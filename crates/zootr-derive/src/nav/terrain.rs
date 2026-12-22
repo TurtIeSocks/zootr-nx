@@ -21,9 +21,9 @@ use ounce_formats::BymlDoc;
 
 use super::mesh::Wall;
 use super::shape::place;
+use crate::actors::PARENT;
 use crate::checks::str_field;
 use crate::known::field;
-use crate::standins::PARENT;
 use crate::warp::{Placement, Pose};
 
 const DIR: &str = "TerrainArc/";
@@ -209,7 +209,7 @@ pub fn scene_of(romfs: &Romfs, map: &str) -> Result<Option<String>> {
     let param = field::GAME_BANC_PARAM.get();
     let mut rel = Some(format!("Banc/{param}/{map}.game__banc__{param}.bgyml"));
     while let Some(at) = rel {
-        if !romfs.root().join(romfs.resolve(&at).as_ref()).exists() {
+        if !romfs.has(&at) {
             return Ok(None);
         }
         let doc = BymlDoc::parse(&romfs.read(&at)?)?;

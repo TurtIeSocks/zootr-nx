@@ -8,11 +8,11 @@
 
 use anyhow::{Result, ensure};
 
+use crate::actors::{Tables, pouch_actor};
 use crate::bombchu_bags;
 use crate::known::{Name, actor, field, item};
 use crate::rsdb;
 use crate::settings::Bombchus;
-use crate::standins::{Tables, pouch_actor};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::ModBuilder;
 
@@ -72,17 +72,6 @@ fn capping(bombchus: Bombchus) -> Option<fn(&mut BymlMap)> {
         Bombchus::BombBag => None,
         Bombchus::Free => Some(cap),
         Bombchus::Bag => Some(bagged),
-    }
-}
-
-/// What Link owns before a holder gives Bombchus in a seed with
-/// `bombchus`: whatever caps them. Until then it gives a Red Rupee
-/// (`ammo::NEEDS`). Free Bombchus need nothing.
-pub fn fires(bombchus: Bombchus) -> Option<&'static Name> {
-    match bombchus {
-        Bombchus::BombBag => Some(item::BOMB_BAG_SMALL),
-        Bombchus::Free => None,
-        Bombchus::Bag => Some(bombchu_bags::SMALL),
     }
 }
 
@@ -148,12 +137,10 @@ pub fn write(builder: &mut ModBuilder, tables: &mut Tables, bombchus: Bombchus) 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::POUCH_ACTOR_INFO;
     use crate::known::{actor, field, item};
-    use crate::standins::POUCH_ACTOR_INFO;
     use ounce_romfs::{Romfs, pack_file};
     use roead::sarc::Sarc;
-    use std::path::Path;
-
     fn param(romfs: &Romfs, pack: &str) -> Option<Vec<u8>> {
         let sarc = Sarc::new(romfs.read(&pack_file(pack)).ok()?).ok()?;
         sarc.get_data(&pouch_param()).map(<[u8]>::to_vec)
@@ -207,9 +194,8 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
-    fn rows(romfs: &Romfs, path: &Path) -> Vec<(String, Byml)> {
-        let raw = std::fs::read(path).unwrap();
-        let doc = BymlDoc::parse(&romfs.dicts().decompress(POUCH_ACTOR_INFO, &raw).unwrap());
+    fn rows(table: &[u8]) -> Vec<(String, Byml)> {
+        let doc = BymlDoc::parse(table);
         let doc = doc.unwrap();
         let rows = doc.root.as_array().unwrap();
         rows.iter()
@@ -237,8 +223,8 @@ mod tests {
         tables.write(&mut builder).unwrap();
         let written = builder.finish().unwrap();
         assert!(written.iter().any(|f| f == POUCH_ACTOR_INFO));
-        let old = rows(&romfs, &romfs.root().join(POUCH_ACTOR_INFO));
-        let new = rows(&romfs, &dir.join("romfs").join(POUCH_ACTOR_INFO));
+        let old = rows(&romfs.read(POUCH_ACTOR_INFO).unwrap());
+        let new = rows(&crate::game::read_built(&romfs, &dir, POUCH_ACTOR_INFO));
         assert_eq!(old.len(), new.len());
         let mut freed = Vec::new();
         for ((id, before), (_, after)) in old.iter().zip(&new) {

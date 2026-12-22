@@ -263,8 +263,8 @@ impl Ctx {
 #[cfg(test)]
 mod tests {
     use super::super::Have;
-    use super::super::vocab::Item;
     use super::*;
+    use crate::vocab::Item;
 
     /// Nayru's Great Fairy asks 300 rupees, past the Kokiri Wallet: an
     /// item set (`logic sample`) names the wallet that holds it by word.

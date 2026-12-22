@@ -181,7 +181,7 @@ pub fn spend_sim(
     );
     let mut new_game = super::seed::settled(romfs, settings, extras, report.seed)?;
     pin(romfs, &mut new_game, report)?;
-    let checks = crate::checks::dealt(romfs, &new_game)?;
+    let checks = crate::roster::dealt(romfs, &new_game)?;
     let (placements, ..) = placements(&checks, report, &new_game)?;
     let (world, filled) = played(romfs, &checks, &placements, &new_game)?;
     ensure!(

@@ -12,10 +12,10 @@ use super::counted::MOST_HEARTS;
 use crate::gamedata::GameData;
 use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Placement, Pouch, Section};
 use crate::known::actor;
-use crate::rules::vocab::Item;
 use crate::save_editor::ItemsView;
 use crate::settings::{Setting, Settings};
 use crate::starting::{BARRED, BASE_HEARTS, Start};
+use crate::vocab::Item;
 
 /// Why a cell with no goal word is locked.
 pub const NO_WORD: &str = "A goal can't ask for this";

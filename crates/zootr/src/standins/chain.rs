@@ -9,7 +9,8 @@ use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ActorPack, ModBuilder, pack_path};
 use roead::sarc::SarcWriter;
 
-use super::{BymlMap, actor_path, raw, reference, work};
+use super::BymlMap;
+use crate::actors::{actor_path, raw, reference, work};
 use crate::known::{Name, field};
 
 /// What a step stand-in drops as it expires.

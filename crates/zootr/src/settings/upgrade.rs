@@ -10,10 +10,10 @@ use super::{
 };
 
 use crate::prices::{Mode, Part, Seller};
-use crate::rules::vocab::Item;
 use crate::settings::Setting;
 use crate::starting::{self, Start};
 use crate::time_savers;
+use crate::vocab::Item;
 
 /// The one price every Business Scrub asked, and every merchant check
 /// (or `vanilla`, each his own), before each seller's price block.

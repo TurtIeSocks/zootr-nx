@@ -4,7 +4,7 @@
 
 use super::{Exit, Kind, Table, kebab};
 use crate::entrances::{DUNGEONS, Role, boss};
-use crate::rules::vocab::Place;
+use crate::vocab::Place;
 
 impl Table {
     /// The table with each boss doorway's two exits, each the other's way

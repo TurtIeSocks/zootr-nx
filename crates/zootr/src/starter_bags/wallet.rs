@@ -12,20 +12,20 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Value};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::{
+    COMPONENTS, TABLE, Tables, clone_pack, component, components, doc, path_of, raw, reference,
+    renamed, with_ref, write_clone,
+};
 use crate::copies::{self, Shows};
 use crate::flows::{self, Rewrites};
 use crate::game::POUCH_TABLE;
 use crate::gamedata;
-use crate::known::{Name, field, flag, flow, hash, item, ours};
-use crate::standins::{
-    COMPONENTS, TABLE, Tables, clone_pack, component, components, doc, path_of, raw, reference,
-    renamed, with_ref, write_clone,
-};
+use crate::known::{Name, field, flag, flow, item, ours};
 use crate::starting;
 use crate::text::{CopyLine, Says};
 
 pub const NAME: &str = ours::KOKIRI_WALLET;
-pub const WALLET: &Name = &Name(hash(NAME));
+pub const WALLET: &Name = ours::name::KOKIRI_WALLET;
 
 /// The wallet whose pack, rows and get the copy takes.
 const LIKE: &Name = item::WALLET_MEDIUM;
@@ -264,7 +264,7 @@ mod tests {
         let rows = crate::ageless::rows(&mut root).unwrap();
         let names: Vec<_> = rows
             .iter()
-            .filter_map(|r| crate::ageless::name(r))
+            .filter_map(|r| crate::copies::row_name(r))
             .collect();
         let at = names.iter().position(|n| *n == SHOWS.get()).unwrap();
         assert_eq!(names[at + 1], NAME);

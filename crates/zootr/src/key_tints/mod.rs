@@ -21,6 +21,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 #[cfg(test)]
 use zootr_hook::Credit;
 
+use crate::actors::{Tables, raw};
 use crate::checks::{self, DROP_ACTOR, GYAML};
 use crate::colors::paint::Color;
 #[cfg(test)]
@@ -32,7 +33,6 @@ use crate::keys::{
 };
 use crate::known::{Name, actor, flag, flow, item};
 use crate::notes;
-use crate::standins::{Tables, raw};
 use crate::text::{Copies, CopyLine, Named, Says};
 pub use bosses::{Bosses, write_castle};
 use paint::{Host, Look};
@@ -68,28 +68,6 @@ const RING_LOOK: Look = Look {
     copy: "Obj_Rando_KeyRing_",
     ..SMALL_LOOK
 };
-/// The looks with host files of their own: the ring's are the small key's.
-#[cfg(test)]
-const LOOKS: [&Look; 2] = [&SMALL_LOOK, &BOSS_LOOK];
-
-/// The files the copies are made from, extracted before a dump is open,
-/// so spelled out: a [`Name`] needs the dump's names to read.
-pub const FILES: [&str; 14] = [
-    "Model/Obj_Dungeon_SmallKey.Obj_Dungeon_SmallKey.bfres.zs",
-    "Tex/Mt_Obj_Dungeon_SmallKey_Alb.bntx.zs",
-    "Tex/Mt_Obj_Dungeon_SmallKey_AO.bntx.zs",
-    "Tex/Mt_Obj_Dungeon_SmallKey_Mtl.bntx.zs",
-    "Tex/Mt_Obj_Dungeon_SmallKey_Nrm.bntx.zs",
-    "Tex/Mt_Obj_Dungeon_SmallKey_Rgh.bntx.zs",
-    "Model/Item_Dungeon_BossKey.Item_Dungeon_BossKey.bfres.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_Alb.bntx.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_AO.bntx.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_Emc.bntx.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_Inner_Nrm.bntx.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_Mtl.bntx.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_Nrm.bntx.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_Rgh.bntx.zs",
-];
 
 /// A temple's color: its medallion song's.
 const SONGS: [(&Name, &Name); 5] = [
@@ -493,10 +471,27 @@ pub fn swap(rel: &str, root: &mut Byml, bosses: bool) -> Result<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::{MODEL, path_of, renamed};
     use crate::game::dev_dump;
     use crate::known::field;
     use crate::settings::DungeonKeys;
-    use crate::standins::{MODEL, path_of, renamed};
+
+    #[test]
+    fn a_key_copy_is_labelled_by_its_own_lines() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let label = |a: &str| crate::names::name_label(&romfs, a).unwrap();
+        assert!(label(crate::keys::SMALL).is_some());
+        let ring = super::ring(1);
+        assert_eq!(label(&ring), Some(format!("{ring}_Name")));
+        let boss = (1..=crate::keys::DUNGEONS.len()).find(|n| crate::keys::has_boss(*n));
+        let boss = super::boss(boss.unwrap());
+        assert_eq!(label(&boss), Some(format!("{boss}_Name")));
+        for item in crate::known::ours::ours().filter(|i| *i != crate::known::ours::MAGIC_BEANS) {
+            assert_eq!(label(item), Some(format!("{item}_Name")));
+        }
+    }
 
     #[test]
     fn a_copy_s_text_names_its_dungeon_in_english_and_in_brackets_elsewhere() {
@@ -748,15 +743,6 @@ mod tests {
     }
 
     #[test]
-    fn the_spelled_out_files_are_each_look_s() {
-        if crate::game::no_names() {
-            return;
-        }
-        let looks: Vec<String> = LOOKS.into_iter().flat_map(Look::files).collect();
-        assert_eq!(looks, FILES);
-    }
-
-    #[test]
     fn copies_are_named_as_long_as_their_host() {
         if crate::game::no_names() {
             return;
@@ -892,7 +878,7 @@ mod tests {
         let info = |name: &str| path_of(&ActorPack::load(romfs, name).unwrap(), MODEL).unwrap();
         let has = |bytes: &[u8], s: &str| bytes.windows(s.len()).any(|w| w == s.as_bytes());
         let fmdb = |name: &str| {
-            let row = crate::standins::row(&tables.actor, name).unwrap();
+            let row = crate::actors::row(&tables.actor, name).unwrap();
             let fmdb = row
                 .get(field::FMDB_NAME.get())
                 .and_then(|v| v.as_string().ok());
@@ -937,16 +923,16 @@ mod tests {
             let credited = made(true, true.into(), false);
             for (copy, template, _) in &copies {
                 let own = credited.iter().any(|(c, ..)| c == copy);
-                let pouch = crate::standins::row(&tables.pouch, copy).unwrap();
+                let pouch = crate::actors::row(&tables.pouch, copy).unwrap();
                 let deal = pouch.get(field::POUCH_SPECIAL_DEAL.get()).unwrap();
-                let actor = crate::standins::row(&tables.actor, copy).unwrap();
+                let actor = crate::actors::row(&tables.actor, copy).unwrap();
                 let called = actor.get(flag::ACTOR_NAME.get()).unwrap();
                 let called_is = if own { copy.as_str() } else { template.get() };
                 assert_eq!(called.as_string().unwrap(), called_is, "{copy}");
                 if own {
                     assert_eq!(
                         deal.as_string().unwrap(),
-                        crate::standins::PLAIN_DEAL,
+                        crate::actors::PLAIN_DEAL,
                         "{copy}"
                     );
                 }
@@ -957,7 +943,7 @@ mod tests {
                     "{model}"
                 );
                 assert_eq!(fmdb(&copy), Some(model), "{copy}");
-                crate::standins::row(&tables.pouch, &copy).unwrap();
+                crate::actors::row(&tables.pouch, &copy).unwrap();
                 let pack = read(&format!("Pack/Actor/{copy}.pack.zs"));
                 let own = renamed(&info(template), &copy);
                 assert!(has(&pack, &own), "{copy} has no ModelInfo of its own");

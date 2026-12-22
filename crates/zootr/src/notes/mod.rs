@@ -16,12 +16,13 @@ use ounce_formats::{
 };
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors;
+use crate::actors::{ANIMATION, COMPONENTS, MODEL, Tables};
 use crate::colors::paint::Color;
 use crate::colors::to_linear;
 use crate::known::{Name, actor, field, item};
 use crate::model::model_path;
 use crate::sprites;
-use crate::standins::{self, ANIMATION, COMPONENTS, MODEL, Tables};
 use glyph::Glyph;
 
 /// The model every song's note is copied from: the heart piece, for its
@@ -48,15 +49,6 @@ const EMPTIED: [&Name; 3] = [
 /// The bone a shape's vertices sit under. The heart piece rests it 0.21
 /// up, the medallion at the origin: a copy rests it as the medallion does.
 const ROOT: &Name = field::SKL_ROOT;
-/// The files a note is made from: the host's model, its glass's normal
-/// map and reflection ball, and the songbook's icons.
-// Text: the extract runs before a dump is open, so no name can be read.
-pub const FILES: [&str; 4] = [
-    "Model/Obj_Heart_Piece.Obj_Heart_Piece.bfres.zs",
-    "Tex/Mt_Heart_Container_Nrm.bntx.zs",
-    "Tex/Mt_Heart_Container_Gem_Inner_Emc.bntx.zs",
-    sprites::LAYOUT,
-];
 /// The songbook icons' names, before each song's number.
 const ICON: &str = "OcarinaMelodyIcon_";
 /// Where a song's spin in the get window comes from: the Agony Stone's
@@ -113,7 +105,7 @@ fn glyph(song: &str) -> Glyph {
 /// host plays it. A song lends it from the menu host at write time; a
 /// stand-in copying the song names it itself.
 pub(crate) fn pose() -> String {
-    standins::own_pose(POSER)
+    actors::own_pose(POSER)
 }
 
 /// A song's model info path and contents naming its note, or `None` for
@@ -124,8 +116,8 @@ pub(crate) fn model_info(pack: &ActorPack) -> Result<Option<(String, Vec<u8>)>> 
     let Some(name) = note(&pack.name) else {
         return Ok(None);
     };
-    let path = standins::path_of(pack, MODEL)?;
-    let mut doc = BymlDoc::parse(&standins::raw(pack, &path)?)?;
+    let path = actors::path_of(pack, MODEL)?;
+    let mut doc = BymlDoc::parse(&actors::raw(pack, &path)?)?;
     let info = doc.root.as_mut_map()?;
     for key in [field::FMDB_NAME, field::MODEL_PROJECT_NAME] {
         info.insert((&**key).into(), Byml::String(name.as_str().into()));
@@ -320,15 +312,15 @@ fn rewrite_pack(
     let mut writer = pack.writer();
     let info = model_info(pack)?;
     let (info_path, info) = info.with_context(|| format!("{} isn't a song", pack.name))?;
-    let old_info = standins::raw(pack, &info_path)?.len();
+    let old_info = actors::raw(pack, &info_path)?.len();
     builder.resize(&info_path, old_info, info.len())?;
     writer.add_file(info_path, info);
-    let actor_path = standins::actor_path(&pack.name);
-    let actor_raw = standins::raw(pack, &actor_path)?;
+    let actor_path = actors::actor_path(&pack.name);
+    let actor_raw = actors::raw(pack, &actor_path)?;
     let mut actor = BymlDoc::parse(&actor_raw)?;
-    let mut refs = standins::components(actor.root.as_map()?)?;
+    let mut refs = actors::components(actor.root.as_map()?)?;
     for (key, lender) in lenders {
-        standins::lend(&mut writer, &mut refs, key, lender)?;
+        actors::lend(&mut writer, &mut refs, key, lender)?;
     }
     actor
         .root
@@ -336,8 +328,8 @@ fn rewrite_pack(
         .insert(COMPONENTS.into(), Byml::Map(refs));
     let new_actor = actor.to_binary();
     let old_actor = actor_raw.len();
-    let like = standins::actor_path(&spinner.name);
-    let like_size = standins::raw(spinner, &like)?.len();
+    let like = actors::actor_path(&spinner.name);
+    let like_size = actors::raw(spinner, &like)?.len();
     builder.resize_like(&actor_path, old_actor, new_actor.len(), &like, like_size)?;
     writer.add_file(actor_path, new_actor);
     builder.write(&ounce_romfs::pack_file(&pack.name), &writer.to_binary())
@@ -362,20 +354,12 @@ mod tests {
         assert!(played.contains(&pose()), "{played:?}");
     }
 
-    #[test]
-    fn the_host_file_is_where_its_name_puts_it() {
-        needs_names!();
-        assert_eq!(FILES[0], model_path(HOST));
-        assert_eq!(FILES[3], sprites::LAYOUT);
-    }
-
-    /// The glass's maps are the files extracted for them, and a note's own
-    /// are named as long, so renaming them moves no offset.
+    /// A note's own maps are named as long as the glass's, so renaming them
+    /// moves no offset.
     #[test]
     fn a_notes_maps_are_named_as_long_as_the_glass_ones() {
         let Some(romfs) = dev_dump() else { return };
         let maps = maps_of(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
-        assert_eq!(FILES[1..3], maps.each_ref().map(|m| texture_file(m)));
         for (_, song) in sprites::songs() {
             for map in &maps {
                 let own = own(map, &note(song).unwrap());
@@ -535,16 +519,16 @@ mod tests {
         let spinner = ActorPack::load(&romfs, SPINNER).unwrap();
         let param = spinner.actor_param().unwrap().unwrap();
         for key in SPINS.iter() {
-            assert!(standins::component(&param, key).is_some(), "{key}");
+            assert!(actors::component(&param, key).is_some(), "{key}");
         }
         let menu = ActorPack::load(&romfs, MENU_HOST).unwrap();
         let param = menu.actor_param().unwrap().unwrap();
-        let animation = standins::component(&param, ANIMATION).unwrap();
+        let animation = actors::component(&param, ANIMATION).unwrap();
         let (_, data) = menu.find(&animation).unwrap();
         let text = String::from_utf8_lossy(data);
         assert!(text.contains(&**item::COMMON_ANIMATION));
         // The menu's copy shows the medallion's own model.
-        let model = standins::component(&param, MODEL).unwrap();
+        let model = actors::component(&param, MODEL).unwrap();
         assert!(model.contains(&**LIKE), "{model}");
     }
 

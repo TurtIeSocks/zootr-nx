@@ -11,12 +11,12 @@ use super::Spot;
 use crate::checks::ItemCheck;
 use crate::inventory::Section;
 use crate::map::pins::{self, Floors, LEFT_OUT, Pin};
-use crate::names::Names;
 use crate::progressive::{self, Line, Lines};
+use crate::seed_names::SeedNames;
 use crate::settings::{self, NewGame, Setting, Settings, group};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::Got;
-use crate::{checks, keys, places};
+use crate::{keys, places};
 
 /// A check a plando can pin an item to, named as a seed's report names it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -126,8 +126,8 @@ pub struct PlandoOptions {
 /// deal takes `fixed`.
 pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<PlandoOptions> {
     let new_game = NewGame::from_settings(settings, &[])?;
-    let every = checks::all(romfs)?;
-    let dealt = checks::dealt_of(romfs, every.clone(), &new_game)?;
+    let every = crate::roster::all(romfs)?;
+    let dealt = crate::roster::dealt_of(romfs, every.clone(), &new_game)?;
     let mut seen = BTreeSet::new();
     let unique: Vec<_> = dealt.iter().filter(|c| seen.insert(c.hash)).collect();
     let skipped = skipped(romfs, &every, settings, &seen)?;
@@ -176,7 +176,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let actors = (listed.iter().map(|c| c.item.as_str()))
         .chain(pool.iter().chain(outside.keys()).map(String::as_str))
         .chain(levels);
-    let names = Names::load(romfs, actors)?
+    let names = SeedNames::load(romfs, actors)?
         .packs(&new_game.packs)?
         .progressive(lines);
     let at = |c| Placement {
@@ -232,14 +232,14 @@ pub fn pins(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<PlandoPin
     // Every shuffle on adds the holders a setting reads (pots, Skulltulas),
     // and the vanilla set keeps checks a mode replaces (the fortress keys).
     let new_game = NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
-    let every = (checks::dealt(romfs, &new_game)?)
+    let every = (crate::roster::dealt(romfs, &new_game)?)
         .into_iter()
-        .chain(checks::all(romfs)?);
+        .chain(crate::roster::all(romfs)?);
     let mut seen = BTreeSet::new();
     let unique: Vec<_> = (every.filter(|c| seen.insert(c.hash)))
         .filter(pinnable)
         .collect();
-    let names = Names::load(romfs, unique.iter().map(|c| c.item.as_str()))?;
+    let names = SeedNames::load(romfs, unique.iter().map(|c| c.item.as_str()))?;
     let mut spots: Vec<Spot> = (unique.iter())
         .map(|c| {
             let at = Placement {
@@ -273,14 +273,14 @@ fn pool_of(dealt: &[ItemCheck], new_game: &NewGame) -> Result<BTreeSet<String>> 
 fn dealt_pool(romfs: &Romfs, every: &[ItemCheck], settings: &Settings) -> Result<BTreeSet<String>> {
     let new_game = NewGame::from_settings(settings, &[])?;
     pool_of(
-        &checks::dealt_of(romfs, every.to_vec(), &new_game)?,
+        &crate::roster::dealt_of(romfs, every.to_vec(), &new_game)?,
         &new_game,
     )
 }
 
 /// `actor` in the picker: as its `line`'s label, naming each level the
 /// seed's line gives, or as itself.
-fn pool_item(names: &Names, lines: Lines, line: Option<&Line>, actor: &str) -> PlandoItem {
+fn pool_item(names: &SeedNames, lines: Lines, line: Option<&Line>, actor: &str) -> PlandoItem {
     let Some(line) = line else {
         return PlandoItem::new(actor, names.item(actor), vec![]);
     };
@@ -296,7 +296,7 @@ const PICKS: [Setting; 1] = [Setting::Frogs];
 /// with that setting's id, or its pick as a rule spells it (`frogs=all`):
 /// each toggle on the Shuffles and Dungeons panels that's off, turned on
 /// alone, and each pick of [`PICKS`]. The first in the schema wins a check
-/// two would deal. `every` is what [`checks::all`] gave.
+/// two would deal. `every` is what [`crate::roster::all`] gave.
 fn skipped(
     romfs: &Romfs,
     every: &[ItemCheck],
@@ -319,7 +319,7 @@ fn skipped(
     // Each setting reads its own holders from the dump, so they read at once.
     let dealt_with = |id: Setting, value: &Value| -> Result<Vec<ItemCheck>> {
         let more = settings.clone().with(id, value.clone());
-        checks::dealt_of(romfs, every.to_vec(), &NewGame::from_settings(&more, &[])?)
+        crate::roster::dealt_of(romfs, every.to_vec(), &NewGame::from_settings(&more, &[])?)
     };
     let each: Vec<Result<Vec<ItemCheck>>> = std::thread::scope(|scope| {
         let jobs: Vec<_> = (off.iter())
@@ -538,7 +538,7 @@ mod tests {
             "dungeon pins keep floors"
         );
         assert!(got.pins.iter().all(|p| !LEFT_OUT.contains(&p.map.as_str())));
-        let kept_out: BTreeSet<u64> = (checks::all(&romfs).unwrap().iter())
+        let kept_out: BTreeSet<u64> = (crate::roster::all(&romfs).unwrap().iter())
             .filter(|c| crate::ledger::kept_out(c))
             .map(|c| c.hash)
             .collect();

@@ -9,20 +9,19 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, Texture, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::Tables;
 use crate::colors::paint::{self, Color};
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
-use crate::known::{Name, hash, ours};
+use crate::known::{Name, ours};
 use crate::settings::{NewGame, Setting};
-use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
 pub mod gate;
 mod look;
 mod mini;
-pub use look::FILES;
 use look::ICON;
 
 /// One soul.
@@ -70,15 +69,15 @@ pub const SOULS: [Soul; 9] = [
     },
 ];
 
-pub const GOHMA: &Name = &Name(hash(SOULS[0].name));
-pub const KING_DODONGO: &Name = &Name(hash(SOULS[1].name));
-pub const BARINADE: &Name = &Name(hash(SOULS[2].name));
-pub const PHANTOM_GANON: &Name = &Name(hash(SOULS[3].name));
-pub const VOLVAGIA: &Name = &Name(hash(SOULS[4].name));
-pub const MORPHA: &Name = &Name(hash(SOULS[5].name));
-pub const BONGO_BONGO: &Name = &Name(hash(SOULS[6].name));
-pub const TWINROVA: &Name = &Name(hash(SOULS[7].name));
-pub const GANON: &Name = &Name(hash(SOULS[8].name));
+pub const GOHMA: &Name = ours::name::SOUL_GOHMA;
+pub const KING_DODONGO: &Name = ours::name::SOUL_KING_DODONGO;
+pub const BARINADE: &Name = ours::name::SOUL_BARINADE;
+pub const PHANTOM_GANON: &Name = ours::name::SOUL_PHANTOM_GANON;
+pub const VOLVAGIA: &Name = ours::name::SOUL_VOLVAGIA;
+pub const MORPHA: &Name = ours::name::SOUL_MORPHA;
+pub const BONGO_BONGO: &Name = ours::name::SOUL_BONGO_BONGO;
+pub const TWINROVA: &Name = ours::name::SOUL_TWINROVA;
+pub const GANON: &Name = ours::name::SOUL_GANON;
 /// Every soul's actor, in [`SOULS`]' order.
 pub const ACTORS: [&Name; SOULS.len()] = [
     GOHMA,
@@ -329,14 +328,14 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+    use crate::actors::MODEL;
     use crate::copies::MADE;
     use crate::game::dev_dump;
     use crate::known::is_ours;
     use crate::made::made_pack;
-    use crate::rules::vocab::{Beat, Item};
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::{At, Settings};
-    use crate::standins::MODEL;
+    use crate::vocab::{Beat, Item};
     use crate::world::Era;
 
     /// A new game with each of `on` turned on.
@@ -519,8 +518,8 @@ mod tests {
         for (at, soul) in SOULS.iter().enumerate() {
             let pack = made_pack(&romfs, soul.name, &KeyModes::default()).unwrap();
             let pack = pack.unwrap_or_else(|| panic!("no pack for {}", soul.name));
-            let path = crate::standins::path_of(&pack, MODEL).unwrap();
-            let info = crate::standins::resolved(&pack, &path).unwrap();
+            let path = crate::actors::path_of(&pack, MODEL).unwrap();
+            let info = crate::actors::resolved(&pack, &path).unwrap();
             let shown = info.get(crate::known::field::FMDB_NAME.get()).unwrap();
             assert_eq!(
                 *shown.as_string().unwrap(),

@@ -13,20 +13,20 @@ use zootr_hook::hunt::PIECES;
 use super::Hunt;
 use super::look::RELIEF;
 use super::model;
+use crate::actors::Tables;
 use crate::copies::{self, POUCH_TEXT, Sets, Shows, TEXT_PARTS};
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
-use crate::known::{Name, hash, item, ours};
+use crate::known::{Name, item, ours};
 use crate::settings::NewGame;
-use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
 pub const NAME: &str = ours::TRIFORCE_PIECE;
-pub const PIECE: &Name = &Name(hash(NAME));
+pub const PIECE: &Name = ours::name::TRIFORCE_PIECE;
 /// The piece's goal word.
 pub const WORD: &str = "item:triforce-piece";
 /// The model the piece's is made from.
-const SHOWS: &Name = item::MEDAL_LIGHT;
+pub(super) const SHOWS: &Name = item::MEDAL_LIGHT;
 /// The actor the piece is posed as: the pause menu's medallion, which
 /// plays the item spin the get's medallion doesn't.
 const POSED: &Name = item::MEDAL_LIGHT_IMPORTANT_MENU;
@@ -183,18 +183,15 @@ mod tests {
             return;
         };
         let pack = copy_pack(&romfs, NAME).unwrap().unwrap();
-        let path = crate::standins::path_of(&pack, crate::standins::ANIMATION).unwrap();
-        let archives = crate::standins::resolved(&pack, &path).unwrap();
+        let path = crate::actors::path_of(&pack, crate::actors::ANIMATION).unwrap();
+        let archives = crate::actors::resolved(&pack, &path).unwrap();
         let archives = format!("{archives:?}");
         assert!(archives.contains(&**item::COMMON_ANIMATION), "{archives}");
     }
 
     #[test]
-    fn the_extracted_files_are_the_look() {
+    fn its_model_is_named_as_long_as_the_medallions() {
         needs_names!();
-        let mut files: Vec<_> = LOOK.files().collect();
-        files.push(RELIEF.into());
-        assert_eq!(files, super::super::FILES);
         assert_eq!(LOOK.name(1).len(), SHOWS.get().len());
     }
 }

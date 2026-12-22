@@ -4,8 +4,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{Pick, Setting, SettingDef, Settings, words::is_on};
-use crate::rules::vocab::Item;
 use crate::starting;
+use crate::vocab::Item;
 
 /// What [`Requires`] asks of: a setting, or the game being a randomizer,
 /// whatever makes it one ([`super::randomized`]).

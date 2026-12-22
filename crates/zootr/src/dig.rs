@@ -12,12 +12,12 @@ use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
+use crate::actors::{COMPONENTS, MODEL};
 use crate::checks::Drop;
 use crate::gifts::{self, GIFTS};
 use crate::known::{Name, actor};
 use crate::made::item_pack;
 use crate::settings::NewGame;
-use crate::standins::{COMPONENTS, MODEL};
 
 /// Dampe's flow, and the actor his dig shows.
 const DAMPE: &Name = actor::NPC_HYLIA_DAMPE_001;
@@ -169,7 +169,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for check in crate::checks::all(&romfs).unwrap() {
+        for check in crate::roster::all(&romfs).unwrap() {
             model(&romfs, &check.item, &NewGame::rings()).unwrap();
         }
     }

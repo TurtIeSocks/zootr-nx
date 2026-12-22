@@ -82,7 +82,9 @@ impl Target {
 /// Where `name`'s harness target keeps its folders: beside the config.
 pub fn harness_dir(name: &str) -> Result<PathBuf> {
     let slug = super::socket_env::slug(name);
-    Ok(Config::path()?.with_file_name("harness").join(slug))
+    Ok(crate::platform::config_file()?
+        .with_file_name("harness")
+        .join(slug))
 }
 
 impl Config {

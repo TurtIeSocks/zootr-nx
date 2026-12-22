@@ -1,7 +1,7 @@
 //! The rule language: short sentences saying what Link needs, like
 //! `bombs or (adult and item:megaton-hammer)`. Rule files live in `logic/`
 //! and are built into the binary. They speak in friendly words that
-//! [`vocab`] maps to the game's names.
+//! [`crate::vocab`] maps to the game's names.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
@@ -16,6 +16,7 @@ pub mod data;
 pub mod defeat;
 mod expand;
 pub(crate) mod files;
+pub(crate) mod friendly;
 pub(crate) mod halves;
 mod item;
 pub(crate) use item::{item, names as names_held};
@@ -27,7 +28,6 @@ pub mod rule_box;
 pub mod schema;
 mod set;
 pub mod switches;
-pub mod vocab;
 pub mod waterfall;
 mod words;
 
@@ -187,10 +187,10 @@ mod tests {
     use oot_api::Check;
 
     use super::files::ABILITIES;
-    use super::vocab::{Beat, Event, Item};
     use super::*;
     use crate::gifts;
     use crate::known::{actor, item, map};
+    use crate::vocab::{Beat, Event, Item};
 
     use crate::settings::{At, Bombchus, Setting, Words};
     use crate::world::Era;
@@ -940,7 +940,10 @@ mod tests {
             match links.flat_map(|r| &r.link).find(|l| l.to == to) {
                 Some(link) => &link.expr,
                 None => {
-                    let (from, to) = (vocab::node(from).unwrap(), vocab::node(to).unwrap());
+                    let (from, to) = (
+                        crate::vocab::node(from).unwrap(),
+                        crate::vocab::node(to).unwrap(),
+                    );
                     let exit = book.exits.iter().find(|e| e.from == from && e.to == to);
                     &exit.unwrap().expr
                 }

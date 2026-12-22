@@ -6,15 +6,15 @@ use std::path::{Path, PathBuf};
 
 use super::write::flows_alone;
 use super::*;
+use crate::actors;
 use crate::checks::{self, Drop};
 use crate::events::Flows;
 use crate::flows::Rewrites;
 use crate::known::{actor, flag, flow, item};
 use crate::progress::{Run, Step, StepEvent};
-use crate::rules::vocab::Item;
 use crate::settings::{At, DungeonRewards, NewGame, Setting, Settings, Words};
 use crate::shuffle::Fixed;
-use crate::standins;
+use crate::vocab::Item;
 use crate::{cows, gamedata, gifts, hints, keys, pickups, scrubs, shops, starting};
 
 mod copies;
@@ -888,9 +888,9 @@ fn a_pickup_holding_a_major_item_drops_its_stand_in() {
         let dynamic = &actor.as_map().unwrap()[crate::checks::DYNAMIC];
         let drop = checks::str_field(dynamic, checks::DROP_ACTOR).unwrap();
         assert!(drop.starts_with("Obj_Rando_"), "{}: {drop}", check.holder);
-        let rel = standins::POUCH_ACTOR_INFO;
+        let rel = actors::POUCH_ACTOR_INFO;
         let pouch = BymlDoc::parse(&crate::game::read_built(&romfs, &dir, rel)).unwrap();
-        standins::row(&pouch, drop).unwrap();
+        actors::row(&pouch, drop).unwrap();
         // Its take ticks it without the hook: the stand-in's Bool, read by
         // every gate through the holder's BoolExp, and by the tracker.
         let taken = pickups::taken::flag(drop);
@@ -940,7 +940,7 @@ fn the_pool_uses_one_check_per_linked_rock_and_excludes_missable_holders() {
         crates: true,
         ..NewGame::default()
     };
-    let checks = crate::checks::dealt(&romfs, &game).unwrap();
+    let checks = crate::roster::dealt(&romfs, &game).unwrap();
     let fixed = Fixed::new();
     let deal = crate::shuffle::deal(&checks, &fixed, &game).unwrap();
     let hashes: std::collections::HashSet<_> = deal.free.iter().map(|c| c.hash).collect();

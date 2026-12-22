@@ -12,7 +12,7 @@ use super::counted::{Counted, HEARTS, counted};
 use super::{Goal, Part};
 use crate::inventory::{below, pickups};
 use crate::known::Name;
-use crate::rules::vocab::Item;
+use crate::vocab::Item;
 
 /// The most cards a goal opens as. One that needs more, an `N of` a
 /// written list spread out, shows read-only.

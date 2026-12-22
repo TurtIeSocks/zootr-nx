@@ -8,8 +8,8 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, murmur3};
 use ounce_romfs::{ActorPack, ModBuilder, pack_file};
 
+use crate::actors::component_edited;
 use crate::known::{actor, field};
-use crate::standins::component_edited;
 
 /// A lift grade a child's cap rises to, lowest first.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -51,17 +51,17 @@ mod tests {
     use oot_api::Ability;
 
     use super::*;
+    use crate::actors::resolved;
     use crate::game::dev_dump;
     use crate::known::Name;
-    use crate::rules::vocab::Item;
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::Setting;
-    use crate::standins::resolved;
+    use crate::vocab::Item;
     use crate::world::Era;
 
     /// `link`'s cap as `pack` has it, and the rest of the file.
     fn cap(pack: &ActorPack) -> (Byml, ounce_formats::BymlMap) {
-        let path = crate::standins::path_of(pack, field::PLAYER_LIFTER_REF.get()).unwrap();
+        let path = crate::actors::path_of(pack, field::PLAYER_LIFTER_REF.get()).unwrap();
         let mut lifter = resolved(pack, &path).unwrap();
         let cap = lifter.remove(field::LIFT_GRADE.get()).unwrap();
         (cap, lifter)

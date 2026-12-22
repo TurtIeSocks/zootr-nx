@@ -185,10 +185,10 @@ mod tests {
     use oot_api::{Area, Check};
 
     use super::*;
+    use crate::fill;
     use crate::known::{Name, map};
     use crate::rules::Need;
-    use crate::rules::vocab::Item;
-    use crate::{checks, fill};
+    use crate::vocab::Item;
 
     #[test]
     fn an_area_samples_its_maps_checks_from_every_way_in() {
@@ -198,7 +198,7 @@ mod tests {
         let book = Book::load().unwrap();
         let new_game = crate::settings::NewGame::default();
         let ctx = Ctx::new(&new_game);
-        let mut every = checks::all(&romfs).unwrap();
+        let mut every = crate::roster::all(&romfs).unwrap();
         every.extend(crate::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
         let scope = |id| Scope::new(&world, &book, &ctx, None, id);
@@ -338,7 +338,7 @@ mod tests {
         let book = Book::load().unwrap();
         let new_game = crate::settings::NewGame::default();
         let ctx = Ctx::new(&new_game);
-        let mut every = checks::all(&romfs).unwrap();
+        let mut every = crate::roster::all(&romfs).unwrap();
         every.extend(crate::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
         let colossus = Scope::new(&world, &book, &ctx, None, Area::DesertColossus.word()).unwrap();
@@ -365,7 +365,7 @@ mod tests {
         let book = Book::load().unwrap();
         let new_game = crate::settings::NewGame::default();
         let ctx = Ctx::new(&new_game);
-        let mut every = checks::all(&romfs).unwrap();
+        let mut every = crate::roster::all(&romfs).unwrap();
         every.extend(crate::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
         let spirit = Scope::of(&world, &book, &ctx, "spirit-temple").unwrap();
@@ -406,7 +406,8 @@ mod tests {
         let book = Book::load().unwrap();
         let new_game = crate::settings::NewGame::default();
         let ctx = Ctx::new(&new_game);
-        let world = World::build(&romfs, &book, &ctx, &checks::all(&romfs).unwrap()).unwrap();
+        let world =
+            World::build(&romfs, &book, &ctx, &crate::roster::all(&romfs).unwrap()).unwrap();
         let hand = |key| {
             (0..world.places.len())
                 .find(|&i| part(&world.places[i].0, map::DESERT_COLOSSUS_ADULT) == Some(key))

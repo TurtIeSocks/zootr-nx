@@ -1,0 +1,96 @@
+//! The names we made up for items of our own. No dump holds them, so a name
+//! is looked up here before any the game has. A new item's name is a row
+//! below, and the module that makes the item takes it from here.
+
+use super::{Name, hash};
+
+/// A const for each name, and all of them as [`OURS`].
+macro_rules! ours {
+    ($($id:ident = $name:literal,)*) => {
+        $(pub const $id: &str = $name;)*
+
+        const OURS: &[&str] = &[$($id),*];
+
+        /// Each of them as a [`Name`], as the game's own are.
+        pub mod name {
+            use super::{Name, hash};
+
+            $(pub const $id: &Name = &Name(hash(super::$id));)*
+        }
+    };
+}
+
+ours! {
+    MAGIC_BEANS = "Item_Rando_MagicBeans",
+    BOMBCHU_BAG_SMALL = "Item_Rando_BombchuBag_Small",
+    BOMBCHU_BAG_MEDIUM = "Item_Rando_BombchuBag_Medium",
+    BOMBCHU_BAG_LARGE = "Item_Rando_BombchuBag_Large",
+    MAGIC_METER = "Item_Rando_MagicMeter",
+    KOKIRI_WALLET = "Item_Rando_KokiriWallet",
+    POWER_BRACELET = "Item_Rando_PowerBracelet",
+    BRONZE_SCALE = "Item_Rando_BronzeScale",
+    ROCS_FEATHER = "Item_Rando_RocsFeather",
+    TRIFORCE_PIECE = "Item_Rando_TriforcePiece",
+    SOUL_GOHMA = "Item_Rando_SoulGohma",
+    SOUL_KING_DODONGO = "Item_Rando_SoulKingDodongo",
+    SOUL_BARINADE = "Item_Rando_SoulBarinade",
+    SOUL_PHANTOM_GANON = "Item_Rando_SoulPhantomGanon",
+    SOUL_VOLVAGIA = "Item_Rando_SoulVolvagia",
+    SOUL_MORPHA = "Item_Rando_SoulMorpha",
+    SOUL_BONGO_BONGO = "Item_Rando_SoulBongoBongo",
+    SOUL_TWINROVA = "Item_Rando_SoulTwinrova",
+    SOUL_GANON = "Item_Rando_SoulGanon",
+    KEY_GUARD_HOUSE = "Item_Rando_KeyGuardHouse",
+    KEY_MARKET_BAZAAR = "Item_Rando_KeyMarketBazaar",
+    KEY_MARKET_POTION_SHOP = "Item_Rando_KeyMarketPotionShop",
+    KEY_MASK_SHOP = "Item_Rando_KeyMaskShop",
+    KEY_MARKET_SHOOTING = "Item_Rando_KeyMarketShooting",
+    KEY_BOWLING = "Item_Rando_KeyBowling",
+    KEY_TREASURE_GAME = "Item_Rando_KeyTreasureGame",
+    KEY_BOMBCHU_SHOP = "Item_Rando_KeyBombchuShop",
+    KEY_RICHARDS_HOUSE = "Item_Rando_KeyRichardsHouse",
+    KEY_ALLEY_HOUSE = "Item_Rando_KeyAlleyHouse",
+    KEY_KAKARIKO_BAZAAR = "Item_Rando_KeyKakarikoBazaar",
+    KEY_KAKARIKO_POTION_SHOP = "Item_Rando_KeyKakarikoPotionShop",
+    KEY_BOSS_HOUSE = "Item_Rando_KeyBossHouse",
+    KEY_GRANNYS_SHOP = "Item_Rando_KeyGrannysShop",
+    KEY_SKULLTULA_HOUSE = "Item_Rando_KeySkulltulaHouse",
+    KEY_IMPAS_HOUSE = "Item_Rando_KeyImpasHouse",
+    KEY_WINDMILL = "Item_Rando_KeyWindmill",
+    KEY_KAKARIKO_SHOOTING = "Item_Rando_KeyKakarikoShooting",
+    KEY_DAMPES_HUT = "Item_Rando_KeyDampesHut",
+    KEY_TALONS_HOUSE = "Item_Rando_KeyTalonsHouse",
+    KEY_STABLES = "Item_Rando_KeyStables",
+    KEY_HYLIA_LAB = "Item_Rando_KeyHyliaLab",
+    KEY_FISHING_HOLE = "Item_Rando_KeyFishingHole",
+}
+
+/// [`OURS`] by [`hash`], hashed as the crate compiles: every lookup asks
+/// them first, and hashing them all each time cost more than the table
+/// lookup after it.
+const HASHES: [u64; OURS.len()] = {
+    let mut hashes = [0; OURS.len()];
+    let mut i = 0;
+    while i < OURS.len() {
+        hashes[i] = hash(OURS[i]);
+        i += 1;
+    }
+    hashes
+};
+
+/// The name of ours hashed `hash`.
+pub(super) fn hashed(hash: u64) -> Option<&'static str> {
+    let at = HASHES.iter().position(|h| *h == hash)?;
+    Some(OURS[at])
+}
+
+/// Whether `name` is an item of our own, which no dump holds: its pack,
+/// rows and save entries are written with the seed.
+pub fn is_ours(name: &str) -> bool {
+    OURS.contains(&name)
+}
+
+/// Every item of our own.
+pub fn ours() -> impl Iterator<Item = &'static str> {
+    OURS.iter().copied()
+}

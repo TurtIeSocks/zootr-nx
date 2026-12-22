@@ -19,14 +19,12 @@ use crate::known::{Name, actor, flag, map};
 use crate::per_dump::PerDump;
 
 mod display;
-mod files;
 mod flow;
 pub mod look;
 #[cfg(test)]
 mod tests;
 
 pub use display::Display;
-pub(crate) use files::FILES;
 pub use flow::give;
 
 /// The pond's fish: its bass, and its one loach.

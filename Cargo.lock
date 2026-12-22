@@ -3410,10 +3410,12 @@ name = "ounce-romfs"
 version = "0.38.0"
 dependencies = [
  "anyhow",
+ "nup-format",
  "ounce-formats",
  "roead",
  "scratch",
  "workspace-hack",
+ "zstd",
 ]
 
 [[package]]
@@ -7214,7 +7216,6 @@ dependencies = [
  "anyhow",
  "archipelago_rs",
  "clap",
- "flate2",
  "gltf",
  "jiff 0.2.42",
  "jsonschema",
@@ -7245,6 +7246,7 @@ dependencies = [
  "yaxpeax-arch",
  "yaxpeax-arm",
  "zip",
+ "zootr-game",
  "zootr-hook",
  "zootr-logic",
  "zstd",
@@ -7346,6 +7348,34 @@ dependencies = [
  "zootr",
  "zootr-hook",
  "zootr-live",
+]
+
+[[package]]
+name = "zootr-game"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "flate2",
+ "jiff 0.2.42",
+ "libc",
+ "log",
+ "memchr",
+ "nup-format",
+ "oot-api",
+ "oot-dump",
+ "ounce-formats",
+ "ounce-romfs",
+ "png",
+ "roead",
+ "schemars 1.2.3",
+ "scratch",
+ "serde",
+ "serde_json",
+ "specta",
+ "toml 1.2.1+spec-1.1.0",
+ "workspace-hack",
+ "zootr-hook",
 ]
 
 [[package]]

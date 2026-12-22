@@ -9,13 +9,14 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::drops::{pickup_for, template_for};
 use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, steps};
+use crate::actors::Tables;
 use crate::checks::{Drop, GYAML, ItemCheck};
 use crate::known::actor;
 use crate::made::item_pack;
 use crate::marks;
 use crate::settings::NewGame;
 use crate::standins::chain::Then;
-use crate::standins::{Placed, Stand, StandIn, Tables, placed_rise};
+use crate::standins::{Placed, Stand, StandIn, placed_rise};
 use crate::{ammo, gifts};
 
 /// A holder whose item changed, and the actor its placement field names.
@@ -311,13 +312,13 @@ mod tests {
         SILVER, SKULLTULAS,
     };
     use super::*;
-    use crate::checks::GYAML;
-    use crate::game::dev_dump;
-    use crate::known::{Name, actor, field, item};
-    use crate::standins::{
+    use crate::actors::{
         COUNT_CHECK, FALLS, MODEL, NO_RESPAWN, PARENT, PHYSICS, POUCH, RESPAWN, TABLE, actor_path,
         component,
     };
+    use crate::checks::GYAML;
+    use crate::game::dev_dump;
+    use crate::known::{Name, actor, field, item};
 
     /// The fields that swap an actor or a drop, not the rises that seat it.
     fn swaps(fields: &[String]) -> usize {
@@ -347,7 +348,7 @@ mod tests {
         let reward = fields.iter().find_map(|f| f.strip_prefix(&prefix)).unwrap();
         assert_ne!(reward, actor::OBJ_HEART.get(), "the stock heart falls");
         let heap = |name: &str| {
-            crate::standins::row(&tables.actor, name).unwrap()[field::INSTANCE_HEAP_SIZE.get()]
+            crate::actors::row(&tables.actor, name).unwrap()[field::INSTANCE_HEAP_SIZE.get()]
                 .as_int::<u32>()
                 .unwrap()
         };
@@ -375,7 +376,7 @@ mod tests {
             component(&heart_params, field::E_LINK_REF)
         );
         let effect_user = |name: &str| {
-            crate::standins::row(&tables.actor, name)
+            crate::actors::row(&tables.actor, name)
                 .unwrap()
                 .get(field::E_LINK_USER_NAME.get())
                 .cloned()
@@ -387,7 +388,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             pouch[field::POUCH_ACTOR.get()],
-            crate::standins::pouch_actor(actor::OBJ_HEART)
+            crate::actors::pouch_actor(actor::OBJ_HEART)
         );
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -596,7 +597,7 @@ mod tests {
         let moved = moved(&checks, &drops, lines);
         let steps: Vec<_> = moved.iter().filter(|m| m.of == rock).collect();
         let entry = |m: &Moved| {
-            let path = crate::standins::actor_path(&m.actor);
+            let path = crate::actors::actor_path(&m.actor);
             builder.entry(&path).expect("an entry")
         };
         let (first, top) = (entry(steps[0]), entry(steps[steps.len() - 1]));
@@ -645,7 +646,7 @@ mod tests {
         let pack =
             ActorPack::from_bytes(standin, crate::game::read_built(&romfs, &dir, &rel)).unwrap();
         let params = pack.actor_param().unwrap().unwrap();
-        let row = crate::standins::row(&tables.actor, standin).unwrap();
+        let row = crate::actors::row(&tables.actor, standin).unwrap();
         for (link, user) in [
             (field::E_LINK_REF, field::E_LINK_USER_NAME),
             (field::S_LINK_REF, field::S_LINK_USER_NAME),

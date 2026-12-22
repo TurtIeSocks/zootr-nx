@@ -436,7 +436,7 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
         let mut twin = actor.clone();
         checks::gate(actor, &flag, true).with_context(|| format!("holder {hash}"))?;
         crate::marks::mark(actor, h.look)?;
-        crate::shows::rehash(&mut twin, twin_hash)?;
+        crate::checks::rehash(&mut twin, twin_hash)?;
         let read =
             match checks::str_field(&twin, checks::GYAML).is_some_and(crate::marks::lazy_only) {
                 true => checks::gate,

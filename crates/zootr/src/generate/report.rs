@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::entrances::{Spawns, Warps};
 use crate::game::Release;
-use crate::names::{Names, pretty};
+use crate::names::pretty;
+use crate::seed_names::SeedNames;
 use crate::shuffle::Placement;
 use crate::{checks, gifts, shops};
 
@@ -96,7 +97,7 @@ fn is_false(b: &bool) -> bool {
 }
 
 impl Spot {
-    pub fn new(p: &Placement, names: &Names) -> Self {
+    pub fn new(p: &Placement, names: &SeedNames) -> Self {
         let area = p.check.area.as_str();
         Self {
             hash: p.check.hash,

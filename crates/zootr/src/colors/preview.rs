@@ -256,8 +256,7 @@ impl Previews {
     /// An on mod's files aren't the game's, so they aren't checked: the
     /// build paints them as they are ([`Previews::unpainted`]).
     pub fn check(&self, romfs: &Romfs, palette: &Palette) -> Result<()> {
-        let release = crate::game::Release::of(romfs.root());
-        let game = |rel: &str| romfs.layer_of(rel).is_none() && release.has(rel);
+        let game = |rel: &str| romfs.layer_of(rel).is_none() && romfs.has(rel);
         for write in palette.writes {
             match (write.texture(), &write.kind) {
                 (Some(t), _) => {
@@ -635,7 +634,8 @@ mod tests {
         for (at, from) in [(ours.path, theirs.path), (model, other)] {
             let to = dir.join(at);
             std::fs::create_dir_all(to.parent().unwrap()).unwrap();
-            std::fs::copy(game.root().join(game.resolve(from).as_ref()), to).unwrap();
+            let data = game.dicts().compress(at, &game.read(from).unwrap());
+            std::fs::write(to, data.unwrap()).unwrap();
         }
         let romfs = game.layered(vec![dir.to_path_buf()]);
         assert_eq!(romfs.layer_of(ours.path), Some(&*dir));

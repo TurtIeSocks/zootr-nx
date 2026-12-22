@@ -9,8 +9,9 @@ use std::collections::BTreeSet;
 use anyhow::Result;
 use ounce_formats::{Actor, EventKind, Flowchart, Link, Params, Value};
 
-use crate::cutscenes::{self, Cutscene, PLAYER_WARP, TRANSITION, lasting};
+use crate::cutscenes::{self, Cutscene, TRANSITION};
 use crate::events::Flows;
+use crate::events::{PLAYER_WARP, lasting};
 use crate::flows::{self, ACTOR, GRANT, param};
 use crate::known::{Name, flag, flow, scene};
 use crate::{arrivals, fountain, gifts};
@@ -450,7 +451,7 @@ pub fn judge(all: &Flows, c: &Cutscene) -> Verdict {
 /// Swap each of `flow`'s transitions to `scene` for its played flag, then the
 /// scene's `copies` after it, before whatever followed the transition.
 pub(crate) fn swap(flow: &mut Flowchart, scene: &str, copies: &[Copy]) -> Result<()> {
-    arrivals::swap(flow, scene, &cutscenes::played_flag(scene))?;
+    arrivals::swap(flow, scene, &crate::flags::played_flag(scene))?;
     for at in gifts::scene_marks(flow, scene).1 {
         let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
             unreachable!("a swapped transition is an action");

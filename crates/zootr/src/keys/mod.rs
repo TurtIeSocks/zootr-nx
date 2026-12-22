@@ -10,6 +10,7 @@ use oot_api::Check;
 use crate::checks::ItemCheck;
 use crate::known::{Name, actor, flag, flow, item, map};
 use crate::map_copies;
+use crate::names::Names;
 use crate::rng::Rng;
 use crate::rules::{Ctx, Need};
 use crate::settings::{BossKeys, DungeonKeys, FortressKeys, Id, Setting};
@@ -225,7 +226,7 @@ pub fn swap_in(
 pub(crate) fn word(rest: &str) -> Result<(usize, u32)> {
     let (folder, count) = (rest.rsplit_once(':'))
         .with_context(|| format!("`keys:{rest}` isn't `keys:<dungeon>:<n>`"))?;
-    let node = crate::rules::vocab::node(folder)?;
+    let node = crate::vocab::node(folder)?;
     let n = dungeon_in(&node).with_context(|| format!("no dungeon with keys is `{folder}`"))?;
     let count: u32 = (count.parse()).with_context(|| format!("`{count}` isn't a key count"))?;
     let all = copies_of(n);
@@ -336,6 +337,12 @@ pub fn copy_name(actor: &str, area: impl Fn(&str) -> String, modes: &KeyModes) -
     }
     let (dungeon, english) = key_tints::english_name(actor, modes)?;
     Some(english.replace("{}", &area(dungeon.name)))
+}
+
+/// `actor`'s name: a key's or another dungeon item's copy by its dungeon
+/// ([`copy_name`]), any other item as the game's text has it.
+pub fn name_of(names: &Names, actor: &str, modes: &KeyModes) -> String {
+    copy_name(actor, |id| names.area(id), modes).unwrap_or_else(|| names.item(actor))
 }
 
 fn holds(actor: String) -> Need {
@@ -622,7 +629,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut checks = crate::checks::all(&romfs).unwrap();
+        let mut checks = crate::roster::all(&romfs).unwrap();
         checks.extend(crate::pickups::LOOSE_KEYS.checks(&romfs).unwrap());
         let mut seen = std::collections::HashSet::new();
         let mut counts = [0u32; 8];

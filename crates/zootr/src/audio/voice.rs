@@ -10,7 +10,6 @@
 //! (heard live, 2026-11-25), and its mouth takes the donor's.
 
 use std::collections::{BTreeMap, HashMap};
-use std::sync::LazyLock;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, bars, crc32};
@@ -71,16 +70,6 @@ fn kinds() -> impl Iterator<Item = &'static str> {
         .filter(|t| t.via == Via::Voice)
         .map(|t| t.graph)
 }
-
-/// Every bank and info of the tracked voice types, which chaos rewrites.
-pub static FILES: LazyLock<Vec<String>> = LazyLock::new(|| {
-    (kinds())
-        .flat_map(|kind| {
-            let banks = langs(kind).iter().map(move |lang| bank(kind, lang));
-            banks.chain([info(kind)])
-        })
-        .collect()
-});
 
 /// Each slot's packs given its donor's type. A param shared by several
 /// packs is served by whichever loads first, so all are edited.

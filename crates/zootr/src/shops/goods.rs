@@ -10,8 +10,8 @@ use anyhow::{Context, Result};
 use ounce_formats::BymlDoc;
 use ounce_romfs::Romfs;
 
+use crate::actors::{POUCH_ACTOR_INFO, row_id};
 use crate::known::{Name, actor, field, item};
-use crate::standins::{POUCH_ACTOR_INFO, row_id};
 
 /// What a bottled good brings.
 pub const REFILL: &Name = actor::T_BOX_RUPEE_RED;

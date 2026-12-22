@@ -22,7 +22,7 @@ fn silver_rupees_deal_as_their_mode_says_and_never_behind_their_door() {
             silver_rupees: mode,
             ..Default::default()
         };
-        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let at: HashMap<u64, &checks::ItemCheck> = checks.iter().map(|c| (c.hash, c)).collect();
         let report = shuffle(
             &romfs,
@@ -84,7 +84,7 @@ fn a_pouches_pool_holds_68_more_red_rupees_than_a_shuffled_one() {
             silver_rupees: mode,
             ..Default::default()
         };
-        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         let deal = crate::shuffle::deal(&checks, &fixed, &new_game).unwrap();
         let count = |f: &dyn Fn(&str) -> bool| deal.items.iter().filter(|i| f(i)).count();
@@ -148,7 +148,7 @@ fn rupees_come_before_their_doors(seeds: u64) {
             let settings = crate::settings::favorites::randomizer_and(settings);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();
             assert_eq!(new_game.silver_rupees, mode);
-            let checks = checks::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let ctx = Ctx::new(&new_game);
             let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
             let sim = crate::logic::spend::Sim::new(&world, &book, &ctx).unwrap();

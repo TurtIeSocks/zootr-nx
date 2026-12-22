@@ -18,13 +18,14 @@ use ounce_formats::{
 };
 use ounce_romfs::{ActorPack, Romfs};
 
+use crate::actors::{MODEL, path_of, resolved};
+use crate::bombchu_bags;
 use crate::colors::{from_linear, to_linear};
 use crate::known::{Name, actor, field};
+use crate::magic::meter;
 use crate::model::model_file;
 use crate::notes;
-use crate::progressive;
 use crate::settings::NewGame;
-use crate::standins::{MODEL, path_of, resolved};
 
 /// A model a look draws an item into: the actor's, its one body shape and
 /// that shape's material, the maps it samples, and where the item stands.
@@ -374,6 +375,19 @@ impl Variation {
     }
 }
 
+/// The game actor a level of our own wears: the model and the pose it shows
+/// are that one's, so a holder showing it measures against it. `None` for a
+/// level the game ships.
+fn worn(level: &str) -> Option<&'static Name> {
+    (bombchu_bags::copies().into_iter())
+        .find(|(bag, _)| *bag == level)
+        .map(|(_, bag)| bag)
+        .or(match level == meter::NAME {
+            true => Some(meter::LIKE),
+            false => None,
+        })
+}
+
 impl Shown {
     pub(crate) fn of(pack: &ActorPack) -> Result<Self> {
         let info = resolved(pack, &path_of(pack, MODEL)?)?;
@@ -406,7 +420,7 @@ impl Shown {
                 variations: Vec::new(),
             });
         }
-        let pack = match progressive::worn(item) {
+        let pack = match worn(item) {
             Some(worn) => ActorPack::load(romfs, worn)?,
             None => crate::made::item_pack(romfs, item, new_game)?,
         };
@@ -419,8 +433,7 @@ impl Shown {
 
     /// Whether the seed makes the model (a key's tinted copy, the Power
     /// Bracelet, a silver pouch), as only our own names say `_Rando_`. A
-    /// seed reads it from the mod, made from files its maker lists for the
-    /// extract, so the dump has none of it and the look list needs none.
+    /// seed reads it from the mod: the dump has none of it.
     pub fn made(&self) -> bool {
         self.project.contains("_Rando_")
     }
@@ -472,12 +485,12 @@ impl Shown {
 
 /// Every item a fish may be dealt, by the name a seed deals it: the
 /// vanilla item of every check any setting deals (pickups, every shop
-/// slot and the cows too, not just [`crate::checks::all`]), the rupees a
+/// slot and the cows too, not just [`crate::roster::all`]), the rupees a
 /// pool fills with, and each level of a progressive line. A song shows its
 /// medallion, which the seed makes.
 pub fn items(romfs: &Romfs) -> Result<Vec<String>> {
     let shops = crate::shops::checks(&crate::shops::slots(romfs)?, crate::shops::Counts::EVERY);
-    let mut items: Vec<String> = (crate::checks::all(romfs)?.into_iter())
+    let mut items: Vec<String> = (crate::roster::all(romfs)?.into_iter())
         .chain(crate::pickups::every(romfs)?)
         .chain(shops)
         .chain(crate::cows::dealt(romfs, true)?)
@@ -490,7 +503,7 @@ pub fn items(romfs: &Romfs) -> Result<Vec<String>> {
     // A trap shows the item it passes for, never itself.
     let held = crate::ap::names::named().filter(|i| *i != crate::ice_traps::POOLED);
     items.extend(held.map(str::to_owned));
-    let levels = progressive::LINES.iter().flat_map(|l| l.iter());
+    let levels = crate::progressive::LINES.iter().flat_map(|l| l.iter());
     items.extend(levels.map(|(level, _)| level.to_string()));
     items.retain(|i| notes::note(i).is_none());
     items.sort();
@@ -721,8 +734,8 @@ impl Tiles {
     fn maps(&self, read: Read, kind: &str) -> Result<Vec<Option<ounce_formats::Texture>>> {
         (self.maps.iter())
             .map(|m| match m.get(kind) {
-                // A map in a shared archive, not a file of its own
-                // (`fish::FILES` leaves it out): the blank.
+                // A map in a shared archive, not a file of its own: the
+                // blank.
                 Some(name) => match read(&texture_file(name)) {
                     Ok(data) => Ok(Some(top_level(&data)?)),
                     Err(_) => Ok(None),
@@ -777,31 +790,15 @@ impl Tiles {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::known::item;
 
-    /// `fish/files.rs` lists every file a look reads, so the cache holds
-    /// them: rerun `zootr probe looks` when this fails.
     #[test]
-    fn the_files_list_is_fresh() {
-        let Some(romfs) = dev_dump() else { return };
-        let new_game = NewGame::default();
-        let read = |p: &str| romfs.read(p);
-        let mut want: BTreeSet<String> = HOSTS.iter().flat_map(|h| h.files()).collect();
-        for item in items(&romfs).unwrap() {
-            let shown = Shown::of_item(&romfs, &item, &new_game).unwrap();
-            if !shown.made() {
-                want.extend(shown.files(&read).unwrap());
-            }
-        }
-        let have: BTreeSet<u64> = super::super::FILES.into_iter().collect();
-        let wanted: BTreeSet<u64> = want.iter().map(|f| crate::known::hash(f)).collect();
-        let stale = have.difference(&wanted).count();
-        assert_eq!(stale, 0, "rerun `zootr probe looks`: {stale} stale");
-        // A map in a shared archive isn't a file of its own: never listed.
-        let missing: Vec<&String> = (want.iter())
-            .filter(|f| !have.contains(&crate::known::hash(f)))
-            .filter(|f| !f.starts_with("Tex/") || romfs.read(f).is_ok())
-            .collect();
-        assert!(missing.is_empty(), "rerun `zootr probe looks`: {missing:?}");
+    fn a_level_of_our_own_wears_the_actor_it_copies() {
+        needs_names!();
+        assert_eq!(worn(bombchu_bags::LARGE.get()), Some(item::BOMB_BAG_LARGE));
+        assert_eq!(worn(meter::NAME), Some(meter::LIKE));
+        // A level the game ships.
+        assert_eq!(worn(item::OCARINA_TIME.get()), None);
     }
 
     /// A mask joins the pool by its setting, no check holds one: a seed
@@ -820,13 +817,13 @@ mod tests {
     }
 
     /// A boss's heart is a pickup and a shop's wares are slots, neither in
-    /// `checks::all`: a seed dealing one to a fish failed for want of its
+    /// `crate::roster::all`: a seed dealing one to a fish failed for want of its
     /// model in the cache.
     #[test]
     fn the_items_hold_pickups_shop_wares_and_milk() {
         let Some(romfs) = dev_dump() else { return };
         let items = items(&romfs).unwrap();
-        let all: BTreeSet<String> = (crate::checks::all(&romfs).unwrap().into_iter())
+        let all: BTreeSet<String> = (crate::roster::all(&romfs).unwrap().into_iter())
             .map(|c| c.item)
             .collect();
         let more: Vec<&String> = items.iter().filter(|i| !all.contains(*i)).collect();

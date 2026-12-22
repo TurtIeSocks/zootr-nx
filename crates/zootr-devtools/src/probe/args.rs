@@ -189,10 +189,6 @@ pub enum Probe {
     /// fills from a box or the origin, and models posed by the root alone,
     /// go to stderr.
     Heights,
-    /// Every file a fish's look reads (fishsanity): each pool item's
-    /// model, the archives its variations play from and the maps it
-    /// samples. The source of `fish/files.rs`.
-    Looks,
     /// Each shop slot as a seed stocks it, from the heights table: where
     /// its goods reach down to and the gap up to the shelf above. `--try`
     /// adds what an item would do there: the pose it plays, its rise and

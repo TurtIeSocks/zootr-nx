@@ -35,7 +35,7 @@ fn scorching(pack: &Sarc, path: &str) -> Result<bool> {
 pub(super) fn hot_rooms(romfs: &Romfs, node: &str) -> Result<BTreeSet<u32>> {
     let param = field::DUNGEON_PARAM.get();
     let rel = format!("Scene/Component/{param}/{node}.game__scene__{param}.bgyml");
-    let doc = BymlDoc::parse(&crate::game::read_any(romfs, &rel)?)?;
+    let doc = BymlDoc::parse(&romfs.read(&rel)?)?;
     let pack = romfs.read(ENV_PACK)?;
     let pack = Sarc::new(&pack)?;
     let rooms = doc.root.as_map()?.get(field::ROOM_PARAM.get());

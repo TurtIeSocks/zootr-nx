@@ -1,0 +1,51 @@
+//! What the vanilla game has: its dump, its names, its flags, its flows, its
+//! actors and its saves, each read from the game's own files. Nothing here
+//! knows what a seed does with them.
+
+/// Returns from a test early without the dev dump, which is where tests
+/// read the game's names. See `game::no_names`.
+#[cfg(any(test, feature = "fixture"))]
+#[macro_export]
+macro_rules! needs_names {
+    () => {
+        if $crate::game::no_names() {
+            return;
+        }
+    };
+}
+
+pub mod actors;
+pub mod checks;
+pub mod copies;
+pub mod durable;
+pub mod events;
+pub mod flags;
+pub mod flows;
+pub mod foliage;
+pub mod game;
+pub mod gamedata;
+pub mod graphs;
+pub mod items;
+pub mod joined;
+#[macro_use]
+pub mod known;
+pub mod labels;
+pub mod logging;
+pub mod names;
+pub mod nearest;
+pub mod per_dump;
+pub mod per_seed;
+pub mod plain;
+pub mod platform;
+pub mod progress;
+pub mod prune;
+pub mod rails;
+pub mod rng;
+pub mod rsdb;
+pub mod savefile;
+pub mod start_pos;
+pub mod value;
+pub mod vision;
+pub mod warp;
+pub mod world;
+pub mod zip;

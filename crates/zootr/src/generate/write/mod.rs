@@ -17,6 +17,7 @@ use zootr_hook::Cursor;
 use zootr_hook::look::LookSpec;
 
 use super::{Spot, Written};
+use crate::actors;
 use crate::ageless::toggles::Enabled;
 use crate::bombchu_bags;
 use crate::checks::{self, Drop, ItemCheck};
@@ -36,8 +37,8 @@ use crate::{
     cows, cutscenes, dampe, day_skulltulas, dig, door, entrances, fairies, fish, foreign, gamedata,
     gifts, goron_door, goron_pot, held, hints, ice_traps, jabu_mood, jabu_mouth, jabu_wall,
     key_tints, keys, map_copies, navi, notes, notice, patch, picked, pickups, presets, retry, rsdb,
-    scrubs, sheik_crater, shops, spawn, standins, starting, steps, text, tracker, trade_chain,
-    trap_chests, twins, woods_tunnel,
+    scrubs, sheik_crater, shops, spawn, starting, steps, text, tracker, trade_chain, trap_chests,
+    twins, woods_tunnel,
 };
 
 /// What both the flows and the mod's files need from the dump for a seed,
@@ -252,7 +253,7 @@ fn deals(
     drops: &HashMap<u64, Drop>,
     reads: &Reads,
 ) -> Result<()> {
-    crate::packs::scrubs(romfs, rewrites, &new_game.packs)?;
+    crate::pack_rows::scrubs(romfs, rewrites, &new_game.packs)?;
     if new_game.on.has(Setting::TradeChain) {
         trade_chain::deal(romfs, rewrites, drops)?;
     }
@@ -409,8 +410,8 @@ pub fn write_mod(
         None => Vec::new(),
         Some(_) => shops::slots(romfs)?,
     };
-    let mut tables = standins::Tables::load(romfs)?;
-    crate::packs::write(&mut tables, &new_game.packs)?;
+    let mut tables = actors::Tables::load(romfs)?;
+    crate::pack_rows::write(&mut tables, &new_game.packs)?;
     let shelves = shops::Shelves::new(&slots, drops, new_game, &gd, &tables)?;
     let mut parts = Parts::new(romfs, drops, new_game, reads, &gd)?;
     let stand_ins: Vec<(u64, String)> = (parts.stand_ins.iter())
@@ -596,7 +597,7 @@ fn write_text(
     // Copies' own lines before the shelves', so a copy on a shelf takes its
     // caption from its own lines.
     let silver = crate::silver::items::captions(new_game.silver_rupees)?;
-    let packs = crate::packs::captions(&new_game.packs);
+    let packs = crate::pack_rows::captions(&new_game.packs);
     let mut copies = vec![
         packs,
         key_lines,
@@ -640,9 +641,7 @@ fn write_text(
         &files,
         &lines,
         &copies,
-        hints,
-        spoken,
-        Lines::of(new_game),
+        crate::hints::last(hints, spoken, Lines::of(new_game)),
     )
 }
 

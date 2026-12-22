@@ -3,21 +3,21 @@
 
 mod look;
 pub(crate) use look::LOOKS;
+pub use look::icon;
 pub use look::own_model;
-pub use look::{FILES, icon};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 
-use crate::copies;
-use crate::gamedata;
-use crate::known::{Name, field, hash, item, ours};
-use crate::rsdb;
-use crate::standins::{
+use crate::actors::{
     TABLE, Tables, clone_pack, component, doc, path_of, pouch_actor, raw, renamed, resolved,
     with_ref, write_clone,
 };
+use crate::copies;
+use crate::gamedata;
+use crate::known::{Name, field, item, ours};
+use crate::rsdb;
 
 /// Each bag, smallest first. The hook's refill reads a bag's size from
 /// the end of its name, as it does the game's bags.
@@ -26,9 +26,9 @@ pub const BAGS: [&str; 3] = [
     ours::BOMBCHU_BAG_MEDIUM,
     ours::BOMBCHU_BAG_LARGE,
 ];
-pub const SMALL: &Name = &Name(hash(BAGS[0]));
-pub const MEDIUM: &Name = &Name(hash(BAGS[1]));
-pub const LARGE: &Name = &Name(hash(BAGS[2]));
+pub const SMALL: &Name = ours::name::BOMBCHU_BAG_SMALL;
+pub const MEDIUM: &Name = ours::name::BOMBCHU_BAG_MEDIUM;
+pub const LARGE: &Name = ours::name::BOMBCHU_BAG_LARGE;
 
 /// The bomb bag each bag copies, by size.
 const BOMB_BAGS: [&Name; 3] = [
@@ -237,12 +237,12 @@ mod tests {
     use super::*;
     use crate::copies::MADE;
 
-    use crate::standins::POUCH_ACTOR_INFO;
+    use crate::actors::POUCH_ACTOR_INFO;
     use ounce_romfs::pack_file;
 
     fn row<'a>(doc: &'a BymlDoc, id: &str) -> &'a BymlMap {
         let rows = doc.root.as_array().unwrap();
-        let found = rows.iter().find(|r| crate::standins::row_id(r) == id);
+        let found = rows.iter().find(|r| crate::actors::row_id(r) == id);
         found.unwrap().as_map().unwrap()
     }
 

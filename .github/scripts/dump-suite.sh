@@ -10,7 +10,7 @@
 #                              test, then the slow tier
 #
 # SHARD is half the tests, each its own job, so the two run at once on
-# the two dump boxes: `zootr`, the zootr library's, or `live`, the
+# the two dump boxes: `zootr`, the zootr-game and zootr libraries', or `live`, the
 # zootr-derive and zootr-live libraries' and the command line's. Each about 20 minutes when
 # everything runs. A box keeps a record of each shard on its own.
 #
@@ -19,7 +19,7 @@
 # 137 that take a second or more held 93% of the suite's seconds. So a
 # merge's run takes:
 #   - a library's tests only if that library or one below it changed
-#     (zootr, zootr-derive, zootr-live, then the command line),
+#     (zootr-game, zootr, zootr-derive, zootr-live, then the command line),
 #   - of those, every test under a second,
 #   - a slower one only if its own top module changed,
 #   - and the tests of `always`, whatever changed.
@@ -37,7 +37,7 @@ mode=
 [ "${1:-}" = sweep ] && mode=sweep && shift
 shard=${1:-}
 case $shard in
-  zootr) libraries=(zootr) ;;
+  zootr) libraries=(zootr-game zootr) ;;
   live) libraries=(zootr-derive zootr-live) ;;
   *)
     echo "usage: dump-suite.sh [sweep] zootr|live" >&2
@@ -65,11 +65,11 @@ slow_line=1
 # fails on a name no test has, so a rename can't drop one from the list
 # unseen. Read by name (`owed`).
 # shellcheck disable=SC2034
+always_zootr_game=(the_dump_has_every_name_in_the_catalog)
+# shellcheck disable=SC2034
 always_zootr=(
   gifts_of_one_flow_hold_each_others_items
-  the_dump_has_every_name_in_the_catalog
   names_and_dealt_checks_match_one_to_one
-  the_files_list_is_fresh
   an_unreached_check_names_the_steps_it_lacks
   a_check_without_a_rule_reads_its_compiled_need_in_words
   every_gift_has_a_giver
@@ -100,6 +100,7 @@ export RUST_TEST_THREADS=4
 # test binary never gives memory back, so one process for everything
 # ended up holding what every test before had held: 11.4 GB, against
 # 6.9 GB for the largest of these.
+own_zootr_game=()
 own_zootr=(ap)
 own_zootr_derive=(derive nav)
 own_zootr_live=(nav)
@@ -132,12 +133,13 @@ now=$(mktemp)
 find . -type f -not -path './dump/*' -not -path './target/*' -print0 |
   sort -z | xargs -0 sha1sum > "$now"
 everything=
+changed_zootr_game=()
 changed_zootr=()
 changed_zootr_derive=()
 changed_zootr_live=()
 changed_cli=
 changed_n64=
-sources=(crates/zootr/src crates/zootr-derive/src crates/zootr-live/src crates/zootr-devtools/src crates/zootr-cli/src)
+sources=(crates/zootr-game/src crates/zootr/src crates/zootr-derive/src crates/zootr-live/src crates/zootr-devtools/src crates/zootr-cli/src)
 
 # place FILE: counts a source file's library and top module as changed.
 # Fails for a file that isn't one of theirs. The developer commands count
@@ -145,7 +147,12 @@ sources=(crates/zootr/src crates/zootr-derive/src crates/zootr-live/src crates/z
 place() {
   local top=${1#./}
   case $top in
-    crates/zootr/src/lib.rs | crates/zootr-derive/src/lib.rs | crates/zootr-live/src/lib.rs) everything="$top changed" ;;
+    crates/zootr-game/src/lib.rs | crates/zootr/src/lib.rs | crates/zootr-derive/src/lib.rs | crates/zootr-live/src/lib.rs) everything="$top changed" ;;
+    crates/zootr-game/src/*)
+      top=${top#crates/zootr-game/src/}
+      top=${top%%/*}
+      changed_zootr_game+=("${top%.rs}")
+      ;;
     crates/zootr/src/*)
       top=${top#crates/zootr/src/}
       top=${top%%/*}
@@ -242,7 +249,9 @@ else
   done < <(sort "$manifest" "$now" | uniq -u | sed 's/^[0-9a-f]*  //' | sort -u)
 fi
 # A library runs when it or one below it changed.
-run_zootr=${everything:+1}
+run_zootr_game=${everything:+1}
+[ ${#changed_zootr_game[@]} -gt 0 ] && run_zootr_game=1
+run_zootr=$run_zootr_game
 [ ${#changed_zootr[@]} -gt 0 ] && run_zootr=1
 run_zootr_derive=$run_zootr
 [ ${#changed_zootr_derive[@]} -gt 0 ] && run_zootr_derive=1
@@ -253,13 +262,13 @@ run_cli=$run_zootr_live
 # Each shard runs only its own libraries.
 case $shard in
   zootr) run_zootr_derive='' run_zootr_live='' run_cli='' ;;
-  live) run_zootr='' ;;
+  live) run_zootr_game='' run_zootr='' ;;
 esac
 if [ -n "$everything" ]; then
   echo "every test: $everything"
 else
   shown() { printf '%s\n' "$@" | sort -u | paste -sd ' '; }
-  echo "changed: zootr ($(shown "${changed_zootr[@]:-nothing}")), zootr-derive ($(shown "${changed_zootr_derive[@]:-nothing}")), zootr-live ($(shown "${changed_zootr_live[@]:-nothing}"))${changed_cli:+, the command line}"
+  echo "changed: zootr-game ($(shown "${changed_zootr_game[@]:-nothing}")), zootr ($(shown "${changed_zootr[@]:-nothing}")), zootr-derive ($(shown "${changed_zootr_derive[@]:-nothing}")), zootr-live ($(shown "${changed_zootr_live[@]:-nothing}"))${changed_cli:+, the command line}"
 fi
 
 # Ends the job: the failing tests' names for the red-main issue, and where
@@ -373,10 +382,10 @@ compgen -G 'crates/zootr/tests/*.rs' > /dev/null && integration=(--test '*')
 # command line's. Cargo names each test binary as it goes, and a
 # library's is the one named for it.
 case $shard in
-  zootr) targets=(-p zootr --lib "${integration[@]}") ;;
+  zootr) targets=(-p zootr-game -p zootr --lib "${integration[@]}") ;;
   live) targets=(-p zootr-derive -p zootr-live -p zootr-devtools -p zootr-cli --lib --bins) ;;
 esac
-if [ -z "$run_zootr$run_zootr_derive$run_zootr_live$run_cli" ]; then
+if [ -z "$run_zootr_game$run_zootr$run_zootr_derive$run_zootr_live$run_cli" ]; then
   echo "nothing a test of this shard reads changed"
   finish
 fi
@@ -463,6 +472,7 @@ listed=
 if [ "$mode" = sweep ] || [ ! -s "$times" ]; then
   timing=$(mktemp)
 fi
+[ -z "$run_zootr_game" ] || suite zootr-game "${own_zootr_game[@]}"
 [ -z "$run_zootr" ] || suite zootr "${own_zootr[@]}"
 [ -z "$run_zootr_derive" ] || suite zootr-derive "${own_zootr_derive[@]}"
 [ -z "$run_zootr_live" ] || suite zootr-live "${own_zootr_live[@]}"

@@ -18,7 +18,7 @@ use serde::Deserialize;
 use super::RoomFile;
 use super::spots::Top;
 use crate::rules::data::{Lines, Origin};
-use crate::rules::vocab;
+use crate::vocab;
 
 /// The folder under the data root places sit in.
 pub const AREAS: &str = "areas/";

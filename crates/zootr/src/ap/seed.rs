@@ -10,7 +10,7 @@ use serde_json::Value;
 use super::ids::Ids;
 use super::when::{Domain, Variant};
 use super::{JOINT, SPLIT, exposed, names, offered, rolls, split_at, world_reads};
-use crate::checks::{self, ItemCheck};
+use crate::checks::ItemCheck;
 use crate::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table};
 use crate::fill;
 use crate::ice_traps;
@@ -125,10 +125,10 @@ impl Dealt {
     }
 
     pub fn new(romfs: &Romfs, settings: &Settings) -> Result<Self> {
-        Self::of(romfs, checks::all(romfs)?, settings)
+        Self::of(romfs, crate::roster::all(romfs)?, settings)
     }
 
-    /// [`Dealt::new`] from every check, as [`checks::all`] gives them.
+    /// [`Dealt::new`] from every check, as [`crate::roster::all`] gives them.
     fn of(romfs: &Romfs, all: Vec<ItemCheck>, settings: &Settings) -> Result<Self> {
         // Every world has Saria's and Zelda's ocarinas as locations,
         // whatever NPC Gifts says.
@@ -136,7 +136,7 @@ impl Dealt {
             keep_gifts: false,
             ..NewGame::from_settings(settings, &[])?
         };
-        let checks = checks::dealt_of(romfs, all, &new_game)?;
+        let checks = crate::roster::dealt_of(romfs, all, &new_game)?;
         let fixed = Fixed::new();
         let deal = shuffle::deal(&checks, &fixed, &new_game)?;
         let pool: Vec<String> = deal.items.iter().map(|i| i.to_string()).collect();
@@ -212,7 +212,7 @@ impl<'a> Dump<'a> {
         let book = Book::load()?;
         Ok(Self {
             romfs,
-            all: checks::all(romfs)?,
+            all: crate::roster::all(romfs)?,
             data: Data::every(romfs)?,
             spawns: SpawnPool::read(romfs, &Table::read(romfs)?, &book)?,
             book,

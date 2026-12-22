@@ -13,12 +13,13 @@ use super::doors::{Building, building_of};
 use super::front::{self, ADDED};
 use super::lines;
 use super::logic::{POTION_BACK_GRAPH, own_graph};
+use crate::actors;
+use crate::actors::{PARENT, Tables, actor_path, work};
+use crate::checks::copy_hash;
 use crate::checks::{self, DYNAMIC, GYAML, TRANSLATE, hash_of, str_field};
 use crate::known::{Name, actor, field};
 use crate::rsdb::Tags;
 use crate::shape::{self, rotation};
-use crate::shows::copy_hash;
-use crate::standins::{self, PARENT, Tables, actor_path, work};
 use crate::warp::Pose;
 
 /// The adult's door to Dampe's hut, the graveyard's own kind.
@@ -100,20 +101,20 @@ pub(super) fn write(
     tags: &mut Tags,
 ) -> Result<()> {
     let roomy = ActorPack::load(romfs, ROOMY.get())?;
-    let roomy = standins::raw(&roomy, &actor_path(ROOMY.get()))?.len();
+    let roomy = actors::raw(&roomy, &actor_path(ROOMY.get()))?.len();
     for (kind, like) in KINDS {
         let (kind, like) = (kind.get(), like.get());
         let name = lockable(kind);
         let (plain, lender) = (ActorPack::load(romfs, kind)?, ActorPack::load(romfs, like)?);
         let own = actor_path(kind);
-        let mut param = BymlDoc::parse(&standins::raw(&plain, &own)?)?;
+        let mut param = BymlDoc::parse(&actors::raw(&plain, &own)?)?;
         take_lock(param.root.as_mut_map()?, &lender)
             .with_context(|| format!("making {kind} lockable"))?;
         let param = param.to_binary();
         let mut pack = plain.writer();
         let held = plain.files();
         for path in lender.files().into_iter().filter(|f| !held.contains(f)) {
-            let data = standins::raw(&lender, &path)?;
+            let data = actors::raw(&lender, &path)?;
             pack.add_file(path, data);
         }
         let (path, theirs) = (actor_path(&name), actor_path(ROOMY.get()));
@@ -134,14 +135,14 @@ fn take_lock(param: &mut BymlMap, lender: &ActorPack) -> Result<()> {
     let base = actor_path(actor::OBJ_BASE_RESTRICTED_DOOR_A_02.get());
     param.insert(PARENT.into(), Byml::String(work(&base).into()));
     let asks: &str = field::ATTENTION_SENDER_REF;
-    let sender = standins::path_of(lender, asks)?;
-    let parts = (param.get_mut(standins::COMPONENTS))
+    let sender = actors::path_of(lender, asks)?;
+    let parts = (param.get_mut(actors::COMPONENTS))
         .context("a door with no parts")?
         .as_mut_map()?;
     // Its own takes the place of the base's, which holds the lock.
     let memory: &str = field::BLACKBOARD_REF;
     parts.remove(memory);
-    parts.insert(asks.into(), standins::reference(&sender));
+    parts.insert(asks.into(), actors::reference(&sender));
     Ok(())
 }
 
@@ -156,7 +157,7 @@ pub(super) fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
     if rel.contains(STATIC) {
         front::hang(root)?;
         let other = rel.replace(STATIC, MOVING);
-        if romfs.root().join(&other).is_file() {
+        if romfs.has(&other) {
             let doc = checks::load_banc(romfs, &other)?;
             let moved: Vec<Byml> = (checks::actors(&doc.root)?.iter())
                 .filter(|a| alone_door(a).is_some())
@@ -240,7 +241,7 @@ fn outside(romfs: &Romfs, kind: &str) -> Result<f32> {
     let like = lent.map_or(kind, |(_, like)| like.get());
     let pack = ActorPack::load(romfs, like)?;
     // A shop's door takes its part from its base, which is right-hinged.
-    let sender = standins::path_of(&pack, field::ATTENTION_SENDER_REF);
+    let sender = actors::path_of(&pack, field::ATTENTION_SENDER_REF);
     let left = sender.is_ok_and(|path| path.contains("LeftSideDoor"));
     Ok(if left { -1.0 } else { 1.0 })
 }
@@ -459,23 +460,23 @@ mod tests {
         for (kind, like) in KINDS {
             let load = |n: &Name| ActorPack::load(&romfs, n.get()).unwrap();
             let (plain, lender) = (load(kind), load(like));
-            let own = standins::raw(&plain, &actor_path(kind.get())).unwrap();
+            let own = actors::raw(&plain, &actor_path(kind.get())).unwrap();
             let before = BymlDoc::parse(&own).unwrap().root;
             let mut param = before.clone();
             take_lock(param.as_mut_map().unwrap(), &lender).unwrap();
             let param = param.as_map().unwrap();
-            let looks = |p: &BymlMap| standins::component(p, standins::MODEL);
+            let looks = |p: &BymlMap| actors::component(p, actors::MODEL);
             assert_eq!(looks(param), looks(before.as_map().unwrap()), "{kind}");
             assert!(looks(param).is_some(), "{kind}");
             let files: BTreeSet<String> =
                 (plain.files().into_iter()).chain(lender.files()).collect();
             let base = param.get(PARENT).unwrap().as_string().unwrap().to_string();
             let mut named = vec![base];
-            let parts = standins::components(param).unwrap();
+            let parts = actors::components(param).unwrap();
             let roomy = load(ROOMY);
-            let roomy = standins::raw(&roomy, &actor_path(ROOMY.get())).unwrap();
+            let roomy = actors::raw(&roomy, &actor_path(ROOMY.get())).unwrap();
             let roomy = BymlDoc::parse(&roomy).unwrap().root;
-            let room = standins::components(roomy.as_map().unwrap()).unwrap().len();
+            let room = actors::components(roomy.as_map().unwrap()).unwrap().len();
             assert!(
                 parts.len() <= room,
                 "{kind} has more parts than its size allows"

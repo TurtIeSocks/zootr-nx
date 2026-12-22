@@ -13,7 +13,6 @@ use serde_json::{Map, Value};
 use specta::Type;
 use tauri::{AppHandle, State, Window};
 use tauri_specta::Event as _;
-use zootr::config::Config;
 
 use crate::{Res, text};
 
@@ -43,7 +42,7 @@ impl tauri_specta::Event for UiShared {
 }
 
 fn path() -> anyhow::Result<PathBuf> {
-    Ok(Config::path()?.with_file_name("ui.json"))
+    Ok(zootr::platform::config_file()?.with_file_name("ui.json"))
 }
 
 /// Every part by label, or none when there is no file yet. A file that

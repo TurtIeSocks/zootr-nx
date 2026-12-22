@@ -7,13 +7,14 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Flowchart, Value};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::Tables;
 use crate::checks;
 use crate::flows;
 use crate::known::Name;
 use crate::progressive::Lines;
 use crate::settings::NewGame;
 use crate::shows;
-use crate::standins::{self, StandIn, Tables};
+use crate::standins::{self, StandIn};
 
 /// A prop showing a gift's vanilla item.
 pub(super) struct Prop {
@@ -91,6 +92,7 @@ mod tests {
 
     use super::super::{cucco, potion};
     use super::*;
+    use crate::actors;
     use crate::known::{field, item};
 
     /// Every prop a gift shows its prize on.
@@ -121,12 +123,12 @@ mod tests {
             // The stand-in is an actor of its own, with a row in each table.
             let pack = crate::game::read_built(&romfs, &dir, &format!("Pack/Actor/{name}.pack.zs"));
             assert!(!pack.is_empty(), "{name}");
-            standins::row(&tables.actor, name).unwrap();
-            standins::row(&tables.game, name).unwrap();
+            actors::row(&tables.actor, name).unwrap();
+            actors::row(&tables.game, name).unwrap();
             // It only shows the item: a sender with no clients in it, so no
             // take offers, and no pouch content of its own to grant.
             let pack = ActorPack::from_bytes(name, pack).unwrap();
-            let sender = standins::path_of(&pack, field::ATTENTION_SENDER_REF).unwrap();
+            let sender = actors::path_of(&pack, field::ATTENTION_SENDER_REF).unwrap();
             let param = pack.resolve(&sender).unwrap().unwrap();
             match param.get(field::CLIENT_LIST.get()) {
                 Some(ounce_formats::Byml::Array(list)) => assert!(list.is_empty(), "{name}"),
@@ -138,7 +140,7 @@ mod tests {
             );
             assert!(pack.files().iter().all(|f| f != &own), "{own}");
             // The template's own pouch content stands in place of one.
-            let pouch = standins::path_of(&pack, standins::POUCH).unwrap();
+            let pouch = actors::path_of(&pack, actors::POUCH).unwrap();
             assert!(pack.resolve(&pouch).unwrap().is_some(), "{pouch}");
         }
     }

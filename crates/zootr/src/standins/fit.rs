@@ -6,7 +6,8 @@ use anyhow::Result;
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::ActorPack;
 
-use super::{ANIMATIONS, ARCHIVE, GOODS, SPIN, TOKEN_POSE, Tables, model, own_pose, row, row_id};
+use super::{GOODS, SPIN, TOKEN_POSE};
+use crate::actors::{ANIMATIONS, ARCHIVE, Tables, model, own_pose, row, row_id};
 use crate::heights::{self, Hull, Role, Turn, UPRIGHT};
 use crate::known::{Name, actor, item};
 use crate::notes;
@@ -278,9 +279,9 @@ pub fn vanilla_pose(actor: &BymlDoc, item: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::OWN_POSE;
     use crate::game::dev_dump;
     use crate::known::item;
-    use crate::standins::OWN_POSE;
     use ounce_romfs::Romfs;
 
     /// A 1 m post, upright.
@@ -356,7 +357,7 @@ mod tests {
     #[test]
     fn every_shelf_item_spins_in_the_box_under_the_shelf_above() {
         let Some(romfs) = dev_dump() else { return };
-        let mut items: Vec<String> = (crate::checks::all(&romfs).unwrap().into_iter())
+        let mut items: Vec<String> = (crate::roster::all(&romfs).unwrap().into_iter())
             .map(|c| c.item)
             .collect();
         items.sort();

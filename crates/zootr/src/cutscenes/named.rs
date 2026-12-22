@@ -7,10 +7,11 @@ use oot_api::Placement;
 use ounce_formats::{EventKind, Flowchart, Link, Value};
 use ounce_romfs::Romfs;
 
-use super::{BANC_CHANGE, FIELD_ARRIVAL, TRANSITION, played_flag, played_set, transition};
+use super::{BANC_CHANGE, FIELD_ARRIVAL, TRANSITION, played_set, transition};
 use crate::arrivals;
 use crate::entrances::Table;
 use crate::events::Flows;
+use crate::flags::played_flag;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
 use crate::known::{Name, actor, field, flag, flow, map, scene};
@@ -518,8 +519,9 @@ pub(super) fn silent_yes(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cutscenes::{PLAYED, skip};
+    use crate::cutscenes::skip;
     use crate::events::Flows;
+    use crate::flags::PLAYED;
     use crate::known::map;
     use crate::settings::{Setting, Skips};
     use oot_api::{GetStoneOfForest, MeetDekuTree};

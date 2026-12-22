@@ -1,4 +1,5 @@
-//! Opens the game's extracted romfs folder and builds a mod over it.
+//! Opens the game's romfs, an extracted folder over the package it came
+//! from, and builds a mod over it.
 //!
 //! `ounce-formats` reads and writes a file's bytes and never opens one.
 //! What finds, reads and writes the files is here.

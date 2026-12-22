@@ -8,20 +8,20 @@ use ounce_formats::BymlDoc;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::{AMMO_COPY, IF};
 
-use crate::bombchu_bags;
+use crate::actors::{Tables, actor_path, raw, write_clone};
 use crate::checks::Swap;
 use crate::gamedata::Op;
+use crate::known::ours::name::{BOMBCHU_BAG_SMALL, MAGIC_METER as METER};
 use crate::known::{Name, actor, item};
-use crate::magic::meter::METER;
 use crate::progressive::{self, Lines};
+use crate::settings::Bombchus;
 use crate::shows;
-use crate::standins::{Tables, actor_path, raw, write_clone};
 
 /// Each resource and what fires it. A starter bag's rows count only in a
 /// seed that shuffles the bag ([`need`]). The magic jars' name the Magic
 /// Meter for any item that turns magic on ([`pouches`]), which every seed
 /// holds back. The Bombchu rows name the Bombchu Bag for whatever
-/// caps Bombchus in the seed ([`crate::bombchus::fires`]). A chest's
+/// caps Bombchus in the seed ([`caps_bombchus`]). A chest's
 /// bundle and the loose one a pot, crate or grass drops are apart: each
 /// needs its row.
 pub const NEEDS: [(&Name, &Name); 18] = [
@@ -36,9 +36,9 @@ pub const NEEDS: [(&Name, &Name); 18] = [
     (actor::OBJ_DEKU_NUT, item::NUT_BAG_SMALL),
     (item::DEKU_STICK_BUNDLE_SMALL, item::STICK_BAG_SMALL),
     (actor::OBJ_DEKU_STICK, item::STICK_BAG_SMALL),
-    (item::BOMBCHU_BUNDLE_SMALL, bombchu_bags::SMALL),
-    (item::BOMBCHU_BUNDLE_MEDIUM, bombchu_bags::SMALL),
-    (item::BOMBCHU_BUNDLE_LARGE, bombchu_bags::SMALL),
+    (item::BOMBCHU_BUNDLE_SMALL, BOMBCHU_BAG_SMALL),
+    (item::BOMBCHU_BUNDLE_MEDIUM, BOMBCHU_BAG_SMALL),
+    (item::BOMBCHU_BUNDLE_LARGE, BOMBCHU_BAG_SMALL),
     (actor::OBJ_BOMB, item::BOMB_BAG_SMALL),
     (actor::OBJ_MAGIC_JAR_SMALL, METER),
     (actor::OBJ_MAGIC_JAR_LARGE, METER),
@@ -56,11 +56,52 @@ pub fn without(lines: Lines) -> &'static Name {
 /// firing item the seed has ([`Lines::has`]), or a magic jar.
 pub fn need(item: &str, lines: Lines) -> Option<(&'static Name, &'static Name)> {
     let &(ammo, fires) = NEEDS.iter().find(|(i, _)| *i == item)?;
-    let fires = match fires == bombchu_bags::SMALL {
-        true => crate::bombchus::fires(lines.bombchus)?,
+    let fires = match fires == BOMBCHU_BAG_SMALL {
+        true => caps_bombchus(lines.bombchus)?,
         false => fires,
     };
     (by_magic(fires) || lines.has(fires)).then_some((ammo, fires))
+}
+
+/// What Link owns before a holder gives Bombchus in a seed with
+/// `bombchus`: whatever caps them. Until then it gives a Red Rupee
+/// ([`NEEDS`]). Free Bombchus need nothing.
+fn caps_bombchus(bombchus: Bombchus) -> Option<&'static Name> {
+    match bombchus {
+        Bombchus::BombBag => Some(item::BOMB_BAG_SMALL),
+        Bombchus::Free => None,
+        Bombchus::Bag => Some(BOMBCHU_BAG_SMALL),
+    }
+}
+
+/// The items owning any of which means Link has a magic meter, as their
+/// `IsGet` names: with magic apart the Magic Meter and Doubled Magic. The
+/// Magic Meter is in every seed's GameData, so it stays in the list where
+/// the pool lacks it.
+const APART: [&Name; 2] = [METER, item::FAIRY_BLESS_MP_DOUBLE];
+/// [`APART`] and every item whose pouch row raises the meter, where magic
+/// comes with the first magic item. The rows without an `IsGet` Bool are
+/// twins of one of these (a spell's `Pouch_` row, the Lens's age
+/// variants), and a bow-and-arrow row comes only with its arrow.
+const WITH_FIRST_ITEM: [&Name; 10] = [
+    METER,
+    item::FAIRY_BLESS_MP_DOUBLE,
+    item::FAIRY_BLESS_MP,
+    item::DIN_FIRE,
+    item::FARORE_WIND,
+    item::NAYRU_LOVE,
+    actor::ARMOR_GLASS_TRUTH,
+    item::ARROW_FIRE,
+    item::ARROW_ICE,
+    item::ARROW_LIGHT,
+];
+
+/// The items that turn the meter on, by whether magic is `apart`.
+pub fn givers(apart: bool) -> &'static [&'static Name] {
+    match apart {
+        true => &APART,
+        false => &WITH_FIRST_ITEM,
+    }
 }
 
 /// Whether a row naming `fires` waits for any item that turns magic on.
@@ -97,7 +138,7 @@ pub fn chest_copy(item: &str, lines: Lines) -> Option<String> {
 /// Meter's rows, or `fires` itself outside every line.
 pub fn pouches(fires: &'static Name, lines: Lines) -> Vec<&'static Name> {
     if by_magic(fires) {
-        return crate::magic::givers(lines.magic_apart).to_vec();
+        return givers(lines.magic_apart).to_vec();
     }
     match progressive::line(fires.get()) {
         Some(line) => line.iter().map(|&(_, pouch)| pouch).collect(),
@@ -287,7 +328,7 @@ mod tests {
             (lines(true, false, true), false),
         ];
         for (seed, apart) in seeds {
-            assert_eq!(pouches(METER, seed), crate::magic::givers(apart));
+            assert_eq!(pouches(METER, seed), givers(apart));
             for jar in jars {
                 assert_eq!(need(jar, seed), Some((jar, METER)), "{jar}");
                 // The game's swap checks one item: a chest drops the copy.
@@ -319,7 +360,7 @@ mod tests {
             let bomb_bag = need(chus, lines(Bombchus::BombBag));
             assert_eq!(bomb_bag, Some((chus, item::BOMB_BAG_SMALL)), "{chus}");
             let bag = need(chus, lines(Bombchus::Bag));
-            assert_eq!(bag, Some((chus, bombchu_bags::SMALL)), "{chus}");
+            assert_eq!(bag, Some((chus, BOMBCHU_BAG_SMALL)), "{chus}");
             assert_eq!(need(chus, lines(Bombchus::Free)), None, "{chus}");
         }
         // The game's own: Bombchus wait for the bomb bag, as bombs do.
@@ -341,7 +382,7 @@ mod tests {
             Some(line(chus, lines)?.pop()?.1)
         };
         assert_eq!(keyed(Bombchus::BombBag), Some(any(item::BOMB_BAG_SMALL)));
-        assert_eq!(keyed(Bombchus::Bag), Some(any(bombchu_bags::SMALL)));
+        assert_eq!(keyed(Bombchus::Bag), Some(any(BOMBCHU_BAG_SMALL)));
         assert_eq!(keyed(Bombchus::Free), None);
     }
 
@@ -352,7 +393,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut checks = crate::checks::all(&romfs).unwrap();
+        let mut checks = crate::roster::all(&romfs).unwrap();
         checks.extend(crate::pickups::every(&romfs).unwrap());
         let mut held: Vec<_> = checks.iter().map(|c| c.item.as_str()).collect();
         held.sort();

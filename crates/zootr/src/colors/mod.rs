@@ -7,7 +7,7 @@ mod catalog;
 pub mod files;
 mod layouts;
 mod names;
-pub use files::{LAYOUT_ARCHIVES, UPDATE_ONLY};
+pub use files::LAYOUT_ARCHIVES;
 pub(crate) use oklch::{from_linear, to_linear};
 pub mod model;
 mod oklch;
@@ -21,7 +21,6 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{material_param, redraw, rename, set_material_param, top_level, vfx};
 use ounce_romfs::ModBuilder;
 
-use crate::game::Release;
 use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
 use files::Tex;
@@ -45,35 +44,6 @@ pub fn first(colors: &Colors, id: &str) -> Result<Option<Color>> {
         return Ok(None);
     };
     Ok(Some(picked.slots(palette(id)?)?[0]))
-}
-
-/// The files Colors reads, which the dump's cache extracts besides its
-/// folders: the effect index too, which its tests check bundles against.
-pub fn files() -> impl Iterator<Item = &'static str> {
-    let writes = PALETTES.iter().flat_map(|p| p.writes).flat_map(|w| {
-        let params: &[&str] = match &w.kind {
-            Kind::Param { models, .. } => models,
-            Kind::Vfx { bundle, .. } => std::slice::from_ref(bundle),
-            Kind::Layout { archive, .. } => std::slice::from_ref(archive),
-            _ => &[],
-        };
-        let texture = w.texture().into_iter().flat_map(|t| {
-            let copies = t
-                .copy
-                .iter()
-                .flat_map(|c| copies(t.path, c))
-                .flat_map(|(_, m)| m.iter().copied());
-            [t.path].into_iter().chain(t.metal).chain(copies)
-        });
-        texture.chain(params.iter().copied())
-    });
-    let models = PALETTES.iter().flat_map(|p| files::views(p.id));
-    writes
-        // A worn view's armor pack and Link's base pack are under Pack, a
-        // subtree the dump extracts whole.
-        .chain(models.flat_map(|v| v.models.iter().copied()))
-        .chain([files::EFFECT_INDEX])
-        .chain(files::LAYOUT_ARCHIVES)
 }
 
 /// The spoiler's section: each palette a seed changed and its colors.
@@ -155,7 +125,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             "Colors: {path} skipped, its mod's version can't take the color"
         ));
     };
-    let read = |p: &str| read(builder, p);
+    let read = |p: &str| builder.read(p);
     let bodies = Bodies::read(&read);
     let mut by_file: BTreeMap<&str, Vec<(&Tex, Vec<Job>)>> = BTreeMap::new();
     let mut by_model: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
@@ -220,9 +190,9 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             Err(e) => return Err(e.context(bundle.to_string())),
         }
     }
-    let release = Release::of(builder.romfs().root());
-    for (archive, jobs) in by_archive.iter().filter(|(a, _)| release.has(a)) {
-        let game = builder.romfs().read(archive)?;
+    let romfs = builder.romfs();
+    for (archive, jobs) in by_archive.iter().filter(|(a, _)| romfs.has(a)) {
+        let game = romfs.read(archive)?;
         match paint_archive(&builder.read(archive)?, &game, jobs) {
             Ok(data) => builder.write(archive, &data)?,
             Err(e) if modded(archive) => skip(archive, e),
@@ -462,7 +432,7 @@ fn write_painted(
     let drawn = rename(drawn, name, &to)?;
     for (alias, models) in names {
         let alias_to = marked(alias, mark)?;
-        let like = read(builder, path)?.len();
+        let like = builder.read(path)?.len();
         builder.add_sized(&path.replace(name, &alias_to), &drawn, path, like)?;
         for model in models {
             let data = builder.read(model)?;
@@ -470,15 +440,6 @@ fn write_painted(
         }
     }
     Ok(())
-}
-
-/// `rel` as the seed has it: the builder's (a mod's or a write's), else
-/// the game's, from the dump when the cache left it out (a texture only a
-/// mod's model samples).
-fn read(builder: &ModBuilder, rel: &str) -> Result<Vec<u8>> {
-    builder
-        .read(rel)
-        .or_else(|e| crate::game::read_any(builder.romfs(), rel).map_err(|_| e))
 }
 
 /// Each of one texture's jobs `checked` against what `rgba` holds (not on

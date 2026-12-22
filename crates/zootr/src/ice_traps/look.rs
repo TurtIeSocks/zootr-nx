@@ -13,10 +13,8 @@ use zootr_hook::look::{LookSpec, Sizes};
 
 use crate::known::{Name, actor, field};
 
-/// Link's effect file, which the dump cache extracts too. Each build has
-/// it under its own stamp.
-pub const FILES: [&str; 1] = ["ELink2/elink2.Product.110.belnk.zs"];
-const PATH: &str = FILES[0];
+/// Link's effect file. Each build has it under its own stamp.
+const PATH: &str = "ELink2/elink2.Product.110.belnk.zs";
 /// The file's magic.
 const MAGIC: &[u8] = b"XLNK";
 /// The adult's effect user, which child Link uses too, and its frozen

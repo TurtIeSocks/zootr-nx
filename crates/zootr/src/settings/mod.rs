@@ -12,8 +12,8 @@ use crate::entrances::Entrances;
 use crate::keys;
 use crate::known::Name;
 use crate::presets::{self, PRESETS};
-use crate::rules::vocab::Item;
 use crate::starting;
+use crate::vocab::Item;
 
 mod access;
 mod ammo;

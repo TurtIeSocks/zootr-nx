@@ -10,12 +10,12 @@ use ounce_formats::BymlDoc;
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::lift::{self, Grade};
+use crate::actors::Tables;
 use crate::ageless_items;
 use crate::colors::Colors;
 use crate::game::POUCH_TABLE;
 use crate::known::{Name, actor, item};
 use crate::settings::{Setting, Words};
-use crate::standins::Tables;
 
 /// What a toggle needs beyond its rows.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -262,7 +262,7 @@ impl Enabled {
         let mut found = BTreeSet::new();
         let mut changed = BTreeSet::new();
         for actor in super::rows(&mut doc.root)? {
-            let Some(name) = super::name(actor).map(str::to_owned) else {
+            let Some(name) = crate::copies::row_name(actor).map(str::to_owned) else {
                 continue;
             };
             let Some(toggle) = (self.0.iter()).find(|t| t.rows.iter().any(|r| r.get() == name))
@@ -339,7 +339,7 @@ mod tests {
         let rows = super::super::rows(&mut root).unwrap();
         (rows.into_iter())
             .map(|a| {
-                let name = super::super::name(a).unwrap_or_default().to_owned();
+                let name = crate::copies::row_name(a).unwrap_or_default().to_owned();
                 (name, super::super::ages(a))
             })
             .collect()
@@ -396,7 +396,7 @@ mod tests {
         let mut doc = BymlDoc::parse(&romfs.read(POUCH_TABLE).unwrap()).unwrap();
         let mut renamed = 0;
         for actor in super::super::rows(&mut doc.root).unwrap() {
-            if super::super::name(actor) == Some(item::ARROW_NORMAL.get()) {
+            if crate::copies::row_name(actor) == Some(item::ARROW_NORMAL.get()) {
                 let bow = ounce_formats::Byml::String(actor::WEAPON_RANGE_BOW.get().into());
                 actor.insert(crate::known::field::ACTOR_SHORT.get().into(), bow);
                 renamed += 1;

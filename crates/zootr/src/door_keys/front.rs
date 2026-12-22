@@ -12,10 +12,10 @@ use ounce_romfs::ModBuilder;
 
 use super::files::{BAKED, MODEL, WALLS};
 use super::locks::{link, list};
+use crate::checks::copy_hash;
 use crate::checks::{self, GYAML, SCALE, TRANSLATE, hash_of};
 use crate::known::{Name, actor};
 use crate::shape::{self, rotation};
-use crate::shows::copy_hash;
 use crate::warp::{Placement, Pose, pose_of};
 
 /// The house in the child's village, the adult's and the burned one.

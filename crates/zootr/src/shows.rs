@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, murmur3};
 
-use crate::checks::{self, hash_of};
+use crate::checks::{self, hash_of, rehash};
 use crate::gamedata::{GameData, IS_GET, Op};
 use crate::known::field;
 use crate::world::Presence;
@@ -100,34 +100,6 @@ pub(crate) fn all(terms: impl Iterator<Item = Vec<Op>>) -> Vec<Op> {
 
 pub(crate) fn any(terms: impl Iterator<Item = Vec<Op>>) -> Vec<Op> {
     terms.reduce(or).unwrap_or_default()
-}
-
-/// The placement of step `k` copied from placement `of`. Step 0 is the
-/// placement itself.
-pub(crate) const fn copy_hash(of: u64, k: usize) -> u64 {
-    match k {
-        0 => of,
-        // splitmix64, so a copy landing on another placement's hash is
-        // vanishingly unlikely.
-        k => {
-            let mut z = of ^ (k as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
-            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-            z ^ (z >> 31)
-        }
-    }
-}
-
-/// Give a copied placement its own hash, in each field that holds it.
-pub(crate) fn rehash(actor: &mut Byml, hash: u64) -> Result<()> {
-    let map = actor.as_mut_map()?;
-    map.insert("Hash".into(), Byml::U64(hash));
-    let phive = map.get_mut("Phive").and_then(|p| p.as_mut_map().ok());
-    let placement = phive.and_then(|p| p.get_mut("Placement")?.as_mut_map().ok());
-    if let Some(p) = placement.filter(|p| p.contains_key("ID")) {
-        p.insert("ID".into(), Byml::U64(hash));
-    }
-    Ok(())
 }
 
 /// The program `program`, also needing the holder's own gate `own`, if any.
@@ -256,7 +228,7 @@ mod tests {
     fn read(program: &[Op]) -> String {
         let name = |h: u32| {
             let pouches = progressive::LINES.iter().flat_map(|l| l.iter());
-            let magic = crate::magic::givers(false).iter().map(|g| g.get());
+            let magic = crate::ammo::givers(false).iter().map(|g| g.get());
             (pouches.map(|(_, p)| p.get()).chain(magic))
                 .find(|p| murmur3(format!("{IS_GET}.{p}").as_bytes()) == h)
                 .unwrap_or("?")
@@ -361,7 +333,7 @@ mod tests {
         let steps: Vec<_> = shown.iter().map(|(s, _)| *s).collect();
         assert_eq!(steps, [ammo::without(Default::default()).get(), jar]);
         let made = |g: &&&crate::known::Name| !crate::known::is_ours(g.get());
-        for giver in crate::magic::givers(false).iter().filter(made) {
+        for giver in crate::ammo::givers(false).iter().filter(made) {
             assert!(shown[1].1.contains(giver.get()), "{giver}: {}", shown[1].1);
         }
     }

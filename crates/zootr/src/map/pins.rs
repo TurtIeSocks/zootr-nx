@@ -10,12 +10,12 @@ use ounce_formats::BymlDoc;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
+use crate::actors::float;
 use crate::checks::banc_area;
 use crate::entrances::DUNGEONS;
 use crate::generate::Spot;
 use crate::gifts::GIFTS;
 use crate::known::{Name, actor, scene};
-use crate::standins::float;
 
 /// Each dungeon map's floors: the base game's, not the DLC's copy.
 const MAP_PARAM: &str = "Banc/BancBasedResource/MapParam.byml";
@@ -304,7 +304,7 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
 /// for dump tests and probes that pin them all.
 pub fn every_check(romfs: &Romfs) -> Result<Vec<Spot>> {
     let new_game = crate::settings::NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
-    Ok((crate::checks::dealt(romfs, &new_game)?.into_iter())
+    Ok((crate::roster::dealt(romfs, &new_game)?.into_iter())
         .map(|c| Spot {
             custom: crate::check_names::of(c.hash)
                 .unwrap_or_default()

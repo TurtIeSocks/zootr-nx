@@ -79,7 +79,7 @@ pub fn place(root: &mut Byml, cows: &[Cow]) -> Result<bool> {
         };
         actor.as_mut_map()?.remove("Presence");
         let mut copy = actor.clone();
-        shows::rehash(&mut copy, twin(hash))?;
+        crate::checks::rehash(&mut copy, twin(hash))?;
         checks::gate_eager(actor, &gold(hash), false)?;
         checks::gate_eager(&mut copy, &plain(hash), false)?;
         twins.push(copy);

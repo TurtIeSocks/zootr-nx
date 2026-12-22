@@ -14,7 +14,6 @@ use crate::generate::Spot;
 use crate::known::{Name, actor};
 use crate::logic::World;
 use crate::narrowing::{self, LeftOut, Let};
-use crate::rules::vocab::place_word;
 use crate::rules::{Book, Need};
 use crate::settings::{
     self, BossKeys, DungeonKeys, FortressKeys, Kind, MapsCompasses, NewGame, Setting, Settings,
@@ -22,6 +21,7 @@ use crate::settings::{
 };
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::{Flag, Tracker};
+use crate::vocab::place_word;
 use crate::world::Era;
 use crate::{cows, gifts, pickups, scrubs, shops};
 
@@ -261,7 +261,7 @@ pub fn build(
     sweep: impl FnOnce(&[Spot]) -> Result<BTreeMap<u64, String>>,
 ) -> Result<Ledger> {
     let new_game = NewGame::from_settings(&every_shuffle(), &[])?;
-    let dealt = checks::dealt(romfs, &new_game)?;
+    let dealt = crate::roster::dealt(romfs, &new_game)?;
     let fixed = Fixed::new();
     let deal = shuffle::deal(&dealt, &fixed, &new_game)?;
     let free: BTreeSet<u64> = deal.free.iter().map(|c| c.hash).collect();
@@ -299,7 +299,7 @@ pub fn build(
         .iter()
         .map(|(c, _)| c.item.as_str())
         .filter(|i| !i.is_empty());
-    let names = crate::names::Names::load(romfs, held)?;
+    let names = crate::seed_names::SeedNames::load(romfs, held)?;
     let mut spots: Vec<Spot> = (rows.iter())
         .map(|(check, _)| {
             Spot::new(
@@ -562,7 +562,7 @@ impl std::error::Error for NoCheck {}
 /// when it's no check.
 pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
     let new_game = NewGame::from_settings(&every_shuffle(), &[])?;
-    let dealt = checks::dealt(romfs, &new_game)?;
+    let dealt = crate::roster::dealt(romfs, &new_game)?;
     let check = match dealt.into_iter().find(|c| c.hash == hash) {
         Some(c) => c,
         None => (census(romfs, &breakables(romfs)?)?.into_iter())
@@ -570,7 +570,7 @@ pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
             .ok_or(NoCheck(hash))?,
     };
     let held = [check.item.as_str()].into_iter().filter(|i| !i.is_empty());
-    let names = crate::names::Names::load(romfs, held)?;
+    let names = crate::seed_names::SeedNames::load(romfs, held)?;
     let placement = Placement {
         check: &check,
         item: &check.item,
@@ -587,12 +587,15 @@ pub(crate) fn holding(romfs: &Romfs, items: &[&Name]) -> Result<Vec<Spot>> {
     // check is listed once, though each age's map has a copy.
     let census = census(romfs, &breakables(romfs)?)?;
     let mut found: Vec<ItemCheck> = Vec::new();
-    for c in checks::dealt(romfs, &new_game)?.into_iter().chain(census) {
+    for c in crate::roster::dealt(romfs, &new_game)?
+        .into_iter()
+        .chain(census)
+    {
         if wanted(&c) && !found.iter().any(|f| f.hash == c.hash) {
             found.push(c);
         }
     }
-    let names = crate::names::Names::load(romfs, items.iter().map(|i| i.get()))?;
+    let names = crate::seed_names::SeedNames::load(romfs, items.iter().map(|i| i.get()))?;
     let spot = |check: &ItemCheck| {
         let placement = Placement {
             check,
@@ -759,7 +762,7 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         let skulltula = &pickups::SKULLTULAS.checks(&romfs).unwrap()[0];
         let rupee = actor::T_BOX_RUPEE_RED.get();
-        let names = crate::names::Names::load(&romfs, [rupee]).unwrap();
+        let names = crate::seed_names::SeedNames::load(&romfs, [rupee]).unwrap();
         let placement = Placement {
             check: skulltula,
             item: rupee,
@@ -786,7 +789,7 @@ mod tests {
         };
         let gd = GameData::load(&romfs).unwrap();
         let new_game = NewGame::from_settings(&every_shuffle(), &[]).unwrap();
-        let dealt = checks::dealt(&romfs, &new_game).unwrap();
+        let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         for seed in 0..3 {
             let deal = shuffle::deal(&dealt, &fixed, &new_game).unwrap();
@@ -794,7 +797,7 @@ mod tests {
             let held = placements
                 .iter()
                 .flat_map(|p| [p.check.item.as_str(), p.item]);
-            let names = crate::names::Names::load(&romfs, held).unwrap();
+            let names = crate::seed_names::SeedNames::load(&romfs, held).unwrap();
             let spots: Vec<Spot> = placements.iter().map(|p| Spot::new(p, &names)).collect();
             let tracker = Tracker::new(&gd, &spots).unwrap();
             let untracked: Vec<_> = (spots.iter())
@@ -833,7 +836,7 @@ mod tests {
             logic: settings::Logic::NoLogic,
             ..NewGame::from_settings(&every_shuffle(), &[]).unwrap()
         };
-        let dealt = checks::dealt(&romfs, &new_game).unwrap();
+        let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         let rings: Vec<_> = (1..=crate::keys::DUNGEONS.len())
             .map(crate::key_tints::ring)

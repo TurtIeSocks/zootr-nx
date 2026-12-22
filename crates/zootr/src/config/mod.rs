@@ -10,10 +10,12 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::game::Release;
+use crate::gamedata::{self, GameData};
 use crate::generate::Extras;
 use crate::inventory::TrackerOptions;
-use crate::platform::{Folder, user_dir};
+use crate::platform::config_file;
 use crate::progress::Run;
+use crate::savefile;
 use crate::shuffle::Fixed;
 
 mod check;
@@ -37,9 +39,6 @@ pub use settings_file::SettingsFile;
 pub use side::{Side, harness_dir};
 use target::SAVE;
 pub use target::{HARNESS, Launching, STAMP, Target, with_save};
-
-/// Overrides where `config.json` lives, for tests and portable setups.
-const ENV: &str = "ZOOTR_CONFIG";
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -222,13 +221,6 @@ impl Config {
         (self.game.clone()).unwrap_or_else(|| "dump/oot.nup".into())
     }
 
-    pub fn path() -> Result<PathBuf> {
-        if let Some(p) = std::env::var_os(ENV) {
-            return Ok(p.into());
-        }
-        Ok(user_dir(Folder::Config, ENV)?.join("config.json"))
-    }
-
     /// The saved config, or the default when there is none yet, with only
     /// the targets of the game this shell plays ([`turn::playing`]) and of
     /// this program's [`Side`]: a command on one slot never sees another's,
@@ -246,7 +238,7 @@ impl Config {
 
     /// The saved config with every game's targets.
     pub fn load_all() -> Result<Self> {
-        let path = Self::path()?;
+        let path = config_file()?;
         match std::fs::read(&path) {
             Ok(b) => Self::parse(&b).with_context(|| format!("reading {}", path.display())),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
@@ -306,7 +298,7 @@ impl Config {
     /// Saves, keeping the other games' targets as they are, through a
     /// temporary file so a crash never leaves half a config.
     pub fn save(&self) -> Result<()> {
-        let path = Self::path()?;
+        let path = config_file()?;
         std::fs::create_dir_all(path.parent().context("config path has no folder")?)?;
         let game = crate::turn::playing(&self.turn);
         let all = self.with_others(Self::load_all()?, &game, Side::now());
@@ -329,13 +321,42 @@ impl Config {
             }
             None => bail!(
                 "no target has a {what}; pass one or add a target in the app ({})",
-                Self::path()?.display()
+                config_file()?.display()
             ),
         }
     }
 
     pub fn save_dir(&self) -> Result<PathBuf> {
         self.first("save folder", |t| t.save_dir.clone())
+    }
+
+    /// A slot number under the picked target's save folder, or a path to any
+    /// `progress.sav`.
+    pub fn save_file(slot: &str) -> Result<PathBuf> {
+        match slot.parse::<u8>() {
+            Ok(n) => Ok(savefile::slot_file(&Self::load()?.save_dir()?, n)),
+            Err(_) => Ok(slot.into()),
+        }
+    }
+
+    /// The saves to watch: one slot or path, or every slot in the save folder.
+    pub fn save_files(slot: Option<&str>) -> Result<Vec<PathBuf>> {
+        match slot {
+            Some(slot) => Ok(vec![Self::save_file(slot)?]),
+            None => savefile::files(&Self::load()?.save_dir()?),
+        }
+    }
+
+    /// The installed seed's GameData, or the game's own when there's no
+    /// target or the target has no seed installed.
+    pub fn game_data(romfs: &Romfs) -> Result<GameData> {
+        let installed = Self::load()
+            .and_then(|c| Ok(c.target()?.mod_dir.join("romfs").join(gamedata::PATH)))
+            .and_then(|file| Ok(std::fs::read(file)?));
+        match installed {
+            Ok(raw) => GameData::parse(&romfs.dicts().decompress(gamedata::PATH, &raw)?),
+            Err(_) => GameData::load(romfs),
+        }
     }
 
     /// The picked target, else the first.

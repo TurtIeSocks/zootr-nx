@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 use super::unique_free;
 use crate::ap::names;
 use crate::ap::seed::Seed;
-use crate::rules::vocab::Place;
+use crate::vocab::Place;
 use crate::world::Era;
 
 /// Where the world starts Link: the opening, then his starting age's spawn.

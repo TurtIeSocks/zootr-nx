@@ -17,7 +17,7 @@ use ounce_romfs::Romfs;
 use super::reveal::entry_at;
 use super::{Role, boss};
 use crate::checks::{DYNAMIC, actors_mut};
-use crate::cutscenes::played_flag;
+use crate::flags::played_flag;
 use crate::flows::{self, Model, Rewrites};
 use crate::known::{Name, actor, field, flow, scene};
 use crate::rsdb::Runs;

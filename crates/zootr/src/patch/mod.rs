@@ -287,6 +287,24 @@ mod tests {
 
     use super::*;
 
+    /// The GNU build ID note's header: name size 4, ID size 20, type 3,
+    /// "GNU". The linker puts the ID the NSO header names after it.
+    const NOTE: [u8; 16] = [4, 0, 0, 0, 20, 0, 0, 0, 3, 0, 0, 0, b'G', b'N', b'U', 0];
+
+    #[test]
+    fn each_release_names_its_build_id_and_carries_it() {
+        for release in [crate::game::Release::V100, crate::game::Release::V111] {
+            let id = &Hook::of(release).id[..20];
+            let Some((nso, image)) = crate::game::dumped_main(release) else {
+                return;
+            };
+            assert_eq!(nso.build_id[..20], *id, "{}", release.name());
+            assert!(nso.build_id[20..].iter().all(|&b| b == 0));
+            let note = image.windows(16).position(|w| w == NOTE).unwrap() + 16;
+            assert_eq!(image[note..note + 20], *id, "{}", release.name());
+        }
+    }
+
     /// Every flag that adds a site.
     pub(super) const ALL: u32 = MENU_CYCLE;
     /// A holder that stands until picked, which adds the take's site.
@@ -356,7 +374,7 @@ mod tests {
             ..crate::progressive::Lines::widest(false)
         };
         let new_game = NewGame::from_settings(&crate::ledger::every_shuffle(), &[]).unwrap();
-        let own: BTreeSet<_> = (crate::checks::dealt(&romfs, &new_game).unwrap().into_iter())
+        let own: BTreeSet<_> = (crate::roster::dealt(&romfs, &new_game).unwrap().into_iter())
             .filter(|c| crate::checks::is_chest(&c.holder))
             .flat_map(|c| [Some(c.item), c.substitute])
             .flatten()

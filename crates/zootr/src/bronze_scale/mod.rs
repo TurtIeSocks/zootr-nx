@@ -8,20 +8,19 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::{COMPONENTS, TABLE, Tables, clone_pack, components, doc, write_clone};
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
-use crate::known::{Name, actor, field, hash, item, ours};
-use crate::standins::{COMPONENTS, TABLE, Tables, clone_pack, components, doc, write_clone};
+use crate::known::{Name, actor, field, item, ours};
 use crate::text::{CopyLine, Says};
 
 mod look;
-pub use look::FILES;
 use look::ICON;
 
 pub const NAME: &str = ours::BRONZE_SCALE;
-pub const SCALE: &Name = &Name(hash(NAME));
+pub const SCALE: &Name = ours::name::BRONZE_SCALE;
 /// Its pause menu model, the Silver Scale's showing the copy's.
 const PREVIEW: &str = "Pouch_Rando_BronzeScale";
 
@@ -190,16 +189,8 @@ pub fn text() -> CopyLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::path_of;
     use crate::copies::MADE;
-    use crate::standins::path_of;
-
-    #[test]
-    fn the_extracted_files_are_the_look() {
-        needs_names!();
-        let mut files: Vec<_> = LOOK.files().collect();
-        files.push(ICON.into());
-        assert_eq!(files, FILES);
-    }
 
     #[test]
     fn it_is_ours_and_its_model_as_long_as_the_silver_scales() {
@@ -272,7 +263,7 @@ mod tests {
         let rows = crate::ageless::rows(&mut root).unwrap();
         let names: Vec<_> = rows
             .iter()
-            .filter_map(|r| crate::ageless::name(r))
+            .filter_map(|r| crate::copies::row_name(r))
             .collect();
         let at = names.iter().position(|n| *n == NAME).unwrap();
         assert_eq!(names[at - 1], LIKE.get());
@@ -294,13 +285,15 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let materials = ounce_formats::materials(&romfs.read(FILES[0]).unwrap()).unwrap();
+        let materials =
+            ounce_formats::materials(&romfs.read(&crate::model::model_path(LIKE)).unwrap())
+                .unwrap();
         let own = (materials.iter()).flat_map(|m| &m.textures);
         let shipped = |t: &&String| romfs.read(&format!("Tex/{t}.bntx.zs")).is_ok();
         let mut copied = 0;
         for texture in own.filter(|t| t.contains(LIKE.get())).filter(shipped) {
             let file = format!("Tex/{texture}.bntx.zs");
-            assert!(FILES.contains(&file.as_str()), "{texture}");
+            assert!(LOOK.files().any(|f| f == file), "{texture}");
             copied += 1;
         }
         assert!(copied >= LOOK.kinds.len());
@@ -317,7 +310,7 @@ mod tests {
         };
         let host = Host::read(&romfs, &LOOK).unwrap();
         let copy = host.renamed(&host.model, &model()).unwrap();
-        let shipped: Vec<_> = (FILES.iter())
+        let shipped: Vec<_> = (LOOK.files())
             .map(|f| f.replace(LIKE.get(), &model()))
             .collect();
         let materials = ounce_formats::materials(&copy).unwrap();
@@ -346,7 +339,8 @@ mod tests {
             let sum = |c: usize| rgba.chunks(4).map(|px| px[c] as u64).sum::<u64>();
             sum(0) > sum(2)
         };
-        for host in [FILES[3], FILES[6]] {
+        let files: Vec<String> = LOOK.files().collect();
+        for host in [&files[3], &files[6]] {
             let copy = host.replace(LIKE.get(), &model());
             assert!(!warm(&romfs.read(host).unwrap()), "{host}");
             assert!(

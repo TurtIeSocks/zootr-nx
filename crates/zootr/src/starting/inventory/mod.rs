@@ -13,11 +13,11 @@ use crate::bombchu_bags;
 use crate::door_keys::doors::BUILDINGS;
 use crate::inventory::{self, Held, Pouch};
 use crate::known::{Name, actor, flag, item};
-use crate::rules::vocab::Item;
 use crate::save_editor::{LIFE, MAX_LIFE, RUPEES};
 use crate::savefile::Edit;
 use crate::settings::{Setting, Settings};
 use crate::steps;
+use crate::vocab::Item;
 
 /// What a new game starts with while the setting is unset: nothing, as in
 /// the game.

@@ -12,9 +12,9 @@ use ounce_formats::murmur3;
 use crate::gamedata::GameData;
 use crate::logic::{Gives, World};
 use crate::rules::rooms::BEAN;
-use crate::rules::vocab::{self, Deed, Done};
 use crate::rules::{Book, Have, Words};
 use crate::savefile::Change;
+use crate::vocab::{self, Deed, Done};
 
 /// An event, boss defeat or planted soil as the save shows it
 /// ([`vocab::Done`]).

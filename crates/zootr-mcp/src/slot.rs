@@ -199,7 +199,7 @@ impl World for Slot {
         let dump = config.dump();
         let romfs = game::prepare(&dump, None, &Run::silent())?;
         // The installed seed's, with the names the game's maps and flows spell.
-        let mut gd = GameData::installed(&romfs)?;
+        let mut gd = zootr::config::Config::game_data(&romfs)?;
         GameData::named(&romfs)?
             .names()
             .for_each(|name| gd.learn(name));

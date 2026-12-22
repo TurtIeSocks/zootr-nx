@@ -18,8 +18,10 @@ use ounce_formats::{EventKind, Flowchart, Link, Value};
 use ounce_romfs::Romfs;
 
 use crate::cut::CHOICE;
-use crate::cutscenes::{PLAYER_WARP, TRANSITION, played_flag, transition};
+use crate::cutscenes::{TRANSITION, transition};
 use crate::events::Flows;
+use crate::events::PLAYER_WARP;
+use crate::flags::played_flag;
 use crate::flows::{self, GAME_DATA, Rewrites, param};
 use crate::known::{actor, field, flow};
 use crate::prune::{after, remove};

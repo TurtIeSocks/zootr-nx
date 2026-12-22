@@ -186,7 +186,7 @@ mod tests {
                 entrances: crate::entrances::Entrances::led(&table, led),
                 ..Default::default()
             };
-            let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let ctx = crate::rules::Ctx::new(&new_game);
             let world = crate::logic::World::build(&romfs, &book, &ctx, &checks).unwrap();
             let village = (world.places.iter())

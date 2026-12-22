@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use roead::byml::Byml;
 use roead::sarc::Sarc;
 
-use super::bodies::{Bodies, read_layered};
+use super::bodies::Bodies;
 use super::files::{EYE_LAYERS, PLAYER_BASE, views};
 use super::preview::file_name;
 
@@ -65,7 +65,7 @@ pub fn labels(id: &str) -> Vec<&'static str> {
 pub fn mesh(romfs: &Romfs, id: &str, view: usize) -> Result<(Vec<u8>, Vec<String>)> {
     let view = (views(id).get(view)).with_context(|| format!("{id} has no view {view}"))?;
     let palette = super::palette(id)?;
-    let read = |p: &str| read_layered(romfs, p);
+    let read = |p: &str| romfs.read(p);
     let bodies = Bodies::read(&read);
     let landed = super::bodies::landed(romfs, palette);
     let paints = |albedo: &str| {

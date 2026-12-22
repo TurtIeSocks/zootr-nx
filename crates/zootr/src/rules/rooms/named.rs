@@ -82,7 +82,7 @@ pub(super) fn check_beans(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) ->
 /// source or a region's link names a level of the water of the place
 /// holding the map it stands in.
 pub(in crate::rules) fn check_book_water(book: &crate::rules::Book) -> Result<()> {
-    let node = |word: &str| crate::rules::vocab::node(word).unwrap_or_else(|_| word.to_owned());
+    let node = |word: &str| crate::vocab::node(word).unwrap_or_else(|_| word.to_owned());
     let regions = (book.regions.iter()).flat_map(|r| {
         let map = node(&r.map);
         (r.link.iter()).map(move |l| (map.clone(), &l.expr, &l.origin))

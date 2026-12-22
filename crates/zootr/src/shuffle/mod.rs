@@ -197,8 +197,8 @@ pub fn shuffle<'a>(
 #[cfg(test)]
 mod tests {
     use crate::known::{Name, item};
-    use crate::rules::vocab::Item;
     use crate::settings::{At, MapsCompasses, Setting, Words};
+    use crate::vocab::Item;
     use crate::{bottles, progressive, settings, starting};
 
     use super::*;

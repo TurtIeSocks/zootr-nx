@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Value, json};
 
 use super::super::files::{self, Ability};
-use super::super::vocab::{Beat, Deed, Event, Item, Place, place_word};
 use super::super::{ALWAYS, Book, kinds, rooms};
+use crate::vocab::{Beat, Deed, Event, Item, Place, place_word};
 
 /// A field's values, each with its hover, in order.
 #[derive(Default)]

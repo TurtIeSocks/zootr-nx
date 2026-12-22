@@ -30,7 +30,6 @@ pub use pick::{
     Audio, CHAOS, Draft, PoolMode, VANILLA, args, draft, parse_n64_pool, parse_pool, parse_track,
     resolve,
 };
-pub use voice::FILES as VOICE_FILES;
 pub use write::write;
 
 /// Where a track's music plays from.

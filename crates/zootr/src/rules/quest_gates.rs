@@ -10,11 +10,11 @@ use anyhow::Result;
 use oot_api::{DoorOfTime, Step};
 use ounce_romfs::Romfs;
 
-use super::vocab::{IMPLIES, Place};
 use super::{Book, Expr};
 use crate::flagmap::{Gate, Graph};
 use crate::known::{Name, field, flow};
 use crate::steps;
+use crate::vocab::{IMPLIES, Place};
 
 /// The hand exits a flow opens, by the step that flow moves its quest to
 /// as it opens them.
@@ -67,7 +67,7 @@ pub fn audit(romfs: &Romfs, graph: &Graph, book: &Book) -> Result<Report> {
     let implied = implies();
     let mut report = Report::default();
     let always = super::files::always();
-    let checks = crate::checks::all(romfs)?;
+    let checks = crate::roster::all(romfs)?;
     for check in checks.into_iter().filter(|c| !crate::ledger::kept_out(c)) {
         let entry = book.check(check.hash);
         let what = match entry {
@@ -187,8 +187,8 @@ mod tests {
     use super::{EXIT_GIVERS, Implied, audit, implies, promised};
     use crate::flagmap::{Gate, Graph};
     use crate::known::scene;
-    use crate::rules::vocab::{self, Deed, IMPLIES};
     use crate::rules::{Book, Expr, parse};
+    use crate::vocab::{Deed, IMPLIES};
 
     /// The moat's two gifts and the Closed Door of Time: their gates, and
     /// what the rules named before #298.
@@ -206,7 +206,7 @@ mod tests {
         };
         let (graph, book) = (Graph::build(&romfs).unwrap(), Book::load().unwrap());
         let mut old = parse(BEFORE_298).unwrap();
-        vocab::words(&mut old).unwrap();
+        crate::rules::friendly::words(&mut old).unwrap();
         for name in ["HF Ocarina of Time Item", "HF Song from Ocarina of Time"] {
             let (hash, entry) = book.checks().find(|(_, e)| e.name == name).unwrap();
             let check = (crate::gifts::checks().into_iter())
@@ -240,7 +240,7 @@ mod tests {
         assert!(met(&graph, &book, &gates, &exit.expr), "{gates:?}");
         let old = format!("setting:door-of-time=open or ({BEFORE_298} and item:ocarina-of-time)");
         let mut old = parse(&old).unwrap();
-        vocab::words(&mut old).unwrap();
+        crate::rules::friendly::words(&mut old).unwrap();
         assert!(!met(&graph, &book, &gates, &old), "the door before #298");
     }
 

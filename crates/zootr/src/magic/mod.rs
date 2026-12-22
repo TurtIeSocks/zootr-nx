@@ -14,9 +14,9 @@ use ounce_formats::BymlMap;
 use ounce_formats::EventKind;
 use ounce_romfs::{ModBuilder, Romfs};
 
+use crate::actors::Tables;
 use crate::flows::{self, GAME_DATA, Rewrites, param};
-use crate::known::{Name, actor, flag, flow, item, scene};
-use crate::standins::Tables;
+use crate::known::{flag, flow, scene};
 
 /// A pouch row's ability, and the value that raises the meter.
 const ABILITY: &str = "ExpansionAvility";
@@ -40,36 +40,6 @@ fn is_meter(row: &BymlMap) -> bool {
 
 fn raises_meter(row: &BymlMap) -> bool {
     text(row, ABILITY) == Some(RAISES_METER)
-}
-
-/// The items owning any of which means Link has a magic meter, as their
-/// `IsGet` names: with magic apart the Magic Meter and Doubled Magic. The
-/// Magic Meter is in every seed's GameData, so it stays in the list where
-/// the pool lacks it.
-const APART: [&Name; 2] = [meter::METER, item::FAIRY_BLESS_MP_DOUBLE];
-/// [`APART`] and every item whose pouch row raises the meter, where magic
-/// comes with the first magic item. The rows without an `IsGet` Bool are
-/// twins of one of these (a spell's `Pouch_` row, the Lens's age
-/// variants), and a bow-and-arrow row comes only with its arrow.
-const WITH_FIRST_ITEM: [&Name; 10] = [
-    meter::METER,
-    item::FAIRY_BLESS_MP_DOUBLE,
-    item::FAIRY_BLESS_MP,
-    item::DIN_FIRE,
-    item::FARORE_WIND,
-    item::NAYRU_LOVE,
-    actor::ARMOR_GLASS_TRUTH,
-    item::ARROW_FIRE,
-    item::ARROW_ICE,
-    item::ARROW_LIGHT,
-];
-
-/// The items that turn the meter on, by whether magic is `apart`.
-pub fn givers(apart: bool) -> &'static [&'static Name] {
-    match apart {
-        true => &APART,
-        false => &WITH_FIRST_ITEM,
-    }
 }
 
 /// With magic `apart`, take the meter off every pouch row but Doubled
@@ -198,7 +168,7 @@ mod tests {
         );
         let single = (
             meter::NAME.to_owned(),
-            crate::standins::PLAIN_DEAL.to_owned(),
+            crate::actors::PLAIN_DEAL.to_owned(),
             24,
         );
         assert!(raising.contains(&single), "{raising:?}");
@@ -229,14 +199,18 @@ mod tests {
             })
             .unwrap();
         rows.sort();
-        let mut want: Vec<_> = (givers(false).iter())
+        let mut want: Vec<_> = (crate::ammo::givers(false).iter())
             .filter(|g| ***g != *meter::METER)
             .map(|g| g.get().to_owned())
             .collect();
         want.sort();
         assert_eq!(rows, want);
         // With magic apart, only the meter's own items raise it.
-        assert!(givers(true).iter().all(|g| givers(false).contains(g)));
+        assert!(
+            crate::ammo::givers(true)
+                .iter()
+                .all(|g| crate::ammo::givers(false).contains(g))
+        );
     }
 
     /// Each "is the meter empty?" switch, as rendered, in `name`.

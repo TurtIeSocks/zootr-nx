@@ -8,8 +8,8 @@ use std::sync::Arc;
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
+use crate::actors::Added;
 use crate::per_dump::{self, PerDump};
-use crate::standins::Added;
 
 /// The folder's index: the key it was kept under, then each file.
 const INDEX: &str = "index.json";

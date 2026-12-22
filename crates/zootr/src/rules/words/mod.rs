@@ -9,8 +9,8 @@ use anyhow::Result;
 use oot_api::Ability;
 
 use super::rooms::{BEAN, WATER};
-use super::vocab::Item;
 use super::{Book, Ctx, Expr, Need, flag_hash, item};
+use crate::vocab::Item;
 use crate::world::Era;
 use ounce_romfs::Romfs;
 
@@ -79,12 +79,14 @@ impl Words {
         let names = crate::names::Names::load(romfs, actors.iter().copied())?;
         // A key copy reads as its dungeon's small key in every key mode.
         let labels = (actors.iter())
-            .map(|a| match names.item(a) {
-                name if keys_of(a).is_some() || name == crate::names::pretty(a) => {
-                    (a.to_string(), unnamed(a))
-                }
-                name => (a.to_string(), name),
-            })
+            .map(
+                |a| match crate::keys::name_of(&names, a, &crate::keys::KeyModes::unrolled()) {
+                    name if keys_of(a).is_some() || name == crate::names::pretty(a) => {
+                        (a.to_string(), unnamed(a))
+                    }
+                    name => (a.to_string(), name),
+                },
+            )
             .collect();
         let mut flags: HashMap<u32, (String, Expr)> = HashMap::new();
         let room_flags = book.rooms.iter().flat_map(|r| &r.file.flag);

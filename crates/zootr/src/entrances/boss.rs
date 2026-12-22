@@ -503,7 +503,7 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut doc = BymlDoc::parse(&romfs.read(start_pos::FILES[0]).unwrap()).unwrap();
+        let mut doc = BymlDoc::parse(&romfs.read(start_pos::FILE).unwrap()).unwrap();
         arrivals(&mut doc.root).unwrap();
         let maps = doc.root.as_map().unwrap();
         for way in ways() {

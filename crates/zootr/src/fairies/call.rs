@@ -20,6 +20,7 @@ use ounce_formats::{BymlDoc, EventKind, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{Fairy, kept};
+use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, param, string};
 use crate::gamedata::{GameData, Op};
@@ -27,7 +28,6 @@ use crate::known::{Name, actor, field, flag, flow};
 use crate::rsdb::{self, Events};
 use crate::shows::{and, by_name};
 use crate::song_events::{self, clone, event_of, target};
-use crate::standins::Tables;
 
 pub const STONE: &Name = actor::OBJ_GOSSIP_STONE_A_01;
 

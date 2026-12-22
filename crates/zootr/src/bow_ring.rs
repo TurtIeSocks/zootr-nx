@@ -7,9 +7,9 @@
 use anyhow::{Result, ensure};
 use ounce_formats::{Byml, BymlMap};
 
+use crate::actors::Tables;
 use crate::known::actor;
 use crate::rsdb;
-use crate::standins::Tables;
 
 /// A pouch row's ring item, and the Bow's.
 const ITEM: &str = "AssignableItem";
@@ -36,8 +36,8 @@ pub fn write(tables: &mut Tables) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::row;
     use crate::known::flag;
-    use crate::standins::row;
 
     fn ring_item(tables: &Tables, id: &str) -> String {
         let row = row(&tables.pouch, id).unwrap();

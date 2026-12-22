@@ -112,9 +112,9 @@ mod tests {
     use crate::door_keys;
     use crate::known::{Name, map};
     use crate::logic::World;
-    use crate::rules::vocab::{Beat, Item};
     use crate::rules::{Book, Have};
     use crate::settings::{NewGame, Setting, Settings};
+    use crate::vocab::{Beat, Item};
     use crate::world::Era;
 
     /// Each live map's rooms, by node.
@@ -202,7 +202,7 @@ mod tests {
             entrances: crate::entrances::Entrances::led(&table, &led),
             ..NewGame::from_settings(&settings, &[]).unwrap()
         };
-        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::new(&new_game);
         Some(World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap())
     }

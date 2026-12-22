@@ -99,12 +99,8 @@ fn named(masks: &HashMap<String, u64>, name: Option<&str>) -> Option<u64> {
 impl Filter {
     /// The filter read from the dump `romfs` holds.
     pub fn read(romfs: &Romfs) -> Result<Self> {
-        let file = (crate::known::starting(romfs, BOOTUP)?.into_iter().next())
+        let rel = (romfs.files(BOOTUP)?.into_iter().next())
             .with_context(|| format!("no {BOOTUP}* pack"))?;
-        let rel = file
-            .strip_prefix(romfs.root())?
-            .to_string_lossy()
-            .into_owned();
         let pack = ActorPack::from_bytes("Bootup", romfs.read(&rel)?)?;
         let raw = pack.raw(CONFIG).with_context(|| format!("no {CONFIG}"))?;
         let doc = Byml::from_binary(raw)?;

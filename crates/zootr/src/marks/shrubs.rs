@@ -14,9 +14,9 @@ use roead::sarc::{Sarc, SarcWriter};
 
 use super::marked;
 use super::paint::GOLD;
+use crate::actors::{Tables, actor_path, doc, path_of, raw, renamed, with_ref, write_clone};
 use crate::known::{Name, field};
 use crate::rsdb::Tags;
-use crate::standins::{Tables, actor_path, doc, path_of, raw, renamed, with_ref, write_clone};
 
 /// The pack every leaf type and the files named for it are in.
 const FOLIAGE: &str = "Pack/Foliage.pack.zs";
@@ -61,20 +61,6 @@ pub(super) fn write(
     )?;
     tables.copy(&name, host)?;
     tags.copy(&name, host)
-}
-
-/// The geometry file each of `hosts` draws its leaves with, which the
-/// marked copy's is copied from.
-#[cfg(test)]
-pub(super) fn geometry_files(romfs: &Romfs, hosts: &[&Name]) -> Result<Vec<String>> {
-    hosts
-        .iter()
-        .map(|host| {
-            let (_, foliage) = foliage(&ActorPack::load(romfs, host)?)?;
-            Ok(geometry(romfs, &type_of(&foliage)?))
-        })
-        .collect::<Result<Vec<_>>>()
-        .map(|g| g.concat())
 }
 
 /// `actor`'s FoliageParam: its path in the pack, and the document.

@@ -10,23 +10,22 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::{
+    COMPONENTS, POUCH, TABLE, Tables, clone_pack, components, doc, path_of, write_clone,
+};
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
-use crate::known::{Name, actor, field, hash, item, ours};
-use crate::standins::{
-    COMPONENTS, POUCH, TABLE, Tables, clone_pack, components, doc, path_of, write_clone,
-};
+use crate::known::{Name, actor, field, item, ours};
 use crate::text::{CopyLine, Says};
 
 mod look;
 mod push;
-pub use look::FILES;
 use look::ICON;
 
 pub const NAME: &str = ours::POWER_BRACELET;
-pub const BRACELET: &Name = &Name(hash(NAME));
+pub const BRACELET: &Name = ours::name::POWER_BRACELET;
 /// Its pause menu model, the Goron Bracelet's showing the copy's.
 const PREVIEW: &str = "Pouch_Rando_PowerBracelet";
 
@@ -108,7 +107,7 @@ fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, Stri
     param.insert(COMPONENTS.into(), Byml::Map(refs));
     *actor = doc(param, actor);
     let pouch_at = path_of(template, POUCH)?;
-    let pouch_at = crate::standins::renamed(&pouch_at, NAME);
+    let pouch_at = crate::actors::renamed(&pouch_at, NAME);
     let (_, pouch, _) = (files.iter_mut())
         .find(|(at, ..)| *at == pouch_at)
         .context("no pouch content")?;
@@ -165,7 +164,7 @@ fn menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
     let bytes = copies::with_menu_row(bytes, WORN.get(), NAME, true, Some(PREVIEW))?;
     let mut doc = BymlDoc::parse(&bytes)?;
     for row in crate::ageless::rows(&mut doc.root)? {
-        if [WORN.get(), NAME].contains(&crate::ageless::name(row).unwrap_or_default()) {
+        if [WORN.get(), NAME].contains(&crate::copies::row_name(row).unwrap_or_default()) {
             crate::ageless::open(row);
         }
     }
@@ -207,14 +206,6 @@ pub fn text() -> CopyLine {
 mod tests {
     use super::*;
     use crate::copies::MADE;
-
-    #[test]
-    fn the_extracted_files_are_the_look() {
-        needs_names!();
-        let mut files: Vec<_> = LOOK.files().collect();
-        files.push(ICON.into());
-        assert_eq!(files, FILES);
-    }
 
     #[test]
     fn it_is_ours_and_its_model_as_long_as_the_goron_bracelets() {
@@ -293,7 +284,7 @@ mod tests {
         let rows = crate::ageless::rows(&mut root).unwrap();
         let names: Vec<_> = rows
             .iter()
-            .filter_map(|r| crate::ageless::name(r))
+            .filter_map(|r| crate::copies::row_name(r))
             .collect();
         let at = names.iter().position(|n| *n == NAME).unwrap();
         assert_eq!(names[at - 1], WORN.get());
@@ -318,7 +309,7 @@ mod tests {
         let mut root = BymlDoc::parse(&table).unwrap().root;
         let rows = crate::ageless::rows(&mut root).unwrap();
         let bracelets: Vec<_> = (rows.into_iter())
-            .filter(|r| [WORN.get(), NAME].contains(&crate::ageless::name(r).unwrap_or("")))
+            .filter(|r| [WORN.get(), NAME].contains(&crate::copies::row_name(r).unwrap_or("")))
             .collect();
         assert_eq!(bracelets.len(), 2);
         for row in bracelets {
@@ -334,7 +325,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let materials = ounce_formats::materials(&romfs.read(FILES[0]).unwrap()).unwrap();
+        let materials =
+            ounce_formats::materials(&romfs.read(&crate::model::model_path(LIKE)).unwrap())
+                .unwrap();
         let own = (materials.iter()).flat_map(|m| &m.textures);
         for texture in own.filter(|t| t.contains(LIKE.get())) {
             let kind = texture.rsplit('_').next().unwrap();

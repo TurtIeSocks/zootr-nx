@@ -20,8 +20,8 @@ use ounce_formats::Byml;
 use super::{GYAML, Kind, moved};
 use crate::checks::Filler;
 use crate::checks::{self, DYNAMIC, Drop, ItemCheck, hash_of};
+use crate::checks::{copy_hash, rehash};
 use crate::known::{actor, field};
-use crate::shows::{copy_hash, rehash};
 
 /// The boulders bombs or the hammer break. Each drops a Green Rupee from
 /// its pack's table, unless its placement names none.
@@ -344,7 +344,7 @@ mod tests {
             rocks: true,
             ..Default::default()
         };
-        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         assert!(checks.iter().any(|c| c.hash == CHILD_RED));
         let ctx = crate::rules::Ctx::new(&new_game);
         let world = crate::logic::World::build(&romfs, &book, &ctx, &checks).unwrap();
@@ -399,7 +399,7 @@ mod tests {
         let mut want = OVER_GROTTOS.map(|p| p.hash());
         want.sort_unstable();
         assert_eq!(found, want);
-        let dealt = checks::dealt(
+        let dealt = crate::roster::dealt(
             &romfs,
             &NewGame {
                 rocks: true,

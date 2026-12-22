@@ -108,8 +108,7 @@ fn with_row(table: &[u8]) -> Result<(Vec<u8>, usize)> {
 /// Write the guides' table with the card's row, in the pack the game boots
 /// from.
 pub(crate) fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    for path in known::starting(romfs, known::BOOTUP)? {
-        let rel = romfs.rel(&path)?;
+    for rel in romfs.files(known::BOOTUP)? {
         let sarc = Sarc::new(builder.read(&rel)?).with_context(|| format!("reading {rel}"))?;
         let (table, old) = table(&sarc).with_context(|| format!("no guide table in {rel}"))?;
         let (new, rows) = with_row(&old)?;
@@ -140,8 +139,8 @@ mod tests {
     #[test]
     fn the_card_takes_a_guide_the_game_never_shows() {
         let Some(romfs) = dev_dump() else { return };
-        let path = &known::starting(&romfs, known::BOOTUP).unwrap()[0];
-        let pack = romfs.read(&romfs.rel(path).unwrap()).unwrap();
+        let path = &romfs.files(known::BOOTUP).unwrap()[0];
+        let pack = romfs.read(path).unwrap();
         let pack = Sarc::new(pack).unwrap();
         let (_, old) = table(&pack).unwrap();
         let kinds = |data: &[u8]| -> Vec<Option<u32>> {
@@ -164,8 +163,8 @@ mod tests {
     #[test]
     fn the_tables_heap_grows_by_a_row() {
         let Some(romfs) = dev_dump() else { return };
-        let path = &known::starting(&romfs, known::BOOTUP).unwrap()[0];
-        let pack = Sarc::new(romfs.read(&romfs.rel(path).unwrap()).unwrap()).unwrap();
+        let path = &romfs.files(known::BOOTUP).unwrap()[0];
+        let pack = Sarc::new(romfs.read(path).unwrap()).unwrap();
         let (name, old) = table(&pack).unwrap();
         let (_, rows) = with_row(&old).unwrap();
         let dir = scratch::dir("start-card");

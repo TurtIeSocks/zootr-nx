@@ -14,6 +14,10 @@ use anyhow::{Result, ensure};
 use ounce_formats::{BymlDoc, set_param};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
+use crate::actors::{
+    POUCH, POUCH_ACTOR, Tables, actor_path, doc, path_of, pouch_actor, raw, renamed, resolved,
+    with_ref,
+};
 use crate::colors::paint::Color;
 use crate::copies::{MADE, POUCH_TEXT, TEXT_PARTS, pointed};
 use crate::ice_traps;
@@ -21,10 +25,6 @@ use crate::key_tints::paint::{Host, Look};
 use crate::keys::{KeyModes, SMALL};
 use crate::known::{Name, actor, field, item};
 use crate::made::made_pack;
-use crate::standins::{
-    POUCH, POUCH_ACTOR, Tables, actor_path, doc, path_of, pouch_actor, raw, renamed, resolved,
-    with_ref,
-};
 use crate::text::{Copies, CopyLine, Says};
 
 /// One copy, at any number of checks.
@@ -86,19 +86,6 @@ pub(crate) const fn spirit(copy: &'static str) -> Look {
 /// animation sets it; a copy's is its class's.
 const GLOW: u64 = ounce_formats::BASE_COLOR;
 const GLOW_LIGHT: u64 = 0xe647_277d_46e8_c1d8;
-
-/// The files [`CLASS_LOOK`] is made from, spelled out like
-/// [`crate::key_tints::FILES`]: extracted before a dump's names are read.
-pub const FILES: [&str; 8] = [
-    "Model/Obj_Spirit_Poe.Obj_Spirit_Poe.bfres.zs",
-    "Tex/Mt_Body_Obj_Spirit_Poe_Alb.bntx.zs",
-    "Tex/Mt_Body_Obj_Spirit_Poe_AO.bntx.zs",
-    "Tex/Mt_Body_Obj_Spirit_Poe_Emm.bntx.zs",
-    "Tex/Mt_Body_Obj_Spirit_Poe_Gn0.bntx.zs",
-    "Tex/Mt_Body_Obj_Spirit_Poe_Nrm.bntx.zs",
-    "Tex/Mt_Body_Obj_Spirit_Poe_Rgh.bntx.zs",
-    "Tex/Obj_Spirit_Poe_Body_Gn0.bntx.zs",
-];
 
 /// Each class's color, as Archipelago's text client shows it: plum,
 /// slate blue and cyan.
@@ -462,11 +449,11 @@ pub fn write(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::{PLAIN_DEAL, row};
     use crate::game::dev_dump;
     use crate::key_tints;
     use crate::known::{field, flag, item};
     use crate::model::model_path;
-    use crate::standins::{PLAIN_DEAL, row};
     use ounce_formats::{Msbt, Part};
     use roead::sarc::Sarc;
 
@@ -484,11 +471,10 @@ mod tests {
     }
 
     #[test]
-    fn the_spelled_out_files_are_the_class_look_s_and_copies_fit_the_host() {
+    fn a_class_look_s_copies_fit_the_host() {
         if crate::game::no_names() {
             return;
         }
-        assert_eq!(CLASS_LOOK.files().collect::<Vec<_>>(), FILES);
         assert_eq!(CLASS_LOOK.name(1).len(), CLASS_LOOK.host.get().len());
     }
 
@@ -534,7 +520,7 @@ mod tests {
         let built = pack(&romfs, &foreign[0].actor, &foreign, &KeyModes::default())
             .unwrap()
             .unwrap();
-        let info = path_of(&built, crate::standins::MODEL).unwrap();
+        let info = path_of(&built, crate::actors::MODEL).unwrap();
         let info = resolved(&built, &info).unwrap();
         let shows = info.get(field::FMDB_NAME.get()).unwrap();
         assert_eq!(shows.as_string().unwrap(), &CLASS_LOOK.name(2));
@@ -590,7 +576,7 @@ mod tests {
         assert_eq!(built.files(), written.files());
         // The shown item's model, the small key's pouch content naming the copy.
         let shown = ActorPack::load(&romfs, item::HOOKSHOT).unwrap();
-        let model = |p: &ActorPack| path_of(p, crate::standins::MODEL).unwrap();
+        let model = |p: &ActorPack| path_of(p, crate::actors::MODEL).unwrap();
         assert_eq!(model(&built), model(&shown));
         let pouch = resolved(&built, &path_of(&built, POUCH).unwrap()).unwrap();
         assert_eq!(pouch.get(POUCH_ACTOR.get()), Some(&pouch_actor(copy)));
@@ -625,7 +611,7 @@ mod tests {
         builder.finish().unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         let shows = |p: &ActorPack| {
-            let info = resolved(p, &path_of(p, crate::standins::MODEL).unwrap()).unwrap();
+            let info = resolved(p, &path_of(p, crate::actors::MODEL).unwrap()).unwrap();
             info.get(field::FMDB_NAME.get()).unwrap().clone()
         };
         for f in &foreign {

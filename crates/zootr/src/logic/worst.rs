@@ -14,8 +14,9 @@ use crate::keys::worst::{self, Form, Graph, Pair, Words};
 use crate::rules::rooms::key_rules::{self, KEYS, KeyRule};
 use crate::rules::rooms::tree::{self, DERIVED};
 use crate::rules::rooms::{LOCK, room_part};
-use crate::rules::{ALWAYS, Book, Ctx, Expr, NEVER, Need, vocab};
+use crate::rules::{ALWAYS, Book, Ctx, Expr, NEVER, Need};
 use crate::settings::Setting;
+use crate::vocab;
 use crate::world::Era;
 
 /// One node's rule: a part of the dungeon at one age.
@@ -618,7 +619,7 @@ mod tests {
             on: crate::settings::Words::of([crate::settings::DoorOfTime::Open]),
             ..Default::default()
         };
-        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::new(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let n = crate::keys::dungeon_in(crate::known::flag::GERUDO_TRAINING_GROUND.get()).unwrap();

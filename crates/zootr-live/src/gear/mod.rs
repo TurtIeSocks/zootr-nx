@@ -18,8 +18,8 @@ use crate::gamedata::GameData;
 use crate::known::{Name, actor, item};
 use crate::live::{self, Memory};
 use crate::play::Input;
-use crate::rules::vocab::Item;
 use crate::target::Target;
+use crate::vocab::Item;
 
 mod names;
 mod worn;

@@ -287,7 +287,7 @@ pub(crate) fn unreachable(e: &anyhow::Error) -> bool {
 
 impl Turn {
     pub fn path() -> Result<PathBuf> {
-        Ok(Config::path()?.with_file_name("turn.json"))
+        Ok(crate::platform::config_file()?.with_file_name("turn.json"))
     }
 
     /// The saved turn, or a free game when there is none.

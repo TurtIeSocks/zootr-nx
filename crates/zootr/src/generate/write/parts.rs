@@ -2,6 +2,7 @@
 //! passes that write the mod's game data and assets from it.
 
 use super::*;
+use crate::actors;
 use crate::settings::Setting;
 
 /// What `write_mod`'s passes share: the seed, and what's read and worked
@@ -82,7 +83,7 @@ impl<'a> Parts<'a> {
         let fairies = crate::fairies::display(romfs, &reads.fairies, drops, new_game)?;
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
         let stand_ins = pickups::stand_ins(pieces, drops, Lines::of(new_game));
-        let dealt: HashSet<u64> = (checks::dealt(romfs, new_game)?.iter())
+        let dealt: HashSet<u64> = (crate::roster::dealt(romfs, new_game)?.iter())
             .map(|c| c.hash)
             .collect();
         // A Vanilla+ game loses them with the map, as the game does.
@@ -291,7 +292,7 @@ impl<'a> Parts<'a> {
         &mut self,
         builder: &mut ModBuilder,
         shelves: &shops::Shelves,
-        tables: &mut standins::Tables,
+        tables: &mut actors::Tables,
     ) -> Result<(Vec<String>, Option<LookSpec>, Vec<Cursor>)> {
         let (romfs, drops, new_game) = (self.romfs, self.drops, self.new_game);
         let mut fields = new_game.fields.clone();
@@ -411,7 +412,7 @@ impl<'a> Parts<'a> {
 
     /// Write the item models the seed changes or adds, and their rows in
     /// `tables`.
-    fn models(&self, builder: &mut ModBuilder, tables: &mut standins::Tables) -> Result<()> {
+    fn models(&self, builder: &mut ModBuilder, tables: &mut actors::Tables) -> Result<()> {
         let (romfs, drops, new_game) = (self.romfs, self.drops, self.new_game);
         crate::bow_ring::write(tables)?;
         // Before the stand-ins, so one holding bombchus copies the freed row,

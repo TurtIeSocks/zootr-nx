@@ -116,7 +116,7 @@ mod tests {
             ..Default::default()
         };
         new_game.entrances.warps = warps.clone();
-        let checks = crate::checks::dealt(romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(romfs, &new_game).unwrap();
         let book = crate::rules::Book::load().unwrap();
         let world = World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         (world, warps)

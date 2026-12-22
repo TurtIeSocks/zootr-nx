@@ -9,8 +9,8 @@ use ounce_romfs::Romfs;
 
 use super::Scope;
 use crate::checks::{GYAML, actors, banc_files, hash_of, load_bancs, str_field};
-use crate::rules::vocab::{Deed, IMPLIES};
 use crate::steps;
+use crate::vocab::{Deed, IMPLIES};
 use crate::warp::map_of;
 use crate::world::{Presence, presence_of};
 
@@ -75,7 +75,7 @@ fn deed_for(flag: &str) -> Option<Deed> {
 /// Every quest-gated placement in `scope`'s maps, in map order.
 pub fn gated(romfs: &Romfs, scope: &Scope) -> Result<Vec<Gated>> {
     let maps: BTreeSet<&str> = scope.maps.iter().map(|(m, _)| m.as_str()).collect();
-    let mut checks: BTreeSet<u64> = crate::checks::all(romfs)?.iter().map(|c| c.hash).collect();
+    let mut checks: BTreeSet<u64> = crate::roster::all(romfs)?.iter().map(|c| c.hash).collect();
     checks.extend(crate::pickups::every(romfs)?.iter().map(|c| c.hash));
     let mut out = vec![];
     let own = |rel: &String| maps.contains(map_of(rel));
@@ -107,7 +107,7 @@ mod tests {
     use oot_api::Area;
 
     use super::*;
-    use crate::rules::vocab::Beat;
+    use crate::vocab::Beat;
 
     #[test]
     fn a_flag_names_its_quest_and_step() {

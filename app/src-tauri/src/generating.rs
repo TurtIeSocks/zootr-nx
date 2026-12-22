@@ -8,9 +8,9 @@ use anyhow::Context;
 use tauri::State;
 use tauri::ipc::Channel;
 use zootr::config::{Config, Target};
-use zootr::generate::{self, Extras, Report};
+use zootr::generate::{self, About, Extras, Report};
 use zootr::history::History;
-use zootr::progress::{self, About, Run, StepEvent, Stopper};
+use zootr::progress::{self, Run, StepEvent, Stopper};
 use zootr::settings::Settings;
 
 /// The run going now, to stop.
@@ -73,7 +73,7 @@ impl Generating {
             Some(dir) => steps.logging_in(dir),
             None => steps,
         };
-        let run = steps.logged(&About {
+        let about = About {
             seed,
             settings,
             extras,
@@ -83,7 +83,8 @@ impl Generating {
             } else {
                 Vec::new()
             },
-        });
+        };
+        let run = about.log(steps);
         let report = self.stoppable(&run, || {
             progress::caught(|| {
                 let (romfs, release) = config.seed_romfs(game, extras.release, &run)?;

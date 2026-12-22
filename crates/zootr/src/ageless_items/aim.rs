@@ -58,17 +58,23 @@ pub fn aimed(bytes: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// Each Link's animation graph.
+#[cfg(test)]
+pub(super) fn graphs() -> [String; 2] {
+    use crate::known::actor::{PLAYER_ADULT, PLAYER_CHILD};
+    [PLAYER_CHILD, PLAYER_ADULT].map(|link| format!("AS/{link}.root.asb.zs"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ageless_items::files::GRAPHS;
     use crate::game::dev_dump;
 
     #[test]
     fn each_link_aims_by_the_item_in_his_hand_and_nothing_else_moves() {
         let Some(romfs) = dev_dump() else { return };
-        for graph in GRAPHS {
-            aims_by_item(&romfs.read(graph).unwrap());
+        for graph in graphs() {
+            aims_by_item(&romfs.read(&graph).unwrap());
         }
     }
 

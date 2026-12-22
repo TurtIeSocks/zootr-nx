@@ -20,10 +20,11 @@ use ounce_formats::Byml;
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::{moved, stale};
+use crate::checks::copy_hash;
 use crate::checks::{Drop, ItemCheck};
 use crate::gamedata::{GameData, Op};
 use crate::picked::{self, After, Holder};
-use crate::shows::{self, and, by_name, copy_hash, not};
+use crate::shows::{self, and, by_name, not};
 use crate::world::Presence;
 
 /// Which step of its holder's a placement is.

@@ -11,8 +11,8 @@ use super::flag;
 use crate::flows::{self, Bools, Model, Rewrites, set, string};
 use crate::known::{Name, actor, field, flow, scene};
 use crate::return_start::Models;
-use crate::rules::vocab::Item;
 use crate::text::{Copies, CopyLine, Says};
+use crate::vocab::Item;
 
 /// The doors' message file.
 const TEXT: &str = "EventFlowMsg/RestrictedDoor";
