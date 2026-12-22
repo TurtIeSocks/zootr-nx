@@ -1,0 +1,229 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 35339038829944767
+needs = "lift and jump"
+why = "the child's back yard by Granny's Odd Medicine building is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
+part = "b"
+evidence = [
+    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
+]
+
+[[check]]
+hash = 610633925189690236
+part = "b"
+guess = true
+
+[[check]]
+hash = 2205513830557597893
+part = "b"
+guess = true
+
+[[check]]
+hash = 3252450751793784313
+part = "b"
+guess = true
+
+[[check]]
+hash = 3442052719725122607
+part = "b"
+guess = true
+
+[[check]]
+hash = 4733558664880481899
+part = "b"
+guess = true
+
+[[check]]
+hash = 6195808453148783180
+part = "b"
+guess = true
+
+[[check]]
+hash = 7677963516305772491
+needs = "kill-gold-skulltula"
+why = "it pops out and drops 7.2 m to its room's floor, within a blade's reach"
+part = "b"
+guess = true
+
+[[check]]
+hash = 8015913209367877534
+part = "b"
+guess = true
+
+[[check]]
+hash = 8753029953447716912
+part = "b"
+guess = true
+
+# Pots by Granny's Odd Medicine building, two as in OoTR. The child's
+# stand in the fenced back yard, with the open grotto.
+[[check]]
+hash = 10165937155993394562
+needs = "lift and jump"
+why = "the child's back yard by Granny's Odd Medicine building is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
+part = "b"
+evidence = [
+    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
+]
+
+[[check]]
+hash = 11629189455828560791
+needs = "kill-gold-skulltula"
+why = "1.0 m from its room's floor, within a blade's reach (2 m)"
+part = "b"
+guess = true
+
+[[check]]
+hash = 11870383802563788462
+part = "b"
+guess = true
+
+[[check]]
+hash = 12058401379789003498
+part = "b"
+guess = true
+
+[[check]]
+hash = 14107117960174262321
+needs = "kill-gold-skulltula"
+why = "0.9 m from its room's floor, within a blade's reach (2 m)"
+part = "b"
+guess = true
+
+[[check]]
+hash = 15314554401574296838
+needs = "kill-gold-skulltula"
+why = "0.3 m from its room's floor, within a blade's reach (2 m)"
+part = "b"
+guess = true
+
+[[check]]
+hash = 17283701103558446183
+part = "b"
+guess = true
+
+[[check]]
+hash = 17991454493447452409
+part = "b"
+guess = true
+
+[[check]]
+hash = 700577879275312973
+part = "j"
+guess = true
+
+[[check]]
+hash = 3252807497395580785
+part = "j"
+guess = true
+
+[[check]]
+hash = 14122332566338914320
+part = "j"
+guess = true
+
+[[check]]
+hash = 18078110404684471865
+part = "j"
+guess = true
+
+[[check]]
+hash = 10331248278174776727
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "l"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 12902291359202819102
+needs = "lift and jump"
+why = "the child's back yard by Granny's Odd Medicine building is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
+part = "l"
+evidence = [
+    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
+]
+
+[[check]]
+hash = 17926402522258180222
+part = "n"
+guess = true
+
+[[check]]
+hash = 630435123241072803
+part = "o"
+guess = true
+
+[[check]]
+hash = 4807861298321887887
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "o"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 6909031777249284340
+part = "o"
+guess = true
+
+[[check]]
+hash = 12639822957853755425
+part = "o"
+guess = true
+
+[[check]]
+hash = 13688624943009703242
+part = "o"
+guess = true
+
+[[check]]
+hash = 14822820938445509245
+part = "o"
+guess = true
+
+[[check]]
+hash = 15036633555144416666
+part = "o"
+guess = true
+
+[[check]]
+hash = 15621232994617920561
+part = "o"
+guess = true
+
+[[check]]
+hash = 16372087067032602965
+part = "o"
+guess = true
+
+# The windmill's heart piece sits in an alcove high on the wall. The child
+# fetches it from the stairs.
+[[check]]
+hash = 13389209437182306002
+needs = "fetch"
+why = "the heart piece's alcove sits 5 m over the windmill's stairs, where the child throws the Boomerang to bring it back"
+part = "u"
+guess = true
+evidence = [
+    "guide (raw/thewayfinder/kakariko-village.md:363): as a child, throw the Boomerang at it from the stairs",
+    "guide (raw/thewayfinder/kakariko-shadow.md:145): ride the rotating platform, hop onto a stone block, and throw the Boomerang at the piece in the alcove high on the wall",
+    "Archipelago: can_use(Boomerang) for the child",
+    "game data: the heart piece at 1.5, 108.9, 37.5; the stairs' part u at 15.3, 103.8, 46.2",
+]
+
+[[check]]
+hash = 3799718328804501607
+part = "b"
+guess = true
+
+[[check]]
+hash = 15118290503807073158
+needs = "slingshot or bow or boomerang or hookshot"
+why = "6.8 m from its room's floor, on a climb Link takes its token from"
+part = "b"
+guess = true

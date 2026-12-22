@@ -1,0 +1,274 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 197687225905667631
+part = "b"
+guess = true
+
+[[check]]
+hash = 1155385119688866072
+part = "b"
+guess = true
+
+[[check]]
+hash = 1619904051930079553
+part = "b"
+guess = true
+
+[[check]]
+hash = 3081295406367672138
+part = "b"
+guess = true
+
+[[check]]
+hash = 5365536334971735242
+part = "b"
+guess = true
+
+[[check]]
+hash = 9430625341946461210
+part = "b"
+guess = true
+
+[[check]]
+hash = 13635177047804265751
+part = "b"
+guess = true
+
+[[check]]
+hash = 14554018320219760870
+part = "b"
+guess = true
+
+[[check]]
+hash = 15340056358865565566
+part = "b"
+guess = true
+
+[[check]]
+hash = 16610069774496468056
+part = "b"
+guess = true
+
+[[check]]
+hash = 17337529934879425827
+needs = "always"
+why = "in reach from its room"
+part = "b"
+guess = true
+
+[[check]]
+hash = 3310819903461047792
+part = "c"
+guess = true
+
+[[check]]
+hash = 3310819903461047792
+part = "d"
+guess = true
+
+[[check]]
+hash = 6202340199554483612
+part = "m"
+guess = true
+
+[[check]]
+hash = 9498246738218276037
+part = "m"
+guess = true
+
+[[check]]
+hash = 13040976737240109424
+part = "m"
+guess = true
+
+[[check]]
+hash = 16338658219881018069
+part = "m"
+guess = true
+
+[[check]]
+hash = 12902291359202819102
+needs = "lift and jump"
+why = "the child's back yard by Granny's Odd Medicine building is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
+part = "n"
+evidence = [
+    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
+]
+
+[[check]]
+hash = 16430125269459960783
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "n"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 3310819903461047792
+part = "o"
+guess = true
+
+[[check]]
+hash = 3310819903461047792
+part = "q"
+guess = true
+
+[[check]]
+hash = 17926402522258180222
+part = "q"
+guess = true
+
+[[check]]
+hash = 1202776697094645489
+part = "r"
+guess = true
+
+[[check]]
+hash = 4974669760799564503
+part = "r"
+guess = true
+
+[[check]]
+hash = 6233273780664277824
+part = "r"
+guess = true
+
+# The fairies (fairies setting).
+[[check]]
+hash = 7168078533571944007
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "r"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 8361460281600414437
+part = "r"
+guess = true
+
+[[check]]
+hash = 11170096559973302143
+part = "r"
+guess = true
+
+[[check]]
+hash = 13581472975735926379
+part = "r"
+guess = true
+
+[[check]]
+hash = 17138417389390636986
+part = "r"
+guess = true
+
+[[check]]
+hash = 18024025553142632322
+part = "r"
+guess = true
+
+[[check]]
+hash = 13080955777249750889
+part = "x"
+guess = true
+
+[[check]]
+hash = 13389209437182306002
+needs = "always"
+why = "in reach from its room"
+part = "af"
+guess = true
+
+[[check]]
+hash = 18011054624649605792
+part = "b"
+guess = true
+
+[[check]]
+hash = 8169901424931893792
+part = "ao"
+guess = true
+
+[[check]]
+hash = 1034471250009702566
+part = "ap"
+guess = true
+
+[[check]]
+hash = 3063235766944682979
+part = "ap"
+guess = true
+
+[[check]]
+hash = 8914926333771357265
+part = "ap"
+guess = true
+
+[[check]]
+hash = 9419965511399476345
+part = "ap"
+guess = true
+
+[[check]]
+hash = 11639399395084703081
+part = "ap"
+guess = true
+
+[[check]]
+hash = 12023735427638332018
+part = "ap"
+guess = true
+
+[[check]]
+hash = 13090519859098389042
+part = "ap"
+guess = true
+
+[[check]]
+hash = 14573579641810810967
+part = "ap"
+guess = true
+
+[[check]]
+hash = 6472964510849521373
+part = "ar"
+guess = true
+
+[[check]]
+hash = 7242922901245289051
+part = "ar"
+guess = true
+
+[[check]]
+hash = 9329787277345810673
+part = "ar"
+guess = true
+
+[[check]]
+hash = 10770932550933339193
+part = "ar"
+guess = true
+
+[[check]]
+hash = 11066753475037239452
+part = "ar"
+guess = true
+
+[[check]]
+hash = 15323969315798721959
+part = "ar"
+guess = true
+
+[[check]]
+hash = 16693599174313571081
+part = "ar"
+guess = true
+
+[[check]]
+hash = 17252547494024141430
+part = "ar"
+guess = true

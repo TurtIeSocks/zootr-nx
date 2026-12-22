@@ -1,0 +1,262 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 601921676218178237
+part = "b"
+guess = true
+
+[[check]]
+hash = 4262639976510329423
+part = "b"
+guess = true
+
+[[check]]
+hash = 6663933541925368008
+part = "b"
+guess = true
+
+[[check]]
+hash = 7120300037202526714
+part = "b"
+guess = true
+
+[[check]]
+hash = 7213843677856822468
+part = "b"
+guess = true
+
+[[check]]
+hash = 8309968976205804778
+part = "b"
+guess = true
+
+[[check]]
+hash = 13439481562897846880
+part = "b"
+guess = true
+
+[[check]]
+hash = 14889198299869016305
+part = "b"
+guess = true
+
+[[check]]
+hash = 16206101463308204390
+needs = "always"
+why = "in reach from its room"
+part = "b"
+guess = true
+
+[[check]]
+hash = 17332353328325691959
+part = "b"
+guess = true
+
+[[check]]
+hash = 18032039765922360284
+part = "b"
+guess = true
+
+# The Gold Skulltula on Impa's House's south wall, over the cow pen.
+[[check]]
+hash = 3310819903461047792
+part = "s"
+evidence = [
+    "play (playtest 2026-12-06, a slot): from the pen at -41.0, 107.5, 114.9 a Hookshot hit the Skulltula (at -38.7, 114.5, 115.5) and the token count went from 0 to 1",
+    "Archipelago: Kak GS Above Impas House in Kak Impas Rooftop, can_use(Hookshot) and at_night; Ship the same",
+]
+
+[[check]]
+hash = 2664667477796335039
+part = "n"
+guess = true
+
+[[check]]
+hash = 10132571390884605046
+part = "n"
+guess = true
+
+[[check]]
+hash = 14020355262484604054
+part = "n"
+guess = true
+
+[[check]]
+hash = 17417703929745359430
+part = "n"
+guess = true
+
+[[check]]
+hash = 12902291359202819102
+needs = "lift and jump"
+why = "the child's back yard by Granny's Odd Medicine building is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
+part = "o"
+evidence = [
+    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
+]
+
+[[check]]
+hash = 15743570121750519601
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "o"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 313487388078450371
+part = "r"
+guess = true
+
+[[check]]
+hash = 1653162402693744760
+part = "r"
+guess = true
+
+[[check]]
+hash = 7122842226382586963
+part = "r"
+guess = true
+
+[[check]]
+hash = 10145298046756223872
+part = "r"
+guess = true
+
+[[check]]
+hash = 10151824042463628101
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "r"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 11490165347466345300
+part = "r"
+guess = true
+
+[[check]]
+hash = 11700671173400259687
+part = "r"
+guess = true
+
+[[check]]
+hash = 15194145214241428457
+part = "r"
+guess = true
+
+[[check]]
+hash = 16799768758395032082
+part = "r"
+guess = true
+
+[[check]]
+hash = 17926402522258180222
+part = "s"
+guess = true
+
+[[check]]
+hash = 11929552275106311978
+part = "z"
+guess = true
+
+[[check]]
+hash = 13389209437182306002
+needs = "always"
+why = "in reach from its room"
+part = "ag"
+guess = true
+
+[[check]]
+hash = 3406073179390051517
+part = "b"
+guess = true
+
+[[check]]
+hash = 7049727275234683631
+part = "ap"
+guess = true
+
+[[check]]
+hash = 1034471250009702566
+part = "aq"
+guess = true
+
+[[check]]
+hash = 3063235766944682979
+part = "aq"
+guess = true
+
+[[check]]
+hash = 8914926333771357265
+part = "aq"
+guess = true
+
+[[check]]
+hash = 9419965511399476345
+part = "aq"
+guess = true
+
+[[check]]
+hash = 11639399395084703081
+part = "aq"
+guess = true
+
+[[check]]
+hash = 12023735427638332018
+part = "aq"
+guess = true
+
+[[check]]
+hash = 13090519859098389042
+part = "aq"
+guess = true
+
+[[check]]
+hash = 14573579641810810967
+part = "aq"
+guess = true
+
+[[check]]
+hash = 6472964510849521373
+part = "as"
+guess = true
+
+[[check]]
+hash = 7242922901245289051
+part = "as"
+guess = true
+
+[[check]]
+hash = 9329787277345810673
+part = "as"
+guess = true
+
+[[check]]
+hash = 10770932550933339193
+part = "as"
+guess = true
+
+[[check]]
+hash = 11066753475037239452
+part = "as"
+guess = true
+
+[[check]]
+hash = 15323969315798721959
+part = "as"
+guess = true
+
+[[check]]
+hash = 16693599174313571081
+part = "as"
+guess = true
+
+[[check]]
+hash = 17252547494024141430
+part = "as"
+guess = true
