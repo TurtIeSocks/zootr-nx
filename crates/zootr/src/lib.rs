@@ -156,6 +156,7 @@ pub mod rescue;
 mod retry;
 mod return_start;
 pub mod rng;
+pub mod roster;
 pub mod rsdb;
 pub mod rules;
 mod running_man;

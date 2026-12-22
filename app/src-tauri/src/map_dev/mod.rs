@@ -304,8 +304,8 @@ impl Game {
     /// deals still has a card.
     fn read(romfs: &ounce_romfs::Romfs) -> anyhow::Result<Self> {
         let every = NewGame::from_settings(&zootr::ledger::every_shuffle(), &[])?;
-        let checks = (checks::dealt(romfs, &every)?.into_iter())
-            .chain(checks::all(romfs)?)
+        let checks = (zootr::roster::dealt(romfs, &every)?.into_iter())
+            .chain(zootr::roster::all(romfs)?)
             .collect();
         Ok(Self {
             checks,
@@ -567,10 +567,11 @@ mod tests {
         let marks = impossible::marks(&data::pairs(&built_in())).unwrap();
         // The vanilla game deals nothing: no shuffle is on.
         let vanilla = NewGame::default();
-        let dealt: std::collections::HashSet<u64> = (checks::dealt(&romfs, &vanilla).unwrap())
-            .iter()
-            .map(|c| c.hash)
-            .collect();
+        let dealt: std::collections::HashSet<u64> = (zootr::roster::dealt(&romfs, &vanilla)
+            .unwrap())
+        .iter()
+        .map(|c| c.hash)
+        .collect();
         let ctx = Ctx::new(&vanilla);
         let undealt: Vec<u64> = (game.checks.iter())
             .map(|c| c.hash)

@@ -237,7 +237,7 @@ mod tests {
     use crate::logic::World;
     use crate::rules::vocab::{Beat, Item};
     use crate::settings::{self, BossEntrances, BossKeys, DungeonKeys, NewGame, Setting};
-    use crate::{checks, fill, key_tints};
+    use crate::{fill, key_tints};
 
     /// Each boss, in [`DUNGEONS`]' order.
     const BOSSES: [Beat; 8] = [
@@ -294,7 +294,7 @@ mod tests {
     }
 
     fn built(romfs: &Romfs, new_game: &NewGame) -> World {
-        let checks = checks::dealt(romfs, new_game).unwrap();
+        let checks = crate::roster::dealt(romfs, new_game).unwrap();
         let book = Book::load().unwrap();
         World::build(romfs, &book, &Ctx::new(new_game), &checks).unwrap()
     }

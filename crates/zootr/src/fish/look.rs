@@ -472,12 +472,12 @@ impl Shown {
 
 /// Every item a fish may be dealt, by the name a seed deals it: the
 /// vanilla item of every check any setting deals (pickups, every shop
-/// slot and the cows too, not just [`crate::checks::all`]), the rupees a
+/// slot and the cows too, not just [`crate::roster::all`]), the rupees a
 /// pool fills with, and each level of a progressive line. A song shows its
 /// medallion, which the seed makes.
 pub fn items(romfs: &Romfs) -> Result<Vec<String>> {
     let shops = crate::shops::checks(&crate::shops::slots(romfs)?, crate::shops::Counts::EVERY);
-    let mut items: Vec<String> = (crate::checks::all(romfs)?.into_iter())
+    let mut items: Vec<String> = (crate::roster::all(romfs)?.into_iter())
         .chain(crate::pickups::every(romfs)?)
         .chain(shops)
         .chain(crate::cows::dealt(romfs, true)?)
@@ -820,13 +820,13 @@ mod tests {
     }
 
     /// A boss's heart is a pickup and a shop's wares are slots, neither in
-    /// `checks::all`: a seed dealing one to a fish failed for want of its
+    /// `crate::roster::all`: a seed dealing one to a fish failed for want of its
     /// model in the cache.
     #[test]
     fn the_items_hold_pickups_shop_wares_and_milk() {
         let Some(romfs) = dev_dump() else { return };
         let items = items(&romfs).unwrap();
-        let all: BTreeSet<String> = (crate::checks::all(&romfs).unwrap().into_iter())
+        let all: BTreeSet<String> = (crate::roster::all(&romfs).unwrap().into_iter())
             .map(|c| c.item)
             .collect();
         let more: Vec<&String> = items.iter().filter(|i| !all.contains(*i)).collect();

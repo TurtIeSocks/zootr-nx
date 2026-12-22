@@ -25,7 +25,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{self, DYNAMIC, GYAML, Size, str_field};
 use crate::chest_levels;
-use crate::cutscenes::played_flag;
+use crate::flags::played_flag;
 use crate::flows::{self, Model, Rewrites};
 use crate::known::{field, flow};
 use crate::rsdb::{self, Events, Runs};

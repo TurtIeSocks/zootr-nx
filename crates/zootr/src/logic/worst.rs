@@ -618,7 +618,7 @@ mod tests {
             on: crate::settings::Words::of([crate::settings::DoorOfTime::Open]),
             ..Default::default()
         };
-        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::new(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let n = crate::keys::dungeon_in(crate::known::flag::GERUDO_TRAINING_GROUND.get()).unwrap();

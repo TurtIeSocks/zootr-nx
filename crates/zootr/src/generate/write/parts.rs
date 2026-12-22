@@ -82,7 +82,7 @@ impl<'a> Parts<'a> {
         let fairies = crate::fairies::display(romfs, &reads.fairies, drops, new_game)?;
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
         let stand_ins = pickups::stand_ins(pieces, drops, Lines::of(new_game));
-        let dealt: HashSet<u64> = (checks::dealt(romfs, new_game)?.iter())
+        let dealt: HashSet<u64> = (crate::roster::dealt(romfs, new_game)?.iter())
             .map(|c| c.hash)
             .collect();
         // A Vanilla+ game loses them with the map, as the game does.

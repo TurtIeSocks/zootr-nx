@@ -9,7 +9,7 @@ use ounce_romfs::Romfs;
 use super::deal::{Dealt, deal};
 use super::seed::{Spotted, prepare, spotted, walked};
 use super::{Extras, RoundEvent, Spot};
-use crate::checks::{self, ItemCheck};
+use crate::checks::ItemCheck;
 use crate::fill::Filled;
 use crate::logic::World;
 use crate::logic::opened::{Opened, opened};
@@ -48,7 +48,7 @@ pub fn bench(
     let _held = crate::per_seed::hold(romfs);
     let prepared = prepare(romfs, seed, settings, extras, None)?;
     let new_game = &prepared.new_game;
-    let checks = checks::dealt(romfs, new_game)?;
+    let checks = crate::roster::dealt(romfs, new_game)?;
     let fixed = prepared.place(extras);
     let run = Run::silent();
     let mut dealt = deal(romfs, &checks, seed, fixed, new_game, None, book, &run)?;

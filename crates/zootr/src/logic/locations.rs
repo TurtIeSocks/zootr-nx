@@ -240,7 +240,7 @@ mod tests {
             pots: true,
             ..Default::default()
         };
-        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         for (hash, era) in [
@@ -277,7 +277,7 @@ mod tests {
             shop_slots: Some(crate::settings::ShopSlots::Eight),
             ..Default::default()
         };
-        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         let slots = crate::shops::slots(&romfs).unwrap();
@@ -311,7 +311,7 @@ mod tests {
             shop_slots: Some(crate::settings::ShopSlots::Eight),
             ..Default::default()
         };
-        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         let slots = crate::shops::slots(&romfs).unwrap();
@@ -357,7 +357,7 @@ mod tests {
                 on: Words::of([Setting::NpcGifts, Setting::Songs]),
                 ..Default::default()
             };
-            let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
             let need_of = |hash: u64| {
                 let spot = world.locations.iter().find(|l| l.hash == hash);
@@ -399,7 +399,7 @@ mod tests {
             silver_rupees: SilverRupees::Shuffled,
             ..Default::default()
         };
-        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         let serenade = (world.sources.iter())
             .find(|s| s.name == "Serenade of Water")

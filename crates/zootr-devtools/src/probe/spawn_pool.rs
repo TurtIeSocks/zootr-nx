@@ -44,7 +44,7 @@ pub(super) fn run(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
 
 /// Each start's reach, fewest checks first, `kept` where a roll keeps it.
 fn reaches(romfs: &Romfs, pool: &SpawnPool, book: &Book, new_game: &NewGame) -> Result<()> {
-    let checks = crate::checks::dealt(romfs, new_game)?;
+    let checks = crate::roster::dealt(romfs, new_game)?;
     let mut data = Data::read(romfs, &checks)?;
     let reaches = pool.reaches(&mut data, book, &checks, new_game)?;
     let mut rows: Vec<_> = pool.starts().iter().zip(&reaches).collect();

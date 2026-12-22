@@ -38,18 +38,6 @@ const GROUPS: [(&Name, [&Name; 2]); 2] = [
     ),
 ];
 
-/// The `_after` doors, by name.
-const UNMADE: [&Name; 2] = [
-    field::GORON_CITY_LOST_WOOD_SIDE_AFTER,
-    field::LOST_WOOD_GORON_CITY_SIDE_AFTER,
-];
-
-/// Whether the door named `name` is one the seed never makes, which the
-/// world's exits and the entrance table leave out.
-pub fn unmade(name: &str) -> bool {
-    UNMADE.iter().any(|n| name == **n)
-}
-
 /// Writes both sides' groups with one door each. Both ages' maps run them.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     for (group, [before, after]) in GROUPS {

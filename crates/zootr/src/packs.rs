@@ -314,7 +314,7 @@ mod tests {
     use super::*;
     use crate::settings::{NewGame, PACKS, Setting};
     use crate::shuffle::{Fixed, deal};
-    use crate::{ammo, checks, names};
+    use crate::{ammo, names};
     use ounce_formats::{Msbt, Part};
     use roead::sarc::Sarc;
 
@@ -375,7 +375,7 @@ mod tests {
             NewGame::from_settings(&settings, &[]).unwrap()
         };
         let normal = new_game(Sizes::Normal);
-        let dealt = checks::dealt(&romfs, &normal).unwrap();
+        let dealt = crate::roster::dealt(&romfs, &normal).unwrap();
         let loose = |item: &str| given(Sizes::Normal, item).is_some();
         let own = dealt.iter().find(|c| loose(&c.item)).unwrap().hash;
         let pin = Fixed::from([(own, actor::OBJ_BOMB.to_string())]);

@@ -61,8 +61,9 @@ use ounce_formats::{EventKind, Flowchart, Link, Params, Value};
 use ounce_romfs::Romfs;
 
 use crate::checks::{Drop, ItemCheck};
-use crate::cutscenes::{played_flag, transition};
+use crate::cutscenes::transition;
 use crate::events::Flows;
+use crate::flags::played_flag;
 use crate::flows::{
     self, ACTOR, FITS_POUCH, GAME_DATA, GRANT, IN_POUCH, IS_BOOL, Rewrites, SET_BOOL, is_local,
     only, param, params_mut, running, string,

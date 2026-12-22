@@ -356,7 +356,7 @@ mod tests {
             ..crate::progressive::Lines::widest(false)
         };
         let new_game = NewGame::from_settings(&crate::ledger::every_shuffle(), &[]).unwrap();
-        let own: BTreeSet<_> = (crate::checks::dealt(&romfs, &new_game).unwrap().into_iter())
+        let own: BTreeSet<_> = (crate::roster::dealt(&romfs, &new_game).unwrap().into_iter())
             .filter(|c| crate::checks::is_chest(&c.holder))
             .flat_map(|c| [Some(c.item), c.substitute])
             .flatten()

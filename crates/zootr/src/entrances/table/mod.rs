@@ -287,7 +287,7 @@ impl Table {
                     continue;
                 };
                 let name = str_field(actor, "Name").unwrap_or_default().to_owned();
-                if crate::woods_tunnel::unmade(&name) {
+                if crate::world::unmade(&name) {
                     continue;
                 }
                 let block = block_of(dynamic);
@@ -560,7 +560,7 @@ impl Table {
     /// until its played flag is set. The door rewrite then keeps it on the
     /// door that leads there.
     pub fn first_arrival(&mut self, i: usize, event: &str) {
-        let flag = crate::cutscenes::played_flag(event);
+        let flag = crate::flags::played_flag(event);
         let child = Era::Child as usize;
         let exit = &mut self.exits[i];
         for block in [&mut exit.blocks[child], &mut exit.lands[child]] {

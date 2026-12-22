@@ -261,7 +261,7 @@ pub fn build(
     sweep: impl FnOnce(&[Spot]) -> Result<BTreeMap<u64, String>>,
 ) -> Result<Ledger> {
     let new_game = NewGame::from_settings(&every_shuffle(), &[])?;
-    let dealt = checks::dealt(romfs, &new_game)?;
+    let dealt = crate::roster::dealt(romfs, &new_game)?;
     let fixed = Fixed::new();
     let deal = shuffle::deal(&dealt, &fixed, &new_game)?;
     let free: BTreeSet<u64> = deal.free.iter().map(|c| c.hash).collect();
@@ -562,7 +562,7 @@ impl std::error::Error for NoCheck {}
 /// when it's no check.
 pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
     let new_game = NewGame::from_settings(&every_shuffle(), &[])?;
-    let dealt = checks::dealt(romfs, &new_game)?;
+    let dealt = crate::roster::dealt(romfs, &new_game)?;
     let check = match dealt.into_iter().find(|c| c.hash == hash) {
         Some(c) => c,
         None => (census(romfs, &breakables(romfs)?)?.into_iter())
@@ -587,7 +587,10 @@ pub(crate) fn holding(romfs: &Romfs, items: &[&Name]) -> Result<Vec<Spot>> {
     // check is listed once, though each age's map has a copy.
     let census = census(romfs, &breakables(romfs)?)?;
     let mut found: Vec<ItemCheck> = Vec::new();
-    for c in checks::dealt(romfs, &new_game)?.into_iter().chain(census) {
+    for c in crate::roster::dealt(romfs, &new_game)?
+        .into_iter()
+        .chain(census)
+    {
         if wanted(&c) && !found.iter().any(|f| f.hash == c.hash) {
             found.push(c);
         }
@@ -785,7 +788,7 @@ mod tests {
         };
         let gd = GameData::load(&romfs).unwrap();
         let new_game = NewGame::from_settings(&every_shuffle(), &[]).unwrap();
-        let dealt = checks::dealt(&romfs, &new_game).unwrap();
+        let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         for seed in 0..3 {
             let deal = shuffle::deal(&dealt, &fixed, &new_game).unwrap();
@@ -832,7 +835,7 @@ mod tests {
             logic: settings::Logic::NoLogic,
             ..NewGame::from_settings(&every_shuffle(), &[]).unwrap()
         };
-        let dealt = checks::dealt(&romfs, &new_game).unwrap();
+        let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         let rings: Vec<_> = (1..=crate::keys::DUNGEONS.len())
             .map(crate::key_tints::ring)

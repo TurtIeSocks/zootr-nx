@@ -18,10 +18,10 @@ use ounce_formats::{Byml, BymlMap};
 
 use super::{Found, ROW, Slot};
 use crate::checks::{DYNAMIC, GYAML, dist, flat, hash_of, vec3};
+use crate::checks::{copy_hash, rehash};
 use crate::heights;
 use crate::known::{Name, actor, field};
 use crate::shape::rotation;
-use crate::shows::{copy_hash, rehash};
 
 /// The board's actor.
 pub(super) const BOARD: &Name = actor::SHOP_BOARD_SOLD_OUT;

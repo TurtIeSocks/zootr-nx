@@ -13,11 +13,11 @@ use super::doors::{Building, building_of};
 use super::front::{self, ADDED};
 use super::lines;
 use super::logic::{POTION_BACK_GRAPH, own_graph};
+use crate::checks::copy_hash;
 use crate::checks::{self, DYNAMIC, GYAML, TRANSLATE, hash_of, str_field};
 use crate::known::{Name, actor, field};
 use crate::rsdb::Tags;
 use crate::shape::{self, rotation};
-use crate::shows::copy_hash;
 use crate::standins::{self, PARENT, Tables, actor_path, work};
 use crate::warp::Pose;
 

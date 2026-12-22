@@ -9,8 +9,8 @@ use oot_api::Ability;
 use ounce_formats::{EventKind, Flowchart, Params, Value};
 
 use super::{Graph, Kind, Link, quests};
-use crate::cutscenes::played_flag;
 use crate::events::{FOLLOW, Flows};
+use crate::flags::played_flag;
 use crate::gamedata::GameData;
 use crate::known::{field, flow};
 use crate::{flows, rsdb};

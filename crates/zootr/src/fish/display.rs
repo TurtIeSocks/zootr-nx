@@ -19,6 +19,7 @@ use zootr_hook::Spot;
 
 use super::look::{self, Host, Shown};
 use super::{Fish, VANILLA};
+use crate::checks::copy_hash;
 use crate::checks::{Drop, GYAML, TRANSLATE, actors_mut, hash_of, triple};
 use crate::gamedata::Op;
 use crate::gifts;
@@ -26,7 +27,7 @@ use crate::known::Name;
 use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
 use crate::progressive::Lines;
 use crate::settings::NewGame;
-use crate::shows::{self, and, by_name, copy_hash, not};
+use crate::shows::{self, and, by_name, not};
 use crate::standins::{
     TABLE, Tables, component, doc, path_of, raw, renamed, resolved, with_ref, write_clone,
 };

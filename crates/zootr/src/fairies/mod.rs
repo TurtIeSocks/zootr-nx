@@ -429,9 +429,9 @@ mod tests {
         assert!(std::ptr::eq(host_of(&fountain).unwrap(), &look::FAIRY));
         let pairs = keyed(&d, &some).unwrap();
         for k in [1, 2] {
-            let h = crate::shows::copy_hash(fountain.hash, k);
+            let h = crate::checks::copy_hash(fountain.hash, k);
             assert!(pairs.contains(&(oasis.hash, h)));
-            let h = crate::shows::copy_hash(spirit.hash, k);
+            let h = crate::checks::copy_hash(spirit.hash, k);
             assert!(pairs.contains(&(spirit.hash, h)));
         }
         // One keeping its Fairy: its own placement, ticking `Got`.
@@ -457,8 +457,8 @@ mod tests {
 
     #[test]
     fn a_stone_spirit_dealt_the_hookshot_rises_as_a_loose_fairy_once_called() {
+        use crate::checks::copy_hash;
         use crate::checks::{self, load_banc};
-        use crate::shows::copy_hash;
         let Some(romfs) = dev_dump() else { return };
         let fairies = find(&romfs).unwrap();
         let spirit = fairies

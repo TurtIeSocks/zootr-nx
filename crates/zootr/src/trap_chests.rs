@@ -11,8 +11,8 @@ use anyhow::Result;
 use oot_api::{Check, Holds};
 use ounce_formats::Byml;
 
-use crate::checks::Drop;
-use crate::{gamedata, shows, tracker};
+use crate::checks::{Drop, untrapped};
+use crate::{gamedata, tracker};
 
 /// The six trap chests: the Water Trial's, the Light Trial's three, the
 /// Spirit Temple's and the Gerudo Training Ground's.
@@ -28,11 +28,6 @@ pub const HASHES: [Check; 6] = [
 /// A chest whose opened flag each new one copies: the Water Trial's other
 /// chest, beside its trap.
 const LIKE: Check = Check::GanonsCastleWaterTrialRightChest;
-
-/// Where a dealt trap chest `hash` is placed.
-pub fn placement(hash: u64) -> u64 {
-    shows::copy_hash(hash, 1)
-}
 
 /// The opened flag of trap chest `hash` once dealt, a saved Bool.
 pub fn opened(hash: u64) -> String {
@@ -52,7 +47,7 @@ fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = u64> + '_ {
 /// Each dealt trap chest and its placement, for the keys
 /// (`gamedata::add_keys`).
 pub fn keyed(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = (u64, u64)> + '_ {
-    dealt(drops).map(|h| (h, placement(h)))
+    dealt(drops).map(|h| (h, untrapped(h)))
 }
 
 /// Give each dealt trap chest's placement its opened flag: a member of the
@@ -60,7 +55,7 @@ pub fn keyed(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = (u64, u64)> + '
 /// up, holding a copy of [`LIKE`]'s flag.
 pub fn game_data(root: &mut Byml, drops: &HashMap<u64, Drop>) -> Result<()> {
     for h in dealt(drops) {
-        let name = placement(h).to_string();
+        let name = untrapped(h).to_string();
         gamedata::copy_member(
             root,
             tracker::CHESTS,
@@ -103,8 +98,8 @@ mod tests {
             },
         )]);
         let keyed: Vec<_> = keyed(&drops).collect();
-        assert_eq!(keyed, [(trap, placement(trap))]);
-        assert!(!HASHES.holds(placement(trap)));
+        assert_eq!(keyed, [(trap, untrapped(trap))]);
+        assert!(!HASHES.holds(untrapped(trap)));
         assert_eq!(opened_at(trap), Some(opened(trap)));
         assert_eq!(opened_at(LIKE.hash()), None);
     }

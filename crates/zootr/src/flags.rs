@@ -8,12 +8,24 @@ use ounce_formats::{Byml, EventKind, Flowchart, murmur3};
 use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::checks::{actors, bancs};
-use crate::cutscenes::played_flag;
 use crate::events::Flows;
 use crate::flows;
 use crate::gamedata::GameData;
-use crate::known::{field, flag};
+use crate::known::{Name, field, flag};
 use crate::world::presence_of;
+
+/// The table of the scenes' played flags.
+pub(crate) const PLAYED: &Name = flag::HAVE_PLAYED_EVENT;
+
+/// `name`'s played flag.
+pub(crate) fn played_flag(name: &str) -> String {
+    format!("{PLAYED}.{name}")
+}
+
+/// The name a played flag is for, the inverse of [`played_flag`].
+pub(crate) fn played_name(flag: &str) -> Option<&str> {
+    flag.strip_prefix(&**PLAYED)?.strip_prefix('.')
+}
 
 const SETTER: &str = "EventTriggerSetGameData";
 /// Where actor packs live, and their suffix, as

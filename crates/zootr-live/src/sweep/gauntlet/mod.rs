@@ -35,7 +35,7 @@ use crate::names::slug;
 use crate::play::Input;
 use crate::rules::vocab::Item;
 use crate::settings::{DungeonKeys, IceTraps, NewGame, Setting, Settings};
-use crate::{checks, narrowing, starting};
+use crate::{narrowing, starting};
 
 /// What a gauntlet runs, and how it fails.
 #[derive(Debug)]
@@ -589,7 +589,7 @@ fn refusals(romfs: &Romfs, settings: &Settings, cells: &[Cell]) -> Result<Vec<(C
 /// Why the shuffle refuses each of `pins`, `None` for one it takes.
 fn refused(romfs: &Romfs, settings: &Settings, pins: &[Pin]) -> Result<Vec<Option<String>>> {
     let new_game = NewGame::from_settings(settings, &[])?;
-    let dealt = checks::dealt(romfs, &new_game)?;
+    let dealt = crate::roster::dealt(romfs, &new_game)?;
     let why = |&(holder, kind): &Pin| {
         let item = ITEMS[kind].item();
         match dealt.iter().find(|check| check.hash == holder) {

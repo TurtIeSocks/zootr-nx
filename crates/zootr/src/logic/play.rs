@@ -265,7 +265,7 @@ mod tests {
     use oot_api::{Check, Holds};
 
     use super::*;
-    use crate::checks;
+
     use crate::known::map;
     use crate::rules::vocab::{Beat, Deed, Event, Item};
     use crate::settings::{At, Setting};
@@ -463,7 +463,7 @@ mod tests {
             crates: true,
             ..Default::default()
         };
-        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         // Hyrule Field's grotto pond crates: the child's copy needs the
         // Iron Boots, the adult's gets them.
@@ -482,7 +482,7 @@ mod tests {
         };
         let world = super::super::tests::world(&romfs, &[]);
         let new_game = crate::settings::NewGame::default();
-        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);
         let [card, requiem] =
             [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
@@ -525,7 +525,7 @@ mod tests {
         };
         const DESERT_CHEST: u64 = Check::WastelandChest.hash();
         let new_game = crate::settings::NewGame::default();
-        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);
         let [card, requiem] =
             [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
@@ -566,7 +566,7 @@ mod tests {
                 .collect(),
             ..Default::default()
         };
-        let checks = checks::dealt(&romfs, &game(&[])).unwrap();
+        let checks = crate::roster::dealt(&romfs, &game(&[])).unwrap();
         let pool = checks.iter().map(crate::keys::held);
         let book = crate::rules::Book::load().unwrap();
         let morpha = Beat::Morpha.id();
@@ -625,7 +625,7 @@ mod tests {
         };
         let world = super::super::tests::world(&romfs, &[At::On(Setting::BossRushChests)]);
         let new_game = crate::settings::NewGame::default();
-        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);
         let held = crate::fill::everything(&crate::fill::start(&new_game), pool);
         let chests: [u64; 10] = [
@@ -690,7 +690,7 @@ mod tests {
         };
         let world = super::super::tests::world(&romfs, &[]);
         let new_game = crate::settings::NewGame::default();
-        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);
         let have = crate::fill::everything(&crate::fill::start(&new_game), pool);
         let beat = |id: &str| matches!(Deed::from_id(id), Some(Deed::Beat(_)));

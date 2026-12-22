@@ -4,7 +4,7 @@
 //! these.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Credit;
 
@@ -254,6 +254,32 @@ pub(crate) fn copied_showing(
     Ok(files)
 }
 
+/// The name of the actor a row of the pause menu's table is for.
+pub(crate) fn row_name(actor: &BymlMap) -> Option<&str> {
+    actor
+        .get(field::ACTOR_SHORT.get())?
+        .as_string()
+        .ok()
+        .map(|s| s.as_str())
+}
+
+/// Each slot's actor rows in `root`, the pause menu's table, on every page.
+pub(crate) fn slot_rows(root: &mut Byml) -> Result<Vec<&mut Vec<Byml>>> {
+    let pages = (root.as_mut_map()?.values_mut()).filter_map(|slots| match slots {
+        Byml::Array(slots) => Some(slots),
+        _ => None,
+    });
+    Ok(pages
+        .flatten()
+        .filter_map(
+            |slot| match slot.as_mut_map().ok()?.get_mut(field::ACTOR.get()) {
+                Some(Byml::Array(actors)) => Some(actors),
+                _ => None,
+            },
+        )
+        .collect())
+}
+
 /// The pause menu's table at `bytes` with a row for `name` beside
 /// `beside`'s, after it or before, and like it: a slot shows only the
 /// actors it lists. With `preview`, the row's menu model is that actor
@@ -266,9 +292,9 @@ pub(crate) fn with_menu_row(
     preview: Option<&str>,
 ) -> Result<Vec<u8>> {
     let mut doc = BymlDoc::parse(bytes)?;
-    let is_beside = |a: &Byml| a.as_map().ok().and_then(crate::ageless::name) == Some(beside);
+    let is_beside = |a: &Byml| a.as_map().ok().and_then(row_name) == Some(beside);
     let mut added = 0;
-    for actors in crate::ageless::slots(&mut doc.root)? {
+    for actors in slot_rows(&mut doc.root)? {
         let Some(at) = actors.iter().position(is_beside) else {
             continue;
         };

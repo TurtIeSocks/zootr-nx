@@ -11,7 +11,7 @@ use ounce_formats::{Byml, BymlDoc, EventKind, Flowchart};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::checks::swap_strings;
-use crate::cutscenes::played_flag;
+use crate::flags::played_flag;
 use crate::flows::{self, GAME_DATA, Rewrites, param, set, string};
 use crate::gamedata::{GameData, Op};
 use crate::graphs::logic;

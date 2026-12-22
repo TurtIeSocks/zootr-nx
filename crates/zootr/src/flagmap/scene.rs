@@ -10,7 +10,7 @@ use std::collections::HashSet;
 use ounce_formats::ainb::{Graph as Ainb, Node as AinbNode, NodeKind, Value};
 
 use super::{Graph, Kind, Link, quests};
-use crate::cutscenes::played_flag;
+use crate::flags::played_flag;
 use crate::gamedata::GameData;
 use crate::gates::{Wiring, path};
 use crate::known::{field, flow};

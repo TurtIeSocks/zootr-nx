@@ -16,8 +16,8 @@ use ounce_romfs::Romfs;
 
 use super::{GIFTS, Gift, Rewrites, later};
 use crate::checks::ItemCheck;
-use crate::cutscenes::played_flag;
 use crate::events::Flows;
+use crate::flags::played_flag;
 use crate::flows;
 use crate::known::{Name, flow, item, scene};
 use crate::rules::vocab::Item;

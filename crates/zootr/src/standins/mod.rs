@@ -905,7 +905,7 @@ mod tests {
     fn every_pool_item_can_stand_in() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
-        let mut items: Vec<String> = crate::checks::all(&romfs)
+        let mut items: Vec<String> = crate::roster::all(&romfs)
             .unwrap()
             .into_iter()
             .map(|c| c.item)
