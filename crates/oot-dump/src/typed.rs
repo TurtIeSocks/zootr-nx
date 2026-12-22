@@ -12,7 +12,7 @@ use crate::uses::sources;
 /// checks with no placement.
 const HOMES: [&str; 2] = [
     "crates/zootr/src/heights/table.rs",
-    "crates/zootr/src/known/",
+    "crates/zootr-game/src/known/",
 ];
 
 /// Each number in the source under `root` that `named` has a name for, as
@@ -83,7 +83,7 @@ mod tests {
             ("app/src-tauri/src/b.rs", "f(335)"),
             ("crates/oot-api/src/lib.rs", "f(335)"),
             ("crates/zootr/src/heights/table.rs", "f(335)"),
-            ("crates/zootr/src/known/scene.rs", "f(335)"),
+            ("crates/zootr-game/src/known/scene.rs", "f(335)"),
         ] {
             let path = root.join(rel);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();

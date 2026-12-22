@@ -4,8 +4,6 @@
 # `name (closed): modules` marks a crate with no use of a later one left. It
 # takes no new one.
 
-# what the vanilla game has, and our made-up names, which name lookup needs
-zootr-game: actors checks copies durable events flags flows foliage game gamedata graphs items joined known labels logging names nearest per_dump per_seed plain platform progress prune rails rng rsdb savefile start_pos value vision warp world zip
 # our words and plain types
 zootr-ids: ammo bottles low prices progressive settings shows spawn starting steps typed vocab
 # rules, places and the engine
