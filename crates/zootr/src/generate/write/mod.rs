@@ -338,6 +338,9 @@ fn deals(
         }
         entrances::reveal::flows(romfs, rewrites, &runs, &d.arrivals)?;
         entrances::landing::flows(romfs, rewrites, &runs, &d.fallbacks)?;
+        if entrances::Shuffle::of(new_game).interiors {
+            entrances::starter::flows(romfs, rewrites)?;
+        }
     }
     reads.twins.write_pointed(romfs, rewrites)?;
     Ok(())

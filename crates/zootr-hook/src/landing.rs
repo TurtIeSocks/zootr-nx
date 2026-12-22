@@ -13,8 +13,9 @@ pub const LANDING_KEY: u32 = 0xdf6d_a98f;
 pub const MARKER: &[u8] = b"Rando_Landing_";
 
 /// The reserved event starter, a GameData String64: the arrival point
-/// again, which starts the arrival event. A redirect writes it with the
-/// others, or the arrival hangs.
+/// again, which starts the arrival event, or empty where the event starts by
+/// itself. A redirect writes a named one with the others, or the arrival
+/// hangs.
 pub const STARTER: u32 = 0x3ad1_fd51;
 
 /// One field of a landing. String64s but [`Field::Flag`], the hash of
