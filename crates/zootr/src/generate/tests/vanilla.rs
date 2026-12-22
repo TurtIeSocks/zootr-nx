@@ -74,6 +74,26 @@ fn each_comfort_toggle_writes_its_own_part_and_none_is_vanilla() {
     }
 }
 
+/// Bombchus join the drops of a game with nothing shuffled only when asked.
+#[test]
+fn a_vanilla_game_drops_bombchus_only_with_the_setting() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let dir = scratch::dir("vanilla-bombchu-drops");
+    let stocked = |on: bool| {
+        let dir = dir.join(on.to_string());
+        let settings = Settings::from([(crate::settings::BOMBCHU_DROPS.into(), on.into())]);
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        assert!(!new_game.randomized);
+        shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
+        let globals = dir.join("romfs").join(crate::bombchu_drops::GLOBALS);
+        globals.is_file()
+    };
+    assert!(!stocked(false));
+    assert!(stocked(true));
+}
+
 /// The game's own events a seed edits with every setting off, by flow and
 /// event: each only does something of the randomizer's own, out of sight.
 const UNSEEN: [(&crate::known::Name, &str); 1] = [

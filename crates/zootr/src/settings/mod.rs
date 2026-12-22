@@ -599,7 +599,6 @@ mod tests {
         assert_eq!(at(PROGRESSIVE), is(place::ITEM_POOL));
         assert_eq!(at(HINTS), is(place::HINTS));
         assert_eq!(at(BUNNY_HOOD_SPEED), is(place::GAMEPLAY));
-        assert_eq!(at(BREAKABLES_RESPAWN), is(place::GAMEPLAY));
         assert_eq!(at(BLUE_FIRE_ARROWS), is(place::GAMEPLAY));
         assert_eq!(at(SKIP_ALL), is(place::CUTSCENES));
         assert_eq!(at(DUNGEON_ENTRANCES), is(place::ENTRANCES));

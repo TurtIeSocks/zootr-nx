@@ -348,6 +348,10 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         crate::settings::RETURN_TO_START,
         Never("Every randomizer has it, as a way out wherever Link gets stuck"),
     ),
+    (
+        crate::settings::BOMBCHU_DROPS,
+        Never("Every randomizer has it, so Link can find more Bombchus once he runs out"),
+    ),
     (crate::settings::HINT_DISTRIBUTION, Later(STONE_PICK)),
     (crate::settings::HINT_CLARITY, Later(STONE_PICK)),
     (crate::settings::BARREN_HINTS, Later(BARREN_HINTS)),

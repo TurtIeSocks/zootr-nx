@@ -127,6 +127,11 @@ pub mod place {
         "Gameplay",
         "Changes to what Link can do",
     );
+    pub const RESOURCES: Place = rows(
+        group::ENHANCEMENTS,
+        "Resources",
+        "What Link finds as he goes, and how much of it",
+    );
     pub const DIFFICULTY: Place = rows(
         group::ENHANCEMENTS,
         "Difficulty",
@@ -156,7 +161,7 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 22] = [
+    pub const ALL: [Place; 23] = [
         LOGIC,
         WIN_CONDITION,
         AREA_ACCESS,
@@ -174,6 +179,7 @@ pub mod place {
         COMFORT,
         TIME_SAVERS,
         GAMEPLAY,
+        RESOURCES,
         DIFFICULTY,
         CUTSCENES,
         CUTSCENE_AREAS,
