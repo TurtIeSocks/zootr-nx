@@ -1,3 +1,4 @@
 self-hosted-runner:
   # Our own runner, which holds the game dump (the "Dump tests" job).
-  labels: [zootr-nx]
+  # `light` and `heavy` say which kind of slot a job takes there.
+  labels: [zootr-nx, light, heavy]
