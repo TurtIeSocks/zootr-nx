@@ -12,7 +12,7 @@ pub mod meter;
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::BymlMap;
 use ounce_formats::EventKind;
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::flows::{self, GAME_DATA, Rewrites, param};
 use crate::known::{Name, actor, flag, flow, item, scene};

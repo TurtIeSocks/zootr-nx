@@ -108,7 +108,7 @@ mod tests {
     }
 
     /// A world on `on` whose warps roll from seed 7, with them.
-    fn rolled(romfs: &ounce_formats::Romfs, on: &[Setting]) -> (World, Warps) {
+    fn rolled(romfs: &ounce_romfs::Romfs, on: &[Setting]) -> (World, Warps) {
         let pool = crate::entrances::warps::tests::pool(romfs);
         let warps = Warps::roll(&pool, &mut Rng::new(7), (true, true), None);
         let mut new_game = NewGame {

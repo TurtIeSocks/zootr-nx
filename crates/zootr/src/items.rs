@@ -2,7 +2,8 @@
 //! PouchContentParam, which is what makes an actor something Link can own.
 
 use anyhow::Result;
-use ounce_formats::{ActorPack, Byml, BymlMap, Romfs, files_with_suffix, par_map};
+use ounce_formats::{Byml, BymlMap, par_map};
+use ounce_romfs::{ActorPack, Romfs, files_with_suffix};
 
 use crate::known::field;
 

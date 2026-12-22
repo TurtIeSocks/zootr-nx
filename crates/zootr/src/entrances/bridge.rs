@@ -7,7 +7,7 @@
 
 use anyhow::{Context, Result};
 use ounce_formats::ainb::{File, Graph, Node};
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::blows::find;
 use crate::graphs::logic;

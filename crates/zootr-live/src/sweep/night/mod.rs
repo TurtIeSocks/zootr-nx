@@ -9,7 +9,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde_json::json;
 
 use super::judge::Judge;

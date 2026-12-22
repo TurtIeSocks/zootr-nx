@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::ids::Ids;

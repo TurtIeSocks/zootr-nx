@@ -4,7 +4,8 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlDoc, Romfs, Tagfile, pack_file};
+use ounce_formats::{Byml, BymlDoc, Tagfile};
+use ounce_romfs::{ActorPack, Romfs, pack_file};
 use roead::sarc::Sarc;
 
 use crate::items::{scalar, show};
@@ -108,7 +109,8 @@ pub(super) fn ainb(romfs: &Romfs, path: &str, out: Option<&Path>) -> Result<()> 
 /// by its first error line with one example each, and how many links it
 /// reads without knowing their output (`?N`).
 pub(super) fn ainbs(romfs: &Romfs) -> Result<()> {
-    use ounce_formats::{files_with_suffix, par_map};
+    use ounce_formats::par_map;
+    use ounce_romfs::files_with_suffix;
     let mut files = files_with_suffix(romfs.root(), ".ainb")?;
     files.extend(files_with_suffix(romfs.root(), ".pack.zs")?);
     let unknown = std::sync::atomic::AtomicUsize::new(0);

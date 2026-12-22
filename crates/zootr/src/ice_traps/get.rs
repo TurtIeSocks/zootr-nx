@@ -28,7 +28,7 @@ struct Models {
 }
 
 impl Models {
-    fn load(romfs: &ounce_formats::Romfs) -> Result<Self> {
+    fn load(romfs: &ounce_romfs::Romfs) -> Result<Self> {
         let model = |flow: &Flowchart, what| -> Result<Model> {
             let at = *flows::running(flow, what)
                 .first()
@@ -103,11 +103,7 @@ fn step_over(
 
 /// Step over the caption for `traps` in every get window the seed has:
 /// `GetPouchContent`'s and each rewritten flow's inline grants.
-pub fn one_page(
-    romfs: &ounce_formats::Romfs,
-    rewrites: &mut Rewrites,
-    traps: &[&str],
-) -> Result<()> {
+pub fn one_page(romfs: &ounce_romfs::Romfs, rewrites: &mut Rewrites, traps: &[&str]) -> Result<()> {
     if traps.is_empty() {
         return Ok(());
     }

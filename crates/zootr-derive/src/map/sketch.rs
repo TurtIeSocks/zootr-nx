@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use anyhow::Result;
-use ounce_formats::{Romfs, Texture};
+use ounce_formats::Texture;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::art::{self, Area, PLAN, label};

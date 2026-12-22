@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::{DOWN, Placed, Spot, Thrown, Warped, asked, choose, yaw};
 use crate::checks::flat;

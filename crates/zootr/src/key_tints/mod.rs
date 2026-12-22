@@ -16,7 +16,8 @@ pub(crate) mod paint;
 mod rings;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, pack_file};
+use ounce_formats::Byml;
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 #[cfg(test)]
 use zootr_hook::Credit;
 

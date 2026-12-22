@@ -5,7 +5,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Romfs, Save, murmur3};
+use ounce_formats::{Save, murmur3};
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use crate::checks::{self, ItemCheck};

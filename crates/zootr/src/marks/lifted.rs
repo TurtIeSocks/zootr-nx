@@ -15,7 +15,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, murmur3, pack_path};
+use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
+use ounce_romfs::{ActorPack, pack_path};
 
 use crate::checks::{self, DYNAMIC, GYAML};
 use crate::known::{Name, actor, field};
@@ -185,7 +186,8 @@ fn dropping(host: &ActorPack, path: &str, actor: &str) -> Result<BymlDoc> {
 mod tests {
     use std::collections::BTreeSet;
 
-    use ounce_formats::{ActorPack, Byml, BymlMap, murmur3, pack_path};
+    use ounce_formats::{Byml, BymlMap, murmur3};
+    use ounce_romfs::{ActorPack, pack_path};
 
     use super::super::{GRASS, MARKED, Model, ROCK, copy_files, marked};
     use super::LIFTERS;

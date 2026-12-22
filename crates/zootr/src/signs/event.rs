@@ -12,7 +12,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::{BymlDoc, EventKind, Flowchart, Link, Romfs};
+use ounce_formats::{BymlDoc, EventKind, Flowchart, Link};
+use ounce_romfs::Romfs;
 
 use super::Sign;
 use crate::checks::Drop;

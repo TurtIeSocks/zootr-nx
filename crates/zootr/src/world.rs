@@ -8,7 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlDoc, Romfs, files_with_suffix};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::checks::{self, actors, bancs, str_field};
 use crate::known::{Name, field};

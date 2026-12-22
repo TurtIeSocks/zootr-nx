@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 
 use anyhow::{Result, ensure};
 use oot_api::Ability;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::attacks::{Landed, attacks, land};
 use super::breaks::{BLADE, Breaker, NEVER, Outcome, Words, family};

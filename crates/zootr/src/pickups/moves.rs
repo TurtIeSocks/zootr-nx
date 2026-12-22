@@ -5,7 +5,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, ModBuilder, Romfs};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::drops::{pickup_for, template_for};
 use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, steps};
@@ -300,7 +300,8 @@ pub fn tabled(checks: &[ItemCheck]) -> HashSet<u64> {
 #[cfg(test)]
 mod tests {
     use oot_api::Check;
-    use ounce_formats::{Byml, BymlMap, pack_path};
+    use ounce_formats::{Byml, BymlMap};
+    use ounce_romfs::pack_path;
     use roead::sarc::Sarc;
 
     use super::super::drops::LANDS;

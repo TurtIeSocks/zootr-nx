@@ -17,7 +17,8 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_file, pack_path};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 
 use crate::checks;
 use crate::gamedata::GameData;

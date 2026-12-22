@@ -65,7 +65,7 @@ fn the_gates_write_their_goals() {
                 crate::flows::param(params, crate::known::field::ACTOR_NAME.get()) == Some(&copy)
             }) == Some(true),
             dir.join("romfs")
-                .join(ounce_formats::pack_file(&copy))
+                .join(ounce_romfs::pack_file(&copy))
                 .is_file(),
             gd.expr(bridge::ARMED_UNTIL).unwrap().unwrap(),
         )

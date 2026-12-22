@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Graph, NodeKind, Patch, Value};
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::doors::{BUILDINGS, Building, building_of};
 use super::flag;

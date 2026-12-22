@@ -8,7 +8,7 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Graph, Link};
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::logic;
 use crate::known::{Name, field, map};

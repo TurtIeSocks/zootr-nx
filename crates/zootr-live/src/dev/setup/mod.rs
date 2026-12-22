@@ -5,7 +5,7 @@ use std::fmt;
 use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::give::{Gift, gift};

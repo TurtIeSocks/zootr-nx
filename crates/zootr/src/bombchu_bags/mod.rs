@@ -7,7 +7,8 @@ pub use look::own_model;
 pub use look::{FILES, icon};
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, pack_path};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 
 use crate::copies;
 use crate::gamedata;
@@ -243,7 +244,7 @@ mod tests {
     use crate::copies::MADE;
 
     use crate::standins::POUCH_ACTOR_INFO;
-    use ounce_formats::pack_file;
+    use ounce_romfs::pack_file;
 
     fn row<'a>(doc: &'a BymlDoc, id: &str) -> &'a BymlMap {
         let rows = doc.root.as_array().unwrap();

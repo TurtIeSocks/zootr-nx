@@ -12,10 +12,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{
-    Base, ModBuilder, Parts, Romfs, Shape, Skeleton, attribute, attributes, bases, hide_shape,
-    materials, posed_vertices, rename_keeping, rename_whole, repose, scale_points, shapes_of,
-    skeleton,
+    Base, Parts, Shape, Skeleton, attribute, attributes, bases, hide_shape, materials,
+    posed_vertices, rename_keeping, rename_whole, repose, scale_points, shapes_of, skeleton,
 };
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::fish::look::{Anim, Shown};
 use crate::known::{Name, actor, field};
@@ -57,7 +57,7 @@ pub(super) struct Mini {
 
 /// What the dictionary shows of soul `n`'s boss.
 pub(super) fn shown(romfs: &Romfs, n: usize) -> Result<Shown> {
-    Shown::of(&ounce_formats::ActorPack::load(romfs, BOSSES[n - 1])?)
+    Shown::of(&ounce_romfs::ActorPack::load(romfs, BOSSES[n - 1])?)
 }
 
 /// Soul `n`'s mini boss, made from the dump as [`write`] writes it.

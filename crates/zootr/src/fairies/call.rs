@@ -16,7 +16,8 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, BymlDoc, EventKind, Flowchart, ModBuilder, Romfs};
+use ounce_formats::{BymlDoc, EventKind, Flowchart};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{Fairy, kept};
 use crate::checks::Drop;

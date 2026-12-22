@@ -6,7 +6,8 @@ use std::collections::HashSet;
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::{Holds, Placement};
-use ounce_formats::{Byml, ModBuilder, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::known::{field, flag, map};
 use crate::settings::AdultJabu;

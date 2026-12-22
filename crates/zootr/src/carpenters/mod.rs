@@ -17,7 +17,7 @@
 
 use anyhow::Result;
 use oot_api::{Check, Placement, SageOfSpirit, Step};
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::checks::Drop;
 use crate::flows::Rewrites;

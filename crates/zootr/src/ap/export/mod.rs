@@ -14,7 +14,8 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::Check;
-use ounce_formats::{Romfs, par_map};
+use ounce_formats::par_map;
+use ounce_romfs::Romfs;
 use serde_json::{Value, json};
 
 use super::rule::{self, Rules, Spot, all, any};

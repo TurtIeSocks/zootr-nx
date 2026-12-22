@@ -20,7 +20,8 @@ use crate::settings::Words;
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_romfs::Romfs;
 
 use super::{LESS, Runs, case, revalue, reworded, valued};
 use crate::flows::{self, IS_INT, Rewrites};

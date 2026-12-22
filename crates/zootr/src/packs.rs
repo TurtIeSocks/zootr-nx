@@ -4,7 +4,8 @@
 //! Vanilla each check brings what the game put there.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::flows::{self, Rewrites, param, params_mut, params_of, string};

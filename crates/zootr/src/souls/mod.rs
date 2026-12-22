@@ -6,7 +6,8 @@
 //! sets as it's found, says Link holds it, and brings its boss ([`gate`]).
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, Texture, redraw, top_level};
+use ounce_formats::{Byml, Texture, redraw, top_level};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, POUCH_TEXT, TEXT_PARTS};

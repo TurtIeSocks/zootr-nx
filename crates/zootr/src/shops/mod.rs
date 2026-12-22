@@ -19,7 +19,8 @@ mod steps;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Cursor;
 
 use crate::checks::{Drop, GYAML, ItemCheck, actors, bancs, dist, hash_of, str_field, vec3};
@@ -571,7 +572,8 @@ mod tests {
     use crate::known::item;
     use crate::settings::DungeonKeys;
     use crate::standins::*;
-    use ounce_formats::{BymlMap, pack_path};
+    use ounce_formats::BymlMap;
+    use ounce_romfs::pack_path;
     use roead::sarc::Sarc;
 
     #[test]

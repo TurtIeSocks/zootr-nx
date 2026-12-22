@@ -9,7 +9,8 @@
 //! copy's row holds 200.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, Value};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Value};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::copies::{self, Shows};
 use crate::flows::{self, Rewrites};
@@ -122,7 +123,7 @@ fn files(medium: &ActorPack) -> Result<Vec<(String, BymlDoc, String)>> {
 /// The ExpansionMaxNumActor file a GameParameterTable `table` names.
 fn expansion(table: &BymlMap) -> Result<String> {
     let r = component(table, field::EXPANSION_MAX_NUM_ACTOR.get());
-    Ok(ounce_formats::pack_path(
+    Ok(ounce_romfs::pack_path(
         &r.context("no ExpansionMaxNumActor")?,
     ))
 }

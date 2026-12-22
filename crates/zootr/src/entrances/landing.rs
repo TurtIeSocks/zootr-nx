@@ -5,7 +5,8 @@
 //! (`zootr_hook::landing`).
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, EntryPoint, Romfs, murmur3};
+use ounce_formats::{Byml, EntryPoint, murmur3};
+use ounce_romfs::Romfs;
 use zootr_hook::landing::{Field, MARKER, key};
 
 use super::table::{field_of, map_of};

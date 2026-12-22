@@ -7,7 +7,7 @@
 //! could be reached.
 
 use anyhow::Result;
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::{logic, npc_made};
 use crate::known::{field, map};

@@ -14,7 +14,7 @@ use std::fmt;
 use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Romfs};
+use ounce_romfs::{ActorPack, Romfs};
 use serde::{Deserialize, Serialize};
 
 use super::Dev;

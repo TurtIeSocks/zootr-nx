@@ -13,7 +13,7 @@ use crate::config::Target;
 use crate::game::Release;
 use crate::patch;
 use crate::progress::{self, Run, Step, Stopped, TookOff};
-use ounce_formats::copy_mod;
+use ounce_romfs::copy_mod;
 
 /// Held while a seed is being installed, so two can't overlap.
 static INSTALLING: Mutex<()> = Mutex::new(());

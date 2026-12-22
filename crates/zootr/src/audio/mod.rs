@@ -19,7 +19,8 @@ mod write;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{BymlDoc, Romfs};
+use ounce_formats::BymlDoc;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 pub use cue::banked_users;
@@ -543,7 +544,7 @@ mod tests {
         assert_eq!(untracked.len(), 2, "{untracked:?}");
         assert!(tracked.iter().all(|t| kinds.contains(t)));
         for (kind, pack, param) in &VOICE_PACKS {
-            let data = romfs.read(&ounce_formats::pack_file(pack)).unwrap();
+            let data = romfs.read(&ounce_romfs::pack_file(pack)).unwrap();
             let sarc = roead::sarc::Sarc::new(&data[..]).unwrap();
             let member = format!("Component/VoiceParam/{param}.game__component__VoiceParam.bgyml");
             let doc = BymlDoc::parse(sarc.get_data(&member).unwrap()).unwrap();

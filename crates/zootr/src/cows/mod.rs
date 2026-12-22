@@ -12,7 +12,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use oot_api::Check;
-use ounce_formats::{ActorPack, Romfs};
+use ounce_romfs::{ActorPack, Romfs};
 
 use crate::checks::{
     GYAML, ItemCheck, actors, area_of, bancs, flat, hash_of, is_child, str_field, vec3,

@@ -5,7 +5,8 @@
 //! the flight (#1541).
 
 use anyhow::{Result, bail};
-use ounce_formats::{Flowchart, Romfs};
+use ounce_formats::Flowchart;
+use ounce_romfs::Romfs;
 
 use super::{case, reroute};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites};

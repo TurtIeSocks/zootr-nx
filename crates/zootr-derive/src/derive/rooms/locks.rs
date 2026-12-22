@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::Romfs;
 
 use super::all_of;
 use super::floor::Floor;

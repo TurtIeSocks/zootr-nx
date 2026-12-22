@@ -7,7 +7,8 @@
 
 use anyhow::{Context, Result};
 use oot_api::Placement;
-use ounce_formats::{Flowchart, Link, Romfs};
+use ounce_formats::{Flowchart, Link};
+use ounce_romfs::Romfs;
 
 use super::{SOULS, Soul, flag};
 use crate::flows::{self, Bools, Rewrites};

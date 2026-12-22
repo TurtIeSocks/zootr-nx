@@ -12,7 +12,8 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
 use oot_api::Step;
-use ounce_formats::{Byml, BymlDoc, EntryPoint, EventKind, Flowchart, Params, Romfs, Value};
+use ounce_formats::{Byml, BymlDoc, EntryPoint, EventKind, Flowchart, Params, Value};
+use ounce_romfs::Romfs;
 use zootr_hook::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_NOTICE, ARG_STEP_NAME, ARG_TAKE, DEV_EVENT,
 };

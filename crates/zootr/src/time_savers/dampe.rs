@@ -12,7 +12,8 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{Byml, BymlMap, EventKind, Flowchart, Link, Romfs};
+use ounce_formats::{Byml, BymlMap, EventKind, Flowchart, Link};
+use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, actors_mut, str_field};
 use crate::flows::{self, Bools, GAME_DATA, IS_BOOL, Rewrites};

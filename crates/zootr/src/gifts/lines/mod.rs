@@ -6,7 +6,8 @@ mod table;
 use std::collections::HashMap;
 
 use anyhow::{Result, ensure};
-use ounce_formats::{Event, EventKind, Flowchart, Params, Romfs};
+use ounce_formats::{Event, EventKind, Flowchart, Params};
+use ounce_romfs::Romfs;
 
 use super::{Gift, NAME, item_at, levels};
 use crate::checks::Drop;

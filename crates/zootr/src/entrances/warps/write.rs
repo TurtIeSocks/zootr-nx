@@ -2,7 +2,8 @@
 //! flow and the prompt it asks, and each owl's map change.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{EventKind, Flowchart, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Value};
+use ounce_romfs::Romfs;
 
 use super::{OWLS, SONGS, Warps};
 use crate::entrances::Start;

@@ -2,7 +2,7 @@
 
 use anyhow::Result;
 use clap::Subcommand;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::running::{attach, said};
 use crate::flagmap::{self, Dir, Graph, Kind};

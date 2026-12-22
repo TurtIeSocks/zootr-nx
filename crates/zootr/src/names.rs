@@ -4,7 +4,8 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Romfs, messages};
+use ounce_formats::messages;
+use ounce_romfs::{ActorPack, Romfs};
 use roead::sarc::Sarc;
 
 use crate::items::component;

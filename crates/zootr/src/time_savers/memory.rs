@@ -6,7 +6,8 @@
 //! so every later session is the short one.
 
 use anyhow::{Result, bail};
-use ounce_formats::{EventKind, Flowchart, Link, Romfs};
+use ounce_formats::{EventKind, Flowchart, Link};
+use ounce_romfs::Romfs;
 
 use super::{EQUAL, LESS, case, valued};
 use crate::flows::{self, IS_INT, Rewrites};

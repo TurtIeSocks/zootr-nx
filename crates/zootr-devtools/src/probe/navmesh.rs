@@ -4,7 +4,8 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::{NavMesh, Romfs};
+use ounce_formats::NavMesh;
+use ounce_romfs::Romfs;
 
 use super::formats::print_types;
 use crate::checks::xyz;

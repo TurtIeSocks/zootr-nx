@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Romfs};
+use ounce_romfs::{ActorPack, Romfs};
 
 pub(super) use crate::damage::file;
 use crate::items::show;

@@ -5,7 +5,8 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use super::{BLOCK, DUNGEONS, Role, door_of_actor, role};
 use crate::checks::{actors, bancs, str_field};

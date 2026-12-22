@@ -3,7 +3,8 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Result, bail, ensure};
-use ounce_formats::{BymlDoc, ModBuilder, par_map, threads};
+use ounce_formats::{BymlDoc, par_map, threads};
+use ounce_romfs::ModBuilder;
 use zootr_hook::Spot;
 
 use super::{Parts, key_copies};

@@ -2,7 +2,8 @@
 //! player's dump: vanilla lines with one item's name swapped for another's.
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{ModBuilder, Msbt, Part, Romfs, add_file, files_with_suffix, replace_file};
+use ounce_formats::{Msbt, Part, add_file, replace_file};
+use ounce_romfs::{ModBuilder, Romfs, files_with_suffix};
 use roead::sarc::Sarc;
 
 use crate::hints::{self, Dedicated, Hint};

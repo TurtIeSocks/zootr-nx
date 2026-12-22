@@ -6,7 +6,8 @@
 //! with the setting on, the rest of him moves as it does.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, pack_file};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ActorPack, ModBuilder, pack_file};
 
 use crate::known::actor;
 use crate::settings::AdultJabu;

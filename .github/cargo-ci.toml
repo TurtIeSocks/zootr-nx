@@ -46,5 +46,8 @@ opt-level = 0
 [profile.dev.package.ounce-formats]
 opt-level = 0
 
+[profile.dev.package.ounce-romfs]
+opt-level = 0
+
 [profile.dev.package.nup-format]
 opt-level = 0

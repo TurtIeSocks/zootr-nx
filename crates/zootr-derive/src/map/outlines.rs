@@ -7,7 +7,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{NavMesh, Romfs};
+use ounce_formats::NavMesh;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::landmarks::{Landmark, landmarks};

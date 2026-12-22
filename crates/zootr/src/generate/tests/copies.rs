@@ -227,7 +227,7 @@ fn fortress_keysanity_writes_its_copy_and_deals_one_for_every_thief() {
     assert_eq!(dealt, 4);
     let thieves = report.spots.iter().filter(|s| s.holder == pickups::THIEF);
     assert_eq!(thieves.count(), 4);
-    let pack = ounce_formats::pack_file(&copy);
+    let pack = ounce_romfs::pack_file(&copy);
     assert!(dir.join("romfs").join(pack).is_file());
     // No key at the start: the copies fill the counter.
     let counter = "DungeonInfo.GerudoFortress.SmallKeyNum";
@@ -322,7 +322,7 @@ fn maps_and_compasses_deal_their_copies_where_the_pick_says_and_name_them() {
         for s in &copies {
             assert!(
                 dir.join("romfs")
-                    .join(ounce_formats::pack_file(&s.item))
+                    .join(ounce_romfs::pack_file(&s.item))
                     .is_file(),
                 "{pick:?} {}",
                 s.item
@@ -385,7 +385,7 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
     let drop = checks::str_field(dynamic, checks::DROP_ACTOR).unwrap();
     assert!(
         dir.join("romfs")
-            .join(ounce_formats::pack_file(drop))
+            .join(ounce_romfs::pack_file(drop))
             .is_file(),
         "{drop}"
     );

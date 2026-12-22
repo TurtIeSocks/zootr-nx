@@ -4,7 +4,8 @@
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::Placement;
-use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_romfs::Romfs;
 
 use super::{BANC_CHANGE, FIELD_ARRIVAL, TRANSITION, played_flag, played_set, transition};
 use crate::arrivals;

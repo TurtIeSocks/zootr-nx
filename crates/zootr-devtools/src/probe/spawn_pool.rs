@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::entrances::{LEAVE_AREAS, LEAVE_CHECKS, SpawnPool, Table, leaves};
 use crate::logic::Data;

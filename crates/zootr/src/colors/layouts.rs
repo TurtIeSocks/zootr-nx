@@ -75,7 +75,7 @@ const LAYOUT: &str = ".buil";
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::ModBuilder;
+    use ounce_romfs::ModBuilder;
 
     use super::*;
     use crate::colors::{Colors, Picked, files, palette, write};

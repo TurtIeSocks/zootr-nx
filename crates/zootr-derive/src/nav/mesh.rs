@@ -12,7 +12,8 @@ use std::sync::OnceLock;
 
 use anyhow::Result;
 use ounce_formats::vec3::{cross, dot, sub};
-use ounce_formats::{ActorPack, BymlMap, Romfs, ShapeMesh};
+use ounce_formats::{BymlMap, ShapeMesh};
+use ounce_romfs::{ActorPack, Romfs};
 
 use super::filter::{Filter, Touch};
 use super::near::Near;
@@ -493,7 +494,7 @@ pub fn mesh(romfs: &Romfs, game: &Path, name: &str) -> Result<Option<ShapeMesh>>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ounce_formats::pack_file;
+    use ounce_romfs::pack_file;
 
     /// The faces the graph reaches from `start`.
     fn reached(graph: &super::super::graph::Graph, start: usize) -> Vec<bool> {

@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::added;
 use super::nothing::{self, every_check};

@@ -5,9 +5,8 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::ainb::{self, Graph};
-use ounce_formats::{
-    ActorPack, EventKind, Flowchart, Link, Msbt, Part, Romfs, messages, replace_file,
-};
+use ounce_formats::{EventKind, Flowchart, Link, Msbt, Part, messages, replace_file};
+use ounce_romfs::{ActorPack, Romfs};
 use roead::sarc::Sarc;
 
 use crate::flows::{self, Rewrites};

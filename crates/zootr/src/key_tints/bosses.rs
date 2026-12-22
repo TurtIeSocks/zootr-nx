@@ -2,7 +2,7 @@
 //! goal to give.
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, ModBuilder, Romfs};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{BOSS_LOOK, Host, color, copy, dungeon, has_boss, uncounted};
 use crate::keys::BOSS;

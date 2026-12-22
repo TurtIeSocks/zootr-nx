@@ -4,7 +4,8 @@
 //! these.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, murmur3};
+use ounce_formats::{Byml, BymlDoc, murmur3};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Credit;
 
 use crate::known::{Name, field};

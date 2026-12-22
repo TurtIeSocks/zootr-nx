@@ -6,7 +6,8 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, Romfs};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::Romfs;
 use roead::sarc::Sarc;
 
 use crate::checks::str_field;

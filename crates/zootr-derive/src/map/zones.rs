@@ -10,7 +10,8 @@ use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{NavMesh, Romfs};
+use ounce_formats::NavMesh;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 use zootr::known::field;
 use zootr::map::paint::{Paint, Paintings};

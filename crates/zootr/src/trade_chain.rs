@@ -9,7 +9,8 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use ounce_formats::ainb::Patch;
-use ounce_formats::{Byml, EventKind, Flowchart, Link, Romfs, Value, murmur3};
+use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3};
+use ounce_romfs::Romfs;
 
 use crate::checks::Drop;
 use crate::flows::{self, IS_BOOL, Rewrites, SET_BOOL};

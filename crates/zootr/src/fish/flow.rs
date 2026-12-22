@@ -11,7 +11,8 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{EventKind, Flowchart, Romfs};
+use ounce_formats::{EventKind, Flowchart};
+use ounce_romfs::Romfs;
 
 use super::{Fish, VANILLA};
 use crate::checks::Drop;

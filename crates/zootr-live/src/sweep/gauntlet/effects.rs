@@ -2,7 +2,8 @@
 //! kind's [`Effect`]s, read through `Dev` before and after its cell.
 
 use anyhow::{Context, Result};
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::grid::{Effect, ITEMS, ItemKind};

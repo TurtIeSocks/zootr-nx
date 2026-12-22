@@ -7,7 +7,8 @@
 //! ([`tunics`]). See `superpowers/specs/2026-11-23-child-gear-design.md`.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, pack_file};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use super::tunics;
 use crate::colors::Colors;

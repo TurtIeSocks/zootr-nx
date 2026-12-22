@@ -3,7 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
-use ounce_formats::{Romfs, messages};
+use ounce_formats::messages;
+use ounce_romfs::Romfs;
 use roead::sarc::Sarc;
 
 use crate::entrances::Table;

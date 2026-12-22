@@ -6,7 +6,8 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use oot_api::Ability;
-use ounce_formats::{ActorPack, Byml, BymlMap, Romfs};
+use ounce_formats::{Byml, BymlMap};
+use ounce_romfs::{ActorPack, Romfs};
 
 use super::floor::Floor;
 use super::tuning::NEAR;

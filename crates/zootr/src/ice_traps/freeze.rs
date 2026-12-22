@@ -5,10 +5,8 @@
 //! starts that event once Link is free (`zootr_hook::traps`).
 
 use anyhow::{Context, Result};
-use ounce_formats::{
-    ActorPack, Byml, BymlDoc, BymlMap, EntryPoint, EventKind, ModBuilder, Romfs, pack_file,
-    pack_path,
-};
+use ounce_formats::{Byml, BymlDoc, BymlMap, EntryPoint, EventKind};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 use roead::sarc::SarcWriter;
 use zootr_hook::traps::{END, EVENT, SENSOR};
 

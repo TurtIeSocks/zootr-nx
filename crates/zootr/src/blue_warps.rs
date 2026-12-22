@@ -5,7 +5,8 @@
 //! does, and the other era lands in its own copy of the same area.
 
 use anyhow::{Context, Result};
-use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, field, flow, scene};

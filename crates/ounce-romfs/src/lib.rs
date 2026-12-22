@@ -1,0 +1,12 @@
+//! Opens the game's extracted romfs folder and builds a mod over it.
+//!
+//! `ounce-formats` reads and writes a file's bytes and never opens one.
+//! What finds, reads and writes the files is here.
+
+mod pack;
+mod romfs;
+mod walk;
+
+pub use pack::{ActorPack, pack_file, pack_path};
+pub use romfs::{ModBuilder, Romfs, copy_mod, is_generated, stamped};
+pub use walk::files_with_suffix;

@@ -6,8 +6,9 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
+use ounce_formats::Byml;
 use ounce_formats::murmur3;
-use ounce_formats::{ActorPack, Byml, Romfs};
+use ounce_romfs::{ActorPack, Romfs};
 
 use crate::items::show;
 use crate::known::field;

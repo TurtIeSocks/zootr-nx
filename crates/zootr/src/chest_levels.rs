@@ -11,7 +11,8 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, EventKind, Flowchart, Romfs, Value};
+use ounce_formats::{Byml, EventKind, Flowchart, Value};
+use ounce_romfs::Romfs;
 
 use crate::checks::{self, DROP_ACTOR, Drop, GYAML, str_field};
 use crate::chest_twins::Twins;

@@ -229,7 +229,7 @@ impl Doorways<'_> {
 mod tests {
     use std::collections::HashMap;
 
-    use ounce_formats::Romfs;
+    use ounce_romfs::Romfs;
 
     use super::*;
     use crate::entrances::{Entrances, Shuffle, Table};

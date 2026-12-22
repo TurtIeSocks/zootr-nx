@@ -8,7 +8,8 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{BymlDoc, Romfs, Save, murmur3};
+use ounce_formats::{BymlDoc, Save, murmur3};
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::{GRID, Inventory, STAND_INS, Slot};

@@ -3406,6 +3406,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ounce-romfs"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "ounce-formats",
+ "roead",
+ "scratch",
+ "workspace-hack",
+]
+
+[[package]]
 name = "outref"
 version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7216,6 +7227,7 @@ dependencies = [
  "oot-dump",
  "opus-pure",
  "ounce-formats",
+ "ounce-romfs",
  "png",
  "roead",
  "roxmltree",
@@ -7248,6 +7260,7 @@ dependencies = [
  "objc2-app-kit",
  "oot-api",
  "ounce-formats",
+ "ounce-romfs",
  "scratch",
  "serde",
  "serde_json",
@@ -7280,6 +7293,7 @@ dependencies = [
  "oot-api",
  "oot-dump",
  "ounce-formats",
+ "ounce-romfs",
  "scratch",
  "serde",
  "serde_json",
@@ -7299,6 +7313,7 @@ dependencies = [
  "log",
  "oot-api",
  "ounce-formats",
+ "ounce-romfs",
  "png",
  "roead",
  "schemars 1.2.3",
@@ -7322,6 +7337,7 @@ dependencies = [
  "nup-format",
  "oot-api",
  "ounce-formats",
+ "ounce-romfs",
  "roead",
  "scratch",
  "serde",
@@ -7352,6 +7368,7 @@ dependencies = [
  "objc2-core-graphics",
  "oot-api",
  "ounce-formats",
+ "ounce-romfs",
  "png",
  "roead",
  "schemars 1.2.3",

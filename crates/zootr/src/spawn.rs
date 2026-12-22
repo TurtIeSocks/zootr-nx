@@ -6,7 +6,8 @@ use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::ainb::Patch;
-use ounce_formats::{Actor, EventKind, Flowchart, Params, Romfs, Value};
+use ounce_formats::{Actor, EventKind, Flowchart, Params, Value};
+use ounce_romfs::Romfs;
 
 use crate::arrivals;
 use crate::cutscenes::played_flag;

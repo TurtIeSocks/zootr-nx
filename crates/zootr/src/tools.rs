@@ -7,7 +7,8 @@ use std::sync::LazyLock;
 
 use anyhow::Result;
 use oot_api::Ability;
-use ounce_formats::{ActorPack, Byml, BymlMap, Romfs, murmur3};
+use ounce_formats::{Byml, BymlMap, murmur3};
+use ounce_romfs::{ActorPack, Romfs};
 
 use crate::checks::{GYAML, str_field};
 use crate::items::follow;

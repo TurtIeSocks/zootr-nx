@@ -205,7 +205,7 @@ pub(crate) mod tests {
     use crate::entrances::Table;
     use crate::rules::Book;
     use crate::world::node_of;
-    use ounce_formats::Romfs;
+    use ounce_romfs::Romfs;
 
     pub(crate) fn pool(romfs: &Romfs) -> SpawnPool {
         SpawnPool::read(romfs, &Table::read(romfs).unwrap(), &Book::load().unwrap()).unwrap()

@@ -3,7 +3,7 @@
 //! [`crate::damage::damage`]).
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::damage::attacks::{Attack, Breaks, Landed, attacks, breaks, impact, land};
 use crate::damage::{Hit, Table, damage, joined, named};

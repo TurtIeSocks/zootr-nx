@@ -19,7 +19,7 @@ use crate::steps::BANC;
 pub const EVENT: &str = "Rando_GrottoDoor";
 
 /// Adds [`EVENT`] to the map change flow.
-pub fn flows(romfs: &ounce_formats::Romfs, rewrites: &mut Rewrites) -> Result<()> {
+pub fn flows(romfs: &ounce_romfs::Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, BANC, entry)
 }
 

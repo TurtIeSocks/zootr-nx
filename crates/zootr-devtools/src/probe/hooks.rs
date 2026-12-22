@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::map::hooks::hooks;
 use crate::map::zones::Zone;

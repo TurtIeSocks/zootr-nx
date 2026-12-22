@@ -11,7 +11,8 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, ModBuilder, murmur3, pack_file};
+use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
+use ounce_romfs::{ModBuilder, pack_file};
 use roead::sarc::{Sarc, SarcWriter};
 use zootr_hook::switches::BOMBS;
 
@@ -197,7 +198,7 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
 mod tests {
     use super::*;
     use crate::flags::pack_actors;
-    use ounce_formats::ActorPack;
+    use ounce_romfs::ActorPack;
 
     /// The supply tables of `pack`, by path.
     fn tables(pack: &[u8]) -> Vec<(String, BymlMap)> {

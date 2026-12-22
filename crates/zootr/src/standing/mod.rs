@@ -17,7 +17,7 @@ use crate::rules::{Have, Words};
 use crate::savefile::Change;
 use crate::settings::Settings;
 use crate::world::Era;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 mod details;
 mod events;

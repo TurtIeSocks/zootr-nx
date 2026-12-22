@@ -4,7 +4,8 @@
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, BymlMap, Romfs, murmur3};
+use ounce_formats::{BymlMap, murmur3};
+use ounce_romfs::{ActorPack, Romfs};
 use schemars::JsonSchema;
 use serde::Deserialize;
 

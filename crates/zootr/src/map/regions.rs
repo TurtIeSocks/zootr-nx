@@ -6,7 +6,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_field};
 use crate::known::field;

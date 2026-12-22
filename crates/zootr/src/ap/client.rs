@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
 use archipelago_rs::{self as ap, ClientStatus, ConnectionOptions, ConnectionState, ItemHandling};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::death::{Death, Deaths, Done};
 pub use super::game::{Game, Landed};

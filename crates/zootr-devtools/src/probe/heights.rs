@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{ActorPack, Base, ModBuilder, Romfs};
+use ounce_formats::Base;
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::foreign::{Foreign, Owner};
 use crate::heights::{self, Frame, Kind, Role, Shown};

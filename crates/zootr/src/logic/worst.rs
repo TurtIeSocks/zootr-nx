@@ -449,7 +449,7 @@ fn entries(rules: &[Rule]) -> Vec<KeyRule> {
 
 /// Each dungeon's `keys.derived.toml` but the Water Temple's ([`every`]),
 /// by its path under the logic folder.
-pub fn files(romfs: &ounce_formats::Romfs, book: &Book) -> Result<Vec<(String, String)>> {
+pub fn files(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<Vec<(String, String)>> {
     let mut out = Vec::new();
     for (n, rules) in every(romfs, book, None)? {
         let node = crate::keys::dungeon(n).name.get();
@@ -542,7 +542,7 @@ pub(super) fn door_need(
 /// Each [`counted`] dungeon's rules; only `only`'s when it names one by
 /// its id (`fire-temple`).
 pub fn every(
-    romfs: &ounce_formats::Romfs,
+    romfs: &ounce_romfs::Romfs,
     book: &Book,
     only: Option<&str>,
 ) -> Result<Vec<(usize, Vec<Rule>)>> {

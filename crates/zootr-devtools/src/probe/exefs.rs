@@ -10,7 +10,7 @@ use anyhow::{Context, Result, bail};
 use nup_format::nso::{Nso, SEGMENTS, build_id_hex};
 use zootr_hook::V131072;
 
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::game::{Release, dump_id, main_image, main_nso, version};
 use crate::port::{

@@ -2,7 +2,8 @@
 //! and reports anything that doesn't survive.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{BymlDoc, Flowchart, Restbl, Romfs, frame_dict_id};
+use ounce_formats::{BymlDoc, Flowchart, Restbl, frame_dict_id};
+use ounce_romfs::Romfs;
 
 use crate::known::flag;
 use crate::{checks, flows, gamedata};

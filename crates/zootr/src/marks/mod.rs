@@ -17,7 +17,8 @@ pub use files::FILES;
 pub use lifted::{Dealt, TABLE, dropped, lifts};
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, redraw, rename, top_level};
+use ounce_formats::{Byml, BymlDoc, redraw, rename, top_level};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::checks::{self, GYAML};
 use crate::copies::pointed_at;

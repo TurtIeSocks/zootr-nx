@@ -18,9 +18,8 @@ pub mod preview;
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{
-    ModBuilder, material_param, redraw, rename, set_material_param, top_level, vfx,
-};
+use ounce_formats::{material_param, redraw, rename, set_material_param, top_level, vfx};
+use ounce_romfs::ModBuilder;
 
 use crate::game::Release;
 use bodies::{Bodies, Reach};

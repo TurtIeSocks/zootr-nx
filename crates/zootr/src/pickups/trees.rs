@@ -15,7 +15,7 @@
 use anyhow::Result;
 use oot_api::{Ability, Check, Placement};
 use ounce_formats::ainb::Patch;
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::{DROP, Kind};
 use crate::graphs::{logic, node};
@@ -89,7 +89,7 @@ mod tests {
 
     /// Every placement a swaying tree module names: the logic module that
     /// makes a Gold Skulltula fall from its tree.
-    fn swaying(romfs: &ounce_formats::Romfs) -> BTreeSet<u64> {
+    fn swaying(romfs: &ounce_romfs::Romfs) -> BTreeSet<u64> {
         let mut named = BTreeSet::new();
         for rel in banc_files(romfs).unwrap() {
             let doc = load_banc(romfs, &rel).unwrap();

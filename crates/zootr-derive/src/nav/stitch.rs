@@ -10,7 +10,8 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Connection, Face, NavMesh, Romfs};
+use ounce_formats::{Connection, Face, NavMesh};
+use ounce_romfs::Romfs;
 
 const DIR: &str = "Phive/StitchedNavMesh/";
 /// A tile's side, in m.

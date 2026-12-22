@@ -5,7 +5,8 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Affine, Romfs, SkinnedVertex};
+use ounce_formats::{Affine, SkinnedVertex};
+use ounce_romfs::Romfs;
 use serde_json::{Value, json};
 
 use crate::colors::model::is_albedo;

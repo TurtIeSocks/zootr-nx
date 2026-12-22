@@ -8,7 +8,8 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
-use ounce_formats::{NavMesh, Romfs};
+use ounce_formats::NavMesh;
+use ounce_romfs::Romfs;
 
 // One file of the dump by a piece of its path, which lives with the dump.
 pub use crate::game::dump_file;

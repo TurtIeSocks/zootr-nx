@@ -25,7 +25,7 @@
 
 use anyhow::{Result, ensure};
 use ounce_formats::ainb::{File, Graph, Value};
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::{entrance_sets_made, logic};
 use crate::known::{field, map};

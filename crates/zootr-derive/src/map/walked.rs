@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::art::{self, Area};
 use super::past::{PIN_RADII, Past, PastFile};

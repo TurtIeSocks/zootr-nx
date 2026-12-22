@@ -12,7 +12,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Flowchart, Romfs};
+use ounce_formats::{EntryPoint, EventKind, Flowchart};
+use ounce_romfs::Romfs;
 
 use super::{BLOCK, Kind, Role, Table};
 use crate::flows::{self, GAME_DATA, Rewrites, SET_BOOL};

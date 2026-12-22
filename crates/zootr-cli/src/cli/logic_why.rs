@@ -2,7 +2,7 @@
 //! A6).
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::logic::why;
 use crate::rules::Book;

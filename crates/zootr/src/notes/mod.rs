@@ -11,10 +11,10 @@ pub(crate) mod glyph;
 
 use anyhow::{Context, Result};
 use ounce_formats::{
-    ActorPack, BASE_COLOR, Byml, BymlDoc, Lod, ModBuilder, Romfs, Texture, Vertex, material_param,
-    pack, par_map, redraw, rename, replace_mesh, set_bone_translation, set_material_param,
-    textures, textures_named,
+    BASE_COLOR, Byml, BymlDoc, Lod, Texture, Vertex, material_param, pack, par_map, redraw, rename,
+    replace_mesh, set_bone_translation, set_material_param, textures, textures_named,
 };
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::colors::paint::Color;
 use crate::colors::to_linear;
@@ -340,7 +340,7 @@ fn rewrite_pack(
     let like_size = standins::raw(spinner, &like)?.len();
     builder.resize_like(&actor_path, old_actor, new_actor.len(), &like, like_size)?;
     writer.add_file(actor_path, new_actor);
-    builder.write(&ounce_formats::pack_file(&pack.name), &writer.to_binary())
+    builder.write(&ounce_romfs::pack_file(&pack.name), &writer.to_binary())
 }
 
 pub(crate) fn color(song: &str) -> Option<Color> {

@@ -3,7 +3,8 @@
 //! actor stood.
 
 use anyhow::Result;
-use ounce_formats::{ActorPack, Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::ActorPack;
 
 use super::{ANIMATIONS, ARCHIVE, GOODS, SPIN, TOKEN_POSE, Tables, model, own_pose, row, row_id};
 use crate::heights::{self, Hull, Role, Turn, UPRIGHT};
@@ -280,7 +281,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::item;
     use crate::standins::OWN_POSE;
-    use ounce_formats::Romfs;
+    use ounce_romfs::Romfs;
 
     /// A 1 m post, upright.
     fn post(height: f32) -> Hull {

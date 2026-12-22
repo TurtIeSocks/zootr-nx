@@ -8,7 +8,8 @@
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::Placement;
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML, hash_of, load_banc, str_field};
 use crate::known::{Name, actor, field, flag, flow, map};

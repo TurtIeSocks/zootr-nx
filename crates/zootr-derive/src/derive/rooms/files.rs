@@ -5,7 +5,8 @@ use std::path::Path;
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Romfs, par_few, par_map};
+use ounce_formats::{par_few, par_map};
+use ounce_romfs::Romfs;
 
 use super::{Derived, Scope, derive};
 use crate::rules::Book;

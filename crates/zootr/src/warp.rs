@@ -6,7 +6,8 @@ use std::f32::consts::PI;
 
 use anyhow::{Context, Result, ensure};
 use clap::ValueEnum;
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::checks::{GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field, vec3};

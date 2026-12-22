@@ -5,7 +5,7 @@
 //! the Kokiri Wallet painted silver.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{ActorPack, ModBuilder, Romfs};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{PER_PUZZLE, Puzzle, copy_of, count, numbered, pouch, rupee};
 use crate::colors::paint::Color;

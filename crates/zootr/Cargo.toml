@@ -18,6 +18,7 @@ n64-audio.workspace = true
 nup-format.workspace = true
 oot-api.workspace = true
 ounce-formats.workspace = true
+ounce-romfs.workspace = true
 png.workspace = true
 roead.workspace = true
 schemars.workspace = true

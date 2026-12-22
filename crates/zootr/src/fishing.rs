@@ -8,7 +8,8 @@
 //! (`SituationParams`), so [`TUNE`] applies wherever its keys appear.
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlDoc, ModBuilder};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::ModBuilder;
 
 use crate::known::{Name, actor, field};
 
@@ -167,7 +168,7 @@ mod tests {
             return;
         };
         let bass = actor::ANIMAL_FISH_BASS;
-        let pack = ounce_formats::ActorPack::load(&romfs, bass).unwrap();
+        let pack = ounce_romfs::ActorPack::load(&romfs, bass).unwrap();
         let param = pack.raw(&param(bass)).unwrap();
         let missing: Vec<_> = TUNE
             .iter()
@@ -196,10 +197,7 @@ mod tests {
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let bass = actor::ANIMAL_FISH_BASS;
         let copy = "Animal_Fish_Bass_FakeLook";
-        let (shipped, look) = (
-            ounce_formats::pack_file(bass),
-            ounce_formats::pack_file(copy),
-        );
+        let (shipped, look) = (ounce_romfs::pack_file(bass), ounce_romfs::pack_file(copy));
         let bytes = builder.read(&shipped).unwrap();
         builder.add(&look, &bytes, &shipped).unwrap();
         write_fast(&mut builder, &[(bass, copy)]).unwrap();
@@ -207,7 +205,7 @@ mod tests {
         for (whose, packs) in PARAMS {
             let copied = packs.contains(&bass).then_some(copy);
             for pack in packs.iter().map(|p| &***p).chain(copied) {
-                let data = crate::game::read_built(&romfs, &dir, &ounce_formats::pack_file(pack));
+                let data = crate::game::read_built(&romfs, &dir, &ounce_romfs::pack_file(pack));
                 let sarc = roead::sarc::Sarc::new(data).unwrap();
                 let param = sarc.get_data(&param(whose)).unwrap();
                 let set = TUNE.iter().filter(|(key, _)| !tuned(param, key).is_empty());

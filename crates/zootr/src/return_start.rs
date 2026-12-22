@@ -9,7 +9,8 @@
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Flowchart, Params, Romfs, Value};
+use ounce_formats::{EntryPoint, EventKind, Flowchart, Params, Value};
+use ounce_romfs::Romfs;
 use zootr_hook::starts::{self, Arrival, Doorway, From, StartSpec};
 use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 

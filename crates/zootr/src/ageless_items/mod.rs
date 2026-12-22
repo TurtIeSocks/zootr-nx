@@ -34,7 +34,8 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlMap, ModBuilder, Romfs, pack_file};
+use ounce_formats::{Byml, BymlMap};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::known::{Name, actor, field, item};
 use crate::standins::{Edit, component_edited};

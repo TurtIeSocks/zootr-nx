@@ -13,7 +13,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::nothing::{self, Set};
 use crate::rules::rooms::{Overruled, Room, names_water, place_of};

@@ -11,7 +11,8 @@
 //! "FOOL!", and the hook freezes Link (`crate::ice_traps`).
 
 use anyhow::{Result, ensure};
-use ounce_formats::{ActorPack, BymlDoc, ModBuilder, Romfs, pack_file, set_param};
+use ounce_formats::{BymlDoc, set_param};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::colors::paint::Color;
 use crate::copies::{self, MADE, POUCH_TEXT, TEXT_PARTS, pointed};

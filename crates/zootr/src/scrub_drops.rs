@@ -8,7 +8,8 @@
 use std::collections::{BTreeSet, HashSet};
 
 use anyhow::Result;
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, actors, banc_files, each_banc, hash_of, str_field};
 use crate::known::field;

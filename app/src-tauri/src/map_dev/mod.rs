@@ -302,7 +302,7 @@ impl DevLogics {
 impl Game {
     /// Every check, dealt with every shuffle on or not, so a check no seed
     /// deals still has a card.
-    fn read(romfs: &ounce_formats::Romfs) -> anyhow::Result<Self> {
+    fn read(romfs: &ounce_romfs::Romfs) -> anyhow::Result<Self> {
         let every = NewGame::from_settings(&zootr::ledger::every_shuffle(), &[])?;
         let checks = (checks::dealt(romfs, &every)?.into_iter())
             .chain(checks::all(romfs)?)

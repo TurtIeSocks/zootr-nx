@@ -46,7 +46,7 @@ pub fn open(root: &mut Byml, randomized: bool) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::Romfs;
+    use ounce_romfs::Romfs;
 
     use super::*;
     use crate::checks::{NEVER, actors, banc_files, load_banc};

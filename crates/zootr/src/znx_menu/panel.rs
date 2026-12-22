@@ -6,7 +6,8 @@
 //! hinted item's (`H<n>`).
 
 use anyhow::Result;
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::Romfs;
 use zootr_hook::ui::znx::{
     self, Flag, HINT_ITEM, Label, MAX_AREAS, REWARD_NAME, encode_dungeon, encode_stone,
 };

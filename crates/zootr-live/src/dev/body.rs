@@ -3,7 +3,8 @@
 //! block by and `dev warp` lands clear of.
 
 use anyhow::Result;
-use ounce_formats::{ActorPack, Byml, BymlMap, Romfs};
+use ounce_formats::{Byml, BymlMap};
+use ounce_romfs::{ActorPack, Romfs};
 
 use crate::known::{self, Name, field};
 

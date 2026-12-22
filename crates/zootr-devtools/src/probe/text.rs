@@ -3,7 +3,8 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Msbt, Part, Romfs, messages};
+use ounce_formats::{Msbt, Part, messages};
+use ounce_romfs::Romfs;
 use roead::sarc::Sarc;
 
 use crate::ice_traps::{Trick, Words, item_names};

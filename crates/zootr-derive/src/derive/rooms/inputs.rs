@@ -5,7 +5,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Romfs, par_join};
+use ounce_formats::par_join;
+use ounce_romfs::Romfs;
 
 use super::ride;
 use super::tuning::SHUTTER;

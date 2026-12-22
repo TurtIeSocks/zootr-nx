@@ -12,7 +12,8 @@
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::{DoorOfTime, Step};
 use ounce_formats::ainb::Patch;
-use ounce_formats::{Actor, Byml, EventKind, Flowchart, Params, Romfs, Value, murmur3};
+use ounce_formats::{Actor, Byml, EventKind, Flowchart, Params, Value, murmur3};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, IS_EXP, Rewrites};
 use crate::gamedata;

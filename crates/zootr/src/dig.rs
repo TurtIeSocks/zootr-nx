@@ -8,7 +8,8 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, ModBuilder, Romfs};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
 use crate::checks::Drop;

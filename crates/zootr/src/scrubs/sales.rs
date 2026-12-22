@@ -5,7 +5,8 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{EntryPoint, EventKind, Flowchart, Link, Romfs, Value};
+use ounce_formats::{EntryPoint, EventKind, Flowchart, Link, Value};
+use ounce_romfs::Romfs;
 
 use super::events::{self, calls, case, last, one, set_cases, set_string, with};
 use super::placements::{naming, seller, sells};

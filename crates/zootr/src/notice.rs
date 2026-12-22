@@ -12,7 +12,8 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{EventKind, Flowchart, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Value};
+use ounce_romfs::Romfs;
 use zootr_hook::{ARG_ACTOR, ARG_MIXED, ARG_SUMMARY, Notice};
 
 use crate::copies::{MADE, POUCH_TEXT, label};

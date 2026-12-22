@@ -13,7 +13,8 @@ pub(crate) mod prices;
 use std::collections::BTreeSet;
 
 use anyhow::Result;
-use ounce_formats::{EventKind, Flowchart, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Value};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, field, flow, scene};

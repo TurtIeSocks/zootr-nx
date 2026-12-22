@@ -4,7 +4,8 @@
 //! name, worn by Kaepora Gaebora's feather in Ship's colors (`model`).
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, redraw, top_level};
+use ounce_formats::{Byml, redraw, top_level};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::copies::{self, copied};
 use crate::gamedata;

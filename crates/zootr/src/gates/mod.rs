@@ -12,8 +12,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
+use ounce_formats::Byml;
 use ounce_formats::ainb::{Graph, Input, Node, NodeKind, Value};
-use ounce_formats::{Byml, Romfs};
+use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors, bancs, hash_of, str_field};
 use crate::known::{Name, actor, field, flag};

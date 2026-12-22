@@ -13,7 +13,8 @@ use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::Area;
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_file};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 use serde::Deserialize;
 

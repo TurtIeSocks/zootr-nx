@@ -15,8 +15,9 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, Texture};
+use ounce_formats::{Byml, BymlDoc, Texture};
 use ounce_formats::{materials, redraw, rename, textures_named, top_level};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML};
 use crate::colors::paint::Color;

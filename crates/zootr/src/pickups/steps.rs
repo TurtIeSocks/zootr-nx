@@ -15,7 +15,8 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, ModBuilder, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::{moved, stale};
 use crate::checks::{Drop, ItemCheck};

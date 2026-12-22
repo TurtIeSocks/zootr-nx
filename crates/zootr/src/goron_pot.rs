@@ -20,10 +20,8 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail};
 use oot_api::Check;
-use ounce_formats::{
-    Actor, ActorPack, Byml, BymlDoc, EventKind, Flowchart, ModBuilder, Romfs, Value, pack_file,
-    pack_path,
-};
+use ounce_formats::{Actor, Byml, BymlDoc, EventKind, Flowchart, Value};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 use zootr_hook::GORON_POT as NEW;
 
 use crate::checks::{Drop, ItemCheck};

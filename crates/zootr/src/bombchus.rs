@@ -13,7 +13,8 @@ use crate::known::{Name, actor, field, item};
 use crate::rsdb;
 use crate::settings::Bombchus;
 use crate::standins::{Tables, pouch_actor};
-use ounce_formats::{Byml, BymlDoc, BymlMap, ModBuilder};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_romfs::ModBuilder;
 
 /// Every pack carrying a copy of the param. Each gets the edit, so it holds
 /// whichever pack loads first.
@@ -149,7 +150,7 @@ mod tests {
     use super::*;
     use crate::known::{actor, field, item};
     use crate::standins::POUCH_ACTOR_INFO;
-    use ounce_formats::{Romfs, pack_file};
+    use ounce_romfs::{Romfs, pack_file};
     use roead::sarc::Sarc;
     use std::path::Path;
 

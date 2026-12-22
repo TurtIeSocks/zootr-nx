@@ -6,7 +6,8 @@
 //! Medallion's place.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{ActorPack, ModBuilder, Romfs, top_level};
+use ounce_formats::top_level;
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::hunt::PIECES;
 
 use super::Hunt;

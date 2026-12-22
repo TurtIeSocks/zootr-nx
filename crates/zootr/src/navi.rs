@@ -4,7 +4,8 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{EventKind, Flowchart, Link, Romfs};
+use ounce_formats::{EventKind, Flowchart, Link};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, field, flag, flow, scene};

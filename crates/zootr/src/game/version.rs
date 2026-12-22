@@ -5,7 +5,8 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 use nup_format::{Dir, Kind, Node, Nup};
-use ounce_formats::{Romfs, stamp};
+use ounce_formats::stamp;
+use ounce_romfs::Romfs;
 
 use super::{TITLE, open};
 

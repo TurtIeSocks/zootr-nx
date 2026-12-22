@@ -179,7 +179,7 @@ mod tests {
     use std::collections::{BTreeSet, HashSet};
 
     use oot_api::Check;
-    use ounce_formats::Romfs;
+    use ounce_romfs::Romfs;
 
     use super::*;
     use crate::checks::ItemCheck;

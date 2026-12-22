@@ -4,7 +4,8 @@
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{Base, Romfs};
+use ounce_formats::Base;
+use ounce_romfs::Romfs;
 
 use super::unpacked;
 use crate::heights::{self, Hull, Kind, UPRIGHT};

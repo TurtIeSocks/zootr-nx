@@ -72,7 +72,7 @@ impl Fewest {
 
 /// Each check the derived key rules reach, by its hash: the fewest keys
 /// at its best place, as logic reaches it at any.
-pub fn by_check(romfs: &ounce_formats::Romfs, book: &Book) -> Result<BTreeMap<u64, Fewest>> {
+pub fn by_check(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<BTreeMap<u64, Fewest>> {
     let of = of(&Bare::build(romfs, book)?, book);
     Ok(of.into_iter().map(|(hash, (f, _))| (hash, f)).collect())
 }
@@ -105,7 +105,7 @@ fn of<'b>(bare: &Bare, book: &'b Book) -> BTreeMap<u64, (Fewest, Option<&'b str>
 
 /// Each check the derived key rules reach against its hand count, by its
 /// dungeon's place word.
-pub fn rows(romfs: &ounce_formats::Romfs, book: &Book) -> Result<BTreeMap<String, Vec<KeyRow>>> {
+pub fn rows(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<BTreeMap<String, Vec<KeyRow>>> {
     let bare = Bare::build(romfs, book)?;
     let checks: BTreeMap<u64, _> = bare.checks.iter().map(|c| (c.hash, c)).collect();
     let mut out: BTreeMap<String, Vec<KeyRow>> = BTreeMap::new();

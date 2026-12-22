@@ -1,7 +1,7 @@
 //! A map's rails: the paths moving floors and walkers follow.
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::checks::{banc_files, xyz};
 use crate::warp::map_of;

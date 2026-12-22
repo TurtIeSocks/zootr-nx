@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, files_with_suffix};
+use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::door_keys::doors::COUNT;
 use crate::joined::joined;

@@ -9,7 +9,8 @@ use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlMap, Romfs, pack_file};
+use ounce_formats::{Byml, BymlMap};
+use ounce_romfs::{ActorPack, Romfs, pack_file};
 
 use crate::items::{component, follow};
 use crate::known::{Name, actor, field};

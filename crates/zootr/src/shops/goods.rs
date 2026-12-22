@@ -7,7 +7,8 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{BymlDoc, Romfs};
+use ounce_formats::BymlDoc;
+use ounce_romfs::Romfs;
 
 use crate::known::{Name, actor, field, item};
 use crate::standins::{POUCH_ACTOR_INFO, row_id};

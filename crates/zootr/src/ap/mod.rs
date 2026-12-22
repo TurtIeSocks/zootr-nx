@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use oot_api::{DefeatGanon, Step};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::prices::{Part, Seller};
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};

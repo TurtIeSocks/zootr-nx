@@ -20,7 +20,8 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::{SageOfSpirit, Step};
-use ounce_formats::{EventKind, Flowchart, Link, Params, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Link, Params, Value};
+use ounce_romfs::Romfs;
 
 use super::CLEARED;
 use crate::checks::Drop;

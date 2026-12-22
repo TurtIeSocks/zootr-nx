@@ -6,7 +6,8 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Result, bail, ensure};
-use ounce_formats::{BymlDoc, ModBuilder, Romfs};
+use ounce_formats::BymlDoc;
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::lift::{self, Grade};
 use crate::ageless_items;

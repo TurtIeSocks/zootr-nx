@@ -72,7 +72,8 @@ pub fn stand_in(wall: &mut Byml) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{ActorPack, BymlDoc};
+    use ounce_formats::BymlDoc;
+    use ounce_romfs::ActorPack;
 
     use super::*;
     use crate::standins::resolved;

@@ -5,7 +5,8 @@
 //! the same count: its none takes the two's shout, so he cheers the finish.
 
 use anyhow::{Result, bail};
-use ounce_formats::{EventKind, Flowchart, Romfs};
+use ounce_formats::{EventKind, Flowchart};
+use ounce_romfs::Romfs;
 
 use super::{case, reroute, valued};
 use crate::flows::{self, GAME_DATA, Rewrites};
