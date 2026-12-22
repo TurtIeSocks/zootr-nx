@@ -5,7 +5,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, Romfs, Texture};
+use ounce_formats::{Byml, BymlDoc, Texture};
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::game::dump_file;

@@ -4,7 +4,8 @@
 //! names that one wherever it named the prop.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Flowchart, ModBuilder, Romfs, Value};
+use ounce_formats::{Flowchart, Value};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::checks;
 use crate::flows;
@@ -86,7 +87,7 @@ impl Prop {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{ActorPack, ModBuilder};
+    use ounce_romfs::{ActorPack, ModBuilder};
 
     use super::super::{cucco, potion};
     use super::*;

@@ -4,7 +4,8 @@
 use std::ops::Range;
 
 use anyhow::{Result, ensure};
-use ounce_formats::{Romfs, Texture, top_level};
+use ounce_formats::{Texture, top_level};
+use ounce_romfs::Romfs;
 
 use crate::colors::paint::Color;
 use crate::colors::paint::luma;

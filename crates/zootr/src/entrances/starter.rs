@@ -7,7 +7,8 @@
 //! no map change names one.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{Flowchart, Romfs};
+use ounce_formats::Flowchart;
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, BANC_CHANGE, Rewrites, params_mut, set, string};
 use crate::known::field;

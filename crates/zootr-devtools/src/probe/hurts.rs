@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::damage::{Rule, joined, named, rule, table};
 

@@ -5,7 +5,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, murmur3, par_map};
+use ounce_formats::{murmur3, par_map};
+use ounce_romfs::Romfs;
 
 use super::confirmed::split;
 use super::label::{self, InWay, label};

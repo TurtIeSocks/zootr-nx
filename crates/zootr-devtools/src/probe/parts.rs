@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::map::{outlines::outlines, with_plans};
 use crate::nav::bounds::rooms_on;

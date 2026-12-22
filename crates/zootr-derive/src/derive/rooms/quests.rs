@@ -5,7 +5,7 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::Scope;
 use crate::checks::{GYAML, actors, banc_files, hash_of, load_bancs, str_field};

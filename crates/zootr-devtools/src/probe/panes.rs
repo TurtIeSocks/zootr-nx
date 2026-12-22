@@ -5,8 +5,8 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
 use ounce_formats::layout::{Slot, Tree};
+use ounce_romfs::Romfs;
 
 use crate::colors::files::COMMON_UI;
 

@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::{Row, Verdict, short_of};
 use crate::logic::World;

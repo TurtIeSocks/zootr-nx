@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use self::merge::{RoomId, Shape, Way};
 use super::added;

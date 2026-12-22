@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use zootr_hook::fairies::{DUE, EVENT};
 
 use super::{Fairy, VANILLA, kept};

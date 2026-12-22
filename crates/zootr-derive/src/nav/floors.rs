@@ -7,7 +7,8 @@
 use crate::fx::FxHashMap;
 use anyhow::Result;
 use ounce_formats::vec3::{add, cross, dot, sub};
-use ounce_formats::{Edge, Face, NavMesh, Romfs, par_map};
+use ounce_formats::{Edge, Face, NavMesh, par_map};
+use ounce_romfs::Romfs;
 
 use super::disjoint::DisjointSet;
 use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_lines};

@@ -314,7 +314,7 @@ pub(crate) mod tests {
     use crate::starting::{self, Start};
     use crate::world::Era;
     use crate::{ice_traps, key_tints, keys};
-    use ounce_formats::Romfs;
+    use ounce_romfs::Romfs;
 
     /// Seeds each settings case must fill.
     pub(crate) const SEEDS: u64 = 200;

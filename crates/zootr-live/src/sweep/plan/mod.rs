@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::wield::{self, Wield};
 use crate::cows::{self, Cow};

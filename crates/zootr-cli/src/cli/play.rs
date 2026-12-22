@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::args::{JudgeArgs, StartArgs};
 use super::running::{saved_test, target_input};

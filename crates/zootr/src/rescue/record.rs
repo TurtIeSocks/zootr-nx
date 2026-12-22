@@ -4,7 +4,7 @@
 //! arrival and the issue to file about it.
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 use zootr_hook::rescue::{CHILD, COUNT, FAILED};
 

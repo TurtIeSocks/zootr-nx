@@ -8,7 +8,7 @@ use std::fmt;
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use crate::checks::flat;

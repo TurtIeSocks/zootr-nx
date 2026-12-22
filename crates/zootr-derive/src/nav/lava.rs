@@ -9,7 +9,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::kinds;
 use super::water::{Water, model_box, planes};

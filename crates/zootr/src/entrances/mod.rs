@@ -289,7 +289,7 @@ pub fn rewrite(file: &str, root: &mut Byml, entrances: &Entrances, table: &Table
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::Romfs;
+    use ounce_romfs::Romfs;
 
     use super::roll::tests::{beside, overworld};
     use super::*;

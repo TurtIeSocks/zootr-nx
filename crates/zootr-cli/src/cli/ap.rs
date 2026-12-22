@@ -288,7 +288,7 @@ fn bench_there(there: &There, presets: &[String], args: &Bench) -> Result<Vec<Ro
 /// Link's slot), boots a new file with infinite health, measures, then
 /// quits the game and takes the room down, whatever happened.
 fn live(
-    romfs: &ounce_formats::Romfs,
+    romfs: &ounce_romfs::Romfs,
     home: &Path,
     preset: &str,
     args: &Bench,

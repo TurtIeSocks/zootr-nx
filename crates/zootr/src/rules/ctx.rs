@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use anyhow::Result;
 use clap::ValueEnum;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::Need;
 use super::rooms::{Place, place_of};

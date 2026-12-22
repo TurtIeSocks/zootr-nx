@@ -7,7 +7,8 @@
 //! runs the vanilla map change, its autosave included.
 
 use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Flowchart, Romfs};
+use ounce_formats::{EntryPoint, EventKind, Flowchart};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, field, flag, flow};

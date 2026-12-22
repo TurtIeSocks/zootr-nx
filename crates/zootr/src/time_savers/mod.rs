@@ -6,7 +6,8 @@
 
 use anyhow::{Result, bail};
 use oot_api::GetEpona;
-use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{Name, actor, field, flow};

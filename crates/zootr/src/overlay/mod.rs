@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{ModBuilder, Msbt, Restbl, Romfs, is_generated};
+use ounce_formats::{Msbt, Restbl};
+use ounce_romfs::{ModBuilder, Romfs, is_generated};
 use roead::sarc::{Sarc, SarcWriter};
 use serde::Serialize;
 
@@ -769,7 +770,7 @@ mod tests {
         let root = scratch::dir("zootr-overlay-whole");
         _ = std::fs::remove_dir_all(&root);
         let mut builder = ModBuilder::new(&romfs, &root.join("mod")).unwrap();
-        let rel = ounce_formats::pack_file(crate::known::actor::PLAYER_CHILD);
+        let rel = ounce_romfs::pack_file(crate::known::actor::PLAYER_CHILD);
         let game = romfs.read(&rel).unwrap();
         let sarc = Sarc::new(&game[..]).unwrap();
         let like = (sarc.files())

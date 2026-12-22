@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::client::{Book, Game};
 use super::death::Count;

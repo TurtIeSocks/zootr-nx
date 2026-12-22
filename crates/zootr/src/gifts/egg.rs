@@ -11,7 +11,8 @@
 
 use anyhow::{Context, Result};
 use oot_api::{GotoHyruleCastle, Step};
-use ounce_formats::{Flowchart, Romfs};
+use ounce_formats::Flowchart;
+use ounce_romfs::Romfs;
 
 use super::{GIFTS, Gift, Rewrites, later};
 use crate::checks::ItemCheck;
@@ -104,7 +105,7 @@ mod tests {
     }
 
     /// The flows `give_all` writes with Malon's check dealt `item`, or none.
-    fn dealt(romfs: &ounce_formats::Romfs, item: Option<&Name>) -> Rewrites {
+    fn dealt(romfs: &ounce_romfs::Romfs, item: Option<&Name>) -> Rewrites {
         let drops = (item.iter())
             .map(|i| (gift().hash(), crate::checks::Drop::from(i.to_string())))
             .collect::<HashMap<_, _>>();

@@ -6,7 +6,8 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::{ActorPack, BymlDoc, Romfs, par_map};
+use ounce_formats::{BymlDoc, par_map};
+use ounce_romfs::{ActorPack, Romfs};
 use roead::sarc::Sarc;
 
 use super::{Graph, Kind, Link};

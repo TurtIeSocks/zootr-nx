@@ -4,7 +4,7 @@
 //! one to make plain (#726).
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::arrivals::{self, Skip};
 use crate::checks::{DYNAMIC, GYAML, actors, area_of, bancs, hash_of, str_field};

@@ -10,7 +10,7 @@
 //! at the Bottom of the Well's entrance.
 
 use anyhow::Result;
-use ounce_formats::{ActorPack, Romfs};
+use ounce_romfs::{ActorPack, Romfs};
 use zootr::known::flag;
 
 use super::water::{Bounds, Water};

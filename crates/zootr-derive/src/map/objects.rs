@@ -7,7 +7,8 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::room_links::WIDEN;

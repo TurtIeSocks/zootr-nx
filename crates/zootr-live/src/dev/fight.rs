@@ -22,7 +22,7 @@ use crate::live::Memory;
 use crate::nav::drive::Drive;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 /// How near Link stands for a slash, flat, in m: the Kokiri Sword's reach.
 pub const REACH: f32 = 1.2;

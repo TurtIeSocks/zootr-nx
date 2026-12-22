@@ -18,7 +18,7 @@ const SIDE: usize = 512;
 /// writes a TSV beside each PNG: a row a triangle, each corner's position,
 /// normal and UV, to find where a face of the model sits on the texture.
 pub(super) fn uvs(
-    romfs: &ounce_formats::Romfs,
+    romfs: &ounce_romfs::Romfs,
     game: &Path,
     pattern: &str,
     out: &Path,

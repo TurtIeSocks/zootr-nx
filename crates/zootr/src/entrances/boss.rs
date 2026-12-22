@@ -288,7 +288,8 @@ pub fn led_from(table: &Table, e: &Entrances) -> [u8; DOORWAYS.len()] {
 
 #[cfg(test)]
 pub(super) mod tests {
-    use ounce_formats::{BymlDoc, Romfs};
+    use ounce_formats::BymlDoc;
+    use ounce_romfs::Romfs;
 
     use super::*;
     use crate::checks::{DYNAMIC, GYAML, actors, load_banc, str_field, vec3};

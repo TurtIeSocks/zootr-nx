@@ -3,7 +3,8 @@
 //! L and ZL from Key Items reach it, and it leaves as Key Items does.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, ModBuilder};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::ModBuilder;
 
 use crate::known::menu;
 use crate::text::{Copies, CopyLine, Says};
@@ -45,7 +46,7 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
 /// the seed's `spots` (their stand-ins' taken flags on them), the ways
 /// between their areas through its entrances, and its stones' `hints`.
 pub fn page_text(
-    romfs: &ounce_formats::Romfs,
+    romfs: &ounce_romfs::Romfs,
     gd: &crate::gamedata::GameData,
     spots: &[crate::generate::Spot],
     new_game: &crate::settings::NewGame,

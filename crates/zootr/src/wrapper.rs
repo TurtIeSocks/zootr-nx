@@ -14,7 +14,8 @@
 //! away from Link and back (the owl's, as Link first enters the field).
 
 use anyhow::Result;
-use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_romfs::Romfs;
 
 use crate::cut::CHOICE;
 use crate::cutscenes::{PLAYER_WARP, TRANSITION, played_flag, transition};

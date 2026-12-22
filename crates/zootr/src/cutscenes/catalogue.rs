@@ -4,7 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
-use ounce_formats::{EventKind, Romfs};
+use ounce_formats::EventKind;
+use ounce_romfs::Romfs;
 
 use super::*;
 use crate::known::actor;

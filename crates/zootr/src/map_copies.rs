@@ -8,7 +8,7 @@
 use std::sync::LazyLock;
 
 use anyhow::{Result, ensure};
-use ounce_formats::{ActorPack, ModBuilder, Romfs};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::checks::ItemCheck;
 use crate::copies::{self, MADE, Sets, TEXT_PARTS};

@@ -4,9 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{
-    Actor, EntryPoint, EventKind, Flowchart, Link, Params, Romfs, Value, files_with_suffix,
-};
+use ounce_formats::{Actor, EntryPoint, EventKind, Flowchart, Link, Params, Value};
+use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::known::{Name, field, flow};
 

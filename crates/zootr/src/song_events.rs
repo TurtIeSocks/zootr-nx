@@ -6,7 +6,8 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, Flowchart, ModBuilder, pack_path};
+use ounce_formats::{Byml, BymlDoc, Flowchart};
+use ounce_romfs::{ActorPack, ModBuilder, pack_path};
 
 use crate::copies::model_info;
 use crate::flows;

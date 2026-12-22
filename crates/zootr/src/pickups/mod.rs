@@ -12,7 +12,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::checks::{
     DROP_ACTOR, GYAML, ItemCheck, Watched, actors, banc_files, each_banc, hash_of, room_of,
@@ -612,7 +613,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use oot_api::{Check, Placement};
-    use ounce_formats::ActorPack;
+    use ounce_romfs::ActorPack;
 
     use super::drops::{DROPPED, LANDS, PLACED_ONLY, TEMPLATE};
     use super::*;

@@ -36,8 +36,9 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
+use ounce_formats::Byml;
 use ounce_formats::ainb::{File, Graph, ParamType, Value};
-use ounce_formats::{Byml, ModBuilder, Romfs, files_with_suffix};
+use ounce_romfs::{ModBuilder, Romfs, files_with_suffix};
 
 use super::groups::{REFERENCE, REFERENCES, reference};
 use crate::gamedata::{GameData, Op};

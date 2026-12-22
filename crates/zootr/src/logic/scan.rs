@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::{Place, WARP_SONGS};
 use crate::checks::{self, actors, bancs, hash_of, str_field};

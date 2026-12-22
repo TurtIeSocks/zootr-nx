@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use clap::Subcommand;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::warp;
 

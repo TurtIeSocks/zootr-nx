@@ -5,7 +5,8 @@
 //! `swim`), and he dives no deeper than he does with no scale.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, redraw, top_level};
+use ounce_formats::{Byml, BymlDoc, redraw, top_level};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, copied};

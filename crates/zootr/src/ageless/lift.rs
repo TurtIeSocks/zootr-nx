@@ -5,7 +5,8 @@
 //! rocks he lifts and the blocks he pushes both ask the lower grade.
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, ModBuilder, murmur3, pack_file};
+use ounce_formats::{Byml, murmur3};
+use ounce_romfs::{ActorPack, ModBuilder, pack_file};
 
 use crate::known::{actor, field};
 use crate::standins::component_edited;

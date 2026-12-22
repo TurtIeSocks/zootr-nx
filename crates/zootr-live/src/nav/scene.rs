@@ -7,7 +7,8 @@ use std::fmt;
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{NavMesh, Romfs};
+use ounce_formats::NavMesh;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::graph::{DROP_MIN, FLOOR, LOOK, STEP_MIN, step_up};

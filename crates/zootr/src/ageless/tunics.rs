@@ -7,7 +7,8 @@
 //! See `superpowers/specs/2026-11-23-child-gear-design.md`.
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, BymlDoc, ModBuilder, Romfs};
+use ounce_formats::BymlDoc;
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::{CHILD_ARMOR, CHILD_GEAR, child_armor};
 
 use super::files::{CLOTH, MODEL, VEST};
@@ -289,7 +290,7 @@ mod tests {
 
     fn has_pack(dir: &std::path::Path, name: &str) -> bool {
         dir.join("romfs")
-            .join(ounce_formats::pack_file(name))
+            .join(ounce_romfs::pack_file(name))
             .exists()
     }
 

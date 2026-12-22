@@ -6,7 +6,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
 use zootr::checks;

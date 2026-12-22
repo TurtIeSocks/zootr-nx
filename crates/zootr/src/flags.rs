@@ -4,7 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
-use ounce_formats::{Byml, EventKind, Flowchart, Romfs, files_with_suffix, murmur3};
+use ounce_formats::{Byml, EventKind, Flowchart, murmur3};
+use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::checks::{actors, bancs};
 use crate::cutscenes::played_flag;
@@ -16,7 +17,7 @@ use crate::world::presence_of;
 
 const SETTER: &str = "EventTriggerSetGameData";
 /// Where actor packs live, and their suffix, as
-/// [`ounce_formats::pack_file`] spells them.
+/// [`ounce_romfs::pack_file`] spells them.
 const PACKS: (&str, &str) = ("Pack/Actor", ".pack.zs");
 
 /// Every actor with a pack, by name, sorted.

@@ -8,7 +8,8 @@ use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{Actor, EventKind, Flowchart, Params, Romfs, Value};
+use ounce_formats::{Actor, EventKind, Flowchart, Params, Value};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, GRANT, Model, param};
 use crate::known::{Name, actor, field, flow, scene};

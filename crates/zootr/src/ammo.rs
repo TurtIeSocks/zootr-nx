@@ -4,7 +4,8 @@
 use std::collections::BTreeMap;
 
 use anyhow::Result;
-use ounce_formats::{ActorPack, BymlDoc, ModBuilder, Romfs};
+use ounce_formats::BymlDoc;
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::{AMMO_COPY, IF};
 
 use crate::bombchu_bags;

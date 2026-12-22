@@ -20,7 +20,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Byml, EventKind, Flowchart, Link, Params, Romfs, Value};
+use ounce_formats::{Byml, EventKind, Flowchart, Link, Params, Value};
+use ounce_romfs::Romfs;
 
 use crate::checks::{self, DYNAMIC, GYAML, Size, str_field};
 use crate::chest_levels;

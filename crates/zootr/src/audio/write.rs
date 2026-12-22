@@ -11,9 +11,10 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{
-    Byml, BymlDoc, ModBuilder, XlinkCall, xlink_add_asset, xlink_asset_names, xlink_call_table,
-    xlink_calls, xlink_copy_call,
+    Byml, BymlDoc, XlinkCall, xlink_add_asset, xlink_asset_names, xlink_call_table, xlink_calls,
+    xlink_copy_call,
 };
+use ounce_romfs::ModBuilder;
 
 use super::custom::{self, Song};
 use super::{Audio, CHAOS, HELD, TABLE, Track, Via, cue, track, voice};

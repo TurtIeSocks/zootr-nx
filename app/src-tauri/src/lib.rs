@@ -7,7 +7,7 @@ use anyhow::{Context, bail};
 use baked::Icons;
 use generating::Generating;
 use live_tab::Live;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};

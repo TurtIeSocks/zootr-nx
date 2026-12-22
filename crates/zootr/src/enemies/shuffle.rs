@@ -8,7 +8,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
 
 use anyhow::Result;
-use ounce_formats::{Byml, Romfs, murmur3};
+use ounce_formats::{Byml, murmur3};
+use ounce_romfs::Romfs;
 
 use crate::checks::{
     DYNAMIC, GYAML, actors, actors_mut, banc_files, hash_of, load_bancs, str_field,

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
 use clap::Parser;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::config::Config;
 use crate::progress::Run;

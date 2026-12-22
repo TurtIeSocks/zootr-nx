@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use oot_api::Ability;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::enemies::ENEMY;
 use crate::known::actor;

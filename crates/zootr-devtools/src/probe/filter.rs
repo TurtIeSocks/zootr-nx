@@ -4,7 +4,8 @@
 use std::collections::HashSet;
 
 use anyhow::Result;
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use super::args::point;
 use crate::checks::{GYAML, actors, banc_files, flat, hash_of, load_banc, str_field, vec3};

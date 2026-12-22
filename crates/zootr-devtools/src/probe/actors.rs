@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::filter::{Filter, Hit, hits};
 use crate::checks::{GYAML, flat, str_field, xyz};

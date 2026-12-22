@@ -2,7 +2,7 @@
 //! that name them, to paste into their place's `checks.toml`.
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::check_names::prefixes;
 use crate::checks::{TRANSLATE, actors, hash_of, load_banc, vec3};

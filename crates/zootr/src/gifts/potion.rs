@@ -24,7 +24,8 @@ use std::collections::HashMap;
 
 use anyhow::{Result, bail};
 use oot_api::{MarketItemBottleTutorialEvent, Placement, Step};
-use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs};
+use ounce_formats::{EventKind, Flowchart, Link};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::display::Prop;
 use super::{Call, GIFTS, get, item_at};
@@ -205,7 +206,8 @@ fn said(flow: &Flowchart, label: &Name) -> Result<u16> {
 mod tests {
     use std::collections::HashMap;
 
-    use ounce_formats::{BymlDoc, Romfs};
+    use ounce_formats::BymlDoc;
+    use ounce_romfs::Romfs;
 
     use super::super::{GIFTS, give_all};
     use super::*;

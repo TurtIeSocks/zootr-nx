@@ -8,7 +8,8 @@ use std::path::Path;
 
 use anyhow::Result;
 use oot_api::Ability;
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::rooms::LOCK as CHAIN;

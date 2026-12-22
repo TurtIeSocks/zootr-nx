@@ -11,7 +11,8 @@ use std::path::Path;
 
 use anyhow::Result;
 use oot_api::Ability;
-use ounce_formats::{NavMesh, Romfs, murmur3};
+use ounce_formats::{NavMesh, murmur3};
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::outlines::rings;

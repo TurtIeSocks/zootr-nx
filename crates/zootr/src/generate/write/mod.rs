@@ -11,7 +11,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use ounce_formats::{Byml, BymlDoc, ModBuilder, Romfs, pack_file};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ModBuilder, Romfs, pack_file};
 use zootr_hook::Cursor;
 use zootr_hook::look::LookSpec;
 

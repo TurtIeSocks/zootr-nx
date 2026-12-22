@@ -4,7 +4,8 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::layout::{Obj, Slot, Tree, move_pane};
-use ounce_formats::{Byml, BymlDoc, ModBuilder, add_file};
+use ounce_formats::{Byml, BymlDoc, add_file};
+use ounce_romfs::ModBuilder;
 
 use super::{SCREEN, rows};
 use crate::colors::files::COMMON_UI;

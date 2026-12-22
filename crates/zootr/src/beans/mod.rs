@@ -4,7 +4,8 @@
 //! soil once Link has a bean.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::gamedata::{self, GameData};

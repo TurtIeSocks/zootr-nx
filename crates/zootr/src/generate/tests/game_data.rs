@@ -4,7 +4,7 @@ use super::*;
 use crate::settings::{Setting, favorites};
 
 /// How many placement keys a built seed resets each way, by reset type.
-fn resets(romfs: &ounce_formats::Romfs, dir: &Path) -> HashMap<i64, usize> {
+fn resets(romfs: &ounce_romfs::Romfs, dir: &Path) -> HashMap<i64, usize> {
     let data = crate::game::read_built(romfs, dir, gamedata::PATH);
     let doc = BymlDoc::parse(&data).unwrap();
     let keys = doc.root["Data"][ounce_formats::KEYED].as_array().unwrap();

@@ -4,7 +4,8 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Romfs, par_join};
+use ounce_formats::par_join;
+use ounce_romfs::Romfs;
 
 use super::deal::{Dealt, deal};
 use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};

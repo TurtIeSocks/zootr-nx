@@ -57,7 +57,8 @@ use sales::sell;
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{EventKind, Flowchart, Link, Params, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Link, Params, Value};
+use ounce_romfs::Romfs;
 
 use crate::checks::{Drop, ItemCheck};
 use crate::cutscenes::{played_flag, transition};

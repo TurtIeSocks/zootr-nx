@@ -7,7 +7,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Romfs, Texture};
+use ounce_formats::Texture;
+use ounce_romfs::Romfs;
 
 use super::files::{Tex, TexKey, stem};
 use super::paint::{self, Hues};

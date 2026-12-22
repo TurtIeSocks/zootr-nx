@@ -6,7 +6,8 @@
 //! as with any rupee Link picks up.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{BymlDoc, EventKind, Flowchart, Romfs};
+use ounce_formats::{BymlDoc, EventKind, Flowchart};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, GAME_DATA, Rewrites, events, param, params_mut, string};
 use crate::known::{Name, field, flag, flow};

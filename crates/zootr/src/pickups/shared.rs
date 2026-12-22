@@ -5,7 +5,7 @@
 
 use anyhow::{Context, Result};
 use ounce_formats::ainb::{File, Value};
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
 use super::{GLOBAL_AI, first_bag, stale, taken};

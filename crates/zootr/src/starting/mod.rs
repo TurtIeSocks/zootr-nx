@@ -2,7 +2,8 @@
 //! first autosave, and swapped out of the shuffle pool.
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{Actor, EventKind, Flowchart, Params, Romfs, Value};
+use ounce_formats::{Actor, EventKind, Flowchart, Params, Value};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, ACTOR, GRANT, Model, Rewrites, only};
 use crate::known::{Name, actor, field, flag, flow, scene};

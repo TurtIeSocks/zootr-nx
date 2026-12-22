@@ -14,6 +14,7 @@ anyhow.workspace = true
 jiff.workspace = true
 log.workspace = true
 ounce-formats.workspace = true
+ounce-romfs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 specta.workspace = true

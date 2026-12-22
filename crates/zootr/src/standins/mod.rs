@@ -4,7 +4,8 @@
 //! nothing.
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, pack_path};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 use roead::sarc::SarcWriter;
 
 use crate::heights::{self, Role, UPRIGHT};

@@ -6,7 +6,8 @@
 
 use anyhow::{Context, Result};
 use oot_api::{Holds, Placement};
-use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::doors::{Building, building_of};
 use super::front::{self, ADDED};
@@ -118,7 +119,7 @@ pub(super) fn write(
         let (path, theirs) = (actor_path(&name), actor_path(ROOMY.get()));
         builder.add_entry(&path, &theirs, roomy, param.len().max(roomy))?;
         pack.add_file(path, param);
-        let file = ounce_formats::pack_file;
+        let file = ounce_romfs::pack_file;
         builder.add(&file(&name), &pack.to_binary(), &file(like))?;
         tables.copy(&name, kind)?;
         tables.take(&name, like, &[field::S_LINK_USER_NAME.get()])?;
@@ -481,7 +482,7 @@ mod tests {
             );
             named.extend(parts.values().map(|v| v.as_string().unwrap().to_string()));
             for path in named {
-                let path = ounce_formats::pack_path(&path);
+                let path = ounce_romfs::pack_path(&path);
                 // The lab's door reads one the game keeps outside packs.
                 let outside = path.starts_with("ActorSystem/");
                 assert!(outside || files.contains(&path), "{kind} lacks {path}");

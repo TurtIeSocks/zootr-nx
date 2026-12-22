@@ -1,7 +1,7 @@
 //! The description a shelf shows under each item's name.
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::Shelves;
 use crate::foreign::{self, Foreign};

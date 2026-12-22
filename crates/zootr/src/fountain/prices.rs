@@ -5,7 +5,8 @@
 //! default.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{EventKind, Flowchart, Params, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Params, Value};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::known::{field, flow, scene};

@@ -3,7 +3,7 @@
 //! The engine is the one Tears of the Kingdom ships on. The crate handles:
 //!
 //! - zstd frames compressed against one of four dictionaries
-//! - BYML v7 documents and SARC actor packs
+//! - BYML v7 documents and SARC archives
 //! - BFEVFL event flows, AINB node graphs, ASB animation graphs and XLink
 //!   sound and effect files
 //! - MSBT text
@@ -12,6 +12,8 @@
 //! - Havok tagfiles inside Phive physics files (navmeshes and shape meshes)
 //! - the RESTBL size table, which must cover every file the game loads
 //! - the save files GameData describes
+//!
+//! It works on bytes and never opens a file: `ounce-romfs` does that.
 
 pub mod ainb;
 pub mod asb;
@@ -31,19 +33,17 @@ mod material;
 mod msbt;
 mod murmur3;
 mod navmesh;
-mod pack;
 mod par;
 mod reader;
 mod rename;
 mod restbl;
-mod romfs;
 mod sarc;
 mod save;
 mod shape_mesh;
+mod stamp;
 mod tagfile;
 pub mod vec3;
 pub mod vfx;
-mod walk;
 mod xlink;
 mod zs;
 
@@ -71,17 +71,15 @@ pub use material::{
 pub use msbt::{Msbt, Part, messages};
 pub use murmur3::murmur3;
 pub use navmesh::{Border, Connection, Edge, Face, Footing, NavMesh, closest};
-pub use pack::{ActorPack, pack_file, pack_path};
 pub use par::{par_batches, par_few, par_join, par_map, threads};
 pub use rename::{rename, rename_keeping, rename_whole};
 pub use restbl::Restbl;
 pub use roead::byml::{Byml, Map as BymlMap};
-pub use romfs::{ModBuilder, Romfs, copy_mod, is_generated, stamp, stamped, stamped_among};
 pub use sarc::{Entry, add_file, copies, copies_where, replace_every, replace_file, table};
 pub use save::{BOOL, Entry as SaveEntry, KEYED, Save, width as save_width};
 pub use shape_mesh::{Material, ShapeMesh};
+pub use stamp::{stamp, stamped_among};
 pub use tagfile::{Field, Item, Obj, Tagfile, Type};
-pub use walk::files_with_suffix;
 pub use xlink::{
     Call as XlinkCall, add_asset as xlink_add_asset, add_case as xlink_add_case,
     asset_names as xlink_asset_names, asset_params as xlink_asset_params,
@@ -90,7 +88,7 @@ pub use xlink::{
     copy_property as xlink_copy_property, direct_values as xlink_direct_values, nest as xlink_nest,
     property_names as xlink_properties, tree_names as xlink_tree, trigger_names as xlink_triggers,
 };
-pub use zs::{Dicts, PACK as DICTS, frame_dict_id};
+pub use zs::{Dicts, FRAME_START, PACK as DICTS, frame_dict_id};
 
 /// `data` with three floats at `at` set to `rgb`, the fourth after them
 /// kept: an effect's color constant, a layout's palette entry.

@@ -9,8 +9,8 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
 use ounce_formats::vec3::{length, sub};
+use ounce_romfs::Romfs;
 
 use super::kinds;
 use super::shape::{Shape, cached, place, shape_of};

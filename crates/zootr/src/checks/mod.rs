@@ -9,7 +9,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, Romfs, files_with_suffix, par_batches, par_map};
+use ounce_formats::{Byml, BymlDoc, BymlMap, par_batches, par_map};
+use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::known::{Name, actor, field};
 use crate::per_dump::PerDump;

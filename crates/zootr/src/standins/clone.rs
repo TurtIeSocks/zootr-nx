@@ -2,7 +2,8 @@
 //! added file sized in the RESTBL like the template's.
 
 use anyhow::Result;
-use ounce_formats::{ActorPack, BymlDoc, ModBuilder};
+use ounce_formats::BymlDoc;
+use ounce_romfs::{ActorPack, ModBuilder};
 
 use super::bytes;
 

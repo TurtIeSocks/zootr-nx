@@ -13,7 +13,8 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, BymlDoc, EventKind, Flowchart, Params, Romfs, Value};
+use ounce_formats::{BymlDoc, EventKind, Flowchart, Params, Value};
+use ounce_romfs::{ActorPack, Romfs};
 
 use super::{Cow, FLOW, PLAIN, item, look};
 use crate::checks::Drop;

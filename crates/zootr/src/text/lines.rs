@@ -9,7 +9,7 @@ use ounce_formats::{Msbt, Part, messages, replace_file};
 use roead::sarc::Sarc;
 
 use crate::names::{ITEMS, name_label};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 /// New lines for one message file, each a copy of a vanilla line that
 /// names an item, naming another instead.

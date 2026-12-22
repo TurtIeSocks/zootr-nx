@@ -2,7 +2,7 @@
 //! dealt check, or why it skips it.
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::night;
 use super::plan::{self, Planned};

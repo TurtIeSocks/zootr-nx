@@ -46,7 +46,8 @@ use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::Patch;
-use ounce_formats::{Byml, Romfs, murmur3};
+use ounce_formats::{Byml, murmur3};
+use ounce_romfs::Romfs;
 
 use crate::checks::{self, Drop, ItemCheck, hash_of};
 use crate::flows::Rewrites;
@@ -498,7 +499,7 @@ mod tests {
         }
     }
 
-    pub(super) fn pool() -> (ounce_formats::Romfs, Vec<ItemCheck>) {
+    pub(super) fn pool() -> (ounce_romfs::Romfs, Vec<ItemCheck>) {
         let romfs = dev_dump().unwrap();
         let mut new_game = NewGame::rings();
         new_game.pots = true;

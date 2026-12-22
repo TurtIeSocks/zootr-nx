@@ -5,7 +5,8 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc, room_of, str_field, vec3, xyz};
 use crate::derive::rooms::Scope;
@@ -170,10 +171,10 @@ fn in_map(
 /// Whether Link grabs `gyaml` to push or pull it: its pack carries
 /// [`GRAB_MOVE`] and a [`MODEL`], and not the [`ENEMY`] table.
 fn grabs(romfs: &Romfs, gyaml: &str) -> Result<bool> {
-    if !romfs.root().join(ounce_formats::pack_file(gyaml)).exists() {
+    if !romfs.root().join(ounce_romfs::pack_file(gyaml)).exists() {
         return Ok(false);
     }
-    let pack = ounce_formats::ActorPack::load(romfs, gyaml)?;
+    let pack = ounce_romfs::ActorPack::load(romfs, gyaml)?;
     let has = |part: &str| pack.files().iter().any(|f| f.contains(part));
     let enemy = format!("GameParameterTable/{}.", ENEMY.get());
     Ok(has(GRAB_MOVE) && has(MODEL) && !has(&enemy))

@@ -14,7 +14,8 @@
 //! stands. The ending's also goes to the two cutscenes it plays.
 
 use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Flowchart, Romfs};
+use ounce_formats::{EntryPoint, EventKind, Flowchart};
+use ounce_romfs::Romfs;
 use zootr_hook::hunt::{EVENT, SAVE};
 
 use crate::flows::{self, Rewrites};

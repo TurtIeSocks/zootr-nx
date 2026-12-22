@@ -21,6 +21,7 @@ memchr.workspace = true
 oot-api.workspace = true
 oot-dump.workspace = true
 ounce-formats.workspace = true
+ounce-romfs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 zootr.workspace = true

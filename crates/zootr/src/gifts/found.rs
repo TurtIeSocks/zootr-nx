@@ -2,7 +2,8 @@
 //! the seed adds and sets for a gift the game marks with nothing.
 
 use anyhow::Result;
-use ounce_formats::{Romfs, Value};
+use ounce_formats::Value;
+use ounce_romfs::Romfs;
 
 use super::*;
 use crate::flows::Model;

@@ -22,7 +22,7 @@ use crate::places;
 use crate::rescue::record::Rescue;
 use crate::settings::{self, Settings, SettingsVersion};
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 /// Oldest entries past this are dropped. Starred ones count toward it.

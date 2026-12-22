@@ -17,7 +17,8 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Graph, Value};
-use ounce_formats::{Byml, BymlDoc, BymlMap, ModBuilder, Romfs, murmur3, pack_file};
+use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
+use ounce_romfs::{ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 
 use crate::known::{Name, actor, field};

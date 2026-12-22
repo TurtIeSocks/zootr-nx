@@ -11,11 +11,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{
-    ActorPack, AnimParam, BASE_COLOR, Byml, Lod, ModelMaterial, Romfs, Vertex, attribute,
-    attributes, bone_visibility, lods, material_anim, materials, model_vertices, pack, positions,
-    redraw, rename, rename_keeping, replace_mesh_like, set_material_param, shapes_of, skeleton,
-    top_level, triangles, weights,
+    AnimParam, BASE_COLOR, Byml, Lod, ModelMaterial, Vertex, attribute, attributes,
+    bone_visibility, lods, material_anim, materials, model_vertices, pack, positions, redraw,
+    rename, rename_keeping, replace_mesh_like, set_material_param, shapes_of, skeleton, top_level,
+    triangles, weights,
 };
+use ounce_romfs::{ActorPack, Romfs};
 
 use crate::colors::{from_linear, to_linear};
 use crate::known::{Name, actor, field};

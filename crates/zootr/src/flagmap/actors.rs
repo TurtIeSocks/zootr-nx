@@ -6,7 +6,8 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use ounce_formats::ainb::Graph as Ainb;
-use ounce_formats::{Romfs, pack_file, par_map};
+use ounce_formats::par_map;
+use ounce_romfs::{Romfs, pack_file};
 use roead::sarc::Sarc;
 
 use super::{Graph, Kind, Link, placed, scene};

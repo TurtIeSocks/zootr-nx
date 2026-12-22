@@ -348,7 +348,7 @@ pub(super) mod tests {
 
     use std::collections::HashMap;
 
-    use ounce_formats::Romfs;
+    use ounce_romfs::Romfs;
 
     use super::super::World;
     use crate::checks;

@@ -3,7 +3,7 @@
 use std::fmt;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::{Game, Memory, hash, locate, read};

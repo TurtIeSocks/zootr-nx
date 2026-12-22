@@ -15,7 +15,7 @@
 //! The rock still breaks as before.
 
 use anyhow::Result;
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::{entrance_sets_made, logic};
 use crate::known::{Name, field, map};

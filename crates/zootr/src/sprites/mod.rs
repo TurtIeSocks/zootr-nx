@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, Texture, textures, textures_named};
+use ounce_formats::{Texture, textures, textures_named};
+use ounce_romfs::Romfs;
 
 use crate::game;
 use crate::inventory;

@@ -179,7 +179,7 @@ mod tests {
     use oot_api::{Check, GetStoneOfFire};
 
     /// The first slot of each shop of `names`, as a seed's spot.
-    fn shop_spots(romfs: &ounce_formats::Romfs, names: &[&str]) -> Vec<Spot> {
+    fn shop_spots(romfs: &ounce_romfs::Romfs, names: &[&str]) -> Vec<Spot> {
         let slots = shops::slots(romfs).unwrap();
         (names.iter())
             .map(|&shop| {

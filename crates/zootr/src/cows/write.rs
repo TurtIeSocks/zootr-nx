@@ -3,7 +3,7 @@
 //! placements swapped to them, and the cows' Bools.
 
 use anyhow::Result;
-use ounce_formats::{ActorPack, ModBuilder, Romfs};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{Cow, PLAIN, look};
 use crate::checks::GYAML;

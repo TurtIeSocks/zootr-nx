@@ -5,7 +5,8 @@ use std::fmt::Write as _;
 
 use anyhow::Result;
 use oot_api::Ability;
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::Romfs;
 
 use crate::rules::Book;
 use crate::rules::kinds::Kind;

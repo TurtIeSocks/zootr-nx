@@ -7,7 +7,8 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{ActorPack, Romfs, par_map};
+use ounce_formats::par_map;
+use ounce_romfs::{ActorPack, Romfs};
 
 use super::disjoint::DisjointSet;
 use super::graph::{Border, Cross, Graph, Snap, Via, dist};

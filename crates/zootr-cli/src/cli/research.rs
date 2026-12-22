@@ -5,7 +5,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Flowchart, Romfs};
+use ounce_formats::Flowchart;
+use ounce_romfs::Romfs;
 
 use super::args::NewGame;
 use super::logic_args::{LogicCommand, RoomEntry};

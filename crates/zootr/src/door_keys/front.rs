@@ -7,7 +7,8 @@ use std::f32::consts::PI;
 
 use anyhow::{Context, Result, ensure};
 use oot_api::Holds;
-use ounce_formats::{Byml, BymlMap, ModBuilder, ShapeMesh, hide_shape};
+use ounce_formats::{Byml, BymlMap, ShapeMesh, hide_shape};
+use ounce_romfs::ModBuilder;
 
 use super::files::{BAKED, MODEL, WALLS};
 use super::locks::{link, list};

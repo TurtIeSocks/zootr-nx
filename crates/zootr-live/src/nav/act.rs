@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde::Serialize;
 
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::drive::{Drive, SLIDE, Sense, TAP_MS};
 use super::graph::{Graph, dist};

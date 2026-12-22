@@ -4,7 +4,7 @@
 //! asked about before, and stays its own prize.
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::revalue;
 use crate::flows::{self, IS_INT, Rewrites};

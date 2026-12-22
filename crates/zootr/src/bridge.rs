@@ -5,7 +5,8 @@
 
 use anyhow::{Context, Result, ensure};
 use oot_api::{DefeatGanon, Step};
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::cutscenes::played_set;
 use crate::flows::{self, Rewrites};

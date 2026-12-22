@@ -1,7 +1,8 @@
 //! The arrival points every map lists, in both files that hold them.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, ModBuilder, Romfs};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ModBuilder, Romfs};
 
 /// Each copy of the list.
 pub const FILES: [&str; 2] = [

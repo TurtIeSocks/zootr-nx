@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::deal::{Dealt, deal};
 use super::seed::{Spotted, prepare, spotted, walked};

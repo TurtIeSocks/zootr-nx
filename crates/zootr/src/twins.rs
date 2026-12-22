@@ -14,7 +14,8 @@
 use std::collections::HashSet;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::checks::{self, GYAML, TRANSLATE, actors, hash_of, str_field, vec3};
 

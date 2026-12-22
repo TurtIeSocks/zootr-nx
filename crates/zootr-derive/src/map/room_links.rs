@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use zootr::map::rooms::Lookup;
 
 use crate::derive::rooms::{exit_markers, key_doors, via_of};

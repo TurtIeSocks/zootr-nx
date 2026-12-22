@@ -10,7 +10,8 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlMap, Romfs};
+use ounce_formats::{Byml, BymlMap};
+use ounce_romfs::{ActorPack, Romfs};
 
 use super::shape::{array, maps, text};
 use crate::known::{BOOTUP, Name, field};

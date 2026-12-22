@@ -8,7 +8,8 @@
 use anyhow::{Result, ensure};
 pub use files::FILES;
 pub use front::door as front_door;
-use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, Texture};
+use ounce_formats::{Byml, Texture};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, POUCH_TEXT, TEXT_PARTS};

@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -7,7 +8,9 @@ use anyhow::{Context, Result, anyhow, ensure};
 
 use roead::sarc::{Sarc, SarcWriter};
 
-use crate::{Dicts, Restbl, files_with_suffix, pack_file, par_map};
+use ounce_formats::{DICTS, Dicts, FRAME_START, Restbl, par_map, stamp, stamped_among};
+
+use crate::{files_with_suffix, pack_file};
 
 /// A read-only extracted romfs folder. A clone shares its dictionaries.
 #[derive(Clone)]
@@ -22,7 +25,9 @@ pub struct Romfs {
 impl Romfs {
     pub fn open(root: impl Into<PathBuf>) -> Result<Self> {
         let root = root.into();
-        let dicts = Arc::new(Dicts::load(&root)?);
+        let path = root.join(DICTS);
+        let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
+        let dicts = Arc::new(Dicts::parse(&raw)?);
         let layers = Arc::new([]);
         Ok(Self {
             root,
@@ -97,44 +102,13 @@ impl Romfs {
     }
 }
 
-/// `name` split around its version stamp, `.Product.` and digits: what
-/// comes before and after it. `None` for a name without one.
-fn split_stamp(name: &str) -> Option<(&str, &str)> {
-    const STAMP: &str = ".Product.";
-    let at = name.find(STAMP)?;
-    let rest = &name[at + STAMP.len()..];
-    let digits = rest.find(|c: char| !c.is_ascii_digit())?;
-    (digits > 0).then(|| (&name[..at], &rest[digits..]))
-}
-
-/// The version stamp in `name`, the digits after `.Product.`: `111` in
-/// `ResourceSizeTable.Product.111.rsizetable.zs`. `None` without one.
-pub fn stamp(name: &str) -> Option<&str> {
-    let (head, tail) = split_stamp(name)?;
-    Some(&name[head.len() + ".Product.".len()..name.len() - tail.len()])
-}
-
-/// Whether `name` is `want` but for its version stamp, which may be any.
-fn same_but_stamp(name: &str, want: &str) -> bool {
-    split_stamp(name).is_some_and(|parts| split_stamp(want) == Some(parts))
-}
-
-/// Of `names`, the one that is `want` but for its version stamp, the
-/// highest version if there are more (100 above 90).
-pub fn stamped_among<'a>(names: impl IntoIterator<Item = &'a str>, want: &str) -> Option<&'a str> {
-    let version = |n: &str| -> u32 { stamp(n).and_then(|s| s.parse().ok()).unwrap_or_default() };
-    (names.into_iter())
-        .filter(|n| same_but_stamp(n, want))
-        .max_by_key(|n| version(n))
-}
-
 /// `rel` as the romfs at `root` names it. Each build stamps some files
 /// with its version, and not all alike: 1.0.0's `Product.100` is
 /// `Product.110` or `Product.111` in 1.1.1. A stamped name `root` lacks is
 /// looked up in its folder under any stamp ([`stamped_among`]). Anything
 /// else, or a name no stamp finds, is `rel` as it is.
 pub fn stamped<'a>(root: &Path, rel: &'a str) -> Cow<'a, str> {
-    if split_stamp(rel).is_none() || root.join(rel).exists() {
+    if stamp(rel).is_none() || root.join(rel).exists() {
         return Cow::Borrowed(rel);
     }
     let (dir, file) = rel.rsplit_once('/').unwrap_or(("", rel));
@@ -270,7 +244,14 @@ impl<'a> ModBuilder<'a> {
     fn size(&self, rel: &str) -> Result<usize> {
         match self.held(rel) {
             Ok(contents) => Ok(contents.len()),
-            Err(path) => self.romfs.dicts().size_at(rel, &path),
+            Err(path) => {
+                let reading = || format!("reading {}", path.display());
+                let file = std::fs::File::open(&path).with_context(reading)?;
+                let len = file.metadata().with_context(reading)?.len() as usize;
+                let mut start = Vec::new();
+                (file.take(FRAME_START).read_to_end(&mut start)).with_context(reading)?;
+                self.romfs.dicts().size(rel, len, &start)
+            }
         }
     }
 
@@ -604,9 +585,6 @@ mod tests {
             "Gone/USen.Product.110.sarc.zs"
         );
         assert_eq!(s("Mals/USen.sarc.zs"), "Mals/USen.sarc.zs");
-        assert!(same_but_stamp("a.Product.1.b", "a.Product.22.b"));
-        assert!(!same_but_stamp("a.Product.1.b", "a.Product.1.c"));
-        assert!(!same_but_stamp("a.Product..b", "a.Product..b"));
         std::fs::remove_dir_all(root).unwrap();
     }
 

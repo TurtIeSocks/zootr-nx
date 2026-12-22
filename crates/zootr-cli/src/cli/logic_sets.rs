@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde_json::{Map, Value, json};
 
 use crate::rules::{Book, data};

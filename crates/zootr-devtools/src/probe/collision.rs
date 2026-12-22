@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
 use ounce_formats::vec3::{add, cross, dot, length, normalized, scale, sub};
+use ounce_romfs::Romfs;
 
 use super::tally;
 use crate::checks::xyz;

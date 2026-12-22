@@ -4,7 +4,7 @@
 use std::thread::sleep;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::{BEAT, Sweeper};
 use crate::play::Input;

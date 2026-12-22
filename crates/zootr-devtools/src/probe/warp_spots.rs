@@ -9,7 +9,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use clap::Subcommand;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::checks::{self, ItemCheck};
 use crate::dev::{body, stand};

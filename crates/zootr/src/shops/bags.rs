@@ -8,7 +8,8 @@
 //! goods, so the gate is only for unshuffled shops.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{EventKind, Flowchart, Romfs};
+use ounce_formats::{EventKind, Flowchart};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, Bools, GAME_DATA, Rewrites, events, param, params_mut, string};
 use crate::known::{Name, actor, field, flag, flow, item};

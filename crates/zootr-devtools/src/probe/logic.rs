@@ -4,7 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
-use ounce_formats::{Romfs, files_with_suffix, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::{Romfs, files_with_suffix};
 
 use super::filter::{Filter, hits};
 use super::show;

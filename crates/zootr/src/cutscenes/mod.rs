@@ -15,7 +15,8 @@ use named::*;
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{Byml, EventKind, Flowchart, Link, Romfs, Value, murmur3, relink};
+use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3, relink};
+use ounce_romfs::Romfs;
 
 use crate::events::{self, Flows};
 use crate::flows::{self, BANC_CHANGE, Rewrites};

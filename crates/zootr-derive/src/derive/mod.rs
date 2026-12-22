@@ -8,7 +8,8 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors, bancs, hash_of, str_field};
 use crate::damage::{breaks, kills};
@@ -80,10 +81,10 @@ const LIGHT: &str = "sticks or fire";
 const SWITCH_HIT: &str = "SensorHitParam/SwitchHit.";
 /// Whether `gyaml`'s pack fires on hits through a crystal switch's sensor.
 fn hit_switch(romfs: &Romfs, gyaml: &str) -> Result<bool> {
-    if !romfs.root().join(ounce_formats::pack_file(gyaml)).exists() {
+    if !romfs.root().join(ounce_romfs::pack_file(gyaml)).exists() {
         return Ok(false);
     }
-    let pack = ounce_formats::ActorPack::load(romfs, gyaml)?;
+    let pack = ounce_romfs::ActorPack::load(romfs, gyaml)?;
     Ok(pack.files().iter().any(|f| f.contains(SWITCH_HIT)))
 }
 

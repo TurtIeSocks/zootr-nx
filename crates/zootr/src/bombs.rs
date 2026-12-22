@@ -6,7 +6,8 @@
 //! its own param, so it still needs the bracelet.
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlDoc, ModBuilder, murmur3};
+use ounce_formats::{Byml, BymlDoc, murmur3};
+use ounce_romfs::ModBuilder;
 
 use crate::known::{Name, actor, field, item};
 
@@ -52,7 +53,7 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
 mod tests {
     use super::*;
     use crate::known::field;
-    use ounce_formats::{ActorPack, pack_file};
+    use ounce_romfs::{ActorPack, pack_file};
     use roead::sarc::Sarc;
 
     fn fruit() -> String {

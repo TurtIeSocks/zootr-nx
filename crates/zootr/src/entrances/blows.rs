@@ -9,7 +9,7 @@
 
 use anyhow::{Context, Result};
 use ounce_formats::ainb::{File, Value};
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::logic;
 use crate::known::{field, map};

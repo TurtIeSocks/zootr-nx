@@ -10,7 +10,8 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{EventKind, Flowchart, Link, Romfs};
+use ounce_formats::{EventKind, Flowchart, Link};
+use ounce_romfs::Romfs;
 
 use super::case;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites};

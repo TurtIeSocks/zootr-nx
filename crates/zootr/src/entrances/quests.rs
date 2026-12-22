@@ -10,7 +10,8 @@
 //! shutter, which [`super::leave`] ends.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, ModBuilder};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_romfs::ModBuilder;
 
 use crate::known::{Name, field, flow};
 use crate::rsdb;

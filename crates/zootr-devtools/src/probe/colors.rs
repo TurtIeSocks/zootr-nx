@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 /// A built file (a mod's) by its path, or the dump's by `piece`, a piece
 /// of its path.

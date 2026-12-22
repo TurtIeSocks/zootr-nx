@@ -11,7 +11,8 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, EventKind, Flowchart, Link, Romfs, Value};
+use ounce_formats::{Byml, EventKind, Flowchart, Link, Value};
+use ounce_romfs::Romfs;
 
 use super::reveal::entry_at;
 use super::{Role, boss};

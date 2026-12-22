@@ -7,7 +7,8 @@
 //! `IsUsableChild`.
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlDoc, BymlMap, Romfs};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_romfs::Romfs;
 
 use super::{Graph, Kind, Link};
 use crate::game::POUCH_TABLE;

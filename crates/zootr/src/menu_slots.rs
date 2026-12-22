@@ -13,7 +13,8 @@
 //! with its own cell, which the hook keeps on the pick.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, ModBuilder};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_romfs::ModBuilder;
 use zootr_hook::SlotSpec;
 use zootr_hook::ui::{Age, Page};
 

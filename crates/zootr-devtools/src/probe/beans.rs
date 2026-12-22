@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::beans::rides::{Near, checks_in, every_check, passed, soils};
 use crate::checks::xyz;

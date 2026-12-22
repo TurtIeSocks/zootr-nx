@@ -9,7 +9,8 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, murmur3, par_join};
+use ounce_formats::{murmur3, par_join};
+use ounce_romfs::Romfs;
 
 use crate::known::flag;
 use crate::nav::graph::{Cross, HAND, Hop, dist};

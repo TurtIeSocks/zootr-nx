@@ -9,7 +9,8 @@
 //! Link starts with a mask: that one is his for good.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, EventKind, Flowchart, Romfs};
+use ounce_formats::{Byml, EventKind, Flowchart};
+use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors_mut, str_field, take_out};
 use crate::flows::Rewrites;

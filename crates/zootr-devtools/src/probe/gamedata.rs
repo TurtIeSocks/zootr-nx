@@ -4,7 +4,8 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Result, ensure};
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::Romfs;
 
 use crate::gamedata::GameData;
 use crate::items::show;
