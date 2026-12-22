@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["app/src-tauri", "crates/nup-format", "crates/ounce-formats", "crates/scratch", "crates/workspace-hack", "crates/zbic", "crates/zootr", "crates/zootr-cli", "crates/zootr-hook", "crates/zootr-logic", "crates/zootr-live", "crates/zootr-mcp"]
+members = ["app/src-tauri", "crates/nup-format", "crates/oot-api", "crates/oot-api-macros", "crates/oot-dump", "crates/ounce-formats", "crates/scratch", "crates/workspace-hack", "crates/zbic", "crates/zootr", "crates/zootr-cli", "crates/zootr-hook", "crates/zootr-logic", "crates/zootr-live", "crates/zootr-mcp"]
 
 [workspace.package]
 version = "0.38.0"
@@ -37,6 +37,9 @@ png = "0.18"
 # glTF reading for `zootr model import`; `import` (and its image decoders) left off.
 gltf = { version = "1.4", default-features = false, features = ["utils", "names"] }
 nup-format = { path = "crates/nup-format" }
+oot-api = { path = "crates/oot-api" }
+oot-api-macros = { path = "crates/oot-api-macros" }
+oot-dump = { path = "crates/oot-dump" }
 ounce-formats = { path = "crates/ounce-formats" }
 zbic = { path = "crates/zbic" }
 scratch = { path = "crates/scratch" }

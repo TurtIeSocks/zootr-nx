@@ -33,6 +33,7 @@ use target::target_command;
 use turn::turn;
 
 mod ap;
+mod api;
 pub(crate) mod args;
 mod dev_args;
 mod flagmap;
@@ -225,6 +226,7 @@ pub fn run() -> Result<()> {
             println!("{}", flags(&romfs()?)?.describe(&name)?);
             Ok(())
         }
+        Command::Api(cmd) => api::api(cmd),
         Command::Flagmap { json, query } => flagmap::flagmap(&romfs()?, query, json),
         Command::Flow { name, mod_dir } => match flow(&romfs()?, &name, mod_dir.as_deref())? {
             Some(flow) => {

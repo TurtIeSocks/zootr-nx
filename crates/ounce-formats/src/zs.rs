@@ -23,6 +23,9 @@ pub fn frame_dict_id(frame: &[u8]) -> u32 {
     zstd::zstd_safe::get_dict_id_from_frame(frame).map_or(0, |id| id.get())
 }
 
+/// The romfs file the dictionaries are in.
+pub const PACK: &str = "Pack/ZsDic.pack.zs";
+
 pub struct Dicts {
     zs: Dict,
     bcett: Dict,
@@ -44,9 +47,14 @@ const HEADER_MAX: u64 = 18;
 
 impl Dicts {
     pub fn load(romfs_root: &Path) -> Result<Self> {
-        let path = romfs_root.join("Pack/ZsDic.pack.zs");
+        let path = romfs_root.join(PACK);
         let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
-        let sarc = Sarc::new(zstd::decode_all(raw.as_slice())?)?;
+        Self::parse(&raw)
+    }
+
+    /// The dictionaries in `raw`, the file at [`PACK`].
+    pub fn parse(raw: &[u8]) -> Result<Self> {
+        let sarc = Sarc::new(zstd::decode_all(raw)?)?;
         let get = |name: &str| {
             let bytes = (sarc.get_data(name))
                 .ok_or_else(|| anyhow!("{name} missing from ZsDic.pack.zs"))?;

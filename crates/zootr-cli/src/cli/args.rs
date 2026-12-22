@@ -209,6 +209,9 @@ pub(super) enum Command {
         /// Flag name, as the game spells it.
         name: String,
     },
+    /// The typed game API our own code uses (`oot-api`).
+    #[command(subcommand)]
+    Api(super::api::ApiCommand),
     /// The flag map: GameData entries and the events that write, read and
     /// run them, built from the dump.
     Flagmap {
