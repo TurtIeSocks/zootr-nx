@@ -19,6 +19,7 @@ const checksReadStone = vi.hoisted(() =>
       data: read
         ? {
             area: "Kokiri Forest",
+            folder: "KokiriForest",
             place: "",
             item: "Hookshot",
             hash: "1",
@@ -126,6 +127,7 @@ test("a stone read in the game is purple, its card saying so with no Mark unread
       game: true,
       hint: {
         area: "Kokiri Forest",
+        folder: "KokiriForest",
         place: "",
         item: "Hookshot",
         hash: "1",

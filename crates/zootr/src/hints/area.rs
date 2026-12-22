@@ -50,6 +50,17 @@ pub fn of_spots(romfs: &Romfs, spots: &[Spot]) -> Result<HashMap<u64, String>> {
     Ok(out)
 }
 
+/// The Banc folder pause-map area `area`'s checks are placed in, which the
+/// Checks tab lists them under: the area itself, but for the three that
+/// share another's maps.
+pub fn folder(area: &str) -> &str {
+    match area {
+        "LakeHylia" | "LonLonRanch" => "HyruleField",
+        "TimeTemple" => "Market",
+        own => own,
+    }
+}
+
 /// Where each arrival point stands, by its map and its name.
 type Points = Arc<HashMap<(String, String), [f32; 3]>>;
 
@@ -132,6 +143,25 @@ fn every(romfs: &Romfs) -> Result<Arc<HashMap<String, Regions>>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_area_s_folder_holds_most_of_its_checks() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let spots = crate::map::pins::every_check(&romfs).unwrap();
+        let areas = of_spots(&romfs, &spots).unwrap();
+        let mut held: HashMap<&str, HashMap<&str, usize>> = HashMap::new();
+        for s in &spots {
+            let folders = held.entry(&areas[&s.hash]).or_default();
+            *folders.entry(&s.area).or_default() += 1;
+        }
+        assert!(held.contains_key("LakeHylia"), "{held:?}");
+        for (area, folders) in held {
+            let most = folders.iter().max_by_key(|(_, n)| **n).unwrap().0;
+            assert_eq!(folder(area), *most, "{area}: {folders:?}");
+        }
+    }
 
     #[test]
     fn a_check_s_area_is_the_pause_map_s() {

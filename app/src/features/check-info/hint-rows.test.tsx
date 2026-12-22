@@ -32,6 +32,7 @@ const stone = (
 
 const hookshot = {
   area: "Kokiri Forest",
+  folder: "Kokiri Forest",
   place: "",
   item: "Hookshot",
   hash: "1",
@@ -69,7 +70,14 @@ const checksReadStone = vi.hoisted(() =>
     Promise.resolve({
       status: "ok",
       data: read
-        ? { area: "Fake Hill", place: "", item: "Bow", hash: null, way: null }
+        ? {
+            area: "Fake Hill",
+            folder: "FakeHill",
+            place: "",
+            item: "Bow",
+            hash: null,
+            way: null,
+          }
         : null,
     }),
   ),
@@ -170,6 +178,7 @@ test("a stone read in the game shows its hint at once, and can't be unread", asy
         name: "FakeStone_01",
         hint: {
           area: "Fake Hill",
+          folder: "FakeHill",
           place: "",
           item: "Bow",
           hash: null,
@@ -199,6 +208,16 @@ test("a read hint marks its area, struck through once its spot is checked", asyn
   expect(screen.getByText("Hinted: Hookshot").className).toContain(
     "line-through",
   );
+});
+
+test("a barren hint marks the heading its area's checks are under", async () => {
+  const lake = { ...hookshot, area: "Fake Lake", item: "", hash: null };
+  backend.state = {
+    ...fresh(),
+    stones: [stone("FakeStone_01", "Fake Hill", lake)],
+  };
+  await show();
+  expect(screen.getByText("Barren: Fake Lake")).toBeTruthy();
 });
 
 test("a seed without stone hints shows no stones", async () => {

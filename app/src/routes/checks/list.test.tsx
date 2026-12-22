@@ -145,7 +145,14 @@ const stone = (map: string, read: boolean): Stone => ({
   read,
   game: false,
   hint: read
-    ? { area: "Fake Peak", place: "", item: "Fake Bow", hash: null, way: null }
+    ? {
+        area: "Fake Peak",
+        folder: "FakePeak",
+        place: "",
+        item: "Fake Bow",
+        hash: null,
+        way: null,
+      }
     : null,
 });
 

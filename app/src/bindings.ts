@@ -3546,6 +3546,11 @@ export type StonePin = {
 export type StoneRead = {
 	/**  The hinted area, by name. */
 	area: string,
+	/**
+	 *  The Banc folder that area's checks are listed under
+	 *  ([`crate::hints::area::folder`]).
+	 */
+	folder: string,
 	/**  The check there, when the seed's hints name it, else empty. */
 	place: string,
 	/**  The item there, by name. Empty for an area with nothing Link needs. */

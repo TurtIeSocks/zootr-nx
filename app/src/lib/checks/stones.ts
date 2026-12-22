@@ -33,13 +33,17 @@ export const readInGame = (stones: Stone[], { name, hint }: StoneReadEvent) =>
 
 /** A read hint at an area: its item, and whether Link holds it yet. */
 export interface AreaHint {
+  /** The area the stone names. */
+  area: string;
+  /** Empty for an area that hides nothing Link needs, as the stone's is. */
   item: string;
   done: boolean;
 }
 
-/** The read stones' items by the area their check is listed under, each
+/** The read stones' hints by the area their check is listed under, each
  * once: stones repeat hints. A stone names the pause map's area, Lake
  * Hylia, where the check may be listed under a bigger one, Hyrule Field.
+ * One that names no check goes by its area's folder.
  * A hint is done once its spot is checked. An area whose hints read as they
  * did in `last` keeps last's list, so nothing reading it redraws. */
 export function hintsByArea(
@@ -48,17 +52,18 @@ export function hintsByArea(
   last: Record<string, AreaHint[]> = {},
 ) {
   const byHash = new Map(rows.map((r) => [r.spot.hash, r]));
+  const byFolder = new Map(rows.map((r) => [r.spot.area, areaOf(r)]));
   const seen = new Set<string>();
   const out = new Map<string, AreaHint[]>();
   for (const { hint } of stones) {
-    if (!hint?.item) continue;
+    if (!hint || hint.way) continue;
     const row = hint.hash ? byHash.get(hint.hash) : undefined;
-    const area = row ? areaOf(row) : hint.area;
-    const key = `${area} ${hint.hash ?? hint.item}`;
+    const area = row ? areaOf(row) : (byFolder.get(hint.folder) ?? hint.area);
+    const key = `${hint.area} ${hint.hash ?? hint.item}`;
     if (seen.has(key)) continue;
     seen.add(key);
     const hints = out.get(area) ?? [];
-    hints.push({ item: hint.item, done: !!row?.checked });
+    hints.push({ area: hint.area, item: hint.item, done: !!row?.checked });
     out.set(area, hints);
   }
   return Object.fromEntries(

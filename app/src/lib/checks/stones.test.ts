@@ -5,6 +5,7 @@ import { row } from "@/routes/checks/fixture";
 
 const read = (patch: Partial<StoneRead>): StoneRead => ({
   area: "Fake Lake",
+  folder: "FakeLake",
   place: "",
   item: "Fake Bow",
   hash: null,
@@ -44,17 +45,26 @@ test("a hint is listed under its check's own area, once", () => {
   const rows = [row("1", "Fake Field", "Fake Chest", { checked: true })];
   const own = read({ hash: "1" });
   expect(hintsByArea(stones(own, own), rows)).toEqual({
-    "Fake Field": [{ item: "Fake Bow", done: true }],
+    "Fake Field": [{ area: "Fake Lake", item: "Fake Bow", done: true }],
   });
   // Another world's check, and one not on the list, keep the hint's area.
   expect(hintsByArea(stones(read({}), read({ hash: "2" })), rows)).toEqual({
     "Fake Lake": [
-      { item: "Fake Bow", done: false },
-      { item: "Fake Bow", done: false },
+      { area: "Fake Lake", item: "Fake Bow", done: false },
+      { area: "Fake Lake", item: "Fake Bow", done: false },
     ],
   });
 });
 
-test("an area with nothing in it lists no item", () => {
-  expect(hintsByArea(stones(read({ item: "" })), [])).toEqual({});
+test("a barren area is listed where its checks are, once", () => {
+  const rows = [row("1", "Fake Field", "Fake Chest")];
+  const field = read({ area: "Fake Field", folder: "Fake Field", item: "" });
+  // The lake's checks are listed under the field's heading.
+  const lake = read({ folder: "Fake Field", item: "" });
+  expect(hintsByArea(stones(field, lake, lake), rows)).toEqual({
+    "Fake Field": [
+      { area: "Fake Field", item: "", done: false },
+      { area: "Fake Lake", item: "", done: false },
+    ],
+  });
 });
