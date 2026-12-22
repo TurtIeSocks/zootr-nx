@@ -10,12 +10,13 @@ use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
 use ounce_formats::{EntryPoint, EventKind, Flowchart, Params, Romfs, Value};
-use zootr_hook::starts::{Arrival, From, StartSpec};
+use zootr_hook::starts::{self, Arrival, Doorway, From, StartSpec};
 use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 
-use crate::entrances::{DUNGEONS, Spawns};
+use crate::entrances::{DUNGEONS, Spawns, boss};
 use crate::flows::{self, BANC_CHANGE, Model, Rewrites, events, set, switch};
 use crate::known::{Name, field, flag, flow, map, scene};
+use crate::logic::rooms_past_boss_door;
 use crate::rsdb;
 use crate::steps::{BANC, IS_BOOL, arg, when};
 use crate::text::{Copies, CopyLine, Says};
@@ -99,8 +100,16 @@ pub fn seed_starts(spawns: &Spawns) -> Vec<StartSpec<'_>> {
         .collect()
 }
 
+/// The starts a seed's table holds, as the hook reads them: each age's,
+/// and which dungeon's boss door leads to each boss's room
+/// ([`crate::entrances::boss::led_from`]).
+pub fn seed_bytes(spawns: &Spawns, doors: &[u8]) -> Vec<u8> {
+    starts::bytes(&seed_starts(spawns), doors)
+}
+
 /// The starts the patch writes once, after the third far room's code: each
-/// dungeon's way back and the maps that refuse, the same in every seed.
+/// dungeon's way back and the maps that refuse, the same in every seed. The
+/// dungeons come first, in [`DUNGEONS`]' order: the seed's doors count on it.
 /// The table's room has none to spare for them.
 pub fn fixed_starts() -> Vec<StartSpec<'static>> {
     let ages = AGES.len();
@@ -112,9 +121,13 @@ pub fn fixed_starts() -> Vec<StartSpec<'static>> {
             ask: PROMPTS[ages + i].1.as_str(),
             warp: false,
         };
-        (From::Map(d.node.get()), Some(to))
+        let door = Doorway {
+            rooms: rooms_past_boss_door(d.node),
+            line: boss::line(i).unwrap_or_default(),
+        };
+        (From::Map(d.node.get(), door), Some(to))
     });
-    let refused = REFUSED.map(|m| (From::Map(m.get()), None));
+    let refused = REFUSED.map(|m| (From::Map(m.get(), Doorway::default()), None));
     (dungeons.chain(refused))
         .map(|(from, to)| StartSpec { from, to })
         .collect()
@@ -300,6 +313,7 @@ fn ask(flow: &mut Flowchart, models: &Models, go: u16) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entrances::Role;
     use crate::game::dev_dump;
     use zootr_hook::starts::{bytes, find};
 
@@ -429,8 +443,20 @@ mod tests {
         map: &[u8],
         child: bool,
     ) -> Option<(&'static [u8], Arrival<'static, [u8]>)> {
-        let leak = |s: Vec<StartSpec>| &*Box::leak(bytes(&s).into_boxed_slice());
-        find(leak(fixed_starts()), leak(seed_starts(spawns)), map, child)
+        lookup_from(spawns, map, None, &[], child)
+    }
+
+    /// [`lookup_in`] with Link in a dungeon room, and the seed's `doors`.
+    fn lookup_from(
+        spawns: &Spawns,
+        map: &[u8],
+        link: Option<(u8, [f32; 3])>,
+        doors: &[u8],
+        child: bool,
+    ) -> Option<(&'static [u8], Arrival<'static, [u8]>)> {
+        let fixed = bytes(&fixed_starts(), &[]).leak();
+        let seed = seed_bytes(spawns, doors).leak();
+        find(fixed, seed, map, link, child)
     }
 
     /// [`lookup_in`] with vanilla spawns.
@@ -535,6 +561,34 @@ mod tests {
                 );
                 assert_eq!(to.boot, EXIT_ARRIVE.get().as_bytes());
                 assert!(!to.warp);
+            }
+        }
+    }
+
+    /// The Deku Tree's boss door leads to King Dodongo, and his to Gohma.
+    #[test]
+    fn a_boss_room_goes_to_the_entrance_of_the_dungeon_link_came_from() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let doors = [1, 0, 2, 3, 4, 5, 6, 7];
+        for (d, dungeon) in DUNGEONS.iter().enumerate().take(doors.len()) {
+            let map = dungeon.node.get().as_bytes();
+            let from = |room, at| {
+                let link = Some((room, at));
+                let (asks, to) = lookup_from(&Spawns::default(), map, link, &doors, true).unwrap();
+                (to.map, [asks, to.ask].concat())
+            };
+            // Where he lands on each side of the door.
+            let [hall, inside] = [Role::Into(d), Role::OutOf(d)].map(boss::lands);
+            let past = rooms_past_boss_door(dungeon.node);
+            assert_eq!(from(0, hall).0, map, "{}", dungeon.id);
+            assert_eq!(from(past[0], hall).0, map, "{}'s hallway", dungeon.id);
+            for &room in past {
+                let door = usize::from(doors[d]);
+                let prompt = PROMPTS[AGES.len() + door].1.as_bytes().to_vec();
+                let there = DUNGEONS[door].node.get().as_bytes();
+                assert_eq!(from(room, inside), (there, prompt), "{}", dungeon.id);
             }
         }
     }

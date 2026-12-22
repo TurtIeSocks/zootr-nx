@@ -510,6 +510,8 @@ pub fn write_mod(
         .chain(parts.pot_line())
         .collect();
     let release = Release::of(romfs.root());
+    let led = (parts.reads.doors.as_ref())
+        .map(|d| entrances::boss::led_from(&d.table, &new_game.entrances));
     let table = patch::SeedTable {
         progressive: Lines::of(new_game),
         keyed: &keyed,
@@ -517,7 +519,10 @@ pub fn write_mod(
         credits: &credits(new_game, drops),
         spots: &spots,
         look: look.as_ref(),
-        starts: &crate::return_start::seed_starts(&new_game.entrances.spawns),
+        starts: &crate::return_start::seed_bytes(
+            &new_game.entrances.spawns,
+            led.as_ref().map_or(&[], |l| l),
+        ),
         dream: &crate::dream::table(&dealt),
         bunny_hood: new_game.bunny_hood.0.unsigned_abs(),
         cycled,

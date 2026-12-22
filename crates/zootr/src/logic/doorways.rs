@@ -21,7 +21,7 @@ struct Doorway {
     /// The part Link stands in before the door.
     hall: Part,
     /// The rooms past it, the one it opens into first.
-    rooms: &'static [u32],
+    rooms: &'static [u8],
 }
 
 /// Each doorway, in [`DUNGEONS`]' order.
@@ -40,7 +40,7 @@ const DOORWAYS: [Doorway; 8] = [
     doorway(7, Key(3), &[32, 33]),
 ];
 
-const fn doorway(hall: u32, part: Key, rooms: &'static [u32]) -> Doorway {
+const fn doorway(hall: u32, part: Key, rooms: &'static [u8]) -> Doorway {
     Doorway {
         hall: (hall, part),
         rooms,
@@ -54,18 +54,27 @@ fn of(node: &str) -> Option<(usize, &'static Doorway)> {
     Some((d, ALL.get(d)?))
 }
 
-/// The rooms past the boss doorway of the dungeon at `node`.
-#[cfg(test)]
-pub(super) fn rooms(node: &str) -> &'static [u32] {
+impl Doorway {
+    /// Whether room `r` is past it.
+    fn past(&self, r: u32) -> bool {
+        self.rooms.iter().any(|&p| u32::from(p) == r)
+    }
+
+    /// The part the door opens into.
+    fn room(&self) -> Part {
+        (self.rooms[0].into(), MAIN)
+    }
+}
+
+/// The rooms past the boss doorway of the dungeon at `node`, which the hook
+/// reads too ([`crate::return_start::fixed_starts`]).
+pub(crate) fn rooms(node: &str) -> &'static [u8] {
     of(node).map_or(&[], |(_, d)| d.rooms)
 }
 
 /// Whether `link` of `room` goes through its dungeon's boss doorway.
 pub(super) fn crosses(room: &Room, link: &Link) -> bool {
-    of(&room.node).is_some_and(|(_, d)| {
-        let past = |r: u32| d.rooms.contains(&r);
-        past(room.file.room) != past(link.to)
-    })
+    of(&room.node).is_some_and(|(_, d)| d.past(room.file.room) != d.past(link.to))
 }
 
 /// The part each arrival point of `node`'s boss doorway is in, by name.
@@ -73,7 +82,7 @@ pub(super) fn arrivals(node: &str) -> impl Iterator<Item = (&'static str, Part)>
     of(node).into_iter().flat_map(|(d, door)| {
         [
             (entrances::boss::name(Role::Into(d)), door.hall),
-            (entrances::boss::name(Role::OutOf(d)), (door.rooms[0], MAIN)),
+            (entrances::boss::name(Role::OutOf(d)), door.room()),
         ]
     })
 }
@@ -87,7 +96,7 @@ pub(super) fn past(rooms: &RoomPlaces, place: &str) -> bool {
     (0..DOORWAYS.len()).any(boss)
         || of(map).is_some_and(|(_, d)| {
             let room = rooms.part_at(map, start).map(|(r, _)| r);
-            room.is_some_and(|r| d.rooms.contains(&r))
+            room.is_some_and(|r| d.past(r))
         })
 }
 
@@ -130,12 +139,12 @@ impl Doorways<'_> {
     pub fn ways(&self, way: Role, era: Era) -> Result<Vec<Way>> {
         let d = way.dungeon();
         let node = DUNGEONS[d].node.get();
-        let rooms = DOORWAYS[d].rooms;
+        let door = &DOORWAYS[d];
         let mut out = Vec::new();
         match way {
             Role::Into(_) => {
                 let keys = self.keys(d, era)?;
-                for (room, link) in self.links(d, |_, l| rooms.contains(&l.to)) {
+                for (room, link) in self.links(d, |_, l| door.past(l.to)) {
                     for level in self.rooms.levels(node) {
                         let from = self.rooms.node_at(node, (room, link.from), level);
                         let need = self.book.need(&link.expr, self.ctx_at(level))?;
@@ -154,9 +163,9 @@ impl Doorways<'_> {
                 }
             }
             Role::OutOf(_) => {
-                let back = self.links(d, |r, _| rooms.contains(&r.file.room));
+                let back = self.links(d, |r, _| door.past(r.file.room));
                 let link = Expr::Any(back.iter().map(|(_, l)| l.expr.clone()).collect());
-                for from in self.rooms.copies(node, (rooms[0], MAIN)) {
+                for from in self.rooms.copies(node, door.room()) {
                     out.push(Way {
                         from,
                         need: Need::Always,
@@ -172,7 +181,7 @@ impl Doorways<'_> {
     /// room past it.
     fn keys(&self, d: usize, era: Era) -> Result<Option<Need>> {
         let node = DUNGEONS[d].node.get();
-        let room = self.rooms.node(node, (DOORWAYS[d].rooms[0], MAIN));
+        let room = self.rooms.node(node, DOORWAYS[d].room());
         let boss = DUNGEONS[d].boss.context("a boss door with no boss")?;
         worst::door_need(self.book, self.rooms, boss.get(), &(room, era), self.ctx)
     }
@@ -186,7 +195,7 @@ impl Doorways<'_> {
         let d = way.dungeon();
         let node = DUNGEONS[d].node.get();
         let room = match way {
-            Role::Into(_) => DOORWAYS[d].rooms[0],
+            Role::Into(_) => DOORWAYS[d].room().0,
             Role::OutOf(_) => DOORWAYS[d].hall.0,
         };
         let mut asks = Vec::new();
@@ -196,11 +205,9 @@ impl Doorways<'_> {
         }
         if let Role::OutOf(_) = way {
             asks.push(self.book.inside(node, self.ctx)?);
-            let on = (self
-                .links(d, |r, _| DOORWAYS[d].rooms.contains(&r.file.room))
-                .iter())
-            .map(|(_, l)| self.book.need(&l.expr, self.ctx))
-            .collect::<Result<Vec<_>>>()?;
+            let on = (self.links(d, |r, _| DOORWAYS[d].past(r.file.room)).iter())
+                .map(|(_, l)| self.book.need(&l.expr, self.ctx))
+                .collect::<Result<Vec<_>>>()?;
             asks.push(match on.contains(&Need::Always) {
                 true => Need::Always,
                 false if on.is_empty() => Need::Never,
@@ -378,11 +385,33 @@ mod tests {
         }
     }
 
-    /// Return to Start leads from a boss's room to his dungeon's entrance,
-    /// which asks what being inside asks: a child who came through another
-    /// door doesn't cross the Forest Temple.
+    /// Warp (N64) leads from a boss's room back to the dungeon Link came
+    /// from, never to the boss's own: the Deku Tree's boss door to King
+    /// Dodongo doesn't open Dodongo's Cavern, its rock never blown up.
     #[test]
-    fn the_warp_out_of_a_boss_s_room_asks_his_dungeon_s_inside() {
+    fn the_warp_out_of_a_boss_s_room_never_opens_his_dungeon() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut new_game = swapped(&romfs, 0, DODONGO);
+        new_game.on.insert(settings::RETURN_TO_START.to_string());
+        let world = built(&romfs, &new_game);
+        let place = |node: &str| {
+            let at = |(n, era): &(String, Era)| n == node && *era == Era::Child;
+            world.places.iter().position(at).unwrap()
+        };
+        let boss = DUNGEONS[DODONGO].node.get();
+        let boss = place(&format!("{boss}#{}", rooms(boss)[0]));
+        let seen = world.seen_in(&[boss], &|_| true, &Default::default());
+        let entered = |d: usize| seen[place(DUNGEONS[d].node.get())];
+        assert!(entered(0), "the way back to the Deku Tree's entrance");
+        assert!(!entered(DODONGO), "the warp opened the cavern");
+    }
+
+    /// A door that leads to a boss doesn't lead through his dungeon: a child
+    /// at Phantom Ganon's by another door never crosses the Forest Temple.
+    #[test]
+    fn a_boss_s_room_leads_no_child_through_his_dungeon() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };

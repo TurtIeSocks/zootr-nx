@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, ensure};
 use zootr_hook::dream::DreamSpec;
 use zootr_hook::look::LookSpec;
-use zootr_hook::starts::StartSpec;
 use zootr_hook::{Credit, Spot};
 
 use super::{Hook, Patch, table_writes};
@@ -190,7 +189,8 @@ fn outputs(h: &Hook, mod_dir: &Path, patches: &[Patch]) -> [(PathBuf, Vec<u8>); 
 /// items set as they're found, by name, `spots` the twinned holders whose
 /// drops set a flag as they're taken (GameData holds them, the table
 /// their count), and `look` how the hook sizes an ice trap's shells.
-/// `starts` are Return to Start's places, `dream` the Dream World's checks.
+/// `starts` are Return to Start's places
+/// ([`crate::return_start::seed_bytes`]), `dream` the Dream World's checks.
 #[derive(Default)]
 pub struct SeedTable<'a> {
     pub progressive: progressive::Lines,
@@ -199,7 +199,7 @@ pub struct SeedTable<'a> {
     pub credits: &'a [(String, Credit)],
     pub spots: &'a [Spot],
     pub look: Option<&'a LookSpec>,
-    pub starts: &'a [StartSpec<'a>],
+    pub starts: &'a [u8],
     pub dream: &'a [DreamSpec<'a>],
     /// Link's speed in the Bunny Hood, in percent: 100 leaves it.
     pub bunny_hood: u32,

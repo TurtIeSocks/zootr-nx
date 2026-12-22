@@ -17,10 +17,10 @@
 
 use anyhow::Result;
 use ounce_formats::Byml;
+use zootr_hook::starts::AWAY;
 
-use super::blows::Kind;
 use super::made::{self, Doorway, Side, Way};
-use super::{BLOCK, Block, DUNGEONS, Role, intros, leave};
+use super::{BLOCK, Block, DUNGEONS, Entrances, Kind, Role, Table, blows, intros, leave};
 use crate::checks::{SCALE, placement, triple};
 use crate::known::{actor, field, scene};
 use crate::world::{Era, Exit, node_of};
@@ -180,8 +180,15 @@ pub(super) fn block(way: Role) -> Block {
     })
 }
 
+/// The line dungeon `d`'s boss doorway stands on, as the hook reads it
+/// ([`zootr_hook::starts::Doorway`]). `None` where it has no doorway here.
+pub(crate) fn line(d: usize) -> Option<[f32; 3]> {
+    let Doorway { at, way, .. } = DOORWAYS.get(d)?;
+    Some([way[0], way[1], at[0] * way[0] + at[2] * way[1]])
+}
+
 /// Where Link lands beside `way`'s door.
-pub(super) fn lands(way: Role) -> [f32; 3] {
+pub(crate) fn lands(way: Role) -> [f32; 3] {
     DOORWAYS[way.dungeon()].lands(side(way))
 }
 
@@ -201,9 +208,9 @@ const RUN: usize = 32;
 fn made(way: Role) -> Result<Way<'static>> {
     let (side, doorway) = (side(way), &DOORWAYS[way.dungeon()]);
     let kind = match way {
-        Role::Into(_) => Kind::In,
-        Role::OutOf(_) if doorway.door_out() => Kind::Door,
-        Role::OutOf(_) => Kind::Open,
+        Role::Into(_) => blows::Kind::In,
+        Role::OutOf(_) if doorway.door_out() => blows::Kind::Door,
+        Role::OutOf(_) => blows::Kind::Open,
     };
     Ok(Way {
         doorway,
@@ -213,7 +220,7 @@ fn made(way: Role) -> Result<Way<'static>> {
         hash: BASE + (way.dungeon() * RUN + side.index() * 8) as u64,
         module: made::module(kind.module())?,
         inside: true,
-        circle: kind == Kind::Open,
+        circle: kind == blows::Kind::Open,
         event: leave::EVENT,
     })
 }
@@ -261,6 +268,24 @@ pub fn arrivals(root: &mut Byml) -> Result<()> {
     Ok(())
 }
 
+/// What kind of exit `way`'s door lands beside, with `e`.
+fn leads(table: &Table, e: &Entrances, way: Role) -> Option<Kind> {
+    let id = &table.exit(table.boss(way)?).id;
+    Some(table.exit(table.index(e.target(id))?).kind)
+}
+
+/// Which dungeon's boss door leads to each boss's room with `e`, in
+/// [`DUNGEONS`]' order: [`AWAY`] where an overworld door does.
+pub fn led_from(table: &Table, e: &Entrances) -> [u8; DOORWAYS.len()] {
+    let mut from = [AWAY; DOORWAYS.len()];
+    for door in 0..DOORWAYS.len() {
+        if let Some(Kind::Boss(Role::Into(room))) = leads(table, e, Role::Into(door)) {
+            from[room] = door as u8;
+        }
+    }
+    from
+}
+
 #[cfg(test)]
 pub(super) mod tests {
     use ounce_formats::{BymlDoc, Romfs};
@@ -269,7 +294,7 @@ pub(super) mod tests {
     use crate::checks::{DYNAMIC, GYAML, actors, load_banc, str_field, vec3};
     use crate::entrances::DOOR_ACTOR;
     use crate::entrances::roll::tests::beside;
-    use crate::entrances::{Entrances, Kind, Shuffle, Table, rewrite};
+    use crate::entrances::{Shuffle, rewrite};
     use crate::rng::Rng;
     use crate::start_pos;
 
@@ -298,12 +323,6 @@ pub(super) mod tests {
         }
     }
 
-    /// What kind of exit `way` leads to.
-    fn leads(table: &Table, e: &Entrances, way: Role) -> Kind {
-        let id = &table.exit(table.boss(way).unwrap()).id;
-        table.exit(table.index(e.target(id)).unwrap()).kind
-    }
-
     #[test]
     fn each_boss_door_leads_to_one_boss_room_and_back() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -316,7 +335,7 @@ pub(super) mod tests {
             assert_coupled(&table, &e);
             let mut rooms: Vec<usize> = (0..8)
                 .map(|d| match leads(&table, &e, Role::Into(d)) {
-                    Kind::Boss(Role::Into(room)) => room,
+                    Some(Kind::Boss(Role::Into(room))) => room,
                     other => panic!("seed {seed}: door {d} leads to {other:?}"),
                 })
                 .collect();
@@ -346,17 +365,52 @@ pub(super) mod tests {
         for seed in 0..20 {
             let e = roll(&table, apart, seed);
             for way in ways() {
-                let Kind::Boss(to) = leads(&table, &e, way) else {
+                let Some(Kind::Boss(to)) = leads(&table, &e, way) else {
                     panic!("seed {seed}: {way:?} left the boss doors");
                 };
-                let returns = leads(&table, &e, to.back()) == Kind::Boss(way.back());
+                let returns = leads(&table, &e, to.back()) == Some(Kind::Boss(way.back()));
                 one_way |= !returns;
             }
             let e = roll(&table, mixed, seed);
             assert_coupled(&table, &e);
-            crossed |= ways().any(|w| matches!(leads(&table, &e, w), Kind::Dungeon(_)));
+            crossed |= ways().any(|w| matches!(leads(&table, &e, w), Some(Kind::Dungeon(_))));
         }
         assert!(one_way && crossed);
+    }
+
+    /// Coupled or not, each room is led to by the door that lands in it, and
+    /// one behind an overworld door by none.
+    #[test]
+    fn each_boss_room_knows_the_door_that_leads_there() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let home = led_from(&table, &Entrances::default());
+        assert_eq!(home, [0, 1, 2, 3, 4, 5, 6, 7], "not shuffled");
+        let apart = Shuffle {
+            decoupled: true,
+            ..BOSSES
+        };
+        let mixed = Shuffle {
+            dungeons: crate::settings::DungeonEntrances::On,
+            mixed: true,
+            ..BOSSES
+        };
+        let mut away = false;
+        for seed in 0..20 {
+            for (shuffle, whole) in [(BOSSES, true), (apart, true), (mixed, false)] {
+                let e = roll(&table, shuffle, seed);
+                let led = led_from(&table, &e);
+                away |= led.contains(&AWAY);
+                assert!(!whole || !led.contains(&AWAY), "seed {seed}: {led:?}");
+                for (room, &door) in led.iter().enumerate().filter(|(_, d)| **d != AWAY) {
+                    let to = leads(&table, &e, Role::Into(door.into()));
+                    assert_eq!(to, Some(Kind::Boss(Role::Into(room))), "seed {seed}");
+                }
+            }
+        }
+        assert!(away, "no mixed roll put a boss behind another door");
     }
 
     /// The static map of dungeon `d`.
@@ -400,7 +454,7 @@ pub(super) mod tests {
                 };
                 let door = named(DOOR_ACTOR.get());
                 named(actor::START_POS.get());
-                let Kind::Boss(to) = leads(&table, &e, way) else {
+                let Some(Kind::Boss(to)) = leads(&table, &e, way) else {
                     unreachable!()
                 };
                 let dynamic = door.as_map().unwrap().get(DYNAMIC).unwrap();

@@ -1,7 +1,7 @@
 //! Return to Start in logic: each age's start from anywhere in its era, a
-//! dungeon's entrance from any of its places, from the starts the seed
-//! writes ([`crate::return_start::starts`], with its spawns). No item
-//! needed.
+//! dungeon's entrance from any of its places but its boss's room, from the
+//! starts the seed writes ([`crate::return_start::starts`], with its
+//! spawns). No item needed.
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -78,17 +78,14 @@ impl Build<'_> {
                         words: None,
                     });
                 }
-                From::Map(map) => {
-                    // Another dungeon's door may have led to a boss's room.
-                    // At home he came by this entrance, so it asks nothing
-                    // new. It's asked either way because the AP export keeps
-                    // one set of edges for both.
-                    let boss = DUNGEONS.iter().any(|d| d.node == map && d.boss.is_some());
-                    let inside = match boss {
-                        true => self.book.inside(map, self.ctx)?,
-                        false => Need::Always,
-                    };
+                From::Map(map, _) => {
                     for &(i, era, _, place) in mapped.iter().filter(|(.., of, _)| *of == map) {
+                        // Past a boss doorway the warp goes back to the
+                        // dungeon whose door led there. Its places already
+                        // reach its entrance.
+                        if super::doorways::past(&self.rooms, place) {
+                            continue;
+                        }
                         // A dungeon's copy for an era its entrance lacks.
                         let Ok(lands) = self.lands(&to, era) else {
                             continue;
@@ -96,10 +93,7 @@ impl Build<'_> {
                         edges.push(Edge {
                             from: Some(i),
                             to: lands,
-                            need: match super::doorways::past(&self.rooms, place) {
-                                true => inside.clone(),
-                                false => Need::Always,
-                            },
+                            need: Need::Always,
                             words: None,
                         });
                     }
@@ -257,19 +251,17 @@ mod tests {
             return;
         };
         let world = world(&romfs, &[RETURN_TO_START]);
-        let (book, new_game) = (Book::load().unwrap(), NewGame::default());
         for d in &DUNGEONS {
             let ours = |p: usize| in_map(&world.places[p].0, d.node);
-            // The way back from a boss's room asks what his dungeon does of
-            // Link inside: another dungeon's door may have led there.
-            let inside = book.inside(d.node, &Ctx::new(&new_game)).unwrap();
-            let refused = |node: &str, era| {
+            // The warp from a boss's room is to the dungeon whose door led
+            // there, by its own places.
+            let boss = |node: &str| {
                 let room = node.split_once('#').map(|(_, part)| part.split('~').next());
-                let past = |r: &u32| room == Some(Some(&*r.to_string()));
-                doorways::rooms(d.node).iter().any(past) && !inside.met(&Have::default(), era)
+                let past = |r: &u8| room == Some(Some(&*r.to_string()));
+                doorways::rooms(d.node).iter().any(past)
             };
             for (i, (node, era)) in world.places.iter().enumerate() {
-                if !ours(i) || refused(node, *era) {
+                if !ours(i) || boss(node) {
                     continue;
                 }
                 let entrance = (world.places.iter())
