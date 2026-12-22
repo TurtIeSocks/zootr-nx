@@ -36,6 +36,7 @@ macro_rules! said {
     };
 }
 
+pub mod abilities;
 pub mod act;
 pub mod air;
 pub mod bounds;

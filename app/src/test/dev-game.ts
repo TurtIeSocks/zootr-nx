@@ -1,5 +1,7 @@
 import { vi } from "vitest";
 import type {
+  Abilities,
+  Ability,
   Cell,
   DevNear,
   DevState,
@@ -9,6 +11,7 @@ import type {
   Goal,
   Intent,
   ItemsView,
+  Measured,
   PadButton,
 } from "@/bindings";
 
@@ -200,6 +203,53 @@ export const play = vi.fn((_t: string) => ok(null));
 /** The picked target's build status. */
 export const build = { kind: "current" };
 
+const ability = (
+  id: string,
+  name: string,
+  more: Partial<Ability>,
+): Ability => ({
+  id,
+  name,
+  against: "gap",
+  reach: null,
+  counts: null,
+  drop: null,
+  height: 0,
+  ...more,
+});
+/** What a made-up Link reaches: half as far again grown up. */
+const abilities: Abilities = {
+  child: [
+    ability("jump", "Jump", { reach: 4, counts: 3 }),
+    ability("hook", "Hookshot", { against: "straight", reach: 10, height: 1 }),
+    ability("ledge", "Jump off an edge", { against: "leap" }),
+    ability("dive", "Dive", { against: "water", reach: 3 }),
+  ],
+  adult: [
+    ability("jump", "Jump", { reach: 6, counts: 5 }),
+    ability("hook", "Hookshot", { against: "straight", reach: 10, height: 1 }),
+    ability("ledge", "Jump off an edge", { against: "leap" }),
+    ability("dive", "Dive", { against: "water", reach: 3 }),
+  ],
+};
+/** The measurement as the backend holds it, and the windows told of it. */
+const tape: { now: Measured | null } = { now: null };
+const measuring = new Set<(e: { payload: Measured | null }) => void>();
+/** Changes the measurement, telling every window. */
+export const measure = (now: Measured | null) => {
+  tape.now = now;
+  for (const cb of measuring) cb({ payload: now });
+  return ok(null);
+};
+/** Starts at the origin. */
+export const measureStart = vi.fn(() =>
+  measure({ map: "FakeHill_Child", child: true, from: [0, 0, 0], to: null }),
+);
+/** Stops 3.5 m along. */
+export const measureStop = vi.fn(() =>
+  measure(tape.now && { ...tape.now, to: [3.5, 0, 0] }),
+);
+
 /** What the dev window picks from. */
 export const OPTIONS = {
   places: [
@@ -280,9 +330,20 @@ export const bindings = {
     overlayArranging: () => Promise.resolve(false),
     popOutMenu: () => Promise.resolve({ status: "ok", data: null }),
     overlayPutDown: () => overlayPutDown(),
+    abilities: () => Promise.resolve(abilities),
+    measured: () => Promise.resolve(tape.now),
+    measureStart: () => measureStart(),
+    measureStop: () => measureStop(),
+    measureClear: () => measure(null),
   },
   events: {
     itemsEvent: { listen: () => Promise.resolve(() => {}) },
+    measureChanged: {
+      listen: (cb: (e: { payload: Measured | null }) => void) => {
+        measuring.add(cb);
+        return Promise.resolve(() => measuring.delete(cb));
+      },
+    },
     padPressed: {
       listen: (cb: (e: { payload: { button: PadButton } }) => void) => {
         pads.add(cb);
@@ -308,6 +369,7 @@ export function resetGame() {
   delete saved.goals;
   build.kind = "current";
   held.hookshot = 0;
+  measure(null);
   devNearby.mockImplementation(() => ok([]));
 }
 

@@ -4,6 +4,7 @@ import {
   FlaskConical,
   type LucideIcon,
   MapPin,
+  Ruler,
   Variable,
 } from "lucide-react";
 import { useDev } from "@/stores/dev";
@@ -16,6 +17,7 @@ const ICONS: Record<DevTab, LucideIcon> = {
   actors: Box,
   items: Backpack,
   values: Variable,
+  measure: Ruler,
   tests: FlaskConical,
 };
 

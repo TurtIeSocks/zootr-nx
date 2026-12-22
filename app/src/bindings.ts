@@ -657,6 +657,16 @@ export const commands = {
 	devApply: (name: string) => typedError<Applied, string>(__TAURI_INVOKE("dev_apply", { name })),
 	/**  The goals of every saved test setup that has any, read in one attach. */
 	devGoals: () => typedError<{ [key in string]: Goal[] }, string>(__TAURI_INVOKE("dev_goals")),
+	/**  What each of Link's abilities reaches, at each age. */
+	abilities: () => __TAURI_INVOKE<Abilities>("abilities"),
+	/**  The measurement as it is, for a window that just opened. */
+	measured: () => __TAURI_INVOKE<Measured | null>("measured"),
+	/**  Starts a measurement where Link stands, in place of the last. */
+	measureStart: () => typedError<null, string>(__TAURI_INVOKE("measure_start")),
+	/**  Stops the measurement where Link stands. One refused keeps running. */
+	measureStop: () => typedError<null, string>(__TAURI_INVOKE("measure_stop")),
+	/**  Drops the measurement. */
+	measureClear: () => typedError<null, string>(__TAURI_INVOKE("measure_clear")),
 	/**  The calling window's part of `ui.json`, and the shared part. */
 	uiLoad: () => typedError<UiParts, string>(__TAURI_INVOKE("ui_load")),
 	/**
@@ -679,6 +689,7 @@ export const events = {
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
 	knownEvent: makeEvent<KnownEvent, KnownEvent>("known-event"),
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
+	measureChanged: makeEvent<MeasureChanged, MeasureChanged>("measure-changed"),
 	padPressed: makeEvent<PadPressed, PadPressed>("pad-pressed"),
 	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
 	runsChanged: makeEvent<RunsChanged, RunsChanged>("runs-changed"),
@@ -698,6 +709,28 @@ export const TRACKER_COLUMNS = 12 as const;
 export const TRACKER_MAX_GAP = 24 as const;
 
 /* Types */
+/**  Every ability, in the order the tool lists them. */
+export type Abilities = {
+	child: Ability[],
+	adult: Ability[],
+};
+
+/**  One ability at one age. */
+export type Ability = {
+	/**  Its name in the data files, the same for both ages. */
+	id: string,
+	name: string,
+	against: Against,
+	/**  How far it reaches, in m: `None` until measured. */
+	reach: number | null,
+	/**  How far logic counts on it, in m, where that's less. */
+	counts: number | null,
+	/**  The drop its reach was measured at, in m. */
+	drop: number | null,
+	/**  How high over Link's feet its reach starts, in m. */
+	height: number | null,
+};
+
 /**  One thing the solver's code adds to a check. */
 export type AddedLine = {
 	what: string,
@@ -710,6 +743,26 @@ export type AddedLine = {
 	/**  Where the solver asks for it, under the checkout. */
 	at: At,
 };
+
+/**  What of a measured distance an ability's reach is compared with. */
+export type Against = 
+/**  The flat distance across level ground. */
+"gap" | 
+/**  The flat distance, with at least the ability's `drop` under it. */
+"leap" | 
+/**  The flat distance, whatever the height. */
+"flat" | 
+/**  The way up. */
+"up" | 
+/**  The way down. */
+"down" | 
+/**  The straight line, from `height` over where Link stands. */
+"straight" | 
+/**
+ *  The water's depth or its shore: nothing measured from Link's feet
+ *  says, as he rides under the surface.
+ */
+"water";
 
 /**  The one age that can get a check. */
 export type Age = "Child" | "Adult";
@@ -2326,6 +2379,21 @@ export type MarkLine = {
 	impossible: boolean,
 	why: string,
 	at: At,
+};
+
+/**  The measurement changed: what it is now. */
+export type MeasureChanged = Measured | null;
+
+/**  The distance being measured, or measured. */
+export type Measured = {
+	/**  The map both ends are on, by Banc param name. */
+	map: string,
+	/**  Link's age at the start. */
+	child: boolean,
+	/**  Where it starts: x, y (up), z in m. */
+	from: [(number | null), (number | null), (number | null)],
+	/**  Where it stopped: `None` while it runs. */
+	to: [(number | null), (number | null), (number | null)] | null,
 };
 
 /**

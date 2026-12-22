@@ -164,6 +164,10 @@ pub struct Limit {
     pub value: f32,
     /// The drop a jump's reach was measured at.
     pub drop: Option<f32>,
+    /// The widest gap he still crosses by grabbing the far edge and
+    /// hanging, past `value`, which lands him on top. Only the measuring
+    /// tool reads it.
+    pub hang: Option<f32>,
     pub evidence: Vec<String>,
 }
 
@@ -224,6 +228,12 @@ impl Limits {
                     .all(|l| !l.evidence.is_empty()),
                 "a {age} limit has no evidence"
             );
+            for jump in [&reach.level_jump, &reach.hover].into_iter().flatten() {
+                ensure!(
+                    jump.hang.is_none_or(|h| h > jump.value),
+                    "a {age} jump hangs no further than it lands"
+                );
+            }
             // A leap's arc runs through both jumps: it needs a level jump
             // with some length, and an edge jump further at a real drop.
             if let Some(level) = &reach.level_jump {
@@ -407,6 +417,20 @@ mod tests {
                 .unwrap_err()
                 .to_string()
                 .contains("no drop")
+        );
+    }
+
+    #[test]
+    fn a_hang_no_further_than_the_landing_is_refused() {
+        // A Windows checkout ends lines with CRLF.
+        let text = text().replace("\r\n", "\n");
+        let short = text.replacen("hang = 3.9", "hang = 3.0", 1);
+        assert_ne!(short, text);
+        assert!(
+            Limits::parse(&short, arsenal())
+                .unwrap_err()
+                .to_string()
+                .contains("hangs no further")
         );
     }
 

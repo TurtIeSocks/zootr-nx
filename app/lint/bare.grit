@@ -15,6 +15,7 @@
     `useItems`,
     `useLive`,
     `useMap`,
+    `useMeasure`,
     `useNearby`,
     `useReport`,
     `useRollUndo`,

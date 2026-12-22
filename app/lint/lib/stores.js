@@ -15,6 +15,7 @@ export const STORES = new Set([
   "useItems",
   "useLive",
   "useMap",
+  "useMeasure",
   "useNearby",
   "useReport",
   "useRollUndo",
