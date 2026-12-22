@@ -438,7 +438,13 @@ pub fn delete_zone(dir: &Path, leaf: &str, key: Key) -> Result<Vec<PathBuf>> {
     back.extend(f.exit.iter().map(|e| (&e.origin, "[[exit]]", e.part)));
     back.extend(f.arrival.iter().map(|e| (&e.origin, "[[arrival]]", e.part)));
     for (o, table, _) in (back.into_iter()).filter(|(.., p)| part_of(*p) == key) {
-        edits.change(o, table, vec![], vec!["part", "part-at"]);
+        // An entry of yours says the room: with no part of its own, the
+        // drawn one's under it holds.
+        let (room, drop) = match o.path.ends_with(DRAWN) {
+            true => (vec![], vec!["part", "part-at"]),
+            false => (vec![("part", quote(&MAIN.to_string()))], vec!["part-at"]),
+        };
+        edits.change(o, table, room, drop);
     }
     for g in f.grotto.iter().filter(|g| g.parts.contains(&key)) {
         // With none left, logic would lead its hole nowhere.
@@ -812,6 +818,34 @@ mod tests {
             let lines = vec![format!("hash = {}", c.hash), format!("part = {part}")];
             edits.add(&room.leaf, "checks", "[[check]]", lines);
         });
+    }
+
+    /// A check with an entry of yours over the drawn one leaves the zone
+    /// too.
+    #[test]
+    fn a_check_of_yours_leaves_a_deleted_zone() {
+        needs_names!();
+        let dir = scratch("draw-zone-yours");
+        let book = Book::load_from(&dir).unwrap();
+        let leaf = deku(&book, 0);
+        let room = room_at(&book, &leaf).unwrap();
+        let hash = (room.file.check.iter())
+            .find(|c| c.part.is_none() && !c.own() && c.origin.path.ends_with(DRAWN))
+            .unwrap()
+            .hash;
+        let key = add_zone(&dir, &leaf, "Fake Ledge", Point([1.0, 2.0, 3.0])).unwrap();
+        set_check(&dir, &leaf, hash, MAIN, &Rule::Kind, key).unwrap();
+        let path = dir.join(&leaf).join("checks.toml");
+        let hand = std::fs::read_to_string(&path).unwrap_or_default();
+        let entry = format!(
+            "# Fake note.\n\n[[check]]\nhash = {hash}\nneeds = \"bow\"\nwhy = \"Fake shot\"\n"
+        );
+        std::fs::write(&path, format!("{hand}{entry}")).unwrap();
+        delete_zone(&dir, &leaf, key).unwrap();
+        let book = Book::load_from(&dir).unwrap();
+        let room = room_at(&book, &leaf).unwrap();
+        let c = room.file.check.iter().find(|c| c.hash == hash).unwrap();
+        assert_eq!((part_of(c.part), c.needs.as_str()), (MAIN, "bow"));
     }
 
     /// A grotto of two zones loses the one deleted. Its last is refused.
