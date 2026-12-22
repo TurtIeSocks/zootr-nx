@@ -131,6 +131,7 @@ pub const OPTIONS: &[&str] = &[
     "gold-skulltulas",
     "boss-hearts",
     "dungeon-rewards",
+    crate::settings::LINKS_POCKET,
     "maps-compasses",
     "keys",
     crate::settings::LOCK_DOORS,
@@ -334,7 +335,6 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         ),
     ),
     ("enemy-odds", Later(ENEMY_SHUFFLE)),
-    (crate::settings::LINKS_POCKET, Later(BOSS_REWARDS)),
     (crate::settings::WIN_CONDITION, Later(TRIFORCE_HUNT)),
     (crate::settings::TRIFORCE_PIECES, Later(TRIFORCE_HUNT)),
     (
@@ -405,10 +405,6 @@ const RESOURCE_POOL: &str = "the resource pool";
 /// Difficulty: no rule reads it, so it waits only to be played.
 const DIFFICULTY: &str = "difficulty";
 
-/// Dungeon Rewards' Bosses: the Python world would place them itself, as it
-/// does the maps and compasses a pick pins.
-const BOSS_REWARDS: &str = "boss rewards";
-
 /// Ruto in Jabu-Jabu turns two options on, which the Python world does for a
 /// choice's pick alone.
 const TURNS_ON: &str = "options that turn others on";
@@ -478,7 +474,8 @@ pub fn archipelago_option(id: &str, option: &str) -> Archipelago {
 /// all four. And Dungeon Entrances with Boss Entrances: either lets both
 /// ages beat a boss. And Shuffle Masks with Mask Quest Done, whose masks
 /// then leave the pool. And Dungeon Keys with Ganon's Boss Key: either
-/// frees the castle's boss key chest.
+/// frees the castle's boss key chest. And Dungeon Rewards with Link's
+/// Pocket, whose reward picks are a check only once the rewards move.
 pub const JOINT: &[&[&str]] = &[
     &[
         crate::settings::DUNGEON_ENTRANCES,
@@ -504,6 +501,10 @@ pub const JOINT: &[&[&str]] = &[
     ],
     &["shuffle-masks", crate::presets::MASK_QUEST_DONE],
     &[crate::settings::KEYS, crate::settings::GANONS_BOSS_KEY],
+    &[
+        crate::settings::DUNGEON_REWARDS,
+        crate::settings::LINKS_POCKET,
+    ],
 ];
 
 /// Choice options the world leaves out, each as setting id, option, a
@@ -517,13 +518,6 @@ const HELD: &[(&str, &str, &str, &str)] = &[
         "shuffled",
         " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
         ENEMY_SHUFFLE,
-    ),
-    // The world would have to place the nine before AP's fill.
-    (
-        crate::settings::DUNGEON_REWARDS,
-        "bosses",
-        " With Bosses the nine are shuffled among the eight bosses and Rauru.",
-        BOSS_REWARDS,
     ),
     (
         crate::settings::BRIDGE,

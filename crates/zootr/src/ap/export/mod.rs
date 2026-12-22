@@ -13,6 +13,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail, ensure};
+use oot_api::Check;
 use ounce_formats::{Romfs, par_map};
 use serde_json::{Value, json};
 
@@ -23,6 +24,7 @@ use super::seed::{
 };
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
+use crate::boss_rewards;
 use crate::checks::ItemCheck;
 use crate::entrances::{Shuffle, Table};
 use crate::fill;
@@ -184,6 +186,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         "events": events,
         "goal": VICTORY,
         "copies": copies(&names)?,
+        "rewards": rewards(&names)?,
         // Each priced check's sale, which each player's world rolls.
         "priced": super::priced::table(&slots, &seeds),
         // What each dedicated hint asks the multiworld where it waits.
@@ -500,6 +503,35 @@ fn copies(names: &Namer) -> Result<BTreeMap<&'static str, &'static str>> {
             Ok((names.item(&copy)?, names::area(dungeon)?))
         })
         .collect()
+}
+
+/// The nine dungeon rewards by name, the nine checks that give them with
+/// the ninth of them (Rauru's), and Link's Pocket with the rewards each of
+/// its picks takes: what the world places ahead of AP's fill.
+fn rewards(names: &Namer) -> Result<Value> {
+    let named = |items: Vec<&str>| -> Result<Vec<&'static str>> {
+        items.into_iter().map(|i| names.item(i)).collect()
+    };
+    let givers: Vec<&str> = (boss_rewards::givers())
+        .map(|g| names.location(g.hash()))
+        .collect::<Result<_>>()?;
+    let picks: BTreeMap<&str, Vec<&str>> = boss_rewards::POCKET_PICKS
+        .iter()
+        .map(|(word, takes)| {
+            let pick = word.split_once('=').context("a pick's word")?.1;
+            Ok((
+                pick,
+                named(boss_rewards::items().filter(|i| takes(i)).collect())?,
+            ))
+        })
+        .collect::<Result<_>>()?;
+    Ok(json!({
+        "items": named(boss_rewards::items().collect())?,
+        "givers": givers,
+        "ninth": names.location(boss_rewards::NINTH.hash())?,
+        "pocket": names.location(Check::LinksPocket.hash())?,
+        "picks": picks,
+    }))
 }
 
 #[cfg(test)]

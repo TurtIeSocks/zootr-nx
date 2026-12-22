@@ -13,6 +13,30 @@ use crate::settings::{
 };
 use crate::shuffle::Placement;
 
+/// The one of the nine checks that takes any item once Link's Pocket holds a
+/// reward.
+pub(crate) const NINTH: Check = Check::MarketGiftFromRauru;
+
+/// Whether a pick takes an item.
+type Takes = fn(&str) -> bool;
+
+/// Link's Pocket's picks of a reward, each with the items it takes.
+pub(crate) const POCKET_PICKS: [(&str, Takes); 3] = [
+    (POCKET_REWARD, is_reward),
+    (POCKET_STONE, is_stone),
+    (POCKET_MEDALLION, |item| is_reward(item) && !is_stone(item)),
+];
+
+/// The gifts of the nine: the eight bosses' and Rauru's.
+pub(crate) fn givers() -> impl Iterator<Item = &'static Gift> {
+    GIFTS.iter().filter(|g| is_one(g))
+}
+
+/// The nine rewards.
+pub(crate) fn items() -> impl Iterator<Item = &'static str> {
+    givers().map(|g| g.item.get())
+}
+
 /// Whether `gift` is one of the nine: a boss's, or Rauru's.
 fn is_one(gift: &Gift) -> bool {
     gift.setting == Some(REWARDS_ANYWHERE)
@@ -25,7 +49,7 @@ fn gives(check: &ItemCheck) -> bool {
 
 /// Whether `item` is a Spiritual Stone or a medallion.
 pub(crate) fn is_reward(item: &str) -> bool {
-    GIFTS.iter().any(|g| is_one(g) && *g.item == *item)
+    items().any(|i| i == item)
 }
 
 fn is_stone(item: &str) -> bool {
@@ -38,9 +62,7 @@ fn is_stone(item: &str) -> bool {
 /// `new_game` deals them among their own givers. Rauru's is the ninth, so it
 /// takes any item once one is `pocketed`.
 pub(crate) fn seats(check: &ItemCheck, new_game: &NewGame, pocketed: bool) -> bool {
-    new_game.on.contains(REWARDS_ON_BOSSES)
-        && gives(check)
-        && !(pocketed && Check::MarketGiftFromRauru == check.hash)
+    new_game.on.contains(REWARDS_ON_BOSSES) && gives(check) && !(pocketed && NINTH == check.hash)
 }
 
 /// Link's Pocket out of `free`, with a reward out of `items` of the kind
@@ -52,13 +74,8 @@ pub(crate) fn pocket<'a>(
     new_game: &NewGame,
     rng: &mut Rng,
 ) -> Option<Placement<'a>> {
-    let on = |pick: &str| new_game.on.contains(pick);
-    let picked = |item: &str| {
-        is_reward(item)
-            && (on(POCKET_REWARD)
-                || (on(POCKET_STONE) && is_stone(item))
-                || (on(POCKET_MEDALLION) && !is_stone(item)))
-    };
+    let picks = || (POCKET_PICKS.iter()).filter(|(pick, _)| new_game.on.contains(*pick));
+    let picked = |item: &str| picks().any(|(_, takes)| takes(item));
     let at = (free.iter())
         .position(|c| Check::LinksPocket == c.hash && !new_game.excluded.contains(&c.hash))?;
     let fits: Vec<usize> = (0..items.len()).filter(|&i| picked(items[i])).collect();

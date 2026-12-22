@@ -1035,6 +1035,13 @@
       "mixed"
     ],
     "king-zora-moved": "toggle",
+    "links-pocket": [
+      "off",
+      "stone-or-medallion",
+      "stone",
+      "medallion",
+      "anything"
+    ],
     "lock-overworld-doors": "toggle",
     "logic": [
       "glitchless",
