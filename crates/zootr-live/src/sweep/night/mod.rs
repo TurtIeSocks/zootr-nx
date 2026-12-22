@@ -468,8 +468,12 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
     pub(super) fn start(&mut self) -> Result<Live> {
         self.stop();
         let save = match &self.pristine {
-            Some(p) => Some(boot::prepare(&Start::Save(p.clone()), "sweep")?),
-            None if self.fresh => Some(boot::prepare(&Start::New, "sweep")?),
+            Some(p) => Some(boot::prepare(
+                &Start::Save(p.clone()),
+                &boot::SWEEPS,
+                "sweep",
+            )?),
+            None if self.fresh => Some(boot::prepare(&Start::New, &boot::SWEEPS, "sweep")?),
             None => None,
         };
         let live = self.boot(save)?;
@@ -487,7 +491,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
     pub(super) fn resume(&mut self, live: &Live) -> Result<Live> {
         let from = (live.save.clone()).context("the game's save folder isn't known")?;
         self.stop();
-        let save = boot::prepare(&Start::Save(from), "sweep")?;
+        let save = boot::prepare(&Start::Save(from), &boot::SWEEPS, "sweep")?;
         self.boot(Some(save))
     }
 
