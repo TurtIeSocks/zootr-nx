@@ -11,6 +11,7 @@ use std::sync::Arc;
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Romfs, files_with_suffix, par_batches, par_map};
 
+use crate::filler::Filler;
 use crate::known::{Name, actor, field};
 use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
@@ -63,6 +64,8 @@ pub struct ItemCheck {
     /// its substitute when it checks for something else, as the Gerudo
     /// Training Ground's arrow chests do with a Red Rupee stand-in.
     pub item: String,
+    /// What chose `item`, when the game puts nothing the pool can hold here.
+    pub filler: Option<Filler>,
     /// Event played on opening, when the holder names one.
     pub get_event: Option<String>,
     /// Dropped instead when Link already has `Drop__CheckActor`.
@@ -299,6 +302,7 @@ fn read_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
                 hash: hash_of(actor).context("actor without Hash")?,
                 holder: holder.to_owned(),
                 item: item.to_owned(),
+                filler: None,
                 get_event: str_field(dynamic, GET_EVENT).map(str::to_owned),
                 substitute: substitute.map(str::to_owned),
                 presence: presence_of(actor),

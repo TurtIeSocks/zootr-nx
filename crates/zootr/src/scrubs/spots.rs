@@ -7,6 +7,7 @@ use oot_api::{Check, Placement};
 
 use super::{FLOW, HOLDER};
 use crate::checks::{Drop, ItemCheck};
+use crate::filler::Filler;
 use crate::flows;
 use crate::gifts;
 use crate::known::{Name, actor, flag, flow, item};
@@ -280,7 +281,10 @@ impl Scrub {
 pub fn checks() -> Vec<ItemCheck> {
     SCRUBS
         .iter()
-        .map(|s| gifts::check(flows::rel(FLOW), s.area, s.hash(), s.holder(), s.item))
+        .map(|s| ItemCheck {
+            filler: (s.item == RED).then_some(Filler::Refills),
+            ..gifts::check(flows::rel(FLOW), s.area, s.hash(), s.holder(), s.item)
+        })
         .collect()
 }
 

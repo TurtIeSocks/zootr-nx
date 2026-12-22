@@ -15,6 +15,7 @@ use ounce_formats::{ActorPack, Byml, Romfs};
 use crate::checks::{
     DYNAMIC, GYAML, ItemCheck, actors, area_of, bancs, hash_of, is_child, room_of, str_field,
 };
+use crate::filler::Filler;
 use crate::gifts;
 use crate::known::{Name, actor, field, flow};
 use crate::per_dump::PerDump;
@@ -167,6 +168,7 @@ pub fn checks(signs: &[Sign]) -> Vec<ItemCheck> {
     (signs.iter())
         .map(|s| ItemCheck {
             room: s.room,
+            filler: Some(Filler::Signs),
             ..gifts::check(
                 s.file.clone(),
                 area_of(&s.file),

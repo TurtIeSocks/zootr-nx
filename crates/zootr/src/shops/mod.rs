@@ -23,6 +23,7 @@ use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs};
 use zootr_hook::Cursor;
 
 use crate::checks::{Drop, GYAML, ItemCheck, actors, bancs, dist, hash_of, str_field, vec3};
+use crate::filler::Filler;
 use crate::gifts;
 use crate::known::{Name, actor, field, flag};
 use crate::per_dump::PerDump;
@@ -371,7 +372,10 @@ fn goods_index(actor: &Byml) -> i32 {
 /// The first `count` slots of each shop, as checks.
 pub fn checks(slots: &[Slot], counts: Counts) -> Vec<ItemCheck> {
     sold::checks(slots, counts)
-        .map(|s| gifts::check(FILE.into(), &s.area, s.hash(), s.holder(), s.vanilla()))
+        .map(|s| ItemCheck {
+            filler: (*goods::REFILL == *s.vanilla()).then_some(Filler::Refills),
+            ..gifts::check(FILE.into(), &s.area, s.hash(), s.holder(), s.vanilla())
+        })
         .collect()
 }
 

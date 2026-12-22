@@ -276,6 +276,7 @@ mod tests {
             hash: 1,
             holder: holder.to_owned(),
             item: String::new(),
+            filler: None,
             get_event: None,
             substitute: None,
             presence: None,

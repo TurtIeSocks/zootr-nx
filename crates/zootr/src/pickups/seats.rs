@@ -19,6 +19,7 @@ use ounce_formats::Byml;
 
 use super::{GYAML, Kind, moved};
 use crate::checks::{self, DYNAMIC, Drop, ItemCheck, hash_of};
+use crate::filler::Filler;
 use crate::known::{actor, field};
 use crate::shows::{copy_hash, rehash};
 
@@ -30,6 +31,7 @@ pub const BOULDERS: Kind = Kind {
         actor::OBJ_GORON_BROKEN_ROCK_A_01,
     ],
     item: Some(actor::OBJ_RUPEE_GREEN),
+    filler: Some(Filler::Rocks),
     field: GYAML,
     needs: Some("smash"),
     named: None,
@@ -41,6 +43,7 @@ pub const BOULDERS: Kind = Kind {
 pub const RED_BOULDERS: Kind = Kind {
     actors: &[actor::OBJ_BROKEN_ROCK_A_02],
     item: Some(actor::OBJ_RUPEE_GREEN),
+    filler: Some(Filler::Rocks),
     field: GYAML,
     needs: Some("hammer"),
     named: None,
@@ -52,6 +55,7 @@ pub const RED_BOULDERS: Kind = Kind {
 pub const SILVER_ROCKS: Kind = Kind {
     actors: &[actor::OBJ_LIFT_ROCK_B_01],
     item: Some(actor::OBJ_RUPEE_GREEN),
+    filler: Some(Filler::Rocks),
     field: GYAML,
     needs: Some("silver-gauntlets"),
     named: None,

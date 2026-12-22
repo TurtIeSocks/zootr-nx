@@ -648,6 +648,7 @@ fn census(romfs: &Romfs, breakable: &BTreeSet<String>) -> Result<Vec<ItemCheck>>
                     hash,
                     holder: holder.to_owned(),
                     item: String::new(),
+                    filler: None,
                     get_event: None,
                     substitute: None,
                     presence: crate::world::presence_of(actor),

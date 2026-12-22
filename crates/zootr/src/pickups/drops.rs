@@ -36,11 +36,14 @@ pub fn pickup_for(item: &str, dropped: bool) -> Option<String> {
     (!dropped || !PLACED_ONLY.iter().any(|p| **p == *pickup)).then_some(pickup)
 }
 
+/// What a holder with no set drop brings to the pool, as Ship does.
+pub(super) const FILLER: &Name = actor::OBJ_HEART;
+
 /// What a holder placed without a fixed drop brings to the pool: what its
 /// drop table always gives, Deku seeds in a child's file or arrows in an
-/// adult's for a range weapon table, and a Recovery Heart for the rest (a
-/// table picking what Link is lowest on, or none), as Ship does.
-pub(super) fn own_drop(table: Option<&str>, file: &str) -> &'static Name {
+/// adult's for a range weapon table. `None` for the rest (a table picking
+/// what Link is lowest on, or no table): those bring a [`FILLER`].
+pub(super) fn own_drop(table: Option<&str>, file: &str) -> Option<&'static Name> {
     const ALWAYS: [(&Name, &Name); 6] = [
         (fields::DROP_TABLE_OBJ_HEART, actor::OBJ_HEART),
         (
@@ -56,17 +59,17 @@ pub(super) fn own_drop(table: Option<&str>, file: &str) -> &'static Name {
         fields::DROP_TABLE_RANGE_WEAPON_01,
         fields::DROP_TABLE_RANGE_WEAPON_02,
     ];
-    let Some(table) = table else {
-        return actor::OBJ_HEART;
-    };
+    let table = table?;
     if let Some((_, item)) = ALWAYS.iter().find(|(t, _)| **t == *table) {
-        return item;
+        return Some(item);
     }
-    match RANGE.iter().any(|t| **t == *table) {
-        true if child_file(file) => actor::OBJ_DEKU_SEED,
-        true => actor::OBJ_ARROW_BUNDLE_SMALL,
-        false => actor::OBJ_HEART,
-    }
+    RANGE
+        .iter()
+        .any(|t| **t == *table)
+        .then(|| match child_file(file) {
+            true => actor::OBJ_DEKU_SEED,
+            false => actor::OBJ_ARROW_BUNDLE_SMALL,
+        })
 }
 
 /// The dungeons only a child plays, whose files name no age.
@@ -126,16 +129,16 @@ mod tests {
         let file = |map: &Name| format!("Banc/X/{}_Dynamic.bcett.byml.zs", map.get());
         let (child, adult) = (file(map::GORON_CITY_CHILD), file(map::FOREST_TEMPLE));
         let stick = Some(field::DROP_TABLE_OBJ_DEKU_STICK.get());
-        assert_eq!(own_drop(stick, &adult), actor::OBJ_DEKU_STICK);
+        assert_eq!(own_drop(stick, &adult), Some(actor::OBJ_DEKU_STICK));
         let range = Some(field::DROP_TABLE_RANGE_WEAPON_02.get());
-        assert_eq!(own_drop(range, &child), actor::OBJ_DEKU_SEED);
-        assert_eq!(own_drop(range, &adult), actor::OBJ_ARROW_BUNDLE_SMALL);
+        assert_eq!(own_drop(range, &child), Some(actor::OBJ_DEKU_SEED));
+        assert_eq!(own_drop(range, &adult), Some(actor::OBJ_ARROW_BUNDLE_SMALL));
         // A child's dungeon names no age.
         assert_eq!(
             own_drop(range, &file(map::DODONGO_CAVERN)),
-            actor::OBJ_DEKU_SEED
+            Some(actor::OBJ_DEKU_SEED)
         );
-        assert_eq!(own_drop(Some("Drop_FakeSupply"), &child), actor::OBJ_HEART);
-        assert_eq!(own_drop(None, &child), actor::OBJ_HEART);
+        assert_eq!(own_drop(Some("Drop_FakeSupply"), &child), None);
+        assert_eq!(own_drop(None, &child), None);
     }
 }

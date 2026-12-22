@@ -65,6 +65,7 @@ pub mod entrances;
 pub mod events;
 pub mod fairies;
 pub mod fill;
+pub mod filler;
 pub mod fish;
 mod fishing;
 pub mod flagmap;
