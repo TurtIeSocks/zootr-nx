@@ -3,13 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { SearchInput } from "@/components/search-input";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
+import { typing } from "@/lib/typing";
 import { useUi } from "@/stores/ui";
-
-/** Whether a key press types into a field, where "/" is only a slash. */
-const typing = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 /** The search over areas and check names: a button by the help until a
  * click or "/" opens it, so it doesn't sit under the window's own search.
@@ -24,7 +19,7 @@ export function Query() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (typing(e.target)) return;
+      if (typing(e)) return;
       e.preventDefault();
       setOpened(true);
       input.current?.focus();

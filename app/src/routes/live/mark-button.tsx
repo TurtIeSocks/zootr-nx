@@ -1,7 +1,6 @@
 import { Flag } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { GhostButton } from "@/components/buttons/ghost";
-import { typing } from "@/components/log-view/keys";
 import { RequestError } from "@/components/request-error";
 import { Tip } from "@/components/tip";
 import { Input } from "@/components/ui/input";
@@ -12,6 +11,7 @@ import {
 } from "@/components/ui/popover";
 import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
+import { typing } from "@/lib/typing";
 import { mark, useLive } from "@/stores/live";
 
 /** Marks the log with what happened, from a popover that M also opens.

@@ -1,11 +1,6 @@
 import { useEffect } from "react";
 import type { createLog } from "@/components/log-view/use-selection";
-
-/** Whether a key press belongs to a field rather than the page. */
-export const typing = (e: KeyboardEvent) =>
-  e.target instanceof HTMLElement &&
-  (e.target.isContentEditable ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
+import { typing } from "@/lib/typing";
 
 /** ⌘C copies the selection, ⌘A selects every line shown, Esc clears,
  * outside any field. */

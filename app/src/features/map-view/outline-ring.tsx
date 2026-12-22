@@ -7,13 +7,8 @@ import {
 } from "@/features/map-view/outline-draft";
 import { toWorld } from "@/features/map-view/use-zoom";
 import type { Box } from "@/lib/map/levels";
+import { typing } from "@/lib/typing";
 import { useShell } from "@/stores/shell";
-
-/** Whether a key press belongs to a field, not the map. */
-const typing = (e: KeyboardEvent) =>
-  e.target instanceof HTMLElement &&
-  (e.target.isContentEditable ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
 
 /** The draft on the map: the surface its corners are clicked on, its
  * ring and its corners. Backspace drops the last corner and Escape the
