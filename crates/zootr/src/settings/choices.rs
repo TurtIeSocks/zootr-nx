@@ -363,6 +363,24 @@ impl Frogs {
     }
 }
 
+/// Where the three stones and six medallions are.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+pub enum DungeonRewards {
+    /// With the giver the game has for each.
+    #[default]
+    Vanilla,
+    /// Shuffled among the eight bosses and Rauru.
+    Bosses,
+    /// Each at any check.
+    Anywhere,
+}
+
+impl DungeonRewards {
+    pub(super) fn label(self) -> &'static str {
+        ["Vanilla", "Bosses", "Anywhere"][self as usize]
+    }
+}
+
 /// Whether the bean seller's first sale is a check.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
 pub enum Beans {

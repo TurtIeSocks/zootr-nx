@@ -93,7 +93,7 @@ pub fn of(c: &ItemCheck) -> CheckKind {
     if let Some(g) = gifts::of(c) {
         return match g.setting {
             Some(settings::SONGS) => CheckKind::Song,
-            Some(settings::DUNGEON_REWARDS) => CheckKind::Reward,
+            Some(settings::REWARDS_ANYWHERE) => CheckKind::Reward,
             _ => CheckKind::Gift,
         };
     }

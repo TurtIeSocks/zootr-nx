@@ -1439,7 +1439,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -1559,7 +1559,7 @@
       "name": "Spirit Temple 3F Twinrova",
       "unprovable": false,
       "when": {
-        "setting": "dungeon-rewards"
+        "setting": "dungeon-rewards=anywhere"
       }
     },
     {
@@ -2043,10 +2043,10 @@
           "rule": {
             "any": [
               {
-                "ref": 271
+                "ref": 282
               },
               {
-                "ref": 271
+                "ref": 282
               }
             ]
           }
@@ -2420,7 +2420,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 313
+            "ref": 312
           }
         }
       ],
@@ -3833,7 +3833,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 334
+                "ref": 333
               },
               {
                 "any": [
@@ -4127,7 +4127,7 @@
         {
           "place": "gerudo-fortress-room-01ax-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -4330,7 +4330,7 @@
         {
           "place": "ice-cavern-room-06-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         }
       ],
@@ -4490,7 +4490,7 @@
         {
           "place": "gerudo-fortress-room-01e-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -4555,7 +4555,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -4689,7 +4689,7 @@
       "name": "Jabu 2F Barinade",
       "unprovable": false,
       "when": {
-        "setting": "dungeon-rewards"
+        "setting": "dungeon-rewards=anywhere"
       }
     },
     {
@@ -5254,7 +5254,7 @@
           "rule": {
             "all": [
               {
-                "ref": 318
+                "ref": 317
               },
               {
                 "any": [
@@ -5459,8 +5459,7 @@
           "rule": {
             "count": 1,
             "items": [
-              "Magic Bean",
-              "Magic Beans"
+              "Bean in soil 14429198438059673734"
             ]
           }
         }
@@ -5479,7 +5478,7 @@
         {
           "place": "gerudo-fortress-room-01e-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -5719,10 +5718,10 @@
           "rule": {
             "any": [
               {
-                "ref": 312
+                "ref": 338
               },
               {
-                "ref": 312
+                "ref": 338
               }
             ]
           }
@@ -6185,7 +6184,7 @@
         {
           "place": "gerudo-fortress-room-01e-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -6416,7 +6415,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -6763,7 +6762,7 @@
         {
           "place": "graveyard-child",
           "rule": {
-            "ref": 325
+            "ref": 324
           }
         }
       ],
@@ -7519,7 +7518,7 @@
         {
           "place": "gerudo-fortress-room-01e-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -8041,8 +8040,7 @@
           "rule": {
             "count": 1,
             "items": [
-              "Magic Bean",
-              "Magic Beans"
+              "Bean in soil 14429198438059673734"
             ]
           }
         }
@@ -8063,7 +8061,7 @@
           "rule": {
             "all": [
               {
-                "ref": 330
+                "ref": 329
               },
               {
                 "ref": 985
@@ -9038,7 +9036,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 317
+            "ref": 316
           }
         }
       ],
@@ -10098,7 +10096,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -10166,7 +10164,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -10787,8 +10785,7 @@
           "rule": {
             "count": 1,
             "items": [
-              "Magic Bean",
-              "Magic Beans"
+              "Bean in soil 14429198438059673734"
             ]
           }
         }
@@ -11280,7 +11277,7 @@
         {
           "place": "kokiri-forest-adult",
           "rule": {
-            "ref": 316
+            "ref": 315
           }
         }
       ],
@@ -11350,7 +11347,7 @@
                     ]
                   },
                   {
-                    "ref": 682
+                    "ref": 681
                   },
                   {
                     "all": [
@@ -12073,7 +12070,7 @@
         {
           "place": "death-mountain-trail-child",
           "rule": {
-            "ref": 326
+            "ref": 325
           }
         }
       ],
@@ -12187,7 +12184,7 @@
         {
           "place": "gerudo-fortress-room-01e-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -12915,7 +12912,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -13048,7 +13045,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -13176,7 +13173,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 317
+            "ref": 316
           }
         }
       ],
@@ -13727,7 +13724,7 @@
               {
                 "all": [
                   {
-                    "ref": 282
+                    "ref": 281
                   },
                   {
                     "ref": 967
@@ -14926,7 +14923,7 @@
         {
           "place": "ganons-castle-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         }
       ],
@@ -16088,8 +16085,7 @@
           "rule": {
             "count": 1,
             "items": [
-              "Magic Bean",
-              "Magic Beans"
+              "Bean in soil 14429198438059673734"
             ]
           }
         }
@@ -16343,7 +16339,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -16490,7 +16486,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -17066,7 +17062,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 315
+            "ref": 314
           }
         }
       ],
@@ -17424,7 +17420,7 @@
         {
           "place": "death-mountain-crater-room-01b-adult",
           "rule": {
-            "ref": 322
+            "ref": 321
           }
         }
       ],
@@ -17550,7 +17546,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -18624,7 +18620,7 @@
         {
           "place": "kokiri-forest-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         }
       ],
@@ -18794,7 +18790,7 @@
         {
           "place": "ice-cavern-room-03-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         }
       ],
@@ -19039,7 +19035,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 334
+                "ref": 333
               },
               {
                 "any": [
@@ -19325,7 +19321,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -19469,7 +19465,7 @@
         {
           "place": "hyrule-field-room-01cx-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         }
       ],
@@ -19651,7 +19647,7 @@
         {
           "place": "gerudo-valley-room-02c-child",
           "rule": {
-            "ref": 321
+            "ref": 320
           }
         }
       ],
@@ -20231,7 +20227,7 @@
         {
           "place": "gerudo-fortress-room-01e-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -20965,7 +20961,7 @@
       "name": "Deku Tree B2 Queen Gohma",
       "unprovable": false,
       "when": {
-        "setting": "dungeon-rewards"
+        "setting": "dungeon-rewards=anywhere"
       }
     },
     {
@@ -21262,7 +21258,7 @@
         {
           "place": "market-room-02af-child",
           "rule": {
-            "ref": 327
+            "ref": 326
           }
         }
       ],
@@ -21583,7 +21579,7 @@
                 ]
               },
               {
-                "ref": 682
+                "ref": 681
               },
               {
                 "all": [
@@ -22500,7 +22496,7 @@
         {
           "place": "gerudo-fortress-room-01e-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -22665,7 +22661,7 @@
         {
           "place": "market-room-02af-child",
           "rule": {
-            "ref": 327
+            "ref": 326
           }
         }
       ],
@@ -23851,7 +23847,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 334
+                "ref": 333
               },
               {
                 "any": [
@@ -23982,7 +23978,7 @@
       "name": "Shadow Temple B4 Bongo Bongo",
       "unprovable": false,
       "when": {
-        "setting": "dungeon-rewards"
+        "setting": "dungeon-rewards=anywhere"
       }
     },
     {
@@ -24281,8 +24277,7 @@
           "rule": {
             "count": 1,
             "items": [
-              "Magic Bean",
-              "Magic Beans"
+              "Bean in soil 14429198438059673734"
             ]
           }
         }
@@ -24788,7 +24783,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 334
+                "ref": 333
               },
               {
                 "any": [
@@ -25005,7 +25000,7 @@
         {
           "place": "zora-river-room-01d-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         }
       ],
@@ -26536,7 +26531,7 @@
         {
           "place": "market-room-02af-child",
           "rule": {
-            "ref": 327
+            "ref": 326
           }
         }
       ],
@@ -26554,7 +26549,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -27033,7 +27028,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 334
+                "ref": 333
               },
               {
                 "any": [
@@ -27124,7 +27119,7 @@
           "rule": {
             "all": [
               {
-                "ref": 330
+                "ref": 329
               },
               {
                 "ref": 1080
@@ -27993,7 +27988,7 @@
         {
           "place": "gerudo-fortress-room-01ax-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -28490,7 +28485,7 @@
         {
           "place": "zora-river-room-01d-adult",
           "rule": {
-            "ref": 324
+            "ref": 323
           }
         }
       ],
@@ -28530,7 +28525,7 @@
                 ]
               },
               {
-                "ref": 682
+                "ref": 681
               },
               {
                 "all": [
@@ -28625,7 +28620,7 @@
                 ]
               },
               {
-                "ref": 682
+                "ref": 681
               },
               {
                 "all": [
@@ -29027,7 +29022,7 @@
         {
           "place": "zora-river-room-01f-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         }
       ],
@@ -29862,7 +29857,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -30577,7 +30572,7 @@
         {
           "place": "death-mountain-crater-room-02b-child",
           "rule": {
-            "ref": 322
+            "ref": 321
           }
         }
       ],
@@ -30839,7 +30834,7 @@
         {
           "place": "gerudo-valley-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         }
       ],
@@ -31627,7 +31622,7 @@
         {
           "place": "death-mountain-trail-adult",
           "rule": {
-            "ref": 326
+            "ref": 325
           }
         }
       ],
@@ -33250,7 +33245,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 334
+                "ref": 333
               },
               {
                 "any": [
@@ -33447,7 +33442,7 @@
         {
           "place": "gerudo-valley-room-01c-adult",
           "rule": {
-            "ref": 321
+            "ref": 320
           }
         }
       ],
@@ -33986,7 +33981,7 @@
         {
           "place": "graveyard-adult",
           "rule": {
-            "ref": 325
+            "ref": 324
           }
         }
       ],
@@ -34692,7 +34687,7 @@
         {
           "place": "desert-colossus-child",
           "rule": {
-            "ref": 323
+            "ref": 322
           }
         }
       ],
@@ -35925,7 +35920,7 @@
         {
           "place": "gerudo-fortress-room-01ax-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -36440,13 +36435,13 @@
         {
           "place": "gerudo-valley-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         },
         {
           "place": "gerudo-valley-room-01z-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         }
       ],
@@ -36862,7 +36857,7 @@
         {
           "place": "zora-river-room-02d-child",
           "rule": {
-            "ref": 324
+            "ref": 323
           }
         }
       ],
@@ -37511,7 +37506,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -37689,7 +37684,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -38349,7 +38344,7 @@
         {
           "place": "desert-colossus-adult",
           "rule": {
-            "ref": 323
+            "ref": 322
           }
         }
       ],
@@ -38428,19 +38423,19 @@
         {
           "place": "sacred-forest-meadow-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         },
         {
           "place": "sacred-forest-meadow-room-01b-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         },
         {
           "place": "sacred-forest-meadow-room-01n-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         }
       ],
@@ -38563,8 +38558,7 @@
           "rule": {
             "count": 1,
             "items": [
-              "Magic Bean",
-              "Magic Beans"
+              "Bean in soil 14429198438059673734"
             ]
           }
         }
@@ -39119,7 +39113,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -39218,7 +39212,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -39297,7 +39291,7 @@
         {
           "place": "ice-cavern-room-08-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         }
       ],
@@ -39958,7 +39952,7 @@
         {
           "place": "zora-fountain-room-01d-adult",
           "rule": {
-            "ref": 318
+            "ref": 317
           }
         }
       ],
@@ -40291,7 +40285,7 @@
           "rule": {
             "all": [
               {
-                "ref": 330
+                "ref": 329
               },
               {
                 "ref": 978
@@ -40970,7 +40964,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 334
+                "ref": 333
               },
               {
                 "any": [
@@ -41004,7 +40998,7 @@
         {
           "place": "kokiri-forest-child",
           "rule": {
-            "ref": 316
+            "ref": 315
           }
         }
       ],
@@ -41279,7 +41273,7 @@
           "rule": {
             "all": [
               {
-                "ref": 330
+                "ref": 329
               },
               {
                 "ref": 982
@@ -41435,7 +41429,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -41480,7 +41474,7 @@
       "name": "Fire Temple 1F Volvagia",
       "unprovable": false,
       "when": {
-        "setting": "dungeon-rewards"
+        "setting": "dungeon-rewards=anywhere"
       }
     },
     {
@@ -41759,7 +41753,7 @@
       "name": "Market Gift from Rauru",
       "unprovable": false,
       "when": {
-        "setting": "dungeon-rewards"
+        "setting": "dungeon-rewards=anywhere"
       }
     },
     {
@@ -42474,7 +42468,7 @@
       "name": "Water Temple 3F Morpha",
       "unprovable": false,
       "when": {
-        "setting": "dungeon-rewards"
+        "setting": "dungeon-rewards=anywhere"
       }
     },
     {
@@ -42732,7 +42726,7 @@
         {
           "place": "lost-woods-room-01c-adult",
           "rule": {
-            "ref": 313
+            "ref": 312
           }
         }
       ],
@@ -43045,7 +43039,7 @@
         {
           "place": "gerudo-fortress-room-01e-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -43890,7 +43884,7 @@
         {
           "place": "gerudo-fortress-room-01ax-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -44648,7 +44642,7 @@
         {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
-            "ref": 680
+            "ref": 684
           }
         }
       ],
@@ -44743,7 +44737,7 @@
       "name": "Forest Temple B2 Phantom Ganon",
       "unprovable": false,
       "when": {
-        "setting": "dungeon-rewards"
+        "setting": "dungeon-rewards=anywhere"
       }
     },
     {
@@ -46206,7 +46200,7 @@
       "name": "Dodongos Cavern 1F King Dodongo",
       "unprovable": false,
       "when": {
-        "setting": "dungeon-rewards"
+        "setting": "dungeon-rewards=anywhere"
       }
     },
     {
@@ -46511,7 +46505,7 @@
         {
           "place": "lost-woods-child",
           "rule": {
-            "ref": 315
+            "ref": 314
           }
         }
       ],
@@ -46647,7 +46641,7 @@
           "rule": {
             "all": [
               {
-                "ref": 330
+                "ref": 329
               },
               {
                 "ref": 977
@@ -47050,8 +47044,7 @@
           "rule": {
             "count": 1,
             "items": [
-              "Magic Bean",
-              "Magic Beans"
+              "Bean in soil 14429198438059673734"
             ]
           }
         }
@@ -47963,7 +47956,7 @@
         {
           "place": "goron-city-room-01-adult",
           "rule": {
-            "ref": 330
+            "ref": 329
           }
         }
       ],
@@ -48039,7 +48032,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 334
+                "ref": 333
               },
               {
                 "any": [
@@ -48483,7 +48476,7 @@
         {
           "place": "gerudo-fortress-room-01e-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -49606,7 +49599,7 @@
           {
             "from": "gerudo-fortress-adult",
             "rule": {
-              "ref": 338
+              "ref": 337
             }
           }
         ]
@@ -49616,7 +49609,7 @@
         {
           "from": "gerudo-fortress-adult",
           "rule": {
-            "ref": 338
+            "ref": 337
           },
           "to": "gerudo-training-ground-adult"
         }
@@ -52763,7 +52756,7 @@
           {
             "from": "zora-river-room-01o-adult",
             "rule": {
-              "ref": 278
+              "ref": 277
             }
           }
         ],
@@ -52771,7 +52764,7 @@
           {
             "from": "zora-river-room-02ac-child",
             "rule": {
-              "ref": 278
+              "ref": 277
             }
           }
         ]
@@ -52783,7 +52776,7 @@
           "rule": {
             "all": [
               {
-                "ref": 278
+                "ref": 277
               },
               {
                 "count": 1,
@@ -52798,14 +52791,14 @@
         {
           "from": "zora-river-room-01o-adult",
           "rule": {
-            "ref": 278
+            "ref": 277
           },
           "to": "zora-domain-adult"
         },
         {
           "from": "zora-river-room-02ac-child",
           "rule": {
-            "ref": 278
+            "ref": 277
           },
           "to": "zora-domain-child"
         }
@@ -54389,7 +54382,7 @@
       ],
       "name": "Fire Medallion",
       "when": {
-        "setting": "dungeon-rewards=off"
+        "setting": "dungeon-rewards=vanilla"
       }
     },
     {
@@ -54455,7 +54448,7 @@
       ],
       "name": "Forest Medallion",
       "when": {
-        "setting": "dungeon-rewards=off"
+        "setting": "dungeon-rewards=vanilla"
       }
     },
     {
@@ -55175,7 +55168,7 @@
       ],
       "name": "Goron Ruby",
       "when": {
-        "setting": "dungeon-rewards=off"
+        "setting": "dungeon-rewards=vanilla"
       }
     },
     {
@@ -56093,7 +56086,7 @@
       ],
       "name": "Kokiri Emerald",
       "when": {
-        "setting": "dungeon-rewards=off"
+        "setting": "dungeon-rewards=vanilla"
       }
     },
     {
@@ -56136,7 +56129,7 @@
       ],
       "name": "Light Medallion",
       "when": {
-        "setting": "dungeon-rewards=off"
+        "setting": "dungeon-rewards=vanilla"
       }
     },
     {
@@ -56565,7 +56558,7 @@
       ],
       "name": "Shadow Medallion",
       "when": {
-        "setting": "dungeon-rewards=off"
+        "setting": "dungeon-rewards=vanilla"
       }
     },
     {
@@ -57764,7 +57757,7 @@
       ],
       "name": "Spirit Medallion",
       "when": {
-        "setting": "dungeon-rewards=off"
+        "setting": "dungeon-rewards=vanilla"
       }
     },
     {
@@ -58334,7 +58327,7 @@
       ],
       "name": "Water Medallion",
       "when": {
-        "setting": "dungeon-rewards=off"
+        "setting": "dungeon-rewards=vanilla"
       }
     },
     {
@@ -58511,7 +58504,7 @@
       ],
       "name": "Zora Sapphire",
       "when": {
-        "setting": "dungeon-rewards=off"
+        "setting": "dungeon-rewards=vanilla"
       }
     },
     {
@@ -60625,7 +60618,7 @@
     {
       "from": "bottom-of-the-well-room-07-child",
       "rule": {
-        "ref": 681
+        "ref": 680
       },
       "to": "bottom-of-the-well-room-01-child"
     },
@@ -61560,7 +61553,7 @@
             ]
           },
           {
-            "ref": 314
+            "ref": 313
           }
         ]
       },
@@ -61664,7 +61657,7 @@
     {
       "from": "death-mountain-crater-room-02d-child",
       "rule": {
-        "ref": 328
+        "ref": 327
       },
       "to": "death-mountain-crater-room-02b-child"
     },
@@ -61866,7 +61859,7 @@
             "ref": 17
           },
           {
-            "ref": 314
+            "ref": 313
           }
         ]
       },
@@ -62897,7 +62890,7 @@
     {
       "from": "desert-colossus-adult",
       "rule": {
-        "ref": 333
+        "ref": 332
       },
       "to": "desert-colossus-room-01ak-adult"
     },
@@ -63196,7 +63189,7 @@
     {
       "from": "desert-colossus-room-01ak-adult",
       "rule": {
-        "ref": 333
+        "ref": 332
       },
       "to": "desert-colossus-adult"
     },
@@ -65426,7 +65419,7 @@
     {
       "from": "fire-temple-room-05-adult",
       "rule": {
-        "ref": 319
+        "ref": 318
       },
       "to": "fire-temple-room-06-adult"
     },
@@ -67337,10 +67330,10 @@
       "rule": {
         "any": [
           {
-            "ref": 276
+            "ref": 275
           },
           {
-            "ref": 276
+            "ref": 275
           }
         ]
       },
@@ -67401,7 +67394,7 @@
     {
       "from": "gerudo-training-ground-room-04-adult",
       "rule": {
-        "ref": 318
+        "ref": 317
       },
       "to": "gerudo-training-ground-room-04b-adult"
     },
@@ -74058,7 +74051,7 @@
     {
       "from": "hyrule-field-room-01cy-adult",
       "rule": {
-        "ref": 318
+        "ref": 317
       },
       "to": "hyrule-field-room-01al-adult"
     },
@@ -74526,7 +74519,7 @@
     {
       "from": "hyrule-field-room-02c-child",
       "rule": {
-        "ref": 681
+        "ref": 680
       },
       "to": "hyrule-field-child"
     },
@@ -75037,7 +75030,7 @@
     {
       "from": "hyrule-field-room-02k-child",
       "rule": {
-        "ref": 681
+        "ref": 680
       },
       "to": "hyrule-field-child"
     },
@@ -75816,7 +75809,7 @@
     {
       "from": "inside-ganons-castle-room-11-adult",
       "rule": {
-        "ref": 319
+        "ref": 318
       },
       "to": "inside-ganons-castle-room-10-adult"
     },
@@ -76047,10 +76040,10 @@
       "rule": {
         "any": [
           {
-            "ref": 273
+            "ref": 272
           },
           {
-            "ref": 273
+            "ref": 272
           }
         ]
       },
@@ -76125,10 +76118,10 @@
       "rule": {
         "any": [
           {
-            "ref": 274
+            "ref": 273
           },
           {
-            "ref": 274
+            "ref": 273
           }
         ]
       },
@@ -78354,7 +78347,7 @@
     {
       "from": "kokiri-forest-room-02g-child",
       "rule": {
-        "ref": 328
+        "ref": 327
       },
       "to": "kokiri-forest-room-02t-child"
     },
@@ -78582,7 +78575,7 @@
     {
       "from": "lost-woods-adult",
       "rule": {
-        "ref": 277
+        "ref": 276
       },
       "to": "lost-woods-room-01c-adult"
     },
@@ -78661,7 +78654,7 @@
     {
       "from": "lost-woods-room-01c-adult",
       "rule": {
-        "ref": 277
+        "ref": 276
       },
       "to": "lost-woods-adult"
     },
@@ -79494,7 +79487,7 @@
             ]
           },
           {
-            "ref": 318
+            "ref": 317
           },
           {
             "ref": 301
@@ -82398,7 +82391,7 @@
     {
       "from": "spirit-temple-room-29-child",
       "rule": {
-        "ref": 328
+        "ref": 327
       },
       "to": "spirit-temple-room-30-child"
     },
@@ -84480,7 +84473,7 @@
     {
       "from": "zora-fountain-room-01d-adult",
       "rule": {
-        "ref": 333
+        "ref": 332
       },
       "to": "zora-fountain-room-01t-adult"
     },
@@ -84517,14 +84510,14 @@
     {
       "from": "zora-fountain-room-01e-adult",
       "rule": {
-        "ref": 333
+        "ref": 332
       },
       "to": "zora-fountain-room-01q-adult"
     },
     {
       "from": "zora-fountain-room-01e-adult",
       "rule": {
-        "ref": 333
+        "ref": 332
       },
       "to": "zora-fountain-room-01t-adult"
     },
@@ -84598,7 +84591,7 @@
     {
       "from": "zora-fountain-room-01q-adult",
       "rule": {
-        "ref": 333
+        "ref": 332
       },
       "to": "zora-fountain-room-01e-adult"
     },
@@ -84640,14 +84633,14 @@
     {
       "from": "zora-fountain-room-01t-adult",
       "rule": {
-        "ref": 333
+        "ref": 332
       },
       "to": "zora-fountain-room-01d-adult"
     },
     {
       "from": "zora-fountain-room-01t-adult",
       "rule": {
-        "ref": 333
+        "ref": 332
       },
       "to": "zora-fountain-room-01e-adult"
     },
@@ -85100,7 +85093,7 @@
     {
       "from": "zora-river-room-01g-adult",
       "rule": {
-        "ref": 278
+        "ref": 277
       },
       "to": "zora-river-room-01o-adult"
     },
@@ -85418,7 +85411,7 @@
     {
       "from": "zora-river-room-02e-child",
       "rule": {
-        "ref": 278
+        "ref": 277
       },
       "to": "zora-river-room-02ac-child"
     },
@@ -90857,20 +90850,6 @@
     {
       "all": [
         {
-          "count": 1,
-          "items": [
-            "Magic Bean",
-            "Magic Beans"
-          ]
-        },
-        {
-          "ref": 19
-        }
-      ]
-    },
-    {
-      "all": [
-        {
           "setting": "silver-rupees=pouches"
         },
         {
@@ -91033,6 +91012,19 @@
             "Hookshot",
             "Longshot"
           ]
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "count": 1,
+          "items": [
+            "Bean in soil 12044463103654268862"
+          ]
+        },
+        {
+          "ref": 19
         }
       ]
     },
@@ -91422,26 +91414,6 @@
       ]
     },
     {
-      "any": [
-        {
-          "count": 1,
-          "items": [
-            "Magic Bean",
-            "Magic Beans"
-          ]
-        },
-        {
-          "count": 1,
-          "items": [
-            "Longshot"
-          ]
-        },
-        {
-          "ref": 12
-        }
-      ]
-    },
-    {
       "all": [
         {
           "count": 1,
@@ -91679,7 +91651,7 @@
           "setting": "keys=rings"
         },
         {
-          "ref": 275
+          "ref": 274
         }
       ]
     },
@@ -91689,7 +91661,7 @@
           "setting": "keys=start"
         },
         {
-          "ref": 275
+          "ref": 274
         }
       ]
     },
@@ -91735,7 +91707,7 @@
           "setting": "keys=singles"
         },
         {
-          "ref": 275
+          "ref": 274
         }
       ]
     },
@@ -91745,7 +91717,7 @@
           "setting": "keys=vanilla"
         },
         {
-          "ref": 275
+          "ref": 274
         }
       ]
     },
@@ -91755,7 +91727,7 @@
           "setting": "keys@8=rings"
         },
         {
-          "ref": 275
+          "ref": 274
         }
       ]
     },
@@ -91769,6 +91741,25 @@
         },
         {
           "ref": 218
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "count": 1,
+          "items": [
+            "Bean in soil 17500344509500247365"
+          ]
+        },
+        {
+          "count": 1,
+          "items": [
+            "Longshot"
+          ]
+        },
+        {
+          "ref": 12
         }
       ]
     },
@@ -91810,7 +91801,7 @@
           "setting": "keys@8=singles"
         },
         {
-          "ref": 275
+          "ref": 274
         }
       ]
     },
@@ -91820,7 +91811,7 @@
           "setting": "shopsanity"
         },
         {
-          "ref": 279
+          "ref": 278
         }
       ]
     },
@@ -92216,7 +92207,7 @@
           "setting": "shopsanity"
         },
         {
-          "ref": 320
+          "ref": 319
         }
       ]
     },
@@ -92317,7 +92308,7 @@
           ]
         },
         {
-          "ref": 318
+          "ref": 317
         }
       ]
     },
@@ -92989,7 +92980,7 @@
           ]
         },
         {
-          "ref": 330
+          "ref": 329
         }
       ]
     },
@@ -93015,7 +93006,7 @@
           ]
         },
         {
-          "ref": 330
+          "ref": 329
         }
       ]
     },
@@ -95111,7 +95102,7 @@
           "ref": 17
         },
         {
-          "ref": 314
+          "ref": 313
         }
       ]
     },
@@ -95134,7 +95125,7 @@
     {
       "any": [
         {
-          "ref": 318
+          "ref": 317
         },
         {
           "ref": 301
@@ -95501,10 +95492,10 @@
     {
       "any": [
         {
-          "ref": 330
+          "ref": 329
         },
         {
-          "ref": 330
+          "ref": 329
         }
       ]
     },
@@ -95535,7 +95526,7 @@
     {
       "any": [
         {
-          "ref": 337
+          "ref": 336
         },
         {
           "ref": 341
@@ -96373,23 +96364,6 @@
     {
       "any": [
         {
-          "ref": 354
-        },
-        {
-          "ref": 318
-        },
-        {
-          "count": 1,
-          "items": [
-            "Magic Bean",
-            "Magic Beans"
-          ]
-        }
-      ]
-    },
-    {
-      "any": [
-        {
           "ref": 284
         },
         {
@@ -96427,6 +96401,22 @@
         },
         {
           "ref": 17
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 354
+        },
+        {
+          "ref": 317
+        },
+        {
+          "count": 1,
+          "items": [
+            "Bean in soil 6833516270248855649"
+          ]
         }
       ]
     },
@@ -96718,7 +96708,7 @@
     {
       "all": [
         {
-          "ref": 280
+          "ref": 279
         },
         {
           "ref": 577
@@ -97578,7 +97568,7 @@
     {
       "all": [
         {
-          "ref": 281
+          "ref": 280
         },
         {
           "ref": 596
@@ -98023,7 +98013,7 @@
           "ref": 218
         },
         {
-          "ref": 680
+          "ref": 684
         }
       ]
     },
@@ -98115,7 +98105,7 @@
           "ref": 294
         },
         {
-          "ref": 684
+          "ref": 683
         }
       ]
     },
@@ -98386,7 +98376,7 @@
           "ref": 263
         },
         {
-          "ref": 272
+          "ref": 271
         }
       ]
     },
@@ -98678,7 +98668,7 @@
           "ref": 761
         },
         {
-          "ref": 329
+          "ref": 328
         }
       ]
     },
@@ -99394,16 +99384,16 @@
     {
       "any": [
         {
-          "ref": 336
-        },
-        {
-          "ref": 332
+          "ref": 335
         },
         {
           "ref": 331
         },
         {
-          "ref": 335
+          "ref": 330
+        },
+        {
+          "ref": 334
         },
         {
           "ref": 670
@@ -100135,7 +100125,7 @@
           "ref": 129
         },
         {
-          "ref": 280
+          "ref": 279
         }
       ]
     },
@@ -100290,7 +100280,7 @@
           "ref": 129
         },
         {
-          "ref": 281
+          "ref": 280
         }
       ]
     },
@@ -100367,7 +100357,7 @@
     {
       "all": [
         {
-          "ref": 330
+          "ref": 329
         },
         {
           "ref": 962
@@ -100863,7 +100853,7 @@
     {
       "all": [
         {
-          "ref": 318
+          "ref": 317
         },
         {
           "ref": 984
@@ -101457,7 +101447,7 @@
     {
       "all": [
         {
-          "ref": 330
+          "ref": 329
         },
         {
           "ref": 1041
@@ -101532,10 +101522,10 @@
           "ref": 687
         },
         {
-          "ref": 683
+          "ref": 682
         },
         {
-          "ref": 682
+          "ref": 681
         },
         {
           "ref": 686

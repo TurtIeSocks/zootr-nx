@@ -102,6 +102,9 @@ pub const SCRUBS: &str = "scrubs";
 pub const NPC_GIFTS: &str = "npc-gifts";
 pub(crate) const HUNDRED_TOKENS: &str = "hundred-token-reward";
 pub const DUNGEON_REWARDS: &str = "dungeon-rewards";
+/// Dungeon Rewards' picks that make the nine rewards' givers checks.
+pub const REWARDS_ON_BOSSES: &str = "dungeon-rewards=bosses";
+pub const REWARDS_ANYWHERE: &str = "dungeon-rewards=anywhere";
 pub const SONGS: &str = "songs";
 pub const FROGS: &str = "frogs";
 /// The rule words for [`FROGS`] with a check on it ([`value_word`]).

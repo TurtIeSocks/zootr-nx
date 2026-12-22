@@ -4,6 +4,8 @@
 use anyhow::{Context, Result};
 
 use super::{Deal, Placement};
+use crate::boss_rewards;
+use crate::checks::ItemCheck;
 use crate::narrowing::{Let, holds};
 use crate::rng::Rng;
 use crate::settings::NewGame;
@@ -13,12 +15,15 @@ use crate::settings::NewGame;
 pub fn scatter<'a>(deal: Deal<'a>, seed: u64, new_game: &NewGame) -> Result<Vec<Placement<'a>>> {
     let Deal {
         mut placed,
-        free,
+        mut free,
         mut items,
         ..
     } = deal;
     if !new_game.vanilla {
         Rng::new(seed).shuffle(&mut items);
+        if boss_rewards::stay(new_game) {
+            placed.extend(seat(&mut free, &mut items));
+        }
     }
     let mut dealt: Vec<_> = free
         .into_iter()
@@ -30,6 +35,19 @@ pub fn scatter<'a>(deal: Deal<'a>, seed: u64, new_game: &NewGame) -> Result<Vec<
     }
     placed.extend(dealt);
     Ok(placed)
+}
+
+/// Take a boss's or Rauru's check out of `free` and a stone or medallion
+/// out of the shuffled `items` for it, while both last.
+fn seat<'a>(free: &mut Vec<&'a ItemCheck>, items: &mut Vec<&'a str>) -> Vec<Placement<'a>> {
+    let mut seated = Vec::new();
+    while let Some(at) = free.iter().position(|c| boss_rewards::gives(c))
+        && let Some(i) = items.iter().position(|i| boss_rewards::is_reward(i))
+    {
+        let (check, item) = (free.remove(at), items.remove(i));
+        seated.push(Placement { check, item });
+    }
+    seated
 }
 
 /// Trade each item its check may not hold for the next one's (wrapping)

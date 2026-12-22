@@ -519,7 +519,6 @@ mod tests {
         let (spots, planned) = SEED.get_or_init(|| {
             let ids = [
                 settings::NPC_GIFTS,
-                settings::DUNGEON_REWARDS,
                 settings::SONGS,
                 settings::SHOPS,
                 settings::FREESTANDING,
@@ -542,6 +541,8 @@ mod tests {
             settings.insert(settings::SCRUBS.into(), all.into());
             let frogs = settings::choice_id(settings::Frogs::All);
             settings.insert(settings::FROGS.into(), frogs.into());
+            let rewards = settings::choice_id(settings::DungeonRewards::Anywhere);
+            settings.insert(settings::DUNGEON_REWARDS.into(), rewards.into());
             let anywhere = settings::choice_id(settings::MapsCompasses::Anywhere);
             settings.insert(settings::MAPS_COMPASSES.into(), anywhere.into());
             let settings = crate::settings::favorites::randomizer_and(settings);

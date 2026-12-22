@@ -818,11 +818,29 @@
     "label": "Boss Heart Containers"
   },
   {
-    "default": false,
-    "description": "The Spiritual Stones and five medallions become checks, given by the scene after each boss. Light stays with Rauru",
+    "default": "vanilla",
+    "description": "Where the three Spiritual Stones and six medallions are. With Vanilla each boss gives its own, in the scene after the fight, and Rauru gives Light. With Anywhere each turns up at any check, and the bosses and Rauru can give any item",
     "id": "dungeon-rewards",
-    "kind": "toggle",
-    "label": "Dungeon Rewards"
+    "kind": "choice",
+    "label": "Dungeon Rewards",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla",
+        "name": "vanilla"
+      },
+      {
+        "forces": [],
+        "id": "anywhere",
+        "label": "Anywhere",
+        "name": "anywhere"
+      }
+    ],
+    "toggle": {
+      "false": "vanilla",
+      "true": "anywhere"
+    }
   },
   {
     "default": "vanilla",

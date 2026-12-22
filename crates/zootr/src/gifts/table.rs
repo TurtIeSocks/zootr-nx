@@ -128,7 +128,7 @@ const fn reward(
             call: &[POUCH_GRANT],
             found: Some(found),
         },
-        setting: Some(DUNGEON_REWARDS),
+        setting: Some(REWARDS_ANYWHERE),
     }
 }
 

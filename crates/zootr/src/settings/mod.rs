@@ -37,9 +37,10 @@ pub use access::{AdultJabu, DoorOfTime, GerudoFortress, OpenForest};
 pub use archipelago::Archipelago;
 pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
-    Beans, Bombchus, BossEntrances, BossKeys, ChestSize, DungeonEntrances, DungeonKeys, Enemies,
-    EnemyOdds, FortressKeys, Frogs, HintClarity, HintDistribution, IceTrapNames, IceTraps, Keys,
-    Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, part,
+    Beans, Bombchus, BossEntrances, BossKeys, ChestSize, DungeonEntrances, DungeonKeys,
+    DungeonRewards, Enemies, EnemyOdds, FortressKeys, Frogs, HintClarity, HintDistribution,
+    IceTrapNames, IceTraps, Keys, Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees,
+    StartingAge, StoneHints, part,
 };
 pub use difficulty::{Difficulty, Percent};
 pub use fit::{barred, fit_bottles, fit_start};

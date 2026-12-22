@@ -97,8 +97,7 @@ mod tests {
     use crate::gifts::tests::written;
     use crate::known::item;
     use crate::rules::vocab::Item;
-    use crate::settings::DOOR_OPEN;
-    use crate::settings::FORTRESS_FREED;
+    use crate::settings::{DOOR_OPEN, FORTRESS_FREED, REWARDS_ON_BOSSES};
 
     fn on(ids: &[&str]) -> BTreeSet<String> {
         ids.iter().map(|&i| i.to_owned()).collect()
@@ -111,13 +110,15 @@ mod tests {
     #[test]
     fn rauru_is_dealt_with_rewards_and_pocketed_with_the_door_open() {
         let rauru = rauru();
-        assert!(rauru.dealt(&on(&[DUNGEON_REWARDS])));
-        assert!(rauru.dealt(&on(&[DUNGEON_REWARDS, DOOR_OPEN])));
+        assert!(rauru.dealt(&on(&[REWARDS_ANYWHERE])));
+        assert!(rauru.dealt(&on(&[REWARDS_ANYWHERE, DOOR_OPEN])));
+        assert!(rauru.dealt(&on(&[REWARDS_ON_BOSSES])));
+        assert!(!rauru.dealt(&on(&["dungeon-rewards=vanilla"])));
         assert!(!rauru.dealt(&on(&[])));
         for door in [DOOR_OPEN, crate::settings::DOOR_SONG] {
             assert_eq!(pocket(&on(&[door])), [rauru.hash()].into());
         }
-        assert_eq!(pocket(&on(&[DUNGEON_REWARDS])), BTreeSet::new());
+        assert_eq!(pocket(&on(&[REWARDS_ANYWHERE])), BTreeSet::new());
     }
 
     fn hash_of(flow: &Name) -> u64 {
@@ -190,12 +191,12 @@ mod tests {
                     _ => false,
                 })
         };
-        let dealt = opening(&[DUNGEON_REWARDS, DOOR_OPEN], Some(item::HOOKSHOT)).unwrap();
+        let dealt = opening(&[REWARDS_ANYWHERE, DOOR_OPEN], Some(item::HOOKSHOT)).unwrap();
         assert!(granted_before_save(&dealt, item::HOOKSHOT));
         assert!(!flows::render(&dealt).contains(item::MEDAL_LIGHT.get()));
         let undealt = opening(&[DOOR_OPEN], None).unwrap();
         assert!(granted_before_save(&undealt, item::MEDAL_LIGHT));
-        let closed = opening(&[DUNGEON_REWARDS], Some(item::HOOKSHOT));
+        let closed = opening(&[REWARDS_ANYWHERE], Some(item::HOOKSHOT));
         assert!(closed.is_none_or(|f| !flows::render(&f).contains(item::HOOKSHOT.get())));
     }
 
@@ -258,7 +259,7 @@ mod tests {
         let pouch = crate::inventory::Pouch::load(&romfs).unwrap();
         starting::grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
         let drops = [(rauru().hash(), Drop::from(item::HOOKSHOT.to_string()))].into();
-        let on = on(&[DUNGEON_REWARDS, DOOR_OPEN]);
+        let on = on(&[REWARDS_ANYWHERE, DOOR_OPEN]);
         give_all(
             &romfs,
             &all,
