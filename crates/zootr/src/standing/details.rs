@@ -392,7 +392,7 @@ mod tests {
     #[test]
     fn a_way_past_a_boulder_beats_a_door_link_cant_reach() {
         let gate = Settings::from([
-            (crate::presets::OPEN_FOREST.into(), true.into()),
+            (crate::settings::OPEN_FOREST.into(), "open".into()),
             (crate::presets::KAKARIKO_GATE.into(), true.into()),
             (crate::settings::SKULLTULAS.into(), true.into()),
         ]);
@@ -415,7 +415,7 @@ mod tests {
     #[test]
     fn only_the_bomb_flower_breaks_the_cavern_s_boulder() {
         let gate = Settings::from([
-            (crate::presets::OPEN_FOREST.into(), true.into()),
+            (crate::settings::OPEN_FOREST.into(), "open".into()),
             (crate::presets::KAKARIKO_GATE.into(), true.into()),
             (crate::settings::SKULLTULAS.into(), true.into()),
         ]);
@@ -679,7 +679,7 @@ mod tests {
     #[test]
     fn a_soil_s_bugs_are_dropped_at_the_soil() {
         let closed = Settings::from([
-            (crate::presets::OPEN_FOREST.into(), true.into()),
+            (crate::settings::OPEN_FOREST.into(), "open".into()),
             (crate::presets::KAKARIKO_GATE.into(), true.into()),
             (crate::settings::SKULLTULAS.into(), true.into()),
             (crate::settings::SHUFFLE_JUMP.into(), true.into()),

@@ -7,7 +7,7 @@ hash = 129299066248871900
 name = "LW Gift from Saria" # OoTR's name: on the bridge out of the forest, which the Kokiri Forest map holds
 place = "kokiri-forest-child"
 era = "child"
-needs = "setting:open-forest or beat:gohma"
+needs = "forest-exit-open"
 
 # A Kokiri kid's Blue Rupee, once Link has broken the eight rocks around
 # him, with what the damage model says breaks a small rock.

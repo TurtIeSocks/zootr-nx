@@ -1,7 +1,7 @@
 [[exit]]
 from = "kokiri-forest-child"
 to = "deku-tree"
-needs = "setting:open-forest or (kokiri-sword and deku-shield)"
+needs = "setting:open-forest=open or (kokiri-sword and deku-shield)"
 
 # The tree is dead by then, and debris blocks its mouth unless the setting
 # clears it.

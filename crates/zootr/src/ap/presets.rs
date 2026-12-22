@@ -146,7 +146,7 @@ mod tests {
     fn a_player_file_holds_the_preset_and_the_test_start() {
         let yaml = player_yaml("Link", &options("defaults").unwrap());
         assert!(yaml.starts_with("name: Link\ngame: Ocarina of Time (znx)\n"));
-        assert!(yaml.contains("\n  open_forest: true\n"));
+        assert!(yaml.contains("\n  open_forest: open\n"));
         assert!(yaml.contains("\n  start_inventory_from_pool:\n    Kokiri Sword: 1\n"));
     }
 

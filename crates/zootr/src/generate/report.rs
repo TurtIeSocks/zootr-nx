@@ -376,7 +376,8 @@ impl Door {
 pub struct Start {
     /// Starting items and what presets hand over, by name.
     pub items: Vec<Held>,
-    /// The settings logic's rules read that are on, by label.
+    /// The settings logic's rules read that are on, by label, a choice with
+    /// its pick.
     pub settings: Vec<String>,
 }
 

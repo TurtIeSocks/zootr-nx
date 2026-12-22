@@ -16,7 +16,7 @@ use crate::cutscenes::played_set;
 use crate::gamedata::GameData;
 use crate::known::{Name, actor, field, flag, flow};
 use crate::savefile;
-use crate::settings::{Place, place};
+use crate::settings::{OpenForest, Place, place};
 use crate::starting::Start;
 use crate::steps;
 use crate::value;
@@ -267,8 +267,8 @@ pub fn doors(presets: &BTreeSet<String>, table: &mut crate::entrances::Table) ->
     Ok(())
 }
 
-/// The presets that open the forest for child Link and for adult Link.
-pub const OPEN_FOREST: &str = "open-forest";
+/// The preset that opens the forest for adult Link. Child Link's is
+/// [`crate::settings::OPEN_FOREST`].
 pub const OPEN_FOREST_ADULT: &str = "open-forest-adult";
 /// The step of the quest to meet the Great Deku Tree once Mido lets Link by.
 pub const MIDO_LET_BY: Step = MeetDekuTree::Step03;
@@ -310,28 +310,30 @@ fn deku_tree_clear() -> Vec<String> {
 /// The preset whose mask quest is over, Link holding every mask.
 pub const MASK_QUEST_DONE: &str = "mask-quest-done";
 
-pub const PRESETS: [Preset; 12] = [
-    Preset {
-        name: OPEN_FOREST,
-        label: "Open Forest",
-        what: "Mido in front of the Great Deku Tree and the Kokiri at the forest's exit stop blocking child Link",
-        place: place::AREA_ACCESS,
-        give: &[],
-        // Where Mido's own release leaves the meeting's quest: past it the
-        // forest is laid out for Link let by, and the spot in front of the
-        // Great Deku Tree starts the meeting.
-        progress: &[MIDO_LET_BY],
-        fields: Vec::new,
-        edits: || {
-            all(
-                [
-                    flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_CHILD_BLOCKER,
-                    flag::KOKIRI_FOREST_NPC_KOKIRI_007_CHILD_BLOCKER_00,
-                ],
-                "false",
-            )
-        },
-    },
+/// Who `pick` stops blocking child Link.
+pub(crate) fn forest(pick: OpenForest) -> Vec<String> {
+    let exit = flag::KOKIRI_FOREST_NPC_KOKIRI_007_CHILD_BLOCKER_00;
+    match pick {
+        OpenForest::Closed => vec![],
+        OpenForest::ExitOnly => all([exit], "false"),
+        OpenForest::Open => all(
+            [flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_CHILD_BLOCKER, exit],
+            "false",
+        ),
+    }
+}
+
+/// Where Mido's own release leaves the meeting's quest: past it the forest
+/// is laid out for Link let by, and the spot in front of the Great Deku
+/// Tree starts the meeting. While Mido still blocks, the quest stays put.
+pub(crate) fn forest_progress(pick: OpenForest) -> Vec<(String, String)> {
+    match pick {
+        OpenForest::Open => vec![steps::named(MIDO_LET_BY)],
+        OpenForest::Closed | OpenForest::ExitOnly => vec![],
+    }
+}
+
+pub const PRESETS: [Preset; 11] = [
     Preset {
         name: OPEN_FOREST_ADULT,
         label: "Open Forest (Adult)",
@@ -651,31 +653,26 @@ mod tests {
 
     #[test]
     fn expands_presets_then_edits() {
-        let edits = expand(&["open-forest".into()], &["X=1".into()]).unwrap();
-        assert_eq!(edits.len(), 3);
-        assert_eq!(
-            edits[0],
-            format!(
-                "{}=false",
-                flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_CHILD_BLOCKER
-            )
-        );
-        assert_eq!(edits.last().unwrap(), "X=1");
+        let edits = expand(&[OPEN_FOREST_ADULT.into()], &["X=1".into()]).unwrap();
+        let mido = flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_ADULT_BLOCKER;
+        assert_eq!(edits, [format!("{mido}=false"), "X=1".into()]);
         assert!(expand(&["nope".into()], &[]).is_err());
     }
 
+    /// Closed edits nothing, and Exit Only leaves Mido and his quest alone.
     #[test]
     fn the_forest_opens_for_each_age_on_its_own() {
         needs_names!();
         let off = |f: &Name| format!("{f}=false");
-        assert_eq!(
-            expand(&[OPEN_FOREST.into()], &[]).unwrap(),
-            [
-                off(flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_CHILD_BLOCKER),
-                off(flag::KOKIRI_FOREST_NPC_KOKIRI_007_CHILD_BLOCKER_00)
-            ]
-        );
-        let meeting = progress(&[OPEN_FOREST.into()]).unwrap();
+        let exit = off(flag::KOKIRI_FOREST_NPC_KOKIRI_007_CHILD_BLOCKER_00);
+        let mido = off(flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_CHILD_BLOCKER);
+        assert!(forest(OpenForest::Closed).is_empty());
+        assert_eq!(forest(OpenForest::ExitOnly), [exit.clone()]);
+        assert_eq!(forest(OpenForest::Open), [mido, exit]);
+        for pick in [OpenForest::Closed, OpenForest::ExitOnly] {
+            assert!(forest_progress(pick).is_empty(), "{pick:?}");
+        }
+        let meeting = forest_progress(OpenForest::Open);
         assert_eq!(meeting, [steps::named(MIDO_LET_BY)]);
         let adult = [OPEN_FOREST_ADULT.to_owned()];
         assert_eq!(
@@ -684,8 +681,6 @@ mod tests {
         );
         assert!(progress(&adult).unwrap().is_empty());
         assert!(for_save(&adult, &[]).is_ok());
-        let both = expand(&[OPEN_FOREST.into(), OPEN_FOREST_ADULT.into()], &[]).unwrap();
-        assert_eq!(both.len(), 3);
         let place = |n: &str| PRESETS.iter().find(|p| p.name == n).unwrap().place;
         assert_eq!(place(OPEN_FOREST_ADULT), place::AREA_ACCESS);
     }
@@ -810,7 +805,7 @@ mod tests {
 
     #[test]
     fn a_save_refuses_presets_that_move_a_quest() {
-        let err = for_save(&["open-forest".into(), "kakariko-gate".into()], &[]).unwrap_err();
+        let err = for_save(&["kakariko-gate".into()], &[]).unwrap_err();
         assert!(err.to_string().contains("moves a quest on"), "{err}");
         assert!(for_save(&["nope".into()], &[]).is_err());
     }

@@ -329,7 +329,7 @@ class TestAdultStartOpensTheDoorAndForest(ZnxTestBase):
 
     def test_forced_and_started(self) -> None:
         world = self.multiworld.worlds[self.player]
-        self.assertIs(world.setting_values["open-forest"], True)
+        self.assertEqual(world.setting_values["open-forest"], "open")
         self.assertEqual(world.setting_values["door-of-time"], "open")
         opening = world.get_region(WORLD["opening"])
         adult = world.get_region(world.starts["adult"]["place"])

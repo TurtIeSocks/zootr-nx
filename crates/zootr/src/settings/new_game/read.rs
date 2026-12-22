@@ -37,6 +37,7 @@ impl NewGame {
                 number_of(&schema, settings, TRIFORCE_PIECES_NEEDED),
             )?),
         };
+        let forest = chosen::<OpenForest>(settings, OPEN_FOREST);
         let bridge = chosen::<Bridge>(settings, BRIDGE);
         let ganons_boss_key = chosen::<GanonsBossKey>(settings, GANONS_BOSS_KEY);
         // A Custom goal that doesn't parse fails the seed here, naming why.
@@ -88,7 +89,7 @@ impl NewGame {
             || on(SHUFFLE_WARP_SONGS)
             || on(SHUFFLE_OWL_DROPS);
         let defaults = [
-            presets::navi(on(presets::OPEN_FOREST) || elsewhere),
+            presets::navi(forest != OpenForest::Closed || elsewhere),
             keys::defaults(
                 keys,
                 boss_keys,
@@ -99,12 +100,13 @@ impl NewGame {
                 ganons_boss_key.preset().is_some(),
             ),
             crate::map_copies::defaults(maps),
-            choice_edits(&start, bridge, trials, on(MET_ZELDA)),
+            choice_edits(&start, forest, bridge, trials, on(MET_ZELDA)),
             crate::beans::defaults(beans, plant_beans, &start),
             edits.to_vec(),
         ]
         .concat();
         let progress = [
+            presets::forest_progress(forest),
             presets::progress(&picked)?,
             start.progress(),
             crate::carpenters::start::progress(&toggles_on(settings)),
@@ -285,10 +287,10 @@ mod tests {
             game.defaults.contains(&navi)
         };
         assert!(!early(Settings::new()));
-        assert!(early(Settings::from([(
-            presets::OPEN_FOREST.into(),
-            true.into()
-        )])));
+        for pick in ["exit-only", "open"] {
+            let forest = Settings::from([(OPEN_FOREST.into(), pick.into())]);
+            assert!(early(forest), "{pick}");
+        }
         assert!(early(Settings::from([(SPAWNS.into(), true.into())])));
         assert!(early(Settings::from([(
             "no-tutorials".into(),
@@ -541,7 +543,7 @@ mod tests {
         let new_game = NewGame::from_settings(&adult, &[]).unwrap();
         assert_eq!(new_game.age, Era::Adult);
         assert!(new_game.open_door);
-        let opened = [DOOR_OPEN, presets::OPEN_FOREST];
+        let opened = [DOOR_OPEN, FOREST_OPEN];
         assert!(opened.iter().all(|id| new_game.on.contains(*id)));
         // Adult Mido's gate stays the player's own setting.
         assert!(!new_game.on.contains(presets::OPEN_FOREST_ADULT));
@@ -555,7 +557,7 @@ mod tests {
         assert!(closed.open_door && closed.on.contains(DOOR_OPEN));
         let child = NewGame::from_settings(&Settings::new(), &[]).unwrap();
         assert_eq!(child.age, Era::Child);
-        assert!(!child.on.contains(presets::OPEN_FOREST));
+        assert!(!child.on.contains(FOREST_OPEN));
     }
 
     #[test]
@@ -570,7 +572,7 @@ mod tests {
         assert_eq!(ages, [Era::Child, Era::Adult].into());
         // An adult roll opens the door and the forest, and a child roll
         // leaves both as the game has them.
-        let opened = [DOOR_OPEN, presets::OPEN_FOREST];
+        let opened = [DOOR_OPEN, FOREST_OPEN];
         for seed in 0..16 {
             let (settings, _) = super::super::roll_age(&random, seed);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();

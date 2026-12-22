@@ -21,7 +21,7 @@ fn same_seed_and_settings_give_the_same_mod() {
     let dir = scratch::dir("gen");
     let settings = crate::settings::favorites::randomizer_and(Settings::from([(
         "open-forest".into(),
-        true.into(),
+        "open".into(),
     )]));
     let extras = Extras::default();
     let [a, b] = ["a", "b"]
@@ -50,7 +50,7 @@ fn a_seed_with_the_forest_open_can_call_navi_without_the_deku_tree() {
         &romfs,
         &dir,
         1,
-        &Settings::from([(crate::presets::OPEN_FOREST.into(), true.into())]),
+        &Settings::from([(crate::settings::OPEN_FOREST.into(), "open".into())]),
         &Extras::default(),
         &Run::silent(),
     )
@@ -191,7 +191,9 @@ fn a_logic_seed_lists_what_link_starts_with() {
     let sword = item::SWORD_KOKIRI.get();
     let new_game = NewGame {
         start: starting::Start::of(&["kokiri-sword"]),
-        on: ["open-forest", "no-pickup-texts"].map(String::from).into(),
+        on: ["open-forest=open", "no-pickup-texts"]
+            .map(String::from)
+            .into(),
         defaults: crate::presets::expand(&["no-pickup-texts".into()], &[]).unwrap(),
         ..NewGame::default()
     };
@@ -211,7 +213,12 @@ fn a_logic_seed_lists_what_link_starts_with() {
     let heart = held(actor::OBJ_HEART.get()).expect("a preset's pickup is listed");
     assert!(heart.from.is_empty(), "{heart:?}");
     assert_eq!(heart.via.as_deref(), Some("No Pickup Texts"));
-    assert!(report.start.settings.iter().any(|s| s.contains("orest")));
+    assert!(
+        report
+            .start
+            .settings
+            .contains(&"Open Forest: Open".to_owned())
+    );
 }
 
 /// Every bag in the pool, with the carpet merchant's sale a check holding

@@ -559,7 +559,7 @@ impl StartingAge {
     /// child roll plays the game's own forest and door.
     pub(super) fn forces(self) -> Forces {
         match self {
-            Self::Adult => (&[super::DOOR_OPEN, crate::presets::OPEN_FOREST], &[]),
+            Self::Adult => (&[super::DOOR_OPEN, super::FOREST_OPEN], &[]),
             Self::Child | Self::Random => NOTHING,
         }
     }
@@ -806,6 +806,28 @@ impl Trials {
         match self {
             Self::AllSix => "All Six",
             Self::Done => "Done",
+        }
+    }
+}
+
+/// Who still blocks child Link's way in Kokiri Forest.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum OpenForest {
+    /// Mido and the Kokiri at the exit both block, as in the game
+    #[default]
+    Closed,
+    /// The exit is clear, and Mido still wants the sword and the shield
+    ExitOnly,
+    /// Neither blocks
+    Open,
+}
+
+impl OpenForest {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Closed => "Closed",
+            Self::ExitOnly => "Exit Only",
+            Self::Open => "Open",
         }
     }
 }

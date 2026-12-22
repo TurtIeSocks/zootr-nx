@@ -66,7 +66,7 @@ pub(super) const RESULTS: &str = "results.jsonl";
 pub const BASE: [&str; 5] = [
     settings::SKIP_ALL,
     "enemies=none",
-    "open-forest",
+    "open-forest=open",
     "open-forest-adult",
     "kakariko-gate",
 ];

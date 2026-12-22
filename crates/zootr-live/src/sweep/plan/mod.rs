@@ -532,12 +532,12 @@ mod tests {
                 settings::HIVES,
                 settings::COWS,
                 settings::SKIP_ALL,
-                "open-forest",
                 "open-forest-adult",
                 "kakariko-gate",
             ];
             let mut settings: crate::settings::Settings =
                 ids.map(|id| (id.into(), true.into())).into();
+            settings.insert(settings::OPEN_FOREST.into(), "open".into());
             let all = settings::choice_id(settings::Scrubs::All);
             settings.insert(settings::SCRUBS.into(), all.into());
             let frogs = settings::choice_id(settings::Frogs::All);

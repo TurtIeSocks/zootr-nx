@@ -9,7 +9,9 @@ use oot_api::{DefeatGanon, Step};
 use ounce_formats::Romfs;
 
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
-use crate::settings::{Choice, Kind, Place, SKIP_ALL, SettingDef, Settings, place, schema};
+use crate::settings::{
+    Choice, Kind, Place, SKIP_ALL, SettingDef, Settings, place, schema, value_word,
+};
 
 pub mod bench;
 pub mod client;
@@ -667,32 +669,31 @@ fn offered<'a>(id: &'a str, kind: &'a Kind) -> impl Iterator<Item = &'a Choice> 
     (options.iter().chain(shown)).filter(move |o| offers(id, &o.id))
 }
 
-/// Presets the world leaves out that follow an option it offers, as
-/// `(preset, option)`: on when the option is, in a seed's settings and in
-/// the export's rules, which name the option's word for theirs.
-pub const FOLLOWS: &[(&str, &str)] = &[(
+/// Presets the world leaves out that follow a choice it offers, as
+/// `(preset, choice, option)`: on when the choice is at the option, in a
+/// seed's settings and in the export's rules, which name the option's word
+/// for theirs.
+pub const FOLLOWS: &[(&str, &str, &str)] = &[(
     crate::presets::OPEN_FOREST_ADULT,
-    crate::presets::OPEN_FOREST,
+    crate::settings::OPEN_FOREST,
+    "open",
 )];
 
-/// Setting word `word` as the world reads it: a [`FOLLOWS`] preset's, or
-/// one of its values, as its option's.
+/// Setting word `word` as the world reads it: a [`FOLLOWS`] preset on as
+/// its choice's option. Its off has no one word there: any other option.
 pub(crate) fn followed(word: &str) -> String {
-    for (preset, option) in FOLLOWS {
-        if let Some(value) = word.strip_prefix(preset)
-            && (value.is_empty() || value.starts_with('='))
-        {
-            return format!("{option}{value}");
-        }
+    let on = |preset: &str| word == preset || word == value_word(preset, "on");
+    match FOLLOWS.iter().find(|f| on(f.0)) {
+        Some((_, id, option)) => value_word(id, option),
+        None => word.to_owned(),
     }
-    word.to_owned()
 }
 
-/// `settings` with each [`FOLLOWS`] preset at its option's value.
+/// `settings` with each [`FOLLOWS`] preset on or off as its choice says.
 pub(crate) fn follow(settings: &mut Settings) {
-    for (preset, option) in FOLLOWS {
-        if let Some(value) = settings.get(*option).cloned() {
-            settings.insert((*preset).into(), value);
+    for (preset, id, option) in FOLLOWS {
+        if let Some(on) = settings.get(*id).map(|v| v == option) {
+            settings.insert((*preset).into(), on.into());
         }
     }
 }
@@ -702,7 +703,7 @@ pub(crate) fn follow(settings: &mut Settings) {
 fn described(id: &str, description: &str) -> String {
     let held = HELD.iter().filter(|h| h.0 == id);
     let mut out = held.fold(description.to_owned(), |d, h| d.replace(h.2, ""));
-    for (preset, _) in FOLLOWS.iter().filter(|f| f.1 == id) {
+    for (preset, ..) in FOLLOWS.iter().filter(|f| f.1 == id) {
         let what = crate::presets::PRESETS.iter().find(|p| p.name == *preset);
         out.extend(what.map(|p| format!(". {}", p.what)));
     }
@@ -756,20 +757,24 @@ mod tests {
     /// in the option's text.
     #[test]
     fn the_adult_forest_follows_open_forest() {
-        use crate::presets::{OPEN_FOREST, OPEN_FOREST_ADULT, PRESETS};
-        assert_eq!(super::followed(OPEN_FOREST_ADULT), OPEN_FOREST);
-        let off = format!("{OPEN_FOREST_ADULT}=off");
-        assert_eq!(super::followed(&off), format!("{OPEN_FOREST}=off"));
+        use crate::presets::{OPEN_FOREST_ADULT, PRESETS};
+        use crate::settings::{FOREST_OPEN, OPEN_FOREST};
+        let on = format!("{OPEN_FOREST_ADULT}=on");
+        for word in [OPEN_FOREST_ADULT, &on] {
+            assert_eq!(super::followed(word), FOREST_OPEN);
+        }
         assert_eq!(
             super::followed("open-forest-adultfake"),
             "open-forest-adultfake"
         );
         assert_eq!(super::followed("kakariko-gate"), "kakariko-gate");
         let open = super::seed::open();
-        assert!(open.contains(OPEN_FOREST_ADULT) && open.contains(&off));
-        let what = |name: &str| PRESETS.iter().find(|p| p.name == name).unwrap().what;
-        let text = described(OPEN_FOREST, what(OPEN_FOREST));
-        assert!(text.ends_with(what(OPEN_FOREST_ADULT)), "{text}");
+        assert!(open.contains(OPEN_FOREST_ADULT) && open.contains(&on));
+        let defs = crate::settings::schema();
+        let forest = defs.iter().find(|d| d.id == OPEN_FOREST).unwrap();
+        let adult = PRESETS.iter().find(|p| p.name == OPEN_FOREST_ADULT);
+        let text = described(OPEN_FOREST, forest.description);
+        assert!(text.ends_with(adult.unwrap().what), "{text}");
     }
 
     /// Each held sentence is still in its setting's text, so the world's

@@ -35,8 +35,8 @@ pub use choices::{
     AdultJabu, Beans, Bombchus, BossEntrances, BossKeys, Bridge, ChestSize, DoorOfTime,
     DungeonEntrances, DungeonKeys, Enemies, EnemyOdds, FortressKeys, Frogs, GanonsBossKey,
     GerudoFortress, GoalPreset, HintClarity, HintDistribution, IceTrapNames, IceTraps, Keys, Logic,
-    MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials, WinCondition,
-    part,
+    MapsCompasses, OpenForest, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials,
+    WinCondition, part,
 };
 pub use difficulty::{Difficulty, Percent};
 pub use fit::{barred, fit_bottles, fit_start};
@@ -51,7 +51,7 @@ pub use schema::schema;
 pub use upgrade::SettingsVersion;
 #[cfg(any(test, feature = "fixture"))]
 pub use upgrade::before_vanilla;
-pub(crate) use upgrade::{OLD_PRESETS, dropped, frogs_with_gifts};
+pub(crate) use upgrade::{OLD_PRESETS, dropped, frogs_with_gifts, old_toggles, was_toggle};
 pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
 pub(crate) use words::{is_on, value_word};
 pub(crate) use words::{toggles, toggles_on, valued};
@@ -523,7 +523,7 @@ fn gives(def: &SettingDef) -> Vec<Given> {
 /// The rows of the sections that mix presets and settings, or settings
 /// from far apart in [`schema`], in the order they show.
 const ORDER: [&str; 20] = [
-    presets::OPEN_FOREST,
+    OPEN_FOREST,
     presets::OPEN_FOREST_ADULT,
     presets::KAKARIKO_GATE,
     presets::KING_ZORA_MOVED,

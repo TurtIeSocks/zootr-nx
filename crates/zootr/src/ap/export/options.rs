@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use super::super::{
     JOINT, OPTIONS, SETS, SPLIT, ap_forces, default_of, described, offered, option_name, rolls,
 };
-use crate::settings::{Kind, SettingDef, schema};
+use crate::settings::{Kind, SettingDef, schema, was_toggle};
 
 /// Each exposed option as AP builds it.
 pub(super) fn options() -> Value {
@@ -59,6 +59,10 @@ pub(super) fn options() -> Value {
                 "kind": "goal", "default": default,
             }),
         };
+        // A YAML from when this choice was a toggle still says true or false.
+        if let (Some(on), Some(off)) = (was_toggle(&d.id, true), was_toggle(&d.id, false)) {
+            row["toggle"] = json!({ "true": option_name(&on), "false": option_name(&off) });
+        }
         // The group of options whose combinations the world's tests run.
         if let Some(group) = JOINT.iter().position(|g| g.contains(&d.id.as_str())) {
             row["joint"] = group.into();
