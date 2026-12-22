@@ -95,7 +95,9 @@ fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<String>> {
     let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let name = format!("zootr-heights-made-{}-{call}", std::process::id());
     let dir = std::env::temp_dir().join(name);
-    let mut builder = ModBuilder::new(romfs, &dir)?;
+    // The builder writes beside the mod's folder until it finishes, which
+    // this one never does: one folder holds both.
+    let mut builder = ModBuilder::new(romfs, &dir.join("mod"))?;
     let wrote = WRITERS
         .iter()
         .try_for_each(|write| write(romfs, &mut builder, tables));
