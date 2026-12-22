@@ -31,6 +31,9 @@ pub const RESERVED: [u32; 3] = [0xee27_bf71, 0x0b57_0ab2, 0xa242_ccc2];
 /// name, empty once it starts. Set, with no map loading and no event
 /// playing, the screen is an arrival's black: not yet play.
 pub const ARRIVAL: usize = 0xc0;
+/// Where the event manager counts the game's frames since the last event
+/// ended, a u32 (watched at 2 to 30 frames a second, 2026-12-22).
+pub const FRAMES: usize = 0x14;
 
 /// The seed's events in the map change flow: the rescue's map change
 /// (Return to Start's, with no prompt), and the message once Link is back.
@@ -42,13 +45,18 @@ pub const TOLD: &[u8] = b"Rando_Rescued\0";
 /// second (#966), and a stuck one never starts, so waiting longer costs a
 /// real rescue little.
 pub const STUCK_MS: u64 = 5000;
-/// And how many of Link's updates it must outlive the load by. A slow
-/// start (a slow disk, shaders still building) ran a good arrival's black
-/// at 1 to 9 frames a second for 8 s: past the wait in seconds, far short
-/// of this. A stuck arrival keeps the game's full rate, so it reaches
-/// both. Link's update may run twice a frame, so this is 5 s at 60 a
-/// second, or 10 s at 30.
-pub const STUCK_UPDATES: u32 = 300;
+/// And how many of the game's frames it must outlive the load by. The
+/// arrival's sequence waits up to 120 frames for the point that starts the
+/// event, and a rescue inside that wait is lost: the sequence goes on
+/// asking for the event the rescue cleared, never takes the rescue's map
+/// change, and the screen stays black (#972). A game at 3 frames a second
+/// is still in that wait past [`STUCK_MS`]. So is a slow start (a slow
+/// disk, shaders still building), which ran a good arrival's black at 1 to
+/// 9 frames a second for 8 s.
+///
+/// Never count Link's updates instead: in that black they run about 50
+/// times a frame.
+pub const STUCK_FRAMES: u32 = 180;
 
 /// What Link's update sees.
 #[derive(Clone, Copy, Debug, Default)]
@@ -59,6 +67,8 @@ pub struct Seen {
     pub playing: bool,
     /// A map change was copied as it loaded and hasn't arrived yet.
     pub pending: bool,
+    /// The event manager's frame count ([`FRAMES`]).
+    pub frame: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -66,7 +76,8 @@ pub enum Act {
     Wait,
     /// The pending change arrived: it's the last good arrival.
     Promote,
-    /// The reservation outlived the load by [`STUCK_MS`].
+    /// The reservation outlived the load by [`STUCK_MS`] and
+    /// [`STUCK_FRAMES`].
     Rescue,
 }
 
@@ -76,8 +87,8 @@ pub struct Clock {
     /// When the reservation was first seen outliving its load (ms), 0 for
     /// none.
     pub since: u64,
-    /// Link's updates since [`Self::since`].
-    pub updates: u32,
+    /// [`Seen::frame`] at [`Self::since`].
+    pub from: u32,
     /// A map load started and hasn't ended in an arrival yet, so the
     /// next arrival with a change pending is that change's. Only the map
     /// load sets it: Link's update doesn't run during a load.
@@ -87,11 +98,11 @@ pub struct Clock {
 /// What to do this update.
 pub fn decide(c: &mut Clock, s: Seen, now: u64) -> Act {
     if s.reserved && !s.loading && !s.playing {
-        if c.since == 0 {
-            (c.since, c.updates) = (now.max(1), 0);
+        // A lower frame is a new count: an event ended in between.
+        if c.since == 0 || s.frame < c.from {
+            (c.since, c.from) = (now.max(1), s.frame);
         }
-        c.updates = c.updates.saturating_add(1);
-        if now.saturating_sub(c.since) >= STUCK_MS && c.updates >= STUCK_UPDATES {
+        if now.saturating_sub(c.since) >= STUCK_MS && s.frame - c.from >= STUCK_FRAMES {
             *c = Clock::default();
             return Act::Rescue;
         }
@@ -160,8 +171,8 @@ pub struct Watch {
     pub armed: AtomicU32,
     /// Where the rescue is, a [`Stage`].
     pub stage: AtomicU32,
-    /// [`Clock::updates`].
-    pub updates: AtomicU32,
+    /// [`Clock::from`].
+    pub from: AtomicU32,
     /// Rescues since the last good arrival. Half words, so the watch
     /// keeps its size: the list has no room to spare.
     pub tries: AtomicU16,
@@ -179,6 +190,7 @@ mod tests {
             loading,
             playing,
             pending,
+            frame: 0,
         }
     }
 
@@ -190,28 +202,29 @@ mod tests {
         }
     }
 
-    /// Feeds `s` to [`decide`] as Link's update would, `rate` times a
-    /// second from `from` to `to` (ms), and says when it first rescued.
+    /// Feeds `s` to [`decide`] at `rate` frames a second from `from` to
+    /// `to` (ms), 50 of Link's updates a frame as watched in the black, and
+    /// says when it first rescued.
     fn run(c: &mut Clock, s: Seen, rate: u64, from: u64, to: u64) -> Option<u64> {
         let step = usize::try_from(1000 / rate).unwrap();
-        (from..=to)
-            .step_by(step)
-            .find(|&t| decide(c, s, t) == Act::Rescue)
+        (from..=to).step_by(step).zip(100..).find_map(|(t, frame)| {
+            let s = Seen { frame, ..s };
+            (0..50).any(|_| decide(c, s, t) == Act::Rescue).then_some(t)
+        })
     }
 
     #[test]
     fn a_reservation_that_outlives_the_load_by_the_wait_is_rescued_once() {
         let mut c = loading();
         let stuck = seen(true, false, false, true);
-        // At 60 updates a second, the seconds and the updates run out
-        // together.
+        // At 60 frames a second, the seconds run out last.
         let at = run(&mut c, stuck, 60, 1000, 20_000);
         assert_eq!(at.map(|t| t - 1000), Some(5008));
         assert_eq!(decide(&mut c, stuck, 7000), Act::Wait);
-        // At 30, the updates run out last.
+        // At 30, the frames do.
         let mut c = loading();
         let at = run(&mut c, stuck, 30, 1000, 20_000);
-        assert_eq!(at.map(|t| t - 1000), Some(9867));
+        assert_eq!(at.map(|t| t - 1000), Some(5940));
     }
 
     #[test]
@@ -226,6 +239,29 @@ mod tests {
             Act::Wait
         );
         assert_eq!(c.since, 0);
+    }
+
+    #[test]
+    fn a_slow_game_is_never_rescued_inside_the_sequence_s_wait() {
+        // #972: at 3 frames a second, 5 s is 15 frames, and the arrival's
+        // sequence still waits for its point at frame 120.
+        let mut c = loading();
+        let stuck = seen(true, false, false, true);
+        let at = run(&mut c, stuck, 3, 1000, 100_000);
+        assert_eq!(at.map(|t| (t - 1000) / 333), Some(180));
+    }
+
+    #[test]
+    fn a_frame_count_that_starts_over_restarts_the_wait() {
+        let mut c = loading();
+        let at = |frame| Seen {
+            frame,
+            ..seen(true, false, false, true)
+        };
+        assert_eq!(decide(&mut c, at(400), 1000), Act::Wait);
+        assert_eq!(decide(&mut c, at(0), 9000), Act::Wait);
+        assert_eq!(decide(&mut c, at(179), 15_000), Act::Wait);
+        assert_eq!(decide(&mut c, at(180), 15_033), Act::Rescue);
     }
 
     #[test]

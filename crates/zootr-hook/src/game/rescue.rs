@@ -20,8 +20,8 @@ use super::rt::memcpy;
 use super::start::go;
 use super::{at, shared};
 use crate::rescue::{
-    Act, CHILD as WAS_CHILD, COUNT, Clock, EVENT, FAILED, LAST, PENDING, RESERVED as CHANGE,
-    STARTS, Seen, Stage, TOLD, Target, decide, target,
+    Act, CHILD as WAS_CHILD, COUNT, Clock, EVENT, FAILED, FRAMES, LAST, PENDING,
+    RESERVED as CHANGE, STARTS, Seen, Stage, TOLD, Target, decide, target,
 };
 use crate::switches::{INT, STRING64, STRING64_SIZE};
 use crate::{NAME, Offsets, Outcome, Table};
@@ -69,15 +69,12 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
             loading: get_bool(main, o, gd, LOADING) == Some(true),
             playing: at(events, PLAYING).is_some(),
             pending: whole(gd, PENDING[0]),
+            frame: *((events + FRAMES) as *const u32),
         };
         let since = state.since.load(Relaxed);
         let armed = state.armed.load(Relaxed) != 0;
-        let updates = state.updates.load(Relaxed);
-        let mut clock = Clock {
-            since,
-            updates,
-            armed,
-        };
+        let from = state.from.load(Relaxed);
+        let mut clock = Clock { since, from, armed };
         let act = decide(&mut clock, seen, super::songbook::now());
         // Link's update may run on two threads at once: only the one that
         // takes the clock or the load acts on it.
@@ -90,7 +87,7 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
                 .is_ok(),
             _ => {
                 state.since.store(clock.since, Relaxed);
-                state.updates.store(clock.updates, Relaxed);
+                state.from.store(clock.from, Relaxed);
                 took(armed, clock.armed, &state.armed)
             }
         };
@@ -107,7 +104,6 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
             }
             Act::Rescue => {
                 state.armed.store(0, Relaxed);
-                state.updates.store(0, Relaxed);
                 let tries = state.tries.load(Relaxed);
                 state.tries.store(tries + 1, Relaxed);
                 record(main, o, gd);
