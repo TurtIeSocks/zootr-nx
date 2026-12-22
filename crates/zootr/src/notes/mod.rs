@@ -1,20 +1,23 @@
 //! Song notes: each song placed in the world shows a musical note of the
-//! heart piece's glass, tinted the song's color, where the game shows a
-//! rupee. A child song is a single note, a warp song a beamed pair
-//! ([`glyph`]), its songbook icon etched on each head ([`etch`]). The
-//! copies are built from the player's dump when a seed is written.
-//! Nothing from the game is committed.
+//! heart piece's clear glass in the song's color ([`ball`]), where the
+//! game shows a rupee. A child song is a single note, a warp song a
+//! beamed pair ([`glyph`]), its songbook icon etched on each head
+//! ([`etch`]). The copies are built from the player's dump when a seed is
+//! written. Nothing from the game is committed.
 
+pub(crate) mod ball;
 pub(crate) mod etch;
 pub(crate) mod glyph;
 
 use anyhow::{Context, Result};
 use ounce_formats::{
-    ActorPack, Byml, BymlDoc, Lod, ModBuilder, Romfs, Vertex, pack, par_map, redraw, rename,
-    replace_mesh, set_bone_translation, set_material_param, textures, textures_named,
+    ActorPack, BASE_COLOR, Byml, BymlDoc, Lod, ModBuilder, Romfs, Texture, Vertex, material_param,
+    pack, par_map, redraw, rename, replace_mesh, set_bone_translation, set_material_param,
+    textures, textures_named,
 };
 
 use crate::colors::paint::Color;
+use crate::colors::to_linear;
 use crate::known::{Name, actor, field, item};
 use crate::model::model_path;
 use crate::sprites;
@@ -33,30 +36,25 @@ const LIKE: &Name = item::MEDAL_FOREST;
 /// seed makes is.
 // Text: our own name, which no dump holds.
 const COPY: &str = "Obj_Rando_Sng";
-/// The host's glass, which draws the note, and the frame and red piece,
-/// which draw nothing.
-const OUTER: &Name = field::HEART_PIECE_GLASS_OUTER_MT_HEART_PIECE_GLASS;
-const INNER: &Name = field::HEART_PIECE_GLASS_INNER_MT_HEART_PIECE_GLASS_INNER;
-const EMPTIED: [&Name; 2] = [
+/// The host's outer glass, which draws the note, and the frame, the red
+/// piece and the glass's lining, which draw nothing: the lining is drawn
+/// solid, so nothing showed through a note that kept it.
+const GLASS: &Name = field::HEART_PIECE_GLASS_OUTER_MT_HEART_PIECE_GLASS;
+const EMPTIED: [&Name; 3] = [
     field::HEART_PIECE_FRAME_MT_HEART_PIECE_FRAME,
     field::HEART_PIECE_MT_HEART_PIECE,
+    field::HEART_PIECE_GLASS_INNER_MT_HEART_PIECE_GLASS_INNER,
 ];
 /// The bone a shape's vertices sit under. The heart piece rests it 0.21
 /// up, the medallion at the origin: a copy rests it as the medallion does.
 const ROOT: &Name = field::SKL_ROOT;
-/// The glass's colors, by their names' hashes: each shell's tint and its
-/// lighter edge, and the outer glass's glow (`probe materials`).
-const TINT: u64 = ounce_formats::BASE_COLOR;
-const TINT_LIGHT: u64 = 0xe647_277d_46e8_c1d8;
-const GLOW: u64 = 0xd005_3dae_af42_a587;
-/// The outer glass's opacity, under the host's 0.91: less of its
-/// reflections over the tinted inner glass.
-const OUTER_ALPHA: f32 = 0.8;
-/// The host's model, the one file a note is made from.
+/// The files a note is made from: the host's model, its glass's normal
+/// map and reflection ball, and the songbook's icons.
 // Text: the extract runs before a dump is open, so no name can be read.
-pub const FILES: [&str; 3] = [
+pub const FILES: [&str; 4] = [
     "Model/Obj_Heart_Piece.Obj_Heart_Piece.bfres.zs",
     "Tex/Mt_Heart_Container_Nrm.bntx.zs",
+    "Tex/Mt_Heart_Container_Gem_Inner_Emc.bntx.zs",
     sprites::LAYOUT,
 ];
 /// The songbook icons' names, before each song's number.
@@ -139,7 +137,7 @@ pub(crate) fn model_info(pack: &ActorPack) -> Result<Option<(String, Vec<u8>)>> 
 /// once, then copied for each song in its color.
 pub fn models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
     let host = romfs.read(&model_path(HOST))?;
-    let normals = normals_name(&host)?;
+    let maps = maps_of(&host)?;
     let shaped = glyph::GLYPHS.map(|g| shape(&host, &g.lods()).map(|m| (g, m)));
     let shaped = shaped.into_iter().collect::<Result<Vec<_>>>()?;
     sprites::songs()
@@ -149,25 +147,24 @@ pub fn models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
                 .find(|(g, _)| *g == glyph(song))
                 .context("every glyph is shaped")?;
             let color = color(song).with_context(|| format!("no color for {song}"))?;
-            let model = tint(&rename(model, HOST, &name)?, color)?;
-            Ok((name.clone(), rename(&model, &normals, &own_normals(&name))?))
+            let mut model = tint(&rename(model, HOST, &name)?, color)?;
+            for map in &maps {
+                model = rename(&model, map, &own(map, &name))?;
+            }
+            Ok((name, model))
         })
         .collect()
 }
 
-/// Each song's normal map, by path: the glass's, its songbook icon etched
-/// on its glyph's heads.
+/// Each song's normal map, by path: the glass's, softened, its songbook
+/// icon etched on its glyph's heads.
 pub fn normal_maps(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
-    let normals = normals_name(&romfs.read(&model_path(HOST))?)?;
-    let data = romfs.read(&texture_file(&normals))?;
-    let map = textures(&data)?
-        .into_iter()
-        .next()
-        .context("a normal map")?;
+    let [normals, _] = maps_of(&romfs.read(&model_path(HOST))?)?;
+    let (data, mut map) = host_map(romfs, &normals)?;
+    etch::soften(&mut map);
+    let data = redraw(&data, &map.rgba, |_, _| false)?;
     let icons = textures_named(&romfs.read(sprites::LAYOUT)?, |n| n.starts_with(ICON))?;
-    let songs: Vec<_> = sprites::songs().collect();
-    par_map(&songs, |(number, song)| {
-        let name = note(song).with_context(|| format!("{song} has no note"))?;
+    each_song(|number, song, name| {
         let icon_name = format!("{ICON}{number}");
         let icon = (icons.iter().find(|t| t.name == icon_name))
             .with_context(|| format!("no icon {icon_name}"))?;
@@ -175,31 +172,63 @@ pub fn normal_maps(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
         let mut etched = map.clone();
         etch::etch(&mut etched, icon, &etches);
         let (w, h) = (map.width, map.height);
-        let own = own_normals(&name);
+        let own = own(&normals, name);
         let copy = rename(&data, &normals, &own)?;
         let drawn = redraw(&copy, &etched.rgba, |x, y| {
             !etch::under(w, h, x, y, &etches)
         })?;
         Ok((texture_file(&own), drawn))
     })
+}
+
+/// Each song's reflection ball, by path: the glass's, painted in its
+/// color.
+pub fn balls(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
+    let [_, ball] = maps_of(&romfs.read(&model_path(HOST))?)?;
+    let (data, map) = host_map(romfs, &ball)?;
+    each_song(|_, song, name| {
+        let color = color(song).with_context(|| format!("no color for {song}"))?;
+        let own = own(&ball, name);
+        let copy = rename(&data, &ball, &own)?;
+        let drawn = redraw(&copy, &ball::paint(&map, color), |_, _| false)?;
+        Ok((texture_file(&own), drawn))
+    })
+}
+
+/// `make` of each song: its songbook number, itself and its note's name.
+fn each_song<T: Send>(make: impl Fn(&str, &str, &str) -> Result<T> + Sync) -> Result<Vec<T>> {
+    let songs: Vec<_> = sprites::songs().collect();
+    par_map(&songs, |(number, song)| {
+        let name = note(song).with_context(|| format!("{song} has no note"))?;
+        make(number, song, &name)
+    })
     .into_iter()
     .collect()
 }
 
-/// The glass's normal map, by name: the inner glass's one texture, which
-/// the outer glass reads too.
-fn normals_name(host: &[u8]) -> Result<String> {
-    let inner = field::MT_HEART_PIECE_GLASS_INNER.get();
-    (ounce_formats::materials(host)?.into_iter())
-        .find(|m| m.name == inner)
-        .and_then(|m| m.textures.into_iter().next())
-        .context("the inner glass has a normal map")
+/// The glass's maps, by name: its normal map, then its reflection ball.
+fn maps_of(host: &[u8]) -> Result<[String; 2]> {
+    let glass = field::MT_HEART_PIECE_GLASS.get();
+    let material = (ounce_formats::materials(host)?.into_iter())
+        .find(|m| m.name == glass)
+        .context("the host's glass")?;
+    <[String; 2]>::try_from(material.textures)
+        .map_err(|t| anyhow::anyhow!("the glass has a normal map and a ball, not {t:?}"))
 }
 
-/// A note's own normal map's name: as long as the host's, the note's name
-/// standing where the host's texture names its model.
-fn own_normals(name: &str) -> String {
-    format!("Mt_{name}_Nrm")
+/// The host's texture named `name`: its file, and its texels.
+fn host_map(romfs: &Romfs, name: &str) -> Result<(Vec<u8>, Texture)> {
+    let data = romfs.read(&texture_file(name))?;
+    let map = textures(&data)?.into_iter().next();
+    Ok((data, map.with_context(|| format!("no texture in {name}"))?))
+}
+
+/// A note's own copy of the host's `texture`, by name: the note's name
+/// where the texture's names its model, which is as long.
+fn own(texture: &str, name: &str) -> String {
+    const PREFIX: &str = "Mt_";
+    let kind = texture.get(PREFIX.len() + name.len()..);
+    format!("{PREFIX}{name}{}", kind.unwrap_or_default())
 }
 
 /// A texture's file.
@@ -207,13 +236,10 @@ fn texture_file(texture: &str) -> String {
     format!("Tex/{texture}.bntx.zs")
 }
 
-/// The host with its glass drawing `lods`, its frame and red piece
-/// drawing nothing, and its root resting as the medallion's does.
+/// The host with its outer glass drawing `lods`, the rest of it drawing
+/// nothing, and its root resting as the medallion's does.
 fn shape(host: &[u8], lods: &[Lod]) -> Result<Vec<u8>> {
-    let mut model = host.to_vec();
-    for shell in [OUTER, INNER] {
-        model = replace_mesh(&model, shell, lods)?;
-    }
+    let mut model = replace_mesh(host, GLASS, lods)?;
     // One degenerate triangle at the origin a level: inside the glass, so
     // the hull the heights read is the glass's alone.
     let empty = Lod {
@@ -231,28 +257,16 @@ fn shape(host: &[u8], lods: &[Lod]) -> Result<Vec<u8>> {
     set_bone_translation(&model, ROOT, [0.0; 3])
 }
 
-/// `model` with its glass in `color`: both shells' tint and edge, and the
-/// outer glow, each the color at full brightness. Each keeps the host's
-/// alpha but the outer tint's, [`OUTER_ALPHA`]. The outer glass's white
-/// tint, left as the host's, washed the color out under its reflections,
-/// and the inner tint shaded as the host's read dim.
+/// `model` with its glass's base color `color` at full brightness. The
+/// glass draws its ball's color, not this one: a fish or a fairy dealt the
+/// song draws the note solid, in it ([`crate::fish::look`]).
 fn tint(model: &[u8], color: Color) -> Result<Vec<u8>> {
-    let linear = color.map(|c| (c as f32 / 255.0).powf(2.2));
+    let linear = to_linear(color);
     let top = linear.iter().copied().fold(f32::MIN, f32::max).max(1e-3);
-    let full = linear.map(|c| c / top);
-    let mut model = model.to_vec();
-    for (material, hash, alpha) in [
-        (field::MT_HEART_PIECE_GLASS_INNER, TINT, None),
-        (field::MT_HEART_PIECE_GLASS_INNER, TINT_LIGHT, None),
-        (field::MT_HEART_PIECE_GLASS, TINT, Some(OUTER_ALPHA)),
-        (field::MT_HEART_PIECE_GLASS, TINT_LIGHT, None),
-        (field::MT_HEART_PIECE_GLASS, GLOW, None),
-    ] {
-        let was = ounce_formats::material_param(&model, material.get(), hash)?[3];
-        let value = [full[0], full[1], full[2], alpha.unwrap_or(was)];
-        model = set_material_param(&model, material.get(), hash, value)?;
-    }
-    Ok(model)
+    let [r, g, b] = linear.map(|c| c / top);
+    let glass = field::MT_HEART_PIECE_GLASS.get();
+    let [.., alpha] = material_param(model, glass, BASE_COLOR)?;
+    set_material_param(model, glass, BASE_COLOR, [r, g, b, alpha])
 }
 
 /// Writes each song's note and points the song at it, when `items` holds a
@@ -276,9 +290,11 @@ pub fn write<'a>(
         .into_iter()
         .chain([(ANIMATION.get(), &menu_host)])
         .collect::<Vec<_>>();
-    let host_normals = texture_file(&normals_name(&romfs.read(&host_model)?)?);
-    for (path, data) in normal_maps(romfs)? {
-        builder.add(&path, &data, &host_normals)?;
+    let maps = maps_of(&romfs.read(&host_model)?)?;
+    for (host, made) in maps.iter().zip([normal_maps(romfs)?, balls(romfs)?]) {
+        for (path, data) in made {
+            builder.add(&path, &data, &texture_file(host))?;
+        }
     }
     let notes = models(romfs)?;
     for ((name, model), (_, song)) in notes.iter().zip(sprites::songs()) {
@@ -336,7 +352,7 @@ mod tests {
     use super::*;
     use crate::game::{dev_dump, packs_holding};
     use crate::known::{field, item};
-    use ounce_formats::{lods, material_param, shapes_of, skeleton};
+    use ounce_formats::{lods, shapes_of, skeleton};
 
     #[test]
     fn the_menu_host_plays_the_pose_a_songs_stand_in_names() {
@@ -350,36 +366,66 @@ mod tests {
     fn the_host_file_is_where_its_name_puts_it() {
         needs_names!();
         assert_eq!(FILES[0], model_path(HOST));
-        assert_eq!(FILES[2], sprites::LAYOUT);
+        assert_eq!(FILES[3], sprites::LAYOUT);
     }
 
-    /// The glass's normal map is the file extracted for it, and a note's
-    /// own is named as long, so renaming it moves no offset.
+    /// The glass's maps are the files extracted for them, and a note's own
+    /// are named as long, so renaming them moves no offset.
     #[test]
-    fn a_notes_normal_map_is_named_as_long_as_the_glass_one() {
+    fn a_notes_maps_are_named_as_long_as_the_glass_ones() {
         let Some(romfs) = dev_dump() else { return };
-        let normals = normals_name(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
-        assert_eq!(FILES[1], texture_file(&normals));
+        let maps = maps_of(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
+        assert_eq!(FILES[1..3], maps.each_ref().map(|m| texture_file(m)));
         for (_, song) in sprites::songs() {
-            assert_eq!(own_normals(&note(song).unwrap()).len(), normals.len());
+            for map in &maps {
+                let own = own(map, &note(song).unwrap());
+                assert_eq!(own.len(), map.len());
+                assert_ne!(own, *map);
+            }
         }
+    }
+
+    /// Each song's ball is its own color at the middle, where the glass
+    /// faces the camera.
+    #[test]
+    fn each_songs_ball_is_its_color() {
+        let Some(romfs) = dev_dump() else { return };
+        let [_, host] = maps_of(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
+        let made = balls(&romfs).unwrap();
+        assert_eq!(made.len(), 12);
+        for ((path, data), (_, song)) in made.iter().zip(sprites::songs()) {
+            assert_eq!(*path, texture_file(&own(&host, &note(song).unwrap())));
+            let ball = &textures(data).unwrap()[0];
+            let at = 4 * (ball.height / 2 * ball.width + ball.width / 2);
+            assert_eq!(
+                brightest([0, 1, 2].map(|k| ball.rgba[at + k] as f32)),
+                brightest(color(song).unwrap().map(f32::from)),
+                "{song}"
+            );
+        }
+    }
+
+    fn brightest(c: [f32; 3]) -> usize {
+        (0..3).max_by(|a, b| c[*a].total_cmp(&c[*b])).unwrap()
     }
 
     /// The glass's normal map is ASTC in 5 by 5 blocks.
     const ASTC_BLOCK: usize = 5;
 
-    /// Each song's map changes in the blocks its etches touch, and only
-    /// there.
+    /// Each song's map is the softened glass's but in the blocks its etches
+    /// touch.
     #[test]
     fn each_songs_normal_map_is_etched_on_its_heads_alone() {
         let Some(romfs) = dev_dump() else { return };
-        let normals = normals_name(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
-        let glass = textures(&romfs.read(&texture_file(&normals)).unwrap()).unwrap();
+        let [normals, _] = maps_of(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
+        let (data, mut glass) = host_map(&romfs, &normals).unwrap();
+        etch::soften(&mut glass);
+        let glass = textures(&redraw(&data, &glass.rgba, |_, _| false).unwrap()).unwrap();
         let maps = normal_maps(&romfs).unwrap();
         assert_eq!(maps.len(), 12);
         for ((path, data), (_, song)) in maps.iter().zip(sprites::songs()) {
             let name = note(song).unwrap();
-            assert_eq!(*path, texture_file(&own_normals(&name)));
+            assert_eq!(*path, texture_file(&own(&normals, &name)));
             let etched = &textures(data).unwrap()[0];
             let (w, h) = (etched.width, etched.height);
             let etches = glyph(song).etches();
@@ -437,32 +483,18 @@ mod tests {
     fn a_tint_is_its_songs_color_at_full_brightness() {
         let Some(romfs) = dev_dump() else { return };
         let host = romfs.read(&model_path(HOST)).unwrap();
-        let red = tint(&host, [255, 0, 0]).unwrap();
-        let inner = field::MT_HEART_PIECE_GLASS_INNER.get();
-        let outer = field::MT_HEART_PIECE_GLASS.get();
-        for (material, hash) in [
-            (inner, TINT),
-            (inner, TINT_LIGHT),
-            (outer, TINT),
-            (outer, TINT_LIGHT),
-            (outer, GLOW),
-        ] {
-            let was = material_param(&host, material, hash).unwrap()[3];
-            let alpha = if (material, hash) == (outer, TINT) {
-                OUTER_ALPHA
-            } else {
-                was
-            };
-            assert_eq!(
-                material_param(&red, material, hash).unwrap(),
-                [1.0, 0.0, 0.0, alpha]
-            );
-        }
+        let glass = field::MT_HEART_PIECE_GLASS.get();
+        let was = material_param(&host, glass, BASE_COLOR).unwrap();
+        let red = tint(&host, [128, 0, 0]).unwrap();
+        assert_eq!(
+            material_param(&red, glass, BASE_COLOR).unwrap(),
+            [1.0, 0.0, 0.0, was[3]]
+        );
     }
 
-    /// Each song's note: its glyph in both glass shells, nothing in the
-    /// frame or the red piece, its root resting as the medallion's, and
-    /// its glass in its color.
+    /// Each song's note: its glyph in the clear glass alone, its root
+    /// resting as the medallion's, its glass in its color and reading its
+    /// own maps.
     #[test]
     fn each_note_draws_its_glyph_in_its_color() {
         let Some(romfs) = dev_dump() else { return };
@@ -472,12 +504,13 @@ mod tests {
         for ((name, model), (_, song)) in notes.iter().zip(sprites::songs()) {
             assert_eq!(Some(name.clone()), note(song));
             let drawn = glyph(song).lods();
-            for shell in [OUTER, INNER] {
-                let got = lods(model, shell).unwrap();
-                assert_eq!(got.len(), drawn.len(), "{song}");
-                for (g, d) in got.iter().zip(&drawn) {
-                    assert_eq!(g.indices, d.indices, "{song} {shell}");
-                }
+            let got = lods(model, GLASS).unwrap();
+            assert_eq!(got.len(), drawn.len(), "{song}");
+            for (g, d) in got.iter().zip(&drawn) {
+                assert_eq!(g.indices, d.indices, "{song}");
+            }
+            for map in maps_of(model).unwrap() {
+                assert!(map.contains(name), "{song} reads {map}");
             }
             for shape in EMPTIED {
                 for lod in lods(model, shape).unwrap() {
@@ -489,12 +522,10 @@ mod tests {
             assert_eq!(root(&own), root(&medal), "{song}");
             let shells = shapes_of(model).unwrap().len();
             assert_eq!(shells, 4, "{song}");
-            let light = material_param(model, field::MT_HEART_PIECE_GLASS_INNER.get(), TINT_LIGHT);
-            let [r, g, b, _] = light.unwrap();
-            let want = color(song).unwrap();
-            // Brightest channel full, the same channel as the color's.
-            let top = |c: [f32; 3]| (0..3).max_by(|a, b| c[*a].total_cmp(&c[*b])).unwrap();
-            assert_eq!(top([r, g, b]), top(want.map(f32::from)), "{song}");
+            let glass = field::MT_HEART_PIECE_GLASS.get();
+            let [r, g, b, _] = material_param(model, glass, BASE_COLOR).unwrap();
+            let want = color(song).unwrap().map(f32::from);
+            assert_eq!(brightest([r, g, b]), brightest(want), "{song}");
         }
     }
 

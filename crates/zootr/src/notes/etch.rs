@@ -9,6 +9,17 @@ use super::glyph::Etch;
 /// How steep the icon's sunk edges slope.
 const RELIEF: f32 = 2.0;
 
+/// How much of the glass's facets a note keeps: all of them scattered the
+/// light until nothing showed through, none looked like plastic.
+const FACETS: f32 = 0.2;
+
+/// `normals` with its facets at [`FACETS`] of their slope.
+pub fn soften(normals: &mut Texture) {
+    for v in &mut normals.rgba {
+        *v = (128.0 + (*v as f32 - 128.0) * FACETS).round() as u8;
+    }
+}
+
 /// `normals` with `icon` sunk at each of `etches`: level where the icon
 /// covers, so the glass's facets give way to it, its edges sloping in.
 pub fn etch(normals: &mut Texture, icon: &Texture, etches: &[Etch]) {
@@ -128,6 +139,13 @@ mod tests {
         assert!(at(32, 24)[3] > 128 + 20, "its top edge slopes in, Y up");
         assert_eq!(at(2, 2), tilted, "off the etch");
         assert_eq!(at(18, 18), tilted, "on the etch, off the icon");
+    }
+
+    #[test]
+    fn soften_lays_each_facet_nearer_level() {
+        let mut t = texture(2, 2, [228, 228, 228, 28]);
+        soften(&mut t);
+        assert_eq!(t.rgba[..4], [148, 148, 148, 108]);
     }
 
     #[test]
