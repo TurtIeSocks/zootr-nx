@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::Tracker;
 use crate::generate::{Report, Spot, StoneHint};
-use crate::hints::read_flag;
+use crate::hints::{area, read_flag};
 use crate::map::pins::StonePin;
 use crate::names::pretty;
 
@@ -33,6 +33,9 @@ pub struct Stone {
 pub struct StoneRead {
     /// The hinted area, by name.
     pub area: String,
+    /// The Banc folder that area's checks are listed under
+    /// ([`crate::hints::area::folder`]).
+    pub folder: String,
     /// The check there, when the seed's hints name it, else empty.
     pub place: String,
     /// The item there, by name. Empty for an area with nothing Link needs.
@@ -58,6 +61,7 @@ impl From<&StoneHint> for StoneRead {
     fn from(hint: &StoneHint) -> Self {
         StoneRead {
             area: hint.area_name.clone(),
+            folder: area::folder(&hint.area).to_owned(),
             place: hint.place.clone(),
             item: hint.item_name.clone(),
             hash: hint.hash,
@@ -216,6 +220,16 @@ mod tests {
             hash: Some(3),
             way: None,
         }
+    }
+
+    #[test]
+    fn a_hint_names_the_folder_its_area_is_listed_under() {
+        let lake = StoneHint {
+            area: "LakeHylia".into(),
+            ..stone("FakeStone_01")
+        };
+        assert_eq!(StoneRead::from(&lake).folder, "HyruleField");
+        assert_eq!(StoneRead::from(&stone("FakeStone_01")).folder, "FakeField");
     }
 
     fn pin(name: &str, area: &str) -> StonePin {
