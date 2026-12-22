@@ -97,6 +97,7 @@ test("the saved page becomes a route outside every run", async () => {
     tab: "Settings",
     section: "Shuffles",
     run: null,
+    boot: null,
   });
   expect(ui.getState()).not.toHaveProperty("tab");
   expect(ui.getState()).not.toHaveProperty("section");

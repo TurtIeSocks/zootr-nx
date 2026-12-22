@@ -1,6 +1,7 @@
 import {
   Activity,
   Backpack,
+  Bot,
   Clock,
   FileText,
   FlaskConical,
@@ -36,10 +37,12 @@ export type Tab =
   | "Timeline"
   | "Live"
   | "Spoiler"
-  | "DevMap";
+  | "DevMap"
+  | "AgentRuns";
 
 /** A tab's name where it isn't its id. */
 const TAB_LABELS: Partial<Record<Tab, string>> = {
+  AgentRuns: "Agent runs",
   DevMap: "Dev map",
   Save: "Save Editor",
   Spoiler: "Spoiler Log",
@@ -65,7 +68,13 @@ export const RUN_TABS: [Tab, LucideIcon][] = [
 ];
 
 /** The tabs only Developer Tools show, in the sidebar's Developer block. */
-const DEV_TAB_LIST: [Tab, LucideIcon][] = [["DevMap", FlaskConical]];
+const DEV_TAB_LIST: [Tab, LucideIcon][] = [
+  ["DevMap", FlaskConical],
+  ["AgentRuns", Bot],
+];
+
+/** The views of a game an agent started: what its save holds. */
+const BOOT_TABS: Tab[] = ["Checks", "Map", "Items"];
 
 /** The tabs only Developer Tools show. */
 const DEV_TABS: ReadonlySet<Tab | "Settings"> = new Set(
@@ -123,10 +132,10 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
 
 export const groupIcon = (group: string) => GROUP_ICONS[group] ?? Settings2;
 
-/** What the sidebar shows: outside every run, or inside one by its state
- * and kind. */
+/** What the sidebar shows: outside every run, inside one by its state and
+ * kind, or inside a game an agent started. */
 export type Mode =
-  "outside" | "unstarted" | "ready" | "ap-unstarted" | "started";
+  "outside" | "unstarted" | "ready" | "ap-unstarted" | "started" | "boot";
 
 /** One sidebar item: a tab (the Playthroughs page is Play outside a run),
  * an own pane, every schema group, or a hairline between two runs of items. */
@@ -202,7 +211,12 @@ export const SIDEBAR: Record<Mode, Block[]> = {
     { title: "Cosmetics", entries: COSMETICS },
     { entries: LOGS },
   ],
+  boot: [{ title: "Tracker", entries: BOOT_TABS.map((tab) => ({ tab })) }],
 };
+
+/** Whether `tab` is one of a game an agent started. */
+export const isBootTab = (tab: Tab | "Settings") =>
+  BOOT_TABS.some((t) => t === tab);
 
 /** Panes that set the app, not a draft: a run has no version of them. */
 export const GLOBAL_ONLY: ReadonlySet<Section> = new Set([
@@ -213,13 +227,17 @@ export const GLOBAL_ONLY: ReadonlySet<Section> = new Set([
 /** Where a page sits, for the topbar: the run's name inside one, else
  * Defaults for the draft's pages and App for the app's own. Outside a run,
  * Play is the Playthroughs page. A tab for Developer Tools has no run: it
- * follows the Defaults. */
+ * follows the Defaults. Inside a game an agent started, `boot` is its
+ * name. */
 export function crumbs(
   tab: Tab | "Settings",
   section: Section,
   run: string | null = null,
+  boot: string | null = null,
 ): string[] {
   if (isDevTab(tab)) return ["Developer", tabLabel(tab as Tab)];
+  if (boot !== null && isBootTab(tab))
+    return [tabLabel("AgentRuns"), boot, tabLabel(tab as Tab)];
   const page =
     tab === "Settings"
       ? (ownPane(section)?.[1] ?? section)

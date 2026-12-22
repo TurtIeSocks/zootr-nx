@@ -11,8 +11,10 @@ import { Button } from "@/components/ui/button";
 import { ItemsGrid } from "@/features/tracker";
 import { call } from "@/lib/api";
 import { useRequestState } from "@/lib/request";
+import { cn } from "@/lib/utils";
 import { load, useItems } from "@/stores/items";
 import { openSettings } from "@/stores/shell";
+import { useReadOnly } from "@/stores/tracked";
 import { useUi } from "@/stores/ui";
 import { Background } from "./background";
 import { Hidden } from "./hidden";
@@ -21,7 +23,8 @@ import { Size } from "./size";
 import { Spacing } from "./spacing";
 import { Titles } from "./titles";
 
-/** The Items tab: the grid, its options and the Pop Out button. */
+/** The Items tab: the grid, its options and the Pop Out button. An agent's
+ * run has the grid alone. */
 export function Items() {
   const loaded = useItems((s) => s.loaded);
   const error = useItems((s) => s.error);
@@ -34,33 +37,67 @@ export function Items() {
     <LoadGate loaded={loaded} error={error}>
       <Page wide className="min-h-0 flex-1">
         <OwnIconsBanner />
-        <div className="flex min-h-0 flex-1 gap-5">
-          {/* Room above the top sections for their toolbars. */}
-          <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-surface p-4 pt-12 shadow-xs">
-            <ItemsGrid edit />
-          </div>
-          <aside className="flex w-64 shrink-0 flex-col gap-5 overflow-auto rounded-lg border border-line bg-surface p-4 shadow-xs">
-            <PopOutButton />
-            <InlineError error={error} />
-            <Building />
-            <Setting title="Size">
-              <Size />
-            </Setting>
-            <Background />
-            <Missing />
-            <Setting title="Layout">
-              <p className={noteClass}>
-                Hover a section to move, resize or hide it.
-              </p>
-              <Titles />
-              <Spacing />
-              <Hidden />
-            </Setting>
-          </aside>
-        </div>
+        <Board />
       </Page>
     </LoadGate>
   );
+}
+
+const boxClass = "rounded-lg border border-line bg-surface p-4 shadow-xs";
+
+/** The grid with its options beside it, or alone in an agent's run. */
+function Board() {
+  const readOnly = useReadOnly();
+
+  if (readOnly)
+    return (
+      <>
+        <LoadError />
+        <Building />
+        <div className={cn(boxClass, "min-h-0 flex-1 overflow-auto")}>
+          <ItemsGrid />
+        </div>
+      </>
+    );
+
+  return (
+    <div className="flex min-h-0 flex-1 gap-5">
+      {/* Room above the top sections for their toolbars. */}
+      <div className={cn(boxClass, "min-w-0 flex-1 overflow-auto pt-12")}>
+        <ItemsGrid edit />
+      </div>
+      <aside
+        className={cn(
+          boxClass,
+          "flex w-64 shrink-0 flex-col gap-5 overflow-auto",
+        )}
+      >
+        <PopOutButton />
+        <LoadError />
+        <Building />
+        <Setting title="Size">
+          <Size />
+        </Setting>
+        <Background />
+        <Missing />
+        <Setting title="Layout">
+          <p className={noteClass}>
+            Hover a section to move, resize or hide it.
+          </p>
+          <Titles />
+          <Spacing />
+          <Hidden />
+        </Setting>
+      </aside>
+    </div>
+  );
+}
+
+/** Why the grid's last read failed, if it did. */
+function LoadError() {
+  const error = useItems((s) => s.error);
+
+  return <InlineError error={error} />;
 }
 
 /** Says the tracker shows zootr-nx's own icons, and where to turn on the

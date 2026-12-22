@@ -6,6 +6,7 @@ export const STORES = new Set([
   "useAppLog",
   "useAttention",
   "useBench",
+  "useBoots",
   "useChecks",
   "useConfig",
   "useCustomSongs",

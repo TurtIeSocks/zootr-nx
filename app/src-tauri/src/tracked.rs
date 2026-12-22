@@ -1,12 +1,16 @@
 //! Which run a tracker view shows, and where it reads what Link has: the
-//! live game while the run is the one playing, else its last save.
+//! live game while the run is the one playing, else its last save. A boot
+//! an agent started always reads its last save.
 
+use std::borrow::Cow;
 use std::path::PathBuf;
 
 use ounce_formats::Save;
+use zootr::boots::{self, Boot};
 use zootr::config::{Config, Target};
-use zootr::history::History;
-use zootr::playthroughs::Runs;
+use zootr::history::{Entry, History};
+use zootr::playthroughs::{self, Runs};
+use zootr::savefile;
 
 use crate::runs;
 
@@ -19,27 +23,28 @@ pub(crate) enum Source {
     Installed,
     /// A run, by id.
     Run(String),
+    /// A game an agent started, by its folder's name. Read-only.
+    Boot(String),
     /// The bench seed, never installed ([`crate::bench`]).
     Bench,
 }
 
-impl Source {
-    /// The run [`tracked`] takes: none for the installed seed's.
-    pub(crate) fn run(&self) -> Option<&str> {
-        match self {
-            Source::Run(id) => Some(id),
-            Source::Installed | Source::Bench => None,
-        }
+impl From<Option<String>> for Source {
+    fn from(run: Option<String>) -> Self {
+        run.map_or(Source::Installed, Source::Run)
     }
 }
 
-/// A run as a tracker view reads it.
+/// A run or a boot as a tracker view reads it.
 pub(crate) struct Tracked {
+    /// The run's id, or `boot/` and the boot's, which no run has.
     pub(crate) run: String,
     /// Its seed's History id, once generated.
     pub(crate) seed: Option<u32>,
     /// It's the one playing, so the live game is ahead of its save.
     pub(crate) playing: bool,
+    /// It's a boot, which shows only what its save holds.
+    pub(crate) boot: bool,
     /// The slot file its progress shows ([`Runs::shown_file`]): the one its
     /// page views, else the latest. None before its first save.
     shown: Option<PathBuf>,
@@ -60,12 +65,38 @@ impl Tracked {
     pub(crate) fn save_stamp(&self) -> Option<u64> {
         zootr::save_editor::stamp(self.shown.as_ref()?).ok()
     }
+
+    /// Seed `id`'s History entry as its tracker reads it. A boot's leaves
+    /// out what the player did on the same seed: their marks, door guesses,
+    /// check times and stones read.
+    pub(crate) fn entry<'a>(
+        &self,
+        history: &'a History,
+        id: u32,
+    ) -> anyhow::Result<Cow<'a, Entry>> {
+        let entry = history.get(id)?;
+        Ok(match self.boot {
+            true => Cow::Owned(Entry {
+                marks: Default::default(),
+                picks: Default::default(),
+                ticks: Default::default(),
+                read: Default::default(),
+                ..entry.clone()
+            }),
+            false => Cow::Borrowed(entry),
+        })
+    }
 }
 
-/// Run `run`'s tracker, or with none named the run playing, else the run
-/// played last, by `history`, which the caller has loaded for its own use
-/// too. None when there's no such run.
-pub(crate) fn tracked(run: Option<&str>, history: &History) -> anyhow::Result<Option<Tracked>> {
+/// `source`'s tracker, by `history`, which the caller has loaded for its
+/// own use too. The bench seed has no run, so it gives the installed
+/// seed's. None when no run has been played.
+pub(crate) fn tracked(source: &Source, history: &History) -> anyhow::Result<Option<Tracked>> {
+    let run = match source {
+        Source::Boot(id) => return Ok(Some(of_boot(&boots::get(id)?, history))),
+        Source::Run(id) => Some(id.as_str()),
+        Source::Installed | Source::Bench => None,
+    };
     let config = Config::load()?;
     tracked_in(
         &runs::loaded()?,
@@ -77,7 +108,22 @@ pub(crate) fn tracked(run: Option<&str>, history: &History) -> anyhow::Result<Op
     )
 }
 
-/// [`tracked`], with `running` saying which targets' games run and `view`
+/// `boot`'s tracker, from its latest slot.
+fn of_boot(boot: &Boot, history: &History) -> Tracked {
+    let slot = playthroughs::shown(&playthroughs::slots_in(&boot.save), None);
+    Tracked {
+        run: format!("boot/{}", boot.id),
+        seed: (boot.record.as_ref())
+            .and_then(|r| r.seed)
+            .filter(|&seed| history.get(seed).is_ok()),
+        playing: false,
+        boot: true,
+        shown: slot.map(|slot| savefile::slot_file(&boot.save, slot)),
+    }
+}
+
+/// [`tracked`]'s run `run`, or with none named the run playing, else the
+/// run played last, with `running` saying which targets' games run and `view`
 /// which slot a run's page views in place of its latest.
 fn tracked_in(
     runs: &Runs,
@@ -102,6 +148,7 @@ fn tracked_in(
     Ok(Some(Tracked {
         seed: runs.get(&id)?.seed_id(),
         playing: runs.playing(config, history, &id, &running)?,
+        boot: false,
         shown: runs
             .shown_file(config, &id, view(&id))?
             .map(|(_, path)| path),
@@ -120,7 +167,9 @@ pub(crate) fn playing() -> anyhow::Result<Option<(String, Option<u32>)>> {
 
 #[cfg(test)]
 mod tests {
+    use zootr::boots::Record;
     use zootr::generate::Extras;
+    use zootr::history::Mark;
     use zootr::playthroughs::{Kind, PLAY_TIME, stamp_of};
 
     use super::*;
@@ -211,6 +260,45 @@ mod tests {
         };
         assert_eq!(read(None), Some(7100));
         assert_eq!(read(Some(3)), Some(7000));
+    }
+
+    #[test]
+    fn a_boot_reads_its_latest_slot_and_none_of_the_players_marks() {
+        let dir = scratch::dir("zootr-app-tracked-boot");
+        let (mut history, seed) = history();
+        history.mark(seed, 7, Some(Mark::Got)).unwrap();
+        history.tick(seed, &[7], &[], 100).unwrap();
+        let entry = history.entries.iter_mut().find(|e| e.id == seed).unwrap();
+        entry.picks.insert("FakeDoor".into(), "FakeDungeon".into());
+        entry.read.insert("FakeStone".into());
+        let save = dir.join("save");
+        for (n, secs) in [(3, 7000), (0, 7100)] {
+            let slot = savefile::slot_file(&save, n);
+            std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
+            std::fs::write(&slot, Save::fixture(&[(0, 2), (PLAY_TIME, secs)])).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(1_100));
+        }
+        let boot = |seed| Boot {
+            id: "fake-boot".into(),
+            save: save.clone(),
+            record: Some(Record {
+                seed: Some(seed),
+                target: "FakeTarget".into(),
+                session: String::new(),
+                from: None,
+                started: 1,
+            }),
+        };
+        let shown = of_boot(&boot(seed), &history);
+        assert!(!shown.playing);
+        assert_eq!(shown.seed, Some(seed));
+        let (_, read) = shown.last_save().unwrap().unwrap();
+        assert_eq!(read.scalar(read.get(PLAY_TIME).unwrap()), Some(7100));
+        let entry = shown.entry(&history, seed).unwrap();
+        assert!(entry.marks.is_empty() && entry.ticks.is_empty());
+        assert!(entry.picks.is_empty() && entry.read.is_empty());
+        let gone = of_boot(&boot(seed + 1), &history);
+        assert_eq!(gone.seed, None, "History dropped its seed");
     }
 
     #[test]

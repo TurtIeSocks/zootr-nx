@@ -72,9 +72,34 @@ pub struct Boot {
     pub record: Option<Record>,
 }
 
+impl Boot {
+    /// When it started, in Unix seconds: its record's word, else its
+    /// folder's name, which leads with the local time.
+    pub fn started(&self) -> Option<u32> {
+        if let Some(record) = &self.record {
+            return Some(record.started);
+        }
+        let time = self.id.get(.."2026-01-01-000000".len())?;
+        let at = jiff::civil::DateTime::strptime("%Y-%m-%d-%H%M%S", time).ok()?;
+        let at = at.to_zoned(jiff::tz::TimeZone::system()).ok()?;
+        u32::try_from(at.timestamp().as_second()).ok()
+    }
+}
+
 /// Every boot kept, newest first.
 pub fn list() -> Result<Vec<Boot>> {
     list_in(&Config::path()?.with_file_name(FOLDER))
+}
+
+/// Boot `id`. Refused unless [`list`] gives it, so an id from outside
+/// can't name any other folder.
+pub fn get(id: &str) -> Result<Boot> {
+    named(list()?, id)
+}
+
+/// [`get`], out of `boots`.
+fn named(boots: Vec<Boot>, id: &str) -> Result<Boot> {
+    (boots.into_iter().find(|b| b.id == id)).with_context(|| format!("no agent run {id:?} here"))
 }
 
 /// [`list`], of the boots' folder `dir`.
@@ -162,5 +187,18 @@ mod tests {
         assert_eq!(boots[0].record, Some(record));
         assert_eq!(boots[1].record, None);
         assert_eq!(boots[1].save, dir.join(old).join("save"));
+        let at = jiff::civil::date(2026, 1, 1).at(0, 0, 0, 0);
+        let at = at.to_zoned(jiff::tz::TimeZone::system()).unwrap();
+        let at = at.timestamp().as_second() as u32;
+        assert_eq!(boots[1].started(), Some(at), "by its folder's name");
+        assert_eq!(
+            boots[0].started(),
+            boots[0].record.as_ref().map(|r| r.started)
+        );
+        assert_eq!(named(boots.clone(), old).unwrap(), boots[1]);
+        let paths = ["not-a-boot", "../boots", ".", ""].map(String::from);
+        for path in paths.into_iter().chain([format!("{old}/save")]) {
+            assert!(named(boots.clone(), &path).is_err(), "{path:?}");
+        }
     }
 }

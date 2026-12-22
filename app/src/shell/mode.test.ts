@@ -59,7 +59,11 @@ test("each mode lists its own Settings pages", () => {
 
 test("a run that is gone lands on Playthroughs, once the runs are read", () => {
   const saved = route({ tab: "Map", run: "gone" });
-  expect(landing(saved, undefined, true)).toEqual({ tab: "Play", run: null });
+  expect(landing(saved, undefined, true)).toEqual({
+    tab: "Play",
+    run: null,
+    boot: null,
+  });
   expect(landing(saved, undefined, false)).toBeNull();
 });
 
@@ -70,10 +74,10 @@ test("a started run refuses the Randomizer pages, and lands on Play", () => {
       started,
       true,
     );
-  expect(to("Shuffles")).toEqual({ tab: "Play", run: "fake-run" });
-  expect(to("plando")).toEqual({ tab: "Play", run: "fake-run" });
-  expect(to("locations")).toEqual({ tab: "Play", run: "fake-run" });
-  expect(to("mods")).toEqual({ tab: "Play", run: "fake-run" });
+  expect(to("Shuffles")).toEqual({ tab: "Play", run: "fake-run", boot: null });
+  expect(to("plando")).toEqual({ tab: "Play", run: "fake-run", boot: null });
+  expect(to("locations")).toEqual({ tab: "Play", run: "fake-run", boot: null });
+  expect(to("mods")).toEqual({ tab: "Play", run: "fake-run", boot: null });
   expect(to("colors")).toBeNull();
   expect(
     landing(
@@ -91,13 +95,14 @@ test("the app's own pages leave the run", () => {
       ready,
       true,
     ),
-  ).toEqual({ tab: "Settings", run: null });
+  ).toEqual({ tab: "Settings", run: null, boot: null });
 });
 
 test("outside a run only Play and Settings pages show", () => {
   expect(landing(route({ tab: "Checks" }), undefined, true)).toEqual({
     tab: "Play",
     run: null,
+    boot: null,
   });
   expect(landing(route({ tab: "Play" }), undefined, true)).toBeNull();
   expect(
@@ -110,6 +115,48 @@ test("the Dev map shows whatever the run, and lands on Play once Developer Tools
     const open = route({ tab: "DevMap", run });
     const row = run === null ? undefined : started;
     expect(landing(open, row, true, true)).toBeNull();
-    expect(landing(open, row, true, false)).toEqual({ tab: "Play", run });
+    expect(landing(open, row, true, false)).toEqual({
+      tab: "Play",
+      run,
+      boot: null,
+    });
   }
+});
+
+const LIST = { tab: "AgentRuns", run: null, boot: null };
+
+test("an agent's run shows its tracker alone", () => {
+  expect(modeOf(null, undefined, "fake-boot")).toBe("boot");
+  const to = (over: Partial<Route>) =>
+    landing(route({ boot: "fake-boot", ...over }), undefined, true);
+  for (const tab of ["Checks", "Map", "Items"] as const)
+    expect(to({ tab })).toBeNull();
+  // Any other page opens outside it.
+  expect(to({ tab: "Play" })).toEqual({ tab: "Play", run: null, boot: null });
+  expect(to({ tab: "Timeline" })).toEqual({
+    tab: "Play",
+    run: null,
+    boot: null,
+  });
+  expect(to({ tab: "AgentRuns" })).toEqual(LIST);
+  expect(to({ tab: "Settings", section: "Shuffles" })).toEqual({
+    tab: "Settings",
+    run: null,
+    boot: null,
+  });
+});
+
+test("an agent's run that is gone lands on Agent runs, on Playthroughs with Developer Tools off", () => {
+  const open = route({ tab: "Map", boot: "gone" });
+  expect(landing(open, undefined, true, true, true)).toEqual(LIST);
+  expect(landing(open, undefined, true, false, true)).toEqual({
+    tab: "Play",
+    run: null,
+    boot: null,
+  });
+  expect(landing(open, undefined, true, false)).toEqual({
+    tab: "Play",
+    run: null,
+    boot: null,
+  });
 });

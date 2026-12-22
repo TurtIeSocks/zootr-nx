@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { RowActions } from "@/routes/checks/row-actions";
 import { mark, useChecks } from "@/stores/checks";
 import { useDevTools } from "@/stores/config";
+import { useReadOnly } from "@/stores/tracked";
 
 /** Props for the components that show one check. */
 interface RowProps {
@@ -86,11 +87,18 @@ const CheckCells = memo(function CheckCells({ row }: RowProps) {
         )}
       </td>
       <td className={cn(cellClass, "text-right")}>
-        <RowActions row={row} />
+        <Actions row={row} />
       </td>
     </>
   );
 });
+
+/** The row's actions, none in an agent's run. */
+function Actions({ row }: RowProps) {
+  const readOnly = useReadOnly();
+
+  return !readOnly && <RowActions row={row} />;
+}
 
 /** The check's name cell, with the holder and hash on hover while dev
  * tools are on. Subscribes to the dev tools switch. */
@@ -163,11 +171,13 @@ function NearBadge({ hash }: { hash: string }) {
 
 /** The row's status icon. While the game hasn't ticked the check, a
  * button that marks it got by hand, or clears that, through the row's
- * request. */
+ * request. An agent's run takes no marks. */
 function GotToggle({ row }: RowProps) {
+  const readOnly = useReadOnly();
   const run = useRun();
 
-  if (row.checked && row.by !== "Hand") return <StatusIcon row={row} />;
+  if (readOnly || (row.checked && row.by !== "Hand"))
+    return <StatusIcon row={row} />;
 
   const got = row.mark?.kind === "Got";
 

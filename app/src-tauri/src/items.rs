@@ -1,5 +1,5 @@
 //! The Items tab and its pop out: what Link has in a run, from the live
-//! game while the run plays, else from its last save.
+//! game while the run plays, else from its last save. A boot's too.
 
 use std::sync::{Mutex, MutexGuard};
 
@@ -17,13 +17,13 @@ use zootr::tracker::{self, Flag};
 use zootr_live::live::Baseline;
 
 use crate::live_tab::Live;
-use crate::tracked::{self, Tracked};
+use crate::tracked::{self, Source, Tracked};
 use crate::{Res, blocking, game_art, romfs};
 
 /// What the Items tab and the pop out draw.
 #[derive(Clone, Serialize, Type)]
 pub(crate) struct ItemsState {
-    /// The run it's for, when there's one.
+    /// The run it's for, when there's one, or `boot/` and a boot's id.
     run: Option<String>,
     cells: Vec<Cell>,
     /// Each gate's goal and how far Link is, above the grid.
@@ -134,11 +134,10 @@ impl Items {
         crate::lock_fresh(&self.0)
     }
 
-    /// Run `run`'s grid, or with none the run playing's, else the run
-    /// played last's, built if it isn't held yet.
-    pub(crate) fn state(&self, app: &AppHandle, run: Option<&str>) -> anyhow::Result<ItemsState> {
+    /// `source`'s grid, built if it isn't held yet.
+    pub(crate) fn state(&self, app: &AppHandle, source: &Source) -> anyhow::Result<ItemsState> {
         let config = Config::load()?;
-        let tracked = tracked::tracked(run, &History::load()?)?;
+        let tracked = tracked::tracked(source, &History::load()?)?;
         let playing = tracked.as_ref().is_some_and(|t| t.playing);
         let from = (tracked.as_ref())
             .filter(|t| !t.playing)
@@ -191,7 +190,7 @@ impl Items {
     /// Builds the run playing's grid, if it isn't held already.
     pub(crate) fn live(&self, app: &AppHandle) -> anyhow::Result<()> {
         match tracked::playing()? {
-            Some((run, _)) => self.state(app, Some(&run)).map(drop),
+            Some((run, _)) => self.state(app, &Source::Run(run)).map(drop),
             None => Ok(()),
         }
     }
@@ -200,18 +199,17 @@ impl Items {
     /// run playing's grid, else the run played last's.
     pub(crate) fn emit(&self, app: &AppHandle) {
         let live = (self.grids().live.as_ref()).and_then(|g| g.run.clone());
-        if let Ok(state) = self.state(app, live.as_deref()) {
+        if let Ok(state) = self.state(app, &live.into()) {
             let _ = ItemsEvent(state).emit(app);
         }
     }
 }
 
-/// Run `run`'s grid, or with none the run playing's, else the run played
-/// last's.
+/// `source`'s grid.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn items_state(app: AppHandle, run: Option<String>) -> Res<ItemsState> {
-    blocking(move || app.state::<Items>().state(&app, run.as_deref())).await
+pub(crate) async fn items_state(app: AppHandle, source: Source) -> Res<ItemsState> {
+    blocking(move || app.state::<Items>().state(&app, &source)).await
 }
 
 #[tauri::command]

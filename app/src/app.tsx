@@ -9,6 +9,7 @@ import { ScopeContext, scopeOf } from "@/lib/scope";
 import { timeCommands } from "@/lib/timing";
 import { useTrail } from "@/lib/trail";
 import { cn } from "@/lib/utils";
+import { AgentRuns } from "@/routes/agent-runs";
 import { Checks } from "@/routes/checks";
 import { DevMap } from "@/routes/dev-map";
 import { Items } from "@/routes/items";
@@ -22,6 +23,7 @@ import { Spoiler } from "@/routes/spoiler";
 import { Timeline } from "@/routes/timeline";
 import { Find, HistoryRescue, Sidebar, Topbar, useLanding } from "@/shell";
 import { init as initAppLog } from "@/stores/app-log";
+import { init as initBoots } from "@/stores/boots";
 import { init as initChecks } from "@/stores/checks";
 import { init as initConfig, useConfig } from "@/stores/config";
 import { init as initItems } from "@/stores/items";
@@ -44,6 +46,7 @@ const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Live,
   Spoiler,
   DevMap,
+  AgentRuns,
   Settings: SettingsRoute,
 };
 
@@ -72,6 +75,7 @@ function start() {
   void initSeeds();
   void initChecks();
   void initRuns();
+  void initBoots();
   void initItems();
   void initConfig();
   void initUpdate();
@@ -118,7 +122,7 @@ function First() {
 /** The sidebar, the top bar and the tab's view, with History's spoiler
  * sheet over them. */
 function Shell() {
-  const { tab, section, run } = useLanding();
+  const { tab, section, run, boot } = useLanding();
   const where = useTrail().at(-1)?.label ?? tab;
 
   // Outside a run Play is the page of playthroughs.
@@ -143,7 +147,10 @@ function Shell() {
           >
             {/* A view that breaks leaves the sidebar working, and clears when
               another view opens. */}
-            <ErrorBoundary label={where} resetKey={`${run}/${tab}/${section}`}>
+            <ErrorBoundary
+              label={where}
+              resetKey={`${run ?? boot}/${tab}/${section}`}
+            >
               <View />
             </ErrorBoundary>
           </div>
