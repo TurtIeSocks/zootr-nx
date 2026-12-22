@@ -52,7 +52,7 @@ class TestOutput(ZnxTestBase):
             for o in entry.get("options", []) if entry["kind"] == "choice" else []:
                 ids |= {f"{entry['id']}@{n}" for n in range(1, o["parts"]["count"] + 1)} if "parts" in o else set()
         self.assertEqual(set(seed["settings"]), ids)
-        self.assertIs(seed["settings"]["open-forest"], True)
+        self.assertEqual(seed["settings"]["open-forest"], "open")
         self.assertEqual(seed["settings"]["chest-size"], "small")
         self.assertEqual(seed["start"], [ITEM_NAME_TO_ID["Boomerang"]])
         self.assertIs(seed["death_link"], True)

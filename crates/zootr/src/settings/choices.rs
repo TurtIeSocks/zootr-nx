@@ -445,28 +445,6 @@ impl IceTrapNames {
     }
 }
 
-/// When Jabu-Jabu waits in the adult fountain.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum AdultJabu {
-    /// Never: the adult fountain has no Jabu
-    #[default]
-    Off,
-    /// From the start
-    Always,
-    /// Once the Water sage is done, after Morpha
-    AfterMorpha,
-}
-
-impl AdultJabu {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Off => "Off",
-            Self::Always => "Always",
-            Self::AfterMorpha => "After Morpha",
-        }
-    }
-}
-
 /// Which dungeon doors lead to another dungeon.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
 pub enum DungeonEntrances {
@@ -559,7 +537,7 @@ impl StartingAge {
     /// child roll plays the game's own forest and door.
     pub(super) fn forces(self) -> Forces {
         match self {
-            Self::Adult => (&[super::DOOR_OPEN, crate::presets::OPEN_FOREST], &[]),
+            Self::Adult => (&[super::DOOR_OPEN, super::FOREST_OPEN], &[]),
             Self::Child | Self::Random => NOTHING,
         }
     }
@@ -806,47 +784,6 @@ impl Trials {
         match self {
             Self::AllSix => "All Six",
             Self::Done => "Done",
-        }
-    }
-}
-
-/// Whether the Door of Time stands open from the start.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum DoorOfTime {
-    /// Opened as in the game, with the stones, the Ocarina of Time and its song
-    #[default]
-    Closed,
-    /// Open from the start
-    Open,
-}
-
-impl DoorOfTime {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Closed => "Closed",
-            Self::Open => "Open",
-        }
-    }
-}
-
-/// How the Gerudo Fortress carpenters start.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum GerudoFortress {
-    /// Link frees all four, as in the game
-    #[default]
-    Normal,
-    /// Freeing any one frees all four
-    Fast,
-    /// All four free from the start
-    Freed,
-}
-
-impl GerudoFortress {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Normal => "Normal",
-            Self::Fast => "Fast",
-            Self::Freed => "Freed",
         }
     }
 }

@@ -1,7 +1,7 @@
 [[exit]]
 from = "kokiri-forest-child"
 to = "hyrule-field-child"
-needs = "setting:open-forest or beat:gohma"
+needs = "forest-exit-open"
 
 [[exit]]
 from = "zora-domain-child"

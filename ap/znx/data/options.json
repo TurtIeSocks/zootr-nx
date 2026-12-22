@@ -1,10 +1,34 @@
 [
   {
-    "default": false,
-    "description": "Mido in front of the Great Deku Tree and the Kokiri at the forest's exit stop blocking child Link. Adult Mido stops blocking the way through the Lost Woods, so adult Link gets past him without Saria's Song",
+    "default": "closed",
+    "description": "Who still blocks child Link in Kokiri Forest. Closed: the Kokiri at the exit until the Great Deku Tree is done, and Mido in front of the tree until Link has a sword and a shield, as in the game. Exit Only: the exit is clear and Mido still blocks. Open: neither blocks. Adult Mido stops blocking the way through the Lost Woods, so adult Link gets past him without Saria's Song",
     "id": "open-forest",
-    "kind": "toggle",
-    "label": "Open Forest"
+    "kind": "choice",
+    "label": "Open Forest",
+    "options": [
+      {
+        "forces": [],
+        "id": "closed",
+        "label": "Closed",
+        "name": "closed"
+      },
+      {
+        "forces": [],
+        "id": "exit-only",
+        "label": "Exit Only",
+        "name": "exit_only"
+      },
+      {
+        "forces": [],
+        "id": "open",
+        "label": "Open",
+        "name": "open"
+      }
+    ],
+    "toggle": {
+      "false": "closed",
+      "true": "open"
+    }
   },
   {
     "default": false,
@@ -837,7 +861,11 @@
         "label": "Anywhere",
         "name": "anywhere"
       }
-    ]
+    ],
+    "toggle": {
+      "false": "vanilla",
+      "true": "anywhere"
+    }
   },
   {
     "default": "vanilla",
@@ -1226,7 +1254,11 @@
         "label": "All",
         "name": "all"
       }
-    ]
+    ],
+    "toggle": {
+      "false": "off",
+      "true": "all"
+    }
   },
   {
     "default": false,
@@ -1500,7 +1532,7 @@
       {
         "forces": [
           "door-of-time=open",
-          "open-forest",
+          "open-forest=open",
           "open-forest-adult"
         ],
         "id": "adult",
@@ -1926,7 +1958,11 @@
         "label": "With the Mask of Truth",
         "name": "mask_truth"
       }
-    ]
+    ],
+    "toggle": {
+      "false": "off",
+      "true": "always"
+    }
   },
   {
     "default": false,

@@ -163,6 +163,10 @@ iron-boots = "(adult or setting:both-ages-iron-boots) and item:iron-boots"
 # ledge only drops him, so a drop needs no word.
 jump = "item:rocs-feather or setting:shuffle-jump=off"
 
+# The Kokiri at the forest's exit is out of child Link's way: the setting
+# moves him, or the Great Deku Tree is done.
+forest-exit-open = "setting:open-forest=exit-only or setting:open-forest=open or beat:gohma"
+
 # The Kakariko gate guard has seen Zelda's Letter, or the setting opens his
 # gate. The game reads it as one flag: it opens the Death Mountain trail,
 # starts the lost dog's search in the Market and opens the Happy Mask Shop.

@@ -55,6 +55,8 @@ def option_class(entry: dict) -> type:
         # Each option's AP name, from the export (`ap::option_name`).
         body.update({f"option_{option['name']}": n for option, n in zip(entry["options"], values)})
         body["default"] = values[ids.index(entry["default"])]
+        # A choice that was a toggle still takes a YAML's true and false.
+        body.update({f"alias_{word}": body[f"option_{name}"] for word, name in entry.get("toggle", {}).items()})
     name = "".join(part.title() for part in entry["id"].split("-"))
     cls = types.new_class(name, (base,), exec_body=lambda ns: ns.update(body))
     globals()[name] = cls

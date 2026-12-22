@@ -101,7 +101,7 @@ mod tests {
         };
         let mut want = settings::favorites::randomizer();
         assert_eq!(settings(&["--favorite", "randomizer"]), want);
-        want.insert(presets::OPEN_FOREST.into(), true.into());
+        want.insert(settings::OPEN_FOREST.into(), "open".into());
         want.insert(settings::CHESTS.into(), false.into());
         let over = [
             "--favorite",

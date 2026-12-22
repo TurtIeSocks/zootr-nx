@@ -1,18 +1,20 @@
 //! The default edits a new save's choices make: the starting inventory's,
-//! the bridge's, the trials' and Met Zelda's.
+//! the forest's, the bridge's, the trials' and Met Zelda's.
 
 use super::*;
 
-/// The default edits the starting inventory, bridge, trials and Met Zelda
-/// make, before any edits of the player's own.
+/// The default edits the starting inventory, forest, bridge, trials and Met
+/// Zelda make, before any edits of the player's own.
 pub(super) fn choice_edits(
     start: &starting::Start,
+    forest: OpenForest,
     bridge: Bridge,
     trials: Trials,
     met_zelda: bool,
 ) -> Vec<String> {
     [
         start.defaults(),
+        presets::forest(forest),
         match bridge {
             Bridge::Open => crate::bridge::open(),
             _ => vec![],

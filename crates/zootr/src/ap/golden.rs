@@ -133,9 +133,10 @@ pub fn case(
     Ok(case)
 }
 
-/// How many seeds a case with shuffled starts tries, as the world's
-/// `spawns.TRIES`.
-pub const TRIES: usize = 100;
+/// How many seeds a case with shuffled starts tries. With every entrance
+/// shuffled too, about one seed in 40 is [`playable`], so a hundred tries
+/// come up empty one export in twelve.
+pub const TRIES: usize = 400;
 
 /// The fewest checks Link must reach with only what he starts with, as the
 /// world's `FREE`.

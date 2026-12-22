@@ -125,6 +125,16 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
         ),
         base(
             choice(
+                OPEN_FOREST,
+                place::AREA_ACCESS,
+                "Open Forest",
+                "Who still blocks child Link in Kokiri Forest. Closed: the Kokiri at the exit until the Great Deku Tree is done, and Mido in front of the tree until Link has a sword and a shield, as in the game. Exit Only: the exit is clear and Mido still blocks. Open: neither blocks",
+                OpenForest::label,
+            ),
+            OpenForest::Closed,
+        ),
+        base(
+            choice(
                 DOOR_OF_TIME,
                 place::AREA_ACCESS,
                 "Open the Door of Time",
