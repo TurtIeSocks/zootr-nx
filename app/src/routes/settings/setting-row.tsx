@@ -19,6 +19,7 @@ import { LockedBy } from "@/routes/settings/locked-by";
 import { Needs } from "@/routes/settings/needs";
 import { SettingControl } from "@/routes/settings/setting-control";
 import { SettingLink } from "@/routes/settings/setting-link";
+import { WaitingPicks } from "@/routes/settings/waiting-picks";
 import { useConfig } from "@/stores/config";
 import { changeDraft, useDraft } from "@/stores/draft";
 import {
@@ -78,7 +79,7 @@ function SettingRowFrame({ def }: SettingRowProps) {
         <>
           <HeldPicks def={def} />
           {parent && <PickedLock def={def} parent={parent} />}
-          {needs && <Needs needs={needs} />}
+          {needs ? <Needs needs={needs} /> : <WaitingPicks def={def} />}
           <Affects def={def} />
         </>
       }

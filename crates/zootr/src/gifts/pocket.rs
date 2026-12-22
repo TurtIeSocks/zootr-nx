@@ -1,6 +1,7 @@
-//! Checks the opening gives, for scenes a new game's settings never let
-//! play. Link's Pocket: with the Door of Time not Closed, Rauru's scene never
-//! plays, so the opening gives his check, as Ship does. Met Zelda gives
+//! Checks the opening gives: Link's Pocket, which has no other giver, and
+//! those whose scenes a new game's settings never let play. With the Door of
+//! Time not Closed, Rauru's scene never plays, so the opening gives his
+//! check, as Ship does. Met Zelda gives
 //! Zelda's letter, Impa's and Malon's checks the same way, and Gerudo
 //! Fortress Freed the membership card's while it isn't shuffled.
 
@@ -42,6 +43,9 @@ impl Gift {
     /// dealt, as Met Zelda leaves no need for the egg.
     pub(super) fn pocket(&self, on: &BTreeSet<String>) -> bool {
         let met = on.contains(MET_ZELDA);
+        if matches!(self.how, How::Opening) {
+            return self.dealt(on);
+        }
         match self.flow {
             f if f == RAURU => past_rauru(on),
             f if f == ZELDA || f == IMPA => met,
@@ -52,7 +56,7 @@ impl Gift {
     }
 
     /// Where its grant moves when its scene can't play or comes later: the
-    /// opening for Link's Pocket, else its caller.
+    /// opening for a pocketed one, else its caller.
     pub(super) fn moved_to(&self, placement: Placement) -> Option<&'static str> {
         match placement {
             Placement::Pocket => Some(starting::OPENING.get()),
@@ -62,7 +66,7 @@ impl Gift {
     }
 }
 
-/// The level of `item` Link's Pocket gives: the opening can't ask the pouch
+/// The level of `item` a pocketed check gives: the opening can't ask the pouch
 /// right after its own grants (it still reads them as missing), so the
 /// level comes from what the opening grants before it.
 pub(super) fn level<'a>(
@@ -97,7 +101,10 @@ mod tests {
     use crate::gifts::tests::written;
     use crate::known::item;
     use crate::rules::vocab::Item;
-    use crate::settings::{DOOR_OPEN, FORTRESS_FREED, REWARDS_ON_BOSSES};
+    use crate::settings::{
+        DOOR_OPEN, FORTRESS_FREED, POCKET_MEDALLION, POCKET_REWARD, POCKET_STONE, REWARDS_ON_BOSSES,
+    };
+    use oot_api::Check;
 
     fn on(ids: &[&str]) -> BTreeSet<String> {
         ids.iter().map(|&i| i.to_owned()).collect()
@@ -198,6 +205,63 @@ mod tests {
         assert!(granted_before_save(&undealt, item::MEDAL_LIGHT));
         let closed = opening(&[REWARDS_ANYWHERE], Some(item::HOOKSHOT));
         assert!(closed.is_none_or(|f| !flows::render(&f).contains(item::HOOKSHOT.get())));
+    }
+
+    #[test]
+    fn link_s_pocket_is_dealt_and_given_at_every_pick() {
+        let own = GIFTS
+            .iter()
+            .find(|g| matches!(g.how, How::Opening))
+            .unwrap();
+        for pick in [
+            POCKET_REWARD,
+            POCKET_STONE,
+            POCKET_MEDALLION,
+            POCKET_ANYTHING,
+        ] {
+            assert!(own.dealt(&on(&[pick])), "{pick}");
+            assert_eq!(pocket(&on(&[pick])), [own.hash()].into(), "{pick}");
+        }
+        assert!(!own.dealt(&on(&["links-pocket=off"])));
+        assert_eq!(pocket(&on(&["links-pocket=off"])), BTreeSet::new());
+        assert_eq!(Check::LinksPocket, own.hash());
+    }
+
+    /// With the Door of Time open too, both windows play in turn, and the
+    /// pocket's level counts what Rauru's check gave.
+    #[test]
+    fn link_s_pocket_is_granted_after_rauru_s_check() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Flows::shared(&romfs).unwrap();
+        let hook = || Drop::from(item::HOOKSHOT.to_string());
+        let drops = [
+            (rauru().hash(), hook()),
+            (Check::LinksPocket.hash(), hook()),
+        ]
+        .into();
+        let mut rewrites = Rewrites::default();
+        give_all(
+            &romfs,
+            &all,
+            &mut rewrites,
+            &drops,
+            crate::progressive::Lines::climbing(),
+            crate::gifts::Rules::usual(&on(&[REWARDS_ANYWHERE, DOOR_OPEN, POCKET_ANYTHING])),
+            crate::prices::Asking::vanilla(),
+        )
+        .unwrap();
+        let opening = written(&rewrites, starting::OPENING);
+        let granted: Vec<String> = (flows::running(&opening, GRANT).into_iter())
+            .filter_map(|at| match &opening.events[at as usize].kind {
+                EventKind::Action { params, .. } => param(params, ACTOR).map(str::to_owned),
+                _ => None,
+            })
+            .filter(|i| [item::HOOKSHOT.get(), item::LONGSHOT.get()].contains(&i.as_str()))
+            .collect();
+        assert_eq!(granted.len(), 2, "{granted:?}");
+        assert!(granted.contains(&item::LONGSHOT.to_string()), "{granted:?}");
     }
 
     #[test]

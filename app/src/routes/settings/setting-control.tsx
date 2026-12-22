@@ -9,13 +9,19 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useRun } from "@/lib/request";
-import { controlId, labelId, useLockedBy, useUnmet } from "@/lib/setting";
 import {
-  chosen,
+  controlId,
+  labelId,
+  useLockedBy,
+  useUnmet,
+  useWaiting,
+} from "@/lib/setting";
+import {
   controlFor,
   forcedPick,
   isOn,
   numberOf,
+  played,
   switchedOn,
 } from "@/lib/settings";
 import { GoalBuilder } from "@/routes/settings/goal-builder";
@@ -32,12 +38,13 @@ interface SettingControlProps {
 export function SettingControl({ def }: SettingControlProps) {
   const run = useRun();
   const on = useDraft((s) => isOn(def, s.config.settings, s.schema));
-  const value = useDraft((s) => chosen(def, s.config.settings)?.id);
+  const value = useDraft((s) => played(def, s.config.settings, s.schema)?.id);
   const locked = useLockedBy(def) !== undefined;
   const forced = useDraft(
     (s) => forcedPick(def, s.config.settings, s.schema)?.id,
   );
   const off = useUnmet(def) !== undefined;
+  const waiting = useWaiting(def).split(" ");
   const number = useDraft((s) => numberOf(def, s.config.settings));
 
   // Unmet, a setting does nothing, so it shows off (no pick for a choice)
@@ -99,7 +106,11 @@ export function SettingControl({ def }: SettingControlProps) {
       <Segmented
         id={controlId(def)}
         aria-labelledby={labelId(def)}
-        options={kind.options}
+        options={kind.options.map((o) => ({
+          id: o.id,
+          label: o.label,
+          disabled: waiting.includes(o.id),
+        }))}
         value={shown}
         disabled={off || locked}
         onValueChange={set}
@@ -117,6 +128,7 @@ export function SettingControl({ def }: SettingControlProps) {
           <SelectItem
             key={o.id}
             value={o.id}
+            disabled={waiting.includes(o.id)}
             hint={o.id === kind.default ? "default" : undefined}
           >
             {o.label}

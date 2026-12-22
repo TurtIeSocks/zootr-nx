@@ -1143,6 +1143,11 @@ export type Choice = {
 	forces: string[],
 	/**  Starting items this pick gives, shown held. */
 	starts: string[],
+	/**
+	 *  What it needs to do anything: one of these, or nothing. While none
+	 *  is so the app greys it out, and it plays as the setting's base pick.
+	 */
+	requires: Requires[],
 	/**  Whether the Archipelago world offers this pick. */
 	archipelago: Archipelago,
 };

@@ -110,6 +110,11 @@ pub(super) fn any_of(needs: &[Requires], def: SettingDef) -> SettingDef {
 /// (`unmet`, `app/src/lib/settings.ts`). A setting that itself waits meets
 /// nothing, so a price waits on its mode and on the seller that mode needs.
 pub(super) fn waits(schema: &[SettingDef], settings: &Settings, def: &SettingDef) -> bool {
+    short(schema, settings, &def.also) || short(schema, settings, &def.requires)
+}
+
+/// Whether `needs` asks for something and none of it is so.
+pub(super) fn short(schema: &[SettingDef], settings: &Settings, needs: &[Requires]) -> bool {
     let met = |r: &Requires| {
         if r.id == RANDOMIZER {
             return super::randomized_in(schema, settings);
@@ -131,14 +136,43 @@ pub(super) fn waits(schema: &[SettingDef], settings: &Settings, def: &SettingDef
             _ => is_on(schema, settings, r.id),
         }
     };
-    let short = |needs: &[Requires]| !needs.is_empty() && !needs.iter().any(met);
-    short(&def.also) || short(&def.requires)
+    !needs.is_empty() && !needs.iter().any(met)
 }
 
 #[cfg(test)]
 mod tests {
     use super::super::*;
     use crate::prices::{Part, Seller};
+
+    /// A pick of a reward for Link's Pocket plays as Off while each boss
+    /// keeps its own: no word, and no randomizer by itself.
+    #[test]
+    fn a_pick_that_waits_plays_as_its_setting_s_base() {
+        let words = |rewards: &str, pocket: &str| {
+            let settings = Settings::from([
+                (DUNGEON_REWARDS.into(), rewards.into()),
+                (LINKS_POCKET.into(), pocket.into()),
+            ]);
+            (toggles_on(&settings), randomized(&settings))
+        };
+        for (pick, word) in [
+            ("stone-or-medallion", POCKET_REWARD),
+            ("stone", POCKET_STONE),
+            ("medallion", POCKET_MEDALLION),
+        ] {
+            let (on, moved) = words("vanilla", pick);
+            assert!(
+                on.contains("links-pocket=off") && !on.contains(word),
+                "{pick}"
+            );
+            assert!(!moved, "{pick}");
+            for rewards in ["bosses", "anywhere"] {
+                assert!(words(rewards, pick).0.contains(word), "{rewards} {pick}");
+            }
+        }
+        let (on, moved) = words("vanilla", "anything");
+        assert!(on.contains(POCKET_ANYTHING) && moved);
+    }
 
     #[test]
     fn a_setting_that_needs_another_names_a_toggle_or_a_pick() {

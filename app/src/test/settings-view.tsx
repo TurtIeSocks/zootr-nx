@@ -40,6 +40,7 @@ export const choice = (
       label: o,
       forces: [],
       starts: [],
+      requires: [],
       archipelago: { ap: "offered" },
     })),
     off: off?.toLowerCase() ?? null,

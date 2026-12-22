@@ -132,7 +132,7 @@ const fn reward(
     }
 }
 
-pub const GIFTS: [Gift; 97] = [
+pub const GIFTS: [Gift; 98] = [
     Gift {
         flow: scene::KOKIRI_0155,
         area: flag::KOKIRI_FOREST,
@@ -921,4 +921,13 @@ pub const GIFTS: [Gift; 97] = [
     frogs("Frogs: Epona's Song", frogs::Song::Epona),
     frogs("Frogs: Sun's Song", frogs::Song::Sun),
     frogs("Frogs: Song of Time", frogs::Song::Time),
+    // Last, so its level counts what the opening gives before it.
+    Gift {
+        flow: starting::OPENING,
+        area: flag::KOKIRI_FOREST,
+        giver: "Link's Pocket",
+        item: actor::OBJ_RUPEE_BLUE,
+        how: How::Opening,
+        setting: Some(POCKET_ANYTHING),
+    },
 ];

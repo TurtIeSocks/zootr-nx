@@ -268,7 +268,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let names = parse(&files()).unwrap().names;
+        let mut names = parse(&files()).unwrap().names;
         let checks = crate::ap::export::checks(&romfs).unwrap();
         let mut areas: BTreeMap<u64, &str> = (checks.iter())
             .map(|c| (c.hash, crate::ap::names::area(&c.area).unwrap()))
@@ -285,6 +285,8 @@ mod tests {
                 areas.insert(c.hash, crate::ap::names::area(&c.area).unwrap());
             }
         }
+        // Link's Pocket is in no area, so its name has no prefix.
+        names.remove(&oot_api::Check::LinksPocket.hash());
         let mut wrong: Vec<String> = (checks.iter())
             .filter(|c| !names.contains_key(&c.hash))
             .map(|c| format!("{} in {} has no name", c.hash, c.area))

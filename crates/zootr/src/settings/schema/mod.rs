@@ -40,6 +40,7 @@ pub fn schema() -> Vec<SettingDef> {
     all.extend(resource_defs());
     all.extend(difficulty_defs());
     all.push(start_def());
+    all.push(pocket_def());
     all.extend(cutscene_defs());
     all.extend(trick_defs());
     for d in &mut all {
@@ -506,6 +507,31 @@ fn start_def() -> SettingDef {
             "Starting Inventory",
             "What a new game starts with. Each item leaves the shuffle, and wherever it was found holds a Blue Rupee instead. The Scarecrow's Song comes with a melody: L R L R L R L R",
         )
+    }
+}
+
+/// Link's Pocket, whose picks of a reward wait until the rewards move.
+fn pocket_def() -> SettingDef {
+    let mut def = base(
+        choice(
+            LINKS_POCKET,
+            place::START,
+            "Link's Pocket",
+            "A check Link is given as a new game starts. Stone or Medallion puts one of the nine dungeon rewards there, Stone one of the three Spiritual Stones, Medallion one of the six medallions and Anything any item. The first three wait on Dungeon Rewards at Bosses or Anywhere",
+            LinksPocket::label,
+        ),
+        LinksPocket::Off,
+    );
+    if let Kind::Choice { options, .. } = &mut def.kind {
+        for o in options {
+            if LinksPocket::from_str(&o.id, false).is_ok_and(LinksPocket::is_reward) {
+                o.requires = vec![Requires::not(DUNGEON_REWARDS, REWARDS_VANILLA_PICK)];
+            }
+        }
+    }
+    SettingDef {
+        randomizes: true,
+        ..def
     }
 }
 
