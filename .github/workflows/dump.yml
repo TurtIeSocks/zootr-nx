@@ -17,6 +17,10 @@ name: Dump tests
 # merges costs two runs and every run that starts reports. While the suite
 # ran in ci.yml, the next merge cancelled it: three runs in four.
 #
+# `heavy` keeps these jobs off a runner started for a `light` one (ci.yml's
+# name guard). GitHub gives a job to any runner that has all its labels, so
+# without it both shards could land on one box.
+#
 # There are two dump boxes, and each takes one job at a time, so the
 # suite's two shards run at once, one a box. Two heavy jobs on one box at
 # once is what got them killed for memory: the build folder's lock
@@ -168,7 +172,7 @@ jobs:
     name: Suite (zootr)
     # A dispatch from another branch does nothing: the chain is main's.
     if: ${{ github.ref == 'refs/heads/main' && !inputs.sweep }}
-    runs-on: [self-hosted, X64, zootr-nx]
+    runs-on: [self-hosted, X64, zootr-nx, heavy]
     timeout-minutes: 120
     env:
       SHARD: zootr
@@ -206,7 +210,7 @@ jobs:
   suite-live:
     name: Suite (live)
     if: ${{ github.ref == 'refs/heads/main' && !inputs.sweep }}
-    runs-on: [self-hosted, X64, zootr-nx]
+    runs-on: [self-hosted, X64, zootr-nx, heavy]
     timeout-minutes: 120
     env:
       SHARD: live
@@ -233,7 +237,7 @@ jobs:
   sweep:
     name: Sweep (zootr)
     if: ${{ github.ref == 'refs/heads/main' && inputs.sweep }}
-    runs-on: [self-hosted, X64, zootr-nx]
+    runs-on: [self-hosted, X64, zootr-nx, heavy]
     timeout-minutes: 150
     env:
       MODE: sweep
@@ -245,7 +249,7 @@ jobs:
   sweep-live:
     name: Sweep (live)
     if: ${{ github.ref == 'refs/heads/main' && inputs.sweep }}
-    runs-on: [self-hosted, X64, zootr-nx]
+    runs-on: [self-hosted, X64, zootr-nx, heavy]
     timeout-minutes: 150
     env:
       MODE: sweep
