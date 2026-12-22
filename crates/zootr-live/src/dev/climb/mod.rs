@@ -16,12 +16,12 @@ use serde::{Deserialize, Serialize};
 
 use super::Dev;
 use crate::live::Memory;
-use crate::nav::Level;
 use crate::nav::climb::Climb;
 use crate::nav::drive::{ARRIVE, Drive, Ride};
 use crate::nav::graph::{Graph, NoClimb, dist};
 use crate::nav::kinds;
 use crate::nav::went::{Done, Went};
+use crate::nav::{Level, here};
 use crate::play::Input;
 use crate::target;
 use crate::warp::Placement;
@@ -196,7 +196,7 @@ pub fn climb<M: Memory, I: Input>(
     hash: u64,
     way: Option<Way>,
 ) -> Result<Climbed> {
-    let level = Level::read(dev, romfs, game)?;
+    let level = here::level(dev, romfs, game)?;
     let link = dev.link()?;
     let placement = unplaced(&level, hash)?;
     let graph = level.graph();

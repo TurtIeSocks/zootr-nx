@@ -4,7 +4,7 @@
 //! 14 s (dev) a warp in Kakariko Village (Mac, 2026-12-03), and the app
 //! warps there again and again.
 //!
-//! The verdict after a warp ([`super::bounds::read`]) reads the same map's
+//! The verdict after a warp ([`super::here::read`]) reads the same map's
 //! level, so it asks for it here too: a map whose water flags all read off
 //! is keyed as one with no flag at all ([`floored_off`]), and the verdict
 //! judges the level the warp just built instead of building its own.
@@ -17,10 +17,7 @@ use anyhow::Result;
 use ounce_formats::Romfs;
 
 use super::Level;
-use crate::dev::Dev;
-use crate::dev::timing::timed;
-use crate::live::Memory;
-use crate::warp::{self, Placement};
+use crate::warp::Placement;
 
 /// The last `size` values made, by key, the one used last at the end.
 pub(crate) struct Kept<K, V> {
@@ -92,7 +89,7 @@ static LEVELS: Kept<Key, Level> = Kept::new(4);
 static PLACED: Kept<(PathBuf, String), Vec<Placement>> = Kept::new(4);
 
 /// The placements of `map` in `game`'s dump: `read` once, then kept.
-fn placements(
+pub fn placements(
     game: &Path,
     map: &str,
     read: impl FnOnce() -> Result<Vec<Placement>>,
@@ -100,17 +97,20 @@ fn placements(
     PLACED.get((game.into(), map.to_owned()), read)
 }
 
-/// [`Level::read`] with its collision floors ([`Level::with_floors`]),
-/// built once per map, age and waters.
-pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Arc<Level>> {
-    let state = dev.state()?;
-    let read = || warp::placements_in(romfs, &state.map);
-    let placed = timed("placements", || placements(game, &state.map, read))?;
-    let flags = timed("water flags", || super::water_flags(dev, &placed));
-    let key = Key::of(game, &state.map, state.child, flags);
-    let (map, child, flags) = (key.map.clone(), key.child, key.flags.clone());
+/// `map`'s level for Link a child or not with its collision floors
+/// ([`Level::with_floors`]), its waters shown by `flags`: built once per
+/// map, age and waters.
+pub fn floored(
+    romfs: &Romfs,
+    game: &Path,
+    map: &str,
+    child: bool,
+    flags: BTreeMap<String, bool>,
+) -> Result<Arc<Level>> {
+    let key = Key::of(game, map, child, flags);
+    let flags = key.flags.clone();
     LEVELS.get(key, || {
-        Level::built(romfs, game, &map, child, &flags)?.with_floors(romfs, &[])
+        Level::built(romfs, game, map, child, &flags)?.with_floors(romfs, &[])
     })
 }
 
@@ -120,9 +120,7 @@ pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Ar
 /// after a warp judges the level the warp just built, instead of building
 /// it again.
 pub fn floored_off(romfs: &Romfs, game: &Path, map: &str, child: bool) -> Result<Arc<Level>> {
-    LEVELS.get(Key::of(game, map, child, BTreeMap::new()), || {
-        Level::built(romfs, game, map, child, &BTreeMap::new())?.with_floors(romfs, &[])
-    })
+    floored(romfs, game, map, child, BTreeMap::new())
 }
 
 #[cfg(test)]
@@ -221,135 +219,5 @@ mod tests {
         assert_eq!(made.get(), 1, "the verdict reuses the warp's level");
         get(Key::of(game, map, true, flags(&[("FakeWaterFlag", true)])));
         assert_eq!(made.get(), 2, "a set flag is its own level");
-    }
-
-    /// The maps a first warp is timed in, each with Link a child or not:
-    /// overworld and dungeons, both ages.
-    fn timed_maps() -> Vec<(&'static str, bool)> {
-        use crate::known::map;
-        let named = std::env::var("ZOOTR_WARP_MAPS").unwrap_or_default();
-        let all: Vec<(&str, bool)> = vec![
-            (map::KAKARIKO_VILLAGE_CHILD.get(), true),
-            (map::KAKARIKO_VILLAGE_ADULT.get(), false),
-            (map::KOKIRI_FOREST_CHILD.get(), true),
-            (map::HYRULE_FIELD_CHILD.get(), true),
-            (map::HYRULE_FIELD_ADULT.get(), false),
-            (map::MARKET_CHILD.get(), true),
-            (map::ZORA_DOMAIN_CHILD.get(), true),
-            (map::DEATH_MOUNTAIN_TRAIL_ADULT.get(), false),
-            (map::GERUDO_VALLEY_ADULT.get(), false),
-            (map::INSIDE_THE_DEKU_TREE.get(), true),
-            (map::DODONGO_CAVERN.get(), true),
-            (map::FOREST_TEMPLE.get(), false),
-            (map::WATER_TEMPLE.get(), false),
-            (map::SPIRIT_TEMPLE.get(), true),
-            (map::SPIRIT_TEMPLE.get(), false),
-            (map::GANON_CASTLE.get(), false),
-        ];
-        let wanted = |m: &str| named.is_empty() || named.split(',').any(|n| m.contains(n));
-        all.into_iter().filter(|(m, _)| wanted(m)).collect()
-    }
-
-    /// What a warp beside a thing builds the first time it lands in a map,
-    /// with no game: how long each phase takes, and how long a second graph
-    /// of the same level takes once the level has kept what the first worked
-    /// out. With
-    /// `ZOOTR_WARP_DIGEST` naming a folder, the level, and the spot `auto`
-    /// picks by each thing placed there, written to a file per map to
-    /// compare two builds by. `ZOOTR_WARP_MAPS` keeps the maps whose names
-    /// hold one of its comma-separated words.
-    #[test]
-    #[ignore = "a timing run, by hand"]
-    fn a_first_warp_builds_each_map_timed() {
-        use std::fmt::Write;
-        use std::hash::{DefaultHasher, Hash, Hasher};
-        use std::time::Instant;
-
-        use crate::dev::{body, stand};
-        use crate::nav::bounds::Sight;
-
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let game = Path::new(crate::game::DEV_DUMP);
-        let ms = |from: Instant| from.elapsed().as_millis();
-        let folder = std::env::var_os("ZOOTR_WARP_DIGEST").map(PathBuf::from);
-        let mut sums = [0; 6];
-        for (map, child) in timed_maps() {
-            let start = Instant::now();
-            let level = Level::built(&romfs, game, map, child, &BTreeMap::new()).unwrap();
-            let read = ms(start);
-            let start = Instant::now();
-            let level = level.with_floors(&romfs, &[]).unwrap();
-            let floors = ms(start);
-            let start = Instant::now();
-            let sight = Sight::physical(&romfs, &level).unwrap();
-            let seen = ms(start);
-            let start = Instant::now();
-            let kept = level.graph();
-            let again = ms(start);
-            std::hint::black_box(&kept);
-            let things: Vec<_> = (level.placed.iter())
-                .filter(|p| p.hash.is_some())
-                .map(|p| (p, body::body(&romfs, &p.name, p.pose.scale).unwrap_or(None)))
-                .collect();
-            let start = Instant::now();
-            let chosen: Vec<_> = (things.iter())
-                .map(|(p, body)| stand::choose(&sight, p, p.pose.at, *body))
-                .collect();
-            let chose = ms(start);
-            let age = if child { "child" } else { "adult" };
-            println!(
-                "{map} {age}: read {read} ms, floors {floors} ms, sight {seen} ms, \
-                 graph again {again} ms, choose {chose} ms for {}, {} faces from {:?}, \
-                 {} wall triangles",
-                things.len(),
-                level.mesh.faces.len(),
-                level.floors,
-                (level.walls.solid.iter().chain(&level.walls.air))
-                    .map(|w| w.triangles.len())
-                    .sum::<usize>(),
-            );
-            for (sum, took) in sums.iter_mut().zip([read, floors, seen, again, chose, 1]) {
-                *sum += took;
-            }
-            let Some(folder) = &folder else {
-                continue;
-            };
-            let mut hasher = DefaultHasher::new();
-            let mesh = &level.mesh;
-            for v in &mesh.vertices {
-                v.map(f32::to_bits).hash(&mut hasher);
-            }
-            for f in &mesh.faces {
-                (f.start_edge, f.edges).hash(&mut hasher);
-            }
-            for e in &mesh.edges {
-                (e.a, e.b, e.across).hash(&mut hasher);
-            }
-            (level.floors, &level.terrain).hash(&mut hasher);
-            let mut text = format!(
-                "level {:016x}: {} vertices, {} faces, {} edges, floors from {:?}, {} on terrain\n",
-                hasher.finish(),
-                mesh.vertices.len(),
-                mesh.faces.len(),
-                mesh.edges.len(),
-                level.floors,
-                level.terrain.iter().filter(|t| **t).count(),
-            );
-            let graph = sight.graph();
-            let arcs: usize = graph.arcs.iter().map(Vec::len).sum();
-            writeln!(text, "graph: {arcs} arcs").unwrap();
-            for ((p, _), chosen) in things.iter().zip(&chosen) {
-                writeln!(text, "{} {:?}: {chosen:?}", p.name, p.hash).unwrap();
-            }
-            std::fs::create_dir_all(folder).unwrap();
-            std::fs::write(folder.join(format!("{map}-{age}.txt")), text).unwrap();
-        }
-        let [read, floors, seen, again, chose, maps] = sums;
-        println!(
-            "{maps} maps: read {read} ms, floors {floors} ms, sight {seen} ms, \
-             graph again {again} ms, choose {chose} ms"
-        );
     }
 }

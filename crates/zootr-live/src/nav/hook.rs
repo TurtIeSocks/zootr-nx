@@ -8,10 +8,10 @@ use std::collections::HashMap;
 use anyhow::Result;
 use ounce_formats::Romfs;
 
-use crate::around::seen;
 use crate::enemies::ENEMY;
 use crate::known::actor;
 use crate::nav::graph::dist;
+use crate::nav::kinds::seen;
 use crate::shape::{Face, cached, center, distance, hook_faces};
 use crate::warp::{Placement, Pose};
 

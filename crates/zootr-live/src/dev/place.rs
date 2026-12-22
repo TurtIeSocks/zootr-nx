@@ -294,4 +294,33 @@ mod tests {
         assert_eq!(to.map, **map::KOKIRI_FOREST_ADULT);
         assert_eq!(to.spot, **field::KOKIRI_FOREST_FRONT_OF_LOST_WOOD);
     }
+
+    /// The arrival points the child's Hyrule Field's exits land on stand on
+    /// its stitched mesh. Two stand within 3 m but not 1 m: the one in the
+    /// river, a metre over its bed, and the market's, on the drawbridge the
+    /// mesh leaves out.
+    #[test]
+    fn the_child_fields_arrivals_stand_on_its_mesh() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = std::path::Path::new(crate::game::DEV_DUMP);
+        let map = crate::known::map::HYRULE_FIELD_CHILD.get();
+        let level = crate::nav::Level::of(&romfs, game, map).unwrap();
+        let graph = level.graph();
+        let spots = super::spots(&romfs, map).unwrap();
+        let places = super::places(&romfs).unwrap();
+        let arrivals: Vec<&String> = (places.iter())
+            .filter(|p| p.map == map)
+            .map(|p| &p.spot)
+            .collect();
+        let off: Vec<&&String> = (arrivals.iter())
+            .filter(|s| level.mesh.footing(spots[s.as_str()], 1.0).is_none())
+            .collect();
+        let near = |a: &&String| graph.nearest_floor(spots[a.as_str()], 3.0, |_| true);
+        let far: Vec<&&String> = arrivals.iter().filter(|a| near(a).is_none()).collect();
+        assert!(arrivals.len() >= 9, "{arrivals:?}");
+        assert!(far.is_empty(), "over 3 m from the mesh: {far:?}");
+        assert!(off.len() <= 2, "over 1 m from a face: {off:?}");
+    }
 }

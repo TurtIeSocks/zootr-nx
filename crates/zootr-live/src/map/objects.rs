@@ -12,11 +12,11 @@ use serde::Serialize;
 
 use super::room_links::WIDEN;
 use super::zones::{Surface, Zone, zones};
-use crate::around::seen;
 use crate::derive::TORCHES;
 use crate::known::actor;
 use crate::nav::air::air_boxes;
 use crate::nav::kinds;
+use crate::nav::kinds::seen;
 use crate::rules::Book;
 use crate::rules::kinds::{Kind as Derived, Sets};
 use crate::warp::{Placement, placements_in, rooms_in};

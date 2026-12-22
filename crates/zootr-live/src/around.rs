@@ -4,10 +4,8 @@
 //! answers from the placements, the navmesh and the live actors at once.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::f32::consts::{PI, TAU};
 use std::fmt;
 use std::path::Path;
-use std::sync::LazyLock;
 
 use anyhow::Result;
 use ounce_formats::Romfs;
@@ -17,36 +15,13 @@ use crate::checks::flat;
 use crate::dev::Dev;
 use crate::dev::timing::timed;
 use crate::find::MOST;
-use crate::known::{actor, field, flag};
+use crate::known::actor;
 use crate::live::Memory;
 use crate::live::actors::Hidden;
-use crate::nav::kept;
+use crate::nav::kinds::seen;
 use crate::nav::scene::{self, Entry};
+use crate::nav::{clockwise, here, hour};
 use crate::warp::{self, Placement};
-
-/// Name prefixes of what Link can see or touch. The rest (terrain, areas,
-/// anchors, sound and effect locators) shows with `all`.
-static SEEN: LazyLock<[&str; 17]> = LazyLock::new(|| {
-    [
-        "Animal",
-        field::BELT_CONVEYOR,
-        "Enemy",
-        "FairySpirit",
-        "FldObj",
-        "Gimmick",
-        "Item",
-        "MiniGame",
-        "MinusObj",
-        "Npc",
-        "Obj",
-        "OcarinaPoint",
-        "Scrub",
-        "Shop",
-        "Tree",
-        flag::WALL_CRACK,
-        "Weapon",
-    ]
-});
 
 /// Link, and what's placed near him.
 #[derive(Debug, Serialize)]
@@ -72,28 +47,6 @@ pub struct Near {
     /// Where it stands, for callers that measure more than the bearing.
     #[serde(skip)]
     pub at: [f32; 3],
-}
-
-/// `to`'s angle clockwise of where Link at `from` faces by `yaw`, in
-/// radians from -π to π.
-pub fn clockwise(yaw: f32, from: [f32; 3], to: [f32; 3]) -> f32 {
-    let want = (to[0] - from[0]).atan2(to[2] - from[2]);
-    (yaw - want + PI).rem_euclid(TAU) - PI
-}
-
-/// The clock hour of an angle clockwise of ahead.
-pub fn hour(clockwise: f32) -> u8 {
-    match ((clockwise / (TAU / 12.0)).round() as i32).rem_euclid(12) {
-        0 => 12,
-        h => h as u8,
-    }
-}
-
-pub(crate) fn seen(name: &str) -> bool {
-    SEEN.iter().any(|p| {
-        name.strip_prefix(p)
-            .is_some_and(|rest| rest.starts_with('_'))
-    })
 }
 
 /// `at` from Link at `link` facing by `yaw`: how far, measured flat, how
@@ -279,7 +232,7 @@ pub fn surveyed<M: Memory>(
     game: &Path,
     radius: f32,
 ) -> Result<Surveyed> {
-    let level = timed("level", || kept::floored(dev, romfs, game))?;
+    let level = timed("level", || here::floored(dev, romfs, game))?;
     let (link, yaw) = timed("link", || Ok::<_, anyhow::Error>((dev.link()?, dev.yaw()?)))?;
     let live = timed("live actors", || dev.nearby_from(link, true))?.0;
     let scene = timed("ground", || {

@@ -8,9 +8,8 @@ use anyhow::{Result, bail, ensure};
 use serde::Serialize;
 
 use crate::live::Deadline;
+pub use crate::nav::kinds::PRESS;
 
-/// How long a press holds its button, in milliseconds.
-pub const PRESS: u64 = 150;
 /// The names a button press takes, joined with `+`.
 const BUTTONS: [&str; 24] = [
     "A", "B", "X", "Y", "L", "R", "ZL", "ZR", "Plus", "Minus", "Left", "Up", "Right", "Down", "LS",
