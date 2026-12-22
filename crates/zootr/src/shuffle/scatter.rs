@@ -20,10 +20,12 @@ pub fn scatter<'a>(deal: Deal<'a>, seed: u64, new_game: &NewGame) -> Result<Vec<
         ..
     } = deal;
     if !new_game.vanilla {
-        Rng::new(seed).shuffle(&mut items);
-        if boss_rewards::stay(new_game) {
-            placed.extend(seat(&mut free, &mut items));
-        }
+        let mut rng = Rng::new(seed);
+        rng.shuffle(&mut items);
+        let pocket = boss_rewards::pocket(&mut free, &mut items, new_game, &mut rng);
+        let seats = |c: &ItemCheck| boss_rewards::seats(c, new_game, pocket.is_some());
+        let seated = seat(&mut free, &mut items, seats);
+        placed.extend(pocket.into_iter().chain(seated));
     }
     let mut dealt: Vec<_> = free
         .into_iter()
@@ -37,11 +39,15 @@ pub fn scatter<'a>(deal: Deal<'a>, seed: u64, new_game: &NewGame) -> Result<Vec<
     Ok(placed)
 }
 
-/// Take a boss's or Rauru's check out of `free` and a stone or medallion
-/// out of the shuffled `items` for it, while both last.
-fn seat<'a>(free: &mut Vec<&'a ItemCheck>, items: &mut Vec<&'a str>) -> Vec<Placement<'a>> {
+/// Take each check that `seats` a reward out of `free` and a stone or
+/// medallion out of the shuffled `items` for it, while both last.
+fn seat<'a>(
+    free: &mut Vec<&'a ItemCheck>,
+    items: &mut Vec<&'a str>,
+    seats: impl Fn(&ItemCheck) -> bool,
+) -> Vec<Placement<'a>> {
     let mut seated = Vec::new();
-    while let Some(at) = free.iter().position(|c| boss_rewards::gives(c))
+    while let Some(at) = free.iter().position(|c| seats(c))
         && let Some(i) = items.iter().position(|i| boss_rewards::is_reward(i))
     {
         let (check, item) = (free.remove(at), items.remove(i));

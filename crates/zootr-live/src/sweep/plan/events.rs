@@ -244,6 +244,10 @@ impl Planner<'_> {
     /// the area places (Anju for her cuccos). Asked of any gift, planned
     /// or not.
     pub(super) fn standing(&mut self, gift: &Gift) -> Result<Option<(String, Pose)>> {
+        // Whoever the opening binds stands for nothing it gives.
+        if matches!(gift.how, How::Opening) {
+            return Ok(None);
+        }
         let drawn = drawn(gift).map(|&(_, giver, _)| giver.to_string());
         let flow = crate::flows::load(self.romfs, gift.flow).ok().flatten();
         let bound = (flow.into_iter()).flat_map(|f| f.actors.into_iter().map(|a| a.name));

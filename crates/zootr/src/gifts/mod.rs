@@ -71,7 +71,8 @@ use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{
     BEANS_SHUFFLED, BEGGAR, EARLY_GRANNY, FISHERMANS_HAT, FROGS_ALL, FROGS_HEARTS, MASTER_SWORD,
-    MERCHANTS, NPC_GIFTS, REWARDS_ANYWHERE, RUNNING_RACE, SONGS, TRADE_CHAIN, past_rauru,
+    MERCHANTS, NPC_GIFTS, POCKET_ANYTHING, REWARDS_ANYWHERE, RUNNING_RACE, SONGS, TRADE_CHAIN,
+    past_rauru,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 
@@ -311,7 +312,7 @@ enum Placement {
     Scene,
     /// Its scene never plays: the grant moves to its caller.
     Lost,
-    /// Its scene never plays: the opening gives it, as Link's Pocket.
+    /// It has no scene, or one that never plays: the opening gives it.
     Pocket,
 }
 
@@ -353,7 +354,7 @@ fn give(
                 rename_untaken(flow, call, gift.item, item, taken).map(|t| took = t)
             }
             How::Later { call, .. } => silence_calls(flow, call, gift.item),
-            How::Added { .. } => Ok(()),
+            How::Added { .. } | How::Opening => Ok(()),
             How::Reward { at } => {
                 rewards::reward(flow, flows, at, item, found()?).map(|g| took = vec![g])
             }

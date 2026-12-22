@@ -29,7 +29,8 @@ impl Gift {
         match self.how {
             How::Calls { found, .. } | How::Sale { found, .. } => found.map(flag),
             How::Later { found, .. } => Some(flag(found)),
-            How::Added { .. } => None,
+            // The opening's end marks the pocket, as every check given there.
+            How::Added { .. } | How::Opening => None,
             _ => Some(flag(SCENE_PLAYED)),
         }
     }

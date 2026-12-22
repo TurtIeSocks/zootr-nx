@@ -14,6 +14,8 @@ import {
   markedChips,
   numberOf,
   patched,
+  played,
+  randomized,
   settingsChanges,
   startForcers,
   startGivers,
@@ -22,6 +24,7 @@ import {
   summaryParts,
   tucked,
   unmet,
+  waitingPicks,
   withForced,
 } from "@/lib/settings";
 import { toggleDef } from "@/test/fixtures";
@@ -40,6 +43,7 @@ const opt = (
   label,
   forces: [],
   starts: [],
+  requires: [],
   archipelago: { ap: "offered" },
   ...over,
 });
@@ -566,4 +570,42 @@ test("a number holds its default until set, and is summed up off it", () => {
     { def: price, before: "40", after: "90" },
   ]);
   expect(numberOf(def("other"), set)).toBeUndefined();
+});
+
+/** A choice whose Stone waits on Rewards leaving Vanilla. */
+const rewards = choice("rewards", [
+  opt("vanilla", "Vanilla"),
+  opt("bosses", "Bosses"),
+]);
+const needsRewards = {
+  id: "rewards",
+  not: "vanilla",
+  is: null,
+  holds: null,
+};
+const pocket = choice(
+  "pocket",
+  [
+    opt("off", "Off"),
+    opt("stone", "Stone", { requires: [needsRewards] }),
+    opt("anything", "Anything"),
+  ],
+  { randomizes: true },
+);
+
+test("a pick that waits plays as its choice's base", () => {
+  const schema = [rewards, pocket];
+  const at = (settings: Settings) => played(pocket, settings, schema)?.id;
+  expect(at({ pocket: "stone" })).toBe("off");
+  expect(at({ pocket: "stone", rewards: "bosses" })).toBe("stone");
+  expect(at({ pocket: "anything" })).toBe("anything");
+  expect(randomized({ pocket: "stone" }, schema)).toBe(false);
+  expect(randomized({ pocket: "stone", rewards: "bosses" }, schema)).toBe(true);
+  expect(summary(schema, { pocket: "stone" })).toBe(summary(schema, {}));
+});
+
+test("the picks that wait are listed with what they need", () => {
+  const schema = [rewards, pocket];
+  expect(waitingPicks(pocket, {}, schema)).toBe("stone");
+  expect(waitingPicks(pocket, { rewards: "bosses" }, schema)).toBe("");
 });

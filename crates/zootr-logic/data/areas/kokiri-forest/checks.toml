@@ -9,6 +9,15 @@ place = "kokiri-forest-child"
 era = "child"
 needs = "forest-exit-open"
 
+# Given in the opening, so Link has it wherever he starts. This place is
+# only for logic that reads every check with no settings on.
+[[check]]
+hash = 14974298109279075115
+name = "Links Pocket"
+place = "kokiri-forest-child"
+era = "child"
+needs = "always"
+
 # A Kokiri kid's Blue Rupee, once Link has broken the eight rocks around
 # him, with what the damage model says breaks a small rock.
 [[check]]

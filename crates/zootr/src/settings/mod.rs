@@ -39,8 +39,8 @@ pub use asked::{Asked, favorite, list_names, option_names, read_options, setting
 pub use choices::{
     Beans, Bombchus, BossEntrances, BossKeys, ChestSize, DungeonEntrances, DungeonKeys,
     DungeonRewards, Enemies, EnemyOdds, FortressKeys, Frogs, HintClarity, HintDistribution,
-    IceTrapNames, IceTraps, Keys, Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees,
-    StartingAge, StoneHints, part,
+    IceTrapNames, IceTraps, Keys, LinksPocket, Logic, MapsCompasses, Scrubs, ShopSlots,
+    SilverRupees, StartingAge, StoneHints, part,
 };
 pub use difficulty::{Difficulty, Percent};
 pub use fit::{barred, fit_bottles, fit_start};
@@ -48,7 +48,7 @@ pub use goal_choices::{Bridge, GanonsBossKey, GoalPreset, Trials, WinCondition};
 pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};
 pub use needs::Requires;
-use needs::{and_unless, any_of, requires, unless, waits};
+use needs::{and_unless, any_of, requires, short, unless, waits};
 pub use new_game::NewGame;
 pub use number::snap;
 pub(crate) use number::{number_moved, number_of};
@@ -207,6 +207,9 @@ pub struct Choice {
     /// Starting items this pick gives, shown held.
     #[cfg_attr(feature = "specta", specta(type = Vec<String>))]
     pub starts: Vec<Item>,
+    /// What it needs to do anything: one of these, or nothing. While none
+    /// is so the app greys it out, and it plays as the setting's base pick.
+    pub requires: Vec<Requires>,
     /// Whether the Archipelago world offers this pick.
     pub archipelago: Archipelago,
 }
@@ -235,6 +238,7 @@ fn choice<T: ValueEnum + Copy + Default>(
                 label: labels(v),
                 forces: Vec::new(),
                 starts: Vec::new(),
+                requires: Vec::new(),
                 archipelago: Archipelago::Offered,
             })
             .collect()
@@ -309,7 +313,8 @@ pub(crate) fn forced(schema: &[SettingDef], settings: &Settings) -> (Vec<&'stati
 }
 
 /// `settings` with what the picks force written in: each forced choice
-/// set to its option, each forced toggle on.
+/// set to its option, each forced toggle on, and each pick that waits
+/// ([`Choice::requires`]) put back to its setting's base.
 pub(crate) fn with_picks(schema: &[SettingDef], settings: &Settings) -> Settings {
     let mut out = settings.clone();
     for word in forced(schema, settings).0 {
@@ -317,6 +322,23 @@ pub(crate) fn with_picks(schema: &[SettingDef], settings: &Settings) -> Settings
             Some((id, option)) => out.insert(id.into(), option.into()),
             None => out.insert(word.into(), true.into()),
         };
+    }
+    for def in schema {
+        let Kind::Choice {
+            default,
+            options,
+            off,
+            ..
+        } = &def.kind
+        else {
+            continue;
+        };
+        let pick = out.get(&def.id).and_then(Value::as_str);
+        let pick = options.iter().find(|o| Some(o.id.as_str()) == pick);
+        if pick.is_some_and(|o| short(schema, &out, &o.requires)) {
+            let base = off.as_ref().unwrap_or(default).clone();
+            out.insert(def.id.clone(), base.into());
+        }
     }
     out
 }

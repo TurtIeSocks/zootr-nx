@@ -10,14 +10,19 @@ import { useConfig } from "@/stores/config";
 interface NeedsProps {
   /** What the greyed-out setting waits on, any one of it. */
   needs: Requires[];
+  /** The labels of the options that wait, when it's not the whole
+   * setting. */
+  picks?: string[];
 }
 
-/** What a setting that does nothing yet waits on, under it. */
-export function Needs({ needs }: NeedsProps) {
+/** What a setting, or some of its picks, that does nothing yet waits on,
+ * under it. */
+export function Needs({ needs, picks }: NeedsProps) {
   const alone = needs.length === 1;
 
   return (
     <Hint icon={Lock}>
+      {picks && `${picks.join(", ")}: `}
       {!alone && "Needs one of: "}
       {needs.map((n, i) => (
         <Fragment key={`${n.id}-${n.not}-${n.holds}`}>

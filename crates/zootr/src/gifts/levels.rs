@@ -341,6 +341,8 @@ mod tests {
     fn kinds(g: &Gift) -> bool {
         match g.how {
             How::Calls { .. } => g.giver == "King Zora",
+            // The opening asks no pouch: `pocket::level` settles its level.
+            How::Opening => false,
             _ => true,
         }
     }
@@ -456,7 +458,8 @@ mod tests {
         for g in &GIFTS {
             one.entry(g.flow).or_insert(g.hash());
         }
-        let fits = |g: &Gift| one.get(g.flow) == Some(&g.hash());
+        let opening = |g: &Gift| matches!(g.how, How::Opening);
+        let fits = |g: &Gift| one.get(g.flow) == Some(&g.hash()) && !opening(g);
         let Some(dealt) = dealt(fits, item::HOOKSHOT) else {
             return;
         };

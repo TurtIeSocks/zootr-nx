@@ -1,6 +1,6 @@
 import type { Archipelago, SettingDef } from "@/bindings";
 import type { Settings } from "@/lib/config";
-import { forcer, tucked, unmet } from "@/lib/settings";
+import { forcer, tucked, unmet, waitingPicks } from "@/lib/settings";
 import { useDraft } from "@/stores/draft";
 
 /** How a description of a setting nobody has tested yet starts. */
@@ -72,6 +72,11 @@ export const useLockedBy = (def: SettingDef) =>
 /** What `def` needs, while none of it is so, kept up to date. */
 export const useUnmet = (def: SettingDef) =>
   useDraft((s) => unmet(def, s.config.settings, s.schema));
+
+/** The ids of choice `def`'s options that wait on another setting, spaced
+ * apart, kept up to date. */
+export const useWaiting = (def: SettingDef) =>
+  useDraft((s) => waitingPicks(def, s.config.settings, s.schema));
 
 /** Whether `def`'s row hides, kept up to date: see {@link tucked}. */
 export const useTucked = (def: SettingDef) =>

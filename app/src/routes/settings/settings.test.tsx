@@ -665,6 +665,7 @@ const age: SettingDef = {
         label: "Child",
         forces: [],
         starts: [],
+        requires: [],
         archipelago: { ap: "offered" },
       },
       {
@@ -672,6 +673,7 @@ const age: SettingDef = {
         label: "Adult",
         forces: ["door"],
         starts: [],
+        requires: [],
         archipelago: { ap: "offered" },
       },
     ],
@@ -685,6 +687,36 @@ test("a choice that forces names what it affects, and each name jumps to its row
   fireEvent.click(screen.getByRole("button", { name: "Door" }));
   const row = document.getElementById("setting-door")?.closest("[data-reveal]");
   expect(row?.classList.contains("animate-flash")).toBe(true);
+});
+
+/** A pocket whose Stone waits on Rewards leaving Vanilla. */
+const waiting = () => {
+  const rewards = choice("rewards", "Rewards", ["Vanilla", "Bosses"]);
+  const pocket = choice("pocket", "Pocket", ["Off", "Stone", "Anything"]);
+  if (pocket.kind.type === "choice") {
+    for (const o of pocket.kind.options) {
+      if (o.id !== "stone") continue;
+      o.requires = [{ id: "rewards", not: "vanilla", is: null, holds: null }];
+    }
+  }
+  return [rewards, pocket];
+};
+
+test("a pick that waits can't be picked, shows as Off and says why", () => {
+  show({ defs: waiting(), settings: { pocket: "stone" } });
+  const at = (name: string) => screen.getByRole("button", { name });
+  expect(at("Stone").hasAttribute("disabled")).toBe(true);
+  expect(at("Anything").hasAttribute("disabled")).toBe(false);
+  expect(at("Off").getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByText(/Stone: off with/i)).toBeTruthy();
+});
+
+test("a pick stops waiting once what it needs is picked", () => {
+  show({ defs: waiting(), settings: { pocket: "stone", rewards: "bosses" } });
+  const stone = screen.getByRole("button", { name: "Stone" });
+  expect(stone.hasAttribute("disabled")).toBe(false);
+  expect(stone.getAttribute("aria-pressed")).toBe("true");
+  expect(screen.queryByText(/off with/i)).toBeNull();
 });
 
 test("a row that's always on in a randomizer is locked there", () => {
