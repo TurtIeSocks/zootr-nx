@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, ensure};
 
 use super::write::{append, fresh, link_over};
-use super::{Key, MAIN, Room, Via, pins, tree};
+use super::{Key, MAIN, Room, Via, draw, pins, tree};
 use crate::rules::set::{block, file_at, quote, set_at, set_in, write_checked};
 use crate::rules::{Book, data};
 
@@ -81,7 +81,9 @@ pub fn set_link(dir: &Path, at: &LinkAt, needs: &str) -> Result<PathBuf> {
 /// its entry of yours where it has one, else into a new entry over the
 /// derived check, which keeps the derived need and why `edit` doesn't set
 /// (with no evidence, a guess). A check moved off its room's main part
-/// names its new part's spot. All or nothing. Returns the files written.
+/// names its new part's spot. In a moved place the drawn entry itself
+/// takes the change ([`draw::set_checks`]). All or nothing. Returns the
+/// files written.
 pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Result<Vec<PathBuf>> {
     ensure!(
         edit.needs.is_some() || edit.why.is_some() || edit.part.is_some(),
@@ -89,6 +91,16 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
     );
     let mut files = data::read(dir)?;
     let book = Book::from_tree(&data::pairs(&files))?;
+    let moved: BTreeSet<bool> = (checks.iter())
+        .map(|(leaf, _)| Ok(room_at(&book, leaf)?.drawn))
+        .collect::<Result<_>>()?;
+    ensure!(
+        moved.len() < 2,
+        "only some of these checks are in a moved place: write them apart"
+    );
+    if moved.contains(&true) {
+        return draw::set_checks(dir, files, &book, checks, edit);
+    }
     let mut yours = vec![];
     let mut fresh_ones = vec![];
     for (leaf, hash) in checks {
@@ -146,8 +158,8 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
 
 /// Names part `part` of the room at `leaf` in words: in its
 /// `[[part-name]]` of yours where it has one, else in a new one in the
-/// leaf's spots, pinned to the part's spot past the main part. Returns the
-/// file written.
+/// leaf's spots, pinned to the part's spot past the main part, or in a
+/// moved place in its drawn spots. Returns the file written.
 pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<PathBuf> {
     let name = name.trim();
     ensure!(!name.is_empty(), "a part's name says something");
@@ -171,6 +183,9 @@ pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<Pa
             "[[part-name]]",
             vec![("name", quote(name))],
         )?,
+        None if room.drawn => {
+            return Ok(draw::name_part(dir, files, leaf, part, name)?.remove(0));
+        }
         None => {
             let path = format!("{leaf}/spots.toml");
             let i = file_at(&files, &path).unwrap_or_else(|_| {
@@ -198,7 +213,7 @@ mod tests {
     /// one on another part, with that part's key.
     fn two_checks(book: &Book) -> (String, u64, u64, Key) {
         (book.rooms.iter())
-            .filter(|r| r.live)
+            .filter(|r| r.live && !r.drawn)
             .find_map(|r| {
                 let derived = |c: &&super::super::Check| !c.confirmed;
                 let main = (r.file.check.iter())
@@ -215,7 +230,7 @@ mod tests {
     #[test]
     fn set_checks_writes_every_check_in_one_go_and_moves_one_to_a_part() {
         needs_names!();
-        let dir = scratch("set-checks");
+        let dir = derived_scratch("set-checks");
         let book = Book::load_from(&dir).unwrap();
         let (leaf, main, other, part) = two_checks(&book);
         let edit = CheckEdit {
@@ -256,7 +271,7 @@ mod tests {
     #[test]
     fn set_checks_writes_nothing_when_one_need_doesnt_load() {
         needs_names!();
-        let dir = scratch("set-checks-bad");
+        let dir = derived_scratch("set-checks-bad");
         let book = Book::load_from(&dir).unwrap();
         let (leaf, main, other, _) = two_checks(&book);
         let before = data::read(&dir).unwrap();
@@ -275,7 +290,7 @@ mod tests {
         let dir = derived_scratch("set-link");
         let book = Book::load_from(&dir).unwrap();
         let (room, link) = (book.rooms.iter())
-            .filter(|r| r.live)
+            .filter(|r| r.live && !r.drawn)
             .find_map(|r| {
                 let l = (r.file.link.iter()).find(|l| l.origin.path.ends_with(tree::DERIVED))?;
                 Some((r, l))

@@ -1,6 +1,7 @@
 import { useRequestError } from "@/lib/request";
 
-/** Why the card's last write failed, where the eye already is. */
+/** Why the card's last write failed, held at the top of a card scrolled
+ * down to the row that was saved. */
 export function CardError() {
   const error = useRequestError();
 
@@ -9,7 +10,7 @@ export function CardError() {
   return (
     <p
       role="alert"
-      className="mt-1 rounded bg-danger-soft px-1.5 py-1 text-danger-ink text-xs"
+      className="sticky top-0 z-10 mt-1 rounded bg-danger-soft px-1.5 py-1 text-danger-ink text-xs"
     >
       {error}
     </p>
