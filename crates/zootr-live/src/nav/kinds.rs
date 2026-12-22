@@ -345,9 +345,9 @@ mod tests {
             "Obj_RandoStep_163_0",
             "Obj_FakeHeartPiece",
             "Item_FakeRupee",
-            actor::OBJ_RUPEE_RED,
-            actor::OBJ_HEART,
-            actor::OBJ_BOMB,
+            "Obj_Rupee_Fake",
+            "Obj_Heart_Fake",
+            "Obj_Bomb_Fake",
         ] {
             assert!(is_pickup(name), "{name}");
         }
@@ -355,7 +355,7 @@ mod tests {
             "Obj_Rando_FakeDoor_Lock",
             "Obj_FakeTBox",
             "Npc_FakeKid",
-            actor::OBJ_BOMB_FLOWER_A_01,
+            "Obj_BombFlower_Fake",
         ] {
             assert!(!is_pickup(name), "{name}");
         }
