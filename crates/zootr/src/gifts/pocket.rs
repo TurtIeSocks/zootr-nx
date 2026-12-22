@@ -96,6 +96,7 @@ mod tests {
     use super::*;
     use crate::gifts::tests::written;
     use crate::known::item;
+    use crate::rules::vocab::Item;
     use crate::settings::DOOR_OPEN;
     use crate::settings::FORTRESS_FREED;
 
@@ -253,8 +254,7 @@ mod tests {
         };
         let all = Flows::shared(&romfs).unwrap();
         let mut rewrites = Rewrites::default();
-        let mut start = crate::starting::Start::default();
-        start.add("hookshot", 1).unwrap();
+        let start = crate::starting::Start::of(&[Item::Hookshot]);
         let pouch = crate::inventory::Pouch::load(&romfs).unwrap();
         starting::grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
         let drops = [(rauru().hash(), Drop::from(item::HOOKSHOT.to_string()))].into();

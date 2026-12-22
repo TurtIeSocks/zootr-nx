@@ -4,18 +4,20 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{SettingDef, Settings, words::is_on};
+use crate::rules::vocab::Item;
 use crate::starting;
 
 /// What a setting needs of another to do anything: toggle `id` on; with
 /// `not`, choice `id` at any pick but that one; with `is`, at that one;
-/// with `holds`, the starting inventory `id` holding that word.
+/// with `holds`, the starting inventory `id` holding that item.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Requires {
     pub id: &'static str,
     pub not: Option<&'static str>,
     pub is: Option<&'static str>,
-    pub holds: Option<&'static str>,
+    #[cfg_attr(feature = "specta", specta(type = Option<String>))]
+    pub holds: Option<Item>,
 }
 
 impl Requires {
@@ -45,10 +47,10 @@ impl Requires {
         }
     }
 
-    /// The starting inventory holding `word`.
-    pub const fn holds(word: &'static str) -> Self {
+    /// The starting inventory holding `item`.
+    pub const fn holds(item: Item) -> Self {
         Self {
-            holds: Some(word),
+            holds: Some(item),
             ..Self::on(starting::SETTING)
         }
     }
@@ -106,8 +108,8 @@ pub(super) fn waits(schema: &[SettingDef], settings: &Settings, def: &SettingDef
         let default = needed.kind.default_value();
         let pick = settings.get(r.id).unwrap_or(&default).as_str();
         match (r.holds, r.not, r.is) {
-            (Some(word), ..) => {
-                starting::Start::from_settings(settings).is_ok_and(|s| s.holds(word))
+            (Some(item), ..) => {
+                starting::Start::from_settings(settings).is_ok_and(|s| s.holds(item))
             }
             (_, Some(not), _) => pick != Some(not),
             (.., Some(is)) => pick == Some(is),
@@ -188,7 +190,7 @@ mod tests {
                 (SHOP_SLOTS, Requires::on(SHOPS)),
                 (EARLY_GRANNY, Requires::on(MERCHANTS)),
                 (PLANT_BEANS, Requires::not(BEANS, BEANS_VANILLA_PICK)),
-                (PLANT_BEANS, Requires::holds(MAGIC_BEANS)),
+                (PLANT_BEANS, Requires::holds(Item::MagicBeans)),
                 (
                     GANONS_BOSS_KEY_GOAL,
                     Requires::is(GANONS_BOSS_KEY, CUSTOM_PICK)
@@ -239,8 +241,8 @@ mod tests {
                         r.id
                     )
                 }
-                (None, Some(word), Kind::Inventory { .. }) => {
-                    assert!(starting::parse(word).is_ok(), "{word}")
+                (None, Some(item), Kind::Inventory { .. }) => {
+                    assert!(starting::startable(item.word()).is_ok(), "{item}")
                 }
                 _ => panic!("{} doesn't fit what needs it", r.id),
             }

@@ -359,7 +359,7 @@ mod tests {
             .unwrap()
             .seeded(&new_game);
         new_game.settle_start(&pouch);
-        assert!(new_game.start.holds("nut-bag"));
+        assert!(new_game.start.holds(Item::NutBag));
         assert!(new_game.defaults.contains(&nuts), "{:?}", new_game.defaults);
         // With every setting off, the first nut brings its bag.
         let mut vanilla = NewGame::from_settings(&Settings::new(), &[]).unwrap();

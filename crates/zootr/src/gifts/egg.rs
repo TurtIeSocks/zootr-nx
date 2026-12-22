@@ -21,6 +21,7 @@ use crate::cutscenes::played_flag;
 use crate::events::Flows;
 use crate::flows;
 use crate::known::{Name, flow, item, scene};
+use crate::rules::vocab::Item;
 use crate::settings::NPC_GIFTS;
 use crate::starting::Start;
 use crate::steps;
@@ -28,9 +29,6 @@ use crate::steps;
 pub(super) const FLOW: &Name = flow::GOTO_HYRULE_CASTLE;
 /// The castle quest's step Malon's talk moves it to, which the hatch waits on.
 const HATCH_STEP: Step = GotoHyruleCastle::Step03;
-/// The starting words for the egg and the cucco.
-const EGG: &str = "weird-egg";
-const CUCCO: &str = "cucco";
 
 fn gift() -> &'static Gift {
     (GIFTS.iter().find(|g| g.item == item::WEIRD_EGG)).expect("Malon's egg is a gift")
@@ -85,8 +83,8 @@ pub(super) fn from_talon(
 /// With NPC gifts on, a starting egg starts as the cucco it would hatch
 /// into, since nothing hatches it.
 pub fn start_hatched(start: &mut Start, gifts: bool) -> Result<()> {
-    if gifts && start.0.remove(EGG).is_some_and(|n| n > 0) && !start.holds(CUCCO) {
-        start.add(CUCCO, 1)?;
+    if gifts && start.take(Item::WeirdEgg) && !start.holds(Item::Cucco) {
+        start.add(Item::Cucco, 1)?;
     }
     Ok(())
 }
@@ -212,12 +210,12 @@ mod tests {
     #[test]
     fn a_starting_egg_starts_as_the_cucco_with_gifts_only() {
         needs_names!();
-        let egg = || Start([(EGG.to_owned(), 1)].into());
+        let egg = || Start::of(&[Item::WeirdEgg]);
         let mut start = egg();
         start_hatched(&mut start, false).unwrap();
-        assert!(start.holds(EGG) && !start.holds(CUCCO));
+        assert!(start.holds(Item::WeirdEgg) && !start.holds(Item::Cucco));
         let mut start = egg();
         start_hatched(&mut start, true).unwrap();
-        assert!(!start.holds(EGG) && start.holds(CUCCO));
+        assert!(!start.holds(Item::WeirdEgg) && start.holds(Item::Cucco));
     }
 }

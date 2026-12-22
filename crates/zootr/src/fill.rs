@@ -286,7 +286,8 @@ mod tests {
     use crate::known::item;
     use crate::progress::{self, StepEvent};
     use crate::rules::Need;
-    use crate::rules::{Book, Ctx, vocab};
+    use crate::rules::vocab::Item;
+    use crate::rules::{Book, Ctx};
     use crate::settings::{
         BOMBCHUS, CHESTS, CRATES, DOOR_OF_TIME, DUNGEON_REWARDS, FORTRESS_KEYS, ICE_TRAPS, KEYS,
         LOCK_DOORS, NPC_GIFTS, PROGRESSIVE, ROCKS, SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL, SONGS,
@@ -350,32 +351,32 @@ mod tests {
         );
     }
 
-    /// Starting words whose rule word is spelled otherwise: the item logic
-    /// asks for when Link holds the starting one.
-    const RULE_WORDS: &[(&str, &str)] = &[
-        ("magic-beans", "magic-bean"),
-        ("gold-skulltula-tokens", "gold-skulltula-token"),
-        ("deku-shield", "deku-shield-chest"),
-        ("hylian-shield", "hylian-shield-chest"),
-        ("bottle-1", "bottle"),
-        ("bottle-2", "bottle"),
-        ("bottle-3", "bottle"),
-        ("bottle-4", "bottle"),
-        ("bottle-5", "bottle"),
-        ("deku-sticks", "stick-bag"),
+    /// Starting items the rules know as another: the item logic asks for
+    /// when Link holds the starting one.
+    const RULE_ITEMS: &[(Item, Item)] = &[
+        (Item::MagicBeans, Item::MagicBean),
+        (Item::GoldSkulltulaTokens, Item::GoldSkulltulaToken),
+        (Item::DekuShield, Item::DekuShieldChest),
+        (Item::HylianShield, Item::HylianShieldChest),
+        (Item::Bottle1, Item::Bottle),
+        (Item::Bottle2, Item::Bottle),
+        (Item::Bottle3, Item::Bottle),
+        (Item::Bottle4, Item::Bottle),
+        (Item::Bottle5, Item::Bottle),
+        (Item::DekuSticks, Item::StickBag),
     ];
 
-    /// The rule word for starting word `word`, when logic asks for it.
-    fn rule_word(word: &str) -> Option<&str> {
-        let spelled = RULE_WORDS.iter().find(|(w, _)| *w == word);
-        let rule = spelled.map_or(word, |(_, r)| r);
-        vocab::ITEMS.iter().any(|(w, _)| *w == rule).then_some(rule)
+    /// The item logic asks for when Link starts with `item`, if it does.
+    fn rule_item(item: Item) -> Option<Item> {
+        let other = RULE_ITEMS.iter().find(|(start, _)| *start == item);
+        let rule = other.map_or(item, |&(_, rule)| rule);
+        rule.held().map(|_| rule)
     }
 
-    /// A seed's new game starting with `words`, settled to its pouch as
+    /// A seed's new game starting with `items`, settled to its pouch as
     /// `generate` does, on the Randomizer favorite plus `settings`.
-    fn starting_with(romfs: &Romfs, words: &[&str], settings: Settings) -> NewGame {
-        let start = serde_json::to_value(Start::of(words)).unwrap();
+    fn starting_with(romfs: &Romfs, items: &[Item], settings: Settings) -> NewGame {
+        let start = serde_json::to_value(Start::of(items)).unwrap();
         let mut settings = crate::settings::favorites::randomizer_and(settings);
         settings.insert(starting::SETTING.into(), start);
         let mut new_game = NewGame::from_settings(&settings, &[]).unwrap();
@@ -397,11 +398,11 @@ mod tests {
         let book = Book::load().unwrap();
         let mut failed = Vec::new();
         for progressive in [true, false] {
-            for (word, actor) in starting::WORDS {
+            for (item, actor) in Item::all_slots() {
                 let barred = section(actor).is_some_and(|s| starting::BARRED.contains(&s));
                 // Kept only beside a cap: its own test below.
-                let capped = *word == "bombchus";
-                let Some(rule) = rule_word(word).filter(|_| !barred && !capped) else {
+                let capped = item == Item::Bombchus;
+                let Some(rule) = rule_item(item).filter(|_| !barred && !capped) else {
                     continue;
                 };
                 let settings = Settings::from([
@@ -414,10 +415,10 @@ mod tests {
                     // So does a building's key.
                     (LOCK_DOORS.into(), true.into()),
                 ]);
-                let new_game = starting_with(&romfs, &[word], settings);
-                let id = vocab::id(&format!("item:{rule}")).unwrap();
-                if !starts_meeting(&book, &new_game, &id) {
-                    failed.push(format!("{word} (item:{rule}, progressive {progressive})"));
+                let new_game = starting_with(&romfs, &[item], settings);
+                let id = rule.held().unwrap().get();
+                if !starts_meeting(&book, &new_game, id) {
+                    failed.push(format!("{item} (item:{rule}, progressive {progressive})"));
                 }
             }
         }
@@ -429,12 +430,12 @@ mod tests {
         needs_names!();
         let Some(romfs) = dev_dump() else { return };
         let book = Book::load().unwrap();
-        let chus = |words: &[&str]| {
+        let chus = |items: &[Item]| {
             let settings = Settings::from([(BOMBCHUS.into(), "bomb-bag".into())]);
-            starts_meeting(&book, &starting_with(&romfs, words, settings), "bombchus")
+            starts_meeting(&book, &starting_with(&romfs, items, settings), "bombchus")
         };
-        assert!(chus(&["bomb-bag", "bombchus"]));
-        assert!(!chus(&["bomb-bag"]));
+        assert!(chus(&[Item::BombBag, Item::Bombchus]));
+        assert!(!chus(&[Item::BombBag]));
     }
 
     #[test]

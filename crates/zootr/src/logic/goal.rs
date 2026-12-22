@@ -70,44 +70,35 @@ mod tests {
     use super::super::tests::{adult_edges, world};
     use super::*;
     use crate::known::flag;
-    use crate::rules::vocab::Beat;
+    use crate::rules::vocab::{Beat, Item};
     use crate::settings::{Bridge, NewGame};
     use crate::{checks, keys};
 
     /// What the tower's climb asks past the trials, the collapse's
     /// Longshot and bombs included.
-    const CLIMB: [&str; 6] = [
-        "item:magic-meter",
-        "item:bow",
-        "item:light-arrows",
-        "item:master-sword",
-        "item:longshot",
-        "item:bomb-bag",
+    const CLIMB: [Item; 6] = [
+        Item::MagicMeter,
+        Item::Bow,
+        Item::LightArrows,
+        Item::MasterSword,
+        Item::Longshot,
+        Item::BombBag,
     ];
     /// One way through each trial: Forest and Shadow share the Hover
     /// Boots, Shadow, Fire and Light the Golden Gauntlets, Spirit and
     /// Light the Hookshot. The Forest wants Din's Fire or Fire Arrows.
-    const TRIALS: [&str; 10] = [
-        "item:hover-boots",
-        "item:dins-fire",
-        "item:bottle",
-        "item:megaton-hammer",
-        "item:golden-gauntlets",
-        "item:lens-of-truth",
-        "item:hookshot",
-        "item:mirror-shield",
-        "item:bombchus-small",
-        "item:longshot",
+    const TRIALS: [Item; 10] = [
+        Item::HoverBoots,
+        Item::DinsFire,
+        Item::Bottle,
+        Item::MegatonHammer,
+        Item::GoldenGauntlets,
+        Item::LensOfTruth,
+        Item::Hookshot,
+        Item::MirrorShield,
+        Item::BombchusSmall,
+        Item::Longshot,
     ];
-
-    /// `words` held, by their rule words.
-    fn holding(words: &[&str]) -> Have {
-        let mut have = Have::default();
-        for word in words {
-            have.add(&crate::rules::vocab::id(word).unwrap());
-        }
-        have
-    }
 
     #[test]
     fn the_bridge_needs_what_its_setting_says() {
@@ -117,13 +108,13 @@ mod tests {
         let mut bosses = Have::default();
         bosses.add(&Beat::BongoBongo.id());
         bosses.add(&Beat::Twinrova.id());
-        let medallions = holding(&[
-            "item:forest-medallion",
-            "item:fire-medallion",
-            "item:water-medallion",
-            "item:shadow-medallion",
-            "item:spirit-medallion",
-            "item:light-medallion",
+        let medallions = Have::of(&[
+            Item::ForestMedallion,
+            Item::FireMedallion,
+            Item::WaterMedallion,
+            Item::ShadowMedallion,
+            Item::SpiritMedallion,
+            Item::LightMedallion,
         ]);
         let up = |bridge: Bridge, have: &Have| {
             let new_game = NewGame {
@@ -143,7 +134,7 @@ mod tests {
         assert!(!up(Bridge::Vanilla, &medallions) && !up(Bridge::Vanilla, &none));
         assert!(up(Bridge::SixMedallions, &medallions));
         assert!(!up(Bridge::SixMedallions, &bosses) && !up(Bridge::SixMedallions, &none));
-        let forest = holding(&["item:forest-medallion"]);
+        let forest = Have::of(&[Item::ForestMedallion]);
         assert!(up(Bridge::Custom, &forest) && !up(Bridge::Custom, &none));
         assert!(up(Bridge::Open, &none));
     }
@@ -179,25 +170,25 @@ mod tests {
             let goal = world.goal().iter().any(|(_, n)| n.met(have, Era::Adult));
             (edges.iter().any(|e| e.need.met(have, Era::Adult)), goal)
         };
-        assert_eq!(tower("done", &holding(&climb)), (true, true));
-        for drop in ["item:longshot", "item:bomb-bag"] {
-            let short: Vec<&str> = climb.iter().copied().filter(|i| *i != drop).collect();
+        assert_eq!(tower("done", &Have::of(&climb)), (true, true));
+        for drop in [Item::Longshot, Item::BombBag] {
+            let short: Vec<Item> = climb.iter().copied().filter(|i| *i != drop).collect();
             assert_eq!(
-                tower("done", &holding(&short)),
+                tower("done", &Have::of(&short)),
                 (true, false),
                 "the collapse: {drop}"
             );
         }
-        assert_eq!(tower("all-six", &holding(&climb)), (false, false));
+        assert_eq!(tower("all-six", &Have::of(&climb)), (false, false));
         let all = [&climb[..], &trials[..]].concat();
-        assert_eq!(tower("all-six", &holding(&all)), (true, true));
+        assert_eq!(tower("all-six", &Have::of(&all)), (true, true));
         // The Longshot is a Hookshot too, so the Hookshot goes with it.
-        let hooks = ["item:hookshot", "item:longshot"];
+        let hooks = [Item::Hookshot, Item::Longshot];
         let drops = (trials.iter().filter(|i| **i != hooks[0])).map(std::slice::from_ref);
         for drop in drops.chain([&hooks[..]]) {
-            let less: Vec<&str> = all.iter().copied().filter(|i| !drop.contains(i)).collect();
+            let less: Vec<Item> = all.iter().copied().filter(|i| !drop.contains(i)).collect();
             assert_eq!(
-                tower("all-six", &holding(&less)),
+                tower("all-six", &Have::of(&less)),
                 (false, false),
                 "{drop:?}"
             );
@@ -224,7 +215,7 @@ mod tests {
         };
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
-        let mut have = holding(&[&CLIMB[..], &TRIALS[..]].concat());
+        let mut have = Have::of(&[&CLIMB[..], &TRIALS[..]].concat());
         keys::SINGLES.iter().for_each(|k| have.add(k));
         let beaten = |have: &Have| world.goal().iter().any(|(_, n)| n.met(have, Era::Adult));
         assert!(!beaten(&have), "without the trials' rupees");
@@ -244,7 +235,7 @@ mod tests {
         };
         let book = crate::rules::Book::load().unwrap();
         let done = crate::settings::value_word(crate::settings::TRIALS, "done");
-        let mut have = holding(&CLIMB);
+        let mut have = Have::of(&CLIMB);
         let n = keys::dungeon_in(flag::INSIDE_GANON_CASTLE).unwrap();
         have.add(&crate::key_tints::boss(n));
         let beaten = |setting: &str, have: &Have| {
@@ -282,7 +273,7 @@ mod tests {
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         let n = keys::dungeon_in(flag::INSIDE_GANON_CASTLE).unwrap();
-        let climb = || holding(&CLIMB);
+        let climb = || Have::of(&CLIMB);
         let beaten = |keys: &[String]| {
             let mut have = climb();
             keys.iter().for_each(|k| have.add(k));

@@ -18,6 +18,7 @@ use crate::gamedata::GameData;
 use crate::known::{Name, actor, item};
 use crate::live::{self, Memory};
 use crate::play::Input;
+use crate::rules::vocab::Item;
 use crate::target::Target;
 
 mod names;
@@ -146,8 +147,8 @@ fn steps(item: &str) -> Vec<(&'static str, Duration)> {
 /// The game's name for `item`, which may be a `--start` word
 /// (`deku-shield`, `master-sword`).
 pub fn named(item: &str) -> &str {
-    let word = crate::starting::WORDS.iter().find(|(w, _)| *w == item);
-    word.map_or(item, |&(_, actor)| actor.get())
+    let slot = Item::from_word(item).and_then(Item::slot);
+    slot.map_or(item, |actor| actor.get())
 }
 
 /// The menu's name for what ZR holds at Link's age now (`SlingShot`,

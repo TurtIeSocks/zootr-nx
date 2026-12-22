@@ -7,14 +7,15 @@ use anyhow::{Context, Result};
 use serde::Serialize;
 use zootr_logic::lang;
 
-use super::cards::{GoalCard, STEPPED, rule_word};
+use super::cards::{GoalCard, STEPPED, rule_item};
 use super::counted::MOST_HEARTS;
 use crate::gamedata::GameData;
 use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Placement, Pouch, Section};
-use crate::known::{Name, actor};
+use crate::known::actor;
+use crate::rules::vocab::Item;
 use crate::save_editor::ItemsView;
 use crate::settings::{BRIDGE_GOAL, GANONS_BOSS_KEY_GOAL, Settings};
-use crate::starting::{BARRED, BASE_HEARTS, Start, WORDS};
+use crate::starting::{BARRED, BASE_HEARTS, Start};
 
 /// Why a cell with no goal word is locked.
 pub const NO_WORD: &str = "A goal can't ask for this";
@@ -65,18 +66,21 @@ fn bosses() -> Vec<(&'static str, &'static crate::souls::Soul)> {
     words.into_iter().zip(&crate::souls::SOULS).collect()
 }
 
-/// The starting inventory word for grid actor `actor`.
-fn word_of(actor: &Name) -> Option<&'static str> {
-    WORDS.iter().find(|(_, a)| *a == actor).map(|(w, _)| *w)
+/// The stone or medallion grid cell `at` is, which the card holds itself.
+fn quest(at: usize) -> Option<Item> {
+    let tiers = inventory::tiers_at(at);
+    Item::from_slot(tiers.first()?).filter(|&i| is_quest(i))
 }
 
-/// Whether grid cell `at` is a stone's or a medallion's, which the card
-/// holds itself.
-fn quest(at: usize) -> Option<&'static str> {
-    let tiers = inventory::tiers_at(at);
-    let first = tiers.first()?;
-    let barred = inventory::section(first).is_some_and(|s| BARRED.contains(&s));
-    barred.then(|| word_of(first)).flatten()
+/// Whether `item` is a stone or a medallion.
+fn is_quest(item: Item) -> bool {
+    let section = item.slot().and_then(inventory::section);
+    section.is_some_and(|s| BARRED.contains(&s))
+}
+
+/// Whether `word` is a stone's or a medallion's.
+fn quest_word(word: &str) -> bool {
+    Item::from_word(word).is_some_and(is_quest)
 }
 
 /// The bottle slot grid cell `at` draws, 0 to 4.
@@ -104,21 +108,18 @@ fn with_group(mut card: GoalCard, group: &str, n: u32) -> GoalCard {
 /// What of `card` a new game can start with, for the starting
 /// inventory's grid.
 fn start(card: &GoalCard) -> Start {
-    let held = card.items.iter().filter(|(w, _)| {
-        let actor = WORDS.iter().find(|(x, _)| x == w).map(|(_, a)| *a);
-        !actor.is_some_and(|a| inventory::section(a).is_some_and(|s| BARRED.contains(&s)))
-    });
+    let held = card.items.iter().filter(|(w, _)| !quest_word(w));
     Start(held.map(|(w, &n)| (w.clone(), n)).collect())
 }
 
-/// `card` on the grid. `barred` holds the words the settings keep out and
+/// `card` on the grid. `barred` holds the items the settings keep out and
 /// why, as the starting inventory takes them.
 pub fn view(
     gd: &GameData,
     inv: &Inventory,
     pouch: &Pouch,
     card: &GoalCard,
-    barred: &[(&str, String)],
+    barred: &[(Item, String)],
 ) -> Result<ItemsView> {
     let mut view = crate::starting::view(gd, inv, pouch, &start(card), &[], barred)?;
     let n = inv.cells().len();
@@ -146,15 +147,15 @@ pub fn view(
             view.locked[at] = None;
             continue;
         }
-        if let Some(word) = quest(at) {
-            view.cells[at].tier = u8::from(card.items.get(word).is_some_and(|&h| h > 0));
+        if let Some(item) = quest(at) {
+            view.cells[at].tier = u8::from(card.items.get(item.word()).is_some_and(|&h| h > 0));
             continue;
         }
         let tiers = inventory::tiers_at(at);
         // A tier with no starting word (the wallet every game starts with)
         // is one no click lands on.
-        let words: Vec<_> = tiers.iter().filter_map(|a| word_of(a)).collect();
-        let worded = !words.is_empty() && words.iter().all(|w| rule_word(w).is_some());
+        let items: Vec<_> = tiers.iter().filter_map(|a| Item::from_slot(a)).collect();
+        let worded = !items.is_empty() && items.iter().all(|&i| rule_item(i).is_some());
         if !worded && view.locked[at].is_none() {
             view.locked[at] = Some(no_word);
         }
@@ -223,9 +224,9 @@ pub fn click(
         } as u32;
         return Ok(out);
     }
-    if let Some(word) = quest(at) {
-        if out.items.remove(word).is_none() {
-            out.items.insert(word.into(), 1);
+    if let Some(item) = quest(at) {
+        if out.items.remove(item.word()).is_none() {
+            out.items.insert(item.word().into(), 1);
         }
         return Ok(out);
     }
@@ -233,12 +234,6 @@ pub fn click(
     out.items.retain(|w, _| quest_word(w));
     out.items.extend(after.0);
     Ok(out)
-}
-
-/// Whether `word` is a stone's or a medallion's.
-fn quest_word(word: &str) -> bool {
-    let actor = WORDS.iter().find(|(w, _)| *w == word).map(|(_, a)| *a);
-    actor.is_some_and(|a| inventory::section(a).is_some_and(|s| BARRED.contains(&s)))
 }
 
 /// Whether `cell` is picked.
@@ -323,7 +318,7 @@ mod tests {
             at(&view, "Zora Sapphire"),
             Intent::Up,
         );
-        assert!(!again.unwrap().items.contains_key("zora-sapphire"));
+        assert!(!again.unwrap().items.contains_key(Item::ZoraSapphire.word()));
     }
 
     #[test]

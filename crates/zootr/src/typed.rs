@@ -3,9 +3,20 @@
 /// An enum of our words: each row is a variant, the word files and seeds
 /// spell it by, and the game's name behind it. The word is written out:
 /// renaming a variant mustn't change what a saved seed says.
+///
+/// An item has up to two names, each said by its part: `held` is what Link
+/// holds and the rules ask for, `slot` its place on the inventory screen,
+/// and `both` one name that is the two.
 macro_rules! words {
-    ($(#[$doc:meta])* $Kind:ident {
-        $($(#[$row:meta])* $Variant:ident = $word:literal: $name:expr;)+
+    (@held both $name:expr) => { Some($name) };
+    (@held held $name:expr $(, slot $slot:expr)?) => { Some($name) };
+    (@held slot $name:expr) => { None };
+    (@slot both $name:expr) => { Some($name) };
+    (@slot held $name:expr) => { None };
+    (@slot $(held $held:expr,)? slot $name:expr) => { Some($name) };
+
+    (@kind $(#[$doc:meta])* $Kind:ident {
+        $($(#[$row:meta])* $Variant:ident = $word:literal;)+
     }) => {
         $(#[$doc])*
         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -23,6 +34,36 @@ macro_rules! words {
                 }
             }
 
+            pub fn from_word(word: &str) -> Option<Self> {
+                match word {
+                    $($word => Some(Self::$Variant),)+
+                    _ => None,
+                }
+            }
+        }
+
+        impl std::fmt::Display for $Kind {
+            fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str(self.word())
+            }
+        }
+
+        /// As its word.
+        impl serde::Serialize for $Kind {
+            fn serialize<S: serde::Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+                to.serialize_str(self.word())
+            }
+        }
+    };
+
+    ($(#[$doc:meta])* $Kind:ident {
+        $($(#[$row:meta])* $Variant:ident = $word:literal: $name:expr;)+
+    }) => {
+        $crate::typed::words! { @kind $(#[$doc])* $Kind {
+            $($(#[$row])* $Variant = $word;)+
+        } }
+
+        impl $Kind {
             /// The game's name behind it.
             pub const fn name(self) -> &'static $crate::known::Name {
                 match self {
@@ -30,21 +71,54 @@ macro_rules! words {
                 }
             }
 
-            pub fn from_word(word: &str) -> Option<Self> {
-                match word {
-                    $($word => Some(Self::$Variant),)+
-                    _ => None,
-                }
-            }
-
             pub fn from_name(name: &str) -> Option<Self> {
                 Self::ALL.iter().copied().find(|x| **x.name() == *name)
             }
         }
+    };
 
-        impl std::fmt::Display for $Kind {
-            fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str(self.word())
+    ($(#[$doc:meta])* $Kind:ident {
+        $($(#[$row:meta])* $Variant:ident = $word:literal: $($part:ident $name:expr),+;)+
+    }) => {
+        $crate::typed::words! { @kind $(#[$doc])* $Kind {
+            $($(#[$row])* $Variant = $word;)+
+        } }
+
+        impl $Kind {
+            /// What Link holds, as the rules ask for it.
+            pub const fn held(self) -> Option<&'static $crate::known::Name> {
+                match self {
+                    $(Self::$Variant => $crate::typed::words!(@held $($part $name),+),)+
+                }
+            }
+
+            /// Its place on the inventory screen.
+            pub const fn slot(self) -> Option<&'static $crate::known::Name> {
+                match self {
+                    $(Self::$Variant => $crate::typed::words!(@slot $($part $name),+),)+
+                }
+            }
+
+            /// The item Link holds as `name`.
+            pub fn from_held(name: &str) -> Option<Self> {
+                let held = |x: &Self| x.held().is_some_and(|n| **n == *name);
+                Self::ALL.iter().copied().find(held)
+            }
+
+            /// The item in the slot `name`.
+            pub fn from_slot(name: &str) -> Option<Self> {
+                let slot = |x: &Self| x.slot().is_some_and(|n| **n == *name);
+                Self::ALL.iter().copied().find(slot)
+            }
+
+            /// Each item the rules know, with what Link holds.
+            pub fn all_held() -> impl Iterator<Item = (Self, &'static $crate::known::Name)> {
+                Self::ALL.iter().filter_map(|&x| Some((x, x.held()?)))
+            }
+
+            /// Each item with a slot, and its slot.
+            pub fn all_slots() -> impl Iterator<Item = (Self, &'static $crate::known::Name)> {
+                Self::ALL.iter().filter_map(|&x| Some((x, x.slot()?)))
             }
         }
     };
@@ -74,9 +148,51 @@ mod tests {
     }
 
     #[test]
+    fn a_word_is_saved_as_its_text() {
+        let saved = serde_json::to_value([Fake::Hill, Fake::Lake]).unwrap();
+        assert_eq!(saved, serde_json::json!(["fake-hill", "the-fake-lake"]));
+    }
+
+    #[test]
     fn a_game_name_goes_to_its_variant_and_back() {
         assert_eq!(Fake::Hill.name(), field::GOHMA);
         assert_eq!(Fake::from_name(field::GOHMA.get()), Some(Fake::Hill));
         assert_eq!(Fake::from_name("no such name"), None);
+    }
+
+    words! {
+        /// Items made up for these tests.
+        FakeItem {
+            Same = "fake-same": both field::GOHMA;
+            Two = "fake-two": held field::MORPHA, slot field::VOLVAGIA;
+            Asked = "fake-asked": held field::BARINADE;
+            Begun = "fake-begun": slot field::TWINROVA;
+        }
+    }
+
+    #[test]
+    fn an_item_says_what_link_holds_and_what_its_slot_is() {
+        let names = |i: FakeItem| (i.held(), i.slot());
+        let same = Some(field::GOHMA);
+        assert_eq!(names(FakeItem::Same), (same, same));
+        let two = (Some(field::MORPHA), Some(field::VOLVAGIA));
+        assert_eq!(names(FakeItem::Two), two);
+        assert_eq!(names(FakeItem::Asked), (Some(field::BARINADE), None));
+        assert_eq!(names(FakeItem::Begun), (None, Some(field::TWINROVA)));
+        assert_eq!(FakeItem::from_word("fake-two"), Some(FakeItem::Two));
+        assert_eq!(FakeItem::Two.to_string(), "fake-two");
+    }
+
+    #[test]
+    fn an_item_is_found_by_what_link_holds_or_by_its_slot() {
+        let (held, slot) = (FakeItem::from_held, FakeItem::from_slot);
+        assert_eq!(held(field::MORPHA.get()), Some(FakeItem::Two));
+        assert_eq!(slot(field::MORPHA.get()), None);
+        assert_eq!(slot(field::VOLVAGIA.get()), Some(FakeItem::Two));
+        assert_eq!(held(field::TWINROVA.get()), None);
+        let held = FakeItem::all_held().map(|(i, _)| i);
+        assert!(held.eq([FakeItem::Same, FakeItem::Two, FakeItem::Asked]));
+        let slots = FakeItem::all_slots().map(|(i, _)| i);
+        assert!(slots.eq([FakeItem::Same, FakeItem::Two, FakeItem::Begun]));
     }
 }

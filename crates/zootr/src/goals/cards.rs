@@ -12,8 +12,7 @@ use super::counted::{Counted, HEARTS, counted};
 use super::{Goal, Part};
 use crate::inventory::{below, pickups};
 use crate::known::Name;
-use crate::rules::vocab;
-use crate::starting::WORDS;
+use crate::rules::vocab::Item;
 
 /// The most cards a goal opens as. One that needs more, an `N of` a
 /// written list spread out, shows read-only.
@@ -130,17 +129,16 @@ fn card_text(card: &GoalCard) -> Result<String> {
             .filter(|&&n| n > 0)
             .map(|n| format!("{n} of {g}"))
     });
-    let held: Vec<(&str, &Name)> = (WORDS.iter())
-        .filter(|(w, _)| card.items.get(*w).is_some_and(|&n| n > 0))
-        .map(|&(w, a)| (w, a))
+    let held: Vec<(Item, &Name)> = Item::all_slots()
+        .filter(|(i, _)| card.items.get(i.word()).is_some_and(|&n| n > 0))
         .collect();
     let under: Vec<&Name> = held.iter().flat_map(|(_, a)| below(a)).collect();
     let mut items = Vec::new();
-    for &(word, _) in held.iter().filter(|(_, a)| !under.contains(a)) {
-        let Some(rule) = rule_word(word) else {
-            bail!("a goal can't ask for {word}");
+    for &(item, _) in held.iter().filter(|(_, a)| !under.contains(a)) {
+        let Some(rule) = rule_item(item) else {
+            bail!("a goal can't ask for {item}");
         };
-        items.push(match card.items[word] {
+        items.push(match card.items[item.word()] {
             1 => format!("item:{rule}"),
             n => format!("item:{rule}*{n}"),
         });
@@ -152,27 +150,27 @@ fn card_text(card: &GoalCard) -> Result<String> {
     Ok(words.join(" and "))
 }
 
-/// The rule word, without `item:`, a goal names starting inventory word
-/// `word` by: the same word, else the one for its actor.
-pub fn rule_word(word: &str) -> Option<&'static str> {
-    let (start, actor) = WORDS.iter().find(|(w, _)| *w == word)?;
-    let same = vocab::ITEMS.iter().find(|(w, _)| *w == word);
-    let held = |n: &Name| n == *actor || pickups::grid_actor(n.get()) == Some(*actor);
-    let rule = same.or_else(|| vocab::ITEMS.iter().find(|(_, n)| held(n)));
-    // An item the rules have no word for goes by its starting inventory
-    // word, which a goal reads by its actor.
-    let named = || crate::rules::names_held(actor.get()).then_some(*start);
-    rule.map(|(w, _)| *w).or_else(named)
+/// The item a goal names `item` of the starting inventory by, as
+/// `item:<word>`: itself where the rules know it, else the one its slot
+/// holds.
+pub fn rule_item(item: Item) -> Option<Item> {
+    let slot = item.slot()?;
+    let known = item.held().map(|_| item);
+    let fills = |n: &Name| n == slot || pickups::grid_actor(n.get()) == Some(slot);
+    let filled = || Item::all_held().find(|(_, n)| fills(n)).map(|(i, _)| i);
+    // An item the rules don't know goes by its own word, which a goal
+    // reads by its slot.
+    let named = || crate::rules::names_held(slot.get()).then_some(item);
+    known.or_else(filled).or_else(named)
 }
 
-/// The starting inventory word for rule word `rule` (without `item:`).
-fn start_word(rule: &str) -> Option<&'static str> {
-    if let Some((w, _)) = WORDS.iter().find(|(w, _)| *w == rule) {
-        return Some(w);
+/// The starting inventory's item for `rule`, one a rule names.
+fn start_item(rule: Item) -> Option<Item> {
+    if rule.slot().is_some() {
+        return Some(rule);
     }
-    let (_, name) = vocab::ITEMS.iter().find(|(w, _)| *w == rule)?;
-    let held = pickups::grid_actor(name.get()).unwrap_or(name);
-    WORDS.iter().find(|(_, a)| *a == held).map(|(w, _)| *w)
+    let name = rule.held()?;
+    Item::from_slot(pickups::grid_actor(name.get()).unwrap_or(name))
 }
 
 /// `part` as an `or` of cards, each an `and`.
@@ -271,14 +269,14 @@ fn word_card(word: &str) -> Result<GoalCard> {
         Some((r, n)) => (r, n.parse::<i32>()?),
         None => (rule, 1),
     };
-    let Some(start) = start_word(rule) else {
+    let Some(start) = Item::from_word(rule).and_then(start_item) else {
         bail!("the grid has no cell for `{rule}`");
     };
     let mut held = crate::starting::Start::default();
     match held.add(start, n) {
         Ok(()) => card.items = held.0,
         // A stone or medallion, which a new game can't start with.
-        Err(_) => _ = card.items.insert(start.into(), n),
+        Err(_) => _ = card.items.insert(start.word().into(), n),
     }
     Ok(card)
 }
@@ -379,13 +377,13 @@ mod tests {
 
     #[test]
     fn every_word_a_card_writes_opens_as_that_card() {
-        for (word, _) in WORDS {
-            let Some(rule) = rule_word(word) else {
+        for (item, _) in Item::all_slots() {
+            let Some(rule) = rule_item(item) else {
                 continue;
             };
             let text = format!("item:{rule}");
             let back = round_trip(&text);
-            assert!(Goal::parse(&back).is_ok(), "{word}: {back}");
+            assert!(Goal::parse(&back).is_ok(), "{item}: {back}");
         }
     }
 }

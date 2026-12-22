@@ -13,6 +13,7 @@ use super::{
 };
 use crate::presets::OPEN_FOREST_ADULT;
 use crate::prices::{Mode, Part, Seller};
+use crate::rules::vocab::Item;
 use crate::starting::{self, Start};
 use crate::time_savers;
 
@@ -276,28 +277,28 @@ pub fn renamed_as(old: &str, on: bool) -> Option<String> {
 }
 
 /// Toggles that started a new game with items, before the starting
-/// inventory, and the words each became, as `--start` takes them.
-const STARTING: [(&str, &[&str]); 9] = [
-    ("start-kokiri-sword", &["kokiri-sword"]),
-    ("start-deku-shield", &["deku-shield"]),
-    ("start-slingshot", &["slingshot"]),
-    ("start-bomb-bag", &["bomb-bag"]),
-    ("start-fairy-ocarina", &["fairy-ocarina"]),
+/// inventory, and the items each became.
+const STARTING: [(&str, &[Item]); 9] = [
+    ("start-kokiri-sword", &[Item::KokiriSword]),
+    ("start-deku-shield", &[Item::DekuShield]),
+    ("start-slingshot", &[Item::Slingshot]),
+    ("start-bomb-bag", &[Item::BombBag]),
+    ("start-fairy-ocarina", &[Item::FairyOcarina]),
     (
         "warp-kit",
         &[
-            "fairy-ocarina",
-            "minuet-of-forest",
-            "bolero-of-fire",
-            "serenade-of-water",
-            "requiem-of-spirit",
-            "nocturne-of-shadow",
-            "prelude-of-light",
+            Item::FairyOcarina,
+            Item::MinuetOfForest,
+            Item::BoleroOfFire,
+            Item::SerenadeOfWater,
+            Item::RequiemOfSpirit,
+            Item::NocturneOfShadow,
+            Item::PreludeOfLight,
         ],
     ),
-    ("nut-bag", &["nut-bag"]),
-    ("stick-bag", &["stick-bag"]),
-    ("magic", &["magic-meter"]),
+    ("nut-bag", &[Item::NutBag]),
+    ("stick-bag", &[Item::StickBag]),
+    ("magic", &[Item::MagicMeter]),
 ];
 
 /// Which defaults a file's settings were saved under, kept in the file
@@ -389,15 +390,13 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     if let Some(start) = settings.get_mut(starting::SETTING) {
         starting::upgrade(start);
     }
-    let on: Vec<&[&str]> = (STARTING.iter())
-        .filter_map(|(id, words)| (settings.remove(*id)? == true).then_some(*words))
+    let on: Vec<&[Item]> = (STARTING.iter())
+        .filter_map(|(id, items)| (settings.remove(*id)? == true).then_some(*items))
         .collect();
     if !on.is_empty() {
         let mut start = Start::from_settings(settings).unwrap_or_default();
-        for arg in on.into_iter().flatten() {
-            let (word, n) = starting::parse(arg).expect("a starting word");
-            let held = start.0.get(&word).copied().unwrap_or(0);
-            start.0.insert(word, held.max(n));
+        for &item in on.into_iter().flatten() {
+            start.at_least(item, 1);
         }
         let value = serde_json::to_value(start).expect("a map");
         settings.insert(starting::SETTING.into(), value);
@@ -733,9 +732,9 @@ mod tests {
     }
 
     #[test]
-    fn every_starting_word_parses() {
-        for word in STARTING.iter().flat_map(|(_, words)| *words) {
-            assert!(starting::parse(word).is_ok(), "{word}");
+    fn a_new_game_can_start_with_what_every_old_toggle_gave() {
+        for item in STARTING.iter().flat_map(|(_, items)| *items) {
+            assert!(starting::startable(item.word()).is_ok(), "{item}");
         }
     }
 
@@ -924,16 +923,16 @@ mod tests {
         let start = Start::from_settings(&s).unwrap();
         let words: Vec<_> = start.0.keys().map(String::as_str).collect();
         assert_eq!(words.len(), 11, "{words:?}");
-        for w in [
-            "kokiri-sword",
-            "fairy-ocarina",
-            "prelude-of-light",
-            "magic-meter",
+        for item in [
+            Item::KokiriSword,
+            Item::FairyOcarina,
+            Item::PreludeOfLight,
+            Item::MagicMeter,
         ] {
-            assert_eq!(start.0[w], 1, "{w}");
+            assert_eq!(start.count(item), 1, "{item}");
         }
-        assert_eq!(start.0["bombs"], 20);
-        assert!(!words.contains(&"slingshot"));
+        assert_eq!(start.count(Item::Bombs), 20);
+        assert!(!start.holds(Item::Slingshot));
         assert_eq!(s.len(), 1, "{s:?}");
     }
 }

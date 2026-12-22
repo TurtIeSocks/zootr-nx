@@ -213,6 +213,11 @@ pub(crate) async fn start_items(
     with_layout(app, move |_, gd, grid| {
         let pouch = seeded(&grid.pouch, &settings)?;
         let barred = zootr::settings::barred(&settings);
+        let items = |words: &Vec<String>| words.iter().map(|w| starting::startable(w)).collect();
+        let given = given
+            .iter()
+            .map(items)
+            .collect::<anyhow::Result<Vec<_>>>()?;
         starting::view(gd, &grid.inv, &pouch, &start, &given, &barred)
     })
     .await
@@ -248,7 +253,7 @@ pub(crate) fn seeded(pouch: &Pouch, settings: &Settings) -> anyhow::Result<Pouch
 #[specta::specta]
 pub(crate) fn start_arsenal(mut start: Start, settings: Settings) -> Res<Start> {
     start
-        .add(starting::ARSENAL, 1)
+        .add_word(starting::ARSENAL, 1)
         .map_err(|e| format!("{e:#}"))?;
     zootr::settings::fit_start(&mut start, &settings);
     Ok(start)

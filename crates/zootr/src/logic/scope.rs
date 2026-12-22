@@ -187,6 +187,7 @@ mod tests {
     use super::*;
     use crate::known::{Name, map};
     use crate::rules::Need;
+    use crate::rules::vocab::Item;
     use crate::{checks, fill};
 
     #[test]
@@ -260,7 +261,7 @@ mod tests {
     fn everything(new_game: &crate::settings::NewGame) -> Have {
         let mut have = fill::start(new_game);
         (crate::keys::SINGLES.iter()).for_each(|k| (0..9).for_each(|_| have.add(k)));
-        for (_, actor) in crate::rules::vocab::ITEMS {
+        for (_, actor) in Item::all_held() {
             (0..3).for_each(|_| have.add(actor.get()));
         }
         have
@@ -414,10 +415,7 @@ mod tests {
         let reaches = |from, to, have: &Have| world.seen_in(&[from], &hands, have)[to];
         let mut have = fill::start(&new_game);
         assert!(reaches(mirror, gauntlets, &have), "off the ledge");
-        let hookshot = (crate::rules::vocab::ITEMS.iter())
-            .find(|(w, _)| *w == "hookshot")
-            .unwrap();
-        have.add(hookshot.1.get());
+        have.add(Item::Hookshot.held().unwrap().get());
         assert!(!reaches(gauntlets, mirror, &have), "no chest to hook yet");
         have.set("#cfc0e03b");
         assert!(
