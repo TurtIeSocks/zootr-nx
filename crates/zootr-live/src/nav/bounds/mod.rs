@@ -696,6 +696,7 @@ mod tests {
                 legs: 2,
                 left: Some(4.5),
             },
+            breach: None,
             used: None,
             climb: false,
         }

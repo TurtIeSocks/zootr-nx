@@ -1,6 +1,7 @@
 //! The acts that move Link through the library: `warp`, `go` and `use`.
 
 use std::fmt;
+use std::time::Duration;
 
 use anyhow::anyhow;
 use rmcp::handler::server::wrapper::Parameters;
@@ -13,6 +14,7 @@ use zootr::world::Era;
 use zootr_live::dev::arrive::{self, Landing, To};
 use zootr_live::dev::stand::{Spot, WarpSpot};
 use zootr_live::dev::{self, Dev, hold};
+use zootr_live::nav::breach::{self, Breach};
 use zootr_live::nav::drive::{self, Drive};
 use zootr_live::nav::graph::Graph;
 use zootr_live::nav::route::{self, NoRoute};
@@ -32,12 +34,17 @@ use crate::slot::{Reached, shoot};
 use crate::world::Known;
 
 pub(super) const WARP: Tool = played!(warp, Role::Act, graced(arrive::BUDGET));
-pub(super) const GO: Tool = played!(go, Role::Act, graced(drive::BUDGET));
+pub(super) const GO: Tool = played!(go, Role::Act, breached(drive::BUDGET));
 /// `go` with `plan`, which moves nothing.
 const GO_PLAN: Tool = played!(go, Role::Sense, None);
 /// `go` with `use`, which then takes as long as a use may.
-const GO_USE: Tool = played!(go, Role::Act, graced(touched::BUDGET));
+const GO_USE: Tool = played!(go, Role::Act, breached(touched::BUDGET));
 pub(super) const USE: Tool = played!(use_it as "use", Role::Act, graced(touched::BUDGET));
+
+/// A walk's budget, and what opening a wall in its way takes.
+const fn breached(walk: Duration) -> Option<Duration> {
+    graced(walk.saturating_add(breach::BUDGET))
+}
 
 /// `warp`'s arguments.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
@@ -69,7 +76,8 @@ pub struct Going {
     /// Then use it, once there, as `use` does. For example `true`.
     #[serde(default, rename = "use")]
     pub then_use: bool,
-    /// With no route, warp beside it instead and say `warped`. For example
+    /// With no route, break the wall in the way with one of Link's bombs
+    /// and walk on, else warp beside it and say `warped`. For example
     /// `true`.
     #[serde(default)]
     pub warp: bool,
@@ -119,7 +127,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Walk Link to a placement of his map or a loose drop, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked (with what stands ahead of Link, or that the map holds nothing there, so the route missed what stopped him), left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense."
+        description = "Walk Link to a placement of his map or a loose drop, or with WARP warp beside it (where `warp` lands) when there is no route, unless a wall a bomb breaks is what's in the way: Link throws one of his bombs at it and walks on, and the answer names the wall either way; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked (with what stands ahead of Link, or that the map holds nothing there, so the route missed what stopped him), left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense."
     )]
     async fn go(
         &self,
@@ -240,6 +248,7 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
     };
     let walked = Walked {
         went: walk.went,
+        breach: walk.breach,
         warped: walk.warped,
         used: walk.used,
         climb: walk.climb,
@@ -303,6 +312,9 @@ fn touch(touched: &Touched) -> Said {
 struct Walked {
     #[serde(flatten)]
     went: Went,
+    /// The wall a bomb breaks that was in the way, and what came of it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    breach: Option<Breach>,
     #[serde(skip_serializing_if = "Option::is_none")]
     warped: Option<arrive::Arrived>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -318,6 +330,9 @@ struct Walked {
 impl fmt::Display for Walked {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}", self.went.said(self.climb))?;
+        if let Some(breach) = &self.breach {
+            write!(f, "; {breach}")?;
+        }
         match (&self.in_way, self.went.reason) {
             (Some(there), _) => write!(f, "; in the way: {}", there.to_string().trim_start())?,
             (None, Some(Reason::Blocked)) => write!(
@@ -541,6 +556,7 @@ mod tests {
     fn gone(went: Went, used: Option<Touched>) -> Said {
         walked_said(&Walked {
             went,
+            breach: None,
             warped: None,
             used,
             climb: false,
@@ -611,6 +627,7 @@ mod tests {
         let stalled = |in_way| {
             walked_said(&Walked {
                 went: went(Done::GaveUp, Some(Reason::Blocked)),
+                breach: None,
                 warped: None,
                 used: None,
                 climb: false,
@@ -646,6 +663,7 @@ mod tests {
         );
         let arrived = walked_said(&Walked {
             went: went(Done::Arrived, None),
+            breach: None,
             warped: None,
             used: None,
             climb: false,
@@ -658,6 +676,7 @@ mod tests {
     fn go_with_no_route_to_a_climb_points_to_the_tool_that_rides_it() {
         let walked = |climb, went| Walked {
             went,
+            breach: None,
             warped: None,
             used: None,
             climb,
@@ -756,7 +775,7 @@ mod tests {
     fn a_plan_is_go_as_a_sense_and_a_use_has_a_uses_time() {
         let rows = |tool: &Tool| (tool.name, tool.role, tool.budget);
         assert_eq!(rows(&GO_PLAN), ("go", Role::Sense, None));
-        assert_eq!(rows(&GO_USE), ("go", Role::Act, graced(touched::BUDGET)));
+        assert_eq!(rows(&GO_USE), ("go", Role::Act, breached(touched::BUDGET)));
         assert_eq!(rows(&GO).0, "go");
         assert!(super::super::PLAYED.iter().any(|t| rows(t) == rows(&GO)));
     }

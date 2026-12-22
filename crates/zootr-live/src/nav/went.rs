@@ -5,6 +5,7 @@ use std::fmt;
 use serde::Serialize;
 
 use super::act::Used;
+use super::breach::Breach;
 
 /// Why a walk gave up.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -99,6 +100,9 @@ impl fmt::Display for Went {
 pub struct Gone {
     #[serde(flatten)]
     pub went: Went,
+    /// The wall a bomb breaks that was in the way, and what came of it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub breach: Option<Breach>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub used: Option<Used>,
     /// The target is a ladder or a climbable wall.
@@ -109,6 +113,9 @@ pub struct Gone {
 impl fmt::Display for Gone {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}", self.went.said(self.climb))?;
+        if let Some(breach) = &self.breach {
+            write!(f, "; {breach}")?;
+        }
         match &self.used {
             Some(used) => write!(f, "\n{used}"),
             None => Ok(()),
@@ -142,6 +149,7 @@ mod tests {
         );
         let gone = Gone {
             went: stopped,
+            breach: None,
             used: None,
             climb: true,
         };
@@ -179,6 +187,7 @@ mod tests {
         // Without a `use` after it, `go` says just the walk.
         let gone = Gone {
             went,
+            breach: None,
             used: None,
             climb: false,
         };
