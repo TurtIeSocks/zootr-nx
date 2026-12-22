@@ -54,9 +54,10 @@ const GLOW: u64 = 0xd005_3dae_af42_a587;
 const OUTER_ALPHA: f32 = 0.8;
 /// The host's model, the one file a note is made from.
 // Text: the extract runs before a dump is open, so no name can be read.
-pub const FILES: [&str; 3] = [
+pub const FILES: [&str; 4] = [
     "Model/Obj_Heart_Piece.Obj_Heart_Piece.bfres.zs",
     "Tex/Mt_Heart_Container_Nrm.bntx.zs",
+    "Tex/Mt_Heart_Container_Gem_Inner_Emc.bntx.zs",
     sprites::LAYOUT,
 ];
 /// The songbook icons' names, before each song's number.
@@ -350,7 +351,7 @@ mod tests {
     fn the_host_file_is_where_its_name_puts_it() {
         needs_names!();
         assert_eq!(FILES[0], model_path(HOST));
-        assert_eq!(FILES[2], sprites::LAYOUT);
+        assert_eq!(FILES[3], sprites::LAYOUT);
     }
 
     /// The glass's normal map is the file extracted for it, and a note's
