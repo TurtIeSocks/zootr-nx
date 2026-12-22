@@ -11,12 +11,14 @@ use anyhow::Result;
 use ounce_formats::Romfs;
 use serde::Serialize;
 
-use super::act;
+use super::Level;
 use crate::checks::flat;
-use crate::dev::Dev;
+use crate::dev::stand::{self, Spot};
+use crate::dev::{Dev, EventPlaying, Near};
 use crate::known::{actor, flag};
 use crate::live::{self, Memory};
 use crate::play::Input;
+use crate::warp::Side;
 
 /// How long a fishing call casts, unless told otherwise.
 pub const BUDGET: Duration = Duration::from_secs(600);
@@ -32,11 +34,20 @@ const SHORE: [[f32; 3]; 5] = [
 ];
 /// How far out a cast is best begun from: a far cast goes about 15 m.
 const CAST_FROM: f32 = 12.0;
-/// How long a fish stays on the lure before the strike. Fast fishing holds
-/// a bite 600 frames, and a strike while it only nudges the lure misses.
-const BITE: Duration = Duration::from_secs(2);
+/// How long a fish stays on the lure before the strike: long enough that
+/// it bites rather than nudges, short of the fishman's "not quick enough"
+/// (live: a fish on the lure dragged it off within 0.6 s).
+const BITE: Duration = Duration::from_millis(500);
 /// One reel: holding ZR draws a hooked fish in.
 const REEL_MS: u64 = 5000;
+/// A lure farther out than any cast is the idle one the game keeps at the
+/// world's origin while Link holds no rod.
+const LINE: f32 = 30.0;
+/// Every pond fish's actor name starts so: the bass, the loach and their
+/// fishsanity copies.
+const FISH: &str = "Animal_Fish_";
+/// How near the lure a fish is on it, in metres.
+const ON: f32 = 0.6;
 /// How long one cast is worked before the next.
 const CAST: Duration = Duration::from_secs(40);
 /// How long a hooked fish is reeled before it counts as lost.
@@ -98,6 +109,7 @@ impl fmt::Display for Fished {
 
 /// Where a pond fish is, and the lure.
 struct Water {
+    near: Vec<Near>,
     fish: Option<[f32; 3]>,
     lure: Option<[f32; 3]>,
     link: [f32; 3],
@@ -154,9 +166,7 @@ pub fn fish<M: Memory, I: Input>(
         let Some(at) = water(dev, hash)?.fish else {
             return Ok(Fished::NoFish);
         };
-        dev.warp(shore(at))?;
-        sleep(Duration::from_millis(1500));
-        cast(dev, input, romfs, game, at)?;
+        calm(dev, input, |i| cast(dev, i, at))?;
         if water(dev, hash)?.lure.is_none() {
             anyhow::ensure!(!rented, "a cast left no lure, with the rod rented");
             rent(dev, input, romfs, game)?;
@@ -183,14 +193,55 @@ fn held(lost: &dyn Fn() -> bool) -> Result<()> {
     Ok(())
 }
 
-/// The live fish of placement `hash`, the lure and Link.
+/// Run `ask`, pressing on through an event that refuses it: the
+/// fishman's tips come up mid-cast, and the hook refuses every request
+/// under them, even where Link stands.
+fn calm<M: Memory, I: Input, T>(
+    dev: &Dev<M>,
+    input: &mut I,
+    mut ask: impl FnMut(&mut I) -> Result<T>,
+) -> Result<T> {
+    loop {
+        match ask(input) {
+            Err(e) if e.is::<EventPlaying>() => {
+                anyhow::ensure!(through(dev, input)?, "an event outlasted {EVENT:?}");
+            }
+            done => return done,
+        }
+    }
+}
+
+/// The live fish of placement `hash`, the lure and Link, from the actor
+/// table alone: with the lure out, Link's update barely runs, so the
+/// hook leaves its requests (even where he stands) unanswered.
 fn water<M: Memory>(dev: &Dev<M>, hash: u64) -> Result<Water> {
-    let near = dev.nearby(true)?.0;
+    let near = dev.nearby_from([0.0; 3], true)?.0;
+    let links = [actor::PLAYER_CHILD, actor::PLAYER_ADULT];
+    let link = (near.iter())
+        .find(|n| links.iter().any(|l| n.name == l.get()))
+        .map(|n| n.at)
+        .ok_or_else(|| anyhow::anyhow!("Link's actor isn't loaded"))?;
     Ok(Water {
         fish: near.iter().find(|n| n.hash == Some(hash)).map(|n| n.at),
-        lure: (near.iter().find(|n| n.name == actor::WEAPON_LURE.get())).map(|n| n.at),
-        link: dev.link()?,
+        lure: lure(&near, link),
+        link,
+        near,
     })
+}
+
+/// How near the lure the nearest pond fish swims, in metres.
+fn bite(near: &[Near], lure: [f32; 3]) -> f32 {
+    (near.iter())
+        .filter(|n| n.name.starts_with(FISH))
+        .map(|n| flat(n.at, lure))
+        .fold(f32::MAX, f32::min)
+}
+
+/// Where the lure on the line of Link at `link` is, if one is.
+fn lure(near: &[Near], link: [f32; 3]) -> Option<[f32; 3]> {
+    (near.iter())
+        .find(|n| n.name == actor::WEAPON_LURE.get() && flat(n.at, link) < LINE)
+        .map(|n| n.at)
 }
 
 /// The cast spot nearest [`CAST_FROM`] from `fish`.
@@ -200,6 +251,11 @@ fn shore(fish: [f32; 3]) -> [f32; 3] {
         .iter()
         .min_by(|a, b| off(a).total_cmp(&off(b)))
         .expect("spots")
+}
+
+/// The yaw that faces Link at `from` toward `to`.
+fn facing(from: [f32; 3], to: [f32; 3]) -> f32 {
+    (to[0] - from[0]).atan2(to[2] - from[2])
 }
 
 /// How far `lure` lies off the line from `link` to `fish`, in metres,
@@ -235,23 +291,22 @@ fn reel_empty<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I) -> Result<()> {
     Ok(())
 }
 
-/// Face `at` and cast as far as the rod goes.
-fn cast<M: Memory, I: Input>(
-    dev: &Dev<M>,
-    input: &mut I,
-    romfs: &Romfs,
-    game: &Path,
-    at: [f32; 3],
-) -> Result<()> {
-    let spot = format!("{},{},{}", at[0], at[1], at[2]);
-    act::faced(dev, input, romfs, game, &spot.parse()?)?;
+/// From the shore spot for `at`, facing it, cast as far as the rod goes.
+/// The warp turns Link: with the rod out, the stick walks him instead.
+fn cast<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, at: [f32; 3]) -> Result<()> {
+    let from = shore(at);
+    dev.warp_facing(from, Some(facing(from, at)))?;
+    sleep(Duration::from_millis(1500));
     input.hold("ZR", 1500)?;
     input.hold("ZR+X", 1000)?;
     sleep(Duration::from_millis(2500));
     Ok(())
 }
 
-/// Rent the rod from the fishman of Link's age.
+/// Rent the rod from the fishman of Link's age: warp to his front,
+/// facing him, and press A until the fee is paid (his talk stops on a
+/// choice, "Let's fish!" first). The nav map has no walk to him, and
+/// from the far shore he isn't loaded, so he's looked up in the map.
 fn rent<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
@@ -262,12 +317,25 @@ fn rent<M: Memory, I: Input>(
         actor::NPC_HYLIA_FISHMAN_001_CHILD,
         actor::NPC_HYLIA_FISHMAN_001_ADULT,
     ];
-    let near = dev.nearby(false)?.0;
-    let man = (near.iter())
-        .find(|n| men.iter().any(|m| n.name == m.get()))
-        .and_then(|n| n.hash);
+    let level = Level::read(dev, romfs, game)?;
+    let man = (level.placed.iter())
+        .find(|p| men.iter().any(|m| p.name == m.get()))
+        .and_then(|p| p.hash);
     let man = man.ok_or_else(|| anyhow::anyhow!("no fishman here to rent the rod from"))?;
-    act::used(dev, input, romfs, game, man)?;
+    let purse = live::hash(flag::PLAYER_STATUS_CURRENT_RUPEE.get())?;
+    let rupees = || live::value(dev.game(), dev.global(), purse);
+    let was = rupees()?;
+    let front = Spot::Side(Side::Front);
+    calm(dev, input, |_| {
+        stand::warp(dev, romfs, game, &man.into(), front)
+    })?;
+    sleep(Duration::from_millis(1500));
+    let start = Instant::now();
+    while rupees()? == was {
+        anyhow::ensure!(start.elapsed() < EVENT, "the fishman's talk took no fee");
+        input.hold("A", 200)?;
+        sleep(Duration::from_millis(1000));
+    }
     through(dev, input)?;
     Ok(())
 }
@@ -293,7 +361,8 @@ fn work<M: Memory, I: Input>(
         if flat(lure, w.link) < flat(fish, w.link) - 2.0 {
             return Ok(false);
         }
-        let apart = flat(lure, fish);
+        // Any pond fish may bite: the one at the lure is struck for.
+        let apart = flat(lure, fish).min(bite(&w.near, lure));
         if apart > 1.5 {
             on = None;
             let off = side(w.link, fish, lure);
@@ -301,16 +370,15 @@ fn work<M: Memory, I: Input>(
                 true => input.hold(if off > 0.0 { "LLeft" } else { "LRight" }, 200)?,
                 false => input.hold("X", 700)?,
             }
-        } else if apart > 0.6 {
+        } else if apart > ON {
             on = None;
             sleep(Duration::from_millis(300));
         } else if on.get_or_insert_with(Instant::now).elapsed() >= BITE {
-            let from = flat(fish, w.link);
             input.hold("ZR", REEL_MS)?;
+            // Hooked if a fish is still on the lure: struck for nothing,
+            // it swims off.
             let after = water(dev, hash)?;
-            // Hooked only if the fish came in with the lure.
-            let came = after.fish.is_some_and(|f| flat(f, after.link) < from - 1.0);
-            if came {
+            if after.lure.is_some_and(|l| bite(&after.near, l) <= ON) {
                 return Ok(true);
             }
             on = None;
@@ -351,6 +419,7 @@ fn reel<M: Memory, I: Input>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::live::actors::Hidden;
 
     #[test]
     fn a_cast_begins_from_the_spot_nearest_twelve_metres() {
@@ -359,11 +428,49 @@ mod tests {
     }
 
     #[test]
+    fn a_bite_is_the_nearest_fish_of_any_kind() {
+        let at = |name: &str, x| Near {
+            hash: None,
+            name: name.into(),
+            at: [x, 0.0, 0.0],
+            distance: 0.0,
+            hidden: Hidden::Shown,
+        };
+        let near = [
+            at(actor::ANIMAL_FISH_BASS.get(), 3.0),
+            at("FakePlant_Grass", 0.1),
+            at("Animal_Fish_Bass_Rando004", 0.2),
+        ];
+        assert_eq!(bite(&near, [0.0; 3]), 0.2);
+    }
+
+    #[test]
+    fn a_cast_faces_the_fish() {
+        let (from, fish) = ([-56.0, 137.0, 505.0], [-56.0, 137.0, 517.0]);
+        let yaw = facing(from, fish);
+        assert!(crate::around::clockwise(yaw, from, fish).abs() < 1e-6);
+    }
+
+    #[test]
     fn a_lure_off_the_line_reads_signed_metres() {
         let (link, fish) = ([0.0, 0.0, 0.0], [0.0, 0.0, 10.0]);
         assert_eq!(side(link, fish, [-2.0, 0.0, 10.0]), 2.0);
         assert_eq!(side(link, fish, [2.0, 0.0, 10.0]), -2.0);
         assert_eq!(side(link, fish, [0.0, 0.0, 5.0]), 0.0);
+    }
+
+    #[test]
+    fn the_idle_lure_at_the_origin_is_no_cast() {
+        let at = |at: [f32; 3]| Near {
+            hash: None,
+            name: actor::WEAPON_LURE.get().into(),
+            at,
+            distance: 0.0,
+            hidden: Hidden::Shown,
+        };
+        let (link, cast) = ([-56.0, 137.0, 505.0], [-60.0, 137.0, 520.0]);
+        assert_eq!(lure(&[at([0.0; 3])], link), None);
+        assert_eq!(lure(&[at([0.0; 3]), at(cast)], link), Some(cast));
     }
 
     #[test]
