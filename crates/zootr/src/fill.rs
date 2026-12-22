@@ -278,6 +278,8 @@ pub fn way(world: &World, start: &Have, filled: &Filled) -> Vec<u64> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::game::dev_dump;
     use crate::inventory::{Pouch, section};
@@ -505,13 +507,13 @@ mod tests {
 
     /// A rock on the ledge in the child's Desert Colossus, under the bean
     /// platform only an adult rides. Unreachable, but a gap, not listed.
-    const CHILD_LEDGE_ROCK: u64 = 12414690125675705208;
+    const CHILD_LEDGE_ROCK: u64 = placement!(12414690125675705208).hash;
     /// Gerudo Valley's rock past the big bridge in the child's map, listed
     /// impossible: the bridge's gate is shut in the child's map.
-    const CHILD_ROCK: u64 = 239101719535991464;
+    const CHILD_ROCK: u64 = placement!(239101719535991464).hash;
     /// A silver rock in Goron City's child map, listed impossible while
     /// `silver-gauntlets` says adult.
-    const CHILD_SILVER_ROCK: u64 = 38670353231231228;
+    const CHILD_SILVER_ROCK: u64 = placement!(38670353231231228).hash;
 
     /// A new game with crates and rocks dealt, its checks and its world.
     fn crates_and_rocks(romfs: &Romfs) -> (NewGame, Vec<crate::checks::ItemCheck>, World) {

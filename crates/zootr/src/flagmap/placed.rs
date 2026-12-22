@@ -116,6 +116,8 @@ fn names(
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::super::{Graph, Link};
     use crate::known::{actor, flag};
 
@@ -127,7 +129,7 @@ mod tests {
         let Some(g) = Graph::dev() else {
             return;
         };
-        let mark = 4316994908457831678;
+        let mark = placement!(4316994908457831678).hash;
         let id = format!("placement:{} {mark}", &**actor::OBJ_TRI_FORCE_POINT_A_07);
         let plays = g.around(g.find(&id).unwrap(), None);
         assert!(
@@ -138,7 +140,7 @@ mod tests {
         assert_eq!(chest.get(&mark), Some(&Some("zeldas-lullaby")));
         let door = g.played_with(flag::SPIRIT_TEMPLE_ROOM29_UNLOCKED);
         assert_eq!(
-            door.get(&2527441482317379920),
+            door.get(&placement!(2527441482317379920).hash),
             Some(&Some("zeldas-lullaby"))
         );
     }

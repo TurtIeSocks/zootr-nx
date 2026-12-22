@@ -198,15 +198,15 @@ mod tests {
     use crate::world::presence_of;
 
     /// A boulder in the adult Goron City.
-    const BOULDER: u64 = 3009822989781876601;
+    const BOULDER: u64 = placement!(3009822989781876601).hash;
     /// A Death Mountain Crater boulder over a grotto, naming no drop table.
     const NO_TABLE: u64 = OVER_GROTTOS[0].hash;
     /// A red boulder only the child's Death Mountain Crater places. Most
     /// of the crater's stand in both ages' maps under one hash.
-    const CHILD_RED: u64 = 15044423826661592135;
+    const CHILD_RED: u64 = placement!(15044423826661592135).hash;
     /// A silver rock in the child's and the adult's Goron City maze.
-    const CHILD_SILVER: u64 = 14579027738236428127;
-    const ADULT_SILVER: u64 = 7587980043199731531;
+    const CHILD_SILVER: u64 = placement!(14579027738236428127).hash;
+    const ADULT_SILVER: u64 = placement!(7587980043199731531).hash;
 
     /// The boulder placed as `hash`, dealt `drops`, with every edit the
     /// seed makes to its map: the map, and the hook's spots in it.

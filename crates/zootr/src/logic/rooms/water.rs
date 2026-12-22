@@ -113,6 +113,8 @@ impl RoomPlaces {
 mod tests {
     use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
+    use oot_api::placement;
+
     use super::super::tests::{exit, room};
     use super::*;
     use crate::known::item;
@@ -299,7 +301,7 @@ mod tests {
         };
         let world = crate::logic::tests::world(&romfs, &[]);
         let at: Vec<&str> = (world.locations.iter())
-            .filter(|l| l.hash == 2503861086004941173)
+            .filter(|l| l.hash == placement!(2503861086004941173))
             .filter(|l| l.need.ever(world.places[l.place].1))
             .map(|l| world.places[l.place].0.as_str())
             .collect();

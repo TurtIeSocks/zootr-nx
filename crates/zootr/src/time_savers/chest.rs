@@ -95,7 +95,7 @@ mod tests {
     use crate::settings::CHEST_GAME_SURE_WIN;
 
     /// The prize chest, the game's check.
-    const PRIZE: u64 = 16881481538337649070;
+    const PRIZE: u64 = placement!(16881481538337649070).hash;
 
     #[test]
     fn every_room_chest_runs_a_hit_and_holds_the_key() {

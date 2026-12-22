@@ -416,6 +416,8 @@ pub(crate) async fn dev_goals(app: AppHandle) -> Res<BTreeMap<String, Vec<dev::G
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
 
     /// A named placement's row says its check; one that isn't a check
@@ -423,7 +425,7 @@ mod tests {
     #[test]
     fn a_named_placement_carries_its_check() {
         assert_eq!(
-            check_name(1804603571840151022).as_deref(),
+            check_name(placement!(1804603571840151022).hash).as_deref(),
             Some("LH South Islet Child Grass 3")
         );
         assert_eq!(check_name(1), None);

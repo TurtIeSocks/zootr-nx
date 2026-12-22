@@ -465,6 +465,8 @@ impl<'a> Parts<'a> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::known::actor;
     use crate::pickups::{BOSS_HEARTS, FORTRESS_KEYS};
@@ -479,7 +481,7 @@ mod tests {
         };
         let gd = GameData::load(&romfs).unwrap();
         let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL.get();
-        let heart = 17948245526767051747;
+        let heart = placement!(17948245526767051747).hash;
         let keys: Vec<ItemCheck> = FORTRESS_KEYS.checks(&romfs).unwrap();
         let mut pieces: Vec<ItemCheck> = keys.clone();
         pieces.extend(

@@ -109,6 +109,8 @@ fn played<'a>(
 mod tests {
     use std::time::Instant;
 
+    use oot_api::placement;
+
     use super::*;
 
     fn placed(spots: &[Spot]) -> Vec<(u64, &str, Option<u16>, bool)> {
@@ -126,7 +128,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        const WALLED_CHEST: u64 = 9809508929088891725;
+        const WALLED_CHEST: u64 = placement!(9809508929088891725).hash;
         let settings = crate::settings::favorites::randomizer();
         let book = Book::load().unwrap();
         let bench = bench(&romfs, 7, &settings, &Extras::default(), &book).unwrap();

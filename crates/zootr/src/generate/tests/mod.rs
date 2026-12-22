@@ -1,4 +1,4 @@
-use oot_api::SageOfSpirit;
+use oot_api::{SageOfSpirit, placement};
 use ounce_formats::{BymlDoc, Flowchart, Link, murmur3};
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -483,7 +483,7 @@ fn a_freestanding_gold_skulltula_token_clears_the_floor() {
         .checks(&romfs)
         .unwrap()
         .into_iter()
-        .find(|check| check.hash == 13389209437182306002)
+        .find(|check| check.hash == placement!(13389209437182306002))
         .unwrap();
     let fixed = Fixed::from([(check.hash, item::TOKEN_GOLD.to_string())]);
     let new_game = NewGame {
@@ -940,25 +940,29 @@ fn the_pool_uses_one_check_per_linked_rock_and_excludes_missable_holders() {
     let deal = crate::shuffle::deal(&checks, &fixed, &game).unwrap();
     let hashes: std::collections::HashSet<_> = deal.free.iter().map(|c| c.hash).collect();
     for hash in [
-        16780156705177292663, // Child Rock 2
-        13817169663978116369, // Early adult Rock 2
-        10656348214587939196, // Late adult Rock 1
-        6087670250388905572,  // Late signpost rock
-        8668774813841012997,  // Adult shortcut boulder
-        14654205574115276454, // Marsh grotto crate
-        1337254747199514230,  // Escape pot
-        18069611988256927347, // Arrow refill pot
-    ] {
+        placement!(16780156705177292663), // Child Rock 2
+        placement!(13817169663978116369), // Early adult Rock 2
+        placement!(10656348214587939196), // Late adult Rock 1
+        placement!(6087670250388905572),  // Late signpost rock
+        placement!(8668774813841012997),  // Adult shortcut boulder
+        placement!(14654205574115276454), // Marsh grotto crate
+        placement!(1337254747199514230),  // Escape pot
+        placement!(18069611988256927347), // Arrow refill pot
+    ]
+    .map(|p| p.hash)
+    {
         assert!(!hashes.contains(&hash), "extra check {hash}");
     }
     for hash in [
-        17186151219195818834, // Child Rock 1
-        2661037609348760452,  // Rock 7
-        11138816988756551783, // Early signpost rock
-        8438942300162055419,  // Child shortcut boulder
-        13727300571360846696, // Barrier pot
-        1256062463004045470,  // Tower pot before Ganondorf
-    ] {
+        placement!(17186151219195818834), // Child Rock 1
+        placement!(2661037609348760452),  // Rock 7
+        placement!(11138816988756551783), // Early signpost rock
+        placement!(8438942300162055419),  // Child shortcut boulder
+        placement!(13727300571360846696), // Barrier pot
+        placement!(1256062463004045470),  // Tower pot before Ganondorf
+    ]
+    .map(|p| p.hash)
+    {
         assert!(hashes.contains(&hash), "missing check {hash}");
     }
 }

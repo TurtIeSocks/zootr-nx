@@ -101,6 +101,7 @@ pub fn keep_step(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
     use ounce_formats::{BymlDoc, EventKind, murmur3};
 
     use crate::known::item;
@@ -254,11 +255,13 @@ mod tests {
             book.rupees_of(slug).iter().for_each(|w| tools.set(w));
         }
         for hash in [
-            13727300571360846696,
-            10177407372807102311,
-            4656702765770784238,
-            9619715366192254862,
-        ] {
+            placement!(13727300571360846696),
+            placement!(10177407372807102311),
+            placement!(4656702765770784238),
+            placement!(9619715366192254862),
+        ]
+        .map(|p| p.hash)
+        {
             let rule = book
                 .check(hash)
                 .unwrap_or_else(|| panic!("no rule for pot {hash}"));

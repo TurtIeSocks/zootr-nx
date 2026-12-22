@@ -372,6 +372,8 @@ fn actors(romfs: &Romfs) -> Result<Arc<Vec<String>>> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::game::dev_dump;
     use crate::known::{flag, item};
@@ -507,7 +509,11 @@ mod tests {
     fn a_hash_finds_its_own_placement() {
         let here = Here {
             placed: vec![
-                placed(POT, Some(3310819903461047792), [3.0, 4.0, 0.0]),
+                placed(
+                    POT,
+                    Some(placement!(3310819903461047792).hash),
+                    [3.0, 4.0, 0.0],
+                ),
                 placed("Obj_FakeChest", Some(7), [1.0, 0.0, 0.0]),
             ],
             link: [0.0; 3],
@@ -516,7 +522,7 @@ mod tests {
         let hits = things("3310819903461047792", &here);
         assert_eq!(hits.len(), 1, "{hits:?}");
         assert_eq!(hits[0].name, POT);
-        assert_eq!(hits[0].hash, Some(3310819903461047792));
+        assert_eq!(hits[0].hash, Some(placement!(3310819903461047792).hash));
         assert_eq!(hits[0].distance, Some(5.0));
         assert!(things("8", &here).is_empty(), "a hash the map lacks");
     }
@@ -531,7 +537,12 @@ mod tests {
             map: map.into(),
         };
         // A Gold Skulltula of its static file, and a chest of its dynamic.
-        for hash in [3310819903461047792_u64, 11929552275106311978] {
+        for hash in [
+            placement!(3310819903461047792),
+            placement!(11929552275106311978),
+        ]
+        .map(|p| p.hash)
+        {
             let hits = things(&hash.to_string(), &here);
             assert_eq!(hits.len(), 1, "{hash}: {hits:?}");
             assert_eq!(hits[0].hash, Some(hash));

@@ -473,6 +473,8 @@ fn graph_path(pack: &ActorPack) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::checks::TRANSLATE;
     use crate::game::dev_dump;
@@ -515,10 +517,13 @@ mod tests {
         let (first, last) = (&PUZZLES[0], &PUZZLES[16]);
         assert_eq!(
             (first.counter, first.map),
-            (16625183292448018016, map::BOTTOM_OF_THE_WELL.get())
+            (
+                placement!(16625183292448018016).hash,
+                map::BOTTOM_OF_THE_WELL.get()
+            )
         );
         assert_eq!(first.slug, "bottom-of-the-well-basement");
-        assert_eq!(last.counter, 1049310672076278794);
+        assert_eq!(last.counter, placement!(1049310672076278794).hash);
         assert_eq!(last.slug, "inside-ganon-castle-spirit-trial-armos-room");
         assert_eq!(
             by_slug("gerudo-training-ground-boulder-room-wolfos-door")
@@ -564,7 +569,11 @@ mod tests {
         assert!(!core.behind(&check(castle, Some(3), 1)));
         assert!(!core.behind(&check(map::SHADOW_TEMPLE.get(), Some(4), 1)));
         let hand = by_slug("spirit-temple-sun-block-room").unwrap().1;
-        assert!(hand.behind(&check("FakeColossus", None, 2490063409521505179)));
+        assert!(hand.behind(&check(
+            "FakeColossus",
+            None,
+            placement!(2490063409521505179).hash
+        )));
     }
 
     /// The well's basement stairs open to the main hall only from their own
@@ -581,11 +590,12 @@ mod tests {
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let basement = by_slug("bottom-of-the-well-basement").unwrap().1;
         let stairs = [
-            310141963798030249,
-            5265023541749704555,
-            11499567238563790266,
-            8990185526417596110,
-        ];
+            placement!(310141963798030249),
+            placement!(5265023541749704555),
+            placement!(11499567238563790266),
+            placement!(8990185526417596110),
+        ]
+        .map(|p| p.hash);
         for hash in stairs {
             let pot = checks.iter().find(|c| c.hash == hash);
             let pot = pot.unwrap_or_else(|| panic!("{hash} isn't dealt"));

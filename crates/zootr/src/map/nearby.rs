@@ -196,6 +196,8 @@ impl Ord for Metres {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::{Placement, placement};
+
     use super::*;
 
     /// A way from `map` at `at` to `to`.
@@ -381,26 +383,32 @@ mod tests {
     }
 
     /// The Pool Blue Rupee 1 and 2, both ages' maps pin them.
-    const POOL_RUPEES: [u64; 2] = [6454478348589065391, 10666689264325218801];
+    const POOL_RUPEES: [Placement; 2] = [
+        placement!(6454478348589065391),
+        placement!(10666689264325218801),
+    ];
     /// The Gold Skulltula behind the frozen waterfall (adult map only), and
     /// the torches chest (child map only).
-    const FROZEN_WATERFALL: u64 = 9600417828645642589;
-    const TORCHES_CHEST: u64 = 3130048366421939233;
+    const FROZEN_WATERFALL: u64 = placement!(9600417828645642589).hash;
+    const TORCHES_CHEST: u64 = placement!(3130048366421939233).hash;
     /// The river's Open Grotto Chest and the heart piece near the domain,
     /// both ages' maps pin them.
-    const RIVER_BOTH: [u64; 2] = [8838426083116998768, 4189391771527808272];
+    const RIVER_BOTH: [Placement; 2] = [
+        placement!(8838426083116998768),
+        placement!(4189391771527808272),
+    ];
 
     #[test]
     fn adult_link_reads_the_adult_pin_of_a_check_both_ages_pin() {
         use crate::known::map;
         let Some(world) = dump_world() else { return };
         let near = from_map(&world, map::ZORA_DOMAIN_ADULT.get());
-        for h in POOL_RUPEES {
+        for h in POOL_RUPEES.map(|p| p.hash) {
             let n = near[&h];
             assert!(n.doors == 0 && n.metres < 60.0, "{h}: {n:?}");
         }
         let river = from_map(&world, map::ZORA_RIVER_ADULT.get());
-        for h in RIVER_BOTH {
+        for h in RIVER_BOTH.map(|p| p.hash) {
             let n = river[&h];
             assert!(n.doors == 0 && n.metres < 300.0, "{h}: {n:?}");
         }
@@ -411,7 +419,7 @@ mod tests {
         use crate::known::map;
         let Some(world) = dump_world() else { return };
         let near = from_map(&world, map::ZORA_DOMAIN_CHILD.get());
-        for h in POOL_RUPEES {
+        for h in POOL_RUPEES.map(|p| p.hash) {
             let n = near[&h];
             assert!(n.doors == 0 && n.metres < 60.0, "{h}: {n:?}");
         }

@@ -263,6 +263,8 @@ fn each_some(mem: &impl Memory, ranges: Vec<Option<(u64, usize)>>) -> Result<Vec
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::game::Release;
     use crate::live::tests::Fake;
@@ -362,7 +364,7 @@ mod tests {
         (mem, life, model)
     }
 
-    const HASHED: u64 = 16_850_179_431_221_442_802;
+    const HASHED: u64 = placement!(16850179431221442802).hash;
 
     fn byte(mem: &Fake, at: u64) -> u8 {
         mem.read(at, 1).unwrap()[0]

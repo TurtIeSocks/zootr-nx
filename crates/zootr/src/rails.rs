@@ -141,6 +141,8 @@ pub fn rails_in(romfs: &Romfs, map: &str) -> Result<(HashMap<u64, Rail>, Vec<Rid
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::game::dev_dump;
     use crate::known::map;
@@ -197,7 +199,10 @@ mod tests {
     fn a_lift_names_the_rail_it_rides() {
         let Some(romfs) = dev_dump() else { return };
         let (rails, riders) = rails_in(&romfs, map::SHADOW_TEMPLE).unwrap();
-        let lift = (riders.iter().find(|r| r.hash == 13764789644293427132)).unwrap();
+        let lift = (riders
+            .iter()
+            .find(|r| r.hash == placement!(13764789644293427132)))
+        .unwrap();
         let ys: Vec<f32> = rails[&lift.rails[0]].points.iter().map(|p| p[1]).collect();
         assert!(
             matches!(ys[..], [a, b] if (a - 73.2).abs() < 0.1 && (b - 63.1).abs() < 0.1),

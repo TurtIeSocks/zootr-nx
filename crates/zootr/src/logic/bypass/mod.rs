@@ -637,6 +637,8 @@ impl std::fmt::Display for Finding {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::super::{Gives, Location, Source};
     use super::*;
     use crate::rules::Need;
@@ -952,13 +954,17 @@ mod tests {
         };
         // The torch room's shutters to the switch ledge, room 9, which the
         // walk from room 2 landed on (#646, fixed by #1164).
-        let shutters = [15713307316211495812, 18414161731649864422];
+        let shutters = [
+            placement!(15713307316211495812),
+            placement!(18414161731649864422),
+        ]
+        .map(|p| p.hash);
         let torch = bypassed("dodongos-cavern", &|f| shutters.contains(&f.gate));
         assert!(torch.is_empty(), "{}", torch.join("\n"));
         // The Shield Grave Chest's part, which the adult reached round its
         // tombstone through Dampe's race tunnel (#920, fixed by #1161).
         let book = Book::load().unwrap();
-        let chest = 16912540161937823130;
+        let chest = placement!(16912540161937823130).hash;
         let adult = crate::known::map::GRAVEYARD_ADULT.get();
         let part = (book.rooms.iter().filter(|r| r.node == adult))
             .find_map(|r| {

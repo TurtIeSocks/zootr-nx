@@ -182,6 +182,8 @@ impl<'w> Scope<'w> {
 mod tests {
     use std::collections::HashMap;
 
+    use oot_api::{Placement, placement};
+
     use super::*;
     use crate::known::{Name, map};
     use crate::rules::Need;
@@ -201,7 +203,7 @@ mod tests {
         let scope = |id| Scope::new(&world, &book, &ctx, None, id);
         let forest = scope("kokiri-forest").unwrap();
         // The Kokiri Sword chest, behind the child's crawlspace.
-        let sword = 16757992849254467386;
+        let sword = placement!(16757992849254467386).hash;
         assert!(forest.checks.contains_key(&sword));
         assert!(
             forest.from.iter().all(|f| !f.is_empty()),
@@ -220,8 +222,8 @@ mod tests {
         );
         // The cow grotto's adult grass and child grass: each in one map.
         let trail = scope("death-mountain-trail").unwrap();
-        assert_eq!(trail.eras(11830620217139163618), ["adult"]);
-        assert_eq!(trail.eras(4790064441201624663), ["child"]);
+        assert_eq!(trail.eras(placement!(11830620217139163618).hash), ["adult"]);
+        assert_eq!(trail.eras(placement!(4790064441201624663).hash), ["child"]);
         let fortress = scope("gerudo-fortress").unwrap();
         assert!(
             fortress.from[Era::Child as usize].is_empty(),
@@ -235,7 +237,10 @@ mod tests {
     }
 
     /// The Spirit Temple's hand chests, on the Colossus statue's hands.
-    const HANDS: [u64; 2] = [2490063409521505179, 10012167258643363548];
+    const HANDS: [Placement; 2] = [
+        placement!(2490063409521505179),
+        placement!(10012167258643363548),
+    ];
 
     /// The part of `map`'s place `n` (`d` for `{map}#01d`), if it's one.
     fn part<'n>(n: &'n str, map: &Name) -> Option<&'n str> {
@@ -343,7 +348,7 @@ mod tests {
         );
         let got = reached(&world, &colossus, &everything(&new_game));
         assert!(
-            HANDS.iter().all(|h| !got.contains(h)),
+            HANDS.iter().all(|h| !got.contains(&h.hash)),
             "neither hand chest from the Colossus"
         );
     }
@@ -368,10 +373,10 @@ mod tests {
             ledges.iter().all(|&i| spirit.kept[i]),
             "the temple keeps them"
         );
-        assert!(HANDS.iter().all(|h| spirit.checks.contains_key(h)));
+        assert!(HANDS.iter().all(|h| spirit.checks.contains_key(&h.hash)));
         let got = reached(&world, &spirit, &everything(&new_game));
         assert!(
-            HANDS.iter().all(|h| got.contains(h)),
+            HANDS.iter().all(|h| got.contains(&h.hash)),
             "both hand chests past the temple"
         );
         let colossus = |n: &str| {

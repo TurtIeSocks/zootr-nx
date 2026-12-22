@@ -7235,6 +7235,7 @@ dependencies = [
  "jiff 0.2.42",
  "log",
  "objc2-app-kit",
+ "oot-api",
  "ounce-formats",
  "scratch",
  "serde",

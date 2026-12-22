@@ -288,6 +288,8 @@ impl fmt::Display for Scene {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::known::Name;
     use crate::known::{actor, map};
@@ -463,7 +465,7 @@ mod tests {
         let s = scene(map, &mesh, &placed, [-51.0, 112.2, -31.0], facing, 8.0);
         assert!(s.on_mesh);
         let door = entry(&s, 12, "door");
-        assert_eq!(door.hash, Some(5297260056723171008));
+        assert_eq!(door.hash, Some(placement!(5297260056723171008).hash));
         assert!((door.distance - 2.8).abs() < 0.1, "{door:?}");
         assert!(s.entries.iter().any(|e| e.what == "wall"), "{s}");
     }

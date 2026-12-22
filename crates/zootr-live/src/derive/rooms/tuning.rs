@@ -44,6 +44,8 @@ pub(super) const FLOWER_RISE: f32 = 2.0;
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::known::actor;
 
@@ -70,7 +72,7 @@ mod tests {
         let map = crate::known::map::SACRED_FOREST_MEADOW_ADULT.get();
         let placed = crate::warp::placements_in(&romfs, map).unwrap();
         let marker = (placed.iter())
-            .find(|p| p.hash == Some(10439607860043865459))
+            .find(|p| p.hash == Some(placement!(10439607860043865459).hash))
             .expect("Pierre's marker");
         let body = crate::shape::hook_faces(&romfs, actor::NPC_PIERRE.get()).unwrap();
         let hand = [-8.9, 100.0 + 1.2, 58.7];
@@ -84,7 +86,7 @@ mod tests {
         let plain =
             crate::shape::hook_faces(&romfs, actor::OBJ_HOOK_SHOT_TARGET_A_01.get()).unwrap();
         let target = (placed.iter())
-            .find(|p| p.hash == Some(13524664132418240791))
+            .find(|p| p.hash == Some(placement!(13524664132418240791).hash))
             .expect("the meadow's plain target");
         let hand = [-6.7, 115.9 + 1.2, -105.4];
         let face = crate::shape::distance(&plain, &target.pose, hand).expect("its box");

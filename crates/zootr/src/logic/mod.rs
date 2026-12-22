@@ -469,6 +469,8 @@ impl Build<'_> {
 
 #[cfg(test)]
 pub(super) mod tests {
+    use oot_api::placement;
+
     use super::exits::tests::shuffled;
     use super::*;
     use crate::checks;
@@ -514,7 +516,10 @@ pub(super) mod tests {
                 .cloned()
                 .collect::<BTreeSet<_>>()
         };
-        let (bridge, grotto) = (at(5406759280757349546), at(2214083465643671502));
+        let (bridge, grotto) = (
+            at(placement!(5406759280757349546).hash),
+            at(placement!(2214083465643671502).hash),
+        );
         let (bare, bombs) = (reached(&[]), reached(&[item::BOMB_BAG_SMALL]));
         assert!(bridge.iter().any(|p| bare.contains(*p)), "{bridge:?}");
         assert!(!grotto.iter().any(|p| bare.contains(*p)), "{grotto:?}");

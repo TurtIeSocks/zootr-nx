@@ -5,6 +5,7 @@
 
 use anyhow::{Result, bail};
 use clap::ValueEnum;
+use oot_api::{Placement, placement};
 use serde::Serialize;
 use serde_json::json;
 
@@ -64,12 +65,18 @@ pub struct Drill {
     /// Short and readable, like `chest facing a wall`.
     pub name: &'static str,
     pub skill: Skill,
-    /// The placement hash of the holder to reach and use, as the sweep
-    /// plans it.
+    /// The holder to reach and use, by its check's id: its placement's
+    /// hash, when it has one.
     pub holder: u64,
 }
 
-const fn drill(name: &'static str, skill: Skill, holder: u64) -> Drill {
+/// A drill at a holder the game places.
+const fn drill(name: &'static str, skill: Skill, holder: Placement) -> Drill {
+    gift(name, skill, holder.hash)
+}
+
+/// A drill at a holder with no placement, by its check's own id.
+const fn gift(name: &'static str, skill: Skill, holder: u64) -> Drill {
     Drill {
         name,
         skill,
@@ -81,40 +88,64 @@ const fn drill(name: &'static str, skill: Skill, holder: u64) -> Drill {
 /// for a reason the harness, not the seed, is to blame for. The Lost Woods
 /// scrub passed and stays as a control.
 pub const DRILLS: &[Drill] = &[
-    drill("poe collector's bottle", Skill::Door, 7975754981590731986),
-    drill("potion shop shelf", Skill::Door, 16594423016797951568),
+    gift("poe collector's bottle", Skill::Door, 7975754981590731986),
+    drill(
+        "potion shop shelf",
+        Skill::Door,
+        placement!(16594423016797951568),
+    ),
     drill(
         "glass chest, training ground",
         Skill::NoRoute,
-        5329807728555596183,
+        placement!(5329807728555596183),
     ),
-    drill("gerudo valley chest", Skill::NoRoute, 13612880783193811229),
-    drill("man on the roof", Skill::Climb, 9780435211847824593),
-    drill("water temple red rupee", Skill::Swim, 11682974908842171598),
-    drill("ruto's letter, a dive", Skill::Swim, 474136620438465634),
+    drill(
+        "gerudo valley chest",
+        Skill::NoRoute,
+        placement!(13612880783193811229),
+    ),
+    gift("man on the roof", Skill::Climb, 9780435211847824593),
+    drill(
+        "water temple red rupee",
+        Skill::Swim,
+        placement!(11682974908842171598),
+    ),
+    drill(
+        "ruto's letter, a dive",
+        Skill::Swim,
+        placement!(474136620438465634),
+    ),
     drill(
         "chest facing a wall, well",
         Skill::Chest,
-        8397646530660039355,
+        placement!(8397646530660039355),
     ),
     drill(
         "chest that rises, ice cavern",
         Skill::Chest,
-        6859289214373847284,
+        placement!(6859289214373847284),
     ),
     drill(
         "chest that rises, water temple",
         Skill::Chest,
-        3693930347660122883,
+        placement!(3693930347660122883),
     ),
-    drill("hyrule field box", Skill::Box, 4706627579492125828),
-    drill("colossus rock", Skill::Lift, 12414690125675705208),
     drill(
+        "hyrule field box",
+        Skill::Box,
+        placement!(4706627579492125828),
+    ),
+    drill(
+        "colossus rock",
+        Skill::Lift,
+        placement!(12414690125675705208),
+    ),
+    gift(
         "lake scientist, no choice",
         Skill::Talk,
         10888561858771484232,
     ),
-    drill(
+    gift(
         "carpet merchant, a choice",
         Skill::Talk,
         17038515111946271548,
@@ -122,11 +153,19 @@ pub const DRILLS: &[Drill] = &[
     drill(
         "kokiri forest stick scrub",
         Skill::Scrub,
-        182031956235860994,
+        placement!(182031956235860994),
     ),
-    drill("lost woods stick scrub", Skill::Scrub, 5406759280757349546),
-    drill("bombchu shop slot", Skill::Shop, 7981518132387036590),
-    drill("kakariko cow", Skill::Song, 3581309213670406493),
+    drill(
+        "lost woods stick scrub",
+        Skill::Scrub,
+        placement!(5406759280757349546),
+    ),
+    drill(
+        "bombchu shop slot",
+        Skill::Shop,
+        placement!(7981518132387036590),
+    ),
+    drill("kakariko cow", Skill::Song, placement!(3581309213670406493)),
 ];
 
 /// The ladder's seed. Shuffling nothing, its number changes nothing.
@@ -280,7 +319,7 @@ mod tests {
 
     #[test]
     fn a_holder_the_seed_lacks_is_named() {
-        let fake = drill("fake drill", Skill::Chest, 1);
+        let fake = gift("fake drill", Skill::Chest, 1);
         let err = matched(&[&fake], &[]).unwrap_err().to_string();
         assert!(err.contains("fake drill"), "{err}");
     }

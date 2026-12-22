@@ -158,8 +158,8 @@ mod tests {
     /// link across each and no check behind it.
     const UNNAMED: &[(&str, u64)] = &[
         // Water's derive is level-blind until the Water levels PR.
-        ("WaterTemple", 2038425833565516354),
-        ("WaterTemple", 2619204632418175456),
+        ("WaterTemple", placement!(2038425833565516354).hash),
+        ("WaterTemple", placement!(2619204632418175456).hash),
     ];
 
     /// The `lock:` ids `expr` names.

@@ -262,6 +262,8 @@ impl World {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::checks;
     use crate::known::map;
@@ -442,7 +444,10 @@ mod tests {
         };
         let world = super::super::tests::world(&romfs, &[]);
         // The Water Temple's fourth small key chest, underwater: Iron Boots.
-        assert_eq!(world.only_child(3693930347660122883), Some(false));
+        assert_eq!(
+            world.only_child(placement!(3693930347660122883).hash),
+            Some(false)
+        );
         assert_eq!(world.only_child(1), None, "no such check");
     }
 
@@ -460,8 +465,8 @@ mod tests {
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         // Hyrule Field's grotto pond crates: the child's copy needs the
         // Iron Boots, the adult's gets them.
-        assert!(world.never(13505816572168486267));
-        assert!(!world.never(13942975907881711341));
+        assert!(world.never(placement!(13505816572168486267).hash));
+        assert!(!world.never(placement!(13942975907881711341).hash));
         assert!(!world.never(1), "no such check");
     }
 
@@ -516,7 +521,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        const DESERT_CHEST: u64 = 8825521833684392638;
+        const DESERT_CHEST: u64 = placement!(8825521833684392638).hash;
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);
@@ -551,7 +556,7 @@ mod tests {
             return;
         };
         const KING_ZORA: u64 = 1482054428421877865;
-        const SHELF: u64 = 7406968007557772004;
+        const SHELF: u64 = placement!(7406968007557772004).hash;
         let game = |arrows: &[&str]| crate::settings::NewGame {
             shop_slots: Some(crate::settings::ShopSlots::Eight),
             on: (arrows.iter().chain(&[crate::settings::NPC_GIFTS]))
@@ -623,17 +628,18 @@ mod tests {
         let id = |w: &str| crate::rules::vocab::id(w).unwrap();
         let held = crate::fill::everything(&crate::fill::start(&new_game), pool);
         let chests: [u64; 10] = [
-            7589985979641292928,
-            7234638808238324101,
-            15858708076894317041,
-            4529748032854378492,
-            566103236844767323,
-            3522439980243161940,
-            7346745174625046398,
-            7458365564915336038,
-            2854211238375368215,
-            9947351236862205040,
-        ];
+            placement!(7589985979641292928),
+            placement!(7234638808238324101),
+            placement!(15858708076894317041),
+            placement!(4529748032854378492),
+            placement!(566103236844767323),
+            placement!(3522439980243161940),
+            placement!(7346745174625046398),
+            placement!(7458365564915336038),
+            placement!(2854211238375368215),
+            placement!(9947351236862205040),
+        ]
+        .map(|p| p.hash);
         let words = ["event:prelude-scene", "beat:barinade", "beat:phantom-ganon"];
         let words = words.iter().chain(&["beat:volvagia", "beat:morpha"]);
         let words: Vec<String> = (words.chain(&["beat:bongo-bongo", "beat:twinrova"]))

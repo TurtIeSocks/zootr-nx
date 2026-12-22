@@ -459,6 +459,7 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
 mod tests {
     use std::collections::BTreeSet;
 
+    use oot_api::placement;
     use ounce_formats::BymlDoc;
 
     use zootr_hook::Spot;
@@ -475,12 +476,12 @@ mod tests {
     use crate::world::presence_of;
 
     /// Kokiri Forest's rock.
-    const ROCK: u64 = 6429280567576879719;
+    const ROCK: u64 = placement!(6429280567576879719).hash;
     /// Ruto's letter.
-    const LETTER: u64 = 474136620438465634;
+    const LETTER: u64 = placement!(474136620438465634).hash;
     /// The Ice Cavern pots gone once crushed.
-    const ICE_RED: u64 = 3105481948394149361;
-    const ICE_BLUE: u64 = 6330430963809465220;
+    const ICE_RED: u64 = placement!(3105481948394149361).hash;
+    const ICE_BLUE: u64 = placement!(6330430963809465220).hash;
 
     /// Every one of `pieces` dealt something else than its own item.
     pub(super) fn moved(pieces: &[ItemCheck]) -> HashMap<u64, Drop> {
@@ -640,16 +641,16 @@ mod tests {
     #[test]
     fn a_module_named_holder_stands_with_an_eager_twin_from_the_next_load() {
         let pots = [
-            16954699510563627060, // Goron City's Deku Stick pot
+            placement!(16954699510563627060).hash, // Goron City's Deku Stick pot
             crate::carpenters::CELLS[3].pot.hash,
-            6677233868797591943,  // Bottom of the Well's camera wall pot
-            13098892055243633233, // Forest Temple 2F Upper Stalfos Pot 1
+            placement!(6677233868797591943).hash, // Bottom of the Well's camera wall pot
+            placement!(13098892055243633233).hash, // Forest Temple 2F Upper Stalfos Pot 1
         ];
         for pot in pots {
             twinned(&pickups::POTS, pot);
         }
         // The Kokiri Forest rock circle's Rock 13, child.
-        twinned(&pickups::ROCKS, 13321954940214063371);
+        twinned(&pickups::ROCKS, placement!(13321954940214063371).hash);
     }
 
     /// The holder `hash` of `kind` stands until picked on a lazy gate, and
@@ -728,8 +729,8 @@ mod tests {
 
     /// The Deku Tree's regrowing shrub in its push block room (keyless),
     /// and the plain grass beside it (keyed).
-    const SHRUB: u64 = 2540384747854371104;
-    const PLAIN_GRASS: u64 = 16523077681389688437;
+    const SHRUB: u64 = placement!(2540384747854371104).hash;
+    const PLAIN_GRASS: u64 = placement!(16523077681389688437).hash;
 
     #[test]
     fn every_holders_twin_waits_for_the_next_load_keyed_or_not() {

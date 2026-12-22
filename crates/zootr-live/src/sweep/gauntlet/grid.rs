@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 
 use anyhow::{Result, bail};
 use clap::ValueEnum;
+use oot_api::{Placement, placement};
 use serde::Serialize;
 
 use super::loads;
@@ -24,7 +25,7 @@ pub enum Group {
     Filler,
 }
 
-/// A kind of holder and the one placement that stands for it.
+/// A kind of holder and the one check that stands for it.
 #[derive(Debug)]
 pub struct HolderKind {
     /// As the command line and the report spell it, like `small-chest`.
@@ -32,84 +33,90 @@ pub struct HolderKind {
     pub holder: u64,
 }
 
-const fn holder(name: &'static str, holder: u64) -> HolderKind {
+/// A kind whose holder the game places.
+const fn holder(name: &'static str, holder: Placement) -> HolderKind {
+    gift(name, holder.hash)
+}
+
+/// A kind whose holder has no placement, by its check's own id.
+const fn gift(name: &'static str, holder: u64) -> HolderKind {
     HolderKind { name, holder }
 }
 
 /// Every holder kind, as the spec lists them.
 pub const HOLDERS: [HolderKind; 23] = [
     // Inside Ganon's Castle, Five Arrows: 13 passes, no fail.
-    holder("small-chest", 18277713685010400796),
+    holder("small-chest", placement!(18277713685010400796)),
     // Shadow Temple, Hover Boots: 6 of 7.
-    holder("big-chest", 14535080241831873137),
+    holder("big-chest", placement!(14535080241831873137)),
     // Dodongo's Cavern: 7 of 7.
-    holder("pot", 4234933260265093025),
+    holder("pot", placement!(4234933260265093025)),
     // Hyrule Castle box: 1 of 1.
-    holder("crate", 5862372604076992768),
+    holder("crate", placement!(5862372604076992768)),
     // Hyrule Field, adult: 1 of 1.
-    holder("grass", 9816312395494594323),
+    holder("grass", placement!(9816312395494594323)),
     // Desert Colossus: 1 of 2.
-    holder("rock", 6141646481426607938),
+    holder("rock", placement!(6141646481426607938)),
     // Kakariko: no trigger yet.
-    holder("beehive", 313487388078450371),
+    holder("beehive", placement!(313487388078450371)),
     // Zora River: 6 of 6.
-    holder("freestanding", 4189391771527808272),
+    holder("freestanding", placement!(4189391771527808272)),
     // A Hyrule Field Green Rupee.
-    holder("loose", 578077075299673958),
+    holder("loose", placement!(578077075299673958)),
     // Graveyard: no trigger yet.
-    holder("skulltula", 229475726653285413),
+    holder("skulltula", placement!(229475726653285413)),
     // Lost Woods, sticks: 8 of 9, a drill's control.
-    holder("scrub", 5406759280757349546),
+    holder("scrub", placement!(5406759280757349546)),
     // Kokiri Shop 3: 8 of 8.
-    holder("shop", 12274555791381804315),
+    holder("shop", placement!(12274555791381804315)),
     // Medigoron: 6 of 6.
-    holder("merchant", 16722769607033707959),
+    gift("merchant", 16722769607033707959),
     // The Lake Scientist, a drill's.
-    holder("npc-gift", 10888561858771484232),
+    gift("npc-gift", 10888561858771484232),
     // Dampe's race, second prize: a minigame prize that opens.
-    holder("minigame", 5534919361313859554),
+    holder("minigame", placement!(5534919361313859554)),
     // Great Fairy of Wisdom: 3 of 4.
-    holder("great-fairy", 7533377855264181032),
+    gift("great-fairy", 7533377855264181032),
     // Zelda's song (Song of Time): 10 of 10.
-    holder("song", 3701241424386675305),
+    gift("song", 3701241424386675305),
     // Gerudo Valley cow: 5 of 5.
-    holder("cow", 9796879244811108931),
+    holder("cow", placement!(9796879244811108931)),
     // Granny's Odd Mushroom trade.
-    holder("trade", 3994987831222113762),
+    gift("trade", 3994987831222113762),
     // No trigger yet.
-    holder("running-man", 11582029116926037889),
+    gift("running-man", 11582029116926037889),
     // Forest Temple: 6 of 6.
-    holder("boss-heart", 18379569660496940670),
+    holder("boss-heart", placement!(18379569660496940670)),
     // Queen Gohma's reward: no trigger yet.
-    holder("dungeon-reward", 7976713952680358969),
+    gift("dungeon-reward", 7976713952680358969),
     // No trigger yet.
-    holder("master-sword", 6465850391777915933),
+    gift("master-sword", 6465850391777915933),
 ];
 
 /// The small chests `items` puts one item kind each in: the 21 the nights
 /// passed most, none ever failing.
-pub const SMALL_CHESTS: [u64; ITEMS.len()] = [
-    18277713685010400796,
-    14404733996390762670,
-    17445672702269453589,
-    11929552275106311978,
-    13027331340815880287,
-    196331300747102419,
-    3949488292768750868,
-    16785682308850448108,
-    10696620323243142689,
-    12567412825200613393,
-    9634924691849556346,
-    12945617941305968586,
-    10521366928524045067,
-    1171460703078800858,
-    9911316961118170383,
-    1883068192328530224,
-    4320448574091221496,
-    2503861086004941173,
-    12042193296697281461,
-    1111717451118505545,
-    8838426083116998768,
+pub const SMALL_CHESTS: [Placement; ITEMS.len()] = [
+    placement!(18277713685010400796),
+    placement!(14404733996390762670),
+    placement!(17445672702269453589),
+    placement!(11929552275106311978),
+    placement!(13027331340815880287),
+    placement!(196331300747102419),
+    placement!(3949488292768750868),
+    placement!(16785682308850448108),
+    placement!(10696620323243142689),
+    placement!(12567412825200613393),
+    placement!(9634924691849556346),
+    placement!(12945617941305968586),
+    placement!(10521366928524045067),
+    placement!(1171460703078800858),
+    placement!(9911316961118170383),
+    placement!(1883068192328530224),
+    placement!(4320448574091221496),
+    placement!(2503861086004941173),
+    placement!(12042193296697281461),
+    placement!(1111717451118505545),
+    placement!(8838426083116998768),
 ];
 
 /// What a get should change beside landing, read after each passing
@@ -400,7 +407,7 @@ impl Run {
                 .collect(),
             Run::Items => (0..ITEMS.len())
                 .map(|i| Cell {
-                    holder: SMALL_CHESTS[i],
+                    holder: SMALL_CHESTS[i].hash,
                     ..Cell::at(SMALL_CHEST, i)
                 })
                 .collect(),
@@ -571,7 +578,7 @@ mod tests {
         assert_eq!(names.len(), HOLDERS.len());
         let items: BTreeSet<_> = ITEMS.iter().map(|k| k.name).collect();
         assert_eq!(items.len(), ITEMS.len());
-        let chests: BTreeSet<_> = SMALL_CHESTS.iter().collect();
+        let chests: BTreeSet<_> = SMALL_CHESTS.iter().map(|p| p.hash).collect();
         assert_eq!(chests.len(), SMALL_CHESTS.len());
     }
 }
