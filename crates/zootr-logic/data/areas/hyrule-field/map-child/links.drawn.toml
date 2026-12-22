@@ -325,10 +325,11 @@ guess = true
 
 [[link]]
 to = "dh"
-needs = "door-talons-house"
+needs = "door-talons-house and courtyard"
 via = "door"
 why = "door 10580442381152463545"
 guess = true
+evidence = ["game data: its map's graph has it answer nobody, from either side, until Talon is back from the castle"]
 
 [[link]]
 from = "c"

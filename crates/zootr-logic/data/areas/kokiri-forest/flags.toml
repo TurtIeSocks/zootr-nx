@@ -3,6 +3,7 @@
 [[source]]
 name = "Deku Shield"
 place = "kokiri-forest-child"
+region = "inside-kokiri-shop"
 era = "child"
 item = "item:deku-shield-chest"
 needs = "setting:gate-shop-shields=off"

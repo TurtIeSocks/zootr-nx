@@ -72,7 +72,7 @@ guess = true
 
 [[check]]
 hash = 1212183037605930043
-part = "c"
+part = "al"
 guess = true
 
 [[check]]
@@ -108,7 +108,7 @@ guess = true
 
 [[check]]
 hash = 1748192465494650957
-part = "c"
+part = "al"
 guess = true
 
 [[check]]
@@ -182,7 +182,7 @@ guess = true
 
 [[check]]
 hash = 3211747475593407179
-part = "c"
+part = "am"
 guess = true
 
 [[check]]
@@ -223,7 +223,7 @@ guess = true
 
 [[check]]
 hash = 4555665598794293658
-part = "c"
+part = "ak"
 guess = true
 
 [[check]]
@@ -235,7 +235,7 @@ guess = true
 
 [[check]]
 hash = 4804777660082210636
-part = "c"
+part = "al"
 guess = true
 
 [[check]]
@@ -355,7 +355,7 @@ guess = true
 
 [[check]]
 hash = 8161552603046357963
-part = "c"
+part = "al"
 guess = true
 
 [[check]]
@@ -367,7 +367,7 @@ guess = true
 
 [[check]]
 hash = 8217415107461137996
-part = "c"
+part = "am"
 guess = true
 
 [[check]]
@@ -384,7 +384,7 @@ guess = true
 
 [[check]]
 hash = 9333984718219537434
-part = "c"
+part = "am"
 guess = true
 
 [[check]]
@@ -417,7 +417,7 @@ guess = true
 
 [[check]]
 hash = 9725242744547055868
-part = "c"
+part = "ak"
 guess = true
 
 [[check]]
@@ -455,7 +455,7 @@ guess = true
 
 [[check]]
 hash = 10831981390482426294
-part = "c"
+part = "ak"
 guess = true
 
 [[check]]
@@ -520,7 +520,7 @@ guess = true
 
 [[check]]
 hash = 11595064306709942551
-part = "c"
+part = "al"
 guess = true
 
 [[check]]
@@ -542,12 +542,12 @@ guess = true
 
 [[check]]
 hash = 12274555791381804315
-part = "c"
+part = "al"
 guess = true
 
 [[check]]
 hash = 12416733255464110660
-part = "c"
+part = "al"
 guess = true
 
 [[check]]
@@ -557,7 +557,7 @@ guess = true
 
 [[check]]
 hash = 12786193094758345086
-part = "c"
+part = "ak"
 guess = true
 
 [[check]]
@@ -574,7 +574,7 @@ guess = true
 
 [[check]]
 hash = 13192127861177212694
-part = "c"
+part = "al"
 guess = true
 
 [[check]]
@@ -596,7 +596,7 @@ guess = true
 
 [[check]]
 hash = 13766700305743331316
-part = "c"
+part = "am"
 guess = true
 
 [[check]]
@@ -631,7 +631,7 @@ guess = true
 
 [[check]]
 hash = 14381003020707329822
-part = "c"
+part = "al"
 guess = true
 
 [[check]]

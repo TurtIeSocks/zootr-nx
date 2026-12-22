@@ -44,7 +44,7 @@ pub(super) fn map_of(block: &Block, era: Era) -> Option<&str> {
 }
 
 /// What an exit is to the shuffle.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {
     /// A dungeon's front door or front exit.
     Dungeon(Role),

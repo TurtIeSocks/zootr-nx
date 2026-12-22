@@ -132,6 +132,42 @@ key = "ai"
 at = "-1.6580404,113.1875,30.500814"
 why = "derived: a walk of 15 faces"
 
+[[part]]
+key = "aj"
+at = "-42.818,118.409,14.588"
+why = "behind door 5691960718026108504, 7087424149745737902: its room, by a flood of the navmesh from its doorway"
+region = "inside-links-house"
+
+[[part]]
+key = "ak"
+at = "-51.618,112.203,-35.706"
+why = "behind door 5297260056723171008: its room, by a flood of the navmesh from its doorway"
+region = "inside-midos-house"
+
+[[part]]
+key = "al"
+at = "-1.806,110.138,-20.266"
+why = "behind door 14053229709434555159: its room, by a flood of the navmesh from its doorway"
+region = "inside-kokiri-shop"
+
+[[part]]
+key = "am"
+at = "-9.869,111.763,15.056"
+why = "behind door 6548351885308204914: its room, by a flood of the navmesh from its doorway"
+region = "inside-sarias-house"
+
+[[part]]
+key = "an"
+at = "-75.608,117.177,-15.571"
+why = "behind door 10071344228448375507: its room, by a flood of the navmesh from its doorway"
+region = "inside-know-it-all-brothers-house"
+
+[[part]]
+key = "ao"
+at = "12.886,109.960,16.146"
+why = "behind door 1919956585512979390: its room, by a flood of the navmesh from its doorway"
+region = "inside-twins-house"
+
 [[arrival]]
 hash = 0x6bfcc1b8
 name = "Kokiri Forest Child Warp From Deku Tree 2"
@@ -175,7 +211,7 @@ part = "c"
 [[arrival]]
 hash = 0x2684a2ac
 name = "Kokiri Forest Child Return From Dream World"
-part = "c"
+part = "aj"
 
 [[exit]]
 hash = 0x34d7634c

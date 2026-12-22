@@ -17,7 +17,10 @@ use crate::world;
 
 mod entrance;
 mod grottos;
+mod houses;
+mod made;
 mod water;
+pub(super) use made::is_made;
 pub(crate) use water::LEVEL;
 
 /// A room and one of its parts.
@@ -35,8 +38,8 @@ pub(super) struct RoomPlaces {
     /// The level of each part's copy in a dungeon with water levels, and
     /// the start level's copy of its part, by its place node.
     levels: HashMap<String, (String, String)>,
-    /// Each live area map's grottos, by its node.
-    holes: HashMap<String, Vec<grottos::Hole>>,
+    /// Each live area map's grottos and houses, by its node.
+    made: HashMap<String, Vec<made::Made>>,
 }
 
 struct Rooms {
@@ -89,7 +92,8 @@ impl RoomPlaces {
                     }
                 }
             }
-            let entrance = entrance::of(node, &arrivals, exits)?;
+            let houses = houses::find(node, &rooms);
+            let entrance = entrance::of(node, &arrivals, exits, &houses)?;
             let every: BTreeSet<Part> = (rooms.iter())
                 .flat_map(|r| r.file.parts().into_iter().map(|p| (r.file.room, p)))
                 .collect();
@@ -98,8 +102,12 @@ impl RoomPlaces {
                     .filter(|(_, part)| every.contains(part))
                     .map(|(name, part)| (spot(node, name), part)),
             );
-            let holes = grottos::holes(node, &rooms, &mut arrivals, &mut exits_at);
-            out.holes.insert(node.to_owned(), holes);
+            arrivals.extend(houses::outside(node).map(|key| (key, entrance)));
+            let made = [houses, grottos::find(node, &rooms)].concat();
+            for door in &made {
+                door.add_spots(node, &mut arrivals, &mut exits_at);
+            }
+            out.made.insert(node.to_owned(), made);
             let dungeon = Rooms {
                 entrance,
                 area: DUNGEONS.iter().all(|d| d.node.get() != node),
