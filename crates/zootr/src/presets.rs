@@ -667,7 +667,7 @@ mod tests {
         let exit = off(flag::KOKIRI_FOREST_NPC_KOKIRI_007_CHILD_BLOCKER_00);
         let mido = off(flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_CHILD_BLOCKER);
         assert!(forest(OpenForest::Closed).is_empty());
-        assert_eq!(forest(OpenForest::ExitOnly), [exit.clone()]);
+        assert_eq!(forest(OpenForest::ExitOnly), std::slice::from_ref(&exit));
         assert_eq!(forest(OpenForest::Open), [mido, exit]);
         for pick in [OpenForest::Closed, OpenForest::ExitOnly] {
             assert!(forest_progress(pick).is_empty(), "{pick:?}");
