@@ -110,6 +110,7 @@ mod znx_menu;
 pub mod known;
 pub mod labels;
 pub mod ledger;
+mod lizalfos;
 pub mod logging;
 pub mod logic;
 pub mod magic;

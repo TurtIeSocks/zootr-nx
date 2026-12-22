@@ -350,6 +350,7 @@ impl<'a> Parts<'a> {
             crate::blue_fire_arrows::write(romfs, builder)?;
         }
         if new_game.randomized {
+            crate::lizalfos::write(romfs, builder)?;
             sheik_crater::write(romfs, builder)?;
             crate::running_man::write(romfs, builder)?;
             woods_tunnel::write(romfs, builder)?;
