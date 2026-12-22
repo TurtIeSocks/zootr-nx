@@ -11,7 +11,7 @@
 use anyhow::{Context, Result};
 use ounce_formats::Byml;
 
-use super::{BLOCK, Block, DOOR_ACTOR, blows};
+use super::{BLOCK, Block, DOOR_ACTOR};
 use crate::checks::{DYNAMIC, GYAML, SCALE, placement, triple};
 use crate::known::{actor, field, scene};
 use crate::start_pos;
@@ -32,9 +32,9 @@ pub(super) struct Doorway {
     pub zones: [[f32; 2]; 2],
     /// Where Link lands on the near side, then on the far side.
     pub lands: [f32; 2],
-    /// The floor's height where he lands on the far side, where it isn't the
-    /// doorway's.
-    pub room_floor: Option<f32>,
+    /// The floor's height where he lands on the near side, then on the far
+    /// side, where it isn't the doorway's.
+    pub floors: [Option<f32>; 2],
 }
 
 /// The side of its doorway a made way stands on, and leads away from.
@@ -77,8 +77,10 @@ pub(super) struct Way<'a> {
     pub block: Block,
     pub hash: u64,
     pub module: String,
-    /// Whether its module wants [`blows::INSIDE`] too.
-    pub inside: bool,
+    /// The other areas its module wants, by the names it knows them by:
+    /// where each starts and ends past the doorway. Two at most, and one
+    /// beside a warp circle.
+    pub areas: Vec<(&'static str, [f32; 2])>,
     /// Whether a warp circle shows its zone.
     pub circle: bool,
     /// The event its zone starts.
@@ -108,11 +110,11 @@ impl Doorway {
         }
     }
 
-    /// How far past the doorway [`blows::INSIDE`] reaches, for the way on
+    /// How far past the doorway [`super::blows::INSIDE`] reaches, for the way on
     /// `side`: around where Link lands in the room, over the room's side of
     /// the doorway, or both where a door leads out, which he can't reach
     /// without crossing it.
-    fn inside(&self, side: Side) -> [f32; 2] {
+    pub fn inside(&self, side: Side) -> [f32; 2] {
         let ([_, [_, out]], [_, lands]) = (self.zones, self.lands);
         match side {
             Side::Near => [lands - 0.5, lands + 1.5],
@@ -121,7 +123,7 @@ impl Doorway {
         }
     }
 
-    /// The placement `hash`, an area over what [`blows::INSIDE`] reaches for
+    /// The placement `hash`, an area over what [`super::blows::INSIDE`] reaches for
     /// the way back.
     pub fn in_the_room(&self, hash: u64) -> Byml {
         self.area(hash, self.inside(Side::Far), self.floor(Side::Far))
@@ -154,10 +156,7 @@ impl Doorway {
 
     /// The floor's height on `side`.
     fn floor(&self, side: Side) -> f32 {
-        match side {
-            Side::Near => self.at[1],
-            Side::Far => self.room_floor.unwrap_or(self.at[1]),
-        }
+        self.floors[side.index()].unwrap_or(self.at[1])
     }
 
     /// Where Link lands on `side`.
@@ -195,8 +194,8 @@ enum Piece {
     Landing,
     Group,
     Inside,
-    /// The way back's warp circle, or on the way in's run the area
-    /// [`super::locks`] adds.
+    /// The way back's warp circle, a room's second area, or on a boss way
+    /// in's run the area [`super::locks`] adds.
     Spare,
 }
 
@@ -288,10 +287,9 @@ impl Way<'_> {
                 Piece::Door,
             ),
         ];
-        if self.inside {
-            let (hash, room) = (self.hash(Piece::Inside), d.floor(Side::Far));
-            actors.push(d.area(hash, d.inside(side), room));
-            references.insert(1, reference(blows::INSIDE, Piece::Inside));
+        for (&(slot, reach), piece) in self.areas.iter().zip([Piece::Inside, Piece::Spare]) {
+            actors.push(d.area(self.hash(piece), reach, d.floor(Side::Far)));
+            references.insert(1, reference(slot, piece));
         }
         if self.circle {
             let (at, turn) = (d.point(past, floor), d.facing(side));
@@ -351,6 +349,12 @@ pub(super) fn place(rel: &str, root: &mut Byml, ways: &[Way]) -> Result<()> {
 pub(super) fn arrival(root: &mut Byml, map: &str, way: &Way) -> Result<()> {
     let (at, turn) = way.doorway.landing(way.side);
     arrive(root, map, way.name, at, turn)
+}
+
+/// [`arrival`], at `at` instead.
+pub(super) fn arrival_at(root: &mut Byml, map: &str, way: &Way, at: [f32; 3]) -> Result<()> {
+    let (_, turn) = way.doorway.landing(way.side);
+    arrive(root, map, way.name, triple(at), turn)
 }
 
 /// Adds an arrival point named `name` at `at`, turned by `turn`, to
