@@ -126,6 +126,7 @@ mod tests {
     use crate::flows::{GAME_DATA, IS_BOOL, param};
     use crate::game::dev_dump;
     use crate::settings::{SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL};
+    use oot_api::placement;
     use ounce_formats::EventKind;
 
     fn with(on: &[&str]) -> NewGame {
@@ -143,7 +144,8 @@ mod tests {
     fn each_shuffled_boss_waits_on_its_soul() {
         let bosses = fields(&with(&[SHUFFLE_BOSS_SOULS]));
         let gohma = format!(
-            "15302759724049838417.Presence.{}={}",
+            "{}.Presence.{}={}",
+            placement!(15302759724049838417).hash,
             field::FLAG_NAME,
             flag(SOULS[0].name)
         );
