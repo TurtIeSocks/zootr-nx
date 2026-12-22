@@ -90,7 +90,7 @@ pub use xlink::{
     copy_property as xlink_copy_property, direct_values as xlink_direct_values, nest as xlink_nest,
     property_names as xlink_properties, tree_names as xlink_tree, trigger_names as xlink_triggers,
 };
-pub use zs::{Dicts, frame_dict_id};
+pub use zs::{Dicts, PACK as DICTS, frame_dict_id};
 
 /// `data` with three floats at `at` set to `rgb`, the fourth after them
 /// kept: an effect's color constant, a layout's palette entry.

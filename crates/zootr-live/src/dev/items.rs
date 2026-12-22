@@ -7,7 +7,7 @@ use anyhow::{Result, ensure};
 
 use ounce_formats::murmur3;
 
-use crate::carpenters::guards;
+use crate::carpenters::{CLEARED, guards};
 use crate::inventory::{Intent, Inventory, Move, Pouch};
 use crate::save_editor::{self, ItemsView};
 use crate::steps;
@@ -68,8 +68,8 @@ impl<M: Memory> Dev<M> {
     fn card_follows(&self) -> Result<()> {
         let saved = self.value(&steps::saved(guards::CHALLENGE))?;
         let at = u32::from_le_bytes(saved[..4].try_into()?);
-        if (guards::ON_WATCH.iter()).any(|s| murmur3(s.as_bytes()) == at) {
-            self.step(guards::CHALLENGE.get(), guards::STANDING_DOWN)?;
+        if CLEARED.still_before(at) {
+            self.step(guards::CHALLENGE.get(), CLEARED.name())?;
         }
         live::set(
             self.game(),

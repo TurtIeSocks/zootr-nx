@@ -144,13 +144,16 @@ rooms: ## Build with a warning saying how full each hook room is
 
 ##@ Generate (checked-in files, rewritten from code or the dump)
 
-.PHONY: bindings schema always benchmark-file bypass-file mcp-tools derive derive-dungeons derive-all derive-kinds ap-export ap-compat changelog version
+.PHONY: bindings schema api-lock always benchmark-file bypass-file mcp-tools derive derive-dungeons derive-all derive-kinds ap-export ap-compat changelog version
 # The test rewrites a stale file and fails, so a second run confirms it.
 bindings: ## Rewrite app/src/bindings.ts from the Tauri commands
 	cargo test -q -p zootr-app --lib -- bindings_are_current || cargo test -q -p zootr-app --lib -- bindings_are_current
 
 schema: ## Rewrite the logic files' JSON Schemas (crates/zootr-logic/schema)
 	ZOOTR_LOGIC_SCHEMA=update cargo test -p zootr --lib -- rules::schema
+
+api-lock: ## Rewrite the game API's lock (crates/oot-api/oot-api.lock)
+	$(RUN) api lock
 
 always: ## Rewrite logic's always list (logic::always)
 	ZOOTR_ALWAYS=update cargo test -p zootr --lib -- logic::always

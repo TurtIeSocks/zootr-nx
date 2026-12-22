@@ -3299,6 +3299,36 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cfe21416a02c693fb9f980befcb230ecc70b0b3d1cc4abf88b9675c4c1457f0c"
 
 [[package]]
+name = "oot-api"
+version = "0.38.0"
+dependencies = [
+ "oot-api-macros",
+ "workspace-hack",
+]
+
+[[package]]
+name = "oot-api-macros"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "oot-dump",
+ "workspace-hack",
+]
+
+[[package]]
+name = "oot-dump"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "nup-format",
+ "ounce-formats",
+ "roead",
+ "scratch",
+ "workspace-hack",
+ "zstd",
+]
+
+[[package]]
 name = "open"
 version = "5.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6819,6 +6849,7 @@ dependencies = [
  "typenum",
  "uuid",
  "winnow 1.0.5",
+ "zeroize",
 ]
 
 [[package]]
@@ -7169,6 +7200,8 @@ dependencies = [
  "log",
  "memchr",
  "nup-format",
+ "oot-api",
+ "oot-dump",
  "opus-pure",
  "ounce-formats",
  "png",
@@ -7233,6 +7266,8 @@ dependencies = [
  "jiff 0.2.42",
  "memchr",
  "nup-format",
+ "oot-api",
+ "oot-dump",
  "ounce-formats",
  "roead",
  "scratch",

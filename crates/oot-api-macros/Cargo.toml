@@ -1,0 +1,15 @@
+[package]
+name = "oot-api-macros"
+version.workspace = true
+description = "The macros behind oot-api"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+anyhow.workspace = true
+oot-dump.workspace = true
+workspace-hack = { version = "0.1", path = "../workspace-hack" }

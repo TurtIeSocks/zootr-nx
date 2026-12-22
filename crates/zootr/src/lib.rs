@@ -17,6 +17,8 @@ mod ageless;
 pub mod ageless_items;
 pub mod ammo;
 pub mod ap;
+#[cfg(test)]
+mod api_lock;
 pub mod arrivals;
 pub mod audio;
 pub mod autosave;

@@ -1,0 +1,122 @@
+//! The game's quest steps and placements, as types.
+//!
+//! [`dump!`](oot_api_macros::dump) makes them as this crate compiles, from
+//! the dump, or on a machine with none from `oot-api.lock`. A step or a
+//! placement the game doesn't have doesn't compile.
+//!
+//! - A quest step is a const of its quest: `SageOfSpirit::Step02`, a [`Step`].
+//! - A placement is `placement!(HASH)`, a [`Placement`].
+//!
+//! After using a new one, run `zootr api lock` on a machine with the dump.
+
+pub use oot_api_macros::__actor;
+
+oot_api_macros::dump!("dump/oot.nup");
+
+// A changed lock rebuilds this crate and every crate that uses it.
+const _: &str = include_str!("../oot-api.lock");
+
+/// One step of one quest.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Step {
+    quest: u64,
+    /// What the save holds at each of the quest's steps, in order.
+    saved: &'static [u32],
+    at: usize,
+    name: &'static str,
+}
+
+impl Step {
+    #[doc(hidden)]
+    pub const fn new(quest: u64, saved: &'static [u32], at: usize, name: &'static str) -> Self {
+        Self {
+            quest,
+            saved,
+            at,
+            name,
+        }
+    }
+
+    /// The game's name for the step, as its flows and edits write it.
+    pub const fn name(self) -> &'static str {
+        self.name
+    }
+
+    /// The game's name for the quest, by its FNV-1a hash.
+    pub const fn quest(self) -> u64 {
+        self.quest
+    }
+
+    /// Whether a save holding `saved` is at this step or past it. `false`
+    /// for a value the quest doesn't have.
+    pub fn reached(self, saved: u32) -> bool {
+        self.place(saved).is_some_and(|at| at >= self.at)
+    }
+
+    /// Whether a save holding `saved` is at a step before this one. `false`
+    /// for a value the quest doesn't have.
+    pub fn still_before(self, saved: u32) -> bool {
+        self.place(saved).is_some_and(|at| at < self.at)
+    }
+
+    /// Where `saved` comes in the quest.
+    fn place(self, saved: u32) -> Option<usize> {
+        self.saved.iter().position(|s| *s == saved)
+    }
+}
+
+/// One actor placed in the game's maps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Placement {
+    /// Its own hash in the map files.
+    pub hash: u64,
+    /// Its actor's name, by its FNV-1a hash.
+    pub actor: u64,
+}
+
+impl Placement {
+    #[doc(hidden)]
+    pub const fn new(hash: u64, actor: u64) -> Self {
+        Self { hash, actor }
+    }
+}
+
+impl PartialEq<u64> for Placement {
+    fn eq(&self, hash: &u64) -> bool {
+        self.hash == *hash
+    }
+}
+
+impl PartialEq<Placement> for u64 {
+    fn eq(&self, placed: &Placement) -> bool {
+        placed == self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SAVED: &[u32] = &[70, 50, 90];
+    const MIDDLE: Step = Step::new(0xab, SAVED, 1, "Step01");
+
+    #[test]
+    fn a_saved_value_is_before_a_step_or_has_reached_it() {
+        assert_eq!([70, 50, 90].map(|v| MIDDLE.reached(v)), [false, true, true]);
+        assert_eq!(
+            [70, 50, 90].map(|v| MIDDLE.still_before(v)),
+            [true, false, false]
+        );
+    }
+
+    #[test]
+    fn a_value_the_quest_does_not_have_is_neither() {
+        assert!(!MIDDLE.reached(1) && !MIDDLE.still_before(1));
+    }
+
+    #[test]
+    fn a_placement_compares_with_a_plain_hash_from_either_side() {
+        let placed = Placement::new(335, 0xab);
+        assert!(placed == 335 && 335 == placed && placed != 336);
+    }
+}
