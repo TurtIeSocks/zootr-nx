@@ -21,6 +21,7 @@ serde_json.workspace = true
 specta = { workspace = true, optional = true }
 toml.workspace = true
 zootr.workspace = true
+zootr-derive.workspace = true
 zootr-hook.workspace = true
 zstd.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
@@ -36,8 +37,9 @@ objc2-core-graphics = { version = "0.3.2", default-features = false, features = 
 
 [dev-dependencies]
 scratch.workspace = true
+zootr-derive = { workspace = true, features = ["fixture"] }
 zootr = { workspace = true, features = ["fixture"] }
 
 [features]
 # `specta::Type` on the API types, for the app's generated TypeScript
-specta = ["dep:specta", "zootr/specta"]
+specta = ["dep:specta", "zootr/specta", "zootr-derive/specta"]

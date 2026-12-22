@@ -335,8 +335,8 @@ impl<'l> Sight<'l> {
 
     /// `level` with no room files, abyss or obstacle, as a test judges a
     /// made-up level.
-    #[cfg(test)]
-    pub(crate) fn bare(level: &'l Level) -> Self {
+    #[cfg(any(test, feature = "fixture"))]
+    pub fn bare(level: &'l Level) -> Self {
         Self {
             level,
             graph: level.graph(),

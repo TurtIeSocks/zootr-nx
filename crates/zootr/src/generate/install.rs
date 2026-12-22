@@ -665,6 +665,7 @@ mod tests {
             "crates/zootr/src",
             "crates/zootr-cli/src",
             "crates/zootr-devtools/src",
+            "crates/zootr-derive/src",
             "crates/zootr-live/src",
             "app/src-tauri/src",
         ] {

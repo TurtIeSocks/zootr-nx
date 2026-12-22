@@ -34,11 +34,11 @@ pub fn step_up() -> f32 {
 }
 /// A drop is a border with mesh past it at least `DROP_MIN` below, and at
 /// most the drop limit in `player/limits.toml`.
-pub(crate) const DROP_MIN: f32 = 0.5;
+pub const DROP_MIN: f32 = 0.5;
 /// A step up starts at this height.
-pub(super) const STEP_MIN: f32 = 0.5;
+pub const STEP_MIN: f32 = 0.5;
 /// How far past a border to look for the mesh across it.
-pub(crate) const LOOK: f32 = 0.5;
+pub const LOOK: f32 = 0.5;
 /// How far apart the spots a jump's landing is looked for past a border
 /// are.
 const STEP: f32 = LOOK / 2.0;
@@ -54,7 +54,7 @@ const CRAWL_REACH: f32 = 2.0;
 /// How far off the mesh a start or goal snaps to the nearest face.
 const SNAP: f32 = 1.5;
 /// How far from a point's height the floor under it may be.
-pub(super) const FLOOR: f32 = 3.0;
+pub const FLOOR: f32 = 3.0;
 /// The size of the cells faces are looked up by.
 const CELL: f32 = 4.0;
 /// The heights above the floor a path is tested against walls at: a

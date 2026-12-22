@@ -225,7 +225,7 @@ fn prune(mut schema: Value) -> Value {
 
 /// The schemas of every logic file the `zootr` crate reads, by name,
 /// their values from the logic built in. The player's limits and
-/// arsenal are `zootr-live`'s.
+/// arsenal are `zootr-derive`'s.
 pub fn schemas() -> Result<Vec<(&'static str, Value)>> {
     let book = Book::load().context("the logic loads")?;
     let mut words = values::needs();
@@ -386,7 +386,7 @@ pub fn assert_fresh(schemas: &[(&str, Value)]) {
         stale.is_empty(),
         "the committed logic schemas differ from what the logic makes: {}\n\
          Rewrite them: {ENV}=update cargo test -p zootr --lib -- rules::schema \
-         (and -p zootr-live --lib -- nav::limits for limits and arsenal), or \
+         (and -p zootr-derive --lib -- nav::limits for limits and arsenal), or \
          run `zootr logic schema`.",
         stale.join(", ")
     );
