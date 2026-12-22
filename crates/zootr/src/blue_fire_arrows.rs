@@ -272,7 +272,9 @@ mod tests {
         );
         assert!(with.met(&arrows, Era::Adult));
         assert!(!vanilla.met(&arrows, Era::Adult), "off is vanilla");
-        assert!(with.met(&bottle, Era::Adult) && vanilla.met(&bottle, Era::Adult));
+        for era in [Era::Child, Era::Adult] {
+            assert!(with.met(&bottle, era) && vanilla.met(&bottle, era));
+        }
         // An arrow needs the bow that shoots it and the magic that enchants it.
         for short in [&[ice][..], &[ice, bow], &[ice, magic]] {
             assert!(!with.met(&have(short), Era::Adult), "{short:?}");

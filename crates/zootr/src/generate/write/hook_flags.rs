@@ -6,6 +6,7 @@ use crate::settings::{Bombchus, NewGame};
 
 /// The settings the hook acts on, as the table's flag bits.
 pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
+    let both_ages = Enabled::of(&new_game.on);
     [
         (
             new_game.bombchus == Bombchus::Free,
@@ -26,7 +27,8 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
             new_game.on.contains(crate::settings::RANDOMIZER_TAB),
             zootr_hook::RANDOMIZER_TAB,
         ),
-        (Enabled::of(&new_game.on).gear(), zootr_hook::CHILD_GEAR),
+        (both_ages.gear(), zootr_hook::CHILD_GEAR),
+        (both_ages.gold_lift_alone(), zootr_hook::CHILD_GOLD_LIFT),
         (
             new_game.on.contains(crate::settings::ONE_TAP_SONGS),
             zootr_hook::ONE_TAP_SONGS,
@@ -87,14 +89,20 @@ mod tests {
                 ..Default::default()
             })
         };
-        // Any boots or tunic, and nothing else.
+        // Any boots or tunic, the Golden Gauntlets alone, and nothing else.
         for toggle in &crate::ageless::toggles::TOGGLES {
-            let gear = Enabled::of(&[toggle.id.to_string()].into_iter().collect()).gear();
-            let want = [plain, plain | zootr_hook::CHILD_GEAR][usize::from(gear)];
+            let alone = Enabled::of(&[toggle.id.to_string()].into_iter().collect());
+            let want = match (alone.gear(), alone.gold_lift_alone()) {
+                (true, _) => plain | zootr_hook::CHILD_GEAR,
+                (_, true) => plain | zootr_hook::CHILD_GOLD_LIFT,
+                _ => plain,
+            };
             assert_eq!(with(toggle.id), want, "{}", toggle.id);
         }
         assert_eq!(with("both-ages-iron-boots"), plain | zootr_hook::CHILD_GEAR);
         assert_eq!(with("both-ages-hammer"), plain);
+        let gold = "both-ages-golden-gauntlets";
+        assert_eq!(with(gold), plain | zootr_hook::CHILD_GOLD_LIFT);
         let songs = crate::settings::ONE_TAP_SONGS;
         assert_eq!(plain & zootr_hook::ONE_TAP_SONGS, 0);
         assert_eq!(with(songs), plain | zootr_hook::ONE_TAP_SONGS);

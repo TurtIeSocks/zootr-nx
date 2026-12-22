@@ -18,7 +18,7 @@ biggorons-sword = "(adult or setting:both-ages-biggoron-sword) and item:biggoron
 # A bottle of blue fire, or with Blue Fire Arrows an ice arrow. Only red ice
 # and King Zora's ice, which is red ice too, melt to either, so the word
 # stands for those and nothing wider. Ice arrows' age lives in `bow`.
-blue-fire = { needs = "(adult and bottle) or (setting:blue-fire-arrows and ice-arrows)", root = true }
+blue-fire = { needs = "bottle or (setting:blue-fire-arrows and ice-arrows)", root = true }
 
 # A Deku Scrub that fights (not a Business Scrub) is beaten in two hits,
 # then a talk. Only a ranged hit, the hammer, Din's Fire, a bomb or its
@@ -131,7 +131,7 @@ flare-dancer = { needs = "hammer or hookshot or (explosives and (melee or shoot 
 # fortress side region instead.
 fortress-side = { needs = "valley-crossing or (setting:trick-reverse-mirage-desert and adult and requiem-of-spirit and lens and hover-boots)", root = true }
 
-gold-gauntlets = "adult and item:golden-gauntlets"
+gold-gauntlets = "(adult or setting:both-ages-golden-gauntlets) and item:golden-gauntlets"
 
 goron-bracelet = "item:goron-bracelet"
 goron-tunic = "setting:trick-no-goron-tunic or ((adult or setting:both-ages-goron-tunic) and (item:goron-tunic or item:goron-tunic-pickup))"
@@ -323,7 +323,7 @@ shield = "deku-shield or hylian-shield or mirror-shield"
 # A shot that hits an eye switch: a seed or an arrow.
 shoot = "slingshot or bow"
 
-silver-gauntlets = "adult and item:silver-gauntlets"
+silver-gauntlets = "((adult or setting:both-ages-silver-gauntlets) and item:silver-gauntlets) or (setting:both-ages-golden-gauntlets and item:golden-gauntlets)"
 silver-rupees = "always"
 silver-scale = "item:silver-scale"
 skull-mask = "item:skull-mask or mask-shop"

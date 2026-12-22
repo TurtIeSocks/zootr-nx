@@ -1,19 +1,27 @@
 //! The Power Bracelet: with lifting shuffled ([`crate::SHUFFLED_LIFT`]),
 //! Link lifts nothing until he owns it, a bag bomb aside, and a child
-//! wears it on his wrist as he wears the Goron Bracelet.
+//! wears it on his wrist as he wears the Goron Bracelet. A child who lifts
+//! with the Golden Gauntlets alone ([`crate::CHILD_GOLD_LIFT`]) gets nothing
+//! from the Silver.
 
 use core::sync::atomic::Ordering::Relaxed;
 
 use super::chests::owned;
-use super::{ACTOR_NAME, OWNER, at, func, main, name, shared, table};
-use crate::{GORON_WORN, OFFSETS, SHUFFLED_LIFT, fnv};
+use super::{ACTOR_NAME, Childhood, OWNER, at, func, main, name, shared, table};
+use crate::{CHILD_GOLD_LIFT, GORON_WORN, OFFSETS, SHUFFLED_LIFT, fnv};
 
 /// The Power Bracelet's pouch name. The strength line's higher levels
 /// raise the game's grade above `None` themselves.
 const POWER_BRACELET: &[u8] = b"Item_Rando_PowerBracelet\0";
 
+/// The Goron Bracelet's lift grade and the Silver Gauntlets'.
+const LOW: i32 = 1;
+const MIDDLE: i32 = 2;
+
 /// Called with Link's lift grade as the game works it out (`None` 0 to
-/// `High` 3), and the lifter: the grade he lifts with. In a seed with
+/// `High` 3), and the lifter, his component: the grade he lifts with. In a
+/// seed with [`CHILD_GOLD_LIFT`], a child's Silver Gauntlets lift no more
+/// than the Goron Bracelet, as in the vanilla game. In a seed with
 /// [`SHUFFLED_LIFT`], a grade of `None` without the Power Bracelet
 /// is -1, below every liftable, so he lifts nothing: the game plays its
 /// own failed lift. Otherwise the game's own answer.
@@ -21,10 +29,19 @@ const POWER_BRACELET: &[u8] = b"Item_Rando_PowerBracelet\0";
 /// # Safety
 /// Only the game calls this, from the hooked getter's entry.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn lift_grade(grade: i32, _lifter: usize) -> i32 {
+unsafe extern "C" fn lift_grade(grade: i32, lifter: usize) -> i32 {
     let Some((main, table)) = table() else {
         return grade;
     };
+    if grade == MIDDLE && table.flags & CHILD_GOLD_LIFT != 0 {
+        // SAFETY: a component keeps its actor at `OWNER`, and this one's is
+        // Link.
+        let child = unsafe {
+            let child: Childhood = func(main, OFFSETS.funcs.childhood);
+            at(lifter, OWNER).is_some_and(|link| child(link))
+        };
+        return if child { LOW } else { grade };
+    }
     if grade != 0 || table.flags & SHUFFLED_LIFT == 0 {
         return grade;
     }

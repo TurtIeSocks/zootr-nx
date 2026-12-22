@@ -60,6 +60,9 @@ pub const WARP: u32 = 32768;
 /// The header's flag for a seed with One-Hit KO: any life Link loses is
 /// all of it.
 pub const ONE_HIT_KO: u32 = 65536;
+/// The header's flag for a seed where a child lifts with the Golden
+/// Gauntlets and not with the Silver.
+pub const CHILD_GOLD_LIFT: u32 = 131072;
 pub const HEADER: usize = size_of::<Header>();
 
 /// The table's start, little endian like the game.

@@ -116,10 +116,10 @@ pub use switches::SWITCHES;
 #[cfg(not(target_os = "none"))]
 pub use table::encode;
 pub use table::{
-    AMMO_COPY, BOMBCHU_BAG, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS, Found, GORON_POT, HEADER,
-    Header, ICE_TRAPS, IF, Level, Levels, MAGIC, MENU_CYCLE, ONE_HIT_KO, ONE_TAP_SONGS,
-    RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT, SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG,
-    SHUFFLED_SWIM, Table, WARP, after_grant, fnv, give, pick,
+    AMMO_COPY, BOMBCHU_BAG, CHILD_GOLD_LIFT, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS, Found,
+    GORON_POT, HEADER, Header, ICE_TRAPS, IF, Level, Levels, MAGIC, MENU_CYCLE, ONE_HIT_KO,
+    ONE_TAP_SONGS, RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT, SHUFFLED_NUT_BAG,
+    SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Table, WARP, after_grant, fnv, give, pick,
 };
 
 /// The build everything here is made for: the hook is compiled against it,

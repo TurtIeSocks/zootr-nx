@@ -1,8 +1,8 @@
 //! Items for both ages. The pause menu's table greys out the other age's
 //! items by two flags per row, and opening both is each item's first gate.
 //! [`toggles`] lists each item with its rows and the rest it needs: the
-//! other Link's clips ([`crate::ageless_items`]), or a child's boots and
-//! tunics ([`gear`]). See the spec,
+//! other Link's clips ([`crate::ageless_items`]), a child's boots and
+//! tunics ([`gear`]), or his lift with the gauntlets ([`lift`]). See the spec,
 //! `superpowers/specs/2026-11-24-both-ages-toggles-design.md`.
 
 use anyhow::Result;
@@ -12,6 +12,7 @@ use crate::known::{Name, field};
 
 pub mod files;
 pub mod gear;
+pub mod lift;
 pub mod toggles;
 pub mod tunics;
 

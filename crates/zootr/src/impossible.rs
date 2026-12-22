@@ -290,6 +290,26 @@ mod tests {
         }
     }
 
+    /// The silver rocks only the child's Goron City and Zora's Fountain
+    /// have, and the pots under one, are listed: the Silver Gauntlets'
+    /// toggle or the Golden's brings each back.
+    #[test]
+    fn either_gauntlets_toggle_brings_the_childs_silver_rocks_back() {
+        let Some(romfs) = dev_dump() else { return };
+        let rocks: Vec<u64> = (LISTS.impossible.iter())
+            .filter(|e| e.why.contains("Silver or Golden Gauntlets on"))
+            .map(|e| e.hash)
+            .collect();
+        assert_eq!(rocks.len(), 23);
+        for toggle in ["both-ages-silver-gauntlets", "both-ages-golden-gauntlets"] {
+            let (_, _, provable) = reached(&romfs, &[toggle]);
+            let back: Vec<u64> = (rocks.iter().copied())
+                .filter(|h| provable.contains(h))
+                .collect();
+            assert_eq!(back, rocks, "{toggle}");
+        }
+    }
+
     #[test]
     fn the_list_is_every_check_logic_reaches_no_copy_of() {
         let Some(romfs) = dev_dump() else { return };

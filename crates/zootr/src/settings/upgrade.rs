@@ -581,7 +581,7 @@ mod tests {
     }
 
     /// Each old kind toggle turns on its items, and between them every
-    /// Both Ages toggle once.
+    /// Both Ages toggle there was once.
     #[test]
     fn the_kind_toggles_become_one_toggle_per_item() {
         let mut every: Vec<&str> = SPLIT
@@ -589,7 +589,10 @@ mod tests {
             .flat_map(|(_, new)| new.iter().copied())
             .collect();
         every.sort_unstable();
-        let mut toggles = crate::ageless::toggles::TOGGLES.map(|t| t.id);
+        // The gauntlets came after the split.
+        let since = ["both-ages-silver-gauntlets", "both-ages-golden-gauntlets"];
+        let mut toggles = crate::ageless::toggles::TOGGLES.map(|t| t.id).to_vec();
+        toggles.retain(|id| !since.contains(id));
         toggles.sort_unstable();
         assert_eq!(every, toggles);
         for (old, new) in SPLIT {

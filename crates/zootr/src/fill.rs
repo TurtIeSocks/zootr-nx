@@ -531,7 +531,7 @@ pub(crate) mod tests {
     /// impossible: the bridge's gate is shut in the child's map.
     const CHILD_ROCK: u64 = Check::GVNearBridgeChildRock.hash();
     /// A silver rock in Goron City's child map, listed impossible while
-    /// `silver-gauntlets` says adult.
+    /// neither Both Ages toggle gives a child the gauntlets.
     const CHILD_SILVER_ROCK: u64 = Check::GCMazeChildSilverRock2.hash();
 
     /// A new game with crates and rocks dealt, its checks and its world.

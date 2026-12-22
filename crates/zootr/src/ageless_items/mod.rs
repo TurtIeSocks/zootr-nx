@@ -290,8 +290,9 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 }
 
 /// Lend child Link the adult's archives and effects and nothing else: the
-/// clips his graph names for the boots (`Heavy_*`, `Hover*`) and the
-/// Hover Boots' dust are only the adult's. [`write`] lends them too, so
+/// clips his graph names for the boots (`Heavy_*`, `Hover*`) and for a
+/// silver rock's lift (`Lift_*_RockM`), and the Hover Boots' dust, are only
+/// the adult's. [`write`] lends them too, so
 /// only one of the two runs.
 pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let link = &CHILD;
@@ -312,6 +313,11 @@ pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 /// The child's boots sounds, for both settings: see [`sounds::write_boots`].
 pub fn lend_boot_sounds(builder: &mut ModBuilder) -> Result<()> {
     sounds::write_boots(builder)
+}
+
+/// The child's yells as he lifts a silver rock: see [`sounds::write_lift`].
+pub fn lend_lift_sounds(builder: &mut ModBuilder) -> Result<()> {
+    sounds::write_lift(builder)
 }
 
 /// The animation graph `pack` plays, by its path in the romfs.

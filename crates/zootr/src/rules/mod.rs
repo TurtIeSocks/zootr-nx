@@ -281,11 +281,14 @@ mod tests {
             ("hover-boots", Item::HoverBoots, Era::Adult),
             ("zora-tunic", Item::ZoraTunic, Era::Adult),
             ("goron-tunic", Item::GoronTunic, Era::Adult),
+            ("silver-gauntlets", Item::SilverGauntlets, Era::Adult),
+            ("golden-gauntlets", Item::GoldenGauntlets, Era::Adult),
         ];
         let word = |toggle: &str| {
             match toggle {
                 "biggoron-sword" => "biggorons-sword",
                 "deku-sticks" => "sticks",
+                "golden-gauntlets" => "gold-gauntlets",
                 other => other,
             }
             .to_owned()
@@ -304,6 +307,29 @@ mod tests {
             assert_eq!(eras(&[]), home_only, "{toggle} off");
             assert_eq!(eras(&others), home_only, "{toggle} off, the rest on");
             assert_eq!(eras(&[id.as_str()]), [true, true], "{toggle} on");
+        }
+    }
+
+    /// The Golden Gauntlets lift what the Silver do, so a child with either
+    /// toggle on lifts a silver rock in the Golden, and in the Silver only
+    /// with their own.
+    #[test]
+    fn a_child_lifts_silver_rocks_in_the_golden_gauntlets_too() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let (silver, gold) = ("both-ages-silver-gauntlets", "both-ages-golden-gauntlets");
+        let lifts = |on: &[&str], held| {
+            let need = book.resolve("silver-gauntlets", &ctx(false, on)).unwrap();
+            need.met(&Have::of(&[held]), Era::Child)
+        };
+        for (on, in_silver, in_gold) in [
+            (&[][..], false, false),
+            (&[silver], true, true),
+            (&[gold], false, true),
+            (&[silver, gold], true, true),
+        ] {
+            assert_eq!(lifts(on, Item::SilverGauntlets), in_silver, "{on:?}");
+            assert_eq!(lifts(on, Item::GoldenGauntlets), in_gold, "{on:?}");
         }
     }
 
