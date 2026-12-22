@@ -45,6 +45,16 @@ skip-cutscenes = true
 shopsanity = true
 shop-prices = "by-wallet"
 
+# The defaults with the dungeon rewards shuffled among the bosses and one of
+# them in Link's Pocket: the world places all nine before AP's fill.
+[boss-rewards]
+open-forest = "open"
+kakariko-gate = true
+skip-cutscenes = true
+door-of-time = "open"
+dungeon-rewards = "bosses"
+links-pocket = "stone-or-medallion"
+
 # Every option at its widest: every check kind on. An option the world
 # gains joins here in the same PR (a test checks every one is named).
 [all-on]
@@ -112,6 +122,7 @@ boss-hearts = true
 shuffle-boss-souls = true
 shuffle-ganons-soul = true
 dungeon-rewards = "anywhere"
+links-pocket = "anything"
 maps-compasses = "anywhere"
 keys = "singles"
 lock-overworld-doors = true
