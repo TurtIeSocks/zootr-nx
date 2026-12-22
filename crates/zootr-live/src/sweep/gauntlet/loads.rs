@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 use super::grid::ITEMS;
 use crate::dev::Place;
 use crate::settings::{NewGame, Settings};
-use crate::{checks, gates, warp};
+use crate::{gates, warp};
 
 /// The item kinds a load deals, one a risk class: lines, gear, quest,
 /// dungeon, health and two counted bundles (#545's was ammo).
@@ -59,7 +59,7 @@ pub fn holders(
     let new_game = NewGame::from_settings(settings, &[])?;
     let mut areas = HashMap::new();
     let mut out = vec![];
-    for c in checks::dealt(romfs, &new_game)?
+    for c in crate::roster::dealt(romfs, &new_game)?
         .iter()
         .filter(|c| made.contains(&c.hash))
     {
@@ -144,7 +144,7 @@ mod tests {
         let places = crate::dev::places(&romfs).unwrap();
         let holders = holders(&romfs, &settings, &places).unwrap();
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
-        let dealt = checks::dealt(&romfs, &new_game).unwrap();
+        let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let heart = crate::known::actor::OBJ_HEART_CONTAINER.to_string();
         let hearts: Vec<u64> = (dealt.iter())
             .filter(|c| c.holder == heart)

@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::murmur3;
 use serde::{Deserialize, Serialize};
 
-use crate::config::{Config, Target};
+use crate::config::Target;
 use crate::gamedata::GameData;
 use crate::known::flag;
 use crate::savefile;
@@ -37,7 +37,7 @@ const META: &str = "kept.json";
 
 /// The library's folder.
 pub fn library() -> Result<PathBuf> {
-    Ok(Config::path()?.with_file_name("saves"))
+    Ok(crate::platform::config_file()?.with_file_name("saves"))
 }
 
 /// The kept save `name`, which must exist.

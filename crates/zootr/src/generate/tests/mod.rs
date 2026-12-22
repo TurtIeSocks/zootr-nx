@@ -940,7 +940,7 @@ fn the_pool_uses_one_check_per_linked_rock_and_excludes_missable_holders() {
         crates: true,
         ..NewGame::default()
     };
-    let checks = crate::checks::dealt(&romfs, &game).unwrap();
+    let checks = crate::roster::dealt(&romfs, &game).unwrap();
     let fixed = Fixed::new();
     let deal = crate::shuffle::deal(&checks, &fixed, &game).unwrap();
     let hashes: std::collections::HashSet<_> = deal.free.iter().map(|c| c.hash).collect();

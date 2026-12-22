@@ -182,6 +182,19 @@ pub fn placed_exits(romfs: &Romfs) -> Result<Vec<(Exit, [f32; 3])>> {
     KEPT.get(romfs, || find_placed_exits(romfs))
 }
 
+/// The `_after` doors of the tunnel between Goron City and the Lost Woods
+/// (`woods_tunnel`), by name.
+const UNMADE: [&Name; 2] = [
+    field::GORON_CITY_LOST_WOOD_SIDE_AFTER,
+    field::LOST_WOOD_GORON_CITY_SIDE_AFTER,
+];
+
+/// Whether the door named `name` is one the seed never makes, which the
+/// world's exits and the entrance table leave out.
+pub fn unmade(name: &str) -> bool {
+    UNMADE.iter().any(|n| name == **n)
+}
+
 fn find_placed_exits(romfs: &Romfs) -> Result<Vec<(Exit, [f32; 3])>> {
     let mut out = Vec::new();
     for (file, doc) in bancs(romfs)? {
@@ -191,7 +204,7 @@ fn find_placed_exits(romfs: &Romfs) -> Result<Vec<(Exit, [f32; 3])>> {
             if str_field(actor, checks::GYAML) != Some(EXIT_ACTOR) {
                 continue;
             }
-            if str_field(actor, "Name").is_some_and(crate::woods_tunnel::unmade) {
+            if str_field(actor, "Name").is_some_and(unmade) {
                 continue;
             }
             let Some(dynamic) = actor.as_map()?.get(crate::checks::DYNAMIC) else {

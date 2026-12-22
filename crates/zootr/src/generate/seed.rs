@@ -19,7 +19,7 @@ use crate::rules::{self, Book, Ctx, Have};
 use crate::settings::{self, NewGame, Settings, Words};
 use crate::shuffle::{self, Fixed};
 use crate::world::Era;
-use crate::{checks, fill, gamedata, gifts, hints, ice_traps, icons, places, presets, steps};
+use crate::{fill, gamedata, gifts, hints, ice_traps, icons, places, presets, steps};
 
 /// Shuffle the chests around `fixed`, unless `new_game` keeps them vanilla,
 /// and write the mod.
@@ -48,7 +48,7 @@ fn shuffle_from(
     let book = Book::load()?;
     run.step(Step::Checks)?;
     // The checks dealt read no door, so they're dealt before the roll.
-    let checks = checks::dealt(romfs, new_game)?;
+    let checks = crate::roster::dealt(romfs, new_game)?;
     let mut dealt = deal(romfs, &checks, seed, fixed, new_game, frozen, &book, run)?;
     let Spotted {
         new_game,
@@ -694,17 +694,10 @@ pub fn known_game(
 /// [`known_game`]'s it's the Checks tab's logic: each door the player
 /// doesn't know leads nowhere.
 pub(crate) fn world_of(romfs: &Romfs, new_game: &NewGame) -> Result<(World, crate::rules::Words)> {
-    let checks = checks::dealt(romfs, new_game)?;
+    let checks = crate::roster::dealt(romfs, new_game)?;
     let (book, ctx) = (Book::load()?, Ctx::new(new_game));
     let world = World::build(romfs, &book, &ctx, &checks)?;
     Ok((world, crate::rules::Words::new(romfs, book, ctx)?))
-}
-
-/// A seed from the clock, for when none is given.
-pub fn time_seed() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos() as u64)
 }
 
 #[cfg(test)]

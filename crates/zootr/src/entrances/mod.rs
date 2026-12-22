@@ -385,7 +385,7 @@ mod tests {
         let led = Entrances::led(&table, &[(way.id.as_str(), bridge.id.as_str())]);
         let first = |d: &[String; BLOCK.len()]| [d[5].clone(), d[6].clone()];
         let arrival = crate::known::scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD.to_string();
-        let want = [arrival.clone(), crate::cutscenes::played_flag(&arrival)];
+        let want = [arrival.clone(), crate::flags::played_flag(&arrival)];
         for node in [map::KAKARIKO_VILLAGE_CHILD, map::KOKIRI_FOREST_CHILD] {
             let doors = doors_in(&romfs, node, &led, &table);
             assert!(doors.iter().any(|d| first(d) == want), "{node}: {doors:?}");
@@ -415,7 +415,7 @@ mod tests {
         let led = Entrances::led(&table, &[(way.id.as_str(), mouth.id.as_str())]);
         let first = |d: &[String; BLOCK.len()]| [d[5].clone(), d[6].clone()];
         let arrival = crate::known::flow::GET_STONE_OF_WATER_ARRIVE_JABU_JABU_BELLY.to_string();
-        let want = [arrival.clone(), crate::cutscenes::played_flag(&arrival)];
+        let want = [arrival.clone(), crate::flags::played_flag(&arrival)];
         for node in [map::KAKARIKO_VILLAGE_CHILD, map::ZORA_FOUNTAIN_CHILD] {
             let doors = doors_in(&romfs, node, &led, &table);
             assert!(doors.iter().any(|d| first(d) == want), "{node}: {doors:?}");

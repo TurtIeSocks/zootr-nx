@@ -10,8 +10,8 @@ use ounce_formats::{Actor, EventKind, Flowchart, Params, Value};
 use ounce_romfs::Romfs;
 
 use crate::arrivals;
-use crate::cutscenes::played_flag;
 use crate::events::Flows;
+use crate::flags::played_flag;
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, field, flag, flow, map, scene};
 use crate::starting::{self, OPENING};

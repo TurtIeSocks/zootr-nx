@@ -433,7 +433,7 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
         let mut twin = actor.clone();
         checks::gate(actor, &flag, true).with_context(|| format!("holder {hash}"))?;
         crate::marks::mark(actor, h.look)?;
-        crate::shows::rehash(&mut twin, twin_hash)?;
+        crate::checks::rehash(&mut twin, twin_hash)?;
         checks::gate_eager(&mut twin, &grown(hash), false)?;
         twins.push(twin);
     }

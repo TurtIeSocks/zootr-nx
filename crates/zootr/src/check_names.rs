@@ -280,7 +280,7 @@ mod tests {
         }
         // A check that keeps its item on every seed is named, but never
         // dealt: Bonooru's song (EIE row 26).
-        for c in crate::checks::all(&romfs).unwrap() {
+        for c in crate::roster::all(&romfs).unwrap() {
             if crate::narrowing::stays_vanilla(&c) {
                 areas.insert(c.hash, crate::ap::names::area(&c.area).unwrap());
             }

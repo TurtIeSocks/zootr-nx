@@ -4,7 +4,7 @@
 //! these.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Credit;
 
@@ -16,6 +16,33 @@ use crate::standins::{
 
 /// How every item actor the seed makes begins, the dump's prefix and ours.
 pub(crate) const MADE: &str = "Item_Rando_";
+
+/// `name` with its class part `A` made `letter`, as long as `name`, as a
+/// model's rename needs. None without a class part.
+pub(crate) fn lettered(name: &str, letter: char) -> Option<String> {
+    let mut parts: Vec<String> = name.split('_').map(str::to_owned).collect();
+    let class = parts.iter().position(|p| p == "A")?;
+    parts[class] = letter.to_string();
+    Some(parts.join("_"))
+}
+
+/// The letter `name` holds in `host`'s class part, when `name` is `host`
+/// [`lettered`]. Allocates nothing, for a check run on every actor.
+pub(crate) fn letter_of(name: &str, host: &str) -> Option<char> {
+    let (mut names, mut parts) = (name.split('_'), host.split('_'));
+    let mut letter = None;
+    loop {
+        match (names.next(), parts.next()) {
+            (None, None) => return letter,
+            (Some(n), Some("A")) if letter.is_none() => {
+                let mut chars = n.chars();
+                letter = Some(chars.next().filter(|_| chars.next().is_none())?);
+            }
+            (Some(n), Some(p)) if n == p => {}
+            _ => return None,
+        }
+    }
+}
 
 /// `template`'s pack as an own copy named `item` showing `model`, as
 /// [`copy`] writes it.
@@ -254,6 +281,32 @@ pub(crate) fn copied_showing(
     Ok(files)
 }
 
+/// The name of the actor a row of the pause menu's table is for.
+pub(crate) fn row_name(actor: &BymlMap) -> Option<&str> {
+    actor
+        .get(field::ACTOR_SHORT.get())?
+        .as_string()
+        .ok()
+        .map(|s| s.as_str())
+}
+
+/// Each slot's actor rows in `root`, the pause menu's table, on every page.
+pub(crate) fn slot_rows(root: &mut Byml) -> Result<Vec<&mut Vec<Byml>>> {
+    let pages = (root.as_mut_map()?.values_mut()).filter_map(|slots| match slots {
+        Byml::Array(slots) => Some(slots),
+        _ => None,
+    });
+    Ok(pages
+        .flatten()
+        .filter_map(
+            |slot| match slot.as_mut_map().ok()?.get_mut(field::ACTOR.get()) {
+                Some(Byml::Array(actors)) => Some(actors),
+                _ => None,
+            },
+        )
+        .collect())
+}
+
 /// The pause menu's table at `bytes` with a row for `name` beside
 /// `beside`'s, after it or before, and like it: a slot shows only the
 /// actors it lists. With `preview`, the row's menu model is that actor
@@ -266,9 +319,9 @@ pub(crate) fn with_menu_row(
     preview: Option<&str>,
 ) -> Result<Vec<u8>> {
     let mut doc = BymlDoc::parse(bytes)?;
-    let is_beside = |a: &Byml| a.as_map().ok().and_then(crate::ageless::name) == Some(beside);
+    let is_beside = |a: &Byml| a.as_map().ok().and_then(row_name) == Some(beside);
     let mut added = 0;
-    for actors in crate::ageless::slots(&mut doc.root)? {
+    for actors in slot_rows(&mut doc.root)? {
         let Some(at) = actors.iter().position(is_beside) else {
             continue;
         };
@@ -305,4 +358,29 @@ pub(crate) fn write_preview(
     tables.copy(name, like.get())?;
     tables.name_itself(name)?;
     tables.show(name, like.get(), model)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn letter_of_reads_back_what_lettered_wrote() {
+        let host = "FakeA_A_01_A";
+        let copy = lettered(host, 'G').unwrap();
+        assert_eq!(copy, "FakeA_G_01_A", "only the first class part");
+        assert_eq!(letter_of(&copy, host), Some('G'));
+        assert_eq!(letter_of(host, host), Some('A'));
+        for other in [
+            "FakeA_GG_01_A",
+            "FakeA_G_02_A",
+            "FakeA_G_01_G",
+            "FakeA_G_01",
+            "FakeA_G_01_A_X",
+            "FakeA__01_A",
+        ] {
+            assert_eq!(letter_of(other, host), None, "{other}");
+        }
+        assert_eq!(letter_of("Fake_B_01", "Fake_C_01"), None, "no class part");
+    }
 }

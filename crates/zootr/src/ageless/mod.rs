@@ -25,35 +25,9 @@ pub(crate) fn ages(actor: &BymlMap) -> [bool; 2] {
     AGES.map(|flag| actor.get(flag.get()).and_then(|f| f.as_bool().ok()) == Some(true))
 }
 
-/// The actor's name, as the table gives it.
-pub(crate) fn name(actor: &BymlMap) -> Option<&str> {
-    actor
-        .get(field::ACTOR_SHORT.get())?
-        .as_string()
-        .ok()
-        .map(|s| s.as_str())
-}
-
-/// Each slot's actor rows in `root`, the pause menu's table, on every page.
-pub(crate) fn slots(root: &mut Byml) -> Result<Vec<&mut Vec<Byml>>> {
-    let pages = (root.as_mut_map()?.values_mut()).filter_map(|slots| match slots {
-        Byml::Array(slots) => Some(slots),
-        _ => None,
-    });
-    Ok(pages
-        .flatten()
-        .filter_map(
-            |slot| match slot.as_mut_map().ok()?.get_mut(field::ACTOR.get()) {
-                Some(Byml::Array(actors)) => Some(actors),
-                _ => None,
-            },
-        )
-        .collect())
-}
-
 /// Each actor row in `root`, the pause menu's table, on every page.
 pub(crate) fn rows(root: &mut Byml) -> Result<Vec<&mut BymlMap>> {
-    Ok(slots(root)?
+    Ok(crate::copies::slot_rows(root)?
         .into_iter()
         .flatten()
         .filter_map(|a| a.as_mut_map().ok())

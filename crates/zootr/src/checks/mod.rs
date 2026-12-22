@@ -14,14 +14,13 @@ use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::known::{Name, actor, field};
 use crate::per_dump::PerDump;
-use crate::settings::Setting;
 use crate::world::{Presence, presence_of};
 
 mod fields;
 mod parsed;
 mod sizes;
 pub use fields::{FieldEdit, parse_field, set_fields};
-pub use sizes::{Size, is_big, plain, resize_chests, shrunk, size_of};
+pub use sizes::{LOOKED, LOOKS, Size, host, is_big, plain, resize_chests, shrunk, size_of};
 
 const BANC_SUFFIX: &str = ".bcett.byml.zs";
 pub const DROP_ACTOR: &Name = field::DROP_DROP_ACTOR;
@@ -42,6 +41,8 @@ const SUBSTITUTE_CHEST: &Name = actor::OBJ_T_BOX_A_06;
 /// The small chest a `SUBSTITUTE_CHEST` is built on.
 const PLAIN_CHEST: &Name = actor::OBJ_T_BOX_A_01;
 const NO_BAKE: &str = "_NoBake";
+/// The scrub that sells, and how each one's actor name starts.
+const SCRUB: &Name = actor::ENEMY_SCRUB_BUSINESS;
 /// The prefix every chest's actor name starts with.
 pub const CHEST: &str = "Obj_TBox_";
 /// What a chest placed with no `DROP_ACTOR` gives: seen live in Gerudo
@@ -268,7 +269,7 @@ pub fn scan(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
 /// [`scan`], and the room each placed scrub names, by its hash: a scrub
 /// drops nothing, so its check is built from a table instead. Kept per
 /// dump: a seed asks for every check more than once.
-fn scan_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
+pub fn scan_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
     static KEPT: PerDump<(Vec<ItemCheck>, HashMap<u64, u32>)> = PerDump::new();
     KEPT.get(romfs, || read_rooms(romfs))
 }
@@ -284,7 +285,7 @@ fn read_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
             };
             let holder = str_field(actor, GYAML).unwrap_or_default();
             let Some(drop) = str_field(dynamic, DROP_ACTOR).or_else(|| bare_drop(holder)) else {
-                let scrub = hash_of(actor).filter(|h| crate::scrubs::at(*h).is_some());
+                let scrub = hash_of(actor).filter(|_| holder.starts_with(&**SCRUB));
                 if let (Some(hash), Some(room)) = (scrub, room_of(actor)) {
                     rooms.insert(hash, room);
                 }
@@ -312,58 +313,38 @@ fn read_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
     Ok((out, rooms))
 }
 
-/// Every check: placed actors, then gifts, then scrubs.
-pub fn all(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
-    // Pickups deals the placed holders it knows, like pots, by setting.
-    let (mut out, rooms) = scan_rooms(romfs)?;
-    out.retain(|c| !crate::pickups::is_pickup(c));
-    out.extend(crate::gifts::checks());
-    out.extend(crate::scrubs::checks().into_iter().map(|c| ItemCheck {
-        room: rooms.get(&c.hash).copied(),
-        ..c
-    }));
-    Ok(out)
+/// The placement of step `k` copied from placement `of`. Step 0 is the
+/// placement itself.
+pub(crate) const fn copy_hash(of: u64, k: usize) -> u64 {
+    match k {
+        0 => of,
+        // splitmix64, so a copy landing on another placement's hash is
+        // vanishingly unlikely.
+        k => {
+            let mut z = of ^ (k as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+            z ^ (z >> 31)
+        }
+    }
 }
 
-/// The checks `new_game`'s settings deal.
-pub fn dealt(romfs: &Romfs, new_game: &crate::settings::NewGame) -> Result<Vec<ItemCheck>> {
-    dealt_of(romfs, all(romfs)?, new_game)
+/// Give a copied placement its own hash, in each field that holds it.
+pub(crate) fn rehash(actor: &mut Byml, hash: u64) -> Result<()> {
+    let map = actor.as_mut_map()?;
+    map.insert("Hash".into(), Byml::U64(hash));
+    let phive = map.get_mut("Phive").and_then(|p| p.as_mut_map().ok());
+    let placement = phive.and_then(|p| p.get_mut("Placement")?.as_mut_map().ok());
+    if let Some(p) = placement.filter(|p| p.contains_key("ID")) {
+        p.insert("ID".into(), Byml::U64(hash));
+    }
+    Ok(())
 }
 
-/// [`dealt`] from what [`all`] gave, so asking for several settings reads
-/// the placed actors once.
-pub fn dealt_of(
-    romfs: &Romfs,
-    mut out: Vec<ItemCheck>,
-    new_game: &crate::settings::NewGame,
-) -> Result<Vec<ItemCheck>> {
-    // The Boss Rush's rest room chests, the remix's only checks, wait on
-    // their setting.
-    let boss_rush = new_game.on.has(Setting::BossRushChests);
-    out.retain(|c| {
-        (boss_rush || !c.file.starts_with(crate::pickups::REMIX))
-            && crate::scrubs::of(c).is_none_or(|s| s.dealt(new_game.scrubs))
-            && crate::gifts::of(c).is_none_or(|g| g.dealt(&new_game.on))
-            // A Vanilla+ game's ice-trap chest is the trap, and holds nothing.
-            && (new_game.randomized || c.holder != **TRAP_CHEST)
-    });
-    if new_game.shop_slots.is_some() {
-        let slots = crate::shops::slots(romfs)?;
-        let counts = crate::shops::Counts::of(new_game);
-        out.extend(crate::shops::checks(&slots, counts));
-    }
-    out.retain(|c| !(new_game.fortress_keys.moved() && crate::carpenters::keys::is_carried(c)));
-    let pickups = crate::pickups::dealt(romfs, new_game)?;
-    out.extend(crate::pickups::variants::checks(pickups)?);
-    out.retain(|c| !crate::carpenters::keys::freed_thief(c, new_game.gerudo_fortress));
-    if new_game.freestanding {
-        out.push(crate::goron_pot::check());
-    }
-    out.extend(crate::cows::dealt(romfs, new_game.cows)?);
-    out.extend(crate::fish::dealt(romfs, new_game.fishsanity)?);
-    out.extend(crate::signs::dealt(romfs, new_game.signs)?);
-    out.extend(crate::fairies::dealt(romfs, new_game.fairies)?);
-    Ok(out)
+/// Where trap chest `hash` is placed once dealt: a plain chest never opens
+/// under a trap's own hash (`trap_chests`).
+pub fn untrapped(hash: u64) -> u64 {
+    copy_hash(hash, 1)
 }
 
 /// What a placed actor drops.
@@ -451,7 +432,7 @@ pub fn set_drops(
                 .insert(GYAML.into(), format!("{chest}{bake}").into());
         }
         if trap {
-            crate::shows::rehash(actor, crate::trap_chests::placement(hash))?;
+            rehash(actor, untrapped(hash))?;
         }
         changed.push(hash);
     }
@@ -600,30 +581,6 @@ mod tests {
     }
 
     #[test]
-    fn the_boss_rush_chests_are_dealt_only_with_their_setting() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let all = all(&romfs).unwrap();
-        // Each remix check dealt, and how many are the rest room's chests.
-        let remix = |game: &crate::settings::NewGame| {
-            let dealt = dealt_of(&romfs, all.clone(), game).unwrap();
-            let remix: Vec<_> = (dealt.into_iter())
-                .filter(|c| c.file.starts_with(crate::pickups::REMIX))
-                .collect();
-            let room = crate::known::map::BOSS_RUSH_INTERVAL_ROOM.get();
-            let chests = (remix.iter())
-                .filter(|c| c.file.contains(room) && c.holder == actor::OBJ_T_BOX_A_01)
-                .count();
-            (remix.len(), chests)
-        };
-        let mut game = crate::settings::NewGame::default();
-        assert_eq!(remix(&game), (0, 0));
-        game.on.insert(Setting::BossRushChests);
-        assert_eq!(remix(&game).1, 10);
-    }
-
-    #[test]
     fn a_banc_path_names_its_area_folder() {
         let rel = "Banc/FakeArea/FakeMap_Child_Static.bcett.byml.zs";
         assert_eq!(banc_area(rel), Some("FakeArea"));
@@ -760,7 +717,7 @@ mod tests {
         };
         assert_eq!(set(actor::OBJ_T_BOX_A_01), plain(1));
         // A trap chest's own hash never opens: it moves to a fresh one.
-        let fresh = crate::trap_chests::placement(1);
+        let fresh = untrapped(1);
         assert_eq!(set(actor::OBJ_T_BOX_A_04), plain(fresh));
     }
 

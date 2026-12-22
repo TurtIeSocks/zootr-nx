@@ -165,7 +165,7 @@ fn menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
     let bytes = copies::with_menu_row(bytes, WORN.get(), NAME, true, Some(PREVIEW))?;
     let mut doc = BymlDoc::parse(&bytes)?;
     for row in crate::ageless::rows(&mut doc.root)? {
-        if [WORN.get(), NAME].contains(&crate::ageless::name(row).unwrap_or_default()) {
+        if [WORN.get(), NAME].contains(&crate::copies::row_name(row).unwrap_or_default()) {
             crate::ageless::open(row);
         }
     }
@@ -293,7 +293,7 @@ mod tests {
         let rows = crate::ageless::rows(&mut root).unwrap();
         let names: Vec<_> = rows
             .iter()
-            .filter_map(|r| crate::ageless::name(r))
+            .filter_map(|r| crate::copies::row_name(r))
             .collect();
         let at = names.iter().position(|n| *n == NAME).unwrap();
         assert_eq!(names[at - 1], WORN.get());
@@ -318,7 +318,7 @@ mod tests {
         let mut root = BymlDoc::parse(&table).unwrap().root;
         let rows = crate::ageless::rows(&mut root).unwrap();
         let bracelets: Vec<_> = (rows.into_iter())
-            .filter(|r| [WORN.get(), NAME].contains(&crate::ageless::name(r).unwrap_or("")))
+            .filter(|r| [WORN.get(), NAME].contains(&crate::copies::row_name(r).unwrap_or("")))
             .collect();
         assert_eq!(bracelets.len(), 2);
         for row in bracelets {

@@ -630,7 +630,7 @@ mod tests {
         ];
         let settings = on.map(|id| (id, true.into())).into();
         let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
-        let mut checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let mut checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         checks.retain(|c| breakable(c).is_some());
         let names = locations(&romfs, &checks).unwrap();
         for c in &checks {

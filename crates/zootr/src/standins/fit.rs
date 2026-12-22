@@ -356,7 +356,7 @@ mod tests {
     #[test]
     fn every_shelf_item_spins_in_the_box_under_the_shelf_above() {
         let Some(romfs) = dev_dump() else { return };
-        let mut items: Vec<String> = (crate::checks::all(&romfs).unwrap().into_iter())
+        let mut items: Vec<String> = (crate::roster::all(&romfs).unwrap().into_iter())
             .map(|c| c.item)
             .collect();
         items.sort();

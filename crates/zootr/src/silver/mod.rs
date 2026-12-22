@@ -18,13 +18,13 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 use serde::Deserialize;
 
+use crate::checks::rehash;
 use crate::checks::{GYAML, ItemCheck, hash_of, load_banc};
 use crate::copies::MADE;
 use crate::known::{self, Name, actor, field, map};
 use crate::names::slug;
 use crate::rules::{Ctx, Need};
 use crate::settings::{Setting, SilverRupees};
-use crate::shows::rehash;
 use crate::standins::{self, Tables, actor_path};
 
 mod graph;
@@ -592,7 +592,7 @@ mod tests {
         settings.set(Setting::Pots, true);
         let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
-        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let basement = by_slug("bottom-of-the-well-basement").unwrap().1;
         let stairs = [
             Check::BotWB1LeftSidePot1,

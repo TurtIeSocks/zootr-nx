@@ -29,12 +29,49 @@ const PROP: &Name = flow::EVENT_TRIGGER_PLAYER_REQUEST_CREATE_DYNAMIC_EQUIPMENT_
 /// What a chest with no event of its own plays.
 const CHEST: &Name = scene::SY_TREASUREBOX;
 
+/// How Link's warps' action names start.
+pub(crate) const PLAYER_WARP: &str = "EventPlayerWarp";
+/// Actors whose `EventTrigger*` and `EventGet*` actions change the save.
+const STATE_ACTORS: [&Name; 3] = [
+    field::GAME_DATA_ACTOR,
+    field::POUCH_SYSTEM_ACTOR,
+    flow::EVENT_REQUEST_ACTOR,
+];
+/// Actions that move Link or change the world, by part of their name. NPCs,
+/// Navi and the camera warp too, but only into place for the shot.
+const MOVES: [&str; 5] = [
+    PLAYER_WARP,
+    "BancChange",
+    "Horse",
+    "EventGet",
+    "TimeElapsed",
+];
+/// Actions an object's own game runs inside a scene, by part of their
+/// name: the spinning pot spins, reads its face and drops its prize in its
+/// roulette and drop scenes. Skipped, a bomb left the game waiting on it.
+const GAME_ACTIONS: [&str; 1] = ["GoronLargePot"];
+
 /// Whether an actor's action counts as an effect.
 pub type IsEffect = fn(actor: &str, action: &str) -> bool;
 
 /// The save changes `zootr effects` reports.
 pub fn saves(_actor: &str, action: &str) -> bool {
     EFFECTS.iter().any(|e| *e == action)
+}
+
+/// Anything a skip would lose: a save change, or Link or the world moving.
+pub(crate) fn changes(actor: &str, action: &str) -> bool {
+    let trigger = action.starts_with("EventTrigger") || action.starts_with("EventGet");
+    (STATE_ACTORS.iter().any(|a| *a == actor) && trigger)
+        || MOVES.iter().any(|m| action.contains(m))
+        || GAME_ACTIONS.iter().any(|g| action.contains(g))
+        || saves(actor, action)
+}
+
+/// What `changes` counts, less Link's warps, which only pose him for a
+/// shot when whatever runs next places him anyway.
+pub(crate) fn lasting(actor: &str, action: &str) -> bool {
+    changes(actor, action) && !action.starts_with(PLAYER_WARP)
 }
 
 /// Params on these actions name other flows to run.
@@ -151,17 +188,16 @@ impl Flows {
     pub fn shows_off(&self, event: &str) -> bool {
         let key = |e: &Effect| (e.action.clone(), e.params.clone());
         let plain: BTreeSet<_> = self
-            .effects_where(CHEST, crate::cutscenes::lasting)
+            .effects_where(CHEST, lasting)
             .unwrap_or_default()
             .iter()
             .map(key)
             .collect();
-        self.effects_where(event, crate::cutscenes::lasting)
-            .is_some_and(|effects| {
-                effects
-                    .iter()
-                    .all(|e| e.action == PROP || plain.contains(&key(e)))
-            })
+        self.effects_where(event, lasting).is_some_and(|effects| {
+            effects
+                .iter()
+                .all(|e| e.action == PROP || plain.contains(&key(e)))
+        })
     }
 
     /// Whether event `index` of `chart` changes the save itself, through

@@ -40,7 +40,7 @@ impl Release {
     /// Whether this build's romfs has `file`, one of [`super::files`]: 1.0.0's
     /// lacks what came with the update.
     pub fn has(self, file: &str) -> bool {
-        self == Self::V111 || !crate::colors::UPDATE_ONLY.contains(&file)
+        self == Self::V111 || !file.starts_with(crate::known::NOTES_UI)
     }
 
     pub const fn name(self) -> &'static str {

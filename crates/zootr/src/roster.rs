@@ -1,0 +1,119 @@
+//! Every check there is, and the ones a seed's settings deal. A kind of
+//! check is a line here: its own module lists its holders.
+
+use anyhow::Result;
+use ounce_romfs::Romfs;
+
+use crate::checks::{self, ItemCheck};
+use crate::settings::{NewGame, Setting};
+use crate::{carpenters, cows, fairies, fish, gifts, goron_pot, pickups, scrubs, shops, signs};
+
+/// Every check: placed actors, then gifts, then scrubs.
+pub fn all(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
+    // Pickups deals the placed holders it knows, like pots, by setting.
+    let (mut out, rooms) = checks::scan_rooms(romfs)?;
+    out.retain(|c| !pickups::is_pickup(c));
+    out.extend(gifts::checks());
+    out.extend(scrubs::checks().into_iter().map(|c| ItemCheck {
+        room: rooms.get(&c.hash).copied(),
+        ..c
+    }));
+    Ok(out)
+}
+
+/// The checks `new_game`'s settings deal.
+pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
+    dealt_of(romfs, all(romfs)?, new_game)
+}
+
+/// [`dealt`] from what [`all`] gave, so asking for several settings reads
+/// the placed actors once.
+pub fn dealt_of(
+    romfs: &Romfs,
+    mut out: Vec<ItemCheck>,
+    new_game: &NewGame,
+) -> Result<Vec<ItemCheck>> {
+    // The Boss Rush's rest room chests, the remix's only checks, wait on
+    // their setting.
+    let boss_rush = new_game.on.has(Setting::BossRushChests);
+    out.retain(|c| {
+        (boss_rush || !c.file.starts_with(pickups::REMIX))
+            && scrubs::of(c).is_none_or(|s| s.dealt(new_game.scrubs))
+            && gifts::of(c).is_none_or(|g| g.dealt(&new_game.on))
+            // A Vanilla+ game's ice-trap chest is the trap, and holds nothing.
+            && (new_game.randomized || c.holder != **checks::TRAP_CHEST)
+    });
+    if new_game.shop_slots.is_some() {
+        let slots = shops::slots(romfs)?;
+        let counts = shops::Counts::of(new_game);
+        out.extend(shops::checks(&slots, counts));
+    }
+    out.retain(|c| !(new_game.fortress_keys.moved() && carpenters::keys::is_carried(c)));
+    let pickups = pickups::dealt(romfs, new_game)?;
+    out.extend(pickups::variants::checks(pickups)?);
+    out.retain(|c| !carpenters::keys::freed_thief(c, new_game.gerudo_fortress));
+    if new_game.freestanding {
+        out.push(goron_pot::check());
+    }
+    out.extend(cows::dealt(romfs, new_game.cows)?);
+    out.extend(fish::dealt(romfs, new_game.fishsanity)?);
+    out.extend(signs::dealt(romfs, new_game.signs)?);
+    out.extend(fairies::dealt(romfs, new_game.fairies)?);
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::known::actor;
+
+    #[test]
+    fn the_boss_rush_chests_are_dealt_only_with_their_setting() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = all(&romfs).unwrap();
+        // Each remix check dealt, and how many are the rest room's chests.
+        let remix = |game: &NewGame| {
+            let dealt = dealt_of(&romfs, all.clone(), game).unwrap();
+            let remix: Vec<_> = (dealt.into_iter())
+                .filter(|c| c.file.starts_with(crate::pickups::REMIX))
+                .collect();
+            let room = crate::known::map::BOSS_RUSH_INTERVAL_ROOM.get();
+            let chests = (remix.iter())
+                .filter(|c| c.file.contains(room) && c.holder == actor::OBJ_T_BOX_A_01)
+                .count();
+            (remix.len(), chests)
+        };
+        let mut game = NewGame::default();
+        assert_eq!(remix(&game), (0, 0));
+        game.on.insert(Setting::BossRushChests);
+        assert_eq!(remix(&game).1, 10);
+    }
+
+    /// `checks` keeps a scrub's room by its actor's name, not knowing which
+    /// ones are checks.
+    #[test]
+    fn a_scrub_is_in_the_room_its_map_puts_it_in() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut placed = std::collections::HashMap::new();
+        for (_, doc) in checks::bancs(&romfs).unwrap() {
+            for actor in checks::actors(&doc.unwrap().root).unwrap() {
+                let scrub = checks::hash_of(actor).filter(|h| scrubs::at(*h).is_some());
+                if let (Some(hash), Some(room)) = (scrub, checks::room_of(actor)) {
+                    placed.insert(hash, room);
+                }
+            }
+        }
+        assert!(!placed.is_empty());
+        for c in all(&romfs)
+            .unwrap()
+            .iter()
+            .filter(|c| scrubs::of(c).is_some())
+        {
+            assert_eq!(c.room, placed.get(&c.hash).copied(), "{}", c.hash);
+        }
+    }
+}

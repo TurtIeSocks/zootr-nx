@@ -32,7 +32,10 @@ pub enum Probe {
 fn by_area(romfs: &Romfs, area: Option<&str>) -> Result<BTreeMap<String, Vec<ItemCheck>>> {
     let mut seen = HashSet::new();
     let mut out: BTreeMap<String, Vec<ItemCheck>> = BTreeMap::new();
-    for check in checks::scan(romfs)?.into_iter().chain(checks::all(romfs)?) {
+    for check in checks::scan(romfs)?
+        .into_iter()
+        .chain(crate::roster::all(romfs)?)
+    {
         if area.is_some_and(|a| !check.area.contains(a)) || !seen.insert(check.hash) {
             continue;
         }

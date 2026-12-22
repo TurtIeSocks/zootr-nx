@@ -10,7 +10,6 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{Playthrough, Runs};
-use crate::config::Config;
 
 /// The index's file, in the runs' folder.
 pub(super) const INDEX: &str = "index.json";
@@ -24,7 +23,7 @@ const FOLDER: &str = "playthroughs";
 
 /// The runs' folder, beside the config.
 pub fn dir() -> Result<PathBuf> {
-    Ok(Config::path()?.with_file_name(FOLDER))
+    Ok(crate::platform::config_file()?.with_file_name(FOLDER))
 }
 
 /// The runs' folder `dir` locked against every other process and

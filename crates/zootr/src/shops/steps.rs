@@ -12,10 +12,11 @@ use ounce_formats::Byml;
 use super::boards::{self, Board};
 use super::signs::{BLANK, dst, links, relink, settle, sign};
 use super::{Counts, Slot, dealt, sold};
+use crate::checks::copy_hash;
 use crate::checks::{Drop, hash_of};
 use crate::gamedata::{GameData, Op};
 use crate::settings::NewGame;
-use crate::shows::{and, by_name, copy_hash, copy_in, gate, not, or, steps, within};
+use crate::shows::{and, by_name, copy_in, gate, not, or, steps, within};
 use crate::standins::Tables;
 
 /// One stand-in on a check slot's shelf.

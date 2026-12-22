@@ -40,7 +40,7 @@ impl Dev {
     /// Whether the check of placement `hash` is marked in the running
     /// game, by the installed seed's GameData and its own spots.
     pub fn checked(&self, romfs: &Romfs, hash: u64) -> Result<Checked> {
-        let gd = GameData::installed(romfs)?;
+        let gd = crate::config::Config::game_data(romfs)?;
         Ok(self.checks(romfs, &gd, &[hash])?.remove(0))
     }
 }

@@ -10,8 +10,10 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
 use crate::checks;
-use crate::cutscenes::{lasting, played_flag, played_name, played_set, transition};
+use crate::cutscenes::{played_set, transition};
 use crate::events::Flows;
+use crate::events::lasting;
+use crate::flags::{played_flag, played_name};
 use crate::flows::{self, Rewrites, SET_BOOL};
 use crate::gamedata::GameData;
 use crate::known::{Name, field, flag, flow, scene};

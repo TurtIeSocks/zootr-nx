@@ -264,7 +264,7 @@ pub fn write(builder: &mut ModBuilder, cycled: &Cycled) -> Result<()> {
             .context("the slot's actors")?
             .as_array()?
             .to_vec();
-        let names = (actors.iter()).map(|a| a.as_map().ok().and_then(crate::ageless::name));
+        let names = (actors.iter()).map(|a| a.as_map().ok().and_then(crate::copies::row_name));
         ensure!(
             names.eq(slot.items.iter().map(|(n, _)| Some(n.get()))),
             "the {} slot changed",

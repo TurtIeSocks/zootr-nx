@@ -362,7 +362,7 @@ pub fn done_key(deed: Deed, done: Done) -> Result<String> {
     Ok(match done {
         Done::Step(step) => steps::saved(steps::quest(step)),
         Done::Bool => own()?.get().to_owned(),
-        Done::Played => crate::cutscenes::played_flag(own()?.get()),
+        Done::Played => crate::flags::played_flag(own()?.get()),
     })
 }
 

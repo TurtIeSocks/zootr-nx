@@ -18,7 +18,8 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3, relink};
 use ounce_romfs::Romfs;
 
-use crate::events::{self, Flows};
+use crate::events::Flows;
+use crate::flags::{PLAYED, played_flag, played_name};
 use crate::flows::{self, BANC_CHANGE, Rewrites};
 use crate::gamedata::GameData;
 use crate::known::{Name, field, flag, flow, map, scene};
@@ -102,45 +103,11 @@ const WORLD: (&Name, &Name) = (
 );
 
 pub(crate) const TRANSITION: &Name = flow::EVENT_TRANSITION;
-/// How Link's warps' action names start.
-pub(crate) const PLAYER_WARP: &str = "EventPlayerWarp";
 const SKIPPED: &Name = flow::EVENT_QUERY_IS_EVENT_SKIPED_MOST_RECENT;
-pub(crate) const PLAYED: &Name = flag::HAVE_PLAYED_EVENT;
-
-/// `name`'s played flag.
-pub(crate) fn played_flag(name: &str) -> String {
-    format!("{PLAYED}.{name}")
-}
-
-/// The name a played flag is for, the inverse of [`played_flag`].
-pub(crate) fn played_name(flag: &str) -> Option<&str> {
-    flag.strip_prefix(&**PLAYED)?.strip_prefix('.')
-}
-
 /// `name`'s played flag, set, as a new-game flag.
 pub fn played_set(name: &str) -> String {
     format!("{}=true", played_flag(name))
 }
-
-/// Actors whose `EventTrigger*` and `EventGet*` actions change the save.
-const STATE_ACTORS: [&Name; 3] = [
-    field::GAME_DATA_ACTOR,
-    field::POUCH_SYSTEM_ACTOR,
-    flow::EVENT_REQUEST_ACTOR,
-];
-/// Actions that move Link or change the world, by part of their name. NPCs,
-/// Navi and the camera warp too, but only into place for the shot.
-const MOVES: [&str; 5] = [
-    PLAYER_WARP,
-    "BancChange",
-    "Horse",
-    "EventGet",
-    "TimeElapsed",
-];
-/// Actions an object's own game runs inside a scene, by part of their
-/// name: the spinning pot spins, reads its face and drops its prize in its
-/// roulette and drop scenes. Skipped, a bomb left the game waiting on it.
-const GAME_ACTIONS: [&str; 1] = ["GoronLargePot"];
 
 /// Whether one of the skips above handles `name` by itself, which the cut of
 /// the other story scenes leaves alone.
@@ -160,21 +127,6 @@ pub(crate) fn owned(name: &str) -> bool {
     ]
     .iter()
     .any(|names| names.iter().any(|n| *n == name))
-}
-
-/// Anything a skip would lose: a save change, or Link or the world moving.
-pub(crate) fn changes(actor: &str, action: &str) -> bool {
-    let trigger = action.starts_with("EventTrigger") || action.starts_with("EventGet");
-    (STATE_ACTORS.iter().any(|a| *a == actor) && trigger)
-        || MOVES.iter().any(|m| action.contains(m))
-        || GAME_ACTIONS.iter().any(|g| action.contains(g))
-        || events::saves(actor, action)
-}
-
-/// What `changes` counts, less Link's warps, which only pose him for a
-/// shot when whatever runs next places him anyway.
-pub(crate) fn lasting(actor: &str, action: &str) -> bool {
-    changes(actor, action) && !action.starts_with(PLAYER_WARP)
 }
 
 /// The skip of the area a cutscene is in, by its name.

@@ -622,7 +622,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut checks = crate::checks::all(&romfs).unwrap();
+        let mut checks = crate::roster::all(&romfs).unwrap();
         checks.extend(crate::pickups::LOOSE_KEYS.checks(&romfs).unwrap());
         let mut seen = std::collections::HashSet::new();
         let mut counts = [0u32; 8];

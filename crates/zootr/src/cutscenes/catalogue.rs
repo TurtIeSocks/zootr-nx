@@ -8,6 +8,7 @@ use ounce_formats::EventKind;
 use ounce_romfs::Romfs;
 
 use super::*;
+use crate::events::changes;
 use crate::known::actor;
 use crate::per_dump::PerDump;
 

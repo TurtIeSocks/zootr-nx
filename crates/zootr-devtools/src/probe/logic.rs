@@ -159,7 +159,7 @@ pub(super) fn gates(
 
 pub(super) fn pouch(romfs: &Romfs, slot: &str, all: bool) -> Result<()> {
     let gd = GameData::load(romfs)?;
-    let save = crate::savefile::load(&crate::savefile::path(slot)?)?;
+    let save = crate::savefile::load(&crate::config::Config::save_file(slot)?)?;
     let names = actor_names(romfs)?;
     let value = |hash: u32| {
         save.get(hash)
@@ -256,7 +256,7 @@ pub(super) fn entrances(
     // Nothing shuffled rolls the vanilla layout: what `--why` reads as a
     // baseline.
     anyhow::ensure!(why || shuffle.any(), "no entrances shuffle");
-    let checks = crate::checks::dealt(romfs, &new_game)?;
+    let checks = crate::roster::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
     let start = crate::fill::start(&new_game);
     let mut data = crate::logic::Data::read(romfs, &checks)?;
@@ -348,7 +348,7 @@ pub(super) fn spheres(
     use std::collections::BTreeMap;
     base.lay(Settings::spelled(settings.iter().cloned()));
     let new_game = crate::settings::NewGame::from_settings(&base, &[])?;
-    let checks = crate::checks::dealt(romfs, &new_game)?;
+    let checks = crate::roster::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
     let ctx = crate::rules::Ctx::new(&new_game);
     let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
@@ -439,7 +439,7 @@ pub(super) fn seeds(
         println!("no fill runs: logic is off, so a seed places items without one");
         return Ok(());
     }
-    let checks = crate::checks::dealt(romfs, &new_game)?;
+    let checks = crate::roster::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
     let ctx = crate::rules::Ctx::new(&new_game);
     let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
@@ -497,7 +497,7 @@ pub(super) fn checks(
     use crate::generate::Spot;
     use crate::settings::NewGame;
     let new_game = NewGame::from_settings(&Settings::spelled(settings.iter().cloned()), &[])?;
-    let all = crate::checks::dealt(romfs, &new_game)?;
+    let all = crate::roster::dealt(romfs, &new_game)?;
     let fixed = crate::shuffle::Fixed::new();
     let deal = crate::shuffle::deal(&all, &fixed, &new_game)?;
     let book = crate::rules::Book::load()?;

@@ -20,7 +20,6 @@ use anyhow::{Context, Result};
 use serde_json::Value;
 
 use super::Brief;
-use crate::config::Config;
 use crate::generate::{Report, Spot};
 
 /// A report file this new may belong to a seed another process is still
@@ -32,7 +31,7 @@ const LEVEL: i32 = 3;
 
 /// The history's folder, beside the config.
 pub(super) fn dir() -> Result<PathBuf> {
-    Ok(Config::path()?.with_file_name("history"))
+    Ok(crate::platform::config_file()?.with_file_name("history"))
 }
 
 pub(super) fn index(dir: &Path) -> PathBuf {

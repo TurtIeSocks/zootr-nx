@@ -30,12 +30,12 @@ use super::judge::Judge;
 use super::night::{self, Live, Night, Round, append};
 use super::verdict::Verdict;
 use crate::dev::{self, Place};
-use crate::generate::{self, Extras};
+use crate::generate::Extras;
 use crate::names::slug;
 use crate::play::Input;
 use crate::rules::vocab::Item;
 use crate::settings::{DungeonKeys, IceTraps, NewGame, Setting, Settings};
-use crate::{checks, narrowing, starting};
+use crate::{narrowing, starting};
 
 /// What a gauntlet runs, and how it fails.
 #[derive(Debug)]
@@ -123,7 +123,9 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         if g.run.tours() && rounds.is_empty() {
             rounds.push(vec![]);
         }
-        let seed = g.seed.unwrap_or_else(|| generate::time_seed() % 1_000_000);
+        let seed = g
+            .seed
+            .unwrap_or_else(|| crate::rng::time_seed() % 1_000_000);
         eprintln!(
             "gauntlet {:?}: {} cells in {} rounds, seed {seed}",
             g.run,
@@ -589,7 +591,7 @@ fn refusals(romfs: &Romfs, settings: &Settings, cells: &[Cell]) -> Result<Vec<(C
 /// Why the shuffle refuses each of `pins`, `None` for one it takes.
 fn refused(romfs: &Romfs, settings: &Settings, pins: &[Pin]) -> Result<Vec<Option<String>>> {
     let new_game = NewGame::from_settings(settings, &[])?;
-    let dealt = checks::dealt(romfs, &new_game)?;
+    let dealt = crate::roster::dealt(romfs, &new_game)?;
     let why = |&(holder, kind): &Pin| {
         let item = ITEMS[kind].item();
         match dealt.iter().find(|check| check.hash == holder) {

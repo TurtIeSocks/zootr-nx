@@ -57,6 +57,17 @@ pub(crate) enum Folder {
     Cache,
 }
 
+/// Overrides where `config.json` lives, for tests and portable setups.
+const CONFIG: &str = "ZOOTR_CONFIG";
+
+/// The config file. What zootr keeps for a user goes beside it.
+pub fn config_file() -> Result<PathBuf> {
+    if let Some(p) = std::env::var_os(CONFIG) {
+        return Ok(p.into());
+    }
+    Ok(user_dir(Folder::Config, CONFIG)?.join("config.json"))
+}
+
 /// zootr's `folder` for this OS and user. `env` is the override to suggest
 /// when it can't be found.
 pub(crate) fn user_dir(folder: Folder, env: &str) -> Result<PathBuf> {

@@ -137,7 +137,7 @@ pub(super) fn shuffle(game: &Path, args: Shuffle) -> Result<()> {
         !(args.install.hand && args.again > 0),
         "--hand hands over one seed: leave --again off"
     );
-    let first = args.asked.seed.unwrap_or_else(generate::time_seed);
+    let first = args.asked.seed.unwrap_or_else(zootr::rng::time_seed);
     for seed in first..=first.saturating_add(args.again) {
         let extras = args.asked.styled(seed)?;
         install(

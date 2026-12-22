@@ -537,7 +537,7 @@ mod tests {
                 freestanding,
                 ..NewGame::default()
             };
-            let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             checks.iter().any(|c| c.hash == HASH)
         };
         assert!(dealt(true));

@@ -272,7 +272,7 @@ mod tests {
         let rows = crate::ageless::rows(&mut root).unwrap();
         let names: Vec<_> = rows
             .iter()
-            .filter_map(|r| crate::ageless::name(r))
+            .filter_map(|r| crate::copies::row_name(r))
             .collect();
         let at = names.iter().position(|n| *n == NAME).unwrap();
         assert_eq!(names[at - 1], LIKE.get());

@@ -138,7 +138,7 @@ mod tests {
         assert_eq!(asks(&flow, &song).len(), 4);
         until_taught(&mut flow, scene::MELODY_GET_STORM, item::MELODY_STORM_SONG).unwrap();
         let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
-        let played = crate::cutscenes::played_flag(scene::MELODY_GET_STORM);
+        let played = crate::flags::played_flag(scene::MELODY_GET_STORM);
         // His talk keeps asking for the song; only the questions that decide
         // whether his scene plays ask its played flag now.
         let gates = asks(&flow, &played);
@@ -172,7 +172,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let played = crate::cutscenes::played_flag(scene::MELODY_GET_STORM);
+        let played = crate::flags::played_flag(scene::MELODY_GET_STORM);
         let asks_scene = |rewrites: &Rewrites| -> usize {
             let man = flows::current(&romfs, rewrites, MAN).unwrap();
             flows::render(&man)

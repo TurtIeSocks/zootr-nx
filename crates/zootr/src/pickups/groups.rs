@@ -13,9 +13,10 @@ use std::collections::BTreeSet;
 use anyhow::Result;
 use ounce_formats::Byml;
 
+use crate::checks::copy_hash;
 use crate::checks::{self, GYAML, hash_of, str_field};
 use crate::known::{actor, field};
-use crate::shows::{copy_hash, copy_in};
+use crate::shows::copy_in;
 
 const HASH: &str = "Hash";
 pub(super) const REFERENCES: &str = "References";

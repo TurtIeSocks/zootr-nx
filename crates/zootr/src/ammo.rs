@@ -352,7 +352,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut checks = crate::checks::all(&romfs).unwrap();
+        let mut checks = crate::roster::all(&romfs).unwrap();
         checks.extend(crate::pickups::every(&romfs).unwrap());
         let mut held: Vec<_> = checks.iter().map(|c| c.item.as_str()).collect();
         held.sort();

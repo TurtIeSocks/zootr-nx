@@ -28,7 +28,7 @@ pub fn place(root: &mut Byml, signs: &[Sign]) -> Result<usize> {
         let gated = actor.as_map()?.contains_key("Presence");
         if !gated {
             let mut copy = actor.clone();
-            crate::shows::rehash(&mut copy, twin(sign))?;
+            crate::checks::rehash(&mut copy, twin(sign))?;
             checks::gate_eager(&mut copy, &sign.flag(), false)?;
             twins.push(copy);
             checks::gate(actor, &sign.flag(), true)?;

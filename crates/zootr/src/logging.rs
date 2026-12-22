@@ -9,8 +9,6 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use log::{LevelFilter, Log, Metadata, Record};
 
-use crate::config::Config;
-
 /// Whether a line from `meta` is zootr's own and at `max` or above.
 pub fn ours(meta: &Metadata, max: LevelFilter) -> bool {
     meta.level() <= max && meta.target().starts_with("zootr")
@@ -49,7 +47,7 @@ const KEEP: usize = 20;
 
 /// Where session logs go, next to the config file.
 pub fn logs() -> Result<PathBuf> {
-    Ok(Config::path()?.with_file_name("logs"))
+    Ok(crate::platform::config_file()?.with_file_name("logs"))
 }
 
 /// A new `<kind>-<time>.log` in `dir`, keeping the [`KEEP`] newest of its

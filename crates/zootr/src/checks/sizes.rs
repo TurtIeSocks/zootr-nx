@@ -1,9 +1,12 @@
 //! Chest sizes: each chest family's small, big and boss key actors.
 
+use std::borrow::Cow;
+
 use anyhow::Result;
 use ounce_formats::Byml;
 
 use super::{DROP_ACTOR, DYNAMIC, GYAML, actors_mut, str_field};
+use crate::copies::letter_of;
 use crate::known::{Name, actor};
 
 /// Each chest family by size ([`Size`] order), the `_NoBake` one apart.
@@ -20,6 +23,18 @@ const FAMILIES: [[&Name; 3]; 2] = [
         actor::OBJ_T_BOX_A_03_NO_BAKE,
     ],
 ];
+/// The chests our own copies are made of, one for each look
+/// (`chest_looks`). The boss key chest keeps the look it has.
+pub const LOOKED: [&Name; 4] = [
+    actor::OBJ_T_BOX_A_01,
+    actor::OBJ_T_BOX_A_01_NO_BAKE,
+    actor::OBJ_T_BOX_A_02,
+    actor::OBJ_T_BOX_A_02_NO_BAKE,
+];
+/// The class letter each look's copies take: gold, skull and heart, then
+/// each dungeon's keys.
+pub const LOOKS: [char; 12] = ['G', 'S', 'H', 'B', 'C', 'D', 'E', 'F', 'J', 'K', 'L', 'M'];
+
 /// A chest's size, as its actor shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Size {
@@ -38,9 +53,19 @@ pub fn plain(size: Size) -> &'static Name {
     FAMILIES[0][size as usize]
 }
 
+/// The chest a look's copy `name` copies, or `name` itself when it isn't
+/// one. Whatever reads a chest's size or kind reads it through this.
+pub fn host(name: &str) -> Cow<'_, str> {
+    let copies = |h: &&&Name| letter_of(name, h).is_some_and(|l| LOOKS.contains(&l));
+    match LOOKED.iter().find(copies) {
+        Some(h) => Cow::Owned(h.to_string()),
+        None => Cow::Borrowed(name),
+    }
+}
+
 /// Chest `gyaml`'s family and size, when it comes in more than one size.
 fn family_of(gyaml: &str) -> Option<(usize, Size)> {
-    let gyaml = &*crate::chest_looks::host(gyaml);
+    let gyaml = &*host(gyaml);
     FAMILIES.iter().enumerate().find_map(|(f, family)| {
         let at = family.iter().position(|g| *g == gyaml)?;
         Some((f, Size::ALL[at]))

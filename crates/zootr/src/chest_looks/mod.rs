@@ -1,6 +1,6 @@
 //! Chest Looks Match Contents: a chest's look says what it holds. A look
 //! is a copy of the chest actor, its class part `A` made the look's letter
-//! ([`crate::marks::lettered`]), showing a copy of the chest's model whose
+//! ([`crate::copies::lettered`]), showing a copy of the chest's model whose
 //! albedo is painted from the dump each seed: the metal (where the model's
 //! metal map says) gold or a key's dungeon color, or the wood stained.
 //! Every seed writes the same copies, and only chests whose contents have
@@ -11,7 +11,6 @@ mod files;
 
 pub use files::FILES;
 
-use std::borrow::Cow;
 use std::ops::Range;
 
 use anyhow::{Context, Result};
@@ -20,14 +19,16 @@ use ounce_formats::{materials, redraw, rename, textures_named, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML};
+use crate::checks::{LOOKED, LOOKS};
 use crate::colors::paint::Color;
+use crate::copies::lettered;
 use crate::copies::pointed_at;
 use crate::foreign::Owner;
 use crate::key_tints::{self, KEY_DUNGEONS};
 use crate::keys;
 use crate::known::{Name, actor, field, item, texture};
 use crate::marks::paint::{Canvas, GOLD, sample};
-use crate::marks::{letter_of, lettered, texture_file};
+use crate::marks::texture_file;
 use crate::model::model_file;
 use crate::rsdb::Tags;
 use crate::settings::NewGame;
@@ -49,8 +50,7 @@ pub enum Look {
     Heart,
 }
 
-/// Each key dungeon's letter, in [`KEY_DUNGEONS`] order.
-const KEY_LETTERS: [char; KEY_DUNGEONS] = ['B', 'C', 'D', 'E', 'F', 'J', 'K', 'L', 'M'];
+const _: () = assert!(LOOKS.len() == 3 + KEY_DUNGEONS);
 
 /// The skull look's stain and the heart look's tint, lifted by each
 /// texel's brightness so the grain stays.
@@ -70,10 +70,10 @@ enum Part {
 impl Look {
     fn letter(self) -> char {
         match self {
-            Look::Gold => 'G',
-            Look::Skull => 'S',
-            Look::Heart => 'H',
-            Look::Key(n) => KEY_LETTERS[n - 1],
+            Look::Gold => LOOKS[0],
+            Look::Skull => LOOKS[1],
+            Look::Heart => LOOKS[2],
+            Look::Key(n) => LOOKS[2 + n],
         }
     }
 
@@ -212,26 +212,15 @@ const MODELS: [Model; 2] = [
 /// Each chest that takes a look, and its model in [`MODELS`]. The boss key
 /// chest has a model of its own, and keeps it.
 const HOSTS: [(&Name, usize); 4] = [
-    (actor::OBJ_T_BOX_A_01, 0),
-    (actor::OBJ_T_BOX_A_01_NO_BAKE, 0),
-    (actor::OBJ_T_BOX_A_02, 1),
-    (actor::OBJ_T_BOX_A_02_NO_BAKE, 1),
+    (LOOKED[0], 0),
+    (LOOKED[1], 0),
+    (LOOKED[2], 1),
+    (LOOKED[3], 1),
 ];
 
 /// `name`'s copy for `look`.
 fn copy(name: &str, look: Look) -> Result<String> {
     lettered(name, look.letter()).with_context(|| format!("{name} has no class part"))
-}
-
-/// The chest a look's copy `name` copies, or `name` itself when it isn't
-/// one. Whatever reads a chest's size or kind reads it through this.
-pub fn host(name: &str) -> Cow<'_, str> {
-    let looks = |l: char| Look::all().any(|look| look.letter() == l);
-    let copies = |h: &&&Name| letter_of(name, h).is_some_and(looks);
-    match HOSTS.iter().map(|(h, _)| h).find(copies) {
-        Some(h) => Cow::Owned(h.to_string()),
-        None => Cow::Borrowed(name),
-    }
 }
 
 /// The look of a chest holding `item` in `new_game`'s seed, in map `rel`,
@@ -504,13 +493,16 @@ mod tests {
             for look in Look::all() {
                 let copy = copy(h, look).unwrap();
                 assert_eq!(copy.len(), h.len(), "{copy}");
-                assert_eq!(host(&copy), h.get(), "{copy}");
+                assert_eq!(checks::host(&copy), h.get(), "{copy}");
             }
-            assert_eq!(host(h), h.get(), "a host is its own");
-            let marked = crate::marks::lettered(h, 'Z').unwrap();
-            assert_eq!(host(&marked), marked, "no look is lettered Z");
+            assert_eq!(checks::host(h), h.get(), "a host is its own");
+            let marked = crate::copies::lettered(h, 'Z').unwrap();
+            assert_eq!(checks::host(&marked), marked, "no look is lettered Z");
         }
-        assert_eq!(host(actor::OBJ_T_BOX_A_03), actor::OBJ_T_BOX_A_03.get());
+        assert_eq!(
+            checks::host(actor::OBJ_T_BOX_A_03),
+            actor::OBJ_T_BOX_A_03.get()
+        );
     }
 
     #[test]
