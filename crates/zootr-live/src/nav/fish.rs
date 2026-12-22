@@ -30,6 +30,9 @@ const SHORE: [[f32; 3]; 5] = [
     [-66.0, 137.0, 527.0],
     [-86.0, 137.0, 527.0],
 ];
+/// The pond's start spot, a few steps from the fishman at either age:
+/// from the docks there's no walk to him.
+const DESK: [f32; 3] = [-97.6, 134.1, 489.7];
 /// How far out a cast is best begun from: a far cast goes about 15 m.
 const CAST_FROM: f32 = 12.0;
 /// How long a fish stays on the lure before the strike: long enough that
@@ -301,9 +304,9 @@ fn cast<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, at: [f32; 3]) -> Resul
     Ok(())
 }
 
-/// Rent the rod from the fishman of Link's age. He's looked up in the
-/// map, since from the far shore he isn't loaded. His talk stops on a
-/// choice, "Let's fish!" first: A until the fee is paid.
+/// Rent the rod from the fishman of Link's age, from [`DESK`]. He's
+/// looked up in the map, since from the far shore he isn't loaded. His
+/// talk stops on a choice, "Let's fish!" first: A until the fee is paid.
 fn rent<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
@@ -322,7 +325,10 @@ fn rent<M: Memory, I: Input>(
     let purse = live::hash(flag::PLAYER_STATUS_CURRENT_RUPEE.get())?;
     let rupees = || live::value(dev.game(), dev.global(), purse);
     let was = rupees()?;
-    act::used_in(dev, input, &level, man, None)?;
+    calm(dev, input, |_| dev.warp(DESK))?;
+    sleep(Duration::from_millis(1500));
+    let used = act::used_in(dev, input, &level, man, None)?;
+    anyhow::ensure!(used.reached, "Link didn't reach the fishman: {}", used.went);
     let start = Instant::now();
     while rupees()? == was {
         anyhow::ensure!(start.elapsed() < EVENT, "the fishman's talk took no fee");
