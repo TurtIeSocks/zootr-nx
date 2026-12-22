@@ -54,6 +54,13 @@ const fn house(at: [f32; 3], way: [f32; 2], out: f32, room: f32) -> Doorway {
     }
 }
 
+impl Interior {
+    /// The middle of its main doorway.
+    pub fn at(&self) -> [f32; 3] {
+        self.doorway.at
+    }
+}
+
 /// How far to a door's other side [`BEFORE`] reaches, from its nearest.
 const STANDS: [f32; 2] = [0.4, 2.4];
 
@@ -146,13 +153,13 @@ pub const INTERIORS: [Interior; 29] = [
         "sarias-house",
         "Saria's House",
         map::KOKIRI_FOREST_CHILD,
-        house([-73.677, 117.147, -15.051], [-0.9656, -0.2601], -0.1, 0.01),
+        house([-9.869, 111.733, 13.056], [0.0, 1.0], -0.05, 0.14),
     ),
     room(
         "know-it-all-brothers-house",
         "House of the Know-It-All Brothers",
         map::KOKIRI_FOREST_CHILD,
-        house([-9.869, 111.733, 13.056], [0.0, 1.0], -0.05, 0.14),
+        house([-73.677, 117.147, -15.051], [-0.9656, -0.2601], -0.1, 0.01),
     ),
     room(
         "twins-house",
@@ -408,7 +415,7 @@ fn made(way: Role, block: &Block) -> Result<Vec<Way<'static>>> {
 }
 
 /// Whether room `i` is in map `node`.
-fn in_map(i: usize, node: &str) -> bool {
+pub fn in_map(i: usize, node: &str) -> bool {
     let (_, eras) = node_of(node);
     INTERIORS[i].only.is_none_or(|era| eras.contains(&era))
 }

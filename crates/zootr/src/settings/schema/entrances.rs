@@ -40,7 +40,7 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
             Setting::ShuffleInteriorEntrances,
             place::ENTRANCES,
             "Interior Entrances",
-            "Each house and shop door leads into another room, and the room's way out leads back out that door. Logic doesn't follow them yet",
+            "Each house and shop door leads into another room, and the room's way out leads back out that door. A locked door keeps its lock and a shop its hours, whatever is behind it",
         )),
         experimental(toggle(
             Setting::ShuffleGrottoEntrances,

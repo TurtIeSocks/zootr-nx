@@ -480,3 +480,99 @@ needs = "break-rock"
 via = "walk"
 why = "walk, 21 edges; Lift Rock A 01 8931631613049749371: break-rock; Lift Rock A 01 15732862253800965646: break-rock"
 guess = true
+
+[[link]]
+from = "c"
+to = "ak"
+needs = "always"
+via = "door"
+why = "door 4596472621437963436, 7293327904430987967"
+guess = true
+
+[[link]]
+from = "c"
+to = "al"
+needs = "always"
+via = "door"
+why = "door 13110787887302112811, 8585408856009283687"
+guess = true
+
+[[link]]
+from = "c"
+to = "am"
+needs = "always"
+via = "door"
+why = "door 17836626771118606706, 5804775346851610730"
+guess = true
+
+[[link]]
+from = "c"
+to = "an"
+needs = "always"
+via = "door"
+why = "door 10439327091125911943, 964374030105247784"
+guess = true
+
+[[link]]
+from = "c"
+to = "ao"
+needs = "always"
+via = "door"
+why = "door 15342162657346061647, 8383175772391263414"
+guess = true
+
+[[link]]
+from = "c"
+to = "ap"
+needs = "always"
+via = "door"
+why = "door 17607753051924074947, 3720226228232543486"
+guess = true
+
+[[link]]
+from = "ak"
+to = "c"
+needs = "always"
+via = "door"
+why = "door 4596472621437963436, 7293327904430987967"
+guess = true
+
+[[link]]
+from = "al"
+to = "c"
+needs = "always"
+via = "door"
+why = "door 13110787887302112811, 8585408856009283687"
+guess = true
+
+[[link]]
+from = "am"
+to = "c"
+needs = "always"
+via = "door"
+why = "door 17836626771118606706, 5804775346851610730"
+guess = true
+
+[[link]]
+from = "an"
+to = "c"
+needs = "always"
+via = "door"
+why = "door 10439327091125911943, 964374030105247784"
+guess = true
+
+[[link]]
+from = "ao"
+to = "c"
+needs = "always"
+via = "door"
+why = "door 15342162657346061647, 8383175772391263414"
+guess = true
+
+[[link]]
+from = "ap"
+to = "c"
+needs = "always"
+via = "door"
+why = "door 17607753051924074947, 3720226228232543486"
+guess = true

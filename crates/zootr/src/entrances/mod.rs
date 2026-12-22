@@ -200,7 +200,7 @@ pub fn pool(mode: DungeonEntrances) -> std::ops::Range<usize> {
 }
 
 /// What a door is to the dungeon shuffle.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Role {
     /// The world side of a dungeon's front door.
     Into(usize),

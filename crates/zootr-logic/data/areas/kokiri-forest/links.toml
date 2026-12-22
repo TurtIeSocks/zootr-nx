@@ -1,0 +1,8 @@
+# The houses a hand rule stands in: each is its part in the maps' room files.
+[[region]]
+name = "inside-links-house"
+map = "kokiri-forest"
+
+[[region]]
+name = "inside-kokiri-shop"
+map = "kokiri-forest"
