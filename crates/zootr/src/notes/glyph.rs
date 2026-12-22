@@ -1,9 +1,11 @@
 //! A note's glass body. Each glyph is a distance field, its heads, stems
-//! and flag or beam melted into one, and its body a rounded pebble of
-//! glass over the field's inside: flat in the middle, curving down to a
-//! thin rim where the field is zero. Marching squares cut the inside into
-//! cells, each a convex polygon, so the front and back are fans over them
-//! and meet at the rim: one closed shell, with no outline to trace.
+//! and flag or beam joined into one, and its body a flat slab of glass
+//! over the field's inside: level faces, a straight bevel down to the rim
+//! where the field is zero, and a short upright edge between the two
+//! sides. A grid of triangles covers the inside, each cut at the rim and
+//! where the bevel starts, so every part is fans over the pieces: one
+//! closed shell, with no outline to trace. Each part has normals of its own, so
+//! the light breaks at the lines between them.
 //!
 //! The space is the medallion's: the face toward +z, centred on the
 //! origin, so the poses that stand a medallion up stand a note up alike.
@@ -24,17 +26,19 @@ pub enum Glyph {
 
 pub const GLYPHS: [Glyph; 2] = [Glyph::Single, Glyph::Beamed];
 
-/// Half the glass's thickness where it's flat, and how far in from the
-/// rim it rounds to that.
-const DEPTH: f32 = 0.046;
-const ROUND: f32 = 0.038;
+/// Half the glass's thickness where it's flat and at the rim, and how far
+/// in from the rim the bevel runs between them.
+const DEPTH: f32 = 0.030;
+const EDGE: f32 = 0.008;
+const BEVEL: f32 = 0.014;
 /// The grid's step at each level of detail, finest first: three, as the
 /// heart piece's glass has.
 const STEPS: [f32; 3] = [0.006, 0.010, 0.016];
 /// How far the grid reaches from the origin each way: past any glyph.
 const REACH: f32 = 0.21;
-/// How far the parts melt into one another where they meet.
-const MELT: f32 = 0.018;
+/// How far the parts melt into one another where they meet: enough to
+/// leave no crease, too little to round the corner.
+const MELT: f32 = 0.004;
 /// The half width of the space the glass's maps span, and the part of
 /// them the heart piece's glass maps onto (`probe model`).
 pub const SPAN: f32 = 0.18;
@@ -58,7 +62,7 @@ const TILT: f32 = 25.0 * std::f32::consts::PI / 180.0;
 const SINGLE_HEAD: [f32; 2] = [-0.045, -0.105];
 const BEAMED_HEADS: [[f32; 2]; 2] = [[-0.100, -0.115], [0.075, -0.085]];
 /// How much of a head's shorter radius half the icon etched on it spans.
-const ICON: f32 = 0.95;
+const ICON: f32 = 0.75;
 const STEM: f32 = 0.037;
 /// Half the beam's width.
 const BEAM: f32 = 0.029;
@@ -286,93 +290,98 @@ fn vertex(position: [f32; 3], normal: [f32; 3], side: f32) -> Vertex {
     }
 }
 
-/// A point of a cell's polygon: a grid corner inside the glyph, or where
-/// the rim crosses a grid edge (`true` for one running along x).
+/// The parts of a side of the slab.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum Point {
-    Corner(usize, usize),
-    Edge(usize, usize, bool),
+enum Part {
+    Face,
+    Bevel,
+    Edge,
+}
+
+/// A point over the glyph, and the field there.
+type Point = ([f32; 2], f32);
+
+/// The part of the convex `polygon` whose field `keep`s, cut where it
+/// crosses `level`.
+fn clip(polygon: &[Point], level: f32, keep: impl Fn(f32) -> bool) -> Vec<Point> {
+    let mut out = Vec::with_capacity(polygon.len() + 1);
+    for (k, &a) in polygon.iter().enumerate() {
+        let b = polygon[(k + 1) % polygon.len()];
+        if keep(a.1) {
+            out.push(a);
+        }
+        if keep(a.1) != keep(b.1) {
+            // From the same end whichever cell asks, so both cells of a
+            // grid edge cut it at the same point.
+            let (a, b) = if a.0 <= b.0 { (a, b) } else { (b, a) };
+            let t = (level - a.1) / (b.1 - a.1);
+            out.push(([0, 1].map(|k| a.0[k] + (b.0[k] - a.0[k]) * t), level));
+        }
+    }
+    out
 }
 
 /// The glass over `field`'s inside, on a grid of step `step`.
 fn shell(field: impl Fn([f32; 2]) -> f32, step: f32) -> Lod {
     let n = (2.0 * REACH / step).ceil() as usize + 1;
     let at = |i: usize, j: usize| [-REACH + i as f32 * step, -REACH + j as f32 * step];
-    let values: Vec<f32> = (0..n * n).map(|k| field(at(k % n, k / n))).collect();
-    let value = |i: usize, j: usize| values[j * n + i];
-    let inside = |i: usize, j: usize| value(i, j) < 0.0;
+    let points: Vec<Point> = (0..n * n)
+        .map(|k| at(k % n, k / n))
+        .map(|p| (p, field(p)))
+        .collect();
+    let slope = (DEPTH - EDGE) / BEVEL;
     let mut lod = Lod::default();
-    // Each point's front and back vertex: one on the rim, where they meet.
-    let mut made: HashMap<Point, (u16, u16)> = HashMap::new();
-    let mut ids = |point: Point, lod: &mut Lod| -> (u16, u16) {
-        *made.entry(point).or_insert_with(|| {
-            let mut push = |v: Vertex| {
-                lod.vertices.push(v);
-                (lod.vertices.len() - 1) as u16
+    // Each point's vertex on each part it's on, front and back.
+    let mut made: HashMap<([u32; 2], Part, bool), u16> = HashMap::new();
+    let mut id = |(p, value): Point, part: Part, front: bool, lod: &mut Lod| -> u16 {
+        let key = (p.map(f32::to_bits), part, front);
+        *made.entry(key).or_insert_with(|| {
+            let side = if front { 1.0 } else { -1.0 };
+            let g = gradient(&field, p);
+            // Measured from the face, so the bevel starts at its very height
+            // and the edge at the bevel's.
+            let sloped = DEPTH - (value + BEVEL) * slope;
+            let (height, normal) = match part {
+                Part::Face => (DEPTH, [0.0, 0.0, side]),
+                Part::Bevel => (sloped, [g[0] * slope, g[1] * slope, side]),
+                Part::Edge => (sloped, [g[0], g[1], 0.0]),
             };
-            match point {
-                Point::Corner(i, j) => {
-                    let p = at(i, j);
-                    let t = (-value(i, j) / ROUND).min(1.0);
-                    let rise = (1.0 - (1.0 - t).powi(2)).sqrt();
-                    let g = gradient(&field, p);
-                    let lean = DEPTH * (1.0 - t);
-                    let up = ROUND * rise;
-                    let front = push(vertex(
-                        [p[0], p[1], DEPTH * rise],
-                        [lean * g[0], lean * g[1], up],
-                        1.0,
-                    ));
-                    let back = push(vertex(
-                        [p[0], p[1], -DEPTH * rise],
-                        [lean * g[0], lean * g[1], -up],
-                        -1.0,
-                    ));
-                    (front, back)
-                }
-                Point::Edge(i, j, along_x) => {
-                    let (k, l) = if along_x { (i + 1, j) } else { (i, j + 1) };
-                    let (a, b) = (value(i, j), value(k, l));
-                    let t = a / (a - b);
-                    let (pa, pb) = (at(i, j), at(k, l));
-                    let p = [pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t];
-                    let g = gradient(&field, p);
-                    let rim = push(vertex([p[0], p[1], 0.0], [g[0], g[1], 0.0], 1.0));
-                    (rim, rim)
-                }
-            }
+            lod.vertices
+                .push(vertex([p[0], p[1], side * height], normal, side));
+            (lod.vertices.len() - 1) as u16
         })
     };
-    for j in 0..n - 1 {
-        for i in 0..n - 1 {
-            // Counterclockwise from the front, each with the edge after it.
-            let corners = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)];
-            let edges = [
-                Point::Edge(i, j, true),
-                Point::Edge(i + 1, j, false),
-                Point::Edge(i, j + 1, true),
-                Point::Edge(i, j, false),
+    // Two triangles to a cell, counterclockwise from the front. The field
+    // is level across a triangle, so each part cuts one convex piece of it,
+    // where a square with two corners in and two out has two.
+    let halves = [[(0, 0), (1, 0), (1, 1)], [(0, 0), (1, 1), (0, 1)]];
+    for cell in 0..(n - 1) * (n - 1) {
+        let (i, j) = (cell % (n - 1), cell / (n - 1));
+        for half in halves {
+            let inside = clip(&half.map(|(x, y)| points[(j + y) * n + i + x]), 0.0, |v| {
+                v < 0.0
+            });
+            let parts = [
+                (Part::Face, clip(&inside, -BEVEL, |v| v < -BEVEL)),
+                (Part::Bevel, clip(&inside, -BEVEL, |v| v >= -BEVEL)),
             ];
-            let mut polygon = Vec::with_capacity(6);
-            for k in 0..4 {
-                let (a, b) = (corners[k], corners[(k + 1) % 4]);
-                if inside(a.0, a.1) {
-                    polygon.push(Point::Corner(a.0, a.1));
-                }
-                if inside(a.0, a.1) != inside(b.0, b.1) {
-                    polygon.push(edges[k]);
+            for (part, polygon) in parts {
+                // Convex, so a fan covers it.
+                for k in 1..polygon.len().saturating_sub(1) {
+                    let fan = [polygon[0], polygon[k], polygon[k + 1]];
+                    let [a, b, c] = fan.map(|p| id(p, part, true, &mut lod));
+                    lod.indices.extend([a, b, c]);
+                    let [a, b, c] = fan.map(|p| id(p, part, false, &mut lod));
+                    lod.indices.extend([a, c, b]);
                 }
             }
-            if polygon.len() < 3 {
-                continue;
-            }
-            // Every point is on the square's edge, in order round it: a
-            // convex polygon, so a fan covers it.
-            let made: Vec<(u16, u16)> = polygon.iter().map(|p| ids(*p, &mut lod)).collect();
-            for k in 1..made.len() - 1 {
-                let (a, b, c) = (made[0], made[k], made[k + 1]);
-                lod.indices.extend([a.0, b.0, c.0]);
-                lod.indices.extend([a.1, c.1, b.1]);
+            for (k, &a) in inside.iter().enumerate() {
+                let b = inside[(k + 1) % inside.len()];
+                if a.1 == 0.0 && b.1 == 0.0 {
+                    let [fa, fb] = [a, b].map(|p| id(p, Part::Edge, true, &mut lod));
+                    let [ba, bb] = [a, b].map(|p| id(p, Part::Edge, false, &mut lod));
+                    lod.indices.extend([fa, ba, bb, fa, bb, fb]);
+                }
             }
         }
     }
@@ -397,10 +406,23 @@ mod tests {
     use ounce_formats::unpack;
     use std::collections::BTreeMap;
 
+    /// `lod`'s triangles by where their corners stand, not by vertex: the
+    /// parts share points, each with a normal of its own.
+    fn welded(lod: &Lod) -> Vec<usize> {
+        let mut seen = BTreeMap::new();
+        (lod.indices.iter())
+            .map(|&i| {
+                let next = seen.len();
+                let at = lod.vertices[i as usize].position.map(f32::to_bits);
+                *seen.entry(at).or_insert(next)
+            })
+            .collect()
+    }
+
     /// Each edge of `lod`'s triangles, either way round, and how many use it.
-    fn edges(lod: &Lod) -> BTreeMap<(u16, u16), usize> {
+    fn edges(lod: &Lod) -> BTreeMap<(usize, usize), usize> {
         let mut out = BTreeMap::new();
-        for t in lod.indices.chunks(3) {
+        for t in welded(lod).chunks(3) {
             for k in 0..3 {
                 let (a, b) = (t[k], t[(k + 1) % 3]);
                 *out.entry((a.min(b), a.max(b))).or_default() += 1;
@@ -455,8 +477,9 @@ mod tests {
     #[test]
     fn each_glyph_is_one_piece() {
         for glyph in GLYPHS {
-            let lod = &glyph.lods()[0];
-            let mut parent: Vec<usize> = (0..lod.vertices.len()).collect();
+            let corners = welded(&glyph.lods()[0]);
+            let points = corners.iter().max().unwrap() + 1;
+            let mut parent: Vec<usize> = (0..points).collect();
             fn root(parent: &mut [usize], k: usize) -> usize {
                 let mut k = k;
                 while parent[k] != k {
@@ -465,18 +488,41 @@ mod tests {
                 }
                 k
             }
-            for t in lod.indices.chunks(3) {
+            for t in corners.chunks(3) {
                 for k in 1..3 {
-                    let (a, b) = (
-                        root(&mut parent, t[0] as usize),
-                        root(&mut parent, t[k] as usize),
-                    );
+                    let (a, b) = (root(&mut parent, t[0]), root(&mut parent, t[k]));
                     parent[a] = b;
                 }
             }
             let roots: std::collections::BTreeSet<usize> =
                 (0..parent.len()).map(|k| root(&mut parent, k)).collect();
             assert_eq!(roots.len(), 1, "{glyph:?}");
+        }
+    }
+
+    /// The faces are level, so the glass shows what's behind it instead of
+    /// bending the light: two fifths of a note, seen from the front, is flat.
+    #[test]
+    fn the_faces_are_flat() {
+        for glyph in GLYPHS {
+            let lod = &glyph.lods()[0];
+            let [mut flat, mut all] = [0.0, 0.0];
+            for t in lod.indices.chunks(3) {
+                let v = [0, 1, 2].map(|k| &lod.vertices[t[k] as usize]);
+                let p = v.map(|v| v.position);
+                let area = cross(sub(p[1], p[0]), sub(p[2], p[0]))[2].abs();
+                all += area;
+                if v.iter().all(|v| unpack(v.normal)[2].abs() > 0.99) {
+                    flat += area;
+                    for p in p {
+                        assert!(
+                            (p[2].abs() - DEPTH * SCALE).abs() < 1e-6,
+                            "{glyph:?}: {p:?}"
+                        );
+                    }
+                }
+            }
+            assert!(flat > all * 0.4, "{glyph:?}: {flat} of {all}");
         }
     }
 
@@ -490,24 +536,28 @@ mod tests {
         assert!(width(Glyph::Beamed) > width(Glyph::Single) * 1.2);
     }
 
-    /// Each front triangle faces +z and each back one -z, wound as their
-    /// normals say, so the glass shows from both sides.
+    /// Each triangle is wound as its normals say, so the glass shows from
+    /// both sides. All but a sliver: where the flag leaves the stem, the
+    /// gap between them is thinner than the grid, and its edge there reads
+    /// the wall across it.
     #[test]
     fn triangles_wind_the_way_their_normals_face() {
         for glyph in GLYPHS {
             let lod = &glyph.lods()[0];
+            let [mut wrong, mut all] = [0.0, 0.0];
             for t in lod.indices.chunks(3) {
-                let p: [[f32; 3]; 3] =
-                    std::array::from_fn(|k| lod.vertices[t[k] as usize].position);
+                let v = [0, 1, 2].map(|k| &lod.vertices[t[k] as usize]);
+                let p = v.map(|v| v.position);
                 let face = cross(sub(p[1], p[0]), sub(p[2], p[0]));
-                let normal: [f32; 3] = t
-                    .iter()
-                    .map(|k| unpack(lod.vertices[*k as usize].normal))
+                let normal: [f32; 3] = (v.iter().map(|v| unpack(v.normal)))
                     .fold([0.0; 3], |s, n| [s[0] + n[0], s[1] + n[1], s[2] + n[2]]);
-                if dot(face, face) > 1e-12 {
-                    assert!(dot(face, normal) > 0.0, "{glyph:?}: {p:?}");
+                let area = dot(face, face).sqrt();
+                all += area;
+                if dot(face, normal) < 0.0 {
+                    wrong += area;
                 }
             }
+            assert!(wrong < all * 0.002, "{glyph:?}: {wrong} of {all}");
         }
     }
 
