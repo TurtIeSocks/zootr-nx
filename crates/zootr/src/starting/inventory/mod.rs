@@ -172,9 +172,22 @@ impl Start {
             .count()
     }
 
+    /// Its count at `word`, 0 when it doesn't name it.
+    pub(crate) fn at(&self, word: &str) -> i32 {
+        self.0.get(word).copied().unwrap_or(0)
+    }
+
+    /// `word` at `n`, left out at none.
+    pub(crate) fn put(&mut self, word: &str, n: i32) {
+        match n {
+            0 => self.0.remove(word),
+            n => self.0.insert(word.into(), n),
+        };
+    }
+
     /// The rupees it starts with, 0 when it names none.
     pub fn rupees(&self) -> i32 {
-        self.0.get(RUPEE_WORD).copied().unwrap_or(0)
+        self.at(RUPEE_WORD)
     }
 
     /// At least `n` rupees.
@@ -190,7 +203,7 @@ impl Start {
 
     /// How many of `item` it holds.
     pub fn count(&self, item: Item) -> i32 {
-        self.0.get(item.word()).copied().unwrap_or(0)
+        self.at(item.word())
     }
 
     /// `item` taken out. Whether it was held.
@@ -264,8 +277,7 @@ impl Start {
     /// The hearts it starts with: a new game's three, one per heart
     /// container and one per four pieces.
     pub fn hearts(&self) -> i32 {
-        let containers = self.0.get(HEARTS).copied().unwrap_or(0);
-        BASE_HEARTS + containers + self.count(Item::HeartPieces) / PER_HEART
+        BASE_HEARTS + self.at(HEARTS) + self.count(Item::HeartPieces) / PER_HEART
     }
 
     /// How many of grid actor `a` it holds.
@@ -278,6 +290,13 @@ impl Start {
         (grid::held().into_iter())
             .map(|h| (h, self.in_slot(h.actor)))
             .filter(|&(_, n)| n > 0)
+            .collect()
+    }
+
+    /// [`Self::held`], each by its actor alone.
+    pub(crate) fn held_actors(&self) -> Vec<(&'static Name, i32)> {
+        (self.held().into_iter())
+            .map(|(h, n)| (h.actor, n))
             .collect()
     }
 
@@ -345,10 +364,9 @@ impl Start {
 
     /// Fit it to a seed whose pouch table is `pouch` (`inventory::seeded`):
     /// hold each smallest bag the seed's new games do, and each the ammo
-    /// it holds brings,
-    /// drop a Bombchu Bag, a boss's soul or a building's key the seed doesn't have, and bring each ammo
-    /// down to the room its bags leave. Returns what came down or went, as
-    /// `word: was -> now`.
+    /// it holds brings, drop a Bombchu Bag, a boss's soul or a building's
+    /// key the seed doesn't have, and bring each ammo down to the room its
+    /// bags leave. Returns what came down or went, as `word: was -> now`.
     pub fn settle(&mut self, pouch: &Pouch) -> Vec<String> {
         let held = self.held();
         let with_ammo = (held.iter()).filter_map(|(h, _)| pouch.bag_with(h.actor.get()));
@@ -376,10 +394,7 @@ impl Start {
             let room = pouch.room(h.actor.get(), &bags).unwrap_or(*n);
             if *n > room {
                 let item = item_of(h.actor).expect("a grid actor");
-                match room {
-                    0 => self.0.remove(item.word()),
-                    r => self.0.insert(item.word().to_owned(), r),
-                };
+                self.put(item.word(), room);
                 note(item, *n, room);
             }
         }
@@ -389,7 +404,7 @@ impl Start {
     /// What Link owns from the start, once per unit: what leaves the pool
     /// and what logic counts. Ammo is neither.
     pub fn owned(&self) -> Vec<&'static str> {
-        let containers = self.0.get(HEARTS).copied().unwrap_or(0).max(0);
+        let containers = self.at(HEARTS).max(0);
         (self.held().into_iter())
             .filter(|(h, _)| !h.ammo)
             .map(|(h, n)| (chest_item(h.actor), n))

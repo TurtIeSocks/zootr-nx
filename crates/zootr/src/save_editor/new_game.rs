@@ -73,10 +73,7 @@ pub fn open(gd: &GameData, inv: &Inventory, pouch: &Pouch, start: &Start) -> Res
     let original = fresh(gd, inv, pouch)?;
     let mut edited = Save::parse(original.bytes().to_vec())?;
     let start = &shown(start, pouch);
-    let held: Vec<(&Name, i32)> = (start.held().into_iter())
-        .map(|(h, n)| (h.actor, n))
-        .collect();
-    savefile::apply(gd, &mut edited, &inv.holding(pouch, &held)?)?;
+    savefile::apply(gd, &mut edited, &inv.holding(pouch, &start.held_actors())?)?;
     savefile::apply(gd, &mut edited, &start.status())?;
     Ok(Opened {
         path: PathBuf::new(),
@@ -99,10 +96,7 @@ pub fn onto(
     start: &Start,
 ) -> Result<Vec<String>> {
     let start = start.clone().floored(pouch);
-    let held: Vec<(&Name, i32)> = (start.held().into_iter())
-        .map(|(h, n)| (h.actor, n))
-        .collect();
-    let mut edits = inv.holding(pouch, &held)?;
+    let mut edits = inv.holding(pouch, &start.held_actors())?;
     // Not the defaults' rupees: the Status edits set them.
     for d in start.bagged() {
         edits.push(Edit::parse(&d)?);
@@ -154,15 +148,12 @@ impl Extra {
 
     /// Its count in `start`.
     fn of(&self, start: &Start) -> i32 {
-        start.0.get(self.word).copied().unwrap_or(0)
+        start.at(self.word)
     }
 
     /// `start` holding `n` of it, the word left out at none.
     fn set(&self, start: &mut Start, n: i32) {
-        match n {
-            0 => start.0.remove(self.word),
-            n => start.0.insert(self.word.into(), n),
-        };
+        start.put(self.word, n);
     }
 
     fn cell(&self, n: i32) -> Cell {

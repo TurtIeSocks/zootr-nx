@@ -166,15 +166,13 @@ impl Inventory {
         intent: Intent,
     ) -> Result<Vec<Edit>> {
         let key = |a: &'static Name| self.keys[self.seat(a)];
-        let n = slot.tiers.len();
+        // A line every new game holds has no none to click to.
+        let (low, high) = (usize::from(pouch.floors(slot.tiers)), slot.tiers.len());
         let from = |tier: usize| match intent {
-            Intent::Down if pouch.floors(slot.tiers) => match tier {
-                0 | 1 => n,
-                t => t - 1,
-            },
-            Intent::Down => (tier + n) % (n + 1),
-            _ if pouch.floors(slot.tiers) => tier % n + 1,
-            _ => (tier + 1) % (n + 1),
+            Intent::Down if tier <= low => high,
+            Intent::Down => tier - 1,
+            _ if tier >= high => low,
+            _ => tier + 1,
         };
         let dealt = |i: usize| pouch.deals(slot.tiers[i].get());
         let next = match intent {
