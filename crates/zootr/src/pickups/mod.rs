@@ -35,6 +35,7 @@ pub mod steps;
 pub mod taken;
 pub mod trees;
 pub(crate) mod variants;
+pub mod webs;
 
 use drops::own_drop;
 pub use drops::pickup_for;
@@ -714,11 +715,10 @@ mod tests {
         assert_eq!(watched(&FIRE_ARROWS), (0, 1, 1));
         assert_eq!(watched(&RUTOS_LETTER), (0, 1, 1));
         assert_eq!(watched(&FREESTANDING), (0, 0, 26));
-        // The all-day, nighttime and swaying tree modules only read state
-        // and make the Skulltula and its web. The broken box module makes
-        // its Skulltula once the crate hiding it breaks: a duplicate would
-        // bind that crate twice.
-        assert_eq!(watched(&SKULLTULAS), (97, 7, 114));
+        // Each module making a Gold Skulltula also clears its web, frees it
+        // from a tree or breaks its crate: a duplicate would bind the web,
+        // the tree or the crate twice.
+        assert_eq!(watched(&SKULLTULAS), (0, 104, 114));
         // Most watched pots sit in rooms whose groups set flags or play, or
         // stand once another pot breaks.
         assert_eq!(watched(&POTS), (20, 29, 518));

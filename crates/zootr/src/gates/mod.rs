@@ -136,8 +136,12 @@ pub struct Creator {
     /// reads state or asks for actors, and nothing it makes waits on another
     /// placement of the group, so a copy's duplicate of the group is safe
     /// (`pickups::groups`). A duplicate binds that placement a second time,
-    /// and only one group sees it: a Gold Skulltula hidden in a crate stayed
-    /// in it once a step copy's group duplicated the crate's.
+    /// and only the last group sees it: a Gold Skulltula hidden in a crate
+    /// stayed in it once a step copy's group duplicated the crate's.
+    ///
+    /// A group making a Gold Skulltula is never quiet. Its web waits on the
+    /// Skulltula, and the Skulltula on a tree's bonk or, a module up, a
+    /// boulder, none of which its own gate always shows.
     pub quiet: bool,
 }
 
@@ -167,7 +171,8 @@ fn find_creators(romfs: &Romfs) -> Result<Vec<Creator>> {
                 continue;
             };
             let gate = world.named_input(i, n, CREATE, &Seen::default());
-            if gate.atoms().iter().any(|a| lives_of_another(a, hash)) {
+            let skulltula = world.gyaml(hash) == actor::ENEMY_SKULLTULA_GOLD.get();
+            if skulltula || gate.atoms().iter().any(|a| lives_of_another(a, hash)) {
                 quiet.insert((inst.banc, inst.group), false);
             }
             made.push((i, n, hash, gate));

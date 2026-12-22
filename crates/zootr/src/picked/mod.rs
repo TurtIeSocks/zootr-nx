@@ -375,10 +375,12 @@ pub fn delete_letter(romfs: &Romfs, rewrites: &mut Rewrites, holders: &[Holder])
 /// set (or once it's [`grown`], when [`held`]), read eagerly, while the holder stands
 /// until then, as its marked copy when it's a breakable that's marked
 /// (`marks`). Run before the holder's drop
-/// changes, so the twin keeps the vanilla one. Returns how many holders
-/// it changed.
+/// changes, so the twin keeps the vanilla one. A Gold Skulltula's web goes
+/// with it (`pickups::webs`). Returns how many placements it changed.
 pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
-    let (mut twins, mut gated) = (Vec::new(), 0);
+    let killed = (holders.iter()).filter(|h| matches!(h.after, After::Killed(_)));
+    let killed = killed.map(|h| h.hash).collect();
+    let (mut twins, mut gated) = (Vec::new(), crate::pickups::webs::clear(root, &killed)?);
     for actor in checks::actors_mut(root)? {
         let Some(hash) = hash_of(actor) else {
             continue;
