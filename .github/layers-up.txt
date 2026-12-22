@@ -170,7 +170,6 @@ silver/items.rs ap
 souls/mini.rs fish
 souls/mini.rs model
 souls/mod.rs colors
-spawn.rs arrivals
 sprites/mod.rs inventory
 sprites/ring.rs inventory
 standing/mod.rs generate
@@ -185,9 +184,6 @@ starting/inventory/mod.rs souls
 starting/inventory/panel.rs inventory
 starting/inventory/panel.rs save_editor
 starting/inventory/words.rs inventory
-starting/mod.rs grant
-steps.rs grant
-steps.rs notice
 tracker/mod.rs ap
 tracker/mod.rs history
 trap_chests.rs tracker

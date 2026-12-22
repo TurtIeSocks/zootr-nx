@@ -2,11 +2,8 @@
 //! map and spot (`FirstBancParam`, then the opening's map load), so the
 //! file starts there, at that map's age, with no warp after the opening.
 
-use std::collections::BTreeSet;
-
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::ainb::Patch;
-use ounce_formats::{Actor, EventKind, Flowchart, Params, Value};
 use ounce_romfs::Romfs;
 
 use crate::arrivals;
@@ -14,78 +11,11 @@ use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, field, flag, flow, map, scene};
-use crate::starting::{self, OPENING};
+use crate::opening::{self, GEAR, OPENING, event};
 use crate::world;
 
 /// The map a new file boots into.
 const FIRST: &Name = map::KOKIRI_FOREST_CHILD;
-/// The swap's trade of each age's weapon and shield.
-pub(crate) const GEAR: &Name = flow::REPLACE_EQUIPMENT_FOR_ERA_CHANGE;
-
-/// `params`' `key` when it's a plain string, not an argument.
-fn text<'a>(params: &'a Params, key: &str) -> Option<&'a str> {
-    match params.iter().find(|(k, _)| k == key)? {
-        (_, Value::String(s)) => s.first().map(String::as_str),
-        _ => None,
-    }
-}
-
-/// Every `MAP/SPOT` a spawn can name: where scene exits arrive, and where
-/// flows send Link (warp pads, blue warps).
-pub fn destinations(romfs: &Romfs) -> Result<BTreeSet<String>> {
-    let mut out: BTreeSet<String> = world::exits(romfs)?
-        .into_iter()
-        .map(|e| format!("{}/{}", e.to, e.to_start))
-        .collect();
-    for name in flows::names(romfs)? {
-        let Some(flow) = flows::load(romfs, &name)? else {
-            continue;
-        };
-        // Map changes, and the warp songs' calls into theirs.
-        for event in &flow.events {
-            let (EventKind::Action { params, .. } | EventKind::SubFlow { params, .. }) =
-                &event.kind
-            else {
-                continue;
-            };
-            let Some(spot) = text(params, field::NEXT_START_POS) else {
-                continue;
-            };
-            let maps = [field::NEXT_BANC, flow::CHILD_BANC, flow::ADULT_BANC];
-            for map in maps.into_iter().filter_map(|k| text(params, k)) {
-                out.insert(format!("{map}/{spot}"));
-            }
-        }
-    }
-    out.retain(|d| !d.ends_with('/'));
-    Ok(out)
-}
-
-/// `flow`'s first `action` whose `key` reads `value`, as a copy.
-pub(crate) fn event<'a>(
-    flow: &'a Flowchart,
-    action: &Name,
-    (key, value): (&Name, &str),
-) -> Result<(&'a Actor, &'a str, Params)> {
-    flow.events
-        .iter()
-        .find_map(|e| {
-            let EventKind::Action {
-                actor,
-                action: a,
-                params,
-                ..
-            } = &e.kind
-            else {
-                return None;
-            };
-            let actor = flow.actor_of(*actor);
-            let name = actor.actions[*a as usize].as_str();
-            (name == action.get() && text(params, key) == Some(value))
-                .then(|| (actor, name, params.clone()))
-        })
-        .with_context(|| format!("no {action} with {key} {value}"))
-}
 
 /// The opening's events set in Kokiri Forest: its terrain, and the
 /// camera's and Navi's spots there.
@@ -131,7 +61,8 @@ fn adult_gear(
     // as held.
     let first = |names: &[&'static Name]| {
         let held = names.iter().find(|&&n| {
-            owned.contains(&starting::chest_item(n).get()) || give.iter().any(|g| g == n.get())
+            owned.contains(&crate::starting::chest_item(n).get())
+                || give.iter().any(|g| g == n.get())
         });
         held.map_or("", |n| n.get())
     };
@@ -173,7 +104,7 @@ fn adult_gear(
     };
     let events = slots.into_iter().map(set).collect::<Result<Vec<_>>>()?;
     flows::edit(romfs, rewrites, OPENING, |flow| {
-        starting::before_save(flow, events)
+        opening::before_save(flow, events)
     })
 }
 
@@ -220,7 +151,7 @@ fn first_map(romfs: &Romfs, rewrites: &mut Rewrites, map: &str, spot: &str) -> R
 /// Fails unless the game sends Link to `spawn` (`MAP/SPOT`), offering
 /// the nearest spots it does.
 pub fn check(romfs: &Romfs, spawn: &str) -> Result<()> {
-    let known = destinations(romfs)?;
+    let known = world::destinations(romfs)?;
     if !known.contains(spawn) {
         let near = crate::nearest::offer(spawn, known.iter().map(String::as_str));
         bail!("the game never sends Link to {spawn}. `zootr spawns` lists where it does{near}");
@@ -276,7 +207,10 @@ fn adult_map(flows: &Flows) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use ounce_formats::ainb::Graph;
+    use ounce_formats::{EventKind, Flowchart};
 
     /// `MAP/SPOT` of the vanilla adult start.
     fn adult_start() -> String {
@@ -356,7 +290,7 @@ mod tests {
         let opening = |owned: &[&'static Name], give: &[&'static Name]| {
             let owned: Vec<_> = owned
                 .iter()
-                .map(|&n| starting::chest_item(n).get())
+                .map(|&n| crate::starting::chest_item(n).get())
                 .collect();
             let give: Vec<_> = give.iter().map(|n| n.get().to_string()).collect();
             let (rewrites, flags) = booted(&romfs, &adult_start(), &owned, &give);
@@ -393,7 +327,7 @@ mod tests {
         let bare = opening(&[], &[]);
         assert_eq!(slots(&bare), ["", "", "", ""]);
         // The gear is set before the autosave, and the save ends it.
-        let save = flows::only(&bare, starting::AUTOSAVE).unwrap();
+        let save = flows::only(&bare, opening::AUTOSAVE).unwrap();
         let EventKind::Action { next, .. } = bare.events[save as usize].kind else {
             unreachable!()
         };
@@ -435,7 +369,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let known = destinations(&romfs).unwrap();
+        let known = world::destinations(&romfs).unwrap();
         assert!(known.contains(&adult_start()));
         let flows = Flows::shared(&romfs).unwrap();
         let refused = |spawn: &str| {

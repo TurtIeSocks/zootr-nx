@@ -72,7 +72,7 @@ use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{Setting, past_rauru};
-use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
+use crate::{cows, dampe, pickups, scrubs, shops};
 
 /// The weeding Kokiri's flow (`weeding`).
 pub(crate) const WEEDING: &Name = actor::NPC_KOKIRI_005_CHILD;
@@ -422,6 +422,7 @@ pub(super) fn changed<'a>(before: &'a str, after: &'a str) -> Vec<(&'a str, &'a 
 mod tests {
     use super::*;
 
+    use crate::grant;
     use crate::known::{field, flow, scene};
 
     /// Sheik's songs whose scene the rule keeps: each calls `AllSage`, which

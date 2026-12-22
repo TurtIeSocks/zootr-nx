@@ -11,9 +11,35 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::{Actor, EventKind, Flowchart, Params, Value};
 use ounce_romfs::Romfs;
 
-use crate::flows::{self, GRANT, Model, param};
+use crate::flows::{self, ACTOR, GRANT, Model, only, param};
 use crate::known::{Name, actor, field, flow, scene};
-use crate::starting;
+
+/// Saria's ocarina, a grant without a "You got" window.
+pub(crate) const TEMPLATE: &Name = scene::KOKIRI_0155;
+
+/// Saria's ocarina flow, which holds the grant event every grant copies.
+pub(crate) fn template(romfs: &Romfs) -> Result<Flowchart> {
+    flows::timeline(romfs, TEMPLATE)
+}
+
+/// The template's grant: the actor it runs on and its params.
+pub(crate) fn grant_event(template: &Flowchart) -> Result<(&Actor, &Params)> {
+    let EventKind::Action { actor, params, .. } =
+        &template.events[only(template, GRANT)? as usize].kind
+    else {
+        unreachable!("only finds actions");
+    };
+    Ok((template.actor_of(*actor), params))
+}
+
+/// `params` granting `actor`, equipped or not. Both are values, so a flow can
+/// pass them as arguments.
+pub(crate) fn granting(params: &Params, actor: Value, equip: Value) -> Result<Params> {
+    let mut params = params.clone();
+    flows::set(&mut params, ACTOR, actor)?;
+    flows::set(&mut params, field::IS_EQUIP_D_IRECT, equip)?;
+    Ok(params)
+}
 
 /// The flow whose talks show the get window.
 pub(crate) const POUCH: &Name = flow::GET_POUCH_CONTENT;
@@ -63,7 +89,7 @@ pub(crate) struct Models<'a> {
 impl<'a> Models<'a> {
     pub(crate) fn load(romfs: &Romfs) -> Result<ModelCharts> {
         Ok((
-            flows::timeline(romfs, starting::TEMPLATE)?,
+            flows::timeline(romfs, TEMPLATE)?,
             flows::timeline(romfs, POUCH)?,
         ))
     }
@@ -75,8 +101,8 @@ impl<'a> Models<'a> {
     /// Grant `item`, a name or an argument, then show the get window, then
     /// go on to `next`. Returns the grant.
     pub(crate) fn push(&self, flow: &mut Flowchart, item: Value, next: Option<u16>) -> Result<u16> {
-        let (grant, params) = starting::grant_event(self.template)?;
-        let params = starting::granting(params, item, Value::Bool(vec![false]))?;
+        let (grant, params) = grant_event(self.template)?;
+        let params = granting(params, item, Value::Bool(vec![false]))?;
         let mut first = next;
         for id in GET_LINES.iter().rev() {
             let (actor, params) = told(self.pouch, id)?;

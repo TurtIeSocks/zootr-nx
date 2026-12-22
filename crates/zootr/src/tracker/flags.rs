@@ -250,7 +250,7 @@ mod tests {
         use crate::flows;
         use crate::known::field;
         let Some(romfs) = dev_dump() else { return };
-        let opening = flows::load(&romfs, crate::starting::OPENING);
+        let opening = flows::load(&romfs, crate::opening::OPENING);
         let opening = opening.unwrap().unwrap();
         let next = |e: u16| match opening.events[e as usize].kind {
             ounce_formats::EventKind::Action { next, .. } => next.unwrap(),
@@ -259,7 +259,7 @@ mod tests {
         let talked = (actor::NPC_NAVI, field::EVENT_TRIGGER_SET_HAVE_TALKED);
         let talked = flows::only(&opening, talked).unwrap();
         // The camera's message, then the save.
-        let save = flows::only(&opening, crate::starting::AUTOSAVE).unwrap();
+        let save = flows::only(&opening, crate::opening::AUTOSAVE).unwrap();
         assert_eq!(next(next(talked)), save);
         let gd = GameData::load(&romfs).unwrap();
         let Flag::Bool(flag) = started() else {

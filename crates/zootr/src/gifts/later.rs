@@ -133,16 +133,16 @@ pub(super) fn grant_after_unless(
 }
 
 /// The inline grant's models, from `flows`.
-pub(super) fn models(flows: &Flows) -> Result<grant::Models<'_>> {
+pub(super) fn models(flows: &Flows) -> Result<crate::grant::Models<'_>> {
     let chart = |name: &str| {
         flows
             .charts
             .get(name)
             .with_context(|| format!("no {name} flow"))
     };
-    Ok(grant::Models::of(
-        chart(starting::TEMPLATE)?,
-        chart(grant::POUCH)?,
+    Ok(crate::grant::Models::of(
+        chart(crate::grant::TEMPLATE)?,
+        chart(crate::grant::POUCH)?,
     ))
 }
 
@@ -231,7 +231,7 @@ mod tests {
         let window = flows::render(&flow);
         let next = window.lines().find(|l| l.starts_with(&format!("{to} ")));
         assert!(
-            next.unwrap().contains(grant::GET_LINES[0].as_str()),
+            next.unwrap().contains(crate::grant::GET_LINES[0].as_str()),
             "the get window follows: {to}"
         );
     }
@@ -321,7 +321,7 @@ mod tests {
             .find(|l| l.starts_with(&format!("{to} ")))
             .expect("no edge after the grant");
         assert!(
-            window.contains(grant::GET_LINES[0].as_str()),
+            window.contains(crate::grant::GET_LINES[0].as_str()),
             "the get window follows: {window}"
         );
     }
@@ -633,7 +633,7 @@ mod tests {
                 .collect();
             let opens = |e: usize| match flow.events[e].kind {
                 EventKind::Action { next: Some(n), .. } => {
-                    shown[n as usize].contains(grant::GET_LINES[0].as_str())
+                    shown[n as usize].contains(crate::grant::GET_LINES[0].as_str())
                 }
                 _ => false,
             };

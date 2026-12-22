@@ -35,10 +35,10 @@ use crate::world::Era;
 use crate::{
     ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels, chest_twins,
     cows, cutscenes, dampe, day_skulltulas, dig, door, entrances, fairies, fish, foreign, gamedata,
-    gifts, goron_door, goron_pot, held, hints, ice_traps, jabu_mood, jabu_mouth, jabu_wall,
-    key_tints, keys, map_copies, navi, notes, notice, patch, picked, pickups, presets, retry, rsdb,
-    scrubs, sheik_crater, shops, spawn, starting, steps, text, tracker, trade_chain, trap_chests,
-    twins, woods_tunnel,
+    gifts, goron_door, goron_pot, held, hints, hook_event, ice_traps, jabu_mood, jabu_mouth,
+    jabu_wall, key_tints, keys, map_copies, navi, notes, notice, opening, patch, picked, pickups,
+    presets, retry, rsdb, scrubs, sheik_crater, shops, spawn, starting, text, tracker, trade_chain,
+    trap_chests, twins, woods_tunnel,
 };
 
 /// What both the flows and the mod's files need from the dump for a seed,
@@ -220,13 +220,13 @@ fn opening(
     }
     let pouch = crate::inventory::Pouch::load(romfs)?.seeded(new_game);
     let grants = starting::with_gives(new_game.start.grants(&pouch), &new_game.give);
-    starting::grant(romfs, &mut rewrites, &grants)?;
+    opening::grant(romfs, &mut rewrites, &grants)?;
     let city = new_game.randomized.then(goron_door::progress);
     let progress = [city.into_iter().collect(), new_game.progress.clone()].concat();
-    starting::replay(romfs, &mut rewrites, &progress)?;
+    opening::replay(romfs, &mut rewrites, &progress)?;
     crate::time_savers::opening(romfs, &mut rewrites, &new_game.on)?;
-    steps::hold(romfs, &mut rewrites, all, &progress)?;
-    steps::dev_branch(romfs, &mut rewrites)?;
+    opening::hold(romfs, &mut rewrites, all, &progress)?;
+    hook_event::dev_branch(romfs, &mut rewrites)?;
     crate::return_start::branch(romfs, &mut rewrites, new_game.returns())?;
     if new_game.key_goal().is_some() {
         crate::goal_key::entry(romfs, &mut rewrites)?;
@@ -800,7 +800,7 @@ mod tests {
             let read = |name| crate::flows::current(&romfs, &rewrites, name).unwrap();
             let talk = read(crate::known::flow::GET_STONE_OF_FIRE);
             assert_eq!(talk_skips_the_arrival(&talk), randomized);
-            let opening = read(starting::OPENING);
+            let opening = read(opening::OPENING);
             assert_eq!(opening_stops_darunias_son(&opening), randomized);
             assert_eq!(flags_land(&flags), randomized, "{flags:?}");
         }
@@ -846,7 +846,7 @@ mod tests {
                 crate::flows::render(&flow.unwrap().unwrap())
             };
             (
-                rendered(starting::OPENING),
+                rendered(opening::OPENING),
                 rendered(crate::known::flow::MARKET_CHILD_FIELD_CHILD_TO_ADULT),
             )
         };

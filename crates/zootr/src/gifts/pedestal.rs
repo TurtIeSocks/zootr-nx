@@ -290,8 +290,8 @@ mod tests {
         let asks = |l: &str| l.contains(IS_BOOL.1.get()) && l.contains(GOT);
         assert!(swap.lines().any(asks));
         // Nor for an adult start: he waits for the swap too.
-        assert!(!has(&child, starting::OPENING, item::HOOKSHOT.get()));
-        assert!(!has(&child, starting::OPENING, GOT));
+        assert!(!has(&child, crate::opening::OPENING, item::HOOKSHOT.get()));
+        assert!(!has(&child, crate::opening::OPENING, GOT));
         // Undealt, the swap gives the sword itself.
         let off = given(&[DoorOfTime::Open.at()], None).unwrap();
         assert!(has(&off, SWAP, SWORD.get()));

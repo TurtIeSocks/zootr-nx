@@ -11,8 +11,8 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{Name, actor, field, flow};
+use crate::opening;
 use crate::settings::{NewGame, Setting, Words};
-use crate::starting;
 use crate::steps;
 
 mod anju;
@@ -60,7 +60,7 @@ const EDITS: [(Setting, Edit); 7] = [
 
 /// The quest steps a new game with `on` moves, as `(challenge, step)`: Skip
 /// Epona's Race starts with Epona won, and [`opening`] makes her Link's.
-/// Malon's song moves the quest back, so [`crate::steps::hold`] steps over
+/// Malon's song moves the quest back, so [`crate::opening::hold`] steps over
 /// that move.
 pub fn progress(on: &Words) -> Vec<(String, String)> {
     match on.has(Setting::SkipEponaRace) {
@@ -84,7 +84,7 @@ pub fn opening(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Result<()>
         0,
         flows::string(actor::ANIMAL_EPONA_ADULT.get()),
     );
-    starting::write_data(romfs, rewrites, [epona])
+    opening::write_data(romfs, rewrites, [epona])
 }
 
 /// Runs of a line's words, as `(old, new)`.
@@ -312,12 +312,12 @@ mod tests {
         opening(&romfs, &mut rewrites, &on(&[]).on).unwrap();
         assert!(rewrites.is_empty());
         opening(&romfs, &mut rewrites, &on(&[Setting::SkipEponaRace]).on).unwrap();
-        let flow = flows::current(&romfs, &rewrites, starting::OPENING).unwrap();
+        let flow = flows::current(&romfs, &rewrites, opening::OPENING).unwrap();
         let set = (
             field::GAME_DATA_ACTOR,
             flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
         );
-        let save = flows::only(&flow, starting::AUTOSAVE).unwrap();
+        let save = flows::only(&flow, opening::AUTOSAVE).unwrap();
         let written = flows::running(&flow, set).into_iter().find_map(|e| {
             let EventKind::Action { params, next, .. } = &flow.events[e as usize].kind else {
                 return None;

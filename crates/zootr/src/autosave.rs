@@ -6,8 +6,8 @@ use anyhow::{Context, Result};
 use ounce_formats::{EntryPoint, EventKind, Flowchart};
 
 use crate::flows;
+use crate::opening::AUTOSAVE;
 use crate::rsdb;
-use crate::starting::AUTOSAVE;
 use crate::steps::BANC;
 
 /// The event's name, its entry's and its event row's.

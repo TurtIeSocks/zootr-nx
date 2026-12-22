@@ -19,8 +19,8 @@ use crate::flows::{self, IS_EXP, Rewrites};
 use crate::gamedata;
 use crate::graphs::{logic, node, relink};
 use crate::known::{Name, field, flag, flow, map};
+use crate::opening;
 use crate::settings::DoorOfTime as Setting;
-use crate::starting;
 
 /// Set when the door opens. A new game at Open starts with it.
 pub const OPENED: &Name = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED;
@@ -256,8 +256,8 @@ fn past_rauru(romfs: &Romfs, rewrites: &mut Rewrites, adult: bool) -> Result<()>
         true => [rest, forest.clone()].concat(),
         false => rest,
     };
-    flows::edit(romfs, rewrites, starting::OPENING, |flow| {
-        starting::before_save(flow, opening)
+    flows::edit(romfs, rewrites, opening::OPENING, |flow| {
+        opening::before_save(flow, opening)
     })?;
     flows::edit(romfs, rewrites, CHILD_TO_ADULT, |flow| {
         start_forest(flow, &sages, forest)
@@ -380,7 +380,7 @@ mod tests {
     fn starts_past_rauru(romfs: &Romfs, adult: bool) {
         let mut rewrites = Rewrites::new();
         past_rauru(romfs, &mut rewrites, adult).unwrap();
-        let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(starting::OPENING)])
+        let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(opening::OPENING)])
             .unwrap()
             .unwrap();
         let steps: Vec<_> = flows::running(&flow, (field::CHALLENGE_SYSTEM_ACTOR, PROGRESS))
