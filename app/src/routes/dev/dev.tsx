@@ -6,6 +6,7 @@ import { ActorsTab } from "@/routes/dev/actors-tab";
 import { Header } from "@/routes/dev/header";
 import { ItemsTab } from "@/routes/dev/items-tab";
 import { LiveReads } from "@/routes/dev/live-reads";
+import { MeasureTab } from "@/routes/dev/measure-tab";
 import { openPalette, openTab, PANEL, TABS, tabId } from "@/routes/dev/nav";
 import { NotRunning } from "@/routes/dev/not-running";
 import { Palette } from "@/routes/dev/palette";
@@ -22,6 +23,7 @@ const BODIES: Record<DevTab, React.JSX.Element> = {
   actors: <ActorsTab />,
   items: <ItemsTab />,
   values: <ValuesTab />,
+  measure: <MeasureTab />,
   tests: <TestsTab />,
 };
 
@@ -34,7 +36,7 @@ const PAD: PadOptions = {
   },
 };
 
-/** The dev panel's window: a fixed header, five tabs and the activity
+/** The dev panel's window: a fixed header, six tabs and the activity
  * line, with Find anything over it on ⌘K. It floats over the game until
  * unpinned, and the controller drives it as an overlay a left stick click
  * brought up. */
