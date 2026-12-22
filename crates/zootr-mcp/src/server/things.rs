@@ -1,4 +1,7 @@
-//! The acts on the things of Link's map: `push`, `climb` and `slay`.
+//! The acts on the things of Link's map: `push`, `climb`, `slay` and
+//! `fish`.
+
+use std::time::Duration;
 
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::CallToolResult;
@@ -9,6 +12,7 @@ use serde_json::json;
 use zootr_live::dev::climb::{self, Climbed};
 use zootr_live::dev::push::{self, Ended, Pushed, Way};
 use zootr_live::dev::{self, Lines, Quarry, Slain};
+use zootr_live::nav::fish::{self, Fished};
 use zootr_live::nav::shove;
 use zootr_live::target::Target;
 
@@ -22,6 +26,7 @@ use crate::world::Known;
 pub(super) const PUSH: Tool = played!(push, Role::Act, graced(push::BUDGET));
 pub(super) const CLIMB: Tool = played!(climb, Role::Act, graced(climb::BUDGET));
 pub(super) const SLAY: Tool = played!(slay, Role::Act, graced(dev::BUDGET));
+pub(super) const FISH: Tool = played!(fish, Role::Act, graced(fish::BUDGET));
 
 /// `push`'s arguments.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
@@ -60,6 +65,17 @@ pub struct Slaying {
     /// Link. Every enemy near him when left out. For example
     /// `"12345678901234567890"`.
     pub target: Option<String>,
+}
+
+/// `fish`'s arguments.
+#[derive(Deserialize, Serialize, schemars::JsonSchema)]
+pub struct Fishing {
+    /// The pond fish to land: its placement's hash, as `around` or `find`
+    /// gives it. For example `"12345678901234567890"`.
+    pub target: String,
+    /// How long to keep casting, in minutes, 1 to 10. 10 when left out.
+    /// For example `5`.
+    pub minutes: Option<u64>,
 }
 
 /// Where `push` moves the block: toward a target, or an hour.
@@ -146,6 +162,66 @@ impl Server {
         };
         self.reaching(SLAY, slaying, &context, ready, verb).await
     }
+
+    #[tool(
+        description = "Land a pond fish by its placement's hash, as `dev fish` does: Link rents the rod from the fishman when he holds none (10 rupees), then casts from the shore toward the fish, strikes on a bite and reels it in, cast after cast, for up to `minutes`. It can take most of them. Any fish that bites is landed, so the one landed may not be the one asked for: the answer names it. Says landed, landed another, no fish (no live fish has that placement), no bite, escaped (hooked, then lost) or event. After a landing the get, then the fishman's tips, keep the screen busy: dismiss them."
+    )]
+    async fn fish(
+        &self,
+        Parameters(fishing): Parameters<Fishing>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        let ready = |_: &Runner, _: &Known, fishing: Fishing| {
+            let target = targeted("target", &fishing.target)?;
+            if target.point().is_some() {
+                let why = format!("{} is a point: this takes a fish's hash", fishing.target);
+                return Err(Said::refused("bad target", why).into());
+            }
+            Ok((target, argued("minutes", cast_for(fishing.minutes))?))
+        };
+        self.reaching(FISH, fishing, &context, ready, fished).await
+    }
+}
+
+/// How long `fish` casts: `minutes`, 1 up to its budget, or all of it.
+fn cast_for(minutes: Option<u64>) -> anyhow::Result<Duration> {
+    let most = fish::BUDGET.as_secs() / 60;
+    match minutes {
+        None => Ok(fish::BUDGET),
+        Some(m) if (1..=most).contains(&m) => Ok(Duration::from_secs(m * 60)),
+        Some(m) => anyhow::bail!("{m} minutes: give 1 to {most}"),
+    }
+}
+
+/// `fish`'s verb: the fish by its placement, fished for until one is
+/// landed, its time runs out or the call's deadline passes.
+fn fished(game: Reached, _: &Runner, (target, budget): (Target, Duration)) -> anyhow::Result<Said> {
+    let Reached {
+        dev,
+        reader,
+        input,
+        deadline,
+        ..
+    } = game;
+    let (romfs, dump) = reader.files();
+    let hash = target.hash(dev, romfs)?;
+    let lost = || deadline.left().is_err();
+    let fished = fish::fish(dev, input, romfs, dump, hash, budget, &lost)?;
+    Ok(caught(&fished))
+}
+
+/// `fish`'s answer: done once a fish is landed, given up otherwise.
+fn caught(fished: &Fished) -> Said {
+    let word = match fished {
+        Fished::Landed { target: true, .. } => "landed",
+        Fished::Landed { .. } => "landed another",
+        Fished::NoFish => "no fish",
+        Fished::NoBite { .. } => "no bite",
+        Fished::Escaped { .. } => "escaped",
+        Fished::Event => "event",
+    };
+    let done = matches!(fished, Fished::Landed { .. });
+    told(done, word, fished.to_string(), fished)
 }
 
 /// `push`'s verb: the block by its placement, moved toward the goal's
@@ -233,6 +309,7 @@ mod tests {
 
     use super::*;
     use crate::fake_world::call;
+    use crate::said::Kind;
     use crate::server::played::{gated, playing, unread};
 
     /// A placement hash past what a client reads as a number exactly.
@@ -254,6 +331,8 @@ mod tests {
             ("slay", json!({ "target": "Enemy_FakeFoe" })),
             ("slay", json!({ "target": HASH.to_string() })),
             ("slay", json!({})),
+            ("fish", json!({ "target": HASH.to_string() })),
+            ("fish", json!({ "target": HASH.to_string(), "minutes": 1 })),
         ]
     }
 
@@ -278,6 +357,17 @@ mod tests {
             ("climb", json!({ "target": "1,2,3" }), "bad target"),
             ("slay", json!({ "target": " " }), "bad target"),
             ("slay", json!({ "target": "1,2,3" }), "bad target"),
+            ("fish", json!({ "target": "1,2,3" }), "bad target"),
+            (
+                "fish",
+                json!({ "target": HASH.to_string(), "minutes": 0 }),
+                "bad minutes",
+            ),
+            (
+                "fish",
+                json!({ "target": HASH.to_string(), "minutes": 11 }),
+                "bad minutes",
+            ),
         ] {
             unread(&client, &world, tool, args, outcome).await;
         }
@@ -550,5 +640,34 @@ mod tests {
             (none.kind, none.outcome.as_str()),
             (crate::Kind::GaveUp, "none slain")
         );
+    }
+
+    #[test]
+    fn fish_is_done_only_on_a_landing() {
+        let landed = |target| Fished::Landed {
+            hash: Some(HASH),
+            target,
+            casts: 3,
+        };
+        let cases = [
+            (landed(true), Kind::Done, "landed"),
+            (landed(false), Kind::Done, "landed another"),
+            (Fished::NoBite { casts: 7 }, Kind::GaveUp, "no bite"),
+            (Fished::Escaped { casts: 2 }, Kind::GaveUp, "escaped"),
+            (Fished::NoFish, Kind::GaveUp, "no fish"),
+        ];
+        for (fished, kind, outcome) in cases {
+            let said = caught(&fished);
+            assert_eq!((said.kind, said.outcome.as_str()), (kind, outcome));
+        }
+    }
+
+    #[test]
+    fn fishing_minutes_run_from_one_to_the_budget() {
+        assert_eq!(cast_for(None).unwrap(), fish::BUDGET);
+        assert_eq!(cast_for(Some(1)).unwrap(), Duration::from_secs(60));
+        assert_eq!(cast_for(Some(10)).unwrap(), fish::BUDGET);
+        assert!(cast_for(Some(0)).is_err());
+        assert!(cast_for(Some(11)).is_err());
     }
 }

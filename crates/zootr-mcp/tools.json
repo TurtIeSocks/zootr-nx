@@ -349,6 +349,32 @@
     }
   },
   {
+    "name": "fish",
+    "description": "Land a pond fish by its placement's hash, as `dev fish` does: Link rents the rod from the fishman when he holds none (10 rupees), then casts from the shore toward the fish, strikes on a bite and reels it in, cast after cast, for up to `minutes`. It can take most of them. Any fish that bites is landed, so the one landed may not be the one asked for: the answer names it. Says landed, landed another, no fish (no live fish has that placement), no bite, escaped (hooked, then lost) or event. After a landing the get, then the fishman's tips, keep the screen busy: dismiss them.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "minutes": {
+          "description": "How long to keep casting, in minutes, 1 to 10. 10 when left out.\nFor example `5`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "target": {
+          "description": "The pond fish to land: its placement's hash, as `around` or `find`\ngives it. For example `\"12345678901234567890\"`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "name": "frame",
     "description": "Save the game's picture now as evidence called NAME, with a caption: a 900 px JPEG an answer or the report can point to. Answers with the frame's id and its path.",
     "inputSchema": {
