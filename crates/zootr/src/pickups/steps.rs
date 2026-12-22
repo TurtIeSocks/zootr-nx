@@ -2,8 +2,9 @@
 //! ([`crate::shows`]), as a shop slot does: a placement per step on the
 //! holder's spot, each with its own stand-in, standing while that step is
 //! the one the holder gives and its drop isn't picked up yet. The holder is
-//! step 0, each step past it a copy. The gates are lazy, so a pot standing
-//! in a loaded map swaps once Link levels up. A drop already lying removes
+//! step 0, each step past it a copy. The gates are eager, so a pot standing
+//! in a loaded map swaps once Link levels up, and a step stays through its
+//! own get. A drop already lying removes
 //! itself ([`super::stale`]).
 //!
 //! A logic module that makes or watches a holder (`ItemCheck::watched`)
@@ -274,6 +275,12 @@ mod tests {
         (gate.flag, gives.unwrap().to_owned())
     }
 
+    /// Whether placement `a`'s Presence is read lazily.
+    fn lazy(a: &Byml) -> bool {
+        let presence = a.as_map().unwrap()["Presence"].as_map().unwrap();
+        presence[field::IS_CHECK_LAZY.get()].as_bool().unwrap()
+    }
+
     fn exp<'a>(steps: &'a Steps, name: &str) -> &'a [Op] {
         let e = steps.exps.iter().find(|(n, _)| n == name);
         &e.unwrap_or_else(|| panic!("no BoolExp {name}")).1
@@ -337,11 +344,7 @@ mod tests {
             // Every step lies where she falls, so each stands only while
             // it's the step given, and only once she has fallen.
             assert_eq!(presence_of(a).unwrap().flag, fallen(hash), "{hash}");
-            let lazy = a.as_map().unwrap()["Presence"].as_map().unwrap()
-                [field::IS_CHECK_LAZY.get()]
-            .as_bool()
-            .unwrap();
-            assert!(!lazy, "{hash} isn't watched live");
+            assert!(!lazy(a), "{hash} isn't watched live");
             let own = Op::Bool(murmur3(own.as_bytes()));
             let shown = exp(&steps, &fallen(hash));
             assert!(shown.contains(&own), "{hash} stands before she falls");
@@ -427,6 +430,13 @@ mod tests {
         let (_, longshot) = at(&root, copy_hash(PIECE, 1), "Gyaml");
         assert_eq!(gate, format!("Rando_Step_{PIECE}"));
         assert_ne!(hookshot, longshot);
+        // Its get turns its own gate off: read lazily, that took the
+        // piece away mid-get and froze Link (#1769).
+        let actors = checks::actors(&root).unwrap();
+        for hash in [PIECE, copy_hash(PIECE, 1)] {
+            let a = actors.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
+            assert!(!lazy(a), "{hash} is read lazily");
+        }
         let picked = Op::Exp(murmur3(picked::got(PIECE).as_bytes()));
         assert!(exp(&steps, &gate).ends_with(&[picked, Op::Not, Op::And]));
         assert_eq!(spots.len(), 2);
