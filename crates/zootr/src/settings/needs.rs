@@ -203,7 +203,7 @@ mod tests {
                 (BARREN_HINTS, Requires::not(HINT_DISTRIBUTION, THE_WAY_PICK)),
                 (ENTRANCE_HINTS, shuffled[0]),
                 (ENTRANCE_HINTS, shuffled[1]),
-                (ALTAR, Requires::not(DOOR_OF_TIME, DOOR_OPEN_PICK)),
+                (ALTAR, Requires::is(DOOR_OF_TIME, DOOR_CLOSED_PICK)),
                 (MASK_SHOP, Requires::on(NPC_GIFTS)),
                 (STONE_BIRD, Requires::on(SONGS)),
             ]
@@ -214,7 +214,7 @@ mod tests {
         assert_eq!(choice_id(Enemies::Vanilla), ENEMIES_VANILLA_PICK);
         assert_eq!(choice_id(HintDistribution::TheWay), THE_WAY_PICK);
         assert_eq!(choice_id(BossEntrances::Off), BOSS_ENTRANCES_OFF_PICK);
-        assert_eq!(choice_id(DoorOfTime::Open), DOOR_OPEN_PICK);
+        assert_eq!(choice_id(DoorOfTime::Closed), DOOR_CLOSED_PICK);
         assert_eq!(
             (
                 freed.as_str(),

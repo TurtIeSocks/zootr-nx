@@ -70,8 +70,8 @@ use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{
-    BEANS_SHUFFLED, BEGGAR, DOOR_OPEN, DUNGEON_REWARDS, EARLY_GRANNY, FISHERMANS_HAT, FROGS_ALL,
-    FROGS_HEARTS, MASTER_SWORD, MERCHANTS, NPC_GIFTS, RUNNING_RACE, SONGS, TRADE_CHAIN,
+    BEANS_SHUFFLED, BEGGAR, DUNGEON_REWARDS, EARLY_GRANNY, FISHERMANS_HAT, FROGS_ALL, FROGS_HEARTS,
+    MASTER_SWORD, MERCHANTS, NPC_GIFTS, RUNNING_RACE, SONGS, TRADE_CHAIN, past_rauru,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 

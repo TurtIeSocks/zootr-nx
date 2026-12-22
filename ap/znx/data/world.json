@@ -78876,19 +78876,30 @@
           {
             "all": [
               {
-                "count": 1,
-                "items": [
-                  "Moat scene"
-                ]
-              },
-              {
-                "count": 1,
-                "items": [
-                  "Ocarina of Time"
-                ]
-              },
-              {
                 "ref": 121
+              },
+              {
+                "any": [
+                  {
+                    "setting": "door-of-time=song"
+                  },
+                  {
+                    "all": [
+                      {
+                        "count": 1,
+                        "items": [
+                          "Moat scene"
+                        ]
+                      },
+                      {
+                        "count": 1,
+                        "items": [
+                          "Ocarina of Time"
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }

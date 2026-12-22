@@ -625,7 +625,7 @@ mod tests {
                 ),
             }
         }
-        let switches = ["ganons-trials", "door-of-time", "beans", "enemies"];
+        let switches = ["ganons-trials", "beans", "enemies"];
         for id in switches {
             let def = schema()
                 .into_iter()

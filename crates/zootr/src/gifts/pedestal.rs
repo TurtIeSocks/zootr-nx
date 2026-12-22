@@ -39,10 +39,10 @@ impl Gift {
 }
 
 /// `GOT`, when a new game with `on` writes the pedestal's gift: dealt, or
-/// moved to the swap by the open door.
+/// moved to the swap in a game that starts past Rauru.
 pub(super) fn flag(on: &BTreeSet<String>) -> Option<String> {
     let gift = GIFTS.iter().find(|g| g.is_pedestal())?;
-    (gift.dealt(on) || on.contains(DOOR_OPEN)).then(|| GOT.into())
+    (gift.dealt(on) || past_rauru(on)).then(|| GOT.into())
 }
 
 /// The flow that gives the pedestal's gift where its pull can't: the
@@ -206,6 +206,7 @@ mod tests {
     use super::*;
     use crate::gifts::tests::written;
     use crate::known::item;
+    use crate::settings::DOOR_OPEN;
 
     fn on(ids: &[&str]) -> BTreeSet<String> {
         ids.iter().map(|&i| i.to_owned()).collect()

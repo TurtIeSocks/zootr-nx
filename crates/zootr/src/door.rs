@@ -1,6 +1,7 @@
-//! Open Door of Time. The door only opens at the quest step that also sends
-//! Impa and Zelda away, so it reads `OPENED`, a bool its graph already
-//! holds. A new game starts as if Link had met Rauru: the sages' quest
+//! The Door of Time at Open or Song. The door only opens at the quest step
+//! that also sends Impa and Zelda away, so it reads `OPENED`, a bool its
+//! graph already holds: set from the start at Open, by the Song of Time's
+//! scene at Song. Either way a new game starts as if Link had met Rauru: the sages' quest
 //! under way and the Light Medallion in hand. So every pull of the sword is
 //! the plain swap, and the door's quest never ends.
 //!
@@ -8,18 +9,23 @@
 //! Forest Temple and Sheik stood on it until the Prelude of Light. Her song
 //! scene brings its own Sheik, as all her others do.
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use oot_api::{DoorOfTime, Step};
 use ounce_formats::ainb::Patch;
-use ounce_formats::{Actor, EventKind, Flowchart, Params, Romfs, Value};
+use ounce_formats::{Actor, Byml, EventKind, Flowchart, Params, Romfs, Value, murmur3};
 
 use crate::flows::{self, IS_EXP, Rewrites};
+use crate::gamedata;
 use crate::graphs::{logic, node, relink};
 use crate::known::{Name, field, flag, flow, map};
+use crate::settings::DoorOfTime as Setting;
 use crate::starting;
 
-/// Set when the door opens. A new game starts with it.
+/// Set when the door opens. A new game at Open starts with it.
 pub const OPENED: &Name = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED;
+/// While it holds, a song at the altar does nothing: before the quest step
+/// the moat scene leads to, and once the door is open.
+const DEAF: &Name = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OCARINA_REACTS;
 const DOOR: &Name = map::MARKET_COMMON_F252;
 const PEDESTAL: &Name = map::MARKET_ADULT_PREFAB_89DA;
 const SHEIK: &Name = map::MARKET_ADULT_PREFAB_7F43;
@@ -162,12 +168,76 @@ fn start_forest(
     Ok(())
 }
 
+/// Have the Song of Time open the door whatever the quest says: the song's
+/// flow no longer asks for the moat scene, and leaves the quest where it is,
+/// since the step it moved to sends Zelda and Impa away.
+fn song(flow: &mut Flowchart) -> Result<()> {
+    let run = flows::reachable(flow, field::DOOR_OF_TIME_OPEN_DOOR)?;
+    let one = |flow: &Flowchart, what| -> Result<u16> {
+        let found = flows::running(flow, what);
+        let [e] = found
+            .into_iter()
+            .filter(|e| run.contains(e))
+            .collect::<Vec<_>>()[..]
+        else {
+            bail!("the song's flow doesn't run {what:?} once");
+        };
+        Ok(e)
+    };
+    let asks = one(flow, IS_EXP)?;
+    let EventKind::Switch { cases, .. } = &flow.events[asks as usize].kind else {
+        unreachable!("a query is a switch")
+    };
+    // Case 0 is true.
+    let past = cases.iter().find(|c| c.0 == 0).map(|c| c.1);
+    ensure!(past.is_some(), "the quest check leads nowhere");
+    for link in flow.links_to(asks) {
+        flow.link(link, past)?;
+    }
+    let step = one(flow, (field::CHALLENGE_SYSTEM_ACTOR, PROGRESS))?;
+    flows::step_over(flow, step)
+}
+
+/// At Song the altar takes a song until the door is open, whatever the quest
+/// says.
+pub fn game_data(root: &mut Byml, setting: Setting) -> Result<()> {
+    if setting != Setting::Song {
+        return Ok(());
+    }
+    let values = gamedata::program(root, DEAF)?;
+    let opened = i64::from(murmur3(OPENED.as_bytes()));
+    values.retain(|v| {
+        (v.as_array().ok())
+            .and_then(|i| i.get(1)?.as_int::<i64>().ok())
+            .is_some_and(|operand| operand == opened)
+    });
+    ensure!(values.len() == 1, "{DEAF} doesn't read {OPENED} once");
+    Ok(())
+}
+
+/// Write the Door of Time at `setting`: nothing at Closed. Returns the
+/// GameData edits a new game needs.
+pub fn write(
+    romfs: &Romfs,
+    rewrites: &mut Rewrites,
+    setting: Setting,
+    adult: bool,
+) -> Result<Vec<String>> {
+    match setting {
+        Setting::Closed => return Ok(vec![]),
+        Setting::Song => flows::edit(romfs, rewrites, flow::DOOR_OF_TIME, song)?,
+        Setting::Open => {}
+    }
+    past_rauru(romfs, rewrites, adult)?;
+    let open = (setting == Setting::Open).then(|| format!("{OPENED}=true"));
+    Ok(open.into_iter().collect())
+}
+
 /// Write the patched graphs, and replay the first adult flow at the end of
-/// the opening, so the game moves the quests itself. Returns the GameData
-/// edits a new game needs. Rauru's gift is `gifts::give_all`'s, Link's Pocket.
+/// the opening, so the game moves the quests itself. Rauru's gift is `gifts::give_all`'s, Link's Pocket.
 /// An `adult` start grows up right after the opening, so the forest sage's
 /// step comes in the opening too, where it would wait for the first swap.
-pub fn open(romfs: &Romfs, rewrites: &mut Rewrites, adult: bool) -> Result<Vec<String>> {
+fn past_rauru(romfs: &Romfs, rewrites: &mut Rewrites, adult: bool) -> Result<()> {
     let graphs: [(&Name, Edit); 3] = [(DOOR, door), (PEDESTAL, pedestal), (SHEIK, sheik)];
     for (name, patch) in graphs {
         let rel = logic(name);
@@ -189,8 +259,7 @@ pub fn open(romfs: &Romfs, rewrites: &mut Rewrites, adult: bool) -> Result<Vec<S
     })?;
     flows::edit(romfs, rewrites, CHILD_TO_ADULT, |flow| {
         start_forest(flow, &sages, forest)
-    })?;
-    Ok(vec![format!("{OPENED}=true")])
+    })
 }
 
 #[cfg(test)]
@@ -200,6 +269,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
+    use crate::gamedata::GameData;
     use crate::graphs::link_from;
     use crate::known::field;
 
@@ -231,6 +301,71 @@ mod tests {
         assert!(g.nodes[n].name == field::ACTOR_LOGIC_NPC && input == field::LOGIC_DELETE);
     }
 
+    /// Closed writes nothing, and only Open starts with the door open.
+    #[test]
+    fn closed_is_the_game_s_own_door() {
+        let Some(romfs) = dev_dump() else { return };
+        let written = |setting| {
+            let mut rewrites = Rewrites::new();
+            let flags = write(&romfs, &mut rewrites, setting, false).unwrap();
+            (rewrites, flags)
+        };
+        let (rewrites, flags) = written(Setting::Closed);
+        assert!(rewrites.is_empty() && flags.is_empty());
+        let (open, flags) = written(Setting::Open);
+        assert_eq!(flags, [format!("{OPENED}=true")]);
+        let (mut song, flags) = written(Setting::Song);
+        assert!(flags.is_empty(), "{flags:?}");
+        // Song is Open plus its own edit of the door's flow.
+        assert!(song.remove(&flows::rel(flow::DOOR_OF_TIME)).is_some());
+        assert_eq!(song, open);
+    }
+
+    /// At Song, the right melody sets `OPENED` with no word from the quest,
+    /// and the quest stays put.
+    #[test]
+    fn the_song_alone_opens_the_door() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut flow = flows::timeline(&romfs, flow::DOOR_OF_TIME).unwrap();
+        let run = |flow: &Flowchart, what| {
+            let run = flows::reachable(flow, field::DOOR_OF_TIME_OPEN_DOOR).unwrap();
+            let on = flows::running(flow, what).into_iter();
+            on.filter(|e| run.contains(e)).count()
+        };
+        let step = (field::CHALLENGE_SYSTEM_ACTOR, PROGRESS);
+        assert_eq!((run(&flow, IS_EXP), run(&flow, step)), (1, 1));
+        song(&mut flow).unwrap();
+        assert_eq!((run(&flow, IS_EXP), run(&flow, step)), (0, 0));
+        assert_eq!(run(&flow, flows::SET_BOOL), 1, "it still opens the door");
+        let melody = (
+            field::GAME_SYSTEM_ACTOR,
+            flow::EVENT_QUERY_IS_RECOMMENDED_MELODY,
+        );
+        assert_eq!(run(&flow, melody), 1, "it still asks for the song");
+    }
+
+    /// At Song the altar is deaf only once the door is open. The other picks
+    /// leave the game's own rule.
+    #[test]
+    fn the_altar_takes_the_song_at_any_step() {
+        let Some(romfs) = dev_dump() else { return };
+        let deaf = murmur3(DEAF.as_bytes());
+        let reads = |setting| {
+            let gd = GameData::edited(&romfs, |root| game_data(root, setting)).unwrap();
+            (gd.exp_inputs(deaf), gd.expr_of(deaf).unwrap())
+        };
+        let opened = murmur3(OPENED.as_bytes());
+        let (inputs, rule) = reads(Setting::Song);
+        assert_eq!(inputs, [opened]);
+        assert!(!rule.unwrap().contains('!'), "deaf once it's open");
+        let own = GameData::edited(&romfs, |_| Ok(())).unwrap();
+        let own = (own.exp_inputs(deaf), own.expr_of(deaf).unwrap());
+        assert_eq!(own.0.len(), 2, "the quest step and the door");
+        for setting in [Setting::Closed, Setting::Open] {
+            assert_eq!(reads(setting), own);
+        }
+    }
+
     #[test]
     fn a_new_game_starts_past_rauru() {
         let Some(romfs) = dev_dump() else { return };
@@ -242,7 +377,7 @@ mod tests {
     /// The opening's quest steps, with the forest sage's only for `adult`.
     fn starts_past_rauru(romfs: &Romfs, adult: bool) {
         let mut rewrites = Rewrites::new();
-        open(romfs, &mut rewrites, adult).unwrap();
+        past_rauru(romfs, &mut rewrites, adult).unwrap();
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(starting::OPENING)])
             .unwrap()
             .unwrap();
@@ -277,7 +412,7 @@ mod tests {
     fn the_swap_to_adult_starts_the_forest_sage_once() {
         let Some(romfs) = dev_dump() else { return };
         let mut rewrites = Rewrites::new();
-        open(&romfs, &mut rewrites, false).unwrap();
+        past_rauru(&romfs, &mut rewrites, false).unwrap();
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(CHILD_TO_ADULT)])
             .unwrap()
             .unwrap();

@@ -279,6 +279,7 @@ impl<'a> Parts<'a> {
         if new_game.plant_beans {
             crate::beans::plant(root)?;
         }
+        crate::door::game_data(root, new_game.door)?;
         Ok(defaults)
     }
 

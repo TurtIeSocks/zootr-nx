@@ -30,6 +30,7 @@ mod number;
 mod schema;
 mod upgrade;
 mod words;
+pub(crate) use access::past_rauru;
 pub use access::{AdultJabu, DoorOfTime, GerudoFortress, OpenForest};
 pub use archipelago::Archipelago;
 pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
