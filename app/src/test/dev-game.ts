@@ -11,7 +11,9 @@ import type {
   Goal,
   Intent,
   ItemsView,
+  MeasureClick,
   Measured,
+  MeasureEnd,
   PadButton,
 } from "@/bindings";
 
@@ -241,13 +243,31 @@ export const measure = (now: Measured | null) => {
   for (const cb of measuring) cb({ payload: now });
   return ok(null);
 };
+/** Where Link stood on FakeHill, `x` m along. */
+const end = (x: number): MeasureEnd => ({
+  map: "FakeHill_Child",
+  at: [x, 0, 0],
+  floor: null,
+  room: null,
+});
+/** A place clicked on a map, which has no height. */
+const drawnAt = (
+  map: string,
+  { at: [x, z], floor, room }: MeasureClick,
+): MeasureEnd => ({ map, at: [x, null, z], floor, room });
 /** Starts at the origin. */
 export const measureStart = vi.fn(() =>
-  measure({ map: "FakeHill_Child", child: true, from: [0, 0, 0], to: null }),
+  measure({
+    map: "FakeHill_Child",
+    child: true,
+    drawn: false,
+    from: end(0),
+    to: null,
+  }),
 );
 /** Stops 3.5 m along. */
 export const measureStop = vi.fn(() =>
-  measure(tape.now && { ...tape.now, to: [3.5, 0, 0] }),
+  measure(tape.now && { ...tape.now, to: end(3.5) }),
 );
 
 /** What the dev window picks from. */
@@ -334,6 +354,19 @@ export const bindings = {
     measured: () => Promise.resolve(tape.now),
     measureStart: () => measureStart(),
     measureStop: () => measureStop(),
+    measureDraw: (
+      map: string,
+      child: boolean,
+      from: MeasureClick,
+      to: MeasureClick,
+    ) =>
+      measure({
+        map,
+        child,
+        drawn: true,
+        from: drawnAt(map, from),
+        to: drawnAt(map, to),
+      }),
     measureClear: () => measure(null),
   },
   events: {

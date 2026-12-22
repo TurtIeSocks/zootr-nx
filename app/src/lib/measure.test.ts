@@ -1,6 +1,12 @@
 import { expect, test } from "vitest";
 import type { Ability } from "@/bindings";
-import { type Distance, distance, line, verdict } from "@/lib/measure";
+import {
+  type Distance,
+  distance,
+  line,
+  reachAlong,
+  verdict,
+} from "@/lib/measure";
 
 const ability = (more: Partial<Ability>): Ability => ({
   id: "fake",
@@ -29,7 +35,43 @@ test("a distance is flat, up and straight, to the centimetre", () => {
     rise: -2,
     straight: 2.24,
   });
-  expect(distance([0, null, 0], [3, 5, 0])).toBeNull();
+  expect(distance([], [3, 5, 0])).toBeNull();
+});
+
+test("a place clicked on the map has no height, so only the flat distance is known", () => {
+  const drawn = distance([0, null, 0], [3, null, 4]);
+  expect(drawn).toEqual({ flat: 5, rise: null, straight: 5 });
+  if (!drawn) return;
+  const says = (more: Partial<Ability>) => verdict(ability(more), drawn);
+  expect(says({ reach: 5 })).toBe("reaches");
+  expect(says({ reach: 5.5, counts: 4.7 })).toBe("close");
+  expect(says({ reach: 4.99 })).toBe("short");
+  expect(says({ against: "flat", reach: 5 })).toBe("reaches");
+  expect(says({ against: "leap", reach: 9, drop: 1 })).toBe("unknown");
+  expect(says({ against: "up", reach: 9 })).toBe("unknown");
+  expect(says({ against: "down", reach: 9 })).toBe("unknown");
+  // From the hand or not, it goes by the ground.
+  expect(says({ against: "straight", reach: 5, height: 1.2 })).toBe("reaches");
+  expect(
+    line({ map: "FakeHill", child: false }, [0, null, 0], [3, null, 4], drawn),
+  ).toBe(
+    "FakeHill, adult, from 0.00, 0.00 to 3.00, 4.00 (x, z), drawn on the map: 5.00 m flat",
+  );
+});
+
+test("a reach's mark is where the verdict turns, on the level or a slope", () => {
+  const at = (more: Partial<Ability>, far: Distance) =>
+    reachAlong(ability(more), far);
+  expect(at({ reach: 3.2 }, d(1, -4))).toBe(3.2);
+  expect(at({ against: "straight", reach: 10 }, d(3, 4))).toBeCloseTo(6);
+  expect(
+    at({ against: "straight", reach: 10, height: 1 }, { ...d(3), rise: null }),
+  ).toBe(10);
+  // From the hand: the mark's own distance is the reach.
+  const flat = at({ against: "straight", reach: 10, height: 1 }, d(3, 4)) ?? 0;
+  expect(Math.hypot(flat, (flat * 4) / 3 - 1)).toBeCloseTo(10);
+  expect(at({ against: "up" }, d(3, 4))).toBeNull();
+  expect(at({ reach: null }, d(3))).toBeNull();
 });
 
 test("a level gap reaches, comes close, or falls short", () => {
@@ -93,7 +135,7 @@ test("the line for a note names the map, the age, the points and the way", () =>
   const to = [3, -3, 0];
   const far = distance(from, to);
   expect(
-    far && line({ map: "FakeHill_Child", child: true, from }, to, far),
+    far && line({ map: "FakeHill_Child", child: true }, from, to, far),
   ).toBe(
     "FakeHill_Child, child, from 0.00, 1.00, 0.00 to 3.00, -3.00, 0.00: 3.00 m flat, 4.00 m down, 5.00 m straight",
   );

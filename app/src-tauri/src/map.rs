@@ -522,12 +522,12 @@ pub(crate) async fn plando_pins(app: AppHandle) -> Res<PlandoPins> {
 #[derive(Serialize, Type)]
 pub(crate) struct Here {
     /// His map, by Banc param name.
-    map: String,
+    pub(crate) map: String,
     /// x, y (up), z in m: the lake and the ranch share Hyrule Field's
     /// map, so the spot picks between their pictures.
-    at: [f32; 3],
+    pub(crate) at: [f32; 3],
     /// In a dungeon, the floor its map shows him on.
-    floor: Option<String>,
+    pub(crate) floor: Option<String>,
     /// Which way he faces, in radians: toward `(sin, 0, cos)` of it.
     yaw: f32,
     /// Whether he's a child: a dungeon's map is both ages'.
@@ -537,7 +537,7 @@ pub(crate) struct Here {
     area: Option<String>,
     /// The room plan whose floor he stands on: a grotto's, or a room's
     /// past its picture's edge.
-    room: Option<String>,
+    pub(crate) room: Option<String>,
 }
 
 /// Where Link is in the running game, for Follow. Fails with no game.
@@ -572,7 +572,7 @@ pub(crate) async fn map_states(app: AppHandle) -> Res<Following> {
 }
 
 /// Where Link is in the running game, as the map shows it.
-fn here(app: &AppHandle) -> anyhow::Result<Here> {
+pub(crate) fn here(app: &AppHandle) -> anyhow::Result<Here> {
     let dev = crate::dev_panel::dev_game()?;
     // One question to the hook: the map polls this often.
     let at = dev.link()?;

@@ -16,6 +16,7 @@ import { OutlineLayer } from "@/features/map-view/outline-layer";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { rowsAt } from "@/features/map-view/pin-rows";
 import { Rooms } from "@/features/map-view/rooms";
+import { RulerLayer } from "@/features/map-view/ruler-layer";
 import { SpreadScope } from "@/features/map-view/spread-scope";
 import { StoneMarks } from "@/features/map-view/stone-marks";
 import { useZoom } from "@/features/map-view/use-zoom";
@@ -237,6 +238,7 @@ export function MapSvg({
         setBox={setBox}
       />
       <OutlineLayer area={area} level={level} frame={frame} r={r} />
+      <RulerLayer area={area} level={level} frame={frame} r={r} />
       {marquee && (
         <rect
           data-marquee
