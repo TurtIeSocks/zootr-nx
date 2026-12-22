@@ -53,6 +53,9 @@ pub struct Input {
     pub logs: PathBuf,
     /// The running session's app log.
     pub app_log: Option<PathBuf>,
+    /// A run's report: the run's own app log, the lines logged for it.
+    /// A panic on a thread working for no run is only in [`Self::app_log`].
+    pub run_log: Option<PathBuf>,
     pub save_dir: Option<PathBuf>,
     pub seed: Option<Seed>,
     /// What couldn't be read, told in `report.md`.
@@ -102,13 +105,14 @@ impl Input {
     }
 
     /// What run `id` gives: its target, its seed, its logs folder and its
-    /// save where it is now. A part that can't be read goes in `problems`
-    /// and the rest still gets in.
+    /// save where it is now, with the running session's `app_log`. A part
+    /// that can't be read goes in `problems` and the rest still gets in.
     pub fn for_run(
         version: String,
         commit: String,
         page: String,
         note: String,
+        app_log: Option<PathBuf>,
         id: &str,
     ) -> Result<Self> {
         let input = Self {
@@ -117,6 +121,7 @@ impl Input {
             page,
             note,
             home: home(),
+            app_log,
             ..Self::default()
         };
         let config = Config::load()?;
@@ -144,7 +149,7 @@ impl Input {
         self.target = Some((run.target.clone(), target.and_then(|t| t.release)));
         self.logs = runs.logs(id)?;
         let app = self.logs.join(playthroughs::APP_LOG);
-        self.app_log = app.is_file().then_some(app);
+        self.run_log = app.is_file().then_some(app);
         match runs.save_now(config, id) {
             Ok(dir) => self.save_dir = Some(dir),
             Err(e) => self.problems.push(format!("the run's save: {e:#}")),
@@ -385,6 +390,7 @@ pub fn write(input: &Input, out: &Path) -> Result<()> {
     }
     let app = input.app_log.clone().or_else(|| newest(&input.logs, "app"));
     let logs = [
+        input.run_log.clone(),
         app,
         input.seed.as_ref().and(newest(&input.logs, "generate")),
         newest(&input.logs, "live"),
@@ -630,10 +636,8 @@ mod tests {
         let logs = runs.logs(&id).unwrap();
         put(&logs.join(playthroughs::APP_LOG), b"run line\n");
         put(&logs.join("generate-2026-01-01-000000.log"), b"built\n");
-        put(
-            &root.join("logs/app-2026-01-01-000000.log"),
-            b"another run\n",
-        );
+        let session = root.join("logs/app-2026-01-01-000000.log");
+        put(&session, b"a panic on no run's thread\n");
         put(
             &root.join("logs/generate-2026-02-01-000000.log"),
             b"other\n",
@@ -642,6 +646,7 @@ mod tests {
         put(&save.join("slot_00/progress.sav"), b"slot");
         let base = Input {
             logs: root.join("logs"),
+            app_log: Some(session),
             ..Input::default()
         };
         let input = base.with_run(&config, &runs, &history, &id).unwrap();
@@ -650,6 +655,7 @@ mod tests {
         assert_eq!(
             names(&out),
             [
+                "logs/app-2026-01-01-000000.log",
                 "logs/app.log",
                 "logs/generate-2026-01-01-000000.log",
                 "report.md",
@@ -659,6 +665,11 @@ mod tests {
             ]
         );
         assert_eq!(read(&out, "logs/app.log"), "run line\n");
+        assert_eq!(
+            read(&out, "logs/app-2026-01-01-000000.log"),
+            "a panic on no run's thread\n",
+            "the session's log comes too (#1769)"
+        );
         let md = read(&out, "report.md");
         assert!(md.contains("- Run: Fake run"), "{md}");
         assert!(md.contains("Target: FakeTarget, game 1.1.1"), "{md}");
@@ -677,7 +688,7 @@ mod tests {
         let input = Input::default()
             .with_run(&config, &runs, &history, &id)
             .unwrap();
-        assert!(input.seed.is_none() && input.app_log.is_none());
+        assert!(input.seed.is_none() && input.run_log.is_none());
         let md = summary(&input);
         assert!(
             md.contains("- Run: Playthrough 1") && md.contains("- Seed: none yet"),
