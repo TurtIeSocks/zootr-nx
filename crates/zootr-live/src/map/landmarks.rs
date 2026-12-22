@@ -179,6 +179,8 @@ pub fn landmarks(romfs: &Romfs, game: &Path, map: &str, book: &Book) -> Result<V
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
 
     #[test]
@@ -227,9 +229,7 @@ mod tests {
         assert!(marks.iter().any(|m| m.sort == Sort::Water), "the moat");
         // The drawn links ask `smash` of the fountain's zone and name no
         // placement, so the crack is a landmark with no link of its own.
-        assert!(
-            marks.iter().any(|m| m.id == "8898900343028268561"),
-            "the grotto's crack"
-        );
+        let crack = placement!(8898900343028268561).hash.to_string();
+        assert!(marks.iter().any(|m| m.id == crack), "the grotto's crack");
     }
 }
