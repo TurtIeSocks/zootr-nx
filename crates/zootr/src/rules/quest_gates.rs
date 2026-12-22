@@ -7,20 +7,22 @@ use std::collections::BTreeSet;
 use std::fmt;
 
 use anyhow::Result;
+use oot_api::{DoorOfTime, Step};
 use ounce_formats::Romfs;
 
 use super::vocab::{self, IMPLIES};
 use super::{Book, Expr};
 use crate::flagmap::{Gate, Graph};
 use crate::known::{Name, field, flow};
+use crate::steps;
 
 /// The hand exits a flow opens, by the step that flow moves its quest to
 /// as it opens them.
-const EXIT_GIVERS: &[(&str, &str, (&Name, &Name), &str)] = &[(
+const EXIT_GIVERS: &[(&str, &str, (&Name, &Name), Step)] = &[(
     "market-child",
     "market-adult",
     (flow::DOOR_OF_TIME, field::DOOR_OF_TIME_OPEN_DOOR),
-    "Step06",
+    DoorOfTime::Step06,
 )];
 
 /// A word's promise: quest `quest` at step `step` or past it.
@@ -33,8 +35,8 @@ pub struct Implied {
 /// The [`IMPLIES`] rows, their words as rules hold them.
 pub fn implies() -> Result<Vec<Implied>> {
     (IMPLIES.iter())
-        .map(|&(word, quest, step)| {
-            let (quest, step) = (quest.get().to_owned(), step.to_owned());
+        .map(|&(word, step)| {
+            let (quest, step) = steps::named(step);
             Ok(Implied {
                 word: vocab::id(word)?,
                 quest,
@@ -90,7 +92,10 @@ pub fn audit(romfs: &Romfs, graph: &Graph, book: &Book) -> Result<Report> {
             report.unread.push(what);
             continue;
         };
-        let gates = graph.gates_of_write((gflow.get(), entry.get()), (gflow.get(), step));
+        let gates = graph.gates_of_write(
+            (gflow.get(), entry.get()),
+            (&steps::quest(step), step.name()),
+        );
         let ok = exit.quest_gate_ok.as_deref();
         report.add(what, gates, (book, &exit.expr, ok), (graph, &implied));
     }
@@ -229,7 +234,10 @@ mod tests {
             .find(|e| e.from == from && e.to == to)
             .unwrap();
         let gates = graph
-            .gates_of_write((flow.get(), entry.get()), (flow.get(), step))
+            .gates_of_write(
+                (flow.get(), entry.get()),
+                (&crate::steps::quest(step), step.name()),
+            )
             .unwrap();
         assert!(!gates.is_empty(), "the door waits on the quest");
         assert!(met(&graph, &book, &gates, &exit.expr), "{gates:?}");
@@ -249,8 +257,9 @@ mod tests {
             return;
         };
         let graph = Graph::build(&romfs).unwrap();
-        for &(word, quest, step) in IMPLIES {
-            let least = graph.steps_of(quest.get()).iter().position(|s| s == step);
+        for &(word, step) in IMPLIES {
+            let (quest, step) = crate::steps::named(step);
+            let least = graph.steps_of(&quest).iter().position(|s| *s == step);
             let least = least.unwrap_or_else(|| panic!("{quest} has no {step}"));
             let events = match word.split_once(':') {
                 Some(("event", w)) => {
@@ -261,7 +270,7 @@ mod tests {
                 _ => panic!("{word}: only event and beat words can be checked yet"),
             };
             assert!(
-                (events.iter()).any(|e| graph.promises(e, quest.get(), least)),
+                (events.iter()).any(|e| graph.promises(e, &quest, least)),
                 "{word}: {quest} {step}"
             );
         }

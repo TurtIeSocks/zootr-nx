@@ -10,6 +10,7 @@ use ounce_formats::Romfs;
 use super::Scope;
 use crate::checks::{GYAML, actors, banc_files, hash_of, load_bancs, str_field};
 use crate::rules::vocab::IMPLIES;
+use crate::steps;
 use crate::warp::map_of;
 use crate::world::{Presence, presence_of};
 
@@ -49,16 +50,16 @@ pub(super) fn gates(gated: &[Gated]) -> HashMap<u64, Gate> {
         .collect()
 }
 
-/// The quest and step a presence flag names: the forest sage's
-/// "is completed" flag is its quest at `Complete`, its "is after step 8"
-/// flag past `Step08`.
-fn quest_step(flag: &str) -> Option<(&str, &str)> {
+/// The quest and step a presence flag names: the forest sage's "is after
+/// step 8" flag is its quest past `Step08`, its "is completed" flag its
+/// quest at its end, with no step named.
+fn quest_step(flag: &str) -> Option<(&str, Option<&str>)> {
     let stem = flag.strip_suffix("_Exp")?;
     if let Some(quest) = stem.strip_suffix("_IsCompleted") {
-        return Some((quest, "Complete"));
+        return Some((quest, None));
     }
     let (quest, step) = stem.split_once("_IsAfter_")?;
-    step.starts_with("Step").then_some((quest, step))
+    step.starts_with("Step").then_some((quest, Some(step)))
 }
 
 /// The word that promises `flag`'s step: one at that step, or one at the
@@ -66,9 +67,9 @@ fn quest_step(flag: &str) -> Option<(&str, &str)> {
 fn word_for(flag: &str) -> Option<&'static str> {
     let (quest, step) = quest_step(flag)?;
     (IMPLIES.iter())
-        .filter(|(_, flow, _)| flow.get() == quest)
-        .find(|(_, _, at)| *at == step || *at == "Complete")
-        .map(|(word, ..)| *word)
+        .filter(|(_, at)| *steps::quest(*at) == *quest)
+        .find(|(_, at)| at.is_last() || Some(at.name()) == step)
+        .map(|(word, _)| *word)
 }
 
 /// Every quest-gated placement in `scope`'s maps, in map order.
@@ -109,11 +110,11 @@ mod tests {
     fn a_flag_names_its_quest_and_step() {
         assert_eq!(
             quest_step("FakeSage_IsCompleted_Exp"),
-            Some(("FakeSage", "Complete"))
+            Some(("FakeSage", None))
         );
         assert_eq!(
             quest_step("FakeSage_IsAfter_Step08_Exp"),
-            Some(("FakeSage", "Step08"))
+            Some(("FakeSage", Some("Step08")))
         );
         assert_eq!(quest_step("FakeSage_IsAfter_Ready_Exp"), None);
         assert_eq!(quest_step("FakeAge_IsChild"), None);

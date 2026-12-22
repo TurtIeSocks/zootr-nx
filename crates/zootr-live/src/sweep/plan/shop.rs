@@ -174,8 +174,9 @@ mod tests {
     use super::super::tests::seed;
     use super::*;
     use crate::gamedata::GameData;
-    use crate::known::{flow, map};
+    use crate::known::map;
     use crate::{shops, steps};
+    use oot_api::GetStoneOfFire;
 
     /// The first slot of each shop of `names`, as a seed's spot.
     fn shop_spots(romfs: &ounce_formats::Romfs, names: &[&str]) -> Vec<Spot> {
@@ -275,7 +276,7 @@ mod tests {
         let (_, bombchu, quest) = talks[3];
         assert!((bombchu[2] - 35.4).abs() < 0.1, "{bombchu:?}");
         // Who comes only once the Goron's Ruby is won.
-        let ruby = (flow::GET_STONE_OF_FIRE.to_string(), "Complete".to_string());
+        let ruby = steps::named(GetStoneOfFire::Complete);
         assert_eq!(quest, &vec![ruby]);
         let gd = GameData::load(&romfs).unwrap();
         steps::check(&gd, &quest[0].0, &quest[0].1).unwrap();

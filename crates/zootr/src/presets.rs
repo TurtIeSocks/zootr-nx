@@ -6,6 +6,10 @@ use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail};
 use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
+use oot_api::{
+    DoorOfTime, GetStoneOfFire, GetStoneOfWater, GotoHyruleCastle, MeetDekuTree, Step,
+    SubEventMaskSalesman,
+};
 use ounce_formats::Byml;
 
 use crate::cutscenes::played_set;
@@ -14,6 +18,7 @@ use crate::known::{Name, actor, field, flag, flow};
 use crate::savefile;
 use crate::settings::{Place, place};
 use crate::starting::Start;
+use crate::steps;
 use crate::value;
 
 /// Every flag in `names` set to `value`.
@@ -36,9 +41,9 @@ pub struct Preset {
     /// starting inventory, so it leaves the pool as any start item does. A
     /// save can't take these.
     pub give: &'static [&'static str],
-    /// Quest steps a new game's opening moves on, as `(challenge, step)`.
-    /// A save edit can't: the challenge system keeps its own state.
-    pub progress: &'static [(&'static Name, &'static str)],
+    /// Quest steps a new game's opening moves on. A save edit can't: the
+    /// challenge system keeps its own state.
+    pub progress: &'static [Step],
     /// Placement fields the seed's maps take, as `HASH.PATH=VALUE`. A save
     /// edit can't: they live in the seed.
     fields: fn() -> Vec<String>,
@@ -58,8 +63,8 @@ impl Preset {
 /// Talon sends away the Talon asleep at the castle.
 pub(crate) fn met_zelda() -> Vec<String> {
     vec![
-        crate::steps::at(flow::GOTO_HYRULE_CASTLE, "Complete"),
-        crate::steps::at(flow::DOOR_OF_TIME, "Step02"),
+        steps::saving(GotoHyruleCastle::Complete),
+        steps::saving(DoorOfTime::Step02),
         format!("{}=true", flag::HAVE_PLAYED_EVENT_DM_HRL_CASTLE_0020),
         // Impa's field escort is the field half of meeting Zelda, and the
         // game's clock won't let the day end until it has played.
@@ -262,9 +267,8 @@ pub fn doors(presets: &BTreeSet<String>, table: &mut crate::entrances::Table) ->
 /// The presets that open the forest for child Link and for adult Link.
 pub const OPEN_FOREST: &str = "open-forest";
 pub const OPEN_FOREST_ADULT: &str = "open-forest-adult";
-/// The step of the quest to meet the Great Deku Tree once Mido lets Link
-/// by ([`flow::MEET_DEKU_TREE`]).
-pub const MIDO_LET_BY: &str = "Step03";
+/// The step of the quest to meet the Great Deku Tree once Mido lets Link by.
+pub const MIDO_LET_BY: Step = MeetDekuTree::Step03;
 /// The presets that open the Kakariko gate and the Zora's River waterfall.
 pub const KAKARIKO_GATE: &str = "kakariko-gate";
 pub const OPEN_WATERFALL: &str = "open-waterfall";
@@ -314,7 +318,7 @@ pub const PRESETS: [Preset; 12] = [
         // Where Mido's own release leaves the meeting's quest: past it the
         // forest is laid out for Link let by, and the spot in front of the
         // Great Deku Tree starts the meeting.
-        progress: &[(flow::MEET_DEKU_TREE, MIDO_LET_BY)],
+        progress: &[MIDO_LET_BY],
         fields: Vec::new,
         edits: || {
             all(
@@ -345,7 +349,7 @@ pub const PRESETS: [Preset; 12] = [
         give: &[],
         // The step the letter moves it to: the trail's Goron and the one at
         // Darunia's door each talk only at their own step.
-        progress: &[(flow::GET_STONE_OF_FIRE, "DeathMtTrailIn")],
+        progress: &[GetStoneOfFire::DeathMtTrailIn],
         fields: Vec::new,
     },
     Preset {
@@ -367,7 +371,7 @@ pub const PRESETS: [Preset; 12] = [
             )
         },
         give: &[],
-        progress: &[(flow::GET_STONE_OF_WATER, "Step07")],
+        progress: &[GetStoneOfWater::Step07],
         fields: Vec::new,
     },
     Preset {
@@ -406,7 +410,7 @@ pub const PRESETS: [Preset; 12] = [
         },
         give: &[],
         // After King Zora Moved's step of the same quest, so this one holds.
-        progress: &[(flow::GET_STONE_OF_WATER, "Step10")],
+        progress: &[GetStoneOfWater::Step10],
         fields: Vec::new,
     },
     Preset {
@@ -494,7 +498,7 @@ pub const PRESETS: [Preset; 12] = [
         // Else the salesman explains a trade that's over, as on a first visit.
         edits: || all([flag::HAPPY_MASK_SHOP_FIRST_TIME_TALK], "true"),
         give: &crate::masks::WORDS,
-        progress: &[(flow::SUB_EVENT_MASK_SALESMAN, "Complete")],
+        progress: &[SubEventMaskSalesman::Complete],
         fields: Vec::new,
     },
 ];
@@ -566,7 +570,7 @@ pub fn give(presets: &[String], start: &mut Start) -> Result<()> {
 pub fn progress(presets: &[String]) -> Result<Vec<(String, String)>> {
     Ok(find(presets)?
         .iter()
-        .flat_map(|p| p.progress.iter().map(|&(c, s)| (c.to_string(), s.into())))
+        .flat_map(|p| p.progress.iter().map(|&s| steps::named(s)))
         .collect())
 }
 
@@ -639,7 +643,7 @@ pub fn apply(gd: &GameData, root: &mut Byml, edits: &[String]) -> Result<Vec<Str
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{field, flag, flow};
+    use crate::known::{field, flag};
     use crate::settings::{NewGame, Settings};
     use ounce_formats::murmur3;
 
@@ -669,8 +673,8 @@ mod tests {
                 off(flag::KOKIRI_FOREST_NPC_KOKIRI_007_CHILD_BLOCKER_00)
             ]
         );
-        let meeting = (flow::MEET_DEKU_TREE.to_string(), MIDO_LET_BY.to_owned());
-        assert_eq!(progress(&[OPEN_FOREST.into()]).unwrap(), [meeting]);
+        let meeting = progress(&[OPEN_FOREST.into()]).unwrap();
+        assert_eq!(meeting, [steps::named(MIDO_LET_BY)]);
         let adult = [OPEN_FOREST_ADULT.to_owned()];
         assert_eq!(
             expand(&adult, &[]).unwrap(),
@@ -849,7 +853,7 @@ mod tests {
         );
         assert_eq!(
             progress(&[KING_ZORA_MOVED.into()]).unwrap(),
-            [(flow::GET_STONE_OF_WATER.to_string(), "Step07".to_owned())]
+            [steps::named(GetStoneOfWater::Step07)]
         );
         assert!(edits(JABU_OPEN).contains(&on(flag::JAB_JAB_OPENED_MOUTH)));
         let door = fields(&[JABU_OPEN.into()]).unwrap();
@@ -875,9 +879,9 @@ mod tests {
         for on in [KING_ZORA_MOVED, JABU_OPEN] {
             assert!(game.on.contains(on), "{on}");
         }
-        let quest = flow::GET_STONE_OF_WATER.get();
-        let mut steps = game.progress.iter().filter(|(q, _)| q == quest);
-        assert_eq!(steps.next_back().unwrap().1, "Step10");
+        let met = steps::named(GetStoneOfWater::Step10);
+        let mut moved = game.progress.iter().filter(|(q, _)| *q == met.0);
+        assert_eq!(moved.next_back(), Some(&met));
         assert!(game.fields.is_empty(), "{:?}", game.fields);
         for set in [
             flag::HAVE_PLAYED_EVENT_GET_STONE_OF_WATER_MEET_RUTO,
@@ -893,7 +897,7 @@ mod tests {
     fn mask_quest_done_is_the_quest_over_with_every_mask_held() {
         needs_names!();
         let done = [MASK_QUEST_DONE.to_owned()];
-        let over = (flow::SUB_EVENT_MASK_SALESMAN.to_string(), "Complete".into());
+        let over = steps::named(SubEventMaskSalesman::Complete);
         assert_eq!(progress(&done).unwrap(), [over]);
         let visited = format!("{}=true", flag::HAPPY_MASK_SHOP_FIRST_TIME_TALK);
         assert_eq!(expand(&done, &[]).unwrap(), [visited]);

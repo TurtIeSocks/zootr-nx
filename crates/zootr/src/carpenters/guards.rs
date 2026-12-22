@@ -200,7 +200,7 @@ pub fn stand_down(
 pub fn never_back(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     let models = Models::load(romfs)?;
     flows::edit(romfs, rewrites, HEAD_CARPENTER, |flow| {
-        let moves = steps::rewinds(flow, CHALLENGE, &[FIRST.name().to_owned()]);
+        let moves = steps::moves_to(flow, FIRST);
         ensure!(
             !moves.is_empty(),
             "{} never moves {} to {}",
@@ -242,10 +242,7 @@ mod tests {
         assert_eq!(guard_card(flag::GERUDO_TRAINING_GROUND, &[]), Some(CARD));
         assert_eq!(guard_card(flow::GERUDO_VALLEY, &[]), None);
         // A spot that moves the quest itself keeps its own step.
-        let own = [(
-            CHALLENGE.to_string(),
-            SageOfSpirit::Step04.name().to_owned(),
-        )];
+        let own = [steps::named(SageOfSpirit::Step04)];
         assert_eq!(guard_card(flag::GERUDO_FORTRESS, &own), None);
     }
 
@@ -398,7 +395,7 @@ mod tests {
         let flow = Flowchart::parse(&rewrites[&flows::rel(name)])
             .unwrap()
             .unwrap();
-        let moves = steps::rewinds(&before, CHALLENGE, &[FIRST.name().to_owned()]);
+        let moves = steps::moves_to(&before, FIRST);
         assert!(!moves.is_empty());
         for e in moves {
             let EventKind::Action { next: was, .. } = before.events[e as usize].kind else {

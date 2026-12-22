@@ -126,7 +126,7 @@ impl Game for Live {
     }
 
     fn goal(&mut self) -> Result<bool> {
-        Ok(self.get(self.goal)? == GOAL_DONE)
+        Ok(self.get(self.goal)? == GOAL_DONE.name())
     }
 
     fn given(&mut self) -> Result<usize> {

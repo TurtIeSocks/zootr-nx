@@ -12,6 +12,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result};
+use oot_api::{GotoHyruleCastle, Step};
 use ounce_formats::{Flowchart, Romfs};
 
 use super::{GIFTS, Gift, Rewrites, later};
@@ -22,10 +23,11 @@ use crate::flows;
 use crate::known::{Name, flow, item, scene};
 use crate::settings::NPC_GIFTS;
 use crate::starting::Start;
+use crate::steps;
 
 pub(super) const FLOW: &Name = flow::GOTO_HYRULE_CASTLE;
 /// The castle quest's step Malon's talk moves it to, which the hatch waits on.
-const HATCH_STEP: &str = "Step03";
+const HATCH_STEP: Step = GotoHyruleCastle::Step03;
 /// The starting words for the egg and the cucco.
 const EGG: &str = "weird-egg";
 const CUCCO: &str = "cucco";
@@ -42,10 +44,11 @@ pub fn own(check: &ItemCheck) -> Option<&'static str> {
 
 /// Step over Malon's move of the castle quest to the hatch's step.
 pub(super) fn unhatched(flow: &mut Flowchart) -> Result<()> {
-    let moves = crate::steps::rewinds(flow, FLOW.get(), &[HATCH_STEP.into()]);
+    let moves = steps::moves_to(flow, HATCH_STEP);
     let [one] = moves[..] else {
         anyhow::bail!(
-            "{FLOW} moves to {HATCH_STEP} {} times, not once",
+            "{FLOW} moves to {} {} times, not once",
+            HATCH_STEP.name(),
             moves.len()
         );
     };
@@ -131,7 +134,7 @@ mod tests {
             return;
         };
         let vanilla = flows::load(&romfs, FLOW).unwrap().unwrap();
-        let moves = |f: &Flowchart| crate::steps::rewinds(f, FLOW.get(), &[HATCH_STEP.into()]);
+        let moves = |f: &Flowchart| steps::moves_to(f, HATCH_STEP);
         assert_eq!(moves(&vanilla).len(), 1);
         let rewrites = dealt(&romfs, Some(item::ALARM_CUCCO));
         let flow = written(&rewrites, FLOW);

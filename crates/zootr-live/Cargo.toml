@@ -11,6 +11,7 @@ anyhow.workspace = true
 clap.workspace = true
 jiff.workspace = true
 log.workspace = true
+oot-api.workspace = true
 ounce-formats.workspace = true
 png.workspace = true
 roead.workspace = true

@@ -4,22 +4,27 @@
 //! `docs/superpowers/specs/2026-11-21-basic-win-condition-design.md`.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, EventKind, Romfs};
+use oot_api::{DefeatGanon, Step};
+use ounce_formats::{Byml, Romfs};
 
 use crate::cutscenes::played_set;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, GameData, op};
 use crate::goals::Goal;
 use crate::known::{Name, field, flag, flow};
+use crate::steps;
 
 /// The bridge's logic module arms its walk-in trigger while the Ganon step
 /// is exactly Step01, read as "after Ready and not after this". Nothing else
 /// reads this one.
 pub(crate) const ARMED_UNTIL: &Name = flag::DEFEAT_GANON_IS_AFTER_STEP01_EXP;
-/// Step01 from the start, so the trigger is armed whenever the medallions
-/// are in.
+/// The Ganon step from the start, so the trigger is armed whenever the
+/// medallions are in.
+const ARMED: Step = DefeatGanon::Step01;
+
+/// The edit that starts Link at [`ARMED`].
 pub fn start() -> String {
-    crate::steps::at(flow::DEFEAT_GANON, "Step01")
+    steps::saving(ARMED)
 }
 /// The bridge up from the start: the walk-in scene counts as played, which
 /// the bridge's module ORs into creating the bridge. Nothing else: no Light
@@ -68,10 +73,6 @@ pub const MEDALLIONS: [&Name; 6] = {
 };
 /// Zelda's Light Arrows scene, which also sets Step01.
 const ARROWS: (&Name, &Name) = (flow::ALL_SAGE, field::MARKET_ADULT_FIELD_GET_ARROW_LIGHT);
-const STEP: (&Name, &Name) = (
-    field::CHALLENGE_SYSTEM_ACTOR,
-    flow::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP,
-);
 
 /// Keep the trigger armed past Step01 while `goal` isn't met:
 /// `step > Step01 || !(goal)`.
@@ -91,29 +92,16 @@ pub fn need_goal(root: &mut Byml, gd: &GameData, goal: &Goal) -> Result<()> {
 pub fn keep_step(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, ARROWS.0, |flow| {
         let reached = flows::reachable(flow, ARROWS.1)?;
-        let step01 = flows::running(flow, (STEP.0, STEP.1))
-            .into_iter()
-            .find(|&e| {
-                reached.contains(&e)
-                    && match &flow.events[e as usize].kind {
-                        EventKind::Action { params, .. } => {
-                            flows::param(params, field::CHALLENGE_NAME)
-                                .is_some_and(|v| v == flow::DEFEAT_GANON)
-                                && flows::param(params, field::STEP_NAME) == Some("Step01")
-                        }
-                        _ => false,
-                    }
-            });
-        flows::step_over(
-            flow,
-            step01.context("the Light Arrows scene sets no Step01")?,
-        )
+        let armed = (steps::moves_to(flow, ARMED).into_iter())
+            .find(|e| reached.contains(e))
+            .context("the Light Arrows scene never moves the Ganon step")?;
+        flows::step_over(flow, armed)
     })
 }
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{BymlDoc, murmur3};
+    use ounce_formats::{BymlDoc, EventKind, murmur3};
 
     use crate::known::item;
     use ounce_formats::ainb::Graph;
@@ -313,8 +301,8 @@ mod tests {
             }
             _ => false,
         };
-        let steps = flows::running(&flow, (STEP.0, STEP.1));
-        assert!(!steps.iter().filter(|e| reached.contains(e)).any(sets));
-        assert!(steps.iter().any(|e| reached.contains(e)));
+        let moves = flows::running(&flow, steps::PROGRESS);
+        assert!(!moves.iter().filter(|e| reached.contains(e)).any(sets));
+        assert!(moves.iter().any(|e| reached.contains(e)));
     }
 }

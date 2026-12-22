@@ -563,6 +563,7 @@ fn past(flow: &Flowchart, mut at: u16, skipped: &impl Fn(u16) -> bool) -> Result
 mod tests {
     use super::*;
     use crate::known::{field, flag, flow, scene};
+    use oot_api::MeetDekuTree;
 
     #[test]
     fn a_skipped_banner_still_marks_its_area_visited() {
@@ -632,7 +633,7 @@ mod tests {
         // The Great Deku Tree's meeting is cut where it plays, not set here.
         let meeting = [
             played_set(scene::KOKIRI_0075),
-            crate::steps::at(flow::MEET_DEKU_TREE, "Complete"),
+            crate::steps::saving(MeetDekuTree::Complete),
         ];
         assert!(!meeting.iter().any(|f| flags.contains(f)), "{flags:?}");
     }

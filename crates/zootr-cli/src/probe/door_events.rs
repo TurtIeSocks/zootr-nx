@@ -173,7 +173,7 @@ fn rows<'a>(romfs: &Romfs, graph: &'a Graph, all: bool) -> Result<Vec<Row<'a>>> 
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::flow;
+    use oot_api::SageOfFire;
 
     /// Goron City's trail door, the adult map's copy.
     const TRAIL_DOOR: u64 = 17334781132301776966;
@@ -192,7 +192,7 @@ mod tests {
         let adult = of("add");
         assert_eq!(
             adult.steps(),
-            [format!("{}>StopDaruniaJr", flow::SAGE_OF_FIRE)]
+            [zootr::steps::line(SageOfFire::StopDaruniaJr).replace('=', ">")]
         );
         assert_eq!(adult.skip, None, "the arrival skip covers no add event");
         let child = of("init");

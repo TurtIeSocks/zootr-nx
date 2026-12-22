@@ -367,7 +367,8 @@ impl Config {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::known::{actor, flag, flow, item, map, scene};
+    use crate::known::{actor, flag, item, map, scene};
+    use oot_api::{GotoHyruleCastle, SageOfSpirit};
 
     /// The one custom files folder from before reads as one mod, on; the
     /// mods switched off stay out of a seed's extras.
@@ -467,8 +468,8 @@ pub(crate) mod tests {
             give: vec![item::GLASS_TRUTH.to_string()],
             defaults: vec!["A=1".into()],
             progress: vec![
-                format!("{}=Step02", flow::SAGE_OF_SPIRIT),
-                format!("{}=Step02", flow::GOTO_HYRULE_CASTLE),
+                crate::steps::line(SageOfSpirit::Step02),
+                crate::steps::line(GotoHyruleCastle::Step02),
             ],
             hour: Some(18),
             near: Some(actor::NPC_POE.to_string()),

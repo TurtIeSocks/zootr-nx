@@ -247,6 +247,7 @@ pub fn swap_out<'a>(
 mod tests {
     use super::*;
     use crate::known::{field, flow, item};
+    use oot_api::{GotoHyruleCastle, SageOfSpirit};
 
     /// What a new game starting with `words` is granted.
     fn starting(words: &[&str]) -> Vec<Grant> {
@@ -446,18 +447,16 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        const CHALLENGE: &Name = flow::SAGE_OF_SPIRIT;
-        const STEP: &str = "Step02";
         let mut rewrites = Rewrites::new();
-        let steps = [(CHALLENGE.to_string(), STEP.to_owned())];
-        replay(&romfs, &mut rewrites, &steps).unwrap();
+        let (quest, step) = steps::named(SageOfSpirit::Step02);
+        replay(&romfs, &mut rewrites, &[(quest.clone(), step.clone())]).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(OPENING)])
             .unwrap()
             .unwrap();
         // The vanilla opening already starts the Deku Tree quest.
         let ours = |e: &&u16| match &flow.events[**e as usize].kind {
             EventKind::Action { params, .. } => {
-                flows::param(params, field::CHALLENGE_NAME) == Some(CHALLENGE)
+                flows::param(params, field::CHALLENGE_NAME) == Some(quest.as_str())
             }
             _ => false,
         };
@@ -468,7 +467,7 @@ mod tests {
         let EventKind::Action { params, .. } = &flow.events[at as usize].kind else {
             unreachable!()
         };
-        assert_eq!(flows::param(params, field::STEP_NAME), Some(STEP));
+        assert_eq!(flows::param(params, field::STEP_NAME), Some(step.as_str()));
         assert!(params.contains(&(steps::QUIET.to_string(), Value::Bool(vec![true]))));
         let save = only(&flow, AUTOSAVE).unwrap();
         assert_eq!(flow.links_to(save), [ounce_formats::Link::Next(at)]);
@@ -483,10 +482,7 @@ mod tests {
             return;
         };
         let mut rewrites = Rewrites::new();
-        let steps = [
-            (flow::SAGE_OF_SPIRIT.to_string(), "Step02".to_owned()),
-            (flow::GOTO_HYRULE_CASTLE.to_string(), "Step02".to_owned()),
-        ];
+        let steps = [SageOfSpirit::Step02, GotoHyruleCastle::Step02].map(steps::named);
         replay(&romfs, &mut rewrites, &steps).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(OPENING)])
             .unwrap()

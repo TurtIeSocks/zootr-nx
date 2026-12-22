@@ -70,6 +70,7 @@ pub(crate) fn exp(gd: &GameData, hunt: Option<Hunt>) -> Result<(String, Vec<Op>)
 
 #[cfg(test)]
 mod tests {
+    use oot_api::DefeatGanon;
     use ounce_formats::murmur3;
     use zootr_hook::hunt::{GOAL, PIECES, WON};
 
@@ -120,8 +121,10 @@ mod tests {
         };
         let gd = GameData::load(&romfs).unwrap();
         let won = gd.expr_of(WON).unwrap();
-        let step = crate::steps::saved(crate::known::flow::DEFEAT_GANON);
-        let want = format!("{} > Step09", gd.name(murmur3(step.as_bytes())));
+        let last = DefeatGanon::Step09;
+        let saved = crate::steps::saved(crate::steps::quest(last));
+        let quest = gd.name(murmur3(saved.as_bytes()));
+        let want = format!("{quest} > {}", last.name());
         assert_eq!(won, Some(want), "Ganon's quest's last step but complete");
     }
 }

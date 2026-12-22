@@ -6,17 +6,19 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
+use oot_api::{Step, SubEventGetScarecrow};
 use serde::{Deserialize, Serialize};
 
 use crate::bombchu_bags;
 use crate::door_keys::doors::{BUILDINGS, COUNT};
 use crate::inventory::{self, Held, Pouch};
 use crate::joined::joined;
-use crate::known::{Name, actor, field, flag, flow, item};
+use crate::known::{Name, actor, field, flag, item};
 use crate::progressive;
 use crate::save_editor::{LIFE, MAX_LIFE, RUPEES};
 use crate::savefile::Edit;
 use crate::settings::Settings;
+use crate::steps;
 
 /// Its setting's id.
 pub const SETTING: &str = "start-inventory";
@@ -155,7 +157,7 @@ const BAGGED: [(&Name, [&Name; 3]); 2] = [
 /// free play to him.
 const LISTENS: &Name = flag::ASK_BONOORU_LISTENTOTHESONG;
 /// The Scarecrow's quest with the child's half done.
-const RECORDED: &str = "IntoTheFuture";
+const RECORDED: Step = SubEventGetScarecrow::IntoTheFuture;
 
 /// Granted equipped: the sword and shield a child carries.
 const EQUIPPED: [&Name; 2] = [item::SWORD_KOKIRI, actor::T_BOX_SHIELD_DEKU];
@@ -475,12 +477,7 @@ impl Start {
     /// plays for Bonooru. Past that step Bonooru gives nothing.
     pub fn progress(&self) -> Vec<(String, String)> {
         (self.plays_for_pierre())
-            .then(|| {
-                (
-                    flow::SUB_EVENT_GET_SCARECROW.to_string(),
-                    RECORDED.to_owned(),
-                )
-            })
+            .then(|| steps::named(RECORDED))
             .into_iter()
             .collect()
     }
@@ -636,13 +633,7 @@ mod tests {
         let with = Start::of(&["scarecrows-song"]);
         assert_eq!(with.owned(), [item::MELODY_SCARECROW_SONG.get()]);
         assert_eq!(with.defaults(), [format!("{LISTENS}=true")]);
-        assert_eq!(
-            with.progress(),
-            [(
-                flow::SUB_EVENT_GET_SCARECROW.to_string(),
-                RECORDED.to_owned()
-            )]
-        );
+        assert_eq!(with.progress(), [steps::named(RECORDED)]);
         let without = Start::of(&["song-of-storms"]);
         assert!(without.defaults().is_empty() && without.progress().is_empty());
     }

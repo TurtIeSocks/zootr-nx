@@ -259,6 +259,7 @@ impl fmt::Display for Catalogue {
 mod tests {
     use super::{compares, label, moves, state};
     use crate::known::{field, flow};
+    use oot_api::DoorOfTime;
 
     #[test]
     fn a_quest_named_bare_or_by_its_file_is_the_same_saved_step() {
@@ -284,10 +285,17 @@ mod tests {
             panic!("{} quests", quests.len())
         };
         let names: Vec<&str> = quest.steps.iter().map(|s| s.name.as_str()).collect();
-        let (ready, done) = (names.iter().position(|&s| s == "Ready"), names.last());
+        let (ready, done) = (
+            names.iter().position(|&s| s == DoorOfTime::Ready.name()),
+            names.last(),
+        );
         assert_eq!(ready, Some(1), "{names:?}");
-        assert_eq!(done, Some(&"Complete"), "{names:?}");
-        let step04 = quest.steps.iter().find(|s| s.name == "Step04").unwrap();
+        assert_eq!(done, Some(&DoorOfTime::Complete.name()), "{names:?}");
+        let step04 = quest
+            .steps
+            .iter()
+            .find(|s| s.name == DoorOfTime::Step04.name())
+            .unwrap();
         let escape = format!("event:{door}/{}", &**field::DOOR_OF_TIME_ESCAPE);
         assert!(step04.moved_by.iter().any(|m| m.by == escape));
         let open = format!("event:{door}/{}", &**field::DOOR_OF_TIME_OPEN_DOOR);

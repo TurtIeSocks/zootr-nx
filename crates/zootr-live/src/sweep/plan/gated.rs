@@ -115,6 +115,8 @@ mod tests {
     use super::super::{Trigger, plan};
     use super::*;
     use crate::known::{actor, flag};
+    use crate::steps;
+    use oot_api::{SageOfSpirit, SageOfWater};
 
     #[test]
     fn a_chest_that_rises_is_planned_with_the_flag_that_raises_it() {
@@ -165,16 +167,10 @@ mod tests {
         let mut raised = |hash| planner.appear(hash).unwrap();
         // Read live from the quest system: past Step07_2 is Step08.
         let water = raised(14426685265732353862);
-        assert_eq!(
-            water.1,
-            [(flow::SAGE_OF_WATER.to_string(), "Step08".to_owned())]
-        );
+        assert_eq!(water.1, [steps::named(SageOfWater::Step08)]);
         // Through a BoolExp, the Spirit sage's "after step 9" one.
         let spirit = raised(4720088048159616469);
-        assert_eq!(
-            spirit.1,
-            [(flow::SAGE_OF_SPIRIT.to_string(), "Step10".to_owned())]
-        );
+        assert_eq!(spirit.1, [steps::named(SageOfSpirit::Step10)]);
         // A plain flag.
         let fire = raised(9478330070473364248);
         assert_eq!(

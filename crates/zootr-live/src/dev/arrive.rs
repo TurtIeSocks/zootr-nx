@@ -9,8 +9,9 @@ use std::time::Duration;
 use anyhow::Result;
 use serde::Serialize;
 
+use super::land::LAND;
 use super::stand::{self, Spot, Warped};
-use super::{Dev, LAND, Place, SWAP_WAIT, hold};
+use super::{Dev, Place, SWAP_WAIT, hold};
 use crate::live::Memory;
 use crate::nav::bounds::{self, Reader, Verdict, Where, unread};
 use crate::target::Target;

@@ -2,8 +2,11 @@
 //! arrival reaches alone, each with the quest state that playing up to it
 //! leaves. The panel lists each under its area's warps, and Apply runs it.
 
+use oot_api::{DefeatGanon, EscapeFromCrumblingGanonCastle};
+
 use crate::config::TestSetup;
-use crate::known::{Name, actor, field, flag, flow, item, map, scene};
+use crate::known::{Name, actor, field, flag, item, map, scene};
+use crate::steps;
 
 /// A warp to a moment of the game, under an area's warps.
 #[derive(Clone, Debug)]
@@ -56,8 +59,8 @@ fn tower_escape() -> Shortcut {
                 format!("{}=false", flag::NAVI_BAN),
             ],
             progress: vec![
-                format!("{}=Step06", flow::DEFEAT_GANON),
-                format!("{}=Ready", flow::ESCAPE_FROM_CRUMBLING_GANON_CASTLE),
+                steps::line(DefeatGanon::Step06),
+                steps::line(EscapeFromCrumblingGanonCastle::Ready),
             ],
             arrive: Some(scene::CRUMBLING_GANON_CASTLE_ARRIVE.to_string()),
             ..TestSetup::default()

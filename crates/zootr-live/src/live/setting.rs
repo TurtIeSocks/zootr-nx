@@ -177,17 +177,23 @@ mod tests {
     use super::*;
     use crate::game;
     use crate::known::flag;
+    use oot_api::{GotoHyruleCastle, Step};
 
     #[test]
     fn set_refuses_a_bad_enum_or_bool_before_looking_for_the_game() {
         let Some(romfs) = game::dev_dump() else {
             return;
         };
+        let steps = [
+            GotoHyruleCastle::NotReady,
+            GotoHyruleCastle::Ready,
+            GotoHyruleCastle::Step01,
+        ];
         for (name, value, valid) in [
             (
                 crate::steps::saved(crate::known::flow::GOTO_HYRULE_CASTLE).as_str(),
                 "Step1",
-                format!("{}, Ready, Step01", flag::NOT_READY).as_str(),
+                steps.map(Step::name).join(", ").as_str(),
             ),
             (flag::HYRULE_FIELD_ARRIVE_ENTRANCE, "yes", "true, false"),
         ] {
