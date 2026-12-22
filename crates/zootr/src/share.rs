@@ -1,10 +1,11 @@
 //! Share codes: a seed with its settings and extras in one line of text,
 //! so a friend can build the same mod. The icons confirm the match.
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::generate::Extras;
+use crate::plain::Plain;
 use crate::settings::{Settings, SettingsVersion};
 
 /// Starts every code, and names the format so a later one can differ:
@@ -18,6 +19,13 @@ const OLD_PREFIX: &str = "ZR1-";
 const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 /// Far above any real settings, so a bad code can't ask for a huge buffer.
 const MAX_JSON: usize = 1 << 20;
+
+/// What a player reads of a code with a part missing or changed.
+const DAMAGED: &str =
+    "This share code got cut or changed on the way. Copy the whole code again and paste it in";
+/// What a player reads of a whole code this version can't use.
+const OTHER_VERSION: &str =
+    "This share code is from another version of the app. Update the app and paste it in again";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Shared {
@@ -92,15 +100,25 @@ pub fn decode(code: &str) -> Result<Shared> {
         let body = code.strip_prefix(OLD_PREFIX).context("not a share code")?;
         (body, true, true)
     };
-    let packed = from_base64(body).context("a share code got cut or changed")?;
-    let json = zstd::bulk::decompress(&packed, MAX_JSON).context("a share code got cut")?;
-    let mut shared: Shared =
-        serde_json::from_slice(&json).context("a share code from another version")?;
-    ensure!(
-        shared.seed.is_some() == seeded,
-        "a share code got changed: its start says {} a seed",
-        if seeded { "it names" } else { "it leaves out" }
-    );
+    let packed = from_base64(body)
+        .context("a share code got cut or changed")
+        .context(Plain(DAMAGED.into()))?;
+    let json = zstd::bulk::decompress(&packed, MAX_JSON)
+        .context("a share code got cut")
+        .context(Plain(DAMAGED.into()))?;
+    let mut shared: Shared = serde_json::from_slice(&json).map_err(|e| {
+        // A changed character can still unpack, into JSON that doesn't parse.
+        let (raw, plain) = match e.is_data() {
+            true => ("a share code from another version", OTHER_VERSION),
+            false => ("a share code got changed", DAMAGED),
+        };
+        anyhow!(e).context(raw).context(Plain(plain.into()))
+    })?;
+    if shared.seed.is_some() != seeded {
+        let says = if seeded { "it names" } else { "it leaves out" };
+        let raw = anyhow!("a share code got changed: its start says {says} a seed");
+        return Err(raw.context(Plain(DAMAGED.into())));
+    }
     let from = match old {
         true => SettingsVersion::RANDOMIZER,
         false => shared.settings_version,
@@ -302,11 +320,40 @@ mod tests {
         assert_eq!(new.settings, settings);
     }
 
+    /// What a player reads of `code`'s error, and the chain under it.
+    fn said(code: &str) -> (String, String) {
+        let error = decode(code).unwrap_err();
+        let (plain, raw) = crate::plain::split(&error).expect("a player's wording");
+        (plain.to_owned(), raw)
+    }
+
     #[test]
-    fn a_damaged_code_says_so() {
-        let code = encode(7, &Settings::new(), &Extras::default());
-        assert!(decode(&code[..code.len() - 3]).is_err());
-        assert!(decode("ZR1-!!!!").is_err());
+    fn a_damaged_code_says_to_copy_it_again() {
+        let settings = Settings::from([("open-forest".into(), true.into())]);
+        let code = encode(7, &settings, &Extras::default());
+        // Cut at every length, so a tail base64 can't read is among them.
+        for end in PREFIX.len()..code.len() {
+            let (plain, raw) = said(&code[..end]);
+            assert_eq!(plain, DAMAGED, "cut at {end}");
+            assert!(raw.contains("a share code got"), "{raw}");
+        }
+        // A character no code holds, and a start that lies about the seed.
+        let middle = code.len() / 2;
+        let changed = format!("{}!{}", &code[..middle], &code[middle + 1..]);
+        assert_eq!(said(&changed).0, DAMAGED);
+        assert_eq!(said(&code.replacen("ZR2-", "ZRS-", 1)).0, DAMAGED);
         assert!(decode("12345").is_err());
+    }
+
+    #[test]
+    fn a_code_from_a_newer_version_says_to_update() {
+        let newer = br#"{"seed":7,"settings":["a shape of its own"]}"#;
+        let packed = zstd::bulk::compress(newer, 19).unwrap();
+        let (plain, raw) = said(&format!("{PREFIX}{}", to_base64(&packed)));
+        assert_eq!(plain, OTHER_VERSION);
+        assert!(
+            raw.starts_with("a share code from another version: "),
+            "{raw}"
+        );
     }
 }
