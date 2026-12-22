@@ -9,7 +9,7 @@ use ounce_formats::murmur3;
 
 use crate::gamedata::GameData;
 use crate::generate::Spot;
-use crate::gifts::GIFTS;
+use crate::gifts::{GIFTS, How};
 use crate::known::{actor, flag};
 use crate::{cows, goron_pot, keys, picked, scrubs, trap_chests};
 
@@ -58,6 +58,9 @@ pub(super) fn at(gd: &GameData, chests: &impl Fn(u64) -> Option<u32>, spot: &Spo
     let named = |f: String| Flag::Bool(murmur3(f.as_bytes()));
     // A gift or scrub at the spot decides, even when it names no flag.
     if let Some(g) = GIFTS.iter().find(|g| g.hash() == spot.hash) {
+        if matches!(g.how, How::Opening) {
+            return Some(started());
+        }
         return g.found().map(named);
     }
     if let Some(s) = scrubs::at(spot.hash) {

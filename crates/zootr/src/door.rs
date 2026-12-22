@@ -234,7 +234,8 @@ pub fn write(
 }
 
 /// Write the patched graphs, and replay the first adult flow at the end of
-/// the opening, so the game moves the quests itself. Rauru's gift is `gifts::give_all`'s, Link's Pocket.
+/// the opening, so the game moves the quests itself. Rauru's gift is
+/// `gifts::give_all`'s, in the opening.
 /// An `adult` start grows up right after the opening, so the forest sage's
 /// step comes in the opening too, where it would wait for the first swap.
 fn past_rauru(romfs: &Romfs, rewrites: &mut Rewrites, adult: bool) -> Result<()> {

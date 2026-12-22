@@ -197,9 +197,10 @@ export function setToggles(
   );
 }
 
-/** `settings` with every option a choice's pick forces written in. */
-const withPicks = (settings: Settings, schema: SettingDef[]) =>
-  patched(
+/** `settings` with every option a choice's pick forces written in, and
+ * each pick that waits put back to its choice's base. */
+function withPicks(settings: Settings, schema: SettingDef[]): Settings {
+  const out = patched(
     settings,
     Object.fromEntries(
       schema
@@ -210,6 +211,15 @@ const withPicks = (settings: Settings, schema: SettingDef[]) =>
         }),
     ),
   );
+  const waiting = schema.filter((d) => {
+    const pick = chosen(d, out);
+    return pick !== undefined && waits(pick, out, schema);
+  });
+  return patched(
+    out,
+    Object.fromEntries(waiting.map((d) => [d.id, played(d, out, schema)?.id])),
+  );
+}
 
 /** Whether `settings` make a randomizer rather than a Vanilla+ game: one
  * that does so is off its default and doing something. The seed decides by
@@ -288,9 +298,45 @@ export function unmet(
   settings: Settings,
   schema: SettingDef[],
 ): Requires[] | undefined {
-  return [def.also, def.requires].find(
-    (needs) => needs.length > 0 && !needs.some((r) => met(r, settings, schema)),
-  );
+  return [def.also, def.requires].find((n) => short(n, settings, schema));
+}
+
+/** Whether `needs` asks for something and none of it is so. */
+const short = (needs: Requires[], settings: Settings, schema: SettingDef[]) =>
+  needs.length > 0 && !needs.some((r) => met(r, settings, schema));
+
+/** Whether a choice's option does nothing yet: none of what it needs is
+ * so. */
+const waits = (pick: Choice, settings: Settings, schema: SettingDef[]) =>
+  short(pick.requires, settings, schema);
+
+/** The ids of choice `def`'s options that wait on another setting, spaced
+ * apart: one string, so a store selector gets an equal one each time. */
+export const waitingPicks = (
+  def: SettingDef,
+  settings: Settings,
+  schema: SettingDef[],
+): string =>
+  def.kind.type === "choice"
+    ? def.kind.options
+        .filter((o) => waits(o, settings, schema))
+        .map((o) => o.id)
+        .join(" ")
+    : "";
+
+/** The option choice `def` plays as: the one picked, or its base while
+ * that one waits. The seed decides by the same rule
+ * (`settings::with_picks`). */
+export function played(
+  def: SettingDef,
+  settings: Settings,
+  schema: SettingDef[],
+): Choice | undefined {
+  const pick = chosen(def, settings);
+  if (def.kind.type !== "choice" || !pick) return undefined;
+  if (!waits(pick, settings, schema)) return pick;
+  const base = def.kind.off ?? def.kind.default;
+  return def.kind.options.find((o) => o.id === base);
 }
 
 /** Whether `def` hides rather than waits: unmet, and everything it needs
@@ -381,7 +427,7 @@ function chipOf(
   if (def.kind.type === "choice") {
     // A forced pick has none: the choice forcing it stands in.
     if (forcedPick(def, settings, schema)) return null;
-    const pick = chosen(def, settings);
+    const pick = played(def, settings, schema);
     return pick && pick.id !== def.kind.default
       ? { id, label, value: pick.label }
       : null;
@@ -492,7 +538,7 @@ export function allChips(
  * goal's text, or on/off. */
 function shown(def: SettingDef, settings: Settings, schema: SettingDef[]) {
   if (def.kind.type === "choice") {
-    const pick = chosen(def, settings);
+    const pick = played(def, settings, schema);
     if (controlFor(def.kind) === "switch") {
       return pick?.id === def.kind.off ? "off" : "on";
     }

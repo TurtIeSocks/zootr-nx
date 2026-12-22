@@ -105,6 +105,14 @@ pub const DUNGEON_REWARDS: &str = "dungeon-rewards";
 /// Dungeon Rewards' picks that make the nine rewards' givers checks.
 pub const REWARDS_ON_BOSSES: &str = "dungeon-rewards=bosses";
 pub const REWARDS_ANYWHERE: &str = "dungeon-rewards=anywhere";
+/// Dungeon Rewards' pick that keeps each with its giver.
+pub(crate) const REWARDS_VANILLA_PICK: &str = "vanilla";
+pub const LINKS_POCKET: &str = "links-pocket";
+/// Link's Pocket's picks that make it a check.
+pub const POCKET_REWARD: &str = "links-pocket=stone-or-medallion";
+pub const POCKET_STONE: &str = "links-pocket=stone";
+pub const POCKET_MEDALLION: &str = "links-pocket=medallion";
+pub const POCKET_ANYTHING: &str = "links-pocket=anything";
 pub const SONGS: &str = "songs";
 pub const FROGS: &str = "frogs";
 /// The rule words for [`FROGS`] with a check on it ([`value_word`]).

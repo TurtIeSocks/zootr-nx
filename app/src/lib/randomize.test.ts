@@ -17,6 +17,7 @@ const opt = (id: string, over: Partial<Choice> = {}): Choice => ({
   label: id,
   forces: [],
   starts: [],
+  requires: [],
   archipelago: { ap: "offered" },
   ...over,
 });

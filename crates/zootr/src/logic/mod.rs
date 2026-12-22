@@ -677,7 +677,7 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn links_pocket_sits_at_the_start_with_the_door_open() {
+    fn rauru_s_check_sits_at_the_start_with_the_door_open() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -696,6 +696,29 @@ pub(super) mod tests {
         assert_eq!(open, [start_of(&Spawns::default(), Era::Child)]);
         let closed = rauru(&[rewards]);
         assert_eq!(closed, [(map::MARKET_ADULT.to_string(), Era::Adult)]);
+    }
+
+    #[test]
+    fn links_pocket_sits_wherever_link_starts() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        for age in [Era::Child, Era::Adult] {
+            let new_game = crate::settings::NewGame {
+                on: [crate::settings::POCKET_ANYTHING.to_string()].into(),
+                age,
+                ..Default::default()
+            };
+            let ctx = Ctx::new(&new_game);
+            let checks = checks::dealt(&romfs, &new_game).unwrap();
+            let book = crate::rules::Book::load().unwrap();
+            let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let at: Vec<_> = (world.locations.iter())
+                .filter(|l| Check::LinksPocket == l.hash)
+                .map(|l| world.places[l.place].clone())
+                .collect();
+            assert_eq!(at, [start_of(&ctx.spawns, age)], "{age:?}");
+        }
     }
 
     /// The edges from `from` to `to`, both as adult Link.

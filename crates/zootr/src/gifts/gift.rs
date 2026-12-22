@@ -10,8 +10,8 @@ use super::{Call, GIFTS, frogs, granny, pedestal, said, scene_marks};
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, flow, scene};
 use crate::settings::{
-    FORTRESS_FREED, FROGS_ALL, FROGS_HEARTS, HUNDRED_TOKENS, REWARDS_ANYWHERE, REWARDS_ON_BOSSES,
-    past_rauru,
+    FORTRESS_FREED, FROGS_ALL, FROGS_HEARTS, HUNDRED_TOKENS, POCKET_ANYTHING, POCKET_MEDALLION,
+    POCKET_REWARD, POCKET_STONE, REWARDS_ANYWHERE, REWARDS_ON_BOSSES, past_rauru,
 };
 
 pub struct Gift {
@@ -86,6 +86,9 @@ pub enum How {
     /// edited whenever dealt, her own item too, since her shop is shut
     /// until then.
     Shop,
+    /// Link's Pocket (`pocket`): no giver and no scene, the opening grants
+    /// it. Never the game's own, so given whenever dealt.
+    Opening,
 }
 
 /// Scenes with a grant that a cutscene skip can cut, and the flow that starts
@@ -121,11 +124,14 @@ pub(super) const SKIPPED_IN: [(&Name, &Name); 19] = [
 const ESCAPE: &Name = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
 
 /// Picks that deal another pick's gifts too, as (that pick, this one):
-/// Frogs' All Seven its two heart pieces, and Dungeon Rewards' Bosses the
-/// same nine as Anywhere.
-const ALSO: [(&str, &str); 2] = [
+/// Frogs' All Seven its two heart pieces, Dungeon Rewards' Bosses the same
+/// nine as Anywhere, and each pick of Link's Pocket the pocket.
+const ALSO: [(&str, &str); 5] = [
     (FROGS_HEARTS, FROGS_ALL),
     (REWARDS_ANYWHERE, REWARDS_ON_BOSSES),
+    (POCKET_ANYTHING, POCKET_REWARD),
+    (POCKET_ANYTHING, POCKET_STONE),
+    (POCKET_ANYTHING, POCKET_MEDALLION),
 ];
 
 impl Gift {
@@ -135,6 +141,7 @@ impl Gift {
             How::Calls { call, .. } | How::Later { call, .. } | How::Sale { call, .. } => {
                 crate::known::hash(&format!("{}{}{}", self.flow, said(call), self.item))
             }
+            How::Opening => crate::known::hash(self.giver),
             How::Frogs { .. } => crate::known::hash(&format!("{}{}", self.flow, self.giver)),
             _ => crate::known::hash(self.flow),
         }

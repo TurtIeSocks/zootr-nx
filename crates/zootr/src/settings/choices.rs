@@ -381,6 +381,39 @@ impl DungeonRewards {
     }
 }
 
+/// What Link finds in his pocket as a new game starts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+pub enum LinksPocket {
+    /// Nothing: it's no check.
+    #[default]
+    Off,
+    /// One of the nine rewards.
+    StoneOrMedallion,
+    /// One of the three Spiritual Stones.
+    Stone,
+    /// One of the six medallions.
+    Medallion,
+    /// Any item of the pool.
+    Anything,
+}
+
+impl LinksPocket {
+    pub(super) fn label(self) -> &'static str {
+        [
+            "Off",
+            "Stone or Medallion",
+            "Stone",
+            "Medallion",
+            "Anything",
+        ][self as usize]
+    }
+
+    /// Whether the pick is of the nine rewards, so it waits on them moving.
+    pub(super) fn is_reward(self) -> bool {
+        matches!(self, Self::StoneOrMedallion | Self::Stone | Self::Medallion)
+    }
+}
+
 /// Whether the bean seller's first sale is a check.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
 pub enum Beans {

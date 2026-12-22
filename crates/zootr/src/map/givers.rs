@@ -217,6 +217,7 @@ mod tests {
     use oot_api::{Check, Placement};
 
     use super::*;
+    use crate::gifts::How;
 
     #[test]
     fn every_gift_has_a_giver() {
@@ -225,6 +226,7 @@ mod tests {
         };
         let givers = givers(&romfs).unwrap();
         let missing: Vec<_> = (GIFTS.iter())
+            .filter(|g| !matches!(g.how, How::Opening))
             .filter(|g| !givers.contains_key(&g.hash()))
             .map(|g| format!("{} {} {}", g.area.get(), g.flow.get(), g.giver))
             .collect();
