@@ -14,6 +14,7 @@ use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::nav::Level;
 use crate::nav::act;
+use crate::nav::breach::{self, Breach};
 use crate::nav::graph::Graph;
 use crate::nav::kinds;
 use crate::nav::went::{Done, Gone, Reason, Went};
@@ -35,7 +36,8 @@ fn warped(went: Went, start: Instant, left: f32) -> Went {
 pub struct How {
     /// Then `use` the placement, once there.
     pub then_use: bool,
-    /// Warp instead of giving up when there is no route.
+    /// With no route, break the wall in the way with a bomb and walk on,
+    /// else warp instead of giving up.
     pub warp: bool,
     pub budget: Duration,
 }
@@ -66,15 +68,17 @@ pub fn go<M: Memory, I: Input>(
     let went = go_using(dev, input, (romfs, game), picked, how, warp, using)?;
     Ok(Gone {
         went: went.went,
+        breach: went.breach,
         used: went.used,
         climb: went.climb,
     })
 }
 
-/// What [`go_using`] did: the walk, the warp beside the placement when
-/// there was no route, and the use once near.
+/// What [`go_using`] did: the walk, the wall broken or the warp beside the
+/// placement when there was no route, and the use once near.
 pub struct Walk<W, U> {
     pub went: Went,
+    pub breach: Option<Breach>,
     pub warped: Option<W>,
     pub used: Option<U>,
     /// The target is a ladder or a climbable wall.
@@ -99,10 +103,11 @@ pub fn go_using<M: Memory, I: Input, W, U>(
     let graph = level.graph();
     // To use it, the walk ends at the spot its kind needs, which for a door
     // is on Link's side.
-    let goal = match how.then_use {
-        true => act::spot(&graph, placement, dev.link()?)?,
-        false => placement.pose.at,
+    let ends = || match how.then_use {
+        true => act::spot(&graph, placement, dev.link()?),
+        false => Ok(placement.pose.at),
     };
+    let mut goal = ends()?;
     // Under water, Link is warped to the surface over it and sinks there:
     // the harness plays only the last metre to a holder, and the rest of
     // the way is what logic vouches for.
@@ -117,8 +122,19 @@ pub fn go_using<M: Memory, I: Input, W, U>(
         }
         None => drive.walk(&graph, goal, ARRIVE)?,
     };
+    let no_route = |went: &Went| how.warp && went.reason == Some(Reason::NoRoute);
+    let mut breach = None;
+    if no_route(&went) {
+        let start = Instant::now();
+        breach = breach::open(dev, &mut *drive.input, (romfs, game), &graph, placement)?;
+        if breach.as_ref().is_some_and(Breach::through) {
+            goal = ends()?;
+            went = drive.walk(&graph, goal, ARRIVE)?;
+            went.secs = start.elapsed().as_secs_f32();
+        }
+    }
     let mut warped_by = None;
-    if how.warp && went.reason == Some(Reason::NoRoute) {
+    if no_route(&went) {
         let start = Instant::now();
         warped_by = Some(warp()?);
         went = warped(went, start, flat(dev.link()?, goal));
@@ -135,6 +151,7 @@ pub fn go_using<M: Memory, I: Input, W, U>(
     };
     Ok(Walk {
         went,
+        breach,
         warped: warped_by,
         used,
         climb: kinds::climbs(&placement.name),

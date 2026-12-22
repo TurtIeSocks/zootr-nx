@@ -10,6 +10,7 @@ use super::flat_unit;
 use super::graph::{Graph, Via, dist};
 use super::route::Waypoint;
 use super::shape::{Solid, inside};
+use crate::warp::Placement;
 
 /// How much wider than Link's girth a way round a solid passes its
 /// corners, in m.
@@ -119,6 +120,13 @@ fn on_mesh(graph: &Graph, a: [f32; 3], b: [f32; 3]) -> bool {
         let p: [f32; 3] = std::array::from_fn(|k| a[k] + (b[k] - a[k]) * t);
         graph.floor(p, LEDGE).is_some()
     })
+}
+
+/// Whether a solid is `placed`'s own: its placement's, or one of its name
+/// over the spot it stands at.
+pub fn own(placed: &Placement) -> impl Fn(&Solid) -> bool + '_ {
+    let at = flat(placed.pose.at);
+    move |s| s.hash.is_some() && s.hash == placed.hash || s.name == placed.name && s.holds(at)
 }
 
 /// The placed solid Link with his feet at `feet` stands inside: its

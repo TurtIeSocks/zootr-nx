@@ -138,7 +138,8 @@ pub(super) enum DevCommand {
         /// Then `use` it, once there.
         #[arg(long = "use")]
         use_it: bool,
-        /// With no route, warp beside it instead and say `warped`.
+        /// With no route, break the wall in the way with one of Link's
+        /// bombs and walk on, else warp beside it and say `warped`.
         #[arg(long)]
         warp: bool,
         /// Seconds the walk may take.

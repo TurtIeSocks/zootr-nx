@@ -16,7 +16,6 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::body::Body;
 use crate::nav::bounds::{Sight, Verdict};
-use crate::nav::shape::Solid;
 use crate::nav::{act, clear, kinds};
 use crate::warp::{self, AHEAD, Placement, Pose, Side};
 
@@ -334,10 +333,6 @@ pub fn choose(
         let p = below(at, body, floor).map_err(|e| e.to_string());
         spots.push((Try::At(Spot::Below), p));
     }
-    let own = |s: &Solid| {
-        s.hash.is_some() && s.hash == placed.hash
-            || s.name == placed.name && s.holds([at[0], at[2]])
-    };
     // Each spot is judged where Link's feet are asked for, under the lift
     // every warp adds: he lands over it and drops onto it.
     let why = |tried: Try, p: [f32; 3]| {
@@ -346,7 +341,7 @@ pub fn choose(
         if let Verdict::OutOfBounds(_) = verdict {
             return Some(verdict.to_string());
         }
-        if let Some(s) = clear::standing_in(graph, feet, own) {
+        if let Some(s) = clear::standing_in(graph, feet, clear::own(&thing)) {
             let hash = s.hash.map(|h| format!(" {h}")).unwrap_or_default();
             return Some(format!("inside {}{hash}", s.name));
         }
@@ -452,6 +447,7 @@ mod tests {
     use crate::nav::Level;
     use crate::nav::fixture::{mesh, placed, quad, turned};
     use crate::nav::kinds::Act;
+    use crate::nav::shape::Solid;
 
     const BLOCK: Body = Body {
         min: [-0.75, 0.0, -0.75],

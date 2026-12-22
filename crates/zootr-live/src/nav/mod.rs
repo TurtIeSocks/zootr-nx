@@ -40,6 +40,7 @@ pub mod abilities;
 pub mod act;
 pub mod air;
 pub mod bounds;
+pub mod breach;
 pub mod clear;
 pub mod climb;
 pub mod crawl;
