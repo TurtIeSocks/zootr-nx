@@ -2,12 +2,14 @@
 //! player's dump: vanilla lines with one item's name swapped for another's.
 
 use std::collections::HashMap;
+use std::fmt::Display;
 
 use anyhow::{Context, Result, bail};
 use ounce_formats::{Msbt, Part, add_file, replace_file};
 use ounce_romfs::{ModBuilder, Romfs, files_with_suffix};
 use roead::sarc::Sarc;
 
+use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::ice_traps::{Trick, Words};
 use crate::names::AREAS;
 
@@ -132,7 +134,31 @@ pub struct Tagged {
 /// Tags that read GameData are group 2.
 const GAMEDATA: u16 = 2;
 
+impl Copies<'static> {
+    /// New lines for the file of the items' names and get lines.
+    pub fn of_items(new: impl IntoIterator<Item = CopyLine>) -> Self {
+        Self {
+            file: POUCH_TEXT,
+            new: new.into_iter().collect(),
+        }
+    }
+}
+
 impl CopyLine {
+    /// What `item`'s get shows, a line for each of [`TEXT_PARTS`], each in
+    /// the place of `like`'s.
+    pub fn get_text(
+        item: impl Display,
+        like: impl Display,
+        says: [Says; TEXT_PARTS.len()],
+    ) -> impl Iterator<Item = Self> {
+        (TEXT_PARTS.iter().zip(says)).map(move |(part, says)| Self {
+            label: format!("{item}{part}"),
+            sources: vec![format!("{like}{part}")],
+            says,
+        })
+    }
+
     /// A line copied as it is.
     pub fn plain(label: String, sources: Vec<String>) -> Self {
         Self {

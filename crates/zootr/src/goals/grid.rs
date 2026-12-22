@@ -174,7 +174,7 @@ pub fn view(
         view.cells.push(Cell {
             section: Section::Bosses,
             label,
-            icon: soul.name.into(),
+            icon: soul.name.to_string(),
             glyph: Glyph::Soul,
             tier: u8::from(card.bosses.iter().any(|b| b == word)),
             tiers: 1,

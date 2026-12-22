@@ -13,7 +13,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::Tables;
 use crate::buildings::{ACTORS, BUILDINGS, Building, NAMES, is_key};
 use crate::colors::paint::{self, Color};
-use crate::copies::{self, POUCH_TEXT, TEXT_PARTS};
+use crate::copies;
 use crate::gamedata;
 use crate::key_tints::SMALL_LOOK;
 use crate::key_tints::paint::{Host, Look};
@@ -170,16 +170,9 @@ pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) ->
             format!("You got {}!", b.called()),
             format!("It unlocks {}.", b.unlocks),
         ];
-        TEXT_PARTS.iter().zip(lines).map(|(part, line)| CopyLine {
-            label: format!("{}{part}", b.actor),
-            sources: vec![format!("{SMALL}{part}")],
-            says: Says::Text(line),
-        })
+        CopyLine::get_text(b.actor, SMALL, lines.map(Says::Text))
     });
-    Copies {
-        file: POUCH_TEXT,
-        new: new.collect(),
-    }
+    Copies::of_items(new)
 }
 
 #[cfg(test)]

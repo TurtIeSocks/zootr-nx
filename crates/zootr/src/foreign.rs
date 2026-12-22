@@ -19,7 +19,7 @@ use crate::actors::{
     with_ref,
 };
 use crate::colors::paint::Color;
-use crate::copies::{MADE, POUCH_TEXT, TEXT_PARTS, pointed};
+use crate::copies::{MADE, TEXT_PARTS, pointed};
 use crate::ice_traps;
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::{KeyModes, SMALL};
@@ -235,10 +235,7 @@ pub fn captions(foreign: &[Foreign]) -> Copies<'static> {
                 says,
             })
     });
-    Copies {
-        file: POUCH_TEXT,
-        new: new.collect(),
-    }
+    Copies::of_items(new)
 }
 
 /// The copy's pack, built from the dump, if `item` is one of `foreign`.
@@ -448,6 +445,7 @@ pub fn write(
 mod tests {
     use super::*;
     use crate::actors::{PLAIN_DEAL, row};
+    use crate::copies::POUCH_TEXT;
     use crate::game::dev_dump;
     use crate::key_tints;
     use crate::known::{field, flag, item};

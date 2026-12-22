@@ -14,7 +14,7 @@ use super::Hunt;
 use super::look::RELIEF;
 use super::model;
 use crate::actors::Tables;
-use crate::copies::{self, POUCH_TEXT, Sets, Shows, TEXT_PARTS};
+use crate::copies::{self, Sets, Shows};
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
 use crate::known::{Name, item, ours};
@@ -113,20 +113,10 @@ pub fn captions(hunt: Option<Hunt>) -> Copies<'static> {
             format!("Hold {} to win.", hunt.needed),
         ]
     };
-    let new = hunt.into_iter().flat_map(|hunt| {
-        TEXT_PARTS
-            .iter()
-            .zip(lines(hunt))
-            .map(|(part, line)| CopyLine {
-                label: format!("{NAME}{part}"),
-                sources: vec![format!("{SMALL}{part}")],
-                says: Says::Text(line),
-            })
-    });
-    Copies {
-        file: POUCH_TEXT,
-        new: new.collect(),
-    }
+    let new = hunt
+        .into_iter()
+        .flat_map(|hunt| CopyLine::get_text(NAME, SMALL, lines(hunt).map(Says::Text)));
+    Copies::of_items(new)
 }
 
 /// What the piece sets as it's found: one more on the count.
@@ -150,6 +140,7 @@ pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::copies::TEXT_PARTS;
 
     fn hunt() -> Option<Hunt> {
         Some(Hunt::new(12, 9).unwrap())

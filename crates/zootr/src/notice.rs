@@ -16,7 +16,7 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 use zootr_hook::{ARG_ACTOR, ARG_MIXED, ARG_SUMMARY, Notice};
 
-use crate::copies::{MADE, POUCH_TEXT, label};
+use crate::copies::{MADE, label};
 use crate::flows::{self, Model, running, set};
 use crate::foreign::clean;
 use crate::keys::SMALL;
@@ -173,10 +173,7 @@ pub(crate) fn senders(players: &BTreeMap<u32, String>) -> Copies<'static> {
         sources: vec![label(SMALL)],
         says: Says::Text(clean(name)),
     });
-    Copies {
-        file: POUCH_TEXT,
-        new: new.collect(),
-    }
+    Copies::of_items(new)
 }
 
 const POPUP: (&Name, &Name) = (

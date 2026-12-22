@@ -26,7 +26,7 @@ use crate::checks::{self, DROP_ACTOR, GYAML};
 use crate::colors::paint::Color;
 #[cfg(test)]
 use crate::copies::as_credits;
-use crate::copies::{MADE, POUCH_TEXT, Sets, TEXT_PARTS, copy, own_pack, pointed};
+use crate::copies::{MADE, Sets, copy, own_pack, pointed};
 use crate::keys::{
     BOSS, DUNGEONS, Dungeon, FORTRESS, FORTRESS_KEY, FORTRESS_N, KeyMode, KeyModes, SMALL,
     boss_flag, dungeon, dungeon_of, has_boss, small_flag,
@@ -224,28 +224,18 @@ pub fn captions(modes: &KeyModes, bosses: Bosses, fortress: bool) -> Copies<'sta
     let new = made(modes.copies(), bosses, fortress)
         .into_iter()
         .flat_map(|(copy, template, n)| {
-            TEXT_PARTS.iter().zip(copy_text(template, n, modes)).map(
-                move |(part, &(english, bracketed))| {
-                    let says = english.map_or(Says::Source, |english| {
-                        Says::Named(Named {
-                            place: place(n),
-                            english,
-                            bracketed,
-                        })
-                    });
-                    CopyLine {
-                        label: format!("{copy}{part}"),
-                        sources: vec![format!("{}{part}", template.get())],
-                        says,
-                    }
-                },
-            )
-        })
-        .collect();
-    Copies {
-        file: POUCH_TEXT,
-        new,
-    }
+            let says = copy_text(template, n, modes).map(|(english, bracketed)| {
+                english.map_or(Says::Source, |english| {
+                    Says::Named(Named {
+                        place: place(n),
+                        english,
+                        bracketed,
+                    })
+                })
+            });
+            CopyLine::get_text(copy, template, says)
+        });
+    Copies::of_items(new)
 }
 
 /// Dungeon `n`'s label in `LocationMsg/Location`. Ganon's Castle reads
@@ -466,6 +456,7 @@ pub fn swap(rel: &str, root: &mut Byml, bosses: bool) -> Result<usize> {
 mod tests {
     use super::*;
     use crate::actors::{MODEL, path_of, renamed};
+    use crate::copies::POUCH_TEXT;
     use crate::game::dev_dump;
     use crate::known::field;
     use crate::settings::DungeonKeys;

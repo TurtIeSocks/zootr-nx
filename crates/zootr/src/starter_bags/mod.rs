@@ -9,7 +9,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 use crate::actors::{Tables, actor_path, component, doc, path_of, raw, renamed, with_ref};
 use crate::bombchu_bags;
 use crate::checks::swap_strings;
-use crate::copies::{POUCH_TEXT, TEXT_PARTS};
+use crate::copies::TEXT_PARTS;
 use crate::known::{Name, actor, field, item};
 use crate::settings::{Bombchus, NewGame};
 use crate::text::{Copies, CopyLine, Says};
@@ -415,12 +415,8 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
             crate::power_bracelet::text(),
             crate::bronze_scale::text(),
             crate::rocs_feather::text(),
-        ])
-        .collect();
-    Copies {
-        file: POUCH_TEXT,
-        new,
-    }
+        ]);
+    Copies::of_items(new)
 }
 
 /// The items `new_game` adds to the pool, each taking a junk item's place:

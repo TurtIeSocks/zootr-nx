@@ -12,7 +12,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
 use crate::checks::ItemCheck;
-use crate::copies::{self, MADE, Sets, TEXT_PARTS};
+use crate::copies::{self, MADE, Sets};
 use crate::keys;
 use crate::known::{Name, flag, flow, item};
 use crate::settings::MapsCompasses;
@@ -151,18 +151,14 @@ pub fn captions() -> Vec<CopyLine> {
     (ALL.iter())
         .flat_map(|(copy, k, n)| {
             let place = DUNGEONS[n - 1].get();
-            TEXT_PARTS
-                .iter()
-                .zip(k.text)
-                .map(move |(part, (english, bracketed))| CopyLine {
-                    label: format!("{copy}{part}"),
-                    sources: vec![format!("{}{part}", k.template.get())],
-                    says: Says::Named(Named {
-                        place,
-                        english,
-                        bracketed,
-                    }),
+            let says = k.text.map(|(english, bracketed)| {
+                Says::Named(Named {
+                    place,
+                    english,
+                    bracketed,
                 })
+            });
+            CopyLine::get_text(copy, k.template, says)
         })
         .collect()
 }

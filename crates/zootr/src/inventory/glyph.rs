@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 
-use crate::known::{Name, actor, item};
+use crate::known::{Name, actor, item, ours};
 
 /// What a cell draws when the game's art is off. Tiers share one, as the
 /// swords and the three wallets do.
@@ -194,15 +194,15 @@ const GLYPHS: &[(&Name, Glyph)] = &[
     (item::STONE_FOREST, Glyph::Stone),
     (item::STONE_FIRE, Glyph::Stone),
     (item::STONE_WATER, Glyph::Stone),
-    (crate::souls::GOHMA, Glyph::Soul),
-    (crate::souls::KING_DODONGO, Glyph::Soul),
-    (crate::souls::BARINADE, Glyph::Soul),
-    (crate::souls::PHANTOM_GANON, Glyph::Soul),
-    (crate::souls::VOLVAGIA, Glyph::Soul),
-    (crate::souls::MORPHA, Glyph::Soul),
-    (crate::souls::BONGO_BONGO, Glyph::Soul),
-    (crate::souls::TWINROVA, Glyph::Soul),
-    (crate::souls::GANON, Glyph::Soul),
+    (ours::name::SOUL_GOHMA, Glyph::Soul),
+    (ours::name::SOUL_KING_DODONGO, Glyph::Soul),
+    (ours::name::SOUL_BARINADE, Glyph::Soul),
+    (ours::name::SOUL_PHANTOM_GANON, Glyph::Soul),
+    (ours::name::SOUL_VOLVAGIA, Glyph::Soul),
+    (ours::name::SOUL_MORPHA, Glyph::Soul),
+    (ours::name::SOUL_BONGO_BONGO, Glyph::Soul),
+    (ours::name::SOUL_TWINROVA, Glyph::Soul),
+    (ours::name::SOUL_GANON, Glyph::Soul),
     (item::MEDAL_FOREST, Glyph::ForestMedallion),
     (item::MEDAL_WATER, Glyph::WaterMedallion),
     (item::MEDAL_SPIRIT, Glyph::SpiritMedallion),

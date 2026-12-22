@@ -8,7 +8,7 @@ use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{Tables, actor_path, clone_pack, pouch_actor, raw, write_clone};
-use crate::copies::{POUCH_TEXT, TEXT_PARTS};
+use crate::copies::TEXT_PARTS;
 use crate::gamedata::got_key;
 use crate::gamedata::{self, GameData};
 use crate::known::{Name, field, flag, item, ours};
@@ -124,10 +124,7 @@ pub fn captions(beans: Beans) -> Copies<'static> {
         label,
         says: Says::Tagged(&[Piece::Words(GOT)]),
     });
-    Copies {
-        file: POUCH_TEXT,
-        new: new.into_iter().collect(),
-    }
+    Copies::of_items(new)
 }
 
 /// The seller's count of beans sold starts at the beans Link starts with,

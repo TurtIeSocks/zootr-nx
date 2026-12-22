@@ -161,7 +161,7 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
     }
     for soul in crate::souls::SOULS
         .iter()
-        .filter(|s| wanted.contains(s.name))
+        .filter(|s| wanted.contains(s.name.get()))
     {
         write(
             part,
