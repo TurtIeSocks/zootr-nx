@@ -112,9 +112,9 @@ mod tests {
     use crate::door_keys;
     use crate::known::{Name, map};
     use crate::logic::World;
-    use crate::rules::vocab::id;
+    use crate::rules::vocab::{Beat, Item};
     use crate::rules::{Book, Have};
-    use crate::settings::{LOCK_DOORS, NewGame, Settings};
+    use crate::settings::{NewGame, Setting, Settings};
     use crate::world::Era;
 
     /// Each live map's rooms, by node.
@@ -196,7 +196,7 @@ mod tests {
         let romfs = crate::game::dev_dump()?;
         let table = crate::entrances::Table::read(&romfs).unwrap();
         let led = [(a[0], b[0]), (b[1], a[1]), (b[0], a[0]), (a[1], b[1])];
-        let settings = Settings::from([(LOCK_DOORS.to_owned(), locked.into())]);
+        let settings = Settings::from([(Setting::LockOverworldDoors, locked.into())]);
         let new_game = NewGame {
             interior_entrances: true,
             entrances: crate::entrances::Entrances::led(&table, &led),
@@ -232,7 +232,9 @@ mod tests {
             return;
         };
         let mut buildings = door_keys::doors::BUILDINGS.iter();
-        let key = buildings.position(|b| b.item == "impas-house-key").unwrap();
+        let key = buildings
+            .position(|b| b.item == Item::ImpasHouseKey)
+            .unwrap();
         let village = map::KAKARIKO_VILLAGE_CHILD;
         assert!(!gets(&world, map::KOKIRI_FOREST_CHILD, &[]), "his door");
         assert!(!gets(&world, village, &[]), "no key");
@@ -249,6 +251,6 @@ mod tests {
         };
         let market = map::MARKET_CHILD;
         assert!(!gets(&world, market, &[]), "before he falls");
-        assert!(gets(&world, market, &[&id("beat:king-dodongo").unwrap()]));
+        assert!(gets(&world, market, &[&Beat::KingDodongo.id()]));
     }
 }
