@@ -514,7 +514,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let data = crate::game::read_any(&romfs, BOOK).unwrap();
+        let data = romfs.read(BOOK).unwrap();
         let book = Byml::from_binary(&data).unwrap();
         let scores = book.as_map().unwrap()["MelodyScores"].as_array().unwrap();
         let pitch = |hash: u32| {

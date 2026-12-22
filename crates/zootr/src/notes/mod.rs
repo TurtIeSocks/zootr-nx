@@ -49,15 +49,6 @@ const EMPTIED: [&Name; 3] = [
 /// The bone a shape's vertices sit under. The heart piece rests it 0.21
 /// up, the medallion at the origin: a copy rests it as the medallion does.
 const ROOT: &Name = field::SKL_ROOT;
-/// The files a note is made from: the host's model, its glass's normal
-/// map and reflection ball, and the songbook's icons.
-// Text: the extract runs before a dump is open, so no name can be read.
-pub const FILES: [&str; 4] = [
-    "Model/Obj_Heart_Piece.Obj_Heart_Piece.bfres.zs",
-    "Tex/Mt_Heart_Container_Nrm.bntx.zs",
-    "Tex/Mt_Heart_Container_Gem_Inner_Emc.bntx.zs",
-    sprites::LAYOUT,
-];
 /// The songbook icons' names, before each song's number.
 const ICON: &str = "OcarinaMelodyIcon_";
 /// Where a song's spin in the get window comes from: the Agony Stone's
@@ -363,20 +354,12 @@ mod tests {
         assert!(played.contains(&pose()), "{played:?}");
     }
 
-    #[test]
-    fn the_host_file_is_where_its_name_puts_it() {
-        needs_names!();
-        assert_eq!(FILES[0], model_path(HOST));
-        assert_eq!(FILES[3], sprites::LAYOUT);
-    }
-
-    /// The glass's maps are the files extracted for them, and a note's own
-    /// are named as long, so renaming them moves no offset.
+    /// A note's own maps are named as long as the glass's, so renaming them
+    /// moves no offset.
     #[test]
     fn a_notes_maps_are_named_as_long_as_the_glass_ones() {
         let Some(romfs) = dev_dump() else { return };
         let maps = maps_of(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
-        assert_eq!(FILES[1..3], maps.each_ref().map(|m| texture_file(m)));
         for (_, song) in sprites::songs() {
             for map in &maps {
                 let own = own(map, &note(song).unwrap());

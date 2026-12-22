@@ -18,7 +18,6 @@ mod cell;
 mod look;
 mod model;
 mod outline;
-pub use look::FILES;
 use look::{FEATHER_TEXTURE, ICON};
 
 pub const NAME: &str = ours::ROCS_FEATHER;
@@ -166,14 +165,6 @@ mod tests {
     }
 
     #[test]
-    fn the_extracted_files_are_the_look() {
-        needs_names!();
-        let mut files: Vec<_> = LOOK.files().collect();
-        files.push(ICON.into());
-        assert_eq!(files, FILES[..files.len()]);
-    }
-
-    #[test]
     fn it_is_ours_and_its_model_as_long_as_the_stones() {
         needs_names!();
         assert!(NAME.starts_with(MADE));
@@ -188,7 +179,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let host = romfs.read(FILES[0]).unwrap();
+        let host = romfs.read(&crate::model::model_path(LIKE)).unwrap();
         let feather = top_level(&romfs.read(FEATHER_TEXTURE).unwrap()).unwrap();
         let built = model::mesh(&feather, &host).unwrap();
         let lods = ounce_formats::skinned_lods(&built, look::FRAME).unwrap();

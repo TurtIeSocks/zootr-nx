@@ -5,11 +5,11 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::ops::Deref;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::OnceLock;
 
 use anyhow::Result;
-use ounce_romfs::{Romfs, files_with_suffix};
+use ounce_romfs::Romfs;
 
 /// The pack holding the rooms' environment files, which say the rooms a
 /// dungeon heats.
@@ -17,9 +17,6 @@ pub const ENV_PACK: &str = "Pack/DungeonRoomEnvParam.pack.zs";
 /// The pack holding the collision filter's config, by the stem of its
 /// file (named for its platform).
 pub const BOOTUP: &str = "Pack/Bootup.";
-/// The notes' layouts, up to the platform in their file's name. They came
-/// with the 1.1.1 update.
-pub const NOTES_UI: &str = "UI/Layout2Archive/ZeldaNotes.";
 /// The pack of AI graphs no actor carries itself, like the drop graph.
 pub const GLOBAL_AI: &str = "Pack/AI.Global.Product.111.pack.zs";
 /// Every actor's sounds, by sound user.
@@ -27,26 +24,22 @@ pub const SOUNDS: &str = "SLink2/slink2.Product.111.bslnk.zs";
 /// The sound banks each actor loads.
 pub const BANKS: &str = "Sound/ResourceListPack/BarslistPack.Product.111.byml.zs";
 
-/// The dump folders and files that hold the names we use, in two tiers.
-/// The first holds almost all of them, the save flags among them, and
-/// reads in a few seconds on a debug build. The second (actor packs,
-/// layouts, labels) is read only when a name isn't in the first. Each is
-/// cached once read (see [`load`]).
+/// The folders and files that hold the names we use, in two tiers. The
+/// first holds almost all of them, the save flags among them, and reads in
+/// a few seconds on a debug build. The second (actor packs, layouts,
+/// labels) is read only when a name isn't in the first. Each is cached once
+/// read (see [`load`]).
 const SOURCES: [&[&str]; 2] = [
     &["Event/EventFlow", "RSDB", "Banc", "Logic", "GameData"],
     &[
         "Pack/Actor",
-        "UI",
         "Mals/USen.Product.110.sarc.zs",
         // The AI graphs no actor carries itself, like the drop graph.
         GLOBAL_AI,
-        "Model",
         "Sequence",
         // The sound calls and banks the child's Hammer sounds name.
         SOUNDS,
         BANKS,
-        // The textures extracted for the marks, named by their files.
-        "Tex",
         // What Link is short of, and what makes it so.
         "GameParameter/DropGlobalParam",
         // The leaf types the foliage system draws, a marked shrub's among them.
@@ -55,7 +48,29 @@ const SOURCES: [&[&str]; 2] = [
         ENV_PACK,
         // The collision filter's layers, masks and material presets.
         BOOTUP,
+        // The panes and pictures of the menus and the HUD, and their list.
+        "UI/Layout2Archive/Common.Product.100.",
+        "UI/LayoutArchiveCategory.Product.100.byml.zs",
+        "UI/Pouch/PouchTable",
     ],
+];
+
+/// The folders whose files' own names the second tier takes, with none of
+/// them read: a map, a model or a layout is named by its file.
+const NAMED: [&str; 3] = ["Model", "Tex", "UI"];
+/// The models the second tier reads as well, for their materials, their
+/// bones and their clips.
+const MODELS: [&Name; 9] = [
+    actor::PLAYER_CHILD,
+    field::PLAYER_ADULT_02_ANIMATION,
+    item::HOOKSHOT,
+    // The Hookshot's clips.
+    &Name(0x0bbaec72e3086989),
+    item::BOTTLE_FAIRY,
+    item::MEDAL_FOREST,
+    actor::OBJ_DUNGEON_SMALL_KEY,
+    actor::OBJ_HEART_PIECE,
+    actor::OBJ_T_BOX_A,
 ];
 
 /// A game name by its [`hash`]. Derefs to the name read from the dump.
@@ -99,13 +114,13 @@ pub const fn hash(name: &str) -> u64 {
     h
 }
 
-static ROOT: OnceLock<PathBuf> = OnceLock::new();
+static ROMFS: OnceLock<Romfs> = OnceLock::new();
 static TABLES: [OnceLock<HashMap<u64, &'static str>>; 2] = [OnceLock::new(), OnceLock::new()];
 
-/// Names come from the romfs at `root`, once it has opened. The first
-/// call wins: one dump per process.
-pub fn found(root: &Path) {
-    let _ = ROOT.set(root.into());
+/// Names come from `romfs`, once it has opened. The first call wins: one
+/// dump per process.
+pub fn found(romfs: &Romfs) {
+    let _ = ROMFS.set(romfs.clone());
 }
 
 /// The name hashed `hash`, reading each tier of [`SOURCES`] on first use
@@ -120,14 +135,14 @@ fn lookup(hash: u64) -> Option<&'static str> {
         return Some(ours);
     }
     #[cfg(any(test, feature = "fixture"))]
-    if ROOT.get().is_none() {
+    if ROMFS.get().is_none() {
         // Tests read names whichever runs first: open the dev dump if there is one.
         let _ = crate::game::dev_dump();
     }
-    let root = ROOT.get()?;
+    let romfs = ROMFS.get()?;
     TABLES.iter().enumerate().find_map(|(tier, table)| {
         let table = table.get_or_init(|| {
-            load(root, tier)
+            load(romfs, tier)
                 .inspect_err(|e| log::warn!("reading the game's names: {e:#}"))
                 .unwrap_or_default()
         });
@@ -148,18 +163,20 @@ pub fn names_loaded() -> bool {
 
 /// Tier `tier`'s names by hash. Read from the dump the first time, which
 /// takes seconds for the actor packs, then from a copy in the cache. The
-/// copy is named for the tier's sources and the single files extracted
-/// into them, so adding either reads them again.
-fn load(root: &Path, tier: usize) -> Result<HashMap<u64, &'static str>> {
+/// copy is named for the tier's sources, so adding one reads them again.
+fn load(romfs: &Romfs, tier: usize) -> Result<HashMap<u64, &'static str>> {
     // Bump `STEMS` when what `read` takes from a file changes.
-    const STEMS: &str = "|parts|heads|tails|labels";
-    let files: Vec<&str> = crate::game::files().collect();
-    let sources = hash(&[SOURCES[tier].join("|"), STEMS.into(), files.join("|")].concat());
-    let file = crate::game::cached(root, "names")?.join(format!("tier{tier}-{sources:016x}.txt"));
+    const STEMS: &str = "|parts|stems|heads|tails|labels";
+    let named: &[&str] = if tier == 1 { &NAMED } else { &[] };
+    let models = MODELS.map(|m| format!("{:x}", m.0)).join("|");
+    let sources = [&SOURCES[tier].join("|"), STEMS, &named.join("|"), &models].concat();
+    let sources = hash(&sources);
+    let file =
+        crate::game::cached(romfs.root(), "names")?.join(format!("tier{tier}-{sources:016x}.txt"));
     let text = match std::fs::read_to_string(&file) {
         Ok(text) => text,
         Err(_) => {
-            let text = read(&Romfs::open(root)?, SOURCES[tier])?;
+            let text = read(romfs, SOURCES[tier], named)?;
             if let Err(e) = keep(&file, &text) {
                 log::warn!("caching the game's names: {e:#}");
             }
@@ -185,65 +202,49 @@ pub(crate) fn keep(file: &Path, text: impl AsRef<[u8]>) -> Result<()> {
     Ok(kept?)
 }
 
-/// The files whose path from the romfs starts with `rel`, a stem ending
-/// in a dot like `Pack/Bootup.`: a file named for its platform, which
-/// isn't written out here.
-pub fn starting(romfs: &Romfs, rel: &str) -> Result<Vec<PathBuf>> {
-    let at = romfs.root().join(rel);
-    let (Some(dir), Some(stem)) = (at.parent(), at.file_name().and_then(|f| f.to_str())) else {
-        return Ok(vec![]);
-    };
-    if !dir.is_dir() {
-        return Ok(vec![]);
-    }
-    let mut out: Vec<PathBuf> = (std::fs::read_dir(dir)?.flatten())
-        .map(|e| e.path())
-        .filter(|p| {
-            p.file_name()
-                .and_then(|f| f.to_str())
-                .is_some_and(|f| f.starts_with(stem))
-        })
-        .collect();
-    out.sort();
-    Ok(out)
-}
-
-/// Every name in `sources`, one a line, each hash once.
-fn read(romfs: &Romfs, sources: &[&str]) -> Result<String> {
+/// Every name in `sources`, in the names of the files under `named`, and in
+/// those of [`MODELS`] among them, one a line, each hash once.
+fn read(romfs: &Romfs, sources: &[&str], named: &[&str]) -> Result<String> {
     let (mut seen, mut names) = (HashSet::new(), String::new());
+    let mut add = |word: &str| {
+        if seen.insert(hash(word)) {
+            names += word;
+            names.push('\n');
+        }
+    };
+    let mut inside = Vec::new();
     for source in sources {
-        // A stamped file under this build's stamp.
-        let source = &*romfs.resolve(source);
-        let at = romfs.root().join(source);
-        // An older extract lacks some folders: read what it has.
-        let files = if at.is_file() {
-            vec![at]
-        } else if at.is_dir() {
-            files_with_suffix(&at, "")?
-        } else {
-            starting(romfs, source)?
-        };
-        for path in files {
-            let rel = path.strip_prefix(romfs.root())?.to_string_lossy();
-            let raw = std::fs::read(&path)?;
-            let data = romfs.dicts().decompress(&rel, &raw).unwrap_or(raw);
-            // A file's own name counts, each part between its dots: maps,
-            // graphs and layouts are named by their files more than inside them.
-            let file = path
-                .file_name()
-                .and_then(|f| f.to_str())
-                .unwrap_or_default();
-            let mine = file.split('.').filter(|s| s.len() >= 4);
-            let labels = labels(&data);
-            let all = (mine.chain(words(&data)).chain(tailed(&data)))
-                .chain(labels.iter().map(String::as_str));
-            for word in all.filter(|w| seen.insert(hash(w))) {
-                names += word;
-                names.push('\n');
+        // A stamped file under this build's stamp. One this build lacks
+        // gives none.
+        inside.extend(romfs.files(&romfs.resolve(source))?);
+    }
+    for folder in named {
+        for rel in romfs.files(folder)? {
+            parts(&rel).for_each(&mut add);
+            if parts(&rel)
+                .next()
+                .is_some_and(|m| MODELS.iter().any(|n| **n == *m))
+            {
+                inside.push(rel);
             }
         }
     }
+    for rel in inside {
+        let data = romfs.read(&rel)?;
+        parts(&rel).chain(words(&data)).for_each(&mut add);
+        tailed(&data).for_each(&mut add);
+        labels(&data).iter().for_each(|l| add(l));
+    }
     Ok(names)
+}
+
+/// The names in the file name of `rel`, each part between its dots and all
+/// of it up to each dot: maps, graphs and layouts are named by their files
+/// more than inside them, and a model's shape by both (`X.Y`).
+fn parts(rel: &str) -> impl Iterator<Item = &str> {
+    let file = rel.rsplit('/').next().unwrap_or(rel);
+    let stems = file.match_indices('.').map(|(dot, _)| &file[..dot]);
+    file.split('.').chain(stems).filter(|s| s.len() >= 4)
 }
 
 /// The message labels of each message file in `data`, if it's an archive.
@@ -317,8 +318,8 @@ impl Name {
             return name;
         }
         if !cfg!(any(test, feature = "fixture")) {
-            let at = ROOT.get().map_or(" (none open yet)".into(), |r| {
-                format!(" at {}", r.display())
+            let at = ROMFS.get().map_or(" (none open yet)".into(), |r| {
+                format!(" at {}", r.root().display())
             });
             panic!("game name #{:016x} is not in the dump{at}", self.0);
         }
@@ -452,12 +453,18 @@ mod tests {
     }
 
     #[test]
+    fn a_file_is_named_by_its_parts_and_its_stems() {
+        let named: Vec<&str> = parts("Model/FakeA.FakeB_01.zs").collect();
+        assert_eq!(named, ["FakeA", "FakeB_01", "FakeA", "FakeA.FakeB_01"]);
+    }
+
+    #[test]
     fn the_dump_names_what_we_use() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         for sources in SOURCES {
-            read(&romfs, sources).unwrap();
+            read(&romfs, sources, &NAMED).unwrap();
         }
         assert_ne!(item::BOMB.get(), "");
         assert!(!item::BOMB.get().starts_with('#'));

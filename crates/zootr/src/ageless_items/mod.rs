@@ -41,11 +41,8 @@ use crate::actors::{Edit, component_edited};
 use crate::known::{Name, actor, field, item};
 
 mod aim;
-mod files;
 mod fska;
 mod sounds;
-
-pub use files::FILES;
 
 /// RESTBL room past a holder, shooter or animation file's new size (research
 /// note, "The multi-copy limit was the RESTBL").
@@ -571,7 +568,7 @@ mod tests {
     }
 
     #[test]
-    fn each_lent_archive_has_a_name_of_its_own_and_its_files_are_extracted() {
+    fn each_lent_archive_has_a_name_of_its_own_and_the_dump_its_files() {
         let Some(romfs) = dev_dump() else { return };
         let mut names = HashSet::new();
         let mut read = vec![];
@@ -591,10 +588,10 @@ mod tests {
             }
         }
         read.extend([crate::known::SOUNDS, crate::known::BANKS].map(String::from));
-        read.extend(files::GRAPHS.map(String::from));
-        let files: HashSet<&str> = FILES.into_iter().collect();
-        let read: HashSet<&str> = read.iter().map(String::as_str).collect();
-        assert_eq!(read, files);
+        read.extend(aim::graphs());
+        for file in read {
+            assert!(romfs.has(&file), "{file}");
+        }
     }
 
     #[test]

@@ -13,7 +13,6 @@ use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
 use crate::known::{Name, field, item, ours};
 
-pub use super::look::FILES;
 use super::look::ICON;
 use super::{SIZE, text};
 
@@ -123,14 +122,6 @@ mod tests {
     use crate::copies::MADE;
 
     #[test]
-    fn the_extracted_files_are_the_look() {
-        needs_names!();
-        let mut files: Vec<_> = LOOK.files().collect();
-        files.push(ICON.into());
-        assert_eq!(files, FILES);
-    }
-
-    #[test]
     fn it_is_ours_and_its_model_as_long_as_doubled_magics() {
         needs_names!();
         assert!(NAME.starts_with(MADE));
@@ -153,7 +144,7 @@ mod tests {
             let t = top_level(data).unwrap();
             t.rgba.chunks(4).map(|px| px[0]).max().unwrap()
         };
-        let host = FILES[3];
+        let host = &LOOK.files().nth(3).unwrap();
         let copy = host.replace(LIKE.get(), &model());
         let written = crate::game::read_built(&romfs, &dir, &copy);
         assert_eq!(metal(&written), 0);
@@ -168,7 +159,9 @@ mod tests {
             return;
         };
         // The albedo, after the model.
-        let mut rgba = top_level(&romfs.read(FILES[1]).unwrap()).unwrap().rgba;
+        let mut rgba = top_level(&romfs.read(&LOOK.files().nth(1).unwrap()).unwrap())
+            .unwrap()
+            .rgba;
         assert!(paint::mean(&rgba, GOLD).is_some());
         paint(&mut rgba);
         assert!(paint::mean(&rgba, GOLD).is_none(), "gold left");

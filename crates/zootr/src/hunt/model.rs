@@ -152,7 +152,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let host = romfs.read(super::super::look::FILES[0]).unwrap();
+        let host = romfs
+            .read(&crate::model::model_path(super::super::piece::SHOWS))
+            .unwrap();
         let built = mesh(&host).unwrap();
         let lods = skinned_lods(&built, BASE).unwrap();
         assert!(lods.iter().all(|l| l.vertices.len() == 18));

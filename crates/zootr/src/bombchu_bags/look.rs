@@ -1,7 +1,6 @@
 //! How a Bombchu Bag looks: its bomb bag's model painted the Bombchu's
 //! blue, and the Small's bomb drawn as a Bombchu. The guard lets this file
-//! spell the files out, since they're extracted before a dump's names can
-//! be read.
+//! spell out its icons.
 
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
@@ -17,45 +16,6 @@ use crate::colors::paint::{self, Band, Hues};
 use crate::key_tints::paint::{Host, Look};
 use crate::known::Name;
 use crate::model::model_path;
-
-/// The files [`LOOKS`] are made from, spelled out like
-/// [`crate::key_tints::FILES`]: extracted before a dump's names are read.
-pub const FILES: [&str; 34] = [
-    "Model/Item_BombBag_Small.Item_BombBag_Small.bfres.zs",
-    "Tex/Mt_Item_BombBag_Small_Alb.bntx.zs",
-    "Tex/Mt_Item_BombBag_Small_AO.bntx.zs",
-    "Tex/Mt_Item_BombBag_Small_Mtl.bntx.zs",
-    "Tex/Mt_Item_BombBag_Small_Nrm.bntx.zs",
-    "Tex/Mt_Item_BombBag_Small_Rgh.bntx.zs",
-    "Model/Item_BombBag_Medium.Item_BombBag_Medium.bfres.zs",
-    "Tex/Mt_Item_BombBag_Medium_Alb.bntx.zs",
-    "Tex/Mt_Item_BombBag_Medium_AO.bntx.zs",
-    "Tex/Mt_Item_BombBag_Medium_Mtl.bntx.zs",
-    "Tex/Mt_Item_BombBag_Medium_Nrm.bntx.zs",
-    "Tex/Mt_Item_BombBag_Medium_Rgh.bntx.zs",
-    "Model/Item_BombBag_Large.Item_BombBag_Large.bfres.zs",
-    "Tex/Mt_Item_BombBag_Large_Alb.bntx.zs",
-    "Tex/Mt_Item_BombBag_Large_AO.bntx.zs",
-    "Tex/Mt_Item_BombBag_Large_Mtl.bntx.zs",
-    "Tex/Mt_Item_BombBag_Large_Nrm.bntx.zs",
-    "Tex/Mt_Item_BombBag_Large_Rgh.bntx.zs",
-    "Model/Item_Bombchu.Item_Bombchu.bfres.zs",
-    "Tex/Mt_Obj_Bomb_AO.bntx.zs",
-    "Tex/Mt_Obj_Bomb_Alb.bntx.zs",
-    "Tex/Mt_Obj_Bomb_Emm.bntx.zs",
-    "Tex/Mt_Obj_Bomb_Mtl.bntx.zs",
-    "Tex/Mt_Obj_Bomb_Nrm.bntx.zs",
-    "Tex/Mt_Obj_Bomb_Rgh.bntx.zs",
-    "Tex/Mt_Item_Bombchu_AO.bntx.zs",
-    "Tex/Mt_Item_Bombchu_Alb.bntx.zs",
-    "Tex/Mt_Item_Bombchu_Emm.bntx.zs",
-    "Tex/Mt_Item_Bombchu_Mtl.bntx.zs",
-    "Tex/Mt_Item_Bombchu_Nrm.bntx.zs",
-    "Tex/Mt_Item_Bombchu_Rgh.bntx.zs",
-    ICONS[0],
-    ICONS[1],
-    ICONS[2],
-];
 
 /// Each bomb bag's pouch icon, smallest first, which its Bombchu Bag's is
 /// painted from.
@@ -362,19 +322,6 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-
-    #[test]
-    fn the_extracted_files_are_the_looks() {
-        needs_names!();
-        let mut files: Vec<_> = LOOKS.iter().flat_map(Look::files).collect();
-        files.push(model_path(CHU));
-        for prefix in [BOMB, CHU_TEXTURES] {
-            files.extend(KINDS.map(|k| textures(prefix, k)));
-        }
-        let icon = |like: &Name| format!("{}{like}.bntx.zs", crate::sprites::ICONS);
-        files.extend(BOMB_BAGS.map(icon));
-        assert_eq!(files, FILES);
-    }
 
     /// The Small's bomb and cap draw the Bombchu's body and beard, finest
     /// level alike, inside where the bomb stood.

@@ -100,9 +100,9 @@ impl std::error::Error for Refused {}
 pub fn enemies(romfs: &Romfs) -> Result<Vec<String>> {
     static ENEMIES: PerDump<Arc<Vec<String>>> = PerDump::new();
     let all = ENEMIES.get(romfs, || {
-        let packs = crate::game::listing(romfs, "Pack/Actor")?;
+        let packs = romfs.files("Pack/Actor")?;
         let names = (packs.iter())
-            .filter_map(|p| p.split('.').next())
+            .filter_map(|p| p.rsplit('/').next()?.split('.').next())
             .filter(|n| n.starts_with(ENEMY))
             .map(str::to_owned);
         Ok(Arc::new(

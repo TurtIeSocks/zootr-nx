@@ -71,9 +71,8 @@ const MOVED: [(u64, [f32; 2]); 2] = [
 /// when the arch goes unless this box strips them too.
 const ARCH: ([f32; 3], [f32; 3]) = ([44.0, 90.0, -14.0], [60.0, 135.0, 0.0]);
 
-/// The folder holding the fountain's foliage, which [`crate::game::SUBTREES`]
-/// extracts.
-pub const FOLIAGE: &str = "Foliage/Placement/Scene/ZoraFountain";
+/// The folder holding the fountain's foliage.
+const FOLIAGE: &str = "Foliage/Placement/Scene/ZoraFountain";
 
 /// Where Jabu floats in the adult fountain: his centre on the ground plane
 /// and his turn from the child spot, in radians. In the child spot he would
@@ -385,16 +384,8 @@ fn in_arch(p: [f32; 3]) -> bool {
 
 /// The adult fountain's foliage files, one per kind (moss, turf, ...).
 fn foliage_files(romfs: &Romfs) -> Result<Vec<String>> {
-    let lead = format!("{}.", map::ZORA_FOUNTAIN_ADULT.get());
-    let dir = romfs.root().join(FOLIAGE);
-    let mut files = Vec::new();
-    for entry in std::fs::read_dir(&dir).with_context(|| format!("reading {}", dir.display()))? {
-        let name = entry?.file_name().to_string_lossy().into_owned();
-        if name.starts_with(&lead) && name.ends_with(".flnt.zs") {
-            files.push(format!("{FOLIAGE}/{name}"));
-        }
-    }
-    files.sort();
+    let mut files = romfs.files(&format!("{FOLIAGE}/{}.", map::ZORA_FOUNTAIN_ADULT.get()))?;
+    files.retain(|f| f.ends_with(".flnt.zs"));
     ensure!(!files.is_empty(), "no foliage in {FOLIAGE}");
     Ok(files)
 }
@@ -551,7 +542,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut doc = BymlDoc::parse(&romfs.read(start_pos::FILES[0]).unwrap()).unwrap();
+        let mut doc = BymlDoc::parse(&romfs.read(start_pos::FILE).unwrap()).unwrap();
         let spot = field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get();
         let of = |root: &Byml, map: &crate::known::Name| {
             let maps = root.as_map().unwrap();

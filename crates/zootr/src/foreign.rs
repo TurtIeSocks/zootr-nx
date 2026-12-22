@@ -87,19 +87,6 @@ pub(crate) const fn spirit(copy: &'static str) -> Look {
 const GLOW: u64 = ounce_formats::BASE_COLOR;
 const GLOW_LIGHT: u64 = 0xe647_277d_46e8_c1d8;
 
-/// The files [`CLASS_LOOK`] is made from, spelled out like
-/// [`crate::key_tints::FILES`]: extracted before a dump's names are read.
-pub const FILES: [&str; 8] = [
-    "Model/Obj_Spirit_Poe.Obj_Spirit_Poe.bfres.zs",
-    "Tex/Mt_Body_Obj_Spirit_Poe_Alb.bntx.zs",
-    "Tex/Mt_Body_Obj_Spirit_Poe_AO.bntx.zs",
-    "Tex/Mt_Body_Obj_Spirit_Poe_Emm.bntx.zs",
-    "Tex/Mt_Body_Obj_Spirit_Poe_Gn0.bntx.zs",
-    "Tex/Mt_Body_Obj_Spirit_Poe_Nrm.bntx.zs",
-    "Tex/Mt_Body_Obj_Spirit_Poe_Rgh.bntx.zs",
-    "Tex/Obj_Spirit_Poe_Body_Gn0.bntx.zs",
-];
-
 /// Each class's color, as Archipelago's text client shows it: plum,
 /// slate blue and cyan.
 const CLASSES: [(&str, Color); 3] = [
@@ -484,11 +471,10 @@ mod tests {
     }
 
     #[test]
-    fn the_spelled_out_files_are_the_class_look_s_and_copies_fit_the_host() {
+    fn a_class_look_s_copies_fit_the_host() {
         if crate::game::no_names() {
             return;
         }
-        assert_eq!(CLASS_LOOK.files().collect::<Vec<_>>(), FILES);
         assert_eq!(CLASS_LOOK.name(1).len(), CLASS_LOOK.host.get().len());
     }
 

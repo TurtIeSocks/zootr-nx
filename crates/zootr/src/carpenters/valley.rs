@@ -22,10 +22,7 @@ pub const FREED: &str = "Rando_CarpentersFreed_Exp";
 /// What the valley read before: the quest past its first step.
 const PAST_FIRST: &Name = flag::SAGE_OF_SPIRIT_IS_AFTER_STEP01_EXP;
 
-/// The folders [`write`] reads beyond the usual dump: the head carpenter's
-/// schedule and the map pictures.
-pub const SCHEDULES: &str = "Component/AIScheduleParam";
-pub const CAPTURE_DIR: &str = "Game/MapCaptureInfo";
+/// The table of map pictures, the bridge's among them.
 const CAPTURE: &str = "Game/MapCaptureInfo/MapCaptureInfo.game__MapCaptureInfo.bgyml";
 /// Each flow that asks for the bridge, and how many queries it has: the
 /// running man's race, the head carpenter, and Saburo once freed.
@@ -134,7 +131,7 @@ fn bridge(module: &[u8]) -> Result<Vec<u8>> {
 
 /// `actor`'s default schedule.
 fn schedule(actor: &Name) -> String {
-    format!("{SCHEDULES}/{actor}.game__component__AIScheduleParam.bgyml")
+    format!("Component/AIScheduleParam/{actor}.game__component__AIScheduleParam.bgyml")
 }
 
 /// The adult valley's map parameters, where its navmesh swap is.

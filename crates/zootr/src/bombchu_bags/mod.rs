@@ -3,8 +3,8 @@
 
 mod look;
 pub(crate) use look::LOOKS;
+pub use look::icon;
 pub use look::own_model;
-pub use look::{FILES, icon};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap};

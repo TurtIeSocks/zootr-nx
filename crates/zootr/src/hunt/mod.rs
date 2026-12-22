@@ -13,7 +13,6 @@ pub(crate) mod ending;
 mod look;
 mod model;
 pub mod piece;
-pub use look::FILES;
 
 /// The most pieces a seed takes.
 pub const MOST: i32 = 100;

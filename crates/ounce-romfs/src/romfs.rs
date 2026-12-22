@@ -8,15 +8,21 @@ use anyhow::{Context, Result, anyhow, ensure};
 
 use roead::sarc::{Sarc, SarcWriter};
 
+use nup_format::{Dir, File, Node, Nup};
 use ounce_formats::{DICTS, Dicts, FRAME_START, Restbl, par_map, stamp, stamped_among};
 
 use crate::{files_with_suffix, pack_file};
 
-/// A read-only extracted romfs folder. A clone shares its dictionaries.
+/// The game's files, read-only: an extracted romfs folder, over the package
+/// it came from when it holds only some of them. A clone shares its
+/// dictionaries.
 #[derive(Clone)]
 pub struct Romfs {
     root: PathBuf,
     dicts: Arc<Dicts>,
+    /// The package the folder came from and its romfs, which has every
+    /// file. `None` for a folder that's whole.
+    package: Option<(Arc<Nup>, Dir)>,
     /// Folders laid out like it that [`Romfs::read`] tries first, top
     /// first: mods, for a preview. Empty for the game itself.
     layers: Arc<[PathBuf]>,
@@ -32,8 +38,18 @@ impl Romfs {
         Ok(Self {
             root,
             dicts,
+            package: None,
             layers,
         })
+    }
+
+    /// This romfs over `dir` of `nup`, the package its folder came from: a
+    /// file the folder lacks is read from there.
+    pub fn over(self, nup: Arc<Nup>, dir: Dir) -> Self {
+        Self {
+            package: Some((nup, dir)),
+            ..self
+        }
     }
 
     /// This romfs read through `layers` first, top first. Only a preview
@@ -69,16 +85,93 @@ impl Romfs {
 
     /// `rel` as this romfs names it: see [`stamped`].
     pub fn resolve<'a>(&self, rel: &'a str) -> Cow<'a, str> {
-        stamped(&self.root, rel)
+        let found = stamped(&self.root, rel);
+        let here = found != rel || stamp(rel).is_none() || self.root.join(rel).exists();
+        let Some((nup, _)) = self.package.as_ref().filter(|_| !here) else {
+            return found;
+        };
+        let (dir, file) = split(rel);
+        let names = (self.nodes(dir)).filter(|n| matches!(n, Node::File(_)));
+        match stamped_among(names.map(|n| nup.name(n)), file) {
+            Some(name) => Cow::Owned(joined(dir, name)),
+            None => found,
+        }
     }
 
     /// A file's contents, decompressed when it is zstd. A stamped name
     /// reads this romfs's file under its own stamp ([`stamped`]).
     pub fn read(&self, rel: &str) -> Result<Vec<u8>> {
         let rel = self.resolve(rel);
-        let path = self.path(&rel);
-        let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
-        self.dicts.decompress(&rel, &raw)
+        self.dicts.decompress(&rel, &self.raw(&rel)?)
+    }
+
+    /// `rel`'s bytes, already resolved, as the game stores them.
+    fn raw(&self, rel: &str) -> Result<Vec<u8>> {
+        let path = self.path(rel);
+        let reading = || format!("reading {}", path.display());
+        match self.packaged(rel).filter(|_| !path.is_file()) {
+            Some((nup, file)) => nup.read(file).with_context(reading),
+            None => std::fs::read(&path).with_context(reading),
+        }
+    }
+
+    /// `rel`, already resolved, in the package.
+    fn packaged(&self, rel: &str) -> Option<(&Nup, File)> {
+        let (nup, dir) = self.package.as_ref()?;
+        match nup.find(*dir, rel)? {
+            Node::File(file) => Some((nup, file)),
+            Node::Dir(_) => None,
+        }
+    }
+
+    /// Whether the game, or a layer over it, has the file `rel`.
+    pub fn has(&self, rel: &str) -> bool {
+        let rel = self.resolve(rel);
+        self.path(&rel).is_file() || self.packaged(&rel).is_some()
+    }
+
+    /// What the package's folder `dir` holds.
+    fn nodes(&self, dir: &str) -> impl Iterator<Item = Node> {
+        let found = self.package.as_ref().and_then(|(nup, top)| {
+            let Node::Dir(dir) = nup.find(*top, dir)? else {
+                return None;
+            };
+            Some(nup.children(dir))
+        });
+        found.into_iter().flatten()
+    }
+
+    /// The paths of the game's files at `at`, sorted: a folder's, in it and
+    /// below, else every file whose path starts with `at`. That finds a
+    /// file named for its platform by the stem before it (`Pack/Bootup.`).
+    /// Empty when the game has none.
+    pub fn files(&self, at: &str) -> Result<Vec<String>> {
+        let (dir, name) = split(at);
+        let mut found = Vec::new();
+        if let Some((nup, _)) = &self.package {
+            for node in self.nodes(at) {
+                list(nup, node, at, &mut found);
+            }
+            if found.is_empty() {
+                let files = self.nodes(dir).filter(|n| matches!(n, Node::File(_)));
+                let named = files.map(|n| nup.name(n)).filter(|n| n.starts_with(name));
+                found.extend(named.map(|n| joined(dir, n)));
+            }
+        } else if self.root.join(at).is_dir() {
+            for path in files_with_suffix(&self.root.join(at), "")? {
+                found.push(self.rel(&path)?);
+            }
+        } else if self.root.join(dir).is_dir() {
+            for entry in std::fs::read_dir(self.root.join(dir))? {
+                let entry = entry?;
+                let file = entry.file_name().to_string_lossy().into_owned();
+                if file.starts_with(name) && entry.path().is_file() {
+                    found.push(joined(dir, &file));
+                }
+            }
+        }
+        found.sort();
+        Ok(found)
     }
 
     /// Where `rel`, already resolved, is read from: the first layer that
@@ -102,6 +195,27 @@ impl Romfs {
     }
 }
 
+/// `rel`'s folder and its own name.
+fn split(rel: &str) -> (&str, &str) {
+    rel.rsplit_once('/').unwrap_or(("", rel))
+}
+
+fn joined(dir: &str, name: &str) -> String {
+    match dir {
+        "" => name.to_owned(),
+        dir => format!("{dir}/{name}"),
+    }
+}
+
+/// `node`'s files, in `dir`, onto `found` by their paths.
+fn list(nup: &Nup, node: Node, dir: &str, found: &mut Vec<String>) {
+    let path = joined(dir, nup.name(node));
+    match node {
+        Node::File(_) => found.push(path),
+        Node::Dir(d) => nup.children(d).for_each(|n| list(nup, n, &path, found)),
+    }
+}
+
 /// `rel` as the romfs at `root` names it. Each build stamps some files
 /// with its version, and not all alike: 1.0.0's `Product.100` is
 /// `Product.110` or `Product.111` in 1.1.1. A stamped name `root` lacks is
@@ -111,14 +225,13 @@ pub fn stamped<'a>(root: &Path, rel: &'a str) -> Cow<'a, str> {
     if stamp(rel).is_none() || root.join(rel).exists() {
         return Cow::Borrowed(rel);
     }
-    let (dir, file) = rel.rsplit_once('/').unwrap_or(("", rel));
+    let (dir, file) = split(rel);
     let entries = std::fs::read_dir(root.join(dir)).into_iter().flatten();
     let names: Vec<String> = entries
         .filter_map(|e| e.ok()?.file_name().into_string().ok())
         .collect();
     match stamped_among(names.iter().map(String::as_str), file) {
-        Some(found) if dir.is_empty() => Cow::Owned(found.into()),
-        Some(found) => Cow::Owned(format!("{dir}/{found}")),
+        Some(found) => Cow::Owned(joined(dir, found)),
         None => Cow::Borrowed(rel),
     }
 }
@@ -230,11 +343,12 @@ impl<'a> ModBuilder<'a> {
         let rel = self.romfs.resolve(rel);
         match self.held(&rel) {
             Ok(contents) => Ok(contents.to_vec()),
-            Err(path) => {
+            Err(Some(path)) => {
                 let reading = || format!("reading {}", path.display());
                 let raw = std::fs::read(&path).with_context(reading)?;
                 self.romfs.dicts().decompress(&rel, &raw)
             }
+            Err(None) => self.romfs.read(&rel),
         }
     }
 
@@ -245,6 +359,11 @@ impl<'a> ModBuilder<'a> {
         match self.held(rel) {
             Ok(contents) => Ok(contents.len()),
             Err(path) => {
+                let path = path.unwrap_or_else(|| self.romfs.path(rel));
+                if let Some((nup, file)) = self.romfs.packaged(rel).filter(|_| !path.is_file()) {
+                    let raw = nup.read(file)?;
+                    return self.romfs.dicts().size(rel, raw.len(), &raw);
+                }
                 let reading = || format!("reading {}", path.display());
                 let file = std::fs::File::open(&path).with_context(reading)?;
                 let len = file.metadata().with_context(reading)?.len() as usize;
@@ -256,16 +375,14 @@ impl<'a> ModBuilder<'a> {
     }
 
     /// `rel`'s contents, already resolved, as this mod has them so far:
-    /// the bytes waiting to be written, else the file they're in, the
-    /// mod's when it wrote one, else the game's.
-    fn held(&self, rel: &str) -> Result<&[u8], PathBuf> {
+    /// the bytes waiting to be written, else the file it wrote them to,
+    /// else `None` for the game's.
+    fn held(&self, rel: &str) -> Result<&[u8], Option<PathBuf>> {
         if let Some((_, contents)) = self.pending.iter().rev().find(|(r, _)| r == rel) {
             return Ok(contents);
         }
-        Err(match self.written.iter().any(|w| w == rel) {
-            true => self.staging.join("romfs").join(rel),
-            false => self.romfs.path(rel),
-        })
+        let written = self.written.iter().any(|w| w == rel);
+        Err(written.then(|| self.staging.join("romfs").join(rel)))
     }
 
     /// The romfs this builds over.
@@ -306,16 +423,9 @@ impl<'a> ModBuilder<'a> {
         self.floor(rel, like, like_size, contents.len())
     }
 
-    /// Write a file the game ships but this romfs doesn't hold, so its old
-    /// size is unknown: its RESTBL entry is raised to what a new file of
-    /// its size needs, sized from `like` (see [`Self::add`]), never lowered.
-    pub fn write_unread(&mut self, rel: &str, contents: &[u8], like: &str) -> Result<()> {
-        let like_size = self.size(&self.romfs.resolve(like))?;
-        self.write_unread_sized(rel, contents, like, like_size)
-    }
-
-    /// [`Self::write_unread`] for a `like` that is `like_size` bytes,
-    /// which may be outside the cache.
+    /// Write a file whose own size isn't to go by: its RESTBL entry is
+    /// raised to what a new file of its size needs, sized from `like`,
+    /// which is `like_size` bytes (see [`Self::add`]), never lowered.
     pub fn write_unread_sized(
         &mut self,
         rel: &str,
@@ -338,8 +448,7 @@ impl<'a> ModBuilder<'a> {
         self.add_sized(rel, contents, like, like_size)
     }
 
-    /// [`Self::add`] for a `like` that is `like_size` bytes, which may be
-    /// outside the cache.
+    /// [`Self::add`] for a `like` known to be `like_size` bytes.
     pub fn add_sized(
         &mut self,
         rel: &str,
@@ -586,6 +695,73 @@ mod tests {
         );
         assert_eq!(s("Mals/USen.sarc.zs"), "Mals/USen.sarc.zs");
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// A folder holding some of a package's files, over the package.
+    fn partial(name: &str) -> (scratch::Scratch, Romfs) {
+        use nup_format::fixture::{Package, build};
+        let base = scratch::dir(name);
+        let root = base.join("romfs");
+        let files: &[(&str, &[u8])] = &[
+            ("romfs/Fake/here.bin", b"packaged"),
+            ("romfs/Fake/left.bin", b"left out"),
+            ("romfs/Fake/Deep/one.Product.100.bin", b"stamped"),
+            ("romfs/Fake.Mac.bin", b"by platform"),
+        ];
+        let packages = [Package {
+            kind: 1,
+            version: 1,
+            title_id: 2,
+            files,
+        }];
+        std::fs::create_dir_all(root.join("Fake")).unwrap();
+        std::fs::write(root.join("Fake/here.bin"), b"extracted").unwrap();
+        std::fs::write(base.join("fake.nup"), build(&packages)).unwrap();
+        let nup = Arc::new(Nup::open(base.join("fake.nup")).unwrap());
+        let dir = nup.packages()[0].romfs.unwrap();
+        let names = ["zs", "bcett.byml", "pack", "bkprb"].map(|n| format!("{n}.zsdic"));
+        let dicts = names.map(|n| (n, b"fake".to_vec()));
+        let mut packed = SarcWriter::new(roead::Endian::Little).with_files(dicts);
+        let packed = zstd::encode_all(&*packed.to_binary(), 0).unwrap();
+        std::fs::create_dir_all(root.join("Pack")).unwrap();
+        std::fs::write(root.join(DICTS), packed).unwrap();
+        (base, Romfs::open(root).unwrap().over(nup, dir))
+    }
+
+    #[test]
+    fn what_the_folder_lacks_is_read_from_the_package() {
+        let (base, romfs) = partial("ounce-package");
+        assert_eq!(romfs.read("Fake/here.bin").unwrap(), b"extracted");
+        assert_eq!(romfs.read("Fake/left.bin").unwrap(), b"left out");
+        let other = "Fake/Deep/one.Product.111.bin";
+        assert_eq!(romfs.resolve(other), "Fake/Deep/one.Product.100.bin");
+        assert_eq!(romfs.read(other).unwrap(), b"stamped");
+        assert!(romfs.has("Fake/left.bin") && romfs.has(other));
+        assert!(!romfs.has("Fake/gone.bin") && !romfs.has("Fake/Deep"));
+        assert!(romfs.read("Fake/gone.bin").is_err());
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn the_files_of_a_folder_are_the_package_s() {
+        let (base, romfs) = partial("ounce-listing");
+        let all = [
+            "Fake/Deep/one.Product.100.bin",
+            "Fake/here.bin",
+            "Fake/left.bin",
+        ];
+        assert_eq!(romfs.files("Fake").unwrap(), all);
+        assert_eq!(romfs.files("Fake.").unwrap(), ["Fake.Mac.bin"]);
+        assert_eq!(romfs.files("Fake/left.bin").unwrap(), ["Fake/left.bin"]);
+        assert!(romfs.files("Gone").unwrap().is_empty());
+        let whole = Romfs {
+            package: None,
+            ..romfs
+        };
+        assert_eq!(whole.files("Fake").unwrap(), ["Fake/here.bin"]);
+        assert_eq!(whole.files("Fake/he").unwrap(), ["Fake/here.bin"]);
+        assert!(whole.files("Gone").unwrap().is_empty());
+        std::fs::remove_dir_all(base).unwrap();
     }
 
     #[test]

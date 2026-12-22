@@ -721,8 +721,8 @@ impl Tiles {
     fn maps(&self, read: Read, kind: &str) -> Result<Vec<Option<ounce_formats::Texture>>> {
         (self.maps.iter())
             .map(|m| match m.get(kind) {
-                // A map in a shared archive, not a file of its own
-                // (`fish::FILES` leaves it out): the blank.
+                // A map in a shared archive, not a file of its own: the
+                // blank.
                 Some(name) => match read(&texture_file(name)) {
                     Ok(data) => Ok(Some(top_level(&data)?)),
                     Err(_) => Ok(None),
@@ -777,32 +777,6 @@ impl Tiles {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-
-    /// `fish/files.rs` lists every file a look reads, so the cache holds
-    /// them: rerun `zootr probe looks` when this fails.
-    #[test]
-    fn the_files_list_is_fresh() {
-        let Some(romfs) = dev_dump() else { return };
-        let new_game = NewGame::default();
-        let read = |p: &str| romfs.read(p);
-        let mut want: BTreeSet<String> = HOSTS.iter().flat_map(|h| h.files()).collect();
-        for item in items(&romfs).unwrap() {
-            let shown = Shown::of_item(&romfs, &item, &new_game).unwrap();
-            if !shown.made() {
-                want.extend(shown.files(&read).unwrap());
-            }
-        }
-        let have: BTreeSet<u64> = super::super::FILES.into_iter().collect();
-        let wanted: BTreeSet<u64> = want.iter().map(|f| crate::known::hash(f)).collect();
-        let stale = have.difference(&wanted).count();
-        assert_eq!(stale, 0, "rerun `zootr probe looks`: {stale} stale");
-        // A map in a shared archive isn't a file of its own: never listed.
-        let missing: Vec<&String> = (want.iter())
-            .filter(|f| !have.contains(&crate::known::hash(f)))
-            .filter(|f| !f.starts_with("Tex/") || romfs.read(f).is_ok())
-            .collect();
-        assert!(missing.is_empty(), "rerun `zootr probe looks`: {missing:?}");
-    }
 
     /// A mask joins the pool by its setting, no check holds one: a seed
     /// dealing one to a fish failed for want of its model in the cache.

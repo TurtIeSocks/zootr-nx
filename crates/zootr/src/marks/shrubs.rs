@@ -63,20 +63,6 @@ pub(super) fn write(
     tags.copy(&name, host)
 }
 
-/// The geometry file each of `hosts` draws its leaves with, which the
-/// marked copy's is copied from.
-#[cfg(test)]
-pub(super) fn geometry_files(romfs: &Romfs, hosts: &[&Name]) -> Result<Vec<String>> {
-    hosts
-        .iter()
-        .map(|host| {
-            let (_, foliage) = foliage(&ActorPack::load(romfs, host)?)?;
-            Ok(geometry(romfs, &type_of(&foliage)?))
-        })
-        .collect::<Result<Vec<_>>>()
-        .map(|g| g.concat())
-}
-
 /// `actor`'s FoliageParam: its path in the pack, and the document.
 fn foliage(actor: &ActorPack) -> Result<(String, BymlDoc)> {
     let path = path_of(actor, field::FOLIAGE_REF.get())?;

@@ -1,16 +1,19 @@
 [package]
 name = "ounce-romfs"
 version.workspace = true
-description = "Opens an extracted romfs folder and builds a mod over it"
+description = "Opens the game's romfs and builds a mod over it"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+nup-format.workspace = true
 ounce-formats.workspace = true
 roead.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
+nup-format = { workspace = true, features = ["fixture"] }
 scratch.workspace = true
+zstd.workspace = true
