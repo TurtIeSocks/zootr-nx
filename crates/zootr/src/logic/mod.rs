@@ -476,7 +476,7 @@ pub(super) mod tests {
     use crate::checks;
     use crate::entrances::{Entrances, Spawns};
     use crate::known::{actor, map};
-    use crate::rules::vocab::Beat;
+    use crate::rules::vocab::{Beat, Item};
     use crate::{gifts, scrubs};
 
     #[test]
@@ -737,17 +737,14 @@ pub(super) mod tests {
             return;
         };
         let basement = format!("{}#04", map::INSIDE_THE_DEKU_TREE);
-        let reaches = |on: &[&str], items: &[&str]| {
+        let reaches = |on: &[&str], items: &[Item]| {
             let world = world(&romfs, on);
-            let mut have = Have::default();
-            let door = ["item:kokiri-sword", "item:deku-shield-chest"];
-            for i in door.iter().chain(items) {
-                have.add(&crate::rules::vocab::id(i).unwrap());
-            }
+            let door = [Item::KokiriSword, Item::DekuShieldChest];
+            let have = Have::of(&[&door[..], items].concat());
             world.reach(&have).iter().any(|p| p.0 == basement)
         };
         assert!(!reaches(&[], &[]));
-        assert!(reaches(&[], &["item:slingshot"]));
+        assert!(reaches(&[], &[Item::Slingshot]));
         assert!(reaches(&[crate::settings::TRICK_DEKU_3F_NO_RANGE], &[]));
     }
 
@@ -776,18 +773,11 @@ pub(super) mod tests {
         };
         use crate::settings::{FORTRESS_FAST, FORTRESS_FREED};
         let card = crate::carpenters::CARD.get();
-        let have = |items: &[&str]| {
-            let mut have = Have::default();
-            items
-                .iter()
-                .for_each(|i| have.add(&crate::rules::vocab::id(i).unwrap()));
-            have
-        };
-        let source = |world: &World, items: &[&str]| {
+        let source = |world: &World, items: &[Item]| {
             let s = world.sources.iter().find(|s| s.item == card).unwrap();
-            s.need.met(&have(items), Era::Adult)
+            s.need.met(&Have::of(items), Era::Adult)
         };
-        let (sword, hook) = ("item:master-sword", "item:hookshot");
+        let (sword, hook) = (Item::MasterSword, Item::Hookshot);
         let normal = world(&romfs, &[]);
         assert!(!source(&normal, &[sword]) && source(&normal, &[sword, hook]));
         let fast = world(&romfs, &[FORTRESS_FAST]);

@@ -81,7 +81,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
         SaveCommand::Give { slot, words } => {
             let mut start = starting::Start::default();
             for (word, n) in words.iter().filter(|(w, _)| w != starting::NONE) {
-                start.add(word, *n)?;
+                start.add_word(word, *n)?;
             }
             let (inv, pouch) = (Inventory::new(romfs)?, Pouch::load(romfs)?);
             let path = to_write(&slot)?;

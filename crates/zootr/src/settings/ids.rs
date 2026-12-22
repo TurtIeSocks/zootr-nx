@@ -209,8 +209,6 @@ pub(crate) const ENEMIES_VANILLA_PICK: &str = "vanilla";
 pub const PLANT_BEANS: &str = "plant-beans";
 /// Business Scrubs' pick that deals no scrub, which greys out its prices.
 pub(super) const SCRUBS_OFF_PICK: &str = "off";
-/// The starting inventory's word for Magic Beans.
-pub(crate) const MAGIC_BEANS: &str = "magic-beans";
 pub const TRADE_CHAIN: &str = "trade-chain";
 pub const RUNNING_RACE: &str = "running-race";
 pub const MASTER_SWORD: &str = "master-sword-shuffle";

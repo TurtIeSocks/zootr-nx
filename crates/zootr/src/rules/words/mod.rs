@@ -8,7 +8,8 @@ use std::sync::OnceLock;
 use anyhow::Result;
 
 use super::rooms::{BEAN, WATER};
-use super::{Book, Ctx, Expr, Need, flag_hash, item, vocab};
+use super::vocab::Item;
+use super::{Book, Ctx, Expr, Need, flag_hash, item};
 use crate::world::Era;
 use ounce_formats::Romfs;
 
@@ -58,7 +59,7 @@ pub struct Words {
 impl Words {
     pub(crate) fn new(romfs: &Romfs, book: Book, ctx: Ctx) -> Result<Self> {
         let mut actors = BTreeSet::new();
-        let words = (vocab::ITEMS.iter()).map(|(word, _)| Expr::Word(format!("item:{word}")));
+        let words = Item::all_held().map(|(item, _)| Expr::Word(format!("item:{item}")));
         let abilities = (book.abilities.keys()).map(|word| Expr::Word(word.clone()));
         let checks = book.checks().map(|(_, c)| c.needs.clone());
         let needs: Vec<Need> = (words.chain(abilities).chain(checks))
@@ -558,8 +559,8 @@ fn unnamed(actor: &str) -> String {
     if let Some(dungeon) = keys_of(actor) {
         return format!("{dungeon} Small Key");
     }
-    match vocab::ITEMS.iter().find(|(_, n)| n.get() == actor) {
-        Some((word, _)) => title(word),
+    match Item::from_held(actor) {
+        Some(item) => title(item.word()),
         None => crate::names::pretty(actor),
     }
 }
@@ -754,11 +755,12 @@ mod tests {
     /// three items named.
     fn words(files: &[(&str, &str)]) -> Words {
         let named = [
-            ("item:rocs-feather", "Roc's Feather"),
-            ("item:hover-boots", "Hover Boots"),
-            ("item:bow", "Bow"),
+            (Item::RocsFeather, "Roc's Feather"),
+            (Item::HoverBoots, "Hover Boots"),
+            (Item::Bow, "Bow"),
         ];
-        let labels = named.map(|(w, name)| (vocab::id(w).unwrap(), name.to_owned()));
+        let id = |item: Item| item.held().unwrap().get().to_owned();
+        let labels = named.map(|(item, name)| (id(item), name.to_owned()));
         Words {
             book: Book::from_files(files).unwrap(),
             ctx: Ctx::for_checks(),

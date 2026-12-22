@@ -353,6 +353,7 @@ pub(super) mod tests {
     use crate::entrances::{Entrances, Table};
     use crate::known::{Name, actor, map};
     use crate::presets::JABU_OPEN;
+    use crate::rules::vocab::Item;
     use crate::rules::{Ctx, Have};
     use crate::settings::{AdultJabu, DOOR_OPEN, DungeonEntrances, NewGame};
     use crate::world::Era;
@@ -561,13 +562,10 @@ pub(super) mod tests {
                 .filter(move |e| e.from == from && Some(e.to) == to)
                 .collect::<Vec<_>>()
         };
-        let mut have = Have::default();
-        for word in ["item:hookshot", "item:zora-tunic"] {
-            have.add(&crate::rules::vocab::id(word).unwrap());
-        }
+        let have = Have::of(&[Item::Hookshot, Item::ZoraTunic]);
         let open = |have: &Have, era| into(era).iter().any(|e| e.need.met(have, era));
         assert!(!open(&have, Era::Adult), "no Iron Boots");
-        have.add(&crate::rules::vocab::id("item:iron-boots").unwrap());
+        let have = Have::of(&[Item::Hookshot, Item::ZoraTunic, Item::IronBoots]);
         assert!(open(&have, Era::Adult));
         assert!(!open(&have, Era::Child), "a child wears neither");
     }
@@ -617,13 +615,13 @@ pub(super) mod tests {
             .is_empty(),
             "the field's way in lands on the fortress side"
         );
-        let mut have = Have::default();
+        let have = Have::default();
         // Return to Start aside: it lands in the market, a walk from the field.
         let walking = |p: usize| !world.places[p].0.starts_with(map::MARKET_ADULT.get());
         let seen = world.seen_in(&[side], &walking, &have);
         assert!(seen[fortress], "the fortress's door stands on its side");
         assert!(!seen[valley] && !seen[field], "the bridge stands between");
-        have.add(&crate::rules::vocab::id("item:longshot").unwrap());
+        let have = Have::of(&[Item::Longshot]);
         let seen = world.seen_in(&[side], &walking, &have);
         assert!(seen[valley] && seen[field], "the Longshot crosses");
     }

@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Value, json};
 
 use super::super::files::{self, Ability};
-use super::super::vocab::{self, Beat, Deed, Event, Place, place_word};
+use super::super::vocab::{Beat, Deed, Event, Item, Place, place_word};
 use super::super::{ALWAYS, Book, kinds, rooms};
 
 /// A field's values, each with its hover, in order.
@@ -87,10 +87,12 @@ pub(in crate::rules) fn needs() -> Values {
             out.push(word, ability.needs);
         }
     }
-    for (word, name) in vocab::ITEMS {
-        let item =
-            crate::ap::names::item(name.get(), false).map_or_else(|_| words(word), str::to_owned);
-        out.push(format!("item:{word}"), item);
+    let mut items: Vec<_> = Item::all_held().collect();
+    items.sort_by_key(|(item, _)| item.word());
+    for (item, name) in items {
+        let doc = crate::ap::names::item(name.get(), false)
+            .map_or_else(|_| words(item.word()), str::to_owned);
+        out.push(format!("item:{item}"), doc);
     }
     for &beat in Beat::ALL {
         let doc = format!("{} beaten", words(beat.word()));

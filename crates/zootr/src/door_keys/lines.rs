@@ -10,6 +10,7 @@ use super::flag;
 use crate::flows::{self, Bools, Model, Rewrites, set, string};
 use crate::known::{Name, actor, field, flow, scene};
 use crate::return_start::Models;
+use crate::rules::vocab::Item;
 use crate::text::{Copies, CopyLine, Says};
 
 /// The doors' message file.
@@ -19,9 +20,9 @@ const SOURCE: &Name = flow::RESTRICTED_DOOR_COMMON_76;
 
 /// Whose door an event stands at.
 enum Doors {
-    One(&'static str),
+    One(Item),
     /// The child's and the adult's.
-    Ages(&'static str, &'static str),
+    Ages(Item, Item),
 }
 use Doors::{Ages, One};
 
@@ -31,49 +32,49 @@ const REFUSALS: [(&Name, &Name, Doors); 9] = [
     (
         flow::NPC_HYLIA_018_SHOP_CHILD,
         flow::CHECK_RESTRICTED_DOOR,
-        One("market-bazaar-key"),
+        One(Item::MarketBazaarKey),
     ),
     (
         flow::NPC_HYLIA_020_SHOP_CHILD,
         flow::CHECK_RESTRICTED_DOOR,
-        One("market-potion-shop-key"),
+        One(Item::MarketPotionShopKey),
     ),
     (
         flow::NPC_HYLIA_021_SHOP_CHILD,
         flow::CHECK_RESTRICTED_DOOR,
-        One("bombchu-shop-key"),
+        One(Item::BombchuShopKey),
     ),
     (
         flow::NPC_HYLIA_023_SHOP_CHILD,
         flow::CHECK_RESTRICTED_DOOR,
-        One("mask-shop-key"),
+        One(Item::MaskShopKey),
     ),
     (
         flow::NPC_HYLIA_018_SHOP_ADULT,
         flow::CHECK_RESTRICTED_DOOR,
-        One("kakariko-bazaar-key"),
+        One(Item::KakarikoBazaarKey),
     ),
     (
         flow::NPC_HYLIA_020_SHOP_ADULT,
         flow::CHECK_RESTRICTED_DOOR_ADULT,
-        One("kakariko-potion-shop-key"),
+        One(Item::KakarikoPotionShopKey),
     ),
     (
         flow::GIMMICK_FLOW_GRAVE_YARD,
         flow::CHECK_RESTRICTED_DOOR,
-        One("dampes-hut-key"),
+        One(Item::DampesHutKey),
     ),
     (
         flow::MINI_GAME_SEQUENTIAL_CHOICE_TREASURE,
         flow::CHECK_RESTRICTED_DOOR,
-        One("treasure-chest-game-key"),
+        One(Item::TreasureChestGameKey),
     ),
     (
         flow::MINI_GAME_HIT_TARGET,
         flow::CHECK_RESTRICTED_DOOR,
         Ages(
-            "market-shooting-gallery-key",
-            "kakariko-shooting-gallery-key",
+            Item::MarketShootingGalleryKey,
+            Item::KakarikoShootingGalleryKey,
         ),
     ),
 ];
@@ -114,7 +115,7 @@ fn refuse(flow: &mut Flowchart, entry: &Name, doors: &Doors, talk: &Model) -> Re
         .position(|e| e.name == entry.get())
         .with_context(|| format!("no {entry}"))?;
     let hour = (flow.entry_points[at].main).context("a refusal that does nothing")?;
-    let start = match doors {
+    let start = match *doors {
         One(key) => keyed(flow, key, hour, talk)?,
         Ages(child, adult) => {
             let asks = flows::switch(flow, IS_CHILD).context("no question about Link's age")?;
@@ -138,7 +139,7 @@ fn refuse(flow: &mut Flowchart, entry: &Name, doors: &Doors, talk: &Model) -> Re
 
 /// Adds the question whether Link holds the key `item`: `hour` if he does,
 /// else its building's line. Returns the question.
-fn keyed(flow: &mut Flowchart, item: &str, hour: u16, talk: &Model) -> Result<u16> {
+fn keyed(flow: &mut Flowchart, item: Item, hour: u16, talk: &Model) -> Result<u16> {
     let building = (BUILDINGS.iter().find(|b| b.item == item)).context("no such key")?;
     let mut params = talk.params.clone();
     let id = format!("{TEXT}:{}", label(building));
@@ -189,7 +190,7 @@ mod tests {
                 EventKind::Switch { cases, .. } => cases.clone(),
                 _ => panic!("{name} #{at} asks nothing"),
             };
-            let asks = |at: u16, key: &str| {
+            let asks = |at: u16, key: Item| {
                 let building = BUILDINGS.iter().find(|b| b.item == key).unwrap();
                 let held = format!("{:?}", flows::params_of(&after.events[at as usize].kind));
                 assert!(held.contains(&flag(building.actor)), "{name}");

@@ -68,7 +68,7 @@ pub(super) fn economy_defs() -> Vec<SettingDef> {
         any_of(
             &[
                 Requires::not(BEANS, BEANS_VANILLA_PICK),
-                Requires::holds(MAGIC_BEANS),
+                Requires::holds(Item::MagicBeans),
             ],
             toggle(
                 PLANT_BEANS,

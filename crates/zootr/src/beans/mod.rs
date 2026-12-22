@@ -10,7 +10,8 @@ use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::gamedata;
 use crate::known::{Name, field, flag, item};
 use crate::rsdb;
-use crate::settings::{Beans, MAGIC_BEANS};
+use crate::rules::vocab::Item;
+use crate::settings::Beans;
 use crate::standins::{Tables, actor_path, clone_pack, pouch_actor, raw, write_clone};
 use crate::starting::Start;
 use crate::text::{Copies, CopyLine, Piece, Says};
@@ -141,7 +142,7 @@ pub fn captions(beans: Beans) -> Copies<'static> {
 /// whatever Link holds: his check is his first sale. With `plant`, starting
 /// beans plant Zora River's soil too, which only changes his lines.
 pub fn defaults(beans: Beans, plant: bool, start: &Start) -> Vec<String> {
-    let held = start.0.get(MAGIC_BEANS).copied().unwrap_or(0);
+    let held = start.count(Item::MagicBeans);
     let sold = (beans == Beans::Vanilla && held > 0)
         .then(|| format!("{}={}", flag::GET_MAGIC_BEANS, held.min(PACK)));
     let river =
@@ -172,7 +173,9 @@ mod tests {
     use super::*;
 
     fn start(beans: i32) -> Start {
-        Start([(MAGIC_BEANS.to_owned(), beans)].into())
+        let mut start = Start::default();
+        start.add(Item::MagicBeans, beans).unwrap();
+        start
     }
 
     #[test]

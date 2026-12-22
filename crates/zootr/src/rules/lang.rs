@@ -8,6 +8,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 // home is `zootr-logic`.
 pub use zootr_logic::lang::flag_hash;
 
+#[cfg(test)]
+use super::vocab::Item;
 use crate::world::Era;
 
 /// A rule resolved for one seed's settings.
@@ -39,6 +41,16 @@ pub struct Have {
 }
 
 impl Have {
+    /// Link holding each of `items`, once.
+    #[cfg(test)]
+    pub(crate) fn of(items: &[Item]) -> Self {
+        let mut have = Self::default();
+        for item in items {
+            have.add(item.held().expect("an item the rules know").get());
+        }
+        have
+    }
+
     pub fn add(&mut self, actor: &str) {
         *self.items.entry(actor.to_owned()).or_default() += 1;
     }

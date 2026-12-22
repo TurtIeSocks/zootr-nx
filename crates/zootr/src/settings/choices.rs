@@ -4,6 +4,7 @@ use clap::ValueEnum;
 use serde_json::Value;
 
 use super::Settings;
+use crate::rules::vocab::Item;
 
 /// How big each chest is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
@@ -504,7 +505,7 @@ impl BossEntrances {
 
 /// What a choice's pick turns on: toggles and other choices' picks (as
 /// `id=option`), then start inventory words.
-pub(super) type Forces = (&'static [&'static str], &'static [&'static str]);
+pub(super) type Forces = (&'static [&'static str], &'static [Item]);
 const NOTHING: Forces = (&[], &[]);
 
 /// How old Link is on a new file.

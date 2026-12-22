@@ -33,6 +33,7 @@ use crate::dev::{self, Place};
 use crate::generate::{self, Extras};
 use crate::names::slug;
 use crate::play::Input;
+use crate::rules::vocab::Item;
 use crate::settings::{self, NewGame, Settings};
 use crate::{checks, narrowing, starting};
 
@@ -76,8 +77,8 @@ pub const REPORT: &str = "report.md";
 /// starts without the Slingshot, so its cell is a first get (#548).
 pub fn settings() -> Result<Settings> {
     let (_, mut s) = night::mix(night::pinned("everything")?);
-    let start: Vec<&str> = (night::START.into_iter())
-        .filter(|&w| w != SLINGSHOT)
+    let start: Vec<Item> = (night::START.into_iter())
+        .filter(|&item| item != Item::Slingshot)
         .collect();
     let start = serde_json::to_value(starting::Start::of(&start))?;
     s.insert(starting::SETTING.into(), start);
@@ -97,9 +98,6 @@ pub fn settings() -> Result<Settings> {
     }
     Ok(s)
 }
-
-/// The start word the gauntlet leaves out.
-const SLINGSHOT: &str = "slingshot";
 
 /// Whether the run goes on after a place or cell.
 #[derive(PartialEq)]

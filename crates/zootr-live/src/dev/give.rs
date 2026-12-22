@@ -7,6 +7,7 @@ use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 
 use crate::gamedata::GameData;
+use crate::rules::vocab::Item;
 use crate::{inventory, keys, starting};
 
 /// One thing giving an item does.
@@ -101,9 +102,7 @@ pub(super) fn plan_give(gd: &GameData, actor: &str, count: i32) -> Result<Vec<Gr
     // are known to grant.
     let item = stock.is_some()
         || inventory::has_flag(gd, actor)
-        || starting::WORDS
-            .iter()
-            .any(|(_, a)| starting::chest_item(a).get() == actor);
+        || Item::all_slots().any(|(_, a)| starting::chest_item(a).get() == actor);
     if !item {
         let items = crate::find::listed(gd);
         let closest = crate::find::ranked(actor, items.iter().map(String::as_str));
@@ -226,8 +225,8 @@ mod tests {
     #[test]
     fn a_start_word_gives_the_item_it_stands_for_and_a_line_its_next_level() {
         let gd = inventory::givable(GameData::default(), &[]);
-        let (_, bombs) = starting::WORDS.iter().find(|(w, _)| *w == "bombs").unwrap();
-        let given = gift(&gd, "bombs", 1).unwrap();
+        let bombs = Item::Bombs.slot().unwrap();
+        let given = gift(&gd, Item::Bombs.word(), 1).unwrap();
         assert!(!given.level && !given.grants.is_empty(), "{given:?}");
         assert_eq!(given.grants, grants(starting::chest_item(bombs).get()));
         let line = &crate::progressive::NAMED[0];

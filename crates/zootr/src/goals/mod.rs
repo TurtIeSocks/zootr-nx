@@ -23,11 +23,11 @@ use zootr_logic::lang::{self, Tree};
 
 use crate::gamedata::{GameData, Op};
 use crate::known::{Name, flag};
-use crate::rules::vocab::{self, Beat};
+use crate::rules::vocab::{self, Beat, Item};
 use crate::rules::{Book, Ctx, Expr, Need};
 
 pub use cards::{
-    GoalCard, GoalCards, MOST_CARDS, STEPPED, ShownCard, cards, rule_word, text as card_text,
+    GoalCard, GoalCards, MOST_CARDS, STEPPED, ShownCard, cards, rule_item, text as card_text,
 };
 pub use grid::{
     GoalStep, NO_WORD, click as card_click, dealing, held as card_held, left_out, steps,
@@ -374,7 +374,7 @@ fn id(word: &str) -> Result<String> {
             .split_once('*')
             .map_or((word, None), |(b, n)| (b, Some(n)));
         let start = base.strip_prefix("item:").and_then(|w| {
-            let (_, actor) = crate::starting::WORDS.iter().find(|(x, _)| *x == w)?;
+            let actor = Item::from_word(w)?.slot()?;
             crate::rules::names_held(actor.get()).then(|| actor.get())
         });
         let Some(actor) = start else { return Err(e) };
@@ -701,8 +701,8 @@ mod tests {
         let gd = crate::inventory::with_ours(&romfs).unwrap();
         // Every rule word, every starting word a card can write, and the
         // words the game keeps no count for.
-        let rules = vocab::ITEMS.iter().map(|(w, _)| *w);
-        let start = (crate::starting::WORDS.iter()).filter_map(|(w, _)| cards::rule_word(w));
+        let rules = Item::all_held().map(|(i, _)| i);
+        let start = Item::all_slots().filter_map(|(i, _)| cards::rule_item(i));
         let counted = lang::group("bottles")
             .unwrap()
             .into_iter()
@@ -829,7 +829,7 @@ mod tests {
         let mut edited = GameData::parse(&doc.to_binary()).unwrap();
         let medal = crate::bridge::MEDALLIONS[0];
         let stock = format!("PouchData.{medal}.{}", flag::STOCK_NUM);
-        let song = format!("IsGet.{}", vocab::id("item:zeldas-lullaby").unwrap());
+        let song = format!("IsGet.{}", Item::ZeldasLullaby.held().unwrap());
         [&stock, &song].iter().for_each(|n| edited.learn(n));
         let text = edited.expr(&name).unwrap().unwrap();
         assert!(text.contains(&format!("{stock} > 0")), "{text}");

@@ -137,12 +137,12 @@ fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
 mod tests {
     use super::*;
     use crate::rules::Have;
-    use crate::rules::vocab::id;
+    use crate::rules::vocab::Item;
     use crate::settings::{FORTRESS_KEYS, GERUDO_FORTRESS, NewGame, Settings};
     use crate::world::Era;
 
-    const SWORD: &str = "item:master-sword";
-    const HOOK: &str = "item:hookshot";
+    const SWORD: Item = Item::MasterSword;
+    const HOOK: Item = Item::Hookshot;
 
     /// A seed's logic under Gerudo Fortress `mode` and Fortress Keys `keys`,
     /// as the settings make it.
@@ -155,9 +155,8 @@ mod tests {
     }
 
     /// Link with `items` and `copies` Fortress key copies.
-    fn have(items: &[&str], copies: usize) -> Have {
-        let mut have = Have::default();
-        items.iter().for_each(|i| have.add(&id(i).unwrap()));
+    fn have(items: &[Item], copies: usize) -> Have {
+        let mut have = Have::of(items);
         (0..copies).for_each(|_| have.add(&key_tints::fortress()));
         have
     }

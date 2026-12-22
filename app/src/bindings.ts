@@ -1141,7 +1141,7 @@ export type Choice = {
 	 *  `id=option`, shown locked.
 	 */
 	forces: string[],
-	/**  Start inventory words this pick gives, shown held. */
+	/**  Starting items this pick gives, shown held. */
 	starts: string[],
 	/**  Whether the Archipelago world offers this pick. */
 	archipelago: Archipelago,
@@ -2929,7 +2929,7 @@ export type Release = "1.0.0" | "1.1.1";
 /**
  *  What a setting needs of another to do anything: toggle `id` on; with
  *  `not`, choice `id` at any pick but that one; with `is`, at that one;
- *  with `holds`, the starting inventory `id` holding that word.
+ *  with `holds`, the starting inventory `id` holding that item.
  */
 export type Requires = {
 	id: string,

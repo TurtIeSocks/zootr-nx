@@ -267,7 +267,7 @@ mod tests {
     use super::*;
     use crate::checks;
     use crate::known::map;
-    use crate::rules::vocab::{Beat, Deed, Event};
+    use crate::rules::vocab::{Beat, Deed, Event, Item};
 
     #[test]
     fn a_room_flag_is_held_once_its_room_is_reached() {
@@ -483,10 +483,10 @@ mod tests {
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);
-        let id = |w| crate::rules::vocab::id(w).unwrap();
-        let (card, requiem) = (id("item:gerudo-card"), id("item:requiem-of-spirit"));
+        let [card, requiem] =
+            [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
         let mut have = crate::fill::everything(&crate::fill::start(&new_game), pool);
-        have.items.remove(&requiem);
+        have.items.remove(requiem);
         // The archery is a gift, dealt only with the gifts shuffled.
         let gifts = super::super::tests::world(&romfs, &[crate::settings::NPC_GIFTS]);
         let opens = |have: &Have| {
@@ -510,7 +510,7 @@ mod tests {
         };
         assert_eq!(opens(&have), (false, false, false));
         // The Card comes from the carpenters' source, not a check.
-        have.add(&card);
+        have.add(card);
         assert_eq!(opens(&have), (true, true, true));
     }
 
@@ -526,12 +526,12 @@ mod tests {
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);
-        let id = |w| crate::rules::vocab::id(w).unwrap();
-        let card = id("item:gerudo-card");
+        let [card, requiem] =
+            [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
         let mut have = crate::fill::everything(&crate::fill::start(&new_game), pool);
-        have.items.remove(&card);
+        have.items.remove(card);
         // With songs off, Sheik teaches it at the Colossus itself.
-        have.add(&id("item:requiem-of-spirit"));
+        have.add(requiem);
         let gets = |on: &[&str]| {
             let world = super::super::tests::world(&romfs, on);
             let kept = |s: &Source| s.item != card;

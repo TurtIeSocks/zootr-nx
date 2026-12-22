@@ -15,6 +15,7 @@ use crate::checks::{GYAML, actors_mut, str_field, take_out};
 use crate::flows::Rewrites;
 use crate::flows::{self, param};
 use crate::known::{Name, actor, field, flow, item};
+use crate::rules::vocab::Item;
 use crate::settings::{NewGame, SHUFFLE_MASKS};
 
 /// The eight masks, as the pool holds them.
@@ -29,16 +30,16 @@ pub const ALL: [&Name; 8] = [
     item::MASK_TRUTH,
 ];
 
-/// [`ALL`], by the words `--start` names them.
-pub const WORDS: [&str; 8] = [
-    "keaton-mask",
-    "skull-mask",
-    "spooky-mask",
-    "bunny-hood",
-    "goron-mask",
-    "zora-mask",
-    "gerudo-mask",
-    "mask-of-truth",
+/// [`ALL`], as the items a new game starts with.
+pub const ITEMS: [Item; 8] = [
+    Item::KeatonMask,
+    Item::SkullMask,
+    Item::SpookyMask,
+    Item::BunnyHood,
+    Item::GoronMask,
+    Item::ZoraMask,
+    Item::GerudoMask,
+    Item::MaskOfTruth,
 ];
 
 /// The masks `new_game` adds to the pool.
@@ -247,7 +248,7 @@ mod tests {
 
         // A starting mask stays his while the shop lends the rest.
         let new_game = NewGame {
-            start: crate::starting::Start::of(&["skull-mask"]),
+            start: crate::starting::Start::of(&[Item::SkullMask]),
             ..NewGame::default()
         };
         let (shop, _) = read(&new_game).unwrap();
@@ -256,7 +257,7 @@ mod tests {
 
     #[test]
     fn a_starting_word_names_each_mask() {
-        let start = crate::starting::Start::of(&WORDS);
+        let start = crate::starting::Start::of(&ITEMS);
         let held: std::collections::BTreeSet<_> = start.owned().into_iter().collect();
         assert_eq!(held, ALL.iter().map(|m| m.get()).collect());
     }

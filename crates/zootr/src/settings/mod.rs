@@ -13,6 +13,7 @@ use crate::entrances::Entrances;
 use crate::keys;
 use crate::known::Name;
 use crate::presets::{self, PRESETS};
+use crate::rules::vocab::Item;
 use crate::starting;
 
 mod access;
@@ -185,7 +186,8 @@ pub(crate) fn pick_of<T: ValueEnum + Default>(
 pub struct Given {
     /// A toggle's `on` or `off`, else an option's id.
     pub value: String,
-    pub words: Vec<&'static str>,
+    #[cfg_attr(feature = "specta", specta(type = Vec<String>))]
+    pub words: Vec<Item>,
     /// The toggle that shuffles them instead: on, the value gives nothing.
     pub unless: Option<&'static str>,
     /// Only a randomizer gives them: see [`randomized`].
@@ -200,8 +202,9 @@ pub struct Choice {
     /// Toggles this pick turns on, and other choices' picks it makes as
     /// `id=option`, shown locked.
     pub forces: Vec<&'static str>,
-    /// Start inventory words this pick gives, shown held.
-    pub starts: Vec<&'static str>,
+    /// Starting items this pick gives, shown held.
+    #[cfg_attr(feature = "specta", specta(type = Vec<String>))]
+    pub starts: Vec<Item>,
     /// Whether the Archipelago world offers this pick.
     pub archipelago: Archipelago,
 }
@@ -278,11 +281,8 @@ fn forcing<T: ValueEnum>(mut def: SettingDef, forces: fn(T) -> choices::Forces) 
     def
 }
 
-/// What the picks in `settings` force on: toggle ids, then start words.
-pub(crate) fn forced(
-    schema: &[SettingDef],
-    settings: &Settings,
-) -> (Vec<&'static str>, Vec<&'static str>) {
+/// What the picks in `settings` force on: toggle ids, then starting items.
+pub(crate) fn forced(schema: &[SettingDef], settings: &Settings) -> (Vec<&'static str>, Vec<Item>) {
     let picks = schema.iter().filter_map(|d| match &d.kind {
         Kind::Choice {
             default, options, ..
@@ -453,35 +453,31 @@ fn randomized_in(schema: &[SettingDef], settings: &Settings) -> bool {
 }
 
 /// The items a setting's value starts Link with by its own path, not the
-/// start inventory, as rule word ([`value_word`], or a toggle's id), start
-/// words, and the toggle that shuffles them instead: Met Zelda's letter, and
+/// start inventory, as rule word ([`value_word`], or a toggle's id), the
+/// items, and the toggle that shuffles them instead: Met Zelda's letter, and
 /// Gerudo Fortress Freed's membership card while NPC Gifts is off.
-const GIVES: [(&str, &[&str], Option<&str>); 2] = [
-    (MET_ZELDA, &["zeldas-letter"], None),
-    (FORTRESS_FREED, &["gerudo-card"], Some(NPC_GIFTS)),
+const GIVES: [(&str, &[Item], Option<&str>); 2] = [
+    (MET_ZELDA, &[Item::ZeldasLetter], None),
+    (FORTRESS_FREED, &[Item::GerudoCard], Some(NPC_GIFTS)),
 ];
 
-/// The abilities a seed can shuffle, each with its item's start word and
-/// actor. Off, a randomizer's new game holds the item, so the inventory
-/// panes show it held, the tiers above it free. A Vanilla+ game has no such
-/// item, or its menus would show what the game doesn't have: Link lifts,
-/// swims and jumps there by the setting alone.
-pub(crate) const ABILITIES: [(&str, &str, &Name); 3] = [
-    (
-        SHUFFLE_LIFT,
-        "power-bracelet",
-        crate::power_bracelet::BRACELET,
-    ),
-    (SHUFFLE_SWIM, "bronze-scale", crate::bronze_scale::SCALE),
-    (SHUFFLE_JUMP, "rocs-feather", crate::rocs_feather::FEATHER),
+/// The abilities a seed can shuffle, each with its item. Off, a
+/// randomizer's new game holds the item, so the inventory panes show it
+/// held, the tiers above it free. A Vanilla+ game has no such item, or its
+/// menus would show what the game doesn't have: Link lifts, swims and jumps
+/// there by the setting alone.
+pub(crate) const ABILITIES: [(&str, Item); 3] = [
+    (SHUFFLE_LIFT, Item::PowerBracelet),
+    (SHUFFLE_SWIM, Item::BronzeScale),
+    (SHUFFLE_JUMP, Item::RocsFeather),
 ];
 
 /// The items of the abilities a seed whose setting words are `on`
 /// ([`toggles_on`]) leaves unshuffled, which a randomizer's new game holds.
 pub(crate) fn unshuffled(on: &BTreeSet<String>) -> Vec<&'static Name> {
     (ABILITIES.iter())
-        .filter(|(id, ..)| on.contains(&value_word(id, words::OFF)))
-        .map(|&(.., actor)| actor)
+        .filter(|(id, _)| on.contains(&value_word(id, words::OFF)))
+        .filter_map(|(_, item)| item.slot())
         .collect()
 }
 
@@ -502,10 +498,9 @@ fn gives(def: &SettingDef) -> Vec<Given> {
         Kind::Toggle { .. } if value == words::ON => def.id.clone(),
         _ => value_word(&def.id, value),
     };
-    let off =
-        |&(id, w, _): &(&str, &'static str, _)| (value_word(id, words::OFF), vec![w], None, true);
+    let off = |&(id, item): &(&str, Item)| (value_word(id, words::OFF), vec![item], None, true);
     let all: Vec<_> = (GIVES.iter())
-        .map(|&(w, words, unless)| (w.to_owned(), words.to_vec(), unless, false))
+        .map(|&(w, items, unless)| (w.to_owned(), items.to_vec(), unless, false))
         .chain(ABILITIES.iter().map(off))
         .chain(handed().map(|p| (p.name.to_owned(), p.give.to_vec(), None, false)))
         .collect();
@@ -562,25 +557,25 @@ mod tests {
     #[test]
     fn settings_give_their_items_locked() {
         let gives = |id: &str| schema().into_iter().find(|d| d.id == id).unwrap().gives;
-        let given = |value: &str, word, unless, randomizer| {
+        let given = |value: &str, item, unless, randomizer| {
             vec![Given {
                 value: value.to_owned(),
-                words: vec![word],
+                words: vec![item],
                 unless,
                 randomizer,
             }]
         };
-        let met = given("on", "zeldas-letter", None, false);
+        let met = given("on", Item::ZeldasLetter, None, false);
         assert_eq!(gives(MET_ZELDA), met);
-        let freed = given("freed", "gerudo-card", Some(NPC_GIFTS), false);
+        let freed = given("freed", Item::GerudoCard, Some(NPC_GIFTS), false);
         assert_eq!(gives(GERUDO_FORTRESS), freed);
-        let lift = given("off", "power-bracelet", None, true);
+        let lift = given("off", Item::PowerBracelet, None, true);
         assert_eq!(gives(SHUFFLE_LIFT), lift);
         let total: usize = schema().iter().map(|d| d.gives.len()).sum();
         assert_eq!(total, GIVES.len() + ABILITIES.len() + handed().count());
-        let words = GIVES.iter().flat_map(|(_, w, _)| w.iter());
-        for w in words.chain(ABILITIES.iter().map(|(_, w, _)| w)) {
-            assert!(starting::parse(w).is_ok(), "{w}");
+        let items = GIVES.iter().flat_map(|(_, items, _)| items.iter());
+        for item in items.chain(ABILITIES.iter().map(|(_, item)| item)) {
+            assert!(starting::startable(item.word()).is_ok(), "{item}");
         }
     }
 

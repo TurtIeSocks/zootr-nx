@@ -12,6 +12,7 @@ use super::logic_args::{LogicCommand, RoomEntry};
 use crate::derive::rooms as derive_rooms;
 use crate::known::{field, flag};
 use crate::rules::rooms::write;
+use crate::rules::vocab::Item;
 use crate::{
     arrivals, checks, cut, cutscenes, events, fill, flags, flows, items, keys, logic, rules,
 };
@@ -273,8 +274,8 @@ pub(super) fn logic_sample(
             .iter()
             .for_each(|k| (0..9).for_each(|_| have.add(k)));
         for word in &set {
-            let (_, actor) = (rules::vocab::ITEMS.iter())
-                .find(|(w, _)| w == word)
+            let actor = Item::from_word(word)
+                .and_then(Item::held)
                 .with_context(|| format!("no item word `{word}`"))?;
             have.add(actor.get());
         }

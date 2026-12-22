@@ -335,7 +335,7 @@ mod tests {
     use crate::copies::MADE;
     use crate::game::dev_dump;
     use crate::known::is_ours;
-    use crate::rules::vocab::{self, Beat};
+    use crate::rules::vocab::{Beat, Item};
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::{Settings, value_word};
     use crate::standins::{MODEL, made_pack};
@@ -384,9 +384,10 @@ mod tests {
         let starts = |on: &[&str]| {
             let mut pouch = base.clone();
             crate::starter_bags::seed(&mut pouch, &game(on));
-            let mut start = crate::starting::Start::of(&["morpha-soul", "ganon-soul"]);
+            let souls = [Item::MorphaSoul, Item::GanonSoul];
+            let mut start = crate::starting::Start::of(&souls);
             start.settle(&pouch);
-            ["morpha-soul", "ganon-soul"].map(|w| start.holds(w))
+            souls.map(|soul| start.holds(soul))
         };
         assert_eq!(starts(&[]), [false, false]);
         assert_eq!(starts(&[SHUFFLE_BOSS_SOULS]), [true, false]);
@@ -419,7 +420,7 @@ mod tests {
     /// Link holding every item a rule names but the souls.
     fn all_but_souls() -> Have {
         let mut have = Have::default();
-        let items = vocab::ITEMS.iter().map(|(_, a)| a.get());
+        let items = Item::all_held().map(|(_, a)| a.get());
         items.filter(|a| !is_soul(a)).for_each(|a| have.add(a));
         have
     }
