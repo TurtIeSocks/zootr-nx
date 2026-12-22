@@ -202,7 +202,7 @@ mod tests {
             entrances: crate::entrances::Entrances::led(&table, &led),
             ..NewGame::from_settings(&settings, &[]).unwrap()
         };
-        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::new(&new_game);
         Some(World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap())
     }
