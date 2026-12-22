@@ -7,7 +7,7 @@
 # back west and rises to the arch. Link steps off at each stop, no jump.
 [[link]]
 to = "e"
-needs = "bean:14429198438059673734"
+needs = "bean:colossus"
 via = "ride"
 why = "the bean plant's leaf (moving floor 18132210633493190314, grown from soil 14429198438059673734) stops at the rock ledge, and Link steps off"
 evidence = [
@@ -51,7 +51,7 @@ guess = true
 
 [[link]]
 to = "u"
-needs = "bean:14429198438059673734"
+needs = "bean:colossus"
 via = "ride"
 why = "the bean plant's leaf (moving floor 18132210633493190314, grown from soil 14429198438059673734) stops beside the sand fall Skulltula's cliff, and Link steps off"
 evidence = [
@@ -60,7 +60,7 @@ evidence = [
 
 [[link]]
 to = "v"
-needs = "bean:14429198438059673734"
+needs = "bean:colossus"
 via = "ride"
 why = "the bean plant's leaf (moving floor 18132210633493190314, grown from soil 14429198438059673734) flies back west and rises to the arch, and Link steps off"
 evidence = [

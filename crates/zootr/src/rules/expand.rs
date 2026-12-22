@@ -3,6 +3,7 @@
 
 use anyhow::{Context, Result, bail, ensure};
 
+use super::rooms::BEAN;
 use super::vocab::Beat;
 use super::{Book, Ctx, Expr, Need, item, parse};
 use crate::settings::{
@@ -44,6 +45,22 @@ impl Book {
     /// The `[[rupee]]` entries of the live rooms.
     fn live_rupees(&self) -> impl Iterator<Item = &super::rooms::Rupee> {
         (self.rooms.iter().filter(|r| r.live)).flat_map(|r| &r.file.rupee)
+    }
+
+    /// Every room's `[[bean]]` entries.
+    pub fn beans(&self) -> impl Iterator<Item = &super::rooms::Bean> {
+        self.rooms.iter().flat_map(|r| &r.file.bean)
+    }
+
+    /// The word for the bean in `soil`: by its `[[bean]]`'s name, or its
+    /// placement while it has none.
+    pub fn bean_in(&self, soil: u64) -> String {
+        (self.bean_at(soil)).map_or_else(|| format!("{BEAN}{soil}"), |b| b.word())
+    }
+
+    /// The `[[bean]]` of `soil`, when a room has one.
+    pub fn bean_at(&self, soil: u64) -> Option<&super::rooms::Bean> {
+        self.beans().find(|b| b.soil == soil)
     }
 
     /// The `rupee:` words of puzzle `slug`'s rupees the live rooms place.
@@ -142,7 +159,11 @@ impl Book {
                 // since keys gate by the counts (`keys::dungeon_need`).
                 Some(("lock", id)) if id.parse::<u64>().is_ok() => Need::Always,
                 // A soil's bean, planted: a room file's `[[bean]]` gives it.
-                Some(("bean", soil)) if soil.parse::<u64>().is_ok() => Need::Flag(word.into()),
+                Some(("bean", _)) => {
+                    let planted = self.beans().any(|b| b.word() == word);
+                    ensure!(planted, "`{word}`: no [[bean]] goes by that name");
+                    Need::Flag(word.into())
+                }
                 // The water at one of its place's levels: met in that
                 // level's copy of a part alone (`Ctx::water`).
                 Some(("water", level)) => {

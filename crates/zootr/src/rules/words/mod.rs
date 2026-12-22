@@ -89,8 +89,10 @@ impl Words {
         let room_flags = book.rooms.iter().flat_map(|r| &r.file.flag);
         // A soil's bean reads as what planting it takes, like a room flag.
         let bean = names.item(crate::known::item::MAGIC_BEAN);
-        let beans = (book.rooms.iter().flat_map(|r| &r.file.bean))
-            .filter_map(|b| Some((flag_hash(&b.word())?, format!("{bean} planted"), &b.expr)));
+        let beans = book.beans().filter_map(|b| {
+            let said = format!("{bean} planted ({})", b.place());
+            Some((flag_hash(&b.word())?, said, &b.expr))
+        });
         let all = (room_flags.map(|f| (f.hash, f.name.clone(), &f.expr))).chain(beans);
         for (hash, name, expr) in all {
             (flags.entry(hash))
@@ -313,7 +315,7 @@ impl Words {
     /// planted, since holding one doesn't meet it. None when nothing's left.
     pub fn said(&self, words: Option<&Expr>, need: &Need, eras: &[Era]) -> Option<String> {
         // Counted as open already, so each stays a word.
-        let beans = self.book.rooms.iter().flat_map(|r| &r.file.bean);
+        let beans = self.book.beans();
         let mut soils: Vec<u32> = beans.filter_map(|b| flag_hash(&b.word())).collect();
         if let Some(expr) = words {
             let expr = self.open(expr, &mut soils);

@@ -696,7 +696,7 @@ guess = true
 
 [[check]]
 hash = 15377986924327505957
-needs = "bean:6092667454768667954 and song-of-storms"
+needs = "bean:kf and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
 part = "c"
 evidence = [

@@ -73,12 +73,14 @@ pub(super) struct Traced<'k> {
     pub parts: super::Parts,
     /// The quest step gating each placement a rule word promises.
     pub gates: HashMap<u64, super::quests::Gate>,
-    /// The soils the child plants a bean in, by node.
-    pub beans: BTreeMap<u32, BTreeSet<u64>>,
+    /// The soils the child plants a bean in, by node, each with the name
+    /// its bean already has.
+    pub beans: BTreeMap<u32, BTreeMap<u64, Option<String>>>,
     /// The flags bugs dropped on a soil set, by the soil's node.
     pub bugs: BTreeMap<u32, BTreeSet<String>>,
-    /// Each bean plant's soil, by the plant: its ride needs the bean.
-    pub plants: HashMap<u64, u64>,
+    /// Each bean plant's soil and its bean's word, by the plant: its ride
+    /// needs the bean.
+    pub plants: HashMap<u64, (u64, String)>,
     /// Each grotto under a mouth, by the node Link lands on.
     pub grottos: Vec<super::grotto::Found>,
     /// Each named gossip stone by its name's hash, with its floor's node.
@@ -289,7 +291,7 @@ pub(super) fn room_files(
                 in_part(&mut fields);
                 entry("flag", &fields, false);
             }
-            for soil in traced.beans.get(&node).into_iter().flatten() {
+            for (soil, name) in traced.beans.get(&node).into_iter().flatten() {
                 let mut fields = vec![
                     ("soil", soil.to_string()),
                     ("needs", quote(MAGIC_BEANS)),
@@ -300,6 +302,7 @@ pub(super) fn room_files(
                         )),
                     ),
                 ];
+                fields.extend(name.as_deref().map(|n| ("name", quote(n))));
                 in_part(&mut fields);
                 entry("bean", &fields, false);
             }

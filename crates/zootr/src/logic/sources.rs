@@ -83,7 +83,7 @@ impl Build<'_> {
                 (room.file.flag.iter()).map(|f| (f.name.clone(), f.part, f.word(), &f.expr));
             let beans = (room.file.bean.iter()).map(|b| {
                 (
-                    format!("Bean in soil {}", b.soil),
+                    format!("Bean in soil {}", b.id()),
                     b.part,
                     b.word(),
                     &b.expr,

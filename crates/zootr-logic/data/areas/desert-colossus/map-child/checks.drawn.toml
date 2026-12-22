@@ -53,7 +53,7 @@ guess = true
 
 [[check]]
 hash = 12928721161946828851
-needs = "bean:14429198438059673734 and song-of-storms"
+needs = "bean:colossus and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
 evidence = [
     "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",

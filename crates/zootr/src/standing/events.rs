@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use oot_api::Step;
 use ounce_formats::murmur3;
 
@@ -13,7 +13,7 @@ use crate::gamedata::GameData;
 use crate::logic::{Gives, World};
 use crate::rules::rooms::BEAN;
 use crate::rules::vocab::{self, Deed, Done};
-use crate::rules::{Have, Words};
+use crate::rules::{Book, Have, Words};
 use crate::savefile::Change;
 
 /// An event, boss defeat or planted soil as the save shows it
@@ -53,13 +53,21 @@ impl Event {
 
     /// Each soil a rule plants a bean in (a `[[bean]]`'s flag), done once
     /// the save says it's planted ([`crate::beans::planted`]).
-    pub(super) fn soils(world: &World, gd: &GameData, plant: bool) -> Result<Vec<Self>> {
+    pub(super) fn soils(
+        world: &World,
+        book: &Book,
+        gd: &GameData,
+        plant: bool,
+    ) -> Result<Vec<Self>> {
         let soils: BTreeSet<&str> = (world.sources.iter())
             .filter(|s| s.gives == Gives::Flag && s.item.starts_with(BEAN))
             .map(|s| s.item.as_str())
             .collect();
         let event = |item: &str| -> Result<Self> {
-            let soil = item[BEAN.len()..].parse()?;
+            let bean = book.beans().find(|b| b.word() == item);
+            let soil = bean
+                .with_context(|| format!("no [[bean]] is `{item}`"))?
+                .soil;
             Ok(Self {
                 item: item.to_owned(),
                 gives: Gives::Flag,
@@ -233,7 +241,11 @@ mod tests {
         let steps = s.details(LW_LEDGE).steps;
         let met = |w: &str| steps.iter().find(|st| st.words == w).map(|st| st.met);
         assert_eq!(met("Magic Beans"), Some(true), "{steps:?}");
-        assert_eq!(met("Magic Beans planted"), Some(false), "{steps:?}");
+        assert_eq!(
+            met("Magic Beans planted (LW Bridge)"),
+            Some(false),
+            "{steps:?}"
+        );
         but_beans(&mut s, &[got, planted]);
         assert_eq!(s.status(LW_LEDGE, false), CheckStatus::InLogic, "none left");
     }

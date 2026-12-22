@@ -5321,7 +5321,17 @@
             "event:met-zelda",
             "event:moat-scene",
             "event:prelude-scene",
-            "event:recorded-scarecrows-song"
+            "event:recorded-scarecrows-song",
+            "bean:dmc",
+            "bean:dmt",
+            "bean:colossus",
+            "bean:gv",
+            "bean:graveyard",
+            "bean:lh",
+            "bean:kf",
+            "bean:lw-theater",
+            "bean:lw-bridge",
+            "bean:zr"
           ],
           "x-taplo": {
             "docs": {
@@ -5730,7 +5740,17 @@
                 "Story event: Met Zelda",
                 "Story event: Moat Scene",
                 "Story event: Prelude Scene",
-                "Story event: Recorded Scarecrows Song"
+                "Story event: Recorded Scarecrows Song",
+                "Bean planted: DMC",
+                "Bean planted: DMT",
+                "Bean planted: Colossus",
+                "Bean planted: GV",
+                "Bean planted: Graveyard",
+                "Bean planted: LH",
+                "Bean planted: KF",
+                "Bean planted: LW Theater",
+                "Bean planted: LW Bridge",
+                "Bean planted: ZR"
               ]
             }
           }
