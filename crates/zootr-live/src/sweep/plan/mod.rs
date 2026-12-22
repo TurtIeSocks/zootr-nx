@@ -509,7 +509,7 @@ mod tests {
 
     use super::*;
     use crate::generate::{Extras, generate};
-    use crate::settings;
+    use crate::settings::{self, Setting, Settings, Skip};
 
     /// A seed with every shuffle setting on: its spots, and each planned
     /// once for all the tests.
@@ -518,33 +518,32 @@ mod tests {
         let romfs = crate::game::dev_dump()?;
         let (spots, planned) = SEED.get_or_init(|| {
             let ids = [
-                settings::NPC_GIFTS,
-                settings::SONGS,
-                settings::SHOPS,
-                settings::FREESTANDING,
-                settings::SKULLTULAS,
-                settings::BOSS_HEARTS,
-                settings::POTS,
-                settings::CRATES,
-                settings::ROCKS,
-                settings::GRASS,
-                settings::HIVES,
-                settings::COWS,
-                settings::SKIP_ALL,
-                "open-forest-adult",
-                "kakariko-gate",
+                Setting::NpcGifts,
+                Setting::Songs,
+                Setting::Shopsanity,
+                Setting::Freestanding,
+                Setting::GoldSkulltulas,
+                Setting::BossHearts,
+                Setting::Pots,
+                Setting::Crates,
+                Setting::Rocks,
+                Setting::Grass,
+                Setting::Hives,
+                Setting::Cows,
+                Setting::Skip(Skip::All),
+                Setting::OpenForestAdult,
+                Setting::KakarikoGate,
             ];
-            let mut settings: crate::settings::Settings =
-                ids.map(|id| (id.into(), true.into())).into();
-            settings.insert(settings::OPEN_FOREST.into(), "open".into());
+            let mut settings = Settings::from(ids.map(|id| (id, true.into())));
+            settings.set(Setting::OpenForest, "open");
             let all = settings::choice_id(settings::Scrubs::All);
-            settings.insert(settings::SCRUBS.into(), all.into());
+            settings.set(Setting::Scrubs, all);
             let frogs = settings::choice_id(settings::Frogs::All);
-            settings.insert(settings::FROGS.into(), frogs.into());
+            settings.set(Setting::Frogs, frogs);
             let rewards = settings::choice_id(settings::DungeonRewards::Anywhere);
-            settings.insert(settings::DUNGEON_REWARDS.into(), rewards.into());
+            settings.set(Setting::DungeonRewards, rewards);
             let anywhere = settings::choice_id(settings::MapsCompasses::Anywhere);
-            settings.insert(settings::MAPS_COMPASSES.into(), anywhere.into());
+            settings.set(Setting::MapsCompasses, anywhere);
             let settings = crate::settings::favorites::randomizer_and(settings);
             let dir = scratch::dir("zootr-sweep-plan");
             let report = generate(

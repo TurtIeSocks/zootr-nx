@@ -280,7 +280,7 @@ mod tests {
     use super::super::tests::{FAKE, dealt, on, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::settings::DAMPE_FIRST_DIG;
+    use crate::settings::Setting;
 
     const GIVER: &str = "Dampe's dig";
 
@@ -322,7 +322,7 @@ mod tests {
         };
         // The seed writes the rewrite to the flow's twin too.
         assert_eq!(flows::copies(&romfs, &flows::rel(DAMPE)).len(), 2);
-        let f = dealt(&romfs, &on(&[DAMPE_FIRST_DIG]), GIVER);
+        let f = dealt(&romfs, &on(&[Setting::DampeFirstDig]), GIVER);
         let all = outcomes(&f);
         assert!(all.len() > 2, "{all:?}");
         for outcome in all {
@@ -349,7 +349,7 @@ mod tests {
         // The demo warps Link to anchors only a big hit soil links: from
         // any other soil the warp finds none and the game crashes.
         let vanilla = flows::timeline(&romfs, DAMPE).unwrap();
-        let f = dealt(&romfs, &on(&[DAMPE_FIRST_DIG]), GIVER);
+        let f = dealt(&romfs, &on(&[Setting::DampeFirstDig]), GIVER);
         let digs = flows::running(&f, DIG_OUT);
         for outcome in outcomes(&vanilla) {
             let walk = dig(&f, outcome, false);
@@ -367,7 +367,7 @@ mod tests {
             return;
         };
         let vanilla = flows::timeline(&romfs, DAMPE).unwrap();
-        let f = written(&romfs, &on(&[DAMPE_FIRST_DIG]), DAMPE);
+        let f = written(&romfs, &on(&[Setting::DampeFirstDig]), DAMPE);
         assert!(f.events.len() > vanilla.events.len());
         // The game's own events, past the questions the toggle adds.
         let own = |walk: Walk| -> Vec<u16> {

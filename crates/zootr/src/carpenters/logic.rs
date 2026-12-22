@@ -32,7 +32,7 @@ use crate::key_tints;
 use crate::keys::{FORTRESS_N, KeyMode};
 use crate::rules::vocab::Event;
 use crate::rules::{Book, Ctx, Need};
-use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, FORTRESS_KEYS, FortressKeys, GerudoFortress};
+use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, FortressKeys, GerudoFortress, Setting};
 
 /// What the check at placement `hash`, holding `item` in the game, needs
 /// from the quest beyond its place: a thief's, a cell pot's, or the
@@ -64,14 +64,8 @@ pub fn source_need(book: &Book, ctx: &Ctx, item: &str) -> Result<Option<Need>> {
 fn by_mode(ctx: &Ctx, need: impl Fn(GerudoFortress) -> Result<Need>) -> Result<Need> {
     Ok(Need::Any(vec![
         need(GerudoFortress::Normal)?,
-        Need::All(vec![
-            ctx.setting(FORTRESS_FAST),
-            need(GerudoFortress::Fast)?,
-        ]),
-        Need::All(vec![
-            ctx.setting(FORTRESS_FREED),
-            need(GerudoFortress::Freed)?,
-        ]),
+        Need::All(vec![ctx.word(FORTRESS_FAST), need(GerudoFortress::Fast)?]),
+        Need::All(vec![ctx.word(FORTRESS_FREED), need(GerudoFortress::Freed)?]),
     ]))
 }
 
@@ -126,7 +120,7 @@ fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
             KeyMode::Singles => copies(jailed_count(mode) as u32),
         },
     };
-    (ctx.each_open(FORTRESS_KEYS, ask)).unwrap_or_else(|| ask(ctx.keys.fortress()))
+    (ctx.each_open(Setting::FortressKeys, ask)).unwrap_or_else(|| ask(ctx.keys.fortress()))
 }
 
 #[cfg(test)]
@@ -134,7 +128,7 @@ mod tests {
     use super::*;
     use crate::rules::Have;
     use crate::rules::vocab::Item;
-    use crate::settings::{FORTRESS_KEYS, GERUDO_FORTRESS, NewGame, Settings};
+    use crate::settings::{NewGame, Settings};
     use crate::world::Era;
 
     const SWORD: Item = Item::MasterSword;
@@ -144,8 +138,8 @@ mod tests {
     /// as the settings make it.
     fn ctx(mode: &str, keys: &str) -> Ctx {
         let settings = Settings::from([
-            (GERUDO_FORTRESS.into(), mode.into()),
-            (FORTRESS_KEYS.into(), keys.into()),
+            (Setting::GerudoFortress, mode.into()),
+            (Setting::FortressKeys, keys.into()),
         ]);
         Ctx::new(&NewGame::from_settings(&settings, &[]).unwrap())
     }
@@ -232,7 +226,7 @@ mod tests {
         let book = Book::load().unwrap();
         let open = |keys| Ctx {
             open: ["vanilla", "start", "rings", "singles"]
-                .map(|v| crate::settings::value_word(FORTRESS_KEYS, v))
+                .map(|v| crate::settings::value_word(Setting::FortressKeys, v))
                 .into(),
             ..ctx("normal", keys)
         };

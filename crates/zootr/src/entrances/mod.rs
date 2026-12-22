@@ -294,6 +294,7 @@ mod tests {
     use super::*;
     use crate::checks::{actors, load_banc};
     use crate::rng::Rng;
+    use crate::settings::Setting;
 
     /// Each Banc file of `node`'s maps.
     fn files(romfs: &Romfs, node: &str) -> Vec<String> {
@@ -367,7 +368,7 @@ mod tests {
             return;
         };
         let mut table = Table::read(&romfs).unwrap();
-        let skips = crate::cutscenes::Skips {
+        let skips = crate::settings::Skips {
             saria: true,
             ..Default::default()
         };
@@ -400,7 +401,7 @@ mod tests {
             return;
         };
         let mut table = Table::read(&romfs).unwrap();
-        let on = [crate::presets::JABU_OPEN.to_string()].into();
+        let on = [Setting::JabuOpen.word().to_string()].into();
         crate::presets::doors(&on, &mut table).unwrap();
         let mouth = (table.exits().iter())
             .find(|e| e.name == field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get())
@@ -417,8 +418,8 @@ mod tests {
             assert!(doors.iter().any(|d| first(d) == want), "{node}: {doors:?}");
         }
         // Without the preset no door boots it, nor with Ruto met already.
-        let met = [crate::presets::JABU_OPEN, crate::presets::RUTO_IN_JABU];
-        for on in [vec![], met.map(String::from).to_vec()] {
+        let met = [Setting::JabuOpen, Setting::RutoInJabu];
+        for on in [vec![], met.map(|s| s.to_string()).to_vec()] {
             let mut plain = Table::read(&romfs).unwrap();
             crate::presets::doors(&on.iter().cloned().collect(), &mut plain).unwrap();
             let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);

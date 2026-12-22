@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::flows::Model;
+use crate::settings::Setting;
 
 /// Either ocarina will do for a lesson.
 const OCARINAS: [&Name; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
@@ -21,7 +22,10 @@ pub(super) fn settle(
         true => Some(pedestal::held(romfs)?),
         false => None,
     };
-    for song in GIFTS.iter().filter(|g| g.setting == Some(SONGS)) {
+    for song in GIFTS
+        .iter()
+        .filter(|g| g.setting == Some(Setting::Songs.word()))
+    {
         let scene = (TAUGHT.iter())
             .find(|t| t.0 == song.flow)
             .map_or(song.flow, |t| t.1);
@@ -113,13 +117,15 @@ mod tests {
     use crate::gifts::tests::written;
 
     fn scenes() -> Vec<&'static Name> {
-        (GIFTS.iter().filter(|g| g.setting == Some(SONGS)))
-            .map(|g| {
-                (TAUGHT.iter())
-                    .find(|t| t.0 == g.flow)
-                    .map_or(g.flow, |t| t.1)
-            })
-            .collect()
+        (GIFTS
+            .iter()
+            .filter(|g| g.setting == Some(Setting::Songs.word())))
+        .map(|g| {
+            (TAUGHT.iter())
+                .find(|t| t.0 == g.flow)
+                .map_or(g.flow, |t| t.1)
+        })
+        .collect()
     }
 
     /// The flows of a game with the songs shuffled, each song's check
@@ -127,11 +133,15 @@ mod tests {
     fn played(romfs: &Romfs, moved: bool, randomized: bool) -> Rewrites {
         let all = Flows::shared(romfs).unwrap();
         let drops = (GIFTS.iter())
-            .filter(|g| moved && (g.setting == Some(SONGS) || matches!(g.how, How::Cut { .. })))
+            .filter(|g| {
+                moved
+                    && (g.setting == Some(Setting::Songs.word())
+                        || matches!(g.how, How::Cut { .. }))
+            })
             .map(|g| (g.hash(), Drop::from(item::BOTTLE.to_string())))
             .collect();
         let on = match randomized {
-            true => [SONGS.to_string()].into(),
+            true => [Setting::Songs.word().to_string()].into(),
             false => BTreeSet::new(),
         };
         let rules = Rules {
@@ -163,9 +173,9 @@ mod tests {
             assert_eq!(opens(&before), opens(&after), "{scene}");
         }
         // Zelda's ocarina too, in the scene that teaches the Song of Time.
-        let given = GIFTS
-            .iter()
-            .filter(|g| g.setting == Some(SONGS) || matches!(g.how, How::Cut { .. }));
+        let given = GIFTS.iter().filter(|g| {
+            g.setting == Some(Setting::Songs.word()) || matches!(g.how, How::Cut { .. })
+        });
         for song in given {
             let text = flows::render(&written(&rewrites, song.flow));
             assert!(text.contains(item::BOTTLE.get()), "{}", song.flow);

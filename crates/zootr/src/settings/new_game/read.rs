@@ -7,47 +7,44 @@ impl NewGame {
     pub fn from_settings(settings: &Settings, edits: &[String]) -> Result<Self> {
         let schema = schema();
         let settings = &super::with_picks(&schema, settings);
-        let dungeon_entrances = chosen::<DungeonEntrances>(settings, DUNGEON_ENTRANCES);
-        let boss_entrances = chosen::<BossEntrances>(settings, BOSS_ENTRANCES);
-        let on = |id: &str| is_on(&schema, settings, id);
+        let dungeon_entrances =
+            chosen::<DungeonEntrances>(settings, Setting::ShuffleDungeonEntrances);
+        let boss_entrances = chosen::<BossEntrances>(settings, Setting::ShuffleBossEntrances);
+        let on = |id: Setting| is_on(&schema, settings, id);
         let randomized = super::randomized_in(&schema, settings);
         // What the Resource Pool section asks waits on a pool.
         let pool = &match randomized {
             true => settings.clone(),
             false => Settings::default(),
         };
-        let picked: Vec<String> = PRESETS
-            .iter()
-            .filter(|p| on(p.name))
-            .map(|p| p.name.to_owned())
-            .collect();
+        let picked: Vec<Setting> = PRESETS.iter().map(|p| p.name).filter(|&p| on(p)).collect();
         // With chests kept, each map and compass stays in the chest that
         // held it.
-        let maps = match on(CHESTS) {
-            true => chosen::<MapsCompasses>(settings, MAPS_COMPASSES),
+        let maps = match on(Setting::Chests) {
+            true => chosen::<MapsCompasses>(settings, Setting::MapsCompasses),
             false => MapsCompasses::Vanilla,
         };
-        let hint_distribution = chosen::<HintDistribution>(settings, HINT_DISTRIBUTION);
-        let keys = chosen::<DungeonKeys>(settings, KEYS);
-        let boss_keys = chosen::<BossKeys>(settings, BOSS_KEYS);
-        let gerudo_fortress = chosen::<GerudoFortress>(settings, GERUDO_FORTRESS);
+        let hint_distribution = chosen::<HintDistribution>(settings, Setting::HintDistribution);
+        let keys = chosen::<DungeonKeys>(settings, Setting::Keys);
+        let boss_keys = chosen::<BossKeys>(settings, Setting::BossKeys);
+        let gerudo_fortress = chosen::<GerudoFortress>(settings, Setting::GerudoFortress);
         // Gerudo Fortress Freed jails no cell, so no thief carries a key.
         let fortress_keys = match gerudo_fortress {
             GerudoFortress::Freed => FortressKeys::Vanilla,
-            _ => chosen::<FortressKeys>(settings, FORTRESS_KEYS),
+            _ => chosen::<FortressKeys>(settings, Setting::FortressKeys),
         };
-        let hunt = match chosen::<WinCondition>(settings, WIN_CONDITION) {
+        let hunt = match chosen::<WinCondition>(settings, Setting::WinCondition) {
             WinCondition::DefeatGanon => None,
             WinCondition::TriforceHunt => Some(crate::hunt::Hunt::new(
-                number_of(&schema, settings, TRIFORCE_PIECES),
-                number_of(&schema, settings, TRIFORCE_PIECES_NEEDED),
+                number_of(&schema, settings, Setting::TriforcePieces),
+                number_of(&schema, settings, Setting::TriforcePiecesNeeded),
             )?),
         };
-        let forest = chosen::<OpenForest>(settings, OPEN_FOREST);
-        let bridge = chosen::<Bridge>(settings, BRIDGE);
-        let ganons_boss_key = chosen::<GanonsBossKey>(settings, GANONS_BOSS_KEY);
+        let forest = chosen::<OpenForest>(settings, Setting::OpenForest);
+        let bridge = chosen::<Bridge>(settings, Setting::RainbowBridge);
+        let ganons_boss_key = chosen::<GanonsBossKey>(settings, Setting::GanonsBossKey);
         // A Custom goal that doesn't parse fails the seed here, naming why.
-        let text = |id: &str, custom: bool| -> Result<String> {
+        let text = |id: Setting, custom: bool| -> Result<String> {
             let value = settings.get(id).cloned().unwrap_or_else(|| {
                 let def = schema.iter().find(|d| d.id == id);
                 def.map(|d| d.kind.default_value()).unwrap_or_default()
@@ -61,13 +58,13 @@ impl NewGame {
             })?;
             Ok(text)
         };
-        let bridge_custom = text(BRIDGE_GOAL, bridge == Bridge::Custom)?;
+        let bridge_custom = text(Setting::BridgeGoal, bridge == Bridge::Custom)?;
         let key_custom = text(
-            GANONS_BOSS_KEY_GOAL,
+            Setting::GanonsBossKeyGoal,
             ganons_boss_key == GanonsBossKey::Custom,
         )?;
-        let trials = chosen::<Trials>(settings, TRIALS);
-        let beans = chosen::<Beans>(settings, BEANS);
+        let trials = chosen::<Trials>(settings, Setting::GanonsTrials);
+        let beans = chosen::<Beans>(settings, Setting::Beans);
         let mut start = starting::Start::from_settings(settings)?;
         for item in super::forced(&schema, settings).1 {
             if !start.holds(item) {
@@ -75,26 +72,26 @@ impl NewGame {
             }
         }
         presets::give(&picked, &mut start)?;
-        crate::gifts::egg::start_hatched(&mut start, on(super::NPC_GIFTS))?;
-        if on(super::FULL_WALLETS) {
-            crate::full_wallets::fill(&mut start, on(SHUFFLE_KOKIRI_WALLET));
+        crate::gifts::egg::start_hatched(&mut start, on(Setting::NpcGifts))?;
+        if on(Setting::FullWallets) {
+            crate::full_wallets::fill(&mut start, on(Setting::ShuffleKokiriWallet));
         }
-        crate::bottles::check_start(start.bottles(), on(presets::KING_ZORA_MOVED))?;
+        crate::bottles::check_start(start.bottles(), on(Setting::KingZoraMoved))?;
         // With nothing to plant from, Plant Beans does nothing.
         let plant_beans =
-            on(PLANT_BEANS) && (beans == Beans::Shuffled || start.holds(Item::MagicBeans));
+            on(Setting::PlantBeans) && (beans == Beans::Shuffled || start.holds(Item::MagicBeans));
         // Link may start, or reach the Deku Tree, some other way than the
         // game's: an adult (Random not rolled yet counts), a moved start or
         // a moved door.
-        let elsewhere = chosen::<StartingAge>(settings, STARTING_AGE) != StartingAge::Child
+        let elsewhere = chosen::<StartingAge>(settings, Setting::StartingAge) != StartingAge::Child
             || dungeon_entrances != DungeonEntrances::Off
-            || on(OVERWORLD_ENTRANCES)
+            || on(Setting::ShuffleOverworldEntrances)
             || boss_entrances != BossEntrances::Off
-            || on(INTERIOR_ENTRANCES)
-            || on(GROTTO_ENTRANCES)
-            || on(SPAWNS)
-            || on(SHUFFLE_WARP_SONGS)
-            || on(SHUFFLE_OWL_DROPS);
+            || on(Setting::ShuffleInteriorEntrances)
+            || on(Setting::ShuffleGrottoEntrances)
+            || on(Setting::ShuffleSpawns)
+            || on(Setting::ShuffleWarpSongs)
+            || on(Setting::ShuffleOwlDrops);
         let defaults = [
             presets::navi(forest != OpenForest::Closed || elsewhere),
             keys::defaults(
@@ -107,147 +104,146 @@ impl NewGame {
                 ganons_boss_key.preset().is_some(),
             ),
             crate::map_copies::defaults(maps),
-            choice_edits(&start, forest, bridge, trials, on(MET_ZELDA)),
+            choice_edits(&start, forest, bridge, trials, on(Setting::MetZelda)),
             crate::beans::defaults(beans, plant_beans, &start),
             edits.to_vec(),
         ]
         .concat();
         let progress = [
             presets::forest_progress(forest),
-            presets::progress(&picked)?,
+            presets::progress(&picked),
             start.progress(),
             crate::carpenters::start::progress(&toggles_on(settings)),
             crate::time_savers::progress(&toggles_on(settings)),
         ]
         .concat();
         let skips = Skips {
-            intro: on(SKIP_INTRO),
-            saria: on(SKIP_SARIA),
-            owl: on(SKIP_OWL),
-            great_deku: on(SKIP_GREAT_DEKU),
-            arrivals: on(SKIP_ARRIVALS),
-            areas: AREAS
-                .iter()
-                .map(|a| a.0)
-                .filter(|a| on(&skip_id(a)))
+            intro: on(Setting::Skip(Skip::Intro)),
+            saria: on(Setting::Skip(Skip::Saria)),
+            owl: on(Setting::Skip(Skip::Owl)),
+            great_deku: on(Setting::Skip(Skip::GreatDeku)),
+            arrivals: on(Setting::Skip(Skip::Arrivals)),
+            areas: (AREAS.iter().map(|a| a.0))
+                .filter(|&a| on(Setting::Skip(a)))
                 .collect(),
         };
-        let fields = [presets::fields(&picked)?, crate::cutscenes::fields(&skips)].concat();
+        let fields = [presets::fields(&picked), crate::cutscenes::fields(&skips)].concat();
         Ok(Self {
-            defaults: presets::expand(&picked, &defaults)?,
+            defaults: presets::expand(&picked, &defaults),
             skips,
-            chest_size: chosen(settings, CHEST_SIZE),
-            chest_looks: on(CHEST_LOOKS),
-            ice_traps: chosen(settings, ICE_TRAPS),
-            ice_trap_names: chosen(settings, ICE_TRAP_NAMES),
+            chest_size: chosen(settings, Setting::ChestSize),
+            chest_looks: on(Setting::ChestLooks),
+            ice_traps: chosen(settings, Setting::IceTraps),
+            ice_trap_names: chosen(settings, Setting::IceTrapNames),
             vanilla: false,
             randomized,
             packs: match randomized {
                 true => Packs {
-                    sizes: chosen(settings, PACK_SIZES),
+                    sizes: chosen(settings, Setting::PackSizes),
                     custom: PACKS.map(|id| number_of(&schema, settings, id)),
                 },
                 false => Packs::default(),
             },
-            unusable_ammo: chosen(pool, UNUSABLE_AMMO),
-            stand_in_rupee: chosen(pool, STAND_IN_RUPEE),
-            keep_chests: !on(CHESTS),
-            keep_gifts: !on(NPC_GIFTS),
+            unusable_ammo: chosen(pool, Setting::UnusableAmmo),
+            stand_in_rupee: chosen(pool, Setting::StandInRupee),
+            keep_chests: !on(Setting::Chests),
+            keep_gifts: !on(Setting::NpcGifts),
             start,
-            progressive: on(PROGRESSIVE),
-            door: chosen(settings, DOOR_OF_TIME),
-            scrubs: chosen(settings, SCRUBS),
+            progressive: on(Setting::ProgressiveItems),
+            door: chosen(settings, Setting::DoorOfTime),
+            scrubs: chosen(settings, Setting::Scrubs),
             beans,
             plant_beans,
             prices: crate::prices::Pricing::read(&schema, settings),
-            freestanding: on(FREESTANDING),
-            loose_items: on(LOOSE_ITEMS),
-            skulltulas: on(SKULLTULAS),
-            boss_hearts: on(BOSS_HEARTS),
-            pots: on(POTS),
-            crates: on(CRATES),
-            rocks: on(ROCKS),
-            grass: on(GRASS),
-            bushes: on(BUSHES),
-            trees: on(TREES),
-            hives: on(HIVES),
-            butterfly_fairies: on(BUTTERFLY_FAIRIES),
-            fairies: on(FAIRIES),
-            cows: on(COWS),
-            signs: on(SIGNS),
-            fishsanity: on(FISHSANITY),
+            freestanding: on(Setting::Freestanding),
+            loose_items: on(Setting::LooseItems),
+            skulltulas: on(Setting::GoldSkulltulas),
+            boss_hearts: on(Setting::BossHearts),
+            pots: on(Setting::Pots),
+            crates: on(Setting::Crates),
+            rocks: on(Setting::Rocks),
+            grass: on(Setting::Grass),
+            bushes: on(Setting::Bushes),
+            trees: on(Setting::Trees),
+            hives: on(Setting::Hives),
+            butterfly_fairies: on(Setting::ButterflyFairies),
+            fairies: on(Setting::Fairies),
+            cows: on(Setting::Cows),
+            signs: on(Setting::Signs),
+            fishsanity: on(Setting::Fishsanity),
             maps,
             keys,
             boss_keys,
             fortress_keys,
-            silver_rupees: chosen::<SilverRupees>(settings, SILVER_RUPEES),
+            silver_rupees: chosen::<SilverRupees>(settings, Setting::SilverRupees),
             gerudo_fortress,
             dungeon_entrances,
-            overworld_entrances: on(OVERWORLD_ENTRANCES),
+            overworld_entrances: on(Setting::ShuffleOverworldEntrances),
             boss_entrances,
-            interior_entrances: on(INTERIOR_ENTRANCES),
-            grotto_entrances: on(GROTTO_ENTRANCES),
-            shuffle_spawns: on(SPAWNS),
-            shuffle_warp_songs: on(SHUFFLE_WARP_SONGS),
-            shuffle_owl_drops: on(SHUFFLE_OWL_DROPS),
-            mixed_entrances: on(MIXED_ENTRANCES),
-            decoupled_entrances: on(DECOUPLED_ENTRANCES),
-            adult_jabu: chosen::<AdultJabu>(settings, ADULT_JABU),
+            interior_entrances: on(Setting::ShuffleInteriorEntrances),
+            grotto_entrances: on(Setting::ShuffleGrottoEntrances),
+            shuffle_spawns: on(Setting::ShuffleSpawns),
+            shuffle_warp_songs: on(Setting::ShuffleWarpSongs),
+            shuffle_owl_drops: on(Setting::ShuffleOwlDrops),
+            mixed_entrances: on(Setting::MixedEntrancePools),
+            decoupled_entrances: on(Setting::DecoupledEntrances),
+            adult_jabu: chosen::<AdultJabu>(settings, Setting::AdultJabuJabu),
             door_pins: vec![],
             spawn_pins: None,
             warp_pins: None,
             excluded: BTreeSet::new(),
             entrances: Entrances::default(),
-            shop_slots: on(SHOPS).then(|| chosen::<ShopSlots>(settings, SHOP_SLOTS)),
-            slot_parts: carried(settings, SHOP_SLOTS),
-            key_parts: carried(settings, KEYS),
+            shop_slots: on(Setting::Shopsanity)
+                .then(|| chosen::<ShopSlots>(settings, Setting::ShopSlots)),
+            slot_parts: carried(settings, Setting::ShopSlots),
+            key_parts: carried(settings, Setting::Keys),
             seed: 0,
             carried_prices: Default::default(),
-            age: match chosen::<StartingAge>(settings, STARTING_AGE) {
+            age: match chosen::<StartingAge>(settings, Setting::StartingAge) {
                 StartingAge::Adult => Era::Adult,
                 StartingAge::Child | StartingAge::Random => Era::Child,
             },
             random_age: false,
-            bombchus: chosen(settings, BOMBCHUS),
-            shuffle_nut_bag: on(SHUFFLE_NUT_BAG),
-            shuffle_stick_bag: on(SHUFFLE_STICK_BAG),
-            shuffle_kokiri_wallet: on(SHUFFLE_KOKIRI_WALLET),
-            shuffle_lift: on(SHUFFLE_LIFT),
-            shuffle_swim: on(SHUFFLE_SWIM),
-            shuffle_jump: on(SHUFFLE_JUMP),
-            shuffle_magic_meter: on(SHUFFLE_MAGIC_METER),
-            quiet_navi: on(QUIET_NAVI),
-            enemies: chosen(settings, ENEMIES),
-            enemy_odds: chosen(settings, ENEMY_ODDS),
+            bombchus: chosen(settings, Setting::Bombchus),
+            shuffle_nut_bag: on(Setting::ShuffleNutBag),
+            shuffle_stick_bag: on(Setting::ShuffleStickBag),
+            shuffle_kokiri_wallet: on(Setting::ShuffleKokiriWallet),
+            shuffle_lift: on(Setting::ShuffleLift),
+            shuffle_swim: on(Setting::ShuffleSwim),
+            shuffle_jump: on(Setting::ShuffleJump),
+            shuffle_magic_meter: on(Setting::ShuffleMagicMeter),
+            quiet_navi: on(Setting::QuietNavi),
+            enemies: chosen(settings, Setting::Enemies),
+            enemy_odds: chosen(settings, Setting::EnemyOdds),
             difficulty: Difficulty::of(&schema, settings),
             enemy_kinds: (crate::enemies::shuffle::FAMILIES.iter())
-                .filter(|f| on(&f.toggle()))
+                .filter(|f| on(f.id))
                 .map(|f| f.id)
                 .collect(),
-            anju_cuccos: number_moved(&schema, settings, ANJU_CUCCOS),
-            big_poes: number_moved(&schema, settings, BIG_POES),
-            fast_fishing: on(FAST_FISHING),
-            bunny_hood: Percent(number_of(&schema, settings, BUNNY_HOOD_SPEED)),
-            day_skulltulas: on(DAY_SKULLTULAS),
-            breakables_respawn: on(BREAKABLES_RESPAWN),
+            anju_cuccos: number_moved(&schema, settings, Setting::AnjuCuccoCount),
+            big_poes: number_moved(&schema, settings, Setting::BigPoeCount),
+            fast_fishing: on(Setting::FastFishing),
+            bunny_hood: Percent(number_of(&schema, settings, Setting::BunnyHoodSpeed)),
+            day_skulltulas: on(Setting::DaySkulltulas),
+            breakables_respawn: on(Setting::BreakablesRespawn),
             hunt,
             bridge,
             bridge_custom,
             ganons_boss_key,
             key_custom,
             trials,
-            stone_hints: chosen::<StoneHints>(settings, HINTS),
+            stone_hints: chosen::<StoneHints>(settings, Setting::Hints),
             hint_distribution,
-            hint_clarity: chosen(settings, HINT_CLARITY),
+            hint_clarity: chosen(settings, Setting::HintClarity),
             barren_hints: match hint_distribution {
                 HintDistribution::TheWay => 0,
-                _ => number_of(&schema, settings, BARREN_HINTS) as usize,
+                _ => number_of(&schema, settings, Setting::BarrenHints) as usize,
             },
             entrance_hints: match hint_distribution {
                 HintDistribution::TheWay => 0,
-                _ => number_of(&schema, settings, ENTRANCE_HINTS) as usize,
+                _ => number_of(&schema, settings, Setting::EntranceHints) as usize,
             },
-            logic: chosen(settings, LOGIC),
+            logic: chosen(settings, Setting::Logic),
             on: toggles_on(settings),
             give: (super::unshuffled(&toggles_on(settings)).iter())
                 .filter(|_| randomized)
@@ -277,12 +273,11 @@ mod tests {
     use super::super::tests::unshuffled_abilities;
     use super::*;
     use crate::known::flag;
-    use crate::presets::ADULT_DEKU_TREE;
 
     /// `edits`: what a new game takes with every setting off.
     fn with_defaults(edits: &[&str]) -> Vec<String> {
         let edits: Vec<String> = edits.iter().map(|&e| e.into()).collect();
-        presets::expand(&[], &edits).unwrap()
+        presets::expand(&[], &edits)
     }
 
     /// `with_defaults`, with `keys` and then `edits` after the presets.
@@ -304,14 +299,14 @@ mod tests {
         };
         assert!(!early(Settings::new()));
         for pick in ["exit-only", "open"] {
-            let forest = Settings::from([(OPEN_FOREST.into(), pick.into())]);
+            let forest = Settings::from([(Setting::OpenForest, pick.into())]);
             assert!(early(forest), "{pick}");
         }
-        assert!(early(Settings::from([(SPAWNS.into(), true.into())])));
         assert!(early(Settings::from([(
-            "no-tutorials".into(),
+            Setting::ShuffleSpawns,
             true.into()
         )])));
+        assert!(early(Settings::from([(Setting::NoTutorials, true.into())])));
     }
 
     #[test]
@@ -444,23 +439,23 @@ mod tests {
     /// defaulted off and kept every item in place.
     #[test]
     fn chests_alone_shuffle_the_chests() {
-        let chests = Settings::from([(CHESTS.into(), true.into())]);
+        let chests = Settings::from([(Setting::Chests, true.into())]);
         let game = NewGame::from_settings(&chests, &[]).unwrap();
         assert!(!game.vanilla && !game.keep_chests && game.fills());
     }
 
     #[test]
     fn toggles_map_to_preset_edits() {
-        let settings = Settings::from([
-            ("kakariko-gate".into(), true.into()),
-            (SKIP_INTRO.into(), false.into()),
-            (SKIP_ARRIVALS.into(), false.into()),
-            ("unknown".into(), true.into()),
+        let mut settings = Settings::spelled([("fake-unknown", true.into())]);
+        settings.extend([
+            (Setting::KakarikoGate, true.into()),
+            (Setting::Skip(Skip::Intro), false.into()),
+            (Setting::Skip(Skip::Arrivals), false.into()),
             (
-                starting::SETTING.into(),
+                Setting::StartInventory,
                 serde_json::json!({ "bomb-bag": 1, "kokiri-sword": 1, "rupees": 50 }),
             ),
-            (PROGRESSIVE.into(), false.into()),
+            (Setting::ProgressiveItems, false.into()),
         ]);
         let game = NewGame::from_settings(&settings, &["A=1".into()]).unwrap();
         let rupees = format!("#{:08x}=50", crate::save_editor::RUPEES);
@@ -475,13 +470,16 @@ mod tests {
     #[test]
     fn a_choice_reads_its_id_and_falls_back_to_its_default() {
         let size = |v: &str| {
-            let settings = Settings::from([(CHEST_SIZE.into(), v.into())]);
+            let settings = Settings::from([(Setting::ChestSize, v.into())]);
             NewGame::from_settings(&settings, &[]).unwrap().chest_size
         };
         assert_eq!(size("small"), ChestSize::Small);
         assert_eq!(size("matches"), ChestSize::Matches);
         assert_eq!(size("huge"), ChestSize::Vanilla);
-        let def = schema().into_iter().find(|d| d.id == CHEST_SIZE).unwrap();
+        let def = schema()
+            .into_iter()
+            .find(|d| d.id == Setting::ChestSize)
+            .unwrap();
         let Kind::Choice {
             default, options, ..
         } = def.kind
@@ -495,7 +493,7 @@ mod tests {
 
     #[test]
     fn keys_start_fills_the_counters_before_any_edit() {
-        let settings = Settings::from([(KEYS.into(), "start".into())]);
+        let settings = Settings::from([(Setting::Keys, "start".into())]);
         let game = NewGame::from_settings(&settings, &["A=1".into()]).unwrap();
         assert_eq!(game.keys, DungeonKeys::Start);
         assert_eq!(
@@ -505,7 +503,7 @@ mod tests {
                 &["A=1"]
             )
         );
-        let settings = Settings::from([(BOSS_KEYS.into(), "start".into())]);
+        let settings = Settings::from([(Setting::BossKeys, "start".into())]);
         let game = NewGame::from_settings(&settings, &[]).unwrap();
         assert_eq!(game.boss_keys, BossKeys::Start);
         assert_eq!(
@@ -515,7 +513,7 @@ mod tests {
                 &[]
             )
         );
-        let settings = Settings::from([(FORTRESS_KEYS.into(), "start".into())]);
+        let settings = Settings::from([(Setting::FortressKeys, "start".into())]);
         let game = NewGame::from_settings(&settings, &[]).unwrap();
         assert!(game.keys == DungeonKeys::Vanilla && game.fortress_keys == FortressKeys::Start);
         assert_eq!(
@@ -528,20 +526,23 @@ mod tests {
         let game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
         assert_eq!(game.keys, DungeonKeys::Vanilla);
         assert!(!game.defaults.iter().any(|d| d.contains("DungeonInfo")));
-        let rings = Settings::from([(KEYS.into(), "rings".into())]);
+        let rings = Settings::from([(Setting::Keys, "rings".into())]);
         let settings = crate::settings::favorites::randomizer_and(rings);
         let game = NewGame::from_settings(&settings, &[]).unwrap();
         assert_eq!(game.keys, DungeonKeys::Rings);
         assert!(!game.defaults.iter().any(|d| d.contains("DungeonInfo")));
-        let singles = Settings::from([(KEYS.into(), "singles".into())]);
+        let singles = Settings::from([(Setting::Keys, "singles".into())]);
         let game = NewGame::from_settings(&singles, &[]).unwrap();
         assert_eq!(game.keys, DungeonKeys::Singles);
         // A mixed seed deals copies too, so its key chests are checks.
-        let mixed = Settings::from([(KEYS.into(), "mixed".into())]);
+        let mixed = Settings::from([(Setting::Keys, "mixed".into())]);
         let game = NewGame::from_settings(&mixed, &[]).unwrap();
         assert_eq!(game.keys, DungeonKeys::Mixed);
         assert!(game.keys.copies() && game.keys.moved());
-        let def = schema().into_iter().find(|d| d.id == KEYS).unwrap();
+        let def = schema()
+            .into_iter()
+            .find(|d| d.id == Setting::Keys)
+            .unwrap();
         let Kind::Choice {
             default, options, ..
         } = def.kind
@@ -556,8 +557,8 @@ mod tests {
     #[test]
     fn adult_opens_the_door_and_the_forest_and_leaves_the_sword_to_the_pedestal() {
         let adult = Settings::from([
-            (STARTING_AGE.into(), "adult".into()),
-            (starting::SETTING.into(), serde_json::json!({})),
+            (Setting::StartingAge, "adult".into()),
+            (Setting::StartInventory, serde_json::json!({})),
         ]);
         let new_game = NewGame::from_settings(&adult, &[]).unwrap();
         assert_eq!(new_game.age, Era::Adult);
@@ -565,12 +566,12 @@ mod tests {
         let opened = [DOOR_OPEN, FOREST_OPEN];
         assert!(opened.iter().all(|id| new_game.on.contains(*id)));
         // Adult Mido's gate stays the player's own setting.
-        assert!(!new_game.on.contains(presets::OPEN_FOREST_ADULT));
+        assert!(!new_game.on.contains(Setting::OpenForestAdult.word()));
         // Only the start inventory gives it: the pedestal waits for a pull.
         assert!(!new_game.start.holds(Item::MasterSword));
         let closed = Settings::from([
-            (STARTING_AGE.into(), "adult".into()),
-            (DOOR_OF_TIME.into(), "closed".into()),
+            (Setting::StartingAge, "adult".into()),
+            (Setting::DoorOfTime, "closed".into()),
         ]);
         let closed = NewGame::from_settings(&closed, &[]).unwrap();
         assert!(closed.door == DoorOfTime::Open && closed.on.contains(DOOR_OPEN));
@@ -581,7 +582,7 @@ mod tests {
 
     #[test]
     fn a_random_age_rolls_the_same_for_a_seed_and_both_turn_up() {
-        let random = Settings::from([(STARTING_AGE.into(), "random".into())]);
+        let random = Settings::from([(Setting::StartingAge, "random".into())]);
         let age = |seed| {
             let (settings, rolled) = super::super::roll_age(&random, seed);
             assert!(rolled);
@@ -610,18 +611,18 @@ mod tests {
     #[test]
     fn shuffled_doors_clear_the_adult_deku_trees_debris() {
         needs_names!();
-        let preset = presets::fields(&[ADULT_DEKU_TREE.into()]).unwrap();
+        let preset = presets::fields(&[Setting::AdultDekuTree]);
         let off = NewGame::from_settings(&Settings::new(), &[]).unwrap();
-        assert!(!off.on.contains(ADULT_DEKU_TREE));
+        assert!(!off.on.contains(Setting::AdultDekuTree.word()));
         assert!(!preset.iter().all(|f| off.fields.contains(f)));
         for (id, mode) in [
-            (DUNGEON_ENTRANCES, "on"),
-            (DUNGEON_ENTRANCES, "on-ganon"),
-            (BOSS_ENTRANCES, "on"),
+            (Setting::ShuffleDungeonEntrances, "on"),
+            (Setting::ShuffleDungeonEntrances, "on-ganon"),
+            (Setting::ShuffleBossEntrances, "on"),
         ] {
-            let settings = Settings::from([(id.into(), mode.into())]);
+            let settings = Settings::from([(id, mode.into())]);
             let on = NewGame::from_settings(&settings, &[]).unwrap();
-            assert!(on.on.contains(ADULT_DEKU_TREE), "{id} {mode}");
+            assert!(on.on.contains(Setting::AdultDekuTree.word()), "{id} {mode}");
             assert!(preset.iter().all(|f| on.fields.contains(f)), "{id} {mode}");
         }
     }
@@ -630,8 +631,8 @@ mod tests {
     fn fortress_keys_go_with_every_gerudo_fortress() {
         let fortress = |keys: &str, carpenters: &str| {
             let settings = Settings::from([
-                (FORTRESS_KEYS.into(), keys.into()),
-                (GERUDO_FORTRESS.into(), carpenters.into()),
+                (Setting::FortressKeys, keys.into()),
+                (Setting::GerudoFortress, carpenters.into()),
             ]);
             NewGame::from_settings(&settings, &[])
         };
@@ -647,8 +648,8 @@ mod tests {
         needs_names!();
         let with = |carpenters: &str, gifts: bool| {
             let settings = Settings::from([
-                (GERUDO_FORTRESS.into(), carpenters.into()),
-                (NPC_GIFTS.into(), gifts.into()),
+                (Setting::GerudoFortress, carpenters.into()),
+                (Setting::NpcGifts, gifts.into()),
             ]);
             NewGame::from_settings(&settings, &[]).unwrap()
         };
@@ -671,7 +672,7 @@ mod tests {
 
     #[test]
     fn fortress_keysanity_deals_copies_and_starts_with_no_keys() {
-        let settings = Settings::from([(FORTRESS_KEYS.into(), "singles".into())]);
+        let settings = Settings::from([(Setting::FortressKeys, "singles".into())]);
         let game = NewGame::from_settings(&settings, &[]).unwrap();
         assert_eq!(game.fortress_keys, FortressKeys::Singles);
         assert!(game.fortress_keys.moved() && game.fortress_keys.copies());
@@ -687,15 +688,15 @@ mod tests {
     #[test]
     fn skip_all_turns_on_every_cutscene_setting() {
         let settings = Settings::from([
-            (SKIP_ALL.into(), true.into()),
-            (SKIP_INTRO.into(), false.into()),
+            (Setting::Skip(Skip::All), true.into()),
+            (Setting::Skip(Skip::Intro), false.into()),
         ]);
         let skips = NewGame::from_settings(&settings, &[]).unwrap().skips;
         assert!(skips.intro && skips.saria && skips.owl && skips.great_deku);
         assert_eq!(skips.areas.len(), AREAS.len());
-        let one = Settings::from([(skip_id("kokiri"), true.into())]);
+        let one = Settings::from([(Setting::Skip(Skip::Kokiri), true.into())]);
         let skips = NewGame::from_settings(&one, &[]).unwrap().skips;
-        assert_eq!(skips.areas, ["kokiri"].into());
+        assert_eq!(skips.areas, [Skip::Kokiri].into());
         assert!(!skips.owl);
     }
 }

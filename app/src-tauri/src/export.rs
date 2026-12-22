@@ -94,13 +94,13 @@ pub(crate) fn share_without_seed(code: String) -> Res<String> {
 #[cfg(test)]
 mod tests {
     use zootr::generate::Extras;
-    use zootr::settings::Settings;
+    use zootr::settings::{Setting, Settings};
 
     use super::*;
 
     #[test]
     fn a_share_string_loses_only_its_seed() {
-        let settings = Settings::from([("chests".into(), true.into())]);
+        let settings = Settings::from([(Setting::Chests, true.into())]);
         let code = share::encode(77, &settings, &Extras::default());
         let bare = share_without_seed(code).unwrap();
         let shared = share::decode(&bare).unwrap();

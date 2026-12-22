@@ -268,6 +268,7 @@ mod tests {
     use crate::checks;
     use crate::known::map;
     use crate::rules::vocab::{Beat, Deed, Event, Item};
+    use crate::settings::Setting;
 
     #[test]
     fn a_room_flag_is_held_once_its_room_is_reached() {
@@ -488,7 +489,7 @@ mod tests {
         let mut have = crate::fill::everything(&crate::fill::start(&new_game), pool);
         have.items.remove(requiem);
         // The archery is a gift, dealt only with the gifts shuffled.
-        let gifts = super::super::tests::world(&romfs, &[crate::settings::NPC_GIFTS]);
+        let gifts = super::super::tests::world(&romfs, &[Setting::NpcGifts.word()]);
         let opens = |have: &Have| {
             let kept = |s: &Source| s.item != card && s.item != requiem;
             let from = [world.start()];
@@ -544,7 +545,7 @@ mod tests {
             })
         };
         assert!(!gets(&[]), "only from the fortress's side");
-        assert!(gets(&[crate::settings::TRICK_REVERSE_MIRAGE_DESERT]));
+        assert!(gets(&[Setting::TrickReverseMirageDesert.word()]));
     }
 
     /// Blue Fire Arrows: with every bottle gone, ice arrows thaw King Zora
@@ -558,9 +559,9 @@ mod tests {
         };
         const KING_ZORA: u64 = Check::ZDKingZoraThawed.hash();
         const SHELF: u64 = Check::ZDShopItem1.hash();
-        let game = |arrows: &[&str]| crate::settings::NewGame {
+        let game = |arrows: &[Setting]| crate::settings::NewGame {
             shop_slots: Some(crate::settings::ShopSlots::Eight),
-            on: (arrows.iter().chain(&[crate::settings::NPC_GIFTS]))
+            on: (arrows.iter().chain(&[Setting::NpcGifts]))
                 .map(|s| s.to_string())
                 .collect(),
             ..Default::default()
@@ -572,7 +573,7 @@ mod tests {
         let held = crate::fill::everything(&crate::fill::start(&game(&[])), pool);
         // The checks an adult in the frozen domain gets holding everything
         // but the bottles and Morpha's defeat, unless told he has them.
-        let gets = |arrows: &[&str], bottles: bool, thawed: bool| -> BTreeSet<u64> {
+        let gets = |arrows: &[Setting], bottles: bool, thawed: bool| -> BTreeSet<u64> {
             let left =
                 |i: &str| (thawed || i != morpha) && (bottles || !crate::bottles::is_bottle(i));
             let mut have = held.clone();
@@ -596,7 +597,7 @@ mod tests {
             });
             got.map(|l| l.hash).collect()
         };
-        let arrows = [crate::settings::BLUE_FIRE_ARROWS];
+        let arrows = [Setting::BlueFireArrows];
         let (off, on) = (gets(&[], false, false), gets(&arrows, false, false));
         let bottle = gets(&[], true, false);
         assert!(!off.contains(&KING_ZORA), "off is vanilla");
@@ -622,7 +623,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let world = super::super::tests::world(&romfs, &[crate::settings::BOSS_RUSH_CHESTS]);
+        let world = super::super::tests::world(&romfs, &[Setting::BossRushChests.word()]);
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);

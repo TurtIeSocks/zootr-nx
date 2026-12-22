@@ -34,7 +34,7 @@ use crate::generate::{self, Extras};
 use crate::names::slug;
 use crate::play::Input;
 use crate::rules::vocab::Item;
-use crate::settings::{self, NewGame, Settings};
+use crate::settings::{NewGame, Setting, Settings};
 use crate::{checks, narrowing, starting};
 
 /// What a gauntlet runs, and how it fails.
@@ -81,20 +81,20 @@ pub fn settings() -> Result<Settings> {
         .filter(|&item| item != Item::Slingshot)
         .collect();
     let start = serde_json::to_value(starting::Start::of(&start))?;
-    s.insert(starting::SETTING.into(), start);
-    s.insert(settings::KEYS.into(), "singles".into());
-    s.insert(settings::ICE_TRAPS.into(), "some".into());
+    s.set(Setting::StartInventory, start);
+    s.set(Setting::Keys, "singles");
+    s.set(Setting::IceTraps, "some");
     for id in [
         // Keys one by one take the place of the key chests' rupees.
-        settings::CHESTS,
-        settings::PROGRESSIVE,
-        settings::LOOSE_ITEMS,
-        settings::SHUFFLE_MASKS,
-        settings::TRADE_CHAIN,
-        settings::RUNNING_RACE,
-        settings::MASTER_SWORD,
+        Setting::Chests,
+        Setting::ProgressiveItems,
+        Setting::LooseItems,
+        Setting::ShuffleMasks,
+        Setting::TradeChain,
+        Setting::RunningRace,
+        Setting::MasterSwordShuffle,
     ] {
-        s.insert(id.into(), true.into());
+        s.set(id, true);
     }
     Ok(s)
 }

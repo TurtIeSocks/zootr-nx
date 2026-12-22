@@ -592,6 +592,7 @@ mod tests {
     use super::*;
     use crate::config::tests::target;
     use crate::config::{Config, Draft};
+    use crate::settings::Setting;
 
     #[test]
     fn a_run_round_trips_and_keeps_a_field_it_doesnt_know() {
@@ -633,7 +634,7 @@ mod tests {
             .id
             .clone();
         let settings = Draft {
-            settings: crate::settings::Settings::from([("chests".into(), true.into())]),
+            settings: crate::settings::Settings::from([(Setting::Chests, true.into())]),
             ..Default::default()
         };
         runs.save_draft(&id, settings.clone()).unwrap();
@@ -748,7 +749,8 @@ mod tests {
                 file.exists() || file != Path::new("/fake/gone.apznx"),
                 "no file"
             );
-            Ok([("slot".to_owned(), file.to_str().unwrap().into())].into())
+            let stem = file.file_stem().unwrap().to_str().unwrap();
+            Ok([(Setting::BridgeGoal, stem.into())].into())
         };
         let swap = |runs: &mut Runs, file: &str| {
             runs.update_with(
@@ -792,7 +794,8 @@ mod tests {
                 file: "/fake/new.apznx".into()
             }
         );
-        assert_eq!(run.draft.settings["slot"], "/fake/new.apznx");
+        let read = run.draft.settings.get(Setting::BridgeGoal);
+        assert_eq!(read, Some(&"new".into()));
         assert!(run.draft.place.is_empty() && run.draft.exclude.is_empty());
         assert_eq!(run.draft.colors.len(), 1);
         // Once it has started the file is locked, and nothing else changes.

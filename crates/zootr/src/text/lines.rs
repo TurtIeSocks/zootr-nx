@@ -248,7 +248,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::{Name, actor, field, flag, item, scene};
     use crate::scrubs::{self, SCRUBS};
-    use crate::settings::NewGame;
+    use crate::settings::{NewGame, Setting};
 
     fn hammer_at_kokiri() -> HashMap<u64, Drop> {
         HashMap::from([(SCRUBS[0].hash(), Drop::from(item::HAMMER.to_string()))])
@@ -379,7 +379,7 @@ mod tests {
             .find(|g| g.giver == "Carpet merchant");
         let drops = HashMap::from([(carpet.unwrap().hash(), Drop::from(item::HAMMER.to_string()))]);
         let new_game = NewGame {
-            on: [crate::settings::MERCHANTS.into()].into(),
+            on: [Setting::Merchants.word().into()].into(),
             ..Default::default()
         };
         crate::generate::write_mod(

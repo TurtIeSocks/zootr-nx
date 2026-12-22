@@ -5,6 +5,7 @@ use anyhow::Context as _;
 use oot_api::Check;
 
 use super::*;
+use crate::settings::Setting;
 
 #[test]
 fn key_chests_are_checks_and_hold_no_key_only_when_keys_start() {
@@ -216,7 +217,7 @@ fn fortress_keysanity_writes_its_copy_and_deals_one_for_every_thief() {
     };
     let dir = scratch::dir("fortress-singles");
     let settings = crate::settings::favorites::randomizer_and(Settings::from([(
-        crate::settings::FORTRESS_KEYS.into(),
+        Setting::FortressKeys,
         "singles".into(),
     )]));
     let new_game = NewGame::from_settings(&settings, &[]).unwrap();
@@ -250,8 +251,8 @@ fn the_fortress_deals_a_thief_and_a_key_for_each_jailed_cell() {
     ] {
         let dir = scratch::dir(&format!("fortress-{mode}-{keys}"));
         let settings = crate::settings::favorites::randomizer_and(Settings::from([
-            (crate::settings::FORTRESS_KEYS.into(), keys.into()),
-            (crate::settings::GERUDO_FORTRESS.into(), mode.into()),
+            (Setting::FortressKeys, keys.into()),
+            (Setting::GerudoFortress, mode.into()),
         ]));
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
@@ -290,13 +291,10 @@ fn maps_and_compasses_deal_their_copies_where_the_pick_says_and_name_them() {
         let dir = scratch::dir("map-copies");
         let settings = crate::settings::favorites::randomizer_and(Settings::from([
             (
-                crate::settings::MAPS_COMPASSES.into(),
+                Setting::MapsCompasses,
                 crate::settings::choice_id(pick).into(),
             ),
-            (
-                crate::settings::LOGIC.into(),
-                crate::settings::choice_id(logic).into(),
-            ),
+            (Setting::Logic, crate::settings::choice_id(logic).into()),
         ]));
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent())
@@ -364,8 +362,8 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
     let dir = scratch::dir("pot-compass");
     let anywhere = crate::settings::choice_id(crate::settings::MapsCompasses::Anywhere);
     let settings = crate::settings::favorites::randomizer_and(Settings::from([
-        (crate::settings::MAPS_COMPASSES.into(), anywhere.into()),
-        (crate::settings::POTS.into(), true.into()),
+        (Setting::MapsCompasses, anywhere.into()),
+        (Setting::Pots, true.into()),
     ]));
     let new_game = NewGame::from_settings(&settings, &[]).unwrap();
     let copies = crate::map_copies::sets().into_iter().map(|(c, _)| c);

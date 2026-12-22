@@ -12,7 +12,7 @@ use crate::known::{Name, actor, flag, flow, item, map};
 use crate::map_copies;
 use crate::rng::Rng;
 use crate::rules::{Ctx, Need};
-use crate::settings::{BossKeys, DungeonKeys, FortressKeys, KEYS};
+use crate::settings::{BossKeys, DungeonKeys, FortressKeys, Id, Setting};
 use crate::{key_rooms, key_tints};
 
 pub mod doors;
@@ -249,12 +249,10 @@ pub(crate) fn smalls(n: usize, count: u32, ctx: &Ctx) -> Option<Need> {
     let ask = |keys| match keys {
         DungeonKeys::Vanilla => in_chests(n, count, ctx),
         DungeonKeys::Rings => rings_of(n, 1),
-        DungeonKeys::Mixed => {
-            (ctx.each_open(&crate::settings::part(KEYS, n), mode)).unwrap_or_else(own)
-        }
+        DungeonKeys::Mixed => (ctx.each_open(Id::Part(Setting::Keys, n), mode)).unwrap_or_else(own),
         _ => rings_of(n, count),
     };
-    Some(ctx.each_open(KEYS, ask).unwrap_or_else(own))
+    Some(ctx.each_open(Setting::Keys, ask).unwrap_or_else(own))
 }
 
 /// `count` of dungeon `n`'s keys left in their chests, less any a door
@@ -262,7 +260,7 @@ pub(crate) fn smalls(n: usize, count: u32, ctx: &Ctx) -> Option<Need> {
 /// ([`doors::opened`]), and a player's choice where the toggle is open.
 fn in_chests(n: usize, count: u32, ctx: &Ctx) -> Need {
     let saved = rings_of(n, count - doors::spent(n));
-    match (doors::spent(n), ctx.setting(crate::settings::CHESTS)) {
+    match (doors::spent(n), ctx.setting(Setting::Chests)) {
         (0, _) | (_, Need::Never) => rings_of(n, count),
         (_, Need::Always) => saved,
         (_, open) => Need::Any(vec![Need::All(vec![open, saved]), rings_of(n, count)]),
@@ -646,7 +644,7 @@ mod tests {
         let n = dungeon_of(&forest.file).unwrap();
         let ctx = |keys, open: &[&str]| Ctx {
             keys: KeyModes::fixed(keys),
-            open: open.iter().map(|o| value_word(KEYS, o)).collect(),
+            open: open.iter().map(|o| value_word(Setting::Keys, o)).collect(),
             ..Ctx::for_checks()
         };
         let rings = ctx(DungeonKeys::Rings, &[]);
@@ -673,7 +671,7 @@ mod tests {
         let check = each.map(|keys| dungeon_need(&forest, &ctx(keys, &["rings", "singles"])));
         assert!(check.iter().all(|c| *c == check[0]));
         let ring = Need::All(vec![
-            Need::Setting(value_word(KEYS, "rings")),
+            Need::Setting(value_word(Setting::Keys, "rings")),
             rings_of(n, 1),
         ]);
         let Some(Need::Any(forms)) = &check[0] else {
@@ -748,9 +746,9 @@ mod tests {
                 keys: KeyModes::roll(keys, 7),
                 ..Ctx::for_checks()
             };
-            ctx.on.retain(|id| id != crate::settings::CHESTS);
+            ctx.on.retain(|id| id != Setting::Chests.word());
             if chests {
-                ctx.on.insert(crate::settings::CHESTS.into());
+                ctx.on.insert(Setting::Chests.word().into());
             }
             for (i, d) in DUNGEONS.iter().enumerate() {
                 let all = copies_of(i + 1);

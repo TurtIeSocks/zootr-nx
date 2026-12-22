@@ -207,7 +207,7 @@ mod tests {
     use crate::hints::Kind;
     use crate::narrowing::tests::chest;
     use crate::progress::Run;
-    use crate::settings::{self, Settings};
+    use crate::settings::{self, Setting, Settings};
 
     /// A report of `spots`, each `(hash, item)` in area `FakeArea`.
     fn report(spots: &[(u64, &str)]) -> Report {
@@ -368,12 +368,12 @@ mod tests {
         };
         let dir = scratch::dir("frozen");
         let settings = settings::favorites::randomizer_and(Settings::from([
-            ("open-forest".into(), "open".into()),
-            ("kakariko-gate".into(), true.into()),
-            ("shuffle-dungeon-entrances".into(), "on".into()),
-            (settings::SPAWNS.into(), true.into()),
-            ("hints".into(), "always".into()),
-            (settings::ICE_TRAPS.into(), "lots".into()),
+            (Setting::OpenForest, "open".into()),
+            (Setting::KakarikoGate, true.into()),
+            (Setting::ShuffleDungeonEntrances, "on".into()),
+            (Setting::ShuffleSpawns, true.into()),
+            (Setting::Hints, "always".into()),
+            (Setting::IceTraps, "lots".into()),
         ]));
         let extras = Extras::default();
         let run = Run::silent();

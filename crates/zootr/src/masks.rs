@@ -16,7 +16,7 @@ use crate::flows::Rewrites;
 use crate::flows::{self, param};
 use crate::known::{Name, actor, field, flow, item};
 use crate::rules::vocab::Item;
-use crate::settings::{NewGame, SHUFFLE_MASKS};
+use crate::settings::{NewGame, Setting};
 
 /// The eight masks, as the pool holds them.
 pub const ALL: [&Name; 8] = [
@@ -44,7 +44,7 @@ pub const ITEMS: [Item; 8] = [
 
 /// The masks `new_game` adds to the pool.
 pub fn pooled(new_game: &NewGame) -> Vec<&'static str> {
-    let on = new_game.on.contains(SHUFFLE_MASKS);
+    let on = new_game.on.contains(Setting::ShuffleMasks.word());
     ALL.iter().filter(|_| on).map(|m| m.get()).collect()
 }
 
@@ -96,7 +96,7 @@ const ON_THE_SHELF: &str = "Shop_Mask_";
 /// keeper from behind it, with masks shuffled: the shop reads sold out, as
 /// Ship's reads with its keeper gone. Returns whether any went.
 pub fn shut(root: &mut Byml, new_game: &NewGame) -> Result<bool> {
-    if !new_game.on.contains(SHUFFLE_MASKS) {
+    if !new_game.on.contains(Setting::ShuffleMasks.word()) {
         return Ok(false);
     }
     let mut went = false;
@@ -215,7 +215,7 @@ mod tests {
         let file = files.find(|rel| rel.contains(&map)).unwrap();
         let market = load_banc(&romfs, &file).unwrap();
         // How many in the market are taken out.
-        let waiting = |on: &[&str]| {
+        let waiting = |on: &[Setting]| {
             let mut root = market.root.clone();
             let mut new_game = NewGame::default();
             new_game.on.extend(on.iter().map(|s| s.to_string()));
@@ -227,7 +227,7 @@ mod tests {
             shut
         };
         assert_eq!(waiting(&[]), 0);
-        assert_eq!(waiting(&[SHUFFLE_MASKS]), ALL.len() + 1);
+        assert_eq!(waiting(&[Setting::ShuffleMasks]), ALL.len() + 1);
     }
 
     #[test]
@@ -264,12 +264,12 @@ mod tests {
 
     #[test]
     fn mask_quest_done_takes_the_masks_out_of_the_pool() {
-        let settings = |ids: &[&str]| {
-            crate::settings::Settings::from_iter(ids.iter().map(|i| ((*i).into(), true.into())))
+        let settings = |ids: &[Setting]| {
+            crate::settings::Settings::from_iter(ids.iter().map(|&i| (i, true.into())))
         };
-        let done = crate::presets::MASK_QUEST_DONE;
+        let done = Setting::MaskQuestDone;
         // The masks a seed's pool is left with.
-        let left = |ids: &[&str]| {
+        let left = |ids: &[Setting]| {
             let game = NewGame::from_settings(&settings(ids), &[]).unwrap();
             let (added, owned) = (pooled(&game), game.start.owned());
             let added = crate::starter_bags::less_owned(added, owned, |i| i).0;
@@ -277,15 +277,15 @@ mod tests {
         };
         assert_eq!(left(&[]), (0, false));
         assert_eq!(left(&[done]), (0, true), "he keeps them in a vanilla shop");
-        assert_eq!(left(&[SHUFFLE_MASKS]), (8, true));
-        assert_eq!(left(&[SHUFFLE_MASKS, done]), (0, true));
+        assert_eq!(left(&[Setting::ShuffleMasks]), (8, true));
+        assert_eq!(left(&[Setting::ShuffleMasks, done]), (0, true));
     }
 
     #[test]
     fn only_the_setting_pools_the_masks() {
         let mut new_game = NewGame::default();
         assert!(pooled(&new_game).is_empty());
-        new_game.on.insert(SHUFFLE_MASKS.into());
+        new_game.on.insert(Setting::ShuffleMasks.word().into());
         assert_eq!(pooled(&new_game).len(), 8);
     }
 

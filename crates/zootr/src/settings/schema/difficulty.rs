@@ -17,25 +17,25 @@ pub(super) fn difficulty_defs() -> Vec<SettingDef> {
     };
     vec![
         experimental(toggle(
-            ONE_HIT_KO,
+            Setting::OneHitKo,
             place::DIFFICULTY,
             "One-Hit KO",
             "Any health Link loses is all of it, so a fall, deep water he can't swim in, heat and every other hazard kill too. A fairy in a bottle still saves him",
         )),
         percent(
-            DAMAGE_MULTIPLIER,
+            Setting::DamageMultiplier,
             "Damage to Link %",
             "How hard enemies and traps hit Link. 50 is half, 200 is twice. A hit rounds down to a quarter heart, so below 100 the lightest do nothing and below 200 some stay the same. Falls and heat always do",
             (50, 1600, 25),
         ),
         percent(
-            ENEMY_HEALTH,
+            Setting::EnemyHealth,
             "Enemy Health %",
             "How much health enemies have, mini-bosses and Gold Skulltulas included. 50 is half, 200 is twice. Dungeon bosses keep theirs, and Dark Link always has as much as Link",
             (25, 1000, 25),
         ),
         percent(
-            ENEMY_SPEED,
+            Setting::EnemySpeed,
             "Enemy Speed %",
             "How fast enemies move, and for a few, how soon they attack again. 50 is half, 200 is twice. Dungeon bosses keep their pace",
             (25, 300, 25),
@@ -52,10 +52,15 @@ mod tests {
         let defs: Vec<_> = (schema().into_iter())
             .filter(|d| d.section == place::DIFFICULTY.section)
             .collect();
-        let ids: Vec<_> = defs.iter().map(|d| d.id.as_str()).collect();
+        let ids: Vec<_> = defs.iter().map(|d| d.id).collect();
         assert_eq!(
             ids,
-            [ONE_HIT_KO, DAMAGE_MULTIPLIER, ENEMY_HEALTH, ENEMY_SPEED]
+            [
+                Setting::OneHitKo,
+                Setting::DamageMultiplier,
+                Setting::EnemyHealth,
+                Setting::EnemySpeed
+            ]
         );
         for d in &defs {
             assert!(d.experimental, "{}", d.id);
@@ -68,10 +73,10 @@ mod tests {
     #[test]
     fn each_slider_reaches_the_seed_on_its_own() {
         let settings = [
-            (ONE_HIT_KO.to_owned(), true.into()),
-            (DAMAGE_MULTIPLIER.to_owned(), 175.into()),
-            (ENEMY_HEALTH.to_owned(), 50.into()),
-            (ENEMY_SPEED.to_owned(), 125.into()),
+            (Setting::OneHitKo, true.into()),
+            (Setting::DamageMultiplier, 175.into()),
+            (Setting::EnemyHealth, 50.into()),
+            (Setting::EnemySpeed, 125.into()),
         ];
         let new_game = NewGame::from_settings(&settings.into(), &[]).unwrap();
         let want = Difficulty {

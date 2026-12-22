@@ -161,7 +161,7 @@ mod tests {
     use super::*;
     use crate::inventory::got_key;
     use crate::rules::Need;
-    use crate::settings::Settings;
+    use crate::settings::{Setting, Settings};
 
     #[test]
     fn a_live_enum_change_reads_as_the_word_the_save_holds() {
@@ -294,8 +294,8 @@ mod tests {
     #[test]
     fn with_plant_beans_a_bean_held_once_plants_every_soil() {
         let settings = Settings::from([
-            (crate::settings::BEANS.into(), "shuffled".into()),
-            (crate::settings::PLANT_BEANS.into(), true.into()),
+            (Setting::Beans, "shuffled".into()),
+            (Setting::PlantBeans, true.into()),
         ]);
         let Some(mut s) = standing(&settings, &[]) else {
             return;

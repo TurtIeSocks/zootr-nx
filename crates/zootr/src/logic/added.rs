@@ -265,7 +265,7 @@ mod tests {
     use super::*;
     use crate::logic::World;
     use crate::prices::{Part, Pricing};
-    use crate::settings::{self, NPC_GIFTS, NewGame, Settings};
+    use crate::settings::{self, NewGame, Setting, Settings};
 
     /// A check of `holder`'s, and a room rule for it that takes its kind
     /// as `takes` does.
@@ -346,7 +346,10 @@ mod tests {
         .collect();
         NewGame {
             prices: Pricing::read(&settings::schema(), &settings),
-            on: gifts.then(|| NPC_GIFTS.to_owned()).into_iter().collect(),
+            on: gifts
+                .then(|| Setting::NpcGifts.word().to_owned())
+                .into_iter()
+                .collect(),
             ..Default::default()
         }
     }

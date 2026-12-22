@@ -10,8 +10,8 @@ use super::{Call, GIFTS, frogs, granny, pedestal, said, scene_marks};
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, flow, scene};
 use crate::settings::{
-    FORTRESS_FREED, FROGS_ALL, FROGS_HEARTS, HUNDRED_TOKENS, POCKET_ANYTHING, POCKET_MEDALLION,
-    POCKET_REWARD, POCKET_STONE, REWARDS_ANYWHERE, REWARDS_ON_BOSSES, past_rauru,
+    FORTRESS_FREED, FROGS_ALL, FROGS_HEARTS, POCKET_ANYTHING, POCKET_MEDALLION, POCKET_REWARD,
+    POCKET_STONE, REWARDS_ANYWHERE, REWARDS_ON_BOSSES, Setting, past_rauru,
 };
 
 pub struct Gift {
@@ -163,7 +163,7 @@ impl Gift {
                 .any(|(own, pick)| *own == s && on.contains(*pick))
         };
         self.setting.is_none_or(|s| on.contains(s) || also(s))
-            && !(self.is_hundred_tokens() && !on.contains(HUNDRED_TOKENS))
+            && !(self.is_hundred_tokens() && !on.contains(Setting::HundredTokenReward.word()))
             && !(self.item == crate::carpenters::CARD && on.contains(FORTRESS_FREED))
     }
 
@@ -244,7 +244,6 @@ pub fn sale_price(hash: u64) -> Option<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::NPC_GIFTS;
 
     #[test]
     fn the_hundred_token_reward_needs_its_own_setting_too() {
@@ -253,14 +252,17 @@ mod tests {
             .filter(|g| g.flow == flow::GATHERING_TOKEN_GOLD)
             .collect();
         assert_eq!(house.iter().filter(|g| g.is_hundred_tokens()).count(), 1);
-        let dealt = |ids: &[&str]| {
-            let on = ids.iter().map(|&i| i.to_owned()).collect();
+        let dealt = |ids: &[Setting]| {
+            let on = ids.iter().map(|i| i.to_string()).collect();
             house.iter().filter(|g| g.dealt(&on)).count()
         };
-        assert_eq!(dealt(&[NPC_GIFTS, HUNDRED_TOKENS]), house.len());
-        assert_eq!(dealt(&[NPC_GIFTS]), house.len() - 1);
-        assert_eq!(dealt(&[HUNDRED_TOKENS]), 0);
+        assert_eq!(
+            dealt(&[Setting::NpcGifts, Setting::HundredTokenReward]),
+            house.len()
+        );
+        assert_eq!(dealt(&[Setting::NpcGifts]), house.len() - 1);
+        assert_eq!(dealt(&[Setting::HundredTokenReward]), 0);
         let defaults = crate::settings::toggles_on(&Default::default());
-        assert!(!defaults.contains(HUNDRED_TOKENS));
+        assert!(!defaults.contains(Setting::HundredTokenReward.word()));
     }
 }

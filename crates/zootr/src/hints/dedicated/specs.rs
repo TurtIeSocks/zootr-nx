@@ -4,6 +4,7 @@
 
 use super::{At, DIARY, Line, Names, Spec};
 use crate::known::{actor, flow, item, scene};
+use crate::settings::Setting;
 
 /// One of the stone bird's lines: the hour it tells at `label`, as the
 /// game's English says it, then where this seed's Sun's Song is. The hour
@@ -35,7 +36,7 @@ macro_rules! hour {
 /// its eight, and each keeps the hour as its first page.
 pub const SPECS: &[Spec] = &[
     Spec {
-        id: crate::settings::DAMPES_DIARY,
+        id: Setting::DampesDiary,
         file: DIARY,
         lines: &[Line {
             at: At::Label("Talk_02"),
@@ -45,7 +46,7 @@ pub const SPECS: &[Spec] = &[
         }],
     },
     Spec {
-        id: crate::settings::TOKEN_10,
+        id: Setting::TenTokenHint,
         file: actor::NPC_SKULL_CHILD_005,
         lines: &[Line {
             at: At::Label("Talk_00"),
@@ -55,7 +56,7 @@ pub const SPECS: &[Spec] = &[
         }],
     },
     Spec {
-        id: crate::settings::TOKEN_20,
+        id: Setting::TwentyTokenHint,
         file: actor::NPC_SKULL_CHILD_004,
         lines: &[Line {
             at: At::Label("Talk_00"),
@@ -65,7 +66,7 @@ pub const SPECS: &[Spec] = &[
         }],
     },
     Spec {
-        id: crate::settings::TOKEN_30,
+        id: Setting::ThirtyTokenHint,
         file: actor::NPC_SKULL_CHILD_003,
         lines: &[Line {
             at: At::Label("Talk_00"),
@@ -75,7 +76,7 @@ pub const SPECS: &[Spec] = &[
         }],
     },
     Spec {
-        id: crate::settings::TOKEN_40,
+        id: Setting::FortyTokenHint,
         file: actor::NPC_SKULL_CHILD_002,
         lines: &[Line {
             at: At::Label("Talk_00"),
@@ -85,7 +86,7 @@ pub const SPECS: &[Spec] = &[
         }],
     },
     Spec {
-        id: crate::settings::TOKEN_50,
+        id: Setting::FiftyTokenHint,
         file: actor::NPC_SKULL_CHILD_001,
         lines: &[Line {
             at: At::Label("Talk_00"),
@@ -95,7 +96,7 @@ pub const SPECS: &[Spec] = &[
         }],
     },
     Spec {
-        id: crate::settings::TOKEN_100,
+        id: Setting::HundredTokenHint,
         file: actor::NPC_SKULL_DAD,
         lines: &[Line {
             at: At::Label("Talk_405"),
@@ -105,7 +106,7 @@ pub const SPECS: &[Spec] = &[
         }],
     },
     Spec {
-        id: crate::settings::ALTAR,
+        id: Setting::AltarHint,
         file: scene::TIME_TEMPLE_0055,
         lines: &[
             Line {
@@ -141,7 +142,7 @@ pub const SPECS: &[Spec] = &[
         ],
     },
     Spec {
-        id: crate::settings::ZELDA_ARROWS,
+        id: Setting::ZeldaLightArrowsHint,
         file: scene::TIME_TEMPLE_0125,
         lines: &[Line {
             at: At::Subtitle("Text_014_b"),
@@ -151,7 +152,7 @@ pub const SPECS: &[Spec] = &[
         }],
     },
     Spec {
-        id: crate::settings::GANONDORF,
+        id: Setting::GanondorfHint,
         file: scene::TIME_TEMPLE_0135,
         lines: &[Line {
             at: At::Subtitle("Text_028_b"),
@@ -161,7 +162,7 @@ pub const SPECS: &[Spec] = &[
         }],
     },
     Spec {
-        id: crate::settings::OCARINA_TIME,
+        id: Setting::OcarinaOfTimeHint,
         file: scene::TIME_TEMPLE_0120,
         lines: &[Line {
             at: At::Subtitle("Text_001_b"),
@@ -171,7 +172,7 @@ pub const SPECS: &[Spec] = &[
         }],
     },
     Spec {
-        id: crate::settings::MIDO,
+        id: Setting::MidoHint,
         file: actor::NPC_KOKIRI_MIDO_CHILD,
         lines: &[Line {
             at: At::Label("Talk_00"),
@@ -183,7 +184,7 @@ pub const SPECS: &[Spec] = &[
         }],
     },
     Spec {
-        id: crate::settings::BIGGORON,
+        id: Setting::BiggoronHint,
         file: actor::NPC_GORON_BIGGORON_ADULT,
         lines: &[Line {
             at: At::Label("Talk_312"),
@@ -193,7 +194,7 @@ pub const SPECS: &[Spec] = &[
         }],
     },
     Spec {
-        id: crate::settings::MASK_SHOP,
+        id: Setting::MaskShopHint,
         file: flow::SIGNBOARD_WOOD,
         lines: &[
             Line {
@@ -211,7 +212,7 @@ pub const SPECS: &[Spec] = &[
         ],
     },
     Spec {
-        id: crate::settings::STONE_BIRD,
+        id: Setting::StoneBirdHint,
         file: flow::STONE_BIRD_STATUE,
         lines: &[
             hour!("Talk_01", "Soon it will be morning."),

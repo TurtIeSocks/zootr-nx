@@ -122,7 +122,8 @@ mod tests {
     use crate::hints::pick::tests::seeded;
     use crate::hints::{STONES, area};
     use crate::known::item;
-    use crate::settings::BARREN_HINTS;
+    use crate::settings::Setting;
+
     use std::collections::BTreeSet;
 
     fn spot(hash: u64, area: &str, item: &str) -> Spot {
@@ -283,7 +284,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (report, _dir) = seeded(&romfs, "barren-holds", &[(BARREN_HINTS, 10.into())]);
+        let (report, _dir) = seeded(&romfs, "barren-holds", &[(Setting::BarrenHints, 10.into())]);
         assert!(
             report.spots.iter().any(|s| s.hero),
             "the Way is on the spots"
@@ -319,7 +320,11 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (report, dir) = seeded(&romfs, "barren-stones", &[(BARREN_HINTS, 10.into())]);
+        let (report, dir) = seeded(
+            &romfs,
+            "barren-stones",
+            &[(Setting::BarrenHints, 10.into())],
+        );
         assert_eq!(report.stones.len(), STONES);
         let barren: Vec<_> = (report.stones.iter())
             .filter(|s| s.kind == Kind::Barren)

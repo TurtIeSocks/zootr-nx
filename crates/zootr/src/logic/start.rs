@@ -12,6 +12,7 @@ use super::{Build, Edge, Place};
 use crate::entrances::DUNGEONS;
 use crate::entrances::Spawns;
 use crate::rules::Need;
+use crate::settings::Setting;
 use crate::world::Era;
 
 /// Where a new file starts at `age`: the child forest, or adult in the
@@ -58,7 +59,7 @@ impl Build<'_> {
             .collect();
         mapped.sort_unstable_by_key(|&(i, ..)| i);
         let (mut edges, mut returns) = (Vec::new(), Vec::new());
-        if !self.ctx.on.contains(crate::settings::RETURN_TO_START) {
+        if !self.ctx.on.contains(Setting::ReturnToStart.word()) {
             return Ok((edges, returns));
         }
         for start in crate::return_start::starts(&self.ctx.spawns) {
@@ -162,7 +163,7 @@ mod tests {
     use crate::logic::tests::world;
     use crate::logic::{doorways, start_of};
     use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{NewGame, RETURN_TO_START};
+    use crate::settings::{NewGame, Setting};
 
     /// Whether `place` stands in `map`: the map itself, or one of its rooms.
     fn in_map(place: &str, map: &str) -> bool {
@@ -174,7 +175,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let world = world(&romfs, &[RETURN_TO_START]);
+        let world = world(&romfs, &[Setting::ReturnToStart.word()]);
         let refused = [map::CRUMBLING_GANON_CASTLE, map::FINAL_BATTLE_FIELD];
         for (i, (node, era)) in world.places.iter().enumerate() {
             if refused.iter().any(|m| in_map(node, m)) {
@@ -193,7 +194,13 @@ mod tests {
             return;
         };
         assert!(world(&romfs, &[]).starts.returns.is_empty());
-        assert_eq!(world(&romfs, &[RETURN_TO_START]).starts.returns.len(), 2);
+        assert_eq!(
+            world(&romfs, &[Setting::ReturnToStart.word()])
+                .starts
+                .returns
+                .len(),
+            2
+        );
     }
 
     /// Every start a spawn can roll lands in a place of its own map, at its
@@ -250,7 +257,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let world = world(&romfs, &[RETURN_TO_START]);
+        let world = world(&romfs, &[Setting::ReturnToStart.word()]);
         for d in &DUNGEONS {
             let ours = |p: usize| in_map(&world.places[p].0, d.node);
             // The warp from a boss's room is to the dungeon whose door led

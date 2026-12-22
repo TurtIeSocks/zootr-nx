@@ -7,7 +7,8 @@
 
 use super::*;
 use crate::carpenters;
-use crate::settings::MET_ZELDA;
+use crate::settings::Setting;
+
 use later::models;
 
 /// The checks a new game with `on` gives in its opening.
@@ -22,11 +23,12 @@ pub fn pocket(on: &BTreeSet<String>) -> BTreeSet<u64> {
 /// The checks a new game with `on` pins to their own item, by hash: the
 /// story items its settings start Link with, so the pool holds no second.
 pub fn pinned(on: &BTreeSet<String>) -> Vec<(u64, &'static str)> {
-    let pin = |flow: &Name, setting: &str| {
+    let pin = |flow: &Name, setting: Setting| {
         let gift = GIFTS.iter().find(|g| g.flow == flow)?;
-        on.contains(setting).then(|| (gift.hash(), gift.item.get()))
+        on.contains(setting.word())
+            .then(|| (gift.hash(), gift.item.get()))
     };
-    pin(ZELDA, MET_ZELDA).into_iter().collect()
+    pin(ZELDA, Setting::MetZelda).into_iter().collect()
 }
 
 /// The scenes of Zelda's letter, Impa's lullaby, Malon's Weird Egg and the
@@ -42,7 +44,7 @@ impl Gift {
     /// play (Impa's holds the lullaby with Songs off). Malon's only when
     /// dealt, as Met Zelda leaves no need for the egg.
     pub(super) fn pocket(&self, on: &BTreeSet<String>) -> bool {
-        let met = on.contains(MET_ZELDA);
+        let met = on.contains(Setting::MetZelda.word());
         if matches!(self.how, How::Opening) {
             return self.dealt(on);
         }
@@ -134,14 +136,24 @@ mod tests {
 
     #[test]
     fn met_zelda_pockets_her_letter_impa_and_the_dealt_malon() {
-        let met = pocket(&on(&[MET_ZELDA]));
+        let met = pocket(&on(&[Setting::MetZelda.word()]));
         assert_eq!(met, [ZELDA, IMPA].map(hash_of).into());
-        let dealt = pocket(&on(&[MET_ZELDA, NPC_GIFTS, SONGS]));
+        let dealt = pocket(&on(&[
+            Setting::MetZelda.word(),
+            Setting::NpcGifts.word(),
+            Setting::Songs.word(),
+        ]));
         let all = [ZELDA, IMPA, MALON].map(hash_of).into();
         assert_eq!(dealt, all);
-        assert_eq!(pocket(&on(&[NPC_GIFTS, SONGS])), BTreeSet::new());
+        assert_eq!(
+            pocket(&on(&[Setting::NpcGifts.word(), Setting::Songs.word()])),
+            BTreeSet::new()
+        );
         let letter = item::ZELDA_LETTER.get();
-        assert_eq!(pinned(&on(&[MET_ZELDA])), [(hash_of(ZELDA), letter)]);
+        assert_eq!(
+            pinned(&on(&[Setting::MetZelda.word()])),
+            [(hash_of(ZELDA), letter)]
+        );
     }
 
     #[test]
@@ -149,9 +161,9 @@ mod tests {
         let card = GIFTS.iter().find(|g| g.flow == CARD).unwrap();
         let freed = on(&[FORTRESS_FREED]);
         assert_eq!(pocket(&freed), [card.hash()].into());
-        let shuffled = on(&[FORTRESS_FREED, NPC_GIFTS]);
+        let shuffled = on(&[FORTRESS_FREED, Setting::NpcGifts.word()]);
         assert!(pocket(&shuffled).is_empty() && !card.dealt(&shuffled));
-        let fast = on(&[crate::settings::FORTRESS_FAST, NPC_GIFTS]);
+        let fast = on(&[crate::settings::FORTRESS_FAST, Setting::NpcGifts.word()]);
         assert!(pocket(&fast).is_empty() && card.dealt(&fast));
     }
 
@@ -277,7 +289,11 @@ mod tests {
         ]
         .into();
         let mut rewrites = Rewrites::default();
-        let on = on(&[MET_ZELDA, NPC_GIFTS, SONGS]);
+        let on = on(&[
+            Setting::MetZelda.word(),
+            Setting::NpcGifts.word(),
+            Setting::Songs.word(),
+        ]);
         let lines = crate::progressive::Lines::default();
         give_all(
             &romfs,
@@ -297,7 +313,7 @@ mod tests {
         // With Songs off, Impa's check grants its own lullaby.
         let mut rewrites = Rewrites::default();
         let drops = [(hash_of(ZELDA), Drop::from(item::ZELDA_LETTER.to_string()))].into();
-        let met = [MET_ZELDA.to_owned()].into();
+        let met = [Setting::MetZelda.word().to_owned()].into();
         give_all(
             &romfs,
             &all,

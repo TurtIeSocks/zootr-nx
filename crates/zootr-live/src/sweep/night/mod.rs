@@ -29,7 +29,7 @@ use crate::play::{Input, Start, boot};
 use crate::progress::Run;
 use crate::rules::vocab::Item;
 use crate::savefile;
-use crate::settings::{self, Settings};
+use crate::settings::{self, Setting, Settings, Skip};
 use crate::starting;
 
 mod known;
@@ -65,11 +65,11 @@ pub(super) const RESULTS: &str = "results.jsonl";
 /// What every round's seed has: the test seed rules, and no enemies in
 /// the harness's way.
 pub const BASE: [&str; 5] = [
-    settings::SKIP_ALL,
+    Setting::Skip(Skip::All).word(),
     "enemies=none",
     "open-forest=open",
-    "open-forest-adult",
-    "kakariko-gate",
+    Setting::OpenForestAdult.word(),
+    Setting::KakarikoGate.word(),
 ];
 
 /// What every round's seed starts with, by the test seed rules.
@@ -87,37 +87,40 @@ pub const MIXES: [(&str, &[&str]); 5] = [
     (
         "songs and gifts",
         &[
-            settings::SONGS,
-            settings::NPC_GIFTS,
+            Setting::Songs.word(),
+            Setting::NpcGifts.word(),
             settings::REWARDS_ANYWHERE,
         ],
     ),
-    ("scrubs and shops", &[SCRUBS_ALL, settings::SHOPS]),
+    (
+        "scrubs and shops",
+        &[SCRUBS_ALL, Setting::Shopsanity.word()],
+    ),
     (
         "everything",
         &[
-            settings::SONGS,
+            Setting::Songs.word(),
             settings::FROGS_ALL,
-            settings::NPC_GIFTS,
+            Setting::NpcGifts.word(),
             settings::REWARDS_ANYWHERE,
             SCRUBS_ALL,
-            settings::SHOPS,
+            Setting::Shopsanity.word(),
             "maps-compasses=anywhere",
-            settings::FREESTANDING,
-            settings::SKULLTULAS,
-            settings::BOSS_HEARTS,
-            settings::POTS,
-            settings::CRATES,
-            settings::ROCKS,
-            settings::GRASS,
-            settings::BUSHES,
-            settings::TREES,
-            settings::HIVES,
-            settings::COWS,
-            settings::SIGNS,
-            settings::MERCHANTS,
+            Setting::Freestanding.word(),
+            Setting::GoldSkulltulas.word(),
+            Setting::BossHearts.word(),
+            Setting::Pots.word(),
+            Setting::Crates.word(),
+            Setting::Rocks.word(),
+            Setting::Grass.word(),
+            Setting::Bushes.word(),
+            Setting::Trees.word(),
+            Setting::Hives.word(),
+            Setting::Cows.word(),
+            Setting::Signs.word(),
+            Setting::Merchants.word(),
             settings::BEANS_SHUFFLED,
-            settings::PLANT_BEANS,
+            Setting::PlantBeans.word(),
             "keys=start",
             "fortress-keys=start",
         ],
@@ -134,14 +137,14 @@ const SCRUBS_ALL: &str = "scrubs=all";
 /// choice, as `--setting` takes it.
 pub fn mix(i: usize) -> (&'static str, Settings) {
     let (name, extra) = MIXES[i % MIXES.len()];
-    let set = |entry: &&str| match entry.split_once('=') {
-        Some((id, value)) => (id.into(), value.into()),
-        None => (entry.to_string(), true.into()),
+    let set = |entry: &&'static str| match entry.split_once('=') {
+        Some((id, value)) => (id, value.into()),
+        None => (*entry, true.into()),
     };
-    let mut settings: Settings = BASE.iter().chain(extra).map(set).collect();
+    let mut settings = Settings::spelled(BASE.iter().chain(extra).map(set));
     let start = starting::Start::of(&START);
     let start = serde_json::to_value(start).expect("a map");
-    settings.insert(starting::SETTING.into(), start);
+    settings.set(Setting::StartInventory, start);
     (name, settings)
 }
 
@@ -750,8 +753,8 @@ mod tests {
             harness: false,
         };
         let (_, mut wide) = mix(pinned("everything").unwrap());
-        wide.insert("chests".into(), true.into());
-        wide.insert("keys".into(), "singles".into());
+        wide.set(Setting::Chests, true);
+        wide.set(Setting::Keys, "singles");
         let places = dev::places(&romfs).unwrap();
         let h = crate::patch::Hook::of(Release::of(romfs.root()));
         let code = h.pchtxt(&h.code_patches().unwrap());
@@ -793,10 +796,11 @@ mod tests {
         for i in 0..MIXES.len() {
             let (_, s) = mix(i);
             let ids = BASE.iter().map(|e| e.split('=').next().unwrap());
-            assert!(ids.into_iter().all(|id| s.contains_key(id)), "mix {i}");
+            let mut ids = ids.map(|id| Setting::from_word(id).unwrap());
+            assert!(ids.all(|id| s.has(id)), "mix {i}");
         }
         assert_eq!(mix(0).0, mix(MIXES.len()).0, "the mixes go round");
-        assert_eq!(mix(3).1[settings::SCRUBS], "all");
+        assert_eq!(mix(3).1.get(Setting::Scrubs), Some(&"all".into()));
         assert_eq!(pinned("everything").unwrap(), 3);
         assert!(pinned("nothing").is_err());
     }

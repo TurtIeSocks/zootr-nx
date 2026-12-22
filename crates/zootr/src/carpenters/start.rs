@@ -115,7 +115,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::flow;
-    use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, NPC_GIFTS};
+    use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, Setting};
 
     fn load() -> Option<GameData> {
         dev_dump().map(|romfs| GameData::load(&romfs).unwrap())
@@ -164,7 +164,7 @@ mod tests {
         assert!(moved(&[]).is_empty() && moved(&[FORTRESS_FAST]).is_empty());
         let cleared = [steps::named(CLEARED)];
         assert_eq!(moved(&[FORTRESS_FREED]), cleared);
-        assert!(moved(&[FORTRESS_FREED, NPC_GIFTS]).is_empty());
+        assert!(moved(&[FORTRESS_FREED, Setting::NpcGifts.word()]).is_empty());
     }
 
     /// Each door Bool is its own, found by its shutter, and they're the

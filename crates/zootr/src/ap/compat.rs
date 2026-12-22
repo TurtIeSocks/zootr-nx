@@ -132,7 +132,7 @@ fn settings() -> BTreeMap<String, Value> {
     };
     (OPTIONS.iter())
         .filter_map(|id| defs.iter().find(|d| d.id == *id))
-        .map(|d| (d.id.clone(), values(&d.kind)))
+        .map(|d| (d.id.to_string(), values(&d.kind)))
         .collect()
 }
 

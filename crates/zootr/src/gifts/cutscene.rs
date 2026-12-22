@@ -123,6 +123,7 @@ mod tests {
     use super::*;
     use crate::gifts::tests::*;
     use crate::known::{field, flag, flow, item, scene};
+    use crate::settings::{Setting, Skip};
     use oot_api::GetStoneOfFire;
 
     #[test]
@@ -214,7 +215,7 @@ mod tests {
         };
         let all = Flows::shared(&romfs).unwrap();
         let cut_songs = GIFTS.iter().filter(|g| matches!(g.how, How::Cut { .. }));
-        for gift in cut_songs.filter(|g| g.setting == Some(SONGS)) {
+        for gift in cut_songs.filter(|g| g.setting == Some(Setting::Songs.word())) {
             let mut flow = flows::load(&romfs, gift.flow).unwrap().unwrap();
             cut(&mut flow, &all, gift.item, "Item_A", None).unwrap();
             let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
@@ -236,7 +237,7 @@ mod tests {
     const BRACELET: &Name = item::GAUNTLET_GORON;
 
     fn darunia_asks_for_the_tune_then_gives_the_bracelet_and_opens_dodongos(
-        skips: &crate::cutscenes::Skips,
+        skips: &crate::settings::Skips,
         item: &str,
         dealt: Option<(&Name, &Name)>,
     ) {
@@ -305,8 +306,8 @@ mod tests {
 
     #[test]
     fn darunias_dance_is_cut_with_only_goron_city_skipped_and_his_gift_dealt() {
-        let mut skips = crate::cutscenes::Skips::default();
-        skips.areas.insert("goron");
+        let mut skips = crate::settings::Skips::default();
+        skips.areas.insert(Skip::Goron);
         darunia_asks_for_the_tune_then_gives_the_bracelet_and_opens_dodongos(
             &skips,
             item::BOTTLE,
@@ -320,7 +321,7 @@ mod tests {
             return;
         };
         let mut skips = skip_all();
-        skips.areas.remove("goron");
+        skips.areas.remove(&Skip::Goron);
         let (rewrites, _) = seed(&romfs, &skips, None);
         // Other areas' skips write the flow, and it still plays both scenes
         // and grants nothing itself.

@@ -9,6 +9,7 @@
 
 use super::*;
 use crate::flows::Model;
+use crate::settings::Setting;
 use later::models;
 
 /// The Door of Time's flow, whose first pull grants the sword.
@@ -186,7 +187,7 @@ pub(super) fn swords(romfs: &Romfs, rewrites: &mut Rewrites, rules: Rules) -> Re
     if !rules.randomized {
         return Ok(());
     }
-    let master = rules.on.contains(MASTER_SWORD);
+    let master = rules.on.contains(Setting::MasterSwordShuffle.word());
     let held = held(romfs)?;
     flows::edit(romfs, rewrites, GEAR, |f| {
         swordless(f, &held, KOKIRI)?;
@@ -248,17 +249,21 @@ mod tests {
 
     #[test]
     fn the_pedestal_is_dealt_with_the_setting_and_marks_itself() {
-        assert!(pedestal().dealt(&on(&[MASTER_SWORD])));
+        assert!(pedestal().dealt(&on(&[Setting::MasterSwordShuffle.word()])));
         assert!(!pedestal().dealt(&on(&[DOOR_OPEN])));
         assert_eq!(pedestal().found().as_deref(), Some(GOT));
         assert_eq!(flag(&on(&[])), None);
-        assert_eq!(flag(&on(&[MASTER_SWORD])).as_deref(), Some(GOT));
+        assert_eq!(
+            flag(&on(&[Setting::MasterSwordShuffle.word()])).as_deref(),
+            Some(GOT)
+        );
         assert_eq!(flag(&on(&[DOOR_OPEN])).as_deref(), Some(GOT));
     }
 
     #[test]
     fn the_door_closed_draw_gives_the_dealt_item_with_a_window() {
-        let Some(rewrites) = given(&[MASTER_SWORD], Some(item::HOOKSHOT)) else {
+        let Some(rewrites) = given(&[Setting::MasterSwordShuffle.word()], Some(item::HOOKSHOT))
+        else {
             return;
         };
         let flow = written(&rewrites, FLOW);
@@ -274,7 +279,10 @@ mod tests {
 
     #[test]
     fn the_open_door_swap_gives_it_once_and_never_the_opening() {
-        let Some(child) = given(&[MASTER_SWORD, DOOR_OPEN], Some(item::HOOKSHOT)) else {
+        let Some(child) = given(
+            &[Setting::MasterSwordShuffle.word(), DOOR_OPEN],
+            Some(item::HOOKSHOT),
+        ) else {
             return;
         };
         let swap = flows::render(&written(&child, SWAP));
@@ -291,7 +299,7 @@ mod tests {
 
     #[test]
     fn only_the_shuffle_asks_the_pouch_before_equipping_the_sword() {
-        let Some(on) = given(&[MASTER_SWORD, DOOR_OPEN], None) else {
+        let Some(on) = given(&[Setting::MasterSwordShuffle.word(), DOOR_OPEN], None) else {
             return;
         };
         let gear = flows::render(&written(&on, GEAR));

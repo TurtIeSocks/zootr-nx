@@ -148,7 +148,7 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
-            crate::gifts::Rules::usual(&[NPC_GIFTS.to_string()].into()),
+            crate::gifts::Rules::usual(&[Setting::NpcGifts.to_string()].into()),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
@@ -223,8 +223,8 @@ mod tests {
 
     #[test]
     fn the_shopkeepers_bool_comes_with_npc_gifts() {
-        let on = |s: &[&str]| s.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
-        assert!(flags(&on(&[NPC_GIFTS])).contains(&GIVEN.to_string()));
+        let on = |s: &[Setting]| s.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
+        assert!(flags(&on(&[Setting::NpcGifts])).contains(&GIVEN.to_string()));
         assert!(!flags(&on(&[])).contains(&GIVEN.to_string()));
     }
 }

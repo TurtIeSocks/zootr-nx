@@ -57,7 +57,7 @@ mod tests {
     #[test]
     fn an_open_bridge_writes_only_the_played_flag() {
         needs_names!();
-        let open = Settings::from([(BRIDGE.into(), "open".into())]);
+        let open = Settings::from([(Setting::RainbowBridge, "open".into())]);
         let (game, added) = added(&open);
         let played = played_set(crate::known::field::GANON_CASTLE_ADULT_FIELD_RAINBOW);
         assert_eq!(added, [played]);
@@ -74,7 +74,7 @@ mod tests {
     #[test]
     fn trials_done_write_only_the_barrier_state() {
         needs_names!();
-        let done = Settings::from([(TRIALS.into(), "done".into())]);
+        let done = Settings::from([(Setting::GanonsTrials, "done".into())]);
         let (game, added) = added(&done);
         let field = crate::known::field::INSIDE_GANON_CASTLE_DUNGEON_BARRIER_COUNT;
         assert!(added.contains(&format!("{field}=0")));

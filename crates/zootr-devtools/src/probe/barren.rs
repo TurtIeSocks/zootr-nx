@@ -9,17 +9,18 @@ use crate::hints::{area, barren};
 use crate::map::pins;
 use crate::map::regions::Regions;
 use crate::names::Names;
+use crate::settings::{NewGame, Settings};
 
 /// First every check's area, then each seed's tallies.
 pub(super) fn barren(
     romfs: &Romfs,
     seeds: u64,
-    mut base: crate::settings::Settings,
+    mut base: Settings,
     settings: &[(String, serde_json::Value)],
 ) -> Result<()> {
     coverage(romfs)?;
-    base.extend(settings.iter().cloned());
-    let new_game = crate::settings::NewGame::from_settings(&base, &[])?;
+    base.lay(Settings::spelled(settings.iter().cloned()));
+    let new_game = NewGame::from_settings(&base, &[])?;
     let checks = crate::checks::dealt(romfs, &new_game)?;
     let names = Names::load(romfs, checks.iter().map(|c| c.item.as_str()))?;
     for seed in 1..=seeds {

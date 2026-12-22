@@ -186,6 +186,7 @@ mod tests {
 
     use super::*;
     use crate::known::{flag, flow};
+    use crate::settings::Setting;
 
     fn at(dungeon: &str, room: Option<u32>) -> ItemCheck {
         ItemCheck {
@@ -250,8 +251,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let settings =
-            crate::settings::Settings::from([(crate::settings::POTS.into(), true.into())]);
+        let settings = crate::settings::Settings::from([(Setting::Pots, true.into())]);
         let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let well = |c: &&ItemCheck| c.area == flow::BOTTOM_OF_THE_WELL.get();

@@ -22,7 +22,8 @@ use crate::events::Flows;
 use crate::flows;
 use crate::known::{Name, flow, item, scene};
 use crate::rules::vocab::Item;
-use crate::settings::NPC_GIFTS;
+
+use crate::settings::Setting;
 use crate::starting::Start;
 use crate::steps;
 
@@ -57,7 +58,7 @@ pub(super) fn unhatched(flow: &mut Flowchart) -> Result<()> {
 /// trigger deletes itself as the castle loads.
 pub fn hatched(on: &BTreeSet<String>) -> Option<String> {
     let hatch = flow::GOTO_HYRULE_CASTLE_EGGHATCH_AREABOOT;
-    (on.contains(NPC_GIFTS)).then(|| format!("{}=true", played_flag(hatch)))
+    (on.contains(Setting::NpcGifts.word())).then(|| format!("{}=true", played_flag(hatch)))
 }
 
 /// Whether `gift` is Weird Egg ✅.
@@ -110,7 +111,7 @@ mod tests {
             .collect::<HashMap<_, _>>();
         let mut rewrites = Rewrites::default();
         let on = match item {
-            Some(_) => on(&[NPC_GIFTS]),
+            Some(_) => on(&[Setting::NpcGifts.word()]),
             None => on(&[]),
         };
         give_all(
@@ -202,7 +203,7 @@ mod tests {
     #[test]
     fn only_gifts_mark_the_hatch_played() {
         needs_names!();
-        let played = hatched(&on(&[NPC_GIFTS])).unwrap();
+        let played = hatched(&on(&[Setting::NpcGifts.word()])).unwrap();
         assert!(played.ends_with("_Areaboot=true"), "{played}");
         assert_eq!(hatched(&on(&[])), None);
     }

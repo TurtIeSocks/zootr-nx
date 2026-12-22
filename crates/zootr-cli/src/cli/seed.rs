@@ -10,7 +10,7 @@ use crate::config::{Config, Side, Target};
 use crate::history::Label;
 use crate::playthroughs::{self, Runs};
 use crate::progress::{self, Run};
-use crate::settings::Settings;
+use crate::settings::{Id, Setting, Settings, Skip};
 use crate::{generate, presets, settings, starting};
 
 /// `arg` as the shell reads it back.
@@ -30,14 +30,14 @@ fn quote(arg: &str) -> String {
 /// `extras`, with a random seed. Settings at their default are left out.
 pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String {
     let schema = settings::schema();
-    let preset = |id: &str| presets::PRESETS.iter().any(|p| p.name == id);
+    let preset = |id: Setting| presets::PRESETS.iter().any(|p| p.name == id);
     let mut args = vec!["zootr".to_owned(), "shuffle".into()];
     let mut flag = |name: &str, value: Option<String>| {
         args.push(format!("--{name}"));
         args.extend(value);
     };
-    for (id, value) in settings {
-        let Some(def) = schema.iter().find(|d| &d.id == id) else {
+    for (id, value) in settings.known() {
+        let Some(def) = schema.iter().find(|d| Id::from(d.id) == id) else {
             continue;
         };
         let default: serde_json::Value = match &def.kind {
@@ -65,12 +65,11 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
         }
         let on = *value == true;
         let text = value.as_str().map_or(value.to_string(), str::to_owned);
-        match id.as_str() {
-            id if on && preset(id) => flag("preset", Some(id.into())),
-            settings::SKIP_INTRO if !on => flag("keep-intro", None),
-            settings::SKIP_ALL => flag("skip", Some("all".into())),
-            id if on && id.starts_with("skip-") => flag("skip", Some(id["skip-".len()..].into())),
-            settings::CHEST_SIZE => flag("chest-size", Some(text)),
+        match def.id {
+            id if on && preset(id) => flag("preset", Some(id.word().into())),
+            Setting::Skip(Skip::Intro) if !on => flag("keep-intro", None),
+            Setting::Skip(skip) if on => flag("skip", Some(skip.name().into())),
+            Setting::ChestSize => flag("chest-size", Some(text)),
             id => flag("setting", Some(format!("{id}={text}"))),
         }
     }
@@ -241,19 +240,21 @@ mod tests {
     #[test]
     fn a_shuffle_command_parses_back_to_its_settings_and_extras() {
         needs_names!();
-        let settings = Settings::from([
-            ("kakariko-gate".into(), true.into()),
-            ("open-forest".into(), "closed".into()),
-            (settings::SKIP_INTRO.into(), true.into()),
-            ("skip-owl".into(), true.into()),
-            (settings::CHEST_SIZE.into(), "small".into()),
-            ("progressive-items".into(), true.into()),
+        let expected = Settings::from([
+            (Setting::KakarikoGate, true.into()),
+            (Setting::Skip(Skip::Intro), true.into()),
+            (Setting::Skip(Skip::Owl), true.into()),
+            (Setting::ChestSize, "small".into()),
+            (Setting::ProgressiveItems, true.into()),
             (
-                starting::SETTING.into(),
+                Setting::StartInventory,
                 serde_json::json!({ "bomb-bag": 1, "bombs": 20 }),
             ),
-            ("not-a-setting".into(), true.into()),
         ]);
+        // A setting at its default is left out, and one nobody knows.
+        let mut settings = Settings::spelled([("not-a-setting", true.into())]);
+        settings.lay(expected.clone());
+        settings.set(Setting::OpenForest, "closed");
         let extras = generate::Extras {
             defaults: vec!["A=1".into()],
             place: crate::shuffle::Fixed::from([(7, "Item_B".into())]),
@@ -283,9 +284,6 @@ mod tests {
         let Command::Shuffle(s) = Cli::try_parse_from(line.split(' ')).unwrap().command else {
             panic!()
         };
-        let mut expected = settings.clone();
-        expected.remove("open-forest");
-        expected.remove("not-a-setting");
         assert_eq!(s.asked.settings(), expected);
         assert_eq!(s.asked.extras(), extras);
         assert_eq!(

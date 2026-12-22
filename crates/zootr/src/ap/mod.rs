@@ -8,9 +8,10 @@ use anyhow::{Context, Result};
 use oot_api::{DefeatGanon, Step};
 use ounce_formats::Romfs;
 
+use crate::prices::{Part, Seller};
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
 use crate::settings::{
-    Choice, Kind, Place, SKIP_ALL, SettingDef, Settings, place, schema, value_word,
+    Choice, Forced, Id, Kind, Place, Setting, SettingDef, Settings, Skip, place, schema, value_word,
 };
 
 pub mod bench;
@@ -68,172 +69,172 @@ pub fn goal() -> String {
 
 /// The settings the AP world exposes, by id. An option changes the
 /// export's rules, or the checks and pool it holds through `when` rows.
-pub const OPTIONS: &[&str] = &[
-    "open-forest",
-    "kakariko-gate",
-    "met-zelda",
-    "door-of-time",
-    "jabu-open",
-    "open-waterfall",
-    "adult-deku-tree",
-    "shuffle-dungeon-entrances",
-    "shuffle-overworld-entrances",
-    crate::settings::BOSS_ENTRANCES,
-    "mixed-entrance-pools",
-    "decoupled-entrances",
-    crate::settings::SPAWNS,
-    "gerudo-fortress",
-    "npc-gifts",
-    "songs",
-    "frogs",
-    "hundred-token-reward",
-    "boss-rush-chests",
-    "trade-chain",
-    "merchants",
-    "early-granny",
-    "beans",
-    "plant-beans",
-    "merchant-prices",
-    "merchant-price-fixed",
-    "merchant-price-low",
-    "merchant-price-high",
-    "merchant-price-weight-free",
-    "merchant-price-weight-kokiri",
-    "merchant-price-weight-adult",
-    "merchant-price-weight-giant",
-    "merchant-prices-affordable",
-    "great-fairy-prices",
-    "great-fairy-price-fixed",
-    "great-fairy-price-low",
-    "great-fairy-price-high",
-    "great-fairy-price-weight-free",
-    "great-fairy-price-weight-kokiri",
-    "great-fairy-price-weight-adult",
-    "great-fairy-price-weight-giant",
-    "great-fairy-prices-affordable",
-    "master-sword-shuffle",
-    "shopsanity",
-    "shop-slots",
-    "gate-shop-shields",
-    "shop-prices",
-    "shop-price-fixed",
-    "shop-price-low",
-    "shop-price-high",
-    "shop-price-weight-free",
-    "shop-price-weight-kokiri",
-    "shop-price-weight-adult",
-    "shop-price-weight-giant",
-    "shop-prices-affordable",
-    "freestanding",
-    "cows",
-    "signs",
-    "fishsanity",
-    "gold-skulltulas",
-    "boss-hearts",
-    "dungeon-rewards",
-    crate::settings::LINKS_POCKET,
-    "maps-compasses",
-    "keys",
-    crate::settings::LOCK_DOORS,
-    "boss-keys",
-    "fortress-keys",
-    "silver-rupees",
-    "bombchus",
-    "skip-cutscenes",
-    "chest-size",
-    "chest-looks",
-    "quiet-navi",
-    crate::settings::BUNNY_HOOD_SPEED,
-    "one-tap-songs",
-    "keep-progress",
-    "key-colors",
-    "menu-cycling",
-    "randomizer-tab",
-    "fast-fishing",
-    "fishing-any-size",
-    "dampe-first-dig",
-    crate::settings::ANJU_CUCCOS,
-    "bowling-all-prizes",
-    "memory-game-one-round",
-    crate::settings::BIG_POES,
-    "chest-game-sure-win",
-    "talon-one-cucco",
-    "skip-epona-race",
-    "biggoron-no-clock",
-    crate::settings::OWL_ALWAYS_FLIES,
-    "scrubs",
-    "running-race",
-    "pots",
-    "crates",
-    "rocks",
-    "grass",
-    "bushes",
-    "trees",
-    "hives",
-    crate::settings::BUTTERFLY_FAIRIES,
-    crate::settings::FAIRIES,
-    "loose-items",
-    "shuffle-masks",
-    "ice-traps",
-    "ice-trap-names",
-    "progressive-items",
-    "shuffle-nut-bag",
-    "shuffle-stick-bag",
-    "beggar",
-    "fishermans-hat",
-    "shuffle-kokiri-wallet",
-    "full-wallets",
-    "shuffle-lift",
-    "shuffle-swim",
-    "shuffle-jump",
-    "shuffle-magic-meter",
-    "logic",
-    "starting-age",
-    "rainbow-bridge",
-    crate::settings::GANONS_BOSS_KEY,
-    "ganons-trials",
-    crate::settings::SHUFFLE_BOSS_SOULS,
-    crate::settings::SHUFFLE_GANONS_SOUL,
-    "king-zora-moved",
-    crate::presets::MASK_QUEST_DONE,
-    "adult-jabu-jabu",
-    "day-skulltulas",
-    "breakables-respawn",
-    crate::settings::BLUE_FIRE_ARROWS,
-    "scrub-prices",
-    "scrub-price-fixed",
-    "scrub-price-low",
-    "scrub-price-high",
-    "scrub-price-weight-free",
-    "scrub-price-weight-kokiri",
-    "scrub-price-weight-adult",
-    "scrub-price-weight-giant",
-    "scrub-prices-affordable",
-    "enemies",
-    "menus",
-    "no-tutorials",
-    "no-pickup-texts",
-    "hints",
-    crate::settings::DAMPES_DIARY,
-    crate::settings::TOKEN_10,
-    crate::settings::TOKEN_20,
-    crate::settings::TOKEN_30,
-    crate::settings::TOKEN_40,
-    crate::settings::TOKEN_50,
-    crate::settings::TOKEN_100,
-    crate::settings::ALTAR,
-    crate::settings::ZELDA_ARROWS,
-    crate::settings::GANONDORF,
-    crate::settings::OCARINA_TIME,
-    crate::settings::MIDO,
-    crate::settings::BIGGORON,
-    crate::settings::MASK_SHOP,
-    crate::settings::STONE_BIRD,
-    "trick-no-lens",
-    "trick-no-goron-tunic",
-    "trick-no-zora-tunic",
-    "trick-deku-3f-no-range",
-    "trick-reverse-mirage-desert",
+pub const OPTIONS: &[Setting] = &[
+    Setting::OpenForest,
+    Setting::KakarikoGate,
+    Setting::MetZelda,
+    Setting::DoorOfTime,
+    Setting::JabuOpen,
+    Setting::OpenWaterfall,
+    Setting::AdultDekuTree,
+    Setting::ShuffleDungeonEntrances,
+    Setting::ShuffleOverworldEntrances,
+    Setting::ShuffleBossEntrances,
+    Setting::MixedEntrancePools,
+    Setting::DecoupledEntrances,
+    Setting::ShuffleSpawns,
+    Setting::GerudoFortress,
+    Setting::NpcGifts,
+    Setting::Songs,
+    Setting::Frogs,
+    Setting::HundredTokenReward,
+    Setting::BossRushChests,
+    Setting::TradeChain,
+    Setting::Merchants,
+    Setting::EarlyGranny,
+    Setting::Beans,
+    Setting::PlantBeans,
+    Seller::Merchant.id(Part::Mode),
+    Seller::Merchant.id(Part::Fixed),
+    Seller::Merchant.id(Part::Low),
+    Seller::Merchant.id(Part::High),
+    Seller::Merchant.id(Part::WeightFree),
+    Seller::Merchant.id(Part::WeightKokiri),
+    Seller::Merchant.id(Part::WeightAdult),
+    Seller::Merchant.id(Part::WeightGiant),
+    Seller::Merchant.id(Part::Affordable),
+    Seller::Fairy.id(Part::Mode),
+    Seller::Fairy.id(Part::Fixed),
+    Seller::Fairy.id(Part::Low),
+    Seller::Fairy.id(Part::High),
+    Seller::Fairy.id(Part::WeightFree),
+    Seller::Fairy.id(Part::WeightKokiri),
+    Seller::Fairy.id(Part::WeightAdult),
+    Seller::Fairy.id(Part::WeightGiant),
+    Seller::Fairy.id(Part::Affordable),
+    Setting::MasterSwordShuffle,
+    Setting::Shopsanity,
+    Setting::ShopSlots,
+    Setting::GateShopShields,
+    Seller::Shop.id(Part::Mode),
+    Seller::Shop.id(Part::Fixed),
+    Seller::Shop.id(Part::Low),
+    Seller::Shop.id(Part::High),
+    Seller::Shop.id(Part::WeightFree),
+    Seller::Shop.id(Part::WeightKokiri),
+    Seller::Shop.id(Part::WeightAdult),
+    Seller::Shop.id(Part::WeightGiant),
+    Seller::Shop.id(Part::Affordable),
+    Setting::Freestanding,
+    Setting::Cows,
+    Setting::Signs,
+    Setting::Fishsanity,
+    Setting::GoldSkulltulas,
+    Setting::BossHearts,
+    Setting::DungeonRewards,
+    Setting::LinksPocket,
+    Setting::MapsCompasses,
+    Setting::Keys,
+    Setting::LockOverworldDoors,
+    Setting::BossKeys,
+    Setting::FortressKeys,
+    Setting::SilverRupees,
+    Setting::Bombchus,
+    Setting::Skip(Skip::All),
+    Setting::ChestSize,
+    Setting::ChestLooks,
+    Setting::QuietNavi,
+    Setting::BunnyHoodSpeed,
+    Setting::OneTapSongs,
+    Setting::KeepProgress,
+    Setting::KeyColors,
+    Setting::MenuCycling,
+    Setting::RandomizerTab,
+    Setting::FastFishing,
+    Setting::FishingAnySize,
+    Setting::DampeFirstDig,
+    Setting::AnjuCuccoCount,
+    Setting::BowlingAllPrizes,
+    Setting::MemoryGameOneRound,
+    Setting::BigPoeCount,
+    Setting::ChestGameSureWin,
+    Setting::TalonOneCucco,
+    Setting::SkipEponaRace,
+    Setting::BiggoronNoClock,
+    Setting::OwlAlwaysFlies,
+    Setting::Scrubs,
+    Setting::RunningRace,
+    Setting::Pots,
+    Setting::Crates,
+    Setting::Rocks,
+    Setting::Grass,
+    Setting::Bushes,
+    Setting::Trees,
+    Setting::Hives,
+    Setting::ButterflyFairies,
+    Setting::Fairies,
+    Setting::LooseItems,
+    Setting::ShuffleMasks,
+    Setting::IceTraps,
+    Setting::IceTrapNames,
+    Setting::ProgressiveItems,
+    Setting::ShuffleNutBag,
+    Setting::ShuffleStickBag,
+    Setting::Beggar,
+    Setting::FishermansHat,
+    Setting::ShuffleKokiriWallet,
+    Setting::FullWallets,
+    Setting::ShuffleLift,
+    Setting::ShuffleSwim,
+    Setting::ShuffleJump,
+    Setting::ShuffleMagicMeter,
+    Setting::Logic,
+    Setting::StartingAge,
+    Setting::RainbowBridge,
+    Setting::GanonsBossKey,
+    Setting::GanonsTrials,
+    Setting::ShuffleBossSouls,
+    Setting::ShuffleGanonsSoul,
+    Setting::KingZoraMoved,
+    Setting::MaskQuestDone,
+    Setting::AdultJabuJabu,
+    Setting::DaySkulltulas,
+    Setting::BreakablesRespawn,
+    Setting::BlueFireArrows,
+    Seller::Scrub.id(Part::Mode),
+    Seller::Scrub.id(Part::Fixed),
+    Seller::Scrub.id(Part::Low),
+    Seller::Scrub.id(Part::High),
+    Seller::Scrub.id(Part::WeightFree),
+    Seller::Scrub.id(Part::WeightKokiri),
+    Seller::Scrub.id(Part::WeightAdult),
+    Seller::Scrub.id(Part::WeightGiant),
+    Seller::Scrub.id(Part::Affordable),
+    Setting::Enemies,
+    Setting::Menus,
+    Setting::NoTutorials,
+    Setting::NoPickupTexts,
+    Setting::Hints,
+    Setting::DampesDiary,
+    Setting::TenTokenHint,
+    Setting::TwentyTokenHint,
+    Setting::ThirtyTokenHint,
+    Setting::FortyTokenHint,
+    Setting::FiftyTokenHint,
+    Setting::HundredTokenHint,
+    Setting::AltarHint,
+    Setting::ZeldaLightArrowsHint,
+    Setting::GanondorfHint,
+    Setting::OcarinaOfTimeHint,
+    Setting::MidoHint,
+    Setting::BiggoronHint,
+    Setting::MaskShopHint,
+    Setting::StoneBirdHint,
+    Setting::TrickNoLens,
+    Setting::TrickNoGoronTunic,
+    Setting::TrickNoZoraTunic,
+    Setting::TrickDeku3fNoRange,
+    Setting::TrickReverseMirageDesert,
 ];
 
 /// Settings the world offers together as one AP option, a list.
@@ -247,7 +248,7 @@ pub struct Set {
 /// What a set lists.
 pub enum Of {
     /// The children of one parent setting, which turns them all on.
-    Parent(&'static str),
+    Parent(Setting),
     /// Every setting in one section.
     Section(Place),
 }
@@ -256,7 +257,7 @@ pub const SETS: &[Set] = &[
     Set {
         id: "skipped-cutscenes",
         label: "Skipped Cutscenes",
-        of: Of::Parent(SKIP_ALL),
+        of: Of::Parent(Setting::Skip(Skip::All)),
         description: "Each cutscene skipped, with Skip Cutscenes off. On, it skips them all",
     },
     Set {
@@ -277,7 +278,7 @@ impl Set {
     }
 
     /// The parent setting that turns every member on, if any.
-    pub fn parent(&self) -> Option<&'static str> {
+    pub fn parent(&self) -> Option<Setting> {
         match self.of {
             Of::Parent(parent) => Some(parent),
             Of::Section(_) => None,
@@ -293,25 +294,24 @@ impl Set {
 /// The entrance settings that only pick what the world rolls: the pools
 /// it rolls the doors in (the door table holds every door's ways either
 /// way), and whether it rolls the starts (the spawn table holds them all).
-const WORLD_ROLLS: [&str; 4] = [
-    crate::settings::OVERWORLD_ENTRANCES,
-    crate::settings::MIXED_ENTRANCES,
-    crate::settings::DECOUPLED_ENTRANCES,
-    crate::settings::SPAWNS,
+const WORLD_ROLLS: [Setting; 4] = [
+    Setting::ShuffleOverworldEntrances,
+    Setting::MixedEntrancePools,
+    Setting::DecoupledEntrances,
+    Setting::ShuffleSpawns,
 ];
 
 /// Whether only the world reads setting `id`: a price block's, which each
 /// player's world rolls its prices from, or one of [`WORLD_ROLLS`]. It
 /// changes no row (a priced check's wallet is a word naming its price's
 /// tier), so the export builds no seed for it.
-pub(super) fn world_reads(id: &str) -> bool {
+pub(super) fn world_reads(id: Setting) -> bool {
     WORLD_ROLLS.contains(&id) || priced::settings().any(|s| s == id)
 }
 
 /// Every setting the world sets: each option, then each set's children.
-pub fn exposed() -> Vec<String> {
-    let options = OPTIONS.iter().map(|id| (*id).to_owned());
-    options
+pub fn exposed() -> Vec<Setting> {
+    (OPTIONS.iter().copied())
         .chain(
             SETS.iter()
                 .flat_map(|s| s.members().into_iter().map(|d| d.id)),
@@ -323,62 +323,59 @@ pub fn exposed() -> Vec<String> {
 /// stage of the "Missing from AP" queue, or never. With [`OPTIONS`], it
 /// names every setting the app has, so one the app gains waits on a call
 /// here (a test holds it), and the app marks these as not in AP.
-pub const LEFT_OUT: &[(&str, Archipelago)] = &[
+pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
     (
-        crate::presets::OPEN_FOREST_ADULT,
+        Setting::OpenForestAdult,
         Never("Archipelago's Open Forest opens the forest for both ages"),
     ),
     (
-        "chests",
+        Setting::Chests,
         Never(
             "Archipelago always shuffles chests: they hold the junk each item settings add takes the place of",
         ),
     ),
-    ("enemy-odds", Later(ENEMY_SHUFFLE)),
-    (crate::settings::WIN_CONDITION, Later(TRIFORCE_HUNT)),
-    (crate::settings::TRIFORCE_PIECES, Later(TRIFORCE_HUNT)),
+    (Setting::EnemyOdds, Later(ENEMY_SHUFFLE)),
+    (Setting::WinCondition, Later(TRIFORCE_HUNT)),
+    (Setting::TriforcePieces, Later(TRIFORCE_HUNT)),
+    (Setting::TriforcePiecesNeeded, Later(TRIFORCE_HUNT)),
+    (Setting::BridgeGoal, Later(CUSTOM_GOALS)),
+    (Setting::GanonsBossKeyGoal, Later(CUSTOM_GOALS)),
+    (Setting::OneHitKo, Later(DIFFICULTY)),
+    (Setting::DamageMultiplier, Later(DIFFICULTY)),
+    (Setting::EnemyHealth, Later(DIFFICULTY)),
+    (Setting::EnemySpeed, Later(DIFFICULTY)),
     (
-        crate::settings::TRIFORCE_PIECES_NEEDED,
-        Later(TRIFORCE_HUNT),
-    ),
-    (crate::settings::BRIDGE_GOAL, Later(CUSTOM_GOALS)),
-    (crate::settings::GANONS_BOSS_KEY_GOAL, Later(CUSTOM_GOALS)),
-    (crate::settings::ONE_HIT_KO, Later(DIFFICULTY)),
-    (crate::settings::DAMAGE_MULTIPLIER, Later(DIFFICULTY)),
-    (crate::settings::ENEMY_HEALTH, Later(DIFFICULTY)),
-    (crate::settings::ENEMY_SPEED, Later(DIFFICULTY)),
-    (
-        crate::settings::RETURN_TO_START,
+        Setting::ReturnToStart,
         Never("Every randomizer has it, as a way out wherever Link gets stuck"),
     ),
     (
-        crate::settings::BOMBCHU_DROPS,
+        Setting::BombchuDrops,
         Never("Every randomizer has it, so Link can find more Bombchus once he runs out"),
     ),
-    (crate::settings::PACK_SIZES, Later(RESOURCE_POOL)),
+    (Setting::PackSizes, Later(RESOURCE_POOL)),
     (crate::settings::PACKS[0], Later(RESOURCE_POOL)),
     (crate::settings::PACKS[1], Later(RESOURCE_POOL)),
     (crate::settings::PACKS[2], Later(RESOURCE_POOL)),
     (crate::settings::PACKS[3], Later(RESOURCE_POOL)),
     (crate::settings::PACKS[4], Later(RESOURCE_POOL)),
     (crate::settings::PACKS[5], Later(RESOURCE_POOL)),
-    (crate::settings::UNUSABLE_AMMO, Later(RESOURCE_POOL)),
-    (crate::settings::STAND_IN_RUPEE, Later(RESOURCE_POOL)),
-    (crate::settings::HINT_DISTRIBUTION, Later(STONE_PICK)),
-    (crate::settings::HINT_CLARITY, Later(STONE_PICK)),
-    (crate::settings::BARREN_HINTS, Later(BARREN_HINTS)),
-    (crate::presets::RUTO_IN_JABU, Later(TURNS_ON)),
-    (crate::settings::ENTRANCE_HINTS, Later(ENTRANCE_HINTS)),
-    (crate::settings::SHUFFLE_WARP_SONGS, Later(WARPS)),
-    (crate::settings::SHUFFLE_OWL_DROPS, Later(WARPS)),
-    (crate::settings::INTERIOR_ENTRANCES, Later(INTERIORS)),
-    (crate::settings::GROTTO_ENTRANCES, Later(GROTTOS)),
+    (Setting::UnusableAmmo, Later(RESOURCE_POOL)),
+    (Setting::StandInRupee, Later(RESOURCE_POOL)),
+    (Setting::HintDistribution, Later(STONE_PICK)),
+    (Setting::HintClarity, Later(STONE_PICK)),
+    (Setting::BarrenHints, Later(BARREN_HINTS)),
+    (Setting::RutoInJabu, Later(TURNS_ON)),
+    (Setting::EntranceHints, Later(ENTRANCE_HINTS)),
+    (Setting::ShuffleWarpSongs, Later(WARPS)),
+    (Setting::ShuffleOwlDrops, Later(WARPS)),
+    (Setting::ShuffleInteriorEntrances, Later(INTERIORS)),
+    (Setting::ShuffleGrottoEntrances, Later(GROTTOS)),
     (
-        "start-inventory",
+        Setting::StartInventory,
         Never("Archipelago sets what Link starts with from its own start inventory"),
     ),
     (
-        crate::settings::HOOKSHOT_SELECT,
+        Setting::HookshotSelect,
         Never("Hookshot Select is for playtesting logic, not for play"),
     ),
 ];
@@ -422,10 +419,10 @@ const ENTRANCE_HINTS: &str = "entrance hints";
 /// says so. The schema calls it, so it reads `def` alone.
 pub fn archipelago(def: &SettingDef) -> Option<Archipelago> {
     let in_set = SETS.iter().any(|s| s.holds(def));
-    if in_set || OPTIONS.contains(&def.id.as_str()) {
+    if in_set || OPTIONS.contains(&def.id) {
         return Some(Offered);
     }
-    let family = crate::enemies::shuffle::family(&def.id).map(|_| Later(ENEMY_SHUFFLE));
+    let family = crate::enemies::shuffle::family(def.id).map(|_| Later(ENEMY_SHUFFLE));
     let left = family.or_else(|| Some(LEFT_OUT.iter().find(|(id, _)| *id == def.id)?.1))?;
     Some(match (left, on_in_ap(def)) {
         (Later(why), true) => OnUntil(why),
@@ -437,7 +434,7 @@ pub fn archipelago(def: &SettingDef) -> Option<Archipelago> {
 /// `def`'s default in the world: the schema's, which is vanilla, but a
 /// comfort toggle on, as both favorites have it.
 fn default_of(def: &SettingDef) -> serde_json::Value {
-    if crate::settings::favorites::COMFORTS.contains(&def.id.as_str()) {
+    if crate::settings::favorites::COMFORTS.contains(&def.id) {
         return true.into();
     }
     def.kind.default_value()
@@ -447,7 +444,7 @@ fn default_of(def: &SettingDef) -> serde_json::Value {
 /// pins it on, leaves it at a default of on, or is a randomizer, which
 /// always has it.
 fn on_in_ap(def: &SettingDef) -> bool {
-    match seed::pinned().get(&def.id) {
+    match seed::pinned().get(def.id) {
         _ if def.always => true,
         Some(value) => value == &serde_json::Value::Bool(true),
         None => matches!(def.kind, Kind::Toggle { default: true }),
@@ -456,7 +453,7 @@ fn on_in_ap(def: &SettingDef) -> bool {
 
 /// Whether the world offers `option` of choice `id`, as the app marks it:
 /// a held one waits for its stage.
-pub fn archipelago_option(id: &str, option: &str) -> Archipelago {
+pub fn archipelago_option(id: Setting, option: &str) -> Archipelago {
     let held = HELD.iter().find(|h| (h.0, h.1) == (id, option));
     held.map_or(Offered, |h| Later(h.3))
 }
@@ -476,57 +473,54 @@ pub fn archipelago_option(id: &str, option: &str) -> Archipelago {
 /// then leave the pool. And Dungeon Keys with Ganon's Boss Key: either
 /// frees the castle's boss key chest. And Dungeon Rewards with Link's
 /// Pocket, whose reward picks are a check only once the rewards move.
-pub const JOINT: &[&[&str]] = &[
+pub const JOINT: &[&[Setting]] = &[
     &[
-        crate::settings::DUNGEON_ENTRANCES,
-        crate::settings::BOSS_ENTRANCES,
+        Setting::ShuffleDungeonEntrances,
+        Setting::ShuffleBossEntrances,
     ],
     &[
-        "npc-gifts",
-        "met-zelda",
-        "gerudo-fortress",
-        "fortress-keys",
-        "cows",
-        "merchants",
-        "king-zora-moved",
+        Setting::NpcGifts,
+        Setting::MetZelda,
+        Setting::GerudoFortress,
+        Setting::FortressKeys,
+        Setting::Cows,
+        Setting::Merchants,
+        Setting::KingZoraMoved,
     ],
     &[
-        "progressive-items",
-        "shuffle-nut-bag",
-        "shuffle-stick-bag",
-        "shuffle-kokiri-wallet",
-        "shuffle-lift",
-        "shuffle-swim",
-        "shuffle-magic-meter",
+        Setting::ProgressiveItems,
+        Setting::ShuffleNutBag,
+        Setting::ShuffleStickBag,
+        Setting::ShuffleKokiriWallet,
+        Setting::ShuffleLift,
+        Setting::ShuffleSwim,
+        Setting::ShuffleMagicMeter,
     ],
-    &["shuffle-masks", crate::presets::MASK_QUEST_DONE],
-    &[crate::settings::KEYS, crate::settings::GANONS_BOSS_KEY],
-    &[
-        crate::settings::DUNGEON_REWARDS,
-        crate::settings::LINKS_POCKET,
-    ],
+    &[Setting::ShuffleMasks, Setting::MaskQuestDone],
+    &[Setting::Keys, Setting::GanonsBossKey],
+    &[Setting::DungeonRewards, Setting::LinksPocket],
 ];
 
 /// Choice options the world leaves out, each as setting id, option, a
 /// sentence of the setting's description that offers it, and the stage it
 /// waits for. Dungeon keys leave out Mixed only: one setting value can't
 /// carry a roll per dungeon.
-const HELD: &[(&str, &str, &str, &str)] = &[
+const HELD: &[(Setting, &str, &str, &str)] = &[
     // The world's rules can't read a seed's draw yet.
     (
-        "enemies",
+        Setting::Enemies,
         "shuffled",
         " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
         ENEMY_SHUFFLE,
     ),
     (
-        crate::settings::BRIDGE,
+        Setting::RainbowBridge,
         "custom",
         ". With Custom, the bridge waits on a goal of your own",
         CUSTOM_GOALS,
     ),
     (
-        crate::settings::GANONS_BOSS_KEY,
+        Setting::GanonsBossKey,
         "custom",
         ". With Custom, the key waits on a goal of your own",
         CUSTOM_GOALS,
@@ -535,21 +529,21 @@ const HELD: &[(&str, &str, &str, &str)] = &[
 
 /// Picks the app hides that the world offers: no enemies for the bench's
 /// rooms, as Quiet Enemies was.
-const SHOWN: &[(&str, &str)] = &[("enemies", "none")];
+const SHOWN: &[(Setting, &str)] = &[(Setting::Enemies, "none")];
 
 /// Choice options the world offers but rolls itself, each as setting id,
 /// option and the options it rolls among. The Python world picks one with
 /// AP's random before anything reads the settings, and the seed file
 /// carries the pick, so AP's fill and `ap open` deal the same. The export
 /// builds no seed for a rolled option: no rule or row ever reads it.
-pub const ROLLED: &[(&str, &str, &[&str])] = &[
-    ("fortress-keys", "mixed", &["rings", "singles"]),
+pub const ROLLED: &[(Setting, &str, &[&str])] = &[
+    (Setting::FortressKeys, "mixed", &["rings", "singles"]),
     // An adult roll opens the door and the forest, a child roll nothing,
     // as `settings::roll_age` does.
-    ("starting-age", "random", &["child", "adult"]),
+    (Setting::StartingAge, "random", &["child", "adult"]),
     // A goal's Random rolls among the set goals, as `GoalPreset::text` does.
-    ("rainbow-bridge", "random", GOALS),
-    (crate::settings::GANONS_BOSS_KEY, "random", GOALS),
+    (Setting::RainbowBridge, "random", GOALS),
+    (Setting::GanonsBossKey, "random", GOALS),
 ];
 
 /// What a pick forces in the world beyond what it forces in ours, as
@@ -558,31 +552,26 @@ pub const ROLLED: &[(&str, &str, &[&str])] = &[
 /// there. Our seeds count them, and the app's pick forces nothing. An
 /// adult start opens the forest, which the world's one Open Forest does
 /// for both ages ([`FOLLOWS`]): ours leaves adult Mido to his own preset.
-const AP_FORCES: &[(&str, &str, &[&str])] = &[
+const AP_FORCES: &[(Setting, &str, &[Setting])] = &[
+    (Setting::StartingAge, "adult", &[Setting::OpenForestAdult]),
     (
-        crate::settings::STARTING_AGE,
-        "adult",
-        &[crate::presets::OPEN_FOREST_ADULT],
+        Setting::RainbowBridge,
+        "skulltula-hunt",
+        &[Setting::GoldSkulltulas],
     ),
     (
-        "rainbow-bridge",
+        Setting::GanonsBossKey,
         "skulltula-hunt",
-        &[crate::settings::SKULLTULAS],
-    ),
-    (
-        crate::settings::GANONS_BOSS_KEY,
-        "skulltula-hunt",
-        &[crate::settings::SKULLTULAS],
+        &[Setting::GoldSkulltulas],
     ),
 ];
 
 /// What option `option` of choice `id` forces in the world: ours, then
 /// [`AP_FORCES`].
-pub(crate) fn ap_forces(id: &str, option: &str, ours: &[&'static str]) -> Vec<&'static str> {
+pub(crate) fn ap_forces(id: Setting, option: &str, ours: &[Forced]) -> Vec<Forced> {
     let more = AP_FORCES.iter().filter(|f| (f.0, f.1) == (id, option));
-    ours.iter()
-        .copied()
-        .chain(more.flat_map(|f| f.2.iter().copied()))
+    (ours.iter().copied())
+        .chain(more.flat_map(|f| f.2.iter().copied().map(Forced::On)))
         .collect()
 }
 
@@ -592,7 +581,7 @@ pub(crate) fn ap_forced(settings: &Settings) -> Settings {
     let mut out = settings.clone();
     for (id, option, toggles) in AP_FORCES {
         if settings.get(*id).and_then(|v| v.as_str()) == Some(option) {
-            out.extend(toggles.iter().map(|t| ((*t).to_owned(), true.into())));
+            out.extend(toggles.iter().map(|&t| (t, true.into())));
         }
     }
     out
@@ -607,34 +596,31 @@ const GOALS: &[&str] = &[
 ];
 
 /// Choice options the world rolls part by part, each part a word of its
-/// own ([`crate::settings::part`]) that the seed file carries: `(id, option,
+/// own ([`Id::Part`]) that the seed file carries: `(id, option,
 /// parts, among)`. Under `option` the world rolls each of the `parts` among
 /// `among`; under any other it writes the first, which the export's base
 /// holds too, so a rule over a part reads the same either way.
-pub const SPLIT: &[(&str, &str, usize, &[&str])] = &[
+pub const SPLIT: &[(Setting, &str, usize, &[&str])] = &[
     // Each dungeon's small keys come as one ring or one at a time.
     (
-        "keys",
+        Setting::Keys,
         "mixed",
         crate::keys::DUNGEONS.len(),
         &["singles", "rings"],
     ),
     // Each shop sells 1 to 8 checks.
     (
-        "shop-slots",
+        Setting::ShopSlots,
         "random",
         crate::shops::SHOPS.len(),
         &["4", "1", "2", "3", "5", "6", "7", "8"],
     ),
 ];
 
-/// The split `word` is a part of ([`SPLIT`]), as its choice and the
-/// option that rolls it.
-pub(crate) fn split_of(word: &str) -> Option<(&'static str, &'static str)> {
-    let (id, n) = word.split_once('@')?;
-    let (id, option, parts, _) = SPLIT.iter().find(|s| s.0 == id)?;
-    let n: usize = n.parse().ok()?;
-    (1..=*parts).contains(&n).then_some((*id, *option))
+/// The option of choice `id` that rolls its part `n` ([`SPLIT`]).
+pub(crate) fn split_at(id: Setting, n: usize) -> Option<&'static str> {
+    let (_, option, parts, _) = SPLIT.iter().find(|s| s.0 == id)?;
+    (1..=*parts).contains(&n).then_some(*option)
 }
 
 /// Choice options whose name AP keeps for itself, with the name each
@@ -652,7 +638,7 @@ pub fn option_name(option: &str) -> String {
 }
 
 /// The options `option` of choice `id` rolls among, if the world rolls it.
-pub fn rolls(id: &str, option: &str) -> Option<&'static [&'static str]> {
+pub fn rolls(id: Setting, option: &str) -> Option<&'static [&'static str]> {
     let rolled = ROLLED.iter().find(|r| (r.0, r.1) == (id, option));
     rolled.map(|r| r.2)
 }
@@ -660,25 +646,24 @@ pub fn rolls(id: &str, option: &str) -> Option<&'static [&'static str]> {
 /// The first setting of `settings` still at an option the world rolls,
 /// as `id=option`: a seed file carries the roll, never the option.
 pub fn unrolled(settings: &Settings) -> Option<String> {
-    let at = |id: &str, option: &str| settings.get(id).and_then(|v| v.as_str()) == Some(option);
+    let at = |id: Setting, option: &str| settings.get(id).and_then(|v| v.as_str()) == Some(option);
     let rolled = ROLLED.iter().find(|r| at(r.0, r.1)).map(|r| (r.0, r.1));
     // A split's option stays, its parts carry the roll: every one of them.
     let split = SPLIT.iter().find(|(id, option, parts, _)| {
-        at(id, option)
-            && (1..=*parts).any(|n| !settings.contains_key(&crate::settings::part(id, n)))
+        at(*id, option) && (1..=*parts).any(|n| !settings.has(Id::Part(*id, n)))
     });
     let (id, option) = rolled.or(split.map(|s| (s.0, s.1)))?;
-    Some(format!("{id}={option}"))
+    Some(value_word(id, option))
 }
 
 /// Whether the world offers `option` of choice `id`.
-fn offers(id: &str, option: &str) -> bool {
+fn offers(id: Setting, option: &str) -> bool {
     !HELD.iter().any(|h| (h.0, h.1) == (id, option))
 }
 
 /// The picks of choice `id` the world offers: its options and the hidden
 /// ones [`SHOWN`] names, less the [`HELD`].
-fn offered<'a>(id: &'a str, kind: &'a Kind) -> impl Iterator<Item = &'a Choice> {
+fn offered(id: Setting, kind: &Kind) -> impl Iterator<Item = &Choice> {
     let (options, hidden) = match kind {
         Kind::Choice {
             options, hidden, ..
@@ -695,18 +680,15 @@ fn offered<'a>(id: &'a str, kind: &'a Kind) -> impl Iterator<Item = &'a Choice> 
 /// `(preset, choice, option)`: on when the choice is at the option, in a
 /// seed's settings and in the export's rules, which name the option's word
 /// for theirs.
-pub const FOLLOWS: &[(&str, &str, &str)] = &[(
-    crate::presets::OPEN_FOREST_ADULT,
-    crate::settings::OPEN_FOREST,
-    "open",
-)];
+pub const FOLLOWS: &[(Setting, Setting, &str)] =
+    &[(Setting::OpenForestAdult, Setting::OpenForest, "open")];
 
 /// Setting word `word` as the world reads it: a [`FOLLOWS`] preset on as
 /// its choice's option. Its off has no one word there: any other option.
 pub(crate) fn followed(word: &str) -> String {
-    let on = |preset: &str| word == preset || word == value_word(preset, "on");
+    let on = |preset: Setting| word == preset.word() || word == value_word(preset, "on");
     match FOLLOWS.iter().find(|f| on(f.0)) {
-        Some((_, id, option)) => value_word(id, option),
+        Some((_, id, option)) => value_word(*id, option),
         None => word.to_owned(),
     }
 }
@@ -715,14 +697,14 @@ pub(crate) fn followed(word: &str) -> String {
 pub(crate) fn follow(settings: &mut Settings) {
     for (preset, id, option) in FOLLOWS {
         if let Some(on) = settings.get(*id).map(|v| v == option) {
-            settings.insert((*preset).into(), on.into());
+            settings.set(*preset, on);
         }
     }
 }
 
 /// Setting `id`'s description, less what offers options the world leaves
 /// out, with what each preset that follows it does.
-fn described(id: &str, description: &str) -> String {
+fn described(id: Setting, description: &str) -> String {
     let held = HELD.iter().filter(|h| h.0 == id);
     let mut out = held.fold(description.to_owned(), |d, h| d.replace(h.2, ""));
     for (preset, ..) in FOLLOWS.iter().filter(|f| f.1 == id) {
@@ -764,6 +746,7 @@ fn kept_ids(dir: &Path) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::{HELD, ROLLED, data_dir, described, kept_ids, offers, rolls, unrolled};
+    use crate::settings::{Id, Setting};
 
     #[test]
     fn a_folder_without_ids_carries_on_from_the_world_s() {
@@ -779,10 +762,11 @@ mod tests {
     /// in the option's text.
     #[test]
     fn the_adult_forest_follows_open_forest() {
-        use crate::presets::{OPEN_FOREST_ADULT, PRESETS};
-        use crate::settings::{FOREST_OPEN, OPEN_FOREST};
-        let on = format!("{OPEN_FOREST_ADULT}=on");
-        for word in [OPEN_FOREST_ADULT, &on] {
+        use crate::presets::PRESETS;
+        use crate::settings::FOREST_OPEN;
+        let adult = Setting::OpenForestAdult.word();
+        let on = format!("{adult}=on");
+        for word in [adult, &on] {
             assert_eq!(super::followed(word), FOREST_OPEN);
         }
         assert_eq!(
@@ -791,11 +775,11 @@ mod tests {
         );
         assert_eq!(super::followed("kakariko-gate"), "kakariko-gate");
         let open = super::seed::open();
-        assert!(open.contains(OPEN_FOREST_ADULT) && open.contains(&on));
+        assert!(open.contains(adult) && open.contains(&on));
         let defs = crate::settings::schema();
-        let forest = defs.iter().find(|d| d.id == OPEN_FOREST).unwrap();
-        let adult = PRESETS.iter().find(|p| p.name == OPEN_FOREST_ADULT);
-        let text = described(OPEN_FOREST, forest.description);
+        let forest = defs.iter().find(|d| d.id == Setting::OpenForest).unwrap();
+        let adult = PRESETS.iter().find(|p| p.name == Setting::OpenForestAdult);
+        let text = described(Setting::OpenForest, forest.description);
         assert!(text.ends_with(adult.unwrap().what), "{text}");
     }
 
@@ -808,7 +792,7 @@ mod tests {
             let def = defs.iter().find(|d| d.id == *id).unwrap();
             assert!(def.description.contains(sentence), "{id}");
             assert!(
-                !described(id, def.description).contains(sentence),
+                !described(*id, def.description).contains(sentence),
                 "{id}={option}"
             );
         }
@@ -826,9 +810,9 @@ mod tests {
             };
             for o in std::iter::once(option).chain(*among) {
                 assert!(options.iter().any(|x| x.id == *o), "{id} has no {o}");
-                assert!(offers(id, o), "{id}={o} is held");
+                assert!(offers(*id, o), "{id}={o} is held");
             }
-            assert!(among.iter().all(|o| rolls(id, o).is_none()), "{id}");
+            assert!(among.iter().all(|o| rolls(*id, o).is_none()), "{id}");
         }
     }
 
@@ -840,23 +824,23 @@ mod tests {
 
     #[test]
     fn a_seed_file_still_at_a_rolled_option_is_named() {
-        let at = |v: &str| crate::settings::Settings::from([("fortress-keys".into(), v.into())]);
+        let at = |v: &str| crate::settings::Settings::from([(Setting::FortressKeys, v.into())]);
         assert_eq!(
             unrolled(&at("mixed")).as_deref(),
             Some("fortress-keys=mixed")
         );
         assert_eq!(unrolled(&at("rings")), None);
-        let age = |v: &str| crate::settings::Settings::from([("starting-age".into(), v.into())]);
+        let age = |v: &str| crate::settings::Settings::from([(Setting::StartingAge, v.into())]);
         assert_eq!(
             unrolled(&age("random")).as_deref(),
             Some("starting-age=random")
         );
         assert_eq!(unrolled(&age("adult")), None);
         // A split option stays, so a file names it only missing a part.
-        let mut keys = crate::settings::Settings::from([("keys".into(), "mixed".into())]);
+        let mut keys = crate::settings::Settings::from([(Setting::Keys, "mixed".into())]);
         assert_eq!(unrolled(&keys).as_deref(), Some("keys=mixed"));
         for n in 1..=crate::keys::DUNGEONS.len() {
-            keys.insert(crate::settings::part("keys", n), "rings".into());
+            keys.set(Id::Part(Setting::Keys, n), "rings");
         }
         assert_eq!(unrolled(&keys), None);
     }
@@ -886,10 +870,10 @@ mod tests {
     fn a_toggle_left_out_but_on_in_every_seed_is_forced() {
         let defs = crate::settings::schema();
         use super::{AlwaysOn, Later, Never};
-        let ap = |id: &str| defs.iter().find(|d| d.id == id).unwrap().archipelago;
-        assert!(matches!(ap(crate::settings::CHESTS), AlwaysOn(_)));
-        assert!(matches!(ap("start-inventory"), Never(_)));
-        assert!(matches!(ap("enemy-odds"), Later(_)));
+        let ap = |id: Setting| defs.iter().find(|d| d.id == id).unwrap().archipelago;
+        assert!(matches!(ap(Setting::Chests), AlwaysOn(_)));
+        assert!(matches!(ap(Setting::StartInventory), Never(_)));
+        assert!(matches!(ap(Setting::EnemyOdds), Later(_)));
     }
 
     #[test]

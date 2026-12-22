@@ -10,12 +10,12 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 
 use super::rule::{all, any};
-use crate::settings::{Settings, value_word};
+use crate::settings::{Id, Settings, value_word};
 
 /// One option the rows depend on, with every value it can take.
 #[derive(Clone, Debug)]
 pub struct Domain {
-    pub id: String,
+    pub id: Id,
     /// The first is the base's.
     pub values: Vec<Value>,
 }
@@ -40,8 +40,8 @@ impl Variant {
     /// This variant's key over `domains`. `None` when it names an option
     /// they lack, so no assignment of theirs matches it.
     fn key_in(&self, domains: &[&Domain]) -> Option<Key> {
-        let at = |(id, value): (&String, &Value)| {
-            let d = domains.iter().position(|d| d.id == *id)?;
+        let at = |(id, value): (Id, &Value)| {
+            let d = domains.iter().position(|d| d.id == id)?;
             let values = domains[d].values.iter().enumerate();
             Some((
                 d,
@@ -51,7 +51,7 @@ impl Variant {
                     .collect(),
             ))
         };
-        self.key.iter().map(at).collect()
+        self.key.known().map(at).collect()
     }
 }
 
@@ -117,9 +117,7 @@ fn changes<'d>(
 ) -> (Vec<&'d Domain>, Vec<(i64, Key)>) {
     let deltas = deltas(variants, counts);
     let touched: Vec<&Domain> = (domains.iter())
-        .filter(|d| {
-            (variants.iter().zip(&deltas)).any(|(v, d2)| *d2 != 0 && v.key.contains_key(&d.id))
-        })
+        .filter(|d| (variants.iter().zip(&deltas)).any(|(v, d2)| *d2 != 0 && v.key.has(d.id)))
         .collect();
     let changes = (variants.iter().zip(&deltas))
         .filter(|(_, d)| **d != 0)
@@ -190,7 +188,7 @@ pub fn sums(domains: &[Domain], variants: &[Variant], counts: &Counts) -> (i64, 
         .map(|(at, e)| {
             let words = (touched.iter().zip(at))
                 .filter(|(_, i)| **i != 0)
-                .map(|(d, i)| json!({ "setting": word(&d.id, &d.values[*i]) }));
+                .map(|(d, i)| json!({ "setting": word(d.id, &d.values[*i]) }));
             (*e, all(words.collect()))
         })
         .collect();
@@ -276,7 +274,7 @@ fn conjunction(domains: &[&Domain], cube: &Cube) -> Value {
         .map(|(d, allowed)| {
             let words = allowed
                 .iter()
-                .map(|i| json!({ "setting": word(&d.id, &d.values[*i]) }));
+                .map(|i| json!({ "setting": word(d.id, &d.values[*i]) }));
             any(words.collect())
         });
     all(parts.collect())
@@ -284,9 +282,9 @@ fn conjunction(domains: &[&Domain], cube: &Cube) -> Value {
 
 /// The setting word for `id` at `value`: a toggle's id when on, `id=off`
 /// when off, a choice's `id=option`.
-pub fn word(id: &str, value: &Value) -> String {
+pub fn word(id: Id, value: &Value) -> String {
     match value {
-        Value::Bool(true) => id.to_owned(),
+        Value::Bool(true) => id.to_string(),
         Value::Bool(false) => value_word(id, "off"),
         Value::String(option) => value_word(id, option),
         other => format!("{id}={other}"),
@@ -302,7 +300,7 @@ pub fn holds(rule: &Value, settings: &Settings) -> bool {
         Value::Object(o) if o.contains_key("setting") => {
             let w = o["setting"].as_str().unwrap_or_default();
             let (id, value) = w.split_once('=').unwrap_or((w, ""));
-            match settings.get(id) {
+            match Id::from_word(id).and_then(|id| settings.get(id)) {
                 Some(Value::Bool(on)) => match value {
                     "" | "on" => *on,
                     _ => !*on,
@@ -339,27 +337,25 @@ pub fn count(row: &Value, settings: &Settings) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::Setting;
 
-    fn toggle(id: &str) -> Domain {
+    fn toggle(id: Setting) -> Domain {
         Domain {
             id: id.into(),
             values: vec![false.into(), true.into()],
         }
     }
 
-    fn on(pairs: &[(&str, Value)]) -> Settings {
-        pairs
-            .iter()
-            .map(|(k, v)| ((*k).into(), v.clone()))
-            .collect()
+    fn on(pairs: &[(Setting, Value)]) -> Settings {
+        pairs.iter().cloned().collect()
     }
 
     #[test]
     fn a_row_one_toggle_adds_holds_with_that_toggle() {
-        let domains = [toggle("songs")];
+        let domains = [toggle(Setting::Songs)];
         let variants = [Variant {
-            overlay: on(&[("songs", true.into())]),
-            key: on(&[("songs", true.into())]),
+            overlay: on(&[(Setting::Songs, true.into())]),
+            key: on(&[(Setting::Songs, true.into())]),
             from: None,
         }];
         let counts = Counts {
@@ -374,10 +370,10 @@ mod tests {
 
     #[test]
     fn a_base_row_a_toggle_removes_holds_with_it_off() {
-        let domains = [toggle("npc-gifts")];
+        let domains = [toggle(Setting::NpcGifts)];
         let variants = [Variant {
-            overlay: on(&[("npc-gifts", true.into())]),
-            key: on(&[("npc-gifts", true.into())]),
+            overlay: on(&[(Setting::NpcGifts, true.into())]),
+            key: on(&[(Setting::NpcGifts, true.into())]),
             from: None,
         }];
         let counts = Counts {
@@ -390,16 +386,16 @@ mod tests {
 
     #[test]
     fn counts_add_up_step_by_step() {
-        let domains = [toggle("a"), toggle("b")];
+        let domains = [toggle(Setting::Songs), toggle(Setting::Cows)];
         let variants = [
             Variant {
-                overlay: on(&[("a", true.into())]),
-                key: on(&[("a", true.into())]),
+                overlay: on(&[(Setting::Songs, true.into())]),
+                key: on(&[(Setting::Songs, true.into())]),
                 from: None,
             },
             Variant {
-                overlay: on(&[("b", true.into())]),
-                key: on(&[("b", true.into())]),
+                overlay: on(&[(Setting::Cows, true.into())]),
+                key: on(&[(Setting::Cows, true.into())]),
                 from: None,
             },
         ];
@@ -410,7 +406,7 @@ mod tests {
         let rows = steps(&domains, &variants, &counts);
         assert_eq!(rows[0], (2, Value::Bool(true)));
         let at = |a: bool, b: bool| {
-            let s = on(&[("a", a.into()), ("b", b.into())]);
+            let s = on(&[(Setting::Songs, a.into()), (Setting::Cows, b.into())]);
             rows.iter()
                 .filter(|r| holds(&r.1, &s))
                 .map(|r| r.0)
@@ -438,7 +434,7 @@ mod tests {
         let rows = steps(domains, variants, counts);
         for a in assignments(&domains.iter().collect::<Vec<_>>()) {
             let s: Settings = (domains.iter().zip(&a))
-                .map(|(d, i)| (d.id.clone(), d.values[*i].clone()))
+                .map(|(d, i)| (d.id, d.values[*i].clone()))
                 .collect();
             let stepped: u64 = (rows.iter())
                 .filter(|r| holds(&r.1, &s))
@@ -451,22 +447,22 @@ mod tests {
     #[test]
     fn sums_count_what_steps_do() {
         let a = Variant {
-            overlay: on(&[("a", true.into())]),
-            key: on(&[("a", true.into())]),
+            overlay: on(&[(Setting::Songs, true.into())]),
+            key: on(&[(Setting::Songs, true.into())]),
             from: None,
         };
         let b = Variant {
-            overlay: on(&[("b", true.into())]),
-            key: on(&[("b", true.into())]),
+            overlay: on(&[(Setting::Cows, true.into())]),
+            key: on(&[(Setting::Cows, true.into())]),
             from: None,
         };
         // Both on, varied from `a`: the change both make together.
         let ab = Variant {
-            overlay: on(&[("a", true.into()), ("b", true.into())]),
-            key: on(&[("a", true.into()), ("b", true.into())]),
+            overlay: on(&[(Setting::Songs, true.into()), (Setting::Cows, true.into())]),
+            key: on(&[(Setting::Songs, true.into()), (Setting::Cows, true.into())]),
             from: Some(0),
         };
-        let domains = [toggle("a"), toggle("b")];
+        let domains = [toggle(Setting::Songs), toggle(Setting::Cows)];
         let variants = [a, b, ab];
         for by_variant in [[3, 4, 5], [0, 1, 0], [2, 2, 0], [1, 0, 3]] {
             let counts = Counts {
@@ -481,22 +477,28 @@ mod tests {
         };
         let (base, adds) = sums(&domains, &variants, &counts);
         assert_eq!(base, 0);
-        let only_a = json!({ "setting": "a" });
-        let both = json!({ "all": [{ "setting": "a" }, { "setting": "b" }] });
-        let only_b = json!({ "setting": "b" });
+        let only_a = json!({ "setting": "songs" });
+        let both = json!({ "all": [{ "setting": "songs" }, { "setting": "cows" }] });
+        let only_b = json!({ "setting": "cows" });
         assert_eq!(adds, vec![(1, only_b), (1, only_a), (-1, both)]);
     }
 
     #[test]
     fn a_choice_reads_as_the_other_options() {
         let fortress = Domain {
-            id: "gerudo-fortress".into(),
+            id: Setting::GerudoFortress.into(),
             values: vec!["normal".into(), "fast".into(), "freed".into()],
         };
-        let domains = [toggle("npc-gifts"), fortress];
+        let domains = [toggle(Setting::NpcGifts), fortress];
         let joint = |gifts: bool, f: &str| Variant {
-            overlay: on(&[("npc-gifts", gifts.into()), ("gerudo-fortress", f.into())]),
-            key: on(&[("npc-gifts", gifts.into()), ("gerudo-fortress", f.into())]),
+            overlay: on(&[
+                (Setting::NpcGifts, gifts.into()),
+                (Setting::GerudoFortress, f.into()),
+            ]),
+            key: on(&[
+                (Setting::NpcGifts, gifts.into()),
+                (Setting::GerudoFortress, f.into()),
+            ]),
             from: None,
         };
         let variants = [
@@ -520,7 +522,10 @@ mod tests {
             (true, "freed", false),
             (false, "normal", false),
         ] {
-            let s = on(&[("npc-gifts", gifts.into()), ("gerudo-fortress", f.into())]);
+            let s = on(&[
+                (Setting::NpcGifts, gifts.into()),
+                (Setting::GerudoFortress, f.into()),
+            ]);
             assert_eq!(holds(rule, &s), want, "{gifts} {f}");
         }
         assert_eq!(rule["all"].as_array().unwrap().len(), 2, "{rule}");

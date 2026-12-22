@@ -16,24 +16,24 @@ pub(super) fn options() -> Value {
     let rows = rows.map(|d| {
         let mut row = match &d.kind {
             Kind::Toggle { .. } => json!({
-                "id": d.id, "label": d.label, "description": described(&d.id, d.description),
+                "id": d.id, "label": d.label, "description": described(d.id, d.description),
                 "kind": "toggle", "default": default_of(d),
             }),
             Kind::Choice { default, .. } => json!({
-                "id": d.id, "label": d.label, "description": described(&d.id, d.description),
+                "id": d.id, "label": d.label, "description": described(d.id, d.description),
                 "kind": "choice", "default": default,
-                "options": offered(&d.id, &d.kind)
+                "options": offered(d.id, &d.kind)
                     .map(|o| {
                         let mut row = json!({
                             "id": o.id, "name": option_name(&o.id),
-                            "label": o.label, "forces": ap_forces(&d.id, &o.id, &o.forces),
+                            "label": o.label, "forces": ap_forces(d.id, &o.id, &o.forces),
                         });
-                        if let Some(among) = rolls(&d.id, &o.id) {
+                        if let Some(among) = rolls(d.id, &o.id) {
                             row["rolls"] = json!(among);
                         }
                         // The world rolls each part, as `ap::SPLIT` says.
                         if let Some((.., parts, among)) =
-                            SPLIT.iter().find(|s| (s.0, s.1) == (&d.id, &o.id))
+                            SPLIT.iter().find(|s| (s.0, s.1) == (d.id, &o.id))
                         {
                             row["parts"] = json!({ "count": parts, "among": among });
                         }
@@ -60,11 +60,11 @@ pub(super) fn options() -> Value {
             }),
         };
         // A YAML from when this choice was a toggle still says true or false.
-        if let (Some(on), Some(off)) = (was_toggle(&d.id, true), was_toggle(&d.id, false)) {
+        if let (Some(on), Some(off)) = (was_toggle(d.id, true), was_toggle(d.id, false)) {
             row["toggle"] = json!({ "true": option_name(&on), "false": option_name(&off) });
         }
         // The group of options whose combinations the world's tests run.
-        if let Some(group) = JOINT.iter().position(|g| g.contains(&d.id.as_str())) {
+        if let Some(group) = JOINT.iter().position(|g| g.contains(&d.id)) {
             row["joint"] = group.into();
         }
         row
@@ -81,7 +81,7 @@ pub(super) fn options() -> Value {
             "default": members.iter().filter(on).map(|d| &d.id).collect::<Vec<_>>(),
         });
         if let Some(parent) = set.parent() {
-            row["parent"] = parent.into();
+            row["parent"] = json!(parent);
         }
         row
     });
@@ -91,17 +91,20 @@ pub(super) fn options() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::{RETURN_TO_START, favorites::COMFORTS};
+    use crate::settings::{Setting, favorites::COMFORTS};
 
     /// An Archipelago game has no favorite to turn the comfort toggles on.
     /// Return to Start is no option there: every randomizer has it.
     #[test]
     fn the_comfort_toggles_start_on() {
         let options = options();
-        for id in COMFORTS.into_iter().filter(|id| *id != RETURN_TO_START) {
+        for id in COMFORTS
+            .into_iter()
+            .filter(|id| *id != Setting::ReturnToStart)
+        {
             let mut rows = options.as_array().unwrap().iter();
-            let row = rows.find(|o| o["id"] == id).expect(id);
-            assert_eq!(row["default"], true, "{id}");
+            let row = rows.find(|o| o["id"] == id.word());
+            assert_eq!(row.map(|r| &r["default"]), Some(&true.into()), "{id}");
         }
     }
 
@@ -113,7 +116,7 @@ mod tests {
         for (n, group) in JOINT.iter().enumerate() {
             let named = (options.as_array().unwrap().iter()).filter(|o| o["joint"] == n);
             let mut named: Vec<&str> = named.map(|o| o["id"].as_str().unwrap()).collect();
-            let mut want = group.to_vec();
+            let mut want = group.iter().map(|id| id.word()).collect::<Vec<_>>();
             named.sort();
             want.sort();
             assert_eq!(named, want, "group {n}");

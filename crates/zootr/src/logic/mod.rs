@@ -474,6 +474,7 @@ pub(super) mod tests {
     use crate::entrances::{Entrances, Spawns};
     use crate::known::{actor, map};
     use crate::rules::vocab::{Beat, Item};
+    use crate::settings::Setting;
     use crate::{gifts, scrubs};
 
     #[test]
@@ -608,8 +609,7 @@ pub(super) mod tests {
             return;
         };
         let book = crate::rules::Book::load().unwrap();
-        let reached = |pick: (&str, serde_json::Value)| {
-            let pick = (pick.0.to_string(), pick.1);
+        let reached = |pick: (Setting, serde_json::Value)| {
             let settings =
                 crate::settings::favorites::randomizer_and(crate::settings::Settings::from([pick]));
             let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
@@ -622,11 +622,11 @@ pub(super) mod tests {
             let play = world.play(&crate::fill::start(&new_game), &vanilla);
             (world.places[world.start()].clone(), play.reached)
         };
-        let (start, adult) = reached((crate::settings::STARTING_AGE, "adult".into()));
+        let (start, adult) = reached((Setting::StartingAge, "adult".into()));
         assert_eq!(start, start_of(&Spawns::default(), Era::Adult));
         assert_eq!(start.0, map::MARKET_ADULT.get());
         // Adult forces open forest, so the child start gets it too.
-        let (start, child) = reached((crate::settings::OPEN_FOREST, "open".into()));
+        let (start, child) = reached((Setting::OpenForest, "open".into()));
         assert_eq!(start, start_of(&Spawns::default(), Era::Child));
         assert!(!adult.is_empty());
         assert_eq!(adult, child);
@@ -659,7 +659,7 @@ pub(super) mod tests {
             world.play(&crate::fill::start(&new_game), &placed).reached
         };
         let (door, forest) = (crate::settings::DOOR_OPEN, crate::settings::FOREST_OPEN);
-        let shuffle = crate::settings::MASTER_SWORD;
+        let shuffle = Setting::MasterSwordShuffle.word();
         let off = reached(&[door, forest], None);
         // Dealt its own sword, the pedestal adds itself and nothing more.
         assert_eq!(reached(&[door, forest, shuffle], None).len(), off.len() + 1);
@@ -744,7 +744,7 @@ pub(super) mod tests {
                 .iter()
                 .any(|e| e.need.met(&Have::default(), Era::Adult))
         };
-        assert!(way(&[crate::presets::ADULT_DEKU_TREE]));
+        assert!(way(&[Setting::AdultDekuTree.word()]));
         assert!(!way(&[]));
     }
 
@@ -765,7 +765,7 @@ pub(super) mod tests {
         };
         assert!(!reaches(&[], &[]));
         assert!(reaches(&[], &[Item::Slingshot]));
-        assert!(reaches(&[crate::settings::TRICK_DEKU_3F_NO_RANGE], &[]));
+        assert!(reaches(&[Setting::TrickDeku3fNoRange.word()], &[]));
     }
 
     /// Gohma's door asks nothing: the rooms before it are derived and her
@@ -804,7 +804,7 @@ pub(super) mod tests {
         assert!(!source(&fast, &[]) && source(&fast, &[sword]));
         assert!(source(&world(&romfs, &[FORTRESS_FREED]), &[]));
         // Shuffled with nobody left to free, only the pool holds it.
-        let pooled = world(&romfs, &[FORTRESS_FREED, crate::settings::NPC_GIFTS]);
+        let pooled = world(&romfs, &[FORTRESS_FREED, Setting::NpcGifts.word()]);
         assert!(pooled.sources.iter().all(|s| s.item != card));
     }
 
@@ -813,8 +813,8 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        use crate::settings::{MET_ZELDA, NPC_GIFTS, SONGS};
-        let on = [MET_ZELDA, NPC_GIFTS, SONGS];
+
+        let on = [Setting::MetZelda, Setting::NpcGifts, Setting::Songs].map(|s| s.word());
         let met = world(&romfs, &on);
         let pocket = gifts::pocket(&on.map(str::to_owned).into());
         assert_eq!(pocket.len(), 3);
@@ -844,6 +844,9 @@ pub(super) mod tests {
             l.need.met(&Have::default(), Era::Child)
         };
         assert!(talon(&met));
-        assert!(!talon(&world(&romfs, &[NPC_GIFTS, SONGS])));
+        assert!(!talon(&world(
+            &romfs,
+            &[Setting::NpcGifts.word(), Setting::Songs.word()]
+        )));
     }
 }

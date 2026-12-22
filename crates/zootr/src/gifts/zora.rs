@@ -136,8 +136,8 @@ mod tests {
 
     #[test]
     fn the_kings_bool_is_in_every_npc_gift_save() {
-        let on = |s: &[&str]| s.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
-        assert!(flags(&on(&[NPC_GIFTS])).contains(&GIVEN.to_string()));
-        assert!(!flags(&on(&[MERCHANTS])).contains(&GIVEN.to_string()));
+        let on = |s: &[Setting]| s.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
+        assert!(flags(&on(&[Setting::NpcGifts])).contains(&GIVEN.to_string()));
+        assert!(!flags(&on(&[Setting::Merchants])).contains(&GIVEN.to_string()));
     }
 }

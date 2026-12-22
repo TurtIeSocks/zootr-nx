@@ -62,8 +62,8 @@ mod tests {
     use crate::rng::Rng;
     use crate::rules::Ctx;
     use crate::rules::Have;
-    use crate::settings::OWL_ALWAYS_FLIES;
-    use crate::settings::{NewGame, SHUFFLE_OWL_DROPS, SHUFFLE_WARP_SONGS};
+
+    use crate::settings::{NewGame, Setting};
     use crate::world::Era;
 
     /// Kaepora Gaebora on the trail's summit flies the child to Impa's roof
@@ -103,11 +103,11 @@ mod tests {
             let need = ride(on);
             assert!(need.met(&din, Era::Child) && !need.met(&nothing, Era::Child));
         }
-        assert!(ride(&[OWL_ALWAYS_FLIES]).met(&nothing, Era::Child));
+        assert!(ride(&[Setting::OwlAlwaysFlies.word()]).met(&nothing, Era::Child));
     }
 
     /// A world on `on` whose warps roll from seed 7, with them.
-    fn rolled(romfs: &ounce_formats::Romfs, on: &[&str]) -> (World, Warps) {
+    fn rolled(romfs: &ounce_formats::Romfs, on: &[Setting]) -> (World, Warps) {
         let pool = crate::entrances::warps::tests::pool(romfs);
         let warps = Warps::roll(&pool, &mut Rng::new(7), (true, true), None);
         let mut new_game = NewGame {
@@ -140,7 +140,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (shuffled, warps) = rolled(&romfs, &[SHUFFLE_OWL_DROPS]);
+        let (shuffled, warps) = rolled(&romfs, &[Setting::ShuffleOwlDrops]);
         let trail = map::DEATH_MOUNTAIN_TRAIL_CHILD.get();
         let field = map::HYRULE_FIELD_CHILD.get();
         let summit = warps.owl("summit").unwrap();
@@ -152,7 +152,7 @@ mod tests {
             "{summit:?}"
         );
         assert_eq!(
-            rides(&shuffled, field, &lake.map, SHUFFLE_OWL_DROPS).len(),
+            rides(&shuffled, field, &lake.map, Setting::ShuffleOwlDrops.word()).len(),
             1,
             "{lake:?}"
         );
@@ -160,7 +160,7 @@ mod tests {
         let vanilla = world(&romfs, &[]);
         let kakariko = map::KAKARIKO_VILLAGE_CHILD.get();
         assert_eq!(rides(&vanilla, trail, kakariko, din).len(), 1);
-        let lake_ride = rides(&vanilla, field, field, SHUFFLE_OWL_DROPS);
+        let lake_ride = rides(&vanilla, field, field, Setting::ShuffleOwlDrops.word());
         assert!(
             lake_ride
                 .iter()
@@ -173,7 +173,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (world, warps) = rolled(&romfs, &[SHUFFLE_WARP_SONGS]);
+        let (world, warps) = rolled(&romfs, &[Setting::ShuffleWarpSongs]);
         let lands = |map: &str, era: Era| {
             (world.edges.iter()).any(|e| {
                 let (node, at) = &world.places[e.to];

@@ -17,7 +17,7 @@ use crate::gamedata::GameData;
 use crate::known::{Name, actor, field, flag, flow};
 use crate::rules::vocab::Item;
 use crate::savefile;
-use crate::settings::{OpenForest, Place, place};
+use crate::settings::{OpenForest, Place, Setting, place};
 use crate::starting::Start;
 use crate::steps;
 use crate::value;
@@ -31,7 +31,8 @@ pub(crate) fn all(
 }
 
 pub struct Preset {
-    pub name: &'static str,
+    /// Its toggle, and what `--preset` calls it.
+    pub name: Setting,
     pub label: &'static str,
     pub what: &'static str,
     /// Where the settings show it.
@@ -226,16 +227,6 @@ fn no_pickup_texts() -> Vec<String> {
     all(PICKUPS.map(|p| format!("IsGet.{p}")), "true")
 }
 
-/// The preset whose King Zora already stands aside.
-pub const KING_ZORA_MOVED: &str = "king-zora-moved";
-
-/// The preset whose Jabu-Jabu takes Link in without a fish.
-pub const JABU_OPEN: &str = "jabu-open";
-
-/// The preset whose Ruto has already met Link in Jabu-Jabu's belly. It
-/// turns [`KING_ZORA_MOVED`] and [`JABU_OPEN`] on.
-pub const RUTO_IN_JABU: &str = "ruto-in-jabu";
-
 /// Jabu-Jabu's mouth, the door into his belly in child Zora's Fountain.
 const JABU_MOUTH: Placement = Placement::ZFJabuDoor;
 
@@ -252,10 +243,11 @@ fn jabu_arrival() -> Vec<String> {
 /// [`fields`] in the door table, before the door rewrite reads it: with
 /// the Jabu-Jabu open preset, [`jabu_arrival`] goes with the door that
 /// leads into his belly, so a shuffled door there boots it the first time
-/// and his mouth keeps it when it leads home. With [`RUTO_IN_JABU`] the
+/// and his mouth keeps it when it leads home. With [`Setting::RutoInJabu`] the
 /// quest is past it.
 pub fn doors(presets: &BTreeSet<String>, table: &mut crate::entrances::Table) -> Result<()> {
-    if !presets.contains(JABU_OPEN) || presets.contains(RUTO_IN_JABU) {
+    let on = |id: Setting| presets.contains(id.word());
+    if !on(Setting::JabuOpen) || on(Setting::RutoInJabu) {
         return Ok(());
     }
     let (from, name) = (
@@ -268,17 +260,8 @@ pub fn doors(presets: &BTreeSet<String>, table: &mut crate::entrances::Table) ->
     Ok(())
 }
 
-/// The preset that opens the forest for adult Link. Child Link's is
-/// [`crate::settings::OPEN_FOREST`].
-pub const OPEN_FOREST_ADULT: &str = "open-forest-adult";
 /// The step of the quest to meet the Great Deku Tree once Mido lets Link by.
 pub const MIDO_LET_BY: Step = MeetDekuTree::Step03;
-/// The presets that open the Kakariko gate and the Zora's River waterfall.
-pub const KAKARIKO_GATE: &str = "kakariko-gate";
-pub const OPEN_WATERFALL: &str = "open-waterfall";
-
-/// The preset whose Deku Tree takes adult Link in.
-pub const ADULT_DEKU_TREE: &str = "adult-deku-tree";
 
 /// The debris the adult Kokiri Forest piles in front of the Deku Tree's
 /// mouth, which the child map doesn't have. Their collision is baked into
@@ -308,9 +291,6 @@ fn deku_tree_clear() -> Vec<String> {
         .collect()
 }
 
-/// The preset whose mask quest is over, Link holding every mask.
-pub const MASK_QUEST_DONE: &str = "mask-quest-done";
-
 /// Who `pick` stops blocking child Link.
 pub(crate) fn forest(pick: OpenForest) -> Vec<String> {
     let exit = flag::KOKIRI_FOREST_NPC_KOKIRI_007_CHILD_BLOCKER_00;
@@ -336,7 +316,7 @@ pub(crate) fn forest_progress(pick: OpenForest) -> Vec<(String, String)> {
 
 pub const PRESETS: [Preset; 11] = [
     Preset {
-        name: OPEN_FOREST_ADULT,
+        name: Setting::OpenForestAdult,
         label: "Open Forest (Adult)",
         what: "Adult Mido stops blocking the way through the Lost Woods, so adult Link gets past him without Saria's Song",
         place: place::AREA_ACCESS,
@@ -346,7 +326,7 @@ pub const PRESETS: [Preset; 11] = [
         edits: || all([flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_ADULT_BLOCKER], "false"),
     },
     Preset {
-        name: KAKARIKO_GATE,
+        name: Setting::KakarikoGate,
         label: "Open Kakariko Gate",
         what: "The Kakariko gate guard has already seen Zelda's letter, so the Death Mountain trail is open from the start",
         place: place::AREA_ACCESS,
@@ -358,7 +338,7 @@ pub const PRESETS: [Preset; 11] = [
         fields: Vec::new,
     },
     Preset {
-        name: KING_ZORA_MOVED,
+        name: Setting::KingZoraMoved,
         label: "King Zora Moved",
         what: "King Zora has read Ruto's letter and stands aside for child Link, as he does once he's shown it. Ruto's Letter becomes an empty bottle, shuffled from its spot at the bottom of the lake",
         place: place::AREA_ACCESS,
@@ -380,7 +360,7 @@ pub const PRESETS: [Preset; 11] = [
         fields: Vec::new,
     },
     Preset {
-        name: JABU_OPEN,
+        name: Setting::JabuOpen,
         label: "Jabu-Jabu Open",
         what: "Jabu-Jabu's mouth is open, so child Link walks in without giving him a fish",
         place: place::AREA_ACCESS,
@@ -395,7 +375,7 @@ pub const PRESETS: [Preset; 11] = [
         fields: jabu_arrival,
     },
     Preset {
-        name: RUTO_IN_JABU,
+        name: Setting::RutoInJabu,
         label: "Ruto in Jabu-Jabu",
         what: "Ruto has already met Link and fallen through the first room's floor, so she waits below it. King Zora has moved and Jabu-Jabu's mouth is open",
         place: place::AREA_ACCESS,
@@ -419,7 +399,7 @@ pub const PRESETS: [Preset; 11] = [
         fields: Vec::new,
     },
     Preset {
-        name: OPEN_WATERFALL,
+        name: Setting::OpenWaterfall,
         label: "Zora's River Waterfall Open",
         what: "The waterfall at the end of Zora's River already stands split, so Link reaches Zora's Domain without Zelda's Lullaby",
         place: place::AREA_ACCESS,
@@ -437,7 +417,7 @@ pub const PRESETS: [Preset; 11] = [
         fields: Vec::new,
     },
     Preset {
-        name: ADULT_DEKU_TREE,
+        name: Setting::AdultDekuTree,
         label: "Adult Deku Tree",
         what: "The debris in front of the Deku Tree's mouth is gone, so adult Link walks in and out",
         place: place::AREA_ACCESS,
@@ -454,7 +434,7 @@ pub const PRESETS: [Preset; 11] = [
         fields: deku_tree_clear,
     },
     Preset {
-        name: "menus",
+        name: Setting::Menus,
         label: "Menus Open",
         what: "Menu pages skip their guide pop-up the first time they fill, and the challenge tapestry is open from the start, without the reveal it plays the first time it opens",
         place: place::COMFORT,
@@ -476,7 +456,7 @@ pub const PRESETS: [Preset; 11] = [
         fields: Vec::new,
     },
     Preset {
-        name: "no-tutorials",
+        name: Setting::NoTutorials,
         label: "No Tutorials",
         what: "Every guide screen counts as already shown, so none pops up the first time, such as the Echo Gem's in the House of Skulltula. The Great Fairy's guide still shows",
         place: place::COMFORT,
@@ -486,7 +466,7 @@ pub const PRESETS: [Preset; 11] = [
         fields: Vec::new,
     },
     Preset {
-        name: "no-pickup-texts",
+        name: Setting::NoPickupTexts,
         label: "No Pickup Texts",
         what: "Recovery hearts, fairies, rupees, magic jars, arrows and Deku seeds count as picked up before, so the first one doesn't stop Link with its get text",
         place: place::COMFORT,
@@ -496,7 +476,7 @@ pub const PRESETS: [Preset; 11] = [
         fields: Vec::new,
     },
     Preset {
-        name: MASK_QUEST_DONE,
+        name: Setting::MaskQuestDone,
         label: "Mask Quest Done",
         what: "Link has sold every mask for the Happy Mask Shop, and starts with all eight to keep",
         place: place::TIME_SAVERS,
@@ -512,7 +492,7 @@ pub const PRESETS: [Preset; 11] = [
 /// name that became a setting still parses, and says its new form.
 pub fn parser() -> impl TypedValueParser<Value = String> {
     let old = crate::settings::OLD_PRESETS.map(|n| PossibleValue::new(n).hide(true));
-    let names = (PRESETS.iter()).map(|p| PossibleValue::new(p.name).help(p.what));
+    let names = (PRESETS.iter()).map(|p| PossibleValue::new(p.name.word()).help(p.what));
     PossibleValuesParser::new(names.chain(old)).map(|name| {
         if let Some(new) = crate::settings::renamed(&name) {
             log::warn!("--preset {name} is now {new}");
@@ -530,12 +510,13 @@ pub fn for_saves() -> impl Iterator<Item = &'static Preset> {
     PRESETS.iter().filter(|p| !p.new_only())
 }
 
-/// The presets `names` stand for.
-fn find(names: &[String]) -> Result<Vec<&'static Preset>> {
+/// The presets `names` stand for, as a save edit's are typed.
+fn named(names: &[String]) -> Result<Vec<Setting>> {
     names
         .iter()
         .map(|n| {
-            PRESETS.iter().find(|p| p.name == n).with_context(|| {
+            let preset = PRESETS.iter().find(|p| p.name.word() == n);
+            preset.map(|p| p.name).with_context(|| {
                 match (crate::settings::renamed(n), crate::settings::dropped(n)) {
                     (Some(new), _) => format!("{n} is now `{new}`, for a new game"),
                     (None, Some(why)) => format!("{n} is gone: {why}"),
@@ -546,11 +527,16 @@ fn find(names: &[String]) -> Result<Vec<&'static Preset>> {
         .collect()
 }
 
+/// Each preset of `on`, in its order. A setting that isn't one has none.
+fn each(on: &[Setting]) -> impl Iterator<Item = &'static Preset> {
+    (on.iter()).filter_map(|&id| PRESETS.iter().find(|p| p.name == id))
+}
+
 /// Every edit `presets` stand for, followed by the explicit `edits`.
-pub fn expand(presets: &[String], edits: &[String]) -> Result<Vec<String>> {
-    let mut out: Vec<String> = find(presets)?.iter().flat_map(|p| (p.edits)()).collect();
+pub fn expand(presets: &[Setting], edits: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = each(presets).flat_map(|p| (p.edits)()).collect();
     out.extend(edits.iter().cloned());
-    Ok(out)
+    out
 }
 
 /// The label of a preset in `on` that hands a new game `item` or marks
@@ -558,41 +544,40 @@ pub fn expand(presets: &[String], edits: &[String]) -> Result<Vec<String>> {
 pub fn holding(on: &BTreeSet<String>, item: &str) -> Option<&'static str> {
     let held = format!("IsGet.{item}=true");
     (PRESETS.iter())
-        .filter(|p| on.contains(p.name))
+        .filter(|p| on.contains(p.name.word()))
         .find(|p| Start::of(p.give).owned().contains(&item) || (p.edits)().contains(&held))
         .map(|p| p.label)
 }
 
 /// Adds what `presets` hand a new game to `start`.
-pub fn give(presets: &[String], start: &mut Start) -> Result<()> {
-    (find(presets)?.iter().flat_map(|p| p.give)).try_for_each(|&item| match start.holds(item) {
+pub fn give(presets: &[Setting], start: &mut Start) -> Result<()> {
+    (each(presets).flat_map(|p| p.give)).try_for_each(|&item| match start.holds(item) {
         true => Ok(()),
         false => start.add(item, 1),
     })
 }
 
 /// Every quest step `presets` move on in a new game's opening.
-pub fn progress(presets: &[String]) -> Result<Vec<(String, String)>> {
-    Ok(find(presets)?
-        .iter()
-        .flat_map(|p| p.progress.iter().map(|&s| steps::named(s)))
-        .collect())
+pub fn progress(presets: &[Setting]) -> Vec<(String, String)> {
+    let steps = each(presets).flat_map(|p| p.progress);
+    steps.map(|&s| steps::named(s)).collect()
 }
 
 /// Every placement field `presets` set in the seed's maps. Jabu-Jabu's
-/// first arrival would move the quest back from [`RUTO_IN_JABU`]'s step.
-pub fn fields(presets: &[String]) -> Result<Vec<String>> {
-    let met = presets.iter().any(|p| p == RUTO_IN_JABU);
-    Ok((find(presets)?.iter())
-        .filter(|p| !(met && p.name == JABU_OPEN))
+/// first arrival would move the quest back from [`Setting::RutoInJabu`]'s step.
+pub fn fields(presets: &[Setting]) -> Vec<String> {
+    let met = presets.contains(&Setting::RutoInJabu);
+    each(presets)
+        .filter(|p| !(met && p.name == Setting::JabuOpen))
         .flat_map(|p| (p.fields)())
-        .collect())
+        .collect()
 }
 
 /// [`expand`] for an existing save, which can't be handed items, have its
 /// quests moved or have the seed's maps edited.
 pub fn for_save(presets: &[String], edits: &[String]) -> Result<Vec<String>> {
-    if let Some(p) = find(presets)?.iter().find(|p| p.new_only()) {
+    let presets = named(presets)?;
+    if let Some(p) = each(&presets).find(|p| p.new_only()) {
         let what = match p.give.is_empty() {
             true if p.progress.is_empty() => "edits the seed's maps".to_owned(),
             true => "moves a quest on".to_owned(),
@@ -607,7 +592,7 @@ pub fn for_save(presets: &[String], edits: &[String]) -> Result<Vec<String>> {
             p.name
         );
     }
-    expand(presets, edits)
+    Ok(expand(&presets, edits))
 }
 
 /// Set each edit's `DefaultValue` in the GameData document. Returns each as
@@ -657,10 +642,9 @@ mod tests {
 
     #[test]
     fn expands_presets_then_edits() {
-        let edits = expand(&[OPEN_FOREST_ADULT.into()], &["X=1".into()]).unwrap();
+        let edits = expand(&[Setting::OpenForestAdult], &["X=1".into()]);
         let mido = flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_ADULT_BLOCKER;
         assert_eq!(edits, [format!("{mido}=false"), "X=1".into()]);
-        assert!(expand(&["nope".into()], &[]).is_err());
     }
 
     /// Closed edits nothing, and Exit Only leaves Mido and his quest alone.
@@ -678,20 +662,20 @@ mod tests {
         }
         let meeting = forest_progress(OpenForest::Open);
         assert_eq!(meeting, [steps::named(MIDO_LET_BY)]);
-        let adult = [OPEN_FOREST_ADULT.to_owned()];
+        let adult = [Setting::OpenForestAdult];
         assert_eq!(
-            expand(&adult, &[]).unwrap(),
+            expand(&adult, &[]),
             [off(flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_ADULT_BLOCKER)]
         );
-        assert!(progress(&adult).unwrap().is_empty());
-        assert!(for_save(&adult, &[]).is_ok());
-        let place = |n: &str| PRESETS.iter().find(|p| p.name == n).unwrap().place;
-        assert_eq!(place(OPEN_FOREST_ADULT), place::AREA_ACCESS);
+        assert!(progress(&adult).is_empty());
+        assert!(for_save(&adult.map(|p| p.word().into()), &[]).is_ok());
+        let place = |n: Setting| PRESETS.iter().find(|p| p.name == n).unwrap().place;
+        assert_eq!(place(Setting::OpenForestAdult), place::AREA_ACCESS);
     }
 
     #[test]
     fn the_pickup_preset_marks_each_drop_got_and_no_item() {
-        let edits = expand(&["no-pickup-texts".into()], &[]).unwrap();
+        let edits = expand(&[Setting::NoPickupTexts], &[]);
         assert_eq!(edits.len(), PICKUPS.len());
         assert!(edits.contains(&format!("IsGet.{}=true", actor::OBJ_HEART)));
         assert!(edits.iter().all(|e| !e.contains("Item_")));
@@ -700,7 +684,7 @@ mod tests {
     #[test]
     fn a_drop_the_pickup_preset_marks_names_it_only_while_it_is_on() {
         let heart = actor::OBJ_HEART.get();
-        let on = BTreeSet::from(["no-pickup-texts".to_owned()]);
+        let on = BTreeSet::from([Setting::NoPickupTexts.word().to_owned()]);
         assert_eq!(holding(&on, heart), Some("No Pickup Texts"));
         assert_eq!(holding(&BTreeSet::new(), heart), None);
         assert_eq!(holding(&on, "Item_FakeSword"), None);
@@ -708,7 +692,7 @@ mod tests {
 
     #[test]
     fn the_menus_preset_opens_the_tapestry_past_its_first_reveal() {
-        let edits = expand(&["menus".into()], &[]).unwrap();
+        let edits = expand(&[Setting::Menus], &[]);
         for flag in [
             field::UI_IS_FINISH_CHALLENGE_MENU_OPEN_EVENT,
             field::UI_IS_OPEN_CHALLENGE_MENU_ONCE,
@@ -720,7 +704,7 @@ mod tests {
     #[test]
     fn the_no_tutorials_preset_marks_every_guide_shown_and_closes_the_page_guides() {
         needs_names!();
-        let edits = expand(&["no-tutorials".into()], &[]).unwrap();
+        let edits = expand(&[Setting::NoTutorials], &[]);
         let has = |e: &str| edits.contains(&e.to_owned());
         assert_eq!(
             edits
@@ -793,7 +777,7 @@ mod tests {
             assert_eq!(names.len(), edits.len(), "{} sets a flag twice", p.name);
             apply(&gd, &mut doc.root, &edits).unwrap_or_else(|e| panic!("{}: {e:#}", p.name));
             let mut start = Start::default();
-            give(&[p.name.into()], &mut start).unwrap();
+            give(&[p.name], &mut start).unwrap();
             for g in start.owned() {
                 assert!(pouch.iter().any(|i| i.actor == *g), "{}: {g}", p.name);
             }
@@ -802,14 +786,14 @@ mod tests {
 
     #[test]
     fn a_save_is_offered_only_presets_it_can_take() {
-        let names: Vec<String> = for_saves().map(|p| p.name.into()).collect();
-        assert!(!names.is_empty() && !names.iter().any(|n| n == "kakariko-gate"));
+        let names: Vec<String> = for_saves().map(|p| p.name.word().into()).collect();
+        assert!(!names.is_empty() && !names.iter().any(|n| *n == Setting::KakarikoGate.word()));
         assert!(for_save(&names, &[]).is_ok());
     }
 
     #[test]
     fn a_save_refuses_presets_that_move_a_quest() {
-        let err = for_save(&["kakariko-gate".into()], &[]).unwrap_err();
+        let err = for_save(&[Setting::KakarikoGate.word().into()], &[]).unwrap_err();
         assert!(err.to_string().contains("moves a quest on"), "{err}");
         assert!(for_save(&["nope".into()], &[]).is_err());
     }
@@ -843,29 +827,33 @@ mod tests {
     #[test]
     fn the_zora_presets_copy_what_their_events_set() {
         needs_names!();
-        let edits = |p: &str| expand(&[p.into()], &[]).unwrap();
+        let edits = |p: Setting| expand(&[p], &[]);
         let on = |f: &Name| format!("{f}=true");
         assert_eq!(
-            edits(KING_ZORA_MOVED),
+            edits(Setting::KingZoraMoved),
             [
                 on(flag::HAVE_PLAYED_EVENT_DM_ZORA_0000),
                 on(flag::HAVE_PLAYED_EVENT_DM_ZORA_0010)
             ]
         );
         assert_eq!(
-            progress(&[KING_ZORA_MOVED.into()]).unwrap(),
+            progress(&[Setting::KingZoraMoved]),
             [steps::named(GetStoneOfWater::Step07)]
         );
-        assert!(edits(JABU_OPEN).contains(&on(flag::JAB_JAB_OPENED_MOUTH)));
-        let door = fields(&[JABU_OPEN.into()]).unwrap();
+        assert!(edits(Setting::JabuOpen).contains(&on(flag::JAB_JAB_OPENED_MOUTH)));
+        let door = fields(&[Setting::JabuOpen]);
         assert_eq!(door.len(), 2);
         assert!(
             door.iter()
                 .all(|f| f.starts_with(&format!("{}.", JABU_MOUTH.hash())))
         );
-        assert!(fields(&["open-waterfall".into()]).unwrap().is_empty());
-        let place = |n: &str| PRESETS.iter().find(|p| p.name == n).unwrap().place;
-        for name in [KING_ZORA_MOVED, JABU_OPEN, "open-waterfall"] {
+        assert!(fields(&[Setting::OpenWaterfall]).is_empty());
+        let place = |n: Setting| PRESETS.iter().find(|p| p.name == n).unwrap().place;
+        for name in [
+            Setting::KingZoraMoved,
+            Setting::JabuOpen,
+            Setting::OpenWaterfall,
+        ] {
             assert_eq!(place(name), place::AREA_ACCESS, "{name}");
         }
     }
@@ -875,10 +863,10 @@ mod tests {
     #[test]
     fn ruto_in_jabu_is_the_meeting_over_with_its_way_open() {
         needs_names!();
-        let settings = Settings::from([(RUTO_IN_JABU.into(), true.into())]);
+        let settings = Settings::from([(Setting::RutoInJabu, true.into())]);
         let game = NewGame::from_settings(&settings, &[]).unwrap();
-        for on in [KING_ZORA_MOVED, JABU_OPEN] {
-            assert!(game.on.contains(on), "{on}");
+        for on in [Setting::KingZoraMoved, Setting::JabuOpen] {
+            assert!(game.on.contains(on.word()), "{on}");
         }
         let met = steps::named(GetStoneOfWater::Step10);
         let mut moved = game.progress.iter().filter(|(q, _)| *q == met.0);
@@ -897,18 +885,18 @@ mod tests {
     #[test]
     fn mask_quest_done_is_the_quest_over_with_every_mask_held() {
         needs_names!();
-        let done = [MASK_QUEST_DONE.to_owned()];
+        let done = [Setting::MaskQuestDone];
         let over = steps::named(SubEventMaskSalesman::Complete);
-        assert_eq!(progress(&done).unwrap(), [over]);
+        assert_eq!(progress(&done), [over]);
         let visited = format!("{}=true", flag::HAPPY_MASK_SHOP_FIRST_TIME_TALK);
-        assert_eq!(expand(&done, &[]).unwrap(), [visited]);
+        assert_eq!(expand(&done, &[]), [visited]);
         let mut start = Start::default();
         give(&done, &mut start).unwrap();
         assert_eq!(start, Start::of(&crate::masks::ITEMS));
-        let on = BTreeSet::from(done);
+        let on = BTreeSet::from(done.map(|p| p.word().to_owned()));
         let bunny = crate::known::item::MASK_BUNNY.get();
         assert_eq!(holding(&on, bunny), Some("Mask Quest Done"));
-        let refused = for_save(&[MASK_QUEST_DONE.into()], &[]).unwrap_err();
+        let refused = for_save(&[Setting::MaskQuestDone.word().into()], &[]).unwrap_err();
         assert!(
             refused.to_string().contains("hands over keaton-mask"),
             "{refused}"
@@ -920,7 +908,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let fields = fields(&[ADULT_DEKU_TREE.into()]).unwrap();
+        let fields = fields(&[Setting::AdultDekuTree]);
         let forest = crate::checks::banc_files(&romfs).unwrap();
         let forest = forest.into_iter().filter(|f| f.contains("/KokiriForest_"));
         let (mut adult, mut child) = (Vec::new(), Vec::new());
@@ -940,14 +928,16 @@ mod tests {
         assert!(
             PRESETS
                 .iter()
-                .any(|p| p.name == ADULT_DEKU_TREE && p.place == place::AREA_ACCESS)
+                .any(|p| p.name == Setting::AdultDekuTree && p.place == place::AREA_ACCESS)
         );
     }
 
     #[test]
     fn a_save_refuses_a_preset_that_edits_the_maps() {
-        let err = for_save(&[JABU_OPEN.into()], &[]).unwrap_err().to_string();
+        let err = for_save(&[Setting::JabuOpen.word().into()], &[])
+            .unwrap_err()
+            .to_string();
         assert!(err.contains("edits the seed's maps"), "{err}");
-        assert!(for_save(&["open-waterfall".into()], &[]).is_ok());
+        assert!(for_save(&[Setting::OpenWaterfall.word().into()], &[]).is_ok());
     }
 }

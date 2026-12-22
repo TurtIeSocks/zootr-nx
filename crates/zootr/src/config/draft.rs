@@ -7,6 +7,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use super::Overlay;
 use crate::generate::{Drafts, Extras};
+use crate::settings::Settings;
 use crate::shuffle::Fixed;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -14,7 +15,7 @@ use crate::shuffle::Fixed;
 #[serde(default)]
 pub struct Draft {
     /// Randomizer setting values by id. Missing ids take their default.
-    pub settings: BTreeMap<String, serde_json::Value>,
+    pub settings: Settings,
     /// The plando draft the next seed gets: chest hash to the item it must
     /// hold. The hashes are JSON keys, so strings, and reach the UI whole.
     #[serde(skip_serializing_if = "Fixed::is_empty", deserialize_with = "hashes")]
