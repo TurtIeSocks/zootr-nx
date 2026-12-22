@@ -107,7 +107,7 @@ impl Build<'_> {
             let (node, eras) = node_of(&check.file);
             where_.extend(eras.into_iter().map(|e| (node.clone(), e)));
         } else {
-            let scrub = scrubs::of(check).map(|s| s.placements.to_vec());
+            let scrub = scrubs::of(check).map(|s| s.hashes().collect::<Vec<_>>());
             let shop = || {
                 let slot = self.shop_slots.iter().find(|s| s.hash() == check.hash);
                 slot.map(|s| s.placements.clone())

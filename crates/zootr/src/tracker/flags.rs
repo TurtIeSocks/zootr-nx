@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
+use oot_api::{Placement, placement};
 use ounce_formats::murmur3;
 
 use crate::gamedata::GameData;
@@ -42,7 +43,7 @@ impl std::fmt::Display for Flag {
 }
 
 /// The Treasure Chest Game's final prize chest, in the Market.
-const CHEST_GAME_PRIZE: u64 = 16881481538337649070;
+const CHEST_GAME_PRIZE: Placement = placement!(16881481538337649070);
 
 /// The Bool a minigame prize's own opened flag never sets, which its
 /// clear flag does: the chest game's prize chest stays unopened to its
@@ -125,10 +126,10 @@ mod tests {
     fn the_chest_games_prize_ticks_by_the_games_clear_flag() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
-        let t = Tracker::new(&gd, &[spot(CHEST_GAME_PRIZE), spot(1)]).unwrap();
+        let t = Tracker::new(&gd, &[spot(CHEST_GAME_PRIZE.hash), spot(1)]).unwrap();
         let clear = flag::MINIGAME_CHOICE_TREASURE_IS_CLEAR;
         assert_eq!(
-            t.flags.get(&CHEST_GAME_PRIZE),
+            t.flags.get(&CHEST_GAME_PRIZE.hash),
             Some(&Flag::Bool(murmur3(clear.get().as_bytes())))
         );
         assert!(!t.flags.contains_key(&1));

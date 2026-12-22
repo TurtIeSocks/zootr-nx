@@ -331,8 +331,8 @@ mod tests {
     /// Every Dream World chest dealt, each with its Gold Rupee.
     fn every_dream_chest() -> Vec<DreamSpec<'static>> {
         (crate::dream::CHESTS.iter())
-            .map(|&placement| DreamSpec {
-                placement,
+            .map(|chest| DreamSpec {
+                placement: chest.hash,
                 flag: u32::MAX,
                 vanilla: crate::known::actor::T_BOX_RUPEE_GOLD.get(),
             })
@@ -358,7 +358,7 @@ mod tests {
             .filter(|_| named);
         let pot = deals.filter_map(|i| {
             let dealt = crate::checks::Drop::from(i.get().to_owned());
-            let drops = [(crate::goron_pot::HASH, dealt)].into();
+            let drops = [(crate::goron_pot::HASH.hash, dealt)].into();
             crate::goron_pot::line(&drops, widest)
         });
         let pot = pot.max_by_key(size);

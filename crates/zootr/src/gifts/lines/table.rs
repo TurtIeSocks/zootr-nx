@@ -99,7 +99,7 @@ fn bean_seller(line: &'static str) -> Named {
 fn dampe(line: &'static Name, after: bool) -> Named {
     let from = From::Check {
         flow: flow::MINI_GAME_DAMPE_RACE,
-        hash: dampe::HOOKSHOT_CHEST,
+        hash: dampe::HOOKSHOT_CHEST.hash,
         after,
     };
     own(from, actor::NPC_HYLIA_DAMPE_002, line, item::HOOKSHOT)

@@ -36,7 +36,7 @@ pub fn flags(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<String> {
 /// every copy, as a vanilla sold scrub is.
 pub fn gone(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<(u64, String)> {
     own(drops, which)
-        .flat_map(|(s, _)| s.placements.iter().map(move |h| (*h, s.flag())))
+        .flat_map(|(s, _)| s.hashes().map(move |h| (h, s.flag())))
         .collect()
 }
 
@@ -135,7 +135,7 @@ pub fn fields(drops: &HashMap<u64, Drop>, which: Scrubs) -> Vec<String> {
     for (s, item) in own(drops, which) {
         let entry = sells(s, item);
         let stock = if plain(item) { s.item } else { item };
-        for h in s.placements {
+        for h in s.hashes() {
             out.push(format!("{h}.Dynamic.{ITEM}={stock}"));
             out.push(format!("{h}.Dynamic.{TALK}={entry}"));
             if s.attacked {

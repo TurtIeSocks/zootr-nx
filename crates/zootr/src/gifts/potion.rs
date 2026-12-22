@@ -23,7 +23,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Result, bail};
-use oot_api::{MarketItemBottleTutorialEvent, Step};
+use oot_api::{MarketItemBottleTutorialEvent, Step, placement};
 use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs};
 
 use super::display::Prop;
@@ -104,7 +104,7 @@ pub(super) fn ends_with_the_gift(flow: &mut Flowchart) -> Result<()> {
 /// ends with, in the Market's dynamic file.
 pub(super) const PROP: Prop = Prop {
     actor: actor::WEAPON_BOTTLE,
-    hash: 6177505292770218128,
+    hash: placement!(6177505292770218128).hash,
     stand_in: "Obj_Rando_PotionGift",
 };
 

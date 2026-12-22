@@ -75,7 +75,7 @@ fn a_released_id_keeps_its_name_and_class() {
         .copied()
         .chain(variants::LINKED.iter().map(|&(alternate, _)| alternate))
         .map(|hash| {
-            ids.location_id(hash)
+            ids.location_id(hash.hash)
                 .expect("retired locations keep their reserved IDs")
         })
         .chain(DROPPED.iter().copied())

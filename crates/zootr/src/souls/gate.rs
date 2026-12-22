@@ -6,6 +6,7 @@
 //! and without it the door stays shut.
 
 use anyhow::{Context, Result};
+use oot_api::{Placement, placement};
 use ounce_formats::{Flowchart, Link, Romfs};
 
 use super::{SOULS, Soul, flag};
@@ -16,26 +17,26 @@ use crate::settings::NewGame;
 /// Each soul's placements, in [`SOULS`]' order: the boss, its parts, and
 /// the box that starts its intro.
 #[rustfmt::skip]
-const WAITS: [&[u64]; SOULS.len()] = [
+const WAITS: [&[Placement]; SOULS.len()] = [
     // Gohma, her box.
-    &[15302759724049838417, 1077111507546134363],
+    &[placement!(15302759724049838417), placement!(1077111507546134363)],
     // King Dodongo, his box.
-    &[14111865264241563730, 12000721168715970456],
+    &[placement!(14111865264241563730), placement!(12000721168715970456)],
     // Barinade: his door asks instead of a box.
-    &[5378347645760126735],
+    &[placement!(5378347645760126735)],
     // Phantom Ganon, his box.
-    &[576026214364883467, 4341048162824362828],
+    &[placement!(576026214364883467), placement!(4341048162824362828)],
     // Volvagia, her box.
-    &[2161486807533192031, 12507043200103143928],
+    &[placement!(2161486807533192031), placement!(12507043200103143928)],
     // Morpha, its box.
-    &[18432514281933120131, 10288466369365142841],
+    &[placement!(18432514281933120131), placement!(10288466369365142841)],
     // Bongo Bongo's two hands and body, its box.
-    &[14348441388673023512, 13112551109176772166, 12744954271284998681, 1706625098359353664],
+    &[placement!(14348441388673023512), placement!(13112551109176772166), placement!(12744954271284998681), placement!(1706625098359353664)],
     // Koume, Kotake, Twinrova fused, their box.
-    &[9701282887062769813, 5726548152459125545, 18108843817355996044, 12872101461929980203],
+    &[placement!(9701282887062769813), placement!(5726548152459125545), placement!(18108843817355996044), placement!(12872101461929980203)],
     // Ganondorf (his door asks), Ganon's two halves, and the box in the
     // final battle's field.
-    &[15798214583796164285, 17036659268350394533, 6419752995561535374, 4702981707390979947],
+    &[placement!(15798214583796164285), placement!(17036659268350394533), placement!(6419752995561535374), placement!(4702981707390979947)],
 ];
 
 /// Where in [`SOULS`] Barinade's and Ganon's are.
@@ -44,7 +45,9 @@ const GANON: usize = 8;
 
 /// The souls `new_game` shuffles, with their placements. A setting off
 /// leaves its bosses as vanilla has them.
-fn waiting(new_game: &NewGame) -> impl Iterator<Item = (&'static Soul, &'static [u64])> + use<'_> {
+fn waiting(
+    new_game: &NewGame,
+) -> impl Iterator<Item = (&'static Soul, &'static [Placement])> + use<'_> {
     (SOULS.iter().zip(WAITS)).filter(|(s, _)| new_game.on.contains(s.setting))
 }
 
@@ -56,7 +59,7 @@ pub fn fields(new_game: &NewGame) -> Vec<String> {
             let owned = flag(soul.name);
             hashes
                 .iter()
-                .map(move |h| format!("{h}.Presence.{}={owned}", field::FLAG_NAME))
+                .map(move |h| format!("{}.Presence.{}={owned}", h.hash, field::FLAG_NAME))
         })
         .collect()
 }
