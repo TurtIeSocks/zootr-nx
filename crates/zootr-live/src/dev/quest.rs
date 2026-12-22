@@ -43,18 +43,18 @@ mod tests {
     use super::*;
     use crate::dev::tests::hooked;
     use crate::known::flow;
+    use oot_api::GotoHyruleCastle;
 
     #[test]
     fn a_step_says_what_the_hook_did() {
+        let step = GotoHyruleCastle::Step01;
+        let (challenge, name) = steps::named(step);
         let stepped = Stepped {
             done: "ran",
-            challenge: flow::GOTO_HYRULE_CASTLE.get().into(),
-            step: "Step01".into(),
+            challenge,
+            step: name,
         };
-        assert_eq!(
-            stepped.to_string(),
-            format!("ran {}=Step01", flow::GOTO_HYRULE_CASTLE.get())
-        );
+        assert_eq!(stepped.to_string(), format!("ran {}", steps::line(step)));
     }
 
     /// The fake game answers the request but has no event manager to wait
@@ -67,7 +67,11 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         let dev = hooked();
         let err = dev
-            .stepped(&gd, flow::GOTO_HYRULE_CASTLE.get(), "Step01")
+            .stepped(
+                &gd,
+                flow::GOTO_HYRULE_CASTLE.get(),
+                GotoHyruleCastle::Step01.name(),
+            )
             .unwrap_err();
         assert!(
             format!("{err:#}").contains("the request's event never ended"),

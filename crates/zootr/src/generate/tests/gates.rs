@@ -2,6 +2,7 @@
 //! grant's entry and the castle's key copy, and a seed without one keeps
 //! the vanilla step.
 
+use oot_api::DefeatGanon;
 use ounce_formats::BymlDoc;
 
 use super::{Fixed, NewGame, Run, shuffle};
@@ -19,11 +20,10 @@ fn the_medallion_bridge_starts_armed_and_keeps_its_step() {
         ..Default::default()
     };
     let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &on, &Run::silent()).unwrap();
-    let step = &report.written.defaults;
-    assert!(step.iter().any(|d| {
-        d.starts_with(&format!("{}: ", crate::steps::saved(flow::DEFEAT_GANON)))
-            && d.ends_with("-> Step01")
-    }));
+    let edits = &report.written.defaults;
+    let quest = format!("{}: ", crate::steps::saved(flow::DEFEAT_GANON));
+    let armed = format!("-> {}", DefeatGanon::Step01.name());
+    assert!((edits.iter()).any(|d| d.starts_with(&quest) && d.ends_with(&armed)));
     assert!(
         dir.join("romfs")
             .join(crate::flows::rel(flow::ALL_SAGE))

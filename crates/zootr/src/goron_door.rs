@@ -8,6 +8,7 @@
 //! picked a light on Darunia's son after the quest.
 
 use anyhow::{Context, Result, ensure};
+use oot_api::{GetStoneOfFire, SageOfFire, Step};
 use ounce_formats::{Byml, EventKind, Romfs};
 
 use crate::arrivals;
@@ -37,10 +38,13 @@ const SCENES: [&Name; 4] = [
 
 /// The step the trail Goron's talk moved the Stone of Fire quest to, which
 /// only the child's arrival read, and the one that arrival moved it on to.
-const TALK: [&str; 2] = ["GoronCityIn", "GoronCityDarniaroomNpcTalk01"];
+const TALK: [Step; 2] = [
+    GetStoneOfFire::GoronCityIn,
+    GetStoneOfFire::GoronCityDarniaroomNpcTalk01,
+];
 
 /// Where the adult's scene left the Sage of Fire quest.
-const SAGE: &str = "StopDaruniaJr";
+const SAGE: Step = SageOfFire::StopDaruniaJr;
 
 /// `actor` made plain if it's one of [`DOORS`]: the generic leave, and no
 /// first-visit scene. Returns whether it was.
@@ -97,7 +101,7 @@ pub fn flags(all: &Flows) -> Vec<String> {
 
 /// The quest step the opening moves on in the adult's scene's place.
 pub fn progress() -> (String, String) {
-    (flow::SAGE_OF_FIRE.to_string(), SAGE.into())
+    steps::named(SAGE)
 }
 
 /// The trail Goron's talk moves the Stone of Fire quest to the step the
@@ -105,12 +109,16 @@ pub fn progress() -> (String, String) {
 pub fn talk(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     let [from, to] = TALK;
     flows::edit(romfs, rewrites, flow::GET_STONE_OF_FIRE, |f| {
-        let at = steps::rewinds(f, flow::GET_STONE_OF_FIRE, &[from.into()]);
-        ensure!(at.len() == 1, "{from} is moved to at {at:?}, not once");
+        let at = steps::moves_to(f, from);
+        ensure!(
+            at.len() == 1,
+            "{} is moved to at {at:?}, not once",
+            from.name()
+        );
         let EventKind::Action { params, .. } = &mut f.events[at[0] as usize].kind else {
             unreachable!("a progress is an action");
         };
-        flows::set(params, field::STEP_NAME, flows::string(to))
+        flows::set(params, field::STEP_NAME, flows::string(to.name()))
     })
 }
 
@@ -130,16 +138,16 @@ pub(crate) mod tests {
     /// before.
     pub(crate) fn talk_skips_the_arrival(flow: &Flowchart) -> bool {
         let [from, to] = TALK;
-        let moved = |step: &str| steps::rewinds(flow, flow::GET_STONE_OF_FIRE, &[step.into()]);
         let talk = flows::reachable(flow, flow::DEATH_MT_TRAIL_NPC_NPC_GORON_007_CHILD_TALK);
         let talk = talk.unwrap();
-        moved(from).is_empty() && moved(to).iter().any(|e| talk.contains(e))
+        steps::moves_to(flow, from).is_empty()
+            && (steps::moves_to(flow, to).iter()).any(|e| talk.contains(e))
     }
 
     /// Whether `flow`, the opening, moves the Sage of Fire quest where the
     /// adult's scene did.
     pub(crate) fn opening_stops_darunias_son(flow: &Flowchart) -> bool {
-        steps::rewinds(flow, flow::SAGE_OF_FIRE, &[SAGE.into()]).len() == 1
+        steps::moves_to(flow, SAGE).len() == 1
     }
 
     /// Whether `flags` hold the new-game flags.

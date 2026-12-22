@@ -773,8 +773,9 @@ fn wait_while(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::known::{flow, item, map};
+    use crate::known::{item, map};
     use crate::live::tests::Fake;
+    use oot_api::GotoHyruleCastle;
 
     /// A mailbox the fake hook answers once `asked` is written, noting
     /// each write's field. A write below the mailbox (a GameData value) is
@@ -911,8 +912,12 @@ pub(crate) mod tests {
         assert!(bytes[2 * NAME..].starts_with(ARRIVE.as_bytes()));
         let long = "M".repeat(NAME);
         assert!(names([&long, "Spot", ARRIVE]).is_err());
-        let step = names([flow::GOTO_HYRULE_CASTLE, "Step02", ""]).unwrap();
-        assert_eq!(&step[NAME..NAME + 7], b"Step02\0");
+        let (quest, name) = crate::steps::named(GotoHyruleCastle::Step02);
+        let step = names([&quest, &name, ""]).unwrap();
+        assert_eq!(
+            step[NAME..2 * NAME].split(|&b| b == 0).next(),
+            Some(name.as_bytes())
+        );
         assert!(step[2 * NAME..].iter().all(|&b| b == 0));
     }
 

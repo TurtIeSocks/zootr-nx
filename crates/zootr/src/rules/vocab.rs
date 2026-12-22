@@ -8,12 +8,17 @@
 //! keeps its era suffix, so the graph has the nodes the game's data does.
 
 use anyhow::{Context, Result, bail};
+use oot_api::{
+    DoorOfTime, GetStoneOfFire, GetStoneOfForest, GetStoneOfWater, SageOfFire, SageOfForest,
+    SageOfShadow, SageOfSpirit, SageOfWater, Step, SubEventGetScarecrow,
+};
 
 use super::Expr;
 use super::item::{BEAT, EVENT, ITEM_PREFIXES, held};
 use crate::door_keys::{self, doors::COUNT};
 use crate::joined::joined;
 use crate::known::{Name, actor, field, flag, flow, item, map, scene};
+use crate::steps;
 
 /// `item:<word>`: an actor Link holds, or a pickup that stands for one.
 pub const ITEMS: &[(&str, &Name)] =
@@ -165,14 +170,14 @@ pub const EVENTS: &[(&str, &Name)] = &[
 /// What a word promises about a quest: once Link has the word, the quest
 /// is at that step or past it. The quest gate audit reads it, and a test
 /// checks each row against the flag map.
-pub const IMPLIES: &[(&str, &Name, &str)] = &[
-    ("event:met-zelda", flow::DOOR_OF_TIME, "Step02"),
-    ("event:moat-scene", flow::DOOR_OF_TIME, "Step05"),
-    ("beat:phantom-ganon", flow::SAGE_OF_FOREST, "Complete"),
-    ("beat:volvagia", flow::SAGE_OF_FIRE, "Complete"),
-    ("beat:morpha", flow::SAGE_OF_WATER, "Complete"),
-    ("beat:bongo-bongo", flow::SAGE_OF_SHADOW, "Complete"),
-    ("beat:twinrova", flow::SAGE_OF_SPIRIT, "Complete"),
+pub const IMPLIES: &[(&str, Step)] = &[
+    ("event:met-zelda", DoorOfTime::Step02),
+    ("event:moat-scene", DoorOfTime::Step05),
+    ("beat:phantom-ganon", SageOfForest::Complete),
+    ("beat:volvagia", SageOfFire::Complete),
+    ("beat:morpha", SageOfWater::Complete),
+    ("beat:bongo-bongo", SageOfShadow::Complete),
+    ("beat:twinrova", SageOfSpirit::Complete),
 ];
 
 /// How the save shows a `beat:` or `event:` word done. The tracker reads
@@ -182,7 +187,7 @@ pub const IMPLIES: &[(&str, &Name, &str)] = &[
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Done {
     /// The quest at this step or past it.
-    Step(&'static Name, &'static str),
+    Step(Step),
     /// The word's own [`EVENTS`] name is a saved Bool, set once done.
     Bool,
     /// The word's own [`EVENTS`] name is a flow, done once it has played.
@@ -197,18 +202,9 @@ pub enum Done {
 /// the flag map finds no event node that promises the step for its name, so
 /// the row can't be checked the way an `implies` row is.
 const DONE: &[(&str, Done)] = &[
-    (
-        "beat:gohma",
-        Done::Step(flow::GET_STONE_OF_FOREST, "Complete"),
-    ),
-    (
-        "beat:king-dodongo",
-        Done::Step(flow::GET_STONE_OF_FIRE, "Complete"),
-    ),
-    (
-        "beat:barinade",
-        Done::Step(flow::GET_STONE_OF_WATER, "Complete"),
-    ),
+    ("beat:gohma", Done::Step(GetStoneOfForest::Complete)),
+    ("beat:king-dodongo", Done::Step(GetStoneOfFire::Complete)),
+    ("beat:barinade", Done::Step(GetStoneOfWater::Complete)),
     // What the valley reads since the seed points it at the clear event
     // (`carpenters::valley`).
     ("event:carpenters-freed", Done::Played),
@@ -220,16 +216,14 @@ const DONE: &[(&str, Done)] = &[
     // it, which is what the tracker reads before Bonooru's check is available.
     (
         "event:recorded-scarecrows-song",
-        Done::Step(flow::SUB_EVENT_GET_SCARECROW, "MeetPierre"),
+        Done::Step(SubEventGetScarecrow::MeetPierre),
     ),
 ];
 
 /// Each `beat:` and `event:` word's [`Done`]: [`IMPLIES`]'s rows, then
 /// [`DONE`]'s.
 pub fn done() -> impl Iterator<Item = (&'static str, Done)> {
-    let implied = IMPLIES
-        .iter()
-        .map(|&(w, quest, step)| (w, Done::Step(quest, step)));
+    let implied = IMPLIES.iter().map(|&(w, step)| (w, Done::Step(step)));
     implied.chain(DONE.iter().copied())
 }
 
@@ -241,7 +235,7 @@ pub fn done_key(word: &str, done: Done) -> Result<String> {
         find(EVENTS, bare).with_context(|| format!("{word} has no event name"))
     };
     Ok(match done {
-        Done::Step(quest, _) => format!("{}{}", crate::steps::SAVED, quest.get()),
+        Done::Step(step) => steps::saved(steps::quest(step)),
         Done::Bool => own()?.get().to_owned(),
         Done::Played => crate::cutscenes::played_flag(own()?.get()),
     })
@@ -506,8 +500,8 @@ mod tests {
             let key = done_key(word, done).unwrap();
             let hash = ounce_formats::murmur3(key.as_bytes());
             match done {
-                Done::Step(_, step) => {
-                    let steps = gd.enum_values(&key).unwrap_or_default();
+                Done::Step(step) => {
+                    let (step, steps) = (step.name(), gd.enum_values(&key).unwrap_or_default());
                     assert!(
                         steps.iter().any(|s| s == step),
                         "{word}: {key} has no {step}"

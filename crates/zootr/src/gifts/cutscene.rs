@@ -123,6 +123,7 @@ mod tests {
     use super::*;
     use crate::gifts::tests::*;
     use crate::known::{field, flag, flow, item, scene};
+    use oot_api::GetStoneOfFire;
 
     #[test]
     fn a_cut_gives_the_item_the_song_and_the_saves_in_order() {
@@ -272,16 +273,10 @@ mod tests {
         let gift = at(&|l| is_set(l, scene::GORON_0030)).unwrap();
         assert_eq!(ran[gift + 1], FADE, "{ran:?}");
         assert_eq!(ran[gift + 2..gift + 5], granted(item), "{ran:?}");
-        assert!(ran[gift + 5].contains(&format!(
-            r#"{}="{}""#,
-            field::CHALLENGE_NAME,
-            flow::GET_STONE_OF_FIRE
-        )));
-        assert!(ran[gift + 5].contains(&format!(
-            r#"{}="{}""#,
-            field::STEP_NAME,
-            flag::DODONGO_CAVERN_OPNE
-        )));
+        let (quest, step) = crate::steps::named(GetStoneOfFire::DodongoCavernOpne);
+        for (param, value) in [(field::CHALLENGE_NAME, quest), (field::STEP_NAME, step)] {
+            assert!(ran[gift + 5].contains(&format!(r#"{param}="{value}""#)));
+        }
         assert_eq!(grants(&flow, item), 1);
         if item != BRACELET {
             assert_eq!(grants(&flow, BRACELET), 0);

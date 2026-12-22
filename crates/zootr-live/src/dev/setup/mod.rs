@@ -471,6 +471,7 @@ fn name_value(line: &str) -> Result<(&str, &str)> {
 #[cfg(test)]
 mod tests {
     use anyhow::anyhow;
+    use oot_api::{GotoHyruleCastle, SageOfSpirit};
 
     use super::*;
     use crate::config::TestSetup;
@@ -538,8 +539,8 @@ mod tests {
             give: vec![item::TOKEN_GERUDO.to_string()],
             defaults: vec!["A=1".into(), "B=true".into()],
             progress: vec![
-                format!("{}=Step02", flow::SAGE_OF_SPIRIT),
-                format!("{}=Step02", flow::GOTO_HYRULE_CASTLE),
+                crate::steps::line(SageOfSpirit::Step02),
+                crate::steps::line(GotoHyruleCastle::Step02),
             ],
             hour: Some(21),
             near: Some("Npc_G".into()),
@@ -574,10 +575,10 @@ mod tests {
         );
         assert_eq!(
             jobs[3..5],
-            [
-                Job::Step(flow::SAGE_OF_SPIRIT.to_string(), "Step02".into()),
-                Job::Step(flow::GOTO_HYRULE_CASTLE.to_string(), "Step02".into())
-            ]
+            [SageOfSpirit::Step02, GotoHyruleCastle::Step02].map(|step| {
+                let (quest, step) = steps::named(step);
+                Job::Step(quest, step)
+            })
         );
         assert_eq!(jobs[7], Job::Near("Npc_G".into(), SPOT));
         assert!(
@@ -663,7 +664,7 @@ mod tests {
         );
         let err = format!("{:#}", unknown.unwrap_err());
         assert!(
-            err.contains(&format!("{}=Step02", flow::GOTO_HYRULE_CASTLE))
+            err.contains(&crate::steps::line(GotoHyruleCastle::Step02))
                 && err.contains("no such quest"),
             "{err}"
         );

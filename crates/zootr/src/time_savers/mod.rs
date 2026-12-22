@@ -7,6 +7,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Result, bail};
+use oot_api::GetEpona;
 use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs, Value};
 
 use crate::flows::{self, GAME_DATA, Rewrites};
@@ -16,6 +17,7 @@ use crate::settings::{
     MEMORY_GAME_ONE_ROUND, NewGame, OWL_ALWAYS_FLIES, SKIP_EPONA_RACE, TALON_ONE_CUCCO,
 };
 use crate::starting;
+use crate::steps;
 
 mod anju;
 mod bowling;
@@ -66,7 +68,7 @@ const EDITS: [(&str, Edit); 7] = [
 /// that move.
 pub fn progress(on: &BTreeSet<String>) -> Vec<(String, String)> {
     match on.contains(SKIP_EPONA_RACE) {
-        true => vec![(flow::GET_EPONA.to_string(), "Complete".to_owned())],
+        true => vec![steps::named(GetEpona::Complete)],
         false => Vec::new(),
     }
 }
@@ -298,7 +300,7 @@ mod tests {
     fn skip_eponas_race_starts_with_her_quest_over() {
         needs_names!();
         assert!(progress(&on(&[]).on).is_empty());
-        let over = (flow::GET_EPONA.to_string(), "Complete".to_owned());
+        let over = steps::named(GetEpona::Complete);
         assert_eq!(progress(&on(&[SKIP_EPONA_RACE]).on), [over]);
     }
 

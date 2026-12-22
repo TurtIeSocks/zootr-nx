@@ -3,12 +3,10 @@
 //! change read as the save holds it, and where each one happens in a
 //! seed's world.
 
-use std::collections::HashSet;
-
-use anyhow::{Context, Result};
+use anyhow::Result;
+use oot_api::Step;
 use ounce_formats::murmur3;
 
-use crate::gamedata::GameData;
 use crate::logic::World;
 use crate::rules::Words;
 use crate::rules::vocab::{self, Done};
@@ -20,23 +18,18 @@ pub(super) struct Event {
     pub(super) item: String,
     /// The save value that says it's done.
     pub(super) key: u32,
-    /// The values that say it's done: its quest's step and each one past
-    /// it. None for a Bool, done once set.
-    done: Option<HashSet<u32>>,
+    /// The quest step that says it's done, itself or past it. None for a
+    /// Bool, done once set.
+    done: Option<Step>,
 }
 
 impl Event {
-    /// Each [`vocab::done`] row, read against the game's data.
-    pub(super) fn all(gd: &GameData) -> Result<Vec<Self>> {
+    /// Each [`vocab::done`] row.
+    pub(super) fn all() -> Result<Vec<Self>> {
         let event = |(word, done): (&str, Done)| -> Result<Self> {
             let key = vocab::done_key(word, done)?;
             let done = match done {
-                Done::Step(_, step) => {
-                    let steps = (gd.enum_values(&key)).with_context(|| format!("no {key}"))?;
-                    let at = (steps.iter().position(|s| s == step))
-                        .with_context(|| format!("{key} has no {step}"))?;
-                    Some(steps[at..].iter().map(|s| murmur3(s.as_bytes())).collect())
-                }
+                Done::Step(step) => Some(step),
                 Done::Bool | Done::Played => None,
             };
             let key = murmur3(key.as_bytes());
@@ -50,7 +43,7 @@ impl Event {
     pub(super) fn by(&self, value: Option<u32>) -> bool {
         match (&self.done, value) {
             (_, None) => false,
-            (Some(steps), Some(v)) => steps.contains(&v),
+            (Some(step), Some(v)) => step.reached(v),
             (None, Some(v)) => v != 0,
         }
     }
@@ -111,6 +104,7 @@ pub(super) fn raw(c: &Change) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use oot_api::GetStoneOfFire;
 
     #[test]
     fn a_live_enum_change_reads_as_the_word_the_save_holds() {
@@ -119,9 +113,12 @@ mod tests {
             name: String::new(),
             label: None,
             kind: "Enum".into(),
-            change: "BossBattle -> Complete".into(),
+            change: format!("Fake -> {}", GetStoneOfFire::Complete.name()),
         };
-        assert_eq!(raw(&change), Some(murmur3(b"Complete")));
+        assert_eq!(
+            raw(&change),
+            Some(murmur3(GetStoneOfFire::Complete.name().as_bytes()))
+        );
         let flag = Change {
             kind: "Bool".into(),
             change: "false -> true".into(),

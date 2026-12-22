@@ -369,7 +369,6 @@ pub const GORON_CITY_LOST_WOOD_SIDE_BEFORE: &Name = &n!(0x423163f042d6c214);
 pub const GORON_CITY_MOUNTAIN_TRAIL_SIDE: &Name = &n!(0xd69bb87de355681c);
 pub const GORON_GAUNTLET: &Name = &n!(0xb040d40c6f06f394);
 pub const GOTO_HYRULE_CASTLE_ENTRY_MARKET: &Name = &n!(0x0353e94253e3209d);
-pub const GO_INSIDE: &Name = &n!(0x2b78accaea614cd3);
 pub const GRAVE_YARD_KAKARIKO_SIDE: &Name = &n!(0x028791133c98e8a3);
 pub const GRAVE_YARD_KAKARIKO_WINDMILL_SIDE: &Name = &n!(0xa03b8ebc4b36924b);
 pub const GRAVE_YARD_SHADOW_TEMPLE_SIDE: &Name = &n!(0xddb0c18f5d43df31);

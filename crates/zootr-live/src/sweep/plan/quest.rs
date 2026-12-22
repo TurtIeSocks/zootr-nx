@@ -1,18 +1,19 @@
 //! The quest steps a spot needs first: read from a gate's expressions, or
 //! named for a gift's flow.
 
+use oot_api::{Step, SubEventGetSwordBigGoron};
+
 use super::Steps;
 use crate::gamedata::GameData;
 use crate::gifts::Gift;
-use crate::known::{Name, actor, flow};
+use crate::known::{Name, actor};
 use crate::{gates, steps};
 
-/// Quest steps a gift's flow needs first, as `(flow, challenge, step)`,
-/// where a test preset already records them.
-const STEPS: [(&Name, &Name, &str); 1] = [(
+/// The quest step a gift's flow needs first, where a test preset already
+/// records it.
+const STEPS: [(&Name, Step); 1] = [(
     actor::NPC_GORON_BIGGORON_ADULT,
-    flow::SUB_EVENT_GET_SWORD_BIG_GORON,
-    "Step11",
+    SubEventGetSwordBigGoron::Step11,
 )];
 
 /// The `(challenge, step)` a BoolExp rendered as `Step_<challenge> ==
@@ -57,42 +58,21 @@ pub(super) fn quests(gd: &GameData, expr: &gates::Expr) -> Steps {
 
 pub(super) fn steps(gift: &Gift) -> Steps {
     let of = STEPS.iter().filter(|(flow, ..)| *flow == gift.flow);
-    of.map(|&(_, c, s)| (c.to_string(), s.into())).collect()
+    of.map(|&(_, step)| steps::named(step)).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn quest_steps_are_steps_the_game_has() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let gd = GameData::load(&romfs).unwrap();
-        for (_, challenge, step) in STEPS {
-            steps::check(&gd, challenge, step).unwrap();
-        }
-    }
+    use oot_api::GetStoneOfFire;
 
     #[test]
     fn a_step_is_read_from_its_expression() {
         needs_names!();
-        let ruby = Some((flow::GET_STONE_OF_FIRE.to_string(), "Complete".into()));
-        assert_eq!(
-            step_of(&format!(
-                "{} == Complete",
-                crate::steps::saved(flow::GET_STONE_OF_FIRE)
-            )),
-            ruby
-        );
-        assert_eq!(
-            step_of(&format!(
-                "{} > Step02",
-                crate::steps::saved(flow::MEET_DEKU_TREE)
-            )),
-            None
-        );
+        let ruby = steps::named(GetStoneOfFire::Complete);
+        let saved = steps::saved(&ruby.0);
+        assert_eq!(step_of(&format!("{saved} == {}", ruby.1)), Some(ruby));
+        assert_eq!(step_of(&format!("{saved} > Step02")), None);
         assert_eq!(step_of("Step_A == B && Step_C == D"), None);
         assert_eq!(step_of("IsGet.Item_A"), None);
     }

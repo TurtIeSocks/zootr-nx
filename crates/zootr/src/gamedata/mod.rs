@@ -594,6 +594,7 @@ pub use edit::*;
 mod tests {
     use super::*;
     use crate::known::flag;
+    use oot_api::{GotoHyruleCastle, Step};
 
     #[test]
     fn a_hash_is_taken_as_printed() {
@@ -670,12 +671,19 @@ mod tests {
             .unwrap();
         assert_eq!(info.kind, "Enum");
         assert_eq!(info.input, Input::Choice);
+        let first = [
+            GotoHyruleCastle::NotReady,
+            GotoHyruleCastle::Ready,
+            GotoHyruleCastle::Step01,
+            GotoHyruleCastle::Step02,
+        ];
+        assert_eq!(info.choices[..4], first.map(Step::name));
+        let last = info.choices.last().map(String::as_str);
+        assert_eq!(last, Some(GotoHyruleCastle::Complete.name()));
         assert_eq!(
-            info.choices[..4],
-            [flag::NOT_READY, "Ready", "Step01", "Step02"]
+            info.default.as_deref(),
+            Some(GotoHyruleCastle::NotReady.name())
         );
-        assert_eq!(info.choices.last().map(String::as_str), Some("Complete"));
-        assert_eq!(info.default.as_deref(), Some(&**flag::NOT_READY));
         // The same entry by its hash.
         assert_eq!(gd.info("0xdb89c1a9").unwrap(), info);
     }
@@ -700,7 +708,7 @@ mod tests {
         enums
             .check(
                 &crate::steps::saved(crate::known::flow::GOTO_HYRULE_CASTLE),
-                "Step01",
+                GotoHyruleCastle::Step01.name(),
             )
             .unwrap();
         let said = enums
@@ -717,10 +725,12 @@ mod tests {
             )),
             "{said}"
         );
-        assert!(
-            said.contains(&format!("{}, Ready, Step01", flag::NOT_READY)),
-            "{said}"
-        );
+        let first = [
+            GotoHyruleCastle::NotReady,
+            GotoHyruleCastle::Ready,
+            GotoHyruleCastle::Step01,
+        ];
+        assert!(said.contains(&first.map(Step::name).join(", ")), "{said}");
         let bools = gd.info(flag::HYRULE_FIELD_ARRIVE_ENTRANCE).unwrap();
         let said = bools
             .check(flag::HYRULE_FIELD_ARRIVE_ENTRANCE, "yes")

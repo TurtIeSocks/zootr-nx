@@ -1,3 +1,4 @@
+use oot_api::SageOfSpirit;
 use ounce_formats::{BymlDoc, Flowchart, Link, murmur3};
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -157,7 +158,7 @@ fn a_moved_card_and_a_started_quest_write_their_flows_with_the_rest() {
     let new_game = NewGame {
         randomized: true,
         start: starting::Start::of(&["kokiri-sword"]),
-        progress: vec![(flow::SAGE_OF_SPIRIT.to_string(), "Step02".into())],
+        progress: vec![crate::steps::named(SageOfSpirit::Step02)],
         ..Default::default()
     };
     let card = HashMap::from([(1, Drop::from(crate::carpenters::guards::CARD.to_string()))]);

@@ -256,6 +256,7 @@ mod tests {
     use super::*;
     use crate::known::flow;
     use crate::settings::{BIG_POES, NewGame, Settings};
+    use oot_api::SubEventGhostShop;
 
     /// A new game whose collector's last check takes `n`, as the setting
     /// reads.
@@ -300,7 +301,7 @@ mod tests {
         let done = (walk.ran.iter()).any(|&e| {
             flows::params_of(&flow.events[e as usize].kind)
                 .and_then(|p| flows::param(p, field::STEP_NAME))
-                == Some("Complete")
+                == Some(SubEventGhostShop::Complete.name())
         });
         if done {
             walk.exps.insert(COMPLETED.get().into(), true);

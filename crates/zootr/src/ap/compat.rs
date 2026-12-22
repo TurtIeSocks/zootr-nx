@@ -143,7 +143,7 @@ fn save() -> Result<BTreeMap<String, String>> {
         ("received".into(), named(RECEIVED)?),
         ("deaths".into(), format!("#{DEATHS:08x}")),
         ("goal".into(), named(&goal())?),
-        ("goal-done".into(), GOAL_DONE.into()),
+        ("goal-done".into(), GOAL_DONE.name().into()),
     ]))
 }
 

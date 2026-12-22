@@ -7297,6 +7297,7 @@ dependencies = [
  "log",
  "objc2-core-foundation",
  "objc2-core-graphics",
+ "oot-api",
  "ounce-formats",
  "png",
  "roead",

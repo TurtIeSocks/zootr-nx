@@ -11,6 +11,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
+use oot_api::Step;
 use ounce_formats::{Byml, BymlDoc, EntryPoint, EventKind, Flowchart, Params, Romfs, Value};
 use zootr_hook::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_NOTICE, ARG_STEP_NAME, ARG_TAKE, DEV_EVENT,
@@ -96,6 +97,26 @@ pub fn quests(gd: &GameData) -> BTreeMap<String, Vec<String>> {
     (gd.names())
         .filter_map(|n| Some((n.strip_prefix(SAVED)?.to_owned(), gd.enum_values(n)?)))
         .collect()
+}
+
+/// The quest `step` belongs to.
+pub fn quest(step: Step) -> Name {
+    Name(step.quest())
+}
+
+/// `step` as text, as [`parse`] reads it: its quest, then its own name.
+pub fn named(step: Step) -> (String, String) {
+    (quest(step).to_string(), step.name().to_owned())
+}
+
+/// `step` as the `CHALLENGE=STEP` line a person types.
+pub fn line(step: Step) -> String {
+    format!("{}={}", quest(step), step.name())
+}
+
+/// The edit that saves `step`'s quest at it.
+pub fn saving(step: Step) -> String {
+    at(quest(step), step.name())
 }
 
 /// Quest `challenge`'s saved step, by name.
@@ -296,6 +317,12 @@ pub(crate) fn quiet_end(flow: &mut Flowchart, wait: &Model) -> u16 {
     })
 }
 
+/// `flow`'s events moving `step`'s quest to it.
+pub(crate) fn moves_to(flow: &Flowchart, step: Step) -> Vec<u16> {
+    let (quest, step) = named(step);
+    rewinds(flow, &quest, &[step])
+}
+
 /// `flow`'s events moving `challenge` to one of `earlier`.
 pub(crate) fn rewinds(flow: &Flowchart, challenge: &str, earlier: &[String]) -> Vec<u16> {
     running(flow, PROGRESS)
@@ -367,6 +394,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::{actor, field, flow};
+    use oot_api::{GetEpona, GetStoneOfFire, GotoHyruleCastle, SageOfSpirit};
     use zootr_hook::Notice;
 
     /// Every event any of `flow`'s entries reaches.
@@ -390,21 +418,17 @@ mod tests {
     fn a_quest_the_opening_moves_on_never_moves_back() {
         let Some(romfs) = dev_dump() else { return };
         let all = Flows::shared(&romfs).unwrap();
-        let fire = flow::GET_STONE_OF_FIRE.to_string();
         let mut rewrites = Rewrites::new();
-        hold(
-            &romfs,
-            &mut rewrites,
-            &all,
-            &[(fire.clone(), "DeathMtTrailIn".into())],
-        )
-        .unwrap();
-        let earlier = ["Ready", "KakarikoVillageNpc", "KakarikoVillageLetter"].map(String::from);
-        let sets = |flow: &Flowchart, steps: &[String]| {
+        let trail = named(GetStoneOfFire::DeathMtTrailIn);
+        hold(&romfs, &mut rewrites, &all, &[trail]).unwrap();
+        let earlier = [
+            GetStoneOfFire::Ready,
+            GetStoneOfFire::KakarikoVillageNpc,
+            GetStoneOfFire::KakarikoVillageLetter,
+        ];
+        let sets = |flow: &Flowchart, steps: &[Step]| {
             let reached = reached(flow);
-            rewinds(flow, &fire, steps)
-                .iter()
-                .any(|e| reached.contains(e))
+            (steps.iter().flat_map(|&s| moves_to(flow, s))).any(|e| reached.contains(&e))
         };
         // Impa's send-off moved it back before.
         assert!(sets(&all.charts[&**flow::DOOR_OF_TIME], &earlier));
@@ -420,22 +444,22 @@ mod tests {
                 .any(|e| reached(&door).contains(e))
         );
         // The trail's arrival still moves it on.
-        let trail = ["DeathMtTrailNpc".to_owned()];
-        assert!(sets(&after(&fire), &trail));
+        let fire = after(flow::GET_STONE_OF_FIRE);
+        assert!(sets(&fire, &[GetStoneOfFire::DeathMtTrailNpc]));
     }
 
     #[test]
     fn epona_won_at_the_start_stays_won() {
         let Some(romfs) = dev_dump() else { return };
         let all = Flows::shared(&romfs).unwrap();
-        let epona = flow::GET_EPONA.to_string();
+        let won = named(GetEpona::Complete);
+        let epona = won.0.clone();
         let gd = GameData::load(&romfs).unwrap();
         let steps = gd.enum_values(&saved(&epona)).unwrap();
         let (last, earlier) = steps.split_last().unwrap();
-        assert_eq!(last, "Complete");
+        assert_eq!(*last, won.1);
         let mut rewrites = Rewrites::new();
-        let done = [(epona.clone(), last.clone())];
-        hold(&romfs, &mut rewrites, &all, &done).unwrap();
+        hold(&romfs, &mut rewrites, &all, &[won]).unwrap();
         let moves = |flow: &Flowchart| {
             let reached = reached(flow);
             (rewinds(flow, &epona, earlier).iter()).any(|e| reached.contains(e))
@@ -452,10 +476,10 @@ mod tests {
 
     #[test]
     fn a_line_is_a_challenge_and_a_step() {
-        assert_eq!(
-            parse(&format!(" {} = Step02 ", flow::SAGE_OF_SPIRIT)).unwrap(),
-            (flow::SAGE_OF_SPIRIT.to_string(), "Step02".into())
-        );
+        let step = SageOfSpirit::Step02;
+        assert_eq!(parse(&line(step)).unwrap(), named(step));
+        let spaced = format!(" {} ", line(step).replace('=', " = "));
+        assert_eq!(parse(&spaced).unwrap(), named(step));
         for bad in [
             &**flow::SAGE_OF_SPIRIT,
             "=Step02",
@@ -473,8 +497,9 @@ mod tests {
         assert!(quests(&gd).is_empty(), "nothing learned yet");
         learn(&romfs, &mut gd).unwrap();
         let quests = quests(&gd);
-        let steps = &quests[&**flow::SAGE_OF_SPIRIT];
-        assert!(steps.iter().any(|s| s == "Step02"), "{steps:?}");
+        let (quest, step) = named(SageOfSpirit::Step02);
+        let steps = &quests[&quest];
+        assert!(steps.contains(&step), "{steps:?}");
         assert!(quests.contains_key(&**flow::GOTO_HYRULE_CASTLE));
     }
 
@@ -482,18 +507,20 @@ mod tests {
     fn a_quest_and_its_steps_must_exist() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
-        check(&gd, flow::SAGE_OF_SPIRIT, "Step02").unwrap();
-        check(&gd, flow::GOTO_HYRULE_CASTLE, "Step02").unwrap();
+        for step in [SageOfSpirit::Step02, GotoHyruleCastle::Step02] {
+            let (quest, step) = named(step);
+            check(&gd, &quest, &step).unwrap();
+        }
         let err = check(&gd, "SageOfNothing", "Step02").unwrap_err();
         assert!(err.to_string().contains("isn't a quest"), "{err}");
         let err = check(&gd, flow::SAGE_OF_SPIRIT, "Step99").unwrap_err();
         let err = err.to_string();
         assert!(
-            err.contains("Step99") && err.contains("Step02, Step03"),
+            err.contains("Step99") && err.contains(SageOfSpirit::Step02.name()),
             "{err}"
         );
         let lines = [
-            format!("{}=Step02", flow::SAGE_OF_SPIRIT),
+            line(SageOfSpirit::Step02),
             format!("{}=Nope", flow::GOTO_HYRULE_CASTLE),
         ];
         let err = parse_all(&gd, &lines).unwrap_err();

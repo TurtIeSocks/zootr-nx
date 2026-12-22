@@ -153,6 +153,7 @@ mod tests {
     use crate::gifts::gift::SKIPPED_IN;
     use crate::gifts::tests::*;
     use crate::known::{actor, field, flag, flow, item, scene};
+    use oot_api::{DoorOfTime, GotoHyruleCastle};
 
     #[test]
     fn zeldas_letter_is_granted_after_her_scene_and_never_inside_it() {
@@ -385,18 +386,13 @@ mod tests {
             actor::NPC_HYLIA_ZELDA_CHILD,
             field::EVENT_AI_SCHEDULE_WARP_TO_ANCHOR
         )]));
-        assert!(has(&[
-            &format!(
-                r#"{}="{}""#,
-                field::CHALLENGE_NAME,
-                flow::GOTO_HYRULE_CASTLE
-            ),
-            &format!(r#"{}="Complete""#, field::STEP_NAME)
-        ]));
-        assert!(has(&[
-            &format!(r#"{}="{}""#, field::CHALLENGE_NAME, flow::DOOR_OF_TIME),
-            &format!(r#"{}="Step01""#, field::STEP_NAME)
-        ]));
+        for step in [GotoHyruleCastle::Complete, DoorOfTime::Step01] {
+            let (quest, step) = crate::steps::named(step);
+            assert!(has(&[
+                &format!(r#"{}="{quest}""#, field::CHALLENGE_NAME),
+                &format!(r#"{}="{step}""#, field::STEP_NAME)
+            ]));
+        }
         assert!(has(&[flow::EVENT_EVENT_FADE_OUT]) && has(&[flow::EVENT_EVENT_FADE_IN]));
         // 0050's own scene is never reached, so it is left alone.
         assert!(!rewrites.contains_key(&flows::rel(scene::HRL_CASTLE_0050)));
@@ -503,11 +499,8 @@ mod tests {
             .iter()
             .position(|l| is_set(l, scene::HRL_FIELD_0020))
             .unwrap();
-        assert!(
-            escort[at..]
-                .iter()
-                .any(|l| l.contains(&format!(r#"{}="Step02""#, field::STEP_NAME)))
-        );
+        let next = format!(r#"{}="{}""#, field::STEP_NAME, DoorOfTime::Step02.name());
+        assert!(escort[at..].iter().any(|l| l.contains(&next)));
         assert!(escort.iter().any(|l| l.contains(&format!(
             r#"{}="{}""#,
             field::CHALLENGE_NAME,

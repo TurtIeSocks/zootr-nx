@@ -47,6 +47,11 @@ impl Step {
         self.quest
     }
 
+    /// Whether it's the quest's last step, which ends it.
+    pub const fn is_last(self) -> bool {
+        self.at + 1 == self.saved.len()
+    }
+
     /// Whether a save holding `saved` is at this step or past it. `false`
     /// for a value the quest doesn't have.
     pub fn reached(self, saved: u32) -> bool {
@@ -125,6 +130,12 @@ mod tests {
     #[test]
     fn a_value_the_quest_does_not_have_is_neither() {
         assert!(!MIDDLE.reached(1) && !MIDDLE.still_before(1));
+    }
+
+    #[test]
+    fn only_a_quest_s_last_step_is_its_end() {
+        let end = Step::new(0xab, SAVED, 2, "Complete");
+        assert!(end.is_last() && !MIDDLE.is_last());
     }
 
     #[test]

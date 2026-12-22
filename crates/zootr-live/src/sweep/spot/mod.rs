@@ -746,8 +746,9 @@ fn pays(p: &Planned) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, flag, flow, scene};
+    use crate::known::{actor, flag, scene};
     use crate::sweep::plan::Steps;
+    use oot_api::{SageOfSpirit, SubEventGetSwordBigGoron};
 
     #[test]
     fn a_use_that_never_left_a_far_landing_voided() {
@@ -796,23 +797,19 @@ mod tests {
                 halt: None,
             })
         };
-        let biggoron = vec![(
-            flow::SUB_EVENT_GET_SWORD_BIG_GORON.to_string(),
-            "Step11".into(),
-        )];
+        let last = SubEventGetSwordBigGoron::Step11;
+        let biggoron = vec![crate::steps::named(last)];
         assert_eq!(
             presets(&at(flag::DEATH_MOUNTAIN_TRAIL, biggoron)),
-            [
-                "Flag".to_owned(),
-                crate::steps::at(flow::SUB_EVENT_GET_SWORD_BIG_GORON, "Step11")
-            ]
+            ["Flag".to_owned(), crate::steps::saving(last)]
         );
         // The guards never read the save copy: the card stands them down.
         assert_eq!(presets(&at(flag::GERUDO_FORTRESS, vec![])), ["Flag"]);
-        let named = vec![(flow::SAGE_OF_SPIRIT.to_string(), "Step04".into())];
+        let step04 = SageOfSpirit::Step04;
+        let named = vec![crate::steps::named(step04)];
         assert_eq!(
             presets(&at(flag::GERUDO_FORTRESS, named)),
-            ["Flag", &format!("{}=Step04", flag::STEP_SAGE_OF_SPIRIT)]
+            ["Flag", &crate::steps::saving(step04)]
         );
     }
 

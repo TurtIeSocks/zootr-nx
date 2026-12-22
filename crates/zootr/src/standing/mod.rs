@@ -151,7 +151,7 @@ impl Standing {
             seen: world.seen(&Have::default()),
             open_seen: world.seen(&Have::default()),
             open: Have::default(),
-            events: Event::all(gd)?,
+            events: Event::all()?,
             areas,
             fewest: Fewest::new(&world),
             world,
@@ -358,6 +358,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::settings::Settings;
+    use oot_api::{GetStoneOfFire, Step};
     use ounce_formats::murmur3;
 
     /// Kokiri Forest's Mido's house chest, open to child Link with nothing.
@@ -506,13 +507,13 @@ mod tests {
     }
 
     /// The live watcher's change of the Goron's Ruby quest to `step`.
-    fn ruby_step(step: &str) -> Change {
+    fn ruby_step(step: Step) -> Change {
         Change {
             hash: ruby_quest(),
             name: String::new(),
             label: None,
             kind: "Enum".into(),
-            change: format!("BossBattle -> {step}"),
+            change: format!("{} -> {}", GetStoneOfFire::BossBattle.name(), step.name()),
         }
     }
 
@@ -534,12 +535,13 @@ mod tests {
             rule.words
         );
         // Killed, not warped out: the alley's still shut.
-        assert!(s.change(&ruby_step("EscapeDungeon")));
+        assert!(s.change(&ruby_step(GetStoneOfFire::EscapeDungeon)));
         s.update(&[], &[], &BTreeSet::new());
         assert_eq!(needs(&s, BOWLING), Some(vec![king]));
         // The scene after the blue warp completes the quest.
-        assert!(s.change(&ruby_step("Complete")));
-        assert!(!s.change(&ruby_step("Complete")), "no change twice");
+        let over = ruby_step(GetStoneOfFire::Complete);
+        assert!(s.change(&over));
+        assert!(!s.change(&over), "no change twice");
         s.update(&[], &[], &BTreeSet::new());
         assert_eq!(s.status(BOWLING, false), CheckStatus::InLogic);
         assert!(s.details(BOWLING).steps.iter().all(|step| step.met));
@@ -551,17 +553,17 @@ mod tests {
             return;
         };
         let all: HashSet<u32> = s.keys.iter().map(|(_, k)| *k).collect();
-        let saved = |step: &'static str| {
+        let saved = |step: Step| {
             let all = all.clone();
             move |k: u32| match k == ruby_quest() {
-                true => Some(murmur3(step.as_bytes())),
+                true => Some(murmur3(step.name().as_bytes())),
                 false => all.contains(&k).then_some(9),
             }
         };
-        s.load(saved("Complete"));
+        s.load(saved(GetStoneOfFire::Complete));
         s.update(&[], &[], &BTreeSet::new());
         assert_eq!(s.status(BOWLING, false), CheckStatus::InLogic);
-        s.load(saved("DungeonStart"));
+        s.load(saved(GetStoneOfFire::DungeonStart));
         s.update(&[], &[], &BTreeSet::new());
         let king = vocab::id("beat:king-dodongo").unwrap();
         assert_eq!(needs(&s, BOWLING), Some(vec![king]));

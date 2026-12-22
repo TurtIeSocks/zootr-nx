@@ -258,6 +258,7 @@ pub fn by_pouch(root: &mut Byml) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::SubEventGetSwordBigGoron;
     use ounce_formats::BymlDoc;
 
     use super::*;
@@ -446,7 +447,12 @@ mod tests {
         let (cojiro, powder) = (stock(item::COJIRO_CUCCO), stock(item::ODD_POWDER));
         gd.learn(&cojiro);
         gd.learn(&powder);
-        assert!(gd.expr(FADO_WAITS).unwrap().unwrap().contains("Step04"));
+        assert!(
+            gd.expr(FADO_WAITS)
+                .unwrap()
+                .unwrap()
+                .contains(SubEventGetSwordBigGoron::Step04.name())
+        );
         by_pouch(&mut doc.root).unwrap();
         let hash = murmur3(FADO_WAITS.as_bytes());
         let table = &doc.root["Data"][flag::BOOL_EXP.get()];
@@ -469,7 +475,8 @@ mod tests {
         let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
         let gd = GameData::load(&romfs).unwrap();
         let before = gd.expr(COUNTING).unwrap().unwrap();
-        assert!(before.contains("== Step04"), "{before}");
+        let running = format!("== {}", SubEventGetSwordBigGoron::Step04.name());
+        assert!(before.contains(&running), "{before}");
         never_counting(&mut doc.root).unwrap();
         let hash = ounce_formats::murmur3(COUNTING.as_bytes());
         let table = &doc.root["Data"][flag::BOOL_EXP.get()];

@@ -20,9 +20,10 @@ use anyhow::{Context, Result};
 
 use super::{CELLS, CLEARED, Cell, card_in_hand, jailed};
 use crate::gamedata::GameData;
-use crate::known::{Name, field, flag, flow};
+use crate::known::{Name, field, flag};
 use crate::presets::all;
 use crate::settings::GerudoFortress;
+use crate::steps;
 
 /// The carpenters counted freed, and those still to free.
 const HELPED: &Name = field::GERUDO_FORTRESS_MEET_FOUR_CARPENTER_NUM_OF_CARPENTER_HELPED;
@@ -57,7 +58,7 @@ pub fn edits(gd: &GameData, mode: GerudoFortress) -> Result<Vec<String>> {
 /// card in the pool they watch until Link finds it ([`super::guards`]).
 pub fn progress(on: &BTreeSet<String>) -> Vec<(String, String)> {
     match card_in_hand(on) {
-        true => vec![(flow::SAGE_OF_SPIRIT.to_string(), CLEARED.name().to_owned())],
+        true => vec![steps::named(CLEARED)],
         false => Vec::new(),
     }
 }
@@ -112,6 +113,7 @@ fn door(gd: &GameData, cell: &Cell) -> Result<u32> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::known::flow;
     use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, NPC_GIFTS};
 
     fn load() -> Option<GameData> {
@@ -159,7 +161,7 @@ mod tests {
         needs_names!();
         let moved = |on: &[&str]| progress(&on.iter().map(|&i| i.to_owned()).collect());
         assert!(moved(&[]).is_empty() && moved(&[FORTRESS_FAST]).is_empty());
-        let cleared = [(flow::SAGE_OF_SPIRIT.to_string(), CLEARED.name().to_owned())];
+        let cleared = [steps::named(CLEARED)];
         assert_eq!(moved(&[FORTRESS_FREED]), cleared);
         assert!(moved(&[FORTRESS_FREED, NPC_GIFTS]).is_empty());
     }

@@ -5,6 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
+use oot_api::{DefeatGanon, Step};
 use ounce_formats::Romfs;
 
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
@@ -56,11 +57,11 @@ pub const RECEIVED: &str = "Rando_ApReceived";
 pub const DEATHS: u32 = 0xd30c_8e29;
 
 /// The step Ganon's defeat reaches once his last fight is over.
-pub const GOAL_DONE: &str = "Complete";
+pub const GOAL_DONE: Step = DefeatGanon::Complete;
 
 /// The save's step for Ganon's defeat, the AP goal at [`GOAL_DONE`].
 pub fn goal() -> String {
-    crate::steps::saved(crate::known::flow::DEFEAT_GANON)
+    crate::steps::saved(crate::steps::quest(GOAL_DONE))
 }
 
 /// The settings the AP world exposes, by id. An option changes the

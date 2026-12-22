@@ -1,5 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
+use oot_api::SageOfSpirit;
+
 use crate::{
     events::Flows,
     generate::{Extras, Spot, generate, shuffle, tests::tree, write::flows_alone},
@@ -63,7 +65,7 @@ fn a_seed_with_the_forest_open_can_call_navi_without_the_deku_tree() {
 fn a_seed_with_only_quest_steps_still_counts_as_a_test() {
     assert!(Extras::default().is_empty());
     let extras = Extras {
-        progress: vec![format!("{}=Step02", flow::SAGE_OF_SPIRIT)],
+        progress: vec![crate::steps::line(SageOfSpirit::Step02)],
         ..Default::default()
     };
     assert!(!extras.is_empty());

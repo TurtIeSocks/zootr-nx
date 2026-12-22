@@ -93,6 +93,7 @@ fn before(flow: &Flowchart, e: u16) -> Result<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use oot_api::DefeatGanon;
 
     #[test]
     fn the_win_saves_then_plays_ganon_s_ending() {
@@ -111,7 +112,7 @@ mod tests {
         let params = flows::params_of(&flow.events[step as usize].kind).unwrap();
         assert_eq!(
             flows::param(params, field::STEP_NAME.get()),
-            Some("Complete")
+            Some(DefeatGanon::Complete.name())
         );
         let [save] = next(step)[..] else { panic!() };
         assert!(flows::running(&flow, crate::starting::AUTOSAVE).contains(&save));

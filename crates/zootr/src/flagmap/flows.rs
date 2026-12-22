@@ -338,6 +338,7 @@ fn short(action: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::DoorOfTime;
     use ounce_formats::Value;
 
     use super::super::Graph;
@@ -400,7 +401,9 @@ mod tests {
         );
         let writers = g.writers(step);
         let line = writers.edges.iter().find(|l| l.from.id == escape).unwrap();
-        assert!(line.label.ends_with(" to Step04"), "{}", line.label);
+        let step04 = DoorOfTime::Step04.name();
+        let to = format!(" to {step04}");
+        assert!(line.label.ends_with(&to), "{}", line.label);
         let moat = format!(
             "graph:{}.logic.module",
             &**map::HYRULE_FIELD_CHILD_PREFAB_32F7
@@ -408,7 +411,7 @@ mod tests {
         let readers = g.readers(step);
         let line = readers.edges.iter().find(|l| l.to.id == moat).unwrap();
         assert!(
-            line.label.ends_with("IsAfter|IsEqual Step04"),
+            line.label.ends_with(&format!("IsAfter|IsEqual {step04}")),
             "{}",
             line.label
         );

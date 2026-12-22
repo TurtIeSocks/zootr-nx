@@ -519,6 +519,7 @@ mod tests {
     use crate::cutscenes::{PLAYED, Skips, skip};
     use crate::events::Flows;
     use crate::known::map;
+    use oot_api::{GetStoneOfForest, MeetDekuTree};
     use ounce_formats::Flowchart;
     use std::collections::BTreeSet;
 
@@ -914,10 +915,8 @@ mod tests {
         ] {
             assert!(ran.contains(&format!("\"{set}\"")), "{set} unset:\n{ran}");
         }
-        for (quest, step) in [
-            (flow::MEET_DEKU_TREE, "Complete"),
-            (flow::GET_STONE_OF_FOREST, field::GO_INSIDE.get()),
-        ] {
+        for step in [MeetDekuTree::Complete, GetStoneOfForest::GoInside] {
+            let (quest, step) = crate::steps::named(step);
             let moved = ran
                 .lines()
                 .any(|l| l.contains(&format!("\"{quest}\"")) && l.contains(&format!("\"{step}\"")));
@@ -942,8 +941,7 @@ mod tests {
         };
         use crate::presets::{ADULT_DEKU_TREE, MIDO_LET_BY, OPEN_FOREST};
         let all = Flows::shared(&romfs).unwrap();
-        let quest = crate::steps::saved(flow::MEET_DEKU_TREE);
-        let past = [MIDO_LET_BY, "Complete"].map(|s| format!("{quest}={s}"));
+        let past = [MIDO_LET_BY, MeetDekuTree::Complete].map(crate::steps::saving);
         let let_by = format!(
             "{}=false",
             flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_CHILD_BLOCKER

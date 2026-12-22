@@ -9,6 +9,7 @@
 //! scene brings its own Sheik, as all her others do.
 
 use anyhow::{Context, Result, ensure};
+use oot_api::{DoorOfTime, Step};
 use ounce_formats::ainb::Patch;
 use ounce_formats::{Actor, EventKind, Flowchart, Params, Romfs, Value};
 
@@ -24,7 +25,7 @@ const PEDESTAL: &Name = map::MARKET_ADULT_PREFAB_89DA;
 const SHEIK: &Name = map::MARKET_ADULT_PREFAB_7F43;
 const CHECK_STEP: &Name = field::HOLD_CHALLENGE_CURRENT_STEP_CHECK_ORDER;
 /// The step that opens the door.
-const OPEN_STEP: &str = "Step06";
+const OPEN_STEP: Step = DoorOfTime::Step06;
 const BOOL: (&Name, &Name) = (
     field::HOLD_GAME_DATA_GET_BOOL_SIMPLE,
     field::GAME_DATA_NAME_BOOL,
@@ -63,7 +64,7 @@ fn door(data: Vec<u8>) -> Result<Vec<u8>> {
     let step = node(
         patch.graph(),
         (CHECK_STEP, field::CHALLENGE_STEP_NAME),
-        OPEN_STEP,
+        OPEN_STEP.name(),
     )?;
     let opened = node(patch.graph(), BOOL, OPENED)?;
     relink(&mut patch, (step, flag::IS_AFTER), (opened, "Bool"))?;
@@ -194,12 +195,13 @@ pub fn open(romfs: &Romfs, rewrites: &mut Rewrites, adult: bool) -> Result<Vec<S
 
 #[cfg(test)]
 mod tests {
+    use oot_api::{AllSage, SageOfForest, SageOfLight};
     use ounce_formats::ainb::Graph;
 
     use super::*;
     use crate::game::dev_dump;
     use crate::graphs::link_from;
-    use crate::known::{field, flag, flow};
+    use crate::known::field;
 
     fn patched(romfs: &Romfs, name: &Name, patch: Edit) -> Graph {
         Graph::parse(&patch(romfs.read(&logic(name)).unwrap()).unwrap()).unwrap()
@@ -257,13 +259,11 @@ mod tests {
                 _ => None,
             })
             .collect();
-        for quest in [
-            (flow::ALL_SAGE, "Step01"),
-            (flag::SAGE_OF_LIGHT, "Complete"),
-        ] {
+        for want in [AllSage::Step01, SageOfLight::Complete] {
+            let quest = crate::steps::quest(want);
             assert!(
-                steps.contains(&(quest.0, quest.1, true)),
-                "{quest:?} not in {steps:?}"
+                steps.contains(&(&*quest, want.name(), true)),
+                "{want:?} not in {steps:?}"
             );
         }
         assert_eq!(
@@ -305,6 +305,9 @@ mod tests {
             flows::param(params, field::CHALLENGE_NAME),
             Some(SAGE_OF_FOREST.get())
         );
-        assert_eq!(flows::param(params, field::STEP_NAME), Some("Step01"));
+        assert_eq!(
+            flows::param(params, field::STEP_NAME),
+            Some(SageOfForest::Step01.name())
+        );
     }
 }

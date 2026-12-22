@@ -225,6 +225,7 @@ mod tests {
     use crate::game;
     use crate::known::{field, flow, item};
     use clap::Parser;
+    use oot_api::{GotoHyruleCastle, SageOfSpirit};
 
     #[test]
     fn no_install_writes_nowhere_so_it_takes_no_mod_dir() {
@@ -266,8 +267,8 @@ mod tests {
             rise: Some("-1.0".into()),
             give: vec![item::GLASS_TRUTH.to_string()],
             progress: vec![
-                format!("{}=Step02", flow::SAGE_OF_SPIRIT),
-                format!("{}=Step02", flow::GOTO_HYRULE_CASTLE),
+                zootr::steps::line(SageOfSpirit::Step02),
+                zootr::steps::line(GotoHyruleCastle::Step02),
             ],
             release: Some(game::Release::V100),
             no_randomizer_tab: true,

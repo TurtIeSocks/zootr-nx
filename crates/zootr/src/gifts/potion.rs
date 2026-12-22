@@ -23,6 +23,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Result, bail};
+use oot_api::{MarketItemBottleTutorialEvent, Step};
 use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs};
 
 use super::display::Prop;
@@ -33,7 +34,7 @@ use crate::flows::{self, GAME_DATA, param};
 use crate::known::{Name, actor, field, flag, flow, item};
 use crate::settings::NewGame;
 use crate::standins::Tables;
-use crate::steps::PROGRESS;
+use crate::steps;
 
 pub(super) const FLOW: &Name = actor::NPC_HYLIA_020_SHOP_CHILD;
 /// The call that gives the bottle.
@@ -59,7 +60,7 @@ const HANDED: &Name = field::TALK_117;
 /// story, and the way back from the gift to the chase.
 const SCOOP: &Name = field::TALK_103;
 /// The quest step the chase runs on.
-const PLAYING: &str = "Playing";
+const PLAYING: Step = MarketItemBottleTutorialEvent::Playing;
 
 /// End the tutorial with its gift: the keeper hands it over
 /// without a word about a bug, the bottled bug goes on the shelf, and the
@@ -159,16 +160,10 @@ fn asks(flow: &Flowchart, name: &Name) -> Result<u16> {
 
 /// The one event in `flow` moving the quest to its `PLAYING` step.
 fn playing(flow: &Flowchart) -> Result<u16> {
-    let found: Vec<u16> = (flows::running(flow, PROGRESS).into_iter())
-        .filter(|&i| match &flow.events[i as usize].kind {
-            EventKind::Action { params, .. } => {
-                flows::param(params, field::STEP_NAME) == Some(PLAYING)
-            }
-            _ => false,
-        })
-        .collect();
+    let found = steps::moves_to(flow, PLAYING);
     let [one] = found[..] else {
-        bail!("{FLOW} runs {PLAYING} {} times, not once", found.len());
+        let (step, times) = (PLAYING.name(), found.len());
+        bail!("{FLOW} runs {step} {times} times, not once");
     };
     Ok(one)
 }
@@ -266,7 +261,7 @@ mod tests {
 
     /// The quest step `flow`'s event `at` runs, if it runs one.
     fn step(flow: &Flowchart, at: u16) -> Option<&str> {
-        flows::running(flow, PROGRESS)
+        flows::running(flow, steps::PROGRESS)
             .contains(&at)
             .then(|| flows::params_of(&flow.events[at as usize].kind))
             .flatten()
@@ -354,7 +349,8 @@ mod tests {
         };
         let (flow, ran) = talk(&romfs, DEALT);
         let steps: Vec<&str> = ran.iter().filter_map(|&e| step(&flow, e)).collect();
-        assert_eq!(steps, ["Playing", "Complete"]);
+        let ended = MarketItemBottleTutorialEvent::Complete;
+        assert_eq!(steps, [PLAYING, ended].map(Step::name));
         // The shelf shows before the quest ends, and its setter goes on
         // to ending the quest: never to emptying a bottle, which is now
         // the gift's own.
