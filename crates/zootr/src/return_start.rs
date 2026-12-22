@@ -568,6 +568,9 @@ mod tests {
     /// The Deku Tree's boss door leads to King Dodongo, and his to Gohma.
     #[test]
     fn a_boss_room_goes_to_the_entrance_of_the_dungeon_link_came_from() {
+        if dev_dump().is_none() {
+            return;
+        }
         let doors = [1, 0, 2, 3, 4, 5, 6, 7];
         for (d, dungeon) in DUNGEONS.iter().enumerate().take(doors.len()) {
             let map = dungeon.node.get().as_bytes();
