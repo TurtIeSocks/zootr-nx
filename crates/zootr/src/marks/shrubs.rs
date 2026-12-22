@@ -36,11 +36,12 @@ pub(super) fn write(
     let template = ActorPack::load(romfs, host)?;
     let (foliage_like, foliage_doc) = foliage(&template)?;
     let leaf = type_of(&foliage_doc)?;
-    let marked_leaf = marked(&leaf)?;
-    write_leaf(romfs, builder, &leaf, &marked_leaf)?;
+    // The gold leaf type takes the copy's own name: two hosts' leaf types can
+    // mark to names a disk that ignores case reads as one.
+    write_leaf(romfs, builder, &leaf, &name)?;
 
-    let foliage_at = renamed(&foliage_like, &marked_leaf);
-    let foliage = pointed(foliage_doc.root.as_map()?, &leaf, &marked_leaf)?;
+    let foliage_at = renamed(&foliage_like, &name);
+    let foliage = pointed(foliage_doc.root.as_map()?, &leaf, &name)?;
     let actor_like = actor_path(&template.name);
     let actor_doc = BymlDoc::parse(&raw(&template, &actor_like)?)?;
     let actor = with_ref(
@@ -274,5 +275,58 @@ mod tests {
                 Byml::U32(h) if h == hash
             ) || matches!(leaf[field::HASH.get()], Byml::I32(h) if h as u32 == hash)
         );
+    }
+
+    /// Every path in the foliage pack `data`.
+    fn in_pack(data: &[u8]) -> Vec<String> {
+        let pack = Sarc::new(data).unwrap();
+        pack.files()
+            .filter_map(|f| f.name.map(str::to_owned))
+            .collect()
+    }
+
+    /// Every path the marked shrubs add, in the mod and in the foliage pack,
+    /// lowercase as a disk that ignores case compares them.
+    fn added(romfs: &Romfs, test: &str) -> Vec<String> {
+        let dir = scratch::dir(&format!("zootr-shrubs-{test}"));
+        let mut builder = ModBuilder::new(romfs, &dir).unwrap();
+        let mut tables = Tables::load(romfs).unwrap();
+        let mut tags = Tags::load(romfs).unwrap();
+        for host in crate::marks::SHRUBS {
+            write(romfs, &mut builder, &mut tables, &mut tags, host).unwrap();
+        }
+        let game = in_pack(&romfs.read(FOLIAGE).unwrap());
+        let mut paths = in_pack(&builder.read(FOLIAGE).unwrap());
+        paths.retain(|p| !game.contains(p));
+        paths.extend(builder.written().iter().filter(|p| *p != FOLIAGE).cloned());
+        paths.iter().map(|p| p.to_lowercase()).collect()
+    }
+
+    #[test]
+    fn no_two_shrubs_write_one_path_on_a_disk_that_ignores_case() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut paths = added(&romfs, "apart");
+        paths.sort();
+        let twice: Vec<_> = paths.windows(2).filter(|w| w[0] == w[1]).collect();
+        assert!(twice.is_empty(), "{twice:?}");
+    }
+
+    #[test]
+    fn no_marked_shrub_s_name_is_the_game_s_own() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game: std::collections::BTreeSet<String> = in_pack(&romfs.read(FOLIAGE).unwrap())
+            .iter()
+            .filter_map(|p| leaf_name(p))
+            .map(str::to_owned)
+            .chain(crate::flags::pack_actors(&romfs).unwrap())
+            .map(|n| n.to_lowercase())
+            .collect();
+        for path in added(&romfs, "own") {
+            assert!(!game.contains(leaf_name(&path).unwrap()), "{path}");
+        }
     }
 }
