@@ -352,6 +352,7 @@ pub const OBJ_KAKARIKO_DOOR_A_02: &Name = &n!(0x364d1018cd3fc088);
 pub const OBJ_KAKARIKO_DOOR_A_03: &Name = &n!(0x364d1118cd3fc23b);
 pub const OBJ_KAKARIKO_DOOR_A_07: &Name = &n!(0x364d1518cd3fc907);
 pub const OBJ_KAKARIKO_DOOR_A_08: &Name = &n!(0x364d0a18cd3fb656);
+pub const OBJ_KOKIRI_BED_A_01: &Name = &n!(0x4ca08efa35877fde);
 pub const OBJ_KOKIRI_BEEHIVE_A: &Name = &n!(0xfde6a63955b6d12d);
 pub const OBJ_KOKIRI_BEEHIVE_A_01: &Name = &n!(0xff5195946a401b99);
 pub const OBJ_KOKIRI_DOOR_A_02: &Name = &n!(0xcd27ea3d82d521b0);
