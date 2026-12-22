@@ -180,8 +180,15 @@ pub(super) fn block(way: Role) -> Block {
     })
 }
 
+/// The line dungeon `d`'s boss doorway stands on, as the hook reads it
+/// ([`zootr_hook::starts::Doorway`]). `None` where it has no doorway here.
+pub(crate) fn line(d: usize) -> Option<[f32; 3]> {
+    let Doorway { at, way, .. } = DOORWAYS.get(d)?;
+    Some([way[0], way[1], at[0] * way[0] + at[2] * way[1]])
+}
+
 /// Where Link lands beside `way`'s door.
-pub(super) fn lands(way: Role) -> [f32; 3] {
+pub(crate) fn lands(way: Role) -> [f32; 3] {
     DOORWAYS[way.dungeon()].lands(side(way))
 }
 

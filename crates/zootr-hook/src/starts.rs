@@ -9,13 +9,36 @@
 //!
 //! [`Look`]: crate::look::Look
 
-/// What a start is for: an age anywhere else, or one map, with its rooms
-/// past the boss doorway.
+/// A map's boss doorway: the rooms past it, the one it opens into first, and
+/// the `line` it stands on: the way in, x then z, and how far along it.
+///
+/// `DungeonRoom` says the boss's room well before the doorway (5 m, at
+/// Queen Gohma's), where Link stands in the hallway still.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Doorway<'a> {
+    pub rooms: &'a [u8],
+    pub line: [f32; 3],
+}
+
+impl Doorway<'_> {
+    /// Whether `link`, his dungeon room and where he stands, is past it.
+    fn past(&self, (room, [x, _, z]): (u8, [f32; 3])) -> bool {
+        let [way_x, way_z, line] = self.line;
+        if self.rooms.first() == Some(&room) {
+            x * way_x + z * way_z > line
+        } else {
+            self.rooms.contains(&room)
+        }
+    }
+}
+
+/// What a start is for: an age anywhere else, or one map, with its boss
+/// doorway.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum From<'a> {
     Child,
     Adult,
-    Map(&'a str, &'a [u8]),
+    Map(&'a str, Doorway<'a>),
 }
 
 /// Where Link lands, and how: the map, the spot, the event that boots him
@@ -66,10 +89,11 @@ const REFUSE: u8 = 2;
 
 /// The starts' bytes: the prompts' shared beginning, the `doors`, then per
 /// entry its kind ([`MAP`], [`CHILD`], [`ADULT`]), the map's name and its
-/// rooms past the boss doorway, its flags, then the arrival's map, spot,
-/// boot event and the rest of its prompt. A name is its length, its bytes
-/// and a 0, a list its length and its bytes. The prompts' message IDs share
-/// all but their ends, and the table's room is tight.
+/// rooms past the boss doorway (with the doorway's line, where it has any),
+/// its flags, then the arrival's map, spot, boot event and the rest of its
+/// prompt. A name is its length, its bytes and a 0, a list its length and
+/// its bytes. The prompts' message IDs share all but their ends, and the
+/// table's room is tight.
 ///
 /// `doors` has a byte for each boss's room, in the fixed starts' order: the
 /// entry whose boss door leads there, or [`AWAY`]. Only a seed's starts
@@ -94,14 +118,17 @@ pub fn bytes(starts: &[StartSpec], doors: &[u8]) -> Vec<u8> {
     name(&mut out, &first[..shared]);
     list(&mut out, doors);
     for s in starts {
-        let (kind, map, past) = match s.from {
-            From::Child => (CHILD, "", &[][..]),
-            From::Adult => (ADULT, "", &[][..]),
-            From::Map(map, past) => (MAP, map, past),
+        let (kind, map, door) = match s.from {
+            From::Child => (CHILD, "", Doorway::default()),
+            From::Adult => (ADULT, "", Doorway::default()),
+            From::Map(map, door) => (MAP, map, door),
         };
         out.push(kind);
         name(&mut out, map);
-        list(&mut out, past);
+        list(&mut out, door.rooms);
+        if !door.rooms.is_empty() {
+            out.extend(door.line.iter().flat_map(|n| n.to_le_bytes()));
+        }
         let flags = s.to.map_or(REFUSE, |to| u8::from(to.warp) * WARP);
         out.push(flags);
         let to = (s.to).map_or(["", "", "", ""], |to| {
@@ -128,6 +155,20 @@ fn list(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
     rest.split_at_checked(len as usize)
 }
 
+/// One boss doorway, and what follows.
+fn doorway(bytes: &[u8]) -> Option<(Doorway<'_>, &[u8])> {
+    let (rooms, mut rest) = list(bytes)?;
+    let mut line = [0.0; 3];
+    if !rooms.is_empty() {
+        for n in &mut line {
+            let (&le, after) = rest.split_first_chunk()?;
+            *n = f32::from_le_bytes(le);
+            rest = after;
+        }
+    }
+    Some((Doorway { rooms, line }, rest))
+}
+
 /// One set of starts as [`bytes`] wrote it: the prompts' shared beginning,
 /// the doors and the entries.
 struct Set<'a> {
@@ -152,7 +193,7 @@ impl<'a> Set<'a> {
 struct Entry<'a> {
     kind: u8,
     map: &'a [u8],
-    past: &'a [u8],
+    door: Doorway<'a>,
     to: Option<Arrival<'a>>,
 }
 
@@ -165,7 +206,7 @@ impl<'a> Iterator for Entries<'a> {
     fn next(&mut self) -> Option<Entry<'a>> {
         let (&kind, rest) = self.0.split_first()?;
         let (map, rest) = name(rest)?;
-        let (past, rest) = list(rest)?;
+        let (door, rest) = doorway(rest)?;
         let (&flags, rest) = rest.split_first()?;
         let (to, rest) = name(rest)?;
         let (spot, rest) = name(rest)?;
@@ -182,7 +223,7 @@ impl<'a> Iterator for Entries<'a> {
         Some(Entry {
             kind,
             map,
-            past,
+            door,
             to,
         })
     }
@@ -191,14 +232,14 @@ impl<'a> Iterator for Entries<'a> {
 /// Where Return to Start sends Link from `map` at his age, with its set's
 /// prompts' shared beginning: the map's own arrival where the `fixed`
 /// starts (the patch's, the same every seed) name the map, else the
-/// `seed`'s start for his age. In a `room` past the map's boss doorway, it's
-/// the arrival of the dungeon the seed's doors say leads there. `None`
-/// refuses. The arrival's `ask` is its prompt's end.
+/// `seed`'s start for his age. Past the map's boss doorway, going by `link`
+/// (his dungeon room and where he stands), it's the arrival of the dungeon
+/// the seed's doors say leads there. `None` refuses. The arrival's `ask` is its prompt's end.
 pub fn find<'a>(
     fixed: &'a [u8],
     seed: &'a [u8],
     map: &[u8],
-    room: Option<u8>,
+    link: Option<(u8, [f32; 3])>,
     child: bool,
 ) -> Option<(&'a [u8], Arrival<'a>)> {
     let seed = Set::read(seed);
@@ -206,7 +247,7 @@ pub fn find<'a>(
         && let Some((own, entry)) =
             (set.entries.clone().enumerate()).find(|(_, e)| e.kind == MAP && e.map == map)
     {
-        let past = room.is_some_and(|r| entry.past.contains(&r));
+        let past = link.is_some_and(|l| entry.door.past(l));
         let led = (seed.as_ref().filter(|_| past)).and_then(|s| s.doors.get(own));
         match led {
             Some(&AWAY) => {}
@@ -269,15 +310,33 @@ mod tests {
             to: Some(to("FakeMarket_Adult", "FakePad", true)),
         },
         StartSpec {
-            from: From::Map("FakeTemple", &[7, 8]),
+            from: From::Map(
+                "FakeTemple",
+                Doorway {
+                    rooms: &[7, 8],
+                    line: [0.0, -1.0, 40.0],
+                },
+            ),
             to: Some(to("FakeTemple", "FakeTemple_Entrance", false)),
         },
         StartSpec {
-            from: From::Map("FakeCave", &[4]),
+            from: From::Map(
+                "FakeCave",
+                Doorway {
+                    rooms: &[4],
+                    line: [0.0, -1.0, 40.0],
+                },
+            ),
             to: Some(to("FakeCave", "FakeCave_Entrance", false)),
         },
         StartSpec {
-            from: From::Map("FakeCollapse", &[]),
+            from: From::Map(
+                "FakeCollapse",
+                Doorway {
+                    rooms: &[],
+                    line: [0.0; 3],
+                },
+            ),
             to: None,
         },
     ];
@@ -288,22 +347,26 @@ mod tests {
         from_room(map, None, &[0, 1], child)
     }
 
-    /// [`found`] from `room`, with the seed's `doors`.
+    /// Before both maps' boss doorways, and past them.
+    const HALL: [f32; 3] = [3.0, 9.0, -39.0];
+    const INSIDE: [f32; 3] = [3.0, 9.0, -41.0];
+
+    /// [`found`] with Link in a dungeon room, and the seed's `doors`.
     fn from_room(
         map: &[u8],
-        room: Option<u8>,
+        link: Option<(u8, [f32; 3])>,
         doors: &[u8],
         child: bool,
     ) -> Option<(Arrival<'static>, Vec<u8>)> {
         let leak = |s: &[StartSpec], doors| &*Box::leak(bytes(s, doors).into_boxed_slice());
         let (fixed, seed) = (leak(&STARTS[2..], &[]), leak(&STARTS[..2], doors));
-        let (asks, to) = find(fixed, seed, map, room, child)?;
+        let (asks, to) = find(fixed, seed, map, link, child)?;
         Some((to, [asks, to.ask].concat()))
     }
 
     #[test]
     fn a_boss_room_goes_to_the_dungeon_whose_door_leads_there() {
-        let to = |map, room, doors| from_room(map, Some(room), doors, true).unwrap();
+        let to = |map, room, doors| from_room(map, Some((room, INSIDE)), doors, true).unwrap();
         // The cave's boss door leads to the temple's boss, and back.
         for (map, room, other) in [
             (&b"FakeTemple"[..], 7, &b"FakeCave"[..]),
@@ -321,9 +384,19 @@ mod tests {
         assert_eq!(unknown.0.map, b"FakeTemple");
     }
 
+    /// The game says the boss's room from the hallway before his door.
+    #[test]
+    fn the_hallway_before_a_boss_door_is_its_own_dungeons() {
+        let to = |room, at| from_room(b"FakeTemple", Some((room, at)), &[1, 0], true).unwrap();
+        assert_eq!(to(7, HALL).0.map, b"FakeTemple");
+        assert_eq!(to(7, INSIDE).0.map, b"FakeCave");
+        // A room further in may lie on either side of the door's line.
+        assert_eq!(to(8, HALL).0.map, b"FakeCave");
+    }
+
     #[test]
     fn a_boss_room_no_dungeon_leads_to_goes_to_the_ages_start() {
-        let to = |child| from_room(b"FakeTemple", Some(7), &[AWAY, 1], child).unwrap();
+        let to = |child| from_room(b"FakeTemple", Some((7, INSIDE)), &[AWAY, 1], child).unwrap();
         assert_eq!(to(true), found(b"FakeField_Child", true).unwrap());
         assert_eq!(to(false), found(b"FakeField_Adult", false).unwrap());
     }

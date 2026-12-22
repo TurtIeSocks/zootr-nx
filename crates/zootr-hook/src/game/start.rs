@@ -4,7 +4,9 @@
 //! for [`RETURN_EVENT`] to the start the patch's fixed starts name for his
 //! map, else the table's for his age.
 
-use super::dev::{Arg, CHILD, get_bool, idle, map_change, request_event, set_bool, single};
+use super::dev::{
+    Arg, CHILD, POSITION, get_bool, idle, map_change, request_event, set_bool, single,
+};
 use super::refill::{entry, get_int};
 use super::songbook::now;
 use super::{func, shared};
@@ -125,7 +127,7 @@ pub(super) unsafe fn card(main: usize, table: &Table, actor: usize) {
     }
 }
 
-/// Request the warp from Link's map, room and age. `None` where the table names
+/// Request the warp from Link's map, where he stands in it, and his age. `None` where the table names
 /// no start for them (a refused map), or GameData can't say.
 unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
     let o = table.offsets;
@@ -133,7 +135,9 @@ unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
     let child = unsafe { get_bool(main, o, gd, CHILD)? };
     let banc = unsafe { current_banc(gd)? };
     let room = unsafe { get_int(gd, DUNGEON_ROOM) }.and_then(|r| u8::try_from(r).ok());
-    let (asks, to) = find(fixed(), table.starts, banc, room, child)?;
+    let at = unsafe { *((actor + POSITION) as *const [f32; 3]) };
+    let link = room.map(|r| (r, at));
+    let (asks, to) = find(fixed(), table.starts, banc, link, child)?;
     let mut texts = [to.map, to.spot, to.boot, asks].map(text);
     // The prompt's end after its shared beginning, kept short of the 0.
     let after = texts[3].iter_mut().take(NAME - 1).skip(asks.len());
