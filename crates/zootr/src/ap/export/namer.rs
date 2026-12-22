@@ -8,7 +8,7 @@ use ounce_formats::Romfs;
 use super::unique_free;
 use crate::ap::names;
 use crate::ap::seed::Seed;
-use crate::rules::vocab;
+use crate::rules::vocab::Place;
 use crate::world::Era;
 
 /// Where the world starts Link: the opening, then his starting age's spawn.
@@ -76,7 +76,7 @@ impl Namer {
 /// with the era where that lacks one at its end,
 /// `kakariko-village-adult-alternative-adult`.
 fn named(node: &str, era: Era) -> String {
-    let word = (vocab::place_word(node).map(str::to_owned))
+    let word = (Place::from_name(node).map(|p| p.word().to_owned()))
         .unwrap_or_else(|| crate::logic::regions::spelled(node));
     if word.ends_with("-child") || word.ends_with("-adult") {
         word

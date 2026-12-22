@@ -4,7 +4,7 @@
 
 use super::{Exit, Kind, Table, kebab};
 use crate::entrances::{DUNGEONS, Role, boss};
-use crate::rules::vocab::place_word;
+use crate::rules::vocab::Place;
 
 impl Table {
     /// The table with each boss doorway's two exits, each the other's way
@@ -30,20 +30,20 @@ impl Table {
 
     /// The door into the boss room rules call `word` (`volvagia-room`).
     pub(super) fn boss_named(&self, word: &str) -> Option<usize> {
-        let d = (0..DUNGEONS.len()).find(|&d| room(d) == Some(word))?;
+        let d = (0..DUNGEONS.len()).find(|&d| room(d).is_some_and(|r| r.word() == word))?;
         self.boss(Role::Into(d))
     }
 }
 
-/// The word rules call dungeon `d`'s boss room.
-fn room(d: usize) -> Option<&'static str> {
-    place_word(DUNGEONS[d].boss?.get())
+/// Dungeon `d`'s boss room.
+fn room(d: usize) -> Option<Place> {
+    Place::from_name(DUNGEONS[d].boss?.get())
 }
 
 fn id(way: Role) -> String {
     let d = way.dungeon();
     let hall = kebab(DUNGEONS[d].node.get());
-    let room = room(d).unwrap_or("boss-room");
+    let room = room(d).map_or("boss-room", Place::word);
     match way {
         Role::Into(_) => format!("{hall}>{room}"),
         Role::OutOf(_) => format!("{room}>{hall}"),

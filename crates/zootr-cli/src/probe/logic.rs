@@ -52,8 +52,8 @@ pub(super) fn exits(romfs: &Romfs, node: &str) -> Result<()> {
     let node = node.to_lowercase();
     // A node answers to its name in the dump and its word in the rule files.
     let touches = |name: &str| {
-        let word = crate::rules::vocab::place_word(name);
-        name.to_lowercase().contains(&node) || word.is_some_and(|w| w.contains(&node))
+        let word = crate::rules::vocab::Place::from_name(name);
+        name.to_lowercase().contains(&node) || word.is_some_and(|p| p.word().contains(&node))
     };
     let book = crate::rules::Book::load()?;
     let rule = |from: &str, to: &str| {

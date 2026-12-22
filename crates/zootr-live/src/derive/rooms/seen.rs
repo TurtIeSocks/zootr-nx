@@ -305,7 +305,7 @@ pub(super) fn link(
         // keeps the state before. One that takes it away opens the way.
         let gate = traced.gates.get(h);
         if let Some(g) = gate.filter(|g| !g.negated) {
-            write!(why, "; {} {h}{across} stands only once {}", k.name, g.word).unwrap();
+            write!(why, "; {} {h}{across} stands only once {}", k.name, g.deed).unwrap();
             return;
         }
         let before = needs.len();
@@ -320,8 +320,8 @@ pub(super) fn link(
         if let Some(g) = gate.filter(|_| needs.len() > before) {
             let paid = needs.split_off(before);
             let paid: Vec<&str> = paid.iter().map(String::as_str).collect();
-            write!(why, ", or gone once {}", g.word).unwrap();
-            needs.push(format!("({}) or {}", all_of(&paid), g.word));
+            write!(why, ", or gone once {}", g.deed).unwrap();
+            needs.push(format!("({}) or {}", all_of(&paid), g.deed));
         }
     };
     // Each edge is a way across: any one of them, past all it holds.
@@ -493,6 +493,7 @@ mod tests {
     #[test]
     fn a_quest_gated_obstacle_pays_its_step() {
         use super::super::quests::Gate;
+        use crate::rules::vocab::{Beat, Deed};
         let kind: Kind = toml::from_str(
             "hash = 1\nname = \"Fake Rock\"\nneeds = \"smash\"\nsets = \"opens\"\nwhy = \"fake\"",
         )
@@ -504,15 +505,15 @@ mod tests {
             gates: HashMap::from([(
                 7,
                 Gate {
-                    word: "beat:fake-boss",
+                    deed: Deed::Beat(Beat::Gohma),
                     negated,
                 },
             )]),
             ..Traced::default()
         };
         let (until, why, _) = link(rooms::Via::Walk, (1, 2), &s, &gated(true));
-        assert_eq!(until, "(smash) or beat:fake-boss");
-        assert!(why.contains("gone once beat:fake-boss"), "{why}");
+        assert_eq!(until, "(smash) or beat:gohma");
+        assert!(why.contains("gone once beat:gohma"), "{why}");
         let (once, why, _) = link(rooms::Via::Walk, (1, 2), &s, &gated(false));
         assert_eq!(once, "always");
         assert!(why.contains("stands only once"), "{why}");

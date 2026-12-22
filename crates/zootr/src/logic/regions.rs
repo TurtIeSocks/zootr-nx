@@ -10,7 +10,7 @@ use anyhow::{Context, Result, ensure};
 
 use super::{Edge, Place};
 use crate::entrances::{folder, kebab};
-use crate::rules::{Book, Ctx, RegionRule};
+use crate::rules::{Book, Ctx, RegionRule, vocab};
 use crate::world::Era;
 
 /// A start position as rule files spell it, game ids kept out of them:
@@ -24,7 +24,7 @@ pub(crate) fn spelled(start: &str) -> String {
 /// era, `gerudo-valley` for either copy of Gerudo Valley. A made-up node
 /// with no place word goes by its folder in kebab case.
 fn map_word(node: &str) -> String {
-    match crate::rules::vocab::place_word(node) {
+    match vocab::Place::from_name(node).map(vocab::Place::word) {
         Some(word) => (word.strip_suffix("-adult"))
             .or_else(|| word.strip_suffix("-child"))
             .unwrap_or(word)

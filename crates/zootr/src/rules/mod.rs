@@ -186,16 +186,12 @@ mod tests {
     use oot_api::Check;
 
     use super::files::ABILITIES;
+    use super::vocab::{Beat, Event};
     use super::*;
     use crate::gifts;
     use crate::known::{actor, item, map};
     use crate::settings::SHUFFLE_KOKIRI_WALLET;
     use crate::world::Era;
-
-    /// The id of a boss defeat, by its word.
-    pub(super) fn beat(word: &str) -> String {
-        vocab::id(&format!("beat:{word}")).unwrap()
-    }
 
     pub(super) fn ctx(progressive: bool, on: &[&str]) -> Ctx {
         Ctx {
@@ -255,7 +251,7 @@ mod tests {
         let need = book.alternative(map::ZORA_DOMAIN_ADULT, &c).unwrap();
         assert_eq!(
             need.to_string(),
-            book.resolve(&beat("morpha"), &c).unwrap().to_string()
+            book.resolve(&Beat::Morpha.id(), &c).unwrap().to_string()
         );
         // The game swapping a map with no rule would hide a check from logic.
         assert!(book.alternative(map::KAKARIKO_VILLAGE_ADULT, &c).is_err());
@@ -660,7 +656,7 @@ mod tests {
         let ocarina = item::OCARINA_FAIRY;
         let epona = item::MELODY_EPONA_SONG;
         // The alley opens with the Goron's Ruby and lends its own Bombchus.
-        let ruby = beat("king-dodongo");
+        let ruby = Beat::KingDodongo.id();
         let cases: Vec<(&str, Era, Vec<&str>)> = vec![
             ("Bombchu bowling: first prize", Era::Child, vec![&ruby]),
             ("Bombchu bowling: second prize", Era::Child, vec![&ruby]),
@@ -790,9 +786,13 @@ mod tests {
             item::OCARINA_FAIRY,
             item::MELODY_EPONA_SONG,
         ];
-        let (bongo, twinrova, morpha) = (beat("bongo-bongo"), beat("twinrova"), beat("morpha"));
+        let (bongo, twinrova, morpha) = (
+            Beat::BongoBongo.id(),
+            Beat::Twinrova.id(),
+            Beat::Morpha.id(),
+        );
         // The child records the melody for Pierre; only the adult gets it (#1402).
-        let recorded = vocab::id("event:recorded-scarecrows-song").unwrap();
+        let recorded = Event::RecordedScarecrowsSong.id();
         let cases: [(&str, Era, &[&str]); 7] = [
             (
                 "Light Arrows",
@@ -913,7 +913,7 @@ mod tests {
             assert!(!chain.met(&have(&rest), Era::Adult), "without {left}");
         }
         // The lake's tunnel into the domain, and Morpha thawing the King.
-        let morpha = beat("morpha");
+        let morpha = Beat::Morpha.id();
         let other: [&str; 3] = [item::SCALE_SILVER, &morpha, item::LONGSHOT];
         assert!(chain.met(&have(&other), Era::Adult));
     }

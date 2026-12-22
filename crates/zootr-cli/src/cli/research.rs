@@ -722,7 +722,7 @@ fn print_derived(
         println!("{} bean ride links", d.bean_links);
         for g in &gated {
             let held = if g.check { " (a check)" } else { "" };
-            let word = g.word.unwrap_or("no word");
+            let word = g.deed.map_or("no word".into(), |d| d.to_string());
             println!(
                 "  {} {} {}{held}: {}, {word}",
                 g.map, g.actor, g.hash, g.presence

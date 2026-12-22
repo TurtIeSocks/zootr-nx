@@ -235,20 +235,20 @@ mod tests {
     use crate::entrances::{Entrances, Shuffle, Table};
     use crate::known::item;
     use crate::logic::World;
-    use crate::rules::vocab;
+    use crate::rules::vocab::{self, Beat};
     use crate::settings::{self, BossEntrances, BossKeys, DungeonKeys, NewGame};
     use crate::{checks, fill, key_tints};
 
-    /// Each boss by the word rules beat him with, in [`DUNGEONS`]' order.
-    const BOSS_WORDS: [&str; 8] = [
-        "gohma",
-        "king-dodongo",
-        "barinade",
-        "phantom-ganon",
-        "volvagia",
-        "morpha",
-        "bongo-bongo",
-        "twinrova",
+    /// Each boss, in [`DUNGEONS`]' order.
+    const BOSSES: [Beat; 8] = [
+        Beat::Gohma,
+        Beat::KingDodongo,
+        Beat::Barinade,
+        Beat::PhantomGanon,
+        Beat::Volvagia,
+        Beat::Morpha,
+        Beat::BongoBongo,
+        Beat::Twinrova,
     ];
     /// Each boss behind his own door.
     const HOME: [usize; 8] = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -308,9 +308,8 @@ mod tests {
             .filter(|i| !without.contains(i))
             .collect();
         pool.into_iter().for_each(|i| have.add(i));
-        let beat = vocab::id(&format!("beat:{}", BOSS_WORDS[d])).unwrap();
         let play = world.play(&have, &HashMap::new());
-        play.have.items.contains_key(&*beat)
+        play.have.items.contains_key(&*BOSSES[d].id())
     }
 
     /// Dungeon `d`'s small key and boss key.
@@ -326,7 +325,7 @@ mod tests {
         };
         let new_game = keysanity();
         let world = built(&romfs, &new_game);
-        for (d, boss) in BOSS_WORDS.iter().enumerate() {
+        for (d, boss) in BOSSES.iter().enumerate() {
             assert!(beats(&world, &new_game, d, &[]), "{boss}");
             if d < FOREST {
                 continue;

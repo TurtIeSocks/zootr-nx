@@ -9,7 +9,7 @@ use ounce_formats::murmur3;
 
 use crate::logic::World;
 use crate::rules::Words;
-use crate::rules::vocab::{self, Done};
+use crate::rules::vocab::{self, Deed, Done};
 use crate::savefile::Change;
 
 /// An event or boss defeat as the save shows it ([`vocab::Done`]).
@@ -26,14 +26,14 @@ pub(super) struct Event {
 impl Event {
     /// Each [`vocab::done`] row.
     pub(super) fn all() -> Result<Vec<Self>> {
-        let event = |(word, done): (&str, Done)| -> Result<Self> {
-            let key = vocab::done_key(word, done)?;
+        let event = |(deed, done): (Deed, Done)| -> Result<Self> {
+            let key = vocab::done_key(deed, done)?;
             let done = match done {
                 Done::Step(step) => Some(step),
                 Done::Bool | Done::Played => None,
             };
             let key = murmur3(key.as_bytes());
-            let item = vocab::id(word)?;
+            let item = deed.id();
             Ok(Self { item, key, done })
         };
         vocab::done().map(event).collect()
@@ -72,7 +72,7 @@ pub(super) fn event_areas(world: &World, words: &Words) -> Vec<(String, Vec<Stri
     for s in world
         .sources
         .iter()
-        .filter(|s| vocab::word_of(&s.item).is_some())
+        .filter(|s| Deed::from_id(&s.item).is_some())
     {
         let i = match at.iter().position(|(item, _)| *item == s.item) {
             Some(i) => i,

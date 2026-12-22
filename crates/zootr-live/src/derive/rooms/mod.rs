@@ -830,19 +830,19 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                         .or_insert((lock, kinds));
                 }
             }
-            let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.needs.as_str()).collect();
-            uses.extend(needs.iter().map(String::as_str));
-            uses.extend(waits.iter().map(String::as_str));
             if let Some(g) = traced.gates.get(&check.hash).copied() {
                 gates_paid.insert(check.hash);
                 match g.negated {
                     false => {
-                        uses.push(g.word);
-                        write!(why, "; it appears once {}", g.word).unwrap();
+                        waits.push(g.deed.to_string());
+                        write!(why, "; it appears once {}", g.deed).unwrap();
                     }
-                    true => write!(why, "; it stands until {}: placed before it", g.word).unwrap(),
+                    true => write!(why, "; it stands until {}: placed before it", g.deed).unwrap(),
                 }
             }
+            let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.needs.as_str()).collect();
+            uses.extend(needs.iter().map(String::as_str));
+            uses.extend(waits.iter().map(String::as_str));
             let in_r = |f: usize| room[f] == Some(r) && stands(f);
             // An area's on a ladder or a climbing wall leaves its token
             // there, where Link climbs. Dungeons keep their rules.
