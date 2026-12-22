@@ -146,6 +146,27 @@ async fn dismiss_says_whether_the_screen_went_quiet() {
 }
 
 #[tokio::test]
+async fn an_act_link_dies_in_gives_up_as_died() {
+    let (client, world) = playing().await;
+    world.fakes.killing(true);
+    let died = crate::fake_world::call(&client, "dismiss", json!({})).await;
+    assert_eq!(
+        (&died["kind"], &died["outcome"]),
+        (&json!("gave up"), &json!("died")),
+        "{died}"
+    );
+    let why = died["why"].as_str().unwrap();
+    assert!(why.contains("Try Again") && why.contains("quiet"), "{why}");
+    let state = crate::fake_world::call(&client, "state", json!({})).await;
+    assert_eq!(state["kind"], "done", "a sense still answers: {state}");
+    assert_eq!(state["evidence"]["dead"], true, "{state}");
+    world.fakes.killing(false);
+    let back = crate::fake_world::call(&client, "dismiss", json!({})).await;
+    assert_eq!(back["outcome"], "quiet", "{back}");
+    client.cancel().await.unwrap();
+}
+
+#[tokio::test]
 async fn past_the_box_acts_are_refused_and_senses_answer() {
     let (client, world) = playing().await;
     world.pass(crate::fake_world::QUICK.minute * 20);

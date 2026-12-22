@@ -282,6 +282,7 @@ impl Play for Live {
     fn stated(&mut self) -> Result<Stated> {
         Ok(Stated {
             state: part("state", || self.dev.state())?,
+            dead: part("dead", || self.dev.dead())?,
             rescue: part("rescue", || self.dev.rescue())?,
         })
     }
@@ -312,6 +313,10 @@ impl Play for Live {
 
     fn hearts(&mut self) -> Result<i32> {
         part("hearts", || self.dev.hearts())
+    }
+
+    fn died(&mut self) -> Result<bool> {
+        part("died", || self.dev.died())
     }
 
     fn zr(&mut self) -> Result<String> {

@@ -130,6 +130,8 @@ pub struct Fakes {
     busy: Arc<AtomicBool>,
     /// The screen is busy: an event plays.
     open: Arc<AtomicBool>,
+    /// Link is dead.
+    dead: Arc<AtomicBool>,
     /// A dismiss leaves the screen busy.
     sticky: Arc<AtomicBool>,
     /// A shot saves nothing.
@@ -158,6 +160,7 @@ impl Fakes {
             moves_to: Arc::default(),
             busy: Arc::default(),
             open: Arc::default(),
+            dead: Arc::default(),
             sticky: Arc::default(),
             blind: Arc::default(),
             unread: Arc::default(),
@@ -203,6 +206,11 @@ impl Fakes {
     /// A dismiss leaves the screen busy from now on.
     pub fn sticking(&self) {
         self.sticky.store(true, Ordering::SeqCst);
+    }
+
+    /// Link is dead, or back.
+    pub fn killing(&self, dead: bool) {
+        self.dead.store(dead, Ordering::SeqCst);
     }
 
     /// Every shot from now on saves nothing, or saves again.
@@ -294,6 +302,10 @@ impl Play for Fake {
 
     fn hearts(&mut self) -> Result<i32> {
         Ok(12)
+    }
+
+    fn died(&mut self) -> Result<bool> {
+        Ok(self.fakes.dead.load(Ordering::SeqCst))
     }
 
     fn zr(&mut self) -> Result<String> {
@@ -420,6 +432,7 @@ impl Play for Fake {
         };
         Ok(Stated {
             state,
+            dead: fakes.dead.load(Ordering::SeqCst),
             rescue: None,
         })
     }

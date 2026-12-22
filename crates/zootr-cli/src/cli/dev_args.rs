@@ -28,7 +28,8 @@ pub(super) enum Dev {
 /// The `dev` commands that act on the running game.
 #[derive(Subcommand)]
 pub(super) enum DevCommand {
-    /// The map, the age, and whether a teleport would be refused.
+    /// The map, the age, whether Link is dead, and whether a teleport
+    /// would be refused.
     State,
     /// Save a frame of the game, its picture alone (no desktop around
     /// it), and say where. A read: it needs no turn.
@@ -531,6 +532,34 @@ pub(super) enum DevCommand {
     Checked { hash: u64 },
 }
 
+impl DevCommand {
+    /// It plays Link, so his death ends it. The rest read the game, or
+    /// change it around him.
+    pub(super) fn plays(&self) -> bool {
+        match self {
+            Self::Go { plan, .. } => !plan,
+            Self::Slay { list, .. } => !list,
+            Self::Warp { .. }
+            | Self::Move { .. }
+            | Self::Trace { .. }
+            | Self::Leap { .. }
+            | Self::Reach { .. }
+            | Self::Equip { .. }
+            | Self::Face { .. }
+            | Self::Aim { .. }
+            | Self::Item { .. }
+            | Self::Act { .. }
+            | Self::Ocarina { .. }
+            | Self::Collect { .. }
+            | Self::Push { .. }
+            | Self::Climb { .. }
+            | Self::Fish { .. }
+            | Self::Use { .. } => true,
+            _ => false,
+        }
+    }
+}
+
 pub use crate::dev::Switch;
 
 #[derive(Subcommand)]
@@ -734,6 +763,23 @@ mod tests {
         assert!(parses("zootr dev move 12 20"));
         assert!(!parses("zootr dev move 12 20.5"));
         assert!(!parses("zootr dev move 12 0"));
+    }
+
+    #[test]
+    fn a_command_that_plays_link_ends_on_his_death() {
+        for line in [
+            "go 1",
+            "use Obj_FakePot",
+            "move 12 1",
+            "warp 1",
+            "act slash",
+            "slay",
+        ] {
+            assert!(dev(&format!("zootr dev {line}")).plays(), "{line}");
+        }
+        for line in ["state", "go 1 --plan", "slay --list", "kill", "switches"] {
+            assert!(!dev(&format!("zootr dev {line}")).plays(), "{line}");
+        }
     }
 
     #[test]
