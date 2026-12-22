@@ -61,8 +61,9 @@ pub(super) struct Board {
 }
 
 /// The board behind each of `slot`'s placements that has no vanilla one,
-/// by the goods' hash. `slots` holds the rest of its shop.
-pub(super) fn behind(slot: &Slot, slots: &[Slot]) -> HashMap<u64, Board> {
+/// by the goods' hash, in the placements' order. `slots` holds the rest of
+/// its shop.
+pub(super) fn behind(slot: &Slot, slots: &[Slot]) -> Vec<(u64, Board)> {
     let board = Board {
         yaw: facing(slot, slots),
         rise: heights::plank(slot.hash()).unwrap_or_default(),
@@ -222,6 +223,24 @@ mod tests {
         }
         // 47 count signs, and the six boards goods name.
         assert_eq!(seen, (53, 6));
+    }
+
+    /// A seed's entries are written in this order, so one that changed from
+    /// run to run made the same seed's files differ.
+    #[test]
+    fn a_slots_boards_come_in_its_placements_order() {
+        let Some(romfs) = dev_dump() else { return };
+        let slots = slots(&romfs).unwrap();
+        let mut several = 0;
+        for slot in &slots {
+            let got: Vec<u64> = (behind(slot, &slots).into_iter()).map(|(p, _)| p).collect();
+            let want: Vec<u64> = (slot.placements.iter().copied())
+                .filter(|p| !slot.boarded.contains(p))
+                .collect();
+            several += usize::from(want.len() > 1);
+            assert_eq!(got, want, "{} {}", slot.shop, slot.number);
+        }
+        assert!(several > 8, "{several} slots with boards to order");
     }
 
     #[test]
