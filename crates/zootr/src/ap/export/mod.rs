@@ -732,6 +732,9 @@ mod tests {
     /// Each case's seed fills on its own, so the cases run in parallel.
     fn assert_rows_match(romfs: &Romfs, cases: impl IntoIterator<Item = Settings>) {
         let cases: Vec<Settings> = cases.into_iter().collect();
+        // Made before the cases take the threads: `par_map` asks for its
+        // helpers once, and gets none while the export holds them.
+        read(romfs);
         // One read of the game for every case: each case's seed is large
         // enough, and a core's worth build at once.
         let dump = Dump::new(romfs).unwrap();
