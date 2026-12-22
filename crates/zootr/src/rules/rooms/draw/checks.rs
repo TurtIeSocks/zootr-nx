@@ -5,10 +5,11 @@
 
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 
-use super::{Edits, Fields, Rule, drawn, kept, load, rule, saved, zone};
+use super::{Edits, Fields, Files, Rule, drawn, kept, load, rule, saved, zone};
 use crate::rules::Book;
+use crate::rules::rooms::edit::CheckEdit;
 use crate::rules::rooms::{Check, Key, Room, part_of};
 
 /// Sets check `hash`, standing in part `part` of the room at `leaf`: its
@@ -30,6 +31,40 @@ pub fn set_check(
     let mut edits = Edits::default();
     let moved = zone(&book, room, &c.origin, zone_)?;
     save(&mut edits, &book, room, c, Some(to), moved)?;
+    edits.write(dir, files)
+}
+
+/// Writes `edit` into each of `checks` (its moved room's leaf, its hash),
+/// where it's drawn. Returns the files written.
+pub(in crate::rules::rooms) fn set_checks(
+    dir: &Path,
+    files: Files,
+    book: &Book,
+    checks: &[(String, u64)],
+    edit: &CheckEdit,
+) -> Result<Vec<PathBuf>> {
+    let mut edits = Edits::default();
+    for (leaf, hash) in checks {
+        let room = drawn(book, leaf)?;
+        let c = (room.file.check.iter())
+            .find(|c| c.hash == *hash)
+            .with_context(|| format!("{leaf} has no check {hash}"))?;
+        let to = (edit.needs.is_some() || edit.why.is_some()).then(|| Rule::Own {
+            needs: edit.needs.clone().unwrap_or_else(|| c.needs.clone()),
+            why: edit.why.clone().unwrap_or_else(|| c.why.clone()),
+        });
+        if let Some(Rule::Own { needs, why }) = &to {
+            ensure!(
+                !needs.is_empty() && !why.is_empty(),
+                "{leaf}: check {hash} takes its kind's need: a rule of its own needs both a need and a why"
+            );
+        }
+        let moved = match edit.part {
+            Some(part) => zone(book, room, &c.origin, part)?,
+            None => Default::default(),
+        };
+        save(&mut edits, book, room, c, to.as_ref(), moved)?;
+    }
     edits.write(dir, files)
 }
 
@@ -74,6 +109,8 @@ fn save(
 mod tests {
     use super::*;
     use crate::rules::data;
+    use crate::rules::rooms::MAIN;
+    use crate::rules::rooms::edit;
     use crate::rules::rooms::write::scratch;
 
     /// Every copy of check `hash`: its room's leaf, its part, its need and
@@ -160,5 +197,38 @@ mod tests {
         assert_eq!(needs(&dir, hash), ["bow", "always"]);
         set_check(&dir, &all[0].0, hash, all[0].1, &own("bombs"), all[0].1).unwrap();
         assert_eq!(needs(&dir, hash), ["bombs", "always"]);
+    }
+
+    /// The Selection card writes a moved place's drawn entries, never one
+    /// of yours over them, so the popup can still take the rule back.
+    #[test]
+    fn many_checks_are_set_where_they_are_drawn() {
+        needs_names!();
+        let dir = scratch("check-selection");
+        let book = Book::load_from(&dir).unwrap();
+        let (room, c) = (book.rooms.iter().filter(|r| r.drawn && r.live))
+            .find_map(|r| {
+                let c = (r.file.check.iter())
+                    .find(|c| !c.own() && c.part.is_none() && copies(&book, c.hash).len() == 1)?;
+                (!r.file.part.is_empty()).then_some((r, c))
+            })
+            .expect("a moved room of two parts with a check of its kind's need");
+        let (leaf, hash, part) = (room.leaf.clone(), c.hash, room.file.part[0].key);
+        let checks = [(leaf.clone(), hash)];
+        let mut change = CheckEdit {
+            needs: Some("bow".into()),
+            ..Default::default()
+        };
+        let err = edit::set_checks(&dir, &checks, &change).unwrap_err();
+        assert!(err.to_string().contains("both a need and a why"), "{err}");
+        change.why = Some("Fake shot".into());
+        change.part = Some(part);
+        let wrote = edit::set_checks(&dir, &checks, &change).unwrap();
+        assert!(wrote.iter().all(|p| p.ends_with("checks.drawn.toml")));
+        let now = copies(&Book::load_from(&dir).unwrap(), hash);
+        assert_eq!((now[0].1, now[0].2.as_str()), (part, "bow"));
+        set_check(&dir, &leaf, hash, part, &Rule::Kind, MAIN).unwrap();
+        let now = copies(&Book::load_from(&dir).unwrap(), hash);
+        assert_eq!((now[0].1, now[0].2.as_str()), (MAIN, ""));
     }
 }

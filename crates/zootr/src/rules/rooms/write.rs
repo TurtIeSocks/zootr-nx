@@ -11,6 +11,7 @@ use anyhow::{Context, Result, ensure};
 
 use super::{Key, MAIN, Room, RoomFile, Via};
 use crate::entrances::Dungeon;
+use crate::rules::data::Origin;
 use crate::rules::set::{block, quote};
 use crate::rules::{Book, data};
 
@@ -231,6 +232,7 @@ pub fn override_check(dir: &Path, leaf: &str, hash: u64) -> Result<(PathBuf, u32
             let derived = (room.file.check.iter())
                 .find(|c| c.hash == hash)
                 .with_context(|| format!("{leaf} derives no check {hash}"))?;
+            not_moved(room, &derived.origin)?;
             ensure!(
                 !derived.confirmed,
                 "check {hash} has an entry of yours at {}",
@@ -303,6 +305,7 @@ pub(super) fn link_over(
                 .with_context(|| {
                     format!("{leaf} has no link to {to}{to_part} by {}", via.word())
                 })?;
+            not_moved(room, &derived.origin)?;
             ensure!(
                 super::tree::is_baseline(&derived.origin.path),
                 "that link has an entry of yours at {}",
@@ -335,6 +338,13 @@ pub(super) fn link_over(
         .filter(|&i| text.lines().nth(i + 1) == Some(key.as_str()))
         .with_context(|| format!("{}: the new link isn't at its end", path.display()))?;
     Ok((path, u32::try_from(line + 1)?))
+}
+
+/// Refuses an entry of yours over a moved place's: the one at `drawn` is
+/// yours to edit (hand-owned places spec).
+fn not_moved(room: &Room, drawn: &Origin) -> Result<()> {
+    ensure!(!room.drawn, "{}: a moved place: edit {drawn}", room.leaf);
+    Ok(())
 }
 
 /// A file of yours' text, or a new one's first line.
@@ -550,9 +560,9 @@ mod tests {
     #[test]
     fn an_override_copies_the_derived_check_and_says_its_line() {
         needs_names!();
-        let dir = scratch("override-check");
+        let dir = derived_scratch("override-check");
         let book = Book::load_from(&dir).unwrap();
-        let (leaf, derived) = (book.rooms.iter().filter(|r| r.live))
+        let (leaf, derived) = (book.rooms.iter().filter(|r| r.live && !r.drawn))
             .find_map(|r| {
                 let c = r.file.check.iter().find(|c| !c.confirmed)?;
                 Some((r.leaf.clone(), (c.hash, c.needs.clone(), c.why.clone())))

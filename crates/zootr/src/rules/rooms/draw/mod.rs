@@ -24,6 +24,7 @@ mod checks;
 mod outline;
 
 pub use checks::set_check;
+pub(super) use checks::set_checks;
 pub use outline::{Outline, Sorted, Stands, Thing, outline_zone};
 
 /// The data's files, by path, with their text.

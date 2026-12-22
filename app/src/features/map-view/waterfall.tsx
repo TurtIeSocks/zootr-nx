@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import { commands, type DevCard, type RoomCopy } from "@/bindings";
+import {
+  commands,
+  type DevCard,
+  type RoomCopy,
+  type RuleLine,
+} from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { OpenAt } from "@/features/map-view/open-at";
 import { OverrideButton } from "@/features/map-view/override-button";
@@ -107,6 +112,11 @@ function Step({ n, name, children }: StepProps) {
   );
 }
 
+/** Whether an entry of yours can go over `line`: a moved place's own are
+ * edited where they're drawn (hand-owned places spec). */
+const overridable = (line: RuleLine) =>
+  !line.yours && !line.at.path.endsWith(".drawn.toml");
+
 /** Step 2 for each room or map holding the check: your links files on the
  * way down, then the room links into its part. */
 function Ways({ card }: { card: DevCard }) {
@@ -132,7 +142,7 @@ function Ways({ card }: { card: DevCard }) {
             line={l.line}
             disk={disk}
           >
-            {disk && !l.line.yours && (
+            {disk && overridable(l.line) && (
               <OverrideButton
                 what={l.line.what}
                 write={() =>
@@ -179,7 +189,7 @@ function Checks({ card, hash }: { card: DevCard; hash: string }) {
               <RuleLineView line={copy.replaced} disk={disk} struck />
             </ul>
           )}
-          {disk && copy.live && !copy.check.yours && (
+          {disk && copy.live && overridable(copy.check) && (
             <OverrideButton
               what={`the check in ${copy.name || copy.leaf}`}
               write={() => call(commands.devOverrideCheck(hash, copy.leaf))}

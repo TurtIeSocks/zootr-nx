@@ -237,6 +237,35 @@ test("a derived check offers an override into its leaf", async () => {
   await waitFor(() => expect(write).toHaveBeenCalledWith("42", ROOM));
 });
 
+test("a moved place's check and link offer no override", async () => {
+  vi.spyOn(commands, "devCheckCard").mockImplementation(() => {
+    const c = card(true);
+    const [copy] = c.fall.copies;
+    if (!copy) throw new Error("the card has a copy");
+    copy.check = line("check", `${ROOM}/checks.drawn.toml`, 7, {
+      yours: false,
+    });
+    copy.replaced = null;
+    for (const l of copy.links) l.line.at.path = `${ROOM}/links.drawn.toml`;
+    return ok(c);
+  });
+  sets();
+  render(
+    <PanelContext
+      value={createPanel({
+        dev: { on: true, undealt: new Set(), pinned: new Set(), logic },
+      })}
+    >
+      <Waterfall hash="42" />
+    </PanelContext>,
+  );
+  await screen.findByText("1. Area");
+  expect(screen.queryByRole("button", { name: /^Override / })).toBeNull();
+  expect(
+    screen.getAllByRole("button", { name: /^Open .*drawn\.toml/ }).length,
+  ).toBeGreaterThan(1);
+});
+
 test("the built-in copy opens and overrides nothing", async () => {
   draw(false);
   await screen.findByText("1. Area");
