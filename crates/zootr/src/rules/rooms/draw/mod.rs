@@ -84,8 +84,13 @@ impl Edits {
             o.path.ends_with(DRAWN),
             "{o}: an entry of yours over a drawn one: delete it there by hand"
         );
-        self.at.push((o.clone(), table, Op::Remove));
+        self.take(o, table);
         Ok(())
+    }
+
+    /// Removes the entry at `o`, whichever file it's in.
+    fn take(&mut self, o: &Origin, table: &'static str) {
+        self.at.push((o.clone(), table, Op::Remove));
     }
 
     fn add(&mut self, leaf: &str, kind: &str, table: &'static str, lines: Vec<String>) {
@@ -357,13 +362,32 @@ pub fn add_zone(dir: &Path, leaf: &str, name: &str, at: Point) -> Result<Key> {
         format!("why = {}", quote(name)),
     ];
     edits.add(leaf, "spots", "[[part]]", lines);
+    add_name(&mut edits, leaf, key, name);
+    edits.write(dir, files)?;
+    Ok(key)
+}
+
+/// Adds part `key`'s name to the room at `leaf`'s drawn spots.
+fn add_name(edits: &mut Edits, leaf: &str, key: Key, name: &str) {
     let lines = vec![
         format!("part = {}", quote(&key.to_string())),
         format!("name = {}", quote(name)),
     ];
     edits.add(leaf, "spots", "[[part-name]]", lines);
-    edits.write(dir, files)?;
-    Ok(key)
+}
+
+/// Names part `key`, which has no name yet, of the moved room at `leaf`
+/// in its drawn file. Returns the files written.
+pub(super) fn name_part(
+    dir: &Path,
+    files: Files,
+    leaf: &str,
+    key: Key,
+    name: &str,
+) -> Result<Vec<PathBuf>> {
+    let mut edits = Edits::default();
+    add_name(&mut edits, leaf, key, name);
+    edits.write(dir, files)
 }
 
 /// Deletes zone `key` of the room at `leaf`: refused while a link names
@@ -394,7 +418,7 @@ pub fn delete_zone(dir: &Path, leaf: &str, key: Key) -> Result<Vec<PathBuf>> {
     let mut edits = Edits::default();
     edits.remove(&part.origin, "[[part]]")?;
     for name in (room.file.part_name.iter()).filter(|p| room.file.part_named(p) == Some(key)) {
-        edits.remove(&name.origin, "[[part-name]]")?;
+        edits.take(&name.origin, "[[part-name]]");
     }
     let off = vec!["part", "part-at"];
     let of = |p: Option<Key>| part_of(p) == key;
@@ -678,6 +702,49 @@ mod tests {
         let room = room_at(&book, &lobby).unwrap();
         let c = room.file.check.iter().find(|c| c.hash == check).unwrap();
         assert!(!c.own(), "its kind's need again");
+    }
+
+    /// A zone named after it was drawn, or in a hand file from before the
+    /// move, is deleted with its name.
+    #[test]
+    fn a_zone_goes_with_its_name_whichever_file_has_it() {
+        needs_names!();
+        let dir = scratch("draw-zone-name");
+        let book = Book::load_from(&dir).unwrap();
+        let leaf = deku(&book, 0);
+        let unnamed = |dir: &Path| {
+            let key = add_zone(dir, &leaf, "Fake Ledge", Point([1.0, 2.0, 3.0])).unwrap();
+            let (files, book) = load(dir).unwrap();
+            let f = &room_at(&book, &leaf).unwrap().file;
+            let name = f.part_name.iter().find(|p| f.part_named(p) == Some(key));
+            let mut edits = Edits::default();
+            edits.take(&name.unwrap().origin, "[[part-name]]");
+            edits.write(dir, files).unwrap();
+            key
+        };
+        let name = |dir: &Path, key: Key| {
+            let book = Book::load_from(dir).unwrap();
+            let f = &room_at(&book, &leaf).unwrap().file;
+            f.part_names().get(&key).map(|n| (*n).to_owned())
+        };
+        let before = data::read(&dir).unwrap();
+        let key = unnamed(&dir);
+        let wrote = crate::rules::rooms::edit::set_part_name(&dir, &leaf, key, "Fake Shelf");
+        assert!(wrote.unwrap().ends_with("spots.drawn.toml"));
+        assert_eq!(name(&dir, key).as_deref(), Some("Fake Shelf"));
+        delete_zone(&dir, &leaf, key).unwrap();
+        assert!(data::read(&dir).unwrap() == before, "as it was");
+
+        let key = unnamed(&dir);
+        let path = dir.join(&leaf).join("spots.toml");
+        let hand = std::fs::read_to_string(&path).unwrap_or_default();
+        let entry = format!(
+            "# Fake note.\n\n[[part-name]]\npart = \"{key}\"\nat = \"1,2,3\"\nname = \"Fake Shelf\"\n"
+        );
+        std::fs::write(&path, format!("{hand}{entry}")).unwrap();
+        assert_eq!(name(&dir, key).as_deref(), Some("Fake Shelf"));
+        delete_zone(&dir, &leaf, key).unwrap();
+        assert_eq!(name(&dir, key), None);
     }
 
     /// A rule typed with a switch's name is kept by the switch's hash.

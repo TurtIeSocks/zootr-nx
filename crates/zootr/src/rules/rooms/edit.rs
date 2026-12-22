@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, ensure};
 
 use super::write::{append, fresh, link_over};
-use super::{Key, MAIN, Room, Via, pins, tree};
+use super::{Key, MAIN, Room, Via, draw, pins, tree};
 use crate::rules::set::{block, file_at, quote, set_at, set_in, write_checked};
 use crate::rules::{Book, data};
 
@@ -146,8 +146,8 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
 
 /// Names part `part` of the room at `leaf` in words: in its
 /// `[[part-name]]` of yours where it has one, else in a new one in the
-/// leaf's spots, pinned to the part's spot past the main part. Returns the
-/// file written.
+/// leaf's spots, pinned to the part's spot past the main part, or in a
+/// moved place in its drawn spots. Returns the file written.
 pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<PathBuf> {
     let name = name.trim();
     ensure!(!name.is_empty(), "a part's name says something");
@@ -171,6 +171,9 @@ pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<Pa
             "[[part-name]]",
             vec![("name", quote(name))],
         )?,
+        None if room.drawn => {
+            return Ok(draw::name_part(dir, files, leaf, part, name)?.remove(0));
+        }
         None => {
             let path = format!("{leaf}/spots.toml");
             let i = file_at(&files, &path).unwrap_or_else(|_| {
