@@ -373,6 +373,9 @@ impl<'a> Parts<'a> {
         if new_game.on.has(Setting::EarlyFireArrows) {
             crate::fire_arrows::write(builder)?;
         }
+        if new_game.on.has(Setting::DungeonShortcuts) {
+            crate::shortcuts::write(builder)?;
+        }
         if crate::gate_letter::decides(&new_game.on) {
             crate::gate_letter::write(romfs, builder)?;
         }

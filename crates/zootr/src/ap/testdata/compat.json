@@ -910,6 +910,7 @@
       "bosses",
       "anywhere"
     ],
+    "dungeon-shortcuts": "toggle",
     "early-fire-arrows": "toggle",
     "early-granny": "toggle",
     "enemies": [

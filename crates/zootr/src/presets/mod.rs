@@ -50,14 +50,18 @@ impl Preset {
     /// Whether only a new game can take it: it hands over items, moves a
     /// quest on or edits the seed's maps.
     fn new_only(&self) -> bool {
-        !self.give.is_empty() || !self.progress.is_empty() || !(self.fields)().is_empty()
+        !self.give.is_empty()
+            || !self.progress.is_empty()
+            || !(self.fields)().is_empty()
+            // Its flags leave out what only the seed's graphs clear.
+            || self.name == Setting::DungeonShortcuts
     }
 }
 
 /// The step of the quest to meet the Great Deku Tree once Mido lets Link by.
 pub const MIDO_LET_BY: Step = MeetDekuTree::Step03;
 
-pub const PRESETS: [Preset; 15] = [
+pub const PRESETS: [Preset; 16] = [
     Preset {
         name: Setting::OpenForestAdult,
         label: "Open Forest (Adult)",
@@ -216,6 +220,16 @@ pub const PRESETS: [Preset; 15] = [
         give: &[],
         // The shot plays only while its quest stands here.
         progress: &[SubEventGetFireArrow::Step01],
+        fields: Vec::new,
+    },
+    Preset {
+        name: Setting::DungeonShortcuts,
+        label: "Dungeon Shortcuts Open",
+        what: "The ways to each boss that a dungeon opens as it's played are open from the start, in the Deku Tree, Dodongo's Cavern and the Forest, Fire, Shadow and Spirit Temples. Boss doors stay locked",
+        place: place::DUNGEONS,
+        edits: crate::shortcuts::flags,
+        give: &[],
+        progress: &[],
         fields: Vec::new,
     },
     Preset {
@@ -574,10 +588,10 @@ mod tests {
 
     #[test]
     fn a_save_refuses_a_preset_that_edits_the_maps() {
-        let err = for_save(&[Setting::JabuOpen.word().into()], &[])
-            .unwrap_err()
-            .to_string();
-        assert!(err.contains("edits the seed's maps"), "{err}");
+        for on in [Setting::JabuOpen, Setting::DungeonShortcuts] {
+            let err = for_save(&[on.word().into()], &[]).unwrap_err();
+            assert!(err.to_string().contains("edits the seed's maps"), "{err}");
+        }
         assert!(for_save(&[Setting::OpenWaterfall.word().into()], &[]).is_ok());
     }
 }

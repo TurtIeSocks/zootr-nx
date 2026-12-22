@@ -82,6 +82,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::LakeRefilled,
     Setting::ZorasDomainThawed,
     Setting::EarlyFireArrows,
+    Setting::DungeonShortcuts,
     Setting::ShuffleDungeonEntrances,
     Setting::ShuffleOverworldEntrances,
     Setting::ShuffleBossEntrances,

@@ -4,7 +4,7 @@
 # Settled by playtest.
 [[link]]
 to = 6
-needs = "push"
+needs = "setting:dungeon-shortcuts or push"
 via = "ride"
 why = "pull the block at the lift's foot (Movable Box A 05, 3873385058732997992) clear, then ride the lift by the silver rupees (Shadow Temple Move Floor A 04, 1531498091461464828) up to the silver rupee room"
 evidence = [
@@ -25,7 +25,7 @@ evidence = [
 
 [[link]]
 to = "b"
-needs = "zeldas-lullaby and push"
+needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push)"
 via = "ride"
 why = "the boat sails from the dock across the river to the far landing once Zelda's Lullaby is played on the dock; Link reaches the dock up the ladder, off the block he pushes to its foot"
 evidence = [
@@ -52,7 +52,7 @@ guess = true
 [[link]]
 from = "b"
 to = 22
-needs = "explosives"
+needs = "setting:dungeon-shortcuts or explosives"
 via = "walk"
 why = "the far landing ends at a chasm; the bridge to the boss door (room 22) is the pillar that falls once a bomb breaks its base's crack (Shadow Temple Crack Wall A 02, 1525789127644913342)"
 evidence = [
@@ -67,7 +67,7 @@ evidence = [
 [[link]]
 from = "b"
 to = 22
-needs = "jump and explosives"
+needs = "jump and (setting:dungeon-shortcuts or explosives)"
 via = "jump"
 why = "the chasm before the boss door: a jump falls short without the bridge the falling pillar makes"
 evidence = [

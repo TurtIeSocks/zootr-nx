@@ -3,7 +3,7 @@
 
 [[part]]
 part = "volvagia-room"
-needs = "hover-boots or (keys:fire-temple:6 and flare-dancer and smash) or keys:fire-temple:8"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and (hover-boots or (keys:fire-temple:6 and flare-dancer and smash) or keys:fire-temple:8))"
 why = ""
 
 [[part]]
@@ -143,5 +143,5 @@ why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the
 
 [[part]]
 part = "33"
-needs = "hover-boots or (keys:fire-temple:6 and flare-dancer and smash) or keys:fire-temple:8"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and (hover-boots or (keys:fire-temple:6 and flare-dancer and smash) or keys:fire-temple:8))"
 why = ""

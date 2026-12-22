@@ -200,6 +200,8 @@ words! {
         ZorasDomainThawed = "zoras-domain-thawed";
         /// The preset that brings the Fire Arrows' shot before Morpha.
         EarlyFireArrows = "early-fire-arrows";
+        /// The preset whose dungeons have their shortcuts to the boss open.
+        DungeonShortcuts = "dungeon-shortcuts";
         Menus = "menus";
         NoTutorials = "no-tutorials";
         NoPickupTexts = "no-pickup-texts";

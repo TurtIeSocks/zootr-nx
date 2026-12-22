@@ -3,7 +3,18 @@
 
 [[link]]
 to = 7
-needs = "flag:#bca3b267"
+needs = "setting:dungeon-shortcuts or flag:#bca3b267"
 via = "walk"
 why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 5989256017145841134 shut until flag #bca3b267; Switch Shutter A 06 11591023251243493679 shut until flag #bca3b267"
 guess = true
+
+# Vanilla opens it with the statue hall's rusted switch and the gauntlets,
+# which logic leaves out: it never saves Link an item.
+[[link]]
+to = 0
+needs = "adult and setting:dungeon-shortcuts"
+via = "walk"
+why = "the corridor between the lobby and the statue hall: a silver block bars each end of it. Dungeon Shortcuts has both pushed for adult Link"
+evidence = [
+    "game data: Movable Box A 04 14772749472426218783 (0, 110.2, -32) and 16138562145015396427 (6.1, 114.2, -45.8) stand in it, each moved to its answer spot by its flag for adult Link alone",
+]

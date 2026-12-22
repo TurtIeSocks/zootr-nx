@@ -3,92 +3,92 @@
 
 [[part]]
 part = "bongo-bongo-room"
-needs = "keys:shadow-temple:4"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:shadow-temple:4)"
 why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
 
 [[part]]
 part = "8"
-needs = "keys:shadow-temple:1"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and keys:shadow-temple:5) or (setting:dungeon-shortcuts=off and keys:shadow-temple:1)"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 16 to 14, the door from 9c to 12, the door from 14 to 14b, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "9"
-needs = "keys:shadow-temple:1"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and keys:shadow-temple:5) or (setting:dungeon-shortcuts=off and keys:shadow-temple:1)"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 16 to 14, the door from 9c to 12, the door from 14 to 14b, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "9b"
-needs = "keys:shadow-temple:1"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and keys:shadow-temple:5) or (setting:dungeon-shortcuts=off and keys:shadow-temple:1)"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 16 to 14, the door from 9c to 12, the door from 14 to 14b, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "9c"
-needs = "keys:shadow-temple:1"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:shadow-temple:4 and smash and iron-boots) or keys:shadow-temple:5)) or (setting:dungeon-shortcuts=off and keys:shadow-temple:1)"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 16 to 14, the door from 14 to 14b, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "9d"
-needs = "keys:shadow-temple:1"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:shadow-temple:4 and lens and longshot and smash and iron-boots) or keys:shadow-temple:5)) or (setting:dungeon-shortcuts=off and keys:shadow-temple:1)"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 16 to 14, the door from 14 to 14b, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "10"
-needs = "keys:shadow-temple:1"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and keys:shadow-temple:5) or (setting:dungeon-shortcuts=off and keys:shadow-temple:1)"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 16 to 14, the door from 9c to 12, the door from 14 to 14b, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "11"
-needs = "keys:shadow-temple:1"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:shadow-temple:4 and lens and longshot and smash and iron-boots) or keys:shadow-temple:5)) or (setting:dungeon-shortcuts=off and keys:shadow-temple:1)"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 16 to 14, the door from 14 to 14b, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "12"
-needs = "keys:shadow-temple:2"
-why = "the door from 8 to 9 first, then out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:shadow-temple:3 and longshot and smash and iron-boots) or (keys:shadow-temple:4 and smash and iron-boots) or keys:shadow-temple:5)) or (setting:dungeon-shortcuts=off and keys:shadow-temple:2)"
+why = "the door from 8 to 9 first, then out of reach. With the dungeon shortcuts open: the door from 8 to 9, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "13"
-needs = "keys:shadow-temple:2"
-why = "the door from 8 to 9 first, then out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:shadow-temple:3 and longshot and smash and iron-boots) or (keys:shadow-temple:4 and smash and iron-boots) or keys:shadow-temple:5)) or (setting:dungeon-shortcuts=off and keys:shadow-temple:2)"
+why = "the door from 8 to 9 first, then out of reach. With the dungeon shortcuts open: the door from 8 to 9, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "14"
-needs = "keys:shadow-temple:3"
-why = "the door from 8 to 9, the door from 9c to 12 first, then out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:shadow-temple:4 and smash) or keys:shadow-temple:5)) or (setting:dungeon-shortcuts=off and keys:shadow-temple:3)"
+why = "the door from 8 to 9, the door from 9c to 12 first, then out of reach. With the dungeon shortcuts open: the door from 8 to 9, the door from 9c to 12, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "14b"
-needs = "keys:shadow-temple:2"
-why = "the door from 8 to 9 first, then out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:shadow-temple:3 and longshot and smash and iron-boots) or (keys:shadow-temple:4 and smash and iron-boots) or keys:shadow-temple:5)) or (setting:dungeon-shortcuts=off and keys:shadow-temple:2)"
+why = "the door from 8 to 9 first, then out of reach. With the dungeon shortcuts open: the door from 8 to 9, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "15"
-needs = "keys:shadow-temple:3"
-why = "the door from 8 to 9, the door from 9c to 12 first, then out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:shadow-temple:4 and smash) or keys:shadow-temple:5)) or (setting:dungeon-shortcuts=off and keys:shadow-temple:3)"
+why = "the door from 8 to 9, the door from 9c to 12 first, then out of reach. With the dungeon shortcuts open: the door from 8 to 9, the door from 9c to 12, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "16"
-needs = "keys:shadow-temple:3"
-why = "the door from 8 to 9, the door from 9c to 12 first, then out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:shadow-temple:4 and lens and smash and iron-boots) or keys:shadow-temple:5)) or (setting:dungeon-shortcuts=off and keys:shadow-temple:3)"
+why = "the door from 8 to 9, the door from 9c to 12 first, then out of reach. With the dungeon shortcuts open: the door from 8 to 9, the door from 9c to 12, the door from 18 to 19 first, then out of reach"
 
 [[part]]
 part = "16b"
-needs = "keys:shadow-temple:4"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:shadow-temple:4)"
 why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
 
 [[part]]
 part = "17"
-needs = "keys:shadow-temple:4"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:shadow-temple:4)"
 why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
 
 [[part]]
 part = "17b"
-needs = "keys:shadow-temple:4"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:shadow-temple:4)"
 why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
 
 [[part]]
 part = "18"
-needs = "keys:shadow-temple:4"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:shadow-temple:4)"
 why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
 
 [[part]]
@@ -98,30 +98,30 @@ why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b, th
 
 [[part]]
 part = "20"
-needs = "keys:shadow-temple:4"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:shadow-temple:4)"
 why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
 
 [[part]]
 part = "21"
-needs = "keys:shadow-temple:4"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:shadow-temple:4)"
 why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
 
 [[part]]
 part = "22"
-needs = "keys:shadow-temple:4"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:shadow-temple:4)"
 why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
 
 [[part]]
 part = "23"
-needs = "keys:shadow-temple:4"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:shadow-temple:4)"
 why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
 
 [[part]]
 part = "24"
-needs = "keys:shadow-temple:4"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:shadow-temple:4)"
 why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
 
 [[part]]
 part = "31"
-needs = "keys:shadow-temple:1"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and keys:shadow-temple:5) or (setting:dungeon-shortcuts=off and keys:shadow-temple:1)"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 16 to 14, the door from 9c to 12, the door from 14 to 14b, the door from 18 to 19 first, then out of reach"
