@@ -195,7 +195,7 @@ impl Console {
 
 /// The room's folder, beside the app's config.
 pub fn home() -> Result<PathBuf> {
-    Ok(crate::config::Config::path()?.with_file_name("ap-room"))
+    Ok(crate::platform::config_file()?.with_file_name("ap-room"))
 }
 
 fn state(home: &Path) -> PathBuf {

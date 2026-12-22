@@ -159,7 +159,7 @@ pub(super) fn gates(
 
 pub(super) fn pouch(romfs: &Romfs, slot: &str, all: bool) -> Result<()> {
     let gd = GameData::load(romfs)?;
-    let save = crate::savefile::load(&crate::savefile::path(slot)?)?;
+    let save = crate::savefile::load(&crate::config::Config::save_file(slot)?)?;
     let names = actor_names(romfs)?;
     let value = |hash: u32| {
         save.get(hash)

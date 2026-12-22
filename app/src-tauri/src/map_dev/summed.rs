@@ -9,7 +9,6 @@ use std::collections::{HashMap, HashSet};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
-use zootr::checks;
 use zootr::history::History;
 use zootr::logic::World;
 use zootr::logic::sets::{KEEP, Sets};

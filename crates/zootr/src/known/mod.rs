@@ -17,6 +17,9 @@ pub const ENV_PACK: &str = "Pack/DungeonRoomEnvParam.pack.zs";
 /// The pack holding the collision filter's config, by the stem of its
 /// file (named for its platform).
 pub const BOOTUP: &str = "Pack/Bootup.";
+/// The notes' layouts, up to the platform in their file's name. They came
+/// with the 1.1.1 update.
+pub const NOTES_UI: &str = "UI/Layout2Archive/ZeldaNotes.";
 /// The pack of AI graphs no actor carries itself, like the drop graph.
 pub const GLOBAL_AI: &str = "Pack/AI.Global.Product.111.pack.zs";
 /// Every actor's sounds, by sound user.

@@ -20,7 +20,7 @@ mod fields;
 mod parsed;
 mod sizes;
 pub use fields::{FieldEdit, parse_field, set_fields};
-pub use sizes::{Size, is_big, plain, resize_chests, shrunk, size_of};
+pub use sizes::{LOOKED, LOOKS, Size, host, is_big, plain, resize_chests, shrunk, size_of};
 
 const BANC_SUFFIX: &str = ".bcett.byml.zs";
 pub const DROP_ACTOR: &Name = field::DROP_DROP_ACTOR;

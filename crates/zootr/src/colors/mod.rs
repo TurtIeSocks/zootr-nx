@@ -7,7 +7,7 @@ mod catalog;
 pub mod files;
 mod layouts;
 mod names;
-pub use files::{LAYOUT_ARCHIVES, UPDATE_ONLY};
+pub use files::LAYOUT_ARCHIVES;
 pub(crate) use oklch::{from_linear, to_linear};
 pub mod model;
 mod oklch;

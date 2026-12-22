@@ -7,7 +7,6 @@ ageless/tunics.rs colors
 ammo.rs bombchu_bags
 ammo.rs bombchus
 ammo.rs magic
-ap/room.rs config
 ap/there.rs config
 audio/mod.rs progress
 audio/pick.rs build
@@ -22,7 +21,6 @@ bronze_scale/mod.rs colors
 bronze_scale/mod.rs key_tints
 build/mod.rs config
 build/mod.rs progress
-checks/sizes.rs chest_looks
 colors/pick.rs build
 cutscenes/catalogue.rs flagmap
 damage/breaks.rs pickups
@@ -70,8 +68,6 @@ game/mod.rs silver
 game/mod.rs souls
 game/mod.rs sprites
 game/mod.rs znx_menu
-game/release.rs colors
-gamedata/mod.rs config
 gates/expr.rs enemies
 gates/rule.rs enemies
 generate/extras.rs ap
@@ -101,8 +97,6 @@ key_tints/paint.rs silver
 keys/mod.rs key_tints
 keys/mod.rs map_copies
 keys/mod.rs silver
-labels.rs config
-logging.rs config
 logic/added.rs carpenters
 logic/added.rs gifts
 logic/added.rs pickups
@@ -185,8 +179,6 @@ rules/vocab.rs starter_bags
 rules/words/mod.rs inventory
 rules/words/mod.rs key_tints
 rules/words/places.rs ledger
-savefile.rs config
-savefile.rs generate
 settings/asked.rs config
 settings/asked.rs presets
 settings/choices.rs rules
@@ -266,7 +258,6 @@ text/mod.rs progressive
 tracker/mod.rs ap
 tracker/mod.rs history
 trap_chests.rs tracker
-warp.rs chest_looks
 znx_menu/data.rs generate
 znx_menu/data.rs tracker
 znx_menu/header.rs colors

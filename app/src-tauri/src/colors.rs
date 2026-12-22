@@ -219,7 +219,7 @@ pub async fn colors_catalog(app: AppHandle, scope: Scope) -> Res<Vec<PaletteView
 #[tauri::command]
 #[specta::specta]
 pub fn colors_draw(ids: Vec<String>) -> Res<BTreeMap<String, String>> {
-    let seed = zootr::generate::time_seed();
+    let seed = zootr::rng::time_seed();
     ids.into_iter()
         .map(|id| colors::drawn(&id, seed).map(|hex| (id, hex)))
         .collect::<anyhow::Result<_>>()

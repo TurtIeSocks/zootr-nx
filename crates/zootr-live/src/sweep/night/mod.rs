@@ -309,7 +309,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
     ) -> Result<Ended> {
         let (mix, settings) = mix(self.mix.unwrap_or(round));
         let seed = (resume.as_ref().map(|r| r.seed).or(self.seed))
-            .unwrap_or_else(|| generate::time_seed() % 1_000_000);
+            .unwrap_or_else(|| crate::rng::time_seed() % 1_000_000);
         let mut resume = resume.unwrap_or(Resume {
             round,
             seed,

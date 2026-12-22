@@ -700,13 +700,6 @@ pub(crate) fn world_of(romfs: &Romfs, new_game: &NewGame) -> Result<(World, crat
     Ok((world, crate::rules::Words::new(romfs, book, ctx)?))
 }
 
-/// A seed from the clock, for when none is given.
-pub fn time_seed() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos() as u64)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

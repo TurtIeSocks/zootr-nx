@@ -257,7 +257,7 @@ impl Start {
 /// `extras` with their random colors and music drawn from it, as
 /// `shuffle` draws them.
 pub fn numbered(seed: Option<u64>, extras: &Extras) -> Result<(u64, Extras)> {
-    let number = seed.unwrap_or_else(zootr::generate::time_seed);
+    let number = seed.unwrap_or_else(zootr::rng::time_seed);
     let drawn = extras.clone().styled(extras.drafts.clone(), number)?;
     Ok((number, drawn))
 }

@@ -7,8 +7,6 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
-use crate::config::Config;
-
 const BUILT_IN: &str = include_str!("../labels.txt");
 
 /// Labels by hash: one per line, a hex hash then the label. `#` starts a
@@ -22,7 +20,7 @@ pub fn parse(text: &str) -> HashMap<u32, String> {
 }
 
 pub fn path() -> Result<PathBuf> {
-    Ok(Config::path()?.with_file_name("labels.txt"))
+    Ok(crate::platform::config_file()?.with_file_name("labels.txt"))
 }
 
 /// The built-in labels with the user's file over them, if it exists.

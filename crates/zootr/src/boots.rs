@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
-use crate::config::{Config, Target};
+use crate::config::Target;
 use crate::generate::stamped_seed;
 use crate::history::{self, History};
 use crate::playthroughs::stamp_of;
@@ -88,7 +88,7 @@ impl Boot {
 
 /// Every boot kept, newest first.
 pub fn list() -> Result<Vec<Boot>> {
-    list_in(&Config::path()?.with_file_name(FOLDER))
+    list_in(&crate::platform::config_file()?.with_file_name(FOLDER))
 }
 
 /// Boot `id`. Refused unless [`list`] gives it, so an id from outside

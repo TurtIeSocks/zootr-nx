@@ -19,7 +19,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
     let wanted = |grep: Option<&str>, e: ounce_formats::SaveEntry| named(&gd, grep, e.hash);
     match cmd {
         SaveCommand::Show { slot, grep, all } => {
-            let save = savefile::load(&savefile::path(&slot)?)?;
+            let save = savefile::load(&zootr::config::Config::save_file(&slot)?)?;
             for &e in save.entries() {
                 if wanted(grep.as_deref(), e) && (all || savefile::changed(&gd, &save, e)) {
                     println!(
@@ -30,8 +30,8 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
             }
         }
         SaveCommand::Diff { a, b, grep } => {
-            let a = savefile::load(&savefile::path(&a)?)?;
-            let b = savefile::load(&savefile::path(&b)?)?;
+            let a = savefile::load(&zootr::config::Config::save_file(&a)?)?;
+            let b = savefile::load(&zootr::config::Config::save_file(&b)?)?;
             for c in savefile::diff(&gd, &a, &b, |e| wanted(grep.as_deref(), e)) {
                 println!("{c}");
             }
@@ -41,7 +41,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
             let start = std::time::Instant::now();
             println!("watching, Ctrl-C stops");
             loop {
-                let paths = savefile::watched(slot.as_deref())?;
+                let paths = zootr::config::Config::save_files(slot.as_deref())?;
                 for (path, lines) in watcher.look(&gd, &paths, |e| wanted(grep.as_deref(), e)) {
                     let name = path.parent().and_then(Path::file_name).unwrap_or_default();
                     println!("{} {} changed", stamp(start), name.display());
@@ -99,7 +99,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
 /// ([`Runs::lent_at`]), so the edit is that run's and goes back to it with
 /// the folder, as the output says.
 fn to_write(slot: &str) -> Result<PathBuf> {
-    let path = savefile::path(slot)?;
+    let path = zootr::config::Config::save_file(slot)?;
     let config = Config::load()?;
     let dirs: Vec<_> = (config.targets.iter())
         .filter(|t| t.save_dir.as_deref().is_some_and(|d| path.starts_with(d)))

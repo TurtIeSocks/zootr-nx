@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use anyhow::{Context, ensure};
 use serde::Serialize;
 use specta::Type;
-use zootr::checks::{self, ItemCheck};
+use zootr::checks::ItemCheck;
 use zootr::config::Config;
 use zootr::impossible::{self, Mark};
 use zootr::rules::rooms::write;

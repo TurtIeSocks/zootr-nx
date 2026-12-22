@@ -43,10 +43,10 @@ pub(crate) async fn generate(
         let (seed, settings, extras) = match seed.as_deref().map(str::trim) {
             Some(code) if share::is_code(code) => {
                 let shared = share::decode(code)?;
-                let seed = shared.seed.unwrap_or_else(generate::time_seed);
+                let seed = shared.seed.unwrap_or_else(zootr::rng::time_seed);
                 (seed, shared.settings, shared.extras)
             }
-            None | Some("") => (generate::time_seed(), config.draft.settings, extras),
+            None | Some("") => (zootr::rng::time_seed(), config.draft.settings, extras),
             Some(s) => (
                 s.parse().map_err(|_| anyhow!("A seed is a whole number"))?,
                 config.draft.settings,

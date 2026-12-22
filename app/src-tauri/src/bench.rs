@@ -125,7 +125,7 @@ impl Benches {
         let config = Config::load()?;
         let romfs = romfs(&config)?;
         let (settings, extras) = (config.draft.settings.clone(), config.extras());
-        let seed = seed.unwrap_or_else(generate::time_seed);
+        let seed = seed.unwrap_or_else(zootr::rng::time_seed);
         let logic = app.state::<DevLogics>().book()?;
         let began = Instant::now();
         let bench = generate::bench(&romfs, seed, &settings, &extras, logic.book())?;

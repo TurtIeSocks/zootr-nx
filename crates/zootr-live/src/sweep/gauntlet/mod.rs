@@ -30,7 +30,7 @@ use super::judge::Judge;
 use super::night::{self, Live, Night, Round, append};
 use super::verdict::Verdict;
 use crate::dev::{self, Place};
-use crate::generate::{self, Extras};
+use crate::generate::Extras;
 use crate::names::slug;
 use crate::play::Input;
 use crate::rules::vocab::Item;
@@ -123,7 +123,9 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         if g.run.tours() && rounds.is_empty() {
             rounds.push(vec![]);
         }
-        let seed = g.seed.unwrap_or_else(|| generate::time_seed() % 1_000_000);
+        let seed = g
+            .seed
+            .unwrap_or_else(|| crate::rng::time_seed() % 1_000_000);
         eprintln!(
             "gauntlet {:?}: {} cells in {} rounds, seed {seed}",
             g.run,

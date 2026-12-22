@@ -121,7 +121,7 @@ fn look(
     attach: impl FnOnce(bool) -> Result<Game>,
     set: &mut Set,
 ) -> Result<()> {
-    let gd = GameData::installed(romfs)?;
+    let gd = crate::config::Config::game_data(romfs)?;
     let info = gd.info(name)?;
     let asking = value == "?";
     match asking {

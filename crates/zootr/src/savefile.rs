@@ -9,24 +9,14 @@ use anyhow::{Context, Result};
 use ounce_formats::{BOOL, Byml, KEYED, Save, SaveEntry, murmur3};
 use serde::{Deserialize, Serialize};
 
-use crate::config::Config;
 use crate::gamedata::GameData;
 use crate::known::field;
 use crate::plain::Plain;
-use crate::{generate, value};
+use crate::{rng, value};
 
 /// Slot `n`'s save under a save folder.
 pub fn slot_file(dir: &Path, n: u8) -> PathBuf {
     dir.join(format!("slot_{n:02}/progress.sav"))
-}
-
-/// A slot number under the picked target's save folder, or a path to any
-/// `progress.sav`.
-pub fn path(slot: &str) -> Result<PathBuf> {
-    match slot.parse::<u8>() {
-        Ok(n) => Ok(slot_file(&Config::load()?.save_dir()?, n)),
-        Err(_) => Ok(slot.into()),
-    }
 }
 
 /// The slots under `dir` that hold a save.
@@ -248,14 +238,6 @@ pub fn diff(gd: &GameData, a: &Save, b: &Save, wanted: impl Fn(SaveEntry) -> boo
     out
 }
 
-/// The saves to watch: one slot or path, or every slot in the save folder.
-pub fn watched(slot: Option<&str>) -> Result<Vec<PathBuf>> {
-    match slot {
-        Some(slot) => Ok(vec![path(slot)?]),
-        None => files(&Config::load()?.save_dir()?),
-    }
-}
-
 /// Every slot's save under `dir`.
 pub fn files(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(slots(dir)?.into_iter().map(|n| slot_file(dir, n)).collect())
@@ -369,7 +351,7 @@ pub fn write(path: &Path, save: &Save) -> Result<PathBuf> {
 /// older one: a second write inside the same second gets `-1`, `-2` and on,
 /// so the first backup keeps the save from before any edit.
 fn back_up(path: &Path) -> Result<PathBuf> {
-    back_up_as(path, generate::time_seed() / 1_000_000_000)
+    back_up_as(path, rng::time_seed() / 1_000_000_000)
 }
 
 /// [`back_up`] at the second `secs`. The backup keeps the save's

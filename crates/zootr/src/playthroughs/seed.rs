@@ -74,7 +74,7 @@ impl Runs {
                         no_randomizer_tab: extras.no_randomizer_tab,
                         ..code.extras
                     };
-                    let seed = code.seed.unwrap_or_else(crate::generate::time_seed);
+                    let seed = code.seed.unwrap_or_else(crate::rng::time_seed);
                     (seed, code.settings, extras)
                 }
                 None => (number(seed)?, draft.settings.clone(), extras),
@@ -247,7 +247,7 @@ fn empty(save: &Path) -> Result<()> {
 /// `text` as a seed number, a new one when blank.
 fn number(text: Option<&str>) -> Result<u64> {
     match text.map(str::trim) {
-        None | Some("") => Ok(crate::generate::time_seed()),
+        None | Some("") => Ok(crate::rng::time_seed()),
         Some(s) => s.parse().map_err(|_| anyhow!("A seed is a whole number")),
     }
 }
