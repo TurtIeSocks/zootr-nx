@@ -8,7 +8,11 @@ use std::sync::Arc;
 
 use crate::rng::Rng;
 use crate::settings::{self, Setting, SettingDef, Settings, picks};
-use crate::shops::CAPS;
+
+/// What each wallet holds, lowest first: the Kokiri Wallet 200, the
+/// Adult's 500 and the Giant's 1,000 (their captions, and 300 rupees given
+/// from 0 leave 200 in the Kokiri Wallet).
+pub const CAPS: [i32; 3] = [200, 500, 1000];
 
 picks! {
     /// How a seller's checks are priced.

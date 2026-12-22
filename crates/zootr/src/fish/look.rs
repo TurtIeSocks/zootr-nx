@@ -19,11 +19,12 @@ use ounce_formats::{
 use ounce_romfs::{ActorPack, Romfs};
 
 use crate::actors::{MODEL, path_of, resolved};
+use crate::bombchu_bags;
 use crate::colors::{from_linear, to_linear};
 use crate::known::{Name, actor, field};
+use crate::magic::meter;
 use crate::model::model_file;
 use crate::notes;
-use crate::progressive;
 use crate::settings::NewGame;
 
 /// A model a look draws an item into: the actor's, its one body shape and
@@ -374,6 +375,19 @@ impl Variation {
     }
 }
 
+/// The game actor a level of our own wears: the model and the pose it shows
+/// are that one's, so a holder showing it measures against it. `None` for a
+/// level the game ships.
+fn worn(level: &str) -> Option<&'static Name> {
+    (bombchu_bags::copies().into_iter())
+        .find(|(bag, _)| *bag == level)
+        .map(|(_, bag)| bag)
+        .or(match level == meter::NAME {
+            true => Some(meter::LIKE),
+            false => None,
+        })
+}
+
 impl Shown {
     pub(crate) fn of(pack: &ActorPack) -> Result<Self> {
         let info = resolved(pack, &path_of(pack, MODEL)?)?;
@@ -406,7 +420,7 @@ impl Shown {
                 variations: Vec::new(),
             });
         }
-        let pack = match progressive::worn(item) {
+        let pack = match worn(item) {
             Some(worn) => ActorPack::load(romfs, worn)?,
             None => crate::made::item_pack(romfs, item, new_game)?,
         };
@@ -419,8 +433,7 @@ impl Shown {
 
     /// Whether the seed makes the model (a key's tinted copy, the Power
     /// Bracelet, a silver pouch), as only our own names say `_Rando_`. A
-    /// seed reads it from the mod, made from files its maker lists for the
-    /// extract, so the dump has none of it and the look list needs none.
+    /// seed reads it from the mod: the dump has none of it.
     pub fn made(&self) -> bool {
         self.project.contains("_Rando_")
     }
@@ -490,7 +503,7 @@ pub fn items(romfs: &Romfs) -> Result<Vec<String>> {
     // A trap shows the item it passes for, never itself.
     let held = crate::ap::names::named().filter(|i| *i != crate::ice_traps::POOLED);
     items.extend(held.map(str::to_owned));
-    let levels = progressive::LINES.iter().flat_map(|l| l.iter());
+    let levels = crate::progressive::LINES.iter().flat_map(|l| l.iter());
     items.extend(levels.map(|(level, _)| level.to_string()));
     items.retain(|i| notes::note(i).is_none());
     items.sort();
@@ -777,6 +790,16 @@ impl Tiles {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::known::item;
+
+    #[test]
+    fn a_level_of_our_own_wears_the_actor_it_copies() {
+        needs_names!();
+        assert_eq!(worn(bombchu_bags::LARGE.get()), Some(item::BOMB_BAG_LARGE));
+        assert_eq!(worn(meter::NAME), Some(meter::LIKE));
+        // A level the game ships.
+        assert_eq!(worn(item::OCARINA_TIME.get()), None);
+    }
 
     /// A mask joins the pool by its setting, no check holds one: a seed
     /// dealing one to a fish failed for want of its model in the cache.

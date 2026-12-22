@@ -10,7 +10,8 @@ use crate::foreign::Foreign;
 use crate::keys::{self, KeyModes};
 use crate::known::Name;
 use crate::names::Names;
-use crate::packs::{self, Packs};
+use crate::pack_rows;
+use crate::packs::Packs;
 use crate::progressive::Lines;
 
 pub struct SeedNames {
@@ -31,7 +32,7 @@ impl SeedNames {
     pub fn load<'a>(romfs: &Romfs, actors: impl IntoIterator<Item = &'a str>) -> Result<Self> {
         let names = Names::load(romfs, actors)?;
         Ok(Self {
-            singles: packs::singles(|label| names.line(label).map(str::to_owned)),
+            singles: pack_rows::singles(|label| names.line(label).map(str::to_owned)),
             names,
             own: HashMap::new(),
             progressive: None,
@@ -54,7 +55,7 @@ impl SeedNames {
             if let Some(name) = self.names.text(ammo.pack.get()) {
                 let one = self.singles.iter().find(|(pack, _)| *pack == ammo.pack);
                 let one = one.map(|(_, one)| one.as_str());
-                let name = packs::named(ammo, n, name, one)?;
+                let name = pack_rows::named(ammo, n, name, one)?;
                 self.own.insert(ammo.pack.get().to_owned(), name);
             }
         }

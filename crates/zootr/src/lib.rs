@@ -115,6 +115,7 @@ mod navi;
 pub mod notes;
 pub mod notice;
 pub mod overlay;
+mod pack_rows;
 pub mod packs;
 pub mod patch;
 mod picked;

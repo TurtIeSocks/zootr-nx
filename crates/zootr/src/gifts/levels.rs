@@ -378,7 +378,7 @@ mod tests {
             };
             let none = BTreeSet::new();
             assert_eq!(owned_level(jar, &none, lines), ammo::without(lines).get());
-            for giver in crate::magic::givers(apart) {
+            for giver in crate::ammo::givers(apart) {
                 let owned = BTreeSet::from([giver.get().to_owned()]);
                 assert_eq!(owned_level(jar, &owned, lines), jar.get(), "{giver}");
             }
