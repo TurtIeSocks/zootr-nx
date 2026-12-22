@@ -51,7 +51,7 @@ pub(super) fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
             )?;
         }
     }
-    let back = building_of(POTION_BACK).context("the potion shop has no key")?;
+    let back = building_of(POTION_BACK.hash).context("the potion shop has no key")?;
     let back = parts.potion_back(romfs, back)?;
     builder.add(&graph_path(POTION_BACK_GRAPH), &back, &parts.like)
 }
@@ -242,6 +242,7 @@ impl Parts {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Holds;
     use ounce_formats::ainb::Node;
 
     use super::*;
@@ -317,8 +318,8 @@ mod tests {
         let found: Vec<u64> = (placed.iter())
             .flat_map(|p| p.actors.iter().map(|(_, hash, _)| *hash))
             .collect();
-        for door in BUILDINGS.iter().flat_map(|b| b.doors) {
-            assert!(found.contains(door) || OWN.contains(door), "{door}");
+        for door in BUILDINGS.iter().flat_map(|b| b.doors).map(|d| d.hash) {
+            assert!(found.contains(&door) || OWN.holds(door), "{door}");
         }
     }
 
@@ -330,7 +331,7 @@ mod tests {
             let name = own_graph(b);
             asks_its_key(&parts.own(&name, b).unwrap(), &name, b.actor, None);
         }
-        let back = building_of(POTION_BACK).unwrap();
+        let back = building_of(POTION_BACK.hash).unwrap();
         let own = parts.potion_back(&romfs, back).unwrap();
         asks_its_key(&own, POTION_BACK_GRAPH, back.actor, None);
     }

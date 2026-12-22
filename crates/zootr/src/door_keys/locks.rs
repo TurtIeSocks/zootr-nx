@@ -5,6 +5,7 @@
 //! moves there.
 
 use anyhow::{Context, Result};
+use oot_api::{Holds, Placement, placement};
 use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs};
 
 use super::doors::{Building, building_of};
@@ -20,25 +21,25 @@ use crate::standins::{self, PARENT, Tables, actor_path, work};
 use crate::warp::Pose;
 
 /// The adult's door to Dampe's hut, the graveyard's own kind.
-pub(super) const GRAVE: u64 = 9857402180820067604;
+pub(super) const GRAVE: Placement = placement!(9857402180820067604);
 
 /// The child's door at the back of Kakariko's potion shop.
-pub(super) const POTION_BACK: u64 = 16589676505038764208;
+pub(super) const POTION_BACK: Placement = placement!(16589676505038764208);
 
 /// The doors given a graph of their own: those the game wired nothing to,
 /// and the adult's at Talon's, whose graph asks questions only the child's
 /// map answers. Unanswered they let him in, but not beside a key's.
-pub(super) const OWN: [u64; 16] = [
-    1882832869998369268,
-    4694277890769290727,
-    3086577218529109228,
-    8680106521238926893,
+pub(super) const OWN: [Placement; 16] = [
+    placement!(1882832869998369268),
+    placement!(4694277890769290727),
+    placement!(3086577218529109228),
+    placement!(8680106521238926893),
     GRAVE,
-    14704251398830332330,
-    6481219552606739363,
-    7661594740425128573,
-    15284459180299991776,
-    16529011223855641236,
+    placement!(14704251398830332330),
+    placement!(6481219552606739363),
+    placement!(7661594740425128573),
+    placement!(15284459180299991776),
+    placement!(16529011223855641236),
     ADDED[0],
     ADDED[1],
     ADDED[2],
@@ -272,7 +273,7 @@ fn stood(name: &Name, hash: u64, at: [f32; 3], yaw: f32) -> Byml {
 
 /// The door `actor` is and its building, if it gets a graph of its own.
 fn alone_door(actor: &Byml) -> Option<(u64, &'static Building)> {
-    let hash = hash_of(actor).filter(|h| OWN.contains(h))?;
+    let hash = hash_of(actor).filter(|h| OWN.holds(*h))?;
     Some((hash, building_of(hash)?))
 }
 
@@ -360,7 +361,7 @@ fn back(root: &mut Byml) -> Result<()> {
         .as_mut_array()?;
     let area: &str = field::FALL_LIFTED_CUCCO_AREA_870E;
     parts.retain(|r| str_field(r, "Id") == Some(area));
-    parts.push(referring(POTION_BACK_GRAPH, POTION_BACK));
+    parts.push(referring(POTION_BACK_GRAPH, POTION_BACK.hash));
     Ok(())
 }
 
@@ -431,7 +432,7 @@ mod tests {
                 );
                 let kind = str_field(door, GYAML).unwrap();
                 assert!(KINDS.iter().all(|(k, _)| *k != kind), "{rel}: {kind}");
-                if OWN.contains(&hash) {
+                if OWN.holds(hash) {
                     assert!(rel.contains(STATIC), "{rel} can't hold {hash}'s group");
                 }
                 assert_eq!(held(hash), 1, "{rel}: {hash} in its groups");
@@ -443,10 +444,10 @@ mod tests {
                 }
             }
         }
-        for door in BUILDINGS.iter().flat_map(|b| b.doors) {
-            let found = maps.get(door).map_or(0, Vec::len);
+        for door in BUILDINGS.iter().flat_map(|b| b.doors).map(|d| d.hash) {
+            let found = maps.get(&door).map_or(0, Vec::len);
             assert!(found > 0, "{door} is in no map");
-            let set: BTreeSet<_> = maps[door].iter().collect();
+            let set: BTreeSet<_> = maps[&door].iter().collect();
             assert_eq!(set.len(), found, "{door} is twice in a map");
         }
     }
