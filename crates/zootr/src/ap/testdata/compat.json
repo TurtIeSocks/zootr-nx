@@ -905,7 +905,11 @@
       "song",
       "open"
     ],
-    "dungeon-rewards": "toggle",
+    "dungeon-rewards": [
+      "vanilla",
+      "bosses",
+      "anywhere"
+    ],
     "early-granny": "toggle",
     "enemies": [
       "vanilla",

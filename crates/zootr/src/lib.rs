@@ -30,6 +30,7 @@ mod bombchu_drops;
 mod bombchus;
 mod bombs;
 pub mod boots;
+mod boss_rewards;
 mod bottles;
 mod bow_ring;
 mod bridge;

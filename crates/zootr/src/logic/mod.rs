@@ -691,7 +691,7 @@ pub(super) mod tests {
                 .map(at)
                 .collect::<Vec<_>>()
         };
-        let rewards = crate::settings::DUNGEON_REWARDS;
+        let rewards = crate::settings::REWARDS_ANYWHERE;
         let open = rauru(&[rewards, crate::settings::DOOR_OPEN]);
         assert_eq!(open, [start_of(&Spawns::default(), Era::Child)]);
         let closed = rauru(&[rewards]);

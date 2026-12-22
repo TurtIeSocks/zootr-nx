@@ -89,7 +89,7 @@ pub const MIXES: [(&str, &[&str]); 5] = [
         &[
             settings::SONGS,
             settings::NPC_GIFTS,
-            settings::DUNGEON_REWARDS,
+            settings::REWARDS_ANYWHERE,
         ],
     ),
     ("scrubs and shops", &[SCRUBS_ALL, settings::SHOPS]),
@@ -99,7 +99,7 @@ pub const MIXES: [(&str, &[&str]); 5] = [
             settings::SONGS,
             settings::FROGS_ALL,
             settings::NPC_GIFTS,
-            settings::DUNGEON_REWARDS,
+            settings::REWARDS_ANYWHERE,
             SCRUBS_ALL,
             settings::SHOPS,
             "maps-compasses=anywhere",

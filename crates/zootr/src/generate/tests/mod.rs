@@ -645,7 +645,7 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::settings::{DUNGEON_REWARDS, HUNDRED_TOKENS, NPC_GIFTS, SONGS, TRADE_CHAIN};
+    use crate::settings::{HUNDRED_TOKENS, NPC_GIFTS, REWARDS_ANYWHERE, SONGS, TRADE_CHAIN};
     // With every option off, one seed answers for each setting.
     let off_dir = scratch::dir("gifts-off");
     let off = shuffle(
@@ -658,7 +658,7 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
     )
     .unwrap();
     // Each setting's seed builds on its own, so they build at once.
-    let settings = [NPC_GIFTS, DUNGEON_REWARDS, SONGS, TRADE_CHAIN];
+    let settings = [NPC_GIFTS, REWARDS_ANYWHERE, SONGS, TRADE_CHAIN];
     ounce_formats::par_map(&settings, |&setting| {
         let dir = scratch::dir(&format!("gifts-{setting}"));
         let ours: Vec<&gifts::Gift> = gifts::GIFTS

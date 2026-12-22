@@ -6,10 +6,10 @@ use serde_json::Value;
 use super::difficulty::Percent;
 use super::{
     ANJU_CUCCOS, BEANS, BIG_POES, BOMBCHUS, BOSS_KEYS, BRIDGE, BUNNY_HOOD_SPEED, Beans, Bombchus,
-    BossKeys, Bridge, DOOR_OF_TIME, DoorOfTime, DungeonKeys, EARLY_GRANNY, ENEMIES, Enemies, FROGS,
-    Frogs, GERUDO_FORTRESS, GerudoFortress, HINTS, KEYS, MAPS_COMPASSES, MERCHANTS, MET_ZELDA,
-    MapsCompasses, NPC_GIFTS, OPEN_FOREST, OpenForest, SCRUBS, SHUFFLE_MAGIC_METER, Scrubs,
-    Settings, StoneHints, TRIALS, Trials, choice_id,
+    BossKeys, Bridge, DOOR_OF_TIME, DUNGEON_REWARDS, DoorOfTime, DungeonKeys, DungeonRewards,
+    EARLY_GRANNY, ENEMIES, Enemies, FROGS, Frogs, GERUDO_FORTRESS, GerudoFortress, HINTS, KEYS,
+    MAPS_COMPASSES, MERCHANTS, MET_ZELDA, MapsCompasses, NPC_GIFTS, OPEN_FOREST, OpenForest,
+    SCRUBS, SHUFFLE_MAGIC_METER, Scrubs, Settings, StoneHints, TRIALS, Trials, choice_id,
 };
 use crate::presets::OPEN_FOREST_ADULT;
 use crate::prices::{Mode, Part, Seller};
@@ -158,7 +158,7 @@ pub const OLD_TOGGLES: [&str; 10] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 19] = [
+const OLD: [&str; 20] = [
     OPEN_FOREST,
     BRIDGE_UP,
     ZELDA_DONE,
@@ -173,6 +173,7 @@ const OLD: [&str; 19] = [
     SCRUBS,
     HINTS,
     MAPS_COMPASSES,
+    DUNGEON_REWARDS,
     QUIET_ENEMIES,
     MAGIC_WITH_FIRST_ITEM,
     BUNNY_HOOD,
@@ -229,6 +230,15 @@ fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
                 MapsCompasses::Anywhere
             } else {
                 MapsCompasses::Vanilla
+            }),
+        ),
+        // Dungeon rewards pick where they land now: on dealt them to any check.
+        (DUNGEON_REWARDS, on) => chose(
+            DUNGEON_REWARDS,
+            choice_id(if on {
+                DungeonRewards::Anywhere
+            } else {
+                DungeonRewards::Vanilla
             }),
         ),
         (QUIET_ENEMIES, true) => chose(ENEMIES, choice_id(Enemies::None)),
@@ -813,6 +823,22 @@ mod tests {
             "--setting door-of-time=closed"
         );
         assert_eq!(renamed(DOOR_UP).unwrap(), "--setting door-of-time=open");
+    }
+
+    /// On dealt the stones and medallions to any check; off left each with
+    /// its giver.
+    #[test]
+    fn the_rewards_toggle_becomes_where_each_reward_lands() {
+        let rewards = |v: &str| Settings::from([(DUNGEON_REWARDS.into(), v.into())]);
+        assert_eq!(up(&[(DUNGEON_REWARDS, true)]), rewards("anywhere"));
+        assert_eq!(up(&[(DUNGEON_REWARDS, false)]), rewards("vanilla"));
+        let mut current = rewards("bosses");
+        upgrade(&mut current, SettingsVersion::CURRENT);
+        assert_eq!(current, rewards("bosses"));
+        assert_eq!(
+            renamed_as(DUNGEON_REWARDS, true).unwrap(),
+            "--setting dungeon-rewards=anywhere"
+        );
     }
 
     /// On moved every map and compass to any check; off left each in its own

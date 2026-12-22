@@ -23,6 +23,7 @@ mod choices;
 mod difficulty;
 pub mod favorites;
 mod fit;
+mod goal_choices;
 mod ids;
 mod layout;
 mod needs;
@@ -36,13 +37,14 @@ pub use access::{AdultJabu, DoorOfTime, GerudoFortress, OpenForest};
 pub use archipelago::Archipelago;
 pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
-    Beans, Bombchus, BossEntrances, BossKeys, Bridge, ChestSize, DungeonEntrances, DungeonKeys,
-    Enemies, EnemyOdds, FortressKeys, Frogs, GanonsBossKey, GoalPreset, HintClarity,
-    HintDistribution, IceTrapNames, IceTraps, Keys, Logic, MapsCompasses, Scrubs, ShopSlots,
-    SilverRupees, StartingAge, StoneHints, Trials, WinCondition, part,
+    Beans, Bombchus, BossEntrances, BossKeys, ChestSize, DungeonEntrances, DungeonKeys,
+    DungeonRewards, Enemies, EnemyOdds, FortressKeys, Frogs, HintClarity, HintDistribution,
+    IceTrapNames, IceTraps, Keys, Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees,
+    StartingAge, StoneHints, part,
 };
 pub use difficulty::{Difficulty, Percent};
 pub use fit::{barred, fit_bottles, fit_start};
+pub use goal_choices::{Bridge, GanonsBossKey, GoalPreset, Trials, WinCondition};
 pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};
 pub use needs::Requires;

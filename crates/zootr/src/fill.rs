@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use anyhow::{Result, anyhow, bail};
 use ounce_formats::par_map;
 
+use crate::boss_rewards;
 use crate::checks::ItemCheck;
 use crate::gifts;
 use crate::logic::spend::{self, Sim};
@@ -140,6 +141,12 @@ pub fn fill<'a>(
     // everything that may go anywhere: the filler spends the region's checks
     // first, and then nothing is left the copy may land in.
     let pinned = |i: &str| open.maps.pinned() && crate::map_copies::is_copy(i);
+    // The checks that take a reward ahead of anything else.
+    let seats: HashSet<u64> = (deal.free.iter())
+        .filter(|c| boss_rewards::stay(new_game) && boss_rewards::gives(c))
+        .map(|c| c.hash)
+        .filter(|h| placeable.contains(h))
+        .collect();
     let mut last = None;
     let mut stuck = Vec::new();
     for t in 0..TRIES {
@@ -147,7 +154,8 @@ pub fn fill<'a>(
         run.check()?;
         let mut rng = Rng::new(seed.wrapping_add(t));
         match once(
-            world, &deal, &base, &provable, &placeable, &start, &important, &pinned, &mut rng, &may,
+            world, &deal, &base, &provable, &placeable, &seats, &start, &important, &pinned,
+            &mut rng, &may,
         ) {
             Ok((dealt, at, play)) => {
                 if let Some(why) = sim.and_then(|s| s.stuck(world, &start, &at, &play)) {
@@ -195,10 +203,11 @@ pub(crate) fn sim_failure(new_game: &NewGame, filled: &Filled) -> Option<String>
     None
 }
 
-/// One try: the copies a region pick pins first, then the important items,
-/// each where Link reaches it without it at one of the `placeable` checks, then
-/// filler, gifts first since they can't hold everything. Every `provable`
-/// check has to be reached.
+/// One try: a stone or medallion to each of the `seats` first, then the
+/// copies a region pick pins, then the important items, each where Link
+/// reaches it without it at one of the `placeable` checks, then filler,
+/// gifts first since they can't hold everything. Every `provable` check has
+/// to be reached.
 #[allow(clippy::too_many_arguments)]
 fn once<'a>(
     world: &World,
@@ -206,18 +215,21 @@ fn once<'a>(
     base: &HashMap<u64, &'a str>,
     provable: &HashSet<u64>,
     placeable: &HashSet<u64>,
+    seats: &HashSet<u64>,
     start: &Have,
     important: &dyn Fn(&str) -> bool,
     pinned: &dyn Fn(&str) -> bool,
     rng: &mut Rng,
     may: &dyn Fn(&ItemCheck, &str) -> bool,
 ) -> Result<(Vec<Placement<'a>>, HashMap<u64, &'a str>, Play)> {
+    let seated = |i: &str| !seats.is_empty() && boss_rewards::is_reward(i);
     let (mut todo, mut filler): (Vec<&str>, Vec<&str>) =
-        deal.items.iter().partition(|i| important(i) || pinned(i));
+        (deal.items.iter()).partition(|i| important(i) || pinned(i) || seated(i));
     rng.shuffle(&mut todo);
     rng.shuffle(&mut filler);
-    // The loop pops from the back, so the pinned copies sort to the end.
-    todo.sort_by_key(|i| pinned(i));
+    // The loop pops from the back, so the rewards sort to the end, behind
+    // the pinned copies: a copy could take a seat.
+    todo.sort_by_key(|i| (seated(i), pinned(i)));
     let mut empty = deal.free.clone();
     rng.shuffle(&mut empty);
     let mut at = base.clone();
@@ -226,9 +238,13 @@ fn once<'a>(
         let mut have = start.clone();
         todo.iter().for_each(|i| have.add(i));
         let reached = world.play(&have, &at).reached;
+        // A reward past the last seat lands anywhere, as does any item at a
+        // seat no reward is left for.
+        let sits = seated(item) && empty.iter().any(|c| seats.contains(&c.hash));
+        let open = if sits { seats } else { placeable };
         let Some(spot) = empty
             .iter()
-            .position(|c| placeable.contains(&c.hash) && reached.contains(&c.hash) && may(c, item))
+            .position(|c| open.contains(&c.hash) && reached.contains(&c.hash) && may(c, item))
         else {
             bail!("nowhere Link reaches without {item} can hold it");
         };
@@ -713,7 +729,7 @@ mod tests {
             (CHESTS.into(), false.into()),
             (PROGRESSIVE.into(), false.into()),
             (NPC_GIFTS.into(), true.into()),
-            (DUNGEON_REWARDS.into(), true.into()),
+            (DUNGEON_REWARDS.into(), "anywhere".into()),
             (SONGS.into(), true.into()),
         ]));
     }
@@ -727,9 +743,121 @@ mod tests {
     fn seeds_with_every_gift_dealt_reach_every_provable_check() {
         seeds_fill(&Settings::from([
             (NPC_GIFTS.into(), true.into()),
-            (DUNGEON_REWARDS.into(), true.into()),
+            (DUNGEON_REWARDS.into(), "anywhere".into()),
             (SONGS.into(), true.into()),
         ]));
+    }
+
+    /// Each check of `placements` that holds a stone or medallion, or is a
+    /// boss's or Rauru's, as (is one of theirs, holds a reward).
+    fn rewards_at<'a>(placements: impl Iterator<Item = &'a Placement<'a>>) -> Vec<(bool, bool)> {
+        placements
+            .map(|p| {
+                (
+                    boss_rewards::gives(p.check),
+                    boss_rewards::is_reward(p.item),
+                )
+            })
+            .filter(|(gives, reward)| *gives || *reward)
+            .collect()
+    }
+
+    fn bosses() -> (String, serde_json::Value) {
+        (DUNGEON_REWARDS.into(), "bosses".into())
+    }
+
+    #[test]
+    fn bosses_seeds_keep_the_nine_rewards_on_the_bosses_and_rauru() {
+        let nine = |filled: &Filled| {
+            assert_eq!(rewards_at(filled.placements.iter()), [(true, true); 9]);
+        };
+        seeds_fill_and(&Settings::from([bosses()]), nine);
+        seeds_fill_and(
+            &Settings::from([
+                bosses(),
+                (DOOR_OF_TIME.into(), "closed".into()),
+                (NPC_GIFTS.into(), true.into()),
+                (SONGS.into(), true.into()),
+                (crate::settings::MAPS_COMPASSES.into(), "own-dungeon".into()),
+            ]),
+            nine,
+        );
+    }
+
+    /// The pick shuffles: over a few seeds a boss gives more than one reward.
+    #[test]
+    fn bosses_seeds_shuffle_which_boss_gives_which() {
+        let seen = std::sync::Mutex::new(std::collections::BTreeSet::new());
+        seeds_fill_and(&Settings::from([bosses()]), |filled| {
+            let gohma = filled
+                .placements
+                .iter()
+                .find(|p| p.check.item == *item::STONE_FOREST.get());
+            seen.lock().unwrap().insert(gohma.unwrap().item.to_owned());
+        });
+        if dev_dump().is_some() {
+            assert!(seen.into_inner().unwrap().len() > 4);
+        }
+    }
+
+    /// An exclusion or a player's own placement wins over the pick, and the
+    /// reward it pushes out still lands.
+    #[test]
+    fn a_boss_check_taken_or_excluded_sends_its_reward_anywhere() {
+        let Some(romfs) = dev_dump() else { return };
+        let settings = crate::settings::favorites::randomizer_and(Settings::from([bosses()]));
+        let mut new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let theirs: Vec<u64> = (checks.iter())
+            .filter(|c| boss_rewards::gives(c))
+            .map(|c| c.hash)
+            .collect();
+        let (taken, excluded) = (theirs[0], theirs[1]);
+        new_game.excluded.insert(excluded);
+        let fixed = Fixed::from([(taken, item::HOOKSHOT.to_string())]);
+        let (book, ctx) = (Book::load().unwrap(), Ctx::new(&new_game));
+        let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+        for seed in 0..20 {
+            let deal = deal(&checks, &fixed, &new_game).unwrap();
+            let run = Run::silent();
+            let filled = fill(&world, None, &checks, deal, seed * TRIES, &new_game, &run).unwrap();
+            let at = |h| {
+                filled
+                    .placements
+                    .iter()
+                    .find(|p| p.check.hash == h)
+                    .unwrap()
+                    .item
+            };
+            assert_eq!(at(taken), item::HOOKSHOT.get());
+            assert!(!boss_rewards::is_reward(at(excluded)));
+            let mut spots = rewards_at(filled.placements.iter());
+            spots.sort();
+            let (away, kept) = ((false, true), (true, true));
+            let empty = (true, false);
+            assert_eq!(
+                spots,
+                [[away; 2].as_slice(), &[empty; 2], &[kept; 7]].concat(),
+                "{seed}"
+            );
+        }
+    }
+
+    #[test]
+    fn bosses_seeds_without_logic_keep_the_rewards_there_too() {
+        let Some(romfs) = dev_dump() else { return };
+        let settings = crate::settings::favorites::randomizer_and(Settings::from([
+            bosses(),
+            (crate::settings::MAPS_COMPASSES.into(), "own-dungeon".into()),
+        ]));
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let fixed = Fixed::new();
+        for seed in 0..SEEDS {
+            let deal = deal(&checks, &fixed, &new_game).unwrap();
+            let dealt = crate::shuffle::scatter(deal, seed, &new_game).unwrap();
+            assert_eq!(rewards_at(dealt.iter()), [(true, true); 9], "{seed}");
+        }
     }
 
     #[test]
@@ -746,7 +874,7 @@ mod tests {
         seeds_fill(&Settings::from([
             mayhem(),
             (NPC_GIFTS.into(), true.into()),
-            (DUNGEON_REWARDS.into(), true.into()),
+            (DUNGEON_REWARDS.into(), "anywhere".into()),
             (SONGS.into(), true.into()),
         ]));
     }
@@ -816,7 +944,7 @@ mod tests {
         seeds_fill(&Settings::from([
             rings(),
             (NPC_GIFTS.into(), true.into()),
-            (DUNGEON_REWARDS.into(), true.into()),
+            (DUNGEON_REWARDS.into(), "anywhere".into()),
             (SONGS.into(), true.into()),
         ]));
     }
