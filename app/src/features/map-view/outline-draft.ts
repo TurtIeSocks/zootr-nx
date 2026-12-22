@@ -1,5 +1,6 @@
 import { commands } from "@/bindings";
 import { openPart } from "@/features/map-view/rooms-data";
+import { closeRuler } from "@/features/map-view/ruler-tool";
 import { call } from "@/lib/api";
 import type { OutlineDraft } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
@@ -13,11 +14,15 @@ const draft = () => useShell.getState().pages?.outline;
 const put = (next: OutlineDraft | undefined) =>
   useShell.setPath("pages.outline", next);
 
-/** Starts a draft: on a saved outline, closed with its corners to drag. */
-export const startOutline = (
+/** Starts a draft: on a saved outline, closed with its corners to drag. The
+ * ruler takes the map's clicks too, so it's put away. */
+export function startOutline(
   d: Omit<OutlineDraft, "points" | "closed">,
   points: [number, number][] = [],
-) => put({ ...d, points, closed: points.length >= 3 });
+) {
+  closeRuler();
+  put({ ...d, points, closed: points.length >= 3 });
+}
 
 /** Drops the draft. */
 export const clearOutline = () => put(undefined);

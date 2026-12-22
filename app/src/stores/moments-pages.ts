@@ -80,6 +80,8 @@ export type PagesMoments = {
   };
   /** The outline being drawn, while the card that started it is open. */
   outline?: OutlineDraft;
+  /** The map's ruler is out, taking its clicks. */
+  ruler?: boolean;
   /** The Summed up step of a check's card. */
   summedUp?: {
     /** Every set shows, not the cheapest few. */

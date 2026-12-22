@@ -15,6 +15,7 @@ import {
   usePanelStore,
 } from "@/features/map-view/panel-store";
 import { PanelSync } from "@/features/map-view/panel-sync";
+import { RulerFeed } from "@/features/map-view/ruler-feed";
 import { step } from "@/features/map-view/use-follow";
 import { stoneKey } from "@/lib/checks/stones";
 import type { Mode } from "@/lib/map/follow";
@@ -72,6 +73,7 @@ export function MapPanel({
   return (
     <PanelContext value={store}>
       <PanelSync state={state} />
+      <RulerFeed />
       <Synced>
         <RequestProvider>
           {!bare && <PanelErrors />}

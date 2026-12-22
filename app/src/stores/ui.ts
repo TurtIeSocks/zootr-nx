@@ -196,6 +196,8 @@ export interface Ui {
   /** The Hookshot reach (game) layer: each hookshot target with the floor
    * Link can fire the Hookshot or the Longshot at it from. */
   mapHooks: boolean;
+  /** The abilities marked along a measurement on the map, by id. */
+  measureTicks: string[];
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -308,6 +310,7 @@ const INITIAL: Ui = {
   mapFloorZones: false,
   mapObjects: false,
   mapHooks: false,
+  measureTicks: ["level-jump", "hover", "boomerang", "hookshot", "longshot"],
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   ap: { rooms: {} },
   timeline: { areas: true },
@@ -356,12 +359,13 @@ const SHARED = [
   "mapHiddenKinds",
   "mapDev",
   "warpSpot",
+  "measureTicks",
 ] as const satisfies (keyof Ui)[];
 
 /** The shared keys any window sets, not only the main one: a pick in a
  * pop out leads in every window. The map's own settings are here because
  * the map pop out has its own copy of that popover, and dev mode is one
- * switch for every map. */
+ * switch for every map. The marks are picked on the dev panel's card too. */
 const ANY_WINDOW = [
   "warpSpot",
   "mapPinSize",
@@ -369,6 +373,7 @@ const ANY_WINDOW = [
   "mapRoomSize",
   "mapHiddenKinds",
   "mapDev",
+  "measureTicks",
 ] as const satisfies (typeof SHARED)[number][];
 
 /** Each step upgrades a saved shape one version. A changed shape adds one. */

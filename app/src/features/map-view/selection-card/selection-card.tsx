@@ -22,10 +22,7 @@ export function SelectionCard() {
   return (
     <section
       aria-label="Selection"
-      className={cn(
-        POPOVER_SURFACE,
-        "absolute top-full right-0 mt-2 max-h-[28rem] w-80 overflow-auto text-[13px]",
-      )}
+      className={cn(POPOVER_SURFACE, "max-h-[28rem] overflow-auto text-[13px]")}
     >
       <RequestProvider>
         <header className="flex items-center gap-2">

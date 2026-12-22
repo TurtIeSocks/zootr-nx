@@ -12,6 +12,8 @@ import { useFollowingPoll } from "@/features/map-view/use-following";
 import { useReveal } from "@/features/map-view/use-reveal";
 import { keepsBoth } from "@/lib/checks/rows";
 import { forAge } from "@/lib/map/levels";
+import { useRunning } from "@/stores/measure";
+import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 
 /** Works out what the map draws, once for all its parts, and keeps it in
@@ -25,6 +27,8 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
   const keptLevel = useUi((s) => s.map.follow?.level) ?? null;
   const autoSet = useUi((s) => s.mapAuto);
 
+  const ruler = useShell((s) => s.pages?.ruler) ?? false;
+
   const store = usePanelStore();
   const bare = usePanel((s) => s.bare);
   const bench = usePanel((s) => s.bench);
@@ -37,6 +41,7 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
 
   const age = usePanel((s) => s.age);
   const { state, all, doors, view, error } = useDevMap(seeded);
+  const measuring = useRunning();
   const { hidden, lost } = useReveal(state, view.on);
   useFollowingPoll();
 
@@ -44,7 +49,10 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
   const auto = bare || autoSet;
   const on = bare || (keptMode ?? mode) !== "off";
 
-  useFollowPoll(state, mode, { on, auto, always: bare });
+  // Measuring in the game needs where he is too.
+  const asks = on || ruler || measuring;
+
+  useFollowPoll(state, mode, { on: asks, auto, always: bare });
 
   // Following, each step keeps a level of its own making: one with the
   // same value is the same level, so nothing redraws for it.
