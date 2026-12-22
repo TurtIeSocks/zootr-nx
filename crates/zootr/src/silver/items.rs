@@ -4,7 +4,7 @@
 //! puzzle's count. A rupee shows the silver rupee's own model, a pouch
 //! the Kokiri Wallet painted silver.
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{PER_PUZZLE, Puzzle, copy_of, count, numbered, pouch, rupee};
@@ -83,13 +83,7 @@ pub fn write(
         copies::copy_showing(builder, tables, &chest, name, &shows, true)?;
     }
     let names: Vec<String> = copies.into_iter().map(|(c, ..)| c).collect();
-    let changed = tables.plain_deal(&names)?;
-    ensure!(
-        changed == names.len(),
-        "{changed} silver copy rows of {}",
-        names.len()
-    );
-    Ok(())
+    tables.plain_deal(&names)
 }
 
 /// The pack a copy is built as, the same as [`write`] writes it, for a

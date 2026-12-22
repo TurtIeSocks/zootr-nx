@@ -10,7 +10,7 @@
 //! tinted the way keys take their dungeon's color. A trap's get says
 //! "FOOL!", and the hook freezes Link (`crate::ice_traps`).
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use ounce_formats::{BymlDoc, set_param};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
@@ -441,9 +441,7 @@ pub fn write(
         f.copied().write(romfs, builder, tables, &key, modes)?;
     }
     let names: Vec<String> = foreign.iter().map(|f| f.actor.clone()).collect();
-    let plain = tables.plain_deal(&names)?;
-    ensure!(plain == names.len(), "{plain} copy rows of {}", names.len());
-    Ok(())
+    tables.plain_deal(&names)
 }
 
 #[cfg(test)]

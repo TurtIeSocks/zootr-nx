@@ -5,7 +5,7 @@
 //! own name, so the game counts nothing. Its `IsGet`, which the game's own
 //! grant sets, says Link holds it, and the doors' level logic reads that.
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 pub use front::door as front_door;
 use ounce_formats::{Byml, Texture};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
@@ -106,14 +106,7 @@ fn write_each(
     for b in keys {
         copies::copy(builder, tables, &key, b.actor, &model, true)?;
     }
-    let names = actors(keys);
-    let plain = tables.plain_deal(&names)?;
-    ensure!(
-        plain == names.len(),
-        "{plain} door key rows of {}",
-        names.len()
-    );
-    Ok(())
+    tables.plain_deal(&actors(keys))
 }
 
 fn actors(keys: &[&Building]) -> Vec<String> {
@@ -126,19 +119,12 @@ pub fn game_data<'a>(
     new_game: &NewGame,
     items: impl Iterator<Item = &'a str>,
 ) -> Result<()> {
-    join(root, &actors(&made(new_game, items)))
+    gamedata::join_structs(root, SMALL.get(), &actors(&made(new_game, items)))
 }
 
 /// [`game_data`] for every key.
 pub fn all_game_data(root: &mut Byml) -> Result<()> {
-    join(root, &NAMES.map(str::to_owned))
-}
-
-fn join(root: &mut Byml, names: &[String]) -> Result<()> {
-    match names.is_empty() {
-        true => Ok(()),
-        false => gamedata::join_structs(root, SMALL.get(), names, &[gamedata::IS_GET]),
-    }
+    gamedata::join_structs(root, SMALL.get(), &NAMES.map(str::to_owned))
 }
 
 /// Every key's icon: the small key's, `small`, in brass.

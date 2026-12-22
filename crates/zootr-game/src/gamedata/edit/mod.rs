@@ -259,16 +259,14 @@ fn bump(v: &mut Byml, by: i64) -> Result<()> {
 /// Make each of `names` a member of every Struct `like` is a member of
 /// (`IsGet` and others), each member's value a new false Bool. The game
 /// finds an item's entries through these member lists, and an item with
-/// none can't be taken from the floor. A value is named `S.NAME` after
-/// the one `S.LIKE` names `like`'s, for each `S` in `prefixes`, else after
-/// the Struct's hash. Only Bool values are copied: a Struct whose value
-/// for `like` is a count (the bomb bags are in two) is left alone.
-pub fn join_structs(
-    root: &mut Byml,
-    like: &str,
-    names: &[String],
-    prefixes: &[&str],
-) -> Result<()> {
+/// none can't be taken from the floor. `IsGet`'s value is named as the
+/// game names one ([`got_flag`]), any other after its Struct's hash. Only
+/// Bool values are copied: a Struct whose value for `like` is a count (the
+/// bomb bags are in two) is left alone.
+pub fn join_structs(root: &mut Byml, like: &str, names: &[String]) -> Result<()> {
+    if names.is_empty() {
+        return Ok(());
+    }
     let like_hash = murmur3(like.as_bytes());
     let bools: HashSet<u32> = table(root, "Bool")?
         .iter()
@@ -290,12 +288,12 @@ pub fn join_structs(
         if !bools.contains(&value) {
             continue;
         }
-        let prefix = prefixes
-            .iter()
-            .find(|p| murmur3(format!("{p}.{like}").as_bytes()) == value)
-            .map_or_else(|| format!("#{struct_hash:08x}"), |p| p.to_string());
+        let is_got = value == got_key(like);
         for name in names {
-            let value = format!("{prefix}.{name}");
+            let value = match is_got {
+                true => got_flag(name),
+                false => format!("#{struct_hash:08x}.{name}"),
+            };
             let mut m = member.clone();
             m.insert(
                 "Hash".into(),
@@ -309,10 +307,7 @@ pub fn join_structs(
             values.push(value);
         }
     }
-    ensure!(
-        !values.is_empty() || names.is_empty(),
-        "{like} is in no Struct"
-    );
+    ensure!(!values.is_empty(), "{like} is in no Struct");
     add_bools(root, &values)
 }
 
@@ -325,7 +320,7 @@ pub const POUCH_COUNTS: u32 = 0x3da094e3;
 /// An item of our own, `name`, saved as `like` is: its `IsGet` and the
 /// rest of `like`'s Bool entries, and its pouch count.
 pub fn copy_item(root: &mut Byml, like: &str, name: &str) -> Result<()> {
-    join_structs(root, like, &[name.to_owned()], &[IS_GET])?;
+    join_structs(root, like, &[name.to_owned()])?;
     copy_member(root, POUCH_COUNTS, like, name, &format!("{name}.Count"))
 }
 
@@ -625,7 +620,7 @@ mod tests {
         let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
         let like = crate::known::item::DUNGEON_SMALL_KEY.get();
         let name = "Item_A".to_string();
-        join_structs(&mut doc.root, like, std::slice::from_ref(&name), &[IS_GET]).unwrap();
+        join_structs(&mut doc.root, like, std::slice::from_ref(&name)).unwrap();
         let members = |root: &mut Byml, item: &str| {
             let hash = murmur3(item.as_bytes());
             let structs = table(root, "Struct").unwrap();

@@ -5,7 +5,7 @@
 //! so the game counts nothing. Its `IsGet`, which the game's own grant
 //! sets as it's found, says Link holds it, and brings its boss ([`gate`]).
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::{Byml, Texture, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
@@ -191,9 +191,7 @@ fn write_each(
         builder.add(&path, &icon, ICON)?;
     }
     let names: Vec<String> = souls.iter().map(|(_, s)| s.name.to_owned()).collect();
-    let plain = tables.plain_deal(&names)?;
-    ensure!(plain == names.len(), "{plain} soul rows of {}", names.len());
-    Ok(())
+    tables.plain_deal(&names)
 }
 
 /// Every soul's model, as the seed writes it: its name and bytes.
@@ -212,19 +210,12 @@ pub fn game_data<'a>(
     let names: Vec<String> = (made(new_game, items).iter())
         .map(|(_, s)| s.name.to_owned())
         .collect();
-    join(root, &names)
+    gamedata::join_structs(root, SMALL.get(), &names)
 }
 
 /// [`game_data`] for every soul.
 pub fn all_game_data(root: &mut Byml) -> Result<()> {
-    join(root, &SOULS.map(|s| s.name.to_owned()))
-}
-
-fn join(root: &mut Byml, names: &[String]) -> Result<()> {
-    match names.is_empty() {
-        true => Ok(()),
-        false => gamedata::join_structs(root, SMALL.get(), names, &[gamedata::IS_GET]),
-    }
+    gamedata::join_structs(root, SMALL.get(), &SOULS.map(|s| s.name.to_owned()))
 }
 
 /// The text each soul the seed has shows, in the small key's lines' places.

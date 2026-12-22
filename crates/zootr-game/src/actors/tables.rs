@@ -298,15 +298,21 @@ impl Tables {
     }
 
     /// The pouch rows of `names` take the deal of an item the game stores
-    /// and counts no other way. Returns how many it found.
-    pub fn plain_deal(&mut self, names: &[String]) -> Result<usize> {
-        self.edit_pouch(|row| {
+    /// and counts no other way. Every one of them needs a row.
+    pub fn plain_deal(&mut self, names: &[String]) -> Result<()> {
+        let changed = self.edit_pouch(|row| {
             let hit = row_id_of(row).is_some_and(|id| names.iter().any(|n| n == id));
             if hit {
                 row.insert(field::POUCH_SPECIAL_DEAL.get().into(), PLAIN_DEAL.into());
             }
             hit
-        })
+        })?;
+        ensure!(
+            changed == names.len(),
+            "{changed} pouch rows for {} items: {names:?}",
+            names.len()
+        );
+        Ok(())
     }
 
     /// `name`'s pouch row wears nothing: no equipment for either age and no

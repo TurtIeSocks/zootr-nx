@@ -15,7 +15,7 @@ mod bosses;
 pub(crate) mod paint;
 mod rings;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::Byml;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 #[cfg(test)]
@@ -407,13 +407,7 @@ fn uncounted(tables: &mut Tables, bosses: Bosses, rings: bool, fortress: bool) -
     let copies: Vec<String> = (made(rings, bosses, fortress).into_iter())
         .map(|(c, ..)| c)
         .collect();
-    let changed = tables.plain_deal(&copies)?;
-    ensure!(
-        changed == copies.len(),
-        "{changed} copy rows of {}",
-        copies.len()
-    );
-    Ok(())
+    tables.plain_deal(&copies)
 }
 
 /// `pack` rewritten in place to show `model`.

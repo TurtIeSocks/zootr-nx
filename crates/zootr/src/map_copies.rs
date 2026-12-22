@@ -7,7 +7,7 @@
 
 use std::sync::LazyLock;
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
@@ -194,13 +194,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         }
     }
     let copies: Vec<String> = ALL.iter().map(|(c, ..)| c.clone()).collect();
-    let changed = tables.plain_deal(&copies)?;
-    ensure!(
-        changed == copies.len(),
-        "{changed} copy rows of {}",
-        copies.len()
-    );
-    Ok(())
+    tables.plain_deal(&copies)
 }
 
 #[cfg(test)]

@@ -106,7 +106,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
 /// The pack's `IsGet`, as the bean's.
 pub fn game_data(root: &mut Byml) -> Result<()> {
     let names = [PACK_ACTOR.to_owned()];
-    gamedata::join_structs(root, item::MAGIC_BEAN.get(), &names, &[gamedata::IS_GET])
+    gamedata::join_structs(root, item::MAGIC_BEAN.get(), &names)
 }
 
 /// Pouch row `row`'s id.

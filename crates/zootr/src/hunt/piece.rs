@@ -5,7 +5,7 @@
 //! wears its own model (`model`): a gold triangle in the Light
 //! Medallion's place.
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use ounce_formats::top_level;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::hunt::PIECES;
@@ -74,9 +74,7 @@ pub fn write(
     let key = ActorPack::load(romfs, SMALL)?;
     let shows = ActorPack::load(romfs, POSED)?;
     copies::copy_showing(builder, tables, &key, NAME, &own(&shows)?, true)?;
-    let changed = tables.plain_deal(&[NAME.to_owned()])?;
-    ensure!(changed == 1, "{changed} Triforce piece rows");
-    Ok(())
+    tables.plain_deal(&[NAME.to_owned()])
 }
 
 /// The piece's pack, the same as [`write`] writes it, for a holder that

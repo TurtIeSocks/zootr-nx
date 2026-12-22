@@ -250,7 +250,7 @@ impl<'a> Parts<'a> {
         for (copy, template, _) in &key_tints::made(new_game.key_modes().copies(), copies, fortress)
         {
             let names = [copy.clone()];
-            gamedata::join_structs(root, template.get(), &names, &[gamedata::IS_GET])?;
+            gamedata::join_structs(root, template.get(), &names)?;
         }
         if new_game.bombchus == Bombchus::Bag {
             bombchu_bags::game_data(root)?;
@@ -273,9 +273,7 @@ impl<'a> Parts<'a> {
         crate::souls::game_data(root, new_game, given(new_game, self.drops))?;
         crate::door_keys::game_data(root, new_game, given(new_game, self.drops))?;
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
-        if !names.is_empty() {
-            gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;
-        }
+        gamedata::join_structs(root, keys::SMALL.get(), &names)?;
         if let Some(goal) = new_game.bridge_goal() {
             bridge::need_goal(root, ours, &goal)?;
         }
