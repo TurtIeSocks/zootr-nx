@@ -165,6 +165,7 @@ pub(super) fn hashes(actors: &[Byml]) -> HashSet<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::Tables;
     use crate::checks::{Drop, actors, bancs, str_field};
     use crate::game::dev_dump;
     use crate::gamedata::{self, GameData};
@@ -172,7 +173,6 @@ mod tests {
     use crate::settings::{NewGame, ShopSlots};
     use crate::shops::signs::{COUNTED, signs_of};
     use crate::shops::{Shelves, slots};
-    use crate::standins::Tables;
     use crate::world::presence_of;
     use ounce_formats::{BymlDoc, murmur3};
 

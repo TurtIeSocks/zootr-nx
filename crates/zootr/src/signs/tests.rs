@@ -93,7 +93,7 @@ fn each_sign_s_read_holds_up_its_item_and_the_vanilla_reads_stay() {
     let charts = charts(&give_all(&romfs, &signs, item));
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
     for sign in &signs {
-        let (flow, entry) = crate::standins::target(&events, &sign.row).unwrap();
+        let (flow, entry) = crate::actors::target(&events, &sign.row).unwrap();
         let chart = &charts[&flow];
         assert!(gets(chart, &entry).is_empty(), "{flow}/{entry} grants");
         // Its copies hold up its item, once a read, in whichever flows

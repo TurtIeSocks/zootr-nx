@@ -7,8 +7,8 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ModBuilder, Romfs};
 
+use crate::actors::{insert, row};
 use crate::known::{Name, field};
-use crate::standins::{insert, row};
 
 /// Names each event's flow and entry point.
 pub const EVENTS: &Name = field::EVENT_SETTING;

@@ -10,12 +10,12 @@ use ounce_formats::BymlDoc;
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::lift::{self, Grade};
+use crate::actors::Tables;
 use crate::ageless_items;
 use crate::colors::Colors;
 use crate::game::POUCH_TABLE;
 use crate::known::{Name, actor, item};
 use crate::settings::{Setting, Words};
-use crate::standins::Tables;
 
 /// What a toggle needs beyond its rows.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

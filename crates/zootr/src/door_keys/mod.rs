@@ -11,6 +11,7 @@ pub use front::door as front_door;
 use ounce_formats::{Byml, Texture};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::Tables;
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, POUCH_TEXT, TEXT_PARTS};
 use crate::gamedata;
@@ -21,7 +22,6 @@ use crate::known::{Name, hash};
 use crate::rsdb::Tags;
 use crate::rules::vocab::Item;
 use crate::settings::{NewGame, Setting};
-use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
 pub mod doors;
@@ -278,13 +278,13 @@ pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::MODEL;
     use crate::copies::MADE;
     use crate::game::dev_dump;
     use crate::known::is_ours;
     use crate::made::made_pack;
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::{At, Settings};
-    use crate::standins::MODEL;
     use crate::world::Era;
 
     fn game(on: bool) -> NewGame {
@@ -363,8 +363,8 @@ mod tests {
         for name in NAMES {
             let pack = made_pack(&romfs, name, &Default::default()).unwrap();
             let pack = pack.unwrap_or_else(|| panic!("no pack for {name}"));
-            let path = crate::standins::path_of(&pack, MODEL).unwrap();
-            let info = crate::standins::resolved(&pack, &path).unwrap();
+            let path = crate::actors::path_of(&pack, MODEL).unwrap();
+            let info = crate::actors::resolved(&pack, &path).unwrap();
             let shown = info.get(crate::known::field::FMDB_NAME.get()).unwrap();
             assert_eq!(*shown.as_string().unwrap(), LOOK.name(1));
         }

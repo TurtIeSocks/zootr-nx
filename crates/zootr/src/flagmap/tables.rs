@@ -11,11 +11,11 @@ use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::Romfs;
 
 use super::{Graph, Kind, Link};
+use crate::actors::{POUCH_ACTOR_INFO, row_id};
 use crate::game::POUCH_TABLE;
 use crate::items::show;
 use crate::known::field;
 use crate::rsdb::ROW_ID;
-use crate::standins::{POUCH_ACTOR_INFO, row_id};
 
 /// The words in a field's name that say which age it's for.
 const AGES: [(&str, &str); 2] = [("Child", "Adult"), ("Adult", "Child")];

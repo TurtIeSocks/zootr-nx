@@ -37,8 +37,8 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
+use crate::actors::{Edit, component_edited};
 use crate::known::{Name, actor, field, item};
-use crate::standins::{Edit, component_edited};
 
 mod aim;
 mod files;
@@ -323,14 +323,14 @@ pub fn lend_lift_sounds(builder: &mut ModBuilder) -> Result<()> {
 
 /// The animation graph `pack` plays, by its path in the romfs.
 fn graph(pack: &ActorPack) -> Result<String> {
-    let at = crate::standins::component(&param(pack)?, field::AS_REF.get())
+    let at = crate::actors::component(&param(pack)?, field::AS_REF.get())
         .with_context(|| format!("{} has no {}", pack.name, field::AS_REF))?;
     Ok(format!("{}.zs", at.trim_start_matches('?')))
 }
 
 /// The archives `pack` plays, by name.
 fn own_archives(pack: &ActorPack) -> Result<Vec<String>> {
-    let animations = crate::standins::resolved(pack, &component_path(pack, field::ANIMATION_REF)?)?;
+    let animations = crate::actors::resolved(pack, &component_path(pack, field::ANIMATION_REF)?)?;
     (array(&animations, field::ANIMATION_RESOURCES)?.iter())
         .map(|archive| {
             let name = (archive.as_map()?.get(field::MODEL_PROJECT_NAME.get()))
@@ -349,7 +349,7 @@ fn borrowed(link: &Link, pack: &ActorPack, lender: &ActorPack) -> Result<Vec<Bor
     let param = param(pack)?;
     let theirs = |key: &Name| -> Result<BymlMap> {
         let at = component_path(lender, key)?;
-        crate::standins::resolved(lender, &at)
+        crate::actors::resolved(lender, &at)
     };
     let held = theirs(field::ACTOR_HOLDER_REF)?;
     let held = map(&held, field::ACTOR_HOLD_SETTINGS)?;
@@ -416,7 +416,7 @@ fn param(pack: &ActorPack) -> Result<BymlMap> {
 }
 
 fn component_path(pack: &ActorPack, key: &Name) -> Result<String> {
-    crate::standins::path_of(pack, key.get())
+    crate::actors::path_of(pack, key.get())
 }
 
 fn map<'a>(m: &'a BymlMap, key: &Name) -> Result<&'a BymlMap> {
@@ -457,7 +457,7 @@ mod tests {
 
     /// The value under `key` in `pack`'s component file `at`, resolved.
     fn file(pack: &ActorPack, at: &Name) -> BymlMap {
-        crate::standins::resolved(pack, &component_path(pack, at).unwrap()).unwrap()
+        crate::actors::resolved(pack, &component_path(pack, at).unwrap()).unwrap()
     }
 
     /// `pack` with `link`'s borrowed files in it.
@@ -765,13 +765,13 @@ mod tests {
         let name = field::MODEL_PROJECT_NAME.get();
         (list.unwrap().last_mut().unwrap().as_mut_map().unwrap())
             .insert(name.into(), Byml::String(shipped.as_str().into()));
-        let actor = crate::standins::actor_path(who.get());
+        let actor = crate::actors::actor_path(who.get());
         let mut param = BymlDoc::parse(pack.raw(&actor).unwrap()).unwrap();
         let refs = (param.root.as_mut_map().unwrap())
-            .get_mut(crate::standins::COMPONENTS)
+            .get_mut(crate::actors::COMPONENTS)
             .unwrap();
         let reference =
-            crate::standins::component(&super::param(&pack).unwrap(), field::ANIMATION_REF.get());
+            crate::actors::component(&super::param(&pack).unwrap(), field::ANIMATION_REF.get());
         (refs.as_mut_map().unwrap()).insert(
             field::ANIMATION_REF.get().into(),
             Byml::String(reference.unwrap().replacen(who.get(), &fake, 1).into()),
@@ -787,7 +787,7 @@ mod tests {
             .unwrap();
         let on = crate::ageless::toggles::Enabled::of(&Words::of([clips.id]));
         let mut builder = ModBuilder::new(&romfs, &root.join("mod")).unwrap();
-        let mut tables = crate::standins::Tables::load(&romfs).unwrap();
+        let mut tables = crate::actors::Tables::load(&romfs).unwrap();
         on.write(&romfs, &mut builder, &mut tables, &Default::default())
             .unwrap();
         let laid = crate::overlay::write(&romfs, &mut builder, &[overlay]).unwrap();

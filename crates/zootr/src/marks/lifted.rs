@@ -18,10 +18,10 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
 use ounce_romfs::{ActorPack, pack_path};
 
+use crate::actors::{actor_path, component, doc, raw, renamed, resolved, with_ref, work};
 use crate::checks::{self, DYNAMIC, GYAML};
 use crate::known::{Name, actor, field};
 use crate::standins::chain::each_row;
-use crate::standins::{actor_path, component, doc, raw, renamed, resolved, with_ref, work};
 
 /// The hosts that drop as they're lifted. A test holds it to the game's
 /// data.
@@ -191,9 +191,9 @@ mod tests {
 
     use super::super::{GRASS, MARKED, Model, ROCK, copy_files, marked};
     use super::LIFTERS;
+    use crate::actors::{clone_pack, component, resolved};
     use crate::checks::{DYNAMIC, GYAML};
     use crate::known::{Name, actor, field};
-    use crate::standins::{clone_pack, component, resolved};
 
     const FAKE: &str = "Obj_FakeStandIn_001";
 

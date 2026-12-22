@@ -8,11 +8,11 @@
 
 use anyhow::{Result, ensure};
 
+use crate::actors::{Tables, pouch_actor};
 use crate::bombchu_bags;
 use crate::known::{Name, actor, field, item};
 use crate::rsdb;
 use crate::settings::Bombchus;
-use crate::standins::{Tables, pouch_actor};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::ModBuilder;
 
@@ -148,8 +148,8 @@ pub fn write(builder: &mut ModBuilder, tables: &mut Tables, bombchus: Bombchus) 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::POUCH_ACTOR_INFO;
     use crate::known::{actor, field, item};
-    use crate::standins::POUCH_ACTOR_INFO;
     use ounce_romfs::{Romfs, pack_file};
     use roead::sarc::Sarc;
     use std::path::Path;

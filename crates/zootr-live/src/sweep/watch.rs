@@ -5,6 +5,7 @@ use anyhow::{Context, Result};
 use ounce_formats::BymlDoc;
 use ounce_romfs::Romfs;
 
+use crate::actors;
 use crate::dev::Dev;
 use crate::gamedata::GameData;
 use crate::inventory;
@@ -12,7 +13,6 @@ use crate::known::{Name, field, flag};
 use crate::live;
 use crate::progressive;
 use crate::savefile::Change;
-use crate::standins;
 
 /// The item's IsGet flags and stock, and the get-item message, to tell
 /// when it lands.
@@ -141,9 +141,9 @@ pub(super) const GEAR: [&Name; 2] = [field::ADULT_EQUIPMENT, field::CHILD_EQUIPM
 /// stick's `Item_` row.
 pub(super) fn owned_as(romfs: &Romfs, item: &str) -> Result<Vec<String>> {
     let mut out = twins(item);
-    let table = standins::POUCH_ACTOR_INFO;
+    let table = actors::POUCH_ACTOR_INFO;
     let doc = BymlDoc::parse(&romfs.read(table)?).with_context(|| table.to_owned())?;
-    let Ok(row) = standins::row(&doc, item) else {
+    let Ok(row) = actors::row(&doc, item) else {
         return Ok(out);
     };
     for path in GEAR
@@ -165,7 +165,7 @@ pub(super) fn owned_as(romfs: &Romfs, item: &str) -> Result<Vec<String>> {
     let count = counts(&row);
     let item_row = item.strip_prefix("Obj_").map(|rest| format!("Item_{rest}"));
     if let Some(other) = item_row.filter(|o| count.is_some() && !out.contains(o))
-        && standins::row(&doc, &other).is_ok_and(|o| counts(&o) == count)
+        && actors::row(&doc, &other).is_ok_and(|o| counts(&o) == count)
     {
         out.push(other);
     }

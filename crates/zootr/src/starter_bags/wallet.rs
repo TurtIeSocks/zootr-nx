@@ -12,15 +12,15 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Value};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::{
+    COMPONENTS, TABLE, Tables, clone_pack, component, components, doc, path_of, raw, reference,
+    renamed, with_ref, write_clone,
+};
 use crate::copies::{self, Shows};
 use crate::flows::{self, Rewrites};
 use crate::game::POUCH_TABLE;
 use crate::gamedata;
 use crate::known::{Name, field, flag, flow, hash, item, ours};
-use crate::standins::{
-    COMPONENTS, TABLE, Tables, clone_pack, component, components, doc, path_of, raw, reference,
-    renamed, with_ref, write_clone,
-};
 use crate::starting;
 use crate::text::{CopyLine, Says};
 

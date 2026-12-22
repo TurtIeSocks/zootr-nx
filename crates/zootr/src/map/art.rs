@@ -9,8 +9,8 @@ use ounce_formats::{Byml, BymlDoc, Texture};
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
+use crate::actors::float;
 use crate::game::dump_file;
-use crate::standins::float;
 
 /// Where the map pictures live in the dump.
 pub const FOLDER: &str = "UI/CustomTex/Map/";

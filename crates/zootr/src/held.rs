@@ -58,9 +58,12 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
+use crate::actors;
+use crate::actors::{ANIMATION, COMPONENTS, Tables};
 use crate::checks::swap_strings;
-use crate::known::{Name, actor, item};
-use crate::standins::{self, ANIMATION, COMPONENTS, Stand, StandIn, Tables};
+use crate::copies::{UNTURNED, get_copy};
+use crate::known::{Name, item};
+use crate::standins::{Stand, StandIn};
 
 /// The items the game leaves out of Link's hands.
 const UNBOUND: [&Name; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
@@ -74,41 +77,6 @@ const LENT: [&str; 2] = [PERFORMER, SETTING];
 /// The row field that has an actor calculate out of turn. The lender's row
 /// has none.
 const PRIORITY: &str = "CalcPriority";
-/// The items whose own actor has no get turn, each with the item whose
-/// get turns that its get copy is built on: the sword's the Kokiri
-/// Sword's, as the game's Kokiri Sword chest drops it, a quest item's the
-/// Agony Stone's.
-const UNTURNED: [(&Name, &Name); 10] = [
-    (actor::WEAPON_SWORD_MASTER, item::SWORD_KOKIRI),
-    (item::MEDAL_FOREST, item::AGONY_STONE),
-    (item::MEDAL_FIRE, item::AGONY_STONE),
-    (item::MEDAL_WATER, item::AGONY_STONE),
-    (item::MEDAL_SPIRIT, item::AGONY_STONE),
-    (item::MEDAL_SHADOW, item::AGONY_STONE),
-    (item::MEDAL_LIGHT, item::AGONY_STONE),
-    (item::STONE_FOREST, item::AGONY_STONE),
-    (item::STONE_FIRE, item::AGONY_STONE),
-    (item::STONE_WATER, item::AGONY_STONE),
-];
-/// A get copy's name before its item's, past the item's first word.
-// Text: our own name, which no dump holds.
-const GET_COPY: &str = "Item_Rando_";
-
-/// The get copy of `item`: the Master Sword's is `Item_Rando_SwordMaster`.
-fn get_copy(item: &str) -> String {
-    let rest = item.split_once('_').map_or(item, |(_, rest)| rest);
-    format!("{GET_COPY}{}", rest.replace('_', ""))
-}
-
-/// What a chest dealt `item` drops: its get copy when its own actor has no
-/// get turn, else the item.
-pub fn chest_drop(item: &str) -> String {
-    match UNTURNED.iter().any(|(u, _)| **u == *item) {
-        true => get_copy(item),
-        false => item.to_owned(),
-    }
-}
-
 /// The pose `item` plays beside the spin when it's one of [`UNBOUND`]: its
 /// own, as its actor plays it here. Its pack names no animations, so a
 /// copy a holder drops played its template's and lay flat, on the ground
@@ -117,32 +85,32 @@ pub fn pose(actor: &BymlDoc, item: &str) -> Result<Option<String>> {
     if !UNBOUND.iter().any(|u| **u == *item) {
         return Ok(None);
     }
-    let model = standins::model(actor, item)?.with_context(|| format!("{item} shows no model"))?;
-    Ok(Some(standins::own_pose(&model)))
+    let model = actors::model(actor, item)?.with_context(|| format!("{item} shows no model"))?;
+    Ok(Some(actors::own_pose(&model)))
 }
 
 /// Write each item the game leaves out of Link's hands as the lender's
 /// actor with its own parts but `LENT`, carrying the lender's files.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let lender = ActorPack::load(romfs, LENDER)?;
-    let like = standins::actor_path(LENDER);
-    let lender_actor = standins::raw(&lender, &like)?;
+    let like = actors::actor_path(LENDER);
+    let lender_actor = actors::raw(&lender, &like)?;
     for name in UNBOUND {
         let pack = ActorPack::load(romfs, name)?;
         let mut writer = pack.writer();
-        let path = standins::actor_path(name);
-        let old = standins::raw(&pack, &path)?;
-        let own = standins::components(BymlDoc::parse(&old)?.root.as_map()?)?;
+        let path = actors::actor_path(name);
+        let old = actors::raw(&pack, &path)?;
+        let own = actors::components(BymlDoc::parse(&old)?.root.as_map()?)?;
         let mut actor = BymlDoc::parse(&lender_actor)?;
-        let mut refs = standins::components(actor.root.as_map()?)?;
+        let mut refs = actors::components(actor.root.as_map()?)?;
         refs.extend(own.into_iter().filter(|(k, _)| !LENT.contains(&k.as_str())));
         let (anim_at, anim_like) = animations(builder, &mut writer, &lender, name, tables)?;
-        refs.insert(ANIMATION.get().into(), standins::reference(&anim_at));
+        refs.insert(ANIMATION.get().into(), actors::reference(&anim_at));
         (actor.root.as_mut_map()?).insert(COMPONENTS.into(), Byml::Map(refs));
         for file in lender.files() {
             let skip = file == like || file == anim_like;
             if !skip && writer.get_file(file.as_str()).is_none() {
-                writer.add_file(file.clone(), standins::raw(&lender, &file)?);
+                writer.add_file(file.clone(), actors::raw(&lender, &file)?);
             }
         }
         let new = actor.to_binary();
@@ -154,8 +122,8 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     }
     for (unturned, getter) in UNTURNED {
         let item = ActorPack::load(romfs, unturned)?;
-        let like = standins::actor_path(unturned);
-        let size = standins::raw(&item, &like)?.len();
+        let like = actors::actor_path(unturned);
+        let size = actors::raw(&item, &like)?.len();
         let name = get_copy(unturned);
         StandIn {
             name: &name,
@@ -172,7 +140,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         // crashed building its components as Kokiri Forest loaded with the
         // sword's in a chest (`main+0x668f50`). Sized like the item's own
         // actor, it loads.
-        builder.resize_like(&standins::actor_path(&name), size, size, &like, size)?;
+        builder.resize_like(&actors::actor_path(&name), size, size, &like, size)?;
     }
     Ok(())
 }
@@ -187,13 +155,13 @@ fn animations(
     name: &str,
     tables: &Tables,
 ) -> Result<(String, String)> {
-    let like = standins::path_of(lender, ANIMATION)?;
-    let at = standins::renamed(&like, name);
-    let old = standins::raw(lender, &like)?;
+    let like = actors::path_of(lender, ANIMATION)?;
+    let at = actors::renamed(&like, name);
+    let old = actors::raw(lender, &like)?;
     let mut doc = BymlDoc::parse(&old)?;
-    let theirs = standins::model(&tables.actor, LENDER)?
+    let theirs = actors::model(&tables.actor, LENDER)?
         .with_context(|| format!("{LENDER} shows no model"))?;
-    let theirs = standins::own_pose(&theirs);
+    let theirs = actors::own_pose(&theirs);
     let own = pose(&tables.actor, name)?.with_context(|| format!("{name} isn't unbound"))?;
     let swapped = swap_strings(doc.root.as_mut_map()?, &theirs, &own);
     ensure!(swapped == 1, "{LENDER} names {theirs} {swapped} times");
@@ -206,9 +174,12 @@ fn animations(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::row;
+    use crate::copies::chest_drop;
     use crate::game::dev_dump;
+    use crate::known::actor;
     use crate::known::field;
-    use crate::standins::row;
+    use crate::standins;
     use roead::sarc::Sarc;
 
     const BIND: &str = "EventTriggerModelBindForItemGetDemo";
@@ -220,7 +191,7 @@ mod tests {
     /// shared one.
     fn graph(romfs: &Romfs, pack: &ActorPack) -> Vec<u8> {
         let param = pack.actor_param().unwrap().unwrap();
-        let performer = standins::component(&param, PERFORMER)
+        let performer = actors::component(&param, PERFORMER)
             .unwrap_or_else(|| panic!("{} has no {PERFORMER}", pack.name));
         let performer = pack.resolve(&performer).unwrap().unwrap();
         let ain = performer[GRAPH].as_string().unwrap();
@@ -264,7 +235,7 @@ mod tests {
     /// Whether `pack`'s system setting calculates it after the rest.
     fn after(pack: &ActorPack) -> bool {
         let param = pack.actor_param().unwrap().unwrap();
-        standins::component(&param, SETTING).is_some_and(|s| s.contains(AFTER))
+        actors::component(&param, SETTING).is_some_and(|s| s.contains(AFTER))
     }
 
     /// The items every kind of check holds: placed holders (pots and the
@@ -306,7 +277,7 @@ mod tests {
     /// The archives `pack`'s animation list names, in order.
     fn archives(pack: &ActorPack) -> Vec<String> {
         let param = pack.actor_param().unwrap().unwrap();
-        let list = pack.resolve(&standins::component(&param, ANIMATION).unwrap());
+        let list = pack.resolve(&actors::component(&param, ANIMATION).unwrap());
         let list = list.unwrap().unwrap();
         let list = list[field::ANIMATION_RESOURCES.get()].as_array().unwrap();
         let name = |a: &Byml| {
@@ -319,7 +290,7 @@ mod tests {
     /// Whether `pack`'s animation sequence holds the turn a get plays.
     fn turns(romfs: &Romfs, pack: &ActorPack) -> bool {
         let param = pack.actor_param().unwrap().unwrap();
-        let Some(sequence) = standins::component(&param, field::AS_REF) else {
+        let Some(sequence) = actors::component(&param, field::AS_REF) else {
             return false;
         };
         // A Dummy sequence names a file the game doesn't have.
@@ -340,8 +311,8 @@ mod tests {
         for u in UNBOUND {
             let pack = pack_in(&romfs, &dir, u);
             assert!(turns(&romfs, &pack), "{u}");
-            let model = standins::model(&tables.actor, u).unwrap().unwrap();
-            let want = [standins::SPIN.to_string(), standins::own_pose(&model)];
+            let model = actors::model(&tables.actor, u).unwrap().unwrap();
+            let want = [standins::SPIN.to_string(), actors::own_pose(&model)];
             assert_eq!(archives(&pack), want, "{u}");
         }
         std::fs::remove_dir_all(dir).unwrap();
@@ -389,7 +360,7 @@ mod tests {
         }
         let sword = pack_in(&romfs, &dir, &chest_drop(actor::WEAPON_SWORD_MASTER));
         std::fs::remove_dir_all(dir).unwrap();
-        let lean = standins::own_pose(actor::WEAPON_SWORD_BIGGORON);
+        let lean = actors::own_pose(actor::WEAPON_SWORD_BIGGORON);
         assert_eq!(archives(&sword), [standins::SPIN.to_string(), lean]);
         assert_eq!(chest_drop(item::HOOKSHOT), item::HOOKSHOT.get());
         assert_eq!(
@@ -405,7 +376,7 @@ mod tests {
         let (dir, _) = written(&romfs, "parts");
         let resolved = |pack: &ActorPack| {
             let param = pack.actor_param().unwrap().unwrap();
-            standins::components(&param).unwrap()
+            actors::components(&param).unwrap()
         };
         let lender = resolved(&ActorPack::load(&romfs, LENDER).unwrap());
         for u in UNBOUND {
@@ -449,7 +420,7 @@ mod tests {
     fn the_ocarinas_param_lives_in_its_own_pack_alone() {
         let Some(romfs) = dev_dump() else { return };
         for u in UNBOUND {
-            let path = standins::actor_path(u);
+            let path = actors::actor_path(u);
             assert_eq!(crate::game::packs_holding(&romfs, &path), [u.get()]);
         }
     }

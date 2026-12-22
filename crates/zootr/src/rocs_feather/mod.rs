@@ -7,11 +7,11 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::{Tables, clone_pack, write_clone};
 use crate::copies::copied;
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
 use crate::known::{Name, hash, item, ours};
-use crate::standins::{Tables, clone_pack, write_clone};
 use crate::text::{CopyLine, Says};
 
 mod cell;
@@ -143,10 +143,10 @@ mod tests {
         };
         let mut tables = Tables::load(&romfs).unwrap();
         rows(&mut tables).unwrap();
-        let row = crate::standins::row(&tables.pouch, NAME).unwrap();
+        let row = crate::actors::row(&tables.pouch, NAME).unwrap();
         let deal = row.get(crate::known::field::POUCH_SPECIAL_DEAL.get());
         let deal = deal.unwrap().as_string().unwrap();
-        assert_eq!(deal, crate::standins::PLAIN_DEAL);
+        assert_eq!(deal, crate::actors::PLAIN_DEAL);
     }
 
     /// Equipping the feather put the Stone of Agony on Link's head.
@@ -156,12 +156,12 @@ mod tests {
             return;
         };
         let mut tables = Tables::load(&romfs).unwrap();
-        let stone = crate::standins::row(&tables.pouch, LIKE.get()).unwrap();
+        let stone = crate::actors::row(&tables.pouch, LIKE.get()).unwrap();
         use crate::known::field::{ACTION_GUIDE_TYPE, ADULT_EQUIPMENT, CHILD_EQUIPMENT};
         let worn = [ACTION_GUIDE_TYPE, ADULT_EQUIPMENT, CHILD_EQUIPMENT];
         assert!(worn.iter().all(|k| stone.contains_key(k.get())));
         rows(&mut tables).unwrap();
-        let row = crate::standins::row(&tables.pouch, NAME).unwrap();
+        let row = crate::actors::row(&tables.pouch, NAME).unwrap();
         assert!(worn.iter().all(|k| !row.contains_key(k.get())));
     }
 

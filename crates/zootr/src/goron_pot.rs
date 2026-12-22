@@ -24,13 +24,15 @@ use ounce_formats::{Actor, Byml, BymlDoc, EventKind, Flowchart, Value};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 use zootr_hook::GORON_POT as NEW;
 
+use crate::actors;
+use crate::actors::Tables;
 use crate::checks::{Drop, ItemCheck};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites, string};
 use crate::gamedata::Op;
 use crate::known::{Name, actor, field, flag, flow, map, scene};
 use crate::progressive::Lines;
 use crate::settings::NewGame;
-use crate::standins::{self, StandIn, Tables};
+use crate::standins::{self, StandIn};
 use crate::{ammo, gifts, low, shows};
 
 /// The pot's placement, in child Goron City's static file.
@@ -304,8 +306,8 @@ fn name(event: &mut EventKind, to: &str) -> Result<()> {
 fn hold(romfs: &Romfs, builder: &mut ModBuilder, rise: f32) -> Result<()> {
     let pack = ActorPack::load(romfs, POT)?;
     let mut writer = pack.writer();
-    let path = standins::path_of(&pack, field::ACTOR_HOLDER_REF)?;
-    let old = standins::raw(&pack, &path)?;
+    let path = actors::path_of(&pack, field::ACTOR_HOLDER_REF)?;
+    let old = actors::raw(&pack, &path)?;
     let new = held(&old)?;
     for (path, old, new) in [(path, old, new), laid(&pack, rise)?] {
         builder.resize(&path, old.len(), new.len())?;
@@ -316,11 +318,11 @@ fn hold(romfs: &Romfs, builder: &mut ModBuilder, rise: f32) -> Result<()> {
 
 /// The pot's parameters file, laying a dropped prize `rise` over the
 /// piece's spot.
-fn laid(pack: &ActorPack, rise: f32) -> Result<standins::Edit> {
-    let table = standins::path_of(pack, field::GAME_PARAMETER_TABLE_REF)?;
-    let file = standins::component(&standins::resolved(pack, &table)?, PARAMETERS);
+fn laid(pack: &ActorPack, rise: f32) -> Result<actors::Edit> {
+    let table = actors::path_of(pack, field::GAME_PARAMETER_TABLE_REF)?;
+    let file = actors::component(&actors::resolved(pack, &table)?, PARAMETERS);
     let path = pack_path(&file.with_context(|| format!("{POT} has no {PARAMETERS}"))?);
-    let old = standins::raw(pack, &path)?;
+    let old = actors::raw(pack, &path)?;
     let mut doc = BymlDoc::parse(&old)?;
     let off = [("X", 0.0), ("Y", rise), ("Z", 0.0)].map(|(k, v)| (k.into(), Byml::Float(v)));
     (doc.root.as_mut_map()?).insert(LAID.into(), Byml::Map(off.into_iter().collect()));
@@ -336,7 +338,7 @@ fn held(old: &[u8]) -> Result<Vec<u8>> {
         .and_then(|s| s.get_mut(&**field::PRIZE_HEART_PIECE))
         .with_context(|| format!("{POT} has no {}", field::PRIZE_HEART_PIECE))?;
     slot.as_mut_map()?
-        .insert(ACTOR.into(), standins::pouch_actor(NEW));
+        .insert(ACTOR.into(), actors::pouch_actor(NEW));
     Ok(doc.to_binary())
 }
 
@@ -364,8 +366,8 @@ mod tests {
             return;
         };
         let pack = ActorPack::load(&romfs, POT).unwrap();
-        let path = standins::path_of(&pack, field::ACTOR_HOLDER_REF).unwrap();
-        let new = held(&standins::raw(&pack, &path).unwrap()).unwrap();
+        let path = actors::path_of(&pack, field::ACTOR_HOLDER_REF).unwrap();
+        let new = held(&actors::raw(&pack, &path).unwrap()).unwrap();
         let doc = BymlDoc::parse(&new).unwrap();
         let slot = &doc.root.as_map().unwrap()[&**field::ACTOR_HOLD_SETTINGS]
             .as_map()

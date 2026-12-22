@@ -20,13 +20,13 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, redraw, rename, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::{Tables, write_clone};
 use crate::checks::{self, GYAML};
 use crate::copies::lettered;
 use crate::copies::pointed_at;
 use crate::known::{Name, actor, field, texture};
 use crate::model::model_file;
 use crate::rsdb::Tags;
-use crate::standins::{Tables, write_clone};
 use paint::{Canvas, Mark, Upright};
 
 /// How a dealt breakable looks while it holds a check.

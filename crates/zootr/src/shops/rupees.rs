@@ -9,9 +9,9 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{BymlDoc, EventKind, Flowchart};
 use ounce_romfs::Romfs;
 
+use crate::actors::{POUCH_ACTOR_INFO, row_id};
 use crate::flows::{self, GAME_DATA, Rewrites, events, param, params_mut, string};
 use crate::known::{Name, field, flag, flow};
-use crate::standins::{POUCH_ACTOR_INFO, row_id};
 
 /// The query comparing a GameData String64 with its `Value`. Case 0 is equal.
 const COMPARE: (&Name, &Name) = (

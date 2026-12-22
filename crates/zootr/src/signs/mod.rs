@@ -136,7 +136,7 @@ fn read(romfs: &Romfs) -> Result<Vec<Sign>> {
                     Some(row) => String::clone(row),
                     None => {
                         let pack = ActorPack::load(romfs, name)?;
-                        let row = crate::standins::event_in(&pack, PARAM)?;
+                        let row = crate::actors::event_in(&pack, PARAM)?;
                         packs.insert(name.to_owned(), row.clone());
                         row
                     }

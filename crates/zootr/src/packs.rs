@@ -7,12 +7,12 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
+use crate::actors::Tables;
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::flows::{self, Rewrites, param, params_mut, params_of, string};
 use crate::known::{Name, actor, field, flow, item};
 use crate::rsdb;
 use crate::settings::Sizes;
-use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Count, Says};
 
 /// One kind of ammo.
@@ -312,9 +312,9 @@ pub(crate) fn named(ammo: &Ammo, n: i32, name: &str, one: Option<&str>) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ammo;
     use crate::settings::{NewGame, PACKS, Setting};
     use crate::shuffle::{Fixed, deal};
-    use crate::ammo;
     use ounce_formats::{Msbt, Part};
     use roead::sarc::Sarc;
 

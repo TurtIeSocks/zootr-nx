@@ -18,6 +18,7 @@ use zootr_hook::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_NOTICE, ARG_STEP_NAME, ARG_TAKE, DEV_EVENT,
 };
 
+use crate::actors::row_id;
 use crate::checks::str_field;
 use crate::events::Flows;
 use crate::flows::{self, Model, Rewrites, running, set, switch};
@@ -26,7 +27,6 @@ use crate::grant;
 use crate::known::{Name, field, flag, flow, scene};
 use crate::notice::Shows;
 use crate::rsdb;
-use crate::standins::row_id;
 use crate::starting;
 
 /// The flow with the quest's own progress event, to copy.

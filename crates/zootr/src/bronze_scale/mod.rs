@@ -8,12 +8,12 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::{COMPONENTS, TABLE, Tables, clone_pack, components, doc, write_clone};
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
 use crate::known::{Name, actor, field, hash, item, ours};
-use crate::standins::{COMPONENTS, TABLE, Tables, clone_pack, components, doc, write_clone};
 use crate::text::{CopyLine, Says};
 
 mod look;
@@ -190,8 +190,8 @@ pub fn text() -> CopyLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::path_of;
     use crate::copies::MADE;
-    use crate::standins::path_of;
 
     #[test]
     fn the_extracted_files_are_the_look() {

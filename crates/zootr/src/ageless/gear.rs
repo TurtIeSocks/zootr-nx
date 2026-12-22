@@ -11,9 +11,9 @@ use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use super::tunics;
+use crate::actors;
 use crate::colors::Colors;
 use crate::known::{Name, actor, field};
-use crate::standins;
 
 /// The child's packs that carry his base equipment user file: his own and
 /// the menu's model of him.
@@ -74,7 +74,7 @@ fn grouped(param: &[u8]) -> Result<Vec<u8>> {
 /// Give the pouch table's row of each of `boots` the adult's armor for a
 /// child too, so the D-pad's boots shortcut offers them to him. Returns how
 /// many rows changed.
-pub fn shortcut(tables: &mut standins::Tables, boots: &[&Name]) -> Result<usize> {
+pub fn shortcut(tables: &mut actors::Tables, boots: &[&Name]) -> Result<usize> {
     let changed = tables.edit_pouch(|row| {
         let text = |key: &Name| row.get(key.get()).and_then(|v| v.as_string().ok());
         let id = row
@@ -103,7 +103,7 @@ pub fn shortcut(tables: &mut standins::Tables, boots: &[&Name]) -> Result<usize>
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
-    tables: &mut standins::Tables,
+    tables: &mut actors::Tables,
     tunics: &[&Name],
     colors: &Colors,
 ) -> Result<()> {
@@ -111,7 +111,7 @@ pub fn write(
     let mut sizes = None;
     for name in PACKS {
         let pack = ActorPack::from_bytes(name, builder.read(&pack_file(name))?)?;
-        let old = standins::raw(&pack, &path)?;
+        let old = actors::raw(&pack, &path)?;
         let new = grouped(&old)?;
         sizes = Some((old.len(), new.len()));
         let mut writer = pack.writer();
@@ -137,15 +137,15 @@ mod tests {
         };
         let both = [item::HEAVY_BOOT, item::HOVER_BOOT];
         for (on, off) in [(both[0], both[1]), (both[1], both[0])] {
-            let mut tables = standins::Tables::load(&romfs).unwrap();
-            let vanilla = standins::row(&tables.pouch, off.get()).unwrap();
+            let mut tables = actors::Tables::load(&romfs).unwrap();
+            let vanilla = actors::row(&tables.pouch, off.get()).unwrap();
             assert_eq!(shortcut(&mut tables, &[on]).unwrap(), 1);
-            let row = standins::row(&tables.pouch, on.get()).unwrap();
+            let row = actors::row(&tables.pouch, on.get()).unwrap();
             assert_eq!(
                 row[field::CHILD_EQUIPMENT.get()],
                 row[field::ADULT_EQUIPMENT.get()]
             );
-            let other = standins::row(&tables.pouch, off.get()).unwrap();
+            let other = actors::row(&tables.pouch, off.get()).unwrap();
             assert_eq!(other, vanilla, "{off} stays as it was");
         }
     }
@@ -178,7 +178,7 @@ mod tests {
         let path = user_path();
         for name in PACKS {
             let pack = ActorPack::load(&romfs, name).unwrap();
-            let old = standins::raw(&pack, &path).unwrap();
+            let old = actors::raw(&pack, &path).unwrap();
             let (before, after) = (groups(&old), groups(&grouped(&old).unwrap()));
             assert_eq!(after[..before.len()], before[..], "{name} keeps its groups");
             let added = GROUPS.map(|(name, materials)| {
@@ -190,8 +190,8 @@ mod tests {
         let mine = ActorPack::load(&romfs, actor::PLAYER_CHILD).unwrap();
         let menu = ActorPack::load(&romfs, actor::POUCH_PLAYER_CHILD).unwrap();
         assert_eq!(
-            standins::raw(&mine, &path).unwrap(),
-            standins::raw(&menu, &path).unwrap(),
+            actors::raw(&mine, &path).unwrap(),
+            actors::raw(&menu, &path).unwrap(),
             "one RESTBL entry covers both copies"
         );
     }

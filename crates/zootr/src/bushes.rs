@@ -20,11 +20,12 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 
+use crate::actors::{actor_path, path_of, raw, with_ref};
 use crate::checks;
 use crate::gamedata::GameData;
 use crate::known::{actor, field};
 use crate::pickups::BUSHES;
-use crate::standins::{actor_path, chain, path_of, raw, with_ref};
+use crate::standins::chain;
 
 /// The key naming a param file's parent.
 const PARENT: &str = "$parent";
@@ -91,7 +92,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
         let param = BymlDoc::parse(&old)?;
         let edited = with_ref(param.root.as_map()?, field::DROP_REF.get(), &drop)?;
         let edited = with_ref(&edited, setting, &respawn)?;
-        let new = crate::standins::doc(edited, &param).to_binary();
+        let new = crate::actors::doc(edited, &param).to_binary();
         // A component costs the game more than its bytes: sized like
         // grass's param, which carries both.
         builder.resize_like(&at, old.len(), new.len(), &like, like_param.len())?;
@@ -205,7 +206,7 @@ mod tests {
         for bush in BUSHES.actors {
             let pack = ActorPack::load(&romfs, bush).unwrap();
             let param = pack.actor_param().unwrap().unwrap();
-            let refs = crate::standins::components(&param).unwrap();
+            let refs = crate::actors::components(&param).unwrap();
             assert!(!refs.contains_key(field::DROP_REF.get()), "{bush}");
         }
     }

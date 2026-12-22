@@ -10,13 +10,13 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 use roead::sarc::SarcWriter;
 use zootr_hook::traps::{END, EVENT, SENSOR};
 
-use crate::flows::{self, Rewrites, set, string};
-use crate::known::{Name, actor, field, flow, scene};
-use crate::rsdb::Events;
-use crate::standins::{
+use crate::actors::{
     COMPONENTS, Edit, Tables, actor_path, component, component_edited, components, doc, path_of,
     raw, reference, renamed, resolved,
 };
+use crate::flows::{self, Rewrites, set, string};
+use crate::known::{Name, actor, field, flow, scene};
+use crate::rsdb::Events;
 
 /// The sensor a trap's event makes is the Song of the Sun's, remade.
 const LIKE: &Name = actor::SONG_OF_THE_SUN_SENSOR_ACTOR;
@@ -478,9 +478,9 @@ fn shrunk(mut shape: BymlMap) -> Result<BymlMap> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::row;
     use crate::flows::running;
     use crate::game::dev_dump;
-    use crate::standins::row;
 
     #[test]
     fn one_event_makes_the_sensor_and_one_takes_it_away() {

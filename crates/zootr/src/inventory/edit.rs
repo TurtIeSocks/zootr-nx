@@ -13,11 +13,11 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::{GRID, Inventory, STAND_INS, Slot};
+use crate::actors::POUCH_ACTOR_INFO;
 use crate::known::{Name, actor, field};
 use crate::rsdb::ROW_ID;
 use crate::savefile::Edit;
 use crate::settings::NewGame;
-use crate::standins::POUCH_ACTOR_INFO;
 
 /// What a click on a cell asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

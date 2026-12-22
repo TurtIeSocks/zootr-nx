@@ -20,11 +20,11 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use super::display::Prop;
 use super::{Call, GIFTS, HAND_OVER, item_at};
+use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows;
 use crate::known::{Name, actor, flag, flow, item};
 use crate::settings::NewGame;
-use crate::standins::Tables;
 
 pub(super) const FLOW: &Name = flow::MINIGAME_FIND_OUT_CUCCO;
 /// The plain hand-over, and the first win's one call to it.

@@ -15,9 +15,11 @@ use anyhow::{Context, Result};
 use ounce_formats::BymlDoc;
 use ounce_romfs::ActorPack;
 
+use crate::actors;
+use crate::actors::{ANIMATION, MODEL};
 use crate::known::{Name, field, hash};
 use crate::notes;
-use crate::standins::{self, ANIMATION, MODEL, SPIN};
+use crate::standins::SPIN;
 use table::{MODELS, PLANKS, POSES};
 
 /// A turn's rows: the rows of `Rz · Ry · Rx` for Euler X, Y, Z.
@@ -170,10 +172,10 @@ pub fn rows(shown: &Shown) -> (Option<Kind>, bool) {
 
 /// The 8 corners of `item`'s `ActorInfo` model box.
 fn corners(actor: &BymlDoc, item: &str) -> Result<Vec<[f32; 3]>> {
-    let row = standins::row(actor, item)?;
+    let row = actors::row(actor, item)?;
     let corner = |key: &Name| -> Result<[f32; 3]> {
         let map = row.get(key.get()).context("no model box")?.as_map()?;
-        let axis = |a: &str| map.get(a).and_then(standins::float).unwrap_or(0.0);
+        let axis = |a: &str| map.get(a).and_then(actors::float).unwrap_or(0.0);
         Ok([axis("X"), axis("Y"), axis("Z")])
     };
     let (lo, hi) = (
@@ -199,13 +201,13 @@ pub fn shown(
 ) -> Result<Shown> {
     let names = |key: &Name| -> Result<bool> {
         let param = item.actor_param()?.context("no actor param")?;
-        Ok(standins::component(&param, key).is_some())
+        Ok(actors::component(&param, key).is_some())
     };
     let model = match notes::note(&item.name) {
         Some(medal) => format!("{medal}.{medal}"),
         None => {
             let pack = if names(MODEL)? { item } else { template };
-            let (project, model) = standins::model_file(pack)?
+            let (project, model) = actors::model_file(pack)?
                 .with_context(|| format!("{} shows no model", pack.name))?;
             match crate::key_tints::paint::measured_as(&model) {
                 Some(host) => format!("{host}.{host}"),
@@ -227,10 +229,10 @@ pub fn shown(
 /// The animation archives `pack`'s AnimationParam plays, in order. None
 /// when it has no AnimationParam.
 pub(crate) fn archives(pack: &ActorPack) -> Result<Vec<String>> {
-    let Ok(path) = standins::path_of(pack, ANIMATION) else {
+    let Ok(path) = actors::path_of(pack, ANIMATION) else {
         return Ok(Vec::new());
     };
-    let param = standins::resolved(pack, &path)?;
+    let param = actors::resolved(pack, &path)?;
     let Some(list) = param.get(field::ANIMATION_RESOURCES.get()) else {
         return Ok(Vec::new());
     };

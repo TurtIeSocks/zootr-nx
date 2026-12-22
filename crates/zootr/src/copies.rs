@@ -8,11 +8,11 @@ use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Credit;
 
-use crate::known::{Name, field};
-use crate::standins::{
+use crate::actors::{
     ANIMATION, MODEL, POUCH, POUCH_ACTOR, Tables, actor_path, clone_pack, doc, path_of,
     pouch_actor, raw, renamed, resolved, with_ref, write_clone,
 };
+use crate::known::{Name, actor, field, item};
 
 /// How every item actor the seed makes begins, the dump's prefix and ours.
 pub(crate) const MADE: &str = "Item_Rando_";
@@ -41,6 +41,37 @@ pub(crate) fn letter_of(name: &str, host: &str) -> Option<char> {
             (Some(n), Some(p)) if n == p => {}
             _ => return None,
         }
+    }
+}
+
+/// The items whose own actor has no get turn, each with the item whose
+/// get turns that its get copy is built on: the sword's the Kokiri
+/// Sword's, as the game's Kokiri Sword chest drops it, a quest item's the
+/// Agony Stone's.
+pub(crate) const UNTURNED: [(&Name, &Name); 10] = [
+    (actor::WEAPON_SWORD_MASTER, item::SWORD_KOKIRI),
+    (item::MEDAL_FOREST, item::AGONY_STONE),
+    (item::MEDAL_FIRE, item::AGONY_STONE),
+    (item::MEDAL_WATER, item::AGONY_STONE),
+    (item::MEDAL_SPIRIT, item::AGONY_STONE),
+    (item::MEDAL_SHADOW, item::AGONY_STONE),
+    (item::MEDAL_LIGHT, item::AGONY_STONE),
+    (item::STONE_FOREST, item::AGONY_STONE),
+    (item::STONE_FIRE, item::AGONY_STONE),
+    (item::STONE_WATER, item::AGONY_STONE),
+];
+/// The get copy of `item`: the Master Sword's is `Item_Rando_SwordMaster`.
+pub(crate) fn get_copy(item: &str) -> String {
+    let rest = item.split_once('_').map_or(item, |(_, rest)| rest);
+    format!("{MADE}{}", rest.replace('_', ""))
+}
+
+/// What a chest dealt `item` drops: its get copy when its own actor has no
+/// get turn, else the item.
+pub fn chest_drop(item: &str) -> String {
+    match UNTURNED.iter().any(|(u, _)| **u == *item) {
+        true => get_copy(item),
+        false => item.to_owned(),
     }
 }
 
@@ -354,7 +385,7 @@ pub(crate) fn write_preview(
 ) -> Result<()> {
     let template = ActorPack::load(romfs, like)?;
     let files = pointed_at(&template, name, model, model)?;
-    crate::standins::write_clone(builder, &template, name, files)?;
+    crate::actors::write_clone(builder, &template, name, files)?;
     tables.copy(name, like.get())?;
     tables.name_itself(name)?;
     tables.show(name, like.get(), model)

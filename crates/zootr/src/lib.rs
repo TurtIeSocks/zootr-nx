@@ -12,6 +12,7 @@ macro_rules! needs_names {
     };
 }
 
+pub mod actors;
 pub mod adult_jabu;
 mod ageless;
 pub mod ageless_items;

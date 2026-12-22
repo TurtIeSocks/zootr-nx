@@ -9,6 +9,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, Texture, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::Tables;
 use crate::colors::paint::{self, Color};
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::foreign::{Copied, STAND_IN};
@@ -16,7 +17,6 @@ use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
 use crate::known::{Name, hash, ours};
 use crate::settings::{NewGame, Setting};
-use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
 pub mod gate;
@@ -329,6 +329,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+    use crate::actors::MODEL;
     use crate::copies::MADE;
     use crate::game::dev_dump;
     use crate::known::is_ours;
@@ -336,7 +337,6 @@ mod tests {
     use crate::rules::vocab::{Beat, Item};
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::{At, Settings};
-    use crate::standins::MODEL;
     use crate::world::Era;
 
     /// A new game with each of `on` turned on.
@@ -519,8 +519,8 @@ mod tests {
         for (at, soul) in SOULS.iter().enumerate() {
             let pack = made_pack(&romfs, soul.name, &KeyModes::default()).unwrap();
             let pack = pack.unwrap_or_else(|| panic!("no pack for {}", soul.name));
-            let path = crate::standins::path_of(&pack, MODEL).unwrap();
-            let info = crate::standins::resolved(&pack, &path).unwrap();
+            let path = crate::actors::path_of(&pack, MODEL).unwrap();
+            let info = crate::actors::resolved(&pack, &path).unwrap();
             let shown = info.get(crate::known::field::FMDB_NAME.get()).unwrap();
             assert_eq!(
                 *shown.as_string().unwrap(),
