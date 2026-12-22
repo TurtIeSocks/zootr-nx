@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["app/src-tauri", "crates/nup-format", "crates/oot-api", "crates/oot-api-macros", "crates/oot-dump", "crates/ounce-formats", "crates/scratch", "crates/workspace-hack", "crates/zbic", "crates/zootr", "crates/zootr-cli", "crates/zootr-hook", "crates/zootr-logic", "crates/zootr-live", "crates/zootr-mcp"]
+members = ["app/src-tauri", "crates/nup-format", "crates/oot-api", "crates/oot-api-macros", "crates/oot-dump", "crates/ounce-formats", "crates/scratch", "crates/workspace-hack", "crates/zbic", "crates/zootr", "crates/zootr-cli", "crates/zootr-devtools", "crates/zootr-hook", "crates/zootr-logic", "crates/zootr-live", "crates/zootr-mcp"]
 
 [workspace.package]
 version = "0.38.0"
@@ -45,6 +45,7 @@ zbic = { path = "crates/zbic" }
 scratch = { path = "crates/scratch" }
 zootr = { path = "crates/zootr", features = ["specta"] }
 zootr-cli = { path = "crates/zootr-cli" }
+zootr-devtools = { path = "crates/zootr-devtools" }
 zootr-mcp = { path = "crates/zootr-mcp" }
 zootr-hook = { path = "crates/zootr-hook" }
 zootr-logic = { path = "crates/zootr-logic" }
@@ -94,6 +95,9 @@ opt-level = 1
 opt-level = 1
 
 [profile.dev.package.zootr-cli]
+opt-level = 1
+
+[profile.dev.package.zootr-devtools]
 opt-level = 1
 
 [profile.dev.package.zootr-live]

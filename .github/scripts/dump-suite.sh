@@ -132,10 +132,11 @@ everything=
 changed_zootr=()
 changed_zootr_live=()
 changed_cli=
-sources=(crates/zootr/src crates/zootr-live/src crates/zootr-cli/src)
+sources=(crates/zootr/src crates/zootr-live/src crates/zootr-devtools/src crates/zootr-cli/src)
 
 # place FILE: counts a source file's library and top module as changed.
-# Fails for a file that isn't one of the three's sources.
+# Fails for a file that isn't one of theirs. The developer commands count
+# as the command line, which runs them.
 place() {
   local top=${1#./}
   case $top in
@@ -150,7 +151,7 @@ place() {
       top=${top%%/*}
       changed_zootr_live+=("${top%.rs}")
       ;;
-    crates/zootr-cli/src/*) changed_cli=1 ;;
+    crates/zootr-devtools/src/* | crates/zootr-cli/src/*) changed_cli=1 ;;
     *) return 1 ;;
   esac
 }
@@ -356,7 +357,7 @@ compgen -G 'crates/zootr/tests/*.rs' > /dev/null && integration=(--test '*')
 # library's is the one named for it.
 case $shard in
   zootr) targets=(-p zootr --lib "${integration[@]}") ;;
-  live) targets=(-p zootr-live -p zootr-cli --lib --bins) ;;
+  live) targets=(-p zootr-live -p zootr-devtools -p zootr-cli --lib --bins) ;;
 esac
 if [ -z "$run_zootr$run_zootr_live$run_cli" ]; then
   echo "nothing a test of this shard reads changed"
@@ -461,7 +462,7 @@ small() {
   keep "$out"
 }
 if [ -n "$run_cli" ]; then
-  small -p zootr-cli --lib --bins
+  small -p zootr-devtools -p zootr-cli --lib --bins
 fi
 if [ -n "$run_zootr" ] && [ ${#integration[@]} -gt 0 ]; then
   small -p zootr "${integration[@]}"

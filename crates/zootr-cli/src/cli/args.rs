@@ -13,7 +13,6 @@ use crate::vision::{Api, Effort};
 use crate::{generate, presets};
 
 pub(super) use super::new_game::NewGame;
-pub(crate) use super::new_game::{favorite, setting};
 
 #[derive(Parser)]
 #[command(
@@ -242,7 +241,7 @@ pub(super) enum Command {
     },
     /// Quick questions about the game's data, for research.
     #[command(subcommand)]
-    Probe(crate::probe::Probe),
+    Probe(zootr_devtools::probe::Probe),
     /// Archipelago: the data the `znx` world loads.
     #[command(subcommand)]
     Ap(ApCommand),

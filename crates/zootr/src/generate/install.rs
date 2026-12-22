@@ -664,6 +664,7 @@ mod tests {
         for dir in [
             "crates/zootr/src",
             "crates/zootr-cli/src",
+            "crates/zootr-devtools/src",
             "crates/zootr-live/src",
             "app/src-tauri/src",
         ] {

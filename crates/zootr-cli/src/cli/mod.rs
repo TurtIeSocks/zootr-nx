@@ -237,7 +237,7 @@ pub fn run() -> Result<()> {
         },
         Command::Probe(probe) => {
             let (romfs, path) = dump()?;
-            crate::probe::run(&romfs, &path, probe)
+            zootr_devtools::probe::run(&romfs, &path, probe)
         }
         Command::Selftest => selftest(&romfs()?),
         Command::SetDrop {
