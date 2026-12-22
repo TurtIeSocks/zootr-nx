@@ -46,19 +46,23 @@ pub enum Cap {
     Bag(String),
 }
 
-/// What the pouch table says about counts: each bag's group and the cap it
-/// gives, where each counted item's cap comes from, and the groups whose
-/// first ammo brings their smallest bag (`IsAbleToGetBagIfGet`), by group,
-/// whether a new game waits for that first ammo, whether it lacks its
-/// Kokiri Wallet, what else it holds, and what the seed lacks.
+/// What the pouch table says about counts, and what a seed changes of it.
 #[derive(Clone, Debug, Default)]
 pub struct Pouch {
+    /// Each bag's group and the cap it gives.
     bags: HashMap<String, (String, i32)>,
+    /// Where each counted item's cap comes from.
     caps: HashMap<String, Cap>,
+    /// The smallest bag of each group whose first ammo brings it
+    /// (`IsAbleToGetBagIfGet`), by group.
     brings: HashMap<String, String>,
+    /// Whether a new game waits for that first ammo.
     waits: bool,
+    /// Whether a new game lacks its Kokiri Wallet.
     no_wallet: bool,
+    /// What else a new game holds.
     holds: Vec<&'static Name>,
+    /// What the seed lacks.
     lacks: Vec<&'static Name>,
 }
 
@@ -121,7 +125,7 @@ impl Pouch {
         self.caps
             .insert(actor.to_owned(), Cap::Bag(group.to_owned()));
         for &(bag, like) in bags {
-            let cap = self.bags.get(like.get()).map_or(0, |b| b.1);
+            let cap = self.bag_cap(like.get()).unwrap_or(0);
             self.bags.insert(bag.to_owned(), (group.to_owned(), cap));
         }
     }
@@ -241,14 +245,11 @@ impl Pouch {
     pub fn room(&self, actor: &str, held: &[&str]) -> Option<i32> {
         match self.caps.get(actor)? {
             Cap::Fixed(n) => Some(*n),
-            Cap::Bag(group) => Some(
-                (held.iter())
-                    .filter_map(|b| self.bags.get(*b))
-                    .filter(|(g, _)| g == group)
-                    .map(|b| b.1)
-                    .max()
-                    .unwrap_or(0),
-            ),
+            Cap::Bag(group) => {
+                let bags = held.iter().filter_map(|b| self.bag(b));
+                let caps = bags.filter(|(g, _)| g == group).map(|(_, cap)| cap);
+                Some(caps.max().unwrap_or(0))
+            }
         }
     }
 
@@ -273,15 +274,14 @@ impl Pouch {
     /// The cap the bag `save` names for `group` gives: 0 with none.
     pub fn group_cap(&self, group: &str, save: &impl Texts) -> i32 {
         Self::bag_in(save, group)
-            .and_then(|bag| self.bags.get(bag.as_ref()))
-            .map_or(0, |b| b.1)
+            .and_then(|bag| self.bag_cap(&bag))
+            .unwrap_or(0)
     }
 
     /// The cap of the group `bag` belongs to, as `save` stands: what the
     /// wallet allows, given any wallet.
     pub fn cap_of_bag(&self, bag: &str, save: &impl Texts) -> Option<i32> {
-        let (group, _) = self.bags.get(bag)?;
-        Some(self.group_cap(group, save))
+        Some(self.group_cap(self.group(bag)?, save))
     }
 
     /// What getting the bags in `held` fills `ammo` to: a bag bigger than
@@ -290,17 +290,9 @@ impl Pouch {
         let Some(Cap::Bag(group)) = self.caps.get(ammo) else {
             return 0;
         };
-        let caps = |bags: Vec<&(String, i32)>| -> Vec<i32> {
-            (bags.into_iter())
-                .filter(|(g, _)| g == group)
-                .map(|b| b.1)
-                .collect()
-        };
-        let first = caps(self.bags.values().collect()).into_iter().min();
-        let held = caps(held.iter().filter_map(|b| self.bags.get(*b)).collect());
-        (held.into_iter())
-            .filter(|&c| Some(c) > first)
-            .max()
+        let first = self.smallest(group).map_or(0, |(_, cap)| cap);
+        (self.room(ammo, held))
+            .filter(|&room| room > first)
             .unwrap_or(0)
     }
 
@@ -360,7 +352,7 @@ mod tests {
             return;
         };
         let pouch = Pouch::load(&romfs).unwrap();
-        let bag = |a: &Name| pouch.bags.get(a.get()).map(|b| b.1);
+        let bag = |a: &Name| pouch.bag_cap(a.get());
         assert_eq!(
             [
                 item::BOMB_BAG_SMALL,
@@ -370,19 +362,11 @@ mod tests {
             .map(bag),
             [Some(20), Some(30), Some(40)]
         );
-        assert_eq!(
-            pouch.caps.get(item::TOKEN_GOLD.get()),
-            Some(&Cap::Fixed(100))
-        );
-        assert_eq!(
-            pouch.caps.get(item::SCRUB_BUSINESS_SEED.get()),
-            Some(&Cap::Fixed(30))
-        );
-        let bomb_group = &pouch.bags[item::BOMB_BAG_SMALL.get()].0;
-        assert_eq!(
-            pouch.caps.get(item::BOMB.get()),
-            Some(&Cap::Bag(bomb_group.clone()))
-        );
-        assert!(pouch.bags.contains_key(item::WALLET_LARGE.get()));
+        let from = |a: &Name| pouch.cap_from(a.get());
+        assert_eq!(from(item::TOKEN_GOLD), Some(&Cap::Fixed(100)));
+        assert_eq!(from(item::SCRUB_BUSINESS_SEED), Some(&Cap::Fixed(30)));
+        let bombs = pouch.group(item::BOMB_BAG_SMALL.get()).unwrap();
+        assert_eq!(from(item::BOMB), Some(&Cap::Bag(bombs.to_owned())));
+        assert!(bag(item::WALLET_LARGE).is_some());
     }
 }

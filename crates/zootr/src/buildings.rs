@@ -1,11 +1,10 @@
 //! The overworld's lockable buildings (locked overworld doors spec): each
 //! one's key, its doors by placement, and the rule word that asks for it.
 
-use crate::known::ours;
 use oot_api::{Holds, Placement};
 
 use crate::checks::copy_hash;
-use crate::known::{Name, hash};
+use crate::known::{Name, hash, ours};
 use crate::vocab::Item;
 
 /// What a door the game keeps shut asks.
@@ -333,16 +332,16 @@ pub(crate) const NAMES: [&str; COUNT] = {
     names
 };
 
-/// The house in the child's village, the adult's and the burned one.
+/// Impa's house in the child's village, the adult's and the burned one.
 pub(crate) const HOUSES: [Placement; 3] = [
     Placement::KakImpasHouseChild,
     Placement::KakImpasHouseAdult,
     Placement::KakImpasHouseBurned,
 ];
 
-/// The doors in the front of each house in [`HOUSES`], by hash.
-pub(crate) const ADDED: [u64; 6] = {
-    let mut added = [0; 6];
+/// The two doors our edits hang in the front of each of [`HOUSES`], by hash.
+pub(crate) const ADDED: [u64; HOUSES.len() * 2] = {
+    let mut added = [0; HOUSES.len() * 2];
     let mut i = 0;
     while i < added.len() {
         added[i] = copy_hash(HOUSES[i / 2].hash(), 1 + i % 2);
