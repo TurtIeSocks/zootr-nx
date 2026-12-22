@@ -438,7 +438,7 @@ pub enum Probe {
         area: Option<String>,
         /// A setting by id, as `shuffle` takes it, e.g. `freestanding=true`.
         /// Repeatable.
-        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::settings::setting)]
         settings: Vec<(String, serde_json::Value)>,
         /// Only the checks logic has but no item or flag reaches at either
         /// age: its odd cases, from a wrong-age rule to a plain `never`.
@@ -454,7 +454,7 @@ pub enum Probe {
         #[arg(long, default_value_t = 200, value_parser = clap::value_parser!(u32).range(1..))]
         rolls: u32,
         /// A setting by id, as `shuffle` takes it. Repeatable.
-        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::settings::setting)]
         settings: Vec<(String, serde_json::Value)>,
         /// For the first layout logic can't beat: each item logic asks
         /// for that sits at a check it never reaches, holding every item.
@@ -479,10 +479,10 @@ pub enum Probe {
         #[arg(long, default_value_t = 8)]
         seeds: u64,
         /// Start from a favorite's settings, as `shuffle` does.
-        #[arg(long, value_name = "NAME", value_parser = crate::cli::args::favorite)]
+        #[arg(long, value_name = "NAME", value_parser = crate::settings::favorite)]
         favorite: Option<crate::settings::Settings>,
         /// A setting by id, as `shuffle` takes it. Repeatable.
-        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::settings::setting)]
         settings: Vec<(String, serde_json::Value)>,
     },
     /// How many of `seeds` seeds logic fills within its tries, and the
@@ -496,10 +496,10 @@ pub enum Probe {
         /// Start from a favorite's settings, as `shuffle` does
         /// (`randomizer` for a dungeon PR's table), then lay each
         /// `--setting` over it.
-        #[arg(long, value_name = "NAME", value_parser = crate::cli::args::favorite)]
+        #[arg(long, value_name = "NAME", value_parser = crate::settings::favorite)]
         favorite: Option<crate::settings::Settings>,
         /// A setting by id, as `shuffle` takes it. Repeatable.
-        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::settings::setting)]
         settings: Vec<(String, serde_json::Value)>,
     },
     /// What the app's Plando page offers with a favorite's settings and
@@ -508,10 +508,10 @@ pub enum Probe {
     /// (`check`, hash, area, place, vanilla item, the setting that deals
     /// it when these don't).
     Plando {
-        #[arg(long, value_name = "NAME", value_parser = crate::cli::args::favorite)]
+        #[arg(long, value_name = "NAME", value_parser = crate::settings::favorite)]
         favorite: Option<crate::settings::Settings>,
         /// A setting by id, as `shuffle` takes it. Repeatable.
-        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::settings::setting)]
         settings: Vec<(String, serde_json::Value)>,
     },
     /// The check ledger as JSON: every check with every shuffle on, dealt
@@ -570,10 +570,10 @@ pub enum Probe {
         #[arg(long, default_value_t = 3, value_parser = clap::value_parser!(u64).range(1..))]
         seeds: u64,
         /// Start from a favorite's settings, as `shuffle` does.
-        #[arg(long, value_name = "NAME", value_parser = crate::cli::args::favorite)]
+        #[arg(long, value_name = "NAME", value_parser = crate::settings::favorite)]
         favorite: Option<crate::settings::Settings>,
         /// A setting by id, as `shuffle` takes it. Repeatable.
-        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::settings::setting)]
         settings: Vec<(String, serde_json::Value)>,
     },
     /// What an entrance hint could say of each shuffled way: the two areas

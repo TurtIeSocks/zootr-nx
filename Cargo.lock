@@ -7268,9 +7268,26 @@ dependencies = [
  "clap",
  "jiff 0.2.42",
  "memchr",
- "nup-format",
  "oot-api",
  "oot-dump",
+ "ounce-formats",
+ "scratch",
+ "serde",
+ "serde_json",
+ "workspace-hack",
+ "zootr",
+ "zootr-devtools",
+ "zootr-live",
+]
+
+[[package]]
+name = "zootr-devtools"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "nup-format",
+ "oot-api",
  "ounce-formats",
  "roead",
  "scratch",

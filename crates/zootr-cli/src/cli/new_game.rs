@@ -2,10 +2,9 @@
 //! one: the library's, by the names the commands here call them.
 
 pub(super) use crate::settings::Asked as NewGame;
-pub(crate) use crate::settings::{favorite, setting};
 
 #[cfg(test)]
-use crate::settings::Settings;
+use crate::settings::{Settings, setting};
 #[cfg(test)]
 use crate::{presets, settings};
 

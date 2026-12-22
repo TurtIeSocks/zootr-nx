@@ -1,4 +1,4 @@
-//! The `zootr` command line: its arguments, its commands and `probe`.
+//! The `zootr` command line: its arguments and its commands.
 
 // Every module of the library at the name the code here already calls it
 // by, so a file that moves up from the library needs no edit.
@@ -16,4 +16,3 @@ use zootr_live::{ap, map};
 extern crate zootr;
 
 pub mod cli;
-pub mod probe;
