@@ -36,11 +36,6 @@ pub(crate) static LOOK: Look = Look {
 };
 const BRASS: Color = [200, 150, 70];
 
-/// The flag that says Link holds the key `actor`.
-pub fn flag(actor: &str) -> String {
-    format!("{}.{actor}", gamedata::IS_GET)
-}
-
 /// Whether `new_game` locks the doors.
 pub fn locked(new_game: &NewGame) -> bool {
     new_game.on.has(Setting::LockOverworldDoors)

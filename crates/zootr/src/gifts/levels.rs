@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::flows::Model;
-use crate::gamedata::IS_GET;
+use crate::gamedata::got_flag;
 use crate::known::Name;
 use crate::progressive::Lines;
 use crate::{ammo, low};
@@ -23,7 +23,7 @@ impl Asks {
     /// The question whether Link owns `pouch`. Case 0 is yes.
     fn about(&self, pouch: &str) -> Result<(&Model, Params)> {
         let (model, key, name) = match low::is_supply(pouch) {
-            true => (&self.bool, GAME_DATA.get(), format!("{IS_GET}.{pouch}")),
+            true => (&self.bool, GAME_DATA.get(), got_flag(pouch)),
             false => (&self.pouch, ACTOR, pouch.to_owned()),
         };
         let mut params = model.params.clone();

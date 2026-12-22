@@ -4,6 +4,7 @@
 //! his scene again, and Link plays Epona's Song at the windmill for nothing.
 
 use super::*;
+use crate::gamedata::got_flag;
 use crate::settings::{Setting, Words};
 
 /// The man in the windmill, whose own flow starts his song's scene.
@@ -30,7 +31,7 @@ pub(super) fn teach(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Resul
 /// seed dealt there. His talk keeps asking for the song, which is what it's
 /// for.
 fn until_taught(flow: &mut Flowchart, scene: &str, song: &str) -> Result<()> {
-    let asked = format!("{IS_GET}{song}");
+    let asked = got_flag(song);
     let (plays, sets) = scene_marks(flow, scene);
     ensure!(
         !plays.is_empty() || !sets.is_empty(),
@@ -134,7 +135,7 @@ mod tests {
             return;
         };
         let mut flow = flows::load(&romfs, MAN).unwrap().unwrap();
-        let song = format!("{IS_GET}{}", item::MELODY_STORM_SONG);
+        let song = got_flag(item::MELODY_STORM_SONG);
         assert_eq!(asks(&flow, &song).len(), 4);
         until_taught(&mut flow, scene::MELODY_GET_STORM, item::MELODY_STORM_SONG).unwrap();
         let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();

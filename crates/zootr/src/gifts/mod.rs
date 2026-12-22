@@ -109,9 +109,6 @@ const REWARD: &Name = flow::GET_POUCH_CONTENT_BY_ACTOR_NAME;
 /// The param a pouch call names its item by.
 const NAME: &Name = flag::ACTOR_NAME;
 
-/// What a Bool about an item's name starts with.
-const IS_GET: &str = "IsGet.";
-
 /// The song lesson, which needs an ocarina.
 const LESSON: &Name = scene::SY_OCARINA;
 

@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::flows::Model;
+use crate::gamedata::got_flag;
 use crate::settings::{At, Setting};
 
 /// Either ocarina will do for a lesson.
@@ -72,7 +73,7 @@ fn untaught(flow: &mut Flowchart, song: &Name) -> Result<()> {
     for at in steps(flow)? {
         flow.events[at as usize].kind = without(flow, at)?;
     }
-    let got = format!("{IS_GET}{song}");
+    let got = got_flag(song);
     let marks: Vec<u16> = (flows::events(flow, SET_BOOL).into_iter())
         .filter(|(_, p)| param(p, GAME_DATA) == Some(got.as_str()))
         .map(|(at, _)| at)
@@ -183,7 +184,7 @@ mod tests {
             // Props and effects keep its name: nothing hands it over, shows
             // it as got or marks it so.
             let gives = (text.lines())
-                .filter(|l| l.contains(&format!("\"{}\"", song.item)) || l.contains(IS_GET))
+                .filter(|l| l.contains(&format!("\"{}\"", song.item)) || l.contains("IsGet."))
                 .find(|l| {
                     ["PouchContent", "SetGameDataBool"]
                         .iter()

@@ -6,9 +6,9 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
-use super::flag;
 use crate::buildings::{BUILDINGS, Building};
 use crate::flows::{self, Bools, Model, Rewrites, set, string};
+use crate::gamedata::got_flag;
 use crate::known::{Name, actor, field, flow, scene};
 use crate::return_start::Models;
 use crate::text::{Copies, CopyLine, Says};
@@ -166,7 +166,7 @@ fn keyed(flow: &mut Flowchart, item: Item, hour: u16, talk: &Model) -> Result<u1
         *next = Some(says);
     }
     let refuses = flow.push(stand);
-    Bools::load(flow)?.ask(flow, string(&flag(building.actor)), hour, refuses)
+    Bools::load(flow)?.ask(flow, string(&got_flag(building.actor)), hour, refuses)
 }
 
 #[cfg(test)]
@@ -194,7 +194,7 @@ mod tests {
             let asks = |at: u16, key: Item| {
                 let building = BUILDINGS.iter().find(|b| b.item == key).unwrap();
                 let held = format!("{:?}", flows::params_of(&after.events[at as usize].kind));
-                assert!(held.contains(&flag(building.actor)), "{name}");
+                assert!(held.contains(&got_flag(building.actor)), "{name}");
                 let [(0, yes), (1, no)] = cases(at)[..] else {
                     panic!("{name} has other answers");
                 };

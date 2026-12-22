@@ -10,8 +10,9 @@ use oot_api::Placement;
 use ounce_formats::{Flowchart, Link};
 use ounce_romfs::Romfs;
 
-use super::{SOULS, Soul, flag};
+use super::{SOULS, Soul};
 use crate::flows::{self, Bools, Rewrites};
+use crate::gamedata::got_flag;
 use crate::known::{Name, field, flow};
 use crate::settings::NewGame;
 
@@ -50,7 +51,7 @@ fn waiting(
 pub fn fields(new_game: &NewGame) -> Vec<String> {
     waiting(new_game)
         .flat_map(|(soul, hashes)| {
-            let owned = flag(soul.name);
+            let owned = got_flag(soul.name);
             hashes
                 .iter()
                 .map(move |h| format!("{}.Presence.{}={owned}", h.hash(), field::FLAG_NAME))
@@ -89,7 +90,7 @@ pub fn doors(romfs: &Romfs, rewrites: &mut Rewrites, new_game: &NewGame) -> Resu
     let water = flows::current(romfs, rewrites, flow::GET_STONE_OF_WATER.get())?;
     let bools = Bools::load(&water)?;
     for (at, name, door) in on {
-        let soul = flag(SOULS[*at].name);
+        let soul = got_flag(SOULS[*at].name);
         flows::edit(romfs, rewrites, name.get(), |f| {
             asks_first(f, &bools, door, &soul)
         })?;
@@ -142,7 +143,7 @@ mod tests {
             "{}.Presence.{}={}",
             Placement::Gohma.hash(),
             field::FLAG_NAME,
-            flag(SOULS[0].name)
+            got_flag(SOULS[0].name)
         );
         assert!(bosses.contains(&gohma), "{bosses:?}");
         assert!(!bosses.iter().any(|f| f.ends_with(SOULS[GANON].name)));
@@ -184,7 +185,7 @@ mod tests {
             let (_, start) = entry(&before, door).unwrap();
             let (_, ask) = entry(&after, door).unwrap();
             let (asked_for, answers) = asked(&after, ask);
-            assert_eq!(asked_for, flag(SOULS[at].name), "{door}");
+            assert_eq!(asked_for, got_flag(SOULS[at].name), "{door}");
             assert_eq!(answers[0], (0, start), "{door}: owned runs as it did");
             let EventKind::Action { next, .. } = after.events[answers[1].1 as usize].kind else {
                 panic!("{door}: not owned is no call");

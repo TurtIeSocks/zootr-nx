@@ -479,6 +479,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
+    use crate::gamedata::got_key;
     use crate::known::field;
     use ounce_formats::BymlDoc;
 
@@ -642,7 +643,7 @@ mod tests {
         let theirs = members(&mut doc.root, like);
         let ours = members(&mut doc.root, &name);
         assert_eq!(theirs.len(), ours.len());
-        assert!(ours.contains(&murmur3(format!("{IS_GET}.{name}").as_bytes())));
+        assert!(ours.contains(&got_key(name)));
         let bools = table(&mut doc.root, "Bool").unwrap();
         assert!(ours.iter().all(|v| bools.iter().any(|b| has_hash(b, *v))));
     }

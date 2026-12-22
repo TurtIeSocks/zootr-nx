@@ -9,7 +9,7 @@ use serde::Serialize;
 use super::grid::{Effect, ITEMS, ItemKind};
 use crate::dev::Dev;
 use crate::gamedata;
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, got_flag};
 use crate::pouch::Pouch;
 use crate::progressive;
 use crate::sweep::watch::Watch;
@@ -70,7 +70,7 @@ impl Checks {
                 }
                 Effect::Level => (progressive::line(&item).into_iter().flatten())
                     .filter(|(_, pouch)| gamedata::has_flag(gd, pouch.get()))
-                    .map(|(_, pouch)| live::hash(&format!("IsGet.{pouch}")))
+                    .map(|(_, pouch)| live::hash(&got_flag(pouch)))
                     .collect::<Result<_>>()?,
             };
             anyhow::ensure!(!hashes.is_empty(), "nothing reads its {}", effect.name());

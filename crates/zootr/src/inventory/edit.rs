@@ -288,6 +288,7 @@ mod tests {
     use ounce_formats::{Save, murmur3};
 
     use super::*;
+    use crate::gamedata::got_flag;
     use crate::known::item;
     use crate::pouch::fake as pouch;
     use crate::settings::{Bombchus, Settings};
@@ -626,7 +627,7 @@ mod tests {
         };
         let randomizer = crate::settings::favorites::randomizer();
         let mut new_game = NewGame::from_settings(&randomizer, &[]).unwrap();
-        let nuts = format!("IsGet.{}=true", crate::known::item::DEKU_NUT);
+        let nuts = format!("{}=true", got_flag(crate::known::item::DEKU_NUT));
         assert!(!new_game.defaults.contains(&nuts));
         let pouch = seeded(Pouch::load(&romfs).unwrap(), &new_game);
         new_game.settle_start(&pouch);

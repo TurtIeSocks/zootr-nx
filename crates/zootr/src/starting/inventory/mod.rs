@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ammo::BOMBCHU_BAGS;
 use crate::buildings::{self, BUILDINGS};
-use crate::gamedata::{LIFE, MAX_LIFE, RUPEES};
+use crate::gamedata::{LIFE, MAX_LIFE, RUPEES, got_flag};
 use crate::grid::{self, Held, Section};
 use crate::known::{Name, actor, flag, item};
 use crate::pouch::Pouch;
@@ -430,7 +430,7 @@ impl Start {
     pub(crate) fn bagged(&self) -> impl Iterator<Item = String> + '_ {
         (BAGGED.iter())
             .filter(|(_, bags)| bags.iter().any(|b| self.in_slot(b) > 0))
-            .map(|(ammo, _)| format!("IsGet.{ammo}=true"))
+            .map(|(ammo, _)| format!("{}=true", got_flag(ammo)))
     }
 
     /// The Status edits the panel's save takes: its hearts past a new
@@ -875,7 +875,7 @@ mod tests {
 
     #[test]
     fn a_starting_nut_or_stick_bag_marks_its_ammo_got() {
-        let got = |a: &Name| format!("IsGet.{a}=true");
+        let got = |a: &Name| format!("{}=true", got_flag(a));
         assert!(
             Start::counted(&[(Item::NutBag, 1)])
                 .defaults()

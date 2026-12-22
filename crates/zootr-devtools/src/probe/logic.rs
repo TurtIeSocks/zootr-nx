@@ -10,7 +10,7 @@ use ounce_romfs::{Romfs, files_with_suffix};
 use super::filter::{Filter, hits};
 use super::show;
 use crate::checks::{banc_files, load_banc, str_field};
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, got_key};
 use crate::known::field;
 use crate::settings::{DungeonEntrances, Setting, Settings};
 use crate::tools::Tools;
@@ -171,10 +171,7 @@ pub(super) fn pouch(romfs: &Romfs, slot: &str, all: bool) -> Result<()> {
             .get(&actor)
             .cloned()
             .unwrap_or_else(|| format!("#{actor:08x}"));
-        let (num, got) = (
-            value(stock) as i32,
-            value(murmur3(format!("IsGet.{name}").as_bytes())),
-        );
+        let (num, got) = (value(stock) as i32, value(got_key(&name)));
         if all || num != 0 || got != 0 {
             println!("{num:>5} {} {name}", if got != 0 { "got" } else { "   " });
         }

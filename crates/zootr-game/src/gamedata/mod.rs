@@ -6,6 +6,7 @@
 //! map swap names a BoolExp, and the BoolExp reads quest step enums.
 
 use std::collections::{HashMap, HashSet};
+use std::fmt::Display;
 use std::sync::RwLock;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -627,9 +628,19 @@ pub fn stock(gd: &GameData, actor: &str) -> Result<Option<u32>> {
     Ok((stock_keys(gd)?.into_iter()).find_map(|(a, s)| (a == hash).then_some(s)))
 }
 
-/// The hash of `actor`'s `IsGet`, which says Link has had one.
-pub fn got_key(actor: &str) -> u32 {
-    murmur3(format!("{IS_GET}.{actor}").as_bytes())
+/// The name of `item`'s `IsGet`, which says Link has had one.
+pub fn got_flag(item: impl Display) -> String {
+    format!("{IS_GET}.{item}")
+}
+
+/// The hash of `item`'s [`got_flag`].
+pub fn got_key(item: impl Display) -> u32 {
+    murmur3(got_flag(item).as_bytes())
+}
+
+/// The item whose [`got_flag`] `name` is, `None` for any other entry.
+pub fn got_item(name: &str) -> Option<&str> {
+    name.strip_prefix(IS_GET)?.strip_prefix('.')
 }
 
 /// Whether the game has an `IsGet` flag for `actor`.
@@ -642,7 +653,7 @@ pub fn has_flag(gd: &GameData, actor: &str) -> bool {
 #[cfg(any(test, feature = "fixture"))]
 pub fn givable(gd: GameData, items: &[&str]) -> GameData {
     let pouched = gd.with_struct(POUCH, &[]);
-    (items.iter()).fold(pouched, |gd, item| gd.with_bool(&format!("IsGet.{item}")))
+    (items.iter()).fold(pouched, |gd, item| gd.with_bool(&got_flag(item)))
 }
 
 #[cfg(test)]

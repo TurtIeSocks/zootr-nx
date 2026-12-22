@@ -10,7 +10,7 @@ use oot_api::{
 };
 use ounce_formats::Byml;
 
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, got_flag};
 use crate::known::{field, flag};
 use crate::savefile;
 use crate::settings::{Place, Setting, Words, place};
@@ -341,7 +341,7 @@ pub fn expand(presets: &[Setting], edits: &[String]) -> Vec<String> {
 /// The label of a preset in `on` that hands a new game `item` or marks
 /// it held.
 pub fn holding(on: &Words, item: &str) -> Option<&'static str> {
-    let held = format!("IsGet.{item}=true");
+    let held = format!("{}=true", got_flag(item));
     (PRESETS.iter())
         .filter(|p| on.contains(p.name.word()))
         .find(|p| Start::of(p.give).owned().contains(&item) || (p.edits)().contains(&held))

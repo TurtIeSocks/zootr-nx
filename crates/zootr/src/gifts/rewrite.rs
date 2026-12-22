@@ -2,6 +2,7 @@
 //! a bag or quiver the giver asks about, and the waits and gates in his way.
 
 use super::*;
+use crate::gamedata::got_item;
 
 /// Answer every `ELAPSED` query in `flow` as over, so nothing waits.
 pub(super) fn waited(flow: &mut Flowchart) -> Result<()> {
@@ -355,7 +356,7 @@ pub(super) fn asked(flow: &Flowchart, ask: &str, call: u16) -> Vec<u16> {
                 [ACTOR, field::GAME_DATA_NAME]
                     .iter()
                     .filter_map(|k| param(params, k))
-                    .any(|n| n.strip_prefix(IS_GET).unwrap_or(n).starts_with(ask))
+                    .any(|n| got_item(n).unwrap_or(n).starts_with(ask))
                     && flows::reachable_from(flow, Some(*i)).contains(&call)
             }
             _ => false,

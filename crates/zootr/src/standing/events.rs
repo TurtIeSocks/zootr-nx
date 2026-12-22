@@ -229,7 +229,7 @@ mod tests {
         };
         let (held, got) = (
             s.keys.iter().find(|(a, _)| *a == bean()).unwrap().1,
-            got_key(&bean()),
+            got_key(bean()),
         );
         assert_ne!(held, got, "the pouch counts beans");
         let (word, planted) = soil(&s, LW_LEDGE);
@@ -277,7 +277,7 @@ mod tests {
         let Some(mut s) = standing(&Settings::new(), &[]) else {
             return;
         };
-        but_beans(&mut s, &[got_key(&bean())]);
+        but_beans(&mut s, &[got_key(bean())]);
         assert_ne!(s.status(LW_LEDGE, false), CheckStatus::InLogic);
         assert!(s.change(&Change {
             hash: soil(&s, LW_LEDGE).1,
@@ -302,7 +302,7 @@ mod tests {
         };
         but_beans(&mut s, &[]);
         assert_ne!(s.status(LW_LEDGE, false), CheckStatus::InLogic);
-        but_beans(&mut s, &[got_key(&bean())]);
+        but_beans(&mut s, &[got_key(bean())]);
         assert_eq!(s.status(LW_LEDGE, false), CheckStatus::InLogic);
     }
 }

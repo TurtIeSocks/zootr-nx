@@ -13,6 +13,7 @@ use crate::cutscenes::{self, Cutscene, TRANSITION};
 use crate::events::Flows;
 use crate::events::{PLAYER_WARP, lasting};
 use crate::flows::{self, ACTOR, GRANT, param};
+use crate::gamedata::got_item;
 use crate::known::{Name, flag, flow, scene};
 use crate::{arrivals, fountain, gifts};
 
@@ -199,7 +200,7 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&str], e: u16) -> Fx {
             } else if is_copied(action) {
                 // The grant sets its own `IsGet` flag.
                 let got = param(params, flows::GAME_DATA)
-                    .and_then(|n| n.strip_prefix("IsGet."))
+                    .and_then(got_item)
                     .is_some_and(|i| items.contains(&i));
                 if got {
                     Fx::Nothing

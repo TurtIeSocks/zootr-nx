@@ -21,7 +21,7 @@ use ounce_formats::murmur3;
 use serde::Serialize;
 use zootr_logic::lang::{self, Tree};
 
-use crate::gamedata::{GameData, Op};
+use crate::gamedata::{GameData, Op, got_key};
 use crate::known::{Name, flag};
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::vocab::{self, Beat, Item};
@@ -492,7 +492,7 @@ fn held_term(gd: &GameData, word: &str, item: &str, n: i64) -> Result<Term> {
         if crate::gamedata::has_flag(gd, actor) {
             ensure!(n == 1, "`{word}`: the game only says whether Link has it");
             return Ok(Term {
-                hash: murmur3(format!("IsGet.{actor}").as_bytes()),
+                hash: got_key(actor),
                 above: None,
             });
         }
@@ -612,7 +612,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::gamedata::{self, add_exps};
+    use crate::gamedata::{self, add_exps, got_flag};
     use crate::rules::Have;
     use crate::settings::{NewGame, Settings};
     use crate::world::Era;
@@ -829,7 +829,7 @@ mod tests {
         let mut edited = GameData::parse(&doc.to_binary()).unwrap();
         let medal = crate::bridge::MEDALLIONS[0];
         let stock = format!("PouchData.{medal}.{}", flag::STOCK_NUM);
-        let song = format!("IsGet.{}", Item::ZeldasLullaby.held().unwrap());
+        let song = got_flag(Item::ZeldasLullaby.held().unwrap());
         [&stock, &song].iter().for_each(|n| edited.learn(n));
         let text = edited.expr(&name).unwrap().unwrap();
         assert!(text.contains(&format!("{stock} > 0")), "{text}");

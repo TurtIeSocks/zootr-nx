@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use crate::checks::{self, ItemCheck};
-use crate::gamedata::{GameData, has_flag, held_key, stock_keys};
+use crate::gamedata::{GameData, got_flag, got_key, has_flag, held_key, stock_keys};
 use crate::grid::{CHECKS_ONLY, DUNGEONS, GRID, KEY_RING, STAND_INS, Section, Slot};
 use crate::keys;
 use crate::known::{Name, flag, item};
@@ -180,14 +180,14 @@ impl Inventory {
         let owned = actors()
             .filter_map(|a| {
                 let count = *stock.get(&murmur3(a.as_bytes()))?;
-                let flag = murmur3(format!("IsGet.{a}").as_bytes());
+                let flag = got_key(a);
                 gd.kind(flag).map(|_| (count, flag))
             })
             .collect();
         let mut dungeons = kept(found);
         for k in dungeons.iter_mut().filter(|k| k.small) {
             let once = keys::dungeon_flag(k.dungeon, keys::IS_GET_SMALL_KEY_ONCE);
-            let got = format!("{}.{}", crate::gamedata::IS_GET, keys::SMALL);
+            let got = got_flag(keys::SMALL);
             let marks = [once, got].map(|n| murmur3(n.as_bytes()));
             k.marks = marks
                 .into_iter()
@@ -259,7 +259,7 @@ impl Inventory {
             let n = keys::DUNGEONS.iter().position(|d| d.name == k.dungeon);
             k.ring = n
                 .filter(|_| rings.contains(&k.dungeon))
-                .map(|i| murmur3(format!("IsGet.{}", crate::key_tints::ring(i + 1)).as_bytes()));
+                .map(|i| got_key(crate::key_tints::ring(i + 1)));
         }
     }
 
@@ -561,7 +561,7 @@ pub(super) mod tests {
 
     #[test]
     fn a_ring_shows_only_once_found_and_stays_lit_with_its_keys_spent() {
-        let ring = |n| murmur3(format!("IsGet.{}", crate::key_tints::ring(n)).as_bytes());
+        let ring = |n| got_key(crate::key_tints::ring(n));
         let forest = keys::DUNGEONS
             .iter()
             .position(|d| d.name == flag::FOREST_TEMPLE);

@@ -121,6 +121,7 @@ const GREATER: u32 = 2;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gamedata::got_flag;
     use crate::known::item;
 
     #[test]
@@ -190,7 +191,7 @@ mod tests {
             .unwrap()
             .edit_pouch(|row| {
                 let name = text(row, crate::rsdb::ROW_ID).unwrap_or_default();
-                let get = format!("{}.{name}", crate::gamedata::IS_GET);
+                let get = got_flag(name);
                 let readable = crate::gamedata::Op::read(&gd, &get).is_ok();
                 if raises_meter(row) && readable && !combo(name) {
                     rows.push(name.to_owned());

@@ -26,6 +26,7 @@ use ounce_romfs::Romfs;
 use super::CLEARED;
 use crate::checks::Drop;
 use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, set, string, switch};
+use crate::gamedata::got_flag;
 use crate::gifts::GIFTS;
 use crate::known::{Name, actor, flag, flow, item, scene};
 use crate::steps;
@@ -139,13 +140,7 @@ fn check(flow: &mut Flowchart, models: &Models, after: u16) -> Result<u16> {
         params,
     });
     let early = ask(flow, &models.is_exp, PAST_FIRST, after, progress)?;
-    ask(
-        flow,
-        &models.is_bool,
-        &format!("IsGet.{CARD}"),
-        early,
-        after,
-    )
+    ask(flow, &models.is_bool, &got_flag(CARD), early, after)
 }
 
 /// The check right after each variable grant in `flow`, then on as the
@@ -292,7 +287,7 @@ mod tests {
     /// way out going on to `after`.
     fn assert_chain(flow: &Flowchart, head: u16, after: u16) {
         let (held, early, progress, exits) = chain(flow, head);
-        assert_eq!(held, format!("IsGet.{CARD}"));
+        assert_eq!(held, got_flag(CARD));
         assert_eq!(early, PAST_FIRST);
         assert_eq!(
             flows::param(&progress, field::STEP_NAME),

@@ -13,7 +13,7 @@ use zootr_hook::ui::znx::{
 };
 
 use super::data::{self, hook_flag, label};
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, got_flag};
 use crate::generate::Spot;
 use crate::gifts::{GIFTS, Gift};
 use crate::hints::{self, Hint};
@@ -54,10 +54,7 @@ pub fn lines(
             Some(g) => match spots.iter().find(|s| s.hash == g.hash()) {
                 // Dealt: whatever the seed put at the boss's check.
                 Some(spot) => (ticks(&tracker, spot.hash), spot.item_name.clone()),
-                None => (
-                    vec![bool(&format!("IsGet.{}", g.item))],
-                    names.item(g.item.get()),
-                ),
+                None => (vec![bool(&got_flag(g.item))], names.item(g.item.get())),
             },
             None => (vec![], String::new()),
         };
@@ -212,7 +209,7 @@ mod tests {
             .collect();
         // A to Z, the hill then the forest, the one dungeon. Its reward isn't
         // dealt: the medallion's own flag says Link has it.
-        let medal = bool(&format!("IsGet.{}", item::MEDAL_FOREST));
+        let medal = bool(&got_flag(item::MEDAL_FOREST));
         let map = bool(&dungeon_flag(forest, IS_GET_MAP));
         let stone = bool(&hints::read_flag(&hints::names(&romfs).unwrap()[0]));
         assert_eq!(

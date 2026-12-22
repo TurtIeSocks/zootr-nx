@@ -12,6 +12,7 @@ use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write
 use crate::entrances::{
     DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, boss, grottos, interiors, reveal,
 };
+use crate::gamedata::got_flag;
 use crate::logic::{Got, World};
 use crate::progress::{Run, Step};
 use crate::rules::{self, Book, Ctx, Have};
@@ -396,7 +397,7 @@ fn via(item: &str, new_game: &NewGame) -> &'static str {
         || new_game
             .start
             .defaults()
-            .contains(&format!("IsGet.{item}=true"));
+            .contains(&format!("{}=true", got_flag(item)));
     match presets::holding(&new_game.on, item) {
         Some(label) => label,
         None if inventory => "Starting inventory",

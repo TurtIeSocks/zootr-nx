@@ -1,4 +1,5 @@
 use super::*;
+use crate::gamedata::got_key;
 use crate::known::{actor, item};
 use ounce_formats::murmur3;
 use zootr_hook::switches::{COUNT, ENTRIES, MAP, MAP_SIZE, STRING64, TABLE};
@@ -53,7 +54,7 @@ fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
         }
 
         for (i, &(weapon, pickup, _, bag)) in gifts.iter().enumerate() {
-            let owned = murmur3(format!("IsGet.{weapon}").as_bytes());
+            let owned = got_key(weapon);
             for (added, category, result, has_weapon, has_bag, grants_bag) in [
                 (pickup.get(), 1, 1, false, false, true),
                 (weapon.get(), 1, 1, false, false, true),

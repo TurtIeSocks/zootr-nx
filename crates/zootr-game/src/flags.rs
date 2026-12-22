@@ -10,7 +10,7 @@ use ounce_romfs::{Romfs, files_with_suffix};
 use crate::checks::{actors, bancs};
 use crate::events::Flows;
 use crate::flows;
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, got_flag};
 use crate::known::{Name, field, flag};
 use crate::world::presence_of;
 
@@ -118,7 +118,7 @@ impl Survey {
         }
         // Flags the engine sets itself, named after an actor or a flow.
         for actor in pack_actors(romfs)? {
-            gamedata.learn(&format!("IsGet.{actor}"));
+            gamedata.learn(&got_flag(actor));
         }
         // Link's heart containers, which the engine alone reads and writes.
         gamedata.learn("PlayerStatus.MaxLife");

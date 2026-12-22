@@ -12,6 +12,7 @@ use ounce_formats::{EventKind, Flowchart};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, Bools, GAME_DATA, Rewrites, events, param, params_mut, string};
+use crate::gamedata::got_flag;
 use crate::known::{Name, actor, field, flag, flow, item};
 
 /// The query comparing a GameData String64 with its `Value`. Case 0 is equal.
@@ -79,7 +80,7 @@ fn gate(flow: &mut Flowchart, sticks: bool, nuts: bool) -> Result<()> {
     if sticks {
         let bag = bools.ask(
             flow,
-            string(&format!("IsGet.{}", item::STICK_BAG_SMALL)),
+            string(&got_flag(item::STICK_BAG_SMALL)),
             proceed,
             reject,
         )?;
@@ -91,7 +92,7 @@ fn gate(flow: &mut Flowchart, sticks: bool, nuts: bool) -> Result<()> {
     if nuts {
         let bag = bools.ask(
             flow,
-            string(&format!("IsGet.{}", item::NUT_BAG_SMALL)),
+            string(&got_flag(item::NUT_BAG_SMALL)),
             proceed,
             reject,
         )?;
@@ -202,14 +203,11 @@ mod tests {
             };
             let is_nut = good == actor::SHOP_DEKU_NUT_BUNDLE_01.get()
                 || good == actor::SHOP_DEKU_NUT_BUNDLE_02.get();
-            let want = format!(
-                "IsGet.{}",
-                if is_nut {
-                    item::NUT_BAG_SMALL
-                } else {
-                    item::STICK_BAG_SMALL
-                }
-            );
+            let want = got_flag(if is_nut {
+                item::NUT_BAG_SMALL
+            } else {
+                item::STICK_BAG_SMALL
+            });
             assert_eq!(param(params, GAME_DATA), Some(want.as_str()), "{good}");
             assert_eq!(cases[0].1, proceed, "{good}: the bag in hand buys");
             assert_eq!(cases[1].1, reject, "{good}: the bagless is refused");

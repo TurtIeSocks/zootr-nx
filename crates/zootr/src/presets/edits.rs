@@ -8,6 +8,7 @@ use oot_api::{DoorOfTime, GotoHyruleCastle, Placement};
 
 use super::MIDO_LET_BY;
 use crate::cutscenes::played_set;
+use crate::gamedata::got_flag;
 use crate::known::{Name, actor, field, flag, flow};
 use crate::settings::{OpenForest, Setting};
 use crate::steps;
@@ -185,7 +186,7 @@ pub(crate) fn is_pickup(item: &str) -> bool {
 
 /// Every drop in [`PICKUPS`] counts as picked up before.
 pub(super) fn no_pickup_texts() -> Vec<String> {
-    all(PICKUPS.map(|p| format!("IsGet.{p}")), "true")
+    all(PICKUPS.map(got_flag), "true")
 }
 
 /// Jabu-Jabu's mouth, the door into his belly in child Zora's Fountain.
@@ -345,7 +346,7 @@ mod tests {
     fn the_pickup_preset_marks_each_drop_got_and_no_item() {
         let edits = expand(&[Setting::NoPickupTexts], &[]);
         assert_eq!(edits.len(), PICKUPS.len());
-        assert!(edits.contains(&format!("IsGet.{}=true", actor::OBJ_HEART)));
+        assert!(edits.contains(&format!("{}=true", got_flag(actor::OBJ_HEART))));
         assert!(edits.iter().all(|e| !e.contains("Item_")));
     }
 

@@ -2,6 +2,7 @@
 //! saves, and a cut cutscene leaves Link where he was.
 
 use super::*;
+use crate::gamedata::got_flag;
 
 /// Moves Link to where a cutscene left him.
 const WARP: (&Name, &str) = (actor::PLAYER_EVENT, "EventPlayerWarpTo");
@@ -35,7 +36,7 @@ pub(super) fn stay(flow: &mut Flowchart, entry: &str) -> Result<()> {
 /// one, and the song lesson. Bolero's scene also sets its song's `IsGet`
 /// flag by hand.
 pub(crate) fn kept(flow: &Flowchart, flows: &Flows, items: &[&str]) -> Result<Vec<u16>> {
-    let got: Vec<String> = items.iter().map(|i| format!("{IS_GET}{i}")).collect();
+    let got: Vec<String> = items.iter().map(got_flag).collect();
     let gives = |e: &EventKind| match e {
         EventKind::Action { params, .. } => {
             param(params, ACTOR).is_some_and(|a| items.contains(&a))

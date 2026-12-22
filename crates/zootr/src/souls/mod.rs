@@ -227,11 +227,6 @@ fn join(root: &mut Byml, names: &[String]) -> Result<()> {
     }
 }
 
-/// The flag that says Link holds soul `name`.
-pub fn flag(name: &str) -> String {
-    format!("{}.{name}", gamedata::IS_GET)
-}
-
 /// The text each soul the seed has shows, in the small key's lines' places.
 pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) -> Copies<'static> {
     let new = made(new_game, items).into_iter().flat_map(|(_, s)| {
