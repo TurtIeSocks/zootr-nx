@@ -3,6 +3,7 @@
 
 use super::choices::carried;
 use super::*;
+use crate::filler::Fillers;
 use crate::packs::Packs;
 use crate::world::Era;
 use edits::choice_edits;
@@ -31,6 +32,9 @@ pub struct NewGame {
     pub unusable_ammo: UnusableAmmo,
     /// The rupee it gives when no supply stands in.
     pub stand_in_rupee: StandInRupee,
+    /// What the checks with no item of the game's bring, and the rupees
+    /// traded for ammo.
+    pub fillers: Fillers,
     /// Leave each chest's item where it is, and shuffle the other checks.
     pub keep_chests: bool,
     /// Leave Saria's and Zelda's ocarinas where they are: NPC Gifts off.

@@ -258,6 +258,14 @@ fn choice<T: ValueEnum + Copy + Default>(
     }
 }
 
+/// `def`, a choice of `T`, starting at `pick`.
+fn starting_at<T: ValueEnum>(mut def: SettingDef, pick: T) -> SettingDef {
+    if let Kind::Choice { default, .. } = &mut def.kind {
+        *default = choice_id(pick);
+    }
+    def
+}
+
 /// A number setting from `min` to `max` in steps of `step`.
 fn number(
     id: impl Into<String>,
@@ -363,11 +371,14 @@ pub fn roll_age(settings: &Settings, seed: u64) -> (Settings, bool) {
 
 /// A choice's value, or its default when unset or unknown.
 fn chosen<T: ValueEnum + Default>(settings: &Settings, id: &str) -> T {
-    settings
-        .get(id)
-        .and_then(Value::as_str)
+    chosen_or(settings, id, T::default())
+}
+
+/// [`chosen`], for a setting whose default isn't its type's ([`starting_at`]).
+fn chosen_or<T: ValueEnum>(settings: &Settings, id: &str, default: T) -> T {
+    (settings.get(id).and_then(Value::as_str))
         .and_then(|v| T::from_str(v, false).ok())
-        .unwrap_or_default()
+        .unwrap_or(default)
 }
 
 /// The setting `--skip <name>` turns on: `all`, a named one or an area.

@@ -7,6 +7,7 @@ use anyhow::Result;
 
 use super::{Fixed, Placement, Pool, Started, pooled, unique_chests};
 use crate::checks::ItemCheck;
+use crate::filler::{self, Filler, Fillers};
 use crate::known::item;
 use crate::narrowing::{Let, allowed, shuffleable, stays_vanilla};
 use crate::progressive::Lines;
@@ -169,6 +170,7 @@ impl<'a> Dealer<'a, '_> {
         }
         let mut items = all.items.split_off(kept.len());
         let from = all.from.split_off(kept.len());
+        self.fill_kept(&kept, &mut all.items);
         let kept = kept.into_iter().zip(all.items);
         placed.extend(kept.map(|(check, item)| Placement { check, item }));
         let cows: HashSet<u64> = (self.checks.iter().filter(|c| cows::is_cow(c)))
@@ -182,12 +184,40 @@ impl<'a> Dealer<'a, '_> {
         let cow = |i: usize| cows.contains(&from[i]);
         bottles.apply(&mut items, cow, placed.iter().map(|p| p.item))?;
         let fixed: Vec<_> = placed.iter().map(|p| p.item).collect();
+        let before = items.clone();
         keys::deal_copies(&mut items, &new_game.key_modes(), &fixed)?;
         if !items.is_empty() {
             let silver = crate::silver::dealt(new_game.silver_rupees);
             keys::swap_in(&mut items, silver, &fixed, "silver rupee spots")?;
         }
+        if self.fills() {
+            let sources = filler::sources(self.checks, &from, &before, &items);
+            new_game.fillers.settle(&mut items, &sources, new_game.seed);
+        }
         Ok((started, items))
+    }
+
+    /// Whether the seed's filler is any but the usual.
+    fn fills(&self) -> bool {
+        !self.new_game.vanilla && self.new_game.fillers != Fillers::default()
+    }
+
+    /// The picks for the `kept` checks whose own item left them: a key the
+    /// seed deals, or one Link starts with. The others keep theirs.
+    fn fill_kept(&self, kept: &[&ItemCheck], items: &mut [&'a str]) {
+        if !self.fills() {
+            return;
+        }
+        let from: Vec<_> = kept.iter().map(|c| c.hash).collect();
+        let mut sources = filler::sources(self.checks, &from, items, items);
+        for s in &mut sources {
+            *s = s.filter(|s| matches!(s, Filler::Keys | Filler::Started));
+        }
+        let picks = Fillers {
+            traded: 0,
+            ..self.new_game.fillers.clone()
+        };
+        picks.settle(items, &sources, self.new_game.seed);
     }
 }
 

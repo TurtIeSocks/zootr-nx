@@ -225,6 +225,12 @@ pub fn given(sizes: Sizes, item: &str) -> Option<&'static Name> {
     of.map(|a| a.pack)
 }
 
+/// Whether `item` is ammo, as a pack or in any form a check holds.
+pub fn is_ammo(item: &str) -> bool {
+    let forms = |a: &Ammo| *a.pack == *item || a.forms.iter().any(|f| **f == *item);
+    AMMO.iter().any(forms)
+}
+
 /// Gives each pack's pouch row the seed's count. Before anything reads the
 /// rows: a shelf's sign shows the count, and a copy takes the row.
 pub fn write(tables: &mut Tables, packs: &Packs) -> Result<()> {

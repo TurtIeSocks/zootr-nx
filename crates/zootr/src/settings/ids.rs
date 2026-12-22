@@ -47,6 +47,19 @@ pub(crate) const PACKS: [&str; crate::packs::KINDS] = [
 ];
 pub(crate) const UNUSABLE_AMMO: &str = "unusable-ammo";
 pub(crate) const STAND_IN_RUPEE: &str = "stand-in-rupee";
+pub(crate) const RUPEES_FOR_AMMO: &str = "rupees-for-ammo";
+/// What each source's checks bring, by [`crate::filler::Filler`].
+pub(crate) const FILLERS: [&str; crate::filler::SOURCES] = [
+    "filler-fish",
+    "filler-signs",
+    "filler-plants",
+    "filler-boulders",
+    "filler-breakables",
+    "filler-thanks",
+    "filler-refills",
+    "filler-keys",
+    "filler-started",
+];
 /// The Magic Meter in the pool, and only it or Doubled Magic turns the
 /// meter on. Off, the first magic item does, as in the game.
 pub(crate) const SHUFFLE_MAGIC_METER: &str = "shuffle-magic-meter";
