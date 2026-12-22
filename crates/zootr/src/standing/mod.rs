@@ -10,14 +10,14 @@ use crate::entrances::Spawns;
 use crate::gamedata::GameData;
 use crate::generate::Extras;
 use crate::generate::{Held, Spot};
-use crate::inventory::held_key;
+use crate::inventory::{got_key, has_flag, held_key};
 use crate::logic::{Fewest, Gives, Source, World};
 use crate::rules::vocab::Deed;
 use crate::rules::{Have, Words};
 use crate::savefile::Change;
 use crate::settings::Settings;
 use crate::world::Era;
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::Romfs;
 
 mod details;
 mod events;
@@ -67,9 +67,13 @@ pub struct Standing {
     /// Each item actor the rules name, and the save value that says Link
     /// holds it.
     keys: Vec<(String, u32)>,
-    /// Each event and boss defeat, and the save value that says it's done.
+    /// Each of those items the save marks as got, and the value that marks
+    /// it (its `IsGet`), which stays set once a count is spent.
+    got: Vec<(String, u32)>,
+    /// Each event, boss defeat and planted soil, and the save value that
+    /// says it's done.
     events: Vec<Event>,
-    /// The save's last value for each of `keys` and `events`.
+    /// The save's last value for each of `keys`, `got` and `events`.
     values: HashMap<u32, u32>,
     /// What Link holds, with every event the save says he has done and
     /// every flag he reaches by it.
@@ -108,9 +112,9 @@ impl Standing {
         spawns: &Spawns,
         gd: &GameData,
     ) -> Result<Self> {
-        let (world, words) =
-            crate::generate::known_world(romfs, seed, settings, extras, known, spawns)?;
-        Self::new(world, words, gd)
+        let new_game = crate::generate::known_game(romfs, seed, settings, extras, known, spawns)?;
+        let (world, words) = crate::generate::world_of(romfs, &new_game)?;
+        Self::new(world, words, new_game.plant_beans, gd)
     }
 
     /// The standing of a game dealt in memory, `new_game`, its logic read
@@ -127,20 +131,28 @@ impl Standing {
         let ctx = crate::rules::Ctx::new(new_game);
         let world = World::build(romfs, book, &ctx, &checks)?;
         let words = Words::new(romfs, crate::rules::Book::load()?, ctx)?;
-        let mut standing = Self::new(world, words, gd)?;
+        let mut standing = Self::new(world, words, new_game.plant_beans, gd)?;
         standing.update(&[], spots, &BTreeSet::new());
         Ok(standing)
     }
 
-    fn new(world: World, mut words: Words, gd: &GameData) -> Result<Self> {
+    /// With `plant`, a soil is planted once Link has held a bean
+    /// ([`crate::beans::plant`]).
+    fn new(world: World, mut words: Words, plant: bool, gd: &GameData) -> Result<Self> {
         let key = held_key(gd)?;
         words.place_events(event_areas(&world, &words));
         // An event's own save value says it's done ([`Event`]), never an
         // item's.
-        let keys = (world.items().into_iter())
+        let keys: Vec<(String, u32)> = (world.items().into_iter())
             .filter(|a| Deed::from_id(a).is_none())
             .map(|a| (a.to_owned(), key(a)))
             .collect();
+        let got = (keys.iter())
+            .filter(|(a, k)| *k == got_key(a) || has_flag(gd, a))
+            .map(|(a, _)| (a.clone(), got_key(a)))
+            .collect();
+        let mut events = Event::all()?;
+        events.extend(Event::soils(&world, gd, plant)?);
         let mut all = Have::default();
         for actor in world.items() {
             all.items.insert(actor.to_owned(), 9);
@@ -151,12 +163,13 @@ impl Standing {
             seen: world.seen(&Have::default()),
             open_seen: world.seen(&Have::default()),
             open: Have::default(),
-            events: Event::all()?,
+            events,
             areas,
             fewest: Fewest::new(&world),
             world,
             words,
             keys,
+            got,
             values: HashMap::new(),
             have: Have::default(),
             reached: HashSet::new(),
@@ -176,9 +189,10 @@ impl Standing {
             .collect();
     }
 
-    /// Every save value it reads: each item's and each event's.
+    /// Every save value it reads: each item's, whether it was ever got,
+    /// and each event's.
     fn watched(&self) -> impl Iterator<Item = u32> + '_ {
-        let items = self.keys.iter().map(|(_, k)| *k);
+        let items = self.keys.iter().chain(&self.got).map(|(_, k)| *k);
         items.chain(self.events.iter().map(|e| e.key))
     }
 
@@ -207,12 +221,12 @@ impl Standing {
             .collect()
     }
 
-    /// The items owned once got (by their `IsGet`, never a count the game
-    /// spends) that Link doesn't hold in `have`.
+    /// The items Link has never had: none in `have`, and the save doesn't
+    /// mark them as got. One he had and spent isn't here. Nor is one the
+    /// save only counts (a small key), which nothing says he ever had.
     fn unheld(&self, have: &Have) -> HashSet<String> {
-        (self.keys.iter())
-            .filter(|(a, k)| *k == murmur3(format!("IsGet.{a}").as_bytes()))
-            .filter(|(a, _)| !have.items.contains_key(a))
+        (self.got.iter())
+            .filter(|(a, k)| !have.items.contains_key(a) && self.value(*k).unwrap_or(0) == 0)
             .map(|(a, _)| a.clone())
             .collect()
     }
@@ -240,7 +254,7 @@ impl Standing {
         };
         let keep = |s: &Source| !held_back(s);
         for e in self.events.iter().filter(|e| !undone.contains(&e.item)) {
-            have.items.entry(e.item.clone()).or_insert(1);
+            e.give(&mut have);
         }
         let from = [self.world.start()];
         let play = (self.world).play_in(&from, &|_| true, &keep, &have, &HashMap::new());
@@ -869,5 +883,21 @@ mod tests {
             "nobody knows where its door leads, so no items get there"
         );
         assert_eq!(map_chest(&[(deku, deku)]), Some(CheckStatus::InLogic));
+    }
+
+    /// The Master Sword waits in the Temple of Time, which child Link can
+    /// walk into: it's his once the save says he drew it.
+    #[test]
+    fn the_master_sword_counts_once_link_has_drawn_it() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        let sword = crate::known::actor::WEAPON_SWORD_MASTER.get();
+        s.update(&[], &[], &BTreeSet::new());
+        assert!(s.needs.values().flatten().any(|i| i == sword));
+        holding_all_but(&mut s, sword);
+        assert!(!s.have.items.contains_key(sword), "within reach, not drawn");
+        holding_all_but(&mut s, "");
+        assert!(s.have.items.contains_key(sword));
     }
 }

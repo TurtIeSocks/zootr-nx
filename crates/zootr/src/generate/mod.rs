@@ -38,7 +38,7 @@ pub use report::{
     Door, DoorKind, Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, Spot, Start, StoneHint,
     StoneWay, Written,
 };
-pub(crate) use seed::known_world;
+pub(crate) use seed::world_of;
 pub use seed::{frozen, generate, known_game, shuffle, time_seed};
 pub use stamp::{Stamp, VERSION, keeps, seed_key, seed_stamp, stamped_seed};
 pub use write::write_mod;

@@ -16,7 +16,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, BymlDoc, EventKind, Flowchart, ModBuilder, Romfs, murmur3};
+use ounce_formats::{ActorPack, BymlDoc, EventKind, Flowchart, ModBuilder, Romfs};
 
 use super::{Fairy, kept};
 use crate::checks::Drop;
@@ -108,17 +108,7 @@ impl Call<'_> {
         let Some(soil) = self.fairy.soil else {
             return Ok(called);
         };
-        let planted = match plant {
-            true => crate::beans::got_a_bean(),
-            false => {
-                let of = murmur3(flag::IS_PLANTED_MAGIC_BEAN_SMALL_FARM.get().as_bytes());
-                let member = murmur3(soil.to_string().as_bytes());
-                (gd.members(of)?.into_iter())
-                    .find(|&(m, _)| m == member)
-                    .with_context(|| format!("soil {soil} has no planted Bool"))?
-                    .1
-            }
-        };
+        let planted = crate::beans::planted(gd, soil, plant)?;
         Ok(and(called, vec![Op::Bool(planted)]))
     }
 }

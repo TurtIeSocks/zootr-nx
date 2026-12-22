@@ -120,7 +120,7 @@ mod tests {
     use super::*;
     use crate::entrances::Spawns;
     use crate::generate::Extras;
-    use crate::generate::seed::known_world;
+    use crate::generate::seed::{known_game, world_of};
     use crate::settings::Settings;
 
     /// The Water Temple's chests say the water levels their rules hold
@@ -134,7 +134,8 @@ mod tests {
         let settings = crate::settings::favorites::randomizer_and(Settings::new());
         let extras = Extras::default();
         let spawns = Spawns::default();
-        let (world, words) = known_world(&romfs, 1, &settings, &extras, &[], &spawns).unwrap();
+        let new_game = known_game(&romfs, 1, &settings, &extras, &[], &spawns).unwrap();
+        let (world, words) = world_of(&romfs, &new_game).unwrap();
         let (text, items, said) = need(
             &world,
             &words,
