@@ -599,7 +599,7 @@ impl Graph<'_> {
 pub(crate) mod tests {
     use std::f32::consts::FRAC_PI_4;
 
-    use oot_api::{Check, placement};
+    use oot_api::Check;
 
     use super::*;
     use crate::warp::Pose;
@@ -691,7 +691,7 @@ pub(crate) mod tests {
         let mut level = crate::nav::Level::of(&romfs, game, deku).unwrap();
         level.child = true;
         let graph = level.graph();
-        let ivy = Via::Climb(Some(placement!(14670770652390206064).hash));
+        let ivy = Via::Climb(Some(oot_api::Placement::DekuTreeLobbyVines.hash()));
         let downs: Vec<[f32; 3]> = (graph.arcs.iter().flatten())
             .filter_map(|a| match a.cross {
                 Cross::Link { via, from, to } if via == ivy && to[1] < from[1] => Some(to),

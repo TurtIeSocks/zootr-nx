@@ -614,7 +614,7 @@ fn string<'m>(map: &'m BymlMap, key: &str) -> Option<&'m str> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Placement;
 
     use super::*;
 
@@ -824,12 +824,12 @@ mod tests {
         let no_hookshot = placed(
             &romfs,
             flag::FOREST_TEMPLE,
-            placement!(7569020732507755909).hash,
+            Placement::ForestTempleRedPoeEyeSwitch.hash(),
         );
         let default = placed(
             &romfs,
             flag::FOREST_TEMPLE,
-            placement!(18179844149316132602).hash,
+            Placement::ForestTempleBasementEyeSwitch.hash(),
         );
         assert_eq!(
             tools.of(&no_hookshot).unwrap().as_deref(),

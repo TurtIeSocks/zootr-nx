@@ -188,7 +188,7 @@ mod tests {
         assert_eq!(pots(&ctx, &have(&[], 0)), [false, false]);
         assert_eq!(pots(&ctx, &have(&[SWORD], 0)), [true, false]);
         assert_eq!(pots(&ctx, &have(&[SWORD, HOOK], 0)), [true, true]);
-        let thief = |cell: &Cell, items| met(&ctx, cell.thief.hash, "", &have(items, 0));
+        let thief = |cell: &Cell, items| met(&ctx, cell.thief.hash(), "", &have(items, 0));
         assert!(!thief(&CELLS[0], &[]) && thief(&CELLS[0], &[SWORD]));
         assert!(!thief(&CELLS[1], &[SWORD]) && thief(&CELLS[1], &[SWORD, HOOK]));
     }

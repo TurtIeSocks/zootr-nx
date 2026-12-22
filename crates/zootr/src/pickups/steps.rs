@@ -198,7 +198,7 @@ impl Steps {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Check, placement};
+    use oot_api::{Check, Placement};
     use ounce_formats::murmur3;
 
     use super::*;
@@ -414,7 +414,7 @@ mod tests {
         // in the unshuffled game, on Death Mountain Trail.
         for rock in [
             Check::KFRockCircleChildRock3.hash(),
-            placement!(6087670250388905572).hash,
+            Placement::DMTAboveSignpostsLateRock2.hash(),
         ] {
             let (_, root, _) = placed(&ROCKS, rock, actor::OBJ_BOMB);
             let (_, rupee) = at(&root, rock, super::super::DROP);

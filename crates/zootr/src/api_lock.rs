@@ -1,10 +1,13 @@
-//! Holds `oot-api`'s committed lock to the game and to our source.
+//! Holds `oot-api` to the game and to our source: its committed lock, and
+//! that a hash with a name is written by it.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
-use oot_dump::{Dump, LOCK, Lock, uses};
+use oot_dump::names::{checks, placements};
+use oot_dump::{Dump, LOCK, Lock, typed, uses};
 
-use crate::carpenters::{CELLS, CLEARED};
+use crate::carpenters::CLEARED;
 use crate::game::DEV_DUMP;
 
 /// The workspace, from the folder tests run in.
@@ -14,15 +17,17 @@ fn committed() -> String {
     std::fs::read_to_string(Path::new(ROOT).join(LOCK)).unwrap()
 }
 
-/// What a machine with no dump builds with: every quest step and placement
-/// our source uses, and nothing it doesn't.
+fn dump() -> Option<Dump> {
+    let dump = Path::new(DEV_DUMP);
+    dump.exists().then(|| Dump::open(dump).unwrap())
+}
+
+/// What a machine with no dump builds with: every quest step our source
+/// uses, and nothing it doesn't.
 #[test]
 fn the_api_lock_is_fresh() {
-    let dump = Path::new(DEV_DUMP);
-    if !dump.exists() {
-        return;
-    }
-    let fresh = uses::lock(Path::new(ROOT), &Dump::open(dump).unwrap()).unwrap();
+    let Some(dump) = dump() else { return };
+    let fresh = uses::lock(Path::new(ROOT), &dump).unwrap();
     assert!(
         committed() == fresh.to_string(),
         "{LOCK} is out of date: run `zootr api lock`"
@@ -34,11 +39,6 @@ fn the_api_lock_is_fresh() {
 #[test]
 fn the_api_lock_answers_as_the_dump_does() {
     let lock = Lock::parse(&committed()).unwrap();
-    for cell in &CELLS {
-        for p in [cell.placement, cell.thief, cell.shutter] {
-            assert_eq!(lock.placements.get(&p.hash), Some(&p.actor), "{}", p.hash);
-        }
-    }
     let quest = (lock.quests.values()).find(|q| q.name == CLEARED.quest());
     let steps = &quest.expect("the lock has the carpenters' quest").steps;
     let at = (steps.iter()).position(|s| s.name.as_deref() == Some(CLEARED.name()));
@@ -47,4 +47,38 @@ fn the_api_lock_answers_as_the_dump_does() {
         assert_eq!(CLEARED.reached(step.saved), i >= at, "step {i}");
         assert_eq!(CLEARED.still_before(step.saved), i < at, "step {i}");
     }
+}
+
+/// A build with no dump takes the list at its word.
+#[test]
+fn every_listed_placement_is_in_the_game() {
+    let Some(dump) = dump() else { return };
+    let root = Path::new(ROOT);
+    let placed = dump.placements().unwrap();
+    let mut listed = placements(root, &checks(root).unwrap()).unwrap();
+    listed.retain(|_, hash| !placed.contains(hash));
+    assert!(listed.is_empty(), "the game doesn't place {listed:?}");
+}
+
+/// A check or a listed placement is written by its name, never as a number.
+/// With the dump, so is every other placement in the game, which needs a
+/// name in the list first.
+#[test]
+fn no_placement_is_typed_as_a_number() {
+    let root = Path::new(ROOT);
+    let checks = checks(root).unwrap();
+    let listed = placements(root, &checks).unwrap();
+    let placed = dump().map(|d| d.placements().unwrap()).unwrap_or_default();
+    let checks = (checks.named.iter()).map(|(ours, c)| (c.hash, format!("`Check::{ours}`")));
+    let listed = (listed.iter()).map(|(ours, hash)| (*hash, format!("`Placement::{ours}`")));
+    let names: BTreeMap<u64, String> = checks.chain(listed).collect();
+    let named = |hash| {
+        let other = || {
+            let ask = "a placement: name it in crates/oot-api/placements.toml";
+            placed.contains(&hash).then(|| ask.to_owned())
+        };
+        names.get(&hash).cloned().or_else(other)
+    };
+    let typed = typed(root, named).unwrap();
+    assert!(typed.is_empty(), "\n{}", typed.join("\n"));
 }

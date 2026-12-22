@@ -1,18 +1,17 @@
 //! The game's quest steps, checks and placements, as types.
 //!
 //! [`dump!`](oot_api_macros::dump) makes them as this crate compiles. The
-//! steps and placements come from the dump, or on a machine with none from
-//! `oot-api.lock`: one the game doesn't have doesn't compile. The checks come
-//! from the logic data's `checks.toml` files, which every machine has.
+//! steps come from the dump, or on a machine with none from `oot-api.lock`:
+//! one the game doesn't have doesn't compile. The names of the rest are ours,
+//! so every machine has them.
 //!
 //! - A quest step is a const of its quest: `SageOfSpirit::Step02`, a [`Step`].
 //! - A check is a [`Check`], by its name for players: `Check::KFLinksHouseCow`.
-//! - Any other placement is `placement!(HASH)`, a [`Placement`].
+//! - Any other placement is a [`Placement`], by its name in this crate's
+//!   `placements.toml`: `Placement::GohmaBox`.
 //!
-//! After using a new step or placement, run `zootr api lock` on a machine with
-//! the dump.
-
-pub use oot_api_macros::__actor;
+//! After using a new step, run `zootr api lock` on a machine with the dump. A
+//! new placement needs only its line in `placements.toml`.
 
 oot_api_macros::dump!("dump/oot.nup");
 
@@ -73,53 +72,33 @@ impl Step {
     }
 }
 
-impl Check {
-    /// Its hash: its placement's, or our own id for one with none, like a
-    /// song.
-    pub const fn hash(self) -> u64 {
-        self as u64
-    }
+/// What an enum worth its hashes answers.
+macro_rules! worth_its_hash {
+    ($($name:ident: $hash:literal),+) => {$(
+        impl $name {
+            #[doc = $hash]
+            pub const fn hash(self) -> u64 {
+                self as u64
+            }
+        }
+
+        impl PartialEq<u64> for $name {
+            fn eq(&self, hash: &u64) -> bool {
+                self.hash() == *hash
+            }
+        }
+
+        impl PartialEq<$name> for u64 {
+            fn eq(&self, one: &$name) -> bool {
+                one == self
+            }
+        }
+    )+};
 }
 
-impl PartialEq<u64> for Check {
-    fn eq(&self, hash: &u64) -> bool {
-        self.hash() == *hash
-    }
-}
-
-impl PartialEq<Check> for u64 {
-    fn eq(&self, check: &Check) -> bool {
-        check == self
-    }
-}
-
-/// One actor placed in the game's maps that is no named check.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Placement {
-    /// Its own hash in the map files.
-    pub hash: u64,
-    /// Its actor's name, by its FNV-1a hash.
-    pub actor: u64,
-}
-
-impl Placement {
-    /// A placement our own edits add. The game's are `placement!(HASH)`,
-    /// which checks them.
-    pub const fn new(hash: u64, actor: u64) -> Self {
-        Self { hash, actor }
-    }
-}
-
-impl PartialEq<u64> for Placement {
-    fn eq(&self, hash: &u64) -> bool {
-        self.hash == *hash
-    }
-}
-
-impl PartialEq<Placement> for u64 {
-    fn eq(&self, placed: &Placement) -> bool {
-        placed == self
-    }
+worth_its_hash! {
+    Check: "Its hash: its placement's, or our own id for one with none, like a song.",
+    Placement: "Its own hash in the map files."
 }
 
 /// A list of checks or placements, asked by a plain hash.
@@ -162,15 +141,12 @@ mod tests {
     }
 
     #[test]
-    fn a_placement_compares_with_a_plain_hash_from_either_side() {
-        let placed = Placement::new(335, 0xab);
-        assert!(placed == 335 && 335 == placed && placed != 336);
-    }
-
-    #[test]
-    fn a_list_of_placements_holds_the_plain_hashes_in_it() {
-        let list = [335, 336].map(|hash| Placement::new(hash, 0xab));
-        assert!(list.holds(335) && list[1..].holds(336) && !list[1..].holds(335));
+    fn a_placement_is_its_hash() {
+        let placed = Placement::GohmaBox;
+        assert_eq!(placed.hash(), 1077111507546134363);
+        assert!(placed == placed.hash() && placed.hash() == placed && placed != 335);
+        assert!([placed].holds(placed.hash()) && ![placed].holds(335));
+        assert_eq!(format!("{placed:?}"), "GohmaBox");
     }
 
     #[test]

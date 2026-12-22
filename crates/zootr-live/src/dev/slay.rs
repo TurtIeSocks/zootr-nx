@@ -759,7 +759,7 @@ fn died(param: &BymlMap) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Placement;
 
     use super::*;
     use crate::known::actor;
@@ -795,7 +795,7 @@ mod tests {
     fn a_target_is_a_hash_or_a_name() {
         assert_eq!(
             Quarry::parse("9866222048459639395"),
-            Quarry::Placement(placement!(9866222048459639395).hash)
+            Quarry::Placement(Placement::GFCell1Carpenter.hash())
         );
         assert_eq!(
             Quarry::parse("Enemy_FakeBat"),

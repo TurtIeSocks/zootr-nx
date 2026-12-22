@@ -35,7 +35,7 @@ pub static CARRYING: LazyLock<Vec<u64>> = LazyLock::new(|| {
     CELLS
         .iter()
         .filter(|c| c.carries)
-        .map(|c| c.thief.hash)
+        .map(|c| c.thief.hash())
         .collect()
 });
 /// The call's argument naming the key's actor.

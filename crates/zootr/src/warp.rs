@@ -444,7 +444,7 @@ pub fn point(text: &str) -> Option<[f32; 3]> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Check, placement};
+    use oot_api::Check;
 
     use crate::known::{actor, field, flag, flow, map};
     use std::f32::consts::FRAC_PI_2;
@@ -665,17 +665,20 @@ mod tests {
         assert_eq!(ice.len(), 3);
         assert!(ice.values().all(|stands| !stands), "{ice:?}");
         let fire = song_blocks(&romfs, map::FIRE_TEMPLE).unwrap();
-        assert_eq!(fire.get(&placement!(7992322371304483848).hash), Some(&true));
         assert_eq!(
-            fire.get(&placement!(4334693472860839622).hash),
+            fire.get(&oot_api::Placement::FireTempleLavaRoomUpperTimeBlock.hash()),
+            Some(&true)
+        );
+        assert_eq!(
+            fire.get(&oot_api::Placement::FireTempleLavaRoomLowerTimeBlock.hash()),
             Some(&false)
         );
         assert_eq!(
-            fire.get(&placement!(12099350609518356317).hash),
+            fire.get(&oot_api::Placement::FireTempleFlameMazeTimeBlock.hash()),
             Some(&true)
         );
         assert!(
-            !fire.contains_key(&placement!(17299931325276432152).hash),
+            !fire.contains_key(&oot_api::Placement::FireTempleLavaRoomTimeSign.hash()),
             "a sign"
         );
     }

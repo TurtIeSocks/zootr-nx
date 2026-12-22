@@ -75,6 +75,8 @@ always_zootr=(
   every_gift_has_a_giver
   the_logic_schemas_are_fresh
   the_api_lock_is_fresh
+  every_listed_placement_is_in_the_game
+  no_placement_is_typed_as_a_number
 )
 # shellcheck disable=SC2034
 always_zootr_live=(derived_areas_maps_match_a_fresh_derive)

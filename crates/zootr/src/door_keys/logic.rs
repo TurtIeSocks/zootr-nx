@@ -14,7 +14,7 @@ use ounce_formats::{ModBuilder, Romfs};
 
 use super::doors::{BUILDINGS, Building, building_of};
 use super::flag;
-use super::locks::{GRAVE, OWN, POTION_BACK};
+use super::locks::{GRAVE, POTION_BACK, alone};
 use crate::gates::{path, wiring};
 use crate::graphs::logic;
 use crate::known::{Name, field};
@@ -42,7 +42,7 @@ pub(super) fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
         builder.write(&rel, &locked)?;
     }
     for building in &BUILDINGS {
-        if building.doors.iter().any(|d| OWN.contains(d)) {
+        if building.opens().any(alone) {
             let name = own_graph(building);
             builder.add(
                 &graph_path(&name),
@@ -51,7 +51,7 @@ pub(super) fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
             )?;
         }
     }
-    let back = building_of(POTION_BACK.hash).context("the potion shop has no key")?;
+    let back = building_of(POTION_BACK.hash()).context("the potion shop has no key")?;
     let back = parts.potion_back(romfs, back)?;
     builder.add(&graph_path(POTION_BACK_GRAPH), &back, &parts.like)
 }
@@ -242,7 +242,6 @@ impl Parts {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::Holds;
     use ounce_formats::ainb::Node;
 
     use super::*;
@@ -318,8 +317,8 @@ mod tests {
         let found: Vec<u64> = (placed.iter())
             .flat_map(|p| p.actors.iter().map(|(_, hash, _)| *hash))
             .collect();
-        for door in BUILDINGS.iter().flat_map(|b| b.doors).map(|d| d.hash) {
-            assert!(found.contains(&door) || OWN.holds(door), "{door}");
+        for door in BUILDINGS.iter().flat_map(|b| b.opens()) {
+            assert!(found.contains(&door) || alone(door), "{door}");
         }
     }
 
@@ -331,7 +330,7 @@ mod tests {
             let name = own_graph(b);
             asks_its_key(&parts.own(&name, b).unwrap(), &name, b.actor, None);
         }
-        let back = building_of(POTION_BACK.hash).unwrap();
+        let back = building_of(POTION_BACK.hash()).unwrap();
         let own = parts.potion_back(&romfs, back).unwrap();
         asks_its_key(&own, POTION_BACK_GRAPH, back.actor, None);
     }

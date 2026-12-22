@@ -263,7 +263,7 @@ fn each_some(mem: &impl Memory, ranges: Vec<Option<(u64, usize)>>) -> Result<Vec
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Placement;
 
     use super::*;
     use crate::game::Release;
@@ -364,7 +364,7 @@ mod tests {
         (mem, life, model)
     }
 
-    const HASHED: u64 = placement!(16850179431221442802).hash;
+    const HASHED: u64 = Placement::KFLinksHouseBed.hash();
 
     fn byte(mem: &Fake, at: u64) -> u8 {
         mem.read(at, 1).unwrap()[0]

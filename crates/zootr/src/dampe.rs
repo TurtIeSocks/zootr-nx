@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
-use oot_api::{Check, Placement, placement};
+use oot_api::{Check, Placement};
 use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
 
 use crate::checks::Drop;
@@ -24,8 +24,8 @@ pub const HEART_CHEST: Check = Check::GraveyardDampeRaceHeartPieceChest;
 /// The Blue and Red Rupee chests, the race's repeat prizes. They stay
 /// vanilla, the maintainer's call (EIE spec, row 8).
 pub const REPEAT_CHESTS: [Placement; 2] = [
-    placement!(4322670163630771947),
-    placement!(234006393181394602),
+    Placement::GraveyardDampeRaceBlueRupeeChest,
+    Placement::GraveyardDampeRaceRedRupeeChest,
 ];
 /// Set when the first chest opens, then the second.
 pub const FIRST: &str = "Randomizer_DampeRace_First";

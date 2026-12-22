@@ -1,7 +1,7 @@
 //! The overworld's lockable buildings (locked overworld doors spec): each
 //! one's key, its doors by placement, and the rule word that asks for it.
 
-use oot_api::{Holds, Placement, placement};
+use oot_api::{Holds, Placement};
 
 use super::front::ADDED;
 
@@ -23,6 +23,8 @@ pub struct Building {
     pub doors: &'static [Placement],
     /// Its doors the game never opens from outside.
     pub shut: &'static [Placement],
+    /// Its doors our own edits hang, by hash: the game has none of them.
+    pub added: &'static [u64],
 }
 
 /// How many buildings a key opens.
@@ -36,82 +38,92 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Guard House Key",
         unlocks: "the Guard House in the Market",
         doors: &[
-            placement!(15490452738403473217),
-            placement!(1882832869998369268),
+            Placement::MarketGuardHouseChildDoor,
+            Placement::MarketGuardHouseAdultDoor,
         ],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "market-bazaar-key",
         actor: "Item_Rando_KeyMarketBazaar",
         english: "Market Bazaar Key",
         unlocks: "the Market's Bazaar",
-        doors: &[placement!(13166399988045242212)],
+        doors: &[Placement::MarketBazaarDoor],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "market-potion-shop-key",
         actor: "Item_Rando_KeyMarketPotionShop",
         english: "Market Potion Shop Key",
         unlocks: "the Market's Potion Shop",
-        doors: &[placement!(14795834082491597634)],
+        doors: &[Placement::MarketPotionShopDoor],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "mask-shop-key",
         actor: "Item_Rando_KeyMaskShop",
         english: "Mask Shop Key",
         unlocks: "the Happy Mask Shop in the Market",
-        doors: &[placement!(7717548724286622806)],
+        doors: &[Placement::MarketMaskShopDoor],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "market-shooting-gallery-key",
         actor: "Item_Rando_KeyMarketShooting",
         english: "Market Shooting Gallery Key",
         unlocks: "the Market's Shooting Gallery",
-        doors: &[placement!(13783883641012533692)],
+        doors: &[Placement::MarketShootingGalleryDoor],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "bombchu-bowling-key",
         actor: "Item_Rando_KeyBowling",
         english: "Bombchu Bowling Key",
         unlocks: "the Bombchu Bowling Alley in the Market",
-        doors: &[placement!(12350508777170717537)],
+        doors: &[Placement::MarketBombchuBowlingDoor],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "treasure-chest-game-key",
         actor: "Item_Rando_KeyTreasureGame",
         english: "Treasure Chest Game Key",
         unlocks: "the Treasure Chest Game in the Market",
-        doors: &[placement!(5239279566927705040)],
+        doors: &[Placement::MarketTreasureChestGameDoor],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "bombchu-shop-key",
         actor: "Item_Rando_KeyBombchuShop",
         english: "Bombchu Shop Key",
         unlocks: "the Bombchu Shop in the Market",
-        doors: &[placement!(11413564108633658524)],
+        doors: &[Placement::MarketBombchuShopDoor],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "richards-house-key",
         actor: "Item_Rando_KeyRichardsHouse",
         english: "Richard's House Key",
         unlocks: "Richard's house in the Market",
-        doors: &[placement!(5792628194913122535)],
+        doors: &[Placement::MarketRichardsHouseDoor],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "alley-house-key",
         actor: "Item_Rando_KeyAlleyHouse",
         english: "Alley House Key",
         unlocks: "the house in the Market's alley",
-        doors: &[placement!(12072649224213006102)],
+        doors: &[Placement::MarketAlleyHouseDoor],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "kakariko-bazaar-key",
@@ -119,10 +131,11 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Kakariko Bazaar Key",
         unlocks: "Kakariko Village's Bazaar",
         doors: &[
-            placement!(15388618263993701147),
-            placement!(10206149801951026065),
+            Placement::KakBazaarAdultDoor,
+            Placement::KakBazaarBurnedDoor,
         ],
-        shut: &[placement!(17873035802777356499)],
+        shut: &[Placement::KakBazaarChildDoor],
+        added: &[],
     },
     Building {
         item: "kakariko-potion-shop-key",
@@ -130,13 +143,14 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Kakariko Potion Shop Key",
         unlocks: "both doors of Kakariko Village's Potion Shop",
         doors: &[
-            placement!(9304190870085698195),
-            placement!(15067651258950648605),
-            placement!(16589676505038764208),
-            placement!(16554324003690435174),
-            placement!(18348264464574687771),
+            Placement::KakPotionShopFrontAdultDoor,
+            Placement::KakPotionShopFrontBurnedDoor,
+            Placement::KakPotionShopBackChildDoor,
+            Placement::KakPotionShopBackAdultDoor,
+            Placement::KakPotionShopBackBurnedDoor,
         ],
-        shut: &[placement!(9389460458534039023)],
+        shut: &[Placement::KakPotionShopFrontChildDoor],
+        added: &[],
     },
     Building {
         item: "boss-house-key",
@@ -144,11 +158,12 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Boss House Key",
         unlocks: "the carpenters' boss's house in Kakariko Village",
         doors: &[
-            placement!(4876542645989162643),
-            placement!(9904901989585502933),
-            placement!(15606301344169339184),
+            Placement::KakBossHouseChildDoor,
+            Placement::KakBossHouseAdultDoor,
+            Placement::KakBossHouseBurnedDoor,
         ],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "grannys-potion-shop-key",
@@ -156,10 +171,11 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Granny's Potion Shop Key",
         unlocks: "Granny's Potion Shop in Kakariko Village",
         doors: &[
-            placement!(7339549410994177427),
-            placement!(10745550577785850128),
+            Placement::KakGrannysPotionShopAdultDoor,
+            Placement::KakGrannysPotionShopBurnedDoor,
         ],
-        shut: &[placement!(10510631310269180717)],
+        shut: &[Placement::KakGrannysPotionShopChildDoor],
+        added: &[],
     },
     Building {
         item: "skulltula-house-key",
@@ -167,11 +183,12 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Skulltula House Key",
         unlocks: "the House of Skulltula in Kakariko Village",
         doors: &[
-            placement!(15600124998750444789),
-            placement!(12646186957229111596),
-            placement!(11365158358108106222),
+            Placement::KakSkulltulaHouseChildDoor,
+            Placement::KakSkulltulaHouseAdultDoor,
+            Placement::KakSkulltulaHouseBurnedDoor,
         ],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "impas-house-key",
@@ -179,17 +196,12 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Impa's House Key",
         unlocks: "Impa's house in Kakariko Village",
         doors: &[
-            placement!(4694277890769290727),
-            placement!(8680106521238926893),
-            placement!(3086577218529109228),
-            ADDED[0],
-            ADDED[1],
-            ADDED[2],
-            ADDED[3],
-            ADDED[4],
-            ADDED[5],
+            Placement::KakImpasHouseChildDoor,
+            Placement::KakImpasHouseAdultDoor,
+            Placement::KakImpasHouseBurnedDoor,
         ],
         shut: &[],
+        added: &ADDED,
     },
     Building {
         item: "windmill-key",
@@ -197,11 +209,12 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Windmill Key",
         unlocks: "the windmill in Kakariko Village",
         doors: &[
-            placement!(3511672705705312320),
-            placement!(4244372614631232654),
-            placement!(6163060769433549453),
+            Placement::KakWindmillChildDoor,
+            Placement::KakWindmillAdultDoor,
+            Placement::KakWindmillBurnedDoor,
         ],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "kakariko-shooting-gallery-key",
@@ -209,10 +222,11 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Kakariko Shooting Gallery Key",
         unlocks: "Kakariko Village's Shooting Gallery",
         doors: &[
-            placement!(16968247465955193211),
-            placement!(17870037026875012793),
+            Placement::KakShootingGalleryAdultDoor,
+            Placement::KakShootingGalleryBurnedDoor,
         ],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "dampes-hut-key",
@@ -220,10 +234,11 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Dampe's Hut Key",
         unlocks: "Dampe's hut in the Graveyard",
         doors: &[
-            placement!(11317197928420415449),
-            placement!(9857402180820067604),
+            Placement::GraveyardDampesHutChildDoor,
+            Placement::GraveyardDampesHutAdultDoor,
         ],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "talons-house-key",
@@ -231,10 +246,11 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Talon's House Key",
         unlocks: "Talon's house at Lon Lon Ranch",
         doors: &[
-            placement!(10580442381152463545),
-            placement!(16529011223855641236),
+            Placement::LLRTalonsHouseChildDoor,
+            Placement::LLRTalonsHouseAdultDoor,
         ],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "stables-key",
@@ -242,21 +258,20 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Stables Key",
         unlocks: "the stables at Lon Lon Ranch",
         doors: &[
-            placement!(14704251398830332330),
-            placement!(6481219552606739363),
+            Placement::LLRStablesChildDoor,
+            Placement::LLRStablesAdultDoor,
         ],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "hylia-lab-key",
         actor: "Item_Rando_KeyHyliaLab",
         english: "Hylia Lab Key",
         unlocks: "the Lakeside Laboratory at Lake Hylia",
-        doors: &[
-            placement!(7661594740425128573),
-            placement!(15284459180299991776),
-        ],
+        doors: &[Placement::LHLabChildDoor, Placement::LHLabAdultDoor],
         shut: &[],
+        added: &[],
     },
     Building {
         item: "fishing-hole-key",
@@ -264,10 +279,11 @@ pub const BUILDINGS: [Building; 23] = [
         english: "Fishing Hole Key",
         unlocks: "the Fishing Hole at Lake Hylia",
         doors: &[
-            placement!(10454826140585612685),
-            placement!(15341868844277447527),
+            Placement::LHFishingHoleChildDoor,
+            Placement::LHFishingHoleAdultDoor,
         ],
         shut: &[],
+        added: &[],
     },
 ];
 
@@ -291,6 +307,12 @@ impl Building {
         format!("inside-{}", self.slug())
     }
 
+    /// Each door its key opens, by hash.
+    pub(super) fn opens(&self) -> impl Iterator<Item = u64> {
+        let doors = self.doors.iter().map(|d| d.hash());
+        doors.chain(self.added.iter().copied())
+    }
+
     fn slug(&self) -> &str {
         self.item.trim_end_matches("-key")
     }
@@ -298,7 +320,7 @@ impl Building {
 
 /// The building the door placed as `hash` opens into, if a key locks it.
 pub fn building_of(hash: u64) -> Option<&'static Building> {
-    BUILDINGS.iter().find(|b| b.doors.holds(hash))
+    BUILDINGS.iter().find(|b| b.opens().any(|d| d == hash))
 }
 
 /// What getting in from outside through the door placed as `hash` asks, if
@@ -314,7 +336,8 @@ pub fn need(hash: u64) -> Option<String> {
 /// The region inside the door placed as `hash`, if it's a building's.
 pub fn inside(hash: u64) -> Option<String> {
     (BUILDINGS.iter())
-        .find(|b| b.doors.holds(hash) || b.shut.holds(hash))
+        .find(|b| b.shut.holds(hash))
+        .or_else(|| building_of(hash))
         .map(Building::region)
 }
 
@@ -326,11 +349,8 @@ mod tests {
 
     #[test]
     fn no_door_has_two_keys_and_no_two_keys_share_a_name() {
-        let doors = || {
-            (BUILDINGS.iter())
-                .flat_map(|b| b.doors.iter().chain(b.shut))
-                .map(|d| d.hash)
-        };
+        let doors =
+            || (BUILDINGS.iter()).flat_map(|b| b.opens().chain(b.shut.iter().map(|d| d.hash())));
         assert_eq!(doors().collect::<BTreeSet<_>>().len(), doors().count());
         let names: BTreeSet<&str> = (BUILDINGS.iter())
             .flat_map(|b| [b.item, b.actor, b.english])

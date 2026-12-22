@@ -93,7 +93,7 @@ impl Dump {
             for actor in actors.as_array()? {
                 // One with no hash of its own can't be named by one.
                 if let Ok(at) = field(actor, "Hash") {
-                    placed.insert(at.as_int()?, hash(field(actor, "Gyaml")?.as_string()?));
+                    placed.insert(at.as_int()?);
                 }
             }
         }
@@ -180,17 +180,12 @@ mod tests {
     }
 
     #[test]
-    fn a_placement_has_its_actor_in_whichever_maps_it_stands() {
+    fn a_placement_in_two_maps_is_one() {
         let placed = Dump::open(&dump("dump-placed"))
             .unwrap()
             .placements()
             .unwrap();
-        let want = [
-            (335, hash("Enemy_FakeThief")),
-            (336, hash("Npc_Fake")),
-            (12345678901234567890, hash("Obj_FakePot")),
-        ];
-        assert_eq!(placed, want.into());
+        assert_eq!(placed, [335, 336, 12345678901234567890].into());
     }
 
     #[test]

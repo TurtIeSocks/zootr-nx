@@ -8,7 +8,7 @@
 //! picked a light on Darunia's son after the quest.
 
 use anyhow::{Context, Result, ensure};
-use oot_api::{GetStoneOfFire, Holds, Placement, SageOfFire, Step, placement};
+use oot_api::{GetStoneOfFire, Holds, Placement, SageOfFire, Step};
 use ounce_formats::{Byml, EventKind, Romfs};
 
 use crate::arrivals;
@@ -22,10 +22,10 @@ use crate::steps;
 /// The doors into the city, in each age's trail map, then each age's
 /// crater map.
 const DOORS: [Placement; 4] = [
-    placement!(8264736769153064434),
-    placement!(17334781132301776966),
-    placement!(8089621903705908612),
-    placement!(13433325421747661191),
+    Placement::DMTGoronCityChildDoor,
+    Placement::DMTGoronCityAdultDoor,
+    Placement::DMCGoronCityChildDoor,
+    Placement::DMCGoronCityAdultDoor,
 ];
 
 /// The fields that boot its first-visit scenes, which the other doors lack.

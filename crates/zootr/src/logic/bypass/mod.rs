@@ -637,7 +637,7 @@ impl std::fmt::Display for Finding {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Check, placement};
+    use oot_api::{Check, Placement};
 
     use super::super::{Gives, Location, Source};
     use super::*;
@@ -955,10 +955,10 @@ mod tests {
         // The torch room's shutters to the switch ledge, room 9, which the
         // walk from room 2 landed on (#646, fixed by #1164).
         let shutters = [
-            placement!(15713307316211495812),
-            placement!(18414161731649864422),
+            Placement::DodongosCavernTorchRoomShutter1,
+            Placement::DodongosCavernTorchRoomShutter2,
         ]
-        .map(|p| p.hash);
+        .map(|p| p.hash());
         let torch = bypassed("dodongos-cavern", &|f| shutters.contains(&f.gate));
         assert!(torch.is_empty(), "{}", torch.join("\n"));
         // The Shield Grave Chest's part, which the adult reached round its

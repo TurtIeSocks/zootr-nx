@@ -181,7 +181,7 @@ fn grabs(romfs: &Romfs, gyaml: &str) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Placement;
 
     use super::*;
 
@@ -210,13 +210,13 @@ mod tests {
             [
                 (
                     Some(4),
-                    placement!(9484888122590010371).hash,
-                    vec![placement!(15632777241915932467).hash]
+                    Placement::DekuTreeBasementBlock.hash(),
+                    vec![Placement::DekuTreeBasementBlockSpot.hash()]
                 ),
                 (
                     Some(7),
-                    placement!(8166616304252972378).hash,
-                    vec![placement!(9143418016019454398).hash]
+                    Placement::DekuTreeTorchRoomBlock.hash(),
+                    vec![Placement::DekuTreeTorchRoomBlockSpot.hash()]
                 ),
             ]
         );
@@ -236,7 +236,7 @@ mod tests {
         let lifted = fire
             .values()
             .flatten()
-            .any(|p| p.hash == placement!(18125602028486116866));
+            .any(|p| p.hash == Placement::FireTempleFireJetBlock);
         assert!(lifted, "the block the fire jet lifts: {fire:?}");
         for id in ["dodongos-cavern", "forest-temple", "spirit-temple"] {
             let rooms = pushed(&romfs, id);

@@ -345,7 +345,7 @@ impl fmt::Display for Plan {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Check, placement};
+    use oot_api::Check;
     use ounce_formats::NavMesh;
 
     use super::*;
@@ -497,7 +497,7 @@ mod tests {
         let level = Level::of(&romfs, game, map::KOKIRI_FOREST_CHILD).unwrap();
         let (chest, door) = (
             Picked::Hash(Check::KFMidosBottomLeftChest.hash()),
-            placement!(5297260056723171008).hash,
+            oot_api::Placement::KFMidosHouseChildDoor.hash(),
         );
         let graph = level.graph();
         let door_links = graph.arcs.iter().flatten().filter(

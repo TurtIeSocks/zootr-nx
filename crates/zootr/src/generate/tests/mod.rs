@@ -1,4 +1,4 @@
-use oot_api::{Check, SageOfSpirit, placement};
+use oot_api::{Check, Placement, SageOfSpirit};
 use ounce_formats::{BymlDoc, Flowchart, Link, murmur3};
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -940,16 +940,16 @@ fn the_pool_uses_one_check_per_linked_rock_and_excludes_missable_holders() {
     let deal = crate::shuffle::deal(&checks, &fixed, &game).unwrap();
     let hashes: std::collections::HashSet<_> = deal.free.iter().map(|c| c.hash).collect();
     for hash in [
-        placement!(16780156705177292663), // Child Rock 2
-        placement!(13817169663978116369), // Early adult Rock 2
-        placement!(10656348214587939196), // Late adult Rock 1
-        placement!(6087670250388905572),  // Late signpost rock
-        placement!(8668774813841012997),  // Adult shortcut boulder
-        placement!(14654205574115276454), // Marsh grotto crate
-        placement!(1337254747199514230),  // Escape pot
-        placement!(18069611988256927347), // Arrow refill pot
+        Placement::KFRockCircleChildRock2,
+        Placement::KFRockCircleAdultRock2,
+        Placement::KFRockCircleAdultRock1,
+        Placement::DMTAboveSignpostsLateRock2,
+        Placement::GCMiddleFloorAdultBoulder,
+        Placement::HFMarshGrottoAdultCrate,
+        Placement::GanonsCastleEscapePot8,
+        Placement::ForestTempleUpperStalfosRefillPot,
     ]
-    .map(|p| p.hash)
+    .map(|p| p.hash())
     {
         assert!(!hashes.contains(&hash), "extra check {hash}");
     }

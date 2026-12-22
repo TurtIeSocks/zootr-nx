@@ -6,7 +6,7 @@
 use std::f32::consts::PI;
 
 use anyhow::{Context, Result, ensure};
-use oot_api::{Holds, placement};
+use oot_api::Holds;
 use ounce_formats::{Byml, BymlMap, ModBuilder, ShapeMesh, hide_shape};
 
 use super::files::{BAKED, MODEL, WALLS};
@@ -19,21 +19,21 @@ use crate::warp::{Placement, Pose, pose_of};
 
 /// The house in the child's village, the adult's and the burned one.
 const HOUSES: [oot_api::Placement; 3] = [
-    placement!(12487532397393612423),
-    placement!(12917961458851605964),
-    placement!(4761559128635061582),
+    oot_api::Placement::KakImpasHouseChild,
+    oot_api::Placement::KakImpasHouseAdult,
+    oot_api::Placement::KakImpasHouseBurned,
 ];
 
 /// The two who go in and out, in each village. A villager opens only the doors
 /// their placement links to, and these have none: they'd walk into the shut
 /// front all day.
 const RESIDENTS: [oot_api::Placement; 6] = [
-    placement!(17098880092592091529),
-    placement!(12103214172692277280),
-    placement!(3259653779204563081),
-    placement!(12017054652689871297),
-    placement!(4413124610030527498),
-    placement!(3049509132581664510),
+    oot_api::Placement::KakImpasHouseChildVillager,
+    oot_api::Placement::KakImpasHouseChildCuccoLady,
+    oot_api::Placement::KakImpasHouseAdultVillager,
+    oot_api::Placement::KakImpasHouseAdultCuccoLady,
+    oot_api::Placement::KakImpasHouseBurnedVillager,
+    oot_api::Placement::KakImpasHouseBurnedCuccoLady,
 ];
 
 /// The shape its open leaves are in its model.
@@ -50,14 +50,12 @@ const DOORS: [(&Name, [f32; 3], bool); 2] = [
 /// Half the doorway's width and its height at the middle, over a door's.
 const FIT: [f32; 3] = [1.28 / 1.45, 2.72 / 2.5, 1.0];
 
-/// The doors in the front of each house in [`HOUSES`].
-pub(super) const ADDED: [oot_api::Placement; 6] = {
-    let mut added = [HOUSES[0]; 6];
+/// The doors in the front of each house in [`HOUSES`], by hash.
+pub(super) const ADDED: [u64; 6] = {
+    let mut added = [0; 6];
     let mut i = 0;
     while i < added.len() {
-        let door = i % 2;
-        let hash = copy_hash(HOUSES[i / 2].hash, 1 + door);
-        added[i] = oot_api::Placement::new(hash, DOORS[door].0.0);
+        added[i] = copy_hash(HOUSES[i / 2].hash(), 1 + i % 2);
         i += 1;
     }
     added
@@ -195,8 +193,8 @@ mod tests {
                 residents.insert(hash_of(who).unwrap());
             }
         }
-        assert_eq!(hung, BTreeSet::from(ADDED.map(|d| d.hash)));
-        assert_eq!(residents, BTreeSet::from(RESIDENTS.map(|r| r.hash)));
+        assert_eq!(hung, BTreeSet::from(ADDED));
+        assert_eq!(residents, BTreeSet::from(RESIDENTS.map(|r| r.hash())));
     }
 
     /// The open leaves neither show nor stop Link once the doors hang.

@@ -106,7 +106,8 @@ fn introduced() -> [String; 2] {
 /// `cell`'s door Bool, which the game sets as its lock breaks: its
 /// shutter's open flag.
 fn door(gd: &GameData, cell: &Cell) -> Result<u32> {
-    crate::keys::doors::open_flag(gd, cell.shutter.hash).with_context(|| format!("cell {}", cell.n))
+    crate::keys::doors::open_flag(gd, cell.shutter.hash())
+        .with_context(|| format!("cell {}", cell.n))
 }
 
 #[cfg(test)]

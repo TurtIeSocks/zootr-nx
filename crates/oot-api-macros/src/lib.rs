@@ -1,42 +1,44 @@
-//! The macros behind `oot-api`, which is what our code imports. They only
-//! turn what `oot-dump` reads into Rust.
+//! The macro behind `oot-api`, which is what our code imports. It only turns
+//! what `oot-dump` reads into Rust.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 
-use anyhow::{Context, Result, anyhow};
-use oot_dump::names::{Check, Checks, checks};
-use oot_dump::{Quest, Quests, Source};
-use proc_macro::{Span, TokenStream, TokenTree};
+use anyhow::{Context, Result, ensure};
+use oot_dump::names::{Check, Checks, PLACEMENTS, checks, placements};
+use oot_dump::{Placements, Quest, Quests, Source};
+use proc_macro::{TokenStream, TokenTree};
 
 /// The API of the dump at a path from the workspace's root: a type for each
-/// quest with a const for each step, the `Check` enum, and the `placement!`
-/// macro. For `oot-api` alone.
+/// quest with a const for each step, and the `Check` and `Placement` enums.
+/// For `oot-api` alone.
 #[proc_macro]
 pub fn dump(input: TokenStream) -> TokenStream {
     let made = || {
         let path = path(input.into_iter().next())?;
-        Ok(api(&source(&path)?.quests()?, &checks(&root()?)?, &path))
+        let root = root()?;
+        let source = Source::open(&root, &path)?;
+        let checks = checks(&root)?;
+        let listed = placements(&root, &checks)?;
+        if let Some(placed) = source.placements()? {
+            in_game(&listed, &placed)?;
+        }
+        Ok(api(&source.quests()?, &checks, &listed, &path))
     };
-    tokens(made(), Span::call_site())
+    or_error(made())
+        .parse()
+        .expect("the Rust written here parses")
 }
 
-/// `(DUMP, HASH)`: the actor placed as `HASH`, by its name's hash. For
-/// `placement!` alone.
-#[proc_macro]
-pub fn __actor(input: TokenStream) -> TokenStream {
-    // The dump, a comma, the hash.
-    let mut input = input.into_iter();
-    let (dump, hash) = (input.next(), input.nth(1));
-    let span = hash.as_ref().map_or_else(Span::call_site, TokenTree::span);
-    let made = || {
-        let hash = hash
-            .context("placement! takes a placement's hash")?
-            .to_string();
-        let hash = (hash.parse()).with_context(|| format!("{hash} isn't a placement's hash"))?;
-        Ok(format!("{}u64", source(&path(dump)?)?.actor(hash)?))
-    };
-    tokens(made(), span)
+/// That each of our `listed` placements is one of the game's.
+fn in_game(listed: &BTreeMap<String, u64>, placed: &Placements) -> Result<()> {
+    for (name, hash) in listed {
+        ensure!(
+            placed.contains(hash),
+            "{PLACEMENTS}: the game places no {name}, {hash}"
+        );
+    }
+    Ok(())
 }
 
 /// The path in a string literal.
@@ -54,33 +56,9 @@ fn root() -> Result<PathBuf> {
     oot_dump::root(Path::new(&from))
 }
 
-/// The dump at `path`, or the lock, read once for the crate being compiled.
-fn source(path: &str) -> Result<&'static Source> {
-    static SOURCE: OnceLock<Result<Source, String>> = OnceLock::new();
-    let open = || Source::open(&root()?, path);
-    let source = SOURCE.get_or_init(|| open().map_err(|e| format!("{e:#}")));
-    source.as_ref().map_err(|e| anyhow!("{e}"))
-}
-
-/// `rust` as tokens, its errors pointing at `span`.
-fn tokens(rust: Result<String>, span: Span) -> TokenStream {
-    let failed = rust.is_err();
-    let made: TokenStream = or_error(rust)
-        .parse()
-        .expect("the Rust written here parses");
-    if !failed {
-        return made;
-    }
-    let at = |mut token: TokenTree| {
-        token.set_span(span);
-        token
-    };
-    made.into_iter().map(at).collect()
-}
-
-/// The Rust for `quests` and `checks`, and for a `placement!` that asks the
-/// dump at `path`.
-fn api(quests: &Quests, checks: &Checks, path: &str) -> String {
+/// The Rust for `quests`, `checks` and the `listed` placements of the dump
+/// at `path`.
+fn api(quests: &Quests, checks: &Checks, listed: &BTreeMap<String, u64>, path: &str) -> String {
     let mut rust = format!(
         "/// The dump this comes from, by its path from the workspace's root.\n\
          pub const DUMP: &str = {path:?};\n"
@@ -108,35 +86,48 @@ fn api(quests: &Quests, checks: &Checks, path: &str) -> String {
              {consts}}}\n"
         );
     }
-    rust += "/// A check with a name for players, worth its hash.\n\
-             #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]\n\
-             #[repr(u64)]\n\
-             pub enum Check {\n";
-    for (variant, Check { name, hash }) in &checks.named {
-        let doc = format!("`{name}`, {hash}.");
-        rust += &format!("#[doc = {doc:?}]\n{variant} = {hash},\n");
-    }
-    rust += "}\n";
+    rust += &hashes(
+        "Check",
+        "A check with a name for players, worth its hash.",
+        (checks.named.iter()).map(|(v, Check { name, hash })| (v, *hash, format!("`{name}`, "))),
+    );
+    rust += &hashes(
+        "Placement",
+        "One actor placed in the game's maps that is no named check, worth its hash.",
+        listed.iter().map(|(v, hash)| (v, *hash, String::new())),
+    );
     // A changed file rebuilds what uses the names. From `oot-api`'s `src`.
-    for file in &checks.files {
+    for file in checks.files.iter().map(String::as_str).chain([PLACEMENTS]) {
         let file = format!("../../../{file}");
         rust += &format!("const _: &str = include_str!({file:?});\n");
     }
-    rust += &format!(
-        "/// The [`Placement`] with this hash, which the game has to have.\n\
-         #[macro_export]\n\
-         macro_rules! placement {{\n\
-         ($hash:literal) => {{\n\
-         $crate::Placement::new($hash, $crate::__actor!({path:?}, $hash))\n\
-         }};\n\
-         }}\n"
-    );
     rust
+}
+
+/// The enum `name`, a variant for each of `all`: what it's called, its hash,
+/// and what its doc comment says before that hash.
+fn hashes<'a>(
+    name: &str,
+    doc: &str,
+    all: impl Iterator<Item = (&'a String, u64, String)>,
+) -> String {
+    let variants: String = all
+        .map(|(variant, hash, says)| {
+            let doc = format!("{says}{hash}.");
+            format!("#[doc = {doc:?}]\n{variant} = {hash},\n")
+        })
+        .collect();
+    format!(
+        "/// {doc}\n\
+         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]\n\
+         #[repr(u64)]\n\
+         pub enum {name} {{\n{variants}}}\n"
+    )
 }
 
 /// `rust`, else a compile error that says what went wrong.
 fn or_error(rust: Result<String>) -> String {
-    rust.unwrap_or_else(|e| format!("::core::compile_error!({:?})", format!("{e:#}")))
+    rust.unwrap_or_else(|e| format!("::core::compile_error!({:?});", format!("{e:#}")))
 }
 
 #[cfg(test)]
@@ -157,7 +148,12 @@ mod tests {
             step(9, Some("Step01_2")),
         ];
         let quests = [("SageOfFake".to_owned(), Quest { name: 0xab, steps })].into();
-        let rust = api(&quests, &Checks::default(), "dump/oot.nup");
+        let rust = api(
+            &quests,
+            &Checks::default(),
+            &BTreeMap::new(),
+            "dump/oot.nup",
+        );
         for want in [
             "pub enum SageOfFake {}",
             "const SAVED: &'static [u32] = &[7, 5, 9];",
@@ -176,7 +172,7 @@ mod tests {
             named: [("FHFakesPot".to_owned(), Check { name, hash })].into(),
             files: vec!["crates/fake/checks.toml".to_owned()],
         };
-        let rust = api(&Quests::new(), &checks, "dump/oot.nup");
+        let rust = api(&Quests::new(), &checks, &BTreeMap::new(), "dump/oot.nup");
         for want in [
             "#[repr(u64)]\npub enum Check {\n",
             "#[doc = \"`FH Fake's Pot`, 12345678901234567890.\"]\nFHFakesPot = 12345678901234567890,\n",
@@ -187,15 +183,42 @@ mod tests {
     }
 
     #[test]
-    fn a_placement_asks_the_same_dump_for_its_actor() {
-        let rust = api(&Quests::new(), &Checks::default(), "dump/oot.nup");
-        let want = "$crate::Placement::new($hash, $crate::__actor!(\"dump/oot.nup\", $hash))";
-        assert!(rust.contains(want), "{rust}");
+    fn a_placement_is_a_variant_worth_its_hash() {
+        let placements = [("FakeBoss".to_owned(), 12345678901234567890)].into();
+        let rust = api(
+            &Quests::new(),
+            &Checks::default(),
+            &placements,
+            "dump/oot.nup",
+        );
+        for want in [
+            "#[repr(u64)]\npub enum Placement {\n",
+            "#[doc = \"12345678901234567890.\"]\nFakeBoss = 12345678901234567890,\n",
+            "const _: &str = include_str!(\"../../../crates/oot-api/placements.toml\");\n",
+        ] {
+            assert!(rust.contains(want), "no {want} in\n{rust}");
+        }
+    }
+
+    #[test]
+    fn a_placement_the_game_does_not_have_is_refused_by_its_name() {
+        let listed = [("FakeBoss".to_owned(), 335), ("FakeBox".to_owned(), 336)].into();
+        let err = in_game(&listed, &[335].into()).unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "crates/oot-api/placements.toml: the game places no FakeBox, 336"
+        );
+        assert!(in_game(&listed, &[335, 336].into()).is_ok());
     }
 
     #[test]
     fn the_dumps_path_is_there_for_the_lock_to_read_the_same_one() {
-        let rust = api(&Quests::new(), &Checks::default(), "dump/oot.nup");
+        let rust = api(
+            &Quests::new(),
+            &Checks::default(),
+            &BTreeMap::new(),
+            "dump/oot.nup",
+        );
         let want = "pub const DUMP: &str = \"dump/oot.nup\";";
         assert!(rust.contains(want), "{rust}");
     }
@@ -206,7 +229,7 @@ mod tests {
         let err = anyhow::anyhow!("no \"x\"").context("reading");
         assert_eq!(
             or_error(Err(err)),
-            r#"::core::compile_error!("reading: no \"x\"")"#
+            r#"::core::compile_error!("reading: no \"x\"");"#
         );
     }
 }

@@ -95,7 +95,7 @@ pub fn gates(book: &Book, rooms: &[usize]) -> BTreeMap<u64, Gate> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Check, placement};
+    use oot_api::{Check, Placement};
 
     use super::*;
 
@@ -116,7 +116,10 @@ mod tests {
         assert_eq!(
             hashes(why),
             want(&[
-                (placement!(15713307316211495812).hash, "flag:#67b834a5"),
+                (
+                    Placement::DodongosCavernTorchRoomShutter1.hash(),
+                    "flag:#67b834a5"
+                ),
                 (Check::GVNearTentChildRock2.hash(), "break-rock"),
                 (123456789, "blue-fire"),
             ])
@@ -144,7 +147,7 @@ mod tests {
         assert_eq!(
             hashes(why),
             want(&[(
-                placement!(4510904998256755578).hash,
+                Placement::DodongosCavernBladeRoomWallCrack.hash(),
                 "smash or goron-bracelet"
             )])
         );

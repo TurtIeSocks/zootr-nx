@@ -610,7 +610,7 @@ pub fn is_pickup(check: &ItemCheck) -> bool {
 mod tests {
     use std::collections::BTreeSet;
 
-    use oot_api::{Check, placement};
+    use oot_api::{Check, Placement};
     use ounce_formats::ActorPack;
 
     use super::drops::{DROPPED, LANDS, PLACED_ONLY, TEMPLATE};
@@ -806,7 +806,7 @@ mod tests {
         let drops = crate::scrub_drops::placements(&romfs).unwrap();
         assert_eq!(drops.len(), 6);
         // The 2F scrub's Recovery Heart, near the Slingshot room.
-        assert!(drops.contains(&placement!(8632533875205065781).hash));
+        assert!(drops.contains(&Placement::DekuTree2FScrubHeart.hash()));
         let every = every(&romfs).unwrap();
         assert!(every.iter().all(|c| !drops.contains(&c.hash)));
         let mut settings = crate::ledger::every_shuffle();

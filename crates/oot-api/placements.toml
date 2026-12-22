@@ -1,0 +1,299 @@
+# The placements our code names that are no named check, each by its hash in
+# the game's map files. A check has its name in a `checks.toml`.
+#
+# A name reads as a check's does, run together: the area first, unless the
+# thing alone says it, and the map's age (`Child`, `Adult`, or `Burned` for
+# Kakariko on fire) where another age has its own. Alike ones are numbered.
+
+# Bosses, their parts, and the box that starts each one's intro.
+Gohma = 15302759724049838417
+GohmaBox = 1077111507546134363
+KingDodongo = 14111865264241563730
+KingDodongoBox = 12000721168715970456
+Barinade = 5378347645760126735
+PhantomGanon = 576026214364883467
+PhantomGanonBox = 4341048162824362828
+Volvagia = 2161486807533192031
+VolvagiaBox = 12507043200103143928
+Morpha = 18432514281933120131
+MorphaBox = 10288466369365142841
+BongoBongo = 13112551109176772166
+BongoBongoRightHand = 14348441388673023512
+BongoBongoLeftHand = 12744954271284998681
+BongoBongoBox = 1706625098359353664
+Koume = 9701282887062769813
+Kotake = 5726548152459125545
+Twinrova = 18108843817355996044
+TwinrovaBox = 12872101461929980203
+Ganondorf = 15798214583796164285
+GanonFirstHalf = 6419752995561535374
+GanonSecondHalf = 17036659268350394533
+GanonBox = 4702981707390979947
+
+# Kokiri Forest
+KFLinksHouseBed = 16850179431221442802
+KFMidosHouseChildDoor = 5297260056723171008
+KFDekuScrubNearBridgeAdult = 7488448334396031424
+KFRockCircleChildRock2 = 16780156705177292663
+KFRockCircleChildRock5 = 4164292104786619976
+KFRockCircleChildRock9 = 12045642716728132811
+KFRockCircleChildRock12 = 13219695470225186387
+KFRockCircleAdultRock1 = 10656348214587939196
+KFRockCircleAdultRock2 = 13817169663978116369
+KFRockCircleAdultRock3 = 5853846732169153879
+KFRockCircleAdultRock4 = 8931631613049749371
+KFRockCircleAdultRock5 = 15732862253800965646
+KFRockCircleAdultRock6 = 13164882936498639212
+KFRockCircleAdultRock8 = 802407974539353270
+KFRockCircleAdultRock9 = 4738397009648900238
+KFRockCircleAdultRock10 = 15388836867476865988
+KFRockCircleAdultRock11 = 2657789777104100407
+KFRockCircleAdultRock12 = 5312950394209176374
+KFRockCircleAdultRock13 = 5675403228854574159
+# What the adult's map piles in front of the Deku Tree's mouth.
+KFDekuTreeRootWall = 1873139170811345887
+KFDekuTreeMossyRock1 = 15123958794573127274
+KFDekuTreeMossyRock2 = 3018160259590756533
+KFDekuTreeFallenProp1 = 3542030604015290706
+KFDekuTreeFallenProp2 = 16680444440944320445
+KFDekuTreeFallenProp3 = 14042205327208366681
+KFDekuTreeStump = 3365184451401579984
+KFDekuTreeGroundPiece = 4492590912570771242
+
+# Lost Woods
+LWBridgeToFieldChildDoor = 6926381327103603486
+LWNearShortcutsGrottoBoulder = 12960902182455217518
+LWDekuScrubGrottoBoulder = 5207698098030997501
+LWDekuScrubNearBridgeAdult = 11192313919554167152
+LWDekuScrubGrottoFrontAdult = 5764461665617243979
+LWDekuScrubGrottoRearAdult = 14619830301496284497
+LWDekuScrubNearDekuTheaterRightChild = 11385057993574159532
+
+# Sacred Forest Meadow
+SFMPierreMarker = 10439607860043865459
+SFMHookshotTarget = 13524664132418240791
+
+# Hyrule Field
+HFCowGrottoBoulder = 15605814217953065995
+HFDrawbridgeGrottoDekuScrubAdult = 1888007325063123154
+HFMarshGrottoAdultCrate = 14654205574115276454
+HFStoneBridgeChildPlainTree = 11354987278416404894
+
+# Lon Lon Ranch
+LLRCuccoGameMilk = 11457557478267217151
+LLRTalonsHouseChildDoor = 10580442381152463545
+LLRTalonsHouseAdultDoor = 16529011223855641236
+LLRStablesChildDoor = 14704251398830332330
+LLRStablesAdultDoor = 6481219552606739363
+
+# Lake Hylia
+LHLabChildDoor = 7661594740425128573
+LHLabAdultDoor = 15284459180299991776
+LHFishingHoleChildDoor = 10454826140585612685
+LHFishingHoleAdultDoor = 15341868844277447527
+LHWaterTempleMouthWall = 2935529029587700987
+
+# Market
+MarketGuardHouseChildDoor = 15490452738403473217
+MarketGuardHouseAdultDoor = 1882832869998369268
+MarketBazaarDoor = 13166399988045242212
+MarketPotionShopDoor = 14795834082491597634
+MarketPotionShopBottle = 6177505292770218128
+MarketMaskShopDoor = 7717548724286622806
+MarketShootingGalleryDoor = 13783883641012533692
+MarketBombchuBowlingDoor = 12350508777170717537
+MarketBombchuShopDoor = 11413564108633658524
+MarketRichardsHouseDoor = 5792628194913122535
+MarketAlleyHouseDoor = 12072649224213006102
+MarketLostDogHandoverSpot = 1083923513955961919
+MarketTreasureChestGameDoor = 5239279566927705040
+MarketTreasureChestGameMissChest1 = 7390716194495618474
+MarketTreasureChestGameMissChest2 = 12114077686306649660
+MarketTreasureChestGameMissChest3 = 9591654059707200528
+MarketTreasureChestGameMissChest4 = 13633455645485504369
+MarketTreasureChestGameMissChest5 = 15659683110284072977
+
+# Hyrule Castle
+HCStormsGrottoWallCrack = 8898900343028268561
+
+# Kakariko Village
+KakBazaarChildDoor = 17873035802777356499
+KakBazaarAdultDoor = 15388618263993701147
+KakBazaarBurnedDoor = 10206149801951026065
+KakPotionShopFrontChildDoor = 9389460458534039023
+KakPotionShopFrontAdultDoor = 9304190870085698195
+KakPotionShopFrontBurnedDoor = 15067651258950648605
+KakPotionShopBackChildDoor = 16589676505038764208
+KakPotionShopBackAdultDoor = 16554324003690435174
+KakPotionShopBackBurnedDoor = 18348264464574687771
+KakBossHouseChildDoor = 4876542645989162643
+KakBossHouseAdultDoor = 9904901989585502933
+KakBossHouseBurnedDoor = 15606301344169339184
+KakGrannysPotionShopChildDoor = 10510631310269180717
+KakGrannysPotionShopAdultDoor = 7339549410994177427
+KakGrannysPotionShopBurnedDoor = 10745550577785850128
+KakSkulltulaHouseChildDoor = 15600124998750444789
+KakSkulltulaHouseAdultDoor = 12646186957229111596
+KakSkulltulaHouseBurnedDoor = 11365158358108106222
+KakWindmillChildDoor = 3511672705705312320
+KakWindmillAdultDoor = 4244372614631232654
+KakWindmillBurnedDoor = 6163060769433549453
+KakShootingGalleryAdultDoor = 16968247465955193211
+KakShootingGalleryBurnedDoor = 17870037026875012793
+KakImpasHouseChild = 12487532397393612423
+KakImpasHouseAdult = 12917961458851605964
+KakImpasHouseBurned = 4761559128635061582
+KakImpasHouseChildDoor = 4694277890769290727
+KakImpasHouseAdultDoor = 8680106521238926893
+KakImpasHouseBurnedDoor = 3086577218529109228
+KakImpasHouseChildVillager = 17098880092592091529
+KakImpasHouseAdultVillager = 3259653779204563081
+KakImpasHouseBurnedVillager = 4413124610030527498
+KakImpasHouseChildCuccoLady = 12103214172692277280
+KakImpasHouseAdultCuccoLady = 12017054652689871297
+KakImpasHouseBurnedCuccoLady = 3049509132581664510
+
+# Graveyard
+GraveyardDampesHutChildDoor = 11317197928420415449
+GraveyardDampesHutAdultDoor = 9857402180820067604
+GraveyardDampeRaceBlueRupeeChest = 4322670163630771947
+GraveyardDampeRaceRedRupeeChest = 234006393181394602
+
+# Death Mountain Trail
+DMTGoronCityChildDoor = 8264736769153064434
+DMTGoronCityAdultDoor = 17334781132301776966
+DMTCowGrottoBoulder = 8580335210618464267
+# They stand where Rocks 2 and 3 did.
+DMTAboveSignpostsLateRock2 = 6087670250388905572
+DMTAboveSignpostsLateRock3 = 11074416093858939225
+
+# Death Mountain Crater
+DMCGoronCityChildDoor = 8089621903705908612
+DMCGoronCityAdultDoor = 13433325421747661191
+DMCUpperGrottoBoulder = 5524931827254348969
+DMCNearGCGrottoBoulder = 11477097298279134715
+
+# Goron City
+GCMiddleFloorAdultBoulder = 8668774813841012997
+
+# Zora's River
+ZRFairyGrottoBoulder = 16547116969322393756
+
+# Zora's Fountain
+ZFJabu = 9239523456607912768
+ZFJabuDoor = 4228704915231375030
+ZFJabuDoorWalkInSpot = 3372489875717634129
+ZFJabuDoorHorseSpot = 14553022542402878271
+ZFJabuArrival = 578417708135220760
+ZFJabuPreload = 6879349138535148736
+ZFJabuMouthWall = 12260267020908237353
+ZFJabuMouthLookTarget = 7976482752136033709
+ZFOctorokByJabusHead = 3305620433631243129
+ZFOctorokInJabusBody = 10454006740117513252
+# The adult's ruined arch, where Jabu's body would be.
+ZFArchPillar1 = 3842539641451415813
+ZFArchPillar2 = 6157457917480935380
+ZFArchPillar3 = 14734606843902991473
+ZFArchPillar4 = 16386602682060958005
+ZFArchRubble = 3116079511899512267
+ZFArchRock1 = 14906850302399543825
+ZFArchRock2 = 6514813006399998093
+ZFArchRock3 = 17986971035168378473
+ZFArchMoss1 = 1884835471922331659
+ZFArchMoss2 = 2833940166543067386
+ZFArchMoss3 = 5040705624368652861
+ZFArchMoss4 = 6568009078182563173
+ZFArchMoss5 = 10586363024981577611
+ZFArchMoss6 = 11787932250316574784
+ZFArchMoss7 = 13068366260814417931
+ZFArchMoss8 = 13847096215753232196
+ZFArchMoss9 = 14879023508391645629
+ZFArchMoss10 = 15485030191422503411
+ZFArchMoss11 = 16814576077885727546
+ZFArchBird = 6333070843951403617
+
+# Gerudo Valley
+GVOctorokGrottoChildSilverRock = 8414723300021904225
+GVOctorokGrottoAdultSilverRock = 15973093482153030029
+
+# Gerudo Fortress, its cells numbered as their thieves' keys are.
+GFCell1Carpenter = 9866222048459639395
+GFCell1Thief = 3350876166368957251
+GFCell1Shutter = 3863558049542520938
+GFCell2Carpenter = 7927735019387187870
+GFCell2Thief = 3233425834948791513
+GFCell2Shutter = 12201947902126135747
+GFCell3Carpenter = 12805708668838722693
+GFCell3Thief = 18433860338868908771
+GFCell3Shutter = 13654920463841843247
+GFCell4Carpenter = 5615021988618946450
+GFCell4Thief = 13730570727502202323
+GFCell4Shutter = 13796324535605592497
+
+# Desert Colossus
+ColossusGrottoChildSilverRock = 12476546951712559797
+ColossusGrottoAdultSilverRock = 10395622039634609957
+
+# Deku Tree. A block's spot is where it's pushed to.
+DekuTreeLobbyVines = 14670770652390206064
+DekuTree2FScrubHeart = 8632533875205065781
+DekuTreeBasementBlock = 9484888122590010371
+DekuTreeBasementBlockSpot = 15632777241915932467
+DekuTreeTorchRoomBlock = 8166616304252972378
+DekuTreeTorchRoomBlockSpot = 9143418016019454398
+
+# Dodongo's Cavern
+DodongosCavernLowerLizalfosEntrance = 5859121431558704523
+DodongosCavernLowerLizalfosExit = 9415944883117694992
+DodongosCavernUpperLizalfosEntrance = 955735929808822097
+DodongosCavernUpperLizalfosExit = 2644993904249439673
+DodongosCavernTorchRoomShutter1 = 15713307316211495812
+DodongosCavernTorchRoomShutter2 = 18414161731649864422
+DodongosCavernBladeRoomWallCrack = 4510904998256755578
+
+# Jabu-Jabu's Belly
+JabuBoomerangRoomStinger1 = 14165743011612163902
+JabuBoomerangRoomStinger2 = 5129059413688710441
+JabuBoomerangRoomStinger3 = 4039994172559959745
+JabuBoomerangRoomStinger4 = 16597078800886776025
+
+# Forest Temple
+ForestTempleWellLadder = 6306446343189810327
+ForestTempleRedPoeEyeSwitch = 7569020732507755909
+ForestTempleBasementEyeSwitch = 18179844149316132602
+ForestTempleUpperStalfosRefillPot = 18069611988256927347
+
+# Fire Temple
+FireTempleLoopDoor = 4189300454150217955
+FireTempleFireJetBlock = 18125602028486116866
+FireTempleLavaRoomUpperTimeBlock = 7992322371304483848
+FireTempleLavaRoomLowerTimeBlock = 4334693472860839622
+FireTempleLavaRoomTimeSign = 17299931325276432152
+FireTempleFlameMazeTimeBlock = 12099350609518356317
+
+# Water Temple
+WaterTempleLowerChainLock = 2038425833565516354
+WaterTempleUpperChainLock = 2619204632418175456
+
+# Shadow Temple
+ShadowTempleHugePitLift = 13764789644293427132
+
+# Bottom of the Well
+BotWBasementSilverRupeeCounter = 16625183292448018016
+
+# Spirit Temple. A mark is where Zelda's Lullaby is asked for.
+SpiritTempleCompassRoomMark = 4316994908457831678
+SpiritTempleBossKeyRoomMark = 2527441482317379920
+
+# Ganon's Castle
+GanonsCastleSpiritTrialSilverRupeeCounter = 1049310672076278794
+# Reached only in the escape.
+GanonsCastleEscapePot1 = 13784984248963672668
+GanonsCastleEscapePot2 = 7806434487081634021
+GanonsCastleEscapePot3 = 15046736084248795685
+GanonsCastleEscapePot4 = 2995876338500118652
+GanonsCastleEscapePot5 = 7057323129962538362
+GanonsCastleEscapePot6 = 5547511959614762973
+GanonsCastleEscapePot7 = 10448158396041431760
+GanonsCastleEscapePot8 = 1337254747199514230
+GanonsCastleEscapePot9 = 16158747032522515754
