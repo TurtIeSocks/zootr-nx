@@ -137,6 +137,10 @@ pub(super) unsafe fn hold(
                 c.name = old.name;
                 c.done |= done.is_none();
             }
+            // Create can refuse just after a map loads: try again next frame.
+            if done.is_some() {
+                l.inventory_changed();
+            }
         });
     }
 }
