@@ -53,7 +53,7 @@ unsafe fn work_out(main: usize, table: &Table) -> Option<()> {
         let mut stocks = [Stock::default(); SUPPLIES];
         for (i, (s, into)) in SUPPLY.iter().zip(&mut stocks).enumerate() {
             if rule.usable(i, child)
-                && (s.fired_by == 0 || is(s.fired_by))
+                && (s.found_by == 0 || is(s.found_by))
                 && let Some(now) = REFILLS.get(s.refill).and_then(stock)
             {
                 *into = now;

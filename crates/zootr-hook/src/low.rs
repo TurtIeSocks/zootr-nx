@@ -3,7 +3,7 @@
 //! a map loads and as Link changes dungeon rooms, and sets the winner's
 //! Bool. Every holder reads those, so what it shows is what it gives.
 
-use crate::switches::{HAS_BOW, HAS_SLINGSHOT};
+use crate::switches::{HAS_BOMBCHU, HAS_BOW, HAS_SLINGSHOT};
 
 /// The start of each supply's pouch name in the hook's table and, after
 /// `IsGet.`, of its Bool's. Alone it names the line that lists them all,
@@ -15,16 +15,17 @@ pub const LOW: &str = "Lo";
 pub struct Supply {
     /// Its place in [`crate::switches::REFILLS`].
     pub refill: usize,
-    /// The Bool set once Link owns what fires it, 0 for none.
-    pub fired_by: u32,
+    /// The Bool set once Link has found what fires it, or a first one of
+    /// it, 0 where his cap says so: no bag, or no meter, holds none.
+    pub found_by: u32,
     /// Its own Bool, set while it's the one Link is lowest on.
     pub low: u32,
 }
 
-const fn supply(refill: usize, fired_by: u32, low: u32) -> Supply {
+const fn supply(refill: usize, found_by: u32, low: u32) -> Supply {
     Supply {
         refill,
-        fired_by,
+        found_by,
         low,
     }
 }
@@ -35,7 +36,7 @@ pub const SUPPLIES: usize = 8;
 /// Every supply, the one that wins a tie first: Bombchus, bombs, arrows,
 /// Deku Seeds, magic, hearts, Deku Nuts and Deku Sticks.
 pub const SUPPLY: [Supply; SUPPLIES] = [
-    supply(7, 0, 0x92e6_462a),
+    supply(7, HAS_BOMBCHU, 0x92e6_462a),
     supply(6, 0, 0x43fc_e592),
     supply(5, HAS_BOW, 0x22d4_96e1),
     supply(4, HAS_SLINGSHOT, 0xfa9d_ff17),
@@ -130,9 +131,9 @@ mod tests {
             cap => panic!("{cap:?} is no bag"),
         };
         assert_eq!(REFILLS[SUPPLY[0].refill].cap, Cap::Bombchus);
-        assert_eq!((bag(2), SUPPLY[2].fired_by), (QUIVER_SLOT, HAS_BOW));
+        assert_eq!((bag(2), SUPPLY[2].found_by), (QUIVER_SLOT, HAS_BOW));
         assert_eq!(
-            (bag(3), SUPPLY[3].fired_by),
+            (bag(3), SUPPLY[3].found_by),
             (BULLET_BAG_SLOT, HAS_SLINGSHOT)
         );
         assert_eq!(REFILLS[RUPEES].value, RUPEE);

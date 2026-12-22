@@ -72,6 +72,9 @@ pub(crate) const QUIVER_SLOT: u32 = 0xb629_4119;
 /// The Bools set once Link owns the Slingshot and the Bow.
 pub(crate) const HAS_SLINGSHOT: u32 = 0x0ec2_2ee1;
 pub(crate) const HAS_BOW: u32 = 0x69ec_28be;
+/// The Bool set once Link has ever held a Bombchu, which the game's own
+/// Bombchu drops wait for.
+pub(crate) const HAS_BOMBCHU: u32 = 0x5ab4_9c8e;
 /// The saved Bombchu slot entry (the current expansion actor for Bombchus),
 /// which a seed with Bombchu Bags adds.
 pub const BOMBCHU_SLOT: u32 = 0x9b12_34e0;

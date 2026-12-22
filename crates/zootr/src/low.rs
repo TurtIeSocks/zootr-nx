@@ -105,6 +105,17 @@ mod tests {
         assert_eq!(murmur3(b"DungeonRoom"), zootr_hook::low::ROOM);
     }
 
+    /// With Bombchus free he has room for them from the start, and a drop
+    /// still waits for his first.
+    #[test]
+    fn bombchus_wait_for_the_first_he_finds() {
+        let first = format!("{IS_GET}.{}", item::BOMBCHU);
+        assert_eq!(
+            zootr_hook::low::SUPPLY[0].found_by,
+            murmur3(first.as_bytes())
+        );
+    }
+
     #[test]
     fn an_ages_own_ammo_is_low_for_that_age_alone() {
         let usable = |on: &[&str]| {
