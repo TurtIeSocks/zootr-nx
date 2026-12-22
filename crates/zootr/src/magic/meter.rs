@@ -7,17 +7,17 @@ use ounce_formats::{Byml, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::colors::paint::{self, Band, Hues};
-use crate::copies::{self, copied};
+use crate::copies::copied;
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
-use crate::known::{Name, field, hash, item};
+use crate::known::{Name, field, hash, item, ours};
 use crate::standins::{PLAIN_DEAL, Tables, clone_pack, write_clone};
 
 pub use super::look::FILES;
 use super::look::ICON;
 use super::{SIZE, text};
 
-pub const NAME: &str = "Item_Rando_MagicMeter";
+pub const NAME: &str = ours::MAGIC_METER;
 pub const METER: &Name = &Name(hash(NAME));
 
 /// The item it's copied from, whose model and icon it wears.
@@ -75,12 +75,6 @@ fn icon_path() -> String {
 
 fn model() -> String {
     LOOK.name(1)
-}
-
-/// The label naming the Magic Meter: its pack lives only in the seed, and
-/// it answers to its own name.
-pub fn name_label(item: &str) -> Option<String> {
-    (item == NAME).then(|| copies::label(NAME))
 }
 
 /// The Magic Meter's pack, if `item` is it, built as [`write`] writes it.

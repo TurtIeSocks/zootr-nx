@@ -44,7 +44,7 @@ impl Prop {
             // carrying this item's equipment tables crashed the Market as it
             // loaded (Mac, 2026-12-10).
             template: ActorPack::load(romfs, crate::pickups::TEMPLATES[0])?,
-            item: standins::item_pack(romfs, shown, new_game)?,
+            item: crate::made::item_pack(romfs, shown, new_game)?,
             price: None,
             // Shown like a shop shelf item, standing where the prop stood.
             stand: standins::Stand::ShelfAt(ActorPack::load(romfs, self.actor)?),

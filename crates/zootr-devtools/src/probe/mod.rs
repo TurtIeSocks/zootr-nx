@@ -285,12 +285,12 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             triggers,
             params,
         } => {
-            let file = romfs.read(crate::ageless_items::SOUNDS)?;
+            let file = romfs.read(crate::known::SOUNDS)?;
             let grep = grep.unwrap_or_default().to_lowercase();
             if params {
                 let every = user == "*";
                 let users = match every {
-                    true => crate::audio::banked_users(&romfs.read(crate::ageless_items::BANKS)?)?,
+                    true => crate::audio::banked_users(&romfs.read(crate::known::BANKS)?)?,
                     false => vec![user],
                 };
                 for user in users {

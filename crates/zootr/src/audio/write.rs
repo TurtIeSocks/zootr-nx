@@ -18,7 +18,7 @@ use ounce_romfs::ModBuilder;
 
 use super::custom::{self, Song};
 use super::{Audio, CHAOS, HELD, TABLE, Track, Via, cue, track, voice};
-use crate::ageless_items::{BANKS as BANK_LIST, SOUNDS};
+use crate::known::{BANKS as BANK_LIST, SOUNDS};
 
 /// Play each slot's new song, a custom one from `songs`. Writes nothing
 /// for a seed in vanilla music. `seed` draws the voice chaos.

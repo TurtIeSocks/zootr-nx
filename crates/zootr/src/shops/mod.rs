@@ -29,8 +29,9 @@ use crate::known::{Name, actor, field, flag};
 use crate::per_dump::PerDump;
 
 use crate::heights;
+use crate::made::item_pack;
 use crate::settings::NewGame;
-use crate::standins::{Stand, StandIn, Tables, item_pack, pouch_actor};
+use crate::standins::{Stand, StandIn, Tables, pouch_actor};
 use crate::world::{Presence, presence_of};
 pub use captions::captions;
 pub use counts::Counts;

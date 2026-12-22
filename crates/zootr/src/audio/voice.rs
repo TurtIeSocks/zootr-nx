@@ -208,8 +208,8 @@ fn dict(doc: &BymlDoc) -> Result<&ounce_formats::BymlMap> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ageless_items::SOUNDS;
     use crate::audio::{Audio, CHAOS, track};
+    use crate::known::SOUNDS;
 
     /// Every pack of a voice slot's type names the donor's, and a voice-only
     /// seed leaves the sounds file alone.

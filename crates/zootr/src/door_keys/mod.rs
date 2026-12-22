@@ -220,12 +220,6 @@ fn join(root: &mut Byml, names: &[String]) -> Result<()> {
     }
 }
 
-/// The label naming `item`, if it's a building's key, whose lines
-/// [`captions`] writes.
-pub fn name_label(item: &str) -> Option<String> {
-    is_key(item).then(|| copies::label(item))
-}
-
 /// Every key's icon: the small key's, `small`, in brass.
 pub(crate) fn icon(mut small: Texture) -> Texture {
     paint::tint(&mut small.rgba, BRASS);
@@ -287,9 +281,10 @@ mod tests {
     use crate::copies::MADE;
     use crate::game::dev_dump;
     use crate::known::is_ours;
+    use crate::made::made_pack;
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::{At, Settings};
-    use crate::standins::{MODEL, made_pack};
+    use crate::standins::MODEL;
     use crate::world::Era;
 
     fn game(on: bool) -> NewGame {

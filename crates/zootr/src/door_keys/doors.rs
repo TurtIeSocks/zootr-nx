@@ -1,6 +1,7 @@
 //! The overworld's lockable buildings (locked overworld doors spec): each
 //! one's key, its doors by placement, and the rule word that asks for it.
 
+use crate::known::ours;
 use oot_api::{Holds, Placement};
 
 use super::front::ADDED;
@@ -35,7 +36,7 @@ pub const COUNT: usize = BUILDINGS.len();
 pub const BUILDINGS: [Building; 23] = [
     Building {
         item: Item::GuardHouseKey,
-        actor: "Item_Rando_KeyGuardHouse",
+        actor: ours::KEY_GUARD_HOUSE,
         english: "Guard House Key",
         unlocks: "the Guard House in the Market",
         doors: &[
@@ -47,7 +48,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::MarketBazaarKey,
-        actor: "Item_Rando_KeyMarketBazaar",
+        actor: ours::KEY_MARKET_BAZAAR,
         english: "Market Bazaar Key",
         unlocks: "the Market's Bazaar",
         doors: &[Placement::MarketBazaarDoor],
@@ -56,7 +57,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::MarketPotionShopKey,
-        actor: "Item_Rando_KeyMarketPotionShop",
+        actor: ours::KEY_MARKET_POTION_SHOP,
         english: "Market Potion Shop Key",
         unlocks: "the Market's Potion Shop",
         doors: &[Placement::MarketPotionShopDoor],
@@ -65,7 +66,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::MaskShopKey,
-        actor: "Item_Rando_KeyMaskShop",
+        actor: ours::KEY_MASK_SHOP,
         english: "Mask Shop Key",
         unlocks: "the Happy Mask Shop in the Market",
         doors: &[Placement::MarketMaskShopDoor],
@@ -74,7 +75,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::MarketShootingGalleryKey,
-        actor: "Item_Rando_KeyMarketShooting",
+        actor: ours::KEY_MARKET_SHOOTING,
         english: "Market Shooting Gallery Key",
         unlocks: "the Market's Shooting Gallery",
         doors: &[Placement::MarketShootingGalleryDoor],
@@ -83,7 +84,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::BombchuBowlingKey,
-        actor: "Item_Rando_KeyBowling",
+        actor: ours::KEY_BOWLING,
         english: "Bombchu Bowling Key",
         unlocks: "the Bombchu Bowling Alley in the Market",
         doors: &[Placement::MarketBombchuBowlingDoor],
@@ -92,7 +93,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::TreasureChestGameKey,
-        actor: "Item_Rando_KeyTreasureGame",
+        actor: ours::KEY_TREASURE_GAME,
         english: "Treasure Chest Game Key",
         unlocks: "the Treasure Chest Game in the Market",
         doors: &[Placement::MarketTreasureChestGameDoor],
@@ -101,7 +102,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::BombchuShopKey,
-        actor: "Item_Rando_KeyBombchuShop",
+        actor: ours::KEY_BOMBCHU_SHOP,
         english: "Bombchu Shop Key",
         unlocks: "the Bombchu Shop in the Market",
         doors: &[Placement::MarketBombchuShopDoor],
@@ -110,7 +111,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::RichardsHouseKey,
-        actor: "Item_Rando_KeyRichardsHouse",
+        actor: ours::KEY_RICHARDS_HOUSE,
         english: "Richard's House Key",
         unlocks: "Richard's house in the Market",
         doors: &[Placement::MarketRichardsHouseDoor],
@@ -119,7 +120,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::AlleyHouseKey,
-        actor: "Item_Rando_KeyAlleyHouse",
+        actor: ours::KEY_ALLEY_HOUSE,
         english: "Alley House Key",
         unlocks: "the house in the Market's alley",
         doors: &[Placement::MarketAlleyHouseDoor],
@@ -128,7 +129,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::KakarikoBazaarKey,
-        actor: "Item_Rando_KeyKakarikoBazaar",
+        actor: ours::KEY_KAKARIKO_BAZAAR,
         english: "Kakariko Bazaar Key",
         unlocks: "Kakariko Village's Bazaar",
         doors: &[
@@ -140,7 +141,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::KakarikoPotionShopKey,
-        actor: "Item_Rando_KeyKakarikoPotionShop",
+        actor: ours::KEY_KAKARIKO_POTION_SHOP,
         english: "Kakariko Potion Shop Key",
         unlocks: "both doors of Kakariko Village's Potion Shop",
         doors: &[
@@ -155,7 +156,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::BossHouseKey,
-        actor: "Item_Rando_KeyBossHouse",
+        actor: ours::KEY_BOSS_HOUSE,
         english: "Boss House Key",
         unlocks: "the carpenters' boss's house in Kakariko Village",
         doors: &[
@@ -168,7 +169,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::GrannysPotionShopKey,
-        actor: "Item_Rando_KeyGrannysShop",
+        actor: ours::KEY_GRANNYS_SHOP,
         english: "Granny's Potion Shop Key",
         unlocks: "Granny's Potion Shop in Kakariko Village",
         doors: &[
@@ -180,7 +181,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::SkulltulaHouseKey,
-        actor: "Item_Rando_KeySkulltulaHouse",
+        actor: ours::KEY_SKULLTULA_HOUSE,
         english: "Skulltula House Key",
         unlocks: "the House of Skulltula in Kakariko Village",
         doors: &[
@@ -193,7 +194,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::ImpasHouseKey,
-        actor: "Item_Rando_KeyImpasHouse",
+        actor: ours::KEY_IMPAS_HOUSE,
         english: "Impa's House Key",
         unlocks: "Impa's house in Kakariko Village",
         doors: &[
@@ -206,7 +207,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::WindmillKey,
-        actor: "Item_Rando_KeyWindmill",
+        actor: ours::KEY_WINDMILL,
         english: "Windmill Key",
         unlocks: "the windmill in Kakariko Village",
         doors: &[
@@ -219,7 +220,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::KakarikoShootingGalleryKey,
-        actor: "Item_Rando_KeyKakarikoShooting",
+        actor: ours::KEY_KAKARIKO_SHOOTING,
         english: "Kakariko Shooting Gallery Key",
         unlocks: "Kakariko Village's Shooting Gallery",
         doors: &[
@@ -231,7 +232,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::DampesHutKey,
-        actor: "Item_Rando_KeyDampesHut",
+        actor: ours::KEY_DAMPES_HUT,
         english: "Dampe's Hut Key",
         unlocks: "Dampe's hut in the Graveyard",
         doors: &[
@@ -243,7 +244,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::TalonsHouseKey,
-        actor: "Item_Rando_KeyTalonsHouse",
+        actor: ours::KEY_TALONS_HOUSE,
         english: "Talon's House Key",
         unlocks: "Talon's house at Lon Lon Ranch",
         doors: &[
@@ -255,7 +256,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::StablesKey,
-        actor: "Item_Rando_KeyStables",
+        actor: ours::KEY_STABLES,
         english: "Stables Key",
         unlocks: "the stables at Lon Lon Ranch",
         doors: &[
@@ -267,7 +268,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::HyliaLabKey,
-        actor: "Item_Rando_KeyHyliaLab",
+        actor: ours::KEY_HYLIA_LAB,
         english: "Hylia Lab Key",
         unlocks: "the Lakeside Laboratory at Lake Hylia",
         doors: &[Placement::LHLabChildDoor, Placement::LHLabAdultDoor],
@@ -276,7 +277,7 @@ pub const BUILDINGS: [Building; 23] = [
     },
     Building {
         item: Item::FishingHoleKey,
-        actor: "Item_Rando_KeyFishingHole",
+        actor: ours::KEY_FISHING_HOLE,
         english: "Fishing Hole Key",
         unlocks: "the Fishing Hole at Lake Hylia",
         doors: &[

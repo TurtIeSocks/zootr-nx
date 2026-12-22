@@ -56,9 +56,9 @@ mod tests {
     use std::collections::{BTreeMap, BTreeSet};
 
     use super::*;
-    use crate::ageless_items::{BANKS as BANK_LIST, SOUNDS};
     use crate::audio::write::{sfx_gives, sfx_variants};
     use crate::audio::{STREAMS, TRACKS, Track, Via};
+    use crate::known::{BANKS as BANK_LIST, SOUNDS};
 
     /// The sound cues and their pairs.
     fn cues() -> Vec<(&'static Track, &'static [(&'static str, &'static str)])> {

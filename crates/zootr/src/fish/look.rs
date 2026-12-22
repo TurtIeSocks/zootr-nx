@@ -24,7 +24,7 @@ use crate::model::model_file;
 use crate::notes;
 use crate::progressive;
 use crate::settings::NewGame;
-use crate::standins::{self, MODEL, path_of, resolved};
+use crate::standins::{MODEL, path_of, resolved};
 
 /// A model a look draws an item into: the actor's, its one body shape and
 /// that shape's material, the maps it samples, and where the item stands.
@@ -408,7 +408,7 @@ impl Shown {
         }
         let pack = match progressive::worn(item) {
             Some(worn) => ActorPack::load(romfs, worn)?,
-            None => standins::item_pack(romfs, item, new_game)?,
+            None => crate::made::item_pack(romfs, item, new_game)?,
         };
         Self::of(&pack).with_context(|| format!("what {item} shows"))
     }

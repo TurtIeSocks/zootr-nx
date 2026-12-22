@@ -96,7 +96,7 @@ fn put(g: &Graph) -> Result<usize> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::pickups::GLOBAL_AI;
+    use crate::known::GLOBAL_AI;
     use ounce_formats::ainb::check;
 
     #[test]

@@ -11,15 +11,18 @@ use std::sync::OnceLock;
 use anyhow::Result;
 use ounce_romfs::{Romfs, files_with_suffix};
 
-use crate::door_keys::doors::COUNT;
-use crate::joined::joined;
-
 /// The pack holding the rooms' environment files, which say the rooms a
 /// dungeon heats.
 pub const ENV_PACK: &str = "Pack/DungeonRoomEnvParam.pack.zs";
 /// The pack holding the collision filter's config, by the stem of its
 /// file (named for its platform).
 pub const BOOTUP: &str = "Pack/Bootup.";
+/// The pack of AI graphs no actor carries itself, like the drop graph.
+pub const GLOBAL_AI: &str = "Pack/AI.Global.Product.111.pack.zs";
+/// Every actor's sounds, by sound user.
+pub const SOUNDS: &str = "SLink2/slink2.Product.111.bslnk.zs";
+/// The sound banks each actor loads.
+pub const BANKS: &str = "Sound/ResourceListPack/BarslistPack.Product.111.byml.zs";
 
 /// The dump folders and files that hold the names we use, in two tiers.
 /// The first holds almost all of them, the save flags among them, and
@@ -33,12 +36,12 @@ const SOURCES: [&[&str]; 2] = [
         "UI",
         "Mals/USen.Product.110.sarc.zs",
         // The AI graphs no actor carries itself, like the drop graph.
-        crate::pickups::GLOBAL_AI,
+        GLOBAL_AI,
         "Model",
         "Sequence",
         // The sound calls and banks the child's Hammer sounds name.
-        crate::ageless_items::SOUNDS,
-        crate::ageless_items::BANKS,
+        SOUNDS,
+        BANKS,
         // The textures extracted for the marks, named by their files.
         "Tex",
         // What Link is short of, and what makes it so.
@@ -72,9 +75,12 @@ pub mod item;
 pub mod map;
 pub mod melody;
 pub mod menu;
+pub mod ours;
 pub mod pane;
 pub mod scene;
 pub mod texture;
+
+pub use ours::{is_ours, ours};
 
 /// FNV-1a over the name's bytes. `const`, so a test can hash a name it
 /// spells out for itself.
@@ -99,65 +105,16 @@ pub fn found(root: &Path) {
     let _ = ROOT.set(root.into());
 }
 
-/// Names of our own actors, which no dump holds.
-const OURS: [&str; 19 + COUNT] = joined(&SINGLE, &crate::door_keys::NAMES);
-
-const SINGLE: [&str; 19] = [
-    crate::beans::PACK_ACTOR,
-    crate::bombchu_bags::BAGS[0],
-    crate::bombchu_bags::BAGS[1],
-    crate::bombchu_bags::BAGS[2],
-    crate::magic::meter::NAME,
-    crate::starter_bags::WALLET_NAME,
-    crate::power_bracelet::NAME,
-    crate::bronze_scale::NAME,
-    crate::rocs_feather::NAME,
-    crate::hunt::piece::NAME,
-    crate::souls::SOULS[0].name,
-    crate::souls::SOULS[1].name,
-    crate::souls::SOULS[2].name,
-    crate::souls::SOULS[3].name,
-    crate::souls::SOULS[4].name,
-    crate::souls::SOULS[5].name,
-    crate::souls::SOULS[6].name,
-    crate::souls::SOULS[7].name,
-    crate::souls::SOULS[8].name,
-];
-
-/// [`OURS`] by [`hash`], hashed as the crate compiles: [`lookup`] asks
-/// them before any name it reads, and hashing them all each time cost
-/// more than the table lookup after it.
-const OURS_HASHES: [u64; OURS.len()] = {
-    let mut hashes = [0; OURS.len()];
-    let mut i = 0;
-    while i < OURS.len() {
-        hashes[i] = hash(OURS[i]);
-        i += 1;
-    }
-    hashes
-};
-
-/// Whether `name` is an item of our own, which no dump holds: its pack,
-/// rows and save entries are written with the seed.
-pub fn is_ours(name: &str) -> bool {
-    OURS.contains(&name)
-}
-
-/// Every item of our own.
-pub fn ours() -> impl Iterator<Item = &'static str> {
-    OURS.into_iter()
-}
-
 /// The name hashed `hash`, reading each tier of [`SOURCES`] on first use
-/// until one has it. Our own actors ([`OURS`]) answer without a dump.
+/// until one has it. Our own items ([`ours`]) answer without a dump.
 /// `None` before any dump is found, or when none has it.
 fn lookup(hash: u64) -> Option<&'static str> {
     const EMPTY: u64 = self::hash("");
     if hash == EMPTY {
         return Some("");
     }
-    if let Some(ours) = OURS_HASHES.iter().position(|h| *h == hash) {
-        return Some(OURS[ours]);
+    if let Some(ours) = ours::hashed(hash) {
+        return Some(ours);
     }
     #[cfg(any(test, feature = "fixture"))]
     if ROOT.get().is_none() {
@@ -177,7 +134,7 @@ fn lookup(hash: u64) -> Option<&'static str> {
 
 /// Whether `text` is, exactly, a name in the dump. `false` without a dump.
 pub fn is_dump_name(text: &str) -> bool {
-    !OURS.contains(&text) && lookup(hash(text)) == Some(text)
+    !is_ours(text) && lookup(hash(text)) == Some(text)
 }
 
 /// Whether the open dump's names can be read. [`is_dump_name`] says `false`

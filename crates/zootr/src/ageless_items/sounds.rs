@@ -25,8 +25,7 @@ use ounce_formats::{
 };
 use ounce_romfs::ModBuilder;
 
-use super::files::{BANKS, SOUNDS};
-use crate::known::{Name, actor, field};
+use crate::known::{BANKS, Name, SOUNDS, actor, field};
 
 /// The calls each Link gains: his user, each call's name, and the user and
 /// call it copies.

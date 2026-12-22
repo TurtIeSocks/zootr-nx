@@ -162,7 +162,7 @@ fn rises(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result<Vec<f32>> {
     let tables = Tables::load(romfs)?;
     let piece = ActorPack::load(romfs, PIECE)?;
     let rise = |item: &str| {
-        let item = standins::item_pack(romfs, item, new_game)?;
+        let item = crate::made::item_pack(romfs, item, new_game)?;
         let pose = standins::rest_pose(&tables.actor, &piece, &item)?;
         standins::placed_rise(&tables, Some(&piece), &piece, &item, Some(&pose))
     };
@@ -193,7 +193,7 @@ pub fn write(
         StandIn {
             name: &stand_in(k),
             template: ActorPack::load(romfs, PIECE)?,
-            item: standins::item_pack(romfs, shown, new_game)?,
+            item: crate::made::item_pack(romfs, shown, new_game)?,
             price: None,
             // The spots it's set down on rise, not its body ([`rises`]).
             stand: standins::Stand::Body,

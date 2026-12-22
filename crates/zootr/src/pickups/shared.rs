@@ -8,7 +8,8 @@ use ounce_formats::ainb::{File, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
-use super::{GLOBAL_AI, first_bag, stale, taken};
+use super::{first_bag, stale, taken};
+use crate::known::GLOBAL_AI;
 use crate::known::{Name, field};
 
 /// Writes the pack with the take tick in the pickup event graph, no Small

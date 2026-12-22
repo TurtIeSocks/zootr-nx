@@ -16,7 +16,7 @@ use crate::copies::{self, Shows};
 use crate::flows::{self, Rewrites};
 use crate::game::POUCH_TABLE;
 use crate::gamedata;
-use crate::known::{Name, field, flag, flow, hash, item};
+use crate::known::{Name, field, flag, flow, hash, item, ours};
 use crate::standins::{
     COMPONENTS, TABLE, Tables, clone_pack, component, components, doc, path_of, raw, reference,
     renamed, with_ref, write_clone,
@@ -24,7 +24,7 @@ use crate::standins::{
 use crate::starting;
 use crate::text::{CopyLine, Says};
 
-pub const NAME: &str = "Item_Rando_KokiriWallet";
+pub const NAME: &str = ours::KOKIRI_WALLET;
 pub const WALLET: &Name = &Name(hash(NAME));
 
 /// The wallet whose pack, rows and get the copy takes.
@@ -131,12 +131,6 @@ fn expansion(table: &BymlMap) -> Result<String> {
 /// Whether `item` is the Kokiri Wallet, whose pack the seed writes.
 pub fn is_wallet(item: &str) -> bool {
     item == NAME
-}
-
-/// The label naming the Kokiri Wallet: its pack lives only in the seed,
-/// and it answers to its own name.
-pub fn name_label(item: &str) -> Option<String> {
-    is_wallet(item).then(|| copies::label(NAME))
 }
 
 /// `item`'s pack if it's the Kokiri Wallet, as [`write`] builds it.
