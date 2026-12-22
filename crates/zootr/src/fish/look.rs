@@ -18,13 +18,13 @@ use ounce_formats::{
 };
 use ounce_romfs::{ActorPack, Romfs};
 
+use crate::actors::{MODEL, path_of, resolved};
 use crate::colors::{from_linear, to_linear};
 use crate::known::{Name, actor, field};
 use crate::model::model_file;
 use crate::notes;
 use crate::progressive;
 use crate::settings::NewGame;
-use crate::standins::{MODEL, path_of, resolved};
 
 /// A model a look draws an item into: the actor's, its one body shape and
 /// that shape's material, the maps it samples, and where the item stands.

@@ -24,7 +24,7 @@ pub mod door;
 mod pick;
 
 pub use dedicated::{Dedicated, Line, Names, SPECS, Spec, answers, dedicated, levels, named};
-pub(crate) use dedicated::{article, spoken, whereabouts};
+pub(crate) use dedicated::{article, whereabouts};
 pub use pick::{Pick, given};
 
 /// The stones' message file, without `.msbt`.
@@ -327,6 +327,36 @@ fn which(flow: &mut Flowchart, cases: &[String], read: u16) -> Result<u16> {
         params: vec![],
         cases: arms,
     }))
+}
+
+/// `hints` and `spoken` as the text's last pass, naming items as
+/// `progressive` deals them. None without a hint.
+pub fn last<'a>(
+    hints: &'a [Hint],
+    spoken: &'a [Dedicated],
+    progressive: Lines,
+) -> Option<text::Last<'a>> {
+    if hints.is_empty() && spoken.is_empty() {
+        return None;
+    }
+    // A barren hint names no item.
+    let named = hints.iter().filter(|h| h.kind == Kind::Item);
+    let names = (named.map(|h| h.item.as_str()))
+        .chain(spoken.iter().map(|h| h.item.as_str()))
+        .collect();
+    let write = move |mut data: Vec<u8>, rel: &str, labels: &HashMap<&str, String>| {
+        if !hints.is_empty() {
+            data = language(&data, rel, hints, labels, progressive)?;
+        }
+        if !spoken.is_empty() {
+            data = dedicated::spoken(&data, rel, spoken, labels)?;
+        }
+        Ok(data)
+    };
+    Some(text::Last {
+        names,
+        write: Box::new(write),
+    })
 }
 
 /// The archive `data` (at `rel`) with every stone's line naming one of

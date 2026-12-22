@@ -10,15 +10,7 @@ use roead::sarc::Sarc;
 
 use crate::copies::{self, MADE};
 use crate::items::component;
-use crate::keys::KeyModes;
 use crate::known::{Name, field, item, ours};
-use crate::settings::DungeonKeys;
-
-/// Every dungeon dealing a ring, for naming a copy before any seed's own
-/// roll is known.
-fn rings() -> KeyModes {
-    KeyModes::roll(DungeonKeys::Rings, 0)
-}
 
 pub const TEXT: &str = "Mals/USen.Product.110.sarc.zs";
 pub const AREAS: &str = "LocationMsg/Location.msbt";
@@ -35,16 +27,13 @@ const OWN: [(&Name, &str); 2] = [
     (item::TOKEN_GOLD, "Gold Skulltula Token"),
 ];
 
+/// What the game's text calls its areas and items. How a seed deals them
+/// is [`crate::seed_names::SeedNames`]'s.
 pub struct Names {
     areas: HashMap<String, String>,
     items: HashMap<String, String>,
-    /// One of each ammo, by its pack ([`Self::packs`]).
-    singles: Vec<(&'static Name, String)>,
-    /// The seed's lines, with progressive items on: [`Self::dealt`] names
-    /// a level of a line they climb by its line.
-    progressive: Option<crate::progressive::Lines>,
-    /// How the seed deals each dungeon's keys, which names its ring copy.
-    keys: KeyModes,
+    /// Every item line, by its label.
+    lines: HashMap<String, String>,
 }
 
 impl Names {
@@ -59,61 +48,20 @@ impl Names {
         };
         let pouch = text(ITEMS)?;
         let areas = text(AREAS)?;
-        let area = |id: &str| areas.get(id).cloned().unwrap_or_else(|| pretty(id));
         let mut items = HashMap::new();
         for actor in actors {
-            if crate::keys::copy_name(actor, area, &rings()).is_none()
-                && !items.contains_key(actor)
+            if !items.contains_key(actor)
                 && let Some(label) = name_label(romfs, actor)?
                 && let Some(name) = pouch.get(&label).cloned()
             {
                 items.insert(actor.to_owned(), name);
             }
         }
-        let singles = crate::packs::singles(|label| pouch.get(label).cloned());
         Ok(Self {
             areas,
             items,
-            singles,
-            progressive: None,
-            keys: rings(),
+            lines: pouch,
         })
-    }
-
-    /// Name dealt items as a seed with `lines` deals them.
-    pub fn progressive(self, lines: crate::progressive::Lines) -> Self {
-        Self {
-            progressive: lines.progressive.then_some(lines),
-            ..self
-        }
-    }
-
-    /// Name each ammo pack by what it gives. Before [`Self::foreign`], whose
-    /// traps pass for packs.
-    pub fn packs(mut self, packs: &crate::packs::Packs) -> Result<Self> {
-        for (ammo, n) in packs.changed() {
-            if let Some(name) = self.items.get_mut(ammo.pack.get()) {
-                let one = self.singles.iter().find(|(pack, _)| *pack == ammo.pack);
-                let one = one.map(|(_, one)| one.as_str());
-                *name = crate::packs::named(ammo, n, name, one)?;
-            }
-        }
-        Ok(self)
-    }
-
-    /// Name key copies as a seed with `keys` deals each dungeon's.
-    pub fn keys(self, keys: KeyModes) -> Self {
-        Self { keys, ..self }
-    }
-
-    /// Name each copy: another player's by its item and player, a trap by
-    /// its disguise.
-    pub fn foreign(mut self, foreign: &[crate::foreign::Foreign]) -> Self {
-        for f in foreign {
-            let name = f.name(|shown| self.item(shown));
-            self.items.insert(f.actor.clone(), name);
-        }
-        self
     }
 
     /// Whether the game's text has a name for area `id`.
@@ -125,22 +73,21 @@ impl Names {
         self.areas.get(id).cloned().unwrap_or_else(|| pretty(id))
     }
 
+    /// What the game's text calls `actor`, one of those it was loaded with.
+    pub(crate) fn text(&self, actor: &str) -> Option<&str> {
+        self.items.get(actor).map(String::as_str)
+    }
+
+    /// The item line labelled `label`.
+    pub(crate) fn line(&self, label: &str) -> Option<&str> {
+        self.lines.get(label).map(String::as_str)
+    }
+
     pub fn item(&self, actor: &str) -> String {
         if let Some((_, own)) = OWN.iter().find(|(n, _)| n.get() == actor) {
             return (*own).to_owned();
         }
-        let copy = || crate::keys::copy_name(actor, |id| self.area(id), &self.keys);
-        (self.items.get(actor).cloned())
-            .or_else(copy)
-            .unwrap_or_else(|| pretty(actor))
-    }
-
-    /// What a check gives, as the seed deals it: with progressive items
-    /// on, a level of a line they climb by its line's label
-    /// (`Progressive Hookshot`), else [`Self::item`].
-    pub fn dealt(&self, actor: &str) -> String {
-        let label = self.progressive.and_then(|l| l.label(actor));
-        label.map_or_else(|| self.item(actor), str::to_owned)
+        (self.text(actor)).map_or_else(|| pretty(actor), str::to_owned)
     }
 }
 

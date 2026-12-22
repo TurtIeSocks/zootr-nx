@@ -10,14 +10,14 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 
+use crate::actors::{
+    TABLE, Tables, clone_pack, component, doc, path_of, pouch_actor, raw, renamed, resolved,
+    with_ref, write_clone,
+};
 use crate::copies;
 use crate::gamedata;
 use crate::known::{Name, field, hash, item, ours};
 use crate::rsdb;
-use crate::standins::{
-    TABLE, Tables, clone_pack, component, doc, path_of, pouch_actor, raw, renamed, resolved,
-    with_ref, write_clone,
-};
 
 /// Each bag, smallest first. The hook's refill reads a bag's size from
 /// the end of its name, as it does the game's bags.
@@ -237,12 +237,12 @@ mod tests {
     use super::*;
     use crate::copies::MADE;
 
-    use crate::standins::POUCH_ACTOR_INFO;
+    use crate::actors::POUCH_ACTOR_INFO;
     use ounce_romfs::pack_file;
 
     fn row<'a>(doc: &'a BymlDoc, id: &str) -> &'a BymlMap {
         let rows = doc.root.as_array().unwrap();
-        let found = rows.iter().find(|r| crate::standins::row_id(r) == id);
+        let found = rows.iter().find(|r| crate::actors::row_id(r) == id);
         found.unwrap().as_map().unwrap()
     }
 

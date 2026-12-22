@@ -12,6 +12,7 @@ macro_rules! needs_names {
     };
 }
 
+pub mod actors;
 pub mod adult_jabu;
 mod ageless;
 pub mod ageless_items;
@@ -164,6 +165,7 @@ pub mod save_editor;
 pub mod savefile;
 mod scrub_drops;
 pub mod scrubs;
+pub mod seed_names;
 pub mod settings;
 pub mod shape;
 pub mod share;

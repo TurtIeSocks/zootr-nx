@@ -14,9 +14,9 @@ use roead::sarc::{Sarc, SarcWriter};
 
 use super::marked;
 use super::paint::GOLD;
+use crate::actors::{Tables, actor_path, doc, path_of, raw, renamed, with_ref, write_clone};
 use crate::known::{Name, field};
 use crate::rsdb::Tags;
-use crate::standins::{Tables, actor_path, doc, path_of, raw, renamed, with_ref, write_clone};
 
 /// The pack every leaf type and the files named for it are in.
 const FOLIAGE: &str = "Pack/Foliage.pack.zs";

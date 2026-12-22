@@ -10,8 +10,8 @@
 use anyhow::Result;
 use ounce_formats::Byml;
 
+use crate::actors::{Tables, row};
 use crate::known::field;
-use crate::standins::{Tables, row};
 
 /// The link from goods to their sign.
 const SIGN: &str = "Reference";

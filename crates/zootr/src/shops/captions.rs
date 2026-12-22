@@ -48,6 +48,7 @@ mod tests {
     use std::collections::HashMap;
 
     use super::*;
+    use crate::actors::Tables;
     use crate::checks::Drop;
     use crate::foreign::Owner;
     use crate::game::dev_dump;
@@ -55,7 +56,6 @@ mod tests {
     use crate::known::{field, item};
     use crate::settings::NewGame;
     use crate::shops::slots;
-    use crate::standins::Tables;
 
     #[test]
     fn a_slot_captions_its_item_from_the_get_window_then_the_menu() {

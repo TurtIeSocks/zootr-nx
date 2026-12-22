@@ -12,11 +12,11 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::{CHILD_ARMOR, CHILD_GEAR, child_armor};
 
 use super::files::{CLOTH, MODEL, VEST};
+use crate::actors::{Tables, actor_path, raw, write_clone};
 use crate::colors::paint::{self, Band, Color};
 use crate::colors::{Colors, GREEN, marked, name as texture};
 use crate::copies::pointed_at;
 use crate::known::{Name, actor, field};
-use crate::standins::{Tables, actor_path, raw, write_clone};
 
 /// A tunic's colors on a child: his cloth's, and his vest's a shade
 /// apart (the maintainer, 2026-11-24). Colors' tunic palettes write other
@@ -303,7 +303,7 @@ mod tests {
         let (tables, dir) = written(&romfs, &worn, "all");
         // His Kokiri row equips through the pouch as the adult's does.
         let deal = |name: &Name| {
-            let row = crate::standins::row(&tables.pouch, name).unwrap();
+            let row = crate::actors::row(&tables.pouch, name).unwrap();
             row.get(field::POUCH_SPECIAL_DEAL.get()).cloned()
         };
         let adult = deal(actor::ARMOR_ADULT_NORMAL);

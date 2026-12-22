@@ -18,6 +18,8 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 use serde::Deserialize;
 
+use crate::actors;
+use crate::actors::{Tables, actor_path};
 use crate::checks::rehash;
 use crate::checks::{GYAML, ItemCheck, hash_of, load_banc};
 use crate::copies::MADE;
@@ -25,7 +27,6 @@ use crate::known::{self, Name, actor, field, map};
 use crate::names::slug;
 use crate::rules::{Ctx, Need};
 use crate::settings::{Setting, SilverRupees};
-use crate::standins::{self, Tables, actor_path};
 
 mod graph;
 pub mod items;
@@ -453,7 +454,7 @@ pub fn write(
         for k in 1..=PER_PUZZLE {
             let name = marker(nn, k);
             let files = [(actor_path(&name), BymlDoc::parse(param)?, like.clone())];
-            standins::write_clone(builder, &marking, &name, files)?;
+            actors::write_clone(builder, &marking, &name, files)?;
             tables.copy(&name, rupee)?;
             tables.name_itself(&name)?;
         }

@@ -6,6 +6,7 @@ use roead::sarc::Sarc;
 
 use super::flow::{ARG_FLAG, ARG_HELD, ARG_ITEM, MILK, melodies};
 use super::*;
+use crate::actors::{TABLE, Tables, actor_path, component, row};
 use crate::checks::Drop;
 use crate::flows::{GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, param, reachable};
 use crate::game::dev_dump;
@@ -14,7 +15,6 @@ use crate::known::{actor, field, flag, item};
 use crate::rsdb;
 use crate::song_events::target;
 use crate::song_events::{EVENT_NAME, REPLACE};
-use crate::standins::{TABLE, Tables, actor_path, component, row};
 
 fn at(actor: &str, file: &str, hash: u64, pos: [f32; 3]) -> Placement {
     Placement {
@@ -546,7 +546,7 @@ fn each_cow_gets_a_gold_copy_showing_the_marked_cow_and_running_its_own_event() 
         let param = |path: &str| pack_param(&sarc, &name, path);
         let actor = param(&actor_path(&name));
         let info = param(&pack_path(
-            &component(&actor, crate::standins::MODEL).unwrap(),
+            &component(&actor, crate::actors::MODEL).unwrap(),
         ));
         assert_eq!(
             info[field::FMDB_NAME.get()],

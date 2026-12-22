@@ -1,12 +1,13 @@
 //! New game text in every language, built at generate time from the
 //! player's dump: vanilla lines with one item's name swapped for another's.
 
+use std::collections::HashMap;
+
 use anyhow::{Context, Result, bail};
 use ounce_formats::{Msbt, Part, add_file, replace_file};
 use ounce_romfs::{ModBuilder, Romfs, files_with_suffix};
 use roead::sarc::Sarc;
 
-use crate::hints::{self, Dedicated, Hint};
 use crate::ice_traps::{Trick, Words};
 use crate::names::AREAS;
 
@@ -165,38 +166,35 @@ pub fn archives(romfs: &Romfs) -> Result<Vec<String>> {
     Ok(rels)
 }
 
-/// Write `files`, then `lines` and `copies`, one per message file, and
-/// `hints` and `spoken` into every language's archive, naming items as
-/// `progressive` deals them.
-#[allow(clippy::too_many_arguments)]
+/// What runs over each language's archive once every other line is in.
+pub struct Last<'a> {
+    /// The items it names, whose labels it's handed.
+    pub names: Vec<&'a str>,
+    /// The archive (its bytes, then its path) with its lines in.
+    pub write: Box<Pass<'a>>,
+}
+
+type Pass<'a> = dyn Fn(Vec<u8>, &str, &HashMap<&str, String>) -> Result<Vec<u8>> + 'a;
+
+/// Write `files`, then `copies` and `lines`, one per message file, and
+/// `last` into every language's archive.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     files: &[NewFile],
     lines: &[Lines],
     copies: &[Copies],
-    hints: &[Hint],
-    spoken: &[Dedicated],
-    progressive: crate::progressive::Lines,
+    last: Option<Last>,
 ) -> Result<()> {
     let lines: Vec<&Lines> = lines.iter().filter(|l| !l.new.is_empty()).collect();
     let copies: Vec<&Copies> = copies.iter().filter(|c| !c.new.is_empty()).collect();
-    if files.is_empty()
-        && lines.is_empty()
-        && copies.is_empty()
-        && hints.is_empty()
-        && spoken.is_empty()
-    {
+    if files.is_empty() && lines.is_empty() && copies.is_empty() && last.is_none() {
         return Ok(());
     }
     let items = lines
         .iter()
         .flat_map(|l| l.new.iter().map(|(_, i)| *i).chain([l.like.1]));
-    // A barren hint names no item.
-    let named = (hints.iter())
-        .filter(|h| h.kind == hints::Kind::Item)
-        .map(|h| h.item.as_str())
-        .chain(spoken.iter().map(|h| h.item.as_str()));
+    let named = last.iter().flat_map(|l| l.names.iter().copied());
     let labels = name_labels(romfs, items.chain(named))?;
     for rel in archives(romfs)? {
         let mut data = romfs.read(&rel)?;
@@ -211,11 +209,8 @@ pub fn write(
         for l in &lines {
             data = language(&data, &rel, l, &labels)?.0;
         }
-        if !hints.is_empty() {
-            data = hints::language(&data, &rel, hints, &labels, progressive)?;
-        }
-        if !spoken.is_empty() {
-            data = hints::spoken(&data, &rel, spoken, &labels)?;
+        if let Some(last) = &last {
+            data = (last.write)(data, &rel, &labels)?;
         }
         builder.write(&rel, &data)?;
     }

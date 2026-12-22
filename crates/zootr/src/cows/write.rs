@@ -6,10 +6,10 @@ use anyhow::Result;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{Cow, PLAIN, look};
+use crate::actors::Tables;
 use crate::checks::GYAML;
 use crate::rsdb::Events;
 use crate::song_events::{clone, event_of};
-use crate::standins::Tables;
 
 /// Placement fields, as `HASH.PATH=VALUE`: every placement of a cow swapped
 /// to its gold copy, and its twin to its clone when it's a plain cow.

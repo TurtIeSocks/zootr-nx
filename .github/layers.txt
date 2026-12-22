@@ -5,13 +5,13 @@
 # takes no new one.
 
 # what the vanilla game has, and our made-up names, which name lookup needs
-zootr-game: checks copies durable events flags flows foliage game gamedata graphs heights held items joined known labels logging names nearest per_dump per_seed plain platform prune rails rng rsdb savefile standins start_pos text value vision warp world zip
+zootr-game: actors checks copies durable events flags flows foliage game gamedata graphs items joined known labels logging names nearest per_dump per_seed plain platform prune rails rng rsdb savefile start_pos value vision warp world zip
 # our words and plain types
 zootr-ids: ammo bottles low prices progressive settings shows spawn starting steps typed
 # rules, places and the engine
 zootr-logic: check_names damage entrances fill gates goals impossible key_rooms keys logic places return_start rules shape tools
 # what we invented: items, events, notices, our menu
-zootr-content: ageless ageless_items beans bombchu_bags bronze_scale door_keys foreign goal_key grant hunt ice_traps icons made magic map_copies marks menu_slots notes notice overlay packs picked power_bracelet rocs_feather songbook souls sprites starter_bags twins znx_menu
+zootr-content: ageless ageless_items beans bombchu_bags bronze_scale door_keys foreign goal_key grant heights held hunt ice_traps icons made magic map_copies marks menu_slots notes notice overlay packs picked power_bracelet rocs_feather seed_names songbook souls sprites standins starter_bags text twins znx_menu
 # sounds, colors, models
 zootr-cosmetics: audio colors key_tints model
 # the shuffles and the time savers

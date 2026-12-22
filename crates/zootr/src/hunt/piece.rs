@@ -13,12 +13,12 @@ use zootr_hook::hunt::PIECES;
 use super::Hunt;
 use super::look::RELIEF;
 use super::model;
+use crate::actors::Tables;
 use crate::copies::{self, POUCH_TEXT, Sets, Shows, TEXT_PARTS};
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
 use crate::known::{Name, hash, item, ours};
 use crate::settings::NewGame;
-use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
 pub const NAME: &str = ours::TRIFORCE_PIECE;
@@ -183,8 +183,8 @@ mod tests {
             return;
         };
         let pack = copy_pack(&romfs, NAME).unwrap().unwrap();
-        let path = crate::standins::path_of(&pack, crate::standins::ANIMATION).unwrap();
-        let archives = crate::standins::resolved(&pack, &path).unwrap();
+        let path = crate::actors::path_of(&pack, crate::actors::ANIMATION).unwrap();
+        let archives = crate::actors::resolved(&pack, &path).unwrap();
         let archives = format!("{archives:?}");
         assert!(archives.contains(&**item::COMMON_ANIMATION), "{archives}");
     }

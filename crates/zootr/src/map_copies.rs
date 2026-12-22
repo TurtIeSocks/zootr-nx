@@ -10,12 +10,12 @@ use std::sync::LazyLock;
 use anyhow::{Result, ensure};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::Tables;
 use crate::checks::ItemCheck;
 use crate::copies::{self, MADE, Sets, TEXT_PARTS};
 use crate::keys;
 use crate::known::{Name, flag, flow, item};
 use crate::settings::MapsCompasses;
-use crate::standins::Tables;
 use crate::text::{CopyLine, Named, Says};
 
 /// The dungeons with a map and compass. Each name is both the area its

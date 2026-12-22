@@ -10,6 +10,7 @@ use oot_api::Check;
 use crate::checks::ItemCheck;
 use crate::known::{Name, actor, flag, flow, item, map};
 use crate::map_copies;
+use crate::names::Names;
 use crate::rng::Rng;
 use crate::rules::{Ctx, Need};
 use crate::settings::{BossKeys, DungeonKeys, FortressKeys, Id, Setting};
@@ -336,6 +337,12 @@ pub fn copy_name(actor: &str, area: impl Fn(&str) -> String, modes: &KeyModes) -
     }
     let (dungeon, english) = key_tints::english_name(actor, modes)?;
     Some(english.replace("{}", &area(dungeon.name)))
+}
+
+/// `actor`'s name: a key's or another dungeon item's copy by its dungeon
+/// ([`copy_name`]), any other item as the game's text has it.
+pub fn name_of(names: &Names, actor: &str, modes: &KeyModes) -> String {
+    copy_name(actor, |id| names.area(id), modes).unwrap_or_else(|| names.item(actor))
 }
 
 fn holds(actor: String) -> Need {

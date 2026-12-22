@@ -217,8 +217,7 @@ pub fn model_shape(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bo
 /// The box an actor's model spans, whether it has volume meshes, and
 /// their triangles: none when a mesh's can't be read.
 fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bool, Triangles)>> {
-    let Some((project, model)) = crate::standins::model_file(&ActorPack::load(romfs, actor)?)?
-    else {
+    let Some((project, model)) = crate::actors::model_file(&ActorPack::load(romfs, actor)?)? else {
         return Ok(None);
     };
     let path = format!("Model/{project}.{model}.bfres.zs");

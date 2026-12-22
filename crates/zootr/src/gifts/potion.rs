@@ -29,12 +29,12 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use super::display::Prop;
 use super::{Call, GIFTS, get, item_at};
+use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows::SET_BOOL;
 use crate::flows::{self, GAME_DATA, param};
 use crate::known::{Name, actor, field, flag, flow, item};
 use crate::settings::NewGame;
-use crate::standins::Tables;
 use crate::steps;
 
 pub(super) const FLOW: &Name = actor::NPC_HYLIA_020_SHOP_CHILD;

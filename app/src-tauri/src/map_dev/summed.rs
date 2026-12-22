@@ -12,8 +12,8 @@ use specta::Type;
 use zootr::history::History;
 use zootr::logic::World;
 use zootr::logic::sets::{KEEP, Sets};
-use zootr::names::Names;
 use zootr::rules::{Book, Ctx};
+use zootr::seed_names::SeedNames;
 use zootr::settings::NewGame;
 
 /// The installed seed, as a card names it.
@@ -73,7 +73,7 @@ pub(crate) fn seed(romfs: &Romfs, id: Option<u32>) -> anyhow::Result<Seed> {
 pub(crate) struct Summed {
     world: World,
     sets: Sets,
-    names: Names,
+    names: SeedNames,
     label: Option<SeedLabel>,
     /// The checks the seed's playthrough reaches, with every item where it
     /// put it. None with no seed.
@@ -102,7 +102,7 @@ pub(crate) fn summed(romfs: &Romfs, book: &Book, seed: &Seed) -> anyhow::Result<
     let sets = Sets::new(&world, &start, &pool, KEEP);
     let reached = (seed.label.is_some()).then(|| world.play(&start, &held).reached);
     // An event has no actor to name it by: it reads as its id made readable.
-    let names = Names::load(romfs, pool.keys().copied())?.keys(seed.new_game.key_modes());
+    let names = SeedNames::load(romfs, pool.keys().copied())?.keys(seed.new_game.key_modes());
     Ok(Summed {
         sets,
         names,

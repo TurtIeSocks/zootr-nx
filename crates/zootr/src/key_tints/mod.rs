@@ -21,6 +21,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 #[cfg(test)]
 use zootr_hook::Credit;
 
+use crate::actors::{Tables, raw};
 use crate::checks::{self, DROP_ACTOR, GYAML};
 use crate::colors::paint::Color;
 #[cfg(test)]
@@ -32,7 +33,6 @@ use crate::keys::{
 };
 use crate::known::{Name, actor, flag, flow, item};
 use crate::notes;
-use crate::standins::{Tables, raw};
 use crate::text::{Copies, CopyLine, Named, Says};
 pub use bosses::{Bosses, write_castle};
 use paint::{Host, Look};
@@ -493,10 +493,10 @@ pub fn swap(rel: &str, root: &mut Byml, bosses: bool) -> Result<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::{MODEL, path_of, renamed};
     use crate::game::dev_dump;
     use crate::known::field;
     use crate::settings::DungeonKeys;
-    use crate::standins::{MODEL, path_of, renamed};
 
     #[test]
     fn a_copy_s_text_names_its_dungeon_in_english_and_in_brackets_elsewhere() {
@@ -892,7 +892,7 @@ mod tests {
         let info = |name: &str| path_of(&ActorPack::load(romfs, name).unwrap(), MODEL).unwrap();
         let has = |bytes: &[u8], s: &str| bytes.windows(s.len()).any(|w| w == s.as_bytes());
         let fmdb = |name: &str| {
-            let row = crate::standins::row(&tables.actor, name).unwrap();
+            let row = crate::actors::row(&tables.actor, name).unwrap();
             let fmdb = row
                 .get(field::FMDB_NAME.get())
                 .and_then(|v| v.as_string().ok());
@@ -937,16 +937,16 @@ mod tests {
             let credited = made(true, true.into(), false);
             for (copy, template, _) in &copies {
                 let own = credited.iter().any(|(c, ..)| c == copy);
-                let pouch = crate::standins::row(&tables.pouch, copy).unwrap();
+                let pouch = crate::actors::row(&tables.pouch, copy).unwrap();
                 let deal = pouch.get(field::POUCH_SPECIAL_DEAL.get()).unwrap();
-                let actor = crate::standins::row(&tables.actor, copy).unwrap();
+                let actor = crate::actors::row(&tables.actor, copy).unwrap();
                 let called = actor.get(flag::ACTOR_NAME.get()).unwrap();
                 let called_is = if own { copy.as_str() } else { template.get() };
                 assert_eq!(called.as_string().unwrap(), called_is, "{copy}");
                 if own {
                     assert_eq!(
                         deal.as_string().unwrap(),
-                        crate::standins::PLAIN_DEAL,
+                        crate::actors::PLAIN_DEAL,
                         "{copy}"
                     );
                 }
@@ -957,7 +957,7 @@ mod tests {
                     "{model}"
                 );
                 assert_eq!(fmdb(&copy), Some(model), "{copy}");
-                crate::standins::row(&tables.pouch, &copy).unwrap();
+                crate::actors::row(&tables.pouch, &copy).unwrap();
                 let pack = read(&format!("Pack/Actor/{copy}.pack.zs"));
                 let own = renamed(&info(template), &copy);
                 assert!(has(&pack, &own), "{copy} has no ModelInfo of its own");

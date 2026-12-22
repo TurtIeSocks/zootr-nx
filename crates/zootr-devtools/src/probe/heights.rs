@@ -8,6 +8,8 @@ use anyhow::Result;
 use ounce_formats::Base;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors;
+use crate::actors::Tables;
 use crate::foreign::{Foreign, Owner};
 use crate::heights::{self, Frame, Kind, Role, Shown};
 use crate::keys::KeyModes;
@@ -15,7 +17,7 @@ use crate::known::{actor, field, hash};
 use crate::notes;
 use crate::progressive;
 use crate::settings::SilverRupees;
-use crate::standins::{self, Tables};
+use crate::standins::{self};
 
 const MODELS: &str = "Model/";
 const ARCHIVE: &str = ".anim.bfres.zs";
@@ -500,10 +502,10 @@ fn posed(data: &[u8], clip: &[u8], anim: &str) -> Result<(Kind, Frame, Vec<[f32;
 
 /// An actor's `ActorInfo` model box's corners.
 fn corners(tables: &Tables, actor: &str) -> Option<Vec<[f32; 3]>> {
-    let row = standins::row(&tables.actor, actor).ok()?;
+    let row = actors::row(&tables.actor, actor).ok()?;
     let corner = |key: &crate::known::Name| -> Option<[f32; 3]> {
         let map = row.get(key.get())?.as_map().ok()?;
-        Some(["X", "Y", "Z"].map(|a| map.get(a).and_then(standins::float).unwrap_or(0.0)))
+        Some(["X", "Y", "Z"].map(|a| map.get(a).and_then(actors::float).unwrap_or(0.0)))
     };
     let (lo, hi) = (
         corner(field::MODEL_AABB_MIN)?,

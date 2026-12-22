@@ -397,7 +397,7 @@ pub fn set_drops(
         let bare = bare_drop(gyaml).is_some();
         // A chest drops the get copy of an item its own actor can't turn.
         let dropped = if is_chest(gyaml) {
-            crate::held::chest_drop(item)
+            crate::copies::chest_drop(item)
         } else {
             item.clone()
         };
@@ -634,7 +634,7 @@ mod tests {
             let dynamic = &actors(&root).unwrap()[0].as_map().unwrap()[DYNAMIC];
             str_field(dynamic, DROP_ACTOR).map(str::to_owned)
         };
-        let get = Some(crate::held::chest_drop(sword));
+        let get = Some(crate::copies::chest_drop(sword));
         assert_ne!(get.as_deref(), Some(sword));
         assert_eq!(dropped(actor::OBJ_T_BOX_A_02_NO_BAKE), get);
         let pot = actor::OBJ_GORON_CITY_LARGE_POT_A_01;

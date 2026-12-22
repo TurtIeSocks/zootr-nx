@@ -19,8 +19,8 @@ use crate::gifts::{GIFTS, Gift};
 use crate::hints::{self, Hint};
 use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, dungeon_flag};
 use crate::known::flag;
-use crate::names::Names;
 use crate::packs::Packs;
+use crate::seed_names::SeedNames;
 use crate::settings::DungeonRewards;
 use crate::tracker::Tracker;
 
@@ -43,7 +43,7 @@ pub fn lines(
     let items = hints.iter().filter(|h| h.kind == hints::Kind::Item);
     let actors =
         (items.map(|h| h.item.as_str())).chain(rewards.iter().flatten().map(|g| g.item.get()));
-    let names = Names::load(romfs, actors)?.packs(packs)?;
+    let names = SeedNames::load(romfs, actors)?.packs(packs)?;
 
     let mut lines = vec![];
     let mut dungeons = String::new();

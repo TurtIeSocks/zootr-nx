@@ -8,13 +8,13 @@ use anyhow::{Result, ensure};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{PER_PUZZLE, Puzzle, copy_of, count, numbered, pouch, rupee};
+use crate::actors::Tables;
 use crate::colors::paint::Color;
 use crate::copies::{self, POUCH_TEXT, Sets, Shows, TEXT_PARTS};
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
 use crate::known::{actor, item};
 use crate::settings::SilverRupees;
-use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
 pub use super::look::FILES;

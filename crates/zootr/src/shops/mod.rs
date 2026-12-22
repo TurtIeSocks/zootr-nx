@@ -28,10 +28,11 @@ use crate::gifts;
 use crate::known::{Name, actor, field, flag};
 use crate::per_dump::PerDump;
 
+use crate::actors::{Tables, pouch_actor};
 use crate::heights;
 use crate::made::item_pack;
 use crate::settings::NewGame;
-use crate::standins::{Stand, StandIn, Tables, pouch_actor};
+use crate::standins::{Stand, StandIn};
 use crate::world::{Presence, presence_of};
 pub use captions::captions;
 pub use counts::Counts;
@@ -294,7 +295,7 @@ fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
         slot.index = i;
         slot.brings = bundles.pool_item(&slot.goods)?.0;
         slot.gate = gate_of(slot, &sellers);
-        slot.vanilla = crate::standins::buying_price(romfs, &slot.goods)?;
+        slot.vanilla = crate::actors::buying_price(romfs, &slot.goods)?;
     }
     Ok(out)
 }
@@ -568,6 +569,7 @@ fn limited(data: &[u8], goods: &[Kept]) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::*;
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
     use crate::known::item;

@@ -6,12 +6,12 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::{PLAIN_DEAL, Tables, clone_pack, write_clone};
 use crate::colors::paint::{self, Band, Hues};
 use crate::copies::copied;
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
 use crate::known::{Name, field, hash, item, ours};
-use crate::standins::{PLAIN_DEAL, Tables, clone_pack, write_clone};
 
 pub use super::look::FILES;
 use super::look::ICON;

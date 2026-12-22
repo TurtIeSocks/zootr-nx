@@ -47,6 +47,12 @@ pub struct KeyModes {
 }
 
 impl KeyModes {
+    /// Every dungeon dealing a ring, for naming a copy before any seed's
+    /// own roll is known.
+    pub fn unrolled() -> Self {
+        Self::roll(DungeonKeys::Rings, 0)
+    }
+
     /// The modes `keys` deals by, with a mixed roll off `seed`. One `Rng`
     /// off a rotation no other roll uses (`StartingAge` takes 17, a door
     /// roll 29), drawing one bit per dungeon in [`DUNGEONS`] order. The

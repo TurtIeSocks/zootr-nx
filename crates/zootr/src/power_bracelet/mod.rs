@@ -10,14 +10,14 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::{
+    COMPONENTS, POUCH, TABLE, Tables, clone_pack, components, doc, path_of, write_clone,
+};
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
 use crate::known::{Name, actor, field, hash, item, ours};
-use crate::standins::{
-    COMPONENTS, POUCH, TABLE, Tables, clone_pack, components, doc, path_of, write_clone,
-};
 use crate::text::{CopyLine, Says};
 
 mod look;
@@ -108,7 +108,7 @@ fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, Stri
     param.insert(COMPONENTS.into(), Byml::Map(refs));
     *actor = doc(param, actor);
     let pouch_at = path_of(template, POUCH)?;
-    let pouch_at = crate::standins::renamed(&pouch_at, NAME);
+    let pouch_at = crate::actors::renamed(&pouch_at, NAME);
     let (_, pouch, _) = (files.iter_mut())
         .find(|(at, ..)| *at == pouch_at)
         .context("no pouch content")?;

@@ -6,12 +6,12 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
+use crate::actors::{Tables, actor_path, component, doc, path_of, raw, renamed, with_ref};
 use crate::bombchu_bags;
 use crate::checks::swap_strings;
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::known::{Name, actor, field, item};
 use crate::settings::{Bombchus, NewGame};
-use crate::standins::{Tables, actor_path, component, doc, path_of, raw, renamed, with_ref};
 use crate::text::{Copies, CopyLine, Says};
 
 mod wallet;
@@ -605,11 +605,11 @@ mod tests {
         }
         // Every nut bag fills its nuts on its get, the Small one too, and
         // the unshuffled Small Stick Bag still fills nothing.
-        let pouch = crate::game::read_built(&romfs, &dir, crate::standins::POUCH_ACTOR_INFO);
+        let pouch = crate::game::read_built(&romfs, &dir, crate::actors::POUCH_ACTOR_INFO);
         let pouch = BymlDoc::parse(&pouch).unwrap();
         let fills = |id: &str| {
             let rows = pouch.root.as_array().unwrap();
-            let row = rows.iter().find(|r| crate::standins::row_id(r) == id);
+            let row = rows.iter().find(|r| crate::actors::row_id(r) == id);
             let row = row.unwrap_or_else(|| panic!("no {id}")).as_map().unwrap();
             row.get(&**field::IS_ITEM_STOCK_MAX_IF_GET) == Some(&Byml::Bool(true))
         };

@@ -76,7 +76,7 @@ mod tests {
     use ounce_romfs::ActorPack;
 
     use super::*;
-    use crate::standins::resolved;
+    use crate::actors::resolved;
 
     /// It reaches as far as the game's own wall, to his nose and across his
     /// jaws, and [`CUBE`] is how the game made ours.

@@ -33,6 +33,7 @@ entrances/reveal.rs blue_warps
 entrances/spawns.rs map
 entrances/table/mod.rs goron_door
 entrances/warps/write.rs cutscenes
+entrances/warps/write.rs text
 fill.rs boss_rewards
 fill.rs gifts
 fill.rs map_copies
@@ -86,7 +87,6 @@ goals/grid.rs save_editor
 goals/grid.rs souls
 goals/mod.rs inventory
 heights/mod.rs key_tints
-heights/mod.rs notes
 hunt/piece.rs key_tints
 ice_traps/mod.rs shuffle
 ice_traps/names.rs build
@@ -129,11 +129,6 @@ magic/meter.rs key_tints
 marks/mod.rs model
 marks/paint.rs colors
 menu_slots.rs masks
-names.rs foreign
-names.rs keys
-names.rs packs
-names.rs progressive
-names.rs settings
 notes/ball.rs colors
 notes/mod.rs colors
 notes/mod.rs model
@@ -156,6 +151,7 @@ rescue/record.rs generate
 return_start.rs autosave
 return_start.rs rescue
 return_start.rs start_card
+return_start.rs text
 rocs_feather/cell.rs colors
 rocs_feather/mod.rs key_tints
 rocs_feather/model.rs colors
@@ -233,8 +229,6 @@ spawn.rs arrivals
 sprites/mod.rs inventory
 sprites/ring.rs inventory
 standing/mod.rs generate
-standins/fit.rs notes
-standins/mod.rs notes
 starter_bags/mod.rs carpenters
 starter_bags/mod.rs inventory
 starter_bags/mod.rs masks
@@ -252,9 +246,6 @@ starting/inventory/words.rs rules
 starting/mod.rs grant
 steps.rs grant
 steps.rs notice
-text/mod.rs hints
-text/mod.rs ice_traps
-text/mod.rs progressive
 tracker/mod.rs ap
 tracker/mod.rs history
 trap_chests.rs tracker

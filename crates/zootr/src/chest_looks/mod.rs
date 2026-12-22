@@ -18,6 +18,7 @@ use ounce_formats::{Byml, BymlDoc, Texture};
 use ounce_formats::{materials, redraw, rename, textures_named, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use crate::actors::{Added, Tables};
 use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML};
 use crate::checks::{LOOKED, LOOKS};
 use crate::colors::paint::Color;
@@ -32,7 +33,6 @@ use crate::marks::texture_file;
 use crate::model::model_file;
 use crate::rsdb::Tags;
 use crate::settings::NewGame;
-use crate::standins::{Added, Tables};
 
 /// A chest's look, by what it holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

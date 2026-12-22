@@ -9,9 +9,9 @@ use anyhow::{Result, ensure};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ActorPack, ModBuilder, pack_file};
 
+use crate::actors::resolved;
 use crate::known::actor;
 use crate::settings::AdultJabu;
-use crate::standins::resolved;
 
 /// Where a pack keeps its bodies' params.
 const BODIES: &str = "Phive/RigidBodyEntityParam/";

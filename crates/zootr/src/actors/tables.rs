@@ -100,7 +100,7 @@ pub(crate) fn insert(doc: &mut BymlDoc, id: &str, mut row: BymlMap) -> Result<()
     Ok(())
 }
 
-pub(super) fn number(b: &Byml) -> i64 {
+pub(crate) fn number(b: &Byml) -> i64 {
     match b {
         Byml::I32(n) => *n as i64,
         Byml::U32(n) => *n as i64,
@@ -173,7 +173,7 @@ impl Tables {
     /// and the item's pouch facts, at `price` if it has one. A shelf grants
     /// by name and keeps the item's row as it is; a pickup's pouch add is
     /// what puts the item on Link, so its row names what the item wears.
-    pub(super) fn add(
+    pub(crate) fn add(
         &mut self,
         name: &str,
         template: &str,
@@ -259,13 +259,13 @@ impl Tables {
     }
 
     /// `name`'s row plays `animations`.
-    pub(super) fn animate(&mut self, name: &str, animations: Byml) -> Result<()> {
+    pub(crate) fn animate(&mut self, name: &str, animations: Byml) -> Result<()> {
         let mut actor = row(&self.actor, name)?;
         actor.insert(ANIMATIONS.get().into(), animations);
         self.replace(name, actor)
     }
 
-    pub(super) fn replace(&mut self, name: &str, actor: BymlMap) -> Result<()> {
+    pub(crate) fn replace(&mut self, name: &str, actor: BymlMap) -> Result<()> {
         let rows = self.actor.root.as_mut_array()?;
         let at = position(rows, name)?;
         rows[at] = Byml::Map(actor);

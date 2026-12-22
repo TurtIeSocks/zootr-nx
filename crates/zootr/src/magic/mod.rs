@@ -14,9 +14,9 @@ use ounce_formats::BymlMap;
 use ounce_formats::EventKind;
 use ounce_romfs::{ModBuilder, Romfs};
 
+use crate::actors::Tables;
 use crate::flows::{self, GAME_DATA, Rewrites, param};
 use crate::known::{Name, actor, flag, flow, item, scene};
-use crate::standins::Tables;
 
 /// A pouch row's ability, and the value that raises the meter.
 const ABILITY: &str = "ExpansionAvility";
@@ -198,7 +198,7 @@ mod tests {
         );
         let single = (
             meter::NAME.to_owned(),
-            crate::standins::PLAIN_DEAL.to_owned(),
+            crate::actors::PLAIN_DEAL.to_owned(),
             24,
         );
         assert!(raising.contains(&single), "{raising:?}");

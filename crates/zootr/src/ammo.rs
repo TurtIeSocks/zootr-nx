@@ -8,6 +8,7 @@ use ounce_formats::BymlDoc;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::{AMMO_COPY, IF};
 
+use crate::actors::{Tables, actor_path, raw, write_clone};
 use crate::bombchu_bags;
 use crate::checks::Swap;
 use crate::gamedata::Op;
@@ -15,7 +16,6 @@ use crate::known::{Name, actor, item};
 use crate::magic::meter::METER;
 use crate::progressive::{self, Lines};
 use crate::shows;
-use crate::standins::{Tables, actor_path, raw, write_clone};
 
 /// Each resource and what fires it. A starter bag's rows count only in a
 /// seed that shuffles the bag ([`need`]). The magic jars' name the Magic

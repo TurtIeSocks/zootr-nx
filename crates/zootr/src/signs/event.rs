@@ -145,7 +145,7 @@ fn plan(
     };
     let mut by_flow: BTreeMap<String, Vec<Copy>> = BTreeMap::new();
     for (i, sign) in signs.iter().enumerate() {
-        let top = crate::standins::target(events, &sign.row)?;
+        let top = crate::actors::target(events, &sign.row)?;
         let mut todo = vec![(top, true)];
         let mut seen = BTreeSet::new();
         while let Some((entry, first)) = todo.pop() {

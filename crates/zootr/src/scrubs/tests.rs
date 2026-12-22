@@ -802,14 +802,14 @@ fn every_talk_a_scrub_runs_has_its_event_rows() {
     let mut tables = crate::rsdb::Events::load(&romfs).unwrap();
     crate::scrubs::events(&drops, ALL, &mut tables).unwrap();
     for t in &talks {
-        let setting = crate::standins::row(&tables.setting, t).unwrap();
+        let setting = crate::actors::row(&tables.setting, t).unwrap();
         let entry = setting
             .get(field::ENTRY_POINT_NAME.get())
             .unwrap()
             .as_string()
             .unwrap();
         assert_eq!(entry.as_str(), t);
-        crate::standins::row(&tables.analyzed, t).unwrap();
+        crate::actors::row(&tables.analyzed, t).unwrap();
     }
 }
 

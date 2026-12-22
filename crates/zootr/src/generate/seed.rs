@@ -13,9 +13,9 @@ use crate::entrances::{
     DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, boss, grottos, interiors, reveal,
 };
 use crate::logic::{Got, World};
-use crate::names::Names;
 use crate::progress::{Run, Step};
 use crate::rules::{self, Book, Ctx, Have};
+use crate::seed_names::SeedNames;
 use crate::settings::{self, NewGame, Settings, Words};
 use crate::shuffle::{self, Fixed};
 use crate::world::Era;
@@ -153,7 +153,7 @@ fn shuffle_from(
 pub(super) struct Spotted {
     /// The dealt new game with its foreign and major items.
     pub(super) new_game: NewGame,
-    pub(super) names: Names,
+    pub(super) names: SeedNames,
     /// Sorted by area, then name.
     pub(super) spots: Vec<Spot>,
     /// What logic starts Link with.
@@ -185,7 +185,7 @@ pub(super) fn spotted(
     let actors = (dealt.placements.iter())
         .flat_map(|p| [p.check.item.as_str(), p.item])
         .chain(have.items.keys().map(String::as_str));
-    let names = (Names::load(romfs, actors)?)
+    let names = (SeedNames::load(romfs, actors)?)
         .packs(&new_game.packs)?
         .progressive(crate::progressive::Lines::of(&new_game))
         .keys(new_game.key_modes())
@@ -236,7 +236,7 @@ pub(super) fn walked(
 
 /// Each dungeon whose small keys come as a ring, by name. Only a mixed
 /// seed mixes, so every other setting names none.
-fn key_rings(new_game: &NewGame, names: &Names) -> Vec<String> {
+fn key_rings(new_game: &NewGame, names: &SeedNames) -> Vec<String> {
     new_game
         .key_modes()
         .rings()
@@ -248,7 +248,7 @@ fn key_rings(new_game: &NewGame, names: &Names) -> Vec<String> {
 /// Each exit the seed lists ([`Shuffle::listed`]), with where it leads: a
 /// dungeon door leading into a dungeon by the dungeons, any other by its
 /// exit and the arrival it takes. Each row carries the Bool its target sets.
-fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Door>> {
+fn entrances(table: &Table, new_game: &NewGame, names: &SeedNames) -> Result<Vec<Door>> {
     // Where an exit lands: the map of its pair, which stands beside its
     // arrival, and that arrival when the two maps have other ways too.
     let leads_as = |e: &Exit, era: Era| match e.pair.map(|p| table.exit(p).door(era)) {
@@ -350,7 +350,7 @@ fn room_sides(kind: Kind, way: Role, area: String) -> [String; 2] {
 /// What logic starts Link with, named: `have`'s items, each with where
 /// it came from (`started`, the checks whose pool slots starting items
 /// left), and the settings its rules read that are on.
-fn start(have: &Have, new_game: &NewGame, names: &Names, started: &[(&str, u64)]) -> Start {
+fn start(have: &Have, new_game: &NewGame, names: &SeedNames, started: &[(&str, u64)]) -> Start {
     let mut items: Vec<Held> = (have.items.iter())
         .map(|(item, &count)| {
             let from: Vec<u64> = (started.iter())

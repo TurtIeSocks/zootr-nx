@@ -11,8 +11,8 @@ use super::Spot;
 use crate::checks::ItemCheck;
 use crate::inventory::Section;
 use crate::map::pins::{self, Floors, LEFT_OUT, Pin};
-use crate::names::Names;
 use crate::progressive::{self, Line, Lines};
+use crate::seed_names::SeedNames;
 use crate::settings::{self, NewGame, Setting, Settings, group};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::Got;
@@ -176,7 +176,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let actors = (listed.iter().map(|c| c.item.as_str()))
         .chain(pool.iter().chain(outside.keys()).map(String::as_str))
         .chain(levels);
-    let names = Names::load(romfs, actors)?
+    let names = SeedNames::load(romfs, actors)?
         .packs(&new_game.packs)?
         .progressive(lines);
     let at = |c| Placement {
@@ -239,7 +239,7 @@ pub fn pins(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<PlandoPin
     let unique: Vec<_> = (every.filter(|c| seen.insert(c.hash)))
         .filter(pinnable)
         .collect();
-    let names = Names::load(romfs, unique.iter().map(|c| c.item.as_str()))?;
+    let names = SeedNames::load(romfs, unique.iter().map(|c| c.item.as_str()))?;
     let mut spots: Vec<Spot> = (unique.iter())
         .map(|c| {
             let at = Placement {
@@ -280,7 +280,7 @@ fn dealt_pool(romfs: &Romfs, every: &[ItemCheck], settings: &Settings) -> Result
 
 /// `actor` in the picker: as its `line`'s label, naming each level the
 /// seed's line gives, or as itself.
-fn pool_item(names: &Names, lines: Lines, line: Option<&Line>, actor: &str) -> PlandoItem {
+fn pool_item(names: &SeedNames, lines: Lines, line: Option<&Line>, actor: &str) -> PlandoItem {
     let Some(line) = line else {
         return PlandoItem::new(actor, names.item(actor), vec![]);
     };

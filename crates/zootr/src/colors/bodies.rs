@@ -416,8 +416,8 @@ mod tests {
     /// and its file), as a mod points an actor at a model of its own.
     fn pointed(romfs: &Romfs, actor: &str, model: &str) -> Vec<u8> {
         let pack = ActorPack::load(romfs, actor).unwrap();
-        let info = crate::standins::path_of(&pack, crate::standins::MODEL).unwrap();
-        let raw = crate::standins::raw(&pack, &info).unwrap();
+        let info = crate::actors::path_of(&pack, crate::actors::MODEL).unwrap();
+        let raw = crate::actors::raw(&pack, &info).unwrap();
         let mut doc = ounce_formats::BymlDoc::parse(&raw).unwrap();
         let ounce_formats::Byml::Map(map) = &mut doc.root else {
             panic!("a ModelInfo is a map")
