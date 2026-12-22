@@ -20,8 +20,10 @@ use crate::rules::data::{self, Origin};
 use crate::rules::set::{entry_at, file_at, quote, set_lines, write_checked};
 use crate::rules::switches::Switches;
 
+mod checks;
 mod outline;
 
+pub use checks::set_check;
 pub use outline::{Outline, Sorted, Stands, Thing, outline_zone};
 
 /// The data's files, by path, with their text.
@@ -445,31 +447,6 @@ fn zone_at(
         fields.push(("part-at", quote(&spot.to_string())));
     }
     Ok((fields, vec![]))
-}
-
-/// Sets check `hash`, standing in part `part` of the room at `leaf`: its
-/// rule and its zone. Returns the files written.
-pub fn set_check(
-    dir: &Path,
-    leaf: &str,
-    hash: u64,
-    part: Key,
-    to: &Rule,
-    zone_: Key,
-) -> Result<Vec<PathBuf>> {
-    let (files, book) = load(dir)?;
-    let room = drawn(&book, leaf)?;
-    let c = (room.file.check.iter())
-        .find(|c| c.hash == hash && part_of(c.part) == part)
-        .with_context(|| format!("{leaf} has no check {hash} in {part}"))?;
-    let (mut fields, mut drop) = zone(&book, room, &c.origin, zone_)?;
-    match to {
-        Rule::Kind => drop.extend(["needs", "why"]),
-        Rule::Own { needs, why } => fields.extend(rule(&kept(&book, room, needs)?, why)),
-    }
-    let mut edits = Edits::default();
-    edits.change(&c.origin, "[[check]]", fields, saved(&drop));
-    edits.write(dir, files)
 }
 
 /// Sets switch `hash` of the room at `leaf`: its rule and its zone.
