@@ -11,12 +11,14 @@ use anyhow::Result;
 use ounce_formats::Romfs;
 use serde::Serialize;
 
-use super::{Level, act};
+use super::Level;
 use crate::checks::flat;
+use crate::dev::stand::{self, Spot};
 use crate::dev::{Dev, EventPlaying, Near};
 use crate::known::{actor, flag};
 use crate::live::{self, Memory};
 use crate::play::Input;
+use crate::warp::Side;
 
 /// How long a fishing call casts, unless told otherwise.
 pub const BUDGET: Duration = Duration::from_secs(600);
@@ -30,9 +32,6 @@ const SHORE: [[f32; 3]; 5] = [
     [-66.0, 137.0, 527.0],
     [-86.0, 137.0, 527.0],
 ];
-/// The pond's start spot, a few steps from the fishman at either age:
-/// from the docks there's no walk to him.
-const DESK: [f32; 3] = [-97.6, 134.1, 489.7];
 /// How far out a cast is best begun from: a far cast goes about 15 m.
 const CAST_FROM: f32 = 12.0;
 /// How long a fish stays on the lure before the strike: long enough that
@@ -304,9 +303,10 @@ fn cast<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, at: [f32; 3]) -> Resul
     Ok(())
 }
 
-/// Rent the rod from the fishman of Link's age, from [`DESK`]. He's
-/// looked up in the map, since from the far shore he isn't loaded. His
-/// talk stops on a choice, "Let's fish!" first: A until the fee is paid.
+/// Rent the rod from the fishman of Link's age: warp to his front,
+/// facing him, and press A until the fee is paid (his talk stops on a
+/// choice, "Let's fish!" first). The nav map has no walk to him, and
+/// from the far shore he isn't loaded, so he's looked up in the map.
 fn rent<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
@@ -325,10 +325,11 @@ fn rent<M: Memory, I: Input>(
     let purse = live::hash(flag::PLAYER_STATUS_CURRENT_RUPEE.get())?;
     let rupees = || live::value(dev.game(), dev.global(), purse);
     let was = rupees()?;
-    calm(dev, input, |_| dev.warp(DESK))?;
+    let front = Spot::Side(Side::Front);
+    calm(dev, input, |_| {
+        stand::warp(dev, romfs, game, &man.into(), front)
+    })?;
     sleep(Duration::from_millis(1500));
-    let used = act::used_in(dev, input, &level, man, None)?;
-    anyhow::ensure!(used.reached, "Link didn't reach the fishman: {}", used.went);
     let start = Instant::now();
     while rupees()? == was {
         anyhow::ensure!(start.elapsed() < EVENT, "the fishman's talk took no fee");
