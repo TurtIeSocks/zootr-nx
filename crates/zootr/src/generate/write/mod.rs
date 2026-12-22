@@ -483,6 +483,10 @@ pub fn write_mod(
     }
     dig::write(romfs, &mut builder, drops, new_game)?;
     crate::difficulty::write(&mut builder, new_game.difficulty)?;
+    // Once every copy of a breakable's pack is made.
+    if new_game.randomized {
+        crate::bombchu_drops::write(&mut builder)?;
+    }
     // After the seed's own files, which win over every mod, and before the
     // looks, which apply on top of the mods.
     let laid = crate::overlay::write(romfs, &mut builder, &new_game.overlays)?;

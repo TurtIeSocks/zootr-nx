@@ -26,6 +26,7 @@ pub mod beans;
 mod blue_fire_arrows;
 mod blue_warps;
 pub mod bombchu_bags;
+mod bombchu_drops;
 mod bombchus;
 mod bombs;
 mod bottles;
