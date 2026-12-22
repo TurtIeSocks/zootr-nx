@@ -39,6 +39,7 @@ mod items;
 mod live_tab;
 mod map;
 mod map_dev;
+mod measure;
 mod pop_out;
 mod report;
 mod rescue;
@@ -534,6 +535,11 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             dev_panel::dev_switches,
             dev_panel::dev_apply,
             dev_panel::dev_goals,
+            measure::abilities,
+            measure::measured,
+            measure::measure_start,
+            measure::measure_stop,
+            measure::measure_clear,
             ui::ui_load,
             ui::ui_save,
         ])
@@ -550,6 +556,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             timeline::VisitEvent,
             archipelago::ApEvent,
             runs::RunsChanged,
+            measure::MeasureChanged,
             ui::UiShared,
             pop_out::GameFrame,
             pop_out::Arranging,
@@ -655,6 +662,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(map_dev::rooms::KeptOutlines::default());
             app.manage(colors::ColorPreviews::default());
             app.manage(dev_panel::Places::default());
+            app.manage(measure::Tape::default());
             app.manage(ui::UiFile::default());
             app.manage(pop_out::Placed::default());
             app.manage(pop_out::Drawer::default());
