@@ -14,6 +14,7 @@ use crate::generate::Spot;
 use crate::known::{Name, actor};
 use crate::logic::World;
 use crate::narrowing::{self, LeftOut, Let};
+use crate::rules::vocab::place_word;
 use crate::rules::{Book, Need};
 use crate::settings::{self, Kind, MapsCompasses, NewGame, Settings, group};
 use crate::shuffle::{self, Fixed, Placement};
@@ -245,6 +246,8 @@ pub fn every_shuffle() -> Settings {
     out.insert(settings::SCRUBS.into(), scrubs.into());
     let frogs = settings::choice_id(settings::Frogs::All);
     out.insert(settings::FROGS.into(), frogs.into());
+    let rewards = settings::choice_id(settings::DungeonRewards::Anywhere);
+    out.insert(settings::DUNGEON_REWARDS.into(), rewards.into());
     let slots = settings::choice_id(settings::ShopSlots::Eight);
     out.insert(settings::SHOP_SLOTS.into(), slots.into());
     out
@@ -422,7 +425,7 @@ pub(crate) fn place_name(node: &str) -> String {
     let (map, part) = node
         .split_once('#')
         .map_or((node, None), |(m, p)| (m, Some(p)));
-    let map = crate::rules::vocab::place_word(map).unwrap_or(map);
+    let map = place_word(map);
     part.map_or(map.to_owned(), |p| format!("{map}#{p}"))
 }
 

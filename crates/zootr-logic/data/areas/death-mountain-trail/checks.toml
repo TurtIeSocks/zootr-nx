@@ -317,11 +317,11 @@ setting = "fairies"
 [[check]]
 hash = 11832380105004662555
 name = "DMT Bean Sprout Adult Fairy"
-needs = "bean:18350441421271687772 and song-of-storms"
+needs = "bean:dmt and song-of-storms"
 setting = "fairies"
 
 [[check]]
 hash = 4545918888952337662
 name = "DMT Bean Sprout Child Fairy"
-needs = "bean:18350441421271687772 and song-of-storms"
+needs = "bean:dmt and song-of-storms"
 setting = "fairies"

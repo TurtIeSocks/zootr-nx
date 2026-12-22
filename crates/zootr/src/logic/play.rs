@@ -267,6 +267,7 @@ mod tests {
     use super::*;
     use crate::checks;
     use crate::known::map;
+    use crate::rules::vocab::{Beat, Deed, Event, Item};
 
     #[test]
     fn a_room_flag_is_held_once_its_room_is_reached() {
@@ -482,10 +483,10 @@ mod tests {
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);
-        let id = |w| crate::rules::vocab::id(w).unwrap();
-        let (card, requiem) = (id("item:gerudo-card"), id("item:requiem-of-spirit"));
+        let [card, requiem] =
+            [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
         let mut have = crate::fill::everything(&crate::fill::start(&new_game), pool);
-        have.items.remove(&requiem);
+        have.items.remove(requiem);
         // The archery is a gift, dealt only with the gifts shuffled.
         let gifts = super::super::tests::world(&romfs, &[crate::settings::NPC_GIFTS]);
         let opens = |have: &Have| {
@@ -509,7 +510,7 @@ mod tests {
         };
         assert_eq!(opens(&have), (false, false, false));
         // The Card comes from the carpenters' source, not a check.
-        have.add(&card);
+        have.add(card);
         assert_eq!(opens(&have), (true, true, true));
     }
 
@@ -525,12 +526,12 @@ mod tests {
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);
-        let id = |w| crate::rules::vocab::id(w).unwrap();
-        let card = id("item:gerudo-card");
+        let [card, requiem] =
+            [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
         let mut have = crate::fill::everything(&crate::fill::start(&new_game), pool);
-        have.items.remove(&card);
+        have.items.remove(card);
         // With songs off, Sheik teaches it at the Colossus itself.
-        have.add(&id("item:requiem-of-spirit"));
+        have.add(requiem);
         let gets = |on: &[&str]| {
             let world = super::super::tests::world(&romfs, on);
             let kept = |s: &Source| s.item != card;
@@ -567,7 +568,7 @@ mod tests {
         let checks = checks::dealt(&romfs, &game(&[])).unwrap();
         let pool = checks.iter().map(crate::keys::held);
         let book = crate::rules::Book::load().unwrap();
-        let morpha = crate::rules::vocab::id("beat:morpha").unwrap();
+        let morpha = Beat::Morpha.id();
         let held = crate::fill::everything(&crate::fill::start(&game(&[])), pool);
         // The checks an adult in the frozen domain gets holding everything
         // but the bottles and Morpha's defeat, unless told he has them.
@@ -625,7 +626,6 @@ mod tests {
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);
-        let id = |w: &str| crate::rules::vocab::id(w).unwrap();
         let held = crate::fill::everything(&crate::fill::start(&new_game), pool);
         let chests: [u64; 10] = [
             Check::DreamWorldBossRushChest1,
@@ -640,17 +640,23 @@ mod tests {
             Check::DreamWorldBossRushChest10,
         ]
         .map(|p| p.hash());
-        let words = ["event:prelude-scene", "beat:barinade", "beat:phantom-ganon"];
-        let words = words.iter().chain(&["beat:volvagia", "beat:morpha"]);
-        let words: Vec<String> = (words.chain(&["beat:bongo-bongo", "beat:twinrova"]))
-            .map(|w| id(w))
-            .collect();
-        // Which chests Link gets holding everything but `words`, plus `with`.
-        let open = |with: &[&str]| {
+        let prelude = Event::PreludeScene.id();
+        let barinade = Beat::Barinade.id();
+        let sages = [
+            Beat::PhantomGanon,
+            Beat::Volvagia,
+            Beat::Morpha,
+            Beat::BongoBongo,
+            Beat::Twinrova,
+        ]
+        .map(Beat::id);
+        let done = [&sages[..], &[barinade.clone(), prelude.clone()]].concat();
+        // Which chests Link gets holding everything but `done`, plus `with`.
+        let open = |with: &[String]| {
             let mut have = held.clone();
-            have.items.retain(|i, _| !words.contains(i));
-            with.iter().for_each(|w| have.add(&id(w)));
-            let kept = |s: &Source| !words.contains(&s.item);
+            have.items.retain(|i, _| !done.contains(i));
+            with.iter().for_each(|w| have.add(w));
+            let kept = |s: &Source| !done.contains(&s.item);
             let from = [world.start()];
             let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
             let seen = world.seen(&play.have);
@@ -663,26 +669,14 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         };
-        let sages = [
-            "beat:phantom-ganon",
-            "beat:volvagia",
-            "beat:morpha",
-            "beat:bongo-bongo",
-            "beat:twinrova",
-        ];
-        let every: Vec<&str> = sages.iter().copied().chain(["beat:barinade"]).collect();
+        let every = [&sages[..], std::slice::from_ref(&barinade)].concat();
         assert_eq!(open(&every), Vec::<usize>::new(), "before the Prelude");
-        assert_eq!(open(&["event:prelude-scene"]), Vec::<usize>::new());
-        let stones = ["event:prelude-scene", "beat:barinade"];
-        assert_eq!(open(&stones), [1, 2, 3]);
-        let five: Vec<&str> = sages
-            .iter()
-            .copied()
-            .chain(["event:prelude-scene"])
-            .collect();
+        let prelude = [prelude];
+        assert_eq!(open(&prelude), Vec::<usize>::new());
+        assert_eq!(open(&[&prelude[..], &[barinade]].concat()), [1, 2, 3]);
+        let five = [&sages[..], &prelude].concat();
         assert_eq!(open(&five), [4, 5, 6, 7, 8]);
-        let all: Vec<&str> = every.into_iter().chain(["event:prelude-scene"]).collect();
-        assert_eq!(open(&all), [1, 2, 3, 4, 5, 6, 7, 8]);
+        assert_eq!(open(&done), [1, 2, 3, 4, 5, 6, 7, 8]);
     }
 
     /// A Spiritual Stone or a dungeon medallion waits for its boss: its
@@ -698,11 +692,10 @@ mod tests {
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);
         let have = crate::fill::everything(&crate::fill::start(&new_game), pool);
-        let beat = crate::rules::vocab::id("beat:gohma").unwrap();
-        let beat = beat.trim_end_matches(crate::known::field::GOHMA.get());
+        let beat = |id: &str| matches!(Deed::from_id(id), Some(Deed::Beat(_)));
         let mut have = have;
-        have.items.retain(|i, _| !i.starts_with(beat));
-        let kept = |s: &Source| !s.item.starts_with(beat);
+        have.items.retain(|i, _| !beat(i));
+        let kept = |s: &Source| !beat(&s.item);
         let from = [world.start()];
         let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
         use crate::known::item::*;

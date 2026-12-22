@@ -349,7 +349,7 @@ fn rules(bare: &super::nothing::Bare, book: &Book, scope: &Scope, n: usize) -> R
         ..
     } = graph(world, book, &bare.ctx, scope, n)?;
     let keys = crate::keys::copies_of(n);
-    let word = vocab::place_word(node).with_context(|| format!("{node}: no place word"))?;
+    let word = vocab::Place::from_name(node).with_context(|| format!("{node}: no place word"))?;
     let keys_word = |k: u32| format!("keys:{word}:{k}");
     // Each lock by the first way through its door.
     let door = |l: usize| {
@@ -408,10 +408,10 @@ fn past(place: &str) -> Result<String> {
     let (map, part) = place
         .split_once('#')
         .map_or((place, None), |(m, p)| (m, Some(p)));
-    let word = vocab::place_word(map).with_context(|| format!("{place}: no place word"))?;
+    let word = vocab::Place::from_name(map).with_context(|| format!("{place}: no place word"))?;
     Ok(match part {
         Some(p) => format!("{word}#{p}"),
-        None => word.to_owned(),
+        None => word.to_string(),
     })
 }
 

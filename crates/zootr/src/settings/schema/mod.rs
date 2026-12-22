@@ -138,11 +138,15 @@ fn pool_defs() -> Vec<SettingDef> {
 /// What bosses and dungeons give, and where keys land.
 fn dungeon_defs() -> Vec<SettingDef> {
     vec![
-        toggle(
-            DUNGEON_REWARDS,
-            place::DUNGEONS,
-            "Dungeon Rewards",
-            "The Spiritual Stones and five medallions become checks, given by the scene after each boss. Light stays with Rauru",
+        base(
+            choice(
+                DUNGEON_REWARDS,
+                place::DUNGEONS,
+                "Dungeon Rewards",
+                "Where the three Spiritual Stones and six medallions are. With Vanilla each boss gives its own, in the scene after the fight, and Rauru gives Light. With Bosses the nine are shuffled among the eight bosses and Rauru. With Anywhere each turns up at any check, and the bosses and Rauru can give any item",
+                DungeonRewards::label,
+            ),
+            DungeonRewards::Vanilla,
         ),
         choice(
             MAPS_COMPASSES,
@@ -626,7 +630,7 @@ mod tests {
                 ),
             }
         }
-        let switches = ["ganons-trials", "door-of-time", "beans", "enemies"];
+        let switches = ["ganons-trials", "beans", "enemies"];
         for id in switches {
             let def = schema()
                 .into_iter()

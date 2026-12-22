@@ -29,11 +29,10 @@ use anyhow::Result;
 use super::{CARD, CELLS, Cell, jailed, jailed_count};
 use crate::key_tints;
 use crate::keys::{FORTRESS_N, KeyMode};
+use crate::rules::vocab::Event;
 use crate::rules::{Book, Ctx, Need};
 use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, FORTRESS_KEYS, FortressKeys, GerudoFortress};
 
-/// The word every jailed cell open gives: the four carpenters freed.
-const FREED: &str = "event:carpenters-freed";
 /// The word beating a thief takes.
 const MELEE: &str = "melee";
 /// The word reaching a cell up the walls takes.
@@ -59,7 +58,7 @@ pub fn check_need(book: &Book, ctx: &Ctx, hash: u64, item: &str) -> Result<Optio
 /// jailed cell open, for the card and the carpenters freed. `None` for
 /// every other source.
 pub fn source_need(book: &Book, ctx: &Ctx, item: &str) -> Result<Option<Need>> {
-    if item != CARD.get() && item != crate::rules::vocab::id(FREED)? {
+    if item != CARD.get() && item != Event::CarpentersFreed.id() {
         return Ok(None);
     }
     by_mode(ctx, |mode| all_open(book, ctx, mode)).map(Some)
@@ -138,12 +137,12 @@ fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
 mod tests {
     use super::*;
     use crate::rules::Have;
-    use crate::rules::vocab::id;
+    use crate::rules::vocab::Item;
     use crate::settings::{FORTRESS_KEYS, GERUDO_FORTRESS, NewGame, Settings};
     use crate::world::Era;
 
-    const SWORD: &str = "item:master-sword";
-    const HOOK: &str = "item:hookshot";
+    const SWORD: Item = Item::MasterSword;
+    const HOOK: Item = Item::Hookshot;
 
     /// A seed's logic under Gerudo Fortress `mode` and Fortress Keys `keys`,
     /// as the settings make it.
@@ -156,9 +155,8 @@ mod tests {
     }
 
     /// Link with `items` and `copies` Fortress key copies.
-    fn have(items: &[&str], copies: usize) -> Have {
-        let mut have = Have::default();
-        items.iter().for_each(|i| have.add(&id(i).unwrap()));
+    fn have(items: &[Item], copies: usize) -> Have {
+        let mut have = Have::of(items);
         (0..copies).for_each(|_| have.add(&key_tints::fortress()));
         have
     }

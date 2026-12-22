@@ -15,6 +15,7 @@ use ounce_formats::Byml;
 use crate::cutscenes::played_set;
 use crate::gamedata::GameData;
 use crate::known::{Name, actor, field, flag, flow};
+use crate::rules::vocab::Item;
 use crate::savefile;
 use crate::settings::{OpenForest, Place, place};
 use crate::starting::Start;
@@ -37,10 +38,10 @@ pub struct Preset {
     pub place: Place,
     /// Its `NAME=VALUE` edits.
     edits: fn() -> Vec<String>,
-    /// What a new game starts with, by `--start` word: each joins the
+    /// What a new game starts with: each item joins the
     /// starting inventory, so it leaves the pool as any start item does. A
     /// save can't take these.
-    pub give: &'static [&'static str],
+    pub give: &'static [Item],
     /// Quest steps a new game's opening moves on. A save edit can't: the
     /// challenge system keeps its own state.
     pub progress: &'static [Step],
@@ -501,7 +502,7 @@ pub const PRESETS: [Preset; 11] = [
         place: place::TIME_SAVERS,
         // Else the salesman explains a trade that's over, as on a first visit.
         edits: || all([flag::HAPPY_MASK_SHOP_FIRST_TIME_TALK], "true"),
-        give: &crate::masks::WORDS,
+        give: &crate::masks::ITEMS,
         progress: &[SubEventMaskSalesman::Complete],
         fields: Vec::new,
     },
@@ -564,9 +565,9 @@ pub fn holding(on: &BTreeSet<String>, item: &str) -> Option<&'static str> {
 
 /// Adds what `presets` hand a new game to `start`.
 pub fn give(presets: &[String], start: &mut Start) -> Result<()> {
-    (find(presets)?.iter().flat_map(|p| p.give)).try_for_each(|word| match start.holds(word) {
+    (find(presets)?.iter().flat_map(|p| p.give)).try_for_each(|&item| match start.holds(item) {
         true => Ok(()),
-        false => start.add(word, 1),
+        false => start.add(item, 1),
     })
 }
 
@@ -595,7 +596,10 @@ pub fn for_save(presets: &[String], edits: &[String]) -> Result<Vec<String>> {
         let what = match p.give.is_empty() {
             true if p.progress.is_empty() => "edits the seed's maps".to_owned(),
             true => "moves a quest on".to_owned(),
-            false => format!("hands over {}", p.give.join(", ")),
+            false => {
+                let words: Vec<_> = p.give.iter().map(|i| i.word()).collect();
+                format!("hands over {}", words.join(", "))
+            }
         };
         bail!(
             "{} also {what}, which only a new game can. Start one with `shuffle --preset {}`",
@@ -900,7 +904,7 @@ mod tests {
         assert_eq!(expand(&done, &[]).unwrap(), [visited]);
         let mut start = Start::default();
         give(&done, &mut start).unwrap();
-        assert_eq!(start, Start::of(&crate::masks::WORDS));
+        assert_eq!(start, Start::of(&crate::masks::ITEMS));
         let on = BTreeSet::from(done);
         let bunny = crate::known::item::MASK_BUNNY.get();
         assert_eq!(holding(&on, bunny), Some("Mask Quest Done"));

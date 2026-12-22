@@ -52,7 +52,7 @@ guess = true
 
 [[check]]
 hash = 6686679322197761182
-needs = "bean:12044463103654268862 and song-of-storms"
+needs = "bean:dmc and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
 part = "b"
 evidence = [
@@ -176,7 +176,7 @@ guess = true
 # Bolero warp, on the crater floor past the gap, in the heat (#622).
 [[check]]
 hash = 744856631664786545
-needs = "magic-beans and goron-tunic"
+needs = "bean:dmc and goron-tunic"
 why = "the hand rule from before the area went live, laid over derive's"
 part = "g"
 guess = true

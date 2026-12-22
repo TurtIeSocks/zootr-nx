@@ -9,7 +9,10 @@ use ounce_formats::Flowchart;
 use super::{Call, GIFTS, frogs, granny, pedestal, said, scene_marks};
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, flow, scene};
-use crate::settings::{DOOR_OPEN, FORTRESS_FREED, FROGS_ALL, FROGS_HEARTS, HUNDRED_TOKENS};
+use crate::settings::{
+    FORTRESS_FREED, FROGS_ALL, FROGS_HEARTS, HUNDRED_TOKENS, REWARDS_ANYWHERE, REWARDS_ON_BOSSES,
+    past_rauru,
+};
 
 pub struct Gift {
     pub flow: &'static Name,
@@ -117,6 +120,14 @@ pub(super) const SKIPPED_IN: [(&Name, &Name); 19] = [
 /// The flow every dungeon's boss warp leaves through.
 const ESCAPE: &Name = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
 
+/// Picks that deal another pick's gifts too, as (that pick, this one):
+/// Frogs' All Seven its two heart pieces, and Dungeon Rewards' Bosses the
+/// same nine as Anywhere.
+const ALSO: [(&str, &str); 2] = [
+    (FROGS_HEARTS, FROGS_ALL),
+    (REWARDS_ANYWHERE, REWARDS_ON_BOSSES),
+];
+
 impl Gift {
     /// A stable id that reads like a Banc hash, for plando and history.
     pub fn hash(&self) -> u64 {
@@ -135,12 +146,16 @@ impl Gift {
         matches!(self.how, How::Reward { .. } | How::Frogs { .. })
     }
 
-    /// Whether a new game with `on` deals it: its setting is on (Frogs at
-    /// All Seven deals its heart pieces too), and it's not the 100-token reward with that one turned off, nor the membership
-    /// card's with no carpenter left to free for it.
+    /// Whether a new game with `on` deals it: its setting is on, or a pick
+    /// that deals it too ([`ALSO`]), and it's not the 100-token reward with
+    /// that one turned off, nor the membership card's with no carpenter left
+    /// to free for it.
     pub fn dealt(&self, on: &BTreeSet<String>) -> bool {
-        self.setting
-            .is_none_or(|s| on.contains(s) || (s == FROGS_HEARTS && on.contains(FROGS_ALL)))
+        let also = |s| {
+            ALSO.iter()
+                .any(|(own, pick)| *own == s && on.contains(*pick))
+        };
+        self.setting.is_none_or(|s| on.contains(s) || also(s))
             && !(self.is_hundred_tokens() && !on.contains(HUNDRED_TOKENS))
             && !(self.item == crate::carpenters::CARD && on.contains(FORTRESS_FREED))
     }
@@ -163,11 +178,11 @@ impl Gift {
         }
     }
 
-    /// Whether its own grant can't run: the pedestal's with the door open,
+    /// Whether its own grant can't run: the pedestal's in a game past Rauru,
     /// or a scene a cutscene skip cut.
     pub(super) fn lost(&self, on: &BTreeSet<String>, rewrites: &Rewrites) -> Result<bool> {
         match self.how {
-            How::Pedestal => Ok(on.contains(DOOR_OPEN)),
+            How::Pedestal => Ok(past_rauru(on)),
             _ => self.skipped(rewrites),
         }
     }

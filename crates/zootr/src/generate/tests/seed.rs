@@ -8,6 +8,7 @@ use crate::{
     gifts, icons,
     known::{actor, flag, flow, item, scene},
     progress::Run,
+    rules::vocab::Item,
     settings::{NewGame, Settings},
     shuffle::Fixed,
     starting,
@@ -190,7 +191,7 @@ fn a_logic_seed_lists_what_link_starts_with() {
     let dir = scratch::dir("start");
     let sword = item::SWORD_KOKIRI.get();
     let new_game = NewGame {
-        start: starting::Start::of(&["kokiri-sword"]),
+        start: starting::Start::of(&[Item::KokiriSword]),
         on: ["open-forest=open", "no-pickup-texts"]
             .map(String::from)
             .into(),

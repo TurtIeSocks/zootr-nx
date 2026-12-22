@@ -1,7 +1,11 @@
 //! The choices of what stands open from the start: the Area Access ones
 //! that pick one of several values.
 
+use std::collections::BTreeSet;
+
 use clap::ValueEnum;
+
+use super::{DOOR_OPEN, DOOR_SONG};
 
 /// When Jabu-Jabu waits in the adult fountain.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
@@ -53,6 +57,8 @@ pub enum DoorOfTime {
     /// Opened as in the game, with the stones, the Ocarina of Time and its song
     #[default]
     Closed,
+    /// Opened by the Song of Time alone, on any ocarina, with no stones
+    Song,
     /// Open from the start
     Open,
 }
@@ -61,9 +67,16 @@ impl DoorOfTime {
     pub(super) fn label(self) -> &'static str {
         match self {
             Self::Closed => "Closed",
+            Self::Song => "Song",
             Self::Open => "Open",
         }
     }
+}
+
+/// Whether a new game with `on` starts past Rauru's scene, his gift given
+/// in the opening: any [`DoorOfTime`] pick but Closed.
+pub(crate) fn past_rauru(on: &BTreeSet<String>) -> bool {
+    [DOOR_SONG, DOOR_OPEN].iter().any(|w| on.contains(*w))
 }
 
 /// How the Gerudo Fortress carpenters start.

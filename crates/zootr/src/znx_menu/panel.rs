@@ -20,7 +20,7 @@ use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, dungeon_fla
 use crate::known::flag;
 use crate::names::Names;
 use crate::packs::Packs;
-use crate::settings::DUNGEON_REWARDS;
+use crate::settings::REWARDS_ANYWHERE;
 use crate::tracker::Tracker;
 
 /// The area a hint naming no area on the page is given: none.
@@ -120,7 +120,7 @@ pub fn lines(
 
 /// The reward gift of `dungeon`, a Banc folder, if a boss there gives one.
 fn reward(dungeon: &str) -> Option<&'static Gift> {
-    (GIFTS.iter()).find(|g| g.setting == Some(DUNGEON_REWARDS) && g.area.get() == dungeon)
+    (GIFTS.iter()).find(|g| g.setting == Some(REWARDS_ANYWHERE) && g.area.get() == dungeon)
 }
 
 /// A dungeon's small key total and the hash of the Int counting them,

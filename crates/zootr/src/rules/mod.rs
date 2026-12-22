@@ -186,16 +186,12 @@ mod tests {
     use oot_api::Check;
 
     use super::files::ABILITIES;
+    use super::vocab::{Beat, Event, Item};
     use super::*;
     use crate::gifts;
     use crate::known::{actor, item, map};
     use crate::settings::SHUFFLE_KOKIRI_WALLET;
     use crate::world::Era;
-
-    /// The id of a boss defeat, by its word.
-    pub(super) fn beat(word: &str) -> String {
-        vocab::id(&format!("beat:{word}")).unwrap()
-    }
 
     pub(super) fn ctx(progressive: bool, on: &[&str]) -> Ctx {
         Ctx {
@@ -255,7 +251,7 @@ mod tests {
         let need = book.alternative(map::ZORA_DOMAIN_ADULT, &c).unwrap();
         assert_eq!(
             need.to_string(),
-            book.resolve(&beat("morpha"), &c).unwrap().to_string()
+            book.resolve(&Beat::Morpha.id(), &c).unwrap().to_string()
         );
         // The game swapping a map with no rule would hide a check from logic.
         assert!(book.alternative(map::KAKARIKO_VILLAGE_ADULT, &c).is_err());
@@ -269,22 +265,22 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let cases = [
-            ("kokiri-sword", "kokiri-sword", Era::Child),
-            ("master-sword", "master-sword", Era::Adult),
-            ("biggoron-sword", "biggorons-sword", Era::Adult),
-            ("deku-shield", "deku-shield-chest", Era::Child),
-            ("mirror-shield", "mirror-shield", Era::Adult),
-            ("bow", "bow", Era::Adult),
-            ("slingshot", "slingshot", Era::Child),
-            ("hammer", "megaton-hammer", Era::Adult),
-            ("hookshot", "hookshot", Era::Adult),
-            ("longshot", "longshot", Era::Adult),
-            ("boomerang", "boomerang", Era::Child),
-            ("deku-sticks", "stick-bag", Era::Child),
-            ("iron-boots", "iron-boots", Era::Adult),
-            ("hover-boots", "hover-boots", Era::Adult),
-            ("zora-tunic", "zora-tunic", Era::Adult),
-            ("goron-tunic", "goron-tunic", Era::Adult),
+            ("kokiri-sword", Item::KokiriSword, Era::Child),
+            ("master-sword", Item::MasterSword, Era::Adult),
+            ("biggoron-sword", Item::BiggoronsSword, Era::Adult),
+            ("deku-shield", Item::DekuShieldChest, Era::Child),
+            ("mirror-shield", Item::MirrorShield, Era::Adult),
+            ("bow", Item::Bow, Era::Adult),
+            ("slingshot", Item::Slingshot, Era::Child),
+            ("hammer", Item::MegatonHammer, Era::Adult),
+            ("hookshot", Item::Hookshot, Era::Adult),
+            ("longshot", Item::Longshot, Era::Adult),
+            ("boomerang", Item::Boomerang, Era::Child),
+            ("deku-sticks", Item::StickBag, Era::Child),
+            ("iron-boots", Item::IronBoots, Era::Adult),
+            ("hover-boots", Item::HoverBoots, Era::Adult),
+            ("zora-tunic", Item::ZoraTunic, Era::Adult),
+            ("goron-tunic", Item::GoronTunic, Era::Adult),
         ];
         let word = |toggle: &str| {
             match toggle {
@@ -299,7 +295,7 @@ mod tests {
             let id = format!("both-ages-{toggle}");
             assert!(every.contains(&id.as_str()), "no toggle {id}");
             let others: Vec<&str> = every.iter().copied().filter(|t| *t != id).collect();
-            let held = have(&[&vocab::id(&format!("item:{item}")).unwrap()]);
+            let held = Have::of(&[item]);
             let eras = |on: &[&str]| {
                 let need = book.resolve(&word(toggle), &ctx(false, on)).unwrap();
                 [Era::Child, Era::Adult].map(|era| need.met(&held, era))
@@ -550,16 +546,17 @@ mod tests {
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
         let needs = need_at(&book, Check::DMCVolcanoFreestandingPoH, &c);
-        let met = |items: &[&str]| needs.met(&have(items), Era::Adult);
+        let mut soil = Default::default();
+        needs.flags(&mut soil);
+        let met = |planted: bool, items: &[&str]| {
+            let mut have = have(items);
+            soil.iter().filter(|_| planted).for_each(|f| have.set(f));
+            needs.met(&have, Era::Adult)
+        };
         let tunic = actor::ARMOR_ADULT_GORON;
-        assert!(!met(&[item::MAGIC_BEAN]), "the bean alone burns");
-        assert!(
-            !met(&[item::MAGIC_BEAN, item::HOOKSHOT]),
-            "no tunic, it burns"
-        );
-        assert!(!met(&[tunic, item::HOOKSHOT]), "no bean, no ride");
-        assert!(met(&[item::MAGIC_BEAN, tunic, item::HOOKSHOT]));
-        assert!(met(&[item::MAGIC_BEAN, tunic, item::HOVER_BOOT]));
+        assert!(!met(true, &[item::HOOKSHOT]), "no tunic, it burns");
+        assert!(!met(false, &[tunic, item::HOOKSHOT]), "no bean, no ride");
+        assert!(met(true, &[tunic, item::HOOKSHOT]) && met(true, &[tunic, item::HOVER_BOOT]));
     }
 
     #[test]
@@ -660,7 +657,7 @@ mod tests {
         let ocarina = item::OCARINA_FAIRY;
         let epona = item::MELODY_EPONA_SONG;
         // The alley opens with the Goron's Ruby and lends its own Bombchus.
-        let ruby = beat("king-dodongo");
+        let ruby = Beat::KingDodongo.id();
         let cases: Vec<(&str, Era, Vec<&str>)> = vec![
             ("Bombchu bowling: first prize", Era::Child, vec![&ruby]),
             ("Bombchu bowling: second prize", Era::Child, vec![&ruby]),
@@ -741,9 +738,8 @@ mod tests {
         let rupees = crate::shops::offering(nayru.unwrap().hash()).unwrap();
         let pay = ctx(true, &[]).wallet(rupees).unwrap();
         assert!(!pay.met(&have(&[]), Era::Adult));
-        for word in ["item:adults-wallet", "item:giants-wallet"] {
-            let wallet = vocab::id(word).unwrap();
-            assert!(pay.met(&have(&[&wallet]), Era::Adult), "{word}");
+        for wallet in [Item::AdultsWallet, Item::GiantsWallet] {
+            assert!(pay.met(&Have::of(&[wallet]), Era::Adult), "{wallet}");
         }
     }
 
@@ -790,9 +786,13 @@ mod tests {
             item::OCARINA_FAIRY,
             item::MELODY_EPONA_SONG,
         ];
-        let (bongo, twinrova, morpha) = (beat("bongo-bongo"), beat("twinrova"), beat("morpha"));
+        let (bongo, twinrova, morpha) = (
+            Beat::BongoBongo.id(),
+            Beat::Twinrova.id(),
+            Beat::Morpha.id(),
+        );
         // The child records the melody for Pierre; only the adult gets it (#1402).
-        let recorded = vocab::id("event:recorded-scarecrows-song").unwrap();
+        let recorded = Event::RecordedScarecrowsSong.id();
         let cases: [(&str, Era, &[&str]); 7] = [
             (
                 "Light Arrows",
@@ -913,7 +913,7 @@ mod tests {
             assert!(!chain.met(&have(&rest), Era::Adult), "without {left}");
         }
         // The lake's tunnel into the domain, and Morpha thawing the King.
-        let morpha = beat("morpha");
+        let morpha = Beat::Morpha.id();
         let other: [&str; 3] = [item::SCALE_SILVER, &morpha, item::LONGSHOT];
         assert!(chain.met(&have(&other), Era::Adult));
     }

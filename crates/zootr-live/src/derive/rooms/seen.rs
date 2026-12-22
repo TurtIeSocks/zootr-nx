@@ -305,7 +305,7 @@ pub(super) fn link(
         // keeps the state before. One that takes it away opens the way.
         let gate = traced.gates.get(h);
         if let Some(g) = gate.filter(|g| !g.negated) {
-            write!(why, "; {} {h}{across} stands only once {}", k.name, g.word).unwrap();
+            write!(why, "; {} {h}{across} stands only once {}", k.name, g.deed).unwrap();
             return;
         }
         let before = needs.len();
@@ -320,8 +320,8 @@ pub(super) fn link(
         if let Some(g) = gate.filter(|_| needs.len() > before) {
             let paid = needs.split_off(before);
             let paid: Vec<&str> = paid.iter().map(String::as_str).collect();
-            write!(why, ", or gone once {}", g.word).unwrap();
-            needs.push(format!("({}) or {}", all_of(&paid), g.word));
+            write!(why, ", or gone once {}", g.deed).unwrap();
+            needs.push(format!("({}) or {}", all_of(&paid), g.deed));
         }
     };
     // Each edge is a way across: any one of them, past all it holds.
@@ -351,9 +351,9 @@ pub(super) fn link(
     }
     // A bean plant grows once the child plants its soil.
     if via == rooms::Via::Ride {
-        for (h, soil) in s.by.iter().filter_map(|h| Some((h, traced.plants.get(h)?))) {
+        for (h, (soil, bean)) in s.by.iter().filter_map(|h| Some((h, traced.plants.get(h)?))) {
             write!(why, "; bean plant {h} grows from soil {soil}").unwrap();
-            needs.push(format!("{}{soil}", rooms::BEAN));
+            needs.push(bean.clone());
         }
     }
     // A moving floor waits on what starts it, as a shutter on what opens it.
@@ -493,6 +493,7 @@ mod tests {
     #[test]
     fn a_quest_gated_obstacle_pays_its_step() {
         use super::super::quests::Gate;
+        use crate::rules::vocab::{Beat, Deed};
         let kind: Kind = toml::from_str(
             "hash = 1\nname = \"Fake Rock\"\nneeds = \"smash\"\nsets = \"opens\"\nwhy = \"fake\"",
         )
@@ -504,15 +505,15 @@ mod tests {
             gates: HashMap::from([(
                 7,
                 Gate {
-                    word: "beat:fake-boss",
+                    deed: Deed::Beat(Beat::Gohma),
                     negated,
                 },
             )]),
             ..Traced::default()
         };
         let (until, why, _) = link(rooms::Via::Walk, (1, 2), &s, &gated(true));
-        assert_eq!(until, "(smash) or beat:fake-boss");
-        assert!(why.contains("gone once beat:fake-boss"), "{why}");
+        assert_eq!(until, "(smash) or beat:gohma");
+        assert!(why.contains("gone once beat:gohma"), "{why}");
         let (once, why, _) = link(rooms::Via::Walk, (1, 2), &s, &gated(false));
         assert_eq!(once, "always");
         assert!(why.contains("stands only once"), "{why}");
@@ -706,12 +707,12 @@ mod tests {
         leaf.land(Some(landing(Off::Jump(1.9))));
         leaf.land(Some(landing(Off::Hover(3.0))));
         let traced = Traced {
-            plants: HashMap::from([(7, 8)]),
+            plants: HashMap::from([(7, (8, "bean:fake".into()))]),
             ..Traced::default()
         };
         let (needs, why, guess) = link(rooms::Via::Ride, (1, 2), &leaf, &traced);
         assert!(!guess, "{why}");
-        assert_eq!(needs, "(jump) and (bean:8)");
+        assert_eq!(needs, "(jump) and (bean:fake)");
         assert!(
             why.starts_with(
                 "the leaf (moving floor 7) slows to 0.1 m/s at its stop near -91.8, 105.4, 44.8; a level jump of 1.9 m"

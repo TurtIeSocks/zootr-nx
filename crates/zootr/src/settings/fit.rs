@@ -3,30 +3,27 @@
 
 use super::*;
 
-/// The start words `settings` keep out, each with why ("Needs King Zora
+/// The items `settings` keep out of a start, each with why ("Needs King Zora
 /// Moved"): bottle 5 while King Zora hasn't moved, since five starting
 /// bottles leave Ruto's Letter no slot ([`crate::bottles::check_start`]).
-pub fn barred(settings: &Settings) -> Vec<(&'static str, String)> {
+pub fn barred(settings: &Settings) -> Vec<(Item, String)> {
     let schema = schema();
     let id = presets::KING_ZORA_MOVED;
     if is_on(&schema, &super::with_picks(&schema, settings), id) {
         return Vec::new();
     }
     let label = schema.iter().find(|d| d.id == id).map_or(id, |d| d.label);
-    vec![(BOTTLE_5, format!("Needs {label}"))]
+    vec![(Item::Bottle5, format!("Needs {label}"))]
 }
 
-/// `start` without the words `settings` keep out ([`barred`]). Whether
+/// `start` without the items `settings` keep out ([`barred`]). Whether
 /// it changed.
 pub fn fit_start(start: &mut starting::Start, settings: &Settings) -> bool {
-    let held = |w: &&str| start.holds(w);
-    let out: Vec<_> = barred(settings)
+    let taken: Vec<bool> = barred(settings)
         .into_iter()
-        .map(|(w, _)| w)
-        .filter(held)
+        .map(|(item, _)| start.take(item))
         .collect();
-    out.iter().for_each(|w| _ = start.0.remove(*w));
-    !out.is_empty()
+    taken.contains(&true)
 }
 
 /// [`fit_start`] on the settings' own start inventory, saying so when it
@@ -43,17 +40,19 @@ pub fn fit_bottles(settings: &mut Settings) -> Result<Option<String>> {
     ))
 }
 
-/// The start word for the last bottle slot.
-const BOTTLE_5: &str = "bottle-5";
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn turning_king_zora_moved_off_drops_bottle_5() {
-        let five: Vec<String> = (1..=5).map(|i| format!("bottle-{i}")).collect();
-        let start = starting::Start::of(&five.iter().map(String::as_str).collect::<Vec<_>>());
+        let start = starting::Start::of(&[
+            Item::Bottle1,
+            Item::Bottle2,
+            Item::Bottle3,
+            Item::Bottle4,
+            Item::Bottle5,
+        ]);
         let mut settings = Settings::from([
             (
                 starting::SETTING.into(),
@@ -72,7 +71,7 @@ mod tests {
         assert!(fit_bottles(&mut settings).unwrap().is_some());
         let kept = starting::Start::from_settings(&settings).unwrap();
         assert_eq!(kept.bottles(), 4);
-        assert!(!kept.holds(BOTTLE_5));
+        assert!(!kept.holds(Item::Bottle5));
         assert!(NewGame::from_settings(&settings, &[]).is_ok());
     }
 }

@@ -3,14 +3,16 @@
 //! stock counts the beans Link starts with. Plant Beans plants every soft
 //! soil once Link has a bean.
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, murmur3};
 
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
-use crate::gamedata;
+use crate::gamedata::{self, GameData};
+use crate::inventory::got_key;
 use crate::known::{Name, field, flag, item};
 use crate::rsdb;
-use crate::settings::{Beans, MAGIC_BEANS};
+use crate::rules::vocab::Item;
+use crate::settings::Beans;
 use crate::standins::{Tables, actor_path, clone_pack, pouch_actor, raw, write_clone};
 use crate::starting::Start;
 use crate::text::{Copies, CopyLine, Piece, Says};
@@ -141,7 +143,7 @@ pub fn captions(beans: Beans) -> Copies<'static> {
 /// whatever Link holds: his check is his first sale. With `plant`, starting
 /// beans plant Zora River's soil too, which only changes his lines.
 pub fn defaults(beans: Beans, plant: bool, start: &Start) -> Vec<String> {
-    let held = start.0.get(MAGIC_BEANS).copied().unwrap_or(0);
+    let held = start.count(Item::MagicBeans);
     let sold = (beans == Beans::Vanilla && held > 0)
         .then(|| format!("{}={}", flag::GET_MAGIC_BEANS, held.min(PACK)));
     let river =
@@ -162,9 +164,24 @@ pub fn plant(root: &mut Byml) -> Result<()> {
     Ok(())
 }
 
+/// The save value that says `soil` is planted: its member of the planted
+/// Struct, named by the soil's placement hash written out. With `plant`
+/// it's the bean's `IsGet`, where [`plant`] points every member, which
+/// `gd`, the game as it ships, doesn't show.
+pub fn planted(gd: &GameData, soil: u64, plant: bool) -> Result<u32> {
+    if plant {
+        return Ok(got_a_bean());
+    }
+    let all = murmur3(flag::IS_PLANTED_MAGIC_BEAN_SMALL_FARM.get().as_bytes());
+    let member = murmur3(soil.to_string().as_bytes());
+    (gd.members(all)?.into_iter())
+        .find_map(|(m, v)| (m == member).then_some(v))
+        .with_context(|| format!("soil {soil} has no planted Bool"))
+}
+
 /// The bean's `IsGet` entry.
-pub(crate) fn got_a_bean() -> u32 {
-    murmur3(format!("{}.{}", gamedata::IS_GET, item::MAGIC_BEAN).as_bytes())
+fn got_a_bean() -> u32 {
+    got_key(item::MAGIC_BEAN.get())
 }
 
 #[cfg(test)]
@@ -172,7 +189,9 @@ mod tests {
     use super::*;
 
     fn start(beans: i32) -> Start {
-        Start([(MAGIC_BEANS.to_owned(), beans)].into())
+        let mut start = Start::default();
+        start.add(Item::MagicBeans, beans).unwrap();
+        start
     }
 
     #[test]

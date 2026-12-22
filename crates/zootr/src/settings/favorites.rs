@@ -15,6 +15,7 @@ use super::{
     SHUFFLE_WARP_SONGS, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, SPAWNS, Scrubs, Settings,
     TALON_ONE_CUCCO, choice_id,
 };
+use crate::rules::vocab::Item;
 use crate::shuffle::Fixed;
 use crate::starting;
 
@@ -69,7 +70,7 @@ pub struct BuiltIn {
 /// they went vanilla, at that value. A settings map saved before then
 /// takes these where it says nothing.
 pub fn randomizer() -> Settings {
-    let start = starting::Start::of(&["master-sword"]);
+    let start = starting::Start::of(&[Item::MasterSword]);
     let mut settings = on(&[
         CHESTS,
         PROGRESSIVE,

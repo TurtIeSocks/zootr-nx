@@ -177,6 +177,7 @@ pub fn wieldable(name: &str, items: &[String], aimed: bool) -> Result<Vec<String
 mod tests {
     use super::*;
     use crate::known::{actor, item};
+    use crate::rules::vocab::Item;
 
     /// What `word` names, `find` listing it.
     fn names(word: &str) -> Vec<String> {
@@ -264,9 +265,8 @@ mod tests {
                 Some(l) => (l.levels.iter())
                     .flat_map(|&(d, p)| [d.get(), p.get()])
                     .collect(),
-                None => (crate::starting::WORDS.iter())
-                    .find(|(w, _)| w == word)
-                    .map_or(vec![word.as_str()], |(_, a)| vec![a.get()]),
+                None => (Item::from_word(word).and_then(Item::slot))
+                    .map_or(vec![word.as_str()], |a| vec![a.get()]),
             };
             let on: Vec<&str> = own.into_iter().filter(|n| menu.contains(n)).collect();
             match names_of(word, items) {

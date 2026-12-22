@@ -51,6 +51,7 @@ evidence = [
 
 [[bean]]
 soil = 6833516270248855649
+name = "lh"
 needs = "magic-beans"
 why = "the child plants a bean in soil 6833516270248855649: its plant carries the adult"
 guess = true

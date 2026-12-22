@@ -69,9 +69,9 @@ impl NewGame {
         let trials = chosen::<Trials>(settings, TRIALS);
         let beans = chosen::<Beans>(settings, BEANS);
         let mut start = starting::Start::from_settings(settings)?;
-        for word in super::forced(&schema, settings).1 {
-            if !start.holds(word) {
-                start.add(word, 1)?;
+        for item in super::forced(&schema, settings).1 {
+            if !start.holds(item) {
+                start.add(item, 1)?;
             }
         }
         presets::give(&picked, &mut start)?;
@@ -81,7 +81,8 @@ impl NewGame {
         }
         crate::bottles::check_start(start.bottles(), on(presets::KING_ZORA_MOVED))?;
         // With nothing to plant from, Plant Beans does nothing.
-        let plant_beans = on(PLANT_BEANS) && (beans == Beans::Shuffled || start.holds(MAGIC_BEANS));
+        let plant_beans =
+            on(PLANT_BEANS) && (beans == Beans::Shuffled || start.holds(Item::MagicBeans));
         // Link may start, or reach the Deku Tree, some other way than the
         // game's: an adult (Random not rolled yet counts), a moved start or
         // a moved door.
@@ -154,7 +155,7 @@ impl NewGame {
             keep_gifts: !on(NPC_GIFTS),
             start,
             progressive: on(PROGRESSIVE),
-            open_door: chosen::<DoorOfTime>(settings, DOOR_OF_TIME) == DoorOfTime::Open,
+            door: chosen(settings, DOOR_OF_TIME),
             scrubs: chosen(settings, SCRUBS),
             beans,
             plant_beans,
@@ -334,7 +335,7 @@ mod tests {
                 keep_gifts: true,
                 start: starting::Start::of(&starting::DEFAULT),
                 progressive: false,
-                open_door: false,
+                door: DoorOfTime::Closed,
                 scrubs: Scrubs::Off,
                 beans: Beans::default(),
                 plant_beans: false,
@@ -560,19 +561,19 @@ mod tests {
         ]);
         let new_game = NewGame::from_settings(&adult, &[]).unwrap();
         assert_eq!(new_game.age, Era::Adult);
-        assert!(new_game.open_door);
+        assert_eq!(new_game.door, DoorOfTime::Open);
         let opened = [DOOR_OPEN, FOREST_OPEN];
         assert!(opened.iter().all(|id| new_game.on.contains(*id)));
         // Adult Mido's gate stays the player's own setting.
         assert!(!new_game.on.contains(presets::OPEN_FOREST_ADULT));
         // Only the start inventory gives it: the pedestal waits for a pull.
-        assert!(!new_game.start.holds("master-sword"));
+        assert!(!new_game.start.holds(Item::MasterSword));
         let closed = Settings::from([
             (STARTING_AGE.into(), "adult".into()),
             (DOOR_OF_TIME.into(), "closed".into()),
         ]);
         let closed = NewGame::from_settings(&closed, &[]).unwrap();
-        assert!(closed.open_door && closed.on.contains(DOOR_OPEN));
+        assert!(closed.door == DoorOfTime::Open && closed.on.contains(DOOR_OPEN));
         let child = NewGame::from_settings(&Settings::new(), &[]).unwrap();
         assert_eq!(child.age, Era::Child);
         assert!(!child.on.contains(FOREST_OPEN));
@@ -595,7 +596,7 @@ mod tests {
             let (settings, _) = super::super::roll_age(&random, seed);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();
             let adult = new_game.age == Era::Adult;
-            assert_eq!(new_game.open_door, adult, "seed {seed}");
+            assert_eq!(new_game.door == DoorOfTime::Open, adult, "seed {seed}");
             assert!(
                 opened.iter().all(|id| new_game.on.contains(*id) == adult),
                 "seed {seed}"

@@ -41,8 +41,8 @@ era = "child"
 needs = "always"
 region = "inside-market-potion-shop"
 
-# Rauru, after the Master Sword. Dealt only with the Door of Time closed,
-# since the open door skips his scene.
+# Rauru, after the Master Sword. With the Door of Time open his scene is
+# skipped, and the opening gives what he holds.
 [[check]]
 hash = 15795527451931683735
 name = "Market Gift from Rauru"

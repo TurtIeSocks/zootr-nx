@@ -412,13 +412,17 @@ debug_but_origin!(Pushable {
 });
 
 /// A soft soil the child plants a bean in, once he reaches it and meets
-/// `needs`: what `bean:<soil>` names, the adult's ride from that soil
+/// `needs`: what `bean:<name>` names, the adult's ride from that soil
 /// (overworld reach spec, decision 5).
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Bean {
     /// The soil's placement, the same in both age maps.
     pub soil: u64,
+    /// What rules call it, `bean:<name>`: its area as check names shorten
+    /// it, and where in the area when it has two (`dmc`, `lw-bridge`). A
+    /// soil with no name yet goes by its placement.
+    pub name: Option<String>,
     pub needs: String,
     /// For people: logic reads its needs.
     pub why: String,
@@ -440,6 +444,7 @@ pub struct Bean {
 
 debug_but_origin!(Bean {
     soil,
+    name,
     needs,
     why,
     guess,
@@ -450,9 +455,23 @@ debug_but_origin!(Bean {
 });
 
 impl Bean {
-    /// How rules name its ride: `bean:<soil>`.
+    /// Its name, or its soil's placement while it has none.
+    pub fn id(&self) -> String {
+        self.name.clone().unwrap_or_else(|| self.soil.to_string())
+    }
+
+    /// How rules name its ride: `bean:<name>`.
     pub fn word(&self) -> String {
-        format!("{BEAN}{}", self.soil)
+        format!("{BEAN}{}", self.id())
+    }
+
+    /// Where its soil is, as the app says it: `lw-bridge` is "LW Bridge".
+    pub fn place(&self) -> String {
+        let part = |p: &str| match p.len() {
+            0..=3 => p.to_uppercase(),
+            _ => p[..1].to_uppercase() + &p[1..],
+        };
+        self.id().split('-').map(part).collect::<Vec<_>>().join(" ")
     }
 }
 
@@ -798,6 +817,7 @@ impl Entry for Bean {
         &self.origin
     }
     fn adopt(&mut self, base: &Self) {
+        self.name = self.name.take().or_else(|| base.name.clone());
         self.part = self.part.or(base.part);
     }
 }

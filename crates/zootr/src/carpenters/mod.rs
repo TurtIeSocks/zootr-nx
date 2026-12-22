@@ -215,6 +215,7 @@ type DropMap = std::collections::HashMap<u64, Drop>;
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::rules::vocab::Item;
 
     #[test]
     fn the_card_and_the_carpenters_come_apart_in_a_randomizer_or_with_it_held() {
@@ -226,7 +227,7 @@ mod tests {
             ..NewGame::default()
         }));
         assert!(apart(&NewGame {
-            start: crate::starting::Start::of(&["gerudo-card"]),
+            start: crate::starting::Start::of(&[Item::GerudoCard]),
             ..NewGame::default()
         }));
     }

@@ -11,6 +11,7 @@ use crate::events::Flows;
 use crate::flows::Rewrites;
 use crate::known::{actor, flag, flow, item};
 use crate::progress::{Run, Step, StepEvent};
+use crate::rules::vocab::Item;
 use crate::settings::{NewGame, Settings};
 use crate::shuffle::Fixed;
 use crate::standins;
@@ -108,7 +109,7 @@ fn grants_land_on_top_of_the_intro_skip() {
             .unwrap()
             .unwrap()
     );
-    new_game.start = starting::Start::of(&["kokiri-sword", "boomerang"]);
+    new_game.start = starting::Start::of(&[Item::KokiriSword, Item::Boomerang]);
     let both = parse(&flows(&new_game).unwrap().0);
     let save = crate::flows::only(&both, starting::AUTOSAVE).unwrap();
     // A randomizer's opening moves the Sage of Fire quest last, just before the save
@@ -157,7 +158,7 @@ fn a_moved_card_and_a_started_quest_write_their_flows_with_the_rest() {
     };
     let new_game = NewGame {
         randomized: true,
-        start: starting::Start::of(&["kokiri-sword"]),
+        start: starting::Start::of(&[Item::KokiriSword]),
         progress: vec![crate::steps::named(SageOfSpirit::Step02)],
         ..Default::default()
     };
@@ -644,7 +645,7 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::settings::{DUNGEON_REWARDS, HUNDRED_TOKENS, NPC_GIFTS, SONGS, TRADE_CHAIN};
+    use crate::settings::{HUNDRED_TOKENS, NPC_GIFTS, REWARDS_ANYWHERE, SONGS, TRADE_CHAIN};
     // With every option off, one seed answers for each setting.
     let off_dir = scratch::dir("gifts-off");
     let off = shuffle(
@@ -657,7 +658,7 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
     )
     .unwrap();
     // Each setting's seed builds on its own, so they build at once.
-    let settings = [NPC_GIFTS, DUNGEON_REWARDS, SONGS, TRADE_CHAIN];
+    let settings = [NPC_GIFTS, REWARDS_ANYWHERE, SONGS, TRADE_CHAIN];
     ounce_formats::par_map(&settings, |&setting| {
         let dir = scratch::dir(&format!("gifts-{setting}"));
         let ours: Vec<&gifts::Gift> = gifts::GIFTS

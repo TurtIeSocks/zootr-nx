@@ -7,10 +7,11 @@ use std::path::PathBuf;
 use anyhow::Result;
 use ounce_formats::Save;
 
-use super::{BARRED, CONTAINERS, HEARTS, RUPEE_WORD, Start, WORDS, word_of};
+use super::{BARRED, CONTAINERS, HEARTS, RUPEE_WORD, Start, item_of};
 use crate::gamedata::GameData;
 use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Pouch, Section};
 use crate::known::{Name, actor, field, item};
+use crate::rules::vocab::Item;
 use crate::save_editor::{self, ItemsView, LIFE, MAX_LIFE, Opened, RUPEES};
 use crate::savefile::{self, Edit};
 use crate::value;
@@ -193,9 +194,9 @@ impl Extra {
 /// The Inventory panel: the grid without its Dungeons, whose keys belong to
 /// the Dungeon keys setting, or the stones and medallions no new game
 /// starts with, then the [`EXTRAS`]. No Status fields: the extras hold
-/// what they set. `given` holds the words each setting gives outside
+/// what they set. `given` holds the items each setting gives outside
 /// `start`: they show held, each cell locked to the first that gives it.
-/// `barred` holds the words the settings keep out, each with why
+/// `barred` holds the items the settings keep out, each with why
 /// ([`crate::settings::barred`]): their cells lock past the givers,
 /// `view.bars` saying why.
 pub fn items(
@@ -203,13 +204,13 @@ pub fn items(
     inv: &Inventory,
     pouch: &Pouch,
     start: &Start,
-    given: &[Vec<String>],
-    barred: &[(&str, String)],
+    given: &[Vec<Item>],
+    barred: &[(Item, String)],
 ) -> Result<ItemsView> {
     let mut shown = start.clone();
-    for word in given.iter().flatten() {
-        if !shown.holds(word) {
-            shown.add(word, 1)?;
+    for &item in given.iter().flatten() {
+        if !shown.holds(item) {
+            shown.add(item, 1)?;
         }
     }
     let grid = |start: &Start| -> Result<Vec<u8>> {
@@ -219,19 +220,19 @@ pub fn items(
     let bare = grid(&Start::default())?;
     let mut giving = Vec::new();
     let mut bars = Vec::new();
-    for words in given {
+    for items in given {
         let mut alone = Start::default();
-        words.iter().try_for_each(|w| alone.add(w, 1))?;
+        items.iter().try_for_each(|&i| alone.add(i, 1))?;
         giving.push(grid(&alone)?);
     }
-    // A barred word's own cell: the one it raises past what it brings
+    // A barred item's own cell: the one it raises past what it brings
     // along (a bottle brings the slots before it).
     let mut keeping = Vec::new();
-    for (word, why) in barred {
+    for (item, why) in barred {
         let mut with = Start::default();
-        with.add(word, 1)?;
+        with.add(*item, 1)?;
         let mut without = with.clone();
-        without.0.remove(*word);
+        without.take(*item);
         keeping.push((grid(&with)?, grid(&without)?));
         bars.push(why.clone());
     }
@@ -243,8 +244,8 @@ pub fn items(
             // too: it locks to the setting naming it only when it's all the
             // line has, and otherwise the tiers above it stay free.
             let line = inventory::tiers_at(at);
-            let names = |words: &[String]| {
-                (WORDS.iter()).any(|(w, a)| line.contains(a) && words.iter().any(|x| x == w))
+            let names = |items: &[Item]| {
+                (items.iter()).any(|i| i.slot().is_some_and(|a| line.contains(&a)))
             };
             let gives = |i: &usize| match pouch.floors(line) {
                 true => line.len() == 1 && names(&given[*i]),
@@ -296,13 +297,13 @@ pub fn click(
     let floor = tiers
         .first()
         .filter(|t| pouch.brought_bags().any(|b| b == t.get()));
-    if floor.is_some() && tiers.iter().all(|t| out.count(t) == 0) {
+    if floor.is_some() && tiers.iter().all(|t| out.in_slot(t) == 0) {
         let to = if intent == Intent::Down {
             tiers.last()
         } else {
             floor
         };
-        out.add(word_of(to.expect("a tier"))?, 1)?;
+        out.add(item_of(to.expect("a tier"))?, 1)?;
     }
     keep_chosen(&mut out, start, pouch);
     // A smaller wallet holds fewer rupees.
@@ -319,17 +320,17 @@ pub fn click(
 /// the only tier of its line held.
 fn keep_chosen(out: &mut Start, start: &Start, pouch: &Pouch) {
     let settled = shown(start, pouch);
-    for (w, a) in WORDS {
-        let get = |s: &Start| s.0.get(*w).copied();
+    for (item, a) in Item::all_slots() {
+        let get = |s: &Start| s.0.get(item.word()).copied();
         let (chose, made, now) = (get(start), get(&settled), get(out));
         let took = made.unwrap_or(0) < chose.unwrap_or(0) && now == made;
         let line = inventory::tiers_of(a);
-        let alone = !line.iter().any(|t| t != a && out.count(t) > 0);
+        let alone = !line.iter().any(|t| *t != a && out.in_slot(t) > 0);
         let added = chose.is_none() && made.is_some() && now == made && alone;
         if took || added {
             match chose {
-                Some(n) => out.0.insert((*w).to_owned(), n),
-                None => out.0.remove(*w),
+                Some(n) => out.0.insert(item.word().to_owned(), n),
+                None => out.0.remove(item.word()),
             };
         }
     }
@@ -352,10 +353,10 @@ fn reread(
     };
     let (was, now) = (read(&opened.original), read(&opened.edited));
     let mut out = BTreeMap::new();
-    for (w, a) in WORDS {
+    for (item, a) in Item::all_slots() {
         let n = now.get(a).copied().unwrap_or(0);
         if n > was.get(a).copied().unwrap_or(0) {
-            out.insert((*w).to_owned(), n);
+            out.insert(item.word().to_owned(), n);
         }
     }
     Ok(Start(out).floored(pouch))
@@ -367,6 +368,18 @@ mod tests {
     use super::*;
     use crate::settings::{Bombchus, NewGame};
     use crate::starting::ARSENAL;
+
+    /// The arsenal.
+    fn arsenal() -> Start {
+        let mut kit = Start::default();
+        kit.add_word(ARSENAL, 1).unwrap();
+        kit
+    }
+
+    /// Only `n` of `word`, which is no item: hearts or rupees.
+    fn counted(word: &str, n: i32) -> Start {
+        Start([(word.to_owned(), n)].into())
+    }
 
     /// The grid and pouch table from the dump, with GameData.
     fn layout() -> Option<(GameData, Inventory, Pouch)> {
@@ -382,8 +395,7 @@ mod tests {
         let Some((gd, inv, pouch)) = layout() else {
             return;
         };
-        let mut kit = Start::default();
-        kit.add(ARSENAL, 1).unwrap();
+        let kit = arsenal();
         let mut save = fresh(&gd, &inv, &pouch).unwrap();
         let original = Save::parse(save.bytes().to_vec()).unwrap();
         onto(&gd, &inv, &pouch, &mut save, &kit).unwrap();
@@ -406,7 +418,7 @@ mod tests {
             return;
         };
         let mut save = fresh(&gd, &inv, &pouch).unwrap();
-        let log = onto(&gd, &inv, &pouch, &mut save, &start(&[(RUPEE_WORD, 99)])).unwrap();
+        let log = onto(&gd, &inv, &pouch, &mut save, &counted(RUPEE_WORD, 99)).unwrap();
         let rupees = format!("{}: ", gd.name(RUPEES));
         let set: Vec<_> = log.iter().filter(|l| l.starts_with(&rupees)).collect();
         assert_eq!(set.len(), 1, "{log:?}");
@@ -417,19 +429,18 @@ mod tests {
         let Some((gd, inv, pouch)) = layout() else {
             return;
         };
-        let mut kit = Start::default();
-        kit.add(ARSENAL, 1).unwrap();
+        let kit = arsenal();
         let view = items(&gd, &inv, &pouch, &kit, &[], &[]).unwrap();
         let magic = view.cells.iter().position(|c| c.label == "Magic").unwrap();
         assert_eq!(view.cells[magic].tier, 2);
         let once = click(&gd, &inv, &pouch, &Start::default(), magic, Intent::Up).unwrap();
-        assert_eq!(once, start(&[("magic-meter", 1)]));
+        assert_eq!(once, start(&[(Item::MagicMeter, 1)]));
     }
 
     /// The panel holding the arsenal, and the cell labelled `label` in it.
     fn arsenal_cell(label: &str) -> Option<(ItemsView, crate::inventory::Cell)> {
         let (gd, inv, pouch) = layout()?;
-        let view = items(&gd, &inv, &pouch, &Start::of(&[ARSENAL]), &[], &[]).unwrap();
+        let view = items(&gd, &inv, &pouch, &arsenal(), &[], &[]).unwrap();
         let cell = view
             .cells
             .iter()
@@ -488,9 +499,9 @@ mod tests {
             .unwrap();
         let go = |s: &Start| click(&gd, &inv, &pouch, s, at, Intent::Up).unwrap();
         let egg = go(&Start::default());
-        assert_eq!(egg, start(&[("weird-egg", 1)]));
+        assert_eq!(egg, start(&[(Item::WeirdEgg, 1)]));
         let cucco = go(&egg);
-        assert_eq!(cucco, start(&[("cucco", 1)]));
+        assert_eq!(cucco, start(&[(Item::Cucco, 1)]));
         assert_eq!(go(&cucco), Start::default());
     }
 
@@ -510,9 +521,9 @@ mod tests {
             Intent::Up,
         )
         .unwrap();
-        assert_eq!(once, start(&[("hookshot", 1)]));
+        assert_eq!(once, start(&[(Item::Hookshot, 1)]));
         let twice = click(&gd, &inv, &pouch, &once, at("Hookshot"), Intent::Up).unwrap();
-        assert_eq!(twice, start(&[("hookshot", 1), ("longshot", 1)]));
+        assert_eq!(twice, start(&[(Item::Hookshot, 1), (Item::Longshot, 1)]));
         let back = click(&gd, &inv, &pouch, &twice, at("Hookshot"), Intent::Up).unwrap();
         assert_eq!(back, Start::default());
         let view = items(&gd, &inv, &pouch, &twice, &[], &[]).unwrap();
@@ -536,7 +547,7 @@ mod tests {
         let at = view.cells.iter().position(|c| c.label == "Wallet").unwrap();
         assert_eq!(view.cells[at].tier, 1);
         let adult = click(&gd, &inv, &pouch, &Start::default(), at, Intent::Up).unwrap();
-        assert_eq!(adult, start(&[("adults-wallet", 1)]));
+        assert_eq!(adult, start(&[(Item::AdultsWallet, 1)]));
     }
 
     #[test]
@@ -591,7 +602,7 @@ mod tests {
         assert_eq!(view.caps[chus], Some(0), "none before the first bag");
         let up = |s: &Start| click(&gd, &inv, &bags, s, bag, Intent::Up).unwrap();
         let medium = up(&up(&Start::default()));
-        assert!(medium.holds("big-bombchu-bag"), "{medium:?}");
+        assert!(medium.holds(Item::BigBombchuBag), "{medium:?}");
         let view = items(&gd, &inv, &bags, &medium, &[], &[]).unwrap();
         assert_eq!(view.caps[chus], Some(30));
     }
@@ -618,9 +629,16 @@ mod tests {
         );
         let go = |s: &Start, intent| click(&gd, &inv, &game, s, at, intent).unwrap();
         let large = go(&Start::default(), Intent::Down);
-        assert!(large.holds("biggest-nut-bag"), "Small wraps down to Large");
+        assert!(
+            large.holds(Item::BiggestNutBag),
+            "Small wraps down to Large"
+        );
         let small = go(&large, Intent::Up);
-        assert_eq!(small, start(&[("nut-bag", 1)]), "Large wraps up to Small");
+        assert_eq!(
+            small,
+            start(&[(Item::NutBag, 1)]),
+            "Large wraps up to Small"
+        );
         let shuffled = seeded(
             &pouch,
             NewGame {
@@ -635,7 +653,7 @@ mod tests {
         assert_eq!(view.cells[at].tier, 0, "the first nut brings it");
         let go = |s: &Start, intent| click(&gd, &inv, &vanilla, s, at, intent).unwrap();
         let small = go(&Start::default(), Intent::Up);
-        assert_eq!(small, start(&[("nut-bag", 1)]));
+        assert_eq!(small, start(&[(Item::NutBag, 1)]));
         assert_eq!(go(&small, Intent::Down), Start::default());
     }
 
@@ -651,12 +669,12 @@ mod tests {
                 ..Default::default()
             },
         );
-        let chosen = start(&[("bombchus", 20)]);
+        let chosen = start(&[(Item::Bombchus, 20)]);
         let view = items(&gd, &inv, &bags, &chosen, &[], &[]).unwrap();
         let at = |label: &str| view.cells.iter().position(|c| c.label == label).unwrap();
         assert_eq!(view.cells[at("Bombchus")].count, Some(0));
         let after = click(&gd, &inv, &bags, &chosen, at("Hookshot"), Intent::Up).unwrap();
-        assert_eq!(after, start(&[("bombchus", 20), ("hookshot", 1)]));
+        assert_eq!(after, start(&[(Item::Bombchus, 20), (Item::Hookshot, 1)]));
     }
 
     #[test]
@@ -665,8 +683,8 @@ mod tests {
             return;
         };
         let given = [
-            vec!["zeldas-letter".to_owned(), "zeldas-lullaby".to_owned()],
-            vec!["gerudo-card".to_owned()],
+            vec![Item::ZeldasLetter, Item::ZeldasLullaby],
+            vec![Item::GerudoCard],
         ];
         let view = items(&gd, &inv, &pouch, &Start::default(), &given, &[]).unwrap();
         let locked_to = |giver: u32| {
@@ -688,10 +706,10 @@ mod tests {
 
     /// A randomizer with every ability unshuffled: its pouch, and what its
     /// settings give the grid.
-    fn unshuffled(pouch: &Pouch) -> (Pouch, Vec<Vec<String>>) {
+    fn unshuffled(pouch: &Pouch) -> (Pouch, Vec<Vec<Item>>) {
         let randomizer = crate::settings::favorites::randomizer();
         let new_game = NewGame::from_settings(&randomizer, &[]).unwrap();
-        let given = crate::settings::ABILITIES.map(|(_, w, _)| vec![w.to_owned()]);
+        let given = crate::settings::ABILITIES.map(|(_, item)| vec![item]);
         (pouch.clone().seeded(&new_game), given.to_vec())
     }
 
@@ -709,10 +727,13 @@ mod tests {
         assert_eq!([strength, scale].map(|c| view.cells[c].tier), [0, 0]);
         let go = |s: &Start, at, intent| click(&gd, &inv, &pouch, s, at, intent).unwrap();
         let goron = go(&Start::default(), strength, Intent::Up);
-        assert_eq!(goron, start(&[("goron-bracelet", 1)]));
+        assert_eq!(goron, start(&[(Item::GoronBracelet, 1)]));
         assert_eq!(go(&goron, strength, Intent::Down), Start::default());
         let golden = go(&Start::default(), scale, Intent::Down);
-        assert_eq!(golden, start(&[("golden-scale", 1), ("silver-scale", 1)]));
+        assert_eq!(
+            golden,
+            start(&[(Item::GoldenScale, 1), (Item::SilverScale, 1)])
+        );
     }
 
     #[test]
@@ -738,7 +759,7 @@ mod tests {
             cell("Strength"),
             Intent::Up,
         );
-        assert_eq!(up.unwrap(), start(&[("goron-bracelet", 1)]));
+        assert_eq!(up.unwrap(), start(&[(Item::GoronBracelet, 1)]));
         let down = click(
             &gd,
             &inv,
@@ -749,7 +770,7 @@ mod tests {
         );
         assert_eq!(
             down.unwrap(),
-            start(&[("golden-scale", 1), ("silver-scale", 1)])
+            start(&[(Item::GoldenScale, 1), (Item::SilverScale, 1)])
         );
     }
 
@@ -770,7 +791,7 @@ mod tests {
         let Some((gd, inv, pouch)) = layout() else {
             return;
         };
-        let given = [vec!["kokiri-tunic".to_owned()]];
+        let given = [vec![Item::KokiriTunic]];
         let view = items(&gd, &inv, &pouch, &Start::default(), &given, &[]).unwrap();
         let at = (view.cells.iter())
             .position(|c| c.label == "Kokiri Tunic")
@@ -784,9 +805,9 @@ mod tests {
         let Some((gd, inv, pouch)) = layout() else {
             return;
         };
-        let given = [vec!["kokiri-tunic".to_owned()]];
-        let barred = [("bottle-5", "Needs FakeSetting".to_owned())];
-        let four = Start::of(&["bottle-1", "bottle-2", "bottle-3", "bottle-4"]);
+        let given = [vec![Item::KokiriTunic]];
+        let barred = [(Item::Bottle5, "Needs FakeSetting".to_owned())];
+        let four = Start::of(&[Item::Bottle1, Item::Bottle2, Item::Bottle3, Item::Bottle4]);
         let view = items(&gd, &inv, &pouch, &four, &given, &barred).unwrap();
         let bars: Vec<_> = (view.locked.iter().enumerate())
             .filter(|(_, l)| **l == Some(1))
@@ -814,18 +835,18 @@ mod tests {
         assert_eq!((view.cells[at].count, view.caps[at]), (Some(0), Some(200)));
         // A click fills the wallet, a second empties it.
         let full = click(&Start::default(), at, Intent::Up);
-        assert_eq!(full, start(&[(RUPEE_WORD, 200)]));
+        assert_eq!(full, counted(RUPEE_WORD, 200));
         assert_eq!(click(&full, at, Intent::Up), Start::default());
         let some = click(&full, at, Intent::Count(50));
-        assert_eq!(some, start(&[(RUPEE_WORD, 50)]));
+        assert_eq!(some, counted(RUPEE_WORD, 50));
         // A bigger wallet raises the cap, and a smaller one brings the
         // rupees down to it.
         let adult = click(&some, wallet, Intent::Up);
         let rich = click(&adult, at, Intent::Count(350));
         assert_eq!(rich.0[RUPEE_WORD], 350);
         let back = click(&rich, wallet, Intent::Down);
-        assert!(!back.holds("adults-wallet"));
-        assert_eq!(back, start(&[(RUPEE_WORD, 200)]));
+        assert!(!back.holds(Item::AdultsWallet));
+        assert_eq!(back, counted(RUPEE_WORD, 200));
     }
 
     #[test]
@@ -841,12 +862,12 @@ mod tests {
         assert_eq!(view.cells[at].section, Section::Quest);
         assert_eq!((view.cells[at].count, view.caps[at]), (Some(0), Some(8)));
         let one = click(&Start::default(), at, Intent::Up);
-        assert_eq!(one, start(&[(HEARTS, 1)]));
-        assert_eq!(click(&one, at, Intent::Count(20)), start(&[(HEARTS, 8)]));
+        assert_eq!(one, counted(HEARTS, 1));
+        assert_eq!(click(&one, at, Intent::Count(20)), counted(HEARTS, 8));
         assert_eq!(click(&one, at, Intent::Down), Start::default());
         assert_eq!(
             click(&Start::default(), at, Intent::Down),
-            start(&[(HEARTS, 8)])
+            counted(HEARTS, 8)
         );
         // A grid click keeps the containers.
         let hookshot = view
@@ -855,7 +876,9 @@ mod tests {
             .position(|c| c.label == "Hookshot")
             .unwrap();
         let both = click(&one, hookshot, Intent::Up);
-        assert_eq!(both, start(&[(HEARTS, 1), ("hookshot", 1)]));
+        let mut want = one;
+        want.add(Item::Hookshot, 1).unwrap();
+        assert_eq!(both, want);
     }
 
     #[test]

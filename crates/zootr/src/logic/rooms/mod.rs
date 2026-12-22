@@ -219,6 +219,7 @@ mod tests {
 
     use super::*;
     use crate::rules::rooms::RoomFile;
+    use crate::rules::vocab::Item;
     use crate::world::Era;
 
     pub(super) fn room(node: &str, text: &str) -> Room {
@@ -488,7 +489,7 @@ mod tests {
             return;
         };
         let book = crate::rules::Book::load().unwrap();
-        let seen = |start: &[&str], child_plays: bool| {
+        let seen = |start: &[Item], child_plays: bool| {
             let new_game = crate::settings::NewGame {
                 start: crate::starting::Start::of(start),
                 ..Default::default()
@@ -506,7 +507,7 @@ mod tests {
         };
         assert!(seen(&[], true));
         assert!(!seen(&[], false));
-        assert!(seen(&["scarecrows-song"], false));
+        assert!(seen(&[Item::ScarecrowsSong], false));
     }
 
     /// Whether Link gets the check `hash` with jumping shuffled, every

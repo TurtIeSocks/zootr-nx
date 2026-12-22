@@ -129,7 +129,7 @@ guess = true
 
 [[check]]
 hash = 12649732968475563021
-needs = "bean:17500344509500247365 and song-of-storms"
+needs = "bean:graveyard and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
 part = "d"
 evidence = [
@@ -221,7 +221,7 @@ evidence = [
 # it too, and the Boomerang fetches it from the ground (#1336).
 [[check]]
 hash = 2157466067026784951
-needs = "magic-beans or longshot or boomerang"
+needs = "bean:graveyard or longshot or boomerang"
 why = "a bean ride up to its ledge, the Longshot, or the Boomerang thrown up to it from the ground"
 part = "af"
 evidence = [

@@ -193,6 +193,7 @@ pub const MARKET: &Name = &n!(0xd645883eef83d0f1);
 pub const MARKET_ADULT: &Name = &n!(0x6e4cea6a414fb276);
 pub const MARKET_ADULT_GET_LIGHT_PRELUDE: &Name = &n!(0xcbc76d634e80ba48);
 pub const MARKET_CHILD: &Name = &n!(0x2997b59b4ce1c130);
+pub const MARKET_CHILD_TIME_TEMPLE_DOOR_OCARINA_REACTS: &Name = &n!(0x866f8ab2ff660083);
 pub const MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED: &Name = &n!(0x0a308ad0f952e68b);
 pub const MARKET_DRUGSTORE_FIRST_TALK: &Name = &n!(0xa55e0f7d6d40e6ce);
 pub const MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_CLEARED: &Name = &n!(0xed1aa0f4c21cc650);

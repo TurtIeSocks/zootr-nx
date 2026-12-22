@@ -10,7 +10,7 @@ use anyhow::Result;
 use oot_api::{DoorOfTime, Step};
 use ounce_formats::Romfs;
 
-use super::vocab::{self, IMPLIES};
+use super::vocab::{IMPLIES, Place};
 use super::{Book, Expr};
 use crate::flagmap::{Gate, Graph};
 use crate::known::{Name, field, flow};
@@ -18,9 +18,9 @@ use crate::steps;
 
 /// The hand exits a flow opens, by the step that flow moves its quest to
 /// as it opens them.
-const EXIT_GIVERS: &[(&str, &str, (&Name, &Name), Step)] = &[(
-    "market-child",
-    "market-adult",
+const EXIT_GIVERS: &[(Place, Place, (&Name, &Name), Step)] = &[(
+    Place::MarketChild,
+    Place::MarketAdult,
     (flow::DOOR_OF_TIME, field::DOOR_OF_TIME_OPEN_DOOR),
     DoorOfTime::Step06,
 )];
@@ -33,15 +33,12 @@ pub struct Implied {
 }
 
 /// The [`IMPLIES`] rows, their words as rules hold them.
-pub fn implies() -> Result<Vec<Implied>> {
+pub fn implies() -> Vec<Implied> {
     (IMPLIES.iter())
-        .map(|&(word, step)| {
+        .map(|&(deed, step)| {
             let (quest, step) = steps::named(step);
-            Ok(Implied {
-                word: vocab::id(word)?,
-                quest,
-                step,
-            })
+            let word = deed.id();
+            Implied { word, quest, step }
         })
         .collect()
 }
@@ -67,7 +64,7 @@ pub struct Report {
 
 /// The audit of every check and hand exit.
 pub fn audit(romfs: &Romfs, graph: &Graph, book: &Book) -> Result<Report> {
-    let implied = implies()?;
+    let implied = implies();
     let mut report = Report::default();
     let always = super::files::always();
     let checks = crate::checks::all(romfs)?;
@@ -86,7 +83,7 @@ pub fn audit(romfs: &Romfs, graph: &Graph, book: &Book) -> Result<Report> {
         report.add(what, gates, (book, rule, ok), (graph, &implied));
     }
     for &(from, to, (gflow, entry), step) in EXIT_GIVERS {
-        let (from, to) = (vocab::node(from)?, vocab::node(to)?);
+        let (from, to) = (from.name().get(), to.name().get());
         let what = format!("exit {from} to {to}");
         let Some(exit) = book.exits.iter().find(|e| e.from == from && e.to == to) else {
             report.unread.push(what);
@@ -190,7 +187,7 @@ mod tests {
     use super::{EXIT_GIVERS, Implied, audit, implies, promised};
     use crate::flagmap::{Gate, Graph};
     use crate::known::scene;
-    use crate::rules::vocab::{self, EVENTS, IMPLIES};
+    use crate::rules::vocab::{self, Deed, IMPLIES};
     use crate::rules::{Book, Expr, parse};
 
     /// The moat's two gifts and the Closed Door of Time: their gates, and
@@ -198,7 +195,7 @@ mod tests {
     const BEFORE_298: &str = "beat:gohma and beat:king-dodongo and beat:barinade";
 
     fn met(graph: &Graph, book: &Book, gates: &[Gate], rule: &Expr) -> bool {
-        let (words, implied) = (book.required(rule), implies().unwrap());
+        let (words, implied) = (book.required(rule), implies());
         (gates.iter()).all(|g| promised(g, &graph.steps_of(&g.quest), &words, &implied))
     }
 
@@ -227,7 +224,7 @@ mod tests {
             assert!(!met(&graph, &book, &gates, &old), "{name} before #298");
         }
         let (from, to, (flow, entry), step) = EXIT_GIVERS[0];
-        let (from, to) = (vocab::node(from).unwrap(), vocab::node(to).unwrap());
+        let (from, to) = (from.name().get(), to.name().get());
         let exit = book
             .exits
             .iter()
@@ -257,21 +254,17 @@ mod tests {
             return;
         };
         let graph = Graph::build(&romfs).unwrap();
-        for &(word, step) in IMPLIES {
+        for &(deed, step) in IMPLIES {
             let (quest, step) = crate::steps::named(step);
             let least = graph.steps_of(&quest).iter().position(|s| *s == step);
             let least = least.unwrap_or_else(|| panic!("{quest} has no {step}"));
-            let events = match word.split_once(':') {
-                Some(("event", w)) => {
-                    let (_, event) = EVENTS.iter().find(|e| e.0 == w).unwrap();
-                    vec![event.get().to_owned()]
-                }
-                Some(("beat", _)) => graph.entries(scene::SY_BANC_CHANGE_ESCAPE_DUNGEON.get()),
-                _ => panic!("{word}: only event and beat words can be checked yet"),
+            let events = match deed {
+                Deed::Event(event) => vec![event.name().get().to_owned()],
+                Deed::Beat(_) => graph.entries(scene::SY_BANC_CHANGE_ESCAPE_DUNGEON.get()),
             };
             assert!(
                 (events.iter()).any(|e| graph.promises(e, &quest, least)),
-                "{word}: {quest} {step}"
+                "{deed}: {quest} {step}"
             );
         }
     }

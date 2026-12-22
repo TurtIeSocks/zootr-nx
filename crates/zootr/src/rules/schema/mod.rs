@@ -228,7 +228,9 @@ fn prune(mut schema: Value) -> Value {
 /// arsenal are `zootr-live`'s.
 pub fn schemas() -> Result<Vec<(&'static str, Value)>> {
     let book = Book::load().context("the logic loads")?;
-    let words = values::needs().schema();
+    let mut words = values::needs();
+    words.extend(values::beans(&book));
+    let words = words.schema();
     let checks = values::checks(&book).schema();
     let places = values::places(&book).schema();
     let mut out = vec![];

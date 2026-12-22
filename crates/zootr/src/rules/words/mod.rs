@@ -8,7 +8,8 @@ use std::sync::OnceLock;
 use anyhow::Result;
 
 use super::rooms::{BEAN, WATER};
-use super::{Book, Ctx, Expr, Need, flag_hash, item, vocab};
+use super::vocab::Item;
+use super::{Book, Ctx, Expr, Need, flag_hash, item};
 use crate::world::Era;
 use ounce_formats::Romfs;
 
@@ -58,7 +59,7 @@ pub struct Words {
 impl Words {
     pub(crate) fn new(romfs: &Romfs, book: Book, ctx: Ctx) -> Result<Self> {
         let mut actors = BTreeSet::new();
-        let words = (vocab::ITEMS.iter()).map(|(word, _)| Expr::Word(format!("item:{word}")));
+        let words = Item::all_held().map(|(item, _)| Expr::Word(format!("item:{item}")));
         let abilities = (book.abilities.keys()).map(|word| Expr::Word(word.clone()));
         let checks = book.checks().map(|(_, c)| c.needs.clone());
         let needs: Vec<Need> = (words.chain(abilities).chain(checks))
@@ -87,8 +88,11 @@ impl Words {
         let mut flags: HashMap<u32, (String, Expr)> = HashMap::new();
         let room_flags = book.rooms.iter().flat_map(|r| &r.file.flag);
         // A soil's bean reads as what planting it takes, like a room flag.
-        let beans = (book.rooms.iter().flat_map(|r| &r.file.bean))
-            .filter_map(|b| Some((flag_hash(&b.word())?, b.word(), &b.expr)));
+        let bean = names.item(crate::known::item::MAGIC_BEAN);
+        let beans = book.beans().filter_map(|b| {
+            let said = format!("{bean} planted ({})", b.place());
+            Some((flag_hash(&b.word())?, said, &b.expr))
+        });
         let all = (room_flags.map(|f| (f.hash, f.name.clone(), &f.expr))).chain(beans);
         for (hash, name, expr) in all {
             (flags.entry(hash))
@@ -307,17 +311,21 @@ impl Words {
     /// A path step's or a check's rule as the check panel says it: from its
     /// rule file's own words when it has them (`words`), else `need` read
     /// back, each room flag read as the rule that sets it and the parts
-    /// always met at every one of `eras` dropped. None when nothing's left.
+    /// always met at every one of `eras` dropped. A soil's bean reads as
+    /// planted, since holding one doesn't meet it. None when nothing's left.
     pub fn said(&self, words: Option<&Expr>, need: &Need, eras: &[Era]) -> Option<String> {
+        // Counted as open already, so each stays a word.
+        let beans = self.book.beans();
+        let mut soils: Vec<u32> = beans.filter_map(|b| flag_hash(&b.word())).collect();
         if let Some(expr) = words {
-            let expr = self.open(expr, &mut vec![]);
+            let expr = self.open(expr, &mut soils);
             return (self.prune(&expr, eras))
                 .and_then(|e| e.simplified())
                 .map(|e| self.spelled(&e));
         }
         let mut texts: Vec<(String, bool)> = Vec::new();
         for &era in eras {
-            let need = self.open_need(need, era, &mut vec![]).in_era(era);
+            let need = self.open_need(need, era, &mut soils).in_era(era);
             if matches!(need, Need::Always | Need::Never) {
                 continue;
             }
@@ -458,13 +466,14 @@ impl Words {
     }
 
     /// A word for the player ([`Words::label`]), or as the rule files
-    /// write it: there an item, a word that reads as one and a room flag
-    /// still read by name.
+    /// write it: there an item, a word that reads as one, a room flag and a
+    /// soil's bean still read by name.
     fn say(&self, word: &str, say: Say) -> String {
         let root = self.book.roots.contains(word);
         let named = (self.book.abilities.contains_key(word) && !root)
             || item::names(word)
-            || word.starts_with("flag:");
+            || word.starts_with("flag:")
+            || word.starts_with(BEAN);
         match say {
             Say::Word if !named => word.to_owned(),
             _ => self.label(word),
@@ -558,8 +567,8 @@ fn unnamed(actor: &str) -> String {
     if let Some(dungeon) = keys_of(actor) {
         return format!("{dungeon} Small Key");
     }
-    match vocab::ITEMS.iter().find(|(_, n)| n.get() == actor) {
-        Some((word, _)) => title(word),
+    match Item::from_held(actor) {
+        Some(item) => title(item.word()),
         None => crate::names::pretty(actor),
     }
 }
@@ -754,11 +763,12 @@ mod tests {
     /// three items named.
     fn words(files: &[(&str, &str)]) -> Words {
         let named = [
-            ("item:rocs-feather", "Roc's Feather"),
-            ("item:hover-boots", "Hover Boots"),
-            ("item:bow", "Bow"),
+            (Item::RocsFeather, "Roc's Feather"),
+            (Item::HoverBoots, "Hover Boots"),
+            (Item::Bow, "Bow"),
         ];
-        let labels = named.map(|(w, name)| (vocab::id(w).unwrap(), name.to_owned()));
+        let id = |item: Item| item.held().unwrap().get().to_owned();
+        let labels = named.map(|(item, name)| (id(item), name.to_owned()));
         Words {
             book: Book::from_files(files).unwrap(),
             ctx: Ctx::for_checks(),
@@ -864,9 +874,10 @@ bow = \"adult and item:bow\"
         };
         let every = crate::impossible::every_kind();
         let extras = Default::default();
-        let (world, words) =
-            crate::generate::known_world(&romfs, 1, &every, &extras, &[], &Default::default())
-                .unwrap();
+        let spawns = Default::default();
+        let new_game =
+            crate::generate::known_game(&romfs, 1, &every, &extras, &[], &spawns).unwrap();
+        let (world, words) = crate::generate::world_of(&romfs, &new_game).unwrap();
         let reads: Vec<String> = (world.locations.iter())
             .map(|l| words.texts(&[(&l.need, world.places[l.place].1)]).0)
             .filter(|t| t.contains("Tricky Door"))

@@ -11,9 +11,9 @@ use crate::{grant as inline, items, spawn};
 
 mod inventory;
 pub use inventory::{
-    ARSENAL, BARRED, DEFAULT, Given, Grant, NONE, NotAnItem, SETTING, Start, WORDS, chest_item,
-    click, given, granted, grid_actor, items as view, onto, parse, seed_gives, ungiven, upgrade,
-    word_list,
+    ARSENAL, BARRED, DEFAULT, Given, Grant, NONE, NotAnItem, SETTING, Start, chest_item, click,
+    given, granted, grid_actor, items as view, onto, parse, seed_gives, startable, ungiven,
+    upgrade, word_list,
 };
 pub(crate) use inventory::{BASE_HEARTS, CONTAINERS, LIFE_PER_HEART, MAX_PIECES, PER_HEART};
 
@@ -247,13 +247,12 @@ pub fn swap_out<'a>(
 mod tests {
     use super::*;
     use crate::known::{field, flow, item};
+    use crate::rules::vocab::Item;
     use oot_api::{GotoHyruleCastle, SageOfSpirit};
 
-    /// What a new game starting with `words` is granted.
-    fn starting(words: &[&str]) -> Vec<Grant> {
-        let mut start = Start::default();
-        words.iter().for_each(|w| start.add(w, 1).unwrap());
-        start.grants(&crate::inventory::Pouch::default())
+    /// What a new game starting with `items` is granted.
+    fn starting(items: &[Item]) -> Vec<Grant> {
+        Start::of(items).grants(&crate::inventory::Pouch::default())
     }
 
     #[test]
@@ -280,15 +279,15 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let opening = |words: &[(&str, i32)]| {
-            let mut start = Start::default();
-            words.iter().for_each(|&(w, n)| start.add(w, n).unwrap());
+        let opening = |hearts: i32| {
+            let mut start = Start::of(&[Item::KokiriSword]);
+            start.add_word("heart-containers", hearts).unwrap();
             let pouch = crate::inventory::Pouch::load(&romfs).unwrap();
             let mut rewrites = Rewrites::new();
             grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
             flows::current(&romfs, &rewrites, OPENING).unwrap()
         };
-        let flow = opening(&[("heart-containers", 2), ("kokiri-sword", 1)]);
+        let flow = opening(2);
         let save = only(&flow, AUTOSAVE).unwrap();
         // Pushed last to first: the last grant, then the gauge in order,
         // then the save.
@@ -310,7 +309,7 @@ mod tests {
             unreachable!()
         };
         assert_eq!(next, Some(save));
-        let none = opening(&[("kokiri-sword", 1)]);
+        let none = opening(0);
         assert!(GAUGE.iter().all(|&w| flows::running(&none, w).is_empty()));
     }
 
@@ -322,9 +321,9 @@ mod tests {
         let before = flows::load(&romfs, OPENING).unwrap().unwrap();
         let mut flow = Flowchart::parse(&before.to_bytes()).unwrap().unwrap();
         let mut start = Start::default();
-        start.add("bombs", 20).unwrap();
-        start.add("bomb-bag", 1).unwrap();
-        start.add("kokiri-sword", 1).unwrap();
+        start.add(Item::Bombs, 20).unwrap();
+        start.add(Item::BombBag, 1).unwrap();
+        start.add(Item::KokiriSword, 1).unwrap();
         let pouch = crate::inventory::Pouch::load(&romfs).unwrap();
         let (template, pouch_flow) = inline::Models::load(&romfs).unwrap();
         let wait = inline::frame(&pouch_flow).unwrap();
@@ -395,7 +394,7 @@ mod tests {
     #[test]
     fn the_slingshot_brings_its_bullet_bag() {
         needs_names!();
-        let actors: Vec<_> = starting(&["slingshot"])
+        let actors: Vec<_> = starting(&[Item::Slingshot])
             .into_iter()
             .map(|g| g.actor)
             .collect();
@@ -409,7 +408,7 @@ mod tests {
     fn given_items_come_after_the_starting_ones_once_and_unequipped() {
         needs_names!();
         let give = ["Item_A".to_owned(), item::RANGE_SLING_SHOT.to_string()];
-        let actors: Vec<_> = (with_gives(starting(&["slingshot"]), &give).into_iter())
+        let actors: Vec<_> = (with_gives(starting(&[Item::Slingshot]), &give).into_iter())
             .map(|g| (g.actor, g.equip))
             .collect();
         let want = [

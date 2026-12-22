@@ -1,5 +1,5 @@
 //! Checks the opening gives, for scenes a new game's settings never let
-//! play. Link's Pocket: with the Door of Time open, Rauru's scene never
+//! play. Link's Pocket: with the Door of Time not Closed, Rauru's scene never
 //! plays, so the opening gives his check, as Ship does. Met Zelda gives
 //! Zelda's letter, Impa's and Malon's checks the same way, and Gerudo
 //! Fortress Freed the membership card's while it isn't shuffled.
@@ -43,7 +43,7 @@ impl Gift {
     pub(super) fn pocket(&self, on: &BTreeSet<String>) -> bool {
         let met = on.contains(MET_ZELDA);
         match self.flow {
-            f if f == RAURU => on.contains(DOOR_OPEN),
+            f if f == RAURU => past_rauru(on),
             f if f == ZELDA || f == IMPA => met,
             f if f == MALON => met && self.dealt(on),
             f if f == CARD => carpenters::card_in_hand(on),
@@ -96,7 +96,8 @@ mod tests {
     use super::*;
     use crate::gifts::tests::written;
     use crate::known::item;
-    use crate::settings::FORTRESS_FREED;
+    use crate::rules::vocab::Item;
+    use crate::settings::{DOOR_OPEN, FORTRESS_FREED, REWARDS_ON_BOSSES};
 
     fn on(ids: &[&str]) -> BTreeSet<String> {
         ids.iter().map(|&i| i.to_owned()).collect()
@@ -109,11 +110,15 @@ mod tests {
     #[test]
     fn rauru_is_dealt_with_rewards_and_pocketed_with_the_door_open() {
         let rauru = rauru();
-        assert!(rauru.dealt(&on(&[DUNGEON_REWARDS])));
-        assert!(rauru.dealt(&on(&[DUNGEON_REWARDS, DOOR_OPEN])));
+        assert!(rauru.dealt(&on(&[REWARDS_ANYWHERE])));
+        assert!(rauru.dealt(&on(&[REWARDS_ANYWHERE, DOOR_OPEN])));
+        assert!(rauru.dealt(&on(&[REWARDS_ON_BOSSES])));
+        assert!(!rauru.dealt(&on(&["dungeon-rewards=vanilla"])));
         assert!(!rauru.dealt(&on(&[])));
-        assert_eq!(pocket(&on(&[DOOR_OPEN])), [rauru.hash()].into());
-        assert_eq!(pocket(&on(&[DUNGEON_REWARDS])), BTreeSet::new());
+        for door in [DOOR_OPEN, crate::settings::DOOR_SONG] {
+            assert_eq!(pocket(&on(&[door])), [rauru.hash()].into());
+        }
+        assert_eq!(pocket(&on(&[REWARDS_ANYWHERE])), BTreeSet::new());
     }
 
     fn hash_of(flow: &Name) -> u64 {
@@ -186,12 +191,12 @@ mod tests {
                     _ => false,
                 })
         };
-        let dealt = opening(&[DUNGEON_REWARDS, DOOR_OPEN], Some(item::HOOKSHOT)).unwrap();
+        let dealt = opening(&[REWARDS_ANYWHERE, DOOR_OPEN], Some(item::HOOKSHOT)).unwrap();
         assert!(granted_before_save(&dealt, item::HOOKSHOT));
         assert!(!flows::render(&dealt).contains(item::MEDAL_LIGHT.get()));
         let undealt = opening(&[DOOR_OPEN], None).unwrap();
         assert!(granted_before_save(&undealt, item::MEDAL_LIGHT));
-        let closed = opening(&[DUNGEON_REWARDS], Some(item::HOOKSHOT));
+        let closed = opening(&[REWARDS_ANYWHERE], Some(item::HOOKSHOT));
         assert!(closed.is_none_or(|f| !flows::render(&f).contains(item::HOOKSHOT.get())));
     }
 
@@ -250,12 +255,11 @@ mod tests {
         };
         let all = Flows::shared(&romfs).unwrap();
         let mut rewrites = Rewrites::default();
-        let mut start = crate::starting::Start::default();
-        start.add("hookshot", 1).unwrap();
+        let start = crate::starting::Start::of(&[Item::Hookshot]);
         let pouch = crate::inventory::Pouch::load(&romfs).unwrap();
         starting::grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
         let drops = [(rauru().hash(), Drop::from(item::HOOKSHOT.to_string()))].into();
-        let on = on(&[DUNGEON_REWARDS, DOOR_OPEN]);
+        let on = on(&[REWARDS_ANYWHERE, DOOR_OPEN]);
         give_all(
             &romfs,
             &all,

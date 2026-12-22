@@ -79,6 +79,7 @@ mod tests {
     use super::super::{Fixed, shuffle};
     use crate::known::item;
     use crate::narrowing::tests::chest;
+    use crate::rules::vocab::Item;
     use crate::settings::NewGame;
     use crate::{progressive, starter_bags};
 
@@ -124,7 +125,7 @@ mod tests {
         let sword = item::SWORD_KOKIRI.get();
         let checks = [chest(1, sword), chest(2, "Item_B")];
         let fixed = Fixed::from([(2, sword.to_string())]);
-        let p = shuffle(&checks, 7, &fixed, &game(false, &["kokiri-sword"])).unwrap();
+        let p = shuffle(&checks, 7, &fixed, &game(false, &[Item::KokiriSword])).unwrap();
         assert_eq!(holding(&p, 2), sword);
         assert_eq!(holding(&p, 1), "Item_B");
     }

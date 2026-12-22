@@ -547,7 +547,8 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let on_floor = |p: [f32; 3]| graph.nearest_floor(p, NEAR, |f| room[f].is_some());
         for (soil, at) in beans::planted(&soils, map) {
             if let Some(n) = on_floor(at).and_then(|s| room[s.face]) {
-                traced.beans.entry(n).or_default().insert(soil);
+                let name = book.bean_at(soil).and_then(|b| b.name.clone());
+                traced.beans.entry(n).or_default().insert(soil, name);
             }
         }
         for (flag, at) in beans::bugged(&soils, map) {
@@ -559,7 +560,8 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         // leaf onto.
         let mut stops = vec![];
         for ride in beans::rides(&soils, map) {
-            traced.plants.insert(ride.plant, ride.soil);
+            let bean = book.bean_in(ride.soil);
+            traced.plants.insert(ride.plant, (ride.soil, bean.clone()));
             let Some((a, ra)) = on_floor(ride.from).and_then(|a| Some((a, room[a.face]?))) else {
                 continue;
             };
@@ -568,6 +570,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 from: ra,
                 plant: ride.plant,
                 soil: ride.soil,
+                bean: bean.clone(),
                 at,
             }));
             for (b, path, landing) in offs {
@@ -830,19 +833,19 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                         .or_insert((lock, kinds));
                 }
             }
-            let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.needs.as_str()).collect();
-            uses.extend(needs.iter().map(String::as_str));
-            uses.extend(waits.iter().map(String::as_str));
             if let Some(g) = traced.gates.get(&check.hash).copied() {
                 gates_paid.insert(check.hash);
                 match g.negated {
                     false => {
-                        uses.push(g.word);
-                        write!(why, "; it appears once {}", g.word).unwrap();
+                        waits.push(g.deed.to_string());
+                        write!(why, "; it appears once {}", g.deed).unwrap();
                     }
-                    true => write!(why, "; it stands until {}: placed before it", g.word).unwrap(),
+                    true => write!(why, "; it stands until {}: placed before it", g.deed).unwrap(),
                 }
             }
+            let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.needs.as_str()).collect();
+            uses.extend(needs.iter().map(String::as_str));
+            uses.extend(waits.iter().map(String::as_str));
             let in_r = |f: usize| room[f] == Some(r) && stands(f);
             // An area's on a ladder or a climbing wall leaves its token
             // there, where Link climbs. Dungeons keep their rules.

@@ -476,6 +476,7 @@ pub(super) mod tests {
     use crate::checks;
     use crate::entrances::{Entrances, Spawns};
     use crate::known::{actor, map};
+    use crate::rules::vocab::{Beat, Item};
     use crate::{gifts, scrubs};
 
     #[test]
@@ -532,15 +533,16 @@ pub(super) mod tests {
             return;
         };
         let off = world(&romfs, &[]);
-        assert_eq!(beaten_in(&off, "barinade"), [Era::Child]);
+        assert_eq!(beaten_in(&off, Beat::Barinade), [Era::Child]);
         let on = shuffled(&romfs, Entrances::default(), &[]);
-        assert_eq!(beaten_in(&on, "barinade"), [Era::Child, Era::Adult]);
+        assert_eq!(beaten_in(&on, Beat::Barinade), [Era::Child, Era::Adult]);
     }
 
     /// The eras `boss` can be beaten in, sorted.
-    fn beaten_in(world: &World, boss: &str) -> Vec<Era> {
-        let beat = crate::rules::vocab::id(&format!("beat:{boss}")).unwrap();
-        let source = world.sources.iter().find(|s| s.item == beat).unwrap();
+    fn beaten_in(world: &World, boss: Beat) -> Vec<Era> {
+        let source = (world.sources.iter())
+            .find(|s| s.item == boss.id())
+            .unwrap();
         let mut eras: Vec<Era> = source.places.iter().map(|&p| world.places[p].1).collect();
         eras.sort();
         eras
@@ -552,7 +554,7 @@ pub(super) mod tests {
             return;
         };
         let world = world(&romfs, &[]);
-        assert_eq!(beaten_in(&world, "gohma"), [Era::Child, Era::Adult]);
+        assert_eq!(beaten_in(&world, Beat::Gohma), [Era::Child, Era::Adult]);
     }
 
     #[test]
@@ -565,11 +567,9 @@ pub(super) mod tests {
             map::KAKARIKO_VILLAGE_ADULT_ALTERNATIVE.to_string(),
             Era::Adult,
         );
-        let beat = |words: &[&str]| {
+        let beat = |bosses: &[Beat]| {
             let mut have = Have::default();
-            for w in words {
-                have.add(&crate::rules::vocab::id(&format!("beat:{w}")).unwrap());
-            }
+            bosses.iter().for_each(|b| have.add(&b.id()));
             have
         };
         // The ways in from other maps: once live, the map's own parts
@@ -584,10 +584,11 @@ pub(super) mod tests {
         for e in edges {
             two &= !e
                 .need
-                .met(&beat(&["phantom-ganon", "volvagia"]), Era::Adult);
-            three |= e
-                .need
-                .met(&beat(&["phantom-ganon", "volvagia", "morpha"]), Era::Adult);
+                .met(&beat(&[Beat::PhantomGanon, Beat::Volvagia]), Era::Adult);
+            three |= e.need.met(
+                &beat(&[Beat::PhantomGanon, Beat::Volvagia, Beat::Morpha]),
+                Era::Adult,
+            );
         }
         assert!(two, "burning with two sages done");
         assert!(three, "never burning");
@@ -690,7 +691,7 @@ pub(super) mod tests {
                 .map(at)
                 .collect::<Vec<_>>()
         };
-        let rewards = crate::settings::DUNGEON_REWARDS;
+        let rewards = crate::settings::REWARDS_ANYWHERE;
         let open = rauru(&[rewards, crate::settings::DOOR_OPEN]);
         assert_eq!(open, [start_of(&Spawns::default(), Era::Child)]);
         let closed = rauru(&[rewards]);
@@ -736,17 +737,14 @@ pub(super) mod tests {
             return;
         };
         let basement = format!("{}#04", map::INSIDE_THE_DEKU_TREE);
-        let reaches = |on: &[&str], items: &[&str]| {
+        let reaches = |on: &[&str], items: &[Item]| {
             let world = world(&romfs, on);
-            let mut have = Have::default();
-            let door = ["item:kokiri-sword", "item:deku-shield-chest"];
-            for i in door.iter().chain(items) {
-                have.add(&crate::rules::vocab::id(i).unwrap());
-            }
+            let door = [Item::KokiriSword, Item::DekuShieldChest];
+            let have = Have::of(&[&door[..], items].concat());
             world.reach(&have).iter().any(|p| p.0 == basement)
         };
         assert!(!reaches(&[], &[]));
-        assert!(reaches(&[], &["item:slingshot"]));
+        assert!(reaches(&[], &[Item::Slingshot]));
         assert!(reaches(&[crate::settings::TRICK_DEKU_3F_NO_RANGE], &[]));
     }
 
@@ -775,18 +773,11 @@ pub(super) mod tests {
         };
         use crate::settings::{FORTRESS_FAST, FORTRESS_FREED};
         let card = crate::carpenters::CARD.get();
-        let have = |items: &[&str]| {
-            let mut have = Have::default();
-            items
-                .iter()
-                .for_each(|i| have.add(&crate::rules::vocab::id(i).unwrap()));
-            have
-        };
-        let source = |world: &World, items: &[&str]| {
+        let source = |world: &World, items: &[Item]| {
             let s = world.sources.iter().find(|s| s.item == card).unwrap();
-            s.need.met(&have(items), Era::Adult)
+            s.need.met(&Have::of(items), Era::Adult)
         };
-        let (sword, hook) = ("item:master-sword", "item:hookshot");
+        let (sword, hook) = (Item::MasterSword, Item::Hookshot);
         let normal = world(&romfs, &[]);
         assert!(!source(&normal, &[sword]) && source(&normal, &[sword, hook]));
         let fast = world(&romfs, &[FORTRESS_FAST]);

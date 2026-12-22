@@ -224,6 +224,7 @@ mod tests {
     use super::switches;
     use crate::known::{actor, item, map};
     use crate::logic::World;
+    use crate::rules::vocab::Beat;
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::NewGame;
     use crate::settings::SilverRupees;
@@ -288,7 +289,7 @@ mod tests {
             rich.add(wallet);
         }
         let mut beaten = rich.clone();
-        beaten.add(&crate::rules::vocab::id("beat:king-dodongo").unwrap());
+        beaten.add(&Beat::KingDodongo.id());
         for slot in chu {
             let spot = (world.locations.iter())
                 .find(|l| l.hash == slot.hash())

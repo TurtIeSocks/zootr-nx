@@ -298,6 +298,7 @@ mod tests {
 
     use super::*;
     use crate::known::flag;
+    use crate::rules::vocab::Item;
 
     fn get(m: &Byml, key: &Name) -> Option<Byml> {
         m.as_map().unwrap().get(&**key).cloned()
@@ -368,17 +369,17 @@ mod tests {
             randomized: true,
             ..Default::default()
         }));
-        for (word, want) in [
-            ("claim-check", true),
-            ("keaton-mask", true),
-            ("slingshot", false),
+        for (item, want) in [
+            (Item::ClaimCheck, true),
+            (Item::KeatonMask, true),
+            (Item::Slingshot, false),
         ] {
-            let start = crate::starting::Start::of(&[word]);
+            let start = crate::starting::Start::of(&[item]);
             let new_game = NewGame {
                 start,
                 ..Default::default()
             };
-            assert_eq!(cycles(new_game), want, "{word}");
+            assert_eq!(cycles(new_game), want, "{item}");
         }
     }
 

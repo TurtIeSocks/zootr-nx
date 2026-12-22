@@ -39,8 +39,8 @@ pub struct NewGame {
     pub start: starting::Start,
     /// Upgrade chests give their line's levels in order.
     pub progressive: bool,
-    /// The Door of Time starts open.
-    pub open_door: bool,
+    /// How the Door of Time opens.
+    pub door: super::DoorOfTime,
     /// Which Business Scrubs are checks.
     pub scrubs: super::Scrubs,
     /// Whether the bean seller's first sale is a check.
@@ -366,7 +366,7 @@ mod tests {
             .unwrap()
             .seeded(&new_game);
         new_game.settle_start(&pouch);
-        assert!(new_game.start.holds("nut-bag"));
+        assert!(new_game.start.holds(Item::NutBag));
         assert!(new_game.defaults.contains(&nuts), "{:?}", new_game.defaults);
         // With every setting off, the first nut brings its bag.
         let mut vanilla = NewGame::from_settings(&Settings::new(), &[]).unwrap();

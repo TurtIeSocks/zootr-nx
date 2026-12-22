@@ -689,20 +689,12 @@ pub fn known_game(
     Ok(new_game)
 }
 
-/// The logic world seed `seed` was made with, its dungeon doors as the
-/// player knows them (door and dungeon ids), and its starts `spawns`: the
-/// Checks tab's logic. Each other door leads nowhere.
-pub(crate) fn known_world(
-    romfs: &Romfs,
-    seed: u64,
-    settings: &Settings,
-    extras: &Extras,
-    known: &[(&str, &str)],
-    spawns: &Spawns,
-) -> Result<(World, crate::rules::Words)> {
-    let new_game = known_game(romfs, seed, settings, extras, known, spawns)?;
-    let checks = checks::dealt(romfs, &new_game)?;
-    let (book, ctx) = (Book::load()?, Ctx::new(&new_game));
+/// The logic world of `new_game` and the words its rules read as. With
+/// [`known_game`]'s it's the Checks tab's logic: each door the player
+/// doesn't know leads nowhere.
+pub(crate) fn world_of(romfs: &Romfs, new_game: &NewGame) -> Result<(World, crate::rules::Words)> {
+    let checks = checks::dealt(romfs, new_game)?;
+    let (book, ctx) = (Book::load()?, Ctx::new(new_game));
     let world = World::build(romfs, &book, &ctx, &checks)?;
     Ok((world, crate::rules::Words::new(romfs, book, ctx)?))
 }

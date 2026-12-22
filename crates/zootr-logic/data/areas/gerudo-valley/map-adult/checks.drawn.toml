@@ -117,7 +117,7 @@ evidence = [
 
 [[check]]
 hash = 12457021451122950150
-needs = "bean:10857724324414230743 and song-of-storms"
+needs = "bean:gv and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
 part = "c"
 evidence = [

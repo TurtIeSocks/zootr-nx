@@ -99,8 +99,11 @@ pub const DOOR_OF_TIME: &str = "door-of-time";
 /// The rule word for [`DOOR_OF_TIME`] open ([`value_word`]), which Starting
 /// Age's Adult also forces.
 pub(crate) const DOOR_OPEN: &str = "door-of-time=open";
-/// [`DOOR_OF_TIME`] Open's pick, which greys the Altar Legend Hint out.
-pub(super) const DOOR_OPEN_PICK: &str = "open";
+/// The rule word for [`DOOR_OF_TIME`] at Song.
+pub(crate) const DOOR_SONG: &str = "door-of-time=song";
+/// [`DOOR_OF_TIME`] Closed's pick, the one that plays Link's first adult
+/// scene, which the Altar Legend Hint is told in.
+pub(super) const DOOR_CLOSED_PICK: &str = "closed";
 pub(crate) const STARTING_AGE: &str = "starting-age";
 pub const GERUDO_FORTRESS: &str = "gerudo-fortress";
 pub const MET_ZELDA: &str = "met-zelda";
@@ -113,6 +116,9 @@ pub const SCRUBS: &str = "scrubs";
 pub const NPC_GIFTS: &str = "npc-gifts";
 pub(crate) const HUNDRED_TOKENS: &str = "hundred-token-reward";
 pub const DUNGEON_REWARDS: &str = "dungeon-rewards";
+/// Dungeon Rewards' picks that make the nine rewards' givers checks.
+pub const REWARDS_ON_BOSSES: &str = "dungeon-rewards=bosses";
+pub const REWARDS_ANYWHERE: &str = "dungeon-rewards=anywhere";
 pub const SONGS: &str = "songs";
 pub const FROGS: &str = "frogs";
 /// The rule words for [`FROGS`] with a check on it ([`value_word`]).
@@ -220,8 +226,6 @@ pub(crate) const ENEMIES_VANILLA_PICK: &str = "vanilla";
 pub const PLANT_BEANS: &str = "plant-beans";
 /// Business Scrubs' pick that deals no scrub, which greys out its prices.
 pub(super) const SCRUBS_OFF_PICK: &str = "off";
-/// The starting inventory's word for Magic Beans.
-pub(crate) const MAGIC_BEANS: &str = "magic-beans";
 pub const TRADE_CHAIN: &str = "trade-chain";
 pub const RUNNING_RACE: &str = "running-race";
 pub const MASTER_SWORD: &str = "master-sword-shuffle";

@@ -2,7 +2,7 @@
 //! to give: a flag a `[[flag]]` sets, a ride a `[[bean]]` plants, and the
 //! water a place's `[water]` has the level of.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use anyhow::{Result, ensure};
 
@@ -48,18 +48,26 @@ fn beans_named<'e>(expr: &'e Expr, out: &mut Vec<&'e str>) {
 }
 
 /// Each ride a link names grows from a soil some `[[bean]]` plants: the
-/// soil in the child's map, the ride in the adult's.
+/// soil in the child's map, the ride in the adult's. No two soils share a
+/// name.
 pub(super) fn check_beans(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()> {
-    let planted: BTreeSet<String> = (rooms.values())
-        .flat_map(|(file, _)| file.bean.iter().map(super::Bean::word))
-        .collect();
+    let mut planted: BTreeMap<String, u64> = BTreeMap::new();
+    for bean in rooms.values().flat_map(|(file, _)| &file.bean) {
+        let soil = *planted.entry(bean.word()).or_insert(bean.soil);
+        ensure!(
+            soil == bean.soil,
+            "soils {soil} and {} are both {}",
+            bean.soil,
+            bean.word()
+        );
+    }
     for ((node, n), (file, _)) in rooms {
         for l in &file.link {
             let mut named = vec![];
             beans_named(&l.expr, &mut named);
             for word in named {
                 ensure!(
-                    planted.contains(word),
+                    planted.contains_key(word),
                     "{node} room {n}: {} needs {word}, which no [[bean]] plants",
                     l.key()
                 );
@@ -190,27 +198,43 @@ mod tests {
         loaded(&[base(BASE), mine(&placed)]).unwrap();
     }
 
-    /// A ride's `bean:<soil>` needs a soil some room plants, and the book
-    /// reads it as the flag that planting gives.
+    /// A ride's `bean:<name>` needs a soil some room plants, and the book
+    /// reads it as the flag that planting gives. A soil goes by its name
+    /// alone once it has one, and no other may take it.
     #[test]
     fn a_bean_ride_needs_its_soil_planted() {
-        let ride = PARTS.replace("needs = \"hookshot\"", "needs = \"bean:77\"");
+        let ride = PARTS.replace("needs = \"hookshot\"", "needs = \"bean:fake-lake\"");
         let err = loaded(&[base(&ride)]).unwrap_err();
         assert!(format!("{err:#}").contains("no [[bean]] plants"), "{err:#}");
         let planted = format!(
-            "{ride}\n[[bean]]\nsoil = 77\npart = \"b\"\nneeds = \"magic-beans\"\nwhy = \"fake soil\"\n"
+            "{ride}\n[[bean]]\nsoil = 77\nname = \"fake-lake\"\npart = \"b\"\nneeds = \"magic-beans\"\nwhy = \"fake soil\"\n"
         );
         let rooms = loaded(&[base(&planted)]).unwrap();
         let bean = &rooms[0].file.bean[0];
-        assert_eq!((bean.word().as_str(), bean.part), ("bean:77", Some(k("b"))));
+        assert_eq!(
+            (bean.word().as_str(), bean.part),
+            ("bean:fake-lake", Some(k("b")))
+        );
+        assert_eq!(bean.place(), "Fake Lake");
+        let twice = "\n[[bean]]\nsoil = 78\nname = \"fake-lake\"\nneeds = \"magic-beans\"\nwhy = \"fake soil\"\n";
+        let err = loaded(&[base(&(planted + twice))]).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("are both bean:fake-lake"),
+            "{err:#}"
+        );
         needs_names!();
-        let book = Book::from_parts(&hand(), &placed(&[])).unwrap();
+        let mut book = Book::from_parts(&hand(), &placed(&[])).unwrap();
+        book.rooms = rooms;
         let ctx = crate::rules::Ctx::for_checks();
         assert_eq!(
-            book.resolve("bean:77", &ctx).unwrap(),
-            crate::rules::Need::Flag("bean:77".into())
+            book.resolve("bean:fake-lake", &ctx).unwrap(),
+            crate::rules::Need::Flag("bean:fake-lake".into())
         );
-        assert!(book.resolve("bean:soil", &ctx).is_err());
+        for typo in ["bean:77", "bean:fake-lak"] {
+            assert!(book.resolve(typo, &ctx).is_err(), "{typo}");
+        }
+        assert_eq!(book.bean_in(77), "bean:fake-lake");
+        assert_eq!(book.bean_in(79), "bean:79");
     }
 
     /// A fake dungeon with water at two levels, and `text` as room 4's

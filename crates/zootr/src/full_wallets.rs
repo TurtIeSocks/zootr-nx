@@ -2,18 +2,22 @@
 //! each wallet arrives full. The fill on get is the hook's
 //! ([`zootr_hook::FULL_WALLETS`]), which `hook_flags` turns on.
 
+use crate::rules::vocab::Item;
 use crate::shops::CAPS;
 use crate::starting::Start;
 
-/// The start words for the wallets past the Kokiri Wallet, highest first,
+/// The wallets past the Kokiri Wallet, highest first,
 /// with what each holds.
-const STARTS: [(&str, i32); 2] = [("giants-wallet", CAPS[2]), ("adults-wallet", CAPS[1])];
+const STARTS: [(Item, i32); 2] = [(Item::GiantsWallet, CAPS[2]), (Item::AdultsWallet, CAPS[1])];
 
 /// Fill `start`'s rupees to the wallet it holds: the Kokiri Wallet's 200
 /// unless it's `shuffled` away. Rupees it names already stay if more.
 pub fn fill(start: &mut Start, shuffled: bool) {
     let kokiri = (!shuffled).then_some(CAPS[0]);
-    let held = STARTS.iter().find(|(w, _)| start.holds(w)).map(|&(_, n)| n);
+    let held = STARTS
+        .iter()
+        .find(|(i, _)| start.holds(*i))
+        .map(|&(_, n)| n);
     if let Some(cap) = held.or(kokiri) {
         start.at_least_rupees(cap);
     }
@@ -32,15 +36,15 @@ mod tests {
 
     #[test]
     fn a_start_fills_the_wallet_it_holds() {
-        let filled = |words: &[&str], shuffled| {
-            let mut start = Start::of(words);
+        let filled = |items: &[Item], shuffled| {
+            let mut start = Start::of(items);
             fill(&mut start, shuffled);
             rupees(&start)
         };
         assert_eq!(filled(&[], false), Some(200));
         assert_eq!(filled(&[], true), None);
-        assert_eq!(filled(&["adults-wallet"], true), Some(500));
-        assert_eq!(filled(&["giants-wallet"], false), Some(1000));
+        assert_eq!(filled(&[Item::AdultsWallet], true), Some(500));
+        assert_eq!(filled(&[Item::GiantsWallet], false), Some(1000));
         let mut rich = Start::of(&[]);
         rich.at_least_rupees(900);
         fill(&mut rich, false);

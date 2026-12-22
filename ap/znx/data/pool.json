@@ -2545,7 +2545,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "dungeon-rewards"
+            "setting": "dungeon-rewards=anywhere"
           }
         }
       ],
@@ -2685,7 +2685,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "dungeon-rewards"
+            "setting": "dungeon-rewards=anywhere"
           }
         }
       ],
@@ -3598,7 +3598,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "dungeon-rewards"
+            "setting": "dungeon-rewards=anywhere"
           }
         }
       ],
@@ -4018,7 +4018,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "dungeon-rewards"
+            "setting": "dungeon-rewards=anywhere"
           }
         }
       ],
@@ -4046,7 +4046,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "dungeon-rewards"
+            "setting": "dungeon-rewards=anywhere"
           }
         }
       ],
@@ -5286,7 +5286,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "dungeon-rewards"
+            "setting": "dungeon-rewards=anywhere"
           }
         }
       ],
@@ -5760,7 +5760,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "dungeon-rewards"
+            "setting": "dungeon-rewards=anywhere"
           }
         }
       ],
@@ -5996,7 +5996,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "dungeon-rewards"
+            "setting": "dungeon-rewards=anywhere"
           }
         }
       ],
@@ -6272,7 +6272,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "dungeon-rewards"
+            "setting": "dungeon-rewards=anywhere"
           }
         }
       ],

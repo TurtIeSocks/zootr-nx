@@ -27,6 +27,7 @@ use crate::live::{self, Game};
 use crate::names::slug;
 use crate::play::{Input, Start, boot};
 use crate::progress::Run;
+use crate::rules::vocab::Item;
 use crate::savefile;
 use crate::settings::{self, Settings};
 use crate::starting;
@@ -72,12 +73,12 @@ pub const BASE: [&str; 5] = [
 ];
 
 /// What every round's seed starts with, by the test seed rules.
-pub(super) const START: [&str; 5] = [
-    "kokiri-sword",
-    "deku-shield",
-    "slingshot",
-    "bomb-bag",
-    "fairy-ocarina",
+pub(super) const START: [Item; 5] = [
+    Item::KokiriSword,
+    Item::DekuShield,
+    Item::Slingshot,
+    Item::BombBag,
+    Item::FairyOcarina,
 ];
 
 /// The settings mixes, one a round in turn, so a failure names its mix.
@@ -88,7 +89,7 @@ pub const MIXES: [(&str, &[&str]); 5] = [
         &[
             settings::SONGS,
             settings::NPC_GIFTS,
-            settings::DUNGEON_REWARDS,
+            settings::REWARDS_ANYWHERE,
         ],
     ),
     ("scrubs and shops", &[SCRUBS_ALL, settings::SHOPS]),
@@ -98,7 +99,7 @@ pub const MIXES: [(&str, &[&str]); 5] = [
             settings::SONGS,
             settings::FROGS_ALL,
             settings::NPC_GIFTS,
-            settings::DUNGEON_REWARDS,
+            settings::REWARDS_ANYWHERE,
             SCRUBS_ALL,
             settings::SHOPS,
             "maps-compasses=anywhere",

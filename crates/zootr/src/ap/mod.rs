@@ -404,6 +404,10 @@ const RESOURCE_POOL: &str = "the resource pool";
 /// Difficulty: no rule reads it, so it waits only to be played.
 const DIFFICULTY: &str = "difficulty";
 
+/// Dungeon Rewards' Bosses: the Python world would place them itself, as it
+/// does the maps and compasses a pick pins.
+const BOSS_REWARDS: &str = "boss rewards";
+
 /// Ruto in Jabu-Jabu turns two options on, which the Python world does for a
 /// choice's pick alone.
 const TURNS_ON: &str = "options that turn others on";
@@ -512,6 +516,13 @@ const HELD: &[(&str, &str, &str, &str)] = &[
         "shuffled",
         " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
         ENEMY_SHUFFLE,
+    ),
+    // The world would have to place the nine before AP's fill.
+    (
+        crate::settings::DUNGEON_REWARDS,
+        "bosses",
+        " With Bosses the nine are shuffled among the eight bosses and Rauru.",
+        BOSS_REWARDS,
     ),
     (
         crate::settings::BRIDGE,
