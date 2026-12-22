@@ -17,6 +17,42 @@ pub(super) async fn playing() -> (crate::fake_world::Client, crate::fake_world::
     (client, world)
 }
 
+/// A served fake run of the start `name`, in play, its looks answered by
+/// `looker` when given.
+async fn playing_as(
+    name: &str,
+    looker: Option<crate::run::Looker>,
+) -> (crate::fake_world::Client, crate::fake_world::FakeWorld) {
+    let (sense, times) = (Duration::from_secs(10), crate::fake_world::QUICK);
+    let (server, world) = match looker {
+        Some(looker) => crate::fake_world::served_looking(sense, times, looker),
+        None => crate::fake_world::served(sense, times),
+    };
+    world.grant();
+    let (client, ..) = crate::fake_world::client(server, std::future::pending()).await;
+    let said = crate::fake_world::call(&client, "start", json!({ "name": name })).await;
+    assert_eq!(said["outcome"], "in play", "{said}");
+    (client, world)
+}
+
+/// A looker that answers every question true, keeping the frames it's
+/// asked about.
+fn seeing_true() -> (crate::run::Looker, Arc<std::sync::Mutex<Vec<String>>>) {
+    let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let kept = asked.clone();
+    let looker: crate::run::Looker = Arc::new(move |frame: &Path, questions: &[String]| {
+        let name = frame.file_name().unwrap().to_string_lossy().into_owned();
+        kept.lock().unwrap().push(name);
+        Ok(zootr_live::look::Looked {
+            answers: questions.iter().map(|q| (q.clone(), json!(true))).collect(),
+            model: "FakeModel".into(),
+            secs: 0.5,
+            frame: Some(frame.to_path_buf()),
+        })
+    });
+    (looker, asked)
+}
+
 /// `tool`'s whole result for `args`: the picture is no structured
 /// content.
 async fn result(
@@ -469,4 +505,76 @@ fn captions_dir(evidence: &Path) -> std::path::PathBuf {
     let mut parts = evidence.components().rev().take(2).collect::<Vec<_>>();
     parts.reverse();
     parts.iter().collect()
+}
+
+#[tokio::test]
+async fn look_answers_in_words_never_a_picture_and_its_frame_is_the_runs() {
+    let (looker, asked) = seeing_true();
+    let (client, world) = playing_as("fake-look", Some(looker)).await;
+    let args = json!({ "questions": ["Is a FakeBox open?", "What does the FakeSign say?:"] });
+    let now = result(&client, "look", args).await;
+    let said = now.structured_content.clone().unwrap();
+    assert_eq!(
+        (&said["kind"], &said["outcome"], &said["frame"]),
+        (&json!("done"), &json!("looked"), &json!("f001")),
+        "{said}"
+    );
+    assert_eq!(said["evidence"]["answers"]["Is a FakeBox open?"], true);
+    assert_eq!(said["evidence"]["model"], "FakeModel");
+    assert!(now.content.iter().all(|c| c.as_image().is_none()));
+    let args = json!({ "questions": ["Is a FakeBox open?"], "frame": "f001" });
+    let earlier = crate::fake_world::call(&client, "look", args).await;
+    assert_eq!(earlier["frame"], "f001", "{earlier}");
+    assert_eq!(*asked.lock().unwrap(), ["f001.png", "f001.png"]);
+    let log = std::fs::read_to_string(world.evidence().join("log.txt")).unwrap();
+    let last: Vec<&str> = log.lines().last().unwrap().split('\t').collect();
+    assert_eq!(
+        last[3..],
+        ["done: looked", "f001", r#"{"Is a FakeBox open?":true}"#]
+    );
+    client.cancel().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_runs_eyes_say_which_of_see_and_look_it_has() {
+    let (looker, _) = seeing_true();
+    let one = json!({ "questions": ["Is a FakeBox open?"] });
+    let (client, world) = playing_as("fake-run", Some(looker.clone())).await;
+    unread(&client, &world, "look", one.clone(), "not this run's eyes").await;
+    client.cancel().await.unwrap();
+    let (client, world) = playing_as("fake-look", Some(looker.clone())).await;
+    unread(&client, &world, "see", json!({}), "not this run's eyes").await;
+    client.cancel().await.unwrap();
+    let (client, _world) = playing_as("fake-both", Some(looker)).await;
+    let seen = crate::fake_world::call(&client, "see", json!({})).await;
+    assert_eq!(seen["kind"], "done", "{seen}");
+    let looked = crate::fake_world::call(&client, "look", one).await;
+    assert_eq!(looked["kind"], "done", "{looked}");
+    client.cancel().await.unwrap();
+}
+
+#[tokio::test]
+async fn look_refuses_without_a_model_or_questions_and_gives_up_when_the_model_fails() {
+    let one = json!({ "questions": ["Is a FakeBox open?"] });
+    let (client, world) = playing_as("fake-look", None).await;
+    unread(&client, &world, "look", one.clone(), "no eyes").await;
+    client.cancel().await.unwrap();
+    let failing: crate::run::Looker =
+        Arc::new(|_: &Path, _: &[String]| Err(anyhow::anyhow!("FakeModel's image is too big")));
+    let (client, world) = playing_as("fake-look", Some(failing)).await;
+    for questions in [json!([]), json!(vec!["Is a FakeBox open?"; 9])] {
+        let args = json!({ "questions": questions });
+        unread(&client, &world, "look", args, "bad questions").await;
+    }
+    let failed = crate::fake_world::call(&client, "look", one).await;
+    assert_eq!(
+        (&failed["kind"], &failed["outcome"], &failed["frame"]),
+        (&json!("gave up"), &json!("unanswered"), &json!("f001")),
+        "{failed}"
+    );
+    assert!(
+        failed["why"].as_str().unwrap().contains("too big"),
+        "{failed}"
+    );
+    client.cancel().await.unwrap();
 }

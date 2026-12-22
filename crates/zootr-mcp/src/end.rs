@@ -841,6 +841,7 @@ mod tests {
             QUICK,
             SENSE,
             world.files(),
+            None,
         );
         let runner = std::sync::Arc::new(runner);
         {

@@ -23,9 +23,9 @@ use crate::boxes::Role;
 use crate::end::{End, Finished};
 use crate::frame::{Frame, Play, Run, answered, completed, off, survived};
 use crate::questions::Answer;
-use crate::run::Runner;
+use crate::run::{Looker, Runner};
 use crate::said::{Kind, Link, Said};
-use crate::shots::Files;
+use crate::shots::{Files, Shots};
 use crate::slot::Reached;
 use crate::stream::Ended;
 use crate::world::{Known, Times, World};
@@ -74,6 +74,10 @@ const fn graced(verb: Duration) -> Option<Duration> {
 
 const STATE: Tool = played!(state, Role::Sense, None);
 const SEE: Tool = played!(see, Role::Sense, None);
+// A model loaded cold answers its first look in about a minute.
+const LOOK: Tool = played!(look, Role::Sense, Some(Duration::from_secs(120)));
+/// The most questions one look asks.
+const QUESTIONS: usize = 8;
 const FRAME: Tool = played!(frame, Role::Sense, None);
 const ANSWER: Tool = played!(answer, Role::Neither, None);
 // A dozen presses of A with their waits.
@@ -83,6 +87,7 @@ const DISMISS: Tool = played!(dismiss, Role::Clears, Some(Duration::from_secs(30
 const PLAYED: &[Tool] = &[
     STATE,
     SEE,
+    LOOK,
     FRAME,
     ANSWER,
     DISMISS,
@@ -114,6 +119,31 @@ fn named(roles: &[Role]) -> String {
         .map(|t| t.name)
         .collect();
     names.join(", ")
+}
+
+/// `look`'s answer: `questions` asked of the run's frame `id` by
+/// `looker`. A model that fails gives up, naming why: no picture stands in.
+fn looked(looker: &Looker, questions: &[String], shots: &Shots, id: String) -> Said {
+    match looker(&shots.png(&id), questions) {
+        Ok(looked) => {
+            let answers = Value::Object(looked.answers);
+            let (model, secs) = (looked.model, looked.secs);
+            let why = format!("frame {id}, by {model} in {secs:.1} s: {answers}");
+            Said {
+                evidence: Some(json!({
+                    "answers": answers,
+                    "model": model,
+                    "evidence": shots.evidenced(&id),
+                })),
+                frame: Some(id),
+                ..Said::done("looked", why)
+            }
+        }
+        Err(e) => Said {
+            frame: Some(id),
+            ..Said::gave_up("unanswered", format!("{e:#}"))
+        },
+    }
 }
 
 /// A tool's arguments when it takes none.
@@ -159,6 +189,18 @@ pub struct Seeing {
     pub frame: Option<String>,
 }
 
+/// `look`'s arguments.
+#[derive(Deserialize, Serialize, schemars::JsonSchema)]
+pub struct Looking {
+    /// What to ask about the picture, 1 to 8: a yes or no question each,
+    /// or one ending in `?:` to be answered in a few words. For example
+    /// `["Is a text box open?", "What does the prompt over A say?:"]`.
+    pub questions: Vec<String>,
+    /// An earlier frame of this run by its id, now when left out. For
+    /// example `f003`.
+    pub frame: Option<String>,
+}
+
 /// `frame`'s arguments.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Framing {
@@ -172,10 +214,17 @@ pub struct Framing {
 
 impl Server {
     /// A server holding no run yet, on `world`, whose senses each get
-    /// `sense`, its run's files in `files`.
-    pub fn new(sense: Duration, world: Arc<dyn World>, times: Times, files: Files) -> Self {
+    /// `sense`, its run's files in `files`, its looks answered by
+    /// `looker` when it has one.
+    pub fn new(
+        sense: Duration,
+        world: Arc<dyn World>,
+        times: Times,
+        files: Files,
+        looker: Option<Looker>,
+    ) -> Self {
         let frame = Arc::new(Frame::default());
-        let runner = Runner::new(world, frame.clone(), times, sense, files);
+        let runner = Runner::new(world, frame.clone(), times, sense, files, looker);
         Self {
             frame,
             sense,
@@ -422,14 +471,15 @@ impl Server {
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
         let ready = |runner: &Runner, _: &Known, seeing: Seeing| {
+            if !runner.eyes().sees() {
+                let why = "this run's eyes are look: ask look about the picture";
+                return Err(Said::refused("not this run's eyes", why).into());
+            }
             (seeing.frame.map(|cited| runner.shots.cited(&cited))).transpose()
         };
         let verb = |game: &mut dyn Play, runner: &Runner, cited: Option<String>| {
             let shots = &runner.shots;
-            let id = match cited {
-                Some(id) => id,
-                None => shots.take(game)?,
-            };
+            let id = shots.now_or(game, cited)?;
             let picture = shots.picture(&id)?;
             let evidenced = shots.evidenced(&id);
             let why = match &evidenced {
@@ -447,6 +497,40 @@ impl Server {
             })
         };
         self.played(SEE, seeing, &context, ready, verb).await
+    }
+
+    #[tool(
+        description = "Questions about the game's picture, answered in words by a vision model: now, saved as the run's next frame, or an earlier frame of this run by its id. Up to 8 questions a look: a yes or no question each, or one ending in `?:` for a few words (\"What does the prompt over A say?:\"). Ask about what is on screen: a text box or menu open, the words in it, a prompt, a chest's lid, where a thing is in the picture. The model misnames enemies: take their names from `around`. Answers true, false, words, or null where the model gave none, with the frame's id."
+    )]
+    async fn look(
+        &self,
+        Parameters(looking): Parameters<Looking>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        let ready = |runner: &Runner, _: &Known, looking: Looking| {
+            if !runner.eyes().looks() {
+                let why = "this run's eyes are see: see shows the picture";
+                return Err(Said::refused("not this run's eyes", why).into());
+            }
+            let Some(looker) = runner.looker.clone() else {
+                let why = "this server has no vision model: use see";
+                return Err(Said::refused("no eyes", why).into());
+            };
+            let Looking { questions, frame } = looking;
+            if questions.is_empty() || questions.len() > QUESTIONS {
+                let why = format!("ask 1 to {QUESTIONS} questions, not {}", questions.len());
+                return Err(Said::refused("bad questions", why).into());
+            }
+            let cited = frame.map(|cited| runner.shots.cited(&cited)).transpose()?;
+            Ok((looker, questions, cited))
+        };
+        let verb = |game: &mut dyn Play, runner: &Runner, ready: (Looker, Vec<String>, _)| {
+            let (looker, questions, cited) = ready;
+            let shots = &runner.shots;
+            let id = shots.now_or(game, cited)?;
+            Ok(looked(&looker, &questions, shots, id))
+        };
+        self.played(LOOK, looking, &context, ready, verb).await
     }
 
     #[tool(

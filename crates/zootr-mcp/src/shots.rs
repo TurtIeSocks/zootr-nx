@@ -151,8 +151,14 @@ impl Shots {
         Ok(dir)
     }
 
-    fn png(&self, id: &str) -> PathBuf {
+    pub(crate) fn png(&self, id: &str) -> PathBuf {
         self.frames().join(format!("{id}.png"))
+    }
+
+    /// The frame `cited`, or the run's next frame taken from `game` when
+    /// none is.
+    pub fn now_or(&self, game: &mut dyn Play, cited: Option<String>) -> Result<String> {
+        cited.map_or_else(|| self.take(game), Ok)
     }
 
     /// Save the game's picture now as the run's next frame: its id. The

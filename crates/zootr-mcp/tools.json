@@ -453,6 +453,33 @@
     }
   },
   {
+    "name": "look",
+    "description": "Questions about the game's picture, answered in words by a vision model: now, saved as the run's next frame, or an earlier frame of this run by its id. Up to 8 questions a look: a yes or no question each, or one ending in `?:` for a few words (\"What does the prompt over A say?:\"). Ask about what is on screen: a text box or menu open, the words in it, a prompt, a chest's lid, where a thing is in the picture. The model misnames enemies: take their names from `around`. Answers true, false, words, or null where the model gave none, with the frame's id.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "frame": {
+          "description": "An earlier frame of this run by its id, now when left out. For\nexample `f003`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "questions": {
+          "description": "What to ask about the picture, 1 to 8: a yes or no question each,\nor one ending in `?:` to be answered in a few words. For example\n`[\"Is a text box open?\", \"What does the prompt over A say?:\"]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "questions"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "name": "move",
     "description": "Push the stick toward HOUR (a clock hour from the way Link faces as the call starts: 12 ahead, 3 to his right) for SECS, then judge it: free, slowed, blocked (and by what), dropped, climbed, cornered, left map or voided out, with how far he went of how far he should have. ZL first puts the camera behind him, so the hour is his, not the camera's; he turns to walk the hour's way, so hours keep no fixed heading across calls: `face` a point to set one.",
     "inputSchema": {
