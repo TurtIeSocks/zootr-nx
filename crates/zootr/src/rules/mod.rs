@@ -310,29 +310,6 @@ mod tests {
         }
     }
 
-    /// The Golden Gauntlets lift what the Silver do, so a child with either
-    /// toggle on lifts a silver rock in the Golden, and in the Silver only
-    /// with their own.
-    #[test]
-    fn a_child_lifts_silver_rocks_in_the_golden_gauntlets_too() {
-        needs_names!();
-        let book = Book::load().unwrap();
-        let (silver, gold) = ("both-ages-silver-gauntlets", "both-ages-golden-gauntlets");
-        let lifts = |on: &[&str], held| {
-            let need = book.resolve("silver-gauntlets", &ctx(false, on)).unwrap();
-            need.met(&Have::of(&[held]), Era::Child)
-        };
-        for (on, in_silver, in_gold) in [
-            (&[][..], false, false),
-            (&[silver], true, true),
-            (&[gold], false, true),
-            (&[silver, gold], true, true),
-        ] {
-            assert_eq!(lifts(on, Item::SilverGauntlets), in_silver, "{on:?}");
-            assert_eq!(lifts(on, Item::GoldenGauntlets), in_gold, "{on:?}");
-        }
-    }
-
     #[test]
     fn light_needs_an_adult_with_the_mirror_shield() {
         needs_names!();
@@ -750,22 +727,6 @@ mod tests {
             ] {
                 assert!(needs.met(&have(&[wallet]), Era::Child), "{giver} {wallet}");
             }
-        }
-    }
-
-    /// Nayru's Great Fairy asks 300 rupees, past the Kokiri Wallet: an
-    /// item set (`logic sample`) names the wallet that holds it by word.
-    #[test]
-    fn a_wallet_word_pays_the_dearest_great_fairy() {
-        needs_names!();
-        let nayru = crate::gifts::GIFTS
-            .iter()
-            .find(|g| g.giver == "Great Fairy of Nayru");
-        let rupees = crate::shops::offering(nayru.unwrap().hash()).unwrap();
-        let pay = ctx(true, &[]).wallet(rupees).unwrap();
-        assert!(!pay.met(&have(&[]), Era::Adult));
-        for wallet in [Item::AdultsWallet, Item::GiantsWallet] {
-            assert!(pay.met(&Have::of(&[wallet]), Era::Adult), "{wallet}");
         }
     }
 

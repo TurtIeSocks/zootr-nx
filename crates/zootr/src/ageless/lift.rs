@@ -50,7 +50,10 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::Name;
+    use crate::rules::vocab::Item;
+    use crate::rules::{Book, Ctx, Have};
     use crate::standins::resolved;
+    use crate::world::Era;
 
     /// `link`'s cap as `pack` has it, and the rest of the file.
     fn cap(pack: &ActorPack) -> (Byml, ounce_formats::BymlMap) {
@@ -75,6 +78,34 @@ mod tests {
             let bytes = builder.read(&file).unwrap();
             let child = ActorPack::from_bytes(actor::PLAYER_CHILD, bytes).unwrap();
             assert_eq!(cap(&child), (grade.value(), rest.clone()));
+        }
+    }
+
+    /// The Golden Gauntlets lift what the Silver do, so a child with either
+    /// toggle on lifts a silver rock in the Golden, and in the Silver only
+    /// with their own.
+    #[test]
+    fn a_child_lifts_silver_rocks_in_the_golden_gauntlets_too() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let (silver, gold) = ("both-ages-silver-gauntlets", "both-ages-golden-gauntlets");
+        let lifts = |on: &[&str], held| {
+            let ctx = Ctx {
+                progressive: false,
+                on: on.iter().map(|s| s.to_string()).collect(),
+                ..Ctx::for_checks()
+            };
+            let need = book.resolve("silver-gauntlets", &ctx).unwrap();
+            need.met(&Have::of(&[held]), Era::Child)
+        };
+        for (on, in_silver, in_gold) in [
+            (&[][..], false, false),
+            (&[silver], true, true),
+            (&[gold], false, true),
+            (&[silver, gold], true, true),
+        ] {
+            assert_eq!(lifts(on, Item::SilverGauntlets), in_silver, "{on:?}");
+            assert_eq!(lifts(on, Item::GoldenGauntlets), in_gold, "{on:?}");
         }
     }
 }

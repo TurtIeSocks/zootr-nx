@@ -249,3 +249,30 @@ impl Ctx {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::Have;
+    use super::super::vocab::Item;
+    use super::*;
+
+    /// Nayru's Great Fairy asks 300 rupees, past the Kokiri Wallet: an
+    /// item set (`logic sample`) names the wallet that holds it by word.
+    #[test]
+    fn a_wallet_word_pays_the_dearest_great_fairy() {
+        needs_names!();
+        let nayru = crate::gifts::GIFTS
+            .iter()
+            .find(|g| g.giver == "Great Fairy of Nayru");
+        let rupees = crate::shops::offering(nayru.unwrap().hash()).unwrap();
+        let ctx = Ctx {
+            progressive: true,
+            ..Ctx::for_checks()
+        };
+        let pay = ctx.wallet(rupees).unwrap();
+        assert!(!pay.met(&Have::default(), Era::Adult));
+        for wallet in [Item::AdultsWallet, Item::GiantsWallet] {
+            assert!(pay.met(&Have::of(&[wallet]), Era::Adult), "{wallet}");
+        }
+    }
+}
