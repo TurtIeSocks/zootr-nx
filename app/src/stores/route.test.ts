@@ -16,7 +16,7 @@ test("the old pair moves into the route with no run", () => {
     upgradeRoute({ tab: "Map", section: "Shuffles", theme: "dark" }),
   ).toEqual({
     theme: "dark",
-    route: { tab: "Map", section: "Shuffles", run: null },
+    route: { tab: "Map", section: "Shuffles", run: null, boot: null },
   });
   expect(upgradeRoute({}).route).toEqual(ROUTE);
 });

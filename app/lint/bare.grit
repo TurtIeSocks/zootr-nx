@@ -6,6 +6,7 @@
     `useAppLog`,
     `useAttention`,
     `useBench`,
+    `useBoots`,
     `useChecks`,
     `useConfig`,
     `useCustomSongs`,

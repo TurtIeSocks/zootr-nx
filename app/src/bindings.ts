@@ -269,6 +269,10 @@ export const commands = {
 	 *  played longest. None before it has a seed and a save.
 	 */
 	runProgress: (id: string) => typedError<Progress | null, string>(__TAURI_INVOKE("run_progress", { id })),
+	/**  Every boot kept, newest first. */
+	boots: () => typedError<BootRow[], string>(__TAURI_INVOKE("boots")),
+	/**  Show boot `id`'s save folder in the system's file browser. */
+	bootReveal: (id: string) => typedError<null, string>(__TAURI_INVOKE("boot_reveal", { id })),
 	/**
 	 *  Run `id`'s slots that hold a save, with its latest and the one its
 	 *  progress shows: the one its page views, else the latest.
@@ -309,8 +313,8 @@ export const commands = {
 	checksPick: (id: number, door: string, dungeon: string | null) => typedError<null, string>(__TAURI_INVOKE("checks_pick", { id, door, dungeon })),
 	/**  Mark a seed's gossip stone read, or unread: its hint once read. */
 	checksReadStone: (id: number, name: string, read: boolean) => typedError<StoneRead | null, string>(__TAURI_INVOKE("checks_read_stone", { id, name, read })),
-	/**  What a check of seed `id` lacks, by logic. */
-	checksDetails: (id: number, hash: string) => typedError<Details, string>(__TAURI_INVOKE("checks_details", { id, hash })),
+	/**  What a check of `source`'s seed `id` lacks, by logic. */
+	checksDetails: (source: SeedSource, id: number, hash: string) => typedError<Details, string>(__TAURI_INVOKE("checks_details", { source, id, hash })),
 	/**
 	 *  Seed `id`'s timeline. A seed a tracker holds counts every check it
 	 *  has, those done before the app watched too, beside every kept tick.
@@ -327,11 +331,8 @@ export const commands = {
 	goalView: (card: GoalCard, settings: { [key in string]: Value }) => typedError<GoalView, string>(__TAURI_INVOKE("goal_view", { card, settings })),
 	/**  `card` after a click on cell `at`, as a seed with `settings` deals it. */
 	goalClick: (card: GoalCard, at: number, intent: Intent, settings: { [key in string]: Value }) => typedError<GoalCard, string>(__TAURI_INVOKE("goal_click", { card, at, intent, settings })),
-	/**
-	 *  Run `run`'s grid, or with none the run playing's, else the run played
-	 *  last's.
-	 */
-	itemsState: (run: string | null) => typedError<ItemsState, string>(__TAURI_INVOKE("items_state", { run })),
+	/**  `source`'s grid. */
+	itemsState: (source: SeedSource) => typedError<ItemsState, string>(__TAURI_INVOKE("items_state", { source })),
 	itemsOptions: (options: TrackerOptions) => typedError<null, string>(__TAURI_INVOKE("items_options", { options })),
 	/**  Resolves once the icons are built, so the grid can say it's waiting. */
 	itemsIcons: () => typedError<null, string>(__TAURI_INVOKE("items_icons")),
@@ -942,6 +943,44 @@ export type BenchOpener =
 ({ Check: string }) & { Event?: never } | 
 /**  An item or flag Link gets outside the shuffle. */
 ({ Event: string }) & { Check?: never } | "Start";
+
+/**  Checks found, of all the seed has. */
+export type BootFound = {
+	found: number,
+	total: number,
+};
+
+/**  What a boot played. */
+export type BootPlayed = {
+	target: string,
+	/**  The session that started it, empty outside one. */
+	session: string,
+	/**  The kept save it continued. None for a new file. */
+	from: string | null,
+	/**  Its seed, while History holds it. */
+	seed: BootSeed | null,
+};
+
+/**  A game an agent started, as the page lists it. */
+export type BootRow = {
+	/**  Its folder's name. */
+	id: string,
+	/**  What it played. None for one from before boots kept a record. */
+	played: BootPlayed | null,
+	/**  Unix seconds. */
+	started: number | null,
+	/**  When its game last saved, in Unix seconds. */
+	saved: number | null,
+	/**  How far that save got, when its seed is in History. */
+	found: BootFound | null,
+};
+
+export type BootSeed = {
+	/**  Its History id. */
+	id: number,
+	name: string,
+	note: string,
+};
 
 export type Build = {
 	status: BuildStatus,
@@ -2046,7 +2085,7 @@ export type ItemsEvent = ItemsState;
 
 /**  What the Items tab and the pop out draw. */
 export type ItemsState = {
-	/**  The run it's for, when there's one. */
+	/**  The run it's for, when there's one, or `boot/` and a boot's id. */
 	run: string | null,
 	cells: Cell[],
 	/**  Each gate's goal and how far Link is, above the grid. */
@@ -3191,7 +3230,9 @@ export type SeedSource =
 /**  The run playing, else the run played last. */
 "Installed" | 
 /**  A run, by id. */
-{ Run: string } | 
+({ Run: string }) & { Boot?: never } | 
+/**  A game an agent started, by its folder's name. Read-only. */
+({ Boot: string }) & { Run?: never } | 
 /**  The bench seed, never installed ([`crate::bench`]). */
 "Bench";
 

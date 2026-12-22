@@ -15,7 +15,7 @@ import { call, keep, message, same } from "@/lib/api";
 import { TITLES } from "@/lib/items/layout";
 import { toast } from "@/lib/toast";
 import { once } from "@/stores/once";
-import { onTracked, trackedRun } from "@/stores/tracked";
+import { bootOpen, onTracked, openSource, trackedRun } from "@/stores/tracked";
 import { isMain } from "@/stores/ui";
 
 /** Where the tiles' icons come from: zootr-nx's own, the dump's while
@@ -42,7 +42,7 @@ export const fullOptions = (o: TrackerOptions): Options => ({
 interface Items {
   /** The grid has come from the backend. */
   loaded: boolean;
-  /** The run it's for. */
+  /** The run it's for, or `boot/` and an agent's run. */
   run: string | null;
   /** Every tile, in section and grid order. */
   cells: Cell[];
@@ -136,9 +136,10 @@ export const AWAITS: Record<Gate, string> = {
 type Goals = Partial<Record<Gate, GoalLine>>;
 
 /** Toasts each goal `next` meets that `prev`, for the same run, didn't.
- * Only the main window does, so a pop out on stream shows none. */
+ * Only the main window does, so a pop out on stream shows none, and never
+ * for an agent's run. */
 function toastMet(prev: Items, run: string | null, next: GoalLine[]) {
-  if (!prev.loaded || prev.run !== run) return;
+  if (!prev.loaded || prev.run !== run || bootOpen()) return;
   const met = next.filter(
     ({ gate, progress }) => progress.met && !prev.goals[gate]?.progress.met,
   );
@@ -165,8 +166,10 @@ function put({ run, cells, goals, options, game_art }: ItemsState) {
 }
 
 /** Whether a state for run `run` is the open run's. Outside a run, the
- * backend's pick is: the run playing, else the run played last. */
+ * backend's pick is: the run playing, else the run played last. None sent
+ * is an agent's run's. */
 const ours = (run: string | null) => {
+  if (bootOpen()) return false;
   const open = trackedRun();
   return open === null || open === run;
 };
@@ -174,9 +177,9 @@ const ours = (run: string | null) => {
 /** Loads the backend's state for the open run. The tab calls it again
  * while nothing has loaded, so a failed load at startup doesn't stick. */
 export const load = () => {
-  const asked = trackedRun();
+  const asked = openSource();
   return call(commands.itemsState(asked))
-    .then((s) => trackedRun() === asked && put(s))
+    .then((s) => same(openSource(), asked) && put(s))
     .catch(fail);
 };
 

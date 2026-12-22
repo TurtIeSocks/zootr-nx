@@ -9,7 +9,7 @@ import { useConfig } from "@/stores/config";
 import type { PagesMoments } from "@/stores/moments-pages";
 import type { PlayMoments } from "@/stores/moments-play";
 import type { SettingsMoments } from "@/stores/moments-settings";
-import { useRoute } from "@/stores/route";
+import { type Route, useRoute } from "@/stores/route";
 
 /** The main window's moments: what's open, and what was sent where. */
 interface Shell {
@@ -35,19 +35,33 @@ interface Shell {
 /** The shell store. Not saved: every launch starts with nothing open. */
 export const useShell = create<Shell>()(dotPath((): Shell => ({})));
 
+/** What of the route changes to be inside `run` or `boot`, never both:
+ * null leaves the one open, undefined for both stays where the app is. */
+function inside(
+  run: string | null | undefined,
+  boot?: string | null,
+): Partial<Route> {
+  return run === undefined && boot === undefined
+    ? {}
+    : { run: run ?? null, boot: boot ?? null };
+}
+
 /** Opens Settings at `section`, or at the first settings group. A run of
  * null leaves the run open, undefined stays in it. */
 export function openSettings(section?: Section, run?: string | null) {
   useRoute.setState({
     section: section ?? useConfig.getState().groups[0]?.name ?? "settings",
     tab: "Settings",
-    ...(run !== undefined && { run }),
+    ...inside(run),
   });
 }
 
 /** A place in the app a link can open: a settings section or a tab. `run` is the playthrough it opens in, the
- * current one unless said, or null for none. */
-export type Place = ({ section: Section } | { tab: Tab }) & {
+ * current one unless said, or null for none. `boot` is the agent's run a tab opens in, as `run` is. */
+export type Place = (
+  | { section: Section }
+  | { tab: Tab; boot?: string | null }
+) & {
   run?: string | null;
 };
 
@@ -56,7 +70,7 @@ export function go(place: Place) {
   if ("section" in place) return openSettings(place.section, place.run);
   useRoute.setState({
     tab: place.tab,
-    ...(place.run !== undefined && { run: place.run }),
+    ...inside(place.run, place.boot),
   });
 }
 

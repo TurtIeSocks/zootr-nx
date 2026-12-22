@@ -12,13 +12,25 @@ export const trackedRun = () => useRoute.getState().run;
  * open run's. */
 const benching = () => useRoute.getState().tab === "DevMap";
 
-/** {@link trackedRun} as the backend's seed source: the bench seed while
- * the Dev map shows. */
-export function trackedSource(): SeedSource {
-  if (benching()) return "Bench";
-  const run = trackedRun();
+/** Whether an agent's run is open, which shows its last save alone: no
+ * event of the run playing is for it. */
+export const bootOpen = () => useRoute.getState().boot !== null;
+
+/** Whether the tracker views only show, and draw no control that writes:
+ * an agent's run is open. */
+export const useReadOnly = () => useRoute((s) => s.boot !== null);
+
+/** What is open as the backend's seed source: an agent's run, or
+ * {@link trackedRun}. */
+export function openSource(): SeedSource {
+  const { run, boot } = useRoute.getState();
+  if (boot !== null) return { Boot: boot };
   return run === null ? "Installed" : { Run: run };
 }
+
+/** {@link openSource}, or the bench seed while the Dev map shows. */
+export const trackedSource = (): SeedSource =>
+  benching() ? "Bench" : openSource();
 
 /** Whether run `id` is the one playing, by the targets' status. */
 export function playingNow(id: string | null): boolean {
@@ -29,17 +41,18 @@ export function playingNow(id: string | null): boolean {
 }
 
 /** Whether the run open (outside a run, any run) is playing now, kept in
- * step with the targets' status. Subscribes to the answer alone, so the
+ * step with the targets' status. An agent's run never is. Subscribes to the answer alone, so the
  * rows and targets churning leave the caller as it was. */
 export function usePlayingNow(): boolean {
   const run = useRoute((s) => s.run);
+  const boot = useRoute((s) => s.boot);
   const target = useRuns(
     (s) => s.rows.find((r) => r.run.id === run)?.run.target,
   );
 
   return useSeeds((s) =>
     run === null
-      ? s.status.targets.some((t) => t.running && !!t.run)
+      ? boot === null && s.status.targets.some((t) => t.running && !!t.run)
       : target !== undefined &&
         s.status.targets.some(
           (t) => t.name === target && t.running && t.run === run,
@@ -57,6 +70,7 @@ function key(): string {
     .status.targets.find((t) => t.running && t.run)?.run;
   return JSON.stringify([
     run,
+    useRoute.getState().boot,
     row?.run.seed ?? null,
     playingNow(run),
     playing,

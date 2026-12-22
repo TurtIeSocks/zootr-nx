@@ -19,12 +19,13 @@ export function useDetails(row: Row | undefined) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new status or shuffle means new details
   useEffect(() => {
     if (hash == null) return;
+    const source = trackedSource();
     const ask =
-      trackedSource() === "Bench"
+      source === "Bench"
         ? commands.benchDetails(hash)
         : id === null
           ? null
-          : commands.checksDetails(id, hash);
+          : commands.checksDetails(source, id, hash);
     if (ask === null) return;
     let live = true;
     call(ask).then(

@@ -28,6 +28,7 @@ mod archipelago;
 mod audio;
 mod baked;
 mod bench;
+mod boots;
 mod checks;
 mod colors;
 mod dev_panel;
@@ -441,6 +442,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             runs::run_launch,
             runs::run_reveal,
             run_progress::run_progress,
+            boots::boots,
+            boots::boot_reveal,
             run_saves::run_slots,
             run_saves::run_view_slot,
             run_saves::run_snapshots,

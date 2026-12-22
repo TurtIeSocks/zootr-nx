@@ -140,15 +140,18 @@ pub(crate) struct ChecksState {
 pub(crate) struct Checks(Mutex<Trackers>, Mutex<Room>);
 
 /// The trackers kept: the run playing's, kept current by the watcher's
-/// rows, and the last run opened that isn't playing, read from its save.
+/// rows, the last run opened that isn't playing, read from its save, and
+/// the last boot opened, read from its own.
 #[derive(Default)]
 struct Trackers {
     live: Option<Seed>,
     saved: Option<Seed>,
+    boot: Option<Seed>,
 }
 
 impl Trackers {
-    /// The trackers of seed `id`.
+    /// The runs' trackers of seed `id`, which take what the player does on
+    /// it. Never a boot's.
     fn of(&mut self, id: u32) -> impl Iterator<Item = &mut Seed> {
         [&mut self.live, &mut self.saved]
             .into_iter()
@@ -283,13 +286,12 @@ impl Seed {
 }
 
 impl Checks {
-    /// Run `run`'s checks, or with none named the run playing's, else the
-    /// run played last's: kept current while it plays, else read from its
-    /// last save.
-    pub(crate) fn state(&self, app: &AppHandle, run: Option<&str>) -> anyhow::Result<ChecksState> {
+    /// `source`'s checks: kept current while its run plays, else read from
+    /// its last save.
+    pub(crate) fn state(&self, app: &AppHandle, source: &Source) -> anyhow::Result<ChecksState> {
         let elsewhere = self.1.lock().unwrap().elsewhere.clone();
         let mut history = History::load()?;
-        let tracked = tracked::tracked(run, &history)?;
+        let tracked = tracked::tracked(source, &history)?;
         let Some((tracked, id)) = tracked.and_then(|t| t.seed.map(move |id| (t, id))) else {
             return Ok(ChecksState {
                 id: None,
@@ -303,9 +305,10 @@ impl Checks {
         };
         let mut held = self.0.lock().unwrap();
         let from = (!tracked.playing).then(|| tracked.save_stamp()).flatten();
-        let slot = match tracked.playing {
-            true => &mut held.live,
-            false => &mut held.saved,
+        let slot = match (tracked.boot, tracked.playing) {
+            (true, _) => &mut held.boot,
+            (_, true) => &mut held.live,
+            (_, false) => &mut held.saved,
         };
         let kept = slot.as_ref().is_some_and(|s| {
             s.run == tracked.run && s.id == id && (tracked.playing || s.from == from)
@@ -315,7 +318,7 @@ impl Checks {
         }
         let s = slot.as_ref().expect("just built");
         let gd = app.state::<Live>().loaded();
-        let entry = history.get(id)?;
+        let entry = &*tracked.entry(&history, id)?;
         Ok(ChecksState {
             id: Some(id),
             rows: s.tracker.rows(entry, &s.report, s.standing.as_ref(), |f| {
@@ -362,8 +365,8 @@ impl Checks {
             tracker.room(room.checked.iter().copied());
             tracker.hints(room.hints.iter().cloned());
         }
-        let marks = &history.get(id)?.marks;
-        let got = marks.iter().filter(|(_, m)| **m == Mark::Got);
+        let entry = &*tracked.entry(history, id)?;
+        let got = entry.marks.iter().filter(|(_, m)| **m == Mark::Got);
         tracker.hand(got.map(|(h, _)| *h), true);
         let stands = match report.stones.is_empty() {
             true => BTreeMap::new(),
@@ -382,7 +385,7 @@ impl Checks {
             standing: None,
             unreached: Unreached::default(),
         };
-        s.stand(app, history.get(id)?, |h| {
+        s.stand(app, entry, |h| {
             save.as_ref().and_then(|save| inventory::in_save(save)(h))
         });
         if let Some(standing) = &mut s.standing {
@@ -396,7 +399,7 @@ impl Checks {
     /// watcher's rows have somewhere to go.
     pub(crate) fn live(&self, app: &AppHandle) -> anyhow::Result<()> {
         match tracked::playing()? {
-            Some((run, _)) => self.state(app, Some(&run)).map(drop),
+            Some((run, _)) => self.state(app, &Source::Run(run)).map(drop),
             None => Ok(()),
         }
     }
@@ -530,10 +533,14 @@ impl Checks {
         Ok(())
     }
 
-    /// What a check of seed `id` lacks.
-    fn details(&self, id: u32, hash: u64) -> Details {
+    /// What a check of `source`'s seed `id` lacks.
+    fn details(&self, source: &Source, id: u32, hash: u64) -> Details {
         let mut held = self.0.lock().unwrap();
-        (held.of(id).next())
+        let seed = match source {
+            Source::Boot(_) => held.boot.as_mut().filter(|s| s.id == id),
+            _ => held.of(id).next(),
+        };
+        (seed.as_ref())
             .and_then(|s| s.standing.as_ref())
             .map(|st| st.details(hash))
             .unwrap_or_default()
@@ -624,7 +631,7 @@ fn send(app: &AppHandle, seed: u32, flips: &Flips, by: Option<By>, at: Option<u3
 pub(crate) async fn checks_state(app: AppHandle, source: Source) -> Res<ChecksState> {
     blocking(move || match source {
         Source::Bench => Ok(bench_state(&app)),
-        _ => app.state::<Checks>().state(&app, source.run()),
+        _ => app.state::<Checks>().state(&app, &source),
     })
     .await
 }
@@ -698,12 +705,17 @@ pub(crate) async fn checks_read_stone(
     .await
 }
 
-/// What a check of seed `id` lacks, by logic.
+/// What a check of `source`'s seed `id` lacks, by logic.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn checks_details(app: AppHandle, id: u32, hash: String) -> Res<Details> {
+pub(crate) fn checks_details(
+    app: AppHandle,
+    source: Source,
+    id: u32,
+    hash: String,
+) -> Res<Details> {
     let hash = hash.parse().map_err(|_| format!("{hash} isn't a spot"))?;
-    Ok(app.state::<Checks>().details(id, hash))
+    Ok(app.state::<Checks>().details(&source, id, hash))
 }
 
 #[cfg(test)]

@@ -17,6 +17,7 @@ import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { KINDS, targetName } from "@/routes/checks/doors";
 import { pick, useChecks } from "@/stores/checks";
+import { useReadOnly } from "@/stores/tracked";
 
 /** Props for the components that show one door. */
 interface DoorProps {
@@ -45,25 +46,30 @@ export function EntranceRow({ door, ...tr }: DoorProps & TrProps) {
         </td>
         <td className={cellClass} />
         <td className={cn(cellClass, "w-12 text-right")}>
-          {!door.found && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={`Pick ${door.name}`}
-                >
-                  <Ellipsis />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <PickItems door={door} />
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+          {!door.found && <PickMenu door={door} />}
         </td>
       </tr>
     </RequestProvider>
+  );
+}
+
+/** The menu that guesses where the door leads, none in an agent's run. */
+function PickMenu({ door }: DoorProps) {
+  const readOnly = useReadOnly();
+
+  if (readOnly) return null;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon-sm" variant="ghost" aria-label={`Pick ${door.name}`}>
+          <Ellipsis />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <PickItems door={door} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

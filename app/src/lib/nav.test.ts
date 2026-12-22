@@ -43,6 +43,24 @@ test("the pages that are gone have no place in the sidebar or Play", () => {
   expect(sections).not.toContain("test");
 });
 
+test("an agent's run lists its tracker alone, under Agent runs and its name", () => {
+  expect(SIDEBAR.boot.flatMap((b) => b.entries)).toEqual([
+    { tab: "Checks" },
+    { tab: "Map" },
+    { tab: "Items" },
+  ]);
+  expect(crumbs("Map", "x", null, "fake kick")).toEqual([
+    "Agent runs",
+    "fake kick",
+    "Map",
+  ]);
+  expect(crumbs("AgentRuns", "x")).toEqual(["Developer", "Agent runs"]);
+  expect(SIDEBAR.outside.flatMap((b) => b.entries)).toContainEqual({
+    tab: "AgentRuns",
+    dev: true,
+  });
+});
+
 test("the Dev map is a tab only while Developer Tools are on", () => {
   const dev: Entry = { tab: "DevMap", dev: true };
   expect(shows(dev, false)).toBe(false);

@@ -25,10 +25,10 @@ import {
 } from "@/lib/checks/rows";
 import { type AreaHint, hintsByArea, readInGame } from "@/lib/checks/stones";
 import { once } from "@/stores/once";
-import { onTracked, trackedSource } from "@/stores/tracked";
+import { bootOpen, onTracked, trackedSource } from "@/stores/tracked";
 
 /** The open run's checks: kept current by the backend's events while it
- * plays, else read from its last save. Kept outside the views, so the
+ * plays, else read from its last save, as an agent's run always is. Kept outside the views, so the
  * sidebar can count them. */
 interface Checks {
   /** The checks have come from the backend. */
@@ -118,9 +118,10 @@ let early: (() => void)[] | undefined;
 
 /** Takes an event of seed `seed` now, or after the load that's running.
  * One for another seed than the one shown, which plays while this run
- * doesn't, is dropped. */
+ * doesn't, is dropped. So is every one while an agent's run is open, whose
+ * seed may be the one playing. */
 const take = (seed: number, event: () => void) => {
-  const ours = () => useChecks.getState().id === seed && event();
+  const ours = () => !bootOpen() && useChecks.getState().id === seed && event();
   if (early) early.push(ours);
   else ours();
 };
@@ -147,7 +148,7 @@ export async function load() {
       elsewhere,
       unreached,
       picked: s.id === id ? s.picked : null,
-      doors: earlyDoors?.seed === id ? earlyDoors.doors : doors,
+      doors: !bootOpen() && earlyDoors?.seed === id ? earlyDoors.doors : doors,
     }));
     useChecks.setPath("error", undefined);
     for (const event of held) event();
@@ -187,6 +188,7 @@ const started = once(async () => {
     ),
   );
   const unlistenDoors = await events.doorsEvent.listen(({ payload }) => {
+    if (bootOpen()) return;
     if (early) earlyDoors = payload;
     else if (useChecks.getState().id === payload.seed)
       useChecks.setPath("doors", payload.doors);

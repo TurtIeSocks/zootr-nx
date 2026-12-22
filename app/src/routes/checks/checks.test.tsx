@@ -26,7 +26,7 @@ import { Checks } from "@/routes/checks/checks";
 import { row } from "@/routes/checks/fixture";
 import { init, useChecks } from "@/stores/checks";
 import { label } from "@/stores/live";
-import { useRoute } from "@/stores/route";
+import { ROUTE, useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
 import { choose } from "@/test/choose";
 import { toasted } from "@/test/toasts";
@@ -156,7 +156,8 @@ vi.mock("@/bindings", () => ({
     checksPick: (id: number, door: string, dungeon: string | null) =>
       checksPick(id, door, dungeon),
     liveLabel: (hash: number, label: string) => liveLabel(hash, label),
-    checksDetails: (_id: number, hash: string) => checksDetails(hash),
+    checksDetails: (_source: SeedSource, _id: number, hash: string) =>
+      checksDetails(hash),
   },
 }));
 
@@ -170,7 +171,7 @@ afterEach(() => {
   backend.state = fresh();
   backend.details = { steps: [], ages: [] };
   useChecks.setPath("picked", null);
-  useRoute.setPath("run", null);
+  useRoute.setState(ROUTE);
   vi.mocked(openUrl).mockClear();
 });
 
@@ -460,6 +461,22 @@ const door = (
   hinted: null,
   pick: null,
   ...patch,
+});
+
+test("an agent's run draws nothing that writes, and follows no game", async () => {
+  backend.state.doors = [door("deku-tree", "Deku Tree")];
+  useRoute.setState({ tab: "Checks", boot: "fake-boot" });
+  await show();
+  await screen.findByText("Front left");
+  expect(checksState).toHaveBeenLastCalledWith({ Boot: "fake-boot" });
+  expect(screen.queryByLabelText("Mark Front left")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Got Front left" })).toBeNull();
+  expect(screen.queryByLabelText(/^Pick /)).toBeNull();
+  // The seed it played may be the one playing now.
+  backend.known(["1"]);
+  expect(screen.queryByLabelText("Known")).toBeNull();
+  // Reading it stays whole.
+  expect(screen.getByLabelText("Search checks")).toBeTruthy();
 });
 
 test("doors show ? until found, a pick until then, and found over a pick", async () => {

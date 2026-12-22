@@ -129,7 +129,7 @@ const trailOf = (b: Block) =>
 /** Every page the sidebar shows in `mode`, in its order: inside a run, Play,
  * then the tabs, the own panes and the schema's groups. */
 export function pages(groups: string[], devTools: boolean, mode: Mode): Hit[] {
-  const inRun = mode !== "outside";
+  const inRun = mode !== "outside" && mode !== "boot";
   const play = inRun
     ? [page("Play", { tab: "Play" }, [], "Play", TAB_ICONS.Play)]
     : [];

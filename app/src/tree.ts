@@ -33,6 +33,7 @@ export const TREE = {
   checks: { label: "Checks", kind: "tab" },
   "map-tab": { label: "Map", kind: "tab" },
   "dev-map": { label: "Dev map", kind: "tab" },
+  "agent-runs": { label: "Agent runs", kind: "tab" },
   items: { label: "Items", kind: "tab" },
   live: { label: "Live", kind: "tab" },
   spoiler: { label: "Spoiler Log", kind: "tab" },

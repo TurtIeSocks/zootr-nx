@@ -14,6 +14,16 @@ test("the installed seed, a run's, or the bench while the Dev map shows", () => 
   expect(trackedSource()).toBe("Bench");
 });
 
+test("an agent's run is a source of its own, and entering it loads the views", () => {
+  const load = vi.fn();
+  useRoute.setState({ ...ROUTE, tab: "AgentRuns" });
+  const stop = onTracked(load);
+  useRoute.setState({ ...ROUTE, tab: "Checks", boot: "fake-boot" });
+  expect(trackedSource()).toEqual({ Boot: "fake-boot" });
+  expect(load).toHaveBeenCalledTimes(1);
+  stop();
+});
+
 test("the views load again on the way into the Dev map and out of it", () => {
   const load = vi.fn();
   useRoute.setState({ ...ROUTE, tab: "Map", run: "fake-run" });

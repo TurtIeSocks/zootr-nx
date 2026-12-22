@@ -134,16 +134,18 @@ function useActionHits(): Hit[] {
   );
 }
 
-/** The open run's checks, kept until they change. */
+/** The checks of the run or agent's run open, kept until they change. */
 function useCheckHits(): Hit[] {
   const seeded = useChecks((s) => s.id !== null);
   const rows = useChecks((s) => s.rows);
 
-  const started = useMode() === "started";
+  const mode = useMode();
+
+  const tracks = mode === "started" || mode === "boot";
 
   return useMemo(
-    () => (seeded && started ? checks(rows) : []),
-    [seeded, started, rows],
+    () => (seeded && tracks ? checks(rows) : []),
+    [seeded, tracks, rows],
   );
 }
 

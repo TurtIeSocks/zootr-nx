@@ -38,6 +38,7 @@ test("loading an old saved view runs it through", async () => {
     tab: "Settings",
     section: "settings",
     run: null,
+    boot: null,
   });
   expect(state).not.toHaveProperty("play");
   expect(state).not.toHaveProperty("getStarted");

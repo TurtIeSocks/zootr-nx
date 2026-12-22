@@ -181,6 +181,18 @@ test("in a run, a grid for another run, the one playing, is dropped", async () =
   useRoute.setPath("run", null);
 });
 
+test("an agent's run is its grid alone, whatever plays", async () => {
+  useRoute.setPath("boot", "fake-boot");
+  showItems();
+  await screen.findByRole("img", { name: "Hammer (missing)" });
+  expect(screen.queryByRole("button", { name: "Pop Out" })).toBeNull();
+  expect(screen.queryByText("Layout")).toBeNull();
+  expect(screen.queryAllByRole("button")).toHaveLength(0);
+  backend.send({ ...backend.state, cells: [cell("Hammer")] });
+  expect(screen.getByRole("img", { name: "Hammer (missing)" })).toBeTruthy();
+  useRoute.setPath("boot", null);
+});
+
 test("missing items are grey, held ones show counts and tiers", async () => {
   showItems();
   const missing = await screen.findByRole("img", { name: "Hammer (missing)" });
