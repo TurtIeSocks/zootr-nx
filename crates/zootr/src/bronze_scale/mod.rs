@@ -109,12 +109,6 @@ fn model() -> String {
     LOOK.name(1)
 }
 
-/// The label naming the Bronze Scale: its pack lives only in the seed,
-/// and it answers to its own name.
-pub fn name_label(item: &str) -> Option<String> {
-    (item == NAME).then(|| copies::label(NAME))
-}
-
 /// The copy's files: the Silver Scale's, as [`copied`] makes them, with
 /// no GameParameterTable (its dive depth).
 fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, String)>> {

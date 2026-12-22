@@ -11,10 +11,11 @@ use super::drops::{pickup_for, template_for};
 use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, steps};
 use crate::checks::{Drop, GYAML, ItemCheck};
 use crate::known::actor;
+use crate::made::item_pack;
 use crate::marks;
 use crate::settings::NewGame;
 use crate::standins::chain::Then;
-use crate::standins::{Placed, Stand, StandIn, Tables, item_pack, placed_rise};
+use crate::standins::{Placed, Stand, StandIn, Tables, placed_rise};
 use crate::{ammo, gifts};
 
 /// A holder whose item changed, and the actor its placement field names.

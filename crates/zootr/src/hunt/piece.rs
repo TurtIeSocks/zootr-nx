@@ -106,12 +106,6 @@ pub fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
     Ok((LOOK.name(1), model::mesh(&host.model)?))
 }
 
-/// The label naming `item`, if it's the piece, whose lines [`captions`]
-/// writes.
-pub fn name_label(item: &str) -> Option<String> {
-    (item == NAME).then(|| copies::label(item))
-}
-
 /// The piece's lines, in the small key's lines' places.
 pub fn captions(hunt: Option<Hunt>) -> Copies<'static> {
     let lines = |hunt: Hunt| {
@@ -179,8 +173,6 @@ mod tests {
         assert_eq!(text.new.len(), TEXT_PARTS.len());
         assert!(matches!(&text.new[2].says, Says::Text(t) if t == "Hold 9 to win."));
         assert!(captions(None).new.is_empty());
-        assert_eq!(name_label(NAME), Some(copies::label(NAME)));
-        assert_eq!(name_label("Item_Rando_FakeThing"), None);
     }
 
     /// The get's medallion plays no archives, so a piece posed as it held

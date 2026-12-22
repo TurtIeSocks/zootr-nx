@@ -7,7 +7,7 @@ use ounce_formats::{Byml, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::colors::paint::{self, Band, Hues};
-use crate::copies::{self, copied};
+use crate::copies::copied;
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
 use crate::known::{Name, field, hash, item, ours};
@@ -75,12 +75,6 @@ fn icon_path() -> String {
 
 fn model() -> String {
     LOOK.name(1)
-}
-
-/// The label naming the Magic Meter: its pack lives only in the seed, and
-/// it answers to its own name.
-pub fn name_label(item: &str) -> Option<String> {
-    (item == NAME).then(|| copies::label(NAME))
 }
 
 /// The Magic Meter's pack, if `item` is it, built as [`write`] writes it.

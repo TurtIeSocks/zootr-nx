@@ -106,12 +106,6 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     copies::own_pack_showing(&chest, item, &shows).map(Some)
 }
 
-/// The label naming `item`, if it's a silver copy, whose lines
-/// [`captions`] writes.
-pub fn name_label(item: &str) -> Option<String> {
-    copy_of(item).map(|_| copies::label(item))
-}
-
 /// A copy's English lines, by [`TEXT_PARTS`].
 fn lines(puzzle: &Puzzle, is_pouch: bool) -> Result<[String; 3]> {
     let dungeon = crate::ap::names::area(puzzle.map)?;

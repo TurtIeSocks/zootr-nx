@@ -15,8 +15,9 @@ use roead::sarc::{Sarc, SarcWriter};
 use crate::checks::Drop;
 use crate::gifts::{self, GIFTS};
 use crate::known::{Name, actor};
+use crate::made::item_pack;
 use crate::settings::NewGame;
-use crate::standins::{COMPONENTS, MODEL, item_pack};
+use crate::standins::{COMPONENTS, MODEL};
 
 /// Dampe's flow, and the actor his dig shows.
 const DAMPE: &Name = actor::NPC_HYLIA_DAMPE_001;

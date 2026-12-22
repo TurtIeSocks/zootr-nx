@@ -167,7 +167,7 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
         let modes = KeyModes::default();
         let made = match notes::note(item) {
             Some(_) => None,
-            None => match standins::made_pack(romfs, item, &modes)? {
+            None => match crate::made::made_pack(romfs, item, &modes)? {
                 Some(pack) => Some(pack),
                 None => crate::foreign::pack(romfs, item, &[another_game()], &modes)?,
             },

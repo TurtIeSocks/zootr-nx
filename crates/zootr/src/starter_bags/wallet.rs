@@ -133,12 +133,6 @@ pub fn is_wallet(item: &str) -> bool {
     item == NAME
 }
 
-/// The label naming the Kokiri Wallet: its pack lives only in the seed,
-/// and it answers to its own name.
-pub fn name_label(item: &str) -> Option<String> {
-    is_wallet(item).then(|| copies::label(NAME))
-}
-
 /// `item`'s pack if it's the Kokiri Wallet, as [`write`] builds it.
 pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     if !is_wallet(item) {

@@ -25,7 +25,7 @@ use crate::checks::{self, DROP_ACTOR, GYAML};
 use crate::colors::paint::Color;
 #[cfg(test)]
 use crate::copies::as_credits;
-use crate::copies::{self, MADE, POUCH_TEXT, Sets, TEXT_PARTS, copy, own_pack, pointed};
+use crate::copies::{MADE, POUCH_TEXT, Sets, TEXT_PARTS, copy, own_pack, pointed};
 use crate::keys::{
     BOSS, DUNGEONS, Dungeon, FORTRESS, FORTRESS_KEY, FORTRESS_N, KeyMode, KeyModes, SMALL,
     boss_flag, dungeon, dungeon_of, has_boss, small_flag,
@@ -185,13 +185,6 @@ pub fn copy_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<A
     };
     let template = ActorPack::load(romfs, template)?;
     own_pack(&template, item, &model).map(Some)
-}
-
-/// The label naming `item`, if it's a ring or boss key copy. Its pack
-/// lives only in the seed, and it answers to its own name, whose lines
-/// [`captions`] writes.
-pub fn name_label(item: &str) -> Option<String> {
-    copy_of(item, &KeyModes::default()).map(|_| copies::label(item))
 }
 
 /// The key `item` copies and the model it shows as its dungeon's mode

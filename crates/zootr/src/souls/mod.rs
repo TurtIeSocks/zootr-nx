@@ -10,7 +10,7 @@ use ounce_formats::{Byml, Texture, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::colors::paint::{self, Color};
-use crate::copies::{self, POUCH_TEXT, TEXT_PARTS};
+use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
@@ -233,12 +233,6 @@ pub fn flag(name: &str) -> String {
     format!("{}.{name}", gamedata::IS_GET)
 }
 
-/// The label naming `item`, if it's a soul, whose lines [`captions`]
-/// writes.
-pub fn name_label(item: &str) -> Option<String> {
-    is_soul(item).then(|| copies::label(item))
-}
-
 /// The text each soul the seed has shows, in the small key's lines' places.
 pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) -> Copies<'static> {
     let new = made(new_game, items).into_iter().flat_map(|(_, s)| {
@@ -338,10 +332,11 @@ mod tests {
     use crate::copies::MADE;
     use crate::game::dev_dump;
     use crate::known::is_ours;
+    use crate::made::made_pack;
     use crate::rules::vocab::{Beat, Item};
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::{At, Settings};
-    use crate::standins::{MODEL, made_pack};
+    use crate::standins::MODEL;
     use crate::world::Era;
 
     /// A new game with each of `on` turned on.

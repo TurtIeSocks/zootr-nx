@@ -8,9 +8,10 @@ use ounce_formats::messages;
 use ounce_romfs::{ActorPack, Romfs};
 use roead::sarc::Sarc;
 
+use crate::copies::{self, MADE};
 use crate::items::component;
 use crate::keys::KeyModes;
-use crate::known::{Name, field, item};
+use crate::known::{Name, field, item, ours};
 use crate::settings::DungeonKeys;
 
 /// Every dungeon dealing a ring, for naming a copy before any seed's own
@@ -183,24 +184,15 @@ pub fn slug(name: &str) -> String {
 
 /// The label naming an actor in `ITEMS`, through the `ActorName` its param
 /// points at: `?ActorSystem/ActorName/<stem>.engine__actor__ActorName.bgyml`
-/// is named by `<stem>_Name`. A key copy is named by its own lines.
+/// is named by `<stem>_Name`. An item the seed makes is named by its own
+/// lines, but the beans' pack: a clone of the bean's, it reads as the bean.
 pub(crate) fn name_label(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
-    let actor = crate::beans::named(actor);
-    let copy = (crate::key_tints::name_label(actor))
-        .or_else(|| crate::map_copies::name_label(actor))
-        .or_else(|| crate::foreign::name_label(actor))
-        .or_else(|| crate::bombchu_bags::name_label(actor))
-        .or_else(|| crate::magic::meter::name_label(actor))
-        .or_else(|| crate::starter_bags::wallet_label(actor))
-        .or_else(|| crate::power_bracelet::name_label(actor))
-        .or_else(|| crate::bronze_scale::name_label(actor))
-        .or_else(|| crate::rocs_feather::name_label(actor))
-        .or_else(|| crate::silver::items::name_label(actor))
-        .or_else(|| crate::hunt::piece::name_label(actor))
-        .or_else(|| crate::souls::name_label(actor))
-        .or_else(|| crate::door_keys::name_label(actor));
-    if let Some(label) = copy {
-        return Ok(Some(label));
+    let actor = match actor == ours::MAGIC_BEANS {
+        true => item::MAGIC_BEAN.get(),
+        false => actor,
+    };
+    if actor.starts_with(MADE) {
+        return Ok(Some(copies::label(actor)));
     }
     let Some(param) = ActorPack::load(romfs, actor)?.actor_param()? else {
         return Ok(None);
@@ -275,6 +267,9 @@ mod tests {
         let boss = (1..=crate::keys::DUNGEONS.len()).find(|n| crate::keys::has_boss(*n));
         let boss = crate::key_tints::boss(boss.unwrap());
         assert_eq!(label(&boss), Some(format!("{boss}_Name")));
+        for item in ours::ours().filter(|i| *i != ours::MAGIC_BEANS) {
+            assert_eq!(label(item), Some(format!("{item}_Name")));
+        }
     }
 
     /// The beans' pack is only in the mod: it reads as the bean, whose
@@ -287,7 +282,7 @@ mod tests {
         let label = |a: &str| name_label(&romfs, a).unwrap();
         let bean = label(crate::known::item::MAGIC_BEAN.get());
         assert!(bean.is_some());
-        assert_eq!(label(crate::beans::PACK_ACTOR), bean);
+        assert_eq!(label(ours::MAGIC_BEANS), bean);
     }
 
     #[test]
