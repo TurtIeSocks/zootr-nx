@@ -329,6 +329,8 @@ fn blend(t: &Texture, x: f32, y: f32) -> [u8; 4] {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::{Ability, Area};
+
     use std::collections::BTreeSet;
 
     use super::*;
@@ -461,7 +463,9 @@ mod tests {
     #[test]
     fn dream_world_and_the_kill_words_name_no_soul() {
         let files = zootr_logic::data::BUILT_IN;
-        let dream = files.iter().filter(|(at, _)| at.contains("dream-world"));
+        let dream = files
+            .iter()
+            .filter(|(at, _)| at.contains(Area::DreamWorld.word()));
         let mut read = 0;
         for (at, text) in dream.chain(files.iter().filter(|(at, _)| at.ends_with("enemies.toml"))) {
             read += 1;
@@ -491,8 +495,8 @@ mod tests {
             assert!(held(&[], word) && held(&[SHUFFLE_GANONS_SOUL], word));
             assert!(!held(&[SHUFFLE_BOSS_SOULS], word), "{word}");
         }
-        assert!(held(&[SHUFFLE_BOSS_SOULS], "soul-ganon"));
-        assert!(!held(&[SHUFFLE_GANONS_SOUL], "soul-ganon"));
+        assert!(held(&[SHUFFLE_BOSS_SOULS], Ability::SoulGanon.word()));
+        assert!(!held(&[SHUFFLE_GANONS_SOUL], Ability::SoulGanon.word()));
         assert!(
             game(&[])
                 .on

@@ -4,6 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 
+use oot_api::Ability;
+
 use crate::nav::limits::limits;
 use crate::rules::kinds::Kind;
 use crate::rules::rooms;
@@ -15,9 +17,6 @@ use super::render::Traced;
 use super::ride::Landing;
 use crate::derive::ALWAYS;
 use crate::door_keys::doors::{self as lockable, NEVER};
-
-/// The ability word a bomb flower stands in for.
-const EXPLOSIVES: &str = "explosives";
 
 /// What a crossing from one room to another was seen as.
 #[derive(Default)]
@@ -286,10 +285,11 @@ pub(super) fn link(
     // An obstacle's needs: its kind's, or the flags its locks wait on.
     let mut pay = |h: &u64, k: &Kind, across: &str, needs: &mut Vec<String>| {
         let flower = (traced.flowers.get(h)).is_some_and(|r| r.contains(&from));
-        if flower && crate::damage::breaks::names(&k.needs, EXPLOSIVES) {
+        if flower && crate::damage::breaks::names(&k.needs, Ability::Explosives.word()) {
+            let lifts = Ability::GoronBracelet;
             let uses = match k.needs.contains(" and ") {
-                true => format!("({}) or goron-bracelet", k.needs),
-                false => format!("{} or goron-bracelet", k.needs),
+                true => format!("({}) or {lifts}", k.needs),
+                false => format!("{} or {lifts}", k.needs),
             };
             write!(
                 why,
@@ -484,7 +484,7 @@ mod tests {
         assert_eq!(near, "smash or goron-bracelet");
         assert!(guess && why.contains("bomb flower"), "{why}");
         let (far, ..) = link(rooms::Via::Walk, (2, 1), &s, &traced);
-        assert_eq!(far, "smash");
+        assert_eq!(far, Ability::Smash.word());
     }
 
     /// A rock a quest step takes away is paid for, or the step's word; one
@@ -530,7 +530,7 @@ mod tests {
             ))
             .unwrap()
         };
-        let (red, brown) = (rock("hammer"), rock("explosives or hammer"));
+        let (red, brown) = (rock(Ability::Hammer.word()), rock("explosives or hammer"));
         let mut s = Seen::default();
         for way in [
             vec![(7, &red)],
@@ -558,7 +558,7 @@ mod tests {
             door.cross(way);
         }
         let (needs, ..) = link(rooms::Via::Walk, (1, 2), &door, &Traced::default());
-        assert_eq!(needs, "hammer");
+        assert_eq!(needs, Ability::Hammer.word());
     }
 
     /// A block on one sighting of a way stands on it only if every
@@ -578,7 +578,7 @@ mod tests {
         s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 1.0]), false);
         s.blocked_by([]);
         let (needs, why, _) = link(rooms::Via::Longshot, (1, 2), &s, &Traced::default());
-        assert_eq!(needs, "longshot");
+        assert_eq!(needs, Ability::Longshot.word());
         assert!(!why.contains("Fake Block"), "{why}");
     }
 
@@ -604,7 +604,7 @@ mod tests {
             s.add(height, None, ([0.0; 3], [0.0, -height, 0.0]), false);
             s.wet = 1;
             let (needs, why, _) = link(rooms::Via::Drop, (1, 2), &s, &Traced::default());
-            assert_eq!(needs, "swim");
+            assert_eq!(needs, Ability::Swim.word());
             assert!(why.ends_with("into water"), "{why}");
             s.add(1.0, None, ([0.0; 3], [0.0, -1.0, 0.0]), false);
             let (needs, ..) = link(rooms::Via::Drop, (1, 2), &s, &Traced::default());
@@ -623,7 +623,7 @@ mod tests {
         assert_eq!(needs, "(hover-boots) or (swim)");
         assert!(why.contains("by hover or by swim across the room"), "{why}");
         let (needs, ..) = link(rooms::Via::Swim, (1, 2), &s, &Traced::default());
-        assert_eq!(needs, "swim");
+        assert_eq!(needs, Ability::Swim.word());
     }
 
     /// A shutter free by kind but locked by a flag, standing on the way
@@ -745,13 +745,13 @@ mod tests {
         let mut s = Seen::default();
         s.add(1.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
         let (needs, ..) = link(rooms::Via::Jump, (1, 2), &s, &Traced::default());
-        assert_eq!(needs, "jump");
+        assert_eq!(needs, Ability::Jump.word());
         s.on.insert(7, &door);
         let (needs, ..) = link(rooms::Via::Jump, (1, 2), &s, &Traced::default());
-        assert_eq!(needs, "jump");
+        assert_eq!(needs, Ability::Jump.word());
         s.floored = true;
         let (needs, why, _) = link(rooms::Via::Jump, (1, 2), &s, &Traced::default());
-        assert!(!needs.contains("jump"), "{needs}");
+        assert!(!needs.contains(Ability::Jump.word()), "{needs}");
         assert!(
             why.contains("no jump: over the seam the navmesh leaves under Fake Door 7"),
             "{why}"

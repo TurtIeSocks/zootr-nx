@@ -338,6 +338,8 @@ pub(super) fn catches(breaking: &[[f32; 3]], at: [f32; 3], land: f32) -> Option<
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Ability;
+
     /// Two face blocks the hammer breaks, one 14 m over the other, over a
     /// floor 8 m further down: the fall through the top one stops on the
     /// lower one; the lower one's falls to the floor.
@@ -556,6 +558,6 @@ mod tests {
         let mut obstacles = vec![(7, &kind, vec![]), (8, &kind, vec![])];
         name_locks(&mut obstacles, &named);
         assert_eq!(obstacles[0].1.needs, "lock:5");
-        assert_eq!(obstacles[1].1.needs, "small-key");
+        assert_eq!(obstacles[1].1.needs, Ability::SmallKey.word());
     }
 }

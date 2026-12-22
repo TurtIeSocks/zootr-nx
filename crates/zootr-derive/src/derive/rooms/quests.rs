@@ -104,6 +104,8 @@ pub fn gated(romfs: &Romfs, scope: &Scope) -> Result<Vec<Gated>> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Area;
+
     use super::*;
     use crate::rules::vocab::Beat;
 
@@ -126,7 +128,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let scope = Scope::of(&romfs, "kokiri-forest").unwrap();
+        let scope = Scope::of(&romfs, Area::KokiriForest.word()).unwrap();
         let gated = gated(&romfs, &scope).unwrap();
         let woken: Vec<_> = (gated.iter())
             .filter(|g| g.deed == Some(Deed::Beat(Beat::PhantomGanon)))

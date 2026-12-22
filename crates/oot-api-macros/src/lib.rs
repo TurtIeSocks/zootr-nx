@@ -5,13 +5,15 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
-use oot_dump::names::{Check, Checks, PLACEMENTS, checks, placements};
+use oot_dump::names::{
+    ABILITIES, Check, Checks, PLACEMENTS, Words, abilities, areas, checks, placements,
+};
 use oot_dump::{Placements, Quest, Quests, Source};
 use proc_macro::{TokenStream, TokenTree};
 
 /// The API of the dump at a path from the workspace's root: a type for each
-/// quest with a const for each step, and the `Check` and `Placement` enums.
-/// For `oot-api` alone.
+/// quest with a const for each step, and the `Check`, `Placement`, `Ability`
+/// and `Area` enums. For `oot-api` alone.
 #[proc_macro]
 pub fn dump(input: TokenStream) -> TokenStream {
     let made = || {
@@ -19,15 +21,29 @@ pub fn dump(input: TokenStream) -> TokenStream {
         let root = root()?;
         let source = Source::open(&root, &path)?;
         let checks = checks(&root)?;
-        let listed = placements(&root, &checks)?;
+        let ours = Ours {
+            placements: placements(&root, &checks)?,
+            checks,
+            abilities: abilities(&root)?,
+            areas: areas(&root)?,
+        };
         if let Some(placed) = source.placements()? {
-            in_game(&listed, &placed)?;
+            in_game(&ours.placements, &placed)?;
         }
-        Ok(api(&source.quests()?, &checks, &listed, &path))
+        Ok(api(&source.quests()?, &ours, &path))
     };
     or_error(made())
         .parse()
         .expect("the Rust written here parses")
+}
+
+/// What our own files name.
+#[derive(Default)]
+struct Ours {
+    checks: Checks,
+    placements: BTreeMap<String, u64>,
+    abilities: Words,
+    areas: Words,
 }
 
 /// That each of our `listed` placements is one of the game's.
@@ -56,9 +72,8 @@ fn root() -> Result<PathBuf> {
     oot_dump::root(Path::new(&from))
 }
 
-/// The Rust for `quests`, `checks` and the `listed` placements of the dump
-/// at `path`.
-fn api(quests: &Quests, checks: &Checks, listed: &BTreeMap<String, u64>, path: &str) -> String {
+/// The Rust for the `quests` of the dump at `path`, and for `ours`.
+fn api(quests: &Quests, ours: &Ours, path: &str) -> String {
     let mut rust = format!(
         "/// The dump this comes from, by its path from the workspace's root.\n\
          pub const DUMP: &str = {path:?};\n"
@@ -89,15 +104,23 @@ fn api(quests: &Quests, checks: &Checks, listed: &BTreeMap<String, u64>, path: &
     rust += &hashes(
         "Check",
         "A check with a name for players, worth its hash.",
-        (checks.named.iter()).map(|(v, Check { name, hash })| (v, *hash, format!("`{name}`, "))),
+        (ours.checks.named.iter())
+            .map(|(v, Check { name, hash })| (v, *hash, format!("`{name}`, "))),
     );
     rust += &hashes(
         "Placement",
         "One actor placed in the game's maps that is no named check, worth its hash.",
-        listed.iter().map(|(v, hash)| (v, *hash, String::new())),
+        (ours.placements.iter()).map(|(v, hash)| (v, *hash, String::new())),
     );
+    rust += &words(
+        "Ability",
+        "What the rules say Link can do: a word of `player/abilities.toml`, or one derive wrote.",
+        &ours.abilities,
+    );
+    rust += &words("Area", "A folder of the logic data.", &ours.areas);
     // A changed file rebuilds what uses the names. From `oot-api`'s `src`.
-    for file in checks.files.iter().map(String::as_str).chain([PLACEMENTS]) {
+    let files = ours.checks.files.iter().map(String::as_str);
+    for file in files.chain([PLACEMENTS]).chain(ABILITIES) {
         let file = format!("../../../{file}");
         rust += &format!("const _: &str = include_str!({file:?});\n");
     }
@@ -125,6 +148,28 @@ fn hashes<'a>(
     )
 }
 
+/// The enum `name`, a variant for each of `all`, and the word of each.
+fn words(name: &str, doc: &str, all: &Words) -> String {
+    let variants: String = all
+        .iter()
+        .map(|(variant, word)| {
+            let doc = format!("`{word}`.");
+            format!("#[doc = {doc:?}]\n{variant},\n")
+        })
+        .collect();
+    let each: String = all.keys().map(|v| format!("Self::{v}, ")).collect();
+    let said: Vec<&String> = all.values().collect();
+    format!(
+        "/// {doc}\n\
+         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]\n\
+         pub enum {name} {{\n{variants}}}\n\
+         impl {name} {{\n\
+         pub const ALL: &'static [Self] = &[{each}];\n\
+         const WORDS: &'static [&'static str] = &{said:?};\n\
+         }}\n"
+    )
+}
+
 /// `rust`, else a compile error that says what went wrong.
 fn or_error(rust: Result<String>) -> String {
     rust.unwrap_or_else(|e| format!("::core::compile_error!({:?});", format!("{e:#}")))
@@ -148,12 +193,7 @@ mod tests {
             step(9, Some("Step01_2")),
         ];
         let quests = [("SageOfFake".to_owned(), Quest { name: 0xab, steps })].into();
-        let rust = api(
-            &quests,
-            &Checks::default(),
-            &BTreeMap::new(),
-            "dump/oot.nup",
-        );
+        let rust = api(&quests, &Ours::default(), "dump/oot.nup");
         for want in [
             "pub enum SageOfFake {}",
             "const SAVED: &'static [u32] = &[7, 5, 9];",
@@ -172,7 +212,11 @@ mod tests {
             named: [("FHFakesPot".to_owned(), Check { name, hash })].into(),
             files: vec!["crates/fake/checks.toml".to_owned()],
         };
-        let rust = api(&Quests::new(), &checks, &BTreeMap::new(), "dump/oot.nup");
+        let ours = Ours {
+            checks,
+            ..Ours::default()
+        };
+        let rust = api(&Quests::new(), &ours, "dump/oot.nup");
         for want in [
             "#[repr(u64)]\npub enum Check {\n",
             "#[doc = \"`FH Fake's Pot`, 12345678901234567890.\"]\nFHFakesPot = 12345678901234567890,\n",
@@ -184,17 +228,40 @@ mod tests {
 
     #[test]
     fn a_placement_is_a_variant_worth_its_hash() {
-        let placements = [("FakeBoss".to_owned(), 12345678901234567890)].into();
-        let rust = api(
-            &Quests::new(),
-            &Checks::default(),
-            &placements,
-            "dump/oot.nup",
-        );
+        let ours = Ours {
+            placements: [("FakeBoss".to_owned(), 12345678901234567890)].into(),
+            ..Ours::default()
+        };
+        let rust = api(&Quests::new(), &ours, "dump/oot.nup");
         for want in [
             "#[repr(u64)]\npub enum Placement {\n",
             "#[doc = \"12345678901234567890.\"]\nFakeBoss = 12345678901234567890,\n",
             "const _: &str = include_str!(\"../../../crates/oot-api/placements.toml\");\n",
+        ] {
+            assert!(rust.contains(want), "no {want} in\n{rust}");
+        }
+    }
+
+    #[test]
+    fn a_word_is_a_variant_beside_its_text() {
+        let words = |all: &[(&str, &str)]| {
+            (all.iter())
+                .map(|(v, w)| ((*v).to_owned(), (*w).to_owned()))
+                .collect()
+        };
+        let ours = Ours {
+            abilities: words(&[("FakeFire", "fake-fire"), ("FakeHop", "fake-hop")]),
+            areas: words(&[("FakeHill", "fake-hill")]),
+            ..Ours::default()
+        };
+        let rust = api(&Quests::new(), &ours, "dump/oot.nup");
+        for want in [
+            "pub enum Ability {\n#[doc = \"`fake-fire`.\"]\nFakeFire,\n",
+            "pub const ALL: &'static [Self] = &[Self::FakeFire, Self::FakeHop, ];",
+            "const WORDS: &'static [&'static str] = &[\"fake-fire\", \"fake-hop\"];",
+            "pub enum Area {\n#[doc = \"`fake-hill`.\"]\nFakeHill,\n",
+            "const _: &str = include_str!(\"../../../crates/zootr-logic/data/player/abilities.toml\");\n",
+            "const _: &str = include_str!(\"../../../crates/zootr-logic/data/player/abilities.derived.toml\");\n",
         ] {
             assert!(rust.contains(want), "no {want} in\n{rust}");
         }
@@ -213,12 +280,7 @@ mod tests {
 
     #[test]
     fn the_dumps_path_is_there_for_the_lock_to_read_the_same_one() {
-        let rust = api(
-            &Quests::new(),
-            &Checks::default(),
-            &BTreeMap::new(),
-            "dump/oot.nup",
-        );
+        let rust = api(&Quests::new(), &Ours::default(), "dump/oot.nup");
         let want = "pub const DUMP: &str = \"dump/oot.nup\";";
         assert!(rust.contains(want), "{rust}");
     }

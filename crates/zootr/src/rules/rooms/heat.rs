@@ -6,19 +6,19 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
+use oot_api::Ability;
 
 use super::{Expr, RoomFile, Spots, rule};
 
-/// The ability word for the heat: the Pro trick lifts it, and the word
-/// keeps its age.
-pub const TUNIC: &str = "goron-tunic";
+/// What the heat asks: the Pro trick lifts it, and the word keeps its age.
+pub const TUNIC: Ability = Ability::GoronTunic;
 
 /// Whether `expr` names [`TUNIC`] anywhere: a rule written with it keeps
 /// its own say.
 fn names(expr: &Expr) -> bool {
     match expr {
         Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().any(names),
-        Expr::Word(w) => w == TUNIC,
+        Expr::Word(w) => w == TUNIC.word(),
     }
 }
 
@@ -37,7 +37,7 @@ pub(super) fn ask(rooms: &mut BTreeMap<(String, u32), (RoomFile, Spots)>) -> Res
             .filter(|l| into(l.to) && !names(&l.expr))
         {
             l.needs = match &l.expr {
-                _ if l.needs == crate::rules::ALWAYS => TUNIC.into(),
+                _ if l.needs == crate::rules::ALWAYS => TUNIC.to_string(),
                 Expr::Any(_) => format!("({}) and {TUNIC}", l.needs),
                 _ => format!("{} and {TUNIC}", l.needs),
             };

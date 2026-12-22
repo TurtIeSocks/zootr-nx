@@ -3,9 +3,11 @@
 
 use std::collections::BTreeSet;
 
+use oot_api::Ability;
+
 use super::confirmed::split;
 use crate::damage::breaks::{NEVER, Words};
-use crate::damage::kills::FETCH;
+use crate::damage::kills::fetches;
 use crate::known::actor;
 use crate::nav::graph::{Graph, Snap, dist};
 use crate::nav::limits::limits;
@@ -37,18 +39,24 @@ pub(super) enum Shows {
     OnClimb,
 }
 
+/// `words` as a rule: any one of them.
+fn either(words: &[Ability]) -> String {
+    let words: Vec<&str> = words.iter().map(|w| w.word()).collect();
+    words.join(" or ")
+}
+
 /// The gold skulltula's kill words' kind.
 fn gold() -> &'static str {
     actor::ENEMY_SKULLTULA_GOLD.get()
 }
 
-/// The [`FETCH`] attacks of `words`' gold skulltula reaching `d`.
+/// The attacks of `words`' gold skulltula that fetch, reaching `d`.
 fn fetchers(words: &Words, d: f32) -> BTreeSet<&str> {
     let Some((o, _)) = words.kinds.get(gold()) else {
         return BTreeSet::new();
     };
     (o.breakers.iter())
-        .filter(|b| FETCH.contains(&b.word.as_str()) && b.reach >= d)
+        .filter(|b| fetches(&b.word) && b.reach >= d)
         .map(|b| b.word.as_str())
         .collect()
 }
@@ -57,7 +65,7 @@ fn fetchers(words: &Words, d: f32) -> BTreeSet<&str> {
 /// keeps: its room's, where Link can stand. Within a blade's reach,
 /// anything that kills one (`kill-gold-skulltula`). Past it its token (or
 /// a shuffled item's hovering stand-in) stays where it hung, so only a
-/// [`FETCH`] attack whose reach gets there takes the check (its `-far`
+/// fetching attack ([`fetches`]) whose reach gets there takes the check (its `-far`
 /// word, or the longest alone), unless it `shows` on the floor or on a
 /// climb.
 pub(super) fn skulltula_reach(
@@ -108,7 +116,7 @@ pub(super) fn skulltula_from(d: f32, from: &str, shows: Shows, words: &Words) ->
             return far(format!("{d:.1} m from {from}, past every weapon"));
         }
         return Reach {
-            needs: reaching.join(" or "),
+            needs: either(&reaching),
             why: format!("{d:.1} m from {from}, on a climb Link takes its token from"),
             guess: false,
         };
@@ -154,12 +162,12 @@ pub(super) fn skulltula_parts(
     // A shorthand word (`fetch`) stands for its own or-parts.
     let all = crate::damage::breaks::abilities();
     let fetch: Vec<&str> = (rule.split(" or "))
-        .flat_map(|w| match (FETCH.contains(&w), all.get(w)) {
+        .flat_map(|w| match (fetches(w), all.get(w)) {
             (false, Some(own)) => own.split(" or ").collect(),
             _ => vec![w],
         })
         .collect();
-    if !fetch.iter().all(|w| FETCH.contains(w)) {
+    if !fetch.iter().all(|w| fetches(w)) {
         return vec![];
     }
     let parts: BTreeSet<u32> = (room.iter().flatten().copied())
@@ -214,7 +222,7 @@ pub(super) fn switch_reach(
             guess: true,
         },
         false => Reach {
-            needs: words.join(" or "),
+            needs: either(&words),
             why: format!("{d:.1} m from its room's floor, past a blade: in each one's range"),
             guess: false,
         },
@@ -312,6 +320,15 @@ pub(super) mod tests {
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph::step_up;
 
+    fn b(word: Ability, reach: f32) -> crate::damage::breaks::Breaker {
+        crate::damage::breaks::Breaker {
+            word: word.to_string(),
+            reach,
+            what: word.to_string(),
+            burns: false,
+        }
+    }
+
     #[test]
     fn an_attack_reaches_as_far_as_its_range_and_margin() {
         let ranged = (crate::damage::attacks::attacks().attack.iter())
@@ -319,17 +336,18 @@ pub(super) mod tests {
         for a in ranged {
             // `arsenal.toml`'s weapons.
             let weapons = [
-                "slingshot",
-                "bow",
-                "boomerang",
-                "hookshot",
-                "longshot",
-                "dins-fire",
+                Ability::Slingshot,
+                Ability::Bow,
+                Ability::Boomerang,
+                Ability::Hookshot,
+                Ability::Longshot,
+                Ability::DinsFire,
             ];
             // A word like `fire-arrows` reads through its rule.
             let own = crate::damage::breaks::abilities().get(&a.word);
             let word = (a.word.split(" and "))
                 .chain(own.into_iter().flat_map(|r| r.split(" and ")))
+                .filter_map(Ability::from_word)
                 .find(|w| weapons.contains(w))
                 .unwrap_or_else(|| panic!("{} {}: no range word", a.item, a.kind));
             let within = limits().reaching(a.reach - 0.01);
@@ -359,41 +377,41 @@ pub(super) mod tests {
             break_reach(&g, |_| true, [2.0, y, 2.0], max, &grass(), gyaml)
         };
         let near = at(0.2, REACH_MAX, "Obj_FakeGrass").unwrap();
-        assert_eq!((near.needs.as_str(), near.guess), ("break-grass", false));
+        assert_eq!(
+            (near.needs.as_str(), near.guess),
+            (Ability::BreakGrass.word(), false)
+        );
         assert_eq!(
             at(5.0, REACH_MAX, "Obj_FakeGrass").unwrap().needs,
-            "break-grass-far"
+            Ability::BreakGrassFar.word()
         );
         assert_eq!(
             at(1.5, REACH_MAX, "Obj_FakeGrass").unwrap().needs,
-            "break-grass-high"
+            Ability::BreakGrassHigh.word()
         );
         // Grass rooted just under the face it grows through, 2 m from its
         // edges: broken from that face.
         assert_eq!(
             at(-0.05, REACH_MAX, "Obj_FakeGrass").unwrap().needs,
-            "break-grass"
+            Ability::BreakGrass.word()
         );
         assert!(at(0.2, REACH_MAX, "Obj_FakeRock").is_none());
         // Past `max` of any floor: whatever breaks it, as a guess.
         let none = at(5.0, 1.0, "Obj_FakeGrass").unwrap();
-        assert_eq!((none.needs.as_str(), none.guess), ("break-grass", true));
+        assert_eq!(
+            (none.needs.as_str(), none.guess),
+            (Ability::BreakGrass.word(), true)
+        );
     }
 
     #[test]
     fn an_enemy_out_of_melee_reach_needs_what_kills_it_from_there() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
         let g = Graph::build(&m, &[], step_up());
-        let b = |word: &str, reach: f32| crate::damage::breaks::Breaker {
-            word: word.into(),
-            reach,
-            what: word.into(),
-            burns: false,
-        };
         let o = crate::damage::breaks::Outcome {
             gyaml: "Enemy_Fake".into(),
             life: Some(2),
-            breakers: vec![b("melee", 2.0), b("bow", 17.0)],
+            breakers: vec![b(Ability::Melee, 2.0), b(Ability::Bow, 17.0)],
         };
         let kinds = vec![o.gyaml.clone()];
         let words = Words {
@@ -409,7 +427,7 @@ pub(super) mod tests {
         assert!(at(1.0, "kill-fake").is_none());
         assert_eq!(at(5.0, "kill-fake").unwrap().needs, "kill-fake-far");
         // A hand row says otherwise: it stands.
-        assert!(at(5.0, "explosives").is_none());
+        assert!(at(5.0, Ability::Explosives.word()).is_none());
     }
 
     #[test]
@@ -424,30 +442,24 @@ pub(super) mod tests {
     /// Grass a lift, a blade, the hammer and the bow break, its word made the
     /// way derive makes it.
     fn grass() -> Words {
-        let b = |word: &str, reach: f32| crate::damage::breaks::Breaker {
-            word: word.into(),
-            reach,
-            what: word.into(),
-            burns: false,
-        };
         let o = crate::damage::breaks::Outcome {
             gyaml: "Obj_FakeGrass".into(),
             life: Some(1),
             breakers: vec![
-                b("lift", 1.0),
-                b("kokiri-sword", 2.0),
-                b("hammer", 2.0),
-                b("bow", 17.0),
+                b(Ability::Lift, 1.0),
+                b(Ability::KokiriSword, 2.0),
+                b(Ability::Hammer, 2.0),
+                b(Ability::Bow, 17.0),
             ],
         };
         let (rule, high, far) = (o.rule(0.0), o.high(), o.far());
         let kinds = vec![o.gyaml.clone()];
         Words {
-            kinds: [(o.gyaml.clone(), (o, "break-grass".into()))].into(),
+            kinds: [(o.gyaml.clone(), (o, Ability::BreakGrass.to_string()))].into(),
             words: vec![
-                ("break-grass".into(), rule, kinds.clone()),
-                ("break-grass-high".into(), high, kinds.clone()),
-                ("break-grass-far".into(), far, kinds),
+                (Ability::BreakGrass.to_string(), rule, kinds.clone()),
+                (Ability::BreakGrassHigh.to_string(), high, kinds.clone()),
+                (Ability::BreakGrassFar.to_string(), far, kinds),
             ],
         }
     }
@@ -458,8 +470,8 @@ pub(super) mod tests {
         let g = Graph::build(&m, &[], step_up());
         assert_eq!(switch_reach(&g, |_| true, [2.0, 1.5, 2.0]), None);
         let high = switch_reach(&g, |_| true, [2.0, 6.7, 2.0]).unwrap();
-        assert!(!high.guess && high.needs.contains("slingshot"));
-        assert!(!high.needs.contains("melee"));
+        assert!(!high.guess && high.needs.contains(Ability::Slingshot.word()));
+        assert!(!high.needs.contains(Ability::Melee.word()));
         assert_eq!(switch_reach(&g, |_| false, [2.0, 6.7, 2.0]), None);
         // Rooted just under the face over it, 2 m from its edges.
         assert_eq!(switch_reach(&g, |_| true, [2.0, -0.05, 2.0]), None);
@@ -476,30 +488,28 @@ pub(super) mod tests {
     /// The gold skulltula's kill words as derive writes them: a blade and
     /// a bow kill one near, the fetching weapons past a blade's reach.
     pub(in crate::derive::rooms) fn gold_words() -> Words {
-        let b = |word: &str, reach: f32| crate::damage::breaks::Breaker {
-            word: word.into(),
-            reach,
-            what: word.into(),
-            burns: false,
-        };
         let o = crate::damage::breaks::Outcome {
             gyaml: gold().into(),
             life: Some(1),
             breakers: vec![
-                b("melee", 2.0),
-                b("bow", 2.0),
-                b("boomerang", 8.5),
-                b("hookshot", 8.5),
-                b("longshot", 17.0),
+                b(Ability::Melee, 2.0),
+                b(Ability::Bow, 2.0),
+                b(Ability::Boomerang, 8.5),
+                b(Ability::Hookshot, 8.5),
+                b(Ability::Longshot, 17.0),
             ],
         };
         let kinds = vec![o.gyaml.clone()];
         Words {
             words: vec![
-                ("kill-gold-skulltula".into(), o.rule(0.0), kinds.clone()),
-                ("kill-gold-skulltula-far".into(), o.far(), kinds),
+                (
+                    Ability::KillGoldSkulltula.to_string(),
+                    o.rule(0.0),
+                    kinds.clone(),
+                ),
+                (Ability::KillGoldSkulltulaFar.to_string(), o.far(), kinds),
             ],
-            kinds: [(o.gyaml.clone(), (o, "kill-gold-skulltula".into()))].into(),
+            kinds: [(o.gyaml.clone(), (o, Ability::KillGoldSkulltula.to_string()))].into(),
         }
     }
 
@@ -511,7 +521,7 @@ pub(super) mod tests {
         let g = Graph::build(&m, &[], step_up());
         let low = skulltula_reach(&g, |_| true, [2.0, 1.1, 2.0], Shows::Hangs, &gold_words());
         assert!(!low.guess);
-        assert_eq!(low.needs, "kill-gold-skulltula");
+        assert_eq!(low.needs, Ability::KillGoldSkulltula.word());
     }
 
     /// Past a blade's reach the token stays where the skulltula hung
@@ -522,10 +532,10 @@ pub(super) mod tests {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
         let g = Graph::build(&m, &[], step_up());
         let high = skulltula_reach(&g, |_| true, [2.0, 6.0, 2.0], Shows::Hangs, &gold_words());
-        assert_eq!(high.needs, "kill-gold-skulltula-far");
+        assert_eq!(high.needs, Ability::KillGoldSkulltulaFar.word());
         assert!(!high.guess);
         let far = skulltula_reach(&g, |_| true, [2.0, 15.0, 2.0], Shows::Hangs, &gold_words());
-        assert_eq!(far.needs, "longshot");
+        assert_eq!(far.needs, Ability::Longshot.word());
     }
 
     /// Kakariko's tree gold skulltula hides 7 m up the tree. Link rolls
@@ -535,7 +545,7 @@ pub(super) mod tests {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
         let g = Graph::build(&m, &[], step_up());
         let tree = skulltula_reach(&g, |_| true, [2.0, 7.0, 2.0], Shows::PopsOut, &gold_words());
-        assert_eq!(tree.needs, "kill-gold-skulltula");
+        assert_eq!(tree.needs, Ability::KillGoldSkulltula.word());
         assert!(tree.why.contains("pops out"), "{}", tree.why);
         // One that shows where it hides is measured there.
         let soil = skulltula_reach(&g, |_| true, [2.0, 0.2, 2.0], Shows::PopsOut, &gold_words());
@@ -549,8 +559,16 @@ pub(super) mod tests {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
         let g = Graph::build(&m, &[], step_up());
         let ladder = skulltula_reach(&g, |_| true, [2.0, 7.0, 2.0], Shows::OnClimb, &gold_words());
-        assert!(ladder.needs.contains("slingshot"), "{}", ladder.needs);
-        assert!(!ladder.needs.contains("melee"), "{}", ladder.needs);
+        assert!(
+            ladder.needs.contains(Ability::Slingshot.word()),
+            "{}",
+            ladder.needs
+        );
+        assert!(
+            !ladder.needs.contains(Ability::Melee.word()),
+            "{}",
+            ladder.needs
+        );
     }
 
     /// Kokiri Forest's Twins' house: the adult's gold skulltula hangs over
@@ -597,7 +615,7 @@ pub(super) mod tests {
         let at = [2.0, 6.2, 2.0];
         let needs =
             skulltula_reach(&g, |f| room[f] == Some(b), at, Shows::Hangs, &gold_words()).needs;
-        assert_eq!(needs, "kill-gold-skulltula-far");
+        assert_eq!(needs, Ability::KillGoldSkulltulaFar.word());
         let parts = skulltula_parts(&g, &room, |_| true, b, at, &needs, &gold_words());
         assert_eq!(parts.iter().map(|p| p.0).collect::<Vec<_>>(), [a]);
         let low = [2.0, 5.1, 2.0];

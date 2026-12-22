@@ -111,7 +111,7 @@ impl Kind {
     /// Whether it's a hit switch: a flag any attack sets, so where it
     /// hangs says which attacks reach it.
     pub fn hit(&self) -> bool {
-        self.sets == Sets::Flag && self.needs == super::HIT
+        self.sets == Sets::Flag && self.needs == super::HIT.word()
     }
 
     /// A copy that needs `needs`, for `why`: one placement's own rule, like

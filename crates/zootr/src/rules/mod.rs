@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
+use oot_api::Ability;
 
 pub mod audit;
 mod check;
@@ -42,8 +43,8 @@ pub use words::{Words, water_word};
 pub use zootr_logic::files::{ALWAYS, NEVER};
 pub use zootr_logic::lang::{Expr, flag_hash, parse};
 
-/// The ability word for any attack Link has (`player/abilities.toml`).
-pub const HIT: &str = "damage";
+/// Any attack Link has.
+pub const HIT: Ability = Ability::Damage;
 
 /// Where the entries kept in plain maps came from, by their keys.
 #[derive(Default)]
@@ -218,7 +219,7 @@ mod tests {
         // Its DamageRates give the slingshot seed 0, and a bomb's blast
         // falls short of the overhang (Mac, 2026-11-15).
         let book = Book::load().unwrap();
-        let knock = book.resolve("knock-down", &ctx(true, &[])).unwrap();
+        let knock = book.resolve(Ability::KnockDown, &ctx(true, &[])).unwrap();
         assert!(knock.met(&have(&[item::BOOMERANG]), Era::Child));
         assert!(!knock.met(&have(&[item::RANGE_SLING_SHOT]), Era::Child));
         assert!(!knock.met(&have(&[item::BOMB_BAG_SMALL]), Era::Child));
@@ -228,7 +229,7 @@ mod tests {
     fn every_bottle_the_pool_deals_is_a_bottle() {
         needs_names!();
         let book = Book::load().unwrap();
-        let bottle = book.resolve("bottle", &ctx(true, &[])).unwrap();
+        let bottle = book.resolve(Ability::Bottle, &ctx(true, &[])).unwrap();
         for content in crate::bottles::CONTENTS
             .iter()
             .chain([&item::BOTTLE_LETTER])
@@ -251,7 +252,7 @@ mod tests {
         let need = book.alternative(map::ZORA_DOMAIN_ADULT, &c).unwrap();
         assert_eq!(
             need.to_string(),
-            book.resolve(&Beat::Morpha.id(), &c).unwrap().to_string()
+            book.resolve(Beat::Morpha.id(), &c).unwrap().to_string()
         );
         // The game swapping a map with no rule would hide a check from logic.
         assert!(book.alternative(map::KAKARIKO_VILLAGE_ADULT, &c).is_err());
@@ -265,48 +266,45 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let cases = [
-            ("kokiri-sword", Item::KokiriSword, Era::Child),
-            ("master-sword", Item::MasterSword, Era::Adult),
-            ("biggoron-sword", Item::BiggoronsSword, Era::Adult),
-            ("deku-shield", Item::DekuShieldChest, Era::Child),
-            ("mirror-shield", Item::MirrorShield, Era::Adult),
-            ("bow", Item::Bow, Era::Adult),
-            ("slingshot", Item::Slingshot, Era::Child),
-            ("hammer", Item::MegatonHammer, Era::Adult),
-            ("hookshot", Item::Hookshot, Era::Adult),
-            ("longshot", Item::Longshot, Era::Adult),
-            ("boomerang", Item::Boomerang, Era::Child),
-            ("deku-sticks", Item::StickBag, Era::Child),
-            ("iron-boots", Item::IronBoots, Era::Adult),
-            ("hover-boots", Item::HoverBoots, Era::Adult),
-            ("zora-tunic", Item::ZoraTunic, Era::Adult),
-            ("goron-tunic", Item::GoronTunic, Era::Adult),
-            ("silver-gauntlets", Item::SilverGauntlets, Era::Adult),
-            ("golden-gauntlets", Item::GoldenGauntlets, Era::Adult),
+            (Ability::KokiriSword, Item::KokiriSword, Era::Child),
+            (Ability::MasterSword, Item::MasterSword, Era::Adult),
+            (Ability::BiggoronsSword, Item::BiggoronsSword, Era::Adult),
+            (Ability::DekuShield, Item::DekuShieldChest, Era::Child),
+            (Ability::MirrorShield, Item::MirrorShield, Era::Adult),
+            (Ability::Bow, Item::Bow, Era::Adult),
+            (Ability::Slingshot, Item::Slingshot, Era::Child),
+            (Ability::Hammer, Item::MegatonHammer, Era::Adult),
+            (Ability::Hookshot, Item::Hookshot, Era::Adult),
+            (Ability::Longshot, Item::Longshot, Era::Adult),
+            (Ability::Boomerang, Item::Boomerang, Era::Child),
+            (Ability::Sticks, Item::StickBag, Era::Child),
+            (Ability::IronBoots, Item::IronBoots, Era::Adult),
+            (Ability::HoverBoots, Item::HoverBoots, Era::Adult),
+            (Ability::ZoraTunic, Item::ZoraTunic, Era::Adult),
+            (Ability::GoronTunic, Item::GoronTunic, Era::Adult),
+            (Ability::SilverGauntlets, Item::SilverGauntlets, Era::Adult),
+            (Ability::GoldGauntlets, Item::GoldenGauntlets, Era::Adult),
         ];
-        let word = |toggle: &str| {
-            match toggle {
-                "biggoron-sword" => "biggorons-sword",
-                "deku-sticks" => "sticks",
-                "golden-gauntlets" => "gold-gauntlets",
-                other => other,
-            }
-            .to_owned()
+        let toggle = |ability: Ability| match ability {
+            Ability::BiggoronsSword => "biggoron-sword",
+            Ability::Sticks => "deku-sticks",
+            Ability::GoldGauntlets => "golden-gauntlets",
+            other => other.word(),
         };
         let every: Vec<&str> = crate::ageless::toggles::TOGGLES.map(|t| t.id).to_vec();
-        for (toggle, item, home) in cases {
-            let id = format!("both-ages-{toggle}");
+        for (ability, item, home) in cases {
+            let id = format!("both-ages-{}", toggle(ability));
             assert!(every.contains(&id.as_str()), "no toggle {id}");
             let others: Vec<&str> = every.iter().copied().filter(|t| *t != id).collect();
             let held = Have::of(&[item]);
             let eras = |on: &[&str]| {
-                let need = book.resolve(&word(toggle), &ctx(false, on)).unwrap();
+                let need = book.resolve(ability, &ctx(false, on)).unwrap();
                 [Era::Child, Era::Adult].map(|era| need.met(&held, era))
             };
             let home_only = [home == Era::Child, home == Era::Adult];
-            assert_eq!(eras(&[]), home_only, "{toggle} off");
-            assert_eq!(eras(&others), home_only, "{toggle} off, the rest on");
-            assert_eq!(eras(&[id.as_str()]), [true, true], "{toggle} on");
+            assert_eq!(eras(&[]), home_only, "{ability} off");
+            assert_eq!(eras(&others), home_only, "{ability} off, the rest on");
+            assert_eq!(eras(&[id.as_str()]), [true, true], "{ability} on");
         }
     }
 
@@ -316,7 +314,7 @@ mod tests {
         let book = Book::load().unwrap();
         let held = have(&[item::SHIELD_MIRROR]);
         let met = |era| {
-            book.resolve("light", &ctx(true, &[]))
+            book.resolve(Ability::Light, &ctx(true, &[]))
                 .unwrap()
                 .met(&held, era)
         };
@@ -330,7 +328,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let held = have(&[actor::T_BOX_SHIELD_HYLIAN]);
-        let need = book.resolve("stun-scrub", &ctx(true, &[])).unwrap();
+        let need = book.resolve(Ability::StunScrub, &ctx(true, &[])).unwrap();
         assert!(need.met(&held, Era::Child) && need.met(&held, Era::Adult));
     }
 
@@ -341,12 +339,12 @@ mod tests {
         let book = Book::load().unwrap();
         let tricks = [
             (
-                "goron-tunic",
+                Ability::GoronTunic,
                 crate::settings::TRICK_NO_GORON_TUNIC,
                 actor::ARMOR_ADULT_GORON,
             ),
             (
-                "zora-tunic",
+                Ability::ZoraTunic,
                 crate::settings::TRICK_NO_ZORA_TUNIC,
                 actor::ARMOR_ADULT_ZORA,
             ),
@@ -594,10 +592,10 @@ mod tests {
         let book = Book::load().unwrap();
         let c = ctx(true, &["shuffle-masks", "shuffle-masks=on"]);
         let (letter, saria) = (item::ZELDA_LETTER, item::MELODY_SARIA_SONG);
-        let skull = book.resolve("skull-mask", &c).unwrap();
+        let skull = book.resolve(Ability::SkullMask, &c).unwrap();
         assert!(!skull.met(&have(&[letter]), Era::Child));
         assert!(skull.met(&have(&[item::MASK_SKULL]), Era::Child));
-        let truth = book.resolve("mask-of-truth", &c).unwrap();
+        let truth = book.resolve(Ability::MaskOfTruth, &c).unwrap();
         assert!(!truth.met(&have(&[letter, item::OCARINA_FAIRY, saria]), Era::Child));
         assert!(truth.met(&have(&[item::MASK_TRUTH]), Era::Adult));
     }

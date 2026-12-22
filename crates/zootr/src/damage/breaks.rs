@@ -6,13 +6,14 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use anyhow::{Result, ensure};
+use oot_api::Ability;
 use ounce_formats::Romfs;
 
 use super::attacks::{Landed, attacks, land};
 use super::{Table, table};
 use crate::known::{Name, actor};
 use crate::pickups::{BUSHES, CRATES, GRASS, POTS, ROCKS};
-use crate::rules::files::Ability;
+use crate::rules::files;
 use crate::rules::{ALWAYS, quote};
 
 /// The derived ability words, by their path under the data root.
@@ -29,17 +30,17 @@ pub const BLADE: f32 = 2.0;
 /// breaks it: they name groups of items, not what they get past. In
 /// order: a word folds before the words made of it (`shoot` before
 /// `projectile`).
-const FOLDS: [&str; 10] = [
-    "adult-sword",
-    "melee",
-    "explosives",
-    "fire",
-    "smash",
-    "shoot",
-    "projectile",
-    "fetch",
-    "dive",
-    "shield",
+const FOLDS: [Ability; 10] = [
+    Ability::AdultSword,
+    Ability::Melee,
+    Ability::Explosives,
+    Ability::Fire,
+    Ability::Smash,
+    Ability::Shoot,
+    Ability::Projectile,
+    Ability::Fetch,
+    Ability::Dive,
+    Ability::Shield,
 ];
 
 /// Name words that mark a variant of a kind, not its family.
@@ -236,8 +237,9 @@ fn ors(rule: &str) -> Vec<String> {
 /// The hand ability words, each with its rule.
 pub fn abilities() -> &'static BTreeMap<String, String> {
     static ALL: std::sync::LazyLock<BTreeMap<String, String>> = std::sync::LazyLock::new(|| {
-        let text = crate::rules::data::built_in(crate::rules::files::ABILITIES);
-        let all: BTreeMap<String, Ability> = toml::from_str(text).expect("the ability words read");
+        let text = crate::rules::data::built_in(files::ABILITIES);
+        let all: BTreeMap<String, files::Ability> =
+            toml::from_str(text).expect("the ability words read");
         all.into_iter().map(|(w, a)| (w, a.needs)).collect()
     });
     &ALL
@@ -246,7 +248,7 @@ pub fn abilities() -> &'static BTreeMap<String, String> {
 /// The hand words [`FOLDS`] names, each with its `or` parts.
 fn folds(all: &BTreeMap<String, String>) -> Vec<(&'static str, Vec<String>)> {
     (FOLDS.iter())
-        .map(|w| (*w, ors(all.get(*w).map_or("", String::as_str))))
+        .map(|w| (w.word(), ors(all.get(w.word()).map_or("", String::as_str))))
         .collect()
 }
 
@@ -255,7 +257,9 @@ fn folds(all: &BTreeMap<String, String>) -> Vec<(&'static str, Vec<String>)> {
 pub fn names(rule: &str, word: &str) -> bool {
     let all = abilities();
     (rule.split([' ', '(', ')'])).any(|w| {
-        w == word || (FOLDS.contains(&w) && all.get(w).is_some_and(|own| names(own, word)))
+        w == word
+            || (FOLDS.iter().any(|f| f.word() == w)
+                && all.get(w).is_some_and(|own| names(own, word)))
     })
 }
 
@@ -459,11 +463,11 @@ mod tests {
         assert_eq!(parts, ["master-sword", "adult and item:biggorons-sword"]);
     }
 
-    fn breaker(word: &str, reach: f32) -> Breaker {
+    fn breaker(word: Ability, reach: f32) -> Breaker {
         Breaker {
-            word: word.into(),
+            word: word.to_string(),
             reach,
-            what: word.into(),
+            what: word.to_string(),
             burns: false,
         }
     }
@@ -476,9 +480,9 @@ mod tests {
             gyaml: "Obj_FakePot_A_01".into(),
             life: Some(1),
             breakers: vec![
-                breaker("roll", 0.5),
-                breaker("lift", 1.0),
-                breaker("bow", 17.0),
+                breaker(Ability::Roll, 0.5),
+                breaker(Ability::Lift, 1.0),
+                breaker(Ability::Bow, 17.0),
             ],
         };
         let words = named(vec![pot]).unwrap();
@@ -504,9 +508,9 @@ mod tests {
             gyaml: gyaml.into(),
             life: Some(1),
             breakers: vec![
-                breaker("lift", 1.0),
-                breaker("hammer", 2.0),
-                breaker("bow", 17.0),
+                breaker(Ability::Lift, 1.0),
+                breaker(Ability::Hammer, 2.0),
+                breaker(Ability::Bow, 17.0),
             ],
         };
         let words = named(vec![

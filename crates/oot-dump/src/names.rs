@@ -1,7 +1,7 @@
 //! The names our own data gives what the game places, for the enums that
 //! hold them. They need no dump: a name and its hash sit side by side.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -14,6 +14,16 @@ const AREAS: &str = "crates/zootr-logic/data/areas";
 /// The hand-written names of what's placed and is no check, from the
 /// workspace's root.
 pub const PLACEMENTS: &str = "crates/oot-api/placements.toml";
+
+/// The ability words written by hand and the ones derive writes, from the
+/// workspace's root.
+pub const ABILITIES: [&str; 2] = [
+    "crates/zootr-logic/data/player/abilities.toml",
+    "crates/zootr-logic/data/player/abilities.derived.toml",
+];
+
+/// Our own words, by what our code calls each ([`variant`]).
+pub type Words = BTreeMap<String, String>;
 
 /// A check with a name for players.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,6 +78,40 @@ pub fn checks(root: &Path) -> Result<Checks> {
     Ok(found)
 }
 
+/// Every ability word of the workspace at `root`.
+pub fn abilities(root: &Path) -> Result<Words> {
+    let mut found = Words::new();
+    for file in ABILITIES {
+        let mut read = || {
+            let text = std::fs::read_to_string(root.join(file))?;
+            let table: toml::Table = toml::from_str(&text)?;
+            table.keys().try_for_each(|word| name(&mut found, word))
+        };
+        read().context(file)?;
+    }
+    Ok(found)
+}
+
+/// Every area of the workspace at `root`: a folder of the logic data.
+pub fn areas(root: &Path) -> Result<Words> {
+    let files = files(root, AREAS, |_| true)?;
+    let folder = |rel: &str| Some(rel.strip_prefix(AREAS)?.split('/').nth(1)?.to_owned());
+    let folders: BTreeSet<String> = files.iter().filter_map(|(rel, _)| folder(rel)).collect();
+    let mut found = Words::new();
+    folders.iter().try_for_each(|area| name(&mut found, area))?;
+    Ok(found)
+}
+
+/// Adds `word` to `words` by its name in our code.
+fn name(words: &mut Words, word: &str) -> Result<()> {
+    let ours = variant(word);
+    spelled(word, &ours)?;
+    if let Some(other) = words.insert(ours.clone(), word.to_owned()) {
+        bail!("{other:?} and {word:?} would both be {ours}");
+    }
+    Ok(())
+}
+
 /// Each placement the workspace at `root` lists by hand, by its name. None is
 /// one of `checks`, which have theirs.
 pub fn placements(root: &Path, checks: &Checks) -> Result<BTreeMap<String, u64>> {
@@ -99,7 +143,7 @@ fn spelled(name: &str, ours: &str) -> Result<()> {
     Ok(())
 }
 
-/// What our code calls the check `name`: its words run together, each one's
+/// What our code calls `name`: its words run together, each one's
 /// first letter raised, apostrophes dropped.
 fn variant(name: &str) -> String {
     let name = name.replace('\'', "");
@@ -255,5 +299,61 @@ mod tests {
             let want = format!("{PLACEMENTS}: {name:?} can't be a name in our code");
             assert!(format!("{err:#}").starts_with(&want), "{err:#}");
         }
+    }
+
+    /// A workspace with these ability files.
+    fn player(name: &str, hand: &str, derived: &str) -> scratch::Scratch {
+        let root = scratch::dir(name);
+        for (file, text) in ABILITIES.iter().zip([hand, derived]) {
+            let file = root.join(file);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, text).unwrap();
+        }
+        root
+    }
+
+    #[test]
+    fn every_ability_word_is_read_hand_and_derived() {
+        let hand = "fake-hop = \"always\"\nfake-fire = { needs = \"fake-hop\", root = true }\n";
+        let ws = player("abilities-read", hand, "kill-fake = \"fake-fire\"\n");
+        let read = abilities(&ws).unwrap();
+        let read: Vec<_> = read.iter().map(|(v, w)| (&**v, &**w)).collect();
+        assert_eq!(
+            read,
+            [
+                ("FakeFire", "fake-fire"),
+                ("FakeHop", "fake-hop"),
+                ("KillFake", "kill-fake"),
+            ]
+        );
+    }
+
+    #[test]
+    fn two_words_that_would_share_a_name_are_refused() {
+        let ws = player(
+            "abilities-twice",
+            "fake-hop = \"always\"\n",
+            "fake--hop = \"never\"\n",
+        );
+        let err = format!("{:#}", abilities(&ws).unwrap_err());
+        assert!(
+            err.contains("\"fake-hop\" and \"fake--hop\" would both be FakeHop"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn an_area_is_a_folder_of_the_logic_data() {
+        let ws = workspace(
+            "areas-read",
+            &[
+                ("fake-hill/checks.toml", ""),
+                ("fake-hill/room-1/links.toml", ""),
+                ("fake-lake/place.toml", ""),
+            ],
+        );
+        let read = areas(&ws).unwrap();
+        let read: Vec<_> = read.iter().map(|(v, w)| (&**v, &**w)).collect();
+        assert_eq!(read, [("FakeHill", "fake-hill"), ("FakeLake", "fake-lake")]);
     }
 }

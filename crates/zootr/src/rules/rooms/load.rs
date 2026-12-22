@@ -203,6 +203,8 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
 
 #[cfg(test)]
 pub(in crate::rules) mod tests {
+    use oot_api::Area;
+
     /// A part key, as a file writes it.
     pub(in crate::rules::rooms) fn k(s: &str) -> super::super::Key {
         s.parse().unwrap()
@@ -285,7 +287,7 @@ pub(in crate::rules) mod tests {
 
     /// An area's place: its folder, whether it's derived, and its maps.
     pub(in crate::rules::rooms) fn area_place(
-        folder: &str,
+        folder: Area,
         derived: bool,
         maps: &[(&str, &str)],
     ) -> (String, String) {
@@ -670,26 +672,27 @@ pub(in crate::rules) mod tests {
         assert_eq!(
             areas,
             [
-                "death-mountain-crater",
-                "death-mountain-trail",
-                "desert-colossus",
-                "ganons-castle",
-                "gerudo-fortress",
-                "gerudo-valley",
-                "goron-city",
-                "graveyard",
-                "haunted-wasteland",
-                "hyrule-castle",
-                "hyrule-field",
-                "kakariko-village",
-                "kokiri-forest",
-                "lost-woods",
-                "market",
-                "sacred-forest-meadow",
-                "zora-domain",
-                "zora-fountain",
-                "zora-river"
+                Area::DeathMountainCrater,
+                Area::DeathMountainTrail,
+                Area::DesertColossus,
+                Area::GanonsCastle,
+                Area::GerudoFortress,
+                Area::GerudoValley,
+                Area::GoronCity,
+                Area::Graveyard,
+                Area::HauntedWasteland,
+                Area::HyruleCastle,
+                Area::HyruleField,
+                Area::KakarikoVillage,
+                Area::KokiriForest,
+                Area::LostWoods,
+                Area::Market,
+                Area::SacredForestMeadow,
+                Area::ZoraDomain,
+                Area::ZoraFountain,
+                Area::ZoraRiver
             ]
+            .map(Area::word)
         );
         assert!(
             book.rooms
@@ -707,7 +710,7 @@ pub(in crate::rules) mod tests {
         let child = map::HOUNTED_WASTELAND_CHILD.get();
         let area = areas::area(child);
         let place = area_place(
-            "haunted-wasteland",
+            Area::HauntedWasteland,
             false,
             &[("map-child", "haunted-wasteland-child")],
         );
@@ -718,7 +721,7 @@ pub(in crate::rules) mod tests {
         let room = book.rooms.iter().find(|r| r.node == child).unwrap();
         assert_eq!(room.file.room, 4);
         assert!(!ours(&book), "the Haunted Wasteland isn't derived");
-        let bare = area_place("haunted-wasteland", false, &[]);
+        let bare = area_place(Area::HauntedWasteland, false, &[]);
         let hand = Book::from_parts(&hand(), &placed(&[bare])).unwrap();
         assert_eq!(
             book.checks().map(|(h, _)| h).collect::<Vec<_>>(),
@@ -745,7 +748,7 @@ pub(in crate::rules) mod tests {
         needs_names!();
         let place = |drawn: bool| {
             let maps = [("map-child", "haunted-wasteland-child")];
-            let (path, text) = area_place("haunted-wasteland", true, &maps);
+            let (path, text) = area_place(Area::HauntedWasteland, true, &maps);
             (
                 path,
                 text.replace(
@@ -789,7 +792,7 @@ pub(in crate::rules) mod tests {
         );
         let area = areas::area(child);
         let place = area_place(
-            "kokiri-forest",
+            Area::KokiriForest,
             false,
             &[
                 ("map-child", "kokiri-forest-child"),
@@ -832,7 +835,7 @@ pub(in crate::rules) mod tests {
         let area = areas::area(child);
         let map = "areas/kokiri-forest/map-child";
         let place = area_place(
-            "kokiri-forest",
+            Area::KokiriForest,
             false,
             &[("map-child", "kokiri-forest-child")],
         );

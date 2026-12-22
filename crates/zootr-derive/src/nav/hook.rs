@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
+use oot_api::Ability;
 use ounce_formats::Romfs;
 
 use crate::enemies::ENEMY;
@@ -15,10 +16,10 @@ use crate::nav::kinds::seen;
 use crate::shape::{Face, cached, center, distance, hook_faces};
 use crate::warp::{Placement, Pose};
 
-/// The word a Scarecrow Marker's kind uses: Pierre stands on the marker
+/// What a Scarecrow Marker's kind asks: Pierre stands on the marker
 /// once the Scarecrow's Song calls him. The hook that reaches him is the
 /// target's own word, by distance.
-pub const PIERRE: &str = "scarecrows-song";
+pub const PIERRE: Ability = Ability::ScarecrowsSong;
 /// How far over his marker the hookshot strikes Pierre, in m: the middle
 /// of his body, among the capsules his pack's shape marks to stick the
 /// hookshot (body 1.15 m up, crossbar 1.32, head 1.75). Aimed
@@ -114,7 +115,7 @@ mod tests {
         let book = Book::load().unwrap();
         let pierre = |p: &Placement| {
             let hash = murmur3(p.name.as_bytes());
-            (book.kinds.iter()).any(|k| k.hash == hash && k.needs == PIERRE)
+            (book.kinds.iter()).any(|k| k.hash == hash && k.needs == PIERRE.word())
         };
         let placed = placements_in(&romfs, map.get()).unwrap();
         check(&targets(&romfs, &placed, pierre).unwrap());

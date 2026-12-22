@@ -288,7 +288,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         // A target is whatever the tip sticks in (`hook::targets`), but a
         // chest its logic graph raises is none until derive pays that graph
         // on the pull.
-        let pierre = |p: &Placement| kind_at(p).is_some_and(|k| k.needs == hook::PIERRE);
+        let pierre = |p: &Placement| kind_at(p).is_some_and(|k| k.needs == hook::PIERRE.word());
         let targets: Vec<_> = (hook::targets(romfs, &level.placed, pierre)?.into_iter())
             .filter(|t| (t.placement.hash).is_none_or(|h| chest_gate(h).is_none()))
             .collect();

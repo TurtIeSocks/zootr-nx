@@ -344,6 +344,8 @@ pub(super) fn edges(
 
 #[cfg(test)]
 pub(super) mod tests {
+    use oot_api::Area;
+
     use std::collections::HashMap;
 
     use ounce_formats::Romfs;
@@ -804,7 +806,7 @@ pub(super) mod tests {
         };
         let book = crate::rules::Book::load()
             .unwrap()
-            .with_live("kakariko-village");
+            .with_live(Area::KakarikoVillage.word());
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
@@ -830,7 +832,9 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap().with_live("market");
+        let book = crate::rules::Book::load()
+            .unwrap()
+            .with_live(Area::Market.word());
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();

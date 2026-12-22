@@ -416,7 +416,7 @@ pub fn scratch(tag: &str) -> scratch::Scratch {
 #[cfg(test)]
 pub fn derived_scratch(tag: &str) -> scratch::Scratch {
     let dir = scratch(tag);
-    undraw(&dir, "deku-tree");
+    undraw(&dir, oot_api::Area::DekuTree);
     dir
 }
 
@@ -425,7 +425,7 @@ pub fn derived_scratch(tag: &str) -> scratch::Scratch {
 /// took its kind's need gets one and a why (derive writes both for every
 /// check), and its `place.toml` loses `drawn = true`.
 #[cfg(any(test, feature = "fixture"))]
-pub fn undraw(dir: &Path, place: &str) {
+pub fn undraw(dir: &Path, place: oot_api::Area) {
     use super::tree::{AREAS, DERIVED, DRAWN, PLACE};
     let folder = format!("{AREAS}{place}/");
     for (name, text) in data::read(dir).unwrap() {

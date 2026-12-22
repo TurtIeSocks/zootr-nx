@@ -87,6 +87,8 @@ fn clear(folder: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Area;
+
     use super::*;
     use crate::rules::rooms;
 
@@ -232,8 +234,8 @@ mod tests {
         // Derive writes only a place not drawn, and every place moves to
         // drawn: the Training Ground is turned back for the test.
         let dir = rooms::write::scratch("derive-each");
-        rooms::write::undraw(&dir, "gerudo-training-ground");
-        let written = Scope::of(&romfs, "gerudo-training-ground").unwrap();
+        rooms::write::undraw(&dir, Area::GerudoTrainingGround);
+        let written = Scope::of(&romfs, Area::GerudoTrainingGround.word()).unwrap();
         let reported = Scope::of(&romfs, "sage-room").unwrap();
         let alone = each(&romfs, game, std::slice::from_ref(&written), &dir, 2).unwrap();
         let alone = alone.into_iter().next().unwrap().unwrap();

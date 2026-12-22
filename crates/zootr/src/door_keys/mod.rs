@@ -340,7 +340,7 @@ mod tests {
         let book = Book::load().unwrap();
         for b in &BUILDINGS {
             let met = |on: bool, have: &Have, era: Era| {
-                let need = book.resolve(&b.word(), &Ctx::new(&game(on))).unwrap();
+                let need = book.resolve(b.word(), &Ctx::new(&game(on))).unwrap();
                 need.met(have, era)
             };
             let (mut own, mut others) = (Have::default(), Have::default());

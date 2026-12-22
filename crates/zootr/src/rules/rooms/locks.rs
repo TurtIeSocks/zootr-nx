@@ -26,7 +26,7 @@ pub(super) fn shaped(expr: &Expr) -> Result<()> {
 pub(in crate::rules) fn says_small_key(expr: &Expr) -> bool {
     match expr {
         Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().any(says_small_key),
-        Expr::Word(w) => w == crate::tools::SMALL_KEY,
+        Expr::Word(w) => w == crate::tools::SMALL_KEY.word(),
     }
 }
 

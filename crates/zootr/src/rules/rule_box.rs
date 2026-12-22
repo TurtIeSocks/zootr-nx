@@ -108,10 +108,12 @@ pub fn check(book: &Book, folder: &str, text: &str) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Area;
+
     use super::*;
 
     /// The Deku Tree: moved in this branch's data, with switches.
-    const DEKU: &str = "deku-tree";
+    const DEKU: &str = Area::DekuTree.word();
 
     #[test]
     fn the_words_hold_the_abilities_and_the_places_switches() {

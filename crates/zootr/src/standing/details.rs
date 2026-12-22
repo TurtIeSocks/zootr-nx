@@ -240,7 +240,7 @@ fn same_flag(a: &str, b: &str) -> bool {
 mod tests {
     use std::collections::BTreeSet;
 
-    use oot_api::Check;
+    use oot_api::{Ability, Check};
 
     use super::super::tests::*;
     use super::*;
@@ -492,7 +492,8 @@ mod tests {
             panic!("{chest:?}");
         };
         assert_eq!(
-            step.words, "beat-deku-scrub",
+            step.words,
+            Ability::BeatDekuScrub.word(),
             "the scrub's door, and nothing of its own: {chest:?}"
         );
         assert!(

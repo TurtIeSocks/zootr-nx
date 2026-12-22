@@ -296,7 +296,7 @@ pub fn way(world: &World, start: &Have, filled: &Filled) -> Vec<u64> {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use oot_api::Check;
+    use oot_api::{Ability, Check};
 
     use super::*;
     use crate::game::dev_dump;
@@ -404,8 +404,8 @@ pub(crate) mod tests {
     }
 
     /// Whether logic's start for `new_game` meets rule `text`.
-    fn starts_meeting(book: &Book, new_game: &NewGame, text: &str) -> bool {
-        let need = book.resolve(text, &Ctx::new(new_game)).unwrap();
+    fn starts_meeting(book: &Book, new_game: &NewGame, rule: impl AsRef<str>) -> bool {
+        let need = book.resolve(rule, &Ctx::new(new_game)).unwrap();
         need.met(&start(new_game), Era::Adult)
     }
 
@@ -450,7 +450,11 @@ pub(crate) mod tests {
         let book = Book::load().unwrap();
         let chus = |items: &[Item]| {
             let settings = Settings::from([(BOMBCHUS.into(), "bomb-bag".into())]);
-            starts_meeting(&book, &starting_with(&romfs, items, settings), "bombchus")
+            starts_meeting(
+                &book,
+                &starting_with(&romfs, items, settings),
+                Ability::Bombchus,
+            )
         };
         assert!(chus(&[Item::BombBag, Item::Bombchus]));
         assert!(!chus(&[Item::BombBag]));

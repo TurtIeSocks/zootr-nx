@@ -142,6 +142,8 @@ fn child(f: &File, node: usize, plug: &str) -> Result<usize> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Ability;
+
     use super::*;
     use crate::game::dev_dump;
     use crate::known::item;
@@ -257,7 +259,7 @@ mod tests {
                 on,
                 ..Default::default()
             });
-            book.resolve("blue-fire", &ctx).unwrap()
+            book.resolve(Ability::BlueFire, &ctx).unwrap()
         };
         let have = |items: &[&Name]| {
             let mut have = Have::default();

@@ -183,7 +183,7 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
             needs = LIGHT.into();
             write!(why, "; a torch: {LIGHT}")?;
         } else if needs == ALWAYS && hit_switch(romfs, &gyaml)? {
-            needs = HIT.into();
+            needs = HIT.to_string();
             write!(why, "; a hit switch: any attack")?;
         }
         let sets = match family {
