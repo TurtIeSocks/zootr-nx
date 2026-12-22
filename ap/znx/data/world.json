@@ -3143,7 +3143,7 @@
           }
         },
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02al-child",
           "rule": {
             "ref": 725
           }
@@ -4634,7 +4634,7 @@
           }
         },
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02al-child",
           "rule": {
             "ref": 727
           }
@@ -8321,7 +8321,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02am-child",
           "rule": true
         }
       ],
@@ -12121,11 +12121,11 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-adult",
+          "place": "kokiri-forest-room-01al-adult",
           "rule": true
         },
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02ak-child",
           "rule": true
         }
       ],
@@ -12622,7 +12622,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-adult",
+          "place": "kokiri-forest-room-01an-adult",
           "rule": true
         }
       ],
@@ -12752,7 +12752,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02al-child",
           "rule": {
             "any": [
               {
@@ -21512,7 +21512,7 @@
           }
         },
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02al-child",
           "rule": {
             "ref": 739
           }
@@ -21724,7 +21724,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02am-child",
           "rule": true
         }
       ],
@@ -24671,7 +24671,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02am-child",
           "rule": true
         }
       ],
@@ -25963,11 +25963,11 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-adult",
+          "place": "kokiri-forest-room-01al-adult",
           "rule": true
         },
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02ak-child",
           "rule": true
         }
       ],
@@ -28842,11 +28842,11 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-adult",
+          "place": "kokiri-forest-room-01al-adult",
           "rule": true
         },
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02ak-child",
           "rule": true
         }
       ],
@@ -29748,7 +29748,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-adult",
+          "place": "kokiri-forest-room-01ak-adult",
           "rule": {
             "ref": 121
           }
@@ -30736,7 +30736,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-adult",
+          "place": "kokiri-forest-room-01an-adult",
           "rule": true
         }
       ],
@@ -31094,7 +31094,7 @@
           }
         },
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02al-child",
           "rule": {
             "ref": 754
           }
@@ -32875,7 +32875,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02al-child",
           "rule": {
             "any": [
               {
@@ -33307,7 +33307,7 @@
           }
         },
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02al-child",
           "rule": {
             "ref": 757
           }
@@ -34412,11 +34412,11 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-adult",
+          "place": "kokiri-forest-room-01al-adult",
           "rule": true
         },
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02ak-child",
           "rule": true
         }
       ],
@@ -35405,7 +35405,7 @@
           }
         },
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02al-child",
           "rule": {
             "ref": 759
           }
@@ -36930,7 +36930,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-adult",
+          "place": "kokiri-forest-room-01an-adult",
           "rule": true
         }
       ],
@@ -36964,7 +36964,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02am-child",
           "rule": true
         }
       ],
@@ -38323,7 +38323,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02al-child",
           "rule": true
         }
       ],
@@ -39475,7 +39475,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02al-child",
           "rule": true
         }
       ],
@@ -44736,7 +44736,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-adult",
+          "place": "kokiri-forest-room-01an-adult",
           "rule": true
         }
       ],
@@ -53507,7 +53507,7 @@
     {
       "at": [
         {
-          "place": "kokiri-forest-child",
+          "place": "kokiri-forest-room-02al-child",
           "rule": {
             "setting": "gate-shop-shields=off"
           }
@@ -73942,7 +73942,14 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 81
+        "all": [
+          {
+            "ref": 81
+          },
+          {
+            "ref": 3
+          }
+        ]
       },
       "to": "hyrule-field-room-02dh-child"
     },
@@ -78110,6 +78117,36 @@
     {
       "from": "kokiri-forest-adult",
       "rule": true,
+      "to": "kokiri-forest-room-01ak-adult"
+    },
+    {
+      "from": "kokiri-forest-adult",
+      "rule": true,
+      "to": "kokiri-forest-room-01al-adult"
+    },
+    {
+      "from": "kokiri-forest-adult",
+      "rule": true,
+      "to": "kokiri-forest-room-01am-adult"
+    },
+    {
+      "from": "kokiri-forest-adult",
+      "rule": true,
+      "to": "kokiri-forest-room-01an-adult"
+    },
+    {
+      "from": "kokiri-forest-adult",
+      "rule": true,
+      "to": "kokiri-forest-room-01ao-adult"
+    },
+    {
+      "from": "kokiri-forest-adult",
+      "rule": true,
+      "to": "kokiri-forest-room-01ap-adult"
+    },
+    {
+      "from": "kokiri-forest-adult",
+      "rule": true,
       "to": "kokiri-forest-room-01g-adult"
     },
     {
@@ -78236,6 +78273,36 @@
         "ref": 1078
       },
       "to": "kokiri-forest-room-02ai-child"
+    },
+    {
+      "from": "kokiri-forest-child",
+      "rule": true,
+      "to": "kokiri-forest-room-02aj-child"
+    },
+    {
+      "from": "kokiri-forest-child",
+      "rule": true,
+      "to": "kokiri-forest-room-02ak-child"
+    },
+    {
+      "from": "kokiri-forest-child",
+      "rule": true,
+      "to": "kokiri-forest-room-02al-child"
+    },
+    {
+      "from": "kokiri-forest-child",
+      "rule": true,
+      "to": "kokiri-forest-room-02am-child"
+    },
+    {
+      "from": "kokiri-forest-child",
+      "rule": true,
+      "to": "kokiri-forest-room-02an-child"
+    },
+    {
+      "from": "kokiri-forest-child",
+      "rule": true,
+      "to": "kokiri-forest-room-02ao-child"
     },
     {
       "from": "kokiri-forest-child",
@@ -78456,6 +78523,66 @@
       "rule": {
         "ref": 938
       },
+      "to": "kokiri-forest-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01ak-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01ak-adult",
+      "rule": true,
+      "to": "kokiri-forest-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01al-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01al-adult",
+      "rule": true,
+      "to": "kokiri-forest-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01am-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01am-adult",
+      "rule": true,
+      "to": "kokiri-forest-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01an-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01an-adult",
+      "rule": true,
+      "to": "kokiri-forest-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01ao-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01ao-adult",
+      "rule": true,
+      "to": "kokiri-forest-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01ap-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "kokiri-forest-room-01ap-adult",
+      "rule": true,
       "to": "kokiri-forest-adult"
     },
     {
@@ -78757,6 +78884,66 @@
       "rule": {
         "ref": 1078
       },
+      "to": "kokiri-forest-child"
+    },
+    {
+      "from": "kokiri-forest-room-02aj-child",
+      "rule": true,
+      "to": "anywhere-child"
+    },
+    {
+      "from": "kokiri-forest-room-02aj-child",
+      "rule": true,
+      "to": "kokiri-forest-child"
+    },
+    {
+      "from": "kokiri-forest-room-02ak-child",
+      "rule": true,
+      "to": "anywhere-child"
+    },
+    {
+      "from": "kokiri-forest-room-02ak-child",
+      "rule": true,
+      "to": "kokiri-forest-child"
+    },
+    {
+      "from": "kokiri-forest-room-02al-child",
+      "rule": true,
+      "to": "anywhere-child"
+    },
+    {
+      "from": "kokiri-forest-room-02al-child",
+      "rule": true,
+      "to": "kokiri-forest-child"
+    },
+    {
+      "from": "kokiri-forest-room-02am-child",
+      "rule": true,
+      "to": "anywhere-child"
+    },
+    {
+      "from": "kokiri-forest-room-02am-child",
+      "rule": true,
+      "to": "kokiri-forest-child"
+    },
+    {
+      "from": "kokiri-forest-room-02an-child",
+      "rule": true,
+      "to": "anywhere-child"
+    },
+    {
+      "from": "kokiri-forest-room-02an-child",
+      "rule": true,
+      "to": "kokiri-forest-child"
+    },
+    {
+      "from": "kokiri-forest-room-02ao-child",
+      "rule": true,
+      "to": "anywhere-child"
+    },
+    {
+      "from": "kokiri-forest-room-02ao-child",
+      "rule": true,
       "to": "kokiri-forest-child"
     },
     {
@@ -79384,15 +79571,25 @@
     {
       "from": "market-child",
       "rule": {
-        "any": [
+        "all": [
           {
-            "count": 1,
-            "items": [
-              "Bombchu Shop Key"
+            "any": [
+              {
+                "count": 1,
+                "items": [
+                  "Bombchu Shop Key"
+                ]
+              },
+              {
+                "setting": "lock-overworld-doors=off"
+              }
             ]
           },
           {
-            "setting": "lock-overworld-doors=off"
+            "count": 1,
+            "items": [
+              "Beat KingDodongo"
+            ]
           }
         ]
       },
@@ -86954,6 +87151,12 @@
     "kokiri-forest-room-01ah-adult",
     "kokiri-forest-room-01ai-adult",
     "kokiri-forest-room-01aj-adult",
+    "kokiri-forest-room-01ak-adult",
+    "kokiri-forest-room-01al-adult",
+    "kokiri-forest-room-01am-adult",
+    "kokiri-forest-room-01an-adult",
+    "kokiri-forest-room-01ao-adult",
+    "kokiri-forest-room-01ap-adult",
     "kokiri-forest-room-02g-child",
     "kokiri-forest-room-02h-child",
     "kokiri-forest-room-02k-child",
@@ -86977,6 +87180,12 @@
     "kokiri-forest-room-02ag-child",
     "kokiri-forest-room-02ah-child",
     "kokiri-forest-room-02ai-child",
+    "kokiri-forest-room-02aj-child",
+    "kokiri-forest-room-02ak-child",
+    "kokiri-forest-room-02al-child",
+    "kokiri-forest-room-02am-child",
+    "kokiri-forest-room-02an-child",
+    "kokiri-forest-room-02ao-child",
     "lost-woods-room-01c-adult",
     "lost-woods-room-01f-adult",
     "lost-woods-room-01h-adult",
@@ -104614,7 +104823,7 @@
         "age": "child",
         "area": "kokiri-forest",
         "name": "Link's house",
-        "place": "kokiri-forest-child",
+        "place": "kokiri-forest-room-02aj-child",
         "region": "kokiri-forest",
         "spawn": "kokiri-forest-child/return-from-dream-world"
       },
