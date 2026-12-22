@@ -495,7 +495,7 @@ pub fn every(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
 
 /// The checks of every kind `new_game` turns on.
 pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
-    let npc_gifts = new_game.on.contains(Setting::NpcGifts.word());
+    let npc_gifts = new_game.on.has(Setting::NpcGifts);
     let on = [
         (new_game.freestanding, &FREESTANDING),
         (new_game.loose_items, &LOOSE),
@@ -522,7 +522,7 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
         // With King Zora moved, the letter is dealt as a bottle, so its
         // spot always deals, or it would hand over a letter nobody reads.
         (
-            npc_gifts || new_game.on.contains(Setting::KingZoraMoved.word()),
+            npc_gifts || new_game.on.has(Setting::KingZoraMoved),
             &RUTOS_LETTER,
         ),
     ];
@@ -608,6 +608,7 @@ pub fn is_pickup(check: &ItemCheck) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use crate::settings::Words;
     use std::collections::BTreeSet;
 
     use oot_api::{Check, Placement};
@@ -643,7 +644,7 @@ mod tests {
         };
         assert_eq!(letters(&NewGame::default()), 0);
         let moved = NewGame {
-            on: [Setting::KingZoraMoved.word().to_owned()].into(),
+            on: Words::of([Setting::KingZoraMoved]),
             ..NewGame::default()
         };
         assert_eq!(letters(&moved), 1);

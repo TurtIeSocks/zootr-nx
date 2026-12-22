@@ -141,7 +141,7 @@ impl Build<'_> {
 #[cfg(test)]
 mod tests {
     use super::super::tests::world;
-    use crate::settings::Setting;
+    use crate::settings::{At, Setting};
 
     #[test]
     fn a_dealt_check_takes_over_from_its_source() {
@@ -149,7 +149,7 @@ mod tests {
             return;
         };
         let sources = |on: &[Setting]| {
-            let on: Vec<&str> = on.iter().map(|s| s.word()).collect();
+            let on: Vec<At> = on.iter().map(|s| At::On(*s)).collect();
             let world = world(&romfs, &on);
             world
                 .sources

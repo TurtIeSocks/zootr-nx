@@ -615,7 +615,7 @@ mod tests {
         // The Door of Time open, so adult Link goes without the Song of Time.
         let new_game = crate::settings::NewGame {
             keys: crate::settings::DungeonKeys::Singles,
-            on: [crate::settings::DOOR_OPEN.into()].into(),
+            on: crate::settings::Words::of([crate::settings::DoorOfTime::Open]),
             ..Default::default()
         };
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();

@@ -446,6 +446,7 @@ fn own_array<'a>(m: &'a mut BymlMap, key: &Name) -> Result<&'a mut Vec<Byml>> {
 
 #[cfg(test)]
 mod tests {
+    use crate::settings::Words;
     use std::collections::HashSet;
 
     use ounce_formats::BymlDoc;
@@ -783,7 +784,7 @@ mod tests {
             .iter()
             .find(|t| t.part == crate::ageless::toggles::Part::Clips)
             .unwrap();
-        let on = crate::ageless::toggles::Enabled::of(&[clips.id.to_string()].into());
+        let on = crate::ageless::toggles::Enabled::of(&Words::of([clips.id]));
         let mut builder = ModBuilder::new(&romfs, &root.join("mod")).unwrap();
         let mut tables = crate::standins::Tables::load(&romfs).unwrap();
         on.write(&romfs, &mut builder, &mut tables, &Default::default())

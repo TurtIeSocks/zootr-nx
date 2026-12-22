@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, btree_map};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::Setting;
+use super::{At, Pick, Setting};
 
 /// Setting values. A missing one takes its default. They're saved as a map
 /// by id, and an id this version doesn't know stays in it, unread: a
@@ -82,6 +82,15 @@ impl Settings {
     pub fn with(mut self, id: impl Into<Id>, value: impl Into<Value>) -> Self {
         self.set(id, value);
         self
+    }
+
+    /// Sets what `at` names: a toggle on or off, or a choice at a pick.
+    pub fn choose(&mut self, at: impl Into<At>) {
+        match at.into() {
+            At::On(id) => self.set(id, true),
+            At::Off(id) => self.set(id, false),
+            At::Pick(Pick(id, option)) => self.set(id, option),
+        }
     }
 
     /// `id` at `value`, unless it has one.
@@ -171,6 +180,7 @@ impl specta::Type for Settings {
 
 #[cfg(test)]
 mod tests {
+    use crate::settings::DungeonKeys;
     use serde_json::json;
 
     use super::*;
@@ -188,12 +198,12 @@ mod tests {
     #[test]
     fn a_part_of_a_roll_is_saved_by_its_choice_and_number() {
         let part = Id::Part(Setting::Keys, 3);
-        let settings = Settings::new().with(part, "rings");
+        let settings = Settings::new().with(part, DungeonKeys::Rings);
         assert_eq!(
             serde_json::to_value(&settings).unwrap(),
             json!({ "keys@3": "rings" })
         );
-        assert_eq!(settings.get(part), Some(&"rings".into()));
+        assert_eq!(settings.get(part), Some(&DungeonKeys::Rings.into()));
         assert!(!settings.has(Setting::Keys));
         assert!(settings.known().map(|(id, _)| id).eq([part]));
         assert_eq!(Id::from_word("fake@3"), None);

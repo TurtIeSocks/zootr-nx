@@ -3,7 +3,7 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{Setting, SettingDef, Settings, words::is_on};
+use super::{Pick, Setting, SettingDef, Settings, words::is_on};
 use crate::rules::vocab::Item;
 use crate::starting;
 
@@ -60,16 +60,18 @@ impl Requires {
         }
     }
 
-    /// Choice `id` at any pick but `pick`.
-    pub const fn not(id: Setting, pick: &'static str) -> Self {
+    /// A choice at any pick but `pick`.
+    pub fn not(pick: impl Into<Pick>) -> Self {
+        let Pick(id, pick) = pick.into();
         Self {
             not: Some(pick),
             ..Self::on(id)
         }
     }
 
-    /// Choice `id` at `pick`.
-    pub const fn is(id: Setting, pick: &'static str) -> Self {
+    /// A choice at `pick`.
+    pub fn is(pick: impl Into<Pick>) -> Self {
+        let Pick(id, pick) = pick.into();
         Self {
             is: Some(pick),
             ..Self::on(id)
@@ -103,16 +105,15 @@ pub(super) fn requires(id: Setting, def: SettingDef) -> SettingDef {
     any_of(&[Requires::on(id)], def)
 }
 
-/// `def`, doing nothing while choice `id` is at `pick`.
-pub(super) fn unless(id: Setting, pick: &'static str, def: SettingDef) -> SettingDef {
-    any_of(&[Requires::not(id, pick)], def)
+/// `def`, doing nothing while a choice is at `pick`.
+pub(super) fn unless(pick: impl Into<Pick>, def: SettingDef) -> SettingDef {
+    any_of(&[Requires::not(pick)], def)
 }
 
-/// `def`, doing nothing while choice `id` is at `pick`, whatever else it
-/// needs.
-pub(super) fn and_unless(id: Setting, pick: &'static str, def: SettingDef) -> SettingDef {
+/// `def`, doing nothing while a choice is at `pick`, whatever else it needs.
+pub(super) fn and_unless(pick: impl Into<Pick>, def: SettingDef) -> SettingDef {
     SettingDef {
-        also: vec![Requires::not(id, pick)],
+        also: vec![Requires::not(pick)],
         ..def
     }
 }
@@ -170,37 +171,34 @@ pub(super) fn short(schema: &[SettingDef], settings: &Settings, needs: &[Require
 #[cfg(test)]
 mod tests {
     use super::super::*;
-    use crate::prices::{Part, Seller};
+    use crate::prices::{Mode, Part, Seller};
     use crate::settings::Setting;
 
     /// A pick of a reward for Link's Pocket plays as Off while each boss
     /// keeps its own: no word, and no randomizer by itself.
     #[test]
     fn a_pick_that_waits_plays_as_its_setting_s_base() {
-        let words = |rewards: &str, pocket: &str| {
+        let words = |rewards: DungeonRewards, pocket: LinksPocket| {
             let settings = Settings::from([
                 (Setting::DungeonRewards, rewards.into()),
                 (Setting::LinksPocket, pocket.into()),
             ]);
             (toggles_on(&settings), randomized(&settings))
         };
-        for (pick, word) in [
-            ("stone-or-medallion", POCKET_REWARD),
-            ("stone", POCKET_STONE),
-            ("medallion", POCKET_MEDALLION),
+        for pick in [
+            LinksPocket::StoneOrMedallion,
+            LinksPocket::Stone,
+            LinksPocket::Medallion,
         ] {
-            let (on, moved) = words("vanilla", pick);
-            assert!(
-                on.contains("links-pocket=off") && !on.contains(word),
-                "{pick}"
-            );
-            assert!(!moved, "{pick}");
-            for rewards in ["bosses", "anywhere"] {
-                assert!(words(rewards, pick).0.contains(word), "{rewards} {pick}");
+            let (on, moved) = words(DungeonRewards::Vanilla, pick);
+            assert!(on.has(LinksPocket::Off) && !on.has(pick), "{pick:?}");
+            assert!(!moved, "{pick:?}");
+            for rewards in [DungeonRewards::Bosses, DungeonRewards::Anywhere] {
+                assert!(words(rewards, pick).0.has(pick), "{rewards:?} {pick:?}");
             }
         }
-        let (on, moved) = words("vanilla", "anything");
-        assert!(on.contains(POCKET_ANYTHING) && moved);
+        let (on, moved) = words(DungeonRewards::Vanilla, LinksPocket::Anything);
+        assert!(on.has(LinksPocket::Anything) && moved);
     }
 
     #[test]
@@ -214,25 +212,14 @@ mod tests {
         let priced = |id: &Setting| matches!(id, Setting::Price(_));
         let (blocks, needs): (Vec<_>, Vec<_>) = needs.into_iter().partition(|(id, _)| priced(id));
         assert!(!blocks.is_empty());
-        let freed = choice_id(GerudoFortress::Freed);
-        let vanilla = choice_id(Beans::Vanilla);
-        let off = choice_id(DungeonEntrances::Off);
-        assert_eq!(choice_id(Scrubs::Off), SCRUBS_OFF_PICK);
-        for (pick, word) in [(Frogs::HeartPieces, FROGS_HEARTS), (Frogs::All, FROGS_ALL)] {
-            assert_eq!(value_word(Setting::Frogs, &choice_id(pick)), word);
-        }
-        let no_traps = choice_id(IceTraps::Off);
         // The enemy odds and each kind wait on enemies that shuffle.
-        let drawn = Requires::not(Setting::Enemies, ENEMIES_VANILLA_PICK);
+        let drawn = Requires::not(Enemies::Vanilla);
         let enemies: Vec<_> = (std::iter::once(Setting::EnemyOdds))
             .chain(crate::enemies::shuffle::FAMILIES.iter().map(|f| f.id))
             .collect();
         let (packs, needs): (Vec<_>, Vec<_>) =
             (needs.into_iter()).partition(|(id, _)| PACKS.contains(id));
-        assert_eq!(
-            packs,
-            PACKS.map(|p| (p, Requires::is(Setting::PackSizes, CUSTOM_PICK)))
-        );
+        assert_eq!(packs, PACKS.map(|p| (p, Requires::is(Sizes::Custom))));
         let (needs, tail) = needs.split_at(needs.len() - enemies.len());
         assert!(
             tail.iter()
@@ -240,9 +227,9 @@ mod tests {
                 .all(|((id, r), want)| id == want && *r == drawn)
         );
         let shuffled = [
-            Requires::not(Setting::ShuffleDungeonEntrances, DUNGEON_ENTRANCES_OFF_PICK),
+            Requires::not(DungeonEntrances::Off),
             Requires::on(Setting::ShuffleOverworldEntrances),
-            Requires::not(Setting::ShuffleBossEntrances, BOSS_ENTRANCES_OFF_PICK),
+            Requires::not(BossEntrances::Off),
             Requires::on(Setting::ShuffleInteriorEntrances),
             Requires::on(Setting::ShuffleGrottoEntrances),
         ];
@@ -251,16 +238,13 @@ mod tests {
             [
                 (
                     Setting::TriforcePieces,
-                    Requires::is(Setting::WinCondition, HUNT_PICK)
+                    Requires::is(WinCondition::TriforceHunt)
                 ),
                 (
                     Setting::TriforcePiecesNeeded,
-                    Requires::is(Setting::WinCondition, HUNT_PICK)
+                    Requires::is(WinCondition::TriforceHunt)
                 ),
-                (
-                    Setting::BridgeGoal,
-                    Requires::is(Setting::RainbowBridge, CUSTOM_PICK)
-                ),
+                (Setting::BridgeGoal, Requires::is(Bridge::Custom)),
                 (Setting::MixedEntrancePools, shuffled[0]),
                 (Setting::MixedEntrancePools, shuffled[1]),
                 (Setting::MixedEntrancePools, shuffled[2]),
@@ -271,69 +255,30 @@ mod tests {
                 (Setting::DecoupledEntrances, shuffled[2]),
                 (Setting::DecoupledEntrances, shuffled[3]),
                 (Setting::DecoupledEntrances, shuffled[4]),
-                (
-                    Setting::IceTrapNames,
-                    Requires::not(Setting::IceTraps, ICE_TRAPS_OFF_PICK)
-                ),
+                (Setting::IceTrapNames, Requires::not(IceTraps::Off)),
                 (Setting::HundredTokenReward, Requires::on(Setting::NpcGifts)),
                 (Setting::ShopSlots, Requires::on(Setting::Shopsanity)),
                 (Setting::EarlyGranny, Requires::on(Setting::Merchants)),
-                (
-                    Setting::PlantBeans,
-                    Requires::not(Setting::Beans, BEANS_VANILLA_PICK)
-                ),
+                (Setting::PlantBeans, Requires::not(Beans::Vanilla)),
                 (Setting::PlantBeans, Requires::holds(Item::MagicBeans)),
                 (
                     Setting::GanonsBossKeyGoal,
-                    Requires::is(Setting::GanonsBossKey, CUSTOM_PICK)
+                    Requires::is(GanonsBossKey::Custom)
                 ),
-                (
-                    Setting::FortressKeys,
-                    Requires::not(Setting::GerudoFortress, FORTRESS_FREED_PICK)
-                ),
+                (Setting::FortressKeys, Requires::not(GerudoFortress::Freed)),
                 (Setting::BossRushChests, Requires::on(Setting::Chests)),
-                (
-                    Setting::HintDistribution,
-                    Requires::not(Setting::Hints, HINTS_OFF_PICK)
-                ),
-                (
-                    Setting::HintClarity,
-                    Requires::not(Setting::Hints, HINTS_OFF_PICK)
-                ),
+                (Setting::HintDistribution, Requires::not(StoneHints::Off)),
+                (Setting::HintClarity, Requires::not(StoneHints::Off)),
                 (
                     Setting::BarrenHints,
-                    Requires::not(Setting::HintDistribution, THE_WAY_PICK)
+                    Requires::not(HintDistribution::TheWay)
                 ),
                 (Setting::EntranceHints, shuffled[0]),
                 (Setting::EntranceHints, shuffled[1]),
-                (
-                    Setting::AltarHint,
-                    Requires::is(Setting::DoorOfTime, DOOR_CLOSED_PICK)
-                ),
+                (Setting::AltarHint, Requires::is(DoorOfTime::Closed)),
                 (Setting::MaskShopHint, Requires::on(Setting::NpcGifts)),
                 (Setting::StoneBirdHint, Requires::on(Setting::Songs)),
             ]
-        );
-        assert_eq!(choice_id(Bridge::Custom), CUSTOM_PICK);
-        assert_eq!(choice_id(WinCondition::TriforceHunt), HUNT_PICK);
-        assert_eq!(choice_id(GanonsBossKey::Custom), CUSTOM_PICK);
-        assert_eq!(choice_id(Enemies::Vanilla), ENEMIES_VANILLA_PICK);
-        assert_eq!(choice_id(HintDistribution::TheWay), THE_WAY_PICK);
-        assert_eq!(choice_id(BossEntrances::Off), BOSS_ENTRANCES_OFF_PICK);
-        assert_eq!(choice_id(DoorOfTime::Closed), DOOR_CLOSED_PICK);
-        assert_eq!(
-            (
-                freed.as_str(),
-                vanilla.as_str(),
-                off.as_str(),
-                no_traps.as_str()
-            ),
-            (
-                FORTRESS_FREED_PICK,
-                BEANS_VANILLA_PICK,
-                DUNGEON_ENTRANCES_OFF_PICK,
-                ICE_TRAPS_OFF_PICK
-            )
         );
         for (_, r) in needs.iter().chain(tail).chain(&blocks) {
             let Subject::Setting(id) = r.id else {
@@ -359,24 +304,33 @@ mod tests {
         let schema = schema();
         let needs = |id: Setting| schema.iter().find(|d| d.id == id).unwrap().requires.clone();
         let mode = |seller: Seller| seller.id(Part::Mode);
-        let scrubs = Requires::not(Setting::Scrubs, SCRUBS_OFF_PICK);
+        let scrubs = Requires::not(Scrubs::Off);
         assert_eq!(needs(mode(Seller::Scrub)), [scrubs]);
         assert_eq!(
             needs(mode(Seller::Merchant)),
             [
                 Requires::on(Setting::Merchants),
-                Requires::not(Setting::Beans, BEANS_VANILLA_PICK)
+                Requires::not(Beans::Vanilla)
             ]
         );
         assert!(needs(mode(Seller::Fairy)).is_empty());
         let fixed = Seller::Shop.id(Part::Fixed);
-        assert_eq!(needs(fixed), [Requires::is(mode(Seller::Shop), "fixed")]);
+        assert_eq!(
+            needs(fixed),
+            [Requires::is(Pick(mode(Seller::Shop), Mode::Fixed.word()))]
+        );
         let low = Seller::Scrub.id(Part::Low);
-        assert_eq!(needs(low), [Requires::is(mode(Seller::Scrub), "range")]);
+        assert_eq!(
+            needs(low),
+            [Requires::is(Pick(mode(Seller::Scrub), Mode::Range.word()))]
+        );
         let giant = Seller::Merchant.id(Part::WeightGiant);
         assert_eq!(
             needs(giant),
-            [Requires::is(mode(Seller::Merchant), "by-wallet")]
+            [Requires::is(Pick(
+                mode(Seller::Merchant),
+                Mode::ByWallet.word()
+            ))]
         );
         let affordable: Vec<_> = (needs(Seller::Shop.id(Part::Affordable)).iter())
             .map(|r| r.is.unwrap())

@@ -6,62 +6,35 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use clap::ValueEnum;
-
 use crate::rng::Rng;
-use crate::settings::{self, Setting, SettingDef, Settings};
+use crate::settings::{self, Setting, SettingDef, Settings, picks};
 use crate::shops::CAPS;
 
-/// How a seller's checks are priced.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
-pub enum Mode {
-    /// What the sale the check replaced asked
-    #[default]
-    Vanilla,
-    /// Steps of 5 from 0 to 95, most of them cheap
-    CheapBalanced,
-    /// Steps of 5 from 5 to 300, most of them cheap
-    Balanced,
-    /// One price for every check
-    Fixed,
-    /// Steps of 5 between two prices
-    Range,
-    /// A wallet tier picked by weight, then steps of 5 inside it
-    ByWallet,
+picks! {
+    /// How a seller's checks are priced.
+    Mode {
+        /// What the sale the check replaced asked
+        #[default]
+        Vanilla = "vanilla": "Vanilla";
+        /// Steps of 5 from 0 to 95, most of them cheap
+        CheapBalanced = "cheap-balanced": "Cheap Balanced";
+        /// Steps of 5 from 5 to 300, most of them cheap
+        Balanced = "balanced": "Balanced";
+        /// One price for every check
+        Fixed = "fixed": "Fixed";
+        /// Steps of 5 between two prices
+        Range = "range": "Range";
+        /// A wallet tier picked by weight, then steps of 5 inside it
+        ByWallet = "by-wallet": "Set By Wallet";
+    }
 }
 
 impl Mode {
-    pub(crate) fn label(self) -> &'static str {
-        match self {
-            Self::Vanilla => "Vanilla",
-            Self::CheapBalanced => "Cheap Balanced",
-            Self::Balanced => "Balanced",
-            Self::Fixed => "Fixed",
-            Self::Range => "Range",
-            Self::ByWallet => "Set By Wallet",
-        }
-    }
-
-    /// Its choice id, as `Requires::is` names it.
-    pub(crate) fn pick(self) -> &'static str {
-        PICKS[self as usize]
-    }
-
     /// Whether the price is rolled, so Affordable can lower it.
     pub(crate) fn rolls(self) -> bool {
         !matches!(self, Self::Vanilla | Self::Fixed)
     }
 }
-
-/// Each mode's choice id (its clap name), in order.
-const PICKS: [&str; 6] = [
-    "vanilla",
-    "cheap-balanced",
-    "balanced",
-    "fixed",
-    "range",
-    "by-wallet",
-];
 
 /// Who sells: each has its own block of settings, ids starting with its
 /// prefix. A Great Fairy asks her offering whether her gift is a check or
@@ -392,13 +365,6 @@ mod tests {
     }
 
     #[test]
-    fn each_mode_s_pick_is_its_choice_id() {
-        for &mode in Mode::value_variants() {
-            assert_eq!(mode.pick(), settings::choice_id(mode));
-        }
-    }
-
-    #[test]
     fn each_seller_has_its_own_ids() {
         assert_eq!(Seller::Scrub.id(Part::Fixed), Seller::Scrub.id(Part::Fixed));
         assert_eq!(Seller::Shop.id(Part::Mode), Seller::Shop.id(Part::Mode));
@@ -449,7 +415,7 @@ mod tests {
     fn cheap_balanced_stays_under_a_hundred_and_can_be_free() {
         let prices = rolls(&block(
             Seller::Shop,
-            &[(Part::Mode, json!("cheap-balanced"))],
+            &[(Part::Mode, Mode::CheapBalanced.into())],
         ));
         assert!(prices.iter().all(|p| (0..=95).contains(p) && p % 5 == 0));
         assert!(prices.contains(&0) && prices.contains(&95));
@@ -459,12 +425,12 @@ mod tests {
 
     #[test]
     fn vanilla_and_fixed_ignore_the_seed() {
-        let vanilla = block(Seller::Shop, &[(Part::Mode, json!("vanilla"))]);
+        let vanilla = block(Seller::Shop, &[(Part::Mode, Mode::Vanilla.into())]);
         assert!(rolls(&vanilla).iter().all(|p| *p == 35));
         let fixed = block(
             Seller::Shop,
             &[
-                (Part::Mode, json!("fixed")),
+                (Part::Mode, Mode::Fixed.into()),
                 (Part::Fixed, json!(500)),
                 (Part::Affordable, json!(true)),
             ],
@@ -479,7 +445,7 @@ mod tests {
             let mut seen = rolls(&block(
                 Seller::Scrub,
                 &[
-                    (Part::Mode, json!("range")),
+                    (Part::Mode, Mode::Range.into()),
                     (Part::Low, json!(low)),
                     (Part::High, json!(high)),
                 ],
@@ -496,7 +462,7 @@ mod tests {
     #[test]
     fn by_wallet_lands_in_the_weighted_tiers() {
         let weights = |w: [i32; 4]| {
-            let mut values: Vec<_> = vec![(Part::Mode, json!("by-wallet"))];
+            let mut values: Vec<_> = vec![(Part::Mode, Mode::ByWallet.into())];
             values.extend(Part::WEIGHTS.iter().zip(w).map(|(p, w)| (*p, json!(w))));
             rolls(&block(Seller::Merchant, &values))
         };
@@ -523,7 +489,7 @@ mod tests {
         let prices = rolls(&block(
             Seller::Shop,
             &[
-                (Part::Mode, json!("balanced")),
+                (Part::Mode, Mode::Balanced.into()),
                 (Part::Affordable, json!(true)),
             ],
         ));

@@ -245,7 +245,7 @@ mod tests {
     use super::super::tests::*;
     use super::*;
     use crate::rules::rooms::BEAN;
-    use crate::settings::{Setting, Settings};
+    use crate::settings::{DoorOfTime, OpenForest, Setting, Settings};
     use crate::standing::CheckStatus;
 
     /// The Deku Tree's Slingshot Chest, behind the first scrub's door.
@@ -392,7 +392,7 @@ mod tests {
     #[test]
     fn a_way_past_a_boulder_beats_a_door_link_cant_reach() {
         let gate = Settings::from([
-            (Setting::OpenForest, "open".into()),
+            (Setting::OpenForest, OpenForest::Open.into()),
             (Setting::KakarikoGate, true.into()),
             (Setting::GoldSkulltulas, true.into()),
         ]);
@@ -415,7 +415,7 @@ mod tests {
     #[test]
     fn only_the_bomb_flower_breaks_the_cavern_s_boulder() {
         let gate = Settings::from([
-            (Setting::OpenForest, "open".into()),
+            (Setting::OpenForest, OpenForest::Open.into()),
             (Setting::KakarikoGate, true.into()),
             (Setting::GoldSkulltulas, true.into()),
         ]);
@@ -680,11 +680,11 @@ mod tests {
     #[test]
     fn a_soil_s_bugs_are_dropped_at_the_soil() {
         let closed = Settings::from([
-            (Setting::OpenForest, "open".into()),
+            (Setting::OpenForest, OpenForest::Open.into()),
             (Setting::KakarikoGate, true.into()),
             (Setting::GoldSkulltulas, true.into()),
             (Setting::ShuffleJump, true.into()),
-            (Setting::DoorOfTime, "closed".into()),
+            (Setting::DoorOfTime, DoorOfTime::Closed.into()),
         ]);
         let Some(mut s) = standing(&closed, &[]) else {
             return;

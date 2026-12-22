@@ -59,7 +59,7 @@ impl Build<'_> {
             .collect();
         mapped.sort_unstable_by_key(|&(i, ..)| i);
         let (mut edges, mut returns) = (Vec::new(), Vec::new());
-        if !self.ctx.on.contains(Setting::ReturnToStart.word()) {
+        if !self.ctx.on.has(Setting::ReturnToStart) {
             return Ok((edges, returns));
         }
         for start in crate::return_start::starts(&self.ctx.spawns) {
@@ -163,7 +163,7 @@ mod tests {
     use crate::logic::tests::world;
     use crate::logic::{doorways, start_of};
     use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{NewGame, Setting};
+    use crate::settings::{At, NewGame, Setting};
 
     /// Whether `place` stands in `map`: the map itself, or one of its rooms.
     fn in_map(place: &str, map: &str) -> bool {
@@ -175,7 +175,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let world = world(&romfs, &[Setting::ReturnToStart.word()]);
+        let world = world(&romfs, &[At::On(Setting::ReturnToStart)]);
         let refused = [map::CRUMBLING_GANON_CASTLE, map::FINAL_BATTLE_FIELD];
         for (i, (node, era)) in world.places.iter().enumerate() {
             if refused.iter().any(|m| in_map(node, m)) {
@@ -195,7 +195,7 @@ mod tests {
         };
         assert!(world(&romfs, &[]).starts.returns.is_empty());
         assert_eq!(
-            world(&romfs, &[Setting::ReturnToStart.word()])
+            world(&romfs, &[At::On(Setting::ReturnToStart)])
                 .starts
                 .returns
                 .len(),
@@ -257,7 +257,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let world = world(&romfs, &[Setting::ReturnToStart.word()]);
+        let world = world(&romfs, &[At::On(Setting::ReturnToStart)]);
         for d in &DUNGEONS {
             let ours = |p: usize| in_map(&world.places[p].0, d.node);
             // The warp from a boss's room is to the dungeon whose door led

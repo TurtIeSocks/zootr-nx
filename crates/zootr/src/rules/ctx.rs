@@ -1,6 +1,5 @@
 //! What a seed's rules resolve against: its toggles, lines and rolls.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use anyhow::Result;
@@ -12,7 +11,7 @@ use super::rooms::{Place, place_of};
 use crate::enemies::shuffle::{Defeats, Draw, Dump};
 use crate::entrances::{Entrances, Shuffle, Spawns, Warps};
 use crate::settings::{
-    AdultJabu, DungeonKeys, Id, NewGame, Setting, SilverRupees, choice_id, value_word,
+    AdultJabu, At, DungeonKeys, Id, NewGame, Setting, SilverRupees, Words, choice_id, value_word,
 };
 use crate::world::Era;
 
@@ -23,7 +22,7 @@ pub struct Ctx {
     /// The levels the seed's upgrade lines hold.
     pub lines: crate::progressive::Lines,
     /// Toggles that are on.
-    pub on: BTreeSet<String>,
+    pub on: Words,
     /// The seed prices roll on.
     pub seed: u64,
     /// What each seller's checks ask, rolled from `seed`.
@@ -37,7 +36,7 @@ pub struct Ctx {
     pub keys: crate::keys::KeyModes,
     /// Toggles left open, each a [`Need::Setting`] instead of always or
     /// never. Only the Archipelago export opens any.
-    pub open: BTreeSet<String>,
+    pub open: Words,
     /// Where each dungeon door leads, while dungeon entrances shuffle.
     pub entrances: Option<Entrances>,
     /// Link's age on a new file.
@@ -97,7 +96,12 @@ impl Ctx {
     /// Toggle `id`: met when on, unmet when off, left to the player when
     /// open.
     pub fn setting(&self, id: Setting) -> Need {
-        self.word(id.word())
+        self.at(id)
+    }
+
+    /// [`Self::word`] for a toggle, or a choice at one of its picks.
+    pub fn at(&self, at: impl Into<At>) -> Need {
+        self.word(&at.into().word())
     }
 
     /// [`Self::setting`] for a word a rule reads: a toggle's id, or a
@@ -122,7 +126,7 @@ impl Ctx {
             carried: new_game.carried_prices.clone(),
             carried_prices: false,
             keys: new_game.key_modes(),
-            open: BTreeSet::new(),
+            open: Words::default(),
             entrances: Shuffle::of(new_game)
                 .any()
                 .then(|| new_game.entrances.clone()),
@@ -147,13 +151,13 @@ impl Ctx {
         Self {
             progressive: true,
             lines: Default::default(),
-            on: BTreeSet::new(),
+            on: Words::default(),
             seed: 0,
             prices: Default::default(),
             carried: Default::default(),
             carried_prices: false,
             keys: crate::keys::KeyModes::roll(DungeonKeys::Vanilla, 0),
-            open: BTreeSet::new(),
+            open: Words::default(),
             entrances: None,
             age: Era::Child,
             spawns: Spawns::default(),
@@ -190,7 +194,7 @@ impl Ctx {
         }
         Ok(Need::Any(vec![
             Need::All(vec![self.setting(id), on]),
-            Need::All(vec![self.word(&value_word(id, "off")), off]),
+            Need::All(vec![self.at(At::Off(id)), off]),
         ]))
     }
 
@@ -249,7 +253,7 @@ impl Ctx {
 
     /// The wallet that holds `price` rupees, as the seed deals wallets.
     pub fn wallet(&self, price: i32) -> Result<Need> {
-        let shuffled = self.on.contains(Setting::ShuffleKokiriWallet.word());
+        let shuffled = self.on.has(Setting::ShuffleKokiriWallet);
         self.either(Setting::ShuffleKokiriWallet, shuffled, |kokiri| {
             self.progressive(|p| crate::shops::wallet(price, p, kokiri, self.lines))
         })

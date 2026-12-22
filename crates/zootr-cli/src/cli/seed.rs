@@ -223,6 +223,7 @@ mod tests {
     use crate::cli::args::{Cli, Command};
     use crate::game;
     use crate::known::{field, flow, item};
+    use crate::settings::{ChestSize, OpenForest};
     use clap::Parser;
     use oot_api::{GotoHyruleCastle, SageOfSpirit};
 
@@ -244,7 +245,7 @@ mod tests {
             (Setting::KakarikoGate, true.into()),
             (Setting::Skip(Skip::Intro), true.into()),
             (Setting::Skip(Skip::Owl), true.into()),
-            (Setting::ChestSize, "small".into()),
+            (Setting::ChestSize, ChestSize::Small.into()),
             (Setting::ProgressiveItems, true.into()),
             (
                 Setting::StartInventory,
@@ -254,7 +255,7 @@ mod tests {
         // A setting at its default is left out, and one nobody knows.
         let mut settings = Settings::spelled([("not-a-setting", true.into())]);
         settings.lay(expected.clone());
-        settings.set(Setting::OpenForest, "closed");
+        settings.set(Setting::OpenForest, OpenForest::Closed);
         let extras = generate::Extras {
             defaults: vec!["A=1".into()],
             place: crate::shuffle::Fixed::from([(7, "Item_B".into())]),

@@ -183,7 +183,7 @@ mod tests {
     use super::*;
     use crate::game::Release;
     use crate::known::item;
-    use crate::settings::Setting;
+    use crate::settings::{Logic, OpenForest, Setting, Sizes};
 
     #[test]
     fn base64_round_trips_every_tail_length() {
@@ -198,8 +198,8 @@ mod tests {
     #[test]
     fn a_code_brings_back_the_seed_settings_and_extras() {
         let settings = Settings::from([
-            (Setting::OpenForest, "open".into()),
-            (Setting::Logic, "glitchless".into()),
+            (Setting::OpenForest, OpenForest::Open.into()),
+            (Setting::Logic, Logic::Glitchless.into()),
         ]);
         let extras = Extras {
             give: vec![item::HOOKSHOT.to_string()],
@@ -216,7 +216,7 @@ mod tests {
 
     #[test]
     fn a_code_carries_the_exclusion_list_and_an_empty_one_adds_nothing() {
-        let settings = Settings::from([(Setting::OpenForest, "open".into())]);
+        let settings = Settings::from([(Setting::OpenForest, OpenForest::Open.into())]);
         let names = crate::check_names::all().values().take(100).cloned();
         let extras = Extras {
             exclude: names.collect(),
@@ -235,7 +235,7 @@ mod tests {
 
     #[test]
     fn each_prefix_says_whether_a_seed_comes_with_it() {
-        let settings = Settings::from([(Setting::OpenForest, "open".into())]);
+        let settings = Settings::from([(Setting::OpenForest, OpenForest::Open.into())]);
         let extras = Extras::default();
         let whole = encode(7, &settings, &extras);
         let bare = encode_settings(&settings, &extras);
@@ -246,7 +246,7 @@ mod tests {
 
     #[test]
     fn a_code_can_leave_the_seed_out() {
-        let settings = Settings::from([(Setting::OpenForest, "open".into())]);
+        let settings = Settings::from([(Setting::OpenForest, OpenForest::Open.into())]);
         let extras = Extras {
             give: vec![item::HOOKSHOT.to_string()],
             ..Default::default()
@@ -300,7 +300,7 @@ mod tests {
         assert!(is_code(&old));
         let mut want = crate::settings::before_vanilla();
         want.set(Setting::Chests, false);
-        want.set(Setting::PackSizes, "vanilla");
+        want.set(Setting::PackSizes, Sizes::Vanilla);
         assert_eq!(decode(&old).unwrap().settings, want);
     }
 
@@ -346,7 +346,7 @@ mod tests {
 
     #[test]
     fn a_damaged_code_says_to_copy_it_again() {
-        let settings = Settings::from([(Setting::OpenForest, "open".into())]);
+        let settings = Settings::from([(Setting::OpenForest, OpenForest::Open.into())]);
         let code = encode(7, &settings, &Extras::default());
         // Cut at every length, so a tail base64 can't read is among them.
         for end in PREFIX.len()..code.len() {
@@ -365,8 +365,8 @@ mod tests {
     #[test]
     fn no_changed_character_reads_as_other_settings() {
         let settings = Settings::from([
-            (Setting::OpenForest, "open".into()),
-            (Setting::Logic, "glitchless".into()),
+            (Setting::OpenForest, OpenForest::Open.into()),
+            (Setting::Logic, Logic::Glitchless.into()),
         ]);
         let extras = Extras::default();
         for code in [
@@ -391,7 +391,7 @@ mod tests {
 
     #[test]
     fn a_stamps_code_is_as_codes_were_before_the_checksum() {
-        let settings = Settings::from([(Setting::OpenForest, "open".into())]);
+        let settings = Settings::from([(Setting::OpenForest, OpenForest::Open.into())]);
         let extras = Extras::default();
         let bare = encode_for_stamp(7, &settings, &extras);
         let whole = decode(&encode(7, &settings, &extras)).unwrap();

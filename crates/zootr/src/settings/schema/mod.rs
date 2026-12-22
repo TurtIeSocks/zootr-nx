@@ -190,7 +190,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
             GanonsBossKey::Keys,
         ),
         any_of(
-            &[Requires::is(Setting::GanonsBossKey, CUSTOM_PICK)],
+            &[Requires::is(GanonsBossKey::Custom)],
             goal(
                 Setting::GanonsBossKeyGoal,
                 place::DUNGEONS,
@@ -200,8 +200,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
             ),
         ),
         unless(
-            Setting::GerudoFortress,
-            FORTRESS_FREED_PICK,
+            GerudoFortress::Freed,
             choice(
                 Setting::FortressKeys,
                 place::DUNGEONS,
@@ -245,7 +244,7 @@ fn dream_world_defs() -> Vec<SettingDef> {
 
 /// Which enemies stand where, and the kinds Shuffled draws.
 fn enemy_defs() -> Vec<SettingDef> {
-    let shuffled = || Requires::not(Setting::Enemies, ENEMIES_VANILLA_PICK);
+    let shuffled = || Requires::not(Enemies::Vanilla);
     // Not ready for players yet: the app shows them with developer tools.
     let mut defs = vec![
         experimental(base(
@@ -520,7 +519,7 @@ fn pocket_def() -> SettingDef {
     if let Kind::Choice { options, .. } = &mut def.kind {
         for o in options {
             if LinksPocket::from_str(&o.id, false).is_ok_and(LinksPocket::is_reward) {
-                o.requires = vec![Requires::not(Setting::DungeonRewards, REWARDS_VANILLA_PICK)];
+                o.requires = vec![Requires::not(DungeonRewards::Vanilla)];
             }
         }
     }
@@ -610,7 +609,7 @@ mod tests {
             defs.iter().all(|d| d.experimental),
             "every one experimental"
         );
-        let vanilla = choice_id(Enemies::Vanilla);
+        let vanilla = Enemies::Vanilla.word();
         assert!(matches!(&defs[0].kind, Kind::Choice { default, .. } if *default == vanilla));
     }
 

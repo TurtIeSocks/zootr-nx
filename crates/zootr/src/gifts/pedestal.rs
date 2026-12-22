@@ -9,7 +9,7 @@
 
 use super::*;
 use crate::flows::Model;
-use crate::settings::Setting;
+use crate::settings::{Setting, Words};
 use later::models;
 
 /// The Door of Time's flow, whose first pull grants the sword.
@@ -41,7 +41,7 @@ impl Gift {
 
 /// `GOT`, when a new game with `on` writes the pedestal's gift: dealt, or
 /// moved to the swap in a game that starts past Rauru.
-pub(super) fn flag(on: &BTreeSet<String>) -> Option<String> {
+pub(super) fn flag(on: &Words) -> Option<String> {
     let gift = GIFTS.iter().find(|g| g.is_pedestal())?;
     (gift.dealt(on) || past_rauru(on)).then(|| GOT.into())
 }
@@ -187,7 +187,7 @@ pub(super) fn swords(romfs: &Romfs, rewrites: &mut Rewrites, rules: Rules) -> Re
     if !rules.randomized {
         return Ok(());
     }
-    let master = rules.on.contains(Setting::MasterSwordShuffle.word());
+    let master = rules.on.has(Setting::MasterSwordShuffle);
     let held = held(romfs)?;
     flows::edit(romfs, rewrites, GEAR, |f| {
         swordless(f, &held, KOKIRI)?;
@@ -207,10 +207,10 @@ mod tests {
     use super::*;
     use crate::gifts::tests::written;
     use crate::known::item;
-    use crate::settings::DOOR_OPEN;
+    use crate::settings::{At, DoorOfTime};
 
-    fn on(ids: &[&str]) -> BTreeSet<String> {
-        ids.iter().map(|&i| i.to_owned()).collect()
+    fn on(ids: &[At]) -> Words {
+        Words::of(ids.iter().copied())
     }
 
     fn pedestal() -> &'static Gift {
@@ -218,7 +218,7 @@ mod tests {
     }
 
     /// The seed's flows, the pedestal dealt `dealt`.
-    fn given(ids: &[&str], dealt: Option<&Name>) -> Option<Rewrites> {
+    fn given(ids: &[At], dealt: Option<&Name>) -> Option<Rewrites> {
         ruled(Rules::usual(&on(ids)), dealt)
     }
 
@@ -249,20 +249,20 @@ mod tests {
 
     #[test]
     fn the_pedestal_is_dealt_with_the_setting_and_marks_itself() {
-        assert!(pedestal().dealt(&on(&[Setting::MasterSwordShuffle.word()])));
-        assert!(!pedestal().dealt(&on(&[DOOR_OPEN])));
+        assert!(pedestal().dealt(&on(&[At::On(Setting::MasterSwordShuffle)])));
+        assert!(!pedestal().dealt(&on(&[DoorOfTime::Open.at()])));
         assert_eq!(pedestal().found().as_deref(), Some(GOT));
         assert_eq!(flag(&on(&[])), None);
         assert_eq!(
-            flag(&on(&[Setting::MasterSwordShuffle.word()])).as_deref(),
+            flag(&on(&[At::On(Setting::MasterSwordShuffle)])).as_deref(),
             Some(GOT)
         );
-        assert_eq!(flag(&on(&[DOOR_OPEN])).as_deref(), Some(GOT));
+        assert_eq!(flag(&on(&[DoorOfTime::Open.at()])).as_deref(), Some(GOT));
     }
 
     #[test]
     fn the_door_closed_draw_gives_the_dealt_item_with_a_window() {
-        let Some(rewrites) = given(&[Setting::MasterSwordShuffle.word()], Some(item::HOOKSHOT))
+        let Some(rewrites) = given(&[At::On(Setting::MasterSwordShuffle)], Some(item::HOOKSHOT))
         else {
             return;
         };
@@ -280,7 +280,7 @@ mod tests {
     #[test]
     fn the_open_door_swap_gives_it_once_and_never_the_opening() {
         let Some(child) = given(
-            &[Setting::MasterSwordShuffle.word(), DOOR_OPEN],
+            &[At::On(Setting::MasterSwordShuffle), DoorOfTime::Open.at()],
             Some(item::HOOKSHOT),
         ) else {
             return;
@@ -293,13 +293,16 @@ mod tests {
         assert!(!has(&child, starting::OPENING, item::HOOKSHOT.get()));
         assert!(!has(&child, starting::OPENING, GOT));
         // Undealt, the swap gives the sword itself.
-        let off = given(&[DOOR_OPEN], None).unwrap();
+        let off = given(&[DoorOfTime::Open.at()], None).unwrap();
         assert!(has(&off, SWAP, SWORD.get()));
     }
 
     #[test]
     fn only_the_shuffle_asks_the_pouch_before_equipping_the_sword() {
-        let Some(on) = given(&[Setting::MasterSwordShuffle.word(), DOOR_OPEN], None) else {
+        let Some(on) = given(
+            &[At::On(Setting::MasterSwordShuffle), DoorOfTime::Open.at()],
+            None,
+        ) else {
             return;
         };
         let gear = flows::render(&written(&on, GEAR));
@@ -308,7 +311,7 @@ mod tests {
         // The wake-up scene asks before handing him the sword.
         let wake = flows::render(&written(&on, WAKE));
         assert!(wake.lines().any(asks));
-        let off = given(&[DOOR_OPEN], None).unwrap();
+        let off = given(&[DoorOfTime::Open.at()], None).unwrap();
         let gear = flows::render(&written(&off, GEAR));
         assert!(!gear.lines().any(asks));
         assert!(!has(&off, WAKE, IN_POUCH.1.get()));

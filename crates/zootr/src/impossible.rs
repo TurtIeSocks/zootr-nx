@@ -26,7 +26,7 @@ use serde::Deserialize;
 use crate::rules::data::{Lines, Origin};
 use crate::rules::rooms::tree::AREAS;
 #[cfg(test)]
-use crate::settings::Setting;
+use crate::settings::{Beans, Frogs, Setting};
 
 /// What this module reads of a checks file.
 #[derive(Deserialize)]
@@ -164,8 +164,8 @@ pub(crate) fn every_kind() -> crate::settings::Settings {
     ];
     let mut settings: crate::settings::Settings =
         (KINDS.iter()).map(|&id| (id, true.into())).collect();
-    settings.set(Setting::Beans, "shuffled");
-    settings.set(Setting::Frogs, "all");
+    settings.set(Setting::Beans, Beans::Shuffled);
+    settings.set(Setting::Frogs, Frogs::All);
     settings
 }
 

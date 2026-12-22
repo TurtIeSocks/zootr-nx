@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use oot_api::{Check, SageOfSpirit};
 
-use crate::settings::Setting;
+use crate::settings::{At, Bombchus, Bridge, OpenForest, Setting, Words};
 use crate::{
     events::Flows,
     generate::{Extras, Spot, generate, shuffle, tests::tree, write::flows_alone},
@@ -23,7 +23,7 @@ fn same_seed_and_settings_give_the_same_mod() {
     let dir = scratch::dir("gen");
     let settings = crate::settings::favorites::randomizer_and(Settings::from([(
         Setting::OpenForest,
-        "open".into(),
+        OpenForest::Open.into(),
     )]));
     let extras = Extras::default();
     let [a, b] = ["a", "b"]
@@ -52,7 +52,7 @@ fn a_seed_with_the_forest_open_can_call_navi_without_the_deku_tree() {
         &romfs,
         &dir,
         1,
-        &Settings::from([(Setting::OpenForest, "open".into())]),
+        &Settings::from([(Setting::OpenForest, OpenForest::Open.into())]),
         &Extras::default(),
         &Run::silent(),
     )
@@ -118,10 +118,8 @@ fn a_logic_seed_keeps_each_spots_round_hero_and_rule() {
     let dir = scratch::dir("logic");
     // The game's own bridge and Bombchus' default cap (for the Spirit
     // trial), which a hand-built new game holds no word for.
-    let bridge = crate::settings::value_word(Setting::RainbowBridge, "vanilla");
-    let chus = crate::settings::value_word(Setting::Bombchus, "free");
     let new_game = NewGame {
-        on: [bridge, chus].into(),
+        on: Words::of([Bridge::Vanilla.at(), Bombchus::Free.at()]),
         ..Default::default()
     };
     let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
@@ -191,9 +189,7 @@ fn a_logic_seed_lists_what_link_starts_with() {
     let sword = item::SWORD_KOKIRI.get();
     let new_game = NewGame {
         start: starting::Start::of(&[Item::KokiriSword]),
-        on: ["open-forest=open", "no-pickup-texts"]
-            .map(String::from)
-            .into(),
+        on: Words::of([OpenForest::Open.at(), At::On(Setting::NoPickupTexts)]),
         defaults: crate::presets::expand(&[Setting::NoPickupTexts], &[]),
         ..NewGame::default()
     };
@@ -237,7 +233,7 @@ fn a_seed_with_every_starter_bag_writes() {
         bombchus: crate::settings::Bombchus::Bag,
         shuffle_nut_bag: true,
         shuffle_stick_bag: true,
-        on: carpet.setting.into_iter().map(String::from).collect(),
+        on: Words::of(carpet.setting),
         ..Default::default()
     };
     let own = Fixed::from([(carpet.hash(), carpet.item.to_string())]);

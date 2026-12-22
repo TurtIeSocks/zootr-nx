@@ -12,7 +12,7 @@ use super::{Halt, NPC, Planner, Ready, Trigger, anchor, lazy};
 use crate::cutscenes::Catalogue;
 use crate::gifts::{self, Gift, How};
 use crate::known::{Name, actor, field, flag, flow, item, scene};
-use crate::settings::REWARDS_ANYWHERE;
+use crate::settings::DungeonRewards;
 use crate::warp::{self, Pose, Side};
 use crate::{flows, gates, rsdb};
 
@@ -150,7 +150,7 @@ impl Planner<'_> {
         if gift.item.starts_with("Item_Melody_") || gift.giver.contains("Great Fairy") {
             return self.play(gift);
         }
-        let kind = (gift.setting == Some(REWARDS_ANYWHERE))
+        let kind = (gift.setting == Some(DungeonRewards::Anywhere.at()))
             .then_some("boss reward")
             .or_else(|| {
                 let of = OUT_OF_SCOPE.iter().find(|(p, _)| gift.flow.starts_with(p));

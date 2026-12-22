@@ -198,7 +198,7 @@ pub(super) mod tests {
     use super::*;
     use crate::generate::Report;
     use crate::known::item;
-    use crate::settings::{NewGame, Setting, favorites};
+    use crate::settings::{DungeonEntrances, NewGame, Setting, StoneHints, favorites};
     use scratch::Scratch;
 
     #[test]
@@ -469,7 +469,7 @@ pub(super) mod tests {
         more: &[(Setting, serde_json::Value)],
     ) -> (Report, Scratch) {
         let mut settings = favorites::randomizer();
-        settings.set(Setting::Hints, "always");
+        settings.set(Setting::Hints, StoneHints::Always);
         settings.extend(more.iter().cloned());
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let dir = scratch::dir(name);
@@ -486,7 +486,10 @@ pub(super) mod tests {
         };
         let doors = (Setting::EntranceHints, 6.into());
         let on = [
-            (Setting::ShuffleDungeonEntrances, "on".into()),
+            (
+                Setting::ShuffleDungeonEntrances,
+                DungeonEntrances::On.into(),
+            ),
             doors.clone(),
         ];
         let (report, _dir) = seeded(&romfs, "stone-doors", &on);
@@ -503,7 +506,7 @@ pub(super) mod tests {
         let the_way = [
             on[0].clone(),
             doors.clone(),
-            (Setting::HintDistribution, "the-way".into()),
+            (Setting::HintDistribution, HintDistribution::TheWay.into()),
         ];
         for (name, more) in [("stone-way-doors", &the_way[..]), ("stone-still", &[doors])] {
             let (report, _dir) = seeded(&romfs, name, more);
@@ -518,7 +521,7 @@ pub(super) mod tests {
         };
         let on = (
             Setting::ShuffleDungeonEntrances,
-            serde_json::Value::from("on"),
+            DungeonEntrances::On.into(),
         );
         let zero = [on.clone(), (Setting::EntranceHints, 0.into())];
         let (report, _a) = seeded(&romfs, "stone-unset", &[on]);
@@ -575,8 +578,11 @@ pub(super) mod tests {
             return;
         };
         let more = [
-            (Setting::HintClarity, "place".into()),
-            (Setting::HintDistribution, "everything".into()),
+            (Setting::HintClarity, HintClarity::Place.into()),
+            (
+                Setting::HintDistribution,
+                HintDistribution::Everything.into(),
+            ),
         ];
         let (report, dir) = seeded(&romfs, "stone-places", &more);
         holds_both_rules(&romfs, &report);
@@ -621,7 +627,7 @@ pub(super) mod tests {
         };
         // Barren hints wait while every stone names a step of the way.
         let more = [
-            (Setting::HintDistribution, "the-way".into()),
+            (Setting::HintDistribution, HintDistribution::TheWay.into()),
             (Setting::BarrenHints, 10.into()),
         ];
         let (report, _dir) = seeded(&romfs, "stone-way", &more);

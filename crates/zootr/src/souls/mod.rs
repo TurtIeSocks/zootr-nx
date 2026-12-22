@@ -104,14 +104,14 @@ pub fn is_soul(item: &str) -> bool {
 
 /// The souls `new_game` adds to the pool.
 pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> {
-    let on = SOULS.map(|s| new_game.on.contains(s.setting.word()).then_some(s.name));
+    let on = SOULS.map(|s| new_game.on.has(s.setting).then_some(s.name));
     on.into_iter().flatten()
 }
 
 /// The souls `new_game` doesn't shuffle: each boss is there without one.
 pub fn unshuffled(new_game: &NewGame) -> impl Iterator<Item = &'static Name> + use<> {
     let off = std::array::from_fn::<_, { SOULS.len() }, _>(|at| {
-        (!new_game.on.contains(SOULS[at].setting.word())).then_some(ACTORS[at])
+        (!new_game.on.has(SOULS[at].setting)).then_some(ACTORS[at])
     });
     off.into_iter().flatten()
 }
@@ -124,7 +124,7 @@ fn made<'a>(
 ) -> Vec<(usize, &'static Soul)> {
     let placed: Vec<&str> = items.filter(|i| is_soul(i)).collect();
     (SOULS.iter().enumerate())
-        .filter(|(_, s)| new_game.on.contains(s.setting.word()) || placed.contains(&s.name))
+        .filter(|(_, s)| new_game.on.has(s.setting) || placed.contains(&s.name))
         .map(|(at, s)| (at + 1, s))
         .collect()
 }
@@ -339,7 +339,7 @@ mod tests {
     use crate::known::is_ours;
     use crate::rules::vocab::{Beat, Item};
     use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{Settings, value_word};
+    use crate::settings::{At, Settings};
     use crate::standins::{MODEL, made_pack};
     use crate::world::Era;
 
@@ -507,11 +507,7 @@ mod tests {
             &[Setting::ShuffleGanonsSoul],
             Ability::SoulGanon.word()
         ));
-        assert!(
-            game(&[])
-                .on
-                .contains(&value_word(Setting::ShuffleBossSouls, "off"))
-        );
+        assert!(game(&[]).on.has(At::Off(Setting::ShuffleBossSouls)));
     }
 
     /// Every soul writes: a pack the seed's own stand-ins read back, its

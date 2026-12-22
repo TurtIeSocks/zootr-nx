@@ -298,9 +298,9 @@ mod tests {
             game.defaults.contains(&navi)
         };
         assert!(!early(Settings::new()));
-        for pick in ["exit-only", "open"] {
-            let forest = Settings::from([(Setting::OpenForest, pick.into())]);
-            assert!(early(forest), "{pick}");
+        for pick in [OpenForest::ExitOnly, OpenForest::Open] {
+            let forest = Settings::new().with(Setting::OpenForest, pick);
+            assert!(early(forest), "{pick:?}");
         }
         assert!(early(Settings::from([(
             Setting::ShuffleSpawns,
@@ -493,7 +493,7 @@ mod tests {
 
     #[test]
     fn keys_start_fills_the_counters_before_any_edit() {
-        let settings = Settings::from([(Setting::Keys, "start".into())]);
+        let settings = Settings::from([(Setting::Keys, DungeonKeys::Start.into())]);
         let game = NewGame::from_settings(&settings, &["A=1".into()]).unwrap();
         assert_eq!(game.keys, DungeonKeys::Start);
         assert_eq!(
@@ -503,7 +503,7 @@ mod tests {
                 &["A=1"]
             )
         );
-        let settings = Settings::from([(Setting::BossKeys, "start".into())]);
+        let settings = Settings::from([(Setting::BossKeys, BossKeys::Start.into())]);
         let game = NewGame::from_settings(&settings, &[]).unwrap();
         assert_eq!(game.boss_keys, BossKeys::Start);
         assert_eq!(
@@ -513,7 +513,7 @@ mod tests {
                 &[]
             )
         );
-        let settings = Settings::from([(Setting::FortressKeys, "start".into())]);
+        let settings = Settings::from([(Setting::FortressKeys, FortressKeys::Start.into())]);
         let game = NewGame::from_settings(&settings, &[]).unwrap();
         assert!(game.keys == DungeonKeys::Vanilla && game.fortress_keys == FortressKeys::Start);
         assert_eq!(
@@ -526,16 +526,16 @@ mod tests {
         let game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
         assert_eq!(game.keys, DungeonKeys::Vanilla);
         assert!(!game.defaults.iter().any(|d| d.contains("DungeonInfo")));
-        let rings = Settings::from([(Setting::Keys, "rings".into())]);
+        let rings = Settings::from([(Setting::Keys, DungeonKeys::Rings.into())]);
         let settings = crate::settings::favorites::randomizer_and(rings);
         let game = NewGame::from_settings(&settings, &[]).unwrap();
         assert_eq!(game.keys, DungeonKeys::Rings);
         assert!(!game.defaults.iter().any(|d| d.contains("DungeonInfo")));
-        let singles = Settings::from([(Setting::Keys, "singles".into())]);
+        let singles = Settings::from([(Setting::Keys, DungeonKeys::Singles.into())]);
         let game = NewGame::from_settings(&singles, &[]).unwrap();
         assert_eq!(game.keys, DungeonKeys::Singles);
         // A mixed seed deals copies too, so its key chests are checks.
-        let mixed = Settings::from([(Setting::Keys, "mixed".into())]);
+        let mixed = Settings::from([(Setting::Keys, DungeonKeys::Mixed.into())]);
         let game = NewGame::from_settings(&mixed, &[]).unwrap();
         assert_eq!(game.keys, DungeonKeys::Mixed);
         assert!(game.keys.copies() && game.keys.moved());
@@ -557,32 +557,32 @@ mod tests {
     #[test]
     fn adult_opens_the_door_and_the_forest_and_leaves_the_sword_to_the_pedestal() {
         let adult = Settings::from([
-            (Setting::StartingAge, "adult".into()),
+            (Setting::StartingAge, StartingAge::Adult.into()),
             (Setting::StartInventory, serde_json::json!({})),
         ]);
         let new_game = NewGame::from_settings(&adult, &[]).unwrap();
         assert_eq!(new_game.age, Era::Adult);
         assert_eq!(new_game.door, DoorOfTime::Open);
-        let opened = [DOOR_OPEN, FOREST_OPEN];
-        assert!(opened.iter().all(|id| new_game.on.contains(*id)));
+        let opened = [DoorOfTime::Open.at(), OpenForest::Open.at()];
+        assert!(opened.iter().all(|at| new_game.on.has(*at)));
         // Adult Mido's gate stays the player's own setting.
-        assert!(!new_game.on.contains(Setting::OpenForestAdult.word()));
+        assert!(!new_game.on.has(Setting::OpenForestAdult));
         // Only the start inventory gives it: the pedestal waits for a pull.
         assert!(!new_game.start.holds(Item::MasterSword));
         let closed = Settings::from([
-            (Setting::StartingAge, "adult".into()),
-            (Setting::DoorOfTime, "closed".into()),
+            (Setting::StartingAge, StartingAge::Adult.into()),
+            (Setting::DoorOfTime, DoorOfTime::Closed.into()),
         ]);
         let closed = NewGame::from_settings(&closed, &[]).unwrap();
-        assert!(closed.door == DoorOfTime::Open && closed.on.contains(DOOR_OPEN));
+        assert!(closed.door == DoorOfTime::Open && closed.on.has(DoorOfTime::Open));
         let child = NewGame::from_settings(&Settings::new(), &[]).unwrap();
         assert_eq!(child.age, Era::Child);
-        assert!(!child.on.contains(FOREST_OPEN));
+        assert!(!child.on.has(OpenForest::Open));
     }
 
     #[test]
     fn a_random_age_rolls_the_same_for_a_seed_and_both_turn_up() {
-        let random = Settings::from([(Setting::StartingAge, "random".into())]);
+        let random = Settings::from([(Setting::StartingAge, StartingAge::Random.into())]);
         let age = |seed| {
             let (settings, rolled) = super::super::roll_age(&random, seed);
             assert!(rolled);
@@ -592,14 +592,14 @@ mod tests {
         assert_eq!(ages, [Era::Child, Era::Adult].into());
         // An adult roll opens the door and the forest, and a child roll
         // leaves both as the game has them.
-        let opened = [DOOR_OPEN, FOREST_OPEN];
+        let opened = [DoorOfTime::Open.at(), OpenForest::Open.at()];
         for seed in 0..16 {
             let (settings, _) = super::super::roll_age(&random, seed);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();
             let adult = new_game.age == Era::Adult;
             assert_eq!(new_game.door == DoorOfTime::Open, adult, "seed {seed}");
             assert!(
-                opened.iter().all(|id| new_game.on.contains(*id) == adult),
+                opened.iter().all(|at| new_game.on.has(*at) == adult),
                 "seed {seed}"
             );
         }
@@ -613,32 +613,41 @@ mod tests {
         needs_names!();
         let preset = presets::fields(&[Setting::AdultDekuTree]);
         let off = NewGame::from_settings(&Settings::new(), &[]).unwrap();
-        assert!(!off.on.contains(Setting::AdultDekuTree.word()));
+        assert!(!off.on.has(Setting::AdultDekuTree));
         assert!(!preset.iter().all(|f| off.fields.contains(f)));
-        for (id, mode) in [
-            (Setting::ShuffleDungeonEntrances, "on"),
-            (Setting::ShuffleDungeonEntrances, "on-ganon"),
-            (Setting::ShuffleBossEntrances, "on"),
+        for at in [
+            DungeonEntrances::On.at(),
+            DungeonEntrances::OnGanon.at(),
+            BossEntrances::On.at(),
         ] {
-            let settings = Settings::from([(id, mode.into())]);
+            let mut settings = Settings::new();
+            settings.choose(at);
             let on = NewGame::from_settings(&settings, &[]).unwrap();
-            assert!(on.on.contains(Setting::AdultDekuTree.word()), "{id} {mode}");
-            assert!(preset.iter().all(|f| on.fields.contains(f)), "{id} {mode}");
+            assert!(on.on.has(Setting::AdultDekuTree), "{at}");
+            assert!(preset.iter().all(|f| on.fields.contains(f)), "{at}");
         }
     }
 
     #[test]
     fn fortress_keys_go_with_every_gerudo_fortress() {
-        let fortress = |keys: &str, carpenters: &str| {
-            let settings = Settings::from([
-                (Setting::FortressKeys, keys.into()),
-                (Setting::GerudoFortress, carpenters.into()),
-            ]);
+        let fortress = |keys: FortressKeys, carpenters: GerudoFortress| {
+            let settings = Settings::new()
+                .with(Setting::FortressKeys, keys)
+                .with(Setting::GerudoFortress, carpenters);
             NewGame::from_settings(&settings, &[])
         };
-        for keys in ["vanilla", "start", "singles"] {
-            for carpenters in ["normal", "fast", "freed"] {
-                assert!(fortress(keys, carpenters).is_ok(), "{keys} {carpenters}");
+        for keys in [
+            FortressKeys::Vanilla,
+            FortressKeys::Start,
+            FortressKeys::Singles,
+        ] {
+            for carpenters in [
+                GerudoFortress::Normal,
+                GerudoFortress::Fast,
+                GerudoFortress::Freed,
+            ] {
+                let made = fortress(keys, carpenters);
+                assert!(made.is_ok(), "{keys:?} {carpenters:?}");
             }
         }
     }
@@ -646,33 +655,32 @@ mod tests {
     #[test]
     fn the_gerudo_fortress_choice_moves_the_quest_only_when_freed() {
         needs_names!();
-        let with = |carpenters: &str, gifts: bool| {
-            let settings = Settings::from([
-                (Setting::GerudoFortress, carpenters.into()),
-                (Setting::NpcGifts, gifts.into()),
-            ]);
+        let with = |carpenters: GerudoFortress, gifts: bool| {
+            let settings = Settings::new()
+                .with(Setting::GerudoFortress, carpenters)
+                .with(Setting::NpcGifts, gifts);
             NewGame::from_settings(&settings, &[]).unwrap()
         };
-        let game = |carpenters: &str| with(carpenters, false);
-        let normal = game("normal");
+        let game = |carpenters| with(carpenters, false);
+        let normal = game(GerudoFortress::Normal);
         assert_eq!(normal.gerudo_fortress, GerudoFortress::Normal);
         assert!(normal.progress.is_empty() && normal.give.is_empty());
-        let fast = game("fast");
+        let fast = game(GerudoFortress::Fast);
         assert!(fast.progress.is_empty() && fast.give == unshuffled_abilities());
-        assert!(fast.on.contains(FORTRESS_FAST));
-        let freed = game("freed");
+        assert!(fast.on.has(GerudoFortress::Fast));
+        let freed = game(GerudoFortress::Freed);
         assert_eq!(
             freed.progress,
             crate::carpenters::start::progress(&freed.on)
         );
         assert!(!freed.progress.is_empty());
-        assert!(with("freed", true).progress.is_empty());
-        assert!(freed.on.contains(FORTRESS_FREED) && !freed.on.contains(FORTRESS_FAST));
+        assert!(with(GerudoFortress::Freed, true).progress.is_empty());
+        assert!(freed.on.has(GerudoFortress::Freed) && !freed.on.has(GerudoFortress::Fast));
     }
 
     #[test]
     fn fortress_keysanity_deals_copies_and_starts_with_no_keys() {
-        let settings = Settings::from([(Setting::FortressKeys, "singles".into())]);
+        let settings = Settings::from([(Setting::FortressKeys, FortressKeys::Singles.into())]);
         let game = NewGame::from_settings(&settings, &[]).unwrap();
         assert_eq!(game.fortress_keys, FortressKeys::Singles);
         assert!(game.fortress_keys.moved() && game.fortress_keys.copies());

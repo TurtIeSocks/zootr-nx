@@ -474,7 +474,7 @@ pub(super) mod tests {
     use crate::entrances::{Entrances, Spawns};
     use crate::known::{actor, map};
     use crate::rules::vocab::{Beat, Item};
-    use crate::settings::Setting;
+    use crate::settings::{At, GerudoFortress, OpenForest, Setting, StartingAge, Words};
     use crate::{gifts, scrubs};
 
     #[test]
@@ -593,10 +593,10 @@ pub(super) mod tests {
     }
 
     /// The vanilla world with `on` set, and a finder for its places.
-    pub(super) fn world(romfs: &Romfs, on: &[&str]) -> World {
+    pub(super) fn world(romfs: &Romfs, on: &[At]) -> World {
         let book = crate::rules::Book::load().unwrap();
         let new_game = crate::settings::NewGame {
-            on: on.iter().map(|s| s.to_string()).collect(),
+            on: Words::of(on.iter().copied()),
             ..Default::default()
         };
         let checks = checks::dealt(romfs, &new_game).unwrap();
@@ -622,11 +622,11 @@ pub(super) mod tests {
             let play = world.play(&crate::fill::start(&new_game), &vanilla);
             (world.places[world.start()].clone(), play.reached)
         };
-        let (start, adult) = reached((Setting::StartingAge, "adult".into()));
+        let (start, adult) = reached((Setting::StartingAge, StartingAge::Adult.into()));
         assert_eq!(start, start_of(&Spawns::default(), Era::Adult));
         assert_eq!(start.0, map::MARKET_ADULT.get());
         // Adult forces open forest, so the child start gets it too.
-        let (start, child) = reached((Setting::OpenForest, "open".into()));
+        let (start, child) = reached((Setting::OpenForest, OpenForest::Open.into()));
         assert_eq!(start, start_of(&Spawns::default(), Era::Child));
         assert!(!adult.is_empty());
         assert_eq!(adult, child);
@@ -639,7 +639,7 @@ pub(super) mod tests {
         };
         let book = crate::rules::Book::load().unwrap();
         let pedestal = crate::known::hash(crate::known::flow::DOOR_OF_TIME.get());
-        let reached = |on: &[&str], swap: Option<&str>| {
+        let reached = |on: &[At], swap: Option<&str>| {
             let new_game = crate::settings::NewGame {
                 on: on.iter().map(|s| s.to_string()).collect(),
                 ..Default::default()
@@ -658,8 +658,11 @@ pub(super) mod tests {
             }
             world.play(&crate::fill::start(&new_game), &placed).reached
         };
-        let (door, forest) = (crate::settings::DOOR_OPEN, crate::settings::FOREST_OPEN);
-        let shuffle = Setting::MasterSwordShuffle.word();
+        let (door, forest) = (
+            crate::settings::DoorOfTime::Open.at(),
+            crate::settings::OpenForest::Open.at(),
+        );
+        let shuffle = At::On(Setting::MasterSwordShuffle);
         let off = reached(&[door, forest], None);
         // Dealt its own sword, the pedestal adds itself and nothing more.
         assert_eq!(reached(&[door, forest, shuffle], None).len(), off.len() + 1);
@@ -678,9 +681,9 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let rauru = |on: &[&str]| {
+        let rauru = |on: &[At]| {
             let world = world(&romfs, on);
-            let pocket = gifts::pocket(&[crate::settings::DOOR_OPEN.to_string()].into());
+            let pocket = gifts::pocket(&Words::of([crate::settings::DoorOfTime::Open]));
             let hash = pocket.into_iter().next().unwrap();
             let at = |l: &Location| world.places[l.place].clone();
             (world.locations.iter())
@@ -688,8 +691,8 @@ pub(super) mod tests {
                 .map(at)
                 .collect::<Vec<_>>()
         };
-        let rewards = crate::settings::REWARDS_ANYWHERE;
-        let open = rauru(&[rewards, crate::settings::DOOR_OPEN]);
+        let rewards = crate::settings::DungeonRewards::Anywhere.at();
+        let open = rauru(&[rewards, crate::settings::DoorOfTime::Open.at()]);
         assert_eq!(open, [start_of(&Spawns::default(), Era::Child)]);
         let closed = rauru(&[rewards]);
         assert_eq!(closed, [(map::MARKET_ADULT.to_string(), Era::Adult)]);
@@ -702,7 +705,7 @@ pub(super) mod tests {
         };
         for age in [Era::Child, Era::Adult] {
             let new_game = crate::settings::NewGame {
-                on: [crate::settings::POCKET_ANYTHING.to_string()].into(),
+                on: Words::of([crate::settings::LinksPocket::Anything]),
                 age,
                 ..Default::default()
             };
@@ -737,14 +740,14 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let way = |on: &[&str]| {
+        let way = |on: &[At]| {
             let world = world(&romfs, on);
             let edges = adult_edges(&world, map::KOKIRI_FOREST_ADULT, map::INSIDE_THE_DEKU_TREE);
             edges
                 .iter()
                 .any(|e| e.need.met(&Have::default(), Era::Adult))
         };
-        assert!(way(&[Setting::AdultDekuTree.word()]));
+        assert!(way(&[At::On(Setting::AdultDekuTree)]));
         assert!(!way(&[]));
     }
 
@@ -757,7 +760,7 @@ pub(super) mod tests {
             return;
         };
         let basement = format!("{}#04", map::INSIDE_THE_DEKU_TREE);
-        let reaches = |on: &[&str], items: &[Item]| {
+        let reaches = |on: &[At], items: &[Item]| {
             let world = world(&romfs, on);
             let door = [Item::KokiriSword, Item::DekuShieldChest];
             let have = Have::of(&[&door[..], items].concat());
@@ -765,7 +768,7 @@ pub(super) mod tests {
         };
         assert!(!reaches(&[], &[]));
         assert!(reaches(&[], &[Item::Slingshot]));
-        assert!(reaches(&[Setting::TrickDeku3fNoRange.word()], &[]));
+        assert!(reaches(&[At::On(Setting::TrickDeku3fNoRange)], &[]));
     }
 
     /// Gohma's door asks nothing: the rooms before it are derived and her
@@ -791,7 +794,6 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        use crate::settings::{FORTRESS_FAST, FORTRESS_FREED};
         let card = crate::carpenters::CARD.get();
         let source = |world: &World, items: &[Item]| {
             let s = world.sources.iter().find(|s| s.item == card).unwrap();
@@ -800,11 +802,14 @@ pub(super) mod tests {
         let (sword, hook) = (Item::MasterSword, Item::Hookshot);
         let normal = world(&romfs, &[]);
         assert!(!source(&normal, &[sword]) && source(&normal, &[sword, hook]));
-        let fast = world(&romfs, &[FORTRESS_FAST]);
+        let fast = world(&romfs, &[GerudoFortress::Fast.at()]);
         assert!(!source(&fast, &[]) && source(&fast, &[sword]));
-        assert!(source(&world(&romfs, &[FORTRESS_FREED]), &[]));
+        assert!(source(&world(&romfs, &[GerudoFortress::Freed.at()]), &[]));
         // Shuffled with nobody left to free, only the pool holds it.
-        let pooled = world(&romfs, &[FORTRESS_FREED, Setting::NpcGifts.word()]);
+        let pooled = world(
+            &romfs,
+            &[GerudoFortress::Freed.at(), At::On(Setting::NpcGifts)],
+        );
         assert!(pooled.sources.iter().all(|s| s.item != card));
     }
 
@@ -814,9 +819,9 @@ pub(super) mod tests {
             return;
         };
 
-        let on = [Setting::MetZelda, Setting::NpcGifts, Setting::Songs].map(|s| s.word());
+        let on = [Setting::MetZelda, Setting::NpcGifts, Setting::Songs].map(At::On);
         let met = world(&romfs, &on);
-        let pocket = gifts::pocket(&on.map(str::to_owned).into());
+        let pocket = gifts::pocket(&Words::of(on));
         assert_eq!(pocket.len(), 3);
         for hash in pocket {
             let at: Vec<_> = (met.locations.iter())
@@ -846,7 +851,7 @@ pub(super) mod tests {
         assert!(talon(&met));
         assert!(!talon(&world(
             &romfs,
-            &[Setting::NpcGifts.word(), Setting::Songs.word()]
+            &[At::On(Setting::NpcGifts), At::On(Setting::Songs)]
         )));
     }
 }

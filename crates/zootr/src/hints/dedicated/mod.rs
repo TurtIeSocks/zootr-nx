@@ -9,7 +9,7 @@ use crate::foreign::{Foreign, Owner};
 use crate::generate::Spot;
 use crate::known::{Name, flow};
 use crate::progressive::{LINES, Level, Lines};
-use crate::settings::Setting;
+use crate::settings::{Setting, Words};
 
 /// The diary whose page describes the gravekeeper's keepsake.
 const DIARY: &Name = flow::DIARY_HYLIA_DAMPE_ADULT;
@@ -88,7 +88,7 @@ pub struct Dedicated {
 /// label. A hint whose answer isn't in this seed says nothing.
 pub fn dedicated(
     spots: &[Spot],
-    on: &BTreeSet<String>,
+    on: &Words,
     given: Option<&[Hint]>,
     foreign: &[Foreign],
     progressive: Lines,
@@ -96,7 +96,7 @@ pub fn dedicated(
     let answer = |spec, line| answer(spots, given, foreign, progressive, spec, line);
     SPECS
         .iter()
-        .filter(|s| on.contains(s.id.word()))
+        .filter(|s| on.has(s.id))
         .flat_map(|s| s.lines.iter().filter_map(move |l| answer(s, l)))
         .collect()
 }
@@ -200,7 +200,7 @@ mod tests {
     }
 
     /// [`super::dedicated`] for a seed of our own, with no copies.
-    pub(super) fn dedicated(spots: &[Spot], on: &BTreeSet<String>) -> Vec<Dedicated> {
+    pub(super) fn dedicated(spots: &[Spot], on: &Words) -> Vec<Dedicated> {
         super::dedicated(spots, on, None, &[], Lines::default())
     }
     use crate::gifts;
@@ -214,14 +214,14 @@ mod tests {
             item: item::HOOKSHOT.to_string(),
             ..Default::default()
         }];
-        let on = BTreeSet::from([Setting::DampesDiary.word().to_owned()]);
+        let on = Words::of([Setting::DampesDiary]);
         (spots.clone(), dedicated(&spots, &on))
     }
 
     #[test]
     fn a_where_hint_skips_a_copy_the_opening_gives() {
         let (mut spots, _) = diary();
-        let on = BTreeSet::from([Setting::DampesDiary.word().to_owned()]);
+        let on = Words::of([Setting::DampesDiary]);
         spots[0].given = true;
         assert!(dedicated(&spots, &on).is_empty(), "Link holds the only one");
         spots.push(Spot {
@@ -237,7 +237,7 @@ mod tests {
     fn a_where_hint_names_a_climbed_line_by_its_label() {
         needs_names!();
         let (spots, _) = diary();
-        let on = BTreeSet::from([Setting::DampesDiary.word().to_owned()]);
+        let on = Words::of([Setting::DampesDiary]);
         let climbing = super::dedicated(&spots, &on, None, &[], Lines::climbing());
         let named = climbing[0].named.as_deref();
         assert_eq!(named, Some("Progressive Hookshot"));
@@ -290,18 +290,15 @@ mod tests {
     }
 
     /// Every token hint's setting id.
-    pub(super) fn token_settings() -> BTreeSet<String> {
-        [
+    pub(super) fn token_settings() -> Words {
+        Words::of([
             Setting::TenTokenHint,
             Setting::TwentyTokenHint,
             Setting::ThirtyTokenHint,
             Setting::FortyTokenHint,
             Setting::FiftyTokenHint,
             Setting::HundredTokenHint,
-        ]
-        .into_iter()
-        .map(|s| s.to_string())
-        .collect()
+        ])
     }
 
     #[test]
@@ -317,13 +314,13 @@ mod tests {
         assert_eq!(answered[0].hash, Some(7));
         assert_eq!(named(&answered), BTreeSet::from([item::HOOKSHOT.get()]));
         // Off, it says nothing.
-        assert!(dedicated(&spots, &BTreeSet::new()).is_empty());
+        assert!(dedicated(&spots, &Words::default()).is_empty());
         // And with the Hookshot out of the pool, its setting says nothing.
         let none = Spot {
             item: item::HAMMER.to_string(),
             ..spots[0].clone()
         };
-        let on = BTreeSet::from([Setting::DampesDiary.word().to_owned()]);
+        let on = Words::of([Setting::DampesDiary]);
         assert!(dedicated(&[none], &on).is_empty());
     }
 
@@ -332,7 +329,7 @@ mod tests {
         let spots = tokens();
         let answered = dedicated(&spots, &token_settings());
         assert_eq!(answered.len(), 6);
-        for spec in (SPECS.iter()).filter(|s| token_settings().contains(s.id.word())) {
+        for spec in (SPECS.iter()).filter(|s| token_settings().has(s.id)) {
             let hint = answered.iter().find(|h| h.spec.id == spec.id).unwrap();
             let giver = match spec.lines[0].names {
                 Names::What(giver) => giver,
@@ -343,7 +340,7 @@ mod tests {
             assert_eq!(hint.hash, Some(want.hash), "{}", spec.id);
         }
         // Off, none of them speak.
-        assert!(dedicated(&spots, &BTreeSet::new()).is_empty());
+        assert!(dedicated(&spots, &Words::default()).is_empty());
         // A reward out of this seed's shuffle leaves its hint silent.
         let one = dedicated(&spots[..2], &token_settings());
         assert_eq!(one.len(), 2);
@@ -377,7 +374,7 @@ mod tests {
     #[test]
     fn the_mask_shop_hint_names_each_theater_reward_in_the_seed() {
         let spots = theater();
-        let on = BTreeSet::from([Setting::MaskShopHint.word().to_owned()]);
+        let on = Words::of([Setting::MaskShopHint]);
         let items = |spots: &[Spot]| {
             (dedicated(spots, &on).into_iter())
                 .map(|h| h.item)
@@ -387,7 +384,7 @@ mod tests {
         // With one reward out of the shuffle, the sign names the other.
         assert_eq!(items(&spots[1..]), [item::HAMMER.get()]);
         assert!(items(&[]).is_empty());
-        assert!(dedicated(&spots, &BTreeSet::new()).is_empty());
+        assert!(dedicated(&spots, &Words::default()).is_empty());
     }
 
     /// A seed with the Sun's Song in the Fire Temple.
@@ -405,7 +402,7 @@ mod tests {
     #[test]
     fn the_stone_bird_names_where_this_seeds_suns_song_is_at_every_hour() {
         needs_names!();
-        let on = BTreeSet::from([Setting::StoneBirdHint.word().to_owned()]);
+        let on = Words::of([Setting::StoneBirdHint]);
         let answered = dedicated(&sun(), &on);
         assert_eq!(answered.len(), 8);
         for hint in &answered {
@@ -417,7 +414,7 @@ mod tests {
         assert_eq!(named(&answered), song);
         // Off, or with the song out of this seed, the bird only tells the
         // hour.
-        assert!(dedicated(&sun(), &BTreeSet::new()).is_empty());
+        assert!(dedicated(&sun(), &Words::default()).is_empty());
         assert!(dedicated(&[], &on).is_empty());
     }
 
@@ -430,7 +427,7 @@ mod tests {
     fn the_altar_hint_names_where_each_medallion_is() {
         needs_names!();
         let spots = medals();
-        let on = BTreeSet::from([Setting::AltarHint.word().to_owned()]);
+        let on = Words::of([Setting::AltarHint]);
         let answered = dedicated(&spots, &on);
         assert_eq!(answered.len(), altar().lines.len());
         for line in altar().lines {
@@ -453,7 +450,7 @@ mod tests {
         assert_eq!(named(&answered).len(), 5);
         // Off, the legend says nothing, and neither does a seed with no
         // medallions in its pool.
-        assert!(dedicated(&spots, &BTreeSet::new()).is_empty());
+        assert!(dedicated(&spots, &Words::default()).is_empty());
         assert!(dedicated(&tokens(), &on).is_empty());
     }
 
@@ -495,15 +492,12 @@ mod tests {
     }
 
     /// Every reveal hint's setting id.
-    pub(super) fn reveal_settings() -> BTreeSet<String> {
-        [
+    pub(super) fn reveal_settings() -> Words {
+        Words::of([
             Setting::ZeldaLightArrowsHint,
             Setting::GanondorfHint,
             Setting::OcarinaOfTimeHint,
-        ]
-        .into_iter()
-        .map(|s| s.to_string())
-        .collect()
+        ])
     }
 
     /// The spec a setting belongs to.
@@ -530,7 +524,7 @@ mod tests {
             .count();
         assert_eq!(arrows, 2);
         // Off, none of them speak, and neither does a seed holding neither.
-        assert!(dedicated(&spots, &BTreeSet::new()).is_empty());
+        assert!(dedicated(&spots, &Words::default()).is_empty());
         let none = Spot {
             item: item::HAMMER.to_string(),
             ..spots[0].clone()
@@ -555,7 +549,7 @@ mod tests {
             item: item::OCARINA_FAIRY.to_string(),
             ..Default::default()
         }];
-        let on = BTreeSet::from([Setting::OcarinaOfTimeHint.word().to_string()]);
+        let on = Words::of([Setting::OcarinaOfTimeHint]);
         let answered = dedicated(&spots, &on);
         assert_eq!(answered.len(), 1, "the ocarina line's first level answers");
         assert_eq!(answered[0].item, item::OCARINA_FAIRY.get());
@@ -617,11 +611,8 @@ mod tests {
         ]
     }
 
-    pub(super) fn sword_settings() -> BTreeSet<String> {
-        [Setting::MidoHint, Setting::BiggoronHint]
-            .into_iter()
-            .map(|s| s.to_string())
-            .collect()
+    pub(super) fn sword_settings() -> Words {
+        Words::of([Setting::MidoHint, Setting::BiggoronHint])
     }
 
     #[test]
@@ -641,10 +632,7 @@ mod tests {
             area: flag::KOKIRI_FOREST.to_string(),
             ..spots[0].clone()
         };
-        let still = dedicated(
-            &[home],
-            &BTreeSet::from([Setting::MidoHint.word().to_owned()]),
-        );
+        let still = dedicated(&[home], &Words::of([Setting::MidoHint]));
         assert_eq!(still.len(), 1);
         assert_eq!(still[0].area(), flag::KOKIRI_FOREST.get());
     }
@@ -664,7 +652,7 @@ mod tests {
             area: flag::DEATH_MOUNTAIN_TRAIL.to_string(),
             ..spots[1].clone()
         };
-        let on = BTreeSet::from([Setting::BiggoronHint.word().to_owned()]);
+        let on = Words::of([Setting::BiggoronHint]);
         assert!(dedicated(&[home], &on).is_empty());
     }
 
@@ -682,7 +670,7 @@ mod tests {
     #[test]
     fn an_archipelago_seed_names_where_its_item_waits_in_any_world() {
         let (spots, _) = diary();
-        let on = BTreeSet::from([Setting::DampesDiary.word().to_owned()]);
+        let on = Words::of([Setting::DampesDiary]);
         let words = Place::Words("Fake Pot 3 (Zelda)".into());
         let theirs = super::dedicated(
             &spots,
@@ -711,7 +699,7 @@ mod tests {
     #[test]
     fn a_given_answer_at_the_lines_own_check_says_nothing() {
         let spots = swords();
-        let on = BTreeSet::from([Setting::BiggoronHint.word().to_owned()]);
+        let on = Words::of([Setting::BiggoronHint]);
         let home = Spot {
             holder: "Biggoron".to_string(),
             ..spots[1].clone()

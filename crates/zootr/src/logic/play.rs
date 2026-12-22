@@ -268,7 +268,7 @@ mod tests {
     use crate::checks;
     use crate::known::map;
     use crate::rules::vocab::{Beat, Deed, Event, Item};
-    use crate::settings::Setting;
+    use crate::settings::{At, Setting};
 
     #[test]
     fn a_room_flag_is_held_once_its_room_is_reached() {
@@ -489,7 +489,7 @@ mod tests {
         let mut have = crate::fill::everything(&crate::fill::start(&new_game), pool);
         have.items.remove(requiem);
         // The archery is a gift, dealt only with the gifts shuffled.
-        let gifts = super::super::tests::world(&romfs, &[Setting::NpcGifts.word()]);
+        let gifts = super::super::tests::world(&romfs, &[At::On(Setting::NpcGifts)]);
         let opens = |have: &Have| {
             let kept = |s: &Source| s.item != card && s.item != requiem;
             let from = [world.start()];
@@ -533,7 +533,7 @@ mod tests {
         have.items.remove(card);
         // With songs off, Sheik teaches it at the Colossus itself.
         have.add(requiem);
-        let gets = |on: &[&str]| {
+        let gets = |on: &[At]| {
             let world = super::super::tests::world(&romfs, on);
             let kept = |s: &Source| s.item != card;
             let from = [world.start()];
@@ -545,7 +545,7 @@ mod tests {
             })
         };
         assert!(!gets(&[]), "only from the fortress's side");
-        assert!(gets(&[Setting::TrickReverseMirageDesert.word()]));
+        assert!(gets(&[At::On(Setting::TrickReverseMirageDesert)]));
     }
 
     /// Blue Fire Arrows: with every bottle gone, ice arrows thaw King Zora
@@ -623,7 +623,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let world = super::super::tests::world(&romfs, &[Setting::BossRushChests.word()]);
+        let world = super::super::tests::world(&romfs, &[At::On(Setting::BossRushChests)]);
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);

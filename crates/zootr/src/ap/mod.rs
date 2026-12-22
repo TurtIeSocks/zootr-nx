@@ -11,7 +11,8 @@ use ounce_formats::Romfs;
 use crate::prices::{Part, Seller};
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
 use crate::settings::{
-    Choice, Forced, Id, Kind, Place, Setting, SettingDef, Settings, Skip, place, schema, value_word,
+    At, Bridge, Choice, DungeonKeys, Enemies, FortressKeys, GanonsBossKey, Id, Kind, OpenForest,
+    Pick, Place, Setting, SettingDef, Settings, ShopSlots, Skip, StartingAge, Words, place, schema,
 };
 
 pub mod bench;
@@ -454,8 +455,8 @@ fn on_in_ap(def: &SettingDef) -> bool {
 /// Whether the world offers `option` of choice `id`, as the app marks it:
 /// a held one waits for its stage.
 pub fn archipelago_option(id: Setting, option: &str) -> Archipelago {
-    let held = HELD.iter().find(|h| (h.0, h.1) == (id, option));
-    held.map_or(Offered, |h| Later(h.3))
+    let held = HELD.iter().find(|h| h.0.is(id, option));
+    held.map_or(Offered, |h| Later(h.2))
 }
 
 /// Exposed options that change the checks or the pool together, beyond
@@ -501,27 +502,24 @@ pub const JOINT: &[&[Setting]] = &[
     &[Setting::DungeonRewards, Setting::LinksPocket],
 ];
 
-/// Choice options the world leaves out, each as setting id, option, a
+/// Choice options the world leaves out, each as its pick, a
 /// sentence of the setting's description that offers it, and the stage it
 /// waits for. Dungeon keys leave out Mixed only: one setting value can't
 /// carry a roll per dungeon.
-const HELD: &[(Setting, &str, &str, &str)] = &[
+const HELD: &[(Pick, &str, &str)] = &[
     // The world's rules can't read a seed's draw yet.
     (
-        Setting::Enemies,
-        "shuffled",
+        Enemies::Shuffled.pick(),
         " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
         ENEMY_SHUFFLE,
     ),
     (
-        Setting::RainbowBridge,
-        "custom",
+        Bridge::Custom.pick(),
         ". With Custom, the bridge waits on a goal of your own",
         CUSTOM_GOALS,
     ),
     (
-        Setting::GanonsBossKey,
-        "custom",
+        GanonsBossKey::Custom.pick(),
         ". With Custom, the key waits on a goal of your own",
         CUSTOM_GOALS,
     ),
@@ -529,49 +527,50 @@ const HELD: &[(Setting, &str, &str, &str)] = &[
 
 /// Picks the app hides that the world offers: no enemies for the bench's
 /// rooms, as Quiet Enemies was.
-const SHOWN: &[(Setting, &str)] = &[(Setting::Enemies, "none")];
+const SHOWN: &[Pick] = &[Enemies::None.pick()];
 
-/// Choice options the world offers but rolls itself, each as setting id,
-/// option and the options it rolls among. The Python world picks one with
+/// Choice options the world offers but rolls itself, each as its pick
+/// and the options it rolls among. The Python world picks one with
 /// AP's random before anything reads the settings, and the seed file
 /// carries the pick, so AP's fill and `ap open` deal the same. The export
 /// builds no seed for a rolled option: no rule or row ever reads it.
-pub const ROLLED: &[(Setting, &str, &[&str])] = &[
-    (Setting::FortressKeys, "mixed", &["rings", "singles"]),
+pub const ROLLED: &[(Pick, &[&str])] = &[
+    (
+        FortressKeys::Mixed.pick(),
+        &[FortressKeys::Rings.word(), FortressKeys::Singles.word()],
+    ),
     // An adult roll opens the door and the forest, a child roll nothing,
     // as `settings::roll_age` does.
-    (Setting::StartingAge, "random", &["child", "adult"]),
+    (
+        StartingAge::Random.pick(),
+        &[StartingAge::Child.word(), StartingAge::Adult.word()],
+    ),
     // A goal's Random rolls among the set goals, as `GoalPreset::text` does.
-    (Setting::RainbowBridge, "random", GOALS),
-    (Setting::GanonsBossKey, "random", GOALS),
+    (Bridge::Random.pick(), GOALS),
+    (GanonsBossKey::Random.pick(), GOALS),
 ];
 
 /// What a pick forces in the world beyond what it forces in ours, as
-/// `(id, option, toggles)`. A token goal turns Gold Skulltulas on: an
+/// `(pick, toggles)`. A token goal turns Gold Skulltulas on: an
 /// unshuffled check is no AP location, so its vanilla token never counts
 /// there. Our seeds count them, and the app's pick forces nothing. An
 /// adult start opens the forest, which the world's one Open Forest does
 /// for both ages ([`FOLLOWS`]): ours leaves adult Mido to his own preset.
-const AP_FORCES: &[(Setting, &str, &[Setting])] = &[
-    (Setting::StartingAge, "adult", &[Setting::OpenForestAdult]),
+const AP_FORCES: &[(Pick, &[Setting])] = &[
+    (StartingAge::Adult.pick(), &[Setting::OpenForestAdult]),
+    (Bridge::SkulltulaHunt.pick(), &[Setting::GoldSkulltulas]),
     (
-        Setting::RainbowBridge,
-        "skulltula-hunt",
-        &[Setting::GoldSkulltulas],
-    ),
-    (
-        Setting::GanonsBossKey,
-        "skulltula-hunt",
+        GanonsBossKey::SkulltulaHunt.pick(),
         &[Setting::GoldSkulltulas],
     ),
 ];
 
 /// What option `option` of choice `id` forces in the world: ours, then
 /// [`AP_FORCES`].
-pub(crate) fn ap_forces(id: Setting, option: &str, ours: &[Forced]) -> Vec<Forced> {
-    let more = AP_FORCES.iter().filter(|f| (f.0, f.1) == (id, option));
+pub(crate) fn ap_forces(id: Setting, option: &str, ours: &[At]) -> Vec<At> {
+    let more = AP_FORCES.iter().filter(|f| f.0.is(id, option));
     (ours.iter().copied())
-        .chain(more.flat_map(|f| f.2.iter().copied().map(Forced::On)))
+        .chain(more.flat_map(|f| f.1.iter().copied().map(At::On)))
         .collect()
 }
 
@@ -579,47 +578,54 @@ pub(crate) fn ap_forces(id: Setting, option: &str, ours: &[Forced]) -> Vec<Force
 /// world's `forced()` writes them in.
 pub(crate) fn ap_forced(settings: &Settings) -> Settings {
     let mut out = settings.clone();
-    for (id, option, toggles) in AP_FORCES {
-        if settings.get(*id).and_then(|v| v.as_str()) == Some(option) {
+    for (pick, toggles) in AP_FORCES {
+        if pick.picked(settings) {
             out.extend(toggles.iter().map(|&t| (t, true.into())));
         }
     }
     out
 }
 
-/// The set goals a gate's Random rolls among.
+/// The set goals a gate's Random rolls among: both gates spell them alike.
 const GOALS: &[&str] = &[
-    "six-medallions",
-    "stones-and-medallions",
-    "every-boss",
-    "skulltula-hunt",
+    Bridge::SixMedallions.word(),
+    Bridge::StonesAndMedallions.word(),
+    Bridge::EveryBoss.word(),
+    Bridge::SkulltulaHunt.word(),
 ];
 
 /// Choice options the world rolls part by part, each part a word of its
-/// own ([`Id::Part`]) that the seed file carries: `(id, option,
-/// parts, among)`. Under `option` the world rolls each of the `parts` among
+/// own ([`Id::Part`]) that the seed file carries: `(pick,
+/// parts, among)`. Under `pick` the world rolls each of the `parts` among
 /// `among`; under any other it writes the first, which the export's base
 /// holds too, so a rule over a part reads the same either way.
-pub const SPLIT: &[(Setting, &str, usize, &[&str])] = &[
+pub const SPLIT: &[(Pick, usize, &[&str])] = &[
     // Each dungeon's small keys come as one ring or one at a time.
     (
-        Setting::Keys,
-        "mixed",
+        DungeonKeys::Mixed.pick(),
         crate::keys::DUNGEONS.len(),
-        &["singles", "rings"],
+        &[DungeonKeys::Singles.word(), DungeonKeys::Rings.word()],
     ),
     // Each shop sells 1 to 8 checks.
     (
-        Setting::ShopSlots,
-        "random",
+        ShopSlots::Random.pick(),
         crate::shops::SHOPS.len(),
-        &["4", "1", "2", "3", "5", "6", "7", "8"],
+        &[
+            ShopSlots::Four.word(),
+            ShopSlots::One.word(),
+            ShopSlots::Two.word(),
+            ShopSlots::Three.word(),
+            ShopSlots::Five.word(),
+            ShopSlots::Six.word(),
+            ShopSlots::Seven.word(),
+            ShopSlots::Eight.word(),
+        ],
     ),
 ];
 
 /// The option of choice `id` that rolls its part `n` ([`SPLIT`]).
 pub(crate) fn split_at(id: Setting, n: usize) -> Option<&'static str> {
-    let (_, option, parts, _) = SPLIT.iter().find(|s| s.0 == id)?;
+    let (Pick(_, option), parts, _) = SPLIT.iter().find(|s| s.0.0 == id)?;
     (1..=*parts).contains(&n).then_some(*option)
 }
 
@@ -639,26 +645,25 @@ pub fn option_name(option: &str) -> String {
 
 /// The options `option` of choice `id` rolls among, if the world rolls it.
 pub fn rolls(id: Setting, option: &str) -> Option<&'static [&'static str]> {
-    let rolled = ROLLED.iter().find(|r| (r.0, r.1) == (id, option));
-    rolled.map(|r| r.2)
+    let rolled = ROLLED.iter().find(|r| r.0.is(id, option));
+    rolled.map(|r| r.1)
 }
 
 /// The first setting of `settings` still at an option the world rolls,
 /// as `id=option`: a seed file carries the roll, never the option.
 pub fn unrolled(settings: &Settings) -> Option<String> {
-    let at = |id: Setting, option: &str| settings.get(id).and_then(|v| v.as_str()) == Some(option);
-    let rolled = ROLLED.iter().find(|r| at(r.0, r.1)).map(|r| (r.0, r.1));
+    let rolled = ROLLED.iter().map(|r| r.0).find(|p| p.picked(settings));
     // A split's option stays, its parts carry the roll: every one of them.
-    let split = SPLIT.iter().find(|(id, option, parts, _)| {
-        at(*id, option) && (1..=*parts).any(|n| !settings.has(Id::Part(*id, n)))
+    let split = SPLIT.iter().find(|(pick, parts, _)| {
+        pick.picked(settings) && (1..=*parts).any(|n| !settings.has(Id::Part(pick.0, n)))
     });
-    let (id, option) = rolled.or(split.map(|s| (s.0, s.1)))?;
-    Some(value_word(id, option))
+    let pick = rolled.or(split.map(|s| s.0))?;
+    Some(At::Pick(pick).to_string())
 }
 
 /// Whether the world offers `option` of choice `id`.
 fn offers(id: Setting, option: &str) -> bool {
-    !HELD.iter().any(|h| (h.0, h.1) == (id, option))
+    !HELD.iter().any(|h| h.0.is(id, option))
 }
 
 /// The picks of choice `id` the world offers: its options and the hidden
@@ -672,30 +677,29 @@ fn offered(id: Setting, kind: &Kind) -> impl Iterator<Item = &Choice> {
     };
     let shown = hidden
         .iter()
-        .filter(move |o| SHOWN.contains(&(id, o.id.as_str())));
+        .filter(move |o| SHOWN.iter().any(|p| p.is(id, &o.id)));
     (options.iter().chain(shown)).filter(move |o| offers(id, &o.id))
 }
 
 /// Presets the world leaves out that follow a choice it offers, as
-/// `(preset, choice, option)`: on when the choice is at the option, in a
+/// `(preset, pick)`: on when the choice is at the pick, in a
 /// seed's settings and in the export's rules, which name the option's word
 /// for theirs.
-pub const FOLLOWS: &[(Setting, Setting, &str)] =
-    &[(Setting::OpenForestAdult, Setting::OpenForest, "open")];
+pub const FOLLOWS: &[(Setting, Pick)] = &[(Setting::OpenForestAdult, OpenForest::Open.pick())];
 
 /// Setting word `word` as the world reads it: a [`FOLLOWS`] preset on as
 /// its choice's option. Its off has no one word there: any other option.
 pub(crate) fn followed(word: &str) -> String {
-    let on = |preset: Setting| word == preset.word() || word == value_word(preset, "on");
+    let on = |preset: Setting| Words::of([preset]).contains(word);
     match FOLLOWS.iter().find(|f| on(f.0)) {
-        Some((_, id, option)) => value_word(*id, option),
+        Some((_, pick)) => At::Pick(*pick).to_string(),
         None => word.to_owned(),
     }
 }
 
 /// `settings` with each [`FOLLOWS`] preset on or off as its choice says.
 pub(crate) fn follow(settings: &mut Settings) {
-    for (preset, id, option) in FOLLOWS {
+    for (preset, Pick(id, option)) in FOLLOWS {
         if let Some(on) = settings.get(*id).map(|v| v == option) {
             settings.set(*preset, on);
         }
@@ -705,9 +709,9 @@ pub(crate) fn follow(settings: &mut Settings) {
 /// Setting `id`'s description, less what offers options the world leaves
 /// out, with what each preset that follows it does.
 fn described(id: Setting, description: &str) -> String {
-    let held = HELD.iter().filter(|h| h.0 == id);
-    let mut out = held.fold(description.to_owned(), |d, h| d.replace(h.2, ""));
-    for (preset, ..) in FOLLOWS.iter().filter(|f| f.1 == id) {
+    let held = HELD.iter().filter(|h| h.0.0 == id);
+    let mut out = held.fold(description.to_owned(), |d, h| d.replace(h.1, ""));
+    for (preset, _) in FOLLOWS.iter().filter(|f| f.1.0 == id) {
         let what = crate::presets::PRESETS.iter().find(|p| p.name == *preset);
         out.extend(what.map(|p| format!(". {}", p.what)));
     }
@@ -746,7 +750,9 @@ fn kept_ids(dir: &Path) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::{HELD, ROLLED, data_dir, described, kept_ids, offers, rolls, unrolled};
-    use crate::settings::{Id, Setting};
+    use crate::settings::{
+        At, DungeonKeys, FortressKeys, Id, OpenForest, Pick, Setting, Settings, StartingAge, Words,
+    };
 
     #[test]
     fn a_folder_without_ids_carries_on_from_the_world_s() {
@@ -763,11 +769,9 @@ mod tests {
     #[test]
     fn the_adult_forest_follows_open_forest() {
         use crate::presets::PRESETS;
-        use crate::settings::FOREST_OPEN;
-        let adult = Setting::OpenForestAdult.word();
-        let on = format!("{adult}=on");
-        for word in [adult, &on] {
-            assert_eq!(super::followed(word), FOREST_OPEN);
+        let words = Words::of([Setting::OpenForestAdult]);
+        for word in words.iter() {
+            assert_eq!(super::followed(word), OpenForest::Open.at().word());
         }
         assert_eq!(
             super::followed("open-forest-adultfake"),
@@ -775,7 +779,7 @@ mod tests {
         );
         assert_eq!(super::followed("kakariko-gate"), "kakariko-gate");
         let open = super::seed::open();
-        assert!(open.contains(adult) && open.contains(&on));
+        assert!(words.is_subset(&open));
         let defs = crate::settings::schema();
         let forest = defs.iter().find(|d| d.id == Setting::OpenForest).unwrap();
         let adult = PRESETS.iter().find(|p| p.name == Setting::OpenForestAdult);
@@ -788,7 +792,7 @@ mod tests {
     #[test]
     fn a_held_option_leaves_the_worlds_description() {
         let defs = crate::settings::schema();
-        for (id, option, sentence, _) in HELD {
+        for (Pick(id, option), sentence, _) in HELD {
             let def = defs.iter().find(|d| d.id == *id).unwrap();
             assert!(def.description.contains(sentence), "{id}");
             assert!(
@@ -803,7 +807,7 @@ mod tests {
     #[test]
     fn a_rolled_option_rolls_among_options_the_world_deals() {
         let defs = crate::settings::schema();
-        for (id, option, among) in ROLLED {
+        for (Pick(id, option), among) in ROLLED {
             let def = defs.iter().find(|d| d.id == *id).unwrap();
             let crate::settings::Kind::Choice { options, .. } = &def.kind else {
                 panic!("{id} isn't a choice");
@@ -824,23 +828,23 @@ mod tests {
 
     #[test]
     fn a_seed_file_still_at_a_rolled_option_is_named() {
-        let at = |v: &str| crate::settings::Settings::from([(Setting::FortressKeys, v.into())]);
-        assert_eq!(
-            unrolled(&at("mixed")).as_deref(),
-            Some("fortress-keys=mixed")
-        );
-        assert_eq!(unrolled(&at("rings")), None);
-        let age = |v: &str| crate::settings::Settings::from([(Setting::StartingAge, v.into())]);
-        assert_eq!(
-            unrolled(&age("random")).as_deref(),
-            Some("starting-age=random")
-        );
-        assert_eq!(unrolled(&age("adult")), None);
+        let at = |at: At| {
+            let mut settings = Settings::new();
+            settings.choose(at);
+            unrolled(&settings)
+        };
+        let named = |at: At| Some(at.to_string());
+        for rolled in [FortressKeys::Mixed.at(), StartingAge::Random.at()] {
+            assert_eq!(at(rolled), named(rolled));
+        }
+        for dealt in [FortressKeys::Rings.at(), StartingAge::Adult.at()] {
+            assert_eq!(at(dealt), None);
+        }
         // A split option stays, so a file names it only missing a part.
-        let mut keys = crate::settings::Settings::from([(Setting::Keys, "mixed".into())]);
-        assert_eq!(unrolled(&keys).as_deref(), Some("keys=mixed"));
+        let mut keys = Settings::new().with(Setting::Keys, DungeonKeys::Mixed);
+        assert_eq!(unrolled(&keys), named(DungeonKeys::Mixed.at()));
         for n in 1..=crate::keys::DUNGEONS.len() {
-            keys.set(Id::Part(Setting::Keys, n), "rings");
+            keys.set(Id::Part(Setting::Keys, n), DungeonKeys::Rings);
         }
         assert_eq!(unrolled(&keys), None);
     }

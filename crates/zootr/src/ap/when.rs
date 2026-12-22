@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 
 use super::rule::{all, any};
+use crate::settings::words::OFF;
 use crate::settings::{Id, Settings, value_word};
 
 /// One option the rows depend on, with every value it can take.
@@ -285,7 +286,7 @@ fn conjunction(domains: &[&Domain], cube: &Cube) -> Value {
 pub fn word(id: Id, value: &Value) -> String {
     match value {
         Value::Bool(true) => id.to_string(),
-        Value::Bool(false) => value_word(id, "off"),
+        Value::Bool(false) => value_word(id, OFF),
         Value::String(option) => value_word(id, option),
         other => format!("{id}={other}"),
     }
@@ -302,8 +303,8 @@ pub fn holds(rule: &Value, settings: &Settings) -> bool {
             let (id, value) = w.split_once('=').unwrap_or((w, ""));
             match Id::from_word(id).and_then(|id| settings.get(id)) {
                 Some(Value::Bool(on)) => match value {
-                    "" | "on" => *on,
-                    _ => !*on,
+                    OFF => !*on,
+                    _ => *on,
                 },
                 Some(Value::String(s)) => s == value,
                 _ => false,

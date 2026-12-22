@@ -1,7 +1,7 @@
 //! The choices of what a seed is won by, and what opens the way there: its
 //! goals, the bridge, Ganon's boss key and the trials.
 
-use clap::ValueEnum;
+use super::picks;
 
 /// A goal a gate can wait on, shared by the bridge and Ganon's Boss Key:
 /// four set goals, the setting's own text, or one of the four rolled.
@@ -59,45 +59,38 @@ impl GoalPreset {
     }
 }
 
-/// How Link wins.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum WinCondition {
-    /// By beating Ganon, as in the game
-    #[default]
-    DefeatGanon,
-    /// By holding enough Triforce pieces
-    TriforceHunt,
-}
-
-impl WinCondition {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::DefeatGanon => "Defeat Ganon",
-            Self::TriforceHunt => "Triforce Hunt",
-        }
+picks! {
+    /// How Link wins.
+    WinCondition for Setting::WinCondition {
+        /// By beating Ganon, as in the game
+        #[default]
+        DefeatGanon = "defeat-ganon": "Defeat Ganon";
+        /// By holding enough Triforce pieces
+        TriforceHunt = "triforce-hunt": "Triforce Hunt";
     }
 }
 
-/// What raises the rainbow bridge to Ganon's Castle.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum Bridge {
-    /// Once Zelda gives the Light Arrows, as in the game
-    #[default]
-    Vanilla,
-    /// Up from the start
-    Open,
-    /// Once Link holds all six medallions
-    SixMedallions,
-    /// Once Link holds the three stones and the six medallions
-    StonesAndMedallions,
-    /// Once Link has beaten the eight dungeon bosses
-    EveryBoss,
-    /// Once Link holds 50 Gold Skulltula tokens
-    SkulltulaHunt,
-    /// Once the `bridge-goal` setting's goal holds
-    Custom,
-    /// One of the four goals above, rolled from the seed
-    Random,
+picks! {
+    /// What raises the rainbow bridge to Ganon's Castle.
+    Bridge for Setting::RainbowBridge {
+        /// Once Zelda gives the Light Arrows, as in the game
+        #[default]
+        Vanilla = "vanilla": "Vanilla";
+        /// Up from the start
+        Open = "open": "Open";
+        /// Once Link holds all six medallions
+        SixMedallions = "six-medallions": GoalPreset::SixMedallions.label();
+        /// Once Link holds the three stones and the six medallions
+        StonesAndMedallions = "stones-and-medallions": GoalPreset::StonesAndMedallions.label();
+        /// Once Link has beaten the eight dungeon bosses
+        EveryBoss = "every-boss": GoalPreset::EveryBoss.label();
+        /// Once Link holds 50 Gold Skulltula tokens
+        SkulltulaHunt = "skulltula-hunt": GoalPreset::SkulltulaHunt.label();
+        /// Once the `bridge-goal` setting's goal holds
+        Custom = "custom": GoalPreset::Custom.label();
+        /// One of the four goals above, rolled from the seed
+        Random = "random": GoalPreset::Random.label();
+    }
 }
 
 impl Bridge {
@@ -106,14 +99,6 @@ impl Bridge {
     /// What Vanilla's bridge waits on: Zelda's Light Arrows scene, after
     /// the Shadow and Spirit Temples.
     const VANILLA: &str = "beat:bongo-bongo and beat:twinrova";
-
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Vanilla => "Vanilla",
-            Self::Open => "Open",
-            _ => self.preset().map_or("", GoalPreset::label),
-        }
-    }
 
     /// The goal this option waits on, if it waits on one.
     pub fn preset(self) -> Option<GoalPreset> {
@@ -145,36 +130,30 @@ impl Bridge {
     }
 }
 
-/// How Link gets Ganon's Castle's boss key.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum GanonsBossKey {
-    /// As the small keys deal it
-    #[default]
-    Keys,
-    /// Given once Link holds all six medallions
-    SixMedallions,
-    /// Given once Link holds the three stones and the six medallions
-    StonesAndMedallions,
-    /// Given once Link has beaten the eight dungeon bosses
-    EveryBoss,
-    /// Given once Link holds 50 Gold Skulltula tokens
-    SkulltulaHunt,
-    /// Given once the `ganons-boss-key-goal` setting's goal holds
-    Custom,
-    /// One of the four goals above, rolled from the seed
-    Random,
+picks! {
+    /// How Link gets Ganon's Castle's boss key.
+    GanonsBossKey for Setting::GanonsBossKey {
+        /// As the small keys deal it
+        #[default]
+        Keys = "keys": "Keys";
+        /// Given once Link holds all six medallions
+        SixMedallions = "six-medallions": GoalPreset::SixMedallions.label();
+        /// Given once Link holds the three stones and the six medallions
+        StonesAndMedallions = "stones-and-medallions": GoalPreset::StonesAndMedallions.label();
+        /// Given once Link has beaten the eight dungeon bosses
+        EveryBoss = "every-boss": GoalPreset::EveryBoss.label();
+        /// Given once Link holds 50 Gold Skulltula tokens
+        SkulltulaHunt = "skulltula-hunt": GoalPreset::SkulltulaHunt.label();
+        /// Given once the `ganons-boss-key-goal` setting's goal holds
+        Custom = "custom": GoalPreset::Custom.label();
+        /// One of the four goals above, rolled from the seed
+        Random = "random": GoalPreset::Random.label();
+    }
 }
 
 impl GanonsBossKey {
     /// The rotation Random's roll takes, which no other roll uses.
     const TURN: u32 = 59;
-
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Keys => "Keys",
-            _ => self.preset().map_or("", GoalPreset::label),
-        }
-    }
 
     /// The goal that gives the key, if one does.
     pub fn preset(self) -> Option<GoalPreset> {
@@ -195,22 +174,14 @@ impl GanonsBossKey {
     }
 }
 
-/// Whether the six trials in Ganon's Castle stand between Link and the
-/// tower.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum Trials {
-    /// Each trial cleared in the castle, as in the game
-    #[default]
-    AllSix,
-    /// Every barrier down from the start
-    Done,
-}
-
-impl Trials {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::AllSix => "All Six",
-            Self::Done => "Done",
-        }
+picks! {
+    /// Whether the six trials in Ganon's Castle stand between Link and the
+    /// tower.
+    Trials for Setting::GanonsTrials {
+        /// Each trial cleared in the castle, as in the game
+        #[default]
+        AllSix = "all-six": "All Six";
+        /// Every barrier down from the start
+        Done = "done": "Done";
     }
 }

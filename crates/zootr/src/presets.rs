@@ -17,7 +17,7 @@ use crate::gamedata::GameData;
 use crate::known::{Name, actor, field, flag, flow};
 use crate::rules::vocab::Item;
 use crate::savefile;
-use crate::settings::{OpenForest, Place, Setting, place};
+use crate::settings::{OpenForest, Place, Setting, Words, place};
 use crate::starting::Start;
 use crate::steps;
 use crate::value;
@@ -541,7 +541,7 @@ pub fn expand(presets: &[Setting], edits: &[String]) -> Vec<String> {
 
 /// The label of a preset in `on` that hands a new game `item` or marks
 /// it held.
-pub fn holding(on: &BTreeSet<String>, item: &str) -> Option<&'static str> {
+pub fn holding(on: &Words, item: &str) -> Option<&'static str> {
     let held = format!("IsGet.{item}=true");
     (PRESETS.iter())
         .filter(|p| on.contains(p.name.word()))
@@ -684,9 +684,9 @@ mod tests {
     #[test]
     fn a_drop_the_pickup_preset_marks_names_it_only_while_it_is_on() {
         let heart = actor::OBJ_HEART.get();
-        let on = BTreeSet::from([Setting::NoPickupTexts.word().to_owned()]);
+        let on = Words::of([Setting::NoPickupTexts]);
         assert_eq!(holding(&on, heart), Some("No Pickup Texts"));
-        assert_eq!(holding(&BTreeSet::new(), heart), None);
+        assert_eq!(holding(&Words::default(), heart), None);
         assert_eq!(holding(&on, "Item_FakeSword"), None);
     }
 
@@ -893,7 +893,7 @@ mod tests {
         let mut start = Start::default();
         give(&done, &mut start).unwrap();
         assert_eq!(start, Start::of(&crate::masks::ITEMS));
-        let on = BTreeSet::from(done.map(|p| p.word().to_owned()));
+        let on = Words::of(done);
         let bunny = crate::known::item::MASK_BUNNY.get();
         assert_eq!(holding(&on, bunny), Some("Mask Quest Done"));
         let refused = for_save(&[Setting::MaskQuestDone.word().into()], &[]).unwrap_err();

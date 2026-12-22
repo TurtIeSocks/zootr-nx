@@ -1,8 +1,6 @@
 //! What a gift is: its giver's flow, its vanilla item, how the seed gives
 //! it (`How`), and what each kind of gift asks of the give pass.
 
-use std::collections::BTreeSet;
-
 use anyhow::Result;
 use ounce_formats::Flowchart;
 
@@ -10,8 +8,7 @@ use super::{Call, GIFTS, frogs, granny, pedestal, said, scene_marks};
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, flow, scene};
 use crate::settings::{
-    FORTRESS_FREED, FROGS_ALL, FROGS_HEARTS, POCKET_ANYTHING, POCKET_MEDALLION, POCKET_REWARD,
-    POCKET_STONE, REWARDS_ANYWHERE, REWARDS_ON_BOSSES, Setting, past_rauru,
+    At, DungeonRewards, Frogs, GerudoFortress, LinksPocket, Setting, Words, past_rauru,
 };
 
 pub struct Gift {
@@ -22,7 +19,7 @@ pub struct Gift {
     pub item: &'static Name,
     pub how: How,
     /// The setting that deals it, or none when it's always a check.
-    pub setting: Option<&'static str>,
+    pub setting: Option<At>,
 }
 
 /// An edit to one flow.
@@ -126,12 +123,15 @@ const ESCAPE: &Name = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
 /// Picks that deal another pick's gifts too, as (that pick, this one):
 /// Frogs' All Seven its two heart pieces, Dungeon Rewards' Bosses the same
 /// nine as Anywhere, and each pick of Link's Pocket the pocket.
-const ALSO: [(&str, &str); 5] = [
-    (FROGS_HEARTS, FROGS_ALL),
-    (REWARDS_ANYWHERE, REWARDS_ON_BOSSES),
-    (POCKET_ANYTHING, POCKET_REWARD),
-    (POCKET_ANYTHING, POCKET_STONE),
-    (POCKET_ANYTHING, POCKET_MEDALLION),
+const ALSO: [(At, At); 5] = [
+    (Frogs::HeartPieces.at(), Frogs::All.at()),
+    (DungeonRewards::Anywhere.at(), DungeonRewards::Bosses.at()),
+    (
+        LinksPocket::Anything.at(),
+        LinksPocket::StoneOrMedallion.at(),
+    ),
+    (LinksPocket::Anything.at(), LinksPocket::Stone.at()),
+    (LinksPocket::Anything.at(), LinksPocket::Medallion.at()),
 ];
 
 impl Gift {
@@ -157,14 +157,11 @@ impl Gift {
     /// that deals it too ([`ALSO`]), and it's not the 100-token reward with
     /// that one turned off, nor the membership card's with no carpenter left
     /// to free for it.
-    pub fn dealt(&self, on: &BTreeSet<String>) -> bool {
-        let also = |s| {
-            ALSO.iter()
-                .any(|(own, pick)| *own == s && on.contains(*pick))
-        };
-        self.setting.is_none_or(|s| on.contains(s) || also(s))
-            && !(self.is_hundred_tokens() && !on.contains(Setting::HundredTokenReward.word()))
-            && !(self.item == crate::carpenters::CARD && on.contains(FORTRESS_FREED))
+    pub fn dealt(&self, on: &Words) -> bool {
+        let also = |s| ALSO.iter().any(|(own, pick)| *own == s && on.has(*pick));
+        self.setting.is_none_or(|s| on.has(s) || also(s))
+            && !(self.is_hundred_tokens() && !on.has(Setting::HundredTokenReward))
+            && !(self.item == crate::carpenters::CARD && on.has(GerudoFortress::Freed))
     }
 
     /// Whether it's the House of Skulltula's reward for all 100 tokens.
@@ -187,7 +184,7 @@ impl Gift {
 
     /// Whether its own grant can't run: the pedestal's in a game past Rauru,
     /// or a scene a cutscene skip cut.
-    pub(super) fn lost(&self, on: &BTreeSet<String>, rewrites: &Rewrites) -> Result<bool> {
+    pub(super) fn lost(&self, on: &Words, rewrites: &Rewrites) -> Result<bool> {
         match self.how {
             How::Pedestal => Ok(past_rauru(on)),
             _ => self.skipped(rewrites),
@@ -263,6 +260,6 @@ mod tests {
         assert_eq!(dealt(&[Setting::NpcGifts]), house.len() - 1);
         assert_eq!(dealt(&[Setting::HundredTokenReward]), 0);
         let defaults = crate::settings::toggles_on(&Default::default());
-        assert!(!defaults.contains(Setting::HundredTokenReward.word()));
+        assert!(!defaults.has(Setting::HundredTokenReward));
     }
 }

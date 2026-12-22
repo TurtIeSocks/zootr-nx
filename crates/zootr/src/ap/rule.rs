@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use super::export::Namer;
 use crate::rules::{Have, Need, flag_hash};
-use crate::settings::{Setting, value_word};
+use crate::settings::{At, Setting};
 use crate::world::Era;
 
 /// Turns a [`Need`] into a rule tree, noting each item name a rule uses.
@@ -174,7 +174,7 @@ impl<'a> Rules<'a> {
         any(vec![
             all(vec![json!({ "setting": Setting::ProgressiveItems }), on]),
             all(vec![
-                json!({ "setting": value_word(Setting::ProgressiveItems, "off") }),
+                json!({ "setting": At::Off(Setting::ProgressiveItems).word() }),
                 off,
             ]),
         ])
@@ -245,7 +245,7 @@ pub(super) fn lined(rule: &Value, levels: &[Line]) -> Value {
 fn form(need: &Need) -> Option<bool> {
     match need {
         Need::Setting(id) if id == Setting::ProgressiveItems.word() => Some(true),
-        Need::Setting(id) if *id == value_word(Setting::ProgressiveItems, "off") => Some(false),
+        Need::Setting(id) if *id == At::Off(Setting::ProgressiveItems).word() => Some(false),
         _ => None,
     }
 }

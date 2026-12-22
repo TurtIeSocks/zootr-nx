@@ -7,12 +7,12 @@
 
 use super::*;
 use crate::carpenters;
-use crate::settings::Setting;
+use crate::settings::{Setting, Words};
 
 use later::models;
 
 /// The checks a new game with `on` gives in its opening.
-pub fn pocket(on: &BTreeSet<String>) -> BTreeSet<u64> {
+pub fn pocket(on: &Words) -> BTreeSet<u64> {
     GIFTS
         .iter()
         .filter(|g| g.pocket(on))
@@ -22,11 +22,10 @@ pub fn pocket(on: &BTreeSet<String>) -> BTreeSet<u64> {
 
 /// The checks a new game with `on` pins to their own item, by hash: the
 /// story items its settings start Link with, so the pool holds no second.
-pub fn pinned(on: &BTreeSet<String>) -> Vec<(u64, &'static str)> {
+pub fn pinned(on: &Words) -> Vec<(u64, &'static str)> {
     let pin = |flow: &Name, setting: Setting| {
         let gift = GIFTS.iter().find(|g| g.flow == flow)?;
-        on.contains(setting.word())
-            .then(|| (gift.hash(), gift.item.get()))
+        on.has(setting).then(|| (gift.hash(), gift.item.get()))
     };
     pin(ZELDA, Setting::MetZelda).into_iter().collect()
 }
@@ -43,8 +42,8 @@ impl Gift {
     /// check's and Impa's are given dealt or not, as their scenes never
     /// play (Impa's holds the lullaby with Songs off). Malon's only when
     /// dealt, as Met Zelda leaves no need for the egg.
-    pub(super) fn pocket(&self, on: &BTreeSet<String>) -> bool {
-        let met = on.contains(Setting::MetZelda.word());
+    pub(super) fn pocket(&self, on: &Words) -> bool {
+        let met = on.has(Setting::MetZelda);
         if matches!(self.how, How::Opening) {
             return self.dealt(on);
         }
@@ -103,13 +102,11 @@ mod tests {
     use crate::gifts::tests::written;
     use crate::known::item;
     use crate::rules::vocab::Item;
-    use crate::settings::{
-        DOOR_OPEN, FORTRESS_FREED, POCKET_MEDALLION, POCKET_REWARD, POCKET_STONE, REWARDS_ON_BOSSES,
-    };
+    use crate::settings::{At, DoorOfTime, DungeonRewards, GerudoFortress, LinksPocket};
     use oot_api::Check;
 
-    fn on(ids: &[&str]) -> BTreeSet<String> {
-        ids.iter().map(|&i| i.to_owned()).collect()
+    fn on(ids: &[At]) -> Words {
+        Words::of(ids.iter().copied())
     }
 
     fn rauru() -> &'static Gift {
@@ -119,15 +116,21 @@ mod tests {
     #[test]
     fn rauru_is_dealt_with_rewards_and_pocketed_with_the_door_open() {
         let rauru = rauru();
-        assert!(rauru.dealt(&on(&[REWARDS_ANYWHERE])));
-        assert!(rauru.dealt(&on(&[REWARDS_ANYWHERE, DOOR_OPEN])));
-        assert!(rauru.dealt(&on(&[REWARDS_ON_BOSSES])));
-        assert!(!rauru.dealt(&on(&["dungeon-rewards=vanilla"])));
+        assert!(rauru.dealt(&on(&[DungeonRewards::Anywhere.at()])));
+        assert!(rauru.dealt(&on(&[DungeonRewards::Anywhere.at(), DoorOfTime::Open.at()])));
+        assert!(rauru.dealt(&on(&[DungeonRewards::Bosses.at()])));
+        assert!(!rauru.dealt(&on(&[DungeonRewards::Vanilla.at()])));
         assert!(!rauru.dealt(&on(&[])));
-        for door in [DOOR_OPEN, crate::settings::DOOR_SONG] {
+        for door in [
+            DoorOfTime::Open.at(),
+            crate::settings::DoorOfTime::Song.at(),
+        ] {
             assert_eq!(pocket(&on(&[door])), [rauru.hash()].into());
         }
-        assert_eq!(pocket(&on(&[REWARDS_ANYWHERE])), BTreeSet::new());
+        assert_eq!(
+            pocket(&on(&[DungeonRewards::Anywhere.at()])),
+            BTreeSet::new()
+        );
     }
 
     fn hash_of(flow: &Name) -> u64 {
@@ -136,22 +139,22 @@ mod tests {
 
     #[test]
     fn met_zelda_pockets_her_letter_impa_and_the_dealt_malon() {
-        let met = pocket(&on(&[Setting::MetZelda.word()]));
+        let met = pocket(&on(&[At::On(Setting::MetZelda)]));
         assert_eq!(met, [ZELDA, IMPA].map(hash_of).into());
         let dealt = pocket(&on(&[
-            Setting::MetZelda.word(),
-            Setting::NpcGifts.word(),
-            Setting::Songs.word(),
+            At::On(Setting::MetZelda),
+            At::On(Setting::NpcGifts),
+            At::On(Setting::Songs),
         ]));
         let all = [ZELDA, IMPA, MALON].map(hash_of).into();
         assert_eq!(dealt, all);
         assert_eq!(
-            pocket(&on(&[Setting::NpcGifts.word(), Setting::Songs.word()])),
+            pocket(&on(&[At::On(Setting::NpcGifts), At::On(Setting::Songs)])),
             BTreeSet::new()
         );
         let letter = item::ZELDA_LETTER.get();
         assert_eq!(
-            pinned(&on(&[Setting::MetZelda.word()])),
+            pinned(&on(&[At::On(Setting::MetZelda)])),
             [(hash_of(ZELDA), letter)]
         );
     }
@@ -159,11 +162,14 @@ mod tests {
     #[test]
     fn gerudo_fortress_freed_pockets_the_card_unless_the_gifts_are_shuffled() {
         let card = GIFTS.iter().find(|g| g.flow == CARD).unwrap();
-        let freed = on(&[FORTRESS_FREED]);
+        let freed = on(&[GerudoFortress::Freed.at()]);
         assert_eq!(pocket(&freed), [card.hash()].into());
-        let shuffled = on(&[FORTRESS_FREED, Setting::NpcGifts.word()]);
+        let shuffled = on(&[GerudoFortress::Freed.at(), At::On(Setting::NpcGifts)]);
         assert!(pocket(&shuffled).is_empty() && !card.dealt(&shuffled));
-        let fast = on(&[crate::settings::FORTRESS_FAST, Setting::NpcGifts.word()]);
+        let fast = on(&[
+            crate::settings::GerudoFortress::Fast.at(),
+            At::On(Setting::NpcGifts),
+        ]);
         assert!(pocket(&fast).is_empty() && card.dealt(&fast));
     }
 
@@ -173,7 +179,7 @@ mod tests {
             return;
         };
         let all = Flows::shared(&romfs).unwrap();
-        let opening = |ids: &[&str], dealt: Option<&Name>| {
+        let opening = |ids: &[At], dealt: Option<&Name>| {
             let drops = (dealt.into_iter())
                 .map(|i| (rauru().hash(), Drop::from(i.to_string())))
                 .collect();
@@ -210,12 +216,16 @@ mod tests {
                     _ => false,
                 })
         };
-        let dealt = opening(&[REWARDS_ANYWHERE, DOOR_OPEN], Some(item::HOOKSHOT)).unwrap();
+        let dealt = opening(
+            &[DungeonRewards::Anywhere.at(), DoorOfTime::Open.at()],
+            Some(item::HOOKSHOT),
+        )
+        .unwrap();
         assert!(granted_before_save(&dealt, item::HOOKSHOT));
         assert!(!flows::render(&dealt).contains(item::MEDAL_LIGHT.get()));
-        let undealt = opening(&[DOOR_OPEN], None).unwrap();
+        let undealt = opening(&[DoorOfTime::Open.at()], None).unwrap();
         assert!(granted_before_save(&undealt, item::MEDAL_LIGHT));
-        let closed = opening(&[REWARDS_ANYWHERE], Some(item::HOOKSHOT));
+        let closed = opening(&[DungeonRewards::Anywhere.at()], Some(item::HOOKSHOT));
         assert!(closed.is_none_or(|f| !flows::render(&f).contains(item::HOOKSHOT.get())));
     }
 
@@ -226,16 +236,16 @@ mod tests {
             .find(|g| matches!(g.how, How::Opening))
             .unwrap();
         for pick in [
-            POCKET_REWARD,
-            POCKET_STONE,
-            POCKET_MEDALLION,
-            POCKET_ANYTHING,
+            LinksPocket::StoneOrMedallion.at(),
+            LinksPocket::Stone.at(),
+            LinksPocket::Medallion.at(),
+            LinksPocket::Anything.at(),
         ] {
             assert!(own.dealt(&on(&[pick])), "{pick}");
             assert_eq!(pocket(&on(&[pick])), [own.hash()].into(), "{pick}");
         }
-        assert!(!own.dealt(&on(&["links-pocket=off"])));
-        assert_eq!(pocket(&on(&["links-pocket=off"])), BTreeSet::new());
+        assert!(!own.dealt(&on(&[LinksPocket::Off.at()])));
+        assert_eq!(pocket(&on(&[LinksPocket::Off.at()])), BTreeSet::new());
         assert_eq!(Check::LinksPocket, own.hash());
     }
 
@@ -260,7 +270,11 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::climbing(),
-            crate::gifts::Rules::usual(&on(&[REWARDS_ANYWHERE, DOOR_OPEN, POCKET_ANYTHING])),
+            crate::gifts::Rules::usual(&on(&[
+                DungeonRewards::Anywhere.at(),
+                DoorOfTime::Open.at(),
+                LinksPocket::Anything.at(),
+            ])),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
@@ -290,9 +304,9 @@ mod tests {
         .into();
         let mut rewrites = Rewrites::default();
         let on = on(&[
-            Setting::MetZelda.word(),
-            Setting::NpcGifts.word(),
-            Setting::Songs.word(),
+            At::On(Setting::MetZelda),
+            At::On(Setting::NpcGifts),
+            At::On(Setting::Songs),
         ]);
         let lines = crate::progressive::Lines::default();
         give_all(
@@ -313,7 +327,7 @@ mod tests {
         // With Songs off, Impa's check grants its own lullaby.
         let mut rewrites = Rewrites::default();
         let drops = [(hash_of(ZELDA), Drop::from(item::ZELDA_LETTER.to_string()))].into();
-        let met = [Setting::MetZelda.word().to_owned()].into();
+        let met = Words::of([Setting::MetZelda]);
         give_all(
             &romfs,
             &all,
@@ -339,7 +353,7 @@ mod tests {
         let pouch = crate::inventory::Pouch::load(&romfs).unwrap();
         starting::grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
         let drops = [(rauru().hash(), Drop::from(item::HOOKSHOT.to_string()))].into();
-        let on = on(&[REWARDS_ANYWHERE, DOOR_OPEN]);
+        let on = on(&[DungeonRewards::Anywhere.at(), DoorOfTime::Open.at()]);
         give_all(
             &romfs,
             &all,

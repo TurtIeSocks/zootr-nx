@@ -93,7 +93,7 @@ pub(super) fn once(
 mod tests {
     use super::*;
     use crate::gifts::tests::{grants, written};
-    use crate::settings::Setting;
+    use crate::settings::{At, Setting, Words};
 
     /// Each reward, dealt the Hookshot, asks its own Bool on every way to
     /// its moment, and grants the Hookshot once. Its vanilla Purple Rupee
@@ -107,7 +107,7 @@ mod tests {
         for setting in [Setting::Beggar, Setting::FishermansHat] {
             let gift = GIFTS
                 .iter()
-                .find(|g| g.setting == Some(setting.word()))
+                .find(|g| g.setting == Some(At::On(setting)))
                 .unwrap();
             let How::Reward { at } = gift.how else {
                 panic!("{} isn't a reward", gift.giver);
@@ -119,7 +119,7 @@ mod tests {
             let write = |item: &Name, on: &[Setting]| {
                 let mut rewrites = Rewrites::default();
                 let drops = HashMap::from([(gift.hash(), Drop::from(item.to_string()))]);
-                let on: BTreeSet<String> = on.iter().map(|s| s.to_string()).collect();
+                let on = Words::of(on.iter().copied());
                 give_all(
                     &romfs,
                     &all,

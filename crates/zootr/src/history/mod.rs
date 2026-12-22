@@ -473,7 +473,7 @@ pub mod tests {
     use crate::generate::{Spot, Written};
     use crate::known::actor;
     #[cfg(test)]
-    use crate::settings::Setting;
+    use crate::settings::{Setting, Sizes};
 
     pub fn report(seed: u64) -> Report {
         Report {
@@ -839,7 +839,7 @@ pub mod tests {
         let mut want = crate::settings::before_vanilla();
         // A preset takes the packs of today, and a made seed keeps its own.
         assert!(!want.has(Setting::PackSizes));
-        want.set(Setting::PackSizes, "vanilla");
+        want.set(Setting::PackSizes, Sizes::Vanilla);
         assert_eq!(old.entries[0].settings, want);
         assert!(!old.entries[0].extras.vanilla);
     }

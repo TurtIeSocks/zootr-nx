@@ -32,7 +32,8 @@ mod tests {
     use crate::hunt::Hunt;
 
     fn hunt(pieces: Option<(u32, u32)>) -> Result<NewGame> {
-        let mut settings = Settings::from([(Setting::WinCondition, HUNT_PICK.into())]);
+        let mut settings =
+            Settings::from([(Setting::WinCondition, WinCondition::TriforceHunt.into())]);
         if let Some((total, needed)) = pieces {
             settings.set(Setting::TriforcePieces, total);
             settings.set(Setting::TriforcePiecesNeeded, needed);
@@ -53,7 +54,7 @@ mod tests {
     #[test]
     fn a_custom_bridge_can_count_pieces() {
         let settings = Settings::from([
-            (Setting::RainbowBridge, CUSTOM_PICK.into()),
+            (Setting::RainbowBridge, Bridge::Custom.into()),
             (Setting::BridgeGoal, "item:triforce-piece*20".into()),
         ]);
         let game = NewGame::from_settings(&settings, &[]).unwrap();

@@ -15,8 +15,6 @@
 //! - [`keys`]: the thieves' keys as checks, and as copies.
 //! - [`logic`]: what each cell's checks need.
 
-use std::collections::BTreeSet;
-
 use anyhow::Result;
 use oot_api::{Check, Placement, SageOfSpirit, Step};
 use ounce_formats::{ModBuilder, Romfs};
@@ -24,7 +22,7 @@ use ounce_formats::{ModBuilder, Romfs};
 use crate::checks::Drop;
 use crate::flows::Rewrites;
 use crate::known::{Name, actor, flag, flow};
-use crate::settings::{FORTRESS_FREED, GerudoFortress, NewGame, Setting};
+use crate::settings::{GerudoFortress, NewGame, Setting, Words};
 
 pub mod guards;
 pub(crate) mod keys;
@@ -181,14 +179,14 @@ pub fn apart(new_game: &NewGame) -> bool {
 /// Whether a new game with `on` starts with the card in hand: every cell
 /// freed leaves nobody to earn it from. With the gifts shuffled it's in the
 /// pool instead ([`pooled`]), as in Ship.
-pub fn card_in_hand(on: &BTreeSet<String>) -> bool {
-    on.contains(FORTRESS_FREED) && !on.contains(Setting::NpcGifts.word())
+pub fn card_in_hand(on: &Words) -> bool {
+    on.has(GerudoFortress::Freed) && !on.has(Setting::NpcGifts)
 }
 
 /// The card, when `on` shuffles it with no clear event to check: an item of
 /// the pool with no check of its own.
-pub fn pooled(on: &BTreeSet<String>) -> Option<&'static str> {
-    (on.contains(FORTRESS_FREED) && on.contains(Setting::NpcGifts.word())).then(|| CARD.get())
+pub fn pooled(on: &Words) -> Option<&'static str> {
+    (on.has(GerudoFortress::Freed) && on.has(Setting::NpcGifts)).then(|| CARD.get())
 }
 
 /// The flow edits a seed makes once they're [`apart`]: the card stands the guards down, the

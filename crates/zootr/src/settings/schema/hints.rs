@@ -14,8 +14,7 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
             StoneHints::label,
         ),
         unless(
-            Setting::Hints,
-            HINTS_OFF_PICK,
+            StoneHints::Off,
             choice(
                 Setting::HintDistribution,
                 place::HINTS,
@@ -25,8 +24,7 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
             ),
         ),
         unless(
-            Setting::Hints,
-            HINTS_OFF_PICK,
+            StoneHints::Off,
             choice(
                 Setting::HintClarity,
                 place::HINTS,
@@ -37,8 +35,7 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
         ),
         // The distribution waits on the stones speaking, so this does too.
         unless(
-            Setting::HintDistribution,
-            THE_WAY_PICK,
+            HintDistribution::TheWay,
             number(
                 Setting::BarrenHints,
                 place::HINTS,
@@ -49,11 +46,10 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
             ),
         ),
         experimental(and_unless(
-            Setting::HintDistribution,
-            THE_WAY_PICK,
+            HintDistribution::TheWay,
             any_of(
                 &[
-                    Requires::not(Setting::ShuffleDungeonEntrances, DUNGEON_ENTRANCES_OFF_PICK),
+                    Requires::not(DungeonEntrances::Off),
                     Requires::on(Setting::ShuffleOverworldEntrances),
                 ],
                 number(
@@ -109,7 +105,7 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
             "The rich man's last handover names what this seed's 100 token reward is. Off, it reads as in the game",
         ),
         any_of(
-            &[Requires::is(Setting::DoorOfTime, DOOR_CLOSED_PICK)],
+            &[Requires::is(DoorOfTime::Closed)],
             toggle(
                 Setting::AltarHint,
                 place::HINTS,

@@ -16,7 +16,10 @@ use crate::logic::World;
 use crate::narrowing::{self, LeftOut, Let};
 use crate::rules::vocab::place_word;
 use crate::rules::{Book, Need};
-use crate::settings::{self, Kind, MapsCompasses, NewGame, Setting, Settings, group};
+use crate::settings::{
+    self, BossKeys, DungeonKeys, FortressKeys, Kind, MapsCompasses, NewGame, Setting, Settings,
+    SilverRupees, group,
+};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::{Flag, Tracker};
 use crate::world::Era;
@@ -238,20 +241,15 @@ pub fn every_shuffle() -> Settings {
         .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Toggle { .. }))
         .map(|d| (d.id, true.into()))
         .collect();
-    out.set(Setting::Keys, "singles");
-    out.set(Setting::BossKeys, "shuffled");
-    out.set(Setting::FortressKeys, "singles");
-    out.set(Setting::SilverRupees, "shuffled");
-    let scrubs = settings::choice_id(settings::Scrubs::All);
-    out.set(Setting::Scrubs, scrubs);
-    let frogs = settings::choice_id(settings::Frogs::All);
-    out.set(Setting::Frogs, frogs);
-    let rewards = settings::choice_id(settings::DungeonRewards::Anywhere);
-    out.set(Setting::DungeonRewards, rewards);
-    let pocket = settings::choice_id(settings::LinksPocket::Anything);
-    out.set(Setting::LinksPocket, pocket);
-    let slots = settings::choice_id(settings::ShopSlots::Eight);
-    out.set(Setting::ShopSlots, slots);
+    out.set(Setting::Keys, DungeonKeys::Singles);
+    out.set(Setting::BossKeys, BossKeys::Shuffled);
+    out.set(Setting::FortressKeys, FortressKeys::Singles);
+    out.set(Setting::SilverRupees, SilverRupees::Shuffled);
+    out.set(Setting::Scrubs, settings::Scrubs::All);
+    out.set(Setting::Frogs, settings::Frogs::All);
+    out.set(Setting::DungeonRewards, settings::DungeonRewards::Anywhere);
+    out.set(Setting::LinksPocket, settings::LinksPocket::Anything);
+    out.set(Setting::ShopSlots, settings::ShopSlots::Eight);
     out
 }
 

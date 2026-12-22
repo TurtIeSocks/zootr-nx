@@ -122,7 +122,7 @@ impl Asked {
             out.set(Setting::Skip(Skip::Intro), false);
         }
         if let Some(size) = self.chest_size {
-            out.set(Setting::ChestSize, settings::choice_id(size));
+            out.set(Setting::ChestSize, size);
         }
         out.extend((self.skips.iter()).map(|&s| (Setting::Skip(s), true.into())));
         let mut start = starting::Start::default();

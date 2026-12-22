@@ -344,6 +344,7 @@ fn skipped(
 mod tests {
     use super::*;
     use crate::known::{Name, item};
+    use crate::settings::At;
 
     #[test]
     fn every_item_a_plando_can_pin_has_art() {
@@ -480,16 +481,16 @@ mod tests {
                 .any(|c| c.area == "Goron City"),
             "a check NPC gifts would deal is listed"
         );
-        let by = |needs: &str| {
-            let frogs = |c: &&PlandoCheck| c.needs.as_deref() == Some(needs);
+        let by = |needs: At| {
+            let frogs = |c: &&PlandoCheck| c.needs.as_deref() == Some(&*needs.word());
             got.checks.iter().filter(frogs).count()
         };
         assert_eq!(
-            by(settings::FROGS_HEARTS),
+            by(settings::Frogs::HeartPieces.at()),
             2,
             "the least pick that deals it"
         );
-        assert_eq!(by(settings::FROGS_ALL), 5);
+        assert_eq!(by(settings::Frogs::All.at()), 5);
         let dealt = got.checks.iter().find(|c| c.needs.is_none()).unwrap();
         let first = dealt.hash;
         let fine = Fixed::from([(first, got.items[0].actor.clone())]);

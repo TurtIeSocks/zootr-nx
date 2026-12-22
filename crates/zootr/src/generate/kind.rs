@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use super::Spot;
 use crate::checks::{self, ItemCheck};
-use crate::settings::{NewGame, Setting};
-use crate::{cows, gifts, pickups, scrubs, settings, shops};
+use crate::settings::{At, DungeonRewards, NewGame, Setting};
+use crate::{cows, gifts, pickups, scrubs, shops};
 
 /// What holds a check, as the map draws it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -92,8 +92,8 @@ pub fn of(c: &ItemCheck) -> CheckKind {
     }
     if let Some(g) = gifts::of(c) {
         return match g.setting {
-            Some(s) if s == Setting::Songs.word() => CheckKind::Song,
-            Some(settings::REWARDS_ANYWHERE) => CheckKind::Reward,
+            Some(At::On(Setting::Songs)) => CheckKind::Song,
+            Some(at) if at == DungeonRewards::Anywhere.at() => CheckKind::Reward,
             _ => CheckKind::Gift,
         };
     }

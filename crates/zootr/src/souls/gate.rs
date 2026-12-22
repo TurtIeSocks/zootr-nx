@@ -41,7 +41,7 @@ const GANON: usize = 8;
 fn waiting(
     new_game: &NewGame,
 ) -> impl Iterator<Item = (&'static Soul, &'static [Placement])> + use<'_> {
-    (SOULS.iter().zip(WAITS)).filter(|(s, _)| new_game.on.contains(s.setting.word()))
+    (SOULS.iter().zip(WAITS)).filter(|(s, _)| new_game.on.has(s.setting))
 }
 
 /// The placement fields that hold each shuffled soul's boss out until
@@ -79,7 +79,7 @@ const DOORS: [(usize, &Name, &Name); 2] = [
 pub fn doors(romfs: &Romfs, rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
     let on = DOORS
         .iter()
-        .filter(|(at, ..)| new_game.on.contains(SOULS[*at].setting.word()));
+        .filter(|(at, ..)| new_game.on.has(SOULS[*at].setting));
     let mut on = on.peekable();
     if on.peek().is_none() {
         return Ok(());

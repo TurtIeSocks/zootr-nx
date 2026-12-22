@@ -1,11 +1,61 @@
 //! How rules name a seed's settings: each toggle that's on by its id,
 //! and each setting's value as `id=value`.
 
+use std::ops::Deref;
+
 use super::*;
+
+/// What a rule can read after `setting:` on a seed: each toggle that's on by
+/// its id, and each setting's value as `id=value`.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Words(BTreeSet<String>);
+
+impl Words {
+    /// The words of `at` alone.
+    pub fn of<T: Into<At>>(at: impl IntoIterator<Item = T>) -> Self {
+        let mut words = Self::default();
+        at.into_iter().for_each(|at| words.insert(at));
+        words
+    }
+
+    /// Whether a setting is there: a toggle on, or a choice at that pick.
+    pub fn has(&self, at: impl Into<At>) -> bool {
+        self.0.contains(&*at.into().word())
+    }
+
+    /// Adds `at`, a toggle that's on by both its words: `id` and `id=on`.
+    pub fn insert(&mut self, at: impl Into<At>) {
+        let at = at.into();
+        self.0.insert(at.to_string());
+        if let At::On(id) = at {
+            self.0.insert(value_word(id, ON));
+        }
+    }
+}
+
+impl Deref for Words {
+    type Target = BTreeSet<String>;
+
+    fn deref(&self) -> &BTreeSet<String> {
+        &self.0
+    }
+}
+
+impl FromIterator<String> for Words {
+    fn from_iter<I: IntoIterator<Item = String>>(words: I) -> Self {
+        Self(words.into_iter().collect())
+    }
+}
+
+impl Extend<String> for Words {
+    fn extend<I: IntoIterator<Item = String>>(&mut self, words: I) {
+        self.0.extend(words);
+    }
+}
 
 /// Every toggle that's on, by id, counting parents, and each setting's
 /// value as rules name it ([`value_word`]).
-pub(crate) fn toggles_on(settings: &Settings) -> BTreeSet<String> {
+pub(crate) fn toggles_on(settings: &Settings) -> Words {
     let schema = schema();
     let settings = &super::with_picks(&schema, settings);
     let on = (schema.iter())
@@ -32,17 +82,17 @@ pub(crate) fn toggles_on(settings: &Settings) -> BTreeSet<String> {
 /// `on` with the default value word of every setting it names no value
 /// for. A new game from settings names them all; one built by hand (a
 /// test's) reads the defaults, as `shuffle-jump=off`, for the rest.
-pub(crate) fn valued(on: &BTreeSet<String>) -> BTreeSet<String> {
+pub(crate) fn valued(on: &Words) -> Words {
     let id = |w: &str| w.split_once('=').map(|(id, _)| id.to_owned());
     let named: BTreeSet<String> = on.iter().filter_map(|w| id(w)).collect();
-    let defaults = toggles_on(&Settings::new()).into_iter();
+    let defaults = toggles_on(&Settings::new()).0.into_iter();
     let missing = defaults.filter(|w| id(w).is_some_and(|i| !named.contains(&i)));
     on.iter().cloned().chain(missing).collect()
 }
 
 /// A toggle's value words.
-pub(super) const ON: &str = "on";
-pub(super) const OFF: &str = "off";
+pub(crate) const ON: &str = "on";
+pub(crate) const OFF: &str = "off";
 
 /// How rules name setting `id` holding `value`: `id=value`, a choice's
 /// option or a toggle's `on` or `off`.
@@ -86,7 +136,30 @@ pub(crate) fn is_on(schema: &[SettingDef], settings: &Settings, id: Setting) -> 
             | Kind::Goal { .. } => false,
         };
         own || d.parent.is_some_and(|p| is_on(schema, settings, p))
-            || super::forced(schema, settings).0.contains(&Forced::On(id))
+            || super::forced(schema, settings).0.contains(&At::On(id))
             || d.always && super::randomized_in(schema, settings)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::DungeonKeys;
+
+    #[test]
+    fn what_a_seed_is_put_at_reads_back_as_all_its_words() {
+        for at in [
+            At::On(Setting::Chests),
+            At::Off(Setting::ShuffleLift),
+            DungeonKeys::Rings.at(),
+        ] {
+            let mut settings = Settings::new();
+            settings.choose(at);
+            let on = toggles_on(&settings);
+            assert!(on.has(at), "{at}");
+            assert!(Words::of([at]).is_subset(&on), "{at}");
+        }
+        let both = ["chests", "chests=on"].map(String::from);
+        assert_eq!(*Words::of([Setting::Chests]), BTreeSet::from(both));
+    }
 }

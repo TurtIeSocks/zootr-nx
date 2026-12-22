@@ -259,18 +259,6 @@ words! {
     }
 }
 
-/// The rule word for [`Setting::OpenForest`] open ([`super::value_word`]),
-/// which Starting Age's Adult also forces.
-#[cfg(test)]
-pub(crate) const FOREST_OPEN: &str = "open-forest=open";
-/// The rule word for [`Setting::DoorOfTime`] open ([`super::value_word`]),
-/// which Starting Age's Adult also forces.
-pub(crate) const DOOR_OPEN: &str = "door-of-time=open";
-/// The rule word for [`Setting::DoorOfTime`] at Song.
-pub(crate) const DOOR_SONG: &str = "door-of-time=song";
-/// [`Setting::DoorOfTime`] Closed's pick, the one that plays Link's first adult
-/// scene, which the Altar Legend Hint is told in.
-pub(super) const DOOR_CLOSED_PICK: &str = "closed";
 /// What each kind of ammo's pack gives at Custom, in
 /// [`crate::packs::AMMO`]'s order.
 pub(crate) const PACKS: [Setting; crate::packs::KINDS] = [
@@ -281,50 +269,3 @@ pub(crate) const PACKS: [Setting; crate::packs::KINDS] = [
     Setting::PackNuts,
     Setting::PackSticks,
 ];
-
-/// The rule words for [`Setting::GerudoFortress`] Fast and Freed
-/// ([`super::value_word`]).
-pub(crate) const FORTRESS_FAST: &str = "gerudo-fortress=fast";
-pub(crate) const FORTRESS_FREED: &str = "gerudo-fortress=freed";
-/// Gerudo Fortress Freed's pick, which greys Fortress Keys out.
-pub(crate) const FORTRESS_FREED_PICK: &str = "freed";
-/// Dungeon Rewards' picks that make the nine rewards' givers checks.
-pub const REWARDS_ON_BOSSES: &str = "dungeon-rewards=bosses";
-pub const REWARDS_ANYWHERE: &str = "dungeon-rewards=anywhere";
-/// Dungeon Rewards' pick that keeps each with its giver.
-pub(crate) const REWARDS_VANILLA_PICK: &str = "vanilla";
-/// Link's Pocket's picks that make it a check.
-pub const POCKET_REWARD: &str = "links-pocket=stone-or-medallion";
-pub const POCKET_STONE: &str = "links-pocket=stone";
-pub const POCKET_MEDALLION: &str = "links-pocket=medallion";
-pub const POCKET_ANYTHING: &str = "links-pocket=anything";
-/// The rule words for [`Setting::Frogs`] with a check on it
-/// ([`super::value_word`]).
-pub const FROGS_HEARTS: &str = "frogs=heart-pieces";
-pub const FROGS_ALL: &str = "frogs=all";
-/// Triforce Hunt's pick, which brings up the two piece counts.
-pub(super) const HUNT_PICK: &str = "triforce-hunt";
-/// Gossip Stone Hints' pick that says nothing, which greys the hints that
-/// ride on the stones.
-pub(super) const HINTS_OFF_PICK: &str = "off";
-/// Hint Distribution's pick where every stone names an item on the Way of
-/// the Hero, which leaves none for a barren area.
-pub(super) const THE_WAY_PICK: &str = "the-way";
-/// Custom's pick, Rainbow Bridge's and Ganon's Boss Key's alike, which
-/// brings up the gate's goal field.
-pub(super) const CUSTOM_PICK: &str = "custom";
-/// Ice Traps' pick that makes none.
-pub(super) const ICE_TRAPS_OFF_PICK: &str = "off";
-/// Dungeon Entrances' pick that shuffles nothing.
-pub(super) const DUNGEON_ENTRANCES_OFF_PICK: &str = "off";
-/// Boss Entrances' pick that shuffles nothing.
-pub(super) const BOSS_ENTRANCES_OFF_PICK: &str = "off";
-/// The rule word for [`Setting::Beans`] Shuffled ([`super::value_word`]),
-/// which deals the bean seller's check.
-pub const BEANS_SHUFFLED: &str = "beans=shuffled";
-/// Beans Vanilla's pick, which greys out what needs a shuffled bean.
-pub(super) const BEANS_VANILLA_PICK: &str = "vanilla";
-/// Enemies Vanilla's pick, which greys out the odds and the kinds.
-pub(crate) const ENEMIES_VANILLA_PICK: &str = "vanilla";
-/// Business Scrubs' pick that deals no scrub, which greys out its prices.
-pub(super) const SCRUBS_OFF_PICK: &str = "off";

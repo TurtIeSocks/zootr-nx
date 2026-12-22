@@ -44,7 +44,7 @@ pub const ITEMS: [Item; 8] = [
 
 /// The masks `new_game` adds to the pool.
 pub fn pooled(new_game: &NewGame) -> Vec<&'static str> {
-    let on = new_game.on.contains(Setting::ShuffleMasks.word());
+    let on = new_game.on.has(Setting::ShuffleMasks);
     ALL.iter().filter(|_| on).map(|m| m.get()).collect()
 }
 
@@ -96,7 +96,7 @@ const ON_THE_SHELF: &str = "Shop_Mask_";
 /// keeper from behind it, with masks shuffled: the shop reads sold out, as
 /// Ship's reads with its keeper gone. Returns whether any went.
 pub fn shut(root: &mut Byml, new_game: &NewGame) -> Result<bool> {
-    if !new_game.on.contains(Setting::ShuffleMasks.word()) {
+    if !new_game.on.has(Setting::ShuffleMasks) {
         return Ok(false);
     }
     let mut went = false;
@@ -285,7 +285,7 @@ mod tests {
     fn only_the_setting_pools_the_masks() {
         let mut new_game = NewGame::default();
         assert!(pooled(&new_game).is_empty());
-        new_game.on.insert(Setting::ShuffleMasks.word().into());
+        new_game.on.insert(Setting::ShuffleMasks);
         assert_eq!(pooled(&new_game).len(), 8);
     }
 

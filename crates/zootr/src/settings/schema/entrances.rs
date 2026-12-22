@@ -68,9 +68,9 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
         )),
         experimental(any_of(
             &[
-                Requires::not(Setting::ShuffleDungeonEntrances, DUNGEON_ENTRANCES_OFF_PICK),
+                Requires::not(DungeonEntrances::Off),
                 Requires::on(Setting::ShuffleOverworldEntrances),
-                Requires::not(Setting::ShuffleBossEntrances, BOSS_ENTRANCES_OFF_PICK),
+                Requires::not(BossEntrances::Off),
                 Requires::on(Setting::ShuffleInteriorEntrances),
                 Requires::on(Setting::ShuffleGrottoEntrances),
             ],
@@ -83,9 +83,9 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
         )),
         experimental(any_of(
             &[
-                Requires::not(Setting::ShuffleDungeonEntrances, DUNGEON_ENTRANCES_OFF_PICK),
+                Requires::not(DungeonEntrances::Off),
                 Requires::on(Setting::ShuffleOverworldEntrances),
-                Requires::not(Setting::ShuffleBossEntrances, BOSS_ENTRANCES_OFF_PICK),
+                Requires::not(BossEntrances::Off),
                 Requires::on(Setting::ShuffleInteriorEntrances),
                 Requires::on(Setting::ShuffleGrottoEntrances),
             ],

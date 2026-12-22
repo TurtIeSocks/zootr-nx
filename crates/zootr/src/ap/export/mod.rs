@@ -514,10 +514,9 @@ fn rewards(names: &Namer) -> Result<Value> {
         .collect::<Result<_>>()?;
     let picks: BTreeMap<&str, Vec<&str>> = boss_rewards::POCKET_PICKS
         .iter()
-        .map(|(word, takes)| {
-            let pick = word.split_once('=').context("a pick's word")?.1;
+        .map(|(pick, takes)| {
             Ok((
-                pick,
+                pick.word(),
                 named(boss_rewards::items().filter(|i| takes(i)).collect())?,
             ))
         })
@@ -533,6 +532,7 @@ fn rewards(names: &Namer) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
+    use crate::settings::At;
     use std::sync::OnceLock;
 
     use super::*;
@@ -828,7 +828,7 @@ mod tests {
         // (`Rules::collapse`): correct, but a sign `rule::lined` and
         // `rules::item` have drifted apart, and the world grows with it.
         let world = &exported(&romfs)["world.json"];
-        let off = crate::settings::value_word(Setting::ProgressiveItems, "off");
+        let off = At::Off(Setting::ProgressiveItems).word();
         assert!(
             !world.contains(&format!("\"{off}\"")),
             "a rule kept both progressive forms"

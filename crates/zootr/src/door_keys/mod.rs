@@ -116,7 +116,7 @@ pub fn flag(actor: &str) -> String {
 
 /// Whether `new_game` locks the doors.
 pub fn locked(new_game: &NewGame) -> bool {
-    new_game.on.contains(Setting::LockOverworldDoors.word())
+    new_game.on.has(Setting::LockOverworldDoors)
 }
 
 /// The keys `new_game` adds to the pool.
@@ -287,7 +287,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::is_ours;
     use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{Settings, value_word};
+    use crate::settings::{At, Settings};
     use crate::standins::{MODEL, made_pack};
     use crate::world::Era;
 
@@ -307,11 +307,7 @@ mod tests {
         assert_eq!(keys(&vanilla), 0);
         assert_eq!(keys(&game(false)), 0);
         assert_eq!(keys(&game(true)), COUNT);
-        assert!(
-            vanilla
-                .on
-                .contains(&value_word(Setting::LockOverworldDoors, "off"))
-        );
+        assert!(vanilla.on.has(At::Off(Setting::LockOverworldDoors)));
     }
 
     /// A seed writes the keys it deals, and one a plando placed or another

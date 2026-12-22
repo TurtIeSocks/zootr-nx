@@ -264,7 +264,7 @@ mod tests {
 
     use super::*;
     use crate::logic::World;
-    use crate::prices::{Part, Pricing};
+    use crate::prices::{Mode, Part, Pricing};
     use crate::settings::{self, NewGame, Setting, Settings};
 
     /// A check of `holder`'s, and a room rule for it that takes its kind
@@ -339,7 +339,7 @@ mod tests {
     /// Wallet, with NPC Gifts `gifts`.
     fn dear(gifts: bool) -> NewGame {
         let settings: Settings = [
-            (Seller::Fairy.id(Part::Mode).to_owned(), json!("fixed")),
+            (Seller::Fairy.id(Part::Mode).to_owned(), Mode::Fixed.into()),
             (Seller::Fairy.id(Part::Fixed).to_owned(), json!(600)),
         ]
         .into_iter()
