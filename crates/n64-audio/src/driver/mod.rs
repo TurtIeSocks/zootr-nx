@@ -434,22 +434,9 @@ fn decay_table() -> [f32; 256] {
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
-    use super::super::tests::{FAKE, dump_rom, fake_rom};
+mod tests {
+    use super::super::fixture::{ONE_NOTE, dump_rom, rom_with};
     use super::*;
-
-    /// The fake ROM with `seq` as its first sequence.
-    /// The fake ROM with `seq` as its first sequence.
-    pub(crate) fn rom_with(seq: &[u8]) -> Rom {
-        let mut rom = Rom::of(&FAKE, &fake_rom()).unwrap();
-        rom.seqs_file = seq.to_vec();
-        rom.seqs[0] = super::super::Entry {
-            at: 0,
-            size: seq.len() as u32,
-            data: [0; 3],
-        };
-        rom
-    }
 
     /// Runs `updates` updates, or until the sequence ends.
     fn run(driver: &mut Driver, updates: u32) {
@@ -457,24 +444,6 @@ pub(crate) mod tests {
             driver.update().unwrap();
         }
     }
-
-    #[rustfmt::skip]
-    pub(crate) const ONE_NOTE: &[u8] = &[
-        0xDB, 0x7F,             // the player's volume, full
-        0xDD, 0x78,             // 120 beats a minute
-        0xD7, 0x00, 0x01,       // channel 0 takes the player's font
-        0x90, 0x00, 0x0E,       // channel 0 starts at 0x0E
-        0xFD, 0x60,             // wait 96 ticks
-        0xFF, 0x00,             // end
-        0xC1, 0x00,             // channel: instrument 0
-        0xDF, 0x7F,             // its volume, full
-        0x88, 0x00, 0x1A,       // layer 0 starts at 0x1A
-        0xFD, 0x60,             // wait 96 ticks
-        0xFF, 0x00, 0x00,       // end
-        0xC1, 0x7F,             // layer: short notes at full velocity
-        0x27, 0x18,             // note 39 for 24 ticks
-        0xFF,                   // end
-    ];
 
     #[test]
     fn a_note_plays_its_instrument_at_its_pitch_then_the_sequence_ends() {

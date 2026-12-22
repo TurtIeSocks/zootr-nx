@@ -148,7 +148,7 @@ fn default(role: Role, looping: bool) -> Pool {
 mod tests {
     use super::*;
     use crate::audio::custom::{PREFIX, Sources, found, songs as all_songs};
-    use crate::audio::n64::tests::{dump_rom, dump_rom_path};
+    use crate::audio::n64::fixture::{dump_rom, dump_rom_path};
 
     /// Every N64 song plays from the dump's ROM, each in the pool of its
     /// role, a looping event's moved to the places'.

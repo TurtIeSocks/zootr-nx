@@ -245,52 +245,53 @@ impl Reader<'_> {
     }
 }
 
+/// A font of one instrument (normal sample only, looping forever from
+/// 16 to 32), one drum on the same sample and one effect slot left
+/// empty. Its sample's data sits at 0x40 in bank 1, 18 bytes.
+#[cfg(any(test, feature = "fixture"))]
+pub(super) fn fixture() -> Vec<u8> {
+    let mut f = vec![0u8; 0x100];
+    let put = |f: &mut Vec<u8>, at: usize, v: &[u8]| f[at..at + v.len()].copy_from_slice(v);
+    put(&mut f, 0, &0x10u32.to_be_bytes()); // drums
+    put(&mut f, 4, &0x18u32.to_be_bytes()); // effects
+    put(&mut f, 8, &0x20u32.to_be_bytes()); // instrument 0
+    put(&mut f, 0x10, &0x40u32.to_be_bytes()); // drum 0
+    // Effects at 0x18: one empty slot.
+    // The instrument at 0x20.
+    put(&mut f, 0x20, &[0, 0, 127, 239]);
+    put(&mut f, 0x24, &0x90u32.to_be_bytes());
+    put(&mut f, 0x30, &0x60u32.to_be_bytes());
+    put(&mut f, 0x34, &0.5f32.to_be_bytes());
+    // The drum at 0x40.
+    put(&mut f, 0x40, &[0xF2, 0x40, 0, 0]);
+    put(&mut f, 0x44, &0x60u32.to_be_bytes());
+    put(&mut f, 0x48, &1.0f32.to_be_bytes());
+    put(&mut f, 0x4C, &0x90u32.to_be_bytes());
+    // The sample at 0x60: ADPCM, first bank, 18 bytes, at 0x40.
+    put(&mut f, 0x60, &18u32.to_be_bytes());
+    put(&mut f, 0x64, &0x40u32.to_be_bytes());
+    put(&mut f, 0x68, &0xA0u32.to_be_bytes());
+    put(&mut f, 0x6C, &0xD0u32.to_be_bytes());
+    // The envelope at 0x90: up over 2, then hold.
+    put(&mut f, 0x90, &[0, 2, 0x7F, 0xFF, 0xFF, 0xFF, 0, 0]);
+    // The loop at 0xA0: 16 to 32, forever, its state counting up.
+    put(&mut f, 0xA0, &16u32.to_be_bytes());
+    put(&mut f, 0xA4, &32u32.to_be_bytes());
+    put(&mut f, 0xA8, &u32::MAX.to_be_bytes());
+    for i in 0..16 {
+        put(&mut f, 0xB0 + 2 * i, &(i as i16).to_be_bytes());
+    }
+    // The codebook at 0xD0: order 2, one predictor, all zero.
+    put(&mut f, 0xD0, &2u32.to_be_bytes());
+    put(&mut f, 0xD4, &1u32.to_be_bytes());
+    f
+}
+
 #[cfg(test)]
-pub(super) mod tests {
+mod tests {
     use super::*;
 
-    /// A font of one instrument (normal sample only, looping forever from
-    /// 16 to 32), one drum on the same sample and one effect slot left
-    /// empty. Its sample's data sits at 0x40 in bank 1, 18 bytes.
-    pub fn fixture() -> Vec<u8> {
-        let mut f = vec![0u8; 0x100];
-        let put = |f: &mut Vec<u8>, at: usize, v: &[u8]| f[at..at + v.len()].copy_from_slice(v);
-        put(&mut f, 0, &0x10u32.to_be_bytes()); // drums
-        put(&mut f, 4, &0x18u32.to_be_bytes()); // effects
-        put(&mut f, 8, &0x20u32.to_be_bytes()); // instrument 0
-        put(&mut f, 0x10, &0x40u32.to_be_bytes()); // drum 0
-        // Effects at 0x18: one empty slot.
-        // The instrument at 0x20.
-        put(&mut f, 0x20, &[0, 0, 127, 239]);
-        put(&mut f, 0x24, &0x90u32.to_be_bytes());
-        put(&mut f, 0x30, &0x60u32.to_be_bytes());
-        put(&mut f, 0x34, &0.5f32.to_be_bytes());
-        // The drum at 0x40.
-        put(&mut f, 0x40, &[0xF2, 0x40, 0, 0]);
-        put(&mut f, 0x44, &0x60u32.to_be_bytes());
-        put(&mut f, 0x48, &1.0f32.to_be_bytes());
-        put(&mut f, 0x4C, &0x90u32.to_be_bytes());
-        // The sample at 0x60: ADPCM, first bank, 18 bytes, at 0x40.
-        put(&mut f, 0x60, &18u32.to_be_bytes());
-        put(&mut f, 0x64, &0x40u32.to_be_bytes());
-        put(&mut f, 0x68, &0xA0u32.to_be_bytes());
-        put(&mut f, 0x6C, &0xD0u32.to_be_bytes());
-        // The envelope at 0x90: up over 2, then hold.
-        put(&mut f, 0x90, &[0, 2, 0x7F, 0xFF, 0xFF, 0xFF, 0, 0]);
-        // The loop at 0xA0: 16 to 32, forever, its state counting up.
-        put(&mut f, 0xA0, &16u32.to_be_bytes());
-        put(&mut f, 0xA4, &32u32.to_be_bytes());
-        put(&mut f, 0xA8, &u32::MAX.to_be_bytes());
-        for i in 0..16 {
-            put(&mut f, 0xB0 + 2 * i, &(i as i16).to_be_bytes());
-        }
-        // The codebook at 0xD0: order 2, one predictor, all zero.
-        put(&mut f, 0xD0, &2u32.to_be_bytes());
-        put(&mut f, 0xD4, &1u32.to_be_bytes());
-        f
-    }
-
-    pub const SHAPE: Shape = Shape {
+    const SHAPE: Shape = Shape {
         instruments: 1,
         drums: 1,
         effects: 1,

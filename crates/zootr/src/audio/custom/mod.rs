@@ -570,8 +570,7 @@ pub(crate) mod tests {
     #[test]
     fn a_packs_songs_join_the_folder_by_title_and_an_otr_is_left_out() {
         let dir = with_packs("zootr-custom-packs");
-        let rom =
-            crate::audio::n64::driver::tests::rom_with(crate::audio::n64::driver::tests::ONE_NOTE);
+        let rom = n64::fixture::rom_with(n64::fixture::ONE_NOTE);
         let found = found_with(&Sources::of(&dir), &N64::from(rom), false);
         let songs: Vec<_> = (found.songs.iter())
             .map(|s| (s.path.as_str(), s.title.as_str(), s.pools.clone()))
