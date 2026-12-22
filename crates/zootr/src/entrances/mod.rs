@@ -27,6 +27,7 @@ pub mod quests;
 pub mod reveal;
 mod roll;
 mod spawns;
+pub mod starter;
 mod table;
 pub(crate) mod warps;
 

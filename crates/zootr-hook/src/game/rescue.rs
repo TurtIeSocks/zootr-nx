@@ -192,7 +192,7 @@ pub(super) unsafe fn text(gd: usize, hash: u32) -> Option<*const u8> {
 }
 
 /// Whether a String64 holds a name: its first byte isn't 0.
-unsafe fn whole(gd: usize, hash: u32) -> bool {
+pub(super) unsafe fn whole(gd: usize, hash: u32) -> bool {
     unsafe { text(gd, hash).is_some_and(|t| *t != 0) }
 }
 

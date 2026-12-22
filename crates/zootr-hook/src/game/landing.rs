@@ -6,7 +6,7 @@
 use core::slice;
 
 use super::dev::{CHILD, get_bool, get_u64, single};
-use super::rescue::{overwrite, text};
+use super::rescue::{overwrite, text, whole};
 use crate::Offsets;
 use crate::landing::{Field, STARTER, event, key, slot_of};
 use crate::rescue::RESERVED;
@@ -36,6 +36,11 @@ pub(super) unsafe fn redirect(main: usize, o: &Offsets) {
         f => unsafe { get_bool(main, o, gd, f) },
     };
     let event = at(event(has_init, flag_set));
-    let from = [at(Field::Map), at(Field::Spot), event, at(Field::Spot)];
-    unsafe { overwrite(gd, &from, &[RESERVED[0], RESERVED[1], RESERVED[2], STARTER]) };
+    unsafe {
+        overwrite(gd, &[at(Field::Map), at(Field::Spot), event], &RESERVED);
+        // A map change that names no starter keeps none.
+        if whole(gd, STARTER) {
+            overwrite(gd, &[at(Field::Spot)], &[STARTER]);
+        }
+    }
 }
