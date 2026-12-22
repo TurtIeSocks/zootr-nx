@@ -359,6 +359,7 @@ impl<'a> Parts<'a> {
         if entrances::Shuffle::of(new_game).bosses {
             entrances::blows::write(romfs, builder)?;
             entrances::bridge::write(romfs, builder)?;
+            entrances::locks::write(romfs, builder)?;
             entrances::quests::write(builder)?;
         }
         crate::door_keys::write_logic(romfs, builder, new_game)?;

@@ -221,7 +221,8 @@ impl<'p, 'a> Banc<'p, 'a> {
         // The game has no loading zone at a boss door, so the doors are made
         // first, for the rewrite to point.
         let shuffle = entrances::Shuffle::of(new_game);
-        let bossed = shuffle.bosses && entrances::boss::place(&rel, root)?;
+        let bossed = shuffle.bosses
+            && (entrances::boss::place(&rel, root)? | entrances::locks::place(&rel, root)?);
         let roomed = match (&parts.reads.doors, shuffle.interiors) {
             (Some(d), true) => entrances::interiors::place(&rel, root, &d.table)?,
             _ => false,

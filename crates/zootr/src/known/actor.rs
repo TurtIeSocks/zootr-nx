@@ -462,6 +462,7 @@ pub const OBJ_T_BOX_A_03_NO_BAKE: &Name = &n!(0xeb267fe452ad88ed);
 pub const OBJ_T_BOX_A_04: &Name = &n!(0x352f543f8a38f60f);
 pub const OBJ_T_BOX_A_06: &Name = &n!(0x352f563f8a38f975);
 pub const OBJ_T_BOX_A_06_NO_BAKE: &Name = &n!(0xc9d53f70a0c8ffd8);
+pub const OBJ_WARP_POINT_A_01: &Name = &n!(0xcefe1ab1fc69b691);
 pub const OBJ_WATER_TEMPLE_HOOK_SHOT_TARGET_A_02: &Name = &n!(0x59ee224c419551d5);
 pub const OBJ_WATER_TEMPLE_HOOK_SHOT_TARGET_C_01: &Name = &n!(0x2e736b395d1fd3de);
 pub const OBJ_WELL_GLASS_TRUTH_A_01: &Name = &n!(0x967122327c70a761);

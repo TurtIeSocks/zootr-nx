@@ -1,7 +1,7 @@
 //! Made doors: loading zones the game has none of, built at a doorway from
 //! the pieces of its own entrance sets (total entrance spec, "Made doors").
-//! Each doorway gets two, one on each side, so the one Link meets first
-//! says which way he's going. He lands past both.
+//! Each doorway gets two, so the one Link meets first says which way he's
+//! going. He lands past both.
 //!
 //! A map change starts its arrival from the door bearing the arrival
 //! point's name, so each zone is a whole entrance set named for the
@@ -26,12 +26,14 @@ pub(super) struct Doorway {
     pub way: [f32; 2],
     /// How far each zone reaches to either side of the way.
     pub wide: f32,
-    /// Where the way in's area starts and ends, then the way back's. Deep
-    /// where Link may run through: a thin one misses him.
+    /// Where the way in's area starts and ends, then the way back's, which
+    /// lies past the way in's, or in the hallway where a door leads him
+    /// there. Deep where Link may run through: a thin one misses him.
     pub zones: [[f32; 2]; 2],
     /// Where Link lands on the near side, then on the far side.
     pub lands: [f32; 2],
-    /// The floor's height past the way back, where it isn't the doorway's.
+    /// The floor's height where he lands on the far side, where it isn't the
+    /// doorway's.
     pub room_floor: Option<f32>,
 }
 
@@ -77,28 +79,61 @@ pub(super) struct Way<'a> {
     pub module: String,
     /// Whether its module wants [`blows::INSIDE`] too.
     pub inside: bool,
+    /// Whether a warp circle shows its zone.
+    pub circle: bool,
     /// The event its zone starts.
     pub event: &'a str,
 }
 
+/// How far past its zone Link walks on as the screen fades, where nothing
+/// lies past it.
+const WALK_ON: f32 = 0.7;
+
 impl Doorway {
-    /// How far in Link walks as either zone's screen fades: between the
-    /// two. Walked on into the other zone, he'd set off both, and neither
-    /// takes him.
-    pub fn between(&self) -> f32 {
+    /// Whether a door leads Link to the way back, which then lies on its
+    /// near side.
+    pub fn door_out(&self) -> bool {
+        self.zones[1][1] <= 0.0
+    }
+
+    /// How far in Link stops walking as the screen of `side`'s zone fades:
+    /// between the two where he walks from one to the other. Walked on into
+    /// the other zone, he'd set off both, and neither takes him.
+    pub fn stops(&self, side: Side) -> f32 {
         let [[_, into], [out, _]] = self.zones;
-        (into + out) / 2.0
+        match side {
+            _ if !self.door_out() => (into + out) / 2.0,
+            Side::Near => into + WALK_ON,
+            Side::Far => out - WALK_ON,
+        }
     }
 
     /// How far past the doorway [`blows::INSIDE`] reaches, for the way on
-    /// `side`: around where Link lands in the room, or over the room's side
-    /// of the doorway.
+    /// `side`: around where Link lands in the room, over the room's side of
+    /// the doorway, or both where a door leads out, which he can't reach
+    /// without crossing it.
     fn inside(&self, side: Side) -> [f32; 2] {
         let ([_, [_, out]], [_, lands]) = (self.zones, self.lands);
         match side {
             Side::Near => [lands - 0.5, lands + 1.5],
+            Side::Far if self.door_out() => [0.5, lands + 1.5],
             Side::Far => [0.5, out],
         }
+    }
+
+    /// The placement `hash`, an area over what [`blows::INSIDE`] reaches for
+    /// the way back.
+    pub fn in_the_room(&self, hash: u64) -> Byml {
+        self.area(hash, self.inside(Side::Far), self.floor(Side::Far))
+    }
+
+    /// The placement `hash`, an area from `from` to `to` past the doorway: a
+    /// box of its scale each way, turned to the doorway.
+    fn area(&self, hash: u64, [from, to]: [f32; 2], floor: f32) -> Byml {
+        let size = triple([self.wide, 2.0, (to - from) / 2.0]);
+        let at = self.point((from + to) / 2.0, floor - 0.5);
+        let turn = self.facing(Side::Near);
+        placement(actor::AREA.get(), hash, at, turn, vec![(SCALE, size)])
     }
 
     /// The point `past` metres past the doorway, at height `y`.
@@ -110,6 +145,11 @@ impl Doorway {
     fn spot(&self, past: f32, y: f32) -> [f32; 3] {
         let [x, _, z] = self.at;
         [x + self.way[0] * past, y, z + self.way[1] * past]
+    }
+
+    /// The floor's height under `side`'s zone.
+    fn zone_floor(&self, side: Side) -> f32 {
+        self.floor(if self.door_out() { Side::Near } else { side })
     }
 
     /// The floor's height on `side`.
@@ -155,9 +195,17 @@ enum Piece {
     Landing,
     Group,
     Inside,
+    /// The way back's warp circle, or on the way in's run the area
+    /// [`super::locks`] adds.
+    Spare,
 }
 
 impl Way<'_> {
+    /// The hash its run keeps for a piece that isn't its own.
+    pub fn spare(&self) -> u64 {
+        self.hash(Piece::Spare)
+    }
+
     /// The hash of `piece`, which no placement of the game's has.
     fn hash(&self, piece: Piece) -> u64 {
         self.hash + piece as u64
@@ -166,25 +214,13 @@ impl Way<'_> {
     /// Its zone: its placements and its logic group.
     pub fn zone(&self) -> (Vec<Byml>, Byml) {
         let (d, side) = (self.doorway, self.side);
-        let ([from, to], floor) = (d.zones[side.index()], d.floor(side));
+        let ([from, to], floor) = (d.zones[side.index()], d.zone_floor(side));
         let past = (from + to) / 2.0;
         let behind = past - side.sign() * HORSE;
         let placed = |piece, gyaml: &str, at: Byml, turn: Byml, more: Vec<(&str, Byml)>| {
             placement(gyaml, self.hash(piece), at, turn, more)
         };
         let named = |name: &str| vec![("Name", Byml::from(name))];
-        // An area is a box of its scale each way, turned to the doorway.
-        let area = |piece, [from, to]: [f32; 2], floor: f32| {
-            let size = triple([d.wide, 2.0, (to - from) / 2.0]);
-            let at = d.point((from + to) / 2.0, floor - 0.5);
-            placed(
-                piece,
-                actor::AREA.get(),
-                at,
-                d.facing(Side::Near),
-                vec![(SCALE, size)],
-            )
-        };
         let mut dynamic: Vec<(&str, Byml)> = (BLOCK.iter().map(|k| k.get()))
             .zip(self.block.clone())
             .filter_map(|(k, v)| Some((k, v?)))
@@ -211,7 +247,7 @@ impl Way<'_> {
             placed(
                 Piece::Go,
                 anchor,
-                d.point(d.between(), floor),
+                d.point(d.stops(side), floor),
                 d.facing(side),
                 named(field::FIELD_DUNGEON_ENTRANCE_GO.get()),
             ),
@@ -222,7 +258,7 @@ impl Way<'_> {
                 d.facing(side.other()),
                 named(field::HORSE_POS.get()),
             ),
-            area(Piece::Area, d.zones[side.index()], floor),
+            d.area(self.hash(Piece::Area), [from, to], floor),
             placed(
                 Piece::Door,
                 DOOR_ACTOR.get(),
@@ -253,9 +289,14 @@ impl Way<'_> {
             ),
         ];
         if self.inside {
-            let room = d.floor(Side::Far);
-            actors.push(area(Piece::Inside, d.inside(side), room));
+            let (hash, room) = (self.hash(Piece::Inside), d.floor(Side::Far));
+            actors.push(d.area(hash, d.inside(side), room));
             references.insert(1, reference(blows::INSIDE, Piece::Inside));
+        }
+        if self.circle {
+            let (at, turn) = (d.point(past, floor), d.facing(side));
+            let circle = actor::OBJ_WARP_POINT_A_01.get();
+            actors.push(placed(Piece::Spare, circle, at, turn, vec![]));
         }
         let group = Byml::from_iter([
             ("Hash", Byml::U64(self.hash(Piece::Group))),
