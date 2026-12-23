@@ -433,7 +433,7 @@ impl World {
             },
             _ if name == field::HOLD_GAME_DATA_GET_BOOL_SIMPLE => {
                 let flag = node.str(field::GAME_DATA_NAME_BOOL).unwrap_or_default();
-                self.flag(flag, seen)
+                truth(self.flag(flag, seen))
             }
             _ if name == field::HOLD_GAME_DATA_ENUM_CHECK_ORDER => {
                 let held = Expr::Atom(Atom::Enum {
@@ -463,10 +463,10 @@ impl World {
             }
             _ if name == field::HOLD_GAME_DATA_GET_BOOL_EXP_SIMPLE => {
                 let exp = node.str(field::GAME_DATA_NAME_BOOL_EXP).unwrap_or_default();
-                Expr::Atom(Atom::Exp(exp.to_owned()))
+                truth(Expr::Atom(Atom::Exp(exp.to_owned())))
             }
             _ if name == field::HOLD_GENERAL_DELAY_BOOL => {
-                one_or(self.operands(inst, n, seen), Expr::Or)
+                truth(one_or(self.operands(inst, n, seen), Expr::Or))
             }
             _ if out.starts_with("Event") && node.input(EVENT_TRIGGER).is_some() => {
                 self.named_input(inst, n, EVENT_TRIGGER, seen)
@@ -528,6 +528,71 @@ mod tests {
 
     use super::*;
     use crate::known::{actor, flag};
+
+    /// A world of one placed copy of a graph of `nodes`, nothing setting a
+    /// flag.
+    fn wired(nodes: Vec<Node>) -> World {
+        let graph = ounce_formats::ainb::Graph { nodes };
+        let placed = zootr_raw::wiring::World {
+            graphs: Arc::new(HashMap::from([("fake".into(), graph)])),
+            instances: vec![zootr_raw::wiring::Instance {
+                graph: "fake".into(),
+                banc: 0,
+                group: 0,
+                prefix: None,
+                parent: None,
+            }],
+            ..Default::default()
+        };
+        World {
+            placed,
+            setters: HashMap::new(),
+        }
+    }
+
+    /// A node of class `name` with the property `key` set to `value`, fed
+    /// by the nodes `from`.
+    fn node(name: &str, (key, value): (&str, &str), from: &[usize]) -> Node {
+        let input = Input {
+            name: "Fake".into(),
+            ty: ounce_formats::ainb::ParamType::Bool,
+            value: Value::Bool(false),
+            sources: (from.iter())
+                .map(|&node| ounce_formats::ainb::Link {
+                    node,
+                    output: "True".into(),
+                })
+                .collect(),
+        };
+        Node {
+            kind: NodeKind::UserDefined,
+            name: name.into(),
+            module: false,
+            properties: vec![(key.into(), Value::String(value.into()))],
+            inputs: vec![input],
+            outputs: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_false_output_reads_as_not_on_every_bool_node() {
+        needs_names!();
+        let exp = (field::GAME_DATA_NAME_BOOL_EXP.get(), "FakeExp");
+        let flag = (field::GAME_DATA_NAME_BOOL.get(), "FakeFlag");
+        let world = wired(vec![
+            node(field::HOLD_GAME_DATA_GET_BOOL_EXP_SIMPLE, exp, &[]),
+            node(field::HOLD_GAME_DATA_GET_BOOL_SIMPLE, flag, &[]),
+            node(field::HOLD_GENERAL_DELAY_BOOL, ("Fake", ""), &[0]),
+        ]);
+        let not = |a| Expr::Not(Box::new(Expr::Atom(a)));
+        let read = |n| world.output(0, n, "False", &Seen::default());
+        assert_eq!(read(0), not(Atom::Exp("FakeExp".into())));
+        assert_eq!(read(1), not(Atom::Flag("FakeFlag".into())));
+        assert_eq!(
+            read(2),
+            Expr::Not(Box::new(Expr::Atom(Atom::Exp("FakeExp".into()))))
+        );
+    }
 
     #[test]
     fn chest_gates_from_the_dev_dump() {
