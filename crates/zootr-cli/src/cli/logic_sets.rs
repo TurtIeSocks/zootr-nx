@@ -7,10 +7,10 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 use serde_json::{Map, Value, json};
 
-use crate::rules::{Book, data};
+use crate::rules::Book;
 
 pub(super) fn run(romfs: &Romfs, place: &str, dir: &Path) -> Result<()> {
-    let book = Book::from_tree(&data::pairs(&data::read(dir)?))?;
+    let book = Book::load_from(dir)?;
     let mut out = Map::new();
     for (hash, eras) in crate::audits::moving::sets(romfs, &book, place)? {
         let name = book.check(hash).map_or("", |c| c.name.as_str());

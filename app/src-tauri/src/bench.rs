@@ -2,7 +2,7 @@
 //! never installed, for the dev map. One is held at a time, its version
 //! bumped on each shuffle.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
@@ -14,11 +14,11 @@ use tauri::{AppHandle, Manager};
 use zootr::config::Config;
 use zootr::generate::{self, Bench};
 use zootr::history::Summary;
-use zootr::logic::opened::{Need, Opened, Opener};
+use zootr::logic::opened::{self, Need, Opened, Opener};
 use zootr::progress;
 use zootr::settings::Settings;
 use zootr::standing::{CheckStatus, Details, Standing};
-use zootr::tracker::{Got, Row};
+use zootr::tracker::Row;
 
 use crate::live_tab::Live;
 use crate::map_dev::DevLogics;
@@ -46,7 +46,7 @@ impl Benched {
                 let romfs = romfs(&config)?;
                 let gd = app.state::<Live>().gamedata(&config)?;
                 let logic = app.state::<DevLogics>().book()?;
-                let (bench, book) = (&self.bench, logic.book());
+                let (bench, book) = (&self.bench, &logic.book);
                 Standing::dealt(&romfs, book, &bench.new_game, &bench.spots, &gd)
             })()
             .map_err(|e: anyhow::Error| format!("{e:#}"))
@@ -70,24 +70,12 @@ impl Benched {
     /// the playthrough reaches them. A check generation left impossible is
     /// no row.
     pub(crate) fn rows(&self) -> Vec<Row> {
-        let row = |spot: &generate::Spot| Row {
-            spot: spot.clone(),
-            checked: false,
-            known: false,
-            tracked: false,
-            flag: None,
-            label: None,
-            mark: None,
-            status: match self.bench.reached.contains(&spot.hash) {
+        let row = |spot: &generate::Spot| {
+            let status = match self.bench.reached.contains(&spot.hash) {
                 true => CheckStatus::InLogic,
                 false => CheckStatus::Unknown,
-            },
-            age: None,
-            first: None,
-            by: None,
-            ticked: None,
-            hint: None,
-            got: Got::of(&spot.item),
+            };
+            Row::untracked(spot.clone(), status)
         };
         let shown = self.bench.spots.iter().filter(|s| !s.impossible);
         shown.map(row).collect()
@@ -128,7 +116,7 @@ impl Benches {
         let seed = seed.unwrap_or_else(zootr::rng::time_seed);
         let logic = app.state::<DevLogics>().book()?;
         let began = Instant::now();
-        let bench = generate::bench(&romfs, seed, &settings, &extras, logic.book())?;
+        let bench = generate::bench(&romfs, seed, &settings, &extras, &logic.book)?;
         let millis = u32::try_from(began.elapsed().as_millis()).unwrap_or(u32::MAX);
         let mut kept = self.0.lock().unwrap();
         kept.version += 1;
@@ -242,7 +230,8 @@ pub(crate) fn bench_opened(app: AppHandle, hash: String) -> Res<Vec<OpenedBy>> {
     let hash: u64 = hash.parse().map_err(|_| format!("{hash} isn't a check"))?;
     let held = app.state::<Benches>().held();
     let held = held.ok_or("Shuffle a bench seed first")?;
-    Ok(chain(&held.bench.opened, hash))
+    let chain = opened::chain(&held.bench.opened, hash);
+    Ok(chain.into_iter().map(opened_by).collect())
 }
 
 /// `o` as the dev map reads it.
@@ -263,25 +252,6 @@ fn opened_by(o: &Opened) -> OpenedBy {
         check: o.check.to_string(),
         by: o.by.iter().map(arrow).collect(),
     }
-}
-
-/// `hash` and every check that opened it, back to the start, by `opened`.
-fn chain(opened: &[Opened], hash: u64) -> Vec<OpenedBy> {
-    let by: HashMap<u64, &Opened> = opened.iter().map(|o| (o.check, o)).collect();
-    let (mut todo, mut seen) = (VecDeque::from([hash]), HashSet::from([hash]));
-    let mut out = Vec::new();
-    while let Some(check) = todo.pop_front() {
-        let Some(o) = by.get(&check) else { continue };
-        for (opener, _) in &o.by {
-            if let Opener::Check(h) = opener
-                && seen.insert(*h)
-            {
-                todo.push_back(*h);
-            }
-        }
-        out.push(opened_by(o));
-    }
-    out
 }
 
 /// What opened each check `spots` has in `round`, and no check before it.
@@ -347,23 +317,6 @@ mod tests {
             [(1, CheckStatus::InLogic), (2, CheckStatus::Unknown)],
             "an impossible check is no row"
         );
-    }
-
-    #[test]
-    fn a_chain_runs_back_to_the_start_each_check_once() {
-        let all = [
-            opened(1, &[(Opener::Start, Need::All)]),
-            opened(2, &[(Opener::Check(1), Need::All)]),
-            opened(3, &[(Opener::Check(1), Need::Any)]),
-            opened(
-                4,
-                &[(Opener::Check(2), Need::Any), (Opener::Check(3), Need::Any)],
-            ),
-            opened(5, &[(Opener::Event("Fake Gate".into()), Need::All)]),
-        ];
-        let checks: Vec<String> = chain(&all, 4).into_iter().map(|o| o.check).collect();
-        assert_eq!(checks, ["4", "2", "3", "1"]);
-        assert!(chain(&all, 9).is_empty(), "not a check the bench reached");
     }
 
     #[test]

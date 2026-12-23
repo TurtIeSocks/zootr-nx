@@ -27,7 +27,7 @@ pub use zootr_ap as ap;
 
 pub use zootr_seed::{
     ap_seed, bare, fill, generate, hearts, hints, ledger, map, places, share, shuffle, standing,
-    tracker,
+    summed, tracker,
 };
 
 // `zootr-edits`: the shuffles and the time savers.

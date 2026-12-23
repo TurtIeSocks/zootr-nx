@@ -2,7 +2,7 @@
 //! checks pinned on them, where Link is for Follow, and dev mode's
 //! warp to a check.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -17,22 +17,22 @@ use zootr::config::Config;
 use zootr::generate::DoorKind;
 use zootr::generate::plando::{self, PlandoPins};
 use zootr::history::History;
-use zootr::map::art::{self, Area, Floor};
+use zootr::map::art::{Area, Floor};
 use zootr::map::links::Link;
 use zootr::map::nearby::{self, Near, Way};
 use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
 use zootr::map::rooms::GameRoom;
-use zootr::map::states::{self, Following};
-use zootr::placed;
-use zootr::placed::Pose;
+use zootr::map::states::Following;
+use zootr::per_dump::kept;
+use zootr_live::dev::on_map::Here;
 use zootr_live::dev::stand::Spot;
-use zootr_live::dev::{self, Place};
-use zootr_live::map::{sketch, with_plans};
+use zootr_live::map::drawn::Drawn;
+use zootr_live::map::with_plans;
 
-use crate::baked::{Bake, Baked, kept};
+use crate::baked::{Bake, Baked};
 use crate::bench::Benches;
 use crate::tracked::Source;
-use crate::{Res, blocking, icon_dump, romfs, tracked};
+use crate::{Res, blocking, held, icon_dump, romfs, tracked};
 
 /// Serves the pause map's pictures at `zootr-map://localhost/<name>.png`.
 pub(crate) const SCHEME: &str = "zootr-map";
@@ -69,27 +69,10 @@ pub(crate) struct MapState {
 /// A seed's checks and stones where they stand.
 type Pins = (Vec<Pin>, Vec<StonePin>);
 
-/// What a dump gives the map, read once and kept on disk.
-#[derive(Serialize, Deserialize)]
-struct Dump {
-    areas: Vec<Area>,
-    floors: BTreeMap<String, Vec<Floor>>,
-    doors: Vec<FrontDoor>,
-    links: Vec<Link>,
-    /// Each dungeon map's floors by height, for pins and Follow.
-    heights: HashMap<String, Floors>,
-    /// The areas of each map holding several, for Follow.
-    regions: HashMap<String, Regions>,
-    /// Each room plan's floor, for Follow.
-    rooms: Vec<sketch::RoomFloor>,
-    /// Each dungeon's rooms as the game's map draws them, by its picture
-    /// name, then floor.
-    game_rooms: zootr::map::rooms::Rooms,
-}
-
 #[derive(Default)]
 pub(crate) struct Maps {
-    dump: Mutex<Option<(PathBuf, Arc<Dump>)>>,
+    /// What a dump gives the map, read once and kept on disk.
+    dump: Mutex<Option<(PathBuf, Arc<Drawn>)>>,
     pins: Mutex<Option<(u32, Arc<Pins>)>>,
     /// The bench seed's pins, by its version.
     bench: Mutex<Option<(u32, Arc<Vec<Pin>>)>>,
@@ -98,11 +81,14 @@ pub(crate) struct Maps {
 }
 
 impl Maps {
-    fn dump(&self, app: &AppHandle) -> anyhow::Result<Arc<Dump>> {
+    fn dump(&self, app: &AppHandle) -> anyhow::Result<Arc<Drawn>> {
         let config = Config::load()?;
         let game = icon_dump(&config)?;
         held(&self.dump, game.clone(), || {
-            kept(&game, "map", || Dump::read(app, &config, &game))
+            kept(&game, "map", || {
+                let pictures = app.state::<Pictures>().folder()?;
+                Drawn::read(&romfs(&config)?, &game, &pictures)
+            })
         })
     }
 
@@ -198,49 +184,6 @@ impl Maps {
     pub(crate) fn warm(&self, app: &AppHandle) -> anyhow::Result<()> {
         self.plando(app).map(drop)
     }
-}
-
-impl Dump {
-    fn read(app: &AppHandle, config: &Config, game: &Path) -> anyhow::Result<Self> {
-        let romfs = romfs(config)?;
-        let names = art::names(&app.state::<Pictures>().folder()?)?;
-        let mut areas = art::areas(&romfs, game)?;
-        areas.extend(sketch::areas(&romfs, game)?);
-        let floors = art::drawn_floors(&mut areas, &names);
-        let heights = with_plans::floors(&romfs, game)?;
-        let regions = Regions::all(&romfs)?;
-        let links = zootr::map::links::links(&romfs, &heights, &regions)?;
-        let rooms = sketch::room_floors(&romfs, game)?;
-        let game_rooms = zootr::map::rooms::rooms(&romfs, game, &areas, &floors)?;
-        Ok(Dump {
-            game_rooms,
-            areas,
-            floors,
-            doors: pins::doors(&links),
-            links,
-            heights,
-            regions,
-            rooms,
-        })
-    }
-}
-
-/// What `slot` holds for `key`, loaded into it by `load` when it holds
-/// nothing or another key's.
-fn held<K: PartialEq, T>(
-    slot: &Mutex<Option<(K, Arc<T>)>>,
-    key: K,
-    load: impl FnOnce() -> anyhow::Result<T>,
-) -> anyhow::Result<Arc<T>> {
-    let mut slot = slot.lock().unwrap();
-    if let Some((had, kept)) = slot.as_ref()
-        && *had == key
-    {
-        return Ok(kept.clone());
-    }
-    let loaded = Arc::new(load()?);
-    *slot = Some((key, loaded.clone()));
-    Ok(loaded)
 }
 
 /// The map's pictures, pins and doors for `source`'s seed.
@@ -519,28 +462,6 @@ pub(crate) async fn plando_pins(app: AppHandle) -> Res<PlandoPins> {
     blocking(move || Ok(app.state::<Maps>().plando(&app)?.as_ref().clone())).await
 }
 
-/// Where Link is, as the map shows it.
-#[derive(Serialize, Type)]
-pub(crate) struct Here {
-    /// His map, by Banc param name.
-    pub(crate) map: String,
-    /// x, y (up), z in m: the lake and the ranch share Hyrule Field's
-    /// map, so the spot picks between their pictures.
-    pub(crate) at: [f32; 3],
-    /// In a dungeon, the floor its map shows him on.
-    pub(crate) floor: Option<String>,
-    /// Which way he faces, in radians: toward `(sin, 0, cos)` of it.
-    yaw: f32,
-    /// Whether he's a child: a dungeon's map is both ages'.
-    child: bool,
-    /// The area he stands in, where his map holds several (the field
-    /// holds the ranch and the lake).
-    area: Option<String>,
-    /// The room plan whose floor he stands on: a grotto's, or a room's
-    /// past its picture's edge.
-    pub(crate) room: Option<String>,
-}
-
 /// Where Link is in the running game, for Follow. Fails with no game.
 #[tauri::command]
 #[specta::specta]
@@ -555,19 +476,7 @@ pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
 pub(crate) async fn map_states(app: AppHandle) -> Res<Following> {
     blocking(move || {
         let dev = crate::dev_panel::dev_game()?;
-        let (game, global) = (dev.game(), dev.global());
-        let bools = zootr_live::live::bools(game, global, &states::BOOLS)?;
-        let level = zootr_live::live::value(game, global, states::WATER_LEVEL)?;
-        let level = i32::from_le_bytes(level.get(..4).context("a short water level")?.try_into()?);
-        let dump = app.state::<Maps>().dump(&app)?;
-        Ok(states::following(&dump.floors, |hash| match states::BOOLS
-            .iter()
-            .position(|b| *b == hash)
-        {
-            Some(i) => i64::from(bools[i]),
-            None if hash == states::WATER_LEVEL => i64::from(level),
-            None => 0,
-        }))
+        dev.floors_drawn(&app.state::<Maps>().dump(&app)?.floors)
     })
     .await
 }
@@ -575,31 +484,7 @@ pub(crate) async fn map_states(app: AppHandle) -> Res<Following> {
 /// Where Link is in the running game, as the map shows it.
 pub(crate) fn here(app: &AppHandle) -> anyhow::Result<Here> {
     let dev = crate::dev_panel::dev_game()?;
-    // One question to the hook: the map polls this often.
-    let at = dev.link()?;
-    let (map, room) = dev.map_room()?;
-    let yaw = dev.yaw()?;
-    let child = dev.child()?;
-    let dump = app.state::<Maps>().dump(app)?;
-    let (map, mut floor) = zootr::map::pins::followed(&dump.heights, &map, room, at[1]);
-    let area = (dump.regions.get(&map))
-        .and_then(|r| r.link_at(at, child))
-        .map(str::to_owned);
-    let room = (dump.rooms.iter())
-        .find(|r| r.map == map && r.holds(at))
-        .map(|r| r.id.clone());
-    if let Some(room) = &room {
-        floor = dump.heights.get(room).map(|f| f.at(at[1]));
-    }
-    Ok(Here {
-        map,
-        at,
-        floor,
-        yaw,
-        child,
-        area,
-        room,
-    })
+    dev.on_map(app.state::<Maps>().dump(app)?.as_ref())
 }
 
 /// A shuffled door as the Checks page has it: what Link found behind it.
@@ -710,109 +595,13 @@ pub(crate) async fn dev_warp_check(app: AppHandle, hash: String, spot: Spot) -> 
         let check = (every.spots.iter())
             .find(|s| s.hash == hash)
             .with_context(|| format!("{hash} isn't a check the map pins"))?;
-        let maps = placed::poses_in(&romfs, &check.area)?;
-        let mut on = placed(&maps, &[hash]);
-        if on.is_empty() {
-            on = placed(&maps, &stand_ins(&romfs, hash)?);
-        }
         let places = app.state::<crate::dev_panel::Places>().get(&config)?;
-        let game = crate::dev_panel::dev_game()?;
-        let (place, near) = arrival(&on, &places, game.child()?, |map| dev::spots(&romfs, map))?
-            .with_context(|| format!("no exit arrives in a map placing {}", check.name()))?;
-        let near = near.to_string();
         let game_dir = config.game.as_ref().context("Set the game dump first")?;
-        let went = game.teleport(
-            &romfs,
-            game_dir,
-            &place.to_string(),
-            Some(&near),
-            spot,
-            None,
-        )?;
+        let game = crate::dev_panel::dev_game()?;
+        let went = game.to_check(&romfs, game_dir, &places, check, spot)?;
         Ok(went.to_string())
     })
     .await
-}
-
-/// A placement standing for a check: in which map, its hash, and where.
-#[derive(Debug, PartialEq)]
-struct Placed {
-    map: String,
-    hash: u64,
-    at: [f32; 3],
-}
-
-/// Where the first of `hashes` each of an area's `maps` places stands.
-fn placed(maps: &BTreeMap<String, HashMap<u64, Pose>>, hashes: &[u64]) -> Vec<Placed> {
-    (maps.iter())
-        .filter_map(|(map, poses)| {
-            let (&hash, pose) = hashes.iter().find_map(|h| poses.get_key_value(h))?;
-            Some(Placed {
-                map: map.clone(),
-                hash,
-                at: pose.at,
-            })
-        })
-        .collect()
-}
-
-/// What stands for check `hash` where no map places it: a gift's givers,
-/// a silver rupee's rupee. As [`pins::pins_on`] pins it.
-fn stand_ins(romfs: &Romfs, hash: u64) -> anyhow::Result<Vec<u64>> {
-    if let Some(givers) = zootr::map::givers::givers(romfs)?.remove(&hash) {
-        return Ok(givers);
-    }
-    Ok((zootr::silver::spots(romfs)?.into_iter())
-        .filter(|&(_, _, copy)| copy == hash)
-        .map(|(_, rupee, _)| rupee)
-        .collect())
-}
-
-/// Where a warp to a check lands, and the placement to stand beside: a
-/// map of `on` an exit arrives in, one Link's age (`child`) needs no
-/// switch for first and an alternative map last, then that map's
-/// arrival nearest the placement, by where `spots` puts each.
-fn arrival(
-    on: &[Placed],
-    places: &BTreeSet<Place>,
-    child: bool,
-    spots: impl Fn(&str) -> anyhow::Result<HashMap<String, [f32; 3]>>,
-) -> anyhow::Result<Option<(Place, u64)>> {
-    let mut maps: Vec<&Placed> = on.iter().collect();
-    maps.sort_by_key(|p| {
-        let switch = placed::era(&p.map).is_some_and(|c| c != child);
-        (
-            switch,
-            zootr::world::plain_map(&p.map) != p.map,
-            p.map.clone(),
-        )
-    });
-    for p in maps {
-        let arrivals: Vec<&Place> = places.iter().filter(|a| a.map == p.map).collect();
-        if arrivals.is_empty() {
-            continue;
-        }
-        let nearest = nearest_first(arrivals, &spots(&p.map)?, p.at);
-        return Ok(nearest.first().map(|&a| (a.clone(), p.hash)));
-    }
-    Ok(None)
-}
-
-/// `arrivals` by where `spots` puts each, the nearest `at` first. One
-/// `spots` has no place for goes last.
-pub(crate) fn nearest_first<'a>(
-    arrivals: impl IntoIterator<Item = &'a Place>,
-    spots: &HashMap<String, [f32; 3]>,
-    at: [f32; 3],
-) -> Vec<&'a Place> {
-    let away = |a: &Place| {
-        (spots.get(&a.spot)).map_or(f32::INFINITY, |s| {
-            (0..3).map(|i| (s[i] - at[i]).powi(2)).sum::<f32>()
-        })
-    };
-    let mut sorted: Vec<&Place> = arrivals.into_iter().collect();
-    sorted.sort_by(|a, b| away(a).total_cmp(&away(b)));
-    sorted
 }
 
 /// Opens the map pop out, or brings it forward.
@@ -834,80 +623,6 @@ pub(crate) async fn minimap_pop_out(app: AppHandle) -> Res<()> {
 mod tests {
     use super::*;
 
-    fn place(map: &str, spot: &str) -> Place {
-        Place {
-            map: map.into(),
-            spot: spot.into(),
-        }
-    }
-
-    fn on(map: &str, hash: u64, at: [f32; 3]) -> Placed {
-        Placed {
-            map: map.into(),
-            hash,
-            at,
-        }
-    }
-
-    /// Two arrivals in the child field, one in the adult field, one in
-    /// the field's alternative map.
-    fn places() -> BTreeSet<Place> {
-        BTreeSet::from([
-            place("FakeField_Child", "FakeGate"),
-            place("FakeField_Child", "FakeBridge"),
-            place("FakeField_Adult", "FakeGate"),
-            place("FakeField_Adult_Alternative", "FakeGate"),
-        ])
-    }
-
-    fn spots(_: &str) -> anyhow::Result<HashMap<String, [f32; 3]>> {
-        Ok(HashMap::from([
-            ("FakeGate".to_string(), [0.0, 0.0, 0.0]),
-            ("FakeBridge".to_string(), [100.0, 0.0, 0.0]),
-        ]))
-    }
-
-    #[test]
-    fn a_warp_lands_at_the_arrival_nearest_the_check() {
-        let field = [on("FakeField_Child", 7, [90.0, 0.0, 0.0])];
-        let (to, near) = arrival(&field, &places(), true, spots).unwrap().unwrap();
-        assert_eq!(to, place("FakeField_Child", "FakeBridge"));
-        assert_eq!(near, 7);
-    }
-
-    #[test]
-    fn a_warp_keeps_links_age_where_it_can_and_switches_where_it_must() {
-        let both = [
-            on("FakeField_Adult_Alternative", 7, [0.0; 3]),
-            on("FakeField_Adult", 7, [0.0; 3]),
-            on("FakeField_Child", 7, [0.0; 3]),
-        ];
-        let to = |child| arrival(&both, &places(), child, spots).unwrap().unwrap().0;
-        assert_eq!(to(true), place("FakeField_Child", "FakeGate"));
-        assert_eq!(to(false), place("FakeField_Adult", "FakeGate"));
-        let adult = [on("FakeField_Adult", 7, [0.0; 3])];
-        let (to, _) = arrival(&adult, &places(), true, spots).unwrap().unwrap();
-        assert_eq!(to, place("FakeField_Adult", "FakeGate"), "switches age");
-    }
-
-    #[test]
-    fn arrivals_sort_nearest_first_and_unplaced_last() {
-        let all = places();
-        let child = all.iter().filter(|p| p.map == "FakeField_Child");
-        let mut spots = spots("").unwrap();
-        let sorted = nearest_first(child.clone(), &spots, [80.0, 0.0, 0.0]);
-        assert_eq!(
-            sorted,
-            [
-                &place("FakeField_Child", "FakeBridge"),
-                &place("FakeField_Child", "FakeGate")
-            ]
-        );
-        spots.remove("FakeBridge");
-        let sorted = nearest_first(child, &spots, [80.0, 0.0, 0.0]);
-        assert_eq!(sorted[1], &place("FakeField_Child", "FakeBridge"));
-    }
-
     #[test]
     fn a_map_name_that_isnt_plain_is_refused_before_anything_builds() {
         for map in ["", "../FakeMap", "Fake/Map", "Fake.Map"] {
@@ -916,43 +631,5 @@ mod tests {
             });
             assert!(built.is_err(), "{map:?}");
         }
-    }
-
-    #[test]
-    fn a_check_in_no_map_an_exit_arrives_in_has_no_warp() {
-        let inside = [on("FakeShed", 7, [0.0; 3])];
-        assert_eq!(arrival(&inside, &places(), true, spots).unwrap(), None);
-        assert_eq!(arrival(&[], &places(), true, spots).unwrap(), None);
-    }
-
-    #[test]
-    fn a_check_stands_where_its_own_placement_does_else_a_stand_in() {
-        let pose = |x| Pose {
-            at: [x, 0.0, 0.0],
-            rotate: [0.0; 3],
-            scale: [1.0; 3],
-        };
-        let maps = BTreeMap::from([
-            (
-                "FakeField_Child".to_string(),
-                HashMap::from([(7, pose(1.0)), (8, pose(2.0))]),
-            ),
-            (
-                "FakeField_Adult".to_string(),
-                HashMap::from([(8, pose(3.0))]),
-            ),
-            ("FakeShed".to_string(), HashMap::new()),
-        ]);
-        assert_eq!(
-            placed(&maps, &[7]),
-            [on("FakeField_Child", 7, [1.0, 0.0, 0.0])]
-        );
-        assert_eq!(
-            placed(&maps, &[7, 8]),
-            [
-                on("FakeField_Adult", 8, [3.0, 0.0, 0.0]),
-                on("FakeField_Child", 7, [1.0, 0.0, 0.0]),
-            ]
-        );
     }
 }

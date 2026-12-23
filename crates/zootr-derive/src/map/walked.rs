@@ -15,10 +15,10 @@ use std::path::Path;
 use anyhow::{Result, bail};
 use ounce_romfs::Romfs;
 
-use super::art::{self, Area};
+use super::art::Area;
 use super::past::{PIN_RADII, Past, PastFile};
 use super::pins::{self, LEFT_OUT, Pin};
-use super::{fountains, room_plans, rooms, sketch, with_plans};
+use super::{drawn, fountains, room_plans, rooms, with_plans};
 use crate::nav::Level;
 use crate::nav::graph::Arc;
 use crate::nav::route::plan;
@@ -33,10 +33,7 @@ pub fn walked(romfs: &Romfs, game: &Path) -> Result<Vec<Past>> {
     let heights = with_plans::floors(romfs, game)?;
     let spots = crate::generate::plando::pins(romfs, &heights)?.spots;
     let pins = pins::posed(romfs, &heights, &spots)?;
-    let mut areas = art::areas(romfs, game)?;
-    areas.extend(sketch::areas(romfs, game)?);
-    let names = art::names(&with_plans::baked(romfs, game)?)?;
-    art::drawn_floors(&mut areas, &names);
+    let (areas, _) = drawn::pictured(romfs, game, &with_plans::baked(romfs, game)?)?;
     let mut by_map: BTreeMap<&str, Vec<&Pin>> = BTreeMap::new();
     for p in &pins {
         if past_the_edge(&areas, p) {

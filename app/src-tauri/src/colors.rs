@@ -16,7 +16,7 @@ use zootr::colors::{self, Group, PALETTES, Picked};
 use zootr::config::{Config, Overlay};
 use zootr::playthroughs::Scope;
 
-use crate::{Res, blocking, icon_dump, romfs};
+use crate::{Res, blocking, held, icon_dump, romfs};
 
 /// Serves a palette's preview: `<id>.png`, with `t` the sheet's number
 /// (0 when left out), `c` the first slot's color and an `s` for each
@@ -75,16 +75,13 @@ impl ColorPreviews {
             .map(|m| zootr::overlay::root(&m.path))
             .collect();
         let key = (game.clone(), mods.clone());
-        let mut kept = self.0.lock().unwrap();
-        if kept.as_ref().is_none_or(|(had, _)| *had != key) {
-            let dump = Dump {
+        held(&self.0, key, || {
+            Ok(Dump {
                 romfs: romfs(config)?.layered(mods),
                 previews: Previews::default(),
                 game,
-            };
-            *kept = Some((key, Arc::new(dump)));
-        }
-        Ok(kept.as_ref().expect("just opened").1.clone())
+            })
+        })
     }
 
     /// The body for a request's path and query, and its media type.

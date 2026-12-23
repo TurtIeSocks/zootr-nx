@@ -100,9 +100,7 @@ pub(crate) async fn dev_change_link(
     off: Option<bool>,
 ) -> Res<()> {
     blocking(move || {
-        let via = (given(via))
-            .map(|v| link_key("a", "a", &v).map(|(.., v)| v))
-            .transpose()?;
+        let via = given(via).map(|v| v.parse()).transpose()?;
         let change = LinkChange {
             needs: given(needs),
             why: given(why),

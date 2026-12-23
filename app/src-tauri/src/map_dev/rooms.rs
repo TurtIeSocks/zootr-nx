@@ -6,7 +6,6 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use anyhow::Context;
-use serde::de::IntoDeserializer;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -240,8 +239,7 @@ fn shown(book: &Book, rooms: &[&Room], mut links: Vec<LinkLine>) -> Vec<LinkLine
 /// A link as the front end names it: the part it leaves from, the part it
 /// goes to, and its way, each as a room file writes it.
 pub(super) fn link_key(from: &str, to_part: &str, via: &str) -> anyhow::Result<(Key, Key, Via)> {
-    let via = Via::deserialize(via.into_deserializer())
-        .map_err(|e: serde::de::value::Error| anyhow::anyhow!("{e}"))?;
+    let via = via.parse()?;
     Ok((from.parse()?, to_part.parse()?, via))
 }
 

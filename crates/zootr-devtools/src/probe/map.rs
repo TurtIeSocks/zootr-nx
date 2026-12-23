@@ -176,9 +176,8 @@ pub(super) fn here(romfs: &Romfs, game: &Path, map: &str, room: Option<i32>, y: 
 /// Each map holding dealt checks that no pause map picture shows, with how
 /// many and which: those off every picture's edge, and those with no picture at all.
 pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
-    use crate::map::{art, pins, sketch, with_plans};
-    let mut areas = art::areas(romfs, game)?;
-    areas.extend(sketch::areas(romfs, game)?);
+    use crate::map::{drawn, pins, with_plans};
+    let areas = drawn::areas(romfs, game)?;
     let mut off: std::collections::BTreeMap<String, Vec<&str>> = Default::default();
     for pin in with_plans::pins(romfs, game, &pins::every_check(romfs)?)? {
         let shown = areas.iter().any(|a| {

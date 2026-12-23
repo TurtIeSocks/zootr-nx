@@ -1,7 +1,7 @@
 //! Which item opened which check: each round of a playthrough collects the
 //! checks the items new at the end of the round before let Link reach.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::{Gives, Got, Graph, Have, Play};
 
@@ -180,6 +180,25 @@ fn reached(world: &Graph, have: &Have) -> HashSet<u64> {
         .collect()
 }
 
+/// `hash` and every check that opened it, back to the start, by `opened`.
+pub fn chain(opened: &[Opened], hash: u64) -> Vec<&Opened> {
+    let by: HashMap<u64, &Opened> = opened.iter().map(|o| (o.check, o)).collect();
+    let (mut todo, mut seen) = (VecDeque::from([hash]), HashSet::from([hash]));
+    let mut out = Vec::new();
+    while let Some(check) = todo.pop_front() {
+        let Some(&o) = by.get(&check) else { continue };
+        for (opener, _) in &o.by {
+            if let Opener::Check(h) = opener
+                && seen.insert(*h)
+            {
+                todo.push_back(*h);
+            }
+        }
+        out.push(o);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use zootr_game::world::Era;
@@ -291,5 +310,29 @@ mod tests {
             names(&mut all.iter())
         );
         assert!(by[&9].iter().all(|(_, need)| *need == Need::Any));
+    }
+
+    fn link(check: u64, by: &[(Opener, Need)]) -> Opened {
+        Opened {
+            check,
+            by: by.to_vec(),
+        }
+    }
+
+    #[test]
+    fn a_chain_runs_back_to_the_start_each_check_once() {
+        let all = [
+            link(1, &[(Opener::Start, Need::All)]),
+            link(2, &[(Opener::Check(1), Need::All)]),
+            link(3, &[(Opener::Check(1), Need::Any)]),
+            link(
+                4,
+                &[(Opener::Check(2), Need::Any), (Opener::Check(3), Need::Any)],
+            ),
+            link(5, &[(Opener::Event("Fake Gate".into()), Need::All)]),
+        ];
+        let checks: Vec<u64> = chain(&all, 4).into_iter().map(|o| o.check).collect();
+        assert_eq!(checks, [4, 2, 3, 1]);
+        assert!(chain(&all, 9).is_empty(), "not a check the bench reached");
     }
 }

@@ -45,6 +45,8 @@ mod items;
 mod land;
 pub mod moves;
 pub mod ocarina;
+pub mod on_map;
+pub mod parts;
 mod place;
 pub mod push;
 pub mod quest;
@@ -59,6 +61,7 @@ mod switch;
 pub use status::Switch;
 pub mod teleport;
 pub mod timing;
+mod to_check;
 mod warp;
 
 pub use arrivals::{Arrival, arrivals};
@@ -68,7 +71,7 @@ pub use give::Ungiven;
 use give::{Grant, KeyCounter, gift, grants, key_counter};
 pub use hide::Near;
 pub use land::NEVER_LANDED;
-pub use place::{Place, UnknownPlace, known, other_age, places, spots, twin};
+pub use place::{Place, UnknownPlace, known, nearest_first, other_age, places, spots, twin};
 pub use redirect::REDIRECT_WAIT;
 pub use setup::{
     APPLY, Applied, Goal, Halted, NoSpot, Value, goal_line, near, refusals, refused, value,
