@@ -336,24 +336,7 @@ impl Sets {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const A: &str = "Item_FakeA";
-    const B: &str = "Item_FakeB";
-    const C: &str = "Item_FakeC";
-    const E: &str = "Item_FakeEvent";
-    const K: &str = "Item_FakeKey";
-    const FLAG: &str = "#0f0f0f0f";
-
-    fn item(a: &str) -> Need {
-        items(a, 1)
-    }
-
-    fn items(a: &str, count: u32) -> Need {
-        Need::Items {
-            actors: vec![a.into()],
-            count,
-        }
-    }
+    use crate::engine::fixture::*;
 
     fn all(needs: Vec<Need>) -> Need {
         Need::All(needs)

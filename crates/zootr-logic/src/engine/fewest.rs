@@ -458,59 +458,7 @@ impl Run<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const A: &str = "Item_FakeA";
-    const B: &str = "Item_FakeB";
-    const C: &str = "Item_FakeC";
-    const E: &str = "Item_FakeEvent";
-    const K: &str = "Item_FakeKey";
-    const FLAG: &str = "#0f0f0f0f";
-
-    fn item(a: &str) -> Need {
-        items(a, 1)
-    }
-
-    fn items(a: &str, count: u32) -> Need {
-        Need::Items {
-            actors: vec![a.into()],
-            count,
-        }
-    }
-
-    fn at(hash: u64, place: usize, need: Need) -> Location {
-        Location { hash, place, need }
-    }
-
-    /// A child hill, and a cave off it past `cave`, with `locations` and
-    /// `sources`.
-    fn hill(cave: Need, locations: Vec<Location>, sources: Vec<Source>) -> Graph {
-        Graph {
-            places: vec![
-                ("FakeHill_Child".into(), Era::Child),
-                ("FakeCave_Child".into(), Era::Child),
-            ],
-            edges: vec![Edge {
-                from: Some(0),
-                to: 1,
-                need: cave,
-                words: None,
-            }],
-            locations,
-            sources,
-            ..Default::default()
-        }
-    }
-
-    fn source(place: usize, item: &str, gives: Gives, need: Need) -> Source {
-        Source {
-            name: "Fake Source".into(),
-            places: vec![place],
-            item: item.into(),
-            gives,
-            need,
-            words: None,
-        }
-    }
+    use crate::engine::fixture::*;
 
     fn count(world: &Graph, have: &Have, pool: &[(&str, u32)]) -> HashMap<u64, Vec<String>> {
         let pool = pool.iter().copied().collect();
@@ -641,9 +589,7 @@ mod tests {
         world.places.push(("FakeLedge_Child".into(), Era::Child));
         world.edges.push(Edge {
             from: None,
-            to: 2,
-            need: item(C),
-            words: None,
+            ..edge(0, 2, item(C))
         });
         assert_eq!(count(&world, &Have::default(), &[])[&1], [B, C]);
     }

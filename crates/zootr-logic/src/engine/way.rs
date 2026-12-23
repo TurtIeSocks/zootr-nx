@@ -166,24 +166,7 @@ impl Graph {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const A: &str = "Item_FakeA";
-
-    fn item(a: &str) -> Need {
-        Need::Items {
-            actors: vec![a.into()],
-            count: 1,
-        }
-    }
-
-    fn edge(from: usize, to: usize, need: Need) -> Edge {
-        Edge {
-            from: Some(from),
-            to,
-            need,
-            words: None,
-        }
-    }
+    use crate::engine::fixture::*;
 
     /// Four places in a row, a check at the last, and a shortcut from the
     /// first to the last that needs an item.
