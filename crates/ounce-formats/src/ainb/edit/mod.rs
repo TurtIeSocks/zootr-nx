@@ -17,7 +17,7 @@
 use anyhow::{Context, Result, bail, ensure};
 
 use super::file::{File, Node, set_word, word};
-use super::{Graph, MULTI, ParamType, TYPES, Value};
+use super::{Graph, ParamType, TYPES, Value};
 
 mod copy;
 mod read;
@@ -265,17 +265,19 @@ impl File {
         })
     }
 
-    /// Feeds `reader`'s `input` from `source`'s `output`.
+    /// Feeds `reader`'s `input` from `source`'s `output`. One that reads
+    /// another output keeps it: [`File::swap_source`] moves it.
     pub fn link(&mut self, reader: usize, input: &str, source: usize, output: &str) -> Result<()> {
         let (t, i) = self.input(reader, input)?;
         let ty = TYPES[t];
-        self.output(source, t, output)?;
+        let (k, _) = self.output(source, t, output)?;
         let plug = self.link_plug(reader, ty, input, source, output)?;
-        ensure!(
-            self.source_of(t, i).0 > MULTI,
-            "{input} has several sources"
-        );
         let from = i16::try_from(source)?;
+        let was = self.source_of(t, i);
+        ensure!(
+            was.0 == UNLINKED || was == (from, i16::try_from(k)?),
+            "{input} already has a source"
+        );
         let k = self.mark_read(reader, t, source, output)?;
         self.set_source_of(t, i, from, k);
         let (_, flags, _) = ty.input_fields();
