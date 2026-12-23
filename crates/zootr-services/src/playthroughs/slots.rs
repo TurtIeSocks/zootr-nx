@@ -138,6 +138,15 @@ pub(super) mod tests {
         std::fs::write(path, saved_after(secs)).unwrap();
     }
 
+    /// Dates slot `n` under `dir` as written `at` seconds into a made-up
+    /// day.
+    pub(in crate::playthroughs) fn saved_at(dir: &Path, n: u8, at: u64) {
+        let slot = savefile::slot_file(dir, n);
+        let file = std::fs::File::options().write(true).open(slot).unwrap();
+        let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000 + at);
+        file.set_modified(at).unwrap();
+    }
+
     /// A slot `n` played `played`, saved `saved`.
     fn at(n: u8, played: Option<u32>, saved: u64) -> Slot {
         Slot {
@@ -167,8 +176,9 @@ pub(super) mod tests {
     fn the_latest_from_file_times_matches_the_one_listed() {
         let dir = scratch::dir("zootr-slots-times");
         played(&dir, 5, 7_246);
-        std::thread::sleep(std::time::Duration::from_millis(1_100));
+        saved_at(&dir, 5, 0);
         played(&dir, 2, 6_641);
+        saved_at(&dir, 2, 1);
         assert_eq!(shown_in(&dir, None), shown(&slots_in(&dir), None));
         assert_eq!(shown_in(&dir, None), Some(2), "the one written last");
         assert_eq!(shown_in(&dir, Some(5)), Some(5));
@@ -176,14 +186,8 @@ pub(super) mod tests {
         let tie = scratch::dir("zootr-slots-times-tie");
         played(&tie, 1, 60);
         played(&tie, 3, 90);
-        let same = |n| {
-            std::fs::File::options()
-                .write(true)
-                .open(savefile::slot_file(&tie, n))
-        };
-        let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000);
-        same(1).unwrap().set_modified(at).unwrap();
-        same(3).unwrap().set_modified(at).unwrap();
+        saved_at(&tie, 1, 0);
+        saved_at(&tie, 3, 0);
         assert_eq!(shown_in(&tie, None), Some(3), "play time settles a tie");
         assert_eq!(
             shown_in(&scratch::dir("zootr-slots-times-none"), None),
@@ -218,8 +222,9 @@ pub(super) mod tests {
         assert_eq!(shown(&runs, None), None, "none yet");
         let save = runs.save_dir(runs.get(&id).unwrap());
         played(&save, 5, 7_246);
-        std::thread::sleep(std::time::Duration::from_millis(1_100));
+        saved_at(&save, 5, 0);
         played(&save, 0, 7_300);
+        saved_at(&save, 0, 1);
         assert_eq!(shown(&runs, None), Some((0, Some(7_300))));
         assert_eq!(runs.slots(&config, &id).unwrap().len(), 2);
         assert_eq!(shown(&runs, Some(5)), Some((5, Some(7_246))));
