@@ -924,7 +924,7 @@ pub const GIFTS: [Gift; 98] = [
     frogs("Frogs: Song of Time", frogs::Song::Time),
     // Last, so its level counts what the opening gives before it.
     Gift {
-        flow: starting::OPENING,
+        flow: crate::opening::OPENING,
         area: flag::KOKIRI_FOREST,
         giver: "Link's Pocket",
         item: actor::OBJ_RUPEE_BLUE,

@@ -303,7 +303,7 @@ impl<'a> Parts<'a> {
         let (romfs, drops, new_game) = (self.romfs, self.drops, self.new_game);
         let mut fields = new_game.fields.clone();
         let mut events = rsdb::Events::load(romfs)?;
-        steps::dev_event(&mut events)?;
+        crate::hook_event::dev_event(&mut events)?;
         crate::return_start::event(&mut events, new_game.returns())?;
         if new_game.key_goal().is_some() {
             crate::goal_key::event(romfs, &mut events)?;

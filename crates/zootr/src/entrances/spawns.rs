@@ -160,7 +160,7 @@ impl Pool {
         let rides: BTreeSet<_> = rides.collect();
         // The bed is no flow's map change: the opening wakes Link there.
         let vanilla = VANILLA.iter().map(|(_, m, s)| (m.get(), s.get()));
-        let destinations = crate::spawn::destinations(romfs)?;
+        let destinations = crate::world::destinations(romfs)?;
         let warps = (destinations.iter())
             .filter_map(|d| d.split_once('/'))
             .filter(|&(map, spot)| {

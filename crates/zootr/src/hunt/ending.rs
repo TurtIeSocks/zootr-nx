@@ -28,7 +28,7 @@ pub(crate) fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, flow::DEFEAT_GANON, |flow| {
         let ending = cutscene(flow, scene::ENDING_0000)?;
         let step = before(flow, ending)?;
-        let save = copy(flow, flows::only(flow, crate::starting::AUTOSAVE)?, None)?;
+        let save = copy(flow, flows::only(flow, crate::opening::AUTOSAVE)?, None)?;
         let save = copy(flow, step, Some(save))?;
         let win = copy(flow, flows::only(flow, NAMES)?, Some(ending))?;
         for (name, main) in [(SAVE, save), (EVENT, win)] {
@@ -116,7 +116,7 @@ mod tests {
             Some(DefeatGanon::Complete.name())
         );
         let [save] = next(step)[..] else { panic!() };
-        assert!(flows::running(&flow, crate::starting::AUTOSAVE).contains(&save));
+        assert!(flows::running(&flow, crate::opening::AUTOSAVE).contains(&save));
         assert!(next(save).is_empty(), "the save ends its event");
         let names = main(EVENT);
         assert!(flows::running(&flow, NAMES).contains(&names));

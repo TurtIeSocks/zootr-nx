@@ -21,7 +21,7 @@ use crate::flows::{self, Rewrites};
 use crate::game::POUCH_TABLE;
 use crate::gamedata;
 use crate::known::{Name, field, flag, flow, item, ours};
-use crate::starting;
+use crate::opening;
 use crate::text::{CopyLine, Says};
 
 pub const NAME: &str = ours::KOKIRI_WALLET;
@@ -52,20 +52,20 @@ fn stock_entry() -> String {
 /// count zeroed, and the rupees set to the start's `rupees`. A new game
 /// is given the Kokiri Wallet before the opening, and with Full Wallets
 /// the hook fills its 200 then (live, 2026-12-09).
-fn opening_writes(rupees: i32) -> [starting::Write; 3] {
+fn opening_writes(rupees: i32) -> [opening::Write; 3] {
     let int = flow::EVENT_TRIGGER_SET_GAME_DATA_INT.get();
     [
         (
             flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64.get(),
             slot_entry(),
-            starting::NO_LIST,
+            opening::NO_LIST,
             flows::string(""),
         ),
-        (int, stock_entry(), starting::NO_LIST, Value::Int(vec![0])),
+        (int, stock_entry(), opening::NO_LIST, Value::Int(vec![0])),
         (
             int,
             flag::PLAYER_STATUS_CURRENT_RUPEE.get().into(),
-            starting::NO_LIST,
+            opening::NO_LIST,
             Value::Int(vec![rupees]),
         ),
     ]
@@ -75,7 +75,7 @@ fn opening_writes(rupees: i32) -> [starting::Write; 3] {
 /// Wallet's count a new game starts with, and set the start's `rupees`
 /// back.
 pub fn take_in_opening(romfs: &Romfs, rewrites: &mut Rewrites, rupees: i32) -> Result<()> {
-    starting::write_data(romfs, rewrites, opening_writes(rupees))
+    opening::write_data(romfs, rewrites, opening_writes(rupees))
 }
 
 /// The Kokiri Wallet's model, and its row's model facts.

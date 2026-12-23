@@ -5,15 +5,15 @@
 # takes no new one.
 
 # our words and plain types
-zootr-ids: ammo bottles low packs prices progressive settings shows spawn starting steps typed vocab
+zootr-ids: ammo bottles low packs prices progressive settings shows starting steps typed vocab
 # rules, places and the engine
 zootr-logic: check_names damage entrances fill gates goals impossible key_rooms keys logic places return_start rules shape tools
 # what we invented: items, events, notices, our menu
-zootr-content: ageless ageless_items beans bombchu_bags bronze_scale door_keys foreign goal_key grant heights held hunt ice_traps icons made magic map_copies marks menu_slots notes notice overlay pack_rows picked power_bracelet rocs_feather seed_names songbook souls sprites standins starter_bags text twins znx_menu
+zootr-content: ageless ageless_items beans bombchu_bags bronze_scale door_keys foreign goal_key grant heights held hook_event hunt ice_traps icons made magic map_copies marks menu_slots notes notice opening overlay pack_rows picked power_bracelet rocs_feather seed_names songbook souls sprites standins starter_bags text twins znx_menu
 # sounds, colors, models
 zootr-cosmetics: audio colors key_tints model
 # the shuffles and the time savers
-zootr-edits: adult_jabu arrivals autosave blue_fire_arrows blue_warps bombchu_drops bombchus bombs bow_ring bridge bushes carpenters chest_levels chest_looks chest_size chest_twins course cows cut cutscenes dampe day_skulltulas difficulty dig door dream enemies fairies fire_arrows fish fishing fountain full_wallets ganon_refill gate_letter gifts goron_door goron_pot inventory jabu_body jabu_mood jabu_mouth jabu_wall lake lizalfos masks narrowing navi pickups presets rescue retry roster running_man scrub_drops scrubs sheik_crater shops shortcuts signs silver song_events standing start_card thaw time_savers trade_chain trap_chests water_temple woods_tunnel wrapper
+zootr-edits: adult_jabu arrivals autosave blue_fire_arrows blue_warps bombchu_drops bombchus bombs bow_ring bridge bushes carpenters chest_levels chest_looks chest_size chest_twins course cows cut cutscenes dampe day_skulltulas difficulty dig door dream enemies fairies fire_arrows fish fishing fountain full_wallets ganon_refill gate_letter gifts goron_door goron_pot inventory jabu_body jabu_mood jabu_mouth jabu_wall lake lizalfos masks narrowing navi pickups presets rescue retry roster running_man scrub_drops scrubs sheik_crater shops shortcuts signs silver song_events spawn standing start_card thaw time_savers trade_chain trap_chests water_temple woods_tunnel wrapper
 # the hook patch and the files a mod is made of
 zootr-patch: build patch port
 # settings to a finished seed, and what reads one

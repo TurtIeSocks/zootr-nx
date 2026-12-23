@@ -15,7 +15,7 @@ use crate::progress::{Run, Step, StepEvent};
 use crate::settings::{At, DungeonRewards, NewGame, Setting, Settings, Words};
 use crate::shuffle::Fixed;
 use crate::vocab::Item;
-use crate::{cows, gamedata, gifts, hints, keys, pickups, scrubs, shops, starting};
+use crate::{cows, gamedata, gifts, hints, keys, opening, pickups, scrubs, shops, starting};
 
 mod copies;
 mod game_data;
@@ -98,20 +98,20 @@ fn grants_land_on_top_of_the_intro_skip() {
         randomized: true,
         ..Default::default()
     };
-    let rel = crate::flows::rel(starting::OPENING);
+    let rel = crate::flows::rel(opening::OPENING);
     let parse = |r: &Rewrites| Flowchart::parse(&r[&rel]).unwrap().unwrap();
     let all = Flows::shared(&romfs).unwrap();
     let flows = |new_game: &NewGame| flows_alone(&romfs, &all, new_game, &HashMap::new());
     let skipped = parse(&flows(&new_game).unwrap().0);
     assert_ne!(
         skipped,
-        crate::flows::load(&romfs, starting::OPENING)
+        crate::flows::load(&romfs, opening::OPENING)
             .unwrap()
             .unwrap()
     );
     new_game.start = starting::Start::of(&[Item::KokiriSword, Item::Boomerang]);
     let both = parse(&flows(&new_game).unwrap().0);
-    let save = crate::flows::only(&both, starting::AUTOSAVE).unwrap();
+    let save = crate::flows::only(&both, opening::AUTOSAVE).unwrap();
     // A randomizer's opening moves the Sage of Fire quest last, just before the save
     // (`goron_door`): the grants land before that.
     let last = |f: &Flowchart| {
@@ -165,7 +165,7 @@ fn a_moved_card_and_a_started_quest_write_their_flows_with_the_rest() {
     let card = HashMap::from([(1, Drop::from(crate::carpenters::guards::CARD.to_string()))]);
     let all = Flows::shared(&romfs).unwrap();
     let (rewrites, _) = flows_alone(&romfs, &all, &new_game, &card).unwrap();
-    for name in [starting::OPENING, flow::GET_POUCH_CONTENT, flow::NPC_COMMON] {
+    for name in [opening::OPENING, flow::GET_POUCH_CONTENT, flow::NPC_COMMON] {
         let data = &rewrites[&crate::flows::rel(name)];
         let flow = Flowchart::parse(data).unwrap().unwrap();
         assert_eq!(Flowchart::parse(&flow.to_bytes()).unwrap().unwrap(), flow);

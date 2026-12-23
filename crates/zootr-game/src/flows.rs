@@ -333,6 +333,14 @@ pub fn param<'a>(params: &'a Params, key: &str) -> Option<&'a str> {
     params.iter().find(|(k, _)| k == key)?.1.as_str()
 }
 
+/// `params`' `key` when it's a plain string, not an argument.
+pub fn literal<'a>(params: &'a Params, key: &str) -> Option<&'a str> {
+    match params.iter().find(|(k, _)| k == key)? {
+        (_, Value::String(s)) => s.first().map(String::as_str),
+        _ => None,
+    }
+}
+
 /// The single int `params` holds under `key`.
 pub fn int(params: &Params, key: &str) -> Option<i32> {
     match &params.iter().find(|(k, _)| k == key)?.1 {
