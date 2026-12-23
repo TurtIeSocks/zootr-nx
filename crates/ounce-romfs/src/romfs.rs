@@ -96,7 +96,10 @@ impl Romfs {
     /// `rel` as this romfs names it: see [`stamped`].
     pub fn resolve<'a>(&self, rel: &'a str) -> Cow<'a, str> {
         let found = stamped(&self.root, rel);
-        let here = found != rel || stamp(rel).is_none() || self.root.join(rel).exists();
+        let here = found != rel
+            || stamp(rel).is_none()
+            || self.root.join(rel).exists()
+            || self.packaged(rel).is_some();
         let Some((nup, _)) = self.package.as_ref().filter(|_| !here) else {
             return found;
         };
@@ -328,6 +331,7 @@ mod tests {
             ("romfs/Fake/here.bin", b"packaged"),
             ("romfs/Fake/left.bin", b"left out"),
             ("romfs/Fake/Deep/one.Product.100.bin", b"stamped"),
+            ("romfs/Fake/Deep/one.Product.90.bin", b"older"),
             ("romfs/Fake.Mac.bin", b"by platform"),
             ("romfs/System/Resource/Fake.rsizetable.zs", b"sizes"),
         ];
@@ -359,6 +363,11 @@ mod tests {
         let other = "Fake/Deep/one.Product.111.bin";
         assert_eq!(romfs.resolve(other), "Fake/Deep/one.Product.100.bin");
         assert_eq!(romfs.read(other).unwrap(), b"stamped");
+        // A stamp the package has is read as it is, newer ones aside.
+        assert_eq!(
+            romfs.read("Fake/Deep/one.Product.90.bin").unwrap(),
+            b"older"
+        );
         assert!(romfs.has("Fake/left.bin") && romfs.has(other));
         assert!(!romfs.has("Fake/gone.bin") && !romfs.has("Fake/Deep"));
         assert!(romfs.read("Fake/gone.bin").is_err());
@@ -385,6 +394,7 @@ mod tests {
         let (_base, romfs) = partial("ounce-listing");
         let all = [
             "Fake/Deep/one.Product.100.bin",
+            "Fake/Deep/one.Product.90.bin",
             "Fake/here.bin",
             "Fake/left.bin",
         ];
