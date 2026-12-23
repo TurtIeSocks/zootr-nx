@@ -167,8 +167,7 @@ pub(crate) async fn save_click(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_items(app: AppHandle) -> Res<ItemsView> {
-    blocking(move || {
-        let (_, _, grid) = loaded(&app)?;
+    with_layout(app, |_, _, grid| {
         crate::dev_panel::dev_game()?.items(&grid.inv, &editor::dealt(&grid.pouch, None)?)
     })
     .await
@@ -179,8 +178,7 @@ pub(crate) async fn dev_items(app: AppHandle) -> Res<ItemsView> {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_click(app: AppHandle, at: u32, intent: Intent) -> Res<ItemsView> {
-    blocking(move || {
-        let (_, _, grid) = loaded(&app)?;
+    with_layout(app, move |_, _, grid| {
         let pouch = editor::dealt(&grid.pouch, None)?;
         crate::dev_panel::dev_game()?.click(&grid.inv, &pouch, at as usize, intent)
     })
