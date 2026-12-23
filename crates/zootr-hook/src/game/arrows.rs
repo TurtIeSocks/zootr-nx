@@ -6,7 +6,7 @@
 //! `BowParam.ShootableActor` already names its own Link's projectile, so
 //! vanilla play nocks and says what it always did.
 
-use super::{Hash, func};
+use crate::build::Fixed;
 use crate::layout::At;
 use crate::layout::actor::{Actor, AiActor, Components, EquipmentUser, Node, PlayerComponent};
 use crate::{DEKU_SEED, OFFSETS};
@@ -16,19 +16,6 @@ use crate::{DEKU_SEED, OFFSETS};
 const NO_ARROWS: u32 = 1 << 27;
 const NO_SEEDS: u32 = 1 << 29;
 
-/// The game's fixed string: its text, its capacity, then the buffer, laid
-/// out as the release at `0x2e007c0` lays it on its stack.
-#[repr(C)]
-struct Fixed {
-    text: *mut u8,
-    capacity: i32,
-    buffer: [u8; 64],
-}
-
-type Drawn = unsafe extern "C" fn(usize) -> usize;
-type Shootable = unsafe extern "C" fn(*const usize) -> usize;
-type NameCopy = unsafe extern "C" fn(*mut Fixed, usize);
-
 /// The drawn bow's projectile, as a name hash, the way the release at
 /// `0x2e007c0` names it. None with no bow drawn, or one naming none.
 ///
@@ -36,27 +23,24 @@ type NameCopy = unsafe extern "C" fn(*mut Fixed, usize);
 /// `user` is Link's EquipmentUser component.
 unsafe fn projectile(main: usize, user: At<EquipmentUser>) -> Option<u32> {
     unsafe {
-        let drawn: Drawn = func(main, OFFSETS.funcs.drawn_bow);
-        let bow = drawn(user.0);
-        if bow == 0 {
+        let f = OFFSETS.funcs;
+        let bow = f.drawn_bow.of(main)(user);
+        if bow.is_null() {
             return None;
         }
-        let shootable: Shootable = func(main, OFFSETS.funcs.shootable);
-        let name = shootable(&bow);
+        let name = f.shootable.of(main)(&bow);
         let mut fixed = Fixed {
             text: core::ptr::null_mut(),
             capacity: 64,
             buffer: [0; 64],
         };
         fixed.text = fixed.buffer.as_mut_ptr();
-        let copy: NameCopy = func(main, OFFSETS.funcs.name_copy);
-        copy(&mut fixed, name);
+        f.name_copy.of(main)(&mut fixed, name);
         fixed.buffer[63] = 0;
         if *fixed.text == 0 {
             return None;
         }
-        let hash: Hash = func(main, OFFSETS.funcs.hash);
-        Some(hash(fixed.text, 0))
+        Some(f.hash.of(main)(fixed.text, 0))
     }
 }
 

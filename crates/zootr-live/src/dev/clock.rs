@@ -53,7 +53,7 @@ impl<M: Memory> Dev<M> {
     /// its clock object, and the seconds in it. Each address comes from the
     /// read before it.
     pub fn clock(&self) -> Result<Clock> {
-        let entry = step(&self.game, self.main.at(self.main.build.got.world))?;
+        let entry = step(&self.game, self.main.at(self.main.build.got.world.at()))?;
         let world = At::from(step(&self.game, entry)?);
         let clock = At::from(step(&self.game, World::CLOCK.span(world).0)?);
         let secs = self.game.get(clock, world::Clock::SECONDS)?;
@@ -105,7 +105,10 @@ mod tests {
         let at = world::Clock::SECONDS;
         clock[at.at()..at.end()].copy_from_slice(&secs.to_le_bytes());
         let fake = Fake::new(vec![
-            (main.at(main.build.got.world), entry.to_le_bytes().to_vec()),
+            (
+                main.at(main.build.got.world.at()),
+                entry.to_le_bytes().to_vec(),
+            ),
             (entry, world.to_le_bytes().to_vec()),
             (
                 World::CLOCK.span(At::from(world)).0,
@@ -156,7 +159,7 @@ mod tests {
     fn a_chain_that_leads_nowhere_says_so() {
         let main = fake_main(Release::V111);
         let fake = Fake::new(vec![(
-            main.at(main.build.got.world),
+            main.at(main.build.got.world.at()),
             0u64.to_le_bytes().to_vec(),
         )]);
         let dev = Dev::unchecked(fake, main);

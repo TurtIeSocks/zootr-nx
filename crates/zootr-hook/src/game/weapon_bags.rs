@@ -1,7 +1,9 @@
 //! The first Bow and Slingshot come with the bag that holds their ammo.
 
 use super::{at, dev, full_wallets, hooked, name, refill, shared};
+use crate::layout::At;
 use crate::layout::data::{STRING64, String64};
+use crate::layout::pouch::Pouch;
 use crate::switches::{BULLET_BAG_SLOT, HAS_BOW, HAS_SLINGSHOT, QUIVER_SLOT};
 use crate::table::fnv;
 use crate::{List, Table};
@@ -39,7 +41,7 @@ const KEY_ITEM: u32 = 6;
 unsafe extern "C" {
     /// The pouch add without reentering the grant hook.
     fn add_to_pouch(
-        pouch: usize,
+        pouch: At<Pouch>,
         actor: *const *const u8,
         category: u32,
         count: i32,
@@ -58,7 +60,7 @@ unsafe extern "C" {
 /// Called by the grant stub with the game's original result, live pouch
 /// and the same actor name argument as the original function.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn ensure_weapon_bags(result: u32, pouch: usize, added: *const *const u8) {
+unsafe extern "C" fn ensure_weapon_bags(result: u32, pouch: At<Pouch>, added: *const *const u8) {
     if result & 1 == 0 {
         return;
     }
@@ -75,14 +77,14 @@ unsafe extern "C" fn ensure_weapon_bags(result: u32, pouch: usize, added: *const
 /// # Safety
 /// The table's offsets are this build's.
 pub(super) unsafe fn repair_missing(main: usize, table: &Table) {
-    if let Some(pouch) = unsafe { at(main, table.offsets.manager as usize) } {
+    if let Some(pouch) = unsafe { table.offsets.manager.of(main) } {
         unsafe { ensure(main, table, pouch, None) };
     }
 }
 
 /// # Safety
 /// The pouch and table offsets are this build's.
-unsafe fn ensure(main: usize, table: &Table, pouch: usize, added: Option<u32>) {
+unsafe fn ensure(main: usize, table: &Table, pouch: At<Pouch>, added: Option<u32>) {
     let o = table.offsets;
     unsafe {
         let Some(gd) = dev::single(main, o.gamedata) else {

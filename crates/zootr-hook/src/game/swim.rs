@@ -4,7 +4,8 @@
 //! clear of water ([`crate::ground`]).
 
 use super::chests::owned;
-use super::{dev, func, shared};
+use super::{dev, shared};
+use crate::build::{Payload, To};
 use crate::ground::{Frame, Restart};
 use crate::layout::At;
 use crate::layout::actor::{Actor, Components, Controller, Player, PlayerComponent, Water};
@@ -23,23 +24,6 @@ const STANDING: [u32; 2] = [40, 1];
 /// The message a void area sends: its kind, and the payload's death
 /// reason (`FallIntoAbyss`), sub-reason and flag.
 const FALL: u32 = 0x613b_0000;
-
-#[repr(C)]
-struct Payload {
-    reason: u32,
-    sub: u32,
-    flag: u8,
-}
-
-/// Who a message goes to, and its kind.
-#[repr(C)]
-struct To {
-    id: u32,
-    kind: u32,
-    zero: u8,
-}
-
-type Send = unsafe extern "C" fn(usize, usize, *const To, *const Payload) -> i32;
 
 /// Each frame of Link's: in a seed with [`SHUFFLED_SWIM`], keeps his
 /// restart point while he stands on it clear of water. In the water without a
@@ -99,8 +83,8 @@ pub(super) unsafe fn drown(main: usize, table: &Table, actor: At<Actor>) {
             sub: 0,
             flag: 1,
         };
-        let send: Send = func(main, OFFSETS.funcs.send);
-        send(actor.within(Actor::MESSENGER).0, 0, &to, &payload);
+        let from = actor.within(Actor::MESSENGER);
+        OFFSETS.funcs.send.of(main)(from, 0, &to, &payload);
     }
 }
 

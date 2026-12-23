@@ -78,7 +78,7 @@ impl Life {
 
 /// Every live actor: those whose first word is the actor vtable.
 pub fn actors(mem: &impl Memory, main: Main) -> Result<Vec<Actor>> {
-    let table: At<layout::ActorTable> = mem.u64(main.at(main.build.bss.actors_table))?.into();
+    let table: At<layout::ActorTable> = mem.u64(main.at(main.build.bss.actors_table.at()))?.into();
     let capacity = mem.u64(main.at(main.build.bss.actors_capacity))? as usize;
     let size = layout::ActorSlot::SIZE;
     let len = capacity.checked_mul(size).context("actor table size")?;

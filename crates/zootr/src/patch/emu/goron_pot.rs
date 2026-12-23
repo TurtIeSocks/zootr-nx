@@ -56,11 +56,11 @@ impl Pot {
         let (run, pot) = ((NODE + 0x100).into(), (ACTOR + 0x400).into());
         let (parts, pickup) = ((ACTOR + 0x800).into(), (PICKUP + 0x100).into());
         let words = [
-            (at(b.got.events), CELLS),
+            (at(b.got.events.at()), CELLS),
             (CELLS, EVENTS.addr()),
-            (at(b.got.gamedata), CELLS + 8),
+            (at(b.got.gamedata.at()), CELLS + 8),
             (CELLS + 8, GAMEDATA),
-            (at(b.bss.manager), POUCH),
+            (at(b.bss.manager.at()), POUCH),
             // Node to the pot's actor, its components and their holder.
             points(NODE.into(), Node::RUN, run),
             points(run, AiRun::ACTOR, ACTOR.into()),
@@ -125,35 +125,35 @@ impl Pot {
             let arg = |r| self.m.uc.reg_read(r).unwrap();
             resume = arg(R::X30);
             let result = match call {
-                c if c == b.funcs.count => 0,
-                c if c == b.funcs.hash => {
+                c if c == b.funcs.count.at() => 0,
+                c if c == b.funcs.hash.at() => {
                     let name = self.text(arg(R::X0));
                     match got_item(&name) {
                         Some(pouch) if self.owned.contains(pouch) => OWNED,
                         _ => 0,
                     }
                 }
-                c if c == b.funcs.get_bool => {
+                c if c == b.funcs.get_bool.at() => {
                     let (out, hash) = (arg(R::X1), arg(R::X2) as u32);
                     let on = u64::from(hash) == OWNED || self.set.contains(&hash);
                     self.m.uc.mem_write(out, &[u8::from(on)]).unwrap();
                     1
                 }
-                c if c == b.funcs.set_bool => {
+                c if c == b.funcs.set_bool.at() => {
                     assert_eq!(arg(R::X1) as u32, 1);
                     let hash = arg(R::X2) as u32;
                     self.set.insert(hash);
                     1
                 }
-                c if c == b.funcs.delete => 1,
-                c if c == b.funcs.create => {
+                c if c == b.funcs.delete.at() => 1,
+                c if c == b.funcs.create.at() => {
                     assert_eq!(arg(R::X0), SLOT);
                     did.made.push(self.text(self.read64(arg(R::X2))));
                     self.lies = false;
                     1
                 }
-                c if c == b.funcs.pot_may_drop => u64::from(!self.lies),
-                c if c == b.funcs.pot_lay => {
+                c if c == b.funcs.pot_may_drop.at() => u64::from(!self.lies),
+                c if c == b.funcs.pot_lay.at() => {
                     did.laid = true;
                     self.lies = true;
                     0

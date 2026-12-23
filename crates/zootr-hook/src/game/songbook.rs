@@ -12,10 +12,10 @@ use core::slice;
 use super::dev::{clock, single};
 use super::refill::{entry, get_int};
 use super::start::Y;
-use super::znx::{Text, line};
-use super::{func, hooked, shared};
+use super::znx::line;
+use super::{hooked, shared};
 use crate::layout::At;
-use crate::layout::data::{Array, BINARY, Binary, INT, UINT_ARRAY};
+use crate::layout::data::{Array, BINARY, Binary, GameData, INT, UINT_ARRAY};
 use crate::layout::menu::{Ocarina, OcarinaScreen};
 use crate::ui::songs::{
     Book, GIVEN_MELODY, GIVEN_TAKE, GUIDE, GUIDE_FILE, MAX_NOTES, Notes, SCARECROW_MELODY,
@@ -30,10 +30,6 @@ const HOVERED: u32 = 0x8566_048e;
 const TAP_SLOT: u32 = 2;
 
 const _: () = assert!(TAP.0 == crate::ui::Buttons::Y.0);
-
-type GuideIcon = unsafe extern "C" fn(usize, u32);
-type GuideText = unsafe extern "C" fn(usize, *const Text);
-type GuideShow = unsafe extern "C" fn(usize, u32);
 
 /// The clock for this controller read, or `None` in a seed without the
 /// one-tap songs.
@@ -80,10 +76,10 @@ unsafe extern "C" fn song_guides(_: usize, ui: At<OcarinaScreen>) {
             return;
         };
         let guides = ui.get(OcarinaScreen::GUIDES);
-        let slot = guides.peek(TAP_SLOT as usize).0;
-        func::<GuideIcon>(main, o.guide_icon)(slot, Y);
-        func::<GuideText>(main, o.guide_text)(slot, &text);
-        func::<GuideShow>(main, o.tab_show)(slot, 0);
+        let slot = guides.peek(TAP_SLOT as usize);
+        o.guide_icon.of(main)(slot, Y);
+        o.guide_text.of(main)(slot, &text);
+        o.tab_show.of(main)(slot.0, 0);
     })
 }
 
@@ -126,7 +122,7 @@ unsafe fn hovered(main: usize, table: &Table, ocarina: At<Ocarina>) -> Option<No
 ///
 /// # Safety
 /// `gd` is GameData.
-unsafe fn scarecrow(gd: usize) -> Option<Notes> {
+unsafe fn scarecrow(gd: At<GameData>) -> Option<Notes> {
     let at = unsafe { entry(gd, UINT_ARRAY, SCARECROW_MELODY)? };
     let len = unsafe { at.get(Array::LEN) };
     let values = unsafe { at.get(Array::VALUES) };

@@ -62,7 +62,7 @@ fn gamedata<V>(
     let tables = At::<GameData>::from(gd).within(GameData::TABLES);
     let table = tables.nth(kind.0.0);
     [
-        (at(h.build.got.gamedata), cell),
+        (at(h.build.got.gamedata.at()), cell),
         (cell, gd),
         (table.within(Table::COUNT).addr(), count as u64),
         points(table, Table::ROWS, rows.into()),
@@ -137,28 +137,28 @@ fn reads(b: &Build, callee: u32) -> Reads {
     let (f, i) = (&b.funcs, &b.imports);
     match callee {
         // The event request's string setter: (request, key, value).
-        c if c == f.setter => Reads(3, 0, 0),
+        c if c == f.setter.at() => Reads(3, 0, 0),
         // The drop reader: Ghidra sees two and no result, the hook
         // forwards four and a word.
         c if c == f.reader => Reads(4, 0, 64),
         // The child test: (link) -> a ushort.
-        c if c == f.childhood => Reads(1, 0, 16),
+        c if c == f.childhood.at() => Reads(1, 0, 16),
         // The speed setter: (state, dir) and the speed in s0.
-        c if c == f.run_setter => Reads(2, 1, 0),
+        c if c == f.run_setter.at() => Reads(2, 1, 0),
         // The pouch count: (manager, name, two flags) -> an int.
-        c if c == f.count => Reads(4, 0, 32),
+        c if c == f.count.at() => Reads(4, 0, 32),
         // The effect placer: (handle, &direction, &position) and the scale
         // in s0. The shelf doesn't read its result.
-        c if c == f.place_effect => Reads(3, 1, 0),
+        c if c == f.place_effect.at() => Reads(3, 1, 0),
         // The ZR setter: (manager, age, kind, reason, flag), no result
         // read.
-        c if c == f.zr_set => Reads(5, 0, 0),
+        c if c == f.zr_set.at() => Reads(5, 0, 0),
         // The catch's size read and a liftable's grade: (component) -> an
         // int.
-        c if c == f.fish_size || c == f.lift_target => Reads(1, 0, 32),
+        c if c == f.fish_size.at() || c == f.lift_target.at() => Reads(1, 0, 32),
         // A struct's Bool member: (manager, &answer, struct, hash), and
         // the hook forwards a word.
-        c if c == f.member_bool => Reads(4, 0, 64),
+        c if c == f.member_bool.at() => Reads(4, 0, 64),
         // nn::hid::GetNpadStates' stubs: (states, count, id) -> an int.
         c if [i.npad_full, i.npad_handheld, i.npad_dual].contains(&c) => Reads(3, 0, 32),
         _ => panic!("what does {callee:#x} read?"),
@@ -606,7 +606,7 @@ fn the_shop_cursor_moves_onto_its_entry_and_nothing_else() {
         let (cell, gd, pos) = (SCRATCH + 0x1000, SCRATCH + 0x2000, SCRATCH + 0x3000);
         let mut write =
             |address, value: u64| m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
-        write(at(b.got.gamedata), cell);
+        write(at(b.got.gamedata.at()), cell);
         write(cell, gd);
         let header = encode(0, &[], &[], &[], &[], &[], None, &[], &[], 8000, 100);
         m.uc.mem_write(at(b.regions.table), &header).unwrap();
@@ -623,7 +623,7 @@ fn the_shop_cursor_moves_onto_its_entry_and_nothing_else() {
             m.uc.reg_write(R::X2, pos).unwrap();
             // The entry's two words, and no entry after it.
             let mut called = m.next_call(at(site));
-            while called == Some(b.funcs.get_u64) {
+            while called == Some(b.funcs.get_u64.at()) {
                 let (out, hash) = (m.uc.reg_read(R::X1).unwrap(), m.uc.reg_read(R::X2).unwrap());
                 let word = match (hash as u32).wrapping_sub(CURSOR_KEY) {
                     w @ (0 | 1) => Some(entry.words()[w as usize]),
@@ -636,7 +636,7 @@ fn the_shop_cursor_moves_onto_its_entry_and_nothing_else() {
                 m.uc.reg_write(R::X0, word.is_some().into()).unwrap();
                 called = m.next_call(lr);
             }
-            assert_eq!(called, Some(b.funcs.place_effect), "{what}");
+            assert_eq!(called, Some(b.funcs.place_effect.at()), "{what}");
             let kept = [R::X0, R::X1, R::D0];
             assert_eq!(
                 m.changed(&set, &kept),
@@ -732,7 +732,7 @@ fn with_a_table_the_first_zr_pick_asks_for_a_usable_item() {
         for site in [b.calls.zr_first1, b.calls.zr_first2] {
             let what = format!("{} first ZR pick at {site:#x}", m.h.release.name());
             let set = m.set_registers();
-            assert_eq!(m.next_call(at(site)), Some(b.funcs.zr_set), "{what}");
+            assert_eq!(m.next_call(at(site)), Some(b.funcs.zr_set.at()), "{what}");
             let kept = [R::X0, R::X1, R::X3, R::X4];
             assert_eq!(m.changed(&set, &kept), [""; 0], "{what}");
             let kind = m.uc.reg_read(R::X2).unwrap() as u32;

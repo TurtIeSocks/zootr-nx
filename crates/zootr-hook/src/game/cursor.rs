@@ -1,11 +1,10 @@
 //! The shop cursor's hook: the shelf's placing of its `select`
 //! effect, moved onto the selected stand-in's middle ([`crate::moved`]).
 
-use super::{dev, func, main, table};
+use super::{dev, main, table};
+use crate::layout::At;
+use crate::layout::data::GameData;
 use crate::{Cursor, OFFSETS, Offsets};
-
-/// Places a system effect: the handle, &direction, &position, the scale.
-type Place = unsafe extern "C" fn(usize, usize, *const [f32; 3], f32) -> u64;
 
 /// More entries than every shop's slots together: the reads stop at the
 /// first entry the seed didn't write.
@@ -15,7 +14,7 @@ const MOST: u32 = 256;
 struct Cursors {
     main: usize,
     o: &'static Offsets,
-    gd: usize,
+    gd: At<GameData>,
     next: u32,
 }
 
@@ -43,7 +42,7 @@ impl Iterator for Cursors {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn shop_select(
     handle: usize,
-    dir: usize,
+    dir: *const [f32; 3],
     pos: *const [f32; 3],
     scale: f32,
 ) -> u64 {
@@ -61,7 +60,7 @@ pub unsafe extern "C" fn shop_select(
                 *pos,
             )
         });
-        let place: Place = func(main(), OFFSETS.funcs.place_effect);
+        let place = OFFSETS.funcs.place_effect.of(main());
         match &moved {
             Some(at) => place(handle, dir, at, scale),
             None => place(handle, dir, pos, scale),

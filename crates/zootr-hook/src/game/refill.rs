@@ -54,7 +54,7 @@ pub unsafe fn refill(main: usize, table: &Table, actor: At<Actor>) {
 
 /// What `of` caps a value at in a seed with the table's `flags`: 0 for a
 /// bag Link doesn't have, `None` when GameData doesn't hold it.
-pub(super) unsafe fn cap(gd: usize, flags: u32, of: Cap) -> Option<i32> {
+pub(super) unsafe fn cap(gd: At<GameData>, flags: u32, of: Cap) -> Option<i32> {
     match of.in_seed(flags) {
         Cap::Int(hash) => unsafe { get_int(gd, hash) },
         Cap::Bag(hash, caps) => unsafe {
@@ -67,12 +67,12 @@ pub(super) unsafe fn cap(gd: usize, flags: u32, of: Cap) -> Option<i32> {
 }
 
 /// The Int `hash`'s current value, if GameData holds it.
-pub(super) unsafe fn get_int(gd: usize, hash: u32) -> Option<i32> {
+pub(super) unsafe fn get_int(gd: At<GameData>, hash: u32) -> Option<i32> {
     unsafe { entry(gd, INT, hash).map(|int| int.get(Int::NOW)) }
 }
 
 /// Sets the Int `hash` and its saved copy to `n`, if GameData holds it.
-pub(super) unsafe fn set_int(gd: usize, hash: u32, n: i32) {
+pub(super) unsafe fn set_int(gd: At<GameData>, hash: u32, n: i32) {
     if let Some(at) = unsafe { entry(gd, INT, hash) } {
         unsafe { at.set(Int::NOW, n) };
         unsafe { at.set(Int::SAVED, n) };
@@ -81,7 +81,7 @@ pub(super) unsafe fn set_int(gd: usize, hash: u32, n: i32) {
 
 /// Adds `n` to the Int `hash`, and sets its saved copy to the sum, if
 /// GameData holds it.
-pub(super) unsafe fn add_int(gd: usize, hash: u32, n: i32) {
+pub(super) unsafe fn add_int(gd: At<GameData>, hash: u32, n: i32) {
     if let Some(at) = unsafe { entry(gd, INT, hash) } {
         let sum = unsafe { at.get(Int::NOW) }.saturating_add(n);
         unsafe { at.set(Int::NOW, sum) };
@@ -94,14 +94,18 @@ pub(super) unsafe fn add_int(gd: usize, hash: u32, n: i32) {
 /// # Safety
 /// `gd` is GameData.
 #[inline(always)]
-pub(super) unsafe fn entry<V>(gd: usize, kind: Kind<V>, hash: u32) -> Option<At<V>> {
+pub(super) unsafe fn entry<V>(gd: At<GameData>, kind: Kind<V>, hash: u32) -> Option<At<V>> {
     unsafe { place(gd, kind.0, hash) }.map(At::new)
 }
 
 /// Where `hash`'s value sits, of a [`Kind`] given as its numbers: one
 /// function for every type.
-unsafe fn place(gd: usize, (table, row, value): (usize, usize, usize), hash: u32) -> Option<usize> {
-    let tables = At::<GameData>::new(gd).within(GameData::TABLES);
+unsafe fn place(
+    gd: At<GameData>,
+    (table, row, value): (usize, usize, usize),
+    hash: u32,
+) -> Option<usize> {
+    let tables = gd.within(GameData::TABLES);
     let table = tables.nth(table);
     let map = unsafe { table.to(Values::MAP)? };
     let size = unsafe { table.get(Values::MAP_SIZE) } as usize;

@@ -736,20 +736,20 @@ mod tests {
         znx::words_hold_what_we_expect(main, b);
         let f = &b.funcs;
         let callees = [
-            f.setter,
-            f.setter,
-            f.childhood,
-            f.count,
-            f.place_effect,
-            f.fish_size,
-            f.zr_set,
-            f.zr_set,
-            f.lift_target,
-            f.lift_target,
-            f.member_bool,
+            f.setter.at(),
+            f.setter.at(),
+            f.childhood.at(),
+            f.count.at(),
+            f.place_effect.at(),
+            f.fish_size.at(),
+            f.zr_set.at(),
+            f.zr_set.at(),
+            f.lift_target.at(),
+            f.lift_target.at(),
+            f.member_bool.at(),
         ];
         assert_eq!(calls(b).len(), callees.len());
-        let hood = hood_calls(b).map(|(at, _)| (at, f.run_setter));
+        let hood = hood_calls(b).map(|(at, _)| (at, f.run_setter.at()));
         let called = (calls(b).into_iter().zip(callees)).map(|((at, _), to)| (at, to));
         for (at, to) in called.chain(hood) {
             assert_eq!(word(at).to_le_bytes(), branch(at, to, true), "{at:#x}");

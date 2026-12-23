@@ -181,7 +181,7 @@ mod tests {
         // The events slot points at a manager with no event list yet,
         // which reads as an event playing.
         let dev = hooked_with(|main| {
-            let slot = main.at(main.build.got.events);
+            let slot = main.at(main.build.got.events.at());
             vec![
                 (slot, 0x20_0000u64.to_le_bytes().into()),
                 (0x20_0000, vec![0; 8]),
