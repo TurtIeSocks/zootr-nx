@@ -15,7 +15,7 @@ use crate::vocab;
 use crate::world::Era;
 
 /// What `logic set` changes. `None` leaves a field as it is.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Edit {
     pub name: Option<String>,
     pub needs: Option<String>,
@@ -111,8 +111,7 @@ fn split_name(edit: &Edit) -> (Option<Edit>, Edit) {
     });
     let rest = Edit {
         name: None,
-        needs: edit.needs.clone(),
-        place: edit.place.clone(),
+        ..edit.clone()
     };
     (name, rest)
 }
