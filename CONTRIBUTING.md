@@ -76,7 +76,7 @@ and signs it, and `make live` runs `zootr live`.
 
 | Path | What it is |
 |---|---|
-| `crates/zootr` | The randomizer library and the `zootr` CLI |
+| `crates/zootr` | The library's crates below, under one name |
 | `crates/zootr-game` | What the vanilla game has, read from its dump: names, flags, flows, actors, saves |
 | `crates/zootr-ids` | Our own words and plain types: settings, items, places, events |
 | `crates/zootr-logic` | The logic: its data and rules, the world built from them, and the engine that plays it |
@@ -86,6 +86,12 @@ and signs it, and `make live` runs `zootr live`.
 | `crates/zootr-edits` | The shuffles and the time savers: what a setting changes in the game |
 | `crates/zootr-seed` | Making a seed and its mod, and what reads one: hints, spoiler, tracker, maps |
 | `crates/zootr-ap` | Archipelago: the world's data, the room and its client |
+| `crates/zootr-services` | What outlives a seed: config, history, runs, installs, the turn on a game |
+| `crates/zootr-derive` | Works out what each check needs from the game's rooms, and draws the maps |
+| `crates/zootr-live` | Reads and drives a running game |
+| `crates/zootr-devtools` | The developer commands: `probe`, the audits |
+| `crates/zootr-cli` | The `zootr` command line |
+| `crates/zootr-mcp` | The server an agent plays the game through |
 | `crates/zootr-hook` | Code that runs inside the game, for progressive items |
 | `crates/ounce-formats` | Readers and writers for the game engine's file formats |
 | `crates/ounce-romfs` | Opens the game's extracted files and builds a mod over them |

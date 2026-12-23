@@ -1,34 +1,35 @@
-//! Randomizer generator for Ocarina of Time on Switch 2.
+//! Randomizer generator for Ocarina of Time on Switch 2: its crates, under
+//! one name. The code is in them, and this holds none.
 
-// Its test macro, by its bare name.
-#[cfg(test)]
-#[macro_use]
-extern crate zootr_game;
+// `zootr-game`: what the vanilla game has.
 
-// What moved down to `zootr-game`, at the names it had here.
-
-#[cfg(any(test, feature = "fixture"))]
+#[cfg(feature = "fixture")]
 pub use zootr_game::needs_names;
 pub use zootr_game::{
     actors, breakables, checks, events, flags, flows, game, gamedata, graphs, items, known, labels,
     logging, n, names, nearest, ocarina, paths, per_dump, pictures, placed, plain, platform,
     progress, rails, rng, rsdb, savefile, shown, soils, textures, value, vision, warp, world,
 };
-use zootr_game::{durable, zip};
 
-// What moved down to `zootr-ap`.
+// `zootr-services`: what outlives a seed.
+
+pub use zootr_services::{
+    asked, boots, build, config, history, install, kept, playthroughs, report_bundle, save_editor,
+    turn,
+};
+
+// `zootr-ap`: Archipelago.
 
 pub use zootr_ap as ap;
 
-// What moved down to `zootr-seed`.
+// `zootr-seed`: making a seed, and what reads one.
 
-use zootr_seed::icons;
 pub use zootr_seed::{
     ap_seed, bare, fill, generate, hearts, hints, ledger, map, places, share, shuffle, standing,
     tracker,
 };
 
-// What moved down to `zootr-edits`.
+// `zootr-edits`: the shuffles and the time savers.
 
 pub use zootr_edits::{
     adult_jabu, arrivals, autosave, carpenters, chest_looks, course, cows, cut, cutscenes, enemies,
@@ -36,15 +37,15 @@ pub use zootr_edits::{
     shops, signs, silver, spawn, spots, sprites, start_edits,
 };
 
-// What moved down to `zootr-patch`.
+// `zootr-patch`: the hook patch.
 
 pub use zootr_patch::{patch, port};
 
-// What moved down to `zootr-cosmetics`.
+// `zootr-cosmetics`: how the game sounds and looks.
 
 pub use zootr_cosmetics::{audio, colors, model};
 
-// What moved down to `zootr-content`.
+// `zootr-content`: what we invented.
 
 pub use zootr_content::{
     ageless_items, beans, bombchu_bags, bronze_scale, door_keys, filler, foreign, heights, hunt,
@@ -52,16 +53,15 @@ pub use zootr_content::{
     power_bracelet, rocs_feather, seed_names, silver_items, souls, standins, starter_bags, text,
 };
 
-// What moved down to `zootr-logic`.
+// `zootr-logic`: the rules and the world they play in.
 
 pub use zootr_logic::{
     area_volumes, check_names, damage, entrances, flagmap, gates, goals, holders, impossible,
     key_rooms, keys, logic, rules, shape, tools,
 };
 
-// What moved down to `zootr-ids`.
+// `zootr-ids`: our words and plain types.
 
-use zootr_ids::bottles;
 pub use zootr_ids::{
     ammo, areas, buildings, dungeon, grid, packs, pouch, prices, progressive, settings, starting,
     steps, vocab,
@@ -69,14 +69,3 @@ pub use zootr_ids::{
 
 #[cfg(test)]
 mod api_lock;
-pub mod asked;
-pub mod boots;
-pub mod build;
-pub mod config;
-pub mod history;
-pub mod install;
-pub mod kept;
-pub mod playthroughs;
-pub mod report_bundle;
-pub mod save_editor;
-pub mod turn;

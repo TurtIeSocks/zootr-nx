@@ -7214,20 +7214,7 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 name = "zootr"
 version = "0.38.0"
 dependencies = [
- "anyhow",
- "clap",
- "jiff 0.2.42",
- "log",
- "oot-api",
  "oot-dump",
- "ounce-formats",
- "ounce-romfs",
- "scratch",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "specta",
- "toml 1.2.1+spec-1.1.0",
  "workspace-hack",
  "zootr-ap",
  "zootr-content",
@@ -7238,7 +7225,7 @@ dependencies = [
  "zootr-logic",
  "zootr-patch",
  "zootr-seed",
- "zstd",
+ "zootr-services",
 ]
 
 [[package]]
@@ -7610,6 +7597,36 @@ dependencies = [
  "zootr-ids",
  "zootr-logic",
  "zootr-patch",
+ "zstd",
+]
+
+[[package]]
+name = "zootr-services"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "jiff 0.2.42",
+ "log",
+ "oot-api",
+ "ounce-formats",
+ "ounce-romfs",
+ "scratch",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "specta",
+ "toml 1.2.1+spec-1.1.0",
+ "workspace-hack",
+ "zootr-ap",
+ "zootr-content",
+ "zootr-cosmetics",
+ "zootr-edits",
+ "zootr-game",
+ "zootr-ids",
+ "zootr-logic",
+ "zootr-patch",
+ "zootr-seed",
  "zstd",
 ]
 
