@@ -1,7 +1,7 @@
 //! The zootr window: Tauri commands over the crates below.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use anyhow::bail;
 use baked::Icons;
@@ -151,6 +151,12 @@ fn lock_fresh<T: Default>(held: &Mutex<T>) -> MutexGuard<'_, T> {
     })
 }
 
+/// Locks `held`, which stays usable wherever a panic left it and which
+/// nothing could build again, so a poisoned one is taken as it is.
+fn lock_kept<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
+    held.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// What `slot` holds for `key` (the dump it was read from, so a changed one
 /// is read again), loaded into it by `load` when it holds
 /// nothing or another key's.
@@ -192,8 +198,8 @@ async fn history() -> Res<View> {
 static GAME_GATE: Mutex<()> = Mutex::new(());
 
 /// [`GAME_GATE`], held until dropped.
-fn game_gate() -> std::sync::MutexGuard<'static, ()> {
-    GAME_GATE.lock().unwrap_or_else(|e| e.into_inner())
+fn game_gate() -> MutexGuard<'static, ()> {
+    lock_kept(&GAME_GATE)
 }
 
 /// [`History::edit`], its error as text.

@@ -11,7 +11,7 @@ use std::fmt;
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use log::{LevelFilter, Log, Metadata, Record};
@@ -243,11 +243,18 @@ impl AppLog {
         }
     }
 
+    /// The book, kept through a panic: it holds the open file.
+    fn book(&self) -> MutexGuard<'_, Book> {
+        crate::lock_kept(&self.book)
+    }
+
     /// Adds a line, then sends it to the page outside the lock.
     fn push(&self, level: Level, text: &str, key: Option<&str>) {
         let time = jiff::Zoned::now().strftime("%H:%M:%S").to_string();
         let run = tagged();
-        let line = (self.book.lock().unwrap()).push(level, text, key, Instant::now(), time, run);
+        let line = self
+            .book()
+            .push(level, text, key, Instant::now(), time, run);
         if let (Some(line), Some(app)) = (line, self.app.get()) {
             let _ = AppLogEvent(line).emit(app);
         }
@@ -266,7 +273,7 @@ impl Log for AppLog {
     }
 
     fn flush(&self) {
-        if let Some(file) = &mut self.book.lock().unwrap().file {
+        if let Some(file) = &mut self.book().file {
             let _ = file.flush();
         }
     }
@@ -339,7 +346,7 @@ pub(crate) fn with_run_file<T>(
         let got = read(&path);
         return Ok((path, got, 0));
     };
-    let book = log.book.lock().unwrap();
+    let book = log.book();
     let got = read(&path);
     Ok((path, got, book.next))
 }
@@ -356,7 +363,7 @@ pub(crate) fn app_log_state() -> AppLogState {
         };
     };
     AppLogState {
-        lines: log.book.lock().unwrap().lines.iter().cloned().collect(),
+        lines: log.book().lines.iter().cloned().collect(),
         file: log.file.clone(),
         unsaved: log.unsaved.clone(),
     }
@@ -496,5 +503,21 @@ mod tests {
         assert!(of("abcd1234").is_some());
         assert!(of("ef567890").is_some(), "the other run's own");
         assert!(of("abcd1234").is_none(), "a repeat");
+    }
+
+    #[test]
+    fn a_panic_while_the_log_was_held_keeps_it_logging() {
+        let log = AppLog::new(Err(anyhow::anyhow!("a test")), None);
+        log.push(Level::Info, "before", None);
+        let broke = std::panic::AssertUnwindSafe(|| {
+            let _held = log.book.lock();
+            panic!("FakeWrite broke");
+        });
+        assert!(std::panic::catch_unwind(broke).is_err());
+        log.push(Level::Info, "after", None);
+        log.flush();
+        let book = log.book();
+        let said: Vec<_> = book.lines.iter().map(|l| l.text.as_str()).collect();
+        assert_eq!(said, ["before", "after"]);
     }
 }

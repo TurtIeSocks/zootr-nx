@@ -78,7 +78,9 @@ impl Live {
 
     /// GameData, if something loaded it already.
     pub(crate) fn loaded(&self) -> Option<Arc<GameData>> {
-        self.gd.lock().unwrap().as_ref().map(|(_, gd)| gd.clone())
+        crate::lock_fresh(&self.gd)
+            .as_ref()
+            .map(|(_, gd)| gd.clone())
     }
 
     /// Records the open run's target whenever it runs, or outside a run
@@ -99,12 +101,12 @@ impl Live {
         };
         let open = self.open.clone();
         let target = move || {
-            let run = open.lock().unwrap().clone();
+            let run = crate::lock_kept(&open).clone();
             let runs = run.as_ref().map(|_| Runs::load()).transpose()?;
             target_of(&Config::load()?, runs.as_ref(), run.as_deref())
         };
         let logs = recorder::logs()?;
-        *self.watch.lock().unwrap() = Some(Watch::start(self.hub.clone(), ready, target, logs));
+        *crate::lock_kept(&self.watch) = Some(Watch::start(self.hub.clone(), ready, target, logs));
         Ok(())
     }
 }
@@ -174,7 +176,7 @@ fn log_status(status: &LiveStatus) {
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn live_follow(live: State<Live>, run: Option<String>) {
-    *live.open.lock().unwrap() = run;
+    *crate::lock_kept(&live.open) = run;
 }
 
 /// Where the Live tab picks up after a reload.
