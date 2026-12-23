@@ -18,13 +18,14 @@ mod stream;
 mod vanilla;
 mod write;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use ounce_formats::crc32;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use zootr_game::durable;
 
 pub use decode::KINDS;
 pub use sequence::N64;
@@ -40,6 +41,9 @@ pub const LIST: &str = "songs.toml";
 /// A song's stream, as `{NAME}{id}`, maybe with `_N` after when that
 /// name's hash is a game stream's.
 pub const NAME: &str = "BGM_Custom_";
+/// Audio kinds a song folder doesn't read, by extension: left out with a
+/// word, where any other file is no song.
+const UNREAD: [&str; 7] = ["mp3", "opus", "m4a", "aac", "aif", "aiff", "wma"];
 /// A song shorter than this is left out.
 const SHORTEST: f32 = 0.25;
 /// A loop longer than this is cut to it.
@@ -97,7 +101,7 @@ impl Song {
 
     /// Whether it loops: its pools are looping ones.
     pub fn looping(&self) -> bool {
-        self.pools.iter().all(|p| loops(*p))
+        looping(&self.pools)
     }
 
     /// Its length band in `pool`, as a vanilla song's.
@@ -243,6 +247,9 @@ impl Found {
                 pack::OLD => Err(anyhow::anyhow!(
                     "an .otr pack, Ship's older kind: only .o2r packs are read"
                 )),
+                ext if UNREAD.contains(&ext) => Err(anyhow::anyhow!(
+                    "an .{ext} file: only .wav, .ogg and .flac songs are read"
+                )),
                 _ => {
                     let song = song(&file, &path, pools.get(&path));
                     self.add(at, path, song);
@@ -291,7 +298,7 @@ pub fn set_pools(folder: &Path, path: &str, pools: &[Pool]) -> Result<()> {
     let mut all = list(folder)?;
     all.insert(path.to_owned(), pools);
     let file = folder.join(LIST);
-    std::fs::write(&file, toml::to_string(&all)?)
+    durable::replace(&file, toml::to_string(&all)?)
         .with_context(|| format!("writing {}", file.display()))
 }
 
@@ -428,7 +435,7 @@ fn checked(pools: &[Pool]) -> Result<Vec<Pool>> {
         );
     }
     anyhow::ensure!(
-        pools.iter().all(|p| loops(*p)) || pools.iter().all(|p| !loops(*p)),
+        looping(pools) || pools.iter().all(|p| !loops(*p)),
         "it takes looping pools and one-shot pools: pick one kind"
     );
     Ok(pools.to_vec())
@@ -440,6 +447,11 @@ fn default_pools(title: &str) -> Vec<Pool> {
         Some(word) if word.eq_ignore_ascii_case("fanfare") => vec![Pool::Fanfare],
         _ => vec![Pool::Area],
     }
+}
+
+/// Whether a song in `pools` loops: they're looping ones.
+fn looping(pools: &[Pool]) -> bool {
+    pools.iter().all(|&p| loops(p))
 }
 
 /// Whether a song in `pool` loops.
@@ -465,18 +477,25 @@ fn extension(file: &Path) -> String {
     (file.extension()).map_or(String::new(), |e| e.to_string_lossy().to_ascii_lowercase())
 }
 
-/// The song files under `folder`, sorted.
+/// The song files under `folder`, sorted, each folder read once however
+/// many links lead to it.
 fn files(folder: &Path) -> Result<Vec<PathBuf>> {
     let mut out = vec![];
     let mut dirs = vec![folder.to_owned()];
+    let mut read = HashSet::new();
     while let Some(dir) = dirs.pop() {
+        let real = (dir.canonicalize()).with_context(|| format!("reading {}", dir.display()))?;
+        if !read.insert(real) {
+            continue;
+        }
         let entries =
             std::fs::read_dir(&dir).with_context(|| format!("reading {}", dir.display()))?;
         for entry in entries {
             let path = entry?.path();
             if path.is_dir() {
                 dirs.push(path);
-            } else if (KINDS.iter().chain(&[pack::KIND, pack::OLD, ootrs::KIND]))
+            } else if (KINDS.iter().chain(&UNREAD))
+                .chain(&[pack::KIND, pack::OLD, ootrs::KIND])
                 .any(|k| *k == extension(&path))
             {
                 out.push(path);
@@ -527,6 +546,9 @@ pub(crate) mod tests {
             "\"boss/Big.wav\" = [\"battle\"]\n\"Both.wav\" = [\"area\", \"fanfare\"]\n",
         );
         std::fs::write(dir.join("notes.txt"), "not a song").unwrap();
+        std::fs::write(dir.join("Other.mp3"), "not read").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&*dir, dir.join("boss/again")).unwrap();
         let found = found(&Sources::of(&dir), false);
         let songs: Vec<_> = (found.songs.iter())
             .map(|s| (s.path.as_str(), s.pools.clone(), s.looping()))
@@ -540,7 +562,7 @@ pub(crate) mod tests {
             ]
         );
         let left: Vec<_> = found.left_out.iter().map(|l| l.path.as_str()).collect();
-        assert_eq!(left, ["Both.wav", "Tick.wav"]);
+        assert_eq!(left, ["Both.wav", "Other.mp3", "Tick.wav"]);
         assert!((found.songs[1].secs - 2.0).abs() < 0.01);
         assert_eq!(found.songs[1].id.len(), 8);
         assert_eq!(
