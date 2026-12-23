@@ -393,6 +393,9 @@ pub struct Got {
     pub world: u32,
     /// The pointer to the pouch menu.
     pub pouch_menu: u32,
+    /// The pointer to the actor system, which holds the heap every actor's
+    /// own is cut from. Only the host reads it, as the heaps' vtables.
+    pub actors: u32,
 }
 
 /// Globals in bss.
@@ -433,6 +436,12 @@ pub struct Vtables {
     pub controller: u32,
     /// A Life component's, which the host reads.
     pub life: u32,
+    /// The kinds of memory heap: one that only grows, the two that keep
+    /// their free blocks on a list, and the general one the big heaps are.
+    pub heap_frame: u32,
+    pub heap_list: u32,
+    pub heap_unit: u32,
+    pub heap_general: u32,
 }
 
 /// Where our pieces go in `main`, and where the room for each ends. The
@@ -850,6 +859,7 @@ pub const V131072: Build = Build {
         // also has a clock-like object at +0x510, and nothing reads that one.
         world: 0x4c7_e898,
         pouch_menu: 0x4c7_e0d0,
+        actors: 0x4c7_f3e0,
     },
     bss: Bss {
         manager: 0x4e7_8e28,
@@ -867,6 +877,10 @@ pub const V131072: Build = Build {
         movement: 0x4b4_c460,
         controller: 0x4c3_4f10,
         life: 0x4b4_86a0,
+        heap_frame: 0x4bf_78e0,
+        heap_list: 0x4bf_72c8,
+        heap_unit: 0x4bf_77a8,
+        heap_general: 0x4bf_79e8,
     },
     regions: Regions {
         cave: 0x17f_1680,

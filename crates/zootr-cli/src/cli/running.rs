@@ -642,6 +642,17 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
                 println!();
             }
         }
+        MemCommand::Heaps { prefix } => {
+            println!("{:>9} {:>9} {:>9}  heap", "size", "used", "free");
+            for h in live::heaps::rows(live::heaps::heaps(&game, main)?) {
+                if prefix
+                    .as_ref()
+                    .is_none_or(|p| h.name.starts_with(p.as_str()))
+                {
+                    println!("{h}");
+                }
+            }
+        }
         MemCommand::Swim => println!("{}", live::swim::swim(&game, main)?),
         MemCommand::Keys => {
             for key in live::keys(&game, game.global())? {
