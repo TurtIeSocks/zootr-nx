@@ -104,10 +104,7 @@ async fn set_config(app: AppHandle, config: Config) -> Res<Vec<String>> {
         // A new dump is extracted now, so a bad file fails at Save and the
         // first Generate doesn't wait on it. A dump already cached is reused.
         let old = Config::load()?;
-        // The UI's config never carries the tracker's options, and its
-        // settings are current.
         let mut config = Config {
-            tracker: old.tracker.clone(),
             settings_version: zootr_ids::settings::SettingsVersion::CURRENT,
             ..config
         };
@@ -124,7 +121,12 @@ async fn set_config(app: AppHandle, config: Config) -> Res<Vec<String>> {
             zootr_game::game::prepare(game, None, &Run::silent())?;
         }
         config.check_steps(&old)?;
-        config.save()?;
+        // The UI's config never carries the tracker's options.
+        Config::edit(|saved| {
+            config.tracker = std::mem::take(&mut saved.tracker);
+            *saved = config.clone();
+            Ok(())
+        })?;
         app_log::set_level(config.dev_tools);
         if game_art(&old) != game_art(&config) || old.game != config.game {
             app.state::<items::Items>().emit(&app);

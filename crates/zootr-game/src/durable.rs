@@ -34,6 +34,19 @@ pub fn replace(file: &Path, bytes: impl AsRef<[u8]>) -> std::io::Result<()> {
     done
 }
 
+/// The lock file at `path`, made if need be and held until the handle
+/// drops, waiting for whoever holds it now: another process or another
+/// thread. Never taken again while held, since a second handle waits on the
+/// first. A process that dies lets go of it.
+pub fn hold(path: &Path) -> std::io::Result<std::fs::File> {
+    std::fs::create_dir_all(path.parent().unwrap_or(path))?;
+    let file = (std::fs::OpenOptions::new().create(true).truncate(false))
+        .write(true)
+        .open(path)?;
+    file.lock()?;
+    Ok(file)
+}
+
 /// Copies `from` to `to` and flushes the copy.
 pub fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
     std::fs::copy(from, to)?;

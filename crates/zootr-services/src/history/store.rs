@@ -53,16 +53,9 @@ pub(super) fn old_file(dir: &Path) -> PathBuf {
 }
 
 /// The lock an edit holds, on a file beside the index, until it's dropped.
-/// A process that dies lets go of it.
 pub(super) fn lock(dir: &Path) -> Result<File> {
     let path = dir.join("lock");
-    let held = || {
-        std::fs::create_dir_all(dir)?;
-        let file = File::create(&path)?;
-        file.lock()?;
-        std::io::Result::Ok(file)
-    };
-    held().with_context(|| format!("locking {}", path.display()))
+    zootr_game::durable::hold(&path).with_context(|| format!("locking {}", path.display()))
 }
 
 /// Seed `id`'s report, with readable names for a seed saved before they

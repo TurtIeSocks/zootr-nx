@@ -183,11 +183,10 @@ pub(crate) async fn items_state(app: AppHandle, source: Source) -> Res<ItemsStat
 #[specta::specta]
 pub(crate) async fn items_options(app: AppHandle, options: TrackerOptions) -> Res<()> {
     blocking(move || {
-        let config = Config {
-            tracker: options.tidy(),
-            ..Config::load()?
-        };
-        config.save()?;
+        Config::edit(|config| {
+            config.tracker = options.tidy();
+            Ok(())
+        })?;
         app.state::<Items>().emit(&app);
         Ok(())
     })
