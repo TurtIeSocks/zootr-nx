@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 
-use super::World;
+use super::{Graph, World};
 use crate::dungeon::Dungeon;
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::world::Era;
@@ -34,7 +34,7 @@ fn dungeons(n: &str) -> bool {
 /// from one so found, and that `kept` leads to: the ledges only a
 /// dungeon's exits reach. The largest such set, so ledges linked to each
 /// other still count.
-fn only_from(world: &World, kept: &[bool]) -> Vec<bool> {
+fn only_from(world: &Graph, kept: &[bool]) -> Vec<bool> {
     let mut into = vec![Vec::new(); world.places.len()];
     world.edges.iter().for_each(|e| into[e.to].push(e.from));
     let mut only: Vec<bool> = (world.places.iter().enumerate())
@@ -254,7 +254,7 @@ mod tests {
     }
 
     /// The checks `scope` reaches at either era holding everything.
-    fn reached(world: &World, scope: &Scope, have: &Have) -> Vec<u64> {
+    fn reached(world: &Graph, scope: &Scope, have: &Have) -> Vec<u64> {
         let mut got = Vec::new();
         for era in Era::BOTH {
             let (from, inside) = (&scope.from[era as usize], |i| scope.inside(i, era));
@@ -274,7 +274,7 @@ mod tests {
             need: Need::Always,
             words: None,
         };
-        let world = World {
+        let world = Graph {
             places: [
                 "FakeTemple",
                 "FakeHill#01d",
@@ -297,14 +297,8 @@ mod tests {
                 edge(Some(4), 5),
                 edge(Some(5), 4),
             ],
-            vias: vec![],
-            moved: Default::default(),
-            starts: Default::default(),
-            locations: vec![],
-            sources: vec![],
-            obstacles: Default::default(),
-            goal: vec![],
             start: 3,
+            ..Default::default()
         };
         let kept = [true, false, false, false, false, false];
         assert_eq!(

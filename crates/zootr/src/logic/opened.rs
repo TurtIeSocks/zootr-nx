@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::{Gives, Got, Play, World};
+use super::{Gives, Got, Graph, Play};
 use crate::rules::Have;
 
 /// What opened a check: the check whose item did, an event, or the start.
@@ -57,7 +57,7 @@ impl Gain<'_> {
 /// start. A later round's need each item new at the end of the round
 /// before whose loss loses them, or, where no single loss does, any of
 /// those items that opens them alone, or any of them where none does.
-pub fn opened(world: &World, start: &Have, items: &HashMap<u64, &str>, play: &Play) -> Vec<Opened> {
+pub fn opened(world: &Graph, start: &Have, items: &HashMap<u64, &str>, play: &Play) -> Vec<Opened> {
     let mentioned = world.items();
     let gains: Vec<Vec<Gain>> = (play.rounds.iter())
         .map(|round| {
@@ -173,7 +173,7 @@ pub fn opened(world: &World, start: &Have, items: &HashMap<u64, &str>, play: &Pl
 }
 
 /// Every check Link reaches with `have`, collecting nothing.
-fn reached(world: &World, have: &Have) -> HashSet<u64> {
+fn reached(world: &Graph, have: &Have) -> HashSet<u64> {
     let seen = world.seen(have);
     (world.locations.iter())
         .filter(|l| seen[l.place] && l.need.met(have, world.places[l.place].1))
@@ -183,8 +183,6 @@ fn reached(world: &World, have: &Have) -> HashSet<u64> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
     use super::*;
     use crate::logic::{Edge, Gives, Location, Source};
     use crate::rules;
@@ -196,13 +194,13 @@ mod tests {
     /// are open, 4 wants the hook, 5 the hook or the boots, 7 both, 8 the
     /// longshot, and 9 two of the rupee, the hook and the boots. Check 6
     /// is in the yard, which the gate's flag opens.
-    fn field() -> World {
+    fn field() -> Graph {
         let items = |names: &[&str], count| rules::Need::Items {
             actors: names.iter().map(|n| n.to_string()).collect(),
             count,
         };
         let at = |hash, place, need| Location { hash, place, need };
-        World {
+        Graph {
             places: vec![
                 ("FakeField_Child".into(), Era::Child),
                 ("FakeYard_Child".into(), Era::Child),
@@ -213,9 +211,6 @@ mod tests {
                 need: rules::Need::Flag(GATE.into()),
                 words: None,
             }],
-            vias: vec![],
-            moved: HashSet::new(),
-            starts: Default::default(),
             locations: vec![
                 at(1, 0, rules::Need::Always),
                 at(2, 0, rules::Need::Always),
@@ -235,9 +230,7 @@ mod tests {
                 need: rules::Need::Always,
                 words: None,
             }],
-            obstacles: BTreeMap::new(),
-            goal: vec![],
-            start: 0,
+            ..Default::default()
         }
     }
 

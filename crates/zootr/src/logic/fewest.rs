@@ -105,7 +105,7 @@ pub struct Fewest {
 }
 
 impl Fewest {
-    pub fn new(world: &World) -> Self {
+    pub fn new(world: &Graph) -> Self {
         let mut flags: Vec<&str> = (world.sources.iter())
             .filter(|s| s.gives == Gives::Flag)
             .map(|s| s.item.as_str())
@@ -213,7 +213,7 @@ impl Fewest {
     /// source gives too. Any other item is there to find.
     pub fn count(
         &self,
-        world: &World,
+        world: &Graph,
         have: &Have,
         pool: &HashMap<&str, u32>,
     ) -> HashMap<u64, Vec<String>> {
@@ -226,7 +226,7 @@ impl Fewest {
     /// hasn't done, so a check behind it needs that event.
     pub fn count_in(
         &self,
-        world: &World,
+        world: &Graph,
         have: &Have,
         pool: &HashMap<&str, u32>,
         withheld: &dyn Fn(&Source) -> bool,
@@ -332,7 +332,7 @@ struct Run<'a> {
 
 impl Run<'_> {
     /// Passes sets along edges and into sources until none gets smaller.
-    fn settle(&mut self, world: &World) {
+    fn settle(&mut self, world: &Graph) {
         let f = self.fewest;
         loop {
             let mut changed = false;
@@ -481,8 +481,8 @@ mod tests {
 
     /// A child hill, and a cave off it past `cave`, with `locations` and
     /// `sources`.
-    fn hill(cave: Need, locations: Vec<Location>, sources: Vec<Source>) -> World {
-        World {
+    fn hill(cave: Need, locations: Vec<Location>, sources: Vec<Source>) -> Graph {
+        Graph {
             places: vec![
                 ("FakeHill_Child".into(), Era::Child),
                 ("FakeCave_Child".into(), Era::Child),
@@ -493,14 +493,9 @@ mod tests {
                 need: cave,
                 words: None,
             }],
-            vias: vec![],
-            moved: HashSet::new(),
-            starts: Default::default(),
             locations,
             sources,
-            obstacles: BTreeMap::new(),
-            goal: vec![],
-            start: 0,
+            ..Default::default()
         }
     }
 
@@ -515,7 +510,7 @@ mod tests {
         }
     }
 
-    fn count(world: &World, have: &Have, pool: &[(&str, u32)]) -> HashMap<u64, Vec<String>> {
+    fn count(world: &Graph, have: &Have, pool: &[(&str, u32)]) -> HashMap<u64, Vec<String>> {
         let pool = pool.iter().copied().collect();
         let mut out = Fewest::new(world).count(world, have, &pool);
         out.values_mut().for_each(|v| v.sort());

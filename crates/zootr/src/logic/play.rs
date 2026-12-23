@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use super::*;
 
-impl World {
+impl Graph {
     /// Grow `seen` to every place reachable with `have`, among the places
     /// `inside` keeps, never by the edges `skip` names.
     fn grow(&self, seen: &mut [bool], have: &Have, inside: &dyn Fn(usize) -> bool, skip: &[usize]) {
@@ -42,7 +42,7 @@ impl World {
         self.play_in(&[self.start()], &|_| true, &|_| true, start, items)
     }
 
-    /// [`World::play`] from the places `from`, never leaving the places
+    /// [`Graph::play`] from the places `from`, never leaving the places
     /// `inside` keeps (a dungeon's rooms or an area's maps, for `logic
     /// sample`), and taking only the sources `sources` keeps.
     pub fn play_in(
@@ -58,25 +58,16 @@ impl World {
 
     /// What Link reaches from `from` alone with `start` and nothing at the
     /// checks, with the places he sees: how far a start lets him go. Never
-    /// by Return to Start, which lands at the seed's own starts, not
-    /// `from`.
-    pub fn reach_from(&self, from: usize, start: &Have) -> (Play, Vec<bool>) {
-        let returns: Vec<usize> = self.starts.returns.iter().map(|&(_, e)| e).collect();
-        let play = self.play_by(
-            &[from],
-            &|_| true,
-            &|_| true,
-            &returns,
-            start,
-            &HashMap::new(),
-        );
+    /// by the edges `skip` names.
+    pub fn reach_from(&self, from: usize, skip: &[usize], start: &Have) -> (Play, Vec<bool>) {
+        let play = self.play_by(&[from], &|_| true, &|_| true, skip, start, &HashMap::new());
         let mut seen = vec![false; self.places.len()];
         seen[from] = true;
-        self.grow(&mut seen, &play.have, &|_| true, &returns);
+        self.grow(&mut seen, &play.have, &|_| true, skip);
         (play, seen)
     }
 
-    /// [`World::play_in`], never by the edges `skip` names.
+    /// [`Graph::play_in`], never by the edges `skip` names.
     fn play_by(
         &self,
         from: &[usize],
@@ -144,7 +135,7 @@ impl World {
         self.firsts_in(start, reached, &|_| true)
     }
 
-    /// [`World::firsts`], taking only the sources `sources` keeps.
+    /// [`Graph::firsts`], taking only the sources `sources` keeps.
     pub fn firsts_in(
         &self,
         start: &Have,
@@ -185,7 +176,7 @@ impl World {
         self.seen_in(&[self.start()], &|_| true, have)
     }
 
-    /// [`World::seen`] from the places `from`, never leaving the places
+    /// [`Graph::seen`] from the places `from`, never leaving the places
     /// `inside` keeps.
     pub fn seen_in(
         &self,
@@ -274,12 +265,8 @@ mod tests {
     fn a_room_flag_is_held_once_its_room_is_reached() {
         let place: Place = (map::INSIDE_THE_DEKU_TREE.get().to_owned(), Era::Child);
         let flag = "#1a2b3c4d";
-        let world = World {
+        let world = Graph {
             places: vec![place],
-            edges: vec![],
-            vias: vec![],
-            moved: HashSet::new(),
-            starts: Default::default(),
             locations: vec![Location {
                 hash: 1,
                 place: 0,
@@ -293,9 +280,7 @@ mod tests {
                 need: Need::Always,
                 words: None,
             }],
-            obstacles: BTreeMap::new(),
-            goal: vec![],
-            start: 0,
+            ..Default::default()
         };
         let play = world.play(&Have::default(), &HashMap::new());
         assert!(play.reached.contains(&1));
@@ -307,7 +292,7 @@ mod tests {
     /// all, and a child nook behind the flag too. Check 1 is in the adult
     /// hill, 2 in the cave, 3 in both the adult hill and the nook. The
     /// flag's sources are at `flag_at`.
-    fn hill(flag_at: &[usize]) -> World {
+    fn hill(flag_at: &[usize]) -> Graph {
         let flag = "#0f0f0f0f";
         let place = |name: &str, era| (name.to_owned(), era);
         let edge = |to, need| Edge {
@@ -321,7 +306,7 @@ mod tests {
             place,
             need: Need::Always,
         };
-        World {
+        Graph {
             places: vec![
                 place("FakeHill_Child", Era::Child),
                 place("FakeHill_Adult", Era::Adult),
@@ -333,9 +318,6 @@ mod tests {
                 edge(2, Need::Always),
                 edge(3, Need::Flag(flag.into())),
             ],
-            vias: vec![],
-            moved: HashSet::new(),
-            starts: Default::default(),
             locations: vec![at(1, 1), at(2, 2), at(3, 1), at(3, 3)],
             sources: (flag_at.iter())
                 .map(|&p| Source {
@@ -347,16 +329,14 @@ mod tests {
                     words: None,
                 })
                 .collect(),
-            obstacles: BTreeMap::new(),
-            goal: vec![],
-            start: 0,
+            ..Default::default()
         }
     }
 
     /// A vale's two child places and its adult map, and a hill beside it
     /// in each era. The hill's ways in land on the vale's floor, a warp
     /// lands on its ledge, and the ledge is a climb from the floor.
-    fn vale() -> World {
+    fn vale() -> Graph {
         let place = |name: &str, era| (name.to_owned(), era);
         let edge = |from, to| Edge {
             from,
@@ -364,7 +344,7 @@ mod tests {
             need: Need::Always,
             words: None,
         };
-        World {
+        Graph {
             places: vec![
                 place("FakeVale_Child", Era::Child),
                 place("FakeVale_Child#fake-ledge", Era::Child),
@@ -379,9 +359,6 @@ mod tests {
                 edge(None, 1),
                 edge(Some(4), 3),
             ],
-            vias: vec![],
-            moved: HashSet::new(),
-            starts: Default::default(),
             locations: vec![(1, 1), (2, 2), (3, 3)]
                 .into_iter()
                 .map(|(hash, place)| Location {
@@ -390,10 +367,8 @@ mod tests {
                     need: Need::Always,
                 })
                 .collect(),
-            sources: vec![],
-            obstacles: BTreeMap::new(),
-            goal: vec![],
             start: 2,
+            ..Default::default()
         }
     }
 

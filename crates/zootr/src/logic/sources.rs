@@ -152,6 +152,7 @@ mod tests {
             let on: Vec<At> = on.iter().map(|s| At::On(*s)).collect();
             let world = world(&romfs, &on);
             world
+                .graph
                 .sources
                 .into_iter()
                 .map(|s| s.name)
