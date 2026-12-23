@@ -46,7 +46,7 @@ pub(super) unsafe fn loaded(main: usize, o: &Offsets) {
 
 /// Copy the game's reserved change to pending while it's whole.
 unsafe fn keep(gd: At<GameData>) {
-    if unsafe { whole(gd, RESERVED[0]) } {
+    if unsafe { whole(gd, saved::NEXT_MAP) } {
         unsafe { copy(gd, &RESERVED, &PENDING) };
     }
 }

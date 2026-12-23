@@ -9,7 +9,7 @@ use crate::Offsets;
 use crate::landing::{Field, event, flag, key, slot_of};
 use crate::layout::data::String64;
 use crate::rescue::RESERVED;
-use crate::saved::{CHILDHOOD, NEXT_STARTER, Saved};
+use crate::saved::{CHILDHOOD, NEXT_EVENT, NEXT_STARTER, Saved};
 
 /// On Link's update, every seed: one with no marked doors never reserves
 /// a marker. The marker is gone once written over, so it runs once.
@@ -20,7 +20,7 @@ pub(super) unsafe fn redirect(main: usize, o: &Offsets) {
     let Some(gd) = (unsafe { single(main, o.gamedata) }) else {
         return;
     };
-    let Some(boot) = (unsafe { text(gd, RESERVED[2]) }) else {
+    let Some(boot) = (unsafe { text(gd, NEXT_EVENT) }) else {
         return;
     };
     let Some(slot) = slot_of(unsafe { &*boot.within(String64::NOW).ptr() }) else {
