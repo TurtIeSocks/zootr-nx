@@ -185,6 +185,7 @@ impl Fakes {
     pub fn reach(&self) -> Reach {
         let reach = self.clone();
         Box::new(move |deadline: &Deadline| {
+            ensure!(!reach.quit.load(Ordering::SeqCst), "no fake game runs");
             reach.reached.fetch_add(1, Ordering::SeqCst);
             Ok(Box::new(Fake {
                 fakes: reach.clone(),

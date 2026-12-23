@@ -229,6 +229,7 @@ async fn after_a_busy_act_acts_are_refused_until_dismiss_reads_the_screen_quiet(
             pending,
             |_, _, _| Ok(()),
             verb,
+            |_, said| said,
         )
     };
     let outcome = |result: CallToolResult| result.structured_content.unwrap()["outcome"].clone();
@@ -276,6 +277,7 @@ async fn an_act_cancelled_mid_way_leaves_the_screen_busy_for_the_next_act() {
             cancelled,
             ready,
             verb,
+            |_, said| said,
         ))
         .await
     });
@@ -295,6 +297,7 @@ async fn an_act_cancelled_mid_way_leaves_the_screen_busy_for_the_next_act() {
         std::future::pending(),
         |_, _, _| Ok(()),
         verb,
+        |_, said| said,
     );
     let next = next.await.structured_content.unwrap();
     assert_eq!(next["outcome"], "screen busy", "{next}");

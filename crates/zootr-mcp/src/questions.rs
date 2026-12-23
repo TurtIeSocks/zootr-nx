@@ -37,7 +37,7 @@ impl fmt::Display for Verdict {
 }
 
 /// `answer`'s arguments.
-#[derive(Deserialize, Serialize, schemars::JsonSchema)]
+#[derive(Clone, Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Answer {
     /// The open question's number, from 1. For example `1`.
     pub question: usize,
@@ -142,11 +142,21 @@ impl Runner {
         })
     }
 
-    /// An `answerable` answer, given: its goals read, its frames made
-    /// evidence, the next question opened.
+    /// `answer` kept with no game to read, when it's a couldn't test: that's
+    /// often said of a game that has quit or hung.
+    pub(crate) fn answer_unread(&self, answer: Answer) -> Option<Said> {
+        if answer.verdict != Verdict::CouldntTest {
+            return None;
+        }
+        let answerable = self.answerable(answer).ok()?;
+        self.answer_open(None, answerable).ok()
+    }
+
+    /// An `answerable` answer, given: its goals read from `game`, its
+    /// frames made evidence, the next question opened.
     pub(crate) fn answer_open(
         &self,
-        game: &mut dyn Play,
+        game: Option<&mut dyn Play>,
         answerable: Answerable,
     ) -> anyhow::Result<Said> {
         let Answerable {
@@ -154,10 +164,14 @@ impl Runner {
             question,
             ids,
         } = answerable;
-        // Goals that can't be read give the answer up: nothing is kept.
-        let goals = match question.yes.is_empty() {
-            true => Vec::new(),
-            false => game.goals(&question.yes)?,
+        // Goals that can't be read give a yes or a no up: nothing is kept.
+        let goals = match game {
+            Some(game) if !question.yes.is_empty() => match game.goals(&question.yes) {
+                Ok(goals) => goals,
+                Err(e) if answer.verdict != Verdict::CouldntTest => return Err(e),
+                Err(_) => Vec::new(),
+            },
+            _ => Vec::new(),
         };
         let caption = format!("question {}: {}", answer.question, answer.verdict);
         let frames = (ids.iter())
@@ -196,6 +210,7 @@ mod tests {
 
     use serde_json::{Value, json};
 
+    use crate::fake::Act;
     use crate::fake_world::{Client, FakeWorld, QUICK, call, client, served};
     use crate::frame::SENSE;
 
@@ -261,6 +276,33 @@ mod tests {
         );
         let wrong = call(&client, "answer", answer(2, &["f099"])).await;
         assert_eq!(wrong["outcome"], "not the open question", "{wrong}");
+        client.cancel().await.unwrap();
+    }
+
+    fn untested(frame: &Value) -> Value {
+        json!({ "question": 1, "verdict": "couldn't test", "frames": [frame], "note": "the fake game hung" })
+    }
+
+    #[tokio::test]
+    async fn a_couldnt_test_is_recorded_when_the_game_cant_be_read() {
+        let (client, world) = playing().await;
+        let frame = call(&client, "dismiss", json!({})).await["frame"].clone();
+        world.fakes.failing_goals();
+        let said = call(&client, "answer", untested(&frame)).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        assert_eq!(said["evidence"]["answered"]["goals"], json!([]), "{said}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_couldnt_test_is_recorded_when_the_game_cant_be_reached() {
+        let (client, world) = playing().await;
+        let frame = call(&client, "dismiss", json!({})).await["frame"].clone();
+        world.fakes.acting([Act::Panics]);
+        call(&client, "state", json!({})).await;
+        world.fakes.quitting(true);
+        let said = call(&client, "answer", untested(&frame)).await;
+        assert_eq!(said["kind"], "done", "{said}");
         client.cancel().await.unwrap();
     }
 
