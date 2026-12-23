@@ -149,15 +149,15 @@ impl Ctx<'_> {
                 let check = (seed.dealt.checks.iter().find(|c| c.hash == hash))
                     .with_context(|| format!("no check {hash}"))?;
                 let row = || -> Result<Value> {
-                    // What a check's holder may not give, in either form,
-                    // since a row holds for both. Where the maps-compasses
+                    // What a check's holder may not give, by its name in
+                    // each form, since a row holds for both. Where the maps-compasses
                     // pick lets a copy land is the world's, from `dungeon`.
                     let mut forbid = BTreeSet::new();
-                    for form in [true, false] {
-                        for actor in pooled.iter().filter(|a| !allowed(check, a, form)) {
+                    for actor in pooled.iter().filter(|a| !allowed(check, a)) {
+                        for form in [true, false] {
                             forbid.insert(names.item_in(actor, Some(form))?);
-                            forbid.extend(names::ring_name(actor));
                         }
+                        forbid.extend(names::ring_name(actor));
                     }
                     let mut row = json!({
                         "id": ids.location(hash),

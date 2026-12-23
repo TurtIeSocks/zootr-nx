@@ -205,7 +205,7 @@ mod tests {
     use super::*;
     use crate::ammo;
     use crate::checks::chest;
-    use crate::narrowing::{MAPS_COMPASSES, allowed, asks_at};
+    use crate::narrowing::MAPS_COMPASSES;
 
     /// The game's own magic, so the pool holds only the checks' items.
     pub(super) fn game(vanilla: bool, start: &[Item]) -> NewGame {
@@ -475,7 +475,7 @@ mod tests {
     }
 
     #[test]
-    fn gifts_hold_an_item_that_asks_only_when_they_give_by_level() {
+    fn every_seed_deals_the_whole_pool() {
         needs_names!();
         let (checks, none) = (with_scrubs(), Fixed::new());
         let game = progressive(false, &[]);
@@ -507,9 +507,6 @@ mod tests {
             let mut dealt: Vec<_> = p.iter().map(|p| plain(p.item)).collect();
             dealt.sort();
             assert_eq!(dealt, pool);
-            for p in p.iter().filter(|p| gifts::is_gift(p.check)) {
-                assert!(!asks_at(p.check, p.item, true), "seed {seed}: {}", p.item);
-            }
         }
     }
 
@@ -542,8 +539,6 @@ mod tests {
         );
         let scrub = crate::scrubs::SCRUBS[2].hash();
         for item in plain {
-            let at = checks.iter().find(|c| c.hash == scrub).unwrap();
-            assert!(allowed(at, item, false), "{item}");
             let fixed = Fixed::from([(scrub, item.to_string())]);
             let dealt = shuffle(&checks, 7, &fixed, &game(false, &[])).unwrap();
             assert_eq!(

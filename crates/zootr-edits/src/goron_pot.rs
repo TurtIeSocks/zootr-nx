@@ -496,9 +496,9 @@ mod tests {
         needs_names!();
         let open = crate::narrowing::Let::of(&NewGame::default());
         assert!(crate::narrowing::shuffleable(&check(), open));
-        for item in [item::HOOKSHOT, item::BOOMERANG, item::DUNGEON_SMALL_KEY] {
-            assert!(crate::narrowing::allowed(&check(), item, true), "{item}");
-        }
+        // A key copy is what a holder may refuse.
+        let copy = crate::keys::ring(crate::dungeon::Dungeon::BottomOfTheWell);
+        assert!(crate::narrowing::allowed(&check(), &copy));
     }
 
     /// The hook holds the stand-in of the step `shows::steps` shows, and the

@@ -410,7 +410,7 @@ mod tests {
     use super::*;
 
     use crate::grant;
-    use crate::known::{ItemName, field, flow, scene};
+    use crate::known::{ItemName, field, scene};
 
     /// Sheik's songs whose scene the rule keeps: each calls `AllSage`, which
     /// the event that plays it doesn't bind, so it plays with its own grant.
@@ -441,17 +441,6 @@ mod tests {
 
     pub(super) fn strip(line: &str) -> &str {
         line.rsplit_once(" -> ").map_or(line, |(l, _)| l)
-    }
-
-    #[test]
-    fn a_gift_may_take_what_a_gift_of_its_own_flow_gives() {
-        needs_names!();
-        let at = GIFTS
-            .iter()
-            .position(|g| g.flow == flow::MINIGAME_HORSEBACK_ARCHERY && g.item == HEART);
-        let heart = &checks()[at.unwrap()];
-        assert!(crate::narrowing::allowed(heart, item::QUIVER_MEDIUM, true));
-        assert!(crate::narrowing::allowed(heart, item::QUIVER_MEDIUM, false));
     }
 
     #[test]

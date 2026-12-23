@@ -74,7 +74,6 @@ impl<'a> Dealer<'a, '_> {
     ) -> Result<(Checks<'a>, Checks<'a>, Pool<'a>)> {
         let (new_game, open) = (self.new_game, self.open);
         let occupied: HashSet<_> = placed.iter().map(|p| p.check.hash).collect();
-        let progressive = new_game.on.has(Setting::ProgressiveItems);
         // With chests kept, a gift that may not hold its own item keeps it
         // too: only chests could take it off its hands. The minigame prize
         // chests follow Chests, and the gifts no setting deals (Saria's and
@@ -82,7 +81,7 @@ impl<'a> Dealer<'a, '_> {
         // moves (#531). Bonooru's song is kept ahead of every pick: the game
         // grants it nowhere else, and every check behind Pierre reads it.
         let keeps = |c: &'a ItemCheck| {
-            let held = allowed(c, self.level(pooled(c)), progressive);
+            let held = allowed(c, self.level(pooled(c)));
             let chest_kept = new_game.keep_chests && (!gifts::is_gift(c) || !held);
             let own = match gifts::of(c) {
                 _ if gifts::is_prize(c) => new_game.keep_chests,

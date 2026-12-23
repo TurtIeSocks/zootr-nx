@@ -5,20 +5,16 @@
 
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
-use crate::gifts::levels;
 use crate::known::{ItemName, actor, item};
 use crate::settings::{MapsCompasses, NewGame};
-use crate::{cows, dampe, gifts, keys, map_copies, pickups, scrubs, shops};
+use crate::{dampe, gifts, keys, map_copies, pickups};
 use oot_api::Holds;
 
-/// One narrowing from the EIE spec's list: #1, #4 and #8.
+/// One narrowing from the EIE spec's list: #1 and #8.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Narrowing {
     /// A key copy at a holder whose get the hook can't credit.
     Uncredited,
-    /// The holder can't ask the pouch which level of a line, or which ammo,
-    /// to give.
-    AsksPouch,
     /// A minigame's own event picks what it gives.
     Minigame,
 }
@@ -28,7 +24,6 @@ impl Narrowing {
     pub fn number(self) -> u8 {
         match self {
             Self::Uncredited => 1,
-            Self::AsksPouch => 4,
             Self::Minigame => 8,
         }
     }
@@ -138,44 +133,19 @@ fn key_moves(c: &ItemCheck, open: Let) -> bool {
     }
 }
 
-/// Whether `item` asks on `check`, which a gift can't answer unless it
-/// asks the pouch first. Nothing asks of an NPC gift, a scrub, a cow, a fish or a sign:
-/// each puts the pouch questions in front of its grant (`gifts::levels`).
-/// A prize chest is a chest to the hook, which gives a line's level there
-/// and swaps a Red Rupee copy for ammo (`ammo::line`). A shop slot shows
-/// each step on a shelf of its own (`shops::steps`), and a pickup in a
-/// placement of its own (`pickups::steps`). The Goron pot has a stand-in
-/// per step, and the hook holds Link's (`goron_pot`).
-pub fn asks_at(check: &ItemCheck, item: &str, progressive: bool) -> bool {
-    let picks = gifts::of(check).is_some()
-        || scrubs::of(check).is_some()
-        || cows::is_cow(check)
-        || crate::fish::is_fish(check)
-        || crate::signs::is_sign(check)
-        || crate::fairies::is_fairy(check)
-        || shops::is_shop(check)
-        || gifts::is_prize(check)
-        || pickups::is_pickup(check)
-        || crate::goron_pot::is_pot(check);
-    !picks && levels::asks(item, crate::progressive::Lines::widest(progressive))
-}
-
-/// Whether `check` may hold `item`: a gift can't hold one that asks. A
-/// key copy goes in any chest or gift
-/// (NPC, shop, scrub, cow, prize chest or pickup), whose gets the hook
-/// credits as Link gets them (the pouch add, or the pickup window). Each
-/// kind was proven live (stage 1 of the every-item-everywhere spec).
-pub fn allowed(check: &ItemCheck, item: &str, progressive: bool) -> bool {
-    refusal(check, item, progressive).is_none()
+/// Whether `check` may hold `item`. Every gift asks the pouch first where
+/// an item needs it (`gifts::levels`, `shops::steps`, `pickups::steps`,
+/// `goron_pot`), so none refuses one for that. A key copy goes in any chest
+/// or gift (NPC, shop, scrub, cow, prize chest or pickup), whose gets the
+/// hook credits as Link gets them (the pouch add, or the pickup window).
+/// Each kind was proven live (stage 1 of the every-item-everywhere spec).
+pub fn allowed(check: &ItemCheck, item: &str) -> bool {
+    refusal(check, item).is_none()
 }
 
 /// Why `check` may not hold `item`, if it may not.
-pub fn refusal(check: &ItemCheck, item: &str, progressive: bool) -> Option<Narrowing> {
-    let gift = gifts::is_gift(check);
-    if gift && asks_at(check, item, progressive) {
-        return Some(Narrowing::AsksPouch);
-    }
-    let credited = gift || crate::checks::is_chest(&check.holder);
+pub fn refusal(check: &ItemCheck, item: &str) -> Option<Narrowing> {
+    let credited = gifts::is_gift(check) || crate::checks::is_chest(&check.holder);
     (!credited && keys::is_shuffled(item)).then_some(Narrowing::Uncredited)
 }
 
@@ -205,8 +175,8 @@ pub(crate) fn lands(check: &ItemCheck, item: &str, open: Let) -> bool {
 /// the maps-compasses pick lets a map or compass land. A region the player
 /// picked is the every-item-everywhere spec's setting exception, so it never
 /// enters [`refusal`]'s debt.
-pub fn holds(check: &ItemCheck, item: &str, progressive: bool, open: Let) -> bool {
-    allowed(check, item, progressive) && lands(check, item, open)
+pub fn holds(check: &ItemCheck, item: &str, open: Let) -> bool {
+    allowed(check, item) && lands(check, item, open)
 }
 
 #[cfg(test)]
@@ -216,7 +186,7 @@ pub(crate) mod tests {
 
     use super::*;
     use crate::known::{MapName, actor, flow, map};
-    use crate::{ammo, progressive};
+    use crate::{cows, scrubs, shops};
 
     /// Nothing beyond plain chests.
     pub(crate) fn no() -> Let {
@@ -297,142 +267,49 @@ pub(crate) mod tests {
             hash: gifts::GIFTS[0].hash(),
             ..forest.clone()
         };
-        assert!(allowed(&gift, &copy, false));
-        assert!(!holds(&gift, &copy, false, out));
-        assert!(holds(&gift, &copy, false, any));
+        assert!(allowed(&gift, &copy));
+        assert!(!holds(&gift, &copy, out));
+        assert!(holds(&gift, &copy, any));
     }
 
-    #[test]
-    fn a_cow_holds_a_line_item_and_ammo() {
-        needs_names!();
-        let cow = ItemCheck {
-            holder: cows::HOLDER.into(),
-            ..chest(1, "Item_A")
-        };
-        assert!(allowed(&cow, item::HOOKSHOT, true));
-        assert!(allowed(&cow, item::BOMB_BUNDLE_SMALL, true));
-    }
-
-    /// The hook levels a prize chest's line as it does any chest's, and
-    /// swaps its Red Rupee copy for ammo.
-    #[test]
-    fn a_prize_chest_holds_every_line_level_and_ammo() {
-        needs_names!();
-        for hash in gifts::PRIZE_CHESTS {
-            let prize = ItemCheck {
-                hash,
-                ..chest(1, "Item_A")
-            };
-            for line in progressive::LINES {
-                for &(level, _) in line.iter() {
-                    assert!(allowed(&prize, level, true), "{level}");
-                }
-            }
-            for (ammo, _) in ammo::NEEDS {
-                assert!(allowed(&prize, ammo, true), "{ammo}");
-                assert!(allowed(&prize, ammo, false), "{ammo}");
-            }
-        }
-    }
-
-    #[test]
-    fn a_scrub_holds_every_lines_first_level_and_ammo() {
-        needs_names!();
-        let scrub = &crate::scrubs::checks()[0];
-        for on in [false, true] {
-            for line in progressive::LINES {
-                assert!(allowed(scrub, line[0].0, on), "{}", line[0].0);
-            }
-            for (ammo, _) in ammo::NEEDS {
-                assert!(allowed(scrub, ammo, on), "{ammo}");
-            }
-        }
-    }
-
-    #[test]
-    fn a_shop_slot_holds_every_line_level_and_ammo() {
-        needs_names!();
-        let slot = ItemCheck {
-            file: shops::FILE.into(),
-            ..chest(1, "Item_A")
-        };
-        for on in [false, true] {
-            for line in progressive::LINES {
-                for &(level, _) in line.iter() {
-                    assert!(allowed(&slot, level, on), "{level}");
-                }
-            }
-            for (ammo, _) in ammo::NEEDS {
-                assert!(allowed(&slot, ammo, on), "{ammo}");
-            }
-        }
-    }
-
-    #[test]
-    fn a_pickup_holds_every_line_level_and_ammo_even_one_logic_watches() {
-        needs_names!();
-        let pot = ItemCheck {
-            holder: actor::OBJ_POT_A_01.to_string(),
-            ..chest(1, "Item_A")
-        };
-        let watched = ItemCheck {
-            watched: crate::checks::Watched::Loud,
-            ..pot.clone()
-        };
-        for on in [false, true] {
-            for line in progressive::LINES {
-                for &(level, _) in line.iter() {
-                    assert!(allowed(&pot, level, on), "{level}");
-                    assert!(allowed(&watched, level, on), "{level}");
-                }
-            }
-            for (ammo, _) in ammo::NEEDS {
-                assert!(allowed(&pot, ammo, on), "{ammo}");
-                assert!(allowed(&watched, ammo, on), "{ammo}");
-            }
-        }
-        assert!(allowed(&watched, item::HOOKSHOT, true));
-    }
-
-    /// A silver rupee or pouch goes wherever a key copy does.
+    /// A key copy goes in a chest and in every kind of gift, and a silver
+    /// rupee or pouch wherever a key copy does. A holder that's neither
+    /// takes any other item.
     #[test]
     fn key_and_silver_copies_go_in_chests_and_every_gift() {
         needs_names!();
-        let copies = [
+        let held = |holder: &str| ItemCheck {
+            holder: holder.into(),
+            ..chest(1, "Item_A")
+        };
+        let gift = |hash: u64| ItemCheck {
+            hash,
+            ..chest(1, "Item_A")
+        };
+        let takes = [
+            chest(1, "Item_A"),
+            gift(gifts::GIFTS[0].hash()),
+            gift(gifts::PRIZE_CHESTS[0]),
+            held(actor::OBJ_POT_A_01.get()),
+            held(cows::HOLDER),
+            scrubs::checks()[0].clone(),
+            ItemCheck {
+                file: shops::FILE.into(),
+                ..chest(1, "Item_A")
+            },
+        ];
+        let other = held("Obj_P");
+        for copy in [
             crate::keys::ring(Dungeon::BottomOfTheWell),
             crate::silver::rupee(1),
             crate::silver::pouch(1),
-        ];
-        for ring in &copies {
-            let pot = ItemCheck {
-                holder: actor::OBJ_POT_A_01.to_string(),
-                ..chest(1, "Item_A")
-            };
-            let other = ItemCheck {
-                holder: "Obj_P".into(),
-                ..chest(1, "Item_A")
-            };
-            let saria = ItemCheck {
-                hash: gifts::GIFTS[0].hash(),
-                ..chest(1, "Item_A")
-            };
-            assert!(allowed(&chest(1, "Item_A"), ring, false));
-            assert!(allowed(&saria, ring, false));
-            assert!(allowed(&pot, ring, false));
-            let prize = ItemCheck {
-                hash: gifts::PRIZE_CHESTS[0],
-                ..chest(1, "Item_A")
-            };
-            let cow = ItemCheck {
-                holder: cows::HOLDER.to_string(),
-                ..chest(1, "Item_A")
-            };
-            assert!(allowed(&prize, ring, false));
-            assert!(allowed(&cow, ring, false));
-            assert!(!allowed(&other, ring, false));
-            assert!(allowed(&other, "Item_A", false));
-            assert_eq!(refusal(&other, ring, false), Some(Narrowing::Uncredited));
+        ] {
+            for check in &takes {
+                assert!(allowed(check, &copy), "{copy} at {}", check.holder);
+            }
+            assert_eq!(refusal(&other, &copy), Some(Narrowing::Uncredited));
         }
+        assert!(allowed(&other, "Item_A"));
     }
 
     #[test]
