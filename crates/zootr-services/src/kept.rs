@@ -75,9 +75,24 @@ pub fn keep(
     slot: Option<u8>,
     note: String,
 ) -> Result<Kept> {
-    let to = folder(name)?;
-    copy(from, &to, slot)?;
-    let newest = savefile::newest(&to)?;
+    keep_in(gd, &folder(name)?, from, slot, note)
+}
+
+/// [`keep`], as the folder `to`.
+fn keep_in(gd: &GameData, to: &Path, from: &Path, slot: Option<u8>, note: String) -> Result<Kept> {
+    holds_a_save(from, slot)?;
+    staged(from, to, slot, |part| described(gd, part, from, slot, note))
+}
+
+/// Writes what the kept save `part`, copied from `from`, is beside it.
+fn described(
+    gd: &GameData,
+    part: &Path,
+    from: &Path,
+    slot: Option<u8>,
+    note: String,
+) -> Result<Kept> {
+    let newest = savefile::newest(part)?;
     let save = newest.as_deref().map(savefile::load).transpose()?;
     let read = |name: &str| {
         let save = save.as_ref()?;
@@ -95,8 +110,9 @@ pub fn keep(
     };
     let mut json = serde_json::to_vec_pretty(&kept)?;
     json.push(b'\n');
-    let meta = to.join(META);
-    std::fs::write(&meta, json).with_context(|| format!("writing {}", meta.display()))?;
+    let meta = part.join(META);
+    zootr_game::durable::replace(&meta, json)
+        .with_context(|| format!("writing {}", meta.display()))?;
     Ok(kept)
 }
 
@@ -126,11 +142,8 @@ fn list_in(dir: &Path) -> Vec<(String, Kept)> {
     kept
 }
 
-/// `from`'s save files into a fresh `to`: the top-level `.sav` files, and
-/// every `slot_NN` folder or only `slot`'s, renamed `slot_00`. The copy is
-/// made beside `to` and replaces it only once whole, so a failed one
-/// leaves the old `to` as it was.
-fn copy(from: &Path, to: &Path, slot: Option<u8>) -> Result<()> {
+/// Fails unless `from` holds a slot's folder, `slot`'s when it's given.
+fn holds_a_save(from: &Path, slot: Option<u8>) -> Result<()> {
     if let Some(n) = slot {
         let slot = from.join(format!("slot_{n:02}"));
         ensure!(slot.is_dir(), "{} has no slot {n}", from.display());
@@ -145,32 +158,40 @@ fn copy(from: &Path, to: &Path, slot: Option<u8>) -> Result<()> {
         "{} holds no slot_NN folder: --from takes the folder the slots are in",
         from.display()
     );
-    let part = beside(to, "part")?;
-    let _ = std::fs::remove_dir_all(&part);
-    if let Err(e) = copy_into(from, &part, slot) {
-        let _ = std::fs::remove_dir_all(&part);
-        return Err(e);
-    }
-    swap(&part, to).inspect_err(|_| {
-        let _ = std::fs::remove_dir_all(&part);
-    })
+    Ok(())
 }
 
-/// Makes `to` a copy of `from`'s save files, as [`copy`] does with every
-/// slot, though `from` may hold none yet. The copy it replaces goes once
-/// the new one is in (a run's snapshots keep the old ones), and a swap
-/// cut off part-way is healed first ([`heal`]).
-pub fn replace(from: &Path, to: &Path) -> Result<()> {
-    heal(to)?;
+/// `from`'s save files into a fresh `to`: the top-level `.sav` files, and
+/// every `slot_NN` folder or only `slot`'s, renamed `slot_00`. The copy is
+/// made beside `to`, given to `finish`, and replaces `to` only once whole,
+/// so a failed one leaves the old `to` as it was. Gives what `finish` gave.
+fn staged<T>(
+    from: &Path,
+    to: &Path,
+    slot: Option<u8>,
+    finish: impl FnOnce(&Path) -> Result<T>,
+) -> Result<T> {
     let part = beside(to, "part")?;
     let _ = std::fs::remove_dir_all(&part);
-    if let Err(e) = copy_into(from, &part, None) {
+    let made = (|| {
+        copy_into(from, &part, slot)?;
+        let done = finish(&part)?;
+        swap(&part, to)?;
+        Ok(done)
+    })();
+    if made.is_err() {
         let _ = std::fs::remove_dir_all(&part);
-        return Err(e);
     }
-    swap(&part, to).inspect_err(|_| {
-        let _ = std::fs::remove_dir_all(&part);
-    })
+    made
+}
+
+/// Makes `to` a copy of `from`'s save files, every slot, though `from` may
+/// hold none yet. The copy it replaces goes once the new one is in (a run's
+/// snapshots keep the old ones), and a swap cut off part-way is healed first
+/// ([`heal`]).
+pub fn replace(from: &Path, to: &Path) -> Result<()> {
+    heal(to)?;
+    staged(from, to, None, |_| Ok(()))
 }
 
 /// Puts back the old copy of `to` a swap cut off part-way left aside, with
@@ -359,6 +380,12 @@ fn mirror(from: &Path, to: &Path, prune: fn(&str, bool) -> bool) -> Result<()> {
 mod tests {
     use super::*;
 
+    /// [`keep_in`]'s copy, with nothing written beside it.
+    fn copy(from: &Path, to: &Path, slot: Option<u8>) -> Result<()> {
+        holds_a_save(from, slot)?;
+        staged(from, to, slot, |_| Ok(()))
+    }
+
     #[test]
     fn keeping_one_slot_renames_it_slot_00_beside_the_sav_files() {
         let root = scratch::dir("zootr-keep");
@@ -407,6 +434,21 @@ mod tests {
         let err = copy(&from, &to, None).unwrap_err().to_string();
         assert!(err.contains("no slot_NN folder"), "{err}");
         assert!(to.join("option.sav").exists());
+    }
+
+    /// A save that won't read is no reason to lose the one kept before it.
+    #[test]
+    fn keeping_a_damaged_save_leaves_the_old_keep() {
+        let root = scratch::dir("zootr-keep-damaged");
+        let (from, to) = (root.join("save"), root.join("kept"));
+        for (dir, text) in [(&from, "damaged"), (&to, "kept before")] {
+            std::fs::create_dir_all(dir.join("slot_00")).unwrap();
+            std::fs::write(dir.join("slot_00/progress.sav"), text).unwrap();
+        }
+        let gd = GameData::default();
+        keep_in(&gd, &to, &from, None, String::new()).unwrap_err();
+        let read = std::fs::read_to_string(to.join("slot_00/progress.sav"));
+        assert_eq!(read.unwrap(), "kept before");
     }
 
     #[test]
