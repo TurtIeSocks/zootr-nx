@@ -56,10 +56,11 @@ const HEARD_UNHELD: Duration = Duration::from_secs(10);
 const SCENE: Duration = Duration::from_secs(30);
 const TICK: Duration = Duration::from_millis(100);
 /// How long a [`play`] takes at most: the ocarina out, the notes, the
-/// longer wait and the scene a heard song set off.
+/// longer wait, the ocarina away and the scene a heard song set off.
 pub const BUDGET: Duration = OUT
     .saturating_add(Duration::from_secs(2))
     .saturating_add(HEARD_HELD)
+    .saturating_add(OUT)
     .saturating_add(SCENE);
 
 /// The melody a given Scarecrow's Song comes with, so Pierre answers it
@@ -269,6 +270,10 @@ fn until<M: Memory>(dev: &Dev<M>, gd: &GameData, want: bool, within: Duration) -
 
 /// Whether the game heard the notes just played, and the changes seen while
 /// it decided: `away` waits for the ocarina to go, `put_away` presses B.
+/// B closes the prompt after a song that wasn't heard, so one still up
+/// after it is a scene the song started: the Song of Time at the Door of
+/// Time showed the three stones past the wait, with no flag set yet
+/// (2026-12-22).
 fn listen(
     in_songbook: bool,
     mut away: impl FnMut(Duration) -> Result<bool>,
@@ -281,14 +286,14 @@ fn listen(
     // A song that sets something off (a hole's cover going) keeps the
     // prompt up through its scene: a flag it set says it was heard.
     let changes = changes()?;
-    let registered = !evidence::flags(&changes).is_empty();
-    match registered {
-        true => away(SCENE)?,
-        false => {
-            put_away()?;
-            away(OUT)?
-        }
-    };
+    let mut registered = !evidence::flags(&changes).is_empty();
+    if !registered {
+        put_away()?;
+        registered = !away(OUT)? && in_songbook;
+    }
+    if registered {
+        away(SCENE)?;
+    }
     Ok((registered, changes))
 }
 
@@ -426,8 +431,10 @@ mod tests {
     }
 
     /// A game whose prompt closes `closes` after the last note, or never, on
-    /// a clock of its own: a test sleeps for none of the waits.
+    /// a clock of its own: a test sleeps for none of the waits. In a scene
+    /// B doesn't close it.
     struct Prompt {
+        scene: bool,
         now: Cell<Duration>,
         closes: Cell<Option<Duration>>,
         asked: RefCell<Vec<Duration>>,
@@ -437,6 +444,7 @@ mod tests {
     impl Prompt {
         fn closing(after: Option<u64>) -> Self {
             Self {
+                scene: false,
                 now: Cell::new(Duration::ZERO),
                 closes: Cell::new(after.map(Duration::from_secs)),
                 asked: RefCell::default(),
@@ -465,7 +473,9 @@ mod tests {
                 || Ok(flags.clone()),
                 || {
                     self.pressed.set(self.pressed.get() + 1);
-                    self.closes.set(Some(self.now.get()));
+                    if !self.scene {
+                        self.closes.set(Some(self.now.get()));
+                    }
                     Ok(())
                 },
             )
@@ -503,6 +513,19 @@ mod tests {
         assert_eq!(changes.len(), 1);
         assert_eq!(prompt.pressed.get(), 0);
         assert_eq!(*prompt.asked.borrow(), [heard(true), SCENE]);
+    }
+
+    #[test]
+    fn a_prompt_b_doesnt_close_is_the_scene_a_held_song_started() {
+        let scene = || Prompt {
+            scene: true,
+            ..Prompt::closing(Some(45))
+        };
+        let door = scene();
+        assert!(door.listen(true, vec![]).unwrap().0);
+        assert_eq!(*door.asked.borrow(), [heard(true), OUT, SCENE]);
+        // One the songbook lacks sets nothing off.
+        assert!(!scene().listen(false, vec![]).unwrap().0);
     }
 
     /// The songbook's data: each song's notes by pitch name, in the
