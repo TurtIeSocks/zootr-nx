@@ -155,7 +155,8 @@ impl Graph {
 
     /// [`Self::played_by`], each with the song its event waits on before
     /// it sets the state (a Triforce mark's): `None` when some way sets it
-    /// with no song.
+    /// with no song, or two ways wait on different ones. A flow another
+    /// flow calls isn't followed back.
     pub fn played_with(&self, name: &str) -> BTreeMap<u64, Option<&'static str>> {
         let mut found = BTreeMap::new();
         let Ok(state) = self.find(&format!("state:{name}")) else {

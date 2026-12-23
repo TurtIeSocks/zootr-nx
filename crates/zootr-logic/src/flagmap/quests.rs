@@ -11,7 +11,7 @@ use std::fmt;
 use serde::Serialize;
 
 use super::quest_gates::Cmp;
-use super::{Graph, Kind, Link};
+use super::{Graph, Kind, Link, Sides};
 use crate::steps::SAVED;
 
 /// Words in the actions and classes that move a quest. Every other one
@@ -53,10 +53,10 @@ pub(super) fn label(class: &str, step: Option<&str>, read: &[String]) -> String 
 }
 
 /// The answers a step check can read, as a graph's node gives them.
-const ANSWERS: [(&str, &str); 3] = [
-    ("IsBefore", "before"),
-    ("IsEqual", "equal"),
-    ("IsAfter", "after"),
+const ANSWERS: [(&str, Sides); 3] = [
+    ("IsBefore", Sides::BEFORE),
+    ("IsEqual", Sides::EQUAL),
+    ("IsAfter", Sides::AFTER),
 ];
 
 /// Every quest: its steps in order, what moves it to each and what checks
@@ -159,16 +159,13 @@ impl Graph {
         let mut out = BTreeSet::new();
         for (&exp, cmps) in reads {
             for cmp in cmps.iter().filter(|c| c.quest == quest) {
-                let via = cmp.op.is_some().then(|| self.nodes[exp].name.clone());
+                let via = cmp.asks.is_some().then(|| self.nodes[exp].name.clone());
                 for &e in &self.outs[exp] {
                     let edge = &self.edges[e];
                     if edge.link != Link::Reads || self.nodes[edge.to].kind == Kind::State {
                         continue;
                     }
-                    let answers = match cmp.op {
-                        Some(op) => vec![op],
-                        None => answers(&edge.label),
-                    };
+                    let answers = cmp.asks.unwrap_or_else(|| answers(&edge.label)).words();
                     let step = cmp
                         .step
                         .clone()
@@ -191,28 +188,10 @@ impl Graph {
 }
 
 /// The answers a graph reads from a step enum, as its label names them.
-pub(super) fn answers(label: &str) -> Vec<&'static str> {
+pub(super) fn answers(label: &str) -> Sides {
     (ANSWERS.iter())
         .filter(|(word, _)| label.contains(word))
-        .map(|&(_, a)| a)
-        .collect()
-}
-
-/// The comparisons of `saved` in a rendered BoolExp, as the answer each
-/// reads and the step: `Step_X > Step04` is `after` Step04.
-pub(super) fn compares<'a>(expr: &'a str, saved: &str) -> Vec<(&'static str, &'a str)> {
-    let words: Vec<&str> = expr.split_whitespace().collect();
-    (words.windows(3))
-        .filter(|w| w[0].trim_start_matches(['(', '!']) == saved)
-        .filter_map(|w| {
-            let op = match w[1] {
-                ">" => "after",
-                "<" => "before",
-                "==" => "equal",
-                _ => return None,
-            };
-            Some((op, w[2].trim_end_matches(')')))
-        })
+        .map(|&(_, side)| side)
         .collect()
 }
 
@@ -257,7 +236,7 @@ impl fmt::Display for Catalogue {
 
 #[cfg(test)]
 mod tests {
-    use super::{compares, label, moves, state};
+    use super::{label, moves, state};
     use crate::known::{entry, flow};
     use oot_api::DoorOfTime;
 
@@ -302,16 +281,6 @@ mod tests {
         let check = step04.checks.iter().find(|c| c.by == open).unwrap();
         assert_eq!(check.answers, ["after"]);
         assert!(check.via.is_some(), "the door reads it through a BoolExp");
-    }
-
-    #[test]
-    fn a_boolexp_on_a_step_reads_the_side_its_operator_names() {
-        let expr = "FakeFlag && Step_FakeSage > Step04 || !(Step_FakeSage == Ready)";
-        assert_eq!(
-            compares(expr, "Step_FakeSage"),
-            [("after", "Step04"), ("equal", "Ready")]
-        );
-        assert!(compares(expr, "Step_FakeOther").is_empty());
     }
 
     #[test]

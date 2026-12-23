@@ -29,6 +29,7 @@ mod query;
 mod quest_gates;
 mod quests;
 mod scene;
+mod sides;
 mod tables;
 
 pub use scene::reads as graph_reads;
@@ -36,6 +37,7 @@ pub use scene::reads as graph_reads;
 pub use effects::Effects;
 pub use query::*;
 pub use quest_gates::Gate;
+pub use sides::Sides;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, clap::ValueEnum)]
 #[serde(rename_all = "lowercase")]
