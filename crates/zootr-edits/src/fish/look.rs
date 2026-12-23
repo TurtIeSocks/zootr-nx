@@ -9,11 +9,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{
-    AnimParam, BASE_COLOR, Lod, ModelMaterial, Vertex, attribute, attributes, lods, materials,
-    model_vertices, pack, positions, redraw, rename, rename_keeping, replace_mesh_like,
-    set_material_param, shapes_of, skeleton, top_level, triangles, weights,
+    AnimParam, BASE_COLOR, Lod, ModelMaterial, Vertex, attribute, attributes, level_triangles,
+    lods, materials, model_vertices, pack, positions, redraw, rename, rename_keeping,
+    replace_mesh_like, set_material_param, shapes_of, skeleton, top_level, weights,
 };
 use ounce_romfs::{ActorPack, Romfs};
 
@@ -192,7 +192,7 @@ impl Host {
         let (name, look) = (self.look_name(n)?, self.look_stem(n)?);
         let host_model = self.hide(&read(&model_file(host, host))?)?;
         let data = read(&item.model())?;
-        let parts = parts(&data, &item.hidden(read)?)?;
+        let parts = fitting(&data, &item.hidden(read)?)?;
         ensure!(!parts.is_empty(), "{}: no shapes", item.fmdb);
         let varied = item.varied(read)?;
         let tiles = Tiles::new(&parts, &materials(&data)?, &varied);
@@ -407,7 +407,25 @@ fn kind_of(texture: &str) -> Option<&'static str> {
         .find(|k| *k == kind)
 }
 
-/// One shape of the item: its finest level's vertices in the model's
+/// The most vertices one mesh holds: its indices are 16-bit.
+const MOST: usize = u16::MAX as usize;
+
+/// The coarsest level of detail a look goes down to.
+const COARSEST: usize = 8;
+
+/// [`parts`] at the finest level of detail whose vertices all fit one mesh.
+/// A boss soul's little boss has too many at its finest.
+fn fitting(data: &[u8], hidden: &BTreeSet<String>) -> Result<Vec<Part>> {
+    for level in 0..=COARSEST {
+        let parts = parts(data, hidden, level)?;
+        if parts.iter().map(|p| p.vertices.len()).sum::<usize>() <= MOST {
+            return Ok(parts);
+        }
+    }
+    bail!("over {MOST} vertices at every level of detail")
+}
+
+/// One shape of the item: one level's vertices in the model's
 /// space, its triangles, its material and the maps that material samples.
 struct Part {
     vertices: Vec<Vertex>,
@@ -417,11 +435,11 @@ struct Part {
     maps: BTreeMap<String, String>,
 }
 
-/// Each shape of model `data` but those on a bone in `hidden`, and but the
+/// Each shape of model `data` at level of detail `level`, but those on a bone in `hidden`, and but the
 /// see-through ones: a glass drawn solid hides what it holds (a heart
 /// piece's heart). A solid lining with a glass's bounds is part of that
 /// glass and goes too. An item that is all glass keeps it, drawn solid.
-fn parts(data: &[u8], hidden: &BTreeSet<String>) -> Result<Vec<Part>> {
+fn parts(data: &[u8], hidden: &BTreeSet<String>, level: usize) -> Result<Vec<Part>> {
     let bones = skeleton(data)?;
     let mats = materials(data)?;
     let mut parts = Vec::new();
@@ -439,10 +457,13 @@ fn parts(data: &[u8], hidden: &BTreeSet<String>) -> Result<Vec<Part>> {
         // tile's corner.
         let uvs = attribute(data, &shape.name, "_u0").ok();
         let tangents = attribute(data, &shape.name, "_t0").ok();
-        let first = triangles(data, &shape.name)?;
-        let used = first.iter().max().map_or(0, |&i| i + 1);
-        let vertices = (0..used)
-            .map(|i| {
+        let drawn = level_triangles(data, &shape.name, level)?;
+        // Every level's vertices share a buffer.
+        let used: Vec<usize> = BTreeSet::from_iter(drawn.iter().copied())
+            .into_iter()
+            .collect();
+        let vertices = (used.iter())
+            .map(|&i| {
                 let (p, n) = placed[i];
                 let t = tangents.as_ref().map_or([1.0, 0.0, 0.0, 1.0], |t| t[i]);
                 Vertex {
@@ -453,9 +474,8 @@ fn parts(data: &[u8], hidden: &BTreeSet<String>) -> Result<Vec<Part>> {
                 }
             })
             .collect();
-        let indices = first
-            .iter()
-            .map(|&i| u16::try_from(i))
+        let indices = (drawn.iter())
+            .map(|i| u16::try_from(used.partition_point(|u| u < i)))
             .collect::<Result<_, _>>()?;
         let material = mats
             .get(shape.material)
@@ -735,12 +755,29 @@ mod tests {
         let data = romfs.read(&Shown::of(&pack).unwrap().model()).unwrap();
         let mats = materials(&data).unwrap();
         assert_eq!(mats.iter().filter(|m| m.see_through).count(), 1);
-        let parts = parts(&data, &BTreeSet::new()).unwrap();
+        let parts = parts(&data, &BTreeSet::new(), 0).unwrap();
         assert_eq!(parts.len(), 2, "the heart and its frame");
         assert!(parts.iter().all(|p| !mats[p.material].see_through));
         let tiles = Tiles::new(&parts, &mats, &[]);
         let red = |t: &[f32; 3]| t[0] > 0.9 && t[1] < 0.1 && t[2] < 0.1;
         assert!(tiles.tints.iter().flatten().any(red), "{:?}", tiles.tints);
+    }
+
+    /// Most little bosses have more vertices than a mesh's indices reach: a
+    /// seed dealing such a soul to a fish or a fairy was refused.
+    #[test]
+    fn every_soul_fits_one_mesh() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut coarser = 0;
+        for (name, data) in crate::souls::own_models(&romfs).unwrap() {
+            let count = |parts: &[Part]| parts.iter().map(|p| p.vertices.len()).sum::<usize>();
+            let finest = parts(&data, &BTreeSet::new(), 0).unwrap();
+            let drawn = fitting(&data, &BTreeSet::new()).unwrap();
+            assert!(count(&drawn) <= MOST, "{name}: {}", count(&drawn));
+            assert_eq!(drawn.len(), finest.len(), "{name} lost a shape");
+            coarser += usize::from(count(&drawn) < count(&finest));
+        }
+        assert!(coarser > 0, "none is over {MOST} at its finest");
     }
 
     #[test]
