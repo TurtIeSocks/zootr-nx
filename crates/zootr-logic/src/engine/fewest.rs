@@ -85,8 +85,8 @@ pub(super) fn merge(a: &Set, b: &Set) -> Set {
 }
 
 /// Whether `new` beats what a node holds.
-fn smaller(new: &Set, old: &Option<Set>) -> bool {
-    old.as_ref().is_none_or(|o| size(new) < size(o))
+fn smaller(new: &Set, old: Option<&Set>) -> bool {
+    old.is_none_or(|o| size(new) < size(o))
 }
 
 /// The world's rules, read once for counting.
@@ -256,7 +256,7 @@ impl Fewest {
             let Some(set) = run.cost(rule, era, base) else {
                 continue;
             };
-            if smaller(&set, &out.get(&l.hash).cloned()) {
+            if smaller(&set, out.get(&l.hash)) {
                 out.insert(l.hash, set);
             }
         }
@@ -342,7 +342,7 @@ impl Run<'_> {
             for (p, set) in self.places.iter().enumerate() {
                 let Some(set) = set else { continue };
                 let best = &mut era_best[world.places[p].1 as usize];
-                if smaller(set, best) {
+                if smaller(set, best.as_ref()) {
                     *best = Some(set.clone());
                 }
             }
@@ -357,7 +357,7 @@ impl Run<'_> {
                 let Some(set) = base.as_ref().and_then(|b| self.cost(rule, era, b)) else {
                     continue;
                 };
-                if smaller(&set, &self.places[e.to]) {
+                if smaller(&set, self.places[e.to].as_ref()) {
                     self.places[e.to] = Some(set);
                     changed = true;
                 }
@@ -374,7 +374,7 @@ impl Run<'_> {
                     if let Some(a) = self.withheld[i] {
                         set = merge(&set, &vec![(a, 1)]);
                     }
-                    if smaller(&set, &self.sources[i]) {
+                    if smaller(&set, self.sources[i].as_ref()) {
                         self.sources[i] = Some(set);
                         changed = true;
                     }
@@ -447,7 +447,7 @@ impl Run<'_> {
             let Some(with) = found(set.clone(), missing - k as u32 - 1) else {
                 continue;
             };
-            if smaller(&with, &best) {
+            if smaller(&with, best.as_ref()) {
                 best = Some(with);
             }
         }

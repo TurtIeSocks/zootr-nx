@@ -6,8 +6,7 @@ use anyhow::{Result, bail, ensure};
 
 use super::{Build, Location, Place, added, eras_of, places_of, start_of};
 use crate::checks::ItemCheck;
-use crate::holders::gifts;
-use crate::holders::scrubs;
+use crate::holders::{gifts, scrubs, shops};
 use crate::rules::{CheckEntry, Expr, Need, PartRule};
 use crate::tools::Tools;
 use crate::world::node_of;
@@ -39,7 +38,7 @@ impl Build<'_> {
             let rule = self.book.check(check.hash);
             let pocketed = pocket.contains(&check.hash);
             // A shelf sells only while its keeper stands there.
-            let slot = self.shop_slots.iter().find(|s| s.hash() == check.hash);
+            let slot = shops::slot(self.shop_slots, check.hash);
             let presence = added::presence(check).map_or(Need::Always, |a| a.need);
             let presence = match added::keeper(self.book, ctx, slot)? {
                 Some(keeper) => Need::All(vec![presence, keeper.need]),
@@ -63,11 +62,10 @@ impl Build<'_> {
                 });
             }
         }
+        let seen: HashSet<u64> = seen.into_iter().map(|(hash, _)| hash).collect();
         for (hash, entry) in self.book.checks() {
             ensure!(
-                entry.optional
-                    || seen.iter().any(|(h, _)| *h == hash)
-                    || gifts::by_hash(hash).is_some(),
+                entry.optional || seen.contains(&hash) || gifts::by_hash(hash).is_some(),
                 "a rule names check {hash}, which no check has"
             );
         }
@@ -110,7 +108,7 @@ impl Build<'_> {
         } else {
             let scrub = scrubs::of(check).map(|s| s.hashes().collect::<Vec<_>>());
             let shop = || {
-                let slot = self.shop_slots.iter().find(|s| s.hash() == check.hash);
+                let slot = shops::slot(self.shop_slots, check.hash);
                 slot.map(|s| s.placements.clone())
             };
             let cow = || {

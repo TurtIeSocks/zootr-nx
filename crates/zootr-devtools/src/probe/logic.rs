@@ -221,11 +221,11 @@ pub(super) fn entrances(
     let table = Table::read(romfs)?;
     if ids {
         let data = zootr_logic::logic::Data::read(romfs, &[])?;
-        for (i, e) in table.exits().iter().enumerate() {
+        for (e, ages) in table.exits().iter().zip(data.arrives()) {
             let leads = e.leads_to().unwrap_or("-");
             let [next, init] = e.events();
             let kind = format!("{:?}", e.kind);
-            let ages = match data.arrives(i)[..] {
+            let ages = match ages[..] {
                 [_, _] => "both",
                 [zootr_game::world::Era::Child] => "child",
                 [zootr_game::world::Era::Adult] => "adult",

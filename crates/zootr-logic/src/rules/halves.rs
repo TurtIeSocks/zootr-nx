@@ -177,11 +177,12 @@ pub(super) fn split(tree: &[(&str, &str)], real: impl Fn(u64) -> bool) -> Result
             "{path}: {headed} [[check]] lines for {} checks",
             checks.len()
         );
-        let below = |hash: u64| {
-            (derived_checks.iter())
-                .filter(|(d, _)| **d == dir || d.starts_with(&format!("{dir}/")))
-                .any(|(_, hashes)| hashes.contains(&hash))
-        };
+        let inside = format!("{dir}/");
+        let under: Vec<_> = (derived_checks.iter())
+            .filter(|(d, _)| **d == dir || d.starts_with(&inside))
+            .map(|(_, hashes)| hashes)
+            .collect();
+        let below = |hash: u64| under.iter().any(|hashes| hashes.contains(&hash));
         let hand_tables = (HAND_TABLES.iter())
             .find(|(k, _)| *k == kind)
             .map_or(&[][..], |(_, t)| *t);
