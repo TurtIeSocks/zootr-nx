@@ -138,7 +138,7 @@ impl Wiring {
         }
         let donor = donor(romfs)?;
         for (graph, edits) in &self.graphs {
-            let rel = format!("{LOGIC}/{graph}.ainb");
+            let rel = crate::gates::path(graph);
             let mut f = File::parse(&builder.read(&rel)?).with_context(|| rel.clone())?;
             for (node, tail) in edits {
                 wire(&mut f, *node, tail, &donor).with_context(|| format!("{rel} node {node}"))?;
@@ -540,7 +540,7 @@ mod tests {
         assert_eq!((loud.len(), by_graph.len()), (184, 36));
         let donor = donor(&romfs).unwrap();
         for (graph, nodes) in &by_graph {
-            let rel = format!("{LOGIC}/{graph}.ainb");
+            let rel = crate::gates::path(graph);
             let mut f = File::parse(&romfs.read(&rel).unwrap()).unwrap();
             let before = f.graph().unwrap();
             for &node in nodes {

@@ -238,7 +238,7 @@ mod tests {
         let creators = crate::gates::creators(&romfs).unwrap();
         for (hash, taken) in LOOSE {
             let module = creators.iter().find(|c| c.hash == hash).unwrap();
-            let rel = format!("Logic/{}.ainb", module.graph);
+            let rel = crate::gates::path(&module.graph);
             let graph = ounce_formats::ainb::Graph::parse(&romfs.read(&rel).unwrap()).unwrap();
             let sets = graph.nodes.iter().any(|n| {
                 n.name == crate::known::field::TRIGGER_GAME_DATA_SET_BOOL_TRUE.get()
