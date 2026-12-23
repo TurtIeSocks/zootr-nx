@@ -3,7 +3,8 @@
 //! makes one each way once they shuffle.
 
 use super::{Exit, Kind, Table, kebab};
-use crate::entrances::{DUNGEONS, Role, boss};
+use crate::dungeon::Dungeon;
+use crate::entrances::{Role, boss};
 use crate::vocab::Place;
 
 impl Table {
@@ -13,7 +14,7 @@ impl Table {
         let made = boss::ways().map(|way| {
             let block = boss::block(way);
             let exit = Exit {
-                from: DUNGEONS[way.dungeon()].node.get().to_owned(),
+                from: way.dungeon().name().get().to_owned(),
                 name: boss::name(way).to_owned(),
                 kind: Kind::Boss(way),
                 ..Exit::with(id(way), [block.clone(), block])
@@ -30,20 +31,21 @@ impl Table {
 
     /// The door into the boss room rules call `word` (`volvagia-room`).
     pub(super) fn boss_named(&self, word: &str) -> Option<usize> {
-        let d = (0..DUNGEONS.len()).find(|&d| room(d).is_some_and(|r| r.word() == word))?;
-        self.boss(Role::Into(d))
+        let room = Place::from_word(word)?;
+        let d = Dungeon::ALL.iter().find(|d| boss_room(**d) == Some(room))?;
+        self.boss(Role::Into(*d))
     }
 }
 
-/// Dungeon `d`'s boss room.
-fn room(d: usize) -> Option<Place> {
-    Place::from_name(DUNGEONS[d].boss?.get())
+/// `d`'s boss room.
+fn boss_room(d: Dungeon) -> Option<Place> {
+    Place::from_name(d.boss()?.get())
 }
 
 fn id(way: Role) -> String {
     let d = way.dungeon();
-    let hall = kebab(DUNGEONS[d].node.get());
-    let room = room(d).map_or("boss-room", Place::word);
+    let hall = kebab(d.name().get());
+    let room = boss_room(d).map_or("boss-room", Place::word);
     match way {
         Role::Into(_) => format!("{hall}>{room}"),
         Role::OutOf(_) => format!("{room}>{hall}"),
@@ -78,7 +80,10 @@ mod tests {
                 "water-temple>morpha-room",
             ]
         );
-        for (d, _) in DUNGEONS.iter().enumerate().take(8) {
+        for d in boss::ways()
+            .filter(|w| matches!(w, Role::Into(_)))
+            .map(|w| w.dungeon())
+        {
             let [into, out] = [Role::Into(d), Role::OutOf(d)].map(|w| table.boss(w).unwrap());
             assert_eq!(table.exit(into).pair, Some(out));
             assert_eq!(table.exit(out).pair, Some(into));
@@ -86,7 +91,7 @@ mod tests {
             for (way, beside) in [(into, out), (out, into)] {
                 for era in Era::BOTH {
                     let lands = table.exit(way).lands_at(era, era).unwrap();
-                    assert_eq!(lands.0, DUNGEONS[d].node.get());
+                    assert_eq!(lands.0, d.name().get());
                     assert_eq!(lands.1, table.exit(beside).name);
                 }
             }
@@ -102,7 +107,7 @@ mod tests {
         let volvagia = table.resolve("volvagia-room").unwrap();
         assert_eq!(table.exit(volvagia).id, "fire-temple>volvagia-room");
         assert!(
-            table.boss(Role::Into(11)).is_none(),
+            table.boss(Role::Into(Dungeon::GanonsCastle)).is_none(),
             "Ganondorf's stays put"
         );
     }

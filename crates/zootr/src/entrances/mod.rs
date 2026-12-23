@@ -8,7 +8,8 @@ use anyhow::{Context, Result};
 use ounce_formats::Byml;
 
 use crate::checks::{self, DYNAMIC, actors_mut, str_field};
-use crate::known::{Name, field, map};
+use crate::dungeon::Dungeon;
+use crate::known::{Name, field};
 use crate::settings::DungeonEntrances;
 use crate::world::node_of;
 
@@ -54,163 +55,27 @@ const BLOCK: [&Name; 7] = [
     field::INIT_EVENT_FLAG,
 ];
 
-/// A dungeon and its front door.
-pub struct Dungeon {
-    /// As `--door` and the spoiler name it.
-    pub id: &'static str,
-    pub label: &'static str,
-    /// Where its door stands.
-    pub door: &'static str,
-    pub node: &'static Name,
-    /// Where the front door lands inside.
-    pub(crate) inside: &'static Name,
-    /// Where the front exit lands outside.
-    outside: &'static Name,
-    /// Its boss's room, which logic lets either era reach once doors move.
-    pub boss: Option<&'static Name>,
-}
-
-/// Ganon's Castle last: only `on-ganon` shuffles it.
-pub const DUNGEONS: [Dungeon; 12] = [
-    Dungeon {
-        id: "deku-tree",
-        label: "Deku Tree",
-        door: "Kokiri Forest",
-        node: map::INSIDE_THE_DEKU_TREE,
-        inside: field::ENTRANCE,
-        outside: field::FRONT_DEKU_TREE,
-        boss: Some(map::GOHMA_STAGE),
-    },
-    Dungeon {
-        id: "dodongos-cavern",
-        label: "Dodongo's Cavern",
-        door: "Death Mountain Trail",
-        node: map::DODONGO_CAVERN,
-        inside: field::DODONGO_CAVERN_MOUNTAIN_TRAIL_SIDE,
-        outside: field::MOUNTAIN_TRAIL_DODONGO_CAVERN_SIDE,
-        boss: Some(map::DODONGO_STAGE),
-    },
-    Dungeon {
-        id: "jabu-jabu",
-        label: "Jabu-Jabu's Belly",
-        door: "Zora's Fountain",
-        node: map::INSIDE_JABU_JABU_BELLY,
-        inside: field::INSIDE_JABU_JABU_BELLY_FROM_ZORA_FOUNTAIN,
-        outside: field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY,
-        boss: Some(map::BARINADE_STAGE),
-    },
-    Dungeon {
-        id: "forest-temple",
-        label: "Forest Temple",
-        door: "Sacred Forest Meadow",
-        node: map::FOREST_TEMPLE,
-        inside: map::FOREST_TEMPLE,
-        outside: field::OUTSIDE_OF_FOREST_TEMPLE,
-        boss: Some(map::PHANTOM_GANON_STAGE),
-    },
-    Dungeon {
-        id: "fire-temple",
-        label: "Fire Temple",
-        door: "Death Mountain Crater",
-        node: map::FIRE_TEMPLE,
-        inside: map::FIRE_TEMPLE,
-        outside: field::OUTSIDE_OF_FIRE_TEMPLE,
-        boss: Some(map::VOLVAGIA_STAGE),
-    },
-    Dungeon {
-        id: "water-temple",
-        label: "Water Temple",
-        door: "Lake Hylia",
-        node: map::WATER_TEMPLE,
-        inside: field::WATER_TEMPLE_FROM_LAKE_HYLIA,
-        outside: field::OUTSIDE_OF_WATER_TEMPLE,
-        boss: Some(map::MORPHA_STAGE),
-    },
-    Dungeon {
-        id: "shadow-temple",
-        label: "Shadow Temple",
-        door: "Graveyard",
-        node: map::SHADOW_TEMPLE,
-        inside: field::ENTRANCE,
-        outside: field::GRAVE_YARD_SHADOW_TEMPLE_SIDE,
-        boss: Some(map::BONGO_BONGO_STAGE),
-    },
-    Dungeon {
-        id: "spirit-temple",
-        label: "Spirit Temple",
-        door: "Desert Colossus",
-        node: map::SPIRIT_TEMPLE,
-        inside: field::SPIRIT_TEMPLE_ENTRANCE,
-        outside: field::DESERT_COLOSSUS_FROM_SPIRIT_TEMPLE_ENTRANCE,
-        boss: Some(map::TWINROVA_STAGE),
-    },
-    Dungeon {
-        id: "bottom-of-the-well",
-        label: "Bottom of the Well",
-        door: "Kakariko Village",
-        node: map::BOTTOM_OF_THE_WELL,
-        inside: field::WELL_KAKARIKO_SIDE,
-        outside: field::KAKARIKO_WELL_SIDE,
-        boss: None,
-    },
-    Dungeon {
-        id: "ice-cavern",
-        label: "Ice Cavern",
-        door: "Zora's Fountain",
-        node: map::ICE_CAVERN,
-        inside: field::ICE_CAVERN_FROM_ZORA_FOUNTAIN,
-        outside: field::ZORA_FOUNTAIN_FROM_ICE_CAVERN,
-        boss: None,
-    },
-    Dungeon {
-        id: "gerudo-training-ground",
-        label: "Gerudo Training Ground",
-        door: "Gerudo's Fortress",
-        node: map::GERUDO_TRAINING_GROUND,
-        inside: field::GERUDO_TRAINING_GROUND_FROM_GERUDO_FORTRESS,
-        outside: field::GERUDO_FORTRESS_FROM_GERUDO_TRAINING_GROUND,
-        boss: None,
-    },
-    Dungeon {
-        id: "ganons-castle",
-        label: "Ganon's Castle",
-        door: "Ganon's Castle grounds",
-        node: map::INSIDE_GANON_CASTLE,
-        inside: field::ENTRANCE,
-        outside: field::GANON_CASTLE_ENTRANCE_FROM_INSIDE,
-        boss: Some(map::GANONDORF_STAGE),
-    },
-];
-
-/// The dungeon `id` names, by its index in [`DUNGEONS`].
-#[cfg(test)]
-fn index(id: &str) -> Result<usize> {
-    DUNGEONS.iter().position(|d| d.id == id).with_context(|| {
-        let ids: Vec<&str> = DUNGEONS.iter().map(|d| d.id).collect();
-        format!("no dungeon {id}: one of {}", ids.join(", "))
-    })
-}
-
-/// The doors `mode` shuffles, by index in [`DUNGEONS`].
-pub fn pool(mode: DungeonEntrances) -> std::ops::Range<usize> {
+/// The dungeons whose doors `mode` shuffles.
+pub fn pool(mode: DungeonEntrances) -> &'static [Dungeon] {
     match mode {
-        DungeonEntrances::Off => 0..0,
-        DungeonEntrances::On => 0..DUNGEONS.len() - 1,
-        DungeonEntrances::OnGanon => 0..DUNGEONS.len(),
+        DungeonEntrances::Off => &[],
+        DungeonEntrances::On => Dungeon::ALL.split_last().map_or(&[], |(_, rest)| rest),
+        DungeonEntrances::OnGanon => Dungeon::ALL,
     }
 }
 
-/// What a door is to the dungeon shuffle.
+/// Which way a door goes: into what `T` names or out of it, a dungeon
+/// unless it says a room ([`interiors`], [`grottos`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Role {
+pub enum Role<T = Dungeon> {
     /// The world side of a dungeon's front door.
-    Into(usize),
+    Into(T),
     /// A dungeon's front exit.
-    OutOf(usize),
+    OutOf(T),
 }
 
-impl Role {
-    pub fn dungeon(self) -> usize {
+impl<T: Copy> Role<T> {
+    fn of(self) -> T {
         match self {
             Role::Into(d) | Role::OutOf(d) => d,
         }
@@ -222,6 +87,19 @@ impl Role {
             Role::Into(d) => Role::OutOf(d),
             Role::OutOf(d) => Role::Into(d),
         }
+    }
+}
+
+impl Role {
+    pub fn dungeon(self) -> Dungeon {
+        self.of()
+    }
+}
+
+impl Role<usize> {
+    /// The room, by its place in its table.
+    pub fn room(self) -> usize {
+        self.of()
     }
 }
 
@@ -238,11 +116,12 @@ fn door_of_actor(actor: &Byml) -> Option<&Byml> {
 /// stay put.
 pub fn role<'a>(node: &str, to: impl IntoIterator<Item = &'a str>, start: &str) -> Option<Role> {
     let to: Vec<&str> = to.into_iter().collect();
-    DUNGEONS.iter().enumerate().find_map(|(i, d)| {
-        if node == &**d.node {
-            (start == &**d.outside).then_some(Role::OutOf(i))
+    Dungeon::ALL.iter().find_map(|&d| {
+        let map = d.name().get();
+        if node == map {
+            (start == d.outside().get()).then_some(Role::OutOf(d))
         } else {
-            (to.contains(&&**d.node) && start == &**d.inside).then_some(Role::Into(i))
+            (to.contains(&map) && start == d.inside().get()).then_some(Role::Into(d))
         }
     })
 }
@@ -296,6 +175,7 @@ mod tests {
     use super::roll::tests::{beside, overworld};
     use super::*;
     use crate::checks::{actors, load_banc};
+    use crate::known::map;
     use crate::rng::Rng;
     use crate::settings::Setting;
 
@@ -436,7 +316,7 @@ mod tests {
             return;
         };
         let table = Table::read(&romfs).unwrap();
-        let doors = Entrances::swapped(&table, "deku-tree", "fire-temple");
+        let doors = Entrances::swapped(&table, Dungeon::DekuTree, Dungeon::FireTemple);
         let fire = map::FIRE_TEMPLE.to_string();
         let kokiri = doors_in(&romfs, map::KOKIRI_FOREST_CHILD, &doors, &table);
         assert!(
@@ -484,7 +364,7 @@ mod tests {
         let kokiri = doors_in(
             &romfs,
             map::KOKIRI_FOREST_CHILD,
-            &Entrances::swapped(&table, "deku-tree", "fire-temple"),
+            &Entrances::swapped(&table, Dungeon::DekuTree, Dungeon::FireTemple),
             &table,
         );
         assert!(
@@ -501,7 +381,7 @@ mod tests {
             return;
         };
         let table = Table::read(&romfs).unwrap();
-        let doors = Entrances::swapped(&table, "deku-tree", "bottom-of-the-well");
+        let doors = Entrances::swapped(&table, Dungeon::DekuTree, Dungeon::BottomOfTheWell);
         let alternative = |node: &str| -> Vec<bool> {
             let mut out = Vec::new();
             for file in files(&romfs, node) {
@@ -525,7 +405,7 @@ mod tests {
             return;
         };
         let table = Table::read(&romfs).unwrap();
-        let doors = Entrances::swapped(&table, "spirit-temple", "ice-cavern");
+        let doors = Entrances::swapped(&table, Dungeon::SpiritTemple, Dungeon::IceCavern);
         for (node, outside) in [
             (map::SPIRIT_TEMPLE, map::DESERT_COLOSSUS_CHILD),
             (map::ICE_CAVERN, map::ZORA_FOUNTAIN_CHILD),

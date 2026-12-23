@@ -224,7 +224,7 @@ pub(in crate::rules) mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::entrances::DUNGEONS;
+    use crate::dungeon::Dungeon;
     use crate::known::map;
     use crate::rules::Book;
     use crate::rules::data::pairs;
@@ -661,8 +661,8 @@ pub(in crate::rules) mod tests {
     fn every_dungeon_is_derived_and_the_live_areas() {
         needs_names!();
         let book = Book::load().unwrap();
-        for d in &DUNGEONS {
-            let place = place_of(&book.places, d.node.get()).unwrap();
+        for d in Dungeon::ALL {
+            let place = place_of(&book.places, d.name().get()).unwrap();
             assert!(place.derived && place.rooms.is_some(), "{}", place.folder);
         }
         let areas: Vec<&str> = (book.places.iter())

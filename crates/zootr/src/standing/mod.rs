@@ -877,7 +877,7 @@ mod tests {
             Setting::ShuffleDungeonEntrances,
             DungeonEntrances::On.into(),
         )]);
-        let deku = crate::entrances::DUNGEONS[0].id;
+        let deku = crate::dungeon::Dungeon::DekuTree.word();
         let map_chest = |known: &[(&str, &str)]| {
             let mut s = standing(&shuffled, known)?;
             holding_all_but(&mut s, "");
