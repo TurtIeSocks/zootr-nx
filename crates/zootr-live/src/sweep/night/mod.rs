@@ -731,7 +731,6 @@ mod tests {
         };
         let _turn = crate::generate::INSTALLS.lock().unwrap();
         let dir = scratch::dir("zootr-sweep-patch");
-        let _ = std::fs::remove_dir_all(&dir);
         let target = Target {
             name: "FakeNative".into(),
             app: dir.join("nothing runs this"),
@@ -769,7 +768,6 @@ mod tests {
                 "seed {seed}'s exefs patch isn't the code alone"
             );
         }
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

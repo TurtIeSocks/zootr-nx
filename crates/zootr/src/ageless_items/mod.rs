@@ -738,7 +738,6 @@ mod tests {
     fn the_lent_archives_land_in_the_animations_an_overlay_points_him_at() {
         let Some(romfs) = dev_dump() else { return };
         let root = scratch::dir("zootr-ageless-items-overlay");
-        _ = std::fs::remove_dir_all(&*root);
         let overlay = root.join("FakeMod");
         let put = |rel: &str, contents: &[u8]| {
             let at = overlay.join(rel);

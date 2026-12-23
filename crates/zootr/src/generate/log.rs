@@ -107,7 +107,6 @@ mod tests {
     #[test]
     fn a_run_told_where_to_log_logs_there() {
         let dir = scratch::dir("zootr-genlog-told");
-        let _ = std::fs::remove_dir_all(&dir);
         let about = About {
             seed: 7,
             settings: &Settings::new(),
@@ -117,13 +116,11 @@ mod tests {
         };
         let run = about.log(Run::silent().logging_in(&dir));
         assert_eq!(run.log().and_then(Path::parent), Some(&*dir));
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn a_log_hides_the_home_folder_and_keeps_the_newest_of_its_kind() {
         let dir = scratch::dir("zootr-genlog");
-        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let home = dir.join("home");
         let old = |i| dir.join(format!("generate-2000-01-01-{i:06}.log"));
@@ -157,6 +154,5 @@ mod tests {
         assert!(!old(0).exists() && old(1).exists() && live.exists());
         let logs = std::fs::read_dir(&dir).unwrap().count() - 1;
         assert_eq!(logs, 20);
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

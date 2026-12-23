@@ -513,7 +513,6 @@ mod tests {
         assert!(!written(&tex(&cloth)), "the boys keep theirs");
         let gradient = name(files::ADULT_HAIR.path);
         assert!(names(&model, gradient), "his hair is left alone");
-        std::fs::remove_dir_all(dir).ok();
     }
 
     /// A mod's model that is Link's under another name: every copy his own
@@ -531,7 +530,6 @@ mod tests {
             assert!(names(&link, &to) && names(&model, &to), "both name {to}");
             assert!(!names(&model, alias), "{alias} is renamed");
         }
-        std::fs::remove_dir_all(dir).ok();
     }
 
     /// The Model tab over a romfs with that mod on draws its model, and
@@ -576,7 +574,6 @@ mod tests {
         let as_is = previews.albedo(&romfs, id, &cloth, None).unwrap();
         let shown = previews.albedo(&romfs, id, &cloth, Some(&purple)).unwrap();
         assert_ne!(shown, as_is, "the tab paints his cloth");
-        std::fs::remove_dir_all(dir).ok();
     }
 
     /// The game's own models: every one of Link's is drawn as named.

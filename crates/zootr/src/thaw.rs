@@ -257,7 +257,6 @@ mod tests {
         // The graphs, the weather, the Zoras' days and the size table.
         let files = GRAPHS.len() + WEATHER.len() + ZORAS.len() + 1;
         assert_eq!(builder.finish().unwrap().len(), files);
-        std::fs::remove_dir_all(dir).unwrap();
         let mut rewrites = Rewrites::new();
         flows(&romfs, &mut rewrites).unwrap();
         for name in TALKS {

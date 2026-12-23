@@ -460,7 +460,6 @@ mod tests {
         let read = |p: &str| std::fs::read(out.join(p)).unwrap();
         assert_eq!(read("Pack/Actor/FakeActor.pack/AI/Fake.ainb"), b"ai");
         assert_eq!(read("Banc/FakeMap.bcett.byml"), b"map");
-        std::fs::remove_dir_all(&out).unwrap();
     }
 
     #[test]

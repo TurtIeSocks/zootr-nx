@@ -13,10 +13,19 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// A scratch path, removed (folder or file) when dropped. It derefs to the
-/// path and is not created: the test makes it, as it did under the temp
-/// folder.
+/// path and nothing is there yet: the test makes it.
 #[derive(Debug)]
 pub struct Scratch(PathBuf);
+
+impl Scratch {
+    /// The scratch path `<root>/<name>-<pid>`, cleared of what a dead run
+    /// with this pid left.
+    fn new(root: &Path, name: &str) -> Self {
+        let path = root.join(format!("{name}-{}", std::process::id()));
+        remove(&path);
+        Self(path)
+    }
+}
 
 /// The scratch path `<root>/<name>-<pid>`, with its root made and swept of
 /// what dead runs left.
@@ -27,7 +36,7 @@ pub fn dir(name: &str) -> Scratch {
         std::fs::create_dir_all(&root).ok();
         sweep(&root, alive);
     });
-    Scratch(root.join(format!("{name}-{}", std::process::id())))
+    Scratch::new(&root, name)
 }
 
 /// The scratch path `<name>-<pid>` in the system temp folder, for a Unix
@@ -35,7 +44,7 @@ pub fn dir(name: &str) -> Scratch {
 /// deep in a checkout can overrun. A socket holds no space, and the guard
 /// still removes it.
 pub fn short(name: &str) -> Scratch {
-    Scratch(std::env::temp_dir().join(format!("{name}-{}", std::process::id())))
+    Scratch::new(&std::env::temp_dir(), name)
 }
 
 impl Deref for Scratch {
@@ -169,6 +178,17 @@ mod tests {
         let path = file.to_path_buf();
         drop(file);
         assert!(!path.exists());
+    }
+
+    #[test]
+    fn a_path_starts_with_nothing_at_it() {
+        for scratch in [dir, short] {
+            let left = scratch("scratch-test-clear").to_path_buf();
+            std::fs::create_dir_all(left.join("in")).unwrap();
+            let next = scratch("scratch-test-clear");
+            assert_eq!(*next, *left);
+            assert!(!next.exists());
+        }
     }
 
     #[test]

@@ -567,6 +567,5 @@ mod tests {
             let drawn = format!("{}{}.bntx.zs", crate::sprites::ICONS, soul.name);
             assert!(!crate::game::read_built(&romfs, &dir, &drawn).is_empty());
         }
-        std::fs::remove_dir_all(&dir).ok();
     }
 }

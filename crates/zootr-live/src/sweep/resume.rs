@@ -173,7 +173,6 @@ mod tests {
     #[test]
     fn a_saved_round_loads_back_and_clears() {
         let dir = scratch::dir("zootr-test-resume");
-        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(Resume::load(&dir), None);
         let resume = Resume {
@@ -185,6 +184,5 @@ mod tests {
         assert_eq!(Resume::load(&dir), Some(resume));
         Resume::clear(&dir);
         assert_eq!(Resume::load(&dir), None);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

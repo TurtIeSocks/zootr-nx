@@ -301,9 +301,7 @@ mod tests {
                 own_examples: vec![],
                 no_dump: vec![],
             };
-            let found = catalog_offenders(&dir, &lists, has);
-            let _ = std::fs::remove_dir_all(&dir);
-            found
+            catalog_offenders(&dir, &lists, has)
         };
         assert_eq!(
             hits(&name("Map", "FakeReal")),
@@ -350,7 +348,6 @@ mod tests {
                 scan(&dir, |_| false).is_err(),
                 "a folder that is a link out"
             );
-            let _ = std::fs::remove_dir_all(&*outside);
         }
         std::fs::write(&lists, text.replace("\"src\"", "\"..\"")).unwrap();
         assert!(

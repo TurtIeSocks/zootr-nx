@@ -322,7 +322,6 @@ mod tests {
                 );
             }
         }
-        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]
@@ -338,7 +337,6 @@ mod tests {
                 let name = child_name(adult).unwrap();
                 assert_eq!(has_pack(&dir, &name), worn.contains(adult), "{tag}: {name}");
             }
-            std::fs::remove_dir_all(dir).ok();
         }
     }
 }

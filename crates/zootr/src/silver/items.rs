@@ -185,7 +185,6 @@ mod tests {
             most(&romfs.read(host).unwrap()) > 0.2,
             "the wallet has color"
         );
-        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]

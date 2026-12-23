@@ -303,7 +303,6 @@ mod tests {
         assert!(is_mod_dir(&dir.join("mods/../mods/zootr"), mods));
         assert!(!is_mod_dir(&scratch, mods));
         assert!(!is_mod_dir(&dir.join("never-made"), mods));
-        std::fs::remove_dir_all(&dir).ok();
     }
 
     /// A write that leaves a file in the folder it's given, and says which.
@@ -346,7 +345,6 @@ mod tests {
     #[test]
     fn an_install_while_a_game_runs_names_it_and_writes_nothing() {
         let dir = scratch::dir("zootr-held");
-        let _ = std::fs::remove_dir_all(&dir);
         let mods = dir.join("mods/zootr");
         std::fs::create_dir_all(&mods).unwrap();
         let socket = scratch::short("zootr-held-sock");
@@ -367,13 +365,11 @@ mod tests {
         assert!(!put.installed && put.into.is_none());
         assert_eq!(std::fs::read_dir(&mods).unwrap().count(), 0);
         assert!(!dir.join("other").exists());
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
     fn a_folder_no_target_reads_is_written_and_not_installed() {
         let dir = scratch::dir("zootr-folder");
-        let _ = std::fs::remove_dir_all(&dir);
         let out = Out::Folder {
             dir: dir.join("out"),
             history: false,
@@ -393,7 +389,6 @@ mod tests {
             history: true,
         };
         assert!(asked.recorded(false));
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// A seed of two chests, one changed, for the 1.0.0 game with a mod's

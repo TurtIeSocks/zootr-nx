@@ -441,7 +441,6 @@ mod tests {
         assert!(err.contains("FakeBaked needs a rebuild"), "{err}");
         assert!(err.contains("rebuild it by hand"), "{err}");
         assert_eq!(game.launches, 0);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

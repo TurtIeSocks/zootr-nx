@@ -739,9 +739,7 @@ mod tests {
     fn installed(romfs: &Romfs, seed: u64, extras: &Extras) -> crate::generate::Report {
         let settings = two_slots().full_settings();
         let dir = scratch::dir(&format!("zootr-ap-{seed}"));
-        let report = generate(romfs, &dir, seed, &settings, extras, &Run::silent()).unwrap();
-        std::fs::remove_dir_all(dir).unwrap();
-        report
+        generate(romfs, &dir, seed, &settings, extras, &Run::silent()).unwrap()
     }
 
     #[test]
@@ -811,7 +809,6 @@ mod tests {
             &Extras::ap(ap),
             &Run::silent(),
         );
-        let _ = std::fs::remove_dir_all(dir);
         refused.unwrap_err().to_string()
     }
 

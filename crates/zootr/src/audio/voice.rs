@@ -240,7 +240,6 @@ mod tests {
                 seen += 1;
             }
         }
-        std::fs::remove_dir_all(dir).unwrap();
         assert!(!sounds, "a voice-only seed rewrote the sounds file");
         assert!(seen > 8, "{seen} packs");
     }
@@ -322,7 +321,6 @@ mod tests {
                 "{kind}'s languages drew apart"
             );
         }
-        std::fs::remove_dir_all(dir).unwrap();
         assert!(changed * 2 > lines, "{changed} of {lines} lines changed");
         assert!(navi > 0, "Navi has no lock-on cry");
     }

@@ -262,9 +262,7 @@ mod tests {
         write(&mut builder, drops, false).unwrap();
         builder.finish().unwrap();
         let all = (rels.iter()).map(|rel| tables(&pack(romfs, &dir, rel)));
-        let all = all.collect();
-        std::fs::remove_dir_all(dir).unwrap();
-        all
+        all.collect()
     }
 
     #[test]
@@ -343,7 +341,6 @@ mod tests {
             }
         }
         assert!(joined > 0);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// Each pick changes its own family's tables and no other's.

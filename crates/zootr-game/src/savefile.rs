@@ -478,7 +478,6 @@ mod tests {
         assert!(written_since(&save, Some(now - 60)));
         assert!(!written_since(&save, Some(now + 60)));
         assert!(!written_since(&dir.join("gone.sav"), Some(0)));
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -491,13 +490,11 @@ mod tests {
         assert_eq!(newest_since(&dir, None).unwrap(), Some(save.clone()));
         assert_eq!(newest_since(&dir, Some(now - 60)).unwrap(), Some(save));
         assert_eq!(newest_since(&dir, Some(now + 60)).unwrap(), None);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
     fn two_writes_in_one_second_keep_the_first_backup() {
         let dir = scratch::dir("zootr-backup");
-        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("progress.sav");
         let original = Save::fixture(&[(0, 0), (11, 0)]);
@@ -513,7 +510,6 @@ mod tests {
         // A real write backs up the same way.
         let third = write(&path, &edited).unwrap();
         assert_eq!(std::fs::read(third).unwrap(), edited.bytes());
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -634,13 +630,11 @@ mod tests {
             ]
         );
         assert!(watcher.look(&gd, &paths, |e| e.hash == 1).is_empty());
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn slots_are_the_folders_holding_a_save() {
         let dir = scratch::dir("zootr-test-slots");
-        let _ = std::fs::remove_dir_all(&dir);
         for n in [2, 0] {
             let file = slot_file(&dir, n);
             std::fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -651,6 +645,5 @@ mod tests {
         }
         assert_eq!(slots(&dir).unwrap(), [0, 2]);
         assert!(slots(&dir.join("missing")).is_err());
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -306,7 +306,6 @@ mod tests {
     #[test]
     fn the_newest_save_is_the_latest_progress_file() {
         let dir = scratch::dir("zootr-test-persist-newest");
-        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(newest(&dir).unwrap(), None);
         std::fs::create_dir_all(dir.join("slot_00")).unwrap();

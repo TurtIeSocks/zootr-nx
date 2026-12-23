@@ -440,7 +440,6 @@ fn a_mod_with_plain_items_at_scrubs_generates() {
     let flow = Flowchart::parse(&data).unwrap().unwrap();
     assert!(flow.entry(PLAIN_ONE_TIME).is_some());
     assert!(!reachable(&flow, ROOT).unwrap().is_empty());
-    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

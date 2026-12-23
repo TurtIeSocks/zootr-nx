@@ -149,7 +149,6 @@ mod tests {
         let written = crate::game::read_built(&romfs, &dir, &copy);
         assert_eq!(metal(&written), 0);
         assert!(metal(&romfs.read(host).unwrap()) > 0);
-        std::fs::remove_dir_all(dir).ok();
     }
 
     /// The sigil's and wreath's gold turns green, in the model and icon.

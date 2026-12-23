@@ -111,7 +111,6 @@ mod tests {
                 assert_eq!(own_grade(fruit), Some(grade("Low")), "{pack}");
             }
         }
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

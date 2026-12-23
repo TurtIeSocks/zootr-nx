@@ -553,7 +553,6 @@ mod tests {
         room.save(&home).unwrap();
         assert_eq!(room.address(), "10.0.0.2:38281");
         assert_eq!(Room::load(&home).unwrap(), Some(room));
-        std::fs::remove_dir_all(&home).unwrap();
     }
 
     #[test]
@@ -577,6 +576,5 @@ mod tests {
                 out.join("AP_5_P2_Zelda.apznx")
             ]
         );
-        std::fs::remove_dir_all(&out).unwrap();
     }
 }

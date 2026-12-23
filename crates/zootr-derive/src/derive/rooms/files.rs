@@ -183,7 +183,6 @@ mod tests {
     #[test]
     fn putting_a_scopes_files_clears_its_derived_files_alone() {
         let dir = scratch::dir("zootr-test-derive-put");
-        let _ = std::fs::remove_dir_all(&dir);
         let place = dir.join("areas/fake-hall");
         for old in [
             "place.toml",

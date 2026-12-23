@@ -529,9 +529,7 @@ mod tests {
     use super::*;
 
     fn scratch(name: &str) -> scratch::Scratch {
-        let dir = scratch::dir(&format!("zootr-rec-{name}"));
-        let _ = std::fs::remove_dir_all(&dir);
-        dir
+        scratch::dir(&format!("zootr-rec-{name}"))
     }
 
     #[test]
@@ -574,7 +572,6 @@ mod tests {
         let lines: Vec<_> = text.lines().map(|l| &l[8..]).collect();
         assert!(lines[0].starts_with("save #00000001 ") && lines[0].ends_with("1 -> 2"));
         assert_eq!(lines[1], "ended: gone");
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -628,7 +625,6 @@ mod tests {
         let text = std::fs::read_to_string(&path).unwrap();
         let lines: Vec<_> = text.lines().map(|l| &l[8..]).collect();
         assert_eq!(lines[..2], ["mark: Mark", "muted: #00000007"]);
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -764,6 +760,5 @@ mod tests {
         let reason = CLOSED.into();
         assert_eq!(ended, Event::Ended { reason });
         drop(rec);
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
