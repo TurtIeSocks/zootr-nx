@@ -60,8 +60,8 @@ pub fn tile_key(file: &str) -> Option<(u32, u32, u32)> {
 
 /// The column and row of Morton index `i`, x on the low bit.
 pub fn morton(i: u32) -> (u32, u32) {
-    let spread = |v: u32| (0..16).fold(0, |acc, b| acc | (((v >> (2 * b)) & 1) << b));
-    (spread(i), spread(i >> 1))
+    let compact = |v: u32| (0..16).fold(0, |acc, b| acc | (((v >> (2 * b)) & 1) << b));
+    (compact(i), compact(i >> 1))
 }
 
 /// The byte offset of `(x_bytes, row)` in a block-linear surface whose rows
