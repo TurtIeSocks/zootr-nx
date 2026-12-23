@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
 
-use super::{Key, MAIN, Room, RoomFile, Via, room_part};
+use super::{Key, MAIN, Room, RoomFile, Via, draw, room_part};
 use crate::dungeon::Dungeon;
 use crate::rules::data::Origin;
 use crate::rules::set::{block, quote};
@@ -208,8 +208,7 @@ fn write_at(
     kind: &str,
     edit: impl FnOnce(&Room, &[Room], &str) -> Result<String>,
 ) -> Result<(PathBuf, String)> {
-    let mut files = data::read(dir)?;
-    let book = Book::from_tree(&data::pairs(&files))?;
+    let (mut files, book) = draw::load(dir)?;
     let base = book.rooms.iter().find(|r| found(r)).with_context(missing)?;
     let path = format!("{}/{kind}.toml", base.leaf);
     let at = files.iter().position(|(p, _)| *p == path);

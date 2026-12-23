@@ -157,7 +157,7 @@ fn with_its_comment(lines: &[String], range: std::ops::Range<usize>) -> std::ops
 }
 
 /// The tree under `dir` and the book it loads.
-fn load(dir: &Path) -> Result<(Files, Book)> {
+pub(super) fn load(dir: &Path) -> Result<(Files, Book)> {
     let files = data::read(dir)?;
     let book = Book::from_tree(&data::pairs(&files))?;
     Ok((files, book))

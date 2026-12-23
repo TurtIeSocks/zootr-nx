@@ -11,8 +11,8 @@ use anyhow::{Context, Result, ensure};
 
 use super::write::{append, fresh, link_over};
 use super::{Key, MAIN, Room, Via, draw, part_of, pins, tree};
+use crate::rules::Book;
 use crate::rules::set::{block, file_at, quote, set_at, set_in, write_checked};
-use crate::rules::{Book, data};
 
 /// A link of the room at `leaf`, as the room's files key it.
 pub struct LinkAt<'a> {
@@ -43,8 +43,7 @@ pub(super) fn room_at<'b>(book: &'b Book, leaf: &str) -> Result<&'b Room> {
 /// a new entry over the derived link, its why the derived one's, with no
 /// evidence (a guess). Returns the file written.
 pub fn set_link(dir: &Path, at: &LinkAt, needs: &str) -> Result<PathBuf> {
-    let mut files = data::read(dir)?;
-    let book = Book::from_tree(&data::pairs(&files))?;
+    let (mut files, book) = draw::load(dir)?;
     let room = room_at(&book, at.leaf)?;
     let needs = &draw::kept(&book, room, needs)?;
     let link = draw::link(room, at)?;
@@ -82,8 +81,7 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
         edit.needs.is_some() || edit.why.is_some() || edit.part.is_some(),
         "nothing to set"
     );
-    let mut files = data::read(dir)?;
-    let book = Book::from_tree(&data::pairs(&files))?;
+    let (mut files, book) = draw::load(dir)?;
     let moved: BTreeSet<bool> = (checks.iter())
         .map(|(leaf, _)| Ok(room_at(&book, leaf)?.drawn))
         .collect::<Result<_>>()?;
@@ -168,8 +166,7 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
 pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<PathBuf> {
     let name = name.trim();
     ensure!(!name.is_empty(), "a part's name says something");
-    let mut files = data::read(dir)?;
-    let book = Book::from_tree(&data::pairs(&files))?;
+    let (mut files, book) = draw::load(dir)?;
     let room = room_at(&book, leaf)?;
     let at = match part {
         MAIN => None,
@@ -213,6 +210,7 @@ pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<Pa
 mod tests {
     use super::super::write::{derived_scratch, scratch};
     use super::*;
+    use crate::rules::data;
     use crate::rules::switches::Switches;
 
     /// A live room's leaf and a derived check of it on its main part, and
