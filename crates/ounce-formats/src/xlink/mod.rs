@@ -668,6 +668,7 @@ fn tree(file: &[u8], user: &User, root: usize) -> Result<Vec<usize>> {
     let mut i = 0;
     while i < order.len() {
         order.extend(children(file, user, order[i])?);
+        ensure!(order.len() <= user.count, "a container under itself");
         i += 1;
     }
     Ok(order)
@@ -881,5 +882,21 @@ mod tests {
         assert_eq!(refused(&file), "not an XLink2 file");
         file[..4].copy_from_slice(b"XLNK");
         assert_eq!(refused(&file), "XLink2 version 0x0, not 0x22");
+    }
+
+    #[test]
+    fn a_container_under_itself_is_refused() {
+        // One container call, whose only child is itself.
+        let mut file = vec![0; CALL + 0x10];
+        put(&mut file, CALL_FLAGS, &IS_CONTAINER.to_le_bytes());
+        let user = User {
+            base: 0,
+            calls: 0,
+            count: 1,
+            ids: 0,
+            containers: CALL,
+            triggers: 0,
+        };
+        assert!(tree(&file, &user, 0).is_err());
     }
 }
