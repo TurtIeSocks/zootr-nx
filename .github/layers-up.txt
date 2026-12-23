@@ -17,7 +17,6 @@ generate/seed.rs ap
 generate/stamp.rs config
 inventory/art.rs save_editor
 inventory/pickups.rs tracker
-logic/added.rs pickups
 picked/mod.rs generate
 pickups/taken.rs generate
 rescue/record.rs generate

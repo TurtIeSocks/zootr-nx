@@ -288,7 +288,7 @@ pub fn lifter_drops(
 
 /// The holders in `checks` whose drop table the seed takes away, so each
 /// drops exactly what it was dealt: every one whose kind brings an
-/// [`own_drop`], but one that drops as it's lifted, whose table names its
+/// own drop, but one that drops as it's lifted, whose table names its
 /// drop ([`lifted`]).
 pub fn tabled(checks: &[ItemCheck]) -> HashSet<u64> {
     (checks.iter())

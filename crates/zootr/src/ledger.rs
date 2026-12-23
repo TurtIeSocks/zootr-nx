@@ -278,7 +278,7 @@ pub fn build(
     let others = census(romfs, &breakable)?;
     let open = Let::of(&new_game);
     // A Deku Tree scrub's heart and rupee are its drops (scrub drops spec).
-    let scrub_drops = crate::scrub_drops::placements(romfs)?;
+    let scrub_drops = crate::pickups::scrub_drops::placements(romfs)?;
     for c in others
         .iter()
         .filter(|c| crate::pickups::variants::canonical(c.hash) == c.hash && seen.insert(c.hash))

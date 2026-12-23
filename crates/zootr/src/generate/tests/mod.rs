@@ -21,6 +21,7 @@ mod copies;
 mod game_data;
 mod gates;
 mod lines;
+mod scrub_drops;
 mod seed;
 mod silver;
 mod skips;

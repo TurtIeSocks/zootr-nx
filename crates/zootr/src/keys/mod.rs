@@ -230,7 +230,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let found = crate::pickups::LOOSE_KEYS.checks(&romfs).unwrap();
+        let found = crate::holders::pickups::LOOSE_KEYS.checks(&romfs).unwrap();
         let found: std::collections::BTreeSet<u64> = found.iter().map(|c| c.hash).collect();
         let listed = LOOSE.iter().map(|l| l.0.hash()).collect();
         assert_eq!(found, listed);
@@ -305,7 +305,7 @@ mod tests {
             return;
         };
         let mut checks = crate::roster::all(&romfs).unwrap();
-        checks.extend(crate::pickups::LOOSE_KEYS.checks(&romfs).unwrap());
+        checks.extend(crate::holders::pickups::LOOSE_KEYS.checks(&romfs).unwrap());
         let mut seen = std::collections::HashSet::new();
         let mut counts = HashMap::new();
         for c in checks.iter().filter(|c| c.item == SMALL.get()) {

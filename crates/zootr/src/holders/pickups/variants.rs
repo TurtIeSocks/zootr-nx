@@ -10,7 +10,7 @@ use crate::checks::{Drop, ItemCheck};
 
 /// Alternate actor, then the actor whose check ID and vanilla item we keep.
 #[rustfmt::skip]
-pub(crate) const LINKED: &[(Placement, Check)] = &[
+pub const LINKED: &[(Placement, Check)] = &[
     (Placement::KFRockCircleAdultRock1, Check::KFRockCircleChildRock1),
     (Placement::KFRockCircleAdultRock3, Check::KFRockCircleChildRock3),
     (Placement::KFRockCircleAdultRock4, Check::KFRockCircleChildRock4),
@@ -24,7 +24,7 @@ pub(crate) const LINKED: &[(Placement, Check)] = &[
     (Placement::GCMiddleFloorAdultBoulder, Check::GCMiddleFloorChildBoulder),
 ];
 
-pub(crate) const EXCLUDED: &[Placement] = &[
+pub const EXCLUDED: &[Placement] = &[
     // These four child rocks never spawn. Their adult counterparts
     // disappear after Phantom Ganon and have no late replacement.
     Placement::KFRockCircleChildRock2,
@@ -53,26 +53,26 @@ pub(crate) const EXCLUDED: &[Placement] = &[
     Placement::ForestTempleUpperStalfosRefillPot,
 ];
 
-pub(crate) fn canonical(hash: u64) -> u64 {
+pub fn canonical(hash: u64) -> u64 {
     LINKED
         .iter()
         .find_map(|&(alternate, main)| (hash == alternate).then_some(main.hash()))
         .unwrap_or(hash)
 }
 
-pub(super) fn alternate_of(hash: u64) -> Option<u64> {
+pub fn alternate_of(hash: u64) -> Option<u64> {
     LINKED
         .iter()
         .find_map(|&(alternate, main)| (hash == main).then_some(alternate.hash()))
 }
 
-pub(crate) fn excluded(hash: u64) -> bool {
+pub fn excluded(hash: u64) -> bool {
     EXCLUDED.holds(hash)
 }
 
 /// Keep the real files for logic, with the same ID and vanilla item in
 /// each. The original goes first so its name and file identify the check.
-pub(crate) fn checks(mut pieces: Vec<ItemCheck>) -> Result<Vec<ItemCheck>> {
+pub fn checks(mut pieces: Vec<ItemCheck>) -> Result<Vec<ItemCheck>> {
     let mut alternates = Vec::new();
     for &(alternate, main) in LINKED {
         let Some(index) = pieces.iter().position(|c| c.hash == alternate) else {
@@ -94,7 +94,7 @@ pub(crate) fn checks(mut pieces: Vec<ItemCheck>) -> Result<Vec<ItemCheck>> {
 
 /// Both placements give the dealt item. An unchanged original may
 /// have been omitted from the seed's drop map.
-pub(crate) fn drops(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> HashMap<u64, Drop> {
+pub fn drops(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> HashMap<u64, Drop> {
     let mut out = drops.clone();
     for &(alternate, main) in LINKED {
         if let Some(original) = pieces.iter().find(|c| c.hash == main) {

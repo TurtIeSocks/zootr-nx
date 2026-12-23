@@ -152,7 +152,6 @@ pub mod roster;
 pub mod rules;
 mod running_man;
 pub mod save_editor;
-mod scrub_drops;
 pub mod scrubs;
 pub mod seed_names;
 pub mod shape;
