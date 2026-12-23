@@ -96,8 +96,9 @@ pub fn stand(romfs: &Romfs, spots: &[Spot]) -> Result<HashMap<u64, (i32, [f32; 3
     Ok(spots.iter().filter_map(at).collect())
 }
 
+/// Where a placed actor stands.
 #[derive(Clone, Copy, Default)]
-struct Chest {
+struct Placed {
     pos: [f32; 3],
     room: i32,
 }
@@ -110,9 +111,9 @@ struct House {
 
 #[derive(Default)]
 struct Area {
-    chests: HashMap<u64, Chest>,
+    chests: HashMap<u64, Placed>,
     /// Every actor with a hash, chest or not.
-    placed: HashMap<u64, Chest>,
+    placed: HashMap<u64, Placed>,
     houses: Vec<House>,
     entrance: Option<f32>,
     dungeon: bool,
@@ -162,7 +163,7 @@ impl Area {
         let room = (actor.look(crate::checks::DYNAMIC))
             .and_then(|d| d.look(ROOM)?.as_int().ok())
             .unwrap_or_default();
-        let at = Chest { pos, room };
+        let at = Placed { pos, room };
         self.placed.entry(hash).or_insert(at);
         if crate::checks::is_chest(gyaml) {
             self.chests.entry(hash).or_insert(at);
@@ -229,8 +230,8 @@ fn local(house: &House, p: [f32; 3]) -> [f32; 2] {
 }
 
 /// Numbers spots that share an area and a place, by room, then position.
-fn number(spots: &mut [Spot], mut found: Vec<(usize, Chest)>) {
-    let key = |c: &Chest| (c.room, c.pos[2], c.pos[0]);
+fn number(spots: &mut [Spot], mut found: Vec<(usize, Placed)>) {
+    let key = |c: &Placed| (c.room, c.pos[2], c.pos[0]);
     found.sort_by(|(_, a), (_, b)| {
         let (a, b) = (key(a), key(b));
         a.0.cmp(&b.0)
@@ -302,9 +303,9 @@ mod tests {
             spot("Forest", "Map"),
             spot("Fire", "Small Key"),
         ];
-        let at = |room| Chest {
+        let at = |room| Placed {
             room,
-            ..Chest::default()
+            ..Placed::default()
         };
         number(
             &mut spots,
