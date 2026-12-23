@@ -12,10 +12,10 @@ use ounce_formats::{Actor, EventKind, Flowchart, Params, Value};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, ACTOR, GRANT, Model, only, param};
-use crate::known::{ActorName, Name, actor, field, flow, scene};
+use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, flow, scene};
 
 /// Saria's ocarina, a grant without a "You got" window.
-pub const TEMPLATE: &Name = scene::KOKIRI_0155;
+pub const TEMPLATE: &FlowName = scene::KOKIRI_0155;
 
 /// Saria's ocarina flow, which holds the grant event every grant copies.
 pub(crate) fn template(romfs: &Romfs) -> Result<Flowchart> {
@@ -42,17 +42,17 @@ pub(crate) fn granting(params: &Params, actor: Value, equip: Value) -> Result<Pa
 }
 
 /// The flow whose talks show the get window.
-pub const POUCH: &Name = flow::GET_POUCH_CONTENT;
+pub const POUCH: &FlowName = flow::GET_POUCH_CONTENT;
 /// What the get window says, in order: `DefaultGetMessage`'s two talks.
 /// Both name whatever the last grant did, so they fit any item.
 pub static GET_LINES: LazyLock<[String; 2]> = LazyLock::new(|| {
     [field::GET_MESSAGE, field::GET_CAPTION]
         .map(|line| format!("{}/{}:{line}", field::EVENT_FLOW_MSG, scene::SY_GET))
 });
-const TALK: &Name = flow::EVENT_TALK;
+const TALK: &EntryName = entry::EVENT_TALK;
 const MESSAGE: &Name = field::MESSAGE_ID;
 /// The wait [`POUCH`] runs, which [`frame`] copies.
-pub(crate) const WAIT: (&ActorName, &Name) = (actor::GAME_SYSTEM_ACTOR, flow::EVENT_WAIT);
+pub(crate) const WAIT: (&ActorName, &EntryName) = (actor::GAME_SYSTEM_ACTOR, entry::EVENT_WAIT);
 
 /// `pouch`'s wait, cut to one frame.
 pub fn frame(pouch: &Flowchart) -> Result<Model> {
@@ -114,11 +114,11 @@ fn told<'a>(pouch: &'a Flowchart, id: &str) -> Result<(&'a Actor, &'a Params)> {
 /// (Skull Kid's heart piece). An event calling it binds [`held_binds`],
 /// or it never starts. Without them an inline grant ([`Models`]) shows the
 /// get text alone.
-const GET: &Name = flow::GET_IN_EVENT_NOT_TURN_NOT_NPC;
+const GET: &EntryName = entry::GET_IN_EVENT_NOT_TURN_NOT_NPC;
 /// The gift whose call to [`GET`] [`held`] copies.
 const GIVER: &ActorName = actor::NPC_SKULL_KID_CHILD;
 /// The flow [`GET`] lives in.
-const GETS: &Name = scene::SY_GET_IN_EVENT;
+const GETS: &FlowName = scene::SY_GET_IN_EVENT;
 
 /// [`GIVER`]'s call to [`GET`], going nowhere after.
 pub fn held(romfs: &Romfs) -> Result<EventKind> {

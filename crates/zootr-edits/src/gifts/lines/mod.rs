@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 use super::{Gift, NAME, item_at, later, levels};
 use crate::checks::Drop;
 use crate::flows::{self, Rewrites, param, params_mut, string};
-use crate::known::{ItemName, Name, field, flow};
+use crate::known::{FlowName, ItemName, Name, field};
 use crate::text::Lines;
 use crate::{progressive, scrubs};
 use table::{From, NAMED};
@@ -25,13 +25,13 @@ pub(super) fn granny_offer() -> String {
 
 const MESSAGE: &Name = field::MESSAGE_ID;
 /// The line a sale says once paid, a param of its call.
-const PAID: &Name = flow::PAYMENT_MESSAGE_ID;
+const PAID: &Name = field::PAYMENT_MESSAGE_ID;
 
 /// A dealt line: the flow saying it, the gift if it's a gift's, the line's
 /// file, label and named item, the item dealt, and whether it's said after
 /// Link gets it.
 struct Dealt<'a> {
-    flow: &'static Name,
+    flow: &'static FlowName,
     gift: Option<&'static Gift>,
     file: &'static str,
     line: &'static str,
@@ -181,7 +181,7 @@ pub(super) fn retalk(
 /// (`after`), that has to name a level of what it gives: its flow, the
 /// item dealt and the line's copy naming it.
 pub(super) struct Leveled<'a> {
-    pub flow: &'static Name,
+    pub flow: &'static FlowName,
     pub item: &'a str,
     pub says: String,
     pub after: bool,
@@ -242,11 +242,11 @@ mod tests {
     use crate::events::Flows;
     use crate::game::dev_dump;
     use crate::gifts::GIFTS;
-    use crate::known::{actor, item, scene};
+    use crate::known::{FlowName, actor, flow, item, scene};
     use crate::text::fixture::in_english;
 
     /// The flow of the gift saying `n`.
-    fn gift_flow(n: &Named) -> &'static Name {
+    fn gift_flow(n: &Named) -> &'static FlowName {
         let From::Gift { flow, .. } = n.from else {
             panic!("{} isn't a gift's", n.line);
         };
@@ -388,7 +388,7 @@ mod tests {
 
     /// `flow` after the gift pass, the check `hash` dealt `item`.
     pub(super) fn flow_after(
-        flow: &Name,
+        flow: &FlowName,
         hash: u64,
         item: &str,
         progressive: bool,
@@ -611,8 +611,8 @@ mod tests {
 
     /// Anju's flow as adult after the gift pass, her check dealt `item`.
     fn anju_adult_after(item: &str) -> (HashMap<u64, Drop>, Flowchart) {
-        let flow = actor::NPC_HYLIA_049_ADULT;
-        let gift = GIFTS.iter().find(|g| g.flow == flow.flow()).unwrap();
+        let flow = actor::NPC_HYLIA_049_ADULT.flow();
+        let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
         flow_after(flow, gift.hash(), item, false)
     }
 

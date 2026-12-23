@@ -12,7 +12,7 @@ use crate::cutscenes::played_set;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, GameData, Op};
 use crate::goals::Goal;
-use crate::known::{FlagName, Name, field, flag, flow};
+use crate::known::{FlagName, FlowName, flag, flow};
 use crate::steps;
 
 /// The bridge's logic module arms its walk-in trigger while the Ganon step
@@ -31,7 +31,7 @@ pub fn start() -> String {
 /// the bridge's module ORs into creating the bridge. Nothing else: no Light
 /// Arrows, no sages, no Ganon step.
 pub fn open() -> Vec<String> {
-    vec![played_set(field::GANON_CASTLE_ADULT_FIELD_RAINBOW)]
+    vec![played_set(flow::GANON_CASTLE_ADULT_FIELD_RAINBOW)]
 }
 /// The six trials in Ganon's Castle, as their barrier flags name them.
 const TRIALS: [&str; 6] = ["Light", "Forest", "Water", "Shadow", "Fire", "Spirit"];
@@ -60,7 +60,7 @@ pub fn trials_done() -> Vec<String> {
 }
 
 /// Zelda's Light Arrows scene, which also sets Step01.
-const ARROWS: (&Name, &Name) = (flow::ALL_SAGE, field::MARKET_ADULT_FIELD_GET_ARROW_LIGHT);
+const ARROWS: (&FlowName, &FlowName) = (flow::ALL_SAGE, flow::MARKET_ADULT_FIELD_GET_ARROW_LIGHT);
 
 /// Keep the trigger armed past Step01 while `goal` isn't met:
 /// `step > Step01 || !(goal)`.

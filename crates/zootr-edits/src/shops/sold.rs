@@ -20,14 +20,14 @@ use crate::flows::{
     self, EQUAL, GAME_DATA, GREATER, IS_BOOL, IS_EXP, IS_INT, LESS, Model, Rewrites, SET_BOOL,
     param, string,
 };
-use crate::known::{ActorName, Name, actor, field, flag, flow};
+use crate::known::{ActorName, EntryName, actor, entry, field, flag, flow};
 use crate::picked;
 use crate::settings::NewGame;
 
 /// The shop flow's event counting a sale.
-const SALE: (&ActorName, &Name) = (
+const SALE: (&ActorName, &EntryName) = (
     actor::NPC_EVENT_STARTER,
-    flow::EVENT_TRIGGER_ADD_SHOP_ITEM_SOLD_NUM,
+    entry::EVENT_TRIGGER_ADD_SHOP_ITEM_SOLD_NUM,
 );
 
 /// The Bool a check slot sets when it sells.
@@ -58,7 +58,7 @@ fn talking(romfs: &Romfs, keepers: &[String]) -> Result<String> {
                 ..
             } = &e.kind
                 && flowchart == flow::DISPLAY_SHOP.get()
-                && entry_point == flow::ROOT_BUY.get()
+                && entry_point == entry::ROOT_BUY.get()
             {
                 found.extend(param(params, GAME_DATA).map(str::to_owned));
             }

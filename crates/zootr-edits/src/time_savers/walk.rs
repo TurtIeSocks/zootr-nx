@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use ounce_formats::{EventKind, Flowchart, Params, Value};
 
 use crate::flows::{self, EQUAL, GAME_DATA, GREATER, LESS};
-use crate::known::{Name, field, flow};
+use crate::known::{Name, entry, field};
 
 pub(super) struct Walk<'a> {
     pub flow: &'a Flowchart,
@@ -129,21 +129,21 @@ impl<'a> Walk<'a> {
         let name = flows::param(params, GAME_DATA).map(str::to_owned);
         let is = |n: &Name| action == n.get();
         match (name, flows::held(params, field::VALUE)) {
-            (Some(name), Some(Value::Bool(b))) if is(flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL) => {
+            (Some(name), Some(Value::Bool(b))) if is(entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL) => {
                 match b[0] {
                     true => self.bools.insert(name),
                     false => self.bools.remove(&name),
                 };
             }
-            (Some(name), Some(Value::Int(v))) if is(flow::EVENT_TRIGGER_SET_GAME_DATA_INT) => {
+            (Some(name), Some(Value::Int(v))) if is(entry::EVENT_TRIGGER_SET_GAME_DATA_INT) => {
                 self.ints.insert(name, v[0]);
             }
             (Some(name), Some(Value::Int(v)))
-                if is(flow::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT) =>
+                if is(entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT) =>
             {
                 *self.ints.entry(name).or_default() += v[0];
             }
-            _ if is(flow::EVENT_TRIGGER_SUB_GAME_DATA_INT) => {
+            _ if is(entry::EVENT_TRIGGER_SUB_GAME_DATA_INT) => {
                 let (a, b) = (
                     flows::param(params, field::GAME_DATA_A).unwrap().to_owned(),
                     flows::param(params, field::GAME_DATA_B).unwrap(),
@@ -157,15 +157,15 @@ impl<'a> Walk<'a> {
 
     fn ask(&self, query: &str, params: &Params) -> Option<u32> {
         let name = flows::param(params, GAME_DATA);
-        if query == flow::EVENT_QUERY_IS_GAME_DATA_BOOL.get() {
+        if query == entry::EVENT_QUERY_IS_GAME_DATA_BOOL.get() {
             return Some(EventKind::answer(self.bools.contains(name?)));
         }
-        if query == flow::EVENT_QUERY_IS_GAME_DATA_BOOL_EXP.get()
+        if query == entry::EVENT_QUERY_IS_GAME_DATA_BOOL_EXP.get()
             && let Some(&held) = self.exps.get(name?)
         {
             return Some(EventKind::answer(held));
         }
-        if query == flow::EVENT_QUERY_IS_GAME_DATA_INT.get() {
+        if query == entry::EVENT_QUERY_IS_GAME_DATA_INT.get() {
             let held = self.ints.get(name?).copied().unwrap_or_default();
             return Some(match held.cmp(&flows::int(params, field::VALUE)?) {
                 Ordering::Less => LESS,
@@ -173,7 +173,7 @@ impl<'a> Walk<'a> {
                 Ordering::Greater => GREATER,
             });
         }
-        if query == flow::EVENT_QUERY_GAME_DATA_INT_BRANCH.get() {
+        if query == entry::EVENT_QUERY_GAME_DATA_INT_BRANCH.get() {
             let held = self.ints.get(name?).copied().unwrap_or_default();
             return u32::try_from(held).ok();
         }

@@ -249,12 +249,12 @@ words! {
 words! {
     /// `event:<word>`: a story event, held like an item. The name is the event's.
     Event: Name {
-        CarpentersFreed = "carpenters-freed": flow::MEET_FOUR_CARPENTER_CLEAR_EVENT;
+        CarpentersFreed = "carpenters-freed": flow::MEET_FOUR_CARPENTER_CLEAR_EVENT.name();
         FieldNote07 = "field-note-07": flag::HAVE_READ_HRL_FIELD_NOTE07.name();
         FieldNote11 = "field-note-11": flag::HAVE_READ_HRL_FIELD_NOTE11.name();
         JabuOpened = "jabu-opened": flag::JAB_JAB_OPENED_MOUTH.name();
-        MetZelda = "met-zelda": field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF;
-        MoatScene = "moat-scene": scene::MELODY_GET_TIME;
+        MetZelda = "met-zelda": flow::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF.name();
+        MoatScene = "moat-scene": scene::MELODY_GET_TIME.name();
         PreludeScene = "prelude-scene": flag::MARKET_ADULT_GET_LIGHT_PRELUDE.name();
         // The child plays the song for Pierre at Lake Hylia, which asks for it.
         RecordedScarecrowsSong = "recorded-scarecrows-song": flag::ASK_BONOORU_LISTENTOTHESONG.name();

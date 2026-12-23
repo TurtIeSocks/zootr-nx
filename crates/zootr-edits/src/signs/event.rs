@@ -20,17 +20,17 @@ use crate::checks::Drop;
 use crate::flows::{self, Bools, Rewrites, string};
 use crate::gifts::levels::Level;
 use crate::grant;
-use crate::known::{ActorName, Name, actor, flow};
+use crate::known::{ActorName, EntryName, FlowName, actor, entry, flow};
 use crate::rsdb;
 
 /// A sign's read: its talk naming its placement's own text.
-const READ: (&ActorName, &Name) = (
+const READ: (&ActorName, &EntryName) = (
     actor::SIGN_BOARD_EVENT_STARTER,
-    flow::EVENT_TALK_WITH_INSTANCE_NAME_LABEL,
+    entry::EVENT_TALK_WITH_INSTANCE_NAME_LABEL,
 );
 /// The flow most signs read through, whose Bools a flow without its own
 /// borrows.
-const WOOD: &Name = flow::SIGNBOARD_WOOD;
+const WOOD: &FlowName = flow::SIGNBOARD_WOOD;
 
 /// An entry point: its flow and its name.
 type Entry = (String, String);

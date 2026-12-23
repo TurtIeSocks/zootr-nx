@@ -14,25 +14,29 @@ use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
-use crate::known::{ActorName, FlagName, MapName, Name, actor, field, flag, flow, map, scene};
+use crate::known::{
+    ActorName, EntryName, FlagName, FlowName, MapName, Name, actor, entry, field, flag, flow, map,
+    scene,
+};
 
 /// The opening movie and Navi waking Link, both timelines in `OpeningEvent`.
-pub(super) const INTRO: [&Name; 2] = [scene::KOKIRI_0000, scene::KOKIRI_0030];
+pub(super) const INTRO: [&FlowName; 2] = [scene::KOKIRI_0000, scene::KOKIRI_0030];
 /// Leaving Link's house the first time: the forest pan, which the door's
 /// actor pack plays, Saria running up, and her talk at the foot of the
 /// ladder. Their warps only pose Link for the shot.
-pub(super) const SARIA: [&Name; 3] = [scene::KOKIRI_0045, scene::KOKIRI_0050, scene::KOKIRI_0060];
+pub(super) const SARIA: [&FlowName; 3] =
+    [scene::KOKIRI_0045, scene::KOKIRI_0050, scene::KOKIRI_0060];
 /// Set with Saria's played flags: her "come down" balloon otherwise.
 pub(super) const SARIA_FLAGS: [&FlagName; 1] = [flag::KOKIRI_0050_AFTER_NEAR_END];
 /// Saria's farewell on the bridge out of the forest: her wave, a timeline,
 /// then her gift. Both start from `BRIDGE`.
-pub(super) const SARIA_WAVE: &Name = scene::KOKIRI_0150;
-pub(super) const SARIA_GIFT: &Name = scene::KOKIRI_0155;
-pub(super) const BRIDGE: &Name = flow::GOTO_HYRULE_CASTLE;
+pub(super) const SARIA_WAVE: &FlowName = scene::KOKIRI_0150;
+pub(super) const SARIA_GIFT: &FlowName = scene::KOKIRI_0155;
+pub(super) const BRIDGE: &FlowName = flow::GOTO_HYRULE_CASTLE;
 /// Every cutscene Kaepora Gaebora talks in that his skip steps over. Songs he
 /// only shows up for are left out, and so is the landing that carries Link
 /// ([`OWL_RIDES`]).
-pub(super) const OWL: [&Name; 14] = [
+pub(super) const OWL: [&FlowName; 14] = [
     scene::DEATH_MT_TRAIL_0030,
     scene::DEATH_MT_TRAIL_0035,
     scene::HRL_CASTLE_0000,
@@ -53,7 +57,7 @@ pub(super) const OWL: [&Name; 14] = [
 /// left him where he was and every World SE stayed ducked for the rest of
 /// the run (#921): his skip makes it a map change instead ([`lake_ride`]),
 /// and leaves the generic cut off it.
-pub(super) const OWL_RIDES: [&Name; 1] = [scene::LAKE_HRL_0011];
+pub(super) const OWL_RIDES: [&FlowName; 1] = [scene::LAKE_HRL_0011];
 /// Where the lake ride lands: the field's own start beside the landing's
 /// mark, booting the arrival that only sets the camera behind Link.
 const LAKE_RIDE_TO: [(&Name, &Name); 3] = [
@@ -61,10 +65,13 @@ const LAKE_RIDE_TO: [(&Name, &Name); 3] = [
     (field::NEXT_START_POS, field::HYRULE_FIELD_FROM_LAKE_HYLIA),
     (
         field::BOOT_EVENT_NAME,
-        scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD_03_LAND,
+        scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD_03_LAND.name(),
     ),
 ];
-const DUCKING: (&ActorName, &Name) = (actor::SOUND_SYSTEM_ACTOR, flow::EVENT_SOUND_REQUEST_DUCKING);
+const DUCKING: (&ActorName, &EntryName) = (
+    actor::SOUND_SYSTEM_ACTOR,
+    entry::EVENT_SOUND_REQUEST_DUCKING,
+);
 /// Set with the owl's played flags: he waits for Link to talk otherwise.
 pub(super) const OWL_FLAGS: [&FlagName; 1] = [flag::NPC_LAKE_HRL_0010_JUST_BEFORE_TALK];
 /// Each owl's flow and the line he says after Link says yes, which his skip
@@ -90,20 +97,20 @@ pub(super) fn owl_yes() -> [(&'static Name, String); 2] {
 /// Meeting the Great Deku Tree: his talk, then his mouth opening, which
 /// moves the forest quest on. An event spot in front of him starts both
 /// through `GREAT_DEKU_FLOW`, once Mido has let Link by.
-pub(super) const GREAT_DEKU: [&Name; 2] = [scene::KOKIRI_0070, scene::KOKIRI_0075];
-const GREAT_DEKU_FLOW: &Name = flow::MEET_DEKU_TREE;
+pub(super) const GREAT_DEKU: [&FlowName; 2] = [scene::KOKIRI_0070, scene::KOKIRI_0075];
+const GREAT_DEKU_FLOW: &FlowName = flow::MEET_DEKU_TREE;
 /// What the spot does around the scenes, each with how often: it stops
 /// Link, fades out, puts his sword away and stops the music, then fades
 /// out again between the two, all for scenes that no longer play. The
 /// scenes fade back in as they end, so `wrapper` finds no fade-in to pair
 /// these fades with and leaves them.
-const GREAT_DEKU_WRAPPER: [(&ActorName, &Name, usize); 4] = [
-    (actor::PLAYER_EVENT, flow::EVENT_PLAYER_SLOW_WALK_STOP, 1),
-    (actor::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT, 2),
-    (actor::PLAYER_EVENT, flow::EVENT_PLAYER_UNEQUIP, 1),
+const GREAT_DEKU_WRAPPER: [(&ActorName, &EntryName, usize); 4] = [
+    (actor::PLAYER_EVENT, entry::EVENT_PLAYER_SLOW_WALK_STOP, 1),
+    (actor::UI_SYSTEM_ACTOR, entry::EVENT_EVENT_FADE_OUT, 2),
+    (actor::PLAYER_EVENT, entry::EVENT_PLAYER_UNEQUIP, 1),
     (
         actor::SOUND_SYSTEM_ACTOR,
-        flow::EVENT_TRIGGER_STOP_IN_GAME_BGM,
+        entry::EVENT_TRIGGER_STOP_IN_GAME_BGM,
         1,
     ),
 ];
@@ -179,7 +186,7 @@ pub(super) fn bridge(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
 
 /// Swap `scene`'s one transition on the bridge for its played flag, and
 /// return the set.
-fn swapped(f: &mut Flowchart, scene: &Name) -> Result<u16> {
+fn swapped(f: &mut Flowchart, scene: &FlowName) -> Result<u16> {
     arrivals::swap(f, scene, &played_flag(scene))?;
     match gifts::scene_marks(f, scene).1[..] {
         [at] => Ok(at),
@@ -197,9 +204,9 @@ fn sets(f: &Flowchart, e: u16, name: &FlagName) -> bool {
 
 /// The actions that start Link's part in the bridge's event, which the
 /// entry runs first.
-const STARTS: [&Name; 2] = [
-    flow::EVENT_TRIGGER_PLAYER_EVENT_START_WITH_DRAWN,
-    flow::EVENT_TRIGGER_PLAYER_EVENT_START_WITH_ROLLING,
+const STARTS: [&EntryName; 2] = [
+    entry::EVENT_TRIGGER_PLAYER_EVENT_START_WITH_DRAWN,
+    entry::EVENT_TRIGGER_PLAYER_EVENT_START_WITH_ROLLING,
 ];
 
 /// The last of the event starts the entry that runs event `at` opens on.
@@ -264,7 +271,7 @@ pub(super) fn bridge_landing(table: &mut Table) -> Result<()> {
 /// area starts it until its scene's played flag is set, and all it leaves
 /// is that flag and the light shaft over the pedestal gone. Both set at a
 /// new game, it never starts, so Link isn't stopped for it (#910).
-pub(super) const SWORD: &Name = scene::TIME_TEMPLE_0020;
+pub(super) const SWORD: &FlowName = scene::TIME_TEMPLE_0020;
 pub(super) fn sword_flags() -> [String; 2] {
     [
         played_set(SWORD),
@@ -331,7 +338,7 @@ pub(super) fn field_entry(
                     ensure!(!sky, "{caller} still plays a scene at #{e}");
                     return Ok(());
                 }
-                let rebuilds = action == flow::EVENT_REBUILD_CONDITION_ENV_TIME_PALETTE;
+                let rebuilds = action == entry::EVENT_REBUILD_CONDITION_ENV_TIME_PALETTE;
                 let kept = !LEFT.iter().any(|a| actor.name == a.get());
                 let copy = kept.then(|| Copy::Act(actor.clone(), action.clone(), params.clone()));
                 if rebuilds {
@@ -429,7 +436,7 @@ impl Copy {
 }
 
 /// The bridge's arrival in the field: its flow and entry.
-const FIELD_ARRIVE: (&Name, &Name) = (
+const FIELD_ARRIVE: (&FlowName, &FlowName) = (
     scene::SY_BANC_CHANGE_ARRIVE,
     scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD,
 );
@@ -441,9 +448,9 @@ const LEFT: [&ActorName; 3] = [
     actor::EVENT_CAMERA,
     actor::SOUND_SYSTEM_ACTOR,
 ];
-const SAVE: (&ActorName, &Name) = (
+const SAVE: (&ActorName, &EntryName) = (
     actor::GAME_SYSTEM_ACTOR,
-    flow::EVENT_TRIGGER_REQUEST_AUTO_SAVE,
+    entry::EVENT_TRIGGER_REQUEST_AUTO_SAVE,
 );
 /// How many events the field's first entry may run to.
 const ENTRY_LEN: usize = 40;
@@ -540,10 +547,10 @@ mod tests {
             ran.push(f.actor_of(*actor).actions[*action as usize].clone());
             at = *next;
         }
-        assert!(ran.iter().any(|a| a == flow::EVENT_TRIGGER_SET_TIME.get()));
+        assert!(ran.iter().any(|a| a == entry::EVENT_TRIGGER_SET_TIME.get()));
         assert_eq!(
             ran.last().map(|a| a.as_str()),
-            Some(flow::EVENT_REBUILD_CONDITION_ENV_TIME_PALETTE.get())
+            Some(entry::EVENT_REBUILD_CONDITION_ENV_TIME_PALETTE.get())
         );
         // The rest: added before the arrival's own save, Link's, the
         // camera's and the music's events left behind.
@@ -562,7 +569,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert!(actions.contains(&flow::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP.get()));
+        assert!(actions.contains(&entry::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP.get()));
         let owl = format!(
             r#"{}="{PLAYED}.{}" Index=-1 Value=true"#,
             field::GAME_DATA_NAME,
@@ -622,7 +629,7 @@ mod tests {
             assert!(flags.contains(&flag), "{flag} not in {flags:?}");
         }
         let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::default()).unwrap();
-        assert!(!flags.iter().any(|f| f.contains(&**SWORD)));
+        assert!(!flags.iter().any(|f| f.contains(SWORD.get())));
     }
 
     #[test]
@@ -663,7 +670,7 @@ mod tests {
                 .all(|&i| lake.links_to(i).is_empty())
         );
         assert!(
-            !flags.iter().any(|f| f.contains(&**scene::LAKE_HRL_0011)),
+            !flags.iter().any(|f| f.contains(scene::LAKE_HRL_0011.get())),
             "{flags:?}"
         );
         // The summit's ride moves Link through his flow's own map change,
@@ -724,7 +731,7 @@ mod tests {
         // Neither scene plays: each sets its played flag on the bridge, the
         // gift's grant after its own (`gifts` tests the grant).
         for scene in [SARIA_WAVE, SARIA_GIFT] {
-            assert!(!rendered.contains(&format!(r#"{}="{scene}""#, flow::EVENT_NAME)));
+            assert!(!rendered.contains(&format!(r#"{}="{scene}""#, field::EVENT_NAME)));
             assert!(rendered.contains(&format!(
                 r#"{}="{PLAYED}.{scene}" Index=-1 Value=true"#,
                 field::GAME_DATA_NAME
@@ -869,10 +876,10 @@ mod tests {
         let ran = reached(&cut).join("\n");
         for gone in [
             TRANSITION.get(),
-            flow::EVENT_EVENT_FADE_OUT.get(),
-            flow::EVENT_PLAYER_SLOW_WALK_STOP.get(),
-            flow::EVENT_PLAYER_UNEQUIP.get(),
-            flow::EVENT_TRIGGER_STOP_IN_GAME_BGM.get(),
+            entry::EVENT_EVENT_FADE_OUT.get(),
+            entry::EVENT_PLAYER_SLOW_WALK_STOP.get(),
+            entry::EVENT_PLAYER_UNEQUIP.get(),
+            entry::EVENT_TRIGGER_STOP_IN_GAME_BGM.get(),
         ] {
             assert!(!ran.contains(gone), "{gone} still runs:\n{ran}");
         }

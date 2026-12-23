@@ -8,14 +8,14 @@ use serde::{Deserialize, Serialize};
 
 use super::{SpawnPool, Spawns, Start};
 
-use crate::known::{Name, actor, field};
+use crate::known::{FlowName, Name, actor, field};
 use crate::rng::Rng;
 use crate::world::Era;
 
 /// One of Kaepora Gaebora's rides.
 pub struct Owl {
     /// His flow, which the ride's map change is in.
-    pub flow: &'static Name,
+    pub flow: &'static FlowName,
     /// The word its `[[ride]]` names it by, and its key in [`Warps::owls`].
     pub ride: &'static str,
     /// What the spoiler calls it.

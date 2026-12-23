@@ -20,7 +20,7 @@ use crate::copies::{MADE, label};
 use crate::flows::{self, Model};
 use crate::foreign::clean;
 use crate::keys::SMALL;
-use crate::known::{ActorName, FlagName, Name, actor, field, flag, flow, scene};
+use crate::known::{ActorName, EntryName, FlagName, Name, actor, entry, field, flag, scene};
 use crate::text::{Copies, CopyLine, Piece, Says, Tagged};
 
 /// The GameData the banner reads: the item's actor, the sender's
@@ -176,13 +176,13 @@ pub fn senders(players: &BTreeMap<u32, String>) -> Copies<'static> {
     Copies::of_items(new)
 }
 
-const POPUP: (&ActorName, &Name) = (
+const POPUP: (&ActorName, &EntryName) = (
     actor::UI_SYSTEM_ACTOR,
-    flow::EVENT_TRIGGER_REQUEST_OPEN_PICK_UP_WINDOW,
+    entry::EVENT_TRIGGER_REQUEST_OPEN_PICK_UP_WINDOW,
 );
-const BANNER: (&ActorName, &Name) = (
+const BANNER: (&ActorName, &EntryName) = (
     actor::UI_SYSTEM_ACTOR,
-    flow::EVENT_TRIGGER_REQUEST_OPEN_SIMPLE_INFO,
+    entry::EVENT_TRIGGER_REQUEST_OPEN_SIMPLE_INFO,
 );
 
 /// The game's own popup and banner calls, to copy: a get's popup, and the
@@ -194,7 +194,7 @@ pub(crate) struct Shows {
 
 impl Shows {
     pub(crate) fn load(romfs: &Romfs) -> Result<Self> {
-        let first = |name: &Name, call: (&ActorName, &Name)| -> Result<Model> {
+        let first = |name: &Name, call: (&ActorName, &EntryName)| -> Result<Model> {
             Model::first(&flows::timeline(romfs, name)?, call)
         };
         Ok(Self {

@@ -16,14 +16,16 @@ use crate::events::lasting;
 use crate::flags::{played_flag, played_name};
 use crate::flows::{self, Rewrites, SET_BOOL};
 use crate::gamedata::GameData;
-use crate::known::{ActorName, FlagName, Name, actor, field, flag, flow, scene};
+use crate::known::{
+    ActorName, EntryName, FlagName, FlowName, actor, entry, field, flag, flow, scene,
+};
 use crate::per_dump::PerDump;
 
 pub(crate) const ENTRANCE: &ActorName = actor::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 /// Intros a map's `EventRequestActor` starts instead of the entrance: the
 /// flow, its cutscene, and the visit flag the cutscene sets. The cutscene's
 /// played flag also clears air walls around the area.
-const REQUESTED: [(&Name, &Name, &FlagName); 1] = [(
+const REQUESTED: [(&FlowName, &FlowName, &FlagName); 1] = [(
     flow::ENTRY_LON_LON_RANCH,
     scene::LON_LON_0010,
     flag::LON_LON_RANCH_IS_VISITED_CHILD,
@@ -43,7 +45,7 @@ pub(crate) fn first(door: u64, event: &str) -> Vec<String> {
 
 /// The action that shows an area's name banner. Opening it marks the area
 /// visited, and the map and minimap show only visited areas.
-const BANNER: &Name = flow::EVENT_TRIGGER_OPEN_LOCATION_UI;
+const BANNER: &EntryName = entry::EVENT_TRIGGER_OPEN_LOCATION_UI;
 
 /// `IsVisitLocation.<area>=true` for each area whose banner one of `scenes`
 /// opens, so a skipped scene still puts its area on the map.
@@ -275,7 +277,7 @@ pub fn skip(
         }
     }
     for (flow, cutscene, visit) in REQUESTED {
-        flags.extend(visits(flows, [&**cutscene]));
+        flags.extend(visits(flows, [cutscene.get()]));
         flows::edit(romfs, rewrites, flow, |f| swap(f, cutscene, visit))?;
         flags.push(played_set(cutscene));
     }
@@ -306,19 +308,19 @@ mod tests {
         let rendered = flows::render(&flow);
         assert!(!rendered.contains(&format!(
             r#"{}="{}""#,
-            flow::EVENT_NAME,
+            field::EVENT_NAME,
             scene::HRL_CASTLE_0005
         )));
         assert!(rendered.contains(&format!(
             r#"{}.{}({}="{MARKET}" Index=-1 Value=true)"#,
             actor::GAME_DATA_ACTOR,
-            flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
+            entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
             field::GAME_DATA_NAME
         )));
         assert!(rendered.contains(&format!(
             "call {}::{}()",
             flow::GOTO_HYRULE_CASTLE,
-            field::GOTO_HYRULE_CASTLE_ENTRY_MARKET
+            flow::GOTO_HYRULE_CASTLE_ENTRY_MARKET
         )));
     }
 
@@ -359,7 +361,7 @@ mod tests {
         let rendered = flows::render(&Flowchart::parse(&rewrites[&rel]).unwrap().unwrap());
         assert!(!rendered.contains(&format!(
             r#"{}="{}""#,
-            flow::EVENT_NAME,
+            field::EVENT_NAME,
             scene::LON_LON_0010
         )));
         assert!(rendered.contains(&format!(

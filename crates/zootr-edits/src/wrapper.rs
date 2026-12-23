@@ -23,7 +23,7 @@ use crate::events::Flows;
 use crate::events::PLAYER_WARP;
 use crate::flags::played_flag;
 use crate::flows::{self, GAME_DATA, Rewrites, param};
-use crate::known::{actor, field, flow};
+use crate::known::{actor, entry, field, flow};
 use crate::prune::remove;
 
 /// How many events back from the flag its fade-out may stand.
@@ -52,13 +52,13 @@ fn role(f: &Flowchart, e: u16) -> Role {
                 actor.name.as_str(),
                 actor.actions[*action as usize].as_str(),
             );
-            if who == actor::UI_SYSTEM_ACTOR && act == flow::EVENT_EVENT_FADE_OUT {
+            if who == actor::UI_SYSTEM_ACTOR && act == entry::EVENT_EVENT_FADE_OUT {
                 Role::FadeOut
-            } else if who == actor::UI_SYSTEM_ACTOR && act == flow::EVENT_EVENT_FADE_IN {
+            } else if who == actor::UI_SYSTEM_ACTOR && act == entry::EVENT_EVENT_FADE_IN {
                 Role::FadeIn
             } else if act == TRANSITION
-                || act == flow::EVENT_TALK
-                || act == flow::EVENT_RESERVE_BANC_CHANGE
+                || act == entry::EVENT_TALK
+                || act == entry::EVENT_RESERVE_BANC_CHANGE
             {
                 Role::Stop
             } else if covers(who, act) {
@@ -79,14 +79,14 @@ fn role(f: &Flowchart, e: u16) -> Role {
 
 /// Whether `who`'s `act` only matters behind a fade.
 fn covers(who: &str, act: &str) -> bool {
-    act == flow::EVENT_WAIT
+    act == entry::EVENT_WAIT
         || act.starts_with(PLAYER_WARP)
         || who == actor::EVENT_CAMERA
         || (who == actor::NPC_NAVI
-            && (act == flow::EVENT_WARP_TO_TARGET_ACTOR
-                || act == flow::EVENT_NAVI_WARP_TO_PLAYER_HOME_POSITION))
+            && (act == entry::EVENT_WARP_TO_TARGET_ACTOR
+                || act == entry::EVENT_NAVI_WARP_TO_PLAYER_HOME_POSITION))
         || (who == actor::POST_PROCESSING_ACTOR
-            && act == flow::EVENT_RESET_TO_IN_GAME_PARAMETERS_DO_F)
+            && act == entry::EVENT_RESET_TO_IN_GAME_PARAMETERS_DO_F)
 }
 
 /// Once every skip is in `rewrites`: each transition of `all`'s flows that
@@ -199,7 +199,7 @@ fn swing(f: &Flowchart, e: u16) -> bool {
     };
     let actor = f.actor_of(*actor);
     actor.name == actor::EVENT_CAMERA
-        && actor.actions[*action as usize] == flow::EVENT_MOVE_TO_TARGET_POS_CAMERA
+        && actor.actions[*action as usize] == entry::EVENT_MOVE_TO_TARGET_POS_CAMERA
         && params.iter().any(|(k, v)| {
             k == field::MOVE_TIME && matches!(v, Value::Int(t) if t.iter().any(|&t| t > 0))
         })

@@ -96,7 +96,7 @@ mod tests {
     use super::*;
     use crate::flows::running;
     use crate::game::dev_dump;
-    use crate::known::{actor, field, flow};
+    use crate::known::{actor, entry, field};
     use crate::steps::{ENTRY, PROGRESS, QUIET};
     use zootr_hook::Notice;
 
@@ -255,7 +255,10 @@ mod tests {
     fn a_dev_branch_never_warps() {
         let Some(romfs) = dev_dump() else { return };
         let (_, flow, _) = branched(&romfs);
-        let warp = (actor::PLAYER_EVENT, flow::EVENT_PLAYER_WARP_TO_TARGET_ACTOR);
+        let warp = (
+            actor::PLAYER_EVENT,
+            entry::EVENT_PLAYER_WARP_TO_TARGET_ACTOR,
+        );
         assert!(
             running(&flow, warp).is_empty(),
             "the hook moves Link itself"

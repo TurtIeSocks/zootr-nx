@@ -17,12 +17,12 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
-use crate::known::{ActorName, Name, actor, field, flow, scene};
+use crate::known::{ActorName, EntryName, FlowName, actor, entry, field, flow, scene};
 use crate::prune::{bypass, remove};
 
 /// The fountains' flows. Din's comes first: it holds the parts the others
 /// call, so it is trimmed before they are.
-pub const FOUNTAINS: [&Name; 6] = [
+pub const FOUNTAINS: [&FlowName; 6] = [
     scene::FAIRY_FOUNTAIN_DIN,
     scene::FAIRY_FOUNTAIN_COURAGE,
     scene::FAIRY_FOUNTAIN_FRORE,
@@ -54,7 +54,7 @@ const STAGING: [&ActorName; 7] = [
 
 /// The entries in Din's flow that answer a decline and a short purse: their
 /// lines stay.
-const REPLIES: [&Name; 2] = [flow::DONT_PAY1, flow::DONT_PAY2];
+const REPLIES: [&EntryName; 2] = [entry::DONT_PAY1, entry::DONT_PAY2];
 
 /// Trims every fountain's flow into `rewrites`.
 pub(crate) fn trim(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
@@ -165,7 +165,7 @@ pub(crate) fn lines(f: &Flowchart) -> BTreeSet<u16> {
 pub(crate) fn talks(f: &Flowchart, e: u16) -> bool {
     matches!(&f.events[e as usize].kind,
         EventKind::Action { actor, action, .. }
-            if f.actor_of(*actor).actions[*action as usize] == flow::EVENT_TALK.get())
+            if f.actor_of(*actor).actions[*action as usize] == entry::EVENT_TALK.get())
 }
 
 /// Whether event `e` of `f` only shows the scene, `kept` being the lines
@@ -178,14 +178,14 @@ pub(crate) fn shows(f: &Flowchart, e: u16, kept: &BTreeSet<u16>) -> bool {
                 actor.name.as_str(),
                 actor.actions[*action as usize].as_str(),
             );
-            if act == flow::EVENT_TALK {
+            if act == entry::EVENT_TALK {
                 return !kept.contains(&e);
             }
-            act == flow::EVENT_WAIT
-                || act == flow::EVENT_TRIGGER_CONTROLLER_RUMBLE
+            act == entry::EVENT_WAIT
+                || act == entry::EVENT_TRIGGER_CONTROLLER_RUMBLE
                 || STAGING.iter().any(|s| who == s.get())
                 // The fairy goes offstage at the start and the end: that stays.
-                || (FAIRIES.iter().any(|s| who == s.get()) && act != flow::EVENT_GO_OFFSTAGE_FOR_USER)
+                || (FAIRIES.iter().any(|s| who == s.get()) && act != entry::EVENT_GO_OFFSTAGE_FOR_USER)
         }
         EventKind::SubFlow {
             flowchart,
@@ -194,7 +194,7 @@ pub(crate) fn shows(f: &Flowchart, e: u16, kept: &BTreeSet<u16>) -> bool {
         } => {
             flowchart == flow::COMMON_CAMERA_PLN.get()
                 || (flowchart == flow::TRI_FORCE_POINT.get()
-                    && entry_point == flow::REMAIN_NUMBER.get())
+                    && entry_point == entry::REMAIN_NUMBER.get())
         }
         _ => false,
     }
@@ -217,7 +217,7 @@ mod tests {
                 !flowchart.is_empty() && !FOUNTAINS.iter().any(|n| flowchart == n.get())
             }
             EventKind::Switch { actor, query, .. } => {
-                f.actor_of(*actor).queries[*query as usize] == flow::EVENT_QUERY_TALK_CHOICE2.get()
+                f.actor_of(*actor).queries[*query as usize] == entry::EVENT_QUERY_TALK_CHOICE2.get()
             }
             _ => false,
         }

@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Actor, EventKind, Flowchart, Link, Value};
 use ounce_romfs::{Romfs, files_with_suffix};
 
-use crate::known::{ActorName, Name, actor, field, flow};
+use crate::known::{ActorName, EntryName, actor, entry, field};
 
 mod copy;
 mod find;
@@ -120,7 +120,7 @@ pub fn edit(
 }
 
 /// Actions a flow can end on without anything showing.
-const QUIET_ENDS: [&Name; 2] = [flow::EVENT_WAIT, flow::EVENT_WAIT_CLOSE_LOADING_FADE];
+const QUIET_ENDS: [&EntryName; 2] = [entry::EVENT_WAIT, entry::EVENT_WAIT_CLOSE_LOADING_FADE];
 
 /// A case can't end a flow, so one whose event is stepped over and ended
 /// the flow goes here instead: an event that waits a moment and ends.
@@ -220,7 +220,7 @@ const UNUSED: &str = "使用しない";
 /// The UI actor every flow's fades go through.
 const UI: &ActorName = actor::UI_SYSTEM_ACTOR;
 
-const FADE_IN: &Name = flow::EVENT_EVENT_FADE_IN;
+const FADE_IN: &EntryName = entry::EVENT_EVENT_FADE_IN;
 
 /// Push a fade-in that runs `next` after it, a copy of the castle flow's own
 /// (the one that goes to the castle): a second long, and the flow waits for it. Safe on
@@ -236,14 +236,14 @@ pub fn fade_in(flow: &mut Flowchart, next: Option<u16>) -> u16 {
         queries: Vec::new(),
         params: vec![
             (
-                flow::EVENT_MEMBER_CREATE_METHOD.to_string(),
+                field::EVENT_MEMBER_CREATE_METHOD.to_string(),
                 Value::Int(vec![0]),
             ),
             (
                 field::IS_BIND_NEAREST_ACTOR.to_string(),
                 Value::Bool(vec![false]),
             ),
-            (flow::IS_GROUNDING.to_string(), Value::Bool(vec![false])),
+            (field::IS_GROUNDING.to_string(), Value::Bool(vec![false])),
             (field::IS_WORLD.to_string(), Value::Bool(vec![false])),
             (field::USE_EVENT_MODEL_ANIME.to_string(), string(UNUSED)),
             (field::USE_EVENT_AS.to_string(), string(UNUSED)),

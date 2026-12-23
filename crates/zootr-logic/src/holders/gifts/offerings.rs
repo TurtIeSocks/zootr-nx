@@ -1,13 +1,13 @@
 //! What a Great Fairy asks for her gift.
 
 use super::GIFTS;
-use crate::known::{FlagName, Name, flag, scene};
+use crate::known::{FlagName, FlowName, flag, scene};
 
 /// A Great Fairy's offering: what she asks before her gift.
 pub struct Offering {
     /// Her fountain's flow, which asks it (its `EventQueryHasRuppe`) and
     /// takes it (its call to `Pay`).
-    pub flow: &'static Name,
+    pub flow: &'static FlowName,
     pub rupees: i32,
     /// The Int her lines show it by: its default is the offering.
     pub shown: &'static FlagName,
@@ -33,7 +33,7 @@ pub const OFFERINGS: [Offering; 6] = [
     fairy(scene::FAIRY_FOUNTAIN_COURAGE, 500, flag::GREAT_FAIRY_PRICE6),
 ];
 
-const fn fairy(flow: &'static Name, rupees: i32, shown: &'static FlagName) -> Offering {
+const fn fairy(flow: &'static FlowName, rupees: i32, shown: &'static FlagName) -> Offering {
     Offering {
         flow,
         rupees,
@@ -56,7 +56,7 @@ pub fn offering(hash: u64) -> Option<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::field;
+    use crate::known::{entry, field};
 
     #[test]
     fn the_dearest_great_fairies_need_a_wallet() {
@@ -75,7 +75,7 @@ mod tests {
         let gd = crate::gamedata::GameData::load(&romfs).unwrap();
         for o in &OFFERINGS {
             let f = crate::flows::load(&romfs, o.flow).unwrap().unwrap();
-            let asks = format!("{}(Value={})", field::EVENT_QUERY_HAS_RUPPE, o.rupees);
+            let asks = format!("{}(Value={})", entry::EVENT_QUERY_HAS_RUPPE, o.rupees);
             let lines = crate::flows::render(&f);
             let all: Vec<_> = lines.lines().filter(|l| l.contains("HasRuppe")).collect();
             assert!(

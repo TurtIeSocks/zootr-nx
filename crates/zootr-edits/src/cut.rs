@@ -14,23 +14,23 @@ use crate::events::Flows;
 use crate::events::{PLAYER_WARP, lasting};
 use crate::flows::{self, ACTOR, GRANT, param};
 use crate::gamedata::got_item;
-use crate::known::{Name, field, flow, scene};
+use crate::known::{EntryName, FlowName, entry, field, scene};
 use crate::{arrivals, fountain, gifts};
 
 /// A scene's entry point, which every call into its sub-flows comes from.
-const ENTRY: &Name = flow::ENTRY_POINT0;
+const ENTRY: &EntryName = entry::ENTRY_POINT0;
 /// Actions copied into a caller as they are. Putting away an item Link
 /// holds up is one: the caller held it up before the scene (Talon's wake
 /// takes the cucco), and without it the item stays over him.
-const COPIED: [&Name; 8] = [
-    flow::EVENT_DELETE_SHOW_ITEM,
-    flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
-    flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
-    flow::EVENT_TRIGGER_COPY_GAME_DATA_STRING64,
-    flow::EVENT_TRIGGER_SET_GAME_DATA_INT,
-    flow::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
-    flow::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP,
-    flow::EVENT_TRIGGER_SET_TIME,
+const COPIED: [&EntryName; 8] = [
+    entry::EVENT_DELETE_SHOW_ITEM,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
+    entry::EVENT_TRIGGER_COPY_GAME_DATA_STRING64,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_INT,
+    entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
+    entry::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP,
+    entry::EVENT_TRIGGER_SET_TIME,
 ];
 fn is_copied(action: &str) -> bool {
     COPIED.iter().any(|c| **c == *action)
@@ -39,9 +39,9 @@ fn is_copied(action: &str) -> bool {
 /// itself reaches.
 const ACTOR_STATE: [&str; 5] = ["Death", "Appear", "Spawn", "Generate", "Pause"];
 /// Sets up a "You got" window, which a cut has no use for.
-const WINDOW: &Name = flow::EVENT_TRIGGER_SET_FOR_GET_WINDOW;
+const WINDOW: &EntryName = entry::EVENT_TRIGGER_SET_FOR_GET_WINDOW;
 /// The song lesson, which a grant in the scene's place makes pointless.
-const LESSON: &Name = scene::SY_OCARINA;
+const LESSON: &FlowName = scene::SY_OCARINA;
 /// What a switch on Link's pick from a menu asks. The others read the game's
 /// state, and the effects past them are copied whichever way they went.
 pub(crate) const CHOICE: &str = "Choice";
@@ -63,7 +63,7 @@ const FINALE: &str = "the final battle and the ending play whole";
 /// flows can't give: Link started them, the actor or the map listens from
 /// inside, a movie covers them, or Link is carried to another map or across
 /// this one.
-pub(crate) const KEPT: &[(&Name, &str)] = &[
+pub(crate) const KEPT: &[(&FlowName, &str)] = &[
     (scene::DEKU_0010, EXIT),
     (scene::DESERT_COLOSSUS_0040, EXIT),
     (scene::DODONGO_CAVE_0030, EXIT),
@@ -220,8 +220,8 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&str], e: u16) -> Fx {
             let names = |k: &str| param(params, k).is_some_and(|n| items.contains(&n));
             if [
                 field::ACTOR_NAME,
-                flow::REVEIVE_ITEM,
-                flow::TAKEN_REWARD_ACTOR,
+                field::REVEIVE_ITEM,
+                field::TAKEN_REWARD_ACTOR,
             ]
             .iter()
             .any(|k| names(k))

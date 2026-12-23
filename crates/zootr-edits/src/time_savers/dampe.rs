@@ -17,23 +17,25 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, actors_mut, str_field};
 use crate::flows::{self, Bools, GAME_DATA, IS_BOOL, Rewrites};
-use crate::known::{ActorName, FlagName, Name, actor, field, flag, flow, item, map};
+use crate::known::{ActorName, EntryName, FlagName, actor, entry, field, flag, item, map};
 
 /// Dampé's flow.
 const DAMPE: &ActorName = actor::NPC_HYLIA_DAMPE_001;
 /// Set by the demo once the piece is dug up.
 const FOUND: &FlagName = flag::GRAVE_YARD_DIGGING_HOLE_TOUR_DROP_HEART_PIECE;
 /// What a dig asks of the soil Link picked.
-const LOTTERY: (&ActorName, &Name) = (DAMPE, flow::EVENT_QUERY_MINI_GAME_DIGGING_HOLE_LOTTERY);
+const LOTTERY: (&ActorName, &EntryName) =
+    (DAMPE, entry::EVENT_QUERY_MINI_GAME_DIGGING_HOLE_LOTTERY);
 /// The extra fee he asks once a soil holds the piece.
-const FEE: (&ActorName, &Name) = (
+const FEE: (&ActorName, &EntryName) = (
     DAMPE,
-    flow::EVENT_QUERY_MINI_GAME_DIGGING_STORED_RANDOM_CHOICE3,
+    entry::EVENT_QUERY_MINI_GAME_DIGGING_STORED_RANDOM_CHOICE3,
 );
 /// Dampé digging the soil Link picked.
-const DIG_OUT: (&ActorName, &Name) = (DAMPE, flow::EVENT_MINI_GAME_DIGGING_HOLE_DIG_OUT);
+const DIG_OUT: (&ActorName, &EntryName) = (DAMPE, entry::EVENT_MINI_GAME_DIGGING_HOLE_DIG_OUT);
 /// Closing the rupee count the dig shows.
-const CLOSE_RUPEES: (&ActorName, &Name) = (actor::UI_SYSTEM_ACTOR, flow::EVENT_CLOSE_RUPEE_DISPLAY);
+const CLOSE_RUPEES: (&ActorName, &EntryName) =
+    (actor::UI_SYSTEM_ACTOR, entry::EVENT_CLOSE_RUPEE_DISPLAY);
 
 /// The dig soils, all one actor.
 const SOIL: &ActorName = actor::OBJ_GRAVEYARD_DIGGING_HOLE_SOIL_A_01;
@@ -61,7 +63,7 @@ fn demo(f: &Flowchart) -> Result<u16> {
             ..
         } => {
             flows::is_local(f, flowchart)
-                && entry_point == flow::DIGGING_HOLE_TOUR_DEMO.get()
+                && entry_point == entry::DIGGING_HOLE_TOUR_DEMO.get()
                 && flows::param(params, field::DROP_ACTOR_NAME) == Some(item::OBJ_HEART_PIECE.get())
         }
         _ => false,
@@ -242,11 +244,11 @@ mod tests {
             walk.bools.insert(FOUND.get().into());
         }
         // A fresh soil, not one he answered before.
-        let back = flow::EVENT_QUERY_MINI_GAME_DIGGING_HOLE_CHECK_LEARN_RESPONSE_POINT.get();
+        let back = entry::EVENT_QUERY_MINI_GAME_DIGGING_HOLE_CHECK_LEARN_RESPONSE_POINT.get();
         walk.answers.push((back, 1));
-        let draw = flow::EVENT_QUERY_MINI_GAME_DIGGING_HOLE_LOTTERY.get();
+        let draw = entry::EVENT_QUERY_MINI_GAME_DIGGING_HOLE_LOTTERY.get();
         walk.answers.push((draw, outcome));
-        walk.run(flow::MINI_GAME_ASK_WANT_TO_DIG);
+        walk.run(entry::MINI_GAME_ASK_WANT_TO_DIG);
         let lottery = paid(f).unwrap();
         assert!(walk.ran.contains(&lottery), "the dig never draws");
         walk

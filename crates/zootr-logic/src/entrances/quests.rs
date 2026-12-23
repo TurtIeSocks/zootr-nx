@@ -13,12 +13,12 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::ModBuilder;
 
-use crate::known::{Name, field, flow};
+use crate::known::{FlowName, Name, field, flow};
 use crate::rsdb;
 use crate::steps::{self, CHALLENGES};
 
 /// The eight dungeon bosses' quests.
-const QUESTS: [&Name; 8] = [
+const QUESTS: [&FlowName; 8] = [
     flow::GET_STONE_OF_FOREST,
     flow::GET_STONE_OF_FIRE,
     flow::GET_STONE_OF_WATER,
@@ -80,7 +80,7 @@ mod tests {
 
     /// Each quest's marked steps, by name.
     fn marked(table: &mut Byml) -> Vec<Vec<String>> {
-        let names = |quest| {
+        let names = |quest: &FlowName| {
             let steps = steps::of(table, quest).unwrap().iter();
             let marked = steps.filter(|s| s[field::IS_MINI_GAME.get()].as_bool().unwrap());
             marked

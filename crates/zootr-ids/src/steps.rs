@@ -19,22 +19,22 @@ use crate::actors::row_id;
 use crate::checks::str_field;
 use crate::flows::{self, Model, running, set};
 use crate::gamedata::GameData;
-use crate::known::{ActorName, Name, actor, field, flow, scene};
+use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, flow, scene};
 use crate::rsdb;
 
 /// The flow with the quest's own progress event, to copy.
-pub const TEMPLATE: &Name = flow::SAGE_OF_SPIRIT;
-pub const PROGRESS: (&ActorName, &Name) = (
+pub const TEMPLATE: &FlowName = flow::SAGE_OF_SPIRIT;
+pub const PROGRESS: (&ActorName, &EntryName) = (
     actor::CHALLENGE_SYSTEM_ACTOR,
-    flow::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP,
+    entry::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP,
 );
 /// Hides the quest progress banner.
 pub const QUIET: &Name = field::IS_IGNORE_CHALLENGE_PROGRESS_UI;
 /// The flow every map change runs, which the hook starts, and the entry the
 /// game starts when a request names none.
-pub const BANC: &Name = scene::SY_BANC_CHANGE_GO;
-pub const ENTRY: &Name = flow::ENTRY_POINT0;
-pub const IS_BOOL: (&ActorName, &Name) = (actor::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_BOOL);
+pub const BANC: &FlowName = scene::SY_BANC_CHANGE_GO;
+pub const ENTRY: &EntryName = entry::ENTRY_POINT0;
+pub const IS_BOOL: (&ActorName, &EntryName) = (actor::GAME_DATA_ACTOR, entry::EVENT_QUERY_IS_BOOL);
 /// The challenge's saved step, an Enum whose values are its steps.
 pub const SAVED: &str = "Step_";
 
@@ -246,7 +246,7 @@ mod tests {
         let spaced = format!(" {} ", line(step).replace('=', " = "));
         assert_eq!(parse(&spaced).unwrap(), named(step));
         for bad in [
-            &**flow::SAGE_OF_SPIRIT,
+            flow::SAGE_OF_SPIRIT.get(),
             "=Step02",
             format!("{}=", flow::SAGE_OF_SPIRIT).as_str(),
             "",
@@ -265,7 +265,7 @@ mod tests {
         let (quest, step) = named(SageOfSpirit::Step02);
         let steps = &quests[&quest];
         assert!(steps.contains(&step), "{steps:?}");
-        assert!(quests.contains_key(&**flow::GOTO_HYRULE_CASTLE));
+        assert!(quests.contains_key(flow::GOTO_HYRULE_CASTLE.get()));
     }
 
     #[test]

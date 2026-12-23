@@ -15,7 +15,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, got_flag};
 use crate::graphs::{link_from, logic, node};
-use crate::known::{FlagName, MapName, Name, actor, field, flag, flow, item, map};
+use crate::known::{FlagName, FlowName, MapName, Name, actor, field, flag, flow, item, map};
 use crate::settings::{Setting, Words};
 
 /// Set once the guard has seen the letter.
@@ -51,7 +51,7 @@ const GRAPHS: [&MapName; 5] = [
 const MODEL: &MapName = map::MARKET_CHILD_PREFAB_7C39;
 
 /// The flows that ask for [`SHOWN`].
-const FLOWS: [&Name; 6] = [
+const FLOWS: [&FlowName; 6] = [
     flow::DISPLAY_SHOP,
     flow::GET_STONE_OF_FIRE,
     actor::NPC_HYLIA_018_SHOP_CHILD.flow(),

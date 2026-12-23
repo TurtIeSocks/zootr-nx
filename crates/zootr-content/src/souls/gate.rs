@@ -13,7 +13,7 @@ use super::{SOULS, Soul};
 use crate::flows::{self, Bools, Rewrites};
 use crate::gamedata::got_flag;
 use crate::known::ours::name;
-use crate::known::{ItemName, Name, field, flow};
+use crate::known::{EntryName, FlowName, ItemName, Name, entry, field, flow};
 use crate::settings::NewGame;
 
 /// The souls `new_game` shuffles. A setting off leaves its bosses as vanilla
@@ -39,16 +39,16 @@ pub fn fields(new_game: &NewGame) -> Vec<String> {
 /// unlocks, walks Link in and plays his. Either room bars Link in behind
 /// the door, so without the soul the event does none of it: the door stays
 /// shut, and Ganondorf's key stays Link's.
-const DOORS: [(&ItemName, &Name, &Name); 2] = [
+const DOORS: [(&ItemName, &FlowName, &EntryName); 2] = [
     (
         name::SOUL_BARINADE,
         flow::GET_STONE_OF_WATER,
-        flow::STONE_OF_WATER_BOSS_APPEAR,
+        entry::STONE_OF_WATER_BOSS_APPEAR,
     ),
     (
         name::SOUL_GANON,
         flow::COMMON_DUNGEON_OPEN_SHUTTER_MOVE,
-        flow::UNLOCK_GANON_BOSS_ROOM_MOVE_TO0,
+        entry::UNLOCK_GANON_BOSS_ROOM_MOVE_TO0,
     ),
 ];
 

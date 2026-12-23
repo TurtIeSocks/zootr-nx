@@ -18,14 +18,14 @@ use super::{Rewrites, later, weird_egg};
 use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows;
-use crate::known::{Name, flow, scene};
+use crate::known::{FlowName, flow, scene};
 use crate::vocab::Item;
 
 use crate::settings::{Setting, Words};
 use crate::starting::Start;
 use crate::steps;
 
-pub(super) const FLOW: &Name = flow::GOTO_HYRULE_CASTLE;
+pub(super) const FLOW: &FlowName = flow::GOTO_HYRULE_CASTLE;
 /// The castle quest's step Malon's talk moves it to, which the hatch waits on.
 const HATCH_STEP: Step = GotoHyruleCastle::Step03;
 

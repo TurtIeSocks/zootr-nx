@@ -75,7 +75,7 @@ fn decides(flow: &Flowchart, marks: &BTreeSet<u16>, at: u16) -> bool {
 mod tests {
     use super::*;
     use crate::gifts::tests::skip_all;
-    use crate::known::{flow, scene};
+    use crate::known::{entry, scene};
 
     /// The windmill's check holding `item`, after `skips` and the gifts, with
     /// the songs shuffled or not.
@@ -157,7 +157,7 @@ mod tests {
             flows::render(&man)
                 .lines()
                 .filter(|l| {
-                    l.contains(&played) && l.contains(&**flow::EVENT_QUERY_IS_GAME_DATA_BOOL)
+                    l.contains(&played) && l.contains(entry::EVENT_QUERY_IS_GAME_DATA_BOOL.get())
                 })
                 .count()
         };

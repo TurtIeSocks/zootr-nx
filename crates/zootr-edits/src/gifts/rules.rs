@@ -39,7 +39,7 @@ impl<'a> Rules<'a> {
 /// The weeding and rock circle Kokiri pay until they're paid, however far
 /// the story is.
 pub(super) fn paid_late(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    let paid = |flow: &Name| {
+    let paid = |flow: &FlowName| {
         (GIFTS.iter().find(|g| g.flow == flow))
             .and_then(Gift::found)
             .with_context(|| format!("{flow} pays no Bool"))

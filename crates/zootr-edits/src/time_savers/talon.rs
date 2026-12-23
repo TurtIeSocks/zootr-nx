@@ -10,18 +10,18 @@ use ounce_romfs::Romfs;
 
 use super::valued;
 use crate::flows::{self, GAME_DATA, Rewrites};
-use crate::known::{ActorName, FlagName, Name, actor, flag, flow};
+use crate::known::{ActorName, EntryName, FlagName, actor, entry, flag, flow};
 
 const COUNT: &FlagName = flag::MINIGAME_FIND_OUT_CUCCO_COUNTER;
 /// The query branching on an Int by its value.
-const BRANCH: (&ActorName, &Name) = (
+const BRANCH: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
-    flow::EVENT_QUERY_GAME_DATA_INT_BRANCH,
+    entry::EVENT_QUERY_GAME_DATA_INT_BRANCH,
 );
 /// The adder of an Int.
-const ADD: (&ActorName, &Name) = (
+const ADD: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
-    flow::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
+    entry::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
 );
 
 /// The count's cases: no cucco counted yet, one, and two.

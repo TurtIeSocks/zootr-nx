@@ -85,7 +85,7 @@ mod tests {
     use super::super::tests::{FAKE, dealt, on, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::known::{ItemName, item};
+    use crate::known::{ItemName, entry, item};
     use crate::settings::Setting;
 
     /// The prizes, in the order the game gives them.
@@ -109,12 +109,12 @@ mod tests {
         bag: bool,
     ) -> Vec<Vec<String>> {
         let mut walk = Walk::new(flow);
-        let held = flow::EVENT_QUERY_IS_EXIST_IN_POUCH.get();
+        let held = entry::EVENT_QUERY_IS_EXIST_IN_POUCH.get();
         walk.answers.push((held, EventKind::answer(bag)));
         (0..wins)
             .map(|_| {
                 walk.ran.clear();
-                walk.run(flow::MINI_GAME_BOMBCHU_BOWLING_GET_PRISE);
+                walk.run(entry::MINI_GAME_BOMBCHU_BOWLING_GET_PRISE);
                 let mut given: Vec<(u16, &str)> = (items.iter())
                     .flat_map(|&i| walk.given(i).into_iter().map(move |at| (at, i)))
                     .collect();

@@ -11,7 +11,7 @@ mod offerings;
 mod pocket;
 mod table;
 
-use crate::known::{FlagName, ItemName, MapName, Name, actor, flow, item, scene};
+use crate::known::{FlagName, FlowName, ItemName, MapName, actor, flow, item, scene};
 use crate::settings::{At, DungeonRewards, Frogs, GerudoFortress, LinksPocket, Setting, Words};
 
 pub use call::Call;
@@ -25,7 +25,7 @@ pub use table::GIFTS;
 
 /// A check an NPC gives.
 pub struct Gift {
-    pub flow: &'static Name,
+    pub flow: &'static FlowName,
     /// Banc folder, for the spoiler.
     pub area: &'static MapName,
     pub giver: &'static str,
@@ -58,13 +58,13 @@ pub enum How {
     /// since the scene no longer plays.
     Later {
         call: &'static [Call],
-        caller: &'static Name,
+        caller: &'static FlowName,
         found: &'static FlagName,
     },
     /// No grant in the vanilla game: `trade_chain` adds one, of the dealt
     /// item, to the giver's flow and to each flow in `also`, where the same
     /// giver stands in another place.
-    Added { also: &'static [&'static Name] },
+    Added { also: &'static [&'static FlowName] },
     /// The Master Sword pedestal (`pedestal`): the first pull's grant, or
     /// the swap's or the opening's once the door is open.
     Pedestal,
@@ -127,7 +127,7 @@ pub enum Song {
 /// `cutscenes::DEKU_DEATH`, the rest by the rule in `cut`, which keeps
 /// Sheik's Bolero, Minuet and Serenade: the sweep still starts those through
 /// their callers.
-pub const SKIPPED_IN: [(&Name, &Name); 19] = [
+pub const SKIPPED_IN: [(&FlowName, &FlowName); 19] = [
     (scene::MELODY_GET_ZELDA, flow::DOOR_OF_TIME),
     (scene::KOKIRI_0155, flow::GOTO_HYRULE_CASTLE),
     (scene::KOKIRI_0130, ESCAPE),
@@ -150,7 +150,7 @@ pub const SKIPPED_IN: [(&Name, &Name); 19] = [
 ];
 
 /// The flow every dungeon's boss warp leaves through.
-const ESCAPE: &Name = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
+const ESCAPE: &FlowName = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
 
 /// Picks that deal another pick's gifts too, as (that pick, this one):
 /// Frogs' All Seven its two heart pieces, Dungeon Rewards' Bosses the same

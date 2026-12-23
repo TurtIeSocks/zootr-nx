@@ -106,6 +106,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::gifts;
+    use crate::known::entry;
     use crate::settings::{At, Beans, Frogs, Setting, Words};
 
     #[test]
@@ -234,7 +235,6 @@ mod tests {
     #[test]
     fn the_opening_sets_the_started_flag_before_its_autosave() {
         use crate::flows;
-        use crate::known::field;
         let Some(romfs) = dev_dump() else { return };
         let opening = flows::load(&romfs, crate::opening::OPENING);
         let opening = opening.unwrap().unwrap();
@@ -242,7 +242,7 @@ mod tests {
             ounce_formats::EventKind::Action { next, .. } => next.unwrap(),
             _ => unreachable!(),
         };
-        let talked = (actor::NPC_NAVI, field::EVENT_TRIGGER_SET_HAVE_TALKED);
+        let talked = (actor::NPC_NAVI, entry::EVENT_TRIGGER_SET_HAVE_TALKED);
         let talked = flows::only(&opening, talked).unwrap();
         // The camera's message, then the save.
         let save = flows::only(&opening, crate::opening::AUTOSAVE).unwrap();

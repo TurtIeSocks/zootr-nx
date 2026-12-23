@@ -3,12 +3,14 @@
 use super::call::{FAIRY, FISHING, GET, GET_QUIETLY, HAND_OVER, POUCH_GRANT, call, get, local};
 use super::givers::*;
 use super::{Call, Gift, How, Merchant, Payer, Song};
-use crate::known::{FlagName, ItemName, MapName, Name, actor, flag, flow, item, map, scene};
+use crate::known::{
+    FlagName, FlowName, ItemName, MapName, actor, entry, flag, flow, item, map, scene,
+};
 use crate::settings::{At, Beans, DungeonRewards, Frogs, LinksPocket, Setting};
 
 /// An NPC's gift the game marks `found` for.
 const fn npc(
-    flow: &'static Name,
+    flow: &'static FlowName,
     area: &'static MapName,
     giver: &'static str,
     item: &'static ItemName,
@@ -26,7 +28,7 @@ const fn npc(
 
 /// An NPC's gift the game marks with nothing of its own.
 const fn unmarked(
-    flow: &'static Name,
+    flow: &'static FlowName,
     area: &'static MapName,
     giver: &'static str,
     item: &'static ItemName,
@@ -73,7 +75,7 @@ const fn frogs(giver: &'static str, song: Song) -> Gift {
 
 /// A step of the adult trade chain, given for the item shown.
 const fn trade(
-    flow: &'static Name,
+    flow: &'static FlowName,
     area: &'static MapName,
     giver: &'static str,
     item: &'static ItemName,
@@ -88,7 +90,7 @@ const fn trade(
 /// A song, taught in a scene the gift cuts down to its grant, so there's
 /// no lesson.
 const fn song(
-    flow: &'static Name,
+    flow: &'static FlowName,
     area: &'static MapName,
     giver: &'static str,
     item: &'static ItemName,
@@ -106,7 +108,7 @@ const fn song(
 /// A boss's reward, granted in the scene after its blue warp. `found` is
 /// that scene's played flag.
 const fn reward(
-    flow: &'static Name,
+    flow: &'static FlowName,
     area: &'static MapName,
     giver: &'static str,
     item: &'static ItemName,
@@ -167,7 +169,7 @@ pub const GIFTS: [Gift; 98] = [
         map::LOST_WOOD,
         "Lost Woods target",
         item::BULLET_BAG_MEDIUM,
-        &[get(flow::GET_IN_EVENT_NOT_LOOKAT_OBJECT_TURN_OFF)],
+        &[get(entry::GET_IN_EVENT_NOT_LOOKAT_OBJECT_TURN_OFF)],
         flag::LOST_WOOD_HIT_TARGET_OF_DEKU_SCRUB_FIRST_CLEAR,
     ),
     npc(
@@ -175,7 +177,7 @@ pub const GIFTS: [Gift; 98] = [
         map::LOST_WOOD,
         "Deku Theater: Skull Mask",
         item::STICK_BAG_MEDIUM,
-        &[get(flow::GET_IN_EVENT_NOT_TURN)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN)],
         flag::LOST_WOOD_SCRUB_FOREST_STAGE_SKULL_MASK_EVENT_LAUNCHED,
     ),
     npc(
@@ -183,7 +185,7 @@ pub const GIFTS: [Gift; 98] = [
         map::LOST_WOOD,
         "Deku Theater: Mask of Truth",
         item::NUT_BAG_MEDIUM,
-        &[get(flow::GET_IN_EVENT_NOT_TURN)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN)],
         flag::LOST_WOOD_SCRUB_FOREST_STAGE_TRUE_MASK_EVENT_LAUNCHED,
     ),
     frogs_heart(
@@ -193,7 +195,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     frogs_heart(
         "Frogs' Ocarina Game",
-        &[local(flow::MUSHI_TORI_GAME)],
+        &[local(entry::MUSHI_TORI_GAME)],
         flag::MINI_GAME_FROG_TENORS_INSECT_REPELLENT,
     ),
     npc(
@@ -209,7 +211,7 @@ pub const GIFTS: [Gift; 98] = [
         map::MARKET,
         "Poe collector",
         item::BOTTLE,
-        &[get(flow::GET_IN_EVENT_POESHOP)],
+        &[get(entry::GET_IN_EVENT_POESHOP)],
     ),
     // The Gold Rupee is paid by its own call, so each gift renames only the
     // call naming its item. Every sale adds 100 points and the game places
@@ -220,7 +222,7 @@ pub const GIFTS: [Gift; 98] = [
         map::MARKET,
         "Poe collector: 1000 points",
         item::OBJ_RUPEE_GOLD,
-        &[get(flow::GET_IN_EVENT_POESHOP)],
+        &[get(entry::GET_IN_EVENT_POESHOP)],
     ),
     // A Kokiri kid pays a Blue Rupee once Link has broken the ring of
     // rocks around him, then sets his paid Bool.
@@ -229,7 +231,7 @@ pub const GIFTS: [Gift; 98] = [
         map::KOKIRI_FOREST,
         "Kokiri rock clearing",
         item::OBJ_RUPEE_BLUE,
-        &[get(flow::GET_IN_EVENT_NOT_TURN)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN)],
         flag::KOKIRI_FOREST_NPC_KOKIRI_008_CHILD_ALREADY_PAID,
     ),
     // Another pays a Blue Rupee for clearing the grass in his yard, on
@@ -239,7 +241,7 @@ pub const GIFTS: [Gift; 98] = [
         map::KOKIRI_FOREST,
         "Kokiri yard weeding",
         item::OBJ_RUPEE_BLUE,
-        &[get(flow::GET_IN_EVENT_NOT_TURN)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN)],
         flag::HAVE_TALKED_SPECIAL_NPC_KOKIRI_005_CHILD_TALK_EVENT35,
     ),
     // The running man pays a Purple Rupee for Link's first win, then sets
@@ -251,7 +253,7 @@ pub const GIFTS: [Gift; 98] = [
         giver: "Running man's race",
         item: item::OBJ_RUPEE_PURPLE,
         how: How::Calls {
-            call: &[get(flow::GET_IN_EVENT_NOT_TURN_FOR_POS_CAMERA)],
+            call: &[get(entry::GET_IN_EVENT_NOT_TURN_FOR_POS_CAMERA)],
             found: Some(
                 flag::HAVE_TALKED_SPECIAL_NPC_HYLIA_RUNNING_MAN_ADULT_RUNNING_RACE_CLEAR_EVENT32,
             ),
@@ -313,7 +315,7 @@ pub const GIFTS: [Gift; 98] = [
         map::DEATH_MOUNTAIN_TRAIL,
         "Great Fairy of Din",
         item::DIN_FIRE,
-        &[get(flow::GET_IN_EVENT_GREAT_FAIRY_DIN)],
+        &[get(entry::GET_IN_EVENT_GREAT_FAIRY_DIN)],
         flag::HAVE_PLAYED_EVENT_DM_FAIRY_FOUNTAIN_DIN,
     ),
     npc(
@@ -329,7 +331,7 @@ pub const GIFTS: [Gift; 98] = [
         map::DEATH_MOUNTAIN_CRATER,
         "Great Fairy of Wisdom",
         item::FAIRY_BLESS_MP_DOUBLE,
-        &[get(flow::GET_IN_EVENT_GREAT_FAIRY_WISDOM)],
+        &[get(entry::GET_IN_EVENT_GREAT_FAIRY_WISDOM)],
         flag::HAVE_PLAYED_EVENT_DM_FAIRY_FOUNTAIN_WISDOM,
     ),
     npc(
@@ -345,7 +347,7 @@ pub const GIFTS: [Gift; 98] = [
         map::GANON_CASTLE,
         "Great Fairy of Courage",
         item::FAIRY_BLESS_DEFENSE_DOUBLE,
-        &[get(flow::GET_IN_EVENT_GREAT_FAIRY_COURGE)],
+        &[get(entry::GET_IN_EVENT_GREAT_FAIRY_COURGE)],
         flag::HAVE_PLAYED_EVENT_DM_FAIRY_FOUNTAIN_COURAGE,
     ),
     // His dance scene loads only the bracelet's own model, so a get swapped
@@ -359,7 +361,7 @@ pub const GIFTS: [Gift; 98] = [
         giver: "Darunia",
         item: item::GAUNTLET_GORON,
         how: How::Later {
-            call: &[get(flow::GET_IN_EVENT_GORON)],
+            call: &[get(entry::GET_IN_EVENT_GORON)],
             caller: flow::GET_STONE_OF_FIRE,
             found: flag::HAVE_PLAYED_EVENT_DM_GORON_0030,
         },
@@ -372,7 +374,7 @@ pub const GIFTS: [Gift; 98] = [
         map::GORON_CITY,
         "Link the Goron",
         item::OBJ_ARMOR_GORON,
-        &[get(flow::GET_IN_EVENT_NOT_TURN)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN)],
         flag::SAGE_OF_FIRE_STEP02_DARUNIA_JR_FIRST_TALKED,
     ),
     // The Kokiri shopkeeper's Deku Shield, given once whatever the seed
@@ -390,7 +392,7 @@ pub const GIFTS: [Gift; 98] = [
         map::ZORA_DOMAIN,
         "King Zora",
         item::OBJ_ARMOR_ZORA,
-        &[get(flow::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
     ),
     // The rolling Goron as a child. He picks the bag by the one Link
     // holds, so a moved gift first goes straight to its call.
@@ -472,7 +474,7 @@ pub const GIFTS: [Gift; 98] = [
         map::KAKARIKO_VILLAGE,
         "House of Skulltula: 10",
         item::WALLET_MEDIUM,
-        &[local(flow::TAKEN_REWARD_COMMON_EVENT)],
+        &[local(entry::TAKEN_REWARD_COMMON_EVENT)],
         flag::KAKARIKO_VILLAGE_GATHERING_TOKEN_GOLD_GET_REWARD10,
     ),
     npc(
@@ -480,7 +482,7 @@ pub const GIFTS: [Gift; 98] = [
         map::KAKARIKO_VILLAGE,
         "House of Skulltula: 20",
         item::AGONY_STONE,
-        &[local(flow::TAKEN_REWARD_COMMON_EVENT)],
+        &[local(entry::TAKEN_REWARD_COMMON_EVENT)],
         flag::KAKARIKO_VILLAGE_GATHERING_TOKEN_GOLD_GET_REWARD20,
     ),
     npc(
@@ -488,7 +490,7 @@ pub const GIFTS: [Gift; 98] = [
         map::KAKARIKO_VILLAGE,
         "House of Skulltula: 30",
         item::WALLET_LARGE,
-        &[local(flow::TAKEN_REWARD_COMMON_EVENT)],
+        &[local(entry::TAKEN_REWARD_COMMON_EVENT)],
         flag::KAKARIKO_VILLAGE_GATHERING_TOKEN_GOLD_GET_REWARD30,
     ),
     npc(
@@ -496,7 +498,7 @@ pub const GIFTS: [Gift; 98] = [
         map::KAKARIKO_VILLAGE,
         "House of Skulltula: 40",
         item::BOMBCHU_BUNDLE_LARGE,
-        &[local(flow::TAKEN_REWARD_COMMON_EVENT)],
+        &[local(entry::TAKEN_REWARD_COMMON_EVENT)],
         flag::KAKARIKO_VILLAGE_GATHERING_TOKEN_GOLD_GET_REWARD40,
     ),
     npc(
@@ -504,7 +506,7 @@ pub const GIFTS: [Gift; 98] = [
         map::KAKARIKO_VILLAGE,
         "House of Skulltula: 50",
         HEART,
-        &[local(flow::TAKEN_REWARD_COMMON_EVENT)],
+        &[local(entry::TAKEN_REWARD_COMMON_EVENT)],
         flag::KAKARIKO_VILLAGE_GATHERING_TOKEN_GOLD_GET_REWARD50,
     ),
     npc(
@@ -512,7 +514,7 @@ pub const GIFTS: [Gift; 98] = [
         map::KAKARIKO_VILLAGE,
         "House of Skulltula: 100",
         item::OBJ_RUPEE_GOLD,
-        &[local(flow::TAKEN_REWARD_COMMON_EVENT_200_RUPEE)],
+        &[local(entry::TAKEN_REWARD_COMMON_EVENT_200_RUPEE)],
         flag::GATHERING_TOKEN_GOLD_FATHER_BACKTO_HUMAN,
     ),
     // The letter is shown in the last cue of her courtyard scene, which a
@@ -524,7 +526,7 @@ pub const GIFTS: [Gift; 98] = [
         giver: "Zelda's letter",
         item: item::ZELDA_LETTER,
         how: How::Later {
-            call: &[get(flow::GET_IN_EVENT_ZELDALETTER)],
+            call: &[get(entry::GET_IN_EVENT_ZELDALETTER)],
             caller: flow::GOTO_HYRULE_CASTLE,
             found: SCENE_PLAYED,
         },
@@ -535,7 +537,7 @@ pub const GIFTS: [Gift; 98] = [
         map::HYRULE_CASTLE,
         "Weird Egg",
         item::WEIRD_EGG,
-        &[get(flow::GET_IN_EVENT_NOT_TURN)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN)],
     ),
     npc(
         scene::TIME_TEMPLE_0130,
@@ -550,7 +552,7 @@ pub const GIFTS: [Gift; 98] = [
         map::GERUDO_FORTRESS,
         "Gerudo membership card",
         item::TOKEN_GERUDO,
-        &[get(flow::GET_IN_EVENT_NOT_LOOKAT_OBJECT_TURN_OFF)],
+        &[get(entry::GET_IN_EVENT_NOT_LOOKAT_OBJECT_TURN_OFF)],
         SCENE_PLAYED,
     ),
     // The dug-up piece is only for show: the flow deletes it and grants
@@ -560,7 +562,7 @@ pub const GIFTS: [Gift; 98] = [
         map::GRAVEYARD,
         "Dampe's dig",
         HEART,
-        &[get(flow::GET_IN_EVENT_NOT_TURN_NOT_NPC_DAMPE)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN_NOT_NPC_DAMPE)],
         flag::GRAVE_YARD_DIGGING_HOLE_TOUR_DROP_HEART_PIECE,
     ),
     npc(
@@ -584,7 +586,7 @@ pub const GIFTS: [Gift; 98] = [
         map::GERUDO_FORTRESS,
         "Horseback archery",
         HEART,
-        &[get(flow::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
         flag::MINI_GAME_HORSEBACK_ARCHERY_GOTA_HEART,
     ),
     npc(
@@ -592,7 +594,7 @@ pub const GIFTS: [Gift; 98] = [
         map::GERUDO_FORTRESS,
         "Horseback archery: quiver",
         item::QUIVER_MEDIUM,
-        &[get(flow::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
         flag::MINI_GAME_HORSE_BACK_ARCHERY_GET_QUIVER,
     ),
     npc(
@@ -656,7 +658,7 @@ pub const GIFTS: [Gift; 98] = [
         map::LOST_WOOD,
         "Fado: Odd Powder",
         item::POACHER_SAW,
-        &[get(flow::GET_IN_EVENT_NOT_TURN_FADO)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN_FADO)],
     ),
     trade(
         actor::NPC_HYLIA_012_ADULT.flow(),
@@ -670,14 +672,14 @@ pub const GIFTS: [Gift; 98] = [
         map::DEATH_MOUNTAIN_TRAIL,
         "Biggoron: Broken Sword",
         item::PRESCRIPTION,
-        &[get(flow::GET_IN_EVENT_NOT_TURN_FOR_POS_CAMERA_BIG_GORON)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN_FOR_POS_CAMERA_BIG_GORON)],
     ),
     trade(
         actor::NPC_ZORA_KING_ZORA_ADULT.flow(),
         map::ZORA_DOMAIN,
         "King Zora: Prescription",
         item::EYEBALL_FROG,
-        &[get(flow::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
+        &[get(entry::GET_IN_EVENT_NOT_TURN_POS_CAMERA)],
     ),
     trade(
         actor::NPC_HYLIA_045_ADULT.flow(),
@@ -691,14 +693,14 @@ pub const GIFTS: [Gift; 98] = [
         map::DEATH_MOUNTAIN_TRAIL,
         "Biggoron: Eye Drops",
         item::CLAIM_CHECK,
-        &[get(flow::GET_IN_EVENT_NOT_LOOKAT_OBJECT_TURN_OFF)],
+        &[get(entry::GET_IN_EVENT_NOT_LOOKAT_OBJECT_TURN_OFF)],
     ),
     unmarked(
         BIGGORON.flow(),
         map::DEATH_MOUNTAIN_TRAIL,
         "Biggoron",
         item::SWORD_BIGGORON,
-        &[get(flow::GET_IN_EVENT_ITEM_SWORD_BIGGORON)],
+        &[get(entry::GET_IN_EVENT_ITEM_SWORD_BIGGORON)],
     ),
     Gift {
         flow: MEDIGORON.flow(),
@@ -720,7 +722,7 @@ pub const GIFTS: [Gift; 98] = [
         giver: "Bean seller",
         item: item::MAGIC_BEAN,
         how: How::Sale {
-            call: &[call(flow::SIMPLE_SHOP, flow::SIMPLE_SHOP_ROOT_3_CHOICES)],
+            call: &[call(flow::SIMPLE_SHOP, entry::SIMPLE_SHOP_ROOT_3_CHOICES)],
             sold: item::MAGIC_BEAN,
             price: 10,
             found: None,

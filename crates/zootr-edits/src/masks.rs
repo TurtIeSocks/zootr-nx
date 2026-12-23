@@ -15,7 +15,7 @@ use ounce_romfs::Romfs;
 use crate::checks::{GYAML, actors_mut, str_field, take_out};
 use crate::flows::Rewrites;
 use crate::flows::{self, param};
-use crate::known::{ItemName, actor, field, flow, item};
+use crate::known::{ItemName, actor, entry, field, flow, item};
 use crate::menu_slots::keeps_masks;
 use crate::settings::{NewGame, Setting};
 
@@ -48,12 +48,12 @@ pub fn write(romfs: &Romfs, new_game: &NewGame, rewrites: &mut Rewrites) -> Resu
 /// A borrow and a sale that leave Link's masks with him.
 fn keep(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, flow::DISPLAY_SHOP, |shop| {
-        skip_action(shop, flow::EVENT_TRIGGER_REMOVE_OWNED_MASK)?;
+        skip_action(shop, entry::EVENT_TRIGGER_REMOVE_OWNED_MASK)?;
         skip_exchange(shop)
     })?;
     flows::edit(romfs, rewrites, flow::NPC_COMMON, |common| {
         let takes = (flows::reachable_from(common, sell_start(common)?).into_iter())
-            .filter(|&e| is_action(common, e, flow::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT));
+            .filter(|&e| is_action(common, e, entry::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT));
         let takes: Vec<_> = takes.collect();
         ensure!(takes.len() == 1, "SellMask takes {} times", takes.len());
         flows::step_over(common, takes[0])
@@ -62,7 +62,7 @@ fn keep(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 /// Where a buyer's SellMask starts.
 fn sell_start(common: &Flowchart) -> Result<Option<u16>> {
-    common.start(flow::SELL_MASK).map(Some)
+    common.start(entry::SELL_MASK).map(Some)
 }
 
 /// Every mask on the shop's shelf starts so. A "Sold Out" board stands
@@ -212,7 +212,7 @@ mod tests {
             ..NewGame::default()
         };
         let (shop, _) = read(&randomizer).unwrap();
-        assert!(!runs(&shop, flow::EVENT_TRIGGER_REMOVE_OWNED_MASK));
+        assert!(!runs(&shop, entry::EVENT_TRIGGER_REMOVE_OWNED_MASK));
 
         // A starting mask stays his while the shop lends the rest.
         let new_game = NewGame {
@@ -220,7 +220,7 @@ mod tests {
             ..NewGame::default()
         };
         let (shop, _) = read(&new_game).unwrap();
-        assert!(!runs(&shop, flow::EVENT_TRIGGER_REMOVE_OWNED_MASK));
+        assert!(!runs(&shop, entry::EVENT_TRIGGER_REMOVE_OWNED_MASK));
     }
 
     #[test]
@@ -267,7 +267,7 @@ mod tests {
         let Some((shop, _)) = kept() else {
             return;
         };
-        assert!(!runs(&shop, flow::EVENT_TRIGGER_REMOVE_OWNED_MASK));
+        assert!(!runs(&shop, entry::EVENT_TRIGGER_REMOVE_OWNED_MASK));
         let asked = exchange_asks(&shop);
         assert_eq!(asked.len(), 2);
         assert!(asked.into_iter().all(|e| shop.links_to(e).is_empty()));
@@ -279,7 +279,7 @@ mod tests {
             return;
         };
         let reached = flows::reachable_from(&common, sell_start(&common).unwrap());
-        let add = flow::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT;
+        let add = entry::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT;
         assert!(!reached.iter().any(|&e| is_action(&common, e, add)));
         assert!(!reached.is_empty());
     }
@@ -289,7 +289,7 @@ mod tests {
         let Some((shop, _)) = kept() else {
             return;
         };
-        let lends = |e: u16| is_action(&shop, e, flow::EVENT_TRIGGER_BORROW_MASK_AT_SHOP);
+        let lends = |e: u16| is_action(&shop, e, entry::EVENT_TRIGGER_BORROW_MASK_AT_SHOP);
         assert!(shop.entry_points.iter().any(|e| e.main.is_some_and(lends)));
     }
 }

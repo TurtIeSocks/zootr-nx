@@ -2,12 +2,12 @@
 
 use std::fmt;
 
-use crate::known::{Name, flow, scene};
+use crate::known::{EntryName, FlowName, entry, flow, scene};
 
 /// A call into an event flow, `Flowchart::Entry`, or `::Entry` for one in the
 /// same flow.
 #[derive(Clone, Copy)]
-pub struct Call(pub Option<&'static Name>, pub &'static Name);
+pub struct Call(pub Option<&'static FlowName>, pub &'static EntryName);
 
 impl fmt::Display for Call {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -24,37 +24,37 @@ pub fn said(calls: &[Call]) -> String {
     said.join("|")
 }
 
-pub const fn call(flow: &'static Name, entry: &'static Name) -> Call {
+pub const fn call(flow: &'static FlowName, entry: &'static EntryName) -> Call {
     Call(Some(flow), entry)
 }
 
-pub const fn local(entry: &'static Name) -> Call {
+pub const fn local(entry: &'static EntryName) -> Call {
     Call(None, entry)
 }
 
 /// A call into the getting flow.
-pub const fn get(entry: &'static Name) -> Call {
+pub const fn get(entry: &'static EntryName) -> Call {
     call(scene::SY_GET_IN_EVENT, entry)
 }
 
 /// The getting sub-flows every NPC gift goes through.
-pub const GET: Call = get(flow::GET_IN_EVENT);
+pub const GET: Call = get(entry::GET_IN_EVENT);
 
-pub const GET_QUIETLY: Call = get(flow::GET_IN_EVENT_NOT_TURN_NOT_NPC);
+pub const GET_QUIETLY: Call = get(entry::GET_IN_EVENT_NOT_TURN_NOT_NPC);
 
 pub const HAND_OVER: Call = call(
     flow::NPC_COMMON,
-    flow::NPC_COMMON_HAND_OVER_NPC_TO_PLAYER_NO_DISPLAY,
+    entry::NPC_COMMON_HAND_OVER_NPC_TO_PLAYER_NO_DISPLAY,
 );
 
 /// The fishing pond's two prize paths, a plain win and a new record.
-pub const FISHING: [Call; 2] = [HAND_OVER, get(flow::GET_IN_EVENT_NOT_TURN)];
+pub const FISHING: [Call; 2] = [HAND_OVER, get(entry::GET_IN_EVENT_NOT_TURN)];
 
 /// How three Great Fairies hand over their gift.
-pub const FAIRY: Call = get(flow::GET_IN_EVENT_DEMO_NOT_LOOKAT_OBJECT_ENTRY);
+pub const FAIRY: Call = get(entry::GET_IN_EVENT_DEMO_NOT_LOOKAT_OBJECT_ENTRY);
 
 /// The plain grant with a get window, by item name.
 pub const POUCH_GRANT: Call = call(
     flow::GET_POUCH_CONTENT,
-    flow::GET_POUCH_CONTENT_BY_ACTOR_NAME,
+    entry::GET_POUCH_CONTENT_BY_ACTOR_NAME,
 );

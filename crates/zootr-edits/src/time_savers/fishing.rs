@@ -29,7 +29,7 @@ mod tests {
     use super::super::tests::{FAKE, dealt, on, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::known::item;
+    use crate::known::{entry, item};
     use crate::settings::Setting;
 
     /// What the owner gives for a kept fish weighing 1, of `items`, to a
@@ -38,9 +38,9 @@ mod tests {
         let mut walk = Walk::new(flow);
         walk.ints
             .insert(flag::MINI_GAME_FISHING_KEEP_FISH_SIZE.get().into(), 1);
-        let age = flow::EVENT_QUERY_PLAYER_IS_CHILD.get();
+        let age = entry::EVENT_QUERY_PLAYER_IS_CHILD.get();
         walk.answers.push((age, if child { 0 } else { 1 }));
-        walk.run(flow::GIVE_REWARD);
+        walk.run(entry::GIVE_REWARD);
         let given = items.iter().filter(|i| !walk.given(i).is_empty());
         given.map(|i| (*i).to_owned()).collect()
     }

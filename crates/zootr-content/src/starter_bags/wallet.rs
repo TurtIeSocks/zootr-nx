@@ -20,7 +20,7 @@ use crate::copies::{self, Shows};
 use crate::flows::{self, Rewrites};
 use crate::game::POUCH_TABLE;
 use crate::gamedata;
-use crate::known::{ItemName, field, flag, flow, item, ours};
+use crate::known::{ItemName, entry, field, flag, item, ours};
 use crate::made::Made;
 use crate::opening;
 use crate::settings::Setting;
@@ -55,10 +55,10 @@ fn stock_entry() -> String {
 /// is given the Kokiri Wallet before the opening, and with Full Wallets
 /// the hook fills its 200 then (live, 2026-12-09).
 fn opening_writes(rupees: i32) -> [opening::Write; 3] {
-    let int = flow::EVENT_TRIGGER_SET_GAME_DATA_INT.get();
+    let int = entry::EVENT_TRIGGER_SET_GAME_DATA_INT.get();
     [
         (
-            flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64.get(),
+            entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64.get(),
             slot_entry(),
             opening::NO_LIST,
             flows::string(""),
@@ -240,7 +240,7 @@ mod tests {
                 .find(|(_, name, ..)| name == flag::PLAYER_STATUS_CURRENT_RUPEE.get());
             at.map(|(action, .., value)| (*action, value.clone()))
         };
-        let int = flow::EVENT_TRIGGER_SET_GAME_DATA_INT.get();
+        let int = entry::EVENT_TRIGGER_SET_GAME_DATA_INT.get();
         assert_eq!(rupees(0), Some((int, Value::Int(vec![0]))));
         assert_eq!(rupees(500), Some((int, Value::Int(vec![500]))));
     }

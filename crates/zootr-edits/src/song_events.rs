@@ -17,7 +17,7 @@ use crate::flows;
 use crate::known::{Name, field};
 
 pub(crate) const REPLACE: &Name = field::REPLACE_EVENT_PARAM;
-pub(crate) const EVENT_NAME: &Name = crate::known::flow::EVENT_NAME;
+pub(crate) const EVENT_NAME: &Name = crate::known::field::EVENT_NAME;
 
 pub(crate) use crate::actors::{event_of, runs, target};
 
@@ -62,7 +62,7 @@ pub(crate) fn clone(
         .to_string();
     let event = renamed_event(&old, template_event, event)?;
     // A song spot runs the row its second field names: both name the clone's.
-    let second = &**crate::known::flow::EVENT_NAME_FOR_REPLACE_EVENT;
+    let second = &**crate::known::field::EVENT_NAME_FOR_REPLACE_EVENT;
     if replace.contains_key(second) {
         replace.insert(second.into(), Byml::String(event.clone().into()));
     }

@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 use crate::actors::Tables;
 use crate::copies::TEXT_PARTS;
 use crate::flows::{self, Rewrites, param, params_mut, params_of, string};
-use crate::known::{ItemName, Name, actor, field, flow, item};
+use crate::known::{FlowName, ItemName, actor, field, flow, item};
 use crate::packs::{AMMO, Ammo, Packs};
 use crate::rsdb;
 use crate::text::{Copies, CopyLine, Count, Says};
@@ -83,7 +83,7 @@ pub fn captions(packs: &Packs) -> Copies<'static> {
 }
 
 /// The flows that sell the bomb scrub's five.
-const SCRUBS: [&Name; 3] = [
+const SCRUBS: [&FlowName; 3] = [
     flow::ENEMY_SCRUB_BUSINESS_COMMON,
     flow::ENEMY_SCRUB_BUSINESS_DREAM,
     actor::ENEMY_SCRUB_BUSINESS_SEED.flow(),

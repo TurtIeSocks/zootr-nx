@@ -17,7 +17,9 @@ use crate::flows::{
     self, ACTOR, GAME_DATA, IN_POUCH, IS_BOOL, Model, Rewrites, SET_BOOL, param, running, set,
     string,
 };
-use crate::known::{ActorName, FlagName, ItemName, Name, actor, field, flag, flow, item};
+use crate::known::{
+    ActorName, EntryName, FlagName, FlowName, ItemName, Name, actor, entry, field, flag, flow, item,
+};
 
 pub use crate::holders::gifts::{HEART_CHEST, HOOKSHOT_CHEST};
 
@@ -31,14 +33,15 @@ pub const REPEAT_CHESTS: [Placement; 2] = [
 pub const FIRST: &str = "Randomizer_DampeRace_First";
 pub const SECOND: &str = "Randomizer_DampeRace_Second";
 
-const FLOW: &Name = flow::MINI_GAME_DAMPE_RACE;
-const SET_ENUM: (&ActorName, &Name) = (
+const FLOW: &FlowName = flow::MINI_GAME_DAMPE_RACE;
+const SET_ENUM: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
-    flow::EVENT_TRIGGER_SET_GAME_DATA_ENUM,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_ENUM,
 );
 /// What the race asks for the Hookshot: in the pouch, and whether it was
 /// ever got. Each says "yes" with case 0, as the Bool that stands in does.
-const EVER_GOT: (&ActorName, &Name) = (actor::GAME_DATA_ACTOR, flow::EVENT_QUERY_CHECK_IS_GET);
+const EVER_GOT: (&ActorName, &EntryName) =
+    (actor::GAME_DATA_ACTOR, entry::EVENT_QUERY_CHECK_IS_GET);
 const GOT: &Name = field::ACTOR_NAME;
 const HOOKSHOT: &ItemName = item::HOOKSHOT;
 /// The Bool the game sets when Link takes the second prize.

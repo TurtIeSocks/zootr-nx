@@ -13,7 +13,7 @@ use crate::flows::{
 };
 use crate::game::dev_dump;
 use crate::known::field::VALUE;
-use crate::known::{ItemName, Name, field, flag, item, map};
+use crate::known::{ItemName, field, flag, item, map};
 use crate::prices::{Asking, Prices, Pricing};
 use crate::settings::Scrubs;
 
@@ -152,7 +152,7 @@ fn entry_of<'a>(flow: &'a Flowchart, name: &str) -> &'a EntryPoint {
 }
 
 /// A pair of names as text, to read against what the flow runs.
-fn texts<'a>(what: (&'a ActorName, &'a Name)) -> (&'a str, &'a str) {
+fn texts<'a>(what: (&'a ActorName, &'a EntryName)) -> (&'a str, &'a str) {
     (what.0.get(), what.1.get())
 }
 
@@ -415,7 +415,7 @@ fn an_edited_spot_with_an_attack_entry_takes_it_over_too() {
     needs_names!();
     let dm = SCRUBS
         .iter()
-        .position(|s| s.talk == flow::ENEMY_SCRUB_BUSINESS_HEART_02)
+        .position(|s| s.talk == flow::ENEMY_SCRUB_BUSINESS_HEART_02.entry())
         .unwrap();
     for item in [MEDAL, item::HAMMER] {
         let fields = fields(&drops(&[(dm, item)]), ALL);

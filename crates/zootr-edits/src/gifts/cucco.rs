@@ -82,8 +82,8 @@ mod tests {
     use super::*;
     use crate::flows::{self, param};
     use crate::holders::gifts::Call;
-    use crate::known::field;
     use crate::known::{ItemName, flow, item};
+    use crate::known::{entry, field};
 
     const HEART: &ItemName = item::OBJ_HEART_PIECE;
 
@@ -136,10 +136,10 @@ mod tests {
         assert_eq!(named(&flow, CALL), [HEART.get()], "the first win");
         // The sale's fill and the replays' hand-over into a bottle.
         let fills = [
-            get(flow::GET_IN_EVENT_IN_BOTTLE),
+            get(entry::GET_IN_EVENT_IN_BOTTLE),
             super::super::call(
                 flow::NPC_COMMON,
-                flow::NPC_COMMON_HAND_OVER_NPC_TO_PLAYER_EMPTY_BOTTLE,
+                entry::NPC_COMMON_HAND_OVER_NPC_TO_PLAYER_EMPTY_BOTTLE,
             ),
         ];
         assert_eq!(calls_to(&flow, &fills).len(), 2);

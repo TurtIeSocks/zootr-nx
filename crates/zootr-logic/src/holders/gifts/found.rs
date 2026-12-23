@@ -4,7 +4,7 @@
 use super::givers::*;
 use super::{Gift, How};
 use crate::flags::played_flag;
-use crate::known::{FlagName, Name, actor, flow};
+use crate::known::{FlagName, FlowName, actor, flow};
 use crate::settings::{At, Beans, Setting};
 
 impl Gift {
@@ -51,7 +51,7 @@ impl Gift {
 
 /// The Bools the gifts' edits add, each set once its gift is given: the
 /// gift's flow, the setting that adds it, the Bool.
-pub const OWN: [(&Name, At, &str); 7] = [
+pub const OWN: [(&FlowName, At, &str); 7] = [
     (MEDIGORON.flow(), At::On(Setting::Merchants), MEDIGORON_SOLD),
     (
         CARPET_MERCHANT.flow(),

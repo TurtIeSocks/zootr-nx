@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use super::givers::{CARD_SCENE, IMPA, MALON, RAURU, ZELDA};
 use super::{GIFTS, Gift, How};
 use crate::holders::carpenters;
-use crate::known::Name;
+use crate::known::FlowName;
 use crate::settings::{Setting, Words, past_rauru};
 
 /// The checks a new game with `on` gives in its opening.
@@ -25,7 +25,7 @@ pub fn pocket(on: &Words) -> BTreeSet<u64> {
 /// The checks a new game with `on` pins to their own item, by hash: the
 /// story items its settings start Link with, so the pool holds no second.
 pub fn pinned(on: &Words) -> Vec<(u64, &'static str)> {
-    let pin = |flow: &Name, setting: Setting| {
+    let pin = |flow: &FlowName, setting: Setting| {
         let gift = GIFTS.iter().find(|g| g.flow == flow)?;
         on.has(setting).then(|| (gift.hash(), gift.item.get()))
     };
@@ -55,7 +55,7 @@ impl Gift {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::item;
+    use crate::known::{FlowName, item};
     use crate::settings::{At, DoorOfTime, DungeonRewards, GerudoFortress, LinksPocket};
     use oot_api::Check;
 
@@ -87,7 +87,7 @@ mod tests {
         );
     }
 
-    fn hash_of(flow: &Name) -> u64 {
+    fn hash_of(flow: &FlowName) -> u64 {
         GIFTS.iter().find(|g| g.flow == flow).unwrap().hash()
     }
 

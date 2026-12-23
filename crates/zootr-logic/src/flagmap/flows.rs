@@ -12,7 +12,7 @@ use super::{Graph, Kind, Link, quests};
 use crate::events::{FOLLOW, Flows};
 use crate::flags::played_flag;
 use crate::gamedata::GameData;
-use crate::known::{field, flow};
+use crate::known::{entry, field};
 use crate::{flows, rsdb};
 
 /// Actions that change the value they name. Every other action or query
@@ -108,7 +108,7 @@ fn sung(chart: &Flowchart, start: Option<u16>) -> BTreeMap<u16, &'static str> {
                 cases,
                 ..
             } if chart.actor_of(*actor).queries[*query as usize]
-                == **flow::EVENT_QUERY_IS_RECOMMENDED_MELODY =>
+                == **entry::EVENT_QUERY_IS_RECOMMENDED_MELODY =>
             {
                 todo.extend(cases.iter().filter(|c| c.0 != 0).map(|c| c.1));
             }
@@ -212,8 +212,8 @@ fn step(
         } => {
             let query = &chart.actor_of(*actor).queries[*query as usize];
             let mut names = named(params, args);
-            if query == flow::EVENT_QUERY_HAVE_PLAYED_EVENT
-                && let Some(event) = flows::param(params, flow::EVENT_NAME)
+            if query == entry::EVENT_QUERY_HAVE_PLAYED_EVENT
+                && let Some(event) = flows::param(params, field::EVENT_NAME)
             {
                 names.push(played_flag(event));
             }
@@ -343,7 +343,7 @@ mod tests {
 
     use super::super::Graph;
     use super::{named, played_flag};
-    use crate::known::{field, flag, flow, map, scene};
+    use crate::known::{entry, field, flag, flow, map, scene};
 
     #[test]
     fn the_door_of_times_draw_reads_the_first_pulls_played_flag_and_the_scene_sets_it() {
@@ -354,11 +354,11 @@ mod tests {
         let played = g.find(&played).unwrap();
         let draw = format!(
             "event:{}/{}",
-            &**flow::DOOR_OF_TIME,
-            &**field::DOOR_OF_TIME_DRAW
+            flow::DOOR_OF_TIME,
+            entry::DOOR_OF_TIME_DRAW.get()
         );
         assert!(g.readers(played).edges.iter().any(|l| l.to.id == draw));
-        let pull = format!("event:{}", &**scene::TIME_TEMPLE_0040);
+        let pull = format!("event:{}", scene::TIME_TEMPLE_0040);
         assert!(g.writers(played).edges.iter().any(|l| l.from.id == pull));
         assert!(!g.trace(g.find(&draw).unwrap(), played).paths.is_empty());
     }
@@ -371,13 +371,13 @@ mod tests {
         let opened = g.find(flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED).unwrap();
         let open = format!(
             "event:{}/{}",
-            &**flow::DOOR_OF_TIME,
-            &**field::DOOR_OF_TIME_OPEN_DOOR
+            flow::DOOR_OF_TIME,
+            entry::DOOR_OF_TIME_OPEN_DOOR.get()
         );
         let writers = g.writers(opened);
         let line = writers.edges.iter().find(|l| l.from.id == open).unwrap();
         assert!(line.label.ends_with("= true"), "{}", line.label);
-        assert_eq!(line.file, &**flow::DOOR_OF_TIME);
+        assert_eq!(line.file, flow::DOOR_OF_TIME.get());
         let cited = g.source(line.id).unwrap();
         assert!(
             cited.contains(flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED.get()),
@@ -392,12 +392,12 @@ mod tests {
         let Some(g) = Graph::dev() else {
             return;
         };
-        let step = format!("state:{}{}", crate::steps::SAVED, &**flow::DOOR_OF_TIME);
+        let step = format!("state:{}{}", crate::steps::SAVED, flow::DOOR_OF_TIME);
         let step = g.find(&step).unwrap();
         let escape = format!(
             "event:{}/{}",
-            &**flow::DOOR_OF_TIME,
-            &**field::DOOR_OF_TIME_ESCAPE
+            flow::DOOR_OF_TIME,
+            entry::DOOR_OF_TIME_ESCAPE.get()
         );
         let writers = g.writers(step);
         let line = writers.edges.iter().find(|l| l.from.id == escape).unwrap();

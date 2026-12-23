@@ -28,18 +28,18 @@ use crate::checks::Drop;
 use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, string};
 use crate::gamedata::got_flag;
 use crate::gifts::GIFTS;
-use crate::known::{FlagName, ItemName, MapName, Name, actor, flag, flow, map, scene};
+use crate::known::{FlagName, FlowName, ItemName, MapName, Name, actor, flag, flow, map, scene};
 use crate::steps;
 
 /// The quest the guards read.
-pub const CHALLENGE: &Name = flow::SAGE_OF_SPIRIT;
+pub const CHALLENGE: &FlowName = flow::SAGE_OF_SPIRIT;
 /// The quest's first step, which the head carpenter's intro moves it to.
 const FIRST: Step = SageOfSpirit::Step01;
 /// The Haunted Wasteland's gate, which the fortress's own get of the card
 /// opens.
 pub const GATE: &FlagName = flag::GERUDO_PHANTOMDESERT_GATE;
 /// The head carpenter's flow, named for him.
-const HEAD_CARPENTER: &Name = actor::NPC_HYLIA_012_ADULT.flow();
+const HEAD_CARPENTER: &FlowName = actor::NPC_HYLIA_012_ADULT.flow();
 /// The Banc folders the guards watch.
 const GUARDED: [&MapName; 2] = [map::GERUDO_FORTRESS, map::GERUDO_TRAINING_GROUND];
 /// True while the quest is past its first step.
@@ -47,7 +47,7 @@ const PAST_FIRST: &FlagName = flag::SAGE_OF_SPIRIT_IS_AFTER_STEP01_EXP;
 /// The flows that grant an item they are handed by name: the shared get
 /// flow every chest and gift goes through, the cutscene one, and the plain
 /// hand-over.
-const GRANTERS: [&Name; 3] = [
+const GRANTERS: [&FlowName; 3] = [
     flow::GET_POUCH_CONTENT,
     scene::SY_GET_IN_EVENT,
     flow::NPC_COMMON,
@@ -57,7 +57,7 @@ const GRANTERS: [&Name; 3] = [
 /// `steps` move their quest: holding it stands them down at the next map
 /// change, as in a seed. They never read the quest's save copy.
 pub fn guard_card(area: &str, steps: &[(String, String)]) -> Option<&'static ItemName> {
-    let own = steps.iter().any(|(c, _)| *c == **CHALLENGE);
+    let own = steps.iter().any(|(c, _)| c == CHALLENGE);
     (!own && GUARDED.iter().any(|g| **g == *area)).then_some(CARD)
 }
 
@@ -181,7 +181,7 @@ pub fn never_back(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
             !moves.is_empty(),
             "{} never moves {} to {}",
             flow.name,
-            &**CHALLENGE,
+            CHALLENGE,
             FIRST.name()
         );
         for e in moves {
@@ -273,7 +273,7 @@ mod tests {
         );
         assert_eq!(
             flows::param(&progress, field::CHALLENGE_NAME),
-            Some(&**CHALLENGE)
+            Some(CHALLENGE.get())
         );
         assert!(progress.contains(&(QUIET.to_string(), Value::Bool(vec![true]))));
         assert_eq!(exits, [after; 3], "no card, past it, and moved on");

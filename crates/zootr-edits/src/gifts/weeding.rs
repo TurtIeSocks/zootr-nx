@@ -8,15 +8,15 @@ use anyhow::Result;
 use ounce_formats::Flowchart;
 
 use crate::flows::{self, ask_bool};
-use crate::known::field;
+use crate::known::entry;
 
 /// `flow`'s talk asks Bool `paid` first, to the early talk while it's unset.
 pub(super) fn offered_until_paid(flow: &mut Flowchart, paid: &str) -> Result<()> {
-    let first = flow.start(field::TALK)?;
-    let started = flows::calls(flow, field::GAME_STARTED_TALK);
+    let first = flow.start(entry::TALK)?;
+    let started = flows::calls(flow, entry::GAME_STARTED_TALK);
     let started = flows::one(flow, started, "calls to its early talk")?;
     let ask = ask_bool(flow, paid, first, started)?;
-    flow.set_start(field::TALK, Some(ask))
+    flow.set_start(entry::TALK, Some(ask))
 }
 
 #[cfg(test)]
@@ -38,7 +38,7 @@ mod tests {
             .and_then(|g| g.found())
             .unwrap();
         let mut flow = flows::load(&romfs, WEEDING).unwrap().unwrap();
-        let talk = |f: &Flowchart| f.start(field::TALK).unwrap();
+        let talk = |f: &Flowchart| f.start(entry::TALK).unwrap();
         let was = talk(&flow);
         offered_until_paid(&mut flow, &paid).unwrap();
         let asks = talk(&flow);
@@ -50,6 +50,6 @@ mod tests {
         let EventKind::SubFlow { entry_point, .. } = &flow.events[unpaid as usize].kind else {
             panic!("unpaid runs no call");
         };
-        assert_eq!(entry_point, field::GAME_STARTED_TALK.get());
+        assert_eq!(entry_point, entry::GAME_STARTED_TALK.get());
     }
 }

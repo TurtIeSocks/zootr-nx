@@ -8,11 +8,11 @@ use ounce_romfs::Romfs;
 use crate::entrances::Start;
 use crate::entrances::warps::{OWLS, SONGS, Warps};
 use crate::flows::{self, BANC_CHANGE, Rewrites};
-use crate::known::{Name, field, flow, map, scene};
+use crate::known::{FlowName, entry, field, map, scene};
 use crate::text::{Copies, CopyLine, Says};
 
 /// The warp songs' flow: one call to its warp per song.
-const OCARINA: &Name = scene::SY_OCARINA;
+const OCARINA: &FlowName = scene::SY_OCARINA;
 /// Each song's new prompt, by its place in [`SONGS`].
 const PROMPT: &str = "Rando_WarpSong";
 
@@ -45,7 +45,7 @@ pub fn write(romfs: &Romfs, out: &mut Rewrites, warps: &Warps) -> Result<()> {
 /// on the Colossus's pad, where that scene's boot plays.
 fn songs(f: &mut Flowchart, warps: &Warps) -> Result<()> {
     let calls = f.matching(|e| {
-        matches!(e, EventKind::SubFlow { entry_point, .. } if entry_point == flow::OCARINA_WARP.get())
+        matches!(e, EventKind::SubFlow { entry_point, .. } if entry_point == entry::OCARINA_WARP.get())
     });
     ensure!(
         calls.len() == SONGS.len(),
@@ -65,8 +65,8 @@ fn songs(f: &mut Flowchart, warps: &Warps) -> Result<()> {
             continue;
         };
         for (key, value) in [
-            (flow::CHILD_BANC, &landing.child.map),
-            (flow::ADULT_BANC, &landing.adult.map),
+            (field::CHILD_BANC, &landing.child.map),
+            (field::ADULT_BANC, &landing.adult.map),
             (field::NEXT_START_POS, &landing.child.spot),
             (field::MESSAGE_ID, &prompt(i)),
         ] {
@@ -133,6 +133,7 @@ pub fn captions(warps: &Warps) -> Option<Copies<'static>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::Name;
     use crate::rng::Rng;
 
     fn rolled(romfs: &Romfs) -> Warps {
@@ -159,18 +160,18 @@ mod tests {
             else {
                 continue;
             };
-            if entry_point != flow::OCARINA_WARP.get() {
+            if entry_point != entry::OCARINA_WARP.get() {
                 continue;
             }
             let asks = flows::param(params, field::MESSAGE_ID).unwrap();
             let i = (0..SONGS.len()).find(|&i| prompt(i) == asks).unwrap();
             let landing = &warps.songs[SONGS[i].pad.get()];
             assert_eq!(
-                flows::param(params, flow::CHILD_BANC),
+                flows::param(params, field::CHILD_BANC),
                 Some(&*landing.child.map)
             );
             assert_eq!(
-                flows::param(params, flow::ADULT_BANC),
+                flows::param(params, field::ADULT_BANC),
                 Some(&*landing.adult.map)
             );
             assert_eq!(

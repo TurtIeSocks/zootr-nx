@@ -10,7 +10,7 @@ use ounce_formats::{Flowchart, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::flows::{self, GAME_DATA, Rewrites};
-use crate::known::{ActorName, FlagName, Name, actor, field, flow};
+use crate::known::{ActorName, EntryName, FlagName, Name, actor, entry, field};
 use crate::opening;
 use crate::settings::{NewGame, Setting, Words};
 use crate::steps;
@@ -28,9 +28,9 @@ mod talon;
 mod walk;
 
 /// The setter of a GameData Int.
-const SET_INT: (&ActorName, &Name) = (
+const SET_INT: (&ActorName, &EntryName) = (
     actor::GAME_DATA_ACTOR,
-    flow::EVENT_TRIGGER_SET_GAME_DATA_INT,
+    entry::EVENT_TRIGGER_SET_GAME_DATA_INT,
 );
 
 /// The actors of the horses Link owns, a list of ten in the save.
@@ -71,7 +71,7 @@ pub fn opening(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Result<()>
         return Ok(());
     }
     let epona = (
-        flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64.get(),
+        entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64.get(),
         LINKS_HORSES.to_owned(),
         0,
         flows::string(actor::ANIMAL_EPONA_ADULT.get()),
@@ -152,7 +152,12 @@ pub fn flags(game: &NewGame) -> Result<Vec<String>> {
 
 /// The events of `flow` running `what` on GameData `name` with `Value`
 /// `value`.
-fn valued(flow: &Flowchart, what: (&ActorName, &Name), name: &FlagName, value: i32) -> Vec<u16> {
+fn valued(
+    flow: &Flowchart,
+    what: (&ActorName, &EntryName),
+    name: &FlagName,
+    value: i32,
+) -> Vec<u16> {
     let at = |p: &ounce_formats::Params| {
         flows::param(p, GAME_DATA) == Some(name.get()) && flows::int(p, field::VALUE) == Some(value)
     };
@@ -166,7 +171,7 @@ fn valued(flow: &Flowchart, what: (&ActorName, &Name), name: &FlagName, value: i
 /// `Value` `from` to `to`.
 fn revalue(
     flow: &mut Flowchart,
-    what: (&ActorName, &Name),
+    what: (&ActorName, &EntryName),
     name: &FlagName,
     from: i32,
     to: i32,
@@ -185,6 +190,7 @@ mod tests {
     use crate::checks::Drop;
     use crate::events::Flows;
     use crate::gifts::{GIFTS, give_all};
+    use crate::known::flow;
 
     /// A made-up item, to mark where a gift's grant is.
     pub(super) const FAKE: &str = "Item_FakePrize";
@@ -277,7 +283,7 @@ mod tests {
         let flow = flows::current(&romfs, &rewrites, opening::OPENING).unwrap();
         let set = (
             actor::GAME_DATA_ACTOR,
-            flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
+            entry::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
         );
         let save = flows::only(&flow, opening::AUTOSAVE).unwrap();
         let written = flows::running(&flow, set).into_iter().find_map(|e| {

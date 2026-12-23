@@ -9,14 +9,15 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
-use crate::known::{ActorName, Name, actor, field, flow, scene};
+use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, scene};
 use crate::placed::{ADULT, CHILD};
 
 /// The flow every boss's warp leaves through.
-pub const FLOW: &Name = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
+pub const FLOW: &FlowName = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
 
 /// The age query, as Dodongo's warp asks it. Case 0 is child.
-const IS_CHILD: (&ActorName, &Name) = (actor::PLAYER_EVENT, flow::EVENT_QUERY_PLAYER_IS_CHILD);
+const IS_CHILD: (&ActorName, &EntryName) =
+    (actor::PLAYER_EVENT, entry::EVENT_QUERY_PLAYER_IS_CHILD);
 
 /// Arrival points only one era's copy of a map has, each with where the
 /// other copy lands instead.
@@ -28,10 +29,10 @@ const ONE_ERA_SPOTS: [(&Name, &Name); 3] = [
 
 /// The map param of each event that names an era's map: a map change and
 /// its preload.
-const MAP_PARAMS: [(&Name, &Name); 2] = [
-    (flow::EVENT_RESERVE_BANC_CHANGE, field::NEXT_BANC),
+const MAP_PARAMS: [(&EntryName, &Name); 2] = [
+    (entry::EVENT_RESERVE_BANC_CHANGE, field::NEXT_BANC),
     (
-        flow::EVENT_TRIGGER_BANC_REQUEST_BEFOREHAND_LOAD,
+        entry::EVENT_TRIGGER_BANC_REQUEST_BEFOREHAND_LOAD,
         field::BANC_PATH,
     ),
 ];

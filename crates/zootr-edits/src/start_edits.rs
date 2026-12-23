@@ -297,7 +297,7 @@ mod tests {
         needs_names!();
         let open = Settings::from([(Setting::RainbowBridge, Bridge::Open.into())]);
         let (game, added) = added(&open);
-        let played = played_set(crate::known::field::GANON_CASTLE_ADULT_FIELD_RAINBOW);
+        let played = played_set(crate::known::flow::GANON_CASTLE_ADULT_FIELD_RAINBOW);
         assert_eq!(added, [played]);
         assert_eq!(game.bridge, Bridge::Open);
         assert!(game.give == unshuffled_abilities() && game.progress.is_empty());
@@ -331,7 +331,7 @@ mod tests {
         assert!(game.give == unshuffled_abilities() && game.progress.is_empty());
         let quest = crate::known::flow::DEFEAT_GANON;
         assert!(!game.defaults.iter().any(|d| steps(d, quest)));
-        let bridge = crate::known::field::GANON_CASTLE_ADULT_FIELD_RAINBOW;
-        assert!(!game.defaults.iter().any(|d| d.contains(&**bridge)));
+        let bridge = crate::known::flow::GANON_CASTLE_ADULT_FIELD_RAINBOW;
+        assert!(!game.defaults.iter().any(|d| d.contains(bridge.get())));
     }
 }

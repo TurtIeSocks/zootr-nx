@@ -162,7 +162,7 @@ mod tests {
     use super::super::tests::{FAKE, dealt, line, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::known::item;
+    use crate::known::{entry, item};
     use crate::settings::{NewGame, Setting, Settings};
 
     /// A new game whose Anju wants `n`, as the setting reads.
@@ -234,7 +234,7 @@ mod tests {
         walk.ints.insert(pen.into(), n);
         let all_in = flag::NPC_HYLIA_049_CHILD_CUCCO06_IS_IN_THE_CAGE.get();
         walk.bools.insert(all_in.into());
-        walk.run(flow::READY_NPC_HYLIA_049_CAGE_TALK);
+        walk.run(entry::READY_NPC_HYLIA_049_CAGE_TALK);
         let left = flag::NPC_HYLIA_049_CHILD_HOW_MANY_CUCCOS.get();
         (walk.ints[left], walk.given(item::BOTTLE), walk.given(FAKE))
     }

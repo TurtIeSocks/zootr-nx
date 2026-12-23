@@ -20,18 +20,18 @@ use crate::checks::{DYNAMIC, actors_mut};
 use crate::dungeon::Dungeon;
 use crate::flags::played_flag;
 use crate::flows::{self, Model, Rewrites};
-use crate::known::{ActorName, Name, actor, field, flow, scene};
+use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, flow, scene};
 use crate::rsdb::Runs;
 
 /// A fight its boss door starts.
 struct Intro {
     /// Whose boss's.
     dungeon: Dungeon,
-    event: &'static Name,
+    event: &'static FlowName,
     /// What its dungeon's other doors play as they open.
-    plain: &'static Name,
+    plain: &'static FlowName,
     /// The last of its first half.
-    door_ends: (&'static ActorName, &'static Name),
+    door_ends: (&'static ActorName, &'static EntryName),
 }
 
 const INTROS: [Intro; 2] = [
@@ -39,13 +39,13 @@ const INTROS: [Intro; 2] = [
         dungeon: Dungeon::JabuJabu,
         event: scene::BARINADE_APPEAR,
         plain: scene::OPEN_JABU_SHUTTER,
-        door_ends: (actor::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT),
+        door_ends: (actor::UI_SYSTEM_ACTOR, entry::EVENT_EVENT_FADE_OUT),
     },
     Intro {
         dungeon: Dungeon::SpiritTemple,
         event: scene::IRON_KNUCKLE_NABOORU_START,
         plain: scene::OPEN_BOSS_LOCK,
-        door_ends: (actor::DOOR_SHUTTER_EVENT_STARTER, flow::EVENT_DOOR_CLOSE),
+        door_ends: (actor::DOOR_SHUTTER_EVENT_STARTER, entry::EVENT_DOOR_CLOSE),
     },
 ];
 
@@ -59,12 +59,13 @@ const DOOR_EVENTS: [&Name; 4] = [
 ];
 
 /// The query whether this is the boss rush.
-const IS_DREAM: (&ActorName, &Name) = (actor::GAME_SYSTEM_ACTOR, flow::EVENT_QUERY_IS_DREAM_WORLD);
+const IS_DREAM: (&ActorName, &EntryName) =
+    (actor::GAME_SYSTEM_ACTOR, entry::EVENT_QUERY_IS_DREAM_WORLD);
 
 /// What puts Link on his mark.
-const STAND: (&ActorName, &Name) = (
+const STAND: (&ActorName, &EntryName) = (
     actor::PLAYER_EVENT,
-    flow::EVENT_PLAYER_WARP_TO_TARGET_POS_AND_ROT,
+    entry::EVENT_PLAYER_WARP_TO_TARGET_POS_AND_ROT,
 );
 
 /// The `key` field of `way`'s block that has Link's first arrival play the
@@ -156,7 +157,7 @@ fn stand_past_the_way_out(
 /// what follows its door, with everyone in it who joins along the way.
 fn past_door(flow: &mut Flowchart, whole: u16, intro: &Intro) -> Result<u16> {
     let runs = flows::runs_itself(flow, Some(whole));
-    let does = |what: (&ActorName, &Name)| -> Vec<u16> {
+    let does = |what: (&ActorName, &EntryName)| -> Vec<u16> {
         let all = flows::running(flow, what);
         all.into_iter().filter(|e| runs.contains(e)).collect()
     };
@@ -169,7 +170,7 @@ fn past_door(flow: &mut Flowchart, whole: u16, intro: &Intro) -> Result<u16> {
             return None;
         };
         let does = &flow.actor_of(*actor).actions[*action as usize];
-        (*does == **flow::EVENT_TRIGGER_PARTICIPATE_EVENT).then(|| kind.clone())
+        (*does == **entry::EVENT_TRIGGER_PARTICIPATE_EVENT).then(|| kind.clone())
     });
     let mut start = next;
     for mut join in joins.collect::<Vec<_>>() {
@@ -217,7 +218,7 @@ mod tests {
         let runs = crate::rsdb::events(&romfs).unwrap();
         let mut rewrites = Rewrites::default();
         flows(&romfs, &mut rewrites, &runs).unwrap();
-        let step = flow::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP;
+        let step = entry::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP;
         for intro in &INTROS {
             let (name, entry) = &runs[intro.event.get()];
             let flow = flows::current(&romfs, &rewrites, name).unwrap();

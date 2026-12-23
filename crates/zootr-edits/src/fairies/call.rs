@@ -24,7 +24,7 @@ use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, param, string};
 use crate::gamedata::{GameData, Op};
-use crate::known::{ActorName, FlagName, Name, actor, flag, flow};
+use crate::known::{ActorName, EntryName, FlagName, actor, entry, flag};
 use crate::rsdb::{self, Events};
 use crate::shows::{and, by_name};
 use crate::song_events::{self, clone, event_of, target};
@@ -32,7 +32,7 @@ use crate::song_events::{self, clone, event_of, target};
 /// Where a song entry calls a spirit up: the one question asking `query`
 /// (of Bool `bool`, when it's a Bool question), and the case that does.
 struct Rises {
-    query: (&'static ActorName, &'static Name),
+    query: (&'static ActorName, &'static EntryName),
     bool: Option<&'static FlagName>,
     case: u32,
 }
@@ -47,7 +47,7 @@ const AT_STONE: Rises = Rises {
 const AT_SPOT: Rises = Rises {
     query: (
         actor::GAME_SYSTEM_ACTOR,
-        flow::EVENT_QUERY_IS_RECOMMENDED_MELODY,
+        entry::EVENT_QUERY_IS_RECOMMENDED_MELODY,
     ),
     bool: None,
     case: EventKind::YES,
@@ -238,7 +238,7 @@ mod tests {
     use crate::fairies::find;
     use crate::flows::SET_BOOL;
     use crate::game::dev_dump;
-    use crate::known::item;
+    use crate::known::{Name, item};
 
     fn hookshot_everywhere(fairies: &[Fairy]) -> HashMap<u64, Drop> {
         (fairies.iter())

@@ -9,7 +9,7 @@ use oot_api::{Check, Placement, SageOfSpirit, Step};
 
 use crate::checks::ItemCheck;
 use crate::keys;
-use crate::known::{ActorName, FlagName, ItemName, Name, actor, field, flag, flow, item};
+use crate::known::{ActorName, EntryName, FlagName, ItemName, actor, entry, field, flag, item};
 use crate::settings::{self, GerudoFortress, NewGame, Setting, Words};
 
 /// What the Gerudo give.
@@ -28,7 +28,7 @@ pub struct Cell {
     /// The thief guarding him, by placement, and the flow entry that runs
     /// as she falls and moves her key to her.
     pub thief: Placement,
-    pub thief_call: &'static Name,
+    pub thief_call: &'static EntryName,
     /// Whether she also carries her key as a drop, which a seed moving the
     /// keys clears, so the one key she gives is the seed's.
     pub carries: bool,
@@ -70,7 +70,7 @@ pub const CELLS: [Cell; settings::CELLS] = [
         carpenter: actor::NPC_HYLIA_013_ADULT,
         placement: Placement::GFCell1Carpenter,
         thief: Placement::GFCell1Thief,
-        thief_call: flow::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF01,
+        thief_call: entry::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF01,
         carries: true,
         key: item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01,
         shutter: Placement::GFCell1Shutter,
@@ -85,7 +85,7 @@ pub const CELLS: [Cell; settings::CELLS] = [
         carpenter: actor::NPC_HYLIA_014_ADULT,
         placement: Placement::GFCell2Carpenter,
         thief: Placement::GFCell2Thief,
-        thief_call: flow::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF02,
+        thief_call: entry::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF02,
         carries: true,
         key: item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02,
         shutter: Placement::GFCell2Shutter,
@@ -100,7 +100,7 @@ pub const CELLS: [Cell; settings::CELLS] = [
         carpenter: actor::NPC_HYLIA_015_ADULT,
         placement: Placement::GFCell3Carpenter,
         thief: Placement::GFCell3Thief,
-        thief_call: flow::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF03,
+        thief_call: entry::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF03,
         carries: false,
         key: item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_03,
         shutter: Placement::GFCell3Shutter,
@@ -115,7 +115,7 @@ pub const CELLS: [Cell; settings::CELLS] = [
         carpenter: actor::NPC_HYLIA_016_ADULT,
         placement: Placement::GFCell4Carpenter,
         thief: Placement::GFCell4Thief,
-        thief_call: flow::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF04,
+        thief_call: entry::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF04,
         carries: true,
         key: item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04,
         shutter: Placement::GFCell4Shutter,

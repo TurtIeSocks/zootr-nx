@@ -12,11 +12,12 @@ use ounce_romfs::Romfs;
 
 use crate::cutscenes::{CUT_SHORT, PLAYED_OUT, SKIPPED};
 use crate::flows::{self, Rewrites};
-use crate::known::{ActorName, Name, actor, flow};
+use crate::known::{ActorName, EntryName, actor, entry, flow};
 
 /// The refill, hearts then magic, as the played case runs it.
-const HEARTS: (&ActorName, &Name) = (actor::PLAYER_EVENT, flow::EVENT_TRIGGER_HEAL_LIFE_MAX);
-const MAGIC: (&ActorName, &Name) = (actor::PLAYER_EVENT, flow::EVENT_TRIGGER_PLAYER_HEAL_MP_MAX);
+const HEARTS: (&ActorName, &EntryName) = (actor::PLAYER_EVENT, entry::EVENT_TRIGGER_HEAL_LIFE_MAX);
+const MAGIC: (&ActorName, &EntryName) =
+    (actor::PLAYER_EVENT, entry::EVENT_TRIGGER_PLAYER_HEAL_MP_MAX);
 
 /// Ganondorf's fight starts with the refill whether or not his entrance
 /// scene was skipped.

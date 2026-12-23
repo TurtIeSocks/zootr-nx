@@ -19,7 +19,7 @@ use crate::live::{self, Game, Main, Memory};
 use zootr_game::checks::Swap;
 use zootr_game::game::Release;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{FlagName, Name, flag, item, scene};
+use zootr_game::known::{FlagName, FlowName, flag, item, scene};
 use zootr_ids::ammo;
 use zootr_patch::patch;
 
@@ -85,7 +85,7 @@ pub use switch::{Stick, Switches};
 pub use zootr_ap::client::Landed;
 
 /// The arrival event a teleport plays. Some areas may want their own.
-const ARRIVE: &Name = scene::SY_BANC_CHANGE_ARRIVE;
+const ARRIVE: &FlowName = scene::SY_BANC_CHANGE_ARRIVE;
 /// Link's yaw (GameData, unnamed).
 const LINK_YAW: u32 = 0x1ea93bd8;
 /// The Iron Boots on (a Bool): Link sinks, and the HUD shows them. A

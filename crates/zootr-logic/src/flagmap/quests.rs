@@ -258,7 +258,7 @@ impl fmt::Display for Catalogue {
 #[cfg(test)]
 mod tests {
     use super::{compares, label, moves, state};
-    use crate::known::{field, flow};
+    use crate::known::{entry, flow};
     use oot_api::DoorOfTime;
 
     #[test]
@@ -296,9 +296,9 @@ mod tests {
             .iter()
             .find(|s| s.name == DoorOfTime::Step04.name())
             .unwrap();
-        let escape = format!("event:{door}/{}", &**field::DOOR_OF_TIME_ESCAPE);
+        let escape = format!("event:{door}/{}", entry::DOOR_OF_TIME_ESCAPE.get());
         assert!(step04.moved_by.iter().any(|m| m.by == escape));
-        let open = format!("event:{door}/{}", &**field::DOOR_OF_TIME_OPEN_DOOR);
+        let open = format!("event:{door}/{}", entry::DOOR_OF_TIME_OPEN_DOOR.get());
         let check = step04.checks.iter().find(|c| c.by == open).unwrap();
         assert_eq!(check.answers, ["after"]);
         assert!(check.via.is_some(), "the door reads it through a BoolExp");

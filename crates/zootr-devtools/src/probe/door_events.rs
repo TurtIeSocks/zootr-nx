@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 
 use zootr_edits::arrivals::{self, Skip};
 use zootr_game::checks::{DYNAMIC, GYAML, actors, area_of, bancs, hash_of, str_field};
-use zootr_game::known::{Name, actor, field, flow, scene};
+use zootr_game::known::{Name, actor, entry, field, scene};
 use zootr_ids::steps::SAVED;
 use zootr_logic::flagmap::{Effects, Graph};
 
@@ -119,7 +119,7 @@ fn rows<'a>(romfs: &Romfs, graph: &'a Graph, all: bool) -> Result<Vec<Row<'a>>> 
     // map links such a row to every entry point, so start from the entry.
     let effects = |event: &str| {
         let (flow, entry) = flows.rows().get(event)?;
-        let entry = entry.as_deref().unwrap_or(flow::ENTRY_POINT0.get());
+        let entry = entry.as_deref().unwrap_or(entry::ENTRY_POINT0.get());
         let node = graph.find(&format!("event:{flow}/{entry}")).ok()?;
         Some(graph.effects(node))
     };

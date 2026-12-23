@@ -1,6 +1,7 @@
 //! The five songs the Zora's River frogs pay for, each a check of its own.
 
 use super::*;
+use crate::known::entry;
 
 /// Grants `item` once for `song`, between the frog's "Here, take this!" and
 /// its rupees. Every song shares that line, so `song` gets a copy of it.
@@ -30,7 +31,7 @@ pub(super) fn thank(
 /// The question which song Link played, whose answers thank him: the frogs
 /// ask it the first time they hear one.
 fn which_song(flow: &Flowchart) -> Result<u16> {
-    let known = flow.start(flow::TEACH_NEW_MUSIC)?;
+    let known = flow.start(entry::TEACH_NEW_MUSIC)?;
     flow.case(known, EventKind::NO)
 }
 

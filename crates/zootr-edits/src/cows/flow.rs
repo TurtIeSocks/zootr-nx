@@ -4,7 +4,7 @@
 //! A cow's song event first takes the ocarina out, then asks whether the
 //! melody played was the right one. The gate goes on that answer's right
 //! side, inside the two sub-entries every cow's song calls
-//! (`flow::COW_GIVE_MILK`, and its Gerudo variant for the Gerudo cows). Each
+//! (`entry::COW_GIVE_MILK`, and its Gerudo variant for the Gerudo cows). Each
 //! cow's call passes its Bool and item as arguments. The grant is inline,
 //! as the plain cows' and Link's house's events never bind
 //! `GetPouchContent`. The gate sets the cow's held Bool with its own, which
@@ -21,22 +21,22 @@ use crate::checks::Drop;
 use crate::flows::{self, ACTOR, Rewrites, set, string};
 use crate::gifts::levels::Level;
 use crate::grant;
-use crate::known::{ActorName, Name, actor, flow};
+use crate::known::{ActorName, EntryName, actor, entry};
 use crate::rsdb;
 use crate::song_events::{self, event_of, target};
 
 /// Whether the melody just played was the one the event asked for. Case 0
 /// is the right one.
-pub(super) const MELODY: (&ActorName, &Name) = (
+pub(super) const MELODY: (&ActorName, &EntryName) = (
     actor::GAME_SYSTEM_ACTOR,
-    flow::EVENT_QUERY_IS_RECOMMENDED_MELODY,
+    entry::EVENT_QUERY_IS_RECOMMENDED_MELODY,
 );
 /// The arguments a cow's call passes the gate.
 pub(super) const ARG_FLAG: &str = "ZootrCowFlag";
 pub(super) const ARG_HELD: &str = "ZootrCowHeld";
 pub(crate) const ARG_ITEM: &str = "ZootrCowItem";
 /// The sub-entries every cow's song calls, which ask the melody.
-pub(super) const MILK: [&Name; 2] = [flow::COW_GIVE_MILK, flow::COW_GIVE_MILK_GERUDO];
+pub(super) const MILK: [&EntryName; 2] = [entry::COW_GIVE_MILK, entry::COW_GIVE_MILK_GERUDO];
 /// The milk sub-entries' argument naming the cow by actor name.
 const COW: &str = "Cow";
 /// One song entry of a cow's, and what its milk call passes the gate.
@@ -107,7 +107,7 @@ pub fn give(
     }
     let (template, pouch) = grant::Models::load(romfs)?;
     let inline = grant::Models::of(&template, &pouch);
-    let own = by_flow.remove(&**FLOW).unwrap_or_default();
+    let own = by_flow.remove(FLOW.get()).unwrap_or_default();
     flows::edit(romfs, rewrites, FLOW, |flow| {
         gate(flow, &inline)?;
         own.iter().try_for_each(|c| pass(flow, c, level))

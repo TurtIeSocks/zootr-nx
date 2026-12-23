@@ -43,7 +43,7 @@ const STARTS: [(&str, [&Name; 3]); 2] = [
         [
             map::KOKIRI_FOREST_CHILD.name(),
             field::KOKIRI_FOREST_FRONT_OF_LOST_WOOD,
-            scene::SY_BANC_CHANGE_ARRIVE,
+            scene::SY_BANC_CHANGE_ARRIVE.name(),
         ],
     ),
     (
@@ -51,7 +51,7 @@ const STARTS: [(&str, [&Name; 3]); 2] = [
         [
             map::MARKET_ADULT.name(),
             field::MARKET_ENTRANCE,
-            scene::SY_BANC_CHANGE_ARRIVE,
+            scene::SY_BANC_CHANGE_ARRIVE.name(),
         ],
     ),
 ];

@@ -3,15 +3,15 @@
 
 use std::sync::LazyLock;
 
-use zootr_game::known::{ActorName, FlagName, MapName, Name, actor, field, flag, map};
+use zootr_game::known::{ActorName, FlagName, FlowName, MapName, Name, actor, flag, flow, map};
 
 /// A map with water that play drains before its low spots can be
 /// reached, and the event that drains it: the Well's first room stays
 /// underwater until Zelda's Lullaby is played at its Triforce point. Its
 /// flags set alone leave the water up, the event lowers it.
-const DRAINS: [(&MapName, &Name); 1] = [(
+const DRAINS: [(&MapName, &FlowName); 1] = [(
     map::BOTTOM_OF_THE_WELL,
-    field::BOTTOM_OF_THE_WELL_LEVEL_ROOM01_WATER_LEVEL_DOWN,
+    flow::BOTTOM_OF_THE_WELL_LEVEL_ROOM01_WATER_LEVEL_DOWN,
 )];
 
 /// The event that drains `map`'s water, if play drains any.
@@ -95,8 +95,8 @@ mod tests {
         let Some(Trigger::Open { first, .. }) = lower.map(|p| &p.trigger) else {
             panic!("{lower:?}");
         };
-        let drain = field::BOTTOM_OF_THE_WELL_LEVEL_ROOM01_WATER_LEVEL_DOWN;
-        assert_eq!(first.as_deref(), Some(&**drain));
+        let drain = flow::BOTTOM_OF_THE_WELL_LEVEL_ROOM01_WATER_LEVEL_DOWN;
+        assert_eq!(first.as_deref(), Some(drain.get()));
     }
 
     #[test]

@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::holders::gifts::{OFFERINGS, Offering};
-use crate::known::{actor, field, flow, scene};
+use crate::known::{actor, entry, field, scene};
 use crate::prices::Asking;
 
 /// Each Great Fairy's offering on this seed, where it isn't her own.
@@ -38,7 +38,7 @@ pub fn defaults(asking: &Asking) -> Vec<String> {
 
 /// Ask `to` rupees where `f` asks and takes `from`.
 fn reprice(f: &mut Flowchart, from: i32, to: i32) -> Result<()> {
-    let asks = flows::running(f, (actor::POUCH_SYSTEM_ACTOR, field::EVENT_QUERY_HAS_RUPPE));
+    let asks = flows::running(f, (actor::POUCH_SYSTEM_ACTOR, entry::EVENT_QUERY_HAS_RUPPE));
     let pays = paying(f);
     ensure!(
         asks.len() == 1 && pays.len() == 1,
@@ -76,7 +76,7 @@ fn paying(f: &Flowchart) -> Vec<u16> {
             } else {
                 flowchart
             };
-            callee == din && crate::known::hash(entry_point) == flow::PAY.0
+            callee == din && *entry::PAY == *entry_point
         }
         _ => false,
     })
@@ -138,7 +138,7 @@ mod tests {
             );
             let f = flows::current(&romfs, &rewrites, o.flow).unwrap();
             let lines = flows::render(&f);
-            let asks = format!("{}(Value=5)", field::EVENT_QUERY_HAS_RUPPE);
+            let asks = format!("{}(Value=5)", entry::EVENT_QUERY_HAS_RUPPE);
             assert!(lines.contains(&asks), "{}", o.flow);
             let pays = paying(&f);
             assert_eq!(pays.len(), 1, "{}", o.flow);

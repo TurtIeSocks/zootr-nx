@@ -2,14 +2,14 @@
 //! and the flow that starts it grants the item right after.
 
 use super::*;
-use crate::known::ActorName;
+use crate::known::{ActorName, EntryName, FlowName, entry};
 use crate::settings::Words;
 
 /// An event that does nothing and ends a branch, which the game's cues
 /// already run beside their real work.
-const NOTHING: (&ActorName, &Name) = (
+const NOTHING: (&ActorName, &EntryName) = (
     actor::DEVELOP_EVENT_SYSTEM_ACTOR,
-    flow::EVENT_DEMO_PRODUCT_SUPPORT_COMMENT,
+    entry::EVENT_DEMO_PRODUCT_SUPPORT_COMMENT,
 );
 
 /// Empty every call to `call` naming `item`, at least one, so the scene
@@ -67,7 +67,7 @@ pub fn scene_marks(flow: &Flowchart, scene: &str) -> (Vec<u16>, Vec<u16>) {
 /// Scenes whose skip cuts every fade of the event that played them, so the
 /// screen is up when the played flag is set and a fade-in only flashes it.
 /// The Saria skip cuts the whole farewell on the bridge.
-pub(super) const UNFADED: [&Name; 1] = [scene::KOKIRI_0155];
+pub(super) const UNFADED: [&FlowName; 1] = [scene::KOKIRI_0155];
 
 /// Grant `item` right after each of `flow`'s transitions to the cutscene
 /// `scene`, or the sets of its played flag a skip swapped them for, before
@@ -231,7 +231,7 @@ mod tests {
         let before_it = lines.iter().find(|l| {
             l.contains(&format!(
                 r#"{}="{}""#,
-                flow::EVENT_NAME,
+                field::EVENT_NAME,
                 scene::HRL_CASTLE_0050
             ))
         });
@@ -261,7 +261,7 @@ mod tests {
         let How::Later { caller, .. } = darunia.how else {
             panic!("Darunia's gift is granted by its caller")
         };
-        assert_eq!(**caller, *flow::GET_STONE_OF_FIRE);
+        assert_eq!(*caller, *flow::GET_STONE_OF_FIRE);
         let rewrites = in_scene(&romfs, &all, darunia, item::BOTTLE);
         let parse = |name: &str| {
             let bytes = &rewrites[&flows::rel(name)];
@@ -279,7 +279,7 @@ mod tests {
         assert!(prop(&scene) > 0, "the bracelet prop went missing");
         assert_eq!(prop(&vanilla) - prop(&scene), 1, "only the get went quiet");
         assert!(
-            !scene.contains(&**flow::GET_IN_EVENT_GORON),
+            !scene.contains(entry::GET_IN_EVENT_GORON.get()),
             "the scene still grants"
         );
         assert!(
@@ -304,7 +304,7 @@ mod tests {
         );
         let hop = lines
             .iter()
-            .find(|l| l.contains(&format!("{}=\"{}\"", flow::EVENT_NAME, darunia.flow)))
+            .find(|l| l.contains(&format!("{}=\"{}\"", field::EVENT_NAME, darunia.flow)))
             .expect("the caller never reaches his scene")
             .rsplit_once(" -> ")
             .unwrap()
@@ -341,11 +341,11 @@ mod tests {
         assert!(!scene.tier.skippable());
     }
 
-    const MEET: &Name = flow::GOTO_HYRULE_CASTLE_MEET_ZELDA;
+    const MEET: &EntryName = entry::GOTO_HYRULE_CASTLE_MEET_ZELDA;
 
     const LETTER: &ItemName = item::ZELDA_LETTER;
 
-    fn zeldas_chain_is_flags_and_one_grant(item: &str, dealt: Option<(&Name, &ItemName)>) {
+    fn zeldas_chain_is_flags_and_one_grant(item: &str, dealt: Option<(&FlowName, &ItemName)>) {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -355,7 +355,7 @@ mod tests {
         for z in crate::cutscenes::ZELDA {
             assert!(
                 !ran.iter()
-                    .any(|l| l.contains(&format!(r#"{}="{z}""#, flow::EVENT_NAME)))
+                    .any(|l| l.contains(&format!(r#"{}="{z}""#, field::EVENT_NAME)))
             );
             assert!(!flags.contains(&played_set(z)), "{z} at new game");
         }
@@ -377,12 +377,12 @@ mod tests {
         assert!(has(&[&format!(
             "{}.{}",
             actor::NPC_HYLIA_ZELDA_CHILD,
-            field::EVENT_TRIGGER_SET_HAVE_TALKED
+            entry::EVENT_TRIGGER_SET_HAVE_TALKED
         )]));
         assert!(has(&[&format!(
             "{}.{}",
             actor::NPC_HYLIA_ZELDA_CHILD,
-            field::EVENT_AI_SCHEDULE_WARP_TO_ANCHOR
+            entry::EVENT_AI_SCHEDULE_WARP_TO_ANCHOR
         )]));
         for step in [GotoHyruleCastle::Complete, DoorOfTime::Step01] {
             let (quest, step) = crate::steps::named(step);
@@ -391,7 +391,7 @@ mod tests {
                 &format!(r#"{}="{step}""#, field::STEP_NAME)
             ]));
         }
-        assert!(has(&[flow::EVENT_EVENT_FADE_OUT]) && has(&[flow::EVENT_EVENT_FADE_IN]));
+        assert!(has(&[entry::EVENT_EVENT_FADE_OUT]) && has(&[entry::EVENT_EVENT_FADE_IN]));
         // 0050's own scene is never reached, so it is left alone.
         assert!(!rewrites.contains_key(&flows::rel(scene::HRL_CASTLE_0050)));
     }
@@ -425,7 +425,7 @@ mod tests {
             .unwrap();
         let before = run(&vanilla, MEET);
         for z in crate::cutscenes::ZELDA {
-            let scene = format!(r#"{}="{z}""#, flow::EVENT_NAME);
+            let scene = format!(r#"{}="{z}""#, field::EVENT_NAME);
             assert!(ran.iter().any(|l| l.contains(&scene)), "{z}");
             assert!(!ran.iter().any(|l| is_set(l, z)), "{z}");
         }
@@ -435,7 +435,7 @@ mod tests {
             .position(|l| {
                 l.contains(&format!(
                     r#"{}="{}""#,
-                    flow::EVENT_NAME,
+                    field::EVENT_NAME,
                     scene::HRL_CASTLE_0050
                 ))
             })
@@ -448,13 +448,16 @@ mod tests {
         assert!(!plain.contains_key(&flows::rel(flow::GOTO_HYRULE_CASTLE)));
     }
 
-    const IMPA: &Name = field::STEP01_NPC_HYLIA_IMPA_CHILD_TALK;
+    const IMPA: &EntryName = entry::STEP01_NPC_HYLIA_IMPA_CHILD_TALK;
 
-    const SEND_OFF: &Name = field::DOOR_OF_TIME_SEND_OFF;
+    const SEND_OFF: &EntryName = entry::DOOR_OF_TIME_SEND_OFF;
 
     const LULLABY: &ItemName = item::MELODY_ZELDA_LULLABY;
 
-    fn impa_is_a_flag_a_grant_and_the_banc_change(item: &str, dealt: Option<(&Name, &ItemName)>) {
+    fn impa_is_a_flag_a_grant_and_the_banc_change(
+        item: &str,
+        dealt: Option<(&FlowName, &ItemName)>,
+    ) {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -463,14 +466,15 @@ mod tests {
         let vanilla = flows::load(&romfs, flow::DOOR_OF_TIME).unwrap().unwrap();
         let banc = run(
             &vanilla,
-            scene::MELODY_GET_ZELDA_AFTER_NPC_HYLIA_IMPA_CHILD_TALK,
+            entry::MELODY_GET_ZELDA_AFTER_NPC_HYLIA_IMPA_CHILD_TALK,
         )
         .into_iter()
-        .find(|l| l.contains(&**flow::EVENT_RESERVE_BANC_CHANGE))
+        .find(|l| l.contains(entry::EVENT_RESERVE_BANC_CHANGE.get()))
         .unwrap();
         let ran = run(&flow, IMPA);
         assert!(
-            !ran.iter().any(|l| l.contains(&**flow::EVENT_TRANSITION)),
+            !ran.iter()
+                .any(|l| l.contains(entry::EVENT_TRANSITION.get())),
             "{ran:?}"
         );
         let grant = granting(item);
@@ -490,7 +494,9 @@ mod tests {
         // The escort's transition is its flag, and the steps after it run.
         let escort = run(&flow, SEND_OFF);
         assert!(
-            !escort.iter().any(|l| l.contains(&**flow::EVENT_TRANSITION)),
+            !escort
+                .iter()
+                .any(|l| l.contains(entry::EVENT_TRANSITION.get())),
             "{escort:?}"
         );
         let at = escort
@@ -507,7 +513,7 @@ mod tests {
         // The scene itself never plays, so nothing in it grants.
         if let Some(scene) = rewrites.get(&flows::rel(scene::MELODY_GET_ZELDA)) {
             let scene = flows::render(&Flowchart::parse(scene).unwrap().unwrap());
-            assert!(!scene.contains(&**flow::GET_POUCH_CONTENT_BY_ACTOR_NAME));
+            assert!(!scene.contains(entry::GET_POUCH_CONTENT_BY_ACTOR_NAME.get()));
         }
     }
 
@@ -536,7 +542,7 @@ mod tests {
         let ran = run(&flow, IMPA);
         assert!(ran.iter().any(|l| l.contains(&format!(
             r#"{}="{}""#,
-            flow::EVENT_NAME,
+            field::EVENT_NAME,
             scene::MELODY_GET_ZELDA
         ))));
         assert!(!ran.iter().any(|l| is_set(l, scene::MELODY_GET_ZELDA)));
@@ -544,7 +550,7 @@ mod tests {
         let escort = run(&flow, SEND_OFF);
         assert!(escort.iter().any(|l| l.contains(&format!(
             r#"{}="{}""#,
-            flow::EVENT_NAME,
+            field::EVENT_NAME,
             scene::HRL_FIELD_0020
         ))));
         assert!(rewrites.contains_key(&flows::rel(scene::MELODY_GET_ZELDA)));

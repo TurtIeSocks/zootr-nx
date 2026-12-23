@@ -13,7 +13,7 @@ use super::{Graph, Kind, Link, quests};
 use crate::flags::played_flag;
 use crate::gamedata::GameData;
 use crate::gates::{Wiring, path};
-use crate::known::{field, flow};
+use crate::known::field;
 
 /// The boolean classes a graph computes with (`OperateAND` and kin).
 const OPERATE: &str = "Operate";
@@ -122,7 +122,7 @@ fn game_data(node: &AinbNode) -> Vec<(&str, Cow<'_, str>)> {
         .filter(|i| i.sources.is_empty())
         .map(|i| (&i.name, &i.value));
     let scene = |k: &str| {
-        node.name == **field::HOLD_GAME_DATA_HAVE_PLAYED_EVENT && *k == **flow::EVENT_NAME
+        node.name == **field::HOLD_GAME_DATA_HAVE_PLAYED_EVENT && *k == **field::EVENT_NAME
     };
     (props.chain(inputs))
         .filter_map(|(k, v)| match v {

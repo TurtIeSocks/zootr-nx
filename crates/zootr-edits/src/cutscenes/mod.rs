@@ -22,14 +22,14 @@ use crate::events::Flows;
 use crate::flags::{PLAYED, played_flag, played_name};
 use crate::flows::{self, BANC_CHANGE, Rewrites};
 use crate::gamedata::GameData;
-use crate::known::{ActorName, Name, actor, field, flow, scene};
+use crate::known::{ActorName, EntryName, FlowName, actor, entry, field, flow, scene};
 use crate::settings::skip::{AREAS, WHOLE};
 use crate::settings::{Skip, Skips};
 use crate::{arrivals, checks, cut, fountain, gifts};
 
 /// Area intros whose one change is a warp that walks Link in from the door,
 /// where he stands anyway. Skipped with their area.
-const POSED: [&Name; 1] = [scene::TIME_TEMPLE_0000];
+const POSED: [&FlowName; 1] = [scene::TIME_TEMPLE_0000];
 /// Map actors whose read of a played flag is only the area intro's "once"
 /// guard: the entrance that boots the intro on the way in, and the area name
 /// banner, held back until the intro has played.
@@ -47,7 +47,7 @@ const INTRO_GUARDS: [&ActorName; 2] = [arrivals::ENTRANCE, actor::LOCATION_AREA]
 /// swap, past Rauru and the sword's grant. `scene::TIME_TEMPLE_0010`, the
 /// door opening, too: the song's flow ends before opening it once its flag
 /// is set.
-const FLAG_AT_END: [&Name; 4] = [
+const FLAG_AT_END: [&FlowName; 4] = [
     scene::HRL_FIELD_0010,
     scene::TIME_TEMPLE_0010,
     scene::TIME_TEMPLE_0020,
@@ -60,7 +60,7 @@ const FLAG_AT_END: [&Name; 4] = [
 /// the castle's skips, each transition setting its played flag where it was
 /// (see `FLAG_AT_END`), and the letter is granted at `0050`'s flag, see
 /// `gifts`. The rest of the flow stays: her warp, both quest steps, the fades.
-pub(crate) const ZELDA: [&Name; 5] = [
+pub(crate) const ZELDA: [&FlowName; 5] = [
     scene::HRL_CASTLE_0030,
     scene::HRL_CASTLE_0035,
     scene::HRL_CASTLE_0045,
@@ -73,7 +73,7 @@ pub(crate) const ZELDA: [&Name; 5] = [
 /// skips, each transition setting its played flag where it was, and
 /// Kokiri's Emerald (or its shuffled item), granted in `0130`, follows that
 /// scene's flag, see `gifts` (#1304).
-pub(crate) const DEKU_DEATH: [&Name; 5] = [
+pub(crate) const DEKU_DEATH: [&FlowName; 5] = [
     scene::KOKIRI_0080,
     scene::KOKIRI_0095,
     scene::KOKIRI_0090,
@@ -86,24 +86,24 @@ pub(crate) const DEKU_DEATH: [&Name; 5] = [
 /// and nothing else. The scene's transition becomes its played flag, the
 /// grant goes right after it, see `gifts`, then comes `BANC_CHANGE`. The
 /// escort's transition becomes its flag too, so the quest steps after it run.
-pub(crate) const IMPA: [&Name; 2] = [scene::MELODY_GET_ZELDA, scene::HRL_FIELD_0020];
-const IMPA_SCENE: &Name = IMPA[0];
-const IMPA_BOOT: &Name = field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF;
+pub(crate) const IMPA: [&FlowName; 2] = [scene::MELODY_GET_ZELDA, scene::HRL_FIELD_0020];
+const IMPA_SCENE: &FlowName = IMPA[0];
+const IMPA_BOOT: &FlowName = flow::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF;
 /// The field's arrival, started by the flow that goes to the castle. It sets the
 /// clock, which the clock's start needs, so skipping it sets the time it ends
 /// on: the 7:30 it eases to, and the owl's cutscene sets again.
-const FIELD_ARRIVAL: &Name = scene::HRL_FIELD_0000;
+const FIELD_ARRIVAL: &FlowName = scene::HRL_FIELD_0000;
 const FIELD_ARRIVAL_TIME: [i32; 2] = [7, 30];
 /// The owl's scene on the field's first entry, whose played flag stops the
 /// line past the bridge starting that entry.
-const FIELD_OWL: &Name = scene::HRL_FIELD_0010;
-const WORLD: (&ActorName, &Name) = (
+const FIELD_OWL: &FlowName = scene::HRL_FIELD_0010;
+const WORLD: (&ActorName, &EntryName) = (
     actor::EVENT_WORLD_MANAGER_CONTROLLER,
-    flow::EVENT_TRIGGER_SET_TIME,
+    entry::EVENT_TRIGGER_SET_TIME,
 );
 
-pub(crate) const TRANSITION: &Name = flow::EVENT_TRANSITION;
-pub(crate) const SKIPPED: &Name = flow::EVENT_QUERY_IS_EVENT_SKIPED_MOST_RECENT;
+pub(crate) const TRANSITION: &EntryName = entry::EVENT_TRANSITION;
+pub(crate) const SKIPPED: &EntryName = entry::EVENT_QUERY_IS_EVENT_SKIPED_MOST_RECENT;
 /// What [`SKIPPED`] answers for a scene that played to its end, and for one
 /// that was skipped.
 pub(crate) const PLAYED_OUT: u32 = 0;
@@ -178,7 +178,7 @@ pub fn transition<'a>(flow: &'a Flowchart, e: &'a EventKind) -> Option<&'a str> 
     if flow.actor_of(*actor).actions[*action as usize] != TRANSITION {
         return None;
     }
-    flows::literal(params, flow::EVENT_NAME)
+    flows::literal(params, field::EVENT_NAME)
 }
 
 /// Every event a scene change boots into.
@@ -484,7 +484,8 @@ mod tests {
             return;
         };
         let caller = flow::GOTO_HYRULE_CASTLE;
-        let puts_away = |f: &Flowchart| flows::render(f).contains(&**flow::EVENT_DELETE_SHOW_ITEM);
+        let puts_away =
+            |f: &Flowchart| flows::render(f).contains(entry::EVENT_DELETE_SHOW_ITEM.get());
         assert!(!puts_away(&flows::load(&romfs, caller).unwrap().unwrap()));
         let (out, _) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::every()).unwrap();
         let wake = Flowchart::parse(&out[&flows::rel(caller)])
@@ -492,7 +493,7 @@ mod tests {
             .unwrap();
         assert!(puts_away(&wake));
         let rendered = flows::render(&wake);
-        let transition = format!(r#"{}="{}""#, flow::EVENT_NAME, scene::HRL_CASTLE_0020);
+        let transition = format!(r#"{}="{}""#, field::EVENT_NAME, scene::HRL_CASTLE_0020);
         assert!(!rendered.contains(&transition));
     }
 
@@ -510,22 +511,25 @@ mod tests {
         // The new game leaves the triggers' flags to the flows, but for the
         // sword's discovery, which it stops from starting at all.
         for n in FLAG_AT_END.into_iter().filter(|n| *n != SWORD) {
-            assert!(!flags.iter().any(|f| f.contains(&**n)), "{n} in {flags:?}");
+            assert!(
+                !flags.iter().any(|f| f.contains(n.get())),
+                "{n} in {flags:?}"
+            );
         }
         let hyrule = rendered(flow::GOTO_HYRULE_CASTLE);
         assert!(!hyrule.contains(&format!(
             r#"{}="{}""#,
-            flow::EVENT_NAME,
+            field::EVENT_NAME,
             scene::HRL_FIELD_0000
         )));
         assert!(!hyrule.contains(&format!(
             r#"{}="{}""#,
-            flow::EVENT_NAME,
+            field::EVENT_NAME,
             scene::HRL_FIELD_0010
         )));
         assert!(hyrule.contains(&format!(
             "{}({}=7 {}=30)",
-            flow::EVENT_TRIGGER_SET_TIME,
+            entry::EVENT_TRIGGER_SET_TIME,
             field::TIME_HOUR,
             field::TIME_MIN
         )));
@@ -555,8 +559,8 @@ mod tests {
             scene::TIME_TEMPLE_0040,
         ];
         for n in opens {
-            let plays = format!(r#"{}="{n}""#, flow::EVENT_NAME);
-            let transition = flow::EVENT_TRANSITION.get();
+            let plays = format!(r#"{}="{n}""#, field::EVENT_NAME);
+            let transition = entry::EVENT_TRANSITION.get();
             assert!(
                 !door
                     .lines()
@@ -732,7 +736,7 @@ mod tests {
         assert!(!flags.contains(&played_set(scene::GORON_0010)), "{flags:?}");
         let rel = flows::rel(flow::GORON_CITY_LARGE_POT);
         let pot = flows::render(&Flowchart::parse(&out[&rel]).unwrap().unwrap());
-        let plays = format!(r#"{}="{}""#, flow::EVENT_NAME, scene::GORON_0010);
+        let plays = format!(r#"{}="{}""#, field::EVENT_NAME, scene::GORON_0010);
         assert!(!pot.contains(&plays), "{pot}");
         assert!(pot.contains(&format!(
             r#"{}="{PLAYED}.{}" Index=-1 Value=true"#,
@@ -757,8 +761,8 @@ mod tests {
         let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
         for n in [scene::GERUDO_VALLEY_0000, scene::DODONGO_CAVE_0000] {
             let c = catalogue.get(n).unwrap();
-            assert!(c.map && c.flows.is_empty() && !c.graph, "{}", &**n);
-            assert!(flags.contains(&played_set(n)), "{}: {flags:?}", &**n);
+            assert!(c.map && c.flows.is_empty() && !c.graph, "{n}");
+            assert!(flags.contains(&played_set(n)), "{n}: {flags:?}");
         }
     }
 
@@ -781,10 +785,10 @@ mod tests {
             .unwrap();
         for n in DEKU_DEATH {
             let plays = (f.events.iter()).filter(|e| transition(&f, &e.kind) == Some(n.get()));
-            assert_eq!(plays.count(), 0, "{} still plays", &**n);
+            assert_eq!(plays.count(), 0, "{n} still plays");
             let sets = (0u16..f.events.len() as u16).filter(|&i| crate::wrapper::swapped(&f, i, n));
-            assert_eq!(sets.count(), 1, "{}", &**n);
-            assert!(!flags.contains(&played_set(n)), "{}", &**n);
+            assert_eq!(sets.count(), 1, "{n}");
+            assert!(!flags.contains(&played_set(n)), "{n}");
         }
     }
 
@@ -818,8 +822,8 @@ mod tests {
             scene::INSIDE_GANON_CASTLE_0007,
             scene::INSIDE_GANON_CASTLE_0040,
         ] {
-            assert!(catalogue.get(n).unwrap().graph, "{}", &**n);
-            assert!(!flags.contains(&played_set(n)), "{}", &**n);
+            assert!(catalogue.get(n).unwrap().graph, "{n}");
+            assert!(!flags.contains(&played_set(n)), "{n}");
         }
         // Skipped by name, the intro is flagged all the same.
         assert!(flags.contains(&played_set(scene::KOKIRI_0030)));

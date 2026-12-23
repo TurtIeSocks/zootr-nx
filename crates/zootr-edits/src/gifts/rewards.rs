@@ -7,6 +7,7 @@
 use super::later::models;
 use super::rewrite::relink;
 use super::*;
+use crate::known::entry;
 
 /// Where the Beggar's reward goes: right after his pay, the one event that
 /// raises Link's rupees for a sale.
@@ -15,7 +16,7 @@ fn after_pay(flow: &Flowchart) -> Result<u16> {
         flow,
         (
             actor::NPC_EVENT_STARTER,
-            flow::EVENT_TRIGGER_INCREASE_RUPEE_BY_SELL,
+            entry::EVENT_TRIGGER_INCREASE_RUPEE_BY_SELL,
         ),
     )?;
     match flow.events[pay as usize].kind {

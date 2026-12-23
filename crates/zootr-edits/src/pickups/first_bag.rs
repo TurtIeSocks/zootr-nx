@@ -18,7 +18,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Graph, NodeKind};
 use roead::sarc::Sarc;
 
-use crate::known::{field, flow, item};
+use crate::known::{field, item};
 
 /// The property naming a module's input.
 const NAME: &str = "Name";
@@ -71,7 +71,7 @@ pub fn unbagged(module: &[u8]) -> Result<Vec<u8>> {
 
 /// Whether `g` is a module taking a `ContentName`.
 fn takes_content(g: &Graph) -> bool {
-    let content = flow::CONTENT_NAME.get();
+    let content = field::CONTENT_NAME.get();
     (g.nodes.iter()).any(|n| n.kind == NodeKind::ModuleInput && n.str(NAME) == Some(content))
 }
 

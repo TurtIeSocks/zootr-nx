@@ -8,108 +8,108 @@ use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
-use crate::known::{Name, actor, field, flag, flow, map, scene};
+use crate::known::{EntryName, FlowName, actor, entry, flag, flow, map, scene};
 
 /// Entry points that make Navi talk without Link asking, by flow.
-pub const FORCED: [(&Name, &[&Name]); 14] = [
+pub const FORCED: [(&FlowName, &[&EntryName]); 14] = [
     (
         scene::SY_BANC_CHANGE_ARRIVE,
         &[
-            flow::GET_STONE_OF_FIRE_ARRIVE_FROM_KOKIRI,
+            flow::GET_STONE_OF_FIRE_ARRIVE_FROM_KOKIRI.entry(),
             // The ocarina guide on the first walk into Hyrule Field.
-            scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD,
+            scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD.entry(),
         ],
     ),
     (
         flow::NAVI_HINT,
         &[
-            flow::HINT_DUNGEON_TUTORIAL_EVENT,
-            flow::HINT_TRIAL,
-            flow::NAVI_HINT_SHIELD_HYLIAN,
-            flow::NAVI_HINT_SHIELD_HYLIAN_BUY_SHOP,
-            flow::NAVI_HINT_SHIELD_HYLIAN_PLAY_CHECK,
-            flow::NAVI_HINT_SHIELD_HYLIAN_PLAY_CHECK_BUY_SHOP,
+            entry::HINT_DUNGEON_TUTORIAL_EVENT,
+            entry::HINT_TRIAL,
+            flow::NAVI_HINT_SHIELD_HYLIAN.entry(),
+            flow::NAVI_HINT_SHIELD_HYLIAN_BUY_SHOP.entry(),
+            entry::NAVI_HINT_SHIELD_HYLIAN_PLAY_CHECK,
+            entry::NAVI_HINT_SHIELD_HYLIAN_PLAY_CHECK_BUY_SHOP,
         ],
     ),
     (
         flow::ALL_SAGE,
         &[
-            field::NAVI_GUIDE_SHEIK_SPIRIT_TEMPLE,
-            field::NAVI_GUIDE_SHEIK_UNDER_WELL,
+            flow::NAVI_GUIDE_SHEIK_SPIRIT_TEMPLE.entry(),
+            flow::NAVI_GUIDE_SHEIK_UNDER_WELL.entry(),
         ],
     ),
     (
         flow::DOOR_OF_TIME,
         &[
-            field::DOOR_OF_TIME_GET_OCARINA_OF_TIME_AREA_OUT,
-            flow::DOOR_OF_TIME_NAVI_REPEAT,
-            field::DOOR_OF_TIME_ESCAPE,
+            flow::DOOR_OF_TIME_GET_OCARINA_OF_TIME_AREA_OUT.entry(),
+            entry::DOOR_OF_TIME_NAVI_REPEAT,
+            entry::DOOR_OF_TIME_ESCAPE,
         ],
     ),
     (
         flow::GATHERING_TOKEN_GOLD,
         &[
-            field::NAVI_GUIDE_GATHERING_TOKEN_GOLD,
-            flow::NAVI_GUIDE_TOKEN_GOLD_OVER10,
+            flow::NAVI_GUIDE_GATHERING_TOKEN_GOLD.entry(),
+            flow::NAVI_GUIDE_TOKEN_GOLD_OVER10.entry(),
         ],
     ),
     (
         flow::GET_STONE_OF_WATER,
-        &[field::STONE_OF_WATER_ELEVATED_FLOOR_NAVI_TALK],
+        &[flow::STONE_OF_WATER_ELEVATED_FLOOR_NAVI_TALK.entry()],
     ),
     (
         flow::SAGE_OF_SPIRIT,
         &[
-            field::SAGE_OF_SPIRIT_NAVI_CRAWL_TUNNEL,
-            flow::NAVI_LEAVE_DUNGEON,
+            flow::SAGE_OF_SPIRIT_NAVI_CRAWL_TUNNEL.entry(),
+            entry::NAVI_LEAVE_DUNGEON,
         ],
     ),
     (
         flow::SAGE_OF_FIRE,
         &[
-            flow::SAGE_OF_FIRE_NAVI_SCORCHING,
-            flag::SAGE_OF_FIRE_NAVI_CRATER_TALK.name(),
+            entry::SAGE_OF_FIRE_NAVI_SCORCHING,
+            flag::SAGE_OF_FIRE_NAVI_CRATER_TALK.entry(),
         ],
     ),
     (
         flow::HOUNTED_WASTELAND_FIELD_RESTART,
         &[
-            flow::HOUNTED_WASTE_LAND_RESTART_NAVI,
-            field::HOUNTED_WASTELAND_FIELD_RESTART_TO_ENTRANCE,
-            field::HOUNTED_WASTELAND_FIELD_RESTART_TO_CHECKPOINT,
+            entry::HOUNTED_WASTE_LAND_RESTART_NAVI,
+            flow::HOUNTED_WASTELAND_FIELD_RESTART_TO_ENTRANCE.entry(),
+            flow::HOUNTED_WASTELAND_FIELD_RESTART_TO_CHECKPOINT.entry(),
         ],
     ),
     (
         flow::SAGE_OF_SPIRIT_RESCUE_CARPENTER,
-        &[field::WINDOWHINT, field::WINDOWHINT_1, field::WINDOWHINT_4],
+        &[entry::WINDOWHINT, entry::WINDOWHINT_1, entry::WINDOWHINT_4],
     ),
     (
         flow::SAGE_OF_WATER,
         &[
-            field::WATER_TEMPLE_WATER_LEVEL_CHANGE_NAVI,
-            scene::MELODY_GET_WATER_AFTER,
+            entry::WATER_TEMPLE_WATER_LEVEL_CHANGE_NAVI,
+            entry::MELODY_GET_WATER_AFTER,
         ],
     ),
     (
         map::BOTTOM_OF_THE_WELL.flow(),
         &[
-            flow::SUB_EVENT_GET_GLASS_TRUTH_NAVI_REPEAT,
-            field::BOTTOM_OF_THE_WELL_GET_GLASS_TRUTH,
+            entry::SUB_EVENT_GET_GLASS_TRUTH_NAVI_REPEAT,
+            flow::BOTTOM_OF_THE_WELL_GET_GLASS_TRUTH.entry(),
         ],
     ),
     (
         flow::MINI_GAME_DAMPE_RACE,
         &[
-            flow::MINI_GAME_DAMPE_RACE_NAVI_REPEAT,
-            flow::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX,
+            entry::MINI_GAME_DAMPE_RACE_NAVI_REPEAT,
+            flow::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX.entry(),
         ],
     ),
     (
         flow::FOREST_TEMPLE_GIMMICK,
         &[
-            flow::FIRST_TIME_BLOCK,
-            field::FOREST_TEMPLE_ROOM25_FIRST_TIME_BLOCK,
-            field::SACRED_FOREST_FIRST_TIME_BLOCK,
+            entry::FIRST_TIME_BLOCK,
+            entry::FOREST_TEMPLE_ROOM25_FIRST_TIME_BLOCK,
+            entry::SACRED_FOREST_FIRST_TIME_BLOCK,
         ],
     ),
 ];
@@ -123,7 +123,7 @@ pub fn quiet(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     Ok(())
 }
 
-fn silence(flow: &mut Flowchart, entries: &[&Name]) -> Result<()> {
+fn silence(flow: &mut Flowchart, entries: &[&EntryName]) -> Result<()> {
     let others: Vec<&str> = flow
         .entry_points
         .iter()
@@ -166,9 +166,9 @@ fn asks(flow: &Flowchart, e: u16) -> bool {
     };
     let query = &flow.actor_of(*actor).queries[*query as usize];
     [
-        flow::EVENT_QUERY_TALK_CHOICE2,
-        flow::EVENT_QUERY_TALK_CHOICE3,
-        flow::EVENT_QUERY_TALK_CHOICE4,
+        entry::EVENT_QUERY_TALK_CHOICE2,
+        entry::EVENT_QUERY_TALK_CHOICE3,
+        entry::EVENT_QUERY_TALK_CHOICE4,
     ]
     .iter()
     .any(|n| ***n == **query)
@@ -203,13 +203,13 @@ fn is_talk(flow: &Flowchart, e: u16) -> bool {
         } => {
             (flowchart == flow::NAVI_EVENT_COMMON && navis(entry_point, "EventTalk_"))
                 || navis(entry_point, "InitTalk_")
-                || entry_point == flow::INIT_TALK_NAVI_HELP
+                || entry_point == entry::INIT_TALK_NAVI_HELP
                 || flowchart == flow::ACTION_GUIDE
         }
         EventKind::Action { actor, action, .. } => {
             let actor = flow.actor_of(*actor);
             actor.name == actor::NPC_NAVI
-                && actor.actions[*action as usize].starts_with(&**flow::EVENT_TALK)
+                && actor.actions[*action as usize].starts_with(entry::EVENT_TALK.get())
         }
         _ => false,
     }
@@ -229,7 +229,7 @@ fn is_framing(flow: &Flowchart, e: u16) -> bool {
     };
     let actor = flow.actor_of(*actor);
     actor.name == actor::EVENT_CAMERA
-        && actor.actions[*action as usize] == flow::EVENT_MOVE_TO_TARGET_POS_CAMERA
+        && actor.actions[*action as usize] == entry::EVENT_MOVE_TO_TARGET_POS_CAMERA
 }
 
 /// Where to go instead of talk `at`: its next event, past any further
@@ -312,7 +312,7 @@ mod tests {
         let soil = flows::load(&romfs, flow::FIELD_PLANT_MAGIC_BEAN)
             .unwrap()
             .unwrap();
-        assert!(talks(&soil, &[field::CHECK_SOIL]) > 0);
+        assert!(talks(&soil, &[entry::CHECK_SOIL]) > 0);
     }
 
     #[test]
@@ -321,7 +321,7 @@ mod tests {
             return;
         };
         let flow = parse(&rewrites, flow::NAVI_HINT);
-        let reached = reached(&flow, &[flow::HINT_DUNGEON_TUTORIAL_EVENT]).unwrap();
+        let reached = reached(&flow, &[entry::HINT_DUNGEON_TUTORIAL_EVENT]).unwrap();
         assert!(!reached.into_iter().any(|e| is_framing(&flow, e)));
     }
 

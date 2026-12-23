@@ -19,13 +19,13 @@ use crate::checks::{self, Drop};
 use crate::flows::{self, Rewrites, string};
 use crate::gifts::levels::Level;
 use crate::grant;
-use crate::known::{Name, flow};
+use crate::known::{EntryName, FlowName, entry, flow};
 
 /// The pond's flow, the sub-entry its catch calls to talk the size, and
 /// the one the size talk ends in when Link lets the fish go.
-const FLOW: &Name = flow::MINI_GAME_FISHING;
-const SIZE: &Name = flow::SET_FISH_SIZE;
-const RELEASE: &Name = flow::RELEASE;
+const FLOW: &FlowName = flow::MINI_GAME_FISHING;
+const SIZE: &EntryName = entry::SET_FISH_SIZE;
+const RELEASE: &EntryName = entry::RELEASE;
 
 /// Gate the catch on every fish's Bools, granting its item from `drops`.
 /// Ammo, and a line's item with progressive items on, give the step Link

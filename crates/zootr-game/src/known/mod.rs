@@ -24,7 +24,8 @@ pub const BANKS: &str = "Sound/ResourceListPack/BarslistPack.Product.111.byml.zs
 
 /// A game name by its [`hash`]. Derefs to the name read from the dump. One
 /// that could be taken for another kind has a type saying its own:
-/// [`ActorName`], [`FlagName`], [`ItemName`] or [`MapName`].
+/// [`ActorName`], [`EntryName`], [`FlagName`], [`FlowName`], [`ItemName`] or
+/// [`MapName`].
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Name(pub u64);
 
@@ -39,6 +40,7 @@ macro_rules! n {
 pub mod actor;
 pub mod drop_table;
 mod dump;
+pub mod entry;
 pub mod field;
 pub mod flag;
 pub mod flow;
@@ -53,7 +55,7 @@ pub mod pane;
 pub mod scene;
 pub mod texture;
 
-pub use kinds::{ActorName, FlagName, ItemName, MapName};
+pub use kinds::{ActorName, EntryName, FlagName, FlowName, ItemName, MapName};
 pub use ours::{is_ours, ours};
 
 /// The dump the names come from.
@@ -216,9 +218,7 @@ mod tests {
     }
 
     /// The lists that sort names by what the game has them for.
-    const SORTED: [&str; 6] = ["actor", "flag", "flow", "item", "map", "scene"];
-    /// Those of [`SORTED`] whose names have a type of their own.
-    const TYPED: [&str; 4] = ["actor", "flag", "item", "map"];
+    const SORTED: [&str; 7] = ["actor", "entry", "flag", "flow", "item", "map", "scene"];
 
     /// What `lists` hold, each as its list, its const and its hash.
     fn all_of(
@@ -242,22 +242,13 @@ mod tests {
 
     #[test]
     fn a_name_sits_in_one_list() {
-        let mut twice = Vec::new();
-        for kind in TYPED {
-            let ours: HashMap<u64, String> = listed(kind)
-                .into_iter()
-                .map(|(n, hash)| (hash, n))
-                .collect();
-            assert!(!ours.is_empty(), "no names read in {kind}.rs");
-            for other in SORTED.into_iter().filter(|&other| other != kind) {
-                let both = listed(other).into_iter();
-                twice.extend(both.filter_map(|(ident, hash)| {
-                    let name = ours.get(&hash)?;
-                    Some(format!("{kind}::{name} is {other}::{ident}"))
-                }));
-            }
+        let mut lists: HashMap<u64, Vec<String>> = HashMap::new();
+        for (list, ident, hash) in all_of(SORTED.into_iter().chain(["field"])) {
+            let at = lists.entry(hash).or_default();
+            at.push(format!("{list}::{ident}"));
         }
-        assert!(twice.is_empty(), "{twice:#?}");
+        lists.retain(|_, at| at.len() > 1);
+        assert!(lists.is_empty(), "{lists:#?}");
     }
 
     #[test]
@@ -330,6 +321,60 @@ mod tests {
         sorted_right("actor", actor, |hash| !actor(hash));
     }
 
+    /// What the game starts by name: a flow by its file, or a row of the event
+    /// table, which most cutscenes have beside their file.
+    fn started(romfs: &Romfs) -> BTreeSet<u64> {
+        let files = crate::flows::names(romfs).unwrap().into_iter();
+        let rows = crate::rsdb::events(romfs).unwrap().into_keys();
+        files.chain(rows).map(|name| hash(&name)).collect()
+    }
+
+    #[test]
+    fn a_flow_is_in_a_flow_list() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let started = started(&romfs);
+        // An actor's flow and a map's are theirs, and say `.flow()`. A flag's
+        // event and the wind's menu row are only spelled the same.
+        let wrong: Vec<_> = all_of(["entry", "field", "flow", "scene"])
+            .filter(|(list, ident, hash)| {
+                let flow = ["flow", "scene"].contains(list);
+                flow != started.contains(hash) && ident != "FARORE_WIND"
+            })
+            .map(|(list, ident, _)| format!("{list}::{ident}"))
+            .collect();
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn an_entry_is_in_the_entry_list() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (mut points, mut events) = (BTreeSet::new(), BTreeSet::new());
+        for name in crate::flows::names(&romfs).unwrap() {
+            let Some(flow) = crate::flows::load(&romfs, &name).unwrap() else {
+                continue;
+            };
+            points.extend(flow.entry_points.iter().map(|e| hash(&e.name)));
+            let does = (flow.actors.iter()).flat_map(|a| a.actions.iter().chain(&a.queries));
+            events.extend(does.map(|name| hash(name)));
+        }
+        // Two of what an event can do are only ever asked for by our own flows.
+        let event = |h| events.contains(&h) || lookup(h).is_some_and(|n| n.starts_with("Event"));
+        // A field can be spelled like an entry point, as a boss is: only the
+        // events are told apart.
+        let wrong: Vec<_> = all_of(["entry", "field"])
+            .filter(|&(list, _, hash)| match list {
+                "entry" => !points.contains(&hash) && !event(hash),
+                _ => events.contains(&hash),
+            })
+            .map(|(list, ident, _)| format!("{list}::{ident}"))
+            .collect();
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
     // The two tests below spell names out on purpose: they check the hash and
     // the reader themselves, which a constant would only repeat.
     #[test]
@@ -385,7 +430,7 @@ mod tests {
             "field::X",
             "field::Y",
             "field::Z",
-            "flow::PAY",
+            "entry::PAY",
             "flag::HAVE_PLAYED_EVENT_GANON_CASTLE_ADULT_FIELD_RAINBOW",
             "flag::PLAYER_STATUS_MAX_LIFE",
         ];
