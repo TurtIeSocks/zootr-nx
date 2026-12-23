@@ -117,9 +117,11 @@ pub(super) fn deal<'a>(
             let filled = match logic {
                 true => Some(super::frozen::played(
                     romfs,
+                    book,
                     checks,
                     &placements,
                     &new_game,
+                    &held::start(&new_game),
                 )?),
                 false => None,
             };

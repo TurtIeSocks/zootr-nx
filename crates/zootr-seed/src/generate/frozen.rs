@@ -14,8 +14,8 @@ use crate::fill::Filled;
 use crate::hints::{Hint, Place};
 use crate::known::ItemName;
 use crate::logic::spend::{self, Sim};
-use crate::logic::{Data, World, held};
-use crate::rules::Book;
+use crate::logic::{World, held};
+use crate::rules::{Book, Have};
 use crate::settings::{NewGame, Settings};
 use crate::shuffle::{self, Placement};
 use crate::{ice_traps, keys, prices};
@@ -150,21 +150,21 @@ pub(super) fn placements<'a>(
     Ok((placements, kept, impossible))
 }
 
-/// The logic world `new_game` makes, and the seed `placements` hold played
-/// through it from a new game: what the report's rounds, Way of the Hero
-/// and rules read, with no fill run.
+/// The logic world `new_game` makes from `book`, and the seed `placements`
+/// hold played through it, Link starting with `have`: what the report's
+/// rounds, Way of the Hero and rules read, with no fill run.
 pub(super) fn played<'a>(
     romfs: &Romfs,
+    book: &Book,
     checks: &'a [ItemCheck],
     placements: &[Placement<'a>],
     new_game: &Rolled,
+    have: &Have,
 ) -> Result<(World, Filled<'a>)> {
-    let book = Book::built_in()?;
-    let mut data = Data::read(romfs, checks)?;
-    let world = World::from_data(&mut data, book, &new_game.ctx(), checks)?;
+    let world = World::build(romfs, book, &new_game.ctx(), checks)?;
     let mut at: HashMap<u64, &str> = checks.iter().map(|c| (c.hash, keys::held(c))).collect();
     at.extend(placements.iter().map(|p| (p.check.hash, p.item.get())));
-    let play = world.play(&held::start(new_game), &at);
+    let play = world.play(have, &at);
     let filled = Filled {
         placements: placements.to_vec(),
         unprovable: vec![],
@@ -193,13 +193,14 @@ pub fn spend_sim(
     pin(romfs, &mut new_game, report)?;
     let checks = crate::holders::roster::dealt(romfs, &new_game)?;
     let (placements, ..) = placements(&checks, report, &new_game)?;
-    let (world, filled) = played(romfs, &checks, &placements, &new_game)?;
+    let start = held::start(&new_game);
+    let book = Book::built_in()?;
+    let (world, filled) = played(romfs, book, &checks, &placements, &new_game, &start)?;
     ensure!(
         world.beaten(&filled.play.have),
         "logic today doesn't beat this seed, so the sim has nothing to check"
     );
-    let sim = Sim::new(&world, Book::built_in()?, &new_game.ctx())?;
-    let start = held::start(&new_game);
+    let sim = Sim::new(&world, book, &new_game.ctx())?;
     let stuck = sim.stuck(&world, &start, &filled.at, &filled.play);
     let warned = !spend::refuses(new_game.keys);
     Ok(stuck.map(|why| match warned {

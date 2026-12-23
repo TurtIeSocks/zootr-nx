@@ -1,21 +1,18 @@
 //! A bench seed: one shuffled in memory and never written, so a map can
 //! show what Generate would deal without installing it.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use super::deal::{Dealt, deal};
+use super::deal::deal;
 use super::seed::{Spotted, prepare, spotted, walked};
 use super::{Extras, RoundEvent, Spot};
-use crate::checks::ItemCheck;
-use crate::fill::Filled;
-use crate::logic::World;
 use crate::logic::opened::{Opened, opened};
 use crate::progress::Run;
-use crate::rules::{Book, Have};
+use crate::rules::Book;
 use crate::settings::Settings;
 
 /// A seed dealt and played, with no mod written.
@@ -60,7 +57,8 @@ pub fn bench(
     let (world, filled) = match &dealt.filled {
         Some((world, filled)) => (world, filled),
         None => {
-            unfilled = played(romfs, book, &checks, &dealt, &have)?;
+            let (placed, new_game) = (&dealt.placements, &dealt.new_game);
+            unfilled = super::frozen::played(romfs, book, &checks, placed, new_game, &have)?;
             (&unfilled.0, &unfilled.1)
         }
     };
@@ -79,36 +77,6 @@ pub fn bench(
         opened: opened(world, &have, &filled.at, &filled.play),
         new_game: dealt.new_game.clone(),
     })
-}
-
-/// A seed with no fill played as dealt: every check its placement's item,
-/// else its own, for the spheres a filled seed's fill plays.
-fn played<'a>(
-    romfs: &Romfs,
-    book: &Book,
-    checks: &'a [ItemCheck],
-    dealt: &Dealt<'a>,
-    have: &Have,
-) -> Result<(World, Filled<'a>)> {
-    let world = World::build(romfs, book, &dealt.new_game.ctx(), checks)?;
-    let mut at: HashMap<u64, &str> = (checks.iter())
-        .map(|c| (c.hash, crate::keys::held(c)))
-        .collect();
-    at.extend(
-        dealt
-            .placements
-            .iter()
-            .map(|p| (p.check.hash, p.item.get())),
-    );
-    let filled = Filled {
-        placements: dealt.placements.clone(),
-        unprovable: vec![],
-        excluded: vec![],
-        play: world.play(have, &at),
-        at,
-        stuck: vec![],
-    };
-    Ok((world, filled))
 }
 
 #[cfg(test)]
