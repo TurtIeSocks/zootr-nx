@@ -15,7 +15,7 @@ use crate::text::fixture::{fell_back, split};
 use crate::text::{Lines, archives};
 
 fn hammer_at_kokiri() -> HashMap<u64, Drop> {
-    HashMap::from([(SCRUBS[0].hash(), Drop::from(item::HAMMER.to_string()))])
+    HashMap::from([(SCRUBS[0].hash(), Drop::from(item::HAMMER))])
 }
 
 /// A mod dealing `drops` with scrubs on, in a folder of its own.
@@ -74,7 +74,7 @@ fn a_hammer_at_kokiris_scrub_is_named_in_every_language() {
 fn the_riddle_scrub_says_a_fairy_bought_what_it_was_dealt() {
     let Some(romfs) = dev_dump() else { return };
     let riddle = (SCRUBS.iter()).find(|s| s.area == map::HYRULE_FIELD && s.name == "heart piece");
-    let drops = HashMap::from([(riddle.unwrap().hash(), Drop::from(item::HAMMER.to_string()))]);
+    let drops = HashMap::from([(riddle.unwrap().hash(), Drop::from(item::HAMMER))]);
     let dir = scrub_mod(&romfs, &drops, "riddle");
     let lines = scrubs::sold_out(&drops, crate::settings::Scrubs::All);
     assert_eq!(lines.len(), 3);
@@ -91,7 +91,7 @@ fn a_scrub_and_link_the_goron_both_name_what_they_give() {
     let goron = crate::gifts::GIFTS
         .iter()
         .find(|g| g.giver == "Link the Goron");
-    drops.insert(goron.unwrap().hash(), Drop::from(item::HAMMER.to_string()));
+    drops.insert(goron.unwrap().hash(), Drop::from(item::HAMMER));
     let new_game = NewGame {
         scrubs: crate::settings::Scrubs::All,
         ..Default::default()
@@ -137,7 +137,7 @@ fn a_line_naming_bombchus_in_the_plural_names_the_dealt_item() {
     let carpet = crate::gifts::GIFTS
         .iter()
         .find(|g| g.giver == "Carpet merchant");
-    let drops = HashMap::from([(carpet.unwrap().hash(), Drop::from(item::HAMMER.to_string()))]);
+    let drops = HashMap::from([(carpet.unwrap().hash(), Drop::from(item::HAMMER))]);
     let new_game = NewGame {
         on: Words::of([Setting::Merchants]),
         ..Default::default()
@@ -180,7 +180,7 @@ fn the_bean_sellers_lines_name_the_dealt_item_in_place() {
     let seller = crate::gifts::GIFTS
         .iter()
         .find(|g| g.giver == "Bean seller");
-    let drops = HashMap::from([(seller.unwrap().hash(), Drop::from(item::HAMMER.to_string()))]);
+    let drops = HashMap::from([(seller.unwrap().hash(), Drop::from(item::HAMMER))]);
     let new_game = NewGame {
         on: Words::of([crate::settings::Beans::Shuffled]),
         ..Default::default()
@@ -212,7 +212,7 @@ fn the_bean_sellers_lines_name_the_dealt_item_in_place() {
         romfs.read(&rel).unwrap(),
     );
     for l in &lines {
-        assert_eq!(l.new, [(l.like.0.to_owned(), item::HAMMER.get())]);
+        assert_eq!(l.new, [(l.like.0.to_owned(), item::HAMMER)]);
         let line =
             |data: &[u8], label: &str| split(&msbt(data, l.file).get(label).unwrap().unwrap()).0;
         let (new, old) = (line(&built, l.like.0), line(&vanilla, l.like.0));
@@ -228,7 +228,7 @@ fn a_key_copy_at_a_scrub_is_named_by_its_dungeon() {
     let Some(romfs) = dev_dump() else { return };
     let dir = scratch::dir("zootr-text-copy");
     let copy = crate::keys::boss(crate::dungeon::Dungeon::ForestTemple);
-    let drops = HashMap::from([(SCRUBS[0].hash(), Drop::from(copy.clone()))]);
+    let drops = HashMap::from([(SCRUBS[0].hash(), Drop::from(copy))]);
     let new_game = NewGame {
         scrubs: crate::settings::Scrubs::All,
         keys: crate::settings::DungeonKeys::Singles,
@@ -246,7 +246,7 @@ fn a_key_copy_at_a_scrub_is_named_by_its_dungeon() {
     )
     .unwrap();
     let lines = scrubs::lines(&drops, crate::settings::Scrubs::All, Default::default());
-    let (label, _) = lines.new.iter().find(|(_, i)| *i == copy).unwrap();
+    let (label, _) = lines.new.iter().find(|(_, i)| **i == copy).unwrap();
     let rel = archives(&romfs)
         .unwrap()
         .into_iter()

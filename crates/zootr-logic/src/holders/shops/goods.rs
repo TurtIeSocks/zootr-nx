@@ -100,12 +100,12 @@ impl Bundles {
     }
 
     /// What `goods` bring to the pool, and whether the count was rounded.
-    pub fn pool_item(&self, goods: &str) -> Result<(&'static str, bool)> {
+    pub fn pool_item(&self, goods: &str) -> Result<(&'static ItemName, bool)> {
         if let Some((_, brings)) = SINGLE.iter().find(|(g, _)| *g == goods) {
-            return Ok((brings.get(), false));
+            return Ok((brings, false));
         }
         let (actor, num) = match self.0.get(goods) {
-            Some(Row::Refill) => return Ok((REFILL.get(), false)),
+            Some(Row::Refill) => return Ok((REFILL, false)),
             Some(Row::Bundle(actor, num)) => (actor, num),
             None => anyhow::bail!("{goods} is neither a bundle, a refill nor a single good"),
         };
@@ -114,7 +114,7 @@ impl Bundles {
             .with_context(|| format!("{goods} bundles {actor}, which no pool item holds"))?;
         let under = forms.iter().rev().find(|(n, _)| n <= num);
         let &(n, form) = under.unwrap_or(&forms[0]);
-        Ok((form.get(), n != *num))
+        Ok((form, n != *num))
     }
 }
 
@@ -150,23 +150,23 @@ mod tests {
         };
         let b = Bundles::load(&romfs).unwrap();
         let brings = |g: &ItemName| b.pool_item(g).unwrap().0;
-        assert_eq!(brings(item::SHOP_ARMOR_GORON), item::OBJ_ARMOR_GORON.get());
+        assert_eq!(brings(item::SHOP_ARMOR_GORON), item::OBJ_ARMOR_GORON);
         assert_eq!(
             brings(item::SHOP_WEAPON_SHIELD_HYLIAN),
-            item::T_BOX_SHIELD_HYLIAN.get()
+            item::T_BOX_SHIELD_HYLIAN
         );
-        assert_eq!(brings(item::SHOP_HEART), item::OBJ_HEART.get());
+        assert_eq!(brings(item::SHOP_HEART), item::OBJ_HEART);
         // Ten bombchus have a form of their own; one has none under it.
         assert_eq!(
             b.pool_item(item::SHOP_BOMBCHU_BUNDLE_01).unwrap(),
-            (item::BOMBCHU_BUNDLE_MEDIUM.get(), false)
+            (item::BOMBCHU_BUNDLE_MEDIUM, false)
         );
         assert_eq!(
             b.pool_item(item::SHOP_BOMBCHU_BUNDLE_03).unwrap(),
-            (item::BOMBCHU_BUNDLE_SMALL.get(), true)
+            (item::BOMBCHU_BUNDLE_SMALL, true)
         );
         let refills = (slots(&romfs).unwrap().into_iter())
-            .filter(|s| b.pool_item(&s.goods).unwrap().0 == REFILL.get())
+            .filter(|s| b.pool_item(&s.goods).unwrap().0 == REFILL)
             .count();
         assert_eq!(
             refills, 22,

@@ -225,7 +225,7 @@ mod tests {
         let slots = slots(&romfs).unwrap();
         // Hookshots, so every slot has two steps and no count sign.
         let drops = (slots.iter())
-            .map(|s| (s.hash(), Drop::from(item::HOOKSHOT.to_string())))
+            .map(|s| (s.hash(), Drop::from(item::HOOKSHOT)))
             .collect();
         let new_game = NewGame {
             shop_slots: Some(ShopSlots::Eight),
@@ -303,7 +303,7 @@ mod tests {
         let counted = |s: &&Slot| s.signs.contains_key(&s.hash()) && s.boarded.is_empty();
         let slot = slots.iter().find(counted).unwrap();
         let (of, sign) = (slot.hash(), slot.signs[&slot.hash()]);
-        let drops = HashMap::from([(of, Drop::from(item::T_BOX_RUPEE_RED.to_string()))]);
+        let drops = HashMap::from([(of, Drop::from(item::T_BOX_RUPEE_RED))]);
         let new_game = NewGame {
             shop_slots: Some(ShopSlots::Eight),
             ..NewGame::default()

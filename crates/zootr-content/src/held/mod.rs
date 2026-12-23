@@ -224,7 +224,7 @@ mod tests {
         for (unturned, _) in UNTURNED {
             assert!(!turns(&romfs, &ActorPack::load(&romfs, unturned).unwrap()));
             let dropped = chest_drop(unturned);
-            assert_ne!(dropped, unturned.get());
+            assert_ne!(dropped, *unturned);
             let pack = pack_in(&romfs, &dir, &dropped);
             assert!(turns(&romfs, &pack), "{unturned}");
             let named =
@@ -234,9 +234,9 @@ mod tests {
         let sword = pack_in(&romfs, &dir, &chest_drop(item::WEAPON_SWORD_MASTER));
         let lean = actors::own_pose(item::WEAPON_SWORD_BIGGORON);
         assert_eq!(archives(&sword), [standins::SPIN.to_string(), lean]);
-        assert_eq!(chest_drop(item::HOOKSHOT), item::HOOKSHOT.get());
+        assert_eq!(chest_drop(item::HOOKSHOT), *item::HOOKSHOT);
         assert_eq!(
-            get_copy(item::WEAPON_SWORD_MASTER),
+            get_copy(item::WEAPON_SWORD_MASTER).get(),
             "Item_Rando_SwordMaster"
         );
     }
@@ -298,7 +298,7 @@ mod tests {
 
     /// The items every kind of check holds: placed holders (pots and the
     /// rest), gifts, scrubs, every shop slot, cows and signs.
-    fn check_items(romfs: &Romfs) -> Vec<String> {
+    fn check_items(romfs: &Romfs) -> Vec<ItemName> {
         use crate::holders::{cows, gifts, scrubs, shops, signs};
 
         let slots = shops::slots(romfs).unwrap();
@@ -308,7 +308,7 @@ mod tests {
             .chain(shops::checks(&slots, shops::Counts::EVERY))
             .chain(cows::dealt(romfs, true).unwrap())
             .chain(signs::dealt(romfs, true).unwrap());
-        let mut items: Vec<String> = checks.map(|c| c.item).collect();
+        let mut items: Vec<_> = checks.map(|c| c.item).collect();
         items.sort();
         items.dedup();
         items
@@ -321,7 +321,7 @@ mod tests {
         };
         let items = check_items(&romfs);
         for u in UNBOUND {
-            assert!(items.iter().any(|i| *i == **u), "{u} is in no check");
+            assert!(items.contains(u), "{u} is in no check");
         }
         let unbound = empty_handed(&romfs, &items);
         assert!(unbound.is_empty(), "held up empty-handed: {unbound:?}");
@@ -340,7 +340,7 @@ mod tests {
             return;
         };
         let mut items = check_items(&romfs);
-        items.retain(|i| !NOT_HELD.iter().any(|n| **n == **i));
+        items.retain(|i| !NOT_HELD.contains(&i));
         let unturned = still(&romfs, &items);
         assert!(unturned.is_empty(), "held up still: {unturned:?}");
     }

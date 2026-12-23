@@ -468,7 +468,7 @@ mod tests {
             let pool = checks.iter().map(crate::keys::held);
             let mut all =
                 crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
-            all.items.insert(ring.clone(), keys);
+            all.items.insert(ring.to_string(), keys);
             if !song_of_time {
                 all.items.remove(song);
             }

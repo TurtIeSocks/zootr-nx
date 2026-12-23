@@ -243,7 +243,7 @@ pub fn build(
     let fixed = Fixed::new();
     let deal = shuffle::deal(&dealt, &fixed, &new_game)?;
     let free: BTreeSet<u64> = deal.free.iter().map(|c| c.hash).collect();
-    let items: BTreeSet<&str> = deal.items.iter().copied().collect();
+    let items: BTreeSet<ItemName> = deal.items.iter().copied().collect();
 
     let mut seen = BTreeSet::new();
     let mut rows: Vec<(&ItemCheck, Option<Why>)> = deal
@@ -275,7 +275,7 @@ pub fn build(
     let world = World::build(romfs, &book, &ctx, &dealt)?;
     let held = rows
         .iter()
-        .map(|(c, _)| c.item.as_str())
+        .map(|(c, _)| c.item.get())
         .filter(|i| !i.is_empty());
     let names = crate::seed_names::SeedNames::load(romfs, held)?;
     let mut spots: Vec<Spot> = (rows.iter())
@@ -283,7 +283,7 @@ pub fn build(
             Spot::new(
                 &Placement {
                     check,
-                    item: &check.item,
+                    item: check.item,
                 },
                 &names,
             )
@@ -312,7 +312,7 @@ pub fn build(
             file: c.file.clone(),
             holder: c.holder.clone(),
             kind: kind(c),
-            vanilla: c.item.clone(),
+            vanilla: c.item.to_string(),
             name: spot.name().to_owned(),
             logic: logic_needs(&world, c.hash),
             rule: book.check(c.hash).is_some(),
@@ -440,21 +440,21 @@ pub fn print(ledger: &Ledger, unknown: bool) -> Result<()> {
 /// Each item of the pool `c` refuses, and why: the shuffle's refusals,
 /// then logic's where it asks for all a dungeon's keys (keys kept out of
 /// their own dungeon). Counted room by room, a refusal is logic's own.
-fn refused(c: &ItemCheck, items: &BTreeSet<&str>, new_game: &NewGame) -> Vec<Refused> {
+fn refused(c: &ItemCheck, items: &BTreeSet<ItemName>, new_game: &NewGame) -> Vec<Refused> {
     let ctx = crate::rules::Ctx::unrolled(new_game);
     let need = (!crate::key_rooms::by_room(c))
         .then(|| crate::keys::dungeon_need(c, &ctx))
         .flatten();
     let own_key = |item: &str| matches!(&need, Some(Need::Items { actors, .. }) if actors.iter().any(|a| a == item));
     (items.iter())
-        .filter_map(|&item| {
+        .filter_map(|item| {
             let eie = match narrowing::refusal(c, item) {
                 Some(n) => n.number(),
                 None if own_key(item) => OWN_DUNGEON_KEYS,
                 None => return None,
             };
             Some(Refused {
-                item: item.to_owned(),
+                item: item.to_string(),
                 eie,
             })
         })
@@ -536,11 +536,11 @@ pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
             .find(|c| c.hash == hash)
             .ok_or(NoCheck(hash))?,
     };
-    let held = [check.item.as_str()].into_iter().filter(|i| !i.is_empty());
+    let held = [check.item.get()].into_iter().filter(|i| !i.is_empty());
     let names = crate::seed_names::SeedNames::load(romfs, held)?;
     let placement = Placement {
         check: &check,
-        item: &check.item,
+        item: check.item,
     };
     Ok(Tracker::new(gd, &[Spot::new(&placement, &names)])?.flag(hash))
 }
@@ -566,7 +566,7 @@ pub(crate) fn holding(romfs: &Romfs, items: &[&ItemName]) -> Result<Vec<Spot>> {
     let spot = |check: &ItemCheck| {
         let placement = Placement {
             check,
-            item: &check.item,
+            item: check.item,
         };
         Spot::new(&placement, &names)
     };
@@ -615,7 +615,7 @@ fn census(romfs: &Romfs, breakable: &BTreeSet<String>) -> Result<Vec<ItemCheck>>
                     area: crate::checks::area_of(&file).to_owned(),
                     hash,
                     holder: holder.to_owned(),
-                    item: String::new(),
+                    item: ItemName::of(""),
                     filler: None,
                     get_event: None,
                     substitute: None,
@@ -728,11 +728,11 @@ mod tests {
         };
         let gd = GameData::load(&romfs).unwrap();
         let skulltula = &pickups::SKULLTULAS.checks(&romfs).unwrap()[0];
-        let rupee = item::T_BOX_RUPEE_RED.get();
-        let names = crate::seed_names::SeedNames::load(&romfs, [rupee]).unwrap();
+        let rupee = item::T_BOX_RUPEE_RED;
+        let names = crate::seed_names::SeedNames::load(&romfs, [rupee.get()]).unwrap();
         let placement = Placement {
             check: skulltula,
-            item: rupee,
+            item: *rupee,
         };
         let spots = [Spot::new(&placement, &names)];
         let vanilla = flag(&romfs, &gd, skulltula.hash).unwrap();
@@ -763,7 +763,7 @@ mod tests {
             let placements = shuffle::scatter(deal, seed, &new_game).unwrap();
             let held = placements
                 .iter()
-                .flat_map(|p| [p.check.item.as_str(), p.item]);
+                .flat_map(|p| [p.check.item.get(), p.item.get()]);
             let names = crate::seed_names::SeedNames::load(&romfs, held).unwrap();
             let spots: Vec<Spot> = placements.iter().map(|p| Spot::new(p, &names)).collect();
             let tracker = Tracker::new(&gd, &spots).unwrap();

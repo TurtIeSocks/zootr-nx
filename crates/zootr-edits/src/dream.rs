@@ -68,6 +68,7 @@ pub fn table(spots: &[Spot]) -> Vec<DreamSpec<'_>> {
 mod tests {
     use super::*;
     use crate::checks::{self, is_chest};
+    use crate::known::ItemName;
 
     #[test]
     fn the_ten_are_every_dream_world_chest_and_each_holds_gold() {
@@ -82,18 +83,21 @@ mod tests {
         hashes.sort();
         assert_eq!(found.iter().map(|c| c.hash).collect::<Vec<_>>(), hashes);
         // The drop each is written with, which the hook writes back.
-        let gold = crate::known::item::T_BOX_RUPEE_GOLD.get();
-        let items: Vec<&str> = found.iter().map(|c| c.item.as_str()).collect();
+        let gold = crate::known::item::T_BOX_RUPEE_GOLD;
+        let items: Vec<&ItemName> = found.iter().map(|c| &c.item).collect();
         assert!(items.iter().all(|&i| i == gold), "{items:?}");
     }
 
     #[test]
     fn only_dealt_chests_get_a_flag_and_a_row() {
-        let drop = |item: &str| Drop {
-            item: item.into(),
+        let drop = |item: &ItemName| Drop {
+            item: *item,
             swap: None,
         };
-        let drops = HashMap::from([(CHESTS[2].hash(), drop("FakeItem")), (1, drop("FakeItem"))]);
+        let drops = HashMap::from([
+            (CHESTS[2].hash(), drop(&ItemName::of("FakeItem"))),
+            (1, drop(&ItemName::of("FakeItem"))),
+        ]);
         assert_eq!(flags(&drops), [flag(CHESTS[2].hash())]);
         let spot = |hash, vanilla: &str| Spot {
             hash,

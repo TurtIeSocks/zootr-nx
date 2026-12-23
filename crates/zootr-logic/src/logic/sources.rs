@@ -34,14 +34,14 @@ impl Build<'_> {
                         .map(|(_, map)| map)
                         .collect(),
                 };
-                places.into_iter().map(move |place| (place, item))
+                places.into_iter().map(move |place| (place, item.get()))
             })
             .collect();
-        let sold = |item: &str| checks.iter().any(|c| shops::is_shop(c) && c.item == item);
+        let sold = |item: &str| checks.iter().any(|c| shops::is_shop(c) && *c.item == *item);
         let mut sources = Vec::new();
         // A card in the pool with no check comes from where the seed put it.
         let pooled = crate::holders::carpenters::pooled(&ctx.on);
-        let gone = |item: &str| sold(item) || pooled == Some(item);
+        let gone = |item: &str| sold(item) || pooled.is_some_and(|p| *p == *item);
         for s in book.sources.iter().filter(|s| !gone(&s.item)) {
             if stood_for.contains(&(s.place.as_str(), s.item.as_str())) {
                 continue;

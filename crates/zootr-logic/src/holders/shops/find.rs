@@ -12,7 +12,7 @@ use super::goods::Bundles;
 use super::{SHOPS, SOURCES, Slot};
 use crate::actors::buying_price;
 use crate::checks::{self, GYAML, actors, bancs, dst, hash_of, links, str_field, vec3};
-use crate::known::{ActorName, MapName, actor, field, item, map};
+use crate::known::{ActorName, ItemName, MapName, actor, field, item, map};
 use crate::world::{Presence, presence_of};
 
 const GOODS: &str = "Shop_";
@@ -197,7 +197,7 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
     let bundles = Bundles::load(romfs)?;
     for (i, slot) in out.iter_mut().enumerate() {
         slot.index = i;
-        slot.brings = bundles.pool_item(&slot.goods)?.0;
+        slot.brings = *bundles.pool_item(&slot.goods)?.0;
         slot.gate = gate_of(slot, &sellers);
         slot.vanilla = buying_price(romfs, &slot.goods)?;
     }
@@ -229,7 +229,7 @@ fn merge(mut found: Vec<Found>) -> Vec<Slot> {
                 shop: "",
                 number: 0,
                 goods: f.goods,
-                brings: "",
+                brings: ItemName::of(""),
                 placements: vec![f.hash],
                 presence,
                 signs,

@@ -23,7 +23,7 @@ pub(super) fn barren(
     let new_game = zootr_edits::start_edits::new_game(&base)?;
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let names =
-        zootr_content::seed_names::SeedNames::load(romfs, checks.iter().map(|c| c.item.as_str()))?;
+        zootr_content::seed_names::SeedNames::load(romfs, checks.iter().map(|c| c.item.get()))?;
     for seed in 1..=seeds {
         let dir = std::env::temp_dir().join(format!("zootr-probe-barren-{}", std::process::id()));
         let report = zootr_seed::generate::shuffle(

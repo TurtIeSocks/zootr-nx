@@ -5,7 +5,7 @@ use anyhow::Context as _;
 use oot_api::Check;
 
 use super::*;
-use crate::known::map;
+use crate::known::{ItemName, map};
 use crate::settings::{FortressKeys, GerudoFortress, Setting};
 
 #[test]
@@ -15,7 +15,10 @@ fn key_chests_are_checks_and_hold_no_key_only_when_keys_start() {
     };
     let dir = scratch::dir("keys-gen");
     let held = |r: &Report| {
-        let spots = r.spots.iter().filter(|s| keys::is_key(&s.vanilla));
+        let spots = r
+            .spots
+            .iter()
+            .filter(|s| keys::is_key(&ItemName::of(&s.vanilla)));
         spots.map(|s| s.hash).collect::<HashSet<_>>()
     };
     let on = NewGame {
@@ -41,11 +44,24 @@ fn key_chests_are_checks_and_hold_no_key_only_when_keys_start() {
     .unwrap();
     // The 37 small and 6 boss key chests, and the 2 loose keys.
     assert_eq!(held(&report).len(), 45);
-    assert!(report.spots.iter().all(|s| !keys::is_key(&s.item)));
+    assert!(
+        report
+            .spots
+            .iter()
+            .all(|s| !keys::is_key(&ItemName::of(&s.item)))
+    );
     // Logic reads no key: the chests sit behind the dungeon's own obstacles.
-    for s in report.spots.iter().filter(|s| keys::is_key(&s.vanilla)) {
+    for s in report
+        .spots
+        .iter()
+        .filter(|s| keys::is_key(&ItemName::of(&s.vanilla)))
+    {
         assert!(!s.need.contains("small-key"), "{}", s.need);
-        assert!(s.need_items.iter().all(|i| !keys::is_key(i)), "{}", s.need);
+        assert!(
+            s.need_items.iter().all(|i| !keys::is_key(&ItemName::of(i))),
+            "{}",
+            s.need
+        );
     }
     let forest = report.written.defaults.iter();
     let forest: Vec<_> = forest
@@ -102,9 +118,17 @@ fn a_mixed_seed_deals_one_copy_for_its_ring_dungeons_and_one_for_every_other_key
     assert_eq!(report.key_rings.len(), rings, "{:?}", report.key_rings);
     // Every key chest is a check, and none of them holds a key the game
     // counts.
-    let held = report.spots.iter().filter(|s| keys::is_key(&s.vanilla));
+    let held = report
+        .spots
+        .iter()
+        .filter(|s| keys::is_key(&ItemName::of(&s.vanilla)));
     assert_eq!(held.count(), 45);
-    assert!(report.spots.iter().all(|s| !keys::is_key(&s.item)));
+    assert!(
+        report
+            .spots
+            .iter()
+            .all(|s| !keys::is_key(&ItemName::of(&s.item)))
+    );
     // Each dungeon holds as many copies as its mode deals.
     for d in keys::DUNGEONS {
         let copy = crate::keys::ring(d);
@@ -140,7 +164,7 @@ fn thief_keys_are_checks_and_the_carried_ones_are_cleared_when_fortress_keys_sta
         let held = |a: &&ounce_formats::Byml| {
             let dynamic = a.as_map().unwrap().get(crate::checks::DYNAMIC);
             let drop = dynamic.and_then(|d| checks::str_field(d, checks::DROP_ACTOR));
-            drop.is_some_and(keys::is_key)
+            drop.is_some_and(|d| keys::is_key(&ItemName::of(d)))
         };
         checks::actors(&doc.root)
             .unwrap()
@@ -172,7 +196,7 @@ fn thief_keys_are_checks_and_the_carried_ones_are_cleared_when_fortress_keys_sta
     assert_eq!(spots.len(), 4);
     for s in &spots {
         assert!(
-            keys::is_key(&s.vanilla) && !keys::is_key(&s.item),
+            keys::is_key(&ItemName::of(&s.vanilla)) && !keys::is_key(&ItemName::of(&s.item)),
             "{}",
             s.item
         );
@@ -182,7 +206,7 @@ fn thief_keys_are_checks_and_the_carried_ones_are_cleared_when_fortress_keys_sta
         report
             .spots
             .iter()
-            .filter(|s| keys::is_key(&s.vanilla))
+            .filter(|s| keys::is_key(&ItemName::of(&s.vanilla)))
             .count(),
         4
     );
@@ -360,7 +384,7 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
     let new_game = crate::start_edits::new_game(&settings).unwrap();
     let copies = crate::map_copies::sets().into_iter().map(|(c, _)| c);
     let compass = copies.into_iter().find(|c| c.contains("Compass")).unwrap();
-    let fixed = Fixed::from([(POT, compass.clone())]);
+    let fixed = Fixed::from([(POT, compass.to_string())]);
     let report = shuffle(&romfs, &dir, 7, &fixed, &new_game, &Run::silent()).unwrap();
     let spot = report.spots.iter().find(|s| s.hash == POT).unwrap();
     assert_eq!(spot.item, compass);

@@ -54,7 +54,7 @@ pub fn without(lines: Lines) -> &'static ItemName {
 
 /// `item`'s row, if it's a resource `lines`' seed holds back: one whose
 /// firing item the seed has ([`Lines::has`]), or a magic jar.
-pub fn need(item: &str, lines: Lines) -> Option<(&'static ItemName, &'static ItemName)> {
+pub fn need(item: &ItemName, lines: Lines) -> Option<(&'static ItemName, &'static ItemName)> {
     let &(ammo, fires) = NEEDS.iter().find(|(i, _)| *i == item)?;
     let fires = match fires == BOMBCHU_BAG_SMALL {
         true => caps_bombchus(lines.bombchus)?,
@@ -106,18 +106,18 @@ fn by_hook(fires: &ItemName, lines: Lines) -> bool {
 
 /// A chest holding `item` drops it once Link has what it needs, by the
 /// game's own swap where that will do ([`by_hook`]).
-pub fn swap(item: &str, lines: Lines) -> Option<Swap> {
+pub fn swap(item: &ItemName, lines: Lines) -> Option<Swap> {
     need(item, lines)
         .filter(|(_, fires)| !by_hook(fires, lines))
         .map(|(then, check)| Swap {
-            check: check.get(),
-            then: then.get(),
+            check: *check,
+            then: *then,
         })
 }
 
 /// The rupee copy a chest holding `item` drops where the hook gives
 /// it ([`by_hook`]), as a prize chest does ([`line`]).
-pub fn chest_copy(item: &str, lines: Lines) -> Option<String> {
+pub fn chest_copy(item: &ItemName, lines: Lines) -> Option<ItemName> {
     need(item, lines).filter(|(_, fires)| by_hook(fires, lines))?;
     copy(item, lines)
 }
@@ -129,7 +129,7 @@ pub fn pouches(fires: &'static ItemName, lines: Lines) -> Vec<&'static ItemName>
     if by_magic(fires) {
         return givers(lines.magic_apart).to_vec();
     }
-    match progressive::line(fires.get()) {
+    match progressive::line(fires) {
         Some(line) => line.iter().map(|&(_, pouch)| pouch).collect(),
         None => vec![fires],
     }
@@ -140,30 +140,30 @@ pub fn pouches(fires: &'static ItemName, lines: Lines) -> Vec<&'static ItemName>
 /// ([`chest_copy`]). The hook swaps it for `item` once Link owns what fires
 /// it ([`line`]). As long as `item`'s name, since the hook writes the swap
 /// over the drop's string.
-pub fn copy(item: &str, lines: Lines) -> Option<String> {
+pub fn copy(item: &ItemName, lines: Lines) -> Option<ItemName> {
     need(item, lines)?;
     let k = number(item)?;
     let width = item.len().saturating_sub(AMMO_COPY.len()).max(1);
-    Some(format!("{AMMO_COPY}{k:0>width$}"))
+    Some(ItemName::of(&format!("{AMMO_COPY}{k:0>width$}")))
 }
 
 /// The number `item`'s copy goes by, from 1.
-fn number(item: &str) -> Option<usize> {
+fn number(item: &ItemName) -> Option<usize> {
     Some(NEEDS.iter().position(|(a, _)| *a == item)? + 1)
 }
 
 /// The ammo `name` is the rupee copy of, if it's one.
-pub fn copied(name: &str) -> Option<&'static str> {
+pub fn copied(name: &str) -> Option<&'static ItemName> {
     let k: usize = name.strip_prefix(AMMO_COPY)?.parse().ok()?;
-    let ammo = NEEDS.get(k.checked_sub(1)?)?.0.get();
+    let ammo = NEEDS.get(k.checked_sub(1)?)?.0;
     // As wide as that copy, and with no sign a number can carry.
-    (copy(ammo, Lines::widest(false))? == name).then_some(ammo)
+    (copy(ammo, Lines::widest(false))?.get() == name).then_some(ammo)
 }
 
 /// The hook's keyed line for a chest dropping `item`'s copy in a seed with
 /// `lines`: its copy by number, then `item` once Link owns any pouch name
 /// that fires it ([`any`]).
-pub fn line(item: &str, lines: Lines) -> Option<Vec<(String, String)>> {
+pub fn line(item: &ItemName, lines: Lines) -> Option<Vec<(String, String)>> {
     let (bundle, fires) = need(item, lines)?;
     let copy = number(item)?.to_string();
     Some(vec![(copy.clone(), copy), (bundle.to_string(), any(fires))])
@@ -268,12 +268,12 @@ mod tests {
             .collect();
         for ((ammo, _), c) in NEEDS.iter().zip(&copies) {
             assert!(c.len() >= ammo.len(), "{c} for {ammo}");
-            assert_eq!(copied(c), Some(ammo.get()));
+            assert_eq!(copied(c), Some(*ammo));
         }
         let unique: std::collections::HashSet<_> = copies.iter().collect();
         assert_eq!(unique.len(), copies.len());
         assert_eq!(copied(without(Lines::default()).get()), None);
-        assert_eq!(copy(item::HOOKSHOT.get(), Lines::widest(false)), None);
+        assert_eq!(copy(item::HOOKSHOT, Lines::widest(false)), None);
     }
 
     #[test]
@@ -281,17 +281,17 @@ mod tests {
         let Some(_) = crate::game::dev_dump() else {
             return;
         };
-        let arrows = item::T_BOX_ARROW_BUNDLE_SMALL.get();
+        let arrows = item::T_BOX_ARROW_BUNDLE_SMALL;
         let line = line(arrows, Lines::default()).unwrap();
         let fires = any(item::RANGE_BOW);
-        let want = [("2", "2"), (arrows, fires.as_str())];
+        let want = [("2", "2"), (arrows.get(), fires.as_str())];
         assert_eq!(line, want.map(|(d, p)| (d.to_owned(), p.to_owned())));
         assert!(copy(arrows, Lines::default()).unwrap().ends_with("02"));
         let bows = names(item::RANGE_BOW, Lines::default());
         assert!(bows.len() > 1, "the bow's line");
         let owned = shows::any(bows.iter().map(|&b| shows::owned(b)));
         assert_eq!(exps(Lines::default())[&fires], owned);
-        assert_eq!(super::line(item::HOOKSHOT.get(), Lines::default()), None);
+        assert_eq!(super::line(item::HOOKSHOT, Lines::default()), None);
     }
 
     #[test]
@@ -381,7 +381,7 @@ mod tests {
             return;
         };
         use crate::settings::Bombchus;
-        let chus = item::BOMBCHU_BUNDLE_MEDIUM.get();
+        let chus = item::BOMBCHU_BUNDLE_MEDIUM;
         let keyed = |bombchus| {
             let lines = Lines {
                 bombchus,

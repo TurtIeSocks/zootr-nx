@@ -135,9 +135,9 @@ impl KeyModes {
 
     /// The Fortress key copies the seed deals: its ring, or one key for
     /// each jailed cell.
-    pub fn fortress_dealt(&self) -> Vec<&'static str> {
+    pub fn fortress_dealt(&self) -> Vec<ItemName> {
         match self.fortress_copies() {
-            true => vec![FORTRESS_COPY.as_str(); self.fortress_mode.count(self.jailed) as usize],
+            true => vec![*FORTRESS_COPY; self.fortress_mode.count(self.jailed) as usize],
             false => Vec::new(),
         }
     }
@@ -170,26 +170,26 @@ impl KeyModes {
     /// dungeon's small keys as its mode deals them when they come as
     /// copies, and each boss key shuffled. Each id comes from [`RINGS`]
     /// and [`BOSSES`], so it lives as long as the pool that holds it.
-    pub fn dealt(&self) -> Vec<&'static str> {
+    pub fn dealt(&self) -> Vec<ItemName> {
         self.copies_of(self.copies(), BossKeys::Shuffled)
     }
 
     /// Every key copy Link starts with: each dungeon's small keys with
     /// keys from the start, and each boss key held from it.
-    pub fn started(&self) -> Vec<&'static str> {
+    pub fn started(&self) -> Vec<ItemName> {
         self.copies_of(self.setting == DungeonKeys::Start, BossKeys::Start)
     }
 
     /// Every dungeon's small key copies with `smalls`, as its mode counts
     /// them, and the boss key copies that are where `bosses` says.
-    fn copies_of(&self, smalls: bool, bosses: BossKeys) -> Vec<&'static str> {
+    fn copies_of(&self, smalls: bool, bosses: BossKeys) -> Vec<ItemName> {
         let small = DUNGEONS.into_iter().filter(|_| smalls).flat_map(|d| {
             let count = self.mode(d).count(d.keys()) as usize;
-            std::iter::repeat_n(copy_in(&*RINGS, d), count)
+            std::iter::repeat_n(*copy_in(&*RINGS, d), count)
         });
         let boss = (DUNGEONS.into_iter())
             .filter(|&d| d.boss_key() && self.boss(d) == Some(bosses))
-            .map(|d| copy_in(&*BOSSES, d));
+            .map(|d| *copy_in(&*BOSSES, d));
         small.chain(boss).collect()
     }
 
@@ -216,9 +216,9 @@ mod tests {
     fn small_and_boss_keys_deal_and_start_by_their_own_settings() {
         needs_names!();
         let castle = copy_in(&*BOSSES, Dungeon::GanonsCastle);
-        let temples: Vec<&str> = (DUNGEONS.into_iter())
+        let temples: Vec<ItemName> = (DUNGEONS.into_iter())
             .filter(|&d| d.boss_key() && d != Dungeon::GanonsCastle)
-            .map(|d| copy_in(&*BOSSES, d))
+            .map(|d| *copy_in(&*BOSSES, d))
             .collect();
         assert_eq!(temples.len(), 5);
         let modes = |k, b| KeyModes::fixed(k).with_bosses(b);
@@ -229,7 +229,7 @@ mod tests {
         // Small keys alone: Ganon's Castle's boss key goes with them.
         let smalls = modes(DungeonKeys::Singles, BossKeys::Vanilla).dealt();
         assert!(!temples.iter().any(|t| smalls.contains(t)));
-        assert!(smalls.contains(&castle));
+        assert!(smalls.contains(castle));
         assert_eq!(smalls.len(), SINGLES.len() - 5);
         // From the start, each by its own.
         let held = modes(DungeonKeys::Vanilla, BossKeys::Start);

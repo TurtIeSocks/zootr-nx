@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use ounce_formats::{EventKind, Flowchart, Params, Value};
 
 use crate::flows::{self, EQUAL, GAME_DATA, GREATER, LESS};
-use crate::known::{Name, entry, field};
+use crate::known::{ItemName, Name, entry, field};
 
 pub(super) struct Walk<'a> {
     pub flow: &'a Flowchart,
@@ -48,7 +48,7 @@ impl<'a> Walk<'a> {
     }
 
     /// The calls run so far that name `item`, in order.
-    pub fn given(&self, item: &str) -> Vec<u16> {
+    pub fn given(&self, item: &ItemName) -> Vec<u16> {
         let names = |p: &Params| p.iter().any(|(_, v)| v.as_str() == Some(item));
         (self.ran.iter().copied())
             .filter(|&e| match &self.flow.events[e as usize].kind {

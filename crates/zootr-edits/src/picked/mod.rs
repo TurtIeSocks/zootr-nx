@@ -57,7 +57,7 @@ use crate::checks::{self, Drop, ItemCheck, hash_of};
 use crate::flows::Rewrites;
 use crate::gamedata::Op;
 use crate::graphs::logic;
-use crate::known::{field, flag, map};
+use crate::known::{ItemName, field, flag, map};
 use crate::pickups::seats;
 use crate::pickups::steps::asks;
 use crate::pickups::{
@@ -86,7 +86,7 @@ const LYING: [&Kind; 7] = [
 
 /// Whether a holder that `lies` in place, dealt `item`, stands until
 /// picked.
-fn taken(lies: bool, item: &str) -> bool {
+fn taken(lies: bool, item: &ItemName) -> bool {
     lies && asks(item)
 }
 
@@ -220,7 +220,7 @@ pub fn shown(hash: u64) -> String {
 
 /// A Gold Skulltula dealt its own token stays vanilla: the token sets its
 /// key, which the tracker reads.
-fn keeps_token(skulltula: bool, vanilla: &str, item: &str) -> bool {
+fn keeps_token(skulltula: bool, vanilla: &str, item: &ItemName) -> bool {
     skulltula && item == vanilla
 }
 
@@ -228,10 +228,15 @@ fn keeps_token(skulltula: bool, vanilla: &str, item: &str) -> bool {
 /// a shop slot (`shops::sold`).
 pub fn flag_at(spot: &crate::spots::Spot) -> Option<String> {
     let holder = spot.holder.as_str();
-    let kept = keeps_token(SKULLTULAS.places(holder), &spot.vanilla, &spot.item);
+    let item = ItemName::of(&spot.item);
+    let kept = keeps_token(
+        SKULLTULAS.places(holder),
+        &ItemName::of(&spot.vanilla),
+        &item,
+    );
     let lies = LYING.iter().any(|k| k.places(holder));
     let stands = KINDS.iter().any(|k| k.places(holder)) || seats::places(holder);
-    let picked = stands && !kept || taken(lies, &spot.item);
+    let picked = stands && !kept || taken(lies, &item);
     (picked || crate::shops::is_holder(holder)).then(|| placed_flag(spot.hash))
 }
 
@@ -486,7 +491,7 @@ mod tests {
 
     /// Every one of `pieces` dealt something else than its own item.
     pub(super) fn moved(pieces: &[ItemCheck]) -> HashMap<u64, Drop> {
-        let other = |_| Drop::from("Obj_FakeDrop".to_string());
+        let other = |_| Drop::from(ItemName::of("Obj_FakeDrop"));
         pieces.iter().map(|c| (c.hash, other(c))).collect()
     }
 
@@ -599,7 +604,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut pieces = pickups::LOOSE_KEYS.checks(&romfs).unwrap();
         pieces.extend(pickups::FORTRESS_KEYS.checks(&romfs).unwrap());
-        let hookshot = |c: &ItemCheck| (c.hash, Drop::from(item::HOOKSHOT.to_string()));
+        let hookshot = |c: &ItemCheck| (c.hash, Drop::from(item::HOOKSHOT));
         let drops = pieces.iter().map(hookshot).collect();
         let holders = holders(&pieces, &drops);
         assert_eq!(holders.len(), 2 + 4);
@@ -621,8 +626,8 @@ mod tests {
         assert_eq!(holders.len(), 100 - 1);
         assert!(holders.iter().all(|h| h.hash != kept[0].hash));
         let token = Row {
-            vanilla: kept[0].item.clone(),
-            item: kept[0].item.clone(),
+            vanilla: kept[0].item.to_string(),
+            item: kept[0].item.to_string(),
             ..at(actor::ENEMY_SKULLTULA_GOLD, kept[0].hash)
         };
         assert_eq!(flag_at(&token), None);

@@ -4,7 +4,7 @@
 use super::*;
 use crate::flows::Model;
 use crate::gamedata::got_item;
-use crate::known::{EntryName, entry};
+use crate::known::{EntryName, ItemName, entry};
 
 /// The events of `flow` asking whether a wait is over.
 fn waits(flow: &Flowchart) -> Vec<u16> {
@@ -79,7 +79,7 @@ pub(super) fn only_call(flow: &Flowchart, entry: &str, name: Option<&str>) -> Re
     flows::one(flow, calls, format_args!("calls to {POUCH}::{entry}"))
 }
 
-pub(super) fn in_place(flow: &mut Flowchart, item: &str) -> Result<()> {
+pub(super) fn in_place(flow: &mut Flowchart, item: &ItemName) -> Result<()> {
     let grant = only(flow, GRANT)?;
     flows::set(
         params_mut(&mut flow.events[grant as usize].kind),
@@ -99,10 +99,10 @@ pub(super) const ITEM_PARAMS: [&Name; 3] = [NAME, field::REVEIVE_ITEM, field::TA
 
 /// Whether a call's params hand it one of `items`, by whichever param its
 /// getting sub-flow reads the item from.
-pub(super) fn names_item(params: &Params, items: &[&str]) -> bool {
+pub(super) fn names_item(params: &Params, items: &[&ItemName]) -> bool {
     ITEM_PARAMS
         .iter()
-        .any(|k| param(params, k).is_some_and(|n| items.contains(&n)))
+        .any(|k| param(params, k).is_some_and(|n| items.iter().any(|i| **i == n)))
 }
 
 /// The getting sub-flow that only shows the item.
@@ -152,8 +152,8 @@ pub(super) fn calls_to(flow: &Flowchart, calls: &[Call]) -> Vec<u16> {
 pub(super) fn rename_calls(
     flow: &mut Flowchart,
     call: &[Call],
-    from: &str,
-    to: &str,
+    from: &ItemName,
+    to: &ItemName,
 ) -> Result<()> {
     rename_untaken(flow, call, from, to, &BTreeSet::new()).map(drop)
 }
@@ -162,7 +162,7 @@ pub(super) fn rename_calls(
 pub(super) fn naming(
     flow: &Flowchart,
     call: &[Call],
-    item: &str,
+    item: &ItemName,
     taken: &BTreeSet<u16>,
 ) -> Vec<u16> {
     let names = |i: &u16| match &flow.events[*i as usize].kind {
@@ -180,8 +180,8 @@ pub(super) fn naming(
 pub(super) fn rename_untaken(
     flow: &mut Flowchart,
     call: &[Call],
-    from: &str,
-    to: &str,
+    from: &ItemName,
+    to: &ItemName,
     taken: &BTreeSet<u16>,
 ) -> Result<Vec<u16>> {
     let calls = naming(flow, call, from, taken);
@@ -249,7 +249,7 @@ const PICKED: [&str; 5] = [
 ];
 
 /// The line of `item` when it's the Medium level of a picked one.
-pub(super) fn picked(item: &str) -> Option<&'static str> {
+pub(super) fn picked(item: &ItemName) -> Option<&'static str> {
     PICKED
         .into_iter()
         .find(|line| item.strip_prefix(line) == Some("Medium"))
@@ -265,7 +265,7 @@ pub(super) fn leaves(link: &Link) -> Option<u16> {
 
 /// The event of `flow` giving `keep`, the one sub-flow call naming it that
 /// another gift hasn't `taken`.
-pub(super) fn giving(flow: &Flowchart, keep: &str, taken: &BTreeSet<u16>) -> Result<u16> {
+pub(super) fn giving(flow: &Flowchart, keep: &ItemName, taken: &BTreeSet<u16>) -> Result<u16> {
     let mut calls = flow.matching(|e| match e {
         EventKind::SubFlow { params, .. } => names_item(params, &[keep]),
         _ => false,
@@ -301,7 +301,7 @@ pub(super) fn asked(flow: &Flowchart, ask: &str, call: u16) -> Vec<u16> {
 pub(super) fn one_of(
     flow: &mut Flowchart,
     ask: &str,
-    keep: &str,
+    keep: &ItemName,
     taken: &BTreeSet<u16>,
 ) -> Result<()> {
     let call = giving(flow, keep, taken)?;
@@ -341,7 +341,7 @@ mod tests {
         };
         let before = flows::load(&romfs, GIFTS[0].flow).unwrap().unwrap();
         let mut flow = flows::load(&romfs, GIFTS[0].flow).unwrap().unwrap();
-        in_place(&mut flow, "Item_A").unwrap();
+        in_place(&mut flow, &ItemName::of("Item_A")).unwrap();
         let after = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
         let (old, new) = (flows::render(&before), flows::render(&after));
         let changed = changed(&old, &new);
@@ -364,7 +364,7 @@ mod tests {
             };
             let before = flows::load(&romfs, gift.flow).unwrap().unwrap();
             let mut flow = flows::load(&romfs, gift.flow).unwrap().unwrap();
-            rename_calls(&mut flow, call, gift.item, "Item_A").unwrap();
+            rename_calls(&mut flow, call, gift.item, &ItemName::of("Item_A")).unwrap();
             let after = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
             let (old, new) = (flows::render(&before), flows::render(&after));
             let changed = changed(&old, &new);
@@ -386,7 +386,7 @@ mod tests {
     }
 
     /// Whether any entry point of `flow` reaches a call naming `item`.
-    fn gives(flow: &Flowchart, item: &str) -> bool {
+    fn gives(flow: &Flowchart, item: &ItemName) -> bool {
         let reached = flows::reached(flow);
         (0u16..).zip(&flow.events).any(|(i, e)| match &e.kind {
             EventKind::SubFlow { params, .. } => {
@@ -422,7 +422,11 @@ mod tests {
             assert!(still.is_empty(), "{}: {still:?} still asked", gift.giver);
             assert!(gives(&flow, gift.item), "{} never gives it", gift.giver);
             let large = format!("{line}Large");
-            assert!(!gives(&flow, &large), "{} still gives {large}", gift.giver);
+            assert!(
+                !gives(&flow, &ItemName::of(&large)),
+                "{} still gives {large}",
+                gift.giver
+            );
         }
     }
 
@@ -433,7 +437,7 @@ mod tests {
         };
         let dealt: HashMap<u64, Drop> = picked_gifts()
             .iter()
-            .map(|g| (g.hash(), Drop::from(HEART.to_string())))
+            .map(|g| (g.hash(), Drop::from(HEART)))
             .collect();
         let mut rewrites = Rewrites::default();
         give_all(
@@ -451,7 +455,7 @@ mod tests {
             assert!(gives(&flow, HEART), "{} never gives the heart", gift.giver);
             assert!(!gives(&flow, gift.item), "{} still gives it", gift.giver);
             let large = format!("{}Large", picked(gift.item).unwrap());
-            assert!(!gives(&flow, &large), "{}", gift.giver);
+            assert!(!gives(&flow, &ItemName::of(&large)), "{}", gift.giver);
         }
     }
 
@@ -533,7 +537,7 @@ mod tests {
         for (gift, flow, call) in FORETOLD {
             let gift = GIFTS.iter().find(|g| g.flow == gift).unwrap();
             let mut flow = flows::load(&romfs, flow).unwrap().unwrap();
-            rename_calls(&mut flow, call, gift.item, "Item_A").unwrap();
+            rename_calls(&mut flow, call, gift.item, &ItemName::of("Item_A")).unwrap();
             assert!(flows::render(&flow).contains(&format!(r#"{}="Item_A""#, field::ACTOR_NAME)));
         }
     }

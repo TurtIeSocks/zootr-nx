@@ -20,7 +20,9 @@ use crate::copies::{MADE, label};
 use crate::flows::{self, Model};
 use crate::foreign::clean;
 use crate::keys::SMALL;
-use crate::known::{ActorName, EntryName, FlagName, Name, actor, entry, field, flag, scene};
+use crate::known::{
+    ActorName, EntryName, FlagName, ItemName, Name, actor, entry, field, flag, scene,
+};
 use crate::text::{Copies, CopyLine, Piece, Says, Tagged};
 
 /// The GameData the banner reads: the item's actor, the sender's
@@ -169,7 +171,7 @@ pub fn senders(players: &BTreeMap<u32, String>) -> Copies<'static> {
         .into_iter()
         .chain(players.iter().map(|(s, n)| (s, n.as_str())));
     let new = all.map(|(&slot, name)| CopyLine {
-        label: label(&sender(slot)),
+        label: label(&ItemName::of(&sender(slot))),
         sources: vec![label(SMALL)],
         says: Says::Text(clean(name)),
     });
@@ -260,7 +262,7 @@ mod tests {
                 _ => panic!("a name is plain text"),
             })
             .collect();
-        let named = |slot| label(&sender(slot));
+        let named = |slot| label(&ItemName::of(&sender(slot)));
         let want = [(0, "Archipelago"), (1, "Link"), (2, "Saria")].map(|(s, n)| (named(s), n));
         let said: Vec<_> = said.into_iter().map(|(l, n)| (l.to_owned(), n)).collect();
         assert_eq!(said, want);

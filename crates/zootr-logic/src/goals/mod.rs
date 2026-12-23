@@ -21,7 +21,7 @@ use ounce_formats::murmur3;
 use serde::Serialize;
 
 use crate::gamedata::{GameData, Op, got_key};
-use crate::known::{Name, flag};
+use crate::known::{ItemName, Name, flag};
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::vocab::{self, Beat, Item};
 
@@ -452,7 +452,7 @@ fn term(gd: &GameData, word: &str) -> Result<Term> {
         Some((item, n)) => (item, n.parse::<i64>()?),
         None => (id.as_str(), 1),
     };
-    held_term(gd, word, item, n)
+    held_term(gd, word, &ItemName::of(item), n)
 }
 
 /// What `word` reads in the game: it holds when any of the terms does. A
@@ -472,15 +472,15 @@ pub fn terms(gd: &GameData, word: &str) -> Result<Vec<Term>> {
         .position(|&(d, p)| *d == *id || *p == *id)
         .with_context(|| format!("`{word}` isn't a level of {}", line.label))?;
     (line.levels[at..].iter())
-        .map(|&(_, held)| held_term(gd, word, held.get(), 1))
+        .map(|&(_, held)| held_term(gd, word, held, 1))
         .collect()
 }
 
 /// How the game says Link holds `n` of `item`, for `word`.
-fn held_term(gd: &GameData, word: &str, item: &str, n: i64) -> Result<Term> {
+fn held_term(gd: &GameData, word: &str, item: &ItemName, n: i64) -> Result<Term> {
     // The pool's name for an item can differ from the one Link holds (the
     // Lens of Truth's), which alone has the count or the flag.
-    let held = crate::starting::cell_actor(item).map(|a| a.get());
+    let held = crate::starting::cell_actor(item);
     for actor in std::iter::once(item).chain(held) {
         if let Some(hash) = crate::gamedata::stock(gd, actor)? {
             return Ok(Term {

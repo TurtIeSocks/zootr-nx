@@ -71,7 +71,7 @@ mod tests {
 
     use super::*;
     use crate::actors::{MODEL, POUCH, Tables, component, path_of, resolved, row};
-    use crate::known::{actor, item};
+    use crate::known::{ItemName, actor, item};
     use crate::progressive::Lines;
 
     #[test]
@@ -133,7 +133,7 @@ mod tests {
         };
         let mut checks = all(&romfs).unwrap();
         checks.extend(crate::holders::pickups::every(&romfs).unwrap());
-        let mut held: Vec<_> = checks.iter().map(|c| c.item.as_str()).collect();
+        let mut held: Vec<_> = checks.iter().map(|c| c.item).collect();
         held.sort();
         held.dedup();
         let ammo: Vec<_> = (held.into_iter())
@@ -142,10 +142,10 @@ mod tests {
                 item.is_some_and(|it| it.category() == "ammo")
             })
             .collect();
-        assert!(ammo.contains(&item::OBJ_ARROW_BUNDLE_SMALL.get()));
+        assert!(ammo.contains(item::OBJ_ARROW_BUNDLE_SMALL));
         for i in ammo {
             assert!(
-                crate::ammo::need(i, Lines::widest(false)).is_some(),
+                crate::ammo::need(&i, Lines::widest(false)).is_some(),
                 "{i} has no row"
             );
         }
@@ -157,11 +157,8 @@ mod tests {
             return;
         };
         let tables = Tables::load(&romfs).unwrap();
-        let mut items: Vec<String> = all(&romfs).unwrap().into_iter().map(|c| c.item).collect();
-        items.extend([
-            item::T_BOX_RUPEE_BLUE.to_string(),
-            item::T_BOX_RUPEE_RED.to_string(),
-        ]);
+        let mut items: Vec<ItemName> = all(&romfs).unwrap().into_iter().map(|c| c.item).collect();
+        items.extend([*item::T_BOX_RUPEE_BLUE, *item::T_BOX_RUPEE_RED]);
         items.sort();
         items.dedup();
         let mut unable = Vec::new();

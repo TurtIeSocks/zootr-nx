@@ -23,14 +23,14 @@ const GATED: [(&ItemName, &ItemName); 4] = [
 ];
 
 /// The BoolExp that opens goods selling `item`.
-fn exp(item: &str) -> String {
+fn exp(item: &ItemName) -> String {
     format!("ZootrShopGate.{item}")
 }
 
 /// Each gate's BoolExp: true once Link holds its item.
 pub fn exps() -> Vec<(String, Vec<Op>)> {
     (GATED.iter())
-        .map(|(_, item)| (exp(item.get()), owned(item.get())))
+        .map(|(_, item)| (exp(item), owned(item.get())))
         .collect()
 }
 
@@ -83,7 +83,7 @@ fn gated(data: &[u8]) -> Result<Option<Vec<u8>>> {
         );
         release.insert(
             field::RELEASE_GAME_DATA.to_string().into(),
-            Byml::String(exp(item.get()).into()),
+            Byml::String(exp(item).into()),
         );
         entry.insert(entry::RELEASE.to_string().into(), Byml::Map(release));
         any = true;
@@ -142,7 +142,7 @@ mod tests {
         let gated: Vec<_> = (slots.iter())
             .filter_map(|s| {
                 let (_, item) = GATED.iter().find(|(shop, _)| s.goods == shop.get())?;
-                Some((s, Some(Byml::String(exp(item.get()).into()))))
+                Some((s, Some(Byml::String(exp(item).into()))))
             })
             .collect();
         let sold: BTreeSet<_> = gated.iter().map(|(s, _)| &s.goods).collect();

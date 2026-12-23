@@ -150,7 +150,7 @@ fn answer(
     let (item, named) = shown(foreign, item);
     // A line's level gives whichever one Link lacks, so it goes by the
     // line, a name the game has no word for.
-    let named = named.or_else(|| progressive.label(&item).map(str::to_owned));
+    let named = named.or_else(|| progressive.label(&ItemName::of(&item)).map(str::to_owned));
     Some(Dedicated {
         spec,
         line,

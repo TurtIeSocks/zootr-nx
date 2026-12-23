@@ -11,7 +11,7 @@
 
 use super::*;
 use crate::holders::gifts::givers::zora::*;
-use crate::known::{ActorName, FlowName, entry};
+use crate::known::{ActorName, FlowName, ItemName, entry};
 
 pub(super) const FLOW: &FlowName = flow::SAGE_OF_WATER;
 /// The melt's grant.
@@ -23,7 +23,7 @@ const SHOP: &ActorName = actor::NPC_ZORA_011_SHOP_ADULT;
 const SHOP_GET: [Call; 1] = [get(entry::GET_IN_EVENT_MASK)];
 
 /// Deal `item` as the King's gift through the melt, the King and the shop.
-pub(super) fn deal(romfs: &Romfs, rewrites: &mut Rewrites, item: &str) -> Result<()> {
+pub(super) fn deal(romfs: &Romfs, rewrites: &mut Rewrites, item: &ItemName) -> Result<()> {
     flows::edit(romfs, rewrites, FLOW, |f| set_own_bool(f, &MELT, GIVEN))?;
     flows::edit(romfs, rewrites, KING, |f| {
         ask_own_bool(f, item::ARMOR_ADULT_ZORA, GIVEN)
@@ -51,9 +51,9 @@ mod tests {
     }
 
     /// The rewrites `give_all` makes with the King's gift dealt `item`.
-    fn given(romfs: &Romfs, item: &str) -> Rewrites {
+    fn given(romfs: &Romfs, item: &ItemName) -> Rewrites {
         let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(item.to_owned()))]);
+        let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
         let mut rewrites = Rewrites::default();
         give_all(
             romfs,
@@ -80,7 +80,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let rewrites = given(&romfs, "Item_A");
+        let rewrites = given(&romfs, &ItemName::of("Item_A"));
         // The melt grants the dealt item, then sets the Bool.
         let (before, after) = rewritten(&romfs, &rewrites, FLOW);
         let lines = changed(&before, &after);

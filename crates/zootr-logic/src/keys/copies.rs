@@ -83,7 +83,7 @@ mod tests {
     fn a_copy_is_named_after_its_dungeon() {
         let area = |id: &str| format!("<{id}>");
         let forest = Dungeon::ForestTemple;
-        let named = |a: String| copy_name(&a, area, &KeyModes::fixed(DungeonKeys::Rings));
+        let named = |a: ItemName| copy_name(&a, area, &KeyModes::fixed(DungeonKeys::Rings));
         assert_eq!(
             named(keys::ring(forest)).unwrap(),
             format!("<{}> Key Ring", forest.name())
@@ -92,7 +92,7 @@ mod tests {
             named(keys::boss(forest)).unwrap(),
             format!("<{}> Boss Key", forest.name())
         );
-        assert!(named(item::HOOKSHOT.to_string()).is_none());
+        assert!(named(*item::HOOKSHOT).is_none());
         assert_eq!(
             copy_name(
                 &keys::ring(forest),

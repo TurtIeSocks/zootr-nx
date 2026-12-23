@@ -35,7 +35,7 @@ pub(super) struct Dealt<'a> {
     pub(super) placements: Vec<Placement<'a>>,
     /// The world and the fill, for a seed whose fill reads logic.
     pub(super) filled: Option<(World, fill::Filled<'a>)>,
-    pub(super) started: shuffle::Started<'a>,
+    pub(super) started: shuffle::Started,
     pub(super) kept: Vec<u64>,
     pub(super) impossible: HashSet<u64>,
     /// The checks of the exclusion list this seed dealt, which hold filler

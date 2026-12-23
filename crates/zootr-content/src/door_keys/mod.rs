@@ -17,7 +17,7 @@ use crate::gamedata;
 use crate::key_tints::SMALL_LOOK;
 use crate::keys::SMALL;
 use crate::known::ItemName;
-use crate::made::{Made, owned};
+use crate::made::{Made, items, owned};
 use crate::paint::{self, Color, Host, Look};
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
@@ -42,9 +42,9 @@ pub fn locked(new_game: &NewGame) -> bool {
 }
 
 /// The keys `new_game` adds to the pool.
-pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> {
+pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + use<> {
     let on = locked(new_game);
-    NAMES.into_iter().filter(move |_| on)
+    ACTORS.into_iter().filter(move |_| on)
 }
 
 /// The keys `new_game` has no door for.
@@ -63,7 +63,7 @@ fn made(new_game: &NewGame, items: &[&str]) -> Vec<&'static str> {
 }
 
 /// `item`'s pack, if it's a building's key, built as [`write`] writes it.
-fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if !is_key(item) {
         return Ok(None);
     }
@@ -83,7 +83,7 @@ fn write(
     for name in names {
         copies::copy(builder, tables, &key, name, &model, true)?;
     }
-    tables.plain_deal(&owned(names))
+    tables.plain_deal(&items(names))
 }
 
 /// Each key of `names`, saved as a small key's copy is: its `IsGet`.
@@ -201,7 +201,7 @@ mod tests {
         let mut tables = Tables::load(&romfs).unwrap();
         write(&romfs, &mut builder, &mut tables, &NAMES).unwrap();
         builder.finish().unwrap();
-        for name in NAMES {
+        for name in ACTORS {
             let pack = made_pack(&romfs, name, &Default::default()).unwrap();
             let pack = pack.unwrap_or_else(|| panic!("no pack for {name}"));
             let path = crate::actors::path_of(&pack, MODEL).unwrap();

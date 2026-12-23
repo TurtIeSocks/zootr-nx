@@ -7,6 +7,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
+use zootr_game::known::ItemName;
 use zootr_game::names::Names;
 use zootr_game::placed;
 use zootr_seed::generate::{Report, Spot};
@@ -124,7 +125,7 @@ fn assemble(
         });
     }
     for spot in report.spots.iter().filter(|s| checked.contains(&s.hash)) {
-        let Some(got) = Got::of(&spot.item) else {
+        let Some(got) = Got::of(&ItemName::of(&spot.item)) else {
             continue;
         };
         let time = entry.ticks.get(&spot.hash).copied();

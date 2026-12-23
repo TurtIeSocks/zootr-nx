@@ -382,17 +382,17 @@ impl Building {
 }
 
 /// The building `item` is the key of.
-pub fn opened_by(item: &str) -> Option<&'static Building> {
+pub fn opened_by(item: &ItemName) -> Option<&'static Building> {
     BUILDINGS.iter().find(|b| b.actor == item)
 }
 
 /// What the item list calls the building's key `item`.
-pub fn english(item: &str) -> Option<&'static str> {
+pub fn english(item: &ItemName) -> Option<&'static str> {
     opened_by(item).map(|b| b.english)
 }
 
 /// Whether `item` is a building's key.
-pub fn is_key(item: &str) -> bool {
+pub fn is_key(item: &ItemName) -> bool {
     opened_by(item).is_some()
 }
 

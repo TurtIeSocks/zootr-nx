@@ -35,8 +35,8 @@ pub fn icons() -> impl Iterator<Item = &'static str> {
 /// The grid's art for what `actor` gives: the icon and glyph of the cell
 /// it fills, a dungeon's copy taking its kind's. None for what the grid
 /// doesn't draw.
-pub fn art(actor: &str) -> Option<(&'static str, Glyph)> {
-    let actor = crate::starting::cell_actor(actor).map_or(actor, |n| n.get());
+pub fn art(actor: &ItemName) -> Option<(&'static str, Glyph)> {
+    let actor = crate::starting::cell_actor(actor).unwrap_or(actor);
     let dungeon = match actor {
         a if keys::is_small(a) => Some(keys::SMALL),
         a if keys::is_boss(a) => Some(keys::BOSS),
@@ -56,8 +56,8 @@ pub fn art(actor: &str) -> Option<(&'static str, Glyph)> {
 
 /// The cell that draws `actor` as itself, else the first that holds it,
 /// with its index: a bag's is its Upgrades cell, not its ammo's.
-fn own_cell(actor: &str) -> Option<(usize, &'static Slot)> {
-    let holding = || (GRID.iter().enumerate()).filter(|(_, s)| s.tiers.iter().any(|&t| t == actor));
+fn own_cell(actor: &ItemName) -> Option<(usize, &'static Slot)> {
+    let holding = || (GRID.iter().enumerate()).filter(|(_, s)| s.tiers.contains(&actor));
     (holding().find(|(_, s)| s.icon.is_none())).or_else(|| holding().next())
 }
 
@@ -65,8 +65,8 @@ fn own_cell(actor: &str) -> Option<(usize, &'static Slot)> {
 /// it, its cell's index in the grid. A dungeon's copy (a key, map,
 /// compass or silver rupee) is in Dungeons, a bottle in the first
 /// bottle's cell. None for what the page doesn't show (rupees, ammo).
-pub fn place(actor: &str) -> Option<(Section, usize)> {
-    let actor = crate::starting::cell_actor(actor).map_or(actor, |n| n.get());
+pub fn place(actor: &ItemName) -> Option<(Section, usize)> {
+    let actor = crate::starting::cell_actor(actor).unwrap_or(actor);
     let dungeon = keys::is_small(actor)
         || keys::is_boss(actor)
         || crate::map_copies::template(actor).is_some()
@@ -98,7 +98,7 @@ pub enum Got {
 
 impl Got {
     /// None for what the grid has no art for.
-    pub fn of(item: &str) -> Option<Self> {
+    pub fn of(item: &ItemName) -> Option<Self> {
         if crate::ice_traps::is_trap(item) {
             return Some(Self::Trap);
         }

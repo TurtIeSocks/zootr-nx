@@ -2,9 +2,7 @@
 //! ([`patch`]), and its offsets carried to another build of the game ([`port`]).
 
 use zootr_content::menu_slots;
-#[cfg(test)]
-use zootr_game::known;
-use zootr_game::{game, gamedata};
+use zootr_game::{game, gamedata, known};
 use zootr_ids::progressive;
 use zootr_logic::return_start;
 

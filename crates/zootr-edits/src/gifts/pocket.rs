@@ -2,6 +2,7 @@
 //! which).
 
 use super::*;
+use crate::known::ItemName;
 
 use later::models;
 
@@ -21,9 +22,9 @@ pub(super) fn moved_to(gift: &Gift, placement: Placement) -> Option<&'static str
 pub(super) fn level<'a>(
     romfs: &Romfs,
     rewrites: &Rewrites,
-    item: &'a str,
+    item: &'a ItemName,
     lines: crate::progressive::Lines,
-) -> Result<&'a str> {
+) -> Result<&'a ItemName> {
     let opening = flows::current(romfs, rewrites, crate::opening::OPENING)?;
     let owned = (flows::running(&opening, GRANT).into_iter())
         .filter_map(|at| match &opening.events[at as usize].kind {
@@ -37,7 +38,11 @@ pub(super) fn level<'a>(
 /// Grant `item` in the opening just before its autosave, then show the get
 /// window. Fails when nothing leads to the autosave, as the grant would
 /// never be reached.
-pub(super) fn grant_before_save(flow: &mut Flowchart, flows: &Flows, item: &str) -> Result<()> {
+pub(super) fn grant_before_save(
+    flow: &mut Flowchart,
+    flows: &Flows,
+    item: &ItemName,
+) -> Result<()> {
     let save = only(flow, crate::opening::AUTOSAVE)?;
     let callers = flow.links_to(save);
     let first = models(flows)?.push(flow, string(item), Some(save))?;
@@ -75,7 +80,7 @@ mod tests {
         let all = Flows::shared(&romfs).unwrap();
         let opening = |ids: &[At], dealt: Option<&ItemName>| {
             let drops = (dealt.into_iter())
-                .map(|i| (rauru().hash(), Drop::from(i.to_string())))
+                .map(|i| (rauru().hash(), Drop::from(i)))
                 .collect();
             let mut rewrites = Rewrites::default();
             give_all(
@@ -131,7 +136,7 @@ mod tests {
             return;
         };
         let all = Flows::shared(&romfs).unwrap();
-        let hook = || Drop::from(item::HOOKSHOT.to_string());
+        let hook = || Drop::from(item::HOOKSHOT);
         let drops = [
             (rauru().hash(), hook()),
             (Check::LinksPocket.hash(), hook()),
@@ -171,9 +176,9 @@ mod tests {
         };
         let all = Flows::shared(&romfs).unwrap();
         let drops = [
-            (hash_of(IMPA), Drop::from(item::HOOKSHOT.to_string())),
-            (hash_of(MALON), Drop::from(item::RANGE_BOW.to_string())),
-            (hash_of(ZELDA), Drop::from(item::ZELDA_LETTER.to_string())),
+            (hash_of(IMPA), Drop::from(item::HOOKSHOT)),
+            (hash_of(MALON), Drop::from(item::RANGE_BOW)),
+            (hash_of(ZELDA), Drop::from(item::ZELDA_LETTER)),
         ]
         .into();
         let mut rewrites = Rewrites::default();
@@ -200,7 +205,7 @@ mod tests {
         assert!(!opening.contains(item::WEIRD_EGG.get()));
         // With Songs off, Impa's check grants its own lullaby.
         let mut rewrites = Rewrites::default();
-        let drops = [(hash_of(ZELDA), Drop::from(item::ZELDA_LETTER.to_string()))].into();
+        let drops = [(hash_of(ZELDA), Drop::from(item::ZELDA_LETTER))].into();
         let met = Words::of([Setting::MetZelda]);
         give_all(
             &romfs,
@@ -226,7 +231,7 @@ mod tests {
         let start = crate::starting::Start::of(&[Item::Hookshot]);
         let pouch = crate::pouch::Pouch::load(&romfs).unwrap();
         crate::opening::grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
-        let drops = [(rauru().hash(), Drop::from(item::HOOKSHOT.to_string()))].into();
+        let drops = [(rauru().hash(), Drop::from(item::HOOKSHOT))].into();
         let on = on(&[DungeonRewards::Anywhere.at(), DoorOfTime::Open.at()]);
         give_all(
             &romfs,
@@ -260,7 +265,7 @@ mod tests {
         for link in flow.links_to(save) {
             flow.link(link, Some(elsewhere)).unwrap();
         }
-        let refused = grant_before_save(&mut flow, &all, item::HOOKSHOT.get()).unwrap_err();
+        let refused = grant_before_save(&mut flow, &all, item::HOOKSHOT).unwrap_err();
         assert!(refused.to_string().contains("never reaches"), "{refused}");
     }
 }

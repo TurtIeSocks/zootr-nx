@@ -122,7 +122,11 @@ pub(super) fn lands_as(other: &Other, names: &[String]) -> bool {
 pub(super) fn twins(item: &str) -> Vec<String> {
     let twin = item.strip_prefix("TBox_").map(|rest| format!("Obj_{rest}"));
     let names = std::iter::once(item.to_owned()).chain(twin);
-    let names = names.chain(progressive::levels(item).into_iter().map(str::to_owned));
+    let names = names.chain(
+        progressive::levels(&ItemName::of(item))
+            .into_iter()
+            .map(str::to_owned),
+    );
     let mut out = Vec::new();
     for name in names {
         if !out.contains(&name) {

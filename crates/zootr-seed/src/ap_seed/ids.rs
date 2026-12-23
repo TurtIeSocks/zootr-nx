@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, HashMap};
 
 use serde::{Deserialize, Serialize};
 
+use crate::known::ItemName;
+
 #[derive(Default, Serialize, Deserialize)]
 pub struct Ids {
     /// By check hash.
@@ -58,11 +60,11 @@ impl Ids {
 
     /// Each of `actors` the table has an id for, by that id, every id of
     /// one with more.
-    pub fn actors<'a>(&self, actors: impl IntoIterator<Item = &'a str>) -> HashMap<u64, &'a str> {
-        let ids = |a| {
+    pub fn actors(&self, actors: impl IntoIterator<Item = ItemName>) -> HashMap<u64, ItemName> {
+        let ids = |a: ItemName| {
             ["", PLAIN, RING]
                 .into_iter()
-                .filter_map(move |f| self.id_as(a, f))
+                .filter_map(move |f| self.id_as(&a, f))
         };
         actors
             .into_iter()
@@ -111,9 +113,9 @@ mod tests {
             ids.item_as("Item_FakeLine", true),
         );
         assert_ne!(id, plain);
-        let actors = ids.actors(["Item_FakeLine"]);
+        let actors = ids.actors([ItemName::of("Item_FakeLine")]);
         assert_eq!(
-            (actors[&id], actors[&plain]),
+            (actors[&id].get(), actors[&plain].get()),
             ("Item_FakeLine", "Item_FakeLine")
         );
     }
@@ -123,9 +125,9 @@ mod tests {
         let mut ids = Ids::default();
         let (id, ring) = (ids.item("Item_FakeRing"), ids.ring("Item_FakeRing"));
         assert_ne!(id, ring);
-        let actors = ids.actors(["Item_FakeRing"]);
+        let actors = ids.actors([ItemName::of("Item_FakeRing")]);
         assert_eq!(
-            (actors[&id], actors[&ring]),
+            (actors[&id].get(), actors[&ring].get()),
             ("Item_FakeRing", "Item_FakeRing")
         );
     }

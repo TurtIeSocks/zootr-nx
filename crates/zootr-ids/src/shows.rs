@@ -12,7 +12,7 @@ use ounce_formats::{Byml, Fields, murmur3};
 
 use crate::checks::{self, hash_of, rehash};
 use crate::gamedata::{GameData, Op, got_flag};
-use crate::known::field;
+use crate::known::{ItemName, field};
 use crate::world::Presence;
 use crate::{ammo, low, progressive};
 
@@ -22,7 +22,10 @@ pub const NAME: &str = "Name";
 /// What a holder of `item` gives as Link's pouch grows, lowest first, each
 /// with the program that's true while it's the one. `None` when it always
 /// gives `item`.
-pub fn steps(item: &str, progressive: progressive::Lines) -> Option<Vec<(&'static str, Vec<Op>)>> {
+pub fn steps(
+    item: &ItemName,
+    progressive: progressive::Lines,
+) -> Option<Vec<(&'static ItemName, Vec<Op>)>> {
     if let Some((bundle, fires)) = ammo::need(item, progressive) {
         let owns = ammo::owns(fires, progressive);
         // The bottom stands while no supply's Bool is set, not by a Bool of
@@ -32,12 +35,12 @@ pub fn steps(item: &str, progressive: progressive::Lines) -> Option<Vec<(&'stati
         let none = supplies.iter().map(|(_, pouch)| not(owned(pouch)));
         let bottom = all([without.clone()].into_iter().chain(none));
         let low =
-            (supplies.iter()).map(|(item, pouch)| (item.get(), and(without.clone(), owned(pouch))));
+            (supplies.iter()).map(|(item, pouch)| (*item, and(without.clone(), owned(pouch))));
         return Some(
-            [(ammo::without(progressive).get(), bottom)]
+            [(ammo::without(progressive), bottom)]
                 .into_iter()
                 .chain(low)
-                .chain([(bundle.get(), owns)])
+                .chain([(bundle, owns)])
                 .collect(),
         );
     }
@@ -50,16 +53,12 @@ pub fn steps(item: &str, progressive: progressive::Lines) -> Option<Vec<(&'stati
         k => and(owns[k - 1].clone(), all(owns[k..].iter().cloned().map(not))),
     };
     let steps = line.iter().enumerate();
-    Some(
-        steps
-            .map(|(k, (level, _))| (level.get(), program(k)))
-            .collect(),
-    )
+    Some(steps.map(|(k, (level, _))| (*level, program(k))).collect())
 }
 
 /// What a holder that names one actor shows of `item`: its first step when
 /// it's shown a step at a time, since no single spot can name another.
-pub fn shown(item: &str, progressive: progressive::Lines) -> &str {
+pub fn shown(item: &ItemName, progressive: progressive::Lines) -> &ItemName {
     steps(item, progressive).map_or(item, |steps| steps[0].0)
 }
 
@@ -239,7 +238,7 @@ mod tests {
         stack.pop().unwrap()
     }
 
-    fn shown(item: &str, progressive: bool) -> Vec<(&'static str, String)> {
+    fn shown(item: &ItemName, progressive: bool) -> Vec<(&'static ItemName, String)> {
         let lines = progressive::Lines {
             progressive,
             ..Default::default()
@@ -254,7 +253,7 @@ mod tests {
         let Some(_) = crate::game::dev_dump() else {
             return;
         };
-        let (hook, long) = (item::HOOKSHOT.get(), item::LONGSHOT.get());
+        let (hook, long) = (item::HOOKSHOT, item::LONGSHOT);
         assert_eq!(
             shown(long, true),
             [
@@ -267,7 +266,7 @@ mod tests {
             item::ARMOR_ADULT_GAUNTLET_SILVER,
             item::ARMOR_ADULT_GAUNTLET_GOLD,
         ];
-        let strength = shown(item::GAUNTLET_SILVER.get(), true);
+        let strength = shown(item::GAUNTLET_SILVER, true);
         let shows: Vec<_> = strength.iter().map(|(s, _)| *s).collect();
         assert_eq!(
             shows,
@@ -276,7 +275,6 @@ mod tests {
                 item::GAUNTLET_SILVER,
                 item::GAUNTLET_GOLD
             ]
-            .map(|n| n.get())
         );
         assert_eq!(
             strength[0].1,
@@ -298,11 +296,11 @@ mod tests {
         let (medium, large) = (item::QUIVER_MEDIUM.get(), item::QUIVER_LARGE.get());
         let owns = format!("(({bow} | {medium}) | {large})");
         for progressive in [false, true] {
-            let arrows = item::T_BOX_ARROW_BUNDLE_SMALL.get();
+            let arrows = item::T_BOX_ARROW_BUNDLE_SMALL;
             assert_eq!(
                 shown(arrows, progressive),
                 [
-                    (ammo::without(Default::default()).get(), format!("!{owns}")),
+                    (ammo::without(Default::default()), format!("!{owns}")),
                     (arrows, owns.clone())
                 ]
             );
@@ -316,10 +314,10 @@ mod tests {
         let Some(_) = crate::game::dev_dump() else {
             return;
         };
-        let jar = item::OBJ_MAGIC_JAR_SMALL.get();
+        let jar = item::OBJ_MAGIC_JAR_SMALL;
         let shown = shown(jar, false);
         let steps: Vec<_> = shown.iter().map(|(s, _)| *s).collect();
-        assert_eq!(steps, [ammo::without(Default::default()).get(), jar]);
+        assert_eq!(steps, [ammo::without(Default::default()), jar]);
         let made = |g: &&&crate::known::ItemName| !crate::known::is_ours(g.get());
         for giver in crate::ammo::givers(false).iter().filter(made) {
             assert!(shown[1].1.contains(giver.get()), "{giver}: {}", shown[1].1);
@@ -331,14 +329,8 @@ mod tests {
         let Some(_) = crate::game::dev_dump() else {
             return;
         };
-        assert!(steps(item::LONGSHOT.get(), Default::default()).is_none());
-        assert!(
-            steps(
-                item::HOVER_BOOT.get(),
-                crate::progressive::Lines::climbing()
-            )
-            .is_none()
-        );
+        assert!(steps(item::LONGSHOT, Default::default()).is_none());
+        assert!(steps(item::HOVER_BOOT, crate::progressive::Lines::climbing()).is_none());
     }
 
     #[test]

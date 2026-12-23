@@ -79,14 +79,19 @@ mod tests {
 
     /// The windmill's check holding `item`, after `skips` and the gifts, with
     /// the songs shuffled or not.
-    fn seed(romfs: &Romfs, skips: &crate::settings::Skips, item: &str, shuffled: bool) -> Rewrites {
+    fn seed(
+        romfs: &Romfs,
+        skips: &crate::settings::Skips,
+        item: &ItemName,
+        shuffled: bool,
+    ) -> Rewrites {
         let all = Flows::shared(romfs).unwrap();
         let (mut rewrites, _) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
         let gift = GIFTS
             .iter()
             .find(|g| g.flow == scene::MELODY_GET_STORM)
             .unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(item.to_owned()))]);
+        let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
         let on = match shuffled {
             true => Words::of([Setting::Songs]),
             false => Words::default(),
@@ -105,7 +110,7 @@ mod tests {
     }
 
     /// How many times `flow` names `item`.
-    fn names(flow: &Flowchart, item: &str) -> usize {
+    fn names(flow: &Flowchart, item: &ItemName) -> usize {
         flows::render(flow)
             .lines()
             .filter(|l| l.contains(&format!(r#""{item}""#)))
@@ -162,21 +167,21 @@ mod tests {
                 .count()
         };
         for skips in [crate::settings::Skips::default(), skip_all()] {
-            let rewrites = seed(&romfs, &skips, "Item_A", true);
+            let rewrites = seed(&romfs, &skips, &ItemName::of("Item_A"), true);
             assert_eq!(asks_scene(&rewrites), 2, "{skips:?}");
             // His scene gives the dealt item, or the flow that starts it does,
             // once the scene is cut.
             let man = flows::current(&romfs, &rewrites, MAN).unwrap();
             let storm = flows::current(&romfs, &rewrites, scene::MELODY_GET_STORM).unwrap();
             assert_eq!(
-                names(&man, "Item_A") + names(&storm, "Item_A"),
+                names(&man, &ItemName::of("Item_A")) + names(&storm, &ItemName::of("Item_A")),
                 1,
                 "{skips:?}"
             );
         }
         // With the songs left vanilla he keeps asking for the song he teaches.
         for skips in [crate::settings::Skips::default(), skip_all()] {
-            let rewrites = seed(&romfs, &skips, "Item_A", false);
+            let rewrites = seed(&romfs, &skips, &ItemName::of("Item_A"), false);
             assert_eq!(asks_scene(&rewrites), 0, "{skips:?}");
         }
     }

@@ -28,7 +28,7 @@ use crate::actors::Tables;
 use crate::checks::{self, Drop};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites, string};
 use crate::gamedata::Op;
-use crate::known::{FlowName, entry, field, scene};
+use crate::known::{FlowName, ItemName, entry, field, scene};
 use crate::made::Items;
 use crate::progressive::Lines;
 use crate::standins::{self, StandIn};
@@ -70,8 +70,8 @@ fn gate(k: usize) -> String {
 }
 
 /// What the pot drops when that isn't its heart piece.
-fn dealt(drops: &HashMap<u64, Drop>) -> Option<&str> {
-    Some(checks::item_at(drops, HASH.hash(), PIECE)).filter(|item| **item != **PIECE)
+fn dealt(drops: &HashMap<u64, Drop>) -> Option<&ItemName> {
+    Some(checks::item_at(drops, HASH.hash(), PIECE)).filter(|&item| item != PIECE)
 }
 
 /// Each step of what the pot drops past its first, by its number, with the
@@ -117,10 +117,10 @@ pub fn line(drops: &HashMap<u64, Drop>, lines: Lines) -> Option<Vec<(String, Str
 /// its lowest point meets the piece's. The scene and the pot set the prize
 /// down by its origin, and the pose it lies in tips a long one into the
 /// ground (the maintainer, 2026-12-17).
-fn rises(romfs: &Romfs, item: &str, items: &Items) -> Result<Vec<f32>> {
+fn rises(romfs: &Romfs, item: &ItemName, items: &Items) -> Result<Vec<f32>> {
     let tables = Tables::load(romfs)?;
     let piece = ActorPack::load(romfs, PIECE)?;
-    let rise = |item: &str| {
+    let rise = |item: &ItemName| {
         let item = items.pack(romfs, item)?;
         let pose = standins::rest_pose(&tables.actor, &piece, &item)?;
         standins::placed_rise(&tables, Some(&piece), &piece, &item, Some(&pose))
@@ -129,7 +129,7 @@ fn rises(romfs: &Romfs, item: &str, items: &Items) -> Result<Vec<f32>> {
 }
 
 /// What the pot shows for `item`, a step at a time.
-fn shown<'a>(item: &'a str, items: &Items) -> Vec<&'a str> {
+fn shown<'a>(item: &'a ItemName, items: &Items) -> Vec<&'a ItemName> {
     match shows::steps(item, Lines::of(items)) {
         Some(steps) => steps.into_iter().map(|(step, _)| step).collect(),
         None => vec![item],
@@ -337,8 +337,8 @@ mod tests {
         assert_eq!(bound(&flow, flow.entry_points[0].main), [NEW]);
     }
 
-    fn deal(item: &str) -> HashMap<u64, Drop> {
-        HashMap::from([(HASH.hash(), Drop::from(item.to_owned()))])
+    fn deal(item: &ItemName) -> HashMap<u64, Drop> {
+        HashMap::from([(HASH.hash(), Drop::from(item))])
     }
 
     fn climbing() -> NewGame {
@@ -349,7 +349,7 @@ mod tests {
     }
 
     /// The drop scene of a seed that deals the pot `item`, read back.
-    fn scene(romfs: &Romfs, item: &str) -> Flowchart {
+    fn scene(romfs: &Romfs, item: &ItemName) -> Flowchart {
         let mut rewrites = Rewrites::default();
         rename(
             romfs,
@@ -458,7 +458,7 @@ mod tests {
         };
         let new_game = climbing();
         for &(level, _) in crate::progressive::LINES.into_iter().flatten() {
-            let rises = rises(&romfs, level.get(), &Items::new(&new_game, &[]));
+            let rises = rises(&romfs, level, &Items::new(&new_game, &[]));
             let rises = rises.unwrap_or_else(|e| panic!("{level}: {e:#}"));
             assert!(
                 rises.iter().all(|r| (-0.1..0.6).contains(r)),
@@ -501,20 +501,20 @@ mod tests {
     #[test]
     fn each_step_has_a_level_in_the_hooks_line_and_a_gate() {
         needs_names!();
-        let held = |item: &str, owned: &[&str]| {
+        let held = |item: &ItemName, owned: &[&str]| {
             let line = line(&deal(item), Lines::climbing()).unwrap();
             let level = line.iter().rposition(|(_, p)| owned.contains(&p.as_str()));
             let next = level.map_or(0, |i| (i + 1).min(line.len() - 1));
             line[next].0.clone()
         };
-        let (hook, long) = (item::HOOKSHOT.get(), item::LONGSHOT.get());
+        let (hook, long) = (item::HOOKSHOT, item::LONGSHOT);
         for dealt in [hook, long] {
             assert_eq!(held(dealt, &[]), NEW);
             assert_eq!(held(dealt, &[hook]), stand_in(1));
             assert_eq!(held(dealt, &[long]), stand_in(1));
             assert_eq!(exps(&deal(dealt), Lines::climbing()).len(), 1);
         }
-        let arrows = item::T_BOX_ARROW_BUNDLE_SMALL.get();
+        let arrows = item::T_BOX_ARROW_BUNDLE_SMALL;
         assert_eq!(held(arrows, &[]), NEW);
         assert_eq!(held(arrows, &[&ammo::any(item::RANGE_BOW)]), stand_in(1));
     }
@@ -527,9 +527,9 @@ mod tests {
             ..Lines::climbing()
         };
         for (item, lines) in [
-            (item::BOOMERANG.get(), Lines::climbing()),
-            (item::HOOKSHOT.get(), single),
-            (PIECE.get(), Lines::climbing()),
+            (item::BOOMERANG, Lines::climbing()),
+            (item::HOOKSHOT, single),
+            (PIECE, Lines::climbing()),
         ] {
             assert_eq!(line(&deal(item), lines), None, "{item}");
             assert!(exps(&deal(item), lines).is_empty(), "{item}");

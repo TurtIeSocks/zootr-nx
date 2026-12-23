@@ -92,9 +92,7 @@ mod tests {
             51,
             "52 that drop, less the Blue Rupee tree's after"
         );
-        let blue = trees
-            .iter()
-            .filter(|c| c.item == item::OBJ_RUPEE_BLUE.get());
+        let blue = trees.iter().filter(|c| c.item == *item::OBJ_RUPEE_BLUE);
         assert_eq!(
             blue.count(),
             1,

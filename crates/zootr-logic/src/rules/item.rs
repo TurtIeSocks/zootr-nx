@@ -56,11 +56,11 @@ pub(crate) fn item(word: &str, progressive: bool, lines: Lines) -> Result<Need> 
         None => (word, Some(1)),
     };
     let n = n.with_context(|| format!("bad count in `{word}`"))?;
-    if n == 1 && lines.held_from_start(actor) {
-        return Ok(Need::Always);
-    }
     // A name is its hash, so the actor is hashed once, not once a level.
     let named = ItemName(Name(crate::known::hash(actor)));
+    if n == 1 && lines.held_from_start(&named) {
+        return Ok(Need::Always);
+    }
     let Some((line, at)) = lines.all().find_map(|l| {
         l.iter()
             .position(|&(drop, _)| *drop == named)
@@ -159,7 +159,7 @@ mod tests {
         let missing: Vec<_> = used
             .iter()
             .filter(|a| !known.contains(**a) && !held(a))
-            .filter(|a| !crate::keys::is_shuffled(a))
+            .filter(|a| !crate::keys::is_shuffled(&ItemName::of(a)))
             .collect();
         assert!(missing.is_empty(), "not items: {missing:?}");
     }

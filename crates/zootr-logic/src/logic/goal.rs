@@ -54,7 +54,7 @@ mod tests {
     use super::*;
     use crate::dungeon::Dungeon;
     use crate::keys;
-    use crate::known::ours;
+    use crate::known::{ItemName, ours};
     use crate::rules::{Have, holding};
     use crate::settings::{Bombchus, Bridge, NewGame, Setting, Trials, Words};
     use crate::vocab::{Beat, Item};
@@ -269,14 +269,14 @@ mod tests {
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let climb = || holding(&CLIMB);
-        let beaten = |keys: &[String]| {
+        let beaten = |keys: &[ItemName]| {
             let mut have = climb();
             keys.iter().for_each(|k| have.add(k));
             world.goal.iter().any(|(_, n)| n.met(&have, Era::Adult))
         };
         let castle = Dungeon::GanonsCastle;
         let (boss, ring) = (crate::keys::boss(castle), crate::keys::ring(castle));
-        assert!(beaten(&[boss.clone(), ring.clone()]));
+        assert!(beaten(&[boss, ring]));
         assert!(!beaten(&[ring]), "the tower's boss key door");
         // The castle's one small key opens the Light Trial's door, which
         // the tower doesn't wait on once the trials are done.

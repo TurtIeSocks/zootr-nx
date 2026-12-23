@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use super::{SCRUBS, Scrub};
 use crate::checks::{self, Drop};
+use crate::known::ItemName;
 use crate::settings::Scrubs;
 
 /// The families whose items have no get animation: songs, medallions and
@@ -14,7 +15,7 @@ use crate::settings::Scrubs;
 const PLAIN: [&str; 3] = ["Item_Melody_", "Item_Medal_", "Item_Stone_"];
 
 /// Whether `item` sells through the plain grant.
-pub fn plain(item: &str) -> bool {
+pub fn plain(item: &ItemName) -> bool {
     PLAIN.iter().any(|family| item.starts_with(family))
 }
 
@@ -24,7 +25,7 @@ pub fn plain(item: &str) -> bool {
 pub(super) fn edits(
     drops: &HashMap<u64, Drop>,
     scrubs: Scrubs,
-) -> impl Iterator<Item = (&'static Scrub, &str)> {
+) -> impl Iterator<Item = (&'static Scrub, &ItemName)> {
     (SCRUBS.iter().filter(move |s| s.dealt(scrubs)))
         .map(|s| (s, checks::item_at(drops, s.hash(), s.item)))
 }

@@ -8,6 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Msbt, Part, messages, replace_file};
 use roead::sarc::Sarc;
 
+use crate::known::ItemName;
 use crate::names::{ITEMS, name_label};
 use ounce_romfs::Romfs;
 
@@ -17,22 +18,29 @@ pub struct Lines<'a> {
     /// The message file, as `EventFlowMsg/NAME`.
     pub file: &'a str,
     /// The vanilla line's label, and the item it names.
-    pub like: (&'a str, &'a str),
+    pub like: (&'a str, &'a ItemName),
     /// The line copied instead where a language's vanilla line doesn't
     /// hold its item's name as written, or the new item has no name.
     pub fallback: &'a str,
     /// Each new line's label, with the item it names.
-    pub new: Vec<(String, &'a str)>,
+    pub new: Vec<(String, &'a ItemName)>,
+}
+
+impl Lines<'_> {
+    /// Every item its lines name.
+    pub(super) fn items(&self) -> impl Iterator<Item = ItemName> {
+        (self.new.iter().map(|(_, i)| **i)).chain([*self.like.1])
+    }
 }
 
 /// The label naming each of `items`.
-pub(super) fn name_labels<'a>(
+pub(super) fn name_labels(
     romfs: &Romfs,
-    items: impl IntoIterator<Item = &'a str>,
-) -> Result<HashMap<&'a str, String>> {
+    items: impl IntoIterator<Item = ItemName>,
+) -> Result<HashMap<ItemName, String>> {
     let mut out = HashMap::new();
     for item in items {
-        if let Some(label) = name_label(romfs, item)? {
+        if let Some(label) = name_label(romfs, &item)? {
             out.insert(item, label);
         }
     }
@@ -45,7 +53,7 @@ pub(super) fn language<'l>(
     data: &[u8],
     rel: &str,
     lines: &'l Lines,
-    labels: &HashMap<&str, String>,
+    labels: &HashMap<ItemName, String>,
 ) -> Result<(Vec<u8>, Vec<&'l str>)> {
     let sarc = Sarc::new(data).with_context(|| format!("reading {rel}"))?;
     let get = |path: &str| {
@@ -54,7 +62,7 @@ pub(super) fn language<'l>(
     };
     let pouch = messages(get(ITEMS)?)?;
     // Polish names are empty here.
-    let name = |item: &str| {
+    let name = |item: &ItemName| {
         let name = labels.get(item).and_then(|l| pouch.get(l));
         name.filter(|n| !n.is_empty())
     };

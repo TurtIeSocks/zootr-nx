@@ -302,11 +302,7 @@ mod tests {
         let respawning = fairies.iter().filter(|f| f.respawns()).count();
         assert_eq!(respawning, 56);
         let checks = checks(&fairies);
-        assert!(
-            checks
-                .iter()
-                .all(|c| c.item == VANILLA.get() && is_fairy(c))
-        );
+        assert!(checks.iter().all(|c| c.item == *VANILLA && is_fairy(c)));
     }
 
     /// Every stone spirit's stone has where Link stands to play, and a

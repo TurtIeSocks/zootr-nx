@@ -32,8 +32,7 @@ pub fn in_english(
         data = copied(&data, rel, c).unwrap();
     }
     for l in lines {
-        let items = l.new.iter().map(|(_, i)| *i).chain([l.like.1]);
-        let labels = name_labels(romfs, items).unwrap();
+        let labels = name_labels(romfs, l.items()).unwrap();
         data = language(&data, rel, l, &labels).unwrap().0;
     }
     let sarc = Sarc::new(&data).unwrap();
@@ -44,8 +43,7 @@ pub fn in_english(
 /// Each language and label where `lines` finds no name for an item, and
 /// says its fallback.
 pub fn fell_back(romfs: &Romfs, lines: &Lines) -> Vec<String> {
-    let items = lines.new.iter().map(|(_, i)| *i).chain([lines.like.1]);
-    let labels = name_labels(romfs, items).unwrap();
+    let labels = name_labels(romfs, lines.items()).unwrap();
     let mut out = Vec::new();
     for rel in archives(romfs).unwrap() {
         let data = romfs.read(&rel).unwrap();

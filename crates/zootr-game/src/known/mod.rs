@@ -2,6 +2,7 @@
 //! `n!(0x…)`, and read back from the user's dump the first time a name is
 //! asked for. [`crate::game::prepare`] says which dump.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ops::Deref;
 use std::sync::OnceLock;
@@ -51,6 +52,7 @@ pub mod flow;
 pub mod guard;
 pub mod item;
 mod kinds;
+mod made;
 pub mod map;
 pub mod melody;
 pub mod menu;
@@ -96,10 +98,35 @@ pub fn found(romfs: &Romfs) {
     let _ = ROMFS.set(romfs.clone());
 }
 
+/// The name hashed `hash`: one kept as it was read or made up ([`made`]),
+/// else [`listed`].
+fn lookup(hash: u64) -> Option<&'static str> {
+    #[cfg(any(test, feature = "fixture"))]
+    if UNOPENED.get() {
+        return listed(hash);
+    }
+    seen(hash, || made::hashed(hash).or_else(|| listed(hash)))
+}
+
+/// The name hashed `hash` as this thread read it before, else `read`'s,
+/// kept for next time. Names are read all the time and on every core:
+/// asking [`made`]'s lock each time left the cores waiting on each other.
+fn seen(hash: u64, read: impl FnOnce() -> Option<&'static str>) -> Option<&'static str> {
+    thread_local! {
+        static SEEN: RefCell<HashMap<u64, &'static str>> = RefCell::default();
+    }
+    if let Some(name) = SEEN.with_borrow(|seen| seen.get(&hash).copied()) {
+        return Some(name);
+    }
+    let name = read()?;
+    SEEN.with_borrow_mut(|seen| seen.insert(hash, name));
+    Some(name)
+}
+
 /// The name hashed `hash`, reading each tier of the dump on first use
 /// until one has it. Our own items ([`ours`]) answer without a dump.
 /// `None` before any dump is found, or when none has it.
-fn lookup(hash: u64) -> Option<&'static str> {
+fn listed(hash: u64) -> Option<&'static str> {
     const EMPTY: u64 = self::hash("");
     if hash == EMPTY {
         return Some("");
@@ -129,13 +156,13 @@ fn lookup(hash: u64) -> Option<&'static str> {
 
 /// Whether `text` is, exactly, a name in the dump. `false` without a dump.
 pub fn is_dump_name(text: &str) -> bool {
-    !is_ours(text) && lookup(hash(text)) == Some(text)
+    !is_ours(text) && listed(hash(text)) == Some(text)
 }
 
 /// Whether the open dump's names can be read. [`is_dump_name`] says `false`
 /// to every word when they can't, which a guard must not take for clean.
 pub fn names_loaded() -> bool {
-    lookup(item::BOMB.0.0).is_some()
+    listed(item::BOMB.0.0).is_some()
 }
 
 impl Name {
@@ -155,6 +182,13 @@ impl Name {
         format!("#{:016x}", self.0)
     }
 
+    /// The name `text` is the [`placeholder`](Self::placeholder) of.
+    #[cfg(any(test, feature = "fixture"))]
+    fn placed_by(text: &str) -> Option<Self> {
+        let hash = u64::from_str_radix(text.strip_prefix('#')?, 16).ok()?;
+        Some(Self(hash)).filter(|name| name.placeholder() == text)
+    }
+
     /// The name up to and including its last `_`, for matching a family of
     /// names: the bag stem `X_Y_` from `X_Y_Large`. Empty without one.
     pub fn stem(self) -> &'static str {
@@ -165,7 +199,7 @@ impl Name {
     /// The name, or `None` when the dump lacks it: a name only one
     /// version's files hold.
     pub fn find(self) -> Option<&'static str> {
-        lookup(self.0)
+        listed(self.0)
     }
 
     /// The name. In tests, its hash in hex when there's no dump or the dump
@@ -213,7 +247,7 @@ mod tests {
     use super::*;
 
     /// The names of `kind`'s list, each with its hash.
-    fn listed(kind: &str) -> Vec<(String, u64)> {
+    fn list_of(kind: &str) -> Vec<(String, u64)> {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/known");
         let text = std::fs::read_to_string(folder.join(format!("{kind}.rs"))).unwrap();
         (text.split("pub const ").skip(1))
@@ -235,7 +269,7 @@ mod tests {
         lists: impl IntoIterator<Item = &'static str>,
     ) -> impl Iterator<Item = (&'static str, String, u64)> {
         (lists.into_iter()).flat_map(|kind| {
-            (listed(kind).into_iter()).map(move |(ident, hash)| (kind, ident, hash))
+            (list_of(kind).into_iter()).map(move |(ident, hash)| (kind, ident, hash))
         })
     }
 
@@ -454,7 +488,7 @@ mod tests {
             if kind == "mod" {
                 continue;
             }
-            for (ident, hash) in listed(kind) {
+            for (ident, hash) in list_of(kind) {
                 let name = format!("{kind}::{ident}");
                 if lookup(hash).is_none() && !unseen.contains(&name.as_str()) {
                     lost.push(name);

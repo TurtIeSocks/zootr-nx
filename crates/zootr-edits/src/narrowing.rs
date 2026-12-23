@@ -96,7 +96,7 @@ pub fn left_out(c: &ItemCheck, open: Let) -> Option<LeftOut> {
     // Keys moved around can soft-lock, since logic doesn't count them.
     // Keys Link starts with aren't moved: their chests bring a rupee.
     let moves =
-        open.maps.moved() && MAPS_COMPASSES.iter().any(|d| **d == *c.item) || key_moves(c, open);
+        open.maps.moved() && MAPS_COMPASSES.iter().any(|d| **d == c.item) || key_moves(c, open);
     if c.item.starts_with("Item_Dungeon_") && !moves {
         return Some(LeftOut::Setting);
     }
@@ -125,7 +125,7 @@ pub fn stays_vanilla(c: &ItemCheck) -> bool {
 /// `keys`, a temple's boss key with `boss-keys`, and Ganon's Castle's with
 /// `keys` or its goal.
 fn key_moves(c: &ItemCheck, open: Let) -> bool {
-    match &*c.item {
+    match &c.item {
         i if i == keys::SMALL => open.keys,
         i if i == keys::BOSS && keys::boss_chest_with_smalls(&c.area) => open.ganon,
         i if i == keys::BOSS => open.bosses,
@@ -139,12 +139,12 @@ fn key_moves(c: &ItemCheck, open: Let) -> bool {
 /// or gift (NPC, shop, scrub, cow, prize chest or pickup), whose gets the
 /// hook credits as Link gets them (the pouch add, or the pickup window).
 /// Each kind was proven live (stage 1 of the every-item-everywhere spec).
-pub fn allowed(check: &ItemCheck, item: &str) -> bool {
+pub fn allowed(check: &ItemCheck, item: &ItemName) -> bool {
     refusal(check, item).is_none()
 }
 
 /// Why `check` may not hold `item`, if it may not.
-pub fn refusal(check: &ItemCheck, item: &str) -> Option<Narrowing> {
+pub fn refusal(check: &ItemCheck, item: &ItemName) -> Option<Narrowing> {
     let credited = gifts::is_gift(check) || crate::checks::is_chest(&check.holder);
     (!credited && keys::is_shuffled(item)).then_some(Narrowing::Uncredited)
 }
@@ -157,7 +157,7 @@ pub fn is_dungeon(area: &str) -> bool {
 
 /// Where the maps-compasses pick lets map and compass copy `item` land. True
 /// for every other item, and for either under the picks that deal none.
-pub(crate) fn lands(check: &ItemCheck, item: &str, open: Let) -> bool {
+pub(crate) fn lands(check: &ItemCheck, item: &ItemName, open: Let) -> bool {
     if !map_copies::is_copy(item) {
         return true;
     }
@@ -175,7 +175,7 @@ pub(crate) fn lands(check: &ItemCheck, item: &str, open: Let) -> bool {
 /// the maps-compasses pick lets a map or compass land. A region the player
 /// picked is the every-item-everywhere spec's setting exception, so it never
 /// enters [`refusal`]'s debt.
-pub fn holds(check: &ItemCheck, item: &str, open: Let) -> bool {
+pub fn holds(check: &ItemCheck, item: &ItemName, open: Let) -> bool {
     allowed(check, item) && lands(check, item, open)
 }
 
@@ -280,14 +280,14 @@ pub(crate) mod tests {
         needs_names!();
         let held = |holder: &str| ItemCheck {
             holder: holder.into(),
-            ..chest(1, "Item_A")
+            ..chest(1, &ItemName::of("Item_A"))
         };
         let gift = |hash: u64| ItemCheck {
             hash,
-            ..chest(1, "Item_A")
+            ..chest(1, &ItemName::of("Item_A"))
         };
         let takes = [
-            chest(1, "Item_A"),
+            chest(1, &ItemName::of("Item_A")),
             gift(gifts::GIFTS[0].hash()),
             gift(gifts::PRIZE_CHESTS[0]),
             held(actor::OBJ_POT_A_01.get()),
@@ -295,7 +295,7 @@ pub(crate) mod tests {
             scrubs::checks()[0].clone(),
             ItemCheck {
                 file: shops::FILE.into(),
-                ..chest(1, "Item_A")
+                ..chest(1, &ItemName::of("Item_A"))
             },
         ];
         let other = held("Obj_P");
@@ -309,7 +309,7 @@ pub(crate) mod tests {
             }
             assert_eq!(refusal(&other, &copy), Some(Narrowing::Uncredited));
         }
-        assert!(allowed(&other, "Item_A"));
+        assert!(allowed(&other, &ItemName::of("Item_A")));
     }
 
     #[test]
@@ -318,25 +318,22 @@ pub(crate) mod tests {
         let why = |c: &ItemCheck| left_out(c, no());
         let pot = ItemCheck {
             holder: actor::OBJ_POT_A_01.to_string(),
-            ..chest(1, "Item_A")
+            ..chest(1, &ItemName::of("Item_A"))
         };
         let other = ItemCheck {
             holder: "Obj_P".into(),
-            ..chest(1, "Item_A")
+            ..chest(1, &ItemName::of("Item_A"))
         };
         let game = ItemCheck {
             get_event: Some(flow::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX.to_string()),
-            ..chest(2, "Item_A")
+            ..chest(2, &ItemName::of("Item_A"))
         };
-        assert_eq!(why(&chest(1, "Item_A")), None);
+        assert_eq!(why(&chest(1, &ItemName::of("Item_A"))), None);
         assert_eq!(why(&pot), None);
         assert_eq!(why(&other), Some(LeftOut::NotAHolder));
-        assert_eq!(
-            why(&chest(1, item::DUNGEON_MAP.get())),
-            Some(LeftOut::Setting)
-        );
+        assert_eq!(why(&chest(1, item::DUNGEON_MAP)), Some(LeftOut::Setting));
         // Nothing reads the Business Scrub Seed, so its chests are dealt.
-        assert_eq!(why(&chest(1, item::SCRUB_BUSINESS_SEED.get())), None);
+        assert_eq!(why(&chest(1, item::SCRUB_BUSINESS_SEED)), None);
         assert_eq!(why(&game), Some(LeftOut::Narrowed(Narrowing::Minigame)));
         for placed in dampe::REPEAT_CHESTS
             .into_iter()
@@ -355,9 +352,9 @@ pub(crate) mod tests {
     #[test]
     fn each_key_chest_moves_with_its_own_setting() {
         needs_names!();
-        let in_area = |area: &MapName, item: &crate::known::Name| ItemCheck {
+        let in_area = |area: &MapName, item: &ItemName| ItemCheck {
             area: area.to_string(),
-            ..chest(1, item.get())
+            ..chest(1, item)
         };
         let small = in_area(map::FOREST_TEMPLE, item::DUNGEON_SMALL_KEY);
         let temple = in_area(map::FOREST_TEMPLE, item::DUNGEON_BOSS_KEY);
@@ -382,7 +379,7 @@ pub(crate) mod tests {
         let minigame = |hash, holder: &str| ItemCheck {
             holder: holder.into(),
             get_event: Some(flow::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX.to_string()),
-            ..chest(hash, "Item_A")
+            ..chest(hash, &ItemName::of("Item_A"))
         };
         for hash in gifts::PRIZE_CHESTS {
             assert!(shuffleable(

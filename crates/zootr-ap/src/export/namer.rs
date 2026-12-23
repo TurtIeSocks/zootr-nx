@@ -8,6 +8,7 @@ use ounce_romfs::Romfs;
 use super::unique_free;
 use crate::names;
 use crate::seed::Seed;
+use zootr_game::known::ItemName;
 use zootr_game::world::Era;
 use zootr_ids::settings::Setting;
 use zootr_ids::vocab::Place;
@@ -52,7 +53,7 @@ impl Namer {
         format!("anywhere-{era}")
     }
 
-    pub fn item(&self, actor: &str) -> Result<&'static str> {
+    pub fn item(&self, actor: &ItemName) -> Result<&'static str> {
         self.item_in(actor, None)
     }
 
@@ -63,7 +64,7 @@ impl Namer {
 
     /// `actor`'s name in `form` (progressive items on or off), the base's
     /// without one.
-    pub fn item_in(&self, actor: &str, form: Option<bool>) -> Result<&'static str> {
+    pub fn item_in(&self, actor: &ItemName, form: Option<bool>) -> Result<&'static str> {
         names::item(actor, form.unwrap_or(self.progressive))
     }
 

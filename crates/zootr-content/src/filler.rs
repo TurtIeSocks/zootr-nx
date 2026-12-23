@@ -27,24 +27,20 @@ const TRADED: [[&ItemName; 2]; 3] = [
 
 /// Turn each slot of `items` its source filled into the source's pick,
 /// then trade the cheapest rupees for ammo.
-pub fn settle(fillers: &Fillers, items: &mut [&str], sources: &[Option<Filler>], seed: u64) {
+pub fn settle(fillers: &Fillers, items: &mut [ItemName], sources: &[Option<Filler>], seed: u64) {
     let mut rng = Rng::new(seed ^ SALT);
-    let mut ammo = || {
-        packs::AMMO[rng.below(packs::KINDS as u64) as usize]
-            .pack
-            .get()
-    };
+    let mut ammo = || *packs::AMMO[rng.below(packs::KINDS as u64) as usize].pack;
     for (item, source) in items.iter_mut().zip(sources) {
         let Some(at) = source.map(|s| s as usize) else {
             continue;
         };
         if fillers.picks[at] != Fillers::USUAL[at] {
-            *item = fillers.picks[at].item().map_or_else(&mut ammo, |n| n.get());
+            *item = fillers.picks[at].item().map_or_else(&mut ammo, |n| *n);
         }
     }
     let mut rupees = Vec::new();
     for color in &TRADED {
-        let is = |at: &usize| color.iter().any(|r| **r == *items[*at]);
+        let is = |at: &usize| color.iter().any(|r| **r == items[*at]);
         rupees.extend((0..items.len()).filter(is));
     }
     for &at in &rupees[..(rupees.len() * fillers.traded + 50) / 100] {
@@ -52,10 +48,10 @@ pub fn settle(fillers: &Fillers, items: &mut [&str], sources: &[Option<Filler>],
     }
 }
 /// What filled `check`'s slot, now holding `item`.
-fn source(check: &ItemCheck, item: &str) -> Option<Filler> {
+fn source(check: &ItemCheck, item: &ItemName) -> Option<Filler> {
     match check.filler {
-        Some(filler) if check.item == item => Some(filler),
-        _ if check.item == item => None,
+        Some(filler) if check.item == *item => Some(filler),
+        _ if check.item == *item => None,
         _ if *keys::INSTEAD == *item => Some(Filler::Keys),
         _ if *starting::FILLER == *item => Some(Filler::Started),
         _ => None,
@@ -68,8 +64,8 @@ fn source(check: &ItemCheck, item: &str) -> Option<Filler> {
 pub fn sources(
     checks: &[ItemCheck],
     from: &[u64],
-    items: &[&str],
-    dealt: &[&str],
+    items: &[ItemName],
+    dealt: &[ItemName],
 ) -> Vec<Option<Filler>> {
     let by_hash: HashMap<u64, &ItemCheck> = checks.iter().map(|c| (c.hash, c)).collect();
     let mut out: Vec<_> = (from.iter().zip(items))
@@ -98,8 +94,8 @@ mod tests {
     #[test]
     fn a_trade_takes_the_cheapest_and_never_purple_or_gold() {
         needs_names!();
-        let [green, blue, red] = TRADED.map(|c| c[0].get());
-        let rich = [item::T_BOX_RUPEE_PURPLE, item::T_BOX_RUPEE_GOLD].map(|n| n.get());
+        let [green, blue, red] = TRADED.map(|c| *c[0]);
+        let rich = [*item::T_BOX_RUPEE_PURPLE, *item::T_BOX_RUPEE_GOLD];
         let pool = [red, rich[0], blue, green, rich[1], green];
         let after = |traded| {
             let mut items = pool;
@@ -108,7 +104,7 @@ mod tests {
                 ..Fillers::default()
             };
             settle(&fillers, &mut items, &[None; 6], 7);
-            let ammo = |i: &&str| crate::packs::is_ammo(i);
+            let ammo = |i: &ItemName| crate::packs::is_ammo(i);
             for (was, is) in pool.iter().zip(&items) {
                 assert!(was == is || ammo(is), "{was} became {is}");
             }
@@ -125,16 +121,16 @@ mod tests {
     #[test]
     fn a_dealt_key_uses_up_a_key_chests_filler() {
         needs_names!();
-        let red = keys::INSTEAD.get();
+        let red = *keys::INSTEAD;
         let checks = [
-            chest(1, red),
+            chest(1, &red),
             chest(2, keys::SMALL),
             chest(3, keys::SMALL),
-            chest(4, "Item_A"),
+            chest(4, &ItemName::of("Item_A")),
         ];
-        let before = [red, red, red, starting::FILLER.get()];
+        let before = [red, red, red, *starting::FILLER];
         let mut dealt = before;
-        dealt[0] = "Item_FakeKey";
+        dealt[0] = ItemName::of("Item_FakeKey");
         let found = sources(&checks, &[1, 2, 3, 4], &before, &dealt);
         assert_eq!(
             found,

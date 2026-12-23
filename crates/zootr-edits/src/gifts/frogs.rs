@@ -1,7 +1,7 @@
 //! The five songs the Zora's River frogs pay for, each a check of its own.
 
 use super::*;
-use crate::known::entry;
+use crate::known::{ItemName, entry};
 
 /// Grants `item` once for `song`, between the frog's "Here, take this!" and
 /// its rupees. Every song shares that line, so `song` gets a copy of it.
@@ -10,7 +10,7 @@ pub(super) fn thank(
     flow: &mut Flowchart,
     flows: &Flows,
     song: Song,
-    item: &str,
+    item: &ItemName,
     given: &str,
 ) -> Result<u16> {
     let which = which_song(flow)?;
@@ -108,7 +108,7 @@ mod tests {
                 .unwrap()
         };
         let drops = (SONGS.iter())
-            .map(|&(song, _, item)| (gift(song).hash(), Drop::from(item.to_string())))
+            .map(|&(song, _, item)| (gift(song).hash(), Drop::from(item)))
             .collect();
         let mut rewrites = Rewrites::default();
         give_all(
@@ -155,7 +155,7 @@ mod tests {
                     if params.iter().any(|(_, v)| *v == string(item.get())))
             };
             assert_eq!(held.iter().filter(|at| names(at)).count(), 1, "{song:?}");
-            assert_eq!(grants(&after, item.get()), 1, "{song:?}");
+            assert_eq!(grants(&after, item), 1, "{song:?}");
         }
     }
 
@@ -167,7 +167,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let item = item::OBJ_MAGIC_JAR_SMALL.get();
+        let jar = item::OBJ_MAGIC_JAR_SMALL;
         let ours = GIFTS
             .iter()
             .filter(|g| g.flow == flow::MINI_GAME_FROG_TENORS);
@@ -176,9 +176,7 @@ mod tests {
             .clone()
             .find(|g| matches!(g.how, How::Frogs { .. }))
             .unwrap();
-        let drops = [heart, song]
-            .map(|g| (g.hash(), Drop::from(item.to_string())))
-            .into();
+        let drops = [heart, song].map(|g| (g.hash(), Drop::from(jar))).into();
         let mut rewrites = Rewrites::default();
         give_all(
             &romfs,
@@ -192,7 +190,7 @@ mod tests {
         .unwrap();
         let after = written(&rewrites, heart.flow);
         let lines = crate::progressive::Lines::default();
-        let steps: Vec<_> = levels::steps(item, lines).collect();
+        let steps: Vec<_> = levels::steps(jar, lines).collect();
         for step in &steps {
             let each = steps.iter().filter(|s| *s == step).count();
             assert_eq!(giving(&after, step), 2 * each, "{step}");

@@ -7,7 +7,7 @@
 use super::later::models;
 use super::rewrite::relink;
 use super::*;
-use crate::known::entry;
+use crate::known::{ItemName, entry};
 
 /// Where the Beggar's reward goes: right after his pay, the one event that
 /// raises Link's rupees for a sale.
@@ -61,7 +61,7 @@ pub(super) fn reward(
     flow: &mut Flowchart,
     flows: &Flows,
     by: Payer,
-    item: &str,
+    item: &ItemName,
     given: &str,
 ) -> Result<u16> {
     let at = place(flow, by)?;
@@ -78,7 +78,7 @@ pub(super) fn once(
     flow: &mut Flowchart,
     flows: &Flows,
     then: u16,
-    item: &str,
+    item: &ItemName,
     given: &str,
 ) -> Result<(u16, u16)> {
     let bools = flows::Bools::load(flow)?;
@@ -116,7 +116,7 @@ mod tests {
             assert!(given.starts_with("Rando_Gift_"), "{given}");
             let write = |item: &ItemName, on: &[Setting]| {
                 let mut rewrites = Rewrites::default();
-                let drops = HashMap::from([(gift.hash(), Drop::from(item.to_string()))]);
+                let drops = HashMap::from([(gift.hash(), Drop::from(item))]);
                 let on = Words::of(on.iter().copied());
                 give_all(
                     &romfs,
@@ -148,10 +148,10 @@ mod tests {
                 let added = usize::from(from) >= before.events.len();
                 assert!(added, "{}: #{from} skips the reward", gift.giver);
             }
-            assert_eq!(grants(&flow, item::HOOKSHOT.get()), 1, "{}", gift.giver);
+            assert_eq!(grants(&flow, item::HOOKSHOT), 1, "{}", gift.giver);
             let vanilla = write(gift.item, &[setting]);
             let flow = written(&vanilla, gift.flow);
-            assert_eq!(grants(&flow, gift.item.get()), 1, "{} vanilla", gift.giver);
+            assert_eq!(grants(&flow, gift.item), 1, "{} vanilla", gift.giver);
             let off = write(gift.item, &[]);
             assert!(
                 !off.contains_key(&flows::rel(gift.flow)),

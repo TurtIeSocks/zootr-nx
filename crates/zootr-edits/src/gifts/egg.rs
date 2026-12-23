@@ -18,7 +18,7 @@ use super::{Rewrites, later, weird_egg};
 use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows;
-use crate::known::{FlowName, flow, scene};
+use crate::known::{FlowName, ItemName, flow, scene};
 use crate::vocab::Item;
 
 use crate::settings::{Setting, Words};
@@ -55,7 +55,7 @@ pub(super) fn from_talon(
     romfs: &Romfs,
     flows: &Flows,
     rewrites: &mut Rewrites,
-    item: &str,
+    item: &ItemName,
 ) -> Result<()> {
     let given = weird_egg().found().context("Malon's check sets no Bool")?;
     let wake = scene::HRL_CASTLE_0020.get();
@@ -91,8 +91,9 @@ mod tests {
 
     /// The flows `give_all` writes with Malon's check dealt `item`, or none.
     fn dealt(romfs: &ounce_romfs::Romfs, item: Option<&ItemName>) -> Rewrites {
-        let drops = (item.iter())
-            .map(|i| (weird_egg().hash(), crate::checks::Drop::from(i.to_string())))
+        let drops = item
+            .into_iter()
+            .map(|i| (weird_egg().hash(), crate::checks::Drop::from(i)))
             .collect::<HashMap<_, _>>();
         let mut rewrites = Rewrites::default();
         let on = match item {
@@ -179,7 +180,7 @@ mod tests {
         );
         assert!(!grant.contains("SetGameDataBool"), "{grant}");
         assert_eq!(
-            text.matches(&super::super::tests::granting(item::OBJ_HEART_PIECE.get()))
+            text.matches(&super::super::tests::granting(item::OBJ_HEART_PIECE))
                 .count(),
             1
         );

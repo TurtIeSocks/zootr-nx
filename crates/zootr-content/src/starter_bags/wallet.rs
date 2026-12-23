@@ -136,7 +136,7 @@ pub fn is_wallet(item: &str) -> bool {
 }
 
 /// `item`'s pack if it's the Kokiri Wallet, as [`write`] builds it.
-fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if !is_wallet(item) {
         return Ok(None);
     }
@@ -255,8 +255,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let wallet = copy_pack(&romfs, NAME).unwrap().unwrap();
-        assert!(copy_pack(&romfs, LIKE.get()).unwrap().is_none());
+        let wallet = copy_pack(&romfs, WALLET).unwrap().unwrap();
+        assert!(copy_pack(&romfs, LIKE).unwrap().is_none());
         let info = wallet.resolve(&path_of(&wallet, field::MODEL_INFO_REF).unwrap());
         let info = info.unwrap().unwrap();
         let fmdb =

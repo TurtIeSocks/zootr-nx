@@ -65,7 +65,7 @@ fn asks(f: &Flowchart) -> Result<(u16, u16)> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{FAKE, dealt, on, written};
+    use super::super::tests::{dealt, fake, on, written};
     use super::super::walk::Walk;
     use super::*;
     use crate::flows;
@@ -77,7 +77,7 @@ mod tests {
     fn first_find(flow: &Flowchart) -> (Vec<u16>, Vec<u16>, Vec<u16>) {
         let mut walk = Walk::new(flow);
         walk.run(flow::MINIGAME_FIND_OUT_CUCCO_HIT);
-        let given = (walk.given(item::BOTTLE_MILK), walk.given(FAKE));
+        let given = (walk.given(item::BOTTLE_MILK), walk.given(&fake()));
         (given.0, given.1, walk.ran)
     }
 

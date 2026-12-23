@@ -55,7 +55,7 @@ pub struct Level<'a> {
 impl Level<'_> {
     /// Put the pouch questions in front of the call `at` of `flow` giving
     /// `item`, if what it gives depends on what Link owns.
-    pub(crate) fn chain(self, flow: &mut Flowchart, item: &str, at: u16) -> Result<()> {
+    pub(crate) fn chain(self, flow: &mut Flowchart, item: &ItemName, at: u16) -> Result<()> {
         match asks(item, self.lines) {
             true => by_level_at(flow, self.model, item, at, self.lines),
             false => Ok(()),
@@ -65,7 +65,7 @@ impl Level<'_> {
 
 /// Whether what `item` gives depends on what Link owns: ammo without what
 /// fires it, or a line's level with progressive items on.
-pub(crate) fn asks(item: &str, lines: Lines) -> bool {
+pub(crate) fn asks(item: &ItemName, lines: Lines) -> bool {
     ammo::need(item, lines).is_some() || lines.climbs(item).is_some()
 }
 
@@ -73,16 +73,19 @@ pub(crate) fn asks(item: &str, lines: Lines) -> bool {
 /// with progressive items on, unless the game already picks its level.
 /// A sale's chain goes in front of its call into the shared shop flow,
 /// which hands over the `ActorName` it's passed.
-pub(super) fn needs(gift: &Gift, item: &str, lines: Lines) -> bool {
-    let picks = item == gift.item.get() && picked(item).is_some();
+pub(super) fn needs(gift: &Gift, item: &ItemName, lines: Lines) -> bool {
+    let picks = item == gift.item && picked(item).is_some();
     let level = lines.climbs(item).is_some() && !picks;
     level || ammo::need(item, lines).is_some()
 }
 
 /// Every item a chain for `item` can give, lowest first.
-pub(crate) fn steps(item: &str, lines: Lines) -> impl Iterator<Item = &'static str> + use<> {
+pub(crate) fn steps(
+    item: &ItemName,
+    lines: Lines,
+) -> impl Iterator<Item = &'static ItemName> + use<> {
     let ladder = ladder(item, lines).map(|(l, _)| l).unwrap_or_default();
-    ladder.into_iter().map(|(give, _)| give.get())
+    ladder.into_iter().map(|(give, _)| give)
 }
 
 /// What `item` gives by what Link owns, lowest first, each a drop and the
@@ -90,7 +93,10 @@ pub(crate) fn steps(item: &str, lines: Lines) -> impl Iterator<Item = &'static s
 /// grant gives. A line's level gives the next level. Ammo steps from
 /// [`ammo::without`] through each supply Link can be low on to itself, once
 /// per level of what fires it, and gives the highest step.
-fn ladder(item: &str, lines: Lines) -> Option<(Vec<(&'static ItemName, &'static str)>, usize)> {
+fn ladder(
+    item: &ItemName,
+    lines: Lines,
+) -> Option<(Vec<(&'static ItemName, &'static str)>, usize)> {
     let Some((ammo, fires)) = ammo::need(item, lines) else {
         let level = |&(drop, pouch): &crate::progressive::Level| (drop, pouch.get());
         return lines.line(item).map(|l| (l.iter().map(level).collect(), 1));
@@ -109,13 +115,17 @@ fn ladder(item: &str, lines: Lines) -> Option<(Vec<(&'static ItemName, &'static 
 
 /// What a chain for `item` would give a Link who owns `owned`: the level
 /// after the highest owned, or for ammo the highest step.
-pub(crate) fn owned_level<'a>(item: &'a str, owned: &BTreeSet<String>, lines: Lines) -> &'a str {
+pub(crate) fn owned_level<'a>(
+    item: &'a ItemName,
+    owned: &BTreeSet<String>,
+    lines: Lines,
+) -> &'a ItemName {
     let Some((ladder, next)) = ladder(item, lines) else {
         return item;
     };
     let has = |(_, own): &(&ItemName, &str)| owned.contains(*own);
     let at = ladder.iter().rposition(has).map_or(0, |i| i + next);
-    ladder[at.min(ladder.len() - 1)].0.get()
+    ladder[at.min(ladder.len() - 1)].0
 }
 
 /// Put a chain in front of each event of `flow` granting or showing `item`,
@@ -127,7 +137,7 @@ pub(crate) fn owned_level<'a>(item: &'a str, owned: &BTreeSet<String>, lines: Li
 pub(super) fn by_level(
     flow: &mut Flowchart,
     model: &Asks,
-    item: &str,
+    item: &ItemName,
     only: Option<&[u16]>,
     lines: Lines,
 ) -> Result<()> {
@@ -152,7 +162,7 @@ pub(super) fn by_level(
 pub(crate) fn by_level_at(
     flow: &mut Flowchart,
     model: &Asks,
-    item: &str,
+    item: &ItemName,
     at: u16,
     lines: Lines,
 ) -> Result<()> {
@@ -167,7 +177,7 @@ pub(crate) fn by_level_at(
 pub(super) fn talks_by_level(
     flow: &mut Flowchart,
     model: &Asks,
-    item: &str,
+    item: &ItemName,
     says: &str,
     after: bool,
     lines: Lines,
@@ -188,7 +198,7 @@ pub(super) fn talks_by_level(
 
 /// The events of `flow` granting `item`, each with how many levels past
 /// the highest owned it gives: 1 for a grant, 0 for a window alone.
-fn events(flow: &Flowchart, item: &str) -> Vec<(u16, usize)> {
+fn events(flow: &Flowchart, item: &ItemName) -> Vec<(u16, usize)> {
     let grants = (flows::running(flow, GRANT).into_iter())
         .filter(|&i| param(params(&flow.events[i as usize].kind), ACTOR) == Some(item))
         .map(|i| (i, 1));
@@ -230,7 +240,7 @@ fn chain(
     line: &[(&ItemName, &str)],
     at: u16,
     after: usize,
-    item: &str,
+    item: &ItemName,
 ) -> Result<()> {
     let links = flow.links_to(at);
     let top = line.len() - 1;
@@ -254,8 +264,8 @@ fn chain(
 }
 
 /// Name `to` wherever event `at` names `from` as its item.
-fn rename(flow: &mut Flowchart, at: u16, from: &str, to: &str) -> Result<()> {
-    if param(params_mut(&mut flow.events[at as usize].kind), NAME) == Some(from) {
+fn rename(flow: &mut Flowchart, at: u16, from: &ItemName, to: &ItemName) -> Result<()> {
+    if param(params_mut(&mut flow.events[at as usize].kind), NAME) == Some(from.get()) {
         // A sale shows its item.
         sales::show(flow, at, to)?;
     }
@@ -306,18 +316,25 @@ pub(super) mod tests {
             long.get()
         );
         assert_eq!(
-            owned_level("Item_FakeRupee", &owned(&[hook]), Lines::climbing()),
+            owned_level(
+                &ItemName::of("Item_FakeRupee"),
+                &owned(&[hook]),
+                Lines::climbing()
+            ),
             "Item_FakeRupee"
         );
     }
 
     /// Each gift `pick` finds dealt `dealt`, with progressive items on, and
     /// the flow its grant ends up in.
-    fn dealt(pick: impl Fn(&Gift) -> bool, dealt: &str) -> Option<Vec<(&'static Gift, Flowchart)>> {
+    fn dealt(
+        pick: impl Fn(&Gift) -> bool,
+        dealt: &ItemName,
+    ) -> Option<Vec<(&'static Gift, Flowchart)>> {
         let romfs = crate::game::dev_dump()?;
         let gifts: Vec<&Gift> = GIFTS.iter().filter(|g| pick(g)).collect();
         let drops = (gifts.iter())
-            .map(|g| (g.hash(), Drop::from(dealt.to_string())))
+            .map(|g| (g.hash(), Drop::from(dealt)))
             .collect();
         let mut rewrites = Rewrites::default();
         let flows = Flows::shared(&romfs).unwrap();
@@ -342,7 +359,7 @@ pub(super) mod tests {
     }
 
     /// How many events of `flow` give `item`.
-    pub(in crate::gifts) fn giving(flow: &Flowchart, item: &str) -> usize {
+    pub(in crate::gifts) fn giving(flow: &Flowchart, item: &ItemName) -> usize {
         let gives = |&&(_, after): &&(u16, usize)| after == 1;
         events(flow, item).iter().filter(gives).count()
     }
@@ -359,7 +376,7 @@ pub(super) mod tests {
 
     /// Each of [`kinds`] dealt `item` asks the pouch for `asks` and can
     /// give `gives`.
-    fn asks_then_gives(item: &str, asks: &str, gives: &str) {
+    fn asks_then_gives(item: &ItemName, asks: &str, gives: &str) {
         let Some(dealt) = dealt(kinds, item) else {
             return;
         };
@@ -510,7 +527,7 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let archery = |item: &str| {
+        let archery = |item: &ItemName| {
             let g = GIFTS
                 .iter()
                 .find(|g| g.flow == flow::MINIGAME_HORSEBACK_ARCHERY && g.item == item);
@@ -522,7 +539,7 @@ pub(super) mod tests {
         };
         let before = flows::load(&romfs, quiver.flow).unwrap().unwrap();
         let at = |gift: &Gift| naming(&before, call, gift.item, &BTreeSet::new());
-        let drops = HashMap::from([(heart.hash(), Drop::from(item::QUIVER_MEDIUM.to_string()))]);
+        let drops = HashMap::from([(heart.hash(), Drop::from(item::QUIVER_MEDIUM))]);
         let mut rewrites = Rewrites::default();
         let flows = Flows::shared(&romfs).unwrap();
         give_all(
@@ -575,9 +592,9 @@ pub(super) mod tests {
             .filter(|g| fountains.contains(&g.flow))
             .collect();
         assert!(!gifts.is_empty());
-        let small = item::BOMB_BAG_SMALL.get();
+        let small = item::BOMB_BAG_SMALL;
         let drops = (gifts.iter())
-            .map(|g| (g.hash(), Drop::from(small.to_string())))
+            .map(|g| (g.hash(), Drop::from(small)))
             .collect();
         let mut rewrites = Rewrites::default();
         crate::fountain::trim(&romfs, &mut rewrites).unwrap();
@@ -593,7 +610,7 @@ pub(super) mod tests {
         .unwrap();
         for gift in gifts {
             let flow = written(&rewrites, gift.flow.get());
-            let top = giving(&flow, item::BOMB_BAG_LARGE.get());
+            let top = giving(&flow, item::BOMB_BAG_LARGE);
             assert!(top > 0, "{} never gives the top level", gift.flow);
         }
     }
@@ -619,7 +636,7 @@ pub(super) mod tests {
     }
 
     /// What a chest dropping `item`'s copy gives, by the hook.
-    fn chest(item: &str, owned: &BTreeSet<String>, lines: Lines) -> String {
+    fn chest(item: &ItemName, owned: &BTreeSet<String>, lines: Lines) -> String {
         let keyed = [ammo::line(item, lines).unwrap(), low::line(lines).unwrap()];
         let copy = ammo::copy(item, lines).unwrap();
         let keyed: Vec<Vec<(&str, &str)>> = (keyed.iter())

@@ -11,7 +11,7 @@ use roead::sarc::Sarc;
 use super::super::Place;
 use super::super::{PAGE, door, paged, word};
 use super::{At, Dedicated, Line, Names};
-use crate::known::{MapName, Name, map};
+use crate::known::{ItemName, MapName, Name, map};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::text;
 
@@ -22,7 +22,7 @@ pub(crate) fn spoken(
     data: &[u8],
     rel: &str,
     hints: &[Dedicated],
-    labels: &HashMap<&str, String>,
+    labels: &HashMap<ItemName, String>,
 ) -> Result<Vec<u8>> {
     let (pouch, areas) = worded(data, rel)?;
     let mut data = data.to_vec();
@@ -154,11 +154,11 @@ pub(crate) fn article(label: &str) -> &'static str {
 fn reads(
     hint: &Dedicated,
     (pouch, areas): (&HashMap<String, String>, &HashMap<String, String>),
-    labels: &HashMap<&str, String>,
+    labels: &HashMap<ItemName, String>,
     english: bool,
 ) -> String {
     let item = (hint.named.clone())
-        .or_else(|| (labels.get(hint.item.as_str())).and_then(|l| word(pouch, l)))
+        .or_else(|| (labels.get(&ItemName::of(&hint.item))).and_then(|l| word(pouch, l)))
         .unwrap_or_else(|| pretty(&hint.item));
     let place = match (&hint.place, english) {
         // A dedicated hint never tells of a way: one reads as its area.
@@ -361,8 +361,8 @@ mod tests {
     fn the_diary_names_where_this_seeds_hookshot_is() {
         let Some(romfs) = dev_dump() else { return };
         let (_, answered) = diary();
-        let name = crate::names::name_label(&romfs, item::HOOKSHOT.get()).unwrap();
-        let labels = HashMap::from([(item::HOOKSHOT.get(), name.unwrap())]);
+        let name = crate::names::name_label(&romfs, item::HOOKSHOT).unwrap();
+        let labels = HashMap::from([(*item::HOOKSHOT, name.unwrap())]);
         let want = voiced(&SPECS[0].lines[0], "Hookshot", "in Kokiri Forest", true);
         for rel in text::archives(&romfs).unwrap() {
             let data = romfs.read(&rel).unwrap();
@@ -690,9 +690,9 @@ mod tests {
         let on = Words::of([Setting::StoneBirdHint]);
         let answered = dedicated(&sun(), &on);
         let bird = spec(Setting::StoneBirdHint);
-        let song = item::MELODY_SUN_SONG.get();
+        let song = item::MELODY_SUN_SONG;
         let name = crate::names::name_label(&romfs, song).unwrap();
-        let labels = HashMap::from([(song, name.unwrap())]);
+        let labels = HashMap::from([(*song, name.unwrap())]);
         let flat = |s: &str| s.replace(['\n', ' '], "");
         for rel in text::archives(&romfs).unwrap() {
             let data = romfs.read(&rel).unwrap();

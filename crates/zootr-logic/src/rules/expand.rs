@@ -320,7 +320,7 @@ mod tests {
         assert!(singles.met(&have(&[&ring, &ring]), Era::Adult));
         assert!(at(DungeonKeys::Rings).met(&have(&[&ring]), Era::Child));
         // Held from the start, every copy is Link's before he sets out.
-        let start: Vec<&str> = (crate::keys::SINGLES.iter().copied()).collect();
+        let start: Vec<&str> = (crate::keys::SINGLES.iter().map(|k| k.get())).collect();
         assert!(at(DungeonKeys::Start).met(&have(&start), Era::Adult));
         let none = book.resolve("keys:gerudo-training-ground:0", &ctx(true, &[]));
         assert_eq!(none.unwrap(), Need::Always);

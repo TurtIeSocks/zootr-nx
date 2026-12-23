@@ -49,7 +49,7 @@ impl Counted {
     /// quarters.
     pub(super) fn term(self, gd: &GameData, word: &str) -> Result<Term> {
         match self {
-            Self::Slot(i) => super::held_term(gd, word, bottles::FIELDS[i].get(), 1),
+            Self::Slot(i) => super::held_term(gd, word, bottles::FIELDS[i], 1),
             Self::Hearts(n) => Ok(Term {
                 hash: crate::saved::MAX_HEARTS.id(),
                 above: Some(i64::from(n * LIFE_PER_HEART - 1)),

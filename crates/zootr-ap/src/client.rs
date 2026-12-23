@@ -47,7 +47,7 @@ impl Book {
             .collect::<Result<_>>()?;
         let actors = (dealt.any_by_id(&ids)?)
             .into_iter()
-            .map(|(i, a)| Ok((id(i)?, a.to_owned())))
+            .map(|(i, a)| Ok((id(i)?, a.to_string())))
             .collect::<Result<_>>()?;
         let spots = locations.iter().map(|(&h, &l)| (l, h)).collect();
         Ok(Self {

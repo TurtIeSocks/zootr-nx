@@ -11,6 +11,7 @@ use roead::sarc::Sarc;
 
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::ice_traps::{Trick, Words};
+use crate::known::ItemName;
 use crate::names::AREAS;
 
 /// Each language's text is one archive in `Mals`, stamped with its
@@ -202,12 +203,12 @@ pub fn archives(romfs: &Romfs) -> Result<Vec<String>> {
 /// What runs over each language's archive once every other line is in.
 pub struct Last<'a> {
     /// The items it names, whose labels it's handed.
-    pub names: Vec<&'a str>,
+    pub names: Vec<ItemName>,
     /// The archive (its bytes, then its path) with its lines in.
     pub write: Box<Pass<'a>>,
 }
 
-type Pass<'a> = dyn Fn(Vec<u8>, &str, &HashMap<&str, String>) -> Result<Vec<u8>> + 'a;
+type Pass<'a> = dyn Fn(Vec<u8>, &str, &HashMap<ItemName, String>) -> Result<Vec<u8>> + 'a;
 
 /// Write `files`, then `copies` and `lines`, one per message file, and
 /// `last` into every language's archive.
@@ -224,9 +225,7 @@ pub fn write(
     if files.is_empty() && lines.is_empty() && copies.is_empty() && last.is_none() {
         return Ok(());
     }
-    let items = lines
-        .iter()
-        .flat_map(|l| l.new.iter().map(|(_, i)| *i).chain([l.like.1]));
+    let items = lines.iter().flat_map(|l| l.items());
     let named = last.iter().flat_map(|l| l.names.iter().copied());
     let labels = name_labels(romfs, items.chain(named))?;
     for rel in archives(romfs)? {

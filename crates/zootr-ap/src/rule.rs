@@ -8,6 +8,7 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use super::export::Namer;
+use zootr_game::known::ItemName;
 use zootr_game::world::Era;
 use zootr_ids::settings::{At, Setting};
 use zootr_logic::rules::{Have, Need, flag_hash};
@@ -20,7 +21,7 @@ pub(super) struct Rules<'a> {
     /// What Link starts with in the base.
     pub start: &'a Have,
     /// Every item any variant pools.
-    pub pooled: &'a BTreeSet<String>,
+    pub pooled: &'a BTreeSet<ItemName>,
     pub names: &'a Namer,
     /// Each start flag an option sets, and the settings that set it.
     pub flag_settings: &'a BTreeMap<String, Vec<Value>>,
@@ -96,7 +97,10 @@ impl<'a> Rules<'a> {
                 // Outside either form, items whose names differ by it read
                 // each form's names behind its word.
                 let names = self.names;
-                let named = |p| actors.iter().map(move |a| names.item_in(a, Some(p)).ok());
+                let named = |p| {
+                    let name = move |a: &String| names.item_in(&ItemName::of(a), Some(p)).ok();
+                    actors.iter().map(name)
+                };
                 if named(true).eq(named(false)) {
                     return self.rule_in(need, era, Some(self.names.progressive()));
                 }
@@ -126,12 +130,13 @@ impl<'a> Rules<'a> {
                     .collect();
                 let mut names = BTreeSet::new();
                 for a in actors {
-                    if self.pooled.contains(a.as_str())
-                        && let Ok(n) = self.names.item_in(a, self.form)
+                    let item = ItemName::of(a);
+                    if self.pooled.contains(&item)
+                        && let Ok(n) = self.names.item_in(&item, self.form)
                     {
                         names.insert(n.to_owned());
                         // A seed pools a ring copy by one name or the other.
-                        names.extend(super::names::ring_name(a).map(str::to_owned));
+                        names.extend(super::names::ring_name(&item).map(str::to_owned));
                     }
                     names.extend(self.givers.get(a.as_str()).into_iter().flatten().cloned());
                 }

@@ -9,7 +9,7 @@ use crate::checks::Drop;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, held, param};
 use crate::game::dev_dump;
 use crate::gifts::levels;
-use crate::known::{entry, field, flow};
+use crate::known::{ItemName, entry, field, flow};
 
 /// The game's fish, or `None` without a dump.
 fn fish() -> Option<(Romfs, Vec<Fish>)> {
@@ -78,7 +78,12 @@ fn runs(flow: &Flowchart, e: u16) -> (&str, &str) {
 fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
     let Some((romfs, fish)) = fish() else { return };
     let drops: HashMap<u64, Drop> = (fish.iter().zip(0..))
-        .map(|(f, i)| (f.hash, Drop::from(format!("Item_Test_{i:02}"))))
+        .map(|(f, i)| {
+            (
+                f.hash,
+                Drop::from(ItemName::of(&format!("Item_Test_{i:02}"))),
+            )
+        })
         .collect();
     let mut rewrites = Rewrites::new();
     give_all(&romfs, &mut rewrites, &fish, &drops, false);
@@ -148,7 +153,7 @@ fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
         let (mut line, params) = action(grant);
         assert_eq!(
             param(&params, flows::ACTOR),
-            Some(drops[&f.hash].item.as_str())
+            Some(drops[&f.hash].item.get())
         );
         for id in crate::grant::GET_LINES.iter() {
             let (next, params) = action(line.unwrap());
@@ -179,8 +184,8 @@ fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
 #[test]
 fn a_fish_dealt_a_line_item_gives_the_level_link_needs() {
     let Some((romfs, fish)) = fish() else { return };
-    let hookshot = crate::known::item::HOOKSHOT.get();
-    let drops: HashMap<u64, Drop> = [(fish[0].hash, Drop::from(hookshot.to_string()))].into();
+    let hookshot = crate::known::item::HOOKSHOT;
+    let drops: HashMap<u64, Drop> = [(fish[0].hash, Drop::from(hookshot))].into();
     let mut rewrites = Rewrites::new();
     give_all(&romfs, &mut rewrites, &fish[..1], &drops, true);
     let flow = parse(&rewrites[&flows::rel(flow::MINI_GAME_FISHING)]);

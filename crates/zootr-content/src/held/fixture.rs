@@ -6,7 +6,7 @@ use roead::sarc::Sarc;
 use super::{PERFORMER, PRIORITY, SETTING, write};
 use crate::actors::{self, Tables, row};
 use crate::copies::chest_drop;
-use crate::known::field;
+use crate::known::{ItemName, field};
 
 const BIND: &str = "EventTriggerModelBindForItemGetDemo";
 const GRAPH: &str = "EventUniqueAin";
@@ -80,22 +80,22 @@ pub fn turns(romfs: &Romfs, pack: &ActorPack) -> bool {
 }
 
 /// Those of `items` a get wouldn't bind to Link's hand.
-pub fn empty_handed<'a>(romfs: &Romfs, items: &'a [String]) -> Vec<&'a str> {
+pub fn empty_handed<'a>(romfs: &Romfs, items: &'a [ItemName]) -> Vec<&'a ItemName> {
     let (dir, tables) = written(romfs, "every");
-    let unbound = |item: &&String| {
+    let unbound = |item: &&ItemName| {
         let pack = pack_in(romfs, &dir, item);
         let late = row(&tables.actor, item).is_ok_and(|r| r.contains_key(PRIORITY));
         !binds(&graph(romfs, &pack)) || after(&pack) || late
     };
-    items.iter().filter(unbound).map(String::as_str).collect()
+    items.iter().filter(unbound).collect()
 }
 
 /// Those of `items` whose chest drop doesn't turn in its get. Every other
 /// song's own pack takes a turning sequence when a seed places it
 /// ([`crate::notes::write`]), which this mod doesn't, so songs are left out.
-pub fn still<'a>(romfs: &Romfs, items: &'a [String]) -> Vec<&'a str> {
+pub fn still<'a>(romfs: &Romfs, items: &'a [ItemName]) -> Vec<&'a ItemName> {
     let (dir, _) = written(romfs, "turns");
-    (items.iter().map(String::as_str))
+    (items.iter())
         .filter(|i| crate::notes::note(i).is_none())
         .filter(|i| !turns(romfs, &pack_in(romfs, &dir, &chest_drop(i))))
         .collect()

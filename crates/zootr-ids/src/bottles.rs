@@ -54,7 +54,7 @@ pub fn check_start(started: usize, king_zora_moved: bool) -> Result<()> {
 
 /// Whether `item` takes a bottle slot: an empty or filled bottle, or the
 /// letter.
-pub fn is_bottle(item: &str) -> bool {
+pub fn is_bottle(item: &ItemName) -> bool {
     item.starts_with(item::BOTTLE.get())
 }
 
@@ -77,13 +77,13 @@ impl Deal {
     /// the start leaves.
     pub fn apply<'a>(
         &self,
-        items: &mut [&'a str],
+        items: &mut [ItemName],
         cow: impl Fn(usize) -> bool,
-        placed: impl Iterator<Item = &'a str>,
+        placed: impl Iterator<Item = &'a ItemName>,
     ) -> Result<()> {
         for (i, item) in items.iter_mut().enumerate() {
             if cow(i) && is_bottle(item) {
-                *item = COW;
+                *item = *COW;
             }
         }
         let room = FIELDS.len().saturating_sub(self.started);
@@ -94,23 +94,23 @@ impl Deal {
             self.started
         );
         let mut room = room - fixed;
-        let letter = |i: &str| self.letter && i == item::BOTTLE_LETTER.get();
+        let letter = |i: &ItemName| self.letter && i == item::BOTTLE_LETTER;
         // The letter claims its slot first, then the others in pool order.
         let order: Vec<usize> = (0..items.len())
-            .filter(|&i| letter(items[i]))
-            .chain((0..items.len()).filter(|&i| is_bottle(items[i]) && !letter(items[i])))
+            .filter(|&i| letter(&items[i]))
+            .chain((0..items.len()).filter(|&i| is_bottle(&items[i]) && !letter(&items[i])))
             .collect();
         let mut rng = self.roll.map(|seed| Rng::new(seed ^ SALT));
         for i in order {
             match room.checked_sub(1) {
                 Some(left) => room = left,
                 None => {
-                    items[i] = starting::FILLER;
+                    items[i] = *starting::FILLER;
                     continue;
                 }
             }
-            if let (Some(rng), false) = (rng.as_mut(), letter(items[i])) {
-                items[i] = CONTENTS[rng.below(CONTENTS.len() as u64) as usize];
+            if let (Some(rng), false) = (rng.as_mut(), letter(&items[i])) {
+                items[i] = *CONTENTS[rng.below(CONTENTS.len() as u64) as usize];
             }
         }
         Ok(())
@@ -123,18 +123,18 @@ mod tests {
 
     const OTHER: &str = "Item_FakeOther";
 
-    fn count(items: &[&str], f: impl Fn(&str) -> bool) -> usize {
+    fn count(items: &[ItemName], f: impl Fn(&ItemName) -> bool) -> usize {
         items.iter().filter(|i| f(i)).count()
     }
 
     /// A full shuffle's slot items: three bottles, the letter, Talon's
     /// milk, then three cows' milk and some others.
-    fn pool() -> Vec<&'static str> {
-        let mut p = vec![item::BOTTLE.get(); 3];
-        p.push(item::BOTTLE_LETTER.get());
-        p.push(item::BOTTLE_MILK.get());
-        p.extend([item::BOTTLE_MILK.get(); 3]);
-        p.extend([OTHER; 4]);
+    fn pool() -> Vec<ItemName> {
+        let mut p = vec![*item::BOTTLE; 3];
+        p.push(*item::BOTTLE_LETTER);
+        p.push(*item::BOTTLE_MILK);
+        p.extend([*item::BOTTLE_MILK; 3]);
+        p.extend([ItemName::of(OTHER); 4]);
         p
     }
 
@@ -143,7 +143,7 @@ mod tests {
         (5..8).contains(&i)
     }
 
-    fn deal(started: usize, letter: bool, roll: Option<u64>) -> Vec<&'static str> {
+    fn deal(started: usize, letter: bool, roll: Option<u64>) -> Vec<ItemName> {
         let mut items = pool();
         let d = Deal {
             started,
@@ -174,7 +174,7 @@ mod tests {
         needs_names!();
         for n in 0..=4 {
             let items = deal(n, true, Some(7));
-            assert_eq!(count(&items, |i| i == item::BOTTLE_LETTER.get()), 1, "{n}");
+            assert_eq!(count(&items, |i| i == item::BOTTLE_LETTER), 1, "{n}");
         }
     }
 
@@ -182,24 +182,24 @@ mod tests {
     fn cows_bring_a_rupee() {
         needs_names!();
         let items = deal(0, true, None);
-        assert!((5..8).all(|i| items[i] == COW.get()));
-        assert_eq!(items[4], item::BOTTLE_MILK.get(), "Talon's milk stays");
+        assert!((5..8).all(|i| items[i] == *COW));
+        assert_eq!(items[4], *item::BOTTLE_MILK, "Talon's milk stays");
     }
 
     #[test]
     fn rolled_bottles_hold_a_normal_content_and_vanilla_keeps_them() {
         needs_names!();
         let rolled = deal(0, true, Some(7));
-        let normal = |i: &str| CONTENTS.iter().any(|c| c.get() == i);
+        let normal = |i: &ItemName| CONTENTS.contains(&i);
         assert!(
             rolled
                 .iter()
                 .filter(|i| is_bottle(i))
-                .all(|i| normal(i) || *i == item::BOTTLE_LETTER.get())
+                .all(|i| normal(i) || *i == item::BOTTLE_LETTER)
         );
         let rolls: std::collections::BTreeSet<_> = (0..40)
             .flat_map(|s| deal(0, false, Some(s)))
-            .filter(|i| is_bottle(i))
+            .filter(is_bottle)
             .collect();
         assert!(rolls.len() > 5, "contents vary by seed");
         assert_eq!(&deal(0, true, None)[..5], &pool()[..5]);
@@ -216,7 +216,7 @@ mod tests {
     #[test]
     fn placed_bottles_take_room_and_too_many_are_refused() {
         needs_names!();
-        let placed = [item::BOTTLE.get(), item::BOTTLE.get()];
+        let placed = [item::BOTTLE, item::BOTTLE];
         let mut items = pool();
         let d = Deal {
             started: 2,

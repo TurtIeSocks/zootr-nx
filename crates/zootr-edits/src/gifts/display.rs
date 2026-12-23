@@ -10,7 +10,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::Tables;
 use crate::checks;
 use crate::flows;
-use crate::known::ActorName;
+use crate::known::{ActorName, ItemName};
 use crate::made::Items;
 use crate::progressive::Lines;
 use crate::shows;
@@ -34,7 +34,7 @@ impl Prop {
         romfs: &Romfs,
         builder: &mut ModBuilder,
         tables: &mut Tables,
-        item: &str,
+        item: &ItemName,
         items: &Items,
     ) -> Result<Vec<String>> {
         let shown = shows::shown(item, Lines::of(items));
@@ -113,7 +113,7 @@ mod tests {
                 &romfs,
                 &mut builder,
                 &mut tables,
-                item::BOOMERANG.get(),
+                item::BOOMERANG,
                 &Items::new(&NewGame::default(), &[]),
             ))
             .unwrap();

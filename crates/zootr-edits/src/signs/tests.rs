@@ -8,7 +8,7 @@ use crate::checks::{DYNAMIC, Drop, GYAML, hash_of, str_field};
 use crate::flows::{Rewrites, param, reachable};
 use crate::game::dev_dump;
 use crate::gifts::levels;
-use crate::known::{actor, field, item};
+use crate::known::{ItemName, actor, field, item};
 use crate::rsdb;
 
 fn signs() -> Option<(Romfs, Vec<Sign>)> {
@@ -18,15 +18,13 @@ fn signs() -> Option<(Romfs, Vec<Sign>)> {
 }
 
 /// [`give`] dealing every sign `item`, its flows rewritten.
-fn give_all(romfs: &Romfs, signs: &[Sign], item: &str) -> Rewrites {
+fn give_all(romfs: &Romfs, signs: &[Sign], item: &ItemName) -> Rewrites {
     let model = levels::model(&crate::events::Flows::shared(romfs).unwrap()).unwrap();
     let level = levels::Level {
         model: &model,
         lines: crate::progressive::Lines::default(),
     };
-    let drops: HashMap<u64, Drop> = (signs.iter())
-        .map(|s| (s.hash, Drop::from(item.to_owned())))
-        .collect();
+    let drops: HashMap<u64, Drop> = (signs.iter()).map(|s| (s.hash, Drop::from(item))).collect();
     let mut rewrites = Rewrites::new();
     give(romfs, &mut rewrites, signs, &drops, level).unwrap();
     rewrites
@@ -64,8 +62,7 @@ fn each_sign_s_read_holds_up_its_item_and_the_vanilla_reads_stay() {
     let Some((romfs, signs)) = signs() else {
         return;
     };
-    let item = item::OBJ_HEART_PIECE.get();
-    let charts = charts(&give_all(&romfs, &signs, item));
+    let charts = charts(&give_all(&romfs, &signs, item::OBJ_HEART_PIECE));
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
     for sign in &signs {
         let (flow, entry) = crate::actors::target(&events, &sign.row).unwrap();
@@ -95,7 +92,7 @@ fn a_back_side_read_grants_nothing() {
     let Some((romfs, signs)) = signs() else {
         return;
     };
-    let charts = charts(&give_all(&romfs, &signs, item::OBJ_HEART_PIECE.get()));
+    let charts = charts(&give_all(&romfs, &signs, item::OBJ_HEART_PIECE));
     let wood = &charts[crate::known::flow::SIGNBOARD_WOOD.get()];
     assert!(gets(wood, crate::known::entry::READ_BACK_SIDE).is_empty());
     // A copy of the front-only read still turns to the back side's line.

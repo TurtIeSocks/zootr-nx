@@ -190,10 +190,12 @@ mod tests {
     use crate::checks::Drop;
     use crate::events::Flows;
     use crate::gifts::{GIFTS, give_all};
-    use crate::known::flow;
+    use crate::known::{ItemName, flow};
 
     /// A made-up item, to mark where a gift's grant is.
-    pub(super) const FAKE: &str = "Item_FakePrize";
+    pub(super) fn fake() -> ItemName {
+        ItemName::of("Item_FakePrize")
+    }
 
     /// A new game with the toggles `ids` on.
     pub(super) fn on(ids: &[Setting]) -> NewGame {
@@ -204,14 +206,14 @@ mod tests {
     }
 
     /// The flow of the gift `giver` as a seed writes it for `game`, the
-    /// time savers then the gifts, with [`FAKE`] dealt to that gift.
+    /// time savers then the gifts, with [`fake`] dealt to that gift.
     pub(super) fn dealt(romfs: &Romfs, game: &NewGame, giver: &str) -> Flowchart {
         let gift =
             (GIFTS.iter().find(|g| g.giver == giver)).unwrap_or_else(|| panic!("no gift {giver}"));
         let mut rewrites = Rewrites::default();
         flows(romfs, &mut rewrites, game).unwrap();
         let all = Flows::shared(romfs).unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(FAKE.to_owned()))]);
+        let drops = HashMap::from([(gift.hash(), Drop::from(fake()))]);
         give_all(
             romfs,
             &all,

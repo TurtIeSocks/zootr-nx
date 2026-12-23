@@ -39,8 +39,8 @@ pub fn settings() -> Settings {
 
 /// Each item the checks hold and the shuffles' bags add, a copy a line.
 fn pool<'a>(new_game: &NewGame, checks: &'a [checks::ItemCheck]) -> impl Iterator<Item = &'a str> {
-    let added = crate::pool::added(new_game);
-    checks.iter().map(crate::keys::held).chain(added)
+    let added = crate::pool::added(new_game).into_iter();
+    (checks.iter().map(crate::keys::held)).chain(added.map(|i| i.get()))
 }
 
 /// Every check and pickup the game holds.

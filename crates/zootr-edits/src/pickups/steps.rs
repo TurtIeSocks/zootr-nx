@@ -23,6 +23,7 @@ use super::{moved, stale};
 use crate::checks::copy_hash;
 use crate::checks::{Drop, ItemCheck};
 use crate::gamedata::{GameData, Op};
+use crate::known::ItemName;
 use crate::picked::{self, After, Holder};
 use crate::shows::{self, and, by_name, not};
 use crate::world::Presence;
@@ -41,9 +42,9 @@ pub struct Step {
 /// it shows, and which step it is. `None` when it always gives `item`.
 pub(super) fn of(
     of: u64,
-    item: &str,
+    item: &ItemName,
     progressive: crate::progressive::Lines,
-) -> Option<Vec<(u64, &'static str, Step)>> {
+) -> Option<Vec<(u64, &'static ItemName, Step)>> {
     let steps = shows::steps(item, progressive)?.into_iter().enumerate();
     let step = |(k, (shows, program))| (copy_hash(of, k), shows, Step { of, k, program });
     Some(steps.map(step).collect())
@@ -65,7 +66,7 @@ pub(crate) fn fallen(placement: u64) -> String {
 /// a line's level once progressive items are on. A lying pickup dealt one
 /// stands until picked whatever the setting (`picked::After::Taken`), so
 /// the tracker can tell by the spot alone.
-pub(crate) fn asks(item: &str) -> bool {
+pub(crate) fn asks(item: &ItemName) -> bool {
     crate::gifts::levels::asks(item, crate::progressive::Lines::widest(true))
 }
 
@@ -217,7 +218,7 @@ mod tests {
     const PIECE: u64 = Check::DMCWallFreestandingPoH.hash();
 
     /// As `placed`, with the holder standing at a module nothing can read.
-    fn placed(kind: &Kind, hash: u64, item: &str) -> (Steps, Byml, Vec<Spot>) {
+    fn placed(kind: &Kind, hash: u64, item: &ItemName) -> (Steps, Byml, Vec<Spot>) {
         placed_at(kind, hash, item, &HashMap::new())
     }
 
@@ -227,7 +228,7 @@ mod tests {
     fn placed_at(
         kind: &Kind,
         hash: u64,
-        item: &str,
+        item: &ItemName,
         module: &HashMap<u64, Vec<Op>>,
     ) -> (Steps, Byml, Vec<Spot>) {
         let romfs = dev_dump().unwrap();
@@ -235,7 +236,7 @@ mod tests {
         let checks: Vec<ItemCheck> = (kind.checks(&romfs).unwrap().into_iter())
             .filter(|c| c.hash == hash)
             .collect();
-        let drops = HashMap::from([(hash, Drop::from(item.to_string()))]);
+        let drops = HashMap::from([(hash, Drop::from(item))]);
         let holders = picked::holders(&checks, &drops);
         let steps = Steps::new(
             &checks,
@@ -410,17 +411,14 @@ mod tests {
         };
         // A Gold Skulltula in the Deku Tree.
         let skulltula = Check::DekuTreeB1GSBasementBackRoom.hash();
-        let arrows = item::OBJ_ARROW_BUNDLE_SMALL.get();
+        let arrows = item::OBJ_ARROW_BUNDLE_SMALL;
         let checks: Vec<ItemCheck> = (SKULLTULAS.checks(&romfs).unwrap().into_iter())
             .filter(|c| c.hash == skulltula)
             .collect();
-        let drops = HashMap::from([(skulltula, Drop::from(arrows.to_string()))]);
+        let drops = HashMap::from([(skulltula, Drop::from(arrows))]);
         let moved = moved(&checks, &drops, crate::progressive::Lines::climbing());
         let shown: Vec<_> = moved.iter().map(|m| m.item).collect();
-        assert_eq!(
-            shown,
-            [crate::ammo::without(Default::default()).get(), arrows]
-        );
+        assert_eq!(shown, [crate::ammo::without(Default::default()), arrows]);
         // Each step hovers, as the token does.
         assert!(moved.iter().all(|m| m.actor.starts_with(stale::HOVER_STEP)));
     }

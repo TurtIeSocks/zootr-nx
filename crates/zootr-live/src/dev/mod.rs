@@ -19,7 +19,7 @@ use crate::live::{self, Game, Main, Memory};
 use zootr_game::checks::Swap;
 use zootr_game::game::Release;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{FlagName, FlowName, flag, item, scene};
+use zootr_game::known::{FlagName, FlowName, ItemName, flag, item, scene};
 use zootr_game::saved::{self, Reads, Saved, Writes};
 use zootr_ids::ammo;
 use zootr_patch::patch;
@@ -465,7 +465,7 @@ impl<M: Memory> Dev<M> {
             Request::Take(actor) => (Ask::Take, 0, Some([&**actor, "", ""])),
             Request::GiveLevel(actor, swap) => {
                 let (check, then) = swap.map_or(("", ""), |s| {
-                    (s.check, ammo::without(Default::default()).get())
+                    (s.check.get(), ammo::without(Default::default()).get())
                 });
                 (Ask::GiveLevel, 0, Some([&**actor, check, then]))
             }
@@ -638,7 +638,10 @@ impl<M: Memory> Dev<M> {
         };
         let leveled = level && !equip;
         let request = match leveled {
-            true => Request::GiveLevel(actor.clone(), ammo::swap(&actor, Default::default())),
+            true => {
+                let swap = ammo::swap(&ItemName::of(&actor), Default::default());
+                Request::GiveLevel(actor.clone(), swap)
+            }
             false => Request::Give(actor.clone(), equip),
         };
         self.ask(&request)?;

@@ -34,15 +34,15 @@ fn one_round(f: &mut Flowchart) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{FAKE, dealt, on, written};
+    use super::super::tests::{dealt, fake, on, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::known::{actor, entry, item};
+    use crate::known::{ItemName, actor, entry, item};
     use crate::settings::Setting;
     use ounce_formats::EventKind;
 
     /// What each of `wins` won sessions gives, of `items`.
-    fn won(flow: &Flowchart, wins: usize, items: &[&str]) -> Vec<Vec<String>> {
+    fn won(flow: &Flowchart, wins: usize, items: &[&ItemName]) -> Vec<Vec<ItemName>> {
         let mut walk = Walk::new(flow);
         let notes = flag::MINIGAME_SKULL_KID_SESSION_CURRENT_GRADE_SOUND_NUM_FOR_SESSION;
         walk.ints.insert(notes.get().into(), 5);
@@ -54,7 +54,7 @@ mod tests {
                 walk.ran.clear();
                 walk.run(entry::SESSION_START);
                 let given = items.iter().filter(|i| !walk.given(i).is_empty());
-                given.map(|i| (*i).to_owned()).collect()
+                given.map(|i| **i).collect()
             })
             .collect()
     }
@@ -65,9 +65,9 @@ mod tests {
             return;
         };
         let (heart, blue, red) = (
-            item::OBJ_HEART_PIECE.get(),
-            item::OBJ_RUPEE_BLUE.get(),
-            item::OBJ_RUPEE_RED.get(),
+            item::OBJ_HEART_PIECE,
+            item::OBJ_RUPEE_BLUE,
+            item::OBJ_RUPEE_RED,
         );
         let items = [heart, blue, red];
         let name = actor::NPC_SKULL_KID_CHILD_02;
@@ -80,6 +80,6 @@ mod tests {
             &on(&[Setting::MemoryGameOneRound]),
             "Skull Kid's Memory Game",
         );
-        assert_eq!(won(&flow, 1, &[FAKE]), [[FAKE]]);
+        assert_eq!(won(&flow, 1, &[&fake()]), [[fake()]]);
     }
 }

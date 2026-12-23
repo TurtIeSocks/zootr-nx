@@ -229,7 +229,8 @@ mod tests {
         for k in 0..=most {
             let mut have = all.clone();
             for d in dungeons {
-                have.items.insert(crate::keys::ring(d), k.min(d.keys()));
+                have.items
+                    .insert(crate::keys::ring(d).to_string(), k.min(d.keys()));
             }
             let have = world.play(&have, &HashMap::new()).have;
             let (seen, gate) = (world.seen(&have), sim.gate(&have));
@@ -268,7 +269,7 @@ mod tests {
         let ring = crate::keys::ring(crate::dungeon::Dungeon::BottomOfTheWell);
         let pool = every.iter().map(crate::keys::held);
         let mut all = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
-        all.items.remove(&ring);
+        all.items.remove(ring.get());
         // The first item by name that no source gives, without which Link
         // can't win.
         let given = |i: &String| world.sources.iter().any(|s| s.item == *i);
@@ -284,7 +285,7 @@ mod tests {
         let at = HashMap::from([(CELL_TOKEN, needed.as_str())]);
         let with = |keys: u32| {
             let mut have = all.clone();
-            have.items.insert(ring.clone(), keys);
+            have.items.insert(ring.to_string(), keys);
             have
         };
         let stuck = |world: &World, keys: u32| {

@@ -242,7 +242,7 @@ mod tests {
 
     fn hookshot_everywhere(fairies: &[Fairy]) -> HashMap<u64, Drop> {
         (fairies.iter())
-            .map(|f| (f.hash, Drop::from(item::HOOKSHOT.get().to_string())))
+            .map(|f| (f.hash, Drop::from(item::HOOKSHOT)))
             .collect()
     }
 

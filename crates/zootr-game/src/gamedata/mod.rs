@@ -12,6 +12,8 @@ use serde::Serialize;
 
 pub use zootr_raw::gamedata::{PATH, document, int, raw_values};
 
+#[cfg(any(test, feature = "fixture"))]
+use crate::known::ItemName;
 use crate::known::{Name, field};
 use crate::value;
 pub use crate::value::Input;
@@ -445,7 +447,7 @@ pub fn has_flag(gd: &GameData, actor: &str) -> bool {
 /// `gd` with a pouch of no stocks and an `IsGet` flag for each of
 /// `items`, so a give takes each, for a fake game.
 #[cfg(any(test, feature = "fixture"))]
-pub fn givable(gd: GameData, items: &[&str]) -> GameData {
+pub fn givable(gd: GameData, items: &[&ItemName]) -> GameData {
     let pouched = gd.with_struct(POUCH, &[]);
     (items.iter()).fold(pouched, |gd, item| gd.with_bool(&got_flag(item)))
 }

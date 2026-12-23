@@ -11,7 +11,7 @@ use roead::sarc::Sarc;
 
 use crate::flows::{self, Rewrites};
 use crate::generate::{StoneHint, StoneWay};
-use crate::known::{ActorName, EntryName, FlowName, actor, entry, field, flow, item};
+use crate::known::{ActorName, EntryName, FlowName, ItemName, actor, entry, field, flow, item};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::progressive::Lines;
 use crate::settings::StoneHints;
@@ -331,10 +331,11 @@ pub fn last<'a>(
     }
     // A barren hint names no item.
     let named = hints.iter().filter(|h| h.kind == Kind::Item);
-    let names = (named.map(|h| h.item.as_str()))
-        .chain(spoken.iter().map(|h| h.item.as_str()))
+    let names = (named.map(|h| &h.item))
+        .chain(spoken.iter().map(|h| &h.item))
+        .map(|i| ItemName::of(i))
         .collect();
-    let write = move |mut data: Vec<u8>, rel: &str, labels: &HashMap<&str, String>| {
+    let write = move |mut data: Vec<u8>, rel: &str, labels: &HashMap<ItemName, String>| {
         if !hints.is_empty() {
             data = language(&data, rel, hints, labels, progressive)?;
         }
@@ -357,7 +358,7 @@ pub(crate) fn language(
     data: &[u8],
     rel: &str,
     hints: &[Hint],
-    labels: &HashMap<&str, String>,
+    labels: &HashMap<ItemName, String>,
     progressive: Lines,
 ) -> Result<Vec<u8>> {
     let sarc = Sarc::new(data).with_context(|| format!("reading {rel}"))?;
@@ -374,11 +375,14 @@ pub(crate) fn language(
     let mut msbt = Msbt::parse(file)?;
     for (stone, hint) in stones.iter().zip(hints.iter().cycle()) {
         let named = |a: &str| word(&areas, a).unwrap_or_else(|| pretty(a));
-        let item = || match progressive.label(&hint.item) {
-            Some(line) => line.to_owned(),
-            None => (labels.get(hint.item.as_str()))
-                .and_then(|l| word(&pouch, l))
-                .unwrap_or_else(|| pretty(&hint.item)),
+        let item = || {
+            let held = ItemName::of(&hint.item);
+            match progressive.label(&held) {
+                Some(line) => line.to_owned(),
+                None => (labels.get(&held))
+                    .and_then(|l| word(&pouch, l))
+                    .unwrap_or_else(|| pretty(&held)),
+            }
         };
         let said = match (&hint.place, hint.kind) {
             (Place::Way(way), _) => {
@@ -570,7 +574,7 @@ mod tests {
             hint(Place::Words("Fake Pot 3 (Fake Player)".into())),
         ];
         let item = crate::names::name_label(&romfs, item::HAMMER).unwrap();
-        let labels = HashMap::from([(item::HAMMER.get(), item.unwrap())]);
+        let labels = HashMap::from([(*item::HAMMER, item.unwrap())]);
         let rels = text::archives(&romfs).unwrap();
         assert_eq!(rels.len(), 16);
         for rel in rels {
@@ -611,15 +615,15 @@ mod tests {
     #[test]
     fn a_stone_names_a_climbed_line_and_not_its_level() {
         let Some(romfs) = dev_dump() else { return };
-        let bracelet = item::GAUNTLET_GORON.get();
+        let bracelet = item::GAUNTLET_GORON;
         let hints = [Hint {
             kind: Kind::Item,
             place: Place::Area(map::KOKIRI_FOREST.to_string()),
-            item: bracelet.into(),
+            item: bracelet.to_string(),
             hash: None,
         }];
         let label = crate::names::name_label(&romfs, bracelet).unwrap();
-        let labels = HashMap::from([(bracelet, label.unwrap())]);
+        let labels = HashMap::from([(*bracelet, label.unwrap())]);
         let rel = (text::archives(&romfs).unwrap().into_iter())
             .find(|r| r.contains("USen"))
             .unwrap();
@@ -672,7 +676,7 @@ mod tests {
             },
         ];
         let item = crate::names::name_label(&romfs, item::HAMMER).unwrap();
-        let labels = HashMap::from([(item::HAMMER.get(), item.unwrap())]);
+        let labels = HashMap::from([(*item::HAMMER, item.unwrap())]);
         for rel in text::archives(&romfs).unwrap() {
             let data = language(
                 &romfs.read(&rel).unwrap(),
@@ -756,7 +760,7 @@ mod tests {
             hash: None,
         }];
         let item = crate::names::name_label(&romfs, item::HAMMER).unwrap();
-        let labels = HashMap::from([(item::HAMMER.get(), item.unwrap())]);
+        let labels = HashMap::from([(*item::HAMMER, item.unwrap())]);
         let rel = (text::archives(&romfs).unwrap().into_iter())
             .find(|r| r.contains("USen"))
             .unwrap();

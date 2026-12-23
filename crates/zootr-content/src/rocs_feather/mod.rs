@@ -59,7 +59,7 @@ fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
 }
 
 /// Roc's Feather's pack, if `item` is it, built as [`write`] writes it.
-fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     if item != NAME {
         return Ok(None);
     }
@@ -79,7 +79,7 @@ fn game_data(root: &mut Byml) -> Result<()> {
 fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(NAME, LIKE)?;
     tables.name_itself(NAME)?;
-    tables.plain_deal(&[NAME.to_owned()])?;
+    tables.plain_deal(&[*FEATHER])?;
     tables.wear_nothing(NAME)?;
     tables.show(NAME, LIKE, &model_name())
 }

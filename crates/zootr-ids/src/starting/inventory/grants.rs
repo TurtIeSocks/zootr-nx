@@ -54,7 +54,7 @@ pub fn chest_item(actor: &'static ItemName) -> &'static ItemName {
 }
 
 /// The grid actor chest item `item` stands for, if it's another name.
-pub fn grid_actor(item: &str) -> Option<&'static ItemName> {
+pub fn grid_actor(item: &ItemName) -> Option<&'static ItemName> {
     stand_ins()
         .find(|&(_, d)| d == item)
         .map(|(pouch, _)| pouch)
@@ -70,7 +70,7 @@ const GEAR: [(&ItemName, &ItemName); 4] = [
 ];
 
 /// The grid actor `item` gives when the pool names it otherwise.
-pub fn cell_actor(item: &str) -> Option<&'static ItemName> {
+pub fn cell_actor(item: &ItemName) -> Option<&'static ItemName> {
     let gear = GEAR.iter().find(|g| g.0 == item).map(|g| g.1);
     gear.or_else(|| grid_actor(item))
 }

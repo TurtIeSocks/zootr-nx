@@ -27,6 +27,7 @@ use serde_json::{Value, json};
 use super::ids::Ids;
 use super::{AP_COMPAT, ApSeed, GOAL_DONE, OPTIONS, RECEIVED, goal, names};
 use zootr_game::gamedata::{GameData, hash};
+use zootr_game::known::ItemName;
 use zootr_game::progress::Run;
 use zootr_game::saved::DEATHS;
 use zootr_ids::settings::{Kind, schema};
@@ -102,19 +103,20 @@ impl Contract {
 fn items() -> Result<BTreeMap<u64, Item>> {
     let ids = Ids::load()?;
     let levels = names::levels()?;
-    let at = |actor: &str| {
+    let at = |actor: &ItemName| {
         levels.iter().find_map(|(line, steps)| {
             let level = steps.iter().position(|(a, _)| *a == actor)?;
             Some((line.to_string(), level + 1))
         })
     };
-    (ids.actors(names::named().map(names::same)).into_iter())
-        .map(|(id, actor)| {
-            let (line, level) = at(actor).unzip();
-            let name = names::item(actor, false)?.to_owned();
-            Ok((id, Item { name, line, level }))
-        })
-        .collect()
+    (ids.actors(names::named().map(|i| *names::same(&i)))
+        .into_iter())
+    .map(|(id, actor)| {
+        let (line, level) = at(&actor).unzip();
+        let name = names::item(&actor, false)?.to_owned();
+        Ok((id, Item { name, line, level }))
+    })
+    .collect()
 }
 
 /// Each exposed setting's values: a toggle, a choice's ids, a number's
@@ -279,7 +281,7 @@ mod tests {
                 .any(|i| i.line.is_some() && i.level == Some(2))
         );
         let ids = Ids::load().unwrap();
-        let named = ids.actors(names::named().map(names::same));
+        let named = ids.actors(names::named().map(|i| *names::same(&i)));
         assert_eq!(items.len(), named.len());
     }
 }

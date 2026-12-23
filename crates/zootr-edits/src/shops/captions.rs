@@ -53,7 +53,7 @@ mod tests {
     use crate::foreign::Owner;
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
-    use crate::known::{field, item};
+    use crate::known::{ItemName, field, item};
     use crate::settings::{NewGame, Setting, Words};
     use crate::shops::slots;
 
@@ -62,7 +62,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let slots = slots(&romfs).unwrap();
         let goron = slots.iter().find(|s| s.shop == "Goron Shop").unwrap();
-        let drops = HashMap::from([(goron.hash(), Drop::from(item::HOOKSHOT.to_string()))]);
+        let drops = HashMap::from([(goron.hash(), Drop::from(item::HOOKSHOT))]);
         let gd = GameData::load(&romfs).unwrap();
         let tables = Tables::load(&romfs).unwrap();
         let new_game = NewGame {
@@ -98,8 +98,8 @@ mod tests {
         let slots = slots(&romfs).unwrap();
         let goron = slots.iter().find(|s| s.shop == "Goron Shop").unwrap();
         let trap = crate::ice_traps::DISGUISED[0].as_str();
-        let drops = HashMap::from([(goron.hash(), Drop::from(trap.to_string()))]);
-        let hookshot = name_label(&romfs, item::HOOKSHOT.get()).unwrap().unwrap();
+        let drops = HashMap::from([(goron.hash(), Drop::from(ItemName::of(trap)))]);
+        let hookshot = name_label(&romfs, item::HOOKSHOT).unwrap().unwrap();
         let foreign = [Foreign {
             actor: trap.to_string(),
             shows: item::HOOKSHOT.to_string(),

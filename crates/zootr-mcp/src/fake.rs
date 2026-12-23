@@ -11,6 +11,7 @@ use anyhow::{Result, anyhow, bail, ensure};
 use tokio::sync::mpsc;
 use zootr_game::gamedata::GameData;
 use zootr_game::gamedata::givable;
+use zootr_game::known::ItemName;
 use zootr_live::dev::arrive;
 use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;
@@ -35,7 +36,7 @@ pub fn known() -> Arc<Known> {
     Arc::new(Known {
         gd: Arc::new(givable(
             GameData::default().with_bool("FakeFlag_Done"),
-            &["FakeSling"],
+            &[&ItemName::of("FakeSling")],
         )),
         places: [spot].into(),
         items: vec!["FakeSling".into()],

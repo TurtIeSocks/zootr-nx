@@ -7,7 +7,7 @@
 use crate::checks::{self, Size};
 use crate::foreign::{Foreign, Owner};
 use crate::keys;
-use crate::known::item;
+use crate::known::{ItemName, item};
 use crate::settings::{ChestSize, NewGame};
 
 /// The size a chest of `size` dropping `drop` takes in `new_game`'s seed.
@@ -15,7 +15,7 @@ pub fn resized(new_game: &NewGame, foreign: &[Foreign], size: Size, drop: &str) 
     match new_game.chest_size {
         ChestSize::Vanilla => size,
         ChestSize::Small => checks::shrunk(size, drop),
-        ChestSize::Matches => of(new_game, foreign, drop),
+        ChestSize::Matches => of(new_game, foreign, &ItemName::of(drop)),
         ChestSize::Big => match size {
             Size::Small => Size::Big,
             other => other,
@@ -26,10 +26,10 @@ pub fn resized(new_game: &NewGame, foreign: &[Foreign], size: Size, drop: &str) 
 /// The size a chest holding `item` takes when its size matches it. A trap
 /// takes the size of what it passes for, and another player's item is big
 /// when Archipelago classes it progression.
-pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &str) -> Size {
+pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &ItemName) -> Size {
     if let Some(copy) = foreign.iter().find(|f| f.actor == item) {
         return match &copy.owner {
-            Owner::Trap { .. } => of(new_game, foreign, &copy.shows),
+            Owner::Trap { .. } => of(new_game, foreign, &ItemName::of(&copy.shows)),
             Owner::Player { progression, .. } => big_if(*progression),
         };
     }
@@ -38,7 +38,7 @@ pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &str) -> Size {
     } else if keys::is_small(item) || item == item::TOKEN_GOLD {
         Size::Small
     } else {
-        big_if(new_game.major.contains(item))
+        big_if(new_game.major.contains(item.get()))
     }
 }
 
@@ -96,7 +96,7 @@ mod tests {
     fn each_class_takes_its_size() {
         needs_names!();
         let (seed, foreign) = seed();
-        let size = |i: &str| of(&seed, &foreign, i);
+        let size = |i: &str| of(&seed, &foreign, &ItemName::of(i));
         assert_eq!(size(item::HOOKSHOT), Size::Big, "needed");
         assert_eq!(size(item::T_BOX_RUPEE_RED), Size::Small, "not needed");
         assert_eq!(
@@ -123,10 +123,22 @@ mod tests {
     fn a_trap_takes_its_disguise_s_size_and_ap_items_their_class_s() {
         needs_names!();
         let (seed, foreign) = seed();
-        assert_eq!(of(&seed, &foreign, "FakeTrap_Hook"), Size::Big);
-        assert_eq!(of(&seed, &foreign, "FakeTrap_Rupee"), Size::Small);
-        assert_eq!(of(&seed, &foreign, "FakeCopy_Prog"), Size::Big);
-        assert_eq!(of(&seed, &foreign, "FakeCopy_Fill"), Size::Small);
+        assert_eq!(
+            of(&seed, &foreign, &ItemName::of("FakeTrap_Hook")),
+            Size::Big
+        );
+        assert_eq!(
+            of(&seed, &foreign, &ItemName::of("FakeTrap_Rupee")),
+            Size::Small
+        );
+        assert_eq!(
+            of(&seed, &foreign, &ItemName::of("FakeCopy_Prog")),
+            Size::Big
+        );
+        assert_eq!(
+            of(&seed, &foreign, &ItemName::of("FakeCopy_Fill")),
+            Size::Small
+        );
     }
 
     #[test]

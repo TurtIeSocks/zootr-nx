@@ -21,8 +21,8 @@ use crate::grant::Models;
 use crate::graphs::{logic, node};
 use crate::holders::gifts::givers::TALON_GAVE;
 use crate::known::{
-    ActorName, EntryName, FlagName, FlowName, MapName, Name, actor, entry, field, flag, flow, item,
-    map,
+    ActorName, EntryName, FlagName, FlowName, ItemName, MapName, Name, actor, entry, field, flag,
+    flow, item, map,
 };
 use crate::settings::{Setting, Words};
 
@@ -158,7 +158,12 @@ fn skip_cojiro(flow: &mut Flowchart) -> Result<()> {
 /// `entry` first asks whether [`TALON_GAVE`] is set. If not, it sets it,
 /// takes the Pocket Cucco, grants `item` with its window, then runs on as
 /// it did.
-fn give_once(flow: &mut Flowchart, models: &Models, entry: &EntryName, item: &str) -> Result<()> {
+fn give_once(
+    flow: &mut Flowchart,
+    models: &Models,
+    entry: &EntryName,
+    item: &ItemName,
+) -> Result<()> {
     let was = flow.start(entry)?;
     let granted = models.push(flow, flows::string(item), Some(was))?;
     let took = taking(flow, granted, item::POCKET_CUCCO)?;
@@ -169,7 +174,7 @@ fn give_once(flow: &mut Flowchart, models: &Models, entry: &EntryName, item: &st
 
 /// A copy of `granted`, the grant just pushed, that takes one `item` away,
 /// then runs `granted`.
-fn taking(flow: &mut Flowchart, granted: u16, item: &str) -> Result<u16> {
+fn taking(flow: &mut Flowchart, granted: u16, item: &ItemName) -> Result<u16> {
     let mut kind = flow.events[granted as usize].kind.clone();
     let params = flows::params_mut(&mut kind);
     flows::set(params, flows::ACTOR, flows::string(item))?;
@@ -260,9 +265,9 @@ mod tests {
     }
 
     /// The chain's rewrites with `item` dealt at Talon.
-    fn dealt(romfs: &Romfs, item: &str) -> Rewrites {
+    fn dealt(romfs: &Romfs, item: &ItemName) -> Rewrites {
         let talon = GIFTS.iter().find(|g| matches!(g.how, How::Added { .. }));
-        let drops = HashMap::from([(talon.unwrap().hash(), Drop::from(item.to_string()))]);
+        let drops = HashMap::from([(talon.unwrap().hash(), Drop::from(item))]);
         let mut rewrites = Rewrites::new();
         deal(romfs, &mut rewrites, &drops).unwrap();
         rewrites
@@ -292,7 +297,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let before = flows::load(&romfs, ANJU).unwrap().unwrap();
         assert!(hands_over_cojiro(&before));
-        let after = written(&dealt(&romfs, "Item_A"), ANJU);
+        let after = written(&dealt(&romfs, &ItemName::of("Item_A")), ANJU);
         assert!(!hands_over_cojiro(&after));
     }
 
@@ -324,7 +329,7 @@ mod tests {
     #[test]
     fn either_talon_gives_his_check_once_and_takes_the_cucco() {
         let Some(romfs) = dev_dump() else { return };
-        let rewrites = dealt(&romfs, "Item_A");
+        let rewrites = dealt(&romfs, &ItemName::of("Item_A"));
         for (name, entry) in TALONS {
             let before = flows::load(&romfs, name).unwrap().unwrap();
             let was = before.start(entry).unwrap();

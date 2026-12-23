@@ -12,6 +12,7 @@ use crate::checks::ItemCheck;
 use crate::entrances::{Entrances, Shuffle, Table};
 use crate::fill::Filled;
 use crate::hints::{Hint, Place};
+use crate::known::ItemName;
 use crate::logic::spend::{self, Sim};
 use crate::logic::{Data, World, held};
 use crate::rules::Book;
@@ -111,8 +112,8 @@ pub(super) fn placements<'a>(
             continue;
         };
         let item = match ice_traps::is_trap(&s.item) {
-            true => ice_traps::POOLED,
-            false => s.item.as_str(),
+            true => ice_traps::pooled(),
+            false => ItemName::of(&s.item),
         };
         placements.push(Placement { check, item });
     }
@@ -153,7 +154,7 @@ pub(super) fn played<'a>(
     let mut data = Data::read(romfs, checks)?;
     let world = World::from_data(&mut data, &book, &new_game.ctx(), checks)?;
     let mut at: HashMap<u64, &str> = checks.iter().map(|c| (c.hash, keys::held(c))).collect();
-    at.extend(placements.iter().map(|p| (p.check.hash, p.item)));
+    at.extend(placements.iter().map(|p| (p.check.hash, p.item.get())));
     let play = world.play(&held::start(new_game), &at);
     let filled = Filled {
         placements: placements.to_vec(),
@@ -232,10 +233,16 @@ mod tests {
     #[test]
     fn a_frozen_seed_places_its_reports_items() {
         needs_names!();
-        let checks = [chest(1, "Item_A"), chest(2, "Item_B")];
+        let checks = [
+            chest(1, &ItemName::of("Item_A")),
+            chest(2, &ItemName::of("Item_B")),
+        ];
         let report = report(&[(1, "Item_B"), (2, "Item_A")]);
         let (placed, kept, _) = placements(&checks, &report, &NewGame::default()).unwrap();
-        let at: Vec<(u64, &str)> = placed.iter().map(|p| (p.check.hash, p.item)).collect();
+        let at: Vec<(u64, &str)> = placed
+            .iter()
+            .map(|p| (p.check.hash, p.item.get()))
+            .collect();
         assert_eq!(at, [(1, "Item_B"), (2, "Item_A")]);
         assert!(kept.is_empty());
     }
@@ -245,7 +252,11 @@ mod tests {
     #[test]
     fn a_check_the_report_lacks_keeps_its_own_item() {
         needs_names!();
-        let checks = [chest(1, "Item_A"), chest(2, "Item_B"), chest(3, "Item_C")];
+        let checks = [
+            chest(1, &ItemName::of("Item_A")),
+            chest(2, &ItemName::of("Item_B")),
+            chest(3, &ItemName::of("Item_C")),
+        ];
         let report = report(&[(1, "Item_B"), (2, "Item_A")]);
         let (placed, kept, _) = placements(&checks, &report, &NewGame::default()).unwrap();
         let new = placed.iter().find(|p| p.check.hash == 3).unwrap();
@@ -258,7 +269,7 @@ mod tests {
     #[test]
     fn a_report_check_the_code_dropped_refuses_the_build() {
         needs_names!();
-        let checks = [chest(1, "Item_A")];
+        let checks = [chest(1, &ItemName::of("Item_A"))];
         let report = report(&[(1, "Item_A"), (9, "Item_B")]);
         let Err(e) = placements(&checks, &report, &NewGame::default()) else {
             panic!("a dropped check built");
@@ -273,7 +284,7 @@ mod tests {
     #[test]
     fn a_disguised_trap_is_pinned_as_the_trap() {
         needs_names!();
-        let checks = [chest(1, "Item_A")];
+        let checks = [chest(1, &ItemName::of("Item_A"))];
         let disguised = ice_traps::DISGUISED[0].clone();
         let report = report(&[(1, &disguised)]);
         let (placed, ..) = placements(&checks, &report, &NewGame::default()).unwrap();

@@ -7,7 +7,7 @@ use ounce_formats::murmur3;
 use crate::gamedata::GameData;
 use crate::generate::Spot;
 use crate::gifts::{self, How};
-use crate::known::{actor, flag};
+use crate::known::{ItemName, actor, flag};
 use crate::{cows, goron_pot, keys, picked, scrubs, trap_chests};
 
 /// What's set once a spot is checked.
@@ -57,7 +57,7 @@ pub(super) fn at(gd: &GameData, chests: &impl Fn(u64) -> Option<u32>, spot: &Spo
         .or_else(|| crate::signs::flag_at(&spot.holder, spot.hash))
         .or_else(|| crate::fairies::flag_at(&spot.holder, spot.hash))
         .or_else(|| goron_pot::flag_at(spot.hash))
-        .or_else(|| crate::carpenters::keys::got(&spot.vanilla, &spot.item))
+        .or_else(|| crate::carpenters::keys::got(&spot.vanilla, &ItemName::of(&spot.item)))
         .or_else(|| picked::flag_at(spot))
         .or_else(|| prize_flag(spot.hash))
         .or_else(|| keys::loose_taken(spot.hash).map(str::to_owned))
@@ -291,8 +291,8 @@ mod tests {
         let s = &crate::pickups::SKULLTULAS.checks(&romfs).unwrap()[0];
         let token = Spot {
             holder: s.holder.clone(),
-            vanilla: s.item.clone(),
-            item: s.item.clone(),
+            vanilla: s.item.to_string(),
+            item: s.item.to_string(),
             ..spot(s.hash)
         };
         let t = Tracker::new(&gd, &[token]).unwrap();

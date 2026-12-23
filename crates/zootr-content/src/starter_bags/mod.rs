@@ -360,11 +360,11 @@ const GET_TEXT: [GetText; 10] = [
 ];
 
 /// The starter bags and wallet `new_game` adds to the pool.
-pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> {
+pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = ItemName> + use<> {
     let bags = [
-        (Setting::ShuffleNutBag, item::NUT_BAG_SMALL.get()),
-        (Setting::ShuffleStickBag, item::STICK_BAG_SMALL.get()),
-        (Setting::ShuffleKokiriWallet, wallet::NAME),
+        (Setting::ShuffleNutBag, *item::NUT_BAG_SMALL),
+        (Setting::ShuffleStickBag, *item::STICK_BAG_SMALL),
+        (Setting::ShuffleKokiriWallet, *wallet::WALLET),
     ];
     let on = bags.map(|(id, bag)| new_game.on.has(id).then_some(bag));
     on.into_iter().flatten()
@@ -377,14 +377,14 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
     let bombchus = bombchu_bags::pooled(new_game);
     let added: Vec<_> = pooled(new_game).chain(bombchus).collect();
     let every = [
-        crate::magic::meter::NAME,
-        crate::power_bracelet::NAME,
-        crate::bronze_scale::NAME,
-        crate::rocs_feather::NAME,
+        crate::magic::meter::METER,
+        crate::power_bracelet::BRACELET,
+        crate::bronze_scale::SCALE,
+        crate::rocs_feather::FEATHER,
     ];
     let bags = GET_TEXT
         .iter()
-        .filter(|(bag, ..)| added.contains(&bag.get()) || every.contains(&bag.get()));
+        .filter(|(bag, ..)| added.contains(bag) || every.contains(bag));
     let new = bags
         .flat_map(|(bag, like, lines)| {
             let parts = TEXT_PARTS.iter().zip(lines);
@@ -398,7 +398,7 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
         })
         .chain(
             added
-                .contains(&wallet::NAME)
+                .contains(wallet::WALLET)
                 .then(wallet::text)
                 .into_iter()
                 .flatten(),

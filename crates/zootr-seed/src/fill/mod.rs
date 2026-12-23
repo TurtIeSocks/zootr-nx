@@ -11,6 +11,7 @@ use ounce_formats::par_map;
 use crate::boss_rewards;
 use crate::checks::ItemCheck;
 use crate::gifts;
+use crate::known::ItemName;
 use crate::logic::held::{everything, start};
 use crate::logic::spend::{self, Sim};
 use crate::logic::{Play, World};
@@ -32,13 +33,13 @@ pub fn fixed<'a>(checks: &'a [ItemCheck], deal: &Deal<'a>) -> HashMap<u64, &'a s
         .filter(|c| !free.contains(&c.hash))
         .map(|c| (c.hash, crate::keys::held(c)))
         .collect();
-    at.extend(deal.placed.iter().map(|p| (p.check.hash, p.item)));
+    at.extend(deal.placed.iter().map(|p| (p.check.hash, p.item.get())));
     at
 }
 
 /// The free checks logic can show a way into with every item.
 pub fn provable(world: &World, checks: &[ItemCheck], deal: &Deal, start: &Have) -> HashSet<u64> {
-    let pool = deal.items.iter().copied();
+    let pool = deal.items.iter().map(|i| i.get());
     let reached = world
         .play(&everything(start, pool), &fixed(checks, deal))
         .reached;
@@ -59,7 +60,7 @@ pub fn impossible(world: &World, checks: &[ItemCheck], deal: &Deal, start: &Have
 
 /// Whether logic reaches Ganondorf once Link holds every item in `deal`.
 pub fn beatable(world: &World, checks: &[ItemCheck], deal: &Deal, start: &Have) -> bool {
-    let all = everything(start, deal.items.iter().copied());
+    let all = everything(start, deal.items.iter().map(|i| i.get()));
     world.beaten(&world.play(&all, &fixed(checks, deal)).have)
 }
 
@@ -99,13 +100,13 @@ pub fn fill<'a>(
     let excluded = |h: &u64| new_game.excluded.contains(h);
     let placeable: HashSet<u64> = provable.iter().copied().filter(|h| !excluded(h)).collect();
     let mentioned = world.items();
-    let important = |i: &str| mentioned.contains(i);
+    let important = |i: &ItemName| mentioned.contains(i.get());
     let open = Let::of(new_game);
-    let may = |c: &ItemCheck, i: &str| narrowing::holds(c, i, open);
+    let may = |c: &ItemCheck, i: &ItemName| narrowing::holds(c, i, open);
     // A map or compass copy a region pick pins has to be dealt ahead of
     // everything that may go anywhere: the filler spends the region's checks
     // first, and then nothing is left the copy may land in.
-    let pinned = |i: &str| open.maps.pinned() && crate::map_copies::is_copy(i);
+    let pinned = |i: &ItemName| open.maps.pinned() && crate::map_copies::is_copy(i);
     let mut last = None;
     let mut stuck = Vec::new();
     for t in 0..TRIES {
@@ -176,10 +177,10 @@ fn once<'a>(
     placeable: &HashSet<u64>,
     new_game: &NewGame,
     start: &Have,
-    important: &dyn Fn(&str) -> bool,
-    pinned: &dyn Fn(&str) -> bool,
+    important: &dyn Fn(&ItemName) -> bool,
+    pinned: &dyn Fn(&ItemName) -> bool,
     rng: &mut Rng,
-    may: &dyn Fn(&ItemCheck, &str) -> bool,
+    may: &dyn Fn(&ItemCheck, &ItemName) -> bool,
 ) -> Result<(Vec<Placement<'a>>, HashMap<u64, &'a str>, Play)> {
     let (mut empty, mut items) = (deal.free.clone(), deal.items.clone());
     let pocket = boss_rewards::pocket(&mut empty, &mut items, new_game, rng);
@@ -189,8 +190,8 @@ fn once<'a>(
         .map(|c| c.hash)
         .filter(|h| placeable.contains(h))
         .collect();
-    let seated = |i: &str| !seats.is_empty() && boss_rewards::is_reward(i);
-    let (mut todo, mut filler): (Vec<&str>, Vec<&str>) =
+    let seated = |i: &ItemName| !seats.is_empty() && boss_rewards::is_reward(i);
+    let (mut todo, mut filler): (Vec<ItemName>, Vec<ItemName>) =
         (items.into_iter()).partition(|i| important(i) || pinned(i) || seated(i));
     rng.shuffle(&mut todo);
     rng.shuffle(&mut filler);
@@ -199,7 +200,7 @@ fn once<'a>(
     todo.sort_by_key(|i| (seated(i), pinned(i)));
     rng.shuffle(&mut empty);
     let mut at = base.clone();
-    at.extend(pocket.iter().map(|p| (p.check.hash, p.item)));
+    at.extend(pocket.iter().map(|p| (p.check.hash, p.item.get())));
     let mut dealt = Vec::from_iter(pocket);
     while let Some(item) = todo.pop() {
         let mut have = start.clone();
@@ -207,16 +208,16 @@ fn once<'a>(
         let reached = world.play(&have, &at).reached;
         // A reward past the last seat lands anywhere, as does any item at a
         // seat no reward is left for.
-        let sits = seated(item) && empty.iter().any(|c| seats.contains(&c.hash));
+        let sits = seated(&item) && empty.iter().any(|c| seats.contains(&c.hash));
         let open = if sits { &seats } else { placeable };
         let Some(spot) = empty
             .iter()
-            .position(|c| open.contains(&c.hash) && reached.contains(&c.hash) && may(c, item))
+            .position(|c| open.contains(&c.hash) && reached.contains(&c.hash) && may(c, &item))
         else {
             bail!("nowhere Link reaches without {item} can hold it");
         };
         let check = empty.swap_remove(spot);
-        at.insert(check.hash, item);
+        at.insert(check.hash, item.get());
         dealt.push(Placement { check, item });
     }
     // Stable, so gifts come first and the rest keep their shuffle.
@@ -226,7 +227,7 @@ fn once<'a>(
             bail!("no filler left that {} can hold", check.holder);
         };
         let item = filler.swap_remove(i);
-        at.insert(check.hash, item);
+        at.insert(check.hash, item.get());
         dealt.push(Placement { check, item });
     }
     let play = world.play(start, &at);
@@ -252,7 +253,9 @@ pub fn way(world: &World, start: &Have, filled: &Filled) -> Vec<u64> {
         !beaten(&without)
     };
     let placed = filled.placements.iter();
-    let important: Vec<&Placement> = placed.filter(|p| mentioned.contains(p.item)).collect();
+    let important: Vec<&Placement> = placed
+        .filter(|p| mentioned.contains(p.item.get()))
+        .collect();
     // Each is a playthrough of its own, so they run on every core.
     let needed = par_map(&important, needed);
     let needed = important.iter().zip(needed).filter(|(_, needed)| *needed);
@@ -451,7 +454,7 @@ pub(crate) mod tests {
             without.remove(&p.check.hash);
             let needed = !world.beaten(&world.play(&start, &without).have);
             let on = way.contains(&p.check.hash);
-            assert_eq!(on, needed && mentioned.contains(p.item), "{}", p.item);
+            assert_eq!(on, needed && mentioned.contains(p.item.get()), "{}", p.item);
         }
         // Gifts that give a quiver add bows to the pool, so no one bow's
         // check is on the way, but Ganondorf can't be reached without all.
@@ -625,7 +628,7 @@ pub(crate) mod tests {
         pool.sort();
         for seed in 0..10 {
             let filled = fill_seed(&world, &checks, &fixed, &new_game, seed * TRIES).unwrap();
-            let mut dealt: Vec<&str> = filled.placements[full.placed.len()..]
+            let mut dealt: Vec<_> = filled.placements[full.placed.len()..]
                 .iter()
                 .map(|p| p.item)
                 .collect();
@@ -639,7 +642,7 @@ pub(crate) mod tests {
             for p in &filled.placements {
                 let listed = new_game.excluded.contains(&p.check.hash);
                 assert!(
-                    !listed || !mentioned.contains(p.item),
+                    !listed || !mentioned.contains(p.item.get()),
                     "seed {seed}: {} at excluded {}",
                     p.item,
                     p.check.hash
@@ -658,10 +661,10 @@ pub(crate) mod tests {
         // A check whose kind the Randomizer favorite leaves off, like a pot.
         let every = crate::holders::roster::all(&romfs).unwrap();
         let off = every.iter().find(|c| !dealt.contains(&c.hash)).unwrap();
-        let placed = |new_game: &NewGame| -> Vec<(u64, String)> {
+        let placed = |new_game: &NewGame| -> Vec<(u64, ItemName)> {
             let filled = fill_seed(&world, &checks, &fixed, new_game, 3).unwrap();
             let placed = filled.placements.iter();
-            placed.map(|p| (p.check.hash, p.item.to_owned())).collect()
+            placed.map(|p| (p.check.hash, p.item)).collect()
         };
         let before = placed(&new_game);
         new_game.excluded.insert(off.hash);
@@ -731,7 +734,7 @@ pub(crate) mod tests {
             let traps = filled
                 .placements
                 .iter()
-                .filter(|p| ice_traps::is_trap(p.item));
+                .filter(|p| ice_traps::is_trap(&p.item));
             assert!(traps.count() > 0, "traps dealt");
         };
         seeds_fill_and(&Settings::from([mayhem()]), traps);
@@ -784,7 +787,7 @@ pub(crate) mod tests {
         let at_home = std::sync::atomic::AtomicU32::new(0);
         let outside = |filled: &Filled| {
             for p in filled.placements.iter() {
-                if !keys::is_shuffled(p.item) {
+                if !keys::is_shuffled(&p.item) {
                     continue;
                 }
                 let chest = crate::checks::is_chest(&p.check.holder);

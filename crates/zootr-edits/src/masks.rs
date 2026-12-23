@@ -32,9 +32,9 @@ pub const ALL: [&ItemName; 8] = [
 ];
 
 /// The masks `new_game` adds to the pool.
-pub fn pooled(new_game: &NewGame) -> Vec<&'static str> {
+pub fn pooled(new_game: &NewGame) -> Vec<ItemName> {
     let on = new_game.on.has(Setting::ShuffleMasks);
-    ALL.iter().filter(|_| on).map(|m| m.get()).collect()
+    ALL.iter().filter(|_| on).map(|m| **m).collect()
 }
 
 /// What a borrow and a sale run, for `new_game`.
@@ -225,7 +225,7 @@ mod tests {
     fn a_starting_word_names_each_mask() {
         let start = crate::starting::Start::of(&MASKS);
         let held: std::collections::BTreeSet<_> = start.owned().into_iter().collect();
-        assert_eq!(held, ALL.iter().map(|m| m.get()).collect());
+        assert_eq!(held, ALL.iter().map(|m| **m).collect());
     }
 
     #[test]
@@ -238,7 +238,7 @@ mod tests {
         let left = |ids: &[Setting]| {
             let game = crate::start_edits::new_game(&settings(ids)).unwrap();
             let (added, owned) = (pooled(&game), game.start.owned());
-            let added = crate::pool::less_owned(added, owned, |i| i).0;
+            let added = crate::pool::less_owned(added, owned, |i| *i).0;
             (added.len(), keeps_masks(&game))
         };
         assert_eq!(left(&[]), (0, false));

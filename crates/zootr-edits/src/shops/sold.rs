@@ -209,10 +209,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let slots = slots(&romfs).unwrap();
         let slot = slots.iter().find(|s| s.number == 1).unwrap();
-        let drops = HashMap::from([(
-            slot.hash(),
-            Drop::from(crate::known::item::HOOKSHOT.to_string()),
-        )]);
+        let drops = HashMap::from([(slot.hash(), Drop::from(crate::known::item::HOOKSHOT))]);
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::One),
             on: Words::of([Setting::ProgressiveItems]),

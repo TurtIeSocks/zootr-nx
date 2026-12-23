@@ -34,15 +34,15 @@ const PROGRESSIVE: &[&ItemName] = &[
 ];
 
 /// The label of the line [`PROGRESSIVE`] keys by `id`.
-fn line_label(id: &str) -> Option<&'static str> {
-    let key = PROGRESSIVE.iter().find(|n| n.get() == id)?;
+fn line_label(id: &ItemName) -> Option<&'static str> {
+    let key = PROGRESSIVE.iter().find(|n| **n == id)?;
     crate::progressive::named(*key).map(|l| l.label)
 }
 
 /// Each copy the hook credits (a dungeon's map, compass, small key or
 /// boss key, a Fortress key, a puzzle's silver rupee or pouch), by its
 /// actor, named for its dungeon.
-static COPIES: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
+static COPIES: LazyLock<BTreeMap<ItemName, String>> = LazyLock::new(|| {
     let mut out = BTreeMap::new();
     for copy in crate::map_copies::copies() {
         let name = crate::map_copies::copy_name(&copy, |f| area(f).unwrap_or(f).to_owned());
@@ -61,8 +61,8 @@ static COPIES: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
 /// Each ring copy's name where its keys come as a ring, by its actor, with
 /// whose keys they are: one at a time it's a Small Key ([`COPIES`]). Each
 /// name has its own id, both giving the same actor.
-static RINGS: LazyLock<BTreeMap<String, (KeyPlace, String)>> = LazyLock::new(|| {
-    let differs = |(copy, _, name): &(String, KeyPlace, String)| COPIES.get(copy) != Some(name);
+static RINGS: LazyLock<BTreeMap<ItemName, (KeyPlace, String)>> = LazyLock::new(|| {
+    let differs = |(copy, _, name): &(ItemName, KeyPlace, String)| COPIES.get(copy) != Some(name);
     (key_copies(true).filter(differs))
         .map(|(copy, place, name)| (copy, (place, name)))
         .collect()
@@ -70,7 +70,7 @@ static RINGS: LazyLock<BTreeMap<String, (KeyPlace, String)>> = LazyLock::new(|| 
 
 /// Each key copy with whose it is and its name, with `rings` its
 /// ring copy as a ring, else as a single small key.
-fn key_copies(rings: bool) -> impl Iterator<Item = (String, KeyPlace, String)> {
+fn key_copies(rings: bool) -> impl Iterator<Item = (ItemName, KeyPlace, String)> {
     let keys = match rings {
         true => DungeonKeys::Rings,
         false => DungeonKeys::Singles,
@@ -94,13 +94,13 @@ fn key_copies(rings: bool) -> impl Iterator<Item = (String, KeyPlace, String)> {
 }
 
 /// The name ring copy `actor` goes by where its keys come as a ring.
-pub fn ring_name(actor: &str) -> Option<&'static str> {
+pub fn ring_name(actor: &ItemName) -> Option<&'static str> {
     RINGS.get(actor).map(|(_, name)| name.as_str())
 }
 
 /// The item's name as a seed with `modes` deals it ([`item`]): a ring copy
 /// dealt as a ring goes by its ring's name.
-pub fn dealt(actor: &str, progressive: bool, modes: &KeyModes) -> Result<&'static str> {
+pub fn dealt(actor: &ItemName, progressive: bool, modes: &KeyModes) -> Result<&'static str> {
     let actor = same(actor);
     match RINGS.get(actor) {
         Some((place, name)) if modes.mode(*place) == KeyMode::Rings => Ok(name),
@@ -109,23 +109,23 @@ pub fn dealt(actor: &str, progressive: bool, modes: &KeyModes) -> Result<&'stati
 }
 
 /// Every actor the world names: any of ours another slot's seed can hold.
-pub fn named() -> impl Iterator<Item = &'static str> {
-    let tables = english::ITEMS.iter().map(|(n, _)| n.get());
-    let tables = tables.chain(PROGRESSIVE.iter().map(|n| n.get()));
-    let tables = tables.chain(crate::buildings::NAMES);
-    let trap = std::iter::once(ice_traps::POOLED);
-    tables.chain(COPIES.keys().map(String::as_str)).chain(trap)
+pub fn named() -> impl Iterator<Item = ItemName> {
+    let tables = english::ITEMS.iter().map(|(n, _)| **n);
+    let tables = tables.chain(PROGRESSIVE.iter().map(|n| **n));
+    let tables = tables.chain(crate::buildings::ACTORS.into_iter().copied());
+    let trap = std::iter::once(ice_traps::pooled());
+    tables.chain(COPIES.keys().copied()).chain(trap)
 }
 
 /// The item's name: with progressive items on, its line's at any level,
 /// else its own.
-pub fn item(actor: &str, progressive: bool) -> Result<&'static str> {
+pub fn item(actor: &ItemName, progressive: bool) -> Result<&'static str> {
     let actor = same(actor);
     if let Some(name) = COPIES.get(actor) {
         return Ok(name);
     }
-    if actor == ice_traps::POOLED {
-        // Not a [`Name`]: no dump holds it.
+    if *actor == *ice_traps::POOLED {
+        // No name table has it: no dump holds it.
         return Ok(ice_traps::NAME);
     }
     let name = match progressive.then(|| key(actor)).flatten() {
@@ -137,9 +137,9 @@ pub fn item(actor: &str, progressive: bool) -> Result<&'static str> {
 
 /// The level [`PROGRESSIVE`] names the line `actor` is any level of by,
 /// if it climbs.
-fn key(actor: &str) -> Option<&'static str> {
-    let line = lines().find(|l| l.iter().any(|level| level.0.get() == actor))?;
-    let mut levels = line.iter().map(|level| level.0.get());
+fn key(actor: &ItemName) -> Option<&'static ItemName> {
+    let line = lines().find(|l| l.iter().any(|level| level.0 == actor))?;
+    let mut levels = line.iter().map(|level| level.0);
     levels.find(|a| line_label(a).is_some())
 }
 
@@ -153,15 +153,13 @@ fn lines() -> impl Iterator<Item = &'static [Level]> {
 
 /// A line's name and its levels, lowest first: each level's actor and own
 /// name.
-pub type Levels = (&'static str, Vec<(&'static str, &'static str)>);
+pub type Levels = (&'static str, Vec<(&'static ItemName, &'static str)>);
 
 /// Each line's [`Levels`].
 pub fn levels() -> Result<Vec<Levels>> {
     let named = |l: &[Level]| -> Result<_> {
-        let steps = l
-            .iter()
-            .map(|level| Ok((level.0.get(), item(level.0.get(), false)?)));
-        Ok((item(l[0].0.get(), true)?, steps.collect::<Result<_>>()?))
+        let steps = l.iter().map(|level| Ok((level.0, item(level.0, false)?)));
+        Ok((item(l[0].0, true)?, steps.collect::<Result<_>>()?))
     };
     lines().map(named).collect()
 }
@@ -169,7 +167,7 @@ pub fn levels() -> Result<Vec<Levels>> {
 /// The name of the line `actor` is any level of, if it climbs, and the
 /// level whose id the name keeps: with progressive items on, the world
 /// gives the line's name to each check's own item, which the pool names.
-pub fn line(actor: &str) -> Result<Option<(&'static str, &'static str)>> {
+pub fn line(actor: &ItemName) -> Result<Option<(&'static str, &'static ItemName)>> {
     let key = key(same(actor));
     key.map(|k| Ok((item(k, true)?, k))).transpose()
 }
@@ -186,13 +184,13 @@ mod tests {
     #[test]
     fn a_line_goes_by_one_name_at_every_level() {
         for l in lines() {
-            let name = item(l[0].0.get(), true).unwrap();
+            let name = item(l[0].0, true).unwrap();
             assert!(name.starts_with("Progressive "), "{name}");
             for level in l {
-                assert_eq!(item(level.0.get(), true).unwrap(), name);
+                assert_eq!(item(level.0, true).unwrap(), name);
             }
         }
-        let nuts = item(item::NUT_BAG_SMALL.get(), true).unwrap();
+        let nuts = item(item::NUT_BAG_SMALL, true).unwrap();
         assert_eq!(nuts, "Progressive Deku Nut Bag");
     }
 
@@ -201,7 +199,7 @@ mod tests {
         needs_names!();
         let forest = Dungeon::ForestTemple;
         let (ring, boss) = (crate::keys::ring(forest), crate::keys::boss(forest));
-        let dealt = |a: &str, keys| dealt(a, false, &KeyModes::fixed(keys)).unwrap();
+        let dealt = |a: &ItemName, keys| dealt(a, false, &KeyModes::fixed(keys)).unwrap();
         assert_eq!(dealt(&ring, DungeonKeys::Rings), "Forest Temple Key Ring");
         assert_eq!(
             dealt(&ring, DungeonKeys::Singles),
@@ -238,6 +236,6 @@ mod tests {
     fn the_running_man_s_purple_rupee_is_a_chest_s_to_ap() {
         let race = item(item::OBJ_RUPEE_PURPLE, false).unwrap();
         assert_eq!(race, item(item::T_BOX_RUPEE_PURPLE, false).unwrap());
-        assert_eq!(same(item::OBJ_RUPEE_PURPLE), item::T_BOX_RUPEE_PURPLE.get());
+        assert_eq!(same(item::OBJ_RUPEE_PURPLE), item::T_BOX_RUPEE_PURPLE);
     }
 }

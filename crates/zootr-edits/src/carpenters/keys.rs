@@ -22,7 +22,7 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use super::CELLS;
 use crate::checks::{Drop, ItemCheck, TRANSLATE};
 use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, SET_BOOL, string};
-use crate::known::{FlowName, Name, field, flow};
+use crate::known::{FlowName, ItemName, Name, field, flow};
 use crate::pickups::steps;
 use crate::{keys, pickups, shows};
 
@@ -46,7 +46,7 @@ pub fn flags() -> Vec<String> {
 
 /// The Bool set once the thief whose key is `vanilla` gives `item`: the
 /// key's own while it holds its key, else the seed's.
-pub fn got(vanilla: &str, item: &str) -> Option<String> {
+pub fn got(vanilla: &str, item: &ItemName) -> Option<String> {
     let (_, key) = thief_of(vanilla).ok()?;
     let n = vanilla.strip_prefix(keys::FORTRESS_KEY)?;
     Some(if item == vanilla { key } else { gave(n) })
@@ -166,7 +166,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let pieces = pickups::FORTRESS_KEYS.checks(&romfs).unwrap();
         let key = pieces.iter().find(|c| c.item.ends_with("_01")).unwrap();
-        let drops = HashMap::from([(key.hash, Drop::from(keys::INSTEAD.to_string()))]);
+        let drops = HashMap::from([(key.hash, Drop::from(keys::INSTEAD))]);
         let mut rewrites = Rewrites::new();
         give(&romfs, &mut rewrites, &pieces, &drops, Default::default()).unwrap();
         let actor = pickups::moved(&pieces, &drops, Default::default())
@@ -200,7 +200,7 @@ mod tests {
             flag::IS_GET_SMALL_KEY_GERUDO_FORTRESS_SMALL_KEY01.get()
         );
         let (thief, next) = set(next);
-        assert_eq!(Some(thief), got(&key_actor(1), &actor));
+        assert_eq!(Some(thief), got(&key_actor(1), &ItemName::of(&actor)));
         assert!(next.is_none());
         let vanilla = flows::load(&romfs, FLOW).unwrap().unwrap();
         let sets = |f: &Flowchart| flows::running(f, SET_BOOL).len();
@@ -225,7 +225,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let pieces = pickups::FORTRESS_KEYS.checks(&romfs).unwrap();
         let key = pieces.iter().find(|c| c.item.ends_with("_01")).unwrap();
-        let drops = HashMap::from([(key.hash, Drop::from(item::HOOKSHOT.to_string()))]);
+        let drops = HashMap::from([(key.hash, Drop::from(item::HOOKSHOT))]);
         let mut rewrites = Rewrites::new();
         give(
             &romfs,
@@ -273,7 +273,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let pieces = pickups::FORTRESS_KEYS.checks(&romfs).unwrap();
         let key = pieces.iter().find(|c| c.item.ends_with("_01")).unwrap();
-        let drops = HashMap::from([(key.hash, Drop::from(item::HOOKSHOT.to_string()))]);
+        let drops = HashMap::from([(key.hash, Drop::from(item::HOOKSHOT))]);
         let laid = fields(
             &romfs,
             &pieces,
@@ -307,15 +307,15 @@ mod tests {
     fn a_thief_ticks_by_its_keys_bool_only_while_it_holds_its_key() {
         needs_names!();
         let key = key_actor(3);
-        let own = got(&key, &key).unwrap();
+        let own = got(&key, &ItemName::of(&key)).unwrap();
         assert!(own.ends_with("03"), "{own}");
         assert!(!own.starts_with("Rando_"), "{own}");
         assert_eq!(
-            got(&key, "Item_FakeOther").as_deref(),
+            got(&key, &ItemName::of("Item_FakeOther")).as_deref(),
             Some("Rando_Thief_03")
         );
         assert!(flags().contains(&"Rando_Thief_03".to_string()));
-        assert_eq!(got("Obj_FakeChest", "Item_FakeOther"), None);
+        assert_eq!(got("Obj_FakeChest", &ItemName::of("Item_FakeOther")), None);
     }
 
     #[test]

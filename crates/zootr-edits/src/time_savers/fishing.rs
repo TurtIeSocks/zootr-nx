@@ -26,15 +26,15 @@ pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 mod tests {
     use ounce_formats::Flowchart;
 
-    use super::super::tests::{FAKE, dealt, on, written};
+    use super::super::tests::{dealt, fake, on, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::known::{entry, item};
+    use crate::known::{ItemName, entry, item};
     use crate::settings::Setting;
 
     /// What the owner gives for a kept fish weighing 1, of `items`, to a
     /// child or not.
-    fn reward(flow: &Flowchart, child: bool, items: &[&str]) -> Vec<String> {
+    fn reward(flow: &Flowchart, child: bool, items: &[&ItemName]) -> Vec<ItemName> {
         let mut walk = Walk::new(flow);
         walk.ints
             .insert(flag::MINI_GAME_FISHING_KEEP_FISH_SIZE.get().into(), 1);
@@ -42,7 +42,7 @@ mod tests {
         walk.answers.push((age, if child { 0 } else { 1 }));
         walk.run(entry::GIVE_REWARD);
         let given = items.iter().filter(|i| !walk.given(i).is_empty());
-        given.map(|i| (*i).to_owned()).collect()
+        given.map(|i| **i).collect()
     }
 
     #[test]
@@ -50,7 +50,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (heart, scale) = (item::OBJ_HEART_PIECE.get(), item::SCALE_GOLD.get());
+        let (heart, scale) = (item::OBJ_HEART_PIECE, item::SCALE_GOLD);
         let items = [heart, scale];
         let flow = written(
             &romfs,
@@ -64,7 +64,7 @@ mod tests {
         assert!(reward(&vanilla, false, &items).is_empty());
         for (giver, child) in [("Fishing as a child", true), ("Fishing as an adult", false)] {
             let flow = dealt(&romfs, &on(&[Setting::FishingAnySize]), giver);
-            assert_eq!(reward(&flow, child, &[FAKE]), [FAKE], "{giver}");
+            assert_eq!(reward(&flow, child, &[&fake()]), [fake()], "{giver}");
         }
     }
 }

@@ -117,7 +117,7 @@ impl Ctx<'_> {
         &self,
         rules: &mut Rules<'n>,
         seeds: &[&'n Seed],
-        pooled: &BTreeSet<String>,
+        pooled: &BTreeSet<ItemName>,
         ids: &mut Ids,
     ) -> Result<(BTreeMap<u64, Row>, BTreeMap<String, Row>)> {
         let (reach, names) = (self.reach, self.names);

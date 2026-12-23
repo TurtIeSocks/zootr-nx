@@ -86,85 +86,93 @@ pub const BOSS_COPY: &str = "Item_Rando_BossKey";
 
 /// `place`'s key ring: its small key as a chest's content, but one the
 /// game neither stores nor counts. The hook sets the counter.
-pub fn ring(place: impl Into<KeyPlace>) -> String {
-    format!("{MADE}KeyRing{:02}", place.into().number())
+pub fn ring(place: impl Into<KeyPlace>) -> ItemName {
+    ItemName::of(&format!("{MADE}KeyRing{:02}", place.into().number()))
 }
 
 /// `dungeon`'s small key as a chest's content. On the floor it's the
 /// model's own name.
-pub fn chest_key(dungeon: Dungeon) -> String {
-    format!("{MADE}SmallKey{:02}", KeyPlace::from(dungeon).number())
+pub fn chest_key(dungeon: Dungeon) -> ItemName {
+    ItemName::of(&format!(
+        "{MADE}SmallKey{:02}",
+        KeyPlace::from(dungeon).number()
+    ))
 }
 
 /// `dungeon`'s boss key copy.
-pub fn boss(dungeon: Dungeon) -> String {
-    format!("{BOSS_COPY}{:02}", KeyPlace::from(dungeon).number())
+pub fn boss(dungeon: Dungeon) -> ItemName {
+    ItemName::of(&format!(
+        "{BOSS_COPY}{:02}",
+        KeyPlace::from(dungeon).number()
+    ))
 }
 
 /// The Gerudo Fortress's key copy: a small key as a chest's content the
 /// game neither stores nor counts, showing the Fortress's ring or its key
 /// as its mode deals it. The hook fills the Fortress counter or adds one.
-pub fn fortress() -> String {
+pub fn fortress() -> ItemName {
     ring(KeyPlace::Fortress)
 }
 
 /// Whether `item` is a ring, small key or boss key copy, or the Fortress's.
-pub fn is_copy(item: &str) -> bool {
-    RINGS.iter().chain(&*BOSSES).any(|c| c == item) || item == *FORTRESS_COPY
+pub fn is_copy(item: &ItemName) -> bool {
+    RINGS.iter().chain(&*BOSSES).any(|c| c == item) || *item == *FORTRESS_COPY
 }
 
 /// Each dungeon's ring copy and boss key copy, in [`DUNGEONS`] order.
-static RINGS: LazyLock<[String; DUNGEONS.len()]> = LazyLock::new(|| DUNGEONS.map(ring));
-static BOSSES: LazyLock<[String; DUNGEONS.len()]> = LazyLock::new(|| DUNGEONS.map(boss));
+static RINGS: LazyLock<[ItemName; DUNGEONS.len()]> = LazyLock::new(|| DUNGEONS.map(ring));
+static BOSSES: LazyLock<[ItemName; DUNGEONS.len()]> = LazyLock::new(|| DUNGEONS.map(boss));
 
 /// `dungeon`'s of `copies`, [`RINGS`] or [`BOSSES`].
-fn copy_in(copies: &'static [String], dungeon: Dungeon) -> &'static str {
+fn copy_in(copies: &'static [ItemName], dungeon: Dungeon) -> &'static ItemName {
     &copies[KeyPlace::from(dungeon).number() - 1]
 }
 
 /// What `check` gives logic when it keeps its vanilla item: a dungeon key
 /// counts as its dungeon's copy, the item the key needs ask for.
 pub fn held(check: &ItemCheck) -> &str {
-    let copies = match check.item.as_str() {
+    let copies = match &check.item {
         i if i == SMALL => &*RINGS,
         i if i == BOSS => &*BOSSES,
-        i => return i,
+        i => return i.get(),
     };
-    dungeon_in(&check.area).map_or(&check.item, |d| copy_in(copies, d))
+    dungeon_in(&check.area)
+        .map_or(&check.item, |d| copy_in(copies, d))
+        .get()
 }
 
 /// With Keysanity, every small key copy, one for each key chest, and
 /// every boss key. `fill::start` hands these over with keys from the start.
-pub static SINGLES: LazyLock<Vec<&'static str>> =
+pub static SINGLES: LazyLock<Vec<ItemName>> =
     LazyLock::new(|| KeyModes::roll(DungeonKeys::Singles, 0).dealt());
 
 /// The Fortress key copy, as a ring or a single key.
-static FORTRESS_COPY: LazyLock<String> = LazyLock::new(fortress);
+static FORTRESS_COPY: LazyLock<ItemName> = LazyLock::new(fortress);
 
 /// The Gerudo Fortress's keys, one for each thief, each its own actor.
 pub const FORTRESS_KEY: &str = "Obj_Dungeon_SmallKey_GerudoFortress_";
 
 /// Whether `item` is a dungeon's small or boss key.
-pub fn is_dungeon_key(item: &str) -> bool {
+pub fn is_dungeon_key(item: &ItemName) -> bool {
     item == SMALL || item == BOSS
 }
 
 /// Whether `item` is a boss key, a dungeon's copy of one included.
-pub fn is_boss(item: &str) -> bool {
+pub fn is_boss(item: &ItemName) -> bool {
     item == BOSS || BOSSES.iter().any(|b| b == item)
 }
 
 /// Whether `item` is a small key of any kind: a dungeon's, the Gerudo
 /// Fortress's, or a key ring or key copy.
-pub fn is_small(item: &str) -> bool {
+pub fn is_small(item: &ItemName) -> bool {
     item == SMALL
         || item.starts_with(FORTRESS_KEY)
-        || item == *FORTRESS_COPY
+        || *item == *FORTRESS_COPY
         || RINGS.iter().any(|r| r == item)
 }
 
 /// Whether `item` is a dungeon's or the Fortress's key, as a check holds it.
-pub fn is_key(item: &str) -> bool {
+pub fn is_key(item: &ItemName) -> bool {
     is_dungeon_key(item) || item.starts_with(FORTRESS_KEY)
 }
 
@@ -217,7 +225,7 @@ pub fn shown_flag(place: impl Into<KeyPlace>) -> String {
 
 /// The value that says Link holds key copy `item`: its dungeon's small
 /// key counter for a ring, its boss key flag for a boss key's copy.
-pub fn copy_flag(item: &str) -> Option<String> {
+pub fn copy_flag(item: &ItemName) -> Option<String> {
     DUNGEONS.into_iter().find_map(|d| match item {
         i if i == copy_in(&*RINGS, d) => Some(small_flag(d)),
         i if i == copy_in(&*BOSSES, d) => Some(boss_flag(d)),
@@ -347,9 +355,9 @@ mod tests {
     fn a_copy_is_held_as_its_dungeon_s_counter_or_boss_key() {
         needs_names!();
         let forest = Dungeon::ForestTemple;
-        let held = |item: String| copy_flag(&item);
+        let held = |item: ItemName| copy_flag(&item);
         assert_eq!(held(ring(forest)), Some(small_flag(forest)));
         assert_eq!(held(boss(forest)), Some(boss_flag(forest)));
-        assert_eq!(copy_flag(SMALL.get()), None);
+        assert_eq!(copy_flag(SMALL), None);
     }
 }

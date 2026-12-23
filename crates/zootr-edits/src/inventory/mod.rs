@@ -81,7 +81,7 @@ struct Kept {
 /// Every cell of every row, in order. A dungeon has an item when one of its
 /// vanilla chests holds it. The Fortress has its keys alone.
 fn kept(found: &[ItemCheck]) -> Vec<Kept> {
-    let has = |area: &str, item: &str| found.iter().any(|c| c.area == area && c.item == item);
+    let has = |area: &str, item: &ItemName| found.iter().any(|c| c.area == area && c.item == item);
     let dungeons = (Dungeon::ALL.iter()).map(|&d| (d.into(), (d.label(), d.short())));
     let rows = dungeons.chain([(KeyPlace::Fortress, FORTRESS)]);
     rows.flat_map(|(place, (name, short))| {
@@ -360,10 +360,10 @@ pub fn with_ours(romfs: &Romfs) -> Result<GameData> {
 /// The name the save keeps `actor` under: its own, or for gear a chest or
 /// a shop gives as an actor of its own, the one Link wears (the Goron
 /// Bracelet's gauntlets).
-pub fn kept_as<'a>(gd: &GameData, actor: &'a str) -> &'a str {
+pub fn kept_as<'a>(gd: &GameData, actor: &'a ItemName) -> &'a ItemName {
     match has_flag(gd, actor) {
         true => actor,
-        false => crate::starting::cell_actor(actor).map_or(actor, |n| n.get()),
+        false => crate::starting::cell_actor(actor).unwrap_or(actor),
     }
 }
 
@@ -655,7 +655,8 @@ pub(super) mod tests {
         // Bronze Scale's swim reads the count. A soul or a building's key has
         // no menu and counts nothing: a small key's copy, its `IsGet` is all
         // it has.
-        let counted = |a: &str| !crate::souls::is_soul(a) && !crate::buildings::is_key(a);
+        let counted =
+            |a: &str| !crate::souls::is_soul(a) && !crate::buildings::is_key(&ItemName::of(a));
         let unowned: Vec<_> = (inv.keys.iter())
             .filter(|(a, _)| crate::known::is_ours(a) && counted(a))
             .filter(|(_, k)| !inv.owned.contains_key(k))

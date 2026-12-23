@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use super::givers::{CARD_SCENE, IMPA, MALON, RAURU, ZELDA};
 use super::{GIFTS, Gift, How};
 use crate::holders::carpenters;
-use crate::known::FlowName;
+use crate::known::{FlowName, ItemName};
 use crate::settings::{Setting, Words, past_rauru};
 
 /// The checks a new game with `on` gives in its opening.
@@ -24,10 +24,10 @@ pub fn pocket(on: &Words) -> BTreeSet<u64> {
 
 /// The checks a new game with `on` pins to their own item, by hash: the
 /// story items its settings start Link with, so the pool holds no second.
-pub fn pinned(on: &Words) -> Vec<(u64, &'static str)> {
+pub fn pinned(on: &Words) -> Vec<(u64, &'static ItemName)> {
     let pin = |flow: &FlowName, setting: Setting| {
         let gift = GIFTS.iter().find(|g| g.flow == flow)?;
-        on.has(setting).then(|| (gift.hash(), gift.item.get()))
+        on.has(setting).then(|| (gift.hash(), gift.item))
     };
     pin(ZELDA, Setting::MetZelda).into_iter().collect()
 }
@@ -106,7 +106,7 @@ mod tests {
             pocket(&on(&[At::On(Setting::NpcGifts), At::On(Setting::Songs)])),
             BTreeSet::new()
         );
-        let letter = item::ZELDA_LETTER.get();
+        let letter = item::ZELDA_LETTER;
         assert_eq!(
             pinned(&on(&[At::On(Setting::MetZelda)])),
             [(hash_of(ZELDA), letter)]

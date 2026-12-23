@@ -159,7 +159,7 @@ fn counter(g: &Graph) -> Result<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{FAKE, dealt, line, written};
+    use super::super::tests::{dealt, fake, line, written};
     use super::super::walk::Walk;
     use super::*;
     use crate::known::{entry, item};
@@ -236,7 +236,11 @@ mod tests {
         walk.bools.insert(all_in.into());
         walk.run(entry::READY_NPC_HYLIA_049_CAGE_TALK);
         let left = flag::NPC_HYLIA_049_CHILD_HOW_MANY_CUCCOS.get();
-        (walk.ints[left], walk.given(item::BOTTLE), walk.given(FAKE))
+        (
+            walk.ints[left],
+            walk.given(item::BOTTLE),
+            walk.given(&fake()),
+        )
     }
 
     #[test]

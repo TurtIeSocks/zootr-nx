@@ -103,7 +103,7 @@ pub fn key_color(place: KeyPlace) -> Option<Color> {
 
 /// Whose key `item` is when it says so itself: a dungeon's tinted key, key
 /// copy or ring, or a Fortress key.
-pub fn key_place(item: &str) -> Option<KeyPlace> {
+pub fn key_place(item: &ItemName) -> Option<KeyPlace> {
     if item.starts_with(FORTRESS_KEY) {
         return Some(KeyPlace::Fortress);
     }
@@ -123,7 +123,7 @@ fn ring_model(place: KeyPlace, mode: KeyMode) -> String {
 /// The pack a ring or boss key copy is built as, the same as [`write`]
 /// writes it for `modes`, for a holder that stands in for it. `None` for any
 /// other item.
-pub fn copy_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<ActorPack>> {
+pub fn copy_pack(romfs: &Romfs, item: &ItemName, modes: &KeyModes) -> Result<Option<ActorPack>> {
     let Some((template, model)) = copy_of(item, modes) else {
         return Ok(None);
     };
@@ -133,10 +133,10 @@ pub fn copy_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<A
 
 /// The key `item` copies and the model it shows as its place's mode deals
 /// it.
-fn copy_of(item: &str, modes: &KeyModes) -> Option<(&'static ItemName, String)> {
+fn copy_of(item: &ItemName, modes: &KeyModes) -> Option<(&'static ItemName, String)> {
     let (template, place) = copied_as(item)?;
     let model = match place {
-        KeyPlace::Dungeon(d) if template == BOSS => boss(d),
+        KeyPlace::Dungeon(d) if template == BOSS => boss(d).to_string(),
         place => ring_model(place, modes.mode(place)),
     };
     Some((template, model))
@@ -180,7 +180,7 @@ pub fn made(
     rings: bool,
     bosses: Bosses,
     fortress: bool,
-) -> Vec<(String, &'static ItemName, KeyPlace)> {
+) -> Vec<(ItemName, &'static ItemName, KeyPlace)> {
     let mut made = Vec::new();
     for d in DUNGEONS {
         if rings {
@@ -200,7 +200,7 @@ pub fn made(
 /// a dungeon's keys coming as a ring that ring's counter, full, with them
 /// coming one at a time one more on its counter, and with `fortress` the
 /// Fortress's counter the same way.
-pub fn sets(bosses: Bosses, modes: &KeyModes, fortress: bool) -> Vec<(String, Sets)> {
+pub fn sets(bosses: Bosses, modes: &KeyModes, fortress: bool) -> Vec<(ItemName, Sets)> {
     let mut out = Vec::new();
     let small = |place: KeyPlace| {
         let counter = small_flag(place);
@@ -227,7 +227,7 @@ pub fn sets(bosses: Bosses, modes: &KeyModes, fortress: bool) -> Vec<(String, Se
 /// [`sets`] as the hook's table names it. The seed adds the map copies'
 /// (`generate::write`), so only tests ask for the keys' alone.
 #[cfg(any(test, feature = "fixture"))]
-pub fn credits(bosses: Bosses, modes: &KeyModes, fortress: bool) -> Vec<(String, Credit)> {
+pub fn credits(bosses: Bosses, modes: &KeyModes, fortress: bool) -> Vec<(ItemName, Credit)> {
     as_credits(sets(bosses, modes, fortress))
 }
 
@@ -292,7 +292,7 @@ pub fn write(
 /// would count a small key for the dungeon Link stands in (`SmallKey`), or
 /// keep a pickup from handing over a boss key (`NotPushToPouch`).
 fn uncounted(tables: &mut Tables, bosses: Bosses, rings: bool, fortress: bool) -> Result<()> {
-    let copies: Vec<String> = (made(rings, bosses, fortress).into_iter())
+    let copies: Vec<_> = (made(rings, bosses, fortress).into_iter())
         .map(|(c, ..)| c)
         .collect();
     tables.plain_deal(&copies)
@@ -343,7 +343,7 @@ pub fn swap(rel: &str, root: &mut Byml, bosses: bool) -> Result<usize> {
         {
             dynamic
                 .as_mut_map()?
-                .insert((&**DROP_ACTOR).into(), copy.as_str().into());
+                .insert((&**DROP_ACTOR).into(), copy.get().into());
             swapped += 1;
         }
     }
@@ -369,13 +369,14 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let label = |a: &str| crate::names::name_label(&romfs, a).unwrap();
+        let label = |a: &ItemName| crate::names::name_label(&romfs, a).unwrap();
         assert!(label(crate::keys::SMALL).is_some());
         let ring = super::ring(Dungeon::BottomOfTheWell);
         assert_eq!(label(&ring), Some(format!("{ring}_Name")));
         let boss = super::boss(Dungeon::ForestTemple);
         assert_eq!(label(&boss), Some(format!("{boss}_Name")));
         for item in crate::known::ours::ours().filter(|i| *i != crate::known::ours::MAGIC_BEANS) {
+            let item = &ItemName::of(item);
             assert_eq!(label(item), Some(format!("{item}_Name")));
         }
     }
@@ -564,7 +565,7 @@ mod tests {
         );
         let forest = Dungeon::ForestTemple;
         let credits = credits(true.into(), &KeyModes::fixed(DungeonKeys::Rings), false);
-        let of = |name: String| credits.iter().find(|(n, _)| *n == name).map(|c| c.1);
+        let of = |name: ItemName| credits.iter().find(|(n, _)| *n == name).map(|c| c.1);
         // The Forest Temple's, as `probe data` names them.
         assert_eq!(of(boss(forest)), Some(Credit::Bool(0x4273_33a0)));
         assert_eq!(
@@ -786,11 +787,11 @@ mod tests {
             let small = SMALL_LOOK.name(n);
             let mut copies = vec![
                 (chest_key(d), SMALL, small.clone()),
-                (small.clone(), SMALL, small),
+                (ItemName::of(&small), SMALL, small),
             ];
             if d.boss_key() {
                 let boss = boss(d);
-                copies.push((boss.clone(), BOSS, boss));
+                copies.push((boss, BOSS, boss.to_string()));
             }
             let ringed = keys.mode(d) == KeyMode::Rings;
             let shown = match keys.mode(d) {
@@ -817,7 +818,7 @@ mod tests {
                 let deal = pouch.get(field::POUCH_SPECIAL_DEAL.get()).unwrap();
                 let actor = crate::actors::row(&tables.actor, copy).unwrap();
                 let called = actor.get(field::ACTOR_NAME.get()).unwrap();
-                let called_is = if own { copy.as_str() } else { template.get() };
+                let called_is = if own { copy.get() } else { template.get() };
                 assert_eq!(called.as_string().unwrap(), called_is, "{copy}");
                 if own {
                     assert_eq!(

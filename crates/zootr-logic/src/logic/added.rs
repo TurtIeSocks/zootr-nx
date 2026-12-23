@@ -276,7 +276,7 @@ mod tests {
             area: String::new(),
             hash: 1,
             holder: holder.to_owned(),
-            item: String::new(),
+            item: crate::known::ItemName::of(""),
             filler: None,
             get_event: None,
             substitute: None,

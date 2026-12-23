@@ -10,7 +10,7 @@
 use super::later::models;
 use super::*;
 use crate::holders::gifts::givers::granny::*;
-use crate::known::{ActorName, EntryName, FlagName, entry};
+use crate::known::{ActorName, EntryName, FlagName, ItemName, entry};
 
 /// The shop's rupee count, which opens before her offer.
 const SHOWN: (&ActorName, &EntryName) = (
@@ -39,7 +39,7 @@ const THANKED: &FlagName = flag::KAKARIKO_VILLAGE_IS_AFTER_FIRST_TALK_MAKE_BLUE_
 pub(super) fn open(
     flow: &mut Flowchart,
     flows: &Flows,
-    item: &str,
+    item: &ItemName,
     price: i32,
 ) -> Result<Vec<u16>> {
     let shown = flows::only(flow, SHOWN)?;
@@ -202,7 +202,7 @@ mod tests {
         };
         let flows = Flows::shared(&romfs).unwrap();
         let (before, after) = edited(&romfs, GRANNY, |f| {
-            open(f, &flows, "Item_A", 20)?;
+            open(f, &flows, &ItemName::of("Item_A"), 20)?;
             early(f)
         });
         let new: Vec<&str> = after.lines().skip(before.lines().count()).collect();
@@ -233,7 +233,7 @@ mod tests {
         };
         let flows = Flows::shared(&romfs).unwrap();
         let (before, after) = edited(&romfs, GRANNY, |f| {
-            open(f, &flows, "Item_A", 20).map(|_| ())
+            open(f, &flows, &ItemName::of("Item_A"), 20).map(|_| ())
         });
         let changed = changed(&before, &after);
         assert_eq!(changed.len(), 1, "{changed:#?}");

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use oot_api::{Check, Holds};
 
 use super::super::*;
-use crate::known::{MapName, map};
+use crate::known::{ItemName, MapName, map};
 use crate::rules::Have;
 use crate::settings::{At, Setting, Words};
 use crate::vocab::{Beat, Deed, Event, Item};
@@ -145,7 +145,9 @@ fn ice_arrows_open_what_red_ice_holds_and_never_the_frozen_shop() {
     // The checks an adult in the frozen domain gets holding everything
     // but the bottles and Morpha's defeat, unless told he has them.
     let gets = |arrows: &[Setting], bottles: bool, thawed: bool| -> BTreeSet<u64> {
-        let left = |i: &str| (thawed || i != morpha) && (bottles || !crate::bottles::is_bottle(i));
+        let left = |i: &str| {
+            (thawed || i != morpha) && (bottles || !crate::bottles::is_bottle(&ItemName::of(i)))
+        };
         let mut have = held.clone();
         have.items.retain(|i, _| left(i));
         if thawed {

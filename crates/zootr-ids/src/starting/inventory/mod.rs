@@ -380,7 +380,7 @@ impl Start {
         for (item, a) in Item::all_slots() {
             let some = BOMBCHU_BAGS.contains(&a.get())
                 || grid::section(a) == Some(Section::Souls)
-                || buildings::is_key(a.get());
+                || buildings::is_key(a);
             let lacked = some && !pouch.deals(a.get());
             if lacked && let Some(was) = self.0.remove(item.word()) {
                 note(item, was, 0);
@@ -403,13 +403,13 @@ impl Start {
 
     /// What Link owns from the start, once per unit: what leaves the pool
     /// and what logic counts. Ammo is neither.
-    pub fn owned(&self) -> Vec<&'static str> {
+    pub fn owned(&self) -> Vec<ItemName> {
         let containers = self.at(HEARTS).max(0);
         (self.held().into_iter())
             .filter(|(h, _)| !h.ammo)
             .map(|(h, n)| (chest_item(h.actor), n))
             .chain([(item::OBJ_HEART_CONTAINER, containers)])
-            .flat_map(|(d, n)| std::iter::repeat_n(d.get(), n as usize))
+            .flat_map(|(d, n)| std::iter::repeat_n(*d, n as usize))
             .collect()
     }
 
@@ -545,7 +545,7 @@ mod tests {
             s,
             Start::counted(&[(Item::AdultsWallet, 1), (Item::GiantsWallet, 1)])
         );
-        assert!(!s.owned().contains(&item::WALLET_SMALL.get()));
+        assert!(!s.owned().contains(item::WALLET_SMALL));
         assert!(Start::default().add_word("child-wallet", 1).is_err());
     }
 
@@ -598,7 +598,7 @@ mod tests {
     fn the_scarecrows_song_starts_with_the_childs_half_done() {
         needs_names!();
         let with = Start::of(&[Item::ScarecrowsSong]);
-        assert_eq!(with.owned(), [item::MELODY_SCARECROW_SONG.get()]);
+        assert_eq!(with.owned(), [*item::MELODY_SCARECROW_SONG]);
         assert_eq!(with.defaults(), [format!("{LISTENS}=true")]);
         assert_eq!(with.progress(), [steps::named(RECORDED)]);
         let without = Start::of(&[Item::SongOfStorms]);
@@ -857,7 +857,7 @@ mod tests {
         needs_names!();
         let s = Start::counted(&[(Item::BombchuBag, 1), (Item::BigBombchuBag, 1)]);
         let bags = [BOMBCHU_BAGS[0], BOMBCHU_BAGS[1]];
-        assert_eq!(s.owned(), bags);
+        assert_eq!(s.owned(), bags.map(ItemName::of));
         let granted: Vec<_> = s
             .grants(&Pouch::default())
             .into_iter()
@@ -879,13 +879,9 @@ mod tests {
         let s = hearts(Start::counted(&items), 2);
         let mut owned = s.owned();
         owned.sort();
-        let mut want = vec![
-            item::BOMB_BAG_SMALL.get(),
-            item::BOTTLE.get(),
-            item::BOTTLE.get(),
-        ];
-        want.extend([item::OBJ_HEART_PIECE.get(); 3]);
-        want.extend([item::OBJ_HEART_CONTAINER.get(); 2]);
+        let mut want = vec![*item::BOMB_BAG_SMALL, *item::BOTTLE, *item::BOTTLE];
+        want.extend([*item::OBJ_HEART_PIECE; 3]);
+        want.extend([*item::OBJ_HEART_CONTAINER; 2]);
         want.sort();
         assert_eq!(owned, want);
     }

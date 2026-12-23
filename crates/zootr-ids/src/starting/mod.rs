@@ -47,20 +47,20 @@ pub fn with_gives(mut grants: Vec<Grant>, give: &[String]) -> Vec<Grant> {
 /// itself, else its line's level the pool holds it as, else the same gear by
 /// a shop's name for it ([`cell_actor`]). Returns the slot each of `owned`
 /// left, `None` for one the pool doesn't hold.
-pub fn swap_out<'a>(
-    pool: &mut [&'a str],
-    owned: &[&'a str],
-    level: impl Fn(&'a str) -> &'a str,
+pub fn swap_out(
+    pool: &mut [ItemName],
+    owned: &[ItemName],
+    level: impl Fn(&ItemName) -> ItemName,
 ) -> Vec<Option<usize>> {
-    let sold = |i: &str, item: &str| cell_actor(i).is_some_and(|a| *chest_item(a) == *item);
-    let swap = |pool: &mut [&'a str], item: &'a str| {
-        let at = (pool.iter().position(|i| *i == item))
+    let sold = |i: &ItemName, item: &ItemName| cell_actor(i).is_some_and(|a| chest_item(a) == item);
+    let swap = |pool: &mut [ItemName], item: &ItemName| {
+        let at = (pool.iter().position(|i| i == item))
             .or_else(|| pool.iter().position(|i| *i == level(item)))
             .or_else(|| pool.iter().position(|i| sold(i, item)))?;
-        pool[at] = FILLER;
+        pool[at] = *FILLER;
         Some(at)
     };
-    owned.iter().map(|&item| swap(pool, item)).collect()
+    owned.iter().map(|item| swap(pool, item)).collect()
 }
 
 #[cfg(test)]
@@ -78,18 +78,26 @@ mod tests {
     fn swapping_leaves_a_filler_once_per_item_or_its_level_and_skips_missing_ones() {
         needs_names!();
         let mut pool = [
-            item::SWORD_KOKIRI,
-            "Item_A",
-            item::SWORD_KOKIRI,
-            item::HOOKSHOT,
+            *item::SWORD_KOKIRI,
+            ItemName::of("Item_A"),
+            *item::SWORD_KOKIRI,
+            *item::HOOKSHOT,
         ];
-        let owned = [item::SWORD_KOKIRI, item::LONGSHOT, item::OCARINA_FAIRY].map(|n| n.get());
-        let level = |i: &str| match i == item::LONGSHOT.get() {
-            true => item::HOOKSHOT.get(),
-            false => "",
+        let owned = [item::SWORD_KOKIRI, item::LONGSHOT, item::OCARINA_FAIRY].map(|n| *n);
+        let level = |i: &ItemName| match i == item::LONGSHOT {
+            true => *item::HOOKSHOT,
+            false => ItemName::of(""),
         };
         let slots = swap_out(&mut pool, &owned, level);
-        assert_eq!(pool, [FILLER, "Item_A", item::SWORD_KOKIRI, FILLER]);
+        assert_eq!(
+            pool.map(|i| i.get()),
+            [
+                FILLER.get(),
+                "Item_A",
+                item::SWORD_KOKIRI.get(),
+                FILLER.get()
+            ]
+        );
         assert_eq!(slots, [Some(0), Some(3), None]);
     }
 
@@ -99,24 +107,17 @@ mod tests {
     fn gear_the_pool_names_otherwise_leaves_it_too() {
         needs_names!();
         let owned = Start::of(&[Item::GoronTunic, Item::DekuShield]).owned();
-        let (sold, chest) = (item::OBJ_SHIELD_DEKU.get(), item::T_BOX_SHIELD_DEKU.get());
-        let mut pool = [
-            item::OBJ_ARMOR_GORON.get(),
-            item::OBJ_ARMOR_ZORA.get(),
-            sold,
-        ];
+        let (sold, chest) = (*item::OBJ_SHIELD_DEKU, *item::T_BOX_SHIELD_DEKU);
+        let mut pool = [*item::OBJ_ARMOR_GORON, *item::OBJ_ARMOR_ZORA, sold];
         assert!(
-            swap_out(&mut pool, &owned, |i| i)
+            swap_out(&mut pool, &owned, |i| *i)
                 .iter()
                 .all(Option::is_some)
         );
-        assert_eq!(
-            pool,
-            [FILLER.get(), item::OBJ_ARMOR_ZORA.get(), FILLER.get()]
-        );
+        assert_eq!(pool, [*FILLER, *item::OBJ_ARMOR_ZORA, *FILLER]);
         let mut both = [sold, chest];
-        swap_out(&mut both, &[chest], |i| i);
-        assert_eq!(both, [sold, FILLER.get()]);
+        swap_out(&mut both, &[chest], |i| *i);
+        assert_eq!(both, [sold, *FILLER]);
     }
 
     /// Each word by the name a new game grants it as.

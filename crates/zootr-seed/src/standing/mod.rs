@@ -12,6 +12,7 @@ use crate::gamedata::{got_key, has_flag, held_key};
 use crate::generate::Extras;
 use crate::generate::{Held, Spot};
 use crate::inventory::kept_as;
+use crate::known::ItemName;
 use crate::logic::{Fewest, Gives, Source, World, regions};
 use crate::rules::{Have, Words};
 use crate::savefile::Change;
@@ -67,7 +68,7 @@ pub struct Standing {
     words: Words,
     /// Each item actor the rules name, and the save value that says Link
     /// holds it.
-    keys: Vec<(String, u32)>,
+    keys: Vec<(ItemName, u32)>,
     /// Each of those items the save marks as got, and the value that marks
     /// it (its `IsGet`), which stays set once a count is spent.
     got: Vec<(String, u32)>,
@@ -144,14 +145,15 @@ impl Standing {
         words.place_events(event_areas(&world, &words));
         // An event's own save value says it's done ([`Event`]), never an
         // item's.
-        let keys: Vec<(String, u32)> = (world.items().into_iter())
+        let keys: Vec<(ItemName, u32)> = (world.items().into_iter())
             .filter(|a| Deed::from_id(a).is_none())
-            .map(|a| (a.to_owned(), key(kept_as(gd, a))))
+            .map(ItemName::of)
+            .map(|a| (a, key(kept_as(gd, &a))))
             .collect();
         let got = (keys.iter())
             .map(|(a, k)| (a, k, kept_as(gd, a)))
             .filter(|(_, k, kept)| **k == got_key(kept) || has_flag(gd, kept))
-            .map(|(a, _, kept)| (a.clone(), got_key(kept)))
+            .map(|(a, _, kept)| (a.to_string(), got_key(kept)))
             .collect();
         let mut events = Event::all()?;
         events.extend(Event::soils(&world, words.book(), gd, plant)?);
@@ -194,7 +196,8 @@ impl Standing {
     /// Every save value it reads: each item's, whether it was ever got,
     /// and each event's.
     fn watched(&self) -> impl Iterator<Item = u32> + '_ {
-        let items = self.keys.iter().chain(&self.got).map(|(_, k)| *k);
+        let keys = self.keys.iter().map(|(_, k)| *k);
+        let items = keys.chain(self.got.iter().map(|(_, k)| *k));
         items.chain(self.events.iter().map(|e| e.key))
     }
 
@@ -304,9 +307,9 @@ impl Standing {
         let mut have = Have::default();
         for (actor, key) in &self.keys {
             let saved = self.values.get(key).copied().unwrap_or(0);
-            let n = saved.max(found.get(actor.as_str()).copied().unwrap_or(0));
+            let n = saved.max(found.get(actor.get()).copied().unwrap_or(0));
             if n > 0 {
-                have.items.insert(actor.clone(), n);
+                have.items.insert(actor.to_string(), n);
             }
         }
         have
@@ -697,7 +700,7 @@ mod tests {
             &[spot(1, &ring), spot(2, &ring)],
             &BTreeSet::from([1, 2]),
         );
-        assert_eq!(have.items.get(&ring), Some(&2));
+        assert_eq!(have.items.get(ring.get()), Some(&2));
     }
 
     #[test]
@@ -705,11 +708,11 @@ mod tests {
         let Some(mut s) = standing(&Settings::new(), &[]) else {
             return;
         };
-        let (actor, key) = s.keys[0].clone();
+        let (actor, key) = s.keys[0];
         // Got by hand, and the save holds it too: one, not two.
         s.load(|k| (k == key).then_some(1));
         let have = s.have(&[], &[spot(1, &actor)], &BTreeSet::from([1]));
-        assert_eq!(have.items.get(&actor), Some(&1));
+        assert_eq!(have.items.get(actor.get()), Some(&1));
     }
 
     #[test]
@@ -717,24 +720,24 @@ mod tests {
         let Some(mut s) = standing(&Settings::new(), &[]) else {
             return;
         };
-        let (actor, key) = s.keys.first().unwrap().clone();
+        let (actor, key) = *s.keys.first().unwrap();
         s.load(|k| (k == key).then_some(1));
         let have = s.have(&[], &[], &BTreeSet::new());
         assert_eq!(
-            have.items.get(&actor),
+            have.items.get(actor.get()),
             Some(&1),
             "an Archipelago or given item"
         );
         s.load(|_| None);
         let start = [Held {
-            item: actor.clone(),
+            item: actor.to_string(),
             name: String::new(),
             count: 1,
             from: vec![],
             via: None,
         }];
         let have = s.have(&start, &[], &BTreeSet::new());
-        assert_eq!(have.items.get(&actor), Some(&1), "a starting item");
+        assert_eq!(have.items.get(actor.get()), Some(&1), "a starting item");
     }
 
     #[test]
@@ -918,18 +921,18 @@ mod tests {
         let Some(mut s) = standing(&Settings::new(), &[]) else {
             return;
         };
-        let bracelet = crate::known::item::GAUNTLET_GORON.get();
+        let bracelet = crate::known::item::GAUNTLET_GORON;
         let worn = got_key(crate::known::item::ARMOR_CHILD_GAUNTLET_GORON.get());
         // No gauntlets either: those lift what it does.
         let strength = crate::progressive::levels(bracelet);
         let kept: HashSet<u32> = (s.keys.iter())
-            .filter(|(a, _)| !strength.contains(&a.as_str()))
+            .filter(|(a, _)| !strength.contains(&a.get()))
             .map(|(_, k)| *k)
             .collect();
         let mut held = |saved: &[u32]| {
             s.load(|k| (kept.contains(&k) || saved.contains(&k)).then_some(9));
             s.update(&[], &[], &BTreeSet::new());
-            (s.have.items.contains_key(bracelet), s.reached.len())
+            (s.have.items.contains_key(bracelet.get()), s.reached.len())
         };
         let (without, before) = held(&[]);
         assert!(!without, "within reach, not given");
@@ -945,12 +948,12 @@ mod tests {
             return;
         };
         let gd = GameData::load(&dev_dump().unwrap()).unwrap();
-        let given = |a: &str| s.world.sources.iter().any(|x| x.item == a);
-        let gear = |a: &str| crate::starting::cell_actor(a).is_some();
+        let given = |a: &ItemName| s.world.sources.iter().any(|x| x.item == a.get());
+        let gear = |a: &ItemName| crate::starting::cell_actor(a).is_some();
         let lost: Vec<&str> = (s.keys.iter())
             .filter(|(a, _)| !crate::known::is_ours(a) && (given(a) || gear(a)))
             .filter(|(_, k)| gd.kind(*k).is_none())
-            .map(|(a, _)| a.as_str())
+            .map(|(a, _)| a.get())
             .collect();
         assert!(lost.is_empty(), "{lost:?}");
     }

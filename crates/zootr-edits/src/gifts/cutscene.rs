@@ -32,11 +32,11 @@ pub(super) fn stay(flow: &mut Flowchart, entry: &str) -> Result<()> {
 /// the save, in flow order, past the grants of `items`, any call that names
 /// one, and the song lesson. Bolero's scene also sets its song's `IsGet`
 /// flag by hand.
-pub(crate) fn kept(flow: &Flowchart, flows: &Flows, items: &[&str]) -> Result<Vec<u16>> {
+pub(crate) fn kept(flow: &Flowchart, flows: &Flows, items: &[&ItemName]) -> Result<Vec<u16>> {
     let got: Vec<String> = items.iter().map(got_flag).collect();
     let gives = |e: &EventKind| match e {
         EventKind::Action { params, .. } => {
-            param(params, ACTOR).is_some_and(|a| items.contains(&a))
+            param(params, ACTOR).is_some_and(|a| items.iter().any(|i| **i == a))
         }
         EventKind::SubFlow { params, .. } => names_item(params, items),
         _ => false,
@@ -77,14 +77,10 @@ pub(super) fn cut(
     flow: &mut Flowchart,
     flows: &Flows,
     gift: &ItemName,
-    item: &str,
+    item: &ItemName,
     then: Option<&ItemName>,
 ) -> Result<(Option<(String, String)>, u16)> {
-    let items: Vec<&str> = [Some(gift), then]
-        .into_iter()
-        .flatten()
-        .map(|n| n.get())
-        .collect();
+    let items: Vec<&ItemName> = [Some(gift), then].into_iter().flatten().collect();
     let kept = kept(flow, flows, &items)?;
     let back = match kept.last().map(|&e| &flow.events[e as usize].kind) {
         Some(EventKind::SubFlow {
@@ -131,7 +127,7 @@ mod tests {
             panic!("Zelda's lesson is cut")
         };
         let mut flow = flows::load(&romfs, zelda.flow).unwrap().unwrap();
-        let (back, _) = cut(&mut flow, &all, zelda.item, "Item_A", then).unwrap();
+        let (back, _) = cut(&mut flow, &all, zelda.item, &ItemName::of("Item_A"), then).unwrap();
         assert_eq!(
             back,
             Some((
@@ -146,7 +142,7 @@ mod tests {
         let How::Calls { call, .. } = song.unwrap().how else {
             panic!("the Song of Time is a call gift")
         };
-        rename_calls(&mut flow, call, then.unwrap(), "Item_B").unwrap();
+        rename_calls(&mut flow, call, then.unwrap(), &ItemName::of("Item_B")).unwrap();
         let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
         let ran = chain(&flow);
         let ran: Vec<_> = ran.iter().map(|l| strip(l)).collect();
@@ -208,7 +204,7 @@ mod tests {
         let cut_songs = GIFTS.iter().filter(|g| matches!(g.how, How::Cut { .. }));
         for gift in cut_songs.filter(|g| g.setting == Some(At::On(Setting::Songs))) {
             let mut flow = flows::load(&romfs, gift.flow).unwrap().unwrap();
-            cut(&mut flow, &all, gift.item, "Item_A", None).unwrap();
+            cut(&mut flow, &all, gift.item, &ItemName::of("Item_A"), None).unwrap();
             let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
             let ran = chain(&flow);
             assert!(
@@ -229,7 +225,7 @@ mod tests {
 
     fn darunia_asks_for_the_tune_then_gives_the_bracelet_and_opens_dodongos(
         skips: &crate::settings::Skips,
-        item: &str,
+        item: &ItemName,
         dealt: Option<(&FlowName, &ItemName)>,
     ) {
         let Some(romfs) = crate::game::dev_dump() else {

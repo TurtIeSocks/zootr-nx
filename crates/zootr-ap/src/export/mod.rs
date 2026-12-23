@@ -28,6 +28,7 @@ use super::{JOINT, ids::Ids, names};
 pub(super) use namer::Namer;
 use zootr_edits::narrowing::{allowed, is_dungeon};
 use zootr_game::checks::ItemCheck;
+use zootr_game::known::ItemName;
 use zootr_game::world::Era;
 use zootr_ids::settings::{Id, Setting, Settings};
 use zootr_logic::entrances::{Shuffle, Table};
@@ -362,7 +363,7 @@ fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, Ite
 /// What gives each item outside a pool: a source, or a check a deal
 /// leaves holding its vanilla item, each an event, in any variant. And
 /// every item any of `seeds` pools.
-fn givers<'s>(seeds: &[&'s Seed]) -> (BTreeMap<&'s str, Vec<String>>, BTreeSet<String>) {
+fn givers<'s>(seeds: &[&'s Seed]) -> (BTreeMap<&'s str, Vec<String>>, BTreeSet<ItemName>) {
     let mut givers: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     let mut pooled = BTreeSet::new();
     for seed in seeds {
@@ -372,7 +373,7 @@ fn givers<'s>(seeds: &[&'s Seed]) -> (BTreeMap<&'s str, Vec<String>>, BTreeSet<S
         for (hash, item) in &seed.dealt.kept {
             givers.entry(item).or_default().push(vanilla(*hash));
         }
-        pooled.extend(seed.dealt.pool.iter().cloned());
+        pooled.extend(seed.dealt.pool.iter().copied());
     }
     for g in givers.values_mut() {
         g.sort();
@@ -384,8 +385,8 @@ fn givers<'s>(seeds: &[&'s Seed]) -> (BTreeMap<&'s str, Vec<String>>, BTreeSet<S
 /// Each line's levels with the events that give them (`rule::lined`).
 fn lined(givers: &BTreeMap<&str, Vec<String>>) -> Result<Vec<rule::Line>> {
     let levels = (names::levels()?.into_iter()).map(|(line, steps)| {
-        let given = |(actor, name): (&str, &str)| {
-            let events = givers.get(actor).into_iter().flatten().cloned();
+        let given = |(actor, name): (&ItemName, &str)| {
+            let events = givers.get(actor.get()).into_iter().flatten().cloned();
             [name.to_owned()].into_iter().chain(events).collect()
         };
         (line.to_owned(), steps.into_iter().map(given).collect())
@@ -507,23 +508,19 @@ fn copies(names: &Namer) -> Result<BTreeMap<&'static str, &'static str>> {
 /// the ninth of them (Rauru's), and Link's Pocket with the rewards each of
 /// its picks takes: what the world places ahead of AP's fill.
 fn rewards(names: &Namer) -> Result<Value> {
-    let named = |items: Vec<&str>| -> Result<Vec<&'static str>> {
-        items.into_iter().map(|i| names.item(i)).collect()
+    let named = |takes: &dyn Fn(&ItemName) -> bool| -> Result<Vec<&'static str>> {
+        let items = boss_rewards::items().filter(|i| takes(i));
+        items.map(|i| names.item(i)).collect()
     };
     let givers: Vec<&str> = (boss_rewards::givers())
         .map(|g| names.location(g.hash()))
         .collect::<Result<_>>()?;
     let picks: BTreeMap<&str, Vec<&str>> = boss_rewards::POCKET_PICKS
         .iter()
-        .map(|(pick, takes)| {
-            Ok((
-                pick.word(),
-                named(boss_rewards::items().filter(|i| takes(i)).collect())?,
-            ))
-        })
+        .map(|(pick, takes)| Ok((pick.word(), named(takes)?)))
         .collect::<Result<_>>()?;
     Ok(json!({
-        "items": named(boss_rewards::items().collect())?,
+        "items": named(&|_| true)?,
         "givers": givers,
         "ninth": names.location(boss_rewards::NINTH.hash())?,
         "pocket": names.location(Check::LinksPocket.hash())?,

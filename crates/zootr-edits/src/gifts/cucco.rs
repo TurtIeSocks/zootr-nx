@@ -24,7 +24,7 @@ use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows;
 use crate::holders::gifts::givers::cucco::*;
-use crate::known::actor;
+use crate::known::{ItemName, actor};
 use crate::made::Items;
 
 /// The milk on the crate, in the field's child static file.
@@ -35,9 +35,9 @@ pub(super) const PROP: Prop = Prop {
 };
 
 /// What the check holds, if the seed deals it something other than its milk.
-fn dealt(drops: &HashMap<u64, Drop>) -> Option<&str> {
+fn dealt(drops: &HashMap<u64, Drop>) -> Option<&ItemName> {
     let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
-    Some(item_at(drops, gift.hash(), gift.item)).filter(|&i| i != MILK.get())
+    Some(item_at(drops, gift.hash(), gift.item)).filter(|&i| i != MILK)
 }
 
 /// Have the crate show what the seed deals the check. Returns the fields
@@ -102,10 +102,10 @@ mod tests {
 
     /// The flow as a seed writes it with the check holding `item`, if it
     /// writes it at all.
-    fn dealt(romfs: &ounce_romfs::Romfs, item: &str) -> Option<Flowchart> {
+    fn dealt(romfs: &ounce_romfs::Romfs, item: &ItemName) -> Option<Flowchart> {
         let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
         let flows = crate::events::Flows::shared(romfs).unwrap();
-        let drops = HashMap::from([(gift.hash(), crate::checks::Drop::from(item.to_owned()))]);
+        let drops = HashMap::from([(gift.hash(), crate::checks::Drop::from(item))]);
         let mut rewrites = flows::Rewrites::default();
         give_all(
             romfs,
@@ -193,18 +193,12 @@ mod tests {
     #[test]
     fn a_vanilla_check_leaves_the_milk_standing() {
         let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
-        let milk = HashMap::from([(
-            gift.hash(),
-            crate::checks::Drop::from(MILK.get().to_owned()),
-        )]);
+        let milk = HashMap::from([(gift.hash(), crate::checks::Drop::from(MILK))]);
         for drops in [HashMap::new(), milk] {
             assert_eq!(super::dealt(&drops), None);
             assert_eq!(gone(&drops), None);
         }
-        let heart = HashMap::from([(
-            gift.hash(),
-            crate::checks::Drop::from(HEART.get().to_owned()),
-        )]);
+        let heart = HashMap::from([(gift.hash(), crate::checks::Drop::from(HEART))]);
         assert_eq!(gone(&heart), Some((PROP.hash, CLEARED.get().to_owned())));
     }
 

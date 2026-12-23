@@ -55,6 +55,11 @@ const SALT: u64 = 0x1ce7_7a95_f001_0001;
 /// The pouch categories that are junk: rupees, ammo and recovery.
 const JUNK: [&str; 3] = ["rupee", "ammo", "recovery"];
 
+/// [`POOLED`] as the item the pool holds.
+pub fn pooled() -> ItemName {
+    ItemName::of(POOLED)
+}
+
 /// Whether `item` is a trap, disguised or not.
 pub fn is_trap(item: &str) -> bool {
     item.starts_with(POOLED)
@@ -85,12 +90,12 @@ pub fn shows<'a>(foreign: &'a [Foreign], item: &str) -> Option<&'a str> {
 /// trap.
 pub fn junk<'a>(
     romfs: &Romfs,
-    items: impl Iterator<Item = &'a str>,
+    items: impl Iterator<Item = &'a ItemName>,
     needed: &BTreeSet<&str>,
-) -> Result<BTreeSet<&'a str>> {
+) -> Result<BTreeSet<&'a ItemName>> {
     let mut out = BTreeSet::new();
     for item in items.collect::<BTreeSet<_>>() {
-        if needed.contains(item) || item.starts_with(MADE) {
+        if needed.contains(item.get()) || item.starts_with(MADE) {
             continue;
         }
         if is_junk(romfs, item)? {
@@ -123,7 +128,7 @@ fn is_junk(romfs: &Romfs, item: &str) -> Result<bool> {
 /// `needed` is what logic names, never junk.
 pub fn swap(
     romfs: &Romfs,
-    items: &mut [&str],
+    items: &mut [ItemName],
     needed: &BTreeSet<&str>,
     how: IceTraps,
     seed: u64,
@@ -131,13 +136,13 @@ pub fn swap(
     if how == IceTraps::Off {
         return Ok(());
     }
-    let junk = junk(romfs, items.iter().copied(), needed)?;
+    let junk = junk(romfs, items.iter(), needed)?;
     let mut at: Vec<usize> = (0..items.len())
-        .filter(|&i| junk.contains(items[i]))
+        .filter(|&i| junk.contains(&items[i]))
         .collect();
     Rng::new(seed ^ SALT).shuffle(&mut at);
     for &i in at.iter().take(how.of(at.len())) {
-        items[i] = POOLED;
+        items[i] = pooled();
     }
     Ok(())
 }
@@ -147,12 +152,15 @@ pub fn swap(
 /// whose size matches its contents (`chest_size`).
 pub fn wanted<'a>(
     romfs: &Romfs,
-    items: impl Iterator<Item = &'a str>,
+    items: impl Iterator<Item = &'a ItemName>,
     needed: Option<&BTreeSet<&str>>,
-) -> Result<BTreeSet<&'a str>> {
-    let items: BTreeSet<&str> = items.collect();
+) -> Result<BTreeSet<&'a ItemName>> {
+    let items: BTreeSet<&ItemName> = items.collect();
     Ok(match needed {
-        Some(needed) => items.into_iter().filter(|i| needed.contains(i)).collect(),
+        Some(needed) => items
+            .into_iter()
+            .filter(|i| needed.contains(i.get()))
+            .collect(),
         // Junk only matters with no logic to say what's needed.
         None => {
             let junk = junk(romfs, items.iter().copied(), &BTreeSet::new())?;
@@ -166,38 +174,39 @@ pub fn wanted<'a>(
 /// seed places. Each disguise is one copy, named `how`, returned to write.
 pub fn disguise(
     romfs: &Romfs,
-    items: &mut [&mut &str],
+    items: &mut [&mut ItemName],
     needed: Option<&BTreeSet<&str>>,
     how: IceTrapNames,
     seed: u64,
 ) -> Result<Vec<Foreign>> {
-    let traps: Vec<usize> = (0..items.len()).filter(|&i| *items[i] == POOLED).collect();
+    let traps: Vec<usize> = (0..items.len()).filter(|&i| *items[i] == *POOLED).collect();
     if traps.is_empty() {
         return Ok(vec![]);
     }
-    let placed = items.iter().map(|i| **i);
+    let placed = items.iter().map(|i| &**i);
     // A trap never passes for an item the seed makes, like a key ring.
-    let shown: Vec<&str> = (wanted(romfs, placed, needed)?.into_iter())
+    let shown: Vec<ItemName> = (wanted(romfs, placed, needed)?.into_iter())
         .filter(|i| !i.starts_with(MADE))
+        .copied()
         .collect();
     ensure!(!shown.is_empty(), "no item for a trap to pass for");
     let mut rng = Rng::new(seed ^ SALT ^ 1);
     // The names roll on their own, so the disguises stay as they were.
     let mut names = Rng::new(seed ^ SALT ^ 2);
-    let mut actors: BTreeMap<&str, &'static str> = BTreeMap::new();
+    let mut actors: BTreeMap<ItemName, ItemName> = BTreeMap::new();
     let mut copies = vec![];
     for i in traps {
         let shows = *rng.pick(&shown);
         let next = actors.len();
-        let actor = match actors.get(shows) {
+        let actor = match actors.get(&shows) {
             Some(actor) => *actor,
             None => {
-                let actor = DISGUISED.get(next).context("too many disguises")?.as_str();
-                let label = crate::names::name_label(romfs, shows)?
+                let actor = DISGUISED.get(next).context("too many disguises")?;
+                let label = crate::names::name_label(romfs, &shows)?
                     .with_context(|| format!("{shows} has no name"))?;
                 copies.push(Foreign {
                     actor: actor.to_owned(),
-                    shows: shows.to_owned(),
+                    shows: shows.to_string(),
                     model: None,
                     owner: Owner::Trap {
                         label,
@@ -207,7 +216,7 @@ pub fn disguise(
                         },
                     },
                 });
-                *actors.entry(shows).or_insert(actor)
+                *actors.entry(shows).or_insert(ItemName::of(actor))
             }
         };
         *items[i] = actor;
@@ -219,12 +228,12 @@ pub fn disguise(
 /// sends, so its sensor and the hook's freeze are in whether or not any of
 /// its own checks hold one.
 pub fn received(romfs: &Romfs) -> Result<Foreign> {
-    let shows = RECEIVED_SHOWS.get();
+    let shows = RECEIVED_SHOWS;
     let label =
         crate::names::name_label(romfs, shows)?.with_context(|| format!("{shows} has no name"))?;
     Ok(Foreign {
         actor: POOLED.to_owned(),
-        shows: shows.to_owned(),
+        shows: shows.to_string(),
         model: None,
         owner: Owner::Trap {
             label,
@@ -242,11 +251,11 @@ mod tests {
     #[test]
     fn wanted_keeps_an_item_the_seed_makes_and_logic_needs() {
         let Some(romfs) = dev_dump() else { return };
-        let meter = crate::magic::meter::NAME;
-        let items = [meter, item::HOOKSHOT.get(), item::T_BOX_RUPEE_RED.get()];
-        let needed = BTreeSet::from([meter, item::HOOKSHOT.get()]);
+        let kept = [crate::magic::meter::METER, item::HOOKSHOT];
+        let items = [kept[0], kept[1], item::T_BOX_RUPEE_RED];
+        let needed = kept.map(|i| i.get()).into();
         let wanted = wanted(&romfs, items.into_iter(), Some(&needed)).unwrap();
-        assert_eq!(wanted, needed);
+        assert_eq!(wanted, kept.into());
     }
 
     #[test]
@@ -265,16 +274,16 @@ mod tests {
     }
 
     /// Ten Red Rupees, a Recovery Heart and the Hookshot, swapped.
-    fn swapped(how: IceTraps, needed: &BTreeSet<&str>, seed: u64) -> Option<Vec<&'static str>> {
+    fn swapped(how: IceTraps, needed: &BTreeSet<&str>, seed: u64) -> Option<Vec<ItemName>> {
         let romfs = dev_dump()?;
-        let mut items = vec![item::T_BOX_RUPEE_RED.get(); 10];
-        items.extend([item::OBJ_HEART.get(), item::HOOKSHOT.get()]);
+        let mut items = vec![*item::T_BOX_RUPEE_RED; 10];
+        items.extend([*item::OBJ_HEART, *item::HOOKSHOT]);
         swap(&romfs, &mut items, needed, how, seed).unwrap();
         Some(items)
     }
 
-    fn traps(items: &[&str]) -> usize {
-        items.iter().filter(|i| **i == POOLED).count()
+    fn traps(items: &[ItemName]) -> usize {
+        items.iter().filter(|i| **i == *POOLED).count()
     }
 
     #[test]
@@ -288,11 +297,11 @@ mod tests {
         assert_eq!(traps(&some), 2);
         let mayhem = swapped(IceTraps::Mayhem, &none, 7).unwrap();
         assert_eq!(traps(&mayhem), 11);
-        assert_eq!(mayhem.last(), Some(&item::HOOKSHOT.get()));
+        assert_eq!(mayhem.last(), Some(item::HOOKSHOT));
         let heart = BTreeSet::from([item::OBJ_HEART.get()]);
         let kept = swapped(IceTraps::Mayhem, &heart, 7).unwrap();
         assert_eq!(traps(&kept), 10);
-        assert!(kept.contains(&item::OBJ_HEART.get()));
+        assert!(kept.contains(item::OBJ_HEART));
     }
 
     #[test]
@@ -309,7 +318,7 @@ mod tests {
     #[test]
     fn traps_pass_for_items_logic_needs_one_copy_each() {
         let Some(romfs) = dev_dump() else { return };
-        let dealt_items = [POOLED, item::HOOKSHOT.get(), POOLED, item::BOOMERANG.get()];
+        let dealt_items = [pooled(), *item::HOOKSHOT, pooled(), *item::BOOMERANG];
         let dealt = |needed: &BTreeSet<&str>, seed| {
             let mut items = dealt_items;
             let mut each: Vec<_> = items.iter_mut().collect();
@@ -320,16 +329,16 @@ mod tests {
         let hookshot = BTreeSet::from([item::HOOKSHOT.get()]);
         let (placed, copies) = dealt(&hookshot, 7);
         assert_eq!(placed[0], placed[2], "one disguise, one copy");
-        assert!(is_trap(placed[0]) && placed[0] != POOLED);
+        assert!(is_trap(&placed[0]) && placed[0] != pooled());
         let [copy] = &copies[..] else {
             panic!("{copies:?}")
         };
         assert_eq!(
             (copy.actor.as_str(), copy.shows.as_str()),
-            (placed[0], item::HOOKSHOT.get())
+            (placed[0].get(), item::HOOKSHOT.get())
         );
-        assert_eq!(shows(&copies, placed[0]), Some(item::HOOKSHOT.get()));
-        assert_eq!(shows(&copies, placed[1]), None);
+        assert_eq!(shows(&copies, &placed[0]), Some(item::HOOKSHOT.get()));
+        assert_eq!(shows(&copies, &placed[1]), None);
         assert!(matches!(&copy.owner, Owner::Trap { label, .. } if label.ends_with("_Name")));
         let both = BTreeSet::from([item::HOOKSHOT.get(), item::BOOMERANG.get()]);
         assert_eq!(dealt(&both, 7).0, dealt(&both, 7).0, "the seed picks");

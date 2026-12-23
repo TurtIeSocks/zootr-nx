@@ -9,7 +9,7 @@ use super::{Fixed, Placement, Pool, Started, pooled, unique_chests};
 use crate::checks::{Filler, ItemCheck};
 use crate::filler;
 use crate::keys::KeyModes;
-use crate::known::item;
+use crate::known::{ItemName, item};
 use crate::narrowing::{Let, allowed, shuffleable, stays_vanilla};
 use crate::progressive::Lines;
 use crate::settings::{Fillers, MapsCompasses, NewGame, Setting};
@@ -32,10 +32,10 @@ pub(super) struct Dealer<'a, 'n> {
 impl<'a> Dealer<'a, '_> {
     /// `item` at the level the pool holds it: its line's first with
     /// progressive items on.
-    pub(super) fn level(&self, item: &'a str) -> &'a str {
+    pub(super) fn level(&self, item: &ItemName) -> ItemName {
         match self.new_game.on.has(Setting::ProgressiveItems) {
-            true => self.lines.first(item),
-            false => item,
+            true => *self.lines.first(item),
+            false => *item,
         }
     }
 
@@ -44,34 +44,31 @@ impl<'a> Dealer<'a, '_> {
     /// map isn't a key, so it takes the started items' filler
     /// ([`starting::FILLER`]) rather than the key chest's stand-in, which
     /// only exists to hold a slot for a dealt key copy ([`keys::swap_in`]).
-    pub(super) fn pooled(&self, c: &'a ItemCheck) -> &'a str {
+    pub(super) fn pooled(&self, c: &ItemCheck) -> ItemName {
         match self.open.maps {
-            MapsCompasses::Start if map_copies::pooled(c).is_some() => starting::FILLER,
+            MapsCompasses::Start if map_copies::pooled(c).is_some() => *starting::FILLER,
             _ => self.packed(pooled(c)),
         }
     }
 
     /// `item` as the pool holds it at the seed's Pack Sizes.
-    pub(super) fn packed(&self, item: &'a str) -> &'a str {
-        packs::given(self.new_game.packs.sizes, item).map_or(item, |pack| pack.get())
+    pub(super) fn packed(&self, item: &ItemName) -> ItemName {
+        *packs::given(self.new_game.packs.sizes, item).unwrap_or(item)
     }
 
     /// `c`'s own item as it's dealt. Gifts come in a fixed order, Saria's
     /// first, so they keep their own item rather than a line's first level
     /// they couldn't swap.
-    pub(super) fn own(&self, c: &'a ItemCheck) -> &'a str {
+    pub(super) fn own(&self, c: &ItemCheck) -> ItemName {
         match gifts::is_gift(c) {
-            true => pooled(c),
+            true => *pooled(c),
             false => self.level(pooled(c)),
         }
     }
 
     /// The checks kept holding their own item, the free checks, and the
     /// pool to deal them: one item per free check, less what `placed` took.
-    pub(super) fn pool(
-        &self,
-        placed: &[Placement<'a>],
-    ) -> Result<(Checks<'a>, Checks<'a>, Pool<'a>)> {
+    pub(super) fn pool(&self, placed: &[Placement<'a>]) -> Result<(Checks<'a>, Checks<'a>, Pool)> {
         let (new_game, open) = (self.new_game, self.open);
         let occupied: HashSet<_> = placed.iter().map(|p| p.check.hash).collect();
         // With chests kept, a gift that may not hold its own item keeps it
@@ -80,8 +77,8 @@ impl<'a> Dealer<'a, '_> {
         // Zelda's ocarinas) follow NPC Gifts, so with every kind off nothing
         // moves (#531). Bonooru's song is kept ahead of every pick: the game
         // grants it nowhere else, and every check behind Pierre reads it.
-        let keeps = |c: &'a ItemCheck| {
-            let held = allowed(c, self.level(pooled(c)));
+        let keeps = |c: &ItemCheck| {
+            let held = allowed(c, &self.level(pooled(c)));
             let chest_kept = new_game.keep_chests && (!gifts::is_gift(c) || !held);
             let own = match gifts::of(c) {
                 _ if gifts::is_prize(c) => new_game.keep_chests,
@@ -96,10 +93,10 @@ impl<'a> Dealer<'a, '_> {
             (unique_chests(self.checks, open)?.into_iter()).partition(|c| keeps(c));
         // Levelled before anything is taken: a pinned item is its line's
         // first level, and the pool's own may be a later one.
-        let level = |c: &'a ItemCheck| self.level(self.pooled(c));
+        let level = |c: &ItemCheck| self.level(&self.pooled(c));
         let mut pool = Pool::of(&chests, level);
         for p in placed.iter().filter(|p| shuffleable(p.check, open)) {
-            pool.take(self.level(p.item), level(p.check));
+            pool.take(&self.level(&p.item), &level(p.check));
         }
         let free: Vec<_> = chests
             .into_iter()
@@ -112,11 +109,11 @@ impl<'a> Dealer<'a, '_> {
     }
 
     /// What Link owns from the start.
-    pub(super) fn owned(&self) -> Vec<&'static str> {
+    pub(super) fn owned(&self) -> Vec<ItemName> {
         let mut owned = self.new_game.start.owned();
         if self.new_game.on.has(Setting::MetZelda) {
             // Met Zelda leaves nothing for the cucco to wake.
-            owned.push(item::ALARM_CUCCO.get());
+            owned.push(*item::ALARM_CUCCO);
         }
         owned
     }
@@ -126,12 +123,12 @@ impl<'a> Dealer<'a, '_> {
     /// already `placed`, and what Link starts with less those. An added
     /// item Link owns or a check holds never joins the pool, so it takes
     /// no junk rupee's slot.
-    pub(super) fn added(&self, placed: &[Placement<'a>]) -> (Vec<&'a str>, Vec<&'static str>) {
-        let mut added: Vec<_> = (pool::added(self.new_game).into_iter())
+    pub(super) fn added(&self, placed: &[Placement<'a>]) -> (Vec<ItemName>, Vec<ItemName>) {
+        let mut added: Vec<_> = (pool::added(self.new_game).iter())
             .map(|i| self.level(i))
             .collect();
         for p in placed {
-            if let Some(at) = added.iter().position(|&a| a == self.level(p.item)) {
+            if let Some(at) = added.iter().position(|a| *a == self.level(&p.item)) {
                 added.remove(at);
             }
         }
@@ -146,10 +143,10 @@ impl<'a> Dealer<'a, '_> {
     pub(super) fn finish(
         &self,
         kept: Checks<'a>,
-        pool: Pool<'a>,
-        owned: Vec<&'static str>,
+        pool: Pool,
+        owned: Vec<ItemName>,
         placed: &mut Vec<Placement<'a>>,
-    ) -> Result<(Started<'a>, Vec<&'a str>)> {
+    ) -> Result<(Started, Vec<ItemName>)> {
         let new_game = self.new_game;
         // One swap over both, so a starting item leaves one spot either way.
         let mut all = Pool::of(&kept, |c| self.own(c));
@@ -162,12 +159,8 @@ impl<'a> Dealer<'a, '_> {
         if new_game.on.has(Setting::KingZoraMoved) {
             // Nothing reads the letter once King Zora has moved, so it's dealt
             // as the bottle it comes in, as Ship does.
-            for i in all
-                .items
-                .iter_mut()
-                .filter(|i| **i == item::BOTTLE_LETTER.get())
-            {
-                *i = item::BOTTLE.get();
+            for i in all.items.iter_mut().filter(|i| *i == item::BOTTLE_LETTER) {
+                *i = *item::BOTTLE;
             }
         }
         let mut items = all.items.split_off(kept.len());
@@ -184,7 +177,7 @@ impl<'a> Dealer<'a, '_> {
             roll: (!new_game.vanilla).then_some(new_game.seed),
         };
         let cow = |i: usize| cows.contains(&from[i]);
-        bottles.apply(&mut items, cow, placed.iter().map(|p| p.item))?;
+        bottles.apply(&mut items, cow, placed.iter().map(|p| &p.item))?;
         let fixed: Vec<_> = placed.iter().map(|p| p.item).collect();
         let before = items.clone();
         keys::deal_copies(&mut items, &KeyModes::of(new_game), &fixed)?;
@@ -206,7 +199,7 @@ impl<'a> Dealer<'a, '_> {
 
     /// The picks for the `kept` checks whose own item left them: a key the
     /// seed deals, or one Link starts with. The others keep theirs.
-    fn fill_kept(&self, kept: &[&ItemCheck], items: &mut [&'a str]) {
+    fn fill_kept(&self, kept: &[&ItemCheck], items: &mut [ItemName]) {
         if !self.fills() {
             return;
         }
@@ -242,7 +235,7 @@ mod tests {
             holder: cows::HOLDER.into(),
             ..chest(n, cows::VANILLA)
         }));
-        checks.extend((13..20).map(|n| chest(n, "Item_A")));
+        checks.extend((13..20).map(|n| chest(n, &ItemName::of("Item_A"))));
         checks
     }
 
@@ -264,13 +257,8 @@ mod tests {
             ..game(false, start)
         };
         let slots = |d: &Deal| d.items.iter().filter(|i| bottles::is_bottle(i)).count();
-        let letters = |d: &Deal| {
-            d.items
-                .iter()
-                .filter(|&&i| i == item::BOTTLE_LETTER.get())
-                .count()
-        };
-        let rupees = |d: &Deal| d.items.iter().filter(|&&i| i == bottles::COW.get()).count();
+        let letters = |d: &Deal| d.items.iter().filter(|i| *i == item::BOTTLE_LETTER).count();
+        let rupees = |d: &Deal| d.items.iter().filter(|i| *i == bottles::COW).count();
         for n in 0..=5 {
             let start = &STARTING_BOTTLES[..n];
             let dealt = deal(&checks, &none, &moved(start)).unwrap();
@@ -308,9 +296,12 @@ mod tests {
     #[test]
     fn king_zora_moved_deals_the_letter_as_a_bottle() {
         needs_names!();
-        let checks = [chest(1, item::BOTTLE_LETTER), chest(2, "Item_A")];
+        let checks = [
+            chest(1, item::BOTTLE_LETTER),
+            chest(2, &ItemName::of("Item_A")),
+        ];
         let none = Fixed::new();
-        let count = |d: &Deal, i: &str| d.items.iter().filter(|&&x| x == i).count();
+        let count = |d: &Deal, i: &ItemName| d.items.iter().filter(|x| *x == i).count();
         let dealt = deal(&checks, &none, &game(false, &[])).unwrap();
         assert_eq!(count(&dealt, item::BOTTLE_LETTER), 1);
         let moved = NewGame {
@@ -319,7 +310,7 @@ mod tests {
         };
         let dealt = deal(&checks, &none, &moved).unwrap();
         assert_eq!(count(&dealt, item::BOTTLE_LETTER), 0);
-        let normal = |i: &str| bottles::CONTENTS.iter().any(|c| c.get() == i);
+        let normal = |i: &ItemName| bottles::CONTENTS.contains(&i);
         assert_eq!(dealt.items.iter().filter(|i| normal(i)).count(), 1);
     }
 }

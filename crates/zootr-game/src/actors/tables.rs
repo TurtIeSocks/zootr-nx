@@ -8,7 +8,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use super::{
     ACTOR_INFO, ANIMATIONS, BUYING, GAME_ACTOR_INFO, HEAPS, MODEL_FIELDS, POUCH_ACTOR_INFO,
 };
-use crate::known::{Name, field};
+use crate::known::{ItemName, Name, field};
 use crate::rsdb;
 
 /// The deal of an item the game stores and counts no other way.
@@ -122,7 +122,7 @@ fn take_model(row: &mut BymlMap, theirs: &BymlMap, fields: &[impl AsRef<str>]) {
 /// pack names the actor it wears (`Game/OcarinaParam`'s `HolderActorName`),
 /// which the game only makes once it makes the item. Naming the item is what
 /// makes a stand-in's take make both.
-fn name_worn(pouch: &mut BymlMap, item: &str) {
+fn name_worn(pouch: &mut BymlMap, item: &ItemName) {
     if WORN.iter().any(|key| pouch.get(key.get()).is_some()) {
         return;
     }
@@ -156,7 +156,7 @@ impl Tables {
         &mut self,
         name: &str,
         template: &str,
-        item: &str,
+        item: &ItemName,
         price: Option<i32>,
     ) -> Result<()> {
         let mut actor = row(&self.actor, template)?;
@@ -290,7 +290,7 @@ impl Tables {
 
     /// The pouch rows of `names` take the deal of an item the game stores
     /// and counts no other way. Every one of them needs a row.
-    pub fn plain_deal(&mut self, names: &[String]) -> Result<()> {
+    pub fn plain_deal(&mut self, names: &[ItemName]) -> Result<()> {
         let changed = self.edit_pouch(|row| {
             let hit = row
                 .text(rsdb::ROW_ID)
@@ -398,7 +398,7 @@ mod tests {
     }
 
     /// A pickup stand-in for `item`, and its pouch row.
-    fn pickup(tables: &mut Tables, item: &str) -> BymlMap {
+    fn pickup(tables: &mut Tables, item: &ItemName) -> BymlMap {
         let template = item::OBJ_SHIELD_DEKU.get();
         tables.add("Fake_Rando_1", template, item, None).unwrap();
         row(&tables.pouch, "Fake_Rando_1").unwrap()
@@ -414,7 +414,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let master = item::WEAPON_SWORD_MASTER.get();
+        let master = item::WEAPON_SWORD_MASTER;
         let own = ounce_romfs::actor_ref(master);
         let mut tables = Tables::load(&romfs).unwrap();
         // Vanilla never hands the Master Sword out as a pickup, so its own
@@ -433,7 +433,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let ocarina = item::OCARINA_TIME.get();
+        let ocarina = item::OCARINA_TIME;
         let own = ounce_romfs::actor_ref(ocarina);
         let mut tables = Tables::load(&romfs).unwrap();
         // Saria and the pedestal hand the ocarinas over and no holder ever
@@ -453,7 +453,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let shield = item::WEAPON_SHIELD_DEKU.get();
+        let shield = item::WEAPON_SHIELD_DEKU;
         let mut tables = Tables::load(&romfs).unwrap();
         let item = row(&tables.pouch, shield).unwrap();
         let stand_in = pickup(&mut tables, shield);

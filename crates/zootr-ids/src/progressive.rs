@@ -149,8 +149,8 @@ impl Line {
     }
 
     /// Its highest level's drop, which every seed's line keeps.
-    pub fn top(&self) -> &'static str {
-        self.levels[self.levels.len() - 1].0.get()
+    pub fn top(&self) -> &'static ItemName {
+        self.levels[self.levels.len() - 1].0
     }
 }
 
@@ -300,10 +300,10 @@ impl Lines {
 
     /// Whether a new game holds `actor`: the Kokiri Wallet, the Power
     /// Bracelet (lifting) or the Bronze Scale (swimming), unshuffled.
-    pub fn held_from_start(self, actor: &str) -> bool {
-        (actor == ours::KOKIRI_WALLET.get() && !self.kokiri_wallet)
-            || (actor == ours::POWER_BRACELET.get() && !self.power_bracelet)
-            || (actor == ours::BRONZE_SCALE.get() && !self.bronze_scale)
+    pub fn held_from_start(self, actor: &ItemName) -> bool {
+        (actor == ours::KOKIRI_WALLET && !self.kokiri_wallet)
+            || (actor == ours::POWER_BRACELET && !self.power_bracelet)
+            || (actor == ours::BRONZE_SCALE && !self.bronze_scale)
     }
 
     /// `line` as this seed has it, or none.
@@ -319,25 +319,25 @@ impl Lines {
 
     /// `actor`'s line as this seed has it, each level's drop then its pouch
     /// name, lowest first.
-    pub fn line(self, actor: &str) -> Option<&'static [Level]> {
+    pub fn line(self, actor: &ItemName) -> Option<&'static [Level]> {
         self.all()
             .find(|l| l.iter().any(|&(drop, _)| drop == actor))
     }
 
     /// The first level of `actor`'s line, or `actor` outside every line.
-    pub fn first(self, actor: &str) -> &str {
-        self.line(actor).map_or(actor, |l| l[0].0.get())
+    pub fn first(self, actor: &ItemName) -> &ItemName {
+        self.line(actor).map_or(actor, |l| l[0].0)
     }
 
     /// Whether `actor` is a level of some line.
-    pub fn in_line(self, actor: &str) -> bool {
+    pub fn in_line(self, actor: &ItemName) -> bool {
         self.line(actor).is_some()
     }
 
     /// `actor`'s line as [`line`](Self::line) gives it, if progressive
     /// items climb it. A line left with one level (Double Magic without the Magic
     /// Meter) isn't climbed: its holder always gives that level.
-    pub fn climbs(self, actor: &str) -> Option<&'static [Level]> {
+    pub fn climbs(self, actor: &ItemName) -> Option<&'static [Level]> {
         let line = self.progressive.then(|| self.line(actor)).flatten()?;
         (line.len() > 1).then_some(line)
     }
@@ -345,14 +345,14 @@ impl Lines {
     /// The label `actor` is named by when progressive items climb its line
     /// (`Progressive Strength Upgrade`): its holder gives whichever level
     /// Link lacks, so the level's own name may be one he already owns.
-    pub fn label(self, actor: &str) -> Option<&'static str> {
+    pub fn label(self, actor: &ItemName) -> Option<&'static str> {
         self.climbs(actor)?;
         named(actor).map(|l| l.label)
     }
 
     /// Whether this seed has `actor`: a level its lines keep, or an item
     /// outside every line.
-    pub fn has(self, actor: &str) -> bool {
+    pub fn has(self, actor: &ItemName) -> bool {
         self.in_line(actor) || line(actor).is_none()
     }
 }
@@ -363,7 +363,7 @@ const fn same(actor: &ItemName) -> (&ItemName, &ItemName) {
 
 /// The line `actor` is a level's drop of, each level's drop then its pouch
 /// name, lowest first. [`named`] takes a pouch name too.
-pub fn line(actor: &str) -> Option<&'static [Level]> {
+pub fn line(actor: &ItemName) -> Option<&'static [Level]> {
     LINES
         .into_iter()
         .find(|l| l.iter().any(|&(drop, _)| drop == actor))
@@ -371,13 +371,13 @@ pub fn line(actor: &str) -> Option<&'static [Level]> {
 
 /// The first level of `actor`'s line, or `actor` outside every line.
 #[cfg(any(test, feature = "fixture"))]
-pub fn first(actor: &str) -> &str {
-    line(actor).map_or(actor, |l| l[0].0.get())
+pub fn first(actor: &ItemName) -> &ItemName {
+    line(actor).map_or(actor, |l| l[0].0)
 }
 
 /// Every name of `actor`'s line, each level's drop then its pouch name,
 /// lowest first: none outside every line.
-pub fn levels(actor: &str) -> Vec<&'static str> {
+pub fn levels(actor: &ItemName) -> Vec<&'static str> {
     let levels = line(actor).into_iter().flatten();
     levels
         .flat_map(|&(drop, pouch)| [drop.get(), pouch.get()])
@@ -386,7 +386,7 @@ pub fn levels(actor: &str) -> Vec<&'static str> {
 
 /// Whether `actor` is a level of some line.
 #[cfg(any(test, feature = "fixture"))]
-pub fn in_line(actor: &str) -> bool {
+pub fn in_line(actor: &ItemName) -> bool {
     line(actor).is_some()
 }
 
@@ -399,26 +399,26 @@ mod tests {
     fn a_climbed_level_is_named_by_its_line() {
         needs_names!();
         let strength = Some("Progressive Strength Upgrade");
-        let bracelet = crate::known::ours::POWER_BRACELET;
+        let bracelet = ours::POWER_BRACELET;
         let lines = Lines {
             power_bracelet: true,
             ..Lines::climbing()
         };
         assert_eq!(lines.label(bracelet), strength);
-        assert_eq!(lines.label(item::GAUNTLET_SILVER.get()), strength);
+        assert_eq!(lines.label(item::GAUNTLET_SILVER), strength);
         // Without progressive items each level is its own item.
         let apart = Lines {
             progressive: false,
             ..lines
         };
         assert_eq!(apart.label(bracelet), None);
-        assert_eq!(lines.label(item::HAMMER.get()), None, "no line");
+        assert_eq!(lines.label(item::HAMMER), None, "no line");
     }
 
     #[test]
     fn a_line_left_with_one_level_is_not_climbed() {
         needs_names!();
-        let double = item::FAIRY_BLESS_MP_DOUBLE.get();
+        let double = item::FAIRY_BLESS_MP_DOUBLE;
         // With magic from the first magic item, the Magic Meter is no level,
         // so Double Magic stands alone and always gives itself.
         let unshuffled = Lines {
@@ -436,7 +436,7 @@ mod tests {
     #[test]
     fn progressive_items_keep_the_magic_line_full_even_with_magic_from_the_first_item() {
         needs_names!();
-        let double = item::FAIRY_BLESS_MP_DOUBLE.get();
+        let double = item::FAIRY_BLESS_MP_DOUBLE;
         let game = NewGame {
             on: Words::of([Setting::ProgressiveItems]),
             ..Default::default()
@@ -497,7 +497,7 @@ mod tests {
     #[test]
     fn the_scale_line_starts_at_the_bronze_scale_only_with_swimming_shuffled() {
         needs_names!();
-        let (bronze, silver) = (crate::known::ours::BRONZE_SCALE, item::SCALE_SILVER.get());
+        let (bronze, silver) = (crate::known::ours::name::BRONZE_SCALE, item::SCALE_SILVER);
         let off = Lines::default();
         assert_eq!(off.first(silver), silver);
         assert!(off.held_from_start(bronze));
@@ -519,8 +519,9 @@ mod tests {
                 assert!(in_line(drop));
             }
         }
-        assert_eq!(first("Item_A"), "Item_A");
-        assert!(!in_line("Item_A"));
+        let other = ItemName::of("Item_A");
+        assert_eq!(first(&other), &other);
+        assert!(!in_line(&other));
     }
 
     #[test]

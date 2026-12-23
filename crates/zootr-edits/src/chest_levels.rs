@@ -20,7 +20,7 @@ use crate::copies::Sets;
 use crate::events::Flows;
 use crate::flows::{self, Model, Rewrites};
 use crate::gifts::levels;
-use crate::known::{EntryName, FlowName, entry, field, scene};
+use crate::known::{EntryName, FlowName, ItemName, entry, field, scene};
 use crate::progressive::Lines;
 use crate::rsdb::{self, Events, Runs};
 
@@ -29,7 +29,7 @@ const FLOWS: [&FlowName; 2] = [scene::SY_TREASUREBOX, scene::SY_TREASUREBOX_SMAL
 
 /// The event, and the entry it runs, standing in for `base` to give `item`
 /// by level.
-fn event(base: &str, item: &str) -> String {
+fn event(base: &str, item: &ItemName) -> String {
     format!("{base}_Zootr_{item}")
 }
 
@@ -74,7 +74,7 @@ enum Gives {
 /// The items a seed's chests give through a copy, and the chest events
 /// each gets a copy of.
 pub struct Levels {
-    items: BTreeMap<String, Gives>,
+    items: BTreeMap<ItemName, Gives>,
     bases: Vec<Base>,
     lines: Lines,
 }
@@ -87,7 +87,7 @@ impl Levels {
         romfs: &Romfs,
         drops: &HashMap<u64, Drop>,
         progressive: Lines,
-        credits: Vec<(String, Sets)>,
+        credits: Vec<(ItemName, Sets)>,
         twins: &Twins,
     ) -> Result<Self> {
         // An add stays the hook's alone: it credits the copy from any holder,
@@ -95,7 +95,7 @@ impl Levels {
         let set = credits
             .into_iter()
             .filter(|(_, s)| !matches!(s, Sets::Add(..)));
-        let mut credits: HashMap<String, Sets> = set.collect();
+        let mut credits: HashMap<ItemName, Sets> = set.collect();
         let mut items = BTreeMap::new();
         for item in drops.values().map(|d| &d.item) {
             let gives = match credits.remove(item) {
@@ -103,7 +103,7 @@ impl Levels {
                 None => progressive.climbs(item).map(|_| Gives::Level),
             };
             if let Some(g) = gives {
-                items.entry(item.clone()).or_insert(g);
+                items.entry(*item).or_insert(g);
             }
         }
         let bases = if items.is_empty() {
@@ -174,8 +174,8 @@ impl Levels {
             let Some(dynamic) = actor.as_mut_map()?.get_mut(checks::DYNAMIC) else {
                 continue;
             };
-            let held = str_field(dynamic, DROP_ACTOR).filter(|i| self.items.contains_key(*i));
-            let Some(item) = held.map(str::to_owned) else {
+            let held = str_field(dynamic, DROP_ACTOR).map(ItemName::of);
+            let Some(item) = held.filter(|i| self.items.contains_key(i)) else {
                 continue;
             };
             let kept = str_field(dynamic, field::GET_EVENT_NAME).map(str::to_owned);
@@ -232,7 +232,7 @@ fn entry(
     f: &mut Flowchart,
     models: &Models,
     base: &Base,
-    item: &str,
+    item: &ItemName,
     gives: &Gives,
     lines: Lines,
 ) -> Result<()> {
@@ -277,7 +277,7 @@ mod tests {
     use crate::settings::DungeonKeys;
 
     /// The first ring and the first boss key copy, with what each sets.
-    fn keys() -> Vec<(String, Sets)> {
+    fn keys() -> Vec<(ItemName, Sets)> {
         let all = crate::key_tints::sets(
             true.into(),
             &crate::keys::KeyModes::fixed(DungeonKeys::Rings),
@@ -294,8 +294,8 @@ mod tests {
     /// that needs none.
     fn hookshot(romfs: &Romfs) -> Levels {
         let mut drops = HashMap::from([
-            (1, Drop::from(item::HOOKSHOT.to_string())),
-            (2, Drop::from(item::OBJ_RUPEE_RED.to_string())),
+            (1, Drop::from(item::HOOKSHOT)),
+            (2, Drop::from(item::OBJ_RUPEE_RED)),
         ]);
         for (n, (key, _)) in (3..).zip(keys()) {
             drops.insert(n, Drop::from(key));
@@ -324,9 +324,7 @@ mod tests {
             &crate::keys::KeyModes::fixed(DungeonKeys::Singles),
             false,
         );
-        let drops = (1..)
-            .zip(&sets)
-            .map(|(n, (key, _))| (n, Drop::from(key.clone())));
+        let drops = (1..).zip(&sets).map(|(n, (key, _))| (n, Drop::from(key)));
         let twins = Twins::load(&romfs).unwrap();
         let drops = drops.collect();
         let levels = Levels::new(&romfs, &drops, Lines::default(), sets.clone(), &twins).unwrap();
@@ -451,8 +449,8 @@ mod tests {
             .find(|b| b.entry != **entry::SUCCESS)
             .map(|b| b.event.clone())
             .unwrap();
-        let placed = |hash: u64, gyaml: &str, item: &str, event: Option<&str>| {
-            let mut dynamic = vec![(DROP_ACTOR.get(), Byml::from(item))];
+        let placed = |hash: u64, gyaml: &str, item: &ItemName, event: Option<&str>| {
+            let mut dynamic = vec![(DROP_ACTOR.get(), Byml::from(item.get()))];
             dynamic.extend(event.map(|e| (field::GET_EVENT_NAME.get(), Byml::from(e))));
             Byml::from_iter([
                 ("Hash", Byml::from(hash)),
@@ -460,7 +458,8 @@ mod tests {
                 (crate::checks::DYNAMIC, Byml::from_iter(dynamic)),
             ])
         };
-        let chest = |gyaml: &str, item: &str, event: Option<&str>| placed(1, gyaml, item, event);
+        let chest =
+            |gyaml: &str, item: &ItemName, event: Option<&str>| placed(1, gyaml, item, event);
         let small = actor::OBJ_T_BOX_A_01;
         let mut root = Byml::from_iter([(
             "Actors",
@@ -499,12 +498,12 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let drops = HashMap::from([(1, Drop::from(item::HOOKSHOT.to_string()))]);
+        let drops = HashMap::from([(1, Drop::from(item::HOOKSHOT))]);
         let twins = Twins::load(&romfs).unwrap();
         let off = Levels::new(&romfs, &drops, Lines::default(), vec![], &twins).unwrap();
         assert!(off.items.is_empty() && off.bases.is_empty());
         assert_eq!(
-            hookshot(&romfs).items.get(item::HOOKSHOT.get()),
+            hookshot(&romfs).items.get(item::HOOKSHOT),
             Some(&Gives::Level)
         );
         let (ring, sets) = keys().swap_remove(0);
