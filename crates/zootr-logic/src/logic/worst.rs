@@ -12,6 +12,7 @@ use super::scope::Scope;
 use super::{Place, World};
 use crate::dungeon::Dungeon;
 use crate::engine::worst::{self, Form, Graph};
+use crate::lang::setting_id;
 use crate::rules::rooms::key_rules::KeyRule;
 use crate::rules::rooms::tree;
 use crate::rules::rooms::{LOCK, room_part};
@@ -40,13 +41,8 @@ struct Build<'a> {
     resolved: HashMap<String, Need>,
 }
 
-pub const SETTING: &str = "setting:";
+pub use crate::lang::SETTING;
 pub const OPEN: Setting = Setting::DungeonShortcuts;
-
-/// The setting `word` names, without the value it asks.
-fn id_of(word: &str) -> &str {
-    word.split_once('=').map_or(word, |(id, _)| id)
-}
 
 /// Whether `need` asks for an age anywhere.
 fn aged(need: &Need) -> bool {
@@ -151,7 +147,7 @@ impl Build<'_> {
         }
         // The seed settles it, not the player: `logic keys` asks both ways.
         if w.strip_prefix(SETTING)
-            .is_some_and(|s| id_of(s) == OPEN.word())
+            .is_some_and(|s| setting_id(s) == OPEN.word())
         {
             match need {
                 Need::Always => return Ok(Form::True),

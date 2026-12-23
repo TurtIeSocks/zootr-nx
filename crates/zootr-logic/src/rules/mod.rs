@@ -170,7 +170,7 @@ impl Book {
             },
             Expr::All(exprs) => exprs.iter().flat_map(|e| self.required(e)).collect(),
             Expr::Any(exprs) => (exprs.iter())
-                .filter(|e| !matches!(e, Expr::Word(w) if w.starts_with("setting:")))
+                .filter(|e| !matches!(e, Expr::Word(w) if w.starts_with(crate::lang::SETTING)))
                 .map(|e| self.required(e))
                 .reduce(|a, b| a.intersection(&b).cloned().collect())
                 .unwrap_or_default(),

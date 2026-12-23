@@ -3,6 +3,16 @@
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::files::NEVER;
+
+/// The prefix of a word that asks a setting.
+pub const SETTING: &str = "setting:";
+
+/// The setting a word asks: `bombchus` of `bombchus=free`.
+pub fn setting_id(word: &str) -> &str {
+    word.split_once('=').map_or(word, |(id, _)| id)
+}
+
 /// A parsed rule, words unresolved.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Expr {
@@ -74,7 +84,7 @@ impl Expr {
     pub fn simplified(&self) -> Option<Expr> {
         match self.fold(None) {
             Folded::True => None,
-            Folded::False => Some(Expr::Word("never".into())),
+            Folded::False => Some(Expr::Word(NEVER.into())),
             Folded::Rule(e) => Some(e),
         }
     }
@@ -88,7 +98,7 @@ impl Expr {
                 Some(_) => Folded::False,
                 None => Folded::Rule(self.clone()),
             },
-            Expr::Word(w) if w == "never" => Folded::False,
+            Expr::Word(w) if w == NEVER => Folded::False,
             Expr::Word(_) => Folded::Rule(self.clone()),
             Expr::All(parts) => {
                 let mut inner = age;
@@ -182,10 +192,15 @@ pub fn flag_named(word: &str) -> Option<u32> {
     flag_hash(word.strip_prefix("flag:")?)
 }
 
+/// The hash 8 hex digits spell, as a `#hash` flag writes them.
+pub fn flag_hex(hex: &str) -> Option<u32> {
+    (hex.len() == 8).then(|| u32::from_str_radix(hex, 16).ok())?
+}
+
 /// A flag's GameData hash, from its name or its `#hash`.
 pub fn flag_hash(flag: &str) -> Option<u32> {
     match flag.strip_prefix('#') {
-        Some(hex) => u32::from_str_radix(hex, 16).ok(),
+        Some(hex) => flag_hex(hex),
         None => Some(ounce_formats::murmur3(flag)),
     }
 }

@@ -9,9 +9,10 @@ use anyhow::Result;
 use oot_api::Ability;
 
 use super::rooms::{BEAN, RUPEE, WATER};
-use super::{Book, Ctx, Expr, Need, flag_hash, item};
+use super::{Book, Ctx, Expr, NEVER, Need, flag_hash, item};
 use crate::dungeon::Dungeon;
 use crate::known::ItemName;
+use crate::lang::SETTING;
 use crate::vocab::Item;
 use crate::world::Era;
 use ounce_romfs::Romfs;
@@ -533,7 +534,7 @@ impl Words {
                     .map(|i| open[i].clone())
                     .collect();
                 match open.is_empty() {
-                    true => Some(Expr::Word("never".into())),
+                    true => Some(Expr::Word(NEVER.into())),
                     false => group(open, false),
                 }
             }
@@ -565,7 +566,7 @@ impl Words {
         if let Some(level) = word.strip_prefix(WATER) {
             return water_word(level);
         }
-        let bare = ["item:", "event:", "flag:", "setting:"]
+        let bare = ["item:", "event:", "flag:", SETTING]
             .iter()
             .find_map(|p| word.strip_prefix(p))
             .unwrap_or(word);
