@@ -1,9 +1,9 @@
 //! `shuffle`'s options that make the seed, and the settings and extras
 //! they ask for.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use super::Asked;
 use zootr_cosmetics::{audio, colors};
@@ -148,6 +148,12 @@ fn placement(arg: &str) -> Result<(u64, String)> {
     Ok((hash.parse()?, item.to_owned()))
 }
 
+/// What the JSON `file` holds.
+fn read<T: serde::de::DeserializeOwned>(file: &Path) -> Result<T> {
+    let text = std::fs::read(file).with_context(|| format!("reading {}", file.display()))?;
+    serde_json::from_slice(&text).with_context(|| format!("reading {}", file.display()))
+}
+
 impl SeedArgs {
     pub fn settings(&self) -> Settings {
         self.new_game.settings()
@@ -158,11 +164,7 @@ impl SeedArgs {
     pub fn audio_draft(&self) -> Result<audio::Draft> {
         let mut draft = match &self.audio_set {
             None => audio::Draft::default(),
-            Some(file) => {
-                let text = std::fs::read_to_string(file)?;
-                serde_json::from_str(&text)
-                    .map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?
-            }
+            Some(file) => read(file)?,
         };
         draft.pools.extend(self.audio.iter().copied());
         draft.tracks.extend(self.track.iter().cloned());
@@ -176,11 +178,7 @@ impl SeedArgs {
     pub fn draft(&self) -> Result<colors::Draft> {
         let mut draft = match &self.colors {
             None => colors::Draft::new(),
-            Some(file) => {
-                let text = std::fs::read_to_string(file)?;
-                serde_json::from_str(&text)
-                    .map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?
-            }
+            Some(file) => read(file)?,
         };
         draft.extend(self.color.iter().cloned());
         Ok(draft)

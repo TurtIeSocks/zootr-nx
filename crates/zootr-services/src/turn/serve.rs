@@ -9,6 +9,8 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 
+use zootr_game::durable;
+
 use crate::config::Config;
 
 use super::baked::{self, Bake};
@@ -48,14 +50,11 @@ impl Shared {
         self.serve.check_memory.then(mem_available_kb).flatten()
     }
 
-    /// Written beside the state file, then renamed over it, so a kill
-    /// mid-write never leaves a half-written queue.
+    /// Written whole ([`durable::replace`]), so a kill mid-write never
+    /// leaves a half-written queue.
     fn save(&self, q: &Queue) {
         let json = serde_json::to_vec_pretty(q).expect("a queue serializes");
-        let tmp = self.serve.state.with_extension("tmp");
-        if let Err(e) =
-            std::fs::write(&tmp, json).and_then(|()| std::fs::rename(&tmp, &self.serve.state))
-        {
+        if let Err(e) = durable::replace(&self.serve.state, json) {
             eprintln!("saving the queue to {}: {e}", self.serve.state.display());
         }
     }

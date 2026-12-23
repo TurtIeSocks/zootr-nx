@@ -35,7 +35,8 @@ pub struct Put<T> {
     /// The folder it was written into (the first target's on an install,
     /// copied from there to the rest). `None` when it went nowhere.
     pub into: Option<PathBuf>,
-    pub installed: bool,
+    /// The targets it was installed on, none when it's in no target's folder.
+    pub took: Vec<Target>,
 }
 
 /// What building and placing a seed did: what the command line prints.
@@ -102,7 +103,7 @@ impl Out {
             return Ok(Put {
                 made: throwaway(write)?,
                 into: None,
-                installed: false,
+                took: Vec::new(),
             });
         }
         let mut into = None;
@@ -111,30 +112,32 @@ impl Out {
             into = Some(d.to_path_buf());
             Ok(out)
         };
-        // A target's own folder gets a real install, so a game that builds
-        // the patch in keeps one patch for every seed.
-        let owners: Vec<_> = match self {
+        let owners = self.owners(targets);
+        if !owners.is_empty() {
+            crate::turn::hold(&crate::turn::session())?;
+        }
+        let made = match self {
+            Out::Folder { dir, .. } if owners.is_empty() => each(dir)?,
+            _ => install_stamped(&owners, release, run, stamp, &mut each)?,
+        };
+        let took = (owners.into_iter())
+            .filter(|t| t.skips(release).is_none())
+            .collect();
+        Ok(Put { made, into, took })
+    }
+
+    /// The targets a write goes onto: every one, or those whose own folder
+    /// it is. That one gets a real install too, so a game that builds the
+    /// patch in keeps one patch for every seed.
+    fn owners(&self, targets: &[Target]) -> Vec<Target> {
+        match self {
+            Out::Nowhere => Vec::new(),
+            Out::Targets => targets.to_vec(),
             Out::Folder { dir, .. } => (targets.iter())
                 .filter(|t| is_mod_dir(dir, [t.mod_dir.as_path()]))
                 .cloned()
                 .collect(),
-            _ => targets.to_vec(),
-        };
-        if !owners.is_empty() {
-            crate::turn::hold(&crate::turn::session())?;
         }
-        let (made, installed) = match self {
-            Out::Folder { dir, .. } if owners.is_empty() => (each(dir)?, false),
-            _ => (
-                install_stamped(&owners, release, run, stamp, &mut each)?,
-                true,
-            ),
-        };
-        Ok(Put {
-            made,
-            into,
-            installed,
-        })
     }
 
     /// Whether a seed put this way goes in the history.
@@ -216,21 +219,12 @@ pub fn place(
         let write = |d: &Path| generate::generate(romfs, d, seed, &settings, &extras, &run);
         out.write(&config.targets, release, &run, Some(key), write)
     })?;
-    let (installed, release) = (put.installed, put.made.written.release);
+    let installed = !put.took.is_empty();
     let record = |report| History::record(settings, extras, label, report, installed);
     let record = out
         .recorded(installed)
         .then_some(|r| record(r).map(|s| s.id));
-    let took = match installed {
-        true => (config.targets.into_iter())
-            .filter(|t| t.skips(release).is_none())
-            .collect(),
-        false => Vec::new(),
-    };
-    Ok(Placed {
-        took,
-        ..Placed::new(seed, put, held, record)
-    })
+    Ok(Placed::new(seed, put, held, record))
 }
 
 /// [`place`] as the command line and the server put a seed, with a line
@@ -271,14 +265,14 @@ impl Placed {
         Placed {
             seed,
             wrote: put.into,
-            installed: put.installed,
+            installed: !put.took.is_empty(),
             written,
             chests,
             changed,
             history,
             running,
             unrecorded,
-            took: Vec::new(),
+            took: put.took,
         }
     }
 }
@@ -350,17 +344,7 @@ mod tests {
             name: name.into(),
             app: "/nowhere/zootr-test.app".into(),
             mod_dir: mod_dir.to_path_buf(),
-            settings_file: None,
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         }
     }
 
@@ -368,7 +352,7 @@ mod tests {
     fn a_throwaway_build_is_not_installed_and_leaves_nothing_behind() {
         let run = Run::silent();
         let put = (Out::Nowhere.write(&[], Release::V111, &run, None, leave)).unwrap();
-        assert!(!put.installed);
+        assert!(put.took.is_empty());
         assert_eq!(put.into, None);
         assert!(!put.made.exists(), "{} is gone", put.made.display());
         assert!(Out::Nowhere.recorded(false));
@@ -395,9 +379,23 @@ mod tests {
         let put = out
             .write(&targets, Release::V111, &run, None, leave)
             .unwrap();
-        assert!(!put.installed && put.into.is_none());
+        assert!(put.took.is_empty() && put.into.is_none());
         assert_eq!(std::fs::read_dir(&mods).unwrap().count(), 0);
         assert!(!dir.join("other").exists());
+    }
+
+    /// Only the target whose folder it is takes the seed: no other's build
+    /// is behind for it.
+    #[test]
+    fn a_seed_written_into_a_targets_folder_is_taken_by_that_target() {
+        let targets = ["FakeOne", "FakeTwo"].map(|n| target(n, &Path::new("/fake").join(n)));
+        let into = |dir: &Path| Out::Folder {
+            dir: dir.to_path_buf(),
+            history: false,
+        };
+        assert_eq!(into(&targets[0].mod_dir).owners(&targets), targets[..1]);
+        assert!(into(Path::new("/fake/out")).owners(&targets).is_empty());
+        assert_eq!(Out::Targets.owners(&targets), targets);
     }
 
     #[test]
@@ -413,7 +411,7 @@ mod tests {
         let put = out
             .write(&targets, Release::V111, &run, None, leave)
             .unwrap();
-        assert!(!put.installed);
+        assert!(put.took.is_empty());
         assert_eq!(put.into, Some(dir.join("out")));
         assert!(dir.join("out/FakeFile").exists());
         assert!(!out.recorded(false));
@@ -478,7 +476,7 @@ mod tests {
         let put = Put {
             made: report,
             into: Some("/fake/mods/zootr".into()),
-            installed: true,
+            took: vec![target("FakeTarget", Path::new("/fake/mods/zootr"))],
         };
         let record = Some(|_: Report| -> Result<u32> { anyhow::bail!("FakeDisk is full") });
         let placed = Placed::new(7, put, None, record);

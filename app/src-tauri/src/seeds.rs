@@ -194,14 +194,17 @@ pub(crate) async fn rebuild(
 #[specta::specta]
 pub(crate) async fn uninstall(app: AppHandle) -> Res<()> {
     blocking(move || {
-        zootr_services::install::uninstall(&Config::load()?.targets)?;
-        History::edit(|history| {
-            history.install(None);
-            Ok(())
-        })?;
+        let off = || {
+            app.state::<archipelago::Ap>().reset(&app);
+            let forgot = History::edit(|history| {
+                history.install(None);
+                Ok(())
+            });
+            app.state::<items::Items>().emit(&app);
+            forgot
+        };
+        zootr_services::install::uninstall(&Config::load()?.targets, off)?;
         log::info!("Took the mod off every target");
-        app.state::<archipelago::Ap>().reset(&app);
-        app.state::<items::Items>().emit(&app);
         Ok(())
     })
     .await

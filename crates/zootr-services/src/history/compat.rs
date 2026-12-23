@@ -1,9 +1,10 @@
 //! Reading a history another build saved. Every build (the stable app, a
 //! nightly, a source build, the CLI) shares one history folder, so a build
 //! can open a history saved by a newer one, holding marks or fields it
-//! doesn't know. An entry it can't read is kept as written and saved back
-//! untouched, and the rest load: one unknown mark never hides the whole
-//! history.
+//! doesn't know. A field it doesn't know is saved back as it was
+//! ([`Entry::other`]). An entry it can't read is kept as written and saved
+//! back untouched, and the rest load: one unknown mark never hides the
+//! whole history.
 
 use std::path::{Path, PathBuf};
 
@@ -155,6 +156,22 @@ mod tests {
         let saved: Value = serde_json::from_slice(&write(&history).unwrap()).unwrap();
         assert_eq!(saved["entries"], index["entries"]);
         assert_eq!(saved["written_by"], "99.0.0");
+    }
+
+    /// Every build shares the file: what only a newer one knows of comes
+    /// back out as it went in.
+    #[test]
+    fn what_a_newer_build_added_saves_back() {
+        let mut index = newer_index();
+        index["entries"][1]["marks"] = json!({});
+        index["fake_new"] = json!({ "a": 1 });
+        index["entries"][0]["fake_new"] = json!([2]);
+        let history = read(&serde_json::to_vec(&index).unwrap()).unwrap();
+        assert_eq!(history.entries.len(), 2);
+        let saved: Value = serde_json::from_slice(&write(&history).unwrap()).unwrap();
+        assert_eq!(saved["fake_new"], index["fake_new"]);
+        assert_eq!(saved["entries"][0]["fake_new"], json!([2]));
+        assert!(saved["entries"][1].get("fake_new").is_none());
     }
 
     #[test]

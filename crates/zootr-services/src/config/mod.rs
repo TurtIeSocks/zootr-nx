@@ -116,6 +116,10 @@ pub struct Config {
     /// Don't ask GitHub for a newer release. Inverted so the derived
     /// `Default` leaves checks on.
     pub no_update_check: bool,
+    /// Fields a newer build wrote, kept for it.
+    #[serde(flatten)]
+    #[cfg_attr(feature = "specta", specta(skip))]
+    pub other: BTreeMap<String, serde_json::Value>,
 }
 
 /// Where a new game starts and what it holds, for a playtest: what the CLI's
@@ -291,6 +295,9 @@ impl Config {
                 || obj.contains_key("test")
                 || obj.contains_key("saved_tests");
             obj.insert("dev_tools".into(), used.into());
+        }
+        if let Some(obj) = json.as_object_mut() {
+            obj.remove("dev_panel");
         }
         let mut config: Self = serde_json::from_value(json)?;
         let from = std::mem::take(&mut config.settings_version);
@@ -490,6 +497,20 @@ pub(crate) mod tests {
         assert_eq!(config.extras().overlays, [PathBuf::from("/fake/mod")]);
     }
 
+    /// Every build shares the file: what only a newer one knows of comes
+    /// back out as it went in, and what was dropped for good doesn't.
+    #[test]
+    fn what_a_newer_build_added_saves_back() {
+        let json = br#"{"fake_new": [1], "dev_panel": true,
+            "targets": [{"name": "a", "app": "/a", "mod_dir": "/m", "fake_new": 2}]}"#;
+        let config = Config::parse(json).unwrap();
+        let saved = serde_json::to_value(&config).unwrap();
+        assert_eq!(saved["fake_new"], serde_json::json!([1]));
+        assert_eq!(saved["targets"][0]["fake_new"], 2);
+        assert!(saved.get("dev_panel").is_none());
+        assert!(!config.targets[0].export().contains("fake_new"));
+    }
+
     #[test]
     fn extras_carry_the_plando_draft() {
         zootr_game::needs_names!();
@@ -534,17 +555,8 @@ pub(crate) mod tests {
             name: name.into(),
             app: "/a.app".into(),
             mod_dir: format!("/mods/{name}").into(),
-            settings_file: None,
             save_dir: save_dir.map(PathBuf::from),
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         }
     }
 
