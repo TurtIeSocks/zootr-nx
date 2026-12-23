@@ -238,6 +238,16 @@ impl Via {
     }
 }
 
+impl std::str::FromStr for Via {
+    type Err = anyhow::Error;
+
+    /// A way by the word a room file writes ([`Via::word`]).
+    fn from_str(s: &str) -> Result<Self> {
+        Via::deserialize(serde::de::IntoDeserializer::into_deserializer(s))
+            .map_err(|e: serde::de::value::Error| anyhow::anyhow!("{e}"))
+    }
+}
+
 /// One part of this room to a part of another, or of this one.
 #[derive(Clone)]
 pub struct Link {

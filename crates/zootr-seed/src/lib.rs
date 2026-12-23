@@ -64,5 +64,6 @@ pub mod places;
 pub mod share;
 pub mod shuffle;
 pub mod standing;
+pub mod summed;
 pub mod tracker;
 pub mod znx_data;

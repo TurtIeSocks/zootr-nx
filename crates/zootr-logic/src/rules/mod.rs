@@ -23,6 +23,7 @@ mod ours;
 #[cfg(any(test, feature = "fixture"))]
 pub use item::{MEDALLIONS, holding};
 pub(crate) use item::{item, names as names_held};
+pub mod kept;
 pub mod kinds;
 pub mod rooms;
 pub mod rule_box;

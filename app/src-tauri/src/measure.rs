@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
+use zootr_live::dev::on_map::Here;
 use zootr_live::nav::abilities::{self, Abilities};
 
 use crate::dev_panel::dev_game;
@@ -31,7 +32,7 @@ pub(crate) struct MeasureEnd {
 
 impl MeasureEnd {
     /// Where the map draws Link.
-    fn link(here: map::Here) -> Self {
+    fn link(here: Here) -> Self {
         Self {
             map: here.map,
             at: here.at,

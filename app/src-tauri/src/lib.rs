@@ -199,6 +199,24 @@ fn cached<T>(
     Ok(loaded)
 }
 
+/// What `slot` holds for `key`, loaded into it by `load` when it holds
+/// nothing or another key's.
+fn held<K: PartialEq, T>(
+    slot: &Mutex<Option<(K, Arc<T>)>>,
+    key: K,
+    load: impl FnOnce() -> anyhow::Result<T>,
+) -> anyhow::Result<Arc<T>> {
+    let mut slot = slot.lock().unwrap();
+    if let Some((had, kept)) = slot.as_ref()
+        && *had == key
+    {
+        return Ok(kept.clone());
+    }
+    let loaded = Arc::new(load()?);
+    *slot = Some((key, loaded.clone()));
+    Ok(loaded)
+}
+
 /// Run `f` off the UI thread.
 async fn blocking<T: Send + 'static>(
     f: impl FnOnce() -> anyhow::Result<T> + Send + 'static,

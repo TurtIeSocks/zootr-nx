@@ -145,6 +145,23 @@ pub fn other_age(
         .cloned()
 }
 
+/// `arrivals` by where `spots` puts each, the nearest `at` first. One
+/// `spots` has no place for goes last.
+pub fn nearest_first<'a>(
+    arrivals: impl IntoIterator<Item = &'a Place>,
+    spots: &HashMap<String, [f32; 3]>,
+    at: [f32; 3],
+) -> Vec<&'a Place> {
+    let away = |a: &Place| {
+        (spots.get(&a.spot)).map_or(f32::INFINITY, |s| {
+            (0..3).map(|i| (s[i] - at[i]).powi(2)).sum::<f32>()
+        })
+    };
+    let mut sorted: Vec<&Place> = arrivals.into_iter().collect();
+    sorted.sort_by(|a, b| away(a).total_cmp(&away(b)));
+    sorted
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,5 +333,23 @@ mod tests {
         assert!(arrivals.len() >= 9, "{arrivals:?}");
         assert!(far.is_empty(), "over 3 m from the mesh: {far:?}");
         assert!(off.len() <= 2, "over 1 m from a face: {off:?}");
+    }
+
+    #[test]
+    fn arrivals_sort_nearest_first_and_unplaced_last() {
+        let place = |spot: &str| Place {
+            map: "FakeField_Child".into(),
+            spot: spot.into(),
+        };
+        let child = [place("FakeGate"), place("FakeBridge")];
+        let mut spots = HashMap::from([
+            ("FakeGate".to_string(), [0.0, 0.0, 0.0]),
+            ("FakeBridge".to_string(), [100.0, 0.0, 0.0]),
+        ]);
+        let sorted = nearest_first(&child, &spots, [80.0, 0.0, 0.0]);
+        assert_eq!(sorted, [&place("FakeBridge"), &place("FakeGate")]);
+        spots.remove("FakeBridge");
+        let sorted = nearest_first(&child, &spots, [80.0, 0.0, 0.0]);
+        assert_eq!(sorted[1], &place("FakeBridge"));
     }
 }

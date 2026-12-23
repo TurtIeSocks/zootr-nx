@@ -313,8 +313,7 @@ pub(crate) async fn dev_give(app: AppHandle, item: String, count: i32) -> Res<St
 pub(crate) async fn dev_step(app: AppHandle, challenge: String, step: String) -> Res<String> {
     blocking(move || {
         let gd = app.state::<Live>().gamedata(&Config::load()?)?;
-        zootr::steps::check(&gd, &challenge, &step)?;
-        dev_game()?.step(&challenge, &step)?;
+        dev_game()?.stepped(&gd, &challenge, &step)?;
         Ok(format!("{challenge} moved to {step}"))
     })
     .await

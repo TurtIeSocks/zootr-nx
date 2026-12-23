@@ -9,7 +9,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use crate::generate::Spot;
-use crate::map::art::{self, Area, Floor};
+use crate::map::art::{Area, Floor};
 use crate::map::pins::{self, LEFT_OUT, Pin};
 
 /// Why a check has no pin the map shows.
@@ -152,14 +152,12 @@ struct Dumped {
 
 impl Dumped {
     fn read(romfs: &Romfs, game: &Path) -> Result<Self> {
-        use crate::map::{sketch, with_plans};
+        use crate::map::{drawn, with_plans};
         let heights = with_plans::floors(romfs, game)?;
         let spots = crate::generate::plando::pins(romfs, &heights)?.spots;
         let pins = pins::pins_on(romfs, &heights, &spots)?;
-        let mut areas = art::areas(romfs, game)?;
-        areas.extend(sketch::areas(romfs, game)?);
-        let names = art::names(&with_plans::baked(romfs, game)?)?;
-        let floors = art::drawn_floors(&mut areas, &names);
+        let pictures = with_plans::baked(romfs, game)?;
+        let (areas, floors) = drawn::pictured(romfs, game, &pictures)?;
         Ok(Dumped {
             spots,
             pins,

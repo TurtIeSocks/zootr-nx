@@ -162,6 +162,28 @@ pub struct Row {
     pub got: Option<Got>,
 }
 
+impl Row {
+    /// The row of a check no tracker follows, unchecked, in `status`.
+    pub fn untracked(spot: Spot, status: CheckStatus) -> Self {
+        Self {
+            got: Got::of(&spot.item),
+            spot,
+            status,
+            checked: false,
+            known: false,
+            tracked: false,
+            flag: None,
+            label: None,
+            mark: None,
+            age: None,
+            first: None,
+            by: None,
+            ticked: None,
+            hint: None,
+        }
+    }
+}
+
 impl Tracker {
     /// Spots with no known flag are left out, never checked.
     pub fn new(gd: &GameData, spots: &[Spot]) -> Result<Self> {

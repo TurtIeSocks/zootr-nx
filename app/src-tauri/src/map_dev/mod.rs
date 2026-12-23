@@ -12,34 +12,25 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, ensure};
+use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
-use zootr::checks::ItemCheck;
 use zootr::config::Config;
-use zootr::impossible::{self, Mark};
+use zootr::history::History;
+use zootr::logic::added::Added;
+use zootr::rules::LOGIC_DIR;
+use zootr::rules::kept::{Kept, Loaded, LogicError};
 use zootr::rules::rooms::write;
 use zootr::rules::waterfall::{self, At, Rule, Waterfall};
-use zootr::rules::{Book, Ctx, LOGIC_DIR, data};
-use zootr::shops;
+use zootr::summed::{Checks, DevSets, Seed, SeedLabel, Summed};
 
-use crate::{Res, blocking, editor, romfs};
+use crate::{Res, blocking, editor, held, romfs};
 
 pub(crate) mod draw;
 pub(crate) mod outline;
 pub(crate) mod parts;
 pub(crate) mod rooms;
 pub(crate) mod shortcuts;
-mod summed;
-use summed::{DevSets, Seed, SeedLabel, Summed};
-
-/// Why the logic on disk doesn't load, and where.
-#[derive(Clone, Debug, PartialEq, Serialize, Type)]
-pub(crate) struct LogicError {
-    /// The file, under the data folder, when the error names one.
-    path: Option<String>,
-    line: Option<u32>,
-    message: String,
-}
 
 /// The logic dev mode draws from.
 #[derive(Serialize, Type)]
@@ -55,28 +46,6 @@ pub(crate) struct DevLogic {
     version: u32,
 }
 
-/// Logic that loaded.
-pub(crate) struct Loaded {
-    book: Book,
-    marks: BTreeMap<u64, Mark>,
-    rules: BTreeMap<String, Rule>,
-}
-
-#[derive(Default)]
-struct Held {
-    /// The files last read, to read the logic again only when they change.
-    files: Option<Vec<(String, String)>>,
-    good: Option<Arc<Loaded>>,
-    error: Option<LogicError>,
-    version: u32,
-}
-
-/// What a card reads of the game: every check, and the shops' slots.
-struct Game {
-    checks: Vec<ItemCheck>,
-    slots: Vec<shops::Slot>,
-}
-
 /// What a card's game and sets were read for: the dump and the installed
 /// seed's id.
 type SeedKey = (PathBuf, Option<u32>);
@@ -89,8 +58,8 @@ type SumKey = (u32, SeedKey);
 pub(crate) struct DevLogics {
     /// The dump is open, so the rules' game names are known.
     named: AtomicBool,
-    held: Mutex<Held>,
-    game: Mutex<Option<(PathBuf, Arc<Game>)>>,
+    kept: Kept,
+    game: Mutex<Option<(PathBuf, Arc<Checks>)>>,
     seed: Mutex<Option<(SeedKey, Arc<Seed>)>>,
     /// The sets, for a version of the logic and a seed.
     summed: Mutex<Option<(SumKey, Arc<Summed>)>>,
@@ -101,73 +70,6 @@ pub(crate) struct DevLogics {
 fn on_disk() -> Option<PathBuf> {
     let dir = Path::new(LOGIC_DIR);
     dir.is_dir().then(|| dir.to_path_buf())
-}
-
-/// The built-in data, as [`data::read`] gives a folder's.
-fn built_in() -> Vec<(String, String)> {
-    (data::BUILT_IN.iter())
-        .map(|(p, t)| ((*p).to_owned(), (*t).to_owned()))
-        .collect()
-}
-
-fn load(files: &[(String, String)]) -> anyhow::Result<Loaded> {
-    let pairs = data::pairs(files);
-    let book = Book::from_tree(&pairs)?;
-    let marks = impossible::marks(&pairs)?;
-    let rules = (waterfall::rules(&book, &marks).into_iter())
-        .map(|(h, r)| (h.to_string(), r))
-        .collect();
-    Ok(Loaded { book, marks, rules })
-}
-
-/// Why `files` don't load, at the file and line the error names: a file
-/// that isn't TOML, else the first `path:line` of theirs the error says.
-fn located(e: &anyhow::Error, files: &[(String, String)]) -> LogicError {
-    if let Some((at, why)) = data::unparsed(&data::pairs(files)) {
-        return LogicError {
-            path: Some(at.path),
-            line: Some(at.line),
-            message: why,
-        };
-    }
-    let message = format!("{e:#}");
-    let (path, line) = named(&message, |p| files.iter().any(|(f, _)| f == p));
-    LogicError {
-        path,
-        line,
-        message,
-    }
-}
-
-/// The first data file `message` names that `known` knows, and the line
-/// after it (`path:line`) if it gives one.
-fn named(message: &str, known: impl Fn(&str) -> bool) -> (Option<String>, Option<u32>) {
-    let pathy = |c: char| c.is_ascii_alphanumeric() || "-_./".contains(c);
-    for (end, _) in message.match_indices(".toml") {
-        let end = end + ".toml".len();
-        let start = message[..end]
-            .rfind(|c: char| !pathy(c))
-            .map_or(0, |i| i + 1);
-        let mut path = &message[start..end];
-        // The book's own context says `logic/<path>`.
-        if !known(path) {
-            path = path.strip_prefix("logic/").unwrap_or(path);
-        }
-        if !known(path) {
-            continue;
-        }
-        let digits: String = (message[end..].strip_prefix(':').unwrap_or_default().chars())
-            .take_while(char::is_ascii_digit)
-            .collect();
-        return (Some(path.to_owned()), digits.parse().ok());
-    }
-    (None, None)
-}
-
-impl Loaded {
-    pub(crate) fn book(&self) -> &Book {
-        &self.book
-    }
 }
 
 impl DevLogics {
@@ -186,63 +88,20 @@ impl DevLogics {
             self.named.store(true, Ordering::Relaxed);
         }
         let disk = on_disk();
-        let read = match &disk {
-            Some(dir) => data::read(dir),
-            None => Ok(built_in()),
-        };
-        self.take(read, disk.is_some())
-    }
-
-    /// The logic from the files just `read`, from disk or not.
-    fn take(
-        &self,
-        read: anyhow::Result<Vec<(String, String)>>,
-        disk: bool,
-    ) -> anyhow::Result<(Arc<Loaded>, DevLogic)> {
-        let mut held = self.held.lock().unwrap();
-        match read {
-            Ok(files) if held.files.as_ref() != Some(&files) => {
-                match load(&files) {
-                    Ok(loaded) => {
-                        held.good = Some(Arc::new(loaded));
-                        held.error = None;
-                        held.version += 1;
-                    }
-                    Err(e) => held.error = Some(located(&e, &files)),
-                }
-                held.files = Some(files);
-            }
-            Ok(_) => {}
-            Err(e) => {
-                held.error = Some(LogicError {
-                    path: None,
-                    line: None,
-                    message: format!("{e:#}"),
-                })
-            }
-        }
-        // Broken from the first read: the built-in copy, until it loads.
-        if held.good.is_none() {
-            held.good = Some(Arc::new(load(&built_in())?));
-            held.version += 1;
-        }
-        let good = held.good.clone().context("no logic")?;
+        let now = self.kept.read(disk.as_deref())?;
         let logic = DevLogic {
-            disk,
-            error: held.error.clone(),
-            rules: good.rules.clone(),
-            version: held.version,
+            disk: disk.is_some(),
+            error: now.error,
+            rules: now.good.rules.clone(),
+            version: now.version,
         };
-        Ok((good, logic))
+        Ok((now.good, logic))
     }
 
     /// The logic last read, reading it if it never was, and its version.
     fn logic(&self) -> anyhow::Result<(Arc<Loaded>, u32)> {
-        {
-            let held = self.held.lock().unwrap();
-            if let Some(good) = held.good.clone() {
-                return Ok((good, held.version));
-            }
+        if let Some(last) = self.kept.last() {
+            return Ok(last);
         }
         let (good, logic) = self.refresh()?;
         Ok((good, logic.version))
@@ -254,14 +113,7 @@ impl DevLogics {
         let config = Config::load()?;
         let dump = config.game.clone().context("Set the game dump first")?;
         let key = (dump, id);
-        let mut slot = self.seed.lock().unwrap();
-        if let Some((had, seed)) = slot.as_ref()
-            && *had == key
-        {
-            return Ok((key, seed.clone()));
-        }
-        let seed = Arc::new(summed::seed(&romfs(&config)?, id)?);
-        *slot = Some((key.clone(), seed.clone()));
+        let seed = held(&self.seed, key.clone(), || seed(&romfs(&config)?, id))?;
         Ok((key, seed))
     }
 
@@ -270,68 +122,15 @@ impl DevLogics {
     fn summed(&self, id: Option<u32>) -> anyhow::Result<Arc<Summed>> {
         let (logic, version) = self.logic()?;
         let (seed_key, seed) = self.seed(id)?;
-        let key = (version, seed_key);
-        let mut slot = self.summed.lock().unwrap();
-        if let Some((had, summed)) = slot.as_ref()
-            && *had == key
-        {
-            return Ok(summed.clone());
-        }
-        let romfs = romfs(&Config::load()?)?;
-        let summed = Arc::new(summed::summed(&romfs, &logic.book, &seed)?);
-        *slot = Some((key, summed.clone()));
-        Ok(summed)
-    }
-
-    fn game(&self) -> anyhow::Result<Arc<Game>> {
-        let config = Config::load()?;
-        let dump = config.game.clone().context("Set the game dump first")?;
-        let mut slot = self.game.lock().unwrap();
-        if let Some((had, game)) = slot.as_ref()
-            && *had == dump
-        {
-            return Ok(game.clone());
-        }
-        let game = Arc::new(Game::read(&romfs(&config)?)?);
-        *slot = Some((dump, game.clone()));
-        Ok(game)
-    }
-}
-
-impl Game {
-    /// Every check, dealt with every shuffle on or not, so a check no seed
-    /// deals still has a card.
-    fn read(romfs: &ounce_romfs::Romfs) -> anyhow::Result<Self> {
-        let every = zootr::start_edits::new_game(&zootr::settings::every_shuffle())?;
-        let checks = (zootr::holders::roster::dealt(romfs, &every)?.into_iter())
-            .chain(zootr::holders::roster::all(romfs)?)
-            .collect();
-        Ok(Self {
-            checks,
-            slots: shops::slots(romfs)?,
+        held(&self.summed, (version, seed_key), || {
+            Summed::new(&romfs(&Config::load()?)?, &logic.book, &seed)
         })
     }
 
-    /// What the solver's code adds to check `hash` for `ctx`'s game, dealt
-    /// in it or not.
-    fn added(&self, book: &Book, ctx: &Ctx, hash: u64) -> anyhow::Result<Vec<AddedLine>> {
-        let check = (self.checks.iter())
-            .find(|c| c.hash == hash)
-            .with_context(|| format!("{hash} isn't a check of the dump's"))?;
-        let added = zootr::logic::added::of(book, ctx, check, &self.slots)?;
-        Ok(added
-            .into_iter()
-            .map(|a| AddedLine {
-                what: a.what.to_owned(),
-                word: a.word,
-                code: a.code.to_owned(),
-                needs: a.need.to_string(),
-                at: At {
-                    path: a.file.to_owned(),
-                    line: a.line,
-                },
-            })
-            .collect())
+    fn game(&self) -> anyhow::Result<Arc<Checks>> {
+        let config = Config::load()?;
+        let dump = config.game.clone().context("Set the game dump first")?;
+        held(&self.game, dump, || Checks::read(&romfs(&config)?))
     }
 }
 
@@ -349,6 +148,21 @@ pub(crate) struct AddedLine {
     at: At,
 }
 
+impl From<Added> for AddedLine {
+    fn from(a: Added) -> Self {
+        Self {
+            what: a.what.to_owned(),
+            word: a.word,
+            code: a.code.to_owned(),
+            needs: a.need.to_string(),
+            at: At {
+                path: a.file.to_owned(),
+                line: a.line,
+            },
+        }
+    }
+}
+
 /// A check's card in dev mode.
 #[derive(Serialize, Type)]
 pub(crate) struct DevCard {
@@ -363,6 +177,21 @@ pub(crate) struct DevCard {
     disk: bool,
 }
 
+/// History seed `id`'s game, or with none a game with every shuffle on.
+fn seed(romfs: &Romfs, id: Option<u32>) -> anyhow::Result<Seed> {
+    let Some(id) = id else {
+        return Seed::every();
+    };
+    let history = History::load()?;
+    let entry = history.get(id)?;
+    let label = SeedLabel {
+        id,
+        name: entry.label.name.clone(),
+    };
+    let report = history.report(id)?;
+    Seed::known(romfs, label, &entry.settings, &entry.extras, report)
+}
+
 fn card(logics: &DevLogics, hash: u64, seed_id: Option<u32>) -> anyhow::Result<DevCard> {
     let (logic, _) = logics.logic()?;
     let fall = waterfall::waterfall(&logic.book, &logic.marks, hash);
@@ -370,7 +199,8 @@ fn card(logics: &DevLogics, hash: u64, seed_id: Option<u32>) -> anyhow::Result<D
     let added = logics.game().and_then(|game| {
         let (_, game_of) = logics.seed(seed_id)?;
         seed = game_of.label.clone();
-        game.added(&logic.book, &game_of.new_game.ctx(), hash)
+        let added = game.added(&logic.book, &game_of.new_game.ctx(), hash)?;
+        Ok(added.into_iter().map(AddedLine::from).collect())
     });
     let (added, added_error) = match added {
         Ok(added) => (added, None),
@@ -503,46 +333,6 @@ pub(crate) async fn dev_override_link(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr::settings::NewGame;
-
-    fn files() -> Vec<(String, String)> {
-        vec![
-            ("areas/fake-hill/checks.toml".into(), "x = 1\n".into()),
-            ("areas/fake-hill/links.toml".into(), "y = 2\n".into()),
-        ]
-    }
-
-    #[test]
-    fn an_error_names_its_file_and_line() {
-        let known = |p: &str| files().iter().any(|(f, _)| f == p);
-        let got = named(
-            "logic/areas/fake-hill/links.toml: areas/fake-hill/checks.toml:12: check 1 of yours matches nothing",
-            known,
-        );
-        assert_eq!(got, (Some("areas/fake-hill/links.toml".into()), None));
-        let got = named("areas/fake-hill/checks.toml:12: check 1", known);
-        assert_eq!(got, (Some("areas/fake-hill/checks.toml".into()), Some(12)));
-        assert_eq!(named("areas/other.toml:3: x", known), (None, None));
-    }
-
-    #[test]
-    fn a_file_that_isnt_toml_is_where_it_breaks() {
-        let mut files = files();
-        files[1].1 = "y = 2\n[[link\n".into();
-        let got = located(&anyhow::anyhow!("whatever the book said"), &files);
-        assert_eq!(got.path.as_deref(), Some("areas/fake-hill/links.toml"));
-        assert_eq!(got.line, Some(2));
-    }
-
-    #[test]
-    fn a_hash_past_i64_doesnt_take_the_blame() {
-        let mut files = files();
-        files[0].1 = "[[check]]\nhash = 13514633590582184597\n".into();
-        let e = anyhow::anyhow!("areas/fake-hill/links.toml:7: unknown word `fake`");
-        let got = located(&e, &files);
-        assert_eq!(got.path.as_deref(), Some("areas/fake-hill/links.toml"));
-        assert_eq!(got.line, Some(7));
-    }
 
     #[test]
     fn a_path_cant_climb_out_of_the_checkout() {
@@ -553,75 +343,5 @@ mod tests {
         );
         assert!(under(root, "../secret.toml").is_err());
         assert!(under(root, "/etc/hosts").is_err());
-    }
-
-    #[test]
-    fn a_check_the_game_doesnt_deal_still_reads_its_waterfall_and_code() {
-        let dump = Path::new("../../dump/oot.nup");
-        if !dump.exists() {
-            return;
-        }
-        let romfs = zootr::game::prepare(dump, None, &zootr::progress::Run::silent()).unwrap();
-        let game = Game::read(&romfs).unwrap();
-        let book = Book::load().unwrap();
-        let marks = impossible::marks(&data::pairs(&built_in())).unwrap();
-        // The vanilla game deals nothing: no shuffle is on.
-        let vanilla = NewGame::default();
-        let dealt: std::collections::HashSet<u64> =
-            (zootr::holders::roster::dealt(&romfs, &vanilla).unwrap())
-                .iter()
-                .map(|c| c.hash)
-                .collect();
-        let ctx = Ctx::unrolled(&vanilla);
-        let undealt: Vec<u64> = (game.checks.iter())
-            .map(|c| c.hash)
-            .filter(|h| !dealt.contains(h))
-            .collect();
-        assert!(!undealt.is_empty());
-        let (mut ruled, mut added) = (0, 0);
-        for &hash in &undealt {
-            let fall = waterfall::waterfall(&book, &marks, hash);
-            ruled += usize::from(
-                fall.place.is_some() && (!fall.copies.is_empty() || fall.hand.is_some()),
-            );
-            let lines = game.added(&book, &ctx, hash);
-            added += lines.unwrap_or_else(|e| panic!("{hash}: {e:#}")).len();
-        }
-        assert!(ruled > 0, "an undealt check's place, room and rule read");
-        assert!(added > 0, "an undealt check has pieces the code adds");
-    }
-
-    #[test]
-    fn logic_that_stops_loading_keeps_the_last_good() {
-        // The rules' game names come from the dev dump (zootr's
-        // `needs_names!`).
-        let dump = Path::new("../../dump/oot.nup");
-        if !dump.exists() {
-            return;
-        }
-        zootr::game::prepare(dump, None, &zootr::progress::Run::silent()).unwrap();
-        let logics = DevLogics::default();
-        let (_, first) = logics.take(Ok(built_in()), true).unwrap();
-        assert!(first.version >= 1 && first.error.is_none());
-        assert!(first.rules.values().any(|r| *r == Rule::Yours));
-        let (_, again) = logics.take(Ok(built_in()), true).unwrap();
-        assert_eq!(
-            again.version, first.version,
-            "unchanged files read nothing new"
-        );
-        let mut broken = built_in();
-        let at = (broken.iter().position(|(p, _)| p.ends_with("/checks.toml"))).unwrap();
-        let path = broken[at].0.clone();
-        broken[at]
-            .1
-            .push_str("\n[[check]]\nhash = 1\nneeds = \"no-such-word\"\nwhy = \"x\"\n");
-        let (_, kept) = logics.take(Ok(broken), true).unwrap();
-        let error = kept.error.unwrap();
-        assert_eq!(error.path.as_deref(), Some(path.as_str()), "{error:?}");
-        assert_eq!(kept.version, first.version);
-        assert_eq!(kept.rules, first.rules);
-        let (_, fixed) = logics.take(Ok(built_in()), true).unwrap();
-        assert!(fixed.error.is_none());
-        assert_eq!(fixed.version, first.version + 1);
     }
 }
