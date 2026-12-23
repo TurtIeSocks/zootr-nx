@@ -45,7 +45,7 @@ fn guarded<T>(targets: &[Target], f: impl FnOnce() -> Result<T>) -> Result<T> {
 }
 
 /// Each target's name and mod folder, for a run's log.
-pub fn folders(targets: &[Target]) -> Vec<(String, PathBuf)> {
+fn folders(targets: &[Target]) -> Vec<(String, PathBuf)> {
     let folders = targets.iter();
     folders
         .map(|t| (t.name.clone(), t.mod_dir.clone()))
@@ -53,7 +53,7 @@ pub fn folders(targets: &[Target]) -> Vec<(String, PathBuf)> {
 }
 
 /// The first target whose game is open.
-pub fn running(targets: &[Target]) -> Option<&Target> {
+fn running(targets: &[Target]) -> Option<&Target> {
     targets.iter().find(|t| t.running())
 }
 
@@ -94,7 +94,7 @@ pub fn install<T>(
 /// [`install`], then each folder stamped with `stamp`, the seed's
 /// [`seed_key`](zootr_seed::generate::seed_key), once every folder and settings line is written: see
 /// [`refresh`].
-pub fn install_stamped<T>(
+fn install_stamped<T>(
     targets: &[Target],
     release: Release,
     run: &Run,
@@ -178,7 +178,7 @@ fn current(taken: &[Target], seed: &str, test: bool) -> bool {
 /// `test` for a test run's, write each settings line again and return
 /// true, with nothing rebuilt. Else false, nothing changed. Refuses like
 /// [`install`].
-pub fn refresh(
+fn refresh(
     targets: &[Target],
     release: Release,
     seed: &str,
