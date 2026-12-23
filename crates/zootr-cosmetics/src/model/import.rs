@@ -3,18 +3,20 @@
 //! shader maps it lacks point at flat ones. The output is a folder in
 //! romfs layout.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 use gltf::buffer::Source;
 use ounce_formats::{SkinnedLod, SkinnedVertex};
 use ounce_romfs::Romfs;
+use percent_encoding::percent_decode_str;
 use serde::Deserialize;
 
 use super::{path, plain, read_all};
 use crate::colors::marked_kind;
 use crate::paint::flat;
+use crate::textures;
 
 /// The map file: which glTF mesh replaces which shape, the textures that
 /// come with them, and the shader maps they lack.
@@ -134,6 +136,8 @@ pub fn import(
     let scene = Scene::open(gltf)?;
     let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
 
+    once("shape", map_file.mesh.iter().map(|m| &*m.shape))?;
+    once("new texture", map_file.texture.iter().map(|t| &*t.to))?;
     let shapes = ounce_formats::shapes_of(&data)?;
     let mut built = Vec::new();
     for m in &map_file.mesh {
@@ -178,17 +182,17 @@ pub fn import(
         data = ounce_formats::hide_shape(&data, shape)?;
     }
 
-    let tex = |name: &str| format!("Tex/{name}.bntx.zs");
-    let wanted: Vec<String> = (map_file.texture.iter().map(|t| tex(&t.replaces)))
+    let wanted: Vec<String> = (map_file.texture.iter().map(|t| textures::path(&t.replaces)))
         .chain(
             neutral_sources(&data, &mapped, &map_file.neutral.maps)?
                 .iter()
-                .map(|n| tex(n)),
+                .map(|n| textures::path(n)),
         )
         .collect();
     let templates = read_all(romfs, dump, &wanted)?;
     let template = |name: &str| {
-        (templates.get(&tex(name))).with_context(|| format!("no texture file for {name}"))
+        (templates.get(&textures::path(name)))
+            .with_context(|| format!("no texture file for {name}"))
     };
 
     for t in &map_file.texture {
@@ -213,7 +217,7 @@ pub fn import(
         );
         let drawn = ounce_formats::redraw(file, &rgba, |_, _| false)?;
         files.insert(
-            tex(&t.to),
+            textures::path(&t.to),
             ounce_formats::rename(&drawn, &t.replaces, &t.to)?,
         );
         data = ounce_formats::rename(&data, &t.replaces, &t.to)?;
@@ -226,7 +230,10 @@ pub fn import(
         let flat = flat(kind_of(name), &top.rgba).repeat(top.width * top.height);
         let drawn = ounce_formats::redraw(file, &flat, |_, _| false)?;
         let to = neutral_name(name)?;
-        files.insert(tex(&to), ounce_formats::rename(&drawn, name, &to)?);
+        files.insert(
+            textures::path(&to),
+            ounce_formats::rename(&drawn, name, &to)?,
+        );
         data = ounce_formats::rename(&data, name, &to)?;
     }
 
@@ -326,7 +333,9 @@ impl Scene {
                     bail!("an embedded buffer: export the glTF with its .bin beside it")
                 }
                 Source::Uri(uri) => {
-                    let at = beside.join(uri);
+                    // Written as a URL is: `my%20mesh.bin`.
+                    let name = percent_decode_str(uri).decode_utf8()?;
+                    let at = beside.join(&*name);
                     std::fs::read(&at).with_context(|| format!("reading {}", at.display()))
                 }
             })
@@ -426,6 +435,15 @@ impl Scene {
         ensure!(!lod.vertices.is_empty(), "no vertices");
         Ok(lod)
     }
+}
+
+/// Refuses a map that names one `kind` twice: only the last would show.
+fn once<'a>(kind: &str, names: impl Iterator<Item = &'a str>) -> Result<()> {
+    let mut seen = HashSet::new();
+    for name in names {
+        ensure!(seen.insert(name), "the map gives the {kind} {name} twice");
+    }
+    Ok(())
 }
 
 /// A tangent across `normal`, for a mesh that carries none.
@@ -560,6 +578,38 @@ mod tests {
     }
 
     #[test]
+    fn a_shape_or_a_texture_given_twice_is_refused() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch("twice");
+        let data = exported(&romfs, &dir, |_, _| {});
+        let first = ounce_formats::shapes_of(&data).unwrap()[0].name.clone();
+        let mesh = meshes(&[(&first, &first)]);
+        let twice = run(&romfs, &dir, &mesh.repeat(2)).unwrap_err();
+        assert!(twice.to_string().contains(&first), "{twice:#}");
+        let texture =
+            "[[texture]]\nimage = \"new.png\"\nreplaces = \"Fake_Alb\"\nas = \"Fake_New\"\n";
+        let twice = run(&romfs, &dir, &format!("{mesh}{}", texture.repeat(2))).unwrap_err();
+        assert!(twice.to_string().contains("Fake_New"), "{twice:#}");
+    }
+
+    /// A glTF names its buffer as a URL does, a space as `%20`.
+    #[test]
+    fn a_buffer_with_a_space_in_its_name_is_found() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch("spaced");
+        let data = exported(&romfs, &dir, |doc, _| {
+            doc["buffers"][0]["uri"] = json!("My%20Fake.bin");
+        });
+        std::fs::rename(dir.join("Fake.bin"), dir.join("My Fake.bin")).unwrap();
+        let first = ounce_formats::shapes_of(&data).unwrap()[0].name.clone();
+        run(&romfs, &dir, &meshes(&[(&first, &first)])).unwrap();
+    }
+
+    #[test]
     fn a_shape_the_map_leaves_out_is_hidden() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
@@ -597,7 +647,7 @@ mod tests {
                 let t = &materials[s.material].textures;
                 let albedo = t.iter().find(|t| crate::colors::model::is_albedo(t))?;
                 t.iter().find(|t| t.ends_with("_Rgh"))?;
-                let file = romfs.read(&format!("Tex/{albedo}.bntx.zs")).ok()?;
+                let file = romfs.read(&textures::path(albedo)).ok()?;
                 let top = ounce_formats::top_level(&file).ok()?;
                 Some((s.name.clone(), albedo.clone(), (top.width, top.height)))
             })
@@ -617,11 +667,11 @@ mod tests {
         let done = run(&romfs, &dir, &map).unwrap();
         assert!(done.neutral >= 1);
         assert!(
-            done.files.contains(&format!("Tex/{to}.bntx.zs")),
+            done.files.contains(&textures::path(&to)),
             "{:?}",
             done.files
         );
-        let drawn = std::fs::read(dir.join("out").join(format!("Tex/{to}.bntx.zs"))).unwrap();
+        let drawn = std::fs::read(dir.join("out").join(textures::path(&to))).unwrap();
         let drawn = romfs.dicts().decompress("Tex/x.bntx.zs", &drawn).unwrap();
         let top = ounce_formats::top_level(&drawn).unwrap();
         assert_eq!(top.name, to);
@@ -660,10 +710,7 @@ mod tests {
         // A texture's new name of another length, and an image of another size.
         let albedo = (ounce_formats::materials(&data).unwrap().iter())
             .flat_map(|m| m.textures.clone())
-            .find(|t| {
-                crate::colors::model::is_albedo(t)
-                    && romfs.read(&format!("Tex/{t}.bntx.zs")).is_ok()
-            })
+            .find(|t| crate::colors::model::is_albedo(t) && romfs.read(&textures::path(t)).is_ok())
             .unwrap();
         let tiny = ounce_formats::Texture {
             name: String::new(),

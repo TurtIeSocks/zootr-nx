@@ -36,6 +36,7 @@ texture2ddecoder = "0.1.2"
 png = "0.18"
 # glTF reading for `zootr model import`; `import` (and its image decoders) left off.
 gltf = { version = "1.4", default-features = false, features = ["utils", "names"] }
+percent-encoding = "2"
 nup-format = { path = "crates/nup-format" }
 n64-audio = { path = "crates/n64-audio" }
 oot-api = { path = "crates/oot-api" }

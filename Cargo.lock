@@ -7347,6 +7347,7 @@ dependencies = [
  "opus-pure",
  "ounce-formats",
  "ounce-romfs",
+ "percent-encoding",
  "roead",
  "roxmltree",
  "scratch",
