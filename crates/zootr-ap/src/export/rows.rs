@@ -146,9 +146,9 @@ impl Ctx<'_> {
                 if !seed.dealt.free.contains(&hash) {
                     continue;
                 }
-                let check = (seed.dealt.checks.iter().find(|c| c.hash == hash))
-                    .with_context(|| format!("no check {hash}"))?;
                 let row = || -> Result<Value> {
+                    let check = (seed.dealt.checks.iter().find(|c| c.hash == hash))
+                        .with_context(|| format!("no check {hash}"))?;
                     // What a check's holder may not give, by its name in
                     // each form, since a row holds for both. Where the maps-compasses
                     // pick lets a copy land is the world's, from `dungeon`.
