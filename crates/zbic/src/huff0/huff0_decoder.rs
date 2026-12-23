@@ -221,6 +221,12 @@ impl HuffmanTable {
                         });
                     }
                 }
+                // The last turn adds two or three more than the check above saw.
+                if self.weights.len() > 255 {
+                    return Err(err::TooManyWeights {
+                        got: self.weights.len(),
+                    });
+                }
             }
             // If the header byte is greater than or equal to 128,
             // weights are directly represented, where each weight is
@@ -387,4 +393,27 @@ pub struct Entry {
 fn highest_bit_set(x: u32) -> u32 {
     assert!(x > 0);
     u32::BITS - x.leading_zeros()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn more_weights_than_a_byte_names_are_refused() {
+        // Two weights at one bit each, so the stream's length sets how many
+        // are read: 256 with its last byte 1, 257 with 2.
+        for (last, count) in [(1, 256), (2, 257)] {
+            let mut source = alloc::vec![38, 3, 0x60, 0x72, 0x03];
+            source.resize(source.len() + 33, 0);
+            source.push(last);
+            let got = HuffmanTable::new().build_decoder(&source);
+            assert!(
+                matches!(got, Err(HuffmanTableError::TooManyWeights { got }) if got == count),
+                "{}: {:?}",
+                count,
+                got
+            );
+        }
+    }
 }
