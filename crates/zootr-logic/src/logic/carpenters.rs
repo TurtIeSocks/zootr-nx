@@ -30,6 +30,7 @@ use oot_api::Ability;
 use crate::holders::carpenters::{CARD, CELLS, Cell, cell_of_key};
 use crate::keys;
 use crate::keys::KeyPlace;
+use crate::known::ItemName;
 use crate::rules::{Book, Ctx, Need};
 use crate::settings::{FortressKeys, GerudoFortress, KeyMode, Setting};
 use crate::vocab::Event;
@@ -37,7 +38,7 @@ use crate::vocab::Event;
 /// What the check at placement `hash`, holding `item` in the game, needs
 /// from the quest beyond its place: a thief's, a cell pot's, or the
 /// card's. `None` for every other check.
-pub fn check_need(book: &Book, ctx: &Ctx, hash: u64, item: &str) -> Result<Option<Need>> {
+pub fn check_need(book: &Book, ctx: &Ctx, hash: u64, item: &ItemName) -> Result<Option<Need>> {
     if let Some(cell) = CELLS.iter().find(|c| c.pot == hash) {
         return by_mode(ctx, |mode| inside(book, ctx, cell, mode)).map(Some);
     }
@@ -132,6 +133,7 @@ fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::item;
     use crate::rules::Have;
     use crate::settings::{FortressKeys as Keys, GerudoFortress as Mode, Settings, Words};
     use crate::vocab::Item;
@@ -157,19 +159,19 @@ mod tests {
     }
 
     /// Whether the check at `hash` holding `item` is in logic for `have`.
-    fn met(ctx: &Ctx, hash: u64, item: &str, have: &Have) -> bool {
+    fn met(ctx: &Ctx, hash: u64, item: &ItemName, have: &Have) -> bool {
         let book = Book::load().unwrap();
         let need = check_need(&book, ctx, hash, item).unwrap().unwrap();
         need.met(have, Era::Adult)
     }
 
     fn card(ctx: &Ctx, have: &Have) -> bool {
-        met(ctx, 0, CARD.get(), have)
+        met(ctx, 0, CARD, have)
     }
 
     /// The 1 Torch Jail's pot, off the floor, and a pot up the walls.
     fn pots(ctx: &Ctx, have: &Have) -> [bool; 2] {
-        [&CELLS[0], &CELLS[1]].map(|c| met(ctx, c.pot.hash(), "", have))
+        [&CELLS[0], &CELLS[1]].map(|c| met(ctx, c.pot.hash(), CARD, have))
     }
 
     #[test]
@@ -181,7 +183,7 @@ mod tests {
         assert_eq!(pots(&ctx, &have(&[], 0)), [false, false]);
         assert_eq!(pots(&ctx, &have(&[SWORD], 0)), [true, false]);
         assert_eq!(pots(&ctx, &have(&[SWORD, HOOK], 0)), [true, true]);
-        let thief = |cell: &Cell, items| met(&ctx, cell.thief.hash(), "", &have(items, 0));
+        let thief = |cell: &Cell, items| met(&ctx, cell.thief.hash(), CARD, &have(items, 0));
         assert!(!thief(&CELLS[0], &[]) && thief(&CELLS[0], &[SWORD]));
         assert!(!thief(&CELLS[1], &[SWORD]) && thief(&CELLS[1], &[SWORD, HOOK]));
     }
@@ -233,7 +235,7 @@ mod tests {
             open: Words::of([Keys::Vanilla, Keys::Start, Keys::Rings, Keys::Singles]),
             ..ctx(Mode::Normal, keys)
         };
-        let pot = |keys| check_need(&book, &open(keys), CELLS[0].pot.hash(), "").unwrap();
+        let pot = |keys| check_need(&book, &open(keys), CELLS[0].pot.hash(), CARD).unwrap();
         // A cell pot exists only with Pots on, so the export never sees it
         // under each Fortress Keys value: its need has to hold them all.
         let each = [Keys::Vanilla, Keys::Rings, Keys::Singles].map(pot);
@@ -246,7 +248,7 @@ mod tests {
     fn other_checks_ask_nothing_of_the_quest() {
         needs_names!();
         let book = Book::load().unwrap();
-        let need = check_need(&book, &ctx(Mode::Normal, Keys::Singles), 1, "").unwrap();
+        let need = check_need(&book, &ctx(Mode::Normal, Keys::Singles), 1, item::HOOKSHOT).unwrap();
         assert!(need.is_none());
     }
 }

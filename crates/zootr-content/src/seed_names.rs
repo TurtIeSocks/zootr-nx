@@ -18,7 +18,7 @@ use crate::progressive::Lines;
 pub struct SeedNames {
     names: Names,
     /// What this seed calls an item in place of the game's text.
-    own: HashMap<String, String>,
+    own: HashMap<ItemName, String>,
     /// One of each ammo, by its pack ([`Self::packs`]).
     singles: Vec<(&'static ItemName, String)>,
     /// The seed's lines, with progressive items on: [`Self::dealt`] names
@@ -29,9 +29,9 @@ pub struct SeedNames {
 }
 
 impl SeedNames {
-    /// Area names, and names for each of `actors`.
-    pub fn load<'a>(romfs: &Romfs, actors: impl IntoIterator<Item = &'a str>) -> Result<Self> {
-        let names = Names::load(romfs, actors)?;
+    /// Area names, and names for each of `items`.
+    pub fn load<'a>(romfs: &Romfs, items: impl IntoIterator<Item = &'a ItemName>) -> Result<Self> {
+        let names = Names::load(romfs, items)?;
         Ok(Self {
             singles: pack_rows::singles(|label| names.line(label).map(str::to_owned)),
             names,
@@ -53,11 +53,11 @@ impl SeedNames {
     /// traps pass for packs.
     pub fn packs(mut self, packs: &Packs) -> Result<Self> {
         for (ammo, n) in packs.changed() {
-            if let Some(name) = self.names.text(ammo.pack.get()) {
+            if let Some(name) = self.names.text(ammo.pack) {
                 let one = self.singles.iter().find(|(pack, _)| *pack == ammo.pack);
                 let one = one.map(|(_, one)| one.as_str());
                 let name = pack_rows::named(ammo, n, name, one)?;
-                self.own.insert(ammo.pack.get().to_owned(), name);
+                self.own.insert(*ammo.pack, name);
             }
         }
         Ok(self)
@@ -73,7 +73,7 @@ impl SeedNames {
     pub fn foreign(mut self, foreign: &[Foreign]) -> Self {
         for f in foreign {
             let name = f.name(|shown| self.item(shown));
-            self.own.insert(f.actor.clone(), name);
+            self.own.insert(f.actor, name);
         }
         self
     }
@@ -82,16 +82,16 @@ impl SeedNames {
         self.names.area(id)
     }
 
-    pub fn item(&self, actor: &str) -> String {
-        let own = self.own.get(actor).cloned();
-        own.unwrap_or_else(|| name_of(&self.names, actor, &self.keys))
+    pub fn item(&self, item: &ItemName) -> String {
+        let own = self.own.get(item).cloned();
+        own.unwrap_or_else(|| name_of(&self.names, item, &self.keys))
     }
 
     /// What a check gives, as the seed deals it: with progressive items
     /// on, a level of a line they climb by its line's label
     /// (`Progressive Hookshot`), else [`Self::item`].
-    pub fn dealt(&self, actor: &ItemName) -> String {
-        let label = self.progressive.and_then(|l| l.label(actor));
-        label.map_or_else(|| self.item(actor), str::to_owned)
+    pub fn dealt(&self, item: &ItemName) -> String {
+        let label = self.progressive.and_then(|l| l.label(item));
+        label.map_or_else(|| self.item(item), str::to_owned)
     }
 }

@@ -26,7 +26,7 @@ use zootr_ids::vocab::Item;
 fn fresh(gd: &GameData, inv: &Inventory, pouch: &Pouch) -> Result<Save> {
     let undealt: HashSet<u32> = (zootr_game::known::ours())
         .filter(|a| !pouch.deals(a))
-        .flat_map(|a| inv.hashes_of(a))
+        .flat_map(|a| inv.hashes_of(&a))
         .collect();
     let cells = (inv.cell_hashes(pouch).into_iter().flatten()).filter(|h| !undealt.contains(h));
     let ours = inv.gamedata();
@@ -143,7 +143,7 @@ impl Extra {
     fn cap(&self, pouch: &Pouch, save: &Save) -> i32 {
         match self.word {
             HEARTS => CONTAINERS,
-            _ => (pouch.cap_of_bag(item::WALLET_SMALL.get(), save)).unwrap_or(0),
+            _ => (pouch.cap_of_bag(item::WALLET_SMALL, save)).unwrap_or(0),
         }
     }
 
@@ -326,7 +326,7 @@ pub fn click(
     let tiers = grid::tiers_at(at);
     let floor = tiers
         .first()
-        .filter(|t| pouch.brought_bags().any(|b| b == t.get()));
+        .filter(|t| pouch.brought_bags().any(|b| b == **t));
     if floor.is_some() && tiers.iter().all(|t| out.in_slot(t) == 0) {
         let to = if intent == Intent::Down {
             tiers.last()
@@ -592,7 +592,7 @@ mod tests {
         let at = view.cells.iter().position(|c| c.label == "Wallet").unwrap();
         assert_eq!(view.cells[at].tier, 0);
         assert_eq!(
-            pouch.bag_cap(zootr_game::known::ours::KOKIRI_WALLET),
+            pouch.bag_cap(zootr_game::known::ours::name::KOKIRI_WALLET),
             Some(200)
         );
     }

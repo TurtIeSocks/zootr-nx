@@ -61,7 +61,7 @@ pub fn pooled() -> ItemName {
 }
 
 /// Whether `item` is a trap, disguised or not.
-pub fn is_trap(item: &str) -> bool {
+pub fn is_trap(item: &ItemName) -> bool {
     item.starts_with(POOLED)
 }
 
@@ -72,17 +72,17 @@ pub fn springs(foreign: &[Foreign]) -> bool {
 }
 
 /// Each trap's actor in `foreign`.
-pub fn actors(foreign: &[Foreign]) -> impl Iterator<Item = &str> {
+pub fn actors(foreign: &[Foreign]) -> impl Iterator<Item = &ItemName> {
     (foreign.iter())
         .filter(|f| matches!(f.owner, Owner::Trap { .. }))
-        .map(|f| f.actor.as_str())
+        .map(|f| &f.actor)
 }
 
 /// The item `item` passes for, if it's one of the traps in `foreign`.
-pub fn shows<'a>(foreign: &'a [Foreign], item: &str) -> Option<&'a str> {
+pub fn shows<'a>(foreign: &'a [Foreign], item: &ItemName) -> Option<&'a ItemName> {
     (foreign.iter())
-        .find(|f| f.actor == item && matches!(f.owner, Owner::Trap { .. }))
-        .map(|f| f.shows.as_str())
+        .find(|f| f.actor == *item && matches!(f.owner, Owner::Trap { .. }))
+        .map(|f| &f.shows)
 }
 
 /// The items among `items` that are junk and logic doesn't name in
@@ -108,10 +108,10 @@ pub fn junk<'a>(
 /// Whether the pouch files `item` under [`JUNK`]. Kept per dump, an item
 /// at a time: the answer is in the item's pack, and the export asks for
 /// every item of every seed's pool.
-fn is_junk(romfs: &Romfs, item: &str) -> Result<bool> {
-    static KEPT: PerDump<Arc<Mutex<HashMap<String, bool>>>> = PerDump::new();
+fn is_junk(romfs: &Romfs, item: &ItemName) -> Result<bool> {
+    static KEPT: PerDump<Arc<Mutex<HashMap<ItemName, bool>>>> = PerDump::new();
     let kept = KEPT.get(romfs, || Ok(Default::default()))?;
-    let known = |kept: &Mutex<HashMap<String, bool>>| {
+    let known = |kept: &Mutex<HashMap<ItemName, bool>>| {
         let kept = kept.lock().unwrap_or_else(|e| e.into_inner());
         kept.get(item).copied()
     };
@@ -120,7 +120,7 @@ fn is_junk(romfs: &Romfs, item: &str) -> Result<bool> {
     }
     let junk = crate::items::get(romfs, item)?.is_some_and(|i| JUNK.contains(&i.category()));
     let mut kept = kept.lock().unwrap_or_else(|e| e.into_inner());
-    kept.insert(item.to_owned(), junk);
+    kept.insert(*item, junk);
     Ok(junk)
 }
 
@@ -202,11 +202,12 @@ pub fn disguise(
             Some(actor) => *actor,
             None => {
                 let actor = DISGUISED.get(next).context("too many disguises")?;
+                let actor = ItemName::of(actor);
                 let label = crate::names::name_label(romfs, &shows)?
                     .with_context(|| format!("{shows} has no name"))?;
                 copies.push(Foreign {
-                    actor: actor.to_owned(),
-                    shows: shows.to_string(),
+                    actor,
+                    shows,
                     model: None,
                     owner: Owner::Trap {
                         label,
@@ -216,7 +217,7 @@ pub fn disguise(
                         },
                     },
                 });
-                *actors.entry(shows).or_insert(ItemName::of(actor))
+                *actors.entry(shows).or_insert(actor)
             }
         };
         *items[i] = actor;
@@ -232,8 +233,8 @@ pub fn received(romfs: &Romfs) -> Result<Foreign> {
     let label =
         crate::names::name_label(romfs, shows)?.with_context(|| format!("{shows} has no name"))?;
     Ok(Foreign {
-        actor: POOLED.to_owned(),
-        shows: shows.to_string(),
+        actor: pooled(),
+        shows: *shows,
         model: None,
         owner: Owner::Trap {
             label,
@@ -269,8 +270,9 @@ mod tests {
 
     #[test]
     fn a_trap_is_named_as_one_disguised_or_not() {
-        assert!(is_trap(POOLED) && is_trap(&DISGUISED[0]));
-        assert!(!is_trap(&crate::foreign::actor(1)) && !is_trap(&format!("{MADE}KeyRing01")));
+        assert!(is_trap(&pooled()) && is_trap(&ItemName::of(&DISGUISED[0])));
+        let ring = crate::keys::ring(crate::dungeon::Dungeon::ForestTemple);
+        assert!(!is_trap(&crate::foreign::actor(1)) && !is_trap(&ring));
     }
 
     /// Ten Red Rupees, a Recovery Heart and the Hookshot, swapped.
@@ -333,11 +335,8 @@ mod tests {
         let [copy] = &copies[..] else {
             panic!("{copies:?}")
         };
-        assert_eq!(
-            (copy.actor.as_str(), copy.shows.as_str()),
-            (placed[0].get(), item::HOOKSHOT.get())
-        );
-        assert_eq!(shows(&copies, &placed[0]), Some(item::HOOKSHOT.get()));
+        assert_eq!((copy.actor, copy.shows), (placed[0], *item::HOOKSHOT));
+        assert_eq!(shows(&copies, &placed[0]), Some(item::HOOKSHOT));
         assert_eq!(shows(&copies, &placed[1]), None);
         assert!(matches!(&copy.owner, Owner::Trap { label, .. } if label.ends_with("_Name")));
         let both = BTreeSet::from([item::HOOKSHOT.get(), item::BOOMERANG.get()]);

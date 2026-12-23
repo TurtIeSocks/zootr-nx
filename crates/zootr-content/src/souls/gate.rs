@@ -66,7 +66,7 @@ pub fn doors(romfs: &Romfs, rewrites: &mut Rewrites, new_game: &NewGame) -> Resu
     let bools = Bools::load(&water)?;
     for (soul, name, door) in on {
         flows::edit(romfs, rewrites, name.get(), |f| {
-            asks_first(f, &bools, door, &got_flag(soul))
+            asks_first(f, &bools, door, soul)
         })?;
     }
     Ok(())
@@ -74,10 +74,10 @@ pub fn doors(romfs: &Romfs, rewrites: &mut Rewrites, new_game: &NewGame) -> Resu
 
 /// `door` asks `soul` before anything: owned, it runs as it did, else it
 /// ends quietly.
-fn asks_first(f: &mut Flowchart, bools: &Bools, door: &Name, soul: &str) -> Result<()> {
+fn asks_first(f: &mut Flowchart, bools: &Bools, door: &Name, soul: &ItemName) -> Result<()> {
     let main = f.start(door)?;
     let end = flows::ending(f).with_context(|| format!("{} has no quiet end", f.name))?;
-    let ask = bools.ask(f, flows::string(soul), main, end)?;
+    let ask = bools.ask(f, flows::string(&got_flag(soul)), main, end)?;
     f.set_start(door, Some(ask))
 }
 

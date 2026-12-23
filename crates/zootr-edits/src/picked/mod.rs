@@ -220,7 +220,7 @@ pub fn shown(hash: u64) -> String {
 
 /// A Gold Skulltula dealt its own token stays vanilla: the token sets its
 /// key, which the tracker reads.
-fn keeps_token(skulltula: bool, vanilla: &str, item: &ItemName) -> bool {
+fn keeps_token(skulltula: bool, vanilla: &ItemName, item: &ItemName) -> bool {
     skulltula && item == vanilla
 }
 

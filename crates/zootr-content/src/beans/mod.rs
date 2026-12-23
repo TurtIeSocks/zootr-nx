@@ -32,7 +32,7 @@ const GOT: &str = "You got ten magic beans!";
 /// on the bean's own row is ignored, and pointing it at itself crashed the
 /// game. The pool keeps the bean: a placed bean drops the pack, and a bean
 /// from Archipelago gives it.
-pub const PACK_ACTOR: &str = ours::MAGIC_BEANS;
+pub const PACK_ACTOR: &ItemName = ours::name::MAGIC_BEANS;
 
 /// The vanilla bundle whose pouch row the pack's copies.
 const BUNDLE: &ItemName = item::DEKU_STICK_BUNDLE_SMALL;
@@ -41,15 +41,15 @@ const BUNDLE: &ItemName = item::DEKU_STICK_BUNDLE_SMALL;
 /// bean.
 pub fn given(item: &ItemName) -> &ItemName {
     match item == item::MAGIC_BEAN {
-        true => ours::name::MAGIC_BEANS,
+        true => PACK_ACTOR,
         false => item,
     }
 }
 
 /// Whether the seed writes the pack: with Beans shuffled, where a bean
 /// can come from Archipelago, or when a drop is the pack.
-fn made(beans: Beans, items: &[&str]) -> bool {
-    beans == Beans::Shuffled || items.contains(&PACK_ACTOR)
+fn made(beans: Beans, items: &[ItemName]) -> bool {
+    beans == Beans::Shuffled || items.contains(PACK_ACTOR)
 }
 
 /// The pack's pack, if `item` is it, built as [`write`] writes it.
@@ -78,7 +78,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     let (template, files) = files(romfs)?;
     write_clone(builder, &template, PACK_ACTOR, files)?;
     tables.copy(PACK_ACTOR, &template.name)?;
-    tables.copy_pouch(PACK_ACTOR, BUNDLE.get())?;
+    tables.copy_pouch(PACK_ACTOR, BUNDLE)?;
     let (bean, guide) = (item::MAGIC_BEAN.get(), field::ACTION_GUIDE_TYPE.get());
     let mut guides = None;
     tables.edit_pouch(|row| {
@@ -88,7 +88,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
         false
     })?;
     let rows = tables.edit_pouch(|row| {
-        let pack = row_id(row) == Some(PACK_ACTOR);
+        let pack = row_id(row) == Some(PACK_ACTOR.get());
         if pack {
             row.insert(field::BUNDLE_ACTOR.get().into(), pouch_actor(bean));
             row.insert(field::BUNDLE_ACTOR_NUM.get().into(), Byml::I32(PACK));
@@ -104,8 +104,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
 
 /// The pack's `IsGet`, as the bean's.
 fn game_data(root: &mut Byml) -> Result<()> {
-    let names = [PACK_ACTOR.to_owned()];
-    gamedata::join_structs(root, item::MAGIC_BEAN.get(), &names)
+    gamedata::join_structs(root, item::MAGIC_BEAN, &[*PACK_ACTOR])
 }
 
 /// Pouch row `row`'s id.
@@ -174,10 +173,10 @@ fn got_a_bean() -> u32 {
 
 /// The pack of beans, where a check can give it.
 pub static OURS: Made = Made {
-    names: || vec![PACK_ACTOR],
+    items: || vec![*PACK_ACTOR],
     in_seed: |new_game, items| {
         let on = made(new_game.beans, items);
-        on.then_some(PACK_ACTOR).into_iter().collect()
+        on.then_some(*PACK_ACTOR).into_iter().collect()
     },
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
@@ -261,7 +260,7 @@ mod tests {
         let mut rows = vec![];
         tables
             .edit_pouch(|row| {
-                if let Some(id) = row_id(row).filter(|&id| id == bean || id == PACK_ACTOR) {
+                if let Some(id) = row_id(row).filter(|&id| id == bean || id == PACK_ACTOR.get()) {
                     rows.push((
                         id.to_owned(),
                         row.get(count).cloned(),
@@ -274,16 +273,12 @@ mod tests {
         rows.sort_by(|a, b| a.0.cmp(&b.0));
         assert_eq!(rows[0], (bean.into(), Some(Byml::I32(1)), None));
         let pack = (
-            PACK_ACTOR.into(),
+            PACK_ACTOR.to_string(),
             Some(Byml::I32(PACK)),
             Some(pouch_actor(bean)),
         );
         assert_eq!(rows[1], pack);
-        assert!(
-            copy_pack(&romfs, ours::name::MAGIC_BEANS)
-                .unwrap()
-                .is_some()
-        );
+        assert!(copy_pack(&romfs, PACK_ACTOR).unwrap().is_some());
         assert!(copy_pack(&romfs, item::HOOKSHOT).unwrap().is_none());
     }
 
@@ -292,7 +287,7 @@ mod tests {
         assert_eq!(given(item::MAGIC_BEAN), PACK_ACTOR);
         assert_eq!(given(item::BOMB), item::BOMB);
         assert!(made(Beans::Shuffled, &[]));
-        assert!(made(Beans::Vanilla, &[PACK_ACTOR]));
-        assert!(!made(Beans::Vanilla, &["Item_A"]));
+        assert!(made(Beans::Vanilla, &[*PACK_ACTOR]));
+        assert!(!made(Beans::Vanilla, &[*item::BOMB]));
     }
 }

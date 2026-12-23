@@ -168,11 +168,11 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let levels = progressive::LINES
         .iter()
         .flat_map(|l| l.iter())
-        .map(|(d, _)| d.get());
-    let actors = (listed.iter().map(|c| c.item.get()))
-        .chain(pool.iter().chain(outside.keys()).map(|i| i.get()))
+        .map(|(level, _)| *level);
+    let items = (listed.iter().map(|c| &c.item))
+        .chain(pool.iter().chain(outside.keys()))
         .chain(levels);
-    let names = SeedNames::load(romfs, actors)?
+    let names = SeedNames::load(romfs, items)?
         .packs(&new_game.packs)?
         .progressive(lines);
     let at = |c| Placement {
@@ -187,7 +187,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
             area: s.area_name.clone(),
             place: s.name().to_owned(),
             name: crate::check_names::of(s.hash).map(str::to_owned),
-            vanilla: names.item(&s.vanilla),
+            vanilla: names.item(&ItemName::of(&s.vanilla)),
             needs,
         })
         .collect();
@@ -235,7 +235,7 @@ pub fn pins(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<PlandoPin
     let unique: Vec<_> = (every.filter(|c| seen.insert(c.hash)))
         .filter(pinnable)
         .collect();
-    let names = SeedNames::load(romfs, unique.iter().map(|c| c.item.get()))?;
+    let names = SeedNames::load(romfs, unique.iter().map(|c| &c.item))?;
     let mut spots: Vec<Spot> = (unique.iter())
         .map(|c| {
             let at = Placement {

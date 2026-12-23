@@ -2,7 +2,7 @@
 //! is looked up here before any the game has. A new item's name is a row
 //! below, and the module that makes the item takes it from here.
 
-use super::hash;
+use super::{ItemName, Name, hash};
 
 /// A const for each name, and all of them as [`OURS`].
 macro_rules! ours {
@@ -84,13 +84,13 @@ pub(super) fn hashed(hash: u64) -> Option<&'static str> {
     Some(OURS[at])
 }
 
-/// Whether `name` is an item of our own, which no dump holds: its pack,
-/// rows and save entries are written with the seed.
-pub fn is_ours(name: &str) -> bool {
-    OURS.contains(&name)
+/// Whether `item` is one of our own, which no dump holds: its pack, rows and
+/// save entries are written with the seed.
+pub fn is_ours(item: &ItemName) -> bool {
+    HASHES.contains(&item.0.0)
 }
 
 /// Every item of our own.
-pub fn ours() -> impl Iterator<Item = &'static str> {
-    OURS.iter().copied()
+pub fn ours() -> impl Iterator<Item = ItemName> {
+    HASHES.iter().map(|h| ItemName(Name(*h)))
 }

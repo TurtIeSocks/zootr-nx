@@ -11,6 +11,7 @@ use oot_api::Ability;
 use super::rooms::{BEAN, WATER};
 use super::{Book, Ctx, Expr, Need, flag_hash, item};
 use crate::dungeon::Dungeon;
+use crate::known::ItemName;
 use crate::vocab::Item;
 use crate::world::Era;
 use ounce_romfs::Romfs;
@@ -77,16 +78,17 @@ impl Words {
                 .iter()
                 .flat_map(|l| l.iter().map(|(d, _)| d.get())),
         );
-        let names = crate::names::Names::load(romfs, actors.iter().copied())?;
+        let items: Vec<ItemName> = actors.into_iter().map(ItemName::of).collect();
+        let names = crate::names::Names::load(romfs, &items)?;
         // A key copy reads as its dungeon's small key in every key mode.
-        let labels = (actors.iter())
-            .map(|a| {
-                match crate::keys::copies::name_of(&names, a, &crate::keys::KeyModes::unrolled()) {
-                    name if keys_of(a).is_some() || name == crate::names::pretty(a) => {
-                        (a.to_string(), unnamed(a))
-                    }
-                    name => (a.to_string(), name),
-                }
+        let modes = crate::keys::KeyModes::unrolled();
+        let labels = (items.iter())
+            .map(|i| {
+                let name = match crate::keys::copies::name_of(&names, i, &modes) {
+                    name if keys_of(i).is_some() || name == crate::names::pretty(i) => unnamed(i),
+                    name => name,
+                };
+                (i.to_string(), name)
             })
             .collect();
         let mut flags: HashMap<u32, (String, Expr)> = HashMap::new();

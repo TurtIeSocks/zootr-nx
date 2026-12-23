@@ -222,7 +222,7 @@ fn copy(name: &str, look: Look) -> Result<String> {
 pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &ItemName, rel: &str) -> Option<Look> {
     if let Some(copy) = foreign.iter().find(|f| f.actor == item) {
         return match &copy.owner {
-            Owner::Trap { .. } => of(new_game, foreign, &ItemName::of(&copy.shows), rel),
+            Owner::Trap { .. } => of(new_game, foreign, &copy.shows, rel),
             Owner::Player { progression, .. } => progression.then_some(Look::Gold),
         };
     }
@@ -243,7 +243,7 @@ pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &ItemName, rel: &str) -
     } else if HEARTS.contains(&item) {
         Some(Look::Heart)
     } else {
-        new_game.major.contains(item.get()).then_some(Look::Gold)
+        new_game.major.contains(item).then_some(Look::Gold)
     }
 }
 
@@ -448,8 +448,8 @@ mod tests {
 
     fn seed() -> (NewGame, Vec<Foreign>) {
         let trap = |shows: &ItemName| Foreign {
-            actor: format!("FakeTrap_{}", shows.get()),
-            shows: shows.to_string(),
+            actor: ItemName::of(&format!("FakeTrap_{}", shows.get())),
+            shows: *shows,
             model: None,
             owner: Owner::Trap {
                 label: "Fake".into(),
@@ -457,8 +457,8 @@ mod tests {
             },
         };
         let player = |progression| Foreign {
-            actor: format!("FakeCopy_{progression}"),
-            shows: String::new(),
+            actor: ItemName::of(&format!("FakeCopy_{progression}")),
+            shows: *item::HOOKSHOT,
             model: None,
             owner: Owner::Player {
                 item: "Fake Item".into(),
@@ -467,7 +467,7 @@ mod tests {
             },
         };
         let new_game = NewGame {
-            major: [item::HOOKSHOT.to_string()].into(),
+            major: [*item::HOOKSHOT].into(),
             on: Words::of([Setting::ChestLooks]),
             ..NewGame::default()
         };

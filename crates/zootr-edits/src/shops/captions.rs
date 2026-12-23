@@ -97,12 +97,12 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let slots = slots(&romfs).unwrap();
         let goron = slots.iter().find(|s| s.shop == "Goron Shop").unwrap();
-        let trap = crate::ice_traps::DISGUISED[0].as_str();
-        let drops = HashMap::from([(goron.hash(), Drop::from(ItemName::of(trap)))]);
+        let trap = ItemName::of(&crate::ice_traps::DISGUISED[0]);
+        let drops = HashMap::from([(goron.hash(), Drop::from(trap))]);
         let hookshot = name_label(&romfs, item::HOOKSHOT).unwrap().unwrap();
         let foreign = [Foreign {
-            actor: trap.to_string(),
-            shows: item::HOOKSHOT.to_string(),
+            actor: trap,
+            shows: *item::HOOKSHOT,
             model: None,
             owner: Owner::Trap {
                 label: hookshot,

@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use anyhow::Result;
 
 use zootr_content::notice::Shown;
+use zootr_game::known::ItemName;
 
 /// Marks an error that came after a give reached Link: it counts as given.
 #[derive(Debug)]
@@ -27,9 +28,9 @@ pub trait Game {
     fn goal(&mut self) -> Result<bool>;
     /// How many received items Link has been given, from the save.
     fn given(&mut self) -> Result<usize>;
-    /// Give Link `actor`. Says what he got: a progressive item's level.
+    /// Give Link `item`. Says what he got: a progressive item's level.
     /// An error marked [`Landed`] came after the item reached him.
-    fn give(&mut self, actor: &str) -> Result<String>;
+    fn give(&mut self, item: &ItemName) -> Result<ItemName>;
     /// Save that `given` received items have been given.
     fn count(&mut self, given: usize) -> Result<()>;
     /// Show a received item's notice.
@@ -50,7 +51,7 @@ pub(super) mod tests {
         pub checked: BTreeSet<u64>,
         pub goal: bool,
         /// What Link got, give by give.
-        pub given: Vec<String>,
+        pub given: Vec<ItemName>,
         /// The save's count of received items given.
         pub counted: usize,
         /// Each give lands, then fails.
@@ -78,11 +79,11 @@ pub(super) mod tests {
         fn given(&mut self) -> Result<usize> {
             Ok(self.counted)
         }
-        fn give(&mut self, actor: &str) -> Result<String> {
-            self.given.push(actor.into());
+        fn give(&mut self, item: &ItemName) -> Result<ItemName> {
+            self.given.push(*item);
             match self.fail_landed {
                 true => Err(anyhow::anyhow!("FakeWait timed out").context(Landed)),
-                false => Ok(actor.into()),
+                false => Ok(*item),
             }
         }
         fn count(&mut self, given: usize) -> Result<()> {

@@ -9,7 +9,7 @@ use ounce_formats::{EventKind, Flowchart, Link};
 
 use crate::flows::{self, IS_STRING, Model, Rewrites, param};
 use crate::grant::{self, GET_LINES, POUCH};
-use crate::known::{FlagName, FlowName, field, flag, flow};
+use crate::known::{FlagName, FlowName, ItemName, field, flag, flow};
 
 /// A vanilla flow that asks [`IS_STRING`], to copy.
 const ASKS: &FlowName = flow::DISPLAY_SHOP;
@@ -61,21 +61,25 @@ fn windows(flow: &Flowchart) -> Vec<(u16, u16)> {
 fn step_over(
     flow: &mut Flowchart,
     models: &Models,
-    traps: &[&str],
+    traps: &[ItemName],
     (line, caption): (u16, u16),
 ) -> Result<()> {
     let EventKind::Action { next: after, .. } = flow.events[caption as usize].kind else {
         unreachable!("windows finds actions");
     };
     let past = models.wait.push(flow, [], after)?;
-    let traps = traps.iter().map(|&trap| (trap, past));
+    let traps = traps.iter().map(|trap| (trap.get(), past));
     let first = (models.is_string).match_string(flow, NAMED, traps, caption)?;
     flow.link(Link::Next(line), Some(first))
 }
 
 /// Step over the caption for `traps` in every get window the seed has:
 /// `GetPouchContent`'s and each rewritten flow's inline grants.
-pub fn one_page(romfs: &ounce_romfs::Romfs, rewrites: &mut Rewrites, traps: &[&str]) -> Result<()> {
+pub fn one_page(
+    romfs: &ounce_romfs::Romfs,
+    rewrites: &mut Rewrites,
+    traps: &[ItemName],
+) -> Result<()> {
     if traps.is_empty() {
         return Ok(());
     }
@@ -112,7 +116,9 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::entry;
 
-    const FAKE_TRAPS: [&str; 2] = ["Item_FakeTrap1", "Item_FakeTrap2"];
+    fn fake_traps() -> [ItemName; 2] {
+        ["Item_FakeTrap1", "Item_FakeTrap2"].map(ItemName::of)
+    }
 
     /// The messages `flow` shows from `start` when the window names `item`,
     /// answering each name question.
@@ -145,13 +151,13 @@ mod tests {
     fn a_trap_window_shows_one_page_and_others_two() {
         let Some(romfs) = dev_dump() else { return };
         let mut rewrites = Rewrites::new();
-        one_page(&romfs, &mut rewrites, &FAKE_TRAPS).unwrap();
+        one_page(&romfs, &mut rewrites, &fake_traps()).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(POUCH)])
             .unwrap()
             .unwrap();
         let start = default_window(&flow);
-        for trap in FAKE_TRAPS {
-            assert_eq!(shown(&flow, start, trap), [GET_LINES[0].clone()]);
+        for trap in fake_traps() {
+            assert_eq!(shown(&flow, start, &trap), [GET_LINES[0].clone()]);
         }
         let both = GET_LINES.to_vec();
         assert_eq!(shown(&flow, start, "Item_FakeSword"), both);
@@ -163,11 +169,12 @@ mod tests {
         let (template, pouch) = crate::grant::Models::load(&romfs).unwrap();
         let mut flow = Flowchart::parse(&pouch.to_bytes()).unwrap().unwrap();
         let inline = crate::grant::Models::of(&template, &pouch);
-        let grant = inline.push(&mut flow, string(FAKE_TRAPS[0]), None).unwrap();
+        let trap = fake_traps()[0];
+        let grant = inline.push(&mut flow, string(trap.get()), None).unwrap();
         let mut rewrites = Rewrites::from([("Fake.bfevfl".to_owned(), flow.to_bytes())]);
-        one_page(&romfs, &mut rewrites, &FAKE_TRAPS).unwrap();
+        one_page(&romfs, &mut rewrites, &fake_traps()).unwrap();
         let flow = Flowchart::parse(&rewrites["Fake.bfevfl"]).unwrap().unwrap();
-        assert_eq!(shown(&flow, grant, FAKE_TRAPS[0]), [GET_LINES[0].clone()]);
+        assert_eq!(shown(&flow, grant, &trap), [GET_LINES[0].clone()]);
         assert_eq!(shown(&flow, grant, "Item_FakeSword"), GET_LINES.to_vec());
     }
 

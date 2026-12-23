@@ -111,7 +111,7 @@ pub(crate) async fn game_options(app: AppHandle) -> Res<GameOptions> {
                 .into_iter()
                 .collect(),
             items: (zootr_game::items::scan(&romfs)?.into_iter())
-                .map(|i| i.actor)
+                .map(|i| i.item.to_string())
                 .chain(zootr_ids::progressive::ids())
                 .collect(),
             names,

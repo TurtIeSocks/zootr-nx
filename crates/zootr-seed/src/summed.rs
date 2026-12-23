@@ -14,6 +14,7 @@ use crate::checks::ItemCheck;
 use crate::generate::{Extras, Report, Rolled, known_game};
 use crate::holders::{roster, shops};
 use crate::keys::KeyModes;
+use crate::known::ItemName;
 use crate::logic::World;
 use crate::logic::added::{self, Added};
 use crate::logic::sets::{KEEP, Sets};
@@ -164,8 +165,8 @@ impl Summed {
         let sets = Sets::new(&world, &start, &pool, KEEP);
         let reached = (seed.label.is_some()).then(|| world.play(&start, &held).reached);
         // An event has no actor to name it by: it reads as its id made readable.
-        let names =
-            SeedNames::load(romfs, pool.keys().copied())?.keys(KeyModes::of(&seed.new_game));
+        let items: Vec<ItemName> = pool.keys().map(|i| ItemName::of(i)).collect();
+        let names = SeedNames::load(romfs, &items)?.keys(KeyModes::of(&seed.new_game));
         Ok(Self {
             sets,
             names,
@@ -183,7 +184,7 @@ impl Summed {
             .map(|set| {
                 (set.into_iter())
                     .map(|(actor, count)| SetItem {
-                        name: self.names.item(&actor),
+                        name: self.names.item(&ItemName::of(&actor)),
                         count,
                     })
                     .collect()

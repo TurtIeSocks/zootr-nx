@@ -176,7 +176,7 @@ pub fn pick(ways: &[Way], count: usize, seed: u64) -> Vec<Hint> {
         .map(|w| Hint {
             kind: Kind::Door,
             place: Place::Way(w.clone()),
-            item: String::new(),
+            item: None,
             hash: None,
         })
         .collect()
@@ -265,7 +265,7 @@ pub(super) mod tests {
         assert_eq!(drawn, pick(&ways, 3, 7));
         assert!((8..20).any(|seed| pick(&ways, 3, seed) != drawn));
         assert!(
-            (drawn.iter()).all(|h| h.kind == Kind::Door && h.item.is_empty() && h.hash.is_none())
+            (drawn.iter()).all(|h| h.kind == Kind::Door && h.item.is_none() && h.hash.is_none())
         );
         assert_eq!(pick(&ways, 10, 7).len(), 8, "as many as there are");
         assert!(pick(&ways, 0, 7).is_empty());

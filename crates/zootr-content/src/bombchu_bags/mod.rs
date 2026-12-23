@@ -33,8 +33,8 @@ const BOMB_BAGS: [&ItemName; 3] = [
 ];
 
 /// Each bag with the bomb bag it copies, smallest first.
-pub fn copies() -> [(&'static str, &'static ItemName); 3] {
-    [0, 1, 2].map(|i| (BAGS[i], BOMB_BAGS[i]))
+pub fn copies() -> [(ItemName, &'static ItemName); 3] {
+    [0, 1, 2].map(|i| (*BAGS[i], BOMB_BAGS[i]))
 }
 
 /// The pouch slot a Bombchu Bag sets and Bombchus are capped by, as the
@@ -101,19 +101,19 @@ fn own(map: &mut BymlMap, list: &str, slot: &str) -> Result<()> {
 
 /// `name`'s GameParameterTable and expansion, copied from `template`'s
 /// and holding Bombchus alone. Each is `(path, doc, the file it copies)`.
-fn expansion(template: &ActorPack, name: &str) -> Result<[(String, BymlDoc, String); 2]> {
+fn expansion(template: &ActorPack, bag: &ItemName) -> Result<[(String, BymlDoc, String); 2]> {
     let table_like = path_of(template, TABLE)?;
     let table_doc = BymlDoc::parse(&raw(template, &table_like)?)?;
     let table = table_doc.root.as_map()?;
     let expansion_like = pack_path(&component(table, EXPANSION).context("no expansion")?);
-    let expansion_at = renamed(&expansion_like, name);
+    let expansion_at = renamed(&expansion_like, bag);
     let expansion_doc = BymlDoc::parse(&raw(template, &expansion_like)?)?;
     let mut expansion = resolved(template, &expansion_like)?;
     own(&mut expansion, EXPANDS, SLOT_FIELD)?;
     let table = with_ref(table, EXPANSION, &expansion_at)?;
     Ok([
         (
-            renamed(&table_like, name),
+            renamed(&table_like, bag),
             doc(table, &table_doc),
             table_like,
         ),
@@ -124,9 +124,13 @@ fn expansion(template: &ActorPack, name: &str) -> Result<[(String, BymlDoc, Stri
 /// `name`'s files over `template`'s pack: its own actor, model info
 /// (showing `model`) and pouch content as a key ring's, and its own
 /// expansion.
-fn files(template: &ActorPack, name: &str, model: &str) -> Result<Vec<(String, BymlDoc, String)>> {
-    let mut files = copies::copied(template, name, model)?;
-    let [table, expansion] = expansion(template, name)?;
+fn files(
+    template: &ActorPack,
+    bag: &ItemName,
+    model: &str,
+) -> Result<Vec<(String, BymlDoc, String)>> {
+    let mut files = copies::copied(template, bag, model)?;
+    let [table, expansion] = expansion(template, bag)?;
     let (_, actor, _) = files.first_mut().context("no actor")?;
     *actor = doc(with_ref(actor.root.as_map()?, TABLE, &table.0)?, actor);
     files.extend([table, expansion]);
@@ -155,7 +159,7 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
             )?)
         };
         png(like.get(), &plain)?;
-        png(bag, &icon(romfs, bag)?)?;
+        png(bag.get(), &icon(romfs, bag)?)?;
     }
     Ok(())
 }
@@ -164,7 +168,7 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
 /// its pouch count, and the saved slot naming the bag Link holds.
 fn game_data(root: &mut Byml) -> Result<()> {
     for (bag, like) in BAGS.iter().zip(BOMB_BAGS) {
-        gamedata::copy_item(root, like.get(), bag)?;
+        gamedata::copy_item(root, like, bag)?;
     }
     gamedata::add_string64s(root, &[slot_entry()])?;
     let cap = format!("{}.{SLOT}", field::MAX_NUM_GAME_DATA);
@@ -189,7 +193,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
         let id = row.text(rsdb::ROW_ID).map(|s| s.to_string());
         let id = id.as_deref().unwrap_or_default();
         let list = &**field::EXPANSION_MAX_NUM_ACTOR;
-        let done = if BAGS.contains(&id) {
+        let done = if BAGS.iter().any(|b| b.get() == id) {
             own(row, list, field::MAX_NUM_GAME_DATA)
         } else if BOMB_BAGS.iter().any(|b| b.get() == id) {
             expand_only(row, list, |a| !is_chu(a))
@@ -219,7 +223,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
 }
 
 /// The bag `item`'s icon, decoded.
-fn icon(romfs: &Romfs, item: &str) -> Result<Texture> {
+fn icon(romfs: &Romfs, item: &ItemName) -> Result<Texture> {
     let at = BAGS.iter().position(|b| *b == item);
     look::painted_icon(
         romfs,
@@ -230,14 +234,14 @@ fn icon(romfs: &Romfs, item: &str) -> Result<Texture> {
 /// The bags `new_game` adds to the pool.
 pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = ItemName> + use<> {
     let on = new_game.bombchus == Bombchus::Bag;
-    BAGS.map(ItemName::of).into_iter().filter(move |_| on)
+    BAGS.into_iter().copied().filter(move |_| on)
 }
 
 /// The three bags, where Bombchus come in one.
 pub static OURS: Made = Made {
-    names: || BAGS.to_vec(),
+    items: || BAGS.map(|b| *b).to_vec(),
     in_seed: |new_game, _| match new_game.bombchus {
-        Bombchus::Bag => BAGS.to_vec(),
+        Bombchus::Bag => BAGS.map(|b| *b).to_vec(),
         _ => Vec::new(),
     },
     pack: |romfs, item, _| copy_pack(romfs, item),
@@ -295,7 +299,7 @@ mod tests {
             let pack = ActorPack::from_bytes(bag, read(&pack_file(bag))).unwrap();
             let table = resolved(&pack, &path_of(&pack, TABLE).unwrap()).unwrap();
             let at = pack_path(&component(&table, EXPANSION).unwrap());
-            assert!(at.contains(bag), "{at}");
+            assert!(at.contains(bag.get()), "{at}");
             let expansion = resolved(&pack, &at).unwrap();
             assert_eq!(actors(&expansion[EXPANDS]), std::slice::from_ref(&chu));
             let slot = expansion[SLOT_FIELD].as_string().unwrap();

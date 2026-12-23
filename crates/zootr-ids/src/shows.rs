@@ -318,7 +318,7 @@ mod tests {
         let shown = shown(jar, false);
         let steps: Vec<_> = shown.iter().map(|(s, _)| *s).collect();
         assert_eq!(steps, [ammo::without(Default::default()), jar]);
-        let made = |g: &&&crate::known::ItemName| !crate::known::is_ours(g.get());
+        let made = |g: &&&crate::known::ItemName| !crate::known::is_ours(g);
         for giver in crate::ammo::givers(false).iter().filter(made) {
             assert!(shown[1].1.contains(giver.get()), "{giver}: {}", shown[1].1);
         }
@@ -341,11 +341,9 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         let lines = progressive::LINES.iter().flat_map(|l| l.iter());
         let widest = progressive::Lines::widest(false);
-        let fired = (ammo::NEEDS.iter())
-            .flat_map(|(_, f)| ammo::pouches(f, widest))
-            .map(|p| p.get());
-        let made = |p: &&str| !crate::known::is_ours(p);
-        for pouch in lines.map(|(_, p)| p.get()).chain(fired).filter(made) {
+        let fired = (ammo::NEEDS.iter()).flat_map(|(_, f)| ammo::pouches(f, widest));
+        let made = |p: &&crate::known::ItemName| !crate::known::is_ours(p);
+        for pouch in lines.map(|&(_, p)| p).chain(fired).filter(made) {
             let name = got_flag(pouch);
             assert_eq!(Op::read(&gd, &name).ok(), owned(pouch).pop(), "{name}");
         }

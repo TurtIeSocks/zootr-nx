@@ -9,6 +9,7 @@ use super::named;
 use super::worn::{KOKIRI_BOOTS, PAIRS};
 use crate::dev::aim::{self, Weapon};
 use zootr_game::known::ItemName;
+use zootr_ids::vocab::Item;
 
 /// How many of the closest names a word that names no item is offered.
 const CLOSEST: usize = 5;
@@ -82,26 +83,23 @@ impl std::error::Error for Refused {}
 /// names. A word that names none as typed is read as [`spelled`]. Refused
 /// with the closest of `items` (what `find` lists) when it names none, and
 /// as off the menu when what it names isn't put on from there.
-fn names_of(typed: &str, items: &[String]) -> Result<Vec<String>, Refused> {
+fn names_of(typed: &str, items: &[String]) -> Result<Vec<ItemName>, Refused> {
     let spelled = spelled(typed);
     let word = match knows(typed, items) {
         true => typed,
         false => &spelled,
     };
-    let named: Vec<&str> = match line(word) {
+    let named: Vec<ItemName> = match line(word) {
         Some(line) => (line.levels.iter())
-            .flat_map(|&(drop, pouch)| [drop.get(), pouch.get()])
+            .flat_map(|&(drop, pouch)| [*drop, *pouch])
             .collect(),
-        None if word == KOKIRI_BOOTS => PAIRS.iter().map(|p| p.get()).collect(),
+        None if word == KOKIRI_BOOTS => PAIRS.map(|p| *p).to_vec(),
         None if knows(word, items) => vec![named(word)],
         None => vec![],
     };
     if !named.is_empty() {
         let menu = zootr_edits::inventory::menu().concat();
-        let on: Vec<String> = (named.into_iter())
-            .filter(|n| menu.iter().any(|m| m.get() == *n))
-            .map(str::to_owned)
-            .collect();
+        let on: Vec<ItemName> = (named.into_iter()).filter(|n| menu.contains(&n)).collect();
         return match on.is_empty() {
             true => Err(Refused::OffMenu { item: typed.into() }),
             false => Ok(on),
@@ -125,7 +123,7 @@ fn line(word: &str) -> Option<&'static zootr_ids::progressive::Line> {
 fn knows(word: &str, items: &[String]) -> bool {
     line(word).is_some()
         || word == KOKIRI_BOOTS
-        || named(word) != word
+        || Item::from_word(word).and_then(Item::slot).is_some()
         || items.iter().any(|i| i == word)
 }
 
@@ -145,10 +143,10 @@ pub(super) fn spelled(typed: &str) -> String {
 /// what he holds otherwise, naming it as typed.
 pub(super) fn check_held(
     typed: &str,
-    names: &[String],
+    names: &[ItemName],
     held: &[&'static ItemName],
 ) -> Result<&'static ItemName, Refused> {
-    let meant = |i: &ItemName| names.iter().any(|n| n == i.get());
+    let meant = |i: &ItemName| names.contains(i);
     let found = held.iter().find(|h| meant(h));
     found.copied().ok_or_else(|| {
         let menu = zootr_edits::inventory::menu();
@@ -164,19 +162,19 @@ pub(super) fn check_held(
 }
 
 /// The weapons among `names`.
-pub(super) fn weapons(names: &[String]) -> impl Iterator<Item = Weapon> + '_ {
-    names.iter().filter_map(|n| aim::weapon(n))
+pub(super) fn weapons(names: &[ItemName]) -> impl Iterator<Item = Weapon> + '_ {
+    names.iter().filter_map(aim::weapon)
 }
 
 /// The weapon of `names` that ZR, holding `ring`, holds already. Known for
 /// a weapon alone: the menu's names of the other ZR items aren't.
-pub(super) fn already_on(names: &[String], ring: Option<Weapon>) -> Option<Weapon> {
+pub(super) fn already_on(names: &[ItemName], ring: Option<Weapon>) -> Option<Weapon> {
     ring.filter(|&r| weapons(names).any(|w| w == r))
 }
 
 /// The weapon of `names` (what `typed` names), refused with those there
 /// are.
-fn aimable(typed: &str, names: &[String]) -> Result<Weapon, Refused> {
+fn aimable(typed: &str, names: &[ItemName]) -> Result<Weapon, Refused> {
     weapons(names).next().ok_or_else(|| Refused::Unaimed {
         item: typed.into(),
         aimed: (Weapon::ALL.iter())
@@ -188,7 +186,7 @@ fn aimable(typed: &str, names: &[String]) -> Result<Weapon, Refused> {
 /// The menu's names `name` may mean, as [`item`](super::item()) reads it from `items`
 /// (what `find` lists) before the game is read: refused as it refuses
 /// them, and when `aimed` unless one is a weapon.
-pub fn wieldable(name: &str, items: &[String], aimed: bool) -> Result<Vec<String>, Refused> {
+pub fn wieldable(name: &str, items: &[String], aimed: bool) -> Result<Vec<ItemName>, Refused> {
     let names = names_of(name, items)?;
     if aimed {
         aimable(name, &names)?;
@@ -200,10 +198,9 @@ pub fn wieldable(name: &str, items: &[String], aimed: bool) -> Result<Vec<String
 mod tests {
     use super::*;
     use zootr_game::known::item;
-    use zootr_ids::vocab::Item;
 
     /// What `word` names, `find` listing it.
-    fn names(word: &str) -> Vec<String> {
+    fn names(word: &str) -> Vec<ItemName> {
         names_of(word, &[word.to_owned()]).unwrap()
     }
 
@@ -301,30 +298,26 @@ mod tests {
     /// and taken whenever the start word, line or name itself is one the
     /// menu puts on. The words refused as off the menu.
     fn taken_as_the_menu_has_it(items: &[String]) -> Vec<String> {
-        let menu: Vec<&str> = (zootr_edits::inventory::menu().concat().into_iter())
-            .map(|n| n.get())
-            .collect();
+        let menu = zootr_edits::inventory::menu().concat();
         let line = |w: &str| {
             zootr_ids::progressive::by_word(w).or_else(|| zootr_ids::progressive::by_id(w))
         };
         let mut off = vec![];
         for word in items {
-            let own: Vec<&str> = match line(word) {
-                Some(l) => (l.levels.iter())
-                    .flat_map(|&(d, p)| [d.get(), p.get()])
-                    .collect(),
+            let own: Vec<ItemName> = match line(word) {
+                Some(l) => l.levels.iter().flat_map(|&(d, p)| [*d, *p]).collect(),
                 None => (Item::from_word(word).and_then(Item::slot))
-                    .map_or(vec![word.as_str()], |a| vec![a.get()]),
+                    .map_or_else(|| vec![ItemName::of(word)], |slot| vec![*slot]),
             };
-            let on: Vec<&str> = own.into_iter().filter(|n| menu.contains(n)).collect();
+            let on: Vec<ItemName> = own.into_iter().filter(|n| menu.contains(&n)).collect();
             match names_of(word, items) {
                 Ok(names) => {
                     assert!(!names.is_empty(), "{word}");
                     for n in &names {
-                        assert!(menu.contains(&n.as_str()), "{word} gave {n}, off the menu");
+                        assert!(menu.contains(&n), "{word} gave {n}, off the menu");
                     }
                     for n in &on {
-                        assert!(names.iter().any(|x| x == n), "{word} lost {n}: {names:?}");
+                        assert!(names.contains(n), "{word} lost {n}: {names:?}");
                     }
                 }
                 Err(Refused::OffMenu { .. }) => {
@@ -372,13 +365,13 @@ mod tests {
     /// any case (a run's `iron boots` and `kokiri-boots` read unnamed).
     #[test]
     fn the_boots_answer_to_the_words_a_player_writes() {
-        let iron = vec![item::ARMOR_ADULT_HEAVY_BOOT.get().to_owned()];
+        let iron = vec![*item::ARMOR_ADULT_HEAVY_BOOT];
         for word in ["iron-boots", "iron boots", "Iron Boots", "iron_boots"] {
             assert_eq!(names_of(word, &[]), Ok(iron.clone()), "{word}");
         }
-        let hover = vec![item::ARMOR_ADULT_HOVER_BOOT.get().to_owned()];
+        let hover = vec![*item::ARMOR_ADULT_HOVER_BOOT];
         assert_eq!(names_of("Hover Boots", &[]), Ok(hover));
-        let pairs: Vec<String> = PAIRS.iter().map(|p| p.get().to_owned()).collect();
+        let pairs = PAIRS.map(|p| *p).to_vec();
         for word in ["kokiri-boots", "Kokiri Boots"] {
             assert_eq!(names_of(word, &[]), Ok(pairs.clone()), "{word}");
         }
@@ -391,7 +384,7 @@ mod tests {
         );
         assert_eq!(
             names(item::ARMOR_ADULT_HEAVY_BOOT.get()),
-            [item::ARMOR_ADULT_HEAVY_BOOT.get()],
+            [item::ARMOR_ADULT_HEAVY_BOOT],
             "find's own name, as it was"
         );
     }

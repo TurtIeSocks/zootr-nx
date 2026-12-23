@@ -156,7 +156,7 @@ fn listed(hash: u64) -> Option<&'static str> {
 
 /// Whether `text` is, exactly, a name in the dump. `false` without a dump.
 pub fn is_dump_name(text: &str) -> bool {
-    !is_ours(text) && listed(hash(text)) == Some(text)
+    ours::hashed(hash(text)).is_none() && listed(hash(text)) == Some(text)
 }
 
 /// Whether the open dump's names can be read. [`is_dump_name`] says `false`

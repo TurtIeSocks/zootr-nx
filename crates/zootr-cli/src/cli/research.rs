@@ -13,7 +13,7 @@ use super::logic_args::{LogicCommand, RoomEntry};
 use zootr_derive::derive::rooms as derive_rooms;
 use zootr_devtools::audits;
 use zootr_edits::{arrivals, cut, cutscenes};
-use zootr_game::known::field;
+use zootr_game::known::{ItemName, field};
 use zootr_game::world::Era;
 use zootr_game::{checks, events, flags, flows, items};
 use zootr_ids::dungeon::Dungeon;
@@ -127,12 +127,12 @@ pub(super) fn chest_events(romfs: &Romfs) -> Result<()> {
 }
 
 pub(super) fn items(romfs: &Romfs) -> Result<()> {
-    let mut drops = HashMap::<&str, usize>::new();
+    let mut drops = HashMap::<ItemName, usize>::new();
     for c in checks::scan(romfs)? {
-        *drops.entry(c.item.get()).or_default() += 1;
+        *drops.entry(c.item).or_default() += 1;
     }
     let mut items = items::scan(romfs)?;
-    items.sort_by_cached_key(|i| (i.category(), i.actor.clone()));
+    items.sort_by_cached_key(|i| (i.category(), i.item));
     for i in &items {
         println!(
             "{:<8} {:<11} {:<11} {:<4} {:>3}  {}",
@@ -140,8 +140,8 @@ pub(super) fn items(romfs: &Romfs) -> Result<()> {
             i.field(field::GET_TYPE),
             i.field(field::TAB_CATEGORY),
             if i.assignable.is_some() { "btn" } else { "-" },
-            drops.get(i.actor.as_str()).copied().unwrap_or(0),
-            i.actor,
+            drops.get(&i.item).copied().unwrap_or(0),
+            i.item,
         );
     }
     // A line isn't an actor: its id stands for the level Link needs next.

@@ -48,7 +48,7 @@ pub struct Slot {
     /// From 1, in the order slots become checks.
     pub number: usize,
     /// The vanilla goods' actor.
-    pub goods: String,
+    pub goods: ItemName,
     /// What the slot brings to the pool as a check: its goods as the pool
     /// holds them (`goods`).
     brings: ItemName,

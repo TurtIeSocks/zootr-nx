@@ -160,7 +160,7 @@ pub fn status(gd: &GameData, pouch: &Pouch, save: &Save) -> Vec<StatusField> {
                 h if h == saved::MAX_HEARTS.id() => Some(MAX_HEARTS),
                 h if h == saved::HEARTS.id() => savefile::read(save, saved::MAX_HEARTS),
                 h if h == saved::MAGIC.id() => savefile::read(save, saved::MAX_MAGIC),
-                h if h == saved::RUPEES.id() => pouch.cap_of_bag(item::WALLET_SMALL.get(), save),
+                h if h == saved::RUPEES.id() => pouch.cap_of_bag(item::WALLET_SMALL, save),
                 _ => None,
             };
             let over = max

@@ -420,7 +420,7 @@ mod tests {
             let p = shuffle(&checks, 7, &none, &new_game).unwrap();
             let mut all = [1, 2, 3, 4].map(|h| holding(&p, h));
             all.sort();
-            let mut want = ["Item_B", hook.get(), hook.get(), crate::magic::meter::NAME];
+            let mut want = ["Item_B", hook.get(), hook.get(), crate::magic::meter::METER];
             want.sort();
             assert_eq!(all, want);
             let p = shuffle(&checks, 7, &fixed, &new_game).unwrap();
@@ -473,7 +473,7 @@ mod tests {
     #[test]
     fn a_placed_added_item_is_dealt_once() {
         needs_names!();
-        let bracelet = crate::power_bracelet::NAME;
+        let bracelet = crate::power_bracelet::BRACELET;
         let mut checks: Vec<_> = (1..5).map(|n| chest(n, &ItemName::of("Item_A"))).collect();
         checks.extend((5..10).map(|n| chest(n, pool::JUNK[0])));
         let game = NewGame {

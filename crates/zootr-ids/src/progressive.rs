@@ -377,11 +377,9 @@ pub fn first(actor: &ItemName) -> &ItemName {
 
 /// Every name of `actor`'s line, each level's drop then its pouch name,
 /// lowest first: none outside every line.
-pub fn levels(actor: &ItemName) -> Vec<&'static str> {
-    let levels = line(actor).into_iter().flatten();
-    levels
-        .flat_map(|&(drop, pouch)| [drop.get(), pouch.get()])
-        .collect()
+pub fn levels(item: &ItemName) -> Vec<ItemName> {
+    let levels = line(item).into_iter().flatten();
+    levels.flat_map(|&(drop, pouch)| [*drop, *pouch]).collect()
 }
 
 /// Whether `actor` is a level of some line.
@@ -530,7 +528,7 @@ mod tests {
             return;
         };
         let levels = LINES.iter().flat_map(|l| l.iter());
-        for &(drop, _) in levels.filter(|(d, _)| !crate::known::is_ours(d.get())) {
+        for &(drop, _) in levels.filter(|(d, _)| !crate::known::is_ours(d)) {
             assert!(romfs.read(&ounce_romfs::pack_file(drop)).is_ok(), "{drop}");
         }
     }

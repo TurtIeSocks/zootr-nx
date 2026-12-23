@@ -141,7 +141,7 @@ mod tests {
                 .any(|(r, d, n)| r == double && d == METER_DEAL && *n == 48)
         );
         let single = (
-            meter::NAME.to_owned(),
+            meter::METER.to_string(),
             crate::actors::PLAIN_DEAL.to_owned(),
             24,
         );

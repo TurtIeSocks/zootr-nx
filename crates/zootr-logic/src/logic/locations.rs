@@ -231,7 +231,7 @@ mod tests {
 
     use super::switches;
     use crate::holders::silver::PUZZLES;
-    use crate::known::{actor, item, map};
+    use crate::known::{ItemName, actor, item, map};
     use crate::logic::World;
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::{NewGame, Setting, SilverRupees, Words};
@@ -421,7 +421,9 @@ mod tests {
             "{spikes:?}"
         );
         let (sheik, spikes) = asks(SilverRupees::Vanilla);
-        let any = |s: &BTreeSet<String>| s.iter().any(|i| crate::holders::silver::is_copy(i));
+        let any = |s: &BTreeSet<String>| {
+            (s.iter()).any(|i| crate::holders::silver::is_copy(&ItemName::of(i)))
+        };
         assert!(!any(&sheik) && !any(&spikes));
     }
 

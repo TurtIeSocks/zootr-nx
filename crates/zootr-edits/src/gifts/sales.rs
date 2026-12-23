@@ -27,7 +27,7 @@ pub(super) fn around(by: Merchant) -> (Option<Edit>, Edit) {
 pub(super) fn sell(
     flow: &mut Flowchart,
     call: &[Call],
-    sold: &str,
+    sold: &ItemName,
     price: i32,
     item: &ItemName,
 ) -> Result<()> {
@@ -35,7 +35,7 @@ pub(super) fn sell(
     for i in calls_to(flow, call) {
         let params = params_mut(&mut flow.events[i as usize].kind);
         let asks = param_int(params, PRICE) == Some(price);
-        if !asks || param(params, NAME) != Some(sold) {
+        if !asks || param(params, NAME) != Some(sold.get()) {
             continue;
         }
         flows::set(params, NAME, string(item))?;
@@ -289,7 +289,7 @@ mod tests {
     use crate::known::{actor, field, flag, item};
     use crate::settings::{At, Beans, Setting, Words};
 
-    fn sale(flow: &str) -> (&'static Gift, &'static [Call], &'static str, i32) {
+    fn sale(flow: &str) -> (&'static Gift, &'static [Call], &'static ItemName, i32) {
         let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
         let How::Sale {
             call, sold, price, ..
@@ -494,7 +494,7 @@ mod tests {
         );
         assert!(
             now.contains(&format!("{}=<Item_A >", field::DISPLAY_ITEM_ACTOR))
-                && !now.contains(sold)
+                && !now.contains(sold.get())
         );
         // The shop buys whether or not the item fits the pouch, hands it
         // over plainly, then sets the Bool.

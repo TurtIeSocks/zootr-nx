@@ -334,11 +334,11 @@ impl Host {
 /// The game actor a level of our own wears: the model and the pose it shows
 /// are that one's, so a holder showing it measures against it. `None` for a
 /// level the game ships.
-fn worn(level: &str) -> Option<&'static ItemName> {
+fn worn(level: &ItemName) -> Option<&'static ItemName> {
     (bombchu_bags::copies().into_iter())
         .find(|(bag, _)| *bag == level)
         .map(|(_, bag)| bag)
-        .or(match level == meter::NAME {
+        .or(match level == meter::METER {
             true => Some(meter::LIKE),
             false => None,
         })
@@ -661,10 +661,10 @@ mod tests {
     #[test]
     fn a_level_of_our_own_wears_the_actor_it_copies() {
         needs_names!();
-        assert_eq!(worn(bombchu_bags::LARGE.get()), Some(item::BOMB_BAG_LARGE));
-        assert_eq!(worn(meter::NAME), Some(meter::LIKE));
+        assert_eq!(worn(bombchu_bags::LARGE), Some(item::BOMB_BAG_LARGE));
+        assert_eq!(worn(meter::METER), Some(meter::LIKE));
         // A level the game ships.
-        assert_eq!(worn(item::OCARINA_TIME.get()), None);
+        assert_eq!(worn(item::OCARINA_TIME), None);
     }
 
     /// A mask joins the pool by its setting, no check holds one: a seed

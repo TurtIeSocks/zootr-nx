@@ -217,7 +217,7 @@ impl Planner<'_> {
             steps,
             ready,
             then,
-            give: sold.map(|s| s.3.get()),
+            give: sold.map(|s| s.3),
             counter: false,
             halt,
             map,
@@ -471,7 +471,7 @@ mod tests {
             assert_eq!(map, map::MARKET_ADULT);
             let set: Vec<_> = ready.iter().map(|e| preset(e)).collect();
             assert_eq!(set, [(flag::GHOST_SHOP_COUPON_NUM.get(), points)]);
-            assert_eq!(*give, Some(item::BOTTLE_BIG_POE.get()));
+            assert_eq!(*give, Some(item::BOTTLE_BIG_POE));
         }
     }
 

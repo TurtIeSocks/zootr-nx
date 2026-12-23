@@ -13,6 +13,7 @@ use super::dev_args::{DevCommand, MemCommand};
 use zootr_content::notice::Shown;
 use zootr_derive::nav::bounds;
 use zootr_game::gamedata;
+use zootr_game::known::ItemName;
 use zootr_live::dev::death::Died;
 use zootr_live::dev::{self, Dev};
 use zootr_live::nav::touched::touched;
@@ -164,7 +165,7 @@ pub(super) fn click(romfs: &Romfs, label: &str, down: bool) -> Result<()> {
 }
 
 pub(super) fn take(actor: &str) -> Result<()> {
-    zootr_live::dev::Dev::new(attach(true)?)?.take_item(actor)?;
+    zootr_live::dev::Dev::new(attach(true)?)?.take_item(&ItemName::of(actor))?;
     println!("took {actor}, open the menu again to see it");
     Ok(())
 }
@@ -349,7 +350,12 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         }
         DevCommand::Equip { item } => {
             let gd = recorder::gamedata(romfs)?;
-            let equipped = zootr_live::gear::equip_item(game, &gd, &mut input()?, &item)?;
+            let equipped = zootr_live::gear::equip_item(
+                game,
+                &gd,
+                &mut input()?,
+                &zootr_live::gear::named(&item),
+            )?;
             said(&equipped, false)?
         }
         DevCommand::Face { target } => {
@@ -472,7 +478,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             mixed,
         } => {
             let shown = match (item, count) {
-                (Some(item), _) => Shown::item(&item, from),
+                (Some(item), _) => Shown::item(&ItemName::of(&item), from),
                 (None, count) => Shown::summary((!mixed).then_some(from), count.unwrap_or(1)),
             };
             game.notice(&shown)?;

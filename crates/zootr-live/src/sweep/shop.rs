@@ -12,7 +12,7 @@ use super::spot::{ALONE, BEAT, Step, Sweeper};
 use super::verdict::Evidence;
 use crate::live;
 use crate::play::Input;
-use zootr_game::known::{FlagName, flag};
+use zootr_game::known::{FlagName, ItemName, flag};
 use zootr_game::saved::{RUPEES, SHOP_PRICE};
 
 /// The shop cursor: the shelf spot browsing points at, -1 before it.
@@ -40,7 +40,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// browsing never starts.
     pub(super) fn buy(
         &mut self,
-        item: &str,
+        item: &ItemName,
         landed: &impl Fn(&Self) -> Result<bool>,
         evidence: &mut Evidence,
     ) -> Result<Step> {
@@ -78,7 +78,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// whether it found them. Each spot's goods go to `seen`. The shelves aren't a
     /// grid one push a spot: Kokiri's cursor went 0, 1, 4, 5 pushed right
     /// (Mac, 2026-11-14), so where a push goes is learned, not assumed.
-    pub(super) fn shelve(&mut self, item: &str, seen: &mut Vec<String>) -> Result<bool> {
+    pub(super) fn shelve(&mut self, item: &ItemName, seen: &mut Vec<String>) -> Result<bool> {
         let mut pushes = BTreeMap::new();
         let mut spots = BTreeSet::new();
         loop {
@@ -135,7 +135,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
 /// Whether a shelf shows `item` as `goods`: a chest's rupee shelves as the
 /// rupee itself (`item::T_BOX_RUPEE_RED` as `item::OBJ_RUPEE_RED`), so the name past
 /// its kind decides.
-pub(super) fn shelves_as(item: &str, goods: &str) -> bool {
+pub(super) fn shelves_as(item: &ItemName, goods: &str) -> bool {
     fn bare(name: &str) -> &str {
         name.split_once('_').map_or(name, |(_, rest)| rest)
     }

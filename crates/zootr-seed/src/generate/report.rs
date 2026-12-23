@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::entrances::{Spawns, Warps};
 use crate::game::Release;
+use crate::known::ItemName;
 use crate::spots::{Door, Spot, u64_text};
 
 /// What `write_mod` changed.
@@ -181,7 +182,8 @@ impl Start {
     /// What the spoiler lists: without the drops a preset only marks picked
     /// up, whose texts it skips. Link holds none of them.
     pub fn listed(mut self) -> Self {
-        (self.items).retain(|h| !h.from.is_empty() || !crate::presets::is_pickup(&h.item));
+        (self.items)
+            .retain(|h| !h.from.is_empty() || !crate::presets::is_pickup(&ItemName::of(&h.item)));
         self
     }
 }

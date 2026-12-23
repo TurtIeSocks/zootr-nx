@@ -17,8 +17,9 @@ use zootr_ids::progressive;
 /// The item's IsGet flags and stock, and the get-item message, to tell
 /// when it lands.
 pub(super) struct Watch {
+    pub(super) item: ItemName,
     /// The names `item` lands as, [`owned_as`].
-    pub(super) items: Vec<String>,
+    pub(super) items: Vec<ItemName>,
     /// The `IsGet` flags, taken away before the spot so they can change.
     pub(super) flags: Vec<u32>,
     pub(super) stock: Option<u32>,
@@ -32,7 +33,7 @@ pub(super) const MESSAGE: &FlagName = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
 
 /// Whether `named` is the game's own stand-in for `item`: arrows come as a
 /// rupee until Link has a bow, and a new file has none.
-pub(super) fn swapped(item: &str, named: &str) -> bool {
+pub(super) fn swapped(item: &ItemName, named: &ItemName) -> bool {
     item.contains("ArrowBundle") && named.contains("Rupee")
 }
 
@@ -43,17 +44,16 @@ fn target(change: &str) -> &str {
 }
 
 /// The item `changes` say a get-item window named.
-pub(super) fn named(changes: &[Change]) -> Option<String> {
+pub(super) fn named(changes: &[Change]) -> Option<ItemName> {
     let c = changes.iter().find(|c| c.name == MESSAGE)?;
     let to = target(&c.change);
-    (!to.is_empty()).then(|| to.to_owned())
+    (!to.is_empty()).then(|| ItemName::of(to))
 }
 
 /// Whether `c` is the harness's own `item`, given to wield: its get flag,
 /// or the get window naming it.
 pub(super) fn wielded(c: &Change, item: &ItemName) -> bool {
-    let item = item.get();
-    c.name == got_flag(item) || (c.name == MESSAGE && target(&c.change) == item)
+    c.name == got_flag(item) || (c.name == MESSAGE && *item == target(&c.change))
 }
 
 /// A rupee lying on the floor, which Link can pick up beside any spot. A
@@ -64,13 +64,13 @@ pub(super) const FLOOR_RUPEE: &str = "Obj_Rupee_";
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Other {
     /// An `IsGet` flag turned on: the item it's for.
-    Flag(String),
+    Flag(ItemName),
     /// The item a get window named.
-    Window(String),
+    Window(ItemName),
 }
 
 impl Other {
-    fn item(&self) -> &str {
+    fn item(&self) -> &ItemName {
         match self {
             Other::Flag(item) | Other::Window(item) => item,
         }
@@ -101,7 +101,7 @@ pub(super) fn got_other(changes: &[Change], wanted: &[String], windowed: bool) -
         let got = !item.starts_with(FLOOR_RUPEE)
             && !wanted.contains(&c.name)
             && c.turned_on() == Some(true);
-        got.then(|| Other::Flag(item.to_owned()))
+        got.then(|| Other::Flag(ItemName::of(item)))
     });
     let flag = flag.filter(|_| !windowed || window.is_some());
     let named = window.filter(|n| !n.starts_with(FLOOR_RUPEE));
@@ -110,8 +110,8 @@ pub(super) fn got_other(changes: &[Change], wanted: &[String], windowed: bool) -
 
 /// Whether `other`, what [`got_other`] found, is the get of an item that
 /// lands as one of `names`.
-pub(super) fn lands_as(other: &Other, names: &[String]) -> bool {
-    names.iter().any(|n| n == other.item())
+pub(super) fn lands_as(other: &Other, names: &[ItemName]) -> bool {
+    names.contains(other.item())
 }
 
 /// The items whose `IsGet` tells `item` landed: itself, a chest item's
@@ -119,14 +119,11 @@ pub(super) fn lands_as(other: &Other, names: &[String]) -> bool {
 /// the floor rupee's flag), and every level of its upgrade line, as the
 /// hook gives the next level Link lacks (a small bag lands as
 /// the medium one once he has a bag).
-pub(super) fn twins(item: &str) -> Vec<String> {
-    let twin = item.strip_prefix("TBox_").map(|rest| format!("Obj_{rest}"));
-    let names = std::iter::once(item.to_owned()).chain(twin);
-    let names = names.chain(
-        progressive::levels(&ItemName::of(item))
-            .into_iter()
-            .map(str::to_owned),
-    );
+pub(super) fn twins(item: &ItemName) -> Vec<ItemName> {
+    let twin = item.strip_prefix("TBox_");
+    let twin = twin.map(|rest| ItemName::of(&format!("Obj_{rest}")));
+    let names = std::iter::once(*item).chain(twin);
+    let names = names.chain(progressive::levels(item));
     let mut out = Vec::new();
     for name in names {
         if !out.contains(&name) {
@@ -143,7 +140,7 @@ pub(super) const GEAR: [&Name; 2] = [field::ADULT_EQUIPMENT, field::CHILD_EQUIPM
 /// actor and its gear's flag can differ), and the `Item_` row of an `Obj_`
 /// pickup that counts the same thing: a Deku Stick in a pot lands as the
 /// stick's `Item_` row.
-pub(super) fn owned_as(romfs: &Romfs, item: &str) -> Result<Vec<String>> {
+pub(super) fn owned_as(romfs: &Romfs, item: &ItemName) -> Result<Vec<ItemName>> {
     let mut out = twins(item);
     let table = actors::POUCH_ACTOR_INFO;
     let doc = BymlDoc::parse(&romfs.read(table)?).with_context(|| table.to_owned())?;
@@ -151,16 +148,17 @@ pub(super) fn owned_as(romfs: &Romfs, item: &str) -> Result<Vec<String>> {
         return Ok(out);
     };
     for path in GEAR.iter().filter_map(|k| row.text(k)) {
-        let actor = paths::stem(path).to_owned();
-        if !out.contains(&actor) {
-            out.push(actor);
+        let gear = ItemName::of(paths::stem(path));
+        if !out.contains(&gear) {
+            out.push(gear);
         }
     }
     let counts = |row: &ounce_formats::BymlMap| -> Option<String> {
         row.text(field::MAX_NUM_GAME_DATA).map(|s| s.to_string())
     };
     let count = counts(&row);
-    let item_row = item.strip_prefix("Obj_").map(|rest| format!("Item_{rest}"));
+    let item_row = item.strip_prefix("Obj_");
+    let item_row = item_row.map(|rest| ItemName::of(&format!("Item_{rest}")));
     if let Some(other) = item_row.filter(|o| count.is_some() && !out.contains(o))
         && actors::row(&doc, &other).is_ok_and(|o| counts(&o) == count)
     {
@@ -170,7 +168,7 @@ pub(super) fn owned_as(romfs: &Romfs, item: &str) -> Result<Vec<String>> {
 }
 
 impl Watch {
-    pub(super) fn new(gd: &GameData, romfs: &Romfs, item: &str) -> Result<Self> {
+    pub(super) fn new(gd: &GameData, romfs: &Romfs, item: &ItemName) -> Result<Self> {
         let items = owned_as(romfs, item)?;
         let flags = (items.iter())
             .filter(|t| gamedata::has_flag(gd, t))
@@ -179,6 +177,7 @@ impl Watch {
         let stock = gamedata::stock(gd, item)?;
         let message = live::hash(MESSAGE)?;
         Ok(Self {
+            item: *item,
             items,
             flags,
             stock,
@@ -225,7 +224,8 @@ mod tests {
             twins(item::T_BOX_RUPEE_RED),
             [item::T_BOX_RUPEE_RED, item::OBJ_RUPEE_RED]
         );
-        assert_eq!(twins("Item_A"), ["Item_A"]);
+        let item_a = ItemName::of("Item_A");
+        assert_eq!(twins(&item_a), [item_a]);
     }
 
     #[test]
@@ -238,14 +238,14 @@ mod tests {
             item::QUIVER_MEDIUM,
             item::QUIVER_LARGE,
         ] {
-            assert!(names.iter().any(|x| x == n), "{n} in {names:?}");
+            assert!(names.contains(n), "{n} in {names:?}");
         }
         assert_eq!(
             twins(item::SCALE_SILVER),
             [
-                item::SCALE_SILVER.get(),
-                zootr_content::bronze_scale::SCALE.get(),
-                item::SCALE_GOLD.get()
+                item::SCALE_SILVER,
+                zootr_content::bronze_scale::SCALE,
+                item::SCALE_GOLD
             ]
         );
     }
@@ -257,7 +257,8 @@ mod tests {
         };
         let names = owned_as(&romfs, item::OBJ_ARMOR_GORON).unwrap();
         assert_eq!(names, [item::OBJ_ARMOR_GORON, item::ARMOR_ADULT_GORON]);
-        assert_eq!(owned_as(&romfs, "Item_A").unwrap(), ["Item_A"]);
+        let item_a = ItemName::of("Item_A");
+        assert_eq!(owned_as(&romfs, &item_a).unwrap(), [item_a]);
     }
 
     #[test]
@@ -265,10 +266,10 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let obj = |i: &ItemName| format!("Obj_{}", i.get().strip_prefix("Item_").unwrap());
+        let obj = |i: &ItemName| ItemName::of(&format!("Obj_{}", i.strip_prefix("Item_").unwrap()));
         for i in [item::DEKU_STICK, item::DEKU_NUT, item::BOMB] {
             let names = owned_as(&romfs, &obj(i)).unwrap();
-            assert!(names.iter().any(|n| n == i.get()), "{names:?}");
+            assert!(names.contains(i), "{names:?}");
         }
     }
 
@@ -303,7 +304,7 @@ mod tests {
                 ),
             ),
         ];
-        assert_eq!(named(&got).as_deref(), Some(item::T_BOX_RUPEE_BLUE.get()));
+        assert_eq!(named(&got), Some(*item::T_BOX_RUPEE_BLUE));
         let cleared = [change(
             MESSAGE,
             &format!(r#""{}" -> """#, item::T_BOX_RUPEE_BLUE),
@@ -321,7 +322,7 @@ mod tests {
         )];
         assert_eq!(got_other(&lost, &wanted, false), None);
         let got = [change("IsGet.Item_A", "false -> true")];
-        let item_a = || Other::Flag("Item_A".into());
+        let item_a = || Other::Flag(ItemName::of("Item_A"));
         assert_eq!(got_other(&got, &wanted, false), Some(item_a()));
         assert_eq!(item_a().to_string(), "IsGet.Item_A", "as reported");
         let ours = [change(&got_flag(item::HOVER_BOOT), "false -> true")];
@@ -339,7 +340,7 @@ mod tests {
         ];
         assert_eq!(
             got_other(&window, &wanted, true),
-            Some(Other::Flag("Item_A".into()))
+            Some(Other::Flag(ItemName::of("Item_A")))
         );
     }
 
@@ -347,11 +348,11 @@ mod tests {
     fn another_get_is_told_to_be_an_items_by_its_names() {
         needs_names!();
         let names = twins(item::T_BOX_RUPEE_RED);
-        let flag = Other::Flag(item::OBJ_RUPEE_RED.to_string());
+        let flag = Other::Flag(*item::OBJ_RUPEE_RED);
         assert!(lands_as(&flag, &names));
-        let window = Other::Window(item::T_BOX_RUPEE_RED.to_string());
+        let window = Other::Window(*item::T_BOX_RUPEE_RED);
         assert!(lands_as(&window, &names));
-        assert!(!lands_as(&Other::Flag("Item_A".into()), &names));
+        assert!(!lands_as(&Other::Flag(ItemName::of("Item_A")), &names));
     }
 
     #[test]
@@ -368,10 +369,7 @@ mod tests {
             change(MESSAGE, &format!(r#""" -> "{}""#, item::T_BOX_RUPEE_GREEN)),
         ];
         let got = got_other(&chest, &wanted, false);
-        assert_eq!(
-            got,
-            Some(Other::Window(item::T_BOX_RUPEE_GREEN.to_string()))
-        );
+        assert_eq!(got, Some(Other::Window(*item::T_BOX_RUPEE_GREEN)));
         assert_eq!(
             got.map(|o| o.to_string()).as_deref(),
             Some(
@@ -392,7 +390,10 @@ mod tests {
             item::T_BOX_ARROW_BUNDLE_MEDIUM,
             item::T_BOX_RUPEE_RED
         ));
-        assert!(!swapped(item::T_BOX_ARROW_BUNDLE_MEDIUM, "Item_A"));
+        assert!(!swapped(
+            item::T_BOX_ARROW_BUNDLE_MEDIUM,
+            &ItemName::of("Item_A")
+        ));
         assert!(!swapped(item::T_BOX_RUPEE_BLUE, item::T_BOX_RUPEE_RED));
     }
 }

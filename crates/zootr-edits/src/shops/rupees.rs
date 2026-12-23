@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 
 use crate::actors::{POUCH_ACTOR_INFO, row_id};
 use crate::flows::{self, Rewrites};
-use crate::known::{ActorName, EntryName, actor, entry, field, flow};
+use crate::known::{ActorName, EntryName, ItemName, actor, entry, field, flow};
 
 /// Whether the item a shop sale gives fits Link's pouch.
 const FITS: (&ActorName, &EntryName) = (
@@ -22,7 +22,7 @@ const FITS: (&ActorName, &EntryName) = (
 const RUPEE: &str = "Rupee";
 
 /// Every pouch row that's a rupee.
-fn rupees(romfs: &Romfs) -> Result<Vec<String>> {
+fn rupees(romfs: &Romfs) -> Result<Vec<ItemName>> {
     let pouch = BymlDoc::parse(&romfs.read(POUCH_ACTOR_INFO)?)?;
     let is_rupee = |r: &&ounce_formats::Byml| {
         let category = r.look(field::POUCH_CATEGORY);
@@ -31,7 +31,7 @@ fn rupees(romfs: &Romfs) -> Result<Vec<String>> {
             .is_some_and(|c| *c == RUPEE)
     };
     let rows = pouch.root.as_array()?.iter().filter(is_rupee);
-    let rupees: Vec<String> = rows.map(|r| row_id(r).to_owned()).collect();
+    let rupees: Vec<ItemName> = rows.map(|r| ItemName::of(row_id(r))).collect();
     ensure!(!rupees.is_empty(), "no rupee in the pouch's table");
     Ok(rupees)
 }
@@ -44,13 +44,13 @@ pub fn write(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     })
 }
 
-fn skip(flow: &mut Flowchart, rupees: &[String]) -> Result<()> {
+fn skip(flow: &mut Flowchart, rupees: &[ItemName]) -> Result<()> {
     let asks = flows::running(flow, FITS);
     ensure!(!asks.is_empty(), "the shop flow asks no pouch question");
     for ask in asks {
         let fits = flow.case(ask, EventKind::YES)?;
         let into = flow.links_to(ask);
-        let goods = rupees.iter().map(|rupee| (rupee.as_str(), fits));
+        let goods = rupees.iter().map(|rupee| (rupee, fits));
         let first = super::selected(flow, goods, ask)?;
         flow.link_all(into, Some(first))?;
     }
@@ -68,7 +68,7 @@ mod tests {
     fn a_rupee_sale_passes_the_pouch_question_as_fitting() {
         let Some(romfs) = dev_dump() else { return };
         let rupees = rupees(&romfs).unwrap();
-        assert!(rupees.iter().any(|r| r == item::OBJ_RUPEE_RED.get()));
+        assert!(rupees.contains(item::OBJ_RUPEE_RED));
         let mut rewrites = Rewrites::default();
         write(&romfs, &mut rewrites).unwrap();
         let flow = flows::current(&romfs, &rewrites, flow::DISPLAY_SHOP).unwrap();

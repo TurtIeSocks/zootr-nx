@@ -15,7 +15,7 @@ use zootr_edits::gifts::{self, GIFTS};
 use zootr_edits::{pickups, scrubs, shops};
 use zootr_game::events::Flows;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{ActorName, FlagName, actor, item};
+use zootr_game::known::{ActorName, FlagName, ItemName, actor, item};
 use zootr_game::placed::{self, Pose};
 use zootr_game::rsdb;
 use zootr_game::warp::{self, Side};
@@ -92,7 +92,7 @@ pub enum Trigger {
         broken: bool,
         /// The items of the other breakables within a sword's swing of a
         /// broken holder, which its swing can break too.
-        near: Vec<String>,
+        near: Vec<ItemName>,
         /// What Link wields first: Blue Fire on the red ice the holder is
         /// frozen in, the hammer on the pillar pinning its switch down.
         wield: Option<Wield>,
@@ -118,7 +118,7 @@ pub enum Trigger {
         then: Option<&'static str>,
         /// An item the game gives Link before the talk: what the giver
         /// takes from him.
-        give: Option<&'static str>,
+        give: Option<&'static ItemName>,
         /// Talked to across a counter from `at` as it is: the customer
         /// spot the keeper's placement links, or the side across from his
         /// shelves when that isn't his front. The Goron Shop's floor is off
@@ -138,7 +138,7 @@ pub enum Trigger {
         ready: Ready,
         /// The song Link plays once the event takes the ocarina out, when
         /// it waits for one: a cow's Epona's Song.
-        melody: Option<&'static str>,
+        melody: Option<&'static ItemName>,
         /// Where Link steps in so the event's request actor starts it, as
         /// the game does: a sensor area of that actor. A scene that walks
         /// Link to marks the actor holds can't find them with Link as its
@@ -264,7 +264,7 @@ pub fn plan(romfs: &Romfs, spots: &[Spot]) -> Result<Vec<Planned>> {
     let mut planner = Planner::new(romfs, chests);
     planner.breakables = (spots.iter())
         .filter(|s| pickups::broken(&s.holder))
-        .map(|s| (s.hash, s.item.clone()))
+        .map(|s| (s.hash, ItemName::of(&s.item)))
         .collect();
     spots.iter().map(|s| planner.spot(s)).collect()
 }
@@ -309,7 +309,7 @@ struct Planner<'a> {
     chests: BTreeSet<u64>,
     /// Every pot, crate and rock spot's item, by placement hash, to find
     /// the neighbours a swing at one can break.
-    breakables: BTreeMap<u64, String>,
+    breakables: BTreeMap<u64, ItemName>,
     gamedata: Option<GameData>,
     flows: Option<Flows>,
     /// Where each red ice stands, by area, then map.
@@ -496,7 +496,7 @@ impl Planner<'_> {
             event,
             steps: vec![],
             ready: vec![],
-            melody: Some(cows::MELODY.get()),
+            melody: Some(cows::MELODY),
             at: None,
         };
         Ok((trigger, child))
@@ -657,7 +657,7 @@ mod tests {
                 panic!("{:?}", p.trigger);
             };
             assert!(steps.is_empty());
-            assert_eq!(*melody, Some(cows::MELODY.get()));
+            assert_eq!(*melody, Some(cows::MELODY));
             let map = map.as_deref().unwrap();
             assert!(map.starts_with(&p.spot.area), "{map}");
             assert_eq!(p.child, placed::era(map));

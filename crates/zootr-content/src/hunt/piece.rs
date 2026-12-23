@@ -21,7 +21,6 @@ use crate::saved::TRIFORCE_PIECES;
 use crate::settings::{Hunt, NewGame};
 use crate::text::{Copies, CopyLine, Says};
 
-pub const NAME: &str = ours::TRIFORCE_PIECE;
 pub const PIECE: &ItemName = ours::name::TRIFORCE_PIECE;
 /// The model the piece's is made from.
 pub(super) const SHOWS: &ItemName = item::MEDAL_LIGHT;
@@ -63,14 +62,14 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     )?;
     let key = ActorPack::load(romfs, SMALL)?;
     let shows = ActorPack::load(romfs, POSED)?;
-    copies::copy_showing(builder, tables, &key, NAME, &own(&shows)?, true)?;
+    copies::copy_showing(builder, tables, &key, PIECE, &own(&shows)?, true)?;
     tables.plain_deal(&[*PIECE])
 }
 
 /// The piece's pack, the same as [`write`] writes it, for a holder that
 /// stands in for it. `None` for any other item.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
-    if item != NAME {
+    if item != PIECE {
         return Ok(None);
     }
     let key = ActorPack::load(romfs, SMALL)?;
@@ -105,7 +104,7 @@ fn captions(hunt: Option<Hunt>) -> Copies<'static> {
     };
     let new = hunt
         .into_iter()
-        .flat_map(|hunt| CopyLine::get_text(NAME, SMALL, lines(hunt).map(Says::Text)));
+        .flat_map(|hunt| CopyLine::get_text(PIECE, SMALL, lines(hunt).map(Says::Text)));
     Copies::of_items(new)
 }
 
@@ -129,8 +128,8 @@ pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + u
 
 /// The Triforce Piece, where the seed hunts.
 pub static OURS: Made = Made {
-    names: || vec![NAME],
-    in_seed: |new_game, _| new_game.hunt.map(|_| NAME).into_iter().collect(),
+    items: || vec![*PIECE],
+    in_seed: |new_game, _| new_game.hunt.map(|_| *PIECE).into_iter().collect(),
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: None,

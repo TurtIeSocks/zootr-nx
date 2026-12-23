@@ -46,7 +46,7 @@ pub fn flags() -> Vec<String> {
 
 /// The Bool set once the thief whose key is `vanilla` gives `item`: the
 /// key's own while it holds its key, else the seed's.
-pub fn got(vanilla: &str, item: &ItemName) -> Option<String> {
+pub fn got(vanilla: &ItemName, item: &ItemName) -> Option<String> {
     let (_, key) = thief_of(vanilla).ok()?;
     let n = vanilla.strip_prefix(keys::FORTRESS_KEY)?;
     Some(if item == vanilla { key } else { gave(n) })
@@ -299,15 +299,15 @@ mod tests {
         assert!(none.is_empty(), "a key left in place stays put");
     }
 
-    fn key_actor(n: usize) -> String {
-        format!("{}{n:02}", keys::FORTRESS_KEY)
+    fn key_actor(n: usize) -> ItemName {
+        ItemName::of(&format!("{}{n:02}", keys::FORTRESS_KEY))
     }
 
     #[test]
     fn a_thief_ticks_by_its_keys_bool_only_while_it_holds_its_key() {
         needs_names!();
         let key = key_actor(3);
-        let own = got(&key, &ItemName::of(&key)).unwrap();
+        let own = got(&key, &key).unwrap();
         assert!(own.ends_with("03"), "{own}");
         assert!(!own.starts_with("Rando_"), "{own}");
         assert_eq!(
@@ -315,7 +315,13 @@ mod tests {
             Some("Rando_Thief_03")
         );
         assert!(flags().contains(&"Rando_Thief_03".to_string()));
-        assert_eq!(got("Obj_FakeChest", &ItemName::of("Item_FakeOther")), None);
+        assert_eq!(
+            got(
+                &ItemName::of("Obj_FakeChest"),
+                &ItemName::of("Item_FakeOther")
+            ),
+            None
+        );
     }
 
     #[test]

@@ -131,7 +131,7 @@ mod tests {
     fn an_added_item_link_starts_with_leaves_both_lists() {
         needs_names!();
         let meter = *crate::magic::meter::METER;
-        let bags = bombchu_bags::BAGS.map(ItemName::of);
+        let bags = bombchu_bags::BAGS.map(|b| *b);
         let added = vec![bags[0], bags[2], meter];
         // Progressive items hold Double Magic at the meter's level.
         let double = *item::FAIRY_BLESS_MP_DOUBLE;
@@ -145,7 +145,7 @@ mod tests {
     #[test]
     fn each_setting_adds_its_items() {
         needs_names!();
-        let meter = crate::magic::meter::NAME;
+        let meter = crate::magic::meter::METER;
         let shuffled = NewGame {
             on: Words::of([Setting::ShuffleMagicMeter]),
             ..Default::default()
@@ -164,7 +164,7 @@ mod tests {
             on: Words::of([Setting::ShuffleSwim]),
             ..game.clone()
         };
-        assert_eq!(added(&swim), [crate::bronze_scale::NAME]);
+        assert_eq!(added(&swim), [crate::bronze_scale::SCALE]);
         let all = NewGame {
             on: Words::of([
                 Setting::ShuffleNutBag,
@@ -175,7 +175,7 @@ mod tests {
             ..Default::default()
         };
         let mut want = vec![item::NUT_BAG_SMALL.get(), item::STICK_BAG_SMALL.get()];
-        want.extend(bombchu_bags::BAGS);
+        want.extend(bombchu_bags::BAGS.map(|b| b.get()));
         want.push(meter);
         assert_eq!(added(&all), want);
     }
@@ -245,10 +245,7 @@ mod tests {
 
     fn souls(new_game: &NewGame) -> Vec<ItemName> {
         let added = crate::pool::added(new_game);
-        added
-            .into_iter()
-            .filter(|i| crate::souls::is_soul(i))
-            .collect()
+        added.into_iter().filter(crate::souls::is_soul).collect()
     }
 
     #[test]

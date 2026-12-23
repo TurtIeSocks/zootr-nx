@@ -56,16 +56,16 @@ fn adult_gear(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
     owned: &[ItemName],
-    give: &[String],
+    give: &[ItemName],
 ) -> Result<()> {
     let gear = flows::timeline(romfs, GEAR)?;
     // Adult Link never equips child gear, so a grant can't fill the slots.
     // The start inventory names each item as it drops, a give and the slots
     // as held.
     let first = |names: &[&'static ItemName]| {
-        let held = names.iter().find(|&&n| {
-            owned.contains(crate::starting::chest_item(n)) || give.iter().any(|g| g == n.get())
-        });
+        let held = names
+            .iter()
+            .find(|&&n| owned.contains(crate::starting::chest_item(n)) || give.contains(n));
         held.map_or("", |n| n.get())
     };
     let slots = [
@@ -171,7 +171,7 @@ pub fn boot(
     spawn: &str,
     adult: bool,
     owned: &[ItemName],
-    give: &[String],
+    give: &[ItemName],
 ) -> Result<Vec<String>> {
     let (map, spot) = spawn.split_once('/').context("a spawn is MAP/SPOT")?;
     // An `_Alternative` map has its plain map's spots.
@@ -226,7 +226,7 @@ mod tests {
         romfs: &Romfs,
         spawn: &str,
         owned: &[ItemName],
-        give: &[String],
+        give: &[ItemName],
     ) -> (Rewrites, Vec<String>) {
         let mut rewrites = Rewrites::new();
         let flows = Flows::shared(romfs).unwrap();
@@ -289,7 +289,7 @@ mod tests {
                 .iter()
                 .map(|&n| *crate::starting::chest_item(n))
                 .collect();
-            let give: Vec<_> = give.iter().map(|n| n.get().to_string()).collect();
+            let give: Vec<_> = give.iter().map(|&&n| n).collect();
             let (rewrites, flags) = booted(&romfs, &adult_start(), &owned, &give);
             let entered = played_flag(scene::TIME_TEMPLE_0000);
             let map = played_flag(scene::TIME_TEMPLE_0065);

@@ -114,10 +114,10 @@ mod tests {
         let tables = Tables::load(&romfs).unwrap();
         let mut wrong = Vec::new();
         for (slot, turn, gap, fits) in at_every_slot(&romfs, &packs) {
-            for (pack, (fit, hull)) in packs.iter().zip(fits) {
+            for ((item, pack), (fit, hull)) in items.iter().zip(&packs).zip(fits) {
                 let shown = hull.scaled(fit.scale);
                 let (h, w) = shown.size();
-                let tall = long(&tables.actor, &pack.name).unwrap() || h <= SHELF_BOX[0] + 0.01;
+                let tall = long(&tables.actor, item).unwrap() || h <= SHELF_BOX[0] + 0.01;
                 let boxed = tall && w <= SHELF_BOX[1] + 0.01;
                 let under = gap.is_none_or(|g| heights::fits(&shown, &turn, g));
                 if !(under && boxed && fit.scale >= MIN_SCALE) {

@@ -303,10 +303,9 @@ pub(crate) fn equip_with<M: Memory, I: Input>(
     bail!("the menu put {now} on ZR, not {}", want.ring())
 }
 
-/// The weapon `item` (a name `give` or `--start` takes) is, if any.
-pub fn weapon(item: &str) -> Option<Weapon> {
-    let item = gear::named(item);
-    Weapon::ALL.into_iter().find(|w| w.item().get() == item)
+/// The weapon `item` is, if any.
+pub fn weapon(item: &ItemName) -> Option<Weapon> {
+    Weapon::ALL.into_iter().find(|w| w.item() == item)
 }
 
 /// Aim `item` at `target` and fire, with the item put on ZR first unless
@@ -358,7 +357,7 @@ pub fn aim<M: Memory, I: Input>(
     let busy = evidence::moved(&still, &scene, at, NEARBY);
     let ammo = |dev| {
         (item.ammo())
-            .and_then(|a| gear::count(dev, gd, a.get()).transpose())
+            .and_then(|a| gear::count(dev, gd, a).transpose())
             .transpose()
     };
     let stocked = ammo(dev)?;
@@ -447,11 +446,11 @@ mod tests {
 
     #[test]
     fn a_weapon_is_named_as_give_or_start_names_it() {
-        assert_eq!(weapon("slingshot"), Some(Weapon::Slingshot));
-        assert_eq!(weapon(item::LONGSHOT.get()), Some(Weapon::Longshot));
-        assert_eq!(weapon("bow"), Some(Weapon::Bow));
-        assert_eq!(weapon("dins-fire"), Some(Weapon::DinsFire));
-        assert_eq!(weapon("deku-shield"), None);
+        assert_eq!(weapon(&gear::named("slingshot")), Some(Weapon::Slingshot));
+        assert_eq!(weapon(item::LONGSHOT), Some(Weapon::Longshot));
+        assert_eq!(weapon(&gear::named("bow")), Some(Weapon::Bow));
+        assert_eq!(weapon(&gear::named("dins-fire")), Some(Weapon::DinsFire));
+        assert_eq!(weapon(item::WEAPON_SHIELD_DEKU), None);
     }
 
     #[test]

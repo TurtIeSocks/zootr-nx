@@ -31,14 +31,14 @@ const OWN: [(&ItemName, &str); 2] = [
 /// is [`crate::seed_names::SeedNames`]'s.
 pub struct Names {
     areas: HashMap<String, String>,
-    items: HashMap<String, String>,
+    items: HashMap<ItemName, String>,
     /// Every item line, by its label.
     lines: HashMap<String, String>,
 }
 
 impl Names {
-    /// Area names, and names for each of `actors`.
-    pub fn load<'a>(romfs: &Romfs, actors: impl IntoIterator<Item = &'a str>) -> Result<Self> {
+    /// Area names, and names for each of `items`.
+    pub fn load<'a>(romfs: &Romfs, items: impl IntoIterator<Item = &'a ItemName>) -> Result<Self> {
         let sarc = Sarc::new(romfs.read(TEXT)?).with_context(|| format!("reading {TEXT}"))?;
         let text = |path: &str| -> Result<HashMap<String, String>> {
             let data = sarc
@@ -48,18 +48,18 @@ impl Names {
         };
         let pouch = text(ITEMS)?;
         let areas = text(AREAS)?;
-        let mut items = HashMap::new();
-        for actor in actors {
-            if !items.contains_key(actor)
-                && let Some(label) = name_label(romfs, &ItemName::of(actor))?
+        let mut named = HashMap::new();
+        for item in items {
+            if !named.contains_key(item)
+                && let Some(label) = name_label(romfs, item)?
                 && let Some(name) = pouch.get(&label).cloned()
             {
-                items.insert(actor.to_owned(), name);
+                named.insert(*item, name);
             }
         }
         Ok(Self {
             areas,
-            items,
+            items: named,
             lines: pouch,
         })
     }
@@ -73,9 +73,9 @@ impl Names {
         self.areas.get(id).cloned().unwrap_or_else(|| pretty(id))
     }
 
-    /// What the game's text calls `actor`, one of those it was loaded with.
-    pub fn text(&self, actor: &str) -> Option<&str> {
-        self.items.get(actor).map(String::as_str)
+    /// What the game's text calls `item`, one of those it was loaded with.
+    pub fn text(&self, item: &ItemName) -> Option<&str> {
+        self.items.get(item).map(String::as_str)
     }
 
     /// The item line labelled `label`.
@@ -83,11 +83,11 @@ impl Names {
         self.lines.get(label).map(String::as_str)
     }
 
-    pub fn item(&self, actor: &str) -> String {
-        if let Some((_, own)) = OWN.iter().find(|(n, _)| n.get() == actor) {
+    pub fn item(&self, item: &ItemName) -> String {
+        if let Some((_, own)) = OWN.iter().find(|(n, _)| *n == item) {
             return (*own).to_owned();
         }
-        (self.text(actor)).map_or_else(|| pretty(actor), str::to_owned)
+        (self.text(item)).map_or_else(|| pretty(item), str::to_owned)
     }
 }
 
@@ -160,19 +160,19 @@ mod tests {
             return;
         };
         let checks = crate::checks::scan(&romfs).unwrap();
-        let names = Names::load(&romfs, checks.iter().map(|c| c.item.get())).unwrap();
+        let names = Names::load(&romfs, checks.iter().map(|c| &c.item)).unwrap();
         let mut missing: Vec<&str> = checks
             .iter()
             .flat_map(|c| [crate::checks::area_of(&c.file), &c.item])
-            .filter(|id| !names.areas.contains_key(*id) && !names.items.contains_key(*id))
+            .filter(|id| !names.knows_area(id) && names.text(&ItemName::of(id)).is_none())
             .collect();
         missing.sort();
         missing.dedup();
         assert_eq!(missing, Vec::<&str>::new());
         assert_eq!(names.area("NoPlace"), "No Place");
-        assert_eq!(names.item("Fake_Thing"), "Fake Thing");
-        assert_eq!(names.item(item::BOTTLE_LETTER.get()), "Ruto's Letter");
-        assert_eq!(names.item(item::TOKEN_GOLD.get()), "Gold Skulltula Token");
+        assert_eq!(names.item(&ItemName::of("Fake_Thing")), "Fake Thing");
+        assert_eq!(names.item(item::BOTTLE_LETTER), "Ruto's Letter");
+        assert_eq!(names.item(item::TOKEN_GOLD), "Gold Skulltula Token");
     }
 
     #[test]

@@ -3,11 +3,13 @@
 
 use std::fmt;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 
 use zootr_game::gamedata;
 use zootr_game::gamedata::GameData;
+use zootr_game::known::ItemName;
+use zootr_ids::progressive::Line;
 use zootr_ids::starting;
 use zootr_ids::vocab::Item;
 use zootr_logic::keys;
@@ -15,8 +17,8 @@ use zootr_logic::keys;
 /// One thing giving an item does.
 #[derive(Debug, PartialEq)]
 pub(super) enum Grant {
-    /// The game's grant of an actor, equipped or not.
-    Game(String, bool),
+    /// The game's grant of an item, equipped or not.
+    Game(ItemName, bool),
     /// The stock written over the count the grant left, for more than one.
     Stock(u32, i32),
 }
@@ -29,34 +31,45 @@ pub(super) struct Gift {
     pub level: bool,
 }
 
+/// What a give's word names.
+pub(super) enum Named {
+    /// A progressive line, which gives the level Link needs next.
+    Line(&'static Line),
+    Item(ItemName),
+}
+
+/// What `word` names, by any name `find` of kind item lists.
+pub(super) fn named(word: &str) -> Result<Named> {
+    Ok(match starting::given(word) {
+        starting::Given::Line(line) => Named::Line(line),
+        starting::Given::Pouch(item) => Named::Item(*starting::chest_item(item)),
+        starting::Given::Actor(item) => Named::Item(ItemName::of(item)),
+        starting::Given::Instead(miss) => bail!(Ungiven {
+            item: word.into(),
+            closest: Vec::new(),
+            instead: Some(miss.instead),
+        }),
+    })
+}
+
 /// How giving `count` of `word` runs, by any name `find` of kind item lists.
 pub(super) fn gift(gd: &GameData, word: &str, count: i32) -> Result<Gift> {
-    let actor = match starting::given(word) {
-        starting::Given::Line(line) => {
-            ensure!(count >= 1, "a count is 1 or more");
-            let grants = (0..count).flat_map(|_| grants(line.top())).collect();
-            return Ok(Gift {
-                grants,
-                level: true,
-            });
-        }
-        starting::Given::Instead(miss) => {
-            let (item, instead) = (word.into(), Some(miss.instead));
-            let closest = Vec::new();
-            return Err(Ungiven {
-                item,
-                closest,
-                instead,
-            }
-            .into());
-        }
-        starting::Given::Pouch(actor) => starting::chest_item(actor).get(),
-        starting::Given::Actor(actor) => actor,
-    };
-    Ok(Gift {
-        grants: plan_give(gd, actor, count)?,
-        level: false,
+    Ok(match named(word)? {
+        Named::Line(line) => Gift {
+            grants: levels(line, count)?,
+            level: true,
+        },
+        Named::Item(item) => Gift {
+            grants: plan_give(gd, &item, count)?,
+            level: false,
+        },
     })
+}
+
+/// The grants of `count` levels of `line`.
+pub(super) fn levels(line: &Line, count: i32) -> Result<Vec<Grant>> {
+    ensure!(count >= 1, "a count is 1 or more");
+    Ok((0..count).flat_map(|_| grants(line.top())).collect())
 }
 
 /// A give of what isn't an item Link can be given, with the names
@@ -94,32 +107,31 @@ impl fmt::Display for Ungiven {
 
 impl std::error::Error for Ungiven {}
 
-/// What giving `count` of `actor` does, in order: the game's grant of it and
+/// What giving `count` of `item` does, in order: the game's grant of it and
 /// of what comes with it, then its stock if there's more than one. A grant
 /// adds one, so the stock is set after it.
-pub(super) fn plan_give(gd: &GameData, actor: &str, count: i32) -> Result<Vec<Grant>> {
+pub(super) fn plan_give(gd: &GameData, item: &ItemName, count: i32) -> Result<Vec<Grant>> {
     ensure!(count >= 1, "a count is 1 or more");
-    let stock = gamedata::stock(gd, actor)?;
+    let stock = gamedata::stock(gd, item)?;
     // Swords and shields have neither, and the starting inventory's items
     // are known to grant.
-    let item = stock.is_some()
-        || gamedata::has_flag(gd, actor)
-        || Item::all_slots().any(|(_, a)| starting::chest_item(a).get() == actor);
-    if !item {
+    let givable = stock.is_some()
+        || gamedata::has_flag(gd, item)
+        || Item::all_slots().any(|(_, a)| starting::chest_item(a) == item);
+    if !givable {
         let items = crate::find::listed(gd);
-        let closest = crate::find::ranked(actor, items.iter().map(String::as_str));
-        let closest = closest.into_iter().filter(|&n| n != actor);
+        let closest = crate::find::ranked(item, items.iter().map(String::as_str));
+        let closest = closest.into_iter().filter(|&n| item != n);
         return Err(Ungiven {
-            item: actor.into(),
+            item: item.to_string(),
             closest: closest.take(CLOSEST).map(str::to_owned).collect(),
             instead: None,
         }
         .into());
     }
-    let mut jobs = grants(actor);
+    let mut jobs = grants(item);
     if count > 1 {
-        let stock =
-            stock.with_context(|| format!("{actor} has no count, only one can be given"))?;
+        let stock = stock.with_context(|| format!("{item} has no count, only one can be given"))?;
         jobs.push(Grant::Stock(stock, count));
     }
     Ok(jobs)
@@ -133,26 +145,26 @@ pub(super) enum KeyCounter {
     Small(String),
 }
 
-/// What a given `actor` should add to in `map`: a dungeon key, given in
+/// What a given `item` should add to in `map`: a dungeon key, given in
 /// the dungeon it opens. The dev branch's grant puts the key in the pouch
 /// but credits no dungeon, so Ganon's Castle's boss door stayed shut after
 /// a `give` (2026-11-30). A key given outside a dungeon has nothing to add
 /// to, like one from a chest there.
-pub(super) fn key_counter(map: &str, actor: &str) -> Option<KeyCounter> {
+pub(super) fn key_counter(map: &str, item: &ItemName) -> Option<KeyCounter> {
     let dungeon = keys::dungeon_in(map)?;
-    if actor == keys::BOSS.get() && dungeon.boss_key() {
+    if item == keys::BOSS && dungeon.boss_key() {
         Some(KeyCounter::Boss(keys::boss_flag(dungeon)))
-    } else if actor == keys::SMALL.get() {
+    } else if item == keys::SMALL {
         Some(KeyCounter::Small(keys::small_flag(dungeon)))
     } else {
         None
     }
 }
 
-/// The game's grants of `actor` and of what comes with it.
-pub(super) fn grants(actor: &str) -> Vec<Grant> {
-    (starting::granted(actor, 1).into_iter())
-        .map(|g| Grant::Game(g.actor, g.equip))
+/// The game's grants of `item` and of what comes with it.
+pub(super) fn grants(item: &ItemName) -> Vec<Grant> {
+    (starting::granted(item, 1).into_iter())
+        .map(|g| Grant::Game(g.item, g.equip))
         .collect()
 }
 
@@ -168,7 +180,7 @@ mod tests {
     #[test]
     fn a_key_given_in_its_dungeon_is_counted_there() {
         needs_names!();
-        let (boss, small) = (keys::BOSS.get(), keys::SMALL.get());
+        let (boss, small) = (keys::BOSS, keys::SMALL);
         let castle = Dungeon::GanonsCastle;
         let ganon = castle.name().get();
         assert_eq!(
@@ -183,7 +195,7 @@ mod tests {
         // anything else isn't a key.
         assert_eq!(key_counter(Dungeon::BottomOfTheWell.name(), boss), None);
         assert_eq!(key_counter("FakeField_Adult", small), None);
-        assert_eq!(key_counter(ganon, item::HOOKSHOT.get()), None);
+        assert_eq!(key_counter(ganon, item::HOOKSHOT), None);
     }
 
     fn gd() -> Option<GameData> {
@@ -191,8 +203,8 @@ mod tests {
         Some(GameData::load(&romfs).unwrap())
     }
 
-    fn game(actor: &str, equip: bool) -> Grant {
-        Grant::Game(actor.into(), equip)
+    fn game(item: &ItemName, equip: bool) -> Grant {
+        Grant::Game(*item, equip)
     }
 
     #[test]
@@ -219,7 +231,7 @@ mod tests {
         );
         let err = plan_give(&gd, item::MELODY_SUN_SONG, 2).unwrap_err();
         assert!(err.to_string().contains("no count"), "{err}");
-        let err = plan_give(&gd, "Item_A", 1).unwrap_err();
+        let err = plan_give(&gd, &ItemName::of("Item_A"), 1).unwrap_err();
         assert!(err.to_string().contains("isn't an item"), "{err}");
     }
 
@@ -229,7 +241,7 @@ mod tests {
         let bombs = Item::Bombs.slot().unwrap();
         let given = gift(&gd, Item::Bombs.word(), 1).unwrap();
         assert!(!given.level && !given.grants.is_empty(), "{given:?}");
-        assert_eq!(given.grants, grants(starting::chest_item(bombs).get()));
+        assert_eq!(given.grants, grants(starting::chest_item(bombs)));
         let line = &zootr_ids::progressive::NAMED[0];
         for name in [line.word(), line.id()] {
             let given = gift(&gd, &name, 1).unwrap();
@@ -251,7 +263,7 @@ mod tests {
             );
             assert!(!err.to_string().contains("isn't an item"), "{err}");
         }
-        let err = plan_give(&gd, "bomb-bag", 1).unwrap_err();
+        let err = plan_give(&gd, &ItemName::of("bomb-bag"), 1).unwrap_err();
         let ungiven = err.downcast_ref::<Ungiven>().unwrap();
         assert!(!ungiven.closest.contains(&"bomb-bag".to_owned()), "{err}");
         assert!(!ungiven.closest.is_empty(), "{err}");

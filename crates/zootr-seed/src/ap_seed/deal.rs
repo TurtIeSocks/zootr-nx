@@ -31,7 +31,7 @@ pub struct Dealt {
     /// The checks the deal shuffles.
     pub free: BTreeSet<u64>,
     /// The item each other check keeps.
-    pub kept: HashMap<u64, String>,
+    pub kept: HashMap<u64, ItemName>,
     pub pool: Vec<ItemName>,
     /// The pool before settings' added items took their rupees: `pool`
     /// with each traded one turned back. What the world sums before it
@@ -105,12 +105,12 @@ impl Dealt {
         }
         let added = deal.added;
         let free: BTreeSet<u64> = deal.free.iter().map(|c| c.hash).collect();
-        let mut kept: HashMap<u64, String> = (deal.placed.iter())
-            .map(|p| (p.check.hash, p.item.to_string()))
+        let mut kept: HashMap<u64, ItemName> = (deal.placed.iter())
+            .map(|p| (p.check.hash, p.item))
             .collect();
         for c in checks.iter().filter(|c| !free.contains(&c.hash)) {
             kept.entry(c.hash)
-                .or_insert_with(|| crate::keys::held(c).to_owned());
+                .or_insert_with(|| ItemName::of(crate::keys::held(c)));
         }
         Ok(Self {
             new_game,
@@ -177,13 +177,13 @@ mod tests {
     /// first level of it, which the hook climbs from.
     #[test]
     fn a_line_s_id_gives_the_seed_s_first_level() {
-        use crate::known::{Name, item};
+        use crate::known::item;
 
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let ids = Ids::load().unwrap();
-        let gives = |on: &[Setting], key: &Name| {
+        let gives = |on: &[Setting], key: &ItemName| {
             let mut settings = base();
             for &id in [Setting::ProgressiveItems, Setting::NpcGifts]
                 .iter()
@@ -192,7 +192,7 @@ mod tests {
                 settings.set(id, true);
             }
             let dealt = Dealt::new(&romfs, &settings).unwrap();
-            let id = ids.item_id(key.get()).unwrap();
+            let id = ids.item_id(key).unwrap();
             dealt.by_id(&ids).unwrap()[&id]
         };
         let (nuts, meter) = (item::NUT_BAG_MEDIUM, crate::magic::meter::METER);

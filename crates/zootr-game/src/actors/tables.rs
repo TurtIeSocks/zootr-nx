@@ -264,7 +264,7 @@ impl Tables {
 
     /// Rows for `name`, an item like `like` in every way but its name: its
     /// pouch row too, so it counts as `like` does once Link has it.
-    pub fn copy_item(&mut self, name: &str, like: &str) -> Result<()> {
+    pub fn copy_item(&mut self, name: &ItemName, like: &ItemName) -> Result<()> {
         self.copy(name, like)?;
         self.copy_pouch(name, like)
     }
@@ -281,7 +281,7 @@ impl Tables {
     }
 
     /// `name`'s pouch row, `like`'s.
-    pub fn copy_pouch(&mut self, name: &str, like: &str) -> Result<()> {
+    pub fn copy_pouch(&mut self, name: &ItemName, like: &ItemName) -> Result<()> {
         let pouch = row(&self.pouch, like)?;
         insert(&mut self.pouch, name, pouch)?;
         self.dirty = true;
@@ -310,7 +310,7 @@ impl Tables {
 
     /// `name`'s pouch row wears nothing: no equipment for either age and no
     /// shortcut, so owning it is all it does.
-    pub fn wear_nothing(&mut self, name: &str) -> Result<()> {
+    pub fn wear_nothing(&mut self, name: &ItemName) -> Result<()> {
         let keys = [
             field::ACTION_GUIDE_TYPE,
             field::ADULT_EQUIPMENT,
@@ -330,7 +330,7 @@ impl Tables {
     }
 
     /// `name`'s pouch row takes `like`'s deal.
-    pub fn take_deal(&mut self, name: &str, like: &str) -> Result<()> {
+    pub fn take_deal(&mut self, name: &ItemName, like: &ItemName) -> Result<()> {
         let key = field::POUCH_SPECIAL_DEAL.get();
         let deal = row(&self.pouch, like)?.get(key).cloned();
         let deal = deal.with_context(|| format!("{like} has no deal"))?;

@@ -17,10 +17,7 @@ use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
 
 mod wallet;
-pub use wallet::{
-    CAP as WALLET_CAP, NAME as WALLET_NAME, OURS as WALLET_OURS, WALLET,
-    take_in_opening as take_wallet,
-};
+pub use wallet::{CAP as WALLET_CAP, OURS as WALLET_OURS, WALLET, take_in_opening as take_wallet};
 
 /// A starter bag's ammo: the pouch slot its rows cap it by, then each
 /// pouch param that hands the bag over with the first one picked up and
@@ -499,18 +496,18 @@ mod tests {
         needs_names!();
         let game = NewGame::default();
         let every = [
-            crate::power_bracelet::NAME,
-            crate::bronze_scale::NAME,
-            crate::rocs_feather::NAME,
-            crate::magic::meter::NAME,
+            crate::power_bracelet::BRACELET,
+            crate::bronze_scale::SCALE,
+            crate::rocs_feather::FEATHER,
+            crate::magic::meter::METER,
         ];
         let labels: Vec<_> = (captions(&game).new.into_iter()).map(|l| l.label).collect();
         let mut want: Vec<_> = (every.iter())
             .flat_map(|n| TEXT_PARTS.map(|p| format!("{n}{p}")))
             .collect();
-        want.push(format!("{}_Caption", crate::power_bracelet::NAME));
-        want.push(format!("{}_Caption", crate::bronze_scale::NAME));
-        want.push(format!("{}_Caption", crate::rocs_feather::NAME));
+        want.push(format!("{}_Caption", crate::power_bracelet::BRACELET));
+        want.push(format!("{}_Caption", crate::bronze_scale::SCALE));
+        want.push(format!("{}_Caption", crate::rocs_feather::FEATHER));
         assert_eq!(labels, want);
         let nuts = NewGame {
             on: Words::of([Setting::ShuffleNutBag]),

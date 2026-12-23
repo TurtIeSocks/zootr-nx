@@ -314,8 +314,8 @@ impl Start {
             .map(|(h, n)| (h.actor, n - self.brought(h.actor, pouch, &bags)))
             .filter(|&(_, n)| n > 0)
             .collect();
-        out.extend(ammo.into_iter().map(|(a, n)| Grant::new(a.get(), n)));
-        let container = || Grant::new(item::OBJ_HEART_CONTAINER.get(), 1);
+        out.extend(ammo.into_iter().map(|(a, n)| Grant::new(a, n)));
+        let container = || Grant::new(item::OBJ_HEART_CONTAINER, 1);
         out.extend((BASE_HEARTS..self.hearts()).map(|_| container()));
         out
     }
@@ -324,29 +324,23 @@ impl Start {
     /// item comes only when the grid doesn't hold it already.
     fn items(&self) -> Vec<Grant> {
         let held: Vec<_> = self.held().into_iter().filter(|(h, _)| !h.ammo).collect();
-        let drops: Vec<&str> = held
-            .iter()
-            .map(|(h, _)| chest_item(h.actor).get())
-            .collect();
+        let drops: Vec<ItemName> = (held.iter()).map(|(h, _)| *chest_item(h.actor)).collect();
         let mut out = Vec::new();
         for ((_, n), d) in held.iter().zip(&drops) {
             let mut grants = granted(d, *n).into_iter();
             out.extend(grants.next());
-            out.extend(grants.filter(|w| !drops.contains(&w.actor.as_str())));
+            out.extend(grants.filter(|w| !drops.contains(&w.item)));
         }
         out
     }
 
     /// The ammo `a` its held weapon and bags (`bags`, of [`Self::items`])
     /// bring: the weapon its own, a bag past the first fills it.
-    fn brought(&self, a: &ItemName, pouch: &Pouch, bags: &[&str]) -> i32 {
+    fn brought(&self, a: &ItemName, pouch: &Pouch, bags: &[&ItemName]) -> i32 {
         let weapon = (BROUGHT.iter())
             .filter(|(weapon, ammo, _)| *ammo == a && self.in_slot(weapon) > 0)
             .map(|(_, _, n)| *n);
-        weapon
-            .chain([pouch.filled(a.get(), bags)])
-            .max()
-            .unwrap_or(0)
+        weapon.chain([pouch.filled(a, bags)]).max().unwrap_or(0)
     }
 
     /// It holding at least the ammo its weapons and bags bring, as the
@@ -369,29 +363,29 @@ impl Start {
     /// bags leave. Returns what came down or went, as `word: was -> now`.
     pub fn settle(&mut self, pouch: &Pouch) -> Vec<String> {
         let held = self.held();
-        let with_ammo = (held.iter()).filter_map(|(h, _)| pouch.bag_with(h.actor.get()));
+        let with_ammo = (held.iter()).filter_map(|(h, _)| pouch.bag_with(h.actor));
         for bag in pouch.brought_bags().chain(with_ammo) {
-            if let Some((item, _)) = Item::all_slots().find(|(_, a)| a.get() == bag) {
+            if let Some((item, _)) = Item::all_slots().find(|(_, a)| *a == bag) {
                 self.0.entry(item.word().to_owned()).or_insert(1);
             }
         }
         let mut notes = Vec::new();
         let mut note = |i: Item, was: i32, now: i32| notes.push(format!("{i}: {was} -> {now}"));
         for (item, a) in Item::all_slots() {
-            let some = BOMBCHU_BAGS.contains(&a.get())
+            let some = BOMBCHU_BAGS.contains(&a)
                 || grid::section(a) == Some(Section::Souls)
                 || buildings::is_key(a);
-            let lacked = some && !pouch.deals(a.get());
+            let lacked = some && !pouch.deals(a);
             if lacked && let Some(was) = self.0.remove(item.word()) {
                 note(item, was, 0);
             }
         }
         let held = self.held();
-        let bags: Vec<&str> = (held.iter().map(|(h, _)| h.actor.get()))
+        let bags: Vec<&ItemName> = (held.iter().map(|(h, _)| h.actor))
             .filter(|a| pouch.bag_cap(a).is_some())
             .collect();
         for (h, n) in &held {
-            let room = pouch.room(h.actor.get(), &bags).unwrap_or(*n);
+            let room = pouch.room(h.actor, &bags).unwrap_or(*n);
             if *n > room {
                 let item = item_of(h.actor).expect("a grid actor");
                 self.put(item.word(), room);
@@ -507,8 +501,8 @@ fn check_count(word: &str, n: i32) -> Result<()> {
 
 /// The actors of `items` (of [`Start::items`]), the bags [`Start::brought`]
 /// fills.
-fn bags(items: &[Grant]) -> Vec<&str> {
-    items.iter().map(|g| g.actor.as_str()).collect()
+fn bags(items: &[Grant]) -> Vec<&ItemName> {
+    items.iter().map(|g| &g.item).collect()
 }
 
 mod grants;
@@ -717,20 +711,20 @@ mod tests {
         ];
         let s = hearts(Start::counted(&items), 1);
         let got: Vec<_> = (s.grants(&Pouch::default()).into_iter())
-            .map(|g| (g.actor, g.num, g.equip))
+            .map(|g| (g.item, g.num, g.equip))
             .collect();
         let want = [
-            (item::BOMB_BAG_SMALL.get(), 1, false),
-            (item::BOMB_BAG_MEDIUM.get(), 1, false),
-            (item::HOOKSHOT.get(), 1, false),
-            (item::LONGSHOT.get(), 1, false),
-            (item::SWORD_KOKIRI.get(), 1, true),
-            (item::OBJ_HEART_PIECE.get(), 5, false),
-            (item::BOMB.get(), 20, false),
-            (item::OBJ_HEART_CONTAINER.get(), 1, false),
-            (item::OBJ_HEART_CONTAINER.get(), 1, false),
+            (item::BOMB_BAG_SMALL, 1, false),
+            (item::BOMB_BAG_MEDIUM, 1, false),
+            (item::HOOKSHOT, 1, false),
+            (item::LONGSHOT, 1, false),
+            (item::SWORD_KOKIRI, 1, true),
+            (item::OBJ_HEART_PIECE, 5, false),
+            (item::BOMB, 20, false),
+            (item::OBJ_HEART_CONTAINER, 1, false),
+            (item::OBJ_HEART_CONTAINER, 1, false),
         ];
-        assert_eq!(got, want.map(|(a, n, e)| (a.to_owned(), n, e)));
+        assert_eq!(got, want.map(|(i, n, e)| (*i, n, e)));
         let none = hearts(Start::default(), 0).grants(&Pouch::default());
         assert!(none.is_empty(), "{none:?}");
     }
@@ -738,10 +732,10 @@ mod tests {
     /// A pouch table with the quivers' group, for tests.
     fn quivers() -> Pouch {
         let bags = [
-            (item::QUIVER_SMALL.get(), "Arrow", 30),
-            (item::QUIVER_MEDIUM.get(), "Arrow", 40),
+            (item::QUIVER_SMALL, "Arrow", 30),
+            (item::QUIVER_MEDIUM, "Arrow", 40),
         ];
-        Pouch::of(&bags, &[(item::ARROW_NORMAL.get(), "Arrow")])
+        Pouch::of(&bags, &[(item::ARROW_NORMAL, "Arrow")])
     }
 
     #[test]
@@ -749,7 +743,7 @@ mod tests {
         needs_names!();
         let arrows = |items: &[(Item, i32)]| {
             (Start::counted(items).grants(&quivers()).into_iter())
-                .filter(|g| g.actor == item::ARROW_NORMAL.get())
+                .filter(|g| g.item == item::ARROW_NORMAL)
                 .map(|g| g.num)
                 .collect::<Vec<_>>()
         };
@@ -791,7 +785,7 @@ mod tests {
         let actors = |s: Start| {
             s.grants(&Pouch::default())
                 .into_iter()
-                .map(|g| g.actor)
+                .map(|g| g.item)
                 .collect::<Vec<_>>()
         };
         let alone = actors(Start::counted(&[(Item::Slingshot, 1)]));
@@ -809,7 +803,7 @@ mod tests {
             .filter(|a| *a == item::BULLET_BAG_SMALL.get())
             .count();
         assert_eq!(bags, 1);
-        assert!(bagged.contains(&item::BULLET_BAG_MEDIUM.to_string()));
+        assert!(bagged.contains(item::BULLET_BAG_MEDIUM));
     }
 
     #[test]
@@ -857,11 +851,11 @@ mod tests {
         needs_names!();
         let s = Start::counted(&[(Item::BombchuBag, 1), (Item::BigBombchuBag, 1)]);
         let bags = [BOMBCHU_BAGS[0], BOMBCHU_BAGS[1]];
-        assert_eq!(s.owned(), bags.map(ItemName::of));
+        assert_eq!(s.owned(), bags);
         let granted: Vec<_> = s
             .grants(&Pouch::default())
             .into_iter()
-            .map(|g| g.actor)
+            .map(|g| g.item)
             .collect();
         assert_eq!(granted, bags);
     }

@@ -72,7 +72,7 @@ pub struct Spec {
 pub struct Dedicated {
     pub spec: &'static Spec,
     pub line: &'static Line,
-    pub item: String,
+    pub item: ItemName,
     /// The item's name in every language, where the game has none: another
     /// player's item, as its game names it, or a climbed line's label.
     pub named: Option<String>,
@@ -101,14 +101,14 @@ pub fn dedicated(
         .collect()
 }
 
-/// Whether `actor` answers a line naming `item`: the item, or any level of
+/// Whether `held` answers a line naming `item`: the item, or any level of
 /// its line where progressive items climb it. Such a line is dealt as its
 /// first level, so the Fairy Ocarina is what a seed places for the Ocarina of
 /// Time, read as `Progressive Ocarina`. Elsewhere each level is an item of its
 /// own.
-fn answers(item: &ItemName, actor: &str, progressive: Lines) -> bool {
+fn answers(item: &ItemName, held: &ItemName, progressive: Lines) -> bool {
     let levels = progressive.climbs(item).unwrap_or_default();
-    actor == item.get() || levels.iter().any(|(level, _)| level.get() == actor)
+    held == item || levels.iter().any(|(level, _)| *level == held)
 }
 
 /// The answer one `spec` line has, as a [`Dedicated`].
@@ -120,18 +120,25 @@ fn answer(
     spec: &'static Spec,
     line: &'static Line,
 ) -> Option<Dedicated> {
-    let at = |s: &Spot| (s.item.clone(), Place::Area(s.area.clone()), Some(s.hash));
+    let at = |s: &Spot| {
+        (
+            ItemName::of(&s.item),
+            Place::Area(s.area.clone()),
+            Some(s.hash),
+        )
+    };
     // A copy the opening gives is in Link's hands, not waiting anywhere. One
     // Link can reach is the better answer.
     let waiting = |item| {
         (spots.iter())
-            .filter(|s| !s.given && answers(item, &s.item, progressive))
+            .filter(|s| !s.given && answers(item, &ItemName::of(&s.item), progressive))
             .min_by_key(|s| s.impossible)
     };
     let (item, place, hash) = match (line.names, given) {
         (Names::Where(item), Some(given)) => {
-            let hint = (given.iter()).find(|h| answers(item, &h.item, progressive))?;
-            (hint.item.clone(), hint.place.clone(), hint.hash)
+            let answer = |h: &&Hint| h.item.is_some_and(|held| answers(item, &held, progressive));
+            let hint = given.iter().find(answer)?;
+            (hint.item?, hint.place.clone(), hint.hash)
         }
         (Names::Where(item), None) => at(waiting(item)?),
         (Names::What(giver), _) => at((spots.iter()).find(|s| s.holder == giver)?),
@@ -150,7 +157,7 @@ fn answer(
     let (item, named) = shown(foreign, item);
     // A line's level gives whichever one Link lacks, so it goes by the
     // line, a name the game has no word for.
-    let named = named.or_else(|| progressive.label(&ItemName::of(&item)).map(str::to_owned));
+    let named = named.or_else(|| progressive.label(&item).map(str::to_owned));
     Some(Dedicated {
         spec,
         line,
@@ -163,10 +170,10 @@ fn answer(
 
 /// How a hint names `item`: a trap as the item it passes for, another
 /// player's item as its game names it.
-fn shown(foreign: &[Foreign], item: String) -> (String, Option<String>) {
+fn shown(foreign: &[Foreign], item: ItemName) -> (ItemName, Option<String>) {
     match (foreign.iter()).find(|f| f.actor == item) {
-        Some(f) if matches!(f.owner, Owner::Trap { .. }) => (f.shows.clone(), None),
-        Some(f) => (item, Some(f.name(str::to_owned))),
+        Some(f) if matches!(f.owner, Owner::Trap { .. }) => (f.shows, None),
+        Some(f) => (item, Some(f.name(ItemName::to_string))),
         None => (item, None),
     }
 }
@@ -174,11 +181,11 @@ fn shown(foreign: &[Foreign], item: String) -> (String, Option<String>) {
 /// The items a dedicated hint already named where it is, which no stone
 /// names again. A hint naming what a check holds says no place, so it
 /// leaves its item for the stones.
-pub fn named(hints: &[Dedicated]) -> BTreeSet<&str> {
+pub fn named(hints: &[Dedicated]) -> BTreeSet<&ItemName> {
     hints
         .iter()
         .filter(|h| matches!(h.line.names, Names::Where(_)))
-        .map(|h| h.item.as_str())
+        .map(|h| &h.item)
         .collect()
 }
 mod specs;
@@ -312,7 +319,7 @@ mod tests {
             Place::Area(map::KOKIRI_FOREST.to_string())
         );
         assert_eq!(answered[0].hash, Some(7));
-        assert_eq!(named(&answered), BTreeSet::from([item::HOOKSHOT.get()]));
+        assert_eq!(named(&answered), BTreeSet::from([item::HOOKSHOT]));
         // Off, it says nothing.
         assert!(dedicated(&spots, &Words::default()).is_empty());
         // And with the Hookshot out of the pool, its setting says nothing.
@@ -410,7 +417,7 @@ mod tests {
             assert_eq!(hint.place, Place::Area(map::FIRE_TEMPLE.to_string()));
             assert_eq!(hint.hash, Some(600));
         }
-        let song = BTreeSet::from([item::MELODY_SUN_SONG.get()]);
+        let song = BTreeSet::from([item::MELODY_SUN_SONG]);
         assert_eq!(named(&answered), song);
         // Off, or with the song out of this seed, the bird only tells the
         // hour.
@@ -533,7 +540,7 @@ mod tests {
         // Each one keeps its item off the stones.
         assert_eq!(
             named(&answered),
-            BTreeSet::from([item::ARROW_LIGHT.get(), item::OCARINA_TIME.get()])
+            BTreeSet::from([item::ARROW_LIGHT, item::OCARINA_TIME])
         );
     }
 
@@ -558,12 +565,9 @@ mod tests {
         assert_eq!(answered.len(), 1, "the ocarina line's first level answers");
         assert_eq!(answered[0].item, item::OCARINA_FAIRY.get());
         assert_eq!(answered[0].area(), map::WATER_TEMPLE.get());
-        assert_eq!(
-            named(&answered),
-            BTreeSet::from([item::OCARINA_FAIRY.get()])
-        );
+        assert_eq!(named(&answered), BTreeSet::from([item::OCARINA_FAIRY]));
         let apart = dedicated(&[fairy.clone(), time], &on);
-        assert_eq!(apart[0].item, item::OCARINA_TIME.get());
+        assert_eq!(apart[0].item, item::OCARINA_TIME);
         assert_eq!(apart[0].area(), map::FIRE_TEMPLE.get());
         assert!(dedicated(&[fairy], &on).is_empty());
     }
@@ -684,7 +688,7 @@ mod tests {
         vec![Hint {
             kind: Kind::Item,
             place,
-            item: item::HOOKSHOT.to_string(),
+            item: Some(*item::HOOKSHOT),
             hash,
         }]
     }
@@ -702,7 +706,7 @@ mod tests {
             Lines::default(),
         );
         assert_eq!((theirs[0].place.clone(), theirs[0].hash), (words, None));
-        assert_eq!(named(&theirs), BTreeSet::from([item::HOOKSHOT.get()]));
+        assert_eq!(named(&theirs), BTreeSet::from([item::HOOKSHOT]));
         // In our own world, it names the area AP put it in, not the seed's
         // own placement.
         let fire = Place::Area(map::FIRE_TEMPLE.to_string());
@@ -730,7 +734,7 @@ mod tests {
             vec![Hint {
                 kind: Kind::Item,
                 place: Place::Area(home.area.clone()),
-                item: item::SWORD_BIGGORON.to_string(),
+                item: Some(*item::SWORD_BIGGORON),
                 hash,
             }]
         };
@@ -760,8 +764,8 @@ mod tests {
         held[0].item = "Obj_RandoAp_0".into();
         held[1].item = "Obj_RandoAp_1".into();
         let copy = |actor: &str, owner| Foreign {
-            actor: actor.into(),
-            shows: item::HOOKSHOT.to_string(),
+            actor: ItemName::of(actor),
+            shows: *item::HOOKSHOT,
             model: None,
             owner,
         };
@@ -783,7 +787,7 @@ mod tests {
             ),
         ];
         let answered = super::dedicated(&held, &token_settings(), None, &foreign, Lines::default());
-        let at = |n: usize| (answered[n].item.as_str(), answered[n].named.as_deref());
+        let at = |n: usize| (answered[n].item.get(), answered[n].named.as_deref());
         assert_eq!(at(0), ("Obj_RandoAp_0", Some("Fake Gem for Zelda")));
         assert_eq!(at(1), (item::HOOKSHOT.get(), None));
         assert_eq!(at(2), (spots[2].item.as_str(), None));

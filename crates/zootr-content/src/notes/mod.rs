@@ -90,22 +90,22 @@ const COLORS: [(&ItemName, Color); 12] = [
 /// Each song a check can hold, by its songbook icon number, `NN` of
 /// `OcarinaMelodyIcon_NN`, and its item. The Scarecrow's Song stays with
 /// Bonooru, so it isn't one.
-fn songs() -> impl Iterator<Item = (&'static str, &'static str)> {
+fn songs() -> impl Iterator<Item = (&'static str, &'static ItemName)> {
     (LAYOUT_ICONS.iter())
         .filter(|(_, item)| *item != item::MELODY_SCARECROW_SONG)
-        .filter_map(|(tex, item)| Some((tex.get().strip_prefix("OcarinaMelodyIcon_")?, item.get())))
+        .filter_map(|&(tex, item)| Some((tex.get().strip_prefix("OcarinaMelodyIcon_")?, item)))
 }
 
 /// The note `item` shows, if it's a song: named by its songbook icon.
-pub fn note(item: &str) -> Option<String> {
+pub fn note(item: &ItemName) -> Option<String> {
     songs()
         .find(|(_, song)| *song == item)
         .map(|(icon, _)| format!("{COPY}{icon}"))
 }
 
 /// The glyph `song` shows.
-fn glyph(song: &str) -> Glyph {
-    match WARPS.iter().any(|w| **w == *song) {
+fn glyph(song: &ItemName) -> Glyph {
+    match WARPS.contains(&song) {
         true => Glyph::Beamed,
         false => Glyph::Single,
     }
@@ -123,7 +123,7 @@ pub fn pose() -> String {
 /// since whichever loads first serves it to all: the song's own and any
 /// stand-in copying it.
 pub(crate) fn model_info(pack: &ActorPack) -> Result<Option<(String, Vec<u8>)>> {
-    let Some(name) = note(&pack.name) else {
+    let Some(name) = note(&ItemName::of(&pack.name)) else {
         return Ok(None);
     };
     let path = actors::path_of(pack, MODEL)?;
@@ -198,7 +198,7 @@ pub fn balls(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
 }
 
 /// `make` of each song: its songbook number, itself and its note's name.
-fn each_song<T: Send>(make: impl Fn(&str, &str, &str) -> Result<T> + Sync) -> Result<Vec<T>> {
+fn each_song<T: Send>(make: impl Fn(&str, &ItemName, &str) -> Result<T> + Sync) -> Result<Vec<T>> {
     let songs: Vec<_> = songs().collect();
     par_map(&songs, |(number, song)| {
         let name = note(song).with_context(|| format!("{song} has no note"))?;
@@ -272,7 +272,7 @@ pub fn write<'a>(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
-    mut items: impl Iterator<Item = &'a str>,
+    mut items: impl Iterator<Item = &'a ItemName>,
 ) -> Result<()> {
     if !items.any(|i| note(i).is_some()) {
         return Ok(());
@@ -340,7 +340,7 @@ fn rewrite_pack(
     builder.write(&ounce_romfs::pack_file(&pack.name), &writer.to_binary())
 }
 
-pub(crate) fn color(song: &str) -> Option<Color> {
+pub(crate) fn color(song: &ItemName) -> Option<Color> {
     COLORS.iter().find(|(s, _)| *s == song).map(|(_, c)| *c)
 }
 
@@ -445,15 +445,15 @@ mod tests {
         for (_, song) in songs {
             assert_eq!(note(song).unwrap().len(), HOST.len(), "{song}");
         }
-        assert_eq!(note("Item_A"), None);
+        assert_eq!(note(&ItemName::of("Item_A")), None);
     }
 
     #[test]
     fn six_songs_are_single_notes_and_six_beamed_pairs() {
         needs_names!();
         let beamed = songs().filter(|(_, s)| glyph(s) == Glyph::Beamed);
-        let mut beamed: Vec<&str> = beamed.map(|(_, s)| s).collect();
-        let mut warps: Vec<&str> = WARPS.iter().map(|w| w.get()).collect();
+        let mut beamed: Vec<&ItemName> = beamed.map(|(_, s)| s).collect();
+        let mut warps = WARPS.to_vec();
         beamed.sort();
         warps.sort();
         assert_eq!(beamed, warps);

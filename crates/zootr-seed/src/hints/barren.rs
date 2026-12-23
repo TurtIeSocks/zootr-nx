@@ -88,7 +88,7 @@ pub fn pick(candidates: &[Candidate], count: usize, seed: u64) -> Vec<Hint> {
         out.push(Hint {
             kind: Kind::Barren,
             place: Place::Area(c.area.clone()),
-            item: String::new(),
+            item: None,
             hash: None,
         });
     }
@@ -203,7 +203,7 @@ mod tests {
         let hints = pick(&areas, 5, 7);
         assert_eq!(hints.len(), 5);
         assert!(hints.iter().all(|h| h.kind == Kind::Barren));
-        assert!(hints.iter().all(|h| h.item.is_empty() && h.hash.is_none()));
+        assert!(hints.iter().all(|h| h.item.is_none() && h.hash.is_none()));
         let named: BTreeSet<String> = (hints.iter()).map(|h| format!("{:?}", h.place)).collect();
         assert_eq!(named.len(), 5, "no area twice");
         assert_eq!(hints, pick(&areas, 5, 7));

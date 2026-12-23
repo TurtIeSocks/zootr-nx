@@ -161,7 +161,7 @@ impl NewGame {
             on: toggles_on(settings),
             give: (super::unshuffled(&toggles_on(settings)).iter())
                 .filter(|_| randomized)
-                .map(|a| a.to_string())
+                .map(|&&item| item)
                 .collect(),
             spawn: None,
             fields: vec![],

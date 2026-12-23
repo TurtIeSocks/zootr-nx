@@ -48,12 +48,12 @@ pub enum Cap {
 #[derive(Clone, Debug, Default)]
 pub struct Pouch {
     /// Each bag's group and the cap it gives.
-    bags: HashMap<String, (String, i32)>,
+    bags: HashMap<ItemName, (String, i32)>,
     /// Where each counted item's cap comes from.
-    caps: HashMap<String, Cap>,
+    caps: HashMap<ItemName, Cap>,
     /// The smallest bag of each group whose first ammo brings it
     /// (`IsAbleToGetBagIfGet`), by group.
-    brings: HashMap<String, String>,
+    brings: HashMap<String, ItemName>,
     /// Whether a new game waits for that first ammo.
     waits: bool,
     /// Whether a new game lacks its Kokiri Wallet.
@@ -72,12 +72,13 @@ impl Pouch {
             let row = row.as_map()?;
             let text = |key: &str| row.text(key).map(|s| s.to_string());
             let int = |key: &str| row.get(key).and_then(|v| v.as_int::<i32>().ok());
-            let Some(id) = text(ROW_ID) else { continue };
+            let Some(id) = row.text(ROW_ID) else { continue };
+            let item = ItemName::of(id);
             let group = text(field::MAX_NUM_GAME_DATA);
             if row.flag(field::IS_ABLE_TO_GET_BAG_IF_GET) == Some(true)
                 && let (Some(group), Some(bag)) = (&group, text(field::SMALL_BAG_ACTOR))
             {
-                (pouch.brings).insert(group.clone(), paths::stem(&bag).to_owned());
+                (pouch.brings).insert(group.clone(), ItemName::of(paths::stem(&bag)));
             }
             match (
                 group,
@@ -85,36 +86,34 @@ impl Pouch {
                 int(field::FIXED_MAX_NUM.get()),
             ) {
                 (Some(group), Some(cap), _) => {
-                    pouch.bags.insert(id, (group, cap));
+                    pouch.bags.insert(item, (group, cap));
                 }
                 (_, _, Some(cap)) => {
-                    pouch.caps.insert(id, Cap::Fixed(cap));
+                    pouch.caps.insert(item, Cap::Fixed(cap));
                 }
                 (Some(group), None, None) => {
-                    pouch.caps.insert(id, Cap::Bag(group));
+                    pouch.caps.insert(item, Cap::Bag(group));
                 }
                 _ => {}
             }
         }
         // The table gives heart pieces no cap, but the game hides 36.
-        let piece = item::OBJ_HEART_PIECE.to_string();
-        pouch.caps.entry(piece).or_insert(Cap::Fixed(MAX_PIECES));
+        (pouch.caps.entry(*item::OBJ_HEART_PIECE)).or_insert(Cap::Fixed(MAX_PIECES));
         Ok(pouch)
     }
 
-    /// Cap `actor` at `n`, whatever bag Link holds.
-    pub fn fix(&mut self, actor: &str, n: i32) {
-        self.caps.insert(actor.to_owned(), Cap::Fixed(n));
+    /// Cap `item` at `n`, whatever bag Link holds.
+    pub fn fix(&mut self, item: ItemName, n: i32) {
+        self.caps.insert(item, Cap::Fixed(n));
     }
 
-    /// Cap `actor` by `group`, whose `bags` each give the cap of the bag
+    /// Cap `item` by `group`, whose `bags` each give the cap of the bag
     /// they copy.
-    pub fn bag_by(&mut self, actor: &str, group: &str, bags: &[(&str, &ItemName)]) {
-        self.caps
-            .insert(actor.to_owned(), Cap::Bag(group.to_owned()));
+    pub fn bag_by(&mut self, item: ItemName, group: &str, bags: &[(ItemName, &ItemName)]) {
+        self.caps.insert(item, Cap::Bag(group.to_owned()));
         for &(bag, like) in bags {
-            let cap = self.bag_cap(like.get()).unwrap_or(0);
-            self.bags.insert(bag.to_owned(), (group.to_owned(), cap));
+            let cap = self.bag_cap(like).unwrap_or(0);
+            self.bags.insert(bag, (group.to_owned(), cap));
         }
     }
 
@@ -132,10 +131,9 @@ impl Pouch {
     /// a wallet of the game's that holds what the Kokiri Wallet does.
     pub fn take_wallet(&mut self) {
         self.no_wallet = true;
-        let small = item::WALLET_SMALL.get();
-        if let Some((group, _)) = self.bags.get(small).cloned() {
+        if let Some((group, _)) = self.bags.get(item::WALLET_SMALL).cloned() {
             let copy = (group, CAPS[0]);
-            self.bags.insert(ours::KOKIRI_WALLET.to_owned(), copy);
+            self.bags.insert(*ours::name::KOKIRI_WALLET, copy);
         }
     }
 
@@ -149,15 +147,15 @@ impl Pouch {
         self.lacks.push(actor);
     }
 
-    /// Whether a seed with this pouch has `actor`, an item of our own
+    /// Whether a seed with this pouch has `item`, an item of our own
     /// only some seeds add: the Bombchu Bags with their bags, our Kokiri
     /// Wallet with the game's in the pool, an ability's item unless the
     /// seed lacks it.
-    pub fn deals(&self, actor: &str) -> bool {
-        match actor {
-            a if BOMBCHU_BAGS.contains(&a) => self.bag_cap(a).is_some(),
-            ours::KOKIRI_WALLET => self.no_wallet,
-            a => !self.lacks.iter().any(|l| l.get() == a),
+    pub fn deals(&self, item: &ItemName) -> bool {
+        match item {
+            i if BOMBCHU_BAGS.contains(&i) => self.bag_cap(i).is_some(),
+            i if i == ours::name::KOKIRI_WALLET => self.no_wallet,
+            i => !self.lacks.contains(&i),
         }
     }
 
@@ -182,56 +180,56 @@ impl Pouch {
     /// The smallest bags a group's first ammo brings, which a new game
     /// starts holding: no pool deals them. None where it waits for the
     /// ammo.
-    pub fn brought_bags(&self) -> impl Iterator<Item = &str> {
+    pub fn brought_bags(&self) -> impl Iterator<Item = &ItemName> {
         let held = (!self.waits).then(|| self.brings.values());
-        held.into_iter().flatten().map(String::as_str)
+        held.into_iter().flatten()
     }
 
     /// The smallest bag the first of counted `ammo` brings.
-    pub fn bag_with(&self, ammo: &str) -> Option<&str> {
+    pub fn bag_with(&self, ammo: &ItemName) -> Option<&ItemName> {
         let Cap::Bag(group) = self.caps.get(ammo)? else {
             return None;
         };
-        self.brings.get(group).map(String::as_str)
+        self.brings.get(group)
     }
 
     /// The group `bag` is in and the cap it gives, none for a bag the table
     /// lacks.
-    pub fn bag(&self, bag: &str) -> Option<(&str, i32)> {
+    pub fn bag(&self, bag: &ItemName) -> Option<(&str, i32)> {
         self.bags
             .get(bag)
             .map(|(group, cap)| (group.as_str(), *cap))
     }
 
     /// The smallest bag of `group`, and its cap.
-    pub fn smallest(&self, group: &str) -> Option<(&str, i32)> {
+    pub fn smallest(&self, group: &str) -> Option<(&ItemName, i32)> {
         (self.bags.iter())
             .filter(|(_, (g, _))| g == group)
             .min_by_key(|(_, (_, cap))| *cap)
-            .map(|(bag, (_, cap))| (bag.as_str(), *cap))
+            .map(|(bag, (_, cap))| (bag, *cap))
     }
 
-    /// Where counted `actor`'s cap comes from.
-    pub fn cap_from(&self, actor: &str) -> Option<&Cap> {
-        self.caps.get(actor)
+    /// Where counted `item`'s cap comes from.
+    pub fn cap_from(&self, item: &ItemName) -> Option<&Cap> {
+        self.caps.get(item)
     }
 
     /// The group whose cap `bag` gives, none for a bag the table lacks.
-    pub fn group(&self, bag: &str) -> Option<&str> {
+    pub fn group(&self, bag: &ItemName) -> Option<&str> {
         self.bag(bag).map(|(group, _)| group)
     }
 
     /// The cap `bag` gives, none for a bag the table lacks: a seed without
     /// Bombchu Bags has none.
-    pub fn bag_cap(&self, bag: &str) -> Option<i32> {
+    pub fn bag_cap(&self, bag: &ItemName) -> Option<i32> {
         self.bag(bag).map(|(_, cap)| cap)
     }
 
-    /// How many of counted `actor` Link can hold with `held` among his
+    /// How many of counted `item` Link can hold with `held` among his
     /// bags: its fixed cap, else its group's biggest held bag's, else 0.
     /// `None` for an item nothing caps.
-    pub fn room(&self, actor: &str, held: &[&str]) -> Option<i32> {
-        match self.caps.get(actor)? {
+    pub fn room(&self, item: &ItemName, held: &[&ItemName]) -> Option<i32> {
+        match self.caps.get(item)? {
             Cap::Fixed(n) => Some(*n),
             Cap::Bag(group) => {
                 let bags = held.iter().filter_map(|b| self.bag(b));
@@ -251,14 +249,15 @@ impl Pouch {
         murmur3(Self::expansion_entry(group))
     }
 
-    /// The bag the save names for `group`, empty for none.
-    pub fn bag_in<'a>(save: &'a impl Texts, group: &str) -> Option<Cow<'a, str>> {
-        save.text(Self::expansion(group))
+    /// The bag the save names for `group`, if it names one.
+    pub fn bag_in(save: &impl Texts, group: &str) -> Option<ItemName> {
+        let bag = save.text(Self::expansion(group))?;
+        (!bag.is_empty()).then(|| ItemName::of(&bag))
     }
 
-    /// How many of `actor` the save lets Link hold, for a counted item.
-    pub fn cap(&self, actor: &str, save: &impl Texts) -> Option<i32> {
-        match self.caps.get(actor)? {
+    /// How many of `item` the save lets Link hold, for a counted item.
+    pub fn cap(&self, item: &ItemName, save: &impl Texts) -> Option<i32> {
+        match self.caps.get(item)? {
             Cap::Fixed(n) => Some(*n),
             Cap::Bag(group) => Some(self.group_cap(group, save)),
         }
@@ -273,13 +272,13 @@ impl Pouch {
 
     /// The cap of the group `bag` belongs to, as `save` stands: what the
     /// wallet allows, given any wallet.
-    pub fn cap_of_bag(&self, bag: &str, save: &impl Texts) -> Option<i32> {
+    pub fn cap_of_bag(&self, bag: &ItemName, save: &impl Texts) -> Option<i32> {
         Some(self.group_cap(self.group(bag)?, save))
     }
 
     /// What getting the bags in `held` fills `ammo` to: a bag bigger than
     /// its group's first fills it to its cap (live, 2026-11-19).
-    pub fn filled(&self, ammo: &str, held: &[&str]) -> i32 {
+    pub fn filled(&self, ammo: &ItemName, held: &[&ItemName]) -> i32 {
         let Some(Cap::Bag(group)) = self.caps.get(ammo) else {
             return 0;
         };
@@ -292,13 +291,13 @@ impl Pouch {
     /// A pouch table of `bags` (bag, group, cap) and `counted` (item,
     /// group), for tests.
     #[cfg(any(test, feature = "fixture"))]
-    pub fn of(bags: &[(&str, &str, i32)], counted: &[(&str, &str)]) -> Self {
+    pub fn of(bags: &[(&ItemName, &str, i32)], counted: &[(&ItemName, &str)]) -> Self {
         Self {
             bags: (bags.iter())
-                .map(|(b, g, n)| (b.to_string(), (g.to_string(), *n)))
+                .map(|&(b, g, n)| (*b, (g.to_string(), n)))
                 .collect(),
             caps: (counted.iter())
-                .map(|(a, g)| (a.to_string(), Cap::Bag(g.to_string())))
+                .map(|&(i, g)| (*i, Cap::Bag(g.to_string())))
                 .collect(),
             ..Self::default()
         }
@@ -308,8 +307,8 @@ impl Pouch {
 /// A made-up table: three bomb bags, two bullet bags and a fixed cap.
 #[cfg(any(test, feature = "fixture"))]
 pub fn fake() -> Pouch {
-    let bag = |a: &ItemName, cap| (a.to_string(), ("FakeBomb".to_string(), cap));
-    let seed_bag = |a: &ItemName, cap| (a.to_string(), ("FakeSeed".to_string(), cap));
+    let bag = |a: &ItemName, cap| (*a, ("FakeBomb".to_string(), cap));
+    let seed_bag = |a: &ItemName, cap| (*a, ("FakeSeed".to_string(), cap));
     Pouch {
         bags: [
             bag(item::BOMB_BAG_SMALL, 20),
@@ -320,9 +319,9 @@ pub fn fake() -> Pouch {
         ]
         .into(),
         caps: [
-            (item::BOMB.to_string(), Cap::Bag("FakeBomb".into())),
-            (item::DEKU_SEED.to_string(), Cap::Bag("FakeSeed".into())),
-            (item::TOKEN_GOLD.to_string(), Cap::Fixed(100)),
+            (*item::BOMB, Cap::Bag("FakeBomb".into())),
+            (*item::DEKU_SEED, Cap::Bag("FakeSeed".into())),
+            (*item::TOKEN_GOLD, Cap::Fixed(100)),
         ]
         .into(),
         ..Pouch::default()
@@ -339,7 +338,7 @@ mod tests {
             return;
         };
         let pouch = Pouch::load(&romfs).unwrap();
-        let bag = |a: &ItemName| pouch.bag_cap(a.get());
+        let bag = |a: &ItemName| pouch.bag_cap(a);
         assert_eq!(
             [
                 item::BOMB_BAG_SMALL,
@@ -349,10 +348,10 @@ mod tests {
             .map(bag),
             [Some(20), Some(30), Some(40)]
         );
-        let from = |a: &ItemName| pouch.cap_from(a.get());
+        let from = |a: &ItemName| pouch.cap_from(a);
         assert_eq!(from(item::TOKEN_GOLD), Some(&Cap::Fixed(100)));
         assert_eq!(from(item::SCRUB_BUSINESS_SEED), Some(&Cap::Fixed(30)));
-        let bombs = pouch.group(item::BOMB_BAG_SMALL.get()).unwrap();
+        let bombs = pouch.group(item::BOMB_BAG_SMALL).unwrap();
         assert_eq!(from(item::BOMB), Some(&Cap::Bag(bombs.to_owned())));
         assert!(bag(item::WALLET_LARGE).is_some());
     }

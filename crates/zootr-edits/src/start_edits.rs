@@ -103,18 +103,18 @@ fn elsewhere(game: &NewGame) -> bool {
 mod tests {
     use super::*;
     use crate::cutscenes::played_set;
-    use crate::known::flag;
+    use crate::known::{ItemName, flag};
     use crate::settings::{BossKeys, DungeonKeys, FortressKeys, GerudoFortress, Kind, Skip, def};
 
     /// What a randomizer's new game with no ability shuffled is handed:
     /// each ability's item.
-    fn unshuffled_abilities() -> Vec<String> {
+    fn unshuffled_abilities() -> Vec<ItemName> {
         [
             crate::power_bracelet::BRACELET,
             crate::bronze_scale::SCALE,
             crate::rocs_feather::FEATHER,
         ]
-        .map(|a| a.to_string())
+        .map(|a| *a)
         .to_vec()
     }
 

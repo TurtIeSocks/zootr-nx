@@ -317,7 +317,7 @@ fn maps_and_compasses_deal_their_copies_where_the_pick_says_and_name_them() {
             .with_context(|| format!("{logic:?} {pick:?}"))
             .unwrap();
         let copies: Vec<_> = (report.spots.iter())
-            .filter(|s| crate::map_copies::is_copy(&s.item))
+            .filter(|s| crate::map_copies::is_copy(&ItemName::of(&s.item)))
             .collect();
         assert_eq!(copies.len(), usize::from(pick.dealt()) * 20, "{pick:?}");
         assert_eq!(
@@ -351,7 +351,7 @@ fn maps_and_compasses_deal_their_copies_where_the_pick_says_and_name_them() {
                 "{}",
                 s.item_name
             );
-            let own = crate::map_copies::copy_name(&s.item, |id| id.to_owned())
+            let own = crate::map_copies::copy_name(&ItemName::of(&s.item), |id| id.to_owned())
                 .unwrap()
                 .starts_with(&s.area);
             let inside = crate::narrowing::is_dungeon(&s.area);

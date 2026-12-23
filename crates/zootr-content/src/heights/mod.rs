@@ -17,7 +17,7 @@ use ounce_romfs::ActorPack;
 
 use crate::actors;
 use crate::actors::{ANIMATION, MODEL};
-use crate::known::{Name, field, hash};
+use crate::known::{ItemName, Name, field, hash};
 use crate::notes;
 use crate::standins::SPIN;
 use table::{MODELS, PLANKS, POSES};
@@ -200,7 +200,7 @@ pub fn shown(
 ) -> Result<Shown> {
     let names =
         |key: &Name| -> Result<bool> { Ok(actors::component(&item.param()?, key).is_some()) };
-    let model = match notes::note(&item.name) {
+    let model = match notes::note(&ItemName::of(&item.name)) {
         Some(medal) => format!("{medal}.{medal}"),
         None => {
             let pack = if names(MODEL)? { item } else { template };

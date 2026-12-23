@@ -152,12 +152,12 @@ fn number(item: &ItemName) -> Option<usize> {
     Some(NEEDS.iter().position(|(a, _)| *a == item)? + 1)
 }
 
-/// The ammo `name` is the rupee copy of, if it's one.
-pub fn copied(name: &str) -> Option<&'static ItemName> {
-    let k: usize = name.strip_prefix(AMMO_COPY)?.parse().ok()?;
+/// The ammo `item` is the rupee copy of, if it's one.
+pub fn copied(item: &ItemName) -> Option<&'static ItemName> {
+    let k: usize = item.strip_prefix(AMMO_COPY)?.parse().ok()?;
     let ammo = NEEDS.get(k.checked_sub(1)?)?.0;
     // As wide as that copy, and with no sign a number can carry.
-    (copy(ammo, Lines::widest(false))?.get() == name).then_some(ammo)
+    (copy(ammo, Lines::widest(false))? == *item).then_some(ammo)
 }
 
 /// The hook's keyed line for a chest dropping `item`'s copy in a seed with
@@ -191,11 +191,8 @@ pub fn owns(fires: &'static ItemName, lines: Lines) -> Vec<Op> {
 }
 
 /// The rupee copies `drops` name, each once, in order.
-pub fn copies<'a>(drops: impl Iterator<Item = &'a str>) -> Vec<String> {
-    let mut copies: Vec<String> = drops
-        .filter(|d| copied(d).is_some())
-        .map(str::to_owned)
-        .collect();
+pub fn copies<'a>(drops: impl Iterator<Item = &'a ItemName>) -> Vec<ItemName> {
+    let mut copies: Vec<_> = drops.filter(|d| copied(d).is_some()).copied().collect();
     copies.sort();
     copies.dedup();
     copies
@@ -208,7 +205,7 @@ pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
-    copies: &[String],
+    copies: &[ItemName],
     lines: Lines,
 ) -> Result<()> {
     if copies.is_empty() {
@@ -224,17 +221,17 @@ pub fn write(
             copy,
             [(actor_path(copy), param, like.clone())],
         )?;
-        tables.copy_item(copy, &template.name)?;
+        tables.copy_item(copy, &ItemName::of(&template.name))?;
     }
     Ok(())
 }
 
 /// Each Bombchu Bag, smallest first. The hook's refill reads a bag's size from
 /// the end of its name, as it does the game's bags.
-pub const BOMBCHU_BAGS: [&str; 3] = [
-    ours::BOMBCHU_BAG_SMALL,
-    ours::BOMBCHU_BAG_MEDIUM,
-    ours::BOMBCHU_BAG_LARGE,
+pub const BOMBCHU_BAGS: [&ItemName; 3] = [
+    ours::name::BOMBCHU_BAG_SMALL,
+    ours::name::BOMBCHU_BAG_MEDIUM,
+    ours::name::BOMBCHU_BAG_LARGE,
 ];
 
 /// What Link owns before a holder gives Bombchus in a seed with
@@ -272,7 +269,7 @@ mod tests {
         }
         let unique: std::collections::HashSet<_> = copies.iter().collect();
         assert_eq!(unique.len(), copies.len());
-        assert_eq!(copied(without(Lines::default()).get()), None);
+        assert_eq!(copied(without(Lines::default())), None);
         assert_eq!(copy(item::HOOKSHOT, Lines::widest(false)), None);
     }
 

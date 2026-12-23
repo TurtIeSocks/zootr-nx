@@ -442,7 +442,7 @@ mod tests {
             let mut start = Start::default();
             give(&[p.name], &mut start).unwrap();
             for g in start.owned() {
-                assert!(pouch.iter().any(|i| i.actor == *g), "{}: {g}", p.name);
+                assert!(pouch.iter().any(|i| i.item == g), "{}: {g}", p.name);
             }
         }
     }

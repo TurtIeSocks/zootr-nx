@@ -51,10 +51,10 @@ fn made(mode: SilverRupees) -> Vec<(ItemName, usize, bool)> {
 
 /// What each copy shows: a rupee the silver rupee's model, a pouch
 /// `pouch_model`.
-fn shows<'a>(token: &'a ActorPack, wallet: &'a str, is_pouch: bool) -> Result<Shows<'a>> {
+fn shows(token: &ActorPack, is_pouch: bool) -> Result<Shows<'_>> {
     match is_pouch {
         true => Ok(Shows {
-            like: wallet,
+            like: item::WALLET_SMALL,
             project: LOOK.name(1),
             fmdb: LOOK.name(1),
             poses: None,
@@ -80,7 +80,7 @@ pub fn write(
         Host::read(romfs, &LOOK)?.paint(builder, 1, SILVER)?;
     }
     for (name, _, is_pouch) in &copies {
-        let shows = shows(&token, item::WALLET_SMALL.get(), *is_pouch)?;
+        let shows = shows(&token, *is_pouch)?;
         copies::copy_showing(builder, tables, &chest, name, &shows, true)?;
     }
     let names: Vec<_> = copies.into_iter().map(|(c, ..)| c).collect();
@@ -95,7 +95,7 @@ pub fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     };
     let chest = ActorPack::load(romfs, SMALL)?;
     let token = ActorPack::load(romfs, actor::OBJ_RUPEE_TOKEN_SILVER)?;
-    let shows = shows(&token, item::WALLET_SMALL.get(), is_pouch)?;
+    let shows = shows(&token, is_pouch)?;
     copies::own_pack_showing(&chest, item, &shows).map(Some)
 }
 
@@ -197,7 +197,7 @@ mod tests {
         needs_names!();
         let name = english_name(&pouch(3)).unwrap();
         assert_eq!(name, "Ice Cavern Silver Rupee Pouch (Block Puzzle)");
-        assert_eq!(english_name("Item_Rando_FakeThing"), None);
+        assert_eq!(english_name(&ItemName::of("Item_Rando_FakeThing")), None);
         let text = captions(SilverRupees::Shuffled).unwrap();
         assert_eq!(text.new.len(), 3 * super::PUZZLES.len());
         assert!(matches!(&text.new[0].says, Says::Text(t) if t.contains("Basement")));

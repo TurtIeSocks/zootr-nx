@@ -71,10 +71,10 @@ fn pouch_call(e: &EventKind) -> Option<(&str, Option<&str>)> {
     }
 }
 
-/// `flow`'s one call to `GetPouchContent::<entry>`, naming `name` if given.
-pub(super) fn only_call(flow: &Flowchart, entry: &str, name: Option<&str>) -> Result<u16> {
+/// `flow`'s one call to `GetPouchContent::<entry>`, naming `item` if given.
+pub(super) fn only_call(flow: &Flowchart, entry: &str, item: Option<&ItemName>) -> Result<u16> {
     let calls = flow.matching(|e| {
-        pouch_call(e).is_some_and(|(at, n)| at == entry && name.is_none_or(|w| n == Some(w)))
+        pouch_call(e).is_some_and(|(at, n)| at == entry && item.is_none_or(|i| n == Some(i.get())))
     });
     flows::one(flow, calls, format_args!("calls to {POUCH}::{entry}"))
 }
@@ -209,9 +209,9 @@ pub(super) fn rename_untaken(
 /// Ask the gift's own Bool `name` where `flow` asked whether Link holds
 /// `held`, since what the giver gives may be anything. Set goes where
 /// "held" went.
-pub(super) fn ask_own_bool(flow: &mut Flowchart, held: &str, name: &str) -> Result<()> {
+pub(super) fn ask_own_bool(flow: &mut Flowchart, held: &ItemName, name: &str) -> Result<()> {
     let at = (flows::events(flow, IN_POUCH).into_iter())
-        .find(|(_, p)| param(p, ACTOR) == Some(held))
+        .find(|(_, p)| param(p, ACTOR) == Some(held.get()))
         .with_context(|| format!("{} never asks for {held}", flow.name))?
         .0;
     let cases = flow.events[at as usize].kind.cases().to_vec();

@@ -7,7 +7,7 @@ use oot_api::Ability;
 
 use super::tests::ctx;
 use super::{Book, Ctx, Have, holding};
-use crate::buildings::{BUILDINGS, NAMES};
+use crate::buildings::{ACTORS, BUILDINGS};
 use crate::known::ItemName;
 use crate::known::ours::name;
 use crate::settings::{At, NewGame, Setting, Settings, schema};
@@ -114,9 +114,9 @@ fn each_door_asks_its_own_key() {
         };
         let (mut own, mut others) = (Have::default(), Have::default());
         own.add(b.actor);
-        (NAMES.iter())
-            .filter(|n| **n != b.actor)
-            .for_each(|n| others.add(n));
+        (ACTORS.iter())
+            .filter(|a| **a != b.actor)
+            .for_each(|a| others.add(a));
         for era in [Era::Child, Era::Adult] {
             assert!(met(false, &Have::default(), era), "{}", b.item);
             assert!(!met(true, &others, era), "{}", b.item);

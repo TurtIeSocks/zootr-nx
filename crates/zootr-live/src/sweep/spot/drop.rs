@@ -10,6 +10,7 @@ use super::{BEAT, Sweeper};
 use crate::play::Input;
 use crate::sweep::judge::Judge;
 use crate::sweep::watch::{Other, lands_as, owned_as};
+use zootr_game::known::ItemName;
 
 /// The longest leg of the square spiral [`search`] walks, in steps: each
 /// length is walked twice.
@@ -45,10 +46,10 @@ fn search() -> impl Iterator<Item = &'static str> {
 
 /// The item of the one of `near` that `other`, an item landing beside the
 /// spot's own, is the get of.
-pub(super) fn neighbour(romfs: &Romfs, near: &[String], other: &Other) -> Option<String> {
+pub(super) fn neighbour(romfs: &Romfs, near: &[ItemName], other: &Other) -> Option<ItemName> {
     (near.iter())
         .find(|item| owned_as(romfs, item).is_ok_and(|names| lands_as(other, &names)))
-        .cloned()
+        .copied()
 }
 
 #[cfg(test)]
@@ -82,16 +83,16 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let near = vec![
-            item::OBJ_RUPEE_RED.to_string(),
-            item::OBJ_ARMOR_GORON.to_string(),
-        ];
-        let got = |item: &str| Other::Flag(item.to_owned());
+        let near = [*item::OBJ_RUPEE_RED, *item::OBJ_ARMOR_GORON];
+        let got = |item: &ItemName| Other::Flag(*item);
         let found = neighbour(&romfs, &near, &got(item::OBJ_ARMOR_GORON));
-        assert_eq!(found.as_deref(), Some(item::OBJ_ARMOR_GORON.get()));
+        assert_eq!(found, Some(*item::OBJ_ARMOR_GORON));
         let gear = got(item::ARMOR_ADULT_GORON);
-        assert_eq!(neighbour(&romfs, &near, &gear).as_deref(), found.as_deref());
-        assert_eq!(neighbour(&romfs, &near, &got("Item_A")), None);
+        assert_eq!(neighbour(&romfs, &near, &gear), found);
+        assert_eq!(
+            neighbour(&romfs, &near, &got(&ItemName::of("Item_A"))),
+            None
+        );
         assert_eq!(neighbour(&romfs, &[], &gear), None);
     }
 }

@@ -509,7 +509,7 @@ pub(super) fn checks(
         .filter(|c| area.is_none_or(|a| c.area.contains(a)))
         .filter(|c| !never || world.never(c.hash));
     let names =
-        zootr_content::seed_names::SeedNames::load(romfs, deal.free.iter().map(|c| c.item.get()))?;
+        zootr_content::seed_names::SeedNames::load(romfs, deal.free.iter().map(|c| &c.item))?;
     let mut spots: Vec<Spot> = free
         .map(|&check| {
             Spot::new(

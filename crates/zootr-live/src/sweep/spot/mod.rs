@@ -167,7 +167,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     }
 
     fn run(&mut self, p: &Planned, name: &str, evidence: &mut Evidence) -> Result<Verdict> {
-        let watch = Watch::new(self.gd, self.romfs, &p.spot.item)?;
+        let watch = Watch::new(self.gd, self.romfs, &ItemName::of(&p.spot.item))?;
         self.calm()?;
         if let Trigger::Open { steps, .. } = &p.trigger {
             for (challenge, step) in steps {
@@ -221,7 +221,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             self.fetch(&landed)?;
         }
         let mut step = match shops::is_holder(&p.spot.holder) {
-            true => self.buy(&p.spot.item, &landed, evidence)?,
+            true => self.buy(&watch.item, &landed, evidence)?,
             false => self.alone(&landed)?,
         };
         let mut lesson = None;
@@ -265,13 +265,13 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             .any(|c| c.name != MESSAGE && wanted.contains(&c.name))
             || item_named.as_ref().is_some_and(|n| items.contains(n));
         let other = got_other(changes, &wanted, !broken);
-        let swap = item_named.filter(|n| swapped(&p.spot.item, n));
+        let swap = item_named.filter(|n| swapped(&watch.item, n));
         let next_door = match (&p.trigger, &other) {
             (Trigger::Open { near, .. }, Some(c)) => neighbour(self.romfs, near, c),
             _ => None,
         };
-        let substitute =
-            (swap.map(Verdict::Substituted)).or_else(|| next_door.map(Verdict::Neighbour));
+        let substitute = (swap.map(|i| Verdict::Substituted(i.to_string())))
+            .or_else(|| next_door.map(|i| Verdict::Neighbour(i.to_string())));
         match (step, ours, substitute, other) {
             (Step::Broke(v), ..) => v,
             (_, true, ..) => Verdict::Pass,
@@ -314,7 +314,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     }
 
     /// Whether Link holds `item`.
-    fn holds(&self, item: &str) -> Result<bool> {
+    fn holds(&self, item: &ItemName) -> Result<bool> {
         let hash = live::hash(&got_flag(item))?;
         Ok(self.dev.game().get(self.gd, hash)? == "true")
     }
@@ -338,7 +338,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         };
         if let Some(item) = give {
             let gd = self.gd;
-            self.calmly(|dev| dev.give(gd, item, 1))?;
+            self.calmly(|dev| dev.give_item(gd, item, 1))?;
         }
         // Held before the teleport, so the map change stands the guards
         // down as it would in a seed.
@@ -346,7 +346,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             && !self.holds(card)?
         {
             let gd = self.gd;
-            self.calmly(|dev| dev.give(gd, card, 1))?;
+            self.calmly(|dev| dev.give_item(gd, card, 1))?;
         }
         let Some(map) = p.trigger.map() else {
             return Ok(());
@@ -525,7 +525,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     fn start_play(
         &mut self,
         event: &str,
-        melody: Option<&str>,
+        melody: Option<&ItemName>,
         at: Option<[f32; 3]>,
         evidence: &mut Evidence,
     ) -> Result<()> {
@@ -647,7 +647,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 Answer::Press { button, .. } => self.input.press(button)?,
                 Answer::Stick { direction, ms, .. } => self.input.stick(direction, *ms)?,
                 Answer::Wait { .. } => sleep(BEAT * 2),
-                Answer::Play { .. } => self.perform(song(p))?,
+                Answer::Play { .. } => self.perform(&song(p))?,
                 Answer::Bug { why } => {
                     return Ok((Step::Broke(Verdict::Bug(why.clone())), None));
                 }
@@ -662,7 +662,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 return Ok((Step::Ended, Some(lesson)));
             }
         }
-        Ok((Step::stalled(self.finish("A", Some(song(p)))?), None))
+        Ok((Step::stalled(self.finish("A", Some(&song(p)))?), None))
     }
 
     /// Teleport to `place`, asking again while the game doesn't take it:
@@ -708,7 +708,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
 
     /// Play the song `item` teaches, note by note: nothing for an item
     /// that isn't a song.
-    fn perform(&mut self, item: &str) -> Result<()> {
+    fn perform(&mut self, item: &ItemName) -> Result<()> {
         for note in melody::notes(item).into_iter().flatten() {
             self.input.press(note)?;
             sleep(NOTE);
@@ -721,7 +721,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// on for over a minute. Every [`ENCORE`] beats, play `song` instead: a
     /// lesson's "Play a note" prompt outlasts the judge's turns, and A is
     /// a note. Whether it still plays after.
-    pub(super) fn finish(&mut self, button: &str, song: Option<&str>) -> Result<bool> {
+    pub(super) fn finish(&mut self, button: &str, song: Option<&ItemName>) -> Result<bool> {
         let start = Instant::now();
         for beat in 1.. {
             if !self.dev.state()?.event {
@@ -743,12 +743,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
 
 /// The song to play when the judge sees a prompt for one: the trigger's own,
 /// else the one the spot's vanilla item teaches.
-fn song(p: &Planned) -> &str {
+fn song(p: &Planned) -> ItemName {
     match &p.trigger {
         Trigger::Play {
             melody: Some(song), ..
-        } => song,
-        _ => &p.spot.vanilla,
+        } => **song,
+        _ => ItemName::of(&p.spot.vanilla),
     }
 }
 

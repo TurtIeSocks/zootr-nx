@@ -376,7 +376,7 @@ pub(super) mod tests {
 
     /// Each of [`kinds`] dealt `item` asks the pouch for `asks` and can
     /// give `gives`.
-    fn asks_then_gives(item: &ItemName, asks: &str, gives: &str) {
+    fn asks_then_gives(item: &ItemName, asks: &ItemName, gives: &ItemName) {
         let Some(dealt) = dealt(kinds, item) else {
             return;
         };
@@ -384,7 +384,11 @@ pub(super) mod tests {
         for (gift, flow) in dealt {
             let flow = flows::render(&flow);
             assert!(flow.contains(&*asks), "{} never asks {asks}", gift.giver);
-            assert!(flow.contains(gives), "{} never gives {gives}", gift.giver);
+            assert!(
+                flow.contains(gives.get()),
+                "{} never gives {gives}",
+                gift.giver
+            );
         }
     }
 

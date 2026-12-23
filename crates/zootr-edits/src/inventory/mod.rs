@@ -164,10 +164,10 @@ impl Inventory {
         Self::build(with_ours(romfs)?, &checks::scan(romfs)?)
     }
 
-    /// The values that say Link holds `actor`: its count or `IsGet`, and
+    /// The values that say Link holds `item`: its count or `IsGet`, and
     /// the `IsGet` kept with a count.
-    pub fn hashes_of(&self, actor: &str) -> Vec<u32> {
-        let key = (self.keys.iter()).find_map(|(a, &k)| (a.get() == actor).then_some(k));
+    pub fn hashes_of(&self, item: &ItemName) -> Vec<u32> {
+        let key = self.keys.get(item).copied();
         let flag = key.and_then(|k| self.owned.get(&k).copied());
         key.into_iter().chain(flag).collect()
     }
@@ -281,7 +281,7 @@ impl Inventory {
     /// Whether `slot` is of our own items and the loaded values hold none
     /// of them, as a save or seed without them.
     fn absent(&self, slot: &Slot) -> bool {
-        let ours = |a: &ItemName| crate::known::is_ours(a.get());
+        let ours = |a: &ItemName| crate::known::is_ours(a);
         slot.tiers.iter().all(|a| ours(a) && !self.loaded(a))
     }
 
@@ -632,7 +632,7 @@ pub(super) mod tests {
         assert_eq!(stock(&gd, item::BOOMERANG).unwrap(), Some(0xa1d7_6d31));
         assert_eq!(stock(&gd, item::MELODY_SUN_SONG).unwrap(), None);
         assert!(has_flag(&gd, item::MELODY_SUN_SONG));
-        assert!(!has_flag(&gd, "Item_A"));
+        assert!(!has_flag(&gd, &ItemName::of("Item_A")));
     }
 
     #[test]
@@ -655,8 +655,7 @@ pub(super) mod tests {
         // Bronze Scale's swim reads the count. A soul or a building's key has
         // no menu and counts nothing: a small key's copy, its `IsGet` is all
         // it has.
-        let counted =
-            |a: &str| !crate::souls::is_soul(a) && !crate::buildings::is_key(&ItemName::of(a));
+        let counted = |a: &ItemName| !crate::souls::is_soul(a) && !crate::buildings::is_key(a);
         let unowned: Vec<_> = (inv.keys.iter())
             .filter(|(a, _)| crate::known::is_ours(a) && counted(a))
             .filter(|(_, k)| !inv.owned.contains_key(k))
@@ -709,7 +708,7 @@ pub(super) mod tests {
         needs_names!();
         let drawn: Vec<_> = icons().collect();
         let bags = crate::bombchu_bags::BAGS;
-        assert!(bags.iter().all(|b| drawn.contains(b)), "{drawn:?}");
+        assert!(bags.iter().all(|b| drawn.contains(&b.get())), "{drawn:?}");
     }
 
     #[test]

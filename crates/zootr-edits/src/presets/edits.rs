@@ -177,8 +177,8 @@ pub(super) const PICKUPS: [&ItemName; 13] = [
 ];
 
 /// Whether `item` is a drop whose `IsGet` only marks its text shown.
-pub fn is_pickup(item: &str) -> bool {
-    PICKUPS.iter().any(|p| p.get() == item)
+pub fn is_pickup(item: &ItemName) -> bool {
+    PICKUPS.contains(&item)
 }
 
 /// Every drop in [`PICKUPS`] counts as picked up before.

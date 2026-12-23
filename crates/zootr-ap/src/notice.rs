@@ -10,6 +10,7 @@ use anyhow::Result;
 
 use super::game::Game;
 use zootr_content::notice::Shown;
+use zootr_game::known::ItemName;
 
 /// The least time between two notices. Each replaces the last on screen.
 pub const PACE: Duration = Duration::from_millis(1500);
@@ -26,7 +27,7 @@ pub struct Notices {
 
 impl Notices {
     /// Link got `item` from slot `sender`.
-    pub fn got(&mut self, item: &str, sender: u32) {
+    pub fn got(&mut self, item: &ItemName, sender: u32) {
         self.waiting.push_back(Shown::item(item, sender));
     }
 
@@ -96,8 +97,8 @@ mod tests {
     #[test]
     fn notices_are_paced_and_wait_for_play() {
         let (mut notices, mut game, start) = (Notices::default(), Fake::default(), Instant::now());
-        notices.got("Item_FakeHook", SARIA);
-        notices.got("Item_FakeBow", SARIA);
+        notices.got(&ItemName::of("Item_FakeHook"), SARIA);
+        notices.got(&ItemName::of("Item_FakeBow"), SARIA);
         game.busy = true;
         run(&mut notices, &mut game, start, 2);
         assert!(game.notices.is_empty(), "Link isn't in play");
@@ -112,8 +113,8 @@ mod tests {
         assert_eq!(
             game.notices,
             [
-                Shown::item("Item_FakeHook", SARIA),
-                Shown::item("Item_FakeBow", SARIA)
+                Shown::item(&ItemName::of("Item_FakeHook"), SARIA),
+                Shown::item(&ItemName::of("Item_FakeBow"), SARIA)
             ]
         );
     }
@@ -122,7 +123,7 @@ mod tests {
     fn a_burst_shows_three_then_the_rest_in_one() {
         let (mut notices, mut game) = (Notices::default(), Fake::default());
         for _ in 0..82 {
-            notices.got("Item_FakeBow", SARIA);
+            notices.got(&ItemName::of("Item_FakeBow"), SARIA);
         }
         run(&mut notices, &mut game, Instant::now(), 10);
         let kinds: Vec<_> = game.notices.iter().map(|n| (n.kind, n.count)).collect();
@@ -142,7 +143,7 @@ mod tests {
     fn a_burst_from_several_senders_sums_up_plainly() {
         let (mut notices, mut game) = (Notices::default(), Fake::default());
         for sender in [SARIA, SARIA, SARIA, SARIA, DARUNIA] {
-            notices.got("Item_FakeBow", sender);
+            notices.got(&ItemName::of("Item_FakeBow"), sender);
         }
         run(&mut notices, &mut game, Instant::now(), 10);
         assert_eq!(game.notices[3], Shown::summary(None, 2));
@@ -153,7 +154,7 @@ mod tests {
     fn one_left_after_three_shows_as_itself() {
         let (mut notices, mut game) = (Notices::default(), Fake::default());
         for _ in 0..4 {
-            notices.got("Item_FakeBow", SARIA);
+            notices.got(&ItemName::of("Item_FakeBow"), SARIA);
         }
         run(&mut notices, &mut game, Instant::now(), 10);
         assert!(game.notices.iter().all(|n| n.kind == Notice::Item));
@@ -165,7 +166,7 @@ mod tests {
         let (mut notices, mut game, start) = (Notices::default(), Fake::default(), Instant::now());
         // A slow game: each give 6 s after the last, so each look is due.
         for i in 0..10 {
-            notices.got("Item_FakeBow", SARIA);
+            notices.got(&ItemName::of("Item_FakeBow"), SARIA);
             let now = start + Duration::from_secs(6 * i);
             notices.look(&mut game, now, true).unwrap();
         }
@@ -181,7 +182,7 @@ mod tests {
     fn a_notice_the_game_wouldn_t_take_isn_t_lost() {
         let (mut notices, mut game, start) = (Notices::default(), Fake::default(), Instant::now());
         for _ in 0..5 {
-            notices.got("Item_FakeBow", SARIA);
+            notices.got(&ItemName::of("Item_FakeBow"), SARIA);
         }
         for n in 0..4 {
             let now = start + Duration::from_secs(6 * n);
@@ -198,11 +199,11 @@ mod tests {
     fn a_burst_ends_once_nothing_waits() {
         let (mut notices, mut game, start) = (Notices::default(), Fake::default(), Instant::now());
         for _ in 0..3 {
-            notices.got("Item_FakeBow", SARIA);
+            notices.got(&ItemName::of("Item_FakeBow"), SARIA);
         }
         run(&mut notices, &mut game, start, 10);
         for _ in 0..3 {
-            notices.got("Item_FakeHook", DARUNIA);
+            notices.got(&ItemName::of("Item_FakeHook"), DARUNIA);
         }
         run(&mut notices, &mut game, start + Duration::from_secs(10), 10);
         assert_eq!(game.notices.len(), 6);

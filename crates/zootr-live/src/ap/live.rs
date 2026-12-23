@@ -142,10 +142,9 @@ impl Game for Live {
         self.dev.kill()
     }
 
-    fn give(&mut self, actor: &str) -> Result<String> {
+    fn give(&mut self, item: &ItemName) -> Result<ItemName> {
         // A bean comes only with Beans shuffled, as the pack of ten.
-        let item = zootr_content::beans::given(&ItemName::of(actor)).get();
-        self.dev.give_level(item)
+        self.dev.give_level(zootr_content::beans::given(item))
     }
 
     fn count(&mut self, given: usize) -> Result<()> {

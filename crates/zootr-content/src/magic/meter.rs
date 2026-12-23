@@ -16,7 +16,6 @@ use crate::paint::{self, Band, Host, Hues, Look};
 use super::SIZE;
 use super::look::ICON;
 
-pub const NAME: &str = ours::MAGIC_METER;
 pub const METER: &ItemName = ours::name::MAGIC_METER;
 
 /// The item it's copied from, whose model and icon it wears.
@@ -69,7 +68,7 @@ fn painted(data: &[u8]) -> Result<ounce_formats::Texture> {
 }
 
 fn icon_path() -> String {
-    ICON.replace(LIKE.get(), NAME)
+    ICON.replace(LIKE.get(), METER)
 }
 
 fn model() -> String {
@@ -78,16 +77,16 @@ fn model() -> String {
 
 /// The Magic Meter's pack, if `item` is it, built as [`write`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
-    if item != NAME {
+    if item != METER {
         return Ok(None);
     }
     let template = ActorPack::load(romfs, LIKE)?;
-    clone_pack(&template, NAME, copied(&template, NAME, &model())?).map(Some)
+    clone_pack(&template, METER, copied(&template, METER, &model())?).map(Some)
 }
 
 /// Its `IsGet` and pouch count, as Doubled Magic's.
 fn game_data(root: &mut Byml) -> Result<()> {
-    gamedata::copy_item(root, LIKE.get(), NAME)
+    gamedata::copy_item(root, LIKE, METER)
 }
 
 /// Its model, icon, pack and rows. Its pouch row is Doubled Magic's with
@@ -96,12 +95,12 @@ fn game_data(root: &mut Byml) -> Result<()> {
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let model = Host::read(romfs, &LOOK)?.paint_with(builder, 1, &paint)?;
     let template = ActorPack::load(romfs, LIKE)?;
-    write_clone(builder, &template, NAME, copied(&template, NAME, &model)?)?;
-    tables.copy_item(NAME, LIKE)?;
-    tables.name_itself(NAME)?;
-    tables.show(NAME, LIKE, &model)?;
+    write_clone(builder, &template, METER, copied(&template, METER, &model)?)?;
+    tables.copy_item(METER, LIKE)?;
+    tables.name_itself(METER)?;
+    tables.show(METER, LIKE, &model)?;
     let rows = tables.edit_pouch(|row| {
-        if row.text(crate::rsdb::ROW_ID) != Some(NAME) {
+        if row.text(crate::rsdb::ROW_ID) != Some(METER.get()) {
             return false;
         }
         row.insert(SIZE.into(), Byml::I32(SINGLE));
@@ -119,8 +118,8 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
 /// The Magic Meter, in every seed as the Power Bracelet is: starting with it
 /// works with magic apart or not.
 pub static OURS: Made = Made {
-    names: || vec![NAME],
-    in_seed: |_, _| vec![NAME],
+    items: || vec![*METER],
+    in_seed: |_, _| vec![*METER],
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: Some(|root, _| game_data(root)),
@@ -138,7 +137,7 @@ mod tests {
     #[test]
     fn it_is_ours_and_its_model_as_long_as_doubled_magics() {
         needs_names!();
-        assert!(NAME.starts_with(MADE));
+        assert!(METER.starts_with(MADE));
         assert_eq!(model().len(), LIKE.get().len());
     }
 

@@ -12,7 +12,9 @@ use ounce_formats::{Actor, EventKind, Flowchart, Params, Value};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, ACTOR, GRANT, Model, only, param};
-use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, flow, scene};
+use crate::known::{
+    ActorName, EntryName, FlowName, ItemName, Name, actor, entry, field, flow, scene,
+};
 
 /// Saria's ocarina, a grant without a "You got" window.
 pub const TEMPLATE: &FlowName = scene::KOKIRI_0155;
@@ -132,7 +134,7 @@ pub fn held(romfs: &Romfs) -> Result<EventKind> {
 }
 
 /// `call`, a [`held`], naming `item`, then going on to `next`.
-pub fn holding(call: &EventKind, item: &str, next: Option<u16>) -> Result<EventKind> {
+pub fn holding(call: &EventKind, item: &ItemName, next: Option<u16>) -> Result<EventKind> {
     let mut call = call.clone();
     let EventKind::SubFlow {
         next: then, params, ..

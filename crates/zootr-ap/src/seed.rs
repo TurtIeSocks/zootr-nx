@@ -210,12 +210,7 @@ impl Seed {
 
     /// What Link reaches holding `have`, kept checks giving theirs.
     pub fn play(&self, have: &Have) -> Play {
-        let kept = self
-            .dealt
-            .kept
-            .iter()
-            .map(|(h, i)| (*h, i.as_str()))
-            .collect();
+        let kept = self.dealt.kept.iter().map(|(h, i)| (*h, i.get())).collect();
         self.world.play(have, &kept)
     }
 

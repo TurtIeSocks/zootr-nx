@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use ounce_formats::vec3::flat;
 
 use zootr_derive::nav::flat_dir;
+use zootr_game::known::ItemName;
 use zootr_game::placed::Pose;
 use zootr_game::warp::{self, Side};
 
@@ -50,15 +51,15 @@ pub(super) fn neighbours(
     hash: u64,
     own: [f32; 3],
     poses: &HashMap<u64, Pose>,
-    items: &BTreeMap<u64, String>,
-) -> Vec<String> {
+    items: &BTreeMap<u64, ItemName>,
+) -> Vec<ItemName> {
     let mut found: Vec<_> = (items.iter())
         .filter(|&(&h, _)| h != hash)
         .filter_map(|(h, item)| Some((item, flat(poses.get(h)?.at, own))))
         .filter(|&(_, off)| off <= NEIGHBOURS)
         .collect();
     found.sort_by(|a, b| a.1.total_cmp(&b.1));
-    found.into_iter().map(|(item, _)| item.clone()).collect()
+    found.into_iter().map(|(item, _)| *item).collect()
 }
 
 /// The spots of `spots` within [`NEIGHBOURS`] of `own`, but `own` itself.
@@ -171,7 +172,9 @@ mod tests {
         };
         let poses: HashMap<u64, Pose> =
             [(1, at(0.0)), (2, at(1.6)), (3, at(2.4)), (4, at(9.0))].into();
-        let items = (1..=5).map(|h| (h, format!("item {h}"))).collect();
+        let items = (1..=5)
+            .map(|h| (h, ItemName::of(&format!("item {h}"))))
+            .collect();
         let found = neighbours(1, [0.0; 3], &poses, &items);
         // Nearest first. Hash 4 is too far, and 5 has no placement here.
         assert_eq!(found, ["item 2", "item 3"]);
