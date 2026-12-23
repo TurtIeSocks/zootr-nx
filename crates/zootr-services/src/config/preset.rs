@@ -67,7 +67,7 @@ impl Target {
 
     /// Every key a target's JSON takes, aliases too.
     /// `every_key_a_target_writes_is_known` keeps it in step with the fields.
-    const KEYS: [&str; 14] = [
+    const KEYS: [&str; 15] = [
         "name",
         "app",
         "mod_dir",
@@ -82,6 +82,7 @@ impl Target {
         "rebuild",
         "game",
         "release",
+        "harness",
     ];
     /// [`Target::KEYS`] for a settings file.
     const SETTINGS_FILE_KEYS: [&str; 3] = ["file", "lines", "line"];
@@ -198,7 +199,7 @@ mod tests {
             }),
             game: Some("FakeHost".into()),
             release: Some(Release::V100),
-            harness: false,
+            harness: true,
         };
         let json = serde_json::to_value(&full).unwrap();
         let keys = |v: &serde_json::Value| -> Vec<String> {
@@ -213,7 +214,7 @@ mod tests {
                 assert!(known.contains(&key.as_str()), "{key} isn't in {known:?}");
             }
         }
-        assert_eq!(keys(&json).len(), 13, "a field went unwritten");
+        assert_eq!(keys(&json).len(), 14, "a field went unwritten");
     }
 
     #[test]
