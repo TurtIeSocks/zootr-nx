@@ -148,6 +148,7 @@ mod tests {
             CheckKind::Butterfly,
             CheckKind::Fairy,
             CheckKind::Cow,
+            CheckKind::Sign,
             CheckKind::Scrub,
             CheckKind::Shop,
             CheckKind::Song,

@@ -38,6 +38,7 @@ fn which_song(flow: &Flowchart) -> Result<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gifts::levels::tests::giving;
     use crate::gifts::tests::{grants, written};
     use crate::known::{FlagName, ItemName};
     use crate::settings::{Frogs, Words};
@@ -189,5 +190,12 @@ mod tests {
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
+        let after = written(&rewrites, heart.flow);
+        let lines = crate::progressive::Lines::default();
+        let steps: Vec<_> = levels::steps(item, lines).collect();
+        for step in &steps {
+            let each = steps.iter().filter(|s| *s == step).count();
+            assert_eq!(giving(&after, step), 2 * each, "{step}");
+        }
     }
 }
