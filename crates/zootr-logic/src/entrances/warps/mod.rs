@@ -176,8 +176,7 @@ fn owl_targets(pool: &SpawnPool) -> Vec<Start> {
         .collect()
 }
 
-/// One of `targets` at random, its area not `taken`: each region as likely
-/// as another, then each target in it, as spawns roll.
+/// One of `targets` at random, its area not `taken`, as spawns roll.
 fn pick<T: Clone>(
     pool: &SpawnPool,
     rng: &mut Rng,
@@ -185,16 +184,8 @@ fn pick<T: Clone>(
     taken: &BTreeSet<String>,
     start: impl Fn(&T) -> &Start,
 ) -> Option<T> {
-    let mut by_region: BTreeMap<&str, Vec<&T>> = BTreeMap::new();
-    for t in targets.iter().filter(|t| !taken.contains(start(t).area())) {
-        by_region.entry(pool.region(start(t))).or_default().push(t);
-    }
-    let regions: Vec<Vec<&T>> = by_region.into_values().collect();
-    if regions.is_empty() {
-        return None;
-    }
-    let of = rng.pick(&regions);
-    Some((*rng.pick(of)).clone())
+    let free = targets.iter().filter(|t| !taken.contains(start(t).area()));
+    pool.pick(rng, free, &start).cloned()
 }
 
 #[cfg(test)]
