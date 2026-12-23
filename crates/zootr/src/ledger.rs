@@ -15,10 +15,7 @@ use crate::known::{Name, actor};
 use crate::logic::World;
 use crate::narrowing::{self, LeftOut, Let};
 use crate::rules::{Book, Need};
-use crate::settings::{
-    self, BossKeys, DungeonKeys, FortressKeys, Kind, MapsCompasses, NewGame, Setting, Settings,
-    SilverRupees, group,
-};
+use crate::settings::{self, MapsCompasses, NewGame, Setting};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::{Flag, Tracker};
 use crate::vocab::place_name;
@@ -234,25 +231,6 @@ impl Debt {
     }
 }
 
-/// Every shuffle on: each toggle the Shuffles panel shows, and the
-/// dungeon keys and silver rupees moved, and every shop slot on sale.
-pub fn every_shuffle() -> Settings {
-    let mut out: Settings = (settings::schema().into_iter())
-        .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Toggle { .. }))
-        .map(|d| (d.id, true.into()))
-        .collect();
-    out.set(Setting::Keys, DungeonKeys::Singles);
-    out.set(Setting::BossKeys, BossKeys::Shuffled);
-    out.set(Setting::FortressKeys, FortressKeys::Singles);
-    out.set(Setting::SilverRupees, SilverRupees::Shuffled);
-    out.set(Setting::Scrubs, settings::Scrubs::All);
-    out.set(Setting::Frogs, settings::Frogs::All);
-    out.set(Setting::DungeonRewards, settings::DungeonRewards::Anywhere);
-    out.set(Setting::LinksPocket, settings::LinksPocket::Anything);
-    out.set(Setting::ShopSlots, settings::ShopSlots::Eight);
-    out
-}
-
 /// The ledger, with every shuffle on. `sweep` says how the sweep triggers
 /// each dealt check it is handed, or why it skips it. Only the sweep knows
 /// that, so its caller brings it.
@@ -260,7 +238,7 @@ pub fn build(
     romfs: &Romfs,
     sweep: impl FnOnce(&[Spot]) -> Result<BTreeMap<u64, String>>,
 ) -> Result<Ledger> {
-    let new_game = crate::start_edits::new_game(&every_shuffle())?;
+    let new_game = crate::start_edits::new_game(&settings::every_shuffle())?;
     let dealt = crate::holders::roster::dealt(romfs, &new_game)?;
     let fixed = Fixed::new();
     let deal = shuffle::deal(&dealt, &fixed, &new_game)?;
@@ -551,7 +529,7 @@ impl std::error::Error for NoCheck {}
 /// as the Checks tab does. `None` when it has no known flag, [`NoCheck`]
 /// when it's no check.
 pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
-    let new_game = crate::start_edits::new_game(&every_shuffle())?;
+    let new_game = crate::start_edits::new_game(&settings::every_shuffle())?;
     let dealt = crate::holders::roster::dealt(romfs, &new_game)?;
     let check = match dealt.into_iter().find(|c| c.hash == hash) {
         Some(c) => c,
@@ -572,7 +550,7 @@ pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
 /// holding it, so the tracker reads what each sets once done.
 pub(crate) fn holding(romfs: &Romfs, items: &[&Name]) -> Result<Vec<Spot>> {
     let wanted = |c: &ItemCheck| items.iter().any(|i| c.item == i.get());
-    let new_game = crate::start_edits::new_game(&every_shuffle())?;
+    let new_game = crate::start_edits::new_game(&settings::every_shuffle())?;
     // What no setting deals comes after, as a pickup placed as itself. A
     // check is listed once, though each age's map has a copy.
     let census = census(romfs, &breakables(romfs)?)?;
@@ -778,7 +756,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let new_game = crate::start_edits::new_game(&every_shuffle()).unwrap();
+        let new_game = crate::start_edits::new_game(&settings::every_shuffle()).unwrap();
         let dealt = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         for seed in 0..3 {
@@ -798,22 +776,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn every_shuffle_moves_the_keys_and_deals_the_trade_chain() {
-        let on = every_shuffle();
-        assert_eq!(on.get(Setting::Keys), Some(&"singles".into()));
-        assert_eq!(on.get(Setting::FortressKeys), Some(&"singles".into()));
-        assert_eq!(on.get(Setting::TradeChain), Some(&true.into()));
-    }
-
-    /// Every shelf slot, not the default count: the dev map and the ledger
-    /// both show what every shuffle deals.
-    #[test]
-    fn every_shuffle_sells_every_shop_slot() {
-        let new_game = crate::start_edits::new_game(&every_shuffle()).unwrap();
-        assert_eq!(new_game.shop_slots, Some(settings::ShopSlots::Eight));
-    }
-
     /// With no logic, every dungeon's small key copies land in their own
     /// dungeon, and key copies land in every kind of holder: logic is all
     /// that keeps them out (EIE row 2).
@@ -824,7 +786,7 @@ mod tests {
         };
         let new_game = NewGame {
             logic: settings::Logic::NoLogic,
-            ..crate::start_edits::new_game(&every_shuffle()).unwrap()
+            ..crate::start_edits::new_game(&settings::every_shuffle()).unwrap()
         };
         let dealt = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();

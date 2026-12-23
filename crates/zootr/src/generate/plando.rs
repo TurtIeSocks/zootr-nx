@@ -22,7 +22,7 @@ use crate::{keys, places};
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct PlandoCheck {
-    #[serde(with = "super::report::u64_text")]
+    #[serde(with = "crate::spots::u64_text")]
     #[cfg_attr(feature = "specta", specta(type = String))]
     pub hash: u64,
     pub area: String,
@@ -145,7 +145,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let line = |a: &str| lines.progressive.then(|| progressive::named(a)).flatten();
     let mut lined: Vec<&Line> = pool.iter().filter_map(|a| line(a)).collect();
     let outside: BTreeMap<String, Outside> =
-        (dealt_pool(romfs, &every, &crate::ledger::every_shuffle())?.into_iter())
+        (dealt_pool(romfs, &every, &crate::settings::every_shuffle())?.into_iter())
             .filter(|a| !pool.contains(a))
             .filter(|a| match line(a) {
                 Some(l) if lined.contains(&l) => false,
@@ -226,7 +226,7 @@ pub struct PlandoPins {
 pub fn pins(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<PlandoPins> {
     // Every shuffle on adds the holders a setting reads (pots, Skulltulas),
     // and the vanilla set keeps checks a mode replaces (the fortress keys).
-    let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle())?;
+    let new_game = crate::start_edits::new_game(&crate::settings::every_shuffle())?;
     let every = (crate::holders::roster::dealt(romfs, &new_game)?)
         .into_iter()
         .chain(crate::holders::roster::all(romfs)?);
@@ -350,7 +350,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let every = crate::ledger::every_shuffle();
+        let every = crate::settings::every_shuffle();
         let got = options(&romfs, &every, &Fixed::new()).unwrap();
         let bare: Vec<_> = (got.items.iter().filter(|i| i.got.is_none()))
             .map(|i| format!("{} {}", i.actor, i.name))
@@ -378,7 +378,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let every = crate::ledger::every_shuffle();
+        let every = crate::settings::every_shuffle();
         let got = options(&romfs, &every, &Fixed::new()).unwrap();
         let rank = |s: Option<Section>| {
             s.map_or(Section::ALL.len(), |s| {
@@ -546,7 +546,7 @@ mod tests {
             "the Treasure Chest Game's room chests"
         );
         assert!(got.spots.iter().all(|s| !kept_out.contains(&s.hash)));
-        let every = crate::ledger::every_shuffle();
+        let every = crate::settings::every_shuffle();
         let options = options(&romfs, &every, &Fixed::new()).unwrap();
         assert!(options.checks.iter().all(|c| !kept_out.contains(&c.hash)));
     }

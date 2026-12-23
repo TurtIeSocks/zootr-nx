@@ -39,7 +39,7 @@ use crate::{
     cows, cutscenes, dampe, day_skulltulas, dig, door, entrances, fairies, fish, foreign, gamedata,
     gifts, goron_door, goron_pot, held, hints, hook_event, ice_traps, jabu_mood, jabu_mouth,
     jabu_wall, key_tints, keys, map_copies, navi, notes, notice, opening, patch, picked, pickups,
-    presets, retry, rsdb, scrubs, sheik_crater, shops, spawn, starting, text, tracker, trade_chain,
+    presets, retry, rsdb, scrubs, sheik_crater, shops, spawn, starting, text, trade_chain,
     trap_chests, twins, woods_tunnel,
 };
 

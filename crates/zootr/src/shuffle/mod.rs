@@ -20,12 +20,7 @@ use dealer::Dealer;
 pub use drops::{drops, moved};
 pub use scatter::scatter;
 
-/// One shuffled chest, for the spoiler log.
-#[derive(Clone, Copy)]
-pub struct Placement<'a> {
-    pub check: &'a ItemCheck,
-    pub item: &'a str,
-}
+pub use crate::spots::Placement;
 
 /// One entry per chest. The child and adult copies of a map share a hash,
 /// so a chest can show up in several files.
@@ -872,7 +867,7 @@ mod tests {
             return;
         };
         let new_game = |sizes: Sizes| {
-            let mut settings = crate::ledger::every_shuffle();
+            let mut settings = crate::settings::every_shuffle();
             settings.set(Setting::PackSizes, sizes);
             NewGame::from_settings(&settings).unwrap()
         };

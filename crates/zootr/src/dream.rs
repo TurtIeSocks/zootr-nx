@@ -12,7 +12,7 @@ use ounce_formats::murmur3;
 use zootr_hook::dream::DreamSpec;
 
 use crate::checks::Drop;
-use crate::generate::Spot;
+use crate::spots::Spot;
 
 /// The Boss Rush rest room's ten chests, one a round, all on one spot.
 pub const CHESTS: [Check; 10] = [

@@ -33,6 +33,10 @@ pub const MAX_LIFE: u32 = 0xfbe01da1;
 /// Link's rupees.
 pub const RUPEES: u32 = 0xa77921d7;
 
+/// Struct whose members are named by a chest's placement hash in decimal
+/// and hold its opened flag.
+pub const CHESTS: u32 = 0xce0c4dfe;
+
 const POUCH: &str = "PouchData";
 
 const STOCK: &Name = field::STOCK_NUM;
@@ -474,6 +478,13 @@ pub fn has_flag(gd: &GameData, actor: &str) -> bool {
 pub fn givable(gd: GameData, items: &[&str]) -> GameData {
     let pouched = gd.with_struct(POUCH, &[]);
     (items.iter()).fold(pouched, |gd, item| gd.with_bool(&got_flag(item)))
+}
+
+/// Each chest's opened flag, a Bool known only by its hash, by the chest's
+/// placement hash.
+pub fn chest_flags(gd: &GameData) -> Result<impl Fn(u64) -> Option<u32>> {
+    let chests: HashMap<u32, u32> = gd.members(CHESTS)?.into_iter().collect();
+    Ok(move |hash: u64| chests.get(&murmur3(hash.to_string())).copied())
 }
 
 #[cfg(test)]

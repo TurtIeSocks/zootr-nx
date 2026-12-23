@@ -26,7 +26,7 @@ fn burning_kakariko_hands_out_both_purple_rupees_in_turn() {
         return;
     };
     let gd = crate::gamedata::GameData::load(&romfs).unwrap();
-    let opened = crate::tracker::chest_flags(&gd).unwrap();
+    let opened = crate::gamedata::chest_flags(&gd).unwrap();
     let all: HashSet<u64> = (checks::scan(&romfs).unwrap().iter())
         .map(|c| c.hash)
         .collect();

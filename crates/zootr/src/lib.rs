@@ -40,8 +40,8 @@ pub use zootr_content::{
 
 use zootr_logic::return_start;
 pub use zootr_logic::{
-    area_volumes, check_names, damage, entrances, gates, goals, holders, impossible, key_rooms,
-    keys, logic, rules, shape, tools,
+    area_volumes, check_names, damage, entrances, flagmap, gates, goals, holders, impossible,
+    key_rooms, keys, logic, rules, shape, tools,
 };
 
 // What moved down to `zootr-ids`.
@@ -93,7 +93,6 @@ pub mod fill;
 mod fire_arrows;
 pub mod fish;
 mod fishing;
-pub mod flagmap;
 mod fountain;
 mod full_wallets;
 mod ganon_refill;
@@ -107,6 +106,7 @@ pub mod hints;
 pub mod history;
 mod icons;
 pub mod inventory;
+pub mod item_names;
 mod jabu_body;
 mod jabu_mood;
 mod jabu_mouth;
@@ -142,6 +142,7 @@ pub mod signs;
 pub mod silver;
 mod song_events;
 pub mod spawn;
+pub mod spots;
 pub mod sprites;
 pub mod standing;
 mod start_card;

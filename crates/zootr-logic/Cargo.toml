@@ -9,9 +9,11 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
+memchr.workspace = true
 oot-api.workspace = true
 ounce-formats.workspace = true
 ounce-romfs.workspace = true
+roead.workspace = true
 schemars.workspace = true
 # For the `fixture` helpers that hand out a scratch folder
 scratch = { workspace = true, optional = true }

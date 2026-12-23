@@ -30,8 +30,8 @@ pub fn flag(stand_in: &str) -> String {
 }
 
 /// Puts each of `stand_ins` (a spot's hash, its built pickup) on its
-/// spot's [`Spot::taken`](crate::generate::Spot::taken).
-pub fn put(spots: &mut [crate::generate::Spot], stand_ins: &[(u64, String)]) {
+/// spot's [`Spot::taken`](crate::spots::Spot::taken).
+pub fn put(spots: &mut [crate::spots::Spot], stand_ins: &[(u64, String)]) {
     for (of, stand_in) in stand_ins {
         let spot = spots.iter_mut().filter(|s| s.hash == *of);
         spot.for_each(|s| s.taken.push(flag(stand_in)));

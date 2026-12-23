@@ -10,10 +10,9 @@ use serde::Serialize;
 use super::stamp;
 use crate::gamedata::{MAX_LIFE, RUPEES};
 use crate::grid::Section;
-use crate::inventory::{Cell, Glyph, Inventory};
-use crate::known::{Name, actor, flag, item};
+use crate::inventory::{Cell, Glyph, Inventory, STATS};
+use crate::known::{flag, item};
 use crate::savefile;
-use crate::starting::LIFE_PER_HEART;
 
 /// One slot holding a save.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -46,20 +45,6 @@ pub struct Stat {
     pub value: i32,
     pub per: i32,
 }
-
-/// Each stat's label, icon, glyph and `per`, in the order a row shows
-/// them. Max life counts quarters of a heart.
-pub(crate) const STATS: [(&str, &Name, Glyph, i32); 4] = [
-    (
-        "Hearts",
-        actor::OBJ_HEART_CONTAINER,
-        Glyph::Heart,
-        LIFE_PER_HEART,
-    ),
-    ("Songs", item::OCARINA_TIME, Glyph::Song, 1),
-    ("Gold Skulltulas", item::TOKEN_GOLD, Glyph::Skulltula, 1),
-    ("Rupees", actor::OBJ_RUPEE_GREEN, Glyph::Rupee, 1),
-];
 
 /// Every slot under `dir`, newest first, summarised with the grid `inv`.
 pub fn slots(inv: &Inventory, dir: &Path) -> Result<Vec<SlotRow>> {

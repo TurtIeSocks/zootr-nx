@@ -4,9 +4,8 @@
 
 use ounce_formats::Texture;
 
-use super::Glyph;
+use super::{Glyph, Got};
 use crate::known::{Name, actor, item};
-use crate::tracker::Got;
 
 /// What a pickup shows.
 #[derive(Clone, Copy)]

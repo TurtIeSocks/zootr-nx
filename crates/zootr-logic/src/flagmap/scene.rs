@@ -137,7 +137,7 @@ fn game_data(node: &AinbNode) -> Vec<(&str, Cow<'_, str>)> {
 }
 
 /// The GameData names `node` reads.
-pub(crate) fn reads(node: &AinbNode) -> impl Iterator<Item = Cow<'_, str>> {
+pub fn reads(node: &AinbNode) -> impl Iterator<Item = Cow<'_, str>> {
     (game_data(node).into_iter())
         .filter(|(k, _)| !writes(&node.name, k))
         .map(|(_, v)| v)

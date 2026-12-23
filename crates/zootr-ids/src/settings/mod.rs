@@ -18,6 +18,7 @@ mod archipelago;
 mod choices;
 mod difficulty;
 mod drops;
+mod every;
 pub mod favorites;
 mod filler;
 mod fit;
@@ -47,6 +48,7 @@ pub use choices::{
 pub use difficulty::{Difficulty, Percent};
 pub(crate) use drops::{BREAKABLE_WEIGHTS, DROP_AMMO, ENEMY_WEIGHTS};
 pub use drops::{DropPick, Drops, Source};
+pub use every::every_shuffle;
 pub use filler::{Brings, Fillers};
 pub use fit::{barred, fit_bottles, fit_start};
 pub use goal_choices::{Bridge, GanonsBossKey, GoalPreset, Trials, WinCondition};

@@ -18,8 +18,8 @@ use crate::menu_slots::Cycled;
 use crate::patch::Hook;
 use crate::settings::{DungeonKeys, Hunt, SilverRupees, Sizes};
 use crate::{
-    ammo, dream, goron_pot, hunt, ice_traps, key_tints, ledger, low, map_copies, packs,
-    progressive, return_start, rules, silver_items, start_edits,
+    ammo, dream, goron_pot, hunt, ice_traps, key_tints, low, map_copies, packs, progressive,
+    return_start, rules, settings, silver_items, start_edits,
 };
 
 /// Every Dream World chest dealt, each with its Gold Rupee.
@@ -46,7 +46,7 @@ fn fullest_lines(sizes: Sizes) -> Vec<Vec<(String, String)>> {
         packs: sizes,
         ..progressive::Lines::widest(false)
     };
-    let new_game = start_edits::new_game(&ledger::every_shuffle()).unwrap();
+    let new_game = start_edits::new_game(&settings::every_shuffle()).unwrap();
     let own: BTreeSet<_> = (roster::dealt(&romfs, &new_game).unwrap().into_iter())
         .filter(|c| checks::is_chest(&c.holder))
         .flat_map(|c| [Some(c.item), c.substitute])

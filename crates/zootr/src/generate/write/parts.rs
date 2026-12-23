@@ -90,7 +90,7 @@ impl<'a> Parts<'a> {
             .collect();
         // A Vanilla+ game loses them with the map, as the game does.
         let twins = match new_game.randomized {
-            true => twins::find(romfs, |h| dealt.contains(&h), tracker::chest_flags(gd)?)?,
+            true => twins::find(romfs, |h| dealt.contains(&h), gamedata::chest_flags(gd)?)?,
             false => Vec::new(),
         };
         let mut gone = scrubs::gone(drops, new_game.scrubs);

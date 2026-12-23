@@ -302,7 +302,7 @@ impl Game {
     /// Every check, dealt with every shuffle on or not, so a check no seed
     /// deals still has a card.
     fn read(romfs: &ounce_romfs::Romfs) -> anyhow::Result<Self> {
-        let every = zootr::start_edits::new_game(&zootr::ledger::every_shuffle())?;
+        let every = zootr::start_edits::new_game(&zootr::settings::every_shuffle())?;
         let checks = (zootr::holders::roster::dealt(romfs, &every)?.into_iter())
             .chain(zootr::holders::roster::all(romfs)?)
             .collect();
