@@ -94,7 +94,7 @@ evidence = [
 # The open mouth's jaw is a ramp from the hall's floor into the block room.
 [[link]]
 to = 19
-needs = "flag:#16cb45c3"
+needs = "setting:dungeon-shortcuts or flag:#16cb45c3"
 via = "walk"
 why = "up the open jaw into the skull, once its mouth is open"
 evidence = [
@@ -104,7 +104,7 @@ evidence = [
 
 [[link]]
 to = 19
-needs = "flag:#16cb45c3 and hover-boots"
+needs = "(setting:dungeon-shortcuts or flag:#16cb45c3) and hover-boots"
 via = "hover"
 why = "the skull's mouth is shut and walled until both eyes are blasted; the Hover Boots float to the jaw only once it is open"
 evidence = [

@@ -3,7 +3,14 @@
 
 [[part]]
 part = "twinrova-room"
-needs = "keys:spirit-temple:5"
+era = "child"
+needs = "(setting:dungeon-shortcuts and ((keys:spirit-temple:2 and bombchus and push and silver-gauntlets and longshot) or (keys:spirit-temple:3 and push and silver-gauntlets and longshot) or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and keys:spirit-temple:5)"
+why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17, the door from 7b to 20 first, then out of reach. With the dungeon shortcuts open: the door from 10 to 11 first, then out of reach"
+
+[[part]]
+part = "twinrova-room"
+era = "adult"
+needs = "(setting:dungeon-shortcuts and (longshot or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and keys:spirit-temple:5)"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17, the door from 7b to 20 first, then out of reach"
 
 [[part]]
@@ -45,13 +52,13 @@ why = "the door from 13 to 17, the door from 7b to 20, the door from 10 to 11, t
 [[part]]
 part = "7"
 era = "child"
-needs = "(keys:spirit-temple:1 and bombchus and push and silver-gauntlets) or (keys:spirit-temple:3 and push and silver-gauntlets) or keys:spirit-temple:5"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:spirit-temple:2 and bombchus and push and silver-gauntlets) or (keys:spirit-temple:3 and push and silver-gauntlets) or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and ((keys:spirit-temple:1 and bombchus and push and silver-gauntlets) or (keys:spirit-temple:3 and push and silver-gauntlets) or keys:spirit-temple:5))"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "7"
 era = "adult"
-needs = "keys:spirit-temple:3"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:spirit-temple:3)"
 why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
 [[part]]
@@ -68,43 +75,50 @@ why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "7d"
-needs = "keys:spirit-temple:5"
+era = "child"
+needs = "(setting:dungeon-shortcuts and ((keys:spirit-temple:2 and bombchus and push and silver-gauntlets and longshot) or (keys:spirit-temple:3 and push and silver-gauntlets and longshot) or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and keys:spirit-temple:5)"
+why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17, the door from 7b to 20 first, then out of reach. With the dungeon shortcuts open: the door from 10 to 11 first, then out of reach"
+
+[[part]]
+part = "7d"
+era = "adult"
+needs = "(setting:dungeon-shortcuts and (longshot or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and keys:spirit-temple:5)"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17, the door from 7b to 20 first, then out of reach"
 
 [[part]]
 part = "8"
 era = "child"
-needs = "(keys:spirit-temple:1 and bombchus and silver-gauntlets) or (keys:spirit-temple:3 and silver-gauntlets) or keys:spirit-temple:5"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:spirit-temple:2 and bombchus and silver-gauntlets) or (keys:spirit-temple:3 and silver-gauntlets) or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and ((keys:spirit-temple:1 and bombchus and silver-gauntlets) or (keys:spirit-temple:3 and silver-gauntlets) or keys:spirit-temple:5))"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "8"
 era = "adult"
-needs = "keys:spirit-temple:3"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:spirit-temple:3)"
 why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "9"
 era = "child"
-needs = "(keys:spirit-temple:1 and bombchus and silver-gauntlets) or (keys:spirit-temple:3 and silver-gauntlets) or keys:spirit-temple:5"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:spirit-temple:2 and bombchus and silver-gauntlets) or (keys:spirit-temple:3 and silver-gauntlets) or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and ((keys:spirit-temple:1 and bombchus and silver-gauntlets) or (keys:spirit-temple:3 and silver-gauntlets) or keys:spirit-temple:5))"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "9"
 era = "adult"
-needs = "keys:spirit-temple:3"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and keys:spirit-temple:3)"
 why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "10"
 era = "child"
-needs = "(keys:spirit-temple:1 and bombchus and silver:spirit-temple-sun-block-room and silver-gauntlets) or (keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and silver-gauntlets) or keys:spirit-temple:5"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:spirit-temple:2 and bombchus and silver:spirit-temple-sun-block-room and silver-gauntlets) or (keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and silver-gauntlets) or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and ((keys:spirit-temple:1 and bombchus and silver:spirit-temple-sun-block-room and silver-gauntlets) or (keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and silver-gauntlets) or keys:spirit-temple:5))"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "10"
 era = "adult"
-needs = "(keys:spirit-temple:3 and silver:spirit-temple-sun-block-room) or keys:spirit-temple:5"
+needs = "(setting:dungeon-shortcuts and (silver:spirit-temple-sun-block-room or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and ((keys:spirit-temple:3 and silver:spirit-temple-sun-block-room) or keys:spirit-temple:5))"
 why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
 [[part]]
@@ -188,13 +202,13 @@ why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 [[part]]
 part = "19"
 era = "child"
-needs = "(keys:spirit-temple:1 and bombchus and hammer and push and silver-gauntlets) or (keys:spirit-temple:3 and push and silver-gauntlets) or keys:spirit-temple:5"
-why = "no order spends a key before it's out of reach"
+needs = "(setting:dungeon-shortcuts and ((keys:spirit-temple:2 and bombchus and push and silver-gauntlets) or (keys:spirit-temple:3 and push and silver-gauntlets) or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and ((keys:spirit-temple:1 and bombchus and hammer and push and silver-gauntlets) or (keys:spirit-temple:3 and push and silver-gauntlets) or keys:spirit-temple:5))"
+why = "no order spends a key before it's out of reach. With the dungeon shortcuts open: the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "19"
 era = "adult"
-needs = "(keys:spirit-temple:3 and hammer) or keys:spirit-temple:5"
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and ((keys:spirit-temple:3 and hammer) or keys:spirit-temple:5))"
 why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
 [[part]]
@@ -313,10 +327,24 @@ why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17, th
 
 [[part]]
 part = "32"
-needs = "keys:spirit-temple:5"
+era = "child"
+needs = "(setting:dungeon-shortcuts and ((keys:spirit-temple:2 and bombchus and push and silver-gauntlets and longshot) or (keys:spirit-temple:3 and push and silver-gauntlets and longshot) or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and keys:spirit-temple:5)"
+why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17, the door from 7b to 20 first, then out of reach. With the dungeon shortcuts open: the door from 10 to 11 first, then out of reach"
+
+[[part]]
+part = "32"
+era = "adult"
+needs = "(setting:dungeon-shortcuts and (longshot or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and keys:spirit-temple:5)"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17, the door from 7b to 20 first, then out of reach"
 
 [[part]]
 part = "33"
-needs = "keys:spirit-temple:5"
+era = "child"
+needs = "(setting:dungeon-shortcuts and ((keys:spirit-temple:2 and bombchus and push and silver-gauntlets and longshot) or (keys:spirit-temple:3 and push and silver-gauntlets and longshot) or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and keys:spirit-temple:5)"
+why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17, the door from 7b to 20 first, then out of reach. With the dungeon shortcuts open: the door from 10 to 11 first, then out of reach"
+
+[[part]]
+part = "33"
+era = "adult"
+needs = "(setting:dungeon-shortcuts and (longshot or keys:spirit-temple:5)) or (setting:dungeon-shortcuts=off and keys:spirit-temple:5)"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17, the door from 7b to 20 first, then out of reach"

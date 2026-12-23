@@ -17,7 +17,7 @@ guess = true
 
 [[link]]
 to = 22
-needs = "smash"
+needs = "setting:dungeon-shortcuts or smash"
 via = "fall"
 why = "fall; Dodongo Cave Crack Floor A 01 921376187402048479: smash"
 guess = true

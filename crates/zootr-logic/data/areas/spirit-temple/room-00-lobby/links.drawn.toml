@@ -8,9 +8,11 @@ via = "crawl"
 why = "crawl 12541455794155428626; Air Wall Crawl Hole 8331217880651707200: child; Air Wall Crawl Hole 11096400795545163272: child"
 guess = true
 
+# Dungeon Shortcuts has the block pushed for adult Link alone: a child finds
+# it where it starts.
 [[link]]
 to = 13
-needs = "silver-gauntlets"
+needs = "silver-gauntlets or (adult and setting:dungeon-shortcuts)"
 via = "walk"
 why = "walk, 1 edges; Movable Box A 04 1069396631401100563 on the way across the room: silver-gauntlets"
 guess = true
@@ -26,4 +28,15 @@ evidence = [
     "guides (raw/ign/spirit-temple.md:180-184, raw/nintendolife/spirit-temple.md:137-141): the compass room is reached through the Gauntlets door and the junction",
     "Ship spirit_temple.cpp:153-160; Archipelago Spirit Temple.json:24",
     "playtest 2026-12-20, a slot, adult with no Gauntlets: from the lobby's edge at 10.3, 110.2, -43.4 Link drops 2.4 m into a pocket at 10.4, 107.8, -44.3 walled on its east side along x 10.43, where a climb wall stands with 9 m drops past it; a walk, a roll and a jump attack never passed the wall. Hanging off the pocket's edge to climb down the wall wasn't tried",
+]
+
+# Vanilla opens it with the statue hall's rusted switch and the gauntlets,
+# which logic leaves out: it never saves Link an item.
+[[link]]
+to = 19
+needs = "adult and setting:dungeon-shortcuts"
+via = "walk"
+why = "the corridor between the lobby and the statue hall: a silver block bars each end of it. Dungeon Shortcuts has both pushed for adult Link"
+evidence = [
+    "game data: Movable Box A 04 14772749472426218783 (0, 110.2, -32) and 16138562145015396427 (6.1, 114.2, -45.8) stand in it, each moved to its answer spot by its flag for adult Link alone",
 ]

@@ -3,8 +3,8 @@
 
 [[part]]
 part = "phantom-ganon-room"
-needs = "keys:forest-temple:5"
-why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach"
+needs = "(setting:dungeon-shortcuts and keys:forest-temple:1) or (setting:dungeon-shortcuts=off and keys:forest-temple:5)"
+why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach. With the dungeon shortcuts open: no order spends a key before it's out of reach"
 
 [[part]]
 part = "1"
@@ -178,10 +178,10 @@ why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the d
 
 [[part]]
 part = "27"
-needs = "keys:forest-temple:5"
-why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach"
+needs = "(setting:dungeon-shortcuts and keys:forest-temple:1) or (setting:dungeon-shortcuts=off and keys:forest-temple:5)"
+why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach. With the dungeon shortcuts open: no order spends a key before it's out of reach"
 
 [[part]]
 part = "29"
-needs = "keys:forest-temple:5"
-why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach"
+needs = "(setting:dungeon-shortcuts and keys:forest-temple:1) or (setting:dungeon-shortcuts=off and keys:forest-temple:5)"
+why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach. With the dungeon shortcuts open: no order spends a key before it's out of reach"

@@ -61,6 +61,7 @@ links-pocket = "stone-or-medallion"
 open-forest = "open"
 kakariko-gate = true
 kakariko-gate-letter = true
+dungeon-shortcuts = true
 met-zelda = true
 door-of-time = "open"
 jabu-open = true

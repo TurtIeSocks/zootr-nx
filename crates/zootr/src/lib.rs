@@ -147,6 +147,7 @@ pub mod shape;
 pub mod share;
 mod sheik_crater;
 pub mod shops;
+mod shortcuts;
 mod shows;
 pub mod shuffle;
 pub mod signs;

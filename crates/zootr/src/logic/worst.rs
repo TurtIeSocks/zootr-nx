@@ -15,7 +15,7 @@ use crate::rules::rooms::key_rules::{self, KEYS, KeyRule};
 use crate::rules::rooms::tree::{self, DERIVED};
 use crate::rules::rooms::{LOCK, room_part};
 use crate::rules::{ALWAYS, Book, Ctx, Expr, NEVER, Need};
-use crate::settings::Setting;
+use crate::settings::{At, NewGame, Setting};
 use crate::vocab;
 use crate::world::Era;
 
@@ -56,6 +56,14 @@ struct Build<'a> {
     flags: HashMap<String, usize>,
     /// Each word's need, resolved once.
     resolved: HashMap<String, Need>,
+}
+
+const SETTING: &str = "setting:";
+const OPEN: Setting = Setting::DungeonShortcuts;
+
+/// The setting `word` names, without the value it asks.
+fn id_of(word: &str) -> &str {
+    word.split_once('=').map_or(word, |(id, _)| id)
 }
 
 /// Whether `need` asks for an age anywhere.
@@ -158,6 +166,16 @@ impl Build<'_> {
             && let Some(&i) = self.flags.get(f)
         {
             return Ok(Form::Flag(i));
+        }
+        // The seed settles it, not the player: see [`joined`].
+        if w.strip_prefix(SETTING)
+            .is_some_and(|s| id_of(s) == OPEN.word())
+        {
+            match need {
+                Need::Always => return Ok(Form::True),
+                Need::Never => return Ok(Form::False),
+                _ => {}
+            }
         }
         Ok(self.atom(Some((w.to_owned(), aged(need).then_some(era)))))
     }
@@ -334,9 +352,50 @@ pub(super) fn graph(
     })
 }
 
+/// A node's rule from its rule with the dungeon shortcuts shut (`off`) and
+/// open (`on`). A shortcut gives the worst player more doors to waste keys
+/// on, so an open one can ask more keys, and a shut one must not.
+fn joined(off: Rule, on: Rule) -> Rule {
+    if (off.reached, &off.needs) == (on.reached, &on.needs) {
+        return off;
+    }
+    let (shut, open) = (
+        Expr::Word(format!("{SETTING}{}", At::Off(OPEN))),
+        Expr::Word(format!("{SETTING}{}", At::On(OPEN))),
+    );
+    let both = |setting: Expr, needs: &Option<Expr>| match needs {
+        Some(needs) => Expr::All(vec![setting, needs.clone()]),
+        None => setting,
+    };
+    let needs = match (off.reached, on.reached) {
+        (true, true) => Expr::Any(vec![both(open, &on.needs), both(shut, &off.needs)]),
+        (true, false) => both(shut, &off.needs),
+        (false, _) => both(open, &on.needs),
+    };
+    let why = match (off.why, on.why) {
+        (Some(off), Some(on)) if off != on => {
+            Some(format!("{off}. With the dungeon shortcuts open: {on}"))
+        }
+        (off, on) => off.or(on),
+    };
+    Rule {
+        reached: true,
+        needs: Some(needs),
+        why,
+        best: off.best.or(on.best),
+        ..off
+    }
+}
+
 /// Each node's rule in the dungeon `scope` holds, whose small keys are
-/// dungeon `n` of [`crate::keys::DUNGEONS`].
-fn rules(bare: &super::nothing::Bare, book: &Book, scope: &Scope, n: usize) -> Result<Vec<Rule>> {
+/// dungeon `n` of [`crate::keys::DUNGEONS`], with the settings `ctx` has.
+fn rules(
+    bare: &super::nothing::Bare,
+    book: &Book,
+    ctx: &Ctx,
+    scope: &Scope,
+    n: usize,
+) -> Result<Vec<Rule>> {
     let world = &bare.world;
     let node = crate::keys::dungeon(n).name.get();
     // In a why, a place with no word goes by its name.
@@ -349,7 +408,7 @@ fn rules(bare: &super::nothing::Bare, book: &Book, scope: &Scope, n: usize) -> R
         places,
         words,
         ..
-    } = graph(world, book, &bare.ctx, scope, n)?;
+    } = graph(world, book, ctx, scope, n)?;
     let keys = crate::keys::copies_of(n);
     let word = vocab::Place::from_name(node).with_context(|| format!("{node}: no place word"))?;
     let keys_word = |k: u32| format!("keys:{word}:{k}");
@@ -548,14 +607,24 @@ pub fn every(
     only: Option<&str>,
 ) -> Result<Vec<(usize, Vec<Rule>)>> {
     let bare = super::nothing::Bare::build(romfs, book)?;
+    let mut opened = super::nothing::settings();
+    opened.extend([(OPEN, true.into())]);
+    let open = Ctx::new(&NewGame::from_settings(&opened, &[])?);
     let mut out = Vec::new();
     for (n, d) in counted()? {
         if only.is_some_and(|o| o != d.id) {
             continue;
         }
         let scope = Scope::new(&bare.world, book, &bare.ctx, Some(d), d.id)?;
-        let rules = rules(&bare, book, &scope, n).with_context(|| d.id)?;
-        out.push((n, rules));
+        let [off, on] =
+            [&bare.ctx, &open].map(|ctx| rules(&bare, book, ctx, &scope, n).with_context(|| d.id));
+        out.push((
+            n,
+            off?.into_iter()
+                .zip(on?)
+                .map(|(a, b)| joined(a, b))
+                .collect(),
+        ));
     }
     Ok(out)
 }
@@ -583,6 +652,8 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
+    use crate::known::flag;
+    use crate::rules::Have;
 
     /// Each dungeon's `keys.derived.toml` is what the calculator makes of
     /// the logic now, and every one it makes is read back as written.
@@ -600,6 +671,39 @@ mod tests {
                 "{path} is stale: rewrite it with `zootr logic keys --write`"
             );
         }
+    }
+
+    /// The dungeon shortcuts give the worst player more doors to waste keys
+    /// on: only a seed with them open asks for those keys.
+    #[test]
+    fn shut_shortcuts_ask_for_no_more_keys() {
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        let book = Book::load().unwrap();
+        let shadow = (book.places.iter())
+            .find(|p| p.rooms.as_deref() == Some(flag::SHADOW_TEMPLE.get()))
+            .unwrap();
+        let rule = shadow.keys.iter().find(|r| r.part == "8").unwrap();
+        let ctx = |on: bool| {
+            let mut settings = crate::logic::nothing::settings();
+            settings.extend([(OPEN, on.into())]);
+            Ctx::new(&NewGame::from_settings(&settings, &[]).unwrap())
+        };
+        let (shut, open) = (ctx(false), ctx(true));
+        let one = Expr::Word("keys:shadow-temple:1".into());
+        let met = |ctx: &Ctx| {
+            let held = match book.need(&one, ctx).unwrap() {
+                Need::Items { actors, count } => (actors[0].clone(), count),
+                need => panic!("{need:?}"),
+            };
+            let mut have = Have::default();
+            have.items.insert(held.0, held.1);
+            let need = book.need(&rule.expr, ctx).unwrap();
+            need.met(&have, Era::Adult)
+        };
+        assert!(met(&shut), "one key, as in the vanilla dungeon");
+        assert!(!met(&open));
     }
 
     /// The Training Ground's maze right side opens from the lava room's
