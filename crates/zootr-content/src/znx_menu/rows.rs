@@ -36,7 +36,7 @@ fn side(side: Side) -> (f32, f32, Place) {
         Side::Held => (560.0, 150.0, Place::Right),
         // Each a slash and one digit.
         Side::Found => (685.0, 100.0, Place::Left),
-        Side::Total => (785.0, 100.0, Place::Left),
+        Side::Total => (745.0, 100.0, Place::Left),
     }
 }
 
