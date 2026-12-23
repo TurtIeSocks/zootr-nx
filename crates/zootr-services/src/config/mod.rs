@@ -249,8 +249,12 @@ impl Config {
 
     /// The saved config with every game's targets.
     pub fn load_all() -> Result<Self> {
-        let path = config_file()?;
-        match std::fs::read(&path) {
+        Self::read(&config_file()?)
+    }
+
+    /// The config saved at `path`, or the default when there is none.
+    fn read(path: &Path) -> Result<Self> {
+        match std::fs::read(path) {
             Ok(b) => Self::parse(&b).with_context(|| format!("reading {}", path.display())),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
             Err(e) => Err(e).with_context(|| format!("reading {}", path.display())),
@@ -297,7 +301,7 @@ impl Config {
     }
 
     /// Add an imported target under a name no other target has, `saved`'s
-    /// other games' included: [`Config::save`] drops another game's target
+    /// other games' included: [`Config::edit`] drops another game's target
     /// that shares a name with one of this config's.
     pub fn add_imported(&mut self, mut target: Target, saved: &Config) -> String {
         target.name = target.unique_name(self.targets.iter().chain(&saved.targets));
@@ -306,18 +310,38 @@ impl Config {
         name
     }
 
-    /// Saves, keeping the other games' targets as they are. A crash never
-    /// leaves half a config ([`durable::replace`]).
-    pub fn save(&self) -> Result<()> {
-        let game = crate::turn::playing(&self.turn);
-        (self.with_others(Self::load_all()?, &game, Side::now())).write()
+    /// Changes the config [`Config::load`] gives and saves it, giving what
+    /// the change gave. The other games' targets stay as they are.
+    pub fn edit<T>(f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        Self::edit_all(|all| {
+            let side = Side::now();
+            let mut own = (all.clone())
+                .of_game(&crate::turn::playing(&all.turn))
+                .of_side(side);
+            let done = f(&mut own)?;
+            let game = crate::turn::playing(&own.turn);
+            *all = own.with_others(std::mem::take(all), &game, side);
+            Ok(done)
+        })
     }
 
-    /// Writes this config as it is, every game's targets in it.
-    fn write(&self) -> Result<()> {
-        let path = config_file()?;
-        durable::replace(&path, serde_json::to_vec_pretty(self)?)
-            .with_context(|| format!("writing {}", path.display()))
+    /// [`Config::edit`] on the config with every game's targets.
+    fn edit_all<T>(f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        Self::edit_at(&config_file()?, f)
+    }
+
+    /// Changes the config at `path`, which stays locked from the read to
+    /// the write, so another process's change (the app's, the CLI's) is
+    /// never lost. Nothing in `f` may edit again: it would wait on itself.
+    /// A crash never leaves half a config ([`durable::replace`]).
+    fn edit_at<T>(path: &Path, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let lock = path.with_extension("lock");
+        let _held = durable::hold(&lock).with_context(|| format!("locking {}", lock.display()))?;
+        let mut config = Self::read(path)?;
+        let done = f(&mut config)?;
+        durable::replace(path, serde_json::to_vec_pretty(&config)?)
+            .with_context(|| format!("writing {}", path.display()))?;
+        Ok(done)
     }
 
     /// `get` from the picked target, else from the first target that has it.
@@ -409,6 +433,31 @@ pub(crate) mod tests {
     use oot_api::{GotoHyruleCastle, SageOfSpirit};
     use zootr_game::known::{field, item, map, scene};
     use zootr_ids::settings::Setting;
+
+    /// The app saves its settings while a command adds a target.
+    #[test]
+    fn edits_at_once_all_land() {
+        let dir = scratch::dir("zootr-config-edits-at-once");
+        let path = dir.join("config.json");
+        std::thread::scope(|s| {
+            for thread in 0..4 {
+                let path = &path;
+                s.spawn(move || {
+                    for n in 0..5 {
+                        let name = format!("Fake{}", thread * 5 + n);
+                        let add = |c: &mut Config| {
+                            c.targets.push(target(&name, None));
+                            Ok(())
+                        };
+                        Config::edit_at(path, add).unwrap();
+                    }
+                });
+            }
+        });
+        let saved = Config::read(&path).unwrap().targets;
+        let names: std::collections::BTreeSet<_> = saved.iter().map(|t| &t.name).collect();
+        assert_eq!(names.len(), 20);
+    }
 
     /// The one custom files folder from before reads as one mod, on; the
     /// mods switched off stay out of a seed's extras.

@@ -20,9 +20,7 @@ pub(super) fn target_command(cmd: TargetCommand) -> Result<()> {
             if let Some(note) = target.fix_mods_root() {
                 eprintln!("{note}");
             }
-            let mut config = Config::load()?;
-            let name = config.add_imported(target, &Config::load_all()?);
-            config.save()?;
+            let name = Config::edit(|c| Ok(c.add_imported(target, &Config::load_all()?)))?;
             println!("{name}");
         }
         TargetCommand::Export { name } => {

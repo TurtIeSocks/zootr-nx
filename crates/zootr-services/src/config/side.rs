@@ -99,23 +99,26 @@ impl Config {
     pub fn add_harness() -> Result<String> {
         let from = Self::load_on(Side::Player)?.target()?;
         let target = from.harness_of(&harness_dir(&from.name)?)?;
-        let mut config = Self::load()?;
-        let there = config.targets.iter().any(|t| t.name == target.name);
-        ensure!(!there, "{} is there already", target.name);
-        for dir in [&target.mod_dir].into_iter().chain(&target.save_dir) {
-            std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
-        }
-        let name = target.name.clone();
-        config.targets.push(target);
-        config.save()?;
-        Ok(name)
+        Self::edit(|config| {
+            let there = config.targets.iter().any(|t| t.name == target.name);
+            ensure!(!there, "{} is there already", target.name);
+            for dir in [&target.mod_dir].into_iter().chain(&target.save_dir) {
+                std::fs::create_dir_all(dir)
+                    .with_context(|| format!("making {}", dir.display()))?;
+            }
+            let name = target.name.clone();
+            config.targets.push(target);
+            Ok(name)
+        })
     }
 
     /// Hands the app's target `name` to the harness.
     pub fn mark_harness(name: &str) -> Result<()> {
-        let all = Self::load_all()?;
-        let game = crate::turn::playing(&all.turn);
-        all.with_harness(&game, name)?.write()
+        Self::edit_all(|all| {
+            let game = crate::turn::playing(&all.turn);
+            *all = std::mem::take(all).with_harness(&game, name)?;
+            Ok(())
+        })
     }
 
     /// This config, every game's targets in it, with `game`'s target `name`

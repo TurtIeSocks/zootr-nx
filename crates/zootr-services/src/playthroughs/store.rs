@@ -26,21 +26,11 @@ pub fn dir() -> Result<PathBuf> {
     Ok(zootr_game::platform::config_file()?.with_file_name(FOLDER))
 }
 
-/// The runs' folder `dir` locked against every other process and
-/// thread until the guard drops, waiting for a holder to let go. Never
-/// taken again while held: a second handle waits on the first.
+/// The runs' folder `dir` locked until the guard drops
+/// ([`hold`](zootr_game::durable::hold)).
 pub(super) fn hold(dir: &Path) -> Result<std::fs::File> {
     let path = dir.join(LOCK);
-    std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
-    let file = std::fs::OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(&path)
-        .with_context(|| format!("opening {}", path.display()))?;
-    file.lock()
-        .with_context(|| format!("locking {}", path.display()))?;
-    Ok(file)
+    zootr_game::durable::hold(&path).with_context(|| format!("locking {}", path.display()))
 }
 
 /// The runs in the index `json`, kept in `dir`.
