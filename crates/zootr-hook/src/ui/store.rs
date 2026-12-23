@@ -1,7 +1,9 @@
-//! What the hook keeps between frames for the slots Link cycles: each
+//! The hook's UI state between frames. For the slots Link cycles: each
 //! page's object, the controller, and for each slot what the menu showed
-//! last frame, its cycle, and Link's choice for each age. All zeros is a fresh start, as the game's
-//! memory starts. The choice lives here, so it lasts until the game closes.
+//! last frame, its cycle, and Link's choice for each age. Beside them the
+//! one-tap songs, Return to Start, its card, the asks' wait and Triforce
+//! Hunt's win. All zeros is a fresh start, as the game's memory starts. The
+//! choice lives here, so it lasts until the game closes.
 
 use super::songs::{self, OneTap};
 use super::start::Return;
