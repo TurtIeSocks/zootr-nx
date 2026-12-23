@@ -64,11 +64,11 @@ impl Log {
             .clone()
     }
 
-    /// Keep `tool`'s call with `args`, which answered `said`, unless the
-    /// run is `over`, and write its line to `to`, the calls before it too
+    /// Keep `tool`'s call with `args`, which answered `said`, unless it came
+    /// too `late`, after the run's end, and write its line to `to`, the calls before it too
     /// when the file is new. A line that can't be written is said on
     /// standard error: the call it logs still answers.
-    pub fn write(&self, to: Option<PathBuf>, tool: &str, args: Value, said: &Said, over: bool) {
+    pub fn write(&self, to: Option<PathBuf>, tool: &str, args: Value, said: &Said, late: bool) {
         let called = Called {
             time: jiff::Zoned::now().strftime("%T").to_string(),
             tool: tool.into(),
@@ -80,7 +80,7 @@ impl Log {
         };
         let mut all = self.called.lock().unwrap_or_else(|e| e.into_inner());
         let Some(dir) = to else {
-            if !over {
+            if !late {
                 all.push(called);
             }
             return;
@@ -90,7 +90,7 @@ impl Log {
             true => called.line(),
             false => all.iter().chain([&called]).map(Called::line).collect(),
         };
-        if !over {
+        if !late {
             all.push(called);
         }
         drop(all);

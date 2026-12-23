@@ -422,15 +422,16 @@ impl Frame {
     /// reached, or gives what the verb is handed.
     /// `cancelled` or a stop ends it. The worker holds the line until it
     /// ends, whatever becomes of this call, so no two verbs ever run at
-    /// once and the run is never lost.
-    pub(crate) async fn gated<G: Send + 'static, T: Send + 'static>(
+    /// once and the run is never lost. The turn comes back with the answer,
+    /// for the caller to keep it in the log before an end has the line.
+    pub(crate) async fn holding<G: Send + 'static, T: Send + 'static>(
         &self,
         tool: &'static str,
         budget: Duration,
         cancelled: impl Future<Output = ()>,
         gate: impl FnOnce(&Known) -> Result<G, Box<Said>>,
         verb: impl FnOnce(&mut dyn Play, G) -> Result<T> + Send + 'static,
-    ) -> Result<T, Box<Said>> {
+    ) -> Result<(Turn, Result<T, Box<Said>>), Box<Said>> {
         let ended = self.ended(cancelled);
         tokio::pin!(ended);
         let mut turn = self.turn(ended.as_mut()).await?;
@@ -456,11 +457,21 @@ impl Frame {
                 answered.await
             }
         };
-        let Ok((turn, done)) = answer else {
-            return Err(crashed(tool).into());
-        };
-        drop(turn);
-        done
+        answer.map_err(|_| crashed(tool).into())
+    }
+
+    /// [`Frame::holding`], the turn let go before the answer. For tests.
+    #[cfg(test)]
+    pub(crate) async fn gated<G: Send + 'static, T: Send + 'static>(
+        &self,
+        tool: &'static str,
+        budget: Duration,
+        cancelled: impl Future<Output = ()>,
+        gate: impl FnOnce(&Known) -> Result<G, Box<Said>>,
+        verb: impl FnOnce(&mut dyn Play, G) -> Result<T> + Send + 'static,
+    ) -> Result<T, Box<Said>> {
+        let ran = self.holding(tool, budget, cancelled, gate, verb).await;
+        ran.and_then(|(_, done)| done)
     }
 
     /// `work` on the line on a worker thread, after the calls that came

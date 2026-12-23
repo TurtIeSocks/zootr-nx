@@ -12,6 +12,7 @@ use crate::boxes::asked;
 use crate::frame::Play;
 use crate::run::Runner;
 use crate::said::Said;
+use crate::shots::Evidenced;
 use crate::start::Question;
 
 /// What a player found.
@@ -51,6 +52,26 @@ pub struct Answer {
     pub note: String,
 }
 
+/// A frame an answer rests on: its evidence, or why it couldn't be saved.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum Cited {
+    Saved(Evidenced),
+    Unsaved { frame: String, unsaved: String },
+}
+
+impl fmt::Display for Cited {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Self::Saved(saved) => {
+                let file = saved.path.file_name().unwrap_or_default();
+                write!(f, "{} ({})", saved.frame, file.display())
+            }
+            Self::Unsaved { frame, unsaved } => write!(f, "{frame} (not saved: {unsaved})"),
+        }
+    }
+}
+
 /// A question answered.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Answered {
@@ -58,7 +79,7 @@ pub struct Answered {
     pub ask: String,
     pub verdict: Verdict,
     pub note: String,
-    pub frames: Vec<String>,
+    pub frames: Vec<Cited>,
     /// The question's `yes` goals as they read at the answer.
     pub goals: Vec<Goal>,
     /// Its minutes, from the answer before it.
@@ -139,19 +160,22 @@ impl Runner {
             false => game.goals(&question.yes)?,
         };
         let caption = format!("question {}: {}", answer.question, answer.verdict);
-        let frames: Vec<_> = (ids.iter())
+        let frames = (ids.iter())
             .map(|id| match self.shots.evidence(id, id, &caption) {
-                Ok(evidenced) => json!(evidenced),
-                Err(e) => json!({ "frame": id, "unsaved": format!("{e:#}") }),
+                Ok(evidenced) => Cited::Saved(evidenced),
+                Err(e) => Cited::Unsaved {
+                    frame: id.clone(),
+                    unsaved: format!("{e:#}"),
+                },
             })
             .collect();
-        let answered = Answered {
+        let mut answered = Answered {
             note: answer.note,
-            frames: ids,
+            frames,
             goals,
             ..Answered::new(answer.question, &question, answer.verdict)
         };
-        let next = self.boxes.answer(self.world.now(), answered.clone());
+        let next = self.boxes.answer(self.world.now(), &mut answered);
         let then = match &next {
             Some((n, question)) => format!("question {n} is open: {}", question.ask),
             None => "every question is answered: call finish".into(),
@@ -159,7 +183,6 @@ impl Runner {
         Ok(Said {
             evidence: Some(json!({
                 "answered": answered,
-                "frames": frames,
                 "next": next.map(|(n, q)| asked(n, &q)),
             })),
             ..Said::done("answered", format!("{answered}; {then}"))
@@ -196,17 +219,21 @@ mod tests {
         let (client, world) = playing().await;
         let frame = call(&client, "dismiss", json!({})).await["frame"].clone();
         let frame = frame.as_str().unwrap().to_owned();
+        world.pass(QUICK.minute * 3);
         let said = call(&client, "answer", answer(1, &[&frame])).await;
         assert_eq!(
             (&said["kind"], &said["outcome"]),
             (&json!("done"), &json!("answered")),
             "{said}"
         );
+        assert_eq!(said["evidence"]["answered"]["minutes"], 3, "{said}");
         let goals = &said["evidence"]["answered"]["goals"];
         assert_eq!(goals[0]["name"], "FakeDoor_Open", "{said}");
         assert_eq!(goals[0]["met"], true, "{said}");
         assert_eq!(said["evidence"]["next"]["question"], 2, "{said}");
-        let path = said["evidence"]["frames"][0]["path"].as_str().unwrap();
+        let path = said["evidence"]["answered"]["frames"][0]["path"]
+            .as_str()
+            .unwrap();
         assert!(path.ends_with(&format!("{frame}.jpg")), "{said}");
         assert!(std::path::Path::new(path).is_file());
         let captions = std::fs::read_to_string(world.evidence().join("captions.tsv")).unwrap();
@@ -280,7 +307,7 @@ mod tests {
         assert_eq!(said["kind"], "done", "{said}");
         assert_eq!(
             said["evidence"]["answered"]["frames"],
-            json!([saved["frame"]])
+            json!([saved["evidence"]])
         );
         let captions = std::fs::read_to_string(world.evidence().join("captions.tsv")).unwrap();
         assert_eq!(

@@ -79,6 +79,24 @@ pub(crate) struct Record {
     answer: Option<Said>,
 }
 
+impl Record {
+    /// `start`'s answer when cancelled now.
+    fn cancelled(&self) -> Said {
+        let why = match self.step {
+            Step::Queue if self.game.is_some() => {
+                "the slot was granted: call start again to go on".to_owned()
+            }
+            Step::Queue => "the place in line isn't kept: call start again to join it".to_owned(),
+            Step::Bake => {
+                "the boot goes on to its end and is kept: call start again to go on".to_owned()
+            }
+            Step::Read => "the start wasn't read".to_owned(),
+            step => format!("{step} goes on to its end and is kept: call start again to go on"),
+        };
+        Said::gave_up("cancelled", why)
+    }
+}
+
 /// The run: its world, what it has done, and the frame its calls run in.
 pub struct Runner {
     pub(crate) world: Arc<dyn World>,
@@ -176,10 +194,10 @@ impl Runner {
                 // A bake is the boot's first part: the boot runs on after it.
                 // Once the run ends, what a step did is dropped: the end says why.
                 if record.stopping {
-                    return self.frame.over().unwrap_or_else(|| cancelled(record.step));
+                    return self.frame.over().unwrap_or_else(|| record.cancelled());
                 }
                 if record.given_up && record.step != Step::Boot {
-                    return cancelled(record.step);
+                    return record.cancelled();
                 }
                 record.step
             };
@@ -193,8 +211,21 @@ impl Runner {
                 Step::Play => Err(self.playing(line).into()),
             });
             if let Err(said) = done {
+                self.boots_again(step);
                 return *said;
             }
+        }
+    }
+
+    /// Back to the boot when `step`, which stopped short of play, stopped
+    /// because the game quit: nothing after the boot can end without one.
+    fn boots_again(&self, step: Step) {
+        let booted = matches!(step, Step::Setup | Step::Play);
+        if booted
+            && self.record().answer.is_none()
+            && self.world.input().is_ok_and(|input| !input.running())
+        {
+            self.next(Step::Boot);
         }
     }
 
@@ -221,8 +252,7 @@ impl Runner {
             };
         }
         let Some(run) = line.as_mut() else {
-            self.next(Step::Boot);
-            return Said::gave_up("failed", "the game's connection is gone: call start again");
+            return crate::frame::no_run();
         };
         let tried = || "tried start's read of where Link stands".to_owned();
         let read = |game: &mut dyn Play| {
@@ -290,7 +320,7 @@ impl Runner {
         let _leaving = self.leaving.lock().unwrap_or_else(|e| e.into_inner());
         match self.give_up() {
             true => self.leave(),
-            false => cancelled(self.record().step),
+            false => self.record().cancelled(),
         }
     }
 
@@ -315,19 +345,6 @@ impl Runner {
         let clock = self.boxes.clock(self.world.now());
         Said { clock, ..said }
     }
-}
-
-/// `start`'s answer when cancelled while at `step`.
-fn cancelled(step: Step) -> Said {
-    let why = match step {
-        Step::Queue => "the slot was granted: call start again to go on".to_owned(),
-        Step::Bake => {
-            "the boot goes on to its end and is kept: call start again to go on".to_owned()
-        }
-        Step::Read => "the start wasn't read".to_owned(),
-        step => format!("{step} goes on to its end and is kept: call start again to go on"),
-    };
-    Said::gave_up("cancelled", why)
 }
 
 #[cfg(test)]
@@ -421,7 +438,7 @@ mod tests {
         world.grant();
         let (client, ..) = client(server, pending()).await;
         call(&client, "start", named("fake-run")).await;
-        world.fakes.quitting();
+        world.fakes.quitting(true);
         let again = call(&client, "start", named("fake-run")).await;
         assert_eq!(again["kind"], "gave up", "{again}");
         let why = again["why"].as_str().unwrap();
@@ -626,6 +643,24 @@ mod tests {
         cancel.send(()).unwrap();
         let said = started.await.unwrap();
         assert_eq!(said.to_string(), "gave up: cancelled, left the line");
+        world.seen("free").await;
+    }
+
+    /// Joining can take as long as the queue does: a cancel then found no
+    /// place in line, and said a slot was granted.
+    #[tokio::test]
+    async fn a_cancel_while_joining_says_the_line_isnt_kept() {
+        let world = FakeWorld::new();
+        world.hold("join");
+        let runner = runner(&world);
+        let (cancel, cancelled) = oneshot::channel();
+        let started = start(&runner, cancelled);
+        world.seen("join").await;
+        cancel.send(()).unwrap();
+        let said = started.await.unwrap();
+        assert!(!said.why.contains("granted"), "{said}");
+        assert!(said.why.contains("call start again to join it"), "{said}");
+        world.release("join");
         world.seen("free").await;
     }
 

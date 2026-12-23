@@ -48,6 +48,14 @@ struct State {
     renewed: u32,
     /// The quit panics.
     quit_panics: bool,
+    /// The game quits right after the setup.
+    crashes: bool,
+    /// The next boot fails with its game up and no process read.
+    unread: bool,
+    /// The quit fails, the game left up.
+    quit_fails: bool,
+    /// The turn or the place in line can't be given back.
+    free_fails: bool,
     /// The seed isn't recorded in the history.
     unrecorded: bool,
     /// Why no run starts here.
@@ -214,6 +222,32 @@ impl FakeWorld {
         self.with(|s| s.quit_panics = true);
     }
 
+    /// Every quit fails and leaves the game up.
+    pub fn failing_quit(&self) {
+        self.with(|s| s.quit_fails = true);
+    }
+
+    /// The queue can't be told to free anything.
+    pub fn failing_free(&self) {
+        self.with(|s| s.free_fails = true);
+    }
+
+    /// The game quits by itself: no process, and nothing answers.
+    pub fn crash(&self) {
+        self.with(|s| s.up = false);
+        self.fakes.quitting(true);
+    }
+
+    /// The next boot fails with its game up and its process never read.
+    pub fn unread_boot(&self) {
+        self.with(|s| s.unread = true);
+    }
+
+    /// The game quits by itself right after its next setup.
+    pub fn crash_once_set_up(&self) {
+        self.with(|s| s.crashes = true);
+    }
+
     /// How many renewals the queue was asked.
     pub fn renewed(&self) -> u32 {
         self.with(|s| s.renewed)
@@ -237,6 +271,13 @@ impl FakeWorld {
     /// Another takes the turn.
     pub fn lose(&self) {
         self.renewals(Renewal::Refused);
+    }
+
+    /// What the real slot asks before a step that writes to it.
+    fn ours(&self) -> Result<()> {
+        let lost = self.with(|s| s.renewal == Renewal::Refused);
+        ensure!(!lost, "FakeOther holds {SLOT}");
+        Ok(())
     }
 
     /// Writes `step` down, then waits while it's held.
@@ -353,10 +394,9 @@ minutes = 10
     }
 
     fn free(&self) -> Result<()> {
-        self.with(|s| {
-            s.in_line = false;
-            s.log.push("free".into());
-        });
+        self.did("free");
+        ensure!(!self.with(|s| s.free_fails), "the fake queue is down");
+        self.with(|s| s.in_line = false);
         Ok(())
     }
 
@@ -391,6 +431,7 @@ minutes = 10
     }
 
     fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<Seeded> {
+        self.ours()?;
         let run = zootr_game::progress::Run::silent();
         stopper(run.stopper());
         self.step("seed");
@@ -409,6 +450,7 @@ minutes = 10
     }
 
     fn bake(&self) -> Result<()> {
+        self.ours()?;
         self.step("bake");
         Ok(())
     }
@@ -419,11 +461,13 @@ minutes = 10
         save: Option<&str>,
     ) -> Result<Option<u32>, Unbooted> {
         let launch = |input: &mut Box<dyn Input>| {
+            self.ours()?;
             self.step("boot");
             ensure!(!input.running(), "the fake game is already running");
             input.launch(save.map(Path::new))
         };
         let play = |input: &mut Box<dyn Input>, process: &mut Option<u32>| {
+            ensure!(!self.with(|s| s.unread), "the fake game shows no process");
             *process = input.process().ok().flatten();
             self.held("booting");
             let failing = self.with(|s| {
@@ -442,6 +486,10 @@ minutes = 10
 
     fn setup(&self, _: &Checked) -> Result<Vec<String>> {
         self.step("setup");
+        ensure!(self.is_up(), "no fake game runs");
+        if self.with(|s| std::mem::take(&mut s.crashes)) {
+            self.crash();
+        }
         Ok(vec!["switches: on: health".into()])
     }
 
@@ -461,6 +509,7 @@ impl Input for FakeWorld {
 
     fn launch(&mut self, _: Option<&Path>) -> Result<()> {
         self.with(|s| s.up = true);
+        self.fakes.quitting(false);
         Ok(())
     }
 
@@ -488,6 +537,7 @@ impl Input for FakeWorld {
         self.did(format!("quit {process}"));
         self.held("quit");
         assert!(!self.with(|s| s.quit_panics), "the fake quit panicked");
+        ensure!(!self.with(|s| s.quit_fails), "the fake game won't quit");
         Ok(match self.with(|s| std::mem::take(&mut s.up)) {
             true => Closed::Asked,
             false => Closed::Already,

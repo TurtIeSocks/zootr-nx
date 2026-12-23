@@ -8,7 +8,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde::Serialize;
 
 use crate::build::Build;
@@ -17,11 +17,11 @@ use crate::end::{End, Finished};
 use crate::log::Called;
 use crate::questions::Answered;
 use crate::run::Runner;
-use crate::said::Kind;
+use crate::said::{Kind, Said};
 use crate::start::Question;
 
-/// The tools that write to the game, whose every call the report lists.
-const WRITES: [&str; 3] = ["apply", "play", "warp"];
+/// The report's file, in the run's evidence folder.
+const FILE: &str = "report.md";
 
 /// The report as written, or why it wasn't.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -94,7 +94,7 @@ impl Runner {
         };
         match written {
             Ok(path) => Reported {
-                mirror: self.shots.mirrored("report.md"),
+                mirror: self.shots.mirrored(FILE),
                 path: Some(path),
                 summary,
                 unwritten: None,
@@ -124,9 +124,45 @@ impl Runner {
     }
 
     fn written(&self, report: &str) -> Result<PathBuf> {
-        let path = self.shots.made()?.join("report.md");
+        let path = self.shots.made()?.join(FILE);
         std::fs::write(&path, report)?;
         Ok(path)
+    }
+
+    /// `finish` of the start `start` that came after the run's end, refused
+    /// as `said`: those of `surprises` the report has no word of are added
+    /// to it, and the refusal says where it is. An end under way is waited
+    /// for: it writes the report last.
+    pub(crate) fn finished_late(&self, start: &str, surprises: &[String], said: Said) -> Said {
+        drop(self.ended.lock());
+        let running = self.record().checked.as_ref().map(|c| c.name.clone());
+        if running.is_none_or(|running| running != start) {
+            return said;
+        }
+        let after = match self.add_late(surprises) {
+            Ok(path) => format!("its report, with your surprises, is {}", path.display()),
+            Err(_) if surprises.is_empty() => return said,
+            Err(e) => format!("your surprises weren't kept: {e:#}"),
+        };
+        Said {
+            why: format!("{}; {after}", said.why),
+            ..said
+        }
+    }
+
+    /// Add those of `surprises` the report lacks at its end: where it is.
+    fn add_late(&self, surprises: &[String]) -> Result<PathBuf> {
+        let path = self.shots.made()?.join(FILE);
+        let report = std::fs::read_to_string(&path).context("reading the report")?;
+        let line = |surprise: &String| format!("- {surprise}\n");
+        let new: String = (surprises.iter().map(line))
+            .filter(|line| !report.contains(line))
+            .collect();
+        if !new.is_empty() {
+            let added = format!("{report}\n## Surprises said after the end\n\n{new}");
+            std::fs::write(&path, added).context("adding to the report")?;
+        }
+        Ok(self.shots.mirrored(FILE).unwrap_or(path))
     }
 }
 
@@ -205,7 +241,7 @@ impl Ran {
         list_end(&mut md, gave.is_empty());
         md.push_str("## Writes\n\n");
         let writes: Vec<_> = (self.called.iter())
-            .filter(|c| WRITES.contains(&c.tool.as_str()))
+            .filter(|c| crate::server::can_write(&c.tool, &c.args))
             .collect();
         for c in &writes {
             let _ = writeln!(
@@ -251,7 +287,8 @@ impl Ran {
 fn answered(md: &mut String, answer: &Answered) {
     let _ = writeln!(md, "- Verdict: {}", answer.verdict);
     let _ = writeln!(md, "- Note: {}", or_none(&answer.note));
-    let _ = writeln!(md, "- Frames: {}", answer.frames.join(", "));
+    let frames: Vec<_> = answer.frames.iter().map(ToString::to_string).collect();
+    let _ = writeln!(md, "- Frames: {}", frames.join(", "));
     let _ = writeln!(md, "- Minutes: {}", answer.minutes);
     for goal in &answer.goals {
         let now = goal
@@ -291,7 +328,8 @@ mod tests {
 
     use serde_json::json;
 
-    use crate::fake_world::{QUICK, call, client, served, served_as};
+    use crate::fake::Act;
+    use crate::fake_world::{Client, FakeWorld, QUICK, call, client, served, served_as};
     use crate::world::Times;
 
     const SENSE: Duration = Duration::from_secs(10);
@@ -397,6 +435,113 @@ mod tests {
             }
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
+    }
+
+    /// A run on a fake world, in play, and its server.
+    async fn playing() -> (crate::Server, Client, FakeWorld) {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        let (client, ..) = client(server.clone(), pending()).await;
+        let said = call(&client, "start", json!({ "name": "fake-run" })).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        (server, client, world)
+    }
+
+    fn written(world: &FakeWorld) -> String {
+        std::fs::read_to_string(world.evidence().join("report.md")).unwrap()
+    }
+
+    /// An act that had written when the stop came was in no part of it.
+    #[tokio::test]
+    async fn a_call_the_end_cut_short_is_in_the_report_and_one_it_refused_isnt() {
+        let (server, client, world) = playing().await;
+        world.fakes.acting([Act::Hangs]);
+        let cut = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "state", json!({})).await }
+        });
+        world.fakes.entered().await;
+        let behind = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "dismiss", json!({})).await }
+        });
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        server.end(crate::Ended::Closed).await.unwrap();
+        assert_eq!(cut.await.unwrap()["kind"], "gave up");
+        assert_eq!(behind.await.unwrap()["outcome"], "stopped");
+        let md = written(&world);
+        assert!(md.contains("| state | 0 | 1 | 0 |\n"), "{md}");
+        assert!(!md.contains("| dismiss |"), "{md}");
+        client.cancel().await.unwrap();
+    }
+
+    /// A frame called `opened.jpg` was listed as `f001`, and one that was
+    /// never saved like the rest.
+    #[tokio::test]
+    async fn a_cited_frame_says_its_file_or_why_it_has_none() {
+        let (_, client, world) = playing().await;
+        call(&client, "frame", json!({ "name": "opened" })).await;
+        call(&client, "see", json!({})).await;
+        let files = world.files();
+        let frames = files.plays.join(&files.run).join("frames");
+        std::fs::remove_file(frames.join("f002.png")).unwrap();
+        let args = json!({ "question": 1, "verdict": "yes", "frames": ["opened", "f002"] });
+        let said = call(&client, "answer", args).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        call(&client, "finish", json!({ "start": "fake-run" })).await;
+        let md = written(&world);
+        assert!(
+            md.contains("- Frames: f001 (opened.jpg), f002 (not saved: "),
+            "{md}"
+        );
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn every_call_that_can_write_to_the_game_is_among_the_writes() {
+        let (_, client, world) = playing().await;
+        call(&client, "go", json!({ "target": "FakeSign", "warp": true })).await;
+        call(&client, "go", json!({ "target": "FakePost" })).await;
+        call(&client, "slay", json!({})).await;
+        call(&client, "finish", json!({ "start": "fake-run" })).await;
+        let md = written(&world);
+        let writes = md.split("## Writes").nth(1).unwrap();
+        let writes = writes.split("## Counts").next().unwrap();
+        assert!(writes.contains("FakeSign"), "{md}");
+        assert!(writes.contains(" slay "), "{md}");
+        assert!(!writes.contains("FakePost"), "{md}");
+        client.cancel().await.unwrap();
+    }
+
+    /// A run ended by its box kept nothing of what its player then said.
+    #[tokio::test]
+    async fn the_surprises_of_a_finish_after_the_end_join_the_report() {
+        let (server, client, world) = playing().await;
+        server.end(crate::Ended::Closed).await.unwrap();
+        let late = |start: &str| json!({ "start": start, "surprises": ["the fake door hums"] });
+        let other = call(&client, "finish", late("fake-other")).await;
+        assert_eq!(other["kind"], "refused", "{other}");
+        assert!(!written(&world).contains("hums"));
+        for _ in 0..2 {
+            let said = call(&client, "finish", late("fake-run")).await;
+            assert_eq!(said["outcome"], "stopped", "{said}");
+            let why = said["why"].as_str().unwrap();
+            assert!(why.contains("report.md"), "{said}");
+        }
+        let md = written(&world);
+        assert_eq!(md.matches("- the fake door hums\n").count(), 1, "{md}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_finish_whose_report_wasnt_written_says_so() {
+        let (_, client, world) = playing().await;
+        std::fs::create_dir_all(world.evidence().join("report.md")).unwrap();
+        let said = call(&client, "finish", json!({ "start": "fake-run" })).await;
+        assert_eq!(said["outcome"], "finished", "{said}");
+        let why = said["why"].as_str().unwrap();
+        assert!(why.contains("the report wasn't written: "), "{said}");
+        client.cancel().await.unwrap();
     }
 
     #[tokio::test]

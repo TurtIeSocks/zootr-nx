@@ -203,13 +203,13 @@ impl Boxes {
         }
     }
 
-    /// Keep `answer` to the open question at `now`, with its minutes, and
-    /// open the next. The next, if any.
-    pub fn answer(&self, now: Instant, answer: Answered) -> Option<(usize, Question)> {
+    /// Keep `answer` to the open question at `now`, its minutes filled in,
+    /// and open the next. The next, if any.
+    pub fn answer(&self, now: Instant, answer: &mut Answered) -> Option<(usize, Question)> {
         let mut boxed = self.boxed();
         let boxed = boxed.as_mut()?;
-        let minutes = self.minutes(boxed.opened, now);
-        boxed.answers.push(Answered { minutes, ..answer });
+        answer.minutes = self.minutes(boxed.opened, now);
+        boxed.answers.push(answer.clone());
         boxed.opened = now;
         let (n, question) = boxed.open()?;
         Some((n, question.clone()))
@@ -266,8 +266,8 @@ mod tests {
             Some("question over")
         );
         assert_eq!(outcome(boxes.gate(Role::Sense, late)), None);
-        let answer = Answered::new(1, &question(5), Verdict::No);
-        let next = boxes.answer(late, answer).unwrap();
+        let mut answer = Answered::new(1, &question(5), Verdict::No);
+        let next = boxes.answer(late, &mut answer).unwrap();
         assert_eq!(next.0, 2);
         assert_eq!(outcome(boxes.gate(Role::Act, late)), None);
         assert_eq!(
@@ -369,7 +369,7 @@ mod tests {
             "not the open question"
         );
         assert!(boxes.answering(1).is_ok());
-        let next = boxes.answer(now, Answered::new(1, &question(5), Verdict::Yes));
+        let next = boxes.answer(now, &mut Answered::new(1, &question(5), Verdict::Yes));
         assert!(next.is_none());
         assert_eq!(boxes.answering(1).unwrap_err().outcome, "no question open");
     }

@@ -106,6 +106,16 @@ const PLAYED: &[Tool] = &[
     writes::PLAY,
 ];
 
+/// The tools that write to the game's memory whatever they're asked. `go`
+/// does with `warp` alone.
+const WRITES: [Tool; 4] = [writes::APPLY, writes::PLAY, things::SLAY, acts::WARP];
+
+/// Whether a call of `tool` with `args` writes to the game's memory: what
+/// it reads after may be its own doing.
+pub(crate) fn can_write(tool: &str, args: &Value) -> bool {
+    WRITES.iter().any(|t| t.name == tool) || tool == acts::GO.name && args["warp"] == true
+}
+
 /// The names of the tools whose role is one of `roles`, as a list.
 fn named(roles: &[Role]) -> String {
     let names: Vec<_> = PLAYED
@@ -198,14 +208,19 @@ impl Server {
         ended.unwrap_or_else(|| Err(Said::gave_up("the tool crashed", "the end crashed").into()))
     }
 
+    /// Whether `said` is the refusal of a call that came after the run's end.
+    fn late(&self, said: &Said) -> bool {
+        (self.frame.over()).is_some_and(|o| (o.kind, &o.outcome) == (said.kind, &said.outcome))
+    }
+
     /// The one way an answer leaves the server: with the clock, and its
     /// line in the log, written once the run has a slot: no folder is
     /// made for a server no run came to.
     fn said(&self, tool: &str, args: Value, said: Said) -> CallToolResult {
         let said = self.runner.clocked(said);
         let dir = self.runner.shots.made().ok();
-        let over = self.runner.frame.over().is_some();
-        self.runner.log.write(dir, tool, args, &said, over);
+        let late = self.late(&said);
+        self.runner.log.write(dir, tool, args, &said, late);
         said.result()
     }
 
@@ -270,9 +285,15 @@ impl Server {
             Some(refused) => Err(refused.into()),
             None => ready(&self.runner, known, args),
         };
-        let said = (self.frame)
-            .gated(tool, budget, cancelled, gate, verb)
+        let ran = (self.frame)
+            .holding(tool, budget, cancelled, gate, verb)
             .await;
+        // The turn is held until the log has the call: an end that waits for
+        // the line writes a report with it.
+        let (_turn, said) = match ran {
+            Ok((turn, said)) => (Some(turn), said),
+            Err(said) => (None, Err(said)),
+        };
         self.said(tool, logged, said.unwrap_or_else(|said| *said))
     }
 
@@ -370,10 +391,10 @@ impl Server {
     ) -> CallToolResult {
         let args = json!(finishing);
         let runner = self.runner.clone();
+        let Finishing { start, surprises } = finishing;
+        let (named, late) = (start.clone(), surprises.clone());
         let work = move |line: &mut Option<Run>| {
-            crate::timings::call("finish", || {
-                runner.finish(line, &finishing.start, finishing.surprises)
-            })
+            crate::timings::call("finish", || runner.finish(line, &start, surprises))
         };
         let left = || Said::gave_up("cancelled", "the finish goes on to its end");
         let said = (self.frame)
@@ -385,6 +406,14 @@ impl Server {
                 left,
             )
             .await;
+        let said = match self.late(&said) {
+            true => {
+                let runner = self.runner.clone();
+                let after = off(move || runner.finished_late(&named, &late, said)).await;
+                after.unwrap_or_else(|| Said::gave_up("the tool crashed", "the finish crashed"))
+            }
+            false => said,
+        };
         self.said("finish", args, said)
     }
 
@@ -514,13 +543,15 @@ fn instructions() -> String {
     let senses = named(&[Role::Sense]);
     let acts = named(&[Role::Act, Role::Clears]);
     let clears = named(&[Role::Clears]);
+    let writes = WRITES.map(|t| t.name).join(", ");
     format!(
         "Plays the game for one player: each tool reads or acts on the run's game, and every \
          answer has one shape (kind, outcome, why, evidence, link, open, frame, clock). A run \
          begins with start NAME and ends with finish, giving the same NAME as its start. The \
          senses ({senses}) and answer work past the run's box. The acts ({acts}) don't, nor past the open question's minutes, nor while \
          the screen is busy after an act: {clears} go through a busy screen, and dismiss \
-         closes it. apply is the one act that writes to the game. Every act saves a frame; an \
+         closes it. {writes}, and go with warp, write to the game's memory: what changed may be \
+         their doing. Every act saves a frame; an \
          answer cites frames.\n\n{CARD}"
     )
 }
