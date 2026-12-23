@@ -2,6 +2,7 @@
 //! sends the running game.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -17,7 +18,7 @@ use zootr_logic::check_names;
 use zootr_services::config::{Config, Target};
 
 use crate::running::Answers;
-use crate::{Live, Res, blocking, cached};
+use crate::{Live, Res, blocking, held};
 
 /// What the dev panel, the test setup and plando pick from.
 #[derive(Serialize, Type)]
@@ -36,13 +37,13 @@ pub(crate) struct GameOptions {
     common: dev::Common,
 }
 
-/// Every arrival point, read from the dump once.
+/// Every arrival point, read from each dump once.
 #[derive(Default)]
-pub(crate) struct Places(Mutex<Option<Arc<BTreeSet<Place>>>>);
+pub(crate) struct Places(Mutex<Option<(PathBuf, Arc<BTreeSet<Place>>)>>);
 
 impl Places {
     pub(crate) fn get(&self, config: &Config) -> anyhow::Result<Arc<BTreeSet<Place>>> {
-        cached(&self.0, || dev::places(&config.romfs()?))
+        held(&self.0, config.dump(), || dev::places(&config.romfs()?))
     }
 }
 

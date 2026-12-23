@@ -151,22 +151,8 @@ fn lock_fresh<T: Default>(held: &Mutex<T>) -> MutexGuard<'_, T> {
     })
 }
 
-/// What `slot` holds, loaded into it by `load` the first time. Kept until
-/// the app closes, so a changed dump takes a restart.
-fn cached<T>(
-    slot: &Mutex<Option<Arc<T>>>,
-    load: impl FnOnce() -> anyhow::Result<T>,
-) -> anyhow::Result<Arc<T>> {
-    let mut slot = lock_fresh(slot);
-    if let Some(kept) = &*slot {
-        return Ok(kept.clone());
-    }
-    let loaded = Arc::new(load()?);
-    *slot = Some(loaded.clone());
-    Ok(loaded)
-}
-
-/// What `slot` holds for `key`, loaded into it by `load` when it holds
+/// What `slot` holds for `key` (the dump it was read from, so a changed one
+/// is read again), loaded into it by `load` when it holds
 /// nothing or another key's.
 fn held<K: PartialEq, T>(
     slot: &Mutex<Option<(K, Arc<T>)>>,
@@ -297,6 +283,11 @@ async fn items_icons(app: AppHandle) -> Res<()> {
     blocking(move || app.state::<Icons>().folder().map(|_| ())).await
 }
 
+/// Shows `path` in the system's file browser.
+fn show(path: &Path) -> Res<()> {
+    platform::reveal(path).map_err(|e| format!("Couldn't show {}: {e:#}", path.display()))
+}
+
 /// Show a session log in the system's file browser.
 #[tauri::command]
 #[specta::specta]
@@ -304,7 +295,7 @@ fn reveal_log(path: PathBuf) -> Res<()> {
     if !path.starts_with(recorder::logs().map_err(text)?) {
         return Err(format!("{} isn't a session log", path.display()));
     }
-    platform::reveal(&path).map_err(|_| format!("Couldn't show {}", path.display()))
+    show(&path)
 }
 
 /// Show the seed history's folder in the system's file browser.
@@ -312,7 +303,7 @@ fn reveal_log(path: PathBuf) -> Res<()> {
 #[specta::specta]
 fn reveal_history() -> Res<()> {
     let dir = History::folder().map_err(text)?;
-    platform::reveal(&dir).map_err(|_| format!("Couldn't show {}", dir.display()))
+    show(&dir)
 }
 
 /// Show a mod's folder in the system's file browser, for the Mods list.
@@ -322,7 +313,7 @@ fn reveal_mod(path: PathBuf) -> Res<()> {
     if !path.is_dir() {
         return Err(format!("{} isn't a folder", path.display()));
     }
-    platform::reveal(&path).map_err(|_| format!("Couldn't show {}", path.display()))
+    show(&path)
 }
 
 /// Move a history this build can't read aside, so the app starts a new
@@ -749,12 +740,13 @@ mod tests {
     }
 
     #[test]
-    fn a_cached_value_loads_once_and_a_failed_load_keeps_nothing() {
+    fn a_held_value_loads_once_a_key_and_a_failed_load_keeps_nothing() {
         let slot = Mutex::default();
-        assert!(cached(&slot, || Err::<u8, _>(anyhow!("no FakeDump"))).is_err());
+        assert!(held(&slot, "old dump", || Err::<u8, _>(anyhow!("no FakeDump"))).is_err());
         assert!(slot.lock().unwrap().is_none());
-        assert_eq!(*cached(&slot, || Ok(1)).unwrap(), 1);
-        assert_eq!(*cached(&slot, || Ok(2)).unwrap(), 1);
+        assert_eq!(*held(&slot, "old dump", || Ok(1)).unwrap(), 1);
+        assert_eq!(*held(&slot, "old dump", || Ok(2)).unwrap(), 1);
+        assert_eq!(*held(&slot, "new dump", || Ok(3)).unwrap(), 3);
     }
 
     #[test]

@@ -160,9 +160,23 @@ impl Trackers {
 /// tracker built after it said it.
 #[derive(Default)]
 struct Room {
+    /// The seed it spoke of.
+    seed: Option<u32>,
     checked: BTreeSet<u64>,
     hints: Vec<RoomHint>,
     elsewhere: Vec<Elsewhere>,
+}
+
+impl Room {
+    /// Forgets what the room said of any other seed than `seed`.
+    fn about(&mut self, seed: u32) {
+        if self.seed != Some(seed) {
+            *self = Room {
+                seed: Some(seed),
+                ..Room::default()
+            };
+        }
+    }
 }
 
 /// The game's files and GameData, for a seed's logic.
@@ -177,11 +191,14 @@ fn game(app: &AppHandle) -> anyhow::Result<(Romfs, Arc<GameData>)> {
 /// nothing watched.
 fn flipped(app: &AppHandle, s: &mut Tracking, flips: &Flips, held: bool, live: bool) {
     let doors = flips.doors || flips.stones.iter().any(|name| s.tells_a_way(name));
-    if doors
-        && let Ok(history) = History::load()
-        && let Ok(entry) = history.get(s.id)
-    {
-        doors_moved(app, s, entry);
+    if doors {
+        let moved = History::load().and_then(|history| {
+            doors_moved(app, s, history.get(s.id)?);
+            Ok(())
+        });
+        if let Err(e) = moved {
+            log::warn!("Seed {}'s doors weren't updated: {e:#}", s.id);
+        }
     }
     let at = s.tick(flips, live);
     send(app, s.id, flips, None, at);
@@ -242,7 +259,6 @@ impl Checks {
     /// `source`'s checks: kept current while its run plays, else read from
     /// its last save.
     pub(crate) fn state(&self, app: &AppHandle, source: &Source) -> anyhow::Result<ChecksState> {
-        let elsewhere = self.1.lock().unwrap().elsewhere.clone();
         let mut history = History::load()?;
         let tracked = tracked::tracked(source, &history)?;
         let Some((tracked, id)) = tracked.and_then(|t| t.seed.map(move |id| (t, id))) else {
@@ -252,7 +268,7 @@ impl Checks {
                 doors: vec![],
                 start: vec![],
                 stones: vec![],
-                elsewhere,
+                elsewhere: vec![],
                 unreached: Unreached::default(),
             });
         };
@@ -269,8 +285,8 @@ impl Checks {
         if !kept {
             let (romfs, gd) = game(app)?;
             let told = |t: &mut Tracker| {
-                if tracked.playing {
-                    let room = self.1.lock().unwrap();
+                let room = self.1.lock().unwrap();
+                if tracked.playing && room.seed == Some(id) {
                     t.room(room.checked.iter().copied());
                     t.hints(room.hints.iter().cloned());
                 }
@@ -286,6 +302,13 @@ impl Checks {
             )?);
         }
         let s = slot.as_ref().expect("just built");
+        // The room speaks for its own seed, while it plays, alone.
+        let room = self.1.lock().unwrap();
+        let elsewhere = match tracked.playing && room.seed == Some(id) {
+            true => room.elsewhere.clone(),
+            false => vec![],
+        };
+        drop(room);
         let gd = app.state::<Live>().loaded();
         let entry = &*tracked.entry(&history, id)?;
         Ok(ChecksState {
@@ -298,18 +321,21 @@ impl Checks {
             doors: s.doors(entry),
             start: s.report.start.items.clone(),
             stones: stones::stones(&s.report, &entry.read, s.tracker.read_in_game(), &s.stands),
-            // The room speaks for the seed playing alone.
-            elsewhere: if tracked.playing { elsewhere } else { vec![] },
+            elsewhere,
             unreached: s.unreached.clone(),
         })
     }
 
     /// Builds the run playing's tracker, if it isn't held already, so the
-    /// watcher's rows have somewhere to go.
+    /// watcher's rows have somewhere to go. With no run playing none is
+    /// held: a game holding no run's seed never marks the last run's.
     pub(crate) fn live(&self, app: &AppHandle) -> anyhow::Result<()> {
         match tracked::playing()? {
             Some((run, _)) => self.state(app, &Source::Run(run)).map(drop),
-            None => Ok(()),
+            None => {
+                self.0.lock().unwrap().live = None;
+                Ok(())
+            }
         }
     }
 
@@ -358,11 +384,13 @@ impl Checks {
         flipped(app, s, &flips, held, false);
     }
 
-    /// Takes what the Archipelago room says about the seed playing.
-    pub(crate) fn room(&self, app: &AppHandle, note: &Note) {
+    /// Takes what the Archipelago room says about seed `seed`. A tracker of
+    /// another one, played since, isn't told.
+    pub(crate) fn room(&self, app: &AppHandle, seed: u32, note: &Note) {
         // Kept first, apart, so a tracker built meanwhile still gets it.
         {
             let mut room = self.1.lock().unwrap();
+            room.about(seed);
             match note {
                 Note::RoomChecked(spots) => room.checked.extend(spots),
                 Note::RoomHints(hints) => {
@@ -372,7 +400,8 @@ impl Checks {
                 _ => return,
             }
         }
-        let Some(s) = &mut self.0.lock().unwrap().live else {
+        let mut held = self.0.lock().unwrap();
+        let Some(s) = held.live.as_mut().filter(|s| s.id == seed) else {
             return;
         };
         match note {
@@ -576,4 +605,20 @@ pub(crate) fn checks_details(
 ) -> Res<Details> {
     let hash = hash.parse().map_err(|_| format!("{hash} isn't a spot"))?;
     Ok(app.state::<Checks>().details(&source, id, hash))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_a_room_said_of_another_seed_is_forgotten() {
+        let mut room = Room::default();
+        room.about(1);
+        room.checked.insert(7);
+        room.about(1);
+        assert_eq!(room.checked.len(), 1);
+        room.about(2);
+        assert!(room.checked.is_empty() && room.seed == Some(2));
+    }
 }

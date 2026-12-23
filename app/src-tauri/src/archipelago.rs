@@ -106,12 +106,13 @@ impl Ap {
         });
     }
 
-    fn note(&self, app: &AppHandle, run: u64, note: &Note) {
+    /// Takes run `run`'s note, about seed `seed`.
+    fn note(&self, app: &AppHandle, run: u64, seed: u32, note: &Note) {
         // What the room knows goes to the Checks tab, not the log.
         if let Note::RoomChecked(_) | Note::RoomHints(_) = note {
             self.apply(app, |held| {
                 if held.run == run {
-                    app.state::<Checks>().room(app, note);
+                    app.state::<Checks>().room(app, seed, note);
                 }
                 None
             });
@@ -199,12 +200,13 @@ pub(crate) async fn ap_connect(
     password: Option<String>,
 ) -> Res<()> {
     let handle = app.clone();
-    let mut parts = blocking(move || {
+    let (mut parts, seed) = blocking(move || {
         let config = Config::load()?;
         let (target, id) = playing(&config, run.as_deref())?;
         let gd = handle.state::<Live>().gamedata(&config)?;
         let target = live::Game::attach(&target)?;
-        zootr_live::ap::live::of_seed(&config.romfs()?, gd, target, id)
+        let parts = zootr_live::ap::live::of_seed(&config.romfs()?, gd, target, id)?;
+        Ok((parts, id))
     })
     .await?;
     let (send, stop) = channel();
@@ -216,12 +218,23 @@ pub(crate) async fn ap_connect(
     };
     std::thread::spawn(move || {
         let ap = app.state::<Ap>();
-        client::run(&room, &parts.book, &mut parts.game, &stop, &mut |n| {
-            ap.note(&app, run, &n);
-        });
-        ap.apply(&app, |held| held.end(run));
+        let client = || {
+            client::run(&room, &parts.book, &mut parts.game, &stop, &mut |n| {
+                ap.note(&app, run, seed, &n);
+            });
+        };
+        until_done(client, || ap.apply(&app, |held| held.end(run)));
     });
     Ok(())
+}
+
+/// Does `work`, then `end`, a panic in `work` going on after it.
+fn until_done(work: impl FnOnce(), end: impl FnOnce()) {
+    let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work));
+    end();
+    if let Err(panic) = done {
+        std::panic::resume_unwind(panic);
+    }
 }
 
 /// The target and seed of the run playing, refused unless it's `run`,
@@ -259,11 +272,13 @@ pub(crate) fn apworld_bundled() -> bool {
 /// Saves this build's znx.apworld to `path`.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn save_apworld(path: String) -> Res<()> {
-    if APWORLD.is_empty() {
-        return Err("This build has no znx.apworld".into());
-    }
-    std::fs::write(&path, APWORLD).map_err(|e| format!("Couldn't save {path}: {e}"))
+pub(crate) async fn save_apworld(path: String) -> Res<()> {
+    blocking(move || {
+        anyhow::ensure!(!APWORLD.is_empty(), "This build has no znx.apworld");
+        zootr_game::durable::replace(path.as_ref(), APWORLD)
+            .with_context(|| format!("Couldn't save {path}"))
+    })
+    .await
 }
 
 #[cfg(test)]
@@ -320,6 +335,22 @@ mod tests {
         );
         let (send, _stop) = channel();
         assert!(ap.start(send).is_ok(), "a new seed can connect");
+    }
+
+    /// A client that panics still ends its run, or no later one could start
+    /// until the app restarts.
+    #[test]
+    fn a_run_that_panics_still_ends() {
+        let ap = Ap::default();
+        let (send, _stop) = channel();
+        let run = ap.start(send).unwrap();
+        let ended = |ap: &Ap| drop(ap.0.lock().unwrap().end(run));
+        let client = std::panic::AssertUnwindSafe(|| {
+            until_done(|| panic!("FakeClient broke"), || ended(&ap));
+        });
+        assert!(std::panic::catch_unwind(client).is_err());
+        let (send, _) = channel();
+        assert!(ap.start(send).is_ok());
     }
 
     #[test]

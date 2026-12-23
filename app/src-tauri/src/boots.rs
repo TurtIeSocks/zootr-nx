@@ -7,7 +7,6 @@ use std::sync::Mutex;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr_game::platform;
 use zootr_game::savefile;
 use zootr_seed::generate::Report;
 use zootr_services::boots::{self, Boot};
@@ -86,7 +85,7 @@ pub(crate) async fn boots(app: AppHandle) -> Res<Vec<BootRow>> {
 #[specta::specta]
 pub(crate) fn boot_reveal(id: String) -> Res<()> {
     let dir = boots::get(&id).map_err(crate::text)?.save;
-    platform::reveal(&dir).map_err(|_| format!("Couldn't show {}", dir.display()))
+    crate::show(&dir)
 }
 
 /// `boot`'s row. A save that can't be read leaves out its count alone.

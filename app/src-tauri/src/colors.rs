@@ -23,7 +23,8 @@ use crate::{Res, blocking, held, icon_dump};
 /// split slot (both hex, no `#`; vanilla without `c`), and `v=changes` to
 /// grey what the palette leaves alone; or with `a` naming one of its
 /// model's albedos in place of `t`. `<id>.model`, with `v` the view's
-/// number, is that model's mesh ([`Previews::model`]).
+/// number, is that model's mesh ([`Previews::model`]). Either is drawn
+/// through the mods of run `r`'s draft, or without it the Global one's.
 pub const SCHEME: &str = "zootr-colors";
 
 /// One palette as the pane lists it.
@@ -88,7 +89,10 @@ impl ColorPreviews {
     pub fn serve(&self, path: &str, query: &str) -> anyhow::Result<(Vec<u8>, &'static str)> {
         let request = Request::parse(path, query)?;
         let config = Config::load()?;
-        let dump = self.dump(&config, &config.draft.overlays)?;
+        let dump = self.dump(
+            &config,
+            &crate::runs::scoped(&request.scope, &config)?.overlays,
+        )?;
         let (romfs, picked) = (&dump.romfs, request.picked.as_ref());
         let png = |body| Ok((body, "image/png"));
         match request.what {
@@ -113,6 +117,8 @@ struct Request {
     what: What,
     picked: Option<Picked>,
     view: View,
+    /// Whose mods it's drawn through.
+    scope: Scope,
 }
 
 /// A sheet by number, a model's albedo by name, or a model's view by
@@ -141,6 +147,7 @@ impl Request {
             },
             picked: None,
             view: View::Paint,
+            scope: Scope::Global,
         };
         let (mut first, mut split) = (None, Vec::new());
         let pairs = query.split('&').filter(|p| !p.is_empty());
@@ -154,6 +161,7 @@ impl Request {
                 ("c", false) => first = Some(hex()?),
                 ("s", false) => split.push(hex()?),
                 ("v", false) if value == "changes" => request.view = View::Changes,
+                ("r", _) => request.scope = Scope::Run(value.to_owned()),
                 // Which mods the app drew with: it only keeps the webview
                 // from showing another set's cached render.
                 ("m", _) => {}
@@ -177,13 +185,14 @@ impl Request {
 pub async fn colors_catalog(app: AppHandle, scope: Scope) -> Res<Vec<PaletteView>> {
     blocking(move || {
         let previews = app.state::<ColorPreviews>();
-        let dump = match Config::load() {
-            Ok(config) => {
-                let draft = crate::runs::scoped(&scope, &config)?;
-                previews.dump(&config, &draft.overlays).ok()
-            }
-            Err(_) => None,
+        let config = Config::load()?;
+        let draft = crate::runs::scoped(&scope, &config)?;
+        let dump = (crate::game_art(&config)).then(|| previews.dump(&config, &draft.overlays));
+        let unread = match &dump {
+            Some(Err(e)) => Some(format!("{e:#}")),
+            _ => None,
         };
+        let dump = dump.and_then(Result::ok);
         let view = |p: &colors::Palette| PaletteView {
             id: p.id.to_owned(),
             label: p.label.to_owned(),
@@ -195,10 +204,10 @@ pub async fn colors_catalog(app: AppHandle, scope: Scope) -> Res<Vec<PaletteView
                 .into_iter()
                 .map(Into::into)
                 .collect(),
-            problem: dump.as_ref().and_then(|d| {
-                let checked = d.previews.check(&d.romfs, p);
-                checked.err().map(|e| format!("{e:#}"))
-            }),
+            problem: match &dump {
+                Some(d) => (d.previews.check(&d.romfs, p).err()).map(|e| format!("{e:#}")),
+                None => unread.clone(),
+            },
             unpainted: (dump.as_ref())
                 .and_then(|d| d.previews.unpainted(&d.romfs, p).ok())
                 .unwrap_or_default(),
@@ -261,6 +270,15 @@ mod tests {
         // The mods' key only tells one set's renders from another's.
         let modded = Request::parse("/kokiri-tunic.model", "v=1&m=1a2b").unwrap();
         assert_eq!(modded, model);
+    }
+
+    /// A run's page draws with the run's own mods, not Global's.
+    #[test]
+    fn a_preview_url_names_the_run_whose_mods_it_draws_with() {
+        let run = Request::parse("/bow.png", "t=0&r=0a1b2c3d").unwrap();
+        assert!(matches!(run.scope, Scope::Run(id) if id == "0a1b2c3d"));
+        let global = Request::parse("/kokiri-tunic.model", "v=1").unwrap();
+        assert!(matches!(global.scope, Scope::Global));
     }
 
     #[test]

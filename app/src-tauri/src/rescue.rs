@@ -61,25 +61,35 @@ fn read_failed(at: &mut Stuck) {
     }
 }
 
+/// The exit that led to `at` in seed `id`, its shuffled doors followed.
+fn exit(at: &Stuck, id: u32) -> anyhow::Result<Option<String>> {
+    let doors = History::load()?.report(id)?.entrances;
+    at.exit(&Config::load()?.romfs()?, &doors)
+}
+
 /// Logs the rescue at `at` and keeps it on the seed of the run playing.
 /// Whatever can't be read is left out, never the line.
 fn keep(at: Stuck) {
-    let installed = || -> anyhow::Result<(u32, String, Option<String>)> {
+    let installed = || -> anyhow::Result<(u32, String)> {
         let (_, seed) = crate::tracked::playing()?.context("No run is playing")?;
         let id = seed.context("The run playing has no seed")?;
         let history = History::load()?;
         let entry = history.get(id)?;
-        let doors = history.report(id)?.entrances;
-        let exit = at.exit(&Config::load()?.romfs()?, &doors)?;
-        Ok((entry.id, entry.called(), exit))
+        Ok((entry.id, entry.called()))
     };
-    let (id, called, exit) = match installed() {
-        Ok((id, called, exit)) => (Some(id), called, exit),
+    let (id, called) = match installed() {
+        Ok((id, called)) => (Some(id), called),
         Err(e) => {
             log::debug!("A rescue's seed couldn't be read: {e:#}");
-            (None, "the seed playing".into(), None)
+            (None, "the seed playing".into())
         }
     };
+    let exit = id.and_then(|id| {
+        exit(&at, id).unwrap_or_else(|e| {
+            log::debug!("The rescue's exit couldn't be read: {e:#}");
+            None
+        })
+    });
     let rescue = Rescue {
         time: now(),
         at,

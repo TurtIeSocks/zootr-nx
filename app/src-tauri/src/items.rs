@@ -132,8 +132,11 @@ impl Items {
         if !grid.carried.change(change) {
             return;
         }
-        if let Ok(config) = Config::load() {
-            let _ = ItemsEvent(grid.state(&config)).emit(app);
+        match Config::load() {
+            Ok(config) => {
+                let _ = ItemsEvent(grid.state(&config)).emit(app);
+            }
+            Err(e) => log::warn!("The items tracker wasn't updated: {e:#}"),
         }
     }
 
@@ -154,11 +157,15 @@ impl Items {
         self.emit(app);
     }
 
-    /// Builds the run playing's grid, if it isn't held already.
+    /// Builds the run playing's grid, if it isn't held already. With no run
+    /// playing none is held.
     pub(crate) fn live(&self, app: &AppHandle) -> anyhow::Result<()> {
         match tracked::playing()? {
             Some((run, _)) => self.state(app, &Source::Run(run)).map(drop),
-            None => Ok(()),
+            None => {
+                self.grids().live = None;
+                Ok(())
+            }
         }
     }
 
@@ -166,8 +173,11 @@ impl Items {
     /// run playing's grid, else the run played last's.
     pub(crate) fn emit(&self, app: &AppHandle) {
         let live = (self.grids().live.as_ref()).and_then(|g| g.run.clone());
-        if let Ok(state) = self.state(app, &live.into()) {
-            let _ = ItemsEvent(state).emit(app);
+        match self.state(app, &live.into()) {
+            Ok(state) => {
+                let _ = ItemsEvent(state).emit(app);
+            }
+            Err(e) => log::warn!("The items tracker wasn't updated: {e:#}"),
         }
     }
 }

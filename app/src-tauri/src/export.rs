@@ -7,7 +7,6 @@ use std::path::PathBuf;
 use anyhow::Context;
 use serde::Deserialize;
 use specta::Type;
-use zootr_game::platform;
 use zootr_seed::share;
 use zootr_services::config::Config;
 use zootr_services::history::History;
@@ -71,13 +70,13 @@ pub(crate) async fn export_save(run: String, what: Export, path: PathBuf) -> Res
             }
             Export::Spoiler => {
                 let spoiler = runs.spoiler(&config, &History::load()?, &run)?;
-                std::fs::write(&path, spoiler)
+                zootr_game::durable::replace(&path, spoiler)
                     .with_context(|| format!("writing {}", path.display()))?;
             }
         }
         // Saved: failing to show it isn't a failure to save.
-        if platform::reveal(&path).is_err() {
-            log::warn!("couldn't show {}", path.display());
+        if let Err(e) = crate::show(&path) {
+            log::warn!("{e}");
         }
         Ok(())
     })

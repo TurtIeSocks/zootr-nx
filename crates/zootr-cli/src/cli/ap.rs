@@ -249,7 +249,7 @@ fn bench_here(game: &Path, world: &Path, presets: &[String], args: &Bench) -> Re
     };
     for preset in presets {
         let locations = (new.iter().find(|r| r.preset == *preset)).map_or(0, |r| r.locations);
-        let samples = live(&romfs, &home, preset, args)?;
+        let samples = live(game, &romfs, &home, preset, args)?;
         new.extend(
             samples
                 .iter()
@@ -263,11 +263,13 @@ fn bench_here(game: &Path, world: &Path, presets: &[String], args: &Bench) -> Re
 /// Link's slot), boots a new file with infinite health, measures, then
 /// quits the game and takes the room down, whatever happened.
 fn live(
+    game: &Path,
     romfs: &ounce_romfs::Romfs,
     home: &Path,
     preset: &str,
     args: &Bench,
 ) -> Result<Vec<bench::Sample>> {
+    let own = |args: &[&str]| own(game, args);
     zootr_services::turn::hold(&zootr_services::turn::session())?;
     if Room::load(home)?.is_some() {
         own(&["ap", "room", "down"])?;
@@ -286,19 +288,24 @@ fn live(
     if let Some(on) = &args.room_on {
         up.extend(["--on", on]);
     }
-    own(&up)?;
     let session = zootr_services::turn::session();
-    let measured = (|| {
+    let measure = || {
         own(&["boot", "--session", &session, "--new"])?;
         own(&["dev", "switches", "health"])?;
         let room = Room::load(home)?.context("the room didn't come up")?;
         let attach = || super::running::attach(true);
         zootr_live::ap::bench_live::live(romfs, &room, attach()?, attach()?, input()?.as_mut())
-    })();
-    let quit = input().and_then(|mut i| i.quit());
+    };
+    // A room that failed to come up may have left its server running.
+    let measured = own(&up).and_then(|()| {
+        let measured = measure();
+        let quit = input().and_then(|mut i| i.quit());
+        let samples = measured?;
+        quit?;
+        Ok(samples)
+    });
     let down = own(&["ap", "room", "down"]);
     let samples = measured?;
-    quit?;
     down?;
     Ok(samples)
 }
@@ -307,9 +314,12 @@ fn input() -> Result<Box<dyn zootr_live::play::Input>> {
     Ok(super::running::target_input()?.1)
 }
 
-/// Runs this same binary with `args`, its output shown only on failure.
-fn own(args: &[&str]) -> Result<()> {
+/// Runs this same binary on the dump `game` with `args`, its output shown
+/// only on failure.
+fn own(game: &Path, args: &[&str]) -> Result<()> {
     let out = std::process::Command::new(std::env::current_exe()?)
+        .arg("--game")
+        .arg(game)
         .args(args)
         .output()?;
     anyhow::ensure!(

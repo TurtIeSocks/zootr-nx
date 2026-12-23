@@ -10,7 +10,6 @@ use specta::Type;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
-use zootr_game::platform;
 use zootr_game::progress::StepEvent;
 use zootr_seed::generate::Report;
 use zootr_services::config::{Config, Draft, Launching, Target};
@@ -204,7 +203,7 @@ pub(crate) async fn run_launch(
 pub(crate) fn run_reveal(id: String) -> Res<()> {
     let config = Config::load().map_err(crate::text)?;
     let dir = (Runs::load().and_then(|runs| runs.save_now(&config, &id))).map_err(crate::text)?;
-    platform::reveal(&dir).map_err(|_| format!("Couldn't show {}", dir.display()))
+    crate::show(&dir)
 }
 
 /// Launches run `id` ([`run_launch`]), its seed reinstalled first if its

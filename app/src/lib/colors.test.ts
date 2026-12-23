@@ -10,6 +10,7 @@ import {
 } from "@/lib/colors";
 import { full } from "@/lib/config";
 import { savedSets } from "@/lib/saved-sets";
+import { useRoute } from "@/stores/route";
 
 const TUNIC: PaletteView = {
   id: "kokiri-tunic",
@@ -64,6 +65,17 @@ test("a preview url carries the sheet, the colors and the view", () => {
   expect(previewUrl({ id: "bow", sheet: 2, picked: null })).toBe(
     "zootr-colors://localhost/bow.png?t=2",
   );
+});
+
+test("a run's preview url names the run, whose mods it's drawn with", () => {
+  useRoute.setState({ run: "0a1b2c3d" });
+  try {
+    expect(previewUrl({ id: "bow", sheet: 2, picked: null })).toBe(
+      "zootr-colors://localhost/bow.png?t=2&r=0a1b2c3d",
+    );
+  } finally {
+    useRoute.setState({ run: null });
+  }
 });
 
 test("color sets save, match and load like plandos, whatever the key order", () => {

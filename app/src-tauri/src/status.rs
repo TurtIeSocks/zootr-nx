@@ -72,6 +72,9 @@ pub(crate) async fn status() -> Res<Status> {
     blocking(|| {
         let config = Config::load()?;
         let held = History::load().and_then(|h| Ok((Runs::load()?, h)));
+        if let Err(e) = &held {
+            log::warn!("What the targets hold couldn't be read: {e:#}");
+        }
         let holds = |t: &Target| match &held {
             Ok((runs, history)) => runs.holding(&config, history, t),
             Err(_) => Holds::Nothing,
