@@ -402,7 +402,7 @@ const HEADER: &str = "\
 #![allow(clippy::approx_constant)]
 
 use super::{Frame, Name};
-use zootr_game::n;
+use crate::n;
 
 /// Each model's hull, by its file's hash, in hash order: what its row was
 /// made from ([`super::Kind`]), where its skeleton binds its root bones
