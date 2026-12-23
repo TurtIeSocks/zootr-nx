@@ -303,13 +303,10 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             out,
             json,
         } => {
-            let spot =
-                |s: &str| zootr_game::warp::point(s).with_context(|| format!("{s}: not x,y,z"));
-            let ends = (spot(&from)?, spot(&to)?);
             let leap = zootr_live::nav::leap::leap(
                 game,
                 &mut input()?,
-                ends,
+                (from, to),
                 run,
                 past,
                 settle,

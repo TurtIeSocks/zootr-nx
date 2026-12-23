@@ -191,10 +191,10 @@ pub(super) enum DevCommand {
     /// beyond `from`. Says whether he made it, where X went in, and the
     /// trace.
     Leap {
-        #[arg(allow_hyphen_values = true)]
-        from: String,
-        #[arg(allow_hyphen_values = true)]
-        to: String,
+        #[arg(allow_hyphen_values = true, value_parser = point)]
+        from: [f32; 3],
+        #[arg(allow_hyphen_values = true, value_parser = point)]
+        to: [f32; 3],
         /// How far behind the near edge the run starts, in m: Link reaches
         /// his full 4.5 m/s after about 3.
         #[arg(long, default_value_t = 3.0)]
@@ -697,6 +697,11 @@ fn held(arg: &str) -> Result<f32> {
 /// A clock hour from Link's facing, 1 to 12.
 fn hour(arg: &str) -> Result<u8> {
     zootr_live::nav::shove::hour(arg.parse()?)
+}
+
+/// `x,y,z` as a spot.
+pub(super) fn point(text: &str) -> Result<[f32; 3], &'static str> {
+    zootr_game::warp::point(text).ok_or("not x,y,z")
 }
 
 #[cfg(test)]

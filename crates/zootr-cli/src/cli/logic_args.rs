@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use clap::Subcommand;
 
+use super::dev_args::point;
 use zootr_game::world::Era;
 use zootr_logic::rules::LOGIC_DIR;
 
@@ -267,12 +268,12 @@ pub(super) enum LogicCommand {
         /// The dungeon, by its id (`deku-tree`).
         dungeon: String,
         /// The spot to explain, as `X,Y,Z`.
-        #[arg(long, value_delimiter = ',', allow_negative_numbers = true)]
-        at: Option<Vec<f32>>,
+        #[arg(long, value_parser = point, allow_hyphen_values = true)]
+        at: Option<[f32; 3]>,
         /// A second spot, as `X,Y,Z`: the fewest joins, as derive joins a
         /// part's faces, from the spot's floor to this one's.
-        #[arg(long, value_delimiter = ',', allow_negative_numbers = true)]
-        to: Option<Vec<f32>>,
+        #[arg(long, value_parser = point, allow_hyphen_values = true)]
+        to: Option<[f32; 3]>,
         /// How far round the spot to look, in m.
         #[arg(long, default_value_t = 3.0)]
         within: f32,
