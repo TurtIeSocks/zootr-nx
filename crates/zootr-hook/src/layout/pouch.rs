@@ -1,7 +1,7 @@
 //! Link's pouch.
 
-use super::At;
 use super::actor::Text;
+use super::{At, Pointers};
 
 super::layout! {
     /// What holds Link's items. In the Hall of Fallen Foes it keeps his own
@@ -10,13 +10,9 @@ super::layout! {
         /// How many the stash holds now.
         STASHED: u32 = 0xb28,
         STASH_ROOM: u32 = 0xb2c,
-        STASH: At<StashRow> = 0xb30,
+        STASH: At<Pointers<StashNode>> = 0xb30,
         /// The first node free to use.
         STASH_FREE: At<StashNode> = 0xb38,
-    }
-
-    StashRow [0x8] {
-        NODE: At<StashNode> = 0x0,
     }
 
     /// An item in the stash: its name and how many.

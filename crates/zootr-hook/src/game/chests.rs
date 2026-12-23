@@ -4,8 +4,9 @@
 use core::ffi::CStr;
 
 use super::{Hash, MAX, at, dev, dream, func, name, shared};
-use crate::layout::At;
-use crate::layout::actor::{Actor, AiActor, Components, DropRead, Holder, Node, Placed};
+use crate::layout::actor::{Actor, AiActor, Buffer, Components, DropRead, Placed, Text};
+use crate::layout::chest::{ContentNode, Holder, HolderName, HolderSlot, Params};
+use crate::layout::{At, Field, Pointers};
 use crate::low::LOW;
 use crate::{CHESTS, Chest, IF, List, Offsets, Table, after_grant, give, pick};
 
@@ -31,15 +32,20 @@ const SLOTS: u32 = 64;
 /// `node` is the create node's run argument.
 pub(super) unsafe fn record(main: usize, table: &Table, node: usize) -> Option<()> {
     // Node inputs carry flags in their low bits.
-    let input = |off| unsafe { at(node, off) }.map(|v| v & !3).filter(|&v| v != 0);
-    let key = unsafe { name(*(input(0x20)? as *const *const u8)) }?;
+    let bound = |input| {
+        unsafe { at(node, input) }
+            .map(|v| v & !3)
+            .filter(|&v| v != 0)
+    };
+    let node = At::<ContentNode>::new(node);
+    let key = unsafe { name(input(bound, ContentNode::SLOT)?.peek(0).chars()) }?;
     if *key != *CONTENT.to_bytes() {
         return None;
     }
-    let file = unsafe { name(*(input(0x38)? as *const *const u8)) }?;
+    let file = unsafe { name(input(bound, ContentNode::ACTOR)?.peek(0).chars()) }?;
     let (line, _, level) = table.find(file)?;
-    let index = unsafe { *(input(0x30)? as *const u32) };
-    let actor = unsafe { At::<Node>::new(node).actor()? };
+    let index = unsafe { *input(bound, ContentNode::INDEX)?.ptr() };
+    let actor = unsafe { node.within(ContentNode::NODE).actor()? };
     let holder = unsafe { holder(actor)? };
     let chest = Chest {
         actor: actor.0,
@@ -56,6 +62,15 @@ pub(super) unsafe fn record(main: usize, table: &Table, node: usize) -> Option<(
         l.inventory_changed();
     });
     Some(())
+}
+
+/// The input `field` of a create node, by what `bound` finds at its place.
+#[inline(always)]
+fn input<T>(
+    bound: impl Fn(usize) -> Option<usize>,
+    field: Field<ContentNode, At<T>>,
+) -> Option<At<T>> {
+    bound(field.at()).map(At::new)
 }
 
 /// The holder of `actor`, an AI's actor object.
@@ -159,17 +174,17 @@ unsafe fn swap(
     name: *const usize,
 ) -> Option<bool> {
     let slot = unsafe { slot(main, o, chest, key)? };
-    let owner = unsafe { at(chest.holder, 0x18)? };
+    let owner = unsafe { At::<Holder>::new(chest.holder).to(Holder::OWNER)? };
     unsafe {
         let delete: Delete = func(main, o.delete);
         let create: Create = func(main, o.create);
-        delete(0, slot);
+        delete(0, slot.0);
         // Create waits for the old actor to die unless the slot's
         // request id is cleared.
-        let id = (slot + 0x38) as *mut i32;
+        let id = slot.within(HolderSlot::REQUEST).ptr();
         let old = *id;
         *id = -1;
-        let made = create(slot, owner, name, 0);
+        let made = create(slot.0, owner.0, name, 0);
         if !made && *id == -1 {
             *id = old;
         }
@@ -181,21 +196,21 @@ unsafe fn swap(
 ///
 /// # Safety
 /// The offsets are this build's, `chest` was made in this map.
-unsafe fn slot(main: usize, o: &Offsets, chest: &Chest, key: u32) -> Option<usize> {
-    let holder = chest.holder;
-    let n = unsafe { *((holder + 0x34) as *const u32) };
+unsafe fn slot(main: usize, o: &Offsets, chest: &Chest, key: u32) -> Option<At<HolderSlot>> {
+    let holder = At::<Holder>::new(chest.holder);
+    let n = unsafe { holder.get(Holder::COUNT) };
     if n > SLOTS {
         return None;
     }
-    let names = unsafe { at(holder, 0x28)? };
+    let names = unsafe { holder.to(Holder::NAMES)? };
     let entry = (0..n as usize)
-        .map(|i| names + i * 32)
-        .find(|&e| unsafe { *(e as *const u32) } == key)?;
-    if chest.index >= unsafe { *((entry + 0x10) as *const u32) } {
+        .map(|i| names.nth(i))
+        .find(|e| unsafe { e.get(HolderName::HASH) } == key)?;
+    if chest.index >= unsafe { entry.get(HolderName::COUNT) } {
         return None;
     }
-    let slot = unsafe { at(at(entry, 0x18)?, chest.index as usize * 8)? };
-    let vtable = unsafe { *(slot as *const usize) };
+    let slot = unsafe { entry.to(HolderName::SLOTS)?.pick(chest.index as usize)? };
+    let vtable = unsafe { slot.get(HolderSlot::VTABLE) };
     (vtable == main + o.slot_vtable as usize).then_some(slot)
 }
 
@@ -216,19 +231,18 @@ pub(super) unsafe fn drop_value(placement: usize) -> Option<*mut u8> {
         placed(placement)?
             .part(Components::PLACED)?
             .to(Placed::PARAMS)?
-            .0
     };
-    let count = unsafe { *(list as *const i32) };
+    let count = unsafe { list.get(Params::COUNT) };
     if !(0..=PARAMS).contains(&count) {
         return None;
     }
-    let (names, values) = unsafe { (at(list, 0x8)?, at(list, 0x18)?) };
+    let (names, values) = unsafe { (list.to(Params::NAMES)?, list.to(Params::VALUES)?) };
     (0..count as usize)
         .find(|&i| {
-            unsafe { name(*((names + i * 8) as *const *const u8)) }.is_some_and(|n| *n == *DROP)
+            unsafe { name(names.nth(i).get(Pointers::FIRST).chars()) }.is_some_and(|n| *n == *DROP)
         })
-        .and_then(|i| unsafe { at(values, i * 8) })
-        .map(|v| v as *mut u8)
+        .and_then(|i| unsafe { values.pick(i) })
+        .map(|v| v.0 as *mut u8)
 }
 
 /// Write what the holder placed as `placement` should give over the fixed
@@ -249,9 +263,10 @@ pub(super) unsafe fn rewrite(main: usize, table: &Table, placement: usize, value
     let Some(give) = give else {
         return;
     };
-    let header = value as usize - 0x10;
-    let (top, cap) = unsafe { (*(header as *const usize), *((header + 0x8) as *const i32)) };
-    if top != value as usize || cap <= give.len() as i32 {
+    let text = At::<Text>::new(value as usize);
+    let buffer = text.outer(Buffer::OWN);
+    let (top, cap) = unsafe { (buffer.get(Buffer::TEXT), buffer.get(Buffer::ROOM)) };
+    if top != text || cap <= give.len() as i32 {
         return;
     }
     // SAFETY: the buffer holds `cap` bytes, more than the name and NUL.

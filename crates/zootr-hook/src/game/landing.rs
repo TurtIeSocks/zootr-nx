@@ -3,14 +3,12 @@
 //! arrival point are read soon after the reserve and before the map load,
 //! so this runs on Link's update, ahead of the rescue's copy.
 
-use core::slice;
-
 use super::dev::{CHILD, get_bool, get_u64, single};
 use super::rescue::{overwrite, text, whole};
 use crate::Offsets;
 use crate::landing::{Field, STARTER, event, key, slot_of};
+use crate::layout::data::String64;
 use crate::rescue::RESERVED;
-use crate::switches::STRING64_SIZE;
 
 /// On Link's update, every seed: one with no marked doors never reserves
 /// a marker. The marker is gone once written over, so it runs once.
@@ -24,12 +22,13 @@ pub(super) unsafe fn redirect(main: usize, o: &Offsets) {
     let Some(boot) = (unsafe { text(gd, RESERVED[2]) }) else {
         return;
     };
-    let Some(slot) = slot_of(unsafe { slice::from_raw_parts(boot, STRING64_SIZE) }) else {
+    let Some(slot) = slot_of(unsafe { &*boot.within(String64::NOW).ptr() }) else {
         return;
     };
     let child = unsafe { get_bool(main, o, gd, CHILD) } != Some(false);
     let at = |field| key(slot, child, field);
-    let has_init = unsafe { text(gd, at(Field::Init)) }.is_some_and(|t| unsafe { *t } != 0);
+    let has_init = unsafe { text(gd, at(Field::Init)) }
+        .is_some_and(|t| unsafe { t.get(String64::FIRST) } != 0);
     let flag = unsafe { get_u64(main, o, gd, at(Field::Flag)) }.unwrap_or(0) as u32;
     let flag_set = match flag {
         0 => None,

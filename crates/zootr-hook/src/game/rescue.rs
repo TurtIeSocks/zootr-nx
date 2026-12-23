@@ -14,25 +14,26 @@
 use core::sync::atomic::AtomicU32;
 use core::sync::atomic::Ordering::Relaxed;
 
-use super::dev::{self, CHILD, LOADING, PLAYING, arrival, get_bool, request_event, single};
+use super::dev::{self, CHILD, LOADING, arrival, get_bool, request_event, single};
 use super::refill::entry;
 use super::rt::memcpy;
+use super::shared;
 use super::start::go;
-use super::{at, shared};
 use crate::layout::At;
 use crate::layout::actor::Actor;
+use crate::layout::data::{INT, Int, STRING64, String64};
+use crate::layout::world::EventManager;
 use crate::rescue::{
-    Act, CHILD as WAS_CHILD, COUNT, Clock, EVENT, FAILED, FRAMES, LAST, PENDING,
-    RESERVED as CHANGE, STARTS, Seen, Stage, TOLD, Target, decide, target,
+    Act, CHILD as WAS_CHILD, COUNT, Clock, EVENT, FAILED, LAST, PENDING, RESERVED as CHANGE,
+    STARTS, Seen, Stage, TOLD, Target, decide, target,
 };
-use crate::switches::{INT, STRING64, STRING64_SIZE};
 use crate::{NAME, Offsets, Outcome, Table};
 
 /// Times a rescue's request may go unanswered before it stops.
 const ATTEMPTS: u16 = 30;
 
-/// A String64's saved copy, past its current text.
-const SAVED: usize = 0x50;
+/// The room a String64 has.
+const ROOM: usize = size_of::<[u8; 64]>();
 
 /// A map is loading: copy its change while it's whole.
 ///
@@ -65,13 +66,14 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: At<Actor>) {
     let state = &shared(main).rescue;
     unsafe {
         keep(gd);
+        let events = At::<EventManager>::new(events);
         let name = arrival(events);
         let seen = Seen {
             reserved: name.is_some_and(|p| *p != 0),
             loading: get_bool(main, o, gd, LOADING) == Some(true),
-            playing: at(events, PLAYING).is_some(),
+            playing: events.to(EventManager::PLAYING).is_some(),
             pending: whole(gd, PENDING[0]),
-            frame: *((events + FRAMES) as *const u32),
+            frame: events.get(EventManager::FRAMES),
         };
         let since = state.since.load(Relaxed);
         let armed = state.armed.load(Relaxed) != 0;
@@ -144,7 +146,7 @@ unsafe fn send(main: usize, table: &Table, gd: usize, actor: At<Actor>, name: Op
         let mut texts = [[0u8; NAME]; 3];
         for (t, &hash) in texts.iter_mut().zip(to) {
             if let Some(from) = unsafe { text(gd, hash) } {
-                unsafe { memcpy(t.as_mut_ptr(), from, STRING64_SIZE.min(NAME - 1)) };
+                unsafe { memcpy(t.as_mut_ptr(), chars(from), ROOM.min(NAME - 1)) };
             }
         }
         // The flow's own map change: a warp song's landing hangs from a
@@ -179,23 +181,28 @@ unsafe fn record(main: usize, o: &Offsets, gd: usize) {
         copy(gd, &PENDING[..2], &FAILED);
         clear(gd, PENDING[0]);
         if let Some(count) = entry(gd, INT, COUNT) {
-            let count = count as *mut i32;
-            let n = (*count).saturating_add(1);
-            (*count, *count.add(1)) = (n, n);
+            let n = count.get(Int::NOW).saturating_add(1);
+            count.set(Int::NOW, n);
+            count.set(Int::SAVED, n);
         }
         let child = get_bool(main, o, gd, CHILD) == Some(true);
         dev::set_bool(main, o, gd, WAS_CHILD, child);
     }
 }
 
+/// The String64 `hash`.
+pub(super) unsafe fn text(gd: usize, hash: u32) -> Option<At<String64>> {
+    unsafe { entry(gd, STRING64, hash) }
+}
+
 /// A String64's current text.
-pub(super) unsafe fn text(gd: usize, hash: u32) -> Option<*const u8> {
-    unsafe { entry(gd, STRING64, hash) }.map(|p| p as *const u8)
+fn chars(text: At<String64>) -> *mut u8 {
+    text.within(String64::FIRST).ptr()
 }
 
 /// Whether a String64 holds a name: its first byte isn't 0.
 pub(super) unsafe fn whole(gd: usize, hash: u32) -> bool {
-    unsafe { text(gd, hash).is_some_and(|t| *t != 0) }
+    unsafe { text(gd, hash).is_some_and(|t| t.get(String64::FIRST) != 0) }
 }
 
 /// Copy each String64 of `from` to the one of `to` at its place, the
@@ -214,12 +221,13 @@ unsafe fn copy_texts(gd: usize, from: &[u32], to: &[u32], saved: bool) {
         let (Some(f), Some(t)) = (unsafe { text(gd, f) }, unsafe { text(gd, t) }) else {
             continue;
         };
-        let t = t as *mut u8;
+        let copy = t.within(String64::SAVED).ptr().cast();
+        let (t, f) = (chars(t), chars(f));
         unsafe {
-            memcpy(t, f, STRING64_SIZE);
-            *t.add(STRING64_SIZE - 1) = 0;
+            memcpy(t, f, ROOM);
+            *t.add(ROOM - 1) = 0;
             if saved {
-                memcpy(t.add(SAVED), t, STRING64_SIZE);
+                memcpy(copy, t, ROOM);
             }
         }
     }
@@ -228,7 +236,9 @@ unsafe fn copy_texts(gd: usize, from: &[u32], to: &[u32], saved: bool) {
 /// Empty a String64, the saved copy too: a 0 first byte reads as empty.
 unsafe fn clear(gd: usize, hash: u32) {
     if let Some(t) = unsafe { text(gd, hash) } {
-        let t = t as *mut u8;
-        unsafe { (*t, *t.add(SAVED)) = (0, 0) };
+        unsafe {
+            t.set(String64::FIRST, 0);
+            t.set(String64::SAVED_FIRST, 0);
+        }
     }
 }

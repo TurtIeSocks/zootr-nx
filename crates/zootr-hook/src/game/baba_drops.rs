@@ -15,7 +15,8 @@ unsafe extern "C" fn skip_baba_drop(
     _result: usize,
     request: At<DropRequest>,
 ) -> bool {
-    use crate::switches::{NUT_BAG_SLOT, STICK_BAG_SLOT, STRING64};
+    use crate::layout::data::{STRING64, String64};
+    use crate::switches::{NUT_BAG_SLOT, STICK_BAG_SLOT};
     use crate::{SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG};
 
     let Some((main, table)) = table() else {
@@ -41,6 +42,6 @@ unsafe extern "C" fn skip_baba_drop(
         table.flags & setting != 0
             && dev::single(main, table.offsets.gamedata)
                 .and_then(|gd| refill::entry(gd, STRING64, slot))
-                .is_some_and(|bag| *(bag as *const u8) == 0)
+                .is_some_and(|bag| bag.get(String64::FIRST) == 0)
     }
 }

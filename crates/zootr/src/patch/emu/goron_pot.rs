@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use zootr_hook::layout::actor::{Actor, AiActor, AiRun, Component, Components, Node};
+use zootr_hook::layout::world::EventManager;
 
 use super::*;
 use crate::gamedata::got_item;
@@ -14,7 +15,7 @@ const PRIZE: u64 = 0xd0dd_d3b5;
 const OWNED: u64 = 123;
 
 // The fake game's structures, each on ground of its own.
-const EVENTS: u64 = SCRATCH + 0x2000;
+const EVENTS: At<EventManager> = At::new(SCRATCH as usize + 0x2000);
 const CELLS: u64 = SCRATCH + 0x3000;
 const GAMEDATA: u64 = SCRATCH + 0x3800;
 const POUCH: u64 = SCRATCH + 0x4000;
@@ -54,9 +55,9 @@ impl Pot {
         m.uc.mem_write(at(b.regions.table), &seed).unwrap();
         let (run, pot) = ((NODE + 0x100).into(), (ACTOR + 0x400).into());
         let (parts, pickup) = ((ACTOR + 0x800).into(), (PICKUP + 0x100).into());
-        for (address, value) in [
+        let words = [
             (at(b.got.events), CELLS),
-            (CELLS, EVENTS),
+            (CELLS, EVENTS.addr()),
             (at(b.got.gamedata), CELLS + 8),
             (CELLS + 8, GAMEDATA),
             (at(b.bss.manager), POUCH),
@@ -66,19 +67,13 @@ impl Pot {
             points(ACTOR.into(), AiActor::ACTOR, pot),
             points(pot, Actor::COMPONENTS, parts),
             points(parts, Components::HOLDER, HOLDER.into()),
-            // The holder's one entry, its slot.
-            (HOLDER + 0x18, HOLDER),
-            (HOLDER + 0x28, HOLDER + 0x100),
-            (HOLDER + 0x34, 1),
-            (HOLDER + 0x100, PRIZE),
-            (HOLDER + 0x110, 1),
-            (HOLDER + 0x118, HOLDER + 0x200),
-            (HOLDER + 0x200, SLOT),
-            (SLOT, at(b.vtables.slot)),
             // A pickup's pouch content to its actor and name.
             points(PICKUP.into(), Component::ACTOR, pickup),
             points(pickup, Actor::NAME, (PICKUP + 0x600).into()),
-        ] {
+        ];
+        let (holder, slots) = ((HOLDER + 0x100).into(), (HOLDER + 0x200).into());
+        let held = one_slot(m.h, (HOLDER.into(), holder), (slots, SLOT.into()), PRIZE);
+        for (address, value) in words.into_iter().chain(held) {
             m.uc.mem_write(address, &u64::to_le_bytes(value)).unwrap();
         }
         Self {
@@ -109,8 +104,9 @@ impl Pot {
     }
 
     fn event(&mut self, plays: bool) {
+        let playing = EVENTS.within(EventManager::PLAYING).addr();
         let plays = u64::from(plays).to_le_bytes();
-        self.m.uc.mem_write(EVENTS + 0x68, &plays).unwrap();
+        self.m.uc.mem_write(playing, &plays).unwrap();
     }
 
     /// Runs `function`, hooked, with `first` in x0 until its own body,

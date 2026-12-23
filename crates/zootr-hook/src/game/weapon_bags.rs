@@ -1,7 +1,8 @@
 //! The first Bow and Slingshot come with the bag that holds their ammo.
 
 use super::{at, dev, full_wallets, hooked, name, refill, shared};
-use crate::switches::{BULLET_BAG_SLOT, HAS_BOW, HAS_SLINGSHOT, QUIVER_SLOT, STRING64};
+use crate::layout::data::{STRING64, String64};
+use crate::switches::{BULLET_BAG_SLOT, HAS_BOW, HAS_SLINGSHOT, QUIVER_SLOT};
 use crate::table::fnv;
 use crate::{List, Table};
 
@@ -89,7 +90,7 @@ unsafe fn ensure(main: usize, table: &Table, pouch: usize, added: Option<u32>) {
         };
         for bag in BAGS {
             let empty = refill::entry(gd, STRING64, bag.slot)
-                .is_some_and(|value| *(value as *const u8) == 0);
+                .is_some_and(|value| value.get(String64::FIRST) == 0);
             // The actual ownership flag covers stand-ins and older saves.
             if empty
                 && (added.is_some_and(|hash| bag.weapon_names.contains(&hash))

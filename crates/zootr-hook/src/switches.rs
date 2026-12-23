@@ -237,30 +237,6 @@ pub fn wallet_cap(name: &[u8]) -> i32 {
     }
 }
 
-/// GameData's tables: one per type, `TABLE` bytes apart from the
-/// manager's `+8`. See `docs/research/live-flags.md`.
-pub const TABLE: usize = 0x60;
-/// A table's entry count, entries, `(hash, index)` map and map size.
-pub const COUNT: usize = 0x08;
-pub const ENTRIES: usize = 0x10;
-pub const MAP: usize = 0x18;
-pub const MAP_SIZE: usize = 0x24;
-/// The Int table: its slot, entry stride, and where an entry keeps its
-/// current value, the saved copy right after.
-pub const INT: (usize, usize, usize) = (2, 0x28, 0x1c);
-/// The UIntArray table, the same way, to its current `(u64 length,
-/// pointer)`, the values 4 bytes each.
-pub const UINT_ARRAY: (usize, usize, usize) = (21, 0x40, 0x20);
-/// The Binary table, the same way, to its current `(capacity, pointer,
-/// size)`, the saved copy's the 0x18 after.
-pub const BINARY: (usize, usize, usize) = (18, 0x48, 0x18);
-/// The UInt64Array table, the same way, the values 8 bytes each.
-pub const UINT64_ARRAY: (usize, usize, usize) = (25, 0x48, 0x28);
-/// The String64 table, the same way, to its current text.
-pub const STRING64: (usize, usize, usize) = (16, 0x108, 0x74);
-/// A String64's size, its NUL included.
-pub const STRING64_SIZE: usize = 64;
-
 /// The index `map` gives `hash`, if it is one of the table's `count`.
 pub fn index(map: &[[u32; 2]], count: u32, hash: u32) -> Option<usize> {
     let &[_, i] = map.iter().find(|[h, _]| *h == hash)?;

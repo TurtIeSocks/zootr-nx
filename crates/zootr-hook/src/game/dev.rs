@@ -5,13 +5,15 @@ use core::sync::atomic::Ordering;
 
 use super::rt::{memcpy, memset};
 use super::{at, func, level_for, name, owned, shared};
-use crate::layout::At;
-use crate::layout::actor::{Actor, Components, Controller, Movement, Player, Resource};
-use crate::rescue::ARRIVAL;
+use crate::layout::actor::{
+    Actor, ActorLink, Buffer, Components, Controller, Movement, Player, Resource, Text,
+};
+use crate::layout::world::{Argument, EventManager, EventRequest, World};
+use crate::layout::{At, InRows, Pointers};
 use crate::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
     ARG_SUMMARY, ARG_TAKE, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome,
-    Spot, clock::WORLD_CLOCK, fnv, play_event, rotation,
+    Spot, fnv, play_event, rotation,
 };
 
 type Malloc = unsafe extern "C" fn(usize) -> usize;
@@ -36,22 +38,11 @@ const ADULT_MAP: u32 = 0xc1b2_9b0a;
 
 /// The event an entrance asks for to change maps.
 pub(super) const EVENT: &[u8] = b"Dm_SY_BancChangeGo\0";
-/// The request block's size, with room to spare after it.
-const BLOCK: usize = 0x1b20 + 0x100;
+/// What the request is given: its size, with room to spare after it.
+const BLOCK: usize = EventRequest::SIZE + 256;
 /// Argument kinds: a string pointer, a bool.
 const TEXT: u32 = 1;
 const BOOL: u32 = 4;
-/// Where the block keeps its event name, its arguments, and the
-/// two actor links.
-const EVENT_NAME: usize = 0x1a90;
-const ARGS: usize = 8;
-const ARG_COUNT: usize = 0x10;
-const ARG_SIZE: usize = 0xc8;
-const ARG_VALUE: usize = 0x98;
-const STARTER: usize = 0x1950;
-const LINKS: [usize; 2] = [0x1968, 0x1950];
-/// The event manager's playing event.
-pub(super) const PLAYING: usize = 0x68;
 
 /// Run the request the app left in the mailbox. Only a dev seed calls
 /// it, and most calls find no request.
@@ -91,13 +82,13 @@ pub unsafe fn serve(main: usize, o: &Offsets, actor: At<Actor>) {
 }
 
 /// The event manager's reserved arrival name, empty once it starts.
-pub(super) unsafe fn arrival(events: usize) -> Option<*mut u8> {
-    unsafe { at(events, ARRIVAL) }.map(|p| p as *mut u8)
+pub(super) unsafe fn arrival(events: At<EventManager>) -> Option<*mut u8> {
+    unsafe { events.to(EventManager::ARRIVAL) }.map(At::ptr)
 }
 
 /// An arrival is reserved and hasn't started: the black after a load.
 unsafe fn arriving(main: usize, o: &Offsets) -> bool {
-    let name = unsafe { single(main, o.events) }.and_then(|e| unsafe { arrival(e) });
+    let name = unsafe { single(main, o.events) }.and_then(|e| unsafe { arrival(At::new(e)) });
     name.is_some_and(|p| unsafe { *p } != 0)
 }
 
@@ -126,7 +117,7 @@ pub(super) unsafe fn player(main: usize, o: &Offsets, actor: At<Actor>) -> Optio
 
 /// `[[main + slot]]`, a singleton's pointer.
 pub(super) unsafe fn single(main: usize, slot: u32) -> Option<usize> {
-    unsafe { at(at(main, slot as usize)?, 0) }
+    unsafe { At::<Pointers<()>>::new(at(main, slot as usize)?).pick(0) }.map(|it| it.0)
 }
 
 pub(super) unsafe fn get_bool(main: usize, o: &Offsets, gd: usize, hash: u32) -> Option<bool> {
@@ -211,32 +202,34 @@ pub(super) fn clock() -> (u64, u64) {
     unsafe { (tick_stub(), tick_frequency_stub()) }
 }
 
-/// Copy `text` to `to`, NUL included, if it fits in `cap`.
-unsafe fn put(to: usize, cap: u32, text: &[u8]) -> bool {
-    let fits = to != 0 && text.len() <= cap as usize;
+/// Copy `text` to `to`, NUL included, if it fits in `room`.
+unsafe fn put(to: At<Text>, room: u32, text: &[u8]) -> bool {
+    let fits = !to.is_null() && text.len() <= room as usize;
     if fits {
-        unsafe { memcpy(to as *mut u8, text.as_ptr(), text.len()) };
+        unsafe { memcpy(to.0 as *mut u8, text.as_ptr(), text.len()) };
     }
     fits
 }
 
 /// Add an argument to the block, as an entrance does.
-unsafe fn add(block: usize, key: &[u8], kind: u32, value: usize) -> bool {
+unsafe fn add(block: At<EventRequest>, key: &[u8], kind: u32, value: usize) -> bool {
     unsafe {
-        let (cap, n) = (*(block as *const u32), *((block + ARG_COUNT) as *const u32));
-        let Some(args) = at(block, ARGS).filter(|_| n < cap) else {
+        let room = block.get(EventRequest::ARGUMENT_ROOM);
+        let n = block.get(EventRequest::ARGUMENT_COUNT);
+        let Some(args) = block.to(EventRequest::ARGUMENTS).filter(|_| n < room) else {
             return false;
         };
-        let e = args + n as usize * ARG_SIZE;
-        if !put(*((e + 8) as *const usize), *((e + 0x10) as *const u32), key) {
+        let arg = args.nth(n as usize);
+        let to = arg.within(Argument::KEY);
+        if !put(to.get(Buffer::TEXT), to.get(Buffer::ROOM) as u32, key) {
             return false;
         }
         match kind {
-            BOOL => *((e + ARG_VALUE) as *mut u8) = value as u8,
-            _ => *((e + ARG_VALUE) as *mut usize) = value,
+            BOOL => arg.set(Argument::BOOL, value as u8),
+            _ => arg.set(Argument::TEXT, value),
         }
-        *(e as *mut u32) = kind;
-        *((block + ARG_COUNT) as *mut u32) = n + 1;
+        arg.set(Argument::KIND, kind);
+        block.set(EventRequest::ARGUMENT_COUNT, n + 1);
         true
     }
 }
@@ -246,8 +239,8 @@ unsafe fn add(block: usize, key: &[u8], kind: u32, value: usize) -> bool {
 /// # Safety
 /// The offsets are this build's.
 pub(super) unsafe fn playing(main: usize, o: &Offsets) -> Option<bool> {
-    let events = unsafe { single(main, o.events) }?;
-    Some(unsafe { at(events, PLAYING) }.is_some())
+    let events = At::<EventManager>::new(unsafe { single(main, o.events) }?);
+    Some(unsafe { events.to(EventManager::PLAYING) }.is_some())
 }
 
 /// One argument of an event request: a name in `texts` (by index)
@@ -260,12 +253,13 @@ pub(super) enum Arg {
 
 /// The event manager, refusing while the game isn't up, an event plays
 /// or a map loads.
-pub(super) unsafe fn idle(main: usize, o: &Offsets) -> Result<usize, Outcome> {
+pub(super) unsafe fn idle(main: usize, o: &Offsets) -> Result<At<EventManager>, Outcome> {
     let (Some(events), Some(gd)) = (unsafe { (single(main, o.events), single(main, o.gamedata)) })
     else {
         return Err(Outcome::NoGame);
     };
-    if unsafe { at(events, PLAYING) }.is_some() {
+    let events = At::<EventManager>::new(events);
+    if unsafe { events.to(EventManager::PLAYING) }.is_some() {
         return Err(Outcome::Event);
     }
     if unsafe { get_bool(main, o, gd, LOADING) } == Some(true) {
@@ -305,15 +299,13 @@ pub(super) unsafe fn request_event(
         memset(block as *mut u8, 0, BLOCK);
         make(block);
         let strings = block + BLOCK;
+        let block = At::<EventRequest>::new(block);
         for (i, text) in texts.iter().enumerate() {
             memcpy((strings + i * NAME) as *mut u8, text.as_ptr(), NAME);
             *((strings + (i + 1) * NAME - 1) as *mut u8) = 0;
         }
-        let mut built = put(
-            *((block + EVENT_NAME) as *const usize),
-            *((block + EVENT_NAME + 8) as *const u32),
-            event,
-        );
+        let to = block.within(EventRequest::EVENT);
+        let mut built = put(to.get(Buffer::TEXT), to.get(Buffer::ROOM) as u32, event);
         for arg in args {
             built = built
                 && match *arg {
@@ -323,12 +315,13 @@ pub(super) unsafe fn request_event(
         }
         let mut answer = 0;
         if built {
-            set_link(block + STARTER, actor.0, 0);
-            answer = request(events, block);
+            set_link(block.within(EventRequest::STARTER).0, actor.0, 0);
+            answer = request(events.0, block.0);
         }
-        for link in LINKS {
-            *((block + link) as *mut usize) = main + o.link_empty as usize;
-            release(block + link);
+        for link in [EventRequest::OTHER.at(), EventRequest::STARTER.at()] {
+            let link = At::<ActorLink>::new(block.0 + link);
+            link.set(ActorLink::VTABLE, main + o.link_empty as usize);
+            release(link.0);
         }
         if !built {
             return Outcome::NotBuilt;
@@ -575,7 +568,8 @@ unsafe fn time(main: usize, o: &Offsets, hour: u32) -> Outcome {
         return Outcome::Unknown;
     }
     let world = unsafe { single(main, o.world) };
-    let Some(world) = world.filter(|&w| unsafe { at(w, WORLD_CLOCK) }.is_some()) else {
+    let Some(world) = world.filter(|&w| unsafe { At::<World>::new(w).to(World::CLOCK) }.is_some())
+    else {
         return Outcome::NoClock;
     };
     unsafe {

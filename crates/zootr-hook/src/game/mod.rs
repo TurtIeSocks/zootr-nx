@@ -4,7 +4,10 @@
 use core::{arch::asm, arch::global_asm, slice};
 
 use crate::layout::actor::{Actor, Component, EquipmentUser, Node};
-use crate::layout::{At, step as at};
+use crate::layout::chest::{PouchContent, WindowNode};
+use crate::layout::data::{GameData, Key};
+use crate::layout::menu::Status;
+use crate::layout::{At, InRows, step as at};
 use crate::{
     CAVE, Credit, Credited, DEV, Found, HEADER, Header, ICE_TRAPS, LIST, List, OFFSETS, Shared,
     TABLE, Table, fnv, keys,
@@ -306,7 +309,7 @@ global_asm!(
     // status, and the answer goes back in w8.
     "gear_hud_entry:",
     "stp x29, x30, [sp, #-0x10]!",
-    "ldrb w0, [x8, #0x5c0]",
+    "ldrb w0, [x8, #{child}]",
     "bl gear_hud",
     "mov w8, w0",
     "ldp x29, x30, [sp], #0x10",
@@ -314,7 +317,7 @@ global_asm!(
     // The same load in the gauntlets' equip.
     "gear_hands_entry:",
     "stp x29, x30, [sp, #-0x10]!",
-    "ldrb w0, [x8, #0x5c0]",
+    "ldrb w0, [x8, #{child}]",
     "bl gear_hands",
     "mov w8, w0",
     "ldp x29, x30, [sp], #0x10",
@@ -478,6 +481,7 @@ global_asm!(
     "function_hook ocarina_input, ocarina_input_resume",
     "resident_made_entry:",
     "function_hook resident_made, resident_made_resume",
+    child = const Status::CHILD.at(),
 );
 
 /// `main`, from where the hook starts.
@@ -734,17 +738,19 @@ unsafe extern "C" fn granted(_: usize, added: *const *const u8, _: usize, count:
 
 /// A pickup window is opening on what Link takes (a pot's drop, a
 /// freestanding item): credit it. The window's node binds the item's
-/// name, its slot at `node + 0x20` tagged in the low 2 bits.
+/// name.
 ///
 /// # Safety
 /// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
 unsafe extern "C" fn picked(node: usize) {
     hooked(|main, table| unsafe {
-        let slot = at(node, PICKED_NAME).map(|s| s & !3);
+        let slot = At::<WindowNode>::new(node)
+            .to(WindowNode::ACTOR)
+            .map(At::unbound);
         if let Some(added) = slot
-            .and_then(|s| at(s, 0))
-            .and_then(|p| name(p as *const u8))
+            .and_then(|s| s.pick(0))
+            .and_then(|text| name(text.chars()))
         {
             if !shared(main).with(|l| l.noticed(fnv(added))) {
                 credit(main, table, added, true);
@@ -752,9 +758,6 @@ unsafe extern "C" fn picked(node: usize) {
         }
     })
 }
-
-/// Where the pickup window's node keeps its bound `ActorName`.
-const PICKED_NAME: usize = 0x20;
 
 /// Set what the table credits `added` with, if anything, unless the other
 /// hook (the add, or with `picked` the pickup window) already credited
@@ -823,10 +826,11 @@ unsafe fn break_together(main: usize, table: &Table) {
 
 /// The GameData manager `gd`'s keys, laid end to end.
 pub(super) unsafe fn key_entries(gd: usize) -> Option<&'static mut [u8]> {
-    let count = unsafe { *((gd + keys::KEYS) as *const u32) } as usize;
-    let at = unsafe { at(gd, keys::KEYS + 8) }?;
+    let gd = At::<GameData>::new(gd);
+    let count = unsafe { gd.get(GameData::KEY_COUNT) } as usize;
+    let keys = unsafe { gd.to(GameData::KEYS) }?;
     // SAFETY: the manager's own sorted list, `count` entries long.
-    Some(unsafe { slice::from_raw_parts_mut(at as *mut u8, count * keys::KEY_STRIDE) })
+    Some(unsafe { slice::from_raw_parts_mut(keys.0 as *mut u8, count * Key::SIZE) })
 }
 
 /// The pickup whose pouch content is `pouched`, and its name.
@@ -835,7 +839,9 @@ pub(super) unsafe fn key_entries(gd: usize) -> Option<&'static mut [u8]> {
 /// `pouched` is a live pickup's pouch content.
 unsafe fn pickup<'a>(pouched: usize) -> Option<(At<Actor>, &'a [u8])> {
     unsafe {
-        let actor = At::<Component>::new(pouched).to(Component::ACTOR)?;
+        let actor = At::<PouchContent>::new(pouched)
+            .within(PouchContent::PART)
+            .to(Component::ACTOR)?;
         Some((actor, name(actor.to(Actor::NAME)?.chars())?))
     }
 }

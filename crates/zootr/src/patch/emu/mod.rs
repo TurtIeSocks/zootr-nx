@@ -8,7 +8,10 @@
 use std::ops::Range;
 
 use unicorn_engine::{Arch, Mode, Prot, RegisterARM64 as R, Unicorn};
-use zootr_hook::layout::{At, Field, actor as layout};
+use zootr_hook::layout::chest::{Holder, HolderName, HolderSlot};
+use zootr_hook::layout::data::{GameData, Kind, Table};
+use zootr_hook::layout::menu::Status;
+use zootr_hook::layout::{At, Field, Pointers, actor as layout};
 
 use super::conversion::pc_main;
 use super::*;
@@ -42,9 +45,58 @@ const INTS: [R; 9] = [
     R::X8,
 ];
 const FLOATS: [R; 8] = [R::D0, R::D1, R::D2, R::D3, R::D4, R::D5, R::D6, R::D7];
+
 /// A pointer in a fake: where it is, and what it leads to.
 const fn points<T, U>(of: At<T>, field: Field<T, At<U>>, to: At<U>) -> (u64, u64) {
     (of.within(field).addr(), to.addr())
+}
+
+/// The words of a fake GameData at `gd`, `cell` holding its address, whose
+/// one filled table is `kind`'s: `count` rows at `rows`, found by `map`.
+fn gamedata<V>(
+    h: &Hook,
+    [cell, gd, map, rows]: [u64; 4],
+    kind: &Kind<V>,
+    count: usize,
+) -> [(u64, u64); 6] {
+    let tables = At::<GameData>::from(gd).within(GameData::TABLES);
+    let table = tables.nth(kind.0.0);
+    [
+        (at(h.build.got.gamedata), cell),
+        (cell, gd),
+        (table.within(Table::COUNT).addr(), count as u64),
+        points(table, Table::ROWS, rows.into()),
+        points(table, Table::MAP, map.into()),
+        (table.within(Table::MAP_SIZE).addr(), count as u64),
+    ]
+}
+
+/// Where the row `i` of a `kind`'s at `rows` keeps its value.
+fn value_at<V>(rows: u64, kind: &Kind<V>, i: usize) -> u64 {
+    let (_, stride, value) = kind.0;
+    rows + (i * stride + value) as u64
+}
+
+/// The words of a fake holder with one slot, whose name hashes to `name`.
+fn one_slot(
+    h: &Hook,
+    (holder, names): (At<Holder>, At<HolderName>),
+    (slots, slot): (At<Pointers<HolderSlot>>, At<HolderSlot>),
+    name: u64,
+) -> [(u64, u64); 8] {
+    [
+        points(holder, Holder::OWNER, holder.addr().into()),
+        points(holder, Holder::NAMES, names),
+        (holder.within(Holder::COUNT).addr(), 1),
+        (names.within(HolderName::HASH).addr(), name),
+        (names.within(HolderName::COUNT).addr(), 1),
+        points(names, HolderName::SLOTS, slots),
+        points(slots, Pointers::FIRST, slot),
+        (
+            slot.within(HolderSlot::VTABLE).addr(),
+            at(h.build.vtables.slot),
+        ),
+    ]
 }
 
 /// What a call must leave as it found: `x18` the platform's, `x19` to
@@ -426,7 +478,7 @@ fn without_a_table_each_body_or_leaf_hook_runs_its_word_and_nothing_else() {
 #[test]
 fn baba_drops_wait_for_only_their_own_shuffled_bag() {
     use crate::known::actor;
-    use zootr_hook::switches::{COUNT, ENTRIES, MAP, MAP_SIZE, STRING64, TABLE};
+    use zootr_hook::layout::data::STRING64;
     use zootr_hook::{SHUFFLED_NUT_BAG as NUTS, SHUFFLED_STICK_BAG as STICKS};
 
     for mut m in machines() {
@@ -436,18 +488,13 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
         let map = SCRATCH + 0x4000;
         let entries = SCRATCH + 0x5000;
         let cell = SCRATCH + 0x6000;
-        let (slot, stride, value) = STRING64;
-        let table = gd + 8 + (slot * TABLE) as u64;
         let selector = m.h.build.entries.select_drops;
         let (entry, on) = m.h.into_hook(selector).unwrap();
         let mut write =
             |address, value: u64| m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
-        write(at(m.h.build.got.gamedata), cell);
-        write(cell, gd);
-        write(table + COUNT as u64, 2);
-        write(table + ENTRIES as u64, entries);
-        write(table + MAP as u64, map);
-        write(table + MAP_SIZE as u64, 2);
+        for (address, value) in gamedata(m.h, [cell, gd, map, entries], &STRING64, 2) {
+            write(address, value);
+        }
         write(map, 0x0da3_a7a7);
         write(map + 8, (1 << 32) | 0x2808_ee1c);
         let (named, text) = points(actor.into(), layout::Actor::NAME, name.into());
@@ -467,14 +514,15 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
                     .unwrap();
                 for owned in [0, NUTS, STICKS, NUTS | STICKS] {
                     for (i, bag) in [NUTS, STICKS].into_iter().enumerate() {
-                        let address = entries + (i * stride + value) as u64;
+                        let address = value_at(entries, &STRING64, i);
                         m.uc.mem_write(address, &[if owned & bag == 0 { 0 } else { b'I' }])
                             .unwrap();
                     }
                     let set = m.set_registers();
                     let request = m.uc.reg_read(R::X2).unwrap();
-                    m.uc.mem_write(request + 0x40, &actor.to_le_bytes())
-                        .unwrap();
+                    let asker = layout::DropRequest::SOURCE;
+                    let (asker, by) = points(request.into(), asker, actor.into());
+                    m.uc.mem_write(asker, &by.to_le_bytes()).unwrap();
                     let skip = flags & setting != 0 && owned & setting == 0;
                     let what = format!(
                         "{} {source}, flags {flags:#x}, bags {owned:#x}",
@@ -494,7 +542,7 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
 #[test]
 fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
     use zootr_hook::Credit;
-    use zootr_hook::switches::{COUNT, ENTRIES, INT, MAP, MAP_SIZE, TABLE};
+    use zootr_hook::layout::data::INT;
 
     const RING: &str = "Item_FakeKeyRing";
     const KEY: &str = "Item_FakeSmallKey";
@@ -507,20 +555,15 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
             SCRATCH + 0x4000,
             SCRATCH + 0x5000,
         );
-        let (slot, _, value) = INT;
-        let table = gd + 8 + (slot * TABLE) as u64;
         // The Forest Temple's key counter, holding 5.
         let counter: u32 = 0x9023_7092;
         let mut write =
             |address, value: u64| m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
-        write(at(b.got.gamedata), cell);
-        write(cell, gd);
-        write(table + COUNT as u64, 1);
-        write(table + ENTRIES as u64, entries);
-        write(table + MAP as u64, map);
-        write(table + MAP_SIZE as u64, 1);
+        for (address, value) in gamedata(m.h, [cell, gd, map, entries], &INT, 1) {
+            write(address, value);
+        }
         write(map, counter.into());
-        write(entries + value as u64, 5);
+        write(value_at(entries, &INT, 0), 5);
         write(got, got + 0x10);
         // A ring sets its dungeon's counter, a single key adds one to it.
         let credits = [
@@ -628,7 +671,8 @@ fn without_a_table_the_boots_icon_reads_the_games_child_byte() {
         for child in [0u8, 1] {
             let set = m.set_registers();
             let status = m.uc.reg_read(R::X8).unwrap();
-            m.uc.mem_write(status + 0x5c0, &[child]).unwrap();
+            let status = At::<Status>::from(status).within(Status::CHILD);
+            m.uc.mem_write(status.addr(), &[child]).unwrap();
             m.run(at(site), at(site + 4), &what);
             assert_eq!(m.uc.reg_read(R::X8).unwrap(), u64::from(child), "{what}");
             assert_eq!(

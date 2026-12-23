@@ -4,7 +4,12 @@ use super::dev::{get_bool, set_bool, single};
 use super::refill::entry;
 use super::start::current_banc;
 use super::{at, func, table};
-use crate::switches::{INT, UINT64_ARRAY};
+use crate::layout::At;
+use crate::layout::data::{Array, INT, Int, UINT64_ARRAY};
+use crate::layout::menu::{
+    Challenges, ItemList, LayoutRoot, Messages, Overlay, Screen, ScreenNames, ScreenNamesTable,
+    Screens, Tab,
+};
 use crate::ui::Buttons;
 use crate::ui::znx::{
     self, CHECK_ITEM, CHECK_NAME, Cell, Checks, Digits, FILL_A_FRAME, FILLS, Flag, HIDE_DONE, Key,
@@ -66,43 +71,18 @@ global_asm!(
     "b minus_header_resume",
     preset = const crate::ZNX_PRESET,
     category = const ZNX_CATEGORY,
-    shown = const SHOWN,
+    shown = const Overlay::SHOWN.at(),
 );
 
-/// The overlay's tab list and its length, the shown category, and
-/// whether Key Items and Threads of Time were seen unopened.
-const TABS: usize = 0x330;
-const TAB_COUNT: usize = 0x328;
-const SHOWN: usize = 0x358;
-const KEY_ITEMS_NEW: usize = 0x35d;
-const LOG_NEW: usize = 0x35e;
-/// A tab's layout root.
-const TAB_ROOT: usize = 0x20;
 /// The − menu's categories: Key Items, Threads of Time, Map.
 const KEY_ITEMS: u32 = 6;
 const LOG: u32 = 1;
 const MAP: u32 = 2;
-/// The pouch kind of the key items, and where an item list keeps its
-/// count and items.
+/// The pouch kind of the key items.
 const KEY_ITEM_KIND: u32 = 4;
-const LIST_COUNT: usize = 0x8;
-const LIST_ITEMS: usize = 0x10;
-/// The challenge log the Threads of Time test reads, in its holder.
-const LOG_OF: usize = 0x4f8;
-/// The message system's lookup, from its holder: `[[holder + 0x38] + 0xc8]`.
-const MESSAGES_AT: [usize; 2] = [0x38, 0xc8];
 
 /// The tab's label in the header's message file, which the seed adds.
 const LABEL: &[u8] = b"Randomizer\0";
-/// The screen manager's names, whose lookup (`(names, hash)`, the vtable
-/// slot) gives a screen's row or -1, and its screens and their count.
-const SCREEN_NAMES: usize = 0x48;
-const SCREEN_FIND: usize = 0x50;
-const SCREENS: usize = 0x10;
-const SCREEN_COUNT: usize = 0x8;
-/// A screen's layout root, and a byte that's nonzero while it's open.
-const SCREEN_ROOT: usize = 0x28;
-const SCREEN_OPEN: usize = 0x1a6;
 
 type TabSet = unsafe extern "C" fn(usize, u32, bool);
 type TabLight = unsafe extern "C" fn(usize, bool, bool);
@@ -116,6 +96,7 @@ type MapOpen = unsafe extern "C" fn() -> bool;
 type Message = unsafe extern "C" fn(usize, *mut Text, *const *const u8, *const *const u8) -> u32;
 type PaneFind = unsafe extern "C" fn(*const u8, usize, *mut usize) -> usize;
 type PaneText = unsafe extern "C" fn(usize, usize, *const Text, u32, usize) -> u32;
+/// `(names, hash)`: the screen's row, or -1.
 type ScreenFind = unsafe extern "C" fn(usize, u32) -> i32;
 
 /// A message the lookup fills: its text, its length, and a word the
@@ -157,7 +138,7 @@ impl Text {
 /// # Safety
 /// Only the − branch's entry calls this, with the overlay.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn minus_tabs(overlay: usize, animate: u32) -> u32 {
+unsafe extern "C" fn minus_tabs(overlay: At<Overlay>, animate: u32) -> u32 {
     let Some((main, table)) = table() else {
         return 0;
     };
@@ -166,20 +147,22 @@ unsafe extern "C" fn minus_tabs(overlay: usize, animate: u32) -> u32 {
     }
     unsafe {
         let o = table.offsets;
-        let word = |off| *((overlay + off) as *const u32);
-        let tabs = *((overlay + TABS) as *const *const usize);
+        let tabs = overlay.get(Overlay::TABS);
         // Past the list, the game takes the first tab, as its own build does.
-        let tab = |i: usize| *tabs.add(if (word(TAB_COUNT) as usize) > i { i } else { 0 });
+        let tab = |i: usize| {
+            let listed = (overlay.get(Overlay::TAB_COUNT) as usize) > i;
+            tabs.peek(if listed { i } else { 0 })
+        };
         let set: TabSet = func(main, o.tab_set);
         let light: TabLight = func(main, o.tab_light);
         let show: TabShow = func(main, o.tab_show);
 
-        let key_items = key_items_held(main, &o) && *((overlay + KEY_ITEMS_NEW) as *const u8) == 0;
+        let key_items = key_items_held(main, &o) && overlay.get(Overlay::KEY_ITEMS_NEW) == 0;
         let log_open: LogOpen = func(main, o.log_open);
         let log = at(main, o.challenges as usize)
-            .and_then(|h| at(h, LOG_OF))
-            .is_some_and(|l| log_open(l))
-            && *((overlay + LOG_NEW) as *const u8) == 0;
+            .and_then(|h| At::<Challenges>::new(h).to(Challenges::LOG))
+            .is_some_and(|l| log_open(l.0))
+            && overlay.get(Overlay::LOG_NEW) == 0;
         let map_open: MapOpen = func(main, o.map_open);
         // Key Items' look for the Randomizer tab, which has no look of its
         // own, then its own label over Key Items'.
@@ -190,9 +173,13 @@ unsafe extern "C" fn minus_tabs(overlay: usize, animate: u32) -> u32 {
             (MAP, MAP, map_open()),
         ];
         for (i, (category, look, open)) in tabs_in_order.into_iter().enumerate() {
-            set(tab(i), look, open);
-            light(tab(i), word(SHOWN) == category, animate & 1 == 1);
-            show(tab(i), 0);
+            set(tab(i).0, look, open);
+            light(
+                tab(i).0,
+                overlay.get(Overlay::SHOWN) == category,
+                animate & 1 == 1,
+            );
+            show(tab(i).0, 0);
         }
         label(main, &o, tab(0));
     }
@@ -213,10 +200,11 @@ unsafe fn key_items_held(main: usize, o: &crate::Offsets) -> bool {
         let entry: ItemEntry = func(main, o.item_entry);
         let key: Chain = func(main, o.entry_key);
         let held: Held = func(main, o.key_held);
-        let list = list(manager, KEY_ITEM_KIND);
-        let count = *((list + LIST_COUNT) as *const i32);
-        let items = *((list + LIST_ITEMS) as *const *const usize);
-        (0..count.max(0) as usize).any(|i| held(key(entry(name(*items.add(i)), 0))))
+        let list = At::<ItemList>::new(list(manager, KEY_ITEM_KIND));
+        let count = list.get(ItemList::COUNT);
+        let items = list.get(ItemList::ITEMS);
+        let item = |i| items.peek(i).0;
+        (0..count.max(0) as usize).any(|i| held(key(entry(name(item(i)), 0))))
     }
 }
 
@@ -224,18 +212,11 @@ unsafe fn key_items_held(main: usize, o: &crate::Offsets) -> bool {
 ///
 /// # Safety
 /// `tab` is a header tab.
-unsafe fn label(main: usize, o: &crate::Offsets, tab: usize) {
+unsafe fn label(main: usize, o: &crate::Offsets, tab: At<Tab>) {
     unsafe {
         let file = (main + o.tab_file as usize) as *const u8;
         let pane = (main + o.tab_pane as usize) as *const u8;
-        put_text(
-            main,
-            o,
-            *((tab + TAB_ROOT) as *const usize),
-            file,
-            pane,
-            LABEL,
-        );
+        put_text(main, o, tab.get(Tab::ROOT), file, pane, LABEL);
     }
 }
 
@@ -250,8 +231,8 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
     unsafe {
         let shared = super::shared(main);
         let root = screen(main, o, ZNX_SCREEN_HASH)
-            .filter(|&s| *((s + SCREEN_OPEN) as *const u8) != 0)
-            .and_then(|s| at(s, SCREEN_ROOT));
+            .filter(|s| s.get(Screen::OPEN) != 0)
+            .and_then(|s| s.to(Screen::ROOT));
         let Some(root) = root else {
             // The app's take is its own to let go.
             let _ = (shared.takes).fetch_update(Relaxed, Relaxed, crate::overlay::page_gone);
@@ -365,7 +346,7 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
 unsafe fn put_fill(
     main: usize,
     o: &crate::Offsets,
-    (root, file): (usize, *const u8),
+    (root, file): (At<LayoutRoot>, *const u8),
     row: usize,
     labels: [Label; 5],
 ) {
@@ -379,8 +360,8 @@ unsafe fn put_fill(
 ///
 /// # Safety
 /// `overlay` is the pause overlay.
-pub(super) unsafe fn shown(overlay: usize) -> bool {
-    unsafe { *((overlay + SHOWN) as *const u32) == ZNX_CATEGORY }
+pub(super) unsafe fn shown(overlay: At<Overlay>) -> bool {
+    unsafe { overlay.get(Overlay::SHOWN) == ZNX_CATEGORY }
 }
 
 /// The order before the player picks one: nearest first.
@@ -395,7 +376,7 @@ const DEFAULT_SORT: Sort = Sort {
 /// `gd` is GameData.
 unsafe fn read_sort(main: usize, o: &crate::Offsets, gd: usize) -> Sort {
     unsafe {
-        let key = entry(gd, INT, znx::SORT_KEY.1).map_or(0, |at| *(at as *const u32));
+        let key = entry(gd, INT, znx::SORT_KEY.1).map_or(0, |at| at.get(Int::NOW) as u32);
         let down = get_bool(main, o, gd, znx::SORT_DOWN.1).unwrap_or(false);
         Sort {
             key: Key::of(key),
@@ -411,7 +392,7 @@ unsafe fn read_sort(main: usize, o: &crate::Offsets, gd: usize) -> Sort {
 unsafe fn write_sort(main: usize, o: &crate::Offsets, gd: usize, sort: Sort) {
     unsafe {
         if let Some(at) = entry(gd, INT, znx::SORT_KEY.1) {
-            *(at as *mut u32) = sort.key as u32;
+            at.set(Int::NOW, sort.key as i32);
         }
         set_bool(main, o, gd, znx::SORT_DOWN.1, sort.down);
     }
@@ -433,9 +414,9 @@ unsafe fn map_hash(gd: usize) -> Option<u32> {
 unsafe fn recent(gd: usize) -> Option<&'static mut [u64]> {
     unsafe {
         let at = entry(gd, UINT64_ARRAY, znx::RECENT_MAPS.1)?;
-        let len = *(at as *const u64) as usize;
-        let values = *((at + 8) as *const *mut u64);
-        (!values.is_null()).then(|| core::slice::from_raw_parts_mut(values, len.min(RECENT)))
+        let len = at.get(Array::LEN);
+        let values = at.get(Array::VALUES);
+        (!values.is_null()).then(|| core::slice::from_raw_parts_mut(values.ptr(), len.min(RECENT)))
     }
 }
 
@@ -465,7 +446,7 @@ pub(super) unsafe fn note_map(main: usize, o: &crate::Offsets) {
 unsafe fn put_marks(
     main: usize,
     o: &crate::Offsets,
-    (root, file): (usize, *const u8),
+    (root, file): (At<LayoutRoot>, *const u8),
     page: &mut Page,
 ) {
     let Some([from, to]) = page.marks.take() else {
@@ -492,7 +473,7 @@ unsafe fn put_marks(
 unsafe fn check_view(
     main: usize,
     o: &crate::Offsets,
-    (root, file): (usize, *const u8),
+    (root, file): (At<LayoutRoot>, *const u8),
     page: &mut Page,
     held: Buttons,
     (areas, flags): (&[u8], &[u8]),
@@ -639,7 +620,7 @@ pub(super) unsafe fn guides(main: usize, o: &crate::Offsets, overlay: usize) {
         // A match, not a table: a table of names would need relocating.
         let n = if page.footer { 2 } else { 3 };
         count(overlay, n);
-        let root = *((overlay + OVERLAY_ROOT) as *const usize);
+        let root = At::<Overlay>::new(overlay).get(Overlay::ROOT);
         let file = ZNX_PAGE_FILE.as_ptr();
         // The pane's path, its guide's number put in for each guide.
         let mut pane = [0u8; 48];
@@ -670,9 +651,6 @@ pub(super) unsafe fn guides(main: usize, o: &crate::Offsets, overlay: usize) {
         }
     }
 }
-
-/// The pause overlay's layout root, which its guide panes are found in.
-const OVERLAY_ROOT: usize = 0x28;
 
 /// Area `area`'s done and total checks.
 fn count((areas, flags): (&[u8], &[u8]), area: usize, game: &mut Game) -> (u16, u16) {
@@ -729,8 +707,8 @@ impl<'a> Game<'a> {
 
 impl Reads for Game<'_> {
     fn int(&mut self, hash: u32) -> u32 {
-        // SAFETY: `gd` is GameData, and an Int's value is its first word.
-        unsafe { entry(self.gd, INT, hash).map_or(0, |at| *(at as *const u32)) }
+        // SAFETY: `gd` is GameData.
+        unsafe { entry(self.gd, INT, hash).map_or(0, |at| at.get(Int::NOW) as u32) }
     }
 
     fn done(&mut self, flag: Flag) -> bool {
@@ -743,18 +721,19 @@ impl Reads for Game<'_> {
 ///
 /// # Safety
 /// `o` is this build's.
-unsafe fn screen(main: usize, o: &crate::Offsets, hash: u32) -> Option<usize> {
+unsafe fn screen(main: usize, o: &crate::Offsets, hash: u32) -> Option<At<Screen>> {
     unsafe {
-        let manager = at(main, o.screens as usize)?;
-        let names = at(manager, SCREEN_NAMES)?;
-        let find: ScreenFind = core::mem::transmute(at(at(names, 0)?, SCREEN_FIND)?);
+        let manager = At::<Screens>::new(at(main, o.screens as usize)?);
+        let names = manager.to(Screens::NAMES)?;
+        let find = names.to(ScreenNames::VTABLE)?.to(ScreenNamesTable::FIND)?;
+        let find: ScreenFind = core::mem::transmute(find.0);
         // An unknown name is -1, which the game's own lookups take as row 0.
-        let row = find(names, hash);
-        let count = *((manager + SCREEN_COUNT) as *const u32);
+        let row = find(names.0, hash);
+        let count = manager.get(Screens::COUNT);
         if row < 0 || row as u32 >= count {
             return None;
         }
-        at(at(manager, SCREENS)?, 8 * row as usize)
+        manager.to(Screens::LIST)?.pick(row as usize)
     }
 }
 
@@ -769,7 +748,7 @@ pub(super) unsafe fn line(
     label: &[u8],
 ) -> Option<Text> {
     unsafe {
-        let [system, lookup] = MESSAGES_AT;
+        let [system, lookup] = Messages::LOOKUP.steps();
         let messages = at(main, o.messages as usize)
             .and_then(|h| at(h, system))
             .and_then(|s| at(s, lookup))?;
@@ -792,7 +771,7 @@ pub(super) unsafe fn line(
 unsafe fn put_text(
     main: usize,
     o: &crate::Offsets,
-    root: usize,
+    root: At<LayoutRoot>,
     file: *const u8,
     pane: *const u8,
     label: &[u8],
@@ -804,7 +783,7 @@ unsafe fn put_text(
         let find: PaneFind = func(main, o.pane_find);
         let set: PaneText = func(main, o.pane_text);
         let mut layout = 0;
-        let key = find(pane, root, &mut layout);
+        let key = find(pane, root.0, &mut layout);
         if key != 0 && layout != 0 {
             set(layout, key, &text, 0, 0);
         }

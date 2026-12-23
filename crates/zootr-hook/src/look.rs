@@ -3,10 +3,6 @@
 //! The game rereads each shell's fields every time the ice shows, so the
 //! hook writes the size fields for Link's age, from the table's [`Look`].
 
-/// Where the effect file's field records sit, from the effect system
-/// `main` points at: the reads after it, then the records' own pointer.
-pub const PATH: [usize; 4] = [0x8, 0x18, 0x0, 0x28];
-
 /// A shell's size, adult first, then child: its record's field mask, and
 /// the size field's value, a bone for the adult and a scale for the
 /// child. Then where a record's size value sits, and how many records

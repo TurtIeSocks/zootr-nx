@@ -10,8 +10,12 @@ use std::time::Duration;
 use anyhow::{Result, bail};
 
 use ounce_formats::KEYED;
-use zootr_hook::keys::{KEY_STRIDE, KEY_VALUE, KEYS, find};
-use zootr_hook::layout::{At, Field, Path, Plain};
+use zootr_hook::keys::find;
+use zootr_hook::layout::data::{
+    self, Array, Binary, Bool, Exp, GameData as Manager, Int, Int64, Key, Kind, Op, String16,
+    String32, String64, String64Item, Table, Vector3, WString16Item,
+};
+use zootr_hook::layout::{At, Field, InRows, Path, Plain};
 
 use crate::gamedata::GameData;
 use crate::known::field;
@@ -23,53 +27,68 @@ use crate::value;
 enum Shape {
     /// This many bytes at an offset.
     Inline(usize, usize),
-    /// A `(u32 capacity, pointer, u64 length)` triple at an offset.
+    /// A [`Binary`] at an offset.
     Blob(usize),
-    /// A `(u64 length, pointer)` pair at an offset, to elements this wide
-    /// whose value starts this far in.
+    /// An [`Array`] at an offset, of elements this wide whose value starts
+    /// this far in.
     List(usize, usize, usize),
 }
 use Shape::*;
 
+/// An array, whatever its elements.
+type Values = Array<()>;
+
 /// A type's manager slot, name, entry stride and current value.
-type Row = (u64, &'static str, usize, Shape);
+type Row = (usize, &'static str, usize, Shape);
 
 /// The types GameData holds. BoolArray and BinaryArray are left out until
 /// their layout is confirmed.
 static TYPES: LazyLock<[Row; 21]> = LazyLock::new(|| {
+    let text = (String64Item::TEXT.at(), WString16Item::TEXT.at());
     [
-        (0, "Bool", 0x18, Inline(0x16, 1)),
-        (2, "Int", 0x28, Inline(0x1c, 4)),
-        (3, field::INT_ARRAY, 0x40, List(0x20, 4, 0)),
-        (4, "Float", 0x28, Inline(0x1c, 4)),
-        (5, field::FLOAT_ARRAY, 0x40, List(0x20, 4, 0)),
-        (6, "Enum", 0x38, Inline(0x1c, 4)),
-        (7, field::ENUM_ARRAY, 0x50, List(0x20, 4, 0)),
-        (10, "Vector3", 0x40, Inline(0x24, 12)),
-        (12, "String16", 0x78, Inline(0x44, 16)),
-        (14, "String32", 0xa8, Inline(0x54, 32)),
-        (16, "String64", 0x108, Inline(0x74, 64)),
-        (17, field::STRING64_ARRAY, 0x90, List(0x70, 0x50, 0xc)),
-        (18, "Binary", 0x48, Blob(0x18)),
-        (20, "UInt", 0x28, Inline(0x1c, 4)),
-        (21, field::U_INT_ARRAY, 0x40, List(0x20, 4, 0)),
-        (22, "Int64", 0x30, Inline(0x20, 8)),
-        (23, field::INT64_ARRAY, 0x48, List(0x28, 8, 0)),
-        (24, field::U_INT64, 0x30, Inline(0x20, 8)),
-        (25, field::U_INT64_ARRAY, 0x48, List(0x28, 8, 0)),
-        (26, field::W_STRING16, 0xa8, Inline(0x54, 32)),
-        (27, field::W_STRING16_ARRAY, 0x70, List(0x50, 0x30, 0xc)),
+        held("Bool", data::BOOL, Bool::NOW),
+        held("Int", data::INT, Int::NOW),
+        list(field::INT_ARRAY, data::INT_ARRAY, 0),
+        held("Float", data::FLOAT, Int::NOW),
+        list(field::FLOAT_ARRAY, data::FLOAT_ARRAY, 0),
+        held("Enum", data::ENUM, Int::NOW),
+        list(field::ENUM_ARRAY, data::ENUM_ARRAY, 0),
+        held("Vector3", data::VECTOR3, Vector3::NOW),
+        held("String16", data::STRING16, String16::NOW),
+        held("String32", data::STRING32, String32::NOW),
+        held("String64", data::STRING64, String64::NOW),
+        list(field::STRING64_ARRAY, data::STRING64_ARRAY, text.0),
+        blob("Binary", data::BINARY),
+        held("UInt", data::UINT, Int::NOW),
+        list(field::U_INT_ARRAY, data::UINT_ARRAY, 0),
+        held("Int64", data::INT64, Int64::NOW),
+        list(field::INT64_ARRAY, data::INT64_ARRAY, 0),
+        held(field::U_INT64, data::UINT64, Int64::NOW),
+        list(field::U_INT64_ARRAY, data::UINT64_ARRAY, 0),
+        held(field::W_STRING16, data::WSTRING16, String32::NOW),
+        list(field::W_STRING16_ARRAY, data::WSTRING16_ARRAY, text.1),
     ]
 });
-/// Where the type tables start in the manager, and each one's size.
-const TABLES: u64 = 8;
-const TABLE: u64 = 0x60;
-/// A table's header, from the table's start: its entry count, the pointer
-/// to its entries, the pointer to its map and the map's capacity.
-const COUNT: usize = 8;
-const ENTRIES: usize = 0x10;
-const MAP: usize = 0x18;
-const MAP_CAP: usize = 0x24;
+
+/// The [`Row`] of a type that keeps its current value in the entry, at `now`.
+fn held<V, N>(name: &'static str, kind: Kind<V>, now: Field<V, N>) -> Row {
+    let (table, stride, value) = kind.0;
+    let shape = Inline(value + now.at(), size_of::<N>());
+    (table, name, stride, shape)
+}
+
+/// The [`Row`] of an array, whose elements keep their value `skip` in.
+fn list<T: InRows>(name: &'static str, kind: Kind<Array<T>>, skip: usize) -> Row {
+    let (table, stride, value) = kind.0;
+    (table, name, stride, List(value, T::SIZE, skip))
+}
+
+/// The [`Row`] of a binary.
+fn blob(name: &'static str, kind: Kind<Binary>) -> Row {
+    let (table, stride, value) = kind.0;
+    (table, name, stride, Blob(value))
+}
+
 /// More bytes than this in one read means the layout is off.
 const MAX: usize = 1 << 24;
 /// How often [`Poll`] is meant to be called.
@@ -214,13 +233,14 @@ fn manager(mem: &impl Memory, global: u64) -> Result<u64> {
 }
 
 /// Where `row`'s table sits in the manager.
-fn table(manager: u64, row: &Row) -> u64 {
-    manager + TABLES + TABLE * row.0
+fn table(manager: u64, row: &Row) -> At<Table> {
+    let tables = At::<Manager>::from(manager).within(Manager::TABLES);
+    tables.nth(row.0)
 }
 
 /// Where `row`'s table keeps the pointer to its entries.
 fn entries_pointer(manager: u64, row: &Row) -> u64 {
-    table(manager, row) + ENTRIES as u64
+    Table::ROWS.span(table(manager, row)).0
 }
 
 /// Every mapped value, in manager order, given the global from [`global`].
@@ -237,17 +257,18 @@ pub fn keys(mem: &impl Memory, global: u64) -> Result<BTreeSet<u64>> {
 /// Where the per-placement flags' entries sit, and all of them
 /// ([`zootr_hook::keys`]).
 fn key_entries(mem: &impl Memory, manager: u64) -> Result<(u64, Vec<u8>)> {
-    let count = mem.u32(manager + KEYS as u64)? as usize;
-    let at = mem.u64(manager + KEYS as u64 + 8)?;
-    Ok((at, mem.read(at, sized(KEYED, count * KEY_STRIDE)?)?))
+    let manager = At::<Manager>::from(manager);
+    let count = mem.get(manager, Manager::KEY_COUNT)? as usize;
+    let at = mem.get(manager, Manager::KEYS)?.addr();
+    Ok((at, mem.read(at, sized(KEYED, count * Key::SIZE)?)?))
 }
 
 fn keys_of(mem: &impl Memory, manager: u64) -> Result<BTreeSet<u64>> {
     let (_, entries) = key_entries(mem, manager)?;
-    let (entries, _) = entries.as_chunks::<KEY_STRIDE>();
+    let (entries, _) = entries.as_chunks::<{ Key::SIZE }>();
     Ok((entries.iter())
-        .filter(|e| e[KEY_VALUE] != 0)
-        .map(|e| quad(e, 0))
+        .filter(|e| Key::VALUE.read(&e[..]) != 0)
+        .map(|e| Key::PLACED.read(e))
         .collect())
 }
 
@@ -256,16 +277,10 @@ fn keys_of(mem: &impl Memory, manager: u64) -> Result<BTreeSet<u64>> {
 pub fn key_value(mem: &impl Memory, global: u64, key: u64) -> Result<Option<(u64, u8)>> {
     let (at, entries) = key_entries(mem, manager(mem, global)?)?;
     Ok(find(&entries, key).map(|i| {
-        let entry = i * KEY_STRIDE;
-        (at + (entry + KEY_VALUE) as u64, entries[entry + KEY_VALUE])
+        let value = i * Key::SIZE + Key::VALUE.at();
+        (at + value as u64, entries[value])
     }))
 }
-
-/// Where the BoolExp table sits in the manager, past the typed ones, and
-/// its record and op sizes (Ghidra, `0x3e29e0` in 1.1.1).
-const EXPS: u64 = 0xc30;
-const EXP_STRIDE: usize = 0x18;
-const OP: usize = 0xc;
 
 /// One op of a BoolExp's program: its kind, operand hash and value.
 pub type ExpOp = (u8, u32, u32);
@@ -273,23 +288,27 @@ pub type ExpOp = (u8, u32, u32);
 /// BoolExp `hash`'s program as the game holds it: its record's address and
 /// each op.
 pub fn exp_ops(mem: &impl Memory, global: u64, hash: u32) -> Result<Option<(u64, Vec<ExpOp>)>> {
-    let head = mem.read(manager(mem, global)? + EXPS, TABLE as usize)?;
-    let (count, cap) = (word(&head, COUNT), word(&head, MAP_CAP) as usize);
-    let map = mem.read(quad(&head, MAP), sized("BoolExp", cap * 8)?)?;
+    let exps = At::<Manager>::from(manager(mem, global)?).within(Manager::EXPS);
+    let head = mem.read(exps.addr(), Table::SIZE)?;
+    let (count, cap) = (
+        Table::COUNT.read(&head),
+        Table::MAP_SIZE.read(&head) as usize,
+    );
+    let map = mem.read(Table::MAP.read(&head).addr(), sized("BoolExp", cap * 8)?)?;
     let i = (map.as_chunks::<8>().0.iter())
         .find(|p| word(&p[..], 0) == hash && word(&p[..], 4) < count)
-        .map(|p| word(&p[..], 4) as u64);
+        .map(|p| word(&p[..], 4) as usize);
     let Some(i) = i else { return Ok(None) };
-    let at = quad(&head, ENTRIES) + i * EXP_STRIDE as u64;
-    let record = mem.read(at, EXP_STRIDE)?;
+    let at = At::<Exp>::from(Table::ROWS.read(&head).addr()).nth(i);
+    let record = mem.read(at.addr(), Exp::SIZE)?;
     let ops = mem.read(
-        quad(&record, 0x10),
-        sized("BoolExp", word(&record, 8) as usize * OP)?,
+        Exp::OPS.read(&record).addr(),
+        sized("BoolExp", Exp::COUNT.read(&record) as usize * Op::SIZE)?,
     )?;
-    let ops = (ops.as_chunks::<OP>().0.iter())
-        .map(|o| (o[8], word(o, 4), word(o, 0)))
+    let ops = (ops.as_chunks::<{ Op::SIZE }>().0.iter())
+        .map(|o| (Op::KIND.read(o), Op::HASH.read(o), Op::VALUE.read(o)))
         .collect();
-    Ok(Some((at, ops)))
+    Ok(Some((at.addr(), ops)))
 }
 
 /// Every value in the type tables, in three requests over a bridge: the
@@ -297,14 +316,16 @@ pub fn exp_ops(mem: &impl Memory, global: u64, hash: u32) -> Result<Option<(u64,
 /// its entry.
 fn values(mem: &impl Memory, manager: u64) -> Result<Vec<Value>> {
     let slots = TYPES.iter().map(|row| row.0).max().unwrap_or(0) + 1;
-    let heads = mem.read(manager + TABLES, (TABLE * slots) as usize)?;
+    let tables = At::<Manager>::from(manager).within(Manager::TABLES);
+    let heads = mem.read(tables.addr(), Table::SIZE * slots)?;
     let mut lists = Vec::new();
     for row in TYPES.iter() {
         let &(_, kind, stride, _) = row;
-        let head = &heads[(TABLE * row.0) as usize..];
-        let (count, cap) = (word(head, COUNT) as usize, word(head, MAP_CAP) as usize);
-        lists.push((quad(head, MAP), sized(kind, cap * 8)?));
-        lists.push((quad(head, ENTRIES), sized(kind, count * stride)?));
+        let head = &heads[Table::SIZE * row.0..];
+        let count = Table::COUNT.read(head) as usize;
+        let cap = Table::MAP_SIZE.read(head) as usize;
+        lists.push((Table::MAP.read(head).addr(), sized(kind, cap * 8)?));
+        lists.push((Table::ROWS.read(head).addr(), sized(kind, count * stride)?));
     }
     let lists = mem.read_many(&lists)?;
     let mut found = Vec::new();
@@ -357,8 +378,20 @@ fn items(mem: &impl Memory, kind: &str, e: &[u8], shape: Shape) -> Result<Vec<Ve
 fn outside(kind: &str, e: &[u8], shape: Shape) -> Result<Option<(u64, usize)>> {
     Ok(match shape {
         Inline(..) => None,
-        Blob(at) => Some((quad(e, at + 8), sized(kind, quad(e, at + 0x10) as usize)?)),
-        List(at, width, _) => Some((quad(e, at + 8), sized(kind, quad(e, at) as usize * width)?)),
+        Blob(at) => {
+            let e = &e[at..];
+            Some((
+                Binary::BYTES.read(e).addr(),
+                sized(kind, Binary::SIZE.read(e))?,
+            ))
+        }
+        List(at, width, _) => {
+            let e = &e[at..];
+            Some((
+                Values::VALUES.read(e).addr(),
+                sized(kind, Values::LEN.read(e) * width)?,
+            ))
+        }
     })
 }
 
@@ -551,24 +584,28 @@ pub(crate) mod tests {
     /// A game whose tables hold these entries. Each map lists its entries
     /// backwards, so a snapshot has to go by the map. Pointers in entries
     /// lead into `heap`.
-    pub(crate) fn game(tables: &[(u64, Vec<Vec<u8>>)], heap: &[(u64, Vec<u8>)]) -> Fake {
+    pub(crate) fn game(tables: &[(usize, Vec<Vec<u8>>)], heap: &[(u64, Vec<u8>)]) -> Fake {
         keyed(tables, heap, &[])
     }
 
+    /// As much of the manager as a fake game holds.
+    pub(crate) const HEAD: usize = Manager::KEYS.end();
+
     /// [`game`], with these per-placement flags and whether each is set.
     pub(crate) fn keyed(
-        tables: &[(u64, Vec<Vec<u8>>)],
+        tables: &[(usize, Vec<Vec<u8>>)],
         heap: &[(u64, Vec<u8>)],
         keys: &[(u64, bool)],
     ) -> Fake {
-        let mut manager = vec![0; KEYS + 0x10];
+        let mut manager = vec![0; HEAD];
         let at = 0x80000u64;
-        put(&mut manager, KEYS, &(keys.len() as u32).to_le_bytes());
-        put(&mut manager, KEYS + 8, &at.to_le_bytes());
+        let count = (keys.len() as u32).to_le_bytes();
+        put(&mut manager, Manager::KEY_COUNT.at(), &count);
+        put(&mut manager, Manager::KEYS.at(), &at.to_le_bytes());
         let entries = (keys.iter()).flat_map(|&(k, on)| {
-            let mut e = [0u8; KEY_STRIDE];
-            put(&mut e, 0, &k.to_le_bytes());
-            e[KEY_VALUE] = on.into();
+            let mut e = [0u8; Key::SIZE];
+            put(&mut e, Key::PLACED.at(), &k.to_le_bytes());
+            e[Key::VALUE.at()] = on.into();
             e
         });
         let mut mem = vec![
@@ -576,12 +613,13 @@ pub(crate) mod tests {
             (0x2000, 0x3000u64.to_le_bytes().into()),
         ];
         for (n, (slot, entries)) in tables.iter().enumerate() {
-            let (table, at) = (8 + 0x60 * *slot as usize, 0x10000 * (n as u64 + 1));
+            let table = &mut manager[Manager::TABLES.nth(*slot, Table::SIZE).at()..];
+            let at = 0x10000 * (n as u64 + 1);
             let count = entries.len() as u32;
-            put(&mut manager, table + 8, &count.to_le_bytes());
-            put(&mut manager, table + 0x10, &at.to_le_bytes());
-            put(&mut manager, table + 0x18, &(at + 0x8000).to_le_bytes());
-            put(&mut manager, table + 0x24, &(count * 2).to_le_bytes());
+            put(table, Table::COUNT.at(), &count.to_le_bytes());
+            put(table, Table::ROWS.at(), &at.to_le_bytes());
+            put(table, Table::MAP.at(), &(at + 0x8000).to_le_bytes());
+            put(table, Table::MAP_SIZE.at(), &(count * 2).to_le_bytes());
             let map: Vec<u8> = (0..count)
                 .rev()
                 .flat_map(|i| [hash(*slot, i), i])
@@ -597,12 +635,12 @@ pub(crate) mod tests {
         Fake::new(mem)
     }
 
-    pub(crate) fn hash(slot: u64, i: u32) -> u32 {
+    pub(crate) fn hash(slot: usize, i: u32) -> u32 {
         0xa000 | (slot as u32) << 4 | i
     }
 
     /// An entry of `slot`'s type with these bytes set.
-    pub(crate) fn entry(slot: u64, fields: &[(usize, &[u8])]) -> Vec<u8> {
+    pub(crate) fn entry(slot: usize, fields: &[(usize, &[u8])]) -> Vec<u8> {
         let (_, _, stride, _) = TYPES.iter().find(|t| t.0 == slot).unwrap();
         let mut e = vec![0; *stride];
         for (at, v) in fields {

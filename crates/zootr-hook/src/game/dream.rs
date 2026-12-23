@@ -9,14 +9,14 @@
 use super::{at, dev, name, shared};
 use crate::dream::{find, swapping};
 use crate::layout::actor::{Actor, AiActor, Placement};
-use crate::layout::pouch::{Pouch, StashNode, StashRow};
-use crate::layout::{At, InRows};
+use crate::layout::pouch::{Pouch, StashNode};
+use crate::layout::{At, Pointers};
 use crate::shared::DreamGet;
 use crate::table::fnv;
 use crate::{Offsets, Table};
 
 /// A stash node's room for its name.
-const ROOM_FOR_NAME: usize = 0x40;
+const ROOM_FOR_NAME: usize = 64;
 /// More nodes than the stash makes room for, so a bad count stops here.
 const MOST: u32 = 1024;
 
@@ -51,7 +51,7 @@ unsafe fn node(pouch: At<Pouch>, item: &[u8]) -> Option<At<StashNode>> {
     let rows = unsafe { pouch.to(Pouch::STASH) }?;
     let mut i = 0;
     while i < n {
-        let node = unsafe { rows.to(StashRow::NODE.nth(i, StashRow::SIZE)) };
+        let node = unsafe { rows.pick(i) };
         if let Some(node) = node
             && unsafe { name(node.within(StashNode::NAME).chars()) } == Some(item)
         {
@@ -98,7 +98,7 @@ unsafe fn bank(pouch: At<Pouch>, item: &[u8], count: i32) -> bool {
         core::ptr::copy_nonoverlapping(item.as_ptr(), to, item.len());
         *to.add(item.len()) = 0;
         free.set(StashNode::HELD, count);
-        rows.nth(n as usize).set(StashRow::NODE, free);
+        rows.nth(n as usize).set(Pointers::FIRST, free);
         pouch.set(Pouch::STASHED, n + 1);
         true
     }
