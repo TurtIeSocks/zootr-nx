@@ -529,11 +529,8 @@ pub(super) unsafe fn controller(
     o: &Offsets,
     actor: At<Actor>,
 ) -> Option<At<Controller>> {
-    let mut controller = unsafe { actor.to(Actor::COMPONENTS) }.map(|parts| parts.0);
-    for off in Components::CONTROLLER.steps() {
-        controller = controller.and_then(|p| unsafe { at(p, off) });
-    }
-    let controller = controller.map(At::<Controller>::new);
+    let parts = unsafe { actor.to(Actor::COMPONENTS) };
+    let controller = parts.and_then(|p| unsafe { p.along(Components::CONTROLLER) });
     let vtable = main + o.controller_vtable as usize;
     controller.filter(|&c| unsafe { c.get(Controller::VTABLE) } == vtable)
 }
