@@ -198,8 +198,8 @@ fn pull(
     out
 }
 
-/// Why there is no route, when it's known: a spot off the mesh. Else the
-/// graph has no way between them. Whether the goal is a ladder or a
+/// Why there is no route, when it's known: a spot off the mesh, or a goal
+/// Link would have to dive to. Else the graph has no way between them. Whether the goal is a ladder or a
 /// climbable wall, which `go` points to `climb` for.
 #[derive(Debug)]
 pub struct NoRoute {
@@ -257,7 +257,7 @@ pub fn plan(graph: &Graph, from: [f32; 3], to: [f32; 3]) -> Result<Route> {
         .locate(to)
         .ok_or(NoRoute::because("no mesh within 1.5 m of the goal"))?;
     let path = search(graph, start.face, goal.face).ok_or(NoRoute {
-        why: None,
+        why: graph.sunk(goal.at).then_some("the goal lies under water"),
         climb: false,
     })?;
     let mut pulled = pull(graph, from, start.at, &path, goal.at);

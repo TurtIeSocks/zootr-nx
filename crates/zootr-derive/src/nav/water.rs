@@ -714,6 +714,22 @@ pub(crate) mod tests {
         assert!(route.waypoints.iter().any(swims), "{route:?}");
     }
 
+    #[test]
+    fn a_goal_with_no_route_under_water_says_so() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let game = std::path::Path::new("../../dump/oot.nup");
+        let map = zootr_game::known::map::WATER_TEMPLE.get();
+        let level = crate::nav::Level::of(&romfs, game, map).unwrap();
+        // The central pillar's chest, 7 m under the surface.
+        let chest = Some(oot_api::Check::WaterTempleB1CentralPillarChest.hash());
+        let chest = level.placed.iter().find(|p| p.hash == chest).unwrap();
+        let entrance = [-4.5, 118.6, 43.6];
+        let none = crate::nav::route::plan(&level.graph(), entrance, chest.pose.at).unwrap_err();
+        assert_eq!(none.to_string(), "no route: the goal lies under water");
+    }
+
     /// The ivy from the Deku Tree's lobby ends in the basement's pool,
     /// where the maintainer swam (2026-11-22): a child climbs down onto
     /// the sheet he swims on, and swims from there to the shore.
