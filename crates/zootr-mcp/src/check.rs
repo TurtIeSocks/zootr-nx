@@ -434,21 +434,20 @@ yes = ["{goal}=0"]
         let dir = scratch::dir("zootr-mcp-check");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("fake-reach.toml"), text).unwrap();
-        let logs = || {
-            let dir = zootr_game::logging::logs().unwrap();
-            let read = std::fs::read_dir(dir).into_iter().flatten().flatten();
-            let mut names: Vec<_> = read.map(|e| e.file_name()).collect();
-            names.sort();
-            names
-        };
-        let before = logs();
         let checked = check(Path::new(DEV_DUMP), &dir, "fake-reach", &Build::default());
-        assert_eq!(
-            logs(),
-            before,
-            "the check's build logged among the real ones"
-        );
         let (checked, placed) = checked.unwrap();
+        // The real logs are every session's: only this build's folder is
+        // looked for in them.
+        let wrote = placed.wrote.as_deref().and_then(Path::parent).unwrap();
+        let wrote = wrote.file_name().unwrap().to_str().unwrap();
+        let logs = std::fs::read_dir(zootr_game::logging::logs().unwrap());
+        for log in logs.into_iter().flatten().flatten() {
+            let text = std::fs::read(log.path()).unwrap_or_default();
+            assert!(
+                !String::from_utf8_lossy(&text).contains(wrote),
+                "the check's build logged among the real ones"
+            );
+        }
         let said = checked.to_string();
         assert!(
             said.contains("question 1 (5 min): Does the fake hookshot reach?"),
