@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlMap, Fields};
 use ounce_romfs::ActorPack;
 
@@ -159,8 +159,12 @@ pub fn table(pack: &ActorPack, actor: &str) -> Result<Option<Table>> {
     let ext_field = |k: &str| ext.and_then(|e| e.as_map().ok()).and_then(|m| m.get(k));
     let rates = match ext_field("DamageRates") {
         Some(Byml::HashMap(h)) => (h.iter())
-            .map(|(k, v)| (*k, v.as_float().unwrap_or(f32::NAN)))
-            .collect(),
+            .map(|(k, v)| {
+                let rate = v.as_float();
+                let rate = rate.with_context(|| format!("{file}: the rate of {k:#010x}"))?;
+                Ok((*k, rate))
+            })
+            .collect::<Result<_>>()?,
         _ => HashMap::new(),
     };
     let wave = ext_field("HammerShockwaveDamageParameters").and_then(|w| w.as_map().ok());
@@ -282,6 +286,15 @@ mod tests {
         assert_eq!((ex.rule, ex.add, ex.rate), (7, 0, 1.0));
         assert_eq!(ex.conditions[0].types, [bomb]);
         assert_eq!((t.burns, t.lift), (false, None));
+    }
+
+    #[test]
+    fn a_rate_that_isnt_a_float_is_an_error() {
+        let rates = Byml::HashMap([(1, Byml::Bool(true))].into_iter().collect());
+        let external = fields([("DamageRates", rates)]);
+        let file = fields([("ExternalDamageParameters", external)]);
+        let pack = pack("FakeRock", [("DamageParameters/FakeRock.bgyml", file)]);
+        assert!(table(&pack, "FakeRock").is_err());
     }
 
     #[test]

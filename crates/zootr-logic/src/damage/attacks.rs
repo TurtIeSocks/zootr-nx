@@ -57,6 +57,9 @@ pub enum Impact {
     Weak,
 }
 
+/// Every `LiftGrade` there is.
+const GRADES: [&str; 4] = ["None", "Low", "Middle", "High"];
+
 /// What Link lifts, by the `LiftGrade` it asks.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -111,7 +114,11 @@ impl Attacks {
             let at = || format!("{} {}", a.item, a.kind);
             a.from().with_context(at)?;
             a.gear().with_context(at)?;
+            attack_hash(&a.attack).with_context(at)?;
             ensure!(a.reach >= 0.0, "{}: a reach is never negative", at());
+        }
+        for l in &attacks.lift {
+            ensure!(GRADES.contains(&&*l.grade), "no lift grade {}", l.grade);
         }
         Ok(attacks)
     }
@@ -132,16 +139,16 @@ pub fn attacks() -> &'static Attacks {
 }
 
 /// `attack`'s hash: `#` and hex, or a name hashed.
-pub fn attack_hash(attack: &str) -> u32 {
+pub fn attack_hash(attack: &str) -> Result<u32> {
     match attack.strip_prefix('#') {
-        Some(hex) => u32::from_str_radix(hex, 16).unwrap_or(0),
-        None => murmur3(attack),
+        Some(hex) => u32::from_str_radix(hex, 16).with_context(|| format!("{attack} isn't hex")),
+        None => Ok(murmur3(attack)),
     }
 }
 
 /// `a`'s hit as `pack` (named `name`) lists it, `None` if it doesn't.
 pub fn hit(romfs: &Romfs, a: &Attack, pack: &ActorPack, name: &str) -> Result<Option<Hit>> {
-    let Some((e, base)) = entry(pack, name, attack_hash(&a.attack))? else {
+    let Some((e, base)) = entry(pack, name, attack_hash(&a.attack)?)? else {
         return Ok(None);
     };
     let (power, sub) = match a.gear()? {
@@ -213,6 +220,13 @@ pub fn land<'a>(romfs: &Romfs, attacks: &'a [Attack]) -> Result<Vec<Landed<'a>>>
                 hits.extend(hit(romfs, a, &pack, &p)?.map(|h| (None, h)));
             }
         }
+        ensure!(
+            !hits.is_empty(),
+            "{} {}: {} isn't in its attack file",
+            a.item,
+            a.kind,
+            a.attack
+        );
         out.push(Landed { attack: a, hits });
     }
     Ok(out)
@@ -260,8 +274,9 @@ mod tests {
 
     #[test]
     fn attacks_read_as_hash_or_name() {
-        assert_eq!(attack_hash("#ed4cceee"), 0xed4c_ceee);
-        assert_eq!(attack_hash("Bomb"), 3_237_216_321);
+        assert_eq!(attack_hash("#ed4cceee").unwrap(), 0xed4c_ceee);
+        assert_eq!(attack_hash("Bomb").unwrap(), 3_237_216_321);
+        assert!(attack_hash("#zz").is_err());
     }
 
     #[test]
@@ -290,6 +305,19 @@ mod tests {
         assert!(
             Attacks::parse(&row("FakeHill")).is_err(),
             "a pack is link or a hash"
+        );
+        let mistyped = row("link").replace("\"c\"", "\"#zz\"");
+        assert!(
+            Attacks::parse(&mistyped).is_err(),
+            "an attack's hash is hex"
+        );
+        let lift = |grade: &str| {
+            format!("attack = []\n[[lift]]\ngrade = \"{grade}\"\nword = \"a\"\nreach = 1.0\n")
+        };
+        assert!(Attacks::parse(&lift("Low")).is_ok());
+        assert!(
+            Attacks::parse(&lift("Lwo")).is_err(),
+            "a grade is the game's"
         );
     }
 

@@ -3,7 +3,7 @@
 //! "How damage resolves"). `probe hurts` prints it, and derive reads what
 //! breaks a kind from it.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::murmur3;
 use ounce_romfs::{ActorPack, Romfs};
 pub use zootr_raw::damage::{Condition, Exception, Hit, Table, file, hash, hashes};
@@ -150,12 +150,25 @@ fn matches(c: &Condition, hit: &Hit) -> bool {
         && any(&c.affiliations, murmur3(PLAYER))
 }
 
+fn known(ex: &Exception) -> Result<()> {
+    ensure!(
+        rule(ex.rule).is_some(),
+        "no damage rule is {:#010x}",
+        ex.rule
+    );
+    Ok(())
+}
+
 /// `actor`'s damage table, `None` without one. It burns to death unless
-/// play says it doesn't ([`UNBURNT`]).
+/// play says it doesn't ([`UNBURNT`]). An exception whose rule isn't one of
+/// ours is an error: it may well be what stops the hit.
 pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
     let pack = ActorPack::load(romfs, actor).with_context(|| actor.to_owned())?;
     let unburnt = UNBURNT.iter().any(|u| **u == *actor);
     let table = zootr_raw::damage::table(&pack, actor)?;
+    for ex in table.iter().flat_map(|t| &t.exceptions) {
+        known(ex).with_context(|| actor.to_owned())?;
+    }
     Ok(table.map(|t| Table {
         burns: t.burns && !unburnt,
         ..t
@@ -208,6 +221,14 @@ mod tests {
         assert_eq!(named(3_010_012_571), "Hookshot");
         assert_eq!(named(3_346_875_365), "Light");
         assert_eq!(named(7), "#00000007");
+    }
+
+    #[test]
+    fn an_exception_with_a_rule_that_isnt_ours_is_an_error() {
+        let mut t = grass();
+        assert!(t.exceptions.iter().all(|ex| known(ex).is_ok()));
+        t.exceptions[0].rule = 0;
+        assert!(known(&t.exceptions[0]).is_err());
     }
 
     #[test]
