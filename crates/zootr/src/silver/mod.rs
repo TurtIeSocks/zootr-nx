@@ -175,7 +175,7 @@ mod tests {
         settings.set(Setting::Pots, true);
         let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = crate::start_edits::new_game(&settings).unwrap();
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let basement = by_slug("bottom-of-the-well-basement").unwrap().1;
         let stairs = [
             Check::BotWB1LeftSidePot1,

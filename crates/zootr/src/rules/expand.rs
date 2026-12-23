@@ -378,7 +378,7 @@ mod tests {
 
     /// The six medallions, `drop` of them left out.
     fn medallions(drop: usize) -> Have {
-        let all = crate::bridge::MEDALLIONS.map(|m| m.get());
+        let all = crate::rules::MEDALLIONS.map(|m| m.get());
         have(&all[drop..])
     }
 
@@ -476,7 +476,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let chus: &[&str] = &[item::BOMBCHU_BUNDLE_SMALL];
-        let bag = &[chus[0], crate::bombchu_bags::SMALL.get()];
+        let bag = &[chus[0], crate::known::ours::name::BOMBCHU_BAG_SMALL.get()];
         let bombs = &[chus[0], item::BOMB_BAG_SMALL.get()];
         let chus_in = |mode: Bombchus| {
             book.resolve(Ability::Bombchus, &ctx(true, &[mode.at()]))

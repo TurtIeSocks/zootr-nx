@@ -85,7 +85,7 @@ pub(crate) struct Summed {
 /// the seed dealt, or with no seed what each check it deals holds in the
 /// vanilla game.
 pub(crate) fn summed(romfs: &Romfs, book: &Book, seed: &Seed) -> anyhow::Result<Summed> {
-    let dealt = zootr::roster::dealt(romfs, &seed.new_game)?;
+    let dealt = zootr::holders::roster::dealt(romfs, &seed.new_game)?;
     let world = World::build(romfs, book, &seed.new_game.ctx(), &dealt)?;
     let held: HashMap<u64, &str> = match seed.label {
         Some(_) => (seed.placed.iter())
@@ -178,9 +178,11 @@ mod tests {
 
     fn every_shuffle(label: Option<SeedLabel>, romfs: &Romfs) -> Seed {
         let new_game = zootr::start_edits::new_game(&zootr::ledger::every_shuffle()).unwrap();
-        let placed = (zootr::roster::dealt(romfs, &new_game).unwrap().iter())
-            .map(|c| (c.hash, zootr::keys::held(c).to_owned()))
-            .collect();
+        let placed = (zootr::holders::roster::dealt(romfs, &new_game)
+            .unwrap()
+            .iter())
+        .map(|c| (c.hash, zootr::keys::held(c).to_owned()))
+        .collect();
         Seed {
             label,
             new_game: new_game.into(),

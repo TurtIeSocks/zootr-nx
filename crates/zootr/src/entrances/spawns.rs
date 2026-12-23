@@ -443,7 +443,7 @@ mod tests {
                 give: give.iter().map(|n| n.get().to_owned()).collect(),
                 ..NewGame::from_settings(&settings).unwrap()
             };
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let mut data = crate::logic::Data::read(&romfs, &checks).unwrap();
             let reaches = pool
                 .reaches(&mut data, &book, &checks, &new_game, &doors)
@@ -509,7 +509,7 @@ mod tests {
                 give: give.iter().map(|n| n.get().to_owned()).collect(),
                 ..NewGame::from_settings(&settings).unwrap()
             };
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let mut data = crate::logic::Data::read(&romfs, &checks).unwrap();
             let reaches = pool
                 .reaches(&mut data, &book, &checks, &new_game, &doors)

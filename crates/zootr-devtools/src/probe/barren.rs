@@ -21,7 +21,7 @@ pub(super) fn barren(
     coverage(romfs)?;
     base.lay(Settings::spelled(settings.iter().cloned()));
     let new_game = crate::start_edits::new_game(&base)?;
-    let checks = crate::roster::dealt(romfs, &new_game)?;
+    let checks = crate::holders::roster::dealt(romfs, &new_game)?;
     let names = crate::seed_names::SeedNames::load(romfs, checks.iter().map(|c| c.item.as_str()))?;
     for seed in 1..=seeds {
         let dir = std::env::temp_dir().join(format!("zootr-probe-barren-{}", std::process::id()));

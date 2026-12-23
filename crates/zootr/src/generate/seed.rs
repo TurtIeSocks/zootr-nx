@@ -51,7 +51,7 @@ pub(super) fn shuffle_from(
     let book = Book::load()?;
     run.step(Step::Checks)?;
     // The checks dealt read no door, so they're dealt before the roll.
-    let checks = crate::roster::dealt(romfs, new_game)?;
+    let checks = crate::holders::roster::dealt(romfs, new_game)?;
     let mut dealt = deal(romfs, &checks, seed, fixed, new_game, frozen, &book, run)?;
     let Spotted {
         new_game,
@@ -699,7 +699,7 @@ pub fn known_game(
 /// [`known_game`]'s it's the Checks tab's logic: each door the player
 /// doesn't know leads nowhere.
 pub(crate) fn world_of(romfs: &Romfs, new_game: &Rolled) -> Result<(World, crate::rules::Words)> {
-    let checks = crate::roster::dealt(romfs, new_game)?;
+    let checks = crate::holders::roster::dealt(romfs, new_game)?;
     let (book, ctx) = (Book::load()?, new_game.ctx());
     let world = World::build(romfs, &book, &ctx, &checks)?;
     Ok((world, crate::rules::Words::new(romfs, book, ctx)?))

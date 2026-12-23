@@ -187,7 +187,7 @@ mod tests {
                 on: Words::of([Setting::ShuffleGrottoEntrances, Setting::Hives]),
                 ..Default::default()
             };
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let doors = crate::entrances::Entrances::led(&table, led);
             let ctx = crate::rules::Ctx::new(&new_game, &doors);
             let world = crate::logic::World::build(&romfs, &book, &ctx, &checks).unwrap();

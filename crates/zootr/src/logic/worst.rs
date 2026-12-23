@@ -414,7 +414,7 @@ mod tests {
             .unwrap();
         let rule = shadow.keys.iter().find(|r| r.part == "8").unwrap();
         let ctx = |on: bool| {
-            let mut settings = crate::bare::settings();
+            let mut settings = crate::settings::favorites::randomizer();
             settings.extend([(OPEN, on.into())]);
             Ctx::unrolled(&NewGame::from_settings(&settings).unwrap())
         };
@@ -451,7 +451,7 @@ mod tests {
             on: crate::settings::Words::of([crate::settings::DoorOfTime::Open]),
             ..Default::default()
         };
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let ring = crate::keys::ring(Dungeon::TrainingGround);

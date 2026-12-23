@@ -45,7 +45,7 @@ fn pool<'a>(new_game: &NewGame, checks: &'a [checks::ItemCheck]) -> impl Iterato
 
 /// Every check and pickup the game holds.
 pub fn every_check(romfs: &Romfs) -> Result<Vec<checks::ItemCheck>> {
-    let mut out = crate::roster::all(romfs)?;
+    let mut out = crate::holders::roster::all(romfs)?;
     out.extend(crate::pickups::every(romfs)?);
     Ok(out)
 }

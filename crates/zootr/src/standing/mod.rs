@@ -128,7 +128,7 @@ impl Standing {
         spots: &[Spot],
         gd: &GameData,
     ) -> Result<Self> {
-        let checks = crate::roster::dealt(romfs, new_game)?;
+        let checks = crate::holders::roster::dealt(romfs, new_game)?;
         let ctx = crate::rules::Ctx::unrolled(new_game);
         let world = World::build(romfs, book, &ctx, &checks)?;
         let words = Words::new(romfs, crate::rules::Book::load()?, ctx)?;

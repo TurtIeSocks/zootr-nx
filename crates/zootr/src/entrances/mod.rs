@@ -47,7 +47,7 @@ const DOOR_ACTOR: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 /// The fields that say where a door leads. A moved door takes all of them
 /// from the door it stands in for, and drops any that one lacks. The init
 /// event is the destination's first-arrival scene, so it moves too.
-const BLOCK: [&Name; 7] = [
+pub const BLOCK: [&Name; 7] = [
     field::NEXT_BANC_PARAM_NAME_CHILD,
     field::NEXT_BANC_PARAM_NAME_ADULT,
     field::NEXT_START_POS_NAME,
@@ -171,43 +171,16 @@ pub fn rewrite(file: &str, root: &mut Byml, entrances: &Entrances, table: &Table
 }
 
 #[cfg(test)]
-mod tests {
-    use ounce_romfs::Romfs;
+pub(crate) mod fixture;
 
+#[cfg(test)]
+mod tests {
+    use super::fixture::{doors_in, files};
     use super::roll::tests::{beside, overworld};
     use super::*;
     use crate::checks::{actors, load_banc};
     use crate::known::map;
     use crate::rng::Rng;
-    use crate::settings::Setting;
-
-    /// Each Banc file of `node`'s maps.
-    fn files(romfs: &Romfs, node: &str) -> Vec<String> {
-        (checks::banc_files(romfs).unwrap().into_iter())
-            .filter(|f| node_of(f).0 == node)
-            .collect()
-    }
-
-    /// The doors in `node`'s maps after `entrances` rewrites them: each
-    /// one's [`BLOCK`] fields, `-` for one it lacks.
-    fn doors_in(
-        romfs: &Romfs,
-        node: &str,
-        entrances: &Entrances,
-        table: &Table,
-    ) -> Vec<[String; BLOCK.len()]> {
-        let mut out = Vec::new();
-        for file in files(romfs, node) {
-            let mut doc = load_banc(romfs, &file).unwrap();
-            rewrite(&file, &mut doc.root, entrances, table).unwrap();
-            for d in actors(&doc.root).unwrap().iter().filter_map(door_of_actor) {
-                out.push(std::array::from_fn(|i| {
-                    str_field(d, BLOCK[i]).unwrap_or("-").to_owned()
-                }));
-            }
-        }
-        out
-    }
 
     #[test]
     fn a_door_into_gerudo_fortress_lands_child_in_the_valley() {
@@ -242,74 +215,6 @@ mod tests {
             "{adult:?}"
         );
         assert!(!child.contains(&field::GERUDO_FORTRESS_FROM_GERUDO_VALLEY.to_string()));
-    }
-
-    /// The Saria skip's first arrival rides the field's bridge landing: a
-    /// door led there boots it the first time, and the forest's own door
-    /// keeps it when it leads home.
-    #[test]
-    fn a_door_into_the_fields_bridge_landing_boots_its_first_arrival() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut table = Table::read(&romfs).unwrap();
-        let skips = crate::settings::Skips {
-            saria: true,
-            ..Default::default()
-        };
-        crate::cutscenes::doors(&skips, &mut table).unwrap();
-        let bridge = (table.exits().iter())
-            .find(|e| e.name == field::LOST_WOOD_BRIDGE_FRONT_OF_HYRULE_FIELD.get())
-            .unwrap();
-        let way = (table.exits().iter())
-            .find(|e| e.id.starts_with("kakariko-village>hyrule-field"))
-            .unwrap();
-        let led = Entrances::led(&table, &[(way.id.as_str(), bridge.id.as_str())]);
-        let first = |d: &[String; BLOCK.len()]| [d[5].clone(), d[6].clone()];
-        let arrival = crate::known::scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD.to_string();
-        let want = [arrival.clone(), crate::flags::played_flag(&arrival)];
-        for node in [map::KAKARIKO_VILLAGE_CHILD, map::KOKIRI_FOREST_CHILD] {
-            let doors = doors_in(&romfs, node, &led, &table);
-            assert!(doors.iter().any(|d| first(d) == want), "{node}: {doors:?}");
-        }
-        let plain = Table::read(&romfs).unwrap();
-        let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);
-        assert!(!doors.iter().any(|d| first(d) == want), "{doors:?}");
-    }
-
-    /// The Jabu-Jabu open preset's first arrival rides the door into his
-    /// belly: a door led there boots it the first time, and his mouth
-    /// keeps it when it leads home.
-    #[test]
-    fn a_door_into_jabus_belly_boots_the_open_presets_first_arrival() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut table = Table::read(&romfs).unwrap();
-        let on = [Setting::JabuOpen.word().to_string()].into();
-        crate::presets::doors(&on, &mut table).unwrap();
-        let mouth = (table.exits().iter())
-            .find(|e| e.name == field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get())
-            .unwrap();
-        let way = (table.exits().iter())
-            .find(|e| e.id.starts_with("kakariko-village>hyrule-field"))
-            .unwrap();
-        let led = Entrances::led(&table, &[(way.id.as_str(), mouth.id.as_str())]);
-        let first = |d: &[String; BLOCK.len()]| [d[5].clone(), d[6].clone()];
-        let arrival = crate::known::flow::GET_STONE_OF_WATER_ARRIVE_JABU_JABU_BELLY.to_string();
-        let want = [arrival.clone(), crate::flags::played_flag(&arrival)];
-        for node in [map::KAKARIKO_VILLAGE_CHILD, map::ZORA_FOUNTAIN_CHILD] {
-            let doors = doors_in(&romfs, node, &led, &table);
-            assert!(doors.iter().any(|d| first(d) == want), "{node}: {doors:?}");
-        }
-        // Without the preset no door boots it, nor with Ruto met already.
-        let met = [Setting::JabuOpen, Setting::RutoInJabu];
-        for on in [vec![], met.map(|s| s.to_string()).to_vec()] {
-            let mut plain = Table::read(&romfs).unwrap();
-            crate::presets::doors(&on.iter().cloned().collect(), &mut plain).unwrap();
-            let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);
-            assert!(!doors.iter().any(|d| first(d) == want), "{on:?}: {doors:?}");
-        }
     }
 
     #[test]

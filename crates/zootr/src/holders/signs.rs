@@ -1,0 +1,235 @@
+//! The signs Link can read, each placement one check, and the
+//! `EventSetting` row each reads by: the one its placement names, or its
+//! pack's. Goron City's cut-the-right-signs puzzle isn't among them. What a
+//! dealt sign's read runs instead is `signs`'.
+
+use anyhow::{Context, Result};
+use ounce_formats::{Byml, Fields};
+use ounce_romfs::{ActorPack, Romfs};
+
+use crate::checks::{
+    self, DYNAMIC, Filler, GYAML, ItemCheck, actors, area_of, bancs, hash_of, is_child, room_of,
+    str_field,
+};
+use crate::known::{Name, actor, field, flow};
+use crate::per_dump::PerDump;
+
+/// Every sign actor Link can read.
+pub const SIGNS: [&Name; 21] = [
+    actor::LAND_HRL_CITY_SHOP_SIGN_A_01,
+    actor::LAND_KAKARIKO_SHOP_SIGN_A_02,
+    actor::LAND_LON_LON_DOOR_SIGN_A_01,
+    actor::OBJ_DEATH_MT_CRATER_SIGNBOARD_A_01,
+    actor::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A_01,
+    actor::OBJ_GUIDE_POST_A_01,
+    actor::OBJ_GUIDE_POST_A_02,
+    actor::OBJ_HRL_CITY_SIGN_BOARD_A_01,
+    actor::OBJ_HRL_FIELD_STONE_SIGN_BOARD_A_01,
+    actor::OBJ_HRL_FIELD_STONE_SIGN_BOARD_A_02,
+    actor::OBJ_KOKIRI_SIGNBOARD_A_01,
+    actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_02,
+    actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_03,
+    actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_04,
+    actor::OBJ_LAKE_HRL_SIGN_BOARD_A_01,
+    actor::OBJ_SHOP_SIGN_BOARD_A_01,
+    actor::OBJ_SHOP_SIGN_BOARD_A_02,
+    actor::OBJ_SIGN_BOARD_A_01,
+    actor::OBJ_ZORA_GUIDE_POST_A_01,
+    actor::OBJ_ZORA_GUIDE_POST_A_02,
+    actor::OBJ_ZORA_SIGN_BOARD_A_01,
+];
+
+/// What a sign brings to the pool.
+pub const VANILLA: &Name = actor::OBJ_RUPEE_GREEN;
+/// The row Goron City's puzzle signs read by, which stay as they are.
+pub const PUZZLE: &Name = flow::SIGNBOARD_CHECK_GORON_CITY_SECRET_HOLE_00;
+/// A placement's own row, and the switch saying it's used.
+pub const OWN_ROW: &Name = field::EVENT_NAME_FROM_INSTANCE_PARAM;
+pub const USE_OWN: &Name = field::IS_USE_EVENT_NAME_INSTANCE_PARAM;
+/// The pack component naming a sign's row.
+const PARAM: &Name = field::SIGN_BOARD_PARAM;
+
+/// One readable sign's placement.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sign {
+    pub actor: String,
+    /// The Banc file, its child map's when both maps place it.
+    pub file: String,
+    pub hash: u64,
+    pub room: Option<u32>,
+    /// The `EventSetting` row its read runs in the vanilla game.
+    pub row: String,
+}
+
+impl Sign {
+    /// The GameData Bool set once its read gives its item.
+    pub fn flag(&self) -> String {
+        flag_name(self.hash)
+    }
+
+    /// The `EventSetting` row, and its entry, a dealt sign's read runs.
+    pub fn event(&self) -> String {
+        format!("Rando_SignRead_{}", self.hash)
+    }
+}
+
+fn flag_name(hash: u64) -> String {
+    format!("Rando_Sign_{hash}")
+}
+
+/// Whether `holder` is a sign's: one of [`SIGNS`].
+pub fn is_holder(holder: &str) -> bool {
+    SIGNS.iter().any(|s| *s == holder)
+}
+
+pub fn is_sign(check: &ItemCheck) -> bool {
+    is_holder(&check.holder)
+}
+
+/// The Bool the sign `holder` placed as `hash` sets once read.
+pub fn flag_at(holder: &str, hash: u64) -> Option<String> {
+    is_holder(holder).then(|| flag_name(hash))
+}
+
+/// A placement's own row, when it reads by one.
+fn own_row(actor: &Byml) -> Option<&str> {
+    let dynamic = actor.look(DYNAMIC)?;
+    let used = dynamic.look(USE_OWN);
+    (used == Some(&Byml::Bool(true)))
+        .then(|| str_field(dynamic, OWN_ROW))
+        .flatten()
+}
+
+/// Every readable sign the game places but the puzzle's, once per hash.
+/// Kept per dump: finding them reads every map.
+pub fn find(romfs: &Romfs) -> Result<Vec<Sign>> {
+    static KEPT: PerDump<Vec<Sign>> = PerDump::new();
+    KEPT.get(romfs, || read(romfs))
+}
+
+fn read(romfs: &Romfs) -> Result<Vec<Sign>> {
+    let mut packs = std::collections::HashMap::new();
+    let mut signs: Vec<Sign> = Vec::new();
+    for (file, doc) in bancs(romfs)? {
+        let doc = doc?;
+        for a in actors(&doc.root)? {
+            let Some(name) = str_field(a, GYAML).filter(|g| is_holder(g)) else {
+                continue;
+            };
+            let row = match own_row(a) {
+                Some(row) => row.to_owned(),
+                None => match packs.get(name) {
+                    Some(row) => String::clone(row),
+                    None => {
+                        let pack = ActorPack::load(romfs, name)?;
+                        let row = crate::actors::event_in(&pack, PARAM)?;
+                        packs.insert(name.to_owned(), row.clone());
+                        row
+                    }
+                },
+            };
+            if row == **PUZZLE {
+                continue;
+            }
+            let sign = Sign {
+                actor: name.to_owned(),
+                file: file.clone(),
+                hash: hash_of(a).context("a sign without a hash")?,
+                room: room_of(a),
+                row,
+            };
+            match signs.iter_mut().find(|s| s.hash == sign.hash) {
+                Some(s) if is_child(&sign.file) && !is_child(&s.file) => *s = sign,
+                Some(_) => {}
+                None => signs.push(sign),
+            }
+        }
+    }
+    signs.sort_by_key(|s| s.hash);
+    Ok(signs)
+}
+
+/// One check per sign.
+pub fn checks(signs: &[Sign]) -> Vec<ItemCheck> {
+    (signs.iter())
+        .map(|s| ItemCheck {
+            room: s.room,
+            filler: Some(Filler::Signs),
+            ..checks::event_check(
+                s.file.clone(),
+                area_of(&s.file),
+                s.hash,
+                s.actor.clone(),
+                VANILLA,
+            )
+        })
+        .collect()
+}
+
+/// The sign checks a new game deals: all of them with the setting on.
+pub fn dealt(romfs: &Romfs, on: bool) -> Result<Vec<ItemCheck>> {
+    match on {
+        true => Ok(checks(&find(romfs)?)),
+        false => Ok(Vec::new()),
+    }
+}
+
+/// The signs among `dealt`.
+pub fn of(romfs: &Romfs, dealt: &[ItemCheck]) -> Result<Vec<Sign>> {
+    let hashes: std::collections::HashSet<u64> = dealt
+        .iter()
+        .filter(|c| is_sign(c))
+        .map(|c| c.hash)
+        .collect();
+    let all = find(romfs)?.into_iter();
+    Ok(all.filter(|s| hashes.contains(&s.hash)).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::dev_dump;
+
+    fn signs() -> Option<(Romfs, Vec<Sign>)> {
+        let romfs = dev_dump()?;
+        let signs = find(&romfs).unwrap();
+        Some((romfs, signs))
+    }
+
+    #[test]
+    fn every_readable_sign_but_the_puzzle_s_is_a_check() {
+        let Some((romfs, signs)) = signs() else {
+            return;
+        };
+        assert_eq!(
+            signs.len(),
+            114,
+            "126 readable placements, less the puzzle's 12"
+        );
+        assert!(signs.iter().all(|s| s.row != **PUZZLE));
+        let hashes: std::collections::BTreeSet<u64> = signs.iter().map(|s| s.hash).collect();
+        assert_eq!(hashes.len(), signs.len(), "one check per hash");
+        // Every sign actor is placed somewhere readable.
+        for a in SIGNS {
+            assert!(signs.iter().any(|s| s.actor == *a), "{a}");
+        }
+        assert_eq!(dealt(&romfs, true).unwrap().len(), signs.len());
+    }
+
+    #[test]
+    fn the_setting_off_deals_no_sign() {
+        let Some(romfs) = dev_dump() else { return };
+        assert!(dealt(&romfs, false).unwrap().is_empty());
+    }
+
+    #[test]
+    fn every_sign_has_an_optional_logic_rule() {
+        let Some((_, signs)) = signs() else { return };
+        let book = crate::rules::Book::load().unwrap();
+        let missing: Vec<String> = (signs.iter())
+            .filter(|s| book.check(s.hash).is_none_or(|r| !r.optional))
+            .map(|s| format!("{} ({}, room {:?})", s.hash, s.file, s.room))
+            .collect();
+        assert!(missing.is_empty(), "no optional rule: {missing:?}");
+    }
+}

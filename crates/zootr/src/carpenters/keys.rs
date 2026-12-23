@@ -15,7 +15,6 @@
 //! read, so the flow sets it after the thief's call.
 
 use std::collections::{BTreeMap, HashMap};
-use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Value};
@@ -25,38 +24,13 @@ use crate::checks::{Drop, ItemCheck, TRANSLATE};
 use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, SET_BOOL, string};
 use crate::known::{Name, flow};
 use crate::pickups::steps;
-use crate::settings::GerudoFortress;
 use crate::{keys, pickups, shows};
 
 const FLOW: &Name = flow::SAGE_OF_SPIRIT_RESCUE_CARPENTER;
-/// The thieves that carry their key, by placement hash. The third carries
-/// none: its key is only the one the flow moves.
-pub static CARRYING: LazyLock<Vec<u64>> = LazyLock::new(|| {
-    CELLS
-        .iter()
-        .filter(|c| c.carries)
-        .map(|c| c.thief.hash())
-        .collect()
-});
 /// The call's argument naming the key's actor.
 const KEY: &Name = flow::OBJ_SMALL_KEY;
 /// The call's argument naming the spot on the floor beside her.
 const SPOT: &Name = flow::KEY_POSITION;
-
-/// Whether `check` is a thief's own drop, which a seed with Fortress keys
-/// clears and checks the placed key for instead.
-pub fn is_carried(check: &ItemCheck) -> bool {
-    CARRYING.contains(&check.hash) && keys::is_key(&check.item)
-}
-
-/// Whether `check` is the thief's of a cell `mode` frees, her drop or the
-/// key the flow moves to her: she never stands, so neither is a check
-/// (the maintainer's call, 2026-11-27).
-pub fn freed_thief(check: &ItemCheck, mode: GerudoFortress) -> bool {
-    let cell = CELLS.iter().find(|c| c.thief == check.hash);
-    let cell = cell.or_else(|| super::cell_of_key(&check.item));
-    cell.is_some_and(|c| !mode.jails(c.n))
-}
 
 /// The Bool the seed sets once the thief carrying key `n` (01 first) gives
 /// another item. The key's own Bool can't say so: the key, placed
@@ -184,41 +158,8 @@ fn rename(flow: &mut Flowchart, at: u16, actor: &str, k: usize) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checks::scan;
     use crate::game::dev_dump;
-    use crate::known::{actor, field, flag, item, map};
-
-    #[test]
-    fn four_keys_are_checks_and_three_thieves_carry_one() {
-        let Some(romfs) = dev_dump() else { return };
-        let found = pickups::FORTRESS_KEYS.checks(&romfs).unwrap();
-        assert_eq!(found.len(), 4);
-        for c in &found {
-            assert_eq!(c.holder, pickups::THIEF);
-            assert_eq!(c.area, map::GERUDO_FORTRESS);
-            assert!(c.presence.is_none() && keys::is_key(&c.item));
-            assert!(pickups::is_pickup(c));
-        }
-        let mut items: Vec<_> = found.iter().map(|c| c.item.as_str()).collect();
-        items.sort();
-        items.dedup();
-        assert_eq!(items.len(), 4);
-        let carried: Vec<_> = scan(&romfs)
-            .unwrap()
-            .into_iter()
-            .filter(is_carried)
-            .collect();
-        let mut hashes: Vec<_> = carried.iter().map(|c| c.hash).collect();
-        hashes.sort();
-        let mut all = CARRYING.clone();
-        all.sort();
-        assert_eq!(hashes, all);
-        assert!(
-            carried
-                .iter()
-                .all(|c| c.holder.contains(&**field::GERUDO_THIEF))
-        );
-    }
+    use crate::known::{actor, field, flag, item};
 
     #[test]
     fn a_moved_key_is_called_by_its_new_actor_and_sets_its_bool() {

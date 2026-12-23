@@ -217,13 +217,11 @@ mod tests {
         let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = NewGame::from_settings(&settings).unwrap();
         let ctx = Ctx::unrolled(&new_game);
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
         let sim = Sim::new(&world, &book, &ctx).unwrap();
-        let fixed = crate::shuffle::Fixed::new();
-        let deal = crate::shuffle::deal(&checks, &fixed, &new_game).unwrap();
-        let pool = deal.items.iter().copied();
+        let pool = checks.iter().map(crate::keys::held);
         let all = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
         let dungeons = crate::keys::DUNGEONS;
         let most = dungeons.map(|d| d.keys()).into_iter().max().unwrap();
@@ -260,7 +258,7 @@ mod tests {
         let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = NewGame::from_settings(&settings).unwrap();
         let ctx = Ctx::unrolled(&new_game);
-        let mut every = crate::roster::all(&romfs).unwrap();
+        let mut every = crate::holders::roster::all(&romfs).unwrap();
         every.extend(crate::holders::pickups::every(&romfs).unwrap());
         let mut data = super::super::Data::read(&romfs, &every).unwrap();
         let mut world_of = |book: &Book| World::from_data(&mut data, book, &ctx, &every).unwrap();

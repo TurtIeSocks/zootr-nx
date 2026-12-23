@@ -148,7 +148,6 @@ mod return_prompt;
 mod return_start;
 pub mod rocs_feather;
 mod rolled_warps;
-pub mod roster;
 pub mod rules;
 mod running_man;
 pub mod save_editor;

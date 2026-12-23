@@ -107,7 +107,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             posed: HashMap::new(),
             chest_drops,
             carried: match parts.new_game.fortress_keys.moved() {
-                true => &carpenters::keys::CARRYING,
+                true => &carpenters::CARRYING,
                 false => &[],
             },
             ran,

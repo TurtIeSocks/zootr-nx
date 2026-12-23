@@ -409,7 +409,7 @@ pub(super) mod tests {
             scrubs: crate::settings::Scrubs::All,
             ..Default::default()
         };
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let need = |hash| {
             let at = world.locations.iter().filter(|l| l.hash == hash);
@@ -521,7 +521,7 @@ pub(super) mod tests {
             on: Words::of(on.iter().copied()),
             ..Default::default()
         };
-        let checks = crate::roster::dealt(romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(romfs, &new_game).unwrap();
         World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap()
     }
 
@@ -535,7 +535,7 @@ pub(super) mod tests {
             let settings =
                 crate::settings::favorites::randomizer_and(crate::settings::Settings::from([pick]));
             let new_game = crate::settings::NewGame::from_settings(&settings).unwrap();
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
             let vanilla = checks
                 .iter()
@@ -572,7 +572,7 @@ pub(super) mod tests {
                 on: on.iter().map(|s| s.to_string()).collect(),
                 ..Default::default()
             };
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
             let mut placed: HashMap<u64, &str> = checks
                 .iter()
@@ -640,7 +640,7 @@ pub(super) mod tests {
                 ..Default::default()
             };
             let ctx = Ctx::unrolled(&new_game);
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let book = crate::rules::Book::load().unwrap();
             let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
             let at: Vec<_> = (world.locations.iter())

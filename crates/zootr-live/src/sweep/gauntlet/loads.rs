@@ -59,7 +59,7 @@ pub fn holders(
     let new_game = crate::start_edits::new_game(settings)?;
     let mut areas = HashMap::new();
     let mut out = vec![];
-    for c in crate::roster::dealt(romfs, &new_game)?
+    for c in crate::holders::roster::dealt(romfs, &new_game)?
         .iter()
         .filter(|c| made.contains(&c.hash))
     {
@@ -144,7 +144,7 @@ mod tests {
         let places = crate::dev::places(&romfs).unwrap();
         let holders = holders(&romfs, &settings, &places).unwrap();
         let new_game = crate::start_edits::new_game(&settings).unwrap();
-        let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let dealt = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let heart = crate::known::actor::OBJ_HEART_CONTAINER.to_string();
         let hearts: Vec<u64> = (dealt.iter())
             .filter(|c| c.holder == heart)

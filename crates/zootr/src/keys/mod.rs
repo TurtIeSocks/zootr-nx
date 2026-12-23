@@ -187,11 +187,9 @@ mod tests {
     use std::collections::HashMap;
 
     use super::*;
-    use crate::gamedata::GameData;
     use crate::known::Name;
     use crate::known::{actor, item, map};
-    use crate::presets;
-    use crate::settings::{BossKeys, FortressKeys, Words};
+    use crate::settings::{FortressKeys, Words};
 
     #[test]
     fn each_ring_and_boss_key_takes_a_red_rupee_s_place() {
@@ -304,7 +302,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut checks = crate::roster::all(&romfs).unwrap();
+        let mut checks = crate::holders::roster::all(&romfs).unwrap();
         checks.extend(crate::holders::pickups::LOOSE_KEYS.checks(&romfs).unwrap());
         let mut seen = std::collections::HashSet::new();
         let mut counts = HashMap::new();
@@ -466,47 +464,5 @@ mod tests {
         assert_eq!(pooled(&chest(SMALL)), INSTEAD);
         assert_eq!(pooled(&chest(BOSS)), INSTEAD);
         assert_eq!(pooled(&chest(item::HOOKSHOT)), item::HOOKSHOT);
-    }
-
-    #[test]
-    fn the_defaults_apply_and_match_the_games_keys() {
-        use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc, str_field};
-        use std::collections::BTreeSet;
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let gd = GameData::load(&romfs).unwrap();
-        let mut doc = crate::gamedata::document(&romfs).unwrap();
-        presets::apply(
-            &gd,
-            &mut doc.root,
-            &defaults(DungeonKeys::Start, BossKeys::Start, 4, false),
-        )
-        .unwrap();
-        let mut held = BTreeSet::new();
-        let mut lying = BTreeSet::new();
-        for rel in banc_files(&romfs).unwrap() {
-            let area = crate::checks::area_of(&rel).to_owned();
-            let doc = load_banc(&romfs, &rel).unwrap();
-            for actor in actors(&doc.root).unwrap() {
-                let hash = hash_of(actor).unwrap();
-                if str_field(actor, GYAML) == Some(actor::OBJ_DUNGEON_SMALL_KEY) {
-                    lying.insert((area.clone(), hash));
-                }
-                let item = actor.as_map().unwrap().get(crate::checks::DYNAMIC);
-                let item = item.and_then(|d| str_field(d, crate::checks::DROP_ACTOR));
-                if let Some(item) = item.filter(|i| is_dungeon_key(i)) {
-                    held.insert((area.clone(), item.to_owned(), hash));
-                }
-            }
-        }
-        for d in DUNGEONS {
-            let name = d.name();
-            let chests = |key: &str| held.iter().filter(|h| h.0 == name && h.1 == key).count();
-            let lying = lying.iter().filter(|l| l.0 == name).count();
-            assert_eq!(chests(SMALL) + lying, d.keys() as usize, "{d}");
-            assert_eq!(chests(BOSS), usize::from(d.boss_key()), "{d}");
-        }
-        assert_eq!(held.len(), 43);
     }
 }

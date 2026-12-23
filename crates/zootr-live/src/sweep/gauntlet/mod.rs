@@ -591,7 +591,7 @@ fn refusals(romfs: &Romfs, settings: &Settings, cells: &[Cell]) -> Result<Vec<(C
 /// Why the shuffle refuses each of `pins`, `None` for one it takes.
 fn refused(romfs: &Romfs, settings: &Settings, pins: &[Pin]) -> Result<Vec<Option<String>>> {
     let new_game = crate::start_edits::new_game(settings)?;
-    let dealt = crate::roster::dealt(romfs, &new_game)?;
+    let dealt = crate::holders::roster::dealt(romfs, &new_game)?;
     let why = |&(holder, kind): &Pin| {
         let item = ITEMS[kind].item();
         match dealt.iter().find(|check| check.hash == holder) {

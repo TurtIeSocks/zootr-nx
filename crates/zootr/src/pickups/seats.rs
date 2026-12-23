@@ -264,7 +264,7 @@ mod tests {
             on: Words::of([Setting::Rocks]),
             ..Default::default()
         };
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         assert!(checks.iter().any(|c| c.hash == CHILD_RED));
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = crate::logic::World::build(&romfs, &book, &ctx, &checks).unwrap();

@@ -359,7 +359,7 @@ mod tests {
                 crate::known::map::INSIDE_THE_DEKU_TREE.get(),
             ));
         let new_game = crate::settings::NewGame::default();
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
@@ -390,7 +390,7 @@ mod tests {
             on: Words::of([crate::settings::DoorOfTime::Open]),
             ..Default::default()
         };
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         // The eras that get the chest with every pool item, plus the Song
@@ -436,7 +436,7 @@ mod tests {
             on: Words::of([Setting::GoldSkulltulas]),
             ..Default::default()
         };
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         // The basement vine one: a slingshot hits it, which the blanket
@@ -465,7 +465,7 @@ mod tests {
             on: Words::of([Setting::LooseItems]),
             ..Default::default()
         };
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let song = crate::known::item::MELODY_SCARECROW_SONG.get();
@@ -509,7 +509,7 @@ mod tests {
                 start: crate::starting::Start::of(start),
                 ..Default::default()
             };
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let ctx = crate::rules::Ctx::unrolled(&new_game);
             let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
             let pool = (checks.iter().filter(|c| c.hash != BONOORU)).map(crate::keys::held);
@@ -540,7 +540,7 @@ mod tests {
             .cloned()
             .chain([format!("{jump}=on")])
             .collect();
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         Some(cases.map(|without| {
@@ -548,7 +548,7 @@ mod tests {
             let mut all =
                 crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
             // No vanilla check holds Roc's Feather.
-            all.add(crate::rocs_feather::FEATHER.get());
+            all.add(crate::known::ours::name::ROCS_FEATHER.get());
             for item in without {
                 all.items.remove(*item);
             }
@@ -567,7 +567,7 @@ mod tests {
     /// shuffled, the child gets it only with Roc's Feather.
     #[test]
     fn the_kokiri_sword_chest_waits_on_a_jump() {
-        let feather = crate::rocs_feather::FEATHER.get();
+        let feather = crate::known::ours::name::ROCS_FEATHER.get();
         let got = got_with_jump_shuffled(
             Default::default(),
             Check::KFKokiriSwordChest.hash(),
@@ -586,7 +586,7 @@ mod tests {
         let on = [Setting::Pots, Setting::MetZelda];
         let settings = Settings::from(on.map(|id| (id, true.into())));
         let new_game = NewGame::from_settings(&settings).unwrap();
-        let feather = crate::rocs_feather::FEATHER.get();
+        let feather = crate::known::ours::name::ROCS_FEATHER.get();
         let hover = crate::known::item::HOVER_BOOT.get();
         let cases: [&[&str]; 3] = [&[hover], &[feather], &[feather, hover]];
         let got =
@@ -617,7 +617,7 @@ mod tests {
                 on: Words::of(trick.then_some(Setting::TrickNoGoronTunic)),
                 ..Default::default()
             };
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let ctx = crate::rules::Ctx::unrolled(&new_game);
             let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
             let pool = checks.iter().map(crate::keys::held);
@@ -657,7 +657,7 @@ mod tests {
             on: Words::of([Setting::Hives]),
             ..Default::default()
         };
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let hive = (world.locations.iter())
@@ -699,7 +699,7 @@ mod tests {
             on: Words::of([Setting::LooseItems, Setting::Freestanding]),
             ..Default::default()
         };
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let pool = checks.iter().map(crate::keys::held);
@@ -792,7 +792,7 @@ mod tests {
             let mut doors = crate::entrances::Entrances::default();
             doors.spawns.child = pad(Era::Child);
             doors.spawns.adult = pad(Era::Adult);
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let ctx = crate::rules::Ctx::new(&new_game, &doors);
             let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
             let village = (village.to_string(), era);

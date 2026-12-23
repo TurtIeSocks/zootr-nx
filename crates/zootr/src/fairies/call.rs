@@ -19,17 +19,15 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{BymlDoc, EventKind, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use super::{Fairy, kept};
+use super::{Fairy, SOILS, STONE, STORM_SPOT, SUN_SPOT, kept};
 use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, param, string};
 use crate::gamedata::{GameData, Op};
-use crate::known::{FlagName, Name, actor, field, flag, flow};
+use crate::known::{FlagName, Name, field, flag, flow};
 use crate::rsdb::{self, Events};
 use crate::shows::{and, by_name};
 use crate::song_events::{self, clone, event_of, target};
-
-pub const STONE: &Name = actor::OBJ_GOSSIP_STONE_A_01;
 
 /// Where a song entry calls a spirit up: the one question asking `query`
 /// (of Bool `bool`, when it's a Bool question), and the case that does.
@@ -64,22 +62,9 @@ const AT_SOIL: Rises = Rises {
 /// Each actor a song calls a spirit up at, and where its entry does.
 static CALLERS: [(&Name, Rises); 3] = [
     (STONE, AT_STONE),
-    (actor::FAIRY_SPIRIT_APPEAR_POINT_SUN_SONG, AT_SPOT),
-    (actor::FAIRY_SPIRIT_APPEAR_POINT_STORM_SONG, AT_SPOT),
+    (SUN_SPOT, AT_SPOT),
+    (STORM_SPOT, AT_SPOT),
 ];
-
-/// The soft soils whose Song of Storms calls a bean's spirit up.
-const SOILS: [&Name; 2] = [actor::OBJ_SMALL_FARM_A_01, actor::OBJ_SMALL_FARM_A_02];
-
-/// `actor`, when a song at it calls a spirit up.
-pub fn caller(actor: &str) -> Option<&'static Name> {
-    CALLERS.iter().map(|(a, _)| *a).find(|a| **a == *actor)
-}
-
-/// Whether `actor` is a soft soil a bean's spirit hovers over.
-pub fn is_soil(actor: &str) -> bool {
-    SOILS.iter().any(|s| **s == *actor)
-}
 
 /// A called spirit dealt another item, and its number among every called
 /// spirit.

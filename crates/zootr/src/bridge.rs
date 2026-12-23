@@ -59,19 +59,6 @@ pub fn trials_done() -> Vec<String> {
     edits
 }
 
-/// The six medallions, in the old Six Medallions program's order.
-#[cfg(test)]
-pub const MEDALLIONS: [&Name; 6] = {
-    use crate::known::item;
-    [
-        item::MEDAL_FOREST,
-        item::MEDAL_FIRE,
-        item::MEDAL_WATER,
-        item::MEDAL_SPIRIT,
-        item::MEDAL_SHADOW,
-        item::MEDAL_LIGHT,
-    ]
-};
 /// Zelda's Light Arrows scene, which also sets Step01.
 const ARROWS: (&Name, &Name) = (flow::ALL_SAGE, field::MARKET_ADULT_FIELD_GET_ARROW_LIGHT);
 
@@ -110,7 +97,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::gamedata::{self, GameData};
     use crate::known::{field, flag, flow};
-    use crate::rules::{Book, Ctx, Have};
+    use crate::rules::{Book, Ctx, Have, MEDALLIONS};
     use crate::settings::{Bombchus, Setting, Settings};
     use crate::world::Era;
 

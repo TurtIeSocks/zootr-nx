@@ -18,6 +18,20 @@ pub(crate) fn holding(items: &[crate::vocab::Item]) -> super::Have {
     have
 }
 
+/// The six medallions, in the order the old Six Medallions program read them.
+#[cfg(test)]
+pub(crate) const MEDALLIONS: [&crate::known::Name; 6] = {
+    use crate::known::item;
+    [
+        item::MEDAL_FOREST,
+        item::MEDAL_FIRE,
+        item::MEDAL_WATER,
+        item::MEDAL_SPIRIT,
+        item::MEDAL_SHADOW,
+        item::MEDAL_LIGHT,
+    ]
+};
+
 /// Whether `word` names an item, a boss defeat or a story event.
 pub(crate) fn names(word: &str) -> bool {
     is_item(word) || held(word)

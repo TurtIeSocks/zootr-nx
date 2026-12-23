@@ -64,7 +64,7 @@ pub(super) fn cutscenes(romfs: &Romfs) -> Result<()> {
 }
 
 pub(super) fn census(romfs: &Romfs) -> Result<()> {
-    let checks = zootr::roster::all(romfs)?;
+    let checks = zootr::holders::roster::all(romfs)?;
     let mut kinds = HashSet::<&str>::new();
     for c in &checks {
         kinds.insert(&c.item);
@@ -158,7 +158,7 @@ pub(super) fn flags(romfs: &Romfs) -> Result<flags::Survey> {
 
 pub(super) fn logic(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
     let new_game = new_game.resolve()?;
-    let checks = zootr::roster::dealt(romfs, &new_game)?;
+    let checks = zootr::holders::roster::dealt(romfs, &new_game)?;
     let world = logic::World::build(
         romfs,
         &rules::Book::load()?,
@@ -249,7 +249,7 @@ pub(super) fn logic_sample(
         None => id.to_owned(),
     };
     let book = rules::Book::load()?.with_live(&folder);
-    let mut every = zootr::roster::all(romfs)?;
+    let mut every = zootr::holders::roster::all(romfs)?;
     every.extend(crate::pickups::every(romfs)?);
     let ctx = rules::Ctx::unrolled(&new_game);
     let world = logic::World::build(romfs, &book, &ctx, &every)?;

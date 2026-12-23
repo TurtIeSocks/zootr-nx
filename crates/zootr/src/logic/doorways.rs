@@ -302,7 +302,7 @@ mod tests {
     }
 
     fn built(romfs: &Romfs, new_game: &NewGame, doors: &Entrances) -> World {
-        let checks = crate::roster::dealt(romfs, new_game).unwrap();
+        let checks = crate::holders::roster::dealt(romfs, new_game).unwrap();
         let book = Book::load().unwrap();
         World::build(romfs, &book, &Ctx::new(new_game, doors), &checks).unwrap()
     }

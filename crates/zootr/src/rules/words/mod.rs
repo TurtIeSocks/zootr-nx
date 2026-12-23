@@ -865,27 +865,6 @@ bow = \"adult and item:bow\"
         assert_eq!(keys_word("item:hookshot"), None);
     }
 
-    /// `kill-tricky-door` is only `smash`, which reads as its items: the
-    /// word naming it gives way too, so no card asks to kill a Tricky
-    /// Door where a boulder or the hiding hole's cover stands.
-    #[test]
-    fn a_word_that_only_names_a_shorthand_reads_as_its_items() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let every = crate::impossible::every_kind();
-        let extras = Default::default();
-        let spawns = Default::default();
-        let new_game =
-            crate::generate::known_game(&romfs, 1, &every, &extras, &[], &spawns).unwrap();
-        let (world, words) = crate::generate::world_of(&romfs, &new_game).unwrap();
-        let reads: Vec<String> = (world.locations.iter())
-            .map(|l| words.texts(&[(&l.need, world.places[l.place].1)]).0)
-            .filter(|t| t.contains("Tricky Door"))
-            .collect();
-        assert!(reads.is_empty(), "{reads:?}");
-    }
-
     #[test]
     fn an_or_group_gives_up_a_words_items_and_keeps_the_rest() {
         let form = Need::Any(vec![items(&["FakeBomb", "FakeChu"])]);

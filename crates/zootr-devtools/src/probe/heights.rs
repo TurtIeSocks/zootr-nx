@@ -94,7 +94,7 @@ fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<String>> {
 /// stands in when its model has no readable vertices.
 fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String>> {
     let made = made(romfs, tables)?;
-    let checks = crate::roster::all(romfs)?;
+    let checks = crate::holders::roster::all(romfs)?;
     let slots = crate::shops::slots(romfs)?;
     let mut items: Vec<String> = checks.iter().map(|c| c.item.clone()).collect();
     items.extend(RUPEES.map(|r| r.to_string()));

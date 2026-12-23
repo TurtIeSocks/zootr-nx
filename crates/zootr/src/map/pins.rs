@@ -307,16 +307,18 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
 /// for dump tests and probes that pin them all.
 pub fn every_check(romfs: &Romfs) -> Result<Vec<Spot>> {
     let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle())?;
-    Ok((crate::roster::dealt(romfs, &new_game)?.into_iter())
-        .map(|c| Spot {
-            custom: crate::check_names::of(c.hash)
-                .unwrap_or_default()
-                .to_owned(),
-            hash: c.hash,
-            area: c.area,
-            ..Spot::default()
-        })
-        .collect())
+    Ok(
+        (crate::holders::roster::dealt(romfs, &new_game)?.into_iter())
+            .map(|c| Spot {
+                custom: crate::check_names::of(c.hash)
+                    .unwrap_or_default()
+                    .to_owned(),
+                hash: c.hash,
+                area: c.area,
+                ..Spot::default()
+            })
+            .collect(),
+    )
 }
 
 /// The floor a check's name says, like `1F` in "Dodongos Cavern 1F Map

@@ -797,7 +797,7 @@ mod tests {
         };
         let mut fillers = HashMap::new();
         let mut counts: BTreeMap<_, usize> = BTreeMap::new();
-        for c in crate::roster::dealt(&romfs, &everything(&[])).unwrap() {
+        for c in crate::holders::roster::dealt(&romfs, &everything(&[])).unwrap() {
             // A check in two maps is one source's in both.
             match fillers.insert(c.hash, c.filler) {
                 Some(other) => assert_eq!(other, c.filler, "{}", c.hash),
@@ -836,7 +836,7 @@ mod tests {
             actor::OBJ_RUPEE_PURPLE,
         ];
         let usual = everything(&[]);
-        let checks = crate::roster::dealt(&romfs, &usual).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &usual).unwrap();
         let none = Fixed::new();
         let pool = |g: &NewGame| -> Vec<String> {
             let items = deal(&checks, &none, g).unwrap().items;
@@ -877,7 +877,7 @@ mod tests {
             NewGame::from_settings(&settings).unwrap()
         };
         let normal = new_game(Sizes::Normal);
-        let dealt = crate::roster::dealt(&romfs, &normal).unwrap();
+        let dealt = crate::holders::roster::dealt(&romfs, &normal).unwrap();
         let loose = |item: &str| given(Sizes::Normal, item).is_some();
         let own = dealt.iter().find(|c| loose(&c.item)).unwrap().hash;
         let pin = Fixed::from([(own, actor::OBJ_BOMB.to_string())]);
