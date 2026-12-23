@@ -76,6 +76,7 @@ fn hints(stones: &[StoneHint]) -> Vec<Hint> {
             kind: s.kind,
             place: match (&s.way, s.place.as_str()) {
                 (Some(said), _) => Place::Way(said.way.clone()),
+                (None, "") if is_words(s) => Place::Words(s.area.clone()),
                 (None, "") => Place::Area(s.area.clone()),
                 (None, name) => Place::Check {
                     area: s.area.clone(),
@@ -86,6 +87,13 @@ fn hints(stones: &[StoneHint]) -> Vec<Hint> {
             hash: s.hash,
         })
         .collect()
+}
+
+/// Whether `s` reads another slot's check, which a report keeps as its words
+/// twice, for the area and its name, and with no spot of this seed's
+/// ([`crate::hints::on_stones`]).
+fn is_words(s: &StoneHint) -> bool {
+    s.kind.is_item() && s.hash.is_none() && s.area == s.area_name
 }
 
 /// What a frozen seed places: each of `report`'s spots holding its item,
@@ -317,6 +325,35 @@ mod tests {
         assert!(got[0].item.is_none() && got[0].hash.is_none());
     }
 
+    /// `hint` on a stone, through the report on disk and back.
+    fn kept(hint: &Hint) -> Vec<StoneHint> {
+        let stones = crate::hints::on_stones(
+            &["FakeStone1".to_owned()],
+            std::slice::from_ref(hint),
+            crate::names::pretty,
+            |i| i.to_string(),
+        );
+        serde_json::from_value(serde_json::to_value(&stones).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn frozen_keeps_another_slot_s_check_as_its_words() {
+        let hint = |place, hash| Hint {
+            kind: Kind::Item,
+            place,
+            item: Some(ItemName::of("Item_A")),
+            hash,
+        };
+        let theirs = hint(Place::Words("Fake Pot 3 (Fake Player)".into()), None);
+        assert_eq!(hints(&kept(&theirs)), [theirs]);
+        // An area whose id reads as its name is still an area.
+        let ours = hint(Place::Area("Fakeville".into()), Some(1));
+        assert_eq!(hints(&kept(&ours)), [ours]);
+        // A report from before hints kept their check names the area by its id.
+        let old = hint(Place::Area("FakeHill".into()), None);
+        assert_eq!(hints(&kept(&old)), [old]);
+    }
+
     #[test]
     fn frozen_keeps_door_hints() {
         let way = crate::hints::door::Way {
@@ -333,19 +370,10 @@ mod tests {
             item: None,
             hash: None,
         };
-        let names = vec!["FakeStone1".to_owned()];
-        let stones = crate::hints::on_stones(
-            &names,
-            std::slice::from_ref(&hint),
-            crate::names::pretty,
-            |i| i.to_string(),
-        );
+        let stones = kept(&hint);
+        assert_eq!(stones[0].kind, Kind::Door);
         assert_eq!(stones[0].area, "FakeHill");
         assert_eq!(stones[0].way.as_ref().unwrap().to_name, "Fake Field");
-        // Through the report on disk, and back.
-        let kept = serde_json::to_value(&stones).unwrap();
-        assert_eq!(kept[0]["kind"], "door");
-        let stones: Vec<StoneHint> = serde_json::from_value(kept).unwrap();
         assert_eq!(hints(&stones), [hint]);
     }
 
