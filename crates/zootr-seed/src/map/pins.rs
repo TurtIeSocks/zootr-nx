@@ -206,21 +206,19 @@ struct WayIn {
 /// once: the Dream World's beds.
 fn rides_in() -> Result<&'static [WayIn]> {
     static RIDES: OnceLock<Vec<WayIn>> = OnceLock::new();
-    if let Some(r) = RIDES.get() {
-        return Ok(r);
-    }
     let book = crate::rules::Book::built_in()?;
-    let read = (book.rides.iter())
-        .filter(|r| LEFT_OUT.contains(&crate::world::plain_map(&r.to)))
-        .filter_map(|r| {
-            Some(WayIn {
-                from: r.from.clone(),
-                leaves: r.leaves.clone()?,
-                to: crate::world::plain_map(&r.to).to_owned(),
+    Ok(RIDES.get_or_init(|| {
+        (book.rides.iter())
+            .filter(|r| LEFT_OUT.contains(&crate::world::plain_map(&r.to)))
+            .filter_map(|r| {
+                Some(WayIn {
+                    from: r.from.clone(),
+                    leaves: r.leaves.clone()?,
+                    to: crate::world::plain_map(&r.to).to_owned(),
+                })
             })
-        })
-        .collect();
-    Ok(RIDES.get_or_init(|| read))
+            .collect()
+    }))
 }
 
 /// Each way into each [`LEFT_OUT`] map, by that map: the map it leaves
