@@ -1,0 +1,39 @@
+[package]
+name = "zootr-patch"
+version.workspace = true
+description = "The hook patch: our code in the game, written as the files a mod is made of"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+nup-format.workspace = true
+zootr-content.workspace = true
+zootr-game.workspace = true
+zootr-hook.workspace = true
+zootr-ids.workspace = true
+zootr-logic.workspace = true
+# GPL-2.0, test-only: the hook's unicorn tests (feature `emu`), never in a release.
+unicorn-engine = { version = "2.1.5", optional = true }
+workspace-hack = { version = "0.1", path = "../workspace-hack" }
+
+[build-dependencies]
+zootr-hook.workspace = true
+
+[dev-dependencies]
+ounce-formats.workspace = true
+scratch.workspace = true
+yaxpeax-arch.workspace = true
+yaxpeax-arm.workspace = true
+nup-format = { workspace = true, features = ["fixture"] }
+zootr-content = { workspace = true, features = ["fixture"] }
+zootr-game = { workspace = true, features = ["fixture"] }
+zootr-ids = { workspace = true, features = ["fixture"] }
+zootr-logic = { workspace = true, features = ["fixture"] }
+
+[features]
+# The test helpers the crates above use in their own tests
+fixture = ["nup-format/fixture", "zootr-content/fixture", "zootr-game/fixture", "zootr-ids/fixture", "zootr-logic/fixture"]
+# The hook's unicorn tests (`patch::emu`): runs the hook's bytes in unicorn
+emu = ["dep:unicorn-engine"]

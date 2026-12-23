@@ -52,7 +52,7 @@ Tools:
 | Tool | Version | Why |
 |---|---|---|
 | Rust via rustup | Pinned in `rust-toolchain.toml`, installed on first use | Everything |
-| `aarch64-unknown-none` target | Listed in `rust-toolchain.toml` | The code patch that runs inside the game, built by `crates/zootr/build.rs` |
+| `aarch64-unknown-none` target | Listed in `rust-toolchain.toml` | The code patch that runs inside the game, built by `crates/zootr-patch/build.rs` |
 | Node.js | A current LTS | The app's UI |
 | pnpm | Pinned in `app/package.json` (`packageManager`) | The app's UI |
 | Tauri's system libraries | See Tauri's prerequisites guide | The app. Linux needs webkit2gtk 4.1 and friends |
@@ -82,6 +82,7 @@ and signs it, and `make live` runs `zootr live`.
 | `crates/zootr-logic` | The logic: its data and rules, the world built from them, and the engine that plays it |
 | `crates/zootr-content` | What the randomizer invents: its items, events and notices, and the menu they show in |
 | `crates/zootr-cosmetics` | How the game sounds and looks beyond what a seed deals: music, colors, models |
+| `crates/zootr-patch` | Builds that code and writes it as the files a mod is made of |
 | `crates/zootr-hook` | Code that runs inside the game, for progressive items |
 | `crates/ounce-formats` | Readers and writers for the game engine's file formats |
 | `crates/ounce-romfs` | Opens the game's extracted files and builds a mod over them |

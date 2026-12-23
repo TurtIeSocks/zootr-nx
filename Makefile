@@ -140,7 +140,7 @@ guard: ## Scan the checkout for game names written as text
 	$(RUN) probe guard .
 
 rooms: ## Build with a warning saying how full each hook room is
-	ZOOTR_ROOMS=1 cargo build -p zootr
+	ZOOTR_ROOMS=1 cargo build -p zootr-patch
 
 ##@ Generate (checked-in files, rewritten from code or the dump)
 
