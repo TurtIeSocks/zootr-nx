@@ -414,8 +414,10 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     let on: Vec<&[Item]> = (STARTING.iter())
         .filter_map(|(id, items)| (settings.take(id)? == true).then_some(*items))
         .collect();
-    if !on.is_empty() {
-        let mut start = Start::from_settings(settings).unwrap_or_default();
+    // One that doesn't read stays as it is: making the seed says why.
+    if !on.is_empty()
+        && let Ok(mut start) = Start::from_settings(settings)
+    {
         for &item in on.into_iter().flatten() {
             start.at_least(item, 1);
         }
@@ -1050,5 +1052,19 @@ mod tests {
         assert_eq!(start.count(Item::Bombs), 20);
         assert!(!start.holds(Item::Slingshot));
         assert_eq!(s.len(), 1, "{s:?}");
+    }
+
+    /// An inventory that doesn't read stays as saved, so making the seed
+    /// says what's wrong with it.
+    #[test]
+    fn starting_toggles_leave_an_unreadable_inventory_alone() {
+        let bad = serde_json::json!({ "fake-item": 1 });
+        let mut s = Settings::spelled([
+            ("start-kokiri-sword", true.into()),
+            (Setting::StartInventory.word(), bad.clone()),
+        ]);
+        upgrade(&mut s, SettingsVersion::CURRENT);
+        assert_eq!(s.get(Setting::StartInventory), Some(&bad));
+        assert!(Start::from_settings(&s).is_err());
     }
 }
