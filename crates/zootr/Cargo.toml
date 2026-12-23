@@ -11,7 +11,6 @@ anyhow.workspace = true
 clap.workspace = true
 jiff.workspace = true
 log.workspace = true
-memchr.workspace = true
 nup-format.workspace = true
 oot-api.workspace = true
 ounce-formats.workspace = true
@@ -29,6 +28,7 @@ scratch = { workspace = true, optional = true }
 zootr-content.workspace = true
 zootr-cosmetics.workspace = true
 zootr-patch.workspace = true
+zootr-edits.workspace = true
 zootr-game.workspace = true
 zootr-hook.workspace = true
 zootr-ids.workspace = true
@@ -46,14 +46,15 @@ scratch.workspace = true
 zootr-content = { workspace = true, features = ["fixture"] }
 zootr-cosmetics = { workspace = true, features = ["fixture"] }
 zootr-patch = { workspace = true, features = ["fixture"] }
+zootr-edits = { workspace = true, features = ["fixture"] }
 zootr-game = { workspace = true, features = ["fixture"] }
 zootr-ids = { workspace = true, features = ["fixture"] }
 zootr-logic = { workspace = true, features = ["fixture"] }
 
 [features]
 # The test helpers the crates above use in their own tests
-fixture = ["dep:scratch", "ounce-formats/fixture", "zootr-content/fixture", "zootr-cosmetics/fixture", "zootr-patch/fixture", "zootr-game/fixture", "zootr-ids/fixture", "zootr-logic/fixture"]
+fixture = ["dep:scratch", "ounce-formats/fixture", "zootr-content/fixture", "zootr-cosmetics/fixture", "zootr-patch/fixture", "zootr-edits/fixture", "zootr-game/fixture", "zootr-ids/fixture", "zootr-logic/fixture"]
 # `specta::Type` on the API types, for the app's generated TypeScript
-specta = ["dep:specta", "zootr-content/specta", "zootr-cosmetics/specta", "zootr-game/specta", "zootr-ids/specta", "zootr-logic/specta"]
+specta = ["dep:specta", "zootr-content/specta", "zootr-cosmetics/specta", "zootr-edits/specta", "zootr-game/specta", "zootr-ids/specta", "zootr-logic/specta"]
 # The hook's unicorn tests (`patch::emu`): runs the hook's bytes in unicorn
 emu = ["zootr-patch/emu"]

@@ -4,8 +4,6 @@
 # `name (closed): modules` marks a crate with no use of a later one left. It
 # takes no new one.
 
-# the shuffles and the time savers
-zootr-edits (closed): adult_jabu arrivals autosave blue_fire_arrows blue_warps bombchus bombs bow_ring bridge bushes carpenters chest_levels chest_looks chest_size chest_twins course cows cut cutscenes dampe day_skulltulas difficulty dig door dream drops enemies fairies fire_arrows fish fishing fountain full_wallets ganon_refill gate_letter gifts goron_door goron_pot inventory item_names jabu_body jabu_mood jabu_mouth jabu_wall lake lizalfos masks narrowing navi picked pickups pool presets rescue retry return_prompt rolled_warps running_man scrubs sheik_crater shops shortcuts signs silver song_events spawn spots sprites start_card start_edits thaw time_savers trade_chain trap_chests water_temple woods_tunnel wrapper
 # settings to a finished seed, and what reads one
 zootr-seed: api_lock bare boss_rewards fill generate hearts hints icons ledger map places share shuffle standing tracker znx_data
 # Archipelago

@@ -790,7 +790,7 @@ mod tests {
 
     #[test]
     fn only_a_randomizer_lands_what_goron_citys_trail_door_did() {
-        use crate::goron_door::tests::{
+        use crate::goron_door::fixture::{
             flags_land, opening_stops_darunias_son, talk_skips_the_arrival,
         };
         let Some(romfs) = crate::game::dev_dump() else {
@@ -817,7 +817,7 @@ mod tests {
 
     #[test]
     fn ganondorfs_fight_refills_link_with_every_cutscene_skipped() {
-        use crate::ganon_refill::tests::{every_case_refills, vanilla};
+        use crate::ganon_refill::fixture::{every_case_refills, vanilla};
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
