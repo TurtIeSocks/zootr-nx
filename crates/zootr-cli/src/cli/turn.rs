@@ -36,7 +36,7 @@ pub(super) fn turn(args: TurnArgs) -> Result<()> {
                 _ => bail!("`{step}` needs a queue: set `turn.url` in the config"),
             };
             let claude = turn::from_claude();
-            let secs = jiff::Timestamp::now().as_second();
+            let secs = zootr_game::clock::now() as i64;
             Turn::edit(|now| now.hand(to, note, session, secs, claude, force))?
         }
     };

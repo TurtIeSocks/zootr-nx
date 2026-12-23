@@ -40,7 +40,7 @@ fn mem_available_kb() -> Option<u64> {
 }
 
 fn now() -> i64 {
-    jiff::Timestamp::now().as_second()
+    zootr_game::clock::now() as i64
 }
 
 impl Shared {

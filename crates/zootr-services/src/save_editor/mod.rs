@@ -5,7 +5,6 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::Save;
@@ -191,10 +190,9 @@ pub fn open(gd: &GameData, dir: &Path, slot: u8, pending: &Pending) -> Result<Op
 
 /// When the file at `path` was last written, in milliseconds.
 pub fn stamp(path: &Path) -> Result<u64> {
-    let time = std::fs::metadata(path)
-        .and_then(|m| m.modified())
-        .with_context(|| format!("reading {}", path.display()))?;
-    Ok(time.duration_since(UNIX_EPOCH)?.as_millis() as u64)
+    let time =
+        zootr_game::clock::modified(path).with_context(|| format!("reading {}", path.display()))?;
+    Ok(time.as_millis() as u64)
 }
 
 /// The slot under `dir` that Continue loads, the one written last, read,

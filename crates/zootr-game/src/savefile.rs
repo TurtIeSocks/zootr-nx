@@ -13,7 +13,7 @@ use crate::gamedata::GameData;
 use crate::known::field;
 use crate::plain::Plain;
 use crate::saved::{PLAY_TIME, Reads, Saved};
-use crate::{durable, rng, value};
+use crate::{clock, durable, rng, value};
 
 /// Slot `n`'s save under a save folder.
 pub fn slot_file(dir: &Path, n: u8) -> PathBuf {
@@ -250,12 +250,7 @@ pub fn files(dir: &Path) -> Result<Vec<PathBuf>> {
 /// Each slot under `dir` holding a save, by number, with when it was
 /// written in Unix seconds, 0 when that can't be read.
 pub fn saved(dir: &Path) -> Result<Vec<(u8, u64)>> {
-    let written = |n| {
-        let time = std::fs::metadata(slot_file(dir, n)).and_then(|m| m.modified());
-        (time.ok())
-            .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
-            .map_or(0, |d| d.as_secs())
-    };
+    let written = |n| clock::modified(&slot_file(dir, n)).map_or(0, |d| d.as_secs());
     Ok(slots(dir)?.into_iter().map(|n| (n, written(n))).collect())
 }
 

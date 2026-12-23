@@ -165,7 +165,7 @@ pub fn free(session: &str) -> Result<()> {
         })?;
         return Ok(());
     }
-    let now = jiff::Timestamp::now().as_second();
+    let now = zootr_game::clock::now() as i64;
     let free = |turn: Turn| turn.hand(None, String::new(), session.into(), now, true, false);
     Turn::edit(free).map(drop)
 }

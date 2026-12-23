@@ -60,8 +60,7 @@ fn build() -> &'static str {
     BUILD.get_or_init(|| {
         let exe = std::env::current_exe().and_then(|exe| {
             let meta = std::fs::metadata(&exe)?;
-            let at = meta.modified()?.duration_since(std::time::UNIX_EPOCH);
-            let at = at.map_err(std::io::Error::other)?.as_nanos();
+            let at = crate::clock::modified(&exe)?.as_nanos();
             Ok(format!("{} {} {at}", exe.display(), meta.len()))
         });
         exe.unwrap_or_else(|_| {

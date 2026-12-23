@@ -373,9 +373,7 @@ fn migrate(folder: &Path, dir: &Path) -> Result<()> {
 fn dated(dir: &Path) -> u64 {
     let newest = zootr_game::savefile::newest(dir).ok().flatten();
     let path = newest.as_deref().unwrap_or(dir);
-    (std::fs::metadata(path).and_then(|m| m.modified()).ok())
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map_or_else(now, |d| d.as_secs())
+    zootr_game::clock::modified(path).map_or_else(|_| now(), |d| d.as_secs())
 }
 
 impl Runs {
