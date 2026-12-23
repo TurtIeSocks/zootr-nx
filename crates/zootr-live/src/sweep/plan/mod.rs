@@ -379,7 +379,7 @@ impl Planner<'_> {
         if !self.areas.contains_key(area) {
             let maps = placed::poses_in(self.romfs, area)?;
             self.areas.insert(area.to_owned(), maps);
-            let ice = placed::spots_in(self.romfs, area, &wield::RED_ICE)?;
+            let ice = placed::spots_in(self.romfs, area, &kinds::RED_ICE)?;
             self.ice.insert(area.to_owned(), ice);
             let pillars = placed::spots_in(self.romfs, area, &[wield::PILLAR])?;
             self.pillars.insert(area.to_owned(), pillars);

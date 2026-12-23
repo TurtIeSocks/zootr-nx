@@ -535,6 +535,7 @@ mod tests {
                 placed: None,
                 yaw: None,
                 thrown,
+                fell: None,
             }),
             held: vec![],
             landed: Landing::Unread(Verdict::Unknown("where: no game".into())),

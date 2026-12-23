@@ -3,7 +3,7 @@
 
 use std::sync::LazyLock;
 
-use zootr_game::known::{actor, field};
+use zootr_game::known::{ActorName, actor, field};
 
 /// Name prefixes of what Link can see or touch. The rest (terrain, areas,
 /// anchors, sound and effect locators) shows with `all`.
@@ -209,6 +209,18 @@ pub fn is_door(name: &str) -> bool {
 pub fn is_chest(name: &str) -> bool {
     word(name) == Some(CHEST)
 }
+
+/// Every red ice there is.
+pub const RED_ICE: [&ActorName; 8] = [
+    actor::OBJ_RED_ICE_A_01,
+    actor::OBJ_RED_ICE_A_02,
+    actor::OBJ_RED_ICE_A_03,
+    actor::OBJ_RED_ICE_A_04,
+    actor::OBJ_RED_ICE_A_06,
+    actor::OBJ_RED_ICE_A_07,
+    actor::OBJ_RED_ICE_A_08,
+    actor::OBJ_RED_ICE_A_09,
+];
 
 /// Whether a placement named `name` is a chained door's lock.
 pub fn is_lock(name: &str) -> bool {

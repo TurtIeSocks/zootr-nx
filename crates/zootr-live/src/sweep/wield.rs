@@ -22,16 +22,6 @@ pub struct Wield {
     pub press: Option<[f32; 3]>,
 }
 
-/// Every red ice there is.
-pub const RED_ICE: [&ActorName; 6] = [
-    actor::OBJ_RED_ICE_A_01,
-    actor::OBJ_RED_ICE_A_04,
-    actor::OBJ_RED_ICE_A_06,
-    actor::OBJ_RED_ICE_A_07,
-    actor::OBJ_RED_ICE_A_08,
-    actor::OBJ_RED_ICE_A_09,
-];
-
 /// How close ice stands to a holder it encases. The Ice Cavern's frozen
 /// pots and chest are 0.1 to 0.6 m from theirs, and no other holder there
 /// comes within 1.5 m of any.

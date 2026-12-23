@@ -6,7 +6,8 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
-use super::{DOWN, Placed, Spot, Thrown, Warped, asked, choose, yaw};
+use super::counter::customer_of;
+use super::{DOWN, FELL, Placed, Spot, Thrown, Warped, asked, choose, ice, yaw};
 use crate::dev::body::{self, Body};
 use crate::dev::timing::timed;
 use crate::dev::{Dev, evidence};
@@ -79,11 +80,22 @@ impl Aim {
             at: live.unwrap_or(placed.pose.at),
             ..placed.pose
         };
+        let mut frozen = None;
         let (at, auto) = match spot {
             Spot::Auto => {
                 let level = timed("level", || here::floored(dev, romfs, game))?;
                 let sight = timed("sight", || Sight::physical(romfs, &level))?;
-                let chosen = choose(&sight, &placed, pose.at, body)?;
+                let chosen = match standing_ice(dev, romfs, &level.placed, &placed, pose.at)? {
+                    Some(ice) => {
+                        frozen = ice.hash;
+                        let body = body::body(romfs, &ice.name, ice.pose.scale)?;
+                        choose(&sight, ice, ice.pose.at, body, None)?
+                    }
+                    None => {
+                        let customer = customer_of(romfs, &level.map, &placed)?;
+                        choose(&sight, &placed, pose.at, body, customer)?
+                    }
+                };
                 (chosen.at, Some(chosen))
             }
             asked_for => {
@@ -104,9 +116,29 @@ impl Aim {
                 spot: auto.as_ref().map_or(spot, |c| c.tried.spot()),
                 live: live.is_some(),
                 auto,
+                ice: frozen,
             },
         })
     }
+}
+
+/// The red ice `thing`, standing at `at`, is frozen in, while it stands: it
+/// goes from the game once it melts.
+fn standing_ice<'p, M: Memory>(
+    dev: &Dev<M>,
+    romfs: &Romfs,
+    placed: &'p [Placement],
+    thing: &Placement,
+    at: [f32; 3],
+) -> Result<Option<&'p Placement>> {
+    let Some(ice) = ice::round(romfs, placed, thing, at)? else {
+        return Ok(None);
+    };
+    let stands = match ice.hash {
+        Some(hash) => evidence::live(dev, hash)?.is_some(),
+        None => false,
+    };
+    Ok(stands.then_some(ice))
 }
 
 /// An [`Aim`] decided: where Link lands, how he faces, and why there.
@@ -130,8 +162,14 @@ impl Planned {
     }
 }
 
+/// How far Link, warped to `at`, fell to `here`, when that's past [`FELL`].
+fn fallen(at: [f32; 3], here: [f32; 3]) -> Option<f32> {
+    let down = at[1] - here[1];
+    (down > FELL).then_some(down)
+}
+
 /// Warp Link to `at` for `target`, turned to `yaw`, and watch whether the
-/// game throws him back off it.
+/// game throws him back off it, or he falls from it.
 fn watched<M: Memory>(
     dev: &Dev<M>,
     target: String,
@@ -144,12 +182,17 @@ fn watched<M: Memory>(
         at: here,
         off: flat(here, at),
     });
+    let fell = match thrown {
+        Some(_) => None,
+        None => fallen(at, here::settled(dev)?),
+    };
     Ok(Warped {
         done: thrown.map_or(done, |_| "thrown back"),
         target,
         placed,
         yaw,
         thrown,
+        fell,
     })
 }
 
@@ -199,4 +242,20 @@ pub fn warp<M: Memory>(
     spot: Spot,
 ) -> Result<Warped> {
     resolve(dev, romfs, game, target, spot)?.land(dev)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A warp's own drop is no fall, nor a step off a ledge beside the thing.
+    /// The Spirit Temple's lowered platform, still up, let him down 20 m.
+    #[test]
+    fn a_fall_is_told_from_the_drop_every_warp_ends_with() {
+        assert_eq!(fallen([0.0, 10.5, 0.0], [0.0, 10.0, 0.0]), None);
+        assert_eq!(fallen([0.0, 10.5, 0.0], [0.3, 8.2, 0.0]), None);
+        assert_eq!(fallen([0.0, 134.0, 0.0], [0.0, 114.0, 0.0]), Some(20.0));
+        // Thrown up through water: no fall.
+        assert_eq!(fallen([0.0, 10.0, 0.0], [0.0, 12.0, 0.0]), None);
+    }
 }

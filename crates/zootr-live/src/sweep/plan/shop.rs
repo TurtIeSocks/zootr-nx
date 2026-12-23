@@ -2,11 +2,12 @@
 //! does, and what makes a scrub a seller.
 
 use anyhow::Result;
-use ounce_formats::vec3::{dist, flat};
+use ounce_formats::vec3::flat;
 
 use super::landing::across_from;
 use super::quest::{quests, step_of};
 use super::{Planner, Ready, Steps, Trigger};
+use crate::dev::stand::counter::{customer, is_keeper};
 use zootr_edits::gifts;
 use zootr_edits::scrubs;
 use zootr_game::known::{ActorName, FlagName, actor, flag};
@@ -16,17 +17,6 @@ use zootr_game::world::Presence;
 use zootr_logic::gates::{Atom, Expr};
 use zootr_seed::generate::Spot;
 
-/// Every shopkeeper's actor name has this, like a Goron shopkeeper's.
-const KEEPER: &str = "_Shop_";
-/// And starts with this: the Bombchu Shop's music emitter,
-/// the market Bombchu shop's background music, stands nearer its shelf than its keeper.
-const PERSON: &str = "Npc_";
-/// The anchor a keeper links where his customers stand.
-const CUSTOMER: &ActorName = actor::DESTINATION_ANCHOR;
-/// How far a [`CUSTOMER`] spot may be from its keeper, in m: A reached the
-/// Goron keeper from 2.2 (live, 2026-11-14), his spot is 2.0 off. The
-/// Kokiri keeper's link, 5.4 off, is something else.
-const COUNTER: f32 = 2.5;
 /// How far, flat, a keeper stands from the shelves behind them.
 const KEEPER_REACH: f32 = 5.0;
 /// The links a keeper names each slot he sells by.
@@ -62,8 +52,7 @@ impl Planner<'_> {
         let mut keepers = Vec::new();
         for map in of_era {
             let placed = placed::placements_in(self.romfs, &map)?;
-            let shop = (placed.into_iter())
-                .filter(|p| p.name.starts_with(PERSON) && p.name.contains(KEEPER));
+            let shop = (placed.into_iter()).filter(|p| is_keeper(&p.name));
             keepers.extend(shop.map(|p| (map.clone(), p)));
         }
         let off = |p: &Placement| flat(p.pose.at, shelf);
@@ -90,7 +79,7 @@ impl Planner<'_> {
         }
         let (customer, sold) = match hash {
             Some(hash) => (
-                self.customer(&map, hash, pose.at)?,
+                customer(self.romfs, &map, hash, pose.at)?,
                 placed::linked(self.romfs, &map, hash, Some(FOR_SALE))?,
             ),
             None => (None, vec![]),
@@ -116,17 +105,6 @@ impl Planner<'_> {
             halt: None,
         };
         Ok((trigger, era))
-    }
-
-    /// Where a customer of the keeper placed as `hash` stands: the
-    /// [`CUSTOMER`] his placement links within [`COUNTER`] of him at `at`.
-    pub(super) fn customer(&self, map: &str, hash: u64, at: [f32; 3]) -> Result<Option<[f32; 3]>> {
-        let links = placed::linked(self.romfs, map, hash, None)?;
-        let placed = placed::placements_in(self.romfs, map)?;
-        Ok((placed.into_iter())
-            .filter(|p| p.name == CUSTOMER && p.hash.is_some_and(|h| links.contains(&h)))
-            .map(|p| p.pose.at)
-            .find(|spot| dist(*spot, at) < COUNTER))
     }
 
     /// What brings in a keeper there only by `presence`: the quest step

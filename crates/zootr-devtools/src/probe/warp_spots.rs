@@ -68,7 +68,8 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
                 let body = body::body(romfs, &placed.name, placed.pose.scale).unwrap_or(None);
                 let name = &placed.name;
                 count += 1;
-                match stand::choose(&sight, placed, placed.pose.at, body) {
+                let customer = stand::counter::customer_of(romfs, &map, placed)?;
+                match stand::choose(&sight, placed, placed.pose.at, body, customer) {
                     Ok(c) => {
                         let at = checks::xyz(c.at);
                         println!("{check:<20} {map:<28} {name:<28} {:<11} {at}", c.tried);

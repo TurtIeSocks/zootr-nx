@@ -470,7 +470,7 @@ mod tests {
                 .collect();
             let start = Instant::now();
             let chosen: Vec<_> = (things.iter())
-                .map(|(p, body)| stand::choose(&sight, p, p.pose.at, *body))
+                .map(|(p, body)| stand::choose(&sight, p, p.pose.at, *body, None))
                 .collect();
             let chose = ms(start);
             let age = if child { "child" } else { "adult" };
