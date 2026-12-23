@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use super::area::Arrivals;
-use super::{Hint, Kind, Place, article};
+use super::{Hint, Kind, Place, article, subject};
 use crate::entrances::{Entrances, Exit, Kind as ExitKind, Role, Shuffle, Table};
 use crate::rng::Rng;
 use crate::settings::NewGame;
@@ -188,9 +188,8 @@ pub fn pick(ways: &[Way], count: usize, seed: u64) -> Vec<Hint> {
 pub fn line(rel: &str, from: (&str, &str), vanilla: (&str, &str), to: (&str, &str)) -> String {
     match text::is_english(rel) {
         true => format!(
-            "They say the way from {}{}\n{}\n\nnow leads {}.",
-            article(from.0),
-            from.1,
+            "They say the way from {}\n{}\n\nnow leads {}.",
+            subject(rel, from.0, from.1),
             toward(vanilla),
             toward(to)
         ),
@@ -420,6 +419,13 @@ pub(super) mod tests {
             "They say the way from Fake Hill\nto the Fire Temple\n\nnow leads to Fake Lake."
         );
         assert!(said(("FakeFish", "Inside Fake Fish")).ends_with("now leads into Fake Fish."));
+        let out = line(
+            "Mals/USen.Product.110.sarc.zs",
+            ("FakeFish", "Inside Fake Fish"),
+            ("FakeHill", "Fake Hill"),
+            ("FakeLake", "Fake Lake"),
+        );
+        assert!(out.starts_with("They say the way from inside Fake Fish\n"));
     }
 
     #[test]

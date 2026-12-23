@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use super::{Hint, Kind, Place, article};
+use super::{Hint, Kind, Place, subject};
 use crate::generate::Spot;
 use crate::rng::Rng;
 use crate::text;
@@ -99,21 +99,11 @@ pub fn pick(candidates: &[Candidate], count: usize, seed: u64) -> Vec<Hint> {
 /// naming area `label` with its article, the area's name and a dash
 /// otherwise (the item frame with nothing to say).
 pub fn line(rel: &str, label: &str, area: &str) -> String {
-    match text::is_english(rel) {
-        true => format!(
-            "They say that {}\nhides nothing you need.",
-            subject(label, area)
-        ),
-        false => format!("{area}:\n-"),
-    }
-}
-
-/// Area `label`, named `name`, as the subject of a sentence.
-fn subject(label: &str, name: &str) -> String {
-    match name.strip_prefix("Inside ") {
-        Some(rest) => format!("inside {rest}"),
-        None => format!("{}{name}", article(label)),
-    }
+    let nothing = match text::is_english(rel) {
+        true => "nothing you need",
+        false => "-",
+    };
+    super::line(rel, &subject(rel, label, area), nothing)
 }
 
 #[cfg(test)]
