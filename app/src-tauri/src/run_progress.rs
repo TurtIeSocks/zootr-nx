@@ -5,14 +5,13 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-use tauri::{AppHandle, Manager};
-use zootr_edits::inventory::Inventory;
+use tauri::AppHandle;
 use zootr_services::config::Config;
 use zootr_services::history::{History, Mark};
 use zootr_services::playthroughs::{Progress, Runs, progress};
 use zootr_services::save_editor::stamp;
 
-use crate::live_tab::Live;
+use crate::save_editor::loaded;
 use crate::{Res, blocking};
 use zootr_game::savefile;
 
@@ -49,11 +48,10 @@ fn read(app: &AppHandle, id: &str) -> anyhow::Result<Option<Progress>> {
     let key = (seed, slot, stamp, marks.clone());
     kept(id, key, || {
         let report = history.report(seed)?;
-        let gd = app.state::<Live>().gamedata(&config)?;
+        let (_, gd, grid) = loaded(app)?;
         let save = savefile::load(&path)?;
-        let mut grid = Inventory::new(&config.romfs()?)?;
-        grid.load(savefile::in_save(&save));
-        progress(&gd, &report.spots, marks, &grid.cells(), &save)
+        let cells = grid.inv.read(&save).cells();
+        progress(&gd, &report.spots, marks, &cells, &save)
     })
     .map(Some)
 }

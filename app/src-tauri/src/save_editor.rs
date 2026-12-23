@@ -36,7 +36,7 @@ pub(crate) struct Grid {
 pub(crate) struct Layout(Mutex<Option<(PathBuf, Arc<Grid>)>>);
 
 /// The config, GameData and the layout.
-fn loaded(app: &AppHandle) -> anyhow::Result<(Config, Arc<GameData>, Arc<Grid>)> {
+pub(crate) fn loaded(app: &AppHandle) -> anyhow::Result<(Config, Arc<GameData>, Arc<Grid>)> {
     let config = Config::load()?;
     let gd = app.state::<Live>().gamedata(&config)?;
     let grid = held(&app.state::<Layout>().0, config.dump(), || {
