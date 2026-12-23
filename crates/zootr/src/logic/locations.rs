@@ -237,7 +237,7 @@ mod tests {
             return;
         };
         let new_game = NewGame {
-            pots: true,
+            on: Words::of([Setting::Pots]),
             ..Default::default()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();

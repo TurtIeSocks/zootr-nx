@@ -318,7 +318,7 @@ mod tests {
     use crate::checks::GYAML;
     use crate::game::dev_dump;
     use crate::known::{Name, actor, field, item};
-    use crate::settings::NewGame;
+    use crate::settings::{NewGame, Setting, Words};
 
     /// The fields that swap an actor or a drop, not the rises that seat it.
     fn swaps(fields: &[String]) -> usize {
@@ -584,7 +584,7 @@ mod tests {
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let new_game = NewGame {
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..NewGame::rings()
         };
         write(

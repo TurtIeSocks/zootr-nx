@@ -612,7 +612,7 @@ mod tests {
             let new_game = &seed.dealt.new_game;
             let name = names::dealt(
                 a,
-                new_game.progressive,
+                new_game.on.has(Setting::ProgressiveItems),
                 &crate::keys::KeyModes::of(new_game),
             )
             .unwrap();
@@ -632,7 +632,7 @@ mod tests {
             .map(|j| j.as_str().unwrap())
             .collect();
         let (mut got_pool, trappable) = traded(&held, &junk);
-        if seed.dealt.new_game.progressive {
+        if seed.dealt.new_game.on.has(Setting::ProgressiveItems) {
             got_pool = lined(got_pool, &pool["levels"]);
         }
         // The world's traps, from the share the export writes for the

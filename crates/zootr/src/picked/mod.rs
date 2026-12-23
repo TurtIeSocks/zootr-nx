@@ -480,7 +480,7 @@ mod tests {
     use crate::known::Name;
     use crate::known::{actor, item};
     use crate::pickups;
-    use crate::settings::NewGame;
+    use crate::settings::{NewGame, Setting, Words};
     use crate::world::presence_of;
 
     /// Kokiri Forest's rock.
@@ -509,13 +509,15 @@ mod tests {
     pub(super) fn pool() -> (ounce_romfs::Romfs, Vec<ItemCheck>) {
         let romfs = dev_dump().unwrap();
         let mut new_game = NewGame::rings();
-        new_game.pots = true;
-        new_game.crates = true;
-        new_game.rocks = true;
-        new_game.grass = true;
-        new_game.bushes = true;
-        new_game.hives = true;
-        new_game.skulltulas = true;
+        new_game.on = Words::of([
+            Setting::Pots,
+            Setting::Crates,
+            Setting::Rocks,
+            Setting::Grass,
+            Setting::Bushes,
+            Setting::Hives,
+            Setting::GoldSkulltulas,
+        ]);
         let pieces = pickups::dealt(&romfs, &new_game).unwrap();
         (romfs, pieces)
     }

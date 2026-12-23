@@ -596,8 +596,10 @@ fn refused(romfs: &Romfs, settings: &Settings, pins: &[Pin]) -> Result<Vec<Optio
         let item = ITEMS[kind].item();
         match dealt.iter().find(|check| check.hash == holder) {
             None => Some(format!("holder {holder} {NOT_A_CHECK}")),
-            Some(check) => narrowing::refusal(check, &item, new_game.progressive)
-                .map(|n| format!("{n:?} (EIE debt row {})", n.number())),
+            Some(check) => {
+                narrowing::refusal(check, &item, new_game.on.has(Setting::ProgressiveItems))
+                    .map(|n| format!("{n:?} (EIE debt row {})", n.number()))
+            }
         }
     };
     Ok(pins.iter().map(why).collect())

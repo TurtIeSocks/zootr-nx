@@ -11,7 +11,7 @@ use crate::bombchu_bags;
 use crate::checks::swap_strings;
 use crate::copies::TEXT_PARTS;
 use crate::known::{Name, actor, field, item};
-use crate::settings::{Bombchus, NewGame};
+use crate::settings::{Bombchus, NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
 
 mod wallet;
@@ -214,7 +214,7 @@ pub fn seed(pouch: &mut crate::pouch::Pouch, new_game: &NewGame) {
             pouch.keep_bag(ammo.slot);
         }
     }
-    if new_game.shuffle_kokiri_wallet {
+    if new_game.on.has(Setting::ShuffleKokiriWallet) {
         pouch.take_wallet();
     }
     let abilities = crate::settings::unshuffled(&new_game.on);
@@ -231,8 +231,8 @@ pub fn seed(pouch: &mut crate::pouch::Pouch, new_game: &NewGame) {
 /// Each starter bag's ammo, with whether its setting shuffles the bag.
 fn shuffled(new_game: &NewGame) -> [(bool, Ammo); 2] {
     [
-        (new_game.shuffle_nut_bag, NUTS),
-        (new_game.shuffle_stick_bag, STICKS),
+        (new_game.on.has(Setting::ShuffleNutBag), NUTS),
+        (new_game.on.has(Setting::ShuffleStickBag), STICKS),
     ]
 }
 
@@ -252,7 +252,7 @@ pub fn write(
             ammo.take_get(romfs, builder)?;
         }
     }
-    if new_game.shuffle_kokiri_wallet {
+    if new_game.on.has(Setting::ShuffleKokiriWallet) {
         wallet::write(romfs, builder, tables)?;
     }
     // Every seed has the Power Bracelet, as the Magic Meter.
@@ -423,14 +423,13 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
 /// the bags, wallet, bracelet, scale and feather it shuffles, the Magic Meter when magic doesn't come with
 /// the first magic item or progressive items climb the magic line, and Triforce Hunt's pieces.
 pub fn added(new_game: &NewGame) -> Vec<&'static str> {
-    let nut = new_game.shuffle_nut_bag.then(|| item::NUT_BAG_SMALL.get());
-    let stick = new_game
-        .shuffle_stick_bag
-        .then(|| item::STICK_BAG_SMALL.get());
-    let wallet = (new_game.shuffle_kokiri_wallet).then_some(wallet::NAME);
-    let bracelet = (new_game.shuffle_lift).then_some(crate::power_bracelet::NAME);
-    let scale = (new_game.shuffle_swim).then_some(crate::bronze_scale::NAME);
-    let feather = (new_game.shuffle_jump).then_some(crate::rocs_feather::NAME);
+    let dealt = |id: Setting, name| new_game.on.has(id).then_some(name);
+    let nut = dealt(Setting::ShuffleNutBag, item::NUT_BAG_SMALL.get());
+    let stick = dealt(Setting::ShuffleStickBag, item::STICK_BAG_SMALL.get());
+    let wallet = dealt(Setting::ShuffleKokiriWallet, wallet::NAME);
+    let bracelet = dealt(Setting::ShuffleLift, crate::power_bracelet::NAME);
+    let scale = dealt(Setting::ShuffleSwim, crate::bronze_scale::NAME);
+    let feather = dealt(Setting::ShuffleJump, crate::rocs_feather::NAME);
     let bombchus = match new_game.bombchus {
         Bombchus::Bag => &bombchu_bags::BAGS[..],
         _ => &[],
@@ -537,6 +536,7 @@ pub fn less_owned<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::Words;
 
     #[test]
     fn an_added_item_link_starts_with_leaves_both_lists() {
@@ -557,7 +557,7 @@ mod tests {
         needs_names!();
         let meter = crate::magic::meter::NAME;
         let shuffled = NewGame {
-            shuffle_magic_meter: true,
+            on: Words::of([Setting::ShuffleMagicMeter]),
             ..Default::default()
         };
         assert_eq!(added(&shuffled), [meter]);
@@ -565,21 +565,24 @@ mod tests {
         assert!(added(&game).is_empty());
         // Progressive items keep the meter in the pool, so the line climbs.
         let climbing = NewGame {
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..game.clone()
         };
         assert_eq!(added(&climbing), [meter]);
         // Swimming shuffled puts the Bronze Scale in the pool.
         let swim = NewGame {
-            shuffle_swim: true,
+            on: Words::of([Setting::ShuffleSwim]),
             ..game.clone()
         };
         assert_eq!(added(&swim), [crate::bronze_scale::NAME]);
         let all = NewGame {
-            shuffle_nut_bag: true,
-            shuffle_stick_bag: true,
+            on: Words::of([
+                Setting::ShuffleNutBag,
+                Setting::ShuffleStickBag,
+                Setting::ShuffleMagicMeter,
+            ]),
             bombchus: Bombchus::Bag,
-            ..shuffled
+            ..Default::default()
         };
         let mut want = vec![item::NUT_BAG_SMALL.get(), item::STICK_BAG_SMALL.get()];
         want.extend(bombchu_bags::BAGS);
@@ -596,7 +599,7 @@ mod tests {
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let new_game = NewGame {
-            shuffle_nut_bag: true,
+            on: Words::of([Setting::ShuffleNutBag]),
             ..Default::default()
         };
         write(&romfs, &new_game, &mut builder, &mut tables).unwrap();
@@ -668,10 +671,7 @@ mod tests {
     #[test]
     fn each_added_bag_gets_its_missing_lines_and_keeps_the_rest() {
         needs_names!();
-        let game = NewGame {
-            shuffle_magic_meter: false,
-            ..Default::default()
-        };
+        let game = NewGame::default();
         let every = [
             crate::power_bracelet::NAME,
             crate::bronze_scale::NAME,
@@ -687,7 +687,7 @@ mod tests {
         want.push(format!("{}_Caption", crate::rocs_feather::NAME));
         assert_eq!(labels, want);
         let nuts = NewGame {
-            shuffle_nut_bag: true,
+            on: Words::of([Setting::ShuffleNutBag]),
             ..game.clone()
         };
         let labels: Vec<_> = captions(&nuts).new.into_iter().map(|l| l.label).collect();

@@ -102,8 +102,6 @@ fn the_fountains_are_trimmed_only_with_their_area() {
     for (skips, trimmed) in [(Skips::every(), true), (without, false)] {
         let new_game = NewGame {
             skips,
-            // Magic apart edits Din's fountain on its own.
-            shuffle_magic_meter: false,
             ..Default::default()
         };
         let (rewrites, _) = flows_alone(&romfs, &all, &new_game.into(), &HashMap::new()).unwrap();

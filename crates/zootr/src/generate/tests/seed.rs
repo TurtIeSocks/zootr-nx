@@ -229,11 +229,10 @@ fn a_seed_with_every_starter_bag_writes() {
     let carpet = (gifts::GIFTS.iter())
         .find(|g| g.flow == actor::NPC_HYLIA_044_ADULT)
         .unwrap();
+    let bags = [Setting::ShuffleNutBag, Setting::ShuffleStickBag].map(At::On);
     let new_game = NewGame {
         bombchus: crate::settings::Bombchus::Bag,
-        shuffle_nut_bag: true,
-        shuffle_stick_bag: true,
-        on: Words::of(carpet.setting),
+        on: Words::of(bags.into_iter().chain(carpet.setting)),
         ..Default::default()
     };
     let own = Fixed::from([(carpet.hash(), carpet.item.to_string())]);

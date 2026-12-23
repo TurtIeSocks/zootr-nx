@@ -8,7 +8,7 @@ use crate::boss_rewards;
 use crate::checks::ItemCheck;
 use crate::narrowing::{Let, holds};
 use crate::rng::Rng;
-use crate::settings::NewGame;
+use crate::settings::{NewGame, Setting};
 
 /// `deal`'s placements, then its items at random, or left where they are
 /// in vanilla mode.
@@ -33,7 +33,11 @@ pub fn scatter<'a>(deal: Deal<'a>, seed: u64, new_game: &NewGame) -> Result<Vec<
         .map(|(check, item)| Placement { check, item })
         .collect();
     if !new_game.vanilla {
-        trade(&mut dealt, Let::of(new_game), new_game.progressive)?;
+        trade(
+            &mut dealt,
+            Let::of(new_game),
+            new_game.on.has(Setting::ProgressiveItems),
+        )?;
     }
     placed.extend(dealt);
     Ok(placed)

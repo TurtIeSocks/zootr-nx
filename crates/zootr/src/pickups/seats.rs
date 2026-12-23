@@ -198,7 +198,7 @@ mod tests {
     use crate::picked;
     use crate::pickups::steps::Steps;
     use crate::progressive::Lines;
-    use crate::settings::NewGame;
+    use crate::settings::{NewGame, Setting, Words};
     use crate::world::presence_of;
 
     /// A boulder in the adult Goron City.
@@ -341,7 +341,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let book = crate::rules::Book::load().unwrap();
         let new_game = NewGame {
-            rocks: true,
+            on: Words::of([Setting::Rocks]),
             ..Default::default()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
@@ -402,7 +402,7 @@ mod tests {
         let dealt = crate::roster::dealt(
             &romfs,
             &NewGame {
-                rocks: true,
+                on: Words::of([Setting::Rocks]),
                 ..Default::default()
             },
         )

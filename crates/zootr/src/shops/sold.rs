@@ -153,6 +153,7 @@ fn ask(
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::settings::{Setting, Words};
     use crate::shops::slots;
     use ounce_formats::Link;
 
@@ -219,7 +220,7 @@ mod tests {
         )]);
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::One),
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..NewGame::default()
         };
         let mut rewrites = Rewrites::new();

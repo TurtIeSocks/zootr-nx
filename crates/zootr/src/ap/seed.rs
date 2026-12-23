@@ -102,7 +102,7 @@ impl Dealt {
     /// magic item.
     pub fn by_id(&self, ids: &Ids) -> Result<HashMap<u64, &str>> {
         let mut out = ids.actors(self.actors());
-        if !self.new_game.progressive {
+        if !self.new_game.on.has(Setting::ProgressiveItems) {
             return Ok(out);
         }
         for actor in self.actors() {

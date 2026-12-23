@@ -8,6 +8,7 @@ use ounce_romfs::Romfs;
 use super::unique_free;
 use crate::ap::names;
 use crate::ap::seed::Seed;
+use crate::settings::Setting;
 use crate::vocab::Place;
 use crate::world::Era;
 
@@ -31,7 +32,7 @@ impl Namer {
             .collect();
         Ok(Self {
             places,
-            progressive: seed.dealt.new_game.progressive,
+            progressive: seed.dealt.new_game.on.has(Setting::ProgressiveItems),
             locations: names::locations(romfs, &unique_free(&dealt))?,
         })
     }
