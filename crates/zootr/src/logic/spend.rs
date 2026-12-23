@@ -224,7 +224,7 @@ mod tests {
         let fixed = crate::shuffle::Fixed::new();
         let deal = crate::shuffle::deal(&checks, &fixed, &new_game).unwrap();
         let pool = deal.items.iter().copied();
-        let all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+        let all = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
         let dungeons = crate::keys::DUNGEONS;
         let most = dungeons.map(|d| d.keys()).into_iter().max().unwrap();
         let mut lost = Vec::new();
@@ -269,7 +269,7 @@ mod tests {
         let sim = Sim::new(&world, &book, &ctx).unwrap();
         let ring = crate::keys::ring(crate::dungeon::Dungeon::BottomOfTheWell);
         let pool = every.iter().map(crate::keys::held);
-        let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+        let mut all = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
         all.items.remove(&ring);
         // The first item by name that no source gives, without which Link
         // can't win.

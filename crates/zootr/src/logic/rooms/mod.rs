@@ -401,7 +401,8 @@ mod tests {
         let time = crate::known::item::MELODY_TIME_SONG.get();
         let eras = |song: bool| {
             let pool = checks.iter().map(crate::keys::held);
-            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            let mut all =
+                crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
             if song {
                 all.add(time);
             }
@@ -473,7 +474,8 @@ mod tests {
         // Everything but the items `without` names.
         let seen = |without: &[&str]| {
             let pool = checks.iter().map(crate::keys::held);
-            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            let mut all =
+                crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
             for item in without {
                 all.items.remove(*item);
             }
@@ -511,7 +513,7 @@ mod tests {
             let ctx = crate::rules::Ctx::unrolled(&new_game);
             let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
             let pool = (checks.iter().filter(|c| c.hash != BONOORU)).map(crate::keys::held);
-            let all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            let all = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
             let sources =
                 |s: &super::super::Source| child_plays || s.name != "Recorded the Scarecrow's Song";
             let at = [world.start];
@@ -543,7 +545,8 @@ mod tests {
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         Some(cases.map(|without| {
             let pool = checks.iter().map(crate::keys::held);
-            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            let mut all =
+                crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
             // No vanilla check holds Roc's Feather.
             all.add(crate::rocs_feather::FEATHER.get());
             for item in without {
@@ -618,7 +621,8 @@ mod tests {
             let ctx = crate::rules::Ctx::unrolled(&new_game);
             let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
             let pool = checks.iter().map(crate::keys::held);
-            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            let mut all =
+                crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
             if !tunic {
                 for t in tunics {
                     all.items.remove(t);
@@ -699,7 +703,7 @@ mod tests {
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let pool = checks.iter().map(crate::keys::held);
-        let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+        let mut all = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
         lacking.iter().for_each(|i| _ = all.items.remove(i.get()));
         let play = world.play_in(&[world.start], &|_| true, &|_| true, &all, &HashMap::new());
         let seen = world.seen(&play.have);
@@ -793,7 +797,7 @@ mod tests {
             let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
             let village = (village.to_string(), era);
             let reached = |items: &[&crate::known::Name]| {
-                let mut have = crate::fill::start(&new_game);
+                let mut have = crate::logic::held::start(&new_game);
                 items.iter().for_each(|i| have.add(i.get()));
                 world.reach(&have).contains(&village)
             };
@@ -845,7 +849,7 @@ mod tests {
             Check::ZRMagicBeanSalesman,
         ];
         let got = |from: usize, more: &[&crate::known::Name]| {
-            let mut have = crate::fill::start(&Default::default());
+            let mut have = crate::logic::held::start(&Default::default());
             kit.iter().chain(more).for_each(|i| have.add(i.get()));
             let play = world.play_in(&[from], &in_river, &|_| true, &have, &HashMap::new());
             (gifts.iter())
@@ -900,7 +904,7 @@ mod tests {
             Check::ZRMagicBeanSalesman,
         ];
         let got = |more: &[&crate::known::Name]| {
-            let mut have = crate::fill::start(&Default::default());
+            let mut have = crate::logic::held::start(&Default::default());
             kit.iter().chain(more).for_each(|i| have.add(i.get()));
             let play = world.play_in(&[woods], &inside, &|_| true, &have, &HashMap::new());
             (gifts.iter())
@@ -937,7 +941,7 @@ mod tests {
         let crater = from(map::DEATH_MOUNTAIN_CRATER_CHILD);
         let joy = Check::GCDaruniasJoy.hash();
         let got = |from: usize, more: &[&crate::known::Name]| {
-            let mut have = crate::fill::start(&Default::default());
+            let mut have = crate::logic::held::start(&Default::default());
             let kit = [
                 item::OCARINA_FAIRY,
                 item::MELODY_SARIA_SONG,

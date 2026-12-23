@@ -10,7 +10,6 @@
 
 mod cards;
 mod counted;
-mod grid;
 mod strip;
 
 use std::collections::HashMap;
@@ -28,10 +27,6 @@ use crate::vocab::{self, Beat, Item};
 
 pub use cards::{
     GoalCard, GoalCards, MOST_CARDS, STEPPED, ShownCard, cards, rule_item, text as card_text,
-};
-pub use grid::{
-    GoalStep, NO_WORD, click as card_click, dealing, held as card_held, left_out, steps,
-    view as card_view,
 };
 pub use strip::{Gate, GoalLine, SeedGoal, Strip, check_custom};
 /// The most words a goal may make ([`Goal::size`]).

@@ -4,9 +4,10 @@
 use serde::Serialize;
 use specta::Type;
 use tauri::AppHandle;
-use zootr::goals::{self, GoalCard, GoalCards, GoalStep};
+use zootr::goals::{self, GoalCard, GoalCards};
 use zootr::inventory::Intent;
 use zootr::save_editor::ItemsView;
+use zootr::save_editor::goals::{self as goal_grid, GoalStep};
 use zootr::settings::Settings;
 
 use crate::Res;
@@ -29,12 +30,12 @@ pub(crate) async fn goal_cards(app: AppHandle, text: String, settings: Settings)
         let GoalCards::Cards { cards } = &mut out else {
             return Ok(out);
         };
-        let pouch = seeded(&grid.pouch, &goals::dealing(&settings))?;
+        let pouch = seeded(&grid.pouch, &goal_grid::dealing(&settings))?;
         let barred = zootr::settings::barred(&settings);
         for shown in cards {
-            let view = goals::card_view(gd, &grid.inv, &pouch, &shown.card, &barred)?;
-            shown.left_out = goals::left_out(&view);
-            shown.held = goals::card_held(&view);
+            let view = goal_grid::view(gd, &grid.inv, &pouch, &shown.card, &barred)?;
+            shown.left_out = goal_grid::left_out(&view);
+            shown.held = goal_grid::held(&view);
         }
         Ok(out)
     })
@@ -53,11 +54,11 @@ pub(crate) fn goal_text(cards: Vec<GoalCard>) -> Res<String> {
 #[specta::specta]
 pub(crate) async fn goal_view(app: AppHandle, card: GoalCard, settings: Settings) -> Res<GoalView> {
     with_layout(app, move |_, gd, grid| {
-        let pouch = seeded(&grid.pouch, &goals::dealing(&settings))?;
+        let pouch = seeded(&grid.pouch, &goal_grid::dealing(&settings))?;
         let barred = zootr::settings::barred(&settings);
         Ok(GoalView {
-            items: goals::card_view(gd, &grid.inv, &pouch, &card, &barred)?,
-            steps: goals::steps(),
+            items: goal_grid::view(gd, &grid.inv, &pouch, &card, &barred)?,
+            steps: goal_grid::steps(),
         })
     })
     .await
@@ -74,8 +75,8 @@ pub(crate) async fn goal_click(
     settings: Settings,
 ) -> Res<GoalCard> {
     with_layout(app, move |_, gd, grid| {
-        let pouch = seeded(&grid.pouch, &goals::dealing(&settings))?;
-        goals::card_click(gd, &grid.inv, &pouch, &card, at as usize, intent)
+        let pouch = seeded(&grid.pouch, &goal_grid::dealing(&settings))?;
+        goal_grid::click(gd, &grid.inv, &pouch, &card, at as usize, intent)
     })
     .await
 }

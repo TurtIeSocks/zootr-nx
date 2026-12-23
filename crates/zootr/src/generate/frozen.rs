@@ -10,10 +10,10 @@ use ounce_romfs::Romfs;
 use super::{Extras, Report, Rolled, StoneHint};
 use crate::checks::ItemCheck;
 use crate::entrances::{Entrances, Shuffle, Table};
-use crate::fill::{self, Filled};
+use crate::fill::Filled;
 use crate::hints::{Hint, Place};
 use crate::logic::spend::{self, Sim};
-use crate::logic::{Data, World};
+use crate::logic::{Data, World, held};
 use crate::rules::Book;
 use crate::settings::{NewGame, Settings};
 use crate::shuffle::{self, Placement};
@@ -154,7 +154,7 @@ pub(super) fn played<'a>(
     let world = World::from_data(&mut data, &book, &new_game.ctx(), checks)?;
     let mut at: HashMap<u64, &str> = checks.iter().map(|c| (c.hash, keys::held(c))).collect();
     at.extend(placements.iter().map(|p| (p.check.hash, p.item)));
-    let play = world.play(&fill::start(new_game), &at);
+    let play = world.play(&held::start(new_game), &at);
     let filled = Filled {
         placements: placements.to_vec(),
         unprovable: vec![],
@@ -189,7 +189,7 @@ pub fn spend_sim(
         "logic today doesn't beat this seed, so the sim has nothing to check"
     );
     let sim = Sim::new(&world, &Book::load()?, &new_game.ctx())?;
-    let start = fill::start(&new_game);
+    let start = held::start(&new_game);
     let stuck = sim.stuck(&world, &start, &filled.at, &filled.play);
     let warned = !spend::refuses(new_game.keys);
     Ok(stuck.map(|why| match warned {

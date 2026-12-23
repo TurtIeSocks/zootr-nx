@@ -11,14 +11,14 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use crate::checks;
 use crate::dungeon::Dungeon;
 use crate::logic::scope::Scope;
-use crate::logic::{Data, RoomPlaces, World, regions};
+use crate::logic::{Data, RoomPlaces, World, held, regions};
 use crate::rules::rooms::{Place, place_of, room_part};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::settings::{self, NewGame, Setting, Settings};
 use crate::world::Era;
-use crate::{checks, fill};
 
 /// The shuffles that take an ability away until its item is found.
 pub const ABILITY_SHUFFLES: [Setting; 6] = [
@@ -70,7 +70,7 @@ impl Bare {
         let mut data = Data::read(romfs, &every)?;
         let world = World::from_data(&mut data, book, &ctx, &every)?;
         let rooms = data.rooms(book)?;
-        let everything = fill::everything(&fill::start(&new_game), pool(&new_game, &every));
+        let everything = held::everything(&held::start(&new_game), pool(&new_game, &every));
         Ok(Self {
             new_game,
             ctx,
@@ -97,7 +97,7 @@ impl Bare {
         if scope.from[era as usize].is_empty() {
             return None;
         }
-        let mut have = fill::start(&self.new_game);
+        let mut have = held::start(&self.new_game);
         if let Some(enter) = &scope.enter {
             cheapest(enter, era)?.add_to(&mut have);
         }

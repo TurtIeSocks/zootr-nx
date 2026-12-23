@@ -99,7 +99,7 @@ pub(crate) fn summed(romfs: &Romfs, book: &Book, seed: &Seed) -> anyhow::Result<
     for item in held.values() {
         *pool.entry(item).or_default() += 1;
     }
-    let start = zootr::fill::start(&seed.new_game);
+    let start = zootr::logic::held::start(&seed.new_game);
     let sets = Sets::new(&world, &start, &pool, KEEP);
     let reached = (seed.label.is_some()).then(|| world.play(&start, &held).reached);
     // An event has no actor to name it by: it reads as its id made readable.

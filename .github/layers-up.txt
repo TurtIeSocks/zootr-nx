@@ -9,11 +9,6 @@ dream.rs generate
 enemies/mod.rs ledger
 entrances/spawns.rs map
 entrances/table/mod.rs goron_door
-fill.rs boss_rewards
-fill.rs gifts
-fill.rs map_copies
-fill.rs narrowing
-fill.rs shuffle
 fish/look.rs ap
 gates/expr.rs enemies
 gates/rule.rs enemies
@@ -28,9 +23,6 @@ generate/seed.rs ap
 generate/stamp.rs config
 goals/cards.rs inventory
 goals/counted.rs hunt
-goals/grid.rs inventory
-goals/grid.rs save_editor
-goals/grid.rs souls
 goals/mod.rs inventory
 inventory/art.rs save_editor
 inventory/pickups.rs tracker
@@ -46,6 +38,7 @@ logic/data.rs cows
 logic/data.rs shops
 logic/exits.rs adult_jabu
 logic/exits.rs silver
+logic/held.rs map_copies
 logic/locations.rs gifts
 logic/locations.rs scrubs
 logic/mod.rs cows
@@ -56,7 +49,6 @@ logic/sources.rs shops
 logic/start.rs gifts
 picked/mod.rs generate
 pickups/taken.rs generate
-places.rs generate
 rescue/record.rs generate
 rules/ctx.rs enemies
 rules/ctx.rs shops

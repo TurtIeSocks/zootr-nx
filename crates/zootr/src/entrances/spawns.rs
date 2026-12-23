@@ -268,7 +268,7 @@ impl Pool {
             ..crate::rules::Ctx::new(new_game, entrances)
         };
         let world = crate::logic::World::from_data(data, book, &ctx, checks)?;
-        Ok(world.start_reaches(&crate::fill::start(new_game)))
+        Ok(world.start_reaches(&crate::logic::held::start(new_game)))
     }
 
     /// The starts `pins` names, each its age's from this pool.

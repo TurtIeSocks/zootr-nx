@@ -14,7 +14,7 @@ use crate::entrances::{
 };
 use crate::gamedata::got_flag;
 use crate::keys::KeyModes;
-use crate::logic::{Got, World};
+use crate::logic::{Got, World, held};
 use crate::progress::{Run, Step};
 use crate::rules::{self, Book, Have};
 use crate::seed_names::SeedNames;
@@ -192,7 +192,7 @@ pub(super) fn spotted(
         ..new_game.clone()
     };
     new_game.major = major.into_iter().map(str::to_owned).collect();
-    let have = fill::start(&new_game);
+    let have = held::start(&new_game);
     let actors = (dealt.placements.iter())
         .flat_map(|p| [p.check.item.as_str(), p.item])
         .chain(have.items.keys().map(String::as_str));

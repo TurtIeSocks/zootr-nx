@@ -168,8 +168,8 @@ mod tests {
     use oot_api::{Area, Check};
 
     use super::*;
-    use crate::fill;
     use crate::known::{MapName, map};
+    use crate::logic::held;
     use crate::rules::Need;
     use crate::vocab::Item;
 
@@ -196,7 +196,7 @@ mod tests {
         let reached = |era: Era| {
             let inside = |i| forest.inside(i, era);
             let from = &forest.from[era as usize];
-            let have = fill::start(&new_game);
+            let have = held::start(&new_game);
             (world.play_in(from, &inside, &|_| true, &have, &HashMap::new())).reached
         };
         assert!(reached(Era::Child).contains(&sword));
@@ -245,7 +245,7 @@ mod tests {
     /// Every item word three times over and every small key, as `logic
     /// sample` holds them.
     fn everything(new_game: &crate::settings::NewGame) -> Have {
-        let mut have = fill::start(new_game);
+        let mut have = held::start(new_game);
         (crate::keys::SINGLES.iter()).for_each(|k| (0..9).for_each(|_| have.add(k)));
         for (_, actor) in Item::all_held() {
             (0..3).for_each(|_| have.add(actor.get()));
@@ -394,7 +394,7 @@ mod tests {
         // Between the two hands alone, never back through the temple.
         let hands = |i| i == gauntlets || i == mirror;
         let reaches = |from, to, have: &Have| world.seen_in(&[from], &hands, have)[to];
-        let mut have = fill::start(&new_game);
+        let mut have = held::start(&new_game);
         assert!(reaches(mirror, gauntlets, &have), "off the ledge");
         have.add(Item::Hookshot.held().unwrap().get());
         assert!(!reaches(gauntlets, mirror, &have), "no chest to hook yet");

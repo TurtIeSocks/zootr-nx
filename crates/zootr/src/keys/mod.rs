@@ -72,7 +72,7 @@ pub(crate) fn word(rest: &str) -> Result<(Dungeon, u32)> {
 
 /// `count` of `dungeon`'s small keys as its mode deals them: its ring,
 /// or that many copies. Nothing for none. With keys from the start, Link
-/// starts with every copy ([`crate::fill::start`]), so the need is met.
+/// starts with every copy ([`crate::logic::held::start`]), so the need is met.
 /// With Keys left open, each value's ask behind its word ([`Ctx::each_open`]),
 /// and under Mixed each of the dungeon's modes behind its part's word. In
 /// their chests, less any a door the new game opens saves ([`doors::spent`]).

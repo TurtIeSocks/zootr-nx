@@ -254,7 +254,7 @@ pub(super) fn entrances(
     anyhow::ensure!(why || shuffle.any(), "no entrances shuffle");
     let checks = crate::roster::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
-    let start = crate::fill::start(&new_game);
+    let start = crate::logic::held::start(&new_game);
     let mut data = crate::logic::Data::read(romfs, &checks)?;
     let fixed = crate::shuffle::Fixed::new();
     // A seed rerolls only while vanilla doors are beatable. `--why` is
@@ -341,7 +341,7 @@ pub(super) fn spheres(
     let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
     let fixed = crate::shuffle::Fixed::new();
     let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
-    let start = crate::fill::start(&new_game);
+    let start = crate::logic::held::start(&new_game);
     for seed in 0..=seeds {
         let mut items = deal.items.clone();
         let mut held = start.clone();
@@ -456,7 +456,7 @@ fn pool(
     fixed: &crate::shuffle::Fixed,
     new_game: &crate::settings::NewGame,
 ) -> Result<()> {
-    let start = crate::fill::start(new_game);
+    let start = crate::logic::held::start(new_game);
     let deal = crate::shuffle::deal(checks, fixed, new_game)?;
     let gone = crate::fill::impossible(world, checks, &deal, &start);
     let deal = crate::shuffle::deal_keeping(checks, fixed, new_game, &gone)?;
@@ -575,7 +575,7 @@ fn unreached(
     deal: &crate::shuffle::Deal,
     start: &crate::rules::Have,
 ) {
-    let all = crate::fill::everything(start, deal.items.iter().copied());
+    let all = crate::logic::held::everything(start, deal.items.iter().copied());
     let at = crate::fill::fixed(checks, deal);
     let play = world.play(&all, &at);
     let asked = world.items();

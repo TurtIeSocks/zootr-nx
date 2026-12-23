@@ -10,7 +10,7 @@ use super::{Report, Rolled};
 use crate::checks::ItemCheck;
 use crate::entrances::{Entrances, Shuffle, SpawnPool, Spawns, Table, Warps, leaves};
 use crate::logic::spend::Sim;
-use crate::logic::{Data, World};
+use crate::logic::{Data, World, held};
 use crate::progress::{Run, Step};
 use crate::rng::Rng;
 use crate::rules::{Book, Ctx};
@@ -124,7 +124,7 @@ pub(super) fn deal<'a>(
         }
         (None, true) => {
             let shuffles = shuffles.rolls();
-            let start = fill::start(&new_game);
+            let start = held::start(&new_game);
             let data = data.as_mut().context("logic reads its data")?;
             let build = |data: &mut Data, new_game: &NewGame, entrances: &Entrances| {
                 let world = World::from_data(data, book, &Ctx::new(new_game, entrances), checks)?;

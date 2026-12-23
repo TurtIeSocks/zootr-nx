@@ -28,8 +28,7 @@ use super::{JOINT, ids::Ids, names};
 use crate::boss_rewards;
 use crate::checks::ItemCheck;
 use crate::entrances::{Shuffle, Table};
-use crate::fill;
-use crate::logic::{Edge, World};
+use crate::logic::{Edge, World, held};
 use crate::narrowing::{allowed, is_dungeon};
 use crate::rules::{Have, Need};
 use crate::settings::{Id, Setting, Settings};
@@ -317,7 +316,7 @@ fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, Ite
     for overlay in values()? {
         let mut s = base.clone();
         s.lay(overlay.clone());
-        let start = fill::start(&crate::start_edits::new_game(&s)?);
+        let start = held::start(&crate::start_edits::new_game(&s)?);
         let words = overlay
             .known()
             .map(|(id, v)| json!({ "setting": word(id, v) }));
