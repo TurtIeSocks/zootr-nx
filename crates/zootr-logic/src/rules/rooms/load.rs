@@ -35,7 +35,13 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
             )
             .chain((file.grotto.iter()).flat_map(|g| {
                 (g.parts.iter()).map(|&p| (format!("grotto at {}", g.mouth), Some(p)))
-            }));
+            }))
+            // One pinned to a spot may outlive its part ([`RoomFile::part_named`]).
+            .chain(
+                (file.part_name.iter())
+                    .filter(|n| n.at.is_none())
+                    .map(|n| (format!("the name \"{}\"", n.name), Some(n.part))),
+            );
         for (key, part) in named {
             let p = part_of(part);
             ensure!(
@@ -258,7 +264,7 @@ pub(in crate::rules) mod tests {
     }
 
     /// Room 4's derived files, from one whole room's text.
-    pub(in crate::rules::rooms) fn base(text: &str) -> Vec<(String, String)> {
+    pub(in crate::rules) fn base(text: &str) -> Vec<(String, String)> {
         split(&leaf(4), true, text)
     }
 
@@ -268,7 +274,7 @@ pub(in crate::rules) mod tests {
     }
 
     /// The Deku Tree's rooms from `sets` of files.
-    pub(in crate::rules::rooms) fn loaded(sets: &[Vec<(String, String)>]) -> Result<Vec<Room>> {
+    pub(in crate::rules) fn loaded(sets: &[Vec<(String, String)>]) -> Result<Vec<Room>> {
         let mut files = vec![deku_place()];
         files.extend(sets.concat());
         load(&pairs(&files)).map(|(rooms, _)| rooms)
@@ -287,7 +293,7 @@ pub(in crate::rules) mod tests {
         (format!("areas/{folder}/place.toml"), text)
     }
 
-    pub(in crate::rules::rooms) const BASE: &str = r#"
+    pub(in crate::rules) const BASE: &str = r#"
         room = 4
         name = "Room04"
         [[link]]
@@ -334,7 +340,7 @@ pub(in crate::rules) mod tests {
 
     /// Room parts spec: a room of two parts, a check in the second, and
     /// links naming parts as `b` and `0c`.
-    pub(in crate::rules::rooms) const PARTS: &str = r#"
+    pub(in crate::rules) const PARTS: &str = r#"
         room = 4
         name = "Room04"
         [[part]]
@@ -392,6 +398,45 @@ pub(in crate::rules) mod tests {
         assert!(format!("{err:#}").contains("part d"), "{err:#}");
         let twice = PARTS.replace("key = \"b\"", "key = \"a\"");
         assert!(loaded(&[base(&twice)]).is_err());
+    }
+
+    /// A name pinned to a spot may outlive its part (a derive moved it). One
+    /// that gives only a letter has nothing else to name.
+    #[test]
+    fn a_part_name_with_no_spot_names_a_part_there_is() {
+        let named = |part: &str| {
+            let name =
+                format!("room = 4\nname = \"Room04\"\n[[part-name]]\n{part}\nname = \"Fake\"");
+            loaded(&[base(PARTS), mine(&name)])
+        };
+        assert!(named("part = \"b\"").is_ok());
+        assert!(named("part = \"d\"\nat = \"9,9,9\"").is_ok());
+        let err = format!("{:#}", named("part = \"d\"").unwrap_err());
+        assert!(err.contains("part d"), "{err}");
+    }
+
+    /// Each kind of entry of yours that has a rule, asking a flag nothing
+    /// in its dungeon sets.
+    #[test]
+    fn a_flag_nothing_sets_is_an_error_in_any_entry_of_yours() {
+        let entries = [
+            "[[bean]]\nsoil = 7\nname = \"fake\"",
+            "[[rupee]]\nrupee = 7\npuzzle = \"fake\"",
+        ];
+        for entry in entries {
+            let derived = format!("{PARTS}\n{entry}\nneeds = \"always\"\nwhy = \"fake\"\n");
+            let yours = |needs: &str| {
+                let text = format!(
+                    "room = 4\nname = \"Room04\"\n{entry}\nneeds = \"{needs}\"\nwhy = \"fake\"\n\
+                     evidence = [\"fake-trace\"]\n"
+                );
+                loaded(&[base(&derived), mine(&text)])
+            };
+            yours("always").unwrap();
+            let err = yours("flag:#0badf1a6").err();
+            let err = format!("{:#}", err.unwrap_or_else(|| panic!("{entry} loads")));
+            assert!(err.contains("0badf1a6"), "{err}");
+        }
     }
 
     /// A confirmed file names parts by spot, never by letter, so its room
