@@ -13,7 +13,7 @@ use super::{Book, Ctx, Expr, NEVER, Need, flag_hash, item};
 use crate::dungeon::Dungeon;
 use crate::known::ItemName;
 use crate::lang::SETTING;
-use crate::vocab::Item;
+use crate::vocab::{Deed, Item};
 use crate::world::Era;
 use ounce_romfs::Romfs;
 
@@ -71,7 +71,7 @@ impl Words {
             .collect();
         needs.iter().for_each(|n| n.items(&mut actors));
         // Events and boss defeats count as items too, but have no pack.
-        actors.retain(|a| !a.starts_with("Beat_") && !a.starts_with("Event_"));
+        actors.retain(|a| Deed::from_id(a).is_none());
         // A count of an upgrade line reads as its level: 2 × Hookshot is
         // the Longshot.
         actors.extend(
