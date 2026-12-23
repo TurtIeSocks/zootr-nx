@@ -1,18 +1,12 @@
 //! The first Bow and Slingshot come with the bag that holds their ammo.
 
-use super::{at, dev, full_wallets, hooked, name, refill, shared};
+use super::{OFFSETS, dev, full_wallets, hooked, name, refill, shared};
 use crate::layout::At;
 use crate::layout::data::{STRING64, String64};
 use crate::layout::pouch::Pouch;
 use crate::saved::{self, Bool, Saved};
 use crate::table::fnv;
 use crate::{List, Table};
-
-/// The Small Bullet Bag and Small Quiver names in the game's read-only data.
-#[cfg(not(zootr_build = "v65536"))]
-const BAG_NAMES: [u32; 2] = [0x3f1_3f1a, 0x3f1_3f44];
-#[cfg(zootr_build = "v65536")]
-const BAG_NAMES: [u32; 2] = [0x3eb_450a, 0x3eb_4534];
 
 struct StarterBag {
     slot: Saved<saved::String64>,
@@ -26,13 +20,13 @@ const BAGS: [StarterBag; 2] = [
         slot: saved::BULLET_BAG,
         owned: saved::HAS_SLINGSHOT,
         weapon_names: [0x160d_d386, 0xb568_f841],
-        bag_name: BAG_NAMES[0],
+        bag_name: OFFSETS.funcs.bullet_bag_small,
     },
     StarterBag {
         slot: saved::QUIVER,
         owned: saved::HAS_BOW,
         weapon_names: [0xde01_58c3, 0x30b6_cafc],
-        bag_name: BAG_NAMES[1],
+        bag_name: OFFSETS.funcs.quiver_small,
     },
 ];
 

@@ -72,11 +72,13 @@ unsafe extern "C" fn lift_target(component: *const At<Component>) -> i32 {
     unsafe {
         let grade = OFFSETS.funcs.lift_target.of(main())(component);
         let shuffled = table().is_some_and(|(_, t)| t.flags & SHUFFLED_LIFT != 0);
-        let bomb = ((*component).to(Component::ACTOR))
-            .and_then(|actor| actor.to(Actor::NAME))
-            .and_then(|n| name(n.chars()))
-            .is_some_and(|n| fnv(n) == BAG_BOMB);
-        if shuffled && bomb { -1 } else { grade }
+        let bomb = || {
+            ((*component).to(Component::ACTOR))
+                .and_then(|actor| actor.to(Actor::NAME))
+                .and_then(|n| name(n.chars()))
+                .is_some_and(|n| fnv(n) == BAG_BOMB)
+        };
+        if shuffled && bomb() { -1 } else { grade }
     }
 }
 

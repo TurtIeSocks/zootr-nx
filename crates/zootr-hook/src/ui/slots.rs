@@ -105,11 +105,11 @@ pub(crate) mod tests {
 
     #[test]
     fn forward_walks_toward_the_start_and_wraps() {
-        let held = || holding(&[0, 2]);
-        assert_eq!(FAKE.step(Age::Adult, held(), 2, true), Some(0));
-        assert_eq!(FAKE.step(Age::Adult, held(), 0, true), Some(2));
-        assert_eq!(FAKE.step(Age::Adult, held(), 0, false), Some(2));
-        assert_eq!(FAKE.step(Age::Adult, held(), 2, false), Some(0));
+        let step = |from, forward| FAKE.step(Age::Adult, holding(&[0, 1, 2]), from, forward);
+        assert_eq!(step(2, true), Some(1));
+        assert_eq!(step(0, true), Some(2));
+        assert_eq!(step(0, false), Some(1));
+        assert_eq!(step(2, false), Some(0));
     }
 
     #[test]

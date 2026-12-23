@@ -94,6 +94,8 @@ pub const V65536: Build = Build {
         page_pane: 0x3c9_3823,
         gauntlets_silver: 0x3eb_4497,
         gauntlets_golden: 0x3eb_44b4,
+        bullet_bag_small: 0x3eb_450a,
+        quiver_small: 0x3eb_4534,
         pot_may_drop: Func::new(0x269_dc80),
         pot_lay: Func::new(0x269_dd10),
     },

@@ -1,12 +1,12 @@
 //! The − menu's Randomizer tab: its place in the header, first of four.
 
 use super::dev::{get_bool, set_bool, single};
-use super::refill::entry;
+use super::refill::{entry, get_int, set_int};
 use super::start::current_banc;
-use super::{at, table};
+use super::table;
 use crate::build::Message;
 use crate::layout::At;
-use crate::layout::data::{Array, GameData, INT, Int, UINT64_ARRAY};
+use crate::layout::data::{Array, GameData, UINT64_ARRAY};
 use crate::layout::menu::{
     Challenges, ItemList, LayoutRoot, Messages, Overlay, Screen, ScreenNames, ScreenNamesTable,
     Screens, Tab,
@@ -217,19 +217,23 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
             return;
         };
         let file = ZNX_PAGE_FILE.as_ptr();
-        let areas = line(main, o, file, znx::AREAS);
-        let flags = line(main, o, file, znx::FLAGS);
-        let areas = areas.map(Message::bytes).unwrap_or_default();
-        let flags = flags.map(Message::bytes).unwrap_or_default();
-        let n = Digits::new(areas).areas().min(MAX_AREAS);
+        let areas = bytes(line(main, o, file, znx::AREAS));
+        let flags = bytes(line(main, o, file, znx::FLAGS));
         let held = Buttons(shared.held.load(Relaxed));
         let gd = single(main, o.gamedata);
-        let maps = line(main, o, file, znx::MAPS)
-            .map(Message::bytes)
-            .unwrap_or_default();
-        let hops = line(main, o, file, znx::HOPS)
-            .map(Message::bytes)
-            .unwrap_or_default();
+        // SAFETY: only the UI update reaches it.
+        let page = shared.znx.get();
+        if let Some(gd) = gd.filter(|_| page.checks.is_some()) {
+            check_view(main, o, (root, file), page, held, (areas, flags), gd);
+            shared.takes.store(page.takes().0, Relaxed);
+            if page.checks.is_none() && page.overlay != 0 {
+                guides(main, o, page);
+            }
+            return;
+        }
+        let n = Digits::new(areas).areas().min(MAX_AREAS);
+        let maps = bytes(line(main, o, file, znx::MAPS));
+        let hops = bytes(line(main, o, file, znx::HOPS));
         let recent = gd.and_then(|gd| recent(gd)).map_or(&[][..], |r| &*r);
         // Link's area: his map's, else the last he entered that has one.
         let here = (gd
@@ -244,21 +248,11 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
             keys: by.get(..n).unwrap_or_default(),
             down: sort.down,
         };
-        // SAFETY: only the UI update reaches it.
-        let page = shared.znx.get();
-        if let Some(gd) = gd.filter(|_| page.checks.is_some()) {
-            check_view(main, o, (root, file), page, held, (areas, flags), gd);
-            shared.takes.store(page.takes().0, Relaxed);
-            if page.checks.is_none() && page.overlay != 0 {
-                guides(main, o, At::new(page.overlay));
-            }
-            return;
-        }
         let from = page.fill_at();
         let refill = page.step(held, &order, &mut sort);
         shared.takes.store(page.takes().0, Relaxed);
         if page.checks.is_some() != page.footer && page.overlay != 0 {
-            guides(main, o, At::new(page.overlay));
+            guides(main, o, page);
         }
         if sort != before {
             // The rows refill from the next frame, in the new order.
@@ -352,7 +346,7 @@ const DEFAULT_SORT: Sort = Sort {
 /// `gd` is GameData.
 unsafe fn read_sort(main: usize, o: &crate::Offsets, gd: At<GameData>) -> Sort {
     unsafe {
-        let key = entry(gd, INT, SORT_KEY).map_or(0, |at| at.get(Int::NOW) as u32);
+        let key = get_int(gd, SORT_KEY).unwrap_or(0) as u32;
         let down = get_bool(main, o, gd, SORT_DOWN).unwrap_or(false);
         Sort {
             key: Key::of(key),
@@ -367,9 +361,7 @@ unsafe fn read_sort(main: usize, o: &crate::Offsets, gd: At<GameData>) -> Sort {
 /// `gd` is GameData.
 unsafe fn write_sort(main: usize, o: &crate::Offsets, gd: At<GameData>, sort: Sort) {
     unsafe {
-        if let Some(at) = entry(gd, INT, SORT_KEY) {
-            at.set(Int::NOW, sort.key as i32);
-        }
+        set_int(gd, SORT_KEY, sort.key as i32);
         set_bool(main, o, gd, SORT_DOWN, sort.down);
     }
 }
@@ -574,22 +566,20 @@ unsafe fn panel_labels(
     }
 }
 
-/// The tab's footer on pause overlay `overlay`, for the view showing: the
+/// The tab's footer on `page`'s pause overlay, for the view showing: the
 /// game's guides, each with our own words written over its text where
 /// the game has none of its own: the text pane of each guide, which the
 /// game's guide setter fills from `Guide_<name>`, named by our
 /// [`znx::GUIDE_PANE`] line.
 ///
 /// # Safety
-/// `overlay` is the pause overlay, on the UI thread.
+/// `page.overlay` is the pause overlay.
 #[inline(never)]
-pub(super) unsafe fn guides(main: usize, o: &crate::Offsets, overlay: At<Overlay>) {
+pub(super) unsafe fn guides(main: usize, o: &crate::Offsets, page: &mut Page) {
     use super::start::{A, B, BACK, SELECT, X, Y};
     use crate::{ORDER_GUIDE, SORT_GUIDE};
     unsafe {
-        // SAFETY: only the UI thread reaches it.
-        let page = super::shared(main).znx.get();
-        page.overlay = overlay.0;
+        let overlay = At::<Overlay>::new(page.overlay);
         page.footer = page.checks.is_some();
         let count = o.guide_count.of(main);
         let set = o.guide_set.of(main);
@@ -684,7 +674,7 @@ impl<'a> Game<'a> {
 impl Reads for Game<'_> {
     fn int(&mut self, id: Saved<saved::Int>) -> u32 {
         // SAFETY: `gd` is GameData.
-        unsafe { entry(self.gd, INT, id).map_or(0, |at| at.get(Int::NOW) as u32) }
+        unsafe { get_int(self.gd, id) }.unwrap_or(0) as u32
     }
 
     fn done(&mut self, flag: Flag) -> bool {
@@ -724,11 +714,7 @@ pub(super) unsafe fn line(
     label: &[u8],
 ) -> Option<Message> {
     unsafe {
-        let [system, lookup] = Messages::LOOKUP.steps();
-        let messages = (o.messages.of(main))
-            .and_then(|m| at(m.0, system))
-            .and_then(|s| at(s, lookup))
-            .map(At::new)?;
+        let messages = (o.messages.of(main))?.along(Messages::LOOKUP)?;
         let message = o.message.of(main);
         let mut text = Message {
             text: 0,
