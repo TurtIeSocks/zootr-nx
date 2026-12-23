@@ -182,11 +182,11 @@ mod tests {
         let romfs = crate::game::dev_dump()?;
         let table = crate::entrances::Table::read(&romfs).unwrap();
         let led = [(a[0], b[0]), (b[1], a[1]), (b[0], a[0]), (a[1], b[1])];
-        let settings = Settings::from([(Setting::LockOverworldDoors, locked.into())]);
-        let new_game = NewGame {
-            interior_entrances: true,
-            ..NewGame::from_settings(&settings).unwrap()
-        };
+        let settings = Settings::from([
+            (Setting::LockOverworldDoors, locked.into()),
+            (Setting::ShuffleInteriorEntrances, true.into()),
+        ]);
+        let new_game = NewGame::from_settings(&settings).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let doors = crate::entrances::Entrances::led(&table, &led);
         let ctx = crate::rules::Ctx::new(&new_game, &doors);

@@ -88,12 +88,12 @@ fn elsewhere(game: &NewGame) -> bool {
     !game.on.has(StartingAge::Child)
         || game.dungeon_entrances != DungeonEntrances::Off
         || game.boss_entrances != BossEntrances::Off
-        || game.overworld_entrances
-        || game.interior_entrances
-        || game.grotto_entrances
-        || game.shuffle_spawns
-        || game.shuffle_warp_songs
-        || game.shuffle_owl_drops
+        || game.on.has(Setting::ShuffleOverworldEntrances)
+        || game.on.has(Setting::ShuffleInteriorEntrances)
+        || game.on.has(Setting::ShuffleGrottoEntrances)
+        || game.on.has(Setting::ShuffleSpawns)
+        || game.on.has(Setting::ShuffleWarpSongs)
+        || game.on.has(Setting::ShuffleOwlDrops)
 }
 
 #[cfg(test)]
@@ -155,7 +155,7 @@ mod tests {
         assert_eq!(game.defaults, [gate, rupees]);
         assert!(game.skips.is_empty());
         assert_eq!(game.start.0.len(), 3);
-        assert!(!game.vanilla && !game.progressive);
+        assert!(!game.vanilla && !game.on.has(Setting::ProgressiveItems));
     }
 
     #[test]

@@ -29,7 +29,7 @@ use crate::marks::paint::{Canvas, GOLD, sample};
 use crate::marks::texture_file;
 use crate::model::model_file;
 use crate::rsdb::Tags;
-use crate::settings::NewGame;
+use crate::settings::{NewGame, Setting};
 
 /// A chest's look, by what it holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -254,7 +254,7 @@ pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &str, rel: &str) -> Opt
 /// Points each chest in map `rel` that takes a look at its look's copy, by
 /// what it drops in `new_game`'s seed. Returns how many changed.
 pub fn swap(rel: &str, root: &mut Byml, new_game: &NewGame, foreign: &[Foreign]) -> Result<usize> {
-    if !new_game.chest_looks {
+    if !new_game.on.has(Setting::ChestLooks) {
         return Ok(0);
     }
     let mut swapped = 0;
@@ -446,6 +446,7 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
 mod tests {
     use super::*;
     use crate::dungeon::Dungeon;
+    use crate::settings::Words;
 
     const FOREST: &str = "Banc/ForestTemple/FakeRoom.bcett.byml.zs";
 
@@ -470,8 +471,8 @@ mod tests {
             },
         };
         let new_game = NewGame {
-            chest_looks: true,
             major: [item::HOOKSHOT.to_string()].into(),
+            on: Words::of([Setting::ChestLooks]),
             ..NewGame::default()
         };
         let foreign = vec![
@@ -702,7 +703,7 @@ mod tests {
         let mut root = placed();
         let (seed, foreign) = seed();
         let off = NewGame {
-            chest_looks: false,
+            on: Words::default(),
             ..seed.clone()
         };
         assert_eq!(swap(FOREST, &mut root, &off, &foreign).unwrap(), 0);

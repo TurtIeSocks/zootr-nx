@@ -431,7 +431,7 @@ mod tests {
                 crate::known::map::INSIDE_THE_DEKU_TREE.get(),
             ));
         let new_game = crate::settings::NewGame {
-            skulltulas: true,
+            on: Words::of([Setting::GoldSkulltulas]),
             ..Default::default()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
@@ -460,7 +460,7 @@ mod tests {
             .unwrap()
             .with_live(Area::DeathMountainCrater.word());
         let new_game = crate::settings::NewGame {
-            loose_items: true,
+            on: Words::of([Setting::LooseItems]),
             ..Default::default()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
@@ -525,16 +525,12 @@ mod tests {
     /// Whether Link gets the check `hash` with jumping shuffled, every
     /// item in hand but each case's `without`.
     fn got_with_jump_shuffled<const N: usize>(
-        new_game: crate::settings::NewGame,
+        mut new_game: crate::settings::NewGame,
         hash: u64,
         cases: [&[&str]; N],
     ) -> Option<[bool; N]> {
         let romfs = crate::game::dev_dump()?;
         let book = crate::rules::Book::load().unwrap();
-        let mut new_game = crate::settings::NewGame {
-            shuffle_jump: true,
-            ..new_game
-        };
         let jump = Setting::ShuffleJump;
         new_game.on = (new_game.on.iter())
             .filter(|id| !id.starts_with(jump.word()))
@@ -653,7 +649,7 @@ mod tests {
             .unwrap()
             .with_live(Area::KakarikoVillage.word());
         let new_game = crate::settings::NewGame {
-            hives: true,
+            on: Words::of([Setting::Hives]),
             ..Default::default()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
@@ -695,8 +691,7 @@ mod tests {
         };
         let book = crate::rules::Book::load().unwrap().with_live(area.word());
         let new_game = crate::settings::NewGame {
-            loose_items: true,
-            freestanding: true,
+            on: Words::of([Setting::LooseItems, Setting::Freestanding]),
             ..Default::default()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();

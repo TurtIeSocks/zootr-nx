@@ -19,7 +19,7 @@ use crate::narrowing::{self, Let};
 use crate::progress::Run;
 use crate::rng::Rng;
 use crate::rules::Have;
-use crate::settings::NewGame;
+use crate::settings::{NewGame, Setting};
 use crate::shuffle::{Deal, Placement};
 
 /// Deals tried before a seed gives up.
@@ -137,7 +137,8 @@ pub fn fill<'a>(
     let mentioned = world.items();
     let important = |i: &str| mentioned.contains(i);
     let open = Let::of(new_game);
-    let may = |c: &ItemCheck, i: &str| narrowing::holds(c, i, new_game.progressive, open);
+    let progressive = new_game.on.has(Setting::ProgressiveItems);
+    let may = |c: &ItemCheck, i: &str| narrowing::holds(c, i, progressive, open);
     // A map or compass copy a region pick pins has to be dealt ahead of
     // everything that may go anywhere: the filler spends the region's checks
     // first, and then nothing is left the copy may land in.

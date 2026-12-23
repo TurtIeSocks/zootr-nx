@@ -211,7 +211,6 @@ mod tests {
         NewGame {
             vanilla,
             start: starting::Start::of(start),
-            shuffle_magic_meter: false,
             ..Default::default()
         }
     }
@@ -399,7 +398,7 @@ mod tests {
         let fixed = Fixed::from([(3, gold.into())]);
         for vanilla in [false, true] {
             let new_game = NewGame {
-                progressive: true,
+                on: Words::of([Setting::ProgressiveItems]),
                 ..game(vanilla, &[])
             };
             let p = shuffle(&checks, 7, &none, &new_game).unwrap();
@@ -451,7 +450,7 @@ mod tests {
 
     fn progressive(vanilla: bool, start: &[Item]) -> NewGame {
         NewGame {
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..game(vanilla, start)
         }
     }
@@ -463,7 +462,7 @@ mod tests {
         let mut checks: Vec<_> = (1..5).map(|n| chest(n, "Item_A")).collect();
         checks.extend((5..10).map(|n| chest(n, starter_bags::JUNK[0].get())));
         let game = NewGame {
-            shuffle_lift: true,
+            on: Words::of([Setting::ShuffleLift]),
             ..game(false, &[])
         };
         let fixed = Fixed::from([(1, bracelet.to_string())]);
@@ -680,7 +679,7 @@ mod tests {
     fn a_deal_with_no_junk_for_the_magic_meter_is_refused() {
         needs_names!();
         let magic = NewGame {
-            shuffle_magic_meter: true,
+            on: Words::of([Setting::ShuffleMagicMeter]),
             ..Default::default()
         };
         let none = Fixed::new();

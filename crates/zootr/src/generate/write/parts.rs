@@ -119,7 +119,10 @@ impl<'a> Parts<'a> {
     /// shows a step at a time.
     pub(super) fn pot_line(&self) -> Option<Vec<(String, String)>> {
         let lines = Lines::of(self.new_game);
-        (self.new_game.freestanding).then(|| goron_pot::line(self.drops, lines))?
+        self.new_game
+            .on
+            .has(Setting::Freestanding)
+            .then(|| goron_pot::line(self.drops, lines))?
     }
 
     /// The Bools the seed adds to GameData.
@@ -182,7 +185,7 @@ impl<'a> Parts<'a> {
         if carpenters::apart(self.new_game) {
             exps.extend(carpenters::valley::exps(gd)?);
         }
-        if self.new_game.freestanding {
+        if self.new_game.on.has(Setting::Freestanding) {
             exps.extend(goron_pot::exps(self.drops, Lines::of(self.new_game)));
         }
         if self.new_game.on.has(Setting::GateShopShields) {
@@ -226,7 +229,7 @@ impl<'a> Parts<'a> {
         gamedata::add_ints(root, &new_game.ints)?;
         gamedata::add_exps(root, &self.exps(gd, ours, shelves)?)?;
         // Bushes take their keys first: their twins copy them below.
-        if new_game.bushes {
+        if new_game.on.has(Setting::Bushes) {
             gamedata::add_keys(root, &crate::bushes::keys(self.romfs, gd)?)?;
         }
         let mut keyed = picked::pairs(&self.picked);
@@ -244,7 +247,7 @@ impl<'a> Parts<'a> {
         keyed.extend(crate::silver::pairs(self.romfs, new_game.silver_rupees)?);
         gamedata::add_keys(root, &keyed)?;
         trap_chests::game_data(root, self.drops)?;
-        if new_game.breakables_respawn {
+        if new_game.on.has(Setting::BreakablesRespawn) {
             gamedata::respawn_on_load(root)?;
         }
         let fortress = new_game.fortress_keys.copies();
@@ -262,7 +265,7 @@ impl<'a> Parts<'a> {
         if crate::beans::made(new_game.beans, self.drops.values().map(|d| d.item.as_str())) {
             crate::beans::game_data(root)?;
         }
-        if new_game.shuffle_kokiri_wallet {
+        if new_game.on.has(Setting::ShuffleKokiriWallet) {
             starter_bags::wallet_game_data(root)?;
         }
         crate::power_bracelet::game_data(root)?;
@@ -357,7 +360,7 @@ impl<'a> Parts<'a> {
         if new_game.on.has(Setting::GateShopShields) {
             shops::gate::write(romfs, builder, &shelves.sold)?;
         }
-        if new_game.day_skulltulas {
+        if new_game.on.has(Setting::DaySkulltulas) {
             day_skulltulas::write(romfs, builder)?;
         }
         if new_game.on.has(Setting::BlueFireArrows) {
@@ -412,7 +415,7 @@ impl<'a> Parts<'a> {
         held::write(romfs, builder, tables)?;
         fields.extend(gifts::potion::write(romfs, builder, tables, drops, items)?);
         fields.extend(gifts::cucco::write(romfs, builder, tables, drops, items)?);
-        if new_game.freestanding {
+        if new_game.on.has(Setting::Freestanding) {
             goron_pot::write(romfs, builder, tables, drops, items)?;
         }
         let boots = Enabled::of(&new_game.on).boots();
@@ -443,7 +446,12 @@ impl<'a> Parts<'a> {
             crate::beans::write(romfs, builder, tables)?;
         }
         // Before the stand-ins, so one copying a magic item copies it apart.
-        crate::magic::write(romfs, builder, tables, new_game.shuffle_magic_meter)?;
+        crate::magic::write(
+            romfs,
+            builder,
+            tables,
+            new_game.on.has(Setting::ShuffleMagicMeter),
+        )?;
         Enabled::of(&new_game.on).write(romfs, builder, tables, &new_game.colors)?;
         // Before the stand-ins, which copy a song's model as it's shown.
         notes::write(romfs, builder, tables, given(new_game, drops))?;
@@ -468,10 +476,10 @@ impl<'a> Parts<'a> {
         let lifted = pickups::lifter_drops(&self.reads.pieces, drops, Lines::of(new_game));
         crate::marks::write(romfs, builder, tables, &mut tags, &lifted)?;
         // After the marks: a bush's marked copy takes its edit too.
-        if new_game.bushes {
+        if new_game.on.has(Setting::Bushes) {
             crate::bushes::write(romfs, builder, tables)?;
         }
-        if new_game.trees {
+        if new_game.on.has(Setting::Trees) {
             crate::pickups::trees::write(romfs, builder)?;
         }
         crate::chest_looks::write(romfs, builder, tables, &mut tags)?;

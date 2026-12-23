@@ -15,8 +15,6 @@ pub struct NewGame {
     pub defaults: Vec<String>,
     pub skips: Skips,
     pub chest_size: ChestSize,
-    /// A chest's look says what it holds (`chest_looks`).
-    pub chest_looks: bool,
     /// Leave every check's item where it is: the CLI's `--vanilla`, and
     /// seeds from when Shuffle items was a setting.
     pub vanilla: bool,
@@ -39,8 +37,6 @@ pub struct NewGame {
     pub keep_gifts: bool,
     /// What the Inventory panel's grid starts Link holding.
     pub start: starting::Start,
-    /// Upgrade chests give their line's levels in order.
-    pub progressive: bool,
     /// How the Door of Time opens.
     pub door: super::DoorOfTime,
     /// Which Business Scrubs are checks.
@@ -56,38 +52,6 @@ pub struct NewGame {
     pub shop_slots: Option<ShopSlots>,
     /// Each shop's count under Random, where the settings carry it.
     pub slot_parts: [Option<ShopSlots>; SHOPS],
-    /// Freestanding heart pieces are checks.
-    pub freestanding: bool,
-    /// Rupees, hearts and other pickups lying loose are checks.
-    pub loose_items: bool,
-    /// Gold Skulltulas' drops are checks.
-    pub skulltulas: bool,
-    /// Boss heart containers are checks.
-    pub boss_hearts: bool,
-    /// Pots are checks.
-    pub pots: bool,
-    /// Crates are checks.
-    pub crates: bool,
-    /// Small rocks are checks.
-    pub rocks: bool,
-    /// Grass shrubs are checks.
-    pub grass: bool,
-    /// Bushes are checks.
-    pub bushes: bool,
-    /// The trees that drop when bonked are checks.
-    pub trees: bool,
-    /// Beehives are checks.
-    pub hives: bool,
-    /// The butterflies that turn into fairies are checks.
-    pub butterfly_fairies: bool,
-    /// Each fairy lying in the world is a check.
-    pub fairies: bool,
-    /// Each cow gives a check for Epona's Song.
-    pub cows: bool,
-    /// Each readable sign gives a check the first time it's read.
-    pub signs: bool,
-    /// Each pond fish gives a check the first time Link lands it.
-    pub fishsanity: bool,
     /// Where each dungeon's map and compass are. Unless vanilla, their
     /// chests are checks.
     pub maps: MapsCompasses,
@@ -113,25 +77,8 @@ pub struct NewGame {
     pub ice_trap_names: IceTrapNames,
     /// Which dungeon doors swap.
     pub dungeon_entrances: DungeonEntrances,
-    /// The ways between overworld areas swap.
-    pub overworld_entrances: bool,
     /// Whether the boss doors swap rooms.
     pub boss_entrances: BossEntrances,
-    /// Whether the rooms' doors swap.
-    pub interior_entrances: bool,
-    /// Whether the grottos' holes and leaves swap.
-    pub grotto_entrances: bool,
-    /// Each age starts at a rolled arrival point, not Link's house or the
-    /// Temple of Time.
-    pub shuffle_spawns: bool,
-    /// Each warp song lands at a rolled arrival point.
-    pub shuffle_warp_songs: bool,
-    /// Each of Kaepora Gaebora's rides lands at a rolled arrival point.
-    pub shuffle_owl_drops: bool,
-    /// Every shuffled kind of entrance in one pool.
-    pub mixed_entrances: bool,
-    /// Each shuffled entrance rolls on its own, not with its way back.
-    pub decoupled_entrances: bool,
     /// When Jabu-Jabu waits in the adult fountain.
     pub adult_jabu: AdultJabu,
     /// The checks the player's exclusion list names, by hash: each dealt
@@ -148,23 +95,6 @@ pub struct NewGame {
     pub random_age: bool,
     /// What caps Bombchus.
     pub bombchus: Bombchus,
-    /// The Small Nut Bag is in the pool, and nuts need a bag.
-    pub shuffle_nut_bag: bool,
-    /// The Small Stick Bag is in the pool, and sticks need a bag.
-    pub shuffle_stick_bag: bool,
-    /// The Kokiri Wallet is in the pool, and rupees need a wallet.
-    pub shuffle_kokiri_wallet: bool,
-    /// The Power Bracelet is in the pool, and lifting needs a bracelet.
-    pub shuffle_lift: bool,
-    /// The Bronze Scale is in the pool, and swimming needs a scale.
-    pub shuffle_swim: bool,
-    /// Roc's Feather is in the pool, and Link's jump needs it.
-    pub shuffle_jump: bool,
-    /// Any magic item turns the meter on, as in the game. Off, only the
-    /// meter items do, and a Magic Meter is in the pool.
-    pub shuffle_magic_meter: bool,
-    /// Navi never talks on her own.
-    pub quiet_navi: bool,
     /// Which enemy stands at each enemy placement.
     pub enemies: Enemies,
     /// How Shuffled enemies weigh the kinds they draw.
@@ -179,14 +109,8 @@ pub struct NewGame {
     /// How many Big Poes the Poe collector's last check takes, when not the
     /// game's.
     pub big_poes: Option<i32>,
-    /// Pond fish bite at once, tire at once and never get loose.
-    pub fast_fishing: bool,
     /// How fast Link moves in the Bunny Hood.
     pub bunny_hood: Percent,
-    /// Night-only Gold Skulltulas show by day too.
-    pub day_skulltulas: bool,
-    /// Breakables come back on every map load.
-    pub breakables_respawn: bool,
     /// Triforce Hunt's pieces, when it's the win condition.
     pub hunt: Option<Hunt>,
     /// What raises the rainbow bridge.

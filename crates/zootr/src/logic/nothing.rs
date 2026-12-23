@@ -249,8 +249,14 @@ mod tests {
     #[test]
     fn nothing_held_shuffles_every_ability() {
         let new_game = NewGame::from_settings(&settings()).unwrap();
-        assert!(new_game.shuffle_lift && new_game.shuffle_swim && new_game.shuffle_jump);
-        assert!(new_game.shuffle_nut_bag && new_game.shuffle_stick_bag);
-        assert!(new_game.shuffle_kokiri_wallet);
+        assert!(
+            new_game.on.has(Setting::ShuffleLift)
+                && new_game.on.has(Setting::ShuffleSwim)
+                && new_game.on.has(Setting::ShuffleJump)
+        );
+        assert!(
+            new_game.on.has(Setting::ShuffleNutBag) && new_game.on.has(Setting::ShuffleStickBag)
+        );
+        assert!(new_game.on.has(Setting::ShuffleKokiriWallet));
     }
 }

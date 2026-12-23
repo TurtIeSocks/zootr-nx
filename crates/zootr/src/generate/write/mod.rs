@@ -101,19 +101,19 @@ impl Reads {
         };
         let twins = chest_twins::Twins::load(romfs)?;
         Ok(Self {
-            cows: match new_game.cows {
+            cows: match new_game.on.has(Setting::Cows) {
                 true => cows::find(romfs)?,
                 false => Vec::new(),
             },
-            fish: match new_game.fishsanity {
+            fish: match new_game.on.has(Setting::Fishsanity) {
                 true => fish::find(romfs)?,
                 false => Vec::new(),
             },
-            signs: match new_game.signs {
+            signs: match new_game.on.has(Setting::Signs) {
                 true => crate::signs::find(romfs)?,
                 false => Vec::new(),
             },
-            fairies: match new_game.fairies {
+            fairies: match new_game.on.has(Setting::Fairies) {
                 true => fairies::find(romfs)?,
                 false => Vec::new(),
             },
@@ -180,7 +180,7 @@ fn opening(
     if skips.ganon() {
         crate::ganon_refill::write(romfs, &mut rewrites)?;
     }
-    if new_game.quiet_navi {
+    if new_game.on.has(Setting::QuietNavi) {
         navi::quiet(romfs, &mut rewrites)?;
     }
     // Before the gifts, which rename the grants these rewire.
@@ -194,7 +194,7 @@ fn opening(
     if new_game.stone_hints.on() {
         hints::quiet(romfs, &mut rewrites, stones, new_game.stone_hints)?;
     }
-    if new_game.shuffle_magic_meter {
+    if new_game.on.has(Setting::ShuffleMagicMeter) {
         crate::magic::quiet(romfs, &mut rewrites)?;
     }
     flags.extend(gifts::egg::hatched(&new_game.on));
@@ -217,7 +217,7 @@ fn opening(
         new_game.age == Era::Adult,
     )?);
     // Before the grants, so a starting wallet or rupees land in it.
-    if new_game.shuffle_kokiri_wallet {
+    if new_game.on.has(Setting::ShuffleKokiriWallet) {
         starter_bags::take_wallet(romfs, &mut rewrites, new_game.start.rupees())?;
     }
     let pouch = crate::inventory::seeded(crate::pouch::Pouch::load(romfs)?, new_game);
@@ -287,17 +287,17 @@ fn deals(
         shops::sold::write(romfs, rewrites, &slots, new_game, drops)?;
         shops::rupees::write(romfs, rewrites)?;
         shops::bombs::write(romfs, rewrites)?;
-    } else if new_game.shuffle_stick_bag || new_game.shuffle_nut_bag {
+    } else if new_game.on.has(Setting::ShuffleStickBag) || new_game.on.has(Setting::ShuffleNutBag) {
         // Unshuffled shops still sell the vanilla stick and nut goods, and
         // their add hands over the bag: hold a bagless buy back.
         shops::bags::write(
             romfs,
             rewrites,
-            new_game.shuffle_stick_bag,
-            new_game.shuffle_nut_bag,
+            new_game.on.has(Setting::ShuffleStickBag),
+            new_game.on.has(Setting::ShuffleNutBag),
         )?;
     }
-    if new_game.freestanding {
+    if new_game.on.has(Setting::Freestanding) {
         goron_pot::rename(romfs, rewrites, drops, &new_game.items())?;
     }
     gifts::potion::rename(romfs, rewrites, drops)?;
@@ -315,7 +315,7 @@ fn deals(
         let scrubs = new_game.asking(new_game.prices.scrubs);
         scrubs::write(romfs, rewrites, drops, new_game.scrubs, scrubs, level)?;
     }
-    if new_game.cows {
+    if new_game.on.has(Setting::Cows) {
         cows::give(romfs, rewrites, &reads.cows, drops, level)?;
     }
     fish::give(romfs, rewrites, &reads.fish, drops, level)?;
@@ -493,7 +493,7 @@ pub fn write_mod(
     builder.write(gamedata::PATH, &data.to_binary())?;
     gamedata::heap::write(romfs, &mut builder)?;
     bombs::write(&mut builder)?;
-    if new_game.fast_fishing {
+    if new_game.on.has(Setting::FastFishing) {
         crate::fishing::write_fast(&mut builder, &parts.fish.looks())?;
     }
     crate::time_savers::write(romfs, &mut builder, new_game)?;
