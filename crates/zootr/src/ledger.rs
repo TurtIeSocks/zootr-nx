@@ -261,7 +261,7 @@ pub fn build(
     sweep: impl FnOnce(&[Spot]) -> Result<BTreeMap<u64, String>>,
 ) -> Result<Ledger> {
     let new_game = crate::start_edits::new_game(&every_shuffle())?;
-    let dealt = crate::roster::dealt(romfs, &new_game)?;
+    let dealt = crate::holders::roster::dealt(romfs, &new_game)?;
     let fixed = Fixed::new();
     let deal = shuffle::deal(&dealt, &fixed, &new_game)?;
     let free: BTreeSet<u64> = deal.free.iter().map(|c| c.hash).collect();
@@ -503,12 +503,12 @@ fn explain(c: &ItemCheck, new_game: &NewGame, breakable: &BTreeSet<String>) -> W
         return Why::Eie { eie: BREAKABLES };
     }
     // A freed cell's thief never stands, nor her drop and key.
-    if crate::carpenters::keys::freed_thief(c, new_game.gerudo_fortress) {
+    if crate::carpenters::freed_thief(c, new_game.gerudo_fortress) {
         return Why::Setting;
     }
     // A thief's carried drop is the key its check deals once the
     // thieves' keys move, and the seed clears it: no holder of its own.
-    if crate::carpenters::keys::is_carried(c) {
+    if crate::carpenters::is_carried(c) {
         return match new_game.fortress_keys.moved() {
             true => Why::Scenery,
             false => Why::Setting,
@@ -552,7 +552,7 @@ impl std::error::Error for NoCheck {}
 /// when it's no check.
 pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
     let new_game = crate::start_edits::new_game(&every_shuffle())?;
-    let dealt = crate::roster::dealt(romfs, &new_game)?;
+    let dealt = crate::holders::roster::dealt(romfs, &new_game)?;
     let check = match dealt.into_iter().find(|c| c.hash == hash) {
         Some(c) => c,
         None => (census(romfs, &breakables(romfs)?)?.into_iter())
@@ -577,7 +577,7 @@ pub(crate) fn holding(romfs: &Romfs, items: &[&Name]) -> Result<Vec<Spot>> {
     // check is listed once, though each age's map has a copy.
     let census = census(romfs, &breakables(romfs)?)?;
     let mut found: Vec<ItemCheck> = Vec::new();
-    for c in crate::roster::dealt(romfs, &new_game)?
+    for c in crate::holders::roster::dealt(romfs, &new_game)?
         .into_iter()
         .chain(census)
     {
@@ -779,7 +779,7 @@ mod tests {
         };
         let gd = GameData::load(&romfs).unwrap();
         let new_game = crate::start_edits::new_game(&every_shuffle()).unwrap();
-        let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let dealt = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         for seed in 0..3 {
             let deal = shuffle::deal(&dealt, &fixed, &new_game).unwrap();
@@ -826,7 +826,7 @@ mod tests {
             logic: settings::Logic::NoLogic,
             ..crate::start_edits::new_game(&every_shuffle()).unwrap()
         };
-        let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let dealt = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         let rings = crate::keys::DUNGEONS.map(|d| (d, crate::keys::ring(d)));
         const KINDS: [&str; 8] = [

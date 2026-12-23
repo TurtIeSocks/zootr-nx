@@ -34,7 +34,7 @@ fn a_check_no_age_can_get_is_never() {
         on: Words::of([Setting::Crates]),
         ..Default::default()
     };
-    let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+    let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
     let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
     // Hyrule Field's grotto pond crates: the child's copy needs the
     // Iron Boots, the adult's gets them.
@@ -53,7 +53,7 @@ fn the_gerudo_card_locks_the_training_ground_wasteland_and_archery() {
     };
     let world = super::world(&romfs, &[]);
     let new_game = crate::settings::NewGame::default();
-    let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+    let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
     let pool = checks.iter().map(crate::keys::held);
     let [card, requiem] =
         [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
@@ -96,7 +96,7 @@ fn reverse_mirage_desert_opens_the_wasteland_from_the_colossus() {
     };
     const DESERT_CHEST: u64 = Check::WastelandChest.hash();
     let new_game = crate::settings::NewGame::default();
-    let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+    let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
     let pool = checks.iter().map(crate::keys::held);
     let [card, requiem] =
         [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
@@ -137,7 +137,7 @@ fn ice_arrows_open_what_red_ice_holds_and_never_the_frozen_shop() {
             .collect(),
         ..Default::default()
     };
-    let checks = crate::roster::dealt(&romfs, &game(&[])).unwrap();
+    let checks = crate::holders::roster::dealt(&romfs, &game(&[])).unwrap();
     let pool = checks.iter().map(crate::keys::held);
     let book = crate::rules::Book::load().unwrap();
     let morpha = Beat::Morpha.id();
@@ -193,7 +193,7 @@ fn each_boss_rush_chest_opens_with_its_rush() {
     };
     let world = super::world(&romfs, &[At::On(Setting::BossRushChests)]);
     let new_game = crate::settings::NewGame::default();
-    let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+    let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
     let pool = checks.iter().map(crate::keys::held);
     let held = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
     let chests: [u64; 10] = [
@@ -258,7 +258,7 @@ fn each_dungeon_reward_waits_for_its_boss() {
     };
     let world = super::world(&romfs, &[]);
     let new_game = crate::settings::NewGame::default();
-    let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+    let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
     let pool = checks.iter().map(crate::keys::held);
     let have = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
     let beat = |id: &str| matches!(Deed::from_id(id), Some(Deed::Beat(_)));

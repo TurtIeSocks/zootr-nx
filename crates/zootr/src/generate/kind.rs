@@ -110,7 +110,7 @@ pub fn fill(romfs: &Romfs, spots: &mut [Spot]) -> Result<()> {
         return Ok(());
     }
     let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle())?;
-    let kinds: HashMap<u64, CheckKind> = (crate::roster::dealt(romfs, &new_game)?.iter())
+    let kinds: HashMap<u64, CheckKind> = (crate::holders::roster::dealt(romfs, &new_game)?.iter())
         .map(|c| (c.hash, of(c)))
         .collect();
     for s in spots.iter_mut().filter(|s| s.kind.is_none()) {
@@ -133,7 +133,7 @@ mod tests {
         };
         let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle()).unwrap();
         let mut count: BTreeMap<CheckKind, usize> = BTreeMap::new();
-        for c in crate::roster::dealt(&romfs, &new_game).unwrap() {
+        for c in crate::holders::roster::dealt(&romfs, &new_game).unwrap() {
             *count.entry(of(&c)).or_default() += 1;
         }
         for kind in [

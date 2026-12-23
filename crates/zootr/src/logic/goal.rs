@@ -105,7 +105,7 @@ mod tests {
                 bridge_custom: "1 of medallions".into(),
                 ..Default::default()
             };
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let book = Book::load().unwrap();
             let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
             let edges = adult_edges(&world, map::MARKET_ADULT, map::GANON_CASTLE);
@@ -190,7 +190,7 @@ mod tests {
             silver_rupees: crate::settings::SilverRupees::Shuffled,
             ..Default::default()
         };
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let mut have = holding(&[&CLIMB[..], &TRIALS[..]].concat());
         keys::SINGLES.iter().for_each(|k| have.add(k));
@@ -224,7 +224,7 @@ mod tests {
                 on: shuffled.on,
                 ..crate::settings::NewGame::rings()
             };
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
             world.goal.iter().any(|(_, n)| n.met(have, Era::Adult))
         };
@@ -246,7 +246,7 @@ mod tests {
             on: Words::of([Trials::Done]),
             ..crate::settings::NewGame::rings()
         };
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let climb = || holding(&CLIMB);
         let beaten = |keys: &[String]| {

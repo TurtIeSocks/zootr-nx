@@ -126,8 +126,8 @@ pub struct PlandoOptions {
 /// deal takes `fixed`.
 pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<PlandoOptions> {
     let new_game = crate::start_edits::new_game(settings)?;
-    let every = crate::roster::all(romfs)?;
-    let dealt = crate::roster::dealt_of(romfs, every.clone(), &new_game)?;
+    let every = crate::holders::roster::all(romfs)?;
+    let dealt = crate::holders::roster::dealt_of(romfs, every.clone(), &new_game)?;
     let mut seen = BTreeSet::new();
     let unique: Vec<_> = dealt.iter().filter(|c| seen.insert(c.hash)).collect();
     let skipped = skipped(romfs, &every, settings, &seen)?;
@@ -227,9 +227,9 @@ pub fn pins(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<PlandoPin
     // Every shuffle on adds the holders a setting reads (pots, Skulltulas),
     // and the vanilla set keeps checks a mode replaces (the fortress keys).
     let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle())?;
-    let every = (crate::roster::dealt(romfs, &new_game)?)
+    let every = (crate::holders::roster::dealt(romfs, &new_game)?)
         .into_iter()
-        .chain(crate::roster::all(romfs)?);
+        .chain(crate::holders::roster::all(romfs)?);
     let mut seen = BTreeSet::new();
     let unique: Vec<_> = (every.filter(|c| seen.insert(c.hash)))
         .filter(pinnable)
@@ -268,7 +268,7 @@ fn pool_of(dealt: &[ItemCheck], new_game: &NewGame) -> Result<BTreeSet<String>> 
 fn dealt_pool(romfs: &Romfs, every: &[ItemCheck], settings: &Settings) -> Result<BTreeSet<String>> {
     let new_game = crate::start_edits::new_game(settings)?;
     pool_of(
-        &crate::roster::dealt_of(romfs, every.to_vec(), &new_game)?,
+        &crate::holders::roster::dealt_of(romfs, every.to_vec(), &new_game)?,
         &new_game,
     )
 }
@@ -291,7 +291,7 @@ const PICKS: [Setting; 1] = [Setting::Frogs];
 /// with that setting's id, or its pick as a rule spells it (`frogs=all`):
 /// each toggle on the Shuffles and Dungeons panels that's off, turned on
 /// alone, and each pick of [`PICKS`]. The first in the schema wins a check
-/// two would deal. `every` is what [`crate::roster::all`] gave.
+/// two would deal. `every` is what [`crate::holders::roster::all`] gave.
 fn skipped(
     romfs: &Romfs,
     every: &[ItemCheck],
@@ -314,7 +314,11 @@ fn skipped(
     // Each setting reads its own holders from the dump, so they read at once.
     let dealt_with = |id: Setting, value: &Value| -> Result<Vec<ItemCheck>> {
         let more = settings.clone().with(id, value.clone());
-        crate::roster::dealt_of(romfs, every.to_vec(), &crate::start_edits::new_game(&more)?)
+        crate::holders::roster::dealt_of(
+            romfs,
+            every.to_vec(),
+            &crate::start_edits::new_game(&more)?,
+        )
     };
     let each: Vec<Result<Vec<ItemCheck>>> = std::thread::scope(|scope| {
         let jobs: Vec<_> = (off.iter())
@@ -533,7 +537,7 @@ mod tests {
             "dungeon pins keep floors"
         );
         assert!(got.pins.iter().all(|p| !LEFT_OUT.contains(&p.map.as_str())));
-        let kept_out: BTreeSet<u64> = (crate::roster::all(&romfs).unwrap().iter())
+        let kept_out: BTreeSet<u64> = (crate::holders::roster::all(&romfs).unwrap().iter())
             .filter(|c| crate::ledger::kept_out(c))
             .map(|c| c.hash)
             .collect();

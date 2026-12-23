@@ -5,8 +5,10 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, ItemCheck};
+use crate::holders::{
+    carpenters, cows, fairies, fish, gifts, goron_pot, pickups, scrubs, shops, signs,
+};
 use crate::settings::{NewGame, Setting};
-use crate::{carpenters, cows, fairies, fish, gifts, goron_pot, pickups, scrubs, shops, signs};
 
 /// Every check: placed actors, then gifts, then scrubs.
 pub fn all(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
@@ -48,10 +50,10 @@ pub fn dealt_of(
         let counts = shops::Counts::of(new_game);
         out.extend(shops::checks(&slots, counts));
     }
-    out.retain(|c| !(new_game.fortress_keys.moved() && carpenters::keys::is_carried(c)));
+    out.retain(|c| !(new_game.fortress_keys.moved() && carpenters::is_carried(c)));
     let pickups = pickups::dealt(romfs, new_game)?;
     out.extend(pickups::variants::checks(pickups)?);
-    out.retain(|c| !carpenters::keys::freed_thief(c, new_game.gerudo_fortress));
+    out.retain(|c| !carpenters::freed_thief(c, new_game.gerudo_fortress));
     if new_game.on.has(Setting::Freestanding) {
         out.push(goron_pot::check());
     }
@@ -69,7 +71,7 @@ mod tests {
 
     use super::*;
     use crate::actors::{MODEL, POUCH, Tables, component, path_of, resolved, row};
-    use crate::known::{Name, actor, field, item};
+    use crate::known::{actor, field};
     use crate::progressive::Lines;
 
     #[test]
@@ -82,7 +84,7 @@ mod tests {
         let remix = |game: &NewGame| {
             let dealt = dealt_of(&romfs, all.clone(), game).unwrap();
             let remix: Vec<_> = (dealt.into_iter())
-                .filter(|c| c.file.starts_with(crate::pickups::REMIX))
+                .filter(|c| c.file.starts_with(crate::holders::pickups::REMIX))
                 .collect();
             let room = crate::known::map::BOSS_RUSH_INTERVAL_ROOM.get();
             let chests = (remix.iter())
@@ -130,7 +132,7 @@ mod tests {
             return;
         };
         let mut checks = all(&romfs).unwrap();
-        checks.extend(crate::pickups::every(&romfs).unwrap());
+        checks.extend(crate::holders::pickups::every(&romfs).unwrap());
         let mut held: Vec<_> = checks.iter().map(|c| c.item.as_str()).collect();
         held.sort();
         held.dedup();
@@ -180,52 +182,5 @@ mod tests {
             }
         }
         assert!(unable.is_empty(), "{unable:#?}");
-    }
-
-    /// The items every kind of check holds: placed holders (pots and the
-    /// rest), gifts, scrubs, every shop slot, cows and signs.
-    fn check_items(romfs: &Romfs) -> Vec<String> {
-        let slots = crate::shops::slots(romfs).unwrap();
-        let checks = (crate::checks::scan(romfs).unwrap().into_iter())
-            .chain(crate::gifts::checks())
-            .chain(crate::scrubs::checks())
-            .chain(crate::shops::checks(&slots, crate::shops::Counts::EVERY))
-            .chain(crate::cows::dealt(romfs, true).unwrap())
-            .chain(crate::signs::dealt(romfs, true).unwrap());
-        let mut items: Vec<String> = checks.map(|c| c.item).collect();
-        items.sort();
-        items.dedup();
-        items
-    }
-
-    #[test]
-    fn every_item_a_check_holds_is_held_up_in_its_get() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let items = check_items(&romfs);
-        for u in crate::held::UNBOUND {
-            assert!(items.iter().any(|i| *i == **u), "{u} is in no check");
-        }
-        let unbound = crate::held::fixture::empty_handed(&romfs, &items);
-        assert!(unbound.is_empty(), "held up empty-handed: {unbound:?}");
-    }
-
-    /// What a chest may be dealt that isn't held up to turn: the
-    /// Scarecrow's Song never reaches the pool (#1402), and bugs (a bush's
-    /// drop) are a critter that flies off, not an item held up.
-    const NOT_HELD: [&Name; 2] = [item::MELODY_SCARECROW_SONG, actor::ANIMAL_INSECT];
-
-    /// Whatever a chest is dealt, what it drops turns in the get: the
-    /// item's own actor, or its get copy (#912, #1692).
-    #[test]
-    fn every_item_a_check_holds_turns_in_a_chest_s_get() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut items = check_items(&romfs);
-        items.retain(|i| !NOT_HELD.iter().any(|n| **n == **i));
-        let still = crate::held::fixture::still(&romfs, &items);
-        assert!(still.is_empty(), "held up still: {still:?}");
     }
 }

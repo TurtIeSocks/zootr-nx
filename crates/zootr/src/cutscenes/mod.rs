@@ -824,4 +824,38 @@ mod tests {
         // Skipped by name, the intro is flagged all the same.
         assert!(flags.contains(&played_set(scene::KOKIRI_0030)));
     }
+
+    /// The Saria skip's first arrival rides the field's bridge landing: a
+    /// door led there boots it the first time, and the forest's own door
+    /// keeps it when it leads home.
+    #[test]
+    fn a_door_into_the_fields_bridge_landing_boots_its_first_arrival() {
+        use crate::entrances::{BLOCK, Entrances, Table, fixture::doors_in};
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut table = Table::read(&romfs).unwrap();
+        let skips = Skips {
+            saria: true,
+            ..Default::default()
+        };
+        doors(&skips, &mut table).unwrap();
+        let bridge = (table.exits().iter())
+            .find(|e| e.name == field::LOST_WOOD_BRIDGE_FRONT_OF_HYRULE_FIELD.get())
+            .unwrap();
+        let way = (table.exits().iter())
+            .find(|e| e.id.starts_with("kakariko-village>hyrule-field"))
+            .unwrap();
+        let led = Entrances::led(&table, &[(way.id.as_str(), bridge.id.as_str())]);
+        let first = |d: &[String; BLOCK.len()]| [d[5].clone(), d[6].clone()];
+        let arrival = crate::known::scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD.to_string();
+        let want = [arrival.clone(), crate::flags::played_flag(&arrival)];
+        for node in [map::KAKARIKO_VILLAGE_CHILD, map::KOKIRI_FOREST_CHILD] {
+            let doors = doors_in(&romfs, node, &led, &table);
+            assert!(doors.iter().any(|d| first(d) == want), "{node}: {doors:?}");
+        }
+        let plain = Table::read(&romfs).unwrap();
+        let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);
+        assert!(!doors.iter().any(|d| first(d) == want), "{doors:?}");
+    }
 }

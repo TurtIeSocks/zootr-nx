@@ -11,6 +11,7 @@ use crate::checks::{self, Drop};
 use crate::copies::as_credits;
 use crate::entrances::{SpawnPool, Spawns, Table};
 use crate::game::dev_dump;
+use crate::holders::roster;
 use crate::keys::KeyModes;
 use crate::known::actor;
 use crate::menu_slots::Cycled;
@@ -18,7 +19,7 @@ use crate::patch::Hook;
 use crate::settings::{DungeonKeys, Hunt, SilverRupees, Sizes};
 use crate::{
     ammo, dream, goron_pot, hunt, ice_traps, key_tints, ledger, low, map_copies, packs,
-    progressive, return_start, roster, rules, silver_items, start_edits,
+    progressive, return_start, rules, silver_items, start_edits,
 };
 
 /// Every Dream World chest dealt, each with its Gold Rupee.

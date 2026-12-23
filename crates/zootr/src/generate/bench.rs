@@ -48,7 +48,7 @@ pub fn bench(
     let _held = crate::per_seed::hold(romfs);
     let prepared = prepare(romfs, seed, settings, extras, None)?;
     let new_game = &prepared.new_game;
-    let checks = crate::roster::dealt(romfs, new_game)?;
+    let checks = crate::holders::roster::dealt(romfs, new_game)?;
     let fixed = prepared.place(extras);
     let run = Run::silent();
     let mut dealt = deal(romfs, &checks, seed, fixed, new_game, None, book, &run)?;

@@ -1,110 +1,21 @@
 use std::collections::{BTreeSet, HashMap};
 
-use ounce_formats::vec3::flat;
 use ounce_formats::{EventKind, Flowchart, Link, Params, Value};
+use ounce_romfs::Romfs;
 
 use super::flow::give;
 use super::*;
-use crate::checks::{Drop, is_child};
+use crate::checks::Drop;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, held, param};
 use crate::game::dev_dump;
 use crate::gifts::levels;
-use crate::known::{field, flow, map};
-use crate::world::Era;
+use crate::known::{field, flow};
 
 /// The game's fish, or `None` without a dump.
 fn fish() -> Option<(Romfs, Vec<Fish>)> {
     let romfs = dev_dump()?;
     let fish = find(&romfs).unwrap();
     Some((romfs, fish))
-}
-
-fn at(actor: &Name, file: &str, hash: u64) -> Fish {
-    Fish {
-        actor: actor.get().to_owned(),
-        file: file.into(),
-        hash,
-        pos: [1.4, -2.6, 3.5],
-    }
-}
-
-#[test]
-fn a_fish_holder_is_told_from_others() {
-    assert!(is_holder(HOLDER) && is_holder(LOACH_HOLDER));
-    assert!(!is_holder("Cow") && !is_holder("Pond"));
-    assert_eq!(flag_at(HOLDER, 7), Some("Rando_Fish_Got_7".into()));
-    assert_eq!(flag_at("Cow", 7), None);
-}
-
-#[test]
-fn a_fish_spot_sets_its_landed_bool_at_its_placement() {
-    let bass = at(BASS, "Banc/FakeArea/FakeMap_Child_Static.bcett.byml.zs", 9);
-    let spot = bass.spot();
-    assert_eq!(spot.flag, murmur3(b"Rando_Fish_Landed_9"));
-    assert_eq!(spot.placed, 9);
-    assert_eq!(spot.twin, 0);
-    assert_eq!(spot.at, [1, -3, 4]);
-    assert_eq!(flags(&[bass]), ["Rando_Fish_Landed_9", "Rando_Fish_Got_9"]);
-    assert_eq!(at(LOACH, "x", 1).holder(), LOACH_HOLDER);
-}
-
-#[test]
-fn the_pond_places_eighteen_bass_and_a_loach_at_each_age() {
-    let Some((_, fish)) = fish() else { return };
-    assert_eq!(fish.len(), 38);
-    for child in [true, false] {
-        let age: Vec<&Fish> = fish.iter().filter(|f| is_child(&f.file) == child).collect();
-        let loach = age.iter().filter(|f| f.holder() == LOACH_HOLDER).count();
-        assert_eq!((age.len(), loach), (19, 1), "child {child}");
-    }
-    let checks = checks(&fish);
-    assert!(checks.iter().all(is_fish));
-    let hashes: BTreeSet<u64> = checks.iter().map(|c| c.hash).collect();
-    assert_eq!(hashes.len(), 38);
-}
-
-/// Every fish is named, its age and kind in its name, and a child fish
-/// shares its number with the adult one in its spot.
-#[test]
-fn every_fish_is_named_by_age_and_spot() {
-    let Some((_, fish)) = fish() else { return };
-    let name = |f: &Fish| crate::check_names::of(f.hash).unwrap_or_else(|| panic!("{}", f.hash));
-    for f in &fish {
-        let age = if is_child(&f.file) { "Child" } else { "Adult" };
-        let kind = if f.holder() == LOACH_HOLDER {
-            "Loach"
-        } else {
-            "Bass"
-        };
-        assert!(
-            name(f).starts_with(&format!("LH {age} Pond {kind}")),
-            "{}",
-            name(f)
-        );
-    }
-    for c in fish.iter().filter(|f| is_child(&f.file)) {
-        let twin = (fish.iter()).find(|a| !is_child(&a.file) && flat(a.pos, c.pos) < 0.5);
-        let twin = twin.unwrap_or_else(|| panic!("no adult fish at {:?}", c.pos));
-        assert_eq!(name(c).replace("Child", "Adult"), name(twin));
-    }
-}
-
-#[test]
-fn every_fish_has_a_rule_with_the_setting_at_its_age() {
-    let Some((_, fish)) = fish() else { return };
-    let book = crate::rules::Book::load().unwrap();
-    for f in &fish {
-        let rule = book
-            .check(f.hash)
-            .unwrap_or_else(|| panic!("no rule for fish {}", f.hash));
-        assert!(rule.optional, "fish {}", f.hash);
-        let (place, era) = rule.place.clone().unwrap();
-        let (want, era_want) = match is_child(&f.file) {
-            true => (map::HYRULE_FIELD_CHILD.get(), Era::Child),
-            false => (map::HYRULE_FIELD_ADULT.get(), Era::Adult),
-        };
-        assert_eq!((place.as_str(), era), (want, era_want), "fish {}", f.hash);
-    }
 }
 
 #[test]

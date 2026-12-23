@@ -1,9 +1,10 @@
 use std::collections::{BTreeMap, HashMap};
 
 use ounce_formats::{Byml, BymlDoc, EventKind, Flowchart};
+use ounce_romfs::Romfs;
 
 use super::*;
-use crate::checks::Drop;
+use crate::checks::{DYNAMIC, Drop, GYAML, hash_of, str_field};
 use crate::flows::{Rewrites, param, reachable};
 use crate::game::dev_dump;
 use crate::gifts::levels;
@@ -14,32 +15,6 @@ fn signs() -> Option<(Romfs, Vec<Sign>)> {
     let romfs = dev_dump()?;
     let signs = find(&romfs).unwrap();
     Some((romfs, signs))
-}
-
-#[test]
-fn every_readable_sign_but_the_puzzle_s_is_a_check() {
-    let Some((romfs, signs)) = signs() else {
-        return;
-    };
-    assert_eq!(
-        signs.len(),
-        114,
-        "126 readable placements, less the puzzle's 12"
-    );
-    assert!(signs.iter().all(|s| s.row != **PUZZLE));
-    let hashes: std::collections::BTreeSet<u64> = signs.iter().map(|s| s.hash).collect();
-    assert_eq!(hashes.len(), signs.len(), "one check per hash");
-    // Every sign actor is placed somewhere readable.
-    for a in SIGNS {
-        assert!(signs.iter().any(|s| s.actor == *a), "{a}");
-    }
-    assert_eq!(dealt(&romfs, true).unwrap().len(), signs.len());
-}
-
-#[test]
-fn the_setting_off_deals_no_sign() {
-    let Some(romfs) = dev_dump() else { return };
-    assert!(dealt(&romfs, false).unwrap().is_empty());
 }
 
 /// [`give`] dealing every sign `item`, its flows rewritten.
@@ -194,15 +169,4 @@ fn every_sign_is_marked() {
     for a in SIGNS {
         assert!(crate::marks::marked_actor(a).is_some(), "{a}");
     }
-}
-
-#[test]
-fn every_sign_has_an_optional_logic_rule() {
-    let Some((_, signs)) = signs() else { return };
-    let book = crate::rules::Book::load().unwrap();
-    let missing: Vec<String> = (signs.iter())
-        .filter(|s| book.check(s.hash).is_none_or(|r| !r.optional))
-        .map(|s| format!("{} ({}, room {:?})", s.hash, s.file, s.room))
-        .collect();
-    assert!(missing.is_empty(), "no optional rule: {missing:?}");
 }

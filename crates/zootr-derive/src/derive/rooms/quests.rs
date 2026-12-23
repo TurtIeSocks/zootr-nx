@@ -75,7 +75,10 @@ fn deed_for(flag: &str) -> Option<Deed> {
 /// Every quest-gated placement in `scope`'s maps, in map order.
 pub fn gated(romfs: &Romfs, scope: &Scope) -> Result<Vec<Gated>> {
     let maps: BTreeSet<&str> = scope.maps.iter().map(|(m, _)| m.as_str()).collect();
-    let mut checks: BTreeSet<u64> = crate::roster::all(romfs)?.iter().map(|c| c.hash).collect();
+    let mut checks: BTreeSet<u64> = crate::holders::roster::all(romfs)?
+        .iter()
+        .map(|c| c.hash)
+        .collect();
     checks.extend(crate::pickups::every(romfs)?.iter().map(|c| c.hash));
     let mut out = vec![];
     let own = |rel: &String| maps.contains(map_of(rel));

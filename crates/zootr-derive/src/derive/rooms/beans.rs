@@ -45,7 +45,7 @@ pub struct Near {
 /// Every check with every shuffle on, as the ledger deals them.
 pub fn every_check(romfs: &Romfs) -> Result<Vec<checks::ItemCheck>> {
     let new_game = NewGame::from_settings(&crate::ledger::every_shuffle())?;
-    crate::roster::dealt(romfs, &new_game)
+    crate::holders::roster::dealt(romfs, &new_game)
 }
 
 /// Each check of `every` placed in `map`: its hash, its name, where it

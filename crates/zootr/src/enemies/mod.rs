@@ -44,7 +44,11 @@ pub fn quiet(gyaml: &str) -> bool {
 pub fn kept(romfs: &Romfs, dealt: &HashSet<u64>) -> Result<HashSet<u64>> {
     let mut out = dealt.clone();
     let every = crate::start_edits::new_game(&crate::ledger::every_shuffle())?;
-    out.extend(crate::roster::dealt(romfs, &every)?.iter().map(|c| c.hash));
+    out.extend(
+        crate::holders::roster::dealt(romfs, &every)?
+            .iter()
+            .map(|c| c.hash),
+    );
     out.extend(crate::gates::enemies(romfs)?);
     Ok(out)
 }

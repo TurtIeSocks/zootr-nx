@@ -67,7 +67,7 @@ pub fn audit(romfs: &Romfs, graph: &Graph, book: &Book) -> Result<Report> {
     let implied = implies();
     let mut report = Report::default();
     let always = always();
-    let checks = crate::roster::all(romfs)?;
+    let checks = crate::holders::roster::all(romfs)?;
     for check in checks.into_iter().filter(|c| !crate::ledger::kept_out(c)) {
         let entry = book.check(check.hash);
         let what = match entry {

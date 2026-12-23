@@ -252,7 +252,7 @@ pub(super) fn entrances(
     // Nothing shuffled rolls the vanilla layout: what `--why` reads as a
     // baseline.
     anyhow::ensure!(why || shuffle.any(), "no entrances shuffle");
-    let checks = crate::roster::dealt(romfs, &new_game)?;
+    let checks = crate::holders::roster::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
     let start = crate::logic::held::start(&new_game);
     let mut data = crate::logic::Data::read(romfs, &checks)?;
@@ -335,7 +335,7 @@ pub(super) fn spheres(
     use std::collections::BTreeMap;
     base.lay(Settings::spelled(settings.iter().cloned()));
     let new_game = crate::start_edits::new_game(&base)?;
-    let checks = crate::roster::dealt(romfs, &new_game)?;
+    let checks = crate::holders::roster::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
     let ctx = crate::rules::Ctx::unrolled(&new_game);
     let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
@@ -425,7 +425,7 @@ pub(super) fn seeds(
         println!("no fill runs: logic is off, so a seed places items without one");
         return Ok(());
     }
-    let checks = crate::roster::dealt(romfs, &new_game)?;
+    let checks = crate::holders::roster::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
     let ctx = crate::rules::Ctx::unrolled(&new_game);
     let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
@@ -482,7 +482,7 @@ pub(super) fn checks(
 ) -> Result<()> {
     use crate::generate::Spot;
     let new_game = crate::start_edits::new_game(&Settings::spelled(settings.iter().cloned()))?;
-    let all = crate::roster::dealt(romfs, &new_game)?;
+    let all = crate::holders::roster::dealt(romfs, &new_game)?;
     let fixed = crate::shuffle::Fixed::new();
     let deal = crate::shuffle::deal(&all, &fixed, &new_game)?;
     let book = crate::rules::Book::load()?;

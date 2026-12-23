@@ -396,7 +396,7 @@ pub(super) mod tests {
             on: on.iter().map(|s| s.to_string()).collect(),
             ..Default::default()
         };
-        let checks = crate::roster::dealt(romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(romfs, &new_game).unwrap();
         let book = crate::rules::Book::load().unwrap();
         World::build(romfs, &book, &Ctx::new(&new_game, &doors), &checks).unwrap()
     }
@@ -523,7 +523,7 @@ pub(super) mod tests {
     /// hold and the setting adds, as fill gets them: the rewards stay with
     /// their bosses.
     fn beaten(romfs: &Romfs, new_game: &NewGame, doors: &Entrances) -> bool {
-        let checks = crate::roster::dealt(romfs, new_game).unwrap();
+        let checks = crate::holders::roster::dealt(romfs, new_game).unwrap();
         let book = crate::rules::Book::load().unwrap();
         let world = World::build(romfs, &book, &Ctx::new(new_game, doors), &checks).unwrap();
         let added = crate::pool::added(new_game);
@@ -588,7 +588,7 @@ pub(super) mod tests {
             dungeon_entrances: DungeonEntrances::Off,
             ..jabu_seed(AdultJabu::Always)
         };
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let book = crate::rules::Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let jabu = (map::INSIDE_JABU_JABU_BELLY, Era::Adult);
@@ -873,7 +873,7 @@ pub(super) mod tests {
             .unwrap()
             .with_live(Area::KakarikoVillage.word());
         let new_game = crate::settings::NewGame::default();
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let (alt, graveyard) = (
             map::KAKARIKO_VILLAGE_ADULT_ALTERNATIVE.get(),
@@ -901,7 +901,7 @@ pub(super) mod tests {
             .unwrap()
             .with_live(Area::Market.word());
         let new_game = crate::settings::NewGame::default();
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let (child, adult) = (map::MARKET_CHILD.get(), map::MARKET_ADULT.get());
         let name = |i: usize| world.places[i].0.as_str();

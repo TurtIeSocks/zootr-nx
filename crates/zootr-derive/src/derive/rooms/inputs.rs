@@ -176,7 +176,7 @@ type StandIns = HashMap<u64, Vec<u64>>;
 /// each shop slot. A check left out here gets no part, and logic would ask
 /// for every obstacle in its map.
 fn checks(romfs: &Romfs) -> Result<(Vec<ItemCheck>, StandIns)> {
-    let mut checks = crate::roster::all(romfs)?;
+    let mut checks = crate::holders::roster::all(romfs)?;
     checks.extend(crate::pickups::every(romfs)?);
     checks.extend(crate::signs::dealt(romfs, true)?);
     checks.extend(crate::fairies::dealt(romfs, true)?);

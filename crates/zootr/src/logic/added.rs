@@ -369,7 +369,7 @@ mod tests {
             let new_game = dear(gifts);
             let ctx = Ctx::unrolled(&new_game);
             let giant = ctx.wallet(600).unwrap();
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
             let needs: Vec<&Need> = match gifts {
                 true => (world.locations.iter())
@@ -400,7 +400,7 @@ mod tests {
         };
         let new_game = dear(false);
         let ctx = Ctx::unrolled(&new_game);
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap();
         let requiem = (world.sources.iter())
             .find(|s| s.item == crate::known::item::MELODY_SPIRIT_REQUIEM.get())
@@ -417,7 +417,7 @@ mod tests {
         };
         let new_game = NewGame::default();
         let ctx = Ctx::unrolled(&new_game);
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap();
         let fire = (world.sources.iter())
             .find(|s| s.item == crate::known::item::DIN_FIRE.get())

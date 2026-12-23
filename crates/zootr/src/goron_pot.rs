@@ -19,30 +19,23 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail};
-use oot_api::Check;
 use ounce_formats::{Actor, Byml, BymlDoc, EventKind, Flowchart, Value};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 use zootr_hook::GORON_POT as NEW;
 
 use crate::actors;
 use crate::actors::Tables;
-use crate::checks::{self, Drop, ItemCheck};
+use crate::checks::{self, Drop};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites, string};
 use crate::gamedata::Op;
-use crate::known::{FlagName, Name, actor, field, flag, flow, map, scene};
+use crate::known::{Name, field, flow, scene};
 use crate::made::Items;
 use crate::progressive::Lines;
 use crate::standins::{self, StandIn};
 use crate::{ammo, low, shows};
 
-/// The pot's placement, in child Goron City's static file.
-pub const HASH: Check = Check::GCPotFreestandingPoH;
-/// The pot.
-const POT: &Name = actor::OBJ_GORON_CITY_LARGE_POT_A_01;
-/// What it drops: the stand-ins' template.
-const PIECE: &Name = actor::OBJ_HEART_PIECE;
-/// Set by the pot's own code once its prize is taken.
-const TAKEN: &FlagName = flag::GORON_LARGE_POT_IS_GET_HEART_PIECE;
+pub use crate::holders::goron_pot::*;
+
 /// The scene that drops the piece, binding it by name.
 const DROP: &Name = scene::GORON_0045;
 /// How a scene finds an actor it names, and the way that uses the one in
@@ -61,36 +54,6 @@ const ACTOR: &str = "Actor";
 /// dropped prize after a load: nowhere, as its file leaves it out.
 const PARAMETERS: &str = "GoronLargePotParameter";
 const LAID: &str = "HeartPieceDropPosOffset";
-
-/// The Banc file the pot is placed in.
-fn file() -> String {
-    format!(
-        "Banc/{}/{}_Static.bcett.byml.zs",
-        map::GORON_CITY,
-        map::GORON_CITY_CHILD
-    )
-}
-
-/// The pot's check, dealt with the freestanding setting like every other
-/// heart piece lying in the world.
-pub fn check() -> ItemCheck {
-    checks::event_check(file(), map::GORON_CITY, HASH.hash(), POT.to_string(), PIECE)
-}
-
-/// Whether `check` is the pot's.
-pub fn is_pot(check: &ItemCheck) -> bool {
-    check.hash == HASH && is_holder(&check.holder)
-}
-
-/// Whether `holder` is the pot.
-pub fn is_holder(holder: &str) -> bool {
-    *holder == **POT
-}
-
-/// The Bool the tracker ticks the pot's check by.
-pub fn flag_at(hash: u64) -> Option<String> {
-    (hash == HASH).then(|| TAKEN.to_string())
-}
 
 /// The stand-in for step `k` of what the pot drops. Step 0's is the one
 /// the slot names.
@@ -330,21 +293,9 @@ fn held(old: &[u8]) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checks::{GYAML, actors, hash_of, str_field};
     use crate::game::dev_dump;
-    use crate::known::item;
+    use crate::known::{actor, item};
     use crate::settings::{NewGame, Setting, Words};
-
-    #[test]
-    fn the_pot_stands_where_its_check_says() {
-        let Some(romfs) = dev_dump() else {
-            return;
-        };
-        let doc = BymlDoc::parse(&romfs.read(&file()).unwrap()).unwrap();
-        let actors = actors(&doc.root).unwrap();
-        let placed = actors.iter().find(|a| hash_of(a) == Some(HASH.hash()));
-        assert_eq!(str_field(placed.unwrap(), GYAML), Some(POT.get()));
-    }
 
     #[test]
     fn the_slot_names_the_stand_in() {
@@ -531,7 +482,7 @@ mod tests {
                 on: Words::of(freestanding.then_some(Setting::Freestanding)),
                 ..NewGame::default()
             };
-            let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+            let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
             checks.iter().any(|c| c.hash == HASH)
         };
         assert!(dealt(true));

@@ -394,7 +394,7 @@ pub fn apply(gd: &GameData, root: &mut Byml, edits: &[String]) -> Result<Vec<Str
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{Name, actor};
+    use crate::known::{Name, actor, map};
     use crate::presets::edits::JABU_MOUTH;
     use crate::settings::Settings;
 
@@ -549,5 +549,85 @@ mod tests {
             assert!(err.to_string().contains("edits the seed's maps"), "{err}");
         }
         assert!(for_save(&[Setting::OpenWaterfall.word().into()], &[]).is_ok());
+    }
+
+    /// The Jabu-Jabu open preset's first arrival rides the door into his
+    /// belly: a door led there boots it the first time, and his mouth
+    /// keeps it when it leads home.
+    #[test]
+    fn a_door_into_jabus_belly_boots_the_open_presets_first_arrival() {
+        use crate::entrances::{BLOCK, Entrances, Table, fixture::doors_in};
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut table = Table::read(&romfs).unwrap();
+        let on = [Setting::JabuOpen.word().to_string()].into();
+        doors(&on, &mut table).unwrap();
+        let mouth = (table.exits().iter())
+            .find(|e| e.name == field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get())
+            .unwrap();
+        let way = (table.exits().iter())
+            .find(|e| e.id.starts_with("kakariko-village>hyrule-field"))
+            .unwrap();
+        let led = Entrances::led(&table, &[(way.id.as_str(), mouth.id.as_str())]);
+        let first = |d: &[String; BLOCK.len()]| [d[5].clone(), d[6].clone()];
+        let arrival = crate::known::flow::GET_STONE_OF_WATER_ARRIVE_JABU_JABU_BELLY.to_string();
+        let want = [arrival.clone(), crate::flags::played_flag(&arrival)];
+        for node in [map::KAKARIKO_VILLAGE_CHILD, map::ZORA_FOUNTAIN_CHILD] {
+            let doors = doors_in(&romfs, node, &led, &table);
+            assert!(doors.iter().any(|d| first(d) == want), "{node}: {doors:?}");
+        }
+        // Without the preset no door boots it, nor with Ruto met already.
+        let met = [Setting::JabuOpen, Setting::RutoInJabu];
+        for on in [vec![], met.map(|s| s.to_string()).to_vec()] {
+            let mut plain = Table::read(&romfs).unwrap();
+            doors(&on.iter().cloned().collect(), &mut plain).unwrap();
+            let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);
+            assert!(!doors.iter().any(|d| first(d) == want), "{on:?}: {doors:?}");
+        }
+    }
+
+    #[test]
+    fn the_defaults_apply_and_match_the_games_keys() {
+        use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc, str_field};
+        use crate::keys::{BOSS, DUNGEONS, SMALL, defaults, is_dungeon_key};
+        use crate::settings::{BossKeys, DungeonKeys};
+        use std::collections::BTreeSet;
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let mut doc = crate::gamedata::document(&romfs).unwrap();
+        apply(
+            &gd,
+            &mut doc.root,
+            &defaults(DungeonKeys::Start, BossKeys::Start, 4, false),
+        )
+        .unwrap();
+        let mut held = BTreeSet::new();
+        let mut lying = BTreeSet::new();
+        for rel in banc_files(&romfs).unwrap() {
+            let area = crate::checks::area_of(&rel).to_owned();
+            let doc = load_banc(&romfs, &rel).unwrap();
+            for actor in actors(&doc.root).unwrap() {
+                let hash = hash_of(actor).unwrap();
+                if str_field(actor, GYAML) == Some(actor::OBJ_DUNGEON_SMALL_KEY) {
+                    lying.insert((area.clone(), hash));
+                }
+                let item = actor.as_map().unwrap().get(crate::checks::DYNAMIC);
+                let item = item.and_then(|d| str_field(d, crate::checks::DROP_ACTOR));
+                if let Some(item) = item.filter(|i| is_dungeon_key(i)) {
+                    held.insert((area.clone(), item.to_owned(), hash));
+                }
+            }
+        }
+        for d in DUNGEONS {
+            let name = d.name();
+            let chests = |key: &str| held.iter().filter(|h| h.0 == name && h.1 == key).count();
+            let lying = lying.iter().filter(|l| l.0 == name).count();
+            assert_eq!(chests(SMALL) + lying, d.keys() as usize, "{d}");
+            assert_eq!(chests(BOSS), usize::from(d.boss_key()), "{d}");
+        }
+        assert_eq!(held.len(), 43);
     }
 }

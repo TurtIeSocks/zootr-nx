@@ -223,7 +223,7 @@ mod tests {
                 .collect()
         };
         let (child, adult) = (of(Era::Child), of(Era::Adult));
-        let checks = crate::roster::dealt(&romfs, &NewGame::default()).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &NewGame::default()).unwrap();
         let mut data = Data::read(&romfs, &checks).unwrap();
         for i in 0..child.len().max(adult.len()) {
             let spawns = Spawns {

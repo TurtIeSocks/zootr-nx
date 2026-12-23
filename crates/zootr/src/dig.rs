@@ -170,7 +170,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for check in crate::roster::all(&romfs).unwrap() {
+        for check in crate::holders::roster::all(&romfs).unwrap() {
             model(&romfs, &check.item, &Items::new(&NewGame::rings(), &[])).unwrap();
         }
     }

@@ -21,7 +21,7 @@ mod item;
 #[cfg(test)]
 mod ours;
 #[cfg(test)]
-pub(crate) use item::holding;
+pub(crate) use item::{MEDALLIONS, holding};
 pub(crate) use item::{item, names as names_held};
 pub mod kinds;
 pub mod rooms;
@@ -322,7 +322,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let chest = Check::BotWB1InvisibleChest;
-        let lens: &[&str] = &[item::GLASS_TRUTH, crate::magic::meter::METER];
+        let lens: &[&str] = &[item::GLASS_TRUTH, crate::known::ours::name::MAGIC_METER];
         let strict = need_at(&book, chest, &ctx(true, &[]));
         assert!(!strict.met(&have(&[]), Era::Child));
         assert!(!strict.met(&have(&[item::GLASS_TRUTH]), Era::Child));
@@ -408,7 +408,7 @@ mod tests {
         let way = book.need(&way.expr, &lift).unwrap();
         let mut with = all.to_vec();
         assert!(!way.met(&have(&with), Era::Adult));
-        with.push(crate::power_bracelet::BRACELET);
+        with.push(crate::known::ours::name::POWER_BRACELET);
         assert!(way.met(&have(&with), Era::Adult));
     }
 
@@ -457,7 +457,7 @@ mod tests {
             item::BOOMERANG,
             item::GAUNTLET_GORON,
             item::SWORD_KOKIRI,
-            crate::rocs_feather::FEATHER,
+            crate::known::ours::name::ROCS_FEATHER,
         ];
         let mut held = have(&kit.map(|i| i.get()));
         let open = |held: &Have| ways.iter().any(|w| w.met(held, Era::Child));
@@ -683,7 +683,7 @@ mod tests {
             let needs = gift(&shuffled, giver);
             assert!(!needs.met(&none, Era::Child), "{giver}");
             for wallet in [
-                crate::starter_bags::WALLET,
+                crate::known::ours::name::KOKIRI_WALLET,
                 item::WALLET_MEDIUM,
                 item::WALLET_LARGE,
             ] {
@@ -699,7 +699,7 @@ mod tests {
         let c = ctx(true, &[]);
         let chest = |hash| book.need(&book.check(hash).unwrap().needs, &c).unwrap();
         let [treasure, hookshot, heart] = gifts::PRIZE_CHESTS.map(chest);
-        let lens: [&str; 2] = [crate::magic::meter::NAME, item::GLASS_TRUTH];
+        let lens: [&str; 2] = [crate::known::ours::MAGIC_METER, item::GLASS_TRUTH];
         assert!(treasure.met(&have(&lens), Era::Child));
         assert!(!treasure.met(&have(&lens[..1]), Era::Child));
         assert!(!treasure.met(&have(&[]), Era::Child));
@@ -811,7 +811,7 @@ mod tests {
         // Talon sleeps by the courtyard's crates until the cucco wakes him,
         // and only a jump crosses from his crates into the drain (the
         // maintainer's play, 2026-12-14).
-        let feather = crate::rocs_feather::FEATHER.get();
+        let feather = crate::known::ours::name::ROCS_FEATHER.get();
         for giver in ["Zelda's letter", "Impa"] {
             assert!(!gift(giver).met(&have(&[]), Era::Child), "{giver}");
             let woken = have(&[item::ALARM_CUCCO]);

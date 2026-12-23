@@ -261,6 +261,8 @@ pub fn way(world: &World, start: &Have, filled: &Filled) -> Vec<u64> {
 }
 
 #[cfg(test)]
+mod listed;
+#[cfg(test)]
 pub(crate) mod tests {
     use oot_api::{Ability, Check};
 
@@ -296,7 +298,7 @@ pub(crate) mod tests {
         let Some(romfs) = dev_dump() else { return };
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
         let new_game = NewGame::from_settings(&settings).unwrap();
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&new_game));
         let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
         let sim = Sim::new(&world, &book, &ctx).unwrap();
@@ -431,7 +433,7 @@ pub(crate) mod tests {
         let Some(romfs) = dev_dump() else { return };
         let settings = crate::settings::favorites::randomizer();
         let new_game = NewGame::from_settings(&settings).unwrap();
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let start = start(&new_game);
@@ -473,7 +475,7 @@ pub(crate) mod tests {
         let Some(romfs) = dev_dump() else { return };
         // Nothing joins the pool, and the defaults hold no junk.
         let new_game = NewGame::from_settings(&Settings::new()).unwrap();
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -511,7 +513,7 @@ pub(crate) mod tests {
             (Setting::Rocks, true.into()),
         ]));
         let new_game = NewGame::from_settings(&settings).unwrap();
-        let checks = crate::roster::dealt(romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         (new_game, checks, world)
@@ -587,7 +589,7 @@ pub(crate) mod tests {
     fn randomizer(romfs: &Romfs) -> (NewGame, Vec<crate::checks::ItemCheck>, World) {
         let settings = crate::settings::favorites::randomizer();
         let new_game = NewGame::from_settings(&settings).unwrap();
-        let checks = crate::roster::dealt(romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         (new_game, checks, world)
@@ -655,7 +657,7 @@ pub(crate) mod tests {
         let full = deal(&checks, &fixed, &new_game).unwrap();
         let dealt: HashSet<u64> = full.free.iter().map(|c| c.hash).collect();
         // A check whose kind the Randomizer favorite leaves off, like a pot.
-        let every = crate::roster::all(&romfs).unwrap();
+        let every = crate::holders::roster::all(&romfs).unwrap();
         let off = every.iter().find(|c| !dealt.contains(&c.hash)).unwrap();
         let placed = |new_game: &NewGame| -> Vec<(u64, String)> {
             let filled = fill_seed(&world, &checks, &fixed, new_game, 3).unwrap();

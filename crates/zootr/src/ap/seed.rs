@@ -124,10 +124,10 @@ impl Dealt {
     }
 
     pub fn new(romfs: &Romfs, settings: &Settings) -> Result<Self> {
-        Self::of(romfs, crate::roster::all(romfs)?, settings)
+        Self::of(romfs, crate::holders::roster::all(romfs)?, settings)
     }
 
-    /// [`Dealt::new`] from every check, as [`crate::roster::all`] gives them.
+    /// [`Dealt::new`] from every check, as [`crate::holders::roster::all`] gives them.
     fn of(romfs: &Romfs, all: Vec<ItemCheck>, settings: &Settings) -> Result<Self> {
         // Every world has Saria's and Zelda's ocarinas as locations,
         // whatever NPC Gifts says.
@@ -135,7 +135,7 @@ impl Dealt {
             keep_gifts: false,
             ..crate::start_edits::new_game(settings)?
         };
-        let checks = crate::roster::dealt_of(romfs, all, &new_game)?;
+        let checks = crate::holders::roster::dealt_of(romfs, all, &new_game)?;
         let fixed = Fixed::new();
         let deal = shuffle::deal(&checks, &fixed, &new_game)?;
         let pool: Vec<String> = deal.items.iter().map(|i| i.to_string()).collect();
@@ -211,7 +211,7 @@ impl<'a> Dump<'a> {
         let book = Book::load()?;
         Ok(Self {
             romfs,
-            all: crate::roster::all(romfs)?,
+            all: crate::holders::roster::all(romfs)?,
             data: Data::every(romfs)?,
             spawns: SpawnPool::read(romfs, &Table::read(romfs)?, &book)?,
             book,

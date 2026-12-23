@@ -176,9 +176,10 @@ fn animations(
 
 #[cfg(test)]
 mod tests {
-    use super::fixture::{graph, pack_in, turns, written};
+    use super::fixture::{empty_handed, graph, pack_in, still, turns, written};
     use super::*;
     use crate::actors::row;
+    use crate::checks;
     use crate::copies::chest_drop;
     use crate::game::dev_dump;
     use crate::known::actor;
@@ -294,5 +295,54 @@ mod tests {
             let path = actors::actor_path(u);
             assert_eq!(crate::game::packs_holding(&romfs, &path), [u.get()]);
         }
+    }
+
+    /// The items every kind of check holds: placed holders (pots and the
+    /// rest), gifts, scrubs, every shop slot, cows and signs.
+    fn check_items(romfs: &Romfs) -> Vec<String> {
+        use crate::holders::{cows, gifts, scrubs, shops, signs};
+
+        let slots = shops::slots(romfs).unwrap();
+        let checks = (checks::scan(romfs).unwrap().into_iter())
+            .chain(gifts::checks())
+            .chain(scrubs::checks())
+            .chain(shops::checks(&slots, shops::Counts::EVERY))
+            .chain(cows::dealt(romfs, true).unwrap())
+            .chain(signs::dealt(romfs, true).unwrap());
+        let mut items: Vec<String> = checks.map(|c| c.item).collect();
+        items.sort();
+        items.dedup();
+        items
+    }
+
+    #[test]
+    fn every_item_a_check_holds_is_held_up_in_its_get() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let items = check_items(&romfs);
+        for u in UNBOUND {
+            assert!(items.iter().any(|i| *i == **u), "{u} is in no check");
+        }
+        let unbound = empty_handed(&romfs, &items);
+        assert!(unbound.is_empty(), "held up empty-handed: {unbound:?}");
+    }
+
+    /// What a chest may be dealt that isn't held up to turn: the
+    /// Scarecrow's Song never reaches the pool (#1402), and bugs (a bush's
+    /// drop) are a critter that flies off, not an item held up.
+    const NOT_HELD: [&Name; 2] = [item::MELODY_SCARECROW_SONG, actor::ANIMAL_INSECT];
+
+    /// Whatever a chest is dealt, what it drops turns in the get: the
+    /// item's own actor, or its get copy (#912, #1692).
+    #[test]
+    fn every_item_a_check_holds_turns_in_a_chest_s_get() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let mut items = check_items(&romfs);
+        items.retain(|i| !NOT_HELD.iter().any(|n| **n == **i));
+        let unturned = still(&romfs, &items);
+        assert!(unturned.is_empty(), "held up still: {unturned:?}");
     }
 }

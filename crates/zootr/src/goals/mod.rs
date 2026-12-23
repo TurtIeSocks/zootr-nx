@@ -25,9 +25,9 @@ use crate::known::{Name, flag};
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::vocab::{self, Beat, Item};
 
+/// The most words a goal may make ([`Goal::size`]).
 pub use cards::{GoalCard, MOST_CARDS, Opened, STEPPED, cards, rule_item, text as card_text};
 pub use strip::{Gate, GoalLine, SeedGoal, Strip, check_custom};
-/// The most words a goal may make ([`Goal::size`]).
 pub use zootr_logic::lang::MOST_WORDS;
 
 /// A goal, parsed.
@@ -452,7 +452,7 @@ fn term(gd: &GameData, word: &str) -> Result<Term> {
 /// What `word` reads in the game: it holds when any of the terms does. A
 /// level of an upgrade line holds when it or any level above it is held,
 /// each level read by its own actor.
-fn terms(gd: &GameData, word: &str) -> Result<Vec<Term>> {
+pub fn terms(gd: &GameData, word: &str) -> Result<Vec<Term>> {
     let id = (word.starts_with("item:") && counted::counted(word).is_none())
         .then(|| id(word))
         .transpose()?;
@@ -675,41 +675,6 @@ mod tests {
     }
 
     #[test]
-    fn a_level_holds_with_it_or_any_level_above_it() {
-        let Some(romfs) = dev_dump() else { return };
-        let gd = crate::inventory::with_ours(&romfs).unwrap();
-        let read = |word: &str| terms(&gd, word).unwrap();
-        let (hookshot, longshot) = (read("item:hookshot"), read("item:longshot"));
-        assert_eq!(hookshot.len(), 2);
-        assert_eq!(hookshot[1..], longshot[..]);
-        let goal = Goal::parse("item:hookshot").unwrap();
-        let held = |h: u32| Ok(if h == longshot[0].hash { "1" } else { "0" }.to_string());
-        let p = goal.progress(|w| terms(&gd, w), held);
-        assert!(p.met, "{p:?}");
-    }
-
-    #[test]
-    fn every_goal_word_reads_a_value_in_the_game() {
-        let Some(romfs) = dev_dump() else { return };
-        let gd = crate::inventory::with_ours(&romfs).unwrap();
-        // Every rule word, every starting word a card can write, and the
-        // words the game keeps no count for.
-        let rules = Item::all_held().map(|(i, _)| i);
-        let start = Item::all_slots().filter_map(|(i, _)| cards::rule_item(i));
-        let counted = lang::group("bottles")
-            .unwrap()
-            .into_iter()
-            .map(str::to_owned);
-        let words = (rules.chain(start).map(|w| format!("item:{w}")))
-            .chain(counted)
-            .chain([format!("{}*20", counted::HEARTS)]);
-        let unread: Vec<String> = (words.filter(|w| check(w).is_ok()))
-            .filter_map(|w| terms(&gd, &w).err().map(|e| format!("{w}: {e:#}")))
-            .collect();
-        assert!(unread.is_empty(), "{unread:#?}");
-    }
-
-    #[test]
     fn a_goal_reads_in_plain_words() {
         let reads = |t: &str| Goal::parse(t).unwrap().reads();
         assert_eq!(
@@ -812,6 +777,22 @@ mod tests {
     }
 
     #[test]
+    fn a_level_holds_with_it_or_any_level_above_it() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let read = |word: &str| terms(&gd, word).unwrap();
+        let (hookshot, longshot) = (read("item:hookshot"), read("item:longshot"));
+        assert_eq!(hookshot.len(), 2);
+        assert_eq!(hookshot[1..], longshot[..]);
+        let goal = Goal::parse("item:hookshot").unwrap();
+        let held = |h: u32| Ok(if h == longshot[0].hash { "1" } else { "0" }.to_string());
+        let p = goal.progress(|w| terms(&gd, w), held);
+        assert!(p.met, "{p:?}");
+    }
+
+    #[test]
     fn the_program_renders_back_from_the_game_data() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
@@ -821,7 +802,7 @@ mod tests {
             add_exps(root, &[(name.clone(), goal.program(&gd).unwrap())])
         })
         .unwrap();
-        let medal = crate::bridge::MEDALLIONS[0];
+        let medal = crate::rules::MEDALLIONS[0];
         let stock = format!("PouchData.{medal}.{}", field::STOCK_NUM);
         let song = got_flag(Item::ZeldasLullaby.held().unwrap());
         [&stock, &song].iter().for_each(|n| edited.learn(n));

@@ -214,7 +214,7 @@ mod tests {
             LinksPocket::StoneOrMedallion,
         ));
         let open = crate::start_edits::new_game(&settings).unwrap();
-        let checks = crate::roster::dealt(&romfs, &open).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &open).unwrap();
         let pocket = checks
             .iter()
             .find(|c| Check::LinksPocket == c.hash)
@@ -253,7 +253,7 @@ mod tests {
             let fixed = Fixed::new();
             for seed in 0..SEEDS {
                 let new_game = crate::start_edits::new_game(&settings).unwrap();
-                let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+                let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
                 let deal = deal(&checks, &fixed, &new_game).unwrap();
                 let dealt = scatter(deal, seed, &new_game).unwrap();
                 let held = pocketed(&dealt).unwrap();
@@ -289,7 +289,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let settings = settings::favorites::randomizer_and(Settings::from([bosses()]));
         let mut new_game = crate::start_edits::new_game(&settings).unwrap();
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let theirs: Vec<u64> = (checks.iter())
             .filter(|c| gives(c))
             .map(|c| c.hash)
@@ -333,7 +333,7 @@ mod tests {
             (Setting::MapsCompasses, MapsCompasses::OwnDungeon.into()),
         ]));
         let new_game = crate::start_edits::new_game(&settings).unwrap();
-        let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         for seed in 0..SEEDS {
             let deal = deal(&checks, &fixed, &new_game).unwrap();

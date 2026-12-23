@@ -711,4 +711,29 @@ pub(super) mod tests {
         let bags = crate::bombchu_bags::BAGS;
         assert!(bags.iter().all(|b| drawn.contains(b)), "{drawn:?}");
     }
+
+    #[test]
+    fn every_goal_word_reads_a_value_in_the_game() {
+        use crate::goals::{Goal, rule_item, terms};
+        use crate::vocab::Item;
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let gd = with_ours(&romfs).unwrap();
+        // Every rule word, every starting word a card can write, and the
+        // words the game keeps no count for.
+        let rules = Item::all_held().map(|(i, _)| i);
+        let start = Item::all_slots().filter_map(|(i, _)| rule_item(i));
+        let counted = zootr_logic::lang::group("bottles")
+            .unwrap()
+            .into_iter()
+            .map(str::to_owned);
+        let words = (rules.chain(start).map(|w| format!("item:{w}")))
+            .chain(counted)
+            .chain(["item:hearts*20".to_owned()]);
+        let unread: Vec<String> = (words.filter(|w| Goal::parse(w).is_ok()))
+            .filter_map(|w| terms(&gd, &w).err().map(|e| format!("{w}: {e:#}")))
+            .collect();
+        assert!(unread.is_empty(), "{unread:#?}");
+    }
 }
