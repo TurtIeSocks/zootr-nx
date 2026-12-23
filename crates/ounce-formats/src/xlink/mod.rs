@@ -498,17 +498,20 @@ fn renumber_own(file: &[u8], b: &User, place: &Place) -> Result<(Vec<u8>, Vec<u8
             let child = shift(Reader(&own_params).i32(param + field)? as usize, insert_at) as i32;
             put(&mut own_params, param + field, &child.to_le_bytes());
         }
-        if place.parent == i as i32 {
-            ensure!(
-                Reader(&own_params).i32(param + LAST)? as usize + 1 == insert_at,
-                "a case not after its switch's last"
-            );
-            put(
-                &mut own_params,
-                param + LAST,
-                &(insert_at as i32).to_le_bytes(),
-            );
-        }
+    }
+    // Not in the loop: the switch's param record may be one an earlier
+    // container shares, which the loop passes over.
+    if let Ok(parent) = usize::try_from(place.parent) {
+        let param = Reader(&own).ptr(parent * CALL + PARAM)?;
+        ensure!(
+            Reader(&own_params).i32(param + LAST)? as usize + 1 == insert_at,
+            "a case not after its switch's last"
+        );
+        put(
+            &mut own_params,
+            param + LAST,
+            &(insert_at as i32).to_le_bytes(),
+        );
     }
     Ok((own, own_params))
 }
@@ -898,5 +901,40 @@ mod tests {
             triggers: 0,
         };
         assert!(tree(&file, &user, 0).is_err());
+    }
+
+    #[test]
+    fn a_case_extends_a_switch_that_shares_its_params() {
+        // Two switches on one param record, whose one case is call 2.
+        let mut file = vec![0; 3 * CALL + 0x20];
+        for i in 0..2 {
+            put(
+                &mut file,
+                i * CALL + CALL_FLAGS,
+                &IS_CONTAINER.to_le_bytes(),
+            );
+            put(&mut file, i * CALL + PARENT, &(-1i32).to_le_bytes());
+        }
+        put(&mut file, 2 * CALL + PARENT, &1i32.to_le_bytes());
+        for field in [FIRST, LAST] {
+            put(&mut file, 3 * CALL + field, &2i32.to_le_bytes());
+        }
+        let user = User {
+            base: 0,
+            calls: 0,
+            count: 3,
+            ids: 0,
+            containers: 3 * CALL,
+            triggers: file.len(),
+        };
+        let place = Place {
+            at: 3,
+            parent: 1,
+            name: 0,
+            key: 0,
+            condition: 0,
+        };
+        let (_, params) = renumber_own(&file, &user, &place).unwrap();
+        assert_eq!(Reader(&params).i32(LAST).unwrap(), 3);
     }
 }
