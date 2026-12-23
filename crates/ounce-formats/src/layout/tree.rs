@@ -312,7 +312,9 @@ impl Parse<'_> {
                     .unwrap_or(0);
                 ensure!(end >= src + need, "{t} at {src:#x} is too short");
             }
-            let bytes = self.r.bytes(src, end - src)?.to_vec();
+            let len = (end.checked_sub(src))
+                .with_context(|| format!("{t} at {src:#x} past the objects"))?;
+            let bytes = self.r.bytes(src, len)?.to_vec();
             if let Obj::Node { buf, align, .. } = &mut self.objs[id] {
                 *buf = bytes;
                 *align = (1 << src.trailing_zeros()).min(8);
@@ -767,5 +769,48 @@ impl Writer<'_> {
         self.fix.push((at + 16, To::At(hashes)));
         put(&mut self.out, at + 24, &(n as u32).to_le_bytes());
         put(&mut self.out, at + 28, &(stride as u32).to_le_bytes());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A layout of just a root, its dictionaries empty, with an empty
+    /// pool.
+    fn bare() -> Vec<u8> {
+        let end = ROOT + 0x228;
+        let mut b = vec![0; end];
+        b[..4].copy_from_slice(b"BFFH");
+        put(&mut b, 8, &(end as u32).to_le_bytes());
+        put(&mut b, 0x10, &0x30u64.to_le_bytes());
+        put(&mut b, 0x18, &2u32.to_le_bytes());
+        put(&mut b, 0x20, &(ROOT as u64).to_le_bytes());
+        let sections = [("Default", ROOT, 0x228), ("StringPool", end, 0)];
+        for (i, (name, start, size)) in sections.into_iter().enumerate() {
+            let at = 0x30 + i * 0x28;
+            put(&mut b, at, b"BFSI");
+            put(&mut b, at + 4, &(start as u32).to_le_bytes());
+            put(&mut b, at + 8, &(size as u32).to_le_bytes());
+            put(&mut b, at + 24, name.as_bytes());
+        }
+        for &field in schema("Root").unwrap().2 {
+            if let D(slot, _) = field {
+                let at = ROOT + slot;
+                for i in 0..3 {
+                    put(&mut b, at + 8 * i, &(ROOT as u64).to_le_bytes());
+                }
+                put(&mut b, at + 28, &8u32.to_le_bytes());
+            }
+        }
+        b
+    }
+
+    #[test]
+    fn a_leaf_past_the_end_is_refused() {
+        let mut layout = bare();
+        assert!(Tree::parse(&layout).is_ok());
+        put(&mut layout, ROOT + 0x18, &0x1_0000u64.to_le_bytes());
+        assert!(Tree::parse(&layout).is_err());
     }
 }
