@@ -9,7 +9,7 @@ use anyhow::Result;
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
-use crate::checks::{GYAML, actors, banc_files, hash_of, load_bancs, room_of, str_field};
+use crate::checks::{GYAML, actors, banc_area, bancs, hash_of, room_of, str_field};
 use crate::known::{ActorName, actor};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
@@ -238,8 +238,8 @@ impl Dump {
 
     fn read(romfs: &Romfs) -> Result<Self> {
         let mut placed = BTreeMap::new();
-        for (rel, doc) in load_bancs(romfs, banc_files(romfs)?) {
-            let map = rel.split('/').nth(1).unwrap_or_default().to_owned();
+        for (rel, doc) in bancs(romfs)? {
+            let map = banc_area(&rel).unwrap_or_default().to_owned();
             for a in actors(&doc?.root)? {
                 let (Some(hash), Some(kind)) = (hash_of(a), str_field(a, GYAML)) else {
                     continue;
@@ -510,12 +510,15 @@ mod tests {
         let rooms: HashMap<u64, &Expr> = (live.flat_map(|r| &r.file.check))
             .map(|c| (c.hash, &c.expr))
             .collect();
+        assert!(!dump.chests.is_empty());
         let mut missing: Vec<String> = (dump.chests.keys())
             .filter_map(|h| {
-                let rule = rooms.get(h).copied();
-                let (name, rule) = match rule {
-                    Some(rule) => (h.to_string(), rule),
-                    None => book.check(*h).map(|c| (c.name.clone(), &c.needs))?,
+                let (name, rule) = match rooms.get(h) {
+                    Some(&rule) => (h.to_string(), rule),
+                    None => match book.check(*h) {
+                        Some(c) => (c.name.clone(), &c.needs),
+                        None => return Some(format!("{h}: no rule")),
+                    },
                 };
                 (!asks(rule, &flags)).then_some(name)
             })
