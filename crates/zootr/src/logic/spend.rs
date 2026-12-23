@@ -1,5 +1,5 @@
 //! The spend sim: a filled seed played round by round with each counted
-//! dungeon's small keys spent by the worst player ([`crate::keys::worst`]).
+//! dungeon's small keys spent by the worst player ([`zootr_logic::engine::worst`]).
 //! A round reaches a part of one only when every set of locks he could end
 //! on, with the keys Link holds by then, leaves it in reach of the items
 //! Link holds. The seed passes when that play beats Ganondorf. It's a check
@@ -12,10 +12,10 @@ use anyhow::{Context, Result, ensure};
 
 use super::scope::Scope;
 use super::{Play, World};
-use crate::keys::worst::{Form, Graph, MAX_WORDS, Words};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::settings::DungeonKeys;
 use crate::world::Era;
+use zootr_logic::engine::worst::{Form, Graph, MAX_WORDS, Words};
 
 /// The checks a stuck seed's reason names before it counts the rest.
 const NAMED: usize = 8;
@@ -133,7 +133,7 @@ impl Sim {
         start: &Have,
         items: &HashMap<u64, &str>,
     ) -> (Play, Vec<bool>) {
-        let from = [world.start()];
+        let from = [world.start];
         let mut gate = self.gate(start);
         // More items only open more, so the plays grow to a fixed point.
         loop {
@@ -161,7 +161,7 @@ impl Sim {
             return None;
         }
         let (play, gate) = self.play(world, start, items);
-        let seen = world.seen_in(&[world.start()], &|p| gate[p], &play.have);
+        let seen = world.seen_in(&[world.start], &|p| gate[p], &play.have);
         if world.beaten_at(&seen, &play.have) {
             return None;
         }

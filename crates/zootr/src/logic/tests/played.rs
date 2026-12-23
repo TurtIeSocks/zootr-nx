@@ -1,0 +1,285 @@
+//! What the game's own world plays like, built from the dump.
+
+use std::collections::HashMap;
+
+use oot_api::{Check, Holds};
+
+use super::super::*;
+use crate::known::map;
+use crate::rules::Have;
+use crate::settings::{At, Setting, Words};
+use crate::vocab::{Beat, Deed, Event, Item};
+
+#[test]
+fn a_check_only_one_age_can_get_names_that_age() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let world = super::world(&romfs, &[]);
+    // The Water Temple's fourth small key chest, underwater: Iron Boots.
+    assert_eq!(
+        world.only_child(Check::WaterTemple1FCentralBowTargetChest.hash()),
+        Some(false)
+    );
+    assert_eq!(world.only_child(1), None, "no such check");
+}
+
+#[test]
+fn a_check_no_age_can_get_is_never() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let book = crate::rules::Book::load().unwrap();
+    let new_game = crate::settings::NewGame {
+        on: Words::of([Setting::Crates]),
+        ..Default::default()
+    };
+    let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+    let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+    // Hyrule Field's grotto pond crates: the child's copy needs the
+    // Iron Boots, the adult's gets them.
+    assert!(world.never(Check::HFTektiteGrottoChildCrate1.hash()));
+    assert!(!world.never(Check::HFTektiteGrottoAdultCrate1.hash()));
+    assert!(!world.never(1), "no such check");
+}
+
+/// The Gerudo Card opens the Training Ground, the Wasteland gate and
+/// the horseback archery, whatever else Link holds. Requiem stays out,
+/// since it reaches the Wasteland from the Colossus end.
+#[test]
+fn the_gerudo_card_locks_the_training_ground_wasteland_and_archery() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let world = super::world(&romfs, &[]);
+    let new_game = crate::settings::NewGame::default();
+    let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+    let pool = checks.iter().map(crate::keys::held);
+    let [card, requiem] =
+        [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
+    let mut have = crate::fill::everything(&crate::fill::start(&new_game), pool);
+    have.items.remove(requiem);
+    // The archery is a gift, dealt only with the gifts shuffled.
+    let gifts = super::world(&romfs, &[At::On(Setting::NpcGifts)]);
+    let opens = |have: &Have| {
+        let kept = |s: &Source| s.item != card && s.item != requiem;
+        let from = [world.start];
+        let play = world.play_in(&from, &|_| true, &kept, have, &HashMap::new());
+        let seen = world.seen(&play.have);
+        let inside = |m: &Name| {
+            (world.places.iter().zip(&seen))
+                .any(|(p, &seen)| seen && p.0.split('#').next() == Some(m.get()))
+        };
+        let archery = [Check::GFHBA750Points, Check::GFHBA1400Points];
+        let rides = (gifts.locations.iter())
+            .filter(|l| archery.holds(l.hash))
+            .all(|l| l.need.met(&play.have, Era::Adult));
+        (
+            inside(map::GERUDO_TRAINING_GROUND),
+            inside(map::HOUNTED_WASTELAND_ADULT),
+            rides,
+        )
+    };
+    assert_eq!(opens(&have), (false, false, false));
+    // The Card comes from the carpenters' source, not a check.
+    have.add(card);
+    assert_eq!(opens(&have), (true, true, true));
+}
+
+/// Reverse Mirage Desert opens the Wasteland from the Colossus end. With
+/// no Gerudo Card the fortress's gate stays shut, so an adult who warps
+/// in by Requiem gets the desert's chest only with the setting on.
+#[test]
+fn reverse_mirage_desert_opens_the_wasteland_from_the_colossus() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    const DESERT_CHEST: u64 = Check::WastelandChest.hash();
+    let new_game = crate::settings::NewGame::default();
+    let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+    let pool = checks.iter().map(crate::keys::held);
+    let [card, requiem] =
+        [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
+    let mut have = crate::fill::everything(&crate::fill::start(&new_game), pool);
+    have.items.remove(card);
+    // With songs off, Sheik teaches it at the Colossus itself.
+    have.add(requiem);
+    let gets = |on: &[At]| {
+        let world = super::world(&romfs, on);
+        let kept = |s: &Source| s.item != card;
+        let from = [world.start];
+        let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
+        let seen = world.seen(&play.have);
+        (world.locations.iter()).any(|l| {
+            let era = world.places[l.place].1;
+            l.hash == DESERT_CHEST && seen[l.place] && l.need.met(&play.have, era)
+        })
+    };
+    assert!(!gets(&[]), "only from the fortress's side");
+    assert!(gets(&[At::On(Setting::TrickReverseMirageDesert)]));
+}
+
+/// Blue Fire Arrows: with every bottle gone, ice arrows thaw King Zora
+/// and the Ice Cavern's red ice in logic, only with the setting on. The
+/// frozen Zora shop's ice is blue and nothing melts it, so its shelves
+/// wait for Morpha whatever Link holds.
+#[test]
+fn ice_arrows_open_what_red_ice_holds_and_never_the_frozen_shop() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    const KING_ZORA: u64 = Check::ZDKingZoraThawed.hash();
+    const SHELF: u64 = Check::ZDShopItem1.hash();
+    let game = |arrows: &[Setting]| crate::settings::NewGame {
+        shop_slots: Some(crate::settings::ShopSlots::Eight),
+        on: (arrows.iter().chain(&[Setting::NpcGifts]))
+            .map(|s| s.to_string())
+            .collect(),
+        ..Default::default()
+    };
+    let checks = crate::roster::dealt(&romfs, &game(&[])).unwrap();
+    let pool = checks.iter().map(crate::keys::held);
+    let book = crate::rules::Book::load().unwrap();
+    let morpha = Beat::Morpha.id();
+    let held = crate::fill::everything(&crate::fill::start(&game(&[])), pool);
+    // The checks an adult in the frozen domain gets holding everything
+    // but the bottles and Morpha's defeat, unless told he has them.
+    let gets = |arrows: &[Setting], bottles: bool, thawed: bool| -> BTreeSet<u64> {
+        let left = |i: &str| (thawed || i != morpha) && (bottles || !crate::bottles::is_bottle(i));
+        let mut have = held.clone();
+        have.items.retain(|i, _| left(i));
+        if thawed {
+            have.add(&morpha);
+        }
+        let ctx = crate::rules::Ctx::unrolled(&game(arrows));
+        let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let kept = |s: &Source| left(&s.item);
+        let (frozen, adult) = (map::ZORA_DOMAIN_ADULT.get(), Era::Adult);
+        let from = (world.places.iter()).position(|p| p.0 == frozen && p.1 == adult);
+        let from = [from.unwrap()];
+        let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
+        let seen = world.seen_in(&from, &|_| true, &play.have);
+        let got = (world.locations.iter()).filter(|l| {
+            let era = world.places[l.place].1;
+            era == Era::Adult && seen[l.place] && l.need.met(&play.have, era)
+        });
+        got.map(|l| l.hash).collect()
+    };
+    let arrows = [Setting::BlueFireArrows];
+    let (off, on) = (gets(&[], false, false), gets(&arrows, false, false));
+    let bottle = gets(&[], true, false);
+    assert!(!off.contains(&KING_ZORA), "off is vanilla");
+    assert!(on.contains(&KING_ZORA));
+    let opened: Vec<_> = on.difference(&off).collect();
+    assert!(opened.len() > 1, "the Ice Cavern's too: {opened:?}");
+    assert!(on.is_subset(&bottle), "no more than a bottle opens");
+    for (with, got) in [("arrows", &on), ("a bottle", &bottle)] {
+        assert!(!got.contains(&SHELF), "{with} on the shop's ice");
+    }
+    assert!(
+        gets(&[], false, true).contains(&SHELF),
+        "Morpha's fall opens it"
+    );
+}
+
+/// The Boss Rush's rest room chests: shut until Zelda is met and Sheik
+/// has taught the Prelude, then each opens with its rush's monument,
+/// the Spiritual Stones' after Barinade and the Five Sages' after the
+/// five adult bosses. The Hero of Time's two never do.
+#[test]
+fn each_boss_rush_chest_opens_with_its_rush() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let world = super::world(&romfs, &[At::On(Setting::BossRushChests)]);
+    let new_game = crate::settings::NewGame::default();
+    let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+    let pool = checks.iter().map(crate::keys::held);
+    let held = crate::fill::everything(&crate::fill::start(&new_game), pool);
+    let chests: [u64; 10] = [
+        Check::DreamWorldBossRushChest1,
+        Check::DreamWorldBossRushChest2,
+        Check::DreamWorldBossRushChest3,
+        Check::DreamWorldBossRushChest4,
+        Check::DreamWorldBossRushChest5,
+        Check::DreamWorldBossRushChest6,
+        Check::DreamWorldBossRushChest7,
+        Check::DreamWorldBossRushChest8,
+        Check::DreamWorldBossRushChest9,
+        Check::DreamWorldBossRushChest10,
+    ]
+    .map(|p| p.hash());
+    let prelude = Event::PreludeScene.id();
+    let barinade = Beat::Barinade.id();
+    let sages = [
+        Beat::PhantomGanon,
+        Beat::Volvagia,
+        Beat::Morpha,
+        Beat::BongoBongo,
+        Beat::Twinrova,
+    ]
+    .map(Beat::id);
+    let done = [&sages[..], &[barinade.clone(), prelude.clone()]].concat();
+    // Which chests Link gets holding everything but `done`, plus `with`.
+    let open = |with: &[String]| {
+        let mut have = held.clone();
+        have.items.retain(|i, _| !done.contains(i));
+        with.iter().for_each(|w| have.add(w));
+        let kept = |s: &Source| !done.contains(&s.item);
+        let from = [world.start];
+        let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
+        let seen = world.seen(&play.have);
+        (1..=chests.len())
+            .filter(|&n| {
+                (world.locations.iter()).any(|l| {
+                    let era = world.places[l.place].1;
+                    l.hash == chests[n - 1] && seen[l.place] && l.need.met(&play.have, era)
+                })
+            })
+            .collect::<Vec<_>>()
+    };
+    let every = [&sages[..], std::slice::from_ref(&barinade)].concat();
+    assert_eq!(open(&every), Vec::<usize>::new(), "before the Prelude");
+    let prelude = [prelude];
+    assert_eq!(open(&prelude), Vec::<usize>::new());
+    assert_eq!(open(&[&prelude[..], &[barinade]].concat()), [1, 2, 3]);
+    let five = [&sages[..], &prelude].concat();
+    assert_eq!(open(&five), [4, 5, 6, 7, 8]);
+    assert_eq!(open(&done), [1, 2, 3, 4, 5, 6, 7, 8]);
+}
+
+/// A Spiritual Stone or a dungeon medallion waits for its boss: its
+/// room's door asks nothing, so walking in mustn't give it (#1391).
+/// The Light Medallion is Rauru's, with no boss.
+#[test]
+fn each_dungeon_reward_waits_for_its_boss() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let world = super::world(&romfs, &[]);
+    let new_game = crate::settings::NewGame::default();
+    let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
+    let pool = checks.iter().map(crate::keys::held);
+    let have = crate::fill::everything(&crate::fill::start(&new_game), pool);
+    let beat = |id: &str| matches!(Deed::from_id(id), Some(Deed::Beat(_)));
+    let mut have = have;
+    have.items.retain(|i, _| !beat(i));
+    let kept = |s: &Source| !beat(&s.item);
+    let from = [world.start];
+    let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
+    use crate::known::item::*;
+    let rewards = [
+        STONE_FOREST,
+        STONE_FIRE,
+        STONE_WATER,
+        MEDAL_FOREST,
+        MEDAL_FIRE,
+    ];
+    let rewards = rewards
+        .iter()
+        .chain(&[MEDAL_WATER, MEDAL_SHADOW, MEDAL_SPIRIT]);
+    let held: Vec<&str> = (rewards.map(|r| r.get()))
+        .filter(|r| play.have.items.contains_key(*r))
+        .collect();
+    assert_eq!(held, Vec::<&str>::new(), "given with no boss beaten");
+}

@@ -1,16 +1,13 @@
-//! The rule language, resolved: the parser (`zootr-logic`) reads a rule
-//! into an expression of words, and this resolves it for a seed into a
-//! [`Need`] that [`Have`] meets or doesn't.
+//! A rule resolved: the parser reads one into an expression of words, the
+//! library resolves that for a seed into a [`Need`], and [`Have`] meets it or
+//! doesn't.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-// Re-exported so `rules::lang::flag_hash` keeps resolving; the grammar's
-// home is `zootr-logic`.
-pub use zootr_logic::lang::flag_hash;
+use zootr_game::world::Era;
 
-#[cfg(test)]
-use crate::vocab::Item;
-use crate::world::Era;
+use crate::files::{ALWAYS, NEVER};
+use crate::lang::flag_hash;
 
 /// A rule resolved for one seed's settings.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -41,16 +38,6 @@ pub struct Have {
 }
 
 impl Have {
-    /// Link holding each of `items`, once.
-    #[cfg(test)]
-    pub(crate) fn of(items: &[Item]) -> Self {
-        let mut have = Self::default();
-        for item in items {
-            have.add(item.held().expect("an item the rules know").get());
-        }
-        have
-    }
-
     pub fn add(&mut self, actor: &str) {
         *self.items.entry(actor.to_owned()).or_default() += 1;
     }
@@ -289,13 +276,13 @@ impl std::fmt::Display for Need {
                 })
                 .collect();
             match parts.is_empty() {
-                true => f.write_str(super::ALWAYS),
+                true => f.write_str(ALWAYS),
                 false => write!(f, "{}", parts.join(&format!(" {op} "))),
             }
         };
         match self {
-            Need::Always => f.write_str(super::ALWAYS),
-            Need::Never => write!(f, "never"),
+            Need::Always => f.write_str(ALWAYS),
+            Need::Never => f.write_str(NEVER),
             Need::Items { actors, count: 1 } => write!(f, "{}", actors.join("|")),
             Need::Items { actors, count } => write!(f, "{}*{count}", actors.join("|")),
             Need::Era(e) => write!(f, "{e}"),

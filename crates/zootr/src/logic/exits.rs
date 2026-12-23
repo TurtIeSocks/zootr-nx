@@ -606,10 +606,10 @@ pub(super) mod tests {
                 .filter(move |e| e.from == from && Some(e.to) == to)
                 .collect::<Vec<_>>()
         };
-        let have = Have::of(&[Item::Hookshot, Item::ZoraTunic]);
+        let have = crate::rules::holding(&[Item::Hookshot, Item::ZoraTunic]);
         let open = |have: &Have, era| into(era).iter().any(|e| e.need.met(have, era));
         assert!(!open(&have, Era::Adult), "no Iron Boots");
-        let have = Have::of(&[Item::Hookshot, Item::ZoraTunic, Item::IronBoots]);
+        let have = crate::rules::holding(&[Item::Hookshot, Item::ZoraTunic, Item::IronBoots]);
         assert!(open(&have, Era::Adult));
         assert!(!open(&have, Era::Child), "a child wears neither");
     }
@@ -665,7 +665,7 @@ pub(super) mod tests {
         let seen = world.seen_in(&[side], &walking, &have);
         assert!(seen[fortress], "the fortress's door stands on its side");
         assert!(!seen[valley] && !seen[field], "the bridge stands between");
-        let have = Have::of(&[Item::Longshot]);
+        let have = crate::rules::holding(&[Item::Longshot]);
         let seen = world.seen_in(&[side], &walking, &have);
         assert!(seen[valley] && seen[field], "the Longshot crosses");
     }

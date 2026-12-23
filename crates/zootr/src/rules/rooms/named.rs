@@ -13,10 +13,7 @@ use super::{BEAN, Entry, Expr, RoomFile, Spots, WATER};
 pub(super) fn flags_named(expr: &Expr, out: &mut Vec<u32>) {
     match expr {
         Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().for_each(|e| flags_named(e, out)),
-        Expr::Word(w) => out.extend(
-            w.strip_prefix("flag:")
-                .and_then(crate::rules::lang::flag_hash),
-        ),
+        Expr::Word(w) => out.extend(w.strip_prefix("flag:").and_then(crate::rules::flag_hash)),
     }
 }
 

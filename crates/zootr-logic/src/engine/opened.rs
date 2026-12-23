@@ -3,8 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::{Gives, Got, Graph, Play};
-use crate::rules::Have;
+use super::{Gives, Got, Graph, Have, Play};
 
 /// What opened a check: the check whose item did, an event, or the start.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -183,10 +182,10 @@ fn reached(world: &Graph, have: &Have) -> HashSet<u64> {
 
 #[cfg(test)]
 mod tests {
+    use zootr_game::world::Era;
+
     use super::*;
-    use crate::logic::{Edge, Gives, Location, Source};
-    use crate::rules;
-    use crate::world::Era;
+    use crate::engine::{self, Edge, Location, Source};
 
     const GATE: &str = "#0f0f0f0f";
 
@@ -195,7 +194,7 @@ mod tests {
     /// longshot, and 9 two of the rupee, the hook and the boots. Check 6
     /// is in the yard, which the gate's flag opens.
     fn field() -> Graph {
-        let items = |names: &[&str], count| rules::Need::Items {
+        let items = |names: &[&str], count| engine::Need::Items {
             actors: names.iter().map(|n| n.to_string()).collect(),
             count,
         };
@@ -208,16 +207,16 @@ mod tests {
             edges: vec![Edge {
                 from: Some(0),
                 to: 1,
-                need: rules::Need::Flag(GATE.into()),
+                need: engine::Need::Flag(GATE.into()),
                 words: None,
             }],
             locations: vec![
-                at(1, 0, rules::Need::Always),
-                at(2, 0, rules::Need::Always),
-                at(3, 0, rules::Need::Always),
+                at(1, 0, engine::Need::Always),
+                at(2, 0, engine::Need::Always),
+                at(3, 0, engine::Need::Always),
                 at(4, 0, items(&["FakeHook"], 1)),
                 at(5, 0, items(&["FakeHook", "FakeBoots"], 1)),
-                at(6, 1, rules::Need::Always),
+                at(6, 1, engine::Need::Always),
                 at(7, 0, items(&["FakeHook", "FakeBoots"], 2)),
                 at(8, 0, items(&["FakeLongshot"], 1)),
                 at(9, 0, items(&["FakeRupee", "FakeHook", "FakeBoots"], 2)),
@@ -227,7 +226,7 @@ mod tests {
                 places: vec![0],
                 item: GATE.into(),
                 gives: Gives::Flag,
-                need: rules::Need::Always,
+                need: engine::Need::Always,
                 words: None,
             }],
             ..Default::default()

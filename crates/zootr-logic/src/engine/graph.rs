@@ -3,8 +3,10 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use crate::rules::{Expr, Have, Need};
-use crate::world::Era;
+use zootr_game::world::Era;
+
+use super::{Have, Need};
+use crate::lang::Expr;
 
 pub type Place = (String, Era);
 
@@ -58,9 +60,9 @@ pub struct Graph {
     pub locations: Vec<Location>,
     pub sources: Vec<Source>,
     /// Each exit into the goal: its place and what it needs.
-    pub(super) goal: Vec<(usize, Need)>,
+    pub goal: Vec<(usize, Need)>,
     /// Where the new file starts.
-    pub(super) start: usize,
+    pub start: usize,
 }
 
 /// Something collected in a playthrough.
@@ -83,11 +85,6 @@ pub struct Play {
 }
 
 impl Graph {
-    /// Where the new file starts.
-    pub fn start(&self) -> usize {
-        self.start
-    }
-
     /// Every item actor any rule here mentions.
     pub fn items(&self) -> BTreeSet<&str> {
         let mut out = BTreeSet::new();
@@ -102,11 +99,6 @@ impl Graph {
             .chain(goal)
             .for_each(|n| n.items(&mut out));
         out
-    }
-
-    /// Each exit into the goal: its place and what it needs.
-    pub fn goal(&self) -> &[(usize, Need)] {
-        &self.goal
     }
 
     /// Whether Link reaches the goal with `have`.

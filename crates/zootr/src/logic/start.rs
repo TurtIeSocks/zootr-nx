@@ -241,7 +241,7 @@ mod tests {
                 let start = spawns.of(age);
                 let world = World::from_data(&mut data, &book, &ctx, &checks)
                     .unwrap_or_else(|e| panic!("{age} {}: {e:#}", start.spawn()));
-                let (node, era) = &world.places[world.start()];
+                let (node, era) = &world.places[world.start];
                 assert_eq!(*era, age, "{}", start.spawn());
                 assert!(
                     node.starts_with(&start.map),

@@ -5,6 +5,8 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
+use zootr_game::world::Era;
+
 use super::*;
 
 /// A step Link can't pass yet weighs this many he can.

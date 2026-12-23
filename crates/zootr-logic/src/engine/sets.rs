@@ -9,11 +9,13 @@
 //! as the world joins them. Keeping `keep` a node bounds the search, so a
 //! set may stand where a smaller one was cut along the way.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+
+use zootr_game::world::Era;
 
 use super::fewest::{Rule, Set, add, copies, merge, size};
 use super::*;
-use crate::rules::flag_hash;
+use crate::lang::flag_hash;
 
 /// Sets kept a node.
 pub const KEEP: usize = 16;
@@ -59,9 +61,7 @@ impl Sets {
     pub fn new(world: &Graph, start: &Have, pool: &HashMap<&str, u32>, keep: usize) -> Self {
         let have = world.play(start, &HashMap::new()).have;
         let fewest = Fewest::new(world);
-        Self::search(world, fewest, &have, pool, keep, &[world.start()], &|_| {
-            true
-        })
+        Self::search(world, fewest, &have, pool, keep, &[world.start], &|_| true)
     }
 
     /// [`Self::new`] from the places `from` instead of the world's start,

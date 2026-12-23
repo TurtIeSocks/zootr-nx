@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
 use crate::known::{Name, flag, item};
-use crate::rules::{Book, Ctx, Expr, Have, Need};
+use crate::rules::{Book, Ctx, Expr, Need};
 use crate::world::{self, Era};
 use crate::{cows, shops};
 
@@ -22,18 +22,15 @@ pub mod bypass;
 mod data;
 mod doorways;
 mod exits;
-mod fewest;
 pub use data::Data;
 pub use exits::Via;
-pub use fewest::Fewest;
 mod goal;
-mod graph;
-pub use graph::{Edge, Gives, Got, Graph, Location, Place, Play, Source};
+pub use zootr_logic::engine::{
+    Edge, Fewest, Gives, Got, Graph, Location, Place, Play, Source, opened, sets,
+};
 mod locations;
 pub mod moving;
 pub mod nothing;
-pub mod opened;
-mod play;
 pub mod regions;
 pub mod reviewed;
 mod rides;
@@ -44,14 +41,12 @@ pub(crate) use doorways::rooms as rooms_past_boss_door;
 pub(crate) use rooms::LEVEL;
 mod scan;
 pub mod scope;
-pub mod sets;
 mod sources;
 pub mod spend;
 pub mod worst;
 use scan::{Scan, eras_of, places_of};
 mod start;
 pub use start::{Reach, Returns, Starts, start_of};
-mod way;
 
 /// Whether an exit to a map's spot lands in `book`'s live rooms: not on a
 /// live area map without that spot, like the child's Zora's Fountain for
@@ -400,9 +395,12 @@ pub(super) mod tests {
 
     use crate::entrances::{Entrances, Spawns};
     use crate::known::{actor, map};
+    use crate::rules::{Have, holding};
     use crate::settings::{At, GerudoFortress, OpenForest, Setting, StartingAge, Words};
     use crate::vocab::{Beat, Item};
     use crate::{gifts, scrubs};
+
+    mod played;
 
     #[test]
     fn scrubs_sell_only_once_stunned() {
@@ -547,7 +545,7 @@ pub(super) mod tests {
                 .map(|c| (c.hash, crate::keys::held(c)))
                 .collect();
             let play = world.play(&crate::fill::start(&new_game), &vanilla);
-            (world.places[world.start()].clone(), play.reached)
+            (world.places[world.start].clone(), play.reached)
         };
         let (start, adult) = reached((Setting::StartingAge, StartingAge::Adult.into()));
         assert_eq!(start, start_of(&Spawns::default(), Era::Adult));
@@ -696,7 +694,7 @@ pub(super) mod tests {
         let reaches = |on: &[At], items: &[Item]| {
             let world = world(&romfs, on);
             let door = [Item::KokiriSword, Item::DekuShieldChest];
-            let have = Have::of(&[&door[..], items].concat());
+            let have = holding(&[&door[..], items].concat());
             world.reach(&have).iter().any(|p| p.0 == basement)
         };
         assert!(!reaches(&[], &[]));
@@ -730,7 +728,7 @@ pub(super) mod tests {
         let card = crate::carpenters::CARD.get();
         let source = |world: &World, items: &[Item]| {
             let s = world.sources.iter().find(|s| s.item == card).unwrap();
-            s.need.met(&Have::of(items), Era::Adult)
+            s.need.met(&holding(items), Era::Adult)
         };
         let (sword, hook) = (Item::MasterSword, Item::Hookshot);
         let normal = world(&romfs, &[]);

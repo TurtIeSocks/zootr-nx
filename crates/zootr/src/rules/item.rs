@@ -8,6 +8,16 @@ use crate::known::Name;
 use crate::progressive::Lines;
 use crate::vocab::{ITEM_PREFIXES, held};
 
+/// Link holding each of `items`, once.
+#[cfg(test)]
+pub(crate) fn holding(items: &[crate::vocab::Item]) -> super::Have {
+    let mut have = super::Have::default();
+    for item in items {
+        have.add(item.held().expect("an item the rules know").get());
+    }
+    have
+}
+
 /// Whether `word` names an item, a boss defeat or a story event.
 pub(crate) fn names(word: &str) -> bool {
     is_item(word) || held(word)
