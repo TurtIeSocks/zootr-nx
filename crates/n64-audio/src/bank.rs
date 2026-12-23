@@ -4,6 +4,7 @@
 
 use anyhow::{Context, Result, bail, ensure};
 
+use super::read::Reader;
 use super::vadpcm::{Book, Codec};
 
 /// The most points an envelope may have before its end.
@@ -87,24 +88,14 @@ pub struct Shape {
 
 /// The font in `data`, laid out as `shape` says.
 pub fn read(data: &[u8], shape: Shape) -> Result<Font> {
-    let r = Reader(data);
+    let r = Reader::new(data, "font");
     let (drums, effects) = (r.u32(0)?, r.u32(4)?);
-    let instruments = (0..shape.instruments)
-        .map(|i| {
-            let at = r.u32(8 + 4 * i)?;
-            (at != 0)
-                .then(|| instrument(&r, at, shape).with_context(|| format!("instrument {i}")))
-                .transpose()
-        })
-        .collect::<Result<_>>()?;
-    let drums = (0..shape.drums)
-        .map(|i| {
-            let at = r.u32(drums as usize + 4 * i)?;
-            (at != 0)
-                .then(|| drum(&r, at, shape).with_context(|| format!("drum {i}")))
-                .transpose()
-        })
-        .collect::<Result<_>>()?;
+    let instruments = pointed(&r, 8, shape.instruments, "instrument", |at| {
+        instrument(&r, at, shape)
+    })?;
+    let drums = pointed(&r, drums as usize, shape.drums, "drum", |at| {
+        drum(&r, at, shape)
+    })?;
     let effects = (0..shape.effects)
         .map(|i| tuned(&r, effects + 8 * i as u32, shape).with_context(|| format!("effect {i}")))
         .collect::<Result<_>>()?;
@@ -113,6 +104,23 @@ pub fn read(data: &[u8], shape: Shape) -> Result<Font> {
         drums,
         effects,
     })
+}
+
+/// What each of the `count` pointers at `base` points at, read by `read`:
+/// none for a pointer of 0.
+fn pointed<T>(
+    r: &Reader,
+    base: usize,
+    count: usize,
+    what: &str,
+    read: impl Fn(u32) -> Result<T>,
+) -> Result<Vec<Option<T>>> {
+    (0..count)
+        .map(|i| match r.u32(base + 4 * i)? {
+            0 => Ok(None),
+            at => read(at).map(Some).with_context(|| format!("{what} {i}")),
+        })
+        .collect()
 }
 
 fn instrument(r: &Reader, at: u32, shape: Shape) -> Result<Instrument> {
@@ -217,32 +225,6 @@ fn envelope(r: &Reader, at: u32) -> Result<Envelope> {
         }
     }
     bail!("an envelope at {at:#x} with no end in {ENVELOPE_POINTS} points")
-}
-
-/// Big-endian reads that refuse to run past the font.
-struct Reader<'a>(&'a [u8]);
-
-impl Reader<'_> {
-    fn bytes<const N: usize>(&self, at: usize) -> Result<[u8; N]> {
-        let end = at.checked_add(N).context("a pointer past any font")?;
-        let slice = self
-            .0
-            .get(at..end)
-            .with_context(|| format!("{at:#x} is past the font's {:#x} bytes", self.0.len()))?;
-        Ok(slice.try_into()?)
-    }
-
-    fn u8(&self, at: usize) -> Result<u8> {
-        Ok(self.bytes::<1>(at)?[0])
-    }
-
-    fn i16(&self, at: usize) -> Result<i16> {
-        Ok(i16::from_be_bytes(self.bytes(at)?))
-    }
-
-    fn u32(&self, at: usize) -> Result<u32> {
-        Ok(u32::from_be_bytes(self.bytes(at)?))
-    }
 }
 
 /// A font of one instrument (normal sample only, looping forever from

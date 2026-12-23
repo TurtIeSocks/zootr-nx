@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::super::tables::ARGS_FIRST;
 use super::effects::Portamento;
 use super::player::{MUTE_4, MUTE_STOP_NOTES};
-use super::script::{FLOW_FIRST, Flow, Script};
+use super::script::{FLOW_FIRST, Flow, Script, at_u8};
 use super::{AdsrSettings, ChannelId, Driver, Env, InstRef, LayerId, Range, TunedRef};
 
 #[derive(Clone, Debug, Default)]
@@ -103,9 +103,36 @@ const STEREO: u8 = 0xCD;
 const BENDFINE: u8 = 0xCE;
 const RELEASERATE: u8 = 0xCF;
 
-/// Portamento kinds that slide down to the note rather than up from it.
+/// Portamento kinds that start at the target note and end on the one
+/// played, then those that start on it and end at the target.
 const SLIDE_FROM: [u8; 3] = [1, 3, 5];
 const SLIDE_TO: [u8; 2] = [2, 4];
+
+/// A velocity from 0 to 127 as the volume it plays at, 1 at the top.
+fn velocity_square(v: u8) -> f32 {
+    let v = f32::from(v);
+    v * v / (127.0 * 127.0)
+}
+
+/// A slide's step a tick, in the range the driver keeps it to.
+fn slide_speed(speed: i32) -> u16 {
+    speed.clamp(1, 0x7FFF) as u16
+}
+
+/// The step of a slide that lasts `time` 256ths of a note's `delay`. A
+/// note with no length of its own yet takes the tempo's.
+fn timed_speed(tempo: u16, max_tempo: i16, delay: i16, time: u16) -> Result<u16> {
+    let speed = i32::from(tempo) * 0x8000 / i32::from(max_tempo);
+    if delay == 0 {
+        return Ok(slide_speed(speed));
+    }
+    let over = i32::from(delay) * i32::from(time);
+    ensure!(
+        over != 0,
+        "a timed slide with no time, which stops the game"
+    );
+    Ok(slide_speed(speed * 0x100 / over))
+}
 
 impl Driver<'_> {
     /// One tick of a layer.
@@ -159,7 +186,7 @@ impl Driver<'_> {
 
     /// The script up to a note or a long rest.
     fn layer_step2(&mut self, l: LayerId) -> Result<i32> {
-        let (p, c) = self.layers[l].channel.context("a layer with no channel")?;
+        let (p, c) = self.channel_of(l)?;
         loop {
             let player = &self.players[p];
             let (data, short_velocity, short_gate) =
@@ -185,8 +212,8 @@ impl Driver<'_> {
             }
             match cmd {
                 SHORTVEL => {
-                    let v = i32::from(s.u8(data)?);
-                    layer.velocity_square = (v * v) as f32 / (127.0 * 127.0);
+                    let v = s.u8(data)?;
+                    layer.velocity_square = velocity_square(v);
                 }
                 NOTEPAN => layer.pan = s.u8(data)?,
                 SHORTGATE => layer.gate_time = s.u8(data)?,
@@ -258,16 +285,16 @@ impl Driver<'_> {
                 _ => match cmd & 0xF0 {
                     0xD0 => {
                         let i = usize::from(cmd & 0xF);
-                        let v = i32::from(match short_velocity {
-                            Some(at) => super::player::at_u8(data, at + i)?,
+                        let v = match short_velocity {
+                            Some(at) => at_u8(data, at + i)?,
                             None => self.tables.short_velocity[i],
-                        });
-                        self.layers[l].velocity_square = (v * v) as f32 / (127.0 * 127.0);
+                        };
+                        self.layers[l].velocity_square = velocity_square(v);
                     }
                     0xE0 => {
                         let i = usize::from(cmd & 0xF);
                         self.layers[l].gate_time = match short_gate {
-                            Some(at) => super::player::at_u8(data, at + i)?,
+                            Some(at) => at_u8(data, at + i)?,
                             None => self.tables.short_gate[i],
                         };
                     }
@@ -281,7 +308,7 @@ impl Driver<'_> {
     /// length bits taken off, or `END` for a rest.
     fn layer_step3(&mut self, l: LayerId, cmd: u8) -> Result<i32> {
         let random = self.random();
-        let (p, c) = self.layers[l].channel.context("a layer with no channel")?;
+        let (p, c) = self.channel_of(l)?;
         let player = &self.players[p];
         let data = &player.data;
         let channel = &player.channels[c];
@@ -300,24 +327,23 @@ impl Driver<'_> {
             match cmd & 0xC0 {
                 0x00 => {
                     delay = s.compressed(data)?;
-                    velocity = i32::from(s.u8(data)?);
+                    velocity = s.u8(data)?;
                     layer.gate_time = s.u8(data)?;
                     layer.last_delay = delay as i16;
                 }
                 0x40 => {
                     delay = s.compressed(data)?;
-                    velocity = i32::from(s.u8(data)?);
+                    velocity = s.u8(data)?;
                     layer.gate_time = 0;
                     layer.last_delay = delay as i16;
                 }
                 _ => {
                     delay = layer.last_delay as u16;
-                    velocity = i32::from(s.u8(data)?);
+                    velocity = s.u8(data)?;
                     layer.gate_time = s.u8(data)?;
                 }
             }
-            let velocity = if velocity > 0x7F { 0x7F } else { velocity } as f32;
-            layer.velocity_square = velocity * velocity / (127.0 * 127.0);
+            layer.velocity_square = velocity_square(velocity.min(0x7F));
         } else {
             delay = match cmd & 0xC0 {
                 0x00 => {
@@ -372,7 +398,7 @@ impl Driver<'_> {
     /// The note's sample and pitch (`..Step4`). Whether its sample is the
     /// one the layer played last, or `END`.
     fn layer_step4(&mut self, l: LayerId, cmd: u8) -> Result<i32> {
-        let (p, c) = self.layers[l].channel.context("a layer with no channel")?;
+        let (p, c) = self.channel_of(l)?;
         let channel = &self.players[p].channels[c];
         let (chan_transposition, has_instrument, chan_wave, chan_instrument, font) = (
             channel.transposition,
@@ -399,8 +425,7 @@ impl Driver<'_> {
                     .wrapping_add((chan_transposition.wrapping_add(layer.transposition)) as u8);
                 layer.semitone = semitone;
                 let drum = self
-                    .font(font)
-                    .and_then(|f| f.drums.get(usize::from(semitone))?.as_ref())
+                    .drum(font, semitone)
                     .map(|d| (d.release, d.pan, d.tuned.tuning));
                 let layer = &mut self.layers[l];
                 let Some((release, pan, tuning)) = drum else {
@@ -426,10 +451,7 @@ impl Driver<'_> {
                 let layer = &mut self.layers[l];
                 layer.semitone = semitone;
                 let sfx = ((layer.transposition as u16) << 6).wrapping_add(u16::from(semitone));
-                let tuning = self
-                    .font(font)
-                    .and_then(|f| f.effects.get(usize::from(sfx))?.as_ref())
-                    .map(|t| t.tuning);
+                let tuning = self.effect(font, sfx).map(|t| t.tuning);
                 let layer = &mut self.layers[l];
                 let Some(tuning) = tuning else {
                     layer.muted = true;
@@ -491,24 +513,13 @@ impl Driver<'_> {
                         (here, here)
                     };
                     layer.portamento.extent = freq2 / freq - 1.0;
-                    let mut speed = if layer.portamento.special() {
-                        let mut speed = i32::from(tempo) * 0x8000 / i32::from(self.max_tempo);
-                        if layer.delay != 0 {
-                            let over = i32::from(layer.delay) * i32::from(layer.portamento_time);
-                            ensure!(
-                                over != 0,
-                                "a timed slide with no time, which stops the game"
-                            );
-                            speed = speed * 0x100 / over;
-                        }
-                        speed
+                    layer.portamento.speed = if layer.portamento.special() {
+                        timed_speed(tempo, self.max_tempo, layer.delay, layer.portamento_time)?
                     } else {
                         let over = i32::from(layer.portamento_time) * super::TICKS as i32;
                         ensure!(over != 0, "a slide with no time, which stops the game");
-                        0x20000 / over
+                        slide_speed(0x20000 / over)
                     };
-                    speed = speed.clamp(1, 0x7FFF);
-                    layer.portamento.speed = speed as u16;
                     layer.portamento.cur = 0;
                     layer.freq_scale = freq;
                     if kind == 5 {
@@ -551,13 +562,8 @@ impl Driver<'_> {
             layer.gate_delay = 0;
             layer.delay = (time as i32 as u16).wrapping_add(1) as i16;
             if layer.portamento.mode != 0 && layer.portamento.special() {
-                let speed = i32::from(tempo) * 0x8000 / i32::from(self.max_tempo);
-                let over = i32::from(layer.delay) * i32::from(layer.portamento_time);
-                ensure!(
-                    over != 0,
-                    "a timed slide with no time, which stops the game"
-                );
-                layer.portamento.speed = (speed * 0x100 / over).clamp(1, 0x7FFF) as u16;
+                layer.portamento.speed =
+                    timed_speed(tempo, self.max_tempo, layer.delay, layer.portamento_time)?;
             }
         }
         Ok(i32::from(same))
@@ -566,8 +572,7 @@ impl Driver<'_> {
     /// The sample an instrument plays a note with.
     fn inst_tuned(&self, inst: InstRef, semitone: u8) -> Result<TunedRef> {
         let i = self
-            .font(inst.font)
-            .and_then(|f| f.instruments.get(usize::from(inst.inst))?.as_ref())
+            .instrument(inst.font, inst.inst)
             .context("a layer's instrument that its font doesn't hold")?;
         let range = if semitone < i.low_top {
             Range::Low

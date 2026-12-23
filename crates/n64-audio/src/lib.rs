@@ -8,6 +8,7 @@ mod bank;
 pub mod driver;
 #[cfg(any(test, feature = "fixture"))]
 pub mod fixture;
+mod read;
 pub mod synth;
 mod tables;
 mod vadpcm;
@@ -16,6 +17,7 @@ mod yaz0;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
+use read::{Reader, padded};
 use sha1::{Digest, Sha1};
 
 pub use bank::{Drum, Envelope, Font, Instrument, Loop, Sample, Tuned};
@@ -172,15 +174,7 @@ impl Rom {
 
     /// The font `i` stands for: itself, or the one it's an alias of.
     pub fn real_font(&self, i: usize) -> Result<usize> {
-        let entry = self
-            .fonts
-            .get(i)
-            .with_context(|| format!("font {i} past its table"))?;
-        Ok(if entry.size == 0 {
-            entry.at as usize
-        } else {
-            i
-        })
+        real_index(&self.fonts, i).with_context(|| format!("font {i}"))
     }
 
     pub fn sequences(&self) -> usize {
@@ -196,15 +190,8 @@ impl Rom {
     /// to 16 bytes, so a few of whatever follows it.
     pub fn sequence_aligned(&self, i: usize) -> Result<Vec<u8>> {
         let entry = real(&self.seqs, i).with_context(|| format!("sequence {i}"))?;
-        let size = (entry.size as usize + 15) & !15;
-        let mut bytes: Vec<u8> = (self.seqs_file.get(entry.at as usize..))
-            .unwrap_or_default()
-            .iter()
-            .take(size)
-            .copied()
-            .collect();
-        bytes.resize(size, 0);
-        Ok(bytes)
+        let size = (entry.size as usize).next_multiple_of(16);
+        Ok(padded(&self.seqs_file, entry.at as usize, size))
     }
 
     /// Vanilla sequence `i` with its fonts, to play.
@@ -228,8 +215,7 @@ impl Rom {
         let (bank, at) = self.sample_bank(sample)?;
         let size = sample.size as usize;
         let read = size.next_multiple_of(sample.codec.frame_bytes());
-        let mut data = bank[at..bank.len().min(at + read)].to_vec();
-        data.resize(read, 0);
+        let data = padded(bank, at, read);
         let tail = read != size;
         vadpcm::decode(sample.codec, &data, &sample.book, tail)
     }
@@ -281,12 +267,10 @@ fn big_endian(mut rom: Vec<u8>) -> Result<Vec<u8>> {
 /// the game's address space, then in the ROM (an end of 0 when it's kept
 /// whole, else Yaz0).
 fn file(rom: &[u8], files: usize, i: usize) -> Result<Vec<u8>> {
+    let r = Reader::new(rom, "ROM");
     let word = |n: usize| -> Result<usize> {
-        let at = files + 16 * i + 4 * n;
-        let w = rom
-            .get(at..at + 4)
-            .context("the file table runs past the ROM")?;
-        Ok(u32::from_be_bytes(w.try_into()?) as usize)
+        let word = r.u32(files + 16 * i + 4 * n).context("the file table")?;
+        Ok(word as usize)
     };
     let (start, end, rom_start, rom_end) = (word(0)?, word(1)?, word(2)?, word(3)?);
     ensure!(start < end, "an empty file");
@@ -305,20 +289,15 @@ fn file(rom: &[u8], files: usize, i: usize) -> Result<Vec<u8>> {
 /// 16-byte head.
 fn table(code: &[u8], vram: u32, addr: u32) -> Result<Vec<Entry>> {
     let at = addr.checked_sub(vram).context("a table before the code")? as usize;
-    let half = |at: usize| -> Result<u16> {
-        let w = code.get(at..at + 2).context("a table past the code")?;
-        Ok(u16::from_be_bytes(w.try_into()?))
-    };
-    let word =
-        |at: usize| Ok::<_, anyhow::Error>(u32::from(half(at)?) << 16 | u32::from(half(at + 2)?));
-    let count = usize::from(half(at)?);
+    let r = Reader::new(code, "code");
+    let count = usize::from(r.u16(at)?);
     (0..count)
         .map(|i| {
             let e = at + 16 + 16 * i;
             Ok(Entry {
-                at: word(e)?,
-                size: word(e + 4)?,
-                data: [half(e + 10)?, half(e + 12)?, half(e + 14)?],
+                at: r.u32(e)?,
+                size: r.u32(e + 4)?,
+                data: [r.u16(e + 10)?, r.u16(e + 12)?, r.u16(e + 14)?],
             })
         })
         .collect()
@@ -327,35 +306,33 @@ fn table(code: &[u8], vram: u32, addr: u32) -> Result<Vec<Entry>> {
 /// Each sequence's fonts: an offset a sequence from the table's start, to
 /// a count and that many font numbers.
 fn seq_fonts(code: &[u8], at: u32, seqs: usize) -> Result<Vec<Vec<u8>>> {
-    let table = code
-        .get(at as usize..)
-        .context("sequence fonts past the code")?;
+    let r = Reader::new(code, "code");
+    let table = at as usize;
     (0..seqs)
         .map(|i| {
-            let w = table
-                .get(2 * i..2 * i + 2)
-                .context("sequence fonts cut short")?;
-            let at = usize::from(u16::from_be_bytes(w.try_into()?));
-            let count = usize::from(*table.get(at).context("sequence fonts cut short")?);
-            Ok(table
-                .get(at + 1..at + 1 + count)
-                .context("sequence fonts cut short")?
-                .to_vec())
+            let at = table + usize::from(r.u16(table + 2 * i)?);
+            let count = usize::from(r.u8(at)?);
+            Ok(r.slice(at + 1, count)?.to_vec())
         })
-        .collect()
+        .collect::<Result<_>>()
+        .context("the sequences' fonts")
+}
+
+/// Where entry `i` is: its own place, or that of the one it's an alias of.
+fn real_index(entries: &[Entry], i: usize) -> Result<usize> {
+    let entry = entries.get(i).context("past its table")?;
+    if entry.size != 0 {
+        return Ok(i);
+    }
+    let real = entry.at as usize;
+    let held = entries.get(real).context("an alias past its table")?;
+    ensure!(held.size != 0, "an alias of an alias");
+    Ok(real)
 }
 
 /// Entry `i`, or the one it's an alias of.
 fn real(entries: &[Entry], i: usize) -> Result<&Entry> {
-    let entry = entries.get(i).context("past its table")?;
-    if entry.size != 0 {
-        return Ok(entry);
-    }
-    let real = entries
-        .get(entry.at as usize)
-        .context("an alias past its table")?;
-    ensure!(real.size != 0, "an alias of an alias");
-    Ok(real)
+    Ok(&entries[real_index(entries, i)?])
 }
 
 fn slice<'a>(file: &'a [u8], entry: &Entry) -> Result<&'a [u8]> {

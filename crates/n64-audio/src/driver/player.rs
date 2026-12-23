@@ -7,7 +7,7 @@ use anyhow::{Context, Result, ensure};
 use super::super::Sequence;
 use super::super::tables::ARGS_FIRST;
 use super::channel::Channel;
-use super::script::{FLOW_FIRST, Flow, Script, jumps_back};
+use super::script::{FLOW_FIRST, Flow, Script, at_u16, jumps_back, port, write_at};
 use super::{CHANNELS, Driver, KINDS, Pool, PoolId, TICKS, TICKS_PER_BEAT};
 
 /// Mute behaviours: stop the scripts, stop new notes, soften the volume.
@@ -335,7 +335,7 @@ impl Driver<'_> {
                 let table = s.s16(data)? as u16;
                 if s.value != -1 && s.depth != 3 {
                     let at = (i32::from(table) + (i32::from(s.value) << 1)) as u32 as usize;
-                    let to = u16::from_be_bytes([at_u8(data, at)?, at_u8(data, at + 1)?]);
+                    let to = at_u16(data, at)?;
                     s.push(s.pc)?;
                     s.pc = usize::from(to);
                 }
@@ -347,10 +347,7 @@ impl Driver<'_> {
                 let add = s.u8(data)?;
                 let to = usize::from(s.s16(data)? as u16);
                 let value = (s.value as u8).wrapping_add(add);
-                *player
-                    .data
-                    .get_mut(to)
-                    .context("a sequence write past its data")? = value;
+                write_at(&mut player.data, to, &[value])?;
             }
             0xC6 => {
                 player.stop_script = true;
@@ -391,10 +388,6 @@ impl Driver<'_> {
         let player = &mut self.players[p];
         let s = &mut player.script;
         let data = &player.data;
-        let port = |n: usize| -> Result<usize> {
-            ensure!(n < 8, "a sequence port {n} past the eight");
-            Ok(n)
-        };
         match cmd & 0xF0 {
             0x00 => s.value = i8::from(!player.channels[n].enabled),
             0x50 => s.value = s.value.wrapping_sub(player.io[port(n)?]),
@@ -492,13 +485,6 @@ impl Driver<'_> {
                 .push(format!("{what} opcode {cmd:#04x} at {at:#x}"));
         }
     }
-}
-
-/// The byte at `at`, or an error past the data.
-pub fn at_u8(data: &[u8], at: usize) -> Result<u8> {
-    data.get(at)
-        .copied()
-        .with_context(|| format!("a sequence read past its data at {at:#x}"))
 }
 
 /// A sequence copied into a player's data a chunk an update, its port set
