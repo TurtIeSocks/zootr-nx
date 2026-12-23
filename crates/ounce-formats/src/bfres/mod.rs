@@ -8,6 +8,7 @@
 use anyhow::{Context, Result, ensure};
 
 use crate::reader::Reader;
+use crate::vec3::{dot, sub};
 
 mod anim;
 mod codec;
@@ -24,7 +25,7 @@ pub use names::shape_names;
 pub(crate) use names::{find_magic, name_at};
 use names::{shape_at, try_name_at};
 pub use relocate::pointers;
-use relocate::{Pool, grow_blocks, pad, put, relocate};
+use relocate::{Pool, grow_blocks, pad, put, put_floats, relocate};
 pub use shape::{Shape, shapes_of};
 pub use skeleton::{
     Affine, Parts, Skeleton, angles, invert, model_vertices, move_smooth_matrix, multiply,
@@ -526,11 +527,9 @@ impl Bounds {
         let extent: [f32; 3] = std::array::from_fn(|k| (hi[k] - lo[k]) / 2.0);
         let radius = positions
             .iter()
-            .map(|p| {
-                (0..3)
-                    .map(|k| (p[k] - centre[k]).powi(2))
-                    .sum::<f32>()
-                    .sqrt()
+            .map(|&p| {
+                let out = sub(p, centre);
+                dot(out, out).sqrt()
             })
             .fold(0.0, f32::max);
         Some(Self {
@@ -545,19 +544,14 @@ impl Bounds {
     /// culls a part of it.
     fn write(&self, out: &mut [u8], data: &[u8], shape: usize, meshes: usize) -> Result<()> {
         let r = Reader(data);
-        let floats = |at: usize, values: &[f32], out: &mut [u8]| {
-            for (i, f) in values.iter().enumerate() {
-                out[at + 4 * i..at + 4 * i + 4].copy_from_slice(&f.to_le_bytes());
-            }
-        };
         let boxes = r.ptr(shape + SHAPE_BOXES)?;
         let box_ = [self.centre, self.extent].concat();
         for i in 0..2 * meshes {
-            floats(boxes + 24 * i, &box_, out);
+            put_floats(out, boxes + 24 * i, &box_);
         }
         let sphere = r.ptr(shape + SHAPE_SPHERE)?;
         let [x, y, z] = self.centre;
-        floats(sphere, &[x, y, z, self.radius], out);
+        put_floats(out, sphere, &[x, y, z, self.radius]);
         Ok(())
     }
 }

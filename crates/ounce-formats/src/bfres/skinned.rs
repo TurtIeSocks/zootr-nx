@@ -8,7 +8,7 @@
 use anyhow::{Context, Result, ensure};
 
 use super::codec::{FLOAT2, HALF2, SNORM16X2, Slot, UNORM16X2};
-use super::shape::shapes_of;
+use super::shape::shape_named;
 use super::skeleton::{Skeleton, apply, invert, skeleton};
 use super::{Buffer, Mesh, NORMAL, POSITION, RawLod, TANGENT, UV, levels, replace, shape_at};
 use crate::reader::Reader;
@@ -51,29 +51,24 @@ pub fn skinned_lods(data: &[u8], shape: &str) -> Result<Vec<SkinnedLod>> {
 /// carry (colours, a second UV set) are those of the shape's own vertex
 /// nearest it, its UVs and then its normal breaking a tie.
 pub fn replace_mesh_skinned(data: &[u8], shape: &str, lods: &[SkinnedLod]) -> Result<Vec<u8>> {
+    let r = Reader(data);
     let s = Skinned::find(data, shape)?;
-    let own = &skinned_lods(data, shape)?[0].vertices;
+    let finest = levels(data, shape, |i| s.read(&r, i))?.into_iter().next();
+    let (own, _) = finest.with_context(|| format!("{shape}: no level of detail"))?;
+    let normals: Vec<[f32; 4]> = own.iter().map(|o| super::unpack(o.normal)).collect();
     let first = Mesh::all(data, shape_at(data, shape)?)?
         .first()
         .map_or(0, |m| m.first);
     let template = |v: &SkinnedVertex| {
-        let gap = |o: &SkinnedVertex| {
-            let d =
-                |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum::<f32>();
-            let n = |w: &SkinnedVertex| super::unpack(w.normal);
-            (
-                d(&o.position, &v.position),
-                d(&o.uv, &v.uv),
-                d(&n(o), &n(v)),
-            )
-        };
-        let i = (0..own.len())
-            .min_by(|&a, &b| {
-                gap(&own[a])
-                    .partial_cmp(&gap(&own[b]))
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
-            .map_or(0, |i| first + i);
+        let d = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum::<f32>();
+        let normal = super::unpack(v.normal);
+        let gaps = own
+            .iter()
+            .zip(&normals)
+            .map(|(o, n)| (d(&o.position, &v.position), d(&o.uv, &v.uv), d(n, &normal)));
+        let nearest = (gaps.enumerate())
+            .min_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        let i = nearest.map_or(0, |(i, _)| first + i);
         &data[s.start + s.stride * i..][..s.stride]
     };
     let raw = (lods.iter().enumerate())
@@ -120,9 +115,7 @@ struct Skinned {
 
 impl Skinned {
     fn find(data: &[u8], shape: &str) -> Result<Self> {
-        let info = (shapes_of(data)?.into_iter())
-            .find(|s| s.name == shape)
-            .with_context(|| format!("no shape {shape}"))?;
+        let info = shape_named(data, shape)?;
         let buffer = Buffer::find(data, shape)?;
         let slots = |names: [&str; 2]| -> Result<Vec<Slot>> {
             (names.iter())
