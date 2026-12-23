@@ -240,6 +240,8 @@ pub fn run() -> Result<()> {
             let (romfs, path) = dump()?;
             zootr_devtools::probe::run(&romfs, &path, probe)
         }
+        #[cfg(unix)]
+        Command::App(cmd) => zootr_devtools::app::run(cmd),
         Command::Selftest => selftest(&romfs()?),
         Command::SetDrop {
             hash,

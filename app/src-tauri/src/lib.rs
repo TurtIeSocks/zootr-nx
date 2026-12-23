@@ -34,6 +34,8 @@ mod editor;
 mod export;
 mod generating;
 mod goals;
+#[cfg(all(debug_assertions, target_os = "macos"))]
+mod hands;
 mod items;
 mod live_tab;
 mod map;
@@ -574,7 +576,17 @@ pub fn run() -> tauri::Result<()> {
         log::warn!("Couldn't write the bindings: {e}");
     }
     let builder = commands();
+    #[allow(unused_mut)]
+    let mut context = update::context();
     let app = tauri::Builder::default();
+    // First, so no window is ever made in sight.
+    #[cfg(all(debug_assertions, target_os = "macos"))]
+    let app = if hands::on() {
+        hands::hide(&mut context)?;
+        app.plugin(hands::plugin())
+    } else {
+        app
+    };
     // A second launch of the installed app shows the first and quits, so
     // two never edit the runs at once. First, as the plugin asks. Dev
     // builds share its identifier, so they stay free to run beside it.
@@ -666,7 +678,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(Live::new(app.handle().clone()));
             Ok(app.state::<Live>().watch(app.handle())?)
         })
-        .run(update::context())
+        .run(context)
 }
 
 /// Brings the main window to the front.

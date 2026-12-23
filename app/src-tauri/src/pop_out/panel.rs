@@ -57,6 +57,11 @@ mod mac {
     /// wants asking. That shows as one flicker, so it happens once a
     /// field loses focus, never on a click.
     pub(in crate::pop_out) fn typing(window: &WebviewWindow, typing: bool) -> tauri::Result<()> {
+        // Under hands no window may take the keyboard.
+        #[cfg(debug_assertions)]
+        if crate::hands::on() {
+            return Ok(());
+        }
         TYPING.store(typing, Ordering::Relaxed);
         on_main(window, move |w| {
             let Ok(panel) = w.app_handle().get_webview_panel(w.label()) else {

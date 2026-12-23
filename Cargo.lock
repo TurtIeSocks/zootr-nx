@@ -7242,9 +7242,14 @@ name = "zootr-app"
 version = "0.38.0"
 dependencies = [
  "anyhow",
+ "block2",
  "jiff 0.2.42",
  "log",
+ "objc2",
  "objc2-app-kit",
+ "objc2-core-graphics",
+ "objc2-foundation",
+ "objc2-web-kit",
  "oot-api",
  "ounce-formats",
  "ounce-romfs",
@@ -7268,6 +7273,7 @@ dependencies = [
  "zootr-content",
  "zootr-cosmetics",
  "zootr-derive",
+ "zootr-devtools",
  "zootr-edits",
  "zootr-game",
  "zootr-hook",

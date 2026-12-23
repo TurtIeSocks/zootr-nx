@@ -2,6 +2,10 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+// `zootr app` ends this server by closing its input, which Vite only notices
+// once something reads it.
+if (process.env.ZOOTR_HANDS) process.stdin.resume();
+
 // Port 1620 with strictPort, matching `build.devUrl` in tauri.conf.json.
 // `make debug` can pick another and sets both: ZOOTR_DEV_PORT here, devUrl
 // through `tauri dev --config`.
