@@ -216,7 +216,7 @@ const fn in_material(models: Models, material: Material, hash: u64, vanilla: [f3
     }
 }
 
-const WHITE: Color = [255; 3];
+pub const WHITE: Color = [255; 3];
 
 /// The trail `user` leaves by `call`.
 const fn trail(user: &'static ItemName, call: &'static Name) -> Write {
