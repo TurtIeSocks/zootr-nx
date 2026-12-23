@@ -512,10 +512,13 @@ export function batched(storage: PersistStorage<Ui>) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let writing: Promise<void> = Promise.resolve();
   const write = (item: [string, Saved]) => {
-    writing = Promise.resolve(storage.setItem(...item)).then(
-      () => {},
-      (e) => console.error(`Couldn't save the view: ${message(e)}`),
-    );
+    // Each waits for the one before it, so an older view never lands last.
+    writing = writing
+      .then(() => storage.setItem(...item))
+      .then(
+        () => {},
+        (e) => console.error(`Couldn't save the view: ${message(e)}`),
+      );
     return writing;
   };
   /** Writes what's waiting, and returns once every write has landed. */

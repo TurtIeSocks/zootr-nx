@@ -182,9 +182,11 @@ test("batched writes send the first at once, then the last of a beat", async () 
   const file = batched(storage);
   const ui = createUi(file);
   ui.setPath("route.tab", "Items");
+  await Promise.resolve();
   expect(setItem).toHaveBeenCalledOnce();
   ui.setPath("route.tab", "Live");
   ui.setPath("route.tab", "Play");
+  await Promise.resolve();
   expect(setItem).toHaveBeenCalledOnce();
   await file.flush();
   expect(setItem).toHaveBeenCalledTimes(2);
@@ -206,6 +208,25 @@ test("a flush waits for a write already on its way", async () => {
   land();
   await flush;
   expect(flushed).toBe(true);
+});
+
+test("a write waits for the one before it", async () => {
+  const storage = memory();
+  let land = () => {};
+  const setItem = vi
+    .spyOn(storage, "setItem")
+    .mockImplementationOnce(() => new Promise<void>((done) => (land = done)));
+  const file = batched(storage);
+  const ui = createUi(file);
+  ui.setPath("route.tab", "Items");
+  ui.setPath("route.tab", "Live");
+  const flush = file.flush();
+  await Promise.resolve();
+  expect(setItem).toHaveBeenCalledOnce();
+  land();
+  await flush;
+  expect(setItem).toHaveBeenCalledTimes(2);
+  expect(storage.saved.get("ui")?.state.route.tab).toBe("Live");
 });
 
 test("a steady stream of changes still saves every beat", async () => {
