@@ -300,7 +300,7 @@ pub(super) enum RoomEntry {
         #[arg(long, allow_hyphen_values = true)]
         to: String,
         /// walk, door, drop, step, climb, crawl, jump, hover, hookshot,
-        /// longshot, swim, dive, sink, fall or event.
+        /// longshot, swim, dive, sink, fall, event or ride.
         #[arg(long)]
         via: String,
         #[arg(long)]
