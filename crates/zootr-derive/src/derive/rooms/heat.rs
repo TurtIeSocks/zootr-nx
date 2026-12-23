@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::Romfs;
 use roead::sarc::Sarc;
 
@@ -27,8 +27,7 @@ fn scorching(pack: &Sarc, path: &str) -> Result<bool> {
     let member = (path.strip_prefix("Work/").unwrap_or(path)).replace(".gyml", ".bgyml");
     let data = (pack.get_data(&member)).with_context(|| format!("{ENV_PACK} has no {member}"))?;
     let doc = BymlDoc::parse(data)?;
-    let flag = doc.root.as_map()?.get(field::IS_ENV_SCORCHING.get());
-    Ok(flag.and_then(|b| b.as_bool().ok()) == Some(true))
+    Ok(doc.root.as_map()?.flag(field::IS_ENV_SCORCHING) == Some(true))
 }
 
 /// The rooms of the dungeon at `node` its data heats, less [`COOL`]'s.

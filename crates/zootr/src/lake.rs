@@ -71,7 +71,7 @@ mod tests {
         let gate = |actor: &Byml| {
             let presence = actor.look("Presence")?.as_map().ok()?;
             let flag = presence.text(field::FLAG_NAME)?;
-            let negated = presence.get(field::IS_NEGATION.get())?.as_bool().ok()?;
+            let negated = presence.flag(field::IS_NEGATION)?;
             Some((flag.to_string(), negated))
         };
         let actors = actors_mut(root).unwrap().iter();

@@ -80,8 +80,7 @@ impl Pouch {
             };
             let Some(id) = text(ROW_ID) else { continue };
             let group = text(field::MAX_NUM_GAME_DATA);
-            let brings = row.get(&**field::IS_ABLE_TO_GET_BAG_IF_GET);
-            if brings.and_then(|b| b.as_bool().ok()) == Some(true)
+            if row.flag(field::IS_ABLE_TO_GET_BAG_IF_GET) == Some(true)
                 && let (Some(group), Some(bag)) = (&group, text(field::SMALL_BAG_ACTOR))
             {
                 (pouch.brings).insert(group.clone(), paths::stem(&bag).to_owned());

@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, Fields, paths};
+use ounce_formats::{Byml, BymlDoc, Fields, paths};
 use ounce_romfs::Romfs;
 
 use crate::checks::{
@@ -41,7 +41,7 @@ pub fn placements(romfs: &Romfs, actor: &str) -> Result<BTreeMap<String, Pose>> 
 /// placement hash and pose.
 pub fn requested(romfs: &Romfs, event: &str) -> Result<BTreeMap<String, (Option<u64>, Pose)>> {
     first_where(romfs, |a| {
-        let dynamic = a.look(crate::checks::DYNAMIC);
+        let dynamic = a.look(checks::DYNAMIC);
         str_field(a, GYAML) == Some(REQUEST)
             && dynamic.and_then(|d| str_field(d, field::REQUEST_EVENT_NAME)) == Some(event)
     })
@@ -68,6 +68,8 @@ fn first_where(
     Ok(found)
 }
 
+/// Where the placement `actor` stands. A turn it leaves out is none, and
+/// a scale it leaves out is its own size.
 pub fn pose_of(actor: &Byml) -> Pose {
     Pose {
         at: vec3(actor, "Translate").unwrap_or_default(),
@@ -120,8 +122,8 @@ pub fn placed_by_map(
 /// The placements the placement `hash` in `map` links to, by links of
 /// the name `named` if one is given.
 pub fn linked(romfs: &Romfs, map: &str, hash: u64, named: Option<&str>) -> Result<Vec<u64>> {
-    for rel in banc_files(romfs)?.iter().filter(|rel| map_of(rel) == map) {
-        let doc = load_banc(romfs, rel)?;
+    for doc in docs_of(romfs, map)? {
+        let doc = doc?;
         let Some(actor) = actors(&doc.root)?.iter().find(|a| hash_of(a) == Some(hash)) else {
             continue;
         };
@@ -138,11 +140,11 @@ pub fn linked(romfs: &Romfs, map: &str, hash: u64, named: Option<&str>) -> Resul
 /// that name one (`DefaultDungeonRoomIndex`).
 pub fn rooms_in(romfs: &Romfs, map: &str) -> Result<HashMap<u64, u32>> {
     let mut rooms = HashMap::new();
-    for rel in banc_files(romfs)?.iter().filter(|rel| map_of(rel) == map) {
-        let doc = load_banc(romfs, rel)?;
+    for doc in docs_of(romfs, map)? {
+        let doc = doc?;
         let named = actors(&doc.root)?
             .iter()
-            .filter_map(|a| Some((hash_of(a)?, crate::checks::room_of(a)?)));
+            .filter_map(|a| Some((hash_of(a)?, checks::room_of(a)?)));
         rooms.extend(named);
     }
     Ok(rooms)
@@ -155,8 +157,8 @@ pub fn rooms_in(romfs: &Romfs, map: &str) -> Result<HashMap<u64, u32>> {
 /// pair's signs link each other as well as their blocks.
 pub fn song_blocks(romfs: &Romfs, map: &str) -> Result<HashMap<u64, bool>> {
     let (mut signed, mut blocks) = (HashMap::new(), HashSet::new());
-    for rel in banc_files(romfs)?.iter().filter(|rel| map_of(rel) == map) {
-        let doc = load_banc(romfs, rel)?;
+    for doc in docs_of(romfs, map)? {
+        let doc = doc?;
         for a in actors(&doc.root)? {
             let name = str_field(a, GYAML).unwrap_or_default();
             if name.contains(flag::SONG_OF_TIME_BLOCK.get()) {
@@ -165,10 +167,9 @@ pub fn song_blocks(romfs: &Romfs, map: &str) -> Result<HashMap<u64, bool>> {
             if name != actor::OBJ_SONG_OF_TIME_SIGN_A_01.get() {
                 continue;
             }
-            let dynamic = a.as_map()?.get(crate::checks::DYNAMIC);
+            let dynamic = a.look(checks::DYNAMIC);
             let active = dynamic
-                .and_then(|d| d.look(field::IS_DEFAULT_ACTIVE))
-                .and_then(|v| v.as_bool().ok())
+                .and_then(|d| d.flag(field::IS_DEFAULT_ACTIVE))
                 .unwrap_or(true);
             signed.extend(checks::linked(a).map(|h| (h, active)));
         }
@@ -182,12 +183,11 @@ pub fn song_blocks(romfs: &Romfs, map: &str) -> Result<HashMap<u64, bool>> {
 /// hash.
 pub fn pops_out(romfs: &Romfs, map: &str) -> Result<HashSet<u64>> {
     let mut out = HashSet::new();
-    for rel in banc_files(romfs)?.iter().filter(|rel| map_of(rel) == map) {
-        let doc = load_banc(romfs, rel)?;
+    for doc in docs_of(romfs, map)? {
+        let doc = doc?;
         let pops = |a: &&Byml| {
-            let dynamic = a.look(crate::checks::DYNAMIC)?;
-            let key = field::ENEMY_SKULLTULA_GOLD_APPEAR_POP_OUT.get();
-            dynamic.look(key)?.as_bool().ok()
+            let dynamic = a.look(checks::DYNAMIC)?;
+            dynamic.flag(field::ENEMY_SKULLTULA_GOLD_APPEAR_POP_OUT)
         };
         let popped = actors(&doc.root)?.iter().filter(|a| pops(a) == Some(true));
         out.extend(popped.filter_map(hash_of));
@@ -198,9 +198,8 @@ pub fn pops_out(romfs: &Romfs, map: &str) -> Result<HashSet<u64>> {
 /// The Banc folder `map` sits in, its area: Kokiri Forest's for either
 /// age's map of it.
 pub fn area_of(romfs: &Romfs, map: &str) -> Result<String> {
-    let files = banc_files(romfs)?;
-    let rel = files.iter().find(|rel| map_of(rel) == map);
-    let area = rel.and_then(|rel| banc_area(rel));
+    let files = files_of(romfs, map)?;
+    let area = files.first().and_then(|rel| banc_area(rel));
     Ok(area.with_context(|| format!("no map {map}"))?.to_owned())
 }
 
@@ -277,9 +276,24 @@ pub fn era(map: &str) -> Option<bool> {
     }
 }
 
+/// The map the banc file `rel` is a half of: its name less the `_Static`
+/// or `_Dynamic` it ends in.
 pub fn map_of(rel: &str) -> &str {
     let stem = paths::stem(rel);
     stem.rsplit_once('_').map_or(stem, |(map, _)| map)
+}
+
+/// The banc files `map` is made of, none for a map there isn't.
+pub fn files_of(romfs: &Romfs, map: &str) -> Result<Vec<String>> {
+    let mut files = banc_files(romfs)?;
+    files.retain(|rel| map_of(rel) == map);
+    Ok(files)
+}
+
+/// The docs of [`files_of`], each read as it's reached.
+pub fn docs_of(romfs: &Romfs, map: &str) -> Result<impl Iterator<Item = Result<BymlDoc>>> {
+    let files = files_of(romfs, map)?;
+    Ok(files.into_iter().map(move |rel| load_banc(romfs, &rel)))
 }
 
 #[cfg(test)]
@@ -323,6 +337,19 @@ mod tests {
             )),
             flag::HYRULE_CASTLE
         );
+    }
+
+    #[test]
+    fn a_maps_files_are_its_own_and_a_made_up_map_has_none() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let forest = map::KOKIRI_FOREST_CHILD.get();
+        let files = files_of(&romfs, forest).unwrap();
+        assert!(!files.is_empty());
+        assert!(files.iter().all(|rel| map_of(rel) == forest), "{files:?}");
+        assert_eq!(docs_of(&romfs, forest).unwrap().count(), files.len());
+        assert!(files_of(&romfs, "FakeHill_Child").unwrap().is_empty());
     }
 
     #[test]

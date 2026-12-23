@@ -4,17 +4,15 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
-use crate::checks::{
-    GYAML, actors, banc_files, hash_of, linked, load_banc, room_of, str_field, vec3, xyz,
-};
+use crate::checks::{GYAML, actors, hash_of, linked, room_of, str_field, vec3, xyz};
 use crate::derive::rooms::Scope;
 use crate::entrances::{DUNGEONS, Dungeon};
 use crate::known::{Name, actor, field};
-use crate::placed::map_of;
+use crate::placed::docs_of;
 use crate::rules::Book;
 use crate::rules::rooms::{folder, place_of};
 
@@ -48,14 +46,13 @@ struct Pushable {
 /// `-`.
 pub fn pushables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
     let book = Book::load()?;
-    let files = banc_files(romfs)?;
     let mut grabbed: HashMap<String, bool> = HashMap::new();
     for dungeon in DUNGEONS.iter().filter(|d| only.is_none_or(|id| d.id == id)) {
         let dir = folder(dungeon.node.get());
         if !place_of(&book.places, dungeon.node.get()).is_some_and(|p| p.derived) {
             continue;
         }
-        for (room, pushed) in &in_dungeon(romfs, &files, dungeon, &mut grabbed)? {
+        for (room, pushed) in &in_dungeon(romfs, dungeon, &mut grabbed)? {
             let r = room.map_or("-".into(), |r| r.to_string());
             let file = (book.rooms.iter())
                 .find(|f| f.folder == dir && Some(f.file.room) == *room)
@@ -103,13 +100,12 @@ pub fn pushables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
 /// The pushables placed in `dungeon`'s maps, by room, each once.
 fn in_dungeon(
     romfs: &Romfs,
-    files: &[String],
     dungeon: &Dungeon,
     grabbed: &mut HashMap<String, bool>,
 ) -> Result<ByRoom> {
     let mut by_room = ByRoom::new();
     for (map, _) in &Scope::dungeon(romfs, dungeon)?.maps {
-        for (room, p) in in_map(romfs, files, map, grabbed)? {
+        for (room, p) in in_map(romfs, map, grabbed)? {
             if !(by_room.values().flatten()).any(|q| q.hash == p.hash) {
                 by_room.entry(room).or_default().push(p);
             }
@@ -122,14 +118,10 @@ fn in_dungeon(
 /// caches, per actor, whether Link grabs it.
 fn in_map(
     romfs: &Romfs,
-    files: &[String],
     map: &str,
     grabbed: &mut HashMap<String, bool>,
 ) -> Result<Vec<(Option<u32>, Pushable)>> {
-    let mut docs = vec![];
-    for rel in files.iter().filter(|rel| map_of(rel) == map) {
-        docs.push(load_banc(romfs, rel).with_context(|| rel.clone())?);
-    }
+    let docs = docs_of(romfs, map)?.collect::<Result<Vec<_>>>()?;
     let mut all: Vec<&Byml> = vec![];
     for doc in &docs {
         all.extend(actors(&doc.root)?);
@@ -187,8 +179,7 @@ mod tests {
 
     fn pushed(romfs: &Romfs, id: &str) -> ByRoom {
         let dungeon = DUNGEONS.iter().find(|d| d.id == id).unwrap();
-        let files = banc_files(romfs).unwrap();
-        in_dungeon(romfs, &files, dungeon, &mut HashMap::new()).unwrap()
+        in_dungeon(romfs, dungeon, &mut HashMap::new()).unwrap()
     }
 
     /// The Deku Tree's two blocks, each in its room with its one anchor:
