@@ -33,6 +33,13 @@ pub const ENV: &str = "ZOOTR_ARCHIPELAGO";
 /// The server says this once it takes connections.
 const LISTENING: &str = "server listening on";
 
+/// The commands a room hosted on another machine is asked with there.
+const STATUS: [&str; 3] = ["ap", "room", "status"];
+const DOWN: [&str; 3] = ["ap", "room", "down"];
+
+/// How [`Room::status`] starts for a room that's up.
+const UP: &str = "up";
+
 /// The Archipelago checkout and the room's own worktree of it.
 pub struct Archipelago {
     pub checkout: PathBuf,
@@ -228,9 +235,9 @@ impl Room {
     /// `home`. Refuses while a room is up.
     pub fn up_there(there: There, home: &Path, preset: &str, seed: u64, port: u16) -> Result<Self> {
         Self::clear(home)?;
-        let (seed_s, port_s) = (seed.to_string(), port.to_string());
+        let (seed, port) = (seed.to_string(), port.to_string());
         let up = [
-            "ap", "room", "up", "--preset", preset, "--seed", &seed_s, "--port", &port_s,
+            "ap", "room", "up", "--preset", preset, "--seed", &seed, "--port", &port,
         ];
         there.run(
             &[
@@ -245,15 +252,23 @@ impl Room {
             ]
             .concat(),
         )?;
-        let mut room: Self =
-            serde_json::from_str(&there.run(&["ap", "room", "status", "--json"])?)?;
+        Self::fetch(&there, home).map_err(|e| match there.run(&DOWN) {
+            Ok(_) => e,
+            Err(_) => e.context(format!("the room is still up on {}", there.name)),
+        })
+    }
+
+    /// The room up on `there`, kept in `home` with Link's slot.
+    fn fetch(there: &There, home: &Path) -> Result<Self> {
+        let status = there.run(&[&STATUS[..], &["--json"]].concat())?;
+        let mut room: Self = serde_json::from_str(&status)?;
         let out = home.join("out");
         std::fs::create_dir_all(&out)?;
         let link = &room.generated.slots[0];
         let here = out.join(link.file_name().context("Link's slot has no name")?);
         std::fs::write(&here, there.read(&link.to_string_lossy())?)?;
         room.generated.slots[0] = here;
-        room.on = Some(there);
+        room.on = Some(there.clone());
         room.save(home)?;
         Ok(room)
     }
@@ -262,13 +277,25 @@ impl Room {
     fn clear(home: &Path) -> Result<()> {
         if let Some(room) = Self::load(home)? {
             ensure!(
-                !room.alive(),
+                !room.still_up(home)?,
                 "a room is up at {}: `ap room down` first",
                 room.address()
             );
             std::fs::remove_file(state(home)).ok();
         }
         Ok(())
+    }
+
+    /// [`Self::alive`], its error saying what to do about a machine that's
+    /// gone for good.
+    fn still_up(&self, home: &Path) -> Result<bool> {
+        self.alive().with_context(|| {
+            format!(
+                "is the room at {} still up? Delete {} if that machine is gone",
+                self.address(),
+                state(home).display()
+            )
+        })
     }
 
     /// Generates from `preset` and hosts it. Refuses while a room is up.
@@ -299,7 +326,7 @@ impl Room {
             on: None,
         };
         if let Err(e) = room.wait_listening(Duration::from_secs(90)) {
-            room.stop();
+            room.stop().ok();
             return Err(e);
         }
         room.save(home)?;
@@ -313,29 +340,57 @@ impl Room {
             if log.contains(LISTENING) {
                 return Ok(());
             }
-            ensure!(self.alive(), "the server stopped:\n{}", tail(&log, 10));
+            ensure!(self.running()?, "the server stopped:\n{}", tail(&log, 10));
             std::thread::sleep(Duration::from_millis(250));
         }
         bail!("the server didn't listen within {} s", limit.as_secs())
     }
 
-    /// Whether the server is still running.
-    pub fn alive(&self) -> bool {
-        if let Some(there) = &self.on {
-            return there
-                .run(&["ap", "room", "status"])
-                .is_ok_and(|s| s.starts_with("up"));
+    /// Whether the server is still running, wherever it is. An error when
+    /// its machine doesn't answer.
+    fn alive(&self) -> Result<bool> {
+        match self.on {
+            Some(_) => Ok(self.look()?.0),
+            None => self.running(),
         }
-        Command::new("kill")
-            .args(["-0", &self.pid.to_string()])
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
+    }
+
+    /// Whether the server's process runs on this machine. Its command line
+    /// says so: after a restart the pid can be another program's.
+    fn running(&self) -> Result<bool> {
+        let line = Command::new("ps")
+            .args(["-ww", "-o", "command=", "-p", &self.pid.to_string()])
+            .output()
+            .context("ps")?;
+        let multi = self.generated.multi.to_string_lossy();
+        Ok(String::from_utf8_lossy(&line.stdout).contains(&*multi))
+    }
+
+    /// Whether the server is up, and its log's tail without its public
+    /// address.
+    fn look(&self) -> Result<(bool, String)> {
+        let Some(there) = &self.on else {
+            let log = std::fs::read_to_string(&self.log).unwrap_or_default();
+            return Ok((self.running()?, tail(&log, 8)));
+        };
+        let status = there.run(&STATUS)?;
+        let (state, log) = status.split_once('\n').unwrap_or((&status, ""));
+        Ok((state.starts_with(UP), log.trim_end().to_owned()))
+    }
+
+    /// A line on the room's state, then its server log's tail.
+    pub fn status(&self) -> Result<String> {
+        let (up, log) = self.look()?;
+        let state = if up { UP } else { "stopped" };
+        let (address, preset, seed) = (self.address(), &self.preset, self.seed);
+        Ok(format!(
+            "{state} at {address} ({preset}, seed {seed})\n{log}"
+        ))
     }
 
     /// Sends `item` to `slot` through the server's cheat console.
     pub fn send(&self, slot: &str, item: &str) -> Result<()> {
-        ensure!(self.alive(), "the room's server isn't running");
+        ensure!(self.alive()?, "the room's server isn't running");
         self.console()?.send(slot, item)
     }
 
@@ -347,35 +402,21 @@ impl Room {
         })
     }
 
-    /// The server log's last `n` lines, without its public address.
-    pub fn log_tail(&self, n: usize) -> String {
+    /// Stops the server of a room that's up.
+    fn stop(&self) -> Result<()> {
         if let Some(there) = &self.on {
-            let status = there
-                .run(&["ap", "room", "status"])
-                .unwrap_or_else(|e| e.to_string());
-            return status.lines().skip(1).collect::<Vec<_>>().join("\n");
-        }
-        let log = std::fs::read_to_string(&self.log).unwrap_or_default();
-        tail(&log, n)
-    }
-
-    fn stop(&self) {
-        if let Some(there) = &self.on {
-            there.run(&["ap", "room", "down"]).ok();
-            return;
+            return there.run(&DOWN).map(drop);
         }
         let group = format!("-{}", self.pid);
-        Command::new("kill")
-            .args(["-TERM", "--", &group])
-            .stderr(Stdio::null())
-            .status()
-            .ok();
-        std::fs::remove_file(&self.fifo).ok();
+        run(Command::new("kill").args(["-TERM", "--", &group]))
     }
 
-    /// Stops the server and forgets the room.
+    /// Stops the server and forgets the room. One that couldn't be stopped
+    /// is kept.
     pub fn down(self, home: &Path) -> Result<()> {
-        self.stop();
+        if self.still_up(home)? {
+            self.stop()?;
+        }
         std::fs::remove_file(state(home))?;
         Ok(())
     }
@@ -516,24 +557,56 @@ mod tests {
         assert_eq!(tail(log, 9), "a\nb\nc");
     }
 
-    #[test]
-    fn the_room_round_trips_through_its_file() {
-        let home = scratch::dir("zootr-room");
-        std::fs::create_dir_all(&home).unwrap();
-        assert_eq!(Room::load(&home).unwrap(), None);
-        let room = Room {
-            pid: 7,
+    /// A room of process `pid` in `home`, not saved.
+    fn room(home: &Path, pid: u32) -> Room {
+        Room {
+            pid,
             port: PORT,
             seed: SEED,
             preset: "defaults".into(),
             generated: Generated {
-                multi: "AP_1.archipelago".into(),
+                multi: home.join("AP_1.archipelago"),
                 slots: vec!["AP_1_P1_Link.apznx".into(), "AP_1_P2_Zelda.apznx".into()],
             },
             fifo: home.join("server.in"),
             log: home.join("server.log"),
             on: None,
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn another_program_s_process_isnt_the_server() {
+        let home = scratch::dir("zootr-pid");
+        assert!(!room(&home, std::process::id()).running().unwrap());
+    }
+
+    #[test]
+    fn a_room_whose_machine_doesnt_answer_is_kept() {
+        let home = scratch::dir("zootr-far-room");
+        std::fs::create_dir_all(&home).unwrap();
+        let mut room = room(&home, 7);
+        // No host has a space in its name, so ssh gives up at once.
+        let machine = super::super::there::Machine {
+            ssh: "no host".into(),
+            ..Default::default()
         };
+        room.on = Some(There {
+            name: "far".into(),
+            machine,
+        });
+        room.save(&home).unwrap();
+        assert!(Room::clear(&home).is_err());
+        assert!(room.down(&home).is_err());
+        assert!(Room::load(&home).unwrap().is_some());
+    }
+
+    #[test]
+    fn the_room_round_trips_through_its_file() {
+        let home = scratch::dir("zootr-room");
+        std::fs::create_dir_all(&home).unwrap();
+        assert_eq!(Room::load(&home).unwrap(), None);
+        let room = room(&home, 7);
         room.save(&home).unwrap();
         assert_eq!(room.address(), "localhost:38281");
         assert_eq!(Room::load(&home).unwrap().as_ref(), Some(&room));

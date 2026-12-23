@@ -167,16 +167,7 @@ pub(super) fn room_command(game: &Path, cmd: RoomCommand) -> Result<()> {
         RoomCommand::Status { json: false } => {
             match Room::load(&home)? {
                 None => println!("no room is up"),
-                Some(room) => {
-                    let state = if room.alive() { "up" } else { "stopped" };
-                    println!(
-                        "{state} at {} ({}, seed {})",
-                        room.address(),
-                        room.preset,
-                        room.seed
-                    );
-                    println!("{}", room.log_tail(8));
-                }
+                Some(room) => println!("{}", room.status()?),
             }
             Ok(())
         }
