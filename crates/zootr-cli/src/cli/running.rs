@@ -150,11 +150,10 @@ pub(super) fn give(romfs: &Romfs, actor: &str, count: i32) -> Result<()> {
 pub(super) fn click(romfs: &Romfs, label: &str, down: bool) -> Result<()> {
     use zootr_edits::inventory::{Intent, Inventory};
     use zootr_ids::pouch::Pouch;
-    use zootr_services::history::History;
+    use zootr_services::save_editor::dealt;
 
     let inv = Inventory::new(romfs)?;
-    let settings = History::load()?.installed_entry()?.settings.clone();
-    let pouch = zootr_edits::start_edits::seeded(Pouch::load(romfs)?, &settings)?;
+    let pouch = dealt(&Pouch::load(romfs)?, None)?;
     let at = (inv.cells().iter())
         .position(|c| c.label == label)
         .with_context(|| format!("no cell {label}"))?;
