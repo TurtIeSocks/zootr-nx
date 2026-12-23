@@ -28,25 +28,17 @@ fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
     ];
     for mut m in machines() {
         let b = m.h.build;
-        let write64 = |m: &mut Machine, address, value: u64| {
-            m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
-        };
-        let words = gamedata(m.h, [CELL, GD, MAP_AT, ENTRIES_AT], &STRING64, gifts.len());
-        for (address, value) in words {
-            write64(&mut m, address, value);
-        }
-        m.uc.mem_write(
-            at(b.regions.table),
-            &encode(0, &[], &[], &[], &[], &[], None, &[], &[], 8000, 100),
-        )
-        .unwrap();
+        m.write_words(gamedata(
+            m.h,
+            [CELL, GD, MAP_AT, ENTRIES_AT],
+            &STRING64,
+            gifts.len(),
+        ));
+        m.table(TableSpec::default());
         for (i, &(_, _, kind, _)) in gifts.iter().enumerate() {
             let hash = Pouch::expansion(kind);
-            write64(
-                &mut m,
-                MAP_AT + 8 * i as u64,
-                ((i as u64) << 32) | u64::from(hash),
-            );
+            let row = ((i as u64) << 32) | u64::from(hash);
+            m.write_words([(MAP_AT + 8 * i as u64, row)]);
         }
 
         for (i, &(weapon, pickup, _, bag)) in gifts.iter().enumerate() {
@@ -70,18 +62,16 @@ fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
                 let name_at = SCRATCH + 0x1000;
                 m.uc.mem_write(name_at, format!("{added}\0").as_bytes())
                     .unwrap();
-                write64(&mut m, argument, name_at);
+                m.write_words([(argument, name_at)]);
                 m.uc.reg_write(R::X0, POUCH).unwrap();
                 m.uc.reg_write(R::X2, category).unwrap();
                 m.uc.reg_write(R::X3, 1).unwrap();
                 let stack = m.uc.reg_read(R::SP).unwrap();
-                write64(&mut m, stack, 1);
+                m.write_words([(stack, 1)]);
                 let (entry, original) = m.h.into_hook(b.entries.granted).unwrap();
                 assert_eq!(m.next_call(at(entry)), Some(original));
-                let mut stack_arg = [0; 8];
-                m.uc.mem_read(m.uc.reg_read(R::SP).unwrap(), &mut stack_arg)
-                    .unwrap();
-                assert_eq!(u64::from_le_bytes(stack_arg), 1, "ninth grant argument");
+                let stack_arg = m.read64(m.uc.reg_read(R::SP).unwrap());
+                assert_eq!(stack_arg, 1, "ninth grant argument");
                 let mut resume = m.uc.reg_read(R::X30).unwrap();
                 m.uc.reg_write(R::X0, result).unwrap();
                 let mut bags = Vec::new();
@@ -98,13 +88,7 @@ fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
                             assert_eq!(m.uc.reg_read(R::X0).unwrap(), POUCH);
                             assert_eq!(m.uc.reg_read(R::X2).unwrap(), 6, "key item category");
                             assert_eq!(m.uc.reg_read(R::X3).unwrap(), 1, "one bag");
-                            let mut ptr = [0; 8];
-                            m.uc.mem_read(m.uc.reg_read(R::X1).unwrap(), &mut ptr)
-                                .unwrap();
-                            let mut name = vec![0; bag.get().len() + 1];
-                            m.uc.mem_read(u64::from_le_bytes(ptr), &mut name).unwrap();
-                            assert_eq!(name.pop(), Some(0));
-                            bags.push(String::from_utf8(name).unwrap());
+                            bags.push(m.text(m.read64(m.uc.reg_read(R::X1).unwrap())));
                         }
                         _ => panic!("unexpected game call at {call:#x}"),
                     }

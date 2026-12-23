@@ -51,9 +51,11 @@ impl Pot {
             (first, item::HOOKSHOT.get()),
             (&second, item::LONGSHOT.get()),
         ];
-        let seed = encode(0, &[], &[line], &[], &[], &[], None, &[], &[], 8000, 100);
         let b = m.h.build;
-        m.uc.mem_write(at(b.regions.table), &seed).unwrap();
+        m.table(TableSpec {
+            keyed: &[line],
+            ..Default::default()
+        });
         let (run, pot) = ((NODE + 0x100).into(), (ACTOR + 0x400).into());
         let (parts, pickup) = ((ACTOR + 0x800).into(), (PICKUP + 0x100).into());
         let words = [
@@ -74,34 +76,13 @@ impl Pot {
         ];
         let (holder, slots) = ((HOLDER + 0x100).into(), (HOLDER + 0x200).into());
         let held = one_slot(m.h, (HOLDER.into(), holder), (slots, SLOT.into()), PRIZE);
-        for (address, value) in words.into_iter().chain(held) {
-            m.uc.mem_write(address, &u64::to_le_bytes(value)).unwrap();
-        }
+        m.write_words(words.into_iter().chain(held));
         Self {
             m,
             owned: HashSet::new(),
             set: HashSet::new(),
             lies: false,
         }
-    }
-
-    fn text(&self, mut address: u64) -> String {
-        let mut out = vec![];
-        loop {
-            let mut byte = [0];
-            self.m.uc.mem_read(address, &mut byte).unwrap();
-            if byte[0] == 0 {
-                return String::from_utf8(out).unwrap();
-            }
-            out.push(byte[0]);
-            address += 1;
-        }
-    }
-
-    fn read64(&self, address: u64) -> u64 {
-        let mut bytes = [0; 8];
-        self.m.uc.mem_read(address, &mut bytes).unwrap();
-        u64::from_le_bytes(bytes)
     }
 
     fn event(&mut self, plays: bool) {
@@ -128,7 +109,7 @@ impl Pot {
             let result = match call {
                 c if c == b.funcs.count.at() => 0,
                 c if c == b.funcs.hash.at() => {
-                    let name = self.text(arg(R::X0));
+                    let name = self.m.text(arg(R::X0));
                     match got_item(&name) {
                         Some(pouch) if self.owned.contains(pouch) => OWNED,
                         _ => 0,
@@ -149,7 +130,7 @@ impl Pot {
                 c if c == b.funcs.delete.at() => 1,
                 c if c == b.funcs.create.at() => {
                     assert_eq!(arg(R::X0), SLOT);
-                    did.made.push(self.text(self.read64(arg(R::X2))));
+                    did.made.push(self.m.text(self.m.read64(arg(R::X2))));
                     self.lies = false;
                     1
                 }

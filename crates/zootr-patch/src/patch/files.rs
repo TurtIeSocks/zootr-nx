@@ -12,6 +12,7 @@ use super::{Hook, Patch, table_writes};
 use crate::game::Release;
 use crate::known::ItemName;
 use crate::progressive;
+use crate::settings::Percent;
 
 /// The engine's limit on one cheat's opcode words.
 const WORDS: usize = 0x100;
@@ -124,7 +125,6 @@ impl Hook {
         (mod_dir.join("exefs_patches/zootr")).join(format!("{}.ips", self.build_id()))
     }
 
-    /// The hook whose build the exefs patch `pchtxt` names.
     /// Whether an exefs patch for this build carries the Randomizer tab:
     /// a write at the − header's site, which [`Hook::without_tab`] leaves
     /// out.
@@ -133,6 +133,7 @@ impl Hook {
         pchtxt_writes(pchtxt).any(|(l, _)| l == at)
     }
 
+    /// The hook whose build the exefs patch `pchtxt` names.
     fn named_in(pchtxt: &str) -> Result<&'static Self> {
         let id = (pchtxt.lines().next())
             .and_then(|l| l.strip_prefix(NSOBID))
@@ -202,8 +203,8 @@ pub struct SeedTable<'a> {
     pub look: Option<&'a LookSpec>,
     pub starts: &'a [u8],
     pub dream: &'a [DreamSpec<'a>],
-    /// Link's speed in the Bunny Hood, in percent: 100 leaves it.
-    pub bunny_hood: u32,
+    /// Link's speed in the Bunny Hood.
+    pub bunny_hood: Percent,
     /// The shared menu slots the hook cycles.
     pub cycled: crate::menu_slots::Cycled,
     /// Leave the − menu's Randomizer tab out ([`Hook::without_tab`]).
@@ -224,28 +225,8 @@ pub fn install(mod_dir: &Path, release: Release, table: &SeedTable) -> Result<()
 impl Built {
     /// `release`'s patches with the seed's `table`.
     pub fn of(release: Release, table: &SeedTable) -> Result<Self> {
-        let lines: Vec<_> = match table.progressive.progressive {
-            true => table.progressive.all().collect(),
-            false => Vec::new(),
-        };
-        let credits: Vec<_> = (table.credits.iter()).map(|(n, c)| (n.get(), *c)).collect();
         let hook = Hook::of(release);
-        let patches = hook.patches(
-            &lines,
-            table.keyed,
-            table.flags,
-            &credits,
-            table.spots,
-            table.look,
-            table.starts,
-            table.dream,
-            &table.cycled,
-            table.bunny_hood,
-        )?;
-        let patches = match table.no_randomizer_tab {
-            true => hook.without_tab(patches),
-            false => patches,
-        };
+        let patches = hook.patches(table)?;
         Ok(Self { hook, patches })
     }
 
@@ -634,29 +615,14 @@ mod tests {
         let dir = scratch::dir("zootr-split");
         for h in Hook::all() {
             let r = &h.build.regions;
-            let lines = progressive::Lines::climbing();
             let table = SeedTable {
-                progressive: lines,
+                progressive: progressive::Lines::climbing(),
                 flags: ALL,
                 spots: &[SPOT],
                 ..Default::default()
             };
             install(&dir, h.release, &table).unwrap();
-            let lines: Vec<_> = lines.all().collect();
-            let whole = h
-                .patches(
-                    &lines,
-                    &[],
-                    ALL,
-                    &[],
-                    &[SPOT],
-                    None,
-                    &[],
-                    &[],
-                    &Default::default(),
-                    table.bunny_hood,
-                )
-                .unwrap();
+            let whole = h.patches(&table).unwrap();
             split(&dir).unwrap();
             assert_eq!(
                 std::fs::read(h.ips_path(&dir)).unwrap(),

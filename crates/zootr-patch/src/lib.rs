@@ -3,7 +3,7 @@
 
 use zootr_content::menu_slots;
 use zootr_game::{game, gamedata, known};
-use zootr_ids::progressive;
+use zootr_ids::{progressive, settings};
 use zootr_logic::return_start;
 
 pub mod patch;

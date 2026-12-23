@@ -13,7 +13,11 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
         (quiver, quiver),
         (larger, larger),
     ];
-    let seed = encode(0, &[line], &[], &[], &[], &[], None, &[], &[], 8000, 100);
+    let spec = TableSpec {
+        lines: &[line],
+        ..Default::default()
+    };
+    let seed = encode(&spec);
     let name = |s: &str| {
         seed.windows(s.len() + 1)
             .position(|b| b.ends_with(&[0]) && b.starts_with(s.as_bytes()))
@@ -34,39 +38,31 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
         // One closed chest still holds the Quiver model from the first get.
         let list = at(zootr_hook::list(&b)) + 8;
         let chest = list + 8;
-        let write64 = |m: &mut Machine, address, value: u64| {
-            m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
-        };
-        let read64 = |m: &mut Machine, address| {
-            let mut bytes = [0; 8];
-            m.uc.mem_read(address, &mut bytes).unwrap();
-            u64::from_le_bytes(bytes)
-        };
-        m.uc.mem_write(table, &seed).unwrap();
-        write64(&mut m, at(b.got.events.at()), cell);
-        write64(&mut m, cell, events);
-        write64(&mut m, at(b.got.gamedata.at()), cell + 8);
-        write64(&mut m, cell + 8, gd);
-        write64(&mut m, at(b.bss.manager.at()), pouch);
-        write64(&mut m, list, 1);
-        write64(&mut m, chest + 8, holder);
-        write64(&mut m, chest + 16, table + name(quiver));
+        m.table(spec);
+        m.write_words([
+            (at(b.got.events.at()), cell),
+            (cell, events),
+            (at(b.got.gamedata.at()), cell + 8),
+            (cell + 8, gd),
+            (at(b.bss.manager.at()), pouch),
+            (list, 1),
+            (chest + 8, holder),
+            (chest + 16, table + name(quiver)),
+        ]);
         // The content slot, by its hash.
         let (names, slots) = ((holder.into(), entry.into()), (slots.into(), slot.into()));
-        for (address, value) in one_slot(m.h, names, slots, 0x4290_322e) {
-            write64(&mut m, address, value);
-        }
+        m.write_words(one_slot(m.h, names, slots, 0x4290_322e));
         m.set_registers();
         let take = b.entries.taken;
         assert_eq!(m.next_call(at(take)), Some(take + 4));
 
         let (update, on) = m.h.into_hook(b.entries.link_update).unwrap();
-        write64(&mut m, playing, 1);
+        m.write_words([(playing, 1)]);
         m.set_registers();
         to_own_body(&mut m);
-        assert_eq!(read64(&mut m, chest + 16), table + name(quiver));
+        assert_eq!(m.read64(chest + 16), table + name(quiver));
 
-        write64(&mut m, playing, 0);
+        m.write_words([(playing, 0)]);
         m.set_registers();
         let mut resume = at(update);
         let mut created = 0;
@@ -79,14 +75,12 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
             let result = match call {
                 call if call == b.funcs.count.at() => {
                     let arg = m.uc.reg_read(R::X1).unwrap();
-                    u64::from(read64(&mut m, arg) == table + name(item::WEAPON_RANGE_BOW.get()))
+                    u64::from(m.read64(arg) == table + name(item::WEAPON_RANGE_BOW.get()))
                 }
                 call if call == b.funcs.hash.at() => {
                     let arg = m.uc.reg_read(R::X0).unwrap();
-                    let owned = format!("{}\0", got_flag(quiver));
-                    let mut text = vec![0; owned.len()];
-                    m.uc.mem_read(arg, &mut text).unwrap();
-                    if text == owned.as_bytes() { 123 } else { 42 }
+                    let owned = m.text(arg) == got_flag(quiver);
+                    if owned { 123 } else { 42 }
                 }
                 call if call == b.funcs.get_bool.at() || call == b.funcs.get_bool_exp.at() => {
                     let out = m.uc.reg_read(R::X1).unwrap();
@@ -97,7 +91,7 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
                 call if call == b.funcs.delete.at() => 1,
                 call if call == b.funcs.create.at() => {
                     let arg = m.uc.reg_read(R::X2).unwrap();
-                    assert_eq!(read64(&mut m, arg), table + name(larger));
+                    assert_eq!(m.read64(arg), table + name(larger));
                     created += 1;
                     1
                 }

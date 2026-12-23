@@ -13,7 +13,7 @@ use zootr_hook::Build;
 
 use crate::game::Release;
 
-mod arm;
+pub(crate) mod arm;
 mod fields;
 mod find;
 mod image;

@@ -16,8 +16,8 @@ use crate::holders::roster;
 use crate::keys::KeyModes;
 use crate::known::item;
 use crate::menu_slots::Cycled;
-use crate::patch::Hook;
-use crate::settings::{DungeonKeys, Hunt, SilverRupees, Sizes};
+use crate::patch::{Hook, SeedTable};
+use crate::settings::{DungeonKeys, Hunt, Percent, SilverRupees, Sizes};
 use crate::{
     ammo, dream, goron_pot, hunt, ice_traps, key_tints, low, map_copies, packs, progressive,
     return_start, rules, settings, silver_items, start_edits,
@@ -111,20 +111,20 @@ fn the_fullest_table_fits() {
             credits.extend(as_credits(silver_items::sets(rupees)));
             let pieces = Hunt::new(1, 1).unwrap();
             credits.extend(as_credits(hunt::piece::sets(Some(pieces))));
-            let credits: Vec<_> = credits.iter().map(|(n, c)| (n.get(), *c)).collect();
             for (packs, keyed) in &fullest {
-                let p = h.patches(
-                    &progressive::LINES,
+                let p = h.patches(&SeedTable {
+                    progressive: progressive::Lines::widest(true),
                     keyed,
-                    MENU_CYCLE,
-                    &credits,
-                    &[spot],
-                    Some(&ice_trap_look),
-                    &starts,
-                    &every_dream_chest(),
-                    &Cycled::every(),
-                    150,
-                );
+                    flags: MENU_CYCLE,
+                    credits: &credits,
+                    spots: &[spot],
+                    look: Some(&ice_trap_look),
+                    starts: &starts,
+                    dream: &every_dream_chest(),
+                    bunny_hood: Percent(150),
+                    cycled: Cycled::every(),
+                    no_randomizer_tab: false,
+                });
                 assert!(
                     p.is_ok(),
                     "{} {keys:?} {rupees:?} {packs:?}: {}",
