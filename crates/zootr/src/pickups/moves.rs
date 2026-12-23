@@ -390,7 +390,6 @@ mod tests {
             pouch[field::POUCH_ACTOR.get()],
             crate::actors::pouch_actor(actor::OBJ_HEART)
         );
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -428,7 +427,6 @@ mod tests {
                 .iter()
                 .all(|h| tabled(&checks).contains(h))
         );
-        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -461,7 +459,6 @@ mod tests {
         };
         assert!(swapped(dealt));
         assert!(!tabled(&checks).contains(&kept));
-        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -487,7 +484,6 @@ mod tests {
         );
         let heart = format!("{shrub}.{DROP}={}", actor::OBJ_HEART.get());
         assert!(fields.unwrap().contains(&heart));
-        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -526,7 +522,6 @@ mod tests {
         );
         assert!(fields.contains(&format!("{letter}.{GYAML}={}", actor::OBJ_SHIELD_HYLIAN)));
         builder.finish().unwrap();
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// A loose rupee dealt the Hookshot lies as a stand-in, and one dealt
@@ -604,7 +599,6 @@ mod tests {
         // Bytes alone grew the chained step's entry by about half this,
         // and the Mac build crashed parsing it.
         assert!(first >= top + 256, "{first} against {top}");
-        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -654,7 +648,6 @@ mod tests {
             assert_eq!(component(&params, link), None, "{}", link.get());
             assert_eq!(row.get(user.get()), None, "{}", user.get());
         }
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// A boulder reaches down into the ground, the red ones over a metre:
@@ -694,7 +687,6 @@ mod tests {
         let shown = crate::heights::shown(&own, &own, crate::heights::Role::Rest, None).unwrap();
         let lo = (shown.hull(&tables.actor, &own.name).unwrap()).lo(&crate::heights::UPRIGHT);
         assert!((rise + lo).abs() < 1e-4, "rises {rise}, lowest point {lo}");
-        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -816,6 +808,5 @@ mod tests {
             assert!(physics.contains(name.as_str()), "{physics}");
             assert!((bottom - base).abs() < 1e-4, "{name}: {bottom}");
         }
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }

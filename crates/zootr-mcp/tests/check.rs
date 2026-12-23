@@ -12,19 +12,17 @@ fn dump() -> Option<PathBuf> {
 /// `zootr-mcp check` of the start `text`, with a config of its own that
 /// names only `dump`, in a folder gone after.
 fn check(dump: &Path, name: &str, text: &str) -> Output {
-    let dir = std::env::temp_dir().join(format!("zootr-mcp-{name}-{}", std::process::id()));
+    let dir = scratch::dir(&format!("zootr-mcp-{name}"));
     std::fs::create_dir_all(&dir).unwrap();
     let config = serde_json::json!({ "game": dump });
     std::fs::write(dir.join("config.json"), config.to_string()).unwrap();
     std::fs::write(dir.join(format!("{name}.toml")), text).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_zootr-mcp"))
+    Command::new(env!("CARGO_BIN_EXE_zootr-mcp"))
         .args(["check", name, "--starts"])
-        .arg(&dir)
+        .arg(&*dir)
         .env("ZOOTR_CONFIG", dir.join("config.json"))
         .output()
-        .unwrap();
-    std::fs::remove_dir_all(&dir).ok();
-    out
+        .unwrap()
 }
 
 const QUESTION: &str = r#"

@@ -204,7 +204,6 @@ mod tests {
         // The module, the navmesh, the head carpenter, the map and the size
         // table.
         assert_eq!(builder.finish().unwrap().len(), 5);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

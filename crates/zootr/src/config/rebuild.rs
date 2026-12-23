@@ -142,7 +142,6 @@ mod tests {
     #[test]
     fn a_mod_folder_in_a_launcher_profile_bakes() {
         let dir = scratch::dir("zootr-rebuild-profile");
-        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("mods/zootr")).unwrap();
         let mod_dir = dir.join("mods/zootr");
         let json = serde_json::json!({"name": "FakeTarget", "app": "/a", "mod_dir": mod_dir});
@@ -155,7 +154,6 @@ mod tests {
         std::fs::remove_file(dir.join(PROFILE)).unwrap();
         t.rebuild = Some(Rebuild::default());
         assert!(t.bakes(), "a rebuild table");
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -178,7 +176,6 @@ mod tests {
     #[test]
     fn a_shared_socket_runs_only_the_build_a_process_is_in() {
         let root = scratch::dir("zootr-shared");
-        let _ = std::fs::remove_dir_all(&root);
         let proc = root.join("proc");
         let socket = scratch::short("zootr-shared-sock");
         let build = |name: &str| {
@@ -210,7 +207,6 @@ mod tests {
         // a process list to tell by.
         assert!(one.running_among(std::slice::from_ref(&one), &proc));
         assert!(one.running_among(&all, &root.join("no proc")));
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

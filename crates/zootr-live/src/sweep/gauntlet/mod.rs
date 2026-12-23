@@ -706,7 +706,6 @@ mod tests {
             let report = night::roll(&romfs, 1, &settings, &plando(&pins(&placed)))(&out);
             report.unwrap_or_else(|e| panic!("{run:?}: {e:#}"));
         }
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -732,6 +731,5 @@ mod tests {
                 night::roll(&romfs, 1, &settings, &plando(&placed))(&dir.join(r.to_string()));
             report.unwrap_or_else(|e| panic!("round {r}: {e:#}"));
         }
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

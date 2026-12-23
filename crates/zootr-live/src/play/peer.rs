@@ -470,7 +470,6 @@ pub(crate) mod kids {
     /// connect of its own.
     fn listening(name: &str, queue: u32, then: &str) -> (Kid, PathBuf, BufReader<ChildStdout>) {
         let socket = scratch::short(name);
-        let _ = std::fs::remove_file(&socket);
         let script = format!(
             "import json, os, socket, sys, time\n\
             s = socket.socket(socket.AF_UNIX)\n\

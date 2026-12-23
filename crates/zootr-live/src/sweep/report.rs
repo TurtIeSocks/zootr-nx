@@ -595,6 +595,5 @@ mod tests {
         assert_eq!(sweep_rows(&dir).unwrap(), "night-a\nnight-b\n");
         std::fs::write(dir.join(RESULTS), "own\n").unwrap();
         assert_eq!(sweep_rows(&dir).unwrap(), "own\n");
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }

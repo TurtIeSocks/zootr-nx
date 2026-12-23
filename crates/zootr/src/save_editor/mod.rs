@@ -261,7 +261,6 @@ mod tests {
             opened.original.scalar(opened.original.get(11).unwrap()),
             Some(0)
         );
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -283,7 +282,6 @@ mod tests {
         let back = pending(&[(11, "true"), (22, "9"), (11, "false"), (22, "5")]);
         let none = stage(&gd, &inv, &pouch, &dir, 0, &back).unwrap();
         assert_eq!((none.edits.len(), none.count), (0, 0));
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -299,7 +297,6 @@ mod tests {
         let saved = savefile::load(&path).unwrap();
         assert_eq!(saved.scalar(saved.get(22).unwrap()), Some(9));
         assert!(open(&gd, &dir, 0, &pending(&[(murmur3(b"Nope"), "1")])).is_err());
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

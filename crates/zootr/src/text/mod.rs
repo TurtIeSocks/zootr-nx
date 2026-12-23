@@ -526,7 +526,6 @@ mod tests {
         let path = format!("{}.msbt", lines.file);
         let msbt = Msbt::parse(sarc.get_data(&path).unwrap()).unwrap();
         let (text, _) = split(&msbt.get(label).unwrap().unwrap());
-        std::fs::remove_dir_all(dir).unwrap();
         // The copy's own name, not the line naming no item.
         assert!(text.contains("Forest Temple"), "{text}");
     }

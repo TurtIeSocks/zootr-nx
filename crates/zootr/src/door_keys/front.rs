@@ -204,6 +204,5 @@ mod tests {
                 assert!(!stands, "{baked} keeps a leaf's walls");
             }
         }
-        std::fs::remove_dir_all(&dir).ok();
     }
 }

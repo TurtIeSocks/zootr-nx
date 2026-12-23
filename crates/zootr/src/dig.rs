@@ -134,7 +134,6 @@ mod tests {
         write(romfs, &mut builder, &drops, &NewGame::rings()).unwrap();
         let files = builder.finish().unwrap();
         let data = crate::game::read_built(romfs, &dir, &rel(PIECE));
-        std::fs::remove_dir_all(dir).unwrap();
         (data, files)
     }
 
@@ -183,6 +182,5 @@ mod tests {
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         write(&romfs, &mut builder, &HashMap::new(), &NewGame::rings()).unwrap();
         assert_eq!(builder.finish().unwrap().len(), 1);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }

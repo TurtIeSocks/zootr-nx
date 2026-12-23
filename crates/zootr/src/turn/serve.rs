@@ -248,7 +248,6 @@ mod tests {
     /// keeping its files in a fresh folder named for the test.
     fn started(test: &str, games: &[&str]) -> (TurnConfig, scratch::Scratch) {
         let dir = scratch::dir(&format!("zootr-test-turn-{test}"));
-        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let key_file = dir.join("key");
         std::fs::write(&key_file, "sesame\n").unwrap();
@@ -458,12 +457,11 @@ mod tests {
 
     #[test]
     fn a_build_runs_its_command_then_leaves() {
-        let (turn, dir) = started("build", &["other", "other-2"]);
+        let (turn, _dir) = started("build", &["other", "other-2"]);
         let cmd = ["sh", "-c", "exit 3"].map(String::from);
         let code = crate::turn::build::run(&turn, "dk", "other", "tests", &cmd).unwrap();
         assert_eq!(code, 3, "the command's own exit code");
         let q = turn.ask(Ask::Status).unwrap().queue.unwrap();
         assert!(q.builds.is_empty(), "done once the command stopped");
-        let _ = std::fs::remove_dir_all(dir);
     }
 }

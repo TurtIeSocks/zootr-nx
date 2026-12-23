@@ -613,7 +613,6 @@ mod tests {
             return;
         };
         let dir = scratch::dir("zootr-preview-mod");
-        _ = std::fs::remove_dir_all(&dir);
         // The mod puts another palette's texture where the tunic's is, and
         // another model where a param palette's is.
         let tunic = palette("kokiri-tunic").unwrap();

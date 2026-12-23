@@ -366,22 +366,23 @@ mod tests {
         assert!(start.elapsed() < LANDING, "it waited past the deadline");
     }
 
-    /// A run's shots under scratch folder `name`, claimed.
-    fn claimed(name: &str) -> Shots {
+    /// A run's shots under scratch folder `name`, claimed, and the folder.
+    fn claimed(name: &str) -> (scratch::Scratch, Shots) {
+        let dir = scratch::dir(name);
         let shots = Shots::new(Files {
-            plays: scratch::dir(name).to_path_buf(),
+            plays: dir.to_path_buf(),
             run: "FakeRun".into(),
             session: "FakeSession".into(),
             mirror: None,
             build: Build::default(),
         });
         shots.claim().unwrap();
-        shots
+        (dir, shots)
     }
 
     #[test]
     fn a_frame_taken_by_its_act_uses_an_id_whether_or_not_it_lands() {
-        let shots = claimed("zootr-mcp-taken-by");
+        let (_dir, shots) = claimed("zootr-mcp-taken-by");
         let failed = shots.taken_by(|_| bail!("FakeShot shows nothing"));
         assert!(failed.is_err());
         assert!(!shots.has("f001"), "a frame that never landed isn't one");
@@ -398,7 +399,7 @@ mod tests {
 
     #[test]
     fn a_frame_the_act_saved_is_kept_and_no_second_is_taken() {
-        let shots = claimed("zootr-mcp-framed");
+        let (_dir, shots) = claimed("zootr-mcp-framed");
         let (_, fakes) = crate::fake::Fakes::run([]);
         let mut game = fakes.reach()(&Deadline::default()).unwrap();
         let mut spent = false;

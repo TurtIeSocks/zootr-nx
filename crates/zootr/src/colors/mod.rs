@@ -774,7 +774,6 @@ mod tests {
                 palette.id
             );
         }
-        std::fs::remove_dir_all(dir).ok();
     }
 
     /// Every effect write paints a bundle the game loads: `static`, or one

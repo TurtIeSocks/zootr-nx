@@ -584,7 +584,6 @@ mod tests {
             return;
         };
         let root = scratch::dir("zootr-overlay");
-        _ = std::fs::remove_dir_all(&root);
         let (dir, mod_dir) = (root.join("overlay"), root.join("mod"));
         let put = |rel: &str, contents: &[u8]| {
             let at = dir.join(rel);
@@ -640,7 +639,6 @@ mod tests {
             return;
         };
         let root = scratch::dir("zootr-overlay-floor");
-        _ = std::fs::remove_dir_all(&root);
         let big = "Model/Fake_Big.Skeleton.bfres.zs";
         let small = "Model/Fake_Small.Skeleton.bfres.zs";
         let (like_rel, _) = like(&romfs, big, &mut Seen::default()).unwrap();
@@ -764,7 +762,6 @@ mod tests {
             return;
         };
         let root = scratch::dir("zootr-overlay-whole");
-        _ = std::fs::remove_dir_all(&root);
         let mut builder = ModBuilder::new(&romfs, &root.join("mod")).unwrap();
         let rel = ounce_romfs::pack_file(crate::known::actor::PLAYER_CHILD);
         let game = romfs.read(&rel).unwrap();
@@ -796,7 +793,6 @@ mod tests {
             return;
         };
         let root = scratch::dir("zootr-overlay-stack");
-        _ = std::fs::remove_dir_all(&root);
         let put = |m: &str, rel: &str, contents: &[u8]| {
             let at = root.join(m).join("romfs").join(rel);
             std::fs::create_dir_all(at.parent().unwrap()).unwrap();
@@ -892,7 +888,6 @@ mod tests {
     #[test]
     fn a_mod_is_read_from_its_romfs_folder() {
         let dir = scratch::dir("zootr-overlay-list");
-        _ = std::fs::remove_dir_all(&dir);
         let at = dir.join("FakeMod");
         std::fs::create_dir_all(at.join("romfs/Tex")).unwrap();
         std::fs::create_dir_all(at.join("exefs")).unwrap();
@@ -929,14 +924,12 @@ mod tests {
         std::fs::write(theirs.join("romfs/Tex/Fake.bntx.zs"), b"").unwrap();
         assert!(refused(&mods).starts_with("mods isn't a mod"));
         assert_eq!(list(&theirs).unwrap().unwrap().files, ["Tex/Fake.bntx.zs"]);
-        std::fs::remove_dir_all(game).unwrap();
     }
 
     #[cfg(unix)]
     #[test]
     fn a_link_in_the_overlay_is_refused() {
         let dir = scratch::dir("zootr-overlay-link");
-        _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("Tex")).unwrap();
         std::os::unix::fs::symlink("/etc/hosts", dir.join("Tex/Fake.bntx.zs")).unwrap();
         let mut files = Vec::new();

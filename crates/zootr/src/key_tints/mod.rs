@@ -807,7 +807,6 @@ mod tests {
             }
             let hookshot = copy_pack(&romfs, item::HOOKSHOT, &keys).unwrap();
             assert!(hookshot.is_none());
-            std::fs::remove_dir_all(&dir).ok();
         }
     }
 
@@ -840,7 +839,6 @@ mod tests {
                 let spans = (copied.span(&UPRIGHT), own.span(&UPRIGHT));
                 assert_eq!(copied, own, "{copy} {keys:?}: {spans:?}");
             }
-            std::fs::remove_dir_all(&dir).ok();
         }
     }
 
@@ -941,6 +939,5 @@ mod tests {
             let pack = read(&format!("Pack/Actor/{key}.pack.zs"));
             assert!(has(&pack, &renamed(&floor_info, &key)), "{key}");
         }
-        std::fs::remove_dir_all(&dir).ok();
     }
 }

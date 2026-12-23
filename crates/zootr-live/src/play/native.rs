@@ -268,7 +268,6 @@ mod tests {
     /// to the test.
     fn fake(name: &str) -> (Native, mpsc::Receiver<Value>, scratch::Scratch) {
         let path = scratch::short(&format!("zootr-native-{name}"));
-        let _ = std::fs::remove_file(&path);
         let listener = UnixListener::bind(&path).unwrap();
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
@@ -340,7 +339,6 @@ mod tests {
     #[test]
     fn quit_returns_once_the_game_is_gone() {
         let path = scratch::short("zootr-native-quit");
-        let _ = std::fs::remove_file(&path);
         let listener = UnixListener::bind(&path).unwrap();
         let socket = path.to_path_buf();
         std::thread::spawn(move || {
@@ -368,7 +366,6 @@ mod tests {
     #[test]
     fn a_quit_with_no_game_up_says_so() {
         let path = scratch::short("zootr-native-none");
-        let _ = std::fs::remove_file(&path);
         let mut game = Native::new("/none".into(), vec![], vec![], path.to_path_buf());
         assert_eq!(game.quit().unwrap(), Closed::Already);
     }
@@ -484,7 +481,6 @@ mod tests {
     #[test]
     fn a_press_the_game_never_answers_ends_at_the_deadline() {
         let path = scratch::short("zootr-native-late");
-        let _ = std::fs::remove_file(&path);
         let listener = UnixListener::bind(&path).unwrap();
         // A game that hears every request and answers none.
         std::thread::spawn(move || {

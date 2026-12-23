@@ -146,9 +146,7 @@ mod tests {
     }
 
     fn scratch(name: &str) -> scratch::Scratch {
-        let dir = scratch::dir(&format!("zootr-logs-{name}"));
-        let _ = std::fs::remove_dir_all(&dir);
-        dir
+        scratch::dir(&format!("zootr-logs-{name}"))
     }
 
     /// An old log that can't be removed leaves the new one written all the
@@ -171,7 +169,6 @@ mod tests {
         assert!(opened.unwrap().0.exists());
         // The stuck log doesn't keep the next oldest.
         assert!(!dir.join("live-2000-01-01-000001.log").exists());
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -185,7 +182,6 @@ mod tests {
         let err = format!("{:#}", keep_newest(paths, 1).unwrap_err());
         assert!(err.contains("live-0.log"), "{err}");
         assert!(!log(1).exists() && log(2).exists());
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -202,7 +198,6 @@ mod tests {
             "{text}"
         );
         assert!(!text.contains("line 0"), "{text}");
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -217,6 +212,5 @@ mod tests {
         assert!(!old(5).exists() && old(6).exists());
         let logs = std::fs::read_dir(&dir).unwrap().count() - 1;
         assert_eq!(logs, KEEP);
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

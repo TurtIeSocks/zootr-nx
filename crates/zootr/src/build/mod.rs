@@ -441,7 +441,6 @@ mod tests {
     /// A game folder holding `mods/zootr`, emptied.
     fn game(name: &str) -> scratch::Scratch {
         let dir = scratch::dir(&format!("zootr-build-{name}"));
-        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("mods/zootr")).unwrap();
         dir
     }
@@ -502,7 +501,6 @@ mod tests {
         std::fs::write(patch::exefs(&t.mod_dir), b"changed").unwrap();
         manifest(&dir, "local/zootr", fnv1a(b"changed"), "code");
         assert_eq!(status(&t), Some(Status::Unaccepted), "built, not accepted");
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -563,7 +561,6 @@ mod tests {
         let text = refused.text("FakeBuild").unwrap();
         assert!(text.ends_with(&format!("{DETAILS}fake reason")), "{text}");
         assert_eq!(Status::Current.text("FakeBuild"), None);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// `t` rebuilt by a shell line.
@@ -609,7 +606,6 @@ mod tests {
         );
         assert!(!marker.exists(), "the rebuild ran without the config");
         assert!(heard.lock().unwrap().is_empty());
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[cfg(unix)]
@@ -654,8 +650,6 @@ mod tests {
             format!("{err:#}").contains("Close the game first"),
             "{err:#}"
         );
-        std::fs::remove_dir_all(one).unwrap();
-        std::fs::remove_dir_all(two).unwrap();
     }
 
     #[cfg(unix)]
@@ -672,7 +666,6 @@ mod tests {
         patch::split(&t.mod_dir).unwrap();
         let _ = rebuilt(&t, &Run::silent());
         assert!(marker.exists(), "a split patch rebuilds");
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[cfg(unix)]
@@ -700,7 +693,6 @@ mod tests {
         );
         let detail = |s: &str| StepEvent::Detail { text: s.into() };
         assert!(heard.contains(&detail("building")) && heard.contains(&detail("warming")));
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[cfg(unix)]
@@ -735,7 +727,6 @@ mod tests {
         };
         let err = rebuilt(&none, &Run::silent()).unwrap_err().to_string();
         assert!(err.contains("no rebuild command"), "{err}");
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[cfg(unix)]
@@ -801,7 +792,6 @@ mod tests {
                 .iter()
                 .any(|e| { matches!(e, StepEvent::Detail { text } if text == "never") })
         );
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[cfg(unix)]

@@ -509,7 +509,6 @@ fn each_plain_cow_gets_a_pack_rows_and_an_event_of_its_own() {
         param(&actor_path(PLAIN));
     }
     assert_eq!(names.len(), 5);
-    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -561,5 +560,4 @@ fn each_cow_gets_a_gold_copy_showing_the_marked_cow_and_running_its_own_event() 
         assert!(event.contains(&format!("/{gold}.")), "{event}");
     }
     assert_eq!(names.len(), 8);
-    std::fs::remove_dir_all(dir).unwrap();
 }

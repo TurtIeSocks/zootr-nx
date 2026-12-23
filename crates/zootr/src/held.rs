@@ -270,7 +270,6 @@ mod tests {
                 unbound.push(item.as_str());
             }
         }
-        std::fs::remove_dir_all(dir).unwrap();
         assert!(unbound.is_empty(), "held up empty-handed: {unbound:?}");
     }
 
@@ -315,7 +314,6 @@ mod tests {
             let want = [standins::SPIN.to_string(), actors::own_pose(&model)];
             assert_eq!(archives(&pack), want, "{u}");
         }
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// What a chest may be dealt that isn't held up to turn: the
@@ -336,7 +334,6 @@ mod tests {
             .filter(|i| crate::notes::note(i).is_none() && !NOT_HELD.iter().any(|n| **n == **i))
             .filter(|i| !turns(&romfs, &pack_in(&romfs, &dir, &chest_drop(i))))
             .collect();
-        std::fs::remove_dir_all(dir).unwrap();
         assert!(still.is_empty(), "held up still: {still:?}");
     }
 
@@ -359,7 +356,6 @@ mod tests {
             assert_eq!(named.as_string().unwrap().as_str(), unturned.get());
         }
         let sword = pack_in(&romfs, &dir, &chest_drop(actor::WEAPON_SWORD_MASTER));
-        std::fs::remove_dir_all(dir).unwrap();
         let lean = actors::own_pose(actor::WEAPON_SWORD_BIGGORON);
         assert_eq!(archives(&sword), [standins::SPIN.to_string(), lean]);
         assert_eq!(chest_drop(item::HOOKSHOT), item::HOOKSHOT.get());
@@ -392,7 +388,6 @@ mod tests {
                 assert!(now.contains_key(&key), "{u} lost {key}");
             }
         }
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

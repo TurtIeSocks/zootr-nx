@@ -918,7 +918,6 @@ mod tests {
                 "{table}"
             );
         }
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -940,7 +939,6 @@ mod tests {
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
         let (fields, _) = write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
         builder.finish().unwrap();
-        std::fs::remove_dir_all(dir).unwrap();
         let prefix = format!("{sign}.{GYAML}=");
         let named: Vec<&str> = (fields.iter())
             .map(String::as_str)

@@ -265,6 +265,5 @@ mod tests {
             system.find("chests open").unwrap(),
         );
         assert!(a < b, "newest first");
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }

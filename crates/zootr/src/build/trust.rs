@@ -96,7 +96,6 @@ mod tests {
     /// A profile holding `mods/zootr/exefs/zootr.pchtxt` with `patch`.
     fn profile(name: &str, patch: &[u8]) -> scratch::Scratch {
         let dir = scratch::dir(&format!("zootr-trust-{name}"));
-        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("mods/zootr/exefs")).unwrap();
         std::fs::write(dir.join("mods/zootr/exefs/zootr.pchtxt"), patch).unwrap();
         dir
@@ -124,7 +123,6 @@ mod tests {
             from_plain(),
             "content:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         );
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -146,7 +144,6 @@ mod tests {
         assert!(!accepted(&dir, &m), "another mod's");
         std::fs::remove_dir_all(m.join("exefs")).unwrap();
         assert!(accepted(&dir, &m), "no code asks nothing");
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

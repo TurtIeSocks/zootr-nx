@@ -269,6 +269,5 @@ mod tests {
             let shown = info.get(crate::known::field::FMDB_NAME.get()).unwrap();
             assert_eq!(*shown.as_string().unwrap(), LOOK.name(1));
         }
-        std::fs::remove_dir_all(&dir).ok();
     }
 }

@@ -510,7 +510,6 @@ mod tests {
                     .exists()
             })
             .collect();
-        std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(painted, [true; 3]);
 
         let built = pack(&romfs, &foreign[0].actor, &foreign, &KeyModes::default())
@@ -564,7 +563,6 @@ mod tests {
 
         let rel = pack_file(copy);
         let bytes = crate::game::read_built(&romfs, &dir, &rel);
-        std::fs::remove_dir_all(&dir).unwrap();
         let written = ActorPack::from_bytes(copy, bytes.to_vec()).unwrap();
         let built = pack(&romfs, copy, &foreign, &KeyModes::default())
             .unwrap()
@@ -605,7 +603,6 @@ mod tests {
         key_tints::write(&romfs, &mut builder, &mut tables, true.into(), &keys, false).unwrap();
         write(&romfs, &mut builder, &mut tables, &foreign, &keys).unwrap();
         builder.finish().unwrap();
-        std::fs::remove_dir_all(&dir).unwrap();
         let shows = |p: &ActorPack| {
             let info = resolved(p, &path_of(p, crate::actors::MODEL).unwrap()).unwrap();
             info.get(field::FMDB_NAME.get()).unwrap().clone()

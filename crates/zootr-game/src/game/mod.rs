@@ -479,7 +479,6 @@ mod tests {
 
     fn scratch(name: &str) -> scratch::Scratch {
         let dir = scratch::dir(&format!("zootr-game-{name}"));
-        let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
     }

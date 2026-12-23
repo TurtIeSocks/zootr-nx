@@ -171,6 +171,5 @@ mod tests {
         };
         assert_eq!(stat("Hearts"), Some(28));
         assert_eq!(stat("Rupees"), Some(99));
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }

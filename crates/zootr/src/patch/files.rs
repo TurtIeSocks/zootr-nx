@@ -359,7 +359,6 @@ mod tests {
     #[test]
     fn a_patch_carries_its_table_until_it_is_split() {
         let dir = scratch::dir("zootr-carries");
-        let _ = std::fs::remove_dir_all(&dir);
         assert!(!carries_table(&dir).unwrap(), "no patch at all");
         install(&dir, Release::V111, &SeedTable::default()).unwrap();
         assert!(carries_table(&dir).unwrap(), "a seed's whole patch");
@@ -367,7 +366,6 @@ mod tests {
         assert!(!carries_table(&dir).unwrap(), "split: the code alone");
         std::fs::write(exefs(&dir), "@nsobid-fake\n@stop\n").unwrap();
         assert!(!carries_table(&dir).unwrap(), "another build's patch");
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -612,7 +610,6 @@ mod tests {
         }
         assert!(!manifest(&dir).exists());
         assert!(other.exists());
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -699,7 +696,6 @@ mod tests {
                 assert_eq!(exefs, h.pchtxt(want), "the split keeps the choice");
             }
         }
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -708,7 +704,6 @@ mod tests {
         std::fs::create_dir_all(exefs(&dir).parent().unwrap()).unwrap();
         std::fs::write(exefs(&dir), [0xFF, 0xFE]).unwrap();
         assert!(split(&dir).is_err(), "not text isn't no patch");
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

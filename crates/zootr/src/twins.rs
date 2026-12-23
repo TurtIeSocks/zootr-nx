@@ -322,6 +322,5 @@ mod tests {
         let gd = gamedata::GameData::parse(&written(gamedata::PATH)).unwrap();
         let alias = format!("ZootrOpened.{CHEST_1}");
         assert!(gd.expr(&alias).unwrap().is_some(), "{alias} isn't written");
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }

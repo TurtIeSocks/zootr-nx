@@ -304,7 +304,6 @@ mod tests {
         let dir = scrub_mod(&romfs, &drops, "kokiri");
         let lines = scrubs::lines(&drops, crate::settings::Scrubs::All, Default::default());
         hammer_named(&romfs, &dir, &lines);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -319,7 +318,6 @@ mod tests {
         for l in &lines {
             hammer_named(&romfs, &dir, l);
         }
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -367,7 +365,6 @@ mod tests {
             assert_ne!(new, old, "{}", l.file);
             assert!(new.contains("Megaton Hammer"), "{}: {new}", l.file);
         }
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -409,7 +406,6 @@ mod tests {
         let (new, old) = (line(&l.new[0].0), line(l.like.0));
         assert!(old.contains("Bombchus"), "{old}");
         assert_eq!(new, old.replace("Bombchus", "Megaton Hammer"));
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// Dealt the hammer, the bean seller's offer, his choice and his thanks
@@ -463,7 +459,6 @@ mod tests {
                 .replace("Magic beans", "Megaton Hammer");
             assert_eq!(new, named);
         }
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

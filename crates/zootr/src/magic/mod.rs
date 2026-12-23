@@ -167,7 +167,6 @@ mod tests {
             24,
         );
         assert!(raising.contains(&single), "{raising:?}");
-        std::fs::remove_dir_all(dir).ok();
     }
 
     /// Where magic comes with the first item, the givers are every row

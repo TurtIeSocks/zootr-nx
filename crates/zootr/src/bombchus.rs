@@ -191,7 +191,6 @@ mod tests {
                     .len()
             );
         }
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     fn rows(table: &[u8]) -> Vec<(String, Byml)> {
@@ -259,7 +258,6 @@ mod tests {
                 .unwrap()
                 .contains_key(&**field::MAX_NUM_GAME_DATA)
         );
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
