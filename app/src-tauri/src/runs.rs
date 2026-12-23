@@ -3,59 +3,34 @@
 //! it.
 
 use std::path::PathBuf;
-use std::sync::Mutex;
 
-use anyhow::{Context, anyhow};
+use anyhow::anyhow;
 use serde::Serialize;
 use specta::Type;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 use zootr::config::{Config, Draft, Launching, Target};
-use zootr::history::{History, Label};
-use zootr::install::{Job, Place};
+use zootr::generate::Report;
+use zootr::history::History;
+use zootr::install::Job;
 use zootr::platform;
-use zootr::playthroughs::{self, Build, Kind, Playthrough, Row, Runs, Scope, Why};
+use zootr::playthroughs::{self, Kind, Next, Playthrough, Row, Runs, Scope};
 use zootr::progress::StepEvent;
 
 use crate::generating::Generating;
 use crate::{Res, app_log, archipelago, blocking, edit_history, game_gate, items};
 
-/// One load of the runs at a time, so one's save never drops another's
-/// change and the first load migrates once.
-static EDITING: Mutex<()> = Mutex::new(());
-
-/// Change the runs and save them, giving what the change gave.
-pub(crate) fn edit<T>(f: impl FnOnce(&mut Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
-    let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
-    Runs::edit(f)
-}
-
-/// What `f` reads of the runs.
-pub(crate) fn read<T>(f: impl FnOnce(&Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
-    let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
-    f(&Runs::load()?)
-}
-
-/// The runs as saved now.
-pub(crate) fn loaded() -> anyhow::Result<Runs> {
-    let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
-    Runs::load()
-}
-
 /// The draft `scope` names: the config's, or a run's.
 pub(crate) fn scoped(scope: &Scope, config: &Config) -> anyhow::Result<Draft> {
-    scope.draft(config, || {
-        let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
-        Runs::load()
-    })
+    scope.draft(config, Runs::load)
 }
 
 /// Every run with its state, target, seed and last play.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn runs() -> Res<Vec<Row>> {
-    blocking(|| read(|runs| Ok(runs.rows(&History::load()?)))).await
+    blocking(|| Ok(Runs::load()?.rows(&History::load()?))).await
 }
 
 /// A new run on `target`, from the Global draft or an Archipelago file's.
@@ -69,7 +44,7 @@ pub(crate) async fn run_create(
 ) -> Res<Playthrough> {
     blocking(move || {
         let config = Config::load()?;
-        edit(|runs| Ok(runs.create(&config, &target, &name, &note, kind)?.clone()))
+        Runs::edit(|runs| Ok(runs.create(&config, &target, &name, &note, kind)?.clone()))
     })
     .await
 }
@@ -88,7 +63,7 @@ pub(crate) async fn run_update(
 ) -> Res<Playthrough> {
     blocking(move || {
         let config = Config::load()?;
-        edit(|runs| {
+        Runs::edit(|runs| {
             Ok(runs
                 .update(
                     &config,
@@ -112,7 +87,7 @@ pub(crate) async fn run_update(
 pub(crate) async fn run_delete(id: String) -> Res<()> {
     blocking(move || {
         let config = Config::load()?;
-        edit(|runs| {
+        Runs::edit(|runs| {
             edit_history(|h| runs.delete(&config, &id, h, Target::running)).map_err(|e| anyhow!(e))
         })
     })
@@ -123,14 +98,14 @@ pub(crate) async fn run_delete(id: String) -> Res<()> {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn run_draft(id: String) -> Res<Draft> {
-    blocking(move || read(|runs| Ok(runs.get(&id)?.draft.clone()))).await
+    blocking(move || Ok(Runs::load()?.get(&id)?.draft.clone())).await
 }
 
 /// Saves a run's draft. A started run takes only new colors and audio.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn run_save_draft(id: String, draft: Draft) -> Res<()> {
-    blocking(move || edit(|runs| runs.save_draft(&id, draft))).await
+    blocking(move || Runs::edit(|runs| runs.save_draft(&id, draft))).await
 }
 
 /// Generates a run's seed from its draft and installs it onto its target,
@@ -203,7 +178,7 @@ pub(crate) async fn run_reinstall(
 pub(crate) async fn run_built_by(id: String) -> Res<Option<String>> {
     blocking(move || {
         let config = Config::load()?;
-        read(|runs| runs.built_by(&config, &History::load()?, &id))
+        Runs::load()?.built_by(&config, &History::load()?, &id)
     })
     .await
 }
@@ -228,7 +203,7 @@ pub(crate) async fn run_launch(
 #[specta::specta]
 pub(crate) fn run_reveal(id: String) -> Res<()> {
     let config = Config::load().map_err(crate::text)?;
-    let dir = read(|runs| runs.save_now(&config, &id)).map_err(crate::text)?;
+    let dir = (Runs::load().and_then(|runs| runs.save_now(&config, &id))).map_err(crate::text)?;
     platform::reveal(&dir).map_err(|_| format!("Couldn't show {}", dir.display()))
 }
 
@@ -273,90 +248,25 @@ pub(crate) fn check_loans(app: AppHandle) {
     else {
         return;
     };
-    // Read first: a game that quits before its watch starts is still
-    // copied back by the watch, never left to the next start.
-    let running = read(|runs| runs.lent_running(&config, Target::running));
-    let checked = History::load()
-        .and_then(|history| edit(|runs| runs.reconcile(&config, &history, Target::running)));
-    if let Err(e) = checked {
-        log::warn!("Checking the runs' saves: {e:#}");
-    }
-    match running {
-        Ok(running) => {
-            for (target, id) in running {
-                log::info!("Watching {} for run {id}'s save", target.name);
-                let launching = target.launching();
-                watch(app.clone(), id, target, launching);
-            }
-        }
-        Err(e) => log::warn!("Finding the games to watch: {e:#}"),
+    for (target, id, launching) in playthroughs::settle_loans(&config) {
+        log::info!("Watching {} for run {id}'s save", target.name);
+        watch(app.clone(), id, target, launching);
     }
 }
 
-/// Installs run `id`'s seed onto its target in its draft's colors and
-/// audio, built from its stored report with every placement pinned. Unless
-/// `always`, a target holding an install of it Continue keeps is left as
-/// it is: a test run keeps any build of its seed, any other run one this
-/// version or a newer one built. Its save is snapshotted first, and a
-/// snapshot that fails stops it.
+/// Installs run `id`'s seed onto its target again in its draft's looks
+/// ([`playthroughs::restyle`]).
 fn restyle(
     app: &AppHandle,
     id: &str,
     steps: Channel<StepEvent>,
     always: bool,
 ) -> anyhow::Result<()> {
-    let config = Config::load()?;
-    edit(|runs| runs.snapshot(&config, id, Why::Reinstall))?;
-    let history = History::load()?;
-    let (entry, build, run, logs) = read(|runs| {
-        let (entry, build) = runs.to_restyle(id, &history)?;
-        Ok((entry, build, runs.get(id)?.clone(), runs.logs(id)?))
-    })?;
-    // Read only once a build is due ([`Job::frozen`]).
-    let report = || history.report(entry);
-    let Build {
-        seed,
-        settings,
-        extras,
-        ..
-    } = build;
-    let generating = app.state::<Generating>();
-    let job = Job {
-        seed,
-        settings: &settings,
-        extras: &extras,
-        frozen: Some(&report),
-        place: match always {
-            true => Place::Install,
-            false => Place::Reinstall { test: run.test },
-        },
-        run: Some((&run.target, &logs)),
-    };
-    let built = generating.build(steps, job);
-    let done = built.and_then(|_| {
-        edit_history(|history| {
-            history.restyle(entry, extras.colors, extras.audio, extras.drafts)?;
-            history.install(Some(entry));
-            Ok(())
-        })
-        .map_err(|e| anyhow!(e))
-    });
-    changed(app);
-    done
+    building(app, steps, |build| playthroughs::restyle(id, always, build))
 }
 
-/// How run `id`'s next seed comes.
-#[derive(Clone, Copy)]
-enum Next {
-    /// A first seed, or a new one for a run that hasn't started.
-    Generate,
-    /// A change of seed, which wipes the save once the seed is built.
-    Reroll,
-}
-
-/// Builds run `id`'s next seed (`seed`: a number, a share code, or blank
-/// to draw) and installs it onto its target, then points the run at it.
-/// A reroll wipes the save only once the seed is built.
+/// Builds run `id`'s next seed and points the run at it
+/// ([`playthroughs::next_seed`]).
 fn next_seed(
     app: &AppHandle,
     id: &str,
@@ -364,48 +274,26 @@ fn next_seed(
     seed: Option<&str>,
     steps: Channel<StepEvent>,
 ) -> anyhow::Result<Playthrough> {
-    let config = Config::load()?;
-    let (build, target, logs) = read(|runs| {
-        let build = match how {
-            Next::Generate => runs.to_generate(&config, id, seed)?,
-            Next::Reroll => runs.to_reroll(&config, id, seed)?,
-        };
-        Ok((build, runs.get(id)?.target.clone(), runs.logs(id)?))
-    })?;
-    let adopted = build.clone();
-    let Build {
-        seed: number,
-        settings,
-        extras,
-        ..
-    } = build;
-    let generating = app.state::<Generating>();
-    let job = Job {
-        seed: number,
-        settings: &settings,
-        extras: &extras,
-        frozen: None,
-        place: Place::Install,
-        run: Some((&target, &logs)),
-    };
-    let built = generating.build(steps, job);
-    let done = built.and_then(|report| {
-        let report = report.context("a new seed is always built")?;
-        let summary = History::record(settings, extras, Label::default(), report, true)?;
-        edit(|runs| {
-            edit_history(|history| {
-                match how {
-                    Next::Generate => runs.generated(id, summary.id, history)?,
-                    Next::Reroll => runs.rerolled(&config, id, summary.id, history)?,
-                }
-                runs.adopt(id, &adopted)?;
-                runs.save()
-            })
-            .map_err(|e| anyhow!(e))?;
-            Ok(runs.get(id)?.clone())
-        })
+    building(app, steps, |build| {
+        playthroughs::next_seed(id, how, seed, build)
+    })
+}
+
+/// Does `work`, which builds a seed with what it's given, each step sent to
+/// `steps`. The views hear of it once a build was tried.
+fn building<T>(
+    app: &AppHandle,
+    steps: Channel<StepEvent>,
+    work: impl FnOnce(&mut dyn FnMut(Job) -> anyhow::Result<Option<Report>>) -> anyhow::Result<T>,
+) -> anyhow::Result<T> {
+    let mut tried = false;
+    let done = work(&mut |job| {
+        tried = true;
+        app.state::<Generating>().build(steps.clone(), job)
     });
-    changed(app);
+    if tried {
+        changed(app);
+    }
     done
 }
 

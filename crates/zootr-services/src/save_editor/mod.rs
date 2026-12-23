@@ -12,10 +12,13 @@ use ounce_formats::Save;
 use serde::{Deserialize, Serialize};
 
 use zootr_edits::inventory::{Cell, Intent, Inventory, Placement, TrackerOptions};
-use zootr_edits::presets;
+use zootr_edits::{presets, start_edits};
 use zootr_game::gamedata::GameData;
 use zootr_game::savefile::{self, Change, Edit};
 use zootr_ids::pouch::{Pouch, Texts};
+
+use crate::history::History;
+use crate::playthroughs::Runs;
 
 mod flags;
 pub mod goals;
@@ -227,6 +230,21 @@ pub fn write(
         .collect();
     let backup = savefile::write(&opened.path, &opened.edited)?;
     Ok((log, backup))
+}
+
+/// `pouch` as the seed a save plays deals it: run `run`'s seed, else the
+/// installed one, so what every new game of it holds shows held. With
+/// neither, the game's own table.
+pub fn dealt(pouch: &Pouch, run: Option<&str>) -> Result<Pouch> {
+    let history = History::load()?;
+    let entry = match run {
+        Some(id) => (Runs::load()?.get(id)?.seed_id()).and_then(|s| history.get(s).ok()),
+        None => history.installed_entry().ok(),
+    };
+    match entry {
+        Some(e) => start_edits::seeded(pouch.clone(), &e.settings),
+        None => Ok(pouch.clone()),
+    }
 }
 
 #[cfg(test)]

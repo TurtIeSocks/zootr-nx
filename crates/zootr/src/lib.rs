@@ -16,7 +16,7 @@ pub use zootr_game::{
 
 pub use zootr_services::{
     asked, boots, build, config, history, install, kept, playthroughs, report_bundle, save_editor,
-    turn,
+    tracking, turn,
 };
 
 // `zootr-ap`: Archipelago.
@@ -26,8 +26,8 @@ pub use zootr_ap as ap;
 // `zootr-seed`: making a seed, and what reads one.
 
 pub use zootr_seed::{
-    ap_seed, bare, fill, generate, hearts, hints, ledger, map, places, share, shuffle, standing,
-    summed, tracker,
+    ap_seed, bare, carried, fill, generate, hearts, hints, ledger, map, places, share, shuffle,
+    standing, summed, tracker,
 };
 
 // `zootr-edits`: the shuffles and the time savers.

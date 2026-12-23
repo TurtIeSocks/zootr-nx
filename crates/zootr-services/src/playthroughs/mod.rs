@@ -18,6 +18,7 @@ mod exports;
 mod launch;
 mod loans;
 mod migrate;
+mod next;
 mod playing;
 mod progress;
 mod scope;
@@ -29,6 +30,7 @@ mod snapshots;
 mod store;
 mod swap;
 mod tested;
+mod tracked;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -40,7 +42,8 @@ use serde_json::Value;
 use crate::config::{Config, Draft, Target};
 use crate::history::{History, Summary};
 
-pub use launch::{Opened, play, wait_back};
+pub use launch::{Opened, play, settle_loans, wait_back};
+pub use next::{Next, next_seed, restyle};
 pub use playing::{Holds, stamp_of};
 pub use progress::{PLAY_TIME, Progress, progress};
 pub use scope::Scope;
@@ -51,6 +54,7 @@ use store::INDEX;
 pub use store::dir;
 pub(crate) use store::held_beside;
 pub use tested::hand_run;
+pub use tracked::Tracked;
 
 /// The log of a run's own lines, in its logs folder.
 pub const APP_LOG: &str = "app.log";

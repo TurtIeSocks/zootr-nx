@@ -12,6 +12,7 @@ use tauri_specta::Event as _;
 use zootr::ap::client::{self, Note, Room};
 use zootr::config::{Config, Target};
 use zootr::history::History;
+use zootr::playthroughs::Runs;
 use zootr_live::live;
 
 use crate::checks::Checks;
@@ -227,7 +228,7 @@ pub(crate) async fn ap_connect(
 /// when named.
 fn playing(config: &Config, run: Option<&str>) -> anyhow::Result<(Target, u32)> {
     let history = History::load()?;
-    let runs = crate::runs::loaded()?;
+    let runs = Runs::load()?;
     let now = runs.playing_now(config, &history, Target::running);
     let now = now.filter(|p| run.is_none_or(|r| r == p.id));
     let now = now.context("Play this run first")?;

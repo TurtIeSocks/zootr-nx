@@ -7,20 +7,19 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
+use zootr::carried::Carried;
 use zootr::config::Config;
-use zootr::goals::{GoalLine, Strip};
+use zootr::goals::GoalLine;
 use zootr::grid::Section;
-use zootr::hearts::{self, Hearts};
 use zootr::history::History;
-use zootr::inventory::{Cell, Inventory, TrackerOptions};
+use zootr::inventory::{Cell, TrackerOptions};
+use zootr::playthroughs::Tracked;
 use zootr::savefile::Change;
-use zootr::tracker::{self, Flag};
 use zootr_live::live::Baseline;
 
 use crate::live_tab::Live;
-use crate::tracked::{self, Source, Tracked};
+use crate::tracked::{self, Source};
 use crate::{Res, blocking, game_art, romfs};
-use zootr::savefile;
 
 /// What the Items tab and the pop out draw.
 #[derive(Clone, Serialize, Type)]
@@ -54,20 +53,18 @@ struct Grids {
     saved: Option<Grid>,
 }
 
-/// One run's grid, and the heart checks that count its hearts.
+/// One run's grid.
 struct Grid {
     run: Option<String>,
     seed: Option<u32>,
     /// The stamp of the save it was read from, for a run not playing.
     from: Option<u64>,
-    inv: Inventory,
-    hearts: Hearts,
-    strip: Strip,
+    carried: Carried,
 }
 
 impl Grid {
-    /// `tracked`'s grid and heart checks, filled from its last save (its
-    /// stamp `from`). With no run, an empty grid.
+    /// `tracked`'s grid, filled from its last save (its stamp `from`).
+    /// With no run, an empty grid.
     fn build(
         app: &AppHandle,
         config: &Config,
@@ -75,55 +72,23 @@ impl Grid {
         from: Option<u64>,
     ) -> anyhow::Result<Self> {
         let gd = app.state::<Live>().gamedata(config)?;
-        let romfs = romfs(config)?;
-        let mut inv = Inventory::new(&romfs)?;
         let seed = tracked.and_then(|t| t.seed);
         let report = seed.map(|id| History::load()?.report(id)).transpose()?;
-        let (spots, start) = report
-            .as_ref()
-            .map_or((&[][..], &[][..]), |r| (&r.spots[..], &r.start.items[..]));
-        let hearts = Hearts::new(&gd, &hearts::vanilla(&romfs)?, spots, start)?;
-        let listed = report.as_ref().map_or(&[][..], |r| &r.key_rings[..]);
-        inv.set_rings(&romfs, listed)?;
-        let goals = report.as_ref().map_or(&[][..], |r| &r.goals[..]);
-        let strip = Strip::new(inv.gamedata(), goals);
-        let mut built = Self {
+        let save = tracked.map(Tracked::last_save).transpose()?.flatten();
+        let save = save.as_ref().map(|(_, save)| save);
+        Ok(Self {
             run: tracked.map(|t| t.run.clone()),
             seed,
             from,
-            inv,
-            hearts,
-            strip,
-        };
-        match tracked.map(Tracked::last_save).transpose()?.flatten() {
-            Some((_, save)) => built.fill(tracker::in_save(&save), savefile::in_save(&save)),
-            None => _ = built.inv.set_counts(built.hearts.counts()),
-        }
-        Ok(built)
-    }
-
-    /// Takes what Link has from a save or a running game: its flags and
-    /// its one-word values.
-    fn fill(&mut self, flag: impl Fn(Flag) -> bool, value: impl Fn(u32) -> Option<u32>) {
-        self.inv.load(&value);
-        self.strip.load(&value);
-        self.hearts.load(flag, &value);
-        self.inv.set_counts(self.hearts.counts());
-    }
-
-    /// Takes one change the watcher saw. True when the grid changed.
-    fn change(&mut self, change: &Change) -> bool {
-        let held = self.inv.change(change);
-        let counted = self.hearts.change(change) && self.inv.set_counts(self.hearts.counts());
-        let goals = self.strip.change(change);
-        held || counted || goals
+            carried: Carried::new(&romfs(config)?, &gd, report.as_ref(), save)?,
+        })
     }
 
     fn state(&self, config: &Config) -> ItemsState {
         ItemsState {
             run: self.run.clone(),
-            cells: self.inv.cells(),
-            goals: self.strip.lines(),
+            cells: self.carried.cells(),
+            goals: self.carried.goals(),
             game_art: game_art(config),
             options: config.tracker.clone().tidy(),
         }
@@ -164,7 +129,7 @@ impl Items {
         let Some(grid) = grids.live.as_mut() else {
             return;
         };
-        if !grid.change(change) {
+        if !grid.carried.change(change) {
             return;
         }
         if let Ok(config) = Config::load() {
@@ -184,7 +149,7 @@ impl Items {
             return;
         }
         if let Some(grid) = &mut self.grids().live {
-            grid.fill(base.flags(), |h| base.scalar(h));
+            grid.carried.fill(base.flags(), |h| base.scalar(h));
         }
         self.emit(app);
     }
