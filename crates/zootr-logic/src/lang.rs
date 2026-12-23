@@ -39,6 +39,32 @@ enum Folded {
 }
 
 impl Expr {
+    /// Every word it names, as written, nested groups' too.
+    pub fn words(&self) -> impl Iterator<Item = &str> {
+        let mut todo = vec![self];
+        std::iter::from_fn(move || {
+            loop {
+                match todo.pop()? {
+                    Expr::Word(w) => return Some(w.as_str()),
+                    Expr::All(parts) | Expr::Any(parts) => todo.extend(parts.iter().rev()),
+                }
+            }
+        })
+    }
+
+    /// [`Expr::words`], to rewrite in place.
+    pub fn words_mut(&mut self) -> impl Iterator<Item = &mut String> {
+        let mut todo = vec![self];
+        std::iter::from_fn(move || {
+            loop {
+                match todo.pop()? {
+                    Expr::Word(w) => return Some(w),
+                    Expr::All(parts) | Expr::Any(parts) => todo.extend(parts.iter_mut().rev()),
+                }
+            }
+        })
+    }
+
     /// The rule in its simplest true form: inside an `and` that fixes the
     /// age, `adult` and `child` are settled (the other age is never), an
     /// `and` or `or` nested in its own kind joins it, repeats drop, and an
@@ -148,6 +174,12 @@ fn conjuncts(e: &Expr) -> Vec<&Expr> {
         Expr::All(parts) => parts.iter().collect(),
         _ => vec![e],
     }
+}
+
+/// The flag the rule word `word` names, `flag:` and its name or `#hash`,
+/// as its GameData hash.
+pub fn flag_named(word: &str) -> Option<u32> {
+    flag_hash(word.strip_prefix("flag:")?)
 }
 
 /// A flag's GameData hash, from its name or its `#hash`.

@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 
+use super::regions::map_of;
 use super::{Graph, World};
 use crate::dungeon::Dungeon;
 use crate::engine::Play;
@@ -36,8 +37,7 @@ pub struct Reached {
 /// Whether `n` is a dungeon's place: a room of its map, `{node}#{room}`,
 /// or its boss's room.
 fn dungeons(n: &str) -> bool {
-    let node = n.split_once('#').map_or(n, |(node, _)| node);
-    Dungeon::holding(node).is_some()
+    Dungeon::holding(map_of(n)).is_some()
 }
 
 /// The area places every edge into comes from a place `kept` keeps or

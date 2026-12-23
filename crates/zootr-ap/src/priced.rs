@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 
 use super::seed::Seed;
-use zootr_edits::shops::Slot;
+use zootr_edits::shops::{self, Slot};
 use zootr_game::checks::ItemCheck;
 use zootr_ids::prices::{Seller, TIERS};
 use zootr_ids::settings::{NewGame, Setting};
@@ -22,7 +22,7 @@ fn sales<'a>(
     checks: &'a [ItemCheck],
 ) -> impl Iterator<Item = (u64, Seller, i32)> + 'a {
     let dealt = checks.iter().filter_map(|check| {
-        let slot = slots.iter().find(|s| s.hash() == check.hash);
+        let slot = shops::slot(slots, check.hash);
         sale(check, slot).map(|(seller, vanilla)| (check.hash, seller, vanilla))
     });
     let fairies = (gifts::offerings())

@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail};
 
 use super::rooms::{BEAN, LOCK, Place, WATER, level_lacked, room_part, rule, says_small_key};
 use super::switches::Switches;
-use super::{Book, Ctx, Expr, flag_hash};
+use super::{Book, Ctx, flag_named};
 
 /// A word a rule may say, with what it means.
 pub struct Word {
@@ -22,14 +22,6 @@ fn place<'b>(book: &'b Book, folder: &str) -> Result<&'b Place> {
     (book.places.iter())
         .find(|p| p.folder == folder)
         .with_context(|| format!("no place {folder}"))
-}
-
-/// Each word of `expr`.
-fn each_word<'e>(expr: &'e Expr, out: &mut Vec<&'e str>) {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().for_each(|e| each_word(e, out)),
-        Expr::Word(w) => out.push(w),
-    }
 }
 
 /// What a rule in place `folder` may say: `always`, the ages, each
@@ -63,9 +55,7 @@ pub fn words(book: &Book, folder: &str) -> Result<Vec<Word>> {
     let mut doors: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for r in &rooms {
         for l in &r.file.link {
-            let mut words = vec![];
-            each_word(&l.expr, &mut words);
-            for w in words.into_iter().filter(|w| w.starts_with(LOCK)) {
+            for w in l.expr.words().filter(|w| w.starts_with(LOCK)) {
                 let joins = doors.entry(w.to_owned()).or_default();
                 joins.extend([room_part(r.file.room, l.from), room_part(l.to, l.to_part)]);
             }
@@ -92,10 +82,8 @@ pub fn check(book: &Book, folder: &str, text: &str) -> Result<String> {
     let planted: BTreeSet<String> = (book.rooms.iter())
         .flat_map(|r| r.file.bean.iter().map(|b| b.word()))
         .collect();
-    let mut words = vec![];
-    each_word(&expr, &mut words);
-    for w in words {
-        if let Some(hash) = w.strip_prefix("flag:").and_then(flag_hash)
+    for w in expr.words() {
+        if let Some(hash) = flag_named(w)
             && !set.contains(&hash)
         {
             bail!("no switch in {} sets flag #{hash:08x}", place.name);

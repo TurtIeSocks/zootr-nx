@@ -253,7 +253,7 @@ fn cylinder(placed: &Placement) -> Solid {
 }
 
 /// A footprint's area, in square m.
-fn footprint(ring: &[[f32; 2]]) -> f32 {
+pub fn footprint(ring: &[[f32; 2]]) -> f32 {
     let n = ring.len();
     let twice: f32 = (0..n)
         .map(|i| {

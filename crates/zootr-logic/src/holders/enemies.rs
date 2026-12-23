@@ -384,7 +384,7 @@ impl Defeats {
 mod tests {
     use super::*;
     use crate::rules::kinds::Sets;
-    use crate::rules::{Book, Ctx, Expr, Need, flag_hash};
+    use crate::rules::{Book, Ctx, Expr, Need, flag_named};
     use crate::settings::ENEMY_KINDS;
 
     fn every_family() -> Vec<Setting> {
@@ -492,13 +492,8 @@ mod tests {
     /// Whether `expr` asks to beat its enemies: `defeat`, or a room flag
     /// whose own rule does.
     fn asks(expr: &Expr, flags: &HashMap<u32, bool>) -> bool {
-        match expr {
-            Expr::Word(w) if w.starts_with("defeat:") => true,
-            Expr::Word(w) => (w.strip_prefix("flag:"))
-                .and_then(flag_hash)
-                .is_some_and(|h| flags.get(&h) == Some(&true)),
-            Expr::All(es) | Expr::Any(es) => es.iter().any(|e| asks(e, flags)),
-        }
+        let set = |w: &str| flag_named(w).is_some_and(|h| flags.get(&h) == Some(&true));
+        expr.words().any(|w| w.starts_with("defeat:") || set(w))
     }
 
     #[test]

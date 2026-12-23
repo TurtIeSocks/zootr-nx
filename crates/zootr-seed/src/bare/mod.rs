@@ -110,7 +110,7 @@ impl Bare {
         let world = &self.world;
         let areas: BTreeSet<String> = (world.locations.iter())
             .map(|l| world.places[l.place].0.as_str())
-            .map(|n| n.split_once('#').map_or(n, |(map, _)| map))
+            .map(regions::map_of)
             .filter(|map| Dungeon::holding(map).is_none())
             .map(regions::area)
             .collect();

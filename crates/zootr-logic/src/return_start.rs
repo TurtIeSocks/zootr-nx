@@ -126,7 +126,6 @@ mod tests {
     use super::*;
     use crate::entrances::Role;
     use crate::entrances::fixture::rolled;
-    use crate::game::dev_dump;
     use crate::known::field;
     use zootr_hook::starts::{bytes, find};
 
@@ -220,9 +219,7 @@ mod tests {
     /// The Deku Tree's boss door leads to King Dodongo, and his to Gohma.
     #[test]
     fn a_boss_room_goes_to_the_entrance_of_the_dungeon_link_came_from() {
-        if dev_dump().is_none() {
-            return;
-        }
+        needs_names!();
         let doors = [1, 0, 2, 3, 4, 5, 6, 7];
         for (&d, &door) in Dungeon::ALL.iter().zip(&doors) {
             let map = d.name().get().as_bytes();

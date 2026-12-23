@@ -47,7 +47,7 @@ macro_rules! added {
 /// Every piece the solver adds to `check` beyond its rule, in the order
 /// it adds them. `slots` are the shops' ([`shops::slots`]).
 pub fn of(book: &Book, ctx: &Ctx, check: &ItemCheck, slots: &[shops::Slot]) -> Result<Vec<Added>> {
-    let slot = slots.iter().find(|s| s.hash() == check.hash);
+    let slot = shops::slot(slots, check.hash);
     let mut out: Vec<Added> = presence(check).into_iter().collect();
     out.extend(keeper(book, ctx, slot)?);
     out.extend(cost(ctx, check, slot)?);

@@ -8,22 +8,19 @@ use crate::vocab::{ITEM_PREFIXES, held, id};
 /// Swaps each friendly word in `expr` for the game's name, and refuses a
 /// name written out in a rule file.
 pub fn words(expr: &mut Expr) -> Result<()> {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter_mut().try_for_each(words),
-        Expr::Word(word) => {
-            let friendly = ["item:", "beat:", "event:"]
-                .iter()
-                .any(|k| word.starts_with(k));
-            let written_out = ITEM_PREFIXES.iter().any(|p| word.starts_with(p)) || held(word);
-            if written_out {
-                bail!("`{word}` names the game: use an `item:`, `beat:` or `event:` word");
-            }
-            if friendly {
-                *word = id(word)?;
-            }
-            Ok(())
+    for word in expr.words_mut() {
+        let friendly = ["item:", "beat:", "event:"]
+            .iter()
+            .any(|k| word.starts_with(k));
+        let written_out = ITEM_PREFIXES.iter().any(|p| word.starts_with(p)) || held(word);
+        if written_out {
+            bail!("`{word}` names the game: use an `item:`, `beat:` or `event:` word");
+        }
+        if friendly {
+            *word = id(word)?;
         }
     }
+    Ok(())
 }
 
 #[cfg(test)]

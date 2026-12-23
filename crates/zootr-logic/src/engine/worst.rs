@@ -270,11 +270,10 @@ impl Graph {
         seen
     }
 
-    /// The locks a door of reaches, through arcs from `seen`.
     /// Each node's fewest keys when Link spends them well, holding
     /// `words`: the fewest locks any way to it opens. `None` where no
     /// keys reach it. Every set of locks is tried, smallest first: a
-    /// dungeon has at most nine doors.
+    /// dungeon has at most nine doors, and 16 is the most this takes.
     pub fn best(&self, words: Words) -> Vec<Option<u32>> {
         assert!(
             self.locks <= 16,
@@ -296,6 +295,7 @@ impl Graph {
         best
     }
 
+    /// The locks on the arcs out of the nodes in `seen`.
     pub fn touched(&self, seen: &[bool]) -> Open {
         (self.arcs.iter())
             .filter(|a| seen[a.from])

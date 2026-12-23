@@ -73,7 +73,7 @@ pub fn is_prize(check: &ItemCheck) -> bool {
 
 /// What the merchant check `hash` asks in the vanilla game, if it's one.
 pub fn sale_price(hash: u64) -> Option<i32> {
-    GIFTS.iter().find(|g| g.hash() == hash)?.vanilla_price()
+    by_hash(hash)?.vanilla_price()
 }
 
 /// Weird Egg ✅, Malon's.

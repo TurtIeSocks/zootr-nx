@@ -16,6 +16,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{EntryPoint, Flowchart};
 use ounce_romfs::Romfs;
 
+use super::table::field_of;
 use super::{BLOCK, Kind, Role, Table};
 use crate::dungeon::Dungeon;
 use crate::flows::{self, GAME_DATA, Model, Rewrites, SET_BOOL};
@@ -144,14 +145,8 @@ pub fn retarget(table: &mut Table, plan: &[Arrival]) -> Result<()> {
     for a in plan {
         let Some(copy) = &a.copy else { continue };
         for block in table.lands_mut(a.target) {
-            let slot = &mut block[at];
-            if slot
-                .as_ref()
-                .and_then(|v| v.as_string().ok())
-                .map(|s| s.as_str())
-                == Some(a.event.as_str())
-            {
-                *slot = Some(ounce_formats::Byml::String(copy.as_str().into()));
+            if field_of(block, field::NEXT_EVENT_NAME) == Some(&a.event) {
+                block[at] = Some(ounce_formats::Byml::String(copy.as_str().into()));
             }
         }
     }

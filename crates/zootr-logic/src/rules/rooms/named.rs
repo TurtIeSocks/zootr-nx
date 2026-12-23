@@ -10,11 +10,8 @@ use super::tree::{Place, place_of};
 use super::{BEAN, Entry, Expr, RoomFile, Spots, WATER};
 
 /// The flags `expr` names, by hash.
-pub(super) fn flags_named(expr: &Expr, out: &mut Vec<u32>) {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().for_each(|e| flags_named(e, out)),
-        Expr::Word(w) => out.extend(w.strip_prefix("flag:").and_then(crate::rules::flag_hash)),
-    }
+pub(super) fn flags_named(expr: &Expr) -> impl Iterator<Item = u32> {
+    expr.words().filter_map(crate::rules::flag_named)
 }
 
 /// Each `(node, what, hash)` an entry of yours names: some flag entry in
@@ -35,15 +32,6 @@ pub(super) fn check_named(
     Ok(())
 }
 
-/// The `bean:` words `expr` names.
-fn beans_named<'e>(expr: &'e Expr, out: &mut Vec<&'e str>) {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().for_each(|e| beans_named(e, out)),
-        Expr::Word(w) if w.starts_with(BEAN) => out.push(w),
-        Expr::Word(_) => {}
-    }
-}
-
 /// Each ride a link names grows from a soil some `[[bean]]` plants: the
 /// soil in the child's map, the ride in the adult's. No two soils share a
 /// name.
@@ -60,9 +48,7 @@ pub(super) fn check_beans(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) ->
     }
     for ((node, n), (file, _)) in rooms {
         for l in &file.link {
-            let mut named = vec![];
-            beans_named(&l.expr, &mut named);
-            for word in named {
+            for word in l.expr.words().filter(|w| w.starts_with(BEAN)) {
                 ensure!(
                     planted.contains_key(word),
                     "{node} room {n}: {} needs {word}, which no [[bean]] plants",
@@ -74,7 +60,6 @@ pub(super) fn check_beans(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) ->
     Ok(())
 }
 
-/// The `water:` words `expr` names, by level.
 /// Each `water:` word in an exit, a ride, an inside, an alternative, a
 /// source or a region's link names a level of the water of the place
 /// holding the map it stands in.
@@ -117,23 +102,17 @@ fn levels(place: Option<&Place>) -> &[String] {
 
 /// The first level `expr` asks that `place`'s water lacks.
 pub(in crate::rules) fn level_lacked<'e>(expr: &'e Expr, place: Option<&Place>) -> Option<&'e str> {
-    let mut named = vec![];
-    waters_named(expr, &mut named);
-    (named.into_iter()).find(|&n| !levels(place).iter().any(|l| l == n))
+    waters_named(expr).find(|&n| !levels(place).iter().any(|l| l == n))
 }
 
-fn waters_named<'e>(expr: &'e Expr, out: &mut Vec<&'e str>) {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().for_each(|e| waters_named(e, out)),
-        Expr::Word(w) => out.extend(w.strip_prefix(WATER)),
-    }
+/// The `water:` words `expr` names, by level.
+fn waters_named(expr: &Expr) -> impl Iterator<Item = &str> {
+    expr.words().filter_map(|w| w.strip_prefix(WATER))
 }
 
 /// Whether `expr` names a `water:` word: met at some levels alone.
 pub fn names_water(expr: &Expr) -> bool {
-    let mut named = vec![];
-    waters_named(expr, &mut named);
-    !named.is_empty()
+    waters_named(expr).next().is_some()
 }
 
 /// Each `water:` word a room's rules name, and each `[[level]]` it holds,
@@ -145,12 +124,7 @@ pub(super) fn check_water(
 ) -> Result<()> {
     for ((node, n), (file, spots)) in rooms {
         let place = place_of(places, node);
-        let rules = (file.link.iter().map(|e| (e.key(), &e.expr)))
-            .chain(file.check.iter().map(|e| (e.key(), &e.expr)))
-            .chain(file.flag.iter().map(|e| (e.key(), &e.expr)))
-            .chain(file.bean.iter().map(|e| (e.key(), &e.expr)))
-            .chain(file.rupee.iter().map(|e| (e.key(), &e.expr)))
-            .chain(file.level.iter().map(|e| (e.key(), &e.expr)))
+        let rules = (file.rules().map(|(expr, key, _)| (key, expr)))
             .chain(spots.link.iter().map(|e| (e.key(), &e.expr)))
             .chain(spots.flag.iter().map(|e| (e.key(), &e.expr)));
         for (key, expr) in rules {

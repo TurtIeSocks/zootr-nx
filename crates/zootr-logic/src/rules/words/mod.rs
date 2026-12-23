@@ -134,7 +134,7 @@ impl Words {
     /// root nor names an item itself, where its reading ends.
     fn opens(&self, word: &str) -> Option<&Expr> {
         let rule = self.book.abilities.get(word)?;
-        (!self.book.roots.contains(word) && !names_item(rule)).then_some(rule)
+        (!self.book.roots.contains(word) && !rule.words().any(item::names)).then_some(rule)
     }
 
     /// `expr` with each word that [`Words::opens`] opened, and each room
@@ -205,11 +205,11 @@ impl Words {
     /// same rule (`kill-gold-skulltula` and `kill-baby-dodongo`), the one
     /// its own rule names is the one read.
     pub fn texts_for(&self, hash: u64, needs: &[(&Need, Era)]) -> (String, Vec<String>) {
-        let named = (self.book.check(hash)).map_or(vec![], |c| named(&c.needs));
+        let named = (self.book.check(hash)).map_or(vec![], |c| c.needs.words().collect());
         self.texts_naming(needs, &named)
     }
 
-    fn texts_naming(&self, needs: &[(&Need, Era)], named: &[&String]) -> (String, Vec<String>) {
+    fn texts_naming(&self, needs: &[(&Need, Era)], named: &[&str]) -> (String, Vec<String>) {
         let mut items = BTreeSet::new();
         let mut texts: Vec<(String, bool)> = Vec::new();
         let settled: Vec<(Need, Era)> = (needs.iter())
@@ -247,7 +247,7 @@ impl Words {
 
     /// `forms` with each of `named`'s labels ahead of any other form that
     /// settles the same, so it's the one read.
-    fn preferring(&self, forms: &[(Need, String)], named: &[&String]) -> Forms {
+    fn preferring(&self, forms: &[(Need, String)], named: &[&str]) -> Forms {
         let labels: Vec<String> = named.iter().map(|w| self.say(w, Say::Label)).collect();
         let mut forms = forms.to_vec();
         for i in 0..forms.len() {
@@ -630,7 +630,6 @@ fn take(parts: &mut Vec<Need>, form: &Need, all: bool) -> bool {
     true
 }
 
-/// How many words and items a need names, to fold the widest first.
 /// `need` with each `or` part another part already covers dropped:
 /// `Bow or (Bow and Fire Arrows)` is just `Bow`.
 fn absorbed(need: Need) -> Need {
@@ -664,6 +663,7 @@ fn absorbed(need: Need) -> Need {
     }
 }
 
+/// How many words and items a need names, to fold the widest first.
 fn width(need: &Need) -> usize {
     match need {
         Need::Items { actors, .. } => actors.len(),
@@ -683,22 +683,6 @@ fn join(parts: Vec<(String, bool)>, op: &str) -> (String, bool) {
                 .join(op);
             (text, true)
         }
-    }
-}
-
-/// Whether `expr` names an item, at any depth.
-fn names_item(expr: &Expr) -> bool {
-    match expr {
-        Expr::Word(w) => item::names(w),
-        Expr::All(v) | Expr::Any(v) => v.iter().any(names_item),
-    }
-}
-
-/// Every word `expr` names, nested groups too.
-fn named(expr: &Expr) -> Vec<&String> {
-    match expr {
-        Expr::Word(w) => vec![w],
-        Expr::All(v) | Expr::Any(v) => v.iter().flat_map(named).collect(),
     }
 }
 

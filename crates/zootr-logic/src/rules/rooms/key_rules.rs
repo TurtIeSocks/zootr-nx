@@ -11,6 +11,7 @@ use serde::Deserialize;
 
 use super::Expr;
 use crate::rules::files::always;
+use crate::rules::set::quote;
 use crate::world::Era;
 
 /// The kind of a keys file.
@@ -89,7 +90,6 @@ pub fn text(rules: &[KeyRule]) -> String {
         "# Each part's small keys in the worst order Link could spend them,\n\
          # from `zootr logic keys --write`. A part asking none isn't listed.\n",
     );
-    let quote = |s: &str| toml::Value::String(s.to_owned()).to_string();
     for r in rules {
         out += &format!("\n[[part]]\npart = {}\n", quote(&r.part));
         if let Some(era) = r.era {

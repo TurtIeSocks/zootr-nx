@@ -16,24 +16,18 @@ pub const DEFEAT: &str = "defeat";
 
 /// `expr` with each bare `defeat` scoped to `scope`. Whether it had one.
 pub(super) fn scope(expr: &mut Expr, scope: &str) -> bool {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => {
-            (exprs.iter_mut()).fold(false, |found, e| self::scope(e, scope) | found)
-        }
-        Expr::Word(word) if word == DEFEAT => {
-            *word = format!("{DEFEAT}:{scope}");
-            true
-        }
-        Expr::Word(_) => false,
+    let mut found = false;
+    for word in expr.words_mut().filter(|w| *w == DEFEAT) {
+        *word = format!("{DEFEAT}:{scope}");
+        found = true;
     }
+    found
 }
 
 /// Whether `expr` asks to `defeat`, scoped or not.
 pub(super) fn asks(expr: &Expr) -> bool {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().any(asks),
-        Expr::Word(word) => word == DEFEAT || word.starts_with(&format!("{DEFEAT}:")),
-    }
+    let scoped = |w: &str| (w.strip_prefix(DEFEAT)).is_some_and(|s| s.starts_with(':'));
+    expr.words().any(|w| w == DEFEAT || scoped(w))
 }
 
 /// A room flag's scope.

@@ -3,13 +3,14 @@
 
 use super::super::rooms::place_of;
 use super::{Words, title};
+use crate::logic::regions::map_of;
 use crate::vocab::Deed;
 
 impl Words {
     /// The water level the part's copy `node` stands at, and its place's
     /// levels, in a place with water levels.
     pub fn water<'n>(&'n self, node: &'n str) -> Option<(&'n str, &'n [String])> {
-        let map = node.split_once('#').map_or(node, |(m, _)| m);
+        let map = map_of(node);
         let water = place_of(&self.book.places, map)?.water.as_ref()?;
         let level = node.split_once(crate::logic::LEVEL);
         Some((
@@ -50,7 +51,7 @@ impl Words {
     /// by the ledger's id for it, its folder and an age:
     /// `hyrule-field-adult`.
     pub fn area(&self, node: &str) -> String {
-        let map = node.split_once('#').map_or(node, |(m, _)| m);
+        let map = map_of(node);
         self.area_of(node)
             .unwrap_or_else(|| crate::vocab::place_name(map))
     }
@@ -58,7 +59,7 @@ impl Words {
     /// [`Words::area`], None for a place no area holds: a boss's room,
     /// which stands wherever its door is.
     pub fn area_of(&self, node: &str) -> Option<String> {
-        let map = node.split_once('#').map_or(node, |(m, _)| m);
+        let map = map_of(node);
         if let Some(place) = place_of(&self.book.places, map) {
             return Some(place.name.clone());
         }

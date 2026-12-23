@@ -9,7 +9,7 @@ use crate::settings::{At, Beans, Setting};
 
 impl Gift {
     /// The GameData Bool set once it's given: a cutscene's played flag, an
-    /// NPC's own, or one the seed adds. Biggoron sets none.
+    /// NPC's own, or one the seed adds. The opening's gifts set none.
     pub fn found(&self) -> Option<String> {
         if let Some(own) = self.own() {
             return Some(own.into());

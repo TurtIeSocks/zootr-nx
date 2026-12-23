@@ -165,11 +165,8 @@ mod tests {
     ];
 
     /// The `lock:` ids `expr` names.
-    fn ids(expr: &Expr, out: &mut BTreeSet<u64>) {
-        match expr {
-            Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().for_each(|e| ids(e, out)),
-            Expr::Word(w) => out.extend(w.strip_prefix(LOCK).and_then(|id| id.parse::<u64>().ok())),
-        }
+    fn ids(expr: &Expr) -> impl Iterator<Item = u64> {
+        (expr.words()).filter_map(|w| w.strip_prefix(LOCK)?.parse().ok())
     }
 
     /// Each dungeon with keys names its small-key doors: the `lock:` ids
@@ -195,13 +192,7 @@ mod tests {
             );
             let mut named = BTreeSet::new();
             for r in book.rooms.iter().filter(|r| r.node == area) {
-                let f = &r.file;
-                let exprs = (f.link.iter().map(|e| &e.expr))
-                    .chain(f.check.iter().map(|e| &e.expr))
-                    .chain(f.flag.iter().map(|e| &e.expr))
-                    .chain(f.rupee.iter().map(|e| &e.expr))
-                    .chain(f.level.iter().map(|e| &e.expr));
-                exprs.for_each(|e| ids(e, &mut named));
+                named.extend(r.file.rules().flat_map(|(e, ..)| ids(e)));
             }
             let unnamed: Vec<u64> = (UNNAMED.iter())
                 .filter(|(a, _)| *a == area)

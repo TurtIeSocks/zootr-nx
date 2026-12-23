@@ -25,8 +25,8 @@ use crate::known::{Name, flag};
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::vocab::{self, Beat, Item};
 
-pub use crate::lang::MOST_WORDS;
 /// The most words a goal may make ([`Goal::size`]).
+pub use crate::lang::MOST_WORDS;
 pub use cards::{GoalCard, MOST_CARDS, Opened, STEPPED, cards, rule_item, text as card_text};
 pub use strip::{Gate, GoalLine, SeedGoal, Strip, check_custom};
 

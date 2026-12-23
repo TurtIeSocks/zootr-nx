@@ -36,14 +36,17 @@ pub struct Data<'a> {
 }
 
 impl<'a> Data<'a> {
-    /// The ages whose map has the arrival an exit of their own era taking
-    /// target `t` lands them at: logic leads every other age nowhere.
-    pub fn arrives(&self, t: usize) -> Vec<Era> {
+    /// For each target of the table, the ages whose map has the arrival an
+    /// exit of their own era taking it lands them at: logic leads every
+    /// other age nowhere.
+    pub fn arrives(&self) -> Vec<Vec<Era>> {
         let arrivals = exits::arrivals(&self.exits);
-        let t = self.table.exit(t);
-        (Era::BOTH.into_iter())
-            .filter(|&era| exits::arrival(t, era, era, &arrivals).is_some())
-            .collect()
+        let ages = |t| {
+            (Era::BOTH.into_iter())
+                .filter(|&era| exits::arrival(t, era, era, &arrivals).is_some())
+                .collect()
+        };
+        self.table.exits().iter().map(ages).collect()
     }
 
     /// Where each live room's parts stand, by the exits that land in them.
@@ -113,12 +116,11 @@ impl<'a> Data<'a> {
     fn lands_by_age(&self) -> Result<()> {
         use crate::entrances::Kind;
         let mut wrong = Vec::new();
-        for (i, t) in self.table.exits().iter().enumerate() {
+        for (t, arrives) in self.table.exits().iter().zip(self.arrives()) {
             // A grotto lands Link only in the maps whose files place it.
             if matches!(t.kind, Kind::Fixed | Kind::Grotto(_)) {
                 continue;
             }
-            let arrives = self.arrives(i);
             for era in Era::BOTH {
                 let (map, _) = t.lands_at(era, era).unwrap_or_default();
                 if !arrives.contains(&era) {

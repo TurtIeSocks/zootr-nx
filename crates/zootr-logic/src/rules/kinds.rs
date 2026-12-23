@@ -72,7 +72,7 @@ pub(super) struct KindFile {
     kind: Vec<toml::Spanned<Kind>>,
 }
 
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Kind {
     /// The actor name's hash.
@@ -118,15 +118,10 @@ impl Kind {
     /// a web a stick lit nearby burns.
     pub fn needing(&self, needs: String, why: String) -> Result<Self> {
         Ok(Self {
-            hash: self.hash,
-            name: self.name.clone(),
             expr: rule(&needs).with_context(|| self.key())?,
             needs,
-            sets: self.sets,
             why,
-            guess: self.guess,
-            evidence: self.evidence.clone(),
-            origin: self.origin.clone(),
+            ..self.clone()
         })
     }
 }

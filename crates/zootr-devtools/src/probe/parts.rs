@@ -9,20 +9,9 @@ use ounce_romfs::Romfs;
 
 use zootr_derive::map::{outlines::outlines, with_plans};
 use zootr_derive::nav::bounds::rooms_on;
+use zootr_logic::area_volumes::footprint;
 use zootr_logic::rules::Book;
 use zootr_logic::rules::rooms::room_part;
-
-/// A ring's flat area, in m².
-fn area(ring: &[[f32; 2]]) -> f32 {
-    let n = ring.len();
-    let twice: f32 = (0..n)
-        .map(|i| {
-            let (a, b) = (ring[i], ring[(i + 1) % n]);
-            a[0] * b[1] - b[0] * a[1]
-        })
-        .sum();
-    twice.abs() / 2.0
-}
 
 /// Each group of `parts` that reach each other by links needing nothing.
 fn merged(parts: &BTreeSet<String>, free: &BTreeMap<String, BTreeSet<String>>) -> Vec<Vec<String>> {
@@ -65,7 +54,7 @@ pub(super) fn parts(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     let mut parts = BTreeSet::new();
     let mut small = 0;
     for s in &drawn.shapes {
-        let m2: f32 = s.rings.iter().map(|r| area(r)).sum();
+        let m2: f32 = s.rings.iter().map(|r| footprint(r)).sum();
         let name = room_part(s.room, s.part.parse()?);
         small += usize::from(m2 < 25.0);
         println!(

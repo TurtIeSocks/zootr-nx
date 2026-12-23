@@ -135,24 +135,14 @@ impl Cause {
     /// spec's order, among the words `more` has that `less` lacks, or
     /// among all of `more`'s when it adds none.
     pub fn of(more: &Expr, less: &Expr) -> Cause {
-        let (mut m, mut l) = (BTreeSet::new(), BTreeSet::new());
-        words(more, &mut m);
-        words(less, &mut l);
+        let m: BTreeSet<&str> = more.words().collect();
+        let l: BTreeSet<&str> = less.words().collect();
         if m.contains("never") {
             return Cause::Geometry;
         }
         let added: BTreeSet<&str> = m.difference(&l).copied().collect();
         let from = if added.is_empty() { &m } else { &added };
         (from.iter().filter_map(|w| word(w)).min()).unwrap_or(Cause::Other)
-    }
-}
-
-fn words<'a>(expr: &'a Expr, out: &mut BTreeSet<&'a str>) {
-    match expr {
-        Expr::Word(w) => {
-            out.insert(w);
-        }
-        Expr::All(es) | Expr::Any(es) => es.iter().for_each(|e| words(e, out)),
     }
 }
 

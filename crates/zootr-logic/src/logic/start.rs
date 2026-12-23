@@ -15,9 +15,8 @@ use crate::rules::Need;
 use crate::settings::Setting;
 use crate::world::Era;
 
-/// Where a new file starts at `age`: the child forest, or adult in the
-/// Temple of Time, which sits in the adult market.
-/// The map `age` starts on, with `spawns`.
+/// Where a new file starts at `age` with `spawns`: in the vanilla game the
+/// child's forest, or the adult's market, which holds the Temple of Time.
 pub fn start_of(spawns: &Spawns, age: Era) -> Place {
     (spawns.of(age).map.clone(), age)
 }
@@ -45,21 +44,20 @@ impl Build<'_> {
         &self,
         maps: &HashMap<String, String>,
     ) -> Result<(Vec<Edge>, Returns)> {
-        let bosses = (Dungeon::ALL.iter()).filter_map(|d| Some((d.boss()?.get(), d.name().get())));
-        let bosses: HashMap<&str, &str> = bosses.collect();
+        let (mut edges, mut returns) = (Vec::new(), Vec::new());
+        if !self.ctx.on.has(Setting::ReturnToStart) {
+            return Ok((edges, returns));
+        }
         // Each place with its era and its map, read once for every start,
         // in place order: the index is a hash map.
         let mut mapped: Vec<(usize, Era, &str, &str)> = (self.index.iter())
             .map(|((place, era), &i)| {
                 let of = maps.get(place).map_or(place.as_str(), String::as_str);
-                (i, *era, bosses.get(of).copied().unwrap_or(of), &**place)
+                let map = Dungeon::holding(of).map_or(of, |d| d.name().get());
+                (i, *era, map, &**place)
             })
             .collect();
         mapped.sort_unstable_by_key(|&(i, ..)| i);
-        let (mut edges, mut returns) = (Vec::new(), Vec::new());
-        if !self.ctx.on.has(Setting::ReturnToStart) {
-            return Ok((edges, returns));
-        }
         for start in crate::return_start::starts(&self.ctx.spawns) {
             let Some(to) = start.to else { continue };
             match start.from {
