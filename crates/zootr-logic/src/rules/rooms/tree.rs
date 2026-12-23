@@ -388,10 +388,7 @@ impl<'t> Tree<'t> {
                 Some(node) => {
                     let under = format!("{root}/");
                     for dir in by_dir.keys().filter_map(|d| d.strip_prefix(&under)) {
-                        let number = (dir.strip_prefix("room-"))
-                            .filter(|_| !dir.contains('/'))
-                            .and_then(|d| d.split('-').next())
-                            .and_then(|n| n.parse().ok())
+                        let number = (room_number(dir).filter(|_| !dir.contains('/')))
                             .with_context(|| {
                                 format!("{under}{dir}: not a room-NN-<name> folder")
                             })?;
@@ -540,6 +537,12 @@ pub(super) fn room(number: Option<u32>, files: &[File]) -> Result<(Top, RoomFile
     Ok((kept, out))
 }
 
+/// The number of a `room-NN-<name>` folder.
+fn room_number(name: &str) -> Option<u32> {
+    let number = name.strip_prefix("room-")?.split('-').next()?;
+    number.parse().ok()
+}
+
 /// The rooms in `files`, any standard files a report or a person names,
 /// merged by leaf folder: each with the name of the place it's in.
 pub fn rooms_in(files: &[(String, String)]) -> Result<Vec<(String, RoomFile)>> {
@@ -557,10 +560,7 @@ pub fn rooms_in(files: &[(String, String)]) -> Result<Vec<(String, RoomFile)>> {
         files.sort_by_key(|f| f.2 != "spots");
         let dir = dir.as_str();
         let name = paths::file_name(dir);
-        let number = (name.strip_prefix("room-"))
-            .and_then(|d| d.split('-').next())
-            .and_then(|n| n.parse().ok());
-        let (_, mut file) = room(number, &files)?;
+        let (_, mut file) = room(room_number(name), &files)?;
         file.name = room_name(dir, None);
         let place = match dir.split_once(AREAS) {
             Some((_, rest)) => rest.split('/').next().unwrap_or(rest),
