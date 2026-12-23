@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 
 use super::tree::{Place, place_of};
 use super::{BEAN, Entry, Expr, RoomFile, Spots, WATER};
@@ -103,18 +103,23 @@ pub(in crate::rules) fn check_book_water(book: &crate::rules::Book) -> Result<()
     .chain(places)
     .chain(regions);
     for (map, expr, origin) in rules {
-        let levels = (place_of(&book.places, &map).and_then(|p| p.water.as_ref()))
-            .map_or(&[][..], |w| &w.levels[..]);
-        let mut named = vec![];
-        waters_named(expr, &mut named);
-        for level in named {
-            ensure!(
-                levels.iter().any(|l| l == level),
-                "{origin}: needs {WATER}{level}, a level the water of {map}'s place lacks"
-            );
+        if let Some(level) = level_lacked(expr, place_of(&book.places, &map)) {
+            bail!("{origin}: needs {WATER}{level}, a level the water of {map}'s place lacks");
         }
     }
     Ok(())
+}
+
+/// The levels `place`'s water has: none outside a place with one.
+fn levels(place: Option<&Place>) -> &[String] {
+    (place.and_then(|p| p.water.as_ref())).map_or(&[], |w| &w.levels)
+}
+
+/// The first level `expr` asks that `place`'s water lacks.
+pub(in crate::rules) fn level_lacked<'e>(expr: &'e Expr, place: Option<&Place>) -> Option<&'e str> {
+    let mut named = vec![];
+    waters_named(expr, &mut named);
+    (named.into_iter()).find(|&n| !levels(place).iter().any(|l| l == n))
 }
 
 fn waters_named<'e>(expr: &'e Expr, out: &mut Vec<&'e str>) {
@@ -139,9 +144,7 @@ pub(super) fn check_water(
     places: &[Place],
 ) -> Result<()> {
     for ((node, n), (file, spots)) in rooms {
-        let levels = (place_of(places, node).and_then(|p| p.water.as_ref()))
-            .map_or(&[][..], |w| &w.levels[..]);
-        let has = |level: &str| levels.iter().any(|l| l == level);
+        let place = place_of(places, node);
         let rules = (file.link.iter().map(|e| (e.key(), &e.expr)))
             .chain(file.check.iter().map(|e| (e.key(), &e.expr)))
             .chain(file.flag.iter().map(|e| (e.key(), &e.expr)))
@@ -151,18 +154,15 @@ pub(super) fn check_water(
             .chain(spots.link.iter().map(|e| (e.key(), &e.expr)))
             .chain(spots.flag.iter().map(|e| (e.key(), &e.expr)));
         for (key, expr) in rules {
-            let mut named = vec![];
-            waters_named(expr, &mut named);
-            for level in named {
-                ensure!(
-                    has(level),
+            if let Some(level) = level_lacked(expr, place) {
+                bail!(
                     "{node} room {n}: {key} needs {WATER}{level}, a level its place's water lacks"
                 );
             }
         }
         for l in &file.level {
             ensure!(
-                has(&l.level),
+                levels(place).contains(&l.level),
                 "{}: {} sets the water to `{}`, a level its place's water lacks",
                 l.origin,
                 l.key(),

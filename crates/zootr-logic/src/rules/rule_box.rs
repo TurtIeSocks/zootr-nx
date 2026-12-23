@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail};
 
-use super::rooms::{LOCK, Place, room_part, rule, says_small_key};
+use super::rooms::{BEAN, LOCK, Place, WATER, level_lacked, room_part, rule, says_small_key};
 use super::switches::Switches;
 use super::{Book, Ctx, Expr, flag_hash};
 
@@ -89,6 +89,9 @@ pub fn check(book: &Book, folder: &str, text: &str) -> Result<String> {
         .filter(|r| place.holds(&r.node))
         .flat_map(|r| r.file.flag.iter().map(|f| f.hash))
         .collect();
+    let planted: BTreeSet<String> = (book.rooms.iter())
+        .flat_map(|r| r.file.bean.iter().map(|b| b.word()))
+        .collect();
     let mut words = vec![];
     each_word(&expr, &mut words);
     for w in words {
@@ -97,6 +100,12 @@ pub fn check(book: &Book, folder: &str, text: &str) -> Result<String> {
         {
             bail!("no switch in {} sets flag #{hash:08x}", place.name);
         }
+        if w.starts_with(BEAN) && !planted.contains(w) {
+            bail!("no soil plants {w}");
+        }
+    }
+    if let Some(level) = level_lacked(&expr, Some(place)) {
+        bail!("the water of {} has no {WATER}{level}", place.name);
     }
     let keyed = (book.rooms.iter())
         .any(|r| place.holds(&r.node) && crate::keys::dungeon_in(&r.node).is_some());
@@ -147,5 +156,22 @@ mod tests {
         assert!(refused("fake-word").contains("fake-word"));
         assert!(refused("switch:fake-nothing").contains("fake-nothing"));
         assert!(refused("flag:#0badf1a6").contains("0badf1a6"));
+        assert!(refused("bean:fake-soil").contains("bean:fake-soil"));
+    }
+
+    /// Only the Water Temple's water has levels, and only its own.
+    #[test]
+    fn a_level_is_one_of_the_places_water() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let (water, level) = (book.places.iter())
+            .find_map(|p| Some((&p.folder, p.water.as_ref()?.levels.first()?)))
+            .unwrap();
+        let word = format!("water:{level}");
+        assert_eq!(check(&book, water, &word).unwrap(), word);
+        for (place, text) in [(DEKU, word.as_str()), (water, "water:fake-high")] {
+            let err = check(&book, place, text).unwrap_err().to_string();
+            assert!(err.contains(text), "{place}: {err}");
+        }
     }
 }
