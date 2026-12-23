@@ -4,8 +4,8 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ModBuilder, Romfs};
 
-/// The list. The game has a second copy under `AoC1/`, which no seed has
-/// ever changed.
+/// The list. `AoC1/` holds a second, for a Master Quest add-on: this one's
+/// maps and points with twelve dungeons more. No seed changes that one.
 pub const FILE: &str = "Banc/BancBasedResource/StartPos.byml.zs";
 /// An arrival point's keys for where Link stands and which way he faces.
 pub const TRANS: &str = "Trans";

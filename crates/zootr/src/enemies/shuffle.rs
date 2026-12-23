@@ -44,25 +44,14 @@ impl Habitat {
 /// Enemy kinds the player turns on and off together, like the three Iron
 /// Knuckles.
 pub struct Family {
-    /// Its toggle.
+    /// Its toggle: [`crate::settings`] has its label.
     pub id: Setting,
-    pub label: &'static str,
     pub habitat: Habitat,
     pub kinds: &'static [&'static Name],
 }
 
-const fn row(
-    id: Setting,
-    label: &'static str,
-    habitat: Habitat,
-    kinds: &'static [&'static Name],
-) -> Family {
-    Family {
-        id,
-        label,
-        habitat,
-        kinds,
-    }
+const fn row(id: Setting, habitat: Habitat, kinds: &'static [&'static Name]) -> Family {
+    Family { id, habitat, kinds }
 }
 
 use Habitat::{Air, Ground, Wall, Water};
@@ -83,56 +72,31 @@ use Habitat::{Air, Ground, Wall, Water};
 pub const FAMILIES: [Family; 36] = [
     row(
         Setting::EnemyStalfos,
-        "Stalfos",
         Ground,
         &[actor::ENEMY_STALFOS, actor::ENEMY_STALFOS_WEAK],
     ),
-    row(
-        Setting::EnemyRedead,
-        "ReDead",
-        Ground,
-        &[actor::ENEMY_RE_DEAD],
-    ),
-    row(Setting::EnemyGibdo, "Gibdo", Ground, &[actor::ENEMY_GIBDO]),
+    row(Setting::EnemyRedead, Ground, &[actor::ENEMY_RE_DEAD]),
+    row(Setting::EnemyGibdo, Ground, &[actor::ENEMY_GIBDO]),
     row(
         Setting::EnemyWolfos,
-        "Wolfos",
         Ground,
         &[actor::ENEMY_WOLFOS, actor::ENEMY_WOLFOS_WHITE],
     ),
     row(
         Setting::EnemyMoblin,
-        "Moblin",
         Ground,
         &[actor::ENEMY_MOBLIN, actor::ENEMY_MOBLIN_CLUB],
     ),
-    row(
-        Setting::EnemyDodongo,
-        "Dodongo",
-        Ground,
-        &[actor::ENEMY_DODONGO],
-    ),
+    row(Setting::EnemyDodongo, Ground, &[actor::ENEMY_DODONGO]),
     row(
         Setting::EnemyBabyDodongo,
-        "Baby Dodongo",
         Ground,
         &[actor::ENEMY_BABY_DODONGO],
     ),
-    row(
-        Setting::EnemyDinolfos,
-        "Dinolfos",
-        Ground,
-        &[actor::ENEMY_DINOLFOS],
-    ),
-    row(
-        Setting::EnemyLizalfos,
-        "Lizalfos",
-        Ground,
-        &[actor::ENEMY_LIZALFOS],
-    ),
+    row(Setting::EnemyDinolfos, Ground, &[actor::ENEMY_DINOLFOS]),
+    row(Setting::EnemyLizalfos, Ground, &[actor::ENEMY_LIZALFOS]),
     row(
         Setting::EnemyIronKnuckle,
-        "Iron Knuckle",
         Ground,
         &[
             actor::ENEMY_IRON_KNUCKLE_SILVER,
@@ -142,75 +106,43 @@ pub const FAMILIES: [Family; 36] = [
     ),
     row(
         Setting::EnemyDarkLink,
-        "Dark Link",
         Ground,
         &[actor::ENEMY_MIDDLE_BOSS_DARK_LINK],
     ),
-    row(
-        Setting::EnemyLikeLike,
-        "Like Like",
-        Ground,
-        &[actor::ENEMY_LIKE_LIKE],
-    ),
+    row(Setting::EnemyLikeLike, Ground, &[actor::ENEMY_LIKE_LIKE]),
     row(
         Setting::EnemyFloormaster,
-        "Floormaster",
         Ground,
         &[actor::ENEMY_FLOORMASTER],
     ),
-    row(Setting::EnemyArmos, "Armos", Ground, &[actor::ENEMY_AMOS]),
-    row(
-        Setting::EnemyAnubis,
-        "Anubis",
-        Ground,
-        &[actor::ENEMY_ANUBIS],
-    ),
-    row(
-        Setting::EnemyBeamos,
-        "Beamos",
-        Ground,
-        &[actor::ENEMY_BEAMOS],
-    ),
+    row(Setting::EnemyArmos, Ground, &[actor::ENEMY_AMOS]),
+    row(Setting::EnemyAnubis, Ground, &[actor::ENEMY_ANUBIS]),
+    row(Setting::EnemyBeamos, Ground, &[actor::ENEMY_BEAMOS]),
     row(
         Setting::EnemyFreezard,
-        "Freezard",
         Ground,
         &[actor::ENEMY_FREEZARD, actor::ENEMY_FREEZARD_FIXED],
     ),
-    row(
-        Setting::EnemyLeever,
-        "Leever",
-        Ground,
-        &[actor::ENEMY_LEEVER_FIXED],
-    ),
+    row(Setting::EnemyLeever, Ground, &[actor::ENEMY_LEEVER_FIXED]),
     row(
         Setting::EnemyTektite,
-        "Tektite",
         Ground,
         &[actor::ENEMY_TEKTITE_RED, actor::ENEMY_TEKTITE_BLUE],
     ),
     row(
         Setting::EnemyDekuBaba,
-        "Deku Baba",
         Ground,
         &[actor::ENEMY_DEKUBABA, actor::ENEMY_DEKUBABA_WITHERED],
     ),
-    row(
-        Setting::EnemyTorchSlug,
-        "Torch Slug",
-        Ground,
-        &[actor::ENEMY_TORCH_SLUG],
-    ),
+    row(Setting::EnemyTorchSlug, Ground, &[actor::ENEMY_TORCH_SLUG]),
     row(
         Setting::EnemyTailpasaran,
-        "Tailpasaran",
         Ground,
         &[actor::ENEMY_TAILPASARAN],
     ),
-    row(Setting::EnemySpike, "Spike", Ground, &[actor::ENEMY_SPIKE]),
+    row(Setting::EnemySpike, Ground, &[actor::ENEMY_SPIKE]),
     row(
         Setting::EnemyKeese,
-        "Keese",
         Air,
         &[
             actor::ENEMY_KEESE,
@@ -218,10 +150,9 @@ pub const FAMILIES: [Family; 36] = [
             actor::ENEMY_KEESE_ICE,
         ],
     ),
-    row(Setting::EnemyGuay, "Guay", Air, &[actor::ENEMY_GUAY_FIXED]),
+    row(Setting::EnemyGuay, Air, &[actor::ENEMY_GUAY_FIXED]),
     row(
         Setting::EnemyBubble,
-        "Bubble",
         Air,
         &[
             actor::ENEMY_BUBBLE_RED,
@@ -230,46 +161,28 @@ pub const FAMILIES: [Family; 36] = [
             actor::ENEMY_BUBBLE_WHITE,
         ],
     ),
-    row(Setting::EnemyShabom, "Shabom", Air, &[actor::ENEMY_SHABOM]),
-    row(Setting::EnemyPeahat, "Peahat", Air, &[actor::ENEMY_PEAHAT]),
+    row(Setting::EnemyShabom, Air, &[actor::ENEMY_SHABOM]),
+    row(Setting::EnemyPeahat, Air, &[actor::ENEMY_PEAHAT]),
     row(
         Setting::EnemyPoe,
-        "Poe",
         Air,
         &[actor::ENEMY_POE, actor::ENEMY_POE_HYRULE],
     ),
-    row(Setting::EnemyBiri, "Biri", Air, &[actor::ENEMY_BIRI]),
-    row(Setting::EnemyBari, "Bari", Air, &[actor::ENEMY_BARI]),
-    row(
-        Setting::EnemySkulltula,
-        "Skulltula",
-        Wall,
-        &[actor::ENEMY_SKULLTULA],
-    ),
+    row(Setting::EnemyBiri, Air, &[actor::ENEMY_BIRI]),
+    row(Setting::EnemyBari, Air, &[actor::ENEMY_BARI]),
+    row(Setting::EnemySkulltula, Wall, &[actor::ENEMY_SKULLTULA]),
     row(
         Setting::EnemySkullwalltula,
-        "Skullwalltula",
         Wall,
         &[actor::ENEMY_SKULLWALLTULA],
     ),
-    row(
-        Setting::EnemyOctorok,
-        "Octorok",
-        Water,
-        &[actor::ENEMY_OCTOROK],
-    ),
+    row(Setting::EnemyOctorok, Water, &[actor::ENEMY_OCTOROK]),
     row(
         Setting::EnemyStinger,
-        "Stinger",
         Water,
         &[actor::ENEMY_STINGER_UNDER_WATER],
     ),
-    row(
-        Setting::EnemyShellBlade,
-        "Shell Blade",
-        Water,
-        &[actor::ENEMY_SHELL_BLADE],
-    ),
+    row(Setting::EnemyShellBlade, Water, &[actor::ENEMY_SHELL_BLADE]),
 ];
 
 /// The family whose toggle is `id`.
@@ -531,6 +444,7 @@ mod tests {
     use crate::known::field;
     use crate::rules::kinds::Sets;
     use crate::rules::{Book, Ctx, Expr, Need, flag_hash};
+    use crate::settings::ENEMY_KINDS;
 
     fn every_family() -> Vec<Setting> {
         FAMILIES.iter().map(|f| f.id).collect()
@@ -543,6 +457,11 @@ mod tests {
             kinds: every_family(),
             seed,
         }
+    }
+
+    #[test]
+    fn every_enemy_kind_setting_has_its_family() {
+        assert_eq!(every_family(), ENEMY_KINDS.map(|(id, _)| id));
     }
 
     fn class(kind: &str) -> u8 {

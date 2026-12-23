@@ -478,6 +478,7 @@ pub(crate) fn frogs_with_gifts(settings: &mut Settings) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::{place, schema};
 
     #[test]
     fn business_scrubs_on_or_off_becomes_all_or_off() {
@@ -560,8 +561,11 @@ mod tests {
             Setting::BothAgesSilverGauntlets,
             Setting::BothAgesGoldenGauntlets,
         ];
-        let mut toggles = crate::ageless::toggles::TOGGLES.map(|t| t.id).to_vec();
-        toggles.retain(|id| !since.contains(id));
+        let mut toggles: Vec<_> = (schema().into_iter())
+            .filter(|d| d.section == place::BOTH_AGES.section)
+            .map(|d| d.id)
+            .filter(|id| !since.contains(id))
+            .collect();
         toggles.sort_unstable();
         assert_eq!(every, toggles);
         for (old, new) in SPLIT {
