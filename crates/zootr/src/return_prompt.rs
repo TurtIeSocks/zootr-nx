@@ -128,9 +128,9 @@ fn ask(flow: &mut Flowchart, models: &Models, go: u16) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entrances::fixture::rolled;
     use crate::game::dev_dump;
     use crate::known::Name;
-    use crate::return_start::tests::rolled;
 
     /// The map change flow with the warp's entry.
     fn branched(romfs: &Romfs) -> Flowchart {

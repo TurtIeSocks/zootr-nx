@@ -104,7 +104,7 @@ const card = (disk: boolean): DevCard => ({
       word: "stun-scrub",
       code: "scrubs::of",
       needs: "fake-need",
-      at: { path: "crates/zootr/src/logic/added.rs", line: 128 },
+      at: { path: "crates/zootr-logic/src/logic/added.rs", line: 128 },
     },
   ],
   added_error: null,
@@ -167,12 +167,12 @@ test("the card reads its logic top down, each line where it's written", async ()
   const open = vi.spyOn(commands, "devOpen").mockImplementation(() => ok(null));
   fireEvent.click(
     screen.getByRole("button", {
-      name: "Open crates/zootr/src/logic/added.rs:128",
+      name: "Open crates/zootr-logic/src/logic/added.rs:128",
     }),
   );
   await waitFor(() =>
     expect(open).toHaveBeenCalledWith(
-      "crates/zootr/src/logic/added.rs",
+      "crates/zootr-logic/src/logic/added.rs",
       128,
       true,
     ),

@@ -99,7 +99,7 @@ test-emu: ## Every Rust test with the hook's unicorn tests, as CI's Linux job do
 	$(TEST) $(EMU) $(CI_CONFIG)
 
 test-logic: ## The logic tests alone: a change to logic data or rules (about 3 s)
-	cargo test -p zootr --lib -- $(LOGIC_TESTS)
+	cargo test -p zootr-logic --lib -- $(LOGIC_TESTS)
 
 test-live: ## The live crate's tests: around, derive, nav, play, sweep and the rest
 	cargo test -p zootr-derive -p zootr-live --lib
@@ -150,7 +150,7 @@ bindings: ## Rewrite app/src/bindings.ts from the Tauri commands
 	cargo test -q -p zootr-app --lib -- bindings_are_current || cargo test -q -p zootr-app --lib -- bindings_are_current
 
 schema: ## Rewrite the logic files' JSON Schemas (crates/zootr-logic/schema)
-	ZOOTR_LOGIC_SCHEMA=update cargo test -p zootr --lib -- rules::schema
+	ZOOTR_LOGIC_SCHEMA=update cargo test -p zootr-logic --lib -- rules::schema
 
 api-lock: ## Rewrite the game API's lock (crates/oot-api/oot-api.lock)
 	$(RUN) api lock

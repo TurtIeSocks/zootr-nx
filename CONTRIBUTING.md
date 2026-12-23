@@ -79,6 +79,7 @@ and signs it, and `make live` runs `zootr live`.
 | `crates/zootr` | The randomizer library and the `zootr` CLI |
 | `crates/zootr-game` | What the vanilla game has, read from its dump: names, flags, flows, actors, saves |
 | `crates/zootr-ids` | Our own words and plain types: settings, items, places, events |
+| `crates/zootr-logic` | The logic: its data and rules, the world built from them, and the engine that plays it |
 | `crates/zootr-hook` | Code that runs inside the game, for progressive items |
 | `crates/ounce-formats` | Readers and writers for the game engine's file formats |
 | `crates/ounce-romfs` | Opens the game's extracted files and builds a mod over them |

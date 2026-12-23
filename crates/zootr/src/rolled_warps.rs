@@ -136,7 +136,7 @@ mod tests {
     use crate::rng::Rng;
 
     fn rolled(romfs: &Romfs) -> Warps {
-        let pool = crate::entrances::warps::tests::pool(romfs);
+        let pool = crate::entrances::fixture::pool(romfs);
         Warps::roll(&pool, &mut Rng::new(7), (true, true), None)
     }
 
