@@ -234,7 +234,6 @@ pub const MINI_GAME_FISHING_KEEP_FISH_SIZE: &Name = &n!(0x08c78e5b50fbf1e0);
 pub const MINI_GAME_FROG_TENORS_EPONA_SONG: &Name = &n!(0x91122b885ca9cb99);
 pub const MINI_GAME_FROG_TENORS_INSECT_REPELLENT: &Name = &n!(0x44e6b154aeec64b0);
 pub const MINI_GAME_FROG_TENORS_SARIA_SONG: &Name = &n!(0x7f93a145b1d2953a);
-pub const MINI_GAME_FROG_TENORS_SONG_CLEAR: &Name = &n!(0xd01c3ddd1d968d61);
 pub const MINI_GAME_FROG_TENORS_STORM_SONG: &Name = &n!(0x67a322a1fed46c8f);
 pub const MINI_GAME_FROG_TENORS_SUN_SONG: &Name = &n!(0xc7b66a11e8e20b30);
 pub const MINI_GAME_FROG_TENORS_TIME_SONG: &Name = &n!(0x57aacabee8aefe7d);
