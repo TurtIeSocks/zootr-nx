@@ -16,6 +16,7 @@
 
 use std::fmt;
 use std::path::Path;
+use std::thread::sleep;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -24,40 +25,23 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::Dev;
+use super::camera::{turn_to, view};
 use super::evidence::{self, Watch, Which};
 use crate::gear;
 use crate::live::{Memory, actors};
-use crate::nav::drive::{Drive, TAP_MS};
+use crate::nav::drive::Drive;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
 use crate::target::Target;
-use zootr_derive::nav::flat_dir;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ActorName, ItemName, actor, item};
 use zootr_game::saved::RETICLE;
 
-/// The camera's turn per millisecond of a full stick, in degrees, as first
-/// guessed: each axis learns its own from the turns it makes.
-const RATE: f32 = 0.06;
-/// How near the target's bearing the camera's look must come, in degrees:
-/// over half the 2 degrees a frame's push turns it, or it swings past.
-const NEAR: f32 = 1.2;
-/// How many stick turns the camera gets. It orbits Link as it turns, so
-/// the target's bearing moves too, and a turn or two more go to that.
-const TURNS: usize = 16;
-/// The shortest and longest stick turn, in ms.
-const SHORTEST: u64 = 34;
-const LONGEST: u64 = 1500;
 /// How long ZR is held to enter aim, and X to fire, in s.
 const ENTER: f32 = 0.8;
 const FIRE: f32 = 0.2;
 /// How near the target a placed thing that moved counts, in m.
 const NEARBY: f32 = 8.0;
-/// The least turn, in degrees, that teaches an axis its rate.
-const LEARN: f32 = 1.0;
-/// How far off the camera a look along Link's bearing aims, in m: far
-/// enough that the camera's offset from him turns it by nothing.
-const FAR: f32 = 1000.0;
 /// How long a hook's tip is looked for once ZR lets it go, in s: it flies
 /// out and back within about a second.
 const TIP: f32 = 0.5;
@@ -166,102 +150,6 @@ impl Weapon {
             Weapon::Bow | Weapon::Slingshot => 1.5,
         }
     }
-}
-
-/// Where the camera is and where it looks, from its pose
-/// ([`actors::pose`]): the look is minus the rotation's third column.
-/// Pitch and yaw in radians, pitch up from level, yaw as Link's (he faces
-/// `(sin, 0, cos)` of it).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct View {
-    pub at: [f32; 3],
-    pub pitch: f32,
-    pub yaw: f32,
-}
-
-impl View {
-    pub fn of(pose: [f32; 12]) -> Self {
-        let look = [-pose[5], -pose[8], -pose[11]];
-        Self {
-            at: [pose[0], pose[1], pose[2]],
-            pitch: look[1].clamp(-1.0, 1.0).asin(),
-            yaw: look[0].atan2(look[2]),
-        }
-    }
-
-    /// The pitch and yaw a look from here at `target` has.
-    pub fn toward(&self, target: [f32; 3]) -> (f32, f32) {
-        let [dx, dy, dz] = [0, 1, 2].map(|k| target[k] - self.at[k]);
-        (dy.atan2(dx.hypot(dz)), dx.atan2(dz))
-    }
-
-    /// How far the look is off `target`, pitch and yaw, in degrees: what
-    /// to turn by. Yaw wraps to the short way round.
-    pub fn off(&self, target: [f32; 3]) -> (f32, f32) {
-        let (pitch, yaw) = self.toward(target);
-        (
-            (pitch - self.pitch).to_degrees(),
-            wrap(yaw - self.yaw).to_degrees(),
-        )
-    }
-}
-
-/// An angle in radians, the short way round: -PI to PI.
-fn wrap(a: f32) -> f32 {
-    use std::f32::consts::{PI, TAU};
-    (a + PI).rem_euclid(TAU) - PI
-}
-
-/// One axis of the right stick: its two directions and what a millisecond
-/// turns the camera, in degrees, toward the first. Learned as it turns.
-struct Axis {
-    more: &'static str,
-    less: &'static str,
-    rate: f32,
-}
-
-impl Axis {
-    /// The stick and how long to push it to turn `by` degrees, or `None`
-    /// when it's near enough.
-    fn turn(&self, by: f32) -> Option<(&'static str, u64)> {
-        if by.abs() <= NEAR {
-            return None;
-        }
-        let ms = (by / self.rate).abs().round() as u64;
-        let side = if (by > 0.0) == (self.rate > 0.0) {
-            self.more
-        } else {
-            self.less
-        };
-        Some((side, ms.clamp(SHORTEST, LONGEST)))
-    }
-
-    /// Learn from a push of `ms` toward `side` that turned the camera
-    /// `turned` degrees.
-    fn learn(&mut self, side: &str, ms: u64, turned: f32) {
-        if turned.abs() < LEARN {
-            return;
-        }
-        let toward = if side == self.more { 1.0 } else { -1.0 };
-        self.rate = toward * turned / ms as f32;
-    }
-}
-
-/// The right stick's axes: up raises the look (other machine, 2026-12-01).
-/// Which way right turns the yaw is learned at the first turn.
-fn axes() -> [Axis; 2] {
-    [
-        Axis {
-            more: "RUp",
-            less: "RDown",
-            rate: RATE,
-        },
-        Axis {
-            more: "RLeft",
-            less: "RRight",
-            rate: RATE,
-        },
-    ]
 }
 
 /// [`RETICLE`]'s value out of aim.
@@ -384,87 +272,6 @@ fn flew(tip: &ActorName, scene: &[actors::Actor]) -> bool {
     scene.iter().any(|a| a.name == tip.get())
 }
 
-/// The camera actor's look now.
-fn view<M: Memory>(dev: &Dev<M>, camera: u64) -> Result<View> {
-    Ok(View::of(actors::pose(dev.game(), camera)?))
-}
-
-/// The next push that brings the look nearer a target `off` it (pitch and
-/// yaw, in degrees): the axis, the stick and how long. The two take turns,
-/// the one not pushed `last` first, as one may never get there: the pitch
-/// stuck at its limit a few degrees short took every push, and the yaw
-/// was left up to 171 degrees off (2026-12-22).
-fn next_push(
-    axes: &[Axis; 2],
-    off: (f32, f32),
-    last: Option<usize>,
-) -> Option<(usize, (&'static str, u64))> {
-    let order = match last {
-        Some(0) => [1, 0],
-        _ => [0, 1],
-    };
-    let off = [off.0, off.1];
-    (order.into_iter()).find_map(|i| Some((i, axes[i].turn(off[i])?)))
-}
-
-/// Turn the camera until its look passes within [`NEAR`] of `target`, or
-/// [`TURNS`] pushes are spent, each push with `held` held too (ZR, to
-/// stay in aim: pushes back to back leave no frame between them, so a
-/// hook doesn't fire). The look it ended on and the pushes made.
-fn turn_to<M: Memory, I: Input>(
-    dev: &Dev<M>,
-    input: &mut I,
-    (camera, held): (u64, Option<&str>),
-    target: [f32; 3],
-) -> Result<(View, usize)> {
-    let mut axes = axes();
-    let mut look = view(dev, camera)?;
-    let mut last = None;
-    for turn in 0..TURNS {
-        let Some((i, (side, ms))) = next_push(&axes, look.off(target), last) else {
-            return Ok((look, turn));
-        };
-        last = Some(i);
-        match held {
-            Some(held) => input.hold(&format!("{held}+{side}"), ms)?,
-            None => input.hold(side, ms)?,
-        }
-        let now = view(dev, camera)?;
-        let turned = match i {
-            0 => (now.pitch - look.pitch).to_degrees(),
-            _ => wrap(now.yaw - look.yaw).to_degrees(),
-        };
-        axes[i].learn(side, ms, turned);
-        look = now;
-    }
-    Ok((look, TURNS))
-}
-
-/// A point [`FAR`] from the camera at `eye` along Link's bearing from
-/// `link` to `at`, at the look's `pitch`: a look at it runs the way he
-/// should face, its pitch kept.
-fn along(eye: [f32; 3], pitch: f32, link: [f32; 3], at: [f32; 3]) -> [f32; 3] {
-    let [ux, uz] = flat_dir(link, at);
-    [
-        eye[0] + ux * FAR,
-        eye[1] + FAR * pitch.tan(),
-        eye[2] + uz * FAR,
-    ]
-}
-
-/// Turn Link to face `at` finer than the stick's eighths can: the right
-/// stick turns the camera to look along his bearing to `at`, then a tap
-/// ahead turns him the way it looks, as the stick goes by the camera.
-pub fn face_fine<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, at: [f32; 3]) -> Result<()> {
-    let camera = evidence::named(dev, actor::PLAYER_CAMERA)?
-        .context("no camera actor in the game")?
-        .at;
-    let look = view(dev, camera)?;
-    let ahead = along(look.at, look.pitch, dev.link()?, at);
-    turn_to(dev, input, (camera, None), ahead)?;
-    input.stick("up", TAP_MS)
-}
-
 /// Put `want` on ZR through the menu, a second time if the first missed:
 /// the Longshot given over the Hookshot left the Items page's cursor on
 /// the Deku Nuts, and the next give moved it to the Longshot (other
@@ -538,7 +345,7 @@ pub fn aim<M: Memory, I: Input>(
     input.press("ZL")?;
     // Near first, out of aim, where a gap between pushes costs nothing.
     if !item.cast() {
-        turn_to(dev, input, (camera, None), at)?;
+        turn_to(&|| view(dev, camera), input, None, at, &sleep)?;
     }
     let at = live()?;
     // The evidence's first looks before aiming: in aim, a hook fires the
@@ -560,7 +367,7 @@ pub fn aim<M: Memory, I: Input>(
         true => (view(dev, camera)?, 0),
         false => {
             input.hold("ZR", (ENTER * 1000.0) as u64)?;
-            turn_to(dev, input, (camera, Some("ZR")), at)?
+            turn_to(&|| view(dev, camera), input, Some("ZR"), at, &sleep)?
         }
     };
     let off = look.off(at);
@@ -636,95 +443,6 @@ mod tests {
     #[test]
     fn a_weapon_reads_as_the_command_line_writes_it() {
         zootr_game::world::same_words::<Weapon>();
-    }
-
-    /// A camera at `at` looking along `look` (a unit vector), with an
-    /// upright frame round it.
-    fn pose(at: [f32; 3], look: [f32; 3]) -> [f32; 12] {
-        // Only the third column is read: minus the look.
-        let mut p = [0.0; 12];
-        p[..3].copy_from_slice(&at);
-        p[5] = -look[0];
-        p[8] = -look[1];
-        p[11] = -look[2];
-        p
-    }
-
-    #[test]
-    fn the_look_is_minus_the_third_column() {
-        // As read live: the camera above Link looking 70 degrees down, +Z.
-        let raw = [
-            -1.376, 104.923, -1.924, -1.0, 0.006, -0.002, 0.0, 0.342, 0.940, 0.006, 0.940, -0.342,
-        ];
-        let v = View::of(raw);
-        assert!((v.pitch.to_degrees() + 70.0).abs() < 0.5, "{v:?}");
-        assert!(v.yaw.to_degrees().abs() < 1.0, "{v:?}");
-    }
-
-    #[test]
-    fn a_target_up_and_ahead_wants_the_look_raised() {
-        let level = View::of(pose([0.0, 100.0, 0.0], [0.0, 0.0, 1.0]));
-        let (up, side) = level.off([0.0, 110.0, 10.0]);
-        assert!((up - 45.0).abs() < 0.01);
-        assert!(side.abs() < 0.01);
-        // To +X is a positive yaw, as Link's.
-        let (_, side) = level.off([10.0, 100.0, 0.0]);
-        assert!((side - 90.0).abs() < 0.01);
-        // The short way round across the back.
-        let back = View::of(pose([0.0; 3], [0.1f32.sin(), 0.0, -(0.1f32.cos())]));
-        let (_, side) = back.off([-(0.1f32.sin()), 0.0, -(0.1f32.cos())]);
-        assert!(side.abs() < 12.0, "{side}");
-    }
-
-    #[test]
-    fn a_look_along_links_bearing_keeps_its_pitch() {
-        // The camera behind and above Link, looking 20 degrees down.
-        let (link, at) = ([0.0, 0.0, 0.0], [3.0, 1.0, 4.0]);
-        let pitch = -20f32.to_radians();
-        let eye = [0.5, 2.0, -3.0];
-        let look = View {
-            at: eye,
-            pitch,
-            yaw: 3f32.atan2(4.0),
-        };
-        let (up, side) = look.off(along(eye, pitch, link, at));
-        assert!(up.abs() < 0.01 && side.abs() < 0.01, "{up} {side}");
-    }
-
-    #[test]
-    fn an_axis_pushes_toward_the_turn_for_as_long_as_its_rate_says() {
-        let [pitch, _] = axes();
-        assert_eq!(pitch.turn(1.0), None);
-        assert_eq!(pitch.turn(30.0), Some(("RUp", 500)));
-        assert_eq!(pitch.turn(-30.0), Some(("RDown", 500)));
-        assert_eq!(pitch.turn(1.5), Some(("RUp", SHORTEST)));
-        assert_eq!(pitch.turn(200.0), Some(("RUp", LONGEST)));
-    }
-
-    #[test]
-    fn a_stuck_pitch_leaves_the_yaw_its_turns() {
-        let axes = axes();
-        let behind = (4.7, -171.9);
-        let first = next_push(&axes, behind, None).unwrap();
-        assert_eq!(first.0, 0);
-        let second = next_push(&axes, behind, Some(0)).unwrap();
-        assert_eq!(second.0, 1, "the pitch had its turn");
-        assert_eq!(next_push(&axes, behind, Some(1)).unwrap().0, 0);
-        // One near enough takes no turn from the other.
-        assert_eq!(next_push(&axes, (4.7, 0.5), Some(0)).unwrap().0, 0);
-        assert_eq!(next_push(&axes, (0.5, 9.0), Some(1)).unwrap().0, 1);
-        assert_eq!(next_push(&axes, (0.5, 0.5), None), None);
-    }
-
-    #[test]
-    fn an_axis_learns_which_way_and_how_fast_it_turns() {
-        let [_, mut yaw] = axes();
-        // RLeft turned the yaw down 12 degrees in 200 ms: left is less.
-        yaw.learn("RLeft", 200, -12.0);
-        assert_eq!(yaw.turn(30.0), Some(("RRight", 500)));
-        // Too small a turn to learn from.
-        yaw.learn("RRight", 34, 0.2);
-        assert_eq!(yaw.turn(-6.0), Some(("RLeft", 100)));
     }
 
     #[test]

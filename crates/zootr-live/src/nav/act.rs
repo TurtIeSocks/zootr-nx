@@ -13,7 +13,7 @@ use ounce_romfs::Romfs;
 use super::drive::{Drive, SLIDE, Sense, TAP_MS};
 use super::here;
 use super::went::{Done, Reason, Went};
-use crate::dev::{Dev, aim};
+use crate::dev::{Dev, camera};
 use crate::gear;
 use crate::live::Memory;
 use crate::play::Input;
@@ -361,20 +361,12 @@ pub(crate) fn used_in<M: Memory, I: Input>(
     Drive::new(dev, input).touch(&level.graph(), placement, shot)
 }
 
-/// Turn Link toward `at`, then ZL, so the camera sits behind him (or
-/// locks on, where `at` is a target) and a shot or a throw goes its way.
-/// Whether he faces it.
-fn aim<S: Sense, I: Input>(drive: &mut Drive<S, I>, at: [f32; 3]) -> Result<bool> {
-    let faced = drive.face(at)?;
-    drive.input.press("ZL")?;
-    Ok(faced)
-}
-
 /// How far off `target` `face` may leave Link, in degrees: finer than the
 /// stick's eighths, which turn him by 45.
 const FINE: f32 = 4.0;
-/// How many fine turns `face` makes past the stick's.
-const FINE_TURNS: usize = 2;
+/// How many turns `face` makes: near a target, the taps' few steps move its
+/// bearing.
+const FINE_TURNS: usize = 3;
 
 /// Whether Link `astray` degrees off a target faces it.
 fn faces(astray: f32) -> bool {
@@ -389,7 +381,7 @@ pub struct Faced {
     pub facing: bool,
     /// Flat distance to it, in m.
     pub off: f32,
-    /// Link swam at the surface: a stroke found which way he faced first.
+    /// Link swam at the surface.
     pub swimming: bool,
     /// How far the taps turned him, in degrees.
     pub turned: f32,
@@ -409,12 +401,10 @@ impl fmt::Display for Faced {
     }
 }
 
-/// [`aim()`] at `target`, then out of the water, up to [`FINE_TURNS`]
-/// turns by the camera ([`aim::face_fine`]) until he faces it within
-/// [`FINE`] degrees: whether he does, and how far off it is, flat.
-/// Swimming at the surface (not sunk in the Iron Boots, where the game's
-/// heading held), a stroke finds which way he faces first
-/// ([`Drive::afloat`]).
+/// Up to [`FINE_TURNS`] turns by the camera ([`camera::face`]) until Link faces
+/// `target` within [`FINE`] degrees: whether he does, and how far off it is,
+/// flat. Afloat it's the same: the game's heading was his actor's in
+/// all 24 turns of a run there (Mac, 2026-12-23).
 pub fn faced<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
@@ -425,23 +415,21 @@ pub fn faced<M: Memory, I: Input>(
     let picked = target.picked(dev, romfs)?;
     let at = picked.now(dev, picked.spot(dev, romfs, game)?)?;
     let level = here::level(dev, romfs, game)?;
-    let mut drive = Drive::new(dev, input);
-    let swimming = !gear::iron(dev)? && drive.afloat(&level.graph())?;
-    let before = drive.yaw()?;
-    aim(&mut drive, at)?;
-    let astray = |drive: &Drive<Dev<M>, I>| -> Result<f32> {
-        Ok(clockwise(drive.yaw()?, dev.link()?, at).abs().to_degrees())
-    };
+    let swimming = !gear::iron(dev)? && level.graph().in_water(dev.link()?);
+    let before = dev.yaw()?;
+    let astray =
+        || -> Result<f32> { Ok(clockwise(dev.yaw()?, dev.link()?, at).abs().to_degrees()) };
+    // Once even when he faces it already, so the camera ends behind him and
+    // the stick is his. Never by ZL: it turned him to an enemy in reach, up
+    // to 170 degrees off (Hyrule Field, 2026-12-23).
     for _ in 0..FINE_TURNS {
-        if swimming || faces(astray(&drive)?) {
+        camera::face(dev, input, at)?;
+        if faces(astray()?) {
             break;
         }
-        aim::face_fine(dev, &mut *drive.input, at)?;
-        // The camera behind him again, so the stick is his.
-        drive.input.press("ZL")?;
     }
-    let (after, link) = (drive.yaw()?, dev.link()?);
-    let astray = astray(&drive)?;
+    let (after, link) = (dev.yaw()?, dev.link()?);
+    let astray = astray()?;
     Ok(Faced {
         target: target.to_string(),
         facing: faces(astray),
@@ -482,18 +470,6 @@ mod tests {
         }
         let tree = refusal("Obj_FakeTree");
         assert!(tree.ends_with("`use` knows how to use"), "{tree}");
-    }
-
-    #[test]
-    fn aiming_turns_link_to_the_thing_then_presses_zl() {
-        let (eyes, mut hands) = sim::start([2.0, 0.0, 2.0], 0.0);
-        let mut drive = sim::drive(&eyes, &mut hands);
-        // Off to his side, a quarter turn from where he faces.
-        assert!(aim(&mut drive, [10.0, 0.0, 2.0]).unwrap());
-        assert_eq!(
-            eyes.0.borrow().presses.last().map(String::as_str),
-            Some("ZL")
-        );
     }
 
     /// `face` said facing with Link 17 degrees off: the stick's eighths
