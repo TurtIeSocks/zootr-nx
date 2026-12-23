@@ -250,7 +250,7 @@ fn key_rings(new_game: &NewGame, names: &SeedNames) -> Vec<String> {
         .key_modes()
         .rings()
         .into_iter()
-        .map(|dungeon| names.area(dungeon.get()))
+        .map(|dungeon| names.area(dungeon.name()))
         .collect()
 }
 

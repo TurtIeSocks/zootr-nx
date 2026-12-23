@@ -11,6 +11,7 @@ use oot_api::Check;
 use serde::Serialize;
 
 use super::loads;
+use crate::dungeon::Dungeon;
 use crate::known::{Name, actor, item};
 use crate::{ice_traps, key_tints};
 
@@ -176,9 +177,8 @@ const fn kind(
 /// The effects of most kinds: the get lands as the item.
 const OWNED: &[Effect] = &[Effect::Owned];
 
-/// The dungeon whose keys stand for every dungeon's: the first with a boss
-/// key.
-const KEYS_OF: usize = 3;
+/// The dungeon whose keys stand for every dungeon's: one with a boss key.
+const KEYS_OF: Dungeon = Dungeon::FireTemple;
 
 /// Every item kind, as the spec lists them, and the slingshot, whose
 /// first get brings its seed bag (#548).

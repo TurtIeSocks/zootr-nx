@@ -671,7 +671,7 @@ fn key_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> bool {
     new_game.on.has(Setting::KeyColors)
         || new_game.key_modes().copies()
         || new_game.fortress_keys.copies()
-        || items.any(|i| key_tints::key_dungeon(i).is_some())
+        || items.any(|i| key_tints::key_place(i).is_some())
 }
 
 /// Which boss key copies the seed makes: every one with [`key_copies`],

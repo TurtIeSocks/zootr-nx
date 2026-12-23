@@ -246,17 +246,15 @@ pub(super) struct Built {
     pub gates: Vec<(usize, Need, Era)>,
 }
 
-/// The graph of the dungeon `scope` holds in `world`, whose small keys
-/// are dungeon `n` of [`crate::keys::DUNGEONS`].
+/// The graph of `dungeon`, which `scope` holds in `world`.
 pub(super) fn graph(
     world: &World,
     book: &Book,
     ctx: &Ctx,
     scope: &Scope,
-    n: usize,
+    dungeon: Dungeon,
 ) -> Result<Built> {
-    let d = crate::keys::dungeon(n);
-    let node = d.name.get();
+    let node = dungeon.name().get();
     let places: Vec<usize> = (0..world.places.len()).filter(|&i| scope.kept[i]).collect();
     let at: HashMap<usize, usize> = places.iter().enumerate().map(|(n, &p)| (p, n)).collect();
     let mut b = Build {
@@ -289,7 +287,7 @@ pub(super) fn graph(
             });
         }
     }
-    let boss = d.boss_room.map(|r| r.get());
+    let boss = dungeon.boss().map(|r| r.get());
     let boss_rule = |to: &str| {
         let rules: Vec<_> = (book.exits.iter())
             .filter(|r| r.from == node && r.to == to)
@@ -387,17 +385,17 @@ fn joined(off: Rule, on: Rule) -> Rule {
     }
 }
 
-/// Each node's rule in the dungeon `scope` holds, whose small keys are
-/// dungeon `n` of [`crate::keys::DUNGEONS`], with the settings `ctx` has.
+/// Each node's rule in `dungeon`, which `scope` holds, with the settings
+/// `ctx` has.
 fn rules(
     bare: &super::nothing::Bare,
     book: &Book,
     ctx: &Ctx,
     scope: &Scope,
-    n: usize,
+    dungeon: Dungeon,
 ) -> Result<Vec<Rule>> {
     let world = &bare.world;
-    let node = crate::keys::dungeon(n).name.get();
+    let node = dungeon.name().get();
     // In a why, a place with no word goes by its name.
     let named = |p: usize| {
         let name = &world.places[p].0;
@@ -408,8 +406,8 @@ fn rules(
         places,
         words,
         ..
-    } = graph(world, book, ctx, scope, n)?;
-    let keys = crate::keys::copies_of(n);
+    } = graph(world, book, ctx, scope, dungeon)?;
+    let keys = dungeon.keys();
     let word = vocab::Place::from_name(node).with_context(|| format!("{node}: no place word"))?;
     let keys_word = |k: u32| format!("keys:{word}:{k}");
     // Each lock by the first way through its door.
@@ -511,8 +509,8 @@ fn entries(rules: &[Rule]) -> Vec<KeyRule> {
 /// by its path under the logic folder.
 pub fn files(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<Vec<(String, String)>> {
     let mut out = Vec::new();
-    for (n, rules) in every(romfs, book, None)? {
-        let node = crate::keys::dungeon(n).name.get();
+    for (dungeon, rules) in every(romfs, book, None)? {
+        let node = dungeon.name().get();
         let place = (book.places.iter())
             .find(|p| p.rooms.as_deref() == Some(node))
             .with_context(|| format!("{node}: no place"))?;
@@ -536,7 +534,7 @@ pub(super) fn rule_at<'b>(
         let at = |e: Option<Era>| p.keys.iter().find(|r| r.part == part && r.era == e);
         at(Some(*era)).or_else(|| at(None))
     };
-    let own = crate::keys::boss_room_of(map).map_or(map, |n| crate::keys::dungeon(n).name.get());
+    let own = crate::keys::boss_room_of(map).map_or(map, |d| d.name().get());
     match book.places.iter().find(|p| p.rooms.as_deref() == Some(own)) {
         Some(p) if p.keys.is_empty() => None,
         Some(p) => Some(find(p, &label(rooms, own, name).ok()?)),
@@ -584,17 +582,17 @@ pub(super) fn door_need(
     place: &Place,
     ctx: &Ctx,
 ) -> Result<Option<Need>> {
-    let Some(n) = crate::keys::boss_room_of(room) else {
+    let Some(dungeon) = crate::keys::boss_room_of(room) else {
         return Ok(None);
     };
     let small = match small_keys(book, rooms, place, ctx)? {
         Some(small) => small,
-        None => crate::keys::smalls(n, crate::keys::copies_of(n), ctx),
+        None => crate::keys::smalls(dungeon, dungeon.keys(), ctx),
     };
     // Ganon's Castle's key may come from a goal: its word says which.
-    let key = match n == crate::keys::castle() {
+    let key = match dungeon == Dungeon::GanonsCastle {
         true => book.resolve(Setting::GanonsBossKey.word(), ctx)?,
-        false => crate::keys::boss_key(n),
+        false => crate::keys::boss_key(dungeon),
     };
     Ok(Some(crate::keys::boss_door(key, small)))
 }
@@ -605,21 +603,21 @@ pub fn every(
     romfs: &ounce_romfs::Romfs,
     book: &Book,
     only: Option<&str>,
-) -> Result<Vec<(usize, Vec<Rule>)>> {
+) -> Result<Vec<(Dungeon, Vec<Rule>)>> {
     let bare = super::nothing::Bare::build(romfs, book)?;
     let mut opened = super::nothing::settings();
     opened.extend([(OPEN, true.into())]);
     let open = Ctx::unrolled(&NewGame::from_settings(&opened, &[])?);
     let mut out = Vec::new();
-    for (n, d) in counted()? {
+    for d in counted() {
         if only.is_some_and(|o| o != d.word()) {
             continue;
         }
         let scope = Scope::of(&bare.world, book, &bare.ctx, d.word())?;
         let [off, on] =
-            [&bare.ctx, &open].map(|ctx| rules(&bare, book, ctx, &scope, n).with_context(|| d));
+            [&bare.ctx, &open].map(|ctx| rules(&bare, book, ctx, &scope, d).with_context(|| d));
         out.push((
-            n,
+            d,
             off?.into_iter()
                 .zip(on?)
                 .map(|(a, b)| joined(a, b))
@@ -629,20 +627,10 @@ pub fn every(
     Ok(out)
 }
 
-/// Each dungeon the calculator counts, by its number in
-/// [`crate::keys::DUNGEONS`]: all but the Water Temple, which keeps its
-/// hand table until its levels are derived.
-pub(super) fn counted() -> Result<Vec<(usize, Dungeon)>> {
-    let mut out = Vec::new();
-    for n in 1..=crate::keys::DUNGEONS.len() {
-        let node = crate::keys::dungeon(n).name.get();
-        if node == crate::known::flag::WATER_TEMPLE.get() {
-            continue;
-        }
-        let d = Dungeon::from_name(node).with_context(|| format!("no dungeon's map is {node}"))?;
-        out.push((n, d));
-    }
-    Ok(out)
+/// Each dungeon the calculator counts: all with keys but the Water Temple,
+/// which keeps its hand table until its levels are derived.
+pub(super) fn counted() -> impl Iterator<Item = Dungeon> {
+    (crate::keys::DUNGEONS.into_iter()).filter(|&d| d != Dungeon::WaterTemple)
 }
 
 #[cfg(test)]
@@ -724,8 +712,7 @@ mod tests {
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
-        let n = crate::keys::dungeon_in(crate::known::flag::GERUDO_TRAINING_GROUND.get()).unwrap();
-        let ring = crate::key_tints::ring(n);
+        let ring = crate::key_tints::ring(Dungeon::TrainingGround);
         let song = crate::known::item::MELODY_TIME_SONG.get();
         // The Maze Right Central, Side and Key Chests, then the Maze Path
         // First Chest.

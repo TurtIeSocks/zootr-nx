@@ -5,6 +5,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use super::rooms::BEAN;
 use super::{Book, Ctx, Expr, Need, item, parse};
+use crate::dungeon::Dungeon;
 use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, value_word};
 use crate::vocab::Beat;
 use crate::world::Era;
@@ -81,7 +82,7 @@ impl Book {
     fn ganon_key(&self, goal: Option<&str>, ctx: &Ctx) -> Result<Need> {
         match goal {
             Some(_) => self.gate(goal, ctx),
-            None => Ok(crate::keys::boss_key(crate::keys::castle())),
+            None => Ok(crate::keys::boss_key(Dungeon::GanonsCastle)),
         }
     }
 
@@ -148,8 +149,8 @@ impl Book {
                     Need::Flag(word.into())
                 }
                 Some(("keys", rest)) => {
-                    let (n, count) = crate::keys::word(rest)?;
-                    crate::keys::smalls(n, count, ctx).unwrap_or(Need::Always)
+                    let (dungeon, count) = crate::keys::word(rest)?;
+                    crate::keys::smalls(dungeon, count, ctx).unwrap_or(Need::Always)
                 }
                 Some(("flag", hash)) if hash.starts_with('#') => {
                     let hex = &hash[1..];
@@ -199,7 +200,6 @@ mod tests {
     use crate::known::item;
     use crate::progressive::Lines;
     use crate::settings::{At, Bombchus, Setting, SilverRupees, Words};
-    use crate::vocab::Place;
     use clap::ValueEnum;
 
     #[test]
@@ -305,8 +305,7 @@ mod tests {
         use crate::settings::DungeonKeys;
         needs_names!();
         let book = Book::load().unwrap();
-        let n = crate::keys::dungeon_in(Place::GerudoTrainingGround.name()).unwrap();
-        let ring = crate::key_tints::ring(n);
+        let ring = crate::key_tints::ring(Dungeon::TrainingGround);
         let word = "keys:gerudo-training-ground:2";
         let at = |keys| {
             let ctx = Ctx {
@@ -417,7 +416,7 @@ mod tests {
             };
             book.resolve(Setting::GanonsBossKey.word(), &ctx).unwrap()
         };
-        let copy = crate::key_tints::boss(crate::keys::castle());
+        let copy = crate::key_tints::boss(Dungeon::GanonsCastle);
         assert!(word(GanonsBossKey::Keys).met(&have(&[&copy]), Era::Adult));
         assert!(!word(GanonsBossKey::Keys).met(&medallions(0), Era::Adult));
         let six = word(GanonsBossKey::SixMedallions);
