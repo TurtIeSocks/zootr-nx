@@ -196,14 +196,20 @@ pub fn shuffle<'a>(
 
 #[cfg(test)]
 mod tests {
-    use crate::known::{Name, item};
-    use crate::settings::{At, MapsCompasses, Setting, Words};
+    use std::collections::HashMap;
+
+    use crate::checks::Filler;
+    use crate::known::{Name, actor, item};
+    use crate::packs::given;
+    use crate::settings::{
+        At, Brings, Frogs, MapsCompasses, Scrubs, Setting, Settings, Sizes, Words,
+    };
     use crate::vocab::Item;
     use crate::{bottles, progressive, settings, starting};
 
     use super::*;
     use crate::ammo;
-    use crate::narrowing::tests::chest;
+    use crate::checks::chest;
     use crate::narrowing::{MAPS_COMPASSES, allowed, asks_at};
 
     /// The game's own magic, so the pool holds only the checks' items.
@@ -741,5 +747,149 @@ mod tests {
             let cards = p.iter().filter(|p| p.item == item::TOKEN_GERUDO.get());
             assert_eq!(cards.count(), 1, "seed {seed}");
         }
+    }
+
+    /// Everything the pool's filler comes from, shuffled, and `more`.
+    fn everything(more: &[(Setting, serde_json::Value)]) -> NewGame {
+        let on = [
+            Setting::Chests,
+            Setting::Freestanding,
+            Setting::LooseItems,
+            Setting::Fairies,
+            Setting::Trees,
+            Setting::Signs,
+            Setting::Rocks,
+            Setting::Hives,
+            Setting::Fishsanity,
+            Setting::ButterflyFairies,
+            Setting::Shopsanity,
+            Setting::Merchants,
+            Setting::Cows,
+            Setting::NpcGifts,
+            Setting::Songs,
+            Setting::Bushes,
+            Setting::BossHearts,
+            Setting::Crates,
+            Setting::Beggar,
+            Setting::Grass,
+            Setting::Pots,
+            Setting::GoldSkulltulas,
+            Setting::RunningRace,
+            Setting::FishermansHat,
+        ];
+        let mut settings: Settings = on.map(|id| (id, true.into())).into();
+        settings.set(Setting::Frogs, Frogs::All);
+        settings.set(Setting::Scrubs, Scrubs::All);
+        settings.extend(more.iter().cloned());
+        NewGame::from_settings(&settings).unwrap()
+    }
+
+    fn count(items: &[&str], of: &[&Name]) -> usize {
+        let is = |i: &&&str| of.iter().any(|n| **n == ***i);
+        items.iter().filter(is).count()
+    }
+
+    /// How many checks each source fills with everything shuffled.
+    #[test]
+    fn every_source_fills_its_checks() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut fillers = HashMap::new();
+        let mut counts: BTreeMap<_, usize> = BTreeMap::new();
+        for c in crate::roster::dealt(&romfs, &everything(&[])).unwrap() {
+            // A check in two maps is one source's in both.
+            match fillers.insert(c.hash, c.filler) {
+                Some(other) => assert_eq!(other, c.filler, "{}", c.hash),
+                None => {
+                    if let Some(f) = c.filler {
+                        *counts.entry((f, c.item)).or_default() += 1;
+                    }
+                }
+            }
+        }
+        let want = [
+            (Filler::Fish, actor::T_BOX_RUPEE_BLUE, 38),
+            (Filler::Signs, actor::OBJ_RUPEE_GREEN, 114),
+            (Filler::Plants, actor::OBJ_RUPEE_GREEN, 210),
+            (Filler::Rocks, actor::OBJ_RUPEE_GREEN, 104),
+            (Filler::Drops, actor::OBJ_HEART, 575),
+            (Filler::Thanks, actor::OBJ_RUPEE_PURPLE, 7),
+            (Filler::Refills, actor::T_BOX_RUPEE_RED, 20),
+        ];
+        let want = want.map(|(f, item, n)| ((f, item.get().to_owned()), n));
+        assert_eq!(counts, want.into());
+    }
+
+    /// A real pool: each row's checks turn gold and nothing else moves, and
+    /// a full trade leaves no rupee it may take.
+    #[test]
+    fn a_pool_deals_what_the_rows_pick() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let gold = [actor::T_BOX_RUPEE_GOLD, actor::OBJ_RUPEE_GOLD];
+        let rich = [
+            gold[0],
+            gold[1],
+            actor::T_BOX_RUPEE_PURPLE,
+            actor::OBJ_RUPEE_PURPLE,
+        ];
+        let usual = everything(&[]);
+        let checks = crate::roster::dealt(&romfs, &usual).unwrap();
+        let none = Fixed::new();
+        let pool = |g: &NewGame| -> Vec<String> {
+            let items = deal(&checks, &none, g).unwrap().items;
+            items.into_iter().map(str::to_owned).collect()
+        };
+        let texts = |p: &[String], of: &[&Name]| {
+            count(&p.iter().map(String::as_str).collect::<Vec<_>>(), of)
+        };
+        let before = pool(&usual);
+        for (row, n) in [
+            (Setting::FillerSigns, 114),
+            (Setting::FillerPlants, 210),
+            (Setting::FillerBoulders, 104),
+            (Setting::FillerBreakables, 575),
+        ] {
+            let after = pool(&everything(&[(row, Brings::Gold.into())]));
+            assert_eq!(after.len(), before.len());
+            let moved = before.iter().zip(&after).filter(|(a, b)| a != b).count();
+            assert_eq!(moved, n, "{row}");
+            assert_eq!(texts(&after, &gold), texts(&before, &gold) + n, "{row}");
+        }
+        let traded = pool(&everything(&[(Setting::RupeesForAmmo, 100.into())]));
+        let left = |p: &[String]| p.iter().filter(|i| i.contains("Rupee")).count();
+        assert_eq!(left(&traded), texts(&traded, &rich));
+        assert_eq!(texts(&traded, &rich), texts(&before, &rich));
+    }
+
+    /// A seed deals packs alone, a pinned loose bomb as one too, and a check
+    /// left out of the shuffle keeps what the game has there.
+    #[test]
+    fn a_pool_holds_packs_and_a_kept_check_its_own() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let new_game = |sizes: Sizes| {
+            let mut settings = crate::ledger::every_shuffle();
+            settings.set(Setting::PackSizes, sizes);
+            NewGame::from_settings(&settings).unwrap()
+        };
+        let normal = new_game(Sizes::Normal);
+        let dealt = crate::roster::dealt(&romfs, &normal).unwrap();
+        let loose = |item: &str| given(Sizes::Normal, item).is_some();
+        let own = dealt.iter().find(|c| loose(&c.item)).unwrap().hash;
+        let pin = Fixed::from([(own, actor::OBJ_BOMB.to_string())]);
+        let packed = deal(&dealt, &pin, &normal).unwrap();
+        assert_eq!(packed.placed[0].item, item::BOMB_BUNDLE_SMALL.get());
+        assert!(!packed.items.iter().any(|i| loose(i)));
+        let none = Fixed::new();
+        let vanilla = deal(&dealt, &none, &new_game(Sizes::Vanilla)).unwrap();
+        assert!(vanilla.items.iter().any(|i| loose(i)));
+        let left = [own].into();
+        let kept = crate::shuffle::deal_keeping(&dealt, &none, &normal, &left).unwrap();
+        let held = kept.placed.iter().find(|p| p.check.hash == own).unwrap();
+        assert_eq!(held.item, held.check.item);
     }
 }

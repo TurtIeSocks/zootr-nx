@@ -307,7 +307,7 @@ mod tests {
             area: area.into(),
             room,
             hash,
-            ..crate::narrowing::tests::chest(hash, "Fake_Item")
+            ..crate::checks::chest(hash, "Fake_Item")
         };
         let castle = map::INSIDE_GANON_CASTLE.get();
         assert!(core.behind(&check(castle, Some(4), 1)));

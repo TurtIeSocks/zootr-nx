@@ -27,37 +27,7 @@ mod tests {
     use ounce_formats::murmur3;
     use zootr_hook::hunt::{GOAL, PIECES, WON};
 
-    use super::*;
     use crate::gamedata::GameData;
-    use crate::goals::Goal;
-    use crate::settings::{Hunt, NewGame};
-    use crate::world::Era;
-
-    /// The game reads one term, the count above one fewer than needed, and
-    /// logic counts pieces at either age.
-    #[test]
-    fn the_win_reads_the_count() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let goal = Goal::parse(&Hunt::new(30, 20).unwrap().text()).unwrap();
-        let gd = GameData::load(&romfs).unwrap();
-        assert_eq!(goal.program(&gd).unwrap(), [Op::IntAbove(PIECES.1, 19)]);
-        let new_game = NewGame::from_settings(&Default::default()).unwrap();
-        let book = crate::rules::Book::load().unwrap();
-        let need = goal
-            .need(&book, &crate::rules::Ctx::unrolled(&new_game))
-            .unwrap();
-        let holding = |n: usize| {
-            let mut have = crate::rules::Have::default();
-            (0..n).for_each(|_| have.add(piece::NAME));
-            have
-        };
-        for era in [Era::Child, Era::Adult] {
-            assert!(!need.met(&holding(19), era));
-            assert!(need.met(&holding(20), era));
-        }
-    }
 
     #[test]
     fn the_hook_reads_the_goal_the_count_and_the_win_by_their_hashes() {

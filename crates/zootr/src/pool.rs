@@ -117,7 +117,14 @@ mod tests {
     use super::*;
     use crate::bombchu_bags;
     use crate::known::item;
-    use crate::settings::{Bombchus, Words};
+    use crate::known::ours::name;
+    use crate::settings::{At, Bombchus, Settings, Words};
+
+    /// A new game with each of `on` turned on.
+    fn game(on: &[Setting]) -> NewGame {
+        let settings: Settings = (on.iter()).map(|&id| (id, true.into())).collect();
+        NewGame::from_settings(&settings).unwrap()
+    }
 
     #[test]
     fn an_added_item_link_starts_with_leaves_both_lists() {
@@ -230,5 +237,52 @@ mod tests {
         let mut pool = [green];
         let err = swap_in(&mut pool, &["Item_FakePiece"; 4]).unwrap_err();
         assert!(err.to_string().contains("for 3 × Fake Piece:"), "{err}");
+    }
+
+    #[test]
+    fn the_keys_join_the_pool_only_with_the_doors_locked() {
+        needs_names!();
+        let keys = |g: &NewGame| {
+            let added = crate::pool::added(g);
+            added
+                .into_iter()
+                .filter(|i| crate::buildings::is_key(i))
+                .count()
+        };
+        let vanilla = NewGame::from_settings(&Settings::default()).unwrap();
+        assert_eq!(keys(&vanilla), 0);
+        assert_eq!(keys(&game(&[])), 0);
+        assert_eq!(
+            keys(&game(&[Setting::LockOverworldDoors])),
+            crate::buildings::COUNT
+        );
+        assert!(vanilla.on.has(At::Off(Setting::LockOverworldDoors)));
+    }
+
+    fn souls(new_game: &NewGame) -> Vec<&'static str> {
+        let added = crate::pool::added(new_game);
+        added
+            .into_iter()
+            .filter(|i| crate::souls::is_soul(i))
+            .collect()
+    }
+
+    #[test]
+    fn each_setting_pools_its_own_souls_and_neither_is_on_by_default() {
+        needs_names!();
+        assert_eq!(souls(&game(&[])), Vec::<&str>::new());
+        assert_eq!(souls(&game(&[Setting::ShuffleBossSouls])).len(), 8);
+        assert_eq!(
+            souls(&game(&[Setting::ShuffleGanonsSoul])),
+            [name::SOUL_GANON.get()]
+        );
+        assert_eq!(
+            souls(&game(&[
+                Setting::ShuffleBossSouls,
+                Setting::ShuffleGanonsSoul
+            ]))
+            .len(),
+            9
+        );
     }
 }

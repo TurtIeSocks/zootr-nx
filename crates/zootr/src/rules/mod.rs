@@ -20,6 +20,8 @@ pub(crate) mod friendly;
 pub(crate) mod halves;
 mod item;
 #[cfg(test)]
+mod ours;
+#[cfg(test)]
 pub(crate) use item::holding;
 pub(crate) use item::{item, names as names_held};
 pub mod kinds;

@@ -18,7 +18,7 @@ use crate::known::{Name, actor, field, item};
 use crate::notes;
 
 pub mod chain;
-mod fit;
+pub(crate) mod fit;
 
 pub use fit::fit;
 pub use fit::lean_pose;
@@ -657,9 +657,6 @@ fn lower(shape: &mut BymlMap, by: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::actors::row;
-    use crate::game::dev_dump;
-    use crate::known::{actor, field};
 
     #[test]
     fn a_shrunk_stand_in_scales_its_placement_evenly() {
@@ -672,40 +669,5 @@ mod tests {
             ["7.Scale.0=0.9", "7.Scale.1=0.9", "7.Scale.2=0.9"]
         );
         assert!(Placed::default().fields(7).is_empty());
-    }
-
-    #[test]
-    fn every_pool_item_can_stand_in() {
-        let Some(romfs) = dev_dump() else { return };
-        let tables = Tables::load(&romfs).unwrap();
-        let mut items: Vec<String> = crate::roster::all(&romfs)
-            .unwrap()
-            .into_iter()
-            .map(|c| c.item)
-            .collect();
-        items.extend([
-            actor::T_BOX_RUPEE_BLUE.to_string(),
-            actor::T_BOX_RUPEE_RED.to_string(),
-        ]);
-        items.sort();
-        items.dedup();
-        let mut unable = Vec::new();
-        for item in &items {
-            let ok = (|| -> Result<()> {
-                let pack = ActorPack::load(&romfs, item)?;
-                let param = pack
-                    .actor_param()?
-                    .with_context(|| format!("no {}", field::ACTOR_PARAM))?;
-                component(&param, MODEL).context("no model")?;
-                resolved(&pack, &path_of(&pack, POUCH)?)?;
-                row(&tables.actor, item)?;
-                row(&tables.pouch, item)?;
-                Ok(())
-            })();
-            if let Err(e) = ok {
-                unable.push(format!("{item}: {e:#}"));
-            }
-        }
-        assert!(unable.is_empty(), "{unable:#?}");
     }
 }

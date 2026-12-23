@@ -8,6 +8,7 @@ pub mod bombs;
 mod captions;
 mod counts;
 pub(crate) mod cursors;
+mod gaps;
 pub mod gate;
 mod goods;
 mod price;
@@ -19,7 +20,7 @@ mod steps;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::vec3::{dist, flat};
+use ounce_formats::vec3::dist;
 use ounce_formats::{Byml, BymlDoc, Fields, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Cursor;
@@ -39,6 +40,7 @@ use crate::standins::{Stand, StandIn};
 use crate::world::{Presence, presence_of};
 pub use captions::captions;
 pub use counts::Counts;
+pub use gaps::gaps;
 pub use price::{OFFERINGS, Offering, offering, offerings, wallet};
 pub use steps::Shelves;
 
@@ -468,49 +470,6 @@ pub fn write(
         }
     }
     Ok((fields, entries))
-}
-
-/// Above this, a slot sits a row up from another.
-const ROW: f32 = 0.2;
-/// Within this across, a slot stands over another.
-const COLUMN: f32 = 0.3;
-
-/// Each slot's room up to the shelf above, by its hash: from its seat
-/// ([`crate::standins::seat`]) to the seat of the slot over it in the same
-/// shop. A top row has no shelf above it measured, so it takes the gap
-/// of the row below it. A slot alone in its column has none.
-pub fn gaps(romfs: &Romfs, tables: &Tables, slots: &[Slot]) -> Result<HashMap<u64, f32>> {
-    let mut bottoms = HashMap::new();
-    for slot in slots {
-        let goods = ActorPack::load(romfs, &slot.goods)?;
-        let turn = slot.rotate.unwrap_or_default();
-        let seat = crate::standins::seat(tables, &goods, turn, heights::plank(slot.hash()))?;
-        bottoms.insert(slot.hash(), slot.pos[1] + seat);
-    }
-    let over = |slot: &Slot| {
-        (slots.iter())
-            .filter(|o| o.shop == slot.shop && o.pos[1] > slot.pos[1] + ROW)
-            .map(|o| (flat(o.pos, slot.pos), o))
-            .filter(|(across, _)| *across < COLUMN)
-            .min_by(|(a, x), (b, y)| a.total_cmp(b).then(x.pos[1].total_cmp(&y.pos[1])))
-            .map(|(_, o)| o)
-    };
-    let mut gaps = HashMap::new();
-    for slot in slots {
-        if let Some(o) = over(slot) {
-            gaps.insert(slot.hash(), bottoms[&o.hash()] - bottoms[&slot.hash()]);
-        }
-    }
-    for slot in slots {
-        if gaps.contains_key(&slot.hash()) {
-            continue;
-        }
-        let below = (slots.iter()).find(|b| over(b).is_some_and(|o| o.hash() == slot.hash()));
-        if let Some(gap) = below.and_then(|b| gaps.get(&b.hash()).copied()) {
-            gaps.insert(slot.hash(), gap);
-        }
-    }
-    Ok(gaps)
 }
 
 /// A check slot's entry in a keeper's goods list: its index, the vanilla
