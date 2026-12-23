@@ -26,8 +26,7 @@ use serde::{Deserialize, Serialize};
 use super::Dev;
 use super::evidence::{self, Watch, Which};
 use crate::gear;
-use crate::live::Memory;
-use crate::live::actors;
+use crate::live::{self, Memory, actors};
 use crate::nav::drive::{Drive, TAP_MS};
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
@@ -264,6 +263,28 @@ fn axes() -> [Axis; 2] {
     ]
 }
 
+/// The reticle on screen (an Enum no name table names).
+const RETICLE: u32 = 0x3e89_ea29;
+/// Its value out of aim.
+const NO_RETICLE: &str = "None";
+/// Its value for a hook in aim on nothing it can catch: open air, and bare
+/// stone 4 m off, alike (2026-12-23).
+const NOTHING: &str = "HookshotInvalid";
+
+/// The reticle now.
+fn reticle<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<String> {
+    live::read(dev.game(), gd, dev.global(), RETICLE)
+}
+
+/// Put a weapon still in aim away with B, which fires nothing. A hook goes
+/// back in aim after its shot, and a shot that never left stays in it.
+fn lower<M: Memory, I: Input>(dev: &Dev<M>, gd: &GameData, input: &mut I) -> Result<()> {
+    if reticle(dev, gd)? != NO_RETICLE {
+        input.press("B")?;
+    }
+    Ok(())
+}
+
 /// What an aim did.
 #[derive(Debug, Serialize)]
 pub struct Aimed {
@@ -275,6 +296,8 @@ pub struct Aimed {
     pub turns: usize,
     /// The look's pitch at the shot, in degrees.
     pub pitch: f32,
+    /// The game's reticle as it fired. Absent for a spell, cast with none.
+    pub reticle: Option<String>,
     /// The flags that changed, and every other value that did.
     pub flags: Vec<String>,
     pub changed: Vec<String>,
@@ -288,10 +311,10 @@ pub struct Aimed {
     pub moved: Vec<String>,
     pub event: bool,
     /// The ammo spent across the aim, from entering it to the end: the
-    /// shots fired, less what the shot picked up (a pot of seeds it broke)
-    /// and 0 while the resources switch keeps the ammo full. A hook's is 1
-    /// when its tip was seen in flight, else 0. Absent when it can't be
-    /// known: a weapon that spends none, or ammo with no count.
+    /// shots fired, less what the shot picked up (a pot of seeds it broke).
+    /// A hook's is 1 when its tip was seen in flight, else 0. Absent when it
+    /// can't be known: a weapon that spends none, ammo with no count, or the
+    /// resources switch keeping it full.
     pub fired: Option<i32>,
 }
 
@@ -305,6 +328,13 @@ impl Aimed {
     pub fn hit(&self) -> bool {
         let latched = self.pulled >= 1.0 || self.there == Some(false) || !self.moved.is_empty();
         latched || (!self.item.hook() && (self.event || !self.flags.is_empty()))
+    }
+
+    /// Why it came to nothing, where the game's reticle said so as it fired.
+    pub fn why(&self) -> Option<&'static str> {
+        let nothing = !self.hit() && self.reticle.as_deref() == Some(NOTHING);
+        nothing
+            .then_some("the reticle was on nothing a hook catches: out of its reach, or no target")
     }
 }
 
@@ -322,6 +352,9 @@ impl fmt::Display for Aimed {
             "look {:.1} deg up, {:.1} deg off in pitch and {:.1} in yaw after {} turns",
             self.pitch, self.off.0, self.off.1, self.turns
         )?;
+        if let Some(why) = self.why() {
+            write!(f, "\n{why}")?;
+        }
         if self.pulled.abs() >= 0.1 {
             write!(f, "\npulled {:.1} m nearer", self.pulled)?;
         }
@@ -352,10 +385,27 @@ fn flew(tip: &ActorName, scene: &[actors::Actor]) -> bool {
     scene.iter().any(|a| a.name == tip.get())
 }
 
-/// The ZR item's Enum value.
 /// The camera actor's look now.
 fn view<M: Memory>(dev: &Dev<M>, camera: u64) -> Result<View> {
     Ok(View::of(actors::pose(dev.game(), camera)?))
+}
+
+/// The next push that brings the look nearer a target `off` it (pitch and
+/// yaw, in degrees): the axis, the stick and how long. The two take turns,
+/// the one not pushed `last` first, as one may never get there: the pitch
+/// stuck at its limit a few degrees short took every push, and the yaw
+/// was left up to 171 degrees off (2026-12-22).
+fn next_push(
+    axes: &[Axis; 2],
+    off: (f32, f32),
+    last: Option<usize>,
+) -> Option<(usize, (&'static str, u64))> {
+    let order = match last {
+        Some(0) => [1, 0],
+        _ => [0, 1],
+    };
+    let off = [off.0, off.1];
+    (order.into_iter()).find_map(|i| Some((i, axes[i].turn(off[i])?)))
 }
 
 /// Turn the camera until its look passes within [`NEAR`] of `target`, or
@@ -370,15 +420,12 @@ fn turn_to<M: Memory, I: Input>(
 ) -> Result<(View, usize)> {
     let mut axes = axes();
     let mut look = view(dev, camera)?;
+    let mut last = None;
     for turn in 0..TURNS {
-        let off = look.off(target);
-        let push = [off.0, off.1]
-            .into_iter()
-            .enumerate()
-            .find_map(|(i, by)| Some((i, axes[i].turn(by)?)));
-        let Some((i, (side, ms))) = push else {
+        let Some((i, (side, ms))) = next_push(&axes, look.off(target), last) else {
             return Ok((look, turn));
         };
+        last = Some(i);
         match held {
             Some(held) => input.hold(&format!("{held}+{side}"), ms)?,
             None => input.hold(side, ms)?,
@@ -523,6 +570,10 @@ pub fn aim<M: Memory, I: Input>(
         }
     };
     let off = look.off(at);
+    let reticle = match item.cast() {
+        true => None,
+        false => Some(reticle(dev, gd)?),
+    };
     // A hook's tip is looked for between the tap and the flight.
     let (samples, flown) = match item.tip() {
         None => {
@@ -547,6 +598,8 @@ pub fn aim<M: Memory, I: Input>(
     let event = dev.busy()?;
     let fired = match flown {
         Some(seen) => Some(i32::from(seen)),
+        // The switch fills the count back up, so it says nothing.
+        None if dev.switches()?.resources => None,
         None => stocked.zip(ammo(dev)?).map(|(was, now)| was - now),
     };
     let changes = watch.changes()?;
@@ -564,12 +617,14 @@ pub fn aim<M: Memory, I: Input>(
     let seen = |w: &Which, all: &[actors::Actor]| all.iter().any(|a| w.is(a));
     let there = (which.filter(|w| seen(w, &scene))).map(|w| seen(&w, &after));
     let (flags, changed) = evidence::split(&changes);
+    lower(dev, gd, input)?;
     Ok(Aimed {
         item,
         target: at,
         off,
         turns,
         pitch: look.pitch.to_degrees(),
+        reticle,
         flags,
         changed,
         pulled: dist(before, at) - nearest,
@@ -650,6 +705,21 @@ mod tests {
         assert_eq!(pitch.turn(-30.0), Some(("RDown", 500)));
         assert_eq!(pitch.turn(1.5), Some(("RUp", SHORTEST)));
         assert_eq!(pitch.turn(200.0), Some(("RUp", LONGEST)));
+    }
+
+    #[test]
+    fn a_stuck_pitch_leaves_the_yaw_its_turns() {
+        let axes = axes();
+        let behind = (4.7, -171.9);
+        let first = next_push(&axes, behind, None).unwrap();
+        assert_eq!(first.0, 0);
+        let second = next_push(&axes, behind, Some(0)).unwrap();
+        assert_eq!(second.0, 1, "the pitch had its turn");
+        assert_eq!(next_push(&axes, behind, Some(1)).unwrap().0, 0);
+        // One near enough takes no turn from the other.
+        assert_eq!(next_push(&axes, (4.7, 0.5), Some(0)).unwrap().0, 0);
+        assert_eq!(next_push(&axes, (0.5, 9.0), Some(1)).unwrap().0, 1);
+        assert_eq!(next_push(&axes, (0.5, 0.5), None), None);
     }
 
     #[test]
@@ -741,6 +811,7 @@ mod tests {
             off: (0.0, 0.0),
             turns: 0,
             pitch: 0.0,
+            reticle: Some("Bow".into()),
             flags,
             changed: vec![],
             pulled,

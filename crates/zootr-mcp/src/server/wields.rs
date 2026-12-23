@@ -129,9 +129,10 @@ fn shot(aimed: &Aimed) -> String {
         (false, false) => "no sign of a hit".into(),
     };
     let (pitch, yaw) = aimed.off;
+    let why = (aimed.why()).map_or_else(String::new, |why| format!(": {why}"));
     format!(
         "{fired} {:?} at {x:.1},{y:.1},{z:.1}: {word}, the look {pitch:.1} deg off in pitch \
-         and {yaw:.1} in yaw",
+         and {yaw:.1} in yaw{why}",
         aimed.item
     )
 }
@@ -262,6 +263,7 @@ mod tests {
             off: (0.5, 1.0),
             turns: 2,
             pitch: 3.0,
+            reticle: None,
             flags: vec![],
             changed: vec!["#63696a32 1 -> 2".into()],
             pulled: 0.0,
