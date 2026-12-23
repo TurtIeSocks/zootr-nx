@@ -1927,7 +1927,7 @@ export type GoalCard = {
 	hearts: number,
 };
 
-/**  A goal's text as the builder opens it. */
+/**  A goal's text as the builder opens it ([`crate::goals::Opened`]). */
 export type GoalCards = { kind: "Cards"; cards: ShownCard[] } | 
 /**  A goal the cards can't show: its words, or why it doesn't read. */
 { kind: "ReadOnly"; reads: string; why: string };
@@ -3375,7 +3375,7 @@ export type Show = "always" |
 /**  A card with its words. */
 export type ShownCard = {
 	card: GoalCard,
-	/**  The card in plain words ([`Goal::reads`]). */
+	/**  The card in plain words ([`crate::goals::Goal::reads`]). */
 	reads: string,
 	/**
 	 *  What it holds that the seed's settings leave out, by the grid's
