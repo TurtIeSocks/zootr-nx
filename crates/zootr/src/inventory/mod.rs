@@ -697,4 +697,12 @@ pub(super) mod tests {
             assert_eq!(has(row), expected, "{row}");
         }
     }
+
+    #[test]
+    fn each_bombchu_bag_draws_by_its_own_name() {
+        needs_names!();
+        let drawn: Vec<_> = icons().collect();
+        let bags = crate::bombchu_bags::BAGS;
+        assert!(bags.iter().all(|b| drawn.contains(b)), "{drawn:?}");
+    }
 }

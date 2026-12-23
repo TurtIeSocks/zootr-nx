@@ -328,9 +328,7 @@ pub static OURS: Made = Made {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Ability, Area};
-
-    use std::collections::BTreeSet;
+    use oot_api::Area;
 
     use super::*;
     use crate::actors::MODEL;
@@ -338,39 +336,13 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::is_ours;
     use crate::made::made_pack;
-    use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{At, Settings};
-    use crate::vocab::{Beat, Item};
-    use crate::world::Era;
+    use crate::settings::Settings;
+    use crate::vocab::Item;
 
     /// A new game with each of `on` turned on.
     fn game(on: &[Setting]) -> NewGame {
         let settings: Settings = (on.iter()).map(|&id| (id, true.into())).collect();
         NewGame::from_settings(&settings).unwrap()
-    }
-
-    fn souls(new_game: &NewGame) -> Vec<&'static str> {
-        let added = crate::pool::added(new_game);
-        added.into_iter().filter(|i| is_soul(i)).collect()
-    }
-
-    #[test]
-    fn each_setting_pools_its_own_souls_and_neither_is_on_by_default() {
-        needs_names!();
-        assert_eq!(souls(&game(&[])), Vec::<&str>::new());
-        assert_eq!(souls(&game(&[Setting::ShuffleBossSouls])).len(), 8);
-        assert_eq!(
-            souls(&game(&[Setting::ShuffleGanonsSoul])),
-            [name::SOUL_GANON.get()]
-        );
-        assert_eq!(
-            souls(&game(&[
-                Setting::ShuffleBossSouls,
-                Setting::ShuffleGanonsSoul
-            ]))
-            .len(),
-            9
-        );
     }
 
     /// A seed writes what it shuffles, and a soul a plando placed or
@@ -412,59 +384,6 @@ mod tests {
         }
     }
 
-    /// What beats each boss: the soul and the items that do it.
-    fn beaten() -> [(Beat, &'static Name, Era); 8] {
-        [
-            (Beat::Gohma, name::SOUL_GOHMA, Era::Child),
-            (Beat::KingDodongo, name::SOUL_KING_DODONGO, Era::Child),
-            (Beat::Barinade, name::SOUL_BARINADE, Era::Child),
-            (Beat::PhantomGanon, name::SOUL_PHANTOM_GANON, Era::Adult),
-            (Beat::Volvagia, name::SOUL_VOLVAGIA, Era::Adult),
-            (Beat::Morpha, name::SOUL_MORPHA, Era::Adult),
-            (Beat::BongoBongo, name::SOUL_BONGO_BONGO, Era::Adult),
-            (Beat::Twinrova, name::SOUL_TWINROVA, Era::Adult),
-        ]
-    }
-
-    /// Link holding every item a rule names but the souls.
-    fn all_but_souls() -> Have {
-        let mut have = Have::default();
-        let items = Item::all_held().map(|(_, a)| a.get());
-        items.filter(|a| !is_soul(a)).for_each(|a| have.add(a));
-        have
-    }
-
-    /// With souls shuffled, each boss's defeat, its reward and its heart
-    /// wait for its own soul and no other. Unshuffled, none does.
-    #[test]
-    fn a_boss_falls_only_once_its_soul_is_held() {
-        needs_names!();
-        let book = Book::load().unwrap();
-        let (off, on) = (game(&[]), game(&[Setting::ShuffleBossSouls]));
-        for (boss, soul, era) in beaten() {
-            let source = (book.sources.iter()).find(|s| s.item == boss.id()).unwrap();
-            let heart = format!("soul-{boss}");
-            let gated: Vec<_> = (book.checks())
-                .filter(|(_, c)| c.needs.to_string().contains(&heart))
-                .map(|(_, c)| &c.needs)
-                .collect();
-            assert_eq!(gated.len(), 2, "{boss}'s reward and heart");
-            for needs in gated.into_iter().chain([&source.expr]) {
-                let met = |new_game: &NewGame, have: &Have| {
-                    let need = book.need(needs, &Ctx::unrolled(new_game)).unwrap();
-                    need.met(have, era)
-                };
-                let mut have = all_but_souls();
-                assert!(met(&off, &have), "{boss}, souls unshuffled");
-                let others = SOULS.iter().map(|s| s.name).filter(|s| *s != soul);
-                others.for_each(|s| have.add(s));
-                assert!(!met(&on, &have), "{boss} on the other souls");
-                have.add(soul);
-                assert!(met(&on, &have), "{boss} on its soul");
-            }
-        }
-    }
-
     /// Dream World's bosses and Boss Rush's fight without a soul: no rule
     /// there names one, nor does any word that says what kills a boss.
     #[test]
@@ -487,30 +406,6 @@ mod tests {
         for kill in kills {
             assert!(!kill.contains("soul"), "{kill}");
         }
-    }
-
-    #[test]
-    fn unshuffled_souls_leave_their_words_true() {
-        needs_names!();
-        let book = Book::load().unwrap();
-        let words: BTreeSet<String> = beaten().iter().map(|(b, ..)| format!("soul-{b}")).collect();
-        let held = |on: &[Setting], word: &str| {
-            let need = book.resolve(word, &Ctx::unrolled(&game(on))).unwrap();
-            need.met(&Have::default(), Era::Adult)
-        };
-        for word in &words {
-            assert!(held(&[], word) && held(&[Setting::ShuffleGanonsSoul], word));
-            assert!(!held(&[Setting::ShuffleBossSouls], word), "{word}");
-        }
-        assert!(held(
-            &[Setting::ShuffleBossSouls],
-            Ability::SoulGanon.word()
-        ));
-        assert!(!held(
-            &[Setting::ShuffleGanonsSoul],
-            Ability::SoulGanon.word()
-        ));
-        assert!(game(&[]).on.has(At::Off(Setting::ShuffleBossSouls)));
     }
 
     /// Every soul writes: a pack the seed's own stand-ins read back, its

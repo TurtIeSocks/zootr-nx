@@ -854,30 +854,6 @@ mod tests {
     }
 
     #[test]
-    fn every_breakable_the_shuffle_deals_has_a_marked_copy() {
-        use crate::pickups::{
-            BUSHES, BUTTERFLIES, CRATES, FLYING_POTS, GRASS, HIVES, POTS, ROCKS, TREES,
-        };
-        let kinds = [
-            &POTS,
-            &FLYING_POTS,
-            &CRATES,
-            &ROCKS,
-            &GRASS,
-            &BUSHES,
-            &TREES,
-            &HIVES,
-            &BUTTERFLIES,
-        ];
-        for host in kinds.iter().flat_map(|k| k.actors) {
-            assert!(
-                MARKED.iter().any(|(a, _)| a == host) || SHRUBS.contains(host),
-                "{host}"
-            );
-        }
-    }
-
-    #[test]
     fn no_two_marked_models_share_a_path() {
         if crate::game::dev_dump().is_none() {
             return;

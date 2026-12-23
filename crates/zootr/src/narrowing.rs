@@ -211,27 +211,12 @@ pub(crate) fn holds(check: &ItemCheck, item: &str, progressive: bool, open: Let)
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use crate::checks::chest;
     use std::collections::BTreeSet;
 
     use super::*;
     use crate::known::{MapName, actor, flag, map};
     use crate::{ammo, progressive};
-
-    pub(crate) fn chest(hash: u64, item: &str) -> ItemCheck {
-        ItemCheck {
-            file: "Banc/Area/Map.bcett.byml.zs".into(),
-            area: "Area".into(),
-            hash,
-            holder: actor::OBJ_T_BOX_A_02.to_string(),
-            item: item.into(),
-            filler: None,
-            get_event: None,
-            substitute: None,
-            presence: None,
-            watched: crate::checks::Watched::No,
-            room: None,
-        }
-    }
 
     /// Nothing beyond plain chests.
     pub(crate) fn no() -> Let {

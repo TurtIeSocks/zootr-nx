@@ -242,7 +242,8 @@ mod tests {
     use crate::events::Flows;
     use crate::game::dev_dump;
     use crate::gifts::GIFTS;
-    use crate::known::{actor, item};
+    use crate::known::{actor, item, scene};
+    use crate::text::fixture::in_english;
 
     /// The flow of the gift saying `n`.
     fn gift_flow(n: &Named) -> &'static Name {
@@ -671,5 +672,166 @@ mod tests {
             EventKind::Action { params, .. } => params,
             _ => unreachable!(),
         }
+    }
+
+    #[test]
+    fn dampe_names_his_chest_s_item_in_english() {
+        let Some(romfs) = dev_dump() else { return };
+        let chest = dampe::HOOKSHOT_CHEST;
+        let drops = HashMap::from([(chest.hash(), Drop::from(item::HAMMER.to_string()))]);
+        let lines = lines(&drops, Default::default());
+        let line = in_english(&romfs, &[], &lines, lines[0].file);
+        assert_eq!(lines.len(), 3);
+        for l in &lines {
+            let (new, old) = (line(&l.new[0].0), line(l.like.0));
+            assert_eq!(
+                new,
+                old.replace("Hookshot", "Megaton Hammer"),
+                "{}",
+                l.like.0
+            );
+            assert_ne!(new, old);
+        }
+        let ten = format!("{}_{}", field::TALK_10, item::HAMMER);
+        assert!(
+            line(&ten).contains("The Megaton Hammer's in that"),
+            "{}",
+            line(&ten)
+        );
+    }
+
+    /// Anju's promises in English, her check dealt the Hammer, wanting
+    /// `cuccos` of hers or all: each line's words, and its copy's.
+    fn anju_promises(cuccos: Option<i32>) -> Vec<(String, String)> {
+        let romfs = dev_dump().unwrap();
+        let flow = crate::known::flow::MINIGAME_CATCH_CUCCO;
+        let anju = GIFTS.iter().find(|g| g.flow == flow);
+        let hash = anju.unwrap().hash();
+        let drops = HashMap::from([(hash, Drop::from(item::HAMMER.to_string()))]);
+        let lines = lines(&drops, Default::default());
+        let copies = crate::time_savers::captions(&crate::settings::NewGame {
+            anju_cuccos: cuccos,
+            ..Default::default()
+        });
+        let file = format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_CHILD);
+        let line = in_english(&romfs, &copies, &lines, &file);
+        let anju = lines.iter().filter(|l| l.file == file);
+        anju.map(|l| (line(l.like.0), line(&l.new[0].0))).collect()
+    }
+
+    #[test]
+    fn anju_promises_the_hammer_her_check_holds_in_english() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let promises = anju_promises(None);
+        assert_eq!(promises.len(), 3);
+        for (old, new) in &promises {
+            assert!(old.contains("empty bottle"), "{old}");
+            assert_eq!(*new, old.replace("empty bottle", "Megaton Hammer"));
+        }
+        let (_, taken_up) = &promises[2];
+        assert!(
+            taken_up.contains(
+                "If you find and return all seven cuccos for me, I'll\nreward you with a nice Megaton Hammer!"
+            ),
+            "{taken_up}"
+        );
+    }
+
+    /// Her one cucco rewording and the dealt item's name both hold.
+    #[test]
+    fn anju_promises_the_hammer_for_one_cucco() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let promises = anju_promises(Some(1));
+        let (_, taken_up) = &promises[2];
+        assert!(
+            taken_up.contains(
+                "If you bring back just one of my cuccos, I'll\nreward you with a nice Megaton Hammer!"
+            ),
+            "{taken_up}"
+        );
+    }
+
+    /// Anju's offer as adult in English, her check dealt the Hammer: each
+    /// line's words, and its copy's.
+    fn anju_adult_offers() -> Vec<(String, String)> {
+        let romfs = dev_dump().unwrap();
+        let anju = GIFTS.iter().find(|g| g.flow == actor::NPC_HYLIA_049_ADULT);
+        let hash = anju.unwrap().hash();
+        let drops = HashMap::from([(hash, Drop::from(item::HAMMER.to_string()))]);
+        let lines = lines(&drops, Default::default());
+        let file = format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_ADULT);
+        let line = in_english(&romfs, &[], &lines, &file);
+        let anju = lines.iter().filter(|l| l.file == file);
+        anju.map(|l| (line(l.like.0), line(&l.new[0].0))).collect()
+    }
+
+    #[test]
+    fn anju_adult_offers_the_hammer_her_check_holds_in_english() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let offers = anju_adult_offers();
+        assert_eq!(offers.len(), 3);
+        for (old, new) in &offers[..2] {
+            assert!(old.contains("pocket cucco"), "{old}");
+            assert_eq!(*new, old.replace("pocket cucco", "Megaton Hammer"));
+        }
+        // Her offer once turned down breaks the name across two rows, so
+        // its red run is named.
+        let (old, new) = &offers[2];
+        let (at, to) = (old.find("pocket").unwrap(), old.find("cucco").unwrap());
+        assert!(old[at..to].contains('\n'), "{old}");
+        let named = format!("{}Megaton Hammer{}", &old[..at], &old[to + "cucco".len()..]);
+        assert_eq!(*new, named);
+    }
+
+    /// The gift `giver`'s line `line` of `file` in English, and its copy,
+    /// the gift dealt the Hammer.
+    fn dealt_the_hammer(giver: &str, file: &Name, line: &Name) -> (String, String) {
+        let romfs = dev_dump().unwrap();
+        let gift = GIFTS.iter().find(|g| g.giver == giver);
+        let drops = HashMap::from([(gift.unwrap().hash(), Drop::from(item::HAMMER.to_string()))]);
+        let lines = lines(&drops, Default::default());
+        let file = format!("{}/{file}", field::EVENT_FLOW_MSG);
+        let said = in_english(&romfs, &[], &lines, &file);
+        (said(line), said(&format!("{line}_{}", item::HAMMER)))
+    }
+
+    /// Bowling's prizes, each line naming its prize by a spelling of its
+    /// own: the second all in lower case, the third as written, the first
+    /// in the plural.
+    #[test]
+    fn bowlings_prizes_name_the_hammer_in_english() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let keeper = actor::NPC_HYLIA_067_SHOP_CHILD;
+        for (prize, line, words) in [
+            ("second", field::TALK_06, "bigger bomb bag"),
+            ("third", field::TALK_05, "Piece of Heart"),
+            ("first", field::TALK_37, "Bombchus"),
+        ] {
+            let giver = format!("Bombchu bowling: {prize} prize");
+            let (old, new) = dealt_the_hammer(&giver, keeper, line);
+            assert!(old.contains(words), "{old}");
+            assert_eq!(new, old.replace(words, "Megaton Hammer"), "{line}");
+        }
+    }
+
+    /// Zelda's letter isn't named by its own name, so the line's red run
+    /// is, the space after it kept.
+    #[test]
+    fn zelda_names_the_hammer_by_her_lines_red_run() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let (file, line) = (scene::HRL_CASTLE_0050, field::HRL_CASTLE_0050_0042);
+        let (old, new) = dealt_the_hammer("Zelda's letter", file, line);
+        assert_eq!(old.matches("letter ").count(), 1, "{old}");
+        assert_eq!(new, old.replace("letter ", "Megaton Hammer "));
     }
 }

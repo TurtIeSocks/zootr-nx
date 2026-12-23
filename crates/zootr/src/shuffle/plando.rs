@@ -78,8 +78,8 @@ impl<'a> Dealer<'a, '_> {
 mod tests {
     use super::super::tests::{game, holding};
     use super::super::{Fixed, shuffle};
+    use crate::checks::chest;
     use crate::known::item;
-    use crate::narrowing::tests::chest;
     use crate::settings::{NewGame, Setting, Words};
     use crate::vocab::Item;
     use crate::{pool, progressive};

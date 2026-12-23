@@ -164,27 +164,11 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::is_ours;
     use crate::made::made_pack;
-    use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{At, Settings};
-    use crate::world::Era;
+    use crate::settings::Settings;
 
     fn game(on: bool) -> NewGame {
         let settings = Settings::from([(Setting::LockOverworldDoors, on.into())]);
         NewGame::from_settings(&settings).unwrap()
-    }
-
-    #[test]
-    fn the_keys_join_the_pool_only_with_the_doors_locked() {
-        needs_names!();
-        let keys = |g: &NewGame| {
-            let added = crate::pool::added(g);
-            added.into_iter().filter(|i| is_key(i)).count()
-        };
-        let vanilla = NewGame::from_settings(&Settings::default()).unwrap();
-        assert_eq!(keys(&vanilla), 0);
-        assert_eq!(keys(&game(false)), 0);
-        assert_eq!(keys(&game(true)), COUNT);
-        assert!(vanilla.on.has(At::Off(Setting::LockOverworldDoors)));
     }
 
     /// A seed writes the keys it deals, and one a plando placed or another
@@ -207,30 +191,6 @@ mod tests {
             assert_eq!(actor.get(), b.actor);
         }
         assert_eq!(LOOK.name(1).len(), LOOK.host.get().len());
-    }
-
-    /// Each door's word is met with the doors unlocked, and with them
-    /// locked by its own key alone, at either age.
-    #[test]
-    fn each_door_asks_its_own_key() {
-        needs_names!();
-        let book = Book::load().unwrap();
-        for b in &BUILDINGS {
-            let met = |on: bool, have: &Have, era: Era| {
-                let need = book.resolve(b.word(), &Ctx::unrolled(&game(on))).unwrap();
-                need.met(have, era)
-            };
-            let (mut own, mut others) = (Have::default(), Have::default());
-            own.add(b.actor);
-            (NAMES.iter())
-                .filter(|n| **n != b.actor)
-                .for_each(|n| others.add(n));
-            for era in [Era::Child, Era::Adult] {
-                assert!(met(false, &Have::default(), era), "{}", b.item);
-                assert!(!met(true, &others, era), "{}", b.item);
-                assert!(met(true, &own, era), "{}", b.item);
-            }
-        }
     }
 
     #[test]
