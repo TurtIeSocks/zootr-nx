@@ -137,14 +137,20 @@ pub struct Follow {
 
 impl Follow {
     /// Takes one change. True when it's a new rescue: the count went up.
-    /// The stuck arrival changes in the same frame, but may arrive after.
+    /// The last one's arrival is then forgotten. This one's changes in the
+    /// same frame, but may arrive after.
     pub fn take(&mut self, c: &Change) -> bool {
         let at = &mut self.at;
         match c.hash {
             h if h == RESCUES.id() => {
                 let Some(n) = c.value() else { return false };
                 let was = self.count.replace(n);
-                return was.is_none_or(|w| n > w) && n > 0;
+                let new = was.is_none_or(|w| n > w) && n > 0;
+                if new {
+                    at.map.clear();
+                    at.spot.clear();
+                }
+                return new;
             }
             h if h == RESCUED_CHILD.id() => at.child = c.value() == Some(1),
             h if h == FAILED_MAP.id() => at.map = text(c),
@@ -269,5 +275,21 @@ mod tests {
     #[test]
     fn a_missed_spot_reads_as_unseen() {
         assert_eq!(Stuck::default().place(), "an arrival the app didn't see");
+    }
+
+    #[test]
+    fn a_second_rescue_forgets_where_the_first_stuck() {
+        let mut f = Follow::default();
+        f.take(&change(RESCUES, "0 -> 1"));
+        f.take(&change(RESCUED_CHILD, "false -> true"));
+        f.take(&change(FAILED_MAP, "\"\" -> \"FakeCastle\""));
+        f.take(&change(FAILED_SPOT, "\"\" -> \"FakeEntrance\""));
+        assert!(f.take(&change(RESCUES, "1 -> 2")));
+        // His age is as it was: no row says it again.
+        let unseen = Stuck {
+            child: true,
+            ..Stuck::default()
+        };
+        assert_eq!(f.at(), &unseen);
     }
 }

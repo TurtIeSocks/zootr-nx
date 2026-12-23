@@ -4,7 +4,6 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use anyhow::Context;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
@@ -14,14 +13,14 @@ use zootr_game::saved;
 use zootr_game::savefile::Change;
 use zootr_live::recorder::{self, Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
 use zootr_services::config::{Config, Target};
-use zootr_services::history::now;
+use zootr_services::history::{History, now};
 use zootr_services::playthroughs::Runs;
 
 use crate::checks::Checks;
 use crate::items::Items;
 use crate::rescue::Rescues;
 use crate::timeline::VisitEvent;
-use crate::{Res, edit_history, held, text};
+use crate::{Res, held, text};
 
 /// Every Live tab event, to whichever page is listening.
 #[derive(Clone, Serialize, Type)]
@@ -78,7 +77,9 @@ impl Live {
 
     /// GameData, if something loaded it already.
     pub(crate) fn loaded(&self) -> Option<Arc<GameData>> {
-        self.gd.lock().unwrap().as_ref().map(|(_, gd)| gd.clone())
+        crate::lock_fresh(&self.gd)
+            .as_ref()
+            .map(|(_, gd)| gd.clone())
     }
 
     /// Records the open run's target whenever it runs, or outside a run
@@ -99,12 +100,12 @@ impl Live {
         };
         let open = self.open.clone();
         let target = move || {
-            let run = open.lock().unwrap().clone();
+            let run = crate::lock_kept(&open).clone();
             let runs = run.as_ref().map(|_| Runs::load()).transpose()?;
             target_of(&Config::load()?, runs.as_ref(), run.as_deref())
         };
         let logs = recorder::logs()?;
-        *self.watch.lock().unwrap() = Some(Watch::start(self.hub.clone(), ready, target, logs));
+        *crate::lock_kept(&self.watch) = Some(Watch::start(self.hub.clone(), ready, target, logs));
         Ok(())
     }
 }
@@ -114,11 +115,7 @@ fn target_of(config: &Config, runs: Option<&Runs>, run: Option<&str>) -> anyhow:
     let (Some(runs), Some(id)) = (runs, run) else {
         return config.target();
     };
-    let name = &runs.get(id)?.target;
-    let target = config.targets.iter().find(|t| &t.name == name);
-    Ok(target
-        .with_context(|| format!("The run's target {name} is gone"))?
-        .clone())
+    Ok(config.named(&runs.get(id)?.target)?.clone())
 }
 
 /// The map name's hash, the value that says where Link is.
@@ -145,11 +142,11 @@ fn visited(app: &AppHandle, change: &Change) {
         return;
     };
     let at = now();
-    let kept = edit_history(|h| h.visit(id, map, at));
+    let kept = History::edit(|h| h.visit(id, map, at));
     match kept {
         Ok(true) => _ = VisitEvent(map.to_owned()).emit(app),
         Ok(false) => {}
-        Err(e) => eprintln!("zootr-app: no visit to {map}: {e}"),
+        Err(e) => log::warn!("No visit to {map} was kept: {e:#}"),
     }
 }
 
@@ -174,7 +171,7 @@ fn log_status(status: &LiveStatus) {
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn live_follow(live: State<Live>, run: Option<String>) {
-    *live.open.lock().unwrap() = run;
+    *crate::lock_kept(&live.open) = run;
 }
 
 /// Where the Live tab picks up after a reload.

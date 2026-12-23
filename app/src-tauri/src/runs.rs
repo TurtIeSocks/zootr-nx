@@ -4,7 +4,6 @@
 
 use std::path::PathBuf;
 
-use anyhow::anyhow;
 use serde::Serialize;
 use specta::Type;
 use tauri::ipc::Channel;
@@ -18,7 +17,7 @@ use zootr_services::install::Job;
 use zootr_services::playthroughs::{self, Kind, Next, Playthrough, Row, Runs, Scope};
 
 use crate::generating::Generating;
-use crate::{Res, app_log, archipelago, blocking, edit_history, game_gate, items};
+use crate::{Res, app_log, archipelago, blocking, game_gate, items};
 
 /// The draft `scope` names: the config's, or a run's.
 pub(crate) fn scoped(scope: &Scope, config: &Config) -> anyhow::Result<Draft> {
@@ -86,9 +85,7 @@ pub(crate) async fn run_update(
 pub(crate) async fn run_delete(id: String) -> Res<()> {
     blocking(move || {
         let config = Config::load()?;
-        Runs::edit(|runs| {
-            edit_history(|h| runs.delete(&config, &id, h, Target::running)).map_err(|e| anyhow!(e))
-        })
+        Runs::edit(|runs| History::edit(|h| runs.delete(&config, &id, h, Target::running)))
     })
     .await
 }
@@ -200,9 +197,12 @@ pub(crate) async fn run_launch(
 /// system's file browser.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn run_reveal(id: String) -> Res<()> {
-    let config = Config::load().map_err(crate::text)?;
-    let dir = (Runs::load().and_then(|runs| runs.save_now(&config, &id))).map_err(crate::text)?;
+pub(crate) async fn run_reveal(id: String) -> Res<()> {
+    let dir = blocking(move || {
+        let config = Config::load()?;
+        Runs::load()?.save_now(&config, &id)
+    })
+    .await?;
     crate::show(&dir)
 }
 
@@ -298,7 +298,7 @@ fn building<T>(
 
 /// Tells the views the installed seed changed. A stopped install that took
 /// the mod off changed it too.
-fn changed(app: &AppHandle) {
+pub(crate) fn changed(app: &AppHandle) {
     app.state::<archipelago::Ap>().reset(app);
     app.state::<items::Items>().emit(app);
 }

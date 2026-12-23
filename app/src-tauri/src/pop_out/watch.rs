@@ -24,6 +24,7 @@ use zootr_services::config::Config;
 
 use super::dock::{self, DockSide};
 use super::overlay::{self, OnGame, OverlayShape, Show, Toggle};
+use super::{DEV, MINIMAP};
 
 /// How often the game's window is read.
 const TICK: Duration = Duration::from_millis(100);
@@ -36,10 +37,6 @@ const LAST_FRAME: &str = "gameFrame";
 /// How long the cursor rests on an overlay before it's no longer hovered,
 /// as when the game is played with a controller.
 const RESTS: Duration = Duration::from_secs(2);
-/// The pop out that stands in for the game's minimap.
-pub(crate) const MINIMAP: &str = "minimap";
-/// The dev panel's label: the overlay the controller can drive.
-pub(crate) const DEV: &str = "dev";
 /// Whether the game's minimap is hidden, as the app last asked.
 static HID_MINIMAP: AtomicBool = AtomicBool::new(false);
 
@@ -187,13 +184,13 @@ impl Placed {
         Some(on)
     }
 
-    /// The overlays' labels.
     /// Puts toggled overlays down on the next read, as a left stick click
     /// would: the dev panel's way out by controller.
     pub(crate) fn close_toggled(&self) {
         self.0.lock().unwrap().close_toggled = true;
     }
 
+    /// The overlays' labels.
     pub(crate) fn overlays(&self) -> Vec<String> {
         let inner = self.0.lock().unwrap();
         inner.overlays.iter().map(|(l, _)| l.clone()).collect()
@@ -247,6 +244,9 @@ struct Seen {
     kept: Option<Frame>,
     /// Whether the overlays were being arranged a tick ago.
     arranged: bool,
+    /// The minimap switch that last failed: asked again only as the
+    /// processes are, since each try attaches.
+    unswitched: Option<bool>,
     /// Each overlay's window as last shown or hidden.
     up: HashMap<String, bool>,
     /// Each overlay's window a tick ago, while arranging: one that held
@@ -286,8 +286,10 @@ fn watch(app: &AppHandle) {
             )
         };
         let minimap = overlays.iter().any(|(l, _)| l == MINIMAP);
-        if !seen.harness && (minimap != hides_minimap() || (minimap && tick % PIDS_EVERY == 0)) {
-            hide_minimap(minimap);
+        let due = tick % PIDS_EVERY == 0;
+        let wanted = minimap != hides_minimap() || (minimap && due);
+        if !seen.harness && wanted && (due || seen.unswitched != Some(minimap)) {
+            seen.unswitched = (!hide_minimap(minimap)).then_some(minimap);
         }
         if docked.is_empty() && overlays.is_empty() {
             super::pad::drive(app, false);
@@ -300,7 +302,7 @@ fn watch(app: &AppHandle) {
             }
             continue;
         }
-        if tick % PIDS_EVERY == 0 {
+        if due {
             seen.pids = target_app()
                 .and_then(|app| game_window::pids(&app).ok())
                 .unwrap_or_default();
@@ -382,11 +384,17 @@ fn keep_frame(app: &AppHandle, seen: &mut Seen, frame: Option<Frame>) {
     }
 }
 
-/// Hides the game's minimap, or gives it back.
-fn hide_minimap(hide: bool) {
+/// Hides the game's minimap, or gives it back. Whether the game took it.
+fn hide_minimap(hide: bool) -> bool {
     match crate::dev_panel::dev_game().and_then(|dev| dev.hide_minimap(hide)) {
-        Ok(()) => HID_MINIMAP.store(hide, Ordering::Relaxed),
-        Err(e) => log::debug!("The game's minimap can't be switched: {e:#}"),
+        Ok(()) => {
+            HID_MINIMAP.store(hide, Ordering::Relaxed);
+            true
+        }
+        Err(e) => {
+            log::debug!("The game's minimap can't be switched: {e:#}");
+            false
+        }
     }
 }
 
@@ -417,14 +425,13 @@ fn place_overlays(
 /// unless it `fits` (sizes itself).
 fn place(window: &WebviewWindow, now: Frame, to: Frame, fits: bool) {
     let label = window.label();
-    let off = |a: f64, b: f64| (a - b).abs() > 1.0;
-    if (off(now.x, to.x) || off(now.y, to.y))
+    if (dock::off(now.x, to.x) || dock::off(now.y, to.y))
         && let Err(e) = window.set_position(LogicalPosition::new(to.x, to.y))
     {
         log::warn!("Couldn't place {label} on the game: {e}");
     }
     if !fits
-        && (off(now.width, to.width) || off(now.height, to.height))
+        && (dock::off(now.width, to.width) || dock::off(now.height, to.height))
         && let Err(e) = window.set_size(LogicalSize::new(to.width, to.height))
     {
         log::warn!("Couldn't size {label} to the game: {e}");

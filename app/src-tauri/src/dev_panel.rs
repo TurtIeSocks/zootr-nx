@@ -259,10 +259,7 @@ pub(crate) async fn dev_nearby() -> Res<Vec<DevNear>> {
 pub(crate) async fn dev_hide(hashes: Vec<String>, on: bool) -> Res<Vec<String>> {
     blocking(move || {
         let hashes = (hashes.iter())
-            .map(|h| {
-                h.parse()
-                    .with_context(|| format!("{h} isn't a placement hash"))
-            })
+            .map(|h| crate::check_hash(h))
             .collect::<anyhow::Result<Vec<u64>>>()?;
         let found = dev_game()?.hide(&hashes, on)?;
         Ok(found.into_iter().map(|h| h.to_string()).collect())

@@ -11,15 +11,14 @@ use anyhow::Context;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use specta::Type;
-use tauri::{AppHandle, State, Window};
+use tauri::{AppHandle, Manager, State, Window};
 use tauri_specta::Event as _;
 
-use crate::{Res, text};
+use crate::pop_out::MAIN;
+use crate::{Res, blocking, text};
 
 /// The part every window reads.
 const SHARED: &str = "shared";
-/// The window that writes the whole shared part.
-const MAIN: &str = "main";
 
 /// Held while `ui.json` is read and rewritten, so windows saving at once
 /// don't drop each other's parts.
@@ -117,18 +116,16 @@ pub(crate) fn ui_load(window: Window, file: State<UiFile>) -> Res<UiParts> {
 /// tells every window when the shared part changed.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn ui_save(
-    app: AppHandle,
-    window: Window,
-    file: State<UiFile>,
-    own: Value,
-    shared: Value,
-) -> Res<()> {
-    let _held = file.0.lock().unwrap();
-    if let Some(now) = save(&path().map_err(text)?, window.label(), own, shared).map_err(text)? {
-        let _ = UiShared(now).emit(&app);
-    }
-    Ok(())
+pub(crate) async fn ui_save(app: AppHandle, window: Window, own: Value, shared: Value) -> Res<()> {
+    blocking(move || {
+        let file = app.state::<UiFile>();
+        let _held = file.0.lock().unwrap();
+        if let Some(now) = save(&path()?, window.label(), own, shared)? {
+            let _ = UiShared(now).emit(&app);
+        }
+        Ok(())
+    })
+    .await
 }
 
 #[cfg(test)]

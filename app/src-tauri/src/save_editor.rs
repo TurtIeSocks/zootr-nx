@@ -36,7 +36,7 @@ pub(crate) struct Grid {
 pub(crate) struct Layout(Mutex<Option<(PathBuf, Arc<Grid>)>>);
 
 /// The config, GameData and the layout.
-fn loaded(app: &AppHandle) -> anyhow::Result<(Config, Arc<GameData>, Arc<Grid>)> {
+pub(crate) fn loaded(app: &AppHandle) -> anyhow::Result<(Config, Arc<GameData>, Arc<Grid>)> {
     let config = Config::load()?;
     let gd = app.state::<Live>().gamedata(&config)?;
     let grid = held(&app.state::<Layout>().0, config.dump(), || {
@@ -167,8 +167,7 @@ pub(crate) async fn save_click(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_items(app: AppHandle) -> Res<ItemsView> {
-    blocking(move || {
-        let (_, _, grid) = loaded(&app)?;
+    with_layout(app, |_, _, grid| {
         crate::dev_panel::dev_game()?.items(&grid.inv, &editor::dealt(&grid.pouch, None)?)
     })
     .await
@@ -179,8 +178,7 @@ pub(crate) async fn dev_items(app: AppHandle) -> Res<ItemsView> {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_click(app: AppHandle, at: u32, intent: Intent) -> Res<ItemsView> {
-    blocking(move || {
-        let (_, _, grid) = loaded(&app)?;
+    with_layout(app, move |_, _, grid| {
         let pouch = editor::dealt(&grid.pouch, None)?;
         crate::dev_panel::dev_game()?.click(&grid.inv, &pouch, at as usize, intent)
     })

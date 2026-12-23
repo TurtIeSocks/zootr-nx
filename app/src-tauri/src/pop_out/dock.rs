@@ -36,17 +36,18 @@ pub(super) fn place_all(app: &AppHandle, game: Frame, docked: &[(String, DockSid
             continue;
         }
         for (window, (x, y)) in windows.iter().zip(place(&game, side, &sizes, &work)) {
-            let at = window
-                .outer_position()
-                .ok()
-                .zip(window.scale_factor().ok())
-                .map(|(p, scale)| p.to_logical::<f64>(scale));
-            let moved = at.is_none_or(|at| (at.x - x).abs() > 1.0 || (at.y - y).abs() > 1.0);
+            let moved = logical_frame(window).is_none_or(|at| off(at.x, x) || off(at.y, y));
             if moved && let Err(e) = window.set_position(LogicalPosition::new(x, y)) {
                 log::warn!("Couldn't dock {}: {e}", window.label());
             }
         }
     }
+}
+
+/// Whether `a` and `b` are more than a pixel apart: worth moving or sizing
+/// a window for.
+pub(super) fn off(a: f64, b: f64) -> bool {
+    (a - b).abs() > 1.0
 }
 
 /// Where `window` is, in logical pixels.

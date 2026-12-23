@@ -49,15 +49,26 @@ impl Generating {
     }
 
     /// Do `work`, which Stop Generate stops by `stop` until it ends.
+    /// Refused while another job holds that.
     fn stoppable<T>(
         &self,
         stop: Stopper,
         work: impl FnOnce() -> anyhow::Result<T>,
     ) -> anyhow::Result<T> {
-        *self.stop.lock().unwrap() = Some(stop);
-        let done = work();
-        *self.stop.lock().unwrap() = None;
-        done
+        /// Empties the slot as the job ends, a panic too.
+        struct Ended<'a>(&'a Mutex<Option<Stopper>>);
+        impl Drop for Ended<'_> {
+            fn drop(&mut self) {
+                *self.0.lock().unwrap() = None;
+            }
+        }
+        {
+            let mut slot = self.stop.lock().unwrap();
+            anyhow::ensure!(slot.is_none(), "A build is already running");
+            *slot = Some(stop);
+        }
+        let _ended = Ended(&self.stop);
+        work()
     }
 }
 
@@ -68,5 +79,42 @@ impl Generating {
 pub(crate) fn stop_generate(generating: State<Generating>) {
     if let Some(stop) = &*generating.stop.lock().unwrap() {
         stop.stop();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    use zootr_game::progress::Step;
+
+    use super::*;
+
+    #[test]
+    fn a_second_job_is_refused_and_stop_still_reaches_the_first() {
+        let generating = Generating::default();
+        let first = Run::silent();
+        let job = || {
+            let second = generating.stoppable(Run::silent().stopper(), || Ok(()));
+            assert!(second.is_err(), "one job at a time");
+            if let Some(stop) = &*generating.stop.lock().unwrap() {
+                stop.stop();
+            }
+            assert!(first.step(Step::Writing).is_err(), "Stop reached it");
+            Ok(())
+        };
+        generating.stoppable(first.stopper(), job).unwrap();
+    }
+
+    #[test]
+    fn a_job_that_panics_leaves_room_for_the_next() {
+        let generating = Generating::default();
+        let broke = AssertUnwindSafe(|| {
+            let job = || -> anyhow::Result<()> { panic!("FakeBuild broke") };
+            generating.stoppable(Run::silent().stopper(), job)
+        });
+        assert!(catch_unwind(broke).is_err());
+        let next = generating.stoppable(Run::silent().stopper(), || Ok(()));
+        assert!(next.is_ok());
     }
 }

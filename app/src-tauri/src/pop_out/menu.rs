@@ -14,9 +14,9 @@ const POP: &str = "overlays-pop-";
 /// The pop outs the menu opens and closes, and what it calls them.
 const POPS: [(&str, &str); 4] = [
     (super::DEV, "Dev panel"),
-    ("map", "Map"),
+    (super::MAP, "Map"),
     (MINIMAP, "Minimap"),
-    ("tracker", "Items"),
+    (super::TRACKER, "Items"),
 ];
 
 /// The menu's checks, kept to say what's open and whether arranging is on.

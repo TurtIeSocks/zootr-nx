@@ -4,7 +4,7 @@
 //! its last save.
 
 use std::collections::BTreeSet;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use ounce_romfs::Romfs;
 use serde::Serialize;
@@ -25,7 +25,7 @@ use zootr_services::tracking::{Tracking, Unreached};
 
 use crate::live_tab::Live;
 use crate::tracked::{self, Source};
-use crate::{Res, blocking, edit_history};
+use crate::{Res, blocking};
 
 /// A spot checked or unchecked in the seed playing.
 #[derive(Clone, Serialize, Type)]
@@ -114,7 +114,7 @@ impl tauri_specta::Event for StandingEvent {
     const NAME: &'static str = "standing-event";
 }
 
-#[derive(Serialize, Type)]
+#[derive(Default, Serialize, Type)]
 pub(crate) struct ChecksState {
     /// The run's seed's history entry, once it has one.
     id: Option<u32>,
@@ -256,23 +256,26 @@ fn doors_moved(app: &AppHandle, s: &mut Tracking, entry: &Entry) {
 }
 
 impl Checks {
+    /// The trackers, all dropped after a panic held them, since it may have
+    /// left one half changed. Each is built again when next asked for.
+    fn trackers(&self) -> MutexGuard<'_, Trackers> {
+        crate::lock_fresh(&self.0)
+    }
+
+    /// What the room said, kept through a panic: it won't say it again.
+    fn room_said(&self) -> MutexGuard<'_, Room> {
+        crate::lock_kept(&self.1)
+    }
+
     /// `source`'s checks: kept current while its run plays, else read from
     /// its last save.
     pub(crate) fn state(&self, app: &AppHandle, source: &Source) -> anyhow::Result<ChecksState> {
         let mut history = History::load()?;
         let tracked = tracked::tracked(source, &history)?;
         let Some((tracked, id)) = tracked.and_then(|t| t.seed.map(move |id| (t, id))) else {
-            return Ok(ChecksState {
-                id: None,
-                rows: vec![],
-                doors: vec![],
-                start: vec![],
-                stones: vec![],
-                elsewhere: vec![],
-                unreached: Unreached::default(),
-            });
+            return Ok(ChecksState::default());
         };
-        let mut held = self.0.lock().unwrap();
+        let mut held = self.trackers();
         let from = (!tracked.playing).then(|| tracked.save_stamp()).flatten();
         let slot = match (tracked.boot, tracked.playing) {
             (true, _) => &mut held.boot,
@@ -285,7 +288,7 @@ impl Checks {
         if !kept {
             let (romfs, gd) = game(app)?;
             let told = |t: &mut Tracker| {
-                let room = self.1.lock().unwrap();
+                let room = self.room_said();
                 if tracked.playing && room.seed == Some(id) {
                     t.room(room.checked.iter().copied());
                     t.hints(room.hints.iter().cloned());
@@ -303,7 +306,7 @@ impl Checks {
         }
         let s = slot.as_ref().expect("just built");
         // The room speaks for its own seed, while it plays, alone.
-        let room = self.1.lock().unwrap();
+        let room = self.room_said();
         let elsewhere = match tracked.playing && room.seed == Some(id) {
             true => room.elsewhere.clone(),
             false => vec![],
@@ -333,7 +336,7 @@ impl Checks {
         match tracked::playing()? {
             Some((run, _)) => self.state(app, &Source::Run(run)).map(drop),
             None => {
-                self.0.lock().unwrap().live = None;
+                self.trackers().live = None;
                 Ok(())
             }
         }
@@ -341,19 +344,19 @@ impl Checks {
 
     /// The seed of the run playing, as its tracker holds it.
     pub(crate) fn live_seed(&self) -> Option<u32> {
-        self.0.lock().unwrap().live.as_ref().map(|s| s.id)
+        self.trackers().live.as_ref().map(|s| s.id)
     }
 
     /// Every spot checked in seed `id`, when a tracker holds it: the
     /// save's and the game's, not only the ones that ticked.
     pub(crate) fn checked(&self, id: u32) -> Option<BTreeSet<u64>> {
-        let mut held = self.0.lock().unwrap();
+        let mut held = self.trackers();
         let s = held.of(id).next()?;
         Some(s.tracker.checked().clone())
     }
 
     pub(crate) fn change(&self, app: &AppHandle, change: &Change) {
-        let Some(s) = &mut self.0.lock().unwrap().live else {
+        let Some(s) = &mut self.trackers().live else {
             return;
         };
         let flips = s.tracker.change(change);
@@ -370,7 +373,7 @@ impl Checks {
         if let Err(e) = self.live(app) {
             log::debug!("Tracker not ready for the game: {e:#}");
         }
-        let Some(s) = &mut self.0.lock().unwrap().live else {
+        let Some(s) = &mut self.trackers().live else {
             return;
         };
         let flips = s.tracker.attach(base.flags(), base.in_play);
@@ -389,7 +392,7 @@ impl Checks {
     pub(crate) fn room(&self, app: &AppHandle, seed: u32, note: &Note) {
         // Kept first, apart, so a tracker built meanwhile still gets it.
         {
-            let mut room = self.1.lock().unwrap();
+            let mut room = self.room_said();
             room.about(seed);
             match note {
                 Note::RoomChecked(spots) => room.checked.extend(spots),
@@ -400,7 +403,7 @@ impl Checks {
                 _ => return,
             }
         }
-        let mut held = self.0.lock().unwrap();
+        let mut held = self.trackers();
         let Some(s) = held.live.as_mut().filter(|s| s.id == seed) else {
             return;
         };
@@ -429,7 +432,7 @@ impl Checks {
     /// Takes a check of seed `id` marked got by hand, or no longer, in
     /// each tracker of it. The first stamps its time.
     fn hand(&self, app: &AppHandle, id: u32, spot: u64, got: bool) {
-        let mut held = self.0.lock().unwrap();
+        let mut held = self.trackers();
         let mut sent = false;
         for s in held.of(id) {
             let flips = s.tracker.hand([spot], got);
@@ -445,13 +448,13 @@ impl Checks {
 
     /// The seed playing changed: what the room said was about the last.
     pub(crate) fn forget_room(&self) {
-        *self.1.lock().unwrap() = Room::default();
+        *self.room_said() = Room::default();
     }
 
     /// Builds seed `id`'s logic again once a door guess changes.
     fn picked(&self, app: &AppHandle, id: u32) -> anyhow::Result<()> {
         let history = History::load()?;
-        for s in self.0.lock().unwrap().of(id) {
+        for s in self.trackers().of(id) {
             s.restand(history.get(id)?, game(app));
             update(app, s);
         }
@@ -462,7 +465,7 @@ impl Checks {
     /// `name` is read or unread, if it tells of a way.
     fn told(&self, app: &AppHandle, id: u32, name: &str) -> anyhow::Result<()> {
         let history = History::load()?;
-        for s in self.0.lock().unwrap().of(id) {
+        for s in self.trackers().of(id) {
             if s.tells_a_way(name) {
                 doors_moved(app, s, history.get(id)?);
                 update(app, s);
@@ -473,15 +476,12 @@ impl Checks {
 
     /// What a check of `source`'s seed `id` lacks.
     fn details(&self, source: &Source, id: u32, hash: u64) -> Details {
-        let mut held = self.0.lock().unwrap();
+        let mut held = self.trackers();
         let seed = match source {
             Source::Boot(_) => held.boot.as_mut().filter(|s| s.id == id),
             _ => held.of(id).next(),
         };
-        (seed.as_ref())
-            .and_then(|s| s.standing.as_ref())
-            .map(|st| st.details(hash))
-            .unwrap_or_default()
+        seed.map(|s| s.details(hash)).unwrap_or_default()
     }
 }
 
@@ -528,15 +528,10 @@ pub(crate) async fn checks_state(app: AppHandle, source: Source) -> Res<ChecksSt
 fn bench_state(app: &AppHandle) -> ChecksState {
     let held = app.state::<crate::bench::Benches>().held();
     ChecksState {
-        id: None,
         rows: held
             .map(|b| crate::bench::rows(&b.bench))
             .unwrap_or_default(),
-        doors: vec![],
-        start: vec![],
-        stones: vec![],
-        elsewhere: vec![],
-        unreached: Unreached::default(),
+        ..ChecksState::default()
     }
 }
 
@@ -549,10 +544,10 @@ pub(crate) async fn checks_mark(
     hash: String,
     mark: Option<Mark>,
 ) -> Res<()> {
-    let hash = hash.parse().map_err(|_| format!("{hash} isn't a spot"))?;
     let got = mark == Some(Mark::Got);
-    edit_history(|h| h.mark(id, hash, mark))?;
     blocking(move || {
+        let hash = crate::check_hash(&hash)?;
+        History::edit(|h| h.mark(id, hash, mark))?;
         app.state::<Checks>().hand(&app, id, hash, got);
         Ok(())
     })
@@ -568,8 +563,11 @@ pub(crate) async fn checks_pick(
     door: String,
     dungeon: Option<String>,
 ) -> Res<()> {
-    edit_history(|h| h.pick(id, &door, dungeon.as_deref()))?;
-    blocking(move || app.state::<Checks>().picked(&app, id)).await
+    blocking(move || {
+        History::edit(|h| h.pick(id, &door, dungeon.as_deref()))?;
+        app.state::<Checks>().picked(&app, id)
+    })
+    .await
 }
 
 /// Mark a seed's gossip stone read, or unread: its hint once read.
@@ -581,13 +579,13 @@ pub(crate) async fn checks_read_stone(
     name: String,
     read: bool,
 ) -> Res<Option<StoneRead>> {
-    let hint = edit_history(|h| {
-        h.read_stone(id, &name, read)?;
-        let stones = h.report(id)?.stones;
-        let hint = stones.iter().find(|s| s.name == name).filter(|_| read);
-        Ok(hint.map(StoneRead::from))
-    })?;
     blocking(move || {
+        let hint = History::edit(|h| {
+            h.read_stone(id, &name, read)?;
+            let stones = h.report(id)?.stones;
+            let hint = stones.iter().find(|s| s.name == name).filter(|_| read);
+            Ok(hint.map(StoneRead::from))
+        })?;
         app.state::<Checks>().told(&app, id, &name)?;
         Ok(hint)
     })
@@ -597,14 +595,17 @@ pub(crate) async fn checks_read_stone(
 /// What a check of `source`'s seed `id` lacks, by logic.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn checks_details(
+pub(crate) async fn checks_details(
     app: AppHandle,
     source: Source,
     id: u32,
     hash: String,
 ) -> Res<Details> {
-    let hash = hash.parse().map_err(|_| format!("{hash} isn't a spot"))?;
-    Ok(app.state::<Checks>().details(&source, id, hash))
+    blocking(move || {
+        let hash = crate::check_hash(&hash)?;
+        Ok(app.state::<Checks>().details(&source, id, hash))
+    })
+    .await
 }
 
 #[cfg(test)]
@@ -620,5 +621,33 @@ mod tests {
         assert_eq!(room.checked.len(), 1);
         room.about(2);
         assert!(room.checked.is_empty() && room.seed == Some(2));
+    }
+
+    /// Panics while `held` is locked, as a bug in a held section would.
+    fn poison<T>(held: &Mutex<T>) {
+        let broke = std::panic::AssertUnwindSafe(|| {
+            let _held = held.lock();
+            panic!("FakeTracker broke");
+        });
+        assert!(std::panic::catch_unwind(broke).is_err());
+    }
+
+    #[test]
+    fn a_panic_while_a_tracker_was_held_breaks_no_later_call() {
+        let checks = Checks::default();
+        poison(&checks.0);
+        assert_eq!(checks.live_seed(), None);
+        assert_eq!(checks.checked(1), None);
+        checks.details(&Source::Installed, 1, 7);
+    }
+
+    #[test]
+    fn a_panic_while_the_room_was_held_keeps_what_it_said() {
+        let checks = Checks::default();
+        checks.room_said().about(1);
+        poison(&checks.1);
+        assert_eq!(checks.room_said().seed, Some(1));
+        checks.forget_room();
+        assert_eq!(checks.room_said().seed, None);
     }
 }

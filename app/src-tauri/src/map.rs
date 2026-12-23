@@ -36,8 +36,6 @@ use crate::{Res, blocking, held, icon_dump, tracked};
 
 /// Serves the pause map's pictures at `zootr-map://localhost/<name>.png`.
 pub(crate) const SCHEME: &str = "zootr-map";
-/// The map pop out's window, from `tauri.conf.json`.
-const WINDOW: &str = "map";
 
 pub(crate) struct MapPictures;
 
@@ -533,7 +531,8 @@ pub(crate) async fn checks_nearby(
                 checks: HashMap::new(),
             });
         };
-        let (pins, _) = maps.pins(id, &history, &dump.heights)?.as_ref().clone();
+        let held = maps.pins(id, &history, &dump.heights)?;
+        let (pins, _) = held.as_ref();
         let ways: Vec<Way> = (doors.iter())
             .map(|d| Way {
                 id: &d.id,
@@ -598,7 +597,7 @@ pub(crate) async fn map_unseen(app: AppHandle) -> Res<Unseen> {
 #[specta::specta]
 pub(crate) async fn dev_warp_check(app: AppHandle, hash: String, spot: Spot) -> Res<String> {
     blocking(move || {
-        let hash: u64 = (hash.parse()).with_context(|| format!("{hash} isn't a check"))?;
+        let hash = crate::check_hash(&hash)?;
         let config = Config::load()?;
         let romfs = config.romfs()?;
         let every = app.state::<Maps>().plando(&app)?;
@@ -618,7 +617,7 @@ pub(crate) async fn dev_warp_check(app: AppHandle, hash: String, spot: Spot) -> 
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_pop_out(app: AppHandle) -> Res<()> {
-    crate::pop_out::open(&app, WINDOW)
+    crate::pop_out::open(&app, crate::pop_out::MAP)
 }
 
 /// Opens the minimap, or brings it forward: the map, bare, as an overlay

@@ -70,15 +70,24 @@ struct Held {
 }
 
 impl Ap {
+    /// The latest run's number.
+    fn latest(&self) -> u64 {
+        self.0.lock().unwrap().run
+    }
+
     /// Start a run stopped by dropping `stop`, its number, unless one is
-    /// running or still stopping.
-    fn start(&self, stop: Sender<()>) -> Res<u64> {
+    /// running or still stopping, or the latest run's number has moved on
+    /// from `since`: what was loaded since then is another seed's.
+    fn start(&self, stop: Sender<()>, since: u64) -> Res<u64> {
         let mut held = self.0.lock().unwrap();
         if held.stop.is_some() {
             return Err("The client is already running".into());
         }
         if held.running {
             return Err("The last connection is still closing. Try again in a moment.".into());
+        }
+        if held.run != since {
+            return Err("The seed changed while connecting. Connect again.".into());
         }
         held.run += 1;
         held.running = true;
@@ -184,7 +193,7 @@ impl Held {
 
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn ap_state(app: AppHandle) -> ApState {
+pub(crate) async fn ap_state(app: AppHandle) -> ApState {
     app.state::<Ap>().0.lock().unwrap().state.clone()
 }
 
@@ -199,6 +208,7 @@ pub(crate) async fn ap_connect(
     server: String,
     password: Option<String>,
 ) -> Res<()> {
+    let since = app.state::<Ap>().latest();
     let handle = app.clone();
     let (mut parts, seed) = blocking(move || {
         let config = Config::load()?;
@@ -210,7 +220,7 @@ pub(crate) async fn ap_connect(
     })
     .await?;
     let (send, stop) = channel();
-    let run = app.state::<Ap>().start(send)?;
+    let run = app.state::<Ap>().start(send, since)?;
     let room = Room {
         server,
         slot: parts.slot.clone(),
@@ -248,13 +258,12 @@ fn playing(config: &Config, run: Option<&str>) -> anyhow::Result<(Target, u32)> 
     let id = now
         .seed_id()
         .context("Generate this run's seed on Play first.")?;
-    let target = config.targets.iter().find(|t| t.name == now.target);
-    Ok((target.context("The run's target is gone")?.clone(), id))
+    Ok((config.named(&now.target)?.clone(), id))
 }
 
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn ap_disconnect(app: AppHandle) {
+pub(crate) async fn ap_disconnect(app: AppHandle) {
     // Dropping the sender stops the client at its next look.
     app.state::<Ap>().0.lock().unwrap().stop = None;
 }
@@ -289,20 +298,20 @@ mod tests {
     fn a_new_run_waits_for_the_stopped_one_to_end() {
         let ap = Ap::default();
         let (send, _old) = channel();
-        let old = ap.start(send).unwrap();
+        let old = ap.start(send, ap.latest()).unwrap();
         let (send, _) = channel();
-        assert!(ap.start(send).is_err(), "one run at a time");
+        assert!(ap.start(send, ap.latest()).is_err(), "one run at a time");
         ap.0.lock().unwrap().stop = None;
         let (send, _) = channel();
         assert!(
-            ap.start(send).is_err(),
+            ap.start(send, ap.latest()).is_err(),
             "a stopped run winding down could still give an item"
         );
         let ended = ap.0.lock().unwrap().end(old).expect("an ended run says so");
         assert!(ended.status == ApStatus::Offline);
         assert_eq!(ended.line.as_deref(), Some("disconnected"));
         let (send, _new_stop) = channel();
-        let new = ap.start(send).unwrap();
+        let new = ap.start(send, ap.latest()).unwrap();
         let mut held = ap.0.lock().unwrap();
         assert!(
             held.say(new, Some(ApStatus::Connected), Some("in".into()))
@@ -316,7 +325,7 @@ mod tests {
     fn a_new_install_stops_the_run_and_clears_the_page() {
         let ap = Ap::default();
         let (send, stop) = channel();
-        let run = ap.start(send).unwrap();
+        let run = ap.start(send, ap.latest()).unwrap();
         let mut held = ap.0.lock().unwrap();
         held.say(run, Some(ApStatus::Refused), Some("refused".into()));
         let event = held.reset();
@@ -328,13 +337,19 @@ mod tests {
         assert!(held.say(run, Some(ApStatus::Connected), None).is_none());
         drop(held);
         let (send, _) = channel();
-        assert!(ap.start(send).is_err(), "the old run is still winding down");
+        assert!(
+            ap.start(send, ap.latest()).is_err(),
+            "the old run is still winding down"
+        );
         assert!(
             ap.0.lock().unwrap().end(run).is_none(),
             "the old run can't write back"
         );
         let (send, _stop) = channel();
-        assert!(ap.start(send).is_ok(), "a new seed can connect");
+        assert!(
+            ap.start(send, ap.latest()).is_ok(),
+            "a new seed can connect"
+        );
     }
 
     /// A client that panics still ends its run, or no later one could start
@@ -343,25 +358,38 @@ mod tests {
     fn a_run_that_panics_still_ends() {
         let ap = Ap::default();
         let (send, _stop) = channel();
-        let run = ap.start(send).unwrap();
+        let run = ap.start(send, ap.latest()).unwrap();
         let ended = |ap: &Ap| drop(ap.0.lock().unwrap().end(run));
         let client = std::panic::AssertUnwindSafe(|| {
             until_done(|| panic!("FakeClient broke"), || ended(&ap));
         });
         assert!(std::panic::catch_unwind(client).is_err());
         let (send, _) = channel();
-        assert!(ap.start(send).is_ok());
+        assert!(ap.start(send, ap.latest()).is_ok());
     }
 
     #[test]
     fn a_refused_run_ends_without_a_disconnect() {
         let ap = Ap::default();
         let (send, _stop) = channel();
-        let run = ap.start(send).unwrap();
+        let run = ap.start(send, ap.latest()).unwrap();
         let mut held = ap.0.lock().unwrap();
         held.say(run, Some(ApStatus::Refused), Some("refused".into()));
         assert!(held.end(run).is_none());
         assert!(held.stop.is_none());
         assert!(held.state.status == ApStatus::Refused);
+    }
+
+    #[test]
+    fn a_connect_overtaken_by_a_new_install_gives_up() {
+        let ap = Ap::default();
+        let since = ap.latest();
+        // A new seed installed while the connect was loading.
+        ap.0.lock().unwrap().reset();
+        let (send, stop) = channel();
+        assert!(ap.start(send, since).is_err(), "it loaded the old seed");
+        assert!(stop.recv().is_err());
+        let (send, _stop) = channel();
+        assert!(ap.start(send, ap.latest()).is_ok());
     }
 }

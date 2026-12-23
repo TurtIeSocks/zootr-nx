@@ -20,6 +20,9 @@ use crate::dev_panel::dev_game;
 /// How often the controller is read while the panel takes it: about 30
 /// times a second, the watch's 10 being too slow for input.
 const READ: Duration = Duration::from_millis(33);
+/// How long until a game that couldn't be attached to is tried again: each
+/// try loads the config and probes for it.
+const RETRY: Duration = Duration::from_secs(1);
 /// A held direction repeats after this many reads, then every so many,
 /// as the Randomizer tab's page does.
 const REPEAT_AFTER: u16 = 10;
@@ -158,10 +161,9 @@ fn read(app: &AppHandle) {
             dev = None;
             continue;
         }
-        let read = dev
-            .clone()
-            .map_or_else(dev_game, Ok)
-            .and_then(|d| Ok((d.take(TAKES.0)?, d.held()?, d)));
+        let attached = dev.clone().map_or_else(dev_game, Ok);
+        let wait = if attached.is_ok() { READ } else { RETRY };
+        let read = attached.and_then(|d| Ok((d.take(TAKES.0)?, d.held()?, d)));
         match read {
             Ok((true, held, d)) => {
                 dev = Some(d);
@@ -181,7 +183,7 @@ fn read(app: &AppHandle) {
                 log::debug!("The controller can't be read: {e:#}");
             }
         }
-        std::thread::sleep(READ);
+        std::thread::sleep(wait);
     }
 }
 

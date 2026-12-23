@@ -115,22 +115,6 @@ impl Runs {
         let shown = shown_in(&dir, view);
         Ok(shown.map(|slot| (slot, savefile::slot_file(&dir, slot))))
     }
-
-    /// The save run `id`'s progress reads ([`Runs::shown_file`]), with its
-    /// slot and its stamp ([`crate::save_editor::stamp`]). None before its
-    /// first save.
-    pub fn shown_save(
-        &self,
-        config: &Config,
-        id: &str,
-        view: Option<u8>,
-    ) -> Result<Option<(u8, u64, Save)>> {
-        let Some((slot, path)) = self.shown_file(config, id, view)? else {
-            return Ok(None);
-        };
-        let stamp = crate::save_editor::stamp(&path)?;
-        Ok(Some((slot, stamp, savefile::load(&path)?)))
-    }
 }
 
 /// `save`'s play time in seconds.
@@ -227,19 +211,18 @@ pub(super) mod tests {
             .unwrap()
             .id
             .clone();
-        assert!(
-            runs.shown_save(&config, &id, None).unwrap().is_none(),
-            "none yet"
-        );
+        let shown = |runs: &Runs, view| {
+            let (slot, path) = runs.shown_file(&config, &id, view).unwrap()?;
+            Some((slot, play_time(&savefile::load(&path).unwrap())))
+        };
+        assert_eq!(shown(&runs, None), None, "none yet");
         let save = runs.save_dir(runs.get(&id).unwrap());
         played(&save, 5, 7_246);
         std::thread::sleep(std::time::Duration::from_millis(1_100));
         played(&save, 0, 7_300);
-        let (slot, _, read) = runs.shown_save(&config, &id, None).unwrap().unwrap();
-        assert_eq!((slot, play_time(&read)), (0, Some(7_300)));
+        assert_eq!(shown(&runs, None), Some((0, Some(7_300))));
         assert_eq!(runs.slots(&config, &id).unwrap().len(), 2);
-        let (slot, _, read) = runs.shown_save(&config, &id, Some(5)).unwrap().unwrap();
-        assert_eq!((slot, play_time(&read)), (5, Some(7_246)));
+        assert_eq!(shown(&runs, Some(5)), Some((5, Some(7_246))));
     }
 
     #[test]

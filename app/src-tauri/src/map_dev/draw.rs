@@ -3,7 +3,6 @@
 //! reviewed, each writing the checkout's drawn files all or nothing;
 //! and the rule box's words and check (C2).
 
-use anyhow::Context;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -63,12 +62,8 @@ pub(crate) enum DevEntry {
 }
 
 /// `s` trimmed, or nothing when that leaves nothing.
-fn given(s: Option<String>) -> Option<String> {
+pub(super) fn given(s: Option<String>) -> Option<String> {
     s.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty())
-}
-
-fn hash(s: &str) -> anyhow::Result<u64> {
-    s.parse().with_context(|| format!("{s} isn't a check"))
 }
 
 /// Adds the link `at` with its rule and note, and the link back when
@@ -167,7 +162,15 @@ pub(crate) async fn dev_set_check(
             None => Rule::Kind,
         };
         let (part, zone): (Key, Key) = (part.parse()?, zone.parse()?);
-        draw::set_check(&checkout()?, &leaf, self::hash(&hash)?, part, &to, zone).map(drop)
+        draw::set_check(
+            &checkout()?,
+            &leaf,
+            crate::check_hash(&hash)?,
+            part,
+            &to,
+            zone,
+        )
+        .map(drop)
     })
     .await
 }
@@ -203,7 +206,7 @@ pub(crate) async fn dev_review(entry: DevEntry) -> Res<()> {
             DevEntry::Link { at } => Entry::Link(at.at()?),
             DevEntry::Check { leaf, hash, part } => Entry::Check {
                 leaf,
-                hash: self::hash(hash)?,
+                hash: crate::check_hash(hash)?,
                 part: part.parse()?,
             },
             DevEntry::Switch { leaf, hash } => Entry::Switch { leaf, hash: *hash },

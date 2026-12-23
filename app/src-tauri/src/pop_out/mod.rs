@@ -32,7 +32,7 @@ pub(crate) use kept::{Kept, reopen as reopen_kept};
 pub(crate) use menu::{install as install_menu, picked as menu_picked};
 pub(crate) use overlay::{OnGame, OverlayShape};
 pub(crate) use pad::PadPressed;
-pub(crate) use watch::{Arranging, DEV, GameFrame, Hovered, MINIMAP, Placed, hides_minimap};
+pub(crate) use watch::{Arranging, GameFrame, Hovered, Placed, hides_minimap};
 
 use crate::Res;
 
@@ -41,8 +41,17 @@ pub(crate) const BAR: f64 = 28.0;
 /// A section's own window is built from the tracker's entry, and named
 /// after it with this in front.
 pub(crate) const SECTION: &str = "section-";
-/// The entry a section's window is built from.
-const TRACKER: &str = "tracker";
+// The windows' labels, as `tauri.conf.json` has them.
+/// The main window.
+pub(crate) const MAIN: &str = "main";
+/// The items window, whose entry a section's window is built from too.
+pub(crate) const TRACKER: &str = "tracker";
+/// The map pop out.
+pub(crate) const MAP: &str = "map";
+/// The pop out that stands in for the game's minimap.
+pub(crate) const MINIMAP: &str = "minimap";
+/// The dev panel's: the overlay the controller can drive.
+pub(crate) const DEV: &str = "dev";
 
 /// How a pop out sits on the screen.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Type)]
@@ -93,7 +102,7 @@ fn saved_mode(label: &str) -> PopMode {
 
 /// The `tauri.conf.json` entry for `label`, or the error naming it. A
 /// section's window has the tracker's.
-pub(crate) fn window_config<'a>(app: &'a AppHandle, label: &str) -> Res<&'a WindowConfig> {
+fn window_config<'a>(app: &'a AppHandle, label: &str) -> Res<&'a WindowConfig> {
     let entry = if label.starts_with(SECTION) {
         TRACKER
     } else {
@@ -113,7 +122,7 @@ pub(crate) fn window_config<'a>(app: &'a AppHandle, label: &str) -> Res<&'a Wind
 /// the Dock icon to bring back. Each closes as a window (its
 /// CloseRequested), and stays listed to open again at launch ([`kept`]).
 pub(crate) fn close_with_main(app: &AppHandle) {
-    let Some(main) = app.get_webview_window("main") else {
+    let Some(main) = app.get_webview_window(MAIN) else {
         return;
     };
     let app = app.clone();
@@ -121,7 +130,7 @@ pub(crate) fn close_with_main(app: &AppHandle) {
         if let WindowEvent::Destroyed = event {
             app.state::<Kept>().quit();
             for (label, window) in app.webview_windows() {
-                if label != "main"
+                if label != MAIN
                     && let Err(e) = window.close()
                 {
                     log::warn!("{label} didn't close with the app: {e}");

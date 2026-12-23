@@ -1,9 +1,9 @@
 //! The zootr window: Tauri commands over the crates below.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use anyhow::bail;
+use anyhow::{Context, bail};
 use baked::Icons;
 use generating::Generating;
 use live_tab::Live;
@@ -151,6 +151,18 @@ fn lock_fresh<T: Default>(held: &Mutex<T>) -> MutexGuard<'_, T> {
     })
 }
 
+/// Locks `held`, which stays usable wherever a panic left it and which
+/// nothing could build again, so a poisoned one is taken as it is.
+fn lock_kept<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
+    held.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The check hash `s` writes, as the pages send one: a JavaScript number
+/// can't hold a u64.
+fn check_hash(s: &str) -> anyhow::Result<u64> {
+    s.parse().with_context(|| format!("{s} isn't a check"))
+}
+
 /// What `slot` holds for `key` (the dump it was read from, so a changed one
 /// is read again), loaded into it by `load` when it holds
 /// nothing or another key's.
@@ -192,13 +204,8 @@ async fn history() -> Res<View> {
 static GAME_GATE: Mutex<()> = Mutex::new(());
 
 /// [`GAME_GATE`], held until dropped.
-fn game_gate() -> std::sync::MutexGuard<'static, ()> {
-    GAME_GATE.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-/// [`History::edit`], its error as text.
-fn edit_history<T>(f: impl FnOnce(&mut History) -> anyhow::Result<T>) -> Res<T> {
-    History::edit(f).map_err(text)
+fn game_gate() -> MutexGuard<'static, ()> {
+    lock_kept(&GAME_GATE)
 }
 
 /// A seed's spots with their logic, and the checks logic can't show a way into.
@@ -213,28 +220,32 @@ struct Spoiler {
 
 #[tauri::command]
 #[specta::specta]
-fn spoiler(id: u32) -> Res<Spoiler> {
-    let history = History::load().map_err(text)?;
-    let report = history.report(id).map_err(text)?;
-    Ok(Spoiler {
-        spots: report.spots,
-        events: report.events,
-        unprovable: report.unprovable,
-        start: report.start.listed(),
-        entrances: report.entrances,
+async fn spoiler(id: u32) -> Res<Spoiler> {
+    blocking(move || {
+        let report = History::load()?.report(id)?;
+        Ok(Spoiler {
+            spots: report.spots,
+            events: report.events,
+            unprovable: report.unprovable,
+            start: report.start.listed(),
+            entrances: report.entrances,
+        })
     })
+    .await
 }
 
 #[tauri::command]
 #[specta::specta]
-fn play(target: String) -> Res<()> {
-    let (opened, launching) =
-        zootr_services::playthroughs::boot(&target, game_gate).map_err(text)?;
-    std::thread::spawn(move || {
-        zootr_services::turn::quits(|| opened.game_up());
-        drop(launching);
-    });
-    Ok(())
+async fn play(target: String) -> Res<()> {
+    blocking(move || {
+        let (opened, launching) = zootr_services::playthroughs::boot(&target, game_gate)?;
+        std::thread::spawn(move || {
+            zootr_services::turn::quits(|| opened.game_up());
+            drop(launching);
+        });
+        Ok(())
+    })
+    .await
 }
 
 /// Serves `<icon>.png` from the icons built out of the dump, at
@@ -675,7 +686,7 @@ pub fn run() -> tauri::Result<()> {
 /// Brings the main window to the front.
 #[cfg_attr(debug_assertions, allow(dead_code))]
 fn show_main(app: &AppHandle) {
-    let Some(window) = app.get_webview_window("main") else {
+    let Some(window) = app.get_webview_window(pop_out::MAIN) else {
         return;
     };
     for shown in [window.unminimize(), window.show(), window.set_focus()] {

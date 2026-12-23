@@ -23,7 +23,7 @@ use zootr_services::history::Summary;
 
 use crate::live_tab::Live;
 use crate::map_dev::DevLogics;
-use crate::{Res, blocking};
+use crate::{Res, blocking, text};
 
 /// A bench seed and what it was shuffled with.
 pub(crate) struct Benched {
@@ -173,7 +173,7 @@ pub(crate) async fn bench_shuffle(app: AppHandle, seed: Option<String>) -> Res<B
 #[specta::specta]
 pub(crate) async fn bench_details(app: AppHandle, hash: String) -> Res<Details> {
     blocking(move || {
-        let hash: u64 = hash.parse().map_err(|_| anyhow!("{hash} isn't a check"))?;
+        let hash = crate::check_hash(&hash)?;
         let held = app.state::<Benches>().held();
         let held = held.ok_or_else(|| anyhow!("Shuffle a bench seed first"))?;
         held.details(&app, hash)
@@ -236,7 +236,7 @@ pub(crate) struct OpenedBy {
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn bench_opened(app: AppHandle, hash: String) -> Res<Vec<OpenedBy>> {
-    let hash: u64 = hash.parse().map_err(|_| format!("{hash} isn't a check"))?;
+    let hash = crate::check_hash(&hash).map_err(text)?;
     let held = app.state::<Benches>().held();
     let held = held.ok_or("Shuffle a bench seed first")?;
     let chain = opened::chain(&held.bench.opened, hash);
