@@ -6,13 +6,13 @@
 //! is step 7. A target is any placement with a face the tip sticks in (a
 //! target, a chest, a scarecrow), enemies aside, or Pierre.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::Result;
 use oot_api::Ability;
+use ounce_formats::NavMesh;
 use ounce_formats::vec3::dist;
-use ounce_formats::{NavMesh, murmur3};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
@@ -21,9 +21,8 @@ use super::zones::{Floor, Zone, which};
 use crate::nav::graph::HAND;
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens, refine};
-use zootr_game::placed::{Placement, placements_in};
+use zootr_game::placed::placements_in;
 use zootr_logic::rules::Book;
-use zootr_logic::rules::kinds::Kind as Derived;
 use zootr_logic::shape::spread;
 
 /// A hookshot target and the floor Link can use it from.
@@ -70,7 +69,6 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
     let floor = Floor::of(romfs, game, map)?;
     let graph = floor.level.graph();
     let book = Book::load()?;
-    let derived: HashMap<u32, &Derived> = book.kinds.iter().map(|k| (k.hash, k)).collect();
     let ranges = [
         (Ability::Hookshot, limits().hook(false)),
         (Ability::Longshot, limits().hook(true)),
@@ -79,12 +77,8 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
     // An area's targets may leave Link hanging over a drop, as derive's.
     let drop = floor.rooms.is_none();
     let placed = placements_in(romfs, map)?;
-    let pierre = |p: &Placement| {
-        let kind = derived.get(&murmur3(&p.name));
-        kind.is_some_and(|k| k.needs == hook::PIERRE.word())
-    };
     let mut out = vec![];
-    for t in hook::targets(romfs, &placed, pierre)? {
+    for t in hook::targets(romfs, &placed, hook::pierre(&book))? {
         let (p, at, faces) = (t.placement, t.at, &t.faces[..]);
         let spread = spread(faces, &p.pose, at);
         let hand = |q: [f32; 3]| [q[0], q[1] + HAND, q[2]];

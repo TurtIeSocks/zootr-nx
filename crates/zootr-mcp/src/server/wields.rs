@@ -149,7 +149,7 @@ fn played_said(played: &Played) -> Said {
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
-    use zootr_live::dev::aim::{Aimed, Weapon};
+    use zootr_live::dev::aim::{Aimed, Miss, Weapon};
 
     use super::*;
     use crate::fake_world::call;
@@ -271,6 +271,7 @@ mod tests {
             moved,
             event: false,
             fired: Some(1),
+            miss: None,
         }
     }
 
@@ -376,6 +377,39 @@ mod tests {
         assert!(
             why(hook(Some(1), 6.2)).starts_with("fired Hookshot at 1.5,2.0,3.0: pulled Link 6.2 m")
         );
+    }
+
+    /// A miss read "no hit" alone, whether the target was too far, behind a
+    /// wall or no target (the access option plays, 2026-12). The reticle
+    /// can't say which: it read as none on three misses with its cross on
+    /// screen (Mac, 2026-12-23).
+    #[test]
+    fn a_hook_that_met_nothing_says_why() {
+        let why = |miss| {
+            let hook = Aimed {
+                item: Weapon::Hookshot,
+                reticle: Some("None".into()),
+                miss,
+                ..aimed(vec![])
+            };
+            let why = wield_said(&wielded(Some(hook), false)).why;
+            let (_, tail) = why.split_once("in yaw").unwrap();
+            tail.to_owned()
+        };
+        let far = Some(Miss::TooFar {
+            away: 14.2,
+            reach: 10.5,
+        });
+        assert_eq!(
+            why(far),
+            ": too far: 14.2 m from Link's hand, the hook reaches 10.5"
+        );
+        assert_eq!(why(Some(Miss::NoTarget)), ": it's nothing a hook catches");
+        assert_eq!(
+            why(Some(Miss::Unseen)),
+            ": the target is in reach, and the map shows nothing in the way"
+        );
+        assert_eq!(why(None), "");
     }
 
     #[test]

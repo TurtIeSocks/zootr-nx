@@ -14,6 +14,8 @@
 //! Slingshot fire on X with ZR held. Din's Fire aims at nothing: Link
 //! faces the target and a ZR tap casts it.
 
+mod miss;
+
 use std::fmt;
 use std::path::Path;
 use std::thread::sleep;
@@ -33,6 +35,7 @@ use crate::nav::drive::Drive;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
 use crate::target::Target;
+pub use miss::Miss;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ActorName, ItemName, actor, item};
 use zootr_game::saved::RETICLE;
@@ -154,9 +157,6 @@ impl Weapon {
 
 /// [`RETICLE`]'s value out of aim.
 const NO_RETICLE: &str = "None";
-/// Its value for a hook in aim on nothing it can catch: open air, and bare
-/// stone 4 m off, alike (2026-12-23).
-const NOTHING: &str = "HookshotInvalid";
 
 /// The reticle now.
 fn reticle<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<String> {
@@ -203,6 +203,8 @@ pub struct Aimed {
     /// can't be known: a weapon that spends none, ammo with no count, or the
     /// resources switch keeping it full.
     pub fired: Option<i32>,
+    /// Why a hook caught nothing. None for a hit, and for any other weapon.
+    pub miss: Option<Miss>,
 }
 
 impl Aimed {
@@ -217,11 +219,9 @@ impl Aimed {
         latched || (!self.item.hook() && (self.event || !self.flags.is_empty()))
     }
 
-    /// Why it came to nothing, where the game's reticle said so as it fired.
-    pub fn why(&self) -> Option<&'static str> {
-        let nothing = !self.hit() && self.reticle.as_deref() == Some(NOTHING);
-        nothing
-            .then_some("the reticle was on nothing a hook catches: out of its reach, or no target")
+    /// Why a hook caught nothing.
+    pub fn why(&self) -> Option<String> {
+        self.miss.map(Miss::said)
     }
 }
 
@@ -418,7 +418,7 @@ pub fn aim<M: Memory, I: Input>(
     let there = (which.filter(|w| seen(w, &scene))).map(|w| seen(&w, &after));
     let (flags, changed) = evidence::split(&changes);
     lower(dev, gd, input)?;
-    Ok(Aimed {
+    let mut aimed = Aimed {
         item,
         target: at,
         off,
@@ -432,7 +432,19 @@ pub fn aim<M: Memory, I: Input>(
         moved,
         event,
         fired,
-    })
+        miss: None,
+    };
+    if item.hook() && !aimed.hit() {
+        let shot = (before, &picked, at);
+        aimed.miss = Some(miss::read(
+            dev,
+            romfs,
+            game,
+            shot,
+            item == Weapon::Longshot,
+        )?);
+    }
+    Ok(aimed)
 }
 
 #[cfg(test)]
@@ -533,6 +545,7 @@ mod tests {
             moved: vec![],
             event: false,
             fired: None,
+            miss: None,
         };
         assert!(!aimed(vec![], 0.2, Some(true)).hit());
         assert!(aimed(vec!["FakeEye true".into()], 0.0, None).hit());
