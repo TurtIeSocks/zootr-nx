@@ -4,7 +4,6 @@
 
 use std::path::PathBuf;
 
-use anyhow::anyhow;
 use serde::Serialize;
 use specta::Type;
 use tauri::ipc::Channel;
@@ -18,7 +17,7 @@ use zootr_services::install::Job;
 use zootr_services::playthroughs::{self, Kind, Next, Playthrough, Row, Runs, Scope};
 
 use crate::generating::Generating;
-use crate::{Res, app_log, archipelago, blocking, edit_history, game_gate, items};
+use crate::{Res, app_log, archipelago, blocking, game_gate, items};
 
 /// The draft `scope` names: the config's, or a run's.
 pub(crate) fn scoped(scope: &Scope, config: &Config) -> anyhow::Result<Draft> {
@@ -86,9 +85,7 @@ pub(crate) async fn run_update(
 pub(crate) async fn run_delete(id: String) -> Res<()> {
     blocking(move || {
         let config = Config::load()?;
-        Runs::edit(|runs| {
-            edit_history(|h| runs.delete(&config, &id, h, Target::running)).map_err(|e| anyhow!(e))
-        })
+        Runs::edit(|runs| History::edit(|h| runs.delete(&config, &id, h, Target::running)))
     })
     .await
 }

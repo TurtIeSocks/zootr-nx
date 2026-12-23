@@ -13,8 +13,6 @@ use zootr_game::savefile::Change;
 use zootr_services::config::Config;
 use zootr_services::history::{History, now};
 
-use crate::edit_history;
-
 /// How long after the count goes up to read the record: the stuck arrival
 /// changes in the same frame, but its rows may come after the count's.
 const SETTLE: Duration = Duration::from_secs(1);
@@ -97,8 +95,8 @@ fn keep(at: Stuck) {
     };
     log::error!("{}", rescue.line(&called));
     if let Some(id) = id
-        && let Err(e) = edit_history(|h| h.rescued(id, rescue))
+        && let Err(e) = History::edit(|h| h.rescued(id, rescue))
     {
-        log::warn!("The rescue wasn't kept on {called}: {e}");
+        log::warn!("The rescue wasn't kept on {called}: {e:#}");
     }
 }

@@ -202,11 +202,6 @@ fn game_gate() -> MutexGuard<'static, ()> {
     lock_kept(&GAME_GATE)
 }
 
-/// [`History::edit`], its error as text.
-fn edit_history<T>(f: impl FnOnce(&mut History) -> anyhow::Result<T>) -> Res<T> {
-    History::edit(f).map_err(text)
-}
-
 /// A seed's spots with their logic, and the checks logic can't show a way into.
 #[derive(Serialize, Type)]
 struct Spoiler {

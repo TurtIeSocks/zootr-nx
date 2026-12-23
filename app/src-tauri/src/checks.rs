@@ -25,7 +25,7 @@ use zootr_services::tracking::{Tracking, Unreached};
 
 use crate::live_tab::Live;
 use crate::tracked::{self, Source};
-use crate::{Res, blocking, edit_history};
+use crate::{Res, blocking};
 
 /// A spot checked or unchecked in the seed playing.
 #[derive(Clone, Serialize, Type)]
@@ -562,8 +562,8 @@ pub(crate) async fn checks_mark(
 ) -> Res<()> {
     let hash = hash.parse().map_err(|_| format!("{hash} isn't a spot"))?;
     let got = mark == Some(Mark::Got);
-    edit_history(|h| h.mark(id, hash, mark))?;
     blocking(move || {
+        History::edit(|h| h.mark(id, hash, mark))?;
         app.state::<Checks>().hand(&app, id, hash, got);
         Ok(())
     })
@@ -579,8 +579,11 @@ pub(crate) async fn checks_pick(
     door: String,
     dungeon: Option<String>,
 ) -> Res<()> {
-    edit_history(|h| h.pick(id, &door, dungeon.as_deref()))?;
-    blocking(move || app.state::<Checks>().picked(&app, id)).await
+    blocking(move || {
+        History::edit(|h| h.pick(id, &door, dungeon.as_deref()))?;
+        app.state::<Checks>().picked(&app, id)
+    })
+    .await
 }
 
 /// Mark a seed's gossip stone read, or unread: its hint once read.
@@ -592,13 +595,13 @@ pub(crate) async fn checks_read_stone(
     name: String,
     read: bool,
 ) -> Res<Option<StoneRead>> {
-    let hint = edit_history(|h| {
-        h.read_stone(id, &name, read)?;
-        let stones = h.report(id)?.stones;
-        let hint = stones.iter().find(|s| s.name == name).filter(|_| read);
-        Ok(hint.map(StoneRead::from))
-    })?;
     blocking(move || {
+        let hint = History::edit(|h| {
+            h.read_stone(id, &name, read)?;
+            let stones = h.report(id)?.stones;
+            let hint = stones.iter().find(|s| s.name == name).filter(|_| read);
+            Ok(hint.map(StoneRead::from))
+        })?;
         app.state::<Checks>().told(&app, id, &name)?;
         Ok(hint)
     })

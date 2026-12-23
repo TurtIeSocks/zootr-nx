@@ -14,14 +14,14 @@ use zootr_game::saved;
 use zootr_game::savefile::Change;
 use zootr_live::recorder::{self, Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
 use zootr_services::config::{Config, Target};
-use zootr_services::history::now;
+use zootr_services::history::{History, now};
 use zootr_services::playthroughs::Runs;
 
 use crate::checks::Checks;
 use crate::items::Items;
 use crate::rescue::Rescues;
 use crate::timeline::VisitEvent;
-use crate::{Res, edit_history, held, text};
+use crate::{Res, held, text};
 
 /// Every Live tab event, to whichever page is listening.
 #[derive(Clone, Serialize, Type)]
@@ -147,11 +147,11 @@ fn visited(app: &AppHandle, change: &Change) {
         return;
     };
     let at = now();
-    let kept = edit_history(|h| h.visit(id, map, at));
+    let kept = History::edit(|h| h.visit(id, map, at));
     match kept {
         Ok(true) => _ = VisitEvent(map.to_owned()).emit(app),
         Ok(false) => {}
-        Err(e) => eprintln!("zootr-app: no visit to {map}: {e}"),
+        Err(e) => log::warn!("No visit to {map} was kept: {e:#}"),
     }
 }
 
