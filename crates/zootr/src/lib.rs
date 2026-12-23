@@ -16,6 +16,14 @@ pub use zootr_game::{
 };
 use zootr_game::{copies, durable, foliage, per_seed, prune, start_pos, zip};
 
+// What moved down to `zootr-logic`.
+
+use zootr_logic::return_start;
+pub use zootr_logic::{
+    area_volumes, check_names, damage, entrances, gates, goals, holders, impossible, key_rooms,
+    keys, logic, rules, shape, tools,
+};
+
 // What moved down to `zootr-ids`.
 
 pub use zootr_ids::{
@@ -30,7 +38,6 @@ pub mod ageless_items;
 pub mod ap;
 #[cfg(test)]
 mod api_lock;
-pub mod area_volumes;
 pub mod arrivals;
 pub mod asked;
 pub mod audio;
@@ -50,7 +57,6 @@ pub mod bronze_scale;
 pub mod build;
 mod bushes;
 pub mod carpenters;
-pub mod check_names;
 mod chest_levels;
 pub mod chest_looks;
 mod chest_size;
@@ -61,7 +67,6 @@ pub mod course;
 pub mod cows;
 pub mod cut;
 pub mod cutscenes;
-pub mod damage;
 mod dampe;
 mod day_skulltulas;
 mod difficulty;
@@ -71,7 +76,6 @@ pub mod door_keys;
 mod dream;
 mod drops;
 pub mod enemies;
-pub mod entrances;
 pub mod fairies;
 pub mod fill;
 pub mod filler;
@@ -84,11 +88,9 @@ mod fountain;
 mod full_wallets;
 mod ganon_refill;
 mod gate_letter;
-pub mod gates;
 pub mod generate;
 pub mod gifts;
 mod goal_key;
-pub mod goals;
 mod goron_door;
 mod goron_pot;
 mod grant;
@@ -97,25 +99,20 @@ pub mod heights;
 mod held;
 pub mod hints;
 pub mod history;
-pub mod holders;
 mod hook_event;
 pub mod hunt;
 pub mod ice_traps;
 mod icons;
-pub mod impossible;
 pub mod inventory;
 mod jabu_body;
 mod jabu_mood;
 mod jabu_mouth;
 mod jabu_wall;
 pub mod kept;
-pub mod key_rooms;
 pub mod key_tints;
-pub mod keys;
 mod lake;
 pub mod ledger;
 mod lizalfos;
-pub mod logic;
 pub mod made;
 pub mod magic;
 pub mod map;
@@ -145,15 +142,12 @@ pub mod report_bundle;
 pub mod rescue;
 mod retry;
 mod return_prompt;
-mod return_start;
 pub mod rocs_feather;
 mod rolled_warps;
-pub mod rules;
 mod running_man;
 pub mod save_editor;
 pub mod scrubs;
 pub mod seed_names;
-pub mod shape;
 pub mod share;
 mod sheik_crater;
 pub mod shops;
@@ -175,7 +169,6 @@ pub mod starter_bags;
 pub mod text;
 mod thaw;
 mod time_savers;
-pub mod tools;
 pub mod tracker;
 mod trade_chain;
 mod trap_chests;

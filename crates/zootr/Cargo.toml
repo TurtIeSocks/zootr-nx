@@ -18,9 +18,7 @@ nup-format.workspace = true
 oot-api.workspace = true
 ounce-formats.workspace = true
 ounce-romfs.workspace = true
-png.workspace = true
 roead.workspace = true
-schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # The hash a launcher profile keeps of the mod code it accepted
@@ -44,10 +42,6 @@ rustls = { version = "0.23.36", default-features = false, features = ["aws_lc_rs
 unicorn-engine = { version = "2.1.5", optional = true }
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
-# Connects to a game's socket without waiting for ever.
-[target.'cfg(target_os = "linux")'.dependencies]
-libc = "0.2.191"
-
 [build-dependencies]
 zootr-hook.workspace = true
 
@@ -61,13 +55,12 @@ oot-dump.workspace = true
 scratch.workspace = true
 zootr-game = { workspace = true, features = ["fixture"] }
 zootr-ids = { workspace = true, features = ["fixture"] }
-# Validates every logic file against its schema, with no tool outside cargo.
-jsonschema = { version = "0.60", default-features = false }
+zootr-logic = { workspace = true, features = ["fixture"] }
 
 [features]
 # The test helpers the crates above use in their own tests
-fixture = ["dep:scratch", "ounce-formats/fixture", "zootr-game/fixture", "zootr-ids/fixture"]
+fixture = ["dep:scratch", "ounce-formats/fixture", "zootr-game/fixture", "zootr-ids/fixture", "zootr-logic/fixture"]
 # `specta::Type` on the API types, for the app's generated TypeScript
-specta = ["dep:specta", "zootr-game/specta", "zootr-ids/specta"]
+specta = ["dep:specta", "zootr-game/specta", "zootr-ids/specta", "zootr-logic/specta"]
 # The hook's unicorn tests (`patch::emu`): runs the hook's bytes in unicorn
 emu = ["dep:unicorn-engine"]

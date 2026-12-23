@@ -1,0 +1,468 @@
+//! Keys Link starts with, so the chests that held them become checks. A
+//! small-key door spends its dungeon's counter and a boss door reads its
+//! boss key flag, so a new game that fills both opens every door.
+
+use anyhow::{Context, Result};
+
+use crate::checks::ItemCheck;
+use crate::dungeon::Dungeon;
+use crate::key_rooms;
+use crate::rules::{Ctx, Need};
+use crate::settings::{DungeonKeys, Id, KeyMode, Setting};
+
+pub mod copies;
+pub mod doors;
+pub mod maps;
+pub use zootr_ids::keys::*;
+
+/// Whether `item` is a ring, small key or boss key copy, the Fortress key
+/// copy, a map or compass copy, or a silver rupee or pouch copy, which the
+/// hook credits as Link gets it.
+pub fn is_shuffled(item: &str) -> bool {
+    is_copy(item) || crate::holders::silver::is_copy(item) || maps::is_copy(item)
+}
+
+/// Each copy `modes` deals, the dungeons' and the Fortress's, takes the
+/// place of a key chest's or a thief's Red Rupee, but for those `placed`
+/// already holds. With nothing left to deal (an AP seed fixes every
+/// check), the copies not placed here went to other worlds.
+pub fn deal_copies(items: &mut [&str], modes: &KeyModes, placed: &[&str]) -> Result<()> {
+    if items.is_empty() {
+        return Ok(());
+    }
+    let keys = modes.dealt().into_iter().chain(modes.fortress_dealt());
+    swap_in(items, keys, placed, "key chests for the dungeons' keys")
+}
+
+/// Each of `copies` takes the place of one of `items`' Red Rupees
+/// (`INSTEAD`), but for those `placed` already holds. `what` names the
+/// checks that brought the rupees, for the error when too few did.
+pub fn swap_in(
+    items: &mut [&str],
+    copies: impl IntoIterator<Item = &'static str>,
+    placed: &[&str],
+    what: &str,
+) -> Result<()> {
+    let mut placed = placed.to_vec();
+    for copy in copies {
+        if let Some(i) = placed.iter().position(|p| *p == copy) {
+            placed.swap_remove(i);
+            continue;
+        }
+        let rupee = items.iter().position(|i| *INSTEAD == **i);
+        let rupee = rupee.with_context(|| format!("too few {what}"))?;
+        items[rupee] = copy;
+    }
+    Ok(())
+}
+
+/// A `keys:<dungeon>:<n>` word's dungeon and its count, from what follows
+/// `keys:`: the dungeon's area folder
+/// (`gerudo-training-ground`) and how many of its small keys.
+pub(crate) fn word(rest: &str) -> Result<(Dungeon, u32)> {
+    let (folder, count) = (rest.rsplit_once(':'))
+        .with_context(|| format!("`keys:{rest}` isn't `keys:<dungeon>:<n>`"))?;
+    let node = crate::vocab::node(folder)?;
+    let dungeon =
+        dungeon_in(&node).with_context(|| format!("no dungeon with keys is `{folder}`"))?;
+    let count: u32 = (count.parse()).with_context(|| format!("`{count}` isn't a key count"))?;
+    let all = dungeon.keys();
+    anyhow::ensure!(count <= all, "`keys:{rest}`: {count} of {all} keys");
+    Ok((dungeon, count))
+}
+
+/// `count` of `dungeon`'s small keys as its mode deals them: its ring,
+/// or that many copies. Nothing for none. With keys from the start, Link
+/// starts with every copy ([`crate::logic::held::start`]), so the need is met.
+/// With Keys left open, each value's ask behind its word ([`Ctx::each_open`]),
+/// and under Mixed each of the dungeon's modes behind its part's word. In
+/// their chests, less any a door the new game opens saves ([`doors::spent`]).
+pub(crate) fn smalls(dungeon: Dungeon, count: u32, ctx: &Ctx) -> Option<Need> {
+    if count == 0 {
+        return None;
+    }
+    let own = || match ctx.keys.setting() {
+        DungeonKeys::Vanilla => in_chests(dungeon, count, ctx),
+        _ => rings_of(dungeon, ctx.keys.mode(dungeon).count(count)),
+    };
+    let mode = |mode: KeyMode| rings_of(dungeon, mode.count(count));
+    let ask = |keys| match keys {
+        DungeonKeys::Vanilla => in_chests(dungeon, count, ctx),
+        DungeonKeys::Rings => rings_of(dungeon, 1),
+        DungeonKeys::Mixed => ctx.each_open(part(dungeon), mode).unwrap_or_else(own),
+        _ => rings_of(dungeon, count),
+    };
+    Some(ctx.each_open(Setting::Keys, ask).unwrap_or_else(own))
+}
+
+/// The setting of `dungeon`'s own mode under Mixed.
+pub fn part(dungeon: Dungeon) -> Id {
+    Id::Part(Setting::Keys, KeyPlace::from(dungeon).number())
+}
+
+/// `count` of `dungeon`'s keys left in their chests, less any a door
+/// the new game opens saves: it does with chests shuffled
+/// ([`doors::opened`]), and a player's choice where the toggle is open.
+fn in_chests(dungeon: Dungeon, count: u32, ctx: &Ctx) -> Need {
+    let spent = doors::spent(dungeon);
+    let saved = rings_of(dungeon, count - spent);
+    match (spent, ctx.setting(Setting::Chests)) {
+        (0, _) | (_, Need::Never) => rings_of(dungeon, count),
+        (_, Need::Always) => saved,
+        (_, open) => Need::Any(vec![Need::All(vec![open, saved]), rings_of(dungeon, count)]),
+    }
+}
+
+/// `count` of `dungeon`'s ring copy.
+fn rings_of(dungeon: Dungeon, count: u32) -> Need {
+    Need::Items {
+        actors: vec![ring(dungeon)],
+        count,
+    }
+}
+
+/// With keys dealt as copies or left in their chests, what logic adds to
+/// `check`: the small keys its room needs in the worst order Link could
+/// spend them, or all its dungeon's where `key_rooms` has no count for it.
+/// A chest keeping its vanilla small key there asks for none, or it would
+/// wait on itself: the checks past its doors ask for every key, so for
+/// every key chest's route.
+pub fn dungeon_need(check: &ItemCheck, ctx: &Ctx) -> Option<Need> {
+    if keeps_own_key(check, ctx) && !key_rooms::by_room(check) {
+        return None;
+    }
+    let (dungeon, count) = key_rooms::count(check)?;
+    smalls(dungeon, count, ctx)
+}
+
+/// Whether `check` is a chest keeping its vanilla small key, which asks
+/// for no small keys, or it would wait on itself.
+pub fn keeps_own_key(check: &ItemCheck, ctx: &Ctx) -> bool {
+    ctx.keys.setting() == DungeonKeys::Vanilla && check.item == SMALL
+}
+
+/// The dungeon with a boss key whose boss room `room` is.
+pub fn boss_room_of(room: &str) -> Option<Dungeon> {
+    (DUNGEONS.into_iter()).find(|d| d.boss().is_some_and(|r| *r == *room))
+}
+
+/// The way into a dungeon's boss room: its boss key, and `small`, the
+/// small keys its rule asks.
+pub fn boss_door(key: Need, small: Option<Need>) -> Need {
+    Need::All([Some(key), small].into_iter().flatten().collect())
+}
+
+/// With keys dealt as copies or left in their chests, what logic adds to
+/// the way into `room`, a boss room, where its dungeon has no derived key
+/// rules: its boss key and every small key.
+pub fn boss_door_need(room: &str, ctx: &Ctx) -> Option<Need> {
+    let dungeon = boss_room_of(room)?;
+    let small = smalls(dungeon, dungeon.keys(), ctx);
+    Some(boss_door(boss_key(dungeon), small))
+}
+
+/// `dungeon`'s boss key copy, held.
+pub fn boss_key(dungeon: Dungeon) -> Need {
+    holds(boss(dungeon))
+}
+
+fn holds(actor: String) -> Need {
+    Need::Items {
+        actors: vec![actor],
+        count: 1,
+    }
+}
+
+/// What `check` brings to the pool: its item, `INSTEAD` for a key or a
+/// silver rupee, or for a map or compass its dungeon's copy.
+pub fn pooled(check: &ItemCheck) -> &str {
+    match is_key(&check.item) || crate::holders::silver::is_copy(&check.item) {
+        true => INSTEAD,
+        false => maps::pooled(check).unwrap_or(&check.item),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use super::*;
+    use crate::known::Name;
+    use crate::known::{actor, item, map};
+    use crate::settings::{FortressKeys, Words};
+
+    #[test]
+    fn each_ring_and_boss_key_takes_a_red_rupee_s_place() {
+        needs_names!();
+        let red = INSTEAD.get();
+        let dealt = KeyModes::fixed(DungeonKeys::Rings).dealt();
+        let mut items = vec![red; dealt.len() + 1];
+        items.push(item::HOOKSHOT.get());
+        deal_copies(&mut items, &KeyModes::fixed(DungeonKeys::Rings), &[]).unwrap();
+        assert_eq!(items.iter().filter(|i| **i == red).count(), 1);
+        assert!(dealt.iter().all(|k| items.contains(k)));
+        assert_eq!(dealt.len(), DUNGEONS.len() + 6);
+        assert!(deal_copies(&mut [red; 3], &KeyModes::fixed(DungeonKeys::Rings), &[]).is_err());
+    }
+
+    #[test]
+    fn keysanity_deals_a_copy_for_every_key_chest() {
+        needs_names!();
+        let red = INSTEAD.get();
+        // The 37 small key chests, the 2 loose keys and the 6 boss key chests.
+        assert_eq!(SINGLES.len(), 39 + 6);
+        let mut items = vec![red; SINGLES.len()];
+        deal_copies(&mut items, &KeyModes::fixed(DungeonKeys::Singles), &[]).unwrap();
+        assert!(!items.contains(&red));
+        let ring = ring(Dungeon::ForestTemple);
+        let held = items.iter().filter(|i| **i == ring).count() as u32;
+        assert_eq!(held, Dungeon::ForestTemple.keys());
+        let mut start = vec![red; 2];
+        deal_copies(&mut start, &KeyModes::fixed(DungeonKeys::Start), &[]).unwrap();
+        assert_eq!(start, [red; 2]);
+    }
+
+    #[test]
+    fn loose_keys_are_the_two_lying_and_tick_by_what_their_module_sets() {
+        needs_names!();
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let found = crate::holders::pickups::LOOSE_KEYS.checks(&romfs).unwrap();
+        let found: std::collections::BTreeSet<u64> = found.iter().map(|c| c.hash).collect();
+        let listed = LOOSE.iter().map(|l| l.0.hash()).collect();
+        assert_eq!(found, listed);
+        let creators = crate::gates::creators(&romfs).unwrap();
+        for (hash, taken) in LOOSE {
+            let module = creators.iter().find(|c| c.hash == hash).unwrap();
+            let rel = format!("Logic/{}.ainb", module.graph);
+            let patch = ounce_formats::ainb::Patch::new(romfs.read(&rel).unwrap()).unwrap();
+            let sets = patch.graph().nodes.iter().any(|n| {
+                n.name == crate::known::field::TRIGGER_GAME_DATA_SET_BOOL_TRUE.get()
+                    && n.str(crate::known::field::GAME_DATA_NAME_BOOL) == Some(taken.get())
+            });
+            assert!(sets, "{} never sets {}", module.graph, taken.get());
+            assert_eq!(loose_taken(hash.hash()), Some(taken.get()));
+        }
+    }
+
+    /// The dungeons' modes with the Fortress keys dealt as `keys`, for
+    /// `jailed` cells.
+    fn fortress(keys: FortressKeys, jailed: usize) -> KeyModes {
+        KeyModes::fixed(DungeonKeys::Vanilla).with_fortress(keys, jailed, 0)
+    }
+
+    #[test]
+    fn copies_placed_in_other_worlds_leave_nothing_to_deal() {
+        needs_names!();
+        // An AP seed fixes every check: the copies it put elsewhere aren't
+        // among this world's placements, and no item is left to swap.
+        let copy = super::fortress();
+        let placed = [copy.as_str()];
+        deal_copies(&mut [], &fortress(FortressKeys::Singles, 4), &placed).unwrap();
+        let modes =
+            KeyModes::fixed(DungeonKeys::Singles).with_fortress(FortressKeys::Singles, 4, 0);
+        deal_copies(&mut [], &modes, &[]).unwrap();
+    }
+
+    #[test]
+    fn the_fortress_deals_a_copy_for_every_jailed_cell_or_one_ring() {
+        needs_names!();
+        let red = INSTEAD.get();
+        let copy = super::fortress();
+        let dealt = |modes: KeyModes, placed: &[&str]| {
+            let mut items = vec![red; 5];
+            deal_copies(&mut items, &modes, placed).unwrap();
+            items.iter().filter(|i| **i == copy).count()
+        };
+        assert_eq!(dealt(fortress(FortressKeys::Singles, 4), &[]), 4);
+        assert_eq!(dealt(fortress(FortressKeys::Singles, 1), &[]), 1);
+        assert_eq!(dealt(fortress(FortressKeys::Singles, 0), &[]), 0);
+        assert_eq!(dealt(fortress(FortressKeys::Rings, 4), &[]), 1);
+        assert_eq!(dealt(fortress(FortressKeys::Rings, 1), &[]), 1);
+        assert_eq!(dealt(fortress(FortressKeys::Start, 4), &[]), 0);
+        assert_eq!(dealt(fortress(FortressKeys::Vanilla, 4), &[]), 0);
+        // A copy placed by hand is one of them.
+        assert_eq!(
+            dealt(fortress(FortressKeys::Singles, 4), &[copy.as_str()]),
+            3
+        );
+        assert!(is_shuffled(&copy));
+        let area = |id: &str| format!("<{id}>");
+        let name = copies::copy_name(&copy, area, &fortress(FortressKeys::Singles, 4));
+        assert_eq!(
+            name,
+            Some(format!("<{}> Small Key", KeyPlace::Fortress.name()))
+        );
+    }
+
+    #[test]
+    fn each_dungeon_s_key_checks_match_its_copies() {
+        needs_names!();
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut checks = crate::holders::roster::all(&romfs).unwrap();
+        checks.extend(crate::holders::pickups::LOOSE_KEYS.checks(&romfs).unwrap());
+        let mut seen = std::collections::HashSet::new();
+        let mut counts = HashMap::new();
+        for c in checks.iter().filter(|c| c.item == SMALL.get()) {
+            if let Some(d) = dungeon_of(&c.file).filter(|_| seen.insert(c.hash)) {
+                *counts.entry(d).or_insert(0) += 1;
+            }
+        }
+        assert_eq!(counts, DUNGEONS.map(|d| (d, d.keys())).into());
+    }
+
+    #[test]
+    fn logic_asks_a_dungeon_s_checks_for_its_ring_and_its_boss_door_for_both() {
+        needs_names!();
+        let at = |file: String| ItemCheck {
+            area: crate::checks::area_of(&file).into(),
+            file,
+            ..crate::checks::chest(1, "Fake_Item")
+        };
+        let temple = Dungeon::ForestTemple;
+        let forest = at(format!("Banc/{}/Fake.bcett.byml.zs", temple.name()));
+        let ctx = |keys, open: &[DungeonKeys]| Ctx {
+            keys: KeyModes::fixed(keys),
+            open: Words::of(open.iter().copied()),
+            ..Ctx::for_checks()
+        };
+        let rings = ctx(DungeonKeys::Rings, &[]);
+        let need = dungeon_need(&forest, &rings).unwrap().to_string();
+        assert_eq!(need, ring(temple));
+        assert!(dungeon_need(&at("Banc/FakeField/Fake.bcett.byml.zs".into()), &rings).is_none());
+        // Keys from the start ask what Singles does: Link starts with them.
+        let need = |keys| dungeon_need(&forest, &ctx(keys, &[])).map(|n| n.to_string());
+        assert_eq!(need(DungeonKeys::Start), need(DungeonKeys::Singles));
+        let door = |keys, open| boss_door_need(map::PHANTOM_GANON_STAGE, &ctx(keys, open));
+        let ring_door = door(DungeonKeys::Rings, &[]).unwrap().to_string();
+        assert!(ring_door.contains(&boss(temple)));
+        assert!(ring_door.contains(&ring(temple)));
+        assert!(boss_door_need(map::GOHMA_STAGE, &ctx(DungeonKeys::Rings, &[])).is_none());
+        // Key rings left open: the same door and the same check whichever
+        // the seed deals, one ring behind its word or every key.
+        let each = [
+            DungeonKeys::Vanilla,
+            DungeonKeys::Rings,
+            DungeonKeys::Singles,
+        ];
+        let left = [DungeonKeys::Rings, DungeonKeys::Singles];
+        let open = each.map(|keys| door(keys, &left));
+        assert!(open.iter().all(|d| *d == open[0]));
+        assert!(
+            open[0]
+                .as_ref()
+                .unwrap()
+                .to_string()
+                .contains(&*DungeonKeys::Rings.at().word())
+        );
+        let check = each.map(|keys| dungeon_need(&forest, &ctx(keys, &left)));
+        assert!(check.iter().all(|c| *c == check[0]));
+        let ring = Need::All(vec![
+            Need::Setting(DungeonKeys::Rings.at().to_string()),
+            rings_of(temple, 1),
+        ]);
+        let Some(Need::Any(forms)) = &check[0] else {
+            panic!("{:?}", check[0])
+        };
+        assert_eq!(forms[0], ring);
+        // Keysanity asks for every copy the dungeon's chests hold.
+        let all = dungeon_need(&forest, &ctx(DungeonKeys::Singles, &[])).unwrap();
+        let Need::Items { actors, count } = all else {
+            panic!("{all}")
+        };
+        let copies = (vec![super::ring(temple)], temple.keys());
+        assert_eq!((actors, count), copies);
+    }
+
+    #[test]
+    fn a_mixed_seed_deals_one_copy_for_a_ring_and_one_for_every_other_key() {
+        needs_names!();
+        let red = INSTEAD.get();
+        let modes = KeyModes::roll(DungeonKeys::Mixed, 7);
+        let dealt = modes.dealt();
+        let bosses = DUNGEONS.iter().filter(|d| d.boss_key()).count();
+        let smalls = DUNGEONS.map(|d| modes.mode(d).count(d.keys()));
+        let want = smalls.iter().sum::<u32>() as usize + bosses;
+        assert_eq!(dealt.len(), want);
+        let mut items = vec![red; dealt.len()];
+        deal_copies(&mut items, &modes, &[]).unwrap();
+        assert!(!items.contains(&red));
+        for d in DUNGEONS {
+            let ring = ring(d);
+            let held = items.iter().filter(|i| **i == ring).count() as u32;
+            assert_eq!(held, modes.mode(d).count(d.keys()), "{d}");
+        }
+    }
+
+    #[test]
+    fn a_mixed_seed_asks_its_ring_dungeons_for_one_copy_and_the_rest_for_their_own_count() {
+        needs_names!();
+        let modes = KeyModes::roll(DungeonKeys::Mixed, 7);
+        let at = |dungeon: &Name| ItemCheck {
+            area: dungeon.get().into(),
+            file: format!("Banc/{}/Fake.bcett.byml.zs", dungeon.get()),
+            ..crate::checks::chest(1, "Fake_Item")
+        };
+        for d in DUNGEONS {
+            let ctx = Ctx {
+                keys: modes,
+                ..Ctx::for_checks()
+            };
+            let Need::Items { actors, count } = dungeon_need(&at(d.name()), &ctx).unwrap() else {
+                panic!("{modes:?}")
+            };
+            assert_eq!(actors, vec![ring(d)], "{d}");
+            assert_eq!(count, modes.mode(d).count(d.keys()), "{d}");
+        }
+    }
+
+    /// With keys in their chests and chests shuffled, the Fire Temple asks
+    /// one key fewer, the one its loop door saves, and every other dungeon
+    /// its own count. With chests kept the door stays shut.
+    #[test]
+    fn vanilla_keys_ask_the_fire_temple_for_one_key_fewer() {
+        needs_names!();
+        let cases = [
+            (DungeonKeys::Vanilla, true),
+            (DungeonKeys::Vanilla, false),
+            (DungeonKeys::Singles, true),
+        ];
+        for (keys, chests) in cases {
+            let mut ctx = Ctx {
+                keys: KeyModes::roll(keys, 7),
+                ..Ctx::for_checks()
+            };
+            if chests {
+                ctx.on.insert(Setting::Chests);
+            }
+            for d in DUNGEONS {
+                let Some(Need::Items { count, .. }) = smalls(d, d.keys(), &ctx) else {
+                    panic!("{d}")
+                };
+                let saved = keys == DungeonKeys::Vanilla && chests && d == Dungeon::FireTemple;
+                assert_eq!(count, d.keys() - u32::from(saved), "{keys:?}, {d}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_key_chest_brings_a_red_rupee() {
+        needs_names!();
+        let chest = |item: &str| ItemCheck {
+            item: item.into(),
+            ..crate::checks::event_check(
+                String::new(),
+                "A",
+                1,
+                actor::OBJ_T_BOX_A_02.to_string(),
+                item,
+            )
+        };
+        assert_eq!(pooled(&chest(SMALL)), INSTEAD);
+        assert_eq!(pooled(&chest(BOSS)), INSTEAD);
+        assert_eq!(pooled(&chest(item::HOOKSHOT)), item::HOOKSHOT);
+    }
+}

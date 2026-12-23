@@ -369,7 +369,14 @@ mod tests {
     use ounce_formats::BymlDoc;
 
     use super::*;
+    use crate::dungeon::Dungeon;
+    use crate::entrances::{Entrances, Table};
     use crate::known::MapName;
+    use crate::logic::World;
+    use crate::rules::Ctx;
+    use crate::settings::{
+        At, Bombchus, Bridge, DoorOfTime, DungeonEntrances, NewGame, Setting, Words,
+    };
 
     /// The adult fountain's map file holding `part` (`Static`, `Dynamic`).
     fn adult_file(romfs: &Romfs, part: &str) -> String {
@@ -663,5 +670,65 @@ mod tests {
             let err = place(&mut short(key), "Translate", "Rotate", [0.0; 3], &spot);
             assert!(err.is_err(), "{key}");
         }
+    }
+
+    /// Whether logic beats the seed `new_game` with every item the checks
+    /// hold and the setting adds, as fill gets them: the rewards stay with
+    /// their bosses.
+    fn beaten(romfs: &Romfs, new_game: &NewGame, doors: &Entrances) -> bool {
+        let checks = crate::holders::roster::dealt(romfs, new_game).unwrap();
+        let book = crate::rules::Book::load().unwrap();
+        let world = World::build(romfs, &book, &Ctx::new(new_game, doors), &checks).unwrap();
+        let added = crate::pool::added(new_game);
+        let pool = checks.iter().map(crate::keys::held).chain(added);
+        let all = crate::logic::held::everything(&crate::logic::held::start(new_game), pool);
+        world.beaten(&world.play(&all, &HashMap::new()).have)
+    }
+
+    /// Doors shuffled, Jabu-Jabu's mouth and the Door of Time
+    /// open (so the Zora's Sapphire inside Jabu never holds adult back), and
+    /// `adult_jabu`. The bridge is the game's own, and Bombchus have their
+    /// default cap, for the Spirit trial.
+    fn jabu_seed(adult_jabu: AdultJabu) -> NewGame {
+        NewGame {
+            dungeon_entrances: DungeonEntrances::On,
+            adult_jabu,
+            on: Words::of([
+                At::On(Setting::JabuOpen),
+                DoorOfTime::Open.at(),
+                Bridge::Vanilla.at(),
+                Bombchus::Free.at(),
+            ]),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn the_water_temple_behind_jabu_jabus_door_needs_adult_jabu_jabu() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        // Jabu-Jabu stays child Link's, behind Dodongo's Cavern's door, so
+        // his Barinade still gives the Song of Time its third stone.
+        let water = || {
+            Entrances::cycled(
+                &Table::read(&romfs).unwrap(),
+                &[
+                    Dungeon::JabuJabu,
+                    Dungeon::WaterTemple,
+                    Dungeon::DodongosCavern,
+                ],
+            )
+        };
+        let vanilla = Entrances::default();
+        assert!(beaten(&romfs, &jabu_seed(AdultJabu::Off), &vanilla));
+        assert!(!beaten(&romfs, &jabu_seed(AdultJabu::Off), &water()));
+        assert!(beaten(&romfs, &jabu_seed(AdultJabu::Always), &water()));
+        // Morpha waits in the Water Temple, behind the door he'd open.
+        assert!(!beaten(
+            &romfs,
+            &jabu_seed(AdultJabu::AfterMorpha),
+            &water()
+        ));
     }
 }

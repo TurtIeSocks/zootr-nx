@@ -1,16 +1,54 @@
-//! Logic: the parser, which reads the logic data under `data/` into plain
-//! Rust values, and the [`engine`], which plays a world. What's between
-//! them, a world built from the rules for a seed, is the library's (`zootr`).
+//! Logic: what Link can reach, and with what.
 //!
-//! It knows no game names, no dump and no settings: a rule is an [`Expr`]
-//! of words and a rule file is plain values, an `era` among them a word.
-//! The files are built in by [`build.rs`](../build.rs) and read the same
-//! from disk, each entry keeping its [`data::Origin`].
+//! Three parts, the lowest first:
+//! - The parser ([`lang`], [`data`], [`files`]) reads the logic data under
+//!   `data/` into plain Rust values. It knows no game names, no dump and no
+//!   settings: a rule is an [`Expr`] of words, an `era` one of them. The
+//!   files are built in by [`build.rs`](../build.rs) and read the same from
+//!   disk, each entry keeping its [`data::Origin`].
+//! - The [`engine`] plays a world of places, edges and needs. It knows
+//!   nothing of this game but its two ages.
+//! - The rest builds a seed's world for it: the [`rules`] and their words,
+//!   the doors ([`entrances`]), what holds a check ([`holders`]), the
+//!   [`keys`], the [`goals`], and the world itself ([`logic`]).
 
+// Its test macro, by its bare name.
+#[cfg(test)]
+#[macro_use]
+extern crate zootr_game;
+
+#[cfg(test)]
+use zootr_game::game;
+use zootr_game::{
+    actors, breakables, checks, copies, flags, flows, gamedata, graphs, items, known, n, names,
+    ocarina, per_dump, per_seed, placed, rng, rsdb, savefile, start_pos, world,
+};
+#[cfg(test)]
+use zootr_ids::{ammo, buildings};
+use zootr_ids::{
+    areas, bottles, dungeon, english, grid, prices, progressive, settings, shows, starting, steps,
+    vocab,
+};
+
+pub mod area_volumes;
+pub mod check_names;
+pub mod damage;
 pub mod data;
 pub mod engine;
+pub mod entrances;
 pub mod files;
+pub mod gates;
+pub mod goals;
+pub mod holders;
+pub mod impossible;
+pub mod key_rooms;
+pub mod keys;
 pub mod lang;
+pub mod logic;
+pub mod return_start;
+pub mod rules;
+pub mod shape;
+pub mod tools;
 
 pub use data::{BUILT_IN, LOGIC_DIR, Origin};
 pub use lang::{Expr, flag_hash, parse};

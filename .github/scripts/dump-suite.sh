@@ -38,9 +38,9 @@ mode=
 shard=${1:-}
 # The libraries with tests that read the dump, the lowest first. A new one
 # goes here, and in its shard.
-every_library=(zootr-game zootr-ids zootr zootr-derive zootr-live)
+every_library=(zootr-game zootr-ids zootr-logic zootr zootr-derive zootr-live)
 case $shard in
-  zootr) libraries=(zootr-game zootr-ids zootr) ;;
+  zootr) libraries=(zootr-game zootr-ids zootr-logic zootr) ;;
   live) libraries=(zootr-derive zootr-live) ;;
   *)
     echo "usage: dump-suite.sh [sweep] zootr|live" >&2
@@ -69,13 +69,13 @@ slow_line=1
 # unseen.
 declare -A always=(
   [zootr-game]=the_dump_has_every_name_in_the_catalog
+  [zootr-logic]=the_logic_schemas_are_fresh
   [zootr]="
     gifts_of_one_flow_hold_each_others_items
     names_and_dealt_checks_match_one_to_one
     an_unreached_check_names_the_steps_it_lacks
     a_check_without_a_rule_reads_its_compiled_need_in_words
     every_gift_has_a_giver
-    the_logic_schemas_are_fresh
     the_api_lock_is_fresh
     every_listed_placement_is_in_the_game
     no_placement_is_typed_as_a_number"
@@ -167,7 +167,7 @@ place() {
   top=${top%%/*}
   changed[$library]+=" ${top%.rs}"
   # What logic reaches holding nothing: the always list.
-  [ "$library/$top" != zootr/logic ] || changed[zootr]+=" bare"
+  [ "$library/$top" != zootr-logic/logic ] || changed[zootr]+=" bare"
 }
 
 # owners FILE: a logic file counts for the rules, and for every module
@@ -176,12 +176,16 @@ place() {
 declare -A named
 owners() {
   local rest=${1#./crates/zootr-logic/data/} needle hit
-  changed[zootr]+=" rules logic tools bare"
+  changed[zootr-logic]+=" rules logic tools"
+  changed[zootr]+=" bare"
   # A place's keys and silver rupee puzzles, and each check's name and
   # impossible or gap mark, are read from every place alike.
   case $rest in
-    areas/*/place.toml) changed[zootr]+=" key_rooms silver" ;;
-    areas/*/checks.toml) changed[zootr]+=" impossible check_names" ;;
+    areas/*/place.toml)
+      changed[zootr-logic]+=" key_rooms holders"
+      changed[zootr]+=" silver"
+      ;;
+    areas/*/checks.toml) changed[zootr-logic]+=" impossible check_names" ;;
   esac
   # A room's files are named alike in every place: its place names it.
   case $rest in
@@ -226,7 +230,7 @@ else
       # The logic files' schemas and the globs that give each file its
       # own: read by the schema tests, `rules` and `nav::limits`.
       ./crates/zootr-logic/schema/* | ./.taplo.toml)
-        changed[zootr]+=" rules"
+        changed[zootr-logic]+=" rules"
         changed[zootr-derive]+=" nav"
         ;;
       # What a machine with no dump builds with: here the build reads the
