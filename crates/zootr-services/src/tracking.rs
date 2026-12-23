@@ -176,7 +176,7 @@ impl Tracking {
     }
 
     /// Keeps when `flips` checked its spots, now, when `live`, and forgets
-    /// the times of those it unchecked. The time, when it stamped any.
+    /// the times of those it unchecked. The time, when it kept any.
     pub fn tick(&self, flips: &Flips, live: bool) -> Option<u32> {
         if flips.checked.is_empty() && flips.unchecked.is_empty() {
             return None;
@@ -184,6 +184,7 @@ impl Tracking {
         let at = now();
         if let Err(e) = History::edit(|h| tick(h, self.id, flips, live, at)) {
             log::warn!("No tick times for seed {}: {e:#}", self.id);
+            return None;
         }
         (live && !flips.checked.is_empty()).then_some(at)
     }

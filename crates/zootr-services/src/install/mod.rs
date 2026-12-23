@@ -194,17 +194,32 @@ pub fn refresh(
 }
 
 /// Take the mod off every target, its romfs and the settings lines that
-/// point into it, so the game runs vanilla until the next install.
-pub fn uninstall(targets: &[Target]) -> Result<()> {
-    guarded(targets, || take_off(targets))
+/// point into it, so the game runs vanilla until the next install. `off`
+/// runs once any target lost its mod, though another's removal failed.
+pub fn uninstall(targets: &[Target], off: impl FnOnce() -> Result<()>) -> Result<()> {
+    guarded(targets, || {
+        let failed = failures(targets);
+        if failed.len() < targets.len() {
+            off()?;
+        }
+        all_off(&failed)
+    })
 }
 
 /// Take the mod off every target, each tried even after one fails.
 fn take_off(targets: &[Target]) -> Result<()> {
-    let failed: Vec<String> = (targets.iter())
+    all_off(&failures(targets))
+}
+
+/// Takes the mod off each target, and why it stayed on where it did.
+fn failures(targets: &[Target]) -> Vec<String> {
+    (targets.iter())
         .filter_map(|t| take_off_one(t).err())
         .map(|e| format!("{e:#}"))
-        .collect();
+        .collect()
+}
+
+fn all_off(failed: &[String]) -> Result<()> {
     ensure!(failed.is_empty(), "{}", failed.join("; "));
     Ok(())
 }
@@ -267,15 +282,43 @@ mod tests {
             lines: vec!["KEY={romfs}".into(), "FOCUS=1".into()],
         };
         let targets = [target(None), target(Some(line))];
-        uninstall(&targets).unwrap();
-        uninstall(&targets).unwrap();
+        uninstall(&targets, || Ok(())).unwrap();
+        uninstall(&targets, || Ok(())).unwrap();
         assert!(
             !mod_dir.join("romfs").exists() && mod_dir.join(zootr_seed::generate::SPOILER).exists()
         );
         let v111 = zootr_patch::patch::Hook::of(zootr_game::game::Release::V111);
         assert!(!v111.path(&mod_dir).exists());
         assert_eq!(std::fs::read_to_string(&env).unwrap(), "A=1\nFOCUS=1\n");
-        assert!(uninstall(&[]).is_err());
+        assert!(uninstall(&[], || panic!("no target lost it")).is_err());
+    }
+
+    /// One target that keeps its mod doesn't hide that the others lost
+    /// theirs: History has to forget the seed.
+    #[test]
+    fn a_mod_taken_off_only_some_targets_is_told_as_off() {
+        let _turn = INSTALLS.lock().unwrap();
+        let dir = scratch::dir("uninstall-some");
+        let target = |name: &str| Target {
+            name: name.into(),
+            app: "/nowhere/zootr-test.app".into(),
+            mod_dir: dir.join(name),
+            ..Default::default()
+        };
+        let targets = [target("off"), target("stuck")];
+        std::fs::create_dir_all(dir.join("off/romfs")).unwrap();
+        std::fs::create_dir_all(dir.join("stuck")).unwrap();
+        // A file where the folder goes can't be removed as one.
+        std::fs::write(dir.join("stuck/romfs"), "").unwrap();
+        let mut told = false;
+        let off = || {
+            told = true;
+            Ok(())
+        };
+        let err = uninstall(&targets, off).unwrap_err();
+        assert!(told && !dir.join("off/romfs").exists());
+        assert!(format!("{err:#}").contains("stuck"), "{err:#}");
+        assert!(uninstall(&targets[1..], || panic!("it kept its mod")).is_err());
     }
 
     #[test]
@@ -356,7 +399,7 @@ mod tests {
         install(&targets, v111, &run, write).unwrap();
         assert!(!fresh("seed 1"), "an unstamped seed replaced it");
         install_stamped(&targets, v111, &run, Some(&key("seed 1")), write).unwrap();
-        uninstall(&targets).unwrap();
+        uninstall(&targets, || Ok(())).unwrap();
         assert!(!fresh("seed 1") && !dir.join("a").join(STAMP).exists());
     }
 
