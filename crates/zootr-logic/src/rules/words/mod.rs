@@ -399,24 +399,19 @@ impl Words {
         };
         match need {
             Need::Always => ("nothing".to_owned(), None),
-            // A bare `or` of single items: a group may stand in it.
-            Need::Items { actors, count: 1 } if actors.len() > 1 => {
-                let rest = vec![need.clone()];
-                if groups
-                    .iter()
-                    .any(|(g, _)| take(&mut rest.clone(), g, false))
-                {
-                    return group(&rest, " or ");
+            Need::Items { actors, count } => {
+                // A bare `or` of single items: a group may stand in it.
+                if *count == 1 && actors.len() > 1 {
+                    let rest = vec![need.clone()];
+                    if (groups.iter()).any(|(g, _)| take(&mut rest.clone(), g, false)) {
+                        return group(&rest, " or ");
+                    }
                 }
                 match self.items_named(need) {
                     (text, true) => (text, Some(" or ")),
                     (text, false) => (text, None),
                 }
             }
-            Need::Items { .. } => match self.items_named(need) {
-                (text, true) => (text, Some(" or ")),
-                (text, false) => (text, None),
-            },
             Need::Flag(f) => (self.label(&format!("flag:{f}")), None),
             Need::All(v) => group(v, " + "),
             Need::Any(v) => group(v, " or "),
