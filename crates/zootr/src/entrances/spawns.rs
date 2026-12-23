@@ -441,7 +441,7 @@ mod tests {
         let kept = |give: &[&Name]| {
             let new_game = NewGame {
                 give: give.iter().map(|n| n.get().to_owned()).collect(),
-                ..NewGame::from_settings(&settings, &[]).unwrap()
+                ..NewGame::from_settings(&settings).unwrap()
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let mut data = crate::logic::Data::read(&romfs, &checks).unwrap();
@@ -507,7 +507,7 @@ mod tests {
             );
             let new_game = NewGame {
                 give: give.iter().map(|n| n.get().to_owned()).collect(),
-                ..NewGame::from_settings(&settings, &[]).unwrap()
+                ..NewGame::from_settings(&settings).unwrap()
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let mut data = crate::logic::Data::read(&romfs, &checks).unwrap();

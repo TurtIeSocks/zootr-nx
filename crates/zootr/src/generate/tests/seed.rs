@@ -259,7 +259,7 @@ fn a_met_zelda_seed_marks_her_three_checks_given_at_start() {
     let dir = scratch::dir("met-zelda");
     let on = [Setting::MetZelda, Setting::NpcGifts, Setting::Songs];
     let settings = Settings::from(on.map(|id| (id, true.into())));
-    let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+    let new_game = crate::start_edits::new_game(&settings).unwrap();
     let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
     let given: Vec<&Spot> = report.spots.iter().filter(|s| s.given).collect();
     assert_eq!(given.len(), 3, "{given:?}");

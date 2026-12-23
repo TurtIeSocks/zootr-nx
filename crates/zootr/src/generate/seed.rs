@@ -489,11 +489,6 @@ pub(super) fn settled(
 fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
     // Read before the roll: a random age is a randomizer's, child or adult.
     let randomized = settings::randomized(settings);
-    let clock = match randomized {
-        true => crate::presets::clock(),
-        false => Vec::new(),
-    };
-    let defaults = [clock, extras.defaults.clone()].concat();
     let (settings, random_age) = settings::roll_age(settings, seed);
     let mut new_game = NewGame {
         seed,
@@ -506,8 +501,12 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
         random_age,
         no_randomizer_tab: extras.no_randomizer_tab,
         vanilla: extras.vanilla,
-        ..NewGame::from_settings(&settings, &defaults)?
+        ..crate::start_edits::new_game(&settings)?
     };
+    if randomized {
+        new_game.defaults.extend(crate::presets::clock());
+    }
+    new_game.defaults.extend(extras.defaults.iter().cloned());
     new_game.fields.extend(extras.fields.iter().cloned());
     new_game.give.extend(extras.give.iter().cloned());
     Ok(Rolled {
@@ -820,7 +819,7 @@ mod tests {
             (Setting::OpenForest, OpenForest::Open.into()),
             (Setting::KakarikoGate, true.into()),
         ]);
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         assert_eq!(new_game.dungeon_entrances, settings::DungeonEntrances::On);
         for seed in [2, 3] {
             let report = shuffle(
@@ -848,7 +847,7 @@ mod tests {
             (Setting::OpenForest, OpenForest::Open.into()),
             (Setting::KakarikoGate, true.into()),
         ]);
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         assert!(Shuffle::of(&new_game).rolls() && !Shuffle::of(&new_game).any());
         let fixed = crate::shuffle::Fixed::new();
         let report = shuffle(&romfs, &dir, 1, &fixed, &new_game, &Run::silent()).unwrap();
@@ -870,7 +869,7 @@ mod tests {
         let again = shuffle_from(&romfs, &dir, 2, &fixed, &pinned, None, &Run::silent()).unwrap();
         assert_eq!(&again.spawns, spawns);
         // Off, the same seed starts where it always did.
-        let off = NewGame::from_settings(&Settings::new(), &[]).unwrap();
+        let off = crate::start_edits::new_game(&Settings::new()).unwrap();
         let report = shuffle(&romfs, &dir, 1, &fixed, &off, &Run::silent()).unwrap();
         assert!(report.spawns.is_vanilla());
     }
@@ -887,7 +886,7 @@ mod tests {
             Setting::ShuffleBossEntrances,
             BossEntrances::On.into(),
         )]);
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let fixed = crate::shuffle::Fixed::new();
         let report = shuffle(&romfs, &dir, 1, &fixed, &new_game, &Run::silent()).unwrap();
         let doors = &report.entrances;
@@ -912,7 +911,7 @@ mod tests {
             (Setting::OpenForest, OpenForest::Open.into()),
             (Setting::KakarikoGate, true.into()),
         ]);
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let fixed = crate::shuffle::Fixed::new();
         let report = shuffle(&romfs, &dir, 1, &fixed, &new_game, &Run::silent()).unwrap();
         let table = Table::read(&romfs).unwrap();

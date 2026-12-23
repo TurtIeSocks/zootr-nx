@@ -168,7 +168,7 @@ mod tests {
     /// A new game whose Anju wants `n`, as the setting reads.
     fn wants(n: i32) -> NewGame {
         let settings = Settings::from([(Setting::AnjuCuccoCount, n.into())]);
-        NewGame::from_settings(&settings, &[]).unwrap()
+        crate::start_edits::new_game(&settings).unwrap()
     }
 
     /// The count's input of node `at`.

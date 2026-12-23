@@ -616,7 +616,7 @@ mod tests {
             return;
         };
         let randomizer = crate::settings::favorites::randomizer();
-        let mut new_game = NewGame::from_settings(&randomizer, &[]).unwrap();
+        let mut new_game = crate::start_edits::new_game(&randomizer).unwrap();
         let nuts = format!("{}=true", got_flag(crate::known::item::DEKU_NUT));
         assert!(!new_game.defaults.contains(&nuts));
         let pouch = seeded(Pouch::load(&romfs).unwrap(), &new_game);
@@ -624,7 +624,7 @@ mod tests {
         assert!(new_game.start.holds(Item::NutBag));
         assert!(new_game.defaults.contains(&nuts), "{:?}", new_game.defaults);
         // With every setting off, the first nut brings its bag.
-        let mut vanilla = NewGame::from_settings(&Settings::new(), &[]).unwrap();
+        let mut vanilla = crate::start_edits::new_game(&Settings::new()).unwrap();
         let pouch = seeded(Pouch::load(&romfs).unwrap(), &vanilla);
         vanilla.settle_start(&pouch);
         assert_eq!(vanilla.start, Default::default());

@@ -609,7 +609,7 @@ pub(super) mod tests {
         let reached = |pick: (Setting, serde_json::Value)| {
             let settings =
                 crate::settings::favorites::randomizer_and(crate::settings::Settings::from([pick]));
-            let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+            let new_game = crate::settings::NewGame::from_settings(&settings).unwrap();
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
             let vanilla = checks

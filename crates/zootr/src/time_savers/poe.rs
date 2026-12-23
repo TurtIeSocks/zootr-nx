@@ -245,7 +245,7 @@ mod tests {
     /// reads.
     fn takes(n: i32) -> NewGame {
         let settings = Settings::from([(Setting::BigPoeCount, n.into())]);
-        NewGame::from_settings(&settings, &[]).unwrap()
+        crate::start_edits::new_game(&settings).unwrap()
     }
 
     /// A walk of `flow` that sells him a Big Poe each run.

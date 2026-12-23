@@ -33,7 +33,7 @@ use crate::dev::{self, Place};
 use crate::generate::Extras;
 use crate::names::slug;
 use crate::play::Input;
-use crate::settings::{DungeonKeys, IceTraps, NewGame, Setting, Settings};
+use crate::settings::{DungeonKeys, IceTraps, Setting, Settings};
 use crate::vocab::Item;
 use crate::{narrowing, starting};
 
@@ -590,7 +590,7 @@ fn refusals(romfs: &Romfs, settings: &Settings, cells: &[Cell]) -> Result<Vec<(C
 
 /// Why the shuffle refuses each of `pins`, `None` for one it takes.
 fn refused(romfs: &Romfs, settings: &Settings, pins: &[Pin]) -> Result<Vec<Option<String>>> {
-    let new_game = NewGame::from_settings(settings, &[])?;
+    let new_game = crate::start_edits::new_game(settings)?;
     let dealt = crate::roster::dealt(romfs, &new_game)?;
     let why = |&(holder, kind): &Pin| {
         let item = ITEMS[kind].item();

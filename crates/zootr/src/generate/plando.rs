@@ -125,7 +125,7 @@ pub struct PlandoOptions {
 /// The checks `settings` deal, the items their pool holds, and whether the
 /// deal takes `fixed`.
 pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<PlandoOptions> {
-    let new_game = NewGame::from_settings(settings, &[])?;
+    let new_game = crate::start_edits::new_game(settings)?;
     let every = crate::roster::all(romfs)?;
     let dealt = crate::roster::dealt_of(romfs, every.clone(), &new_game)?;
     let mut seen = BTreeSet::new();
@@ -231,7 +231,7 @@ pub struct PlandoPins {
 pub fn pins(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<PlandoPins> {
     // Every shuffle on adds the holders a setting reads (pots, Skulltulas),
     // and the vanilla set keeps checks a mode replaces (the fortress keys).
-    let new_game = NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
+    let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle())?;
     let every = (crate::roster::dealt(romfs, &new_game)?)
         .into_iter()
         .chain(crate::roster::all(romfs)?);
@@ -271,7 +271,7 @@ fn pool_of(dealt: &[ItemCheck], new_game: &NewGame) -> Result<BTreeSet<String>> 
 
 /// [`pool_of`] what `settings` deal of `every`.
 fn dealt_pool(romfs: &Romfs, every: &[ItemCheck], settings: &Settings) -> Result<BTreeSet<String>> {
-    let new_game = NewGame::from_settings(settings, &[])?;
+    let new_game = crate::start_edits::new_game(settings)?;
     pool_of(
         &crate::roster::dealt_of(romfs, every.to_vec(), &new_game)?,
         &new_game,
@@ -319,7 +319,7 @@ fn skipped(
     // Each setting reads its own holders from the dump, so they read at once.
     let dealt_with = |id: Setting, value: &Value| -> Result<Vec<ItemCheck>> {
         let more = settings.clone().with(id, value.clone());
-        crate::roster::dealt_of(romfs, every.to_vec(), &NewGame::from_settings(&more, &[])?)
+        crate::roster::dealt_of(romfs, every.to_vec(), &crate::start_edits::new_game(&more)?)
     };
     let each: Vec<Result<Vec<ItemCheck>>> = std::thread::scope(|scope| {
         let jobs: Vec<_> = (off.iter())

@@ -327,6 +327,13 @@ fn named(names: &[String]) -> Result<Vec<Setting>> {
         .collect()
 }
 
+/// The presets that are on in `on`, in [`PRESETS`]' order.
+pub fn picked(on: &Words) -> Vec<Setting> {
+    (PRESETS.iter().map(|p| p.name))
+        .filter(|&p| on.has(p))
+        .collect()
+}
+
 /// Each preset of `on`, in its order. A setting that isn't one has none.
 fn each(on: &[Setting]) -> impl Iterator<Item = &'static Preset> {
     (on.iter()).filter_map(|&id| PRESETS.iter().find(|p| p.name == id))
@@ -441,7 +448,7 @@ mod tests {
     use super::*;
     use crate::known::{Name, actor};
     use crate::presets::edits::JABU_MOUTH;
-    use crate::settings::{NewGame, Settings};
+    use crate::settings::Settings;
 
     #[test]
     fn expands_presets_then_edits() {
@@ -546,7 +553,7 @@ mod tests {
     fn ruto_in_jabu_is_the_meeting_over_with_its_way_open() {
         needs_names!();
         let settings = Settings::from([(Setting::RutoInJabu, true.into())]);
-        let game = NewGame::from_settings(&settings, &[]).unwrap();
+        let game = crate::start_edits::new_game(&settings).unwrap();
         for on in [Setting::KingZoraMoved, Setting::JabuOpen] {
             assert!(game.on.contains(on.word()), "{on}");
         }

@@ -4,13 +4,13 @@
 
 use std::collections::{HashMap, HashSet};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use super::{Goal, GoalProgress, Term, terms};
 use crate::gamedata::GameData;
 use crate::savefile::Change;
-use crate::settings::{Hunt, NewGame};
+use crate::settings::{Bridge, GanonsBossKey, Hunt, NewGame, Setting};
 
 /// What a seed's goal opens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -21,9 +21,24 @@ pub enum Gate {
     Win,
 }
 
-/// `text`, a goal `NewGame::from_settings` already parsed or a preset's.
+/// Fails on a Custom goal of `new_game`'s that doesn't parse, naming why.
+pub fn check_custom(new_game: &NewGame) -> Result<()> {
+    let bridge = new_game.bridge == Bridge::Custom;
+    let key = new_game.ganons_boss_key == GanonsBossKey::Custom;
+    for (custom, id, text) in [
+        (bridge, Setting::BridgeGoal, &new_game.bridge_custom),
+        (key, Setting::GanonsBossKeyGoal, &new_game.key_custom),
+    ] {
+        if custom {
+            Goal::parse(text).with_context(|| format!("{id}: `{text}`"))?;
+        }
+    }
+    Ok(())
+}
+
+/// `text`, a goal [`check_custom`] already parsed or a preset's.
 fn asked(text: &str) -> Goal {
-    Goal::parse(text).expect("checked by from_settings, or a preset's own")
+    Goal::parse(text).expect("checked with the new game, or a preset's own")
 }
 
 impl Gate {
@@ -164,12 +179,12 @@ mod tests {
             settings.set(Setting::TriforcePieces, total);
             settings.set(Setting::TriforcePiecesNeeded, needed);
         }
-        NewGame::from_settings(&settings, &[])
+        NewGame::from_settings(&settings)
     }
 
     #[test]
     fn link_wins_by_beating_ganon_unless_the_hunt_is_chosen() {
-        let game = NewGame::from_settings(&Settings::default(), &[]).unwrap();
+        let game = NewGame::from_settings(&Settings::default()).unwrap();
         assert_eq!((game.hunt, Gate::Win.goal(&game)), (None, None));
         assert_eq!(hunted(None).unwrap().hunt, Hunt::new(30, 20).ok());
         assert_eq!(hunted(Some((5, 4))).unwrap().hunt, Hunt::new(5, 4).ok());
@@ -183,11 +198,28 @@ mod tests {
             (Setting::RainbowBridge, Bridge::Custom.into()),
             (Setting::BridgeGoal, "item:triforce-piece*20".into()),
         ]);
-        let game = NewGame::from_settings(&settings, &[]).unwrap();
+        let game = NewGame::from_settings(&settings).unwrap();
         assert_eq!(
             Gate::Bridge.goal(&game),
             Some(asked("item:triforce-piece*20"))
         );
+    }
+
+    #[test]
+    fn a_custom_goal_that_does_not_parse_fails_naming_its_setting() {
+        let checked = |pick: Bridge, text: &str| {
+            let settings = Settings::from([
+                (Setting::RainbowBridge, pick.into()),
+                (Setting::BridgeGoal, text.into()),
+            ]);
+            check_custom(&NewGame::from_settings(&settings).unwrap())
+        };
+        for text in ["", "item:"] {
+            let err = checked(Bridge::Custom, text).unwrap_err().to_string();
+            assert_eq!(err, format!("bridge-goal: `{text}`"));
+            assert!(checked(Bridge::Open, text).is_ok(), "only Custom reads it");
+        }
+        assert!(checked(Bridge::Custom, "item:triforce-piece*20").is_ok());
     }
 
     /// A strip of `goals` whose words read the hashes `terms` gives.

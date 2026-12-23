@@ -56,7 +56,7 @@ mod tests {
     use crate::generate::shuffle;
     use crate::known::flow;
     use crate::progress::Run;
-    use crate::settings::{NewGame, Setting, Skip};
+    use crate::settings::{Setting, Skip};
     use crate::shuffle::Fixed;
 
     /// What a seed wrote at `rel`, or the game's own file where it wrote
@@ -188,7 +188,7 @@ mod tests {
         settings.set(Setting::Skip(Skip::All), true);
         assert!(settings.has(Setting::LooseItems));
         assert!(settings.has(Setting::ShuffleKokiriWallet));
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let dir = scratch::dir("scrub-drops");
         shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
 

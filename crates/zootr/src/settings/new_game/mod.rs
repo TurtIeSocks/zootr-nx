@@ -5,9 +5,7 @@ use super::choices::carried;
 use super::*;
 use crate::packs::Packs;
 use crate::world::Era;
-use edits::choice_edits;
 
-mod edits;
 mod read;
 
 /// How a new save starts: GameData default edits, the cutscenes skipped,
@@ -276,22 +274,10 @@ impl NewGame {
 mod tests {
     use super::*;
 
-    /// What a randomizer's new game with no ability shuffled is handed:
-    /// each ability's item.
-    pub(super) fn unshuffled_abilities() -> Vec<String> {
-        [
-            crate::power_bracelet::BRACELET,
-            crate::bronze_scale::SCALE,
-            crate::rocs_feather::FEATHER,
-        ]
-        .map(|a| a.to_string())
-        .to_vec()
-    }
-
     #[test]
     fn a_shuffled_ability_is_found_not_handed_over() {
         let on = |id: Setting| Settings::from([(id, true.into())]);
-        let game = NewGame::from_settings(&on(Setting::ShuffleLift), &[]).unwrap();
+        let game = NewGame::from_settings(&on(Setting::ShuffleLift)).unwrap();
         assert!(
             !game
                 .give
@@ -304,7 +290,7 @@ mod tests {
     /// no check to fill, so every item stays where it always is.
     #[test]
     fn every_seed_fills_unless_logic_is_off() {
-        let of = |settings: &Settings| NewGame::from_settings(settings, &[]).unwrap().fills();
+        let of = |settings: &Settings| NewGame::from_settings(settings).unwrap().fills();
         assert!(of(&Settings::new()));
         let mut randomizer = super::super::favorites::randomizer();
         assert!(of(&randomizer));

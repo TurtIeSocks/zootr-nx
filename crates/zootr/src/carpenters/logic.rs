@@ -133,7 +133,7 @@ fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
 mod tests {
     use super::*;
     use crate::rules::Have;
-    use crate::settings::{FortressKeys as Keys, GerudoFortress as Mode, NewGame, Settings, Words};
+    use crate::settings::{FortressKeys as Keys, GerudoFortress as Mode, Settings, Words};
     use crate::vocab::Item;
     use crate::world::Era;
 
@@ -146,7 +146,7 @@ mod tests {
         let settings = Settings::new()
             .with(Setting::GerudoFortress, mode)
             .with(Setting::FortressKeys, keys);
-        Ctx::unrolled(&NewGame::from_settings(&settings, &[]).unwrap())
+        Ctx::unrolled(&crate::start_edits::new_game(&settings).unwrap())
     }
 
     /// Link with `items` and `copies` Fortress key copies.

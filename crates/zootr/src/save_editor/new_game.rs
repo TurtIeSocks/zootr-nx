@@ -738,7 +738,7 @@ mod tests {
     /// settings give the grid.
     fn unshuffled(pouch: &Pouch) -> (Pouch, Vec<Vec<Item>>) {
         let randomizer = crate::settings::favorites::randomizer();
-        let new_game = NewGame::from_settings(&randomizer, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&randomizer).unwrap();
         let given = crate::settings::ABILITIES.map(|(_, item)| vec![item]);
         (
             crate::inventory::seeded(pouch.clone(), &new_game),
@@ -751,7 +751,7 @@ mod tests {
         let Some((gd, inv, pouch)) = layout() else {
             return;
         };
-        let new_game = NewGame::from_settings(&Default::default(), &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&Default::default()).unwrap();
         let pouch = seeded(&pouch, new_game);
         let view = items(&gd, &inv, &pouch, &Start::default(), &[], &[]).unwrap();
         let cell = |label: &str| (view.cells.iter()).position(|c| c.label == label).unwrap();

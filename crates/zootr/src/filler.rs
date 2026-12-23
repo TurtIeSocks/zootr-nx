@@ -130,7 +130,7 @@ mod tests {
         settings.set(Setting::Frogs, Frogs::All);
         settings.set(Setting::Scrubs, Scrubs::All);
         settings.extend(more.iter().cloned());
-        NewGame::from_settings(&settings, &[]).unwrap()
+        NewGame::from_settings(&settings).unwrap()
     }
 
     fn count(items: &[&str], of: &[&Name]) -> usize {
@@ -268,7 +268,7 @@ mod tests {
                 (Setting::RupeesForAmmo, 50.into()),
                 (Setting::Chests, random.into()),
             ]);
-            NewGame::from_settings(&settings, &[]).unwrap().fillers
+            NewGame::from_settings(&settings).unwrap().fillers
         };
         assert_eq!(read(false), Fillers::default());
         let mut picks = Fillers::USUAL;

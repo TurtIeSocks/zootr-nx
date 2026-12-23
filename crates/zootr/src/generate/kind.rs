@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::Spot;
 use crate::checks::{self, ItemCheck};
-use crate::settings::{At, DungeonRewards, NewGame, Setting};
+use crate::settings::{At, DungeonRewards, Setting};
 use crate::{cows, gifts, pickups, scrubs, shops};
 
 /// What holds a check, as the map draws it.
@@ -109,7 +109,7 @@ pub fn fill(romfs: &Romfs, spots: &mut [Spot]) -> Result<()> {
     if spots.iter().all(|s| s.kind.is_some()) {
         return Ok(());
     }
-    let new_game = NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
+    let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle())?;
     let kinds: HashMap<u64, CheckKind> = (crate::roster::dealt(romfs, &new_game)?.iter())
         .map(|c| (c.hash, of(c)))
         .collect();
@@ -131,7 +131,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let new_game = NewGame::from_settings(&crate::ledger::every_shuffle(), &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle()).unwrap();
         let mut count: BTreeMap<CheckKind, usize> = BTreeMap::new();
         for c in crate::roster::dealt(&romfs, &new_game).unwrap() {
             *count.entry(of(&c)).or_default() += 1;

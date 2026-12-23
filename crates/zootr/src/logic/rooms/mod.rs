@@ -586,7 +586,7 @@ mod tests {
         use crate::settings::{NewGame, Settings};
         let on = [Setting::Pots, Setting::MetZelda];
         let settings = Settings::from(on.map(|id| (id, true.into())));
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings).unwrap();
         let feather = crate::rocs_feather::FEATHER.get();
         let hover = crate::known::item::HOVER_BOOT.get();
         let cases: [&[&str]; 3] = [&[hover], &[feather], &[feather, hover]];
@@ -794,7 +794,7 @@ mod tests {
             (Era::Child, map::KAKARIKO_VILLAGE_CHILD),
             (Era::Adult, map::KAKARIKO_VILLAGE_ADULT),
         ] {
-            let mut new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+            let mut new_game = crate::settings::NewGame::from_settings(&settings).unwrap();
             new_game.age = era;
             let mut doors = crate::entrances::Entrances::default();
             doors.spawns.child = pad(Era::Child);

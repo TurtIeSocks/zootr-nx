@@ -175,7 +175,7 @@ mod tests {
         let new_game = |sizes: Sizes| {
             let mut settings = crate::ledger::every_shuffle();
             settings.set(Setting::PackSizes, sizes);
-            NewGame::from_settings(&settings, &[]).unwrap()
+            NewGame::from_settings(&settings).unwrap()
         };
         let normal = new_game(Sizes::Normal);
         let dealt = crate::roster::dealt(&romfs, &normal).unwrap();

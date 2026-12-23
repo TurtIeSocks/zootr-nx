@@ -23,6 +23,14 @@ impl Words {
         self.0.contains(&*at.into().word())
     }
 
+    /// The value `T`'s setting has: its default when no word names one.
+    pub fn pick<T: ValueEnum + Default + Into<At>>(&self) -> T {
+        (T::value_variants().iter())
+            .find(|&v| self.has(v.clone()))
+            .cloned()
+            .unwrap_or_default()
+    }
+
     /// Adds `at`, a toggle that's on by both its words: `id` and `id=on`.
     pub fn insert(&mut self, at: impl Into<At>) {
         let at = at.into();

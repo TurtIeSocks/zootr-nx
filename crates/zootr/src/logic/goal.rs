@@ -236,7 +236,7 @@ mod tests {
             let settings = crate::settings::Settings::new()
                 .with(setting, true)
                 .with(Setting::GanonsTrials, Trials::Done);
-            let shuffled = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+            let shuffled = crate::settings::NewGame::from_settings(&settings).unwrap();
             assert!(shuffled.on.has(Trials::Done));
             let new_game = crate::settings::NewGame {
                 on: shuffled.on,

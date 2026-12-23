@@ -146,7 +146,7 @@ fn rupees_come_before_their_doors(seeds: u64) {
             settings.set(Setting::SilverRupees, id);
             settings.set(Setting::Keys, keys);
             let settings = crate::settings::favorites::randomizer_and(settings);
-            let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+            let new_game = crate::start_edits::new_game(&settings).unwrap();
             assert_eq!(new_game.silver_rupees, mode);
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let ctx = Ctx::unrolled(&new_game);

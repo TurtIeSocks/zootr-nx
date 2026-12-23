@@ -8,7 +8,6 @@ use serde::Serialize;
 use serde_json::Value;
 
 use self::skip::AREAS;
-use crate::keys;
 use crate::known::Name;
 use crate::presets::{self, PRESETS};
 use crate::starting;
@@ -776,7 +775,7 @@ mod tests {
         settings.set(Seller::Scrub.id(Part::High), 300);
         settings.set(Seller::Merchant.id(Part::Mode), Mode::Fixed);
         settings.set(Seller::Merchant.id(Part::Fixed), 905);
-        let prices = NewGame::from_settings(&settings, &[]).unwrap().prices;
+        let prices = NewGame::from_settings(&settings).unwrap().prices;
         assert_eq!(prices.scrubs.mode, Mode::Range);
         assert_eq!(prices.scrubs.of(1, 2, 0), 300);
         assert_eq!(prices.merchants.of(1, 2, 10), 905);

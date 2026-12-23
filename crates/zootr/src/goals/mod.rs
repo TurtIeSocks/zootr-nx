@@ -33,7 +33,7 @@ pub use grid::{
     GoalStep, NO_WORD, click as card_click, dealing, held as card_held, left_out, steps,
     view as card_view,
 };
-pub use strip::{Gate, GoalLine, SeedGoal, Strip};
+pub use strip::{Gate, GoalLine, SeedGoal, Strip, check_custom};
 /// The most words a goal may make ([`Goal::size`]).
 pub use zootr_logic::lang::MOST_WORDS;
 
@@ -857,7 +857,7 @@ mod tests {
     fn logic_needs_the_goal_as_written() {
         let Some(_) = dev_dump() else { return };
         let book = Book::load().unwrap();
-        let ctx = Ctx::unrolled(&NewGame::from_settings(&Settings::default(), &[]).unwrap());
+        let ctx = Ctx::unrolled(&NewGame::from_settings(&Settings::default()).unwrap());
         let need = Goal::parse("2 of (beat:gohma, beat:morpha, beat:twinrova)")
             .unwrap()
             .need(&book, &ctx)

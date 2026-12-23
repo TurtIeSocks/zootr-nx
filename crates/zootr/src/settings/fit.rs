@@ -64,17 +64,15 @@ mod tests {
             (Setting::KingZoraMoved, true.into()),
         ]);
         assert_eq!(fit_bottles(&mut settings).unwrap(), None);
-        assert!(NewGame::from_settings(&settings, &[]).is_ok());
+        assert!(NewGame::from_settings(&settings).is_ok());
         settings.set(Setting::KingZoraMoved, false);
-        let err = NewGame::from_settings(&settings, &[])
-            .unwrap_err()
-            .to_string();
+        let err = NewGame::from_settings(&settings).unwrap_err().to_string();
         assert!(err.contains("King Zora Moved"), "{err}");
         assert_eq!(barred(&settings)[0].1, "Needs King Zora Moved");
         assert!(fit_bottles(&mut settings).unwrap().is_some());
         let kept = starting::Start::from_settings(&settings).unwrap();
         assert_eq!(kept.bottles(), 4);
         assert!(!kept.holds(Item::Bottle5));
-        assert!(NewGame::from_settings(&settings, &[]).is_ok());
+        assert!(NewGame::from_settings(&settings).is_ok());
     }
 }
