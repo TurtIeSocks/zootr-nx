@@ -71,16 +71,28 @@ fn shown(start: &Start, pouch: &Pouch) -> Start {
 /// The editor's view of a new game holding `start`: a fresh save as
 /// `original`, and it holding `start` as `edited`, settled to `pouch`.
 pub fn open(gd: &GameData, inv: &Inventory, pouch: &Pouch, start: &Start) -> Result<Opened> {
-    let original = fresh(gd, inv, pouch)?;
-    let mut edited = Save::parse(original.bytes().to_vec())?;
-    let start = &shown(start, pouch);
-    savefile::apply(gd, &mut edited, &inv.holding(pouch, &start.held_actors())?)?;
-    savefile::apply(gd, &mut edited, &start.status())?;
-    Ok(Opened {
-        path: PathBuf::new(),
-        stamp: 0,
-        original,
-        edited,
+    opener(gd, inv, pouch)?(start)
+}
+
+/// [`open`] for several starts, the fresh save built once.
+fn opener(
+    gd: &GameData,
+    inv: &Inventory,
+    pouch: &Pouch,
+) -> Result<impl Fn(&Start) -> Result<Opened>> {
+    let fresh = fresh(gd, inv, pouch)?.bytes().to_vec();
+    Ok(move |start: &Start| {
+        let original = Save::parse(fresh.clone())?;
+        let mut edited = Save::parse(fresh.clone())?;
+        let start = &shown(start, pouch);
+        savefile::apply(gd, &mut edited, &inv.holding(pouch, &start.held_actors())?)?;
+        savefile::apply(gd, &mut edited, &start.status())?;
+        Ok(Opened {
+            path: PathBuf::new(),
+            stamp: 0,
+            original,
+            edited,
+        })
     })
 }
 
@@ -277,11 +289,12 @@ pub fn items(
             shown.add(item, 1)?;
         }
     }
+    let open = opener(gd, inv, pouch)?;
     let locks = Locks::new(given, barred, |start| {
-        let cells = inv.read(&open(gd, inv, pouch, start)?.edited).cells();
+        let cells = inv.read(&open(start)?.edited).cells();
         Ok(cells.iter().map(|c| c.tier).collect())
     })?;
-    let opened = open(gd, inv, pouch, &shown)?;
+    let opened = open(&shown)?;
     let mut view = super::items(gd, inv, pouch, &opened);
     view.locked = (0..view.cells.len())
         .map(|at| locks.at(at, pouch))
@@ -311,7 +324,8 @@ pub fn click(
     at: usize,
     intent: Intent,
 ) -> Result<Start> {
-    let opened = open(gd, inv, pouch, start)?;
+    let open = opener(gd, inv, pouch)?;
+    let opened = open(start)?;
     let extra = at.checked_sub(inv.cells().len());
     if let Some(e) = extra.and_then(|i| EXTRAS.get(i)) {
         let mut out = start.clone();
@@ -337,7 +351,7 @@ pub fn click(
     }
     keep_chosen(&mut out, start, pouch);
     // A smaller wallet holds fewer rupees.
-    let now = open(gd, inv, pouch, &out)?;
+    let now = open(&out)?;
     for e in &EXTRAS {
         e.set(&mut out, e.of(start).min(e.cap(pouch, &now.edited)));
     }
