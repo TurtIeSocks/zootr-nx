@@ -103,7 +103,11 @@ const WORLD: (&Name, &Name) = (
 );
 
 pub(crate) const TRANSITION: &Name = flow::EVENT_TRANSITION;
-const SKIPPED: &Name = flow::EVENT_QUERY_IS_EVENT_SKIPED_MOST_RECENT;
+pub(crate) const SKIPPED: &Name = flow::EVENT_QUERY_IS_EVENT_SKIPED_MOST_RECENT;
+/// What [`SKIPPED`] answers for a scene that played to its end, and for one
+/// that was skipped.
+pub(crate) const PLAYED_OUT: u32 = 0;
+pub(crate) const CUT_SHORT: u32 = 1;
 /// `name`'s played flag, set, as a new-game flag.
 pub fn played_set(name: &str) -> String {
     format!("{}=true", played_flag(name))
@@ -387,16 +391,11 @@ fn past(flow: &Flowchart, mut at: u16, skipped: &impl Fn(u16) -> bool) -> Result
         };
         let Some(next) = *next else { return Ok(None) };
         let to = match &flow.events[next as usize].kind {
-            EventKind::Switch {
-                actor,
-                query,
-                cases,
-                ..
-            } if flow.actor_of(*actor).queries[*query as usize] == SKIPPED => cases
-                .iter()
-                .find(|c| c.0 == 0)
-                .map(|c| c.1)
-                .with_context(|| format!("no not-skipped case after event {at}"))?,
+            EventKind::Switch { actor, query, .. }
+                if flow.actor_of(*actor).queries[*query as usize] == SKIPPED =>
+            {
+                flow.case(next, PLAYED_OUT)?
+            }
             _ => next,
         };
         if !skipped(to) {

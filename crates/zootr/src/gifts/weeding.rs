@@ -7,8 +7,7 @@
 use anyhow::{Context, Result, bail};
 use ounce_formats::{EventKind, Flowchart, Link};
 
-use super::rewrite::bool_switch;
-use crate::flows::is_local;
+use crate::flows::{ask_bool, is_local};
 use crate::known::field;
 
 /// `flow`'s talk asks Bool `paid` first, to the early talk while it's unset.
@@ -31,8 +30,7 @@ pub(super) fn offered_until_paid(flow: &mut Flowchart, paid: &str) -> Result<()>
     let [started] = started[..] else {
         bail!("{} doesn't call its early talk once", flow.name);
     };
-    let ask = bool_switch(flow, paid, vec![(0, first), (1, started)])?;
-    let ask = flow.push(ask);
+    let ask = ask_bool(flow, paid, first, started)?;
     flow.link(Link::Entry(at), Some(ask))
 }
 
@@ -63,14 +61,13 @@ mod tests {
         };
         let was = talk(&flow);
         offered_until_paid(&mut flow, &paid).unwrap();
-        let EventKind::Switch { params, cases, .. } = &flow.events[talk(&flow) as usize].kind
-        else {
-            panic!("the talk doesn't ask first");
-        };
+        let asks = talk(&flow);
+        let params = flows::params_of(&flow.events[asks as usize].kind).unwrap();
         assert_eq!(flows::param(params, GAME_DATA), Some(paid.as_str()));
-        let to = |case: u32| cases.iter().find(|c| c.0 == case).unwrap().1;
-        assert_eq!(to(0), was, "paid runs the talk as it was");
-        let EventKind::SubFlow { entry_point, .. } = &flow.events[to(1) as usize].kind else {
+        let paid = flow.case(asks, EventKind::YES).unwrap();
+        assert_eq!(paid, was, "paid runs the talk as it was");
+        let unpaid = flow.case(asks, EventKind::NO).unwrap();
+        let EventKind::SubFlow { entry_point, .. } = &flow.events[unpaid as usize].kind else {
             panic!("unpaid runs no call");
         };
         assert_eq!(entry_point, field::GAME_STARTED_TALK.get());

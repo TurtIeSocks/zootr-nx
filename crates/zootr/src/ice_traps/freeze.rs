@@ -14,7 +14,7 @@ use crate::actors::{
     COMPONENTS, Edit, Tables, actor_path, component, component_edited, components, doc, path_of,
     raw, reference, renamed, resolved,
 };
-use crate::flows::{self, Rewrites, string};
+use crate::flows::{self, Model, Rewrites, string};
 use crate::known::{Name, actor, field, flow, scene};
 use crate::rsdb::Events;
 
@@ -72,10 +72,7 @@ fn text(event: &'static [u8]) -> &'static str {
 /// outlives Link's freeze and would freeze him again after each break.
 pub fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     let songs = flows::timeline(romfs, SONGS)?;
-    let at = *flows::running(&songs, MAKE)
-        .first()
-        .context("the song flow makes no sensor")?;
-    let model = flows::model(&songs, MAKE, at)?;
+    let model = Model::first(&songs, MAKE)?;
     flows::edit(romfs, rewrites, FLOW, |flow| {
         let make = model.push(flow, [(field::ACTOR_NAME, string(SENSOR))], None)?;
         let unmake = flow.act(&model.actor, UNMAKE.get(), vec![], None);

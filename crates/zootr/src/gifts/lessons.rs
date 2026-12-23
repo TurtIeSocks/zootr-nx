@@ -89,23 +89,11 @@ fn with_ocarina(flow: &mut Flowchart, held: &Model) -> Result<()> {
         let skip = without(flow, at)?;
         let skip = flow.push(skip);
         let step = flow.push(flow.events[at as usize].kind.clone());
-        let [last, first] = OCARINAS;
-        let ask = |flow: &mut Flowchart, ocarina: &Name, no: u16| -> Result<EventKind> {
-            let mut params = held.params.clone();
-            flows::set(&mut params, ACTOR, string(ocarina.get()))?;
-            let (actor, query) = flow.query(&held.actor, held.name);
-            // Case 0 is held.
-            Ok(EventKind::Switch {
-                actor,
-                query,
-                params,
-                cases: vec![(0, step), (1, no)],
-            })
-        };
-        let other = ask(flow, last, skip)?;
-        let other = flow.push(other);
+        let [last, first] = OCARINAS.map(|o| [(field::ACTOR, string(o.get()))]);
+        let other = held.ask(flow, last, step, skip)?;
         // The step's own place asks first, so whatever led to it still does.
-        flow.events[at as usize].kind = ask(flow, first, other)?;
+        let cases = vec![(EventKind::YES, step), (EventKind::NO, other)];
+        held.replace(flow, at, first, cases)?;
     }
     Ok(())
 }

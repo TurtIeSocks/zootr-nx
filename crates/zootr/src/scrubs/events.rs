@@ -51,22 +51,10 @@ pub(super) fn last(flow: &Flowchart, e: u16) -> EventKind {
     call
 }
 
-/// Where a switch's case `n` goes.
-pub(super) fn case(flow: &Flowchart, e: u16, n: u32) -> Result<u16> {
-    match &flow.events[e as usize].kind {
-        EventKind::Switch { cases, .. } => cases
-            .iter()
-            .find(|c| c.0 == n)
-            .map(|c| c.1)
-            .with_context(|| format!("event {e} has no case {n}")),
-        _ => bail!("event {e} isn't a switch"),
-    }
-}
-
-/// A yes-or-no switch's cases: true, then false.
+/// Send the yes-or-no question `kind` to `yes` and `no`.
 pub(super) fn set_cases(kind: &mut EventKind, [yes, no]: [u16; 2]) {
     if let EventKind::Switch { cases, .. } = kind {
-        *cases = vec![(0, yes), (1, no)];
+        *cases = vec![(EventKind::YES, yes), (EventKind::NO, no)];
     }
 }
 

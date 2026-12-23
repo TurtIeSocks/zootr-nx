@@ -122,8 +122,7 @@ pub(super) fn grant_after_unless(
             first = flows::fade_in(flow, Some(first));
         }
         if let (Some(name), Some(set)) = (given, set) {
-            let ask = bool_switch(flow, name, vec![(0, set), (1, first)])?;
-            first = flow.push(ask);
+            first = ask_bool(flow, name, set, first)?;
         }
         flow.link(Link::Next(at), Some(first))?;
     }

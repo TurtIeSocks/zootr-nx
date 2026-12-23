@@ -119,19 +119,12 @@ fn refuse(flow: &mut Flowchart, entry: &Name, doors: &Doors, talk: &Model) -> Re
     let start = match *doors {
         One(key) => keyed(flow, key, hour, talk)?,
         Ages(child, adult) => {
-            let asks = flows::switch(flow, IS_CHILD).context("no question about Link's age")?;
-            let asks = flows::model(flow, IS_CHILD, asks)?;
+            let is_child = Model::first(flow, IS_CHILD)?;
             let (child, adult) = (
                 keyed(flow, child, hour, talk)?,
                 keyed(flow, adult, hour, talk)?,
             );
-            let (actor, query) = flow.query(&asks.actor, asks.name);
-            flow.push(EventKind::Switch {
-                actor,
-                query,
-                params: asks.params,
-                cases: vec![(0, child), (1, adult)],
-            })
+            is_child.ask(flow, [], child, adult)?
         }
     };
     flow.entry_points[at].main = Some(start);

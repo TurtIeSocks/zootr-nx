@@ -5,10 +5,10 @@
 //! the same count: its none takes the two's shout, so he cheers the finish.
 
 use anyhow::{Result, bail};
-use ounce_formats::{EventKind, Flowchart};
+use ounce_formats::Flowchart;
 use ounce_romfs::Romfs;
 
-use super::{case, reroute, valued};
+use super::valued;
 use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{Name, field, flag, flow};
 
@@ -35,11 +35,11 @@ pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 fn one_cucco(f: &mut Flowchart) -> Result<()> {
     let (find, shout) = asks(f)?;
-    let clear = case(f, find, TWO)?;
-    reroute(f, find, NONE, clear)?;
-    reroute(f, find, ONE, clear)?;
-    let finish = case(f, shout, TWO)?;
-    reroute(f, shout, NONE, finish)
+    let clear = f.case(find, TWO)?;
+    f.reroute(find, NONE, clear)?;
+    f.reroute(find, ONE, clear)?;
+    let finish = f.case(shout, TWO)?;
+    f.reroute(shout, NONE, finish)
 }
 
 /// The find's question on the count, whose none cheers and goes on to
@@ -48,11 +48,10 @@ fn asks(f: &Flowchart) -> Result<(u16, u16)> {
     let [add] = valued(f, ADD, COUNT, 1)[..] else {
         bail!("{} doesn't count a find once", f.name);
     };
-    let after = |at: u16| match f.events[at as usize].kind {
-        EventKind::Action { next, .. } => next,
-        _ => None,
+    let counts = |q: &u16| {
+        f.case(*q, NONE)
+            .is_ok_and(|cheer| f.next(cheer) == Some(add))
     };
-    let counts = |q: &u16| case(f, *q, NONE).is_ok_and(|cheer| after(cheer) == Some(add));
     let all = (flows::events(f, BRANCH).into_iter())
         .filter(|(_, p)| flows::param(p, GAME_DATA) == Some(COUNT.get()))
         .map(|(i, _)| i);
@@ -116,8 +115,8 @@ mod tests {
         let vanilla = flows::timeline(&romfs, name).unwrap();
         let (_, shout) = asks(&vanilla).unwrap();
         let (first, last) = (
-            case(&vanilla, shout, NONE).unwrap(),
-            case(&vanilla, shout, TWO).unwrap(),
+            vanilla.case(shout, NONE).unwrap(),
+            vanilla.case(shout, TWO).unwrap(),
         );
         let (_, _, ran) = first_find(&vanilla);
         assert!(ran.contains(&first) && !ran.contains(&last));

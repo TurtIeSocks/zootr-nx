@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use oot_api::{Check, Placement};
 use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
@@ -15,7 +15,7 @@ use ounce_romfs::Romfs;
 use crate::checks::Drop;
 use crate::flows::{
     self, ACTOR, GAME_DATA, IN_POUCH, IS_BOOL, Model, Rewrites, SET_BOOL, param, running, set,
-    string, switch,
+    string,
 };
 use crate::known::{Name, field, flag, flow, item};
 
@@ -69,11 +69,8 @@ pub fn give(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Drop>) 
         return Ok(());
     }
     flows::edit(romfs, rewrites, FLOW, |flow| {
-        let asks = switch(flow, IS_BOOL).with_context(|| format!("{FLOW} asks no Bool"))?;
-        let sets = running(flow, SET_BOOL).first().copied();
-        let sets = sets.with_context(|| format!("{FLOW} sets no Bool"))?;
-        let is_bool = flows::model(flow, IS_BOOL, asks)?;
-        let set_bool = flows::model(flow, SET_BOOL, sets)?;
+        let is_bool = Model::first(flow, IS_BOOL)?;
+        let set_bool = Model::first(flow, SET_BOOL)?;
         read(flow, &is_bool)?;
         set_when_opened(flow, &set_bool)
     })

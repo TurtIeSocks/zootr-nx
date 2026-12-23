@@ -7,15 +7,10 @@
 use anyhow::{Context, Result};
 use ounce_formats::{EventKind, Flowchart, Link};
 
-use crate::flows::{self, Model, Rewrites, param, set, string};
+use crate::flows::{self, IS_STRING, Model, Rewrites, param};
 use crate::grant::{self, GET_LINES, POUCH};
 use crate::known::{Name, field, flag, flow};
 
-/// Whether a String64 entry holds a value. Case 0 is yes.
-const IS_STRING: (&Name, &Name) = (
-    field::GAME_DATA_ACTOR,
-    flow::EVENT_QUERY_IS_GAME_DATA_STRING64,
-);
 /// A vanilla flow that asks [`IS_STRING`], to copy.
 const ASKS: &Name = flow::DISPLAY_SHOP;
 /// The item the get window names.
@@ -29,14 +24,8 @@ struct Models {
 
 impl Models {
     fn load(romfs: &ounce_romfs::Romfs) -> Result<Self> {
-        let model = |flow: &Flowchart, what| -> Result<Model> {
-            let at = *flows::running(flow, what)
-                .first()
-                .with_context(|| format!("{} never runs {what:?}", flow.name))?;
-            flows::model(flow, what, at)
-        };
         Ok(Self {
-            is_string: model(&flows::timeline(romfs, ASKS)?, IS_STRING)?,
+            is_string: Model::first(&flows::timeline(romfs, ASKS)?, IS_STRING)?,
             wait: grant::frame(&flows::timeline(romfs, POUCH)?)?,
         })
     }
@@ -79,20 +68,9 @@ fn step_over(
         unreachable!("windows finds actions");
     };
     let past = models.wait.push(flow, [], after)?;
-    let mut head = caption;
-    for trap in traps.iter().rev() {
-        let (actor, query) = flow.query(&models.is_string.actor, models.is_string.name);
-        let mut params = models.is_string.params.clone();
-        set(&mut params, flows::GAME_DATA, string(NAMED))?;
-        set(&mut params, field::VALUE, string(trap))?;
-        head = flow.push(EventKind::Switch {
-            actor,
-            query,
-            params,
-            cases: vec![(0, past), (1, head)],
-        });
-    }
-    flow.link(Link::Next(line), Some(head))
+    let traps = traps.iter().map(|&trap| (trap, past));
+    let first = (models.is_string).match_string(flow, NAMED, traps, caption)?;
+    flow.link(Link::Next(line), Some(first))
 }
 
 /// Step over the caption for `traps` in every get window the seed has:
@@ -130,6 +108,7 @@ pub fn one_page(romfs: &ounce_romfs::Romfs, rewrites: &mut Rewrites, traps: &[&s
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::flows::string;
     use crate::game::dev_dump;
 
     const FAKE_TRAPS: [&str; 2] = ["Item_FakeTrap1", "Item_FakeTrap2"];
@@ -145,9 +124,11 @@ mod tests {
                     out.extend(says(flow, e).map(str::to_owned));
                     *next
                 }
-                EventKind::Switch { params, cases, .. } => {
-                    let case = u32::from(param(params, field::VALUE) != Some(item));
-                    cases.iter().find(|(c, _)| *c == case).map(|(_, to)| *to)
+                kind @ EventKind::Switch { params, .. } => {
+                    kind.case(match param(params, field::VALUE) == Some(item) {
+                        true => EventKind::YES,
+                        false => EventKind::NO,
+                    })
                 }
                 other => panic!("unexpected event {other:?}"),
             };

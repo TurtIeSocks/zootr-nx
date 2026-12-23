@@ -2,14 +2,14 @@
 //! the hook starts to show a notice, grant or take an item, or move a quest
 //! on.
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::{EntryPoint, EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 use zootr_hook::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_NOTICE, ARG_STEP_NAME, ARG_TAKE, DEV_EVENT,
 };
 
-use crate::flows::{self, Model, Rewrites, switch};
+use crate::flows::{self, Model, Rewrites};
 use crate::grant::{self, grant_event, granting};
 use crate::notice::Shows;
 use crate::rsdb;
@@ -71,8 +71,7 @@ fn branch(
     template: &Flowchart,
     shows: &Shows,
 ) -> Result<()> {
-    let asks = switch(flow, IS_BOOL).with_context(|| format!("{BANC} never asks {IS_BOOL:?}"))?;
-    let asks = flows::model(flow, IS_BOOL, asks)?;
+    let asks = Model::first(flow, IS_BOOL)?;
     let params = moving(
         progress,
         Value::Argument(arg(ARG_CHALLENGE)),

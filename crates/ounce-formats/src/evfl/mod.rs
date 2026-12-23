@@ -361,6 +361,40 @@ impl Reader<'_> {
 }
 
 impl EventKind {
+    /// What a yes-or-no question answers for yes: the Bool is set, the item
+    /// is held, the two are the same.
+    pub const YES: u32 = 0;
+    /// What it answers for no.
+    pub const NO: u32 = 1;
+
+    /// [`Self::YES`] or [`Self::NO`].
+    pub const fn answer(yes: bool) -> u32 {
+        match yes {
+            true => Self::YES,
+            false => Self::NO,
+        }
+    }
+
+    /// Each answer of a question or of a call that branches, with the event
+    /// it goes on to. Empty for any other event.
+    pub fn cases(&self) -> &[(u32, u16)] {
+        match self {
+            Self::Switch { cases, .. } | Self::SubFlowSwitch { cases, .. } => cases,
+            _ => &[],
+        }
+    }
+
+    /// Where a question goes on `answer`.
+    pub fn case(&self, answer: u32) -> Option<u16> {
+        self.cases().iter().find(|c| c.0 == answer).map(|c| c.1)
+    }
+
+    /// Every event this one can run next: its next, its cases, or its
+    /// branches and then their join. What a call runs isn't among them.
+    pub fn after(&self) -> impl Iterator<Item = u16> + '_ {
+        self.targets(0).map(|(_, to)| to)
+    }
+
     /// Go on to `to` next. One that branches goes where its cases do, and
     /// stays as it is.
     pub fn set_next(&mut self, to: Option<u16>) {
@@ -372,17 +406,16 @@ impl EventKind {
     /// The events this one runs next, each with the link that runs it, in
     /// file order: a `next`, then cases or branches, then a fork's join.
     fn targets(&self, e: u16) -> impl Iterator<Item = (Link, u16)> + '_ {
-        let (next, cases, branches, join): (_, &[(u32, u16)], &[u16], _) = match self {
+        let (next, branches, join): (_, &[u16], _) = match self {
             EventKind::Action { next, .. }
             | EventKind::Join { next }
-            | EventKind::SubFlow { next, .. } => (*next, &[], &[], None),
-            EventKind::Switch { cases, .. } | EventKind::SubFlowSwitch { cases, .. } => {
-                (None, cases, &[], None)
-            }
-            EventKind::Fork { join, branches } => (None, &[], branches, Some(*join)),
-            EventKind::Return { .. } => (None, &[], &[], None),
+            | EventKind::SubFlow { next, .. } => (*next, &[], None),
+            EventKind::Fork { join, branches } => (None, branches, Some(*join)),
+            EventKind::Switch { .. }
+            | EventKind::SubFlowSwitch { .. }
+            | EventKind::Return { .. } => (None, &[], None),
         };
-        let cases = cases.iter().map(|c| c.1);
+        let cases = self.cases().iter().map(|c| c.1);
         let branches = cases.chain(branches.iter().copied());
         next.map(|to| (Link::Next(e), to))
             .into_iter()
@@ -431,7 +464,7 @@ impl Flowchart {
             }
             // Pushed in reverse, so the first target runs next.
             let at = todo.len();
-            todo.extend(kind.targets(e).map(|(_, to)| to));
+            todo.extend(kind.after());
             todo[at..].reverse();
         }
         calls
@@ -572,6 +605,43 @@ impl Flowchart {
         )
     }
 
+    /// Push `actor`'s yes-or-no `query` with `params`, as [`Self::query`]
+    /// finds or adds the two. Returns the event.
+    pub fn ask(&mut self, actor: &Actor, query: &str, params: Params, yes: u16, no: u16) -> u16 {
+        let (actor, query) = self.query(actor, query);
+        self.push(EventKind::Switch {
+            actor,
+            query,
+            params,
+            cases: vec![(EventKind::YES, yes), (EventKind::NO, no)],
+        })
+    }
+
+    /// Where the question `event` goes on `answer`.
+    pub fn case(&self, event: u16, answer: u32) -> Result<u16> {
+        let to = self.events[event as usize].kind.case(answer);
+        to.with_context(|| format!("{} event {event} has no case {answer}", self.name))
+    }
+
+    /// The link the question `event` follows on `answer`.
+    pub fn case_link(&self, event: u16, answer: u32) -> Result<Link> {
+        let cases = self.events[event as usize].kind.cases();
+        let n = cases.iter().position(|c| c.0 == answer);
+        n.map(|n| Link::Branch(event, n))
+            .with_context(|| format!("{} event {event} has no case {answer}", self.name))
+    }
+
+    /// Send the question `event` to `to` on `answer`.
+    pub fn reroute(&mut self, event: u16, answer: u32, to: u16) -> Result<()> {
+        self.link(self.case_link(event, answer)?, Some(to))
+    }
+
+    /// Skip the question `event`, as if it always answered `answer`.
+    pub fn settle(&mut self, event: u16, answer: u32) -> Result<()> {
+        let to = self.case(event, answer)?;
+        self.link_all(self.links_to(event), Some(to))
+    }
+
     fn kind_mut(&mut self, e: u16) -> Result<&mut EventKind> {
         let event = self.events.get_mut(e as usize).context("no such event")?;
         Ok(&mut event.kind)
@@ -618,6 +688,14 @@ impl Flowchart {
             .unwrap();
         self.events.push(Event { name, kind });
         self.events.len() as u16 - 1
+    }
+
+    /// Push a copy of `event` that goes on to `next`, as
+    /// [`EventKind::set_next`] sets it. Returns the copy.
+    pub fn copy(&mut self, event: u16, next: Option<u16>) -> u16 {
+        let mut kind = self.events[event as usize].kind.clone();
+        kind.set_next(next);
+        self.push(kind)
     }
 
     /// What `event` goes on to, `None` for one that ends or branches.
@@ -892,6 +970,54 @@ mod tests {
         assert_eq!(back.links_to(given), [Link::Entry(0), Link::Branch(1, 1)]);
     }
 
+    /// Event 1 of the sample goes to 2 on yes and 5 on no, and 5 is a call
+    /// that goes to 6 when it returns 1.
+    #[test]
+    fn a_question_goes_where_its_answer_says() {
+        let mut flow = sample();
+        assert_eq!(flow.case(1, EventKind::YES).unwrap(), 2);
+        assert_eq!(flow.case(1, EventKind::NO).unwrap(), 5);
+        assert_eq!(flow.case(5, 1).unwrap(), 6);
+        assert!(flow.case(5, 0).is_err(), "no such answer");
+        assert!(flow.case(0, 0).is_err(), "an action asks nothing");
+        assert_eq!(
+            flow.case_link(1, EventKind::NO).unwrap(),
+            Link::Branch(1, 1)
+        );
+        assert_eq!(flow.case_link(5, 1).unwrap(), Link::Branch(5, 0));
+        assert!(flow.case_link(5, 0).is_err());
+        assert_eq!(EventKind::answer(true), EventKind::YES);
+        assert_eq!(EventKind::answer(false), EventKind::NO);
+
+        let door = flow.actors[1].clone();
+        let asked = flow.ask(&door, "IsOpen", Vec::new(), 4, 3);
+        assert_eq!(flow.actors[1].queries.last().unwrap(), "IsOpen");
+        assert_eq!(flow.events[asked as usize].kind.cases(), [(0, 4), (1, 3)]);
+        flow.reroute(asked, EventKind::NO, 6).unwrap();
+        assert_eq!(flow.events[asked as usize].kind.cases(), [(0, 4), (1, 6)]);
+        assert!(flow.reroute(asked, 2, 6).is_err(), "no such answer");
+    }
+
+    #[test]
+    fn a_settled_question_is_never_asked() {
+        let mut flow = sample();
+        flow.settle(1, EventKind::NO).unwrap();
+        assert_eq!(flow.next(0), Some(5));
+        assert!(flow.links_to(1).is_empty());
+        assert!(flow.settle(5, 0).is_err(), "no such answer");
+    }
+
+    #[test]
+    fn all_an_event_can_run_next_is_in_file_order() {
+        let flow = sample();
+        let after = |e: usize| flow.events[e].kind.after().collect::<Vec<_>>();
+        assert_eq!(after(0), [1]);
+        assert_eq!(after(1), [2, 5]);
+        assert_eq!(after(2), [4, 0, 3], "the branches, then the join");
+        assert_eq!(after(5), [6]);
+        assert!(after(3).is_empty() && after(6).is_empty());
+    }
+
     /// Event 0 of the sample goes on to 1, which asks and branches.
     #[test]
     fn only_an_event_that_goes_on_has_a_next() {
@@ -903,6 +1029,9 @@ mod tests {
         let asks = flow.events[1].kind.clone();
         flow.events[1].kind.set_next(Some(0));
         assert_eq!(flow.events[1].kind, asks);
+        let copy = flow.copy(0, Some(1));
+        assert_eq!(flow.next(copy), Some(1));
+        assert_eq!(flow.next(0), None, "the copied event stays as it is");
     }
 
     #[test]

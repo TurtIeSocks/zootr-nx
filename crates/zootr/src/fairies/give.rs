@@ -126,12 +126,11 @@ mod tests {
             .and_then(|e| e.main)
             .unwrap();
         let switch = |e: u16| match &flow.events[e as usize].kind {
-            EventKind::Switch { cases, params, .. } => {
-                let [(0, yes), (1, no)] = cases[..] else {
-                    panic!("{cases:?}")
-                };
-                (param(params, GAME_DATA).unwrap().to_owned(), yes, no)
-            }
+            EventKind::Switch { params, .. } => (
+                param(params, GAME_DATA).unwrap().to_owned(),
+                flow.case(e, EventKind::YES).unwrap(),
+                flow.case(e, EventKind::NO).unwrap(),
+            ),
             other => panic!("event {e} isn't a question: {other:?}"),
         };
         let runs = |e: u16| match &flow.events[e as usize].kind {

@@ -11,7 +11,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 use zootr_hook::start_card::{EVENT, SHOWN};
 
-use crate::flows::{self, running};
+use crate::flows::{self, Model};
 use crate::known::{self, Name, field, flow};
 use crate::rsdb;
 use crate::steps::{BANC, arg};
@@ -35,9 +35,7 @@ const OPEN: (&Name, &Name) = (
 /// Add [`EVENT`] to the map change flow: it only opens the card.
 pub(crate) fn entry(romfs: &Romfs, flow: &mut Flowchart) -> Result<()> {
     let guides = flows::timeline(romfs, flow::ACTION_GUIDE)?;
-    let at = *(running(&guides, OPEN).first()).context("the guides' flow opens no card")?;
-    let open = flows::model(&guides, OPEN, at)?;
-    let main = open.push(
+    let main = Model::first(&guides, OPEN)?.push(
         flow,
         [(field::ACTION_GUIDE_TYPE, Value::Int(vec![TYPE.0]))],
         None,

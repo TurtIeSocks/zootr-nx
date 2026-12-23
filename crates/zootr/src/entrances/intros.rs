@@ -100,11 +100,8 @@ pub(super) fn open_plainly(root: &mut Byml) -> Result<()> {
 
 /// Starts each intro past its door, but in the boss rush.
 pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, runs: &BTreeMap<String, Runs>) -> Result<()> {
-    let dream = {
-        let asks = flows::current(romfs, rewrites, flow::SAGE_OF_SPIRIT)?;
-        let at = flows::switch(&asks, IS_DREAM).context("nothing asks for the boss rush")?;
-        flows::model(&asks, IS_DREAM, at)?
-    };
+    let spirit = flows::current(romfs, rewrites, flow::SAGE_OF_SPIRIT)?;
+    let is_dream = Model::first(&spirit, IS_DREAM)?;
     for intro in &INTROS {
         let (flow, entry) = (runs.get(intro.event.get()))
             .with_context(|| format!("no event row for {}", intro.event))?;
@@ -113,24 +110,13 @@ pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, runs: &BTreeMap<String, Run
                 .with_context(|| format!("{} has no entry for {}", flow.name, intro.event))?;
             let whole = (flow.entry_points[at].main)
                 .with_context(|| format!("{} runs nothing", intro.event))?;
-            stand_past_the_way_out(flow, &dream, whole, intro)?;
+            stand_past_the_way_out(flow, &is_dream, whole, intro)?;
             let half = past_door(flow, whole, intro)?;
-            let asks = ask(flow, &dream, whole, half);
+            let asks = is_dream.ask(flow, [], whole, half)?;
             flow.link(Link::Entry(at), Some(asks))
         })?;
     }
     Ok(())
-}
-
-/// Adds a fork in the road: `dream` in the boss rush, `game` in the game.
-fn ask(flow: &mut Flowchart, asks: &Model, dream: u16, game: u16) -> u16 {
-    let (actor, query) = flow.query(&asks.actor, asks.name);
-    flow.push(EventKind::Switch {
-        actor,
-        query,
-        params: asks.params.clone(),
-        cases: vec![(0, dream), (1, game)],
-    })
 }
 
 /// Has the intro that runs from `whole` stand Link where any arrival lands.
@@ -161,9 +147,8 @@ fn stand_past_the_way_out(
     )?;
     let before = flow.links_to(mark);
     let moved = flow.push(kind);
-    let asks = ask(flow, asks, mark, moved);
-    flow.link_all(before, Some(asks))?;
-    Ok(())
+    let asks = asks.ask(flow, [], mark, moved)?;
+    flow.link_all(before, Some(asks))
 }
 
 /// Adds a start for the intro that runs from `whole` which goes straight to

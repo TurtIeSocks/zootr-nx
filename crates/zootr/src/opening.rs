@@ -168,11 +168,7 @@ fn redraw(romfs: &Romfs, grants: &[Grant]) -> Result<Vec<Model>> {
     }
     let get = flows::timeline(romfs, flow::SY_GET)?;
     (GAUGE.iter())
-        .map(|&what| {
-            let at = flows::switch(&get, what)
-                .with_context(|| format!("{} never runs {}", flow::SY_GET, what.1))?;
-            flows::model(&get, what, at)
-        })
+        .map(|&what| Model::first(&get, what))
         .collect()
 }
 

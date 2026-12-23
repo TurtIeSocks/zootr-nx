@@ -8,17 +8,17 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EntryPoint, EventKind, Flowchart, Link, Value};
 use ounce_romfs::Romfs;
 
-use super::events::{calls, case, last, one, set_cases, set_string, with};
+use super::events::{calls, last, one, set_cases, set_string, with};
 use super::placements::{naming, seller, sells};
 use super::spots::{Branch, Scrub, edits, plain};
 use super::{
-    BOUGHT, COMPARE, FLOW, GRANT, HEAD, HEART, HEART_GAUGE, NAME, ONE_TIME, PAY, PLAIN_ONE_TIME,
-    PRICE, PRICE_PARAM, ROOT, SECRET, SELECTED, SELLER, SET_STRING, SHOW, SHOW_FLOW, SOLD_LIKE,
-    SOLD_OUT, TEMP, TEXT, WAIT_PAID, WRITE_ITEM,
+    BOUGHT, FLOW, GRANT, HEAD, HEART, HEART_GAUGE, NAME, ONE_TIME, PAY, PLAIN_ONE_TIME, PRICE,
+    PRICE_PARAM, ROOT, SECRET, SELECTED, SELLER, SET_STRING, SHOW, SHOW_FLOW, SOLD_LIKE, SOLD_OUT,
+    TEMP, TEXT, WAIT_PAID, WRITE_ITEM,
 };
 use crate::checks::Drop;
 use crate::flows::{
-    self, GAME_DATA, IS_BOOL, Rewrites, events, param, params_mut, reachable, string,
+    self, GAME_DATA, IS_BOOL, IS_STRING, Rewrites, events, param, params_mut, reachable, string,
 };
 use crate::gifts::levels::Level;
 use crate::known::field::VALUE;
@@ -211,9 +211,9 @@ fn sell(flow: &mut Flowchart, sales: &[&str], level: Level) -> Result<()> {
     if sales.is_empty() {
         return Ok(());
     }
-    let compares = with(flow, COMPARE, GAME_DATA, TEMP);
+    let compares = with(flow, IS_STRING, GAME_DATA, TEMP);
     let head = one(
-        with(flow, COMPARE, VALUE, HEAD)
+        with(flow, IS_STRING, VALUE, HEAD)
             .into_iter()
             .filter(|e| compares.contains(e))
             .collect(),
@@ -333,7 +333,7 @@ fn hook(flow: &mut Flowchart, items: &[&str]) -> Result<()> {
     };
     // Any item compare will do as a template. `sell` may already have added
     // one for the chain's own head item.
-    let template = *with(flow, COMPARE, GAME_DATA, TEMP)
+    let template = *with(flow, IS_STRING, GAME_DATA, TEMP)
         .first()
         .context("no item compare")?;
     let clear = set_string(flow, SELECTED, "", Some(after))?;
@@ -377,7 +377,7 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)], scrubs: Asking) -> R
         with(flow, IS_BOOL, GAME_DATA, BOUGHT).contains(&paid),
         "{SOLD_LIKE} doesn't ask whether Link paid"
     );
-    let sold = case(flow, paid, 0)?;
+    let sold = flow.case(paid, EventKind::YES)?;
     for &&(s, item) in spots {
         let name = sells(s, item);
         ensure!(

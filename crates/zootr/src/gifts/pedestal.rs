@@ -109,9 +109,7 @@ pub(super) fn in_swap(
         item,
         Some(gear),
     )?;
-    // Case 0 is given already.
-    let ask = bool_switch(flow, GOT, vec![(0, gear), (1, grant)])?;
-    let ask = flow.push(ask);
+    let ask = ask_bool(flow, GOT, gear, grant)?;
     relink(flow, gear, callers, ask)
 }
 
@@ -122,17 +120,8 @@ fn while_held(flow: &mut Flowchart, at: u16, held: &Model, sword: &Name) -> Resu
         bail!("{} event {at} isn't an action", flow.name);
     };
     let next = next.with_context(|| format!("{} ends at event {at}", flow.name))?;
-    let mut params = held.params.clone();
-    flows::set(&mut params, ACTOR, string(sword.get()))?;
-    let (actor, query) = flow.query(&held.actor, held.name);
     let callers = flow.links_to(at);
-    // Case 0 is held.
-    let ask = flow.push(EventKind::Switch {
-        actor,
-        query,
-        params,
-        cases: vec![(0, at), (1, next)],
-    });
+    let ask = held.ask(flow, [(field::ACTOR, string(sword.get()))], at, next)?;
     relink(flow, at, callers, ask)
 }
 
@@ -165,8 +154,7 @@ fn posed(flow: &mut Flowchart, held: &Model) -> Result<()> {
 /// The equipment swap's own pouch question, as a model.
 pub(super) fn held(romfs: &Romfs) -> Result<Model> {
     let f = flows::timeline(romfs, GEAR)?;
-    let at = flows::switch(&f, IN_POUCH).with_context(|| format!("{GEAR} asks no pouch"))?;
-    flows::model(&f, IN_POUCH, at)
+    Model::first(&f, IN_POUCH)
 }
 
 /// The edits to every pull in a randomizer: the Kokiri Sword's, since an

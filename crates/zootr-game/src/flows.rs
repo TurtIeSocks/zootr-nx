@@ -161,15 +161,27 @@ pub const ACTOR: &str = "Actor";
 pub const NUM: &str = "Num";
 /// The param naming the GameData entry an event reads or sets.
 pub const GAME_DATA: &Name = field::GAME_DATA_NAME;
-/// The query whether a GameData Bool is set. Case 0 is set.
+/// The query whether a GameData Bool is set.
 pub const IS_BOOL: (&Name, &Name) = (field::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_GAME_DATA_BOOL);
-/// The query reading a GameData BoolExp. Case 0 is true.
+/// The query reading a GameData BoolExp.
 pub const IS_EXP: (&Name, &Name) = (
     field::GAME_DATA_ACTOR,
     flow::EVENT_QUERY_IS_GAME_DATA_BOOL_EXP,
 );
-/// The query comparing a GameData Int with its `Value`. Case 1 is equal.
+/// The query whether a GameData String64 is its `Value`.
+pub const IS_STRING: (&Name, &Name) = (
+    field::GAME_DATA_ACTOR,
+    flow::EVENT_QUERY_IS_GAME_DATA_STRING64,
+);
+/// The query comparing a GameData Int with its `Value`: [`LESS`], [`EQUAL`]
+/// or [`GREATER`].
 pub const IS_INT: (&Name, &Name) = (field::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_GAME_DATA_INT);
+/// [`IS_INT`]'s answer when the entry is under its `Value`.
+pub const LESS: u32 = 0;
+/// [`IS_INT`]'s answer when the two are the same.
+pub const EQUAL: u32 = 1;
+/// [`IS_INT`]'s answer when the entry is over its `Value`.
+pub const GREATER: u32 = 2;
 /// A change of map, as a talk or a warp ends on it.
 pub const BANC_CHANGE: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_RESERVE_BANC_CHANGE);
 pub const SET_BOOL: (&Name, &Name) = (
@@ -181,7 +193,7 @@ pub const IN_POUCH: (&Name, &Name) = (
     field::POUCH_SYSTEM_ACTOR,
     flow::EVENT_QUERY_IS_EXIST_IN_POUCH,
 );
-/// The query whether an `Actor` fits Link's pouch. Case 0 is yes.
+/// The query whether an `Actor` fits Link's pouch.
 pub const FITS_POUCH: (&Name, &Name) = (
     field::POUCH_SYSTEM_ACTOR,
     flow::EVENT_QUERY_CAN_ADD_TO_PORCH,
@@ -229,9 +241,13 @@ pub fn set_true_after(flow: &mut Flowchart, at: u16, name: &str) -> Result<()> {
 /// Push a set of Bool `name` to true, then `next`, modelled on the flow's
 /// first Bool set.
 pub fn set_true(flow: &mut Flowchart, name: &str, next: Option<u16>) -> Result<u16> {
-    let sets = (running(flow, SET_BOOL).first().copied())
-        .with_context(|| format!("{} sets no Bool", flow.name))?;
-    model(flow, SET_BOOL, sets)?.mark(flow, string(name), next)
+    Model::first(flow, SET_BOOL)?.mark(flow, string(name), next)
+}
+
+/// Push the question whether Bool `name` is set, modelled on the flow's
+/// first Bool question: `yes` if it is, else `no`. Returns the question.
+pub fn ask_bool(flow: &mut Flowchart, name: &str, yes: u16, no: u16) -> Result<u16> {
+    Model::first(flow, IS_BOOL)?.ask(flow, [(GAME_DATA, string(name))], yes, no)
 }
 
 /// A one-string param value.
@@ -433,6 +449,13 @@ pub struct Model {
 }
 
 impl Model {
+    /// A copy of the first event of `flow` that runs `what`.
+    pub fn first(flow: &Flowchart, what: (&Name, &Name)) -> Result<Self> {
+        let at = running(flow, what).first().copied();
+        let at = at.with_context(|| format!("{} never runs {}.{}", flow.name, what.0, what.1))?;
+        model(flow, what, at)
+    }
+
     /// Push a copy of it onto `flow`, with `sets` over its own params,
     /// going on to `next`. Returns the copy.
     pub fn push(
@@ -441,11 +464,78 @@ impl Model {
         sets: impl IntoIterator<Item = (&'static Name, Value)>,
         next: Option<u16>,
     ) -> Result<u16> {
+        let params = self.params_with(sets)?;
+        Ok(flow.act(&self.actor, self.name, params, next))
+    }
+
+    /// Push a copy of this yes-or-no question onto `flow`, with `sets` over
+    /// its own params. Returns the copy.
+    pub fn ask(
+        &self,
+        flow: &mut Flowchart,
+        sets: impl IntoIterator<Item = (&'static Name, Value)>,
+        yes: u16,
+        no: u16,
+    ) -> Result<u16> {
+        let params = self.params_with(sets)?;
+        Ok(flow.ask(&self.actor, self.name, params, yes, no))
+    }
+
+    /// Put a copy of this question in the place of event `at` of `flow`,
+    /// with `sets` over its own params, going on by `cases`. Whatever led to
+    /// `at` asks it.
+    pub fn replace(
+        &self,
+        flow: &mut Flowchart,
+        at: u16,
+        sets: impl IntoIterator<Item = (&'static Name, Value)>,
+        cases: Vec<(u32, u16)>,
+    ) -> Result<()> {
+        let params = self.params_with(sets)?;
+        let (actor, query) = flow.query(&self.actor, self.name);
+        flow.events[at as usize].kind = EventKind::Switch {
+            actor,
+            query,
+            params,
+            cases,
+        };
+        Ok(())
+    }
+
+    /// Push copies of this [`IS_STRING`] onto `flow` that ask whether
+    /// `entry` holds each name of `answers` in turn. The name it holds goes
+    /// to its event, any other to `other`. Returns the first question.
+    pub fn match_string<'a>(
+        &self,
+        flow: &mut Flowchart,
+        entry: &str,
+        answers: impl IntoIterator<Item = (&'a str, u16), IntoIter: DoubleEndedIterator>,
+        other: u16,
+    ) -> Result<u16> {
+        (answers.into_iter().rev()).try_fold(other, |no, (name, yes)| {
+            let sets = [(GAME_DATA, string(entry)), (field::VALUE, string(name))];
+            self.ask(flow, sets, yes, no)
+        })
+    }
+
+    /// Its params, with `sets` over them.
+    fn params_with(
+        &self,
+        sets: impl IntoIterator<Item = (&'static Name, Value)>,
+    ) -> Result<Params> {
         let mut params = self.params.clone();
         for (key, value) in sets {
             set(&mut params, key, value)?;
         }
-        Ok(flow.act(&self.actor, self.name, params, next))
+        Ok(params)
+    }
+
+    /// The same actor's `query` instead, which takes the same params.
+    pub fn asking(&self, (_, query): (&Name, &Name)) -> Self {
+        Self {
+            name: query.get(),
+            ..self.clone()
+        }
     }
 
     /// [`Self::push`] for a set of a Bool, which marks `name` true.
@@ -477,11 +567,6 @@ pub fn model(flow: &Flowchart, (actor, name): (&Name, &Name), e: u16) -> Result<
     })
 }
 
-/// The first event of `flow` that runs query `what`.
-pub fn switch(flow: &Flowchart, what: (impl AsRef<str>, impl AsRef<str>)) -> Option<u16> {
-    running(flow, what).first().copied()
-}
-
 /// A flow's own GameData Bool question and setter, copied to ask and set
 /// other Bools in it.
 pub struct Bools {
@@ -491,29 +576,16 @@ pub struct Bools {
 
 impl Bools {
     pub fn load(flow: &Flowchart) -> Result<Self> {
-        let asks = switch(flow, IS_BOOL).with_context(|| format!("{} asks no Bool", flow.name))?;
-        let sets = *running(flow, SET_BOOL)
-            .first()
-            .with_context(|| format!("{} sets no Bool", flow.name))?;
         Ok(Self {
-            is_bool: model(flow, IS_BOOL, asks)?,
-            set_bool: model(flow, SET_BOOL, sets)?,
+            is_bool: Model::first(flow, IS_BOOL)?,
+            set_bool: Model::first(flow, SET_BOOL)?,
         })
     }
 
     /// Push the question whether Bool `name` is set: `yes` if it is, else
     /// `no`. Returns the question.
     pub fn ask(&self, flow: &mut Flowchart, name: Value, yes: u16, no: u16) -> Result<u16> {
-        let mut params = self.is_bool.params.clone();
-        set(&mut params, GAME_DATA, name)?;
-        let (actor, query) = flow.query(&self.is_bool.actor, self.is_bool.name);
-        // Case 0 is set.
-        Ok(flow.push(EventKind::Switch {
-            actor,
-            query,
-            params,
-            cases: vec![(0, yes), (1, no)],
-        }))
+        self.is_bool.ask(flow, [(GAME_DATA, name)], yes, no)
     }
 
     /// Push a run of `first` once: if Bool `name` is set, `done`. Else set
@@ -570,7 +642,7 @@ pub fn reachable_avoiding(
             continue;
         }
         let kind = &flow.events[e as usize].kind;
-        todo.extend(successors(kind));
+        todo.extend(kind.after());
         if let EventKind::SubFlow {
             flowchart,
             entry_point,
@@ -593,28 +665,13 @@ pub fn is_local(flow: &Flowchart, callee: &str) -> bool {
     callee.is_empty() || callee == flow.name
 }
 
-/// The events an event runs next, not following calls into other entry
-/// points.
-pub fn successors(kind: &EventKind) -> Vec<u16> {
-    match kind {
-        EventKind::Action { next, .. }
-        | EventKind::Join { next }
-        | EventKind::SubFlow { next, .. } => next.iter().copied().collect(),
-        EventKind::Switch { cases, .. } | EventKind::SubFlowSwitch { cases, .. } => {
-            cases.iter().map(|c| c.1).collect()
-        }
-        EventKind::Fork { join, branches } => branches.iter().chain([join]).copied().collect(),
-        EventKind::Return { .. } => Vec::new(),
-    }
-}
-
 /// The events running `start` runs itself, not following calls into other
 /// entry points.
 pub fn runs_itself(flow: &Flowchart, start: Option<u16>) -> BTreeSet<u16> {
     let (mut seen, mut todo) = (BTreeSet::new(), Vec::from_iter(start));
     while let Some(e) = todo.pop() {
         if seen.insert(e) {
-            todo.extend(successors(&flow.events[e as usize].kind));
+            todo.extend(flow.events[e as usize].kind.after());
         }
     }
     seen
@@ -901,6 +958,49 @@ mod tests {
         );
         let single = rel(actor::NPC_KAEPORA_LAKE_HYLIA);
         assert_eq!(copies(&romfs, &single), [single]);
+    }
+
+    /// The shop's flow compares a String64 with a name, to copy.
+    #[test]
+    fn a_copied_question_goes_by_the_name_an_entry_holds() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut flow = timeline(&romfs, flow::DISPLAY_SHOP).unwrap();
+        let first = running(&flow, IS_STRING)[0];
+        let is_string = Model::first(&flow, IS_STRING).unwrap();
+        assert_eq!(
+            Some(&is_string.params),
+            params_of(&flow.events[first as usize].kind)
+        );
+        let names = [("FakeStick", 2), ("FakeNut", 3)];
+        let mut at = is_string
+            .match_string(&mut flow, "FakeEntry", names, 4)
+            .unwrap();
+        for (name, to) in names {
+            let params = params_of(&flow.events[at as usize].kind).unwrap();
+            assert_eq!(param(params, GAME_DATA), Some("FakeEntry"));
+            assert_eq!(param(params, field::VALUE), Some(name));
+            assert_eq!(flow.case(at, EventKind::YES).unwrap(), to);
+            at = flow.case(at, EventKind::NO).unwrap();
+        }
+        assert_eq!(at, 4, "no name matched");
+
+        // A question put in another's place, going where that one went.
+        let asked = ask_bool(&mut flow, "FakeBool", 2, 3).unwrap();
+        let name = |flow: &Flowchart| {
+            let (_, params) = *events(flow, IS_BOOL).last().unwrap();
+            param(params, GAME_DATA).map(str::to_owned)
+        };
+        assert_eq!(name(&flow).as_deref(), Some("FakeBool"));
+        let sets = [(GAME_DATA, string("FakeEntry"))];
+        let cases = flow.events[asked as usize].kind.cases().to_vec();
+        is_string.replace(&mut flow, asked, sets, cases).unwrap();
+        assert_ne!(name(&flow).as_deref(), Some("FakeBool"));
+        assert_eq!(events(&flow, IS_STRING).last().unwrap().0, asked);
+        assert_eq!(flow.events[asked as usize].kind.cases(), [(0, 2), (1, 3)]);
+        let never = Model::first(&flow, (field::GAME_DATA_ACTOR, FADE_IN)).unwrap_err();
+        assert!(never.to_string().contains("never runs"), "{never}");
     }
 
     #[test]

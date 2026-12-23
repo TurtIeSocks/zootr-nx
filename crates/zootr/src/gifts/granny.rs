@@ -8,7 +8,6 @@
 //! shop opening early stalls nothing. She loses only her trade hints.
 
 use super::later::models;
-use super::sales::{answer, cases_mut};
 use super::*;
 
 /// Her flow.
@@ -52,15 +51,17 @@ pub(super) fn open(
     let shown = flows::only(flow, SHOWN)?;
     let offer = next_of(flow, shown)?;
     let choice = next_of(flow, offer)?;
-    let (has, no) = (answer(flow, choice, 0)?, answer(flow, choice, 1)?);
-    let lack = answer(flow, has, 1)?;
+    let (has, no) = (
+        flow.case(choice, EventKind::YES)?,
+        flow.case(choice, EventKind::NO)?,
+    );
+    let lack = flow.case(has, EventKind::NO)?;
     let sets_price = (flows::events(flow, SET_INT).into_iter())
         .find(|(_, p)| param(p, GAME_DATA) == Some(PRICE_INT))
         .map(|(i, _)| i)
         .with_context(|| format!("{} sets no {PRICE_INT}", flow.name))?;
     let bottled = next_of(flow, sets_price)?;
-    let thanks = flows::successors(&flow.events[bottled as usize].kind);
-    let thanks = thanks.first().copied();
+    let thanks = flow.events[bottled as usize].kind.after().next();
     // Back to front: each event's next is pushed first.
     let sold = set_true(flow, SOLD, thanks)?;
     let grant = models(flows)?.push(flow, string(item), Some(sold))?;
@@ -89,8 +90,7 @@ pub(super) fn open(
         flows::set(p, field::CHOICE_LABEL2, Value::Int(vec![2]))
     })?;
     let set_price = copy_action(flow, sets_price, Some(says), |p| priced(p, price))?;
-    let ask = bool_switch(flow, SOLD, vec![(0, offer), (1, set_price)])?;
-    let ask = flow.push(ask);
+    let ask = ask_bool(flow, SOLD, offer, set_price)?;
     flow.link(Link::Next(shown), Some(ask))?;
     Ok(vec![grant])
 }
@@ -124,13 +124,9 @@ fn unthanked(flow: &mut Flowchart) -> Result<()> {
             .is_some_and(|p| param(p, GAME_DATA) == Some(THANKED))
     });
     let asks = asks.with_context(|| format!("{} never asks {THANKED}", flow.name))?;
-    let thanks = answer(flow, asks, 1)?;
+    let thanks = flow.case(asks, EventKind::NO)?;
     let after = next_of(flow, thanks)?;
-    cases_mut(flow, asks)
-        .iter_mut()
-        .filter(|c| c.0 == 1)
-        .for_each(|c| c.1 = after);
-    Ok(())
+    flow.reroute(asks, EventKind::NO, after)
 }
 
 /// What the action at `at` runs next.

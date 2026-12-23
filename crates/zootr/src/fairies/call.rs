@@ -43,7 +43,7 @@ struct Rises {
 const AT_STONE: Rises = Rises {
     query: IS_BOOL,
     bool: Some(flag::GOSSIP_STONE_FAIRY_SPIRIT_APPEAR_OK),
-    case: 0,
+    case: EventKind::YES,
 };
 /// A song spot calls its spirit on its own song.
 const AT_SPOT: Rises = Rises {
@@ -52,7 +52,7 @@ const AT_SPOT: Rises = Rises {
         flow::EVENT_QUERY_IS_RECOMMENDED_MELODY,
     ),
     bool: None,
-    case: 0,
+    case: EventKind::YES,
 };
 /// A soil calls its bean's spirit while none has risen.
 const AT_SOIL: Rises = Rises {
@@ -173,13 +173,9 @@ pub fn give(romfs: &Romfs, rewrites: &mut Rewrites, calls: &[Call]) -> Result<()
                 let copy = song_events::copy_entry(flow, &song, &c.event(), actor, &to)?;
                 let at = copy[&appear];
                 let called = bools.set(flow, string(&c.fairy.called()), None)?;
-                let ask = bools.ask(
-                    flow,
-                    string(&c.fairy.got()),
-                    rising(flow, at, rises),
-                    called,
-                )?;
-                set_rising(flow, at, rises, ask);
+                let rising = flow.case(at, rises.case)?;
+                let ask = bools.ask(flow, string(&c.fairy.got()), rising, called)?;
+                flow.reroute(at, rises.case, ask)?;
             }
             Ok(())
         })?;
@@ -217,36 +213,14 @@ fn beans(romfs: &Romfs, rewrites: &mut Rewrites, events: &BymlDoc, calls: &[Call
             }
         }
         for a in at {
-            let mut next = rising(flow, a, &AT_SOIL);
+            let mut next = flow.case(a, AT_SOIL.case)?;
             for c in beans.iter().rev() {
                 next = bools.set(flow, string(&c.fairy.called()), Some(next))?;
             }
-            set_rising(flow, a, &AT_SOIL, next);
+            flow.reroute(a, AT_SOIL.case, next)?;
         }
         Ok(())
     })
-}
-
-/// Where switch `at`'s rising case goes.
-fn rising(flow: &Flowchart, at: u16, rises: &Rises) -> u16 {
-    let EventKind::Switch { cases, .. } = &flow.events[at as usize].kind else {
-        unreachable!("appear finds a switch");
-    };
-    cases
-        .iter()
-        .find(|(case, _)| *case == rises.case)
-        .unwrap()
-        .1
-}
-
-/// Send switch `at`'s rising case to `to`.
-fn set_rising(flow: &mut Flowchart, at: u16, rises: &Rises, to: u16) {
-    let EventKind::Switch { cases, .. } = &mut flow.events[at as usize].kind else {
-        unreachable!("appear finds a switch");
-    };
-    (cases.iter_mut())
-        .filter(|(case, _)| *case == rises.case)
-        .for_each(|c| c.1 = to);
 }
 
 /// The one question of entry `song` whether the spirit may rise.
@@ -266,13 +240,8 @@ fn appear(flow: &Flowchart, song: &str, rises: &Rises) -> Result<u16> {
         "{song} asks whether the spirit may rise {} times",
         asks.len()
     );
-    let EventKind::Switch { cases, .. } = &flow.events[asks[0] as usize].kind else {
-        unreachable!("a question is a switch");
-    };
-    cases
-        .iter()
-        .find(|(case, _)| *case == rises.case)
-        .with_context(|| format!("{song}'s spirit never rises"))?;
+    let rises = flow.case(asks[0], rises.case);
+    rises.with_context(|| format!("{song}'s spirit never rises"))?;
     Ok(asks[0])
 }
 
@@ -328,6 +297,12 @@ mod tests {
         (flow, song)
     }
 
+    /// Where entry `song` goes when the spirit may rise.
+    fn rising(flow: &Flowchart, song: &str, rises: &Rises) -> u16 {
+        let asks = appear(flow, song, rises).unwrap();
+        flow.case(asks, rises.case).unwrap()
+    }
+
     #[test]
     fn a_stone_or_a_spot_calls_its_dealt_fairy_only_once_it_has_given() {
         let Some(romfs) = dev_dump() else { return };
@@ -339,9 +314,9 @@ mod tests {
         for (actor, rises) in &CALLERS {
             let (flow, song) = song_of(&romfs, &rewrites, actor);
             // The plain song still calls the spirit up.
-            let plain = rising(&flow, appear(&flow, &song, rises).unwrap(), rises);
+            let plain = rising(&flow, &song, rises);
             for c in at(&calls, actor) {
-                let ask = rising(&flow, appear(&flow, &c.event(), rises).unwrap(), rises);
+                let ask = rising(&flow, &c.event(), rises);
                 let (got, cases, _) = bool_at(&flow, ask);
                 assert_eq!(got, Some(&*c.fairy.got()));
                 let (yes, no) = (cases[0].1, cases[1].1);
@@ -382,7 +357,7 @@ mod tests {
         give(&romfs, &mut rewrites, &calls).unwrap();
         for soil in SOILS {
             let (flow, song) = song_of(&romfs, &rewrites, soil);
-            let mut at = rising(&flow, appear(&flow, &song, &AT_SOIL).unwrap(), &AT_SOIL);
+            let mut at = rising(&flow, &song, &AT_SOIL);
             for c in &beans {
                 let (called, _, next) = bool_at(&flow, at);
                 assert!(sets(&flow, at));

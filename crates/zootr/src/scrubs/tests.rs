@@ -2,14 +2,15 @@ use std::collections::HashMap;
 
 use ounce_formats::{EntryPoint, EventKind, Flowchart, Value};
 
-use super::events::{calls, case, with};
+use super::events::{calls, with};
 use super::placements::{seller, sells};
 use super::sales::{run_into, secret};
 use super::spots::{Branch, RED, edits, plain};
 use super::*;
 use crate::checks::Drop;
 use crate::flows::{
-    self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, Rewrites, events, param, reachable,
+    self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, IS_STRING, Rewrites, events, param,
+    reachable,
 };
 use crate::game::dev_dump;
 use crate::known::field::VALUE;
@@ -82,19 +83,19 @@ fn written_at(at: &[(usize, impl AsRef<str>)], scrubs: Asking) -> Option<(Flowch
 }
 
 fn head(flow: &Flowchart) -> u16 {
-    let compares = with(flow, COMPARE, GAME_DATA, TEMP);
-    let heads = with(flow, COMPARE, VALUE, HEAD);
+    let compares = with(flow, IS_STRING, GAME_DATA, TEMP);
+    let heads = with(flow, IS_STRING, VALUE, HEAD);
     heads.into_iter().find(|e| compares.contains(e)).unwrap()
 }
 
 /// What the pouch root's chain sells `item` as: the call's item and price.
 fn branch(flow: &Flowchart, item: &str) -> Option<String> {
-    let compares = with(flow, COMPARE, GAME_DATA, TEMP);
+    let compares = with(flow, IS_STRING, GAME_DATA, TEMP);
     let root = reachable(flow, ROOT).unwrap();
-    let hit = with(flow, COMPARE, VALUE, item)
+    let hit = with(flow, IS_STRING, VALUE, item)
         .into_iter()
         .find(|e| compares.contains(e) && root.contains(e))?;
-    let at = case(flow, hit, 0).unwrap();
+    let at = flow.case(hit, EventKind::YES).unwrap();
     let EventKind::SubFlow { params, .. } = &flow.events[at as usize].kind else {
         panic!("{item} doesn't sell")
     };
@@ -141,8 +142,11 @@ fn a_changed_pouch_scrub_sells_its_item_ahead_of_the_vanilla_chain() {
     assert_eq!(head(&after), head(&before));
     let root = reachable(&after, ROOT).unwrap();
     assert!(root.contains(&head(&after)), "vanilla chain cut off");
-    let vanilla = with(&after, COMPARE, GAME_DATA, TEMP);
-    for e in [head(&after), case(&after, head(&after), 1).unwrap()] {
+    let vanilla = with(&after, IS_STRING, GAME_DATA, TEMP);
+    for e in [
+        head(&after),
+        after.case(head(&after), EventKind::NO).unwrap(),
+    ] {
         assert!(vanilla.contains(&e) && root.contains(&e));
     }
 }
@@ -201,13 +205,13 @@ fn called(flow: &Flowchart, entry: &str) -> Vec<String> {
 
 /// Where the pouch root's compare for `item` goes on a match.
 fn sale(flow: &Flowchart, item: &str) -> u16 {
-    let compares = with(flow, COMPARE, GAME_DATA, TEMP);
+    let compares = with(flow, IS_STRING, GAME_DATA, TEMP);
     let root = reachable(flow, ROOT).unwrap();
-    let hit = with(flow, COMPARE, VALUE, item)
+    let hit = with(flow, IS_STRING, VALUE, item)
         .into_iter()
         .find(|e| compares.contains(e) && root.contains(e))
         .unwrap();
-    case(flow, hit, 0).unwrap()
+    flow.case(hit, EventKind::YES).unwrap()
 }
 
 /// Every sale call reachable from `at`, as its item and seller line.
@@ -362,8 +366,8 @@ fn a_plain_pouch_spot_names_the_item_after_reading_the_placement() {
         value(&after, compare, VALUE).and_then(Value::as_str),
         Some(SONG.get())
     );
-    assert_eq!(case(&after, compare, 1).unwrap(), carry_on);
-    let set = case(&after, compare, 0).unwrap();
+    assert_eq!(after.case(compare, EventKind::NO).unwrap(), carry_on);
+    let set = after.case(compare, EventKind::YES).unwrap();
     assert_eq!(action_of(&after, set), texts(SET_STRING));
     assert_eq!(
         value(&after, set, GAME_DATA).and_then(Value::as_str),
@@ -720,7 +724,7 @@ fn two_scrubs_selling_one_item_share_a_branch() {
     let Some((_, after)) = written(&[(KOKIRI, "Item_L"), (LW_STICKS, "Item_L")]) else {
         return;
     };
-    let compares = with(&after, COMPARE, VALUE, "Item_L");
+    let compares = with(&after, IS_STRING, VALUE, "Item_L");
     assert_eq!(compares.len(), 1);
 }
 
@@ -844,7 +848,7 @@ fn sold_flag(flow: &Flowchart, call: u16) -> String {
         value(flow, ask, GAME_DATA).and_then(Value::as_str),
         Some(BOUGHT.get())
     );
-    let set = case(flow, ask, 0).unwrap();
+    let set = flow.case(ask, EventKind::YES).unwrap();
     assert_eq!(flow.next(set), None);
     let flag = value(flow, set, GAME_DATA).and_then(Value::as_str);
     flag.unwrap().to_owned()

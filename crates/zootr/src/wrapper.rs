@@ -24,7 +24,7 @@ use crate::events::PLAYER_WARP;
 use crate::flags::played_flag;
 use crate::flows::{self, GAME_DATA, Rewrites, param};
 use crate::known::{actor, field, flow};
-use crate::prune::{after, remove};
+use crate::prune::remove;
 
 /// How many events back from the flag its fade-out may stand.
 const BACK: usize = 8;
@@ -299,7 +299,7 @@ struct On {
 /// On from `from`, up to a fade-in, a stop or the end on every way.
 fn on_from(f: &Flowchart, from: u16) -> On {
     let (mut on, mut seen) = (On::default(), Vec::new());
-    let mut todo: Vec<_> = (after(&f.events[from as usize].kind).into_iter())
+    let mut todo: Vec<_> = (f.events[from as usize].kind.after())
         .map(|e| (e, 1))
         .collect();
     while let Some((e, depth)) = todo.pop() {
@@ -323,11 +323,8 @@ fn on_from(f: &Flowchart, from: u16) -> On {
             Role::Cover => on.covered.push(e),
             Role::Pass => {}
         }
-        todo.extend(
-            after(&f.events[e as usize].kind)
-                .into_iter()
-                .map(|to| (to, depth + 1)),
-        );
+        let after = f.events[e as usize].kind.after();
+        todo.extend(after.map(|to| (to, depth + 1)));
     }
     on
 }
@@ -371,7 +368,7 @@ mod tests {
         let (mut seen, mut todo) = (BTreeSet::new(), vec![at]);
         while let Some(e) = todo.pop() {
             if seen.insert(e) {
-                todo.extend(after(&f.events[e as usize].kind));
+                todo.extend(f.events[e as usize].kind.after());
             }
         }
         // A fork left with no branch is passed over with them.

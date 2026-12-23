@@ -34,8 +34,6 @@ const FEE: (&Name, &Name) = (
 const DIG_OUT: (&Name, &Name) = (DAMPE, flow::EVENT_MINI_GAME_DIGGING_HOLE_DIG_OUT);
 /// Closing the rupee count the dig shows.
 const CLOSE_RUPEES: (&Name, &Name) = (field::UI_SYSTEM_ACTOR, flow::EVENT_CLOSE_RUPEE_DISPLAY);
-/// A Bool question's case: not set.
-const UNSET: u32 = 1;
 
 /// The dig soils, all one actor.
 const SOIL: &Name = actor::OBJ_GRAVEYARD_DIGGING_HOLE_SOIL_A_01;
@@ -103,20 +101,15 @@ fn closing(f: &Flowchart, demo: u16) -> Result<u16> {
     }
 }
 
-/// The cases of question `at`.
-fn cases(f: &Flowchart, at: u16) -> Result<Vec<(u32, u16)>> {
-    match &f.events[at as usize].kind {
-        EventKind::Switch { cases, .. } => Ok(cases.clone()),
-        _ => bail!("{} event {at} isn't a question", f.name),
-    }
-}
-
 /// The paid dig's lottery, the one whose outcomes ask whether the piece
 /// is found. The other, for a soil Link comes back to, only asks the fee.
 fn paid(f: &Flowchart) -> Result<u16> {
-    let asks = |at: u16| cases(f, at).is_ok_and(|c| c.iter().any(|c| asks_found(f, c.1)));
+    let asks = |at: &u16| {
+        let mut outcomes = f.events[*at as usize].kind.after();
+        outcomes.any(|to| asks_found(f, to))
+    };
     let found: Vec<u16> = (flows::running(f, LOTTERY).into_iter())
-        .filter(|&at| asks(at))
+        .filter(asks)
         .collect();
     match found[..] {
         [at] => Ok(at),
@@ -128,32 +121,11 @@ fn paid(f: &Flowchart) -> Result<u16> {
     }
 }
 
-/// The case of question `at` taken when the piece isn't found, by index.
-fn unset_case(f: &Flowchart, at: u16) -> Result<(usize, u16)> {
-    match &f.events[at as usize].kind {
-        EventKind::Switch { cases, .. } => (cases.iter().enumerate())
-            .find(|(_, c)| c.0 == UNSET)
-            .map(|(n, c)| (n, c.1))
-            .with_context(|| format!("{} event {at} has no unset case", f.name)),
-        _ => bail!("{} event {at} isn't a question", f.name),
-    }
-}
-
-/// Push a copy of event `e`, an action, running `next` after it.
-fn copy(f: &mut Flowchart, e: u16, next: Option<u16>) -> Result<u16> {
-    let mut kind = f.events[e as usize].kind.clone();
-    match &mut kind {
-        EventKind::Action { next: to, .. } => *to = next,
-        _ => bail!("{} event {e} isn't an action", f.name),
-    }
-    Ok(f.push(kind))
-}
-
 /// Push the dig of a soil that isn't a big hit, raising the piece where it
 /// lies: a copy of the plain dig at event `from`, its steps up to its first
 /// question, then a copy of `close` closing the rupee count, then `spawn`.
 /// Returns its first step.
-fn dig_here(f: &mut Flowchart, from: u16, close: u16, spawn: Option<u16>) -> Result<u16> {
+fn dig_here(f: &mut Flowchart, from: u16, close: u16, spawn: Option<u16>) -> u16 {
     let mut steps = Vec::new();
     let mut at = Some(from);
     while let Some(e) = at
@@ -162,38 +134,35 @@ fn dig_here(f: &mut Flowchart, from: u16, close: u16, spawn: Option<u16>) -> Res
         steps.push(e);
         at = *next;
     }
-    let mut next = copy(f, close, spawn)?;
+    let mut next = f.copy(close, spawn);
     for e in steps.into_iter().rev() {
-        next = copy(f, e, Some(next))?;
+        next = f.copy(e, Some(next));
     }
-    Ok(next)
+    next
 }
 
 fn first_dig(f: &mut Flowchart) -> Result<()> {
     let lottery = paid(f)?;
     let demo = demo(f)?;
     let into = closing(f, demo)?;
-    let cases = cases(f, lottery)?;
+    let cases = f.events[lottery as usize].kind.cases().to_vec();
     // The demo warps Link to anchors only the big hit soils link, and the
     // game crashes when the soil he picked has none. Only a big hit soil
     // draws the piece's outcome, so every other outcome digs where it lies
     // and goes on to the demo's spawn of the piece.
-    let spawn = match &f.events[demo as usize].kind {
-        EventKind::SubFlow { next, .. } => *next,
-        _ => bail!("{} event {demo} isn't a call", f.name),
-    };
+    let spawn = f.next(demo);
     let digs = flows::running(f, DIG_OUT);
     let plain = (cases.iter().map(|c| c.1))
         .find(|to| digs.contains(to))
         .with_context(|| format!("{}'s lottery has no plain dig", f.name))?;
-    let here = dig_here(f, plain, into, spawn)?;
+    let here = dig_here(f, plain, into, spawn);
     // The heart piece's outcome: not found yet, the response and the fee,
     // then the demo.
     let fees = flows::running(f, FEE);
     let heart: Vec<u16> = (cases.iter().map(|c| c.1))
         .filter(|&to| asks_found(f, to))
         .filter(|&to| {
-            unset_case(f, to).is_ok_and(|(_, no)| {
+            f.case(to, EventKind::NO).is_ok_and(|no| {
                 let reached = flows::reachable_from(f, Some(no));
                 reached.contains(&demo) && fees.iter().any(|e| reached.contains(e))
             })
@@ -212,8 +181,7 @@ fn first_dig(f: &mut Flowchart) -> Result<()> {
         // The piece's outcome, a big hit soil's, already asks whether the
         // piece is found: not yet goes to the demo.
         if asks_found(f, to) {
-            let (case, _) = unset_case(f, to)?;
-            f.link(Link::Branch(to, case), Some(into))?;
+            f.reroute(to, EventKind::NO, into)?;
             continue;
         }
         let ask = match asked.get(&to) {
@@ -288,7 +256,8 @@ mod tests {
     /// The lottery's outcomes, as the game's flow has them.
     fn outcomes(f: &Flowchart) -> Vec<u32> {
         let lottery = paid(f).unwrap();
-        cases(f, lottery).unwrap().iter().map(|c| c.0).collect()
+        let cases = f.events[lottery as usize].kind.cases();
+        cases.iter().map(|c| c.0).collect()
     }
 
     /// A paid dig drawing `outcome`, with the piece `found` or not.
@@ -338,7 +307,7 @@ mod tests {
     /// only a big hit soil draws.
     fn big_hit(vanilla: &Flowchart, outcome: u32) -> bool {
         let lottery = paid(vanilla).unwrap();
-        (cases(vanilla, lottery).unwrap().iter())
+        (vanilla.events[lottery as usize].kind.cases().iter())
             .any(|c| c.0 == outcome && asks_found(vanilla, c.1))
     }
 

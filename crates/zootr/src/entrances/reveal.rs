@@ -16,7 +16,7 @@ use ounce_formats::{EntryPoint, Flowchart};
 use ounce_romfs::Romfs;
 
 use super::{BLOCK, Kind, Role, Table};
-use crate::flows::{self, GAME_DATA, Rewrites, SET_BOOL};
+use crate::flows::{self, GAME_DATA, Model, Rewrites, SET_BOOL};
 use crate::known::{Name, field};
 use crate::rsdb::{Events, Runs};
 use crate::world::Era;
@@ -173,12 +173,8 @@ pub fn flows(
     runs: &BTreeMap<String, Runs>,
     plan: &[Arrival],
 ) -> Result<()> {
-    let model = {
-        let warp = flows::current(romfs, rewrites, crate::blue_warps::FLOW)?;
-        let sets = flows::running(&warp, SET_BOOL);
-        let at = *sets.first().context("the warp flow sets no Bool")?;
-        flows::model(&warp, SET_BOOL, at)?
-    };
+    let warp = flows::current(romfs, rewrites, crate::blue_warps::FLOW)?;
+    let set_bool = Model::first(&warp, SET_BOOL)?;
     for a in plan {
         let (flow, entry) =
             (runs.get(&a.event)).with_context(|| format!("no event row for {}", a.event))?;
@@ -186,7 +182,7 @@ pub fn flows(
             let at = entry_at(flow, entry)
                 .with_context(|| format!("{} has no entry for {}", flow.name, a.event))?;
             let old = flow.entry_points[at].clone();
-            let set = model.push(flow, [(GAME_DATA, flows::string(&a.flag))], old.main)?;
+            let set = set_bool.push(flow, [(GAME_DATA, flows::string(&a.flag))], old.main)?;
             match &a.copy {
                 Some(copy) => flow.entry_points.push(EntryPoint {
                     name: copy.clone(),

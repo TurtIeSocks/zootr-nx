@@ -5,26 +5,19 @@
 //! rupee sale skips the question. Past the wallet's cap the excess is lost,
 //! as with any rupee Link picks up.
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use ounce_formats::{BymlDoc, EventKind, Flowchart};
 use ounce_romfs::Romfs;
 
 use crate::actors::{POUCH_ACTOR_INFO, row_id};
-use crate::flows::{self, GAME_DATA, Rewrites, events, param, params_mut, string};
-use crate::known::{Name, field, flag, flow};
+use crate::flows::{self, Rewrites};
+use crate::known::{Name, field, flow};
 
-/// The query comparing a GameData String64 with its `Value`. Case 0 is equal.
-const COMPARE: (&Name, &Name) = (
-    field::GAME_DATA_ACTOR,
-    flow::EVENT_QUERY_IS_GAME_DATA_STRING64,
-);
-/// Whether the item a shop sale gives fits Link's pouch. Case 0 is yes.
+/// Whether the item a shop sale gives fits Link's pouch.
 const FITS: (&Name, &Name) = (
     field::POUCH_SYSTEM_ACTOR,
     flow::EVENT_QUERY_CAN_ADD_TO_PORCH_BY_GAME_DATA,
 );
-/// The item a shop sale gives, by its pouch row.
-const SELECTED: &Name = flag::SHOP_SELECT_ITEM_NAME;
 /// The pouch category of every rupee.
 const RUPEE: &str = "Rupee";
 
@@ -53,29 +46,14 @@ pub fn write(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 }
 
 fn skip(flow: &mut Flowchart, rupees: &[String]) -> Result<()> {
-    let template = (events(flow, COMPARE).into_iter())
-        .find(|(_, p)| param(p, GAME_DATA) == Some(SELECTED.get()))
-        .context("no compare of the selected item")?
-        .0;
     let asks = flows::running(flow, FITS);
     ensure!(!asks.is_empty(), "the shop flow asks no pouch question");
     for ask in asks {
-        let fits = match &flow.events[ask as usize].kind {
-            EventKind::Switch { cases, .. } => cases.iter().find(|c| c.0 == 0).map(|c| c.1),
-            _ => None,
-        };
-        let fits = fits.with_context(|| format!("pouch question {ask} has no yes"))?;
+        let fits = flow.case(ask, EventKind::YES)?;
         let into = flow.links_to(ask);
-        let mut head = ask;
-        for rupee in rupees.iter().rev() {
-            let mut compare = flow.events[template as usize].kind.clone();
-            flows::set(params_mut(&mut compare), field::VALUE, string(rupee))?;
-            if let EventKind::Switch { cases, .. } = &mut compare {
-                *cases = vec![(0, fits), (1, head)];
-            }
-            head = flow.push(compare);
-        }
-        flow.link_all(into, Some(head))?;
+        let goods = rupees.iter().map(|rupee| (rupee.as_str(), fits));
+        let first = super::selected(flow, goods, ask)?;
+        flow.link_all(into, Some(first))?;
     }
     Ok(())
 }
@@ -83,6 +61,7 @@ fn skip(flow: &mut Flowchart, rupees: &[String]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::flows::param;
     use crate::game::dev_dump;
     use crate::known::actor;
 
@@ -97,10 +76,7 @@ mod tests {
         let asks = flows::running(&flow, FITS);
         assert!(!asks.is_empty());
         for ask in asks {
-            let EventKind::Switch { cases, .. } = &flow.events[ask as usize].kind else {
-                panic!("{ask} isn't a switch");
-            };
-            let fits = cases.iter().find(|c| c.0 == 0).unwrap().1;
+            let fits = flow.case(ask, EventKind::YES).unwrap();
             // Whatever came to the question first asks each rupee by name,
             // each going on to where the question's yes goes.
             let mut seen = Vec::new();

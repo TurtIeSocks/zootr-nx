@@ -5,16 +5,11 @@
 //! the flight (#1541).
 
 use anyhow::{Result, bail};
-use ounce_formats::Flowchart;
+use ounce_formats::{EventKind, Flowchart};
 use ounce_romfs::Romfs;
 
-use super::{case, reroute};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites};
 use crate::known::{Name, flag, flow};
-
-/// [`IS_BOOL`]'s cases: the Bool is set, or not.
-const HAS: u32 = 0;
-const LACKS: u32 = 1;
 
 const OWL: &Name = flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL;
 
@@ -24,8 +19,8 @@ pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 fn always_flies(f: &mut Flowchart) -> Result<()> {
     let asks = asks(f)?;
-    let offers = case(f, asks, HAS)?;
-    reroute(f, asks, LACKS, offers)
+    let offers = f.case(asks, EventKind::YES)?;
+    f.reroute(asks, EventKind::NO, offers)
 }
 
 /// The owl's one question whether Link has Din's Fire.

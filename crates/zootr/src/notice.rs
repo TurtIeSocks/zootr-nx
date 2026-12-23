@@ -11,13 +11,13 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::{Flowchart, Value};
 use ounce_romfs::Romfs;
 use zootr_hook::{ARG_ACTOR, ARG_MIXED, ARG_SUMMARY, Notice};
 
 use crate::copies::{MADE, label};
-use crate::flows::{self, Model, running};
+use crate::flows::{self, Model};
 use crate::foreign::clean;
 use crate::keys::SMALL;
 use crate::known::{Name, field, flag, flow, scene};
@@ -195,11 +195,7 @@ pub(crate) struct Shows {
 impl Shows {
     pub(crate) fn load(romfs: &Romfs) -> Result<Self> {
         let first = |name: &Name, call: (&Name, &Name)| -> Result<Model> {
-            let flow = flows::timeline(romfs, name)?;
-            let at = *running(&flow, call)
-                .first()
-                .with_context(|| format!("{name} never runs {call:?}"))?;
-            flows::model(&flow, call, at)
+            Model::first(&flows::timeline(romfs, name)?, call)
         };
         Ok(Self {
             popup: first(scene::SY_GET, POPUP)?,

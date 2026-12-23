@@ -23,8 +23,8 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Link, Value};
 use ounce_romfs::Romfs;
 
-use super::{LESS, Runs, case, revalue, reworded, valued};
-use crate::flows::{self, IS_INT, Rewrites};
+use super::{Runs, revalue, reworded, valued};
+use crate::flows::{self, IS_INT, LESS, Rewrites};
 use crate::gifts::{GIFTS, Gift};
 use crate::known::{Name, actor, field, flag, item};
 use crate::text::Copies;
@@ -198,14 +198,9 @@ fn once(f: &mut Flowchart, gave: &str) -> Result<u16> {
     let [golds] = valued(f, IS_INT, flag::GHOST_SHOP_COUPON_NUM, GOLD)[..] else {
         bail!("{} doesn't ask once for {GOLD} points", f.name);
     };
-    let plain = case(f, golds, LESS)?;
+    let plain = f.case(golds, LESS)?;
     let gold = grant(f, actor::OBJ_RUPEE_GOLD)?;
-    let after = match &f.events[gold as usize].kind {
-        EventKind::SubFlow { next, .. } => *next,
-        _ => None,
-    };
-    let sets = flows::set_true(f, gave, after)?;
-    f.link(Link::Next(gold), Some(sets))?;
+    flows::set_true_after(f, gold, gave)?;
     let before = f.links_to(golds);
     let asks = flows::Bools::load(f)?.ask(f, flows::string(gave), plain, golds)?;
     f.link_all(before, Some(asks))?;

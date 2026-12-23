@@ -9,13 +9,12 @@
 mod look;
 pub mod meter;
 
-use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::BymlMap;
-use ounce_formats::EventKind;
+use anyhow::{Result, ensure};
+use ounce_formats::{BymlMap, EventKind};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::actors::Tables;
-use crate::flows::{self, GAME_DATA, Rewrites, param};
+use crate::flows::{self, EQUAL, GAME_DATA, GREATER, LESS, Rewrites, param};
 use crate::known::{flag, flow, scene};
 
 /// A pouch row's ability, and the value that raises the meter.
@@ -101,22 +100,21 @@ pub fn quiet(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
                 .collect::<Vec<_>>();
             ensure!(!asks.is_empty(), "{} never asks about the meter", f.name);
             for at in asks {
-                let event = f.events.get_mut(at as usize).context("no such event")?;
-                let EventKind::Switch { cases, .. } = &mut event.kind else {
-                    bail!("{} event {at} isn't a switch", f.name);
+                let kind = &mut f.events[at as usize].kind;
+                let greater = kind.case(GREATER);
+                let EventKind::Switch { cases, .. } = kind else {
+                    unreachable!("a question is a switch");
                 };
                 // An int switch with no case for its answer ends.
-                let greater = cases.iter().find(|(k, _)| *k == GREATER).map(|c| c.1);
-                *cases = greater.map_or_else(Vec::new, |to| vec![(0, to), (1, to), (GREATER, to)]);
+                *cases = greater.map_or_else(Vec::new, |to| {
+                    [LESS, EQUAL, GREATER].map(|answer| (answer, to)).into()
+                });
             }
             Ok(())
         })?;
     }
     Ok(())
 }
-
-/// An int query's answer when the value is above the one asked.
-const GREATER: u32 = 2;
 
 #[cfg(test)]
 mod tests {

@@ -45,10 +45,7 @@ pub(crate) fn template(romfs: &Romfs) -> Result<Flowchart> {
 
 /// The quest flow's own progress event.
 pub(crate) fn progress(flow: &Flowchart) -> Result<Model> {
-    let at = *running(flow, PROGRESS)
-        .first()
-        .context("the quest flow never progresses")?;
-    flows::model(flow, PROGRESS, at)
+    Model::first(flow, PROGRESS)
 }
 
 /// `progress`'s params, moving `challenge` to `step`, with no banner.
@@ -196,16 +193,8 @@ pub(crate) fn when(
     yes: u16,
     no: u16,
 ) -> Result<u16> {
-    let (actor, query) = flow.query(&asks.actor, asks.name);
-    let mut params = asks.params.clone();
-    set(&mut params, field::BOOL_VALUE, Value::Argument(arg(name)))?;
-    // Case 0 is true.
-    Ok(flow.push(EventKind::Switch {
-        actor,
-        query,
-        params,
-        cases: vec![(0, yes), (1, no)],
-    }))
+    let sets = [(field::BOOL_VALUE, Value::Argument(arg(name)))];
+    asks.ask(flow, sets, yes, no)
 }
 
 /// Give `flow` a one-frame `wait` to end on when it has no quiet end: a

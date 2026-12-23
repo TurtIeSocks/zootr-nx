@@ -15,7 +15,7 @@ use zootr_hook::starts::{self, Arrival, Doorway, From, StartSpec};
 use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 
 use crate::entrances::{DUNGEONS, Spawns, boss};
-use crate::flows::{self, BANC_CHANGE, Model, Rewrites, events, switch};
+use crate::flows::{self, BANC_CHANGE, Model, Rewrites, events};
 use crate::known::{Name, field, flag, flow, map, scene};
 use crate::logic::rooms_past_boss_door;
 use crate::rsdb;
@@ -223,8 +223,6 @@ impl Models {
         let talk = found
             .with_context(|| format!("{OCARINA} asks no two-way choice"))?
             .0;
-        let choice =
-            switch(ocarina, CHOICE).with_context(|| format!("{OCARINA} reads no choice"))?;
         let items =
             |(_, p): &(u16, &Params)| holds(p, field::IS_ITEM_WARP, Value::Bool(vec![true]));
         let warp = events(ocarina, BANC_CHANGE).into_iter().find(items);
@@ -241,7 +239,7 @@ impl Models {
         Ok(Self {
             talk: flows::model(ocarina, TALK, talk)?,
             plain: flows::model(ocarina, TALK, plain)?,
-            choice: flows::model(ocarina, CHOICE, choice)?,
+            choice: Model::first(ocarina, CHOICE)?,
             warp: flows::model(ocarina, BANC_CHANGE, warp)?,
         })
     }
@@ -258,8 +256,7 @@ fn land(flow: &mut Flowchart, models: &Models) -> Result<u16> {
         .find(|e| e.name == flag::ENTRY_POINT0.get())
         .and_then(|e| e.main)
         .with_context(|| format!("{BANC} has no {}", flag::ENTRY_POINT0))?;
-    let asks = switch(flow, IS_BOOL).with_context(|| format!("{BANC} never asks {IS_BOOL:?}"))?;
-    let asks = flows::model(flow, IS_BOOL, asks)?;
+    let asks = Model::first(flow, IS_BOOL)?;
     let given = [
         field::NEXT_BANC,
         field::NEXT_START_POS,
@@ -272,13 +269,13 @@ fn land(flow: &mut Flowchart, models: &Models) -> Result<u16> {
 
 /// Add [`RETURN_EVENT`]: the prompt, then `go` on Yes.
 fn ask(flow: &mut Flowchart, models: &Models, go: u16) -> Result<()> {
-    // Case 0 is the first choice, Yes. No has no case, so it ends the event.
+    // No has no case, so it ends the event.
     let (actor, query) = flow.query(&models.choice.actor, models.choice.name);
     let choice = flow.push(EventKind::Switch {
         actor,
         query,
         params: models.choice.params.clone(),
-        cases: vec![(0, go)],
+        cases: vec![(EventKind::YES, go)],
     });
     let talk = models.talk.push(
         flow,

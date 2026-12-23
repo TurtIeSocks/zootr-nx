@@ -225,13 +225,12 @@ fn after_the_right_melody_the_milk_asks_the_bool_its_caller_passes() {
         other => panic!("event {e} isn't an action: {other:?}"),
     };
     for at in melodies(&before) {
-        let (vanilla, _) = cases(&before, at);
-        let right = vanilla.iter().find(|c| c.0 == 0).unwrap().1;
+        let right = before.case(at, EventKind::YES).unwrap();
         let (now, _) = cases(&flow, at);
         let [(0, gate), (1, wrong)] = now[..] else {
             panic!("{now:?}")
         };
-        assert_eq!(vanilla.iter().find(|c| c.0 == 1).unwrap().1, wrong);
+        assert_eq!(before.case(at, EventKind::NO).unwrap(), wrong);
         assert_eq!(runs(&flow, gate), flows::said(IS_BOOL));
         let (asked, params) = cases(&flow, gate);
         assert_eq!(value(&params, GAME_DATA), Some(&argument(ARG_FLAG)));

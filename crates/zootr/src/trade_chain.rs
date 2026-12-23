@@ -13,7 +13,7 @@ use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3};
 use ounce_romfs::Romfs;
 
 use crate::checks::Drop;
-use crate::flows::{self, IS_BOOL, Rewrites, SET_BOOL};
+use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, op};
 use crate::gifts::{GIFTS, How, item_at};
 use crate::grant::Models;
@@ -169,14 +169,11 @@ fn give_once(flow: &mut Flowchart, models: &Models, entry: &Name, item: &str) ->
         .position(|e| e.name == **entry)
         .with_context(|| format!("no entry {entry}"))?;
     let was = flow.entry_points[at].main;
-    let granted = models.push(flow, Value::String(vec![item.into()]), was)?;
+    let was = was.with_context(|| format!("{entry} runs nothing"))?;
+    let granted = models.push(flow, flows::string(item), Some(was))?;
     let took = taking(flow, granted, item::POCKET_CUCCO)?;
-    let set = copied(flow, SET_BOOL, Some(took))?;
-    let asked = copied(flow, IS_BOOL, None)?;
-    if let EventKind::Switch { cases, .. } = &mut flow.events[asked as usize].kind {
-        // Case 0 is set.
-        *cases = was.into_iter().map(|w| (0, w)).chain([(1, set)]).collect();
-    }
+    let bools = flows::Bools::load(flow)?;
+    let asked = bools.once(flow, flows::string(TALON_GAVE), was, took)?;
     flow.link(Link::Entry(at), Some(asked))
 }
 
@@ -188,26 +185,6 @@ fn taking(flow: &mut Flowchart, granted: u16, item: &str) -> Result<u16> {
     flows::set(params, flows::ACTOR, flows::string(item))?;
     flows::set(params, flows::NUM, Value::Int(vec![-1]))?;
     kind.set_next(Some(granted));
-    Ok(flow.push(kind))
-}
-
-/// A copy of the flow's first `what` event, about [`TALON_GAVE`] (set
-/// true, for a set), going on to `next`.
-fn copied(flow: &mut Flowchart, what: (&Name, &Name), next: Option<u16>) -> Result<u16> {
-    let first = *flows::running(flow, what)
-        .first()
-        .with_context(|| format!("{} has no {}", flow.name, what.1))?;
-    let mut kind = flow.events[first as usize].kind.clone();
-    let params = flows::params_mut(&mut kind);
-    flows::set(params, flows::GAME_DATA, flows::string(TALON_GAVE))?;
-    if what == SET_BOOL {
-        flows::set(params, field::VALUE, Value::Bool(vec![true]))?;
-    }
-    match &mut kind {
-        EventKind::Action { next: n, .. } => *n = next,
-        EventKind::Switch { cases, .. } => cases.clear(),
-        _ => unreachable!("an action or a query"),
-    }
     Ok(flow.push(kind))
 }
 
@@ -261,6 +238,7 @@ mod tests {
     use ounce_formats::BymlDoc;
 
     use super::*;
+    use crate::flows::{IS_BOOL, SET_BOOL};
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
 
@@ -373,11 +351,9 @@ mod tests {
             let (query, params) = said(&flow, asked);
             assert_eq!(query, IS_BOOL.1.get(), "{name}");
             assert!(params.contains(TALON_GAVE), "{name}: {params}");
-            let EventKind::Switch { cases, .. } = &flow.events[asked as usize].kind else {
-                panic!("{name} asks nothing");
-            };
-            assert!(cases.contains(&(0, was)), "{name}: set runs on as before");
-            let set = cases.iter().find(|c| c.0 == 1).unwrap().1;
+            let gave = flow.case(asked, EventKind::YES).unwrap();
+            assert_eq!(gave, was, "{name}: set runs on as before");
+            let set = flow.case(asked, EventKind::NO).unwrap();
             let (action, params) = said(&flow, set);
             assert_eq!(action, SET_BOOL.1.get());
             assert!(params.contains(TALON_GAVE) && params.contains("Value=true"));

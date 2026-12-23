@@ -415,7 +415,7 @@ fn graph_side(cmp: &Cmp, label: &str) -> Option<String> {
 
 /// The side a flow's query on a BoolExp passes on the way from `entry` to
 /// event `t`: none unless the query `q` is on every path there and only
-/// one answer leads on. A bool query takes case 0 when true.
+/// one answer leads on.
 fn flow_side(cmp: &Cmp, chart: &Flowchart, entry: &str, q: u16, t: u16) -> Option<String> {
     let op = cmp.op?;
     let main = chart.entry_points.iter().find(|e| e.name == entry)?.main;
@@ -424,17 +424,14 @@ fn flow_side(cmp: &Cmp, chart: &Flowchart, entry: &str, q: u16, t: u16) -> Optio
     {
         return None;
     }
-    let cases = match &chart.events.get(q as usize)?.kind {
-        EventKind::Switch { cases, .. } | EventKind::SubFlowSwitch { cases, .. } => cases,
-        _ => return None,
-    };
+    let cases = chart.events.get(q as usize)?.kind.cases();
     let leads: Vec<u32> = (cases.iter())
         .filter(|(_, to)| *to == t || reachable_from(chart, Some(*to)).contains(&t))
         .map(|&(value, _)| value)
         .collect();
     match leads[..] {
-        [0] => Some(op.to_owned()),
-        [1] if cmp.simple => Some(opposite(op).to_owned()),
+        [EventKind::YES] => Some(op.to_owned()),
+        [EventKind::NO] if cmp.simple => Some(opposite(op).to_owned()),
         _ => None,
     }
 }

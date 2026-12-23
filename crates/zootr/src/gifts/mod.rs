@@ -65,8 +65,8 @@ use crate::cutscenes::transition;
 use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows::{
-    self, ACTOR, FITS_POUCH, GAME_DATA, GRANT, IN_POUCH, IS_BOOL, Rewrites, SET_BOOL, is_local,
-    only, param, params_mut, running, string,
+    self, ACTOR, FITS_POUCH, GAME_DATA, GRANT, IN_POUCH, IS_BOOL, Rewrites, SET_BOOL, ask_bool,
+    is_local, only, param, params_mut, running, set_true, set_true_after, string,
 };
 use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
@@ -508,18 +508,7 @@ mod tests {
                 continue;
             }
             out.push(i);
-            let after: Vec<u16> = match &flow.events[i as usize].kind {
-                EventKind::Action { next, .. }
-                | EventKind::SubFlow { next, .. }
-                | EventKind::Join { next } => next.iter().copied().collect(),
-                EventKind::Switch { cases, .. } | EventKind::SubFlowSwitch { cases, .. } => {
-                    cases.iter().map(|c| c.1).collect()
-                }
-                EventKind::Fork { join, branches } => {
-                    branches.iter().chain([join]).copied().collect()
-                }
-                EventKind::Return { .. } => vec![],
-            };
+            let after: Vec<u16> = flow.events[i as usize].kind.after().collect();
             stack.extend(after.into_iter().rev());
         }
         out

@@ -220,11 +220,8 @@ struct Models {
 
 /// The small chest flow's GameData Bool setter (Mido's Navi flag).
 pub(crate) fn setter(romfs: &Romfs) -> Result<Model> {
-    let small = flow::SY_TREASUREBOX_SMALL;
-    let f = flows::timeline(romfs, small)?;
-    let at = (flows::running(&f, flows::SET_BOOL).first().copied())
-        .with_context(|| format!("{small} sets no Bool"))?;
-    flows::model(&f, flows::SET_BOOL, at)
+    let small = flows::timeline(romfs, flow::SY_TREASUREBOX_SMALL)?;
+    Model::first(&small, flows::SET_BOOL)
 }
 
 /// Add to chest flow `f` the copy of `base` giving `item`: its entry,

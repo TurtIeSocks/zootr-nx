@@ -112,7 +112,7 @@ fn sung(chart: &Flowchart, start: Option<u16>) -> BTreeMap<u16, &'static str> {
             {
                 todo.extend(cases.iter().filter(|c| c.0 != 0).map(|c| c.1));
             }
-            kind => todo.extend(flows::successors(kind)),
+            kind => todo.extend(kind.after()),
         }
     }
     (runs.difference(&open)).map(|&e| (e, song)).collect()

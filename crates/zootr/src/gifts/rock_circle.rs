@@ -8,8 +8,7 @@
 use anyhow::{Context, Result};
 use ounce_formats::{EventKind, Flowchart, Link};
 
-use super::rewrite::{bool_switch, set_true};
-use crate::flows::is_local;
+use crate::flows::{ask_bool, is_local, set_true};
 use crate::known::{actor, field, flag};
 
 /// The rock circle Kokiri's flow.
@@ -38,10 +37,8 @@ pub(super) fn paid_once_cleared(flow: &mut Flowchart, paid: &str) -> Result<()> 
     call.set_next(Some(pay));
     let call = flow.push(call);
     let clear = flag::KOKIRI_FOREST_NPC_KOKIRI_008_CHILD_LIFT_ROCK_ALL_BROKEN.get();
-    let clear = bool_switch(flow, clear, vec![(0, call), (1, first)])?;
-    let clear = flow.push(clear);
-    let ask = bool_switch(flow, paid, vec![(0, first), (1, clear)])?;
-    let ask = flow.push(ask);
+    let clear = ask_bool(flow, clear, call, first)?;
+    let ask = ask_bool(flow, paid, first, clear)?;
     flow.link(Link::Entry(at), Some(ask))
 }
 
@@ -52,12 +49,10 @@ mod tests {
     use crate::gifts::GIFTS;
 
     fn switch(flow: &Flowchart, at: u16) -> (String, u16, u16) {
-        let EventKind::Switch { params, cases, .. } = &flow.events[at as usize].kind else {
-            panic!("#{at} asks nothing");
-        };
-        let to = |case: u32| cases.iter().find(|c| c.0 == case).unwrap().1;
+        let params = flows::params_of(&flow.events[at as usize].kind).unwrap();
         let name = flows::param(params, GAME_DATA).unwrap().to_owned();
-        (name, to(0), to(1))
+        let to = |answer| flow.case(at, answer).unwrap();
+        (name, to(EventKind::YES), to(EventKind::NO))
     }
 
     /// Paid runs the talk as it was. Unpaid asks the circle: clear runs the

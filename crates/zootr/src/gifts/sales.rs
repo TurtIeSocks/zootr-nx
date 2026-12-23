@@ -171,7 +171,7 @@ pub(super) fn set_medigorons_bool(flow: &mut Flowchart) -> Result<()> {
 /// Adult's Wallet, so the talk ended with nothing said. Every answer buys.
 fn buys_into_a_full_pouch(flow: &mut Flowchart) -> Result<()> {
     let fits = pouch_question(flow, MEDIGORON_SALE)?;
-    let buy = answer(flow, fits, 0)?;
+    let buy = flow.case(fits, FITS)?;
     cases_mut(flow, fits).iter_mut().for_each(|c| c.1 = buy);
     Ok(())
 }
@@ -190,9 +190,8 @@ pub(super) fn rewards_into_a_full_wallet(flow: &mut Flowchart) -> Result<()> {
         })
         .collect();
     let rewarded = |flow: &Flowchart, ask: u16| {
-        (cases(flow, ask).iter())
-            .map(|c| c.1)
-            .find(|to| before.contains(to))
+        let mut after = flow.events[ask as usize].kind.after();
+        after.find(|to| before.contains(to))
     };
     let asks: Vec<(u16, u16)> = (running(flow, WALLET_TAKES).into_iter())
         .filter_map(|ask| rewarded(&*flow, ask).map(|to| (ask, to)))
@@ -214,8 +213,12 @@ const WALLET_TAKES: (&Name, &Name) = (
     flow::EVENT_QUERY_CHECK_LOSE_MONEY_IF_SELL_SOME,
 );
 
+/// What [`FITS_POUCH`] answers for an item that fits, and for a full pouch.
+const FITS: u32 = 0;
+const FULL: u32 = 2;
+
 /// The one question whether the item fits the pouch that the sale `call`
-/// starts asks. Answer 0 buys, 2 is a full pouch.
+/// starts asks.
 fn pouch_question(flow: &Flowchart, Call(_, entry): Call) -> Result<u16> {
     let reach = flows::reachable(flow, entry)?;
     let fits = running(flow, FITS_POUCH);
@@ -226,22 +229,8 @@ fn pouch_question(flow: &Flowchart, Call(_, entry): Call) -> Result<u16> {
     }
 }
 
-/// Where the switch at `at` goes on `case`.
-pub(super) fn answer(flow: &Flowchart, at: u16, case: u32) -> Result<u16> {
-    goes_on(cases(flow, at), case)
-        .with_context(|| format!("{} event {at} has no case {case}", flow.name))
-}
-
-/// The cases of the switch at `at`.
-fn cases(flow: &Flowchart, at: u16) -> &[(u32, u16)] {
-    let EventKind::Switch { cases, .. } = &flow.events[at as usize].kind else {
-        unreachable!("the question was found as a switch");
-    };
-    cases
-}
-
 /// The cases of the switch at `at`, to edit.
-pub(super) fn cases_mut(flow: &mut Flowchart, at: u16) -> &mut [(u32, u16)] {
+fn cases_mut(flow: &mut Flowchart, at: u16) -> &mut [(u32, u16)] {
     let EventKind::Switch { cases, .. } = &mut flow.events[at as usize].kind else {
         unreachable!("the question was found as a switch");
     };
@@ -269,7 +258,7 @@ pub(super) fn hand_over_the_sold(flow: &mut Flowchart) -> Result<()> {
     );
     let params = params_mut(&mut flow.events[beans[0] as usize].kind);
     flows::set(params, GIVEN, Value::Argument(NAME.to_string()))?;
-    flows::set_true_after(flow, beans[0], BEAN_SELLER_SOLD)
+    set_true_after(flow, beans[0], BEAN_SELLER_SOLD)
 }
 
 /// The param a hand-over names its item by.
@@ -299,12 +288,6 @@ const ADD_INT: (&Name, &Name) = (
     flow::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
 );
 
-/// A query on `flow`'s Bool `name`: to `set` when it holds, else to `unset`.
-fn ask_bool(flow: &mut Flowchart, name: &str, set: u16, unset: u16) -> Result<u16> {
-    let ask = bool_switch(flow, name, vec![(0, set), (1, unset)])?;
-    Ok(flow.push(ask))
-}
-
 /// The carpet merchant's one sale, now of the dealt item, runs only until
 /// he has sold. A copy of it sells his Bombchus after that.
 pub(super) fn sell_bombchus_after(flow: &mut Flowchart) -> Result<()> {
@@ -330,7 +313,7 @@ pub(super) fn set_carpet_bool(flow: &mut Flowchart) -> Result<()> {
     let [bought] = bought[..] else {
         bail!("{} sets {CARPET_BOUGHT} {} times", flow.name, bought.len());
     };
-    flows::set_true_after(flow, bought, CARPET_SOLD)?;
+    set_true_after(flow, bought, CARPET_SOLD)?;
     buys_while_unsold(flow)
 }
 
@@ -338,12 +321,9 @@ pub(super) fn set_carpet_bool(flow: &mut Flowchart) -> Result<()> {
 /// sold, so a dealt item that fills its pouch still sells once.
 fn buys_while_unsold(flow: &mut Flowchart) -> Result<()> {
     let fits = pouch_question(flow, CARPET_SALE)?;
-    let (buy, full) = (answer(flow, fits, 0)?, answer(flow, fits, 2)?);
+    let (buy, full) = (flow.case(fits, FITS)?, flow.case(fits, FULL)?);
     let ask = ask_bool(flow, CARPET_SOLD, full, buy)?;
-    (cases_mut(flow, fits).iter_mut())
-        .filter(|c| c.0 == 2)
-        .for_each(|c| c.1 = ask);
-    Ok(())
+    flow.reroute(fits, FULL, ask)
 }
 
 #[cfg(test)]

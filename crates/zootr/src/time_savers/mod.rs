@@ -6,7 +6,7 @@
 
 use anyhow::{Result, bail};
 use oot_api::GetEpona;
-use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_formats::{Flowchart, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::flows::{self, GAME_DATA, Rewrites};
@@ -35,11 +35,6 @@ const SET_INT: (&Name, &Name) = (
     field::GAME_DATA_ACTOR,
     flow::EVENT_TRIGGER_SET_GAME_DATA_INT,
 );
-
-/// A comparison's cases ([`flows::IS_INT`]): the Int is less than its
-/// `Value`, equal to it, or more.
-const LESS: u32 = 0;
-const EQUAL: u32 = 1;
 
 /// The actors of the horses Link owns, a list of ten in the save.
 const LINKS_HORSES: &str = "OwnedHorseList.ActorName";
@@ -192,29 +187,6 @@ fn revalue(
     flows::set(params, field::VALUE, Value::Int(vec![to]))
 }
 
-/// The event switch `at` runs on `case`.
-fn case(flow: &Flowchart, at: u16, case: u32) -> Result<u16> {
-    match &flow.events[at as usize].kind {
-        EventKind::Switch { cases, .. } => match cases.iter().find(|c| c.0 == case) {
-            Some(&(_, to)) => Ok(to),
-            None => bail!("{} event {at} has no case {case}", flow.name),
-        },
-        _ => bail!("{} event {at} isn't a question", flow.name),
-    }
-}
-
-/// Send switch `at`'s `case` to event `to`.
-fn reroute(flow: &mut Flowchart, at: u16, case: u32, to: u16) -> Result<()> {
-    let n = match &flow.events[at as usize].kind {
-        EventKind::Switch { cases, .. } => cases.iter().position(|c| c.0 == case),
-        _ => None,
-    };
-    let Some(n) = n else {
-        bail!("{} event {at} has no case {case}", flow.name);
-    };
-    flow.link(Link::Branch(at, n), Some(to))
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
@@ -319,10 +291,8 @@ mod tests {
         );
         let save = flows::only(&flow, opening::AUTOSAVE).unwrap();
         let written = flows::running(&flow, set).into_iter().find_map(|e| {
-            let EventKind::Action { params, next, .. } = &flow.events[e as usize].kind else {
-                return None;
-            };
-            (*next == Some(save)).then(|| params.clone())
+            let params = flows::params_of(&flow.events[e as usize].kind)?;
+            (flow.next(e) == Some(save)).then(|| params.clone())
         });
         let want = [
             (field::GAME_DATA_NAME, flows::string(LINKS_HORSES)),

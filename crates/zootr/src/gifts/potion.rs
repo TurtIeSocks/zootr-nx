@@ -72,13 +72,9 @@ pub(super) fn ends_with_the_gift(flow: &mut Flowchart) -> Result<()> {
     // talked to still marks him, and then hands the gift over.
     let marked = sets(flow, FIRST_TALK)?;
     let asked = asks(flow, FIRST_TALK)?;
-    let EventKind::Switch { cases, .. } = &flow.events[asked as usize].kind else {
-        unreachable!("an ask is a switch");
-    };
-    let cases = cases.clone();
-    for (n, (_, to)) in cases.iter().enumerate() {
-        if *to != marked {
-            flow.link(Link::Branch(asked, n), Some(handed))?;
+    for (answer, to) in flow.events[asked as usize].kind.cases().to_vec() {
+        if to != marked {
+            flow.reroute(asked, answer, handed)?;
         }
     }
     flow.link(Link::Next(marked), Some(handed))?;
@@ -87,16 +83,11 @@ pub(super) fn ends_with_the_gift(flow: &mut Flowchart) -> Result<()> {
     // `Playing`, the shelf, ended, `Complete`. Begun stays set, or the shop
     // door tells Link about a bug that never got out.
     let started = sets(flow, STARTED)?;
-    for link in flow.links_to(said(flow, SCOOP)?) {
-        flow.link(link, Some(started))?;
-    }
+    flow.link_all(flow.links_to(said(flow, SCOOP)?), Some(started))?;
     // The shelf, on a copy of its own setter: the vanilla one goes on to
     // empty the bottle the bug was caught in, which is now the gift's.
     let mut shelf = flow.events[sets(flow, ON_SHELF)? as usize].kind.clone();
-    let EventKind::Action { next, .. } = &mut shelf else {
-        unreachable!("a setter is an action");
-    };
-    *next = Some(sets(flow, CLEARED)?);
+    shelf.set_next(Some(sets(flow, CLEARED)?));
     let shelf = flow.push(shelf);
     flow.link(Link::Next(playing(flow)?), Some(shelf))
 }
@@ -214,26 +205,6 @@ mod tests {
     use crate::checks;
     use crate::known::map;
 
-    /// What `flow`'s event runs next: its own next, its cases, its branches,
-    /// and the join they meet at.
-    fn on(kind: &EventKind) -> Vec<u16> {
-        let (next, cases, branches, join): (_, &[(u32, u16)], &[u16], _) = match kind {
-            EventKind::Action { next, .. }
-            | EventKind::Join { next }
-            | EventKind::SubFlow { next, .. } => (*next, &[], &[], None),
-            EventKind::Switch { cases, .. } | EventKind::SubFlowSwitch { cases, .. } => {
-                (None, cases, &[], None)
-            }
-            EventKind::Fork { join, branches } => (None, &[], branches, Some(*join)),
-            EventKind::Return { .. } => (None, &[], &[], None),
-        };
-        next.into_iter()
-            .chain(cases.iter().map(|(_, to)| *to))
-            .chain(branches.iter().copied())
-            .chain(join)
-            .collect()
-    }
-
     /// Every event the tutorial's talk runs, in the order it can run them.
     fn runs(flow: &Flowchart, entry: &Name) -> Vec<u16> {
         let main = (flow.entry_points.iter())
@@ -243,10 +214,8 @@ mod tests {
         let mut ran = vec![main];
         let mut at = 0;
         while at < ran.len() {
-            let next: Vec<u16> = on(&flow.events[ran[at] as usize].kind)
-                .into_iter()
-                .filter(|to| !ran.contains(to))
-                .collect();
+            let after = flow.events[ran[at] as usize].kind.after();
+            let next: Vec<u16> = after.filter(|to| !ran.contains(to)).collect();
             ran.extend(next);
             at += 1;
         }

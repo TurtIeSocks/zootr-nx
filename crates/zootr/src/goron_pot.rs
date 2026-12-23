@@ -221,8 +221,7 @@ pub fn rename(
         return Ok(());
     };
     let asks = flows::timeline(romfs, ASKS)?;
-    let at = flows::switch(&asks, IS_BOOL).with_context(|| format!("{ASKS} asks no Bool"))?;
-    let asks = flows::model(&asks, IS_BOOL, at)?;
+    let asks = Model::first(&asks, IS_BOOL)?.asking(flows::IS_EXP);
     let rises = rises(romfs, item, new_game)?;
     flows::edit(romfs, rewrites, DROP, |flow| bind(flow, &asks, &rises))
 }
@@ -259,16 +258,8 @@ fn bind(flow: &mut Flowchart, asks: &Model, rises: &[f32]) -> Result<()> {
             name(&mut flow.events[copy as usize].kind, &stand_in(k))?;
         }
         raise(&mut flow.events[copies[&first] as usize].kind, rise)?;
-        let mut params = asks.params.clone();
-        flows::set(&mut params, GAME_DATA, string(&gate(k)))?;
-        let (actor, query) = flow.query(&asks.actor, flows::IS_EXP.1);
-        // Case 0 is true.
-        head = flow.push(EventKind::Switch {
-            actor,
-            query,
-            params,
-            cases: vec![(0, copies[&first]), (1, head)],
-        });
+        let gate = [(GAME_DATA, string(&gate(k)))];
+        head = asks.ask(flow, gate, copies[&first], head)?;
     }
     raise(&mut flow.events[first as usize].kind, rises[0])?;
     flow.actors[piece].name = NEW.into();
@@ -401,7 +392,7 @@ mod tests {
         let flow = scene(&romfs, item::BOOMERANG);
         assert!(flow.actors.iter().any(|a| a.name == NEW));
         assert!(!flow.actors.iter().any(|a| a.name == **PIECE));
-        assert_eq!(flows::switch(&flow, flows::IS_EXP), None);
+        assert!(flows::running(&flow, flows::IS_EXP).is_empty());
         assert_eq!(bound(&flow, flow.entry_points[0].main), [NEW]);
     }
 

@@ -66,14 +66,8 @@ fn until_taught(flow: &mut Flowchart, scene: &str, song: &str) -> Result<()> {
 
 /// Whether the switch at `at` reaches one of `marks` from any of its cases.
 fn decides(flow: &Flowchart, marks: &BTreeSet<u16>, at: u16) -> bool {
-    let EventKind::Switch { cases, .. } = &flow.events[at as usize].kind else {
-        unreachable!("the questions were found as switches");
-    };
-    cases.iter().any(|(_, to)| {
-        flows::reachable_from(flow, Some(*to))
-            .iter()
-            .any(|e| marks.contains(e))
-    })
+    let mut after = flow.events[at as usize].kind.after();
+    after.any(|to| !flows::reachable_from(flow, Some(to)).is_disjoint(marks))
 }
 
 #[cfg(test)]
@@ -150,21 +144,16 @@ mod tests {
             .chain(marks.1)
             .collect::<BTreeSet<_>>();
         for at in gates {
-            let EventKind::Switch { cases, .. } = &flow.events[at as usize].kind else {
-                unreachable!("asks found a switch");
-            };
+            let runs = |answer| flows::reachable_from(&flow, flow.case(at, answer).ok());
             // His scene runs while the flag is unset, and never once it's set.
-            let unset = flows::reachable_from(&flow, Some(goes_on(cases, 1).unwrap()));
-            let set = flows::reachable_from(&flow, Some(goes_on(cases, 0).unwrap()));
+            let unset = runs(EventKind::NO);
+            let set = runs(EventKind::YES);
             assert!(
-                marks.iter().any(|m| unset.contains(m)),
+                !marks.is_disjoint(&unset),
                 "#{at} never runs {}",
                 scene::MELODY_GET_STORM
             );
-            assert!(
-                !marks.iter().any(|m| set.contains(m)),
-                "#{at} runs it once given"
-            );
+            assert!(marks.is_disjoint(&set), "#{at} runs it once given");
         }
     }
 

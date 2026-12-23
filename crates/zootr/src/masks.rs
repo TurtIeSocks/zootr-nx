@@ -165,17 +165,9 @@ fn skip_exchange(shop: &mut Flowchart) -> Result<()> {
         asks.len()
     );
     for ask in asks {
-        let EventKind::Action {
-            next: Some(choice), ..
-        } = shop.events[ask as usize].kind
-        else {
-            anyhow::bail!("nothing follows the exchange line");
-        };
-        let EventKind::Switch { cases, .. } = &shop.events[choice as usize].kind else {
-            anyhow::bail!("no choice follows the exchange line");
-        };
-        let yes = (cases.iter().find(|&&(answer, _)| answer == 0)).map(|&(_, e)| e);
-        let yes = yes.context("the exchange has no Yes")?;
+        let choice = shop.next(ask);
+        let choice = choice.context("nothing follows the exchange line")?;
+        let yes = shop.case(choice, EventKind::YES)?;
         shop.link_all(shop.links_to(ask), Some(yes))?;
     }
     Ok(())

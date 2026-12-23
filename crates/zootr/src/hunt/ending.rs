@@ -82,7 +82,7 @@ fn cutscene(flow: &Flowchart, name: &str) -> Result<u16> {
 fn before(flow: &Flowchart, e: u16) -> Result<u16> {
     let led: Vec<u16> = (0u16..)
         .zip(&flow.events)
-        .filter(|(_, ev)| flows::successors(&ev.kind) == [e])
+        .filter(|(_, ev)| ev.kind.after().eq([e]))
         .map(|(i, _)| i)
         .collect();
     match led[..] {
@@ -108,7 +108,7 @@ mod tests {
             let at = flow.entry_points.iter().find(|e| e.name == arg(name));
             at.and_then(|e| e.main).expect("the entry")
         };
-        let next = |e: u16| flows::successors(&flow.events[e as usize].kind);
+        let next = |e: u16| Vec::from_iter(flow.events[e as usize].kind.after());
         let step = main(SAVE);
         let params = flows::params_of(&flow.events[step as usize].kind).unwrap();
         assert_eq!(

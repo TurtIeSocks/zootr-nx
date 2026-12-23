@@ -25,7 +25,7 @@ use ounce_romfs::Romfs;
 
 use super::CLEARED;
 use crate::checks::Drop;
-use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, set, string, switch};
+use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, string};
 use crate::gamedata::got_flag;
 use crate::gifts::GIFTS;
 use crate::known::{Name, actor, flag, flow, item, scene};
@@ -75,8 +75,8 @@ impl Models {
         let flow = steps::template(romfs)?;
         Ok(Self {
             progress: steps::progress(&flow)?,
-            is_bool: asked(&flow, IS_BOOL)?,
-            is_exp: asked(&flow, IS_EXP)?,
+            is_bool: Model::first(&flow, IS_BOOL)?,
+            is_exp: Model::first(&flow, IS_EXP)?,
         })
     }
 
@@ -87,25 +87,10 @@ impl Models {
     }
 }
 
-/// The quest flow's own ask of `what`, to copy.
-fn asked(flow: &Flowchart, what: (&Name, &Name)) -> Result<Model> {
-    let at = switch(flow, what).with_context(|| format!("{} never asks {what:?}", flow.name))?;
-    flows::model(flow, what, at)
-}
-
 /// An ask of the GameData entry `name` through `model`, a copy of a
 /// GameData query: on to `yes` when it's true, else `no`. Returns the ask.
 fn ask(flow: &mut Flowchart, model: &Model, name: &str, yes: u16, no: u16) -> Result<u16> {
-    let (actor, query) = flow.query(&model.actor, model.name);
-    let mut params = model.params.clone();
-    set(&mut params, flows::GAME_DATA, string(name))?;
-    // Case 0 is true.
-    Ok(flow.push(EventKind::Switch {
-        actor,
-        query,
-        params,
-        cases: vec![(0, yes), (1, no)],
-    }))
+    model.ask(flow, [(flows::GAME_DATA, string(name))], yes, no)
 }
 
 /// Whether the seed holds the card anywhere but its vanilla check.

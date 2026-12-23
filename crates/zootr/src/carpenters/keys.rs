@@ -22,7 +22,7 @@ use ounce_formats::{EventKind, Flowchart, Value};
 
 use super::CELLS;
 use crate::checks::{Drop, ItemCheck, TRANSLATE};
-use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, running, string};
+use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, SET_BOOL, string};
 use crate::known::{Name, field, flow};
 use crate::pickups::steps;
 use crate::settings::GerudoFortress;
@@ -116,12 +116,8 @@ pub fn give(
         return Ok(());
     }
     flows::edit(romfs, rewrites, FLOW, |flow| {
-        let sets = *running(flow, SET_BOOL)
-            .first()
-            .with_context(|| format!("{FLOW} sets no Bool"))?;
-        let set_bool = flows::model(flow, SET_BOOL, sets)?;
-        let asks = flows::switch(flow, IS_BOOL).with_context(|| format!("{FLOW} asks no Bool"))?;
-        let is_bool = flows::model(flow, IS_BOOL, asks)?;
+        let set_bool = Model::first(flow, SET_BOOL)?;
+        let is_step = Model::first(flow, IS_BOOL)?.asking(IS_EXP);
         for (vanilla, placed) in &moved {
             let (entry, flag) = thief_of(vanilla)?;
             let call = flow.entry_points.iter().find(|e| e.name == entry);
@@ -145,15 +141,8 @@ pub fn give(
                 let copy = flow.push(flow.events[call as usize].kind.clone());
                 let k = m.step.as_ref().map_or(0, |s| s.k);
                 rename(flow, copy, &m.actor, k)?;
-                let mut params = is_bool.params.clone();
-                flows::set(&mut params, GAME_DATA, string(&steps::gate(m.hash)))?;
-                let (actor, query) = flow.query(&is_bool.actor, flows::IS_EXP.1);
-                head = flow.push(EventKind::Switch {
-                    actor,
-                    query,
-                    params,
-                    cases: vec![(0, copy), (1, head)],
-                });
+                let step = [(GAME_DATA, string(&steps::gate(m.hash)))];
+                head = is_step.ask(flow, step, copy, head)?;
             }
             flow.link_all(into, Some(head))?;
         }

@@ -13,17 +13,12 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
 
-use super::case;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites};
 use crate::known::{Name, flag, flow};
 
 const FIRST: &Name = flag::MINI_GAME_BOMBCHU_BOWLING_CLEAR_FIRST_TIME;
 const SECOND: &Name = flag::MINI_GAME_BOMBCHU_BOWLING_CLEAR_SECOND_TIME;
 const THIRD: &Name = flag::MINI_GAME_BOMBCHU_BOWLING_CLEAR_THIRD_TIME;
-
-/// A Bool question's cases: set, and not.
-const SET: u32 = 0;
-const UNSET: u32 = 1;
 
 pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, flow::MINI_GAME_BOMBCHU_BOWLING, all_prizes)
@@ -36,12 +31,9 @@ fn questions(flow: &Flowchart) -> BTreeMap<u16, String> {
         .collect()
 }
 
-/// The call event `at` runs on to, if it's a call.
-fn after(flow: &Flowchart, at: u16) -> Option<Option<u16>> {
-    match flow.events[at as usize].kind {
-        EventKind::SubFlow { next, .. } => Some(next),
-        _ => None,
-    }
+/// Whether event `at` is a call, as a prize's hand-over is.
+fn is_call(flow: &Flowchart, at: u16) -> bool {
+    matches!(flow.events[at as usize].kind, EventKind::SubFlow { .. })
 }
 
 fn all_prizes(f: &mut Flowchart) -> Result<()> {
@@ -51,28 +43,32 @@ fn all_prizes(f: &mut Flowchart) -> Result<()> {
     let asks = |at: u16, name: &Name| questions.get(&at).is_some_and(|b| b == name.get());
     let firsts: Vec<u16> = (questions.keys().copied())
         .filter(|&q| asks(q, FIRST))
-        .filter(|&q| case(f, q, SET).is_ok_and(|s| asks(s, SECOND)))
-        .filter(|&q| case(f, q, UNSET).is_ok_and(|g| after(f, g).is_some()))
+        .filter(|&q| f.case(q, EventKind::YES).is_ok_and(|s| asks(s, SECOND)))
+        .filter(|&q| f.case(q, EventKind::NO).is_ok_and(|g| is_call(f, g)))
         .collect();
     let [first] = firsts[..] else {
         bail!("{} asks for its first prize {} times", f.name, firsts.len());
     };
-    let (second, chus) = (case(f, first, SET)?, case(f, first, UNSET)?);
-    let (third, bag) = (case(f, second, SET)?, case(f, second, UNSET)?);
+    let (second, chus) = (
+        f.case(first, EventKind::YES)?,
+        f.case(first, EventKind::NO)?,
+    );
+    let (third, bag) = (
+        f.case(second, EventKind::YES)?,
+        f.case(second, EventKind::NO)?,
+    );
     if !asks(third, THIRD) {
         bail!("{} doesn't ask the third win after the second", f.name);
     }
-    let heart = case(f, third, UNSET)?;
-    let count = after(f, chus)
-        .flatten()
-        .context("the first prize ends the talk")?;
+    let heart = f.case(third, EventKind::NO)?;
+    let count = f.next(chus).context("the first prize ends the talk")?;
     // The bomb bag's hand-overs, by the bag Link holds.
-    let bags = match &f.events[bag as usize].kind {
-        EventKind::Switch { cases, .. } => cases.iter().map(|c| c.1).collect(),
-        _ => vec![bag],
+    let bags = match f.events[bag as usize].kind.cases() {
+        [] => vec![bag],
+        cases => cases.iter().map(|c| c.1).collect(),
     };
     for &given in bags.iter().chain([&heart]) {
-        if after(f, given) != Some(Some(count)) {
+        if !is_call(f, given) || f.next(given) != Some(count) {
             bail!("{} event {given} isn't a prize counting the win", f.name);
         }
     }
@@ -115,9 +111,8 @@ mod tests {
         bag: bool,
     ) -> Vec<Vec<String>> {
         let mut walk = Walk::new(flow);
-        let held = if bag { 0 } else { 1 };
-        walk.answers
-            .push((flow::EVENT_QUERY_IS_EXIST_IN_POUCH.get(), held));
+        let held = flow::EVENT_QUERY_IS_EXIST_IN_POUCH.get();
+        walk.answers.push((held, EventKind::answer(bag)));
         (0..wins)
             .map(|_| {
                 walk.ran.clear();

@@ -56,10 +56,7 @@ pub(crate) const WAIT: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_W
 
 /// `pouch`'s wait, cut to one frame.
 pub(crate) fn frame(pouch: &Flowchart) -> Result<Model> {
-    let at = *flows::running(pouch, WAIT)
-        .first()
-        .with_context(|| format!("{POUCH} never waits"))?;
-    let mut wait = flows::model(pouch, WAIT, at)?;
+    let mut wait = Model::first(pouch, WAIT)?;
     flows::set(&mut wait.params, "Frames", Value::Int(vec![1]))?;
     Ok(wait)
 }

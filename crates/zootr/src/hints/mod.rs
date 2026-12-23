@@ -281,22 +281,12 @@ pub fn quiet(
             // of the mask, and going to `init` without its equip check.
             StoneHints::AgonyStone => {
                 let asked = flows::only(flow, flows::IN_POUCH)?;
-                let EventKind::Switch { cases: arms, .. } = &flow.events[asked as usize].kind
-                else {
-                    bail!("{} event {asked} isn't a query", flow.name);
-                };
-                let Some(yes) = (arms.iter()).position(|(answer, _)| *answer == 0) else {
-                    bail!(
-                        "{} event {asked} has no answer for a gem in the pouch",
-                        flow.name
-                    );
-                };
                 flows::set(
                     flows::params_mut(&mut flow.events[asked as usize].kind),
                     flows::ACTOR,
                     flows::string(item::AGONY_STONE.get()),
                 )?;
-                flow.link(Link::Branch(asked, yes), Some(init))?;
+                flow.reroute(asked, EventKind::YES, init)?;
                 flow.link(Link::Entry(talk), Some(asked))?;
             }
             StoneHints::Off => unreachable!("checked by `on`"),
@@ -891,11 +881,8 @@ mod tests {
         let asked = flows::only(&flow, flows::IN_POUCH).unwrap();
         assert_eq!(talk(&flow), asked);
         assert_eq!(asked_of(&flow, asked), gem);
-        let EventKind::Switch { cases: arms, .. } = &flow.events[asked as usize].kind else {
-            panic!("no query on the pouch");
-        };
-        assert_eq!(arms.iter().find(|(a, _)| *a == 0).unwrap().1, init(&flow));
-        let navi = arms.iter().find(|(a, _)| *a == 1).unwrap().1;
+        assert_eq!(flow.case(asked, EventKind::YES).unwrap(), init(&flow));
+        let navi = flow.case(asked, EventKind::NO).unwrap();
         assert!(talked(&flow, navi), "no gem still gets {navi}, not a talk");
         // The read still ends at the stone's line.
         let read = flows::only(&flow, READ).unwrap();

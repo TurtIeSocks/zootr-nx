@@ -2,33 +2,28 @@
 //! a bag or quiver the giver asks about, and the waits and gates in his way.
 
 use super::*;
+use crate::flows::Model;
 use crate::gamedata::got_item;
+
+/// The events of `flow` asking whether a wait is over.
+fn waits(flow: &Flowchart) -> Vec<u16> {
+    (0u16..)
+        .zip(&flow.events)
+        .filter(|(_, e)| match &e.kind {
+            EventKind::Switch { actor, query, .. } => {
+                flow.actor_of(*actor).queries[*query as usize].contains(&**ELAPSED)
+            }
+            _ => false,
+        })
+        .map(|(i, _)| i)
+        .collect()
+}
 
 /// Answer every `ELAPSED` query in `flow` as over, so nothing waits.
 pub(super) fn waited(flow: &mut Flowchart) -> Result<()> {
-    let over = |flow: &Flowchart, i: u16| match &flow.events[i as usize].kind {
-        EventKind::Switch {
-            actor,
-            query,
-            cases,
-            ..
-        } if flow.actor_of(*actor).queries[*query as usize].contains(&**ELAPSED) => {
-            goes_on(cases, 0)
-        }
-        _ => None,
-    };
-    let waits: Vec<u16> = (0..flow.events.len() as u16)
-        .filter(|&i| over(flow, i).is_some())
-        .collect();
+    let waits = waits(flow);
     ensure!(!waits.is_empty(), "{} never waits", flow.name);
-    for &wait in &waits {
-        let mut to = over(flow, wait);
-        while let Some(next) = to.and_then(|t| over(flow, t)) {
-            to = Some(next);
-        }
-        flow.link_all(flow.links_to(wait), to)?;
-    }
-    Ok(())
+    (waits.into_iter()).try_for_each(|wait| flow.settle(wait, EventKind::YES))
 }
 
 /// The switches the fountain melody runs that read Din's Fire.
@@ -48,12 +43,7 @@ pub(super) fn ungated(flow: &mut Flowchart) -> Result<()> {
     let &[gate] = &din_gates(flow)?[..] else {
         bail!("{} gates on Din's Fire not exactly once", flow.name);
     };
-    let EventKind::Switch { cases, .. } = &flow.events[gate as usize].kind else {
-        unreachable!("din_gates found a switch");
-    };
-    let open = goes_on(cases, 0).context("the Din's Fire gate has no case 0")?;
-    flow.link_all(flow.links_to(gate), Some(open))?;
-    Ok(())
+    flow.settle(gate, EventKind::YES)
 }
 
 /// Send every link to `at` to `to` instead, at least one.
@@ -64,11 +54,6 @@ pub(super) fn relink(flow: &mut Flowchart, at: u16, callers: Vec<Link>, to: u16)
         flow.name
     );
     flow.link_all(callers, Some(to))
-}
-
-/// Where a switch with `cases` goes on case `n`.
-pub(super) fn goes_on(cases: &[(u32, u16)], n: u32) -> Option<u16> {
-    cases.iter().find(|c| c.0 == n).map(|c| c.1)
 }
 
 /// Every entry point of `flow` ends at once.
@@ -248,36 +233,9 @@ pub(super) fn ask_own_bool(flow: &mut Flowchart, held: &str, name: &str) -> Resu
         .find(|(_, p)| param(p, ACTOR) == Some(held))
         .with_context(|| format!("{} never asks for {held}", flow.name))?
         .0;
-    let EventKind::Switch { cases, .. } = &flow.events[at as usize].kind else {
-        unreachable!("the question was found as a switch");
-    };
-    // Case 0 is the Bool set, as it was the item held.
-    flow.events[at as usize].kind = bool_switch(flow, name, cases.clone())?;
-    Ok(())
+    let cases = flow.events[at as usize].kind.cases().to_vec();
+    Model::first(flow, IS_BOOL)?.replace(flow, at, [(GAME_DATA, string(name))], cases)
 }
-
-/// A query on `flow`'s Bool `name` with `cases`, modelled on the flow's
-/// first Bool query. Case 0 is true.
-pub(super) fn bool_switch(
-    flow: &mut Flowchart,
-    name: &str,
-    cases: Vec<(u32, u16)>,
-) -> Result<EventKind> {
-    let asks =
-        flows::switch(flow, IS_BOOL).with_context(|| format!("{} asks no Bool", flow.name))?;
-    let asks = flows::model(flow, IS_BOOL, asks)?;
-    let mut params = asks.params;
-    flows::set(&mut params, GAME_DATA, string(name))?;
-    let (actor, query) = flow.query(&asks.actor, asks.name);
-    Ok(EventKind::Switch {
-        actor,
-        query,
-        params,
-        cases,
-    })
-}
-
-pub(super) use crate::flows::set_true;
 
 /// Set the gift's own Bool `name` right after each call to `call`, at
 /// least one, so the gift is given once. A dressed call becomes `PLAIN`.
@@ -294,7 +252,7 @@ pub(super) fn set_own_bool(flow: &mut Flowchart, call: &[Call], name: &str) -> R
             unreachable!("calls_to finds sub-flows");
         };
         undress(entry_point);
-        crate::flows::set_true_after(flow, i, name)?;
+        set_true_after(flow, i, name)?;
     }
     Ok(())
 }
@@ -533,16 +491,6 @@ mod tests {
             return;
         };
         let mut flow = flows::load(&romfs, BIGGORON).unwrap().unwrap();
-        let waits = |f: &Flowchart| -> Vec<u16> {
-            (0..f.events.len() as u16)
-                .filter(|&i| match &f.events[i as usize].kind {
-                    EventKind::Switch { actor, query, .. } => {
-                        f.actor_of(*actor).queries[*query as usize].contains(&**ELAPSED)
-                    }
-                    _ => false,
-                })
-                .collect()
-        };
         let before = waits(&flow);
         assert!(!before.is_empty());
         waited(&mut flow).unwrap();
@@ -570,10 +518,7 @@ mod tests {
         let gates = din_gates(&flow).unwrap();
         assert_eq!(gates.len(), 1, "{gates:?}");
         let gate = gates[0];
-        let EventKind::Switch { cases, .. } = &flow.events[gate as usize].kind else {
-            panic!("#{gate} is no switch");
-        };
-        let open = cases.iter().find(|c| c.0 == 0).unwrap().1;
+        let open = flow.case(gate, EventKind::YES).unwrap();
         assert!(!flow.links_to(gate).is_empty());
         let before = flows::reachable(&flow, FOUNTAIN_ENTRY).unwrap();
         assert!(

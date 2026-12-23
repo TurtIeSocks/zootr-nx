@@ -15,7 +15,7 @@ use ounce_formats::ainb::Patch;
 use ounce_formats::{Actor, Byml, EventKind, Flowchart, Params, Value, murmur3};
 use ounce_romfs::Romfs;
 
-use crate::flows::{self, IS_EXP, Rewrites};
+use crate::flows::{self, IS_EXP, Model, Rewrites};
 use crate::gamedata;
 use crate::graphs::{logic, node, relink};
 use crate::known::{Name, field, flag, flow, map};
@@ -141,24 +141,9 @@ fn start_forest(
     for (actor, action, params) in forest.into_iter().rev() {
         step = flow.act(actor, action, params, Some(step));
     }
-    let asks = flows::switch(sages, IS_EXP).context("the first adult flow asks no BoolExp")?;
-    let asks = flows::model(sages, IS_EXP, asks)?;
-    let (actor, query) = flow.query(&asks.actor, asks.name);
-    let mut params = asks.params;
-    flows::set(
-        &mut params,
-        field::GAME_DATA_NAME,
-        flows::string(FOREST_STARTED.get()),
-    )?;
-    // Case 0 is true.
-    let ask = flow.push(EventKind::Switch {
-        actor,
-        query,
-        params,
-        cases: vec![(0, adult), (1, step)],
-    });
-    flow.link_all(callers, Some(ask))?;
-    Ok(())
+    let started = [(flows::GAME_DATA, flows::string(FOREST_STARTED.get()))];
+    let ask = Model::first(sages, IS_EXP)?.ask(flow, started, adult, step)?;
+    flow.link_all(callers, Some(ask))
 }
 
 /// Have the Song of Time open the door whatever the quest says: the song's
@@ -178,13 +163,7 @@ fn song(flow: &mut Flowchart) -> Result<()> {
         Ok(e)
     };
     let asks = one(flow, IS_EXP)?;
-    let EventKind::Switch { cases, .. } = &flow.events[asks as usize].kind else {
-        unreachable!("a query is a switch")
-    };
-    // Case 0 is true.
-    let past = cases.iter().find(|c| c.0 == 0).map(|c| c.1);
-    ensure!(past.is_some(), "the quest check leads nowhere");
-    flow.link_all(flow.links_to(asks), past)?;
+    flow.settle(asks, EventKind::YES)?;
     let step = one(flow, (field::CHALLENGE_SYSTEM_ACTOR, PROGRESS))?;
     flows::step_over(flow, step)
 }
@@ -409,7 +388,7 @@ mod tests {
             .unwrap()
             .unwrap();
         let adult = flows::only(&flow, SETS_ADULT).unwrap();
-        let ask = flows::switch(&flow, IS_EXP).unwrap();
+        let ask = flows::running(&flow, IS_EXP)[0];
         assert!(
             flows::reachable(&flow, CHILD_TO_ADULT)
                 .unwrap()

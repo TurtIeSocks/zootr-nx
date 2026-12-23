@@ -5,20 +5,6 @@
 use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart, Link};
 
-/// The events `kind` can run next.
-pub fn after(kind: &EventKind) -> Vec<u16> {
-    match kind {
-        EventKind::Action { next, .. }
-        | EventKind::SubFlow { next, .. }
-        | EventKind::Join { next } => next.iter().copied().collect(),
-        EventKind::Switch { cases, .. } | EventKind::SubFlowSwitch { cases, .. } => {
-            cases.iter().map(|c| c.1).collect()
-        }
-        EventKind::Fork { join, branches } => branches.iter().copied().chain([*join]).collect(),
-        EventKind::Return { .. } => Vec::new(),
-    }
-}
-
 /// Takes `e` out of every way that runs it: what ran it runs what it ran.
 /// A fork's branch left with nothing goes, and a fork left with no branch
 /// is passed straight to what its join runs.
