@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
-import { commands, type PaletteView, type Picked } from "@/bindings";
+import { useEffect } from "react";
+import type { PaletteView, Picked } from "@/bindings";
 import { Card } from "@/components/card";
 import { SwitchField } from "@/components/toggle-field";
-import { call } from "@/lib/api";
 import { previewUrl } from "@/lib/colors";
 import { useShell } from "@/stores/shell";
 import { useLoadedImage } from "./use-loaded-image";
+import { useSlots } from "./use-slots";
 
 /** Props for {@link HudPreview}. */
 interface HudPreviewProps {
@@ -206,38 +206,4 @@ function RupeeIcon({ picked }: SheetProps) {
 /** A palette's sheet, painted with `picked`, once loaded. */
 function useSheet(id: string, sheet: number, picked: Picked | null) {
   return useLoadedImage(previewUrl({ id, sheet, picked })).src;
-}
-
-/** Each slot's color: vanilla without a pick, the split colors when
- * split, else the pick and what the others follow it to. */
-function useSlots({
-  palette,
-  picked,
-}: {
-  palette?: PaletteView;
-  picked: Picked | null;
-}): string[] {
-  const [followed, setFollowed] = useState<string[]>([]);
-
-  const hex = picked && !picked.split?.length ? picked.hex : null;
-  const id = palette?.id;
-
-  useEffect(() => {
-    if (!id || !hex) return;
-    let live = true;
-    call(commands.colorsFollow(id, hex)).then((s) => live && setFollowed(s));
-    return () => {
-      live = false;
-    };
-  }, [id, hex]);
-
-  if (!palette) return [];
-
-  if (!picked) return palette.vanilla;
-
-  if (picked.split?.length) return [picked.hex, ...picked.split];
-
-  return followed[0] === picked.hex
-    ? followed
-    : palette.vanilla.map(() => picked.hex);
 }

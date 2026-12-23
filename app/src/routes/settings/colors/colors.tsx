@@ -29,6 +29,7 @@ import { HudPreview } from "@/routes/settings/colors/hud-preview";
 import { Loading } from "@/routes/settings/colors/loading";
 import { PaletteRow } from "@/routes/settings/colors/palette-row";
 import { PreviewPanel } from "@/routes/settings/colors/preview-panel";
+import { SlotsPanel } from "@/routes/settings/colors/slots-panel";
 import { PaneActions } from "@/routes/settings/shared/pane-actions";
 import { useConfig } from "@/stores/config";
 import { saveDraft, useDraft } from "@/stores/draft";
@@ -56,7 +57,7 @@ export function Colors() {
         <PageHeader
           title="Colors"
           help="colors"
-          description="Recolor Link, his gear, masks and bags, Epona, Navi and the HUD."
+          description="Recolor Link, his gear, masks and bags, Epona, Navi, sword slashes and the HUD."
           actions={<Actions />}
         />
         <SavedSets
@@ -142,6 +143,10 @@ function Palettes() {
   };
   const picked = (p: PaletteView): Picked | null => live[p.id] ?? saved(p);
   const previews = art && game !== null;
+  const modeNote =
+    colors[current?.id] === "random"
+      ? `Random: drawn at build, shown ${modded ? "unpainted" : "in vanilla"}`
+      : undefined;
 
   const pickLive = useCallback((id: string, picked: Picked) => {
     setLive((l) => ({ ...l, [id]: picked }));
@@ -168,7 +173,13 @@ function Palettes() {
       </ul>
       {current && (
         <div className="lg:sticky lg:top-4 lg:self-start">
-          {previews && group === "hud" ? (
+          {current.sheets === 0 && current.views.length === 0 ? (
+            <SlotsPanel
+              palette={current}
+              picked={picked(current)}
+              note={modeNote}
+            />
+          ) : previews && group === "hud" ? (
             <HudPreview key={modded} palettes={shown} picked={picked} />
           ) : previews ? (
             <PreviewPanel
@@ -176,11 +187,7 @@ function Palettes() {
               palette={current}
               picked={picked(current)}
               saved={saved(current)}
-              note={
-                colors[current.id] === "random"
-                  ? `Random: drawn at build, shown ${modded ? "unpainted" : "in vanilla"}`
-                  : undefined
-              }
+              note={modeNote}
             />
           ) : (
             <p className="rounded-md border border-line border-dashed p-4 text-ink-muted text-sm">

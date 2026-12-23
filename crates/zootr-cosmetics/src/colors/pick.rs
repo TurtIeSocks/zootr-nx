@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
+use super::catalog::WHITE;
 use super::oklch::{self, Lch};
 use super::paint::Color;
 use super::{Palette, palette};
@@ -145,6 +146,8 @@ const CHROMA: (f32, f32) = (0.08, 0.22);
 /// How far Random's lightness strays from the vanilla color's, so a part
 /// stays readable.
 const LIGHTNESS: f32 = 0.15;
+/// The lightness Random keeps near for light that's white in the game.
+const TINT: f32 = 0.65;
 /// The lightness no family goes below, so a dark part (Goron Tunic,
 /// Hylian Shield) never draws near black.
 const FLOOR: f32 = 0.30;
@@ -164,7 +167,11 @@ fn draw(palette: &Palette, seed: u64) -> Color {
     let mut rng = Rng::new(seed ^ id.rotate_left(32));
     let family = &FAMILIES[rng.below(FAMILIES.len() as u64) as usize];
     let mut unit = || rng.below(1 << 24) as f32 / (1 << 24) as f32;
-    let vanilla = oklch::lch(palette.vanilla[0]).l;
+    // White light has no lightness to keep: near it, every tint is pale.
+    let (vanilla, chroma) = match palette.vanilla[0] {
+        WHITE => (TINT, (CHROMA.1, CHROMA.1)),
+        part => (oklch::lch(part).l, CHROMA),
+    };
     let (h, c, l) = (unit(), unit(), unit());
     let lightness = (
         (vanilla - LIGHTNESS).max(family.floor),
@@ -172,7 +179,7 @@ fn draw(palette: &Palette, seed: u64) -> Color {
     );
     oklch::color(Lch {
         l: lerp(lightness, l).min(0.95),
-        c: lerp(CHROMA, c),
+        c: lerp(chroma, c),
         h: lerp(family.hue, h) / 360.0,
     })
 }
@@ -315,6 +322,19 @@ mod tests {
                 let hi = (vanilla + LIGHTNESS).max(floor + LIFT) + 0.02;
                 assert!((lo..=hi).contains(&l), "{id} seed {seed}: {l} by {vanilla}");
             }
+        }
+    }
+
+    /// A slash is light: only what sets its channels apart shows as color.
+    #[test]
+    fn random_never_draws_a_slash_near_white() {
+        let slashes = palette("slashes").unwrap();
+        for seed in 0..1600 {
+            let c = draw(slashes, seed);
+            let lit = super::super::paint::to_linear(c);
+            let low = lit.into_iter().fold(f32::MAX, f32::min);
+            let high = lit.into_iter().fold(0.0, f32::max);
+            assert!(low < high * 0.5, "seed {seed}: {}", hex(c));
         }
     }
 

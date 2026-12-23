@@ -11,10 +11,8 @@ use ounce_formats::{
 use ounce_romfs::{ModBuilder, Romfs};
 use zootr_hook::look::{LookSpec, Sizes};
 
-use crate::known::{ActorName, Name, actor, field};
+use crate::known::{ActorName, EFFECTS, Name, actor, field};
 
-/// Link's effect file. Each build has it under its own stamp.
-const PATH: &str = "ELink2/elink2.Product.110.belnk.zs";
 /// The file's magic.
 const MAGIC: &[u8] = b"XLNK";
 /// The adult's effect user, which child Link uses too, and its frozen
@@ -35,9 +33,9 @@ const CHILD_SIZE: f32 = 0.7;
 /// Write Link's effect file with the full-body ice, and say how the hook
 /// sizes it.
 pub fn look(romfs: &Romfs, builder: &mut ModBuilder) -> Result<LookSpec> {
-    let mut file = romfs.read(PATH)?;
-    let spec = fitted(&mut file).with_context(|| format!("in {PATH}"))?;
-    builder.write(PATH, &file)?;
+    let mut file = romfs.read(EFFECTS)?;
+    let spec = fitted(&mut file).with_context(|| format!("in {EFFECTS}"))?;
+    builder.write(EFFECTS, &file)?;
     Ok(spec)
 }
 
@@ -174,14 +172,14 @@ mod tests {
     #[test]
     fn the_1_1_1_file_is_found_where_it_always_was() {
         let Some(romfs) = dev_dump() else { return };
-        let found = found(&romfs.read(PATH).unwrap()).unwrap();
+        let found = found(&romfs.read(EFFECTS).unwrap()).unwrap();
         // The adult's calls start at 0xee96c, 0x30 bytes each; the frozen
         // call is the 132nd and its shells 0x38d to 0x39c.
         assert_eq!(found.frozen, 0xe_e96c + 132 * 0x30 + 0x20);
         assert_eq!(found.full_body, 0x1c10);
         assert_eq!(found.fields, 0x4640);
         assert_eq!(found.child_scale, 0x6b);
-        let calls = xlink_call_table(&romfs.read(PATH).unwrap(), USER).unwrap();
+        let calls = xlink_call_table(&romfs.read(EFFECTS).unwrap(), USER).unwrap();
         let shells: Vec<_> = (0x38d..=0x39c).map(|i| calls[i].param).collect();
         assert_eq!(found.records, shells);
     }
@@ -189,7 +187,7 @@ mod tests {
     #[test]
     fn only_the_frozen_call_changes_and_the_child_gets_a_scale() {
         let Some(romfs) = dev_dump() else { return };
-        let game = romfs.read(PATH).unwrap();
+        let game = romfs.read(EFFECTS).unwrap();
         let mut file = game.clone();
         let spec = fitted(&mut file).unwrap();
         let changed: Vec<_> = (0..game.len()).filter(|&i| game[i] != file[i]).collect();
@@ -210,7 +208,7 @@ mod tests {
     #[test]
     fn a_file_already_written_is_refused() {
         let Some(romfs) = dev_dump() else { return };
-        let mut file = romfs.read(PATH).unwrap();
+        let mut file = romfs.read(EFFECTS).unwrap();
         fitted(&mut file).unwrap();
         assert!(fitted(&mut file).is_err());
     }

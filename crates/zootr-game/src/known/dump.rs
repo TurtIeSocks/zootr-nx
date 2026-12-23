@@ -7,7 +7,7 @@ use anyhow::Result;
 use ounce_formats::paths;
 use ounce_romfs::Romfs;
 
-use super::{BANKS, BOOTUP, ENV_PACK, GLOBAL_AI, Name, SOUNDS, actor, field, hash, item};
+use super::{BANKS, BOOTUP, EFFECTS, ENV_PACK, GLOBAL_AI, Name, SOUNDS, actor, field, hash, item};
 
 /// How many tiers [`SOURCES`] has.
 pub(super) const TIERS: usize = 2;
@@ -28,6 +28,8 @@ const SOURCES: [&[&str]; TIERS] = [
         // The sound calls and banks the child's Hammer sounds name.
         SOUNDS,
         BANKS,
+        // The effect calls a sword's swing makes.
+        EFFECTS,
         // What Link is short of, and what makes it so.
         "GameParameter/DropGlobalParam",
         // The leaf types the foliage system draws, a marked shrub's among them.

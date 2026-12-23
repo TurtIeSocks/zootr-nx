@@ -52,6 +52,12 @@ const CATALOG = [
     vanilla: ["#e6673d", "#ff3617"],
     names: ["Fill", "Low health"],
   },
+  {
+    ...palette("slashes", "Sword Slashes", "effects"),
+    vanilla: ["#ffffff", "#ffffff"],
+    names: ["Kokiri Sword", "Master Sword"],
+    sheets: 0,
+  },
 ];
 
 vi.mock("@/bindings", () => ({
@@ -142,6 +148,7 @@ test("Randomize sets each unlocked palette to Random", async () => {
       leather: "random",
       hair: "random",
       hearts: "random",
+      slashes: "random",
     }),
   );
 });
@@ -173,6 +180,28 @@ test("the HUD tab previews every HUD palette on one mock HUD", async () => {
   ).toBeTruthy();
   expect(screen.getByLabelText("Low health")).toBeTruthy();
   expect(screen.getByLabelText("Using magic")).toBeTruthy();
+});
+
+test("a palette with nothing to draw shows its colors by name", async () => {
+  show(
+    full({
+      game: "/fake/game",
+      game_assets: true,
+      colors: { slashes: { hex: "#3050d0", split: ["#d03050"] } },
+    }),
+  );
+  await screen.findAllByText("Kokiri Tunic");
+  const tab = screen.getByRole("tab", { name: "Effects" });
+  fireEvent.mouseDown(tab);
+  fireEvent.click(tab);
+  const colors = await screen.findByRole("list", {
+    name: "Sword Slashes colors",
+  });
+  expect(
+    [...colors.querySelectorAll("li")].map((li) => li.textContent),
+  ).toEqual(["Kokiri Sword#3050d0", "Master Sword#d03050"]);
+  expect(screen.queryAllByRole("img")).toEqual([]);
+  expect(screen.getByText(/only shows in the game/)).toBeTruthy();
 });
 
 test("a palette with a model gets a Model tab, one without keeps its texture", async () => {

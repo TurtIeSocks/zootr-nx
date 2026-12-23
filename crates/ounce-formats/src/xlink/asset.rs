@@ -47,23 +47,13 @@ fn with_name(file: &[u8], name: &str) -> Result<(Vec<u8>, u32)> {
 /// names, the extra region, conditions and names.
 const AFTER_ASSET_PARAMS: [usize; 5] = [0x18, LOCAL_REFS, 0x40, CONDITIONS, NAMES];
 const NUM_PARAMS: usize = 0x0C;
-const NUM_ASSET_PARAMS: usize = 0x10;
 
 /// `file` with a copy of the asset params at `param`, each name that was
 /// `key` naming the name at `named` instead, added at the end of their
 /// table, and the copy's place from the table's start.
 fn with_asset_param(file: &[u8], param: u32, key: &str, named: u32) -> Result<(Vec<u8>, u32)> {
     let r = Reader(file);
-    let start = asset_params(file)?;
-    let mut end = start;
-    for _ in 0..r.u32(NUM_ASSET_PARAMS)? {
-        end += 8 + 4 * r.u64(end)?.count_ones() as usize;
-    }
-    ensure!(
-        end == r.ptr(0x18)?,
-        "the asset params don't end where the next table starts"
-    );
-    let at = start + param as usize;
+    let at = asset_params(file)? + param as usize;
     let mask = r.u64(at)?;
     let fields = mask.count_ones() as usize;
     let mut record = file
@@ -79,11 +69,31 @@ fn with_asset_param(file: &[u8], param: u32, key: &str, named: u32) -> Result<(V
         }
     }
     ensure!(renamed > 0, "{key}'s params never name it");
-    let grown = record.len();
-    let mut out = Vec::with_capacity(file.len() + grown);
-    out.extend_from_slice(&file[..end]);
-    out.extend_from_slice(&record);
-    out.extend_from_slice(&file[end..]);
+    let (out, places) = with_records(file, &[record])?;
+    Ok((out, places[0]))
+}
+
+/// `file` with `records` (each a u64 mask, then a u32 per field set) at the
+/// end of its asset params, and each one's place from the table's start.
+pub(super) fn with_records(file: &[u8], records: &[Vec<u8>]) -> Result<(Vec<u8>, Vec<u32>)> {
+    let r = Reader(file);
+    let start = asset_params(file)?;
+    let mut end = start;
+    for _ in 0..r.u32(NUM_ASSET_PARAMS)? {
+        end += 8 + 4 * r.u64(end)?.count_ones() as usize;
+    }
+    ensure!(
+        end == r.ptr(0x18)?,
+        "the asset params don't end where the next table starts"
+    );
+    let (mut added, mut places) = (Vec::new(), Vec::new());
+    for record in records {
+        places.push(u32::try_from(end - start + added.len())?);
+        added.extend_from_slice(record);
+    }
+    let (grown, fields) = (added.len(), (added.len() - 8 * records.len()) / 4);
+    let mut out = file.to_vec();
+    out.splice(end..end, added);
     for header_at in user_offsets(file)?.chain(AFTER_ASSET_PARAMS) {
         let offset = r.ptr(header_at)?;
         ensure!(offset >= end, "a table before the asset params' end");
@@ -93,11 +103,9 @@ fn with_asset_param(file: &[u8], param: u32, key: &str, named: u32) -> Result<(V
             &((offset + grown) as u64).to_le_bytes(),
         );
     }
-    let count = |at: usize, by: usize| -> Result<[u8; 4]> {
-        Ok(((r.u32(at)? as usize + by) as u32).to_le_bytes())
-    };
-    put(&mut out, NUM_PARAMS, &count(NUM_PARAMS, fields)?);
-    put(&mut out, NUM_ASSET_PARAMS, &count(NUM_ASSET_PARAMS, 1)?);
+    for (at, more) in [(NUM_PARAMS, fields), (NUM_ASSET_PARAMS, records.len())] {
+        put(&mut out, at, &(r.u32(at)? + more as u32).to_le_bytes());
+    }
     sized(&mut out);
-    Ok((out, u32::try_from(end - start)?))
+    Ok((out, places))
 }

@@ -17,6 +17,8 @@ pub use zootr_raw::key::hash;
 pub const GLOBAL_AI: &str = "Pack/AI.Global.Product.111.pack.zs";
 /// Every actor's sounds, by sound user.
 pub const SOUNDS: &str = "SLink2/slink2.Product.111.bslnk.zs";
+/// Every actor's effects, by effect user.
+pub const EFFECTS: &str = "ELink2/elink2.Product.110.belnk.zs";
 /// The sound banks each actor loads.
 pub const BANKS: &str = "Sound/ResourceListPack/BarslistPack.Product.111.byml.zs";
 
