@@ -57,7 +57,8 @@ pub fn plan_to(level: &Level, from: [f32; 3], picked: &Picked) -> Result<Plan> {
 /// The route from where Link is in the running game to `picked` in his map,
 /// without moving him.
 pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path, picked: &Picked) -> Result<Plan> {
-    let level = here::level(dev, romfs, game)?;
+    let goal = |level: &Level| Ok(picked.placement(level)?.pose.at);
+    let level = here::routed(dev, romfs, game, goal)?;
     plan_to(&level, dev.link()?, picked)
 }
 

@@ -83,7 +83,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
                 ride.stopped = Some(Reason::VoidedOut);
             }
             ride.missed = hold.missed;
-            stalls = if stuck(here, now, secs * SPEED) {
+            stalls = if stuck(here, now, to, secs * SPEED) {
                 stalls + 1
             } else {
                 0

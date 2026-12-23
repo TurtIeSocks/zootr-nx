@@ -1,6 +1,7 @@
 //! The loop that walks a route through `Input`: each leg turns toward the
 //! next waypoint and pushes the stick, then judges what came of it.
 
+use std::f32::consts::FRAC_PI_4;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -61,6 +62,8 @@ const STRAIGHT: f32 = 3.0;
 pub const SLIDE: f32 = 3.0;
 /// How far each slide steps aside, in m.
 const ASIDE: f32 = 1.0;
+/// Which ways to step aside in turn, in eighths of a turn off the way on.
+const SIDES: [f32; 4] = [1.0, -1.0, 2.0, -2.0];
 /// How long a walk may take by default.
 pub const BUDGET: Duration = Duration::from_secs(60);
 /// How long the game gets to settle after ZL, and after a push, so the
@@ -82,6 +85,10 @@ const TURNS: usize = 3;
 const CLOSE_IN: usize = 3;
 /// `go`: a leg that covers under this share of the distance is a block.
 const STUCK: f32 = 0.5;
+/// The least a push must mean to cover to have Link running, in m: held
+/// under 0.24 s the stick took him 0.1 to 0.3 m of the 0.5 to 1.2 m asked,
+/// with nothing in the way (98 pushes, Mac, 2026-12-23).
+const RUNS: f32 = 1.2;
 /// How far a push must move Link for the way he went to stand in for his
 /// heading, in m.
 const WENT: f32 = 0.2;
@@ -142,13 +149,18 @@ impl<M: Memory> Sense for Dev<M> {
 /// Where Link from `yaw` faces after the stick turns him `eighths` of a
 /// turn clockwise of up.
 fn turned(yaw: f32, eighths: i32) -> f32 {
-    yaw - eighths as f32 * std::f32::consts::FRAC_PI_4
+    yaw - eighths as f32 * FRAC_PI_4
 }
 
-/// Whether a leg that meant to cover `expected` m was stopped: it moved
-/// under half of it, and neither dropped nor climbed.
-fn stuck(before: [f32; 3], after: [f32; 3], expected: f32) -> bool {
-    flat(before, after) < STUCK * expected && rise(before, after).abs() <= LEVEL
+/// Whether a leg toward `to` that meant to cover `expected` m was stopped:
+/// it neither dropped nor climbed, and moved under half of it, or for one
+/// too short to run ([`RUNS`]) came no nearer.
+fn stuck(before: [f32; 3], after: [f32; 3], to: [f32; 3], expected: f32) -> bool {
+    let stopped = match expected < RUNS {
+        true => flat(before, to) - flat(after, to) < STILL,
+        false => flat(before, after) < STUCK * expected,
+    };
+    stopped && rise(before, after).abs() <= LEVEL
 }
 
 /// Link, the stick and the game's state, for walking him around.
@@ -427,10 +439,9 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
     /// step aside got round it (Mac, 2026-11-16). A drop ends it: the step
     /// went off a ledge.
     pub fn slide(&mut self, went: Went, goal: [f32; 3], arrive: f32) -> Result<Went> {
-        use std::f32::consts::FRAC_PI_4;
         let start = Instant::now();
         let (mut reason, mut legs) = (went.reason, went.legs);
-        for eighths in [1.0, -1.0, 2.0, -2.0] {
+        for eighths in SIDES {
             let here = self.sense.link()?;
             self.steer(
                 beside(here, goal, eighths * FRAC_PI_4, ASIDE),
@@ -485,7 +496,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             Some(Reason::Event)
         } else if flat(now, goal) <= arrive {
             None
-        } else if stuck(here, now, secs * SPEED) {
+        } else if stuck(here, now, goal, secs * SPEED) {
             Some(Reason::Blocked)
         } else {
             Some(Reason::NoRoute)
@@ -494,8 +505,9 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
     }
 
     /// The legs of a walk, and the reason it stopped short, if it did. A
-    /// block plans again from where Link is, and a second one at the same
-    /// waypoint gives up.
+    /// block plans again from where Link is, each further one at the same
+    /// waypoint after a step aside ([`SIDES`]), and with none left it gives
+    /// up. Planned again from one spot, the way ran into the same rock.
     fn legs(
         &mut self,
         graph: &Graph,
@@ -514,6 +526,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             return self.straight(goal, arrive, 0);
         };
         let (mut next, mut legs, mut blocked) = (1, 0, None::<[f32; 3]>);
+        let mut sides = SIDES.iter();
         let mut hold = Hold::new(1);
         loop {
             let state = self.sense.state()?;
@@ -577,14 +590,25 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
                     return Ok((Some(Reason::VoidedOut), legs));
                 }
             }
-            if !stuck(here, now, secs * speed(via)) {
+            if !stuck(here, now, target, secs * speed(via)) {
                 continue;
             }
             if blocked.is_some_and(|b| flat(b, target) <= REACHED) {
-                return Ok((Some(Reason::Blocked), legs));
+                // Only onto floor: a step aside on a ledge falls off it.
+                let Some(aside) = sides
+                    .by_ref()
+                    .map(|eighths| beside(now, target, eighths * FRAC_PI_4, ASIDE))
+                    .find(|&p| graph.floor(p, LEVEL).is_some())
+                else {
+                    return Ok((Some(Reason::Blocked), legs));
+                };
+                self.steer(aside, millis(ASIDE / SPEED))?;
+                legs += 1;
+            } else {
+                sides = SIDES.iter();
             }
             blocked = Some(target);
-            let Ok(again) = plan(graph, now, goal) else {
+            let Ok(again) = plan(graph, self.sense.link()?, goal) else {
                 return self.straight(goal, arrive, legs);
             };
             (route, next, hold) = (again, 1, Hold::new(1));
@@ -613,9 +637,19 @@ mod tests {
     #[test]
     fn a_leg_is_stuck_under_half_the_distance_unless_his_height_changed() {
         let to = |x: f32, y: f32| [x, y, 0.0];
-        assert!(stuck(ORIGIN, to(2.0, 0.0), 5.0));
-        assert!(!stuck(ORIGIN, to(3.0, 0.0), 5.0));
-        assert!(!stuck(ORIGIN, to(0.5, 1.0), 5.0));
+        let goal = to(5.0, 0.0);
+        assert!(stuck(ORIGIN, to(2.0, 0.0), goal, 5.0));
+        assert!(!stuck(ORIGIN, to(3.0, 0.0), goal, 5.0));
+        assert!(!stuck(ORIGIN, to(0.5, 1.0), goal, 5.0));
+    }
+
+    #[test]
+    fn a_leg_too_short_to_run_is_stuck_only_when_it_came_no_nearer() {
+        let goal = [0.8, 0.0, 0.0];
+        assert!(!stuck(ORIGIN, [0.2, 0.0, 0.0], goal, 0.8));
+        assert!(stuck(ORIGIN, [0.02, 0.0, 0.0], goal, 0.8));
+        // Slid along a wall.
+        assert!(stuck(ORIGIN, [0.0, 0.0, 0.3], goal, 0.8));
     }
 
     #[test]
@@ -779,13 +813,21 @@ mod tests {
     }
 
     #[test]
-    fn a_second_block_at_the_same_waypoint_gives_up() {
+    fn a_second_block_at_the_same_waypoint_steps_aside_round_it() {
+        // A rock the mesh doesn't know, with room beside it.
+        let (went, eyes) = walked(|w| w.walls = vec![[3.0, 1.5, 3.2, 2.5]]);
+        assert_eq!((went.result, went.reason), (Done::Arrived, None));
+        assert!(eyes.0.borrow().at[0] > 14.0);
+    }
+
+    #[test]
+    fn a_walk_blocked_at_every_side_gives_up() {
         let (went, eyes) = walked(|w| w.walls = vec![[3.0, 0.0, 3.2, 4.0]]);
         assert_eq!(
             (went.result, went.reason),
             (Done::GaveUp, Some(Reason::Blocked))
         );
-        assert_eq!(went.legs, 2);
+        assert!(went.legs <= 2 + 2 * SIDES.len() as u32);
         assert!(went.left.is_some_and(|m| m > 10.0));
         assert!(eyes.0.borrow().at[0] < 3.0);
     }

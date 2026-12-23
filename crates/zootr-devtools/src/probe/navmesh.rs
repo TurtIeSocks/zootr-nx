@@ -1,14 +1,18 @@
-//! `zootr probe nav`: a map's navmesh, its counts and bounds, or where a
-//! point stands on it and the borders around it.
+//! `zootr probe nav`: a map's navmesh, its counts and bounds, where a
+//! point stands on it and the borders around it, or the route between two
+//! points and where it breaks off.
 
 use std::path::Path;
 
 use anyhow::{Context, Result};
 use ounce_formats::NavMesh;
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
+use super::args::point;
 use super::formats::print_types;
-use zootr_derive::nav::navmesh_file;
+use zootr_derive::nav::graph::Graph;
+use zootr_derive::nav::{Level, navmesh_file, route};
 use zootr_game::checks::xyz;
 
 pub(super) fn nav(
@@ -57,10 +61,110 @@ pub(super) fn nav(
     Ok(())
 }
 
+/// The faces a walk over `next` gets to from face `from`.
+fn reached(from: usize, next: &[Vec<usize>]) -> Vec<bool> {
+    let mut seen = vec![false; next.len()];
+    let mut open = vec![from];
+    seen[from] = true;
+    while let Some(face) = open.pop() {
+        for &to in &next[face] {
+            if !std::mem::replace(&mut seen[to], true) {
+                open.push(to);
+            }
+        }
+    }
+    seen
+}
+
+/// Where the way from `at` to `to` breaks off: the two face centers nearest
+/// each other, one on floor Link gets to from `at`, one on floor that leads
+/// to `to`.
+fn gap(graph: &Graph, at: [f32; 3], to: [f32; 3]) -> Option<String> {
+    let (start, goal) = (graph.locate(at)?, graph.locate(to)?);
+    let ahead: Vec<Vec<usize>> = (graph.arcs.iter())
+        .map(|arcs| arcs.iter().map(|a| a.to).collect())
+        .collect();
+    let mut back = vec![vec![]; ahead.len()];
+    for (from, tos) in ahead.iter().enumerate() {
+        tos.iter().for_each(|&to| back[to].push(from));
+    }
+    let on = |seen: Vec<bool>| -> Vec<[f32; 3]> {
+        (graph.centers.iter().zip(seen))
+            .filter_map(|(&c, seen)| seen.then_some(c))
+            .collect()
+    };
+    let (near, far) = (
+        on(reached(start.face, &ahead)),
+        on(reached(goal.face, &back)),
+    );
+    let (a, b) = (near.iter())
+        .flat_map(|&a| far.iter().map(move |&b| (a, b)))
+        .min_by(|(a, b), (c, d)| dist(*a, *b).total_cmp(&dist(*c, *d)))?;
+    Some(format!(
+        "{} faces from Link, {} to the goal, nearest at {} and {} ({:.1} m)",
+        near.len(),
+        far.len(),
+        xyz(a),
+        xyz(b),
+        dist(a, b)
+    ))
+}
+
+/// The route from `at` to `to` in `map`, on the navmesh and then with the
+/// collision floors.
+pub(super) fn route(romfs: &Romfs, game: &Path, map: &str, at: [f32; 3], to: &str) -> Result<()> {
+    let level = Level::of(romfs, game, map)?;
+    let to = match to.parse() {
+        Ok(hash) => level.placement(hash)?.pose.at,
+        Err(_) => point(to)?,
+    };
+    let print = |on: &str, level: &Level| {
+        let graph = level.graph();
+        match route::plan(&graph, at, to) {
+            Ok(route) => {
+                println!(
+                    "{on}: {} waypoints, {:.1} m",
+                    route.waypoints.len(),
+                    route.length
+                );
+                for w in &route.waypoints {
+                    println!("  {}  {}", xyz(w.at), w.via);
+                }
+            }
+            Err(e) => {
+                println!("{on}: {e}");
+                if let Some(gap) = gap(&graph, at, to) {
+                    println!("  {gap}");
+                }
+            }
+        }
+    };
+    print("navmesh", &level);
+    print("with floors", &level.with_floors(romfs, &[])?);
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zootr_derive::nav::fixture::{mesh, quad};
     use zootr_game::known::map;
+
+    #[test]
+    fn a_route_that_breaks_off_names_the_faces_nearest_each_other() {
+        let floors = [
+            quad(0.0, 0.0, 2.0, 2.0, 0.0),
+            quad(2.0, 0.0, 4.0, 2.0, 0.0),
+            quad(20.0, 0.0, 22.0, 2.0, 0.0),
+        ];
+        let level = Level::new("FakeIslands", mesh(&floors), vec![]);
+        let (at, to) = ([1.0, 0.0, 1.0], [21.0, 0.0, 1.0]);
+        assert!(route::plan(&level.graph(), at, to).is_err());
+        assert_eq!(
+            gap(&level.graph(), at, to).unwrap(),
+            "2 faces from Link, 1 to the goal, nearest at 3.0,0.0,1.0 and 21.0,0.0,1.0 (18.0 m)"
+        );
+    }
 
     /// The runs D start in Kokiri Forest stands on the mesh. Where walk-to
     /// stopped against a tree trunk, Link stood off it, inside the gap the
