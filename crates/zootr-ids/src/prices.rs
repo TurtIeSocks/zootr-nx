@@ -370,18 +370,24 @@ mod tests {
 
     #[test]
     fn each_seller_has_its_own_ids() {
-        assert_eq!(Seller::Scrub.id(Part::Fixed), Seller::Scrub.id(Part::Fixed));
-        assert_eq!(Seller::Shop.id(Part::Mode), Seller::Shop.id(Part::Mode));
-        assert_eq!(
-            Seller::Merchant.id(Part::WeightAdult),
-            Seller::Merchant.id(Part::WeightAdult)
-        );
-        assert_eq!(
-            Seller::Merchant.id(Part::Affordable),
-            Seller::Merchant.id(Part::Affordable)
-        );
-        assert_eq!(Seller::Fairy.id(Part::Mode), Seller::Fairy.id(Part::Mode));
-        assert_eq!(Seller::Fairy.id(Part::Fixed), Seller::Fairy.id(Part::Fixed));
+        for (seller, part, id) in [
+            (Seller::Scrub, Part::Fixed, "scrub-price-fixed"),
+            (Seller::Shop, Part::Mode, "shop-prices"),
+            (
+                Seller::Merchant,
+                Part::WeightAdult,
+                "merchant-price-weight-adult",
+            ),
+            (
+                Seller::Merchant,
+                Part::Affordable,
+                "merchant-prices-affordable",
+            ),
+            (Seller::Fairy, Part::Mode, "great-fairy-prices"),
+            (Seller::Fairy, Part::Fixed, "great-fairy-price-fixed"),
+        ] {
+            assert_eq!(seller.id(part).word(), id);
+        }
     }
 
     #[test]
