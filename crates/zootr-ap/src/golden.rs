@@ -18,10 +18,10 @@ use zootr_game::rng::Rng;
 use zootr_ids::settings::{Setting, SettingDef, Settings, def};
 use zootr_logic::keys::KeyModes;
 
-/// Shares of the pool each case holds, from none to all of it: the goal
-/// only shows once enough is in hand.
-const SHARES: [usize; 5] = [0, 1, 2, 3, 4];
-const OF: usize = 4;
+/// How many shares a case splits the pool in. Its first row holds none, and
+/// each after it one more, up to all: the goal only shows once enough is in
+/// hand.
+const SHARES: usize = 4;
 
 /// Every AP option's value in `settings`, by `default` if unset: a set's
 /// as the children it holds on.
@@ -83,10 +83,10 @@ pub fn case(
     slots: &[zootr_edits::shops::Slot],
 ) -> Result<Value> {
     let mut rows = Vec::new();
-    for share in SHARES {
+    for share in 0..=SHARES {
         let mut pool = seed.dealt.pool.clone();
-        Rng::new((n * OF + share) as u64).shuffle(&mut pool);
-        pool.truncate(pool.len() * share / OF);
+        Rng::new((n * SHARES + share) as u64).shuffle(&mut pool);
+        pool.truncate(pool.len() * share / SHARES);
         let mut have = seed.start.clone();
         pool.iter().for_each(|i| have.add(i));
         let play = seed.play(&have);
@@ -158,4 +158,16 @@ pub fn write(cases: &[Value]) -> Result<String> {
     let lines = cases.iter().map(serde_json::to_string);
     let lines = lines.collect::<serde_json::Result<Vec<_>>>()?;
     Ok(format!("[\n{}\n]\n", lines.join(",\n")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_world_asks_for_as_many_free_checks() {
+        let world = crate::data_dir().join("../__init__.py");
+        let text = std::fs::read_to_string(world).unwrap();
+        assert!(text.contains(&format!("\nFREE = {FREE}\n")));
+    }
 }
