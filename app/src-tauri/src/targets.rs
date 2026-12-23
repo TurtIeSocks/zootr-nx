@@ -75,6 +75,15 @@ fn read_preset(file: &Path) -> anyhow::Result<String> {
     Ok(std::fs::read_to_string(file)?)
 }
 
+/// Lets a target's next start run the hook after a crash held it off.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn turn_hook_on(name: String) -> Res<()> {
+    let config = Config::load().map_err(text)?;
+    let target = config.named(&name).map_err(text)?;
+    target.clear_crash_marks().map_err(text)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,13 +116,4 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "new");
         assert_eq!(std::fs::read_to_string(&kept).unwrap(), "old");
     }
-}
-
-/// Lets a target's next start run the hook after a crash held it off.
-#[tauri::command]
-#[specta::specta]
-pub(crate) fn turn_hook_on(name: String) -> Res<()> {
-    let config = Config::load().map_err(text)?;
-    let target = config.named(&name).map_err(text)?;
-    target.clear_crash_marks().map_err(text)
 }
