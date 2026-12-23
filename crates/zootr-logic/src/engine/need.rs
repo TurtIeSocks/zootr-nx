@@ -207,23 +207,28 @@ fn group(needs: &[Need], era: Era, all: bool) -> Need {
     }
     // `a and (a or b)` is `a`, and `a or (a and b)` is `a`. Items count
     // the same way: `a and a|b` is `a`, and `a|b or (a|b)*2` is `a|b`.
-    let covered = |n: &Need, parts: &[Need]| match (n, all) {
-        (Need::Any(v), true) | (Need::All(v), false) => v.iter().any(|m| parts.contains(m)),
-        (Need::Items { actors, count }, _) => parts.iter().any(|m| match m {
+    let asks_no_less = |n: &Need, m: &Need| match (n, m) {
+        (
+            Need::Items { actors, count },
             Need::Items {
                 actors: a,
                 count: c,
-            } if m != n => match all {
-                true => c >= count && a.iter().all(|x| actors.contains(x)),
-                false => c <= count && actors.iter().all(|x| a.contains(x)),
             },
-            _ => false,
-        }),
+        ) => match all {
+            true => c >= count && a.iter().all(|x| actors.contains(x)),
+            false => c <= count && actors.iter().all(|x| a.contains(x)),
+        },
         _ => false,
     };
-    let kept: Vec<Need> = (parts.iter())
-        .filter(|n| !covered(n, &parts))
-        .cloned()
+    let covered = |i: usize, n: &Need| match (n, all) {
+        (Need::Any(v), true) | (Need::All(v), false) => v.iter().any(|m| parts.contains(m)),
+        // Two that cover each other are one: the first stays.
+        _ => (parts.iter().enumerate())
+            .any(|(j, m)| j != i && asks_no_less(n, m) && (j < i || !asks_no_less(m, n))),
+    };
+    let kept: Vec<Need> = (parts.iter().enumerate())
+        .filter(|(i, n)| !covered(*i, n))
+        .map(|(_, n)| n.clone())
         .collect();
     match kept.len() {
         0 => unit,
@@ -320,6 +325,21 @@ mod tests {
             Need::All(vec![Need::Era(Era::Adult)]).in_era(Era::Adult),
             Need::Always
         );
+    }
+
+    /// Each covers the other, so one stays: with both gone, nothing was
+    /// left to ask.
+    #[test]
+    fn a_group_in_another_order_is_the_same_group() {
+        let items = |a: &[&str], count| Need::Items {
+            actors: a.iter().map(|a| a.to_string()).collect(),
+            count,
+        };
+        let (ab, ba) = (items(&["A", "B"], 1), items(&["B", "A"], 1));
+        let both = Need::All(vec![ab, ba]);
+        assert_eq!(both.in_era(Era::Child).to_string(), "A|B");
+        let twice = Need::Any(vec![items(&["A", "B"], 2), items(&["B", "A"], 2)]);
+        assert_eq!(twice.in_era(Era::Child).to_string(), "A|B*2");
     }
 
     #[test]
