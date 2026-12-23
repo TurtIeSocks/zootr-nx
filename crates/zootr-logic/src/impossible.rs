@@ -23,8 +23,8 @@ use std::sync::LazyLock;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 
+use crate::check_names::holds_names;
 use crate::rules::data::{Lines, Origin};
-use crate::rules::rooms::tree::AREAS;
 #[cfg(any(test, feature = "fixture"))]
 use crate::settings::{Beans, Frogs, Setting};
 
@@ -96,7 +96,7 @@ fn load(tree: &[(&str, &str)]) -> Result<Lists> {
         gaps: vec![],
     };
     let mut seen: BTreeMap<u64, Origin> = BTreeMap::new();
-    let files = (tree.iter()).filter(|(p, _)| p.starts_with(AREAS) && p.ends_with("/checks.toml"));
+    let files = tree.iter().filter(|(p, _)| holds_names(p));
     for (path, text) in files {
         let table: Table = toml::from_str(text).with_context(|| path.to_string())?;
         let lines = Lines::new(path, text);

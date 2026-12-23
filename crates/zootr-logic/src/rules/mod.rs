@@ -124,8 +124,7 @@ impl Book {
     /// yours, line by line, `#` kept: where it is and how its rule was read.
     pub fn comment(hash: u64) -> Vec<&'static str> {
         let wanted = format!("hash = {hash}");
-        let yours = (data::BUILT_IN.iter())
-            .filter(|(p, _)| p.starts_with(rooms::tree::AREAS) && p.ends_with("/checks.toml"));
+        let yours = (data::BUILT_IN.iter()).filter(|(p, _)| crate::check_names::holds_names(p));
         for (_, text) in yours {
             let lines: Vec<&str> = text.lines().collect();
             let Some(at) = lines.iter().position(|l| l.trim() == wanted) else {
