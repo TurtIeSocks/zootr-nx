@@ -9,6 +9,7 @@
 //! loan names its run unfilled while a save goes in, so a folder cut off
 //! part-way is set aside and filled again, never copied back.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
@@ -65,6 +66,7 @@ impl Runs {
         }
         self.snapshot(config, id, Why::Launch)?;
         if target.takes_save() {
+            self.loans(config, target)?;
             let save = self.save_dir(&run);
             kept::heal(&save)?;
             std::fs::create_dir_all(&save).with_context(|| format!("making {}", save.display()))?;
@@ -160,17 +162,16 @@ impl Runs {
     /// there names it, filled, else its own.
     pub fn save_now(&self, config: &Config, id: &str) -> Result<PathBuf> {
         let run = self.get(id)?;
-        let lent = config.named(&run.target).ok().and_then(|target| {
-            let folder = swapped(target)?;
-            let loans = Loans::read(&self.dir).ok()?;
+        let target = config.named(&run.target).ok();
+        if let Some((target, folder)) = target.and_then(|t| Some((t, swapped(t)?))) {
+            let loans = Loans::read(&self.dir)?;
             let sharing = (config.targets.iter()).filter(|t| t.save_dir == target.save_dir);
             let mut held = sharing.filter_map(|t| loans.get(&t.name));
-            held.any(|l| {
-                l.run == run.id && l.filled && l.folder.as_deref().is_none_or(|f| f == folder)
-            })
-            .then(|| folder.to_owned())
-        });
-        Ok(lent.unwrap_or_else(|| self.save_dir(run)))
+            if held.any(|l| l.run == run.id && l.holds(folder)) {
+                return Ok(folder.to_owned());
+            }
+        }
+        Ok(self.save_dir(run))
     }
 
     /// The target whose running game holds run `run`'s save: one whose
@@ -277,19 +278,22 @@ impl Runs {
 
     /// The loans, `target` holding its folder's one loan, merged from the
     /// targets sharing it ([`Loans::take_over`]). Refused when a newer
-    /// build wrote its loan. A loan of another folder than `target`'s now
-    /// goes back to its run from that folder ([`Runs::stranded`]), and the
-    /// folder `target` has now, when no other loan names it, is lent to no
-    /// run.
+    /// build wrote its loan or the run it names. A loan of another folder
+    /// than `target`'s now goes back to its run from that folder
+    /// ([`Runs::stranded`]), and the folder `target` has now, when no other
+    /// loan names it, is lent to no run. A target that no longer swaps
+    /// gives its folder back the same way, and holds no loan.
     fn loans(&mut self, config: &Config, target: &Target) -> Result<Loans> {
         let mut loans = Loans::read(&self.dir)?;
-        if loans.foreign(&target.name) {
+        let newer = |loan: &Loan| self.newer(&loan.run);
+        if loans.foreign(&target.name) || loans.get(&target.name).is_some_and(newer) {
             bail!(
                 "a newer build lent {}'s save folder: launch it from that build",
                 target.name
             );
         }
         let Some(folder) = swapped(target) else {
+            self.stranded(&target.name, &mut loans)?;
             return Ok(loans);
         };
         let stale = (loans.get(&target.name))
@@ -347,8 +351,11 @@ impl Runs {
             true => self.save_dir(&run),
             false => self.folder(&run)?.join(SAVE),
         };
-        if own && saves(folder).is_none_or(|saves| Some(saves) == self::saves(&to)) {
-            return Ok(to);
+        if own {
+            let held = saves(folder)?;
+            if held.is_none() || held == saves(&to)? {
+                return Ok(to);
+            }
         }
         kept::heal(&to)?;
         self.snapshot_of(&run, &to, Why::Return)?;
@@ -395,7 +402,7 @@ fn own_save(id: &str) -> PathBuf {
 
 /// The folder a swap target plays from. None for a target that takes a
 /// save path, or has no folder.
-fn swapped(target: &Target) -> Option<&Path> {
+pub(super) fn swapped(target: &Target) -> Option<&Path> {
     (!target.takes_save())
         .then_some(target.save_dir.as_deref())
         .flatten()
@@ -444,15 +451,24 @@ fn put_back(
     }
 }
 
-/// Whether `folder` holds a save: a slot or a `.sav` file.
-fn holds_save(folder: &Path) -> bool {
-    let Ok(dir) = std::fs::read_dir(folder) else {
-        return false;
+/// The slots and `.sav` files in save folder `folder`. None when it isn't
+/// there, and an error when it is but won't read: what it holds may be the
+/// only copy.
+fn save_entries(folder: &Path) -> Result<Option<Vec<PathBuf>>> {
+    let reading = || format!("reading {}", folder.display());
+    let dir = match std::fs::read_dir(folder) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        dir => dir.with_context(reading)?,
     };
-    dir.flatten().any(|e| {
-        let is_dir = e.file_type().is_ok_and(|t| t.is_dir());
-        kept::is_save(&e.file_name().to_string_lossy(), is_dir)
-    })
+    let mut found = Vec::new();
+    for entry in dir {
+        let entry = entry.with_context(reading)?;
+        let is_dir = entry.file_type().with_context(reading)?.is_dir();
+        if kept::is_save(&entry.file_name().to_string_lossy(), is_dir) {
+            found.push(entry.path());
+        }
+    }
+    Ok(Some(found))
 }
 
 /// What save folder `folder` holds, as a copy back copies it: its `.sav`
@@ -460,26 +476,24 @@ fn holds_save(folder: &Path) -> bool {
 /// as none. None when it isn't there. A copy back compares these rather
 /// than times, which a clock stepped back or a coarse file system can
 /// make lie.
-fn saves(folder: &Path) -> Option<std::collections::BTreeMap<PathBuf, Option<Vec<u8>>>> {
-    let mut found = std::collections::BTreeMap::new();
-    let mut left: Vec<PathBuf> = (std::fs::read_dir(folder).ok()?.flatten())
-        .filter(|e| {
-            let is_dir = e.file_type().is_ok_and(|t| t.is_dir());
-            kept::is_save(&e.file_name().to_string_lossy(), is_dir)
-        })
-        .map(|e| e.path())
-        .collect();
+fn saves(folder: &Path) -> Result<Option<BTreeMap<PathBuf, Option<Vec<u8>>>>> {
+    let Some(mut left) = save_entries(folder)? else {
+        return Ok(None);
+    };
+    let mut found = BTreeMap::new();
     while let Some(path) = left.pop() {
         let at = path.strip_prefix(folder).unwrap_or(&path).to_owned();
-        match std::fs::read_dir(&path) {
-            Ok(dir) => {
-                left.extend(dir.flatten().map(|e| e.path()));
-                found.insert(at, None);
+        let reading = || format!("reading {}", path.display());
+        if path.is_dir() {
+            for entry in std::fs::read_dir(&path).with_context(reading)? {
+                left.push(entry.with_context(reading)?.path());
             }
-            Err(_) => drop(found.insert(at, std::fs::read(&path).ok())),
+            found.insert(at, None);
+        } else {
+            found.insert(at, Some(std::fs::read(&path).with_context(reading)?));
         }
     }
-    Some(found)
+    Ok(Some(found))
 }
 
 #[cfg(test)]
@@ -895,5 +909,32 @@ pub(super) mod tests {
         assert!(err.to_string().contains("FakeTarget"), "{err}");
         runs.delete(&config, &a, &mut history, idle).unwrap();
         assert!(runs.get(&a).is_err());
+    }
+
+    #[test]
+    fn damaged_loans_hide_no_runs_newest_save() {
+        let dir = scratch::dir("zootr-swap-loans-damaged");
+        let (config, mut runs, _) = setup(&dir);
+        let a = new(&mut runs, &config, "FakeTarget");
+        lend(&mut runs, &config, &a).unwrap();
+        std::fs::write(runs.dir.join("loans.json"), "damaged").unwrap();
+        assert!(runs.save_now(&config, &a).is_err());
+    }
+
+    /// A folder that won't read isn't an empty one: what it holds would be
+    /// written over.
+    #[test]
+    fn a_folder_that_wont_read_is_an_error_not_an_empty_one() {
+        let dir = scratch::dir("zootr-swap-wont-read");
+        let (config, mut runs, folder) = setup(&dir);
+        let a = new(&mut runs, &config, "FakeTarget");
+        lend(&mut runs, &config, &a).unwrap();
+        // A file where the folder was: listing it fails, though it's there.
+        std::fs::remove_dir_all(&folder).unwrap();
+        std::fs::write(&folder, "").unwrap();
+        assert!(runs.set_aside(&config.targets[0], &folder).is_err());
+        let mut loans = Loans::read(&runs.dir).unwrap();
+        let back = runs.give_back("FakeTarget", &folder, &mut loans, true);
+        assert!(back.is_err());
     }
 }

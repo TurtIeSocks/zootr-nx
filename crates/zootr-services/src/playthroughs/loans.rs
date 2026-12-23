@@ -42,6 +42,12 @@ impl Loan {
             other: BTreeMap::new(),
         }
     }
+
+    /// Whether this loan has a run's save in `folder`, its target's now. A
+    /// target whose folder changed since holds that save in the old one.
+    pub fn holds(&self, folder: &Path) -> bool {
+        self.filled && self.folder.as_deref().is_none_or(|f| f == folder)
+    }
 }
 
 /// Every loan by its target's name.

@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 
 use super::loans::Loans;
+use super::swap::swapped;
 use super::{Playthrough, Runs};
 use crate::config::{Config, Target};
 use crate::history::{Entry, History};
@@ -164,9 +165,11 @@ impl Runs {
     fn loaned<'c>(&self, config: &'c Config) -> Result<Vec<(&'c Target, &Playthrough)>> {
         let loans = Loans::read(&self.dir)?;
         Ok((loans.all())
-            .filter(|(_, loan)| loan.filled)
-            .filter_map(|(name, loan)| Some((config.named(name).ok()?, self.get(&loan.run).ok()?)))
-            .filter(|(target, _)| !target.takes_save())
+            .filter_map(|(name, loan)| {
+                let target = config.named(name).ok()?;
+                loan.holds(swapped(target)?).then_some(())?;
+                Some((target, self.get(&loan.run).ok()?))
+            })
             .collect())
     }
 }
@@ -344,5 +347,11 @@ mod tests {
             runs.lent_at(&config, &dir).unwrap().is_none(),
             "another folder"
         );
+        // Its target plays from another folder now, which holds no run's.
+        let mut moved = config.clone();
+        moved.targets[0].save_dir = Some(dir.join("moved"));
+        let at = runs.lent_at(&moved, &dir.join("moved")).unwrap();
+        assert!(at.is_none());
+        assert!(runs.lent_running(&moved, |_| true).unwrap().is_empty());
     }
 }
