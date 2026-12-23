@@ -135,9 +135,14 @@ pub struct SeedArgs {
     #[arg(long, value_name = "FILE")]
     pub audio_set: Option<PathBuf>,
     /// Put the world in a season: `winter` lays snow on the ground and the
-    /// trees, and it falls outdoors. `random` draws one from the seed.
+    /// trees, and it falls outdoors. `autumn` turns the leaves and the grass
+    /// orange and brown. `random` draws one from the seed.
     #[arg(long, value_name = "SEASON", default_value = "vanilla")]
     pub season: season::Pick,
+    /// Winter's snow as a storm, with a gray sky and thick fog. It hides the
+    /// far view and a sky color. Needs `--season winter`.
+    #[arg(long)]
+    pub snowstorm: bool,
     #[command(flatten)]
     pub new_game: Asked,
 }
@@ -210,13 +215,18 @@ impl SeedArgs {
         }
     }
 
+    /// The season, a storm with it.
+    pub fn season(&self) -> Result<season::Pick> {
+        self.season.stormy(self.snowstorm)
+    }
+
     /// The extras for the seed numbered `seed`, painted and scored as the
     /// colors and music ask.
     pub fn styled(&self, seed: u64) -> Result<Extras> {
         let drafts = Drafts {
             colors: self.draft()?,
             audio: self.audio_draft()?,
-            season: self.season,
+            season: self.season()?,
         };
         self.extras().styled(drafts, seed)
     }

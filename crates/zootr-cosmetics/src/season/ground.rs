@@ -5,18 +5,20 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{par_map, terrain};
 use ounce_romfs::ModBuilder;
 
-use super::Mods;
+use super::{Look, Mods};
 use crate::known::{actor, field, map};
 
 /// The ground texture that is snow.
 pub(super) const SNOW: u8 = 73;
+/// The one that is fallen leaves.
+pub(super) const LITTER: u8 = 75;
 /// The ones that are grass, leaves or soil. The rest stay: a road's dirt
 /// (10), cliffs (3), mossy rock (30), stone and sand.
 const SOFT: [u8; 20] = [
     0, 1, 2, 6, 7, 11, 12, 20, 24, 26, 27, 28, 47, 48, 55, 67, 72, 75, 80, 84,
 ];
 
-/// The terrains it snows on. Death Mountain, the desert, the dungeons and
+/// The terrains a season changes. Death Mountain, the desert, the dungeons and
 /// those already in ice aren't among them.
 pub(super) fn places() -> Vec<String> {
     let mut places = [
@@ -40,12 +42,12 @@ pub(super) fn places() -> Vec<String> {
     places
 }
 
-/// The ground texture in winter where `layer` lies.
-pub(super) fn snowed(layer: u8) -> u8 {
-    if SOFT.contains(&layer) { SNOW } else { layer }
+/// The ground texture where `layer` lies, with `over` laid on what's soft.
+pub(super) fn laid(layer: u8, over: u8) -> u8 {
+    if SOFT.contains(&layer) { over } else { layer }
 }
 
-pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods) -> Result<()> {
+pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods, look: &Look) -> Result<()> {
     let romfs = builder.romfs();
     let mut tiles = Vec::new();
     for place in places() {
@@ -56,7 +58,7 @@ pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods) -> Result<()> {
         files.retain(|f| !mods.have(f, &folder));
         tiles.append(&mut files);
     }
-    let read = |tile: &String| terrain::relayer(&builder.read(tile)?, snowed);
+    let read = |tile: &String| terrain::relayer(&builder.read(tile)?, |l| laid(l, look.ground));
     let done = par_map(&tiles, |tile| read(tile).with_context(|| tile.clone()));
     for (tile, data) in tiles.iter().zip(done) {
         if let Some(data) = data? {

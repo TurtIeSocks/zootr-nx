@@ -1042,4 +1042,6 @@ pub const LEAF_WITHER_COLOR: &Name = &n!(0x13bee92b49486d85);
 pub const LOST_WOOD_01: &Name = &n!(0x499333dfbb219cc4);
 pub const SACRED_FOREST_01: &Name = &n!(0x2dadc3bb252862c2);
 pub const TEX_LIST: &Name = &n!(0x6dc242bbdc88eb2a);
+pub const WEATHER_DATA: &Name = &n!(0x1259fb004c354cdb);
 pub const WEATHER_EFFECT: &Name = &n!(0x3c5c9b5f95730b16);
+pub const WEATHER_FILE_NAME: &Name = &n!(0x4aa918766d9425ae);

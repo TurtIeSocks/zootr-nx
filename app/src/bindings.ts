@@ -3217,7 +3217,9 @@ export type Scope =
 
 /**  The season as the player asks for it. */
 export type SeasonPick = "vanilla" | "winter" | 
-/**  Drawn when the seed is built. */
+/**  Winter with the switch beside it on, so nobody types it as a season. */
+"snowstorm" | "autumn" | 
+/**  Drawn when the seed is built. Never the storm. */
 "random";
 
 export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Souls" | "DoorKeys" | "Dungeons" | 
