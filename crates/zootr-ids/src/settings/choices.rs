@@ -142,8 +142,6 @@ impl KeyMode {
 picks! {
     /// Where the temples' boss keys are: as [`DungeonKeys`], or each copy at any
     /// check.
-    /// Ganon's Castle's follows [`DungeonKeys`] until it has a setting of its
-    /// own.
     BossKeys for Setting::BossKeys {
         /// Found in their chests, as in the game
         #[default]

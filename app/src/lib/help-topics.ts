@@ -176,13 +176,13 @@ export const GROUP_HELP: Record<string, Topic> = {
   "Logic & Access": {
     title: "Logic & Access",
     body: [
-      "How items are placed, where Link's story starts, what stands open from the start, where each dungeon's door leads and which items either Link can use.",
+      "How items are placed, where Link's story starts, what stands open from the start, where doors, warps and spawns lead and which items either Link can use.",
     ],
   },
   Inventory: {
     title: "Inventory",
     body: [
-      "What a new game starts with. Each item leaves the shuffle, and its spot holds a Blue Rupee instead.",
+      "What a new game starts with. Each item leaves the shuffle, and its spot holds the Starting Item Filler instead.",
       "Click an item to raise it, right-click or Backspace to lower it.",
     ],
   },

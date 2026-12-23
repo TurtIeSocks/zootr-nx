@@ -12,7 +12,7 @@ pub(super) fn economy_defs() -> Vec<SettingDef> {
             Setting::Shopsanity,
             place::ECONOMY,
             "Shopsanity",
-            "Shelf slots in the eight shops sell checks, each once, at a random price. Prices over 99 rupees need a bigger wallet in logic",
+            "Shelf slots in the eight shops sell checks, each once, at the price Shop Prices says. One over 200 rupees needs a bigger wallet in logic",
         ),
         requires(
             Setting::Shopsanity,
