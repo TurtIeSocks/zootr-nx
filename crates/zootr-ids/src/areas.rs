@@ -42,6 +42,7 @@ const AREAS: &[(&Name, &str)] = &[
 
 /// The name of the area `folder` holds.
 pub fn area(folder: &str) -> Result<&'static str> {
-    let named = AREAS.iter().find(|(f, _)| **f == *folder);
+    // By text: with no dump a name is a stand-in, which its hash isn't of.
+    let named = AREAS.iter().find(|(f, _)| f.get() == folder);
     (named.map(|(_, name)| *name)).with_context(|| format!("no English name for area {folder}"))
 }
