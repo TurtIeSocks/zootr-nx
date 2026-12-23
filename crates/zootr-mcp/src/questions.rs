@@ -27,12 +27,9 @@ pub enum Verdict {
 }
 
 impl fmt::Display for Verdict {
+    /// The word it serializes as.
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(match self {
-            Verdict::Yes => "yes",
-            Verdict::No => "no",
-            Verdict::CouldntTest => "couldn't test",
-        })
+        self.serialize(f)
     }
 }
 

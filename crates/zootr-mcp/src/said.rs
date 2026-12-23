@@ -34,12 +34,9 @@ pub enum Kind {
 }
 
 impl fmt::Display for Kind {
+    /// The word it serializes as.
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(match self {
-            Kind::Done => "done",
-            Kind::GaveUp => "gave up",
-            Kind::Refused => "refused",
-        })
+        self.serialize(f)
     }
 }
 
