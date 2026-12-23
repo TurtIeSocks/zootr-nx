@@ -3,9 +3,7 @@
 //! its leaf type with the leaves' color set gold. The game reads leaf
 //! types from the foliage pack, not an actor's own, so the copy's leaf
 //! type and the files named for it go there, and its geometry beside the
-//! host's. A shrub that grows from a branch type (a bush's leafy plant)
-//! names it instead: the branch's copy names the gold leaf type, which
-//! shares the branch's name.
+//! host's.
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
@@ -36,9 +34,9 @@ pub(super) fn write(
     let name = marked(host)?;
     let template = ActorPack::load(romfs, host)?;
     let (foliage_like, foliage_doc) = foliage(&template)?;
-    let leaf = type_of(&foliage_doc)?;
-    // The gold leaf type takes the copy's own name: two hosts' leaf types can
-    // mark to names a disk that ignores case reads as one.
+    let leaf = leaf_of(&foliage_doc)?;
+    // The gold leaf type takes the copy's own name: a leaf type's can mark to
+    // one a disk that ignores case reads as the game's own.
     write_leaf(romfs, builder, &leaf, &name)?;
 
     let foliage_at = renamed(&foliage_like, &name);
@@ -70,21 +68,14 @@ fn foliage(actor: &ActorPack) -> Result<(String, BymlDoc)> {
     Ok((path, doc))
 }
 
-/// The lists a FoliageParam names its one type in: a leaf type, or a
-/// branch type that grows leaves.
-const TYPES: [&Name; 2] = [field::SHOOT_LEAF_LIST, field::SHOOT_BRANCH_LIST];
-
-/// The one leaf or branch type a FoliageParam names.
-fn type_of(foliage: &BymlDoc) -> Result<String> {
-    let map = foliage.root.as_map()?;
-    let named = TYPES.iter().find_map(|list| match map.get(list.get()) {
-        Some(Byml::String(s)) => Some(s),
-        _ => None,
-    });
-    let named = named.context("a FoliageParam that names no single leaf or branch type")?;
-    leaf_name(named)
-        .map(str::to_owned)
-        .context("a leaf or branch type's name")
+/// The one leaf type a FoliageParam names.
+fn leaf_of(foliage: &BymlDoc) -> Result<String> {
+    match foliage.root.as_map()?.get(field::SHOOT_LEAF_LIST.get()) {
+        Some(Byml::String(s)) => leaf_name(s)
+            .map(str::to_owned)
+            .context("a leaf type's name"),
+        _ => anyhow::bail!("a FoliageParam that names no single leaf type"),
+    }
 }
 
 /// The leaf type a `Work/Foliage/ResShootLeaf/NAME.….gyml` reference names.
@@ -93,53 +84,21 @@ fn leaf_name(reference: &str) -> Option<&str> {
     file.split('.').next().filter(|n| !n.is_empty())
 }
 
-/// The geometry files type `name` has: a leaf type's, and a branch
-/// type's as well.
-fn geometry(romfs: &Romfs, name: &str) -> Vec<String> {
-    ["NodeTreeShootLeaf", "NodeTreeShootBranch"]
-        .map(|tree| format!("Foliage/{tree}/{name}.foliage.flnt.zs"))
-        .into_iter()
-        .filter(|path| romfs.read(path).is_ok())
-        .collect()
+/// Leaf type `leaf`'s geometry.
+fn geometry(leaf: &str) -> String {
+    format!("Foliage/NodeTreeShootLeaf/{leaf}.foliage.flnt.zs")
 }
 
-/// FoliageParam `foliage` naming type `to` where it named `from`.
+/// FoliageParam `foliage` naming leaf type `to` where it named `from`.
 fn pointed(foliage: &BymlMap, from: &str, to: &str) -> Result<BymlMap> {
+    let list = field::SHOOT_LEAF_LIST.get();
     let mut foliage = foliage.clone();
-    let list = (TYPES.iter().map(|l| l.get()))
-        .find(|l| matches!(foliage.get(*l), Some(Byml::String(_))))
-        .context("a FoliageParam that names no single leaf or branch type")?;
-    if let Some(Byml::String(s)) = foliage.get_mut(list) {
-        *s = s.replace(from, to).into();
-    }
+    let reference = match foliage.get(list) {
+        Some(Byml::String(s)) => s.replace(from, to),
+        _ => anyhow::bail!("a FoliageParam that names no single leaf type"),
+    };
+    foliage.insert(list.into(), Byml::String(reference.into()));
     Ok(foliage)
-}
-
-/// Branch type `branch` as the marked one `name`: its leaves the leaf type
-/// `to` where they were `from`, and its hash its own name's.
-fn branch(branch: &BymlMap, from: &str, to: &str, name: &str) -> Result<BymlMap> {
-    let mut branch = branch.clone();
-    let leaves = field::SHOOT_LEAF_LIST.get();
-    let Some(Byml::Array(list)) = branch.get_mut(leaves) else {
-        anyhow::bail!("a branch type with no leaf types");
-    };
-    for leaf in list.iter_mut() {
-        if let Byml::String(s) = leaf {
-            *s = s.replace(&format!("/{from}."), &format!("/{to}.")).into();
-        }
-    }
-    hashed(&mut branch, name);
-    Ok(branch)
-}
-
-/// Set `res`'s hash to its name's, `name`, keeping the hash's type.
-fn hashed(res: &mut BymlMap, name: &str) {
-    let hash = murmur3(name.as_bytes());
-    let hash = match res.get(field::HASH.get()) {
-        Some(Byml::I32(_)) => Byml::I32(hash as i32),
-        _ => Byml::U32(hash),
-    };
-    res.insert(field::HASH.get().into(), hash);
 }
 
 /// Writes `marked`, leaf type `leaf`'s gold copy: a copy of each file the
@@ -159,9 +118,6 @@ fn write_leaf(romfs: &Romfs, builder: &mut ModBuilder, leaf: &str, marked: &str)
         let copy = if path.starts_with("Foliage/ResShootLeaf/") {
             let host = BymlDoc::parse(file.data)?;
             doc(gold(host.root.as_map()?, marked)?, &host).to_binary()
-        } else if path.starts_with("Foliage/ResShootBranch/") {
-            let host = BymlDoc::parse(file.data)?;
-            doc(branch(host.root.as_map()?, leaf, marked, marked)?, &host).to_binary()
         } else if path.starts_with("Component/FoliageParam/") {
             let host = BymlDoc::parse(file.data)?;
             doc(pointed(host.root.as_map()?, leaf, marked)?, &host).to_binary()
@@ -175,11 +131,8 @@ fn write_leaf(romfs: &Romfs, builder: &mut ModBuilder, leaf: &str, marked: &str)
         writer.add_file(&at, copy);
     }
     builder.write(FOLIAGE, &writer.to_binary())?;
-    for like in geometry(romfs, leaf) {
-        let at = like.replacen(&format!("/{leaf}."), &format!("/{marked}."), 1);
-        builder.add(&at, &romfs.read(&like)?, &like)?;
-    }
-    Ok(())
+    let like = geometry(leaf);
+    builder.add(&geometry(marked), &romfs.read(&like)?, &like)
 }
 
 /// Leaf type `leaf` as the marked one `name`: its leaves colored gold, and
@@ -198,7 +151,12 @@ fn gold(leaf: &BymlMap, name: &str) -> Result<BymlMap> {
     modded.insert(field::COLOR.get().into(), Byml::Map(color));
     leaf.insert(key.into(), Byml::Map(modded));
     leaf.insert(field::LEAF_MOD_COLOR_ENABLE.get().into(), Byml::Bool(true));
-    hashed(&mut leaf, name);
+    let hash = murmur3(name.as_bytes());
+    let hash = match leaf.get(field::HASH.get()) {
+        Some(Byml::I32(_)) => Byml::I32(hash as i32),
+        _ => Byml::U32(hash),
+    };
+    leaf.insert(field::HASH.get().into(), hash);
     Ok(leaf)
 }
 
@@ -238,7 +196,7 @@ mod tests {
             return;
         };
         let template = ActorPack::load(&romfs, crate::marks::SHRUBS[0]).unwrap();
-        let leaf = type_of(&foliage(&template).unwrap().1).unwrap();
+        let leaf = leaf_of(&foliage(&template).unwrap().1).unwrap();
         let named = format!("Foliage/ResShootLeaf/{leaf}.");
         let pack = Sarc::new(romfs.read(FOLIAGE).unwrap()).unwrap();
         let data = (pack.files())

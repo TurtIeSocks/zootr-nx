@@ -158,6 +158,18 @@ static FERN: Model = Model {
     colored: false,
 };
 
+/// A bush's leafy plant: its two kinds of frond, one of them the fern's.
+static LEAFY_PLANT: Model = Model {
+    project: actor::LAND_KOKIRI_PLANT_G,
+    fmdb: actor::LAND_KOKIRI_FERN_OSMUND_A_01,
+    albedos: &[
+        texture::PLANT_KOKIRI_FERN_OSMUND_A_01_ALB,
+        texture::PLANT_KOKIRI_FERN_OSMUND_A_03_ALB,
+    ],
+    paint: Paint::Tint,
+    colored: false,
+};
+
 /// A tree: its leaves, and the billboard it's drawn as from afar. Every
 /// tree that drops shares the one model, and its trunk stays as it is.
 static TREE: Model = Model {
@@ -325,7 +337,7 @@ static FLYING_POT: Model = Model {
 /// Each breakable that's marked, and the model it shows. A respawning or
 /// Dream pot shows its plain pot's model, and the rocks and grass share
 /// one each.
-pub const MARKED: [(&Name, &Model); 50] = [
+pub const MARKED: [(&Name, &Model); 51] = [
     (actor::OBJ_POT_A_01, &POT_01),
     (actor::OBJ_POT_A_02, &POT_02),
     (actor::OBJ_POT_A_03, &POT_03),
@@ -352,6 +364,7 @@ pub const MARKED: [(&Name, &Model); 50] = [
     (actor::OBJ_PLANT_GRASS_A_03, &GRASS),
     (actor::ANIMAL_BUTTERFLY_TO_FAIRY, &BUTTERFLY),
     (actor::LAND_KOKIRI_ZENMAI_A_02, &FERN),
+    (actor::LAND_KOKIRI_PLANT_G_01, &LEAFY_PLANT),
     (actor::OBJ_TREE_A_01, &TREE),
     (actor::OBJ_TREE_A_02, &TREE),
     (actor::OBJ_TREE_TUTORIAL_A_01, &TREE),
@@ -379,11 +392,9 @@ pub const MARKED: [(&Name, &Model); 50] = [
 ];
 
 /// Each shrub that's marked: drawn by the foliage system, so marked by its
-/// leaves' color (`shrubs`). A bush's leafy plant is one.
-pub const SHRUBS: [&Name; 2] = [
-    actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03,
-    actor::LAND_KOKIRI_PLANT_G_01,
-];
+/// leaves' color (`shrubs`). A bush's leafy plant isn't one: its pack has
+/// the part, but it draws nothing and the plant shows a model.
+pub const SHRUBS: [&Name; 1] = [actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03];
 
 // A pot's albedo runs up the pot from its foot (v 0) to its lip (v 0.45),
 // then down its inside (`probe uvs`), the same rows on every pot, which
@@ -844,13 +855,17 @@ mod tests {
 
     #[test]
     fn every_breakable_the_shuffle_deals_has_a_marked_copy() {
-        use crate::pickups::{BUTTERFLIES, CRATES, FLYING_POTS, GRASS, HIVES, POTS, ROCKS};
+        use crate::pickups::{
+            BUSHES, BUTTERFLIES, CRATES, FLYING_POTS, GRASS, HIVES, POTS, ROCKS, TREES,
+        };
         let kinds = [
             &POTS,
             &FLYING_POTS,
             &CRATES,
             &ROCKS,
             &GRASS,
+            &BUSHES,
+            &TREES,
             &HIVES,
             &BUTTERFLIES,
         ];

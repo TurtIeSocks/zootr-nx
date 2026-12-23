@@ -20,6 +20,7 @@ pub const OBJ_HIDING_HOLE_BEEHIVE_A_ALB: &Name = &n!(0x668803578cc63b91);
 pub const OBJ_LAKE_HRL_SIGN_BOARD_A_01_ALB: &Name = &n!(0x857dc5cc49024ee2);
 pub const OBJ_PLANT_A_BILL_BOARD_ALB: &Name = &n!(0x0f2d3b473246f78a);
 pub const OBJ_TREE_A_BILLBOARD_01_ALB: &Name = &n!(0x4694f95d117c3815);
+pub const PLANT_KOKIRI_FERN_OSMUND_A_01_ALB: &Name = &n!(0x50d9cb03fe640cfa);
 pub const PLANT_KOKIRI_FERN_OSMUND_A_03_ALB: &Name = &n!(0xcf39a26cff57e087);
 pub const PLANT_LIFT_GRASS_A_02_ALB: &Name = &n!(0xc71f9302892015d9);
 pub const ROCK_DEATH_MT_CRATER_SIGNBOARD_A_ALB: &Name = &n!(0x4c26dc8d9315a4d5);

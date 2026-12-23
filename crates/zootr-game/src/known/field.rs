@@ -789,7 +789,6 @@ pub const SHIELD_PARAM: &Name = &n!(0x39268513e2524c21);
 pub const SHOCK_WAVE_GROUND: &Name = &n!(0x03f32e437e5c8f9e);
 pub const SHOOTABLE_ACTOR_SETTINGS: &Name = &n!(0x21001e124b70c754);
 pub const SHOOTER_REF: &Name = &n!(0xda3a2d2c692a4de8);
-pub const SHOOT_BRANCH_LIST: &Name = &n!(0x29df2fb48db86308);
 pub const SHOOT_LEAF_LIST: &Name = &n!(0x857f219039763ce8);
 pub const SHOP_ITEM_INDEX: &Name = &n!(0x7a7ed4f1f24e5a36);
 pub const SHOP_PARAM: &Name = &n!(0x553c129abc7ef466);
