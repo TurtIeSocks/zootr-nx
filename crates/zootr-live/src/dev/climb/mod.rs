@@ -262,7 +262,7 @@ pub fn climb<M: Memory, I: Input>(
         return climbed(walked(&went), None, heights);
     }
     drive.budget = ride_for;
-    let ride = drive.ride(to)?;
+    let ride = drive.ride(to, c.front(foot.at, top.at))?;
     let heights = Heights::of(&ride, foot.at[1], top.at[1]);
     climbed(ended(&ride, way, &heights), Some(ride), heights)
 }
@@ -327,6 +327,7 @@ mod tests {
             top: [x, 4.0, 0.0],
             out: [0.0, 1.0],
             half: 0.1,
+            wide: 0.6,
         }
     }
 

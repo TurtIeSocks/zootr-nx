@@ -10,7 +10,7 @@ use ounce_formats::{Footing, NavMesh, closest};
 use serde::Serialize;
 
 use super::Level;
-use super::climb::Climb;
+use super::climb::{Climb, Front};
 use super::crawl::Crawl;
 use super::floors::Grid;
 use super::kinds;
@@ -214,6 +214,8 @@ pub struct Graph<'a> {
     pub holes: &'a [Water],
     /// The level's fake walls ([`super::lens::Fakes`]).
     pub fakes: &'a [Water],
+    /// The level's ladders and climb walls.
+    pub climbs: &'a [Climb],
     pub centers: Vec<[f32; 3]>,
     pub arcs: Vec<Vec<Arc>>,
     /// The waters a route swims, and the shore points it swims between.
@@ -289,6 +291,7 @@ impl<'a> Graph<'a> {
             unread: &[],
             holes: &[],
             fakes: &[],
+            climbs: &[],
             arcs: vec![vec![]; centers.len()],
             waters: vec![],
             shores: vec![],
@@ -318,7 +321,8 @@ impl<'a> Graph<'a> {
     /// The graph with a link both ways up each of `climbs` whose foot and
     /// top [`Graph::climb_ends`] finds. With collision floor from face
     /// `floors` on, a foot on it also has the navmesh's floor beside it.
-    pub fn with_climbs(mut self, climbs: &[Climb], floors: Option<usize>) -> Self {
+    pub fn with_climbs(mut self, climbs: &'a [Climb], floors: Option<usize>) -> Self {
+        self.climbs = climbs;
         for c in climbs {
             let Ok((foot, top)) = self.climb_ends(c) else {
                 continue;
@@ -345,6 +349,16 @@ impl<'a> Graph<'a> {
             }
         }
         self
+    }
+
+    /// The way onto the climb a waypoint is reached `via`, from the floor
+    /// `low` at its foot to the one `high` at its top ([`Climb::front`]).
+    pub fn front(&self, via: Via, low: [f32; 3], high: [f32; 3]) -> Option<Front> {
+        let Via::Climb(Some(hash)) = via else {
+            return None;
+        };
+        let climb = self.climbs.iter().find(|c| c.hash == Some(hash))?;
+        climb.front(low, high)
     }
 
     /// The floor at the foot of `c` and at its top, or why there's no
@@ -428,6 +442,7 @@ impl<'a> Graph<'a> {
             unread: &level.walls.unread,
             holes: &level.holes,
             fakes: &level.fake_walls,
+            climbs: &level.climbs,
             centers: work.centers.clone(),
             arcs: work.arcs.clone(),
             waters: work.waters.clone(),
@@ -776,6 +791,7 @@ mod tests {
             top: [1.0, 4.0, 0.4],
             out: [0.0, 1.0],
             half: 0.1,
+            wide: 0.6,
         }
     }
 
@@ -785,7 +801,8 @@ mod tests {
             quad(0.0, -3.0, 2.0, 0.2, 0.0),
             quad(0.0, 0.6, 2.0, 4.0, 4.0),
         ]);
-        let g = Graph::build(&m, &[], step_up()).with_climbs(&[ladder()], None);
+        let climbs = [ladder()];
+        let g = Graph::build(&m, &[], step_up()).with_climbs(&climbs, None);
         assert_eq!(links(&g, 0), [(1, Via::Climb(Some(9)))]);
         // Down, the 4 m ledge is also within the drop limit.
         let down = links(&g, 1);
@@ -825,7 +842,8 @@ mod tests {
         ]);
         let g = Graph::build(&m, &[], step_up());
         assert_eq!(g.climb_ends(&ladder()), Err(NoClimb::Top));
-        assert!(links(&g.with_climbs(&[ladder()], None), 0).is_empty());
+        let climbs = [ladder()];
+        assert!(links(&g.with_climbs(&climbs, None), 0).is_empty());
     }
 
     #[test]

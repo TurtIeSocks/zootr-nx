@@ -6,13 +6,25 @@ use std::time::Instant;
 use anyhow::Result;
 use serde::Serialize;
 
-use super::{CLIMBED, Drive, OFF_CLIMB, SPEED, Sense, TAP_MS, Via, lean_via, millis, stuck};
-use crate::nav::shove::voided;
+use super::{CLIMBED, Drive, OFF_CLIMB, SPEED, STILL, Sense, TAP_MS, Via, lean_via, millis, stuck};
+use crate::nav::shove::{LEVEL, voided};
 use crate::nav::went::Reason;
 use crate::play::Input;
+use zootr_derive::nav::climb::Front;
 
 /// How many legs in a row that move him nowhere end a ride.
 const STALLS: usize = 2;
+/// How far aside a push may take Link for each metre ahead: the stick has
+/// eight directions, so it goes up to 22.5 degrees off, and that's its
+/// tangent. The Kokiri Forest ladder is 0.57 m wide each way: pushed at
+/// from 0.35 m aside and 1.1 m back, he ran past it (Mac, 2026-12-23).
+const DRIFT: f32 = 0.414;
+/// How near the middle of a climb's front he is brought, in m, however
+/// narrow it is.
+const MIDDLE: f32 = 0.2;
+/// A leg that takes Link up this much has him on the climb, in m: no floor
+/// round that ladder's foot rose as much under one.
+const RISEN: f32 = 1.0;
 
 /// A ride: the heights Link stood at, and why it stopped short, if it did.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -33,11 +45,12 @@ pub struct Ride {
 }
 
 impl<S: Sense, I: Input> Drive<'_, S, I> {
-    /// Ride the climb whose other end is `to`, from where Link stands, until
+    /// Ride the climb whose other end is `to`, from where Link stands, onto
+    /// it by its `front` on the way up when that is known, until
     /// he is within reach of that end's height, a leg down misses its hold,
     /// two legs in a row have moved him nowhere, or the budget is out. It
     /// takes the legs a route's climb takes.
-    pub fn ride(&mut self, to: [f32; 3]) -> Result<Ride> {
+    pub fn ride(&mut self, to: [f32; 3], front: Option<Front>) -> Result<Ride> {
         let begun = Instant::now();
         let map = self.sense.state()?.map;
         let first = self.sense.link()?[1];
@@ -74,7 +87,8 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
                 break;
             }
             let via = Via::Climb(None);
-            let Leg::Pushed { secs, now } = self.climb_leg(here, to, via, &mut hold, None)? else {
+            let leg = self.climb_leg(here, to, (via, front), &mut hold, None)?;
+            let Leg::Pushed { secs, now, .. } = leg else {
                 continue;
             };
             ride.legs += 1;
@@ -104,8 +118,25 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         Ok(())
     }
 
+    /// In front of a climb, near enough its middle that a push meets it,
+    /// unless Link is, or stands on something under it, like a block pushed
+    /// there. Where he stands after.
+    fn line_up(&mut self, front: Front) -> Result<[f32; 3]> {
+        let here = self.sense.link()?;
+        if front.meets(here, DRIFT) || here[1] - front.at[1] > LEVEL {
+            return Ok(here);
+        }
+        self.close_in(front.at, front.spare(DRIFT).max(MIDDLE))?;
+        self.sense.link()
+    }
+
     /// One leg from `here` toward `target`, reached `via`: on a climb down
-    /// from above, first take hold, then push the stick down, else steer at
+    /// from above, first take hold, then push the stick down. Up one whose
+    /// `front` is known, line up with it and push straight into it: once,
+    /// since a short grab would be walked off again, unless the push ran
+    /// past it. Once a leg rose, hold
+    /// the stick up: aimed at the top, a push can round to a
+    /// diagonal, and Link hung 1.9 m up (Mac, 2026-12-23). Else steer at
     /// it, with `dash` held along with the stick. A leg down that sank under
     /// [`OFF_CLIMB`] marks the `hold` missed. A route's legs and a ride's
     /// both take it, so a tuning of one is the other's.
@@ -113,7 +144,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         &mut self,
         here: [f32; 3],
         target: [f32; 3],
-        via: Via,
+        (via, front): (Via, Option<Front>),
         hold: &mut Hold,
         dash: Option<&str>,
     ) -> Result<Leg> {
@@ -125,17 +156,34 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         }
         let secs = lean_via(here, target, via);
         let down = hold.taken && below && !hold.missed;
+        let front = front.filter(|_| target[1] - here[1] > CLIMBED && !self.wet);
+        let mut onto = None;
         if down {
             // On the climb, down climbs down: steered at the foot, Link
             // hung on the Well ladder until the budget ran out (Mac,
             // 2026-11-18).
             self.push("LDown", millis(secs))?;
+        } else if hold.rising {
+            self.push("up", millis(secs))?;
         } else {
-            self.steer_with(target, millis(secs), dash)?;
+            onto = front;
+            let aim = match front {
+                None => target,
+                Some(front) if hold.lined => front.ahead(here),
+                Some(front) => {
+                    hold.lined = true;
+                    front.ahead(self.line_up(front)?)
+                }
+            };
+            self.steer_with(aim, millis(secs), dash)?;
         }
         let now = self.sense.link()?;
+        let least = if hold.rising { STILL } else { RISEN };
+        hold.rising = via.is_climb() && now[1] - here[1] > least;
         hold.missed |= down && unheld(here, now);
-        Ok(Leg::Pushed { secs, now })
+        let past = !hold.rising && onto.is_some_and(|f| !f.meets(now, 0.0));
+        hold.lined &= !past;
+        Ok(Leg::Pushed { secs, now, past })
     }
 }
 
@@ -155,6 +203,10 @@ pub(super) struct Hold {
     pub at: usize,
     pub taken: bool,
     pub missed: bool,
+    /// He has lined up with its front.
+    pub lined: bool,
+    /// The last leg took him up it: he's on it.
+    pub rising: bool,
 }
 
 impl Hold {
@@ -163,6 +215,8 @@ impl Hold {
             at,
             taken: false,
             missed: false,
+            lined: false,
+            rising: false,
         }
     }
 
@@ -185,14 +239,19 @@ impl Hold {
 pub(super) enum Leg {
     /// Link took hold at the top of a climb down: no push yet.
     Held,
-    /// A push of `secs` s, which left him at `now`.
-    Pushed { secs: f32, now: [f32; 3] },
+    /// A push of `secs` s, which left him at `now`, `past` the climb it was
+    /// to take him onto.
+    Pushed {
+        secs: f32,
+        now: [f32; 3],
+        past: bool,
+    },
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nav::sim;
+    use crate::nav::sim::{self, Hands};
     use zootr_derive::nav::climb::Climb;
     use zootr_derive::nav::fixture::{mesh, quad};
     use zootr_derive::nav::graph::{Graph, step_up};
@@ -211,7 +270,7 @@ mod tests {
     fn a_ride_up_steers_at_the_top_until_he_is_there() {
         let (eyes, mut hands) = foot();
         eyes.0.borrow_mut().after_push = Some(Box::new(|w| w.at[1] += 3.0));
-        let ride = sim::drive(&eyes, &mut hands).ride(TOP).unwrap();
+        let ride = sim::drive(&eyes, &mut hands).ride(TOP, None).unwrap();
         assert_eq!((ride.start, ride.end, ride.legs), (100.0, 106.0, 2));
         assert_eq!((ride.stopped, ride.timed_out), (None, false));
         assert!(
@@ -221,13 +280,149 @@ mod tests {
         );
     }
 
+    /// A ride up a ladder that stands free, 0.57 m wide each way, from
+    /// 0.75 m aside of it. Past it a map loads, which ends the ride.
+    fn ridden_from_aside(front: Option<Front>) -> Ride {
+        let (eyes, mut hands) = sim::start([0.75, 100.0, -1.0], 0.0);
+        eyes.0.borrow_mut().walls = vec![[-0.57, 0.0, 0.57, 0.2]];
+        eyes.0.borrow_mut().after_push = Some(Box::new(|w| {
+            if w.at[2] > 0.2 {
+                w.map = "Behind".into();
+            } else if w.at[0].abs() < 0.57 && w.at[2] > -0.2 {
+                w.at = [0.0, w.at[1] + 2.0, -0.1];
+            }
+        }));
+        let top = [0.0, 106.0, 1.6];
+        sim::drive(&eyes, &mut hands).ride(top, front).unwrap()
+    }
+
+    #[test]
+    fn a_ride_up_from_aside_lines_up_with_the_climb_first() {
+        let front = Front {
+            at: [0.0, 100.0, -0.7],
+            into: [0.0, 1.0],
+            wide: 0.57,
+        };
+        let ride = ridden_from_aside(Some(front));
+        assert_eq!((ride.end, ride.legs), (106.0, 3), "{ride:?}");
+        // Pushed at its top from there, he runs past it.
+        let past = ridden_from_aside(None);
+        assert_eq!((past.end, past.stopped), (100.0, Some(Reason::LeftMap)));
+    }
+
+    /// The Kokiri Forest ladder, 0.57 m wide each way and free on both
+    /// sides, as Link came to it: 0.35 m aside and 1.1 m back, within its
+    /// width. The stick has eight directions, so a push goes up to 22.5
+    /// degrees off, and he ran past it, then back and forth past it until
+    /// the time was up (Mac, 2026-12-23).
+    #[test]
+    fn a_ladder_is_taken_whichever_way_link_faces_it() {
+        let front = Front {
+            at: [0.0, 100.0, -0.7],
+            into: [0.0, 1.0],
+            wide: 0.57,
+        };
+        for degrees in (-180..180).step_by(5) {
+            let yaw = (degrees as f32).to_radians();
+            let (eyes, mut hands) = sim::start([0.35, 100.0, -1.1], yaw);
+            eyes.0.borrow_mut().walls = vec![[-0.57, 0.0, 0.57, 0.2]];
+            eyes.0.borrow_mut().after_push = Some(Box::new(|w| {
+                if w.at[0].abs() < 0.57 && (-0.2..=0.2).contains(&w.at[2]) {
+                    w.at = [w.at[0], w.at[1] + 2.0, -0.1];
+                }
+            }));
+            let top = [0.0, 106.0, 1.6];
+            let ride = (sim::drive(&eyes, &mut hands).ride(top, Some(front))).unwrap();
+            assert_eq!(ride.end, 106.0, "facing {degrees}: {ride:?}");
+            assert!(ride.legs <= 5, "facing {degrees}: {ride:?}");
+        }
+    }
+
+    #[test]
+    fn a_push_past_a_climb_is_told_and_lined_up_again() {
+        let front = Front {
+            at: [0.0, 100.0, -0.7],
+            into: [0.0, 1.0],
+            wide: 0.57,
+        };
+        let (eyes, mut hands) = sim::start([0.0, 100.0, -0.7], 0.0);
+        // The first push slides off its side, whatever he did right.
+        eyes.0.borrow_mut().after_push = Some(Box::new(|w| {
+            w.at = match w.pushes.len() {
+                1 => [2.0, 100.0, 0.5],
+                _ => w.at,
+            };
+        }));
+        let mut hold = Hold::new(1);
+        let mut drive = sim::drive(&eyes, &mut hands);
+        let mut leg = |here| {
+            let via = (Via::Climb(None), Some(front));
+            let leg = drive.climb_leg(here, TOP, via, &mut hold, None).unwrap();
+            let Leg::Pushed { past, .. } = leg else {
+                panic!("no push")
+            };
+            (past, hold.lined)
+        };
+        assert_eq!(leg([0.0, 100.0, -0.7]), (true, false));
+        // With no way onto it known, there's nothing to tell it by.
+        let mut hold = Hold::new(1);
+        let via = (Via::Climb(None), None);
+        let leg = (sim::drive(&eyes, &mut Hands(eyes.0.clone())))
+            .climb_leg([0.0, 100.0, -0.7], TOP, via, &mut hold, None)
+            .unwrap();
+        assert!(matches!(leg, Leg::Pushed { past: false, .. }));
+    }
+
+    #[test]
+    fn a_short_grab_on_a_climb_is_not_walked_off_again() {
+        // Vines 3 m wide, their middle 2 m to his right: he takes hold where
+        // he stands, and the first push lifts him only 0.4 m.
+        let (eyes, mut hands) = foot();
+        eyes.0.borrow_mut().after_push = Some(Box::new(|w| {
+            let up = if w.pushes.len() == 1 { 0.4 } else { 2.0 };
+            w.at = [w.at[0], (w.at[1] + up).min(106.0), 0.0];
+        }));
+        for (wide, x) in [(3.0, 2.0), (0.6, 0.3)] {
+            eyes.0.borrow_mut().at = [0.0, 100.0, 0.0];
+            eyes.0.borrow_mut().pushes.clear();
+            let front = Front {
+                at: [x, 100.0, -0.7],
+                into: [0.0, 1.0],
+                wide,
+            };
+            let ride = (sim::drive(&eyes, &mut hands).ride(TOP, Some(front))).unwrap();
+            assert_eq!(ride.end, 106.0, "{ride:?}");
+            let world = eyes.0.borrow();
+            assert!(
+                world.pushes.iter().all(|(d, _)| d == "up"),
+                "{:?}",
+                world.pushes
+            );
+        }
+    }
+
+    #[test]
+    fn once_on_a_climb_the_stick_is_held_up_until_it_gains_nothing() {
+        let (eyes, mut hands) = foot();
+        // He hangs on it facing well off the way to its top.
+        eyes.0.borrow_mut().after_push = Some(Box::new(|w| {
+            w.at = [0.0, w.at[1] + [2.0, 2.0, 0.0, 2.0][w.pushes.len() - 1], 0.0];
+            w.yaw = 0.8;
+        }));
+        let ride = sim::drive(&eyes, &mut hands).ride(TOP, None).unwrap();
+        assert_eq!(ride.end, 106.0);
+        let world = eyes.0.borrow();
+        let pushed: Vec<_> = world.pushes.iter().map(|(d, _)| d.as_str()).collect();
+        assert_eq!(pushed, ["up", "up", "up", "up-right"]);
+    }
+
     #[test]
     fn a_ride_down_takes_hold_at_the_top_then_holds_the_stick_down() {
         let (eyes, mut hands) = foot();
         eyes.0.borrow_mut().at[1] = 106.0;
         eyes.0.borrow_mut().after_push = Some(Box::new(|w| w.at[1] -= 3.0));
         let ride = sim::drive(&eyes, &mut hands)
-            .ride([0.0, 100.0, 0.5])
+            .ride([0.0, 100.0, 0.5], None)
             .unwrap();
         assert_eq!((ride.start, ride.end, ride.lowest), (106.0, 100.0, 100.0));
         let world = eyes.0.borrow();
@@ -244,7 +439,7 @@ mod tests {
         let (eyes, mut hands) = foot();
         eyes.0.borrow_mut().at[1] = 106.0;
         let ride = sim::drive(&eyes, &mut hands)
-            .ride([0.0, 100.0, 0.5])
+            .ride([0.0, 100.0, 0.5], None)
             .unwrap();
         assert_eq!((ride.legs, ride.missed, ride.end), (1, true, 106.0));
         // Held at the top, one push down, and no steering toward the foot.
@@ -256,7 +451,7 @@ mod tests {
     #[test]
     fn a_wall_that_never_takes_hold_ends_the_ride_after_two_legs() {
         let (eyes, mut hands) = foot();
-        let ride = sim::drive(&eyes, &mut hands).ride(TOP).unwrap();
+        let ride = sim::drive(&eyes, &mut hands).ride(TOP, None).unwrap();
         assert_eq!((ride.legs, ride.end, ride.timed_out), (2, 100.0, false));
     }
 
@@ -265,7 +460,7 @@ mod tests {
         let (eyes, mut hands) = foot();
         let mut drive = sim::drive(&eyes, &mut hands);
         drive.budget = std::time::Duration::ZERO;
-        let ride = drive.ride(TOP).unwrap();
+        let ride = drive.ride(TOP, None).unwrap();
         assert_eq!((ride.legs, ride.timed_out), (0, true));
     }
 
@@ -273,7 +468,7 @@ mod tests {
     fn a_load_ends_the_ride() {
         let (eyes, mut hands) = foot();
         eyes.0.borrow_mut().after_push = Some(Box::new(|w| w.map = "Other".into()));
-        let ride = sim::drive(&eyes, &mut hands).ride(TOP).unwrap();
+        let ride = sim::drive(&eyes, &mut hands).ride(TOP, None).unwrap();
         assert_eq!(ride.stopped, Some(Reason::LeftMap));
     }
 
@@ -285,6 +480,9 @@ mod tests {
     ) -> (crate::nav::went::Went, sim::Eyes) {
         let (eyes, mut hands) = sim::start(from, 0.0);
         eyes.0.borrow_mut().after_push = Some(Box::new(on_push));
+        if from[1] < to[1] {
+            eyes.0.borrow_mut().walls = vec![[0.4, 0.3, 1.6, 0.5]];
+        }
         let floors = mesh(&[
             quad(0.0, -3.0, 2.0, 0.2, 100.0),
             quad(0.0, 0.6, 2.0, 4.0, 106.0),
@@ -296,17 +494,23 @@ mod tests {
             top: [1.0, 106.0, 0.4],
             out: [0.0, 1.0],
             half: 0.1,
+            wide: 0.6,
         };
-        let graph = Graph::build(&floors, &[], step_up()).with_climbs(&[ladder], None);
+        let climbs = [ladder];
+        let graph = Graph::build(&floors, &[], step_up()).with_climbs(&climbs, None);
         let went = sim::drive(&eyes, &mut hands).walk(&graph, to, 1.0).unwrap();
         (went, eyes)
     }
 
-    /// Link on the wall climbs 3 m with each push, as far as the ledge.
+    /// Link on the wall climbs 3 m with each push, as far as the ledge. The
+    /// wall stops him until he's up.
     fn climbs_up(w: &mut sim::World) {
         let near = (w.at[2] - 0.4).abs() < 0.6;
         if near && w.pushes.last().is_some_and(|(d, _)| d != "LDown") {
             w.at[1] = (w.at[1] + 3.0).min(106.0);
+        }
+        if w.at[1] == 106.0 {
+            w.walls.clear();
         }
     }
 

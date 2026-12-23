@@ -39,6 +39,8 @@ pub struct Climb {
     pub out: [f32; 2],
     /// Half its thickness, in m.
     pub half: f32,
+    /// Half its width, in m.
+    pub wide: f32,
 }
 
 /// How far, flat, from a climb's face a thing on it may stand, in m.
@@ -53,6 +55,83 @@ impl Climb {
         let on: [f32; 3] = std::array::from_fn(|i| self.foot[i] + t * (self.top[i] - self.foot[i]));
         let flat = flat(at, on);
         (self.foot[1]..=self.top[1]).contains(&at[1]) && flat <= ON + self.half
+    }
+}
+
+/// How far out from a climb's face Link gets on it from, in m.
+const BEFORE: f32 = 0.7;
+/// How far behind a climb's face Link may stand and still be on it, in m.
+const PAST: f32 = 0.4;
+/// How near the plane of a climb a floor may lie and still be on one side
+/// of it, in m.
+const SIDE: f32 = 0.1;
+
+/// The way onto a climb from the floor at its foot: from `at`, in front of
+/// its middle, or up to `wide` to the side of there, straight along `into`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Front {
+    pub at: [f32; 3],
+    /// Flat and of length 1.
+    pub into: [f32; 2],
+    /// Half its climb's width, in m.
+    pub wide: f32,
+}
+
+impl Front {
+    /// How far to the side of its middle `at` is, flat, in m.
+    pub fn aside(&self, at: [f32; 3]) -> f32 {
+        let [x, z] = self.into;
+        ((at[0] - self.at[0]) * z - (at[2] - self.at[2]) * x).abs()
+    }
+
+    /// How far in front of the climb's face `at` is, flat, in m: less than
+    /// none past it.
+    fn left(&self, at: [f32; 3]) -> f32 {
+        let [x, z] = self.into;
+        BEFORE - (at[0] - self.at[0]) * x - (at[2] - self.at[2]) * z
+    }
+
+    /// Whether a push from `at` into the climb meets it, when it may go
+    /// `drift` m aside for each one ahead.
+    pub fn meets(&self, at: [f32; 3], drift: f32) -> bool {
+        let left = self.left(at);
+        left >= -PAST && self.aside(at) + drift * left.max(0.0) <= self.wide
+    }
+
+    /// How far off [`Front::at`] such a push may start, in m: under none
+    /// for a climb narrower than its drift from there.
+    pub fn spare(&self, drift: f32) -> f32 {
+        (self.wide - drift * BEFORE) / (1.0 + drift)
+    }
+
+    /// The point behind the climb straight across from `at`: past it, that
+    /// is back the way he came.
+    pub fn ahead(&self, at: [f32; 3]) -> [f32; 3] {
+        let [x, z] = self.into;
+        let far = BEFORE + self.left(at);
+        [at[0] + x * far, at[1], at[2] + z * far]
+    }
+}
+
+impl Climb {
+    /// The way onto it from the floor `low` at its foot to the floor `high`
+    /// at its top. Link climbs facing the ledge, so its front is the side
+    /// `high` isn't on: the nearest floor to its foot can lie under it or
+    /// behind, as at the Kokiri Forest ladder. With `high` straight over
+    /// it, the side `low` is on. None when that is straight under it too.
+    pub fn front(&self, low: [f32; 3], high: [f32; 3]) -> Option<Front> {
+        let [x, z] = self.out;
+        let side = |at: [f32; 3], end: [f32; 3]| {
+            let out = (at[0] - end[0]) * x + (at[2] - end[2]) * z;
+            Some(out).filter(|o| o.abs() > SIDE).map(f32::signum)
+        };
+        let front = (side(high, self.top).map(|s| -s)).or_else(|| side(low, self.foot))?;
+        let far = BEFORE * front;
+        Some(Front {
+            at: [self.foot[0] + x * far, low[1], self.foot[2] + z * far],
+            into: [-x * front, -z * front],
+            wide: self.wide,
+        })
     }
 }
 
@@ -72,6 +151,7 @@ pub fn climb(min: [f32; 3], max: [f32; 3], placed: &Placement) -> Option<Climb> 
     let thin = (0..3)
         .filter(|&i| i != up)
         .min_by(|&a, &b| length(across[a]).total_cmp(&length(across[b])))?;
+    let wide = 3 - up - thin;
     let [x, _, z] = across[thin];
     let flat = x.hypot(z);
     if across[up][1].abs() < RISE || flat < 1e-4 {
@@ -90,6 +170,7 @@ pub fn climb(min: [f32; 3], max: [f32; 3], placed: &Placement) -> Option<Climb> 
         top,
         out: [x / flat, z / flat],
         half: length(across[thin]) / 2.0,
+        wide: length(across[wide]) / 2.0,
     })
 }
 
@@ -190,6 +271,44 @@ mod tests {
     }
 
     #[test]
+    fn a_climb_is_got_on_from_in_front_of_its_middle() {
+        // 1.1 m wide, its middle at x 10 and z 5.1, its faces along z.
+        let c = climb(
+            [-0.57, 0.0, 0.0],
+            [0.57, 6.5, 0.2],
+            &placed([10.0, 2.0, 5.0], [0.0; 3]),
+        )
+        .unwrap();
+        let near = |a: [f32; 3], b: [f32; 3]| length(sub(a, b)) < 1e-3;
+        let at = |x: f32, y: f32, out: f32| [x, y, 5.1 + out];
+        let over = at(10.0, 8.5, 0.0);
+        for side in [-1.0, 1.0] {
+            let front = c.front(at(10.4, 1.8, side * 0.6), over).unwrap();
+            assert!(near(front.at, at(10.0, 1.8, side * BEFORE)), "{front:?}");
+            for from in [1.5, BEFORE, -2.0] {
+                let ahead = front.ahead(at(10.3, 1.8, side * from));
+                assert!(near(ahead, at(10.3, 1.8, -side * BEFORE)), "{ahead:?}");
+            }
+            assert!((front.wide - 0.57).abs() < 1e-3, "{front:?}");
+            assert!((front.aside([10.75, 1.8, 7.0]) - 0.75).abs() < 1e-3);
+            // Half a metre wide each way: from 0.4 m aside a push meets it
+            // only when it goes straight, and never from behind.
+            let slim = Front { wide: 0.5, ..front };
+            let from = at(10.4, 1.8, side * BEFORE);
+            assert!(slim.meets(from, 0.0) && !slim.meets(from, 0.4));
+            assert!(slim.meets(at(10.1, 1.8, side * BEFORE), 0.4));
+            assert!(!slim.meets(at(10.0, 1.8, -side * 1.0), 0.0));
+            assert!((front.aside([9.5, 1.8, 3.0]) - 0.5).abs() < 1e-3);
+            // The ledge says it, wherever the floor at its foot is.
+            let ledge = at(10.0, 8.5, -side * 1.2);
+            for low in [0.0, side * 0.6, side * -0.13] {
+                assert_eq!(c.front(at(10.0, 1.8, low), ledge), Some(front));
+            }
+        }
+        assert_eq!(c.front(at(10.4, 1.8, 0.0), over), None, "straight under it");
+    }
+
+    #[test]
     fn a_wall_modelled_lying_down_climbs_once_stood_up() {
         // Ivy is modelled flat, 3 m along z, and stood up by its rotation.
         let c = climb(
@@ -200,6 +319,7 @@ mod tests {
         .unwrap();
         assert!((c.top[1] - c.foot[1] - 3.0).abs() < 1e-3, "{c:?}");
         assert!((c.half - 0.5).abs() < 1e-3);
+        assert!((c.wide - 1.6).abs() < 1e-3);
         assert!(c.out[0].abs() < 1e-3 && (c.out[1].abs() - 1.0).abs() < 1e-3);
     }
 
