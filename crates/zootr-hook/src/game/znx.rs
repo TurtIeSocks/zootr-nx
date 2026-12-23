@@ -6,7 +6,7 @@ use super::start::current_banc;
 use super::table;
 use crate::build::Message;
 use crate::layout::At;
-use crate::layout::data::{Array, GameData, UINT64_ARRAY};
+use crate::layout::data::{GameData, UINT64_ARRAY};
 use crate::layout::menu::{
     Challenges, ItemList, LayoutRoot, Messages, Overlay, Screen, ScreenNames, ScreenNamesTable,
     Screens, Tab,
@@ -381,10 +381,9 @@ unsafe fn map_hash(gd: At<GameData>) -> Option<u32> {
 /// `gd` is GameData; the slice is good until GameData changes it.
 unsafe fn recent(gd: At<GameData>) -> Option<&'static mut [u64]> {
     unsafe {
-        let at = entry(gd, UINT64_ARRAY, RECENT_MAPS)?;
-        let len = at.get(Array::LEN);
-        let values = at.get(Array::VALUES);
-        (!values.is_null()).then(|| core::slice::from_raw_parts_mut(values.ptr(), len.min(RECENT)))
+        let maps = entry(gd, UINT64_ARRAY, RECENT_MAPS)?.values()?;
+        let kept = maps.len().min(RECENT);
+        maps.get_mut(..kept)
     }
 }
 

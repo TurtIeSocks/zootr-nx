@@ -96,6 +96,20 @@ super::layout! {
     WString16Item [0x30] { TEXT: [u8; 32] = 0xc, }
 }
 
+impl<T> At<Array<T>> {
+    /// Its values, or `None` with no list of them.
+    ///
+    /// # Safety
+    /// This is an array of GameData's, and the slice is gone before the game
+    /// changes it.
+    #[inline(always)]
+    pub unsafe fn values<'a>(self) -> Option<&'a mut [T]> {
+        let len = unsafe { self.get(Array::LEN) };
+        let values = unsafe { self.get(Array::VALUES) };
+        (!values.is_null()).then(|| unsafe { core::slice::from_raw_parts_mut(values.ptr(), len) })
+    }
+}
+
 /// A type of GameData's, its value a `V`: its table's place in
 /// [`GameData::TABLES`], how far one of its rows is from the next, and where
 /// in each the value is.

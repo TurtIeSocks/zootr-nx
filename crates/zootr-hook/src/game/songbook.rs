@@ -122,14 +122,8 @@ unsafe fn hovered(main: usize, table: &Table, ocarina: At<Ocarina>) -> Option<No
 /// # Safety
 /// `gd` is GameData.
 unsafe fn scarecrow(gd: At<GameData>) -> Option<Notes> {
-    let at = unsafe { entry(gd, UINT_ARRAY, SCARECROW_MELODY)? };
-    let len = unsafe { at.get(Array::LEN) };
-    let values = unsafe { at.get(Array::VALUES) };
-    if values.is_null() {
-        return None;
-    }
-    let pitches = unsafe { slice::from_raw_parts(values.ptr(), len.min(MAX_NOTES)) };
-    Notes::from_pitches(pitches)
+    let melody = unsafe { entry(gd, UINT_ARRAY, SCARECROW_MELODY)? };
+    Notes::from_pitches(unsafe { melody.values()? })
 }
 
 /// With the Scarecrow's Song owned and no take on the save, as after a
@@ -174,13 +168,10 @@ unsafe fn teach_scarecrow(main: usize, table: &Table, ocarina: At<Ocarina>) {
             return;
         }
     }
-    for at in [melody.0, melody.within(Array::SAVED).0] {
-        let at = At::<Array<u32>>::new(at);
-        let (len, values) = unsafe { (at.get(Array::LEN), at.get(Array::VALUES)) };
-        if values.is_null() || len != MAX_NOTES {
-            continue;
+    for at in [melody, melody.within(Array::SAVED)] {
+        if let Some(notes) = unsafe { at.values() }.filter(|n| n.len() == MAX_NOTES) {
+            notes.copy_from_slice(&GIVEN_MELODY);
         }
-        unsafe { slice::from_raw_parts_mut(values.ptr(), len) }.copy_from_slice(&GIVEN_MELODY);
     }
     for at in copies {
         let at = At::<Binary>::new(at);
