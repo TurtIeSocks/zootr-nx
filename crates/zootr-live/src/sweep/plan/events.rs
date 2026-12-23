@@ -11,7 +11,7 @@ use super::quest::steps;
 use super::{Halt, NPC, Planner, Ready, Trigger, anchor, lazy};
 use zootr_edits::cutscenes::Catalogue;
 use zootr_edits::gifts::{self, Gift, How};
-use zootr_game::known::{Name, actor, field, flag, flow, item, scene};
+use zootr_game::known::{ActorName, ItemName, Name, actor, field, flag, flow, item, scene};
 use zootr_game::placed::{self, Pose};
 use zootr_game::warp::{self, Side};
 use zootr_game::{flows, rsdb};
@@ -53,9 +53,9 @@ static OUT_OF_SCOPE: LazyLock<[(&str, &str); 11]> = LazyLock::new(|| {
 /// adult village only. Malon's song, asked by name, was refused, and
 /// beside her at the ranch her talk loops until Link draws it (Mac,
 /// 2026-11-17).
-const DRAWN: [(&Name, &Name, &str); 2] = [
+const DRAWN: [(&Name, &ActorName, &str); 2] = [
     (
-        actor::NPC_HYLIA_009_ADULT,
+        actor::NPC_HYLIA_009_ADULT.flow(),
         actor::NPC_HYLIA_009_ADULT,
         "Left",
     ),
@@ -73,7 +73,7 @@ const DRAWN: [(&Name, &Name, &str); 2] = [
 static WON: LazyLock<[(&Name, &Name, [String; 2]); 1]> = LazyLock::new(|| {
     [(
         actor::NPC_HYLIA_045_CHILD,
-        actor::NPC_HYLIA_045_CHILD_DIVING_CHALLENGE,
+        flow::NPC_HYLIA_045_CHILD_DIVING_CHALLENGE,
         [
             format!("{}=false", flag::NPC_HYLIA_045_HAS_DIVED),
             format!("{}=9", flag::NPC_HYLIA_045_DEPTH_OF_DIVING),
@@ -84,7 +84,12 @@ static WON: LazyLock<[(&Name, &Name, [String; 2]); 1]> = LazyLock::new(|| {
 /// A giver who hands over a gift at a sale, as `(flow, gift, values, item)`:
 /// the gift's vanilla item, the values the last sale finds and the item it
 /// takes.
-type Sold = (&'static Name, &'static Name, [String; 1], &'static Name);
+type Sold = (
+    &'static Name,
+    &'static ItemName,
+    [String; 1],
+    &'static ItemName,
+);
 
 /// Givers who hand over their gift at a sale. The Poe collector gives his
 /// bottle at the sale that reaches 500 points and a Gold Rupee at the one
@@ -100,7 +105,7 @@ static SOLD: LazyLock<[Sold; 2]> = LazyLock::new(|| {
         ),
         (
             actor::NPC_HYLIA_048_BOTTLE_SHOP,
-            actor::OBJ_RUPEE_GOLD,
+            item::OBJ_RUPEE_GOLD,
             poes(900),
             item::BOTTLE_BIG_POE,
         ),
@@ -140,7 +145,7 @@ static HALTED: LazyLock<[Halted; 1]> = LazyLock::new(|| {
 });
 
 /// The [`DRAWN`] row of `gift`, if it has one.
-fn drawn(gift: &Gift) -> Option<&'static (&'static Name, &'static Name, &'static str)> {
+fn drawn(gift: &Gift) -> Option<&'static (&'static Name, &'static ActorName, &'static str)> {
     (DRAWN.iter()).find(|(by, ..)| gift.caller() == Some(by) || gift.flow == *by)
 }
 
@@ -460,7 +465,7 @@ mod tests {
             assert_eq!(map, map::MARKET_ADULT);
             let set: Vec<_> = ready.iter().map(|e| preset(e)).collect();
             assert_eq!(set, [(flag::GHOST_SHOP_COUPON_NUM.get(), points)]);
-            assert_eq!(*give, Some(&**item::BOTTLE_BIG_POE));
+            assert_eq!(*give, Some(item::BOTTLE_BIG_POE.get()));
         }
     }
 
@@ -514,7 +519,7 @@ mod tests {
             panic!("{:?}", p.trigger);
         };
         assert_eq!(map.as_deref(), Some(map::HYRULE_FIELD_CHILD.get()));
-        assert_eq!(event, actor::NPC_HYLIA_045_CHILD_DIVING_CHALLENGE);
+        assert_eq!(event, flow::NPC_HYLIA_045_CHILD_DIVING_CHALLENGE);
         assert_eq!(p.child, Some(true));
         // His placement is at (-174.5, 422.3): Link lands a step in front.
         assert!((x + 174.5).hypot(z - 422.3) < 2.0, "{x} {z}");

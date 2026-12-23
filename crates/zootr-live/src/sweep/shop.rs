@@ -139,7 +139,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
 }
 
 /// Whether a shelf shows `item` as `goods`: a chest's rupee shelves as the
-/// rupee itself (`actor::T_BOX_RUPEE_RED` as `actor::OBJ_RUPEE_RED`), so the name past
+/// rupee itself (`item::T_BOX_RUPEE_RED` as `item::OBJ_RUPEE_RED`), so the name past
 /// its kind decides.
 pub(super) fn shelves_as(item: &str, goods: &str) -> bool {
     fn bare(name: &str) -> &str {
@@ -176,14 +176,14 @@ pub(super) fn route(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr_game::known::{actor, item};
+    use zootr_game::known::item;
 
     #[test]
     fn a_chest_rupee_shelves_as_the_rupee_and_a_token_as_itself() {
         needs_names!();
-        assert!(shelves_as(actor::T_BOX_RUPEE_RED, actor::OBJ_RUPEE_RED));
+        assert!(shelves_as(item::T_BOX_RUPEE_RED, item::OBJ_RUPEE_RED));
         assert!(shelves_as(item::TOKEN_GOLD, item::TOKEN_GOLD));
-        assert!(!shelves_as(actor::T_BOX_RUPEE_RED, actor::OBJ_RUPEE_PURPLE));
+        assert!(!shelves_as(item::T_BOX_RUPEE_RED, item::OBJ_RUPEE_PURPLE));
     }
 
     #[test]

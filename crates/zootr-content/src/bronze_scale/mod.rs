@@ -11,7 +11,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::{COMPONENTS, TABLE, Tables, clone_pack, components, doc, write_clone};
 use crate::copies::{self, copied};
 use crate::gamedata;
-use crate::known::{Name, actor, field, item, ours};
+use crate::known::{ItemName, Name, field, item, ours};
 use crate::made::Made;
 use crate::paint::{self, Color, Host, Look};
 use crate::text::{CopyLine, Says};
@@ -20,13 +20,13 @@ mod look;
 use look::ICON;
 
 pub const NAME: &str = ours::BRONZE_SCALE;
-pub const SCALE: &Name = ours::name::BRONZE_SCALE;
+pub const SCALE: &ItemName = ours::name::BRONZE_SCALE;
 /// Its pause menu model, the Silver Scale's showing the copy's.
 const PREVIEW: &str = "Pouch_Rando_BronzeScale";
 
 /// The scale whose pack, rows and model the copy takes, and its save
 /// entries and lines.
-pub(crate) const LIKE: &Name = item::SCALE_SILVER;
+pub(crate) const LIKE: &ItemName = item::SCALE_SILVER;
 
 /// The copy's model: the Silver Scale's, named as long.
 pub(crate) static LOOK: Look = Look {
@@ -165,7 +165,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     let table = builder.read(crate::game::POUCH_TABLE)?;
     let table = menu_row(&table)?;
     builder.write(crate::game::POUCH_TABLE, &table)?;
-    let like = actor::POUCH_SCALE_SILVER;
+    let like = item::POUCH_SCALE_SILVER;
     copies::write_preview(romfs, builder, tables, like, PREVIEW, &model)?;
     let data = romfs.read(ICON)?;
     let t = painted(&data)?;

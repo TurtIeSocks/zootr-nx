@@ -10,20 +10,20 @@ use std::time::Duration;
 use ounce_formats::vec3::dist;
 
 use zootr_derive::nav::flat_dir;
-use zootr_game::known::{Name, actor, item};
+use zootr_game::known::{ActorName, ItemName, actor, item};
 
 /// Give `item`, put it on ZR, face `on` and press ZR, then wait `after`
 /// for what it does, and stand on `press` when there's a switch to.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Wield {
-    pub item: &'static Name,
+    pub item: &'static ItemName,
     pub on: [f32; 3],
     pub after: Duration,
     pub press: Option<[f32; 3]>,
 }
 
 /// Every red ice there is.
-pub const RED_ICE: [&Name; 6] = [
+pub const RED_ICE: [&ActorName; 6] = [
     actor::OBJ_RED_ICE_A_01,
     actor::OBJ_RED_ICE_A_04,
     actor::OBJ_RED_ICE_A_06,
@@ -44,7 +44,7 @@ pub fn melt(ices: &[[f32; 3]], at: [f32; 3]) -> Option<Wield> {
         .filter(|&ice| dist(ice, at) < ENCASES)
         .min_by(|&a, &b| dist(a, at).total_cmp(&dist(b, at)))?;
     Some(Wield {
-        item: actor::ITEM_BOTTLE_BLUE_FIRE,
+        item: item::BOTTLE_BLUE_FIRE,
         on: ice,
         after: MELT,
         press: None,
@@ -55,7 +55,7 @@ pub fn melt(ices: &[[f32; 3]], at: [f32; 3]) -> Option<Wield> {
 const MELT: Duration = Duration::from_secs(8);
 
 /// The pillar a hammer drives down.
-pub const PILLAR: &Name = actor::OBJ_FIRE_TEMPLE_HAMMER_SLIP_PILLAR_A_01;
+pub const PILLAR: &ActorName = actor::OBJ_FIRE_TEMPLE_HAMMER_SLIP_PILLAR_A_01;
 
 /// How close a pillar stands to a switch it pins: the Spirit Trial's is
 /// 0.4 m off its switch, and the nearest other pillar 7 m.
@@ -107,7 +107,7 @@ mod tests {
         let melted = melt(&ices, [0.0; 3]).unwrap();
         assert_eq!(
             (melted.item, melted.on),
-            (actor::ITEM_BOTTLE_BLUE_FIRE, [0.3, 0.0, 0.0])
+            (item::BOTTLE_BLUE_FIRE, [0.3, 0.0, 0.0])
         );
         assert_eq!(melt(&ices, [0.0, 0.0, 5.0]), None);
         assert_eq!(melt(&[], [0.0; 3]), None);

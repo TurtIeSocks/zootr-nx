@@ -80,9 +80,9 @@ mod tests {
                 ("Dynamic", Byml::from_iter([(room, Byml::from(4u32))])),
             ])
         };
-        let gibdo = &**actor::ENEMY_GIBDO;
+        let gibdo = actor::ENEMY_GIBDO.get();
         let mut root = Byml::from_iter([("Actors", Byml::from(vec![at(1, gibdo), at(2, gibdo)]))]);
-        let knuckle = String::from(&**actor::ENEMY_IRON_KNUCKLE_SILVER);
+        let knuckle = String::from(actor::ENEMY_IRON_KNUCKLE_SILVER.get());
         let drawn = EnemyMap::from([(2, knuckle.clone())]);
         assert_eq!(place(&mut root, &drawn).unwrap(), [2]);
         let mut want =

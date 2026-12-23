@@ -7,18 +7,18 @@ use std::collections::BTreeSet;
 use super::{Hint, Place};
 use crate::foreign::{Foreign, Owner};
 use crate::generate::Spot;
-use crate::known::{Name, flow};
+use crate::known::{ItemName, Name, actor};
 use crate::progressive::{LINES, Level, Lines};
 use crate::settings::{Setting, Words};
 
 /// The diary whose page describes the gravekeeper's keepsake.
-const DIARY: &Name = flow::DIARY_HYLIA_DAMPE_ADULT;
+const DIARY: &Name = actor::DIARY_HYLIA_DAMPE_ADULT.flow();
 
 /// What one line answers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Names {
     /// Where this seed's copy of the item waits.
-    Where(&'static Name),
+    Where(&'static ItemName),
     /// What this seed put at a gift's check, named by the giver the gifts
     /// table hands it over as.
     What(&'static str),
@@ -104,7 +104,7 @@ pub fn dedicated(
 /// Every level a seed may deal for `item`, or none when it isn't a line.
 /// An upgrade line is dealt as its first level, so the Fairy Ocarina is what
 /// a seed places for the Ocarina of Time, read as `Progressive Ocarina`.
-pub fn levels(item: &Name) -> &'static [Level] {
+pub fn levels(item: &ItemName) -> &'static [Level] {
     (LINES.into_iter())
         .find(|l| (l.iter()).any(|(level, _)| *level == item))
         .unwrap_or(&[])
@@ -112,7 +112,7 @@ pub fn levels(item: &Name) -> &'static [Level] {
 
 /// Whether `actor` answers a line naming `item`: the item, or a level of
 /// its line.
-pub fn answers(item: &Name, actor: &str) -> bool {
+pub fn answers(item: &ItemName, actor: &str) -> bool {
     actor == item.get() || (levels(item).iter()).any(|(level, _)| level.get() == actor)
 }
 

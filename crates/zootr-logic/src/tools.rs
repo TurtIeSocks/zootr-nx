@@ -12,7 +12,7 @@ use ounce_romfs::{ActorPack, Romfs};
 
 use crate::checks::{GYAML, str_field};
 use crate::items::follow;
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, Name, actor, field};
 use crate::rules::HIT;
 
 /// Only these actors can be obstacles. `Land_` actors are scenery.
@@ -154,7 +154,7 @@ pub enum Lock {
 /// Every chain lock actor the game places, and what it opens on. Each
 /// pack's AI says which: `AI/BossDoorChainLock` in the boss doors' packs,
 /// the small-key graph (`DoorChainLock`) in the others'.
-pub const LOCKS: [(&Name, Lock); 6] = [
+pub const LOCKS: [(&ActorName, Lock); 6] = [
     (actor::OBJ_DOOR_CHAIN_LOCK_A_01, Lock::Small),
     (actor::OBJ_DOOR_CHAIN_LOCK_A_04, Lock::Small),
     (actor::OBJ_SPIRIT_TEMPLE_DOOR_CHAIN_LOCK_A_01, Lock::Small),

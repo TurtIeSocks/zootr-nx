@@ -8,7 +8,7 @@ use anyhow::{Result, ensure};
 use ounce_formats::{Byml, BymlMap, Fields};
 
 use crate::actors::Tables;
-use crate::known::actor;
+use crate::known::item;
 use crate::rsdb;
 
 /// A pouch row's ring item, and the Bow's.
@@ -16,7 +16,7 @@ const ITEM: &str = "AssignableItem";
 const BOW: &str = "Bow";
 
 fn is_plain_bow(row: &BymlMap) -> bool {
-    (row.text(rsdb::ROW_ID)).is_some_and(|id| id == &**actor::POUCH_RANGE_BOW_AND_ARROW_NORMAL)
+    (row.text(rsdb::ROW_ID)).is_some_and(|id| id == item::POUCH_RANGE_BOW_AND_ARROW_NORMAL.get())
 }
 
 /// Name the Bow as the plain bow row's ring item.
@@ -49,13 +49,13 @@ mod tests {
             return;
         };
         let mut tables = Tables::load(&romfs).unwrap();
-        let plain = &**actor::POUCH_RANGE_BOW_AND_ARROW_NORMAL;
+        let plain = item::POUCH_RANGE_BOW_AND_ARROW_NORMAL.get();
         // The game's slip, which this fixes: gone, the fix can go too.
         assert_eq!(ring_item(&tables, plain), &**field::ICE_ARROW);
         let magic = [
-            actor::POUCH_RANGE_BOW_AND_ARROW_FIRE,
-            actor::POUCH_RANGE_BOW_AND_ARROW_ICE,
-            actor::POUCH_RANGE_BOW_AND_ARROW_LIGHT,
+            item::POUCH_RANGE_BOW_AND_ARROW_FIRE,
+            item::POUCH_RANGE_BOW_AND_ARROW_ICE,
+            item::POUCH_RANGE_BOW_AND_ARROW_LIGHT,
         ];
         let before = magic.map(|id| ring_item(&tables, id));
         write(&mut tables).unwrap();

@@ -272,7 +272,7 @@ mod tests {
         };
         let switch = (world.sources.iter()).find(|s| s.name == "Fake Floor Switch");
         let switch = &switch.unwrap().item;
-        let set = |items: &[&crate::known::Name]| {
+        let set = |items: &[&crate::known::ItemName]| {
             let mut have = Have::default();
             items.iter().for_each(|i| have.add(i.get()));
             world.play(&have, &HashMap::new()).have.flag(switch)

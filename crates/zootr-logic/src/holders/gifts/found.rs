@@ -52,13 +52,17 @@ impl Gift {
 /// The Bools the gifts' edits add, each set once its gift is given: the
 /// gift's flow, the setting that adds it, the Bool.
 pub const OWN: [(&Name, At, &str); 7] = [
-    (MEDIGORON, At::On(Setting::Merchants), MEDIGORON_SOLD),
-    (CARPET_MERCHANT, At::On(Setting::Merchants), CARPET_SOLD),
-    (BEAN_SELLER, Beans::Shuffled.at(), BEAN_SELLER_SOLD),
+    (MEDIGORON.flow(), At::On(Setting::Merchants), MEDIGORON_SOLD),
+    (
+        CARPET_MERCHANT.flow(),
+        At::On(Setting::Merchants),
+        CARPET_SOLD,
+    ),
+    (BEAN_SELLER.flow(), Beans::Shuffled.at(), BEAN_SELLER_SOLD),
     (granny::GRANNY, At::On(Setting::Merchants), granny::SOLD),
     (flow::SAGE_OF_WATER, At::On(Setting::NpcGifts), zora::GIVEN),
     (
-        actor::NPC_HYLIA_TALON_ADULT_KAKARIKO,
+        actor::NPC_HYLIA_TALON_ADULT_KAKARIKO.flow(),
         At::On(Setting::TradeChain),
         TALON_GAVE,
     ),

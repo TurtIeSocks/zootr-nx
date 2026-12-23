@@ -12,7 +12,7 @@ use super::goods::Bundles;
 use super::{SHOPS, SOURCES, Slot};
 use crate::actors::buying_price;
 use crate::checks::{self, GYAML, actors, bancs, dst, hash_of, links, str_field, vec3};
-use crate::known::{MapName, Name, actor, field, map};
+use crate::known::{ActorName, MapName, actor, field, item, map};
 use crate::world::{Presence, presence_of};
 
 const GOODS: &str = "Shop_";
@@ -30,7 +30,7 @@ const SAME_SLOT: f32 = 0.25;
 /// A shop's slots sit this close to another of its slots.
 const SAME_SHOP: f32 = 5.0;
 /// The "Sold Out" board's actor.
-pub const BOARD: &Name = actor::SHOP_BOARD_SOLD_OUT;
+pub const BOARD: &ActorName = actor::SHOP_BOARD_SOLD_OUT;
 /// A vanilla board this close to goods is theirs.
 const BOARD_NEAR: f32 = 0.4;
 /// The link from goods to their sign.
@@ -59,11 +59,11 @@ fn shop_name(area: &str, goods: &[&str]) -> Result<&'static str> {
         .find(|(a, _)| *a == area)
         .with_context(|| format!("a shop in {area}, which has none"))?;
     let all = |prefix: &str| goods.iter().all(|g| g.starts_with(prefix));
-    let name = if all(actor::SHOP_BOMBCHU_BUNDLE_01.stem()) {
+    let name = if all(item::SHOP_BOMBCHU_BUNDLE_01.stem()) {
         "Bombchu Shop".to_owned()
     } else if all("Shop_Bottle_") {
         format!("{town} Potion Shop")
-    } else if goods.iter().any(|g| *g == actor::SHOP_WEAPON_SHIELD_HYLIAN) {
+    } else if goods.iter().any(|g| *g == item::SHOP_WEAPON_SHIELD_HYLIAN) {
         format!("{town} Bazaar")
     } else {
         format!("{town} Shop")

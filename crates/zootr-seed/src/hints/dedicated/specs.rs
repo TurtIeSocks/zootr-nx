@@ -47,7 +47,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::TenTokenHint,
-        file: actor::NPC_SKULL_CHILD_005,
+        file: actor::NPC_SKULL_CHILD_005.flow(),
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 10"),
@@ -57,7 +57,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::TwentyTokenHint,
-        file: actor::NPC_SKULL_CHILD_004,
+        file: actor::NPC_SKULL_CHILD_004.flow(),
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 20"),
@@ -67,7 +67,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::ThirtyTokenHint,
-        file: actor::NPC_SKULL_CHILD_003,
+        file: actor::NPC_SKULL_CHILD_003.flow(),
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 30"),
@@ -77,7 +77,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::FortyTokenHint,
-        file: actor::NPC_SKULL_CHILD_002,
+        file: actor::NPC_SKULL_CHILD_002.flow(),
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 40"),
@@ -87,7 +87,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::FiftyTokenHint,
-        file: actor::NPC_SKULL_CHILD_001,
+        file: actor::NPC_SKULL_CHILD_001.flow(),
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 50"),
@@ -97,7 +97,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::HundredTokenHint,
-        file: actor::NPC_SKULL_DAD,
+        file: actor::NPC_SKULL_DAD.flow(),
         lines: &[Line {
             at: At::Label("Talk_405"),
             names: Names::What("House of Skulltula: 100"),
@@ -173,7 +173,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::MidoHint,
-        file: actor::NPC_KOKIRI_MIDO_CHILD,
+        file: actor::NPC_KOKIRI_MIDO_CHILD.flow(),
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::Where(item::SWORD_KOKIRI),
@@ -185,7 +185,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::BiggoronHint,
-        file: actor::NPC_GORON_BIGGORON_ADULT,
+        file: actor::NPC_GORON_BIGGORON_ADULT.flow(),
         lines: &[Line {
             at: At::Label("Talk_312"),
             names: Names::Where(item::SWORD_BIGGORON),

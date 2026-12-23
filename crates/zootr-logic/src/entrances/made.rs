@@ -240,7 +240,7 @@ impl Way<'_> {
             "Links",
             Byml::Array(vec![link(Piece::Go), link(Piece::Horse)]),
         ));
-        let anchor = field::DESTINATION_ANCHOR.get();
+        let anchor = actor::DESTINATION_ANCHOR.get();
         let (lands, turn) = d.landing(side);
         let mut actors = vec![
             placed(

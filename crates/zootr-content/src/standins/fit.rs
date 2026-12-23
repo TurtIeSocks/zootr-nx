@@ -9,7 +9,7 @@ use ounce_romfs::ActorPack;
 use super::{GOODS, SPIN, TOKEN_POSE};
 use crate::actors::{ANIMATIONS, ARCHIVE, Tables, model, own_pose, row, row_id};
 use crate::heights::{self, Hull, Role, Turn, UPRIGHT};
-use crate::known::{Name, actor, item};
+use crate::known::{ItemName, item};
 use crate::notes;
 
 /// How a shelf item stands at a slot: the pose it plays, whether it
@@ -169,17 +169,17 @@ pub fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Res
 /// instead makes the spin tumble (the maintainer, 2026-11-28). The pose
 /// scales the model to 0.8 on its stand-in, as Biggoron's Sword always
 /// shows.
-const LEANERS: [&Name; 3] = [
-    actor::WEAPON_SWORD_MASTER,
-    actor::WEAPON_RANGE_BOW,
-    actor::WEAPON_SWORD_KOKIRI,
+const LEANERS: [&ItemName; 3] = [
+    item::WEAPON_SWORD_MASTER,
+    item::WEAPON_RANGE_BOW,
+    item::WEAPON_SWORD_KOKIRI,
 ];
 
 /// The models that lean so on a shelf alone. Once they stood still there,
 /// tipped across the slot. Tipped so, about 83°, the Light Arrows took no
 /// cursor in the Kokiri Shop: moving onto them left it on the item
 /// before. Off the shelf they spin standing, as they always have.
-const SHELF_LEANERS: [&Name; 2] = [item::ARROW_LIGHT, actor::WEAPON_SHIELD_MIRROR];
+const SHELF_LEANERS: [&ItemName; 2] = [item::ARROW_LIGHT, item::WEAPON_SHIELD_MIRROR];
 
 /// Biggoron's Sword's pose when `item`'s model is one of [`LEANERS`], or
 /// on a `shelf` one of [`SHELF_LEANERS`]. An item the seed makes has no
@@ -191,7 +191,7 @@ pub fn lean_pose(actor: &BymlDoc, item: &str, shelf: bool) -> Result<Option<Stri
     let shelved = SHELF_LEANERS.iter().filter(|_| shelf);
     let leans =
         model(actor, item)?.is_some_and(|m| LEANERS.iter().chain(shelved).any(|l| m == l.get()));
-    Ok(leans.then(|| own_pose(actor::WEAPON_SWORD_BIGGORON)))
+    Ok(leans.then(|| own_pose(item::WEAPON_SWORD_BIGGORON)))
 }
 
 /// Where a shelf item's lowest point goes, over its slot: on the plank
@@ -230,14 +230,14 @@ pub fn placed_rise(
 /// The Deku Shield's shelf pose, which stands a flat model up: what a
 /// model lying flat in the token's pose plays instead.
 pub fn stand_pose() -> String {
-    own_pose(actor::WEAPON_SHIELD_DEKU)
+    own_pose(item::WEAPON_SHIELD_DEKU)
 }
 
 /// The models that play their own pose on a shelf, as on the ground,
 /// though no vanilla shop sells them in it. The token's laid the Hammer
 /// flat, its head face-on to the player; its own stands it angled (the
 /// maintainer, 2026-12-06).
-const SHELF_OWN: [&Name; 1] = [item::HAMMER];
+const SHELF_OWN: [&ItemName; 1] = [item::HAMMER];
 
 /// Whether `item`'s model is one of [`SHELF_OWN`].
 fn shelf_own(actor: &BymlDoc, item: &str) -> Result<bool> {
@@ -315,10 +315,10 @@ mod tests {
     fn a_shield_keeps_its_own_shelf_pose_and_a_medallion_takes_the_tokens() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
-        let pose = |i: &Name| vanilla_pose(&tables.actor, i).unwrap();
-        let shield = format!("{}{OWN_POSE}", actor::WEAPON_SHIELD_DEKU);
-        assert_eq!(pose(actor::WEAPON_SHIELD_DEKU), shield);
-        assert_eq!(pose(actor::T_BOX_SHIELD_DEKU), shield);
+        let pose = |i: &ItemName| vanilla_pose(&tables.actor, i).unwrap();
+        let shield = format!("{}{OWN_POSE}", item::WEAPON_SHIELD_DEKU);
+        assert_eq!(pose(item::WEAPON_SHIELD_DEKU), shield);
+        assert_eq!(pose(item::T_BOX_SHIELD_DEKU), shield);
         assert_eq!(pose(item::MEDAL_FIRE), TOKEN_POSE.get());
     }
 }

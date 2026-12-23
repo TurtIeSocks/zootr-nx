@@ -133,7 +133,7 @@ mod tests {
         let path = super::super::graph_path(&token).unwrap();
         let vanilla = token.raw(&path).unwrap();
         let compares = romfs
-            .read(&pack_file(field::GAME_DATA_ACTOR.get()))
+            .read(&pack_file(actor::GAME_DATA_ACTOR.get()))
             .unwrap();
         let compares = Sarc::new(&compares).unwrap();
         let bytes = edited(&global, &compares, vanilla, 2).unwrap();

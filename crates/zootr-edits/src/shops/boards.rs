@@ -142,7 +142,7 @@ mod tests {
     use crate::checks::{Drop, actors, bancs, str_field};
     use crate::game::dev_dump;
     use crate::gamedata::{self, GameData};
-    use crate::known::{actor, item};
+    use crate::known::item;
     use crate::settings::{NewGame, Setting, ShopSlots, Words};
     use crate::shops::signs::COUNTED;
     use crate::shops::{Shelves, signs_of, slots, sold_out};
@@ -303,7 +303,7 @@ mod tests {
         let counted = |s: &&Slot| s.signs.contains_key(&s.hash()) && s.boarded.is_empty();
         let slot = slots.iter().find(counted).unwrap();
         let (of, sign) = (slot.hash(), slot.signs[&slot.hash()]);
-        let drops = HashMap::from([(of, Drop::from(actor::T_BOX_RUPEE_RED.to_string()))]);
+        let drops = HashMap::from([(of, Drop::from(item::T_BOX_RUPEE_RED.to_string()))]);
         let new_game = NewGame {
             shop_slots: Some(ShopSlots::Eight),
             ..NewGame::default()

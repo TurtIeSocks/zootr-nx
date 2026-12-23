@@ -10,7 +10,7 @@ use roead::sarc::Sarc;
 
 use crate::copies::{self, MADE};
 use crate::items::component;
-use crate::known::{Name, field, item, ours};
+use crate::known::{ItemName, field, item, ours};
 
 pub const TEXT: &str = "Mals/USen.Product.110.sarc.zs";
 pub const AREAS: &str = "LocationMsg/Location.msbt";
@@ -22,7 +22,7 @@ const PREFIXES: [&str; 4] = ["Item_Rando_", "Item_", "TBox_", "Obj_"];
 
 /// Items whose game text names something else: Ruto's Letter goes by its
 /// bottle's name, a Gold Skulltula Token by `Token`.
-const OWN: [(&Name, &str); 2] = [
+const OWN: [(&ItemName, &str); 2] = [
     (item::BOTTLE_LETTER, "Ruto's Letter"),
     (item::TOKEN_GOLD, "Gold Skulltula Token"),
 ];
@@ -152,7 +152,7 @@ pub fn name_label(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, map};
+    use crate::known::map;
 
     #[test]
     fn dump_names_areas_and_items_and_tidies_unknown_ids() {
@@ -217,8 +217,8 @@ mod tests {
     #[test]
     fn ids_read_as_words() {
         needs_names!();
-        assert_eq!(pretty(actor::T_BOX_RUPEE_BLUE), "Rupee Blue");
-        assert_eq!(pretty(actor::OBJ_HEART_PIECE), "Heart Piece");
+        assert_eq!(pretty(item::T_BOX_RUPEE_BLUE), "Rupee Blue");
+        assert_eq!(pretty(item::OBJ_HEART_PIECE), "Heart Piece");
         assert_eq!(pretty(item::GLASS_TRUTH), "Glass Truth");
         assert_eq!(pretty(map::BOTTOM_OF_THE_WELL), "Bottom Of The Well");
         assert_eq!(pretty("Arrow_10"), "Arrow 10");

@@ -11,11 +11,11 @@ use crate::checks::{
     self, DYNAMIC, Filler, GYAML, ItemCheck, actors, area_of, bancs, hash_of, is_child, room_of,
     str_field,
 };
-use crate::known::{Name, actor, field, flow};
+use crate::known::{ActorName, ItemName, Name, actor, field, flow, item};
 use crate::per_dump::PerDump;
 
 /// Every sign actor Link can read.
-pub const SIGNS: [&Name; 21] = [
+pub const SIGNS: [&ActorName; 21] = [
     actor::LAND_HRL_CITY_SHOP_SIGN_A_01,
     actor::LAND_KAKARIKO_SHOP_SIGN_A_02,
     actor::LAND_LON_LON_DOOR_SIGN_A_01,
@@ -40,7 +40,7 @@ pub const SIGNS: [&Name; 21] = [
 ];
 
 /// What a sign brings to the pool.
-pub const VANILLA: &Name = actor::OBJ_RUPEE_GREEN;
+pub const VANILLA: &ItemName = item::OBJ_RUPEE_GREEN;
 /// The row Goron City's puzzle signs read by, which stay as they are.
 pub const PUZZLE: &Name = flow::SIGNBOARD_CHECK_GORON_CITY_SECRET_HOLE_00;
 /// A placement's own row, and the switch saying it's used.

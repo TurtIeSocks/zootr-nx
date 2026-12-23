@@ -11,15 +11,15 @@ use ounce_formats::{EntryPoint, Flowchart};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
-use crate::known::{Name, field, flow};
+use crate::known::{ActorName, Name, actor, flow};
 use crate::rsdb;
 use crate::steps::BANC;
 
 /// The event's name, its entry's and its event row's.
 pub const EVENT: &str = "Rando_BossDoor";
 
-const LEAVE: (&Name, &Name) = (
-    field::GAME_SYSTEM_ACTOR,
+const LEAVE: (&ActorName, &Name) = (
+    actor::GAME_SYSTEM_ACTOR,
     flow::EVENT_TRIGGER_LEAVE_GAME_SAFETY_SECTION,
 );
 

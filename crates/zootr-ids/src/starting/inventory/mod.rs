@@ -13,7 +13,7 @@ use crate::ammo::BOMBCHU_BAGS;
 use crate::buildings::{self, BUILDINGS};
 use crate::gamedata::{LIFE, MAX_LIFE, RUPEES, got_flag};
 use crate::grid::{self, Held, Section};
-use crate::known::{FlagName, Name, actor, flag, item};
+use crate::known::{FlagName, ItemName, flag, item};
 use crate::pouch::Pouch;
 use crate::savefile::Edit;
 use crate::settings::{Setting, Settings};
@@ -69,9 +69,9 @@ const GEAR: &[(Item, i32)] = &[
 const KIT_RUPEES: i32 = 1000;
 
 /// The ammo a weapon's grant brings with it, which no remove takes back.
-const BROUGHT: [(&Name, &Name, i32); 2] = [
-    (actor::WEAPON_RANGE_BOW, item::ARROW_NORMAL, 30),
-    (actor::WEAPON_RANGE_SLING_SHOT, item::DEKU_SEED, 30),
+const BROUGHT: [(&ItemName, &ItemName, i32); 2] = [
+    (item::WEAPON_RANGE_BOW, item::ARROW_NORMAL, 30),
+    (item::WEAPON_RANGE_SLING_SHOT, item::DEKU_SEED, 30),
 ];
 
 /// Heart containers, past the three hearts every new game has.
@@ -94,7 +94,7 @@ pub const RUPEE_WORD: &str = "rupees";
 /// bag held from the start marks its ammo got, or the menu hides the slot
 /// and the first pickup shows its first-time text, as though no bag were
 /// held.
-const BAGGED: [(&Name, [&Name; 3]); 2] = [
+const BAGGED: [(&ItemName, [&ItemName; 3]); 2] = [
     (
         item::DEKU_NUT,
         [
@@ -122,7 +122,7 @@ const RECORDED: Step = SubEventGetScarecrow::IntoTheFuture;
 /// What a new game holds already, so no word: the Kokiri Wallet, which the
 /// game ships no pack to grant. Shuffled, it's in the pool instead
 /// (`Pouch::new_game_holds`).
-const ALWAYS: [&Name; 1] = [item::WALLET_SMALL];
+const ALWAYS: [&ItemName; 1] = [item::WALLET_SMALL];
 
 /// What a new game starts holding, by word.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -283,7 +283,7 @@ impl Start {
     }
 
     /// How many of grid actor `a` it holds.
-    pub fn in_slot(&self, a: &Name) -> i32 {
+    pub fn in_slot(&self, a: &ItemName) -> i32 {
         Item::from_slot(a).map_or(0, |item| self.count(item))
     }
 
@@ -296,7 +296,7 @@ impl Start {
     }
 
     /// [`Self::held`], each by its actor alone.
-    pub fn held_actors(&self) -> Vec<(&'static Name, i32)> {
+    pub fn held_actors(&self) -> Vec<(&'static ItemName, i32)> {
         (self.held().into_iter())
             .map(|(h, n)| (h.actor, n))
             .collect()
@@ -317,7 +317,7 @@ impl Start {
             .filter(|&(_, n)| n > 0)
             .collect();
         out.extend(ammo.into_iter().map(|(a, n)| Grant::new(a.get(), n)));
-        let container = || Grant::new(actor::OBJ_HEART_CONTAINER.get(), 1);
+        let container = || Grant::new(item::OBJ_HEART_CONTAINER.get(), 1);
         out.extend((BASE_HEARTS..self.hearts()).map(|_| container()));
         out
     }
@@ -341,7 +341,7 @@ impl Start {
 
     /// The ammo `a` its held weapon and bags (`bags`, of [`Self::items`])
     /// bring: the weapon its own, a bag past the first fills it.
-    fn brought(&self, a: &Name, pouch: &Pouch, bags: &[&str]) -> i32 {
+    fn brought(&self, a: &ItemName, pouch: &Pouch, bags: &[&str]) -> i32 {
         let weapon = (BROUGHT.iter())
             .filter(|(weapon, ammo, _)| *ammo == a && self.in_slot(weapon) > 0)
             .map(|(_, _, n)| *n);
@@ -410,7 +410,7 @@ impl Start {
         (self.held().into_iter())
             .filter(|(h, _)| !h.ammo)
             .map(|(h, n)| (chest_item(h.actor), n))
-            .chain([(actor::OBJ_HEART_CONTAINER, containers)])
+            .chain([(item::OBJ_HEART_CONTAINER, containers)])
             .flat_map(|(d, n)| std::iter::repeat_n(d.get(), n as usize))
             .collect()
     }
@@ -718,10 +718,10 @@ mod tests {
             (item::HOOKSHOT.get(), 1, false),
             (item::LONGSHOT.get(), 1, false),
             (item::SWORD_KOKIRI.get(), 1, true),
-            (actor::OBJ_HEART_PIECE.get(), 5, false),
+            (item::OBJ_HEART_PIECE.get(), 5, false),
             (item::BOMB.get(), 20, false),
-            (actor::OBJ_HEART_CONTAINER.get(), 1, false),
-            (actor::OBJ_HEART_CONTAINER.get(), 1, false),
+            (item::OBJ_HEART_CONTAINER.get(), 1, false),
+            (item::OBJ_HEART_CONTAINER.get(), 1, false),
         ];
         assert_eq!(got, want.map(|(a, n, e)| (a.to_owned(), n, e)));
         let none = hearts(Start::default(), 0).grants(&Pouch::default());
@@ -877,8 +877,8 @@ mod tests {
             item::BOTTLE.get(),
             item::BOTTLE.get(),
         ];
-        want.extend([actor::OBJ_HEART_PIECE.get(); 3]);
-        want.extend([actor::OBJ_HEART_CONTAINER.get(); 2]);
+        want.extend([item::OBJ_HEART_PIECE.get(); 3]);
+        want.extend([item::OBJ_HEART_CONTAINER.get(); 2]);
         want.sort();
         assert_eq!(owned, want);
     }
@@ -892,7 +892,7 @@ mod tests {
 
     #[test]
     fn a_starting_nut_or_stick_bag_marks_its_ammo_got() {
-        let got = |a: &Name| format!("{}=true", got_flag(a));
+        let got = |a: &ItemName| format!("{}=true", got_flag(a));
         assert!(
             Start::counted(&[(Item::NutBag, 1)])
                 .defaults()

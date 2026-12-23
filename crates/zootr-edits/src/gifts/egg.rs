@@ -82,7 +82,7 @@ mod tests {
     use super::super::{Rewrites, give_all};
     use super::*;
     use crate::events::Flows;
-    use crate::known::actor;
+    use crate::known::ItemName;
     use crate::known::item;
 
     fn on(ids: &[At]) -> Words {
@@ -90,7 +90,7 @@ mod tests {
     }
 
     /// The flows `give_all` writes with Malon's check dealt `item`, or none.
-    fn dealt(romfs: &ounce_romfs::Romfs, item: Option<&Name>) -> Rewrites {
+    fn dealt(romfs: &ounce_romfs::Romfs, item: Option<&ItemName>) -> Rewrites {
         let drops = (item.iter())
             .map(|i| (weird_egg().hash(), crate::checks::Drop::from(i.to_string())))
             .collect::<HashMap<_, _>>();
@@ -140,7 +140,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let rewrites = dealt(&romfs, Some(actor::OBJ_HEART_PIECE));
+        let rewrites = dealt(&romfs, Some(item::OBJ_HEART_PIECE));
         let flow = written(&rewrites, FLOW);
         let text = flows::render(&flow);
         let lines: Vec<&str> = text.lines().collect();
@@ -179,7 +179,7 @@ mod tests {
         );
         assert!(!grant.contains("SetGameDataBool"), "{grant}");
         assert_eq!(
-            text.matches(&super::super::tests::granting(actor::OBJ_HEART_PIECE.get()))
+            text.matches(&super::super::tests::granting(item::OBJ_HEART_PIECE.get()))
                 .count(),
             1
         );

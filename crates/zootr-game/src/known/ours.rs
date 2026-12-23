@@ -2,7 +2,7 @@
 //! is looked up here before any the game has. A new item's name is a row
 //! below, and the module that makes the item takes it from here.
 
-use super::{Name, hash};
+use super::hash;
 
 /// A const for each name, and all of them as [`OURS`].
 macro_rules! ours {
@@ -11,11 +11,11 @@ macro_rules! ours {
 
         const OURS: &[&str] = &[$($id),*];
 
-        /// Each of them as a [`Name`], as the game's own are.
+        /// Each of them as an [`ItemName`], as the game's own are.
         pub mod name {
-            use super::{Name, hash};
+            use super::super::{ItemName, Name, hash};
 
-            $(pub const $id: &Name = &Name(hash(super::$id));)*
+            $(pub const $id: &ItemName = &ItemName(Name(hash(super::$id)));)*
         }
     };
 }

@@ -19,18 +19,17 @@ use anyhow::{Context, Result};
 use ounce_formats::ainb::File;
 use ounce_romfs::ModBuilder;
 
-use crate::known::{actor, field};
+use crate::known::{ActorName, actor, field};
 
 /// The grade the hook answers while Link can't lift.
 const NO_GRADE: i32 = -1;
 
 /// Every pack holding the push graph. Whichever loads first serves it.
-const PACKS: [&crate::known::Name; 3] =
-    [actor::PLAYER_BASE, actor::PLAYER_CHILD, actor::PLAYER_ADULT];
+const PACKS: [&ActorName; 3] = [actor::PLAYER_BASE, actor::PLAYER_CHILD, actor::PLAYER_ADULT];
 
 /// Writes each pack's push graph with the other blocks asking too.
 pub(super) fn write(builder: &mut ModBuilder) -> Result<()> {
-    builder.edit_param(&PACKS.map(|p| &**p), &graph(), gated)
+    builder.edit_param(&PACKS.map(|p| p.get()), &graph(), gated)
 }
 
 /// The push graph's path in each pack.

@@ -111,7 +111,7 @@ impl Catalogue {
             strings(&doc.root, &mut s);
             let mut guarded = Vec::new();
             for a in checks::actors(&doc.root)? {
-                if checks::str_field(a, "Gyaml") == Some(flow::EVENT_REQUEST_ACTOR.get())
+                if checks::str_field(a, "Gyaml") == Some(actor::EVENT_REQUEST_ACTOR.get())
                     && let Some(hash) = checks::hash_of(a)
                     && let Some(event) = (a.as_map().ok())
                         .and_then(|m| m.get(checks::DYNAMIC))

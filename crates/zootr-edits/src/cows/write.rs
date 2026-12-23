@@ -52,7 +52,7 @@ pub fn write(
     let like = cows
         .iter()
         .find(|c| !c.plain())
-        .map_or(&**PLAIN, |c| c.actor());
+        .map_or(PLAIN.get(), |c| c.actor());
     let gold = crate::marks::cow()?;
     for cow in cows {
         let (template, event, like) = match cow.plain() {

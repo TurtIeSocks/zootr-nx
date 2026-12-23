@@ -7,7 +7,7 @@ use zootr_hook::low::{LOW, RULE_NAME, Rule, SUPPLIES};
 
 use crate::ammo;
 use crate::gamedata::got_flag;
-use crate::known::{Name, actor, item};
+use crate::known::{ItemName, item};
 use crate::packs;
 use crate::progressive::Lines;
 use crate::settings::{Setting, Words};
@@ -17,15 +17,15 @@ use crate::settings::{Setting, Words};
 /// for an item asks for it the same way. No pouch holds it. Each comes as
 /// the pool's pack ([`packs::given`]), as Bombchus always do: a loose one is a
 /// drop's.
-const SUPPLY: [(&Name, &str); SUPPLIES] = [
+const SUPPLY: [(&ItemName, &str); SUPPLIES] = [
     (item::BOMBCHU_BUNDLE_SMALL, "Lo0"),
-    (actor::OBJ_BOMB, "Lo1"),
-    (actor::OBJ_ARROW_BUNDLE_SMALL, "Lo2"),
-    (actor::OBJ_DEKU_SEED, "Lo3"),
-    (actor::OBJ_MAGIC_JAR_SMALL, "Lo4"),
-    (actor::OBJ_HEART, "Lo5"),
-    (actor::OBJ_DEKU_NUT, "Lo6"),
-    (actor::OBJ_DEKU_STICK, "Lo7"),
+    (item::OBJ_BOMB, "Lo1"),
+    (item::OBJ_ARROW_BUNDLE_SMALL, "Lo2"),
+    (item::OBJ_DEKU_SEED, "Lo3"),
+    (item::OBJ_MAGIC_JAR_SMALL, "Lo4"),
+    (item::OBJ_HEART, "Lo5"),
+    (item::OBJ_DEKU_NUT, "Lo6"),
+    (item::OBJ_DEKU_STICK, "Lo7"),
 ];
 
 /// The supplies one age fires alone, by place in [`SUPPLY`], each with
@@ -38,8 +38,8 @@ const ONE_AGE: [(usize, bool, Setting); 3] = [
 
 /// Each supply a seed with `lines` can give in place of ammo, and its
 /// pouch name: none where rupees stand in.
-pub fn supplies(lines: Lines) -> impl Iterator<Item = (&'static Name, &'static str)> {
-    let packed = move |item: &'static Name| packs::given(lines.packs, item).unwrap_or(item);
+pub fn supplies(lines: Lines) -> impl Iterator<Item = (&'static ItemName, &'static str)> {
+    let packed = move |item: &'static ItemName| packs::given(lines.packs, item).unwrap_or(item);
     (SUPPLY.into_iter())
         .filter(move |_| lines.stand_ins)
         .map(move |(item, pouch)| (packed(item), pouch))

@@ -100,7 +100,7 @@ fn one_age(map: &BymlMap) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::super::Graph;
-    use crate::known::{Name, actor, field};
+    use crate::known::{Name, field, item};
 
     /// From the Iron Boots: their pouch row, the worn actor, its menu
     /// entry, and the adult-only fields that keep a child out of them.
@@ -111,7 +111,7 @@ mod tests {
         };
         let find = |id: String| g.find(&id).unwrap_or_else(|e| panic!("{e:#}"));
         let path = |a: usize, b: usize| !g.trace(a, b).paths.is_empty();
-        let (boots, armor) = (&**actor::ITEM_HEAVY_BOOT, &**actor::ARMOR_ADULT_HEAVY_BOOT);
+        let (boots, armor) = (item::HEAVY_BOOT.get(), item::ARMOR_ADULT_HEAVY_BOOT.get());
         let item = find(format!("actor:{boots}"));
         let worn = find(format!("actor:{armor}"));
         let info = find(format!("state:{}.{boots}", super::POUCH_INFO_NAME));

@@ -19,7 +19,7 @@ use zootr_hook::SlotSpec;
 use zootr_hook::ui::{Age, Page};
 
 use crate::game::POUCH_TABLE;
-use crate::known::{Name, actor, field, item};
+use crate::known::{ItemName, Name, field, item};
 use crate::settings::{NewGame, Setting, Words};
 use crate::starting::chest_item;
 
@@ -41,7 +41,7 @@ pub struct MenuSlot {
     setting: Setting,
     /// Whether the seed splits the slot's row into one row per item.
     split: bool,
-    items: &'static [(&'static Name, u8)],
+    items: &'static [(&'static ItemName, u8)],
     /// What the page draws the item at table position `i` by, see
     /// [`zootr_hook::Slot`].
     kind: fn(usize) -> u8,
@@ -86,14 +86,14 @@ const MASKS: MenuSlot = MenuSlot {
     setting: Setting::MenuCycling,
     split: false,
     items: &[
-        (actor::ARMOR_CHILD_MASK_TRUTH, BOTH),
-        (actor::ARMOR_CHILD_MASK_GORON, BOTH),
-        (actor::ARMOR_CHILD_MASK_ZORA, BOTH),
-        (actor::ARMOR_CHILD_MASK_GERUDO, BOTH),
-        (actor::ARMOR_CHILD_MASK_BUNNY, BOTH),
-        (actor::ARMOR_CHILD_MASK_SPOOKY, BOTH),
-        (actor::ARMOR_CHILD_MASK_SKULL, BOTH),
-        (actor::ARMOR_CHILD_MASK_KEATON, BOTH),
+        (item::ARMOR_CHILD_MASK_TRUTH, BOTH),
+        (item::ARMOR_CHILD_MASK_GORON, BOTH),
+        (item::ARMOR_CHILD_MASK_ZORA, BOTH),
+        (item::ARMOR_CHILD_MASK_GERUDO, BOTH),
+        (item::ARMOR_CHILD_MASK_BUNNY, BOTH),
+        (item::ARMOR_CHILD_MASK_SPOOKY, BOTH),
+        (item::ARMOR_CHILD_MASK_SKULL, BOTH),
+        (item::ARMOR_CHILD_MASK_KEATON, BOTH),
     ],
     kind: |i| [16, 17, 18, 19, 15, 14, 13, 12][i],
 };
@@ -144,7 +144,7 @@ impl MenuSlot {
 /// child where a Both Ages toggle on opens it.
 pub struct Cycled {
     slots: Vec<&'static MenuSlot>,
-    opened: Vec<&'static Name>,
+    opened: Vec<&'static ItemName>,
 }
 
 /// Whether Link keeps every mask he gets, so he can hold several.
@@ -214,7 +214,7 @@ impl Cycled {
     }
 
     /// `ages`, with the child's where a toggle on opens `name`'s row.
-    fn ages(&self, name: &Name, ages: u8) -> u8 {
+    fn ages(&self, name: &ItemName, ages: u8) -> u8 {
         match self.opened.contains(&name) {
             true => ages | CHILD,
             false => ages,

@@ -17,7 +17,7 @@ use ounce_formats::{Byml, paths};
 use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors, bancs, hash_of, reference, references, str_field};
-use crate::known::{Name, actor, field};
+use crate::known::{ItemName, Name, actor, field, item};
 use crate::per_dump::PerDump;
 
 mod age;
@@ -34,7 +34,7 @@ pub use wiring::{Placed, Wiring, path, wiring};
 const LOGIC: &str = "Logic";
 const TREASURE_BOX: &Name = field::ACTOR_LOGIC_TREASURE_BOX;
 /// A boss's heart container, and the logic node that makes it appear.
-const HEART: &Name = actor::OBJ_HEART_CONTAINER;
+const HEART: &ItemName = item::OBJ_HEART_CONTAINER;
 const SIMPLE_ACTOR: &Name = field::ACTOR_LOGIC_SIMPLE_ACTOR;
 const CREATE: &Name = field::LOGIC_CREATE;
 /// The output that holds while an actor exists.

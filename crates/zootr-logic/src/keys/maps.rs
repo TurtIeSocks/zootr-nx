@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use crate::checks::ItemCheck;
 use crate::copies::MADE;
 use crate::dungeon::Dungeon;
-use crate::known::{Name, item};
+use crate::known::{ItemName, item};
 
 /// The dungeons with a map and compass, in the order that numbers their
 /// copies.
@@ -25,7 +25,7 @@ impl Kind {
     pub const ALL: [Self; 2] = [Self::Map, Self::Compass];
 
     /// The game's item it copies.
-    pub fn template(self) -> &'static Name {
+    pub fn template(self) -> &'static ItemName {
         match self {
             Self::Map => item::DUNGEON_MAP,
             Self::Compass => item::DUNGEON_COMPASS,
@@ -73,7 +73,7 @@ pub fn pooled(check: &ItemCheck) -> Option<&'static str> {
 }
 
 /// The game's item `item` copies, if it's a copy.
-pub fn template(item: &str) -> Option<&'static Name> {
+pub fn template(item: &str) -> Option<&'static ItemName> {
     COPIES
         .iter()
         .find(|(c, ..)| c == item)

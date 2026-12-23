@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::holders::gifts::givers::*;
-use crate::known::FlagName;
+use crate::known::{ActorName, FlagName};
 
 /// The Bool every plain sale sets. Only he calls it, so it is his own, but
 /// it's unsaved: it clears on the next map load.
@@ -54,8 +54,8 @@ pub(super) fn sell(
 /// What a sale's call asks, and what it takes from the wallet.
 const PRICE: &Name = field::PRICE;
 const MINUS: &Name = field::MINUS_RUPEE_VALUE;
-const SET_INT: (&Name, &Name) = (
-    field::GAME_DATA_ACTOR,
+const SET_INT: (&ActorName, &Name) = (
+    actor::GAME_DATA_ACTOR,
     flow::EVENT_TRIGGER_SET_GAME_DATA_INT,
 );
 
@@ -132,7 +132,7 @@ pub(super) fn show(flow: &mut Flowchart, at: u16, item: &str) -> Result<()> {
 /// Medigoron asks whether he has sold, by his own Bool, not whether Link
 /// holds the knife.
 pub(super) fn ask_medigorons_bool(flow: &mut Flowchart) -> Result<()> {
-    ask_own_bool(flow, actor::WEAPON_SWORD_GIANT, MEDIGORON_SOLD)
+    ask_own_bool(flow, item::WEAPON_SWORD_GIANT, MEDIGORON_SOLD)
 }
 
 /// The sale Medigoron's call leads to hands over `ActorName` plainly and sets
@@ -185,8 +185,8 @@ pub(super) fn rewards_into_a_full_wallet(flow: &mut Flowchart) -> Result<()> {
 }
 
 /// The query whether Link's wallet takes a sum without losing any.
-const WALLET_TAKES: (&Name, &Name) = (
-    field::POUCH_SYSTEM_ACTOR,
+const WALLET_TAKES: (&ActorName, &Name) = (
+    actor::POUCH_SYSTEM_ACTOR,
     flow::EVENT_QUERY_CHECK_LOSE_MONEY_IF_SELL_SOME,
 );
 
@@ -247,8 +247,8 @@ fn sell_out_at_once(flow: &mut Flowchart) -> Result<()> {
 }
 
 /// The action adding its `Value` to a GameData Int.
-const ADD_INT: (&Name, &Name) = (
-    field::GAME_DATA_ACTOR,
+const ADD_INT: (&ActorName, &Name) = (
+    actor::GAME_DATA_ACTOR,
     flow::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
 );
 
@@ -345,7 +345,7 @@ mod tests {
         };
         let gifts: Vec<_> = GIFTS
             .iter()
-            .filter(|g| g.flow == actor::NPC_HYLIA_048_BOTTLE_SHOP)
+            .filter(|g| g.flow == actor::NPC_HYLIA_048_BOTTLE_SHOP.flow())
             .collect();
         assert_eq!(gifts.len(), 2);
         assert_ne!(gifts[0].hash(), gifts[1].hash());
@@ -361,7 +361,7 @@ mod tests {
             assert_eq!(lines.len(), 1, "{} {lines:#?}", gift.giver);
             let (was, now) = lines[0];
             assert!(was.contains(&format!("=\"{}\"", gift.item)), "{was}");
-            assert!(now.contains("=\"Item_A\"") && !now.contains(&**gift.item));
+            assert!(now.contains("=\"Item_A\"") && !now.contains(gift.item.get()));
             assert!(now.contains(&format!("::{PLAIN}(")), "{now}");
         }
     }
@@ -461,7 +461,7 @@ mod tests {
         });
         let bombchus = asking(&after, "Price", 90);
         assert!(
-            bombchus.iter().any(|l| l.contains(&**CARPET_BOMBCHUS)),
+            bombchus.iter().any(|l| l.contains(CARPET_BOMBCHUS.get())),
             "{after}"
         );
     }

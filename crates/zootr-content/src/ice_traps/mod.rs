@@ -25,7 +25,7 @@ pub use names::{Trick, Words};
 
 use crate::copies::MADE;
 use crate::foreign::{Foreign, Owner};
-use crate::known::{Name, item};
+use crate::known::{ItemName, item};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
 use crate::settings::{IceTrapNames, IceTraps};
@@ -43,7 +43,7 @@ pub const POOLED: &str = zootr_hook::traps::ITEM;
 pub const NAME: &str = "Ice Trap";
 /// What the copy the room's traps give passes for: what Link holds up
 /// before "FOOL!".
-const RECEIVED_SHOWS: &Name = item::HOOKSHOT;
+const RECEIVED_SHOWS: &ItemName = item::HOOKSHOT;
 /// The most disguises a seed's traps take, one actor each.
 const MOST: usize = 999;
 /// Each disguise's actor, in the order the seed draws them.
@@ -237,13 +237,13 @@ pub fn received(romfs: &Romfs) -> Result<Foreign> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::{actor, item};
+    use crate::known::item;
 
     #[test]
     fn wanted_keeps_an_item_the_seed_makes_and_logic_needs() {
         let Some(romfs) = dev_dump() else { return };
         let meter = crate::magic::meter::NAME;
-        let items = [meter, item::HOOKSHOT.get(), actor::T_BOX_RUPEE_RED.get()];
+        let items = [meter, item::HOOKSHOT.get(), item::T_BOX_RUPEE_RED.get()];
         let needed = BTreeSet::from([meter, item::HOOKSHOT.get()]);
         let wanted = wanted(&romfs, items.into_iter(), Some(&needed)).unwrap();
         assert_eq!(wanted, needed);
@@ -267,8 +267,8 @@ mod tests {
     /// Ten Red Rupees, a Recovery Heart and the Hookshot, swapped.
     fn swapped(how: IceTraps, needed: &BTreeSet<&str>, seed: u64) -> Option<Vec<&'static str>> {
         let romfs = dev_dump()?;
-        let mut items = vec![actor::T_BOX_RUPEE_RED.get(); 10];
-        items.extend([actor::OBJ_HEART.get(), item::HOOKSHOT.get()]);
+        let mut items = vec![item::T_BOX_RUPEE_RED.get(); 10];
+        items.extend([item::OBJ_HEART.get(), item::HOOKSHOT.get()]);
         swap(&romfs, &mut items, needed, how, seed).unwrap();
         Some(items)
     }
@@ -289,10 +289,10 @@ mod tests {
         let mayhem = swapped(IceTraps::Mayhem, &none, 7).unwrap();
         assert_eq!(traps(&mayhem), 11);
         assert_eq!(mayhem.last(), Some(&item::HOOKSHOT.get()));
-        let heart = BTreeSet::from([actor::OBJ_HEART.get()]);
+        let heart = BTreeSet::from([item::OBJ_HEART.get()]);
         let kept = swapped(IceTraps::Mayhem, &heart, 7).unwrap();
         assert_eq!(traps(&kept), 10);
-        assert!(kept.contains(&actor::OBJ_HEART.get()));
+        assert!(kept.contains(&item::OBJ_HEART.get()));
     }
 
     #[test]

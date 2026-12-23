@@ -18,7 +18,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors;
 use crate::actors::{ANIMATION, COMPONENTS, MODEL, Tables};
-use crate::known::{Name, actor, field, item};
+use crate::known::{ActorName, ItemName, Name, actor, field, item};
 use crate::paint::Color;
 use crate::paint::to_linear;
 use crate::paths::{UI_TEXTURES, model_path};
@@ -27,11 +27,11 @@ use glyph::Glyph;
 
 /// The model every song's note is copied from: the heart piece, for its
 /// glass.
-pub const HOST: &Name = actor::OBJ_HEART_PIECE;
+pub const HOST: &ItemName = item::OBJ_HEART_PIECE;
 /// The medallion a song's note stands in for: its table row, and so the
 /// size the game gives it. The note is drawn in its space, so the poses
 /// and spins it lends fit the note as they fit it.
-const LIKE: &Name = item::MEDAL_FOREST;
+const LIKE: &ItemName = item::MEDAL_FOREST;
 /// A copy's name before its songbook icon's number: as long as the host's
 /// with it, so no offset in a copy moves, and `_Rando_` as every model a
 /// seed makes is.
@@ -55,14 +55,14 @@ const ICON: &str = "OcarinaMelodyIcon_";
 /// animation sequence, which turns its model's root bone there, and the
 /// animations the menu's copy of the medallion plays on its bones, which
 /// the heart piece's share by name.
-const SPINNER: &Name = item::AGONY_STONE;
+const SPINNER: &ItemName = item::AGONY_STONE;
 const SPINS: [&Name; 2] = [field::AS_REF, field::AS_INFO_REF];
-const MENU_HOST: &Name = item::MEDAL_FOREST_IMPORTANT_MENU;
+const MENU_HOST: &ActorName = actor::ITEM_MEDAL_FOREST_IMPORTANT_MENU;
 /// The model whose pose the menu's medallions play: it stands a medallion
 /// up, face to the camera, and a note alike.
-const POSER: &Name = item::MEDAL_LIGHT;
+const POSER: &ItemName = item::MEDAL_LIGHT;
 /// The warp songs, each a beamed pair. Every other song is a single note.
-const WARPS: [&Name; 6] = [
+const WARPS: [&ItemName; 6] = [
     item::MELODY_FOREST_MINUET,
     item::MELODY_FIRE_BOLERO,
     item::MELODY_WATER_SERENADE,
@@ -71,7 +71,7 @@ const WARPS: [&Name; 6] = [
     item::MELODY_LIGHT_PRELUDE,
 ];
 /// Each song's color: a warp song its medallion's.
-const COLORS: [(&Name, Color); 12] = [
+const COLORS: [(&ItemName, Color); 12] = [
     (item::MELODY_ZELDA_LULLABY, [170, 120, 255]),
     (item::MELODY_EPONA_SONG, [255, 150, 60]),
     (item::MELODY_SARIA_SONG, [90, 230, 90]),
@@ -535,10 +535,10 @@ mod tests {
         let animation = actors::component(&param, ANIMATION).unwrap();
         let (_, data) = menu.find(&animation).unwrap();
         let text = String::from_utf8_lossy(data);
-        assert!(text.contains(&**item::COMMON_ANIMATION));
+        assert!(text.contains(&**field::ITEM_COMMON_ANIMATION));
         // The menu's copy shows the medallion's own model.
         let model = actors::component(&param, MODEL).unwrap();
-        assert!(model.contains(&**LIKE), "{model}");
+        assert!(model.contains(LIKE.get()), "{model}");
     }
 
     /// The borrowed poses move the medallion's bones by name: the heart

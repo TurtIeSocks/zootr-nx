@@ -851,8 +851,8 @@ mod tests {
             .unwrap();
         let held = |c: usize, p: usize| {
             let mut have = Have::default();
-            (0..c).for_each(|_| have.add(crate::known::actor::OBJ_HEART_CONTAINER.get()));
-            (0..p).for_each(|_| have.add(crate::known::actor::OBJ_HEART_PIECE.get()));
+            (0..c).for_each(|_| have.add(crate::known::item::OBJ_HEART_CONTAINER.get()));
+            (0..p).for_each(|_| have.add(crate::known::item::OBJ_HEART_PIECE.get()));
             have
         };
         assert!(five.met(&held(2, 0), Era::Child) && five.met(&held(1, 4), Era::Child));

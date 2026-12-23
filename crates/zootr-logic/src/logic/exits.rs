@@ -378,7 +378,7 @@ pub(super) mod tests {
 
     use crate::dungeon::Dungeon;
     use crate::entrances::{Entrances, Table};
-    use crate::known::{MapName, Name, actor, item, map};
+    use crate::known::{MapName, Name, item, map};
 
     use crate::rules::{Ctx, Have};
     use crate::settings::{
@@ -495,7 +495,7 @@ pub(super) mod tests {
         };
         assert!(fire_door.starts_with(&rule[0]), "{fire_door}");
         assert!(
-            !fire_door.contains(actor::ARMOR_ADULT_GORON.get()),
+            !fire_door.contains(item::ARMOR_ADULT_GORON.get()),
             "{fire_door}"
         );
         assert!(needs(&moved, kokiri, deku).is_empty());

@@ -406,14 +406,14 @@ fn rotate(p: [f32; 3], axis: [f32; 3], angle: f32) -> [f32; 3] {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::actor;
+    use crate::known::item;
     use crate::paths::model_path;
 
     fn key() -> Option<Vec<u8>> {
         let romfs = dev_dump()?;
         Some(
             romfs
-                .read(&model_path(actor::OBJ_DUNGEON_SMALL_KEY))
+                .read(&model_path(item::OBJ_DUNGEON_SMALL_KEY))
                 .unwrap(),
         )
     }

@@ -9,7 +9,7 @@ use crate::dev::Dev;
 use crate::live::{self, Memory};
 use crate::play::Input;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{Name, actor};
+use zootr_game::known::{ItemName, item};
 
 /// The tunic Link wears, by its armor's name (a String64).
 const TUNIC: &str = "#008d7f0c";
@@ -24,7 +24,8 @@ pub const KOKIRI_BOOTS: &str = "kokiri-boots";
 const OWN: &str = "Kokiri Boots";
 
 /// The pairs the menu puts on.
-pub(super) const PAIRS: [&Name; 2] = [actor::ARMOR_ADULT_HEAVY_BOOT, actor::ARMOR_ADULT_HOVER_BOOT];
+pub(super) const PAIRS: [&ItemName; 2] =
+    [item::ARMOR_ADULT_HEAVY_BOOT, item::ARMOR_ADULT_HOVER_BOOT];
 
 /// A String64 of `PlayerStatus`, up to its first zero.
 fn string64<M: Memory>(dev: &Dev<M>, name: &str) -> Result<String> {
@@ -75,13 +76,13 @@ pub(super) fn shown(worn: &str) -> &str {
 /// set but changes nothing. The tunic goes first: a give at the floor,
 /// boots on, can fail. The Zora Tunic stays on after, as nothing needs
 /// it off.
-pub fn toggles(sink: bool, (boots, tunic): &(bool, String)) -> Vec<&'static Name> {
+pub fn toggles(sink: bool, (boots, tunic): &(bool, String)) -> Vec<&'static ItemName> {
     let mut toggle = Vec::new();
-    if sink && *tunic != **actor::ARMOR_ADULT_ZORA {
-        toggle.push(actor::ARMOR_ADULT_ZORA);
+    if sink && *tunic != **item::ARMOR_ADULT_ZORA {
+        toggle.push(item::ARMOR_ADULT_ZORA);
     }
     if sink != *boots {
-        toggle.push(actor::ARMOR_ADULT_HEAVY_BOOT);
+        toggle.push(item::ARMOR_ADULT_HEAVY_BOOT);
     }
     toggle
 }
@@ -109,13 +110,13 @@ mod tests {
 
     #[test]
     fn only_gear_that_must_change_is_toggled_tunic_first() {
-        let zora = actor::ARMOR_ADULT_ZORA.to_string();
+        let zora = item::ARMOR_ADULT_ZORA.to_string();
         let plain = "Armor_Adult_FakeTunic".to_string();
-        let both = vec![actor::ARMOR_ADULT_ZORA, actor::ARMOR_ADULT_HEAVY_BOOT];
+        let both = vec![item::ARMOR_ADULT_ZORA, item::ARMOR_ADULT_HEAVY_BOOT];
         assert_eq!(toggles(true, &(false, plain.clone())), both);
         assert_eq!(
             toggles(true, &(false, zora.clone())),
-            [actor::ARMOR_ADULT_HEAVY_BOOT]
+            [item::ARMOR_ADULT_HEAVY_BOOT]
         );
         assert!(
             toggles(true, &(true, zora.clone())).is_empty(),
@@ -123,7 +124,7 @@ mod tests {
         );
         assert_eq!(
             toggles(false, &(true, zora.clone())),
-            [actor::ARMOR_ADULT_HEAVY_BOOT]
+            [item::ARMOR_ADULT_HEAVY_BOOT]
         );
         assert!(toggles(false, &(false, plain)).is_empty());
         assert!(
@@ -136,8 +137,8 @@ mod tests {
     /// run's second `iron-boots` took them off while saying "equipped".
     #[test]
     fn boots_are_pressed_only_to_change_the_pair_worn() {
-        let iron = actor::ARMOR_ADULT_HEAVY_BOOT.get();
-        let hover = actor::ARMOR_ADULT_HOVER_BOOT.get();
+        let iron = item::ARMOR_ADULT_HEAVY_BOOT.get();
+        let hover = item::ARMOR_ADULT_HOVER_BOOT.get();
         let pairs: Vec<String> = PAIRS.iter().map(|p| p.get().to_owned()).collect();
         let asked = |n: &str| vec![n.to_owned()];
         assert_eq!(press(false, &asked(iron), ""), Some(iron.into()));
@@ -147,7 +148,7 @@ mod tests {
         assert_eq!(press(true, &pairs, hover), Some(hover.into()), "off");
         assert_eq!(press(true, &pairs, ""), None, "his own on already");
         assert!(is_boots(&pairs) && is_boots(&asked(iron)));
-        assert!(!is_boots(&asked(actor::ARMOR_ADULT_ZORA.get())));
+        assert!(!is_boots(&asked(item::ARMOR_ADULT_ZORA.get())));
         assert_eq!(shown(""), "Kokiri Boots");
         assert_eq!(shown(iron), iron);
     }

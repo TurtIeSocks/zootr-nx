@@ -12,7 +12,7 @@ use super::lift::{self, Grade};
 use crate::actors::Tables;
 use crate::ageless_items;
 use crate::game::POUCH_TABLE;
-use crate::known::{Name, actor, item};
+use crate::known::{ItemName, item};
 use crate::settings::{self, Setting, Words};
 
 /// What a toggle needs beyond its rows.
@@ -23,9 +23,9 @@ pub enum Part {
     /// The other Link's clips, holders and sounds ([`crate::ageless_items`]).
     Clips,
     /// A child's boots, with the pouch row whose D-pad shortcut offers them.
-    Boots(&'static Name),
+    Boots(&'static ItemName),
     /// A child's tunic, with the adult armor his copy is made from.
-    Tunic(&'static Name),
+    Tunic(&'static ItemName),
     /// The gauntlets, with the grade a child lifts up to in them.
     Lift(Grade),
 }
@@ -34,7 +34,7 @@ pub enum Part {
 pub struct Toggle {
     pub id: Setting,
     /// Its rows in the pause menu's table, on whichever page they show.
-    pub rows: &'static [&'static Name],
+    pub rows: &'static [&'static ItemName],
     pub part: Part,
 }
 
@@ -42,32 +42,32 @@ pub struct Toggle {
 pub const TOGGLES: [Toggle; 19] = [
     Toggle {
         id: Setting::BothAgesKokiriSword,
-        rows: &[actor::WEAPON_SWORD_KOKIRI],
+        rows: &[item::WEAPON_SWORD_KOKIRI],
         part: Part::Table,
     },
     Toggle {
         id: Setting::BothAgesMasterSword,
-        rows: &[actor::WEAPON_SWORD_MASTER],
+        rows: &[item::WEAPON_SWORD_MASTER],
         part: Part::Table,
     },
     Toggle {
         id: Setting::BothAgesGiantsKnife,
-        rows: &[actor::WEAPON_SWORD_GIANT, actor::WEAPON_SWORD_BROKEN_GIANT],
+        rows: &[item::WEAPON_SWORD_GIANT, item::WEAPON_SWORD_BROKEN_GIANT],
         part: Part::Clips,
     },
     Toggle {
         id: Setting::BothAgesBiggoronSword,
-        rows: &[actor::WEAPON_SWORD_BIGGORON],
+        rows: &[item::WEAPON_SWORD_BIGGORON],
         part: Part::Clips,
     },
     Toggle {
         id: Setting::BothAgesDekuShield,
-        rows: &[actor::WEAPON_SHIELD_DEKU],
+        rows: &[item::WEAPON_SHIELD_DEKU],
         part: Part::Table,
     },
     Toggle {
         id: Setting::BothAgesMirrorShield,
-        rows: &[actor::WEAPON_SHIELD_MIRROR],
+        rows: &[item::WEAPON_SHIELD_MIRROR],
         part: Part::Table,
     },
     Toggle {
@@ -75,19 +75,19 @@ pub const TOGGLES: [Toggle; 19] = [
         // Each slot's arrow row and loaded bow row.
         rows: &[
             item::ARROW_NORMAL,
-            actor::WEAPON_RANGE_BOW,
+            item::WEAPON_RANGE_BOW,
             item::ARROW_FIRE,
-            actor::POUCH_RANGE_BOW_AND_ARROW_FIRE,
+            item::POUCH_RANGE_BOW_AND_ARROW_FIRE,
             item::ARROW_ICE,
-            actor::POUCH_RANGE_BOW_AND_ARROW_ICE,
+            item::POUCH_RANGE_BOW_AND_ARROW_ICE,
             item::ARROW_LIGHT,
-            actor::POUCH_RANGE_BOW_AND_ARROW_LIGHT,
+            item::POUCH_RANGE_BOW_AND_ARROW_LIGHT,
         ],
         part: Part::Clips,
     },
     Toggle {
         id: Setting::BothAgesSlingshot,
-        rows: &[item::DEKU_SEED, actor::WEAPON_RANGE_SLING_SHOT],
+        rows: &[item::DEKU_SEED, item::WEAPON_RANGE_SLING_SHOT],
         part: Part::Clips,
     },
     Toggle {
@@ -117,32 +117,32 @@ pub const TOGGLES: [Toggle; 19] = [
     },
     Toggle {
         id: Setting::BothAgesIronBoots,
-        rows: &[actor::ARMOR_ADULT_HEAVY_BOOT],
+        rows: &[item::ARMOR_ADULT_HEAVY_BOOT],
         part: Part::Boots(item::HEAVY_BOOT),
     },
     Toggle {
         id: Setting::BothAgesHoverBoots,
-        rows: &[actor::ARMOR_ADULT_HOVER_BOOT],
+        rows: &[item::ARMOR_ADULT_HOVER_BOOT],
         part: Part::Boots(item::HOVER_BOOT),
     },
     Toggle {
         id: Setting::BothAgesZoraTunic,
-        rows: &[actor::ARMOR_ADULT_ZORA],
-        part: Part::Tunic(actor::ARMOR_ADULT_ZORA),
+        rows: &[item::ARMOR_ADULT_ZORA],
+        part: Part::Tunic(item::ARMOR_ADULT_ZORA),
     },
     Toggle {
         id: Setting::BothAgesGoronTunic,
-        rows: &[actor::ARMOR_ADULT_GORON],
-        part: Part::Tunic(actor::ARMOR_ADULT_GORON),
+        rows: &[item::ARMOR_ADULT_GORON],
+        part: Part::Tunic(item::ARMOR_ADULT_GORON),
     },
     Toggle {
         id: Setting::BothAgesSilverGauntlets,
-        rows: &[actor::ARMOR_ADULT_GAUNTLET_SILVER],
+        rows: &[item::ARMOR_ADULT_GAUNTLET_SILVER],
         part: Part::Lift(Grade::Middle),
     },
     Toggle {
         id: Setting::BothAgesGoldenGauntlets,
-        rows: &[actor::ARMOR_ADULT_GAUNTLET_GOLD],
+        rows: &[item::ARMOR_ADULT_GAUNTLET_GOLD],
         part: Part::Lift(Grade::High),
     },
 ];
@@ -161,7 +161,7 @@ impl Enabled {
     }
 
     /// The pause menu rows the toggles on open to both ages.
-    pub fn rows(&self) -> Vec<&'static Name> {
+    pub fn rows(&self) -> Vec<&'static ItemName> {
         self.0.iter().flat_map(|t| t.rows.iter().copied()).collect()
     }
 
@@ -171,7 +171,7 @@ impl Enabled {
     }
 
     /// The pouch rows of the boots on.
-    pub fn boots(&self) -> Vec<&'static Name> {
+    pub fn boots(&self) -> Vec<&'static ItemName> {
         (self.0.iter())
             .filter_map(|t| match t.part {
                 Part::Boots(row) => Some(row),
@@ -181,7 +181,7 @@ impl Enabled {
     }
 
     /// The adult armor of the tunics on.
-    pub fn tunics(&self) -> Vec<&'static Name> {
+    pub fn tunics(&self) -> Vec<&'static ItemName> {
         (self.0.iter())
             .filter_map(|t| match t.part {
                 Part::Tunic(armor) => Some(armor),
@@ -354,7 +354,7 @@ mod tests {
         let mut renamed = 0;
         for actor in super::super::rows(&mut doc.root).unwrap() {
             if crate::copies::row_name(actor) == Some(item::ARROW_NORMAL.get()) {
-                let bow = ounce_formats::Byml::String(actor::WEAPON_RANGE_BOW.get().into());
+                let bow = ounce_formats::Byml::String(item::WEAPON_RANGE_BOW.get().into());
                 actor.insert(crate::known::field::ACTOR_SHORT.get().into(), bow);
                 renamed += 1;
             }
@@ -380,7 +380,7 @@ mod tests {
         assert!(!none.clips() && !none.gear());
         let zora = on(&[Setting::BothAgesZoraTunic]);
         assert!(zora.gear() && !zora.clips() && zora.boots().is_empty());
-        assert_eq!(zora.tunics(), [actor::ARMOR_ADULT_ZORA]);
+        assert_eq!(zora.tunics(), [item::ARMOR_ADULT_ZORA]);
         let iron = on(&[Setting::BothAgesIronBoots, Setting::BothAgesMasterSword]);
         assert!(iron.gear() && !iron.clips());
         assert_eq!(iron.boots(), [item::HEAVY_BOOT]);

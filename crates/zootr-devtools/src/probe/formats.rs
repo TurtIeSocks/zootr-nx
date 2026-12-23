@@ -492,7 +492,7 @@ mod tests {
         assert_eq!(
             in_pack(path),
             Some((
-                &**actor::ENEMY_SCRUB_BUSINESS,
+                actor::ENEMY_SCRUB_BUSINESS.get(),
                 format!("AI/{}.brain.root.ainb", actor::ENEMY_SCRUB_BUSINESS).as_str()
             ))
         );

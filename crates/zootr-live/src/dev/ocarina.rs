@@ -31,7 +31,7 @@ use crate::live::{self, Memory};
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{Name, item};
+use zootr_game::known::{ItemName, item};
 use zootr_game::savefile::Change;
 
 /// The screen Enum (GameData, unnamed): `Ocarina` while the ocarina takes
@@ -139,7 +139,7 @@ impl Song {
     }
 
     /// The item that puts it in the songbook.
-    pub fn item(self) -> &'static Name {
+    pub fn item(self) -> &'static ItemName {
         match self {
             Song::ZeldasLullaby => item::MELODY_ZELDA_LULLABY,
             Song::EponasSong => item::MELODY_EPONA_SONG,

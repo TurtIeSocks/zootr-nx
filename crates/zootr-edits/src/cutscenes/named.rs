@@ -14,7 +14,7 @@ use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
-use crate::known::{FlagName, MapName, Name, actor, field, flag, flow, map, scene};
+use crate::known::{ActorName, FlagName, MapName, Name, actor, field, flag, flow, map, scene};
 
 /// The opening movie and Navi waking Link, both timelines in `OpeningEvent`.
 pub(super) const INTRO: [&Name; 2] = [scene::KOKIRI_0000, scene::KOKIRI_0030];
@@ -64,7 +64,7 @@ const LAKE_RIDE_TO: [(&Name, &Name); 3] = [
         scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD_03_LAND,
     ),
 ];
-const DUCKING: (&Name, &Name) = (field::SOUND_SYSTEM_ACTOR, flow::EVENT_SOUND_REQUEST_DUCKING);
+const DUCKING: (&ActorName, &Name) = (actor::SOUND_SYSTEM_ACTOR, flow::EVENT_SOUND_REQUEST_DUCKING);
 /// Set with the owl's played flags: he waits for Link to talk otherwise.
 pub(super) const OWL_FLAGS: [&FlagName; 1] = [flag::NPC_LAKE_HRL_0010_JUST_BEFORE_TALK];
 /// Each owl's flow and the line he says after Link says yes, which his skip
@@ -75,12 +75,15 @@ pub(super) fn owl_yes() -> [(&'static Name, String); 2] {
     let line = |file: &Name, label: &Name| format!("{}/{file}:{label}", field::EVENT_FLOW_MSG);
     [
         (
-            flow::NPC_KAEPORA_LAKE_HYLIA,
+            actor::NPC_KAEPORA_LAKE_HYLIA.flow(),
             line(scene::LAKE_HRL_0010, field::LAKE_HRL_0010_0006),
         ),
         (
-            flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL,
-            line(flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL, field::TALK_05),
+            actor::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL.flow(),
+            line(
+                actor::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL.flow(),
+                field::TALK_05,
+            ),
         ),
     ]
 }
@@ -94,12 +97,12 @@ const GREAT_DEKU_FLOW: &Name = flow::MEET_DEKU_TREE;
 /// out again between the two, all for scenes that no longer play. The
 /// scenes fade back in as they end, so `wrapper` finds no fade-in to pair
 /// these fades with and leaves them.
-const GREAT_DEKU_WRAPPER: [(&Name, &Name, usize); 4] = [
+const GREAT_DEKU_WRAPPER: [(&ActorName, &Name, usize); 4] = [
     (actor::PLAYER_EVENT, flow::EVENT_PLAYER_SLOW_WALK_STOP, 1),
-    (field::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT, 2),
+    (actor::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT, 2),
     (actor::PLAYER_EVENT, flow::EVENT_PLAYER_UNEQUIP, 1),
     (
-        field::SOUND_SYSTEM_ACTOR,
+        actor::SOUND_SYSTEM_ACTOR,
         flow::EVENT_TRIGGER_STOP_IN_GAME_BGM,
         1,
     ),
@@ -433,13 +436,13 @@ const FIELD_ARRIVE: (&Name, &Name) = (
 /// The actors whose events the copy leaves behind: Link's and the camera's,
 /// which the arrival holds itself, and the music's, which the field's map
 /// plays.
-const LEFT: [&Name; 3] = [
+const LEFT: [&ActorName; 3] = [
     actor::PLAYER_EVENT,
-    flow::EVENT_CAMERA,
-    field::SOUND_SYSTEM_ACTOR,
+    actor::EVENT_CAMERA,
+    actor::SOUND_SYSTEM_ACTOR,
 ];
-const SAVE: (&Name, &Name) = (
-    field::GAME_SYSTEM_ACTOR,
+const SAVE: (&ActorName, &Name) = (
+    actor::GAME_SYSTEM_ACTOR,
     flow::EVENT_TRIGGER_REQUEST_AUTO_SAVE,
 );
 /// How many events the field's first entry may run to.
@@ -450,14 +453,14 @@ const ENTRY_LEN: usize = 40;
 /// the field's start where the landing set Link down ([`LAKE_RIDE_TO`]),
 /// and the ducking only the landing released is never asked for (#910).
 pub(crate) fn lake_ride(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
-    let summit = flows::current(romfs, out, flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL)?;
+    let summit = flows::current(romfs, out, actor::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL.flow())?;
     let banc = flows::only(&summit, BANC_CHANGE)?;
     let model = flows::model(&summit, BANC_CHANGE, banc)?;
     let mut params = model.params.clone();
     for (key, to) in LAKE_RIDE_TO {
         flows::set(&mut params, key, flows::string(to))?;
     }
-    flows::edit(romfs, out, flow::NPC_KAEPORA_LAKE_HYLIA, |f| {
+    flows::edit(romfs, out, actor::NPC_KAEPORA_LAKE_HYLIA.flow(), |f| {
         let lands = f.matching(|e| transition(f, e) == Some(&**OWL_RIDES[0]));
         let at = flows::one(f, lands, "landings")?;
         let EventKind::Action { next, .. } = f.events[at as usize].kind else {
@@ -644,7 +647,7 @@ mod tests {
         // a reachable change of map to the field's start where the landing
         // set Link down, and asks for no ducking it would never release
         // (#910, #921).
-        let lake = parsed(flow::NPC_KAEPORA_LAKE_HYLIA);
+        let lake = parsed(actor::NPC_KAEPORA_LAKE_HYLIA.flow());
         assert!(!runs(&lake, scene::LAKE_HRL_0010));
         assert!(!runs(&lake, scene::LAKE_HRL_0011));
         let lands = |(i, p): &(u16, &ounce_formats::Params)| {
@@ -665,7 +668,7 @@ mod tests {
         );
         // The summit's ride moves Link through his flow's own map change,
         // which the relink leaves reachable.
-        let summit = parsed(flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL);
+        let summit = parsed(actor::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL.flow());
         let to_kakariko = flows::events(&summit, BANC_CHANGE)
             .into_iter()
             .find(|(_, p)| {

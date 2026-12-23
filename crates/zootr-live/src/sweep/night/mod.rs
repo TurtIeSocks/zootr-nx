@@ -22,7 +22,7 @@ use crate::live::{self, Game};
 use crate::play::{Input, Start, boot};
 use zootr_game::game::Release;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{Name, actor};
+use zootr_game::known::{ItemName, item};
 use zootr_game::names::slug;
 use zootr_game::progress::Run;
 use zootr_game::savefile;
@@ -52,7 +52,7 @@ const CONTAINERS: usize = 17;
 /// Given at each start, for adult spots: the saved file is a child's with
 /// the Kokiri Sword only, and adult Link swung nothing at a pot (Mac,
 /// 2026-11-14).
-const ADULT_SWORD: &Name = actor::WEAPON_SWORD_MASTER;
+const ADULT_SWORD: &ItemName = item::WEAPON_SWORD_MASTER;
 /// The dev switches held at each start: hearts and magic never run out.
 /// Ammo and rupees stay real, so a pickup still shows in their counts.
 const SWITCHES: dev::Switches = dev::Switches {
@@ -482,7 +482,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             self.loaded(&live.dev, pristine)?;
         }
         for _ in 0..CONTAINERS {
-            self.give(&live.dev, actor::OBJ_HEART_CONTAINER)?;
+            self.give(&live.dev, item::OBJ_HEART_CONTAINER)?;
         }
         self.give(&live.dev, ADULT_SWORD)?;
         Ok(live)

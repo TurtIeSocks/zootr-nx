@@ -182,7 +182,7 @@ mod tests {
             ),
         ];
         let book = Book::load().unwrap();
-        let reached = |led: &[(&str, &str)], items: &[&crate::known::Name]| {
+        let reached = |led: &[(&str, &str)], items: &[&crate::known::ItemName]| {
             let new_game = crate::settings::NewGame {
                 on: Words::of([Setting::ShuffleGrottoEntrances, Setting::Hives]),
                 ..Default::default()

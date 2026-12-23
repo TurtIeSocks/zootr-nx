@@ -217,7 +217,7 @@ mod tests {
         }
         let (root, _, _) = placed(BOULDER, &HashMap::new(), Lines::climbing());
         let lies = one(&root, seat(BOULDER, 0));
-        assert_eq!(str_field(lies, GYAML), Some(actor::OBJ_RUPEE_GREEN.get()));
+        assert_eq!(str_field(lies, GYAML), Some(item::OBJ_RUPEE_GREEN.get()));
         // A rupee comes back, so the seat stands until the check is got.
         let gate = presence_of(lies).unwrap();
         assert_eq!((gate.flag, gate.negated), (picked::got(BOULDER), true));

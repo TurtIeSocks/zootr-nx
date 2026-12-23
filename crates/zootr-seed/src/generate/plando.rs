@@ -342,7 +342,7 @@ fn skipped(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{Name, item};
+    use crate::known::{ItemName, item};
     use crate::settings::At;
 
     #[test]
@@ -364,7 +364,7 @@ mod tests {
         let Some(_romfs) = crate::game::dev_dump() else {
             return;
         };
-        let icon = |actor: &Name| match PlandoItem::new(actor, String::new(), vec![]).got {
+        let icon = |actor: &ItemName| match PlandoItem::new(actor, String::new(), vec![]).got {
             Some(Got::Item { icon, .. }) => icon,
             other => panic!("{actor:?}: {other:?}"),
         };
@@ -412,7 +412,7 @@ mod tests {
             rows.iter().any(|i| i.actor == item::LONGSHOT),
             "each level its own"
         );
-        let why = |actor: &Name| {
+        let why = |actor: &ItemName| {
             got.outside
                 .iter()
                 .find(|o| o.item.actor == actor.get())

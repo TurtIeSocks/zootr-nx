@@ -13,7 +13,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, Filler, ItemCheck};
-use crate::known::{Name, actor};
+use crate::known::{ItemName, item};
 use crate::per_dump::PerDump;
 use crate::world::Presence;
 
@@ -26,8 +26,8 @@ pub const FILE: &str = "Shop";
 pub const NEW: &str = "Shop_Rando_";
 /// Goods that are a vanilla logic source, with the item the source gives.
 /// Their slots become checks last.
-pub const SOURCES: [(&Name, &Name); 1] =
-    [(actor::SHOP_WEAPON_SHIELD_DEKU, actor::T_BOX_SHIELD_DEKU)];
+pub const SOURCES: [(&ItemName, &ItemName); 1] =
+    [(item::SHOP_WEAPON_SHIELD_DEKU, item::T_BOX_SHIELD_DEKU)];
 /// Every shop, in spoiler order.
 pub const SHOPS: [&str; crate::settings::SHOPS] = [
     "Kokiri Shop",

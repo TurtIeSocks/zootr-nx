@@ -9,7 +9,7 @@ use super::{NEAR, confirmed};
 use crate::nav::Level;
 use crate::nav::graph::Cross;
 use crate::nav::graph::Graph;
-use zootr_game::known::{actor, field};
+use zootr_game::known::actor;
 use zootr_logic::rules::rooms;
 
 /// The faces a walk with nothing on it needs to be a part of its own.
@@ -23,7 +23,7 @@ pub(super) fn held(level: &Level, kept: &BTreeSet<u64>) -> Vec<[f32; 3]> {
         .filter(|p| {
             p.hash.is_some_and(|h| kept.contains(&h))
                 || p.name == actor::START_POS.get()
-                || p.name == field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get()
+                || p.name == actor::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get()
         })
         .map(|p| p.pose.at)
         .collect()

@@ -11,7 +11,7 @@ use crate::actors::{Tables, actor_path, clone_pack, pouch_actor, raw, write_clon
 use crate::copies::TEXT_PARTS;
 use crate::gamedata::got_key;
 use crate::gamedata::{self, GameData};
-use crate::known::{Name, field, flag, item, ours};
+use crate::known::{ItemName, field, flag, item, ours};
 use crate::made::Made;
 use crate::rsdb;
 use crate::settings::Beans;
@@ -35,7 +35,7 @@ const GOT: &str = "You got ten magic beans!";
 pub const PACK_ACTOR: &str = ours::MAGIC_BEANS;
 
 /// The vanilla bundle whose pouch row the pack's copies.
-const BUNDLE: &Name = item::DEKU_STICK_BUNDLE_SMALL;
+const BUNDLE: &ItemName = item::DEKU_STICK_BUNDLE_SMALL;
 
 /// The actor a placed or received `item` is given as: the pack for the
 /// bean.

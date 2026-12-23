@@ -68,7 +68,7 @@ use crate::{cows, pickups, scrubs, shops};
 type Edit = fn(&mut Flowchart) -> Result<()>;
 
 /// The weeding Kokiri's flow (`weeding`).
-pub(crate) const WEEDING: &Name = actor::NPC_KOKIRI_005_CHILD;
+pub(crate) const WEEDING: &Name = actor::NPC_KOKIRI_005_CHILD.flow();
 
 /// The query for how long since a wait began. Case 0 is "long enough".
 const ELAPSED: &Name = flow::EVENT_QUERY_CHECK_ELAPSED_TIME;
@@ -118,7 +118,7 @@ const TAUGHT: [(&Name, &Name); 1] = [(scene::MELODY_GET_SUN_03, scene::MELODY_GE
 const UNSTUCK: [(&Name, Edit); 3] = [
     (egg::FLOW, egg::unhatched),
     (
-        actor::NPC_HYLIA_048_BOTTLE_SHOP,
+        actor::NPC_HYLIA_048_BOTTLE_SHOP.flow(),
         sales::rewards_into_a_full_wallet,
     ),
     (givers::potion::FLOW, potion::ends_with_the_gift),
@@ -408,7 +408,7 @@ mod tests {
     use super::*;
 
     use crate::grant;
-    use crate::known::{field, flow, scene};
+    use crate::known::{ItemName, field, flow, scene};
 
     /// Sheik's songs whose scene the rule keeps: each calls `AllSage`, which
     /// the event that plays it doesn't bind, so it plays with its own grant.
@@ -539,7 +539,7 @@ mod tests {
     pub(super) fn is_set(line: &str, scene: &str) -> bool {
         line.starts_with(&format!(
             "{}.{}",
-            field::GAME_DATA_ACTOR,
+            actor::GAME_DATA_ACTOR,
             flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL
         )) && line.contains(&sets(scene))
     }
@@ -553,7 +553,7 @@ mod tests {
         let talk = |id: &str| {
             format!(
                 r#"{}.{}({}=true {}=true {}=0 {}="" {}=false {}=false {}=0 {}=0 {}=0 {}=0 {}=0 {}=0 {}=0 {}=false {}=false {}=false {}=false {}=false {}=true {}=4 {}="{id}" {}=0)"#,
-                field::SYSTEM_TEXT_NPC,
+                actor::SYSTEM_TEXT_NPC,
                 flow::EVENT_TALK,
                 field::IS_WAIT_END,
                 field::IS_CLOSE_DIALOG,
@@ -590,7 +590,7 @@ mod tests {
     pub(super) fn granting(item: &str) -> String {
         format!(
             r#"{}.{}(Num=1 {}=false {}=true Actor="{item}" {}=false)"#,
-            field::POUCH_SYSTEM_ACTOR,
+            actor::POUCH_SYSTEM_ACTOR,
             flow::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT,
             field::IS_EQUIP_D_IRECT,
             field::IS_SET_MESSAGE_TARGET_ACTOR_NAME,
@@ -614,7 +614,7 @@ mod tests {
     pub(super) fn seed(
         romfs: &Romfs,
         skips: &crate::settings::Skips,
-        dealt: Option<(&Name, &Name)>,
+        dealt: Option<(&Name, &ItemName)>,
     ) -> (Rewrites, Vec<String>) {
         let all = Flows::shared(romfs).unwrap();
         let (mut rewrites, flags) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
@@ -719,7 +719,7 @@ mod tests {
             return;
         };
         let race = (GIFTS.iter())
-            .find(|g| g.flow == actor::NPC_HYLIA_RUNNING_MAN_ADULT)
+            .find(|g| g.flow == actor::NPC_HYLIA_RUNNING_MAN_ADULT.flow())
             .unwrap();
         let on = |ids: &[Setting]| ids.iter().map(|i| i.to_string()).collect();
         assert!(race.dealt(&on(&[Setting::RunningRace])));
@@ -731,9 +731,9 @@ mod tests {
         let actor = |item: &str| format!("\"{item}\"");
         assert_eq!(changed.len(), 1, "{changed:?}");
         let (was, now) = changed[0];
-        assert!(was.contains(&actor(actor::OBJ_RUPEE_PURPLE)), "{was}");
+        assert!(was.contains(&actor(item::OBJ_RUPEE_PURPLE)), "{was}");
         assert!(now.contains(&actor("Item_Fake00")), "{now}");
-        assert!(after.contains(&actor(actor::OBJ_RUPEE_RED)));
+        assert!(after.contains(&actor(item::OBJ_RUPEE_RED)));
     }
 
     pub(super) fn written(rewrites: &Rewrites, flow: &str) -> Flowchart {

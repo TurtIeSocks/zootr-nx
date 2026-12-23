@@ -17,7 +17,7 @@ use crate::flows::{
     self, ACTOR, GAME_DATA, IN_POUCH, IS_BOOL, Model, Rewrites, SET_BOOL, param, running, set,
     string,
 };
-use crate::known::{FlagName, Name, field, flag, flow, item};
+use crate::known::{ActorName, FlagName, ItemName, Name, actor, field, flag, flow, item};
 
 pub use crate::holders::gifts::{HEART_CHEST, HOOKSHOT_CHEST};
 
@@ -32,15 +32,15 @@ pub const FIRST: &str = "Randomizer_DampeRace_First";
 pub const SECOND: &str = "Randomizer_DampeRace_Second";
 
 const FLOW: &Name = flow::MINI_GAME_DAMPE_RACE;
-const SET_ENUM: (&Name, &Name) = (
-    field::GAME_DATA_ACTOR,
+const SET_ENUM: (&ActorName, &Name) = (
+    actor::GAME_DATA_ACTOR,
     flow::EVENT_TRIGGER_SET_GAME_DATA_ENUM,
 );
 /// What the race asks for the Hookshot: in the pouch, and whether it was
 /// ever got. Each says "yes" with case 0, as the Bool that stands in does.
-const EVER_GOT: (&Name, &Name) = (field::GAME_DATA_ACTOR, flow::EVENT_QUERY_CHECK_IS_GET);
+const EVER_GOT: (&ActorName, &Name) = (actor::GAME_DATA_ACTOR, flow::EVENT_QUERY_CHECK_IS_GET);
 const GOT: &Name = field::ACTOR_NAME;
-const HOOKSHOT: &Name = item::HOOKSHOT;
+const HOOKSHOT: &ItemName = item::HOOKSHOT;
 /// The Bool the game sets when Link takes the second prize.
 const HEART: &FlagName = flag::UNDER_THE_GRAVE_DAMPE_RACE_HEART_GETED;
 /// The state the race keeps for its chest, and the value each chest's
@@ -227,7 +227,7 @@ mod tests {
         assert_eq!(held(HEART).len(), 0);
         let strings = flows::strings(&flow);
         assert!(
-            !strings.contains(&&**HOOKSHOT),
+            !strings.contains(&HOOKSHOT.get()),
             "still asks for the Hookshot"
         );
         // Every question keeps its cases: each says "yes" with case 0, as the

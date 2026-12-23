@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use crate::dampe;
 use crate::holders::gifts::givers::{BEAN_SELLER, BIGGORON, HEART, cucco, granny, kokiri_shop};
 use crate::holders::gifts::{GIFTS, Gift};
-use crate::known::{Name, actor, field, flow, item, scene};
+use crate::known::{ActorName, ItemName, Name, actor, field, flow, item, scene};
 use crate::scrubs;
 
 /// Where a line's item comes from.
@@ -45,7 +45,7 @@ pub(super) struct Named {
     pub line: &'static str,
     /// The item whose name it holds. A line that holds no spelling of it
     /// names its one red run instead (`text::lines`).
-    pub named: &'static Name,
+    pub named: &'static ItemName,
     /// Whether the line stays while the check is dealt its own item.
     pub keeps: bool,
     /// Whether the dealt item's line takes the vanilla line's label, not a
@@ -58,9 +58,9 @@ fn gift(flow: &'static Name, giver: &'static str) -> From {
     From::Gift { flow, giver }
 }
 
-/// A line of `actor`'s own message file.
-fn own(from: From, actor: &Name, line: &'static Name, named: &'static Name) -> Named {
-    let file = format!("{}/{actor}", field::EVENT_FLOW_MSG);
+/// A line of the message file of `flow`, a speaker's own.
+fn own(from: From, flow: &Name, line: &'static Name, named: &'static ItemName) -> Named {
+    let file = format!("{}/{flow}", field::EVENT_FLOW_MSG);
     Named {
         from,
         file,
@@ -76,7 +76,7 @@ fn giver(
     flow: &'static Name,
     giver: &'static str,
     line: &'static Name,
-    named: &'static Name,
+    named: &'static ItemName,
 ) -> Named {
     own(gift(flow, giver), flow, line, named)
 }
@@ -125,12 +125,17 @@ fn anju_adult(line: &'static Name) -> Named {
 
 /// One of a shooting gallery keeper's lines on his prize, in `keeper`'s
 /// file. Both galleries share one flow.
-fn gallery(giver: &'static str, keeper: &Name, line: &'static Name, named: &'static Name) -> Named {
+fn gallery(
+    giver: &'static str,
+    keeper: &ActorName,
+    line: &'static Name,
+    named: &'static ItemName,
+) -> Named {
     own(gift(flow::MINI_GAME_HIT_TARGET, giver), keeper, line, named)
 }
 
 /// One of the bowling alley keeper's lines on her `prize`.
-fn bowling(prize: &'static str, line: &'static Name, named: &'static Name) -> Named {
+fn bowling(prize: &'static str, line: &'static Name, named: &'static ItemName) -> Named {
     let from = gift(flow::MINI_GAME_BOMBCHU_BOWLING, prize);
     own(from, actor::NPC_HYLIA_067_SHOP_CHILD, line, named)
 }
@@ -150,7 +155,7 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
             flow::SAGE_OF_FIRE,
             "Link the Goron",
             field::TALK_0028_2,
-            actor::OBJ_ARMOR_GORON,
+            item::OBJ_ARMOR_GORON,
         ),
         // The carpet merchant's thanks: "...were Bombchus!"
         giver(
@@ -181,7 +186,7 @@ pub(super) static NAMED: LazyLock<[Named; 38]> = LazyLock::new(|| {
             kokiri_shop::FLOW,
             "Kokiri Shopkeeper",
             field::TALK_0100,
-            actor::OBJ_SHIELD_DEKU,
+            item::OBJ_SHIELD_DEKU,
         ),
         // Anju, asking for help ("I'd be happy to reward you with an empty
         // bottle!"), turned down ("I wish I could offer more than an empty

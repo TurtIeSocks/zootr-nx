@@ -19,7 +19,7 @@ use ounce_romfs::Romfs;
 use zootr_hook::hunt::{EVENT, SAVE};
 
 use crate::flows::{self, Rewrites};
-use crate::known::{Name, field, flow, scene};
+use crate::known::{ActorName, Name, actor, field, flow, scene};
 use crate::rsdb;
 use crate::steps::arg;
 
@@ -47,8 +47,8 @@ pub fn event(events: &mut rsdb::Events) -> Result<()> {
 }
 
 /// The load of the credits' names.
-const NAMES: (&Name, &Name) = (
-    field::UI_SYSTEM_ACTOR,
+const NAMES: (&ActorName, &Name) = (
+    actor::UI_SYSTEM_ACTOR,
     flow::EVENT_TRIGGER_REQUEST_LOAD_STAFF_ROLL_TABLE,
 );
 

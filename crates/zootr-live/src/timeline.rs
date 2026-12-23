@@ -164,7 +164,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use zootr_game::known::{MapName, actor, item, map};
+    use zootr_game::known::{MapName, item, map};
     use zootr_ids::settings::Settings;
     use zootr_seed::generate::Extras;
     use zootr_services::history::{History, Label, Mark};
@@ -275,7 +275,7 @@ mod tests {
         }
         let trap = format!("{}001", zootr_content::ice_traps::POOLED);
         let items = [
-            actor::OBJ_RUPEE_GREEN.get(),
+            item::OBJ_RUPEE_GREEN.get(),
             &trap,
             &zootr_content::foreign::actor(1),
             item::HOOKSHOT.get(),
@@ -390,7 +390,7 @@ mod tests {
         ];
         let items = [
             item::HOOKSHOT.get(),
-            actor::OBJ_RUPEE_GREEN.get(),
+            item::OBJ_RUPEE_GREEN.get(),
             item::HOOKSHOT.get(),
         ];
         let spots: Vec<_> = (chests.iter().zip(items))

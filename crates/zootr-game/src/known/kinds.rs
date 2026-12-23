@@ -88,6 +88,7 @@ macro_rules! kinds {
     ($($(#[$doc:meta])* $Kind:ident;)*) => {$(
         $(#[$doc])*
         #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        #[repr(transparent)]
         pub struct $Kind(pub Name);
 
         impl $Kind {
@@ -112,10 +113,29 @@ macro_rules! kinds {
 text! { Name }
 
 kinds! {
+    /// An actor that isn't an item: a person, an enemy, a chest, a door.
+    ActorName;
     /// A GameData entry: a flag, a count, a value or a struct of them.
     FlagName;
+    /// An item: a row of the game's own item table.
+    ItemName;
     /// An area, one of its maps, or a part of a map with logic of its own.
     MapName;
+}
+
+impl ActorName {
+    /// The flow named for the actor: the game has one for most people.
+    pub const fn flow(&self) -> &Name {
+        self.name()
+    }
+}
+
+impl ItemName {
+    /// The item as the actor a map places or a chest shows.
+    pub const fn actor(&self) -> &ActorName {
+        // SAFETY: both are a `Name` and nothing else (`repr(transparent)`).
+        unsafe { &*std::ptr::from_ref(self).cast() }
+    }
 }
 
 impl MapName {
@@ -127,7 +147,7 @@ impl MapName {
 
 #[cfg(test)]
 mod tests {
-    use crate::known::{MapName, Name, hash};
+    use crate::known::{ActorName, ItemName, MapName, Name, hash};
 
     const HILL: &MapName = &MapName(Name(hash("FakeHill")));
 
@@ -142,9 +162,25 @@ mod tests {
     }
 
     #[test]
+    fn an_item_reads_as_an_actor_in_a_constant() {
+        const SWORD: &ItemName = &ItemName(Name(hash("FakeSword")));
+        const PLACED: [&ActorName; 1] = [SWORD.actor()];
+        assert_eq!(PLACED[0].0, SWORD.0);
+    }
+
+    #[test]
     fn a_kind_of_name_compares_with_text_both_ways() {
         let owned = "FakeHill".to_owned();
         assert!(HILL == "FakeHill" && *HILL == owned && owned == HILL && owned == *HILL);
         assert!("FakeHill" == *HILL && *"FakeHill" == *HILL && *HILL != *"FakeDale");
+    }
+
+    // CI has no dump, so there a name's text is its hash: `*x == *text` has
+    // to hold for it as `x.get() == text` does.
+    #[test]
+    fn a_name_equals_its_own_text_with_or_without_the_dump() {
+        assert!(HILL.get().starts_with('#'));
+        assert!(*HILL == *HILL.get() && **HILL == HILL.to_string());
+        assert!(*HILL != *Name(hash("FakeDale")).get());
     }
 }

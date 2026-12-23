@@ -3,6 +3,7 @@
 use ounce_formats::Byml;
 
 use super::*;
+use crate::known::ActorName;
 use crate::settings::Setting;
 
 #[test]
@@ -98,7 +99,7 @@ fn a_vanilla_game_drops_bombchus_only_with_the_setting() {
 
 /// The game's own events a seed edits with every setting off, by flow and
 /// event: each only does something of the randomizer's own, out of sight.
-const UNSEEN: [(&crate::known::Name, &str); 1] = [
+const UNSEEN: [(&ActorName, &str); 1] = [
     // The scarecrow's song question also sets its gift's flag.
     (actor::NPC_BONOORU, "Event159"),
 ];

@@ -16,10 +16,10 @@ use crate::events::lasting;
 use crate::flags::{played_flag, played_name};
 use crate::flows::{self, Rewrites, SET_BOOL};
 use crate::gamedata::GameData;
-use crate::known::{FlagName, Name, field, flag, flow, scene};
+use crate::known::{ActorName, FlagName, Name, actor, field, flag, flow, scene};
 use crate::per_dump::PerDump;
 
-pub(crate) const ENTRANCE: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
+pub(crate) const ENTRANCE: &ActorName = actor::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 /// Intros a map's `EventRequestActor` starts instead of the entrance: the
 /// flow, its cutscene, and the visit flag the cutscene sets. The cutscene's
 /// played flag also clears air walls around the area.
@@ -311,7 +311,7 @@ mod tests {
         )));
         assert!(rendered.contains(&format!(
             r#"{}.{}({}="{MARKET}" Index=-1 Value=true)"#,
-            field::GAME_DATA_ACTOR,
+            actor::GAME_DATA_ACTOR,
             flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
             field::GAME_DATA_NAME
         )));

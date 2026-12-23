@@ -15,12 +15,12 @@ use ounce_romfs::Romfs;
 use crate::checks::{GYAML, actors_mut, str_field, take_out};
 use crate::flows::Rewrites;
 use crate::flows::{self, param};
-use crate::known::{Name, actor, field, flow, item};
+use crate::known::{ItemName, actor, field, flow, item};
 use crate::menu_slots::keeps_masks;
 use crate::settings::{NewGame, Setting};
 
 /// The eight masks, as the pool holds them.
-pub const ALL: [&Name; 8] = [
+pub const ALL: [&ItemName; 8] = [
     item::MASK_KEATON,
     item::MASK_SKULL,
     item::MASK_SPOOKY,

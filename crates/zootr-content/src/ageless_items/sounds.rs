@@ -25,11 +25,11 @@ use ounce_formats::{
 };
 use ounce_romfs::ModBuilder;
 
-use crate::known::{BANKS, Name, SOUNDS, actor, field};
+use crate::known::{ActorName, BANKS, Name, SOUNDS, actor, field};
 
 /// The calls each Link gains: his user, each call's name, and the user and
 /// call it copies.
-const GAINED: [(&Name, &Name, &Name, &Name); 10] = [
+const GAINED: [(&ActorName, &Name, &ActorName, &Name); 10] = [
     (
         actor::PLAYER_CHILD,
         field::HAMMER_01,
@@ -94,7 +94,7 @@ const GAINED: [(&Name, &Name, &Name, &Name); 10] = [
 
 /// The draw and put-away cases each Link gains from the other: his user,
 /// then each case and the other's call it plays.
-const DRAWN: [(&Name, &[(&Name, &Name)]); 2] = [
+const DRAWN: [(&ActorName, &[(&Name, &Name)]); 2] = [
     (
         actor::PLAYER_CHILD,
         &[
@@ -144,7 +144,7 @@ const YELLS: [&str; 3] = ["Big", "BS_", "H_"];
 
 /// A bank or sound choice a Link loads beside his own: his user, the
 /// list and the file.
-type Loaded = (&'static Name, &'static Name, &'static Name);
+type Loaded = (&'static ActorName, &'static Name, &'static Name);
 
 /// The adult's bank, which the child loads for both settings.
 const ADULT_BANK: Loaded = (actor::PLAYER_CHILD, field::BARS, field::PLAYER_ADULT_BARS);
@@ -261,7 +261,7 @@ fn drawn(bytes: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// The other Link's user.
-fn other(link: &Name) -> &'static Name {
+fn other(link: &ActorName) -> &'static ActorName {
     match link == actor::PLAYER_CHILD {
         true => actor::PLAYER_ADULT,
         false => actor::PLAYER_CHILD,
@@ -515,7 +515,7 @@ mod tests {
         assert_eq!(banked(&ours, &[ADULT_BANK]).unwrap(), ours, "once");
         let ours = BymlDoc::parse(&ours).unwrap();
         let shipped = BymlDoc::parse(&shipped).unwrap();
-        let banks = |doc: &BymlDoc, link: &Name, key: &Name| -> Vec<String> {
+        let banks = |doc: &BymlDoc, link: &ActorName, key: &Name| -> Vec<String> {
             let table = doc.root.as_map().unwrap()[field::BARSLIST_TABLE.get()]
                 .as_map()
                 .unwrap();

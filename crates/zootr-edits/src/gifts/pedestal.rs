@@ -10,21 +10,22 @@
 use super::*;
 use crate::flows::Model;
 use crate::holders::gifts::givers::pedestal::*;
+use crate::known::{ActorName, ItemName};
 use crate::settings::{Setting, Words};
 use later::models;
 
 /// The equipment swap every pull runs.
 const GEAR: &Name = flow::REPLACE_EQUIPMENT_FOR_ERA_CHANGE;
-const SWORD: &Name = actor::WEAPON_SWORD_MASTER;
-const KOKIRI: &Name = actor::WEAPON_SWORD_KOKIRI;
+const SWORD: &ItemName = item::WEAPON_SWORD_MASTER;
+const KOKIRI: &ItemName = item::WEAPON_SWORD_KOKIRI;
 /// The wake-up scene after a pull to adult.
 const WAKE: &Name = scene::TIME_TEMPLE_0085;
-const POSE: (&Name, &Name) = (
+const POSE: (&ActorName, &Name) = (
     actor::PLAYER_EVENT,
     flow::EVENT_TRIGGER_PLAYER_REQUEST_CREATE_DYNAMIC_EQUIPMENT_NO_RELATION_POUCH,
 );
-const SET_STRING: (&Name, &Name) = (
-    field::GAME_DATA_ACTOR,
+const SET_STRING: (&ActorName, &Name) = (
+    actor::GAME_DATA_ACTOR,
     flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
 );
 
@@ -95,7 +96,7 @@ pub(super) fn in_swap(
 
 /// Run event `at` only while Link holds `sword`, asking as `held` asks the
 /// pouch. Otherwise go on past it.
-fn while_held(flow: &mut Flowchart, at: u16, held: &Model, sword: &Name) -> Result<()> {
+fn while_held(flow: &mut Flowchart, at: u16, held: &Model, sword: &ItemName) -> Result<()> {
     let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
         bail!("{} event {at} isn't an action", flow.name);
     };
@@ -108,7 +109,7 @@ fn while_held(flow: &mut Flowchart, at: u16, held: &Model, sword: &Name) -> Resu
 /// The equipment swap fills an empty sword slot with `sword` (the adult's
 /// Master Sword, the child's Kokiri Sword) only while Link holds it, as it
 /// does for the shields.
-fn swordless(flow: &mut Flowchart, held: &Model, sword: &Name) -> Result<()> {
+fn swordless(flow: &mut Flowchart, held: &Model, sword: &ItemName) -> Result<()> {
     let set = flows::running_on(flow, SET_STRING, field::VALUE, sword);
     let set = set.first().copied();
     let set = set.with_context(|| format!("{} never sets {sword}", flow.name))?;
@@ -171,11 +172,11 @@ mod tests {
     }
 
     /// The seed's flows, the pedestal dealt `dealt`.
-    fn given(ids: &[At], dealt: Option<&Name>) -> Option<Rewrites> {
+    fn given(ids: &[At], dealt: Option<&ItemName>) -> Option<Rewrites> {
         ruled(Rules::usual(&on(ids)), dealt)
     }
 
-    fn ruled(rules: Rules, dealt: Option<&Name>) -> Option<Rewrites> {
+    fn ruled(rules: Rules, dealt: Option<&ItemName>) -> Option<Rewrites> {
         let romfs = crate::game::dev_dump()?;
         let all = Flows::shared(&romfs).unwrap();
         let drops = (dealt.into_iter())

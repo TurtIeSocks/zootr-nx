@@ -12,7 +12,7 @@
 //! progressive items, so a progressive seed never gives the double before
 //! the meter.
 use crate::known::ours::name as ours;
-use crate::known::{Name, actor, item};
+use crate::known::{ItemName, item};
 use crate::settings::{Bombchus, NewGame, Setting, Sizes, StandInRupee, UnusableAmmo};
 
 /// Each line lowest level first: the actor a chest drops, then the pouch
@@ -28,9 +28,9 @@ pub const NAMED: [Line; 12] = [
         label: "Progressive Strength Upgrade",
         levels: &[
             same(ours::POWER_BRACELET),
-            (item::GAUNTLET_GORON, actor::ARMOR_CHILD_GAUNTLET_GORON),
-            (item::GAUNTLET_SILVER, actor::ARMOR_ADULT_GAUNTLET_SILVER),
-            (item::GAUNTLET_GOLD, actor::ARMOR_ADULT_GAUNTLET_GOLD),
+            (item::GAUNTLET_GORON, item::ARMOR_CHILD_GAUNTLET_GORON),
+            (item::GAUNTLET_SILVER, item::ARMOR_ADULT_GAUNTLET_SILVER),
+            (item::GAUNTLET_GOLD, item::ARMOR_ADULT_GAUNTLET_GOLD),
         ],
     },
     Line {
@@ -64,7 +64,7 @@ pub const NAMED: [Line; 12] = [
     Line {
         label: "Progressive Bow",
         levels: &[
-            (item::RANGE_BOW, actor::WEAPON_RANGE_BOW),
+            (item::RANGE_BOW, item::WEAPON_RANGE_BOW),
             same(item::QUIVER_MEDIUM),
             same(item::QUIVER_LARGE),
         ],
@@ -72,7 +72,7 @@ pub const NAMED: [Line; 12] = [
     Line {
         label: "Progressive Slingshot",
         levels: &[
-            (item::RANGE_SLING_SHOT, actor::WEAPON_RANGE_SLING_SHOT),
+            (item::RANGE_SLING_SHOT, item::WEAPON_RANGE_SLING_SHOT),
             same(item::BULLET_BAG_MEDIUM),
             same(item::BULLET_BAG_LARGE),
         ],
@@ -157,7 +157,7 @@ impl Line {
 /// The line `actor` is any level of, its drop or its pouch name.
 pub fn named<A: ?Sized>(actor: &A) -> Option<&'static Line>
 where
-    Name: PartialEq<A>,
+    ItemName: PartialEq<A>,
 {
     let holds = |l: &&Line| l.levels.iter().any(|&(d, p)| *d == *actor || *p == *actor);
     NAMED.iter().find(holds)
@@ -201,7 +201,7 @@ pub fn by_word(word: &str) -> Option<&'static Line> {
 }
 
 /// One level of a line: the actor a chest drops, then its pouch name.
-pub type Level = (&'static Name, &'static Name);
+pub type Level = (&'static ItemName, &'static ItemName);
 
 /// The levels a seed's lines hold: [`LINES`] less the small nut or stick
 /// bag the first nut or stick brings, less the Kokiri Wallet a new game
@@ -359,12 +359,12 @@ impl Lines {
     }
 }
 
-const fn same(actor: &Name) -> (&Name, &Name) {
+const fn same(actor: &ItemName) -> (&ItemName, &ItemName) {
     (actor, actor)
 }
 
 /// `actor`'s line, each level's drop then its pouch name, lowest first.
-pub fn line(actor: &str) -> Option<&'static [(&'static Name, &'static Name)]> {
+pub fn line(actor: &str) -> Option<&'static [Level]> {
     LINES
         .into_iter()
         .find(|l| l.iter().any(|&(drop, _)| drop == actor))
@@ -458,7 +458,7 @@ mod tests {
         for strength in [
             ours::POWER_BRACELET,
             item::GAUNTLET_GORON,
-            actor::ARMOR_ADULT_GAUNTLET_SILVER,
+            item::ARMOR_ADULT_GAUNTLET_SILVER,
             item::GAUNTLET_GOLD,
         ] {
             let line = named(strength.get()).unwrap();

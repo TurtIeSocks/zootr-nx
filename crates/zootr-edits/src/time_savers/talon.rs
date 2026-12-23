@@ -10,17 +10,17 @@ use ounce_romfs::Romfs;
 
 use super::valued;
 use crate::flows::{self, GAME_DATA, Rewrites};
-use crate::known::{FlagName, Name, field, flag, flow};
+use crate::known::{ActorName, FlagName, Name, actor, flag, flow};
 
 const COUNT: &FlagName = flag::MINIGAME_FIND_OUT_CUCCO_COUNTER;
 /// The query branching on an Int by its value.
-const BRANCH: (&Name, &Name) = (
-    field::GAME_DATA_ACTOR,
+const BRANCH: (&ActorName, &Name) = (
+    actor::GAME_DATA_ACTOR,
     flow::EVENT_QUERY_GAME_DATA_INT_BRANCH,
 );
 /// The adder of an Int.
-const ADD: (&Name, &Name) = (
-    field::GAME_DATA_ACTOR,
+const ADD: (&ActorName, &Name) = (
+    actor::GAME_DATA_ACTOR,
     flow::EVENT_TRIGGER_ADD_OR_SUB_GAME_DATA_INT,
 );
 

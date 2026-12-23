@@ -1,9 +1,9 @@
 //! Fairies as checks (`fairies`, fairies spec): each fairy placed in the
 //! world holds a check, given once Link touches it.
 //!
-//! 199 placements, of three actors. The 30 [`actor::OBJ_FAIRY`] (Desert
+//! 199 placements, of three actors. The 30 [`item::OBJ_FAIRY`] (Desert
 //! Colossus's oasis, the Graveyard's fountain) and the 113
-//! [`actor::OBJ_FAIRY_SPIRIT`] (each called up by a song at a Gossip
+//! [`item::OBJ_FAIRY_SPIRIT`] (each called up by a song at a Gossip
 //! Stone, a bean sprout or a song spot) are keyed: once taken, they stay
 //! gone. The 56 fairies of the fairy fountains come back with every load
 //! ([`RESPAWNING`]). Each brings a Fairy to the pool, the one Link gets
@@ -25,7 +25,7 @@ use zootr_hook::Spot;
 use crate::checks::{self, Drop};
 use crate::fish::Display;
 use crate::fish::look::{self, HOSTS, Host};
-use crate::known::actor;
+use crate::known::item;
 use crate::made::Items;
 
 pub use crate::holders::fairies::*;
@@ -117,7 +117,7 @@ pub fn keyed(display: &Display, fairies: &[Fairy]) -> Result<Vec<(u64, u64)>> {
         .filter(|f| f.respawns())
         .map(|f| f.hash)
         .collect();
-    let mut loose = (fairies.iter()).filter(|f| *actor::OBJ_FAIRY == *f.actor);
+    let mut loose = (fairies.iter()).filter(|f| *item::OBJ_FAIRY == *f.actor);
     let like = loose.next().map(|f| f.hash);
     (display.copies().iter())
         .map(|&(holder, copy)| match respawning.contains(&holder) {
@@ -150,9 +150,9 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let fairies = find(&romfs).unwrap();
         let first = |a: &Name| fairies.iter().find(|f| f.actor == a.get()).unwrap().clone();
-        let spirit = first(actor::OBJ_FAIRY_SPIRIT);
-        let fountain = first(actor::OBJ_FAIRY_HIDING_HOLE_FAIRY_FOUNTAIN);
-        let oasis = first(actor::OBJ_FAIRY);
+        let spirit = first(item::OBJ_FAIRY_SPIRIT);
+        let fountain = first(item::OBJ_FAIRY_HIDING_HOLE_FAIRY_FOUNTAIN);
+        let oasis = first(item::OBJ_FAIRY);
         let hookshot = || Drop::from(item::HOOKSHOT.get().to_string());
         let drops = HashMap::from([(spirit.hash, hookshot()), (fountain.hash, hookshot())]);
         let new_game = NewGame {
@@ -220,7 +220,7 @@ mod tests {
         // the stone, standing once called.
         for k in [1, 2] {
             let h = copy_hash(spirit.hash, k);
-            let fairy = format!("{}_Rando", actor::OBJ_FAIRY.get());
+            let fairy = format!("{}_Rando", item::OBJ_FAIRY.get());
             assert!(gyaml(h).starts_with(&fairy), "{}", gyaml(h));
             assert_eq!(vec3(placed(h), "Translate"), Some(spirit.called_at()));
             let program = exp(h);

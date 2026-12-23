@@ -28,7 +28,7 @@ use zootr_derive::nav::{self as graphs, Level};
 use zootr_edits::carpenters::guards;
 use zootr_edits::shops;
 use zootr_game::gamedata::{GameData, got_flag};
-use zootr_game::known::{FlagName, Name, flag};
+use zootr_game::known::{FlagName, ItemName, flag};
 use zootr_game::names::slug;
 use zootr_game::placed::Placement;
 use zootr_game::savefile::Change;
@@ -553,7 +553,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     }
 
     /// Give `item` and press it in the menu, once no event plays.
-    fn equip(&mut self, item: &'static Name) -> Result<()> {
+    fn equip(&mut self, item: &'static ItemName) -> Result<()> {
         self.calm()?;
         gear::equip(self.dev, self.gd, &mut *self.input, item)
     }

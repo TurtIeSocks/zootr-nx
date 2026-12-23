@@ -110,7 +110,7 @@ mod tests {
             ..game(false, &[])
         };
         let p = shuffle(&checks, 7, &fixed, &on).unwrap();
-        assert_eq!(holding(&p, 1), &**item::HOOKSHOT);
+        assert_eq!(holding(&p, 1), item::HOOKSHOT.get());
         let Err(off) = shuffle(&checks, 7, &fixed, &game(false, &[])) else {
             panic!("a line's id pinned with progressive items off");
         };

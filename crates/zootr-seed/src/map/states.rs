@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::art::{DungeonFloors, Floor, level};
-use crate::known::{Name, map};
+use crate::known::{MapName, map};
 
 /// The Water Temple's water level, an Int: 0 to 2 for the map's L1 to L3.
 pub const WATER_LEVEL: u32 = 0xbeb09982;
@@ -64,7 +64,7 @@ impl Dungeon {
     ];
 
     /// Its map, whose name its floors' pictures start with.
-    pub fn map(self) -> &'static Name {
+    pub fn map(self) -> &'static MapName {
         match self {
             Dungeon::Deku => map::INSIDE_THE_DEKU_TREE,
             Dungeon::Forest => map::FOREST_TEMPLE,

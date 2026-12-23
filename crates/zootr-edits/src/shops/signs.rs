@@ -68,7 +68,7 @@ pub(super) fn sign(tables: &Tables, item: &str) -> Option<String> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::{actor, item};
+    use crate::known::item;
 
     #[test]
     fn a_sign_says_the_count_a_sale_gives_or_nothing() {
@@ -79,9 +79,9 @@ mod tests {
             sign(item::DEKU_STICK_BUNDLE_SMALL),
             Some(format!("{COUNTED}03"))
         );
-        assert_eq!(sign(actor::T_BOX_RUPEE_RED), Some(format!("{COUNTED}20")));
+        assert_eq!(sign(item::T_BOX_RUPEE_RED), Some(format!("{COUNTED}20")));
         // One, and a count no sign says.
         assert_eq!(sign(item::ARROW_ICE), None);
-        assert_eq!(sign(actor::T_BOX_RUPEE_GOLD), None);
+        assert_eq!(sign(item::T_BOX_RUPEE_GOLD), None);
     }
 }

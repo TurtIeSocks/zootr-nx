@@ -102,7 +102,7 @@ mod tests {
     use ounce_formats::murmur3;
 
     use super::*;
-    use zootr_game::known::{MapName, Name, actor, map};
+    use zootr_game::known::{ActorName, MapName, actor, map};
     use zootr_game::placed::placements_in;
     use zootr_logic::rules::Book;
 
@@ -121,7 +121,7 @@ mod tests {
         check(&targets(&romfs, &placed, pierre).unwrap());
     }
 
-    fn count(targets: &[Target], name: &Name) -> usize {
+    fn count(targets: &[Target], name: &ActorName) -> usize {
         (targets.iter())
             .filter(|t| t.placement.name == name.get())
             .count()

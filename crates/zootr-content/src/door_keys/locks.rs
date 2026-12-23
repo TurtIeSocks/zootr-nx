@@ -17,7 +17,7 @@ use crate::actors::{PARENT, Tables, actor_path, work};
 use crate::buildings::{ADDED, Building, building_of};
 use crate::checks::copy_hash;
 use crate::checks::{self, DYNAMIC, GYAML, TRANSLATE, hash_of, str_field};
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, Name, actor, field};
 use crate::placed::Pose;
 use crate::rsdb::Tags;
 use crate::shape::{self, rotation};
@@ -60,7 +60,7 @@ const BACK_GROUP: u64 = 9453754480408278967;
 
 /// Each kind of door that can't be locked, and a lockable door hinged on
 /// the same side.
-const KINDS: [(&Name, &Name); 10] = [
+const KINDS: [(&ActorName, &ActorName); 10] = [
     (actor::OBJ_DOOR_PODS_ROOM, RIGHT),
     (actor::OBJ_DOOR_A_02, RIGHT),
     (actor::OBJ_DOOR_NPC_HOUSE_A, RIGHT),
@@ -80,13 +80,13 @@ const ANCHORS: [(&Name, [f32; 3]); 2] = [
     (field::LOOK_AT_DOOR, [-0.713, 1.915, 0.051]),
 ];
 
-const RIGHT: &Name = actor::OBJ_KAKARIKO_DOOR_A_03;
-const LEFT: &Name = actor::OBJ_LON_LON_DOOR_A_01;
+const RIGHT: &ActorName = actor::OBJ_KAKARIKO_DOOR_A_03;
+const LEFT: &ActorName = actor::OBJ_LON_LON_DOOR_A_01;
 
 /// What every copy's param is sized like: the left door, whose five parts
 /// of its own are as many as any copy has. Sized by bytes like the right
 /// door's one part, the Market's crashed the Mac at load (`main+0x668f50`).
-const ROOMY: &Name = LEFT;
+const ROOMY: &ActorName = LEFT;
 
 /// The lockable copy of the door kind `kind`.
 fn lockable(kind: &str) -> String {
@@ -263,7 +263,7 @@ fn stood(name: &Name, hash: u64, at: [f32; 3], yaw: f32) -> Byml {
     let own = Byml::Map(BymlMap::from_iter([("ID".into(), Byml::U64(hash))]));
     let placement = BymlMap::from_iter([("Placement".into(), own)]);
     Byml::Map(BymlMap::from_iter([
-        (GYAML.into(), text(field::DESTINATION_ANCHOR)),
+        (GYAML.into(), text(actor::DESTINATION_ANCHOR)),
         ("Hash".into(), Byml::U64(hash)),
         ("Name".into(), text(name)),
         ("Phive".into(), Byml::Map(placement)),

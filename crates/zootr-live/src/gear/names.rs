@@ -8,7 +8,7 @@ use serde::Serialize;
 use super::named;
 use super::worn::{KOKIRI_BOOTS, PAIRS};
 use crate::dev::aim::{self, Weapon};
-use zootr_game::known::Name;
+use zootr_game::known::ItemName;
 
 /// How many of the closest names a word that names no item is offered.
 const CLOSEST: usize = 5;
@@ -131,8 +131,8 @@ pub(super) fn spelled(typed: &str) -> String {
 pub(super) fn check_held(
     typed: &str,
     names: &[String],
-    held: &[&'static Name],
-) -> Result<&'static Name, Refused> {
+    held: &[&'static ItemName],
+) -> Result<&'static ItemName, Refused> {
     let found = held.iter().find(|h| names.iter().any(|n| n == h.get()));
     found.copied().ok_or_else(|| Refused::Unheld {
         item: typed.into(),
@@ -176,7 +176,7 @@ pub fn wieldable(name: &str, items: &[String], aimed: bool) -> Result<Vec<String
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr_game::known::{actor, item};
+    use zootr_game::known::item;
     use zootr_ids::vocab::Item;
 
     /// What `word` names, `find` listing it.
@@ -325,11 +325,11 @@ mod tests {
     /// any case (a run's `iron boots` and `kokiri-boots` read unnamed).
     #[test]
     fn the_boots_answer_to_the_words_a_player_writes() {
-        let iron = vec![actor::ARMOR_ADULT_HEAVY_BOOT.get().to_owned()];
+        let iron = vec![item::ARMOR_ADULT_HEAVY_BOOT.get().to_owned()];
         for word in ["iron-boots", "iron boots", "Iron Boots", "iron_boots"] {
             assert_eq!(names_of(word, &[]), Ok(iron.clone()), "{word}");
         }
-        let hover = vec![actor::ARMOR_ADULT_HOVER_BOOT.get().to_owned()];
+        let hover = vec![item::ARMOR_ADULT_HOVER_BOOT.get().to_owned()];
         assert_eq!(names_of("Hover Boots", &[]), Ok(hover));
         let pairs: Vec<String> = PAIRS.iter().map(|p| p.get().to_owned()).collect();
         for word in ["kokiri-boots", "Kokiri Boots"] {
@@ -343,8 +343,8 @@ mod tests {
             "named as typed"
         );
         assert_eq!(
-            names(actor::ARMOR_ADULT_HEAVY_BOOT.get()),
-            [actor::ARMOR_ADULT_HEAVY_BOOT.get()],
+            names(item::ARMOR_ADULT_HEAVY_BOOT.get()),
+            [item::ARMOR_ADULT_HEAVY_BOOT.get()],
             "find's own name, as it was"
         );
     }
@@ -371,11 +371,11 @@ mod tests {
 
     #[test]
     fn a_refusal_names_the_item_as_it_was_typed() {
-        let held = [actor::WEAPON_RANGE_SLING_SHOT];
+        let held = [item::WEAPON_RANGE_SLING_SHOT];
         let sling = names("slingshot");
         assert_eq!(
             check_held("slingshot", &sling, &held),
-            Ok(actor::WEAPON_RANGE_SLING_SHOT),
+            Ok(item::WEAPON_RANGE_SLING_SHOT),
             "a start word"
         );
         let typed = |word: &str| match check_held(word, &names(word), &held).unwrap_err() {

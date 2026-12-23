@@ -129,14 +129,14 @@ macro_rules! words {
 
         impl $Kind {
             /// What Link holds, as the rules ask for it.
-            pub const fn held(self) -> Option<&'static $crate::known::Name> {
+            pub const fn held(self) -> Option<&'static $crate::known::ItemName> {
                 match self {
                     $(Self::$Variant => $crate::typed::words!(@held $($part $name),+),)+
                 }
             }
 
             /// Its place on the inventory screen.
-            pub const fn slot(self) -> Option<&'static $crate::known::Name> {
+            pub const fn slot(self) -> Option<&'static $crate::known::ItemName> {
                 match self {
                     $(Self::$Variant => $crate::typed::words!(@slot $($part $name),+),)+
                 }
@@ -150,17 +150,17 @@ macro_rules! words {
 
             /// The item in the slot `name`. By name, never its text, which
             /// can't be read until a dump is open.
-            pub fn from_slot(name: &$crate::known::Name) -> Option<Self> {
+            pub fn from_slot(name: &$crate::known::ItemName) -> Option<Self> {
                 Self::ALL.iter().copied().find(|x| x.slot() == Some(name))
             }
 
             /// Each item the rules know, with what Link holds.
-            pub fn all_held() -> impl Iterator<Item = (Self, &'static $crate::known::Name)> {
+            pub fn all_held() -> impl Iterator<Item = (Self, &'static $crate::known::ItemName)> {
                 Self::ALL.iter().filter_map(|&x| Some((x, x.held()?)))
             }
 
             /// Each item with a slot, and its slot.
-            pub fn all_slots() -> impl Iterator<Item = (Self, &'static $crate::known::Name)> {
+            pub fn all_slots() -> impl Iterator<Item = (Self, &'static $crate::known::ItemName)> {
                 Self::ALL.iter().filter_map(|&x| Some((x, x.slot()?)))
             }
         }
@@ -170,7 +170,7 @@ pub(crate) use words;
 
 #[cfg(test)]
 mod tests {
-    use crate::known::field;
+    use crate::known::{field, item};
 
     words! {
         /// Made up for these tests.
@@ -235,22 +235,22 @@ mod tests {
     words! {
         /// Items made up for these tests.
         FakeItem {
-            Same = "fake-same": both field::GOHMA;
-            Two = "fake-two": held field::MORPHA, slot field::VOLVAGIA;
-            Asked = "fake-asked": held field::BARINADE;
-            Begun = "fake-begun": slot field::TWINROVA;
+            Same = "fake-same": both item::STONE_FOREST;
+            Two = "fake-two": held item::MEDAL_WATER, slot item::MEDAL_FIRE;
+            Asked = "fake-asked": held item::STONE_WATER;
+            Begun = "fake-begun": slot item::MEDAL_SPIRIT;
         }
     }
 
     #[test]
     fn an_item_says_what_link_holds_and_what_its_slot_is() {
         let names = |i: FakeItem| (i.held(), i.slot());
-        let same = Some(field::GOHMA);
+        let same = Some(item::STONE_FOREST);
         assert_eq!(names(FakeItem::Same), (same, same));
-        let two = (Some(field::MORPHA), Some(field::VOLVAGIA));
+        let two = (Some(item::MEDAL_WATER), Some(item::MEDAL_FIRE));
         assert_eq!(names(FakeItem::Two), two);
-        assert_eq!(names(FakeItem::Asked), (Some(field::BARINADE), None));
-        assert_eq!(names(FakeItem::Begun), (None, Some(field::TWINROVA)));
+        assert_eq!(names(FakeItem::Asked), (Some(item::STONE_WATER), None));
+        assert_eq!(names(FakeItem::Begun), (None, Some(item::MEDAL_SPIRIT)));
         assert_eq!(FakeItem::from_word("fake-two"), Some(FakeItem::Two));
         assert_eq!(FakeItem::Two.to_string(), "fake-two");
     }
@@ -258,10 +258,10 @@ mod tests {
     #[test]
     fn an_item_is_found_by_what_link_holds_or_by_its_slot() {
         let (held, slot) = (FakeItem::from_held, FakeItem::from_slot);
-        assert_eq!(held(field::MORPHA.get()), Some(FakeItem::Two));
-        assert_eq!(slot(field::MORPHA), None);
-        assert_eq!(slot(field::VOLVAGIA), Some(FakeItem::Two));
-        assert_eq!(held(field::TWINROVA.get()), None);
+        assert_eq!(held(item::MEDAL_WATER.get()), Some(FakeItem::Two));
+        assert_eq!(slot(item::MEDAL_WATER), None);
+        assert_eq!(slot(item::MEDAL_FIRE), Some(FakeItem::Two));
+        assert_eq!(held(item::MEDAL_SPIRIT.get()), None);
         let held = FakeItem::all_held().map(|(i, _)| i);
         assert!(held.eq([FakeItem::Same, FakeItem::Two, FakeItem::Asked]));
         let slots = FakeItem::all_slots().map(|(i, _)| i);

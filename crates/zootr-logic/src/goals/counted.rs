@@ -8,7 +8,7 @@ use anyhow::Result;
 use super::Term;
 use crate::bottles;
 use crate::gamedata::{GameData, MAX_LIFE};
-use crate::known::{actor, item};
+use crate::known::item;
 use crate::rules::Need;
 use crate::starting::{BASE_HEARTS, CONTAINERS, LIFE_PER_HEART, MAX_PIECES, PER_HEART};
 
@@ -84,8 +84,8 @@ impl Counted {
                     .filter(|c| (past - c) * PER_HEART <= MAX_PIECES)
                     .map(|c| {
                         Need::All(vec![
-                            items(&[actor::OBJ_HEART_CONTAINER.get()], c),
-                            items(&[actor::OBJ_HEART_PIECE.get()], (past - c) * PER_HEART),
+                            items(&[item::OBJ_HEART_CONTAINER.get()], c),
+                            items(&[item::OBJ_HEART_PIECE.get()], (past - c) * PER_HEART),
                         ])
                     });
                 Need::Any(each.collect())

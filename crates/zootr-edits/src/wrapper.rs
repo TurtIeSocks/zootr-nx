@@ -52,9 +52,9 @@ fn role(f: &Flowchart, e: u16) -> Role {
                 actor.name.as_str(),
                 actor.actions[*action as usize].as_str(),
             );
-            if who == field::UI_SYSTEM_ACTOR && act == flow::EVENT_EVENT_FADE_OUT {
+            if who == actor::UI_SYSTEM_ACTOR && act == flow::EVENT_EVENT_FADE_OUT {
                 Role::FadeOut
-            } else if who == field::UI_SYSTEM_ACTOR && act == flow::EVENT_EVENT_FADE_IN {
+            } else if who == actor::UI_SYSTEM_ACTOR && act == flow::EVENT_EVENT_FADE_IN {
                 Role::FadeIn
             } else if act == TRANSITION
                 || act == flow::EVENT_TALK
@@ -81,11 +81,11 @@ fn role(f: &Flowchart, e: u16) -> Role {
 fn covers(who: &str, act: &str) -> bool {
     act == flow::EVENT_WAIT
         || act.starts_with(PLAYER_WARP)
-        || who == flow::EVENT_CAMERA
+        || who == actor::EVENT_CAMERA
         || (who == actor::NPC_NAVI
             && (act == flow::EVENT_WARP_TO_TARGET_ACTOR
                 || act == flow::EVENT_NAVI_WARP_TO_PLAYER_HOME_POSITION))
-        || (who == field::POST_PROCESSING_ACTOR
+        || (who == actor::POST_PROCESSING_ACTOR
             && act == flow::EVENT_RESET_TO_IN_GAME_PARAMETERS_DO_F)
 }
 
@@ -198,7 +198,7 @@ fn swing(f: &Flowchart, e: u16) -> bool {
         return false;
     };
     let actor = f.actor_of(*actor);
-    actor.name == flow::EVENT_CAMERA
+    actor.name == actor::EVENT_CAMERA
         && actor.actions[*action as usize] == flow::EVENT_MOVE_TO_TARGET_POS_CAMERA
         && params.iter().any(|(k, v)| {
             k == field::MOVE_TIME && matches!(v, Value::Int(t) if t.iter().any(|&t| t > 0))

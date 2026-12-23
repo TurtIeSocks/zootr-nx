@@ -128,7 +128,7 @@ fn foe(name: &str) -> bool {
 
 /// Whether `name` is a Gold Skulltula, which comes out only at night.
 fn nightly(name: &str) -> bool {
-    name.starts_with(&**actor::ENEMY_SKULLTULA_GOLD)
+    name.starts_with(actor::ENEMY_SKULLTULA_GOLD.get())
 }
 
 /// A photo pass on the running game.

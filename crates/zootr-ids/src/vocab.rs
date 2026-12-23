@@ -15,8 +15,9 @@ use oot_api::{
     SageOfShadow, SageOfSpirit, SageOfWater, Step, SubEventGetScarecrow,
 };
 
+use crate::bottles::FIELDS;
 use crate::known::ours::name as ours;
-use crate::known::{actor, field, flag, flow, item, map, scene};
+use crate::known::{field, flag, flow, item, map, scene};
 use crate::steps;
 use crate::typed::words;
 
@@ -65,11 +66,11 @@ words! {
         BigBombBag = "big-bomb-bag": slot item::BOMB_BAG_MEDIUM;
         BiggestBombBag = "biggest-bomb-bag": slot item::BOMB_BAG_LARGE;
         Bombs = "bombs": slot item::BOMB;
-        Bow = "bow": held item::RANGE_BOW, slot actor::WEAPON_RANGE_BOW;
+        Bow = "bow": held item::RANGE_BOW, slot item::WEAPON_RANGE_BOW;
         Arrows = "arrows": slot item::ARROW_NORMAL;
         FireArrows = "fire-arrows": both item::ARROW_FIRE;
         DinsFire = "dins-fire": both item::DIN_FIRE;
-        Slingshot = "slingshot": held item::RANGE_SLING_SHOT, slot actor::WEAPON_RANGE_SLING_SHOT;
+        Slingshot = "slingshot": held item::RANGE_SLING_SHOT, slot item::WEAPON_RANGE_SLING_SHOT;
         DekuSeeds = "deku-seeds": slot item::DEKU_SEED;
         FairyOcarina = "fairy-ocarina": both item::OCARINA_FAIRY;
         OcarinaOfTime = "ocarina-of-time": both item::OCARINA_TIME;
@@ -82,28 +83,28 @@ words! {
         IceArrows = "ice-arrows": both item::ARROW_ICE;
         FaroresWind = "farores-wind": both item::FARORE_WIND;
         Boomerang = "boomerang": both item::BOOMERANG;
-        LensOfTruth = "lens-of-truth": held item::GLASS_TRUTH, slot actor::ARMOR_GLASS_TRUTH;
+        LensOfTruth = "lens-of-truth": held item::GLASS_TRUTH, slot item::ARMOR_GLASS_TRUTH;
         MagicBeans = "magic-beans": slot item::MAGIC_BEAN;
         MegatonHammer = "megaton-hammer": both item::HAMMER;
         LightArrows = "light-arrows": both item::ARROW_LIGHT;
         NayrusLove = "nayrus-love": both item::NAYRU_LOVE;
-        Bottle1 = "bottle-1": slot field::BOTTLE_A;
-        Bottle2 = "bottle-2": slot field::BOTTLE_B;
-        Bottle3 = "bottle-3": slot field::BOTTLE_C;
-        Bottle4 = "bottle-4": slot field::BOTTLE_D;
-        Bottle5 = "bottle-5": slot field::BOTTLE_E;
+        Bottle1 = "bottle-1": slot FIELDS[0];
+        Bottle2 = "bottle-2": slot FIELDS[1];
+        Bottle3 = "bottle-3": slot FIELDS[2];
+        Bottle4 = "bottle-4": slot FIELDS[3];
+        Bottle5 = "bottle-5": slot FIELDS[4];
         BusinessScrubSeeds = "business-scrub-seeds": slot item::SCRUB_BUSINESS_SEED;
         WeirdEgg = "weird-egg": slot item::WEIRD_EGG;
         Cucco = "cucco": both item::ALARM_CUCCO;
         ZeldasLetter = "zeldas-letter": both item::ZELDA_LETTER;
-        KeatonMask = "keaton-mask": slot actor::ARMOR_CHILD_MASK_KEATON;
-        SkullMask = "skull-mask": held item::MASK_SKULL, slot actor::ARMOR_CHILD_MASK_SKULL;
-        SpookyMask = "spooky-mask": slot actor::ARMOR_CHILD_MASK_SPOOKY;
-        BunnyHood = "bunny-hood": slot actor::ARMOR_CHILD_MASK_BUNNY;
-        GoronMask = "goron-mask": slot actor::ARMOR_CHILD_MASK_GORON;
-        ZoraMask = "zora-mask": slot actor::ARMOR_CHILD_MASK_ZORA;
-        GerudoMask = "gerudo-mask": slot actor::ARMOR_CHILD_MASK_GERUDO;
-        MaskOfTruth = "mask-of-truth": held item::MASK_TRUTH, slot actor::ARMOR_CHILD_MASK_TRUTH;
+        KeatonMask = "keaton-mask": slot item::ARMOR_CHILD_MASK_KEATON;
+        SkullMask = "skull-mask": held item::MASK_SKULL, slot item::ARMOR_CHILD_MASK_SKULL;
+        SpookyMask = "spooky-mask": slot item::ARMOR_CHILD_MASK_SPOOKY;
+        BunnyHood = "bunny-hood": slot item::ARMOR_CHILD_MASK_BUNNY;
+        GoronMask = "goron-mask": slot item::ARMOR_CHILD_MASK_GORON;
+        ZoraMask = "zora-mask": slot item::ARMOR_CHILD_MASK_ZORA;
+        GerudoMask = "gerudo-mask": slot item::ARMOR_CHILD_MASK_GERUDO;
+        MaskOfTruth = "mask-of-truth": held item::MASK_TRUTH, slot item::ARMOR_CHILD_MASK_TRUTH;
         PocketEgg = "pocket-egg": both item::POCKET_EGG;
         PocketCucco = "pocket-cucco": both item::POCKET_CUCCO;
         Cojiro = "cojiro": both item::COJIRO_CUCCO;
@@ -115,23 +116,23 @@ words! {
         EyeballFrog = "eyeball-frog": both item::EYEBALL_FROG;
         EyeDrops = "eye-drops": both item::EYE_DROP;
         ClaimCheck = "claim-check": both item::CLAIM_CHECK;
-        KokiriSword = "kokiri-sword": held item::SWORD_KOKIRI, slot actor::WEAPON_SWORD_KOKIRI;
-        MasterSword = "master-sword": both actor::WEAPON_SWORD_MASTER;
-        GiantsKnife = "giants-knife": slot actor::WEAPON_SWORD_GIANT;
-        BiggoronsSword = "biggorons-sword": held item::SWORD_BIGGORON, slot actor::WEAPON_SWORD_BIGGORON;
-        DekuShield = "deku-shield": slot actor::WEAPON_SHIELD_DEKU;
-        HylianShield = "hylian-shield": slot actor::WEAPON_SHIELD_HYLIAN;
-        MirrorShield = "mirror-shield": held item::SHIELD_MIRROR, slot actor::WEAPON_SHIELD_MIRROR;
-        KokiriTunic = "kokiri-tunic": slot actor::ARMOR_ADULT_NORMAL;
-        GoronTunic = "goron-tunic": both actor::ARMOR_ADULT_GORON;
-        ZoraTunic = "zora-tunic": both actor::ARMOR_ADULT_ZORA;
-        IronBoots = "iron-boots": held item::HEAVY_BOOT, slot actor::ARMOR_ADULT_HEAVY_BOOT;
-        HoverBoots = "hover-boots": held item::HOVER_BOOT, slot actor::ARMOR_ADULT_HOVER_BOOT;
+        KokiriSword = "kokiri-sword": held item::SWORD_KOKIRI, slot item::WEAPON_SWORD_KOKIRI;
+        MasterSword = "master-sword": both item::WEAPON_SWORD_MASTER;
+        GiantsKnife = "giants-knife": slot item::WEAPON_SWORD_GIANT;
+        BiggoronsSword = "biggorons-sword": held item::SWORD_BIGGORON, slot item::WEAPON_SWORD_BIGGORON;
+        DekuShield = "deku-shield": slot item::WEAPON_SHIELD_DEKU;
+        HylianShield = "hylian-shield": slot item::WEAPON_SHIELD_HYLIAN;
+        MirrorShield = "mirror-shield": held item::SHIELD_MIRROR, slot item::WEAPON_SHIELD_MIRROR;
+        KokiriTunic = "kokiri-tunic": slot item::ARMOR_ADULT_NORMAL;
+        GoronTunic = "goron-tunic": both item::ARMOR_ADULT_GORON;
+        ZoraTunic = "zora-tunic": both item::ARMOR_ADULT_ZORA;
+        IronBoots = "iron-boots": held item::HEAVY_BOOT, slot item::ARMOR_ADULT_HEAVY_BOOT;
+        HoverBoots = "hover-boots": held item::HOVER_BOOT, slot item::ARMOR_ADULT_HOVER_BOOT;
         RocsFeather = "rocs-feather": both ours::ROCS_FEATHER;
         PowerBracelet = "power-bracelet": both ours::POWER_BRACELET;
-        GoronBracelet = "goron-bracelet": held item::GAUNTLET_GORON, slot actor::ARMOR_CHILD_GAUNTLET_GORON;
-        SilverGauntlets = "silver-gauntlets": held item::GAUNTLET_SILVER, slot actor::ARMOR_ADULT_GAUNTLET_SILVER;
-        GoldenGauntlets = "golden-gauntlets": held item::GAUNTLET_GOLD, slot actor::ARMOR_ADULT_GAUNTLET_GOLD;
+        GoronBracelet = "goron-bracelet": held item::GAUNTLET_GORON, slot item::ARMOR_CHILD_GAUNTLET_GORON;
+        SilverGauntlets = "silver-gauntlets": held item::GAUNTLET_SILVER, slot item::ARMOR_ADULT_GAUNTLET_SILVER;
+        GoldenGauntlets = "golden-gauntlets": held item::GAUNTLET_GOLD, slot item::ARMOR_ADULT_GAUNTLET_GOLD;
         BronzeScale = "bronze-scale": both ours::BRONZE_SCALE;
         SilverScale = "silver-scale": both item::SCALE_SILVER;
         GoldenScale = "golden-scale": slot item::SCALE_GOLD;
@@ -143,7 +144,7 @@ words! {
         BulletBag = "bullet-bag": slot item::BULLET_BAG_SMALL;
         BigBulletBag = "big-bullet-bag": slot item::BULLET_BAG_MEDIUM;
         BiggestBulletBag = "biggest-bullet-bag": slot item::BULLET_BAG_LARGE;
-        HeartPieces = "heart-pieces": slot actor::OBJ_HEART_PIECE;
+        HeartPieces = "heart-pieces": slot item::OBJ_HEART_PIECE;
         MagicMeter = "magic-meter": both ours::MAGIC_METER;
         DoubleMagic = "double-magic": both item::FAIRY_BLESS_MP_DOUBLE;
         ImprovedSpin = "improved-spin": both item::FAIRY_BLESS_MP;
@@ -210,7 +211,7 @@ words! {
         BombchusSmall = "bombchus-small": held item::BOMBCHU_BUNDLE_SMALL;
         Bottle = "bottle": held item::BOTTLE;
         BottleBigPoe = "bottle-big-poe": held item::BOTTLE_BIG_POE;
-        BottleBlueFire = "bottle-blue-fire": held actor::ITEM_BOTTLE_BLUE_FIRE;
+        BottleBlueFire = "bottle-blue-fire": held item::BOTTLE_BLUE_FIRE;
         BottleBluePotion = "bottle-blue-potion": held item::BOTTLE_BLUE_POTION;
         BottleBug = "bottle-bug": held item::BOTTLE_BUG;
         BottleFairy = "bottle-fairy": held item::BOTTLE_FAIRY;
@@ -218,16 +219,16 @@ words! {
         BottleGreenPotion = "bottle-green-potion": held item::BOTTLE_GREEN_POTION;
         BottlePoe = "bottle-poe": held item::BOTTLE_POE;
         BottleRedPotion = "bottle-red-potion": held item::BOTTLE_RED_POTION;
-        DekuShieldChest = "deku-shield-chest": held actor::T_BOX_SHIELD_DEKU;
-        DekuShieldPickup = "deku-shield-pickup": held actor::OBJ_SHIELD_DEKU;
+        DekuShieldChest = "deku-shield-chest": held item::T_BOX_SHIELD_DEKU;
+        DekuShieldPickup = "deku-shield-pickup": held item::OBJ_SHIELD_DEKU;
         GoldSkulltulaToken = "gold-skulltula-token": held item::TOKEN_GOLD;
-        GoronTunicPickup = "goron-tunic-pickup": held actor::OBJ_ARMOR_GORON;
-        HylianShieldChest = "hylian-shield-chest": held actor::T_BOX_SHIELD_HYLIAN;
+        GoronTunicPickup = "goron-tunic-pickup": held item::OBJ_ARMOR_GORON;
+        HylianShieldChest = "hylian-shield-chest": held item::T_BOX_SHIELD_HYLIAN;
         KokiriWallet = "kokiri-wallet": held ours::KOKIRI_WALLET;
         MagicBean = "magic-bean": held item::MAGIC_BEAN;
         Milk = "milk": held item::BOTTLE_MILK;
         RutosLetter = "rutos-letter": held item::BOTTLE_LETTER;
-        ZoraTunicPickup = "zora-tunic-pickup": held actor::OBJ_ARMOR_ZORA;
+        ZoraTunicPickup = "zora-tunic-pickup": held item::OBJ_ARMOR_ZORA;
     }
 }
 
@@ -527,13 +528,15 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::known::Name;
+    use crate::known::{ItemName, Name};
 
     type Rows = Vec<(&'static str, &'static Name)>;
 
     fn every_table() -> [(&'static str, Rows); 5] {
-        fn words(items: impl Iterator<Item = (Item, &'static Name)>) -> Rows {
-            items.map(|(item, name)| (item.word(), name)).collect()
+        fn words(items: impl Iterator<Item = (Item, &'static ItemName)>) -> Rows {
+            items
+                .map(|(item, name)| (item.word(), name.name()))
+                .collect()
         }
         let beats = Beat::ALL.iter().map(|b| (b.word(), b.name()));
         let events = Event::ALL.iter().map(|e| (e.word(), e.name()));

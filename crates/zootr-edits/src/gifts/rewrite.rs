@@ -331,7 +331,7 @@ pub(super) fn one_of(
 mod tests {
     use super::*;
     use crate::gifts::tests::*;
-    use crate::known::{actor, field, flow, scene};
+    use crate::known::{actor, field, flow};
 
     #[test]
     fn in_place_renames_only_the_grant_and_the_window() {
@@ -346,10 +346,10 @@ mod tests {
         let changed = changed(&old, &new);
         assert_eq!(changed.len(), 2, "{changed:#?}");
         for (was, now) in changed {
-            assert!(was.contains(&**GIFTS[0].item), "{was}");
-            assert_eq!(was.replace(&**GIFTS[0].item, "Item_A"), now);
+            assert!(was.contains(GIFTS[0].item.get()), "{was}");
+            assert_eq!(was.replace(GIFTS[0].item.get(), "Item_A"), now);
         }
-        assert!(new.contains(&**scene::ITEM_OCARINA_FAIRY_SARIA));
+        assert!(new.contains(actor::DEMO_ITEM_OCARINA_FAIRY_SARIA.get()));
     }
 
     #[test]
@@ -370,14 +370,14 @@ mod tests {
             let named: Vec<String> = said(call).split('|').map(|c| format!("{c}(")).collect();
             let calls = old
                 .lines()
-                .filter(|l| named.iter().any(|n| l.contains(n)) && l.contains(&**gift.item))
+                .filter(|l| named.iter().any(|n| l.contains(n)) && l.contains(gift.item.get()))
                 .count()
                 .max(1);
             assert_eq!(changed.len(), calls, "{}: {changed:#?}", gift.giver);
             for (was, now) in changed {
-                let mut was = was.replace(&**gift.item, "Item_A");
+                let mut was = was.replace(gift.item.get(), "Item_A");
                 if let Some(dressed) = DRESSED.iter().find(|d| was.contains(&format!("::{d}("))) {
-                    was = was.replace(&***dressed, PLAIN);
+                    was = was.replace(dressed.get(), PLAIN);
                 }
                 assert_eq!(was, now, "{}", gift.giver);
             }

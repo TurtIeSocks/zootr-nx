@@ -228,7 +228,7 @@ fn is_framing(flow: &Flowchart, e: u16) -> bool {
         return false;
     };
     let actor = flow.actor_of(*actor);
-    actor.name == flow::EVENT_CAMERA
+    actor.name == actor::EVENT_CAMERA
         && actor.actions[*action as usize] == flow::EVENT_MOVE_TO_TARGET_POS_CAMERA
 }
 

@@ -89,6 +89,7 @@ pub(super) fn once(
 mod tests {
     use super::*;
     use crate::gifts::tests::{grants, written};
+    use crate::known::ItemName;
     use crate::settings::{At, Setting, Words};
 
     /// Each reward, dealt the Hookshot, asks its own Bool on every way to
@@ -112,7 +113,7 @@ mod tests {
             let was = place(&before, by).unwrap();
             let given = gift.found().unwrap();
             assert!(given.starts_with("Rando_Gift_"), "{given}");
-            let write = |item: &Name, on: &[Setting]| {
+            let write = |item: &ItemName, on: &[Setting]| {
                 let mut rewrites = Rewrites::default();
                 let drops = HashMap::from([(gift.hash(), Drop::from(item.to_string()))]);
                 let on = Words::of(on.iter().copied());

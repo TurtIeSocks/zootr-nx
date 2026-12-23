@@ -13,7 +13,7 @@ use crate::flows::{
 };
 use crate::game::dev_dump;
 use crate::known::field::VALUE;
-use crate::known::{Name, actor, field, flag, item, map};
+use crate::known::{ItemName, Name, field, flag, item, map};
 use crate::prices::{Asking, Prices, Pricing};
 use crate::settings::Scrubs;
 
@@ -143,16 +143,16 @@ fn a_changed_pouch_scrub_sells_its_item_ahead_of_the_vanilla_chain() {
     }
 }
 
-const SONG: &Name = item::MELODY_SUN_SONG;
-const MEDAL: &Name = item::MEDAL_WATER;
-const STONE: &Name = item::STONE_FIRE;
+const SONG: &ItemName = item::MELODY_SUN_SONG;
+const MEDAL: &ItemName = item::MEDAL_WATER;
+const STONE: &ItemName = item::STONE_FIRE;
 
 fn entry_of<'a>(flow: &'a Flowchart, name: &str) -> &'a EntryPoint {
     flow.entry(name).expect(name)
 }
 
 /// A pair of names as text, to read against what the flow runs.
-fn texts<'a>(what: (&'a Name, &'a Name)) -> (&'a str, &'a str) {
+fn texts<'a>(what: (&'a ActorName, &'a Name)) -> (&'a str, &'a str) {
     (what.0.get(), what.1.get())
 }
 
@@ -415,7 +415,7 @@ fn an_edited_spot_with_an_attack_entry_takes_it_over_too() {
     needs_names!();
     let dm = SCRUBS
         .iter()
-        .position(|s| s.talk == actor::ENEMY_SCRUB_BUSINESS_HEART_02)
+        .position(|s| s.talk == flow::ENEMY_SCRUB_BUSINESS_HEART_02)
         .unwrap();
     for item in [MEDAL, item::HAMMER] {
         let fields = fields(&drops(&[(dm, item)]), ALL);
@@ -511,8 +511,8 @@ fn songs_medallions_and_stones_are_plain() {
     for item in [
         item::HAMMER,
         "Item_L",
-        actor::WEAPON_SHIELD_DEKU,
-        actor::OBJ_HEART_PIECE,
+        item::WEAPON_SHIELD_DEKU,
+        item::OBJ_HEART_PIECE,
     ] {
         assert!(!plain(item), "{item}");
     }
@@ -833,7 +833,7 @@ fn a_scrub_dealt_the_hookshot_offers_and_sells_the_step_link_owns() {
 #[test]
 fn a_scrub_dealt_arrows_offers_a_red_rupee_without_the_bow() {
     needs_names!();
-    let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL;
+    let arrows = item::T_BOX_ARROW_BUNDLE_SMALL;
     let Some((_, after)) = written(&[(KOKIRI, arrows)]) else {
         return;
     };
@@ -846,7 +846,7 @@ fn a_scrub_dealt_arrows_offers_a_red_rupee_without_the_bow() {
     );
     assert!(sales.contains(&named(arrows)), "{sales:?}");
     let asked = flows::reachable_from(&after, Some(ask));
-    let bow = actor::WEAPON_RANGE_BOW;
+    let bow = item::WEAPON_RANGE_BOW;
     assert!(asked.iter().any(|&e| asks_for(&after, e, bow)));
 }
 
@@ -894,7 +894,7 @@ fn the_riddle_scrub_as_an_adult_names_what_it_was_dealt() {
 /// not, but the riddle scrub's, which keeps its vanilla one.
 #[test]
 fn a_spot_is_sold_by_the_flag_its_seed_registers() {
-    let other = actor::OBJ_HEART_PIECE.to_string();
+    let other = item::OBJ_HEART_PIECE.to_string();
     for (i, s) in SCRUBS.iter().enumerate() {
         for item in [s.item.to_string(), other.clone()] {
             let registered = flags(&drops(&[(i, &item)]), ALL);

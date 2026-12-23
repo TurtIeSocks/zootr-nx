@@ -11,14 +11,14 @@ use crate::flows::{self, GRANT, Model, Rewrites, only};
 use crate::gamedata::GameData;
 use crate::grant::{self as inline, grant_event, granting};
 use crate::items;
-use crate::known::{Name, actor, field, flag, flow};
+use crate::known::{ActorName, Name, actor, field, flag, flow, item};
 use crate::starting::Grant;
 use crate::steps::{self, quiet_end, rewinds, saved};
 
 pub const OPENING: &Name = flow::OPENING_EVENT;
 
-pub const AUTOSAVE: (&Name, &Name) = (
-    field::GAME_SYSTEM_ACTOR,
+pub const AUTOSAVE: (&ActorName, &Name) = (
+    actor::GAME_SYSTEM_ACTOR,
     flow::EVENT_TRIGGER_REQUEST_AUTO_SAVE,
 );
 
@@ -144,17 +144,17 @@ fn chain(flow: &mut Flowchart, template: &Flowchart, wait: &Model, grants: &[Gra
 /// container raises max health and health but leaves the hearts it added
 /// drawn empty (live, 2026-11-23: twenty hearts drew as three and the
 /// last), so the opening runs these after its grants.
-const GAUGE: [(&Name, &Name); 3] = [
+const GAUGE: [(&ActorName, &Name); 3] = [
     (
-        field::UI_SYSTEM_ACTOR,
+        actor::UI_SYSTEM_ACTOR,
         flow::EVENT_TRIGGER_RESERVE_RECOVER_OR_ADD_HEART_GAUGE,
     ),
     (
-        field::UI_SYSTEM_ACTOR,
+        actor::UI_SYSTEM_ACTOR,
         flow::EVENT_TRIGGER_SET_DISPLAY_HEART_GAUGE,
     ),
     (
-        field::UI_SYSTEM_ACTOR,
+        actor::UI_SYSTEM_ACTOR,
         flow::EVENT_START_RECOVER_OR_ADD_HEART_GAUGE,
     ),
 ];
@@ -162,7 +162,7 @@ const GAUGE: [(&Name, &Name); 3] = [
 /// [`GAUGE`]'s calls, copied from the get flow, when `grants` holds a
 /// heart container. None otherwise.
 fn redraw(romfs: &Romfs, grants: &[Grant]) -> Result<Vec<Model>> {
-    let container = actor::OBJ_HEART_CONTAINER.get();
+    let container = item::OBJ_HEART_CONTAINER.get();
     if !grants.iter().any(|g| g.actor == container) {
         return Ok(Vec::new());
     }

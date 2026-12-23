@@ -14,7 +14,7 @@ use zootr_hook::{CHILD_ARMOR, CHILD_GEAR, child_armor};
 use super::files::{CLOTH, GREEN, MODEL, VEST};
 use crate::actors::{Tables, actor_path, raw, write_clone};
 use crate::copies::pointed_at;
-use crate::known::{Name, actor, field};
+use crate::known::{ItemName, Name, actor, field, item};
 use crate::paint::{self, Band, Color};
 use crate::textures::{marked, name as texture};
 
@@ -49,9 +49,9 @@ impl TunicColors {
 /// Each tunic a child wears in his own cloth: the adult's armor, the
 /// letter that marks its texture copies, its colors, and the Colors
 /// palette that recolors it.
-pub const TUNICS: [(&Name, u8, TunicColors, &str); 2] = [
+pub const TUNICS: [(&ItemName, u8, TunicColors, &str); 2] = [
     (
-        actor::ARMOR_ADULT_ZORA,
+        item::ARMOR_ADULT_ZORA,
         b'Z',
         TunicColors {
             cloth: [36, 84, 168],
@@ -60,7 +60,7 @@ pub const TUNICS: [(&Name, u8, TunicColors, &str); 2] = [
         "zora-tunic",
     ),
     (
-        actor::ARMOR_ADULT_GORON,
+        item::ARMOR_ADULT_GORON,
         b'G',
         TunicColors {
             cloth: [168, 40, 32],
@@ -94,7 +94,7 @@ pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
-    worn: &[&Name],
+    worn: &[&ItemName],
     cloth: Cloth,
 ) -> Result<()> {
     let child = builder.read(MODEL)?;
@@ -114,26 +114,26 @@ pub fn write(
         rows(tables, &name, adult)?;
         tables.point_at(&name, &name, actor::PLAYER_CHILD)?;
     }
-    let name = child_name(actor::OBJ_ARMOR_CHILD_NORMAL)?;
-    let template = ActorPack::load(romfs, actor::ARMOR_ADULT_NORMAL)?;
+    let name = child_name(item::OBJ_ARMOR_CHILD_NORMAL)?;
+    let template = ActorPack::load(romfs, item::ARMOR_ADULT_NORMAL)?;
     let like = actor_path(&template.name);
     let doc = BymlDoc::parse(&raw(&template, &like)?)?;
     write_clone(builder, &template, &name, [(actor_path(&name), doc, like)])?;
     // His Kokiri row's deal keeps the pouch from equipping it, so nothing
     // took a tunic off: the adult's Kokiri deal equips it, and the hook
     // makes his empty armor for it.
-    tables.take_deal(actor::OBJ_ARMOR_CHILD_NORMAL, actor::ARMOR_ADULT_NORMAL)?;
-    rows(tables, &name, actor::ARMOR_ADULT_NORMAL)
+    tables.take_deal(item::OBJ_ARMOR_CHILD_NORMAL, item::ARMOR_ADULT_NORMAL)?;
+    rows(tables, &name, item::ARMOR_ADULT_NORMAL)
 }
 
 /// Rows for `name`, an armor like `like` that answers to its own name.
-fn rows(tables: &mut Tables, name: &str, like: &Name) -> Result<()> {
+fn rows(tables: &mut Tables, name: &str, like: &ItemName) -> Result<()> {
     tables.copy(name, like)?;
     tables.name_itself(name)
 }
 
 /// The armor the hook puts on a child whose tunic's slot holds `worn`.
-fn child_name(worn: &Name) -> Result<String> {
+fn child_name(worn: &ItemName) -> Result<String> {
     let armor = child_armor(worn.as_bytes(), CHILD_GEAR)
         .map(|at| CHILD_ARMOR[at].name())
         .with_context(|| format!("the hook has no child armor for {worn}"))?;
@@ -193,7 +193,7 @@ mod tests {
         if crate::game::no_names() {
             return;
         }
-        let worn = [TUNICS[0].0, TUNICS[1].0, actor::OBJ_ARMOR_CHILD_NORMAL];
+        let worn = [TUNICS[0].0, TUNICS[1].0, item::OBJ_ARMOR_CHILD_NORMAL];
         for (at, worn) in worn.iter().enumerate() {
             assert_eq!(fnv(worn.as_bytes()), CHILD_ARMOR[at].worn, "{worn}");
             assert_eq!(child_armor(worn.as_bytes(), CHILD_GEAR), Some(at));
@@ -203,7 +203,7 @@ mod tests {
                 "{worn} without the flag"
             );
         }
-        let adult = actor::ARMOR_ADULT_NORMAL.as_bytes();
+        let adult = item::ARMOR_ADULT_NORMAL.as_bytes();
         assert_eq!(child_armor(adult, CHILD_GEAR), None);
     }
 
@@ -212,7 +212,7 @@ mod tests {
         if crate::game::no_names() {
             return;
         }
-        let (adult, child) = (actor::ARMOR_ADULT_NORMAL, actor::OBJ_ARMOR_CHILD_NORMAL);
+        let (adult, child) = (item::ARMOR_ADULT_NORMAL, item::OBJ_ARMOR_CHILD_NORMAL);
         assert_eq!(fnv(adult.as_bytes()), zootr_hook::ADULT_KOKIRI);
         let zora = TUNICS[0].0.as_bytes();
         for cell in [adult, child] {
@@ -277,7 +277,7 @@ mod tests {
     }
 
     /// The mod `write` makes with `worn` on, and its folder.
-    fn written(romfs: &Romfs, worn: &[&Name], tag: &str) -> (Tables, scratch::Scratch) {
+    fn written(romfs: &Romfs, worn: &[&ItemName], tag: &str) -> (Tables, scratch::Scratch) {
         let dir = scratch::dir(&format!("zootr-tunics-{tag}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let mut tables = Tables::load(romfs).unwrap();
@@ -305,8 +305,8 @@ mod tests {
             let row = crate::actors::row(&tables.pouch, name).unwrap();
             row.get(field::POUCH_SPECIAL_DEAL.get()).cloned()
         };
-        let adult = deal(actor::ARMOR_ADULT_NORMAL);
-        assert_eq!(deal(actor::OBJ_ARMOR_CHILD_NORMAL), adult);
+        let adult = deal(item::ARMOR_ADULT_NORMAL);
+        assert_eq!(deal(item::OBJ_ARMOR_CHILD_NORMAL), adult);
         for armor in &CHILD_ARMOR {
             let name = armor.name().to_str().unwrap();
             assert!(has_pack(&dir, name), "{name}");
@@ -328,9 +328,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for (tag, worn) in [("none", &[][..]), ("zora", &[actor::ARMOR_ADULT_ZORA][..])] {
+        for (tag, worn) in [("none", &[][..]), ("zora", &[item::ARMOR_ADULT_ZORA][..])] {
             let (_, dir) = written(&romfs, worn, tag);
-            let kokiri = child_name(actor::OBJ_ARMOR_CHILD_NORMAL).unwrap();
+            let kokiri = child_name(item::OBJ_ARMOR_CHILD_NORMAL).unwrap();
             assert!(has_pack(&dir, &kokiri), "{tag}: {kokiri}");
             for (adult, ..) in &TUNICS {
                 let name = child_name(adult).unwrap();

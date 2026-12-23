@@ -15,7 +15,7 @@ use super::locks::{link, list};
 use crate::buildings::HOUSES;
 use crate::checks::copy_hash;
 use crate::checks::{self, GYAML, SCALE, TRANSLATE, hash_of};
-use crate::known::{Name, actor};
+use crate::known::{ActorName, actor};
 use crate::placed::{Placement, Pose, pose_of};
 use crate::shape::{self, rotation};
 
@@ -38,7 +38,7 @@ const SWUNG: [[f32; 3]; 2] = [[-1.9, 0.55, 7.53], [2.25, 3.35, 9.0]];
 
 /// Each door: its kind, its hinge in the house's space, and whether it is
 /// built with its outside behind it, as a left-hinged one is.
-const DOORS: [(&Name, [f32; 3], bool); 2] = [
+const DOORS: [(&ActorName, [f32; 3], bool); 2] = [
     (actor::OBJ_KAKARIKO_DOOR_A_01, [1.46, 0.58, 7.46], false),
     (actor::OBJ_KAKARIKO_DOOR_A_02, [-1.1, 0.58, 7.46], true),
 ];
@@ -47,7 +47,7 @@ const FIT: [f32; 3] = [1.28 / 1.45, 2.72 / 2.5, 1.0];
 
 /// The doors in the front of the house `hash` standing at `house`: each
 /// one's kind, hash and pose.
-fn hung(hash: u64, house: &Pose) -> [(&'static Name, u64, Pose); 2] {
+fn hung(hash: u64, house: &Pose) -> [(&'static ActorName, u64, Pose); 2] {
     let turn = rotation(house.rotate);
     let yaw = turn[0][2].atan2(turn[2][2]);
     std::array::from_fn(|i| {

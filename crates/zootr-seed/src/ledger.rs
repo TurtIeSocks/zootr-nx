@@ -11,7 +11,7 @@ use serde::Serialize;
 use crate::checks::{self, GYAML, ItemCheck, actors, banc_files, hash_of, load_bancs, str_field};
 use crate::gamedata::GameData;
 use crate::generate::Spot;
-use crate::known::{Name, actor};
+use crate::known::{ActorName, ItemName, actor, item};
 use crate::logic::World;
 use crate::narrowing::{self, LeftOut, Let};
 use crate::rules::{Book, Need};
@@ -35,7 +35,7 @@ pub const BASELINE: Debt = Debt {
 
 /// Placements `left_out` calls no holder that aren't breakables, by
 /// holder, and why.
-const NOT_HOLDERS: [(&Name, Why); 18] = [
+const NOT_HOLDERS: [(&ActorName, Why); 18] = [
     // Furniture in the Iron Knuckle rooms and a cow bone.
     (actor::OBJ_IRON_KNUCKLE_PILLAR_A_01, Why::Scenery),
     (actor::OBJ_IRON_KNUCKLE_CHAIR_A_02, Why::Scenery),
@@ -54,30 +54,30 @@ const NOT_HOLDERS: [(&Name, Why); 18] = [
     // Blue Fire: a refill source that never runs out, not a holder of one
     // thing, and Ice Cavern's red ice needs it to stay (the maintainer,
     // fairies spec).
-    (actor::OBJ_BLUE_FIRE_A_01, Why::Maintainer),
-    (actor::OBJ_BLUE_FIRE_A_06, Why::Maintainer),
+    (item::OBJ_BLUE_FIRE_A_01.actor(), Why::Maintainer),
+    (item::OBJ_BLUE_FIRE_A_06.actor(), Why::Maintainer),
     // The composer brothers' ghosts in the graveyard, an event's actors.
-    (actor::OBJ_SPIRIT_POE_FLAT_EVENT, Why::Scenery),
-    (actor::OBJ_SPIRIT_POE_SHARP_EVENT, Why::Scenery),
+    (item::OBJ_SPIRIT_POE_FLAT_EVENT.actor(), Why::Scenery),
+    (item::OBJ_SPIRIT_POE_SHARP_EVENT.actor(), Why::Scenery),
     // The fishing pond's sinking lure, gear for the fishing game.
-    (actor::OBJ_SINKING_LURE, Why::Scenery),
+    (item::OBJ_SINKING_LURE.actor(), Why::Scenery),
     // Each Fortress key's placement its thief carries. The key is one
     // check, dealt through its `SmallKeyForEvent_` placement
     // (`research/keys.md`, Gerudo Fortress keys).
     (
-        actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01,
+        item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01.actor(),
         Why::Scenery,
     ),
     (
-        actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02,
+        item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02.actor(),
         Why::Scenery,
     ),
     (
-        actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_03,
+        item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_03.actor(),
         Why::Scenery,
     ),
     (
-        actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04,
+        item::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04.actor(),
         Why::Scenery,
     ),
 ];
@@ -548,7 +548,7 @@ pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
 
 /// Every check that holds one of `items` in a vanilla game, as a spot
 /// holding it, so the tracker reads what each sets once done.
-pub(crate) fn holding(romfs: &Romfs, items: &[&Name]) -> Result<Vec<Spot>> {
+pub(crate) fn holding(romfs: &Romfs, items: &[&ItemName]) -> Result<Vec<Spot>> {
     let wanted = |c: &ItemCheck| items.iter().any(|i| c.item == i.get());
     let new_game = crate::start_edits::new_game(&settings::every_shuffle())?;
     // What no setting deals comes after, as a pickup placed as itself. A
@@ -729,7 +729,7 @@ mod tests {
         };
         let gd = GameData::load(&romfs).unwrap();
         let skulltula = &pickups::SKULLTULAS.checks(&romfs).unwrap()[0];
-        let rupee = actor::T_BOX_RUPEE_RED.get();
+        let rupee = item::T_BOX_RUPEE_RED.get();
         let names = crate::seed_names::SeedNames::load(&romfs, [rupee]).unwrap();
         let placement = Placement {
             check: skulltula,

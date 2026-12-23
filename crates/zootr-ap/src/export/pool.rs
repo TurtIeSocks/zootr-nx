@@ -16,7 +16,7 @@ use crate::seed::Seed;
 use crate::when::{Counts, steps, sums};
 use zootr_content::ice_traps;
 use zootr_edits::pool;
-use zootr_game::known::{Name, item};
+use zootr_game::known::{ItemName, item};
 use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{IceTraps, Setting, Settings, choice_id};
 use zootr_logic::keys::KeyModes;
@@ -24,7 +24,7 @@ use zootr_logic::keys::KeyModes;
 /// Items a release shipped that no pool deals any more, with their class
 /// then. Each keeps its id and name (`ap::released`), so players' YAMLs
 /// naming it still load. Weird Egg ✅ holds the cucco now (`gifts::egg`).
-const RETIRED: [(&Name, &str); 1] = [(item::WEIRD_EGG, "progression")];
+const RETIRED: [(&ItemName, &str); 1] = [(item::WEIRD_EGG, "progression")];
 
 /// Each pool item's count in each seed, by its AP name: the pool before
 /// the trade, then what settings add, which the world trades in for

@@ -17,7 +17,7 @@ use crate::dev::stand::{self, Spot};
 use crate::dev::{Dev, EventPlaying, Near};
 use crate::live::{self, Memory};
 use crate::play::Input;
-use zootr_game::known::{actor, flag};
+use zootr_game::known::{actor, flag, item};
 use zootr_game::warp::Side;
 
 /// How long a fishing call casts, unless told otherwise.
@@ -240,7 +240,7 @@ fn bite(near: &[Near], lure: [f32; 3]) -> f32 {
 /// Where the lure on the line of Link at `link` is, if one is.
 fn lure(near: &[Near], link: [f32; 3]) -> Option<[f32; 3]> {
     (near.iter())
-        .find(|n| n.name == actor::WEAPON_LURE.get() && flat(n.at, link) < LINE)
+        .find(|n| n.name == item::WEAPON_LURE.get() && flat(n.at, link) < LINE)
         .map(|n| n.at)
 }
 
@@ -463,7 +463,7 @@ mod tests {
     fn the_idle_lure_at_the_origin_is_no_cast() {
         let at = |at: [f32; 3]| Near {
             hash: None,
-            name: actor::WEAPON_LURE.get().into(),
+            name: item::WEAPON_LURE.get().into(),
             at,
             distance: 0.0,
             hidden: Hidden::Shown,

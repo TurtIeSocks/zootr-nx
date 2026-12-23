@@ -4,7 +4,7 @@
 //! form exists.
 
 pub use crate::holders::pickups::*;
-use crate::known::{Name, actor};
+use crate::known::{ItemName, item};
 
 mod drops;
 mod first_bag;
@@ -22,7 +22,7 @@ pub mod webs;
 pub use drops::pickup_for;
 
 /// Every actor a pickup stand-in is built on: placed, dropped, hovering.
-pub const TEMPLATES: [&Name; 3] = [drops::TEMPLATE, drops::DROPPED, actor::OBJ_TOKEN_GOLD];
+pub const TEMPLATES: [&ItemName; 3] = [drops::TEMPLATE, drops::DROPPED, item::OBJ_TOKEN_GOLD];
 pub use moves::{lifter_drops, moved, stand_ins, tabled, write};
 
 /// Each stand-in's actor is this plus its holder's number.
@@ -38,7 +38,7 @@ mod tests {
     use crate::actors::{Tables, model, own_pose};
     use crate::game::dev_dump;
     use crate::heights::{self, Role};
-    use crate::known::{actor, item};
+    use crate::known::item;
     use crate::marks::{MARKED, SHRUBS};
     use crate::notes;
     use crate::settings::Setting;
@@ -51,7 +51,7 @@ mod tests {
             let pack = ActorPack::load(&romfs, actor).unwrap();
             pack.files().iter().any(|f| f.starts_with(LANDS))
         };
-        assert!(lands(DROPPED) && lands(actor::OBJ_RUPEE_GREEN));
+        assert!(lands(DROPPED) && lands(item::OBJ_RUPEE_GREEN));
         assert!(!lands(TEMPLATE));
         assert!(PLACED_ONLY.iter().all(|p| !lands(p)));
     }
@@ -154,8 +154,8 @@ mod tests {
     fn the_kokiri_sword_leans_off_the_shelf_as_the_master_sword_does() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
-        let lean = own_pose(actor::WEAPON_SWORD_BIGGORON);
-        let swords = [actor::WEAPON_SWORD_KOKIRI, actor::WEAPON_SWORD_MASTER]
+        let lean = own_pose(item::WEAPON_SWORD_BIGGORON);
+        let swords = [item::WEAPON_SWORD_KOKIRI, item::WEAPON_SWORD_MASTER]
             .map(|s| ActorPack::load(&romfs, s).unwrap());
         for template in crate::pickups::TEMPLATES {
             let template = ActorPack::load(&romfs, template).unwrap();

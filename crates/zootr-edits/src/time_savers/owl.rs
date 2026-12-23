@@ -9,9 +9,9 @@ use ounce_formats::{EventKind, Flowchart};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites};
-use crate::known::{Name, flag, flow};
+use crate::known::{Name, actor, flag};
 
-const OWL: &Name = flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL;
+const OWL: &Name = actor::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL.flow();
 
 pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, OWL, always_flies)

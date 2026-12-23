@@ -20,12 +20,12 @@ use crate::flows::{
     self, EQUAL, GAME_DATA, GREATER, IS_BOOL, IS_EXP, IS_INT, LESS, Model, Rewrites, SET_BOOL,
     param, string,
 };
-use crate::known::{Name, actor, field, flag, flow};
+use crate::known::{ActorName, Name, actor, field, flag, flow};
 use crate::picked;
 use crate::settings::NewGame;
 
 /// The shop flow's event counting a sale.
-const SALE: (&Name, &Name) = (
+const SALE: (&ActorName, &Name) = (
     actor::NPC_EVENT_STARTER,
     flow::EVENT_TRIGGER_ADD_SHOP_ITEM_SOLD_NUM,
 );

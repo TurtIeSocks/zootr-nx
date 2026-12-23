@@ -1,7 +1,7 @@
 //! Which tables the drop settings change, and every pack with a copy of one:
 //! whichever loads first serves its table to all.
 
-use crate::known::{Name, actor, drop_table};
+use crate::known::{ActorName, Name, actor, drop_table};
 
 /// Who drops a table's rows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,7 +89,7 @@ const SET: &[&Name] = &[
 
 /// Every pack with a [`Family::Breakable`] table. The [`Family::Set`] ones
 /// of pots and the like sit in these too.
-pub const BREAKABLES: &[&Name] = &[
+pub const BREAKABLES: &[&ActorName] = &[
     actor::ENEMY_FLYING_POT,
     actor::ENEMY_FLYING_POT_ICE_CAVERN,
     actor::ENEMY_FLYING_POT_SHADOW_TEMPLE,
@@ -133,7 +133,7 @@ pub const BREAKABLES: &[&Name] = &[
 ];
 
 /// Every pack with a [`Family::Enemy`] table.
-pub const ENEMIES: &[&Name] = &[
+pub const ENEMIES: &[&ActorName] = &[
     actor::ENEMY_AMOS,
     actor::ENEMY_BABY_DODONGO,
     actor::ENEMY_BEAMOS,
@@ -213,4 +213,4 @@ pub const ENEMIES: &[&Name] = &[
 ];
 
 /// The packs with only [`Family::Set`] tables.
-pub const SETS: &[&Name] = &[actor::ENEMY_MIDDLE_BOSS_POE_MEG];
+pub const SETS: &[&ActorName] = &[actor::ENEMY_MIDDLE_BOSS_POE_MEG];

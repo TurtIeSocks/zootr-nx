@@ -14,7 +14,7 @@ use crate::dungeon::Dungeon;
 use crate::gamedata::{GameData, got_flag, got_key, has_flag, held_key, stock_keys};
 use crate::grid::{CHECKS_ONLY, GRID, KEY_RING, STAND_INS, Section, Slot};
 use crate::keys::{self, KeyPlace};
-use crate::known::{Name, field, item};
+use crate::known::{ItemName, field, item};
 use crate::made::Wanted;
 use crate::savefile::{Change, in_save};
 
@@ -40,14 +40,14 @@ const FORTRESS: (&str, &str) = ("Gerudo Fortress", "GF");
 const ROWS: usize = Dungeon::ALL.len() + 1;
 
 /// Every actor the grid reads, and what stands in for one ([`STAND_INS`]).
-fn actors() -> impl Iterator<Item = &'static Name> {
+fn actors() -> impl Iterator<Item = &'static ItemName> {
     (GRID.iter().flat_map(Slot::actors)).chain(STAND_INS.iter().map(|&(_, s)| s))
 }
 
 /// What a row keeps, one cell each: the `DungeonInfo` member that says it,
 /// the item that gives it, and its name. The first is a count, the others
 /// are held or not.
-static KEPT: LazyLock<[(&str, &Name, &str); 4]> = LazyLock::new(|| {
+static KEPT: LazyLock<[(&str, &ItemName, &str); 4]> = LazyLock::new(|| {
     [
         (field::SMALL_KEY_NUM, keys::SMALL, "Small Keys"),
         (keys::IS_GET_BOSS_KEY, keys::BOSS, "Boss Key"),
@@ -62,7 +62,7 @@ struct Kept {
     label: String,
     /// The first cell's, which starts the row.
     row: Option<DungeonRow>,
-    icon: &'static Name,
+    icon: &'static ItemName,
     /// Counts keys, where the others are held or not.
     small: bool,
     /// The member's hash, or none where the dungeon has no such item and
@@ -144,7 +144,7 @@ pub struct DungeonRow {
 #[derive(Clone, Default)]
 pub struct Inventory {
     /// Each actor the grid reads, to the value that says it's held.
-    keys: HashMap<&'static Name, u32>,
+    keys: HashMap<&'static ItemName, u32>,
     /// The Dungeons section's cells.
     dungeons: Vec<Kept>,
     values: HashMap<u32, i32>,
@@ -153,7 +153,7 @@ pub struct Inventory {
     owned: HashMap<u32, u32>,
     /// Counts taken from elsewhere over the save's, by actor: hearts,
     /// counted from the checks.
-    counts: HashMap<&'static Name, i32>,
+    counts: HashMap<&'static ItemName, i32>,
     /// The GameData it was built from, holding our own items.
     gd: Arc<GameData>,
 }
@@ -244,7 +244,10 @@ impl Inventory {
     }
 
     /// Takes `counts` over the save's. True when the grid changed.
-    pub fn set_counts(&mut self, counts: impl IntoIterator<Item = (&'static Name, i32)>) -> bool {
+    pub fn set_counts(
+        &mut self,
+        counts: impl IntoIterator<Item = (&'static ItemName, i32)>,
+    ) -> bool {
         let counts: HashMap<_, _> = counts.into_iter().collect();
         let changed = counts != self.counts;
         self.counts = counts;
@@ -278,24 +281,24 @@ impl Inventory {
     /// Whether `slot` is of our own items and the loaded values hold none
     /// of them, as a save or seed without them.
     fn absent(&self, slot: &Slot) -> bool {
-        let ours = |a: &Name| crate::known::is_ours(a.get());
+        let ours = |a: &ItemName| crate::known::is_ours(a.get());
         slot.tiers.iter().all(|a| ours(a) && !self.loaded(a))
     }
 
     /// Whether the loaded save has a value for `a`.
-    fn loaded(&self, a: &Name) -> bool {
+    fn loaded(&self, a: &ItemName) -> bool {
         (self.keys.get(a)).is_some_and(|k| self.values.contains_key(k))
     }
 
     /// The actor that holds tier `a` in the loaded save: its stand-in
     /// where the save has one ([`STAND_INS`]), else `a`.
-    fn seat(&self, a: &'static Name) -> &'static Name {
+    fn seat(&self, a: &'static ItemName) -> &'static ItemName {
         (STAND_INS.iter())
             .find(|(tier, stand_in)| *tier == a && self.loaded(stand_in))
             .map_or(a, |&(_, s)| s)
     }
 
-    fn value(&self, actor: &'static Name) -> i32 {
+    fn value(&self, actor: &'static ItemName) -> i32 {
         (self.keys.get(self.seat(actor)))
             .and_then(|k| self.values.get(k))
             .copied()
@@ -368,7 +371,7 @@ pub fn kept_as<'a>(gd: &GameData, actor: &'a str) -> &'a str {
 pub(super) mod tests {
     use super::*;
     use crate::gamedata::stock;
-    use crate::known::{MapName, actor, item, map};
+    use crate::known::{ItemName, MapName, item, map};
 
     /// Keys as if every actor were its own hash.
     pub(super) fn inventory() -> Inventory {
@@ -376,7 +379,7 @@ pub(super) mod tests {
     }
 
     /// `inventory`, with the dungeons that have the `(area, item)`s.
-    pub(super) fn inventory_of(has: &[(&MapName, &Name)]) -> Inventory {
+    pub(super) fn inventory_of(has: &[(&MapName, &ItemName)]) -> Inventory {
         let keys = actors().map(|a| (a, murmur3(a))).collect();
         let found: Vec<_> = (has.iter())
             .map(|&(area, item)| {
@@ -450,7 +453,7 @@ pub(super) mod tests {
 
     #[test]
     fn every_cell_draws_a_known_glyph() {
-        let held = |names: &[&Name]| {
+        let held = |names: &[&ItemName]| {
             let pairs: Vec<_> = std::iter::once((0, 0))
                 .chain(names.iter().map(|a| (murmur3(a), 1)))
                 .collect();
@@ -458,10 +461,10 @@ pub(super) mod tests {
             let inv = inventory().read(&save);
             inv.cells()
         };
-        let truth = held(&[actor::ARMOR_CHILD_MASK_TRUTH]);
+        let truth = held(&[item::ARMOR_CHILD_MASK_TRUTH]);
         assert_eq!(
             cell(&truth, "Mask of Truth").glyph,
-            Glyph::of(actor::ARMOR_CHILD_MASK_TRUTH)
+            Glyph::of(item::ARMOR_CHILD_MASK_TRUTH)
         );
         // A bottle slot draws a bottle whatever it holds.
         assert_eq!(cell(&truth, "Bottle").glyph, Glyph::of(item::BOTTLE));
@@ -471,7 +474,7 @@ pub(super) mod tests {
     }
 
     /// Forest has all four, the Deku Tree a map and a compass.
-    const HAS: [(&MapName, &Name); 6] = [
+    const HAS: [(&MapName, &ItemName); 6] = [
         (map::FOREST_TEMPLE, keys::SMALL),
         (map::FOREST_TEMPLE, keys::BOSS),
         (map::FOREST_TEMPLE, item::DUNGEON_MAP),
@@ -486,10 +489,7 @@ pub(super) mod tests {
         let cells = inv.cells();
         assert!(cell(&cells, "Heart Containers").hidden);
         assert_eq!(cell(&cells, "Heart Pieces").count, Some(0));
-        let counts = [
-            (actor::OBJ_HEART_PIECE, 14),
-            (actor::OBJ_HEART_CONTAINER, 0),
-        ];
+        let counts = [(item::OBJ_HEART_PIECE, 14), (item::OBJ_HEART_CONTAINER, 0)];
         assert!(inv.set_counts(counts));
         assert!(!inv.set_counts(counts));
         let cells = inv.cells();

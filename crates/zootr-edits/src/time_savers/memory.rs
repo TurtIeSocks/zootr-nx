@@ -37,7 +37,7 @@ mod tests {
     use super::super::tests::{FAKE, dealt, on, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::known::{actor, flow};
+    use crate::known::{actor, flow, item};
     use crate::settings::Setting;
     use ounce_formats::EventKind;
 
@@ -65,9 +65,9 @@ mod tests {
             return;
         };
         let (heart, blue, red) = (
-            actor::OBJ_HEART_PIECE.get(),
-            actor::OBJ_RUPEE_BLUE.get(),
-            actor::OBJ_RUPEE_RED.get(),
+            item::OBJ_HEART_PIECE.get(),
+            item::OBJ_RUPEE_BLUE.get(),
+            item::OBJ_RUPEE_RED.get(),
         );
         let items = [heart, blue, red];
         let name = actor::NPC_SKULL_KID_CHILD_02;

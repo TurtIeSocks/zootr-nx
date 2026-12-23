@@ -336,7 +336,7 @@ mod tests {
         assert!((ahead.distance - 2.0).abs() < 1e-4, "{ahead:?}");
         assert_eq!(
             ahead.name.as_deref(),
-            Some(&**actor::LAND_KOKIRI_CLIFF_E_05)
+            Some(actor::LAND_KOKIRI_CLIFF_E_05.get())
         );
         assert_eq!(entry(&s, 6, "wall").name, None);
         let drop = entry(&s, 3, "drop");

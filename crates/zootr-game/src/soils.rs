@@ -193,7 +193,7 @@ fn plant(rel: &str, root: &Byml, a: &Byml, by_hash: &HashMap<u64, &Byml>) -> Res
                     .get(dst)
                     .with_context(|| format!("no {dst} in {rel}"))?;
                 let to = placed(map, to)?;
-                let stop = [field::DESTINATION_ANCHOR, actor::AREA];
+                let stop = [actor::DESTINATION_ANCHOR, actor::AREA];
                 match stop.iter().any(|s| s.get() == to.actor) {
                     true => stops.push(Stop {
                         along: along(path, to.at),

@@ -11,26 +11,27 @@
 
 use super::*;
 use crate::holders::gifts::givers::zora::*;
+use crate::known::ActorName;
 
 pub(super) const FLOW: &Name = flow::SAGE_OF_WATER;
 /// The melt's grant.
 const MELT: [Call; 1] = [get(flow::GET_IN_EVENT_NOT_TURN_POS_CAMERA)];
 /// The King, thawed, who asks after the tunic.
-const KING: &Name = actor::NPC_ZORA_KING_ZORA_ADULT;
+const KING: &ActorName = actor::NPC_ZORA_KING_ZORA_ADULT;
 /// The Zora shopkeeper, and her grant of the tunic.
-const SHOP: &Name = actor::NPC_ZORA_011_SHOP_ADULT;
+const SHOP: &ActorName = actor::NPC_ZORA_011_SHOP_ADULT;
 const SHOP_GET: [Call; 1] = [get(flow::GET_IN_EVENT_MASK)];
 
 /// Deal `item` as the King's gift through the melt, the King and the shop.
 pub(super) fn deal(romfs: &Romfs, rewrites: &mut Rewrites, item: &str) -> Result<()> {
     flows::edit(romfs, rewrites, FLOW, |f| set_own_bool(f, &MELT, GIVEN))?;
     flows::edit(romfs, rewrites, KING, |f| {
-        ask_own_bool(f, actor::ARMOR_ADULT_ZORA, GIVEN)
+        ask_own_bool(f, item::ARMOR_ADULT_ZORA, GIVEN)
     })?;
     flows::edit(romfs, rewrites, SHOP, |f| {
         // Setting the Bool makes the grant plain, so the rename finds it so.
         set_own_bool(f, &SHOP_GET, GIVEN)?;
-        rename_calls(f, &[get(PLAIN)], actor::OBJ_ARMOR_ZORA, item)
+        rename_calls(f, &[get(PLAIN)], item::OBJ_ARMOR_ZORA, item)
     })
 }
 
@@ -85,9 +86,7 @@ mod tests {
         let lines = changed(&before, &after);
         assert_eq!(lines.len(), 1, "{lines:#?}");
         let (was, now) = lines[0];
-        assert!(
-            was.starts_with("#252 ") && was.contains(&format!("\"{}\"", actor::OBJ_ARMOR_ZORA))
-        );
+        assert!(was.starts_with("#252 ") && was.contains(&format!("\"{}\"", item::OBJ_ARMOR_ZORA)));
         assert!(
             now.contains("\"Item_A\"") && !now.ends_with(" -> #133"),
             "{now}"
@@ -128,7 +127,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let rewrites = given(&romfs, actor::OBJ_ARMOR_ZORA);
+        let rewrites = given(&romfs, item::OBJ_ARMOR_ZORA);
         for name in [FLOW, KING, SHOP] {
             assert!(!rewrites.contains_key(&flows::rel(name)), "{name}");
         }

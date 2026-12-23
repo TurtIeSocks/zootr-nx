@@ -8,7 +8,7 @@ use oot_api::Ability;
 use super::tests::ctx;
 use super::{Book, Ctx, Have, holding};
 use crate::buildings::{BUILDINGS, NAMES};
-use crate::known::Name;
+use crate::known::ItemName;
 use crate::known::ours::name;
 use crate::settings::{At, NewGame, Setting, Settings, schema};
 use crate::vocab::{Beat, Item};
@@ -126,7 +126,7 @@ fn each_door_asks_its_own_key() {
 }
 
 /// What beats each boss: the soul and the items that do it.
-fn beaten() -> [(Beat, &'static Name, Era); 8] {
+fn beaten() -> [(Beat, &'static ItemName, Era); 8] {
     [
         (Beat::Gohma, name::SOUL_GOHMA, Era::Child),
         (Beat::KingDodongo, name::SOUL_KING_DODONGO, Era::Child),
@@ -140,7 +140,7 @@ fn beaten() -> [(Beat, &'static Name, Era); 8] {
 }
 
 /// Every boss's soul in [`beaten`].
-fn souls() -> [&'static Name; 8] {
+fn souls() -> [&'static ItemName; 8] {
     beaten().map(|(_, soul, _)| soul)
 }
 

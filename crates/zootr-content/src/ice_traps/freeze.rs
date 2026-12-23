@@ -15,13 +15,13 @@ use crate::actors::{
     raw, reference, renamed, resolved,
 };
 use crate::flows::{self, Model, Rewrites, string};
-use crate::known::{Name, actor, field, flow, scene};
+use crate::known::{ActorName, Name, actor, field, flow, scene};
 use crate::rsdb::Events;
 
 /// The sensor a trap's event makes is the Song of the Sun's, remade.
-const LIKE: &Name = actor::SONG_OF_THE_SUN_SENSOR_ACTOR;
+const LIKE: &ActorName = actor::SONG_OF_THE_SUN_SENSOR_ACTOR;
 /// Whose breath freezes Link, and whose side the sensor takes.
-const FREEZER: &Name = actor::ENEMY_FREEZARD;
+const FREEZER: &ActorName = actor::ENEMY_FREEZARD;
 /// The breath, the first of the Freezard's attacks.
 const BREATH: usize = 0;
 /// The sensor's reach about Link, in metres: his own size, so it hits no
@@ -37,8 +37,8 @@ const ENEMY_ATTACK: &Name = field::ENEMY_ATTACK;
 const FLOW: &Name = scene::SY_BANC_CHANGE_GO;
 /// The flow with the call that makes a sensor, to copy.
 const SONGS: &Name = scene::SY_OCARINA;
-const MAKE: (&Name, &Name) = (
-    field::GAME_SYSTEM_ACTOR,
+const MAKE: (&ActorName, &Name) = (
+    actor::GAME_SYSTEM_ACTOR,
     flow::EVENT_TRIGGER_REQUEST_CREATE_CONDITION_SENSOR,
 );
 /// The call that takes the sensor away. The system holds one condition
@@ -100,9 +100,9 @@ pub fn sensor(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> R
 /// Child Link, who can freeze. The game turns his `Frozen` bad condition
 /// off (adult Link's is on), so a frozen hit only hurt him (live,
 /// 2026-11-18). His pack carries the frozen reaction all the same.
-const CHILD: &Name = actor::PLAYER_CHILD;
+const CHILD: &ActorName = actor::PLAYER_CHILD;
 
-const ADULT: &Name = actor::PLAYER_ADULT;
+const ADULT: &ActorName = actor::PLAYER_ADULT;
 
 /// How long a freeze lasts, in frames: about 3 s, the maintainer's call
 /// after her playtest (2026-11-19). The game's is 65, about 1 s.

@@ -194,7 +194,7 @@ mod tests {
     use std::collections::HashMap;
 
     use crate::checks::Filler;
-    use crate::known::{Name, actor, item};
+    use crate::known::{ItemName, item};
     use crate::packs::given;
     use crate::settings::{
         At, Brings, Frogs, MapsCompasses, Scrubs, Setting, Settings, Sizes, Words,
@@ -328,7 +328,7 @@ mod tests {
         let p = shuffle(&checks, 7, &fixed, &game(true, &[])).unwrap();
         assert_eq!(
             (holding(&p, 1), holding(&p, 2)),
-            (&**item::HOOKSHOT, "Item_B")
+            (item::HOOKSHOT.get(), "Item_B")
         );
         assert!(
             shuffle(
@@ -592,7 +592,7 @@ mod tests {
         assert!(!d.free.is_empty() && d.free.iter().all(|c| gifts::is_gift(c)));
         assert_eq!(d.items.len(), d.free.len());
         let held = |h| d.placed.iter().find(|p| p.check.hash == h).unwrap().item;
-        assert_eq!((held(2), held(20)), ("Item_B", &**starting::FILLER));
+        assert_eq!((held(2), held(20)), ("Item_B", starting::FILLER.get()));
     }
 
     /// The deal names the checks it kept, so the report can tell a kept
@@ -697,8 +697,8 @@ mod tests {
         needs_names!();
         let checks = with_gifts();
         let none = Fixed::new();
-        let hash = |i: &Name| gifts::GIFTS.iter().find(|g| g.item == i).unwrap().hash();
-        let count = |p: &[Placement], i: &Name| p.iter().filter(|p| p.item == i.get()).count();
+        let hash = |i: &ItemName| gifts::GIFTS.iter().find(|g| g.item == i).unwrap().hash();
+        let count = |p: &[Placement], i: &ItemName| p.iter().filter(|p| p.item == i.get()).count();
         let met = NewGame {
             on: Words::of([Setting::MetZelda]),
             ..game(false, &[])
@@ -779,7 +779,7 @@ mod tests {
         NewGame::from_settings(&settings).unwrap()
     }
 
-    fn count(items: &[&str], of: &[&Name]) -> usize {
+    fn count(items: &[&str], of: &[&ItemName]) -> usize {
         let is = |i: &&&str| of.iter().any(|n| **n == ***i);
         items.iter().filter(is).count()
     }
@@ -804,13 +804,13 @@ mod tests {
             }
         }
         let want = [
-            (Filler::Fish, actor::T_BOX_RUPEE_BLUE, 38),
-            (Filler::Signs, actor::OBJ_RUPEE_GREEN, 114),
-            (Filler::Plants, actor::OBJ_RUPEE_GREEN, 210),
-            (Filler::Rocks, actor::OBJ_RUPEE_GREEN, 104),
-            (Filler::Drops, actor::OBJ_HEART, 575),
-            (Filler::Thanks, actor::OBJ_RUPEE_PURPLE, 7),
-            (Filler::Refills, actor::T_BOX_RUPEE_RED, 20),
+            (Filler::Fish, item::T_BOX_RUPEE_BLUE, 38),
+            (Filler::Signs, item::OBJ_RUPEE_GREEN, 114),
+            (Filler::Plants, item::OBJ_RUPEE_GREEN, 210),
+            (Filler::Rocks, item::OBJ_RUPEE_GREEN, 104),
+            (Filler::Drops, item::OBJ_HEART, 575),
+            (Filler::Thanks, item::OBJ_RUPEE_PURPLE, 7),
+            (Filler::Refills, item::T_BOX_RUPEE_RED, 20),
         ];
         let want = want.map(|(f, item, n)| ((f, item.get().to_owned()), n));
         assert_eq!(counts, want.into());
@@ -823,12 +823,12 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let gold = [actor::T_BOX_RUPEE_GOLD, actor::OBJ_RUPEE_GOLD];
+        let gold = [item::T_BOX_RUPEE_GOLD, item::OBJ_RUPEE_GOLD];
         let rich = [
             gold[0],
             gold[1],
-            actor::T_BOX_RUPEE_PURPLE,
-            actor::OBJ_RUPEE_PURPLE,
+            item::T_BOX_RUPEE_PURPLE,
+            item::OBJ_RUPEE_PURPLE,
         ];
         let usual = everything(&[]);
         let checks = crate::holders::roster::dealt(&romfs, &usual).unwrap();
@@ -837,7 +837,7 @@ mod tests {
             let items = deal(&checks, &none, g).unwrap().items;
             items.into_iter().map(str::to_owned).collect()
         };
-        let texts = |p: &[String], of: &[&Name]| {
+        let texts = |p: &[String], of: &[&ItemName]| {
             count(&p.iter().map(String::as_str).collect::<Vec<_>>(), of)
         };
         let before = pool(&usual);
@@ -875,7 +875,7 @@ mod tests {
         let dealt = crate::holders::roster::dealt(&romfs, &normal).unwrap();
         let loose = |item: &str| given(Sizes::Normal, item).is_some();
         let own = dealt.iter().find(|c| loose(&c.item)).unwrap().hash;
-        let pin = Fixed::from([(own, actor::OBJ_BOMB.to_string())]);
+        let pin = Fixed::from([(own, item::OBJ_BOMB.to_string())]);
         let packed = deal(&dealt, &pin, &normal).unwrap();
         assert_eq!(packed.placed[0].item, item::BOMB_BUNDLE_SMALL.get());
         assert!(!packed.items.iter().any(|i| loose(i)));

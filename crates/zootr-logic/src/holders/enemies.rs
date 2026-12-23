@@ -10,7 +10,7 @@ use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors, banc_files, hash_of, load_bancs, room_of, str_field};
-use crate::known::{Name, actor};
+use crate::known::{ActorName, actor};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
 use crate::settings::{Enemies, EnemyOdds, NewGame, Setting};
@@ -43,10 +43,10 @@ pub struct Family {
     /// Its toggle: [`crate::settings`] has its label.
     pub id: Setting,
     pub habitat: Habitat,
-    pub kinds: &'static [&'static Name],
+    pub kinds: &'static [&'static ActorName],
 }
 
-const fn row(id: Setting, habitat: Habitat, kinds: &'static [&'static Name]) -> Family {
+const fn row(id: Setting, habitat: Habitat, kinds: &'static [&'static ActorName]) -> Family {
     Family { id, habitat, kinds }
 }
 
@@ -309,13 +309,13 @@ impl Draw {
             let drawn = match self.odds {
                 EnemyOdds::Weighted => {
                     let weighed = (fits.iter().flat_map(|f| f.kinds.iter()))
-                        .map(|k| (&***k, counts.get(&***k).copied().unwrap_or(0)));
+                        .map(|k| (k.get(), counts.get(k.get()).copied().unwrap_or(0)));
                     pick(&mut rng, weighed.collect())
                 }
                 EnemyOdds::Uniform => {
                     let families = fits.iter().map(|f| (*f, 1)).collect();
                     pick(&mut rng, families).and_then(|f| {
-                        let kinds = f.kinds.iter().map(|k| (&***k, 1)).collect();
+                        let kinds = f.kinds.iter().map(|k| (k.get(), 1)).collect();
                         pick(&mut rng, kinds)
                     })
                 }
@@ -416,8 +416,8 @@ mod tests {
         for kind in FAMILIES.iter().flat_map(|f| f.kinds) {
             let hash = murmur3(kind);
             let row = (book.kinds.iter().find(|r| r.hash == hash))
-                .unwrap_or_else(|| panic!("{} has no kinds row", &***kind));
-            assert_eq!(row.sets, Sets::Defeat, "{}", &***kind);
+                .unwrap_or_else(|| panic!("{} has no kinds row", kind.get()));
+            assert_eq!(row.sets, Sets::Defeat, "{}", kind.get());
         }
     }
 
@@ -429,7 +429,7 @@ mod tests {
         let dump = Dump::of(&romfs).unwrap();
         for kind in FAMILIES.iter().flat_map(|f| f.kinds) {
             let placed = dump.placed.values().any(|p| p.kind == ***kind);
-            assert!(placed, "the game places no {}", &***kind);
+            assert!(placed, "the game places no {}", kind.get());
         }
         for odds in [EnemyOdds::Weighted, EnemyOdds::Uniform] {
             let draw = shuffled(odds, 7);
@@ -561,7 +561,7 @@ mod tests {
         };
         let vanilla = (flag.defeats.iter()).map(|h| need_of(&dump.placed[h].kind));
         assert_eq!(resolve(EnemyMap::new()), Need::All(vanilla.collect()));
-        let knuckle = String::from(&**actor::ENEMY_IRON_KNUCKLE_SILVER);
+        let knuckle = String::from(actor::ENEMY_IRON_KNUCKLE_SILVER.get());
         let drawn = (flag.defeats.iter()).map(|h| (*h, knuckle.clone()));
         let all_knuckles = vec![need_of(&knuckle); flag.defeats.len()];
         assert_eq!(resolve(drawn.collect()), Need::All(all_knuckles));

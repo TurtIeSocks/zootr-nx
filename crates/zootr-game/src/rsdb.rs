@@ -337,7 +337,7 @@ impl Events {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, field};
+    use crate::known::{actor, field, item};
 
     #[test]
     fn the_tag_table_reads_each_actors_tags() {
@@ -346,11 +346,11 @@ mod tests {
         };
         let tags = Tags::load(&romfs).unwrap();
         assert_eq!(
-            tags.of(actor::OBJ_ARROW_FIRE),
-            Some(vec![actor::OBJ_FIRE_ARROW.get()])
+            tags.of(item::OBJ_ARROW_FIRE),
+            Some(vec![field::OBJ_FIRE_ARROW.get()])
         );
         assert_eq!(
-            tags.of(actor::WEAPON_SWORD_BIGGORON),
+            tags.of(item::WEAPON_SWORD_BIGGORON),
             Some(vec![field::BIGGORON_SWORD.get()])
         );
         assert_eq!(tags.of("Obj_R_000"), None);
@@ -399,8 +399,8 @@ mod tests {
         assert!(whole.is_sorted());
         // Every other actor keeps its tags.
         assert_eq!(
-            tags.of(actor::OBJ_ARROW_FIRE),
-            Some(vec![actor::OBJ_FIRE_ARROW.get()])
+            tags.of(item::OBJ_ARROW_FIRE),
+            Some(vec![field::OBJ_FIRE_ARROW.get()])
         );
         assert!(tags.copy(copy, host).is_err());
         // A host the table doesn't list leaves the copy without a row.

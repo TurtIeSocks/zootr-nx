@@ -5,21 +5,21 @@ use serde::Serialize;
 
 use super::{GRID, Glyph, KEPT, Section, Slot, pickups};
 use crate::keys;
-use crate::known::{Name, actor, item};
+use crate::known::{ItemName, item};
 use crate::starting::LIFE_PER_HEART;
 
 /// Each stat's label, icon, glyph and `per`, in the order a row shows
 /// them. Max life counts quarters of a heart.
-pub const STATS: [(&str, &Name, Glyph, i32); 4] = [
+pub const STATS: [(&str, &ItemName, Glyph, i32); 4] = [
     (
         "Hearts",
-        actor::OBJ_HEART_CONTAINER,
+        item::OBJ_HEART_CONTAINER,
         Glyph::Heart,
         LIFE_PER_HEART,
     ),
     ("Songs", item::OCARINA_TIME, Glyph::Song, 1),
     ("Gold Skulltulas", item::TOKEN_GOLD, Glyph::Skulltula, 1),
-    ("Rupees", actor::OBJ_RUPEE_GREEN, Glyph::Rupee, 1),
+    ("Rupees", item::OBJ_RUPEE_GREEN, Glyph::Rupee, 1),
 ];
 
 /// Every icon name a cell can carry, for UIs that draw their own.
@@ -117,7 +117,6 @@ impl Got {
 mod tests {
     use super::*;
     use crate::dungeon::Dungeon;
-    use crate::known::{Name, actor};
 
     #[test]
     fn the_dungeon_icons_are_built() {
@@ -133,7 +132,7 @@ mod tests {
         if crate::game::dev_dump().is_none() {
             return;
         }
-        let art_of = |icon: &Name| Some((icon.get(), Glyph::of(icon)));
+        let art_of = |icon: &ItemName| Some((icon.get(), Glyph::of(icon)));
         assert_eq!(art(item::HOOKSHOT), art_of(item::HOOKSHOT));
         assert_eq!(art(item::BOTTLE_MILK), art_of(item::BOTTLE));
         // Its Upgrades cell, which draws it, not the Bombs cell's bomb.
@@ -148,8 +147,8 @@ mod tests {
         );
         let copy = crate::map_copies::copies().next().unwrap();
         assert_eq!(art(&copy), art_of(item::DUNGEON_MAP));
-        assert_eq!(art(actor::OBJ_HEART_PIECE), art_of(actor::OBJ_HEART_PIECE));
-        assert_eq!(art(actor::OBJ_RUPEE_GREEN), None);
+        assert_eq!(art(item::OBJ_HEART_PIECE), art_of(item::OBJ_HEART_PIECE));
+        assert_eq!(art(item::OBJ_RUPEE_GREEN), None);
         assert_eq!(art(item::DEKU_STICK), None);
     }
 }

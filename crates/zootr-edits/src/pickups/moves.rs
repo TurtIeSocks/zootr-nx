@@ -12,7 +12,7 @@ use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, 
 use crate::actors::Tables;
 use crate::ammo;
 use crate::checks::{self, Drop, GYAML, ItemCheck};
-use crate::known::actor;
+use crate::known::{actor, item};
 use crate::made::Items;
 use crate::marks;
 use crate::standins::chain::Then;
@@ -113,7 +113,7 @@ pub fn moved<'a>(
             field,
             actor,
             template: if hovering {
-                actor::OBJ_TOKEN_GOLD
+                item::OBJ_TOKEN_GOLD
             } else {
                 template_for(field)
             },
@@ -317,7 +317,7 @@ mod tests {
     };
     use crate::checks::GYAML;
     use crate::game::dev_dump;
-    use crate::known::{Name, actor, field, item};
+    use crate::known::{Name, field, item};
     use crate::settings::{NewGame, Setting, Words};
 
     /// The fields that swap an actor or a drop, not the rises that seat it.
@@ -333,7 +333,7 @@ mod tests {
         let dir = scratch::dir("zootr-hover");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        let drops = HashMap::from([(hash, Drop::from(actor::OBJ_HEART.to_string()))]);
+        let drops = HashMap::from([(hash, Drop::from(item::OBJ_HEART.to_string()))]);
         let fields = write(
             &romfs,
             &mut builder,
@@ -346,14 +346,14 @@ mod tests {
         builder.finish().unwrap();
         let prefix = format!("{hash}.{DROP}=");
         let reward = fields.iter().find_map(|f| f.strip_prefix(&prefix)).unwrap();
-        assert_ne!(reward, actor::OBJ_HEART.get(), "the stock heart falls");
+        assert_ne!(reward, item::OBJ_HEART.get(), "the stock heart falls");
         let heap = |name: &str| {
             crate::actors::row(&tables.actor, name).unwrap()[field::INSTANCE_HEAP_SIZE.get()]
                 .as_int::<u32>()
                 .unwrap()
         };
         assert!(
-            heap(reward) >= heap(actor::OBJ_TOKEN_GOLD) + heap(actor::OBJ_HEART),
+            heap(reward) >= heap(item::OBJ_TOKEN_GOLD) + heap(item::OBJ_HEART),
             "the game needs room to load both the token body and the heart",
         );
         let rel = format!("Pack/Actor/{reward}.pack.zs");
@@ -363,13 +363,13 @@ mod tests {
         let physics = component(&params, PHYSICS).unwrap();
         // The token's hovering body, lifted so the heart's lowest point
         // meets the token's: a copy under the reward's own name.
-        let tokens = ActorPack::load(&romfs, actor::OBJ_TOKEN_GOLD).unwrap();
+        let tokens = ActorPack::load(&romfs, item::OBJ_TOKEN_GOLD).unwrap();
         let token_physics = component(&tokens.actor_param().unwrap().unwrap(), PHYSICS).unwrap();
         assert!(
             physics == token_physics || physics.contains(reward),
             "{physics}"
         );
-        let heart = ActorPack::load(&romfs, actor::OBJ_HEART).unwrap();
+        let heart = ActorPack::load(&romfs, item::OBJ_HEART).unwrap();
         let heart_params = heart.actor_param().unwrap().unwrap();
         assert_eq!(
             component(&params, field::E_LINK_REF),
@@ -381,14 +381,14 @@ mod tests {
                 .get(field::E_LINK_USER_NAME.get())
                 .cloned()
         };
-        assert_eq!(effect_user(reward), effect_user(actor::OBJ_HEART));
+        assert_eq!(effect_user(reward), effect_user(item::OBJ_HEART));
         let pouch = pack
             .resolve(&pack_path(&component(&params, POUCH).unwrap()))
             .unwrap()
             .unwrap();
         assert_eq!(
             pouch[field::POUCH_ACTOR.get()],
-            crate::actors::pouch_actor(actor::OBJ_HEART)
+            crate::actors::pouch_actor(item::OBJ_HEART)
         );
     }
 
@@ -404,9 +404,9 @@ mod tests {
             Check::WaterTemple2FMapRoomPot1.hash(),
             Check::WaterTemple3FTektiteHallPot2.hash(),
         );
-        assert_eq!(item(river), actor::OBJ_DEKU_STICK.get());
-        assert_eq!(item(range), actor::OBJ_ARROW_BUNDLE_SMALL.get());
-        assert_eq!(item(supply), actor::OBJ_HEART.get());
+        assert_eq!(item(river), item::OBJ_DEKU_STICK.get());
+        assert_eq!(item(range), item::OBJ_ARROW_BUNDLE_SMALL.get());
+        assert_eq!(item(supply), item::OBJ_HEART.get());
         let dir = scratch::dir("zootr-own");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
@@ -420,7 +420,7 @@ mod tests {
             &Items::new(&NewGame::rings(), &[]),
         );
         let fields = fields.unwrap();
-        let stick = format!("{river}.{DROP}={}", actor::OBJ_DEKU_STICK.get());
+        let stick = format!("{river}.{DROP}={}", item::OBJ_DEKU_STICK.get());
         assert!(fields.contains(&stick));
         assert!(
             [river, range, supply]
@@ -433,7 +433,7 @@ mod tests {
     fn a_butterfly_drops_the_pools_fairy_or_what_it_was_dealt() {
         let Some(romfs) = dev_dump() else { return };
         let checks = BUTTERFLIES.checks(&romfs).unwrap();
-        assert!(checks.iter().all(|c| c.item == actor::OBJ_FAIRY.get()));
+        assert!(checks.iter().all(|c| c.item == item::OBJ_FAIRY.get()));
         let (kept, dealt) = (checks[0].hash, checks[1].hash);
         let drops = HashMap::from([(dealt, Drop::from(item::HOOKSHOT.to_string()))]);
         let dir = scratch::dir("zootr-butterfly");
@@ -450,7 +450,7 @@ mod tests {
         .unwrap();
         // Its table's fairy heals and is gone, so even one keeping its
         // Fairy drops the pool's, a pickup like a pot's.
-        let fairy = format!("{kept}.{DROP}={}", actor::OBJ_FAIRY.get());
+        let fairy = format!("{kept}.{DROP}={}", item::OBJ_FAIRY.get());
         assert!(fields.contains(&fairy), "{fields:?}");
         let swapped = |h: u64| {
             fields
@@ -468,7 +468,7 @@ mod tests {
         // A Hyrule Field shrub whose placement drops bugs.
         let shrub = Check::HFStormsGrottoEntranceAdultGrass3.hash();
         let check = checks.iter().find(|c| c.hash == shrub).unwrap();
-        assert_eq!(check.item, actor::OBJ_HEART.get());
+        assert_eq!(check.item, item::OBJ_HEART.get());
         assert!(checks.iter().all(|c| !c.item.starts_with(ANIMAL)));
         let dir = scratch::dir("zootr-bugs");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
@@ -482,7 +482,7 @@ mod tests {
             &none,
             &Items::new(&NewGame::rings(), &[]),
         );
-        let heart = format!("{shrub}.{DROP}={}", actor::OBJ_HEART.get());
+        let heart = format!("{shrub}.{DROP}={}", item::OBJ_HEART.get());
         assert!(fields.unwrap().contains(&heart));
     }
 
@@ -519,7 +519,7 @@ mod tests {
         assert!(moved(&same, &mut builder, &mut tables).is_empty());
         let drops = HashMap::from([
             (arrows, Drop::from(item::HOOKSHOT.to_string())),
-            (letter, Drop::from(actor::OBJ_SHIELD_HYLIAN.to_string())),
+            (letter, Drop::from(item::OBJ_SHIELD_HYLIAN.to_string())),
         ]);
         let fields = moved(&drops, &mut builder, &mut tables);
         assert_eq!(swaps(&fields), 2, "{fields:?}");
@@ -528,7 +528,7 @@ mod tests {
             fields.iter().any(|f| f.starts_with(&arrows_at)),
             "{fields:?}"
         );
-        assert!(fields.contains(&format!("{letter}.{GYAML}={}", actor::OBJ_SHIELD_HYLIAN)));
+        assert!(fields.contains(&format!("{letter}.{GYAML}={}", item::OBJ_SHIELD_HYLIAN)));
         builder.finish().unwrap();
     }
 
@@ -620,10 +620,10 @@ mod tests {
                 .unwrap()
                 .hash
         };
-        let (green, blue) = (of(actor::OBJ_RUPEE_GREEN), of(actor::OBJ_RUPEE_BLUE));
+        let (green, blue) = (of(item::OBJ_RUPEE_GREEN), of(item::OBJ_RUPEE_BLUE));
         let drops = HashMap::from([
             (green, Drop::from(item::HOOKSHOT.to_string())),
-            (blue, Drop::from(actor::OBJ_RUPEE_GREEN.to_string())),
+            (blue, Drop::from(item::OBJ_RUPEE_GREEN.to_string())),
         ]);
         let dir = scratch::dir("zootr-loose");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
@@ -640,7 +640,7 @@ mod tests {
         let prefix = format!("{green}.{GYAML}=");
         let standin = fields.iter().find_map(|f| f.strip_prefix(&prefix));
         let standin = standin.filter(|a| a.starts_with(NEW)).expect("a stand-in");
-        assert!(fields.contains(&format!("{blue}.{GYAML}={}", actor::OBJ_RUPEE_GREEN)));
+        assert!(fields.contains(&format!("{blue}.{GYAML}={}", item::OBJ_RUPEE_GREEN)));
         builder.finish().unwrap();
         // The Hookshot lies quiet: no Fire Arrow flames or crackle from
         // the template it's built on.
@@ -666,7 +666,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let checks = seats::RED_BOULDERS.checks(&romfs).unwrap();
         let boulder = checks[0].hash;
-        let blue = actor::OBJ_RUPEE_BLUE.get();
+        let blue = item::OBJ_RUPEE_BLUE.get();
         let drops = HashMap::from([(boulder, Drop::from(blue.to_string()))]);
         let dir = scratch::dir("zootr-seat-rise");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
@@ -710,7 +710,7 @@ mod tests {
         checks.extend([pots[0].clone(), pots[1].clone()]);
         let drops = HashMap::from([
             (first, Drop::from(item::HOOKSHOT.to_string())),
-            (second, Drop::from(actor::OBJ_SHIELD_HYLIAN.to_string())),
+            (second, Drop::from(item::OBJ_SHIELD_HYLIAN.to_string())),
             (pot, Drop::from(item::BOOMERANG.to_string())),
             (centred, Drop::from(item::HOOKSHOT.to_string())),
         ]);
@@ -737,7 +737,7 @@ mod tests {
         };
         let name = set(first, GYAML);
         assert!(name.starts_with(NEW), "{name}");
-        assert_eq!(set(second, GYAML), actor::OBJ_SHIELD_HYLIAN);
+        assert_eq!(set(second, GYAML), item::OBJ_SHIELD_HYLIAN);
         assert!(set(pot, POTS.field).starts_with(NEW));
 
         let built = |name: &str| {
@@ -753,11 +753,11 @@ mod tests {
         let sarc = built(&name);
         let actor = param(&sarc, &actor_path(&name));
         let refs = |key: &str| component(&actor, key).unwrap();
-        assert!(refs(MODEL).contains(&**item::HOOKSHOT));
+        assert!(refs(MODEL).contains(item::HOOKSHOT.get()));
         assert_eq!(refs(RESPAWN), NO_RESPAWN);
         let table = param(&sarc, &refs(TABLE));
         let parent = table[PARENT].as_string().unwrap().to_string();
-        assert!(parent.contains(&**item::HOOKSHOT), "{parent}");
+        assert!(parent.contains(item::HOOKSHOT.get()), "{parent}");
         param(&sarc, &parent);
         let pouch = param(&sarc, &refs(POUCH));
         assert_eq!(pouch.get(COUNT_CHECK.get()), Some(&Byml::Bool(false)));

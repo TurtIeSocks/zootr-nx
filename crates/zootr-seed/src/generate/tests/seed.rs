@@ -206,7 +206,7 @@ fn a_logic_seed_lists_what_link_starts_with() {
     };
     let spot = report.spots.iter().find(|s| s.hash == from).unwrap();
     assert_eq!((spot.vanilla.as_str(), &sword_held.via), (sword, &None));
-    let heart = held(actor::OBJ_HEART.get()).expect("a preset's pickup is listed");
+    let heart = held(item::OBJ_HEART.get()).expect("a preset's pickup is listed");
     assert!(heart.from.is_empty(), "{heart:?}");
     assert_eq!(heart.via.as_deref(), Some("No Pickup Texts"));
     assert!(
@@ -227,7 +227,7 @@ fn a_seed_with_every_starter_bag_writes() {
     };
     let dir = scratch::dir("bags");
     let carpet = (gifts::GIFTS.iter())
-        .find(|g| g.flow == actor::NPC_HYLIA_044_ADULT)
+        .find(|g| g.flow == actor::NPC_HYLIA_044_ADULT.flow())
         .unwrap();
     let bags = [Setting::ShuffleNutBag, Setting::ShuffleStickBag].map(At::On);
     let new_game = NewGame {

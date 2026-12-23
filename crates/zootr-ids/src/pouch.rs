@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 
 use crate::actors::POUCH_ACTOR_INFO;
 use crate::ammo::BOMBCHU_BAGS;
-use crate::known::{Name, actor, field, item, ours};
+use crate::known::{ItemName, field, item, ours};
 use crate::prices::CAPS;
 use crate::rsdb::ROW_ID;
 
@@ -61,9 +61,9 @@ pub struct Pouch {
     /// Whether a new game lacks its Kokiri Wallet.
     no_wallet: bool,
     /// What else a new game holds.
-    holds: Vec<&'static Name>,
+    holds: Vec<&'static ItemName>,
     /// What the seed lacks.
-    lacks: Vec<&'static Name>,
+    lacks: Vec<&'static ItemName>,
 }
 
 impl Pouch {
@@ -103,7 +103,7 @@ impl Pouch {
             }
         }
         // The table gives heart pieces no cap, but the game hides 36.
-        let piece = actor::OBJ_HEART_PIECE.to_string();
+        let piece = item::OBJ_HEART_PIECE.to_string();
         pouch.caps.entry(piece).or_insert(Cap::Fixed(HEART_PIECES));
         Ok(pouch)
     }
@@ -115,7 +115,7 @@ impl Pouch {
 
     /// Cap `actor` by `group`, whose `bags` each give the cap of the bag
     /// they copy.
-    pub fn bag_by(&mut self, actor: &str, group: &str, bags: &[(&str, &Name)]) {
+    pub fn bag_by(&mut self, actor: &str, group: &str, bags: &[(&str, &ItemName)]) {
         self.caps
             .insert(actor.to_owned(), Cap::Bag(group.to_owned()));
         for &(bag, like) in bags {
@@ -146,12 +146,12 @@ impl Pouch {
     }
 
     /// A new game holds `actor`, an ability the seed doesn't shuffle.
-    pub fn hold(&mut self, actor: &'static Name) {
+    pub fn hold(&mut self, actor: &'static ItemName) {
         self.holds.push(actor);
     }
 
     /// The seed has no `actor`, an ability Link has without it.
-    pub fn lack(&mut self, actor: &'static Name) {
+    pub fn lack(&mut self, actor: &'static ItemName) {
         self.lacks.push(actor);
     }
 
@@ -169,7 +169,7 @@ impl Pouch {
 
     /// What every new game holds: the Kokiri Wallet unless it's in the
     /// pool, and the abilities the seed doesn't shuffle.
-    pub fn new_game_holds(&self) -> Vec<&'static Name> {
+    pub fn new_game_holds(&self) -> Vec<&'static ItemName> {
         let wallet = (!self.no_wallet).then_some(item::WALLET_SMALL);
         wallet
             .into_iter()
@@ -179,7 +179,7 @@ impl Pouch {
 
     /// Whether `tiers`' first is held by every new game, so its cell never
     /// goes to none.
-    pub fn floors(&self, tiers: &[&Name]) -> bool {
+    pub fn floors(&self, tiers: &[&ItemName]) -> bool {
         tiers
             .first()
             .is_some_and(|t| self.new_game_holds().contains(t))
@@ -309,8 +309,8 @@ impl Pouch {
 /// A made-up table: three bomb bags, two bullet bags and a fixed cap.
 #[cfg(any(test, feature = "fixture"))]
 pub fn fake() -> Pouch {
-    let bag = |a: &Name, cap| (a.to_string(), ("FakeBomb".to_string(), cap));
-    let seed_bag = |a: &Name, cap| (a.to_string(), ("FakeSeed".to_string(), cap));
+    let bag = |a: &ItemName, cap| (a.to_string(), ("FakeBomb".to_string(), cap));
+    let seed_bag = |a: &ItemName, cap| (a.to_string(), ("FakeSeed".to_string(), cap));
     Pouch {
         bags: [
             bag(item::BOMB_BAG_SMALL, 20),
@@ -340,7 +340,7 @@ mod tests {
             return;
         };
         let pouch = Pouch::load(&romfs).unwrap();
-        let bag = |a: &Name| pouch.bag_cap(a.get());
+        let bag = |a: &ItemName| pouch.bag_cap(a.get());
         assert_eq!(
             [
                 item::BOMB_BAG_SMALL,
@@ -350,7 +350,7 @@ mod tests {
             .map(bag),
             [Some(20), Some(30), Some(40)]
         );
-        let from = |a: &Name| pouch.cap_from(a.get());
+        let from = |a: &ItemName| pouch.cap_from(a.get());
         assert_eq!(from(item::TOKEN_GOLD), Some(&Cap::Fixed(100)));
         assert_eq!(from(item::SCRUB_BUSINESS_SEED), Some(&Cap::Fixed(30)));
         let bombs = pouch.group(item::BOMB_BAG_SMALL.get()).unwrap();

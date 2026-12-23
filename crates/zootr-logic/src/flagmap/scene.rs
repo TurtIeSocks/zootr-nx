@@ -195,13 +195,13 @@ mod tests {
             map::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9.get()
         );
         let module = g.find(&module).unwrap();
-        let gold = format!("placement:{} ", &**actor::ENEMY_SKULLTULA_GOLD);
+        let gold = format!("placement:{} ", actor::ENEMY_SKULLTULA_GOLD.get());
         let deletes = (g.outs[module].iter().map(|&e| &g.edges[e]))
             .filter(|e| e.link == Link::Drives && g.nodes[e.to].id.starts_with(&gold))
             .filter(|e| e.label.contains(&**field::LOGIC_DELETE))
             .count();
         assert!(deletes >= 10, "{deletes} Gold Skulltulas deleted");
-        let places = format!("actor:{}", &**actor::ENEMY_SKULLTULA_GOLD);
+        let places = format!("actor:{}", actor::ENEMY_SKULLTULA_GOLD.get());
         let places = g.find(&places).unwrap();
         assert!(!g.trace(module, places).paths.is_empty());
     }

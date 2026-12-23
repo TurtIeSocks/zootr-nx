@@ -15,17 +15,17 @@ use crate::checks::{
     self, GYAML, ItemCheck, actors, area_of, banc_files, each_banc, hash_of, room_of, str_field,
     vec3,
 };
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, ItemName, actor, field, item};
 use crate::per_dump::PerDump;
 use crate::shows::NAME;
 use crate::world::{Presence, presence_of};
 
 /// What each fairy brings to the pool: the fairy itself.
-pub const VANILLA: &Name = actor::OBJ_FAIRY;
+pub const VANILLA: &ItemName = item::OBJ_FAIRY;
 /// The fairies taken once.
-pub const KEYED: [&Name; 2] = [actor::OBJ_FAIRY, actor::OBJ_FAIRY_SPIRIT];
+pub const KEYED: [&ItemName; 2] = [item::OBJ_FAIRY, item::OBJ_FAIRY_SPIRIT];
 /// The fairy fountains' fairies, back with every load.
-pub const RESPAWNING: [&Name; 1] = [actor::OBJ_FAIRY_HIDING_HOLE_FAIRY_FOUNTAIN];
+pub const RESPAWNING: [&ItemName; 1] = [item::OBJ_FAIRY_HIDING_HOLE_FAIRY_FOUNTAIN];
 
 /// How far flat from its stone a stone's spirit hovers: right over it,
 /// or 0.1 m off in the adult Market.
@@ -35,12 +35,12 @@ const STONE_NEAR: f32 = 0.5;
 const TOWARD_LINK: f32 = 0.6;
 
 /// The Gossip Stones a spirit hovers over.
-pub const STONE: &Name = actor::OBJ_GOSSIP_STONE_A_01;
+pub const STONE: &ActorName = actor::OBJ_GOSSIP_STONE_A_01;
 /// The song spots a spirit stands on, each called by its own song.
-pub const SUN_SPOT: &Name = actor::FAIRY_SPIRIT_APPEAR_POINT_SUN_SONG;
-pub const STORM_SPOT: &Name = actor::FAIRY_SPIRIT_APPEAR_POINT_STORM_SONG;
+pub const SUN_SPOT: &ActorName = actor::FAIRY_SPIRIT_APPEAR_POINT_SUN_SONG;
+pub const STORM_SPOT: &ActorName = actor::FAIRY_SPIRIT_APPEAR_POINT_STORM_SONG;
 /// The soft soils whose Song of Storms calls a bean's spirit up.
-pub const SOILS: [&Name; 2] = [actor::OBJ_SMALL_FARM_A_01, actor::OBJ_SMALL_FARM_A_02];
+pub const SOILS: [&ActorName; 2] = [actor::OBJ_SMALL_FARM_A_01, actor::OBJ_SMALL_FARM_A_02];
 
 /// One fairy's placement.
 #[derive(Clone, Debug, PartialEq)]
@@ -67,7 +67,7 @@ pub struct Fairy {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Caller {
     pub hash: u64,
-    pub actor: &'static Name,
+    pub actor: &'static ActorName,
 }
 
 impl Fairy {
@@ -146,7 +146,7 @@ fn touched(hash: u64) -> String {
 }
 
 /// `actor`, when a song at it calls a spirit up.
-pub fn caller(actor: &str) -> Option<&'static Name> {
+pub fn caller(actor: &str) -> Option<&'static ActorName> {
     [STONE, SUN_SPOT, STORM_SPOT]
         .into_iter()
         .find(|a| **a == *actor)
@@ -200,7 +200,7 @@ fn read(romfs: &Romfs) -> Result<Vec<Fairy>> {
                 Some(g) if caller(g).is_some() => callers.extend(found(caller(g))),
                 Some(g) if is_soil(g) => soils.extend(hash_of(a).map(|h| (h, pos))),
                 Some(g)
-                    if *field::DESTINATION_ANCHOR == *g
+                    if *actor::DESTINATION_ANCHOR == *g
                         && str_field(a, NAME).is_some_and(|n| *field::PLAYER_POS == *n) =>
                 {
                     players.extend(presence_of(a).map(|p| (p.flag, pos)));
@@ -221,7 +221,7 @@ fn read(romfs: &Romfs) -> Result<Vec<Fairy>> {
         }
         for f in out
             .iter_mut()
-            .filter(|f| *actor::OBJ_FAIRY_SPIRIT == *f.actor)
+            .filter(|f| *item::OBJ_FAIRY_SPIRIT == *f.actor)
         {
             let over = |s: &[f32; 3]| flat(*s, f.pos) < STONE_NEAR;
             f.caller = callers.iter().find(|(_, s)| over(s)).map(|(c, _)| *c);

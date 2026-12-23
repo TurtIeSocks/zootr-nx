@@ -12,7 +12,7 @@ use crate::actors::{
     ANIMATION, MODEL, POUCH, POUCH_ACTOR, Tables, actor_path, clone_pack, doc, path_of,
     pouch_actor, raw, renamed, resolved, with_ref, write_clone,
 };
-use crate::known::{Name, actor, field, item};
+use crate::known::{ItemName, Name, field, item};
 
 /// How every item actor the seed makes begins, the dump's prefix and ours.
 pub const MADE: &str = "Item_Rando_";
@@ -48,8 +48,8 @@ pub(crate) fn letter_of(name: &str, host: &str) -> Option<char> {
 /// get turns that its get copy is built on: the sword's the Kokiri
 /// Sword's, as the game's Kokiri Sword chest drops it, a quest item's the
 /// Agony Stone's.
-pub const UNTURNED: [(&Name, &Name); 10] = [
-    (actor::WEAPON_SWORD_MASTER, item::SWORD_KOKIRI),
+pub const UNTURNED: [(&ItemName, &ItemName); 10] = [
+    (item::WEAPON_SWORD_MASTER, item::SWORD_KOKIRI),
     (item::MEDAL_FOREST, item::AGONY_STONE),
     (item::MEDAL_FIRE, item::AGONY_STONE),
     (item::MEDAL_WATER, item::AGONY_STONE),

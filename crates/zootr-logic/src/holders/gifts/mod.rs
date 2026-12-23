@@ -11,7 +11,7 @@ mod offerings;
 mod pocket;
 mod table;
 
-use crate::known::{FlagName, MapName, Name, actor, flow, scene};
+use crate::known::{FlagName, ItemName, MapName, Name, actor, flow, item, scene};
 use crate::settings::{At, DungeonRewards, Frogs, GerudoFortress, LinksPocket, Setting, Words};
 
 pub use call::Call;
@@ -29,7 +29,7 @@ pub struct Gift {
     /// Banc folder, for the spoiler.
     pub area: &'static MapName,
     pub giver: &'static str,
-    pub item: &'static Name,
+    pub item: &'static ItemName,
     pub how: How,
     /// The setting that deals it, or none when it's always a check.
     pub setting: Option<At>,
@@ -41,7 +41,7 @@ pub enum How {
     InPlace,
     /// Replace the cutscene with a grant, then `then` if any, then its
     /// save changes.
-    Cut { then: Option<&'static Name> },
+    Cut { then: Option<&'static ItemName> },
     /// Rename the item in each call to `call` that names it, as
     /// `Flowchart::Entry`, or `::Entry` for one in the same flow, with `|`
     /// between calls when one gift goes through several. `found` is the
@@ -73,7 +73,7 @@ pub enum How {
     /// sale needs around it (`sales`).
     Sale {
         call: &'static [Call],
-        sold: &'static Name,
+        sold: &'static ItemName,
         price: i32,
         found: Option<&'static FlagName>,
         by: Merchant,
@@ -145,7 +145,7 @@ pub const SKIPPED_IN: [(&Name, &Name); 19] = [
     (scene::MELODY_GET_WATER, flow::SAGE_OF_WATER),
     (scene::MELODY_GET_SHADOW, scene::SY_BANC_CHANGE_ARRIVE),
     (scene::MELODY_GET_SHINE, flow::ALL_SAGE),
-    (scene::MELODY_GET_STORM, actor::NPC_HYLIA_009_ADULT),
+    (scene::MELODY_GET_STORM, actor::NPC_HYLIA_009_ADULT.flow()),
     (scene::TIME_TEMPLE_0130, flow::ALL_SAGE),
 ];
 
@@ -202,7 +202,7 @@ impl Gift {
 
     /// Whether it's the House of Skulltula's reward for all 100 tokens.
     pub fn is_hundred_tokens(&self) -> bool {
-        self.flow == flow::GATHERING_TOKEN_GOLD && self.item == actor::OBJ_RUPEE_GOLD
+        self.flow == flow::GATHERING_TOKEN_GOLD && self.item == item::OBJ_RUPEE_GOLD
     }
 
     /// The flow that starts its scene, when the grant can move there: a

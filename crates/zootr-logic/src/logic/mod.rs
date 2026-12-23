@@ -392,7 +392,7 @@ pub(super) mod tests {
     use crate::entrances::{Entrances, Spawns};
     use crate::holders::gifts;
     use crate::holders::scrubs;
-    use crate::known::{actor, map};
+    use crate::known::{ItemName, map};
     use crate::rules::{Have, holding};
     use crate::settings::{At, GerudoFortress, OpenForest, Setting, StartingAge, Words};
     use crate::vocab::{Beat, Item};
@@ -428,7 +428,7 @@ pub(super) mod tests {
             let at = world.locations.iter().filter(|l| l.hash == hash);
             at.map(|l| &world.places[l.place]).collect::<Vec<_>>()
         };
-        let reached = |items: &[&Name]| {
+        let reached = |items: &[&ItemName]| {
             let mut have = crate::logic::held::start(&new_game);
             items.iter().for_each(|i| have.add(i.get()));
             world
@@ -596,7 +596,7 @@ pub(super) mod tests {
         let off = reached(&[door, forest], None);
         // Dealt its own sword, the pedestal adds itself and nothing more.
         assert_eq!(reached(&[door, forest, shuffle], None).len(), off.len() + 1);
-        let green = Some(actor::OBJ_RUPEE_GREEN.get());
+        let green = Some(item::OBJ_RUPEE_GREEN.get());
         let swordless = reached(&[door, forest, shuffle], green);
         assert!(
             swordless.len() < off.len(),

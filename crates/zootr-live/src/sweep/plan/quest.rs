@@ -6,13 +6,13 @@ use oot_api::{Step, SubEventGetSwordBigGoron};
 use super::Steps;
 use zootr_edits::gifts::Gift;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{Name, actor};
+use zootr_game::known::{ActorName, actor};
 use zootr_ids::steps;
 use zootr_logic::gates;
 
 /// The quest step a gift's flow needs first, where a test preset already
 /// records it.
-const STEPS: [(&Name, Step); 1] = [(
+const STEPS: [(&ActorName, Step); 1] = [(
     actor::NPC_GORON_BIGGORON_ADULT,
     SubEventGetSwordBigGoron::Step11,
 )];
@@ -58,7 +58,7 @@ pub(super) fn quests(gd: &GameData, expr: &gates::Expr) -> Steps {
 }
 
 pub(super) fn steps(gift: &Gift) -> Steps {
-    let of = STEPS.iter().filter(|(flow, ..)| *flow == gift.flow);
+    let of = STEPS.iter().filter(|(giver, ..)| giver.flow() == gift.flow);
     of.map(|&(_, step)| steps::named(step)).collect()
 }
 

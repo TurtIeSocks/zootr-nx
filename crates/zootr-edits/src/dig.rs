@@ -1,6 +1,6 @@
 //! The prize in Dampe's dig. His flow only names the piece (#224 spawns
-//! `actor::OBJ_HEART_PIECE`), and his AI graph wakes the `HeartPiece` holder slot,
-//! `actor::OBJ_HEART_PIECE_DIGGING_HOLE`. That actor plays its dig animation, the rise out
+//! `item::OBJ_HEART_PIECE`), and his AI graph wakes the `HeartPiece` holder slot,
+//! `item::OBJ_HEART_PIECE_DIGGING_HOLE`. That actor plays its dig animation, the rise out
 //! of the soil and the fall back, on its model's `Root` bones. A moved
 //! prize keeps the actor and lends it the prize's model, so the item rises
 //! the way the piece does.
@@ -15,12 +15,12 @@ use roead::sarc::{Sarc, SarcWriter};
 use crate::actors::{COMPONENTS, MODEL};
 use crate::checks::{self, Drop};
 use crate::gifts::GIFTS;
-use crate::known::{Name, actor};
+use crate::known::{ActorName, ItemName, actor, item};
 use crate::made::Items;
 
 /// Dampe's flow, and the actor his dig shows.
-const DAMPE: &Name = actor::NPC_HYLIA_DAMPE_001;
-const PIECE: &Name = actor::OBJ_HEART_PIECE_DIGGING_HOLE;
+const DAMPE: &ActorName = actor::NPC_HYLIA_DAMPE_001;
+const PIECE: &ItemName = item::OBJ_HEART_PIECE_DIGGING_HOLE;
 const PARENT: &str = "$parent";
 
 fn rel(actor: &str) -> String {
@@ -86,7 +86,7 @@ pub fn write(
 ) -> Result<()> {
     let gift = GIFTS
         .iter()
-        .find(|g| g.flow == DAMPE)
+        .find(|g| g.flow == DAMPE.flow())
         .context("no gift for Dampe's dig")?;
     let item = checks::item_at(drops, gift.hash(), gift.item);
     if item == gift.item {
@@ -118,12 +118,12 @@ mod tests {
     use crate::known::item;
     use crate::settings::NewGame;
 
-    const PRIZE: &Name = item::BOMBCHU_BUNDLE_SMALL;
+    const PRIZE: &ItemName = item::BOMBCHU_BUNDLE_SMALL;
 
     /// The piece's pack as `write` leaves it for `PRIZE`, and the files it
     /// wrote.
     fn written(romfs: &Romfs) -> (Vec<u8>, Vec<String>) {
-        let gift = GIFTS.iter().find(|g| g.flow == DAMPE).unwrap();
+        let gift = GIFTS.iter().find(|g| g.flow == DAMPE.flow()).unwrap();
         let dir = scratch::dir("zootr-dig");
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(PRIZE.to_string()))]);

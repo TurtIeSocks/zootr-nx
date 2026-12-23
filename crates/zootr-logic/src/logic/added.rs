@@ -306,7 +306,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let ctx = Ctx::unrolled(&NewGame::default());
-        let word = |holder: &crate::known::Name, takes: Takes| {
+        let word = |holder: &crate::known::ActorName, takes: Takes| {
             let (check, rule) = held(holder.get(), takes);
             kind(&book, &ctx, &check, Some(&rule))
                 .unwrap()

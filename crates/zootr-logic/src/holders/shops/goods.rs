@@ -11,36 +11,36 @@ use ounce_formats::BymlDoc;
 use ounce_romfs::Romfs;
 
 use crate::actors::{POUCH_ACTOR_INFO, row_id};
-use crate::known::{Name, actor, field, item};
+use crate::known::{ItemName, field, item};
 
 /// What a bottled good brings.
-pub const REFILL: &Name = actor::T_BOX_RUPEE_RED;
+pub const REFILL: &ItemName = item::T_BOX_RUPEE_RED;
 
 /// Goods that aren't a bundle of ammo, with what they bring.
-const SINGLE: [(&Name, &Name); 7] = [
-    (actor::SHOP_WEAPON_SHIELD_DEKU, actor::T_BOX_SHIELD_DEKU),
-    (actor::SHOP_WEAPON_SHIELD_HYLIAN, actor::T_BOX_SHIELD_HYLIAN),
-    (actor::SHOP_ARMOR_GORON, actor::OBJ_ARMOR_GORON),
-    (actor::SHOP_ARMOR_ZORA, actor::OBJ_ARMOR_ZORA),
-    (actor::SHOP_HEART, actor::OBJ_HEART),
-    (actor::SHOP_MAGIC_JAR_SMALL, actor::OBJ_MAGIC_JAR_SMALL),
-    (actor::SHOP_DEKU_STICK, actor::OBJ_DEKU_STICK),
+const SINGLE: [(&ItemName, &ItemName); 7] = [
+    (item::SHOP_WEAPON_SHIELD_DEKU, item::T_BOX_SHIELD_DEKU),
+    (item::SHOP_WEAPON_SHIELD_HYLIAN, item::T_BOX_SHIELD_HYLIAN),
+    (item::SHOP_ARMOR_GORON, item::OBJ_ARMOR_GORON),
+    (item::SHOP_ARMOR_ZORA, item::OBJ_ARMOR_ZORA),
+    (item::SHOP_HEART, item::OBJ_HEART),
+    (item::SHOP_MAGIC_JAR_SMALL, item::OBJ_MAGIC_JAR_SMALL),
+    (item::SHOP_DEKU_STICK, item::OBJ_DEKU_STICK),
 ];
 
 /// Each ammo a good bundles (its `BundleActor`), with the pool's forms of
 /// it by count, smallest first.
-const AMMO: [(&Name, &[(i32, &Name)]); 6] = [
+const AMMO: [(&ItemName, &[(i32, &ItemName)]); 6] = [
     (
         item::ARROW_NORMAL,
         &[
-            (3, actor::T_BOX_ARROW_BUNDLE_SMALL),
-            (5, actor::T_BOX_ARROW_BUNDLE_MEDIUM),
-            (10, actor::T_BOX_ARROW_BUNDLE_LARGE),
+            (3, item::T_BOX_ARROW_BUNDLE_SMALL),
+            (5, item::T_BOX_ARROW_BUNDLE_MEDIUM),
+            (10, item::T_BOX_ARROW_BUNDLE_LARGE),
         ],
     ),
     (
         item::BOMB,
-        &[(1, actor::OBJ_BOMB), (5, item::BOMB_BUNDLE_SMALL)],
+        &[(1, item::OBJ_BOMB), (5, item::BOMB_BUNDLE_SMALL)],
     ),
     (
         item::BOMBCHU,
@@ -52,19 +52,16 @@ const AMMO: [(&Name, &[(i32, &Name)]); 6] = [
     ),
     (
         item::DEKU_NUT,
-        &[(1, actor::OBJ_DEKU_NUT), (3, actor::T_BOX_DEKU_NUT_BUNDLE)],
+        &[(1, item::OBJ_DEKU_NUT), (3, item::T_BOX_DEKU_NUT_BUNDLE)],
     ),
     (
         item::DEKU_SEED,
-        &[
-            (3, actor::OBJ_DEKU_SEED),
-            (5, actor::T_BOX_DEKU_SEED_BUNDLE),
-        ],
+        &[(3, item::OBJ_DEKU_SEED), (5, item::T_BOX_DEKU_SEED_BUNDLE)],
     ),
     (
         item::DEKU_STICK,
         &[
-            (1, actor::OBJ_DEKU_STICK),
+            (1, item::OBJ_DEKU_STICK),
             (3, item::DEKU_STICK_BUNDLE_SMALL),
         ],
     ),
@@ -155,23 +152,20 @@ mod tests {
             return;
         };
         let b = Bundles::load(&romfs).unwrap();
-        let brings = |g: &Name| b.pool_item(g).unwrap().0;
+        let brings = |g: &ItemName| b.pool_item(g).unwrap().0;
+        assert_eq!(brings(item::SHOP_ARMOR_GORON), item::OBJ_ARMOR_GORON.get());
         assert_eq!(
-            brings(actor::SHOP_ARMOR_GORON),
-            actor::OBJ_ARMOR_GORON.get()
+            brings(item::SHOP_WEAPON_SHIELD_HYLIAN),
+            item::T_BOX_SHIELD_HYLIAN.get()
         );
-        assert_eq!(
-            brings(actor::SHOP_WEAPON_SHIELD_HYLIAN),
-            actor::T_BOX_SHIELD_HYLIAN.get()
-        );
-        assert_eq!(brings(actor::SHOP_HEART), actor::OBJ_HEART.get());
+        assert_eq!(brings(item::SHOP_HEART), item::OBJ_HEART.get());
         // Ten bombchus have a form of their own; one has none under it.
         assert_eq!(
-            b.pool_item(actor::SHOP_BOMBCHU_BUNDLE_01).unwrap(),
+            b.pool_item(item::SHOP_BOMBCHU_BUNDLE_01).unwrap(),
             (item::BOMBCHU_BUNDLE_MEDIUM.get(), false)
         );
         assert_eq!(
-            b.pool_item(actor::SHOP_BOMBCHU_BUNDLE_03).unwrap(),
+            b.pool_item(item::SHOP_BOMBCHU_BUNDLE_03).unwrap(),
             (item::BOMBCHU_BUNDLE_SMALL.get(), true)
         );
         let refills = (slots(&romfs).unwrap().into_iter())

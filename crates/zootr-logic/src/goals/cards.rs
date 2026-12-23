@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use super::counted::{Counted, HEARTS, counted};
 use super::{Goal, Part};
 use crate::grid::below;
-use crate::known::Name;
+use crate::known::ItemName;
 use crate::vocab::Item;
 
 /// The most cards a goal opens as. One that needs more, an `N of` a
@@ -105,10 +105,10 @@ fn card_text(card: &GoalCard) -> Result<String> {
             .filter(|&&n| n > 0)
             .map(|n| format!("{n} of {g}"))
     });
-    let held: Vec<(Item, &Name)> = Item::all_slots()
+    let held: Vec<(Item, &ItemName)> = Item::all_slots()
         .filter(|(i, _)| card.items.get(i.word()).is_some_and(|&n| n > 0))
         .collect();
-    let under: Vec<&Name> = held.iter().flat_map(|(_, a)| below(a)).collect();
+    let under: Vec<&ItemName> = held.iter().flat_map(|(_, a)| below(a)).collect();
     let mut items = Vec::new();
     for &(item, _) in held.iter().filter(|(_, a)| !under.contains(a)) {
         let Some(rule) = rule_item(item) else {
@@ -132,7 +132,7 @@ fn card_text(card: &GoalCard) -> Result<String> {
 pub fn rule_item(item: Item) -> Option<Item> {
     let slot = item.slot()?;
     let known = item.held().map(|_| item);
-    let fills = |n: &Name| n == slot || crate::starting::cell_actor(n.get()) == Some(slot);
+    let fills = |n: &ItemName| n == slot || crate::starting::cell_actor(n.get()) == Some(slot);
     let filled = || Item::all_held().find(|(_, n)| fills(n)).map(|(i, _)| i);
     // An item the rules don't know goes by its own word, which a goal
     // reads by its slot.

@@ -121,7 +121,7 @@ mod tests {
     use super::*;
     use crate::checks::tests::gyamls;
     use crate::checks::{DROP_ACTOR, DYNAMIC, GYAML, TRANSLATE, str_field, vec3};
-    use crate::known::{actor, field};
+    use crate::known::{actor, field, item};
 
     #[test]
     fn set_fields_writes_top_level_and_nested_fields() {
@@ -131,7 +131,7 @@ mod tests {
             Byml::Array(vec![
                 Byml::from_iter([
                     ("Hash", Byml::from(1u64)),
-                    (GYAML, actor::OBJ_HEART_PIECE.to_string().into()),
+                    (GYAML, item::OBJ_HEART_PIECE.to_string().into()),
                 ]),
                 Byml::from_iter([
                     ("Hash", Byml::from(2u64)),
@@ -140,11 +140,11 @@ mod tests {
             ]),
         )]);
         let fields = [
-            format!("1.Gyaml={}", actor::OBJ_SHIELD_HYLIAN),
+            format!("1.Gyaml={}", item::OBJ_SHIELD_HYLIAN),
             format!(
                 "2.Dynamic.{}={}",
                 field::DROP_DROP_ACTOR,
-                actor::OBJ_HEART_PIECE
+                item::OBJ_HEART_PIECE
             ),
         ];
         assert_eq!(set_fields(&mut root, &fields).unwrap(), [1, 2]);
@@ -177,12 +177,12 @@ mod tests {
         );
         assert_eq!(
             gyamls(&root),
-            [actor::OBJ_SHIELD_HYLIAN, actor::ENEMY_SKULLTULA_GOLD]
+            [item::OBJ_SHIELD_HYLIAN.actor(), actor::ENEMY_SKULLTULA_GOLD]
         );
         let dynamic = &actors_mut(&mut root).unwrap()[1].as_map().unwrap()[DYNAMIC];
         assert_eq!(
             str_field(dynamic, DROP_ACTOR),
-            Some(&**actor::OBJ_HEART_PIECE)
+            Some(item::OBJ_HEART_PIECE.get())
         );
     }
 

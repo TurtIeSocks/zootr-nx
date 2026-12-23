@@ -8,7 +8,7 @@ use crate::checks::{DYNAMIC, Drop, GYAML, hash_of, str_field};
 use crate::flows::{Rewrites, param, reachable};
 use crate::game::dev_dump;
 use crate::gifts::levels;
-use crate::known::{actor, field};
+use crate::known::{actor, field, item};
 use crate::rsdb;
 
 fn signs() -> Option<(Romfs, Vec<Sign>)> {
@@ -64,7 +64,7 @@ fn each_sign_s_read_holds_up_its_item_and_the_vanilla_reads_stay() {
     let Some((romfs, signs)) = signs() else {
         return;
     };
-    let item = actor::OBJ_HEART_PIECE.get();
+    let item = item::OBJ_HEART_PIECE.get();
     let charts = charts(&give_all(&romfs, &signs, item));
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
     for sign in &signs {
@@ -95,7 +95,7 @@ fn a_back_side_read_grants_nothing() {
     let Some((romfs, signs)) = signs() else {
         return;
     };
-    let charts = charts(&give_all(&romfs, &signs, actor::OBJ_HEART_PIECE.get()));
+    let charts = charts(&give_all(&romfs, &signs, item::OBJ_HEART_PIECE.get()));
     let wood = &charts[crate::known::flow::SIGNBOARD_WOOD.get()];
     assert!(gets(wood, crate::known::flow::READ_BACK_SIDE).is_empty());
     // A copy of the front-only read still turns to the back side's line.

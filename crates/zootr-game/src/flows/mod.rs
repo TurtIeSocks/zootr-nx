@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Actor, EventKind, Flowchart, Link, Value};
 use ounce_romfs::{Romfs, files_with_suffix};
 
-use crate::known::{Name, field, flow};
+use crate::known::{ActorName, Name, actor, field, flow};
 
 mod copy;
 mod find;
@@ -218,7 +218,7 @@ pub fn undeclared(flow: &Flowchart) -> BTreeSet<String> {
 const UNUSED: &str = "使用しない";
 
 /// The UI actor every flow's fades go through.
-const UI: &Name = field::UI_SYSTEM_ACTOR;
+const UI: &ActorName = actor::UI_SYSTEM_ACTOR;
 
 const FADE_IN: &Name = flow::EVENT_EVENT_FADE_IN;
 

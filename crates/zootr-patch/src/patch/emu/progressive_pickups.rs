@@ -9,7 +9,7 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
     let quiver = item::QUIVER_MEDIUM.get();
     let larger = item::QUIVER_LARGE.get();
     let line = &[
-        (bow, actor::WEAPON_RANGE_BOW.get()),
+        (bow, item::WEAPON_RANGE_BOW.get()),
         (quiver, quiver),
         (larger, larger),
     ];
@@ -79,7 +79,7 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
             let result = match call {
                 call if call == b.funcs.count.at() => {
                     let arg = m.uc.reg_read(R::X1).unwrap();
-                    u64::from(read64(&mut m, arg) == table + name(actor::WEAPON_RANGE_BOW.get()))
+                    u64::from(read64(&mut m, arg) == table + name(item::WEAPON_RANGE_BOW.get()))
                 }
                 call if call == b.funcs.hash.at() => {
                     let arg = m.uc.reg_read(R::X0).unwrap();

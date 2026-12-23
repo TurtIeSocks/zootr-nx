@@ -20,12 +20,12 @@ use crate::checks::Drop;
 use crate::flows::{self, Bools, Rewrites, string};
 use crate::gifts::levels::Level;
 use crate::grant;
-use crate::known::{Name, field, flow};
+use crate::known::{ActorName, Name, actor, flow};
 use crate::rsdb;
 
 /// A sign's read: its talk naming its placement's own text.
-const READ: (&Name, &Name) = (
-    field::SIGN_BOARD_EVENT_STARTER,
+const READ: (&ActorName, &Name) = (
+    actor::SIGN_BOARD_EVENT_STARTER,
     flow::EVENT_TALK_WITH_INSTANCE_NAME_LABEL,
 );
 /// The flow most signs read through, whose Bools a flow without its own

@@ -12,7 +12,7 @@ use ounce_formats::{Actor, EventKind, Flowchart, Params, Value};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, ACTOR, GRANT, Model, only, param};
-use crate::known::{Name, actor, field, flow, scene};
+use crate::known::{ActorName, Name, actor, field, flow, scene};
 
 /// Saria's ocarina, a grant without a "You got" window.
 pub const TEMPLATE: &Name = scene::KOKIRI_0155;
@@ -52,7 +52,7 @@ pub static GET_LINES: LazyLock<[String; 2]> = LazyLock::new(|| {
 const TALK: &Name = flow::EVENT_TALK;
 const MESSAGE: &Name = field::MESSAGE_ID;
 /// The wait [`POUCH`] runs, which [`frame`] copies.
-pub(crate) const WAIT: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_WAIT);
+pub(crate) const WAIT: (&ActorName, &Name) = (actor::GAME_SYSTEM_ACTOR, flow::EVENT_WAIT);
 
 /// `pouch`'s wait, cut to one frame.
 pub fn frame(pouch: &Flowchart) -> Result<Model> {
@@ -116,7 +116,7 @@ fn told<'a>(pouch: &'a Flowchart, id: &str) -> Result<(&'a Actor, &'a Params)> {
 /// get text alone.
 const GET: &Name = flow::GET_IN_EVENT_NOT_TURN_NOT_NPC;
 /// The gift whose call to [`GET`] [`held`] copies.
-const GIVER: &Name = actor::NPC_SKULL_KID_CHILD;
+const GIVER: &ActorName = actor::NPC_SKULL_KID_CHILD;
 /// The flow [`GET`] lives in.
 const GETS: &Name = scene::SY_GET_IN_EVENT;
 

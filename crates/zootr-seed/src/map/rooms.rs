@@ -683,7 +683,7 @@ mod tests {
         let Some((_, masks)) = every_mask() else {
             return;
         };
-        let rooms = |dungeon: &crate::known::Name, floor: &str| -> Vec<u32> {
+        let rooms = |dungeon: &crate::known::MapName, floor: &str| -> Vec<u32> {
             masks[dungeon.get()][floor].sizes().into_keys().collect()
         };
         assert_eq!(rooms(map::BOTTOM_OF_THE_WELL, "B2"), [8, 9, 10]);

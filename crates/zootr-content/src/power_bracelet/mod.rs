@@ -15,7 +15,7 @@ use crate::actors::{
 };
 use crate::copies::{self, copied};
 use crate::gamedata;
-use crate::known::{Name, actor, field, item, ours};
+use crate::known::{ItemName, Name, field, item, ours};
 use crate::made::Made;
 use crate::paint::{self, Color, Host, Look};
 use crate::text::{CopyLine, Says};
@@ -25,14 +25,14 @@ mod push;
 use look::ICON;
 
 pub const NAME: &str = ours::POWER_BRACELET;
-pub const BRACELET: &Name = ours::name::POWER_BRACELET;
+pub const BRACELET: &ItemName = ours::name::POWER_BRACELET;
 /// Its pause menu model, the Goron Bracelet's showing the copy's.
 const PREVIEW: &str = "Pouch_Rando_PowerBracelet";
 
 /// The bracelet whose pack, rows and model the copy takes.
-const LIKE: &Name = item::GAUNTLET_GORON;
+const LIKE: &ItemName = item::GAUNTLET_GORON;
 /// The Goron Bracelet as Link owns it: its save entries and lines.
-pub(crate) const WORN: &Name = actor::ARMOR_CHILD_GAUNTLET_GORON;
+pub(crate) const WORN: &ItemName = item::ARMOR_CHILD_GAUNTLET_GORON;
 
 /// The copy's model: the Goron Bracelet's, named as long.
 pub(crate) static LOOK: Look = Look {
@@ -180,7 +180,7 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     let table = builder.read(crate::game::POUCH_TABLE)?;
     let table = menu_row(&table)?;
     builder.write(crate::game::POUCH_TABLE, &table)?;
-    let like = actor::POUCH_GAUNTLET_GORON;
+    let like = item::POUCH_GAUNTLET_GORON;
     copies::write_preview(romfs, builder, tables, like, PREVIEW, &model)?;
     let data = romfs.read(ICON)?;
     let t = painted(&data)?;

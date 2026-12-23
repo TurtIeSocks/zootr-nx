@@ -193,7 +193,7 @@ mod tests {
     use super::files::ABILITIES;
     use super::*;
     use crate::holders::gifts;
-    use crate::known::{actor, item, map};
+    use crate::known::{item, map};
     use crate::vocab::{Beat, Event};
 
     use crate::settings::{At, Bombchus, Setting, Words};
@@ -283,7 +283,7 @@ mod tests {
     fn either_age_stuns_a_scrub_with_the_hylian_shield() {
         needs_names!();
         let book = Book::load().unwrap();
-        let held = have(&[actor::T_BOX_SHIELD_HYLIAN]);
+        let held = have(&[item::T_BOX_SHIELD_HYLIAN]);
         let need = book.resolve(Ability::StunScrub, &ctx(true, &[])).unwrap();
         assert!(need.met(&held, Era::Child) && need.met(&held, Era::Adult));
     }
@@ -297,12 +297,12 @@ mod tests {
             (
                 Ability::GoronTunic,
                 Setting::TrickNoGoronTunic,
-                actor::ARMOR_ADULT_GORON,
+                item::ARMOR_ADULT_GORON,
             ),
             (
                 Ability::ZoraTunic,
                 Setting::TrickNoZoraTunic,
-                actor::ARMOR_ADULT_ZORA,
+                item::ARMOR_ADULT_ZORA,
             ),
         ];
         for (word, trick, tunic) in tricks {
@@ -359,7 +359,7 @@ mod tests {
             item::RANGE_BOW,
             item::LONGSHOT,
             item::HEAVY_BOOT,
-            actor::ARMOR_ADULT_ZORA,
+            item::ARMOR_ADULT_ZORA,
         ];
         assert!(needs.met(&have(&all), Era::Adult));
         assert!(!needs.met(&have(&all), Era::Child));
@@ -479,7 +479,7 @@ mod tests {
         let sheik = book.check(Check::DMCSheikInCrater.hash()).unwrap();
         assert_eq!(sheik.region.as_deref(), Some(floor));
         let needs = book.need(&sheik.needs, &c).unwrap();
-        let tunic = actor::ARMOR_ADULT_GORON;
+        let tunic = item::ARMOR_ADULT_GORON;
         assert!(!needs.met(&have(&[]), Era::Adult), "she stands in the heat");
         assert!(needs.met(&have(&[tunic]), Era::Adult));
         // The gap is the floor's link from the rest of the crater, and the
@@ -513,7 +513,7 @@ mod tests {
             soil.iter().filter(|_| planted).for_each(|f| have.set(f));
             needs.met(&have, Era::Adult)
         };
-        let tunic = actor::ARMOR_ADULT_GORON;
+        let tunic = item::ARMOR_ADULT_GORON;
         assert!(!met(true, &[item::HOOKSHOT]), "no tunic, it burns");
         assert!(!met(false, &[tunic, item::HOOKSHOT]), "no bean, no ride");
         assert!(met(true, &[tunic, item::HOOKSHOT]) && met(true, &[tunic, item::HOVER_BOOT]));
@@ -541,7 +541,7 @@ mod tests {
         }
         let sheik = book.check(Check::DMCSheikInCrater.hash()).unwrap();
         let sheik = book.need(&sheik.needs, &c).unwrap();
-        let given = have(&[actor::OBJ_ARMOR_GORON, item::HOOKSHOT]);
+        let given = have(&[item::OBJ_ARMOR_GORON, item::HOOKSHOT]);
         assert!(sheik.met(&given, Era::Adult), "the given tunic counts");
     }
 
@@ -755,7 +755,7 @@ mod tests {
                 Era::Adult,
                 &[item::RANGE_BOW, morpha.as_str()][..],
             ),
-            ("Ruto's letter", Era::Child, &[&**item::SCALE_SILVER][..]),
+            ("Ruto's letter", Era::Child, &[item::SCALE_SILVER.get()][..]),
             ("Weird Egg", Era::Child, &[][..]),
             ("Potion shop bottle", Era::Child, &[][..]),
             (
@@ -802,7 +802,7 @@ mod tests {
             &poes[1..3]
                 .iter()
                 .copied()
-                .chain([&**item::BOTTLE_LETTER, &**item::MELODY_EPONA_SONG])
+                .chain([item::BOTTLE_LETTER.get(), item::MELODY_EPONA_SONG.get()])
                 .collect::<Vec<_>>(),
         );
         assert!(

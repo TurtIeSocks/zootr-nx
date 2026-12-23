@@ -7,7 +7,7 @@ use oot_api::{Ability, Check, Placement};
 
 use super::{DROP, Kind};
 use crate::checks::Filler;
-use crate::known::actor;
+use crate::known::{actor, item};
 
 /// The trees that drop when bonked. Each brings a Green Rupee to the pool,
 /// as a bush does, or the drop its placement already names (the Blue
@@ -18,7 +18,7 @@ pub const TREES: Kind = Kind {
         actor::OBJ_TREE_A_02,
         actor::OBJ_TREE_TUTORIAL_A_01,
     ],
-    item: Some(actor::OBJ_RUPEE_GREEN),
+    item: Some(item::OBJ_RUPEE_GREEN),
     filler: Some(Filler::Plants),
     field: DROP,
     needs: Some(Ability::Roll.word()),
@@ -94,7 +94,7 @@ mod tests {
         );
         let blue = trees
             .iter()
-            .filter(|c| c.item == actor::OBJ_RUPEE_BLUE.get());
+            .filter(|c| c.item == item::OBJ_RUPEE_BLUE.get());
         assert_eq!(
             blue.count(),
             1,

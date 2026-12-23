@@ -2,13 +2,13 @@
 //! flow, the call that gives, and the Bool that marks it.
 
 use super::call::{Call, HAND_OVER, call, get, local};
-use crate::known::{FlagName, Name, actor, flag, flow, item, scene};
+use crate::known::{ActorName, FlagName, ItemName, Name, actor, flag, flow, item, scene};
 
 /// A heart piece, which many of them give.
-pub const HEART: &Name = actor::OBJ_HEART_PIECE;
+pub const HEART: &ItemName = item::OBJ_HEART_PIECE;
 
 /// Biggoron, who hands over the sword three days after the claim check.
-pub const BIGGORON: &Name = actor::NPC_GORON_BIGGORON_ADULT;
+pub const BIGGORON: &ActorName = actor::NPC_GORON_BIGGORON_ADULT;
 
 /// Stands for the played flag of the gift's own scene, `HavePlayedEvent.`
 /// then its flow, which the game's name tables don't list.
@@ -27,7 +27,7 @@ pub const MALON: &Name = flow::GOTO_HYRULE_CASTLE;
 pub const CARD_SCENE: &Name = scene::GERUDO_0025;
 
 /// Medigoron, who sells the Giant's Knife once.
-pub const MEDIGORON: &Name = actor::NPC_GORON_MEDIGORON_ADULT;
+pub const MEDIGORON: &ActorName = actor::NPC_GORON_MEDIGORON_ADULT;
 
 /// The call that starts his sale.
 pub const MEDIGORON_SALE: Call = call(
@@ -40,7 +40,7 @@ pub const MEDIGORON_SALE: Call = call(
 pub const MEDIGORON_SOLD: &str = "Randomizer_Medigoron";
 
 /// The bean seller, whose first sale is a check.
-pub const BEAN_SELLER: &Name = actor::NPC_HYLIA_047_CHILD;
+pub const BEAN_SELLER: &ActorName = actor::NPC_HYLIA_047_CHILD;
 
 /// The Bool his sale sets, for the tracker: the game's own, set by the
 /// shop, is unsaved and clears on the next map load (#1432).
@@ -48,13 +48,13 @@ pub const BEAN_SELLER_SOLD: &str = "Randomizer_BeanSeller";
 
 /// The carpet merchant in the Haunted Wasteland, whose first sale is a
 /// check.
-pub const CARPET_MERCHANT: &Name = actor::NPC_HYLIA_044_ADULT;
+pub const CARPET_MERCHANT: &ActorName = actor::NPC_HYLIA_044_ADULT;
 
 /// The plain sale only he calls.
 pub const CARPET_SALE: Call = call(flow::SIMPLE_SHOP, flow::SIMPLE_SHOP_ROOT);
 
 /// What he sells: ten Bombchus, shown by the shop's stand-in.
-pub const CARPET_BOMBCHUS: &Name = actor::SHOP_BOMBCHU_BUNDLE_01;
+pub const CARPET_BOMBCHUS: &ItemName = item::SHOP_BOMBCHU_BUNDLE_01;
 
 /// The Bool the seed sets beside the shop's own, which the save keeps:
 /// his check sells once, and the tracker keeps it ticked (#1432).
@@ -74,7 +74,7 @@ pub mod cucco {
     pub const CALL: &[Call] = &[HAND_OVER];
 
     /// What the first win gives, the gift's vanilla item.
-    pub const MILK: &Name = item::BOTTLE_MILK;
+    pub const MILK: &ItemName = item::BOTTLE_MILK;
 
     /// Set by the first win.
     pub const CLEARED: &FlagName = flag::IS_CLEAR_MINIGAME_FIND_OUT_CUCCO;
@@ -86,7 +86,7 @@ pub mod granny {
     use super::*;
 
     /// Her flow.
-    pub const GRANNY: &Name = actor::NPC_HYLIA_053_ADULT;
+    pub const GRANNY: &Name = actor::NPC_HYLIA_053_ADULT.flow();
 
     /// The Bool her check's sale sets, so that it sells once.
     pub const SOLD: &str = "Randomizer_Granny";
@@ -100,7 +100,7 @@ pub mod kokiri_shop {
 
     use super::*;
 
-    pub const FLOW: &Name = actor::NPC_KOKIRI_001_SHOP_CHILD;
+    pub const FLOW: &Name = actor::NPC_KOKIRI_001_SHOP_CHILD.flow();
 
     /// The Bool set once the shopkeeper's gift is given.
     pub const GIVEN: &str = "Randomizer_KokiriShopGift";
@@ -129,7 +129,7 @@ pub mod potion {
 
     use super::*;
 
-    pub const FLOW: &Name = actor::NPC_HYLIA_020_SHOP_CHILD;
+    pub const FLOW: &Name = actor::NPC_HYLIA_020_SHOP_CHILD.flow();
 
     /// The call that gives the bottle.
     pub const CALL: &[Call] = &[get(flow::GET_IN_EVENT_NOT_TURN_FIXED_CAMERA_WARP_LINK)];
@@ -145,14 +145,14 @@ pub mod rolling {
 
     use super::*;
 
-    pub const FLOW: &Name = actor::NPC_GORON_006_CHILD;
+    pub const FLOW: &Name = actor::NPC_GORON_006_CHILD.flow();
 
     pub const CALL: &[Call] = &[local(
         flow::NPC_COMMON_HAND_OVER_NPC_TO_PLAYER_NO_DISPLAY_BOMB_BAG,
     )];
 
     /// What he gives Link holding the small bag, the gift's vanilla item.
-    pub const BAG: &Name = item::BOMB_BAG_MEDIUM;
+    pub const BAG: &ItemName = item::BOMB_BAG_MEDIUM;
 }
 
 pub mod zora {

@@ -11,7 +11,7 @@ use ounce_formats::{
 use ounce_romfs::{ModBuilder, Romfs};
 use zootr_hook::look::{LookSpec, Sizes};
 
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, Name, actor, field};
 
 /// Link's effect file. Each build has it under its own stamp.
 const PATH: &str = "ELink2/elink2.Product.110.belnk.zs";
@@ -20,7 +20,7 @@ const MAGIC: &[u8] = b"XLNK";
 /// The adult's effect user, which child Link uses too, and its frozen
 /// condition: a grid whose two cells play the full body or the pieces
 /// only, for none of a test Link's items.
-const USER: &Name = actor::PLAYER_ADULT;
+const USER: &ActorName = actor::PLAYER_ADULT;
 const FROZEN: &Name = field::CONDITION_FROZEN;
 /// How many body shells the full body's switch picks from. The hat
 /// pieces stay as they are.
@@ -64,8 +64,8 @@ fn found(file: &[u8]) -> Result<Found> {
     );
     let calls = xlink_call_table(file, USER)?;
     let frozen = (xlink_calls(file, USER)?.iter())
-        .position(|name| *name == &**FROZEN)
-        .with_context(|| format!("{} has no {}", &**USER, &**FROZEN))?;
+        .position(|name| *name == FROZEN.get())
+        .with_context(|| format!("{} has no {}", USER, FROZEN))?;
     let (full, records) = full_body(file, &calls, frozen)?;
     let child_scale = (xlink_direct_values(file)?.iter())
         .position(|&v| f32::from_bits(v) == CHILD_SIZE)

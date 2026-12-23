@@ -16,7 +16,7 @@ use roead::sarc::Sarc;
 use crate::actors;
 use crate::actors::{Tables, actor_path};
 use crate::checks::{GYAML, hash_of, rehash};
-use crate::known::{actor, field};
+use crate::known::actor;
 use crate::settings::SilverRupees;
 
 mod graph;
@@ -105,7 +105,7 @@ pub fn write(
     let token = ActorPack::load(romfs, rupee)?;
     let path = graph_path(&token)?;
     let vanilla = token.raw(&path).context("no rupee graph")?;
-    let compares = romfs.read(&pack_file(field::GAME_DATA_ACTOR.get()))?;
+    let compares = romfs.read(&pack_file(actor::GAME_DATA_ACTOR.get()))?;
     let compares = Sarc::new(&compares)?;
     let edited = graph::edited(&global, &compares, vanilla, PUZZLES.len())?;
 

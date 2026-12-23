@@ -2,7 +2,7 @@
 //! for ammo Link can't use.
 
 use super::picks;
-use crate::known::{Name, actor};
+use crate::known::{ItemName, item};
 
 picks! {
     /// How much one of a supply gives, by its kind ([`crate::packs`]).
@@ -44,13 +44,13 @@ picks! {
 
 impl StandInRupee {
     /// The chest's rupee of this color.
-    pub fn actor(self) -> &'static Name {
+    pub fn actor(self) -> &'static ItemName {
         match self {
-            Self::Green => actor::T_BOX_RUPEE_GREEN,
-            Self::Blue => actor::T_BOX_RUPEE_BLUE,
-            Self::Red => actor::T_BOX_RUPEE_RED,
-            Self::Purple => actor::T_BOX_RUPEE_PURPLE,
-            Self::Gold => actor::T_BOX_RUPEE_GOLD,
+            Self::Green => item::T_BOX_RUPEE_GREEN,
+            Self::Blue => item::T_BOX_RUPEE_BLUE,
+            Self::Red => item::T_BOX_RUPEE_RED,
+            Self::Purple => item::T_BOX_RUPEE_PURPLE,
+            Self::Gold => item::T_BOX_RUPEE_GOLD,
         }
     }
 }

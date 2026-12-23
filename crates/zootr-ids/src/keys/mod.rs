@@ -9,7 +9,7 @@ use oot_api::Check;
 use crate::checks::ItemCheck;
 use crate::copies::MADE;
 use crate::dungeon::Dungeon;
-use crate::known::{FlagName, Name, actor, field, flag, item};
+use crate::known::{FlagName, ItemName, field, flag, item};
 use crate::rng::Rng;
 use crate::settings::{BossKeys, DungeonKeys, FortressKeys};
 
@@ -18,10 +18,10 @@ mod place;
 pub use modes::KeyModes;
 pub use place::{DUNGEONS, KeyPlace, dungeon_in, dungeon_of};
 
-pub const SMALL: &Name = item::DUNGEON_SMALL_KEY;
-pub const BOSS: &Name = item::DUNGEON_BOSS_KEY;
+pub const SMALL: &ItemName = item::DUNGEON_SMALL_KEY;
+pub const BOSS: &ItemName = item::DUNGEON_BOSS_KEY;
 /// What a key chest brings to the pool: the key itself stays out of it.
-pub const INSTEAD: &Name = actor::T_BOX_RUPEE_RED;
+pub const INSTEAD: &ItemName = item::T_BOX_RUPEE_RED;
 
 /// The two keys lying in the open, by placement, and the Bool their
 /// room's logic module sets once Link takes what lies there. The module

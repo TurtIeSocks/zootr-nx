@@ -253,7 +253,7 @@ mod tests {
     use super::super::signs::COUNTED;
     use super::*;
     use crate::checks::{self, hash_of};
-    use crate::known::{actor, item};
+    use crate::known::item;
     use crate::settings::{Setting, Words};
 
     #[test]
@@ -412,7 +412,7 @@ mod tests {
         let slots = super::super::slots(&romfs).unwrap();
         let slot = slots.iter().find(|s| !s.signs.is_empty()).unwrap();
         let &sign = slot.signs.values().next().unwrap();
-        let drops = HashMap::from([(slot.hash(), Drop::from(actor::T_BOX_RUPEE_RED.to_string()))]);
+        let drops = HashMap::from([(slot.hash(), Drop::from(item::T_BOX_RUPEE_RED.to_string()))]);
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::Eight),
             ..NewGame::default()

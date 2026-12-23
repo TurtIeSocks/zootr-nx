@@ -22,7 +22,7 @@ use crate::actors::{Tables, write_clone};
 use crate::checks::{self, GYAML};
 use crate::copies::lettered;
 use crate::copies::pointed_at;
-use crate::known::{Name, actor, field, texture};
+use crate::known::{ActorName, Name, actor, field, texture};
 use crate::paths::model_file;
 use crate::rsdb::Tags;
 use paint::{Canvas, Mark, Upright};
@@ -70,8 +70,8 @@ pub struct Model {
 macro_rules! pot {
     ($fmdb:ident, $albedo:ident) => {
         Model {
-            project: actor::OBJ_POT_A,
-            fmdb: actor::$fmdb,
+            project: field::OBJ_POT_A,
+            fmdb: actor::$fmdb.name(),
             albedos: &[texture::$albedo],
             paint: Paint::Pot,
             colored: false,
@@ -88,37 +88,37 @@ static POT_06: Model = pot!(OBJ_POT_A_06, ROCK_POT_A_06_ALB);
 static POT_07: Model = pot!(OBJ_POT_A_07, ROCK_POT_A_07_ALB);
 static POT_08: Model = pot!(OBJ_POT_A_08, ROCK_POT_A_08_ALB);
 static BIG_CRATE: Model = Model {
-    project: actor::OBJ_BROKEN_BOX_A,
-    fmdb: actor::OBJ_BROKEN_BOX_A_04,
+    project: field::OBJ_BROKEN_BOX_A,
+    fmdb: field::OBJ_BROKEN_BOX_A_04,
     albedos: &[texture::OBJ_BROKEN_BOX_A_04_ALB],
     paint: Paint::Brace,
     colored: false,
 };
 static SMALL_CRATE: Model = Model {
-    project: actor::OBJ_BROKEN_BOX_A,
-    fmdb: actor::OBJ_BROKEN_BOX_A_03,
+    project: field::OBJ_BROKEN_BOX_A,
+    fmdb: actor::OBJ_BROKEN_BOX_A_03.name(),
     albedos: &[texture::STONE_BROKEN_BOX_A_ALB],
     paint: Paint::Faces,
     colored: false,
 };
 static ROCK: Model = Model {
-    project: actor::OBJ_ROCK_A,
-    fmdb: actor::OBJ_LIFT_ROCK_A_01,
+    project: field::OBJ_ROCK_A,
+    fmdb: actor::OBJ_LIFT_ROCK_A_01.name(),
     albedos: &[texture::MT_ROCK_LIFT_ROCK_A_01_ALB],
     paint: Paint::Tint,
     colored: false,
 };
 static HIVE: Model = Model {
-    project: actor::OBJ_KOKIRI_BEEHIVE_A,
-    fmdb: actor::OBJ_KOKIRI_BEEHIVE_A_01,
+    project: field::OBJ_KOKIRI_BEEHIVE_A,
+    fmdb: actor::OBJ_KOKIRI_BEEHIVE_A_01.name(),
     albedos: &[texture::OBJ_HIDING_HOLE_BEEHIVE_A_ALB],
     paint: Paint::Tint,
     colored: false,
 };
 /// Grass: its blades, and the billboard it's drawn as from afar.
 static GRASS: Model = Model {
-    project: actor::OBJ_PLANT_A,
-    fmdb: actor::OBJ_PLANT_GRASS_A_02,
+    project: field::OBJ_PLANT_A,
+    fmdb: field::OBJ_PLANT_GRASS_A_02,
     albedos: &[
         texture::PLANT_LIFT_GRASS_A_02_ALB,
         texture::OBJ_PLANT_A_BILL_BOARD_ALB,
@@ -130,8 +130,8 @@ static GRASS: Model = Model {
 /// The butterfly that turns: its wings. Only it is marked, and the plain
 /// butterflies it spawns around it stay as they are.
 static BUTTERFLY: Model = Model {
-    project: actor::ANIMAL_BUTTERFLY,
-    fmdb: actor::ANIMAL_BUTTERFLY,
+    project: actor::ANIMAL_BUTTERFLY.name(),
+    fmdb: actor::ANIMAL_BUTTERFLY.name(),
     albedos: &[texture::MT_BODY_ANIMAL_BUTTERFLY_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -139,8 +139,8 @@ static BUTTERFLY: Model = Model {
 
 /// The cow: its hide, and its eyes and teeth.
 pub(crate) static COW: Model = Model {
-    project: actor::ANIMAL_COW,
-    fmdb: actor::ANIMAL_COW,
+    project: actor::ANIMAL_COW.name(),
+    fmdb: actor::ANIMAL_COW.name(),
     albedos: &[
         texture::MT_BODY_ANIMAL_COW_ALB,
         texture::MT_TEETH_ANIMAL_COW_ALB,
@@ -151,8 +151,8 @@ pub(crate) static COW: Model = Model {
 
 /// A bush's fern: its fronds.
 static FERN: Model = Model {
-    project: actor::LAND_KOKIRI_PLANTS_A,
-    fmdb: actor::LAND_KOKIRI_ZENMAI_A_02,
+    project: field::LAND_KOKIRI_PLANTS_A,
+    fmdb: actor::LAND_KOKIRI_ZENMAI_A_02.name(),
     albedos: &[texture::PLANT_KOKIRI_FERN_OSMUND_A_03_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -160,8 +160,8 @@ static FERN: Model = Model {
 
 /// A bush's leafy plant: its two kinds of frond, one of them the fern's.
 static LEAFY_PLANT: Model = Model {
-    project: actor::LAND_KOKIRI_PLANT_G,
-    fmdb: actor::LAND_KOKIRI_FERN_OSMUND_A_01,
+    project: field::LAND_KOKIRI_PLANT_G,
+    fmdb: field::LAND_KOKIRI_FERN_OSMUND_A_01,
     albedos: &[
         texture::PLANT_KOKIRI_FERN_OSMUND_A_01_ALB,
         texture::PLANT_KOKIRI_FERN_OSMUND_A_03_ALB,
@@ -173,8 +173,8 @@ static LEAFY_PLANT: Model = Model {
 /// A tree: its leaves, and the billboard it's drawn as from afar. Every
 /// tree that drops shares the one model, and its trunk stays as it is.
 static TREE: Model = Model {
-    project: actor::OBJ_TREE_A,
-    fmdb: actor::OBJ_TREE_A_01,
+    project: field::OBJ_TREE_A,
+    fmdb: actor::OBJ_TREE_A_01.name(),
     albedos: &[
         texture::TREE_SPRUCE_LEAF_A_01_ALB,
         texture::OBJ_TREE_A_BILLBOARD_01_ALB,
@@ -185,8 +185,8 @@ static TREE: Model = Model {
 
 /// A wooden sign: Kokiri Forest's, and the guide action signs.
 static SIGNBOARD: Model = Model {
-    project: actor::OBJ_KOKIRI_SIGNBOARD_A,
-    fmdb: actor::OBJ_KOKIRI_SIGNBOARD_A_01,
+    project: field::OBJ_KOKIRI_SIGNBOARD_A,
+    fmdb: actor::OBJ_KOKIRI_SIGNBOARD_A_01.name(),
     albedos: &[texture::WOOD_SIGN_BOARD_A_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -194,8 +194,8 @@ static SIGNBOARD: Model = Model {
 
 /// A wooden signpost.
 static GUIDE_POST_01: Model = Model {
-    project: actor::OBJ_KOKIRI_GUIDE_POST_A,
-    fmdb: actor::OBJ_KOKIRI_GUIDE_POST_A_01,
+    project: field::OBJ_KOKIRI_GUIDE_POST_A,
+    fmdb: field::OBJ_KOKIRI_GUIDE_POST_A_01,
     albedos: &[texture::WOOD_GUIDE_POST_A_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -203,8 +203,8 @@ static GUIDE_POST_01: Model = Model {
 
 /// A wooden signpost, its other shape.
 static GUIDE_POST_02: Model = Model {
-    project: actor::OBJ_KOKIRI_GUIDE_POST_A,
-    fmdb: actor::OBJ_KOKIRI_GUIDE_POST_A_02,
+    project: field::OBJ_KOKIRI_GUIDE_POST_A,
+    fmdb: field::OBJ_KOKIRI_GUIDE_POST_A_02,
     albedos: &[texture::WOOD_GUIDE_POST_A_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -212,8 +212,8 @@ static GUIDE_POST_02: Model = Model {
 
 /// A Zora's Domain signpost.
 static ZORA_POST_01: Model = Model {
-    project: actor::OBJ_ZORA_GUIDE_POST_A,
-    fmdb: actor::OBJ_ZORA_GUIDE_POST_A_01,
+    project: field::OBJ_ZORA_GUIDE_POST_A,
+    fmdb: actor::OBJ_ZORA_GUIDE_POST_A_01.name(),
     albedos: &[texture::ZORA_GUIDE_POST_A_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -221,8 +221,8 @@ static ZORA_POST_01: Model = Model {
 
 /// A Zora's Domain signpost, its other shape.
 static ZORA_POST_02: Model = Model {
-    project: actor::OBJ_ZORA_GUIDE_POST_A,
-    fmdb: actor::OBJ_ZORA_GUIDE_POST_A_02,
+    project: field::OBJ_ZORA_GUIDE_POST_A,
+    fmdb: actor::OBJ_ZORA_GUIDE_POST_A_02.name(),
     albedos: &[texture::ZORA_GUIDE_POST_A_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -230,8 +230,8 @@ static ZORA_POST_02: Model = Model {
 
 /// A Zora's Domain sign.
 static ZORA_SIGN: Model = Model {
-    project: actor::OBJ_ZORA_SIGNBOARD_A,
-    fmdb: actor::OBJ_ZORA_SIGNBOARD_A_01,
+    project: field::OBJ_ZORA_SIGNBOARD_A,
+    fmdb: field::OBJ_ZORA_SIGNBOARD_A_01,
     albedos: &[texture::WOOD_SIGN_BOARD_ZORA_A_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -239,8 +239,8 @@ static ZORA_SIGN: Model = Model {
 
 /// Death Mountain Crater's stone sign.
 static CRATER_SIGN: Model = Model {
-    project: actor::OBJ_DEATH_MT_CRATER_SIGNBOARD_A,
-    fmdb: actor::OBJ_DEATH_MT_CRATER_SIGNBOARD_A_01,
+    project: field::OBJ_DEATH_MT_CRATER_SIGNBOARD_A,
+    fmdb: actor::OBJ_DEATH_MT_CRATER_SIGNBOARD_A_01.name(),
     albedos: &[texture::ROCK_DEATH_MT_CRATER_SIGNBOARD_A_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -248,8 +248,8 @@ static CRATER_SIGN: Model = Model {
 
 /// Death Mountain Trail's stone sign.
 static TRAIL_SIGN: Model = Model {
-    project: actor::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A,
-    fmdb: actor::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A_01,
+    project: field::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A,
+    fmdb: actor::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A_01.name(),
     albedos: &[texture::ROCK_DEATH_MT_TRAIL_SIGNBOARD_A_01_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -257,8 +257,8 @@ static TRAIL_SIGN: Model = Model {
 
 /// Lake Hylia's fishing sign: its board, its plank's shared albedo left.
 static LAKE_SIGN: Model = Model {
-    project: actor::OBJ_LAKE_HRL_SIGN_BOARD_A,
-    fmdb: actor::OBJ_LAKE_HRL_SIGN_BOARD_A_01,
+    project: field::OBJ_LAKE_HRL_SIGN_BOARD_A,
+    fmdb: actor::OBJ_LAKE_HRL_SIGN_BOARD_A_01.name(),
     albedos: &[texture::OBJ_LAKE_HRL_SIGN_BOARD_A_01_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -266,8 +266,8 @@ static LAKE_SIGN: Model = Model {
 
 /// The Market's sign, drawn as the mask shop's board.
 static MASK_SIGN: Model = Model {
-    project: actor::LAND_HRL_CITY_SHOP_MASK_INSIDE,
-    fmdb: actor::LAND_HRL_CITY_SHOP_MASK_INSIDE_BOAD,
+    project: field::LAND_HRL_CITY_SHOP_MASK_INSIDE,
+    fmdb: field::LAND_HRL_CITY_SHOP_MASK_INSIDE_BOAD,
     albedos: &[texture::HRL_CITY_SHOP_MASK_INSIDE_PARTS_D_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -275,8 +275,8 @@ static MASK_SIGN: Model = Model {
 
 /// A shop's hanging sign, the Market's and Kakariko's.
 static SHOP_SIGN: Model = Model {
-    project: actor::LAND_KAKARIKO_BUILDING_A,
-    fmdb: actor::LAND_KAKARIKO_SHOP_SIGN_A_02,
+    project: field::LAND_KAKARIKO_BUILDING_A,
+    fmdb: actor::LAND_KAKARIKO_SHOP_SIGN_A_02.name(),
     albedos: &[
         texture::WOOD_KAKARIKO_SIGNBOARD_B_ALB,
         texture::ETC_KAKARIKO_SHEIKAH_A_ALB,
@@ -287,8 +287,8 @@ static SHOP_SIGN: Model = Model {
 
 /// Lon Lon Ranch's door sign.
 static DOOR_SIGN: Model = Model {
-    project: actor::LAND_LON_LON_DOOR_SIGN_A,
-    fmdb: actor::LAND_LON_LON_DOOR_SIGN_A_01,
+    project: field::LAND_LON_LON_DOOR_SIGN_A,
+    fmdb: actor::LAND_LON_LON_DOOR_SIGN_A_01.name(),
     albedos: &[texture::LAND_LON_LON_DOOR_SIGN_A_01_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -296,8 +296,8 @@ static DOOR_SIGN: Model = Model {
 
 /// A shooting gallery's rules sign.
 static RULES_SIGN: Model = Model {
-    project: actor::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE,
-    fmdb: actor::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE_SIGN_BOARD,
+    project: field::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE,
+    fmdb: field::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE_SIGN_BOARD,
     albedos: &[texture::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE_RULE_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -305,8 +305,8 @@ static RULES_SIGN: Model = Model {
 
 /// Hyrule Field's stone sign.
 static STONE_SIGN_01: Model = Model {
-    project: actor::LAND_HRL_FIELD_FIELD_PROP_A,
-    fmdb: actor::LAND_HRL_FIELD_STONE_SIGN_BOARD_A_01,
+    project: field::LAND_HRL_FIELD_FIELD_PROP_A,
+    fmdb: field::LAND_HRL_FIELD_STONE_SIGN_BOARD_A_01,
     albedos: &[texture::ROCK_HRL_FIELD_STONE_SIGN_BOARD_A_01_ALB],
     paint: Paint::Tint,
     colored: false,
@@ -314,8 +314,8 @@ static STONE_SIGN_01: Model = Model {
 
 /// Hyrule Field's stone sign, its other shape.
 static STONE_SIGN_02: Model = Model {
-    project: actor::LAND_HRL_FIELD_FIELD_PROP_A,
-    fmdb: actor::LAND_HRL_FIELD_STONE_SIGN_BOARD_A_02,
+    project: field::LAND_HRL_FIELD_FIELD_PROP_A,
+    fmdb: field::LAND_HRL_FIELD_STONE_SIGN_BOARD_A_02,
     albedos: &[
         texture::ROCK_HRL_FIELD_STONE_SIGN_BOARD_A_01_ALB,
         texture::ROCK_HRL_FIELD_STONE_SIGN_BOARD_A_02_ALB,
@@ -327,8 +327,8 @@ static STONE_SIGN_02: Model = Model {
 /// The flying pots' one model, the plain pot's mesh, colored as each
 /// temple's pot by its animation.
 static FLYING_POT: Model = Model {
-    project: actor::ENEMY_FLYING_POT,
-    fmdb: actor::ENEMY_FLYING_POT,
+    project: actor::ENEMY_FLYING_POT.name(),
+    fmdb: actor::ENEMY_FLYING_POT.name(),
     albedos: &[texture::ROCK_POT_A_ALB],
     paint: Paint::Pot,
     colored: true,
@@ -337,7 +337,7 @@ static FLYING_POT: Model = Model {
 /// Each breakable that's marked, and the model it shows. A respawning or
 /// Dream pot shows its plain pot's model, and the rocks and grass share
 /// one each.
-pub const MARKED: [(&Name, &Model); 51] = [
+pub const MARKED: [(&ActorName, &Model); 51] = [
     (actor::OBJ_POT_A_01, &POT_01),
     (actor::OBJ_POT_A_02, &POT_02),
     (actor::OBJ_POT_A_03, &POT_03),
@@ -394,7 +394,7 @@ pub const MARKED: [(&Name, &Model); 51] = [
 /// Each shrub that's marked: drawn by the foliage system, so marked by its
 /// leaves' color (`shrubs`). A bush's leafy plant isn't one: its pack has
 /// the part, but it draws nothing and the plant shows a model.
-pub const SHRUBS: [&Name; 1] = [actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03];
+pub const SHRUBS: [&ActorName; 1] = [actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03];
 
 // A pot's albedo runs up the pot from its foot (v 0) to its lip (v 0.45),
 // then down its inside (`probe uvs`), the same rows on every pot, which
@@ -486,7 +486,7 @@ pub fn marked_actor(actor: &str) -> Option<String> {
 /// going to sleep reads (Mac, 2026-12-22). A lazy gate makes the actor and
 /// takes it away instead, so a swap beside Link leaves the spot bare for a
 /// few seconds. A field shrub's foliage is there, and it sleeps fine.
-const LAZY_ONLY: [&Name; 1] = [actor::LAND_KOKIRI_PLANT_G_01];
+const LAZY_ONLY: [&ActorName; 1] = [actor::LAND_KOKIRI_PLANT_G_01];
 
 /// Whether `name` is one of [`LAZY_ONLY`], marked or not.
 pub fn lazy_only(name: &str) -> bool {
@@ -878,9 +878,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let cow: (&Name, &Model) = (actor::ANIMAL_COW, &COW);
+        let cow: (&ActorName, &Model) = (actor::ANIMAL_COW, &COW);
         for (host, model) in MARKED.iter().chain([&cow]) {
-            let names = [*host, model.project, model.fmdb]
+            let names = [host.name(), model.project, model.fmdb]
                 .into_iter()
                 .chain(model.albedos.iter().copied());
             for name in names {

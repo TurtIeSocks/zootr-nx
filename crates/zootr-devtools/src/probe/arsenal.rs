@@ -7,7 +7,7 @@ use anyhow::{Context, Result};
 use ounce_romfs::{ActorPack, Romfs};
 
 use zootr_game::items::show;
-use zootr_game::known::{Name, actor, item};
+use zootr_game::known::{ActorName, actor, item};
 pub(super) use zootr_logic::damage::file;
 
 /// Link's own files, by the folder they sit in.
@@ -15,40 +15,76 @@ const LINK: &[&str] = &["PlayerGameParam", "CctComponentPlayerClimbParam"];
 
 /// Each piece of gear: what to call it, the pack, and the folder of the
 /// file that holds its numbers.
-const GEAR: &[(&str, &Name, &str)] = &[
+const GEAR: &[(&str, &ActorName, &str)] = &[
     ("Hookshot", actor::WEAPON_RANGE_HOOKSHOT, "HookshotParam"),
     ("Hookshot tip", actor::SHOOTABLE_HOOK, "ShootableParam"),
     ("Longshot", actor::WEAPON_RANGE_LONGSHOT, "HookshotParam"),
     ("Longshot tip", actor::SHOOTABLE_HOOK_LONG, "ShootableParam"),
-    ("Hover Boots", item::HOVER_BOOT, "PlayerEquipmentActor"),
-    ("Iron Boots", item::HEAVY_BOOT, "PlayerEquipmentActor"),
-    ("Bow", actor::WEAPON_RANGE_BOW, "BowParam"),
-    ("Slingshot", actor::WEAPON_RANGE_SLING_SHOT, "BowParam"),
-    ("Boomerang", item::BOOMERANG, "Boomerang"),
-    ("Bomb", item::BOMB, "AttackParam"),
-    ("Bombchu", item::BOMBCHU, "BombchuParam"),
-    ("Silver Scale", item::SCALE_SILVER, "ExpansionAbilityActor"),
-    ("Golden Scale", item::SCALE_GOLD, "ExpansionAbilityActor"),
+    (
+        "Hover Boots",
+        item::HOVER_BOOT.actor(),
+        "PlayerEquipmentActor",
+    ),
+    (
+        "Iron Boots",
+        item::HEAVY_BOOT.actor(),
+        "PlayerEquipmentActor",
+    ),
+    ("Bow", item::WEAPON_RANGE_BOW.actor(), "BowParam"),
+    (
+        "Slingshot",
+        item::WEAPON_RANGE_SLING_SHOT.actor(),
+        "BowParam",
+    ),
+    ("Boomerang", item::BOOMERANG.actor(), "Boomerang"),
+    ("Bomb", item::BOMB.actor(), "AttackParam"),
+    ("Bombchu", item::BOMBCHU.actor(), "BombchuParam"),
+    (
+        "Silver Scale",
+        item::SCALE_SILVER.actor(),
+        "ExpansionAbilityActor",
+    ),
+    (
+        "Golden Scale",
+        item::SCALE_GOLD.actor(),
+        "ExpansionAbilityActor",
+    ),
     (
         "Goron Bracelet",
-        item::GAUNTLET_GORON,
+        item::GAUNTLET_GORON.actor(),
         "ExpansionAbilityActor",
     ),
     (
         "Silver Gauntlets",
-        item::GAUNTLET_SILVER,
+        item::GAUNTLET_SILVER.actor(),
         "ExpansionAbilityActor",
     ),
     (
         "Golden Gauntlets",
-        item::GAUNTLET_GOLD,
+        item::GAUNTLET_GOLD.actor(),
         "ExpansionAbilityActor",
     ),
-    ("Magic", item::DIN_FIRE, "ExpansionAbilityActor"),
-    ("Bunny Hood", actor::ARMOR_CHILD_MASK_BUNNY, "MaskParam"),
-    ("Lens of Truth", actor::ARMOR_GLASS_TRUTH, "MaskParam"),
-    ("Hylian Shield", actor::WEAPON_SHIELD_HYLIAN, "ShieldParam"),
-    ("Mirror Shield", actor::WEAPON_SHIELD_MIRROR, "ShieldParam"),
+    ("Magic", item::DIN_FIRE.actor(), "ExpansionAbilityActor"),
+    (
+        "Bunny Hood",
+        item::ARMOR_CHILD_MASK_BUNNY.actor(),
+        "MaskParam",
+    ),
+    (
+        "Lens of Truth",
+        item::ARMOR_GLASS_TRUTH.actor(),
+        "MaskParam",
+    ),
+    (
+        "Hylian Shield",
+        item::WEAPON_SHIELD_HYLIAN.actor(),
+        "ShieldParam",
+    ),
+    (
+        "Mirror Shield",
+        item::WEAPON_SHIELD_MIRROR.actor(),
+        "ShieldParam",
+    ),
 ];
 
 /// `file`'s values in `pack`, key and shown value, keys sorted.

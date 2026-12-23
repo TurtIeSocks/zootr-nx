@@ -21,14 +21,14 @@ use anyhow::{Context, Error, Result, ensure};
 use ounce_formats::Byml;
 
 use crate::checks::{GYAML, actors_mut, placement, str_field, take_out, triple};
-use crate::known::{Name, actor, map};
+use crate::known::{ActorName, actor, map};
 
 /// The arena's stone floor, off the carpets.
 const FLOOR: f32 = 132.1016;
 
 /// The block: a stone cube with its origin at its foot, its collision one
 /// box of the same size.
-const BLOCK: &Name = actor::OBJ_SONG_OF_TIME_BLOCK_A_01;
+const BLOCK: &ActorName = actor::OBJ_SONG_OF_TIME_BLOCK_A_01;
 
 /// The block's side, so the deck's top stands this over the floor.
 const SIDE: f32 = 2.5;
@@ -75,7 +75,7 @@ pub const SLOTS: usize = 2 * ROWS;
 /// What goes with a course on: the Iron Knuckle, his seat, the pillars he
 /// breaks (they stand where Link walks up to the blocks), the Dream World
 /// timer and the trigger that stops it.
-const FIGHT: [&Name; 5] = [
+const FIGHT: [&ActorName; 5] = [
     actor::ENEMY_IRON_KNUCKLE_SILVER,
     actor::OBJ_IRON_KNUCKLE_CHAIR_A_02,
     actor::OBJ_IRON_KNUCKLE_PILLAR_A_01,

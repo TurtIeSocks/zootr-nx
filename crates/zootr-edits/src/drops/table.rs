@@ -3,7 +3,7 @@
 use anyhow::Result;
 use ounce_formats::{Byml, BymlMap, murmur3};
 
-use crate::known::{Name, actor, field};
+use crate::known::{ItemName, Name, field, item};
 
 /// A `LotteryType`: gives what Link is shortest of, from the candidates.
 const BY_NEED: u32 = 0x44c2_3251;
@@ -67,25 +67,25 @@ impl Kind {
         }
         let named = row.get(field::DROP_ACTOR_NAME.get())?.as_string().ok()?;
         [
-            (actor::OBJ_HEART, Self::Heart),
-            (actor::OBJ_MAGIC_JAR_SMALL, Self::Magic),
-            (actor::OBJ_BOMB, Self::Bombs),
-            (actor::OBJ_DEKU_SEED, Self::Ranged),
-            (actor::OBJ_RUPEE_GREEN, Self::Rupee),
-            (actor::OBJ_RUPEE_BLUE, Self::Rupee),
+            (item::OBJ_HEART, Self::Heart),
+            (item::OBJ_MAGIC_JAR_SMALL, Self::Magic),
+            (item::OBJ_BOMB, Self::Bombs),
+            (item::OBJ_DEKU_SEED, Self::Ranged),
+            (item::OBJ_RUPEE_GREEN, Self::Rupee),
+            (item::OBJ_RUPEE_BLUE, Self::Rupee),
         ]
         .into_iter()
         .find_map(|(actor, kind)| (*named == *reference(actor)).then_some(kind))
     }
 
     /// What a drop of it leaves, if it's ammo.
-    pub fn ammo(self) -> &'static [&'static Name] {
+    pub fn ammo(self) -> &'static [&'static ItemName] {
         match self {
-            Self::Bombs => &[actor::OBJ_BOMB],
-            Self::Bombchus => &[actor::OBJ_BOMBCHU],
-            Self::Ranged => &[actor::OBJ_ARROW_BUNDLE_SMALL, actor::OBJ_DEKU_SEED],
-            Self::Nuts => &[actor::OBJ_DEKU_NUT],
-            Self::Sticks => &[actor::OBJ_DEKU_STICK],
+            Self::Bombs => &[item::OBJ_BOMB],
+            Self::Bombchus => &[item::OBJ_BOMBCHU],
+            Self::Ranged => &[item::OBJ_ARROW_BUNDLE_SMALL, item::OBJ_DEKU_SEED],
+            Self::Nuts => &[item::OBJ_DEKU_NUT],
+            Self::Sticks => &[item::OBJ_DEKU_STICK],
             Self::Heart | Self::Magic | Self::Rupee => &[],
         }
     }
@@ -103,7 +103,7 @@ impl Kind {
     /// A row dropping one of it.
     fn row(self) -> BymlMap {
         let actor = match self {
-            Self::Rupee => reference(actor::OBJ_RUPEE_GREEN),
+            Self::Rupee => reference(item::OBJ_RUPEE_GREEN),
             _ => String::new(),
         };
         let mut row = BymlMap::default();
@@ -127,7 +127,7 @@ impl Kind {
 }
 
 /// How a drop row names `actor`.
-pub fn reference(actor: &Name) -> String {
+pub fn reference(actor: &ItemName) -> String {
     format!("Work/Actor/{actor}.engine__actor__ActorParam.gyml")
 }
 
@@ -278,13 +278,13 @@ pub fn resize(table: &mut BymlMap, pieces: impl Fn(Kind) -> Option<i32>) -> Resu
 
 /// Has each small magic jar `table` names be a large one.
 pub fn enlarge_jars(table: &mut BymlMap) -> Result<()> {
-    let small = reference(actor::OBJ_MAGIC_JAR_SMALL);
+    let small = reference(item::OBJ_MAGIC_JAR_SMALL);
     each_row(table, |row| {
         let named = row.as_mut_map()?.get_mut(field::DROP_ACTOR_NAME.get());
         if let Some(Byml::String(name)) =
             named.filter(|n| matches!(n, Byml::String(s) if **s == *small))
         {
-            *name = reference(actor::OBJ_MAGIC_JAR_LARGE).into();
+            *name = reference(item::OBJ_MAGIC_JAR_LARGE).into();
         }
         Ok(())
     })
@@ -343,7 +343,7 @@ mod tests {
     fn by_need_ends_on_the_tables_own_rupee() {
         needs_names!();
         let mut own = table(&[(Kind::Heart, 10), (Kind::Rupee, 90)]);
-        let red = Byml::String(reference(actor::OBJ_RUPEE_RED).into());
+        let red = Byml::String(reference(item::OBJ_RUPEE_RED).into());
         let Some(Byml::Array(items)) = own.get_mut(field::ITEMS.get()) else {
             panic!("no rows");
         };

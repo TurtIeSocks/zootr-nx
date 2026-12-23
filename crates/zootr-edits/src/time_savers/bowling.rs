@@ -85,14 +85,14 @@ mod tests {
     use super::super::tests::{FAKE, dealt, on, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::known::{actor, item};
+    use crate::known::{ItemName, item};
     use crate::settings::Setting;
 
     /// The prizes, in the order the game gives them.
-    const PRIZES: [&Name; 3] = [
+    const PRIZES: [&ItemName; 3] = [
         item::BOMBCHU_BUNDLE_MEDIUM,
         item::BOMB_BAG_MEDIUM,
-        actor::OBJ_HEART_PIECE,
+        item::OBJ_HEART_PIECE,
     ];
 
     /// What each of `wins` hands over, by item, in order, with no bomb bag.
@@ -125,7 +125,7 @@ mod tests {
             .collect()
     }
 
-    fn names(names: &[&Name]) -> Vec<String> {
+    fn names(names: &[&ItemName]) -> Vec<String> {
         names.iter().map(|n| n.get().to_owned()).collect()
     }
 
@@ -135,8 +135,8 @@ mod tests {
             return;
         };
         let mut items: Vec<&str> = PRIZES.iter().map(|p| p.get()).collect();
-        items.push(actor::OBJ_RUPEE_RED.get());
-        let red = names(&[actor::OBJ_RUPEE_RED]);
+        items.push(item::OBJ_RUPEE_RED.get());
+        let red = names(&[item::OBJ_RUPEE_RED]);
         let flow = written(
             &romfs,
             &on(&[Setting::BowlingAllPrizes]),

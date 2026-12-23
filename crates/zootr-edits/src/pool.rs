@@ -3,7 +3,7 @@
 
 use anyhow::{Result, ensure};
 
-use crate::known::{Name, actor};
+use crate::known::{ItemName, item};
 use crate::settings::{NewGame, Setting};
 
 /// The items `new_game` adds to the pool, each taking a junk item's place:
@@ -33,18 +33,18 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
 }
 
 /// The junk an added item takes the place of, cheapest first.
-pub const JUNK: [&Name; 4] = [
-    actor::T_BOX_RUPEE_GREEN,
-    actor::T_BOX_RUPEE_BLUE,
-    actor::T_BOX_RUPEE_RED,
-    actor::T_BOX_RUPEE_PURPLE,
+pub const JUNK: [&ItemName; 4] = [
+    item::T_BOX_RUPEE_GREEN,
+    item::T_BOX_RUPEE_BLUE,
+    item::T_BOX_RUPEE_RED,
+    item::T_BOX_RUPEE_PURPLE,
 ];
 
 /// Where `pool` holds what an added item takes with no [`JUNK`] left: a
 /// Recovery Heart, then ammo. The last pack of a kind stays, since a check
 /// can need it.
 fn spare(pool: &[&str]) -> Option<usize> {
-    let heart = pool.iter().position(|i| *actor::OBJ_HEART == **i);
+    let heart = pool.iter().position(|i| *item::OBJ_HEART == **i);
     let twice = |i: &&&str| pool.iter().filter(|o| o == i).count() > 1;
     heart.or_else(|| {
         let mut slots = pool.iter().enumerate();
@@ -181,7 +181,7 @@ mod tests {
     #[test]
     fn a_bag_takes_the_cheapest_rupee() {
         needs_names!();
-        let (red, green) = (actor::T_BOX_RUPEE_RED.get(), actor::T_BOX_RUPEE_GREEN.get());
+        let (red, green) = (item::T_BOX_RUPEE_RED.get(), item::T_BOX_RUPEE_GREEN.get());
         let mut pool = [red, "Item_A", green, green];
         let traded = swap_in(
             &mut pool,
@@ -205,8 +205,8 @@ mod tests {
     #[test]
     fn a_bag_takes_a_heart_then_ammo_once_the_rupees_are_gone() {
         needs_names!();
-        let green = actor::T_BOX_RUPEE_GREEN.get();
-        let heart = actor::OBJ_HEART.get();
+        let green = item::T_BOX_RUPEE_GREEN.get();
+        let heart = item::OBJ_HEART.get();
         let [bombs, chus] = [0, 1].map(|n| crate::packs::AMMO[n].pack.get());
         let mut pool = [chus, bombs, bombs, heart, green];
         let bags = ["Item_FakeBag", "Item_FakeBag2", "Item_FakeBag3"];
@@ -223,7 +223,7 @@ mod tests {
     #[test]
     fn a_bag_with_no_rupee_left_refuses_the_seed() {
         needs_names!();
-        let green = actor::T_BOX_RUPEE_GREEN.get();
+        let green = item::T_BOX_RUPEE_GREEN.get();
         let mut pool = [green, "Item_A"];
         let err = swap_in(
             &mut pool,

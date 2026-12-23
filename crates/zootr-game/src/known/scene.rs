@@ -120,7 +120,6 @@ pub const INSIDE_JABU_JABU_0010: &Name = &n!(0x780151c1abfa1784);
 pub const INSIDE_JABU_JABU_0030: &Name = &n!(0x78083dc1ac001436);
 pub const INSIDE_JABU_JABU_0060: &Name = &n!(0x77fdcbc1abf6fdfb);
 pub const IRON_KNUCKLE_NABOORU_START: &Name = &n!(0x30c4037f67b666e6);
-pub const ITEM_OCARINA_FAIRY_SARIA: &Name = &n!(0x5110e69e147fff3f);
 pub const KAKARIKO_0000: &Name = &n!(0x2e5a772524ed4f91);
 pub const KAKARIKO_0010: &Name = &n!(0x2e56f12524ea3608);
 pub const KAKARIKO_0025: &Name = &n!(0x2e61662524f3515c);

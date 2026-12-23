@@ -13,7 +13,7 @@ use super::{SOULS, Soul};
 use crate::flows::{self, Bools, Rewrites};
 use crate::gamedata::got_flag;
 use crate::known::ours::name;
-use crate::known::{Name, field, flow};
+use crate::known::{ItemName, Name, field, flow};
 use crate::settings::NewGame;
 
 /// The souls `new_game` shuffles. A setting off leaves its bosses as vanilla
@@ -39,7 +39,7 @@ pub fn fields(new_game: &NewGame) -> Vec<String> {
 /// unlocks, walks Link in and plays his. Either room bars Link in behind
 /// the door, so without the soul the event does none of it: the door stays
 /// shut, and Ganondorf's key stays Link's.
-const DOORS: [(&Name, &Name, &Name); 2] = [
+const DOORS: [(&ItemName, &Name, &Name); 2] = [
     (
         name::SOUL_BARINADE,
         flow::GET_STONE_OF_WATER,
@@ -54,7 +54,7 @@ const DOORS: [(&Name, &Name, &Name); 2] = [
 
 /// Make each door's event ask its soul first, when it's shuffled.
 pub fn doors(romfs: &Romfs, rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
-    let shuffled = |soul: &Name| waiting(new_game).any(|s| s.name == soul);
+    let shuffled = |soul: &ItemName| waiting(new_game).any(|s| s.name == soul);
     let mut on = (DOORS.iter())
         .filter(|(soul, ..)| shuffled(soul))
         .peekable();

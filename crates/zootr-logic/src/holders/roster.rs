@@ -71,7 +71,7 @@ mod tests {
 
     use super::*;
     use crate::actors::{MODEL, POUCH, Tables, component, path_of, resolved, row};
-    use crate::known::{actor, field};
+    use crate::known::{actor, field, item};
     use crate::progressive::Lines;
 
     #[test]
@@ -142,7 +142,7 @@ mod tests {
                 item.is_some_and(|it| it.category() == "ammo")
             })
             .collect();
-        assert!(ammo.contains(&actor::OBJ_ARROW_BUNDLE_SMALL.get()));
+        assert!(ammo.contains(&item::OBJ_ARROW_BUNDLE_SMALL.get()));
         for i in ammo {
             assert!(
                 crate::ammo::need(i, Lines::widest(false)).is_some(),
@@ -159,8 +159,8 @@ mod tests {
         let tables = Tables::load(&romfs).unwrap();
         let mut items: Vec<String> = all(&romfs).unwrap().into_iter().map(|c| c.item).collect();
         items.extend([
-            actor::T_BOX_RUPEE_BLUE.to_string(),
-            actor::T_BOX_RUPEE_RED.to_string(),
+            item::T_BOX_RUPEE_BLUE.to_string(),
+            item::T_BOX_RUPEE_RED.to_string(),
         ]);
         items.sort();
         items.dedup();

@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 
 use crate::checks::{Filler, ItemCheck};
-use crate::known::{Name, actor};
+use crate::known::{ItemName, item};
 use crate::rng::Rng;
 use crate::settings::Fillers;
 use crate::{keys, packs, starting};
@@ -19,10 +19,10 @@ const SALT: u64 = 0x6669_6c6c_6572_7321;
 
 /// The rupees a trade takes, cheapest first: a chest's and a loose one of
 /// each color. A Purple or Gold Rupee is never worth a pack.
-const TRADED: [[&Name; 2]; 3] = [
-    [actor::T_BOX_RUPEE_GREEN, actor::OBJ_RUPEE_GREEN],
-    [actor::T_BOX_RUPEE_BLUE, actor::OBJ_RUPEE_BLUE],
-    [actor::T_BOX_RUPEE_RED, actor::OBJ_RUPEE_RED],
+const TRADED: [[&ItemName; 2]; 3] = [
+    [item::T_BOX_RUPEE_GREEN, item::OBJ_RUPEE_GREEN],
+    [item::T_BOX_RUPEE_BLUE, item::OBJ_RUPEE_BLUE],
+    [item::T_BOX_RUPEE_RED, item::OBJ_RUPEE_RED],
 ];
 
 /// Turn each slot of `items` its source filled into the source's pick,
@@ -99,7 +99,7 @@ mod tests {
     fn a_trade_takes_the_cheapest_and_never_purple_or_gold() {
         needs_names!();
         let [green, blue, red] = TRADED.map(|c| c[0].get());
-        let rich = [actor::T_BOX_RUPEE_PURPLE, actor::T_BOX_RUPEE_GOLD].map(|n| n.get());
+        let rich = [item::T_BOX_RUPEE_PURPLE, item::T_BOX_RUPEE_GOLD].map(|n| n.get());
         let pool = [red, rich[0], blue, green, rich[1], green];
         let after = |traded| {
             let mut items = pool;

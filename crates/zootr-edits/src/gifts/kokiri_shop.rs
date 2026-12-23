@@ -154,9 +154,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (_, after) = given(&romfs, actor::OBJ_SHIELD_DEKU);
+        let (_, after) = given(&romfs, item::OBJ_SHIELD_DEKU);
         assert!(after.contains(GIVEN));
-        assert!(event(&after, "110").contains(&format!("\"{}\"", actor::OBJ_SHIELD_DEKU)));
+        assert!(event(&after, "110").contains(&format!("\"{}\"", item::OBJ_SHIELD_DEKU)));
     }
 
     #[test]

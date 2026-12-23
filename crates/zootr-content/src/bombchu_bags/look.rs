@@ -12,7 +12,7 @@ use ounce_formats::{
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::BOMB_BAGS;
-use crate::known::Name;
+use crate::known::ItemName;
 use crate::paint::{self, Band, Host, Hues, Look};
 use crate::paths::model_path;
 
@@ -106,7 +106,7 @@ fn colors(romfs: &Romfs) -> Result<[Band; 2]> {
     ])
 }
 
-const fn look(host: &'static Name, copy: &'static str) -> Look {
+const fn look(host: &'static ItemName, copy: &'static str) -> Look {
     Look {
         host,
         material: None,

@@ -4,14 +4,14 @@
 use oot_api::Check;
 
 use crate::checks::{self, ItemCheck};
-use crate::known::{FlagName, Name, actor, flag, map};
+use crate::known::{ActorName, FlagName, ItemName, actor, flag, item, map};
 
 /// The pot's placement, in child Goron City's static file.
 pub const HASH: Check = Check::GCPotFreestandingPoH;
 /// The pot.
-pub const POT: &Name = actor::OBJ_GORON_CITY_LARGE_POT_A_01;
+pub const POT: &ActorName = actor::OBJ_GORON_CITY_LARGE_POT_A_01;
 /// What it drops: the stand-ins' template.
-pub const PIECE: &Name = actor::OBJ_HEART_PIECE;
+pub const PIECE: &ItemName = item::OBJ_HEART_PIECE;
 /// Set by the pot's own code once its prize is taken.
 pub const TAKEN: &FlagName = flag::GORON_LARGE_POT_IS_GET_HEART_PIECE;
 

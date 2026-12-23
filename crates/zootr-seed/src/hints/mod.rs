@@ -11,7 +11,7 @@ use roead::sarc::Sarc;
 
 use crate::flows::{self, Rewrites};
 use crate::generate::{StoneHint, StoneWay};
-use crate::known::{Name, actor, field, flow, item};
+use crate::known::{ActorName, Name, actor, field, flow, item};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::progressive::Lines;
 use crate::settings::StoneHints;
@@ -36,7 +36,7 @@ const STONE: &str = "GOSSIP_";
 const RUMOR: &str = "GOSSIP_RumorCommon_";
 pub const STONES: usize = 40;
 /// The stone's own line, read by the placed actor's instance name.
-const READ: (&Name, &Name) = (
+const READ: (&ActorName, &Name) = (
     actor::NPC_EVENT_STARTER,
     flow::EVENT_TALK_WITH_INSTANCE_NAME_LABEL,
 );
@@ -44,7 +44,7 @@ const READ: (&Name, &Name) = (
 const INIT: (&Name, &Name) = (flow::INIT_TALK, flow::INIT_TALK_GOSSIP_STONE);
 /// The query which stone is talking: its place in [`names`]' order, or
 /// [`STONES`] for a stone with no name.
-const WHICH: (&Name, &Name) = (
+const WHICH: (&ActorName, &Name) = (
     actor::NPC_EVENT_STARTER,
     flow::EVENT_QUERY_GOSSIP_STONE_CHECK_INSTANCE_NAME,
 );
@@ -864,7 +864,7 @@ mod tests {
                 .unwrap()
                 .unwrap()
         };
-        let mask = actor::ARMOR_CHILD_MASK_TRUTH.get();
+        let mask = item::ARMOR_CHILD_MASK_TRUTH.get();
         let gem = item::AGONY_STONE.get();
         // Always: the read starts at the stone, and asks for nothing.
         let flow = read(StoneHints::Always);

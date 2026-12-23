@@ -34,7 +34,7 @@ use crate::play::Input;
 use crate::target::Target;
 use zootr_derive::nav::flat_dir;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{Name, actor, item};
+use zootr_game::known::{ActorName, ItemName, actor, item};
 
 /// The camera's turn per millisecond of a full stick, in degrees, as first
 /// guessed: each axis learns its own from the turns it makes.
@@ -103,12 +103,12 @@ impl Weapon {
     }
 
     /// The item to give and equip it by.
-    pub fn item(self) -> &'static Name {
+    pub fn item(self) -> &'static ItemName {
         match self {
-            Weapon::Bow => actor::WEAPON_RANGE_BOW,
+            Weapon::Bow => item::WEAPON_RANGE_BOW,
             Weapon::Hookshot => item::HOOKSHOT,
             Weapon::Longshot => item::LONGSHOT,
-            Weapon::Slingshot => actor::WEAPON_RANGE_SLING_SHOT,
+            Weapon::Slingshot => item::WEAPON_RANGE_SLING_SHOT,
             Weapon::Boomerang => item::BOOMERANG,
             Weapon::DinsFire => item::DIN_FIRE,
         }
@@ -116,7 +116,7 @@ impl Weapon {
 
     /// What each shot spends: arrows or seeds. A hook, the Boomerang and
     /// a spell (its magic isn't counted) spend nothing.
-    pub fn ammo(self) -> Option<&'static Name> {
+    pub fn ammo(self) -> Option<&'static ItemName> {
         match self {
             Weapon::Bow => Some(item::ARROW_NORMAL),
             Weapon::Slingshot => Some(item::DEKU_SEED),
@@ -130,7 +130,7 @@ impl Weapon {
 
     /// A hook's tip, the live actor it fires: what says it fired, as it
     /// spends no ammo.
-    pub fn tip(self) -> Option<&'static Name> {
+    pub fn tip(self) -> Option<&'static ActorName> {
         match self {
             Weapon::Hookshot => Some(actor::SHOOTABLE_HOOK),
             Weapon::Longshot => Some(actor::SHOOTABLE_HOOK_LONG),
@@ -348,7 +348,7 @@ impl fmt::Display for Aimed {
 }
 
 /// Whether `tip` is among the live actors of `scene`: a hook in flight.
-fn flew(tip: &Name, scene: &[actors::Actor]) -> bool {
+fn flew(tip: &ActorName, scene: &[actors::Actor]) -> bool {
     scene.iter().any(|a| a.name == tip.get())
 }
 

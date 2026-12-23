@@ -329,7 +329,7 @@ impl Report {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::actor;
+    use crate::known::{actor, item};
 
     fn report() -> Report {
         Report {
@@ -511,7 +511,7 @@ mod tests {
 
     #[test]
     fn the_spoilers_start_leaves_out_drops_only_marked_picked_up() {
-        use crate::known::{actor, item};
+        use crate::known::item;
         let held = |item: &str, from: &[u64]| Held {
             item: item.into(),
             name: item.into(),
@@ -520,10 +520,10 @@ mod tests {
             via: None,
         };
         let sword = held(item::SWORD_KOKIRI.get(), &[]);
-        let given = held(actor::OBJ_RUPEE_RED.get(), &[7]);
+        let given = held(item::OBJ_RUPEE_RED.get(), &[7]);
         let start = Start {
             items: vec![
-                held(actor::OBJ_HEART.get(), &[]),
+                held(item::OBJ_HEART.get(), &[]),
                 sword.clone(),
                 given.clone(),
             ],
@@ -669,7 +669,7 @@ mod tests {
         let json = &format!(
             r#"{{"hash":"1","area":"OpenField","holder":"{}","vanilla":"{}","item":"Item_A"}}"#,
             actor::OBJ_T_BOX_A_02,
-            actor::T_BOX_RUPEE_BLUE
+            item::T_BOX_RUPEE_BLUE
         );
         let mut spot: Spot = serde_json::from_str(json).unwrap();
         spot.fill_names();

@@ -375,7 +375,7 @@ impl Tables {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, item};
+    use crate::known::item;
 
     fn rows(ids: &[&str]) -> Vec<Byml> {
         let row = |id: &str| {
@@ -399,7 +399,7 @@ mod tests {
 
     /// A pickup stand-in for `item`, and its pouch row.
     fn pickup(tables: &mut Tables, item: &str) -> BymlMap {
-        let template = actor::OBJ_SHIELD_DEKU.get();
+        let template = item::OBJ_SHIELD_DEKU.get();
         tables.add("Fake_Rando_1", template, item, None).unwrap();
         row(&tables.pouch, "Fake_Rando_1").unwrap()
     }
@@ -414,7 +414,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let master = actor::WEAPON_SWORD_MASTER.get();
+        let master = item::WEAPON_SWORD_MASTER.get();
         let own = format!("Work/Actor/{master}.engine__actor__ActorParam.gyml");
         let mut tables = Tables::load(&romfs).unwrap();
         // Vanilla never hands the Master Sword out as a pickup, so its own
@@ -453,7 +453,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let shield = actor::WEAPON_SHIELD_DEKU.get();
+        let shield = item::WEAPON_SHIELD_DEKU.get();
         let mut tables = Tables::load(&romfs).unwrap();
         let item = row(&tables.pouch, shield).unwrap();
         let stand_in = pickup(&mut tables, shield);

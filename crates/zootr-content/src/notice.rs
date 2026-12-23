@@ -20,7 +20,7 @@ use crate::copies::{MADE, label};
 use crate::flows::{self, Model};
 use crate::foreign::clean;
 use crate::keys::SMALL;
-use crate::known::{FlagName, Name, field, flag, flow, scene};
+use crate::known::{ActorName, FlagName, Name, actor, field, flag, flow, scene};
 use crate::text::{Copies, CopyLine, Piece, Says, Tagged};
 
 /// The GameData the banner reads: the item's actor, the sender's
@@ -176,12 +176,12 @@ pub fn senders(players: &BTreeMap<u32, String>) -> Copies<'static> {
     Copies::of_items(new)
 }
 
-const POPUP: (&Name, &Name) = (
-    field::UI_SYSTEM_ACTOR,
+const POPUP: (&ActorName, &Name) = (
+    actor::UI_SYSTEM_ACTOR,
     flow::EVENT_TRIGGER_REQUEST_OPEN_PICK_UP_WINDOW,
 );
-const BANNER: (&Name, &Name) = (
-    field::UI_SYSTEM_ACTOR,
+const BANNER: (&ActorName, &Name) = (
+    actor::UI_SYSTEM_ACTOR,
     flow::EVENT_TRIGGER_REQUEST_OPEN_SIMPLE_INFO,
 );
 
@@ -194,7 +194,7 @@ pub(crate) struct Shows {
 
 impl Shows {
     pub(crate) fn load(romfs: &Romfs) -> Result<Self> {
-        let first = |name: &Name, call: (&Name, &Name)| -> Result<Model> {
+        let first = |name: &Name, call: (&ActorName, &Name)| -> Result<Model> {
             Model::first(&flows::timeline(romfs, name)?, call)
         };
         Ok(Self {

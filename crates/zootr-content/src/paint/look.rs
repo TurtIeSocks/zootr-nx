@@ -7,14 +7,14 @@ use ounce_formats::{Texture, materials, redraw, rename, rename_keeping, top_leve
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::{Color, flat};
-use crate::known::Name;
+use crate::known::{ItemName, Name};
 use crate::paths::model_path;
 
 /// One model to copy: the actor it's named like, its textures by suffix,
 /// and the prefix of a copy, which with a two-digit number is as long as
 /// the host so no offset in a copy moves.
 pub(crate) struct Look {
-    pub(crate) host: &'static Name,
+    pub(crate) host: &'static ItemName,
     /// The material its textures are named by, before the host's name:
     /// `Mt` when `None`.
     pub(crate) material: Option<&'static Name>,

@@ -13,7 +13,7 @@ use crate::entrances::{SpawnPool, Spawns, Table};
 use crate::game::dev_dump;
 use crate::holders::roster;
 use crate::keys::KeyModes;
-use crate::known::actor;
+use crate::known::item;
 use crate::menu_slots::Cycled;
 use crate::patch::Hook;
 use crate::settings::{DungeonKeys, Hunt, SilverRupees, Sizes};
@@ -28,7 +28,7 @@ fn every_dream_chest() -> Vec<DreamSpec<'static>> {
         .map(|chest| DreamSpec {
             placement: chest.hash(),
             flag: u32::MAX,
-            vanilla: actor::T_BOX_RUPEE_GOLD.get(),
+            vanilla: item::T_BOX_RUPEE_GOLD.get(),
         })
         .collect()
 }

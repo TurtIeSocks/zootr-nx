@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, Drop, actors, banc_files, load_banc, str_field};
 use crate::generate::shuffle;
-use crate::known::{Name, field, flow, item, map};
+use crate::known::{ItemName, field, flow, item, map};
 use crate::pickups::scrub_drops::{dropped, flag_of, flags};
 use crate::progress::Run;
 use crate::scrubs::{self as sales, SCRUBS};
@@ -173,7 +173,7 @@ fn a_mod_with_plain_items_at_scrubs_generates() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let sells = |map, name: &str, item: &Name| {
+    let sells = |map, name: &str, item: &ItemName| {
         let spot = SCRUBS.iter().find(|s| s.area == map && s.name == name);
         (spot.unwrap().hash(), Drop::from(item.get().to_owned()))
     };

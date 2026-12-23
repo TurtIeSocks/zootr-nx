@@ -6,7 +6,7 @@ use ounce_formats::{Save, murmur3};
 use serde::Serialize;
 
 use zootr_game::gamedata::{GameData, LIFE, MAX_LIFE, RUPEES};
-use zootr_game::known::{Name, actor, flag, item};
+use zootr_game::known::{ItemName, flag, item};
 use zootr_game::names;
 use zootr_game::value::{self, Input};
 use zootr_ids::pouch::Pouch;
@@ -86,7 +86,7 @@ struct Spec {
     hash: u32,
     per: u32,
     /// For a choice of gear: each item and its label.
-    gear: &'static [(&'static Name, &'static str)],
+    gear: &'static [(&'static ItemName, &'static str)],
 }
 
 const fn number(group: StatusGroup, label: &'static str, hash: u32, per: u32) -> Spec {
@@ -102,7 +102,7 @@ const fn number(group: StatusGroup, label: &'static str, hash: u32, per: u32) ->
 const fn gear(
     label: &'static str,
     hash: u32,
-    gear: &'static [(&'static Name, &'static str)],
+    gear: &'static [(&'static ItemName, &'static str)],
 ) -> Spec {
     Spec {
         gear,
@@ -110,16 +110,16 @@ const fn gear(
     }
 }
 
-const SWORDS: &[(&Name, &str)] = &[
-    (actor::WEAPON_SWORD_KOKIRI, "Kokiri Sword"),
-    (actor::WEAPON_SWORD_MASTER, "Master Sword"),
-    (actor::WEAPON_SWORD_GIANT, "Giant's Knife"),
-    (actor::WEAPON_SWORD_BIGGORON, "Biggoron's Sword"),
+const SWORDS: &[(&ItemName, &str)] = &[
+    (item::WEAPON_SWORD_KOKIRI, "Kokiri Sword"),
+    (item::WEAPON_SWORD_MASTER, "Master Sword"),
+    (item::WEAPON_SWORD_GIANT, "Giant's Knife"),
+    (item::WEAPON_SWORD_BIGGORON, "Biggoron's Sword"),
 ];
-const SHIELDS: &[(&Name, &str)] = &[
-    (actor::WEAPON_SHIELD_DEKU, "Deku Shield"),
-    (actor::WEAPON_SHIELD_HYLIAN, "Hylian Shield"),
-    (actor::WEAPON_SHIELD_MIRROR, "Mirror Shield"),
+const SHIELDS: &[(&ItemName, &str)] = &[
+    (item::WEAPON_SHIELD_DEKU, "Deku Shield"),
+    (item::WEAPON_SHIELD_HYLIAN, "Hylian Shield"),
+    (item::WEAPON_SHIELD_MIRROR, "Mirror Shield"),
 ];
 
 use StatusGroup::*;
@@ -134,23 +134,23 @@ const FIELDS: &[Spec] = &[
     gear("Sword", SWORD, SWORDS),
     gear("Shield", SHIELD, SHIELDS),
     gear("Tunic", TUNIC, &[
-        (actor::ARMOR_ADULT_NORMAL, "Kokiri Tunic"),
-        (actor::ARMOR_ADULT_GORON, "Goron Tunic"),
-        (actor::ARMOR_ADULT_ZORA, "Zora Tunic"),
+        (item::ARMOR_ADULT_NORMAL, "Kokiri Tunic"),
+        (item::ARMOR_ADULT_GORON, "Goron Tunic"),
+        (item::ARMOR_ADULT_ZORA, "Zora Tunic"),
     ]),
     gear("Boots", BOOTS, &[
-        (actor::ARMOR_ADULT_HEAVY_BOOT, "Iron Boots"),
-        (actor::ARMOR_ADULT_HOVER_BOOT, "Hover Boots"),
+        (item::ARMOR_ADULT_HEAVY_BOOT, "Iron Boots"),
+        (item::ARMOR_ADULT_HOVER_BOOT, "Hover Boots"),
     ]),
     gear("Mask", MASK, &[
-        (actor::ARMOR_CHILD_MASK_KEATON, "Keaton Mask"),
-        (actor::ARMOR_CHILD_MASK_SKULL, "Skull Mask"),
-        (actor::ARMOR_CHILD_MASK_SPOOKY, "Spooky Mask"),
-        (actor::ARMOR_CHILD_MASK_BUNNY, "Bunny Hood"),
-        (actor::ARMOR_CHILD_MASK_GORON, "Goron Mask"),
-        (actor::ARMOR_CHILD_MASK_ZORA, "Zora Mask"),
-        (actor::ARMOR_CHILD_MASK_GERUDO, "Gerudo Mask"),
-        (actor::ARMOR_CHILD_MASK_TRUTH, "Mask of Truth"),
+        (item::ARMOR_CHILD_MASK_KEATON, "Keaton Mask"),
+        (item::ARMOR_CHILD_MASK_SKULL, "Skull Mask"),
+        (item::ARMOR_CHILD_MASK_SPOOKY, "Spooky Mask"),
+        (item::ARMOR_CHILD_MASK_BUNNY, "Bunny Hood"),
+        (item::ARMOR_CHILD_MASK_GORON, "Goron Mask"),
+        (item::ARMOR_CHILD_MASK_ZORA, "Zora Mask"),
+        (item::ARMOR_CHILD_MASK_GERUDO, "Gerudo Mask"),
+        (item::ARMOR_CHILD_MASK_TRUTH, "Mask of Truth"),
     ]),
     gear("Ocarina", OCARINA, &[
         (item::OCARINA_FAIRY, "Fairy Ocarina"),
@@ -230,7 +230,7 @@ pub fn status(gd: &GameData, pouch: &Pouch, save: &Save) -> Vec<StatusField> {
 
 /// None, then each piece of gear, then `now` if it's something else, so
 /// the field always shows what the save holds.
-fn choices(gear: &[(&Name, &str)], now: &str) -> Vec<StatusChoice> {
+fn choices(gear: &[(&ItemName, &str)], now: &str) -> Vec<StatusChoice> {
     if gear.is_empty() {
         return Vec::new();
     }
@@ -303,7 +303,7 @@ mod tests {
         let save = save(
             &[],
             &[
-                (SWORD, actor::WEAPON_SWORD_MASTER.get()),
+                (SWORD, item::WEAPON_SWORD_MASTER.get()),
                 (BOOTS, ""),
                 (SHIELD, "Fake_Shield_Odd"),
             ],
@@ -311,7 +311,7 @@ mod tests {
         let fields = status(&gd, &Pouch::default(), &save);
         let sword = field(&fields, "Sword");
         assert_eq!(sword.input, Input::Choice);
-        assert_eq!(sword.value, actor::WEAPON_SWORD_MASTER.get());
+        assert_eq!(sword.value, item::WEAPON_SWORD_MASTER.get());
         assert_eq!(sword.choices.len(), 5);
         assert_eq!(field(&fields, "Boots").choices[0].label, "None");
         let shield = field(&fields, "Shield");

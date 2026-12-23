@@ -3,7 +3,7 @@
 
 use std::sync::LazyLock;
 
-use zootr_game::known::{FlagName, MapName, Name, actor, field, flag, map};
+use zootr_game::known::{ActorName, FlagName, MapName, Name, actor, field, flag, map};
 
 /// A map with water that play drains before its low spots can be
 /// reached, and the event that drains it: the Well's first room stays
@@ -61,7 +61,7 @@ pub(super) fn water(map: &str) -> Vec<String> {
 /// read, by holder, with the flag the note sets. Unread, the Hyrule Field
 /// note chest (the field's eleventh note chest) opens empty and Navi talks.
 /// It gives only to a child, and its child map is planned first.
-const NOTED: [(&Name, &FlagName); 1] = [(
+const NOTED: [(&ActorName, &FlagName); 1] = [(
     actor::OBJ_T_BOX_A_01_MEMO11,
     flag::HAVE_READ_HRL_FIELD_NOTE11,
 )];

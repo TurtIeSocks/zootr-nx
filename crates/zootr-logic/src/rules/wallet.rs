@@ -3,12 +3,12 @@
 use anyhow::Result;
 
 use super::Need;
-use crate::known::{Name, item, ours};
+use crate::known::{ItemName, item, ours};
 use crate::prices::CAPS;
 use crate::progressive::Lines;
 
 /// Each wallet, lowest first, with what it holds.
-const WALLETS: [(&Name, i32); 3] = [
+const WALLETS: [(&ItemName, i32); 3] = [
     (ours::name::KOKIRI_WALLET, CAPS[0]),
     (item::WALLET_MEDIUM, CAPS[1]),
     (item::WALLET_LARGE, CAPS[2]),

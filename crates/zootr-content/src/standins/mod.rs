@@ -14,7 +14,7 @@ use crate::actors::{
     resolved, work,
 };
 use crate::heights::{self, Role, UPRIGHT};
-use crate::known::{Name, actor, field, item};
+use crate::known::{Name, field};
 use crate::notes;
 
 pub mod chain;
@@ -38,8 +38,8 @@ const NAME: &Name = field::ACTOR_NAME_REF;
 /// 2026-11-15), save for an item a vanilla shop sells in a pose of its
 /// own, which keeps it (2026-11-16): the token's laid the Deku Shield
 /// flat. A third archive crashed the game as the shop loaded.
-pub(crate) const SPIN: &Name = item::COMMON_ANIMATION;
-pub const TOKEN_POSE: &Name = actor::OBJ_TOKEN_GOLD_ANIMATION;
+pub(crate) const SPIN: &Name = field::ITEM_COMMON_ANIMATION;
+pub const TOKEN_POSE: &Name = field::OBJ_TOKEN_GOLD_ANIMATION;
 /// Shop goods' `ActorInfo` rows start with this.
 const GOODS: &str = "Shop_";
 const CATEGORY: &str = "Category";

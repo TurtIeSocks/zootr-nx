@@ -82,7 +82,7 @@ mod tests {
         hashes.sort();
         assert_eq!(found.iter().map(|c| c.hash).collect::<Vec<_>>(), hashes);
         // The drop each is written with, which the hook writes back.
-        let gold = crate::known::actor::T_BOX_RUPEE_GOLD.get();
+        let gold = crate::known::item::T_BOX_RUPEE_GOLD.get();
         let items: Vec<&str> = found.iter().map(|c| c.item.as_str()).collect();
         assert!(items.iter().all(|&i| i == gold), "{items:?}");
     }
