@@ -163,8 +163,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 return Ok(Go::Stop);
             }
             let name = c.name();
-            let unplanned =
-                |why: String| json!({"gauntlet": row::UNPLANNED, "cell": name, "why": why});
+            // The pass's own row: an unplanned one is the grid's cell.
+            let unplanned = |why: String| recorded(&name, &Outcome::Harness(why));
             let Some(spot) = planned.iter().find(|p| p.spot.hash == c.holder) else {
                 let why = format!("the seed plans no spot at holder {}", c.holder);
                 append(&rows, &unplanned(why))?;
@@ -210,7 +210,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 return Ok(true);
             }
             o => {
-                cell.record(at, None, &Outcome::Harness(format!("the get: {}", o.why())))?;
+                cell.record(at, None, &o.during("the get"))?;
                 return Ok(!verdict.broke() && !night::stuck(&verdict));
             }
         }
@@ -222,7 +222,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             let again = self.used(live, at, cell, "get again")?;
             let outcome = cell.outcome(&again);
             if outcome != Outcome::Pass {
-                bail!("the get again: {}", outcome.why());
+                cell.record(at, None, &outcome.during("the get again"))?;
+                return Ok(false);
             }
         }
         self.save(live)?;
@@ -235,7 +236,10 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             _ => match self.used(live, at, cell, "use again")? {
                 Verdict::Nothing => false,
                 Verdict::Pass | Verdict::WrongItem(_) | Verdict::Substituted(_) => true,
-                other => bail!("the use again: {}", cell.outcome(&other).why()),
+                other => {
+                    cell.record(at, None, &cell.outcome(&other).during("the use again"))?;
+                    return Ok(false);
+                }
             },
         };
         cell.record(at, Some(Variant::Save), &judge(Variant::Save, kept, gave))?;
@@ -272,11 +276,13 @@ impl Persisted {
             Some(v) => format!("{} ({})", self.name, v.name()),
             None => self.name.clone(),
         };
-        append(
-            at.rows,
-            &json!({"gauntlet": row::PERSIST, "name": name, "outcome": outcome}),
-        )
+        append(at.rows, &recorded(&name, outcome))
     }
+}
+
+/// The pass's row for `name`.
+fn recorded(name: &str, outcome: &Outcome) -> serde_json::Value {
+    json!({"gauntlet": row::PERSIST, "name": name, "outcome": outcome})
 }
 
 #[cfg(test)]
@@ -301,6 +307,27 @@ mod tests {
                 Outcome::Fail("gave again".into())
             );
         }
+    }
+
+    #[test]
+    fn a_game_that_failed_a_step_fails_the_cell_not_the_harness() {
+        let wrong = Outcome::Fail("wrong_item: Item_Fake".into()).during("the get");
+        let row = recorded("pot × song", &wrong);
+        let (md, code) = report::render(&format!("{row}\n"), "fake");
+        assert_eq!(code, 1, "{md}");
+        assert!(md.contains("the get: wrong_item"), "{md}");
+        let menu = Outcome::Harness("setup_failed: a menu".into()).during("the get");
+        let row = recorded("pot × song", &menu);
+        assert_eq!(report::render(&format!("{row}\n"), "fake").1, 2);
+    }
+
+    #[test]
+    fn a_holder_persist_cant_plan_leaves_the_grids_result() {
+        let cell = json!({"gauntlet": row::CELL, "cell": "pot × song", "item_kind": "song",
+            "swept": {"verdict": {"verdict": "nothing"}, "shots": []}});
+        let unplanned = recorded("pot × song", &Outcome::Harness("no flag".into()));
+        let (md, code) = report::render(&format!("{cell}\n{unplanned}\n"), "fake");
+        assert_eq!(code, 1, "{md}");
     }
 
     #[test]
