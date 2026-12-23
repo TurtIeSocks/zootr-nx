@@ -10,9 +10,12 @@ pub mod damage;
 pub mod exits;
 #[cfg(test)]
 mod fake;
+pub mod filter;
 pub mod form;
+pub mod heat;
 pub mod key;
 pub mod maps;
+pub mod mesh;
 pub mod params;
 pub mod physics;
 pub mod placement;

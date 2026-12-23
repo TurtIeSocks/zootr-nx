@@ -11,17 +11,14 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use anyhow::Result;
+use ounce_formats::ShapeMesh;
 use ounce_formats::vec3::{cross, dot, sub};
-use ounce_formats::{BymlMap, Fields, ShapeMesh, paths};
-use ounce_romfs::{ActorPack, Romfs};
-use zootr_raw::key::Field;
+use ounce_romfs::Romfs;
+pub use zootr_raw::mesh::{MeshUse, mesh_names, touches};
 
 use super::filter::{Filter, Touch};
 use super::near::Near;
-use super::shape::{
-    BODY_SHAPE, ENTRY_NAME, FILE, Physics, RIGID_BODIES, SHAPES, Solid, cached, maps, parts_of,
-    physics_of, place,
-};
+use super::shape::{Solid, cached, parts_of, place};
 use zootr_game::known::field;
 use zootr_game::placed::Placement;
 
@@ -151,79 +148,6 @@ pub(super) fn through(a: [f32; 3], b: [f32; 3], tri: &[[f32; 3]; 3]) -> bool {
     moller(a, sub(b, a), tri).is_some_and(|[u, v, t]| {
         (0.0..=1.0).contains(&u) && v >= 0.0 && u + v <= 1.0 && (0.0..=1.0).contains(&t)
     })
-}
-
-/// One mesh of an actor's shapes: whether its rigid body stands on the
-/// player's airwall sub-layer (an invisible wall), and that body's
-/// `Enable` masks (all ones without a body).
-#[derive(Clone, Debug, PartialEq)]
-pub struct MeshUse {
-    pub name: String,
-    pub air: bool,
-    pub body: [u64; 2],
-}
-
-/// The file `file` names in `pack`, if it names one the pack holds.
-fn resolved(pack: &ActorPack, file: Option<&str>) -> Result<Option<BymlMap>> {
-    Ok(file.map(|f| pack.resolve(f)).transpose()?.flatten())
-}
-
-/// The meshes of `actor`'s shapes. A body or shape whose file the pack
-/// lacks is left out: a shape with no body is no airwall and has all
-/// ones for its masks, so it touches everything.
-pub fn mesh_names(romfs: &Romfs, filter: &Filter, actor: &str) -> Result<Vec<MeshUse>> {
-    let Some(Physics { pack, set, .. }) = physics_of(romfs, actor)? else {
-        return Ok(vec![]);
-    };
-    let mut bodies = HashMap::new();
-    for body in maps(&set, RIGID_BODIES) {
-        let Some(body) = resolved(&pack, FILE.text(body))? else {
-            continue;
-        };
-        let Some(shape) = BODY_SHAPE.text(&body) else {
-            continue;
-        };
-        let air = body.text(field::SUB_LAYER_ENTITY) == Some(field::AIR_WALL.get());
-        let masks = [
-            filter.layer_mask(body.text(field::ENABLE_LAYER_HIT_MASK)),
-            filter.sub_layer_mask(body.text(field::ENABLE_SUB_LAYER_HIT_MASK)),
-        ];
-        bodies.insert(shape.to_owned(), (air, masks));
-    }
-    let mut out = vec![];
-    for shape in maps(&set, SHAPES) {
-        let name = shape.text(ENTRY_NAME).unwrap_or_default();
-        let Some(param) = resolved(&pack, FILE.text(shape))? else {
-            continue;
-        };
-        let (air, body) = bodies.get(name).copied().unwrap_or((false, [u64::MAX; 2]));
-        for mesh in maps(&param, field::PHSH_MESH.get()) {
-            if let Some(path) = mesh.text(field::PHSH_MESH_PATH) {
-                let file = paths::file_name(path);
-                out.push(MeshUse {
-                    name: file.trim_end_matches(".phsh").to_owned(),
-                    air,
-                    body,
-                });
-            }
-        }
-    }
-    Ok(out)
-}
-
-/// What each of a mesh's materials does to Link under a body with
-/// `body` masks: its masks ANDed with the body's. One for a mesh with no
-/// material table.
-pub fn touches(filter: &Filter, body: [u64; 2], mesh: &ShapeMesh) -> Vec<Touch> {
-    let one = |(layers, subs, tags): (u64, u64, u64)| {
-        filter.touch(body[0] & layers, body[1] & subs, tags)
-    };
-    if mesh.materials.is_empty() {
-        return vec![one((u64::MAX, u64::MAX, 0))];
-    }
-    (mesh.materials.iter())
-        .map(|m| one((m.layers, m.sub_layers, m.tags)))
-        .collect()
 }
 
 /// What a mesh does to Link as a whole: it touches him if any of its
@@ -495,7 +419,8 @@ pub fn mesh(romfs: &Romfs, game: &Path, name: &str) -> Result<Option<ShapeMesh>>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ounce_romfs::pack_file;
+    use ounce_formats::paths;
+    use ounce_romfs::{ActorPack, pack_file};
 
     /// The faces the graph reaches from `start`.
     fn reached(graph: &super::super::graph::Graph, start: usize) -> Vec<bool> {
