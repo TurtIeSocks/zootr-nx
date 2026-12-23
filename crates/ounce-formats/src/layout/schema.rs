@@ -5,6 +5,24 @@ use anyhow::{Result, bail};
 
 use Field::{A, D, K, P, PD};
 
+/// The root's dictionaries that are read by name, by their offset in it.
+pub(super) const PANES: usize = 0x20;
+pub(super) const MATERIALS: usize = 0x40;
+pub(super) const PICTURES: usize = 0x60;
+pub(super) const TEXTS: usize = 0x80;
+pub(super) const PARTS: usize = 0xc0;
+pub(super) const CAPTURES: usize = 0xe0;
+pub(super) const LISTS: usize = 0x100;
+pub(super) const PASSES: usize = 0x130;
+pub(super) const ANIMS: usize = 0x140;
+
+/// Their records' sizes.
+pub(super) const PANE_SIZE: usize = 0x44;
+pub(super) const MATERIAL_SIZE: usize = 0x40;
+pub(super) const PICTURE_SIZE: usize = 0x18;
+pub(super) const TEXT_SIZE: usize = 0xa8;
+pub(super) const PART_SIZE: usize = 0x48;
+
 /// A pointer field of a type: its kind, its offset in the object and,
 /// for those that reach objects, their type.
 #[derive(Clone, Copy)]
@@ -32,17 +50,17 @@ pub(super) fn schema(t: &str) -> Result<(Option<usize>, usize, &'static [Field])
             8,
             &[
                 P(0x18, "leaf"),
-                D(0x20, "Pane"),
-                D(0x40, "Material"),
-                D(0x60, "Picture"),
-                D(0x80, "Text"),
+                D(PANES, "Pane"),
+                D(MATERIALS, "Material"),
+                D(PICTURES, "Picture"),
+                D(TEXTS, "Text"),
                 D(0xa0, "Align"),
-                D(0xc0, "Part"),
-                D(0xe0, "Capture"),
-                D(0x100, "List"),
+                D(PARTS, "Part"),
+                D(CAPTURES, "Capture"),
+                D(LISTS, "List"),
                 A(0x120, "UserEntry"),
-                A(0x130, "Pass"),
-                D(0x140, "Anim"),
+                A(PASSES, "Pass"),
+                D(ANIMS, "Anim"),
                 D(0x160, "Ext160"),
                 D(0x180, "CapTex"),
                 P(0x1a0, "CapTex"),
@@ -55,8 +73,8 @@ pub(super) fn schema(t: &str) -> Result<(Option<usize>, usize, &'static [Field])
                 P(0x218, "leaf"),
             ],
         ),
-        "Pane" => (Some(0x44), 4, &[]),
-        "Material" => (Some(0x40), 8, &[A(0, "TexMap"), P(0x38, "MatExt")]),
+        "Pane" => (Some(PANE_SIZE), 4, &[]),
+        "Material" => (Some(MATERIAL_SIZE), 8, &[A(0, "TexMap"), P(0x38, "MatExt")]),
         "TexMap" => (Some(0x30), 8, &[A(0, "leaf")]),
         "MatExt" => (
             Some(0x30),
@@ -69,7 +87,7 @@ pub(super) fn schema(t: &str) -> Result<(Option<usize>, usize, &'static [Field])
             ],
         ),
         "MatExtTex" => (None, 8, &[P(0, "leaf")]),
-        "Picture" => (Some(0x18), 8, &[P(0, "PicData"), P(8, "Window")]),
+        "Picture" => (Some(PICTURE_SIZE), 8, &[P(0, "PicData"), P(8, "Window")]),
         "PicData" => (
             Some(0x30),
             8,
@@ -98,7 +116,7 @@ pub(super) fn schema(t: &str) -> Result<(Option<usize>, usize, &'static [Field])
         ),
         "Window" => (Some(0x10), 8, &[A(0, "leaf")]),
         "Text" => (
-            Some(0xa8),
+            Some(TEXT_SIZE),
             8,
             &[
                 P(0, "leaf"),
@@ -108,7 +126,7 @@ pub(super) fn schema(t: &str) -> Result<(Option<usize>, usize, &'static [Field])
             ],
         ),
         "Align" => (Some(8), 8, &[]),
-        "Part" => (Some(0x48), 8, &PART),
+        "Part" => (Some(PART_SIZE), 8, &PART),
         "ListPart" => (Some(0x40), 8, &PART),
         "PartProp" | "PartX" | "X1f8" | "UserX" => (None, 8, &[A(0, "leaf")]),
         "PartAnim" => (None, 8, &[P(0, "leaf")]),

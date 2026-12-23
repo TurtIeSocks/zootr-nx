@@ -10,18 +10,10 @@
 
 use anyhow::{Context, Result, bail, ensure};
 
+use super::schema::{ANIMS, CAPTURES, LISTS, MATERIALS, PANES, PARTS, PASSES, TEXTS};
 use super::tree::{Named, Obj, Slot, Tree};
 use crate::reader::Reader;
 
-/// The root's dictionaries this edit reads.
-const PANES: usize = 0x20;
-const MATERIALS: usize = 0x40;
-const TEXTS: usize = 0x80;
-const PARTS: usize = 0xc0;
-const CAPTURES: usize = 0xe0;
-const LISTS: usize = 0x100;
-const ANIMS: usize = 0x140;
-const PASSES: usize = 0x130;
 /// A pane record's fields.
 const TRANSLATE: usize = 0x1c;
 const PARENT: usize = 0x28;
