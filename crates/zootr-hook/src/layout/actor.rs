@@ -1,5 +1,6 @@
 //! Actors, what they're made of, and what only Link has.
 
+use super::chest::{Holder, Params};
 use super::{At, Field};
 
 super::layout! {
@@ -23,6 +24,14 @@ super::layout! {
 
     /// A string, NUL ended.
     Text {}
+
+    /// Where a text is and the room it has, its NUL included.
+    Buffer {
+        TEXT: At<Text> = 0x0,
+        ROOM: i32 = 0x8,
+        /// The text itself, in one that keeps its own.
+        OWN: Text = 0x10,
+    }
 
     /// What an actor sends messages with.
     Messenger {}
@@ -48,14 +57,10 @@ super::layout! {
         CONTROLLER: Controller = [0x50, 0x20, 0x10, 0x8],
     }
 
-    Holder {}
-
     /// What its placement sets on an actor.
     Placed {
         PARAMS: At<Params> = 0x10,
     }
-
-    Params {}
 
     /// What ails an actor: burning, frozen.
     BadConditions {
@@ -201,6 +206,7 @@ super::layout! {
 
     /// Holds an actor while its id is the one asked for.
     ActorLink {
+        VTABLE: usize = 0x0,
         ACTOR: At<Actor> = 0x40,
         ID: u32 = 0x48,
     }

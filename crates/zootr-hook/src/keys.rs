@@ -3,23 +3,24 @@
 //! apart from the typed tables, as a count and then a pointer to entries
 //! sorted by key. `docs/research/tracker-flags.md`.
 
-/// Where the count sits in the manager, the entries' pointer 8 bytes on.
-pub const KEYS: usize = 0xc58;
-/// One entry: the u64 key, then its value at [`KEY_VALUE`].
-pub const KEY_STRIDE: usize = 0x10;
-pub const KEY_VALUE: usize = 0xc;
+use crate::layout::InRows;
+use crate::layout::data::Key;
+
+/// One entry's size.
+const KEY: usize = Key::SIZE;
 
 /// The index of `key`'s entry in `entries`, the sorted list laid end to
 /// end.
 pub fn find(entries: &[u8], key: u64) -> Option<usize> {
-    let (entries, _) = entries.as_chunks::<KEY_STRIDE>();
-    let key_of = |e: &[u8; KEY_STRIDE]| u64::from_le_bytes(e[..8].try_into().unwrap_or_default());
+    let (entries, _) = entries.as_chunks::<KEY>();
+    let key_of =
+        |e: &[u8; KEY]| u64::from_le_bytes(e[..Key::PLACED.end()].try_into().unwrap_or_default());
     entries.binary_search_by_key(&key, key_of).ok()
 }
 
 /// Where `key`'s value sits in `entries`, when it has an entry.
 fn offset(entries: &[u8], key: u64) -> Option<usize> {
-    Some(find(entries, key)? * KEY_STRIDE + KEY_VALUE)
+    Some(find(entries, key)? * KEY + Key::VALUE.at())
 }
 
 /// `key`'s value: 0 for a placement still whole, more once it broke.
@@ -66,10 +67,10 @@ pub fn together(entries: &mut [u8], placed: impl Iterator<Item = u64> + Clone) {
 mod tests {
     use super::*;
 
-    fn entry(key: u64, value: u8) -> [u8; KEY_STRIDE] {
-        let mut e = [0; KEY_STRIDE];
+    fn entry(key: u64, value: u8) -> [u8; KEY] {
+        let mut e = [0; KEY];
         e[..8].copy_from_slice(&key.to_le_bytes());
-        e[KEY_VALUE] = value;
+        e[Key::VALUE.at()] = value;
         e
     }
 
@@ -91,9 +92,9 @@ mod tests {
     }
 
     /// [`entry`], broken by the game itself, which saves it.
-    fn broken(key: u64) -> [u8; KEY_STRIDE] {
+    fn broken(key: u64) -> [u8; KEY] {
         let mut e = entry(key, 1);
-        e[KEY_VALUE + 2] = 2;
+        e[Key::VALUE.at() + 2] = 2;
         e
     }
 
@@ -101,7 +102,7 @@ mod tests {
     fn a_twin_takes_its_holders_state_and_a_missing_key_changes_nothing() {
         let mut table: Vec<u8> = [broken(3), entry(70, 0), entry(90, 1)].concat();
         assert!(follow(&mut table, 3, 70));
-        assert_eq!(table[KEY_STRIDE..2 * KEY_STRIDE], broken(70));
+        assert_eq!(table[KEY..2 * KEY], broken(70));
         let before = table.clone();
         assert!(!follow(&mut table, 4, 90));
         assert!(!follow(&mut table, 90, 5));

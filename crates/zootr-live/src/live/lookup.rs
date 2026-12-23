@@ -6,10 +6,12 @@ use std::sync::Mutex;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
+use zootr_hook::layout::At;
+use zootr_hook::layout::data::{Binary, Table};
+
 use super::Shape::{Blob, Inline, List};
 use super::{
-    COUNT, MAP, MAP_CAP, Memory, Row, TYPES, entries_pointer, items, manager, quad, show, sized,
-    table, word,
+    Memory, Row, TYPES, Values, entries_pointer, items, manager, quad, show, sized, table, word,
 };
 use crate::gamedata::GameData;
 use crate::value;
@@ -30,7 +32,7 @@ struct Kept {
     manager: u64,
     places: HashMap<u32, Place>,
     /// Each table's entries, by its row.
-    entries: HashMap<u64, u64>,
+    entries: HashMap<usize, u64>,
     /// The global, the word it holds, and the manager that word points at.
     chain: Option<(u64, u64, u64)>,
 }
@@ -261,17 +263,17 @@ fn places_of(mem: &impl Memory, manager: u64, hashes: &[u32]) -> Result<Vec<Plac
 fn scan(mem: &impl Memory, manager: u64, hashes: &[u32]) -> Result<HashMap<u32, Place>> {
     let heads: Vec<_> = TYPES
         .iter()
-        .map(|row| (table(manager, row), MAP_CAP + 4))
+        .map(|row| (table(manager, row).addr(), Table::MAP_SIZE.end()))
         .collect();
     let heads = mem.read_many(&heads)?;
     let mut maps = Vec::new();
     for (row, head) in TYPES.iter().zip(&heads) {
-        let cap = word(head, MAP_CAP) as usize;
+        let cap = Table::MAP_SIZE.read(head) as usize;
         if cap > 0 {
             maps.push((
                 row,
-                word(head, COUNT),
-                (quad(head, MAP), sized(row.1, cap * 8)?),
+                Table::COUNT.read(head),
+                (Table::MAP.read(head).addr(), sized(row.1, cap * 8)?),
             ));
         }
     }
@@ -425,25 +427,17 @@ pub fn set(mem: &impl Memory, global: u64, hash: u32, value: &str) -> Result<()>
             };
             mem.write(at + off as u64, &bytes.repeat(copies))
         }
-        List(pair, width, 0) if value::input(kind) == value::Input::Number => {
-            set_list(mem, kind, &entry, pair, width, value)
+        List(list, width, 0) if value::input(kind) == value::Input::Number => {
+            set_list(mem, kind, &entry[list..], width, value)
         }
         Blob(copy) => set_blob(mem, at, &entry, copy, value),
         _ => bail!("{hash:#010x} is a {kind}, which isn't written here"),
     }
 }
 
-/// [`set`] for an array of numbers, whose `(length, pointer)` pairs, current
-/// first, sit at `pair` and the 0x10 after it in entry `e`.
-fn set_list(
-    mem: &impl Memory,
-    kind: &str,
-    e: &[u8],
-    pair: usize,
-    width: usize,
-    value: &str,
-) -> Result<()> {
-    let len = quad(e, pair) as usize;
+/// [`set`] for an array of numbers, `list` its bytes from its start on.
+fn set_list(mem: &impl Memory, kind: &str, list: &[u8], width: usize, value: &str) -> Result<()> {
+    let len = Values::LEN.read(list);
     let given: Vec<&str> = value.split(',').map(str::trim).collect();
     ensure!(
         given.len() <= len,
@@ -454,17 +448,18 @@ fn set_list(
     let bytes = (padded.map(|v| value::encode(kind, v, width)))
         .collect::<Result<Vec<_>>>()?
         .concat();
-    for copy in [pair, pair + 0x10] {
-        if quad(e, copy) as usize == len && quad(e, copy + 8) != 0 {
-            mem.write(quad(e, copy + 8), &bytes)?;
+    for copy in [list, &list[Values::SAVED.at()..]] {
+        let values = Values::VALUES.read(copy);
+        if Values::LEN.read(copy) == len && !values.is_null() {
+            mem.write(values.addr(), &bytes)?;
         }
     }
     Ok(())
 }
 
-/// [`set`] for a binary, given as hex: written over both its copies, whose
-/// `(capacity, pointer, size)` sit at `copy` and the 0x18 after it in entry
-/// `e` (at `at`), padded with zeros to fill each, as the game saves one.
+/// [`set`] for a binary, given as hex: written over both its copies, the
+/// first at `copy` in entry `e` (at `at`), padded with zeros to fill each, as
+/// the game saves one.
 fn set_blob(mem: &impl Memory, at: u64, e: &[u8], copy: usize, value: &str) -> Result<()> {
     let hex: String = value.split_whitespace().collect();
     ensure!(
@@ -475,9 +470,9 @@ fn set_blob(mem: &impl Memory, at: u64, e: &[u8], copy: usize, value: &str) -> R
         .map(|b| u8::from_str_radix(std::str::from_utf8(b)?, 16).map_err(Into::into))
         .collect::<Result<Vec<u8>>>()
         .context("a Binary takes hex")?;
-    let copies = [copy, copy + 0x18];
+    let copies = [copy, copy + Binary::SAVED.at()];
     for c in copies {
-        let cap = quad(e, c) as usize;
+        let cap = Binary::ROOM.read(&e[c..]);
         ensure!(
             given.len() <= cap,
             "a Binary of {cap} bytes can't take {}",
@@ -485,17 +480,17 @@ fn set_blob(mem: &impl Memory, at: u64, e: &[u8], copy: usize, value: &str) -> R
         );
     }
     for c in copies {
-        let mut bytes = given.clone();
-        bytes.resize(quad(e, c) as usize, 0);
-        mem.write(quad(e, c + 8), &bytes)?;
-        mem.write(at + c as u64 + 0x10, &quad(e, c).to_le_bytes())?;
+        let (mut bytes, copy) = (given.clone(), &e[c..]);
+        bytes.resize(Binary::ROOM.read(copy), 0);
+        mem.write(Binary::BYTES.read(copy).addr(), &bytes)?;
+        mem.set(At::from(at + c as u64), Binary::SIZE, bytes.len())?;
     }
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{Fake, entry, game, hash, ints};
+    use super::super::tests::{Fake, HEAD, entry, game, hash, ints};
     use super::*;
 
     #[derive(Debug, PartialEq)]
@@ -608,10 +603,7 @@ mod tests {
     /// [`ints`]'s game, with room to move its manager and Int entries.
     fn movable() -> Kept {
         let int = |v: u32| entry(2, &[(0x1c, &v.to_le_bytes())]);
-        let room = [
-            (MANAGER, vec![0; super::super::KEYS + 0x10]),
-            (ENTRIES, vec![0; 0x100]),
-        ];
+        let room = [(MANAGER, vec![0; HEAD]), (ENTRIES, vec![0; 0x100])];
         kept(game(&[(2, vec![int(5), int(7)])], &room))
     }
 
@@ -620,7 +612,7 @@ mod tests {
     fn move_manager(mem: &Kept) -> u64 {
         let (fake, row) = (&mem.0, TYPES.iter().find(|t| t.0 == 2).unwrap());
         let pointer = entries_pointer(0, row) as usize;
-        let mut manager = fake.read(0x3000, super::super::KEYS + 0x10).unwrap();
+        let mut manager = fake.read(0x3000, HEAD).unwrap();
         let old = quad(&manager, pointer);
         fake.write(ENTRIES, &fake.read(old, 2 * row.2).unwrap())
             .unwrap();

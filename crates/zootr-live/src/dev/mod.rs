@@ -11,7 +11,8 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::Serialize;
-use zootr_hook::rescue::ARRIVAL;
+use zootr_hook::layout::At;
+use zootr_hook::layout::world::EventManager;
 use zootr_hook::{Ask, GUARD, Mailbox, NAME, Notice, Outcome, Shared};
 
 use crate::ammo;
@@ -105,8 +106,6 @@ const LOADING: &Name = flag::SEQUENCE_IS_LOADING_BANC;
 const TITLE: &Name = flag::UI_DEBUG_IS_OPENED_TITLE;
 /// The item the last get window named.
 const SHOWN: &Name = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
-/// The event manager's playing event.
-const PLAYING: u64 = 104;
 /// How long a quest step's or grant's event gets to finish, and how often to look. The
 /// first look waits a little, since the event starts after the request.
 const SETTLE: Duration = Duration::from_secs(10);
@@ -397,12 +396,12 @@ impl<M: Memory> Dev<M> {
     /// ~130 ms on a fast drive and seconds on a slow one, and a request
     /// sent in it reaches the event manager before the arrival does (#1090).
     fn event_under(&self, slot: u64) -> Result<bool> {
-        let events = self.game.u64(slot)?;
-        if events == 0 || self.game.u64(events + PLAYING)? != 0 {
+        let events = At::from(self.game.u64(slot)?);
+        if events.is_null() || !self.game.get(events, EventManager::PLAYING)?.is_null() {
             return Ok(true);
         }
-        let arrival = self.game.u64(events + ARRIVAL as u64)?;
-        Ok(arrival != 0 && self.game.read(arrival, 1)?[0] != 0)
+        let arrival = self.game.get(events, EventManager::ARRIVAL)?;
+        Ok(!arrival.is_null() && self.game.read(arrival.addr(), 1)?[0] != 0)
     }
 
     /// Spring an ice trap on Link: he freezes once he's free to. How many

@@ -1,6 +1,7 @@
 use super::*;
 use crate::gamedata::got_flag;
 use crate::known::{actor, item};
+use zootr_hook::layout::world::EventManager;
 
 #[test]
 fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
@@ -22,6 +23,7 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
         let b = m.h.build;
         let table = at(b.regions.table);
         let events = SCRATCH + 0x2000;
+        let playing = At::from(events).within(EventManager::PLAYING).addr();
         let cell = SCRATCH + 0x3000;
         let pouch = SCRATCH + 0x4000;
         let holder = SCRATCH + 0x5000;
@@ -49,26 +51,22 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
         write64(&mut m, list, 1);
         write64(&mut m, chest + 8, holder);
         write64(&mut m, chest + 16, table + name(quiver));
-        write64(&mut m, holder + 0x18, holder);
-        write64(&mut m, holder + 0x28, entry);
-        write64(&mut m, holder + 0x34, 1);
         // The content slot, by its hash.
-        write64(&mut m, entry, 0x4290_322e);
-        write64(&mut m, entry + 0x10, 1);
-        write64(&mut m, entry + 0x18, slots);
-        write64(&mut m, slots, slot);
-        write64(&mut m, slot, at(b.vtables.slot));
+        let (names, slots) = ((holder.into(), entry.into()), (slots.into(), slot.into()));
+        for (address, value) in one_slot(m.h, names, slots, 0x4290_322e) {
+            write64(&mut m, address, value);
+        }
         m.set_registers();
         let take = b.entries.taken;
         assert_eq!(m.next_call(at(take)), Some(take + 4));
 
         let (update, on) = m.h.into_hook(b.entries.link_update).unwrap();
-        write64(&mut m, events + 0x68, 1);
+        write64(&mut m, playing, 1);
         m.set_registers();
         to_own_body(&mut m);
         assert_eq!(read64(&mut m, chest + 16), table + name(quiver));
 
-        write64(&mut m, events + 0x68, 0);
+        write64(&mut m, playing, 0);
         m.set_registers();
         let mut resume = at(update);
         let mut created = 0;

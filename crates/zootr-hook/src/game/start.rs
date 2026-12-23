@@ -10,15 +10,14 @@ use super::songbook::now;
 use super::{func, shared};
 use crate::layout::At;
 use crate::layout::actor::Actor;
+use crate::layout::data::{STRING64, String64};
+use crate::layout::menu::Overlay;
 use crate::start_card::{EVENT, SHOWN};
 use crate::starts::{find, fixed};
-use crate::switches::{STRING64, STRING64_SIZE};
 use crate::ui::start::ASK;
 use crate::{ARG_ASK, ARG_WARP, NAME, Offsets, Outcome, RETURN_EVENT, Table, WARP, WARP_GUIDE};
 
-/// The pause overlay's state, which says which page its guide is for, and
-/// the System page's.
-const OVERLAY_STATE: usize = 0x354;
+/// The pause overlay's state on the System page.
 const SYSTEM: u32 = 8;
 /// The guide's key icons by id, and its guides by index: the System
 /// page's own two, then the warp's.
@@ -44,24 +43,21 @@ pub(super) type GuideSet = unsafe extern "C" fn(usize, u32, u32, u32);
 /// # Safety
 /// Only the hooked function's entry calls this, with its overlay.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn guides_set(_: usize, overlay: usize) {
+unsafe extern "C" fn guides_set(_: usize, overlay: At<Overlay>) {
     super::hooked(|main, table| unsafe {
         let o = table.offsets;
-        let guides = match (
-            *((overlay + OVERLAY_STATE) as *const u32),
-            super::znx::shown(overlay),
-        ) {
+        let guides = match (overlay.get(Overlay::STATE), super::znx::shown(overlay)) {
             (SYSTEM, _) if table.flags & WARP != 0 => {
                 &[(A, SELECT), (B, BACK), (Y, WARP_GUIDE)][..]
             }
-            (_, true) => return super::znx::guides(main, &o, overlay),
+            (_, true) => return super::znx::guides(main, &o, overlay.0),
             _ => return,
         };
         let count: GuideCount = func(main, o.guide_count);
         let set: GuideSet = func(main, o.guide_set);
-        count(overlay, guides.len() as u32);
+        count(overlay.0, guides.len() as u32);
         for (slot, &(button, guide)) in guides.iter().enumerate() {
-            set(overlay, slot as u32, button, guide);
+            set(overlay.0, slot as u32, button, guide);
         }
     })
 }
@@ -189,6 +185,6 @@ fn text(name: &[u8]) -> [u8; NAME] {
 pub(super) unsafe fn current_banc(gd: usize) -> Option<&'static [u8]> {
     let banc = unsafe { entry(gd, STRING64, CURRENT_BANC)? };
     // SAFETY: a String64's value is its 64 bytes, NUL ended.
-    let banc = unsafe { core::slice::from_raw_parts(banc as *const u8, STRING64_SIZE) };
+    let banc = unsafe { &*banc.within(String64::NOW).ptr() };
     banc.split(|&b| b == 0).next()
 }

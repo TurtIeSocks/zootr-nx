@@ -1,7 +1,7 @@
 //! What only the host's tools need: a field's bytes, for memory they reach
 //! through a bridge.
 
-use super::{At, Field, Listed, actor, pouch};
+use super::{At, Field, Listed, actor, chest, data, heap, menu, pouch, world};
 
 /// A value as the game keeps it, little endian.
 pub trait Plain: Copy {
@@ -74,5 +74,14 @@ impl<T, V: Plain> Field<T, V> {
 
 /// Every field of every list.
 pub fn fields() -> impl Iterator<Item = &'static Listed> {
-    [actor::FIELDS, pouch::FIELDS].into_iter().flatten()
+    let lists = [
+        actor::FIELDS,
+        chest::FIELDS,
+        data::FIELDS,
+        heap::FIELDS,
+        menu::FIELDS,
+        pouch::FIELDS,
+        world::FIELDS,
+    ];
+    lists.into_iter().flatten()
 }
