@@ -18,6 +18,7 @@ pub mod actors;
 pub mod breakables;
 pub mod checks;
 pub mod copies;
+pub mod doors;
 pub mod durable;
 pub mod events;
 pub mod flags;

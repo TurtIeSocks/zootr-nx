@@ -10,6 +10,7 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use zootr_edits::inventory::TrackerOptions;
+use zootr_game::doors;
 use zootr_game::durable;
 use zootr_game::game::Release;
 use zootr_game::gamedata::{self, GameData};
@@ -23,6 +24,7 @@ mod check;
 mod detect;
 mod draft;
 pub mod favorites;
+mod inside;
 mod mods_root;
 mod preset;
 mod rebuild;
@@ -339,6 +341,9 @@ impl Config {
         let _held = durable::hold(&lock).with_context(|| format!("locking {}", lock.display()))?;
         let mut config = Self::read(path)?;
         let done = f(&mut config)?;
+        if let Some(folder) = doors::shut() {
+            config.keep_inside(&folder);
+        }
         durable::replace(path, serde_json::to_vec_pretty(&config)?)
             .with_context(|| format!("writing {}", path.display()))?;
         Ok(done)

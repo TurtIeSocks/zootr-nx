@@ -13,7 +13,7 @@ use crate::config::Target;
 use crate::kept;
 
 /// Where a folder's save no run holds goes, in the runs' folder.
-pub(super) const UNOWNED: &str = ".unowned";
+pub(in crate::playthroughs) const UNOWNED: &str = ".unowned";
 
 const DAY: u64 = 24 * 60 * 60;
 

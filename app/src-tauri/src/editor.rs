@@ -16,11 +16,9 @@ pub(crate) fn open(template: &str, path: &Path, line: u32) -> Result<()> {
             .with_context(|| format!("Couldn't open {}", path.display()));
     }
     let words = command(template, &path.to_string_lossy(), line)?;
-    let (program, args) = words.split_first().context("The editor command is empty")?;
-    let mut child = (platform::command(program).args(args).spawn())
-        .with_context(|| format!("Couldn't run the editor command's `{program}`"))?;
-    std::thread::spawn(move || child.wait());
-    Ok(())
+    let program = words.first().context("The editor command is empty")?;
+    platform::run_beside(&words)
+        .with_context(|| format!("Couldn't run the editor command's `{program}`"))
 }
 
 /// The words of `template`, `{path}` and `{line}` filled in each, so a

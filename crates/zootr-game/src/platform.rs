@@ -7,6 +7,8 @@ use std::process::Command;
 
 use anyhow::{Context, Result, anyhow, bail};
 
+use crate::doors;
+
 /// A command for a program outside zootr. Started from the AppImage,
 /// zootr's environment points into its mount (`LD_LIBRARY_PATH` and the
 /// rest), and a child inheriting it loads zootr's libraries in place of its
@@ -358,6 +360,7 @@ pub fn open_game(
     env: &[(String, String)],
     control: Option<&Path>,
 ) -> Result<()> {
+    doors::refuse(format_args!("start {}", app.display()))?;
     fresh_control(app, control)?;
     open_app(app, args, env)
 }
@@ -373,6 +376,7 @@ fn fresh_control(app: &Path, control: Option<&Path>) -> Result<()> {
 
 /// Opens `app`, passing `args` and `env` when this starts it.
 pub fn open_app(app: &Path, args: &[String], env: &[(String, String)]) -> Result<()> {
+    doors::refuse(format_args!("open {}", app.display()))?;
     if cfg!(target_os = "macos") {
         let mut open = Command::new("open");
         for (name, value) in env {
@@ -412,6 +416,9 @@ pub fn reveal(path: &Path) -> Result<()> {
 /// Shows `path` in the system's file browser.
 #[cfg(not(windows))]
 pub fn reveal(path: &Path) -> Result<()> {
+    if doors::noted("file browser", path.display()) {
+        return Ok(());
+    }
     if cfg!(target_os = "macos") {
         succeeded(Command::new("open").arg("-R").arg(path))
     } else {
@@ -422,6 +429,9 @@ pub fn reveal(path: &Path) -> Result<()> {
 /// Opens `path` in the system's default app for its kind, as
 /// [`reveal`] shows it: Explorer, `open` or `xdg-open`.
 pub fn open_file(path: &Path) -> Result<()> {
+    if doors::noted("default app", path.display()) {
+        return Ok(());
+    }
     if cfg!(windows) {
         // Explorer exits 1 even when it works.
         Command::new("explorer").arg(path).spawn()?;
@@ -431,6 +441,17 @@ pub fn open_file(path: &Path) -> Result<()> {
         true => succeeded(Command::new("open").arg(path)),
         false => succeeded(command("xdg-open").arg(path)),
     }
+}
+
+/// Runs `words`, a program and its arguments, without waiting for it.
+pub fn run_beside(words: &[String]) -> Result<()> {
+    let (program, args) = words.split_first().context("no program to run")?;
+    if doors::noted("program", words.join(" ")) {
+        return Ok(());
+    }
+    let mut child = command(program).args(args).spawn()?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
 }
 
 fn succeeded(command: &mut Command) -> Result<()> {

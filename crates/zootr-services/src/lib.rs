@@ -6,6 +6,7 @@ pub mod asked;
 pub mod boots;
 pub mod build;
 pub mod config;
+pub mod copied;
 pub mod history;
 pub mod install;
 pub mod kept;

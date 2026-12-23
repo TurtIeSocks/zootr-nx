@@ -56,6 +56,9 @@ pub(crate) use store::held_beside;
 pub use tested::hand_run;
 pub use tracked::Tracked;
 
+/// What in [`dir`] is about a save kept in a target's own folder.
+pub(crate) const HELD_ELSEWHERE: [&str; 2] = [loans::FILE, swap::unowned::UNOWNED];
+
 /// The log of a run's own lines, in its logs folder.
 pub const APP_LOG: &str = "app.log";
 

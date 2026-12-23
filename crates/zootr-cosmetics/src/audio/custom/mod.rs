@@ -294,6 +294,7 @@ impl Found {
 /// Sets the song at `path` in `folder` to join `pools`, in the folder's
 /// [`LIST`], the other songs' pools kept.
 pub fn set_pools(folder: &Path, path: &str, pools: &[Pool]) -> Result<()> {
+    zootr_game::doors::writes(folder)?;
     let pools = checked(pools)?;
     let mut all = list(folder)?;
     all.insert(path.to_owned(), pools);

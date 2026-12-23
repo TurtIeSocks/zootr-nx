@@ -579,14 +579,6 @@ pub fn run() -> tauri::Result<()> {
     #[allow(unused_mut)]
     let mut context = update::context();
     let app = tauri::Builder::default();
-    // First, so no window is ever made in sight.
-    #[cfg(all(debug_assertions, target_os = "macos"))]
-    let app = if hands::on() {
-        hands::hide(&mut context)?;
-        app.plugin(hands::plugin())
-    } else {
-        app
-    };
     // A second launch of the installed app shows the first and quits, so
     // two never edit the runs at once. First, as the plugin asks. Dev
     // builds share its identifier, so they stay free to run beside it.
@@ -599,6 +591,14 @@ pub fn run() -> tauri::Result<()> {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build());
+    // After the plugins it takes the place of, and before any window.
+    #[cfg(all(debug_assertions, target_os = "macos"))]
+    let app = if hands::on() {
+        hands::hide(&mut context)?;
+        hands::stand_in(app.plugin(hands::plugin()))
+    } else {
+        app
+    };
     #[cfg(target_os = "macos")]
     let app = app.plugin(tauri_nspanel::init());
     app.invoke_handler(builder.invoke_handler())

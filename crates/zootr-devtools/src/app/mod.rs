@@ -17,9 +17,14 @@ use wire::{At, What};
 
 #[derive(Debug, Subcommand)]
 pub enum App {
-    /// Build this checkout's app and open it out of sight. It quits after
-    /// 15 minutes with no command.
-    Start { name: String },
+    /// Build this checkout's app and open it out of sight, on a copy of
+    /// your data made now. It quits after 15 minutes with no command.
+    Start {
+        name: String,
+        /// Start with no data, for the welcome steps.
+        #[arg(long)]
+        fresh: bool,
+    },
     /// Quit it.
     Stop { name: String },
     /// The instances running.
@@ -39,6 +44,12 @@ pub enum App {
         #[arg(value_parser = at)]
         at: At,
     },
+    /// Pick this path in the next open or save dialog. With none given, a
+    /// dialog is cancelled.
+    Answer { name: String, path: PathBuf },
+    /// Print the app's log, with every dialog, link, file and menu it
+    /// would have opened.
+    Log { name: String },
     /// Its windows, and whether it ever took focus or keys.
     State { name: String },
     /// Start an instance, use every kind of input on it, and fail if it
@@ -62,8 +73,8 @@ impl On {
 
 pub fn run(cmd: App) -> Result<()> {
     match cmd {
-        App::Start { name } => {
-            Instance::named(&name)?.start()?;
+        App::Start { name, fresh } => {
+            Instance::named(&name)?.start(fresh)?;
             println!("{name} is up");
         }
         App::Stop { name } => Instance::named(&name)?.stop()?,
@@ -79,6 +90,11 @@ pub fn run(cmd: App) -> Result<()> {
         }
         App::Eval { on, js } => println!("{}", on.ask(What::Eval(js))?),
         App::Click { on, at } => _ = on.ask(What::Click(at))?,
+        App::Answer { name, path } => {
+            let path = std::path::absolute(path)?;
+            Instance::named(&name)?.ask("main", What::Answer(path))?;
+        }
+        App::Log { name } => print!("{}", Instance::named(&name)?.log()?),
         App::State { name } => {
             let state = Instance::named(&name)?.state()?;
             println!("{}", serde_json::to_string_pretty(&state)?);
