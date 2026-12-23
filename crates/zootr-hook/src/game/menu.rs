@@ -246,7 +246,7 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
         // The wheel equips a trade item without the page: it's the pick.
         let worn = match slot.page {
             Page::Items => {
-                let kind = o.equipped.of(main)(o.manager.of(main)?, child.into(), 1);
+                let kind = on_zr(main, o, child)?;
                 (0..slot.actors.ages.len())
                     .find(|&i| slot.actor(i).is_some_and(|(_, k)| i32::from(k) == kind))
             }
@@ -286,6 +286,14 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
     Some(())
 }
 
+/// The kind of the item on Link's ZR at the age `child` says, -1 for none.
+///
+/// # Safety
+/// The offsets are this build's.
+unsafe fn on_zr(main: usize, o: &crate::Offsets, child: bool) -> Option<i32> {
+    unsafe { Some(o.equipped.of(main)(o.manager.of(main)?, child.into(), 1)) }
+}
+
 /// Whether the cursor is on the cell whose button is `button`.
 ///
 /// # Safety
@@ -313,8 +321,7 @@ unsafe fn draw(
         let on_button = match page {
             Page::Items => {
                 o.cell_set.of(main)(cell, &actor.as_ptr(), i32::from(kind), 0, 1);
-                let shown = o.equipped.of(main)(o.manager.of(main)?, child.into(), 1);
-                shown == i32::from(kind)
+                on_zr(main, o, child)? == i32::from(kind)
             }
             Page::Equipment => {
                 let size = cell.get(Cell::EQUIPMENT_NAME_ROOM) as usize;
