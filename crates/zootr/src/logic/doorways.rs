@@ -9,7 +9,8 @@ use anyhow::{Context, Result};
 
 use super::rooms::{Part, RoomPlaces};
 use super::worst;
-use crate::entrances::{self, DUNGEONS, Role};
+use crate::dungeon::Dungeon;
+use crate::entrances::{self, Role};
 use crate::keys;
 use crate::rules::rooms::heat::TUNIC;
 use crate::rules::rooms::{Key, Link, MAIN, Room};
@@ -18,40 +19,48 @@ use crate::world::Era;
 
 /// One dungeon's doorway, in its rooms.
 struct Doorway {
+    dungeon: Dungeon,
     /// The part Link stands in before the door.
     hall: Part,
     /// The rooms past it, the one it opens into first.
     rooms: &'static [u8],
 }
 
-/// Each doorway, in [`DUNGEONS`]' order.
+/// Each doorway, in [`Dungeon`]'s order.
 const DOORWAYS: [Doorway; 8] = [
-    doorway(9, MAIN, &[10]),
+    doorway(Dungeon::DekuTree, 9, MAIN, &[10]),
     // The cracked floor, then King Dodongo's room under it.
-    doorway(19, MAIN, &[21, 22]),
-    doorway(16, MAIN, &[15]),
-    doorway(27, MAIN, &[29]),
-    doorway(2, MAIN, &[33]),
-    doorway(11, MAIN, &[23]),
+    doorway(Dungeon::DodongosCavern, 19, MAIN, &[21, 22]),
+    doorway(Dungeon::JabuJabu, 16, MAIN, &[15]),
+    doorway(Dungeon::ForestTemple, 27, MAIN, &[29]),
+    doorway(Dungeon::FireTemple, 2, MAIN, &[33]),
+    doorway(Dungeon::WaterTemple, 11, MAIN, &[23]),
     // The ledge over Bongo Bongo's hole, then his room.
-    doorway(22, MAIN, &[23, 24]),
+    doorway(Dungeon::ShadowTemple, 22, MAIN, &[23, 24]),
     // Part `d` of the statue hall, the Iron Knuckle's room, then
     // Twinrova's.
-    doorway(7, Key(3), &[32, 33]),
+    doorway(Dungeon::SpiritTemple, 7, Key(3), &[32, 33]),
 ];
 
-const fn doorway(hall: u32, part: Key, rooms: &'static [u8]) -> Doorway {
+const fn doorway(dungeon: Dungeon, hall: u32, part: Key, rooms: &'static [u8]) -> Doorway {
     Doorway {
+        dungeon,
         hall: (hall, part),
         rooms,
     }
 }
 
-/// The doorway of the dungeon at `node`, with its number in [`DUNGEONS`].
-fn of(node: &str) -> Option<(usize, &'static Doorway)> {
-    const ALL: &[Doorway] = &DOORWAYS;
-    let d = DUNGEONS.iter().position(|d| d.node == node)?;
-    Some((d, ALL.get(d)?))
+/// The doorway of the dungeon at `node`.
+fn of(node: &str) -> Option<&'static Doorway> {
+    let d = Dungeon::from_name(node)?;
+    DOORWAYS.iter().find(|door| door.dungeon == d)
+}
+
+/// The doorway `way` goes through.
+fn through(way: Role) -> &'static Doorway {
+    (DOORWAYS.iter())
+        .find(|door| door.dungeon == way.dungeon())
+        .expect("a way through a boss doorway")
 }
 
 impl Doorway {
@@ -69,20 +78,23 @@ impl Doorway {
 /// The rooms past the boss doorway of the dungeon at `node`, which the hook
 /// reads too ([`crate::return_start::fixed_starts`]).
 pub(crate) fn rooms(node: &str) -> &'static [u8] {
-    of(node).map_or(&[], |(_, d)| d.rooms)
+    of(node).map_or(&[], |door| door.rooms)
 }
 
 /// Whether `link` of `room` goes through its dungeon's boss doorway.
 pub(super) fn crosses(room: &Room, link: &Link) -> bool {
-    of(&room.node).is_some_and(|(_, d)| d.past(room.file.room) != d.past(link.to))
+    of(&room.node).is_some_and(|door| door.past(room.file.room) != door.past(link.to))
 }
 
 /// The part each arrival point of `node`'s boss doorway is in, by name.
 pub(super) fn arrivals(node: &str) -> impl Iterator<Item = (&'static str, Part)> {
-    of(node).into_iter().flat_map(|(d, door)| {
+    of(node).into_iter().flat_map(|door| {
         [
-            (entrances::boss::name(Role::Into(d)), door.hall),
-            (entrances::boss::name(Role::OutOf(d)), door.room()),
+            (entrances::boss::name(Role::Into(door.dungeon)), door.hall),
+            (
+                entrances::boss::name(Role::OutOf(door.dungeon)),
+                door.room(),
+            ),
         ]
     })
 }
@@ -92,11 +104,11 @@ pub(super) fn arrivals(node: &str) -> impl Iterator<Item = (&'static str, Part)>
 pub(super) fn past(rooms: &RoomPlaces, place: &str) -> bool {
     let start = rooms.start_copy(place);
     let map = start.split_once('#').map_or(start, |(m, _)| m);
-    let boss = |d: usize| DUNGEONS[d].boss.is_some_and(|b| *b == *map);
-    (0..DOORWAYS.len()).any(boss)
-        || of(map).is_some_and(|(_, d)| {
+    let boss = |door: &Doorway| door.dungeon.boss().is_some_and(|b| *b == *map);
+    DOORWAYS.iter().any(boss)
+        || of(map).is_some_and(|door| {
             let room = rooms.part_at(map, start).map(|(r, _)| r);
-            room.is_some_and(|r| d.past(r))
+            room.is_some_and(|r| door.past(r))
         })
 }
 
@@ -119,8 +131,8 @@ pub(super) struct Doorways<'a> {
 
 impl Doorways<'_> {
     /// The live links of `d`'s rooms `pick` takes, each with its room.
-    fn links(&self, d: usize, pick: impl Fn(&Room, &Link) -> bool) -> Vec<(u32, &Link)> {
-        let node = DUNGEONS[d].node.get();
+    fn links(&self, d: Dungeon, pick: impl Fn(&Room, &Link) -> bool) -> Vec<(u32, &Link)> {
+        let node = d.name().get();
         (self.book.rooms.iter())
             .filter(|r| r.live && r.node == node)
             .flat_map(|r| r.file.link.iter().map(move |l| (r, l)))
@@ -138,12 +150,12 @@ impl Doorways<'_> {
     /// nothing. At each of the dungeon's water levels.
     pub fn ways(&self, way: Role, era: Era) -> Result<Vec<Way>> {
         let d = way.dungeon();
-        let node = DUNGEONS[d].node.get();
-        let door = &DOORWAYS[d];
+        let node = d.name().get();
+        let door = through(way);
         let mut out = Vec::new();
         match way {
             Role::Into(_) => {
-                let keys = self.keys(d, era)?;
+                let keys = self.keys(door, era)?;
                 for (room, link) in self.links(d, |_, l| door.past(l.to)) {
                     for level in self.rooms.levels(node) {
                         let from = self.rooms.node_at(node, (room, link.from), level);
@@ -177,12 +189,11 @@ impl Doorways<'_> {
         Ok(out)
     }
 
-    /// What door `d`'s lock asks: its boss key, and the small keys of the
+    /// What `door`'s lock asks: its boss key, and the small keys of the
     /// room past it.
-    fn keys(&self, d: usize, era: Era) -> Result<Option<Need>> {
-        let node = DUNGEONS[d].node.get();
-        let room = self.rooms.node(node, DOORWAYS[d].room());
-        let boss = DUNGEONS[d].boss.context("a boss door with no boss")?;
+    fn keys(&self, door: &Doorway, era: Era) -> Result<Option<Need>> {
+        let room = self.rooms.node(door.dungeon.name().get(), door.room());
+        let boss = door.dungeon.boss().context("a boss door with no boss")?;
         worst::door_need(self.book, self.rooms, boss.get(), &(room, era), self.ctx)
     }
 
@@ -192,11 +203,11 @@ impl Doorways<'_> {
     /// calculator's counts are from the front door, and Link comes from
     /// the far end.
     pub fn landing(&self, way: Role) -> Result<Need> {
-        let d = way.dungeon();
-        let node = DUNGEONS[d].node.get();
+        let (d, door) = (way.dungeon(), through(way));
+        let node = d.name().get();
         let room = match way {
-            Role::Into(_) => DOORWAYS[d].room().0,
-            Role::OutOf(_) => DOORWAYS[d].hall.0,
+            Role::Into(_) => door.room().0,
+            Role::OutOf(_) => door.hall.0,
         };
         let mut asks = Vec::new();
         let hot = |r: &Room| r.live && r.node == node && r.file.room == room && r.file.hot;
@@ -205,7 +216,7 @@ impl Doorways<'_> {
         }
         if let Role::OutOf(_) = way {
             asks.push(self.book.inside(node, self.ctx)?);
-            let on = (self.links(d, |r, _| DOORWAYS[d].past(r.file.room)).iter())
+            let on = (self.links(d, |r, _| door.past(r.file.room)).iter())
                 .map(|(_, l)| self.book.need(&l.expr, self.ctx))
                 .collect::<Result<Vec<_>>>()?;
             asks.push(match on.contains(&Need::Always) {
@@ -239,23 +250,17 @@ mod tests {
     use crate::vocab::{Beat, Item};
     use crate::{fill, key_tints};
 
-    /// Each boss, in [`DUNGEONS`]' order.
-    const BOSSES: [Beat; 8] = [
-        Beat::Gohma,
-        Beat::KingDodongo,
-        Beat::Barinade,
-        Beat::PhantomGanon,
-        Beat::Volvagia,
-        Beat::Morpha,
-        Beat::BongoBongo,
-        Beat::Twinrova,
+    /// Each boss, by his dungeon.
+    const BOSSES: [(Dungeon, Beat); 8] = [
+        (Dungeon::DekuTree, Beat::Gohma),
+        (Dungeon::DodongosCavern, Beat::KingDodongo),
+        (Dungeon::JabuJabu, Beat::Barinade),
+        (Dungeon::ForestTemple, Beat::PhantomGanon),
+        (Dungeon::FireTemple, Beat::Volvagia),
+        (Dungeon::WaterTemple, Beat::Morpha),
+        (Dungeon::ShadowTemple, Beat::BongoBongo),
+        (Dungeon::SpiritTemple, Beat::Twinrova),
     ];
-    /// Each boss behind his own door.
-    const HOME: [usize; 8] = [0, 1, 2, 3, 4, 5, 6, 7];
-    const DODONGO: usize = 1;
-    const BARINADE: usize = 2;
-    const FOREST: usize = 3;
-    const FIRE: usize = 4;
 
     /// A seed with every key its own copy, shuffled.
     fn keysanity() -> NewGame {
@@ -269,23 +274,26 @@ mod tests {
     /// [`keysanity`] with the boss doors shuffled, door `a` leading into
     /// `b`'s room and `b`'s into `a`'s. The rest stay home: a rolled one can
     /// shut Link out of a room he has to beat as a child.
-    fn swapped(romfs: &Romfs, a: usize, b: usize) -> (NewGame, Entrances) {
-        let mut rooms = HOME;
-        rooms.swap(a, b);
-        led(romfs, rooms)
+    fn swapped(romfs: &Romfs, a: Dungeon, b: Dungeon) -> (NewGame, Entrances) {
+        led(romfs, &[(a, b), (b, a)])
     }
 
-    /// [`keysanity`] with each boss door leading into the room `rooms` has
-    /// for it.
-    fn led(romfs: &Romfs, rooms: [usize; 8]) -> (NewGame, Entrances) {
+    /// [`keysanity`] with each boss door of `moved`, `(door, room)`, leading
+    /// into that room, and the rest into their own.
+    fn led(romfs: &Romfs, moved: &[(Dungeon, Dungeon)]) -> (NewGame, Entrances) {
         let table = Table::read(romfs).unwrap();
         let new_game = NewGame {
             boss_entrances: BossEntrances::On,
             ..keysanity()
         };
         let id = |d| table.exit(table.boss(Role::Into(d)).unwrap()).id.clone();
-        let pins: Vec<String> = (rooms.iter().enumerate())
-            .map(|(d, &room)| format!("{}={}", id(d), id(room)))
+        let room = |door| {
+            (moved.iter())
+                .find(|(d, _)| *d == door)
+                .map_or(door, |(_, r)| *r)
+        };
+        let pins: Vec<String> = (DOORWAYS.iter())
+            .map(|d| format!("{}={}", id(d.dungeon), id(room(d.dungeon))))
             .collect();
         let mut rng = crate::rng::Rng::new(1);
         let doors = Entrances::roll(&table, Shuffle::of(&new_game), &pins, &mut rng).unwrap();
@@ -298,8 +306,9 @@ mod tests {
         World::build(romfs, &book, &Ctx::new(new_game, doors), &checks).unwrap()
     }
 
-    /// Whether Link beats dungeon `d`'s boss with every item but `without`.
-    fn beats(world: &World, new_game: &NewGame, d: usize, without: &[&str]) -> bool {
+    /// Whether Link beats `d`'s boss with every item but `without`.
+    fn beats(world: &World, new_game: &NewGame, d: Dungeon, without: &[&str]) -> bool {
+        let (_, boss) = (BOSSES.iter()).find(|(of, _)| *of == d).unwrap();
         let mut have = fill::start(new_game);
         let items = || Item::all_held().map(|(_, actor)| actor.get());
         let pool: Vec<&str> = (keys::SINGLES.iter().copied())
@@ -308,12 +317,12 @@ mod tests {
             .collect();
         pool.into_iter().for_each(|i| have.add(i));
         let play = world.play(&have, &HashMap::new());
-        play.have.items.contains_key(&*BOSSES[d].id())
+        play.have.items.contains_key(&*boss.id())
     }
 
-    /// Dungeon `d`'s small key and boss key.
-    fn keys_of(d: usize) -> [String; 2] {
-        let n = keys::dungeon_in(DUNGEONS[d].node).unwrap();
+    /// `d`'s small key and boss key.
+    fn keys_of(d: Dungeon) -> [String; 2] {
+        let n = keys::dungeon_in(d.name()).unwrap();
         [key_tints::ring(n), key_tints::boss(n)]
     }
 
@@ -324,9 +333,9 @@ mod tests {
         };
         let new_game = keysanity();
         let world = built(&romfs, &new_game, &Entrances::default());
-        for (d, boss) in BOSSES.iter().enumerate() {
+        for (d, boss) in BOSSES {
             assert!(beats(&world, &new_game, d, &[]), "{boss}");
-            if d < FOREST {
+            if d < Dungeon::ForestTemple {
                 continue;
             }
             for key in keys_of(d) {
@@ -344,9 +353,12 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (new_game, doors) = swapped(&romfs, FOREST, FIRE);
+        let (new_game, doors) = swapped(&romfs, Dungeon::ForestTemple, Dungeon::FireTemple);
         let world = built(&romfs, &new_game, &doors);
-        for (boss, door) in [(FIRE, FOREST), (FOREST, FIRE)] {
+        for (boss, door) in [
+            (Dungeon::FireTemple, Dungeon::ForestTemple),
+            (Dungeon::ForestTemple, Dungeon::FireTemple),
+        ] {
             assert!(beats(
                 &world,
                 &new_game,
@@ -365,7 +377,7 @@ mod tests {
             v.boss_room
                 && world.places[world.edges[v.edge].to]
                     .0
-                    .contains(DUNGEONS[FIRE].node.get())
+                    .contains(Dungeon::FireTemple.name().get())
         });
         assert!(hot.all(|v| v.parts.as_ref().unwrap().1 == tunic));
     }
@@ -376,10 +388,13 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (new_game, doors) = swapped(&romfs, FOREST, 0);
+        let (new_game, doors) = swapped(&romfs, Dungeon::ForestTemple, Dungeon::DekuTree);
         let world = built(&romfs, &new_game, &doors);
-        for key in keys_of(FOREST) {
-            assert!(!beats(&world, &new_game, 0, &[&key]), "{key}");
+        for key in keys_of(Dungeon::ForestTemple) {
+            assert!(
+                !beats(&world, &new_game, Dungeon::DekuTree, &[&key]),
+                "{key}"
+            );
         }
     }
 
@@ -391,19 +406,25 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (mut new_game, doors) = swapped(&romfs, 0, DODONGO);
+        let (mut new_game, doors) = swapped(&romfs, Dungeon::DekuTree, Dungeon::DodongosCavern);
         new_game.on.insert(Setting::ReturnToStart);
         let world = built(&romfs, &new_game, &doors);
         let place = |node: &str| {
             let at = |(n, era): &(String, Era)| n == node && *era == Era::Child;
             world.places.iter().position(at).unwrap()
         };
-        let boss = DUNGEONS[DODONGO].node.get();
+        let boss = Dungeon::DodongosCavern.name().get();
         let boss = place(&format!("{boss}#{}", rooms(boss)[0]));
         let seen = world.seen_in(&[boss], &|_| true, &Default::default());
-        let entered = |d: usize| seen[place(DUNGEONS[d].node.get())];
-        assert!(entered(0), "the way back to the Deku Tree's entrance");
-        assert!(!entered(DODONGO), "the warp opened the cavern");
+        let entered = |d: Dungeon| seen[place(d.name().get())];
+        assert!(
+            entered(Dungeon::DekuTree),
+            "the way back to the Deku Tree's entrance"
+        );
+        assert!(
+            !entered(Dungeon::DodongosCavern),
+            "the warp opened the cavern"
+        );
     }
 
     /// A door that leads to a boss doesn't lead through his dungeon: a child
@@ -413,16 +434,19 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut rooms = HOME;
-        (rooms[DODONGO], rooms[FOREST], rooms[BARINADE]) = (FOREST, BARINADE, DODONGO);
+        let moved = [
+            (Dungeon::DodongosCavern, Dungeon::ForestTemple),
+            (Dungeon::ForestTemple, Dungeon::JabuJabu),
+            (Dungeon::JabuJabu, Dungeon::DodongosCavern),
+        ];
         // The warp is on there, and the Door of Time open, for adult Link to
         // clear the temple's way first.
         let mut settings = settings::favorites::randomizer();
         settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
         let new_game = NewGame::from_settings(&settings).unwrap();
-        let (_, doors) = led(&romfs, rooms);
+        let (_, doors) = led(&romfs, &moved);
         let world = built(&romfs, &new_game, &doors);
-        assert!(beats(&world, &new_game, DODONGO, &[]));
-        assert!(!beats(&world, &new_game, BARINADE, &[]));
+        assert!(beats(&world, &new_game, Dungeon::DodongosCavern, &[]));
+        assert!(!beats(&world, &new_game, Dungeon::JabuJabu, &[]));
     }
 }

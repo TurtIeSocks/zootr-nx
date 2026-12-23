@@ -63,6 +63,7 @@ mod dig;
 mod door;
 pub mod door_keys;
 mod dream;
+pub mod dungeon;
 pub mod enemies;
 pub mod entrances;
 pub mod fairies;

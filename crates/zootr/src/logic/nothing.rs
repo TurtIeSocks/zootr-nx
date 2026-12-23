@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 
 use super::scope::Scope;
 use super::{Data, World, rooms};
-use crate::entrances::DUNGEONS;
+use crate::dungeon::Dungeon;
 use crate::rules::rooms::{Place, place_of, room_part};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::settings::{self, NewGame, Setting, Settings};
@@ -105,16 +105,13 @@ impl Bare {
     /// then each overworld area's folder (`kokiri-forest`).
     pub fn ids(&self) -> Vec<String> {
         let world = &self.world;
-        let dungeon = |map: &str| {
-            (DUNGEONS.iter()).any(|d| d.node == map || d.boss.is_some_and(|b| b == map))
-        };
         let areas: BTreeSet<String> = (world.locations.iter())
             .map(|l| world.places[l.place].0.as_str())
             .map(|n| n.split_once('#').map_or(n, |(map, _)| map))
-            .filter(|map| !dungeon(map))
+            .filter(|map| Dungeon::holding(map).is_none())
             .map(super::regions::area)
             .collect();
-        (DUNGEONS.iter().map(|d| d.id.to_owned()))
+        (Dungeon::ALL.iter().map(|d| d.to_string()))
             .chain(areas)
             .collect()
     }
@@ -136,9 +133,7 @@ impl Bare {
 /// maps' area.
 fn scope_id(place: &Place) -> Option<String> {
     match &place.rooms {
-        Some(node) => (DUNGEONS.iter())
-            .find(|d| d.node == node.as_str())
-            .map(|d| d.id.to_owned()),
+        Some(node) => Dungeon::from_name(node).map(|d| d.to_string()),
         None => (place.maps.first()).map(|(_, node)| super::regions::area(node)),
     }
 }
@@ -156,8 +151,7 @@ pub fn live(book: &Book) -> BTreeMap<String, (String, String)> {
     (book.rooms.iter().filter(|r| r.live))
         .filter_map(|r| {
             let place = place_of(&book.places, &r.node)?;
-            let dungeon = DUNGEONS.iter().find(|d| d.node == r.node.as_str());
-            let id = dungeon.map_or(r.folder.clone(), |d| d.id.to_owned());
+            let id = Dungeon::from_name(&r.node).map_or(r.folder.clone(), |d| d.to_string());
             Some((place.folder.clone(), (id, r.folder.clone())))
         })
         .collect()

@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::rooms::RoomPlaces;
 use super::scope::Scope;
 use super::{Place, World};
-use crate::entrances::Dungeon;
+use crate::dungeon::Dungeon;
 use crate::keys::worst::{self, Form, Graph, Pair, Words};
 use crate::rules::rooms::key_rules::{self, KEYS, KeyRule};
 use crate::rules::rooms::tree::{self, DERIVED};
@@ -612,12 +612,12 @@ pub fn every(
     let open = Ctx::unrolled(&NewGame::from_settings(&opened)?);
     let mut out = Vec::new();
     for (n, d) in counted()? {
-        if only.is_some_and(|o| o != d.id) {
+        if only.is_some_and(|o| o != d.word()) {
             continue;
         }
-        let scope = Scope::new(&bare.world, book, &bare.ctx, Some(d), d.id)?;
+        let scope = Scope::of(&bare.world, book, &bare.ctx, d.word())?;
         let [off, on] =
-            [&bare.ctx, &open].map(|ctx| rules(&bare, book, ctx, &scope, n).with_context(|| d.id));
+            [&bare.ctx, &open].map(|ctx| rules(&bare, book, ctx, &scope, n).with_context(|| d));
         out.push((
             n,
             off?.into_iter()
@@ -632,16 +632,14 @@ pub fn every(
 /// Each dungeon the calculator counts, by its number in
 /// [`crate::keys::DUNGEONS`]: all but the Water Temple, which keeps its
 /// hand table until its levels are derived.
-pub(super) fn counted() -> Result<Vec<(usize, &'static Dungeon)>> {
+pub(super) fn counted() -> Result<Vec<(usize, Dungeon)>> {
     let mut out = Vec::new();
     for n in 1..=crate::keys::DUNGEONS.len() {
         let node = crate::keys::dungeon(n).name.get();
         if node == crate::known::flag::WATER_TEMPLE.get() {
             continue;
         }
-        let d = (crate::entrances::DUNGEONS.iter())
-            .find(|d| d.node.get() == node)
-            .with_context(|| format!("no dungeon's map is {node}"))?;
+        let d = Dungeon::from_name(node).with_context(|| format!("no dungeon's map is {node}"))?;
         out.push((n, d));
     }
     Ok(out)

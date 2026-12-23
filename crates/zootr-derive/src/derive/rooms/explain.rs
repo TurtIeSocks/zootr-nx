@@ -379,10 +379,6 @@ mod tests {
             return;
         };
         let game = std::path::Path::new("../../dump/oot.nup");
-        let deku = crate::entrances::DUNGEONS
-            .iter()
-            .find(|d| d.id == "deku-tree")
-            .unwrap();
         let dir = scratch::dir("explain");
         std::fs::create_dir_all(&dir).unwrap();
         let png = dir.join("door.png");
@@ -394,7 +390,7 @@ mod tests {
             rooms: vec![5, 6],
             y: None,
         };
-        let scope = Scope::dungeon(&romfs, deku).unwrap();
+        let scope = Scope::dungeon(&romfs, crate::dungeon::Dungeon::DekuTree).unwrap();
         let text = explain(&romfs, game, &scope, &ask).unwrap();
         assert!(
             text.contains("seeds room 5") && text.contains("seeds room 6"),
@@ -416,12 +412,12 @@ mod tests {
             return;
         };
         let game = std::path::Path::new("../../dump/oot.nup");
-        let gtg = (crate::entrances::DUNGEONS.iter())
-            .find(|d| d.id == "gerudo-training-ground")
-            .unwrap();
         let book = Book::load().unwrap();
         let kinds = kinds_by_hash(&book);
-        for (map, seed) in &Scope::dungeon(&romfs, gtg).unwrap().maps {
+        for (map, seed) in &Scope::dungeon(&romfs, crate::dungeon::Dungeon::TrainingGround)
+            .unwrap()
+            .maps
+        {
             let floor = Floor::of(&romfs, game, map, *seed, &kinds).unwrap();
             let graph = floor.level.graph();
             let room = floor.labels(&graph, |_| false).room;
