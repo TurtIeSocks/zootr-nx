@@ -20,6 +20,7 @@ pub mod export;
 mod game;
 mod golden;
 pub mod names;
+mod note;
 mod notice;
 mod presets;
 mod priced;

@@ -55,6 +55,10 @@ pub(super) mod tests {
         pub counted: usize,
         /// Each give lands, then fails.
         pub fail_landed: bool,
+        /// Saving the count fails.
+        pub fail_count: bool,
+        /// Showing a notice fails.
+        pub fail_notice: bool,
         /// Link died since the last look.
         pub died: bool,
         pub kills: usize,
@@ -82,10 +86,12 @@ pub(super) mod tests {
             }
         }
         fn count(&mut self, given: usize) -> Result<()> {
+            anyhow::ensure!(!self.fail_count, "FakeWrite failed");
             self.counted = given;
             Ok(())
         }
         fn notice(&mut self, shown: &Shown) -> Result<()> {
+            anyhow::ensure!(!self.fail_notice, "FakeMailbox is full");
             self.notices.push(shown.clone());
             Ok(())
         }

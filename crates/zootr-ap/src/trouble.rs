@@ -17,6 +17,8 @@ pub enum Source {
     Send,
     Goal,
     Give,
+    /// Showing the notice of an item he got.
+    Notice,
     /// A look for Link's death.
     Death,
     /// Telling the room he died.

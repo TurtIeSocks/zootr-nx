@@ -32,41 +32,39 @@ impl Notices {
 
     /// Show the next notice, if one waits, the last is [`PACE`] old and
     /// Link is in play. Once a burst has shown its first few, the rest
-    /// show as one summary.
-    pub fn look(&mut self, game: &mut impl Game, now: Instant) -> Result<Option<Shown>> {
+    /// show as one summary. While more items are being given (`giving`)
+    /// those wait: a slow game takes seconds a give, and would wait on each.
+    /// One the game wouldn't take stays the next.
+    pub fn look(&mut self, game: &mut impl Game, now: Instant, giving: bool) -> Result<()> {
+        if giving && self.burst >= ONE_BY_ONE {
+            return Ok(());
+        }
         if self.waiting.is_empty() {
             self.burst = 0;
-            return Ok(None);
+            return Ok(());
         }
         if self.last.is_some_and(|last| now < last + PACE) || !game.ready()? {
-            return Ok(None);
+            return Ok(());
         }
-        let shown = match self.burst >= ONE_BY_ONE && self.waiting.len() > 1 {
-            true => summary(self.waiting.drain(..)),
-            false => self.waiting.pop_front().expect("one waits"),
+        let of = match self.burst >= ONE_BY_ONE {
+            true => self.waiting.len(),
+            false => 1,
         };
+        match of {
+            1 => game.notice(&self.waiting[0])?,
+            _ => game.notice(&summary(&self.waiting))?,
+        }
+        self.waiting.drain(..of);
         self.burst += 1;
         self.last = Some(now);
-        game.notice(&shown)?;
-        Ok(Some(shown))
-    }
-
-    /// [`Notices::look`] between a burst's gives: only for its first few,
-    /// so the rest are given without waiting on notices (a slow game takes
-    /// seconds a give) and summed up once the burst is given.
-    pub fn look_giving(&mut self, game: &mut impl Game, now: Instant) -> Result<Option<Shown>> {
-        match self.burst < ONE_BY_ONE {
-            true => self.look(game, now),
-            false => Ok(None),
-        }
+        Ok(())
     }
 }
 
 /// One notice for all of `items`: from their sender, or from several.
-fn summary(items: impl Iterator<Item = Shown>) -> Shown {
-    let (mut count, mut senders) = (0, Vec::new());
+fn summary(items: &VecDeque<Shown>) -> Shown {
+    let mut senders = Vec::new();
     for item in items {
-        count += 1;
         if !senders.contains(&item.sender) {
             senders.push(item.sender);
         }
@@ -75,7 +73,7 @@ fn summary(items: impl Iterator<Item = Shown>) -> Shown {
         [sender] => Some(sender),
         _ => None,
     };
-    Shown::summary(one, count)
+    Shown::summary(one, items.len())
 }
 
 #[cfg(test)]
@@ -91,7 +89,7 @@ mod tests {
     fn run(notices: &mut Notices, game: &mut Fake, start: Instant, secs: u64) {
         for half in 0..secs * 2 {
             let now = start + Duration::from_millis(half * 500);
-            notices.look(game, now).unwrap();
+            notices.look(game, now, false).unwrap();
         }
     }
 
@@ -105,12 +103,12 @@ mod tests {
         assert!(game.notices.is_empty(), "Link isn't in play");
         game.busy = false;
         let now = start + Duration::from_secs(2);
-        notices.look(&mut game, now).unwrap();
+        notices.look(&mut game, now, false).unwrap();
         notices
-            .look(&mut game, now + Duration::from_millis(1000))
+            .look(&mut game, now + Duration::from_millis(1000), false)
             .unwrap();
         assert_eq!(game.notices.len(), 1, "the second waits its 1.5 s");
-        notices.look(&mut game, now + PACE).unwrap();
+        notices.look(&mut game, now + PACE, false).unwrap();
         assert_eq!(
             game.notices,
             [
@@ -169,13 +167,31 @@ mod tests {
         for i in 0..10 {
             notices.got("Item_FakeBow", SARIA);
             let now = start + Duration::from_secs(6 * i);
-            notices.look_giving(&mut game, now).unwrap();
+            notices.look(&mut game, now, true).unwrap();
         }
         assert_eq!(game.notices.len(), ONE_BY_ONE);
         notices
-            .look(&mut game, start + Duration::from_secs(60))
+            .look(&mut game, start + Duration::from_secs(60), false)
             .unwrap();
         assert_eq!(game.notices[ONE_BY_ONE], Shown::summary(Some(SARIA), 7));
+    }
+
+    /// Nor does a burst's summary, which stands for all that wait.
+    #[test]
+    fn a_notice_the_game_wouldn_t_take_isn_t_lost() {
+        let (mut notices, mut game, start) = (Notices::default(), Fake::default(), Instant::now());
+        for _ in 0..5 {
+            notices.got("Item_FakeBow", SARIA);
+        }
+        for n in 0..4 {
+            let now = start + Duration::from_secs(6 * n);
+            game.fail_notice = true;
+            assert!(notices.look(&mut game, now, false).is_err());
+            game.fail_notice = false;
+            notices.look(&mut game, now, false).unwrap();
+        }
+        let counts: Vec<_> = game.notices.iter().map(|n| n.count).collect();
+        assert_eq!(counts, [1, 1, 1, 2]);
     }
 
     #[test]
