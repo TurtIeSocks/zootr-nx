@@ -32,10 +32,9 @@ impl Tile {
 
 /// The scale, level and Morton index a height file's name gives. `10` is
 /// every terrain's root; otherwise the first digit is the scale (the
-/// terrain spans its header's size times 2^scale: `0` the dungeons, `1`
-/// Kokiri Forest, `2` the valley and its neighbours, `3` Hyrule Field)
-/// and the second the level. The scale is a fitted reading: it's the one
-/// that lays the ground on those maps' navmeshes.
+/// terrain spans its header's size times 2^scale, `0` to `3`) and the
+/// second the level. The scale is a fitted reading: it's the one that lays
+/// the ground on the maps' navmeshes.
 pub fn tile_key(file: &str) -> Option<(u32, u32, u32)> {
     let stem = file.strip_suffix(".hght")?;
     let (head, index) = (
