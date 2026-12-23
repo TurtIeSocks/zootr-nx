@@ -43,7 +43,7 @@ impl Book {
     }
 
     /// The `[[rupee]]` entries of the live rooms.
-    fn live_rupees(&self) -> impl Iterator<Item = &super::rooms::Rupee> {
+    pub(super) fn live_rupees(&self) -> impl Iterator<Item = &super::rooms::Rupee> {
         (self.rooms.iter().filter(|r| r.live)).flat_map(|r| &r.file.rupee)
     }
 
