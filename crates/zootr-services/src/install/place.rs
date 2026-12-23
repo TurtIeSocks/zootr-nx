@@ -156,7 +156,8 @@ fn is_mod_dir<'a>(dir: &Path, mods: impl IntoIterator<Item = &'a Path>) -> bool 
 
 /// The build `about` tells of, as `run`: `put` gets the game it's for, that
 /// game's release and the seed's [`seed_key`], and writes the mod. Ends
-/// `run` with what `put` gave, a panic in it as an error.
+/// `run` with what `put` gave, a panic in it as an error. A failure that
+/// took the mod off leaves History with nothing installed.
 pub(super) fn building<T>(
     config: &Config,
     about: &About,
@@ -169,7 +170,24 @@ pub(super) fn building<T>(
         put(&romfs, release, &key)
     });
     run.end(&built);
+    if let Err(e) = &built {
+        let clear = |history: &mut History| {
+            history.install(None);
+            Ok(())
+        };
+        failed(e, || History::edit(clear));
+    }
     built
+}
+
+/// What a build that failed with `e` leaves: History with nothing installed
+/// (`clear`) when it took the mod off.
+fn failed(e: &anyhow::Error, clear: impl FnOnce() -> Result<()>) {
+    if progress::took_off(e)
+        && let Err(e) = clear()
+    {
+        log::warn!("Couldn't clear the installed seed: {e:#}");
+    }
 }
 
 /// Build seed `seed` from the dump `game` and put it where `out` says,
@@ -548,5 +566,22 @@ mod tests {
             printed(asked),
             format!("{wrote}not installed, shown in the app's history as #12\n")
         );
+    }
+
+    #[test]
+    fn a_failure_that_took_the_mod_off_leaves_nothing_installed() {
+        let clears = |e: anyhow::Error| {
+            let mut cleared = false;
+            failed(&e, || {
+                cleared = true;
+                Ok(())
+            });
+            cleared
+        };
+        let torn = || anyhow::anyhow!("a FakeFile torn");
+        assert!(clears(torn().context(progress::TookOff)));
+        assert!(clears(progress::Stopped { took_off: true }.into()));
+        assert!(!clears(progress::Stopped { took_off: false }.into()));
+        assert!(!clears(torn()), "the mod there before is still on");
     }
 }

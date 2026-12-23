@@ -14,6 +14,7 @@ use super::args::{JudgeArgs, StartArgs};
 use super::running::{saved_test, target_input};
 use crate::config::Config;
 use crate::dev::Dev;
+use crate::generate::throwaway;
 use crate::history::History;
 use crate::live::{self, Game};
 use crate::play::{self, Launch, Report, Run, Script, boot};
@@ -189,51 +190,51 @@ pub(super) fn photo(
     if mode != Mode::Pass {
         ensure!(hashes.len() == 1, "--go and --here take one --hash");
     }
-    let scratch = std::env::temp_dir().join("zootr-photo-go");
-    let out = match (out, mode) {
-        (Some(out), _) => out,
-        (None, Mode::Go(_)) => scratch.as_path(),
-        (None, _) => {
-            for s in &subjects {
-                println!("{s}");
+    let shot = |out: &Path| {
+        let vision = match mode {
+            Mode::Pass => Some(vision()?),
+            _ => None,
+        };
+        if let Some(v) = &vision {
+            v.check_key()?;
+        }
+        turn::hold(&turn::session())?;
+        std::fs::create_dir_all(out)?;
+        let (target, mut input) = target_input()?;
+        let dev = Dev::new(Game::attach(&target)?)?;
+        let places = crate::dev::places(romfs)?;
+        let stop = turn::kept(turn::session(), super::running::RENEW);
+        let stamp = (
+            Some(env!("CARGO_PKG_VERSION").to_owned()),
+            installed().ok().flatten(),
+        );
+        let vision = vision.as_ref();
+        let mut pass = crate::sweep::photo::Pass::new(
+            &dev, &mut input, vision, romfs, game, &places, out, stamp,
+        )?;
+        pass.swing = swing;
+        pass.day_skulltulas = day_skulltulas;
+        match mode {
+            Mode::Pass => {
+                pass.run(&subjects, || turn::from_claude() && turn::lost(&stop))?;
+                println!("{}", out.join(crate::sweep::photo::LINES).display());
             }
-            return Ok(());
+            Mode::Go(pick) => println!("{}", pass.go(&subjects[0], pick)?),
+            Mode::Here => {
+                let line = pass.here(&subjects[0])?;
+                println!("{}", out.join(format!("{}.png", line.hash)).display());
+            }
         }
+        Ok(())
     };
-    let vision = match mode {
-        Mode::Pass => Some(vision()?),
-        _ => None,
-    };
-    if let Some(v) = &vision {
-        v.check_key()?;
-    }
-    turn::hold(&turn::session())?;
-    std::fs::create_dir_all(out)?;
-    let (target, mut input) = target_input()?;
-    let dev = Dev::new(Game::attach(&target)?)?;
-    let places = crate::dev::places(romfs)?;
-    let stop = turn::kept(turn::session(), super::running::RENEW);
-    let stamp = (
-        Some(env!("CARGO_PKG_VERSION").to_owned()),
-        installed().ok().flatten(),
-    );
-    let vision = vision.as_ref();
-    let mut pass =
-        crate::sweep::photo::Pass::new(&dev, &mut input, vision, romfs, game, &places, out, stamp)?;
-    pass.swing = swing;
-    pass.day_skulltulas = day_skulltulas;
-    match mode {
-        Mode::Pass => {
-            pass.run(&subjects, || turn::from_claude() && turn::lost(&stop))?;
-            println!("{}", out.join(crate::sweep::photo::LINES).display());
-        }
-        Mode::Go(pick) => println!("{}", pass.go(&subjects[0], pick)?),
-        Mode::Here => {
-            let line = pass.here(&subjects[0])?;
-            println!("{}", out.join(format!("{}.png", line.hash)).display());
+    match (out, mode) {
+        (Some(out), _) => shot(out),
+        (None, Mode::Go(_)) => throwaway(shot),
+        (None, _) => {
+            subjects.iter().for_each(|s| println!("{s}"));
+            Ok(())
         }
     }
-    Ok(())
 }
 
 /// The installed seed, as the app's history names it, if any.

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use anyhow::{Context, Error, Result};
 use serde::Serialize;
@@ -71,8 +71,10 @@ impl Kept {
         Some((held.good.clone()?, held.version))
     }
 
+    /// Held after a panic too: what's kept changes only once new logic has
+    /// loaded, so a load that panicked left it whole.
     fn held(&self) -> MutexGuard<'_, Held> {
-        self.0.lock().unwrap()
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// The logic from the files just `read`.
@@ -244,5 +246,23 @@ mod tests {
         let fixed = logics.take(Ok(built_in())).unwrap();
         assert!(fixed.error.is_none());
         assert_eq!(fixed.version, first.version + 1);
+    }
+
+    #[test]
+    fn a_read_that_panicked_leaves_the_last_logic_to_read() {
+        needs_names!();
+        let logics = Kept::default();
+        let first = logics.take(Ok(built_in())).unwrap();
+        let panicked = std::thread::scope(|s| {
+            s.spawn(|| {
+                let _held = logics.0.lock().unwrap();
+                panic!("a FakeRule half read");
+            })
+            .join()
+            .is_err()
+        });
+        assert!(panicked);
+        assert_eq!(logics.last().unwrap().1, first.version);
+        assert_eq!(logics.take(Ok(built_in())).unwrap().version, first.version);
     }
 }

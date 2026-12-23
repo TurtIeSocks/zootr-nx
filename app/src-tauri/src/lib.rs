@@ -167,7 +167,7 @@ fn held<K: PartialEq, T>(
     key: K,
     load: impl FnOnce() -> anyhow::Result<T>,
 ) -> anyhow::Result<Arc<T>> {
-    let mut slot = slot.lock().unwrap();
+    let mut slot = lock_fresh(slot);
     if let Some((had, kept)) = slot.as_ref()
         && *had == key
     {
@@ -236,23 +236,11 @@ fn spoiler(id: u32) -> Res<Spoiler> {
 #[tauri::command]
 #[specta::specta]
 fn play(target: String) -> Res<()> {
-    let config = Config::load().map_err(text)?;
-    let t = config.named(&target).map_err(text)?;
-    let args = t.launch_args(config.game.as_deref()).map_err(text)?;
-    let env = t.launch_env(None).map_err(text)?;
-    let gate = game_gate();
-    t.claim_settings().map_err(text)?;
-    let launching = t.launching();
-    drop(gate);
-    platform::open_game(&t.app, &args, &env, t.control.as_deref())
-        .map_err(|e| format!("Couldn't open {}: {e:#}", t.app.display()))?;
-    let watched = t.clone();
+    let (opened, launching) = zootr::playthroughs::boot(&target, game_gate).map_err(text)?;
     std::thread::spawn(move || {
-        zootr::turn::quits(|| watched.game_up());
+        zootr::turn::quits(|| opened.game_up());
         drop(launching);
     });
-    let t = t.clone();
-    zootr::turn::plays(config.turn.clone(), move || t.running());
     Ok(())
 }
 
@@ -711,6 +699,24 @@ mod tests {
         *lock_fresh(&held) = Some(8);
         assert!(!held.is_poisoned());
         assert_eq!(*held.lock().unwrap(), Some(8));
+    }
+
+    /// A load that panics once must not break every read after it.
+    #[test]
+    fn a_keyed_cache_outlives_a_load_that_panicked() {
+        let slot = Mutex::default();
+        let panicked = std::thread::scope(|s| {
+            s.spawn(|| {
+                held(&slot, 1, || -> anyhow::Result<u8> {
+                    panic!("a FakeDump torn")
+                })
+            })
+            .join()
+            .is_err()
+        });
+        assert!(panicked && slot.is_poisoned());
+        assert_eq!(*held(&slot, 1, || Ok(7)).unwrap(), 7);
+        assert_eq!(*held(&slot, 1, || Ok(8)).unwrap(), 7, "kept");
     }
 
     #[test]

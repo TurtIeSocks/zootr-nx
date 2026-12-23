@@ -1,7 +1,7 @@
 //! `zootr save`: reading, comparing, watching and editing a save slot by
 //! flag name.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
@@ -10,7 +10,7 @@ use super::args::SaveCommand;
 use super::running::{named, stamp};
 use crate::config::Config;
 use crate::inventory::Inventory;
-use crate::playthroughs;
+use crate::playthroughs::{self, Lent, ToWrite};
 use crate::pouch::Pouch;
 use crate::{kept, presets, recorder, save_editor, savefile, starting};
 
@@ -75,7 +75,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
             presets,
         } => {
             let edits = presets::for_save(&presets, &edits)?;
-            let (log, backup) = savefile::edit(&gd, &to_write(&slot)?, &edits)?;
+            let (log, backup) = savefile::edit(&gd, &to_write(&slot)?.path, &edits)?;
             log.iter().for_each(|l| println!("{l}"));
             println!("backup at {}", backup.display());
         }
@@ -84,8 +84,10 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
             for (word, n) in words.iter().filter(|(w, _)| w != starting::NONE) {
                 start.add_word(word, *n)?;
             }
-            let (inv, pouch) = (Inventory::new(romfs)?, Pouch::load(romfs)?);
-            let path = to_write(&slot)?;
+            let ToWrite { path, lent } = to_write(&slot)?;
+            let run = lent.as_ref().map(|l| l.run.as_str());
+            let pouch = save_editor::dealt(&Pouch::load(romfs)?, run)?;
+            let inv = Inventory::new(romfs)?;
             let mut save = savefile::load(&path)?;
             let log = save_editor::new_game::onto(&gd, &inv, &pouch, &mut save, &start)?;
             log.iter().for_each(|l| println!("{l}"));
@@ -97,15 +99,15 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
 
 /// Slot `slot`'s save, to write ([`playthroughs::to_write`]), saying whose
 /// it is when a run's is lent there.
-fn to_write(slot: &str) -> Result<PathBuf> {
+fn to_write(slot: &str) -> Result<ToWrite> {
     let save = playthroughs::to_write(slot)?;
-    if let Some((dir, run)) = &save.lent {
+    if let Some(Lent { folder, name, .. }) = &save.lent {
         println!(
-            "{} holds run {run}'s save: editing it there, so it goes back to the run",
-            dir.display()
+            "{} holds run {name}'s save: editing it there, so it goes back to the run",
+            folder.display()
         );
     }
-    Ok(save.path)
+    Ok(save)
 }
 
 /// A kept save's map, age, time and note on one line.

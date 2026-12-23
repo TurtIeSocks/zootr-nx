@@ -16,6 +16,7 @@ use zootr::generate::{self, Bench};
 use zootr::history::Summary;
 use zootr::logic::opened::{self, Need, Opened, Opener};
 use zootr::progress;
+use zootr::rules::kept::Loaded;
 use zootr::settings::Settings;
 use zootr::standing::{CheckStatus, Details, Standing};
 use zootr::tracker::Row;
@@ -31,6 +32,8 @@ pub(crate) struct Benched {
     settings: Settings,
     extras: generate::Extras,
     millis: u32,
+    /// The logic it was shuffled with, whatever the files say since.
+    logic: Arc<Loaded>,
     /// Its logic standing, built for the first card that asks: each card's
     /// way in, as a playthrough's card reads it.
     standing: OnceLock<Result<Standing, String>>,
@@ -45,8 +48,7 @@ impl Benched {
                 let config = Config::load()?;
                 let romfs = config.romfs()?;
                 let gd = app.state::<Live>().gamedata(&config)?;
-                let logic = app.state::<DevLogics>().book()?;
-                let (bench, book) = (&self.bench, &logic.book);
+                let (bench, book) = (&self.bench, &self.logic.book);
                 Standing::dealt(&romfs, book, &bench.new_game, &bench.spots, &gd)
             })()
             .map_err(|e: anyhow::Error| format!("{e:#}"))
@@ -65,21 +67,21 @@ impl Benched {
             millis: self.millis,
         }
     }
+}
 
-    /// Its checks as the Checks tab's rows, none checked: in logic where
-    /// the playthrough reaches them. A check generation left impossible is
-    /// no row.
-    pub(crate) fn rows(&self) -> Vec<Row> {
-        let row = |spot: &generate::Spot| {
-            let status = match self.bench.reached.contains(&spot.hash) {
-                true => CheckStatus::InLogic,
-                false => CheckStatus::Unknown,
-            };
-            Row::untracked(spot.clone(), status)
+/// `bench`'s checks as the Checks tab's rows, none checked: in logic where
+/// the playthrough reaches them. A check generation left impossible is no
+/// row.
+pub(crate) fn rows(bench: &Bench) -> Vec<Row> {
+    let row = |spot: &generate::Spot| {
+        let status = match bench.reached.contains(&spot.hash) {
+            true => CheckStatus::InLogic,
+            false => CheckStatus::Unknown,
         };
-        let shown = self.bench.spots.iter().filter(|s| !s.impossible);
-        shown.map(row).collect()
-    }
+        Row::untracked(spot.clone(), status)
+    };
+    let shown = bench.spots.iter().filter(|s| !s.impossible);
+    shown.map(row).collect()
 }
 
 /// The bench seed held, if one was shuffled, and whether it's held still.
@@ -126,6 +128,7 @@ impl Benches {
             settings,
             extras,
             millis,
+            logic,
             standing: OnceLock::new(),
         });
         kept.held = Some(benched.clone());
@@ -293,23 +296,16 @@ mod tests {
             impossible,
             ..Default::default()
         };
-        let benched = Benched {
-            version: 1,
-            bench: Bench {
-                seed: 7,
-                spots: vec![spot(1, false), spot(2, false), spot(3, true)],
-                events: vec![],
-                rounds: 1,
-                reached: HashSet::from([1]),
-                opened: vec![],
-                new_game: Default::default(),
-            },
-            settings: Settings::new(),
-            extras: generate::Extras::default(),
-            millis: 0,
-            standing: OnceLock::new(),
+        let bench = Bench {
+            seed: 7,
+            spots: vec![spot(1, false), spot(2, false), spot(3, true)],
+            events: vec![],
+            rounds: 1,
+            reached: HashSet::from([1]),
+            opened: vec![],
+            new_game: Default::default(),
         };
-        let rows: Vec<(u64, CheckStatus)> = (benched.rows().into_iter())
+        let rows: Vec<(u64, CheckStatus)> = (rows(&bench).into_iter())
             .map(|r| (r.spot.hash, r.status))
             .collect();
         assert_eq!(

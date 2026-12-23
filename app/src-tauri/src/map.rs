@@ -69,13 +69,17 @@ pub(crate) struct MapState {
 /// A seed's checks and stones where they stand.
 type Pins = (Vec<Pin>, Vec<StonePin>);
 
+/// A dump, and a seed's number.
+type Seed = (PathBuf, u32);
+
 #[derive(Default)]
 pub(crate) struct Maps {
     /// What a dump gives the map, read once and kept on disk.
     dump: Mutex<Option<(PathBuf, Arc<Drawn>)>>,
-    pins: Mutex<Option<(u32, Arc<Pins>)>>,
-    /// The bench seed's pins, by its version.
-    bench: Mutex<Option<(u32, Arc<Vec<Pin>>)>>,
+    /// A seed's pins, by the dump and its number in the history.
+    pins: Mutex<Option<(Seed, Arc<Pins>)>>,
+    /// The bench seed's pins, by the dump and its version.
+    bench: Mutex<Option<(Seed, Arc<Vec<Pin>>)>>,
     /// Every check a plando can pin, by the dump it came from.
     plando: Mutex<Option<(PathBuf, Arc<PlandoPins>)>>,
 }
@@ -137,9 +141,10 @@ impl Maps {
         history: &History,
         heights: &HashMap<String, Floors>,
     ) -> anyhow::Result<Arc<Pins>> {
-        held(&self.pins, id, || {
+        let config = Config::load()?;
+        held(&self.pins, (icon_dump(&config)?, id), || {
             let report = history.report(id)?;
-            let romfs = Config::load()?.romfs()?;
+            let romfs = config.romfs()?;
             let stones = match report.stones.is_empty() {
                 true => vec![],
                 false => pins::stones(&romfs, heights)?,
@@ -158,9 +163,10 @@ impl Maps {
         let Some(benched) = app.state::<Benches>().held() else {
             return Ok((vec![], vec![]));
         };
-        let pins = held(&self.bench, benched.version, || {
-            let romfs = Config::load()?.romfs()?;
-            pins::pins_on(&romfs, heights, &benched.bench.spots)
+        let config = Config::load()?;
+        let seed = (icon_dump(&config)?, benched.version);
+        let pins = held(&self.bench, seed, || {
+            pins::pins_on(&config.romfs()?, heights, &benched.bench.spots)
         })?;
         Ok((pins.as_ref().clone(), vec![]))
     }

@@ -534,6 +534,25 @@ pub(super) enum DevCommand {
 }
 
 impl DevCommand {
+    /// It only reads the game, so it needs no turn.
+    pub(super) fn reads(&self) -> bool {
+        matches!(
+            self,
+            Self::State
+                | Self::Shot { .. }
+                | Self::Here { .. }
+                | Self::Where { .. }
+                | Self::Around { .. }
+                | Self::Scene { .. }
+                | Self::Go { plan: true, .. }
+                | Self::Checked { .. }
+                | Self::Nearby { .. }
+                | Self::Time { hour: None }
+                | Self::Goals { .. }
+                | Self::Slay { list: true, .. }
+        ) || matches!(self, Self::Switches { on, off: false } if on.is_empty())
+    }
+
     /// It plays Link, so his death ends it. The rest read the game, or
     /// change it around him.
     pub(super) fn plays(&self) -> bool {
@@ -682,8 +701,8 @@ fn hour(arg: &str) -> Result<u8> {
 mod tests {
     use clap::Parser;
 
-    use super::super::args::Cli;
-    use super::DevCommand;
+    use super::super::args::{Cli, Command};
+    use super::{Dev, DevCommand};
 
     fn parses(line: &str) -> bool {
         Cli::try_parse_from(line.split(' ')).is_ok()
@@ -870,5 +889,30 @@ mod tests {
         assert!(parses("zootr dev slay --list"));
         assert!(parses("zootr dev slay FakeFoe"));
         assert!(!parses("zootr dev slay FakeFoe --list"));
+    }
+
+    /// A look at the game takes no turn, though the same command with more
+    /// said changes it.
+    #[test]
+    fn a_command_that_only_reads_says_so() {
+        let reads = |line: &str| {
+            let args = ["zootr", "dev"].into_iter().chain(line.split(' '));
+            match Cli::try_parse_from(args).unwrap().command {
+                Command::Dev(Dev::Running(cmd)) => cmd.reads(),
+                _ => panic!("{line}"),
+            }
+        };
+        for line in ["state", "time", "goals fake", "switches", "slay --list"] {
+            assert!(reads(line), "{line}");
+        }
+        for line in [
+            "time 12",
+            "switches --off",
+            "switches health",
+            "slay",
+            "age",
+        ] {
+            assert!(!reads(line), "{line}");
+        }
     }
 }
