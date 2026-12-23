@@ -48,7 +48,7 @@ impl<M: Memory> Dev<M> {
             |challenge, step| steps::check(gd, challenge, step),
             |word| gift(gd, word, 1),
         )?;
-        let held = (self.goals(gd, setup).into_iter())
+        let held = (self.goals(gd, setup)?.into_iter())
             .filter(|g| g.met)
             .map(|g| g.name)
             .collect();
@@ -119,14 +119,11 @@ impl<M: Memory> Dev<M> {
         }
     }
 
-    /// A test setup's goals as the game holds them now.
-    pub fn goals(&self, gd: &GameData, setup: &TestSetup) -> Vec<Goal> {
+    /// A test setup's goals as the game holds them now. One that can't be
+    /// read says why; fails when the game is gone or out of time.
+    pub fn goals(&self, gd: &GameData, setup: &TestSetup) -> Result<Vec<Goal>> {
         let read = |hash| live::read(&self.game, gd, self.global, hash);
-        setup
-            .goals
-            .iter()
-            .map(|g| Goal::check(g, gd, read))
-            .collect()
+        Goal::all(&setup.goals, gd, read)
     }
 }
 

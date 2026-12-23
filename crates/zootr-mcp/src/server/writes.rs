@@ -215,11 +215,12 @@ fn halted(e: anyhow::Error) -> anyhow::Result<Said> {
     Ok(told(false, "halted", why, halted))
 }
 
-/// Goals alone, as the game holds them: nothing written.
+/// Goals alone, as the game holds them: nothing written. One that couldn't
+/// be read is neither held nor not.
 fn goals_said(goals: &[Goal]) -> Said {
     let names = |met: bool| {
         let names: Vec<&str> = (goals.iter())
-            .filter(|g| g.met == met)
+            .filter(|g| g.error.is_none() && g.met == met)
             .map(|g| g.name.as_str())
             .collect();
         match names.is_empty() {
@@ -227,7 +228,12 @@ fn goals_said(goals: &[Goal]) -> Said {
             false => names.join(", "),
         }
     };
-    let why = format!("held: {}; not held: {}", names(true), names(false));
+    let mut why = format!("held: {}; not held: {}", names(true), names(false));
+    for goal in goals {
+        if let Some(error) = &goal.error {
+            why.push_str(&format!("; not read: {} ({error})", goal.name));
+        }
+    }
     told(true, "goals read", why, &json!({ "goals": goals }))
 }
 
@@ -272,6 +278,26 @@ mod tests {
         let why = said["why"].as_str().unwrap();
         assert!(!why.contains("zootr") && !why.contains('\n'), "{said}");
         said
+    }
+
+    #[test]
+    fn a_goal_that_wasnt_read_is_said_as_neither_held_nor_not() {
+        let goal = |name: &str, met, error: Option<&str>| Goal {
+            name: name.into(),
+            want: "1".into(),
+            now: None,
+            met,
+            error: error.map(String::from),
+        };
+        let goals = [
+            goal("FakeMet", true, None),
+            goal("FakeUnmet", false, None),
+            goal("FakeLost", false, Some("no entry")),
+        ];
+        assert_eq!(
+            goals_said(&goals).why,
+            "held: FakeMet; not held: FakeUnmet; not read: FakeLost (no entry)"
+        );
     }
 
     #[tokio::test]

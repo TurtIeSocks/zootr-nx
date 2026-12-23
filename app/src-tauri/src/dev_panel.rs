@@ -402,9 +402,9 @@ pub(crate) async fn dev_goals(app: AppHandle) -> Res<BTreeMap<String, Vec<dev::G
             return Ok(BTreeMap::new());
         }
         let (gd, game) = (app.state::<Live>().gamedata(&config)?, dev_game()?);
-        Ok(tests
-            .map(|(name, s)| (name.clone(), game.goals(&gd, s)))
-            .collect())
+        tests
+            .map(|(name, s)| Ok((name.clone(), game.goals(&gd, s)?)))
+            .collect()
     })
     .await
 }
