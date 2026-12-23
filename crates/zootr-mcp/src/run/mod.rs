@@ -211,7 +211,14 @@ impl Runner {
     fn playing(self: &Arc<Self>, line: &mut Option<Run>) -> Said {
         let answer = self.record().answer.clone();
         if let Some(answer) = answer {
-            return self.boxes.opened(answer);
+            // In play as it was then: a game that quit since says so here,
+            // not "in play" (2026-12-22).
+            let tried = || "tried start's look at the game".to_owned();
+            let up = (line.as_mut()).map(|run| run.within(self.sense, tried, |g| g.busy()));
+            return match up {
+                Some(Err(said)) => *said,
+                _ => self.boxes.opened(answer),
+            };
         }
         let Some(run) = line.as_mut() else {
             self.next(Step::Boot);
@@ -405,6 +412,20 @@ mod tests {
         assert_eq!(now, reached, "the game wasn't read again");
         let other = call(&client, "start", named("fake-other")).await;
         assert_eq!(other["kind"], "refused", "{other}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn start_again_after_the_game_quit_says_so() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        let (client, ..) = client(server, pending()).await;
+        call(&client, "start", named("fake-run")).await;
+        world.fakes.quitting();
+        let again = call(&client, "start", named("fake-run")).await;
+        assert_eq!(again["kind"], "gave up", "{again}");
+        let why = again["why"].as_str().unwrap();
+        assert!(why.contains("no fake game runs"), "{again}");
         client.cancel().await.unwrap();
     }
 

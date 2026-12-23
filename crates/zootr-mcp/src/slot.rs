@@ -18,6 +18,7 @@ use zootr_live::live::{Bridge, Deadline, Game};
 use zootr_live::nav::here;
 use zootr_live::play::boot::{self, Unbooted};
 use zootr_live::play::{self, Input, Launch};
+use zootr_services::build::status;
 use zootr_services::config::{Config, TestSetup};
 use zootr_services::history::Label;
 use zootr_services::install::{self, Out};
@@ -140,8 +141,11 @@ impl World for Slot {
         let run = Run::silent();
         stopper(run.stopper());
         let out = Out::Targets;
-        let (placed, mut warnings) =
-            install::place_warned(&dump, seed, settings, extras, label, out, run)?;
+        let placed = install::place(&dump, seed, settings, extras, label, out, run)?;
+        // A stale build isn't said: the bake after this rebuilds it.
+        let mut warnings: Vec<String> = (placed.took.iter())
+            .filter_map(|t| status(t).filter(|s| !s.stale())?.text(&t.name))
+            .collect();
         ensure!(
             placed.installed,
             "seed {seed} was built but not installed{}",
