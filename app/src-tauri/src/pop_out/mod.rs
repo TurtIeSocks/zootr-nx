@@ -93,7 +93,7 @@ fn saved_mode(label: &str) -> PopMode {
 
 /// The `tauri.conf.json` entry for `label`, or the error naming it. A
 /// section's window has the tracker's.
-pub(crate) fn window_config<'a>(app: &'a AppHandle, label: &str) -> Res<&'a WindowConfig> {
+fn window_config<'a>(app: &'a AppHandle, label: &str) -> Res<&'a WindowConfig> {
     let entry = if label.starts_with(SECTION) {
         TRACKER
     } else {
