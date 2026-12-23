@@ -179,7 +179,6 @@ mod tests {
     use super::fixture::{empty_handed, graph, pack_in, still, turns, written};
     use super::*;
     use crate::actors::row;
-    use crate::checks;
     use crate::copies::chest_drop;
     use crate::game::dev_dump;
     use crate::known::field;
@@ -296,19 +295,12 @@ mod tests {
         }
     }
 
-    /// The items every kind of check holds: placed holders (pots and the
-    /// rest), gifts, scrubs, every shop slot, cows and signs.
+    /// The items every kind of check holds, less the silver copies, whose
+    /// packs a seed makes.
     fn check_items(romfs: &Romfs) -> Vec<ItemName> {
-        use crate::holders::{cows, gifts, scrubs, shops, signs};
-
-        let slots = shops::slots(romfs).unwrap();
-        let checks = (checks::scan(romfs).unwrap().into_iter())
-            .chain(gifts::checks())
-            .chain(scrubs::checks())
-            .chain(shops::checks(&slots, shops::Counts::EVERY))
-            .chain(cows::dealt(romfs, true).unwrap())
-            .chain(signs::dealt(romfs, true).unwrap());
-        let mut items: Vec<_> = checks.map(|c| c.item).collect();
+        let checks = crate::holders::roster::every(romfs).unwrap();
+        let mut items: Vec<_> = checks.into_iter().map(|c| c.item).collect();
+        items.retain(|i| !crate::holders::silver::is_copy(i));
         items.sort();
         items.dedup();
         items

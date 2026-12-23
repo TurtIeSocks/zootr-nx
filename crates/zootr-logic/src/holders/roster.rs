@@ -1,5 +1,5 @@
-//! Every check there is, and the ones a seed's settings deal. A kind of
-//! check is a line here: its own module lists its holders.
+//! The checks a seed's settings deal, and every check any of them can. A
+//! kind of check is a line here: its own module lists its holders.
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
@@ -10,7 +10,9 @@ use crate::holders::{
 };
 use crate::settings::{NewGame, Setting};
 
-/// Every check: placed actors, then gifts, then scrubs.
+/// The checks to deal from: placed actors, then gifts, then scrubs.
+/// Pickups, shops, cows, fish, signs, fairies and the Goron pot join in
+/// [`dealt_of`], by setting.
 pub fn all(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
     // Pickups deals the placed holders it knows, like pots, by setting.
     let (mut out, rooms) = checks::scan_rooms(romfs)?;
@@ -20,6 +22,19 @@ pub fn all(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
         room: rooms.get(&c.hash).copied(),
         ..c
     }));
+    Ok(out)
+}
+
+/// Every check some setting deals, of every kind.
+pub fn every(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
+    let mut out = all(romfs)?;
+    out.extend(pickups::every(romfs)?);
+    out.extend(shops::checks(&shops::slots(romfs)?, shops::Counts::EVERY));
+    out.extend(cows::checks(&cows::find(romfs)?));
+    out.extend(fish::checks(&fish::find(romfs)?));
+    out.extend(signs::checks(&signs::find(romfs)?));
+    out.extend(fairies::checks(&fairies::find(romfs)?));
+    out.push(goron_pot::check());
     Ok(out)
 }
 
@@ -57,10 +72,18 @@ pub fn dealt_of(
     if new_game.on.has(Setting::Freestanding) {
         out.push(goron_pot::check());
     }
-    out.extend(cows::dealt(romfs, new_game.on.has(Setting::Cows))?);
-    out.extend(fish::dealt(romfs, new_game.on.has(Setting::Fishsanity))?);
-    out.extend(signs::dealt(romfs, new_game.on.has(Setting::Signs))?);
-    out.extend(fairies::dealt(romfs, new_game.on.has(Setting::Fairies))?);
+    if new_game.on.has(Setting::Cows) {
+        out.extend(cows::checks(&cows::find(romfs)?));
+    }
+    if new_game.on.has(Setting::Fishsanity) {
+        out.extend(fish::checks(&fish::find(romfs)?));
+    }
+    if new_game.on.has(Setting::Signs) {
+        out.extend(signs::checks(&signs::find(romfs)?));
+    }
+    if new_game.on.has(Setting::Fairies) {
+        out.extend(fairies::checks(&fairies::find(romfs)?));
+    }
     Ok(out)
 }
 
@@ -131,9 +154,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut checks = all(&romfs).unwrap();
-        checks.extend(crate::holders::pickups::every(&romfs).unwrap());
-        let mut held: Vec<_> = checks.iter().map(|c| c.item).collect();
+        let mut held: Vec<_> = every(&romfs).unwrap().iter().map(|c| c.item).collect();
         held.sort();
         held.dedup();
         let ammo: Vec<_> = (held.into_iter())
@@ -157,8 +178,10 @@ mod tests {
             return;
         };
         let tables = Tables::load(&romfs).unwrap();
-        let mut items: Vec<ItemName> = all(&romfs).unwrap().into_iter().map(|c| c.item).collect();
+        let mut items: Vec<ItemName> = every(&romfs).unwrap().into_iter().map(|c| c.item).collect();
         items.extend([*item::T_BOX_RUPEE_BLUE, *item::T_BOX_RUPEE_RED]);
+        // A silver rupee's pack is the seed's to make.
+        items.retain(|i| !crate::holders::silver::is_copy(i));
         items.sort();
         items.dedup();
         let mut unable = Vec::new();

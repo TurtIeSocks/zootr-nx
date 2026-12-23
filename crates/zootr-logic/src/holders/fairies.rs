@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 use zootr_hook::Spot;
 
 use crate::checks::{
-    self, GYAML, ItemCheck, actors, area_of, banc_files, each_banc, hash_of, room_of, str_field,
+    self, GYAML, ItemCheck, TRANSLATE, actors, area_of, each_banc, hash_of, room_of, str_field,
     vec3,
 };
 use crate::known::{ActorName, ItemName, actor, field, item};
@@ -98,16 +98,8 @@ impl Fairy {
             .as_bytes(),
         );
         Spot {
-            flag,
-            name: Spot::name_hash(drawn.as_bytes()),
-            at: self.pos.map(|v| v.round() as i16),
-            placed: self.hash,
-            twin: 0,
-            held: 0,
-            far: 0,
-            follows: false,
             known: if kept { 0 } else { flag },
-            map: 0,
+            ..super::placed_spot(flag, drawn, self.pos, self.hash)
         }
     }
 
@@ -167,6 +159,7 @@ pub fn is_holder(holder: &str) -> bool {
     KEYED.iter().chain(&RESPAWNING).any(|n| **n == *holder)
 }
 
+/// Whether `check` is a fairy's.
 pub fn is_fairy(check: &ItemCheck) -> bool {
     is_holder(&check.holder)
 }
@@ -179,14 +172,12 @@ pub fn find(romfs: &Romfs) -> Result<Vec<Fairy>> {
 }
 
 fn read(romfs: &Romfs) -> Result<Vec<Fairy>> {
-    let files: Vec<_> = (banc_files(romfs)?.into_iter())
-        .filter(|f| !f.starts_with(crate::holders::pickups::REMIX))
-        .collect();
+    let files = crate::holders::pickups::story_files(romfs)?;
     let per_file = each_banc(romfs, &files, |file, doc| {
         let mut out = Vec::new();
         let (mut callers, mut soils, mut players) = (Vec::new(), Vec::new(), Vec::new());
         for a in actors(&doc.root)? {
-            let pos = vec3(a, "Translate").unwrap_or_default();
+            let pos = vec3(a, TRANSLATE).unwrap_or_default();
             let found = |actor: Option<_>| {
                 Some((
                     Caller {
@@ -263,14 +254,6 @@ pub fn stones(romfs: &Romfs) -> Result<HashMap<u64, u64>> {
         .filter(|(_, c)| c.actor == STONE)
         .map(|(h, c)| (h, c.hash))
         .collect())
-}
-
-/// The fairy checks a new game deals: all of them with the setting on.
-pub fn dealt(romfs: &Romfs, on: bool) -> Result<Vec<ItemCheck>> {
-    match on {
-        true => Ok(checks(&find(romfs)?)),
-        false => Ok(Vec::new()),
-    }
 }
 
 /// The Bools the fairies add: two each, and a called spirit's `Called`.

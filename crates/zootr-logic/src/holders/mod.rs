@@ -3,6 +3,8 @@
 //! of them a new game deals. Nothing here writes: what a seed changes at one
 //! is its feature's (`cows`, `shops`).
 
+use zootr_hook::Spot;
+
 pub mod carpenters;
 pub mod cows;
 pub mod enemies;
@@ -16,3 +18,20 @@ pub mod scrubs;
 pub mod shops;
 pub mod signs;
 pub mod silver;
+
+/// The hook's spot for a check known by its placement `hash`, drawn as
+/// `name` at `pos`, which sets `flag`.
+fn placed_spot(flag: u32, name: &str, pos: [f32; 3], hash: u64) -> Spot {
+    Spot {
+        flag,
+        name: Spot::name_hash(name.as_bytes()),
+        at: pos.map(|v| v.round() as i16),
+        placed: hash,
+        twin: 0,
+        held: 0,
+        far: 0,
+        follows: false,
+        known: 0,
+        map: 0,
+    }
+}

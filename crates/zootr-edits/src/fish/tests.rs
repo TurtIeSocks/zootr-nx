@@ -21,8 +21,7 @@ fn fish() -> Option<(Romfs, Vec<Fish>)> {
 #[test]
 fn no_fish_without_the_setting() {
     let Some(romfs) = dev_dump() else { return };
-    assert!(dealt(&romfs, false).unwrap().is_empty());
-    assert_eq!(dealt(&romfs, true).unwrap().len(), 38);
+    assert_eq!(checks(&find(&romfs).unwrap()).len(), 38);
     let mut rewrites = Rewrites::new();
     give_all(&romfs, &mut rewrites, &[], &HashMap::new(), false);
     assert!(rewrites.is_empty());

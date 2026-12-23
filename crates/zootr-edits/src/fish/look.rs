@@ -363,17 +363,11 @@ pub(crate) fn shown(romfs: &Romfs, item: &ItemName, items: &Items) -> Result<Sho
 }
 
 /// Every item a fish may be dealt, by the name a seed deals it: the
-/// vanilla item of every check any setting deals (pickups, every shop
-/// slot and the cows too, not just [`crate::holders::roster::all`]), the rupees a
-/// pool fills with, and each level of a progressive line. A song shows its
+/// vanilla item of every check any setting deals, the rupees a pool fills
+/// with, and each level of a progressive line. A song shows its
 /// medallion, which the seed makes.
 pub fn items(romfs: &Romfs) -> Result<Vec<ItemName>> {
-    let shops = crate::shops::checks(&crate::shops::slots(romfs)?, crate::shops::Counts::EVERY);
-    let mut items: Vec<ItemName> = (crate::holders::roster::all(romfs)?.into_iter())
-        .chain(crate::pickups::every(romfs)?)
-        .chain(shops)
-        .chain(crate::cows::dealt(romfs, true)?)
-        .chain(crate::signs::dealt(romfs, true)?)
+    let mut items: Vec<ItemName> = (crate::holders::roster::every(romfs)?.into_iter())
         .map(|c| c.item)
         .collect();
     items.extend(RUPEES);

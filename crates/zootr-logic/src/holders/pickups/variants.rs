@@ -53,6 +53,8 @@ pub const EXCLUDED: &[Placement] = &[
     Placement::ForestTempleUpperStalfosRefillPot,
 ];
 
+/// The check the placement `hash` counts as: its original's for a copy,
+/// else its own.
 pub fn canonical(hash: u64) -> u64 {
     LINKED
         .iter()
@@ -60,12 +62,15 @@ pub fn canonical(hash: u64) -> u64 {
         .unwrap_or(hash)
 }
 
+/// The copy that counts as the check `hash`, if it has one.
 pub fn alternate_of(hash: u64) -> Option<u64> {
     LINKED
         .iter()
         .find_map(|&(alternate, main)| (hash == main).then_some(alternate.hash()))
 }
 
+/// Whether the placement `hash` is one of [`EXCLUDED`], no check of its
+/// own.
 pub fn excluded(hash: u64) -> bool {
     EXCLUDED.holds(hash)
 }

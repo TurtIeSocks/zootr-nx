@@ -11,7 +11,7 @@ use ounce_romfs::{ActorPack, Romfs};
 
 use crate::actors::event_of;
 use crate::checks::{
-    self, GYAML, ItemCheck, actors, area_of, bancs, hash_of, is_child, str_field, vec3,
+    self, GYAML, ItemCheck, TRANSLATE, actors, area_of, bancs, hash_of, is_child, str_field, vec3,
 };
 use crate::flows;
 use crate::known::{ActorName, FlowName, ItemName, actor, item};
@@ -55,7 +55,7 @@ const CHECKS: [Check; 8] = [
 
 /// One placement of a cow, in one file.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Placement {
+pub struct Placed {
     pub actor: String,
     /// The Banc file, like `Banc/<area>/<map>_Child_Dynamic.bcett.byml.zs`.
     pub file: String,
@@ -71,7 +71,7 @@ pub struct Cow {
     /// Its place among the cows, in the order of their check hashes.
     pub index: usize,
     /// By hash.
-    pub placements: Vec<Placement>,
+    pub placements: Vec<Placed>,
     /// The `EventSetting` row Epona's Song runs at it, once written.
     pub event: String,
 }
@@ -84,7 +84,7 @@ impl Cow {
     }
 
     /// The placement whose hash is the check's.
-    pub fn check(&self) -> &Placement {
+    pub fn check(&self) -> &Placed {
         let all = self.placements.iter();
         (all.clone()
             .filter(|p| is_child(&p.file))
@@ -148,10 +148,10 @@ pub fn flag_at(hash: u64) -> Option<String> {
 
 /// Placements of one actor in one area within `NEAR` of each other are one
 /// cow. Numbers the cows in the order of their check hashes.
-fn group(placed: Vec<Placement>) -> Vec<Cow> {
-    let mut groups: Vec<Vec<Placement>> = Vec::new();
+fn group(placed: Vec<Placed>) -> Vec<Cow> {
+    let mut groups: Vec<Vec<Placed>> = Vec::new();
     for p in placed {
-        let same = |g: &&mut Vec<Placement>| {
+        let same = |g: &&mut Vec<Placed>| {
             g[0].actor == p.actor
                 && area_of(&g[0].file) == area_of(&p.file)
                 && flat(g[0].pos, p.pos) <= NEAR
@@ -195,11 +195,11 @@ fn read(romfs: &Romfs) -> Result<Vec<Cow>> {
             let Some(actor) = str_field(a, GYAML).filter(|g| g.starts_with(PLAIN.get())) else {
                 continue;
             };
-            placed.push(Placement {
+            placed.push(Placed {
                 actor: actor.to_owned(),
                 file: file.clone(),
                 hash: hash_of(a).context("a cow without a hash")?,
-                pos: vec3(a, "Translate").unwrap_or_default(),
+                pos: vec3(a, TRANSLATE).unwrap_or_default(),
                 presence: presence_of(a),
             });
         }
@@ -230,6 +230,7 @@ pub fn is_holder(holder: &str) -> bool {
     name == HOLDER || name.ends_with(&format!(" {HOLDER}"))
 }
 
+/// Whether `check` is a cow's.
 pub fn is_cow(check: &ItemCheck) -> bool {
     is_holder(&check.holder)
 }
@@ -241,14 +242,6 @@ pub fn checks(cows: &[Cow]) -> Vec<ItemCheck> {
         .collect()
 }
 
-/// The cow checks a new game deals: all of them with the setting on.
-pub fn dealt(romfs: &Romfs, on: bool) -> Result<Vec<ItemCheck>> {
-    match on {
-        true => Ok(checks(&find(romfs)?)),
-        false => Ok(Vec::new()),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
@@ -257,8 +250,8 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::map;
 
-    fn at(actor: &str, file: &str, hash: u64, pos: [f32; 3]) -> Placement {
-        Placement {
+    fn at(actor: &str, file: &str, hash: u64, pos: [f32; 3]) -> Placed {
+        Placed {
             actor: actor.into(),
             file: format!("Banc/{file}.bcett.byml.zs"),
             hash,
@@ -326,7 +319,7 @@ mod tests {
 
     #[test]
     fn every_cow_has_a_name_its_area_tells_apart() {
-        let Some((_, cows)) = cows() else { return };
+        let Some(cows) = cows() else { return };
         let mut seen = BTreeSet::new();
         for cow in &cows {
             let holder = cow.holder();
@@ -345,15 +338,13 @@ mod tests {
     }
 
     /// The game's cows, or `None` without a dump.
-    fn cows() -> Option<(Romfs, Vec<Cow>)> {
-        let romfs = dev_dump()?;
-        let cows = find(&romfs).unwrap();
-        Some((romfs, cows))
+    fn cows() -> Option<Vec<Cow>> {
+        Some(find(&dev_dump()?).unwrap())
     }
 
     #[test]
     fn eight_cows_five_plain_and_kakarikos_in_three_files() {
-        let Some((_, cows)) = cows() else { return };
+        let Some(cows) = cows() else { return };
         assert_eq!(cows.len(), 8);
         assert_eq!(cows.iter().map(|c| c.placements.len()).sum::<usize>(), 14);
         let plain: Vec<&Cow> = cows.iter().filter(|c| c.plain()).collect();
@@ -381,7 +372,7 @@ mod tests {
 
     #[test]
     fn each_cows_flag_is_known_from_its_check_hash() {
-        let Some((_, cows)) = cows() else { return };
+        let Some(cows) = cows() else { return };
         let hashes: Vec<u64> = cows.iter().map(Cow::hash).collect();
         assert_eq!(hashes, CHECKS);
         for c in &cows {
@@ -392,7 +383,7 @@ mod tests {
 
     #[test]
     fn every_cow_has_a_logic_rule_needing_eponas_song() {
-        let Some((_, cows)) = cows() else { return };
+        let Some(cows) = cows() else { return };
         let book = crate::rules::Book::load().unwrap();
         for cow in &cows {
             let rule = book.check(cow.hash());

@@ -7,7 +7,8 @@ use ounce_romfs::Romfs;
 use zootr_hook::Spot;
 
 use crate::checks::{
-    self, Filler, GYAML, ItemCheck, actors, area_of, hash_of, load_bancs, str_field, vec3,
+    self, Filler, GYAML, ItemCheck, TRANSLATE, actors, area_of, hash_of, load_bancs, str_field,
+    vec3,
 };
 use crate::known::{ActorName, ItemName, actor, item, map};
 use crate::per_dump::PerDump;
@@ -54,18 +55,8 @@ impl Fish {
     /// Nothing takes a fish, so no drop names it: its name is its own. A
     /// fish is caught, not broken or walked up to, so it's never known-able.
     pub fn spot(&self) -> Spot {
-        Spot {
-            flag: murmur3(self.landed()),
-            name: Spot::name_hash(self.actor.as_bytes()),
-            at: self.pos.map(|v| v.round() as i16),
-            placed: self.hash,
-            twin: 0,
-            held: 0,
-            far: 0,
-            follows: false,
-            known: 0,
-            map: 0,
-        }
+        let flag = murmur3(self.landed());
+        super::placed_spot(flag, &self.actor, self.pos, self.hash)
     }
 }
 
@@ -105,7 +96,7 @@ fn read(romfs: &Romfs) -> Result<Vec<Fish>> {
                 actor: actor.to_owned(),
                 file: file.clone(),
                 hash: hash_of(a).context("a fish without a hash")?,
-                pos: vec3(a, "Translate").unwrap_or_default(),
+                pos: vec3(a, TRANSLATE).unwrap_or_default(),
             });
         }
     }
@@ -118,6 +109,7 @@ pub fn is_holder(holder: &str) -> bool {
     holder == HOLDER || holder == LOACH_HOLDER
 }
 
+/// Whether `check` is a fish's.
 pub fn is_fish(check: &ItemCheck) -> bool {
     is_holder(&check.holder)
 }
@@ -133,14 +125,6 @@ pub fn checks(fish: &[Fish]) -> Vec<ItemCheck> {
             }
         })
         .collect()
-}
-
-/// The fish checks a new game deals: all of them with the setting on.
-pub fn dealt(romfs: &Romfs, on: bool) -> Result<Vec<ItemCheck>> {
-    match on {
-        true => Ok(checks(&find(romfs)?)),
-        false => Ok(Vec::new()),
-    }
 }
 
 /// The Bools the fish add, two each.
@@ -166,10 +150,8 @@ mod tests {
     use crate::world::Era;
 
     /// The game's fish, or `None` without a dump.
-    fn fish() -> Option<(Romfs, Vec<Fish>)> {
-        let romfs = dev_dump()?;
-        let fish = find(&romfs).unwrap();
-        Some((romfs, fish))
+    fn fish() -> Option<Vec<Fish>> {
+        Some(find(&dev_dump()?).unwrap())
     }
 
     fn at(actor: &ActorName, file: &str, hash: u64) -> Fish {
@@ -203,7 +185,7 @@ mod tests {
 
     #[test]
     fn the_pond_places_eighteen_bass_and_a_loach_at_each_age() {
-        let Some((_, fish)) = fish() else { return };
+        let Some(fish) = fish() else { return };
         assert_eq!(fish.len(), 38);
         for child in [true, false] {
             let age: Vec<&Fish> = fish.iter().filter(|f| is_child(&f.file) == child).collect();
@@ -220,7 +202,7 @@ mod tests {
     /// shares its number with the adult one in its spot.
     #[test]
     fn every_fish_is_named_by_age_and_spot() {
-        let Some((_, fish)) = fish() else { return };
+        let Some(fish) = fish() else { return };
         let name =
             |f: &Fish| crate::check_names::of(f.hash).unwrap_or_else(|| panic!("{}", f.hash));
         for f in &fish {
@@ -245,7 +227,7 @@ mod tests {
 
     #[test]
     fn every_fish_has_a_rule_with_the_setting_at_its_age() {
-        let Some((_, fish)) = fish() else { return };
+        let Some(fish) = fish() else { return };
         let book = crate::rules::Book::load().unwrap();
         for f in &fish {
             let rule = book
