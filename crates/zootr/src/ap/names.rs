@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 use crate::checks::ItemCheck;
 use crate::generate::Spot;
 use crate::keys::{self, FORTRESS_N, KeyMode, KeyModes};
-use crate::known::{Name, actor, flag, flow, item, map};
+use crate::known::{Name, actor, flag, flow, item, map, ours};
 use crate::progressive::{Level, Lines};
 use crate::settings::DungeonKeys;
 use crate::{
@@ -168,15 +168,15 @@ const ITEMS: &[(&Name, &str)] = &[
     (item::STONE_FOREST, "Kokiri's Emerald"),
     (item::STONE_WATER, "Zora's Sapphire"),
     (item::STICK_BAG_LARGE, "Deku Stick Bag (30)"),
-    (crate::souls::GOHMA, "Gohma's Soul"),
-    (crate::souls::KING_DODONGO, "King Dodongo's Soul"),
-    (crate::souls::BARINADE, "Barinade's Soul"),
-    (crate::souls::PHANTOM_GANON, "Phantom Ganon's Soul"),
-    (crate::souls::VOLVAGIA, "Volvagia's Soul"),
-    (crate::souls::MORPHA, "Morpha's Soul"),
-    (crate::souls::BONGO_BONGO, "Bongo Bongo's Soul"),
-    (crate::souls::TWINROVA, "Twinrova's Soul"),
-    (crate::souls::GANON, "Ganon's Soul"),
+    (ours::name::SOUL_GOHMA, "Gohma's Soul"),
+    (ours::name::SOUL_KING_DODONGO, "King Dodongo's Soul"),
+    (ours::name::SOUL_BARINADE, "Barinade's Soul"),
+    (ours::name::SOUL_PHANTOM_GANON, "Phantom Ganon's Soul"),
+    (ours::name::SOUL_VOLVAGIA, "Volvagia's Soul"),
+    (ours::name::SOUL_MORPHA, "Morpha's Soul"),
+    (ours::name::SOUL_BONGO_BONGO, "Bongo Bongo's Soul"),
+    (ours::name::SOUL_TWINROVA, "Twinrova's Soul"),
+    (ours::name::SOUL_GANON, "Ganon's Soul"),
     (item::SWORD_BIGGORON, "Biggoron's Sword"),
     (item::SWORD_GIANT, "Giant's Knife"),
     (item::SWORD_KOKIRI, "Kokiri Sword"),
@@ -347,7 +347,7 @@ pub fn dealt(actor: &str, progressive: bool, modes: &KeyModes) -> Result<&'stati
 pub fn named() -> impl Iterator<Item = &'static str> {
     let tables = ITEMS.iter().map(|(n, _)| n.get());
     let tables = tables.chain(PROGRESSIVE.iter().map(|n| n.get()));
-    let tables = tables.chain(crate::door_keys::NAMES);
+    let tables = tables.chain(crate::buildings::NAMES);
     let trap = std::iter::once(ice_traps::POOLED);
     tables.chain(COPIES.keys().map(String::as_str)).chain(trap)
 }
@@ -365,7 +365,7 @@ pub fn item(actor: &str, progressive: bool) -> Result<&'static str> {
     }
     let name = match progressive.then(|| key(actor)).flatten() {
         Some(key) => line_label(key),
-        None => find(ITEMS, actor).or_else(|| crate::door_keys::english(actor)),
+        None => find(ITEMS, actor).or_else(|| crate::buildings::english(actor)),
     };
     name.with_context(|| format!("no Archipelago name for item {actor}"))
 }

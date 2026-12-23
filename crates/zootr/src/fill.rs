@@ -10,6 +10,7 @@ use ounce_formats::par_map;
 
 use crate::boss_rewards;
 use crate::checks::ItemCheck;
+use crate::gamedata::got_item;
 use crate::gifts;
 use crate::logic::spend::{self, Sim};
 use crate::logic::{Play, World};
@@ -43,7 +44,7 @@ pub fn start(new_game: &NewGame) -> Have {
         let Some((name, "true")) = edit.split_once('=') else {
             continue;
         };
-        match name.strip_prefix("IsGet.") {
+        match got_item(name) {
             Some(actor) => have.add(actor),
             None => have.set(name),
         }
@@ -300,8 +301,9 @@ pub(crate) mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::inventory::{Pouch, section};
+    use crate::grid::section;
     use crate::known::item;
+    use crate::pouch::Pouch;
     use crate::progress::{self, StepEvent};
     use crate::rules::Need;
     use crate::rules::{Book, Ctx};
@@ -397,7 +399,7 @@ pub(crate) mod tests {
         let mut settings = crate::settings::favorites::randomizer_and(settings);
         settings.set(Setting::StartInventory, start);
         let mut new_game = NewGame::from_settings(&settings, &[]).unwrap();
-        let pouch = Pouch::load(romfs).unwrap().seeded(&new_game);
+        let pouch = crate::inventory::seeded(Pouch::load(romfs).unwrap(), &new_game);
         new_game.settle_start(&pouch);
         new_game
     }

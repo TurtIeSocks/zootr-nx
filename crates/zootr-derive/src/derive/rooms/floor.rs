@@ -183,7 +183,7 @@ impl<'k> Floor<'k> {
         let stands = crate::warp::song_blocks(romfs, map)?;
         let mut hidden = HashSet::new();
         for p in &level.placed {
-            if let (Some(h), Some(k)) = (p.hash, kinds.get(&murmur3(p.name.as_bytes())))
+            if let (Some(h), Some(k)) = (p.hash, kinds.get(&murmur3(&p.name)))
                 && k.sets == Sets::Opens
             {
                 let solids = parts_of(romfs, p)?;

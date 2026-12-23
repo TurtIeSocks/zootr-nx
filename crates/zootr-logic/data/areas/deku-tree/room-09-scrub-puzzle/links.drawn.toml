@@ -3,7 +3,7 @@
 
 [[link]]
 to = 4
-needs = "fire"
+needs = "setting:dungeon-shortcuts or fire"
 via = "climb"
 why = "climb 11417569812811528089, 11765149838097928674, 11945414457677533711, 13770774843890847500; Inside The Deku Tree Spider Web A 01 9217804728253310381: fire"
 guess = true

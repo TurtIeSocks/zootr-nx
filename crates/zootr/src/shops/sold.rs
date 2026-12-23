@@ -9,14 +9,17 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
 use super::steps::{Step, stepped};
 use super::{Counts, Slot};
 use crate::checks::Drop;
-use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites, SET_BOOL, param, string};
+use crate::flows::{
+    self, EQUAL, GAME_DATA, GREATER, IS_BOOL, IS_EXP, IS_INT, LESS, Model, Rewrites, SET_BOOL,
+    param, string,
+};
 use crate::known::{Name, actor, field, flag, flow};
 use crate::picked;
 use crate::settings::NewGame;
@@ -26,7 +29,6 @@ const SALE: (&Name, &Name) = (
     actor::NPC_EVENT_STARTER,
     flow::EVENT_TRIGGER_ADD_SHOP_ITEM_SOLD_NUM,
 );
-const EQUAL: usize = 1;
 
 /// The Bool a check slot sets when it sells.
 pub fn flag(slot: &Slot) -> String {
@@ -96,41 +98,15 @@ pub fn write(
     flows::edit(romfs, rewrites, flow::DISPLAY_SHOP, |flow| {
         let sales = flows::running(flow, SALE);
         ensure!(!sales.is_empty(), "the shop flow counts no sale");
-        let is_bool = flows::model(
-            flow,
-            IS_BOOL,
-            flows::switch(flow, IS_BOOL).context("no Bool query")?,
-        )?;
-        let set = flows::model(
-            flow,
-            SET_BOOL,
-            *flows::running(flow, SET_BOOL)
-                .first()
-                .context("no Bool setter")?,
-        )?;
+        let is_bool = Model::first(flow, IS_BOOL)?;
+        let set = Model::first(flow, SET_BOOL)?;
         for sale in sales {
             let links = flow.links_to(sale);
             let head = ask(flow, &is_bool, &set, &shops, &steps, sale)?;
-            links
-                .into_iter()
-                .try_for_each(|l| flow.link(l, Some(head)))?;
+            flow.link_all(links, Some(head))?;
         }
         Ok(())
     })
-}
-
-/// Push an event setting Bool `name` true, then going to `next`.
-fn set_true(flow: &mut Flowchart, set: &Model, name: &str, next: u16) -> Result<u16> {
-    let mut params = set.params.clone();
-    flows::set(&mut params, GAME_DATA, string(name))?;
-    flows::set(&mut params, field::VALUE, Value::Bool(vec![true]))?;
-    let (actor, action) = flow.action(&set.actor, set.name);
-    Ok(flow.push(EventKind::Action {
-        next: Some(next),
-        actor,
-        action,
-        params,
-    }))
 }
 
 /// Push the questions run before `sale`: which keeper is talking, then
@@ -143,6 +119,7 @@ fn ask(
     steps: &HashMap<u64, Vec<Step>>,
     sale: u16,
 ) -> Result<u16> {
+    let is_exp = is_bool.asking(IS_EXP);
     let mut head = sale;
     for (talking, slots) in shops.iter().rev() {
         let mut which = sale;
@@ -150,24 +127,16 @@ fn ask(
             // Which step shows, if the slot has steps. One always does.
             let mut shown = sale;
             for step in steps.get(&slot.hash()).into_iter().flatten().rev() {
-                let set_step = set_true(flow, set, &step.sold, sale)?;
-                let mut params = is_bool.params.clone();
-                flows::set(&mut params, GAME_DATA, string(&step.shows))?;
-                let (actor, query) = flow.query(&is_bool.actor, flows::IS_EXP.1);
-                shown = flow.push(EventKind::Switch {
-                    actor,
-                    query,
-                    params,
-                    cases: vec![(0, set_step), (1, shown)],
-                });
+                let set_step = set.mark(flow, string(&step.sold), Some(sale))?;
+                let shows = [(GAME_DATA, string(&step.shows))];
+                shown = is_exp.ask(flow, shows, set_step, shown)?;
             }
-            let sold = set_true(flow, set, &flag(slot), shown)?;
+            let sold = set.mark(flow, string(&flag(slot)), Some(shown))?;
             let mut params = is_bool.params.clone();
             flows::set(&mut params, GAME_DATA, string(flag::SHOP_SELECT_ITEM_INDEX))?;
             params.push((field::VALUE.to_string(), Value::Int(vec![slot.goods_index])));
-            let (actor, query) = flow.query(&is_bool.actor, flows::IS_INT.1);
-            let mut cases = vec![(0, which), (1, which), (2, which)];
-            cases[EQUAL].1 = sold;
+            let (actor, query) = flow.query(&is_bool.actor, IS_INT.1);
+            let cases = vec![(LESS, which), (EQUAL, sold), (GREATER, which)];
             which = flow.push(EventKind::Switch {
                 actor,
                 query,
@@ -175,16 +144,7 @@ fn ask(
                 cases,
             });
         }
-        let mut params = is_bool.params.clone();
-        flows::set(&mut params, GAME_DATA, string(talking))?;
-        let (actor, query) = flow.query(&is_bool.actor, is_bool.name);
-        // Case 0 is set.
-        head = flow.push(EventKind::Switch {
-            actor,
-            query,
-            params,
-            cases: vec![(0, which), (1, head)],
-        });
+        head = is_bool.ask(flow, [(GAME_DATA, string(talking))], which, head)?;
     }
     Ok(head)
 }

@@ -12,7 +12,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use ounce_formats::{BymlDoc, EventKind, Flowchart, Params, Value};
 use ounce_romfs::{ActorPack, Romfs};
 
@@ -127,38 +127,24 @@ fn gate(flow: &mut Flowchart, inline: &grant::Models) -> Result<()> {
     let asks = melodies(flow);
     ensure!(!asks.is_empty(), "{FLOW} never asks the melody");
     for at in asks {
-        let EventKind::Switch { cases, .. } = &flow.events[at as usize].kind else {
-            unreachable!("melodies finds switches");
-        };
-        let right = cases.iter().find(|&&(case, _)| case == 0);
-        let (_, right) = *right.with_context(|| format!("{FLOW} event {at} has no right side"))?;
+        let right = flow.case(at, EventKind::YES)?;
         let grant = inline.push(flow, Value::Argument(ARG_ITEM.into()), None)?;
         let held = bools.set(flow, Value::Argument(ARG_HELD.into()), Some(grant))?;
         let head = bools.once(flow, Value::Argument(ARG_FLAG.into()), right, held)?;
-        let EventKind::Switch { cases, .. } = &mut flow.events[at as usize].kind else {
-            unreachable!("melodies finds switches");
-        };
-        cases
-            .iter_mut()
-            .filter(|(case, _)| *case == 0)
-            .for_each(|c| c.1 = head);
+        flow.reroute(at, EventKind::YES, head)?;
     }
     Ok(())
 }
 
 /// The events of `flow` asking whether the melody was right.
 pub(super) fn melodies(flow: &Flowchart) -> Vec<u16> {
-    (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| match &e.kind {
-            EventKind::Switch { actor, query, .. } => {
-                let a = flow.actor_of(*actor);
-                a.name == MELODY.0 && a.queries[*query as usize] == MELODY.1
-            }
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect()
+    flow.matching(|e| match e {
+        EventKind::Switch { actor, query, .. } => {
+            let a = flow.actor_of(*actor);
+            a.name == MELODY.0 && a.queries[*query as usize] == MELODY.1
+        }
+        _ => false,
+    })
 }
 
 /// Make `c`'s entry pass its Bools and item to every milk call it makes.

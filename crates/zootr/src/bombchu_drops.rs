@@ -53,7 +53,7 @@ const PACKS: [&Name; 26] = [
 
 /// The drop type `word` names.
 fn kind(word: &str) -> u32 {
-    murmur3(word.as_bytes())
+    murmur3(word)
 }
 
 fn bombs() -> u32 {

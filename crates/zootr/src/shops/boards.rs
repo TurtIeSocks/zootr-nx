@@ -292,7 +292,7 @@ mod tests {
                                 assert!(!gate.negated);
                                 // Its Bool is added later, so it reads as a hash.
                                 let sold = crate::shops::sold::flag(slot);
-                                let sold = ours.name(murmur3(sold.as_bytes()));
+                                let sold = ours.name(murmur3(sold));
                                 // The slot's own gate still holds.
                                 let want = match presence_of(&vanilla[&of]) {
                                     Some(own) => {

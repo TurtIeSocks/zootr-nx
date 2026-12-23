@@ -10,7 +10,7 @@
 //! tinted the way keys take their dungeon's color. A trap's get says
 //! "FOOL!", and the hook freezes Link (`crate::ice_traps`).
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use ounce_formats::{BymlDoc, set_param};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
@@ -19,7 +19,7 @@ use crate::actors::{
     with_ref,
 };
 use crate::colors::paint::Color;
-use crate::copies::{MADE, POUCH_TEXT, TEXT_PARTS, pointed};
+use crate::copies::{MADE, TEXT_PARTS, pointed};
 use crate::ice_traps;
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::{KeyModes, SMALL};
@@ -235,10 +235,7 @@ pub fn captions(foreign: &[Foreign]) -> Copies<'static> {
                 says,
             })
     });
-    Copies {
-        file: POUCH_TEXT,
-        new: new.collect(),
-    }
+    Copies::of_items(new)
 }
 
 /// The copy's pack, built from the dump, if `item` is one of `foreign`.
@@ -441,15 +438,14 @@ pub fn write(
         f.copied().write(romfs, builder, tables, &key, modes)?;
     }
     let names: Vec<String> = foreign.iter().map(|f| f.actor.clone()).collect();
-    let plain = tables.plain_deal(&names)?;
-    ensure!(plain == names.len(), "{plain} copy rows of {}", names.len());
-    Ok(())
+    tables.plain_deal(&names)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::actors::{PLAIN_DEAL, row};
+    use crate::copies::POUCH_TEXT;
     use crate::game::dev_dump;
     use crate::key_tints;
     use crate::known::{field, flag, item};

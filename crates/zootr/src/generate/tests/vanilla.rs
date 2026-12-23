@@ -57,7 +57,7 @@ fn each_comfort_toggle_writes_its_own_part_and_none_is_vanilla() {
         let flow = crate::game::read_built(&romfs, &dir, &crate::flows::rel(crate::steps::BANC));
         let flow = ounce_formats::Flowchart::parse(&flow).unwrap().unwrap();
         let asks = crate::steps::arg(zootr_hook::RETURN_EVENT);
-        let returns = flow.entry_points.iter().any(|e| e.name == asks);
+        let returns = flow.entry(&asks).is_some();
         // In the order of `COMFORTS`.
         [
             has(&crate::retry::path()),
@@ -184,7 +184,7 @@ fn edited_events(was: &[u8], ours: &[u8]) -> Vec<(String, String)> {
     let parse = |data: &[u8]| Flowchart::parse(data).unwrap().unwrap();
     let (was, ours) = (parse(was), parse(ours));
     for entry in &was.entry_points {
-        let now = ours.entry_points.iter().find(|e| e.name == entry.name);
+        let now = ours.entry(&entry.name);
         assert_eq!(now.map(|e| e.main), Some(entry.main), "{}", entry.name);
     }
     (was.events.iter().zip(&ours.events))

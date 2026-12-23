@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::flows::Model;
+use crate::gamedata::got_flag;
 use crate::settings::{At, Setting};
 
 /// Either ocarina will do for a lesson.
@@ -41,13 +42,8 @@ pub(super) fn settle(
 
 /// The events of `flow` that run a step of the lesson, at least one.
 fn steps(flow: &Flowchart) -> Result<Vec<u16>> {
-    let steps: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(
-            |(_, e)| matches!(&e.kind, EventKind::SubFlow { flowchart, .. } if flowchart == LESSON),
-        )
-        .map(|(i, _)| i)
-        .collect();
+    let steps =
+        flow.matching(|e| matches!(e, EventKind::SubFlow { flowchart, .. } if flowchart == LESSON));
     ensure!(!steps.is_empty(), "{} teaches nothing", flow.name);
     Ok(steps)
 }
@@ -60,9 +56,7 @@ fn without(flow: &Flowchart, at: u16) -> Result<EventKind> {
         bail!("{} #{at} branches", flow.name);
     };
     let mut nothing = later::nothing(flow)?;
-    if let EventKind::Action { next, .. } = &mut nothing {
-        *next = after;
-    }
+    nothing.set_next(after);
     Ok(nothing)
 }
 
@@ -72,12 +66,8 @@ fn untaught(flow: &mut Flowchart, song: &Name) -> Result<()> {
     for at in steps(flow)? {
         flow.events[at as usize].kind = without(flow, at)?;
     }
-    let got = format!("{IS_GET}{song}");
-    let marks: Vec<u16> = (flows::events(flow, SET_BOOL).into_iter())
-        .filter(|(_, p)| param(p, GAME_DATA) == Some(got.as_str()))
-        .map(|(at, _)| at)
-        .collect();
-    for at in marks {
+    let got = got_flag(song);
+    for at in flows::running_on(flow, SET_BOOL, GAME_DATA, &got) {
         flow.events[at as usize].kind = without(flow, at)?;
     }
     Ok(())
@@ -90,23 +80,11 @@ fn with_ocarina(flow: &mut Flowchart, held: &Model) -> Result<()> {
         let skip = without(flow, at)?;
         let skip = flow.push(skip);
         let step = flow.push(flow.events[at as usize].kind.clone());
-        let [last, first] = OCARINAS;
-        let ask = |flow: &mut Flowchart, ocarina: &Name, no: u16| -> Result<EventKind> {
-            let mut params = held.params.clone();
-            flows::set(&mut params, ACTOR, string(ocarina.get()))?;
-            let (actor, query) = flow.query(&held.actor, held.name);
-            // Case 0 is held.
-            Ok(EventKind::Switch {
-                actor,
-                query,
-                params,
-                cases: vec![(0, step), (1, no)],
-            })
-        };
-        let other = ask(flow, last, skip)?;
-        let other = flow.push(other);
+        let [last, first] = OCARINAS.map(|o| [(field::ACTOR, string(o.get()))]);
+        let other = held.ask(flow, last, step, skip)?;
         // The step's own place asks first, so whatever led to it still does.
-        flow.events[at as usize].kind = ask(flow, first, other)?;
+        let cases = vec![(EventKind::YES, step), (EventKind::NO, other)];
+        held.replace(flow, at, first, cases)?;
     }
     Ok(())
 }
@@ -183,7 +161,7 @@ mod tests {
             // Props and effects keep its name: nothing hands it over, shows
             // it as got or marks it so.
             let gives = (text.lines())
-                .filter(|l| l.contains(&format!("\"{}\"", song.item)) || l.contains(IS_GET))
+                .filter(|l| l.contains(&format!("\"{}\"", song.item)) || l.contains("IsGet."))
                 .find(|l| {
                     ["PouchContent", "SetGameDataBool"]
                         .iter()

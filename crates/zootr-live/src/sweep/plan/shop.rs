@@ -215,7 +215,7 @@ mod tests {
             );
             assert!(ready.iter().any(|flag| flag == PASSWORD));
             for flag in ready {
-                let hash = ounce_formats::murmur3(flag.as_bytes());
+                let hash = ounce_formats::murmur3(flag);
                 assert_eq!(gd.kind(hash), Some("Bool"), "{flag}");
             }
         }

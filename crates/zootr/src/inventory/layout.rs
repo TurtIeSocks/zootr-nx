@@ -6,72 +6,8 @@ use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
 
-use super::{GRID, KEPT, ROWS};
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-pub enum Section {
-    Inventory,
-    Trade,
-    Masks,
-    Equipment,
-    Upgrades,
-    Quest,
-    Songs,
-    Stones,
-    Medallions,
-    Souls,
-    DoorKeys,
-    Dungeons,
-    /// The bosses a goal can ask beaten: the goal builder's alone, never
-    /// in the tracker's layout ([`Section::ALL`]).
-    Bosses,
-}
-
-impl Section {
-    pub const ALL: [Section; 12] = [
-        Section::Inventory,
-        Section::Trade,
-        Section::Masks,
-        Section::Equipment,
-        Section::Upgrades,
-        Section::Quest,
-        Section::Songs,
-        Section::Stones,
-        Section::Medallions,
-        Section::Souls,
-        Section::DoorKeys,
-        Section::Dungeons,
-    ];
-
-    /// Icons per row until the user changes it.
-    fn width(self) -> u8 {
-        match self {
-            Section::Equipment | Section::Stones => 3,
-            Section::Masks | Section::Dungeons | Section::Bosses => 4,
-            Section::Upgrades | Section::Quest | Section::Souls => 5,
-            Section::Inventory | Section::Songs | Section::Medallions | Section::Trade => 6,
-            Section::DoorKeys => 8,
-        }
-    }
-
-    /// The widths it can take. A row of Dungeons is one dungeon, so it
-    /// stays as wide as a row.
-    fn widths(self) -> RangeInclusive<u8> {
-        match self {
-            Section::Dungeons => KEPT.len() as u8..=KEPT.len() as u8,
-            _ => 1..=self.slots() as u8,
-        }
-    }
-
-    fn slots(self) -> usize {
-        match self {
-            Section::Dungeons => ROWS * KEPT.len(),
-            Section::Bosses => 8,
-            _ => GRID.iter().filter(|s| s.section == self).count(),
-        }
-    }
-}
+use super::{KEPT, ROWS};
+use crate::grid::{GRID, Section};
 
 /// How many columns the grid's sections can sit in: one each, so any
 /// section can have a column of its own.
@@ -79,6 +15,10 @@ pub const COLUMNS: u8 = Section::ALL.len() as u8;
 
 /// The most pixels between sections the grid takes.
 pub const MAX_GAP: u8 = 24;
+
+/// The bosses a goal's card offers (`goals::grid`), whose cells the grid
+/// itself doesn't hold.
+pub(crate) const BOSSES: usize = 8;
 
 /// Where a section sits in the grid and how wide it draws.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -93,11 +33,12 @@ pub struct Placement {
 }
 
 impl Placement {
-    fn new(section: Section) -> Self {
+    /// `section` in the first column, at its own width.
+    pub(crate) fn new(section: Section) -> Self {
         Self {
             section,
             column: 1,
-            width: section.width(),
+            width: width(section),
             shown: true,
         }
     }
@@ -171,10 +112,39 @@ impl TrackerOptions {
         };
         for p in &mut self.sections {
             p.column = (rank(p.column) as u8 + 1).clamp(1, COLUMNS);
-            let widths = p.section.widths();
+            let widths = widths(p.section);
             p.width = p.width.clamp(*widths.start(), *widths.end());
         }
         self
+    }
+}
+
+/// Icons per row until the user changes it.
+fn width(of: Section) -> u8 {
+    match of {
+        Section::Equipment | Section::Stones => 3,
+        Section::Masks | Section::Dungeons | Section::Bosses => 4,
+        Section::Upgrades | Section::Quest | Section::Souls => 5,
+        Section::Inventory | Section::Songs | Section::Medallions | Section::Trade => 6,
+        Section::DoorKeys => 8,
+    }
+}
+
+/// The widths it can take. A row of Dungeons is one dungeon, so it
+/// stays as wide as a row.
+fn widths(of: Section) -> RangeInclusive<u8> {
+    match of {
+        Section::Dungeons => KEPT.len() as u8..=KEPT.len() as u8,
+        _ => 1..=slots(of) as u8,
+    }
+}
+
+/// How many cells `of` draws.
+fn slots(of: Section) -> usize {
+    match of {
+        Section::Dungeons => ROWS * KEPT.len(),
+        Section::Bosses => BOSSES,
+        _ => GRID.iter().filter(|s| s.section == of).count(),
     }
 }
 
@@ -275,7 +245,7 @@ mod tests {
     #[test]
     fn default_widths_fit() {
         for s in Section::ALL {
-            assert!(s.widths().contains(&s.width()), "{s:?}");
+            assert!(widths(s).contains(&width(s)), "{s:?}");
         }
     }
 }

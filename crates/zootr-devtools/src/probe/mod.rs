@@ -100,7 +100,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         ),
         Probe::Hash { text } => {
             text.iter().for_each(|t| {
-                let (data, ours) = (murmur3(t.as_bytes()), crate::known::hash(t));
+                let (data, ours) = (murmur3(t), crate::known::hash(t));
                 println!("{data:08x} n!({ours:#018x}) {t}");
             });
             Ok(())

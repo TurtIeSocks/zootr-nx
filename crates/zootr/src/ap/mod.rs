@@ -73,11 +73,16 @@ pub fn goal() -> String {
 pub const OPTIONS: &[Setting] = &[
     Setting::OpenForest,
     Setting::KakarikoGate,
+    Setting::KakarikoGateLetter,
     Setting::MetZelda,
     Setting::DoorOfTime,
     Setting::JabuOpen,
     Setting::OpenWaterfall,
     Setting::AdultDekuTree,
+    Setting::LakeRefilled,
+    Setting::ZorasDomainThawed,
+    Setting::EarlyFireArrows,
+    Setting::DungeonShortcuts,
     Setting::ShuffleDungeonEntrances,
     Setting::ShuffleOverworldEntrances,
     Setting::ShuffleBossEntrances,
@@ -236,6 +241,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::TrickNoZoraTunic,
     Setting::TrickDeku3fNoRange,
     Setting::TrickReverseMirageDesert,
+    Setting::TrickLakeBeanHover,
 ];
 
 /// Settings the world offers together as one AP option, a list.

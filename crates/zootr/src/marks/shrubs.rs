@@ -6,7 +6,7 @@
 //! host's.
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3, paths};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
@@ -80,8 +80,7 @@ fn leaf_of(foliage: &BymlDoc) -> Result<String> {
 
 /// The leaf type a `Work/Foliage/ResShootLeaf/NAME.….gyml` reference names.
 fn leaf_name(reference: &str) -> Option<&str> {
-    let file = reference.rsplit('/').next()?;
-    file.split('.').next().filter(|n| !n.is_empty())
+    Some(paths::stem(reference)).filter(|n| !n.is_empty())
 }
 
 /// Leaf type `leaf`'s geometry.
@@ -151,7 +150,7 @@ fn gold(leaf: &BymlMap, name: &str) -> Result<BymlMap> {
     modded.insert(field::COLOR.get().into(), Byml::Map(color));
     leaf.insert(key.into(), Byml::Map(modded));
     leaf.insert(field::LEAF_MOD_COLOR_ENABLE.get().into(), Byml::Bool(true));
-    let hash = murmur3(name.as_bytes());
+    let hash = murmur3(name);
     let hash = match leaf.get(field::HASH.get()) {
         Some(Byml::I32(_)) => Byml::I32(hash as i32),
         _ => Byml::U32(hash),

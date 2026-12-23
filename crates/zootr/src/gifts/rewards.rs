@@ -29,15 +29,9 @@ pub(super) fn after_pay(flow: &Flowchart) -> Result<u16> {
 /// Where the hat's reward goes: after the fork in which Link puts the hat
 /// away and the owner puts it back on, so the get shows on empty hands.
 pub(super) fn hat_back(flow: &Flowchart) -> Result<u16> {
-    let worn: Vec<u16> = (running(flow, SET_BOOL).into_iter())
-        .filter(|&e| match &flow.events[e as usize].kind {
-            EventKind::Action { params, .. } => {
-                param(params, GAME_DATA) == Some(flag::NPC_HYLIA_FISHMAN_TAKE_OFF_HAT.get())
-            }
-            _ => false,
-        })
-        .collect();
-    let joins: Vec<u16> = (flow.events.iter())
+    let hat = flag::NPC_HYLIA_FISHMAN_TAKE_OFF_HAT;
+    let worn = flows::running_on(flow, SET_BOOL, GAME_DATA, hat);
+    let joins = (flow.events.iter())
         .filter_map(|e| match &e.kind {
             EventKind::Fork { branches, join } if branches.iter().any(|b| worn.contains(b)) => {
                 Some(*join)
@@ -45,13 +39,7 @@ pub(super) fn hat_back(flow: &Flowchart) -> Result<u16> {
             _ => None,
         })
         .collect();
-    let [join] = joins[..] else {
-        bail!(
-            "{} puts the hat back on in {} forks",
-            flow.name,
-            joins.len()
-        );
-    };
+    let join = flows::one(flow, joins, "forks putting the hat back on")?;
     match flow.events[join as usize].kind {
         EventKind::Join { next: Some(next) } => Ok(next),
         _ => bail!("{}'s hat fork ends the talk", flow.name),

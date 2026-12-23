@@ -287,7 +287,7 @@ mod tests {
         // The hook ticks the boulder's flag at the seat alone.
         assert_eq!(spots.len(), 1);
         assert_eq!(spots[0].placed, seat(BOULDER, 0));
-        assert_eq!(spots[0].flag, murmur3(picked::flag(BOULDER).as_bytes()));
+        assert_eq!(spots[0].flag, murmur3(picked::flag(BOULDER)));
     }
 
     #[test]

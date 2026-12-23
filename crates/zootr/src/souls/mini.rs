@@ -15,25 +15,12 @@ use ounce_formats::{
     Base, Parts, Shape, Skeleton, attribute, attributes, bases, hide_shape, materials,
     posed_vertices, rename_keeping, rename_whole, repose, scale_points, shapes_of, skeleton,
 };
-use ounce_romfs::{ModBuilder, Romfs};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
+use super::SOULS;
 use crate::fish::look::{Anim, Shown};
-use crate::known::{Name, actor, field};
+use crate::known::field;
 use crate::model::model_path;
-
-/// Each soul's boss as the enemy dictionary shows it, in [`super::SOULS`]'
-/// order. Ganon's is the beast he turns into.
-pub(super) const BOSSES: [&Name; super::SOULS.len()] = [
-    actor::ENEMY_DUNGEON_BOSS_GOHMA_DICTIONARY,
-    actor::ENEMY_DUNGEON_BOSS_DODONGO_DICTIONARY,
-    actor::ENEMY_DUNGEON_BOSS_BARINADE_DICTIONARY,
-    actor::ENEMY_DUNGEON_BOSS_PHANTOM_GANON_DICTIONARY,
-    actor::ENEMY_DUNGEON_BOSS_VOLVAGIA_DICTIONARY,
-    actor::ENEMY_DUNGEON_BOSS_MORPHA_DICTIONARY,
-    actor::ENEMY_DUNGEON_BOSS_BONGO_BONGO_DICTIONARY,
-    actor::ENEMY_DUNGEON_BOSS_TWINROVA_DICTIONARY,
-    actor::ENEMY_DUNGEON_BOSS_GANON_DICTIONARY,
-];
 
 /// How long a mini boss's longest side is, in metres: a little taller than
 /// a small key.
@@ -57,7 +44,7 @@ pub(super) struct Mini {
 
 /// What the dictionary shows of soul `n`'s boss.
 pub(super) fn shown(romfs: &Romfs, n: usize) -> Result<Shown> {
-    Shown::of(&ounce_romfs::ActorPack::load(romfs, BOSSES[n - 1])?)
+    Shown::of(&ActorPack::load(romfs, SOULS[n - 1].shown)?)
 }
 
 /// Soul `n`'s mini boss, made from the dump as [`write`] writes it.
@@ -278,7 +265,7 @@ mod tests {
     fn every_mini_boss_spins_about_its_middle() {
         let Some(romfs) = dev_dump() else { return };
         let identity = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-        for n in 1..=BOSSES.len() {
+        for n in 1..=SOULS.len() {
             let mini = mini(&romfs, n).unwrap();
             let skel = skeleton(&mini.data).unwrap();
             assert!(!skel.names.iter().any(|b| b == field::SKL_ROOT.get()));
@@ -311,7 +298,7 @@ mod tests {
     #[test]
     fn every_mini_boss_stands_on_its_origin_at_its_size() {
         let Some(romfs) = dev_dump() else { return };
-        for n in 1..=BOSSES.len() {
+        for n in 1..=SOULS.len() {
             let mini = mini(&romfs, n).unwrap();
             assert_eq!(mini.name.len(), shown(&romfs, n).unwrap().project.len());
             let (lo, hi) = corners(&mini.data, 0.0);

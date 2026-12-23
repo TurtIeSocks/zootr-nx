@@ -47,7 +47,7 @@ pub(super) fn data(
     let gd = GameData::load(romfs)?;
     let hash = match u32::from_str_radix(key.trim_start_matches('#'), 16) {
         Ok(h) if key.len() <= 9 && gd.entry(h).is_some() => h,
-        _ => murmur3(key.as_bytes()),
+        _ => murmur3(key),
     };
     if holders || member {
         for s in gd.of_kind("Struct") {

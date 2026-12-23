@@ -358,11 +358,7 @@ mod tests {
         let flagmap = crate::flagmap::Graph::dev().unwrap();
         let book = crate::rules::Book::load().unwrap();
         let kind_of = super::super::kinds_by_hash(&book);
-        let kind = |p: &Placement| {
-            kind_of
-                .get(&ounce_formats::murmur3(p.name.as_bytes()))
-                .copied()
-        };
+        let kind = |p: &Placement| kind_of.get(&ounce_formats::murmur3(&p.name)).copied();
         let scope = super::super::Scope::of(&romfs, Area::DekuTree.word()).unwrap();
         let level = Level::of(&romfs, game, &scope.maps[0].0).unwrap();
         let mut found: Vec<([i32; 3], String)> = flames(&romfs, &level, flagmap, kind)

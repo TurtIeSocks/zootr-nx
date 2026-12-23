@@ -10,6 +10,7 @@
 //! when a row the file says matches no longer does; `ZOOTR_BENCHMARK=update`
 //! rewrites it, so a derive change that adds matches shows them in its PR.
 
+use ounce_formats::paths;
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail};
@@ -157,7 +158,7 @@ fn judged<'b>(book: &'b Book, place: Option<&str>) -> Result<Vec<Judged<'b>>> {
         if place.is_some_and(|p| p != folder.folder) {
             continue;
         }
-        let leaf = room.leaf.rsplit('/').next().unwrap_or(&room.leaf);
+        let leaf = paths::file_name(&room.leaf);
         // Place-level entries are left out.
         let top = format!("{}/", folder.path());
         let rooms = (room.overruled.iter()).filter(|o| {

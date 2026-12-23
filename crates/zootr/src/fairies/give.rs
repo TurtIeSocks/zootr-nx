@@ -75,12 +75,7 @@ pub(crate) fn entry(
             level.chain(flow, item, grant)?;
             next = bools.ask(flow, string(&f.touched()), got, next)?;
         }
-        flow.entry_points.push(ounce_formats::EntryPoint {
-            name: arg(EVENT),
-            main: Some(next),
-            vars: vec![],
-        });
-        Ok(())
+        flow.add_entry(arg(EVENT), next)
     })
 }
 
@@ -121,17 +116,13 @@ mod tests {
         let flow = Flowchart::parse(&rewrites[&flows::rel(BANC)])
             .unwrap()
             .unwrap();
-        let main = (flow.entry_points.iter())
-            .find(|e| e.name == arg(EVENT))
-            .and_then(|e| e.main)
-            .unwrap();
+        let main = flow.start(&arg(EVENT)).unwrap();
         let switch = |e: u16| match &flow.events[e as usize].kind {
-            EventKind::Switch { cases, params, .. } => {
-                let [(0, yes), (1, no)] = cases[..] else {
-                    panic!("{cases:?}")
-                };
-                (param(params, GAME_DATA).unwrap().to_owned(), yes, no)
-            }
+            EventKind::Switch { params, .. } => (
+                param(params, GAME_DATA).unwrap().to_owned(),
+                flow.case(e, EventKind::YES).unwrap(),
+                flow.case(e, EventKind::NO).unwrap(),
+            ),
             other => panic!("event {e} isn't a question: {other:?}"),
         };
         let runs = |e: u16| match &flow.events[e as usize].kind {
@@ -163,10 +154,10 @@ mod tests {
         assert_ne!(flows::said(IS_BOOL), runs(head).0, "past the last, the end");
         let gd = GameData::load(&romfs).unwrap();
         let (name, program) = exp(&gd, &fairies, &drops).unwrap();
-        assert_eq!(murmur3(name.as_bytes()), DUE.1);
+        assert_eq!(murmur3(name), DUE.1);
         for f in dealt {
-            assert!(program.contains(&Op::Bool(murmur3(f.touched().as_bytes()))));
-            assert!(program.contains(&Op::Bool(murmur3(f.got().as_bytes()))));
+            assert!(program.contains(&Op::Bool(murmur3(f.touched()))));
+            assert!(program.contains(&Op::Bool(murmur3(f.got()))));
         }
         let none = exp(&gd, &fairies, &HashMap::new()).unwrap().1;
         assert_eq!(

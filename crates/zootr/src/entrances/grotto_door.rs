@@ -51,12 +51,8 @@ mod tests {
         let mut flow = flows::timeline(&romfs, BANC).unwrap();
         let before = flows::running(&flow, BANC_CHANGE);
         entry(&mut flow).unwrap();
-        let door = (flow.entry_points.iter())
-            .find(|e| e.name == EVENT)
-            .unwrap();
-        let change = (flow.entry_points.iter())
-            .find(|e| e.name == flag::ENTRY_POINT0.get())
-            .unwrap();
+        let door = flow.entry(EVENT).unwrap();
+        let change = flow.entry(flag::ENTRY_POINT0).unwrap();
         assert_eq!(door.vars, change.vars);
         let starter = |e: &u16| {
             let params = flows::params_of(&flow.events[*e as usize].kind).unwrap();

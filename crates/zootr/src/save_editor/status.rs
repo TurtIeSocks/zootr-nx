@@ -5,22 +5,18 @@
 use ounce_formats::{Save, murmur3};
 use serde::Serialize;
 
-use crate::gamedata::GameData;
-use crate::inventory::Pouch;
+use crate::gamedata::{GameData, LIFE, MAX_LIFE, RUPEES};
 use crate::known::{Name, actor, flag, item};
 use crate::names;
+use crate::pouch::Pouch;
+use crate::starting::{LIFE_PER_HEART, MOST_HEARTS};
 use crate::value::{self, Input};
 
-/// Link's health in quarter hearts (`PlayerStatus.Life`).
-pub(crate) const LIFE: u32 = zootr_hook::switches::HEARTS;
-/// Link's heart containers, in quarter hearts.
-pub(crate) const MAX_LIFE: u32 = 0xfbe01da1;
 /// Link's magic.
 const MP: u32 = 0x76b18200;
 /// The size of Link's magic meter.
 const MP_MAX: u32 = 0x12d63a97;
-/// Link's rupees.
-pub(crate) const RUPEES: u32 = 0xa77921d7;
+
 /// The sword Link has out, an actor name.
 const SWORD: u32 = 0xa95a3521;
 /// The shield Link carries.
@@ -40,8 +36,10 @@ const OTHER_SHIELD: u32 = 0x2342b619;
 /// Hits the Giant's Knife has left.
 const KNIFE_LIFE: u32 = 0xbdf672c2;
 
-/// The most heart containers the game gives, in quarters.
-const MAX_HEARTS: i32 = 20 * 4;
+/// The most hearts the game gives, in quarters.
+const MAX_HEARTS: i32 = MOST_HEARTS * LIFE_PER_HEART;
+/// [`LIFE_PER_HEART`], as a field counts it.
+const QUARTERS: u32 = LIFE_PER_HEART as u32;
 
 /// Where a field sits in the panel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -128,8 +126,8 @@ use StatusGroup::*;
 
 #[rustfmt::skip]
 const FIELDS: &[Spec] = &[
-    number(Meters, "Heart containers", MAX_LIFE, 4),
-    number(Meters, "Health", LIFE, 4),
+    number(Meters, "Heart containers", MAX_LIFE, QUARTERS),
+    number(Meters, "Health", LIFE, QUARTERS),
     number(Meters, "Magic meter", MP_MAX, 1),
     number(Meters, "Magic", MP, 1),
     number(Meters, "Rupees", RUPEES, 1),
@@ -174,7 +172,7 @@ pub fn status(gd: &GameData, pouch: &Pouch, save: &Save) -> Vec<StatusField> {
         ))
     };
     let int = |hash| read(hash).and_then(|(_, v)| v.parse::<i32>().ok());
-    let age = murmur3(flag::SEQUENCE_IS_CHILDHOOD.as_bytes());
+    let age = murmur3(flag::SEQUENCE_IS_CHILDHOOD);
     let mut out: Vec<StatusField> = FIELDS
         .iter()
         .filter_map(|spec| {

@@ -1,21 +1,19 @@
 //! Changing what Link has from the grid: a click on a cell, as the save
 //! edits it makes. A tier held keeps the ones below it, as the game does
 //! (the Fairy and Time Ocarinas both stay in the pouch), except in an
-//! egg's cell, where Link holds the egg or what hatches from it. A bag also names
-//! itself as its group's cap, which is where the game reads the cap from.
+//! egg's cell, where Link holds the egg or what hatches from it. A bag also
+//! names itself as its group's cap, which is where the game reads the cap
+//! from.
 
-use std::borrow::Cow;
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{BymlDoc, Save, murmur3};
-use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
-use super::{GRID, Inventory, STAND_INS, Slot};
-use crate::actors::POUCH_ACTOR_INFO;
-use crate::known::{Name, actor, field};
-use crate::rsdb::ROW_ID;
+use super::Inventory;
+use crate::grid::{GRID, STAND_INS, Slot};
+use crate::known::Name;
+use crate::pouch::{Cap, Pouch, Texts};
 use crate::savefile::Edit;
 use crate::settings::NewGame;
 
@@ -30,306 +28,6 @@ pub enum Intent {
     Down,
     /// This many of a counted item, kept within its cap.
     Count(i32),
-}
-
-/// Where the grid reads a String64 by hash: the bag each group's cap
-/// comes from. A save holds them, and so does a running game, read into a
-/// map.
-pub trait Texts {
-    fn text(&self, hash: u32) -> Option<Cow<'_, str>>;
-}
-
-impl Texts for Save {
-    fn text(&self, hash: u32) -> Option<Cow<'_, str>> {
-        let text = self.element(self.get(hash)?, 0)?;
-        let end = text.iter().position(|&c| c == 0).unwrap_or(text.len());
-        std::str::from_utf8(&text[..end]).ok().map(Cow::Borrowed)
-    }
-}
-
-impl Texts for HashMap<u32, String> {
-    fn text(&self, hash: u32) -> Option<Cow<'_, str>> {
-        self.get(&hash).map(|t| Cow::Borrowed(t.as_str()))
-    }
-}
-
-/// The heart pieces the game hides.
-const HEART_PIECES: i32 = 36;
-
-/// Where a counted item's cap comes from.
-#[derive(Clone, Debug, PartialEq)]
-enum Cap {
-    Fixed(i32),
-    /// The bag the save names for this group.
-    Bag(String),
-}
-
-/// What the pouch table says about counts: each bag's group and the cap it
-/// gives, where each counted item's cap comes from, and the groups whose
-/// first ammo brings their smallest bag (`IsAbleToGetBagIfGet`), by group,
-/// whether a new game waits for that first ammo, whether it lacks its
-/// Kokiri Wallet, what else it holds, and what the seed lacks.
-#[derive(Clone, Debug, Default)]
-pub struct Pouch {
-    bags: HashMap<String, (String, i32)>,
-    caps: HashMap<String, Cap>,
-    brings: HashMap<String, String>,
-    waits: bool,
-    no_wallet: bool,
-    holds: Vec<&'static Name>,
-    lacks: Vec<&'static Name>,
-}
-
-impl Pouch {
-    pub fn load(romfs: &Romfs) -> Result<Self> {
-        let doc = BymlDoc::parse(&romfs.read(POUCH_ACTOR_INFO)?)?;
-        let mut pouch = Self::default();
-        for row in doc.root.as_array()? {
-            let row = row.as_map()?;
-            let text = |key: &str| {
-                row.get(key)
-                    .and_then(|v| v.as_string().ok())
-                    .map(|s| s.to_string())
-            };
-            let int = |key: &str| {
-                row.get(key)
-                    .and_then(|v| v.as_int::<i64>().ok())
-                    .map(|n| n as i32)
-            };
-            let Some(id) = text(ROW_ID) else { continue };
-            let group = text(field::MAX_NUM_GAME_DATA.get());
-            let brings = row.get(&**field::IS_ABLE_TO_GET_BAG_IF_GET);
-            if brings.and_then(|b| b.as_bool().ok()) == Some(true)
-                && let (Some(group), Some(bag)) = (&group, text(field::SMALL_BAG_ACTOR.get()))
-                && let Some(bag) = actor_of(&bag)
-            {
-                pouch.brings.insert(group.clone(), bag.to_owned());
-            }
-            match (
-                group,
-                int(field::AFTER_EXPANSION_MAX_NUM.get()),
-                int(field::FIXED_MAX_NUM.get()),
-            ) {
-                (Some(group), Some(cap), _) => {
-                    pouch.bags.insert(id, (group, cap));
-                }
-                (_, _, Some(cap)) => {
-                    pouch.caps.insert(id, Cap::Fixed(cap));
-                }
-                (Some(group), None, None) => {
-                    pouch.caps.insert(id, Cap::Bag(group));
-                }
-                _ => {}
-            }
-        }
-        // The table gives heart pieces no cap, but the game hides 36.
-        let piece = actor::OBJ_HEART_PIECE.to_string();
-        pouch.caps.entry(piece).or_insert(Cap::Fixed(HEART_PIECES));
-        Ok(pouch)
-    }
-
-    /// The table as a seed with `new_game` writes it: what its Bombchus and
-    /// starter bag settings change.
-    pub fn seeded(mut self, new_game: &NewGame) -> Self {
-        crate::bombchus::seed(&mut self, new_game.bombchus);
-        crate::starter_bags::seed(&mut self, new_game);
-        self
-    }
-
-    /// Cap `actor` at `n`, whatever bag Link holds.
-    pub(crate) fn fix(&mut self, actor: &str, n: i32) {
-        self.caps.insert(actor.to_owned(), Cap::Fixed(n));
-    }
-
-    /// Cap `actor` by `group`, whose `bags` each give the cap of the bag
-    /// they copy.
-    pub(crate) fn bag_by(&mut self, actor: &str, group: &str, bags: &[(&str, &Name)]) {
-        self.caps
-            .insert(actor.to_owned(), Cap::Bag(group.to_owned()));
-        for &(bag, like) in bags {
-            let cap = self.bags.get(like.get()).map_or(0, |b| b.1);
-            self.bags.insert(bag.to_owned(), (group.to_owned(), cap));
-        }
-    }
-
-    /// `group`'s ammo stops bringing its smallest bag.
-    pub(crate) fn keep_bag(&mut self, group: &str) {
-        self.brings.remove(group);
-    }
-
-    /// A new game holds no bag its first ammo brings, as the game ships.
-    pub(crate) fn wait_for_ammo(&mut self) {
-        self.waits = true;
-    }
-
-    /// A new game holds no Kokiri Wallet: it's in the pool, as our copy,
-    /// a wallet of the game's that holds what the Kokiri Wallet does.
-    pub(crate) fn take_wallet(&mut self) {
-        self.no_wallet = true;
-        let small = crate::known::item::WALLET_SMALL.get();
-        if let Some((group, _)) = self.bags.get(small).cloned() {
-            let copy = (group, crate::starter_bags::WALLET_CAP);
-            self.bags
-                .insert(crate::starter_bags::WALLET_NAME.to_owned(), copy);
-        }
-    }
-
-    /// A new game holds `actor`, an ability the seed doesn't shuffle.
-    pub(crate) fn hold(&mut self, actor: &'static Name) {
-        self.holds.push(actor);
-    }
-
-    /// The seed has no `actor`, an ability Link has without it.
-    pub(crate) fn lack(&mut self, actor: &'static Name) {
-        self.lacks.push(actor);
-    }
-
-    /// Whether a seed with this pouch has `actor`, an item of our own
-    /// only some seeds add: the Bombchu Bags with their bags, our Kokiri
-    /// Wallet with the game's in the pool, an ability's item unless the
-    /// seed lacks it.
-    pub fn deals(&self, actor: &str) -> bool {
-        match actor {
-            a if crate::bombchu_bags::BAGS.contains(&a) => self.bag_cap(a).is_some(),
-            crate::starter_bags::WALLET_NAME => self.no_wallet,
-            a => !self.lacks.iter().any(|l| l.get() == a),
-        }
-    }
-
-    /// What every new game holds: the Kokiri Wallet unless it's in the
-    /// pool, and the abilities the seed doesn't shuffle.
-    pub fn new_game_holds(&self) -> Vec<&'static Name> {
-        let wallet = (!self.no_wallet).then_some(crate::known::item::WALLET_SMALL);
-        wallet
-            .into_iter()
-            .chain(self.holds.iter().copied())
-            .collect()
-    }
-
-    /// Whether `tiers`' first is held by every new game, so its cell never
-    /// goes to none.
-    pub(crate) fn floors(&self, tiers: &[&Name]) -> bool {
-        tiers
-            .first()
-            .is_some_and(|t| self.new_game_holds().contains(t))
-    }
-
-    /// The smallest bags a group's first ammo brings, which a new game
-    /// starts holding: no pool deals them. None where it waits for the
-    /// ammo.
-    pub fn brought_bags(&self) -> impl Iterator<Item = &str> {
-        let held = (!self.waits).then(|| self.brings.values());
-        held.into_iter().flatten().map(String::as_str)
-    }
-
-    /// The smallest bag the first of counted `ammo` brings.
-    pub fn bag_with(&self, ammo: &str) -> Option<&str> {
-        let Cap::Bag(group) = self.caps.get(ammo)? else {
-            return None;
-        };
-        self.brings.get(group).map(String::as_str)
-    }
-
-    /// The group whose cap `bag` gives, none for a bag the table lacks.
-    pub fn group(&self, bag: &str) -> Option<&str> {
-        self.bags.get(bag).map(|b| b.0.as_str())
-    }
-
-    /// The cap `bag` gives, none for a bag the table lacks: a seed without
-    /// Bombchu Bags has none.
-    pub fn bag_cap(&self, bag: &str) -> Option<i32> {
-        self.bags.get(bag).map(|b| b.1)
-    }
-
-    /// How many of counted `actor` Link can hold with `held` among his
-    /// bags: its fixed cap, else its group's biggest held bag's, else 0.
-    /// `None` for an item nothing caps.
-    pub fn room(&self, actor: &str, held: &[&str]) -> Option<i32> {
-        match self.caps.get(actor)? {
-            Cap::Fixed(n) => Some(*n),
-            Cap::Bag(group) => Some(
-                (held.iter())
-                    .filter_map(|b| self.bags.get(*b))
-                    .filter(|(g, _)| g == group)
-                    .map(|b| b.1)
-                    .max()
-                    .unwrap_or(0),
-            ),
-        }
-    }
-
-    /// The save's String64 naming the bag a group's cap comes from.
-    fn expansion(group: &str) -> u32 {
-        murmur3(format!("CurrentExpansionActor_{group}").as_bytes())
-    }
-
-    /// The bag the save names for `group`, empty for none.
-    fn bag_in<'a>(save: &'a impl Texts, group: &str) -> Option<Cow<'a, str>> {
-        save.text(Self::expansion(group))
-    }
-
-    /// How many of `actor` the save lets Link hold, for a counted item.
-    pub fn cap(&self, actor: &str, save: &impl Texts) -> Option<i32> {
-        match self.caps.get(actor)? {
-            Cap::Fixed(n) => Some(*n),
-            Cap::Bag(group) => Some(self.group_cap(group, save)),
-        }
-    }
-
-    /// The cap the bag `save` names for `group` gives: 0 with none.
-    fn group_cap(&self, group: &str, save: &impl Texts) -> i32 {
-        Self::bag_in(save, group)
-            .and_then(|bag| self.bags.get(bag.as_ref()))
-            .map_or(0, |b| b.1)
-    }
-
-    /// The cap of the group `bag` belongs to, as `save` stands: what the
-    /// wallet allows, given any wallet.
-    pub fn cap_of_bag(&self, bag: &str, save: &impl Texts) -> Option<i32> {
-        let (group, _) = self.bags.get(bag)?;
-        Some(self.group_cap(group, save))
-    }
-
-    /// What getting the bags in `held` fills `ammo` to: a bag bigger than
-    /// its group's first fills it to its cap (live, 2026-11-19).
-    pub fn filled(&self, ammo: &str, held: &[&str]) -> i32 {
-        let Some(Cap::Bag(group)) = self.caps.get(ammo) else {
-            return 0;
-        };
-        let caps = |bags: Vec<&(String, i32)>| -> Vec<i32> {
-            (bags.into_iter())
-                .filter(|(g, _)| g == group)
-                .map(|b| b.1)
-                .collect()
-        };
-        let first = caps(self.bags.values().collect()).into_iter().min();
-        let held = caps(held.iter().filter_map(|b| self.bags.get(*b)).collect());
-        (held.into_iter())
-            .filter(|&c| Some(c) > first)
-            .max()
-            .unwrap_or(0)
-    }
-
-    /// A pouch table of `bags` (bag, group, cap) and `counted` (item,
-    /// group), for tests.
-    #[cfg(test)]
-    pub(crate) fn of(bags: &[(&str, &str, i32)], counted: &[(&str, &str)]) -> Self {
-        Self {
-            bags: (bags.iter())
-                .map(|(b, g, n)| (b.to_string(), (g.to_string(), *n)))
-                .collect(),
-            caps: (counted.iter())
-                .map(|(a, g)| (a.to_string(), Cap::Bag(g.to_string())))
-                .collect(),
-            ..Self::default()
-        }
-    }
-}
-
-/// The actor a pouch row's actor path names.
-fn actor_of(path: &str) -> Option<&str> {
-    let file = path.rsplit('/').next()?;
-    file.split('.').next()
 }
 
 impl Inventory {
@@ -350,12 +48,12 @@ impl Inventory {
             let stand_ins = STAND_INS
                 .iter()
                 .filter(|(t, _)| s.tiers.contains(t))
-                .map(|(_, a)| a);
-            let actors = || s.tiers.iter().chain(&s.count).chain(stand_ins.clone());
+                .map(|&(_, a)| a);
+            let actors = || s.actors().chain(stand_ins.clone());
             let keys: Vec<u32> = actors().filter_map(|a| self.keys.get(a).copied()).collect();
             let flags = keys.iter().filter_map(|k| self.owned.get(k).copied());
             let caps = actors()
-                .filter_map(|a| pouch.bags.get(a.get()))
+                .filter_map(|a| pouch.bag(a.get()))
                 .map(|(group, _)| Pouch::expansion(group));
             let more: Vec<u32> = flags.chain(caps).collect();
             [keys, more].concat()
@@ -400,10 +98,10 @@ impl Inventory {
             if let Some(&flag) = self.owned.get(&key) {
                 out.push(Edit::new(flag, "true"));
             }
-            if let Some((group, cap)) = pouch.bags.get(actor.get()) {
+            if let Some((group, cap)) = pouch.bag(actor.get()) {
                 let biggest = bags.entry(group).or_insert(("", 0));
-                if *cap > biggest.1 {
-                    *biggest = (actor.get(), *cap);
+                if cap > biggest.1 {
+                    *biggest = (actor.get(), cap);
                 }
             }
         }
@@ -469,15 +167,13 @@ impl Inventory {
         intent: Intent,
     ) -> Result<Vec<Edit>> {
         let key = |a: &'static Name| self.keys[self.seat(a)];
-        let n = slot.tiers.len();
+        // A line every new game holds has no none to click to.
+        let (low, high) = (usize::from(pouch.floors(slot.tiers)), slot.tiers.len());
         let from = |tier: usize| match intent {
-            Intent::Down if pouch.floors(slot.tiers) => match tier {
-                0 | 1 => n,
-                t => t - 1,
-            },
-            Intent::Down => (tier + n) % (n + 1),
-            _ if pouch.floors(slot.tiers) => tier % n + 1,
-            _ => (tier + 1) % (n + 1),
+            Intent::Down if tier <= low => high,
+            Intent::Down => tier - 1,
+            _ if tier >= high => low,
+            _ => tier + 1,
         };
         let dealt = |i: usize| pouch.deals(slot.tiers[i].get());
         let next = match intent {
@@ -513,19 +209,19 @@ impl Inventory {
             .iter()
             .enumerate()
             .map(|(i, &a)| (i, self.seat(a)))
-            .filter_map(|(i, a)| Some((i, a, pouch.bags.get(a.get())?)));
+            .filter_map(|(i, a)| Some((i, a, pouch.bag(a.get())?)));
         let mut groups: HashMap<&str, (&str, i32)> = HashMap::new();
         for (i, a, (group, cap)) in bags {
             let entry = groups.entry(group).or_insert(("", 0));
             if held(i) {
-                *entry = (a.get(), *cap);
+                *entry = (a.get(), cap);
             }
         }
         for (&group, &(bag, cap)) in &groups {
             if Pouch::bag_in(save, group).as_deref() != Some(bag) {
                 out.push(Edit::new(Pouch::expansion(group), bag));
             }
-            let capped = |a: &&Name| pouch.caps.get(a.get()) == Some(&Cap::Bag(group.into()));
+            let capped = |a: &&Name| pouch.cap_from(a.get()) == Some(&Cap::Bag(group.into()));
             if let Some(actor) = slot.count.filter(capped)
                 && self.value(actor) > cap
             {
@@ -557,7 +253,7 @@ impl Inventory {
         held: &HashMap<&str, (&str, i32)>,
     ) -> Vec<Edit> {
         let count = |n: i32| Edit::new(self.keys[actor], n.to_string());
-        let group = match pouch.caps.get(actor.get()) {
+        let group = match pouch.cap_from(actor.get()) {
             Some(Cap::Fixed(n)) => return vec![count(*n)],
             Some(Cap::Bag(group)) => group.as_str(),
             None => return Vec::new(),
@@ -566,31 +262,43 @@ impl Inventory {
         if now > 0 {
             return vec![count(now)];
         }
-        let smallest = (pouch.bags.iter())
-            .filter(|(_, (g, _))| g == group)
-            .min_by_key(|(_, (_, cap))| *cap);
-        let Some((bag, &(_, cap))) = smallest else {
+        let Some((bag, cap)) = pouch.smallest(group) else {
             return Vec::new();
         };
-        let has = (self.keys.iter()).find(|(a, _)| a.get() == bag.as_str());
+        let has = (self.keys.iter()).find(|(a, _)| a.get() == bag);
         let mut out: Vec<Edit> = has.map(|(_, &k)| Edit::new(k, "1")).into_iter().collect();
-        out.push(Edit::new(Pouch::expansion(group), bag.as_str()));
+        out.push(Edit::new(Pouch::expansion(group), bag));
         out.push(count(cap));
         out
     }
 }
 
+/// `pouch` as a seed with `new_game` writes it: what its Bombchus and
+/// starter bag settings change.
+pub fn seeded(mut pouch: Pouch, new_game: &NewGame) -> Pouch {
+    crate::bombchus::seed(&mut pouch, new_game.bombchus);
+    crate::starter_bags::seed(&mut pouch, new_game);
+    pouch
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::tests::{cell_at, inventory};
+    use ounce_formats::{Save, murmur3};
+
     use super::*;
+    use crate::gamedata::got_flag;
     use crate::known::item;
+    use crate::pouch::fake as pouch;
+    use crate::settings::{Bombchus, Settings};
+    use crate::starting::Start;
+    use crate::vocab::Item;
 
     /// A save holding `scalars` and, as a String64, `bomb_bag` as the bomb
     /// group's bag.
     fn save_of(scalars: &[(&Name, u32)], bomb_bag: &str) -> Save {
         let mut pairs = vec![(0, 2)];
-        pairs.extend(scalars.iter().map(|&(a, v)| (murmur3(a.as_bytes()), v)));
+        pairs.extend(scalars.iter().map(|&(a, v)| (murmur3(a), v)));
         pairs.push((0, 16));
         pairs.push((Pouch::expansion("FakeBomb"), 0));
         let mut b = Save::fixture(&pairs);
@@ -603,43 +311,20 @@ mod tests {
         Save::parse(b).unwrap()
     }
 
-    fn pouch() -> Pouch {
-        let bag = |a: &Name, cap| (a.to_string(), ("FakeBomb".to_string(), cap));
-        let seed_bag = |a: &Name, cap| (a.to_string(), ("FakeSeed".to_string(), cap));
-        Pouch {
-            bags: [
-                bag(item::BOMB_BAG_SMALL, 20),
-                bag(item::BOMB_BAG_MEDIUM, 30),
-                bag(item::BOMB_BAG_LARGE, 40),
-                seed_bag(item::BULLET_BAG_SMALL, 30),
-                seed_bag(item::BULLET_BAG_MEDIUM, 40),
-            ]
-            .into(),
-            caps: [
-                (item::BOMB.to_string(), Cap::Bag("FakeBomb".into())),
-                (item::DEKU_SEED.to_string(), Cap::Bag("FakeSeed".into())),
-                (item::TOKEN_GOLD.to_string(), Cap::Fixed(100)),
-            ]
-            .into(),
-            ..Pouch::default()
-        }
-    }
-
     /// Each edit as `(hash, value)`.
     fn pairs(edits: Vec<Edit>) -> Vec<(u32, String)> {
         edits.into_iter().map(|e| (e.hash, e.value)).collect()
     }
 
     fn h(a: &Name) -> u32 {
-        murmur3(a.as_bytes())
+        murmur3(a)
     }
 
     #[test]
     fn up_holds_the_next_tier_and_keeps_the_ones_below() {
         needs_names!();
         let save = save_of(&[(item::HOOKSHOT, 1)], "");
-        let mut inv = inventory();
-        inv.load(crate::inventory::in_save(&save));
+        let inv = inventory().read(&save);
         let hookshot = cell_at(&inv.cells(), "Hookshot");
         let up = inv.edits(&pouch(), &save, hookshot, Intent::Up).unwrap();
         assert_eq!(pairs(up), [(h(item::LONGSHOT), "1".into())]);
@@ -651,8 +336,7 @@ mod tests {
     fn up_from_the_last_tier_wraps_to_none() {
         needs_names!();
         let save = save_of(&[(item::HOOKSHOT, 1), (item::LONGSHOT, 1)], "");
-        let mut inv = inventory();
-        inv.load(crate::inventory::in_save(&save));
+        let inv = inventory().read(&save);
         let up = inv.edits(
             &pouch(),
             &save,
@@ -672,8 +356,7 @@ mod tests {
     fn an_egg_s_cell_holds_the_egg_or_its_hatch_alone() {
         needs_names!();
         let save = save_of(&[(item::POCKET_EGG, 1)], "");
-        let mut inv = inventory();
-        inv.load(crate::inventory::in_save(&save));
+        let inv = inventory().read(&save);
         let egg = cell_at(&inv.cells(), "Pocket Egg");
         let up = inv.edits(&pouch(), &save, egg, Intent::Up).unwrap();
         assert_eq!(
@@ -700,8 +383,7 @@ mod tests {
             Pouch::expansion("FakeBomb"),
             item::BOMB_BAG_MEDIUM.to_string(),
         )]);
-        let mut inv = inventory();
-        inv.load(crate::inventory::in_save(&save));
+        let inv = inventory().read(&save);
         let bombs = cell_at(&inv.cells(), "Bombs");
         assert_eq!(inv.caps(&pouch(), &live), inv.caps(&pouch(), &save));
         for intent in [Intent::Up, Intent::Down, Intent::Count(99)] {
@@ -721,8 +403,7 @@ mod tests {
             (item::BOMB, 30),
         ];
         let save = save_of(&held, item::BOMB_BAG_MEDIUM.get());
-        let mut inv = inventory();
-        inv.load(crate::inventory::in_save(&save));
+        let inv = inventory().read(&save);
         let bombs = cell_at(&inv.cells(), "Bombs");
         assert_eq!(inv.caps(&pouch(), &save)[bombs], Some(30));
         let down = inv.edits(&pouch(), &save, bombs, Intent::Down).unwrap();
@@ -748,8 +429,7 @@ mod tests {
     fn ammo_from_none_comes_full() {
         needs_names!();
         let save = save_of(&[], "");
-        let mut inv = inventory();
-        inv.load(crate::inventory::in_save(&save));
+        let inv = inventory().read(&save);
         let cells = inv.cells();
         let up = |label| {
             pairs(
@@ -774,8 +454,7 @@ mod tests {
     fn ammo_already_held_keeps_its_count() {
         needs_names!();
         let save = save_of(&[(item::DEKU_SEED, 7)], "");
-        let mut inv = inventory();
-        inv.load(crate::inventory::in_save(&save));
+        let inv = inventory().read(&save);
         let sling = cell_at(&inv.cells(), "Slingshot");
         let up = pairs(inv.edits(&pouch(), &save, sling, Intent::Up).unwrap());
         assert!(!up.iter().any(|(k, _)| *k == h(item::DEKU_SEED)), "{up:?}");
@@ -790,8 +469,7 @@ mod tests {
         let of = |save: &Save| {
             let mut inv = inventory();
             inv.owned = HashMap::from([(h(item::HOOKSHOT), HOOK), (h(item::BOMB), BOMB)]);
-            inv.load(crate::inventory::in_save(save));
-            inv
+            inv.read(save)
         };
         let none = save_of(&[], "");
         let inv = of(&none);
@@ -829,8 +507,7 @@ mod tests {
     fn a_count_stays_within_its_cap() {
         needs_names!();
         let save = save_of(&[(item::BOMB_BAG_SMALL, 1)], item::BOMB_BAG_SMALL.get());
-        let mut inv = inventory();
-        inv.load(crate::inventory::in_save(&save));
+        let inv = inventory().read(&save);
         let cells = inv.cells();
         let at = |label| cell_at(&cells, label);
         let count = |at, n| pairs(inv.edits(&pouch(), &save, at, Intent::Count(n)).unwrap());
@@ -866,34 +543,91 @@ mod tests {
     }
 
     #[test]
-    fn the_games_pouch_table_gives_bags_and_fixed_caps() {
+    fn settling_fits_the_start_to_the_seed_s_bags() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let pouch = Pouch::load(&romfs).unwrap();
-        let bag = |a: &Name| pouch.bags.get(a.get()).map(|b| b.1);
+        let table = Pouch::load(&romfs).unwrap();
+        let settle = |new_game: NewGame, items: &[(Item, i32)]| {
+            let mut s = Start::counted(items);
+            let notes = s.settle(&seeded(table.clone(), &new_game));
+            (s, notes)
+        };
+        let chus = |bombchus| NewGame {
+            bombchus,
+            ..Default::default()
+        };
+        let bags = || chus(Bombchus::Bag);
+        // Unshuffled bags come with a randomizer's new game.
+        let randomizer = NewGame {
+            randomized: true,
+            ..Default::default()
+        };
+        let (held, notes) = settle(randomizer, &[]);
         assert_eq!(
-            [
-                item::BOMB_BAG_SMALL,
-                item::BOMB_BAG_MEDIUM,
-                item::BOMB_BAG_LARGE
-            ]
-            .map(bag),
-            [Some(20), Some(30), Some(40)]
+            held,
+            Start::counted(&[(Item::NutBag, 1), (Item::StickBag, 1)])
         );
+        assert!(notes.is_empty());
+        // In a Vanilla+ one each comes with its first ammo.
+        let (held, notes) = settle(NewGame::default(), &[]);
+        assert!(held == Start::default() && notes.is_empty());
+        let (held, notes) = settle(NewGame::default(), &[(Item::DekuNuts, 5)]);
         assert_eq!(
-            pouch.caps.get(item::TOKEN_GOLD.get()),
-            Some(&Cap::Fixed(100))
+            held,
+            Start::counted(&[(Item::DekuNuts, 5), (Item::NutBag, 1)])
         );
-        assert_eq!(
-            pouch.caps.get(item::SCRUB_BUSINESS_SEED.get()),
-            Some(&Cap::Fixed(30))
+        assert!(notes.is_empty());
+        // Free bombchus hold 40 with no bag, and no Bombchu Bag is dealt.
+        let (held, notes) = settle(
+            chus(Bombchus::Free),
+            &[(Item::Bombchus, 50), (Item::BombchuBag, 1)],
         );
-        let bomb_group = &pouch.bags[item::BOMB_BAG_SMALL.get()].0;
-        assert_eq!(
-            pouch.caps.get(item::BOMB.get()),
-            Some(&Cap::Bag(bomb_group.clone()))
+        assert_eq!(held.count(Item::Bombchus), 40);
+        assert!(!held.holds(Item::BombchuBag));
+        assert_eq!(notes, ["bombchu-bag: 1 -> 0", "bombchus: 50 -> 40"]);
+        // With Bombchu Bags, none fit before the first, and the bag's size after.
+        let (held, notes) = settle(bags(), &[(Item::Bombchus, 20)]);
+        assert!(!held.holds(Item::Bombchus));
+        assert_eq!(notes, ["bombchus: 20 -> 0"]);
+        let (held, _) = settle(
+            bags(),
+            &[
+                (Item::Bombchus, 40),
+                (Item::BombchuBag, 1),
+                (Item::BigBombchuBag, 1),
+            ],
         );
-        assert!(pouch.bags.contains_key(item::WALLET_LARGE.get()));
+        assert_eq!(held.count(Item::Bombchus), 30);
+        // A shuffled bag doesn't come with the game: nuts need one.
+        let shuffled = NewGame {
+            shuffle_nut_bag: true,
+            randomized: true,
+            ..Default::default()
+        };
+        let (held, _) = settle(shuffled, &[(Item::DekuNuts, 20)]);
+        assert!(!held.holds(Item::NutBag) && !held.holds(Item::DekuNuts));
+        assert_eq!(held.count(Item::StickBag), 1);
+    }
+
+    #[test]
+    fn a_settled_start_marks_the_ammo_its_new_bags_hold() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let randomizer = crate::settings::favorites::randomizer();
+        let mut new_game = NewGame::from_settings(&randomizer, &[]).unwrap();
+        let nuts = format!("{}=true", got_flag(crate::known::item::DEKU_NUT));
+        assert!(!new_game.defaults.contains(&nuts));
+        let pouch = seeded(Pouch::load(&romfs).unwrap(), &new_game);
+        new_game.settle_start(&pouch);
+        assert!(new_game.start.holds(Item::NutBag));
+        assert!(new_game.defaults.contains(&nuts), "{:?}", new_game.defaults);
+        // With every setting off, the first nut brings its bag.
+        let mut vanilla = NewGame::from_settings(&Settings::new(), &[]).unwrap();
+        let pouch = seeded(Pouch::load(&romfs).unwrap(), &vanilla);
+        vanilla.settle_start(&pouch);
+        assert_eq!(vanilla.start, Default::default());
+        assert!(!vanilla.defaults.contains(&nuts), "{:?}", vanilla.defaults);
     }
 }

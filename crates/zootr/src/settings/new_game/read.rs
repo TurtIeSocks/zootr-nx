@@ -463,7 +463,7 @@ mod tests {
             (Setting::ProgressiveItems, false.into()),
         ]);
         let game = NewGame::from_settings(&settings, &["A=1".into()]).unwrap();
-        let rupees = format!("#{:08x}=50", crate::save_editor::RUPEES);
+        let rupees = format!("#{:08x}=50", crate::gamedata::RUPEES);
         let mut defaults = with_defaults(&[&rupees, "A=1"]);
         defaults.insert(0, format!("{}=true", flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN));
         assert_eq!(game.defaults, defaults);

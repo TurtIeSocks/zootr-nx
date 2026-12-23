@@ -274,7 +274,7 @@ mod tests {
     }
 
     fn h(name: &str) -> u32 {
-        ounce_formats::murmur3(name.as_bytes())
+        ounce_formats::murmur3(name)
     }
 
     fn attack(word: Ability, ty: &str) -> crate::damage::attacks::Attack {

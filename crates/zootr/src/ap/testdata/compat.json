@@ -910,6 +910,8 @@
       "bosses",
       "anywhere"
     ],
+    "dungeon-shortcuts": "toggle",
+    "early-fire-arrows": "toggle",
     "early-granny": "toggle",
     "enemies": [
       "vanilla",
@@ -1025,6 +1027,7 @@
     ],
     "jabu-open": "toggle",
     "kakariko-gate": "toggle",
+    "kakariko-gate-letter": "toggle",
     "keep-progress": "toggle",
     "key-colors": "toggle",
     "keys": [
@@ -1035,6 +1038,7 @@
       "mixed"
     ],
     "king-zora-moved": "toggle",
+    "lake-refilled": "toggle",
     "links-pocket": [
       "off",
       "stone-or-medallion",
@@ -1286,12 +1290,14 @@
     "trade-chain": "toggle",
     "trees": "toggle",
     "trick-deku-3f-no-range": "toggle",
+    "trick-lake-bean-hover": "toggle",
     "trick-no-goron-tunic": "toggle",
     "trick-no-lens": "toggle",
     "trick-no-zora-tunic": "toggle",
     "trick-reverse-mirage-desert": "toggle",
     "twenty-token-hint": "toggle",
-    "zelda-light-arrows-hint": "toggle"
+    "zelda-light-arrows-hint": "toggle",
+    "zoras-domain-thawed": "toggle"
   },
   "save": {
     "deaths": "#d30c8e29",

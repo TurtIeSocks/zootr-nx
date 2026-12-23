@@ -4,7 +4,7 @@
 # Settled by game data and both references.
 [[link]]
 to = 29
-needs = "push"
+needs = "setting:dungeon-shortcuts or push"
 via = "walk"
 why = "from the top of the stairs past the boss door onto the arena's floor, a separate navmesh piece: a walk through the doorway, not a jump, once the turned walls open the barred passage"
 evidence = [

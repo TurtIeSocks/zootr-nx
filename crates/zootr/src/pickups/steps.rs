@@ -327,7 +327,7 @@ mod tests {
             format!("{}1", hookshot.strip_suffix('0').unwrap())
         );
         // Each stands only until the pot's drop is picked up.
-        let picked = Op::Exp(murmur3(picked::got(POT).as_bytes()));
+        let picked = Op::Exp(murmur3(picked::got(POT)));
         for gate in [&gate, &copy_gate] {
             assert!(exp(&steps, gate).ends_with(&[picked, Op::Not, Op::And]));
         }
@@ -342,11 +342,7 @@ mod tests {
         assert!(steps.built);
         // A take of either drop ticks the pot's flag.
         assert_eq!(spots.len(), 2);
-        assert!(
-            spots
-                .iter()
-                .all(|s| s.flag == murmur3(picked::flag(POT).as_bytes()))
-        );
+        assert!(spots.iter().all(|s| s.flag == murmur3(picked::flag(POT))));
         assert_ne!(spots[0].name, spots[1].name);
         assert_eq!(spots[0].at, spots[1].at);
     }
@@ -367,7 +363,7 @@ mod tests {
             // it's the step given, and only once she has fallen.
             assert_eq!(presence_of(a).unwrap().flag, fallen(hash), "{hash}");
             assert!(!lazy(a), "{hash} isn't watched live");
-            let own = Op::Bool(murmur3(own.as_bytes()));
+            let own = Op::Bool(murmur3(&own));
             let shown = exp(&steps, &fallen(hash));
             assert!(shown.contains(&own), "{hash} stands before she falls");
             let step = exp(&steps, &gate(hash));
@@ -465,7 +461,7 @@ mod tests {
             let a = actors.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
             assert!(!lazy(a), "{hash} is read lazily");
         }
-        let picked = Op::Exp(murmur3(picked::got(PIECE).as_bytes()));
+        let picked = Op::Exp(murmur3(picked::got(PIECE)));
         assert!(exp(&steps, &gate).ends_with(&[picked, Op::Not, Op::And]));
         assert_eq!(spots.len(), 2);
         let row = crate::generate::Spot {
@@ -487,10 +483,10 @@ mod tests {
         }
         // What Gohma's room's module waits on, as `super::nodes::gates` reads
         // it for her heart container.
-        let awaits = vec![Op::Bool(murmur3(flag::GOHMA_DEFEAT_BOSS.get().as_bytes()))];
+        let awaits = vec![Op::Bool(murmur3(flag::GOHMA_DEFEAT_BOSS))];
         let module = HashMap::from([(PIECE, awaits.clone())]);
         let (steps, _, _) = placed_at(&FREESTANDING, PIECE, item::HOOKSHOT, &module);
-        let picked = Op::Exp(murmur3(picked::got(PIECE).as_bytes()));
+        let picked = Op::Exp(murmur3(picked::got(PIECE)));
         for hash in [PIECE, copy_hash(PIECE, 1)] {
             let read = exp(&steps, &gate(hash));
             assert_eq!(&read[..awaits.len()], awaits.as_slice(), "{hash}");

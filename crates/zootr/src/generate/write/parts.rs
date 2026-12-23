@@ -250,7 +250,7 @@ impl<'a> Parts<'a> {
         for (copy, template, _) in &key_tints::made(new_game.key_modes().copies(), copies, fortress)
         {
             let names = [copy.clone()];
-            gamedata::join_structs(root, template.get(), &names, &[gamedata::IS_GET])?;
+            gamedata::join_structs(root, template.get(), &names)?;
         }
         if new_game.bombchus == Bombchus::Bag {
             bombchu_bags::game_data(root)?;
@@ -273,9 +273,7 @@ impl<'a> Parts<'a> {
         crate::souls::game_data(root, new_game, given(new_game, self.drops))?;
         crate::door_keys::game_data(root, new_game, given(new_game, self.drops))?;
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
-        if !names.is_empty() {
-            gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;
-        }
+        gamedata::join_structs(root, keys::SMALL.get(), &names)?;
         if let Some(goal) = new_game.bridge_goal() {
             bridge::need_goal(root, ours, &goal)?;
         }
@@ -283,6 +281,12 @@ impl<'a> Parts<'a> {
             crate::beans::plant(root)?;
         }
         crate::door::game_data(root, new_game.door)?;
+        if new_game.on.has(Setting::ZorasDomainThawed) {
+            crate::thaw::game_data(root)?;
+        }
+        if crate::gate_letter::decides(&new_game.on) {
+            crate::gate_letter::game_data(root)?;
+        }
         Ok(defaults)
     }
 
@@ -297,7 +301,7 @@ impl<'a> Parts<'a> {
         let (romfs, drops, new_game) = (self.romfs, self.drops, self.new_game);
         let mut fields = new_game.fields.clone();
         let mut events = rsdb::Events::load(romfs)?;
-        steps::dev_event(&mut events)?;
+        crate::hook_event::dev_event(&mut events)?;
         crate::return_start::event(&mut events, new_game.returns())?;
         if new_game.key_goal().is_some() {
             crate::goal_key::event(romfs, &mut events)?;
@@ -360,6 +364,18 @@ impl<'a> Parts<'a> {
             sheik_crater::write(romfs, builder)?;
             crate::running_man::write(romfs, builder)?;
             woods_tunnel::write(romfs, builder)?;
+        }
+        if new_game.on.has(Setting::ZorasDomainThawed) {
+            crate::thaw::write(builder)?;
+        }
+        if new_game.on.has(Setting::EarlyFireArrows) {
+            crate::fire_arrows::write(builder)?;
+        }
+        if new_game.on.has(Setting::DungeonShortcuts) {
+            crate::shortcuts::write(builder)?;
+        }
+        if crate::gate_letter::decides(&new_game.on) {
+            crate::gate_letter::write(romfs, builder)?;
         }
         jabu_mouth::write(romfs, builder, new_game)?;
         if entrances::Shuffle::of(new_game).bosses {

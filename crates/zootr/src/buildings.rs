@@ -1,10 +1,10 @@
 //! The overworld's lockable buildings (locked overworld doors spec): each
 //! one's key, its doors by placement, and the rule word that asks for it.
 
-use crate::known::ours;
 use oot_api::{Holds, Placement};
 
-use super::front::ADDED;
+use crate::checks::copy_hash;
+use crate::known::{Name, hash, ours};
 use crate::vocab::Item;
 
 /// What a door the game keeps shut asks.
@@ -289,6 +289,67 @@ pub const BUILDINGS: [Building; 23] = [
     },
 ];
 
+static HASHES: [Name; COUNT] = {
+    let mut names = [Name(0); COUNT];
+    let mut i = 0;
+    while i < COUNT {
+        names[i] = Name(hash(BUILDINGS[i].actor));
+        i += 1;
+    }
+    names
+};
+
+/// Each key's actor, in [`BUILDINGS`]' order.
+pub const ACTORS: [&Name; COUNT] = {
+    let mut actors = [&HASHES[0]; COUNT];
+    let mut i = 0;
+    while i < COUNT {
+        actors[i] = &HASHES[i];
+        i += 1;
+    }
+    actors
+};
+
+/// [`ACTORS`] as each key's only tier.
+pub(crate) static TIERS: [[&Name; 1]; COUNT] = {
+    let mut tiers = [[ACTORS[0]]; COUNT];
+    let mut i = 0;
+    while i < COUNT {
+        tiers[i] = [ACTORS[i]];
+        i += 1;
+    }
+    tiers
+};
+
+/// Each key's actor by name.
+pub(crate) const NAMES: [&str; COUNT] = {
+    let mut names = [""; COUNT];
+    let mut i = 0;
+    while i < COUNT {
+        names[i] = BUILDINGS[i].actor;
+        i += 1;
+    }
+    names
+};
+
+/// Impa's house in the child's village, the adult's and the burned one.
+pub(crate) const HOUSES: [Placement; 3] = [
+    Placement::KakImpasHouseChild,
+    Placement::KakImpasHouseAdult,
+    Placement::KakImpasHouseBurned,
+];
+
+/// The two doors our edits hang in the front of each of [`HOUSES`], by hash.
+pub(crate) const ADDED: [u64; HOUSES.len() * 2] = {
+    let mut added = [0; HOUSES.len() * 2];
+    let mut i = 0;
+    while i < added.len() {
+        added[i] = copy_hash(HOUSES[i / 2].hash(), 1 + i % 2);
+        i += 1;
+    }
+    added
+};
+
 impl Building {
     /// Its key in a sentence: "the Windmill Key", but "Impa's House Key".
     pub fn called(&self) -> String {
@@ -310,7 +371,7 @@ impl Building {
     }
 
     /// Each door its key opens, by hash.
-    pub(super) fn opens(&self) -> impl Iterator<Item = u64> {
+    pub(crate) fn opens(&self) -> impl Iterator<Item = u64> {
         let doors = self.doors.iter().map(|d| d.hash());
         doors.chain(self.added.iter().copied())
     }
@@ -318,6 +379,21 @@ impl Building {
     fn slug(&self) -> &str {
         self.item.word().trim_end_matches("-key")
     }
+}
+
+/// The building `item` is the key of.
+pub(crate) fn opened_by(item: &str) -> Option<&'static Building> {
+    BUILDINGS.iter().find(|b| b.actor == item)
+}
+
+/// What the item list calls the building's key `item`.
+pub fn english(item: &str) -> Option<&'static str> {
+    opened_by(item).map(|b| b.english)
+}
+
+/// Whether `item` is a building's key.
+pub fn is_key(item: &str) -> bool {
+    opened_by(item).is_some()
 }
 
 /// The building the door placed as `hash` opens into, if a key locks it.

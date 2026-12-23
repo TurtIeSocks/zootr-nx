@@ -41,11 +41,12 @@ evidence = [
 # Settled by the references until a playtest.
 [[link]]
 to = "7d"
-needs = "hookshot and mirror-shield and explosives and push"
+needs = "hookshot and (setting:dungeon-shortcuts or (mirror-shield and explosives and push))"
 via = "hookshot"
 why = "the mirrors pushed and lit lower the platform out of this hall, and from it the Hookshot reaches the target over the statue's head, the platform before the Nabooru room's door"
 guess = true
 evidence = [
+    "playtest 2026-12-22, a slot, Dungeon Shortcuts on: adult Link walked off this hall's floor at 0, 156.7, -45 and landed on the lowered platform at -0.2, 133.9, -56.5; from it a 10.7 m pull on the target over the statue's head put him in the opening, and he walked to the chained door. The pull was the Longshot's, within the Hookshot's reach (11.4 m)",
     "game data: this hall's floor (y 153) stands over the statue hall's platform (room 7 part d, y 135), with Hook Shot Target A 12 6414055861848387666 at 0.0, 139.1, -68.7 over it; derive finds no walk, drop or jump onto the platform from anywhere",
     "Ship: the Big Mirror Room lowers the platform once the 4F mirrors are pushed (explosives and the Power Bracelet) and lit by the Mirror Shield; from the lowered platform the Hookshot reaches the Statue Head, whose exit is the boss entryway",
     "Archipelago: the Big Mirror Room to the Boss Door on explosives, the Mirror Shield and the Hookshot",

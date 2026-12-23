@@ -548,7 +548,7 @@ mod tests {
             let member = format!("Component/VoiceParam/{param}.game__component__VoiceParam.bgyml");
             let doc = BymlDoc::parse(sarc.get_data(&member).unwrap()).unwrap();
             let map = doc.root.as_map().unwrap();
-            let hash = ounce_formats::murmur3(kind.as_bytes());
+            let hash = ounce_formats::murmur3(kind);
             assert_eq!(map["NpcVoiceType"], Byml::U32(hash), "{pack}");
         }
     }

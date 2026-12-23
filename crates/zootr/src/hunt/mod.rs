@@ -112,8 +112,8 @@ mod tests {
 
     #[test]
     fn the_hook_reads_the_goal_the_count_and_the_win_by_their_hashes() {
-        assert_eq!(murmur3(GOAL.0.as_bytes()), GOAL.1);
-        assert_eq!(murmur3(PIECES.0.as_bytes()), PIECES.1);
+        assert_eq!(murmur3(GOAL.0), GOAL.1);
+        assert_eq!(murmur3(PIECES.0), PIECES.1);
         needs_names!();
         let Some(romfs) = crate::game::dev_dump() else {
             return;
@@ -122,7 +122,7 @@ mod tests {
         let won = gd.expr_of(WON).unwrap();
         let last = DefeatGanon::Step09;
         let saved = crate::steps::saved(crate::steps::quest(last));
-        let quest = gd.name(murmur3(saved.as_bytes()));
+        let quest = gd.name(murmur3(saved));
         let want = format!("{quest} > {}", last.name());
         assert_eq!(won, Some(want), "Ganon's quest's last step but complete");
     }

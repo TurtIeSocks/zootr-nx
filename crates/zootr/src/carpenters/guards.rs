@@ -25,7 +25,8 @@ use ounce_romfs::Romfs;
 
 use super::CLEARED;
 use crate::checks::Drop;
-use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, set, string, switch};
+use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, string};
+use crate::gamedata::got_flag;
 use crate::gifts::GIFTS;
 use crate::known::{Name, actor, flag, flow, item, scene};
 use crate::steps;
@@ -74,8 +75,8 @@ impl Models {
         let flow = steps::template(romfs)?;
         Ok(Self {
             progress: steps::progress(&flow)?,
-            is_bool: asked(&flow, IS_BOOL)?,
-            is_exp: asked(&flow, IS_EXP)?,
+            is_bool: Model::first(&flow, IS_BOOL)?,
+            is_exp: Model::first(&flow, IS_EXP)?,
         })
     }
 
@@ -86,25 +87,10 @@ impl Models {
     }
 }
 
-/// The quest flow's own ask of `what`, to copy.
-fn asked(flow: &Flowchart, what: (&Name, &Name)) -> Result<Model> {
-    let at = switch(flow, what).with_context(|| format!("{} never asks {what:?}", flow.name))?;
-    flows::model(flow, what, at)
-}
-
 /// An ask of the GameData entry `name` through `model`, a copy of a
 /// GameData query: on to `yes` when it's true, else `no`. Returns the ask.
 fn ask(flow: &mut Flowchart, model: &Model, name: &str, yes: u16, no: u16) -> Result<u16> {
-    let (actor, query) = flow.query(&model.actor, model.name);
-    let mut params = model.params.clone();
-    set(&mut params, flows::GAME_DATA, string(name))?;
-    // Case 0 is true.
-    Ok(flow.push(EventKind::Switch {
-        actor,
-        query,
-        params,
-        cases: vec![(0, yes), (1, no)],
-    }))
+    model.ask(flow, [(flows::GAME_DATA, string(name))], yes, no)
 }
 
 /// Whether the seed holds the card anywhere but its vanilla check.
@@ -130,22 +116,15 @@ fn grants(flow: &Flowchart) -> Vec<u16> {
 /// The check: if Link holds the card and the quest is still at its first
 /// step, move it on, then go to `after`. Returns the check's first event.
 fn check(flow: &mut Flowchart, models: &Models, after: u16) -> Result<u16> {
-    let (actor, action) = flow.action(&models.progress.actor, models.progress.name);
     let params = models.progress(CLEARED)?;
-    let progress = flow.push(EventKind::Action {
-        next: Some(after),
-        actor,
-        action,
+    let progress = flow.act(
+        &models.progress.actor,
+        models.progress.name,
         params,
-    });
+        Some(after),
+    );
     let early = ask(flow, &models.is_exp, PAST_FIRST, after, progress)?;
-    ask(
-        flow,
-        &models.is_bool,
-        &format!("IsGet.{CARD}"),
-        early,
-        after,
-    )
+    ask(flow, &models.is_bool, &got_flag(CARD), early, after)
 }
 
 /// The check right after each variable grant in `flow`, then on as the
@@ -154,9 +133,7 @@ fn hook(flow: &mut Flowchart, models: &Models) -> Result<()> {
     let sites = grants(flow);
     ensure!(!sites.is_empty(), "{} grants nothing by name", flow.name);
     for site in sites {
-        let EventKind::Action { next, .. } = flow.events[site as usize].kind else {
-            unreachable!("grants finds actions");
-        };
+        let next = flow.next(site);
         let after = match next {
             Some(next) => next,
             None => {
@@ -171,9 +148,9 @@ fn hook(flow: &mut Flowchart, models: &Models) -> Result<()> {
 
 /// The check at the head of the map change flow, then the map change.
 fn at_map_change(flow: &mut Flowchart, models: &Models) -> Result<()> {
-    let (entry, main) = steps::entry(flow)?;
+    let main = flow.start(steps::ENTRY)?;
     let head = check(flow, models, main)?;
-    flow.link(Link::Entry(entry), Some(head))
+    flow.set_start(steps::ENTRY, Some(head))
 }
 
 /// Check at every map change, and after the grant flows if `drops` moves
@@ -218,9 +195,7 @@ pub fn never_back(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
             };
             let into = flow.links_to(e);
             let head = ask(flow, &models.is_exp, PAST_FIRST, after, e)?;
-            for link in into {
-                flow.link(link, Some(head))?;
-            }
+            flow.link_all(into, Some(head))?;
         }
         Ok(())
     })
@@ -276,13 +251,13 @@ mod tests {
     fn every_map_change_checks_the_card_then_changes_the_map() {
         let Some(romfs) = dev_dump() else { return };
         let before = flows::load(&romfs, steps::BANC).unwrap().unwrap();
-        let (_, was) = steps::entry(&before).unwrap();
+        let was = before.start(steps::ENTRY).unwrap();
         let mut rewrites = Rewrites::new();
         stand_down(&romfs, &mut rewrites, &HashMap::new()).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(steps::BANC)])
             .unwrap()
             .unwrap();
-        let (_, head) = steps::entry(&flow).unwrap();
+        let head = flow.start(steps::ENTRY).unwrap();
         assert_chain(&flow, head, was);
         assert_eq!(Flowchart::parse(&flow.to_bytes()).unwrap().unwrap(), flow);
     }
@@ -292,7 +267,7 @@ mod tests {
     /// way out going on to `after`.
     fn assert_chain(flow: &Flowchart, head: u16, after: u16) {
         let (held, early, progress, exits) = chain(flow, head);
-        assert_eq!(held, format!("IsGet.{CARD}"));
+        assert_eq!(held, got_flag(CARD));
         assert_eq!(early, PAST_FIRST);
         assert_eq!(
             flows::param(&progress, field::STEP_NAME),
@@ -352,9 +327,7 @@ mod tests {
                     panic!("not an action")
                 };
                 let was = was.or_else(|| flows::ending(&before)).expect("an end");
-                let EventKind::Action { next, .. } = &flow.events[site as usize].kind else {
-                    panic!("not an action")
-                };
+                let next = flow.next(site);
                 assert_chain(&flow, next.unwrap(), was);
             }
         }
@@ -375,9 +348,7 @@ mod tests {
         let EventKind::Action { next: was, .. } = &before.events[site as usize].kind else {
             unreachable!()
         };
-        let EventKind::Action { next, .. } = &after.events[site as usize].kind else {
-            unreachable!()
-        };
+        let next = after.next(site);
         let EventKind::Switch { cases, .. } = &after.events[next.unwrap() as usize].kind else {
             panic!("no switch")
         };
@@ -413,7 +384,7 @@ mod tests {
                 panic!("no ask")
             };
             assert_eq!(flows::param(params, flows::GAME_DATA), Some(&**PAST_FIRST));
-            assert_eq!(cases, &[(0, was.unwrap()), (1, e)]);
+            assert_eq!(cases, &[(EventKind::YES, was.unwrap()), (EventKind::NO, e)]);
             assert_eq!(flow.links_to(head), before.links_to(e));
         }
     }

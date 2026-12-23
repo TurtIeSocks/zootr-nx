@@ -39,6 +39,13 @@
   },
   {
     "default": false,
+    "description": "The Kakariko gate and the Happy Mask Shop open as soon as Link has Zelda's Letter, wherever he got it, without showing it to the guard",
+    "id": "kakariko-gate-letter",
+    "kind": "toggle",
+    "label": "Kakariko Gate Opens With the Letter"
+  },
+  {
+    "default": false,
     "description": "Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool",
     "id": "met-zelda",
     "joint": 1,
@@ -92,6 +99,34 @@
     "id": "adult-deku-tree",
     "kind": "toggle",
     "label": "Adult Deku Tree"
+  },
+  {
+    "default": false,
+    "description": "Adult Link finds Lake Hylia full, without beating Morpha. Zora's Domain and the tunnel to it stay frozen until he does, unless Zora's Domain Thawed is on",
+    "id": "lake-refilled",
+    "kind": "toggle",
+    "label": "Lake Hylia Refilled"
+  },
+  {
+    "default": false,
+    "description": "Adult Link finds Zora's Domain, its river and its fountain thawed, without beating Morpha. King Zora isn't frozen and the shop is open. Lake Hylia stays drained until Morpha falls, unless Lake Hylia Refilled is on",
+    "id": "zoras-domain-thawed",
+    "kind": "toggle",
+    "label": "Zora's Domain Thawed"
+  },
+  {
+    "default": false,
+    "description": "It doesn't rain on adult Link's Lake Hylia, and an arrow at the rising sun brings the Fire Arrows check without beating Morpha. Link still needs a way to the small island it lands on",
+    "id": "early-fire-arrows",
+    "kind": "toggle",
+    "label": "Early Fire Arrows"
+  },
+  {
+    "default": false,
+    "description": "The ways to each boss that a dungeon opens as it's played are open from the start, in the Deku Tree, Dodongo's Cavern and the Forest, Fire, Shadow and Spirit Temples. Boss doors stay locked",
+    "id": "dungeon-shortcuts",
+    "kind": "toggle",
+    "label": "Dungeon Shortcuts Open"
   },
   {
     "default": "off",
@@ -2174,6 +2209,13 @@
     "id": "trick-reverse-mirage-desert",
     "kind": "toggle",
     "label": "Reverse Mirage Desert"
+  },
+  {
+    "default": false,
+    "description": "Logic expects an adult Link off Lake Hylia's bean leaf in the Hover Boots, onto the small island where the Fire Arrows land. Off, it asks for a full lake and the swim",
+    "id": "trick-lake-bean-hover",
+    "kind": "toggle",
+    "label": "Lake Hylia Bean Hover"
   },
   {
     "default": [],

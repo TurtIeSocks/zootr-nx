@@ -146,7 +146,7 @@ fn conjuncts(e: &Expr) -> Vec<&Expr> {
 pub fn flag_hash(flag: &str) -> Option<u32> {
     match flag.strip_prefix('#') {
         Some(hex) => u32::from_str_radix(hex, 16).ok(),
-        None => Some(ounce_formats::murmur3(flag.as_bytes())),
+        None => Some(ounce_formats::murmur3(flag)),
     }
 }
 

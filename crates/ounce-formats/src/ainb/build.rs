@@ -85,7 +85,7 @@ impl File {
     pub fn rename(&mut self, name: &str) {
         let at = self.intern(name);
         set_word(&mut self.header, slot::FILENAME, at);
-        set_word(&mut self.rest[2], 0, murmur3(name.as_bytes()));
+        set_word(&mut self.rest[2], 0, murmur3(name));
     }
 
     /// Adds the command `name`, starting at `root`.
@@ -95,7 +95,7 @@ impl File {
         set_word(&mut entry, 0, self.intern(name));
         let seed = format!("{}:{name}", self.name()?);
         for (k, part) in entry[4..0x14].chunks_mut(4).enumerate() {
-            part.copy_from_slice(&murmur3(format!("{seed}#{k}").as_bytes()).to_le_bytes());
+            part.copy_from_slice(&murmur3(format!("{seed}#{k}")).to_le_bytes());
         }
         entry[0x14..0x16].copy_from_slice(&u16::try_from(root)?.to_le_bytes());
         self.commands.extend(entry);

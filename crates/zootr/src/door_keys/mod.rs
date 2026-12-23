@@ -5,74 +5,29 @@
 //! own name, so the game counts nothing. Its `IsGet`, which the game's own
 //! grant sets, says Link holds it, and the doors' level logic reads that.
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 pub use front::door as front_door;
 use ounce_formats::{Byml, Texture};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
+use crate::buildings::{ACTORS, BUILDINGS, Building, NAMES, is_key};
 use crate::colors::paint::{self, Color};
-use crate::copies::{self, POUCH_TEXT, TEXT_PARTS};
+use crate::copies;
 use crate::gamedata;
 use crate::key_tints::SMALL_LOOK;
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
-use crate::known::{Name, hash};
+use crate::known::Name;
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
 
-pub mod doors;
 mod files;
 mod front;
 pub mod lines;
 mod locks;
 mod logic;
-
-use doors::{BUILDINGS, Building, COUNT};
-
-static HASHES: [Name; COUNT] = {
-    let mut names = [Name(0); COUNT];
-    let mut i = 0;
-    while i < COUNT {
-        names[i] = Name(hash(BUILDINGS[i].actor));
-        i += 1;
-    }
-    names
-};
-
-/// Each key's actor, in [`BUILDINGS`]' order.
-pub const ACTORS: [&Name; COUNT] = {
-    let mut actors = [&HASHES[0]; COUNT];
-    let mut i = 0;
-    while i < COUNT {
-        actors[i] = &HASHES[i];
-        i += 1;
-    }
-    actors
-};
-
-/// [`ACTORS`] as each key's only tier.
-pub(crate) static TIERS: [[&Name; 1]; COUNT] = {
-    let mut tiers = [[ACTORS[0]]; COUNT];
-    let mut i = 0;
-    while i < COUNT {
-        tiers[i] = [ACTORS[i]];
-        i += 1;
-    }
-    tiers
-};
-
-/// Each key's actor by name.
-pub(crate) const NAMES: [&str; COUNT] = {
-    let mut names = [""; COUNT];
-    let mut i = 0;
-    while i < COUNT {
-        names[i] = BUILDINGS[i].actor;
-        i += 1;
-    }
-    names
-};
 
 /// Every key's model: the small key's, in brass.
 pub(crate) static LOOK: Look = Look {
@@ -80,26 +35,6 @@ pub(crate) static LOOK: Look = Look {
     ..SMALL_LOOK
 };
 const BRASS: Color = [200, 150, 70];
-
-/// The building `item` is the key of.
-fn opened_by(item: &str) -> Option<&'static Building> {
-    BUILDINGS.iter().find(|b| b.actor == item)
-}
-
-/// What the item list calls the building's key `item`.
-pub fn english(item: &str) -> Option<&'static str> {
-    opened_by(item).map(|b| b.english)
-}
-
-/// Whether `item` is a building's key.
-pub fn is_key(item: &str) -> bool {
-    opened_by(item).is_some()
-}
-
-/// The flag that says Link holds the key `actor`.
-pub fn flag(actor: &str) -> String {
-    format!("{}.{actor}", gamedata::IS_GET)
-}
 
 /// Whether `new_game` locks the doors.
 pub fn locked(new_game: &NewGame) -> bool {
@@ -171,14 +106,7 @@ fn write_each(
     for b in keys {
         copies::copy(builder, tables, &key, b.actor, &model, true)?;
     }
-    let names = actors(keys);
-    let plain = tables.plain_deal(&names)?;
-    ensure!(
-        plain == names.len(),
-        "{plain} door key rows of {}",
-        names.len()
-    );
-    Ok(())
+    tables.plain_deal(&actors(keys))
 }
 
 fn actors(keys: &[&Building]) -> Vec<String> {
@@ -191,19 +119,12 @@ pub fn game_data<'a>(
     new_game: &NewGame,
     items: impl Iterator<Item = &'a str>,
 ) -> Result<()> {
-    join(root, &actors(&made(new_game, items)))
+    gamedata::join_structs(root, SMALL.get(), &actors(&made(new_game, items)))
 }
 
 /// [`game_data`] for every key.
 pub fn all_game_data(root: &mut Byml) -> Result<()> {
-    join(root, &NAMES.map(str::to_owned))
-}
-
-fn join(root: &mut Byml, names: &[String]) -> Result<()> {
-    match names.is_empty() {
-        true => Ok(()),
-        false => gamedata::join_structs(root, SMALL.get(), names, &[gamedata::IS_GET]),
-    }
+    gamedata::join_structs(root, SMALL.get(), &NAMES.map(str::to_owned))
 }
 
 /// Every key's icon: the small key's, `small`, in brass.
@@ -249,22 +170,16 @@ pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) ->
             format!("You got {}!", b.called()),
             format!("It unlocks {}.", b.unlocks),
         ];
-        TEXT_PARTS.iter().zip(lines).map(|(part, line)| CopyLine {
-            label: format!("{}{part}", b.actor),
-            sources: vec![format!("{SMALL}{part}")],
-            says: Says::Text(line),
-        })
+        CopyLine::get_text(b.actor, SMALL, lines.map(Says::Text))
     });
-    Copies {
-        file: POUCH_TEXT,
-        new: new.collect(),
-    }
+    Copies::of_items(new)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::actors::MODEL;
+    use crate::buildings::COUNT;
     use crate::copies::MADE;
     use crate::game::dev_dump;
     use crate::known::is_ours;

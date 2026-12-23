@@ -178,7 +178,7 @@ mod tests {
 
     #[test]
     fn the_hook_finds_our_screen_and_message_file_by_these_names() {
-        let hash = ounce_formats::murmur3(SCREEN.as_bytes());
+        let hash = ounce_formats::murmur3(SCREEN);
         assert_eq!(hash, zootr_hook::ZNX_SCREEN_HASH);
         assert_eq!(
             format!("{}\0", text(vec![]).file),

@@ -121,7 +121,7 @@ fn a_full_seed_writes_every_known_bool_and_its_spots_fit_the_table() {
     let bools = hashes("Bool");
     for name in crate::picked::known_flags(&pieces) {
         assert!(
-            bools.contains(&i64::from(murmur3(name.as_bytes()))),
+            bools.contains(&i64::from(murmur3(&name))),
             "{name} has no Bool in the seed's GameData"
         );
     }

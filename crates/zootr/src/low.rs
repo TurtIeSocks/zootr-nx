@@ -6,14 +6,14 @@
 use zootr_hook::low::{LOW, RULE_NAME, Rule, SUPPLIES};
 
 use crate::ammo;
-use crate::gamedata::IS_GET;
+use crate::gamedata::got_flag;
 use crate::known::{Name, actor, item};
 use crate::packs;
 use crate::progressive::Lines;
 use crate::settings::{Setting, Words};
 
 /// Each supply's pickup and pouch name, in [`zootr_hook::low::SUPPLY`]'s
-/// order. Its Bool goes by [`IS_GET`] and the pouch name, so whatever asks
+/// order. Its Bool is its pouch name's [`got_flag`], so whatever asks
 /// for an item asks for it the same way. No pouch holds it. Each comes as
 /// the pool's pack ([`packs::given`]), as Bombchus always do: a loose one is a
 /// drop's.
@@ -52,7 +52,7 @@ pub(crate) fn is_supply(pouch: &str) -> bool {
 
 /// The Bools the hook sets, one for each supply.
 pub(crate) fn flags(lines: Lines) -> impl Iterator<Item = String> {
-    supplies(lines).map(|(_, pouch)| format!("{IS_GET}.{pouch}"))
+    supplies(lines).map(|(_, pouch)| got_flag(pouch))
 }
 
 /// The rule the hook picks a supply by in a seed with the settings `on`.
@@ -87,7 +87,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::gamedata::Op;
+    use crate::gamedata::{Op, got_key};
     use ounce_formats::murmur3;
 
     fn randomizer() -> Lines {
@@ -101,9 +101,9 @@ mod tests {
     fn the_hook_sets_the_bools_the_seed_writes() {
         let hashes = zootr_hook::low::SUPPLY.map(|s| s.low);
         let names: Vec<_> = flags(randomizer()).collect();
-        let written: Vec<_> = names.iter().map(|n| murmur3(n.as_bytes())).collect();
+        let written: Vec<_> = names.iter().map(murmur3).collect();
         assert_eq!(written, hashes);
-        assert_eq!(murmur3(RULE_NAME.as_bytes()), zootr_hook::low::RULE);
+        assert_eq!(murmur3(RULE_NAME), zootr_hook::low::RULE);
         assert_eq!(murmur3(b"DungeonRoom"), zootr_hook::low::ROOM);
     }
 
@@ -114,11 +114,8 @@ mod tests {
         if crate::game::dev_dump().is_none() {
             return;
         }
-        let first = format!("{IS_GET}.{}", item::BOMBCHU);
-        assert_eq!(
-            zootr_hook::low::SUPPLY[0].found_by,
-            murmur3(first.as_bytes())
-        );
+        let first = got_flag(item::BOMBCHU);
+        assert_eq!(zootr_hook::low::SUPPLY[0].found_by, murmur3(first));
     }
 
     #[test]
@@ -151,7 +148,7 @@ mod tests {
     /// Whether `program` is true for a Link who owns `owned`.
     fn holds(program: &[Op], owned: &BTreeSet<String>) -> bool {
         let is = |h| {
-            let hash = |p: &String| murmur3(format!("{IS_GET}.{p}").as_bytes());
+            let hash = |p: &String| got_key(p);
             owned.iter().any(|p| hash(p) == h)
         };
         let mut stack: Vec<bool> = Vec::new();

@@ -486,6 +486,12 @@ fn trick_defs() -> Vec<SettingDef> {
             "Reverse Mirage Desert",
             "Logic expects an adult Link back across the Mirage Desert from the Desert Colossus, following the guide the Lens of Truth shows, so its checks open from either end. Off, logic reaches them only from the Gerudo Fortress's side",
         ),
+        toggle(
+            Setting::TrickLakeBeanHover,
+            place::TRICKS,
+            "Lake Hylia Bean Hover",
+            "Logic expects an adult Link off Lake Hylia's bean leaf in the Hover Boots, onto the small island where the Fire Arrows land. Off, it asks for a full lake and the swim",
+        ),
     ]
 }
 

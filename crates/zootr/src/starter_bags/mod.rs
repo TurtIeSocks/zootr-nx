@@ -9,7 +9,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 use crate::actors::{Tables, actor_path, component, doc, path_of, raw, renamed, with_ref};
 use crate::bombchu_bags;
 use crate::checks::swap_strings;
-use crate::copies::{POUCH_TEXT, TEXT_PARTS};
+use crate::copies::TEXT_PARTS;
 use crate::known::{Name, actor, field, item};
 use crate::settings::{Bombchus, NewGame};
 use crate::text::{Copies, CopyLine, Says};
@@ -208,7 +208,7 @@ impl Ammo {
 /// with the first ammo in a Vanilla+ one, as the game has it. The latter
 /// lacks the unshuffled abilities' items too, and either lacks the souls
 /// the seed doesn't shuffle and the buildings' keys with the doors unlocked.
-pub fn seed(pouch: &mut crate::inventory::Pouch, new_game: &NewGame) {
+pub fn seed(pouch: &mut crate::pouch::Pouch, new_game: &NewGame) {
     for (on, ammo) in shuffled(new_game) {
         if on {
             pouch.keep_bag(ammo.slot);
@@ -415,12 +415,8 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
             crate::power_bracelet::text(),
             crate::bronze_scale::text(),
             crate::rocs_feather::text(),
-        ])
-        .collect();
-    Copies {
-        file: POUCH_TEXT,
-        new,
-    }
+        ]);
+    Copies::of_items(new)
 }
 
 /// The items `new_game` adds to the pool, each taking a junk item's place:

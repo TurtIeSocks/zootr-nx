@@ -80,7 +80,7 @@ mod tests {
     fn every_shortcut_applies_on_the_dump() {
         let Some(romfs) = dev_dump() else { return };
         let gd = crate::recorder::gamedata(&romfs).unwrap();
-        let spawns = crate::spawn::destinations(&romfs).unwrap();
+        let spawns = crate::world::destinations(&romfs).unwrap();
         let game = std::path::Path::new(crate::game::DEV_DUMP);
         let world = crate::map::art::areas(&romfs, game).unwrap();
         for s in all() {

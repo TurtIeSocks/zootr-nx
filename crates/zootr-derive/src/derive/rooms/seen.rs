@@ -15,8 +15,8 @@ use super::all_of;
 use super::locks::Lock;
 use super::render::Traced;
 use super::ride::Landing;
+use crate::buildings::{self as lockable, NEVER};
 use crate::derive::ALWAYS;
-use crate::door_keys::doors::{self as lockable, NEVER};
 
 /// What a crossing from one room to another was seen as.
 #[derive(Default)]

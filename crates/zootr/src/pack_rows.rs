@@ -6,7 +6,7 @@ use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
 use crate::actors::Tables;
-use crate::copies::{POUCH_TEXT, TEXT_PARTS};
+use crate::copies::TEXT_PARTS;
 use crate::flows::{self, Rewrites, param, params_mut, params_of, string};
 use crate::known::{Name, actor, field, flow, item};
 use crate::packs::{AMMO, Ammo, Packs};
@@ -79,10 +79,7 @@ pub fn write(tables: &mut Tables, packs: &Packs) -> Result<()> {
 pub fn captions(packs: &Packs) -> Copies<'static> {
     let lines = (packs.changed())
         .flat_map(|(a, n)| (0..TEXT_PARTS.len()).filter_map(move |part| line(a, part, n)));
-    Copies {
-        file: POUCH_TEXT,
-        new: lines.collect(),
-    }
+    Copies::of_items(lines)
 }
 
 /// The flows that sell the bomb scrub's five.
@@ -141,6 +138,7 @@ pub(crate) fn named(ammo: &Ammo, n: i32, name: &str, one: Option<&str>) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::copies::POUCH_TEXT;
     use crate::packs::{KINDS, given};
     use crate::settings::{NewGame, Setting, Sizes};
     use crate::shuffle::{Fixed, deal};

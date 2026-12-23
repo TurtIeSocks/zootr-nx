@@ -126,7 +126,7 @@ mod tests {
             ounce_formats::BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
         crate::gamedata::add_exps(&mut doc.root, &[(name, program)]).unwrap();
         let new = GameData::parse(&doc.to_binary()).unwrap();
-        let name = |n: &crate::known::Name| new.name(ounce_formats::murmur3(n.get().as_bytes()));
+        let name = |n: &crate::known::Name| new.name(ounce_formats::murmur3(n));
         let (child, barinade, sage) = (
             name(flag::SEQUENCE_IS_CHILDHOOD),
             name(flag::GET_STONE_OF_WATER_IS_AFTER_STEP14_EXP),

@@ -14,7 +14,7 @@
 //! stands. The ending's also goes to the two cutscenes it plays.
 
 use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Flowchart};
+use ounce_formats::{EventKind, Flowchart};
 use ounce_romfs::Romfs;
 use zootr_hook::hunt::{EVENT, SAVE};
 
@@ -28,15 +28,11 @@ pub(crate) fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, flow::DEFEAT_GANON, |flow| {
         let ending = cutscene(flow, scene::ENDING_0000)?;
         let step = before(flow, ending)?;
-        let save = copy(flow, flows::only(flow, crate::starting::AUTOSAVE)?, None)?;
+        let save = copy(flow, flows::only(flow, crate::opening::AUTOSAVE)?, None)?;
         let save = copy(flow, step, Some(save))?;
         let win = copy(flow, flows::only(flow, NAMES)?, Some(ending))?;
         for (name, main) in [(SAVE, save), (EVENT, win)] {
-            flow.entry_points.push(EntryPoint {
-                name: arg(name),
-                main: Some(main),
-                vars: vec![],
-            });
+            flow.add_entry(arg(name), main)?;
         }
         Ok(())
     })
@@ -68,27 +64,17 @@ fn copy(flow: &mut Flowchart, e: u16, next: Option<u16>) -> Result<u16> {
 
 /// The event in `flow` that plays cutscene `name`.
 fn cutscene(flow: &Flowchart, name: &str) -> Result<u16> {
-    (0u16..)
-        .zip(&flow.events)
-        .find(|(_, e)| {
-            flows::params_of(&e.kind)
-                .is_some_and(|p| flows::param(p, field::EVENT_NAME.get()) == Some(name))
-        })
-        .map(|(i, _)| i)
-        .with_context(|| format!("{} never plays {name}", flow.name))
+    let plays = flow.matching(|e| {
+        flows::params_of(e).is_some_and(|p| flows::param(p, field::EVENT_NAME) == Some(name))
+    });
+    let plays = plays.first().copied();
+    plays.with_context(|| format!("{} never plays {name}", flow.name))
 }
 
 /// The one event in `flow` that goes on to `e`.
 fn before(flow: &Flowchart, e: u16) -> Result<u16> {
-    let led: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, ev)| flows::successors(&ev.kind) == [e])
-        .map(|(i, _)| i)
-        .collect();
-    match led[..] {
-        [one] => Ok(one),
-        _ => anyhow::bail!("{} leads to #{e} from {led:?}, not one event", flow.name),
-    }
+    let led = flow.matching(|ev| ev.after().eq([e]));
+    flows::one(flow, led, format_args!("events leading to #{e}"))
 }
 
 #[cfg(test)]
@@ -104,11 +90,8 @@ mod tests {
         let mut rewrites = Rewrites::default();
         entry(&romfs, &mut rewrites).unwrap();
         let flow = flows::current(&romfs, &rewrites, flow::DEFEAT_GANON).unwrap();
-        let main = |name: &[u8]| {
-            let at = flow.entry_points.iter().find(|e| e.name == arg(name));
-            at.and_then(|e| e.main).expect("the entry")
-        };
-        let next = |e: u16| flows::successors(&flow.events[e as usize].kind);
+        let main = |name: &[u8]| flow.start(&arg(name)).unwrap();
+        let next = |e: u16| Vec::from_iter(flow.events[e as usize].kind.after());
         let step = main(SAVE);
         let params = flows::params_of(&flow.events[step as usize].kind).unwrap();
         assert_eq!(
@@ -116,7 +99,7 @@ mod tests {
             Some(DefeatGanon::Complete.name())
         );
         let [save] = next(step)[..] else { panic!() };
-        assert!(flows::running(&flow, crate::starting::AUTOSAVE).contains(&save));
+        assert!(flows::running(&flow, crate::opening::AUTOSAVE).contains(&save));
         assert!(next(save).is_empty(), "the save ends its event");
         let names = main(EVENT);
         assert!(flows::running(&flow, NAMES).contains(&names));

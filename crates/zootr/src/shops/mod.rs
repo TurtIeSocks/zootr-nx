@@ -19,12 +19,13 @@ mod steps;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Cursor;
 
 use crate::checks::Filler;
 use crate::checks::{Drop, GYAML, ItemCheck, actors, bancs, dist, hash_of, str_field, vec3};
+use crate::flows::{IS_STRING, Model};
 use crate::gifts;
 use crate::known::{Name, actor, field, flag};
 use crate::per_dump::PerDump;
@@ -43,9 +44,21 @@ pub use steps::Shelves;
 /// A shop check's `file`, since its slot spans several map files.
 pub const FILE: &str = "Shop";
 const GOODS: &str = "Shop_";
+/// The goods' name under the browse cursor.
+const SELECTED: &Name = flag::SHOP_SELECT_ITEM_NAME;
 /// Not goods: the mask shop lends, so it stays as it is, and boards are
 /// the signs on the shelves.
 const NOT_GOODS: [&str; 2] = ["Shop_Mask_", "Shop_Board_"];
+
+/// Push the questions which of `goods` is under the cursor onto the shop's
+/// `flow`: each goes to its event, any other to `other`. Returns the first.
+fn selected<'a>(
+    flow: &mut Flowchart,
+    goods: impl IntoIterator<Item = (&'a str, u16), IntoIter: DoubleEndedIterator>,
+    other: u16,
+) -> Result<u16> {
+    Model::first(flow, IS_STRING)?.match_string(flow, SELECTED, goods, other)
+}
 /// Shopkeepers' actors start so. Those near a shop's slots with a shop
 /// param are its keepers.
 const KEEPER: &str = "Npc_";

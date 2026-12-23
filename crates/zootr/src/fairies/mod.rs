@@ -416,7 +416,7 @@ mod tests {
         // ticking `Touched`, named for the actor drawn. Every spirit is
         // called ([`call`]), drawn as its own test shows.
         assert_eq!(d.exps.len(), 6);
-        let flag = murmur3(fountain.touched().as_bytes());
+        let flag = murmur3(fountain.touched());
         let names: Vec<_> = (d.spots.iter())
             .filter(|s| s.flag == flag)
             .map(|s| s.name)
@@ -437,7 +437,7 @@ mod tests {
         // One keeping its Fairy: its own placement, ticking `Got`.
         let kept: Vec<_> = d.spots.iter().filter(|s| s.placed == oasis.hash).collect();
         assert_eq!(kept.len(), 1);
-        assert_eq!(kept[0].flag, murmur3(oasis.got().as_bytes()));
+        assert_eq!(kept[0].flag, murmur3(oasis.got()));
     }
 
     #[test]
@@ -472,8 +472,8 @@ mod tests {
         };
         let d = display(&romfs, &fairies, &drops, &new_game).unwrap();
         let exp = |h: u64| &d.exps.iter().find(|(n, _)| *n == shows(h)).unwrap().1;
-        let got = murmur3(spirit.got().as_bytes());
-        let called = murmur3(spirit.called().as_bytes());
+        let got = murmur3(spirit.got());
+        let called = murmur3(spirit.called());
         // The spirit itself once it has given, as the plain song calls it.
         assert_eq!(exp(spirit.hash), &[crate::gamedata::Op::Bool(got)]);
         let mut doc = load_banc(&romfs, &spirit.file).unwrap();
@@ -498,7 +498,7 @@ mod tests {
             gyaml(copy_hash(spirit.hash, 2))
         );
         // Each copy keyed like the spirit, its take setting `Touched`.
-        let touched = murmur3(spirit.touched().as_bytes());
+        let touched = murmur3(spirit.touched());
         for k in [1, 2] {
             let h = copy_hash(spirit.hash, k);
             assert!(d.copies().contains(&(spirit.hash, h)));

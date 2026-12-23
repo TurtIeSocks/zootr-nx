@@ -37,7 +37,9 @@ from = "hyrule-field-child"
 to = "zora-domain-child"
 needs = "silver-scale"
 
+# The adult's lake end is under ice until the Domain thaws, and the frozen
+# Domain's is a walled basin with no way up (played 2026-12-22).
 [[exit]]
 from = "hyrule-field-adult"
 to = "zora-domain-adult"
-needs = "silver-scale"
+needs = "silver-scale and lake-full and domain-thawed"

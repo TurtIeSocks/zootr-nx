@@ -2,14 +2,14 @@ use std::collections::HashMap;
 
 use ounce_formats::{EntryPoint, EventKind, Flowchart, Value};
 
-use super::events::{calls, case, next, with};
 use super::placements::{seller, sells};
 use super::sales::{run_into, secret};
 use super::spots::{Branch, RED, edits, plain};
 use super::*;
 use crate::checks::Drop;
 use crate::flows::{
-    self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, Rewrites, events, param, reachable,
+    self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, IS_STRING, Rewrites, calls, events,
+    held, held_at, param, reachable, running_on,
 };
 use crate::game::dev_dump;
 use crate::known::field::VALUE;
@@ -82,26 +82,26 @@ fn written_at(at: &[(usize, impl AsRef<str>)], scrubs: Asking) -> Option<(Flowch
 }
 
 fn head(flow: &Flowchart) -> u16 {
-    let compares = with(flow, COMPARE, GAME_DATA, TEMP);
-    let heads = with(flow, COMPARE, VALUE, HEAD);
+    let compares = running_on(flow, IS_STRING, GAME_DATA, TEMP);
+    let heads = running_on(flow, IS_STRING, VALUE, HEAD);
     heads.into_iter().find(|e| compares.contains(e)).unwrap()
 }
 
 /// What the pouch root's chain sells `item` as: the call's item and price.
 fn branch(flow: &Flowchart, item: &str) -> Option<String> {
-    let compares = with(flow, COMPARE, GAME_DATA, TEMP);
+    let compares = running_on(flow, IS_STRING, GAME_DATA, TEMP);
     let root = reachable(flow, ROOT).unwrap();
-    let hit = with(flow, COMPARE, VALUE, item)
+    let hit = running_on(flow, IS_STRING, VALUE, item)
         .into_iter()
         .find(|e| compares.contains(e) && root.contains(e))?;
-    let at = case(flow, hit, 0).unwrap();
+    let at = flow.case(hit, EventKind::YES).unwrap();
     let EventKind::SubFlow { params, .. } = &flow.events[at as usize].kind else {
         panic!("{item} doesn't sell")
     };
     let p = |k| param(params, k).map_or(String::new(), str::to_owned);
-    let price = params.iter().find(|(k, _)| k == PRICE_PARAM).unwrap();
+    let price = held(params, PRICE_PARAM).unwrap();
     assert_eq!(p(SELLER), seller(item), "{item}");
-    Some(format!("{} {:?}", p(flag::ACTOR_NAME), price.1))
+    Some(format!("{} {:?}", p(flag::ACTOR_NAME), price))
 }
 
 /// The price spot `spot`'s talk passes the pouch root, selling `item`.
@@ -114,16 +114,9 @@ fn passed(flow: &Flowchart, spot: usize, item: &str) -> Option<Value> {
                 entry_point,
                 params,
                 ..
-            } if entry_point == ROOT => param_value(params, PRICE_PARAM),
+            } if entry_point == ROOT => held(params, PRICE_PARAM).cloned(),
             _ => None,
         })
-}
-
-fn param_value(params: &ounce_formats::Params, key: &str) -> Option<Value> {
-    params
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| v.clone())
 }
 
 /// What a shared sale asks: the price the spot's talk passed.
@@ -141,8 +134,11 @@ fn a_changed_pouch_scrub_sells_its_item_ahead_of_the_vanilla_chain() {
     assert_eq!(head(&after), head(&before));
     let root = reachable(&after, ROOT).unwrap();
     assert!(root.contains(&head(&after)), "vanilla chain cut off");
-    let vanilla = with(&after, COMPARE, GAME_DATA, TEMP);
-    for e in [head(&after), case(&after, head(&after), 1).unwrap()] {
+    let vanilla = running_on(&after, IS_STRING, GAME_DATA, TEMP);
+    for e in [
+        head(&after),
+        after.case(head(&after), EventKind::NO).unwrap(),
+    ] {
         assert!(vanilla.contains(&e) && root.contains(&e));
     }
 }
@@ -152,19 +148,7 @@ const MEDAL: &Name = item::MEDAL_WATER;
 const STONE: &Name = item::STONE_FIRE;
 
 fn entry_of<'a>(flow: &'a Flowchart, name: &str) -> &'a EntryPoint {
-    let found = flow.entry_points.iter().find(|e| e.name == name);
-    found.unwrap_or_else(|| panic!("no entry point {name}"))
-}
-
-/// An event's param `key`.
-fn value<'a>(flow: &'a Flowchart, e: u16, key: &str) -> Option<&'a Value> {
-    let params = match &flow.events[e as usize].kind {
-        EventKind::Action { params, .. }
-        | EventKind::Switch { params, .. }
-        | EventKind::SubFlow { params, .. } => params,
-        _ => return None,
-    };
-    params.iter().find(|(k, _)| k == key).map(|(_, v)| v)
+    flow.entry(name).expect(name)
 }
 
 /// A pair of names as text, to read against what the flow runs.
@@ -201,13 +185,13 @@ fn called(flow: &Flowchart, entry: &str) -> Vec<String> {
 
 /// Where the pouch root's compare for `item` goes on a match.
 fn sale(flow: &Flowchart, item: &str) -> u16 {
-    let compares = with(flow, COMPARE, GAME_DATA, TEMP);
+    let compares = running_on(flow, IS_STRING, GAME_DATA, TEMP);
     let root = reachable(flow, ROOT).unwrap();
-    let hit = with(flow, COMPARE, VALUE, item)
+    let hit = running_on(flow, IS_STRING, VALUE, item)
         .into_iter()
         .find(|e| compares.contains(e) && root.contains(e))
         .unwrap();
-    case(flow, hit, 0).unwrap()
+    flow.case(hit, EventKind::YES).unwrap()
 }
 
 /// Every sale call reachable from `at`, as its item and seller line.
@@ -230,7 +214,7 @@ fn sales_from(flow: &Flowchart, at: u16) -> Vec<(String, String)> {
 /// Whether `e` asks the pouch for `item`.
 fn asks_for(flow: &Flowchart, e: u16, item: &str) -> bool {
     let asks = events(flow, IN_POUCH).into_iter().any(|(at, _)| at == e);
-    asks && value(flow, e, ACTOR_PARAM).and_then(Value::as_str) == Some(item)
+    asks && held_at(flow, e, ACTOR_PARAM).and_then(Value::as_str) == Some(item)
 }
 
 #[test]
@@ -244,11 +228,11 @@ fn a_plain_item_sells_through_the_rupee_deduction_and_the_plain_grant() {
             panic!("{item} doesn't sell")
         };
         assert_eq!(entry_point, PLAIN_ONE_TIME);
-        let named = |key| value(&after, call, key).and_then(Value::as_str);
+        let named = |key| held_at(&after, call, key).and_then(Value::as_str);
         assert_eq!(named(flag::ACTOR_NAME), Some(item.get()));
         // The price the spot's talk passed.
         assert_eq!(
-            value(&after, call, PRICE_PARAM),
+            held_at(&after, call, PRICE_PARAM),
             Some(&Value::Argument(PRICE_PARAM.into()))
         );
         assert_eq!(named(SELLER), Some(seller(item).as_str()));
@@ -267,13 +251,13 @@ fn a_plain_item_sells_through_the_rupee_deduction_and_the_plain_grant() {
         let [(pay, _)] = pay[..] else {
             panic!("{pay:?}")
         };
-        let wait = next(&after, *pay).unwrap();
-        let grant = next(&after, wait).unwrap();
+        let wait = after.next(*pay).unwrap();
+        let grant = after.next(wait).unwrap();
         assert_eq!(action_of(&after, wait), texts(WAIT_PAID));
-        let by = value(&after, grant, flag::ACTOR_NAME);
+        let by = held_at(&after, grant, flag::ACTOR_NAME);
         assert_eq!(by, Some(&Value::Argument(flag::ACTOR_NAME.to_string())));
         assert_eq!(
-            value(&after, *pay, GAME_DATA).and_then(Value::as_str),
+            held_at(&after, *pay, GAME_DATA).and_then(Value::as_str),
             Some(PRICE.get())
         );
 
@@ -327,22 +311,22 @@ fn a_plain_pouch_spot_names_the_item_after_reading_the_placement() {
     let main = entry_of(&after, &sells(nuts, SONG)).main.unwrap();
     assert_eq!(action_of(&after, main), texts(SET_STRING));
     assert_eq!(
-        value(&after, main, GAME_DATA).and_then(Value::as_str),
+        held_at(&after, main, GAME_DATA).and_then(Value::as_str),
         Some(SELECTED.get())
     );
     assert_eq!(
-        value(&after, main, VALUE).and_then(Value::as_str),
+        held_at(&after, main, VALUE).and_then(Value::as_str),
         Some(SONG.get())
     );
-    let call = next(&after, main).unwrap();
+    let call = after.next(main).unwrap();
     let vanilla = entry_of(&before, nuts.talk).main.unwrap();
     let EventKind::SubFlow { entry_point, .. } = &after.events[call as usize].kind else {
         panic!("no call")
     };
     assert_eq!(entry_point, ROOT);
     assert_eq!(
-        value(&after, call, "Greeting_00"),
-        value(&before, vanilla, "Greeting_00")
+        held_at(&after, call, "Greeting_00"),
+        held_at(&before, vanilla, "Greeting_00")
     );
     assert_eq!(sold_flag(&after, call), nuts.flag());
     // After the talk reads the placement, the item set there goes into
@@ -352,37 +336,37 @@ fn a_plain_pouch_spot_names_the_item_after_reading_the_placement() {
         .iter()
         .find(|(e, _)| reachable(&before, ROOT).unwrap().contains(e));
     let read = read.unwrap().0;
-    let carry_on = next(&before, read).unwrap();
-    let compare = next(&after, read).unwrap();
+    let carry_on = before.next(read).unwrap();
+    let compare = after.next(read).unwrap();
     assert_eq!(
-        value(&after, compare, GAME_DATA).and_then(Value::as_str),
+        held_at(&after, compare, GAME_DATA).and_then(Value::as_str),
         Some(SELECTED.get())
     );
     assert_eq!(
-        value(&after, compare, VALUE).and_then(Value::as_str),
+        held_at(&after, compare, VALUE).and_then(Value::as_str),
         Some(SONG.get())
     );
-    assert_eq!(case(&after, compare, 1).unwrap(), carry_on);
-    let set = case(&after, compare, 0).unwrap();
+    assert_eq!(after.case(compare, EventKind::NO).unwrap(), carry_on);
+    let set = after.case(compare, EventKind::YES).unwrap();
     assert_eq!(action_of(&after, set), texts(SET_STRING));
     assert_eq!(
-        value(&after, set, GAME_DATA).and_then(Value::as_str),
+        held_at(&after, set, GAME_DATA).and_then(Value::as_str),
         Some(TEMP.get())
     );
     assert_eq!(
-        value(&after, set, VALUE).and_then(Value::as_str),
+        held_at(&after, set, VALUE).and_then(Value::as_str),
         Some(SONG.get())
     );
-    let clear = next(&after, set).unwrap();
+    let clear = after.next(set).unwrap();
     assert_eq!(
-        value(&after, clear, GAME_DATA).and_then(Value::as_str),
+        held_at(&after, clear, GAME_DATA).and_then(Value::as_str),
         Some(SELECTED.get())
     );
     assert_eq!(
-        value(&after, clear, VALUE).and_then(Value::as_str),
+        held_at(&after, clear, VALUE).and_then(Value::as_str),
         Some("")
     );
-    assert_eq!(next(&after, clear), Some(carry_on));
+    assert_eq!(after.next(clear), Some(carry_on));
 }
 
 #[test]
@@ -397,7 +381,7 @@ fn every_spot_can_sell_a_plain_item_at_once() {
         if spot.branch != Branch::Secret {
             let main = entry_of(&after, &sells(spot, item)).main.unwrap();
             assert_eq!(
-                value(&after, main, VALUE).and_then(Value::as_str),
+                held_at(&after, main, VALUE).and_then(Value::as_str),
                 Some(item.get())
             );
         }
@@ -454,7 +438,7 @@ fn a_mod_with_plain_items_at_scrubs_generates() {
     let rel = flows::rel(FLOW);
     let data = crate::game::read_built(&romfs, &dir, &rel);
     let flow = Flowchart::parse(&data).unwrap().unwrap();
-    assert!(flow.entry_points.iter().any(|e| e.name == PLAIN_ONE_TIME));
+    assert!(flow.entry(PLAIN_ONE_TIME).is_some());
     assert!(!reachable(&flow, ROOT).unwrap().is_empty());
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -486,7 +470,7 @@ fn a_plain_item_at_a_shop_spot_keeps_the_spot_s_stock_and_runs_its_own_entry() {
     assert!(fields.contains(&format!("{h}.Dynamic.{ITEM}={RED}")));
     assert!(fields.contains(&format!("{h}.Dynamic.{TALK}={}", sells(bombs, STONE))));
     let main = entry_of(&after, &sells(bombs, STONE)).main.unwrap();
-    let call = next(&after, main).unwrap();
+    let call = after.next(main).unwrap();
     assert_eq!(sold_flag(&after, call), bombs.flag());
     let sale = sale(&after, STONE);
     let EventKind::SubFlow { entry_point, .. } = &after.events[sale as usize].kind else {
@@ -509,7 +493,7 @@ fn hyrule_fields_riddle_scrub_sells_a_plain_item_through_the_plain_sale() {
         panic!("{sales:?}")
     };
     assert_eq!(
-        value(&after, sale, flag::ACTOR_NAME).and_then(Value::as_str),
+        held_at(&after, sale, flag::ACTOR_NAME).and_then(Value::as_str),
         Some(SONG.get())
     );
     let hf = SCRUBS[HF_HEART].hash().to_string();
@@ -521,7 +505,7 @@ fn items_with_a_get_animation_keep_the_vanilla_sale() {
     let Some((_, after)) = written(&[(KOKIRI, item::BOOMERANG)]) else {
         return;
     };
-    assert!(after.entry_points.iter().all(|e| e.name != PLAIN_ONE_TIME));
+    assert!(after.entry(PLAIN_ONE_TIME).is_none());
     let call = sale(&after, item::BOOMERANG);
     let EventKind::SubFlow { entry_point, .. } = &after.events[call as usize].kind else {
         panic!("no sale")
@@ -661,7 +645,7 @@ fn riddle_sales(flow: &Flowchart) -> Vec<(String, Vec<String>, bool)> {
         .map(|sale| {
             let opens = run_into(flow, sale);
             let shown = (opens.iter())
-                .filter(|e| with(flow, SET_STRING, GAME_DATA, SELECTED).contains(e))
+                .filter(|e| running_on(flow, SET_STRING, GAME_DATA, SELECTED).contains(e))
                 .map(|&e| sold(flow, e, VALUE))
                 .collect();
             let hearts = opens.iter().any(|e| gauges.contains(e));
@@ -720,7 +704,7 @@ fn two_scrubs_selling_one_item_share_a_branch() {
     let Some((_, after)) = written(&[(KOKIRI, "Item_L"), (LW_STICKS, "Item_L")]) else {
         return;
     };
-    let compares = with(&after, COMPARE, VALUE, "Item_L");
+    let compares = running_on(&after, IS_STRING, VALUE, "Item_L");
     assert_eq!(compares.len(), 1);
 }
 
@@ -837,16 +821,16 @@ fn every_sale_asks_the_price_its_spot_passes() {
 
 /// The Bool a root call `call` sets once Link pays.
 fn sold_flag(flow: &Flowchart, call: u16) -> String {
-    let ask = next(flow, call).expect("nothing asks whether Link paid");
+    let ask = flow.next(call).expect("nothing asks whether Link paid");
     let paid = events(flow, IS_BOOL).into_iter().any(|(e, _)| e == ask);
     assert!(paid, "{ask} isn't a Bool check");
     assert_eq!(
-        value(flow, ask, GAME_DATA).and_then(Value::as_str),
+        held_at(flow, ask, GAME_DATA).and_then(Value::as_str),
         Some(BOUGHT.get())
     );
-    let set = case(flow, ask, 0).unwrap();
-    assert_eq!(next(flow, set), None);
-    let flag = value(flow, set, GAME_DATA).and_then(Value::as_str);
+    let set = flow.case(ask, EventKind::YES).unwrap();
+    assert_eq!(flow.next(set), None);
+    let flag = held_at(flow, set, GAME_DATA).and_then(Value::as_str);
     flag.unwrap().to_owned()
 }
 
@@ -865,7 +849,7 @@ fn every_edited_spot_sets_its_own_bool_once_paid() {
         let spot = &SCRUBS[s];
         let main = entry_of(&after, &sells(spot, item)).main.unwrap();
         let call = match plain(item) {
-            true => next(&after, main).unwrap(),
+            true => after.next(main).unwrap(),
             false => main,
         };
         assert_eq!(sold_flag(&after, call), spot.flag(), "{}", spot.name);

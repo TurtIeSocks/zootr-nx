@@ -15,7 +15,7 @@ guess = true
 # to the sill's at x 55.2.
 [[link]]
 to = 5
-needs = "push and hover-boots"
+needs = "(setting:dungeon-shortcuts or push) and hover-boots"
 via = "hover"
 why = "the Hover Boots float Link from the floor's point to the beamos room's sill, once the truth spinner's statue is pushed"
 evidence = [

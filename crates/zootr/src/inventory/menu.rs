@@ -1,7 +1,6 @@
 //! What the pause menu puts on, by the grid's cells.
 
-use super::Section;
-use super::grid::GRID;
+use crate::grid::{GRID, Section};
 use crate::known::{Name, item};
 
 /// Each cell of the item, trade, mask and equipment rows that the menu

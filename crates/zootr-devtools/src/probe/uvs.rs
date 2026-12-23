@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{Texture, attribute, shape_names, triangles};
+use ounce_formats::{Texture, attribute, paths, shape_names, triangles};
 
 use super::unpacked;
 
@@ -28,7 +28,7 @@ pub(super) fn uvs(
         if !path.contains(".bfres") {
             return Ok(());
         }
-        let model = path.rsplit('/').next().unwrap_or(path);
+        let model = paths::file_name(path);
         let model = model.split(".bfres").next().unwrap_or(model);
         for shape in shape_names(data) {
             let read = || -> Result<_> {

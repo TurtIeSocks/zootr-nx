@@ -27,9 +27,9 @@ guess = true
 # Darunia's room as a bridge and carries Link down in front of the door.
 [[link]]
 to = 33
-needs = "hammer and goron-tunic"
+needs = "setting:dungeon-shortcuts=off and hammer and goron-tunic"
 via = "drop"
-why = "hammer the giant face pillar and ride it down to the boss door"
+why = "hammer the giant face pillar and ride it down to the boss door. With Dungeon Shortcuts it lies below already"
 guess = true
 evidence = [
     "IGN fire-temple.md:298: a giant panel by the last Goron's cell connects to the pillar; hit it with the Megaton Hammer and you drop to 1F in front of the Boss Door",

@@ -44,7 +44,7 @@ impl<M: Memory> Poll<M> {
             global,
             noise: Noise::default(),
             muted: HashSet::new(),
-            map: murmur3(flag::SEQUENCE_CURRENT_BANC.as_bytes()),
+            map: murmur3(flag::SEQUENCE_CURRENT_BANC),
             entered: false,
         })
     }

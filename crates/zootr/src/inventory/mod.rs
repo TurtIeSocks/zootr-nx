@@ -4,68 +4,44 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::{Save, murmur3};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use crate::checks::{self, ItemCheck};
-use crate::gamedata::{GameData, IS_GET};
+use crate::gamedata::{GameData, got_flag, got_key, has_flag, held_key, stock_keys};
+use crate::grid::{CHECKS_ONLY, DUNGEONS, GRID, KEY_RING, STAND_INS, Section, Slot};
 use crate::keys;
-use crate::known::{Name, flag, flow, item};
-use crate::savefile::Change;
+use crate::known::{Name, flag, item};
+use crate::savefile::{Change, in_save};
 
 mod art;
 mod edit;
 mod follow;
 mod glyph;
-mod grid;
 mod layout;
 mod menu;
 pub mod pickups;
 pub use art::{art, icons, place};
-pub use edit::{Intent, Pouch, Texts};
+pub use edit::{Intent, seeded};
 pub use follow::Move;
 pub use glyph::Glyph;
-use grid::{CHECKS_ONLY, GRID, STAND_INS, Slot};
-pub use grid::{Held, below, held, section, tiers_at, tiers_of};
-pub use layout::{COLUMNS, IconSize, MAX_GAP, Placement, Section, TrackerOptions};
+#[cfg(test)]
+pub(crate) use layout::BOSSES;
+pub use layout::{COLUMNS, IconSize, MAX_GAP, Placement, TrackerOptions};
 pub use menu::menu;
-
-const POUCH: &str = "PouchData";
-
-const STOCK: &Name = flag::STOCK_NUM;
-
-/// The dungeons the Dungeons section has a row for, in game order: the
-/// `DungeonInfo` member, which is also the dungeon's Banc folder, its name,
-/// and the short name randomizer players use.
-pub(crate) const DUNGEONS: [(&Name, &str, &str); 12] = [
-    (flag::INSIDE_THE_DEKU_TREE, "Deku Tree", "DT"),
-    (flag::DODONGO_CAVERN, "Dodongo's Cavern", "DC"),
-    (flag::INSIDE_JABU_JABU_BELLY, "Jabu-Jabu's Belly", "JB"),
-    (flag::FOREST_TEMPLE, "Forest Temple", "FoT"),
-    (flag::FIRE_TEMPLE, "Fire Temple", "FiT"),
-    (flag::WATER_TEMPLE, "Water Temple", "WaT"),
-    (flag::SHADOW_TEMPLE, "Shadow Temple", "ShT"),
-    (flag::SPIRIT_TEMPLE, "Spirit Temple", "SpT"),
-    (flow::BOTTOM_OF_THE_WELL, "Bottom of the Well", "BotW"),
-    (flag::ICE_CAVERN, "Ice Cavern", "IC"),
-    (
-        flag::GERUDO_TRAINING_GROUND,
-        "Gerudo Training Ground",
-        "GTG",
-    ),
-    (flag::INSIDE_GANON_CASTLE, "Ganon's Castle", "GC"),
-];
 
 /// The Fortress's row, which shows its keys alone.
 const FORTRESS: (&Name, &str, &str) = (keys::FORTRESS.name, "Gerudo Fortress", "GF");
 
-/// The key ring's icon, which the icon builder paints: the dump has none.
-pub const KEY_RING: &str = "Item_Rando_KeyRing";
-
 /// Rows in the Dungeons section.
 const ROWS: usize = DUNGEONS.len() + 1;
+
+/// Every actor the grid reads, and what stands in for one ([`STAND_INS`]).
+fn actors() -> impl Iterator<Item = &'static Name> {
+    (GRID.iter().flat_map(Slot::actors)).chain(STAND_INS.iter().map(|&(_, s)| s))
+}
 
 /// What a row keeps, one cell each: the `DungeonInfo` member that says it,
 /// the item that gives it, and its name. The first is a count, the others
@@ -123,7 +99,7 @@ fn kept(found: &[ItemCheck]) -> Vec<Kept> {
                     }),
                     icon: item,
                     small: i == 0,
-                    key: here.then(|| murmur3(keys::dungeon_flag(member, field).as_bytes())),
+                    key: here.then(|| murmur3(keys::dungeon_flag(member, field))),
                     dungeon: member,
                     ring: None,
                     marks: Vec::new(),
@@ -204,22 +180,19 @@ impl Inventory {
     fn build(gd: GameData, found: &[ItemCheck]) -> Result<Self> {
         let stock: HashMap<u32, u32> = stock_keys(&gd)?.into_iter().collect();
         let key = held_key(&gd)?;
-        let stand_ins = STAND_INS.iter().map(|(_, s)| s);
-        let actors =
-            || (GRID.iter().flat_map(|s| s.tiers.iter().chain(&s.count))).chain(stand_ins.clone());
-        let keys = actors().map(|&a| (a, key(a))).collect();
+        let keys = actors().map(|a| (a, key(a))).collect();
         let owned = actors()
             .filter_map(|a| {
-                let count = *stock.get(&murmur3(a.as_bytes()))?;
-                let flag = murmur3(format!("IsGet.{a}").as_bytes());
+                let count = *stock.get(&murmur3(a))?;
+                let flag = got_key(a);
                 gd.kind(flag).map(|_| (count, flag))
             })
             .collect();
         let mut dungeons = kept(found);
         for k in dungeons.iter_mut().filter(|k| k.small) {
             let once = keys::dungeon_flag(k.dungeon, keys::IS_GET_SMALL_KEY_ONCE);
-            let got = format!("{}.{}", crate::gamedata::IS_GET, keys::SMALL);
-            let marks = [once, got].map(|n| murmur3(n.as_bytes()));
+            let got = got_flag(keys::SMALL);
+            let marks = [once, got].map(murmur3);
             k.marks = marks
                 .into_iter()
                 .filter(|&h| gd.kind(h).is_some())
@@ -249,6 +222,13 @@ impl Inventory {
         self.values = (self.hashes())
             .filter_map(|k| Some((k, value(k)? as i32)))
             .collect();
+    }
+
+    /// This grid as `save` fills it.
+    pub fn read(&self, save: &Save) -> Self {
+        let mut inv = self.clone();
+        inv.load(in_save(save));
+        inv
     }
 
     /// Takes one change the watcher saw. True when the grid changed.
@@ -290,32 +270,27 @@ impl Inventory {
             let n = keys::DUNGEONS.iter().position(|d| d.name == k.dungeon);
             k.ring = n
                 .filter(|_| rings.contains(&k.dungeon))
-                .map(|i| murmur3(format!("IsGet.{}", crate::key_tints::ring(i + 1)).as_bytes()));
+                .map(|i| got_key(crate::key_tints::ring(i + 1)));
         }
     }
 
     /// Whether `slot` is of our own items and the loaded values hold none
     /// of them, as a save or seed without them.
     fn absent(&self, slot: &Slot) -> bool {
-        let ours = |a: &&Name| crate::known::is_ours(a.get());
-        let loaded = |a: &&Name| {
-            self.keys
-                .get(a)
-                .is_some_and(|k| self.values.contains_key(k))
-        };
-        slot.tiers.iter().all(|a| ours(a) && !loaded(a))
+        let ours = |a: &Name| crate::known::is_ours(a.get());
+        slot.tiers.iter().all(|a| ours(a) && !self.loaded(a))
+    }
+
+    /// Whether the loaded save has a value for `a`.
+    fn loaded(&self, a: &Name) -> bool {
+        (self.keys.get(a)).is_some_and(|k| self.values.contains_key(k))
     }
 
     /// The actor that holds tier `a` in the loaded save: its stand-in
     /// where the save has one ([`STAND_INS`]), else `a`.
     fn seat(&self, a: &'static Name) -> &'static Name {
-        let loaded = |s: &&&Name| {
-            self.keys
-                .get(**s)
-                .is_some_and(|k| self.values.contains_key(k))
-        };
         (STAND_INS.iter())
-            .find(|(tier, stand_in)| *tier == a && loaded(&stand_in))
+            .find(|(tier, stand_in)| *tier == a && self.loaded(stand_in))
             .map_or(a, |&(_, s)| s)
     }
 
@@ -387,56 +362,6 @@ pub fn with_ours(romfs: &Romfs) -> Result<GameData> {
     })
 }
 
-/// A save's raw scalars.
-pub fn in_save(save: &Save) -> impl Fn(u32) -> Option<u32> + '_ {
-    |h| save.get(h).and_then(|e| save.scalar(e))
-}
-
-/// The value that says Link holds an actor: its pouch's `StockNum`, or
-/// `IsGet` for what the pouch doesn't keep.
-pub fn held_key(gd: &GameData) -> Result<impl Fn(&str) -> u32 + use<>> {
-    let stock: HashMap<u32, u32> = stock_keys(gd)?.into_iter().collect();
-    Ok(
-        move |actor: &str| match stock.get(&murmur3(actor.as_bytes())) {
-            Some(&k) => k,
-            None => got_key(actor),
-        },
-    )
-}
-
-/// Each pouch actor's hash and the hash of its `StockNum` Int.
-pub fn stock_keys(gd: &GameData) -> Result<Vec<(u32, u32)>> {
-    let stock = murmur3(STOCK.as_bytes());
-    let mut keys = Vec::new();
-    for (actor, entry) in gd.members(murmur3(POUCH.as_bytes()))? {
-        let found = gd.members(entry)?.into_iter().find(|&(m, _)| m == stock);
-        keys.push((
-            actor,
-            found
-                .with_context(|| format!("{actor:08x} has no {STOCK}"))?
-                .1,
-        ));
-    }
-    Ok(keys)
-}
-
-/// The hash of `actor`'s pouch count, when it has one. Songs and the like
-/// are owned by their `IsGet` alone.
-pub fn stock(gd: &GameData, actor: &str) -> Result<Option<u32>> {
-    let hash = murmur3(actor.as_bytes());
-    Ok((stock_keys(gd)?.into_iter()).find_map(|(a, s)| (a == hash).then_some(s)))
-}
-
-/// The hash of `actor`'s `IsGet`, which says Link has had one.
-pub fn got_key(actor: &str) -> u32 {
-    murmur3(format!("{IS_GET}.{actor}").as_bytes())
-}
-
-/// Whether the game has an `IsGet` flag for `actor`.
-pub fn has_flag(gd: &GameData, actor: &str) -> bool {
-    gd.kind(got_key(actor)).is_some()
-}
-
 /// The name the save keeps `actor` under: its own, or for gear a chest or
 /// a shop gives as an actor of its own, the one Link wears (the Goron
 /// Bracelet's gauntlets).
@@ -447,17 +372,10 @@ pub fn kept_as<'a>(gd: &GameData, actor: &'a str) -> &'a str {
     }
 }
 
-/// `gd` with a pouch of no stocks and an `IsGet` flag for each of
-/// `items`, so a give takes each, for a fake game.
-#[cfg(any(test, feature = "fixture"))]
-pub fn givable(gd: GameData, items: &[&str]) -> GameData {
-    let pouched = gd.with_struct(POUCH, &[]);
-    (items.iter()).fold(pouched, |gd, item| gd.with_bool(&format!("IsGet.{item}")))
-}
-
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+    use crate::gamedata::stock;
     use crate::known::{actor, flag, item};
 
     /// Keys as if every actor were its own hash.
@@ -467,12 +385,7 @@ pub(super) mod tests {
 
     /// `inventory`, with the dungeons that have the `(area, item)`s.
     pub(super) fn inventory_of(has: &[(&Name, &Name)]) -> Inventory {
-        let keys = GRID
-            .iter()
-            .flat_map(|s| s.tiers.iter().chain(&s.count))
-            .chain(STAND_INS.iter().map(|(_, s)| s))
-            .map(|&a| (a, murmur3(a.as_bytes())))
-            .collect();
+        let keys = actors().map(|a| (a, murmur3(a))).collect();
         let found: Vec<_> = (has.iter())
             .map(|&(area, item)| crate::gifts::check(String::new(), area, 1, "Chest".into(), item))
             .collect();
@@ -484,7 +397,7 @@ pub(super) mod tests {
     }
 
     fn dungeon_hash(member: &str, field: &str) -> u32 {
-        murmur3(keys::dungeon_flag(member, field).as_bytes())
+        murmur3(keys::dungeon_flag(member, field))
     }
 
     fn cell<'a>(cells: &'a [Cell], label: &str) -> &'a Cell {
@@ -508,11 +421,10 @@ pub(super) mod tests {
         ];
         // A type marker first, then each value as a scalar.
         let pairs: Vec<_> = std::iter::once((0, 0))
-            .chain(held.iter().map(|&(a, v)| (murmur3(a.as_bytes()), v)))
+            .chain(held.iter().map(|&(a, v)| (murmur3(a), v)))
             .collect();
         let save = Save::parse(Save::fixture(&pairs)).unwrap();
-        let mut inv = inventory();
-        inv.load(in_save(&save));
+        let inv = inventory().read(&save);
         let cells = inv.cells();
 
         let bombs = cell(&cells, "Bombs");
@@ -546,11 +458,10 @@ pub(super) mod tests {
     fn every_cell_draws_a_known_glyph() {
         let held = |names: &[&Name]| {
             let pairs: Vec<_> = std::iter::once((0, 0))
-                .chain(names.iter().map(|a| (murmur3(a.as_bytes()), 1)))
+                .chain(names.iter().map(|a| (murmur3(a), 1)))
                 .collect();
             let save = Save::parse(Save::fixture(&pairs)).unwrap();
-            let mut inv = inventory();
-            inv.load(in_save(&save));
+            let inv = inventory().read(&save);
             inv.cells()
         };
         let truth = held(&[actor::ARMOR_CHILD_MASK_TRUTH]);
@@ -608,8 +519,7 @@ pub(super) mod tests {
         ];
         let pairs: Vec<_> = std::iter::once((0, 0)).chain(held).collect();
         let save = Save::parse(Save::fixture(&pairs)).unwrap();
-        let mut inv = inventory_of(&HAS);
-        inv.load(in_save(&save));
+        let inv = inventory_of(&HAS).read(&save);
         let cells = inv.cells();
         assert_eq!(cells.len(), GRID.len() + ROWS * KEPT.len());
         let shown = |label: &str| {
@@ -646,7 +556,7 @@ pub(super) mod tests {
 
     #[test]
     fn a_ring_shows_only_once_found_and_stays_lit_with_its_keys_spent() {
-        let ring = |n| murmur3(format!("IsGet.{}", crate::key_tints::ring(n)).as_bytes());
+        let ring = |n| got_key(crate::key_tints::ring(n));
         let forest = keys::DUNGEONS
             .iter()
             .position(|d| d.name == flag::FOREST_TEMPLE);
@@ -720,7 +630,7 @@ pub(super) mod tests {
     #[test]
     fn live_changes_update_the_grid_once() {
         let mut inv = inventory();
-        let hammer = murmur3(item::HAMMER.as_bytes());
+        let hammer = murmur3(item::HAMMER);
         let change = |c: &str| Change::new(&GameData::default(), hammer, "Int", c);
         assert!(inv.change(&change("0 -> 1")));
         assert!(!inv.change(&change("0 -> 1")));
@@ -761,7 +671,7 @@ pub(super) mod tests {
         // Bronze Scale's swim reads the count. A soul or a building's key has
         // no menu and counts nothing: a small key's copy, its `IsGet` is all
         // it has.
-        let counted = |a: &str| !crate::souls::is_soul(a) && !crate::door_keys::is_key(a);
+        let counted = |a: &str| !crate::souls::is_soul(a) && !crate::buildings::is_key(a);
         let unowned: Vec<_> = (inv.keys.iter())
             .filter(|(a, _)| crate::known::is_ours(a) && counted(a))
             .filter(|(_, k)| !inv.owned.contains_key(k))

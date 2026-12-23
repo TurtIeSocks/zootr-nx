@@ -770,7 +770,7 @@ mod tests {
         let spots = [Spot::new(&placement, &names)];
         let vanilla = flag(&romfs, &gd, skulltula.hash).unwrap();
         let seeded = seed_flag(&romfs, &gd, &spots, skulltula.hash).unwrap();
-        let picked = murmur3(crate::picked::flag(skulltula.hash).as_bytes());
+        let picked = murmur3(crate::picked::flag(skulltula.hash));
         assert_eq!(seeded, Some(Flag::Bool(picked)));
         assert_ne!(seeded, vanilla);
         assert_eq!(

@@ -13,7 +13,7 @@ use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3};
 use ounce_romfs::Romfs;
 
 use crate::checks::Drop;
-use crate::flows::{self, IS_BOOL, Rewrites, SET_BOOL};
+use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, op};
 use crate::gifts::{GIFTS, How, item_at};
 use crate::grant::Models;
@@ -46,12 +46,9 @@ pub fn untimed(on: &Words) -> bool {
 pub fn cut_timers(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, CHAIN, |flow| {
         for timer in TIMERS {
-            let entry = (flow.entry_points.iter())
-                .position(|e| e.name == **timer)
-                .with_context(|| format!("no entry {timer}"))?;
-            let wait = wait_after(flow, flow.entry_points[entry].main)
+            let wait = wait_after(flow, Some(flow.start(timer)?))
                 .with_context(|| format!("{timer} doesn't wait after its setting"))?;
-            flow.link(Link::Entry(entry), Some(wait))?;
+            flow.set_start(timer, Some(wait))?;
             flow.link(Link::Next(wait), None)?;
         }
         Ok(())
@@ -137,27 +134,21 @@ pub fn deal(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Drop>) 
 /// Anju's Cojiro hand-over is skipped: what led to it goes on to what came
 /// after it, so she still takes the Pocket Cucco if Link has it.
 fn skip_cojiro(flow: &mut Flowchart) -> Result<()> {
-    let calls: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| match &e.kind {
-            EventKind::SubFlow {
-                flowchart,
-                entry_point,
-                params,
-                ..
-            } => {
-                (flowchart.as_str(), entry_point.as_str()) == (HAND_OVER.0.get(), HAND_OVER.1.get())
-                    && params
-                        .iter()
-                        .any(|(_, v)| v.as_str() == Some(item::COJIRO_CUCCO))
-            }
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect();
-    let [call] = calls[..] else {
-        anyhow::bail!("{} hands Cojiro over {} times", flow.name, calls.len());
-    };
+    let calls = flow.matching(|e| match e {
+        EventKind::SubFlow {
+            flowchart,
+            entry_point,
+            params,
+            ..
+        } => {
+            (flowchart.as_str(), entry_point.as_str()) == (HAND_OVER.0.get(), HAND_OVER.1.get())
+                && params
+                    .iter()
+                    .any(|(_, v)| v.as_str() == Some(item::COJIRO_CUCCO))
+        }
+        _ => false,
+    });
+    let call = flows::one(flow, calls, "calls handing Cojiro over")?;
     flows::step_over(flow, call)
 }
 
@@ -165,19 +156,12 @@ fn skip_cojiro(flow: &mut Flowchart) -> Result<()> {
 /// takes the Pocket Cucco, grants `item` with its window, then runs on as
 /// it did.
 fn give_once(flow: &mut Flowchart, models: &Models, entry: &Name, item: &str) -> Result<()> {
-    let at = (flow.entry_points.iter())
-        .position(|e| e.name == **entry)
-        .with_context(|| format!("no entry {entry}"))?;
-    let was = flow.entry_points[at].main;
-    let granted = models.push(flow, Value::String(vec![item.into()]), was)?;
+    let was = flow.start(entry)?;
+    let granted = models.push(flow, flows::string(item), Some(was))?;
     let took = taking(flow, granted, item::POCKET_CUCCO)?;
-    let set = copied(flow, SET_BOOL, Some(took))?;
-    let asked = copied(flow, IS_BOOL, None)?;
-    if let EventKind::Switch { cases, .. } = &mut flow.events[asked as usize].kind {
-        // Case 0 is set.
-        *cases = was.into_iter().map(|w| (0, w)).chain([(1, set)]).collect();
-    }
-    flow.link(Link::Entry(at), Some(asked))
+    let bools = flows::Bools::load(flow)?;
+    let asked = bools.once(flow, flows::string(TALON_GAVE), was, took)?;
+    flow.set_start(entry, Some(asked))
 }
 
 /// A copy of `granted`, the grant just pushed, that takes one `item` away,
@@ -187,29 +171,7 @@ fn taking(flow: &mut Flowchart, granted: u16, item: &str) -> Result<u16> {
     let params = flows::params_mut(&mut kind);
     flows::set(params, flows::ACTOR, flows::string(item))?;
     flows::set(params, flows::NUM, Value::Int(vec![-1]))?;
-    if let EventKind::Action { next, .. } = &mut kind {
-        *next = Some(granted);
-    }
-    Ok(flow.push(kind))
-}
-
-/// A copy of the flow's first `what` event, about [`TALON_GAVE`] (set
-/// true, for a set), going on to `next`.
-fn copied(flow: &mut Flowchart, what: (&Name, &Name), next: Option<u16>) -> Result<u16> {
-    let first = *flows::running(flow, what)
-        .first()
-        .with_context(|| format!("{} has no {}", flow.name, what.1))?;
-    let mut kind = flow.events[first as usize].kind.clone();
-    let params = flows::params_mut(&mut kind);
-    flows::set(params, flows::GAME_DATA, flows::string(TALON_GAVE))?;
-    if what == SET_BOOL {
-        flows::set(params, field::VALUE, Value::Bool(vec![true]))?;
-    }
-    match &mut kind {
-        EventKind::Action { next: n, .. } => *n = next,
-        EventKind::Switch { cases, .. } => cases.clear(),
-        _ => unreachable!("an action or a query"),
-    }
+    kind.set_next(Some(granted));
     Ok(flow.push(kind))
 }
 
@@ -263,6 +225,7 @@ mod tests {
     use ounce_formats::BymlDoc;
 
     use super::*;
+    use crate::flows::{IS_BOOL, SET_BOOL};
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
 
@@ -361,49 +324,38 @@ mod tests {
         }
     }
 
-    fn next(flow: &Flowchart, e: u16) -> Option<u16> {
-        match flow.events[e as usize].kind {
-            EventKind::Action { next, .. } => next,
-            _ => panic!("event {e} isn't an action"),
-        }
-    }
-
     #[test]
     fn either_talon_gives_his_check_once_and_takes_the_cucco() {
         let Some(romfs) = dev_dump() else { return };
         let rewrites = dealt(&romfs, "Item_A");
         for (name, entry) in TALONS {
             let before = flows::load(&romfs, name).unwrap().unwrap();
-            let was = before.entry_points.iter().find(|e| e.name == **entry);
-            let was = was.unwrap().main.unwrap();
+            let was = before.start(entry).unwrap();
             let flow = written(&rewrites, name);
-            let at = flow.entry_points.iter().find(|e| e.name == **entry);
-            let asked = at.unwrap().main.unwrap();
+            let asked = flow.start(entry).unwrap();
             let (query, params) = said(&flow, asked);
             assert_eq!(query, IS_BOOL.1.get(), "{name}");
             assert!(params.contains(TALON_GAVE), "{name}: {params}");
-            let EventKind::Switch { cases, .. } = &flow.events[asked as usize].kind else {
-                panic!("{name} asks nothing");
-            };
-            assert!(cases.contains(&(0, was)), "{name}: set runs on as before");
-            let set = cases.iter().find(|c| c.0 == 1).unwrap().1;
+            let gave = flow.case(asked, EventKind::YES).unwrap();
+            assert_eq!(gave, was, "{name}: set runs on as before");
+            let set = flow.case(asked, EventKind::NO).unwrap();
             let (action, params) = said(&flow, set);
             assert_eq!(action, SET_BOOL.1.get());
             assert!(params.contains(TALON_GAVE) && params.contains("Value=true"));
-            let took = next(&flow, set).unwrap();
+            let took = flow.next(set).unwrap();
             let (action, params) = said(&flow, took);
             assert_eq!(action, flows::GRANT.1.get());
             assert!(
                 params.contains(item::POCKET_CUCCO.get()) && params.contains("Num=-1"),
                 "{params}"
             );
-            let granted = next(&flow, took).unwrap();
+            let granted = flow.next(took).unwrap();
             let (action, params) = said(&flow, granted);
             assert_eq!(action, flows::GRANT.1.get());
             assert!(params.contains(r#"Actor="Item_A""#), "{params}");
-            let mut at = next(&flow, granted);
+            let mut at = flow.next(granted);
             for _ in crate::grant::GET_LINES.iter() {
-                at = next(&flow, at.unwrap());
+                at = flow.next(at.unwrap());
             }
             assert_eq!(at, Some(was), "{name}: the window, then as before");
         }
@@ -455,7 +407,7 @@ mod tests {
                 .contains(SubEventGetSwordBigGoron::Step04.name())
         );
         by_pouch(&mut doc.root).unwrap();
-        let hash = murmur3(FADO_WAITS.as_bytes());
+        let hash = murmur3(FADO_WAITS);
         let table = &doc.root["Data"][flag::BOOL_EXP.get()];
         let entry = (table.as_array().unwrap().iter())
             .find(|e| {
@@ -479,7 +431,7 @@ mod tests {
         let running = format!("== {}", SubEventGetSwordBigGoron::Step04.name());
         assert!(before.contains(&running), "{before}");
         never_counting(&mut doc.root).unwrap();
-        let hash = ounce_formats::murmur3(COUNTING.as_bytes());
+        let hash = ounce_formats::murmur3(COUNTING);
         let table = &doc.root["Data"][flag::BOOL_EXP.get()];
         let entry = (table.as_array().unwrap().iter())
             .find(|e| {

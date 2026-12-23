@@ -6,10 +6,9 @@
 //! talk, then sets his paid Bool. Otherwise it runs on as it did.
 
 use anyhow::{Context, Result};
-use ounce_formats::{EventKind, Flowchart, Link};
+use ounce_formats::{EventKind, Flowchart};
 
-use super::rewrite::{bool_switch, set_true};
-use crate::flows::is_local;
+use crate::flows::{ask_bool, is_local, set_true};
 use crate::known::{actor, field, flag};
 
 /// The rock circle Kokiri's flow.
@@ -18,12 +17,7 @@ pub(super) const FLOW: &crate::known::Name = actor::NPC_KOKIRI_008_CHILD;
 /// `flow`'s talk asks Bool `paid`, then whether the circle is clear, and
 /// pays once through the reward talk while it's unpaid and clear.
 pub(super) fn paid_once_cleared(flow: &mut Flowchart, paid: &str) -> Result<()> {
-    let at = (flow.entry_points.iter())
-        .position(|e| e.name == field::TALK.get())
-        .with_context(|| format!("{} has no talk", flow.name))?;
-    let first = flow.entry_points[at]
-        .main
-        .context("the talk runs nothing")?;
+    let first = flow.start(field::TALK)?;
     let reward = field::LIFT_ROCK_ALL_BROKEN_TALK.get();
     let calls_reward = |e: &EventKind| {
         matches!(e, EventKind::SubFlow { flowchart, entry_point, .. }
@@ -35,16 +29,12 @@ pub(super) fn paid_once_cleared(flow: &mut Flowchart, paid: &str) -> Result<()> 
         .kind
         .clone();
     let pay = set_true(flow, paid, None)?;
-    if let EventKind::SubFlow { next, .. } = &mut call {
-        *next = Some(pay);
-    }
+    call.set_next(Some(pay));
     let call = flow.push(call);
     let clear = flag::KOKIRI_FOREST_NPC_KOKIRI_008_CHILD_LIFT_ROCK_ALL_BROKEN.get();
-    let clear = bool_switch(flow, clear, vec![(0, call), (1, first)])?;
-    let clear = flow.push(clear);
-    let ask = bool_switch(flow, paid, vec![(0, first), (1, clear)])?;
-    let ask = flow.push(ask);
-    flow.link(Link::Entry(at), Some(ask))
+    let clear = ask_bool(flow, clear, call, first)?;
+    let ask = ask_bool(flow, paid, first, clear)?;
+    flow.set_start(field::TALK, Some(ask))
 }
 
 #[cfg(test)]
@@ -54,12 +44,10 @@ mod tests {
     use crate::gifts::GIFTS;
 
     fn switch(flow: &Flowchart, at: u16) -> (String, u16, u16) {
-        let EventKind::Switch { params, cases, .. } = &flow.events[at as usize].kind else {
-            panic!("#{at} asks nothing");
-        };
-        let to = |case: u32| cases.iter().find(|c| c.0 == case).unwrap().1;
+        let params = flows::params_of(&flow.events[at as usize].kind).unwrap();
         let name = flows::param(params, GAME_DATA).unwrap().to_owned();
-        (name, to(0), to(1))
+        let to = |answer| flow.case(at, answer).unwrap();
+        (name, to(EventKind::YES), to(EventKind::NO))
     }
 
     /// Paid runs the talk as it was. Unpaid asks the circle: clear runs the
@@ -73,13 +61,7 @@ mod tests {
             .and_then(|g| g.found())
             .unwrap();
         let mut flow = flows::load(&romfs, FLOW).unwrap().unwrap();
-        let talk = |f: &Flowchart| {
-            (f.entry_points.iter())
-                .find(|e| e.name == field::TALK.get())
-                .unwrap()
-                .main
-                .unwrap()
-        };
+        let talk = |f: &Flowchart| f.start(field::TALK).unwrap();
         let was = talk(&flow);
         paid_once_cleared(&mut flow, &paid).unwrap();
 

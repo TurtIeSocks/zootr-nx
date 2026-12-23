@@ -302,10 +302,10 @@ impl NewGame {
             .with_fortress(self.fortress_keys, jailed, self.seed)
     }
 
-    /// Fit the start to `pouch`, the seed's own table (`Pouch::seeded`),
+    /// Fit the start to `pouch`, the seed's own table (`inventory::seeded`),
     /// and mark what it then holds, as [`Start::settle`] says. Returns what
     /// came down.
-    pub fn settle_start(&mut self, pouch: &crate::inventory::Pouch) -> Vec<String> {
+    pub fn settle_start(&mut self, pouch: &crate::pouch::Pouch) -> Vec<String> {
         let notes = self.start.settle(pouch);
         for d in self.start.defaults() {
             if !self.defaults.contains(&d) {
@@ -354,30 +354,5 @@ mod tests {
         assert!(of(&randomizer));
         randomizer.set(Setting::Logic, Logic::NoLogic);
         assert!(!of(&randomizer));
-    }
-
-    #[test]
-    fn a_settled_start_marks_the_ammo_its_new_bags_hold() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let randomizer = super::super::favorites::randomizer();
-        let mut new_game = NewGame::from_settings(&randomizer, &[]).unwrap();
-        let nuts = format!("IsGet.{}=true", crate::known::item::DEKU_NUT);
-        assert!(!new_game.defaults.contains(&nuts));
-        let pouch = crate::inventory::Pouch::load(&romfs)
-            .unwrap()
-            .seeded(&new_game);
-        new_game.settle_start(&pouch);
-        assert!(new_game.start.holds(Item::NutBag));
-        assert!(new_game.defaults.contains(&nuts), "{:?}", new_game.defaults);
-        // With every setting off, the first nut brings its bag.
-        let mut vanilla = NewGame::from_settings(&Settings::new(), &[]).unwrap();
-        let pouch = crate::inventory::Pouch::load(&romfs)
-            .unwrap()
-            .seeded(&vanilla);
-        vanilla.settle_start(&pouch);
-        assert_eq!(vanilla.start, Default::default());
-        assert!(!vanilla.defaults.contains(&nuts), "{:?}", vanilla.defaults);
     }
 }

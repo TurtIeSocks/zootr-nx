@@ -9,13 +9,13 @@
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Flowchart, Params, Value};
+use ounce_formats::{EventKind, Flowchart, Params, Value};
 use ounce_romfs::Romfs;
 use zootr_hook::starts::{self, Arrival, Doorway, From, StartSpec};
 use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 
 use crate::entrances::{DUNGEONS, Spawns, boss};
-use crate::flows::{self, BANC_CHANGE, Model, Rewrites, events, set, switch};
+use crate::flows::{self, BANC_CHANGE, Model, Rewrites, events};
 use crate::known::{Name, field, flag, flow, map, scene};
 use crate::logic::rooms_past_boss_door;
 use crate::rsdb;
@@ -223,8 +223,6 @@ impl Models {
         let talk = found
             .with_context(|| format!("{OCARINA} asks no two-way choice"))?
             .0;
-        let choice =
-            switch(ocarina, CHOICE).with_context(|| format!("{OCARINA} reads no choice"))?;
         let items =
             |(_, p): &(u16, &Params)| holds(p, field::IS_ITEM_WARP, Value::Bool(vec![true]));
         let warp = events(ocarina, BANC_CHANGE).into_iter().find(items);
@@ -241,7 +239,7 @@ impl Models {
         Ok(Self {
             talk: flows::model(ocarina, TALK, talk)?,
             plain: flows::model(ocarina, TALK, plain)?,
-            choice: flows::model(ocarina, CHOICE, choice)?,
+            choice: Model::first(ocarina, CHOICE)?,
             warp: flows::model(ocarina, BANC_CHANGE, warp)?,
         })
     }
@@ -254,61 +252,38 @@ fn holds(params: &Params, key: &Name, value: Value) -> bool {
 
 /// Add the map change to where the hook says, and return where it starts.
 fn land(flow: &mut Flowchart, models: &Models) -> Result<u16> {
-    let entry = (flow.entry_points.iter())
-        .find(|e| e.name == flag::ENTRY_POINT0.get())
-        .and_then(|e| e.main)
-        .with_context(|| format!("{BANC} has no {}", flag::ENTRY_POINT0))?;
-    let asks = switch(flow, IS_BOOL).with_context(|| format!("{BANC} never asks {IS_BOOL:?}"))?;
-    let asks = flows::model(flow, IS_BOOL, asks)?;
-    let mut params = models.warp.params.clone();
-    for key in [
+    let entry = flow.start(flag::ENTRY_POINT0)?;
+    let asks = Model::first(flow, IS_BOOL)?;
+    let given = [
         field::NEXT_BANC,
         field::NEXT_START_POS,
         field::BOOT_EVENT_NAME,
-    ] {
-        set(&mut params, key, Value::Argument(key.to_string()))?;
-    }
-    let (actor, action) = flow.action(&models.warp.actor, models.warp.name);
-    let warp = flow.push(EventKind::Action {
-        next: None,
-        actor,
-        action,
-        params,
-    });
+    ]
+    .map(|key| (key, Value::Argument(key.to_string())));
+    let warp = models.warp.push(flow, given, None)?;
     when(flow, &asks, ARG_WARP, warp, entry)
 }
 
 /// Add [`RETURN_EVENT`]: the prompt, then `go` on Yes.
 fn ask(flow: &mut Flowchart, models: &Models, go: u16) -> Result<()> {
-    // Case 0 is the first choice, Yes. No has no case, so it ends the event.
+    // No has no case, so it ends the event.
     let (actor, query) = flow.query(&models.choice.actor, models.choice.name);
     let choice = flow.push(EventKind::Switch {
         actor,
         query,
         params: models.choice.params.clone(),
-        cases: vec![(0, go)],
+        cases: vec![(EventKind::YES, go)],
     });
-    let mut params = models.talk.params.clone();
-    set(
-        &mut params,
-        field::MESSAGE_ID,
-        Value::Argument(arg(ARG_ASK)),
+    let talk = models.talk.push(
+        flow,
+        [
+            (field::MESSAGE_ID, Value::Argument(arg(ARG_ASK))),
+            (field::CHOICE_LABEL1, Value::Int(vec![YES.0])),
+            (field::CHOICE_LABEL2, Value::Int(vec![NO.0])),
+        ],
+        Some(choice),
     )?;
-    set(&mut params, field::CHOICE_LABEL1, Value::Int(vec![YES.0]))?;
-    set(&mut params, field::CHOICE_LABEL2, Value::Int(vec![NO.0]))?;
-    let (actor, action) = flow.action(&models.talk.actor, models.talk.name);
-    let talk = flow.push(EventKind::Action {
-        next: Some(choice),
-        actor,
-        action,
-        params,
-    });
-    flow.entry_points.push(EntryPoint {
-        name: arg(RETURN_EVENT),
-        main: Some(talk),
-        vars: vec![],
-    });
-    Ok(())
+    flow.add_entry(arg(RETURN_EVENT), talk)
 }
 
 #[cfg(test)]
@@ -329,26 +304,15 @@ mod tests {
         flow
     }
 
-    fn params(flow: &Flowchart, at: u16) -> &Params {
-        flows::params_of(&flow.events[at as usize].kind).unwrap()
-    }
-
     fn value<'a>(flow: &'a Flowchart, at: u16, key: &Name) -> &'a Value {
-        &params(flow, at)
-            .iter()
-            .find(|(k, _)| k == key.get())
-            .unwrap()
-            .1
+        flows::held_at(flow, at, key).unwrap()
     }
 
     #[test]
     fn the_rescue_skips_the_prompt_then_tells_link_once_back() {
         let Some(romfs) = dev_dump() else { return };
         let flow = branched(&romfs);
-        let entry = |name: &[u8]| {
-            let e = flow.entry_points.iter().find(|e| e.name == arg(name));
-            e.and_then(|e| e.main).unwrap()
-        };
+        let entry = |name: &[u8]| flow.start(&arg(name)).unwrap();
         let talk = entry(RETURN_EVENT);
         let EventKind::Action {
             next: Some(choice), ..
@@ -359,7 +323,7 @@ mod tests {
         let EventKind::Switch { ref cases, .. } = flow.events[choice as usize].kind else {
             panic!("the choice is a switch")
         };
-        let [(0, go)] = cases[..] else {
+        let [(EventKind::YES, go)] = cases[..] else {
             panic!("{cases:?}")
         };
         use zootr_hook::rescue::{EVENT, TOLD};
@@ -377,9 +341,7 @@ mod tests {
             value(&flow, told, field::IS_WAIT_END),
             &Value::Bool(vec![true])
         );
-        let EventKind::Action { next, .. } = flow.events[told as usize].kind else {
-            panic!("the message is a talk")
-        };
+        let next = flow.next(told);
         assert_eq!(next, None, "the message ends the event");
     }
 
@@ -387,10 +349,7 @@ mod tests {
     fn the_warp_asks_then_lands_as_a_warp_song_or_through_the_map_change() {
         let Some(romfs) = dev_dump() else { return };
         let flow = branched(&romfs);
-        let entry = |name: &str| {
-            let e = flow.entry_points.iter().find(|e| e.name == name);
-            e.and_then(|e| e.main).unwrap()
-        };
+        let entry = |name: &str| flow.start(name).unwrap();
         let talk = entry(&arg(RETURN_EVENT));
         assert_eq!(
             value(&flow, talk, field::MESSAGE_ID),
@@ -406,7 +365,7 @@ mod tests {
         let EventKind::Switch { ref cases, .. } = flow.events[choice as usize].kind else {
             panic!("the choice is a switch")
         };
-        let [(0, go)] = cases[..] else {
+        let [(EventKind::YES, go)] = cases[..] else {
             panic!("only Yes goes on: {cases:?}")
         };
         let EventKind::Switch { ref cases, .. } = flow.events[go as usize].kind else {
@@ -416,7 +375,7 @@ mod tests {
             value(&flow, go, field::BOOL_VALUE),
             &Value::Argument(arg(ARG_WARP))
         );
-        let [(0, warp), (1, exit)] = cases[..] else {
+        let [(EventKind::YES, warp), (EventKind::NO, exit)] = cases[..] else {
             panic!("{cases:?}")
         };
         assert_eq!(

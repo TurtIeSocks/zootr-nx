@@ -107,7 +107,7 @@ pub fn add_valued_string64s(root: &mut Byml, texts: &[(String, &str)]) -> Result
 
 /// The entry named `name` last added to table `kind`.
 fn added<'a>(root: &'a mut Byml, kind: &str, name: &str) -> Result<&'a mut BymlMap> {
-    let hash = murmur3(name.as_bytes());
+    let hash = murmur3(name);
     let entry = (table(root, kind)?.iter_mut().rev())
         .find(|e| has_hash(e, hash))
         .with_context(|| format!("no {kind} {name}"))?;
@@ -203,7 +203,7 @@ fn add_sized(
         .get(&**field::SAVE_FILE_INDEX)
         .context(field::SAVE_FILE_INDEX)?)?;
     for name in names {
-        let hash = murmur3(name.as_bytes());
+        let hash = murmur3(name);
         let taken = entries.iter().any(|e| has_hash(e, hash));
         ensure!(!taken, "{} already has a {kind} {name}", flag::GAME_DATA);
         let mut entry = template.clone();
@@ -259,17 +259,15 @@ fn bump(v: &mut Byml, by: i64) -> Result<()> {
 /// Make each of `names` a member of every Struct `like` is a member of
 /// (`IsGet` and others), each member's value a new false Bool. The game
 /// finds an item's entries through these member lists, and an item with
-/// none can't be taken from the floor. A value is named `S.NAME` after
-/// the one `S.LIKE` names `like`'s, for each `S` in `prefixes`, else after
-/// the Struct's hash. Only Bool values are copied: a Struct whose value
-/// for `like` is a count (the bomb bags are in two) is left alone.
-pub fn join_structs(
-    root: &mut Byml,
-    like: &str,
-    names: &[String],
-    prefixes: &[&str],
-) -> Result<()> {
-    let like_hash = murmur3(like.as_bytes());
+/// none can't be taken from the floor. `IsGet`'s value is named as the
+/// game names one ([`got_flag`]), any other after its Struct's hash. Only
+/// Bool values are copied: a Struct whose value for `like` is a count (the
+/// bomb bags are in two) is left alone.
+pub fn join_structs(root: &mut Byml, like: &str, names: &[String]) -> Result<()> {
+    if names.is_empty() {
+        return Ok(());
+    }
+    let like_hash = murmur3(like);
     let bools: HashSet<u32> = table(root, "Bool")?
         .iter()
         .filter_map(|e| Some(int(e.as_map().ok()?.get("Hash")?).ok()? as u32))
@@ -290,29 +288,20 @@ pub fn join_structs(
         if !bools.contains(&value) {
             continue;
         }
-        let prefix = prefixes
-            .iter()
-            .find(|p| murmur3(format!("{p}.{like}").as_bytes()) == value)
-            .map_or_else(|| format!("#{struct_hash:08x}"), |p| p.to_string());
+        let is_got = value == got_key(like);
         for name in names {
-            let value = format!("{prefix}.{name}");
+            let value = match is_got {
+                true => got_flag(name),
+                false => format!("#{struct_hash:08x}.{name}"),
+            };
             let mut m = member.clone();
-            m.insert(
-                "Hash".into(),
-                typed(member.get("Hash"), murmur3(name.as_bytes()))?,
-            );
-            m.insert(
-                "Value".into(),
-                typed(member.get("Value"), murmur3(value.as_bytes()))?,
-            );
+            m.insert("Hash".into(), typed(member.get("Hash"), murmur3(name))?);
+            m.insert("Value".into(), typed(member.get("Value"), murmur3(&value))?);
             members.push(Byml::Map(m));
             values.push(value);
         }
     }
-    ensure!(
-        !values.is_empty() || names.is_empty(),
-        "{like} is in no Struct"
-    );
+    ensure!(!values.is_empty(), "{like} is in no Struct");
     add_bools(root, &values)
 }
 
@@ -325,7 +314,7 @@ pub const POUCH_COUNTS: u32 = 0x3da094e3;
 /// An item of our own, `name`, saved as `like` is: its `IsGet` and the
 /// rest of `like`'s Bool entries, and its pouch count.
 pub fn copy_item(root: &mut Byml, like: &str, name: &str) -> Result<()> {
-    join_structs(root, like, &[name.to_owned()], &[IS_GET])?;
+    join_structs(root, like, &[name.to_owned()])?;
     copy_member(root, POUCH_COUNTS, like, name, &format!("{name}.Count"))
 }
 
@@ -336,16 +325,13 @@ pub fn copy_item(root: &mut Byml, like: &str, name: &str) -> Result<()> {
 pub fn copy_member(root: &mut Byml, of: u32, like: &str, name: &str, value: &str) -> Result<()> {
     let members = members_mut(root, of)?;
     let mut member = (members.iter())
-        .find(|m| has_hash(m, murmur3(like.as_bytes())))
+        .find(|m| has_hash(m, murmur3(like)))
         .with_context(|| format!("{like} isn't in Struct {of:#010x}"))?
         .as_map()?
         .clone();
     let was = int(&member["Value"])? as u32;
-    member.insert(
-        "Hash".into(),
-        typed(member.get("Hash"), murmur3(name.as_bytes()))?,
-    );
-    let hash = murmur3(value.as_bytes());
+    member.insert("Hash".into(), typed(member.get("Hash"), murmur3(name))?);
+    let hash = murmur3(value);
     member.insert("Value".into(), typed(member.get("Value"), hash)?);
     members.push(Byml::Map(member));
     copy_entry(root, was, value)
@@ -379,7 +365,7 @@ fn members_mut(root: &mut Byml, of: u32) -> Result<&mut Vec<Byml>> {
 /// members' entries, each named `name.` and its member's hash, so no two
 /// items share a count. Only a saved entry takes room in the save.
 fn copy_entry(root: &mut Byml, was: u32, name: &str) -> Result<()> {
-    let hash = murmur3(name.as_bytes());
+    let hash = murmur3(name);
     let data = root
         .as_mut_map()?
         .get_mut("Data")
@@ -414,10 +400,7 @@ fn copy_entry(root: &mut Byml, was: u32, name: &str) -> Result<()> {
             let key = int(&m["Hash"])? as u32;
             let child = format!("{name}.{key:08x}");
             inner.push((int(&m["Value"])? as u32, child.clone()));
-            m.insert(
-                "Value".into(),
-                typed(m.get("Value"), murmur3(child.as_bytes()))?,
-            );
+            m.insert("Value".into(), typed(m.get("Value"), murmur3(child))?);
         }
     }
     let file = int(entry
@@ -479,6 +462,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
+    use crate::gamedata::got_key;
     use crate::known::field;
     use ounce_formats::BymlDoc;
 
@@ -624,9 +608,9 @@ mod tests {
         let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
         let like = crate::known::item::DUNGEON_SMALL_KEY.get();
         let name = "Item_A".to_string();
-        join_structs(&mut doc.root, like, std::slice::from_ref(&name), &[IS_GET]).unwrap();
+        join_structs(&mut doc.root, like, std::slice::from_ref(&name)).unwrap();
         let members = |root: &mut Byml, item: &str| {
-            let hash = murmur3(item.as_bytes());
+            let hash = murmur3(item);
             let structs = table(root, "Struct").unwrap();
             let mut found = Vec::new();
             for s in structs.iter() {
@@ -642,7 +626,7 @@ mod tests {
         let theirs = members(&mut doc.root, like);
         let ours = members(&mut doc.root, &name);
         assert_eq!(theirs.len(), ours.len());
-        assert!(ours.contains(&murmur3(format!("{IS_GET}.{name}").as_bytes())));
+        assert!(ours.contains(&got_key(name)));
         let bools = table(&mut doc.root, "Bool").unwrap();
         assert!(ours.iter().all(|v| bools.iter().any(|b| has_hash(b, *v))));
     }
@@ -660,10 +644,7 @@ mod tests {
             .as_array()
             .unwrap();
         let entry = ints.last().unwrap().as_map().unwrap();
-        assert_eq!(
-            int(&entry["Hash"]).unwrap(),
-            i64::from(murmur3(name.as_bytes()))
-        );
+        assert_eq!(int(&entry["Hash"]).unwrap(), i64::from(murmur3(&name)));
         assert_eq!(int(&entry[&**field::DEFAULT_VALUE]).unwrap(), 0);
         assert_eq!(int(&entry[&**field::RESET_TYPE_VALUE]).unwrap(), KEPT);
         assert!(add_ints(&mut doc.root, &[name]).is_err());
@@ -691,7 +672,7 @@ mod tests {
         for (name, entry) in names.iter().zip(&bools[before..]) {
             let entry = entry.as_map().unwrap();
             let hash = int(&entry["Hash"]).unwrap();
-            assert_eq!(hash, i64::from(murmur3(name.as_bytes())));
+            assert_eq!(hash, i64::from(murmur3(name)));
             assert_eq!(entry[&**field::DEFAULT_VALUE], Byml::Bool(false));
         }
         assert!(add_bools(&mut doc.root, &names[..1]).is_err());

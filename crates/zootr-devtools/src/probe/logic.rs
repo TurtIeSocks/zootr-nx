@@ -10,7 +10,7 @@ use ounce_romfs::{Romfs, files_with_suffix};
 use super::filter::{Filter, hits};
 use super::show;
 use crate::checks::{banc_files, load_banc, str_field};
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, got_key};
 use crate::known::field;
 use crate::settings::{DungeonEntrances, Setting, Settings};
 use crate::tools::Tools;
@@ -166,15 +166,12 @@ pub(super) fn pouch(romfs: &Romfs, slot: &str, all: bool) -> Result<()> {
             .and_then(|e| save.scalar(e))
             .unwrap_or_default()
     };
-    for (actor, stock) in crate::inventory::stock_keys(&gd)? {
+    for (actor, stock) in crate::gamedata::stock_keys(&gd)? {
         let name = names
             .get(&actor)
             .cloned()
             .unwrap_or_else(|| format!("#{actor:08x}"));
-        let (num, got) = (
-            value(stock) as i32,
-            value(murmur3(format!("IsGet.{name}").as_bytes())),
-        );
+        let (num, got) = (value(stock) as i32, value(got_key(&name)));
         if all || num != 0 || got != 0 {
             println!("{num:>5} {} {name}", if got != 0 { "got" } else { "   " });
         }
@@ -623,6 +620,6 @@ fn actor_names(romfs: &Romfs) -> Result<HashMap<u32, String>> {
                 .strip_suffix(suffix)
                 .map(str::to_owned)
         })
-        .map(|name| (murmur3(name.as_bytes()), name))
+        .map(|name| (murmur3(&name), name))
         .collect())
 }

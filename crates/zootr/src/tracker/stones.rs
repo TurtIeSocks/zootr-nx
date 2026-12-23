@@ -122,7 +122,7 @@ impl Tracker {
     /// made before them never sets.
     pub fn with_stones(mut self, stones: &[StoneHint]) -> Self {
         self.stones = (stones.iter())
-            .map(|s| (s.name.clone(), murmur3(read_flag(&s.name).as_bytes())))
+            .map(|s| (s.name.clone(), murmur3(read_flag(&s.name))))
             .collect();
         self
     }
@@ -143,7 +143,7 @@ mod tests {
 
     /// The hash of the Bool stone `name`'s read sets.
     fn read_bool(name: &str) -> u32 {
-        murmur3(read_flag(name).as_bytes())
+        murmur3(read_flag(name))
     }
 
     fn watching() -> Tracker {

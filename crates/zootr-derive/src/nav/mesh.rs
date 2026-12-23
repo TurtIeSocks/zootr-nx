@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 
 use anyhow::Result;
 use ounce_formats::vec3::{cross, dot, sub};
-use ounce_formats::{BymlMap, ShapeMesh};
+use ounce_formats::{BymlMap, ShapeMesh, paths};
 use ounce_romfs::{ActorPack, Romfs};
 
 use super::filter::{Filter, Touch};
@@ -198,7 +198,7 @@ pub fn mesh_names(romfs: &Romfs, filter: &Filter, actor: &str) -> Result<Vec<Mes
         let (air, body) = bodies.get(name).copied().unwrap_or((false, [u64::MAX; 2]));
         for mesh in maps(&param, field::PHSH_MESH.get()) {
             if let Some(path) = text(mesh, field::PHSH_MESH_PATH.get()) {
-                let file = path.rsplit('/').next().unwrap_or(path);
+                let file = paths::file_name(path);
                 out.push(MeshUse {
                     name: file.trim_end_matches(".phsh").to_owned(),
                     air,
@@ -594,8 +594,7 @@ mod tests {
         let game = Path::new(crate::game::DEV_DUMP);
         let mut checked = 0;
         crate::game::each(game, &format!("{MESHES}Land_Deku_"), |path, data| {
-            let file = path.rsplit('/').next().unwrap_or_default();
-            let name = file.split('.').next().unwrap_or_default();
+            let name = paths::stem(&path);
             let actor = name.split("__").next().unwrap_or_default();
             let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
             // A mesh can be named for a piece with no pack of its own.

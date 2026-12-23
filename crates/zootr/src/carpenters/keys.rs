@@ -22,7 +22,7 @@ use ounce_formats::{EventKind, Flowchart, Value};
 
 use super::CELLS;
 use crate::checks::{Drop, ItemCheck, TRANSLATE};
-use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, running, string};
+use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, SET_BOOL, string};
 use crate::known::{Name, field, flow};
 use crate::pickups::steps;
 use crate::settings::GerudoFortress;
@@ -89,10 +89,10 @@ pub fn taken(n: usize) -> String {
 
 /// The entry that runs the thief's call, and the Bool the key sets, for
 /// the key actor `key`.
-fn thief_of(key: &str) -> Result<(String, String)> {
+fn thief_of(key: &str) -> Result<(&'static Name, String)> {
     let cell = super::cell_of_key(key);
     let cell = cell.with_context(|| format!("{key} isn't a thief's key"))?;
-    Ok((cell.thief_call.to_string(), cell.key_taken()))
+    Ok((cell.thief_call, cell.key_taken()))
 }
 
 /// Point each moved key's call at the actor now placed there, one call
@@ -116,17 +116,11 @@ pub fn give(
         return Ok(());
     }
     flows::edit(romfs, rewrites, FLOW, |flow| {
-        let sets = *running(flow, SET_BOOL)
-            .first()
-            .with_context(|| format!("{FLOW} sets no Bool"))?;
-        let set_bool = flows::model(flow, SET_BOOL, sets)?;
-        let asks = flows::switch(flow, IS_BOOL).with_context(|| format!("{FLOW} asks no Bool"))?;
-        let is_bool = flows::model(flow, IS_BOOL, asks)?;
+        let set_bool = Model::first(flow, SET_BOOL)?;
+        let is_step = Model::first(flow, IS_BOOL)?.asking(IS_EXP);
         for (vanilla, placed) in &moved {
             let (entry, flag) = thief_of(vanilla)?;
-            let call = flow.entry_points.iter().find(|e| e.name == entry);
-            let call = call.and_then(|e| e.main);
-            let call = call.with_context(|| format!("{FLOW} has no {entry}"))?;
+            let call = flow.start(entry)?;
             ensure!(
                 matches!(flow.events[call as usize].kind, EventKind::SubFlow { .. }),
                 "{entry} doesn't start with a call"
@@ -145,19 +139,10 @@ pub fn give(
                 let copy = flow.push(flow.events[call as usize].kind.clone());
                 let k = m.step.as_ref().map_or(0, |s| s.k);
                 rename(flow, copy, &m.actor, k)?;
-                let mut params = is_bool.params.clone();
-                flows::set(&mut params, GAME_DATA, string(&steps::gate(m.hash)))?;
-                let (actor, query) = flow.query(&is_bool.actor, flows::IS_EXP.1);
-                head = flow.push(EventKind::Switch {
-                    actor,
-                    query,
-                    params,
-                    cases: vec![(0, copy), (1, head)],
-                });
+                let step = [(GAME_DATA, string(&steps::gate(m.hash)))];
+                head = is_step.ask(flow, step, copy, head)?;
             }
-            for link in into {
-                flow.link(link, Some(head))?;
-            }
+            flow.link_all(into, Some(head))?;
         }
         Ok(())
     })
@@ -188,14 +173,12 @@ pub fn fields(
 /// The spot her call names for the key actor `key`.
 fn spot(flow: &Flowchart, key: &str) -> Result<[f32; 3]> {
     let (entry, _) = thief_of(key)?;
-    let call = flow.entry_points.iter().find(|e| e.name == entry);
-    let call = call.and_then(|e| e.main);
-    let call = call.with_context(|| format!("{FLOW} has no {entry}"))?;
+    let call = flow.start(entry)?;
     let EventKind::SubFlow { params, .. } = &flow.events[call as usize].kind else {
         bail!("{entry} doesn't start with a call");
     };
-    match params.iter().find(|(k, _)| k == SPOT) {
-        Some((_, Value::Float(v))) => <[f32; 3]>::try_from(v.as_slice())
+    match flows::held(params, SPOT) {
+        Some(Value::Float(v)) => <[f32; 3]>::try_from(v.as_slice())
             .with_context(|| format!("{entry}'s {SPOT} isn't a point")),
         _ => bail!("{entry}'s call names no {SPOT}"),
     }
@@ -260,15 +243,11 @@ mod tests {
         let flow = Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
-        let entry = |thief: &Name| {
-            let main = flow.entry_points.iter().find(|e| e.name == thief.get());
-            &flow.events[main.unwrap().main.unwrap() as usize].kind
-        };
+        let entry = |thief: &Name| &flow.events[flow.start(thief).unwrap() as usize].kind;
         let EventKind::SubFlow { params, next, .. } = entry(CELLS[0].thief_call) else {
             panic!("a call")
         };
-        let Some((_, Value::ActorId { name, secondary })) = params.iter().find(|p| p.0 == KEY)
-        else {
+        let Some(Value::ActorId { name, secondary }) = flows::held(params, KEY) else {
             panic!("an actor")
         };
         assert_eq!(name.as_str(), actor.as_str());
@@ -298,7 +277,7 @@ mod tests {
             panic!("a call")
         };
         assert!(next.is_none());
-        let Some((_, Value::ActorId { name, .. })) = params.iter().find(|p| p.0 == KEY) else {
+        let Some(Value::ActorId { name, .. }) = flows::held(params, KEY) else {
             panic!("an actor")
         };
         assert_eq!(name, actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02);
@@ -329,12 +308,9 @@ mod tests {
         let flow = Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
-        let main = flow
-            .entry_points
-            .iter()
-            .find(|e| e.name == CELLS[0].thief_call.get());
+        let main = flow.start(CELLS[0].thief_call).unwrap();
         let at = |e: u16| &flow.events[e as usize].kind;
-        let EventKind::Switch { params, cases, .. } = at(main.unwrap().main.unwrap()) else {
+        let EventKind::Switch { params, cases, .. } = at(main) else {
             panic!("a gate")
         };
         let gate = flows::param(params, flows::GAME_DATA).unwrap();
@@ -343,8 +319,7 @@ mod tests {
             let EventKind::SubFlow { params, next, .. } = at(e) else {
                 panic!("a call")
             };
-            let Some((_, Value::ActorId { name, secondary })) = params.iter().find(|p| p.0 == KEY)
-            else {
+            let Some(Value::ActorId { name, secondary }) = flows::held(params, KEY) else {
                 panic!("an actor")
             };
             ((name.clone(), secondary.clone()), *next)

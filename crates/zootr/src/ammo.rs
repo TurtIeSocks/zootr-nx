@@ -12,7 +12,7 @@ use crate::actors::{Tables, actor_path, raw, write_clone};
 use crate::checks::Swap;
 use crate::gamedata::Op;
 use crate::known::ours::name::{BOMBCHU_BAG_SMALL, MAGIC_METER as METER};
-use crate::known::{Name, actor, item};
+use crate::known::{Name, actor, item, ours};
 use crate::progressive::{self, Lines};
 use crate::settings::Bombchus;
 use crate::shows;
@@ -61,17 +61,6 @@ pub fn need(item: &str, lines: Lines) -> Option<(&'static Name, &'static Name)> 
         false => fires,
     };
     (by_magic(fires) || lines.has(fires)).then_some((ammo, fires))
-}
-
-/// What Link owns before a holder gives Bombchus in a seed with
-/// `bombchus`: whatever caps them. Until then it gives a Red Rupee
-/// ([`NEEDS`]). Free Bombchus need nothing.
-fn caps_bombchus(bombchus: Bombchus) -> Option<&'static Name> {
-    match bombchus {
-        Bombchus::BombBag => Some(item::BOMB_BAG_SMALL),
-        Bombchus::Free => None,
-        Bombchus::Bag => Some(BOMBCHU_BAG_SMALL),
-    }
 }
 
 /// The items owning any of which means Link has a magic meter, as their
@@ -238,6 +227,25 @@ pub fn write(
         tables.copy_item(copy, &template.name)?;
     }
     Ok(())
+}
+
+/// Each Bombchu Bag, smallest first. The hook's refill reads a bag's size from
+/// the end of its name, as it does the game's bags.
+pub const BOMBCHU_BAGS: [&str; 3] = [
+    ours::BOMBCHU_BAG_SMALL,
+    ours::BOMBCHU_BAG_MEDIUM,
+    ours::BOMBCHU_BAG_LARGE,
+];
+
+/// What Link owns before a holder gives Bombchus in a seed with
+/// `bombchus`: whatever caps them. Until then it gives a Red Rupee
+/// ([`NEEDS`]). Free Bombchus need nothing.
+fn caps_bombchus(bombchus: Bombchus) -> Option<&'static Name> {
+    match bombchus {
+        Bombchus::BombBag => Some(item::BOMB_BAG_SMALL),
+        Bombchus::Free => None,
+        Bombchus::Bag => Some(BOMBCHU_BAG_SMALL),
+    }
 }
 
 #[cfg(test)]

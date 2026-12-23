@@ -58,19 +58,8 @@ pub(super) fn nothing(flow: &Flowchart) -> Result<EventKind> {
 /// and the sets of its played flag a cutscene skip swapped them for.
 pub fn scene_marks(flow: &Flowchart, scene: &str) -> (Vec<u16>, Vec<u16>) {
     let flag = played_flag(scene);
-    let plays = (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| transition(flow, &e.kind) == Some(scene))
-        .map(|(i, _)| i)
-        .collect();
-    let swapped = running(flow, SET_BOOL)
-        .into_iter()
-        .filter(|&i| {
-            matches!(&flow.events[i as usize].kind,
-                EventKind::Action { params, .. } if param(params, GAME_DATA) == Some(&flag))
-        })
-        .collect();
-    (plays, swapped)
+    let plays = flow.matching(|e| transition(flow, e) == Some(scene));
+    (plays, flows::running_on(flow, SET_BOOL, GAME_DATA, &flag))
 }
 
 /// Scenes whose skip cuts every fade of the event that played them, so the
@@ -115,17 +104,14 @@ pub(super) fn grant_after_unless(
         .map(|at| (at, false))
         .chain(swapped.into_iter().map(|at| (at, fades)))
     {
-        let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
-            unreachable!("transition found an action");
-        };
+        let next = flow.next(at);
         let set = given.map(|name| set_true(flow, name, next)).transpose()?;
         let mut first = inline.push(flow, string(item), set.or(next))?;
         if fade {
             first = flows::fade_in(flow, Some(first));
         }
         if let (Some(name), Some(set)) = (given, set) {
-            let ask = bool_switch(flow, name, vec![(0, set), (1, first)])?;
-            first = flow.push(ask);
+            first = ask_bool(flow, name, set, first)?;
         }
         flow.link(Link::Next(at), Some(first))?;
     }
@@ -133,16 +119,16 @@ pub(super) fn grant_after_unless(
 }
 
 /// The inline grant's models, from `flows`.
-pub(super) fn models(flows: &Flows) -> Result<grant::Models<'_>> {
+pub(super) fn models(flows: &Flows) -> Result<crate::grant::Models<'_>> {
     let chart = |name: &str| {
         flows
             .charts
             .get(name)
             .with_context(|| format!("no {name} flow"))
     };
-    Ok(grant::Models::of(
-        chart(starting::TEMPLATE)?,
-        chart(grant::POUCH)?,
+    Ok(crate::grant::Models::of(
+        chart(crate::grant::TEMPLATE)?,
+        chart(crate::grant::POUCH)?,
     ))
 }
 
@@ -155,6 +141,29 @@ mod tests {
     use crate::known::{actor, field, flag, flow, item, scene};
     use crate::settings::Skip;
     use oot_api::{DoorOfTime, GotoHyruleCastle};
+
+    /// `gift` giving `item`, its scene played.
+    fn in_scene(romfs: &Romfs, all: &Flows, gift: &Gift, item: &str) -> Rewrites {
+        let mut rewrites = Rewrites::new();
+        give(
+            romfs,
+            all,
+            &mut rewrites,
+            gift,
+            item,
+            &BTreeSet::new(),
+            Placement::Scene,
+            Rules::usual(&Default::default()),
+            crate::prices::Asking::vanilla(),
+        )
+        .unwrap();
+        rewrites
+    }
+
+    /// Each event's line in a rendered flow.
+    fn events(rendered: &str) -> Vec<&str> {
+        (rendered.lines()).filter(|l| l.starts_with('#')).collect()
+    }
 
     #[test]
     fn zeldas_letter_is_granted_after_her_scene_and_never_inside_it() {
@@ -169,19 +178,7 @@ mod tests {
         let How::Later { caller, .. } = zelda.how else {
             panic!("Zelda's letter is granted by its caller")
         };
-        let mut rewrites = Rewrites::new();
-        give(
-            &romfs,
-            &all,
-            &mut rewrites,
-            zelda,
-            item::MEDAL_FIRE,
-            &BTreeSet::new(),
-            Placement::Scene,
-            Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        let rewrites = in_scene(&romfs, &all, zelda, item::MEDAL_FIRE);
         let parse = |name: &str| {
             let bytes = &rewrites[&flows::rel(name)];
             Flowchart::parse(bytes).unwrap().unwrap()
@@ -197,12 +194,6 @@ mod tests {
         }
         // The scene's other cue events are untouched but for that one.
         let before = flows::render(&flows::load(&romfs, zelda.flow).unwrap().unwrap());
-        let events = |r: &str| -> Vec<String> {
-            r.lines()
-                .filter(|l| l.starts_with('#'))
-                .map(str::to_owned)
-                .collect()
-        };
         let (before, after) = (events(&before), events(&scene));
         let changed = before.iter().zip(&after).filter(|(a, b)| a != b);
         assert_eq!(changed.count(), 1);
@@ -231,7 +222,7 @@ mod tests {
         let window = flows::render(&flow);
         let next = window.lines().find(|l| l.starts_with(&format!("{to} ")));
         assert!(
-            next.unwrap().contains(grant::GET_LINES[0].as_str()),
+            next.unwrap().contains(crate::grant::GET_LINES[0].as_str()),
             "the get window follows: {to}"
         );
     }
@@ -247,19 +238,7 @@ mod tests {
             panic!("Darunia's gift is granted by its caller")
         };
         assert_eq!(**caller, *flow::GET_STONE_OF_FIRE);
-        let mut rewrites = Rewrites::new();
-        give(
-            &romfs,
-            &all,
-            &mut rewrites,
-            darunia,
-            item::BOTTLE,
-            &BTreeSet::new(),
-            Placement::Scene,
-            Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        let rewrites = in_scene(&romfs, &all, darunia, item::BOTTLE);
         let parse = |name: &str| {
             let bytes = &rewrites[&flows::rel(name)];
             Flowchart::parse(bytes).unwrap().unwrap()
@@ -283,12 +262,6 @@ mod tests {
             !scene.contains(&format!("{}=\"{}\"", flag::ACTOR_NAME, item::BOTTLE)),
             "the dealt item reached the scene"
         );
-        let events = |r: &str| -> Vec<String> {
-            r.lines()
-                .filter(|l| l.starts_with('#'))
-                .map(str::to_owned)
-                .collect()
-        };
         let (before, after) = (events(&vanilla), events(&scene));
         assert_eq!(before.iter().zip(&after).filter(|(a, b)| a != b).count(), 1);
         // The quest flow that starts his scene grants the dealt item once,
@@ -321,7 +294,7 @@ mod tests {
             .find(|l| l.starts_with(&format!("{to} ")))
             .expect("no edge after the grant");
         assert!(
-            window.contains(grant::GET_LINES[0].as_str()),
+            window.contains(crate::grant::GET_LINES[0].as_str()),
             "the get window follows: {window}"
         );
     }
@@ -583,9 +556,7 @@ mod tests {
             // caller does next.
             let fades = !UNFADED.contains(&scene);
             let after = |at: u16| {
-                let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
-                    unreachable!();
-                };
+                let next = flow.next(at);
                 next.unwrap()
             };
             for at in sets {
@@ -633,7 +604,7 @@ mod tests {
                 .collect();
             let opens = |e: usize| match flow.events[e].kind {
                 EventKind::Action { next: Some(n), .. } => {
-                    shown[n as usize].contains(grant::GET_LINES[0].as_str())
+                    shown[n as usize].contains(crate::grant::GET_LINES[0].as_str())
                 }
                 _ => false,
             };

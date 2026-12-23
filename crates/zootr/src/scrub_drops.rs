@@ -75,10 +75,7 @@ mod tests {
         let mut ids: HashMap<u16, usize> = HashMap::new();
         let mut todo: Vec<(u16, usize)> = Vec::new();
         let mut out = Vec::new();
-        let main = |name: &str| {
-            let entry = f.entry_points.iter().find(|ep| ep.name == name);
-            entry.unwrap_or_else(|| panic!("no entry {name}")).main
-        };
+        let main = |name: &str| f.entry(name).expect(name).main;
         let mut id = |e: Option<u16>, todo: &mut Vec<(u16, usize)>| match e {
             None => "end".to_owned(),
             Some(e) => {

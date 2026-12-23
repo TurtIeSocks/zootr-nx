@@ -34,6 +34,7 @@ mod msbt;
 mod murmur3;
 mod navmesh;
 mod par;
+pub mod paths;
 mod reader;
 mod rename;
 mod restbl;

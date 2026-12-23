@@ -8,7 +8,6 @@
 //! shop opening early stalls nothing. She loses only her trade hints.
 
 use super::later::models;
-use super::sales::{answer, cases_mut};
 use super::*;
 
 /// Her flow.
@@ -52,15 +51,16 @@ pub(super) fn open(
     let shown = flows::only(flow, SHOWN)?;
     let offer = next_of(flow, shown)?;
     let choice = next_of(flow, offer)?;
-    let (has, no) = (answer(flow, choice, 0)?, answer(flow, choice, 1)?);
-    let lack = answer(flow, has, 1)?;
-    let sets_price = (flows::events(flow, SET_INT).into_iter())
-        .find(|(_, p)| param(p, GAME_DATA) == Some(PRICE_INT))
-        .map(|(i, _)| i)
+    let (has, no) = (
+        flow.case(choice, EventKind::YES)?,
+        flow.case(choice, EventKind::NO)?,
+    );
+    let lack = flow.case(has, EventKind::NO)?;
+    let sets_price = flows::running_on(flow, SET_INT, GAME_DATA, PRICE_INT);
+    let sets_price = (sets_price.first().copied())
         .with_context(|| format!("{} sets no {PRICE_INT}", flow.name))?;
     let bottled = next_of(flow, sets_price)?;
-    let thanks = flows::successors(&flow.events[bottled as usize].kind);
-    let thanks = thanks.first().copied();
+    let thanks = flow.events[bottled as usize].kind.after().next();
     // Back to front: each event's next is pushed first.
     let sold = set_true(flow, SOLD, thanks)?;
     let grant = models(flows)?.push(flow, string(item), Some(sold))?;
@@ -79,8 +79,18 @@ pub(super) fn open(
             (GAME_DATA.to_string(), string(PRICE_INT)),
         ],
     )?;
-    let can_pay = copy(flow, has, |p| priced(p, price), vec![(0, pay), (1, lack)])?;
-    let asks = copy(flow, choice, |_| Ok(()), vec![(0, can_pay), (1, no)])?;
+    let can_pay = copy(
+        flow,
+        has,
+        |p| priced(p, price),
+        vec![(EventKind::YES, pay), (EventKind::NO, lack)],
+    )?;
+    let asks = copy(
+        flow,
+        choice,
+        |_| Ok(()),
+        vec![(EventKind::YES, can_pay), (EventKind::NO, no)],
+    )?;
     let says = copy_action(flow, offer, Some(asks), |p| {
         flows::set(p, MESSAGE, string(&lines::granny_offer()))?;
         // The scrub's line picks its buy and no as a scrub's talk does:
@@ -89,8 +99,7 @@ pub(super) fn open(
         flows::set(p, field::CHOICE_LABEL2, Value::Int(vec![2]))
     })?;
     let set_price = copy_action(flow, sets_price, Some(says), |p| priced(p, price))?;
-    let ask = bool_switch(flow, SOLD, vec![(0, offer), (1, set_price)])?;
-    let ask = flow.push(ask);
+    let ask = ask_bool(flow, SOLD, offer, set_price)?;
     flow.link(Link::Next(shown), Some(ask))?;
     Ok(vec![grant])
 }
@@ -106,13 +115,9 @@ const MESSAGE: &Name = field::MESSAGE_ID;
 
 /// Her talk runs her shop, skipping the trade chain's lines.
 fn straight_to_the_shop(flow: &mut Flowchart) -> Result<()> {
-    let talk = (flow.entry_points.iter())
-        .find(|e| e.name == **field::TALK)
-        .and_then(|e| e.main)
-        .with_context(|| format!("{} has no talk", flow.name))?;
-    let [buy] = calls_to(flow, &[local(flow::BUY_BLUE_POTION)])[..] else {
-        bail!("{} runs its shop other than once", flow.name);
-    };
+    let talk = flow.start(field::TALK)?;
+    let buy = flows::calls(flow, flow::BUY_BLUE_POTION);
+    let buy = flows::one(flow, buy, "calls to its shop")?;
     flow.link(Link::Next(talk), Some(buy))
 }
 
@@ -124,23 +129,15 @@ fn unthanked(flow: &mut Flowchart) -> Result<()> {
             .is_some_and(|p| param(p, GAME_DATA) == Some(THANKED))
     });
     let asks = asks.with_context(|| format!("{} never asks {THANKED}", flow.name))?;
-    let thanks = answer(flow, asks, 1)?;
+    let thanks = flow.case(asks, EventKind::NO)?;
     let after = next_of(flow, thanks)?;
-    cases_mut(flow, asks)
-        .iter_mut()
-        .filter(|c| c.0 == 1)
-        .for_each(|c| c.1 = after);
-    Ok(())
+    flow.reroute(asks, EventKind::NO, after)
 }
 
 /// What the action at `at` runs next.
 fn next_of(flow: &Flowchart, at: u16) -> Result<u16> {
-    match &flow.events[at as usize].kind {
-        EventKind::Action { next: Some(n), .. } | EventKind::SubFlow { next: Some(n), .. } => {
-            Ok(*n)
-        }
-        _ => bail!("{} event {at} runs nothing next", flow.name),
-    }
+    flow.next(at)
+        .with_context(|| format!("{} event {at} runs nothing next", flow.name))
 }
 
 /// Set a price param, `Value`, to `price`.
@@ -159,13 +156,7 @@ fn action(
         .find(|a| a.name == **actor && a.secondary_name.is_empty())
         .cloned()
         .with_context(|| format!("{} has no {actor}", flow.name))?;
-    let (actor, action) = flow.action(&found, name);
-    Ok(flow.push(EventKind::Action {
-        next,
-        actor,
-        action,
-        params,
-    }))
+    Ok(flow.act(&found, name, params, next))
 }
 
 /// A copy of the action at `at`, its params edited, then `next`.

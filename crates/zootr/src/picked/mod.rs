@@ -295,7 +295,7 @@ pub fn flags(holders: &[Holder]) -> Vec<String> {
 /// holder, then the BoolExp each gated Gold Skulltula shows by, then each
 /// twinned holder's [`grown`].
 pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec<Op>)> {
-    let bool_of = |name: &str| Op::Bool(murmur3(name.as_bytes()));
+    let bool_of = |name: &str| Op::Bool(murmur3(name));
     let got_of = |hash: u64| {
         let taken = stand_ins
             .iter()
@@ -321,12 +321,12 @@ pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec
     let exps = gated.map(|(hash, gate)| {
         let mut program = vec![bool_of(&gate.flag)];
         program.extend(gate.negated.then_some(Op::Not));
-        program.extend([Op::Exp(murmur3(got(hash).as_bytes())), Op::Not, Op::And]);
+        program.extend([Op::Exp(murmur3(got(hash))), Op::Not, Op::And]);
         (shown(hash), program)
     });
     out.extend(exps);
     let grown_of = |(hash, _): (u64, u64)| {
-        let got = Op::Exp(murmur3(got(hash).as_bytes()));
+        let got = Op::Exp(murmur3(got(hash)));
         (
             grown(hash),
             vec![got, bool_of(&held(hash)), Op::Not, Op::And],
@@ -743,7 +743,7 @@ mod tests {
         let (got, shown) = (exp(&got(bean.hash)), exp(&shown(bean.hash)));
         gamedata::add_exps(&mut doc.root, &[got.clone(), shown.clone()]).unwrap();
         let gd = gamedata::GameData::parse(&doc.to_binary()).unwrap();
-        let name_of = |n: &str| gd.name(murmur3(n.as_bytes()));
+        let name_of = |n: &str| gd.name(murmur3(n));
         let picked_or_taken = format!("{} || {}", name_of(&flag(bean.hash)), name_of(&taken));
         assert_eq!(gd.expr(&got.0).unwrap(), Some(picked_or_taken));
         let expr = format!("{} && !{}", name_of(&soil.flag), name_of(&got.0));
@@ -768,8 +768,8 @@ mod tests {
             assert!(flags.contains(&held(hash)));
             let grown_exp = exps.iter().find(|(n, _)| *n == grown(hash)).unwrap();
             let program = vec![
-                Op::Exp(murmur3(got(hash).as_bytes())),
-                Op::Bool(murmur3(held(hash).as_bytes())),
+                Op::Exp(murmur3(got(hash))),
+                Op::Bool(murmur3(held(hash))),
                 Op::Not,
                 Op::And,
             ];
@@ -786,7 +786,7 @@ mod tests {
             assert_eq!((presence.flag, presence.negated), (grown(hash), false));
             let spots = spots("FakeHill_Child", &doc.root, &holders, &[]).unwrap();
             let spot = spots.iter().find(|s| s.placed == hash).unwrap();
-            let held = murmur3(held(hash).as_bytes());
+            let held = murmur3(held(hash));
             assert_eq!((spot.twin, spot.held), (twin, held));
         }
     }

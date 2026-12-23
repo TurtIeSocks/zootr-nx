@@ -327,7 +327,7 @@ fn host_of(f: &Fish) -> &'static Host {
 /// placements was.
 #[cfg(test)]
 fn landed_flag(f: &Fish) -> u32 {
-    ounce_formats::murmur3(f.landed().as_bytes())
+    ounce_formats::murmur3(f.landed())
 }
 
 #[cfg(test)]
@@ -380,7 +380,7 @@ mod tests {
         );
         // Each step stands while it's the one and the fish hasn't given;
         // the plain fish once it has.
-        let got = Op::Bool(murmur3(bass.got().as_bytes()));
+        let got = Op::Bool(murmur3(bass.got()));
         let steps = shows::steps(item::HOOKSHOT, Lines::of(&new_game)).unwrap();
         for (k, h) in [hookshot, longshot].into_iter().enumerate() {
             let want = and(steps[k].1.clone(), not(vec![got]));
@@ -416,7 +416,7 @@ mod tests {
         assert_eq!(d.spots.len(), 2 * fish.len());
         assert_eq!(d.copies.len(), fish.len());
         let f = &fish[0];
-        let got = Op::Bool(murmur3(f.got().as_bytes()));
+        let got = Op::Bool(murmur3(f.got()));
         assert_eq!(exp(&d, f.hash), [got, Op::Not]);
     }
 

@@ -8,11 +8,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, EventKind, paths};
 use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::checks::{self, actors, bancs, str_field};
-use crate::known::{Name, field};
+use crate::flows;
+use crate::known::{Name, field, flow};
 use crate::per_dump::PerDump;
 use crate::warp;
 
@@ -95,7 +96,7 @@ impl fmt::Display for Era {
 /// An overworld map's child-era `_Static` file is that map's child node, child
 /// only. A dungeon file serves both eras.
 pub fn node_of(file: &str) -> (String, Vec<Era>) {
-    let stem = file.rsplit('/').next().unwrap_or(file);
+    let stem = paths::file_name(file);
     let node = ["_Static", "_Dynamic"]
         .iter()
         .find_map(|s| stem.split_once(s).map(|(n, _)| n))
@@ -169,6 +170,37 @@ pub struct Exit {
 pub fn exits(romfs: &Romfs) -> Result<BTreeSet<Exit>> {
     static KEPT: PerDump<BTreeSet<Exit>> = PerDump::new();
     KEPT.get(romfs, || find_exits(romfs))
+}
+
+/// Every `MAP/SPOT` a spawn can name: where scene exits arrive, and where
+/// flows send Link (warp pads, blue warps).
+pub fn destinations(romfs: &Romfs) -> Result<BTreeSet<String>> {
+    let mut out: BTreeSet<String> = exits(romfs)?
+        .into_iter()
+        .map(|e| format!("{}/{}", e.to, e.to_start))
+        .collect();
+    for name in flows::names(romfs)? {
+        let Some(flow) = flows::load(romfs, &name)? else {
+            continue;
+        };
+        // Map changes, and the warp songs' calls into theirs.
+        for event in &flow.events {
+            let (EventKind::Action { params, .. } | EventKind::SubFlow { params, .. }) =
+                &event.kind
+            else {
+                continue;
+            };
+            let Some(spot) = flows::literal(params, field::NEXT_START_POS) else {
+                continue;
+            };
+            let maps = [field::NEXT_BANC, flow::CHILD_BANC, flow::ADULT_BANC];
+            for map in maps.into_iter().filter_map(|k| flows::literal(params, k)) {
+                out.insert(format!("{map}/{spot}"));
+            }
+        }
+    }
+    out.retain(|d| !d.ends_with('/'));
+    Ok(out)
 }
 
 fn find_exits(romfs: &Romfs) -> Result<BTreeSet<Exit>> {

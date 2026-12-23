@@ -55,7 +55,7 @@ pub fn spots(
         let at =
             vec3(actor, TRANSLATE).with_context(|| format!("holder {placed} stands nowhere"))?;
         out.push(Spot {
-            flag: murmur3(flag(*hash).as_bytes()),
+            flag: murmur3(flag(*hash)),
             name: Spot::name_hash(drop.as_bytes()),
             at: at.map(|v| v.round() as i16),
             placed,
@@ -64,7 +64,7 @@ pub fn spots(
                 _ => 0,
             },
             held: match after {
-                After::Twin(_) => murmur3(held(*hash).as_bytes()),
+                After::Twin(_) => murmur3(held(*hash)),
                 _ => 0,
             },
             far: *far,
@@ -73,9 +73,7 @@ pub fn spots(
             // lying in the open's reach (Taken). A boulder's seat,
             // Ruto's letter and a Skulltula are not.
             known: match after {
-                After::Twin(_) | After::Gone | After::Taken(_) => {
-                    murmur3(known_flag(*hash).as_bytes())
-                }
+                After::Twin(_) | After::Gone | After::Taken(_) => murmur3(known_flag(*hash)),
                 After::Seated | After::Deleted | After::Killed(_) => 0,
             },
             map: match after {
@@ -123,7 +121,7 @@ pub fn walkups(
             held: 0,
             far: 0,
             follows: false,
-            known: murmur3(known_flag(placed).as_bytes()),
+            known: murmur3(known_flag(placed)),
             map: Spot::map_hash(map.as_bytes()),
         });
     }
@@ -205,7 +203,7 @@ mod tests {
         let spots = spots("FakeHill_Child", &doc.root, &holders, &[]).unwrap();
         let mine = spots
             .iter()
-            .find(|s| s.flag == murmur3(flag(rock.hash).as_bytes()))
+            .find(|s| s.flag == murmur3(flag(rock.hash)))
             .unwrap();
         assert_eq!(mine.name, Spot::name_hash(b"Obj_FakeStandIn_001"));
         let actors = checks::actors(&doc.root).unwrap();
@@ -348,7 +346,7 @@ mod tests {
 
     #[test]
     fn the_hooks_cursor_is_the_int_the_seed_adds() {
-        assert_eq!(zootr_hook::KNOWN_NEXT, murmur3(KNOWN_NEXT.as_bytes()));
+        assert_eq!(zootr_hook::KNOWN_NEXT, murmur3(KNOWN_NEXT));
     }
 
     #[test]
@@ -381,7 +379,7 @@ mod tests {
                 (0, 0, 0, 0, 0, false)
             );
             assert_eq!(s.map, Spot::map_hash(b"FakeHill_Child"));
-            assert_eq!(s.known, murmur3(known_flag(s.placed).as_bytes()));
+            assert_eq!(s.known, murmur3(known_flag(s.placed)));
         }
         let mine = spots.iter().find(|s| s.placed == key.hash).unwrap();
         let actors = checks::actors(&doc.root).unwrap();

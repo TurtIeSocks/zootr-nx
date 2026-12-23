@@ -17,9 +17,9 @@ guess = true
 # first.
 [[link]]
 to = 17
-needs = "never"
+needs = "setting:dungeon-shortcuts"
 via = "ride"
-why = "the lift by the silver rupees (Shadow Temple Move Floor A 04, 1531498091461464828) lands by a block that shuts it off from the boat room until Link pulls it from the boat room's side"
+why = "the lift by the silver rupees (Shadow Temple Move Floor A 04, 1531498091461464828) lands by a block that shuts it off from the boat room until Link pulls it from the boat room's side. Dungeon Shortcuts has it pulled"
 evidence = [
     "the maintainer, 2026-12-12: the lift is real but blocked until Link reaches the boat room the expected way and pulls out a block, which makes the lift a shortcut back",
     "game data: Movable Box A 05 3873385058732997992 at 106.5, 42.0, -43.6, between the lift's foot and the boat room's corridor, with answer anchors at 111.4 and 116.5 east of it; no key of its own",

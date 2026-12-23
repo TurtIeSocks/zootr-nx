@@ -101,7 +101,7 @@ pub fn npc_made(module: &[u8], npc: &Name) -> Result<Vec<u8>> {
 /// `module` with each node of `class` in `nodes` (by instance name) made
 /// always or never, and never deleted, through its `create` and `delete`
 /// inputs.
-fn nodes_made(
+pub fn nodes_made(
     module: &[u8],
     class: &Name,
     [create, delete]: [&Name; 2],

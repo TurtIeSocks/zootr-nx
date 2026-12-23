@@ -7,15 +7,15 @@
 
 use std::collections::HashMap;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use oot_api::{Check, Placement};
-use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
 
 use crate::checks::Drop;
 use crate::flows::{
     self, ACTOR, GAME_DATA, IN_POUCH, IS_BOOL, Model, Rewrites, SET_BOOL, param, running, set,
-    string, switch,
+    string,
 };
 use crate::known::{Name, field, flag, flow, item};
 
@@ -69,11 +69,8 @@ pub fn give(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Drop>) 
         return Ok(());
     }
     flows::edit(romfs, rewrites, FLOW, |flow| {
-        let asks = switch(flow, IS_BOOL).with_context(|| format!("{FLOW} asks no Bool"))?;
-        let sets = running(flow, SET_BOOL).first().copied();
-        let sets = sets.with_context(|| format!("{FLOW} sets no Bool"))?;
-        let is_bool = flows::model(flow, IS_BOOL, asks)?;
-        let set_bool = flows::model(flow, SET_BOOL, sets)?;
+        let is_bool = Model::first(flow, IS_BOOL)?;
+        let set_bool = Model::first(flow, SET_BOOL)?;
         read(flow, &is_bool)?;
         set_when_opened(flow, &set_bool)
     })
@@ -134,7 +131,6 @@ fn read(flow: &mut Flowchart, is_bool: &Model) -> Result<()> {
 /// Each chest's opening also sets its Bool, right where the race notes the
 /// chest opened.
 fn set_when_opened(flow: &mut Flowchart, set_bool: &Model) -> Result<()> {
-    let (actor, action) = flow.action(&set_bool.actor, set_bool.name);
     for (opened, flag) in OPENED {
         let notes: Vec<u16> = running(flow, SET_ENUM)
             .into_iter()
@@ -152,18 +148,8 @@ fn set_when_opened(flow: &mut Flowchart, set_bool: &Model) -> Result<()> {
             flow.name
         );
         for note in notes {
-            let EventKind::Action { next, .. } = flow.events[note as usize].kind else {
-                unreachable!("running finds actions");
-            };
-            let mut params = set_bool.params.clone();
-            set(&mut params, GAME_DATA, string(flag))?;
-            set(&mut params, field::VALUE, Value::Bool(vec![true]))?;
-            let sets = flow.push(EventKind::Action {
-                next,
-                actor,
-                action,
-                params,
-            });
+            let next = flow.next(note);
+            let sets = set_bool.mark(flow, string(flag), next)?;
             flow.link(Link::Next(note), Some(sets))?;
         }
     }
@@ -175,6 +161,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::item;
+    use ounce_formats::Value;
 
     fn moved(hash: u64) -> HashMap<u64, Drop> {
         HashMap::from([(hash, Drop::from(item::BOTTLE.to_string()))])
@@ -263,22 +250,15 @@ mod tests {
                 .collect();
             assert!(!notes.is_empty(), "{opened}");
             for note in notes {
-                let EventKind::Action { next, .. } = flow.events[note as usize].kind else {
-                    unreachable!();
-                };
+                let next = flow.next(note);
                 let EventKind::Action { params, next, .. } =
                     &flow.events[next.unwrap() as usize].kind
                 else {
                     panic!("{opened} goes on without setting {flag}");
                 };
                 assert_eq!(param(params, GAME_DATA), Some(flag));
-                assert_eq!(
-                    params
-                        .iter()
-                        .find(|p| p.0 == field::VALUE.get())
-                        .map(|p| &p.1),
-                    Some(&Value::Bool(vec![true]))
-                );
+                let set = flows::held(params, field::VALUE);
+                assert_eq!(set, Some(&Value::Bool(vec![true])));
                 assert!(next.is_some());
             }
         }

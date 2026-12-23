@@ -85,7 +85,7 @@ pub fn trade(builder: &mut ModBuilder, trades: &[(&Track, &Track)]) -> Result<()
         for (_, pack, param) in VOICE_PACKS.iter().filter(|(kind, ..)| *kind == slot.graph) {
             params.entry(param).or_default().push(pack);
         }
-        let hash = ounce_formats::murmur3(donor.graph.as_bytes());
+        let hash = ounce_formats::murmur3(donor.graph);
         let path = info(donor.graph);
         for (param, packs) in params {
             let member = format!("Component/VoiceParam/{param}.game__component__VoiceParam.bgyml");
@@ -228,7 +228,7 @@ mod tests {
                     format!("Component/VoiceParam/{param}.game__component__VoiceParam.bgyml");
                 let doc = BymlDoc::parse(sarc.get_data(&member).unwrap()).unwrap();
                 let map = doc.root.as_map().unwrap();
-                let hash = ounce_formats::murmur3(donor.graph.as_bytes());
+                let hash = ounce_formats::murmur3(donor.graph);
                 assert_eq!(map["NpcVoiceType"], Byml::U32(hash), "{pack}");
                 let Byml::String(path) = &map["VoiceTypeInfoBgymlPath"] else {
                     panic!("{pack}")

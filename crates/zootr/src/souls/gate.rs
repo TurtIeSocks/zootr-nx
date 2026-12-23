@@ -6,53 +6,29 @@
 //! and without it the door stays shut.
 
 use anyhow::{Context, Result};
-use oot_api::Placement;
-use ounce_formats::{Flowchart, Link};
+use ounce_formats::Flowchart;
 use ounce_romfs::Romfs;
 
-use super::{SOULS, Soul, flag};
+use super::{SOULS, Soul};
 use crate::flows::{self, Bools, Rewrites};
+use crate::gamedata::got_flag;
+use crate::known::ours::name;
 use crate::known::{Name, field, flow};
 use crate::settings::NewGame;
 
-/// Each soul's placements, in [`SOULS`]' order: the boss, its parts, and
-/// the box that starts its intro.
-#[rustfmt::skip]
-const WAITS: [&[Placement]; SOULS.len()] = [
-    &[Placement::Gohma, Placement::GohmaBox],
-    &[Placement::KingDodongo, Placement::KingDodongoBox],
-    // Barinade: his door asks instead of a box.
-    &[Placement::Barinade],
-    &[Placement::PhantomGanon, Placement::PhantomGanonBox],
-    &[Placement::Volvagia, Placement::VolvagiaBox],
-    &[Placement::Morpha, Placement::MorphaBox],
-    &[Placement::BongoBongoRightHand, Placement::BongoBongo, Placement::BongoBongoLeftHand, Placement::BongoBongoBox],
-    &[Placement::Koume, Placement::Kotake, Placement::Twinrova, Placement::TwinrovaBox],
-    // Ganondorf (his door asks), Ganon's two halves, and the box in the
-    // final battle's field.
-    &[Placement::Ganondorf, Placement::GanonSecondHalf, Placement::GanonFirstHalf, Placement::GanonBox],
-];
-
-/// Where in [`SOULS`] Barinade's and Ganon's are.
-const BARINADE: usize = 2;
-const GANON: usize = 8;
-
-/// The souls `new_game` shuffles, with their placements. A setting off
-/// leaves its bosses as vanilla has them.
-fn waiting(
-    new_game: &NewGame,
-) -> impl Iterator<Item = (&'static Soul, &'static [Placement])> + use<'_> {
-    (SOULS.iter().zip(WAITS)).filter(|(s, _)| new_game.on.has(s.setting))
+/// The souls `new_game` shuffles. A setting off leaves its bosses as vanilla
+/// has them.
+fn waiting(new_game: &NewGame) -> impl Iterator<Item = &'static Soul> + use<'_> {
+    SOULS.iter().filter(|s| new_game.on.has(s.setting))
 }
 
 /// The placement fields that hold each shuffled soul's boss out until
 /// it's found.
 pub fn fields(new_game: &NewGame) -> Vec<String> {
     waiting(new_game)
-        .flat_map(|(soul, hashes)| {
-            let owned = flag(soul.name);
-            hashes
-                .iter()
+        .flat_map(|soul| {
+            let owned = got_flag(soul.name);
+            (soul.waits.iter())
                 .map(move |h| format!("{}.Presence.{}={owned}", h.hash(), field::FLAG_NAME))
         })
         .collect()
@@ -63,14 +39,14 @@ pub fn fields(new_game: &NewGame) -> Vec<String> {
 /// unlocks, walks Link in and plays his. Either room bars Link in behind
 /// the door, so without the soul the event does none of it: the door stays
 /// shut, and Ganondorf's key stays Link's.
-const DOORS: [(usize, &Name, &Name); 2] = [
+const DOORS: [(&Name, &Name, &Name); 2] = [
     (
-        BARINADE,
+        name::SOUL_BARINADE,
         flow::GET_STONE_OF_WATER,
         flow::STONE_OF_WATER_BOSS_APPEAR,
     ),
     (
-        GANON,
+        name::SOUL_GANON,
         flow::COMMON_DUNGEON_OPEN_SHUTTER_MOVE,
         flow::UNLOCK_GANON_BOSS_ROOM_MOVE_TO0,
     ),
@@ -78,40 +54,31 @@ const DOORS: [(usize, &Name, &Name); 2] = [
 
 /// Make each door's event ask its soul first, when it's shuffled.
 pub fn doors(romfs: &Romfs, rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
-    let on = DOORS
-        .iter()
-        .filter(|(at, ..)| new_game.on.has(SOULS[*at].setting));
-    let mut on = on.peekable();
+    let shuffled = |soul: &Name| waiting(new_game).any(|s| s.name == soul);
+    let mut on = (DOORS.iter())
+        .filter(|(soul, ..)| shuffled(soul))
+        .peekable();
     if on.peek().is_none() {
         return Ok(());
     }
     // The shutter's flow asks no Bool: borrow the water flow's question.
     let water = flows::current(romfs, rewrites, flow::GET_STONE_OF_WATER.get())?;
     let bools = Bools::load(&water)?;
-    for (at, name, door) in on {
-        let soul = flag(SOULS[*at].name);
+    for (soul, name, door) in on {
         flows::edit(romfs, rewrites, name.get(), |f| {
-            asks_first(f, &bools, door, &soul)
+            asks_first(f, &bools, door, &got_flag(soul))
         })?;
     }
     Ok(())
 }
 
-/// The event `entry` starts at, and the entry's index.
-fn entry(f: &Flowchart, entry: &Name) -> Result<(usize, u16)> {
-    let at = f.entry_points.iter().position(|e| e.name == **entry);
-    let at = at.with_context(|| format!("{} has no {entry}", f.name))?;
-    let main = f.entry_points[at].main;
-    Ok((at, main.with_context(|| format!("{entry} runs nothing"))?))
-}
-
 /// `door` asks `soul` before anything: owned, it runs as it did, else it
 /// ends quietly.
 fn asks_first(f: &mut Flowchart, bools: &Bools, door: &Name, soul: &str) -> Result<()> {
-    let (at, main) = entry(f, door)?;
+    let main = f.start(door)?;
     let end = flows::ending(f).with_context(|| format!("{} has no quiet end", f.name))?;
     let ask = bools.ask(f, flows::string(soul), main, end)?;
-    f.link(Link::Entry(at), Some(ask))
+    f.set_start(door, Some(ask))
 }
 
 #[cfg(test)]
@@ -142,12 +109,14 @@ mod tests {
             "{}.Presence.{}={}",
             Placement::Gohma.hash(),
             field::FLAG_NAME,
-            flag(SOULS[0].name)
+            got_flag(name::SOUL_GOHMA)
         );
         assert!(bosses.contains(&gohma), "{bosses:?}");
-        assert!(!bosses.iter().any(|f| f.ends_with(SOULS[GANON].name)));
+        let on_ganon = |f: &String| f.ends_with(name::SOUL_GANON.get());
+        assert!(!bosses.iter().any(on_ganon));
         let ganon = fields(&with(&[Setting::ShuffleGanonsSoul]));
-        assert_eq!(ganon.len(), WAITS[GANON].len());
+        assert_eq!(ganon.len(), 4, "Ganondorf, Ganon's halves and his box");
+        assert!(ganon.iter().all(on_ganon));
     }
 
     /// The question `ask` puts to the game: the Bool it names, and where
@@ -175,16 +144,16 @@ mod tests {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        for (at, name, door) in DOORS {
-            let soul = SOULS[at].setting;
+        for (soul, name, door) in DOORS {
+            let setting = SOULS.iter().find(|s| s.name == soul).unwrap().setting;
             let mut rewrites = Rewrites::default();
             let before = flows::current(&romfs, &rewrites, name.get()).unwrap();
-            doors(&romfs, &mut rewrites, &with(&[soul])).unwrap();
+            doors(&romfs, &mut rewrites, &with(&[setting])).unwrap();
             let after = flows::current(&romfs, &rewrites, name.get()).unwrap();
-            let (_, start) = entry(&before, door).unwrap();
-            let (_, ask) = entry(&after, door).unwrap();
+            let start = before.start(door).unwrap();
+            let ask = after.start(door).unwrap();
             let (asked_for, answers) = asked(&after, ask);
-            assert_eq!(asked_for, flag(SOULS[at].name), "{door}");
+            assert_eq!(asked_for, got_flag(soul), "{door}");
             assert_eq!(answers[0], (0, start), "{door}: owned runs as it did");
             let EventKind::Action { next, .. } = after.events[answers[1].1 as usize].kind else {
                 panic!("{door}: not owned is no call");

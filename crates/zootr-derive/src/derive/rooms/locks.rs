@@ -54,7 +54,7 @@ pub(super) struct Lock {
 
 impl Lock {
     pub fn hash(&self) -> u32 {
-        murmur3(self.name.as_bytes())
+        murmur3(&self.name)
     }
 
     /// Whether it holds the door from `from` to `to` shut. A flag only

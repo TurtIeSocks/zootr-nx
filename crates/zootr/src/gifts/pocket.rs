@@ -60,7 +60,7 @@ impl Gift {
     /// opening for a pocketed one, else its caller.
     pub(super) fn moved_to(&self, placement: Placement) -> Option<&'static str> {
         match placement {
-            Placement::Pocket => Some(starting::OPENING.get()),
+            Placement::Pocket => Some(crate::opening::OPENING.get()),
             Placement::Lost => self.caller(),
             Placement::Scene => (self.caller()).filter(|_| matches!(self.how, How::Later { .. })),
         }
@@ -76,7 +76,7 @@ pub(super) fn level<'a>(
     item: &'a str,
     lines: crate::progressive::Lines,
 ) -> Result<&'a str> {
-    let opening = flows::current(romfs, rewrites, starting::OPENING)?;
+    let opening = flows::current(romfs, rewrites, crate::opening::OPENING)?;
     let owned = (flows::running(&opening, GRANT).into_iter())
         .filter_map(|at| match &opening.events[at as usize].kind {
             EventKind::Action { params, .. } => param(params, ACTOR).map(str::to_owned),
@@ -90,7 +90,7 @@ pub(super) fn level<'a>(
 /// window. Fails when nothing leads to the autosave, as the grant would
 /// never be reached.
 pub(super) fn grant_before_save(flow: &mut Flowchart, flows: &Flows, item: &str) -> Result<()> {
-    let save = only(flow, starting::AUTOSAVE)?;
+    let save = only(flow, crate::opening::AUTOSAVE)?;
     let callers = flow.links_to(save);
     let first = models(flows)?.push(flow, string(item), Some(save))?;
     relink(flow, save, callers, first)
@@ -100,6 +100,7 @@ pub(super) fn grant_before_save(flow: &mut Flowchart, flows: &Flows, item: &str)
 mod tests {
     use super::*;
     use crate::gifts::tests::written;
+    use crate::grant;
     use crate::known::item;
     use crate::settings::{At, DoorOfTime, DungeonRewards, GerudoFortress, LinksPocket};
     use crate::vocab::Item;
@@ -194,14 +195,14 @@ mod tests {
                 crate::prices::Asking::vanilla(),
             )
             .unwrap();
-            let rel = flows::rel(starting::OPENING);
+            let rel = flows::rel(crate::opening::OPENING);
             rewrites
                 .contains_key(&rel)
-                .then(|| written(&rewrites, starting::OPENING))
+                .then(|| written(&rewrites, crate::opening::OPENING))
         };
         // The grant's window, then the autosave.
         let granted_before_save = |flow: &Flowchart, item: &Name| {
-            let save = only(flow, starting::AUTOSAVE).unwrap();
+            let save = only(flow, crate::opening::AUTOSAVE).unwrap();
             let render = flows::render(flow);
             let window = &grant::GET_LINES[1];
             render.contains(item.get())
@@ -278,7 +279,7 @@ mod tests {
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
-        let opening = written(&rewrites, starting::OPENING);
+        let opening = written(&rewrites, crate::opening::OPENING);
         let granted: Vec<String> = (flows::running(&opening, GRANT).into_iter())
             .filter_map(|at| match &opening.events[at as usize].kind {
                 EventKind::Action { params, .. } => param(params, ACTOR).map(str::to_owned),
@@ -319,7 +320,7 @@ mod tests {
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
-        let opening = flows::render(&written(&rewrites, starting::OPENING));
+        let opening = flows::render(&written(&rewrites, crate::opening::OPENING));
         for got in [item::HOOKSHOT, item::RANGE_BOW, item::ZELDA_LETTER] {
             assert!(opening.contains(got.get()), "{got}");
         }
@@ -338,7 +339,7 @@ mod tests {
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
-        let opening = flows::render(&written(&rewrites, starting::OPENING));
+        let opening = flows::render(&written(&rewrites, crate::opening::OPENING));
         assert!(opening.contains(item::MELODY_ZELDA_LULLABY.get()));
     }
 
@@ -350,8 +351,8 @@ mod tests {
         let all = Flows::shared(&romfs).unwrap();
         let mut rewrites = Rewrites::default();
         let start = crate::starting::Start::of(&[Item::Hookshot]);
-        let pouch = crate::inventory::Pouch::load(&romfs).unwrap();
-        starting::grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
+        let pouch = crate::pouch::Pouch::load(&romfs).unwrap();
+        crate::opening::grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
         let drops = [(rauru().hash(), Drop::from(item::HOOKSHOT.to_string()))].into();
         let on = on(&[DungeonRewards::Anywhere.at(), DoorOfTime::Open.at()]);
         give_all(
@@ -364,7 +365,7 @@ mod tests {
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
-        let render = flows::render(&written(&rewrites, starting::OPENING));
+        let render = flows::render(&written(&rewrites, crate::opening::OPENING));
         assert_eq!(render.matches(item::LONGSHOT.get()).count(), 1);
         assert!(!render.contains("EventQueryIsExistInPouch"));
     }
@@ -377,8 +378,10 @@ mod tests {
             return;
         };
         let all = Flows::shared(&romfs).unwrap();
-        let mut flow = flows::load(&romfs, starting::OPENING).unwrap().unwrap();
-        let save = only(&flow, starting::AUTOSAVE).unwrap();
+        let mut flow = flows::load(&romfs, crate::opening::OPENING)
+            .unwrap()
+            .unwrap();
+        let save = only(&flow, crate::opening::AUTOSAVE).unwrap();
         // Away from the autosave, as a branch can't end the flow.
         let elsewhere = u16::from(save == 0);
         for link in flow.links_to(save) {

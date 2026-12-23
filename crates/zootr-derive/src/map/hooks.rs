@@ -79,7 +79,7 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
     let drop = floor.rooms.is_none();
     let placed = placements_in(romfs, map)?;
     let pierre = |p: &Placement| {
-        let kind = derived.get(&murmur3(p.name.as_bytes()));
+        let kind = derived.get(&murmur3(&p.name));
         kind.is_some_and(|k| k.needs == hook::PIERRE.word())
     };
     let mut out = vec![];

@@ -11,13 +11,13 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::{Context, Result};
-use ounce_formats::{EventKind, Flowchart, Value};
+use anyhow::Result;
+use ounce_formats::{Flowchart, Value};
 use ounce_romfs::Romfs;
 use zootr_hook::{ARG_ACTOR, ARG_MIXED, ARG_SUMMARY, Notice};
 
-use crate::copies::{MADE, POUCH_TEXT, label};
-use crate::flows::{self, Model, running, set};
+use crate::copies::{MADE, label};
+use crate::flows::{self, Model};
 use crate::foreign::clean;
 use crate::keys::SMALL;
 use crate::known::{Name, field, flag, flow, scene};
@@ -173,10 +173,7 @@ pub(crate) fn senders(players: &BTreeMap<u32, String>) -> Copies<'static> {
         sources: vec![label(SMALL)],
         says: Says::Text(clean(name)),
     });
-    Copies {
-        file: POUCH_TEXT,
-        new: new.collect(),
-    }
+    Copies::of_items(new)
 }
 
 const POPUP: (&Name, &Name) = (
@@ -198,11 +195,7 @@ pub(crate) struct Shows {
 impl Shows {
     pub(crate) fn load(romfs: &Romfs) -> Result<Self> {
         let first = |name: &Name, call: (&Name, &Name)| -> Result<Model> {
-            let flow = flows::timeline(romfs, name)?;
-            let at = *running(&flow, call)
-                .first()
-                .with_context(|| format!("{name} never runs {call:?}"))?;
-            flows::model(&flow, call, at)
+            Model::first(&flows::timeline(romfs, name)?, call)
         };
         Ok(Self {
             popup: first(scene::SY_GET, POPUP)?,
@@ -219,19 +212,11 @@ impl Shows {
         mut when: impl FnMut(&mut Flowchart, &[u8], u16, u16) -> Result<u16>,
     ) -> Result<u16> {
         let item = self.banner(flow, Notice::Item)?;
-        let (actor, action) = flow.action(&self.popup.actor, self.popup.name);
-        let mut params = self.popup.params.clone();
-        set(
-            &mut params,
-            flag::ACTOR_NAME,
-            Value::Argument(arg(ARG_ACTOR)),
+        let popup = self.popup.push(
+            flow,
+            [(flag::ACTOR_NAME, Value::Argument(arg(ARG_ACTOR)))],
+            Some(item),
         )?;
-        let popup = flow.push(EventKind::Action {
-            next: Some(item),
-            actor,
-            action,
-            params,
-        });
         let summary = self.banner(flow, Notice::Summary)?;
         let mixed = self.banner(flow, Notice::Mixed)?;
         let summary = when(flow, ARG_MIXED, mixed, summary)?;
@@ -240,19 +225,11 @@ impl Shows {
 
     /// `notice`'s banner, which ends the notice.
     fn banner(&self, flow: &mut Flowchart, notice: Notice) -> Result<u16> {
-        let (actor, action) = flow.action(&self.banner.actor, self.banner.name);
-        let mut params = self.banner.params.clone();
-        set(
-            &mut params,
-            field::TYPE,
-            Value::Int(vec![banner(notice).kind]),
-        )?;
-        Ok(flow.push(EventKind::Action {
-            next: None,
-            actor,
-            action,
-            params,
-        }))
+        self.banner.push(
+            flow,
+            [(field::TYPE, Value::Int(vec![banner(notice).kind]))],
+            None,
+        )
     }
 }
 

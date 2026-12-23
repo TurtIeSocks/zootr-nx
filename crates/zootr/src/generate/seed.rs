@@ -12,6 +12,7 @@ use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write
 use crate::entrances::{
     DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, boss, grottos, interiors, reveal,
 };
+use crate::gamedata::got_flag;
 use crate::logic::{Got, World};
 use crate::progress::{Run, Step};
 use crate::rules::{self, Book, Ctx, Have};
@@ -396,7 +397,7 @@ fn via(item: &str, new_game: &NewGame) -> &'static str {
         || new_game
             .start
             .defaults()
-            .contains(&format!("IsGet.{item}=true"));
+            .contains(&format!("{}=true", got_flag(item)));
     match presets::holding(&new_game.on, item) {
         Some(label) => label,
         None if inventory => "Starting inventory",
@@ -464,7 +465,7 @@ pub(super) fn settled(
     seed: u64,
 ) -> Result<NewGame> {
     let mut new_game = new_game(settings, extras, seed)?;
-    let pouch = crate::inventory::Pouch::load(romfs)?.seeded(&new_game);
+    let pouch = crate::inventory::seeded(crate::pouch::Pouch::load(romfs)?, &new_game);
     for note in new_game.settle_start(&pouch) {
         eprintln!("starting inventory, no room for it in this seed: {note}");
     }

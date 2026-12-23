@@ -10,6 +10,7 @@ use ounce_formats::{Texture, textures, textures_named};
 use ounce_romfs::Romfs;
 
 use crate::game;
+use crate::grid;
 use crate::inventory;
 
 mod ring;
@@ -136,9 +137,9 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
         }
     }
     // The key ring is a model alone: its icon is painted from the key's.
-    if wanted.contains(inventory::KEY_RING) {
+    if wanted.contains(grid::KEY_RING) {
         let icon = small_key.as_ref().and_then(ring::paint);
-        write(part, inventory::KEY_RING, icon.as_ref())?;
+        write(part, grid::KEY_RING, icon.as_ref())?;
     }
     // The Magic Meter and the Bombchu Bags are ours: their icons are
     // painted, as the seed paints them.
@@ -160,7 +161,7 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
     }
     for soul in crate::souls::SOULS
         .iter()
-        .filter(|s| wanted.contains(s.name))
+        .filter(|s| wanted.contains(s.name.get()))
     {
         write(
             part,
@@ -169,7 +170,7 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
         )?;
     }
     let brass = small_key.map(crate::door_keys::icon);
-    for key in (crate::door_keys::NAMES.iter()).filter(|k| wanted.contains(*k)) {
+    for key in (crate::buildings::NAMES.iter()).filter(|k| wanted.contains(*k)) {
         write(part, key, brass.as_ref())?;
     }
     for (at, bag) in crate::bombchu_bags::BAGS.iter().enumerate() {

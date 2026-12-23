@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 
 use crate::config::Config;
 use crate::progress::Run;
-use crate::{events, flows, game, generate, spawn, world};
+use crate::{events, flows, game, generate, world};
 use args::{ApCommand, AudioCommand, Cli, ColorsCommand, Command, DrillReport};
 use dev_args::Dev;
 use logic_args::LogicCommand;
@@ -176,7 +176,7 @@ pub fn run() -> Result<()> {
             Ok(())
         }
         Command::Spawns => {
-            for d in spawn::destinations(&romfs()?)? {
+            for d in world::destinations(&romfs()?)? {
                 println!("{d}");
             }
             Ok(())

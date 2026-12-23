@@ -138,7 +138,7 @@ pub(super) fn own_drops(
 
 /// Whether drop table `table` drops as its actor is lifted.
 fn lifted(table: &BymlMap) -> bool {
-    let lifted = murmur3(field::LIFTED.get().as_bytes());
+    let lifted = murmur3(field::LIFTED);
     match table.get(field::DROP_REASON.get()) {
         Some(Byml::U32(reason)) => *reason == lifted,
         Some(Byml::I32(reason)) => *reason as u32 == lifted,
@@ -171,7 +171,7 @@ fn dropping(host: &ActorPack, path: &str, actor: &str) -> Result<BymlDoc> {
     let mut doc = BymlDoc::parse(&raw(host, path)?)?;
     let own = doc.root.as_mut_map()?;
     own.insert(key.into(), rows);
-    let kind = Byml::U32(murmur3(field::RUPEE.get().as_bytes()));
+    let kind = Byml::U32(murmur3(field::RUPEE));
     let named = text(&work(&actor_path(actor)));
     each_row(own, |row| {
         let row = row.as_mut_map()?;
@@ -285,7 +285,7 @@ mod tests {
         let sub = resolved(&copy, &sub).unwrap();
         let row = sub[field::ITEMS.get()].as_array().unwrap()[0].clone();
         let row = row.as_map().unwrap().clone();
-        let rupee = murmur3(field::RUPEE.get().as_bytes());
+        let rupee = murmur3(field::RUPEE);
         assert_eq!(row[field::TYPE.get()], Byml::U32(rupee));
     }
 

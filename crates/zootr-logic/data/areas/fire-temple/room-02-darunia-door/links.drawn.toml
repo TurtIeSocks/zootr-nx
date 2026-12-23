@@ -31,9 +31,9 @@ evidence = [
 # from the flame maze (room 10's link).
 [[link]]
 to = 33
-needs = "never and goron-tunic"
+needs = "setting:dungeon-shortcuts and jump and goron-tunic"
 via = "jump"
-why = "the gap to the boss door is too far to jump: Link crosses on the Hover Boots or on the pillar hammered down from above"
+why = "the gap to the boss door is too far to jump: Link crosses on the Hover Boots or on the pillar hammered down from above. Dungeon Shortcuts lays that pillar down"
 guess = true
 evidence = [
     "IGN fire-temple.md:21: Darunia leaves through the far door, and it's too far to jump",

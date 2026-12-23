@@ -58,8 +58,8 @@ pub fn doors(placed: &[Placement]) -> BTreeMap<u64, u64> {
 /// first opens: the member of [`flag::IS_CHAIN_LOCK_DOOR_OPEN`] keyed by
 /// it. The game knows it only by its hash.
 pub fn open_flag(gd: &GameData, door: u64) -> Result<u32> {
-    let doors = gd.members(murmur3(flag::IS_CHAIN_LOCK_DOOR_OPEN.get().as_bytes()))?;
-    let key = murmur3(door.to_string().as_bytes());
+    let doors = gd.members(murmur3(flag::IS_CHAIN_LOCK_DOOR_OPEN))?;
+    let key = murmur3(door.to_string());
     let found = doors.iter().find(|(k, _)| *k == key).map(|(_, v)| *v);
     found.with_context(|| format!("door {door} has no open flag"))
 }

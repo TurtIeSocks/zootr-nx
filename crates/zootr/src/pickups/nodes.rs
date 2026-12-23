@@ -302,7 +302,7 @@ mod tests {
             Byml::Map(pairs.into_iter().map(|(k, v)| (k.into(), v)).collect())
         };
         let named = |path: &str, hash: u64| {
-            let id = path.rsplit('/').next().unwrap();
+            let id = ounce_formats::paths::file_name(path);
             map(vec![
                 (ID, Byml::String(id.into())),
                 (PATH, Byml::String(path.into())),
@@ -423,7 +423,7 @@ mod tests {
     fn the_shadow_temple_key_stands_on_its_key_flag() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
-        let got = murmur3(flag::SHADOW_TEMPLE_LEVEL_ROOM_13_GET_KEY.get().as_bytes());
+        let got = murmur3(flag::SHADOW_TEMPLE_LEVEL_ROOM_13_GET_KEY);
         assert_eq!(
             gates(&romfs, &gd)
                 .unwrap()

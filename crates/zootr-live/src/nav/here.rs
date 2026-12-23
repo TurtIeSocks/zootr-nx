@@ -83,15 +83,15 @@ pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Ar
 /// of the inventory grid whose held value is set, and the tiers below it.
 /// Every item is read in one request.
 pub fn held<M: Memory>(dev: &Dev<M>, reader: &Reader) -> Result<Have> {
-    let key = crate::inventory::held_key(reader.gamedata())?;
-    let items = crate::inventory::held();
+    let key = crate::gamedata::held_key(reader.gamedata())?;
+    let items = crate::grid::held();
     let keys: Vec<_> = items.iter().map(|h| key(h.actor.get())).collect();
     let held = crate::live::nonzero(dev.game(), dev.global(), &keys)?;
     let mut have = Have::default();
     for (h, on) in items.into_iter().zip(held) {
         if on && !h.ammo {
             have.add(h.actor.get());
-            crate::inventory::below(h.actor)
+            crate::grid::below(h.actor)
                 .iter()
                 .for_each(|a| have.add(a.get()));
         }

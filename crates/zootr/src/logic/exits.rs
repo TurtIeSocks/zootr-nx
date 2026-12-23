@@ -356,13 +356,13 @@ pub(super) mod tests {
     use super::super::World;
 
     use crate::entrances::{Entrances, Table};
-    use crate::known::{Name, actor, map};
+    use crate::known::{Name, actor, item, map};
 
     use crate::rules::{Ctx, Have};
     use crate::settings::{
         AdultJabu, At, Bombchus, Bridge, DoorOfTime, DungeonEntrances, NewGame, Setting, Words,
     };
-    use crate::vocab::Item;
+    use crate::vocab::{Beat, Item};
     use crate::world::Era;
 
     /// A world whose dungeon doors shuffle, with `doors` rolled.
@@ -392,31 +392,52 @@ pub(super) mod tests {
             .collect()
     }
 
-    /// The frozen Zora's Domain's pool is ice over the tunnel to the lake,
-    /// at both ends: adult dives it only once the domain thaws.
+    /// The tunnel between the lake and Zora's Domain is shut at both ends for
+    /// an adult: the lake's by its ice until it fills, and the Domain's until
+    /// it thaws. Morpha's fall does both, and a setting does each.
     #[test]
-    fn adult_dives_the_lakes_tunnel_only_in_the_thawed_domain() {
+    fn adult_dives_the_lakes_tunnel_only_with_both_ends_open() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let world = shuffled(&romfs, Entrances::default(), &[]);
-        let between = |from: &Name, to: &Name| -> Vec<String> {
-            let on = |p: usize, map: &Name| {
+        let (lake, frozen) = (map::HYRULE_FIELD_ADULT, map::ZORA_DOMAIN_ADULT);
+        let thawed = map::ZORA_DOMAIN_ADULT_ALTERNATIVE;
+        let morpha = Beat::Morpha.id();
+        let opens = |on: &[Setting], beat: &[&str], from: &Name, to: &Name| {
+            let world = shuffled(&romfs, Entrances::default(), on);
+            let mut have = Have::default();
+            have.add(item::SCALE_SILVER);
+            beat.iter().for_each(|b| have.add(b));
+            let at = |p: usize, map: &Name| {
                 let (node, era) = &world.places[p];
                 *era == Era::Adult && node.split('#').next() == Some(map.get())
             };
             (world.edges.iter())
-                .filter(|e| e.from.is_some_and(|f| on(f, from)) && on(e.to, to))
-                .map(|e| e.need.to_string())
-                .collect()
+                .filter(|e| e.from.is_some_and(|f| at(f, from)) && at(e.to, to))
+                .any(|e| e.need.met(&have, Era::Adult))
         };
-        let (lake, frozen) = (map::HYRULE_FIELD_ADULT, map::ZORA_DOMAIN_ADULT);
-        let thawed = map::ZORA_DOMAIN_ADULT_ALTERNATIVE;
-        assert_eq!(between(lake, frozen), Vec::<String>::new(), "into the ice");
-        let open = |needs: Vec<String>| needs.iter().any(|n| !n.contains("never"));
-        assert!(!open(between(frozen, lake)), "out through the ice");
-        assert!(open(between(lake, thawed)), "into the thawed domain");
-        assert!(open(between(thawed, lake)), "out of the thawed domain");
+        let (full, melted) = (Setting::LakeRefilled, Setting::ZorasDomainThawed);
+        for (from, to) in [(lake, thawed), (thawed, lake)] {
+            let opens = |on: &[Setting], beat: &[&str]| opens(on, beat, from, to);
+            assert!(!opens(&[], &[]), "{from} to {to} as the game starts");
+            assert!(opens(&[], &[&morpha]), "{from} to {to} past Morpha");
+            // Link stands in the thawed map only once it's thawed, so the way
+            // out of it asks for the lake alone.
+            let inside = from == thawed;
+            assert_eq!(
+                opens(&[full], &[]),
+                inside,
+                "{from} to {to}, the lake alone"
+            );
+            assert!(!opens(&[melted], &[]), "{from} to {to}, the Domain alone");
+            assert!(opens(&[full, melted], &[]), "{from} to {to}, both");
+        }
+        for (from, to) in [(lake, frozen), (frozen, lake)] {
+            assert!(
+                !opens(&[full, melted], &[&morpha], from, to),
+                "through the ice"
+            );
+        }
     }
 
     #[test]

@@ -67,6 +67,7 @@ pub struct FlagGroup {
     pub rows: Vec<FlagRow>,
 }
 
+/// The tab: its groups and what its type filter offers.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct FlagsView {
@@ -152,6 +153,7 @@ pub fn flags(gd: &GameData, save: &Save, staged: &HashSet<u32>, q: &FlagQuery) -
     FlagsView { groups: out, kinds }
 }
 
+/// The row for value `e`, called `name`.
 fn row(gd: &GameData, save: &Save, staged: &HashSet<u32>, name: String, e: SaveEntry) -> FlagRow {
     let info = gd.info(&name).ok();
     let input = match save_width(e.kind) {

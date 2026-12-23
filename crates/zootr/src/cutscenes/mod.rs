@@ -103,7 +103,11 @@ const WORLD: (&Name, &Name) = (
 );
 
 pub(crate) const TRANSITION: &Name = flow::EVENT_TRANSITION;
-const SKIPPED: &Name = flow::EVENT_QUERY_IS_EVENT_SKIPED_MOST_RECENT;
+pub(crate) const SKIPPED: &Name = flow::EVENT_QUERY_IS_EVENT_SKIPED_MOST_RECENT;
+/// What [`SKIPPED`] answers for a scene that played to its end, and for one
+/// that was skipped.
+pub(crate) const PLAYED_OUT: u32 = 0;
+pub(crate) const CUT_SHORT: u32 = 1;
 /// `name`'s played flag, set, as a new-game flag.
 pub fn played_set(name: &str) -> String {
     format!("{}=true", played_flag(name))
@@ -174,10 +178,7 @@ pub(crate) fn transition<'a>(flow: &'a Flowchart, e: &'a EventKind) -> Option<&'
     if flow.actor_of(*actor).actions[*action as usize] != TRANSITION {
         return None;
     }
-    match params.iter().find(|(k, _)| k == flow::EVENT_NAME)?.1 {
-        ounce_formats::Value::String(ref v) if v.len() == 1 => Some(&v[0]),
-        _ => None,
-    }
+    flows::literal(params, flow::EVENT_NAME)
 }
 
 /// Every event a scene change boots into.
@@ -186,8 +187,7 @@ fn boots(all: &Flows) -> BTreeSet<String> {
     for flow in all.charts.values() {
         for e in &flow.events {
             if let EventKind::Action { params, .. } = &e.kind
-                && let Some((_, v)) = params.iter().find(|(k, _)| k == field::BOOT_EVENT_NAME)
-                && let Some(s) = v.as_str()
+                && let Some(s) = flows::param(params, field::BOOT_EVENT_NAME)
                 && s.starts_with("Dm_")
             {
                 out.insert(s.to_owned());
@@ -336,16 +336,13 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
 /// Where Impa's lullaby scene stood, her talk's banc change instead, after
 /// the played flag it was swapped for. A copy, since the talk is skipped too.
 fn banc_after(flow: &mut Flowchart) -> Result<()> {
-    let boots = |i: &u16| {
-        matches!(&flow.events[*i as usize].kind,
-            EventKind::Action { params, .. } if flows::param(params, field::BOOT_EVENT_NAME) == Some(IMPA_BOOT))
-    };
-    let banc = flows::running(flow, BANC_CHANGE).into_iter().find(boots);
-    let banc = banc.with_context(|| format!("{} has no banc change to {IMPA_BOOT}", flow.name))?;
-    let copy = flow.push(flow.events[banc as usize].kind.clone());
-    let [at] = gifts::scene_marks(flow, IMPA_SCENE).1[..] else {
-        bail!("{} doesn't set {IMPA_SCENE}'s flag once", flow.name);
-    };
+    let banc = flows::running_on(flow, BANC_CHANGE, field::BOOT_EVENT_NAME, IMPA_BOOT);
+    let banc = banc
+        .first()
+        .with_context(|| format!("{} has no banc change to {IMPA_BOOT}", flow.name))?;
+    let copy = flow.push(flow.events[*banc as usize].kind.clone());
+    let (_, sets) = gifts::scene_marks(flow, IMPA_SCENE);
+    let at = flows::one(flow, sets, format_args!("sets of {IMPA_SCENE}'s flag"))?;
     flow.link(Link::Next(at), Some(copy))
 }
 
@@ -387,16 +384,11 @@ fn past(flow: &Flowchart, mut at: u16, skipped: &impl Fn(u16) -> bool) -> Result
         };
         let Some(next) = *next else { return Ok(None) };
         let to = match &flow.events[next as usize].kind {
-            EventKind::Switch {
-                actor,
-                query,
-                cases,
-                ..
-            } if flow.actor_of(*actor).queries[*query as usize] == SKIPPED => cases
-                .iter()
-                .find(|c| c.0 == 0)
-                .map(|c| c.1)
-                .with_context(|| format!("no not-skipped case after event {at}"))?,
+            EventKind::Switch { actor, query, .. }
+                if flow.actor_of(*actor).queries[*query as usize] == SKIPPED =>
+            {
+                flow.case(next, PLAYED_OUT)?
+            }
             _ => next,
         };
         if !skipped(to) {

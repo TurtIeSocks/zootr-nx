@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::Spot;
 use crate::checks::ItemCheck;
-use crate::inventory::Section;
+use crate::grid::Section;
 use crate::map::pins::{self, Floors, LEFT_OUT, Pin};
 use crate::progressive::{self, Line, Lines};
 use crate::seed_names::SeedNames;

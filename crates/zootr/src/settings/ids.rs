@@ -72,6 +72,8 @@ words! {
         /// Pro's Reverse Mirage Desert, which the Haunted Wasteland's way back
         /// from the Desert Colossus reads.
         TrickReverseMirageDesert = "trick-reverse-mirage-desert";
+        /// Pro's Lake Bean Hover, which the `lake-sun` logic word reads.
+        TrickLakeBeanHover = "trick-lake-bean-hover";
         QuietNavi = "quiet-navi";
         OneTapSongs = "one-tap-songs";
         HookshotSelect = "hookshot-select";
@@ -197,9 +199,19 @@ words! {
         /// [`Self::OpenForest`].
         OpenForestAdult = "open-forest-adult";
         KakarikoGate = "kakariko-gate";
+        /// The preset that opens the Kakariko gate once Link has Zelda's Letter.
+        KakarikoGateLetter = "kakariko-gate-letter";
         OpenWaterfall = "open-waterfall";
         /// The preset whose Deku Tree takes adult Link in.
         AdultDekuTree = "adult-deku-tree";
+        /// The preset that fills Lake Hylia for adult Link ([`crate::lake`]).
+        LakeRefilled = "lake-refilled";
+        /// The preset that thaws Zora's Domain before Morpha.
+        ZorasDomainThawed = "zoras-domain-thawed";
+        /// The preset that brings the Fire Arrows' shot before Morpha.
+        EarlyFireArrows = "early-fire-arrows";
+        /// The preset whose dungeons have their shortcuts to the boss open.
+        DungeonShortcuts = "dungeon-shortcuts";
         Menus = "menus";
         NoTutorials = "no-tutorials";
         NoPickupTexts = "no-pickup-texts";

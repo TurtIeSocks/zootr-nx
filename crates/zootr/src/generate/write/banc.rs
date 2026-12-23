@@ -10,7 +10,7 @@ use zootr_hook::Spot;
 use super::{Parts, key_copies};
 use crate::checks::{self, Drop, Watched};
 use crate::events::Flows;
-use crate::settings::AdultJabu;
+use crate::settings::{AdultJabu, Setting};
 use crate::{
     adult_jabu, carpenters, chest_looks, chest_size, enemies, entrances, gifts, goron_door,
     goron_pot, jabu_body, jabu_mood, key_tints, picked, pickups, scrubs, shops, start_pos, twins,
@@ -52,6 +52,7 @@ pub(super) struct Banc<'p, 'a> {
     changed_maps: Vec<(String, BymlDoc)>,
     /// The carpenters' bridge actors placed, to check once at the end.
     valley: usize,
+    thawed: usize,
     found: HashSet<u64>,
     actors: usize,
     spots: Vec<Spot>,
@@ -123,6 +124,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             key_copies: key_copies(parts.new_game, parts.drops),
             changed_maps: Vec::new(),
             valley: 0,
+            thawed: 0,
             found: HashSet::new(),
             actors: 0,
             spots: Vec::new(),
@@ -222,6 +224,11 @@ impl<'p, 'a> Banc<'p, 'a> {
             false => 0,
         };
         self.valley += bridged;
+        let thawed = match new_game.on.has(Setting::ZorasDomainThawed) {
+            true => crate::thaw::banc(&rel, root)?,
+            false => 0,
+        };
+        self.thawed += thawed;
         // The game has no loading zone at a boss door, so the doors are made
         // first, for the rewrite to point.
         let shuffle = entrances::Shuffle::of(new_game);
@@ -273,6 +280,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || locked
             || silvered
             || bridged > 0
+            || thawed > 0
             || !changed.is_empty()
         {
             self.actors += changed.len();
@@ -295,6 +303,9 @@ impl<'p, 'a> Banc<'p, 'a> {
         if carpenters::apart(parts.new_game) {
             carpenters::valley::check_banc(self.valley)?;
             carpenters::write(romfs, builder)?;
+        }
+        if parts.new_game.on.has(Setting::ZorasDomainThawed) {
+            crate::thaw::check_banc(self.thawed)?;
         }
         let shuffle = entrances::Shuffle::of(parts.new_game);
         if shuffle.bosses || shuffle.interiors || shuffle.grottos || adult_jabu != AdultJabu::Off {

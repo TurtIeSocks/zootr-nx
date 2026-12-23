@@ -8,9 +8,9 @@ use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{Tables, actor_path, clone_pack, pouch_actor, raw, write_clone};
-use crate::copies::{POUCH_TEXT, TEXT_PARTS};
+use crate::copies::TEXT_PARTS;
+use crate::gamedata::got_key;
 use crate::gamedata::{self, GameData};
-use crate::inventory::got_key;
 use crate::known::{Name, field, flag, item, ours};
 use crate::rsdb;
 use crate::settings::Beans;
@@ -106,7 +106,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
 /// The pack's `IsGet`, as the bean's.
 pub fn game_data(root: &mut Byml) -> Result<()> {
     let names = [PACK_ACTOR.to_owned()];
-    gamedata::join_structs(root, item::MAGIC_BEAN.get(), &names, &[gamedata::IS_GET])
+    gamedata::join_structs(root, item::MAGIC_BEAN.get(), &names)
 }
 
 /// Pouch row `row`'s id.
@@ -124,10 +124,7 @@ pub fn captions(beans: Beans) -> Copies<'static> {
         label,
         says: Says::Tagged(&[Piece::Words(GOT)]),
     });
-    Copies {
-        file: POUCH_TEXT,
-        new: new.into_iter().collect(),
-    }
+    Copies::of_items(new)
 }
 
 /// The seller's count of beans sold starts at the beans Link starts with,
@@ -150,7 +147,7 @@ pub const SOILS: usize = 11;
 /// planted Struct's members points at the bean's `IsGet`, which the pack's
 /// get and starting beans set. Seed data, the same patch for every seed.
 pub fn plant(root: &mut Byml) -> Result<()> {
-    let planted = murmur3(flag::IS_PLANTED_MAGIC_BEAN_SMALL_FARM.get().as_bytes());
+    let planted = murmur3(flag::IS_PLANTED_MAGIC_BEAN_SMALL_FARM);
     let soils = gamedata::point_members(root, planted, got_a_bean())?;
     ensure!(soils == SOILS, "{soils} soils, not {SOILS}");
     Ok(())
@@ -164,8 +161,8 @@ pub fn planted(gd: &GameData, soil: u64, plant: bool) -> Result<u32> {
     if plant {
         return Ok(got_a_bean());
     }
-    let all = murmur3(flag::IS_PLANTED_MAGIC_BEAN_SMALL_FARM.get().as_bytes());
-    let member = murmur3(soil.to_string().as_bytes());
+    let all = murmur3(flag::IS_PLANTED_MAGIC_BEAN_SMALL_FARM);
+    let member = murmur3(soil.to_string());
     (gd.members(all)?.into_iter())
         .find_map(|(m, v)| (m == member).then_some(v))
         .with_context(|| format!("soil {soil} has no planted Bool"))
@@ -214,7 +211,7 @@ mod tests {
         let mut doc = ounce_formats::BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
         plant(&mut doc.root).unwrap();
         let after = gamedata::GameData::parse(&doc.to_binary()).unwrap();
-        let planted = murmur3(flag::IS_PLANTED_MAGIC_BEAN_SMALL_FARM.get().as_bytes());
+        let planted = murmur3(flag::IS_PLANTED_MAGIC_BEAN_SMALL_FARM);
         let members = after.members(planted).unwrap();
         assert_eq!(members.len(), SOILS);
         assert!(

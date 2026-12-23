@@ -592,7 +592,7 @@ mod tests {
         let gd = crate::gamedata::GameData::load(&romfs).unwrap();
         for (deed, done) in done() {
             let key = done_key(deed, done).unwrap();
-            let hash = ounce_formats::murmur3(key.as_bytes());
+            let hash = ounce_formats::murmur3(&key);
             match done {
                 Done::Step(step) => {
                     let (step, steps) = (step.name(), gd.enum_values(&key).unwrap_or_default());

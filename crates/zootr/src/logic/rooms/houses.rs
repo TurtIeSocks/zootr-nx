@@ -109,7 +109,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::door_keys;
+    use crate::buildings;
     use crate::known::{Name, map};
     use crate::logic::World;
     use crate::rules::{Book, Have};
@@ -231,14 +231,14 @@ mod tests {
         let Some(world) = swapped([MIDOS, impas], true) else {
             return;
         };
-        let mut buildings = door_keys::doors::BUILDINGS.iter();
+        let mut buildings = buildings::BUILDINGS.iter();
         let key = buildings
             .position(|b| b.item == Item::ImpasHouseKey)
             .unwrap();
         let village = map::KAKARIKO_VILLAGE_CHILD;
         assert!(!gets(&world, map::KOKIRI_FOREST_CHILD, &[]), "his door");
         assert!(!gets(&world, village, &[]), "no key");
-        assert!(gets(&world, village, &[door_keys::ACTORS[key].get()]));
+        assert!(gets(&world, village, &[buildings::ACTORS[key].get()]));
     }
 
     /// The Bombchu Shop's door opens to nobody before King Dodongo falls,

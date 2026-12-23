@@ -6,9 +6,10 @@ use std::fmt;
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 
+use crate::gamedata;
 use crate::gamedata::GameData;
 use crate::vocab::Item;
-use crate::{inventory, keys, starting};
+use crate::{keys, starting};
 
 /// One thing giving an item does.
 #[derive(Debug, PartialEq)]
@@ -97,11 +98,11 @@ impl std::error::Error for Ungiven {}
 /// adds one, so the stock is set after it.
 pub(super) fn plan_give(gd: &GameData, actor: &str, count: i32) -> Result<Vec<Grant>> {
     ensure!(count >= 1, "a count is 1 or more");
-    let stock = inventory::stock(gd, actor)?;
+    let stock = gamedata::stock(gd, actor)?;
     // Swords and shields have neither, and the starting inventory's items
     // are known to grant.
     let item = stock.is_some()
-        || inventory::has_flag(gd, actor)
+        || gamedata::has_flag(gd, actor)
         || Item::all_slots().any(|(_, a)| starting::chest_item(a).get() == actor);
     if !item {
         let items = crate::find::listed(gd);
@@ -197,7 +198,7 @@ mod tests {
     #[test]
     fn giving_one_is_the_games_grant_and_giving_more_tops_up_the_stock() {
         let Some(gd) = gd() else { return };
-        let stock = inventory::stock(&gd, item::BOOMERANG).unwrap().unwrap();
+        let stock = gamedata::stock(&gd, item::BOOMERANG).unwrap().unwrap();
         assert_eq!(
             plan_give(&gd, item::BOOMERANG, 1).unwrap(),
             [game(item::BOOMERANG, false)]
@@ -224,7 +225,7 @@ mod tests {
 
     #[test]
     fn a_start_word_gives_the_item_it_stands_for_and_a_line_its_next_level() {
-        let gd = inventory::givable(GameData::default(), &[]);
+        let gd = gamedata::givable(GameData::default(), &[]);
         let bombs = Item::Bombs.slot().unwrap();
         let given = gift(&gd, Item::Bombs.word(), 1).unwrap();
         assert!(!given.level && !given.grants.is_empty(), "{given:?}");
@@ -238,7 +239,7 @@ mod tests {
 
     #[test]
     fn a_listed_word_no_give_grants_says_what_to_pass_and_is_never_its_own_closest() {
-        let gd = inventory::givable(GameData::default(), &[]);
+        let gd = gamedata::givable(GameData::default(), &[]);
         let listed = crate::find::listed(&gd);
         for word in ["rupees", "heart-containers", "none", "arsenal"] {
             assert!(listed.iter().any(|l| l == word), "find lists {word}");

@@ -9,11 +9,12 @@ use anyhow::{Context, Result, bail, ensure};
 use oot_api::{Step, SubEventGetScarecrow};
 use serde::{Deserialize, Serialize};
 
-use crate::bombchu_bags;
-use crate::door_keys::doors::BUILDINGS;
-use crate::inventory::{self, Held, Pouch};
+use crate::ammo::BOMBCHU_BAGS;
+use crate::buildings::{self, BUILDINGS};
+use crate::gamedata::{LIFE, MAX_LIFE, RUPEES, got_flag};
+use crate::grid::{self, Held, Section};
 use crate::known::{Name, actor, flag, item};
-use crate::save_editor::{LIFE, MAX_LIFE, RUPEES};
+use crate::pouch::Pouch;
 use crate::savefile::Edit;
 use crate::settings::{Setting, Settings};
 use crate::steps;
@@ -74,7 +75,7 @@ const BROUGHT: [(&Name, &Name, i32); 2] = [
 ];
 
 /// Heart containers, past the three hearts every new game has.
-const HEARTS: &str = "heart-containers";
+pub(crate) const HEARTS: &str = "heart-containers";
 /// The hearts every new game has.
 pub(crate) const BASE_HEARTS: i32 = 3;
 /// The heart containers the game hides, one per boss.
@@ -83,9 +84,11 @@ pub(crate) const CONTAINERS: i32 = 8;
 pub(crate) const MAX_PIECES: i32 = 36;
 /// Heart pieces that make a heart.
 pub(crate) const PER_HEART: i32 = 4;
+/// The most hearts Link can have.
+pub(crate) const MOST_HEARTS: i32 = BASE_HEARTS + CONTAINERS + MAX_PIECES / PER_HEART;
 /// Quarters of life per heart, as the Status life fields count it.
 pub(crate) const LIFE_PER_HEART: i32 = 4;
-const RUPEE_WORD: &str = "rupees";
+pub(crate) const RUPEE_WORD: &str = "rupees";
 
 /// Ammo whose first pickup also gives its bag, with that bag's tiers. A
 /// bag held from the start marks its ammo got, or the menu hides the slot
@@ -128,6 +131,16 @@ const ALWAYS: [&Name; 1] = [item::WALLET_SMALL];
 pub struct Start(pub BTreeMap<String, i32>);
 
 impl Start {
+    /// So many of each of `items`, as a saved start holds them, for tests.
+    #[cfg(any(test, feature = "fixture"))]
+    pub fn counted(items: &[(Item, i32)]) -> Self {
+        Self(
+            (items.iter())
+                .map(|&(i, n)| (i.word().to_owned(), n))
+                .collect(),
+        )
+    }
+
     /// The setting's value, [`DEFAULT`] when unset.
     pub fn from_settings(settings: &Settings) -> Result<Self> {
         let start: Self = match settings.get(Setting::StartInventory) {
@@ -161,9 +174,22 @@ impl Start {
             .count()
     }
 
+    /// Its count at `word`, 0 when it doesn't name it.
+    pub(crate) fn at(&self, word: &str) -> i32 {
+        self.0.get(word).copied().unwrap_or(0)
+    }
+
+    /// `word` at `n`, left out at none.
+    pub(crate) fn put(&mut self, word: &str, n: i32) {
+        match n {
+            0 => self.0.remove(word),
+            n => self.0.insert(word.into(), n),
+        };
+    }
+
     /// The rupees it starts with, 0 when it names none.
     pub fn rupees(&self) -> i32 {
-        self.0.get(RUPEE_WORD).copied().unwrap_or(0)
+        self.at(RUPEE_WORD)
     }
 
     /// At least `n` rupees.
@@ -179,7 +205,7 @@ impl Start {
 
     /// How many of `item` it holds.
     pub fn count(&self, item: Item) -> i32 {
-        self.0.get(item.word()).copied().unwrap_or(0)
+        self.at(item.word())
     }
 
     /// `item` taken out. Whether it was held.
@@ -215,7 +241,7 @@ impl Start {
             self.0.insert(word.into(), n);
             return Ok(());
         };
-        for lower in inventory::below(actor)
+        for lower in grid::below(actor)
             .into_iter()
             .filter(|a| !ALWAYS.contains(a))
         {
@@ -253,8 +279,7 @@ impl Start {
     /// The hearts it starts with: a new game's three, one per heart
     /// container and one per four pieces.
     pub fn hearts(&self) -> i32 {
-        let containers = self.0.get(HEARTS).copied().unwrap_or(0);
-        BASE_HEARTS + containers + self.count(Item::HeartPieces) / PER_HEART
+        BASE_HEARTS + self.at(HEARTS) + self.count(Item::HeartPieces) / PER_HEART
     }
 
     /// How many of grid actor `a` it holds.
@@ -263,10 +288,17 @@ impl Start {
     }
 
     /// Each grid actor held and its count, in grid order.
-    fn held(&self) -> Vec<(Held, i32)> {
-        (inventory::held().into_iter())
+    pub(crate) fn held(&self) -> Vec<(Held, i32)> {
+        (grid::held().into_iter())
             .map(|h| (h, self.in_slot(h.actor)))
             .filter(|&(_, n)| n > 0)
+            .collect()
+    }
+
+    /// [`Self::held`], each by its actor alone.
+    pub(crate) fn held_actors(&self) -> Vec<(&'static Name, i32)> {
+        (self.held().into_iter())
+            .map(|(h, n)| (h.actor, n))
             .collect()
     }
 
@@ -321,7 +353,7 @@ impl Start {
 
     /// It holding at least the ammo its weapons and bags bring, as the
     /// game gives it.
-    fn floored(mut self, pouch: &Pouch) -> Self {
+    pub(crate) fn floored(mut self, pouch: &Pouch) -> Self {
         let items = self.items();
         let bags = bags(&items);
         let floors: Vec<_> = Item::all_slots()
@@ -332,12 +364,11 @@ impl Start {
         self
     }
 
-    /// Fit it to a seed whose pouch table is `pouch` (`Pouch::seeded`):
+    /// Fit it to a seed whose pouch table is `pouch` (`inventory::seeded`):
     /// hold each smallest bag the seed's new games do, and each the ammo
-    /// it holds brings,
-    /// drop a Bombchu Bag, a boss's soul or a building's key the seed doesn't have, and bring each ammo
-    /// down to the room its bags leave. Returns what came down or went, as
-    /// `word: was -> now`.
+    /// it holds brings, drop a Bombchu Bag, a boss's soul or a building's
+    /// key the seed doesn't have, and bring each ammo down to the room its
+    /// bags leave. Returns what came down or went, as `word: was -> now`.
     pub fn settle(&mut self, pouch: &Pouch) -> Vec<String> {
         let held = self.held();
         let with_ammo = (held.iter()).filter_map(|(h, _)| pouch.bag_with(h.actor.get()));
@@ -349,9 +380,9 @@ impl Start {
         let mut notes = Vec::new();
         let mut note = |i: Item, was: i32, now: i32| notes.push(format!("{i}: {was} -> {now}"));
         for (item, a) in Item::all_slots() {
-            let some = bombchu_bags::BAGS.contains(&a.get())
-                || crate::souls::is_soul(a.get())
-                || crate::door_keys::is_key(a.get());
+            let some = BOMBCHU_BAGS.contains(&a.get())
+                || grid::section(a) == Some(Section::Souls)
+                || buildings::is_key(a.get());
             let lacked = some && !pouch.deals(a.get());
             if lacked && let Some(was) = self.0.remove(item.word()) {
                 note(item, was, 0);
@@ -365,10 +396,7 @@ impl Start {
             let room = pouch.room(h.actor.get(), &bags).unwrap_or(*n);
             if *n > room {
                 let item = item_of(h.actor).expect("a grid actor");
-                match room {
-                    0 => self.0.remove(item.word()),
-                    r => self.0.insert(item.word().to_owned(), r),
-                };
+                self.put(item.word(), room);
                 note(item, *n, room);
             }
         }
@@ -378,7 +406,7 @@ impl Start {
     /// What Link owns from the start, once per unit: what leaves the pool
     /// and what logic counts. Ammo is neither.
     pub fn owned(&self) -> Vec<&'static str> {
-        let containers = self.0.get(HEARTS).copied().unwrap_or(0).max(0);
+        let containers = self.at(HEARTS).max(0);
         (self.held().into_iter())
             .filter(|(h, _)| !h.ammo)
             .map(|(h, n)| (chest_item(h.actor), n))
@@ -416,15 +444,15 @@ impl Start {
     }
 
     /// The ammo a held bag marks got (`BAGGED`), as default edits.
-    fn bagged(&self) -> impl Iterator<Item = String> + '_ {
+    pub(crate) fn bagged(&self) -> impl Iterator<Item = String> + '_ {
         (BAGGED.iter())
             .filter(|(_, bags)| bags.iter().any(|b| self.in_slot(b) > 0))
-            .map(|(ammo, _)| format!("IsGet.{ammo}=true"))
+            .map(|(ammo, _)| format!("{}=true", got_flag(ammo)))
     }
 
     /// The Status edits the panel's save takes: its hearts past a new
     /// game's, with health full, and the rupees.
-    fn status(&self) -> Vec<Edit> {
+    pub(crate) fn status(&self) -> Vec<Edit> {
         let quarters = self.hearts() * LIFE_PER_HEART;
         let hearts =
             (self.hearts() > BASE_HEARTS).then_some([(MAX_LIFE, quarters), (LIFE, quarters)]);
@@ -486,28 +514,18 @@ fn bags(items: &[Grant]) -> Vec<&str> {
 }
 
 mod grants;
-mod panel;
 mod words;
 pub use grants::{Grant, chest_item, granted, grid_actor};
-pub use panel::{click, items, onto};
+pub(crate) use words::item_of;
 pub use words::{
     BARRED, Given, NotAnItem, given, parse, seed_gives, startable, ungiven, word_list,
 };
-use words::{actor_of, barred, item_of};
+use words::{actor_of, barred};
 
 #[cfg(test)]
 mod tests {
     use super::words::words;
     use super::*;
-
-    pub(super) fn start(items: &[(Item, i32)]) -> Start {
-        saved(
-            &items
-                .iter()
-                .map(|&(i, n)| (i.word(), n))
-                .collect::<Vec<_>>(),
-        )
-    }
 
     /// One saved by `words`, whatever they are.
     fn saved(words: &[(&str, i32)]) -> Start {
@@ -527,7 +545,7 @@ mod tests {
         s.add(Item::GiantsWallet, 1).unwrap();
         assert_eq!(
             s,
-            start(&[(Item::AdultsWallet, 1), (Item::GiantsWallet, 1)])
+            Start::counted(&[(Item::AdultsWallet, 1), (Item::GiantsWallet, 1)])
         );
         assert!(!s.owned().contains(&item::WALLET_SMALL.get()));
         assert!(Start::default().add_word("child-wallet", 1).is_err());
@@ -654,7 +672,7 @@ mod tests {
         ] {
             let w = item.word();
             assert!(parse(w).is_err(), "{w}");
-            assert!(start(&[(item, 1)]).check().is_err(), "{w}");
+            assert!(Start::counted(&[(item, 1)]).check().is_err(), "{w}");
             assert!(!words().split(", ").any(|k| k == w), "{w}");
         }
         let mut old = serde_json::json!({ "goron-ruby": 1, "spirit-medallion": 1, "hookshot": 1 });
@@ -669,7 +687,7 @@ mod tests {
         s.add(Item::GoldSkulltulaTokens, 10).unwrap();
         assert_eq!(
             s,
-            start(&[
+            Start::counted(&[
                 (Item::GoldSkulltulaTokens, 10),
                 (Item::Hookshot, 1),
                 (Item::Longshot, 1)
@@ -690,7 +708,7 @@ mod tests {
             (Item::KokiriSword, 1),
             (Item::HeartPieces, 5),
         ];
-        let s = hearts(start(&items), 1);
+        let s = hearts(Start::counted(&items), 1);
         let got: Vec<_> = (s.grants(&Pouch::default()).into_iter())
             .map(|g| (g.actor, g.num, g.equip))
             .collect();
@@ -723,7 +741,7 @@ mod tests {
     fn ammo_is_granted_past_what_its_weapon_and_bags_bring() {
         needs_names!();
         let arrows = |items: &[(Item, i32)]| {
-            (start(items).grants(&quivers()).into_iter())
+            (Start::counted(items).grants(&quivers()).into_iter())
                 .filter(|g| g.actor == item::ARROW_NORMAL.get())
                 .map(|g| g.num)
                 .collect::<Vec<_>>()
@@ -750,7 +768,7 @@ mod tests {
     #[test]
     fn the_grid_shows_the_ammo_its_weapons_and_bags_bring() {
         needs_names!();
-        let floored = |items: &[(Item, i32)]| start(items).floored(&quivers());
+        let floored = |items: &[(Item, i32)]| Start::counted(items).floored(&quivers());
         let s = floored(&[(Item::Slingshot, 1), (Item::DekuSeeds, 10), (Item::Bow, 1)]);
         assert_eq!((s.count(Item::DekuSeeds), s.count(Item::Arrows)), (30, 30));
         let more = floored(&[(Item::Bow, 1), (Item::Arrows, 35)]);
@@ -769,12 +787,12 @@ mod tests {
                 .map(|g| g.actor)
                 .collect::<Vec<_>>()
         };
-        let alone = actors(start(&[(Item::Slingshot, 1)]));
+        let alone = actors(Start::counted(&[(Item::Slingshot, 1)]));
         assert_eq!(
             alone,
             [item::RANGE_SLING_SHOT.get(), item::BULLET_BAG_SMALL.get()]
         );
-        let bagged = actors(start(&[
+        let bagged = actors(Start::counted(&[
             (Item::Slingshot, 1),
             (Item::BulletBag, 1),
             (Item::BigBulletBag, 1),
@@ -790,7 +808,10 @@ mod tests {
     #[test]
     fn hearts_are_three_and_each_container_and_each_four_pieces() {
         assert_eq!(Start::default().hearts(), 3);
-        assert_eq!(hearts(start(&[(Item::HeartPieces, 7)]), 2).hearts(), 6);
+        assert_eq!(
+            hearts(Start::counted(&[(Item::HeartPieces, 7)]), 2).hearts(),
+            6
+        );
         let mut all = Start::default();
         all.add_word(ARSENAL, 1).unwrap();
         assert_eq!(all.hearts(), 20);
@@ -825,73 +846,10 @@ mod tests {
     }
 
     #[test]
-    fn settling_fits_the_start_to_the_seed_s_bags() {
-        use crate::settings::{Bombchus, NewGame};
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let table = Pouch::load(&romfs).unwrap();
-        let settle = |new_game: NewGame, items: &[(Item, i32)]| {
-            let mut s = start(items);
-            let notes = s.settle(&table.clone().seeded(&new_game));
-            (s, notes)
-        };
-        let chus = |bombchus| NewGame {
-            bombchus,
-            ..Default::default()
-        };
-        let bags = || chus(Bombchus::Bag);
-        // Unshuffled bags come with a randomizer's new game.
-        let randomizer = NewGame {
-            randomized: true,
-            ..Default::default()
-        };
-        let (held, notes) = settle(randomizer, &[]);
-        assert_eq!(held, start(&[(Item::NutBag, 1), (Item::StickBag, 1)]));
-        assert!(notes.is_empty());
-        // In a Vanilla+ one each comes with its first ammo.
-        let (held, notes) = settle(NewGame::default(), &[]);
-        assert!(held == Start::default() && notes.is_empty());
-        let (held, notes) = settle(NewGame::default(), &[(Item::DekuNuts, 5)]);
-        assert_eq!(held, start(&[(Item::DekuNuts, 5), (Item::NutBag, 1)]));
-        assert!(notes.is_empty());
-        // Free bombchus hold 40 with no bag, and no Bombchu Bag is dealt.
-        let (held, notes) = settle(
-            chus(Bombchus::Free),
-            &[(Item::Bombchus, 50), (Item::BombchuBag, 1)],
-        );
-        assert_eq!(held.count(Item::Bombchus), 40);
-        assert!(!held.holds(Item::BombchuBag));
-        assert_eq!(notes, ["bombchu-bag: 1 -> 0", "bombchus: 50 -> 40"]);
-        // With Bombchu Bags, none fit before the first, and the bag's size after.
-        let (held, notes) = settle(bags(), &[(Item::Bombchus, 20)]);
-        assert!(!held.holds(Item::Bombchus));
-        assert_eq!(notes, ["bombchus: 20 -> 0"]);
-        let (held, _) = settle(
-            bags(),
-            &[
-                (Item::Bombchus, 40),
-                (Item::BombchuBag, 1),
-                (Item::BigBombchuBag, 1),
-            ],
-        );
-        assert_eq!(held.count(Item::Bombchus), 30);
-        // A shuffled bag doesn't come with the game: nuts need one.
-        let shuffled = NewGame {
-            shuffle_nut_bag: true,
-            randomized: true,
-            ..Default::default()
-        };
-        let (held, _) = settle(shuffled, &[(Item::DekuNuts, 20)]);
-        assert!(!held.holds(Item::NutBag) && !held.holds(Item::DekuNuts));
-        assert_eq!(held.count(Item::StickBag), 1);
-    }
-
-    #[test]
     fn a_starting_bombchu_bag_leaves_the_pool_and_is_granted() {
         needs_names!();
-        let s = start(&[(Item::BombchuBag, 1), (Item::BigBombchuBag, 1)]);
-        let bags = [bombchu_bags::SMALL.get(), bombchu_bags::MEDIUM.get()];
+        let s = Start::counted(&[(Item::BombchuBag, 1), (Item::BigBombchuBag, 1)]);
+        let bags = [BOMBCHU_BAGS[0], BOMBCHU_BAGS[1]];
         assert_eq!(s.owned(), bags);
         let granted: Vec<_> = s
             .grants(&Pouch::default())
@@ -911,7 +869,7 @@ mod tests {
             (Item::Bottle1, 1),
             (Item::Bottle2, 1),
         ];
-        let s = hearts(start(&items), 2);
+        let s = hearts(Start::counted(&items), 2);
         let mut owned = s.owned();
         owned.sort();
         let mut want = vec![
@@ -934,15 +892,15 @@ mod tests {
 
     #[test]
     fn a_starting_nut_or_stick_bag_marks_its_ammo_got() {
-        let got = |a: &Name| format!("IsGet.{a}=true");
+        let got = |a: &Name| format!("{}=true", got_flag(a));
         assert!(
-            start(&[(Item::NutBag, 1)])
+            Start::counted(&[(Item::NutBag, 1)])
                 .defaults()
                 .contains(&got(item::DEKU_NUT))
         );
-        let big = start(&[(Item::BigStickBag, 1)]).defaults();
+        let big = Start::counted(&[(Item::BigStickBag, 1)]).defaults();
         assert!(big.contains(&got(item::DEKU_STICK)));
         assert!(!big.contains(&got(item::DEKU_NUT)));
-        assert!(start(&[(Item::BombBag, 1)]).defaults().is_empty());
+        assert!(Start::counted(&[(Item::BombBag, 1)]).defaults().is_empty());
     }
 }

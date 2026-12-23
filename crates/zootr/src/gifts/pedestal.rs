@@ -61,16 +61,7 @@ fn granting(
     item: &str,
     next: Option<u16>,
 ) -> Result<u16> {
-    let (actor, action) = flow.action(&setter.actor, setter.name);
-    let mut params = setter.params.clone();
-    flows::set(&mut params, GAME_DATA, string(GOT))?;
-    flows::set(&mut params, field::VALUE, Value::Bool(vec![true]))?;
-    let set = flow.push(EventKind::Action {
-        next,
-        actor,
-        action,
-        params,
-    });
+    let set = setter.mark(flow, string(GOT), next)?;
     models(flows)?.push(flow, string(item), Some(set))
 }
 
@@ -82,13 +73,10 @@ pub(super) fn in_draw(
     flows: &Flows,
     item: &str,
 ) -> Result<u16> {
-    let at = (flows::events(flow, GRANT).into_iter())
-        .find(|(_, p)| param(p, ACTOR) == Some(SWORD.get()))
-        .with_context(|| format!("{} never grants {SWORD}", flow.name))?
-        .0;
-    let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
-        unreachable!("a grant is an action");
-    };
+    let at = flows::running_on(flow, GRANT, ACTOR, SWORD);
+    let at = at.first().copied();
+    let at = at.with_context(|| format!("{} never grants {SWORD}", flow.name))?;
+    let next = flow.next(at);
     let callers = flow.links_to(at);
     let first = granting(
         flow,
@@ -109,9 +97,7 @@ pub(super) fn in_swap(
     item: &str,
 ) -> Result<()> {
     let gear = calls_to(flow, &[call(GEAR, GEAR)]);
-    let [gear] = gear[..] else {
-        bail!("{} calls {GEAR} {} times", flow.name, gear.len());
-    };
+    let gear = flows::one(flow, gear, format_args!("calls to {GEAR}"))?;
     let callers = flow.links_to(gear);
     let grant = granting(
         flow,
@@ -120,9 +106,7 @@ pub(super) fn in_swap(
         item,
         Some(gear),
     )?;
-    // Case 0 is given already.
-    let ask = bool_switch(flow, GOT, vec![(0, gear), (1, grant)])?;
-    let ask = flow.push(ask);
+    let ask = ask_bool(flow, GOT, gear, grant)?;
     relink(flow, gear, callers, ask)
 }
 
@@ -133,17 +117,8 @@ fn while_held(flow: &mut Flowchart, at: u16, held: &Model, sword: &Name) -> Resu
         bail!("{} event {at} isn't an action", flow.name);
     };
     let next = next.with_context(|| format!("{} ends at event {at}", flow.name))?;
-    let mut params = held.params.clone();
-    flows::set(&mut params, ACTOR, string(sword.get()))?;
-    let (actor, query) = flow.query(&held.actor, held.name);
     let callers = flow.links_to(at);
-    // Case 0 is held.
-    let ask = flow.push(EventKind::Switch {
-        actor,
-        query,
-        params,
-        cases: vec![(0, at), (1, next)],
-    });
+    let ask = held.ask(flow, [(field::ACTOR, string(sword.get()))], at, next)?;
     relink(flow, at, callers, ask)
 }
 
@@ -151,10 +126,9 @@ fn while_held(flow: &mut Flowchart, at: u16, held: &Model, sword: &Name) -> Resu
 /// Master Sword, the child's Kokiri Sword) only while Link holds it, as it
 /// does for the shields.
 fn swordless(flow: &mut Flowchart, held: &Model, sword: &Name) -> Result<()> {
-    let set = (flows::events(flow, SET_STRING).into_iter())
-        .find(|(_, p)| param(p, field::VALUE) == Some(sword.get()))
-        .with_context(|| format!("{} never sets {sword}", flow.name))?
-        .0;
+    let set = flows::running_on(flow, SET_STRING, field::VALUE, sword);
+    let set = set.first().copied();
+    let set = set.with_context(|| format!("{} never sets {sword}", flow.name))?;
     while_held(flow, set, held, sword)
 }
 
@@ -163,10 +137,7 @@ fn swordless(flow: &mut Flowchart, held: &Model, sword: &Name) -> Result<()> {
 /// the pose skipped, a swordless adult kept swinging it until a reload
 /// (spike). So the scene hands it over only while he holds it.
 fn posed(flow: &mut Flowchart, held: &Model) -> Result<()> {
-    let poses: Vec<u16> = (flows::events(flow, POSE).into_iter())
-        .filter(|(_, p)| param(p, field::EQUIPMENT_ACTOR_NAME) == Some(SWORD.get()))
-        .map(|(e, _)| e)
-        .collect();
+    let poses = flows::running_on(flow, POSE, field::EQUIPMENT_ACTOR_NAME, SWORD);
     ensure!(!poses.is_empty(), "{} never hands Link {SWORD}", flow.name);
     poses
         .into_iter()
@@ -176,8 +147,7 @@ fn posed(flow: &mut Flowchart, held: &Model) -> Result<()> {
 /// The equipment swap's own pouch question, as a model.
 pub(super) fn held(romfs: &Romfs) -> Result<Model> {
     let f = flows::timeline(romfs, GEAR)?;
-    let at = flows::switch(&f, IN_POUCH).with_context(|| format!("{GEAR} asks no pouch"))?;
-    flows::model(&f, IN_POUCH, at)
+    Model::first(&f, IN_POUCH)
 }
 
 /// The edits to every pull in a randomizer: the Kokiri Sword's, since an
@@ -290,8 +260,8 @@ mod tests {
         let asks = |l: &str| l.contains(IS_BOOL.1.get()) && l.contains(GOT);
         assert!(swap.lines().any(asks));
         // Nor for an adult start: he waits for the swap too.
-        assert!(!has(&child, starting::OPENING, item::HOOKSHOT.get()));
-        assert!(!has(&child, starting::OPENING, GOT));
+        assert!(!has(&child, crate::opening::OPENING, item::HOOKSHOT.get()));
+        assert!(!has(&child, crate::opening::OPENING, GOT));
         // Undealt, the swap gives the sword itself.
         let off = given(&[DoorOfTime::Open.at()], None).unwrap();
         assert!(has(&off, SWAP, SWORD.get()));

@@ -173,7 +173,7 @@ pub fn objects(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Object>, Ve
     };
     let mut out = vec![];
     for p in &placed {
-        let derived = derived.get(&murmur3(p.name.as_bytes())).copied();
+        let derived = derived.get(&murmur3(&p.name)).copied();
         if let Some(kind) = kind_of(&p.name, derived) {
             out.push(object(kind, p, None));
         }

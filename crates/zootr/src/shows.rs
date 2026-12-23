@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, murmur3};
 
 use crate::checks::{self, hash_of, rehash};
-use crate::gamedata::{GameData, IS_GET, Op};
+use crate::gamedata::{GameData, Op, got_flag};
 use crate::known::field;
 use crate::world::Presence;
 use crate::{ammo, low, progressive};
@@ -67,12 +67,12 @@ pub(crate) fn shown(item: &str, progressive: progressive::Lines) -> &str {
 }
 
 pub(crate) fn owned(pouch: &str) -> Vec<Op> {
-    by_name(&format!("{IS_GET}.{pouch}"), Op::Bool)
+    by_name(&got_flag(pouch), Op::Bool)
 }
 
 /// Push the entry `name`, a Bool or a BoolExp as `op` says.
 pub(crate) fn by_name(name: &str, op: fn(u32) -> Op) -> Vec<Op> {
-    vec![op(murmur3(name.as_bytes()))]
+    vec![op(murmur3(name))]
 }
 
 pub(crate) fn not(mut a: Vec<Op>) -> Vec<Op> {
@@ -222,7 +222,7 @@ fn actors(root: &mut Byml) -> Result<Option<&mut Vec<Byml>>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gamedata::GameData;
+    use crate::gamedata::{GameData, got_key};
     use crate::known::{actor, item};
 
     fn read(program: &[Op]) -> String {
@@ -230,7 +230,7 @@ mod tests {
             let pouches = progressive::LINES.iter().flat_map(|l| l.iter());
             let magic = crate::ammo::givers(false).iter().map(|g| g.get());
             (pouches.map(|(_, p)| p.get()).chain(magic))
-                .find(|p| murmur3(format!("{IS_GET}.{p}").as_bytes()) == h)
+                .find(|p| got_key(p) == h)
                 .unwrap_or("?")
                 .to_owned()
         };
@@ -366,7 +366,7 @@ mod tests {
             .map(|p| p.get());
         let made = |p: &&str| !crate::known::is_ours(p);
         for pouch in lines.map(|(_, p)| p.get()).chain(fired).filter(made) {
-            let name = format!("{IS_GET}.{pouch}");
+            let name = got_flag(pouch);
             assert_eq!(Op::read(&gd, &name).ok(), owned(pouch).pop(), "{name}");
         }
     }

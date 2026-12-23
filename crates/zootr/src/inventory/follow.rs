@@ -7,8 +7,8 @@
 
 use ounce_formats::murmur3;
 
-use super::grid::{OCARINAS, SCALES, STRENGTH};
 use super::{GRID, Inventory};
+use crate::grid::{OCARINAS, SCALES, STRENGTH};
 use crate::known::Name;
 use crate::savefile::Edit;
 
@@ -24,20 +24,26 @@ const DIVE_DEPTH: &str = "PlayerStatus.DiveDepth";
 /// The ocarina d-pad Left draws, by its actor name.
 const EQUIP_OCARINA: &str = "PlayerStatus.EquipOcarina";
 
-/// The lift grade at each strength tier: the Power Bracelet's is none.
-const GRADES: [&str; 4] = ["None", "Low", "Middle", "High"];
-/// How deep Link dives at each scale tier, in m: the Bronze Scale's is
-/// the depth with no scale.
-const DEPTHS: [&str; 3] = ["3", "6", "9"];
+/// The lift grade by how many strength tiers are held, from none: the
+/// Power Bracelet's is none too.
+const GRADES: [&str; 5] = ["None", "None", "Low", "Middle", "High"];
+/// How deep Link dives by how many scales are held, in m: the Bronze
+/// Scale's is the depth with no scale.
+const DEPTHS: [&str; 4] = ["3", "3", "6", "9"];
+/// With no ocarina held, d-pad Left draws none. A get sets it otherwise.
+const NO_OCARINA: [&str; 1] = [""];
 
-/// The entry a line's top tier held writes past its counts, if any.
-fn follower(tiers: &[&Name]) -> Option<&'static str> {
-    match tiers {
-        STRENGTH => Some(LIFT_GRADE),
-        SCALES => Some(DIVE_DEPTH),
-        OCARINAS => Some(EQUIP_OCARINA),
-        _ => None,
-    }
+/// The entry a line's top tier held writes past its counts, if any, and
+/// its value by how many tiers are held. A number past the values writes
+/// nothing.
+fn follower(tiers: &[&Name]) -> Option<(u32, &'static [&'static str])> {
+    let (name, values): (&str, &[&str]) = match tiers {
+        STRENGTH => (LIFT_GRADE, &GRADES),
+        SCALES => (DIVE_DEPTH, &DEPTHS),
+        OCARINAS => (EQUIP_OCARINA, &NO_OCARINA),
+        _ => return None,
+    };
+    Some((murmur3(name), values))
 }
 
 impl Inventory {
@@ -45,7 +51,7 @@ impl Inventory {
     pub(super) fn follow_hashes(&self, at: usize) -> Vec<u32> {
         match GRID.get(at) {
             Some(slot) => (follower(slot.tiers).into_iter())
-                .map(|name| murmur3(name.as_bytes()))
+                .map(|(hash, _)| hash)
                 .collect(),
             None => (self.dungeons.get(at - GRID.len())).map_or_else(Vec::new, |k| k.marks.clone()),
         }
@@ -83,20 +89,17 @@ impl Inventory {
         let Some(slot) = GRID.get(at) else {
             return self.marks(at - GRID.len(), edits);
         };
+        let Some((entry, values)) = follower(slot.tiers) else {
+            return Vec::new();
+        };
         let held =
             |a: &&'static Name| match edits.iter().find(|e| e.hash == self.keys[self.seat(a)]) {
                 Some(e) => e.value != "0",
                 None => self.value(a) > 0,
             };
-        let top = slot.tiers.iter().rposition(held);
-        let value = match slot.tiers {
-            STRENGTH => GRADES[top.unwrap_or(0)],
-            SCALES => DEPTHS[top.unwrap_or(0)],
-            OCARINAS if top.is_none() => "",
-            _ => return Vec::new(),
-        };
-        (follower(slot.tiers).into_iter())
-            .map(|name| Edit::new(murmur3(name.as_bytes()), value))
+        let top = (slot.tiers.iter()).rposition(held).map_or(0, |i| i + 1);
+        (values.get(top).into_iter())
+            .map(|value| Edit::new(entry, *value))
             .collect()
     }
 
@@ -122,7 +125,7 @@ mod tests {
     use crate::known::{actor, item};
 
     fn h(a: &Name) -> u32 {
-        murmur3(a.as_bytes())
+        murmur3(a)
     }
 
     /// The grid holding `held`, each a pouch count with an `IsGet`.
@@ -199,7 +202,7 @@ mod tests {
             let at = cell_at(&inv.cells(), "Strength");
             inv.follows(at, edits)
         };
-        let lift = |v: &str| vec![Edit::new(murmur3(LIFT_GRADE.as_bytes()), v)];
+        let lift = |v: &str| vec![Edit::new(murmur3(LIFT_GRADE), v)];
         let silver = actor::ARMOR_ADULT_GAUNTLET_SILVER;
         let goron = actor::ARMOR_CHILD_GAUNTLET_GORON;
         assert_eq!(grade(&[goron, silver], &[edit(silver, "0")]), lift("Low"));
@@ -213,7 +216,7 @@ mod tests {
         needs_names!();
         let inv = holding(&[item::SCALE_SILVER]);
         let at = cell_at(&inv.cells(), "Scale");
-        let depth = |v: &str| vec![Edit::new(murmur3(DIVE_DEPTH.as_bytes()), v)];
+        let depth = |v: &str| vec![Edit::new(murmur3(DIVE_DEPTH), v)];
         assert_eq!(
             inv.follows(at, &[edit(item::SCALE_SILVER, "0")]),
             depth("3")
@@ -226,7 +229,7 @@ mod tests {
         needs_names!();
         let inv = holding(&[item::OCARINA_FAIRY, item::OCARINA_TIME]);
         let at = cell_at(&inv.cells(), "Ocarina");
-        let empty = vec![Edit::new(murmur3(EQUIP_OCARINA.as_bytes()), "")];
+        let empty = vec![Edit::new(murmur3(EQUIP_OCARINA), "")];
         let both = [
             edit(item::OCARINA_FAIRY, "0"),
             edit(item::OCARINA_TIME, "0"),

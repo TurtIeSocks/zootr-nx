@@ -293,7 +293,7 @@ pub fn shuffles(gyaml: &str) -> bool {
 pub fn shuffles_hash(hash: u32) -> bool {
     static HASHES: LazyLock<HashSet<u32>> = LazyLock::new(|| {
         (FAMILIES.iter().flat_map(|f| f.kinds.iter()))
-            .map(|k| murmur3(k.as_bytes()))
+            .map(murmur3)
             .collect()
     });
     HASHES.contains(&hash)
@@ -563,7 +563,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         for kind in FAMILIES.iter().flat_map(|f| f.kinds) {
-            let hash = murmur3(kind.as_bytes());
+            let hash = murmur3(kind);
             let row = (book.kinds.iter().find(|r| r.hash == hash))
                 .unwrap_or_else(|| panic!("{} has no kinds row", &***kind));
             assert_eq!(row.sets, Sets::Defeat, "{}", &***kind);
@@ -725,7 +725,7 @@ mod tests {
             book.need(&word, &ctx).unwrap()
         };
         let need_of = |kind: &str| {
-            let hash = murmur3(kind.as_bytes());
+            let hash = murmur3(kind);
             let row = book.kinds.iter().find(|k| k.hash == hash).unwrap();
             book.need(&row.expr, &Ctx::for_checks()).unwrap()
         };

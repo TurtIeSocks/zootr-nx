@@ -2,6 +2,7 @@
 //! saves, and a cut cutscene leaves Link where he was.
 
 use super::*;
+use crate::gamedata::got_flag;
 
 /// Moves Link to where a cutscene left him.
 const WARP: (&Name, &str) = (actor::PLAYER_EVENT, "EventPlayerWarpTo");
@@ -9,11 +10,7 @@ const WARP: (&Name, &str) = (actor::PLAYER_EVENT, "EventPlayerWarpTo");
 /// Start `entry` past a warp it opens with, since a cut cutscene leaves
 /// Link where he was. Zelda's would put him back on the drawbridge.
 pub(super) fn stay(flow: &mut Flowchart, entry: &str) -> Result<()> {
-    let i = flow.entry_points.iter().position(|e| e.name == entry);
-    let i = i.with_context(|| format!("no entry point {entry}"))?;
-    let Some(first) = flow.entry_points[i].main else {
-        return Ok(());
-    };
+    let first = flow.start(entry)?;
     let EventKind::Action {
         actor,
         action,
@@ -25,7 +22,7 @@ pub(super) fn stay(flow: &mut Flowchart, entry: &str) -> Result<()> {
     };
     let a = flow.actor_of(actor);
     match a.name == WARP.0 && a.actions[action as usize].starts_with(WARP.1) {
-        true => flow.link(Link::Entry(i), next),
+        true => flow.set_start(entry, next),
         false => Ok(()),
     }
 }
@@ -35,7 +32,7 @@ pub(super) fn stay(flow: &mut Flowchart, entry: &str) -> Result<()> {
 /// one, and the song lesson. Bolero's scene also sets its song's `IsGet`
 /// flag by hand.
 pub(crate) fn kept(flow: &Flowchart, flows: &Flows, items: &[&str]) -> Result<Vec<u16>> {
-    let got: Vec<String> = items.iter().map(|i| format!("{IS_GET}{i}")).collect();
+    let got: Vec<String> = items.iter().map(got_flag).collect();
     let gives = |e: &EventKind| match e {
         EventKind::Action { params, .. } => {
             param(params, ACTOR).is_some_and(|a| items.contains(&a))
@@ -107,13 +104,10 @@ pub(super) fn cut(
         .collect();
     let mut first = None;
     for mut kind in chain.into_iter().rev() {
-        if let EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } = &mut kind {
-            *next = first;
-        }
+        kind.set_next(first);
         first = Some(flow.push(kind));
     }
-    let entry = flow.entry_points.iter().position(|e| e.name == ENTRY);
-    flow.link(Link::Entry(entry.context("no entry point")?), first)?;
+    flow.set_start(ENTRY, first)?;
     // Pushed last, so the reward is the first event.
     Ok((back, first.context("nothing given")?))
 }
@@ -193,11 +187,7 @@ mod tests {
         };
         let mut flow = flows::load(&romfs, flow::DOOR_OF_TIME).unwrap().unwrap();
         let first = |f: &Flowchart| {
-            let e = f
-                .entry_points
-                .iter()
-                .find(|e| e.name == scene::MELODY_GET_TIME_AFTER);
-            let at = e.unwrap().main.unwrap();
+            let at = f.start(scene::MELODY_GET_TIME_AFTER).unwrap();
             let lines = flows::render(f);
             let line = lines.lines().find(|l| l.starts_with(&format!("#{at} ")));
             line.unwrap().to_owned()

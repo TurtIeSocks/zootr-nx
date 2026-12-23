@@ -7,7 +7,6 @@
 //! own never does: an inline grant there shows the get text alone.
 
 use anyhow::Result;
-use ounce_formats::EntryPoint;
 use ounce_romfs::Romfs;
 use zootr_hook::goal_key::{EVENT, GOAL};
 
@@ -34,12 +33,7 @@ pub(crate) fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     let call = grant::holding(&grant::held(romfs)?, &key, None)?;
     flows::edit(romfs, rewrites, BANC, |flow| {
         let main = flow.push(call);
-        flow.entry_points.push(EntryPoint {
-            name: arg(EVENT),
-            main: Some(main),
-            vars: vec![],
-        });
-        Ok(())
+        flow.add_entry(arg(EVENT), main)
     })
 }
 
@@ -78,8 +72,8 @@ mod tests {
     #[test]
     fn the_hook_reads_the_goal_and_the_castle_key_by_their_hashes() {
         needs_names!();
-        assert_eq!(murmur3(GOAL.0.as_bytes()), GOAL.1);
+        assert_eq!(murmur3(GOAL.0), GOAL.1);
         let held = crate::keys::boss_flag(flag::INSIDE_GANON_CASTLE);
-        assert_eq!(murmur3(held.as_bytes()), HELD, "{held}");
+        assert_eq!(murmur3(&held), HELD, "{held}");
     }
 }

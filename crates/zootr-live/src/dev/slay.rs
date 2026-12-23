@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, ensure};
-use ounce_formats::BymlMap;
+use ounce_formats::{BymlMap, paths};
 use ounce_romfs::{ActorPack, Romfs};
 use serde::Serialize;
 
@@ -102,7 +102,7 @@ pub fn enemies(romfs: &Romfs) -> Result<Vec<String>> {
     let all = ENEMIES.get(romfs, || {
         let packs = romfs.files("Pack/Actor")?;
         let names = (packs.iter())
-            .filter_map(|p| p.rsplit('/').next()?.split('.').next())
+            .map(|p| paths::stem(p))
             .filter(|n| n.starts_with(ENEMY))
             .map(str::to_owned);
         Ok(Arc::new(
@@ -754,8 +754,7 @@ fn died(param: &BymlMap) -> Option<String> {
     let at = |map: &BymlMap, key: &Name| entry(map, key)?.as_map().ok().cloned();
     let die = at(&at(param, field::EVENT_START_PARAMETERS)?, field::DIE)?;
     let path = entry(&die, flow::EVENT_NAME)?.as_string().ok()?;
-    let file = path.rsplit('/').next()?;
-    Some(file.split('.').next()?.to_owned())
+    Some(paths::stem(path).to_owned())
 }
 
 #[cfg(test)]

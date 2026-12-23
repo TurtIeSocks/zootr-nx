@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Msbt, Part, messages};
+use ounce_formats::{Msbt, Part, messages, paths};
 use roead::sarc::Sarc;
 
 use crate::known::field;
@@ -165,8 +165,7 @@ impl Trick {
     pub fn rename(&self, name: Vec<Part>, words: &Words, language: &str) -> Vec<Part> {
         // An archive's path keys it by its language's code alone (`USen`),
         // so another build's text rolls the same.
-        let file = language.rsplit('/').next().unwrap_or(language);
-        let code = file.split('.').next().unwrap_or(file);
+        let code = paths::stem(language);
         let mut rng = Rng::new(self.roll ^ u64::from(crate::build::fnv1a(code.as_bytes())));
         let edits = match self.how {
             IceTrapNames::Identical => return name,

@@ -52,154 +52,120 @@ const BOTTLED: [&Name; 11] = [
     item::BOTTLE_LETTER,
 ];
 
-/// Each pickup, the icon it shows, and its glyph.
-const JUNK: [(&Name, Icon, Glyph); 34] = [
+/// Each pickup, by the icon it shows and its glyph, in the pickups' own
+/// order ([`order`]).
+const JUNK: [(&[&Name], Icon, Glyph); 19] = [
     (
-        actor::OBJ_RUPEE_GREEN,
+        &[actor::OBJ_RUPEE_GREEN],
         Icon::Dump(actor::OBJ_RUPEE_GREEN),
         Glyph::Rupee,
     ),
     (
-        actor::OBJ_RUPEE_BLUE,
+        &[actor::OBJ_RUPEE_BLUE],
         Icon::Dump(actor::OBJ_RUPEE_BLUE),
         Glyph::Rupee,
     ),
     (
-        actor::OBJ_RUPEE_RED,
+        &[actor::OBJ_RUPEE_RED],
         Icon::Dump(actor::OBJ_RUPEE_RED),
         Glyph::Rupee,
     ),
     (
-        actor::OBJ_RUPEE_PURPLE,
+        &[actor::OBJ_RUPEE_PURPLE],
         Icon::Dump(actor::OBJ_RUPEE_PURPLE),
         Glyph::Rupee,
     ),
     (
-        actor::OBJ_RUPEE_GOLD,
+        &[actor::OBJ_RUPEE_GOLD],
         Icon::Dump(actor::OBJ_RUPEE_GOLD),
         Glyph::Rupee,
     ),
     (
-        actor::T_BOX_RUPEE_GREEN,
+        &[actor::T_BOX_RUPEE_GREEN],
         Icon::Dump(actor::OBJ_RUPEE_GREEN),
         Glyph::Rupee,
     ),
     (
-        actor::T_BOX_RUPEE_BLUE,
+        &[actor::T_BOX_RUPEE_BLUE],
         Icon::Dump(actor::OBJ_RUPEE_BLUE),
         Glyph::Rupee,
     ),
     (
-        actor::T_BOX_RUPEE_RED,
+        &[actor::T_BOX_RUPEE_RED],
         Icon::Dump(actor::OBJ_RUPEE_RED),
         Glyph::Rupee,
     ),
     (
-        actor::T_BOX_RUPEE_PURPLE,
+        &[actor::T_BOX_RUPEE_PURPLE],
         Icon::Dump(actor::OBJ_RUPEE_PURPLE),
         Glyph::Rupee,
     ),
     (
-        actor::T_BOX_RUPEE_GOLD,
+        &[actor::T_BOX_RUPEE_GOLD],
         Icon::Dump(actor::OBJ_RUPEE_GOLD),
         Glyph::Rupee,
     ),
     (
-        actor::OBJ_ARROW_BUNDLE_SMALL,
+        &[
+            actor::OBJ_ARROW_BUNDLE_SMALL,
+            actor::OBJ_ARROW_BUNDLE_MEDIUM,
+            actor::OBJ_ARROW_BUNDLE_LARGE,
+            actor::T_BOX_ARROW_BUNDLE_SMALL,
+            actor::T_BOX_ARROW_BUNDLE_MEDIUM,
+            actor::T_BOX_ARROW_BUNDLE_LARGE,
+        ],
         Icon::Dump(item::ARROW_NORMAL),
         Glyph::Quiver,
     ),
     (
-        actor::OBJ_ARROW_BUNDLE_MEDIUM,
-        Icon::Dump(item::ARROW_NORMAL),
-        Glyph::Quiver,
-    ),
-    (
-        actor::OBJ_ARROW_BUNDLE_LARGE,
-        Icon::Dump(item::ARROW_NORMAL),
-        Glyph::Quiver,
-    ),
-    (
-        actor::T_BOX_ARROW_BUNDLE_SMALL,
-        Icon::Dump(item::ARROW_NORMAL),
-        Glyph::Quiver,
-    ),
-    (
-        actor::T_BOX_ARROW_BUNDLE_MEDIUM,
-        Icon::Dump(item::ARROW_NORMAL),
-        Glyph::Quiver,
-    ),
-    (
-        actor::T_BOX_ARROW_BUNDLE_LARGE,
-        Icon::Dump(item::ARROW_NORMAL),
-        Glyph::Quiver,
-    ),
-    (actor::OBJ_BOMB, Icon::Dump(item::BOMB), Glyph::Bombs),
-    (
-        item::BOMB_BUNDLE_SMALL,
+        &[actor::OBJ_BOMB, item::BOMB_BUNDLE_SMALL],
         Icon::Dump(item::BOMB),
         Glyph::Bombs,
     ),
     (
-        actor::OBJ_BOMBCHU,
+        &[
+            actor::OBJ_BOMBCHU,
+            item::BOMBCHU_BUNDLE_SMALL,
+            item::BOMBCHU_BUNDLE_MEDIUM,
+            item::BOMBCHU_BUNDLE_LARGE,
+        ],
         Icon::Dump(item::BOMBCHU),
         Glyph::Bombchus,
     ),
     (
-        item::BOMBCHU_BUNDLE_SMALL,
-        Icon::Dump(item::BOMBCHU),
-        Glyph::Bombchus,
-    ),
-    (
-        item::BOMBCHU_BUNDLE_MEDIUM,
-        Icon::Dump(item::BOMBCHU),
-        Glyph::Bombchus,
-    ),
-    (
-        item::BOMBCHU_BUNDLE_LARGE,
-        Icon::Dump(item::BOMBCHU),
-        Glyph::Bombchus,
-    ),
-    (actor::OBJ_DEKU_NUT, Icon::Dump(item::DEKU_NUT), Glyph::Nuts),
-    (
-        actor::T_BOX_DEKU_NUT_BUNDLE,
+        &[actor::OBJ_DEKU_NUT, actor::T_BOX_DEKU_NUT_BUNDLE],
         Icon::Dump(item::DEKU_NUT),
         Glyph::Nuts,
     ),
     (
-        actor::OBJ_DEKU_SEED,
+        &[actor::OBJ_DEKU_SEED, actor::T_BOX_DEKU_SEED_BUNDLE],
         Icon::Dump(item::DEKU_SEED),
         Glyph::Slingshot,
     ),
     (
-        actor::T_BOX_DEKU_SEED_BUNDLE,
-        Icon::Dump(item::DEKU_SEED),
-        Glyph::Slingshot,
-    ),
-    (
-        actor::OBJ_DEKU_STICK,
+        &[actor::OBJ_DEKU_STICK, item::DEKU_STICK_BUNDLE_SMALL],
         Icon::Dump(item::DEKU_STICK),
         Glyph::Sticks,
     ),
     (
-        item::DEKU_STICK_BUNDLE_SMALL,
-        Icon::Dump(item::DEKU_STICK),
-        Glyph::Sticks,
-    ),
-    (
-        actor::OBJ_HEART,
+        &[actor::OBJ_HEART, actor::OBJ_HEART_IN_WATER],
         Icon::Dump(actor::OBJ_HEART_CONTAINER),
         Glyph::Heart,
     ),
     (
-        actor::OBJ_HEART_IN_WATER,
-        Icon::Dump(actor::OBJ_HEART_CONTAINER),
+        &[actor::OBJ_FAIRY],
+        Icon::Dump(actor::OBJ_FAIRY),
         Glyph::Heart,
     ),
-    (actor::OBJ_FAIRY, Icon::Dump(actor::OBJ_FAIRY), Glyph::Heart),
-    (actor::OBJ_MAGIC_JAR_SMALL, Icon::None, Glyph::Magic),
-    (actor::OBJ_MAGIC_JAR_LARGE, Icon::None, Glyph::Magic),
-    (actor::TBOX_MAGIC_JAR_LARGE, Icon::None, Glyph::Magic),
+    (
+        &[
+            actor::OBJ_MAGIC_JAR_SMALL,
+            actor::OBJ_MAGIC_JAR_LARGE,
+            actor::TBOX_MAGIC_JAR_LARGE,
+        ],
+        Icon::None,
+        Glyph::Magic,
+    ),
 ];
 
 /// The icons the pickups show, for the icon folder to build.
@@ -215,7 +181,7 @@ pub(crate) fn icons() -> impl Iterator<Item = &'static str> {
 /// Where a pickup comes in the pickups' own order (rupees, then ammo,
 /// then refills), for what the Items page doesn't show.
 pub fn order(actor: &str) -> Option<usize> {
-    JUNK.iter().position(|j| j.0 == actor)
+    (JUNK.iter().flat_map(|j| j.0)).position(|&a| a == actor)
 }
 
 /// The icons painted from dump icon `name`, `t`, by their own names: the
@@ -248,7 +214,11 @@ pub fn art(actor: &str) -> Option<Got> {
         let b = BOTTLED.iter().find(|&&b| b == actor)?;
         Some((Icon::Dump(b), Glyph::Bottle))
     };
-    let junk = || JUNK.iter().find(|j| j.0 == actor).map(|j| (j.1, j.2));
+    let junk = || {
+        (JUNK.iter())
+            .find(|j| j.0.iter().any(|&a| a == actor))
+            .map(|j| (j.1, j.2))
+    };
     let pickup = |(icon, glyph)| {
         let icon = match icon {
             Icon::Dump(name) => name.get(),

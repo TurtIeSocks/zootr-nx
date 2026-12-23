@@ -8,13 +8,15 @@ use serde::Serialize;
 use zootr_logic::lang;
 
 use super::cards::{GoalCard, STEPPED, rule_item};
-use super::counted::MOST_HEARTS;
 use crate::gamedata::GameData;
-use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Placement, Pouch, Section};
+use crate::grid;
+use crate::grid::Section;
+use crate::inventory::{Cell, Glyph, Intent, Inventory, Placement};
 use crate::known::actor;
+use crate::pouch::Pouch;
 use crate::save_editor::ItemsView;
 use crate::settings::{Setting, Settings};
-use crate::starting::{BARRED, BASE_HEARTS, Start};
+use crate::starting::{BARRED, BASE_HEARTS, MOST_HEARTS, Start};
 use crate::vocab::Item;
 
 /// Why a cell with no goal word is locked.
@@ -68,13 +70,13 @@ fn bosses() -> Vec<(&'static str, &'static crate::souls::Soul)> {
 
 /// The stone or medallion grid cell `at` is, which the card holds itself.
 fn quest(at: usize) -> Option<Item> {
-    let tiers = inventory::tiers_at(at);
+    let tiers = grid::tiers_at(at);
     Item::from_slot(tiers.first()?).filter(|&i| is_quest(i))
 }
 
 /// Whether `item` is a stone or a medallion.
 fn is_quest(item: Item) -> bool {
-    let section = item.slot().and_then(inventory::section);
+    let section = item.slot().and_then(grid::section);
     section.is_some_and(|s| BARRED.contains(&s))
 }
 
@@ -85,7 +87,7 @@ fn quest_word(word: &str) -> bool {
 
 /// The bottle slot grid cell `at` draws, 0 to 4.
 fn bottle_slot(at: usize) -> Option<usize> {
-    let tiers = inventory::tiers_at(at);
+    let tiers = grid::tiers_at(at);
     let [tier] = tiers[..] else { return None };
     crate::bottles::FIELDS.iter().position(|f| *f == tier)
 }
@@ -93,7 +95,7 @@ fn bottle_slot(at: usize) -> Option<usize> {
 /// Whether grid cell `at` is the heart containers', which a card counts
 /// as hearts.
 fn hearts_cell(at: usize) -> bool {
-    inventory::tiers_at(at)[..] == [actor::OBJ_HEART_CONTAINER]
+    grid::tiers_at(at)[..] == [actor::OBJ_HEART_CONTAINER]
 }
 
 /// `card` asking for `n` of `group`, none at 0.
@@ -121,7 +123,7 @@ pub fn view(
     card: &GoalCard,
     barred: &[(Item, String)],
 ) -> Result<ItemsView> {
-    let mut view = crate::starting::view(gd, inv, pouch, &start(card), &[], barred)?;
+    let mut view = crate::save_editor::new_game::items(gd, inv, pouch, &start(card), &[], barred)?;
     let n = inv.cells().len();
     view.cells.truncate(n);
     view.caps.truncate(n);
@@ -151,7 +153,7 @@ pub fn view(
             view.cells[at].tier = u8::from(card.items.get(item.word()).is_some_and(|&h| h > 0));
             continue;
         }
-        let tiers = inventory::tiers_at(at);
+        let tiers = grid::tiers_at(at);
         // A tier with no starting word (the wallet every game starts with)
         // is one no click lands on.
         let items: Vec<_> = tiers.iter().filter_map(|a| Item::from_slot(a)).collect();
@@ -160,18 +162,13 @@ pub fn view(
             view.locked[at] = Some(no_word);
         }
     }
-    view.sections.push(Placement {
-        section: Section::Bosses,
-        column: 1,
-        width: 4,
-        shown: true,
-    });
+    view.sections.push(Placement::new(Section::Bosses));
     for (word, soul) in bosses() {
         let label = soul.english.trim_end_matches("'s Soul").to_string();
         view.cells.push(Cell {
             section: Section::Bosses,
             label,
-            icon: soul.name.into(),
+            icon: soul.name.to_string(),
             glyph: Glyph::Soul,
             tier: u8::from(card.bosses.iter().any(|b| b == word)),
             tiers: 1,
@@ -230,7 +227,7 @@ pub fn click(
         }
         return Ok(out);
     }
-    let after = crate::starting::click(gd, inv, pouch, &start(card), at, intent)?;
+    let after = crate::save_editor::new_game::click(gd, inv, pouch, &start(card), at, intent)?;
     out.items.retain(|w, _| quest_word(w));
     out.items.extend(after.0);
     Ok(out)
@@ -273,6 +270,17 @@ mod tests {
 
     fn at(view: &ItemsView, label: &str) -> usize {
         (view.cells.iter().position(|c| c.label == label)).unwrap_or_else(|| panic!("no {label}"))
+    }
+
+    #[test]
+    fn each_boss_word_sits_with_its_own_soul() {
+        let bosses = bosses();
+        assert_eq!(bosses.len(), crate::inventory::BOSSES);
+        for (word, soul) in bosses {
+            let boss = soul.english.trim_end_matches("'s Soul");
+            let slug = boss.to_lowercase().replace(' ', "-");
+            assert_eq!(word, format!("beat:{slug}"));
+        }
     }
 
     #[test]

@@ -67,7 +67,7 @@ pub fn rows(table: &Table) -> Result<(Vec<(u32, String)>, Vec<(u32, u64)>)> {
                 (key(Field::Init), text(field::INIT_EVENT_NAME)),
             ]);
             let flag = field_of(block, field::INIT_EVENT_FLAG);
-            let flag = flag.map_or(0, |f| u64::from(murmur3(f.as_bytes())));
+            let flag = flag.map_or(0, |f| u64::from(murmur3(f)));
             flags.push((key(Field::Flag), flag));
         }
     }

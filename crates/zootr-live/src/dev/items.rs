@@ -8,7 +8,8 @@ use anyhow::{Result, ensure};
 use ounce_formats::murmur3;
 
 use crate::carpenters::{CLEARED, guards};
-use crate::inventory::{Intent, Inventory, Move, Pouch};
+use crate::inventory::{Intent, Inventory, Move};
+use crate::pouch::Pouch;
 use crate::save_editor::{self, ItemsView};
 use crate::steps;
 
@@ -71,12 +72,7 @@ impl<M: Memory> Dev<M> {
         if CLEARED.still_before(at) {
             self.step(guards::CHALLENGE.get(), CLEARED.name())?;
         }
-        live::set(
-            self.game(),
-            self.global(),
-            murmur3(guards::GATE.as_bytes()),
-            "true",
-        )
+        live::set(self.game(), self.global(), murmur3(guards::GATE), "true")
     }
 
     /// `inv` filled from the game's values, and its String64s by hash.

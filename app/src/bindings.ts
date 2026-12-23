@@ -1749,6 +1749,7 @@ export type FlagRow = {
 	staged: boolean,
 };
 
+/**  The tab: its groups and what its type filter offers. */
 export type FlagsView = {
 	groups: FlagGroup[],
 	/**  Every type the save holds, for the type filter. */

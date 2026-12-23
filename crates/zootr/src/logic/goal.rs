@@ -71,7 +71,7 @@ mod tests {
     use super::super::tests::{adult_edges, world};
     use super::*;
     use crate::keys;
-    use crate::known::flag;
+    use crate::known::{flag, ours};
     use crate::settings::{Bombchus, Bridge, NewGame, Setting, Trials, Words};
     use crate::vocab::{Beat, Item};
 
@@ -249,7 +249,7 @@ mod tests {
         let soul = Setting::ShuffleGanonsSoul;
         assert!(beaten(Setting::ShuffleBossSouls, &have));
         assert!(!beaten(soul, &have), "without his soul");
-        have.add(crate::souls::GANON);
+        have.add(ours::name::SOUL_GANON);
         assert!(beaten(soul, &have));
     }
 

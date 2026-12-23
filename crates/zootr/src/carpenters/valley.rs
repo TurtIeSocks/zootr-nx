@@ -7,7 +7,7 @@
 
 use anyhow::{Result, ensure};
 use ounce_formats::ainb::{Graph, Patch};
-use ounce_formats::{Byml, BymlDoc, EventKind, Flowchart};
+use ounce_formats::{Byml, BymlDoc, EventKind, Flowchart, paths};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::checks::swap_strings;
@@ -78,7 +78,7 @@ fn ask_freed(flow: &mut Flowchart) -> Result<usize> {
 /// Points the reads in Banc file `rel` at [`FREED`] if it's the adult
 /// valley's. Returns how many.
 pub fn banc(rel: &str, root: &mut Byml) -> Result<usize> {
-    let file = rel.rsplit('/').next().unwrap_or(rel);
+    let file = paths::file_name(rel);
     if !file.starts_with(&format!("{}_", map::GERUDO_VALLEY_ADULT)) {
         return Ok(0);
     }
@@ -130,7 +130,7 @@ fn bridge(module: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// `actor`'s default schedule.
-fn schedule(actor: &Name) -> String {
+pub(crate) fn schedule(actor: &Name) -> String {
     format!("Component/AIScheduleParam/{actor}.game__component__AIScheduleParam.bgyml")
 }
 
@@ -215,7 +215,7 @@ mod tests {
         let mut doc = BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
         crate::gamedata::add_exps(&mut doc.root, &[(name, program)]).unwrap();
         let new = GameData::parse(&doc.to_binary()).unwrap();
-        let played = new.name(ounce_formats::murmur3(played().as_bytes()));
+        let played = new.name(ounce_formats::murmur3(played()));
         assert_eq!(new.expr(FREED).unwrap().unwrap(), played);
     }
 }

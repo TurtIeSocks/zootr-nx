@@ -9,7 +9,7 @@ hash = 1482054428421877865
 name = "ZD King Zora Thawed"
 place = "zora-domain-adult"
 era = "adult"
-needs = "blue-fire or beat:morpha"
+needs = "blue-fire or domain-thawed"
 
 # The House of Skulltula's rewards, dealt with the NPC gifts. The tokens
 # that open them are only in logic with Gold Skulltulas shuffled.
@@ -28,7 +28,7 @@ hash = 1822814056923789762
 name = "ZD Trade Prescription" # guess: OoTR's list here has no trade checks, named as Ship of Harkinian names this one
 place = "zora-domain-adult"
 era = "adult"
-needs = "item:prescription and (blue-fire or beat:morpha)"
+needs = "item:prescription and (blue-fire or domain-thawed)"
 
 # Zora's Domain. OoTR's name wherever the remake keeps the spot: matched
 # by position, the arrival points nearby, the rule comments and the

@@ -94,14 +94,9 @@ impl Graph {
     pub fn gates_of_grant(&self, flow: &str, item: &str) -> Option<Vec<Gate>> {
         let chart = self.flows.as_ref()?.charts.get(flow)?;
         let quoted = format!("{item:?}");
-        let grants: Vec<u16> = (0u16..)
-            .zip(&chart.events)
-            .filter(|(_, e)| {
-                crate::flows::params_of(&e.kind)
-                    .is_some_and(|p| crate::flows::params(p).contains(&quoted))
-            })
-            .map(|(i, _)| i)
-            .collect();
+        let grants: Vec<u16> = chart.matching(|e| {
+            crate::flows::params_of(e).is_some_and(|p| crate::flows::params(p).contains(&quoted))
+        });
         self.gates_of_targets(chart, &grants)
     }
 
@@ -415,26 +410,23 @@ fn graph_side(cmp: &Cmp, label: &str) -> Option<String> {
 
 /// The side a flow's query on a BoolExp passes on the way from `entry` to
 /// event `t`: none unless the query `q` is on every path there and only
-/// one answer leads on. A bool query takes case 0 when true.
+/// one answer leads on.
 fn flow_side(cmp: &Cmp, chart: &Flowchart, entry: &str, q: u16, t: u16) -> Option<String> {
     let op = cmp.op?;
-    let main = chart.entry_points.iter().find(|e| e.name == entry)?.main;
+    let main = chart.entry(entry)?.main;
     if reachable_avoiding(chart, main, Some(q)).contains(&t)
         || !reachable_from(chart, main).contains(&t)
     {
         return None;
     }
-    let cases = match &chart.events.get(q as usize)?.kind {
-        EventKind::Switch { cases, .. } | EventKind::SubFlowSwitch { cases, .. } => cases,
-        _ => return None,
-    };
+    let cases = chart.events.get(q as usize)?.kind.cases();
     let leads: Vec<u32> = (cases.iter())
         .filter(|(_, to)| *to == t || reachable_from(chart, Some(*to)).contains(&t))
         .map(|&(value, _)| value)
         .collect();
     match leads[..] {
-        [0] => Some(op.to_owned()),
-        [1] if cmp.simple => Some(opposite(op).to_owned()),
+        [EventKind::YES] => Some(op.to_owned()),
+        [EventKind::NO] if cmp.simple => Some(opposite(op).to_owned()),
         _ => None,
     }
 }

@@ -5,7 +5,7 @@
 //! starts that event once Link is free (`zootr_hook::traps`).
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, BymlMap, EntryPoint, EventKind};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 use roead::sarc::SarcWriter;
 use zootr_hook::traps::{END, EVENT, SENSOR};
@@ -14,7 +14,7 @@ use crate::actors::{
     COMPONENTS, Edit, Tables, actor_path, component, component_edited, components, doc, path_of,
     raw, reference, renamed, resolved,
 };
-use crate::flows::{self, Rewrites, set, string};
+use crate::flows::{self, Model, Rewrites, string};
 use crate::known::{Name, actor, field, flow, scene};
 use crate::rsdb::Events;
 
@@ -72,33 +72,12 @@ fn text(event: &'static [u8]) -> &'static str {
 /// outlives Link's freeze and would freeze him again after each break.
 pub fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     let songs = flows::timeline(romfs, SONGS)?;
-    let at = *flows::running(&songs, MAKE)
-        .first()
-        .context("the song flow makes no sensor")?;
-    let model = flows::model(&songs, MAKE, at)?;
+    let model = Model::first(&songs, MAKE)?;
     flows::edit(romfs, rewrites, FLOW, |flow| {
-        let (actor, action) = flow.action(&model.actor, model.name);
-        let mut params = model.params.clone();
-        set(&mut params, field::ACTOR_NAME, string(SENSOR))?;
-        let make = flow.push(EventKind::Action {
-            next: None,
-            actor,
-            action,
-            params,
-        });
-        let (actor, action) = flow.action(&model.actor, UNMAKE.get());
-        let unmake = flow.push(EventKind::Action {
-            next: None,
-            actor,
-            action,
-            params: vec![],
-        });
+        let make = model.push(flow, [(field::ACTOR_NAME, string(SENSOR))], None)?;
+        let unmake = flow.act(&model.actor, UNMAKE.get(), vec![], None);
         for (name, main) in [(name(), make), (end(), unmake)] {
-            flow.entry_points.push(EntryPoint {
-                name: name.into(),
-                main: Some(main),
-                vars: vec![],
-            });
+            flow.add_entry(name, main)?;
         }
         Ok(())
     })
@@ -488,16 +467,14 @@ mod tests {
         let mut rewrites = Rewrites::new();
         flow(&romfs, &mut rewrites).unwrap();
         let flow = flows::current(&romfs, &rewrites, FLOW).unwrap();
-        let entry = flow.entry_points.iter().find(|e| e.name == name()).unwrap();
         let [make] = running(&flow, MAKE)[..] else {
             panic!("one sensor made")
         };
-        assert_eq!(entry.main, Some(make));
-        let entry = flow.entry_points.iter().find(|e| e.name == end()).unwrap();
+        assert_eq!(flow.start(name()).unwrap(), make);
         let [unmake] = running(&flow, (MAKE.0, UNMAKE))[..] else {
             panic!("one sensor taken away")
         };
-        assert_eq!(entry.main, Some(unmake));
+        assert_eq!(flow.start(end()).unwrap(), unmake);
         let mut events = Events::load(&romfs).unwrap();
         event(&mut events).unwrap();
         for name in [name(), end()] {

@@ -220,11 +220,8 @@ struct Models {
 
 /// The small chest flow's GameData Bool setter (Mido's Navi flag).
 pub(crate) fn setter(romfs: &Romfs) -> Result<Model> {
-    let small = flow::SY_TREASUREBOX_SMALL;
-    let f = flows::timeline(romfs, small)?;
-    let at = (flows::running(&f, flows::SET_BOOL).first().copied())
-        .with_context(|| format!("{small} sets no Bool"))?;
-    flows::model(&f, flows::SET_BOOL, at)
+    let small = flows::timeline(romfs, flow::SY_TREASUREBOX_SMALL)?;
+    Model::first(&small, flows::SET_BOOL)
 }
 
 /// Add to chest flow `f` the copy of `base` giving `item`: its entry,
@@ -372,7 +369,7 @@ mod tests {
             let data = &rewrites[&flows::rel(&base.flow)];
             let flow = Flowchart::parse(data).unwrap().unwrap();
             let name = event(&base.event, item::HOOKSHOT);
-            assert!(flow.entry_points.iter().any(|e| e.name == name), "{name}");
+            assert!(flow.entry(&name).is_some(), "{name}");
             let text = flows::render(&flow);
             let asks = format!("Actor=\"{}\"", item::HOOKSHOT.get());
             assert!(text.contains(&asks), "{} never asks {asks}", base.flow);
@@ -435,11 +432,7 @@ mod tests {
                 let ran = &flow.actor_of(*actor).actions[*action as usize];
                 assert_eq!(ran, setter.get(), "{key}");
                 assert_eq!(flows::param(params, flows::GAME_DATA), Some(name.as_str()));
-                let set = params
-                    .iter()
-                    .find(|(k, _)| k == field::VALUE)
-                    .map(|(_, v)| v);
-                assert_eq!(set, Some(&value), "{key}");
+                assert_eq!(flows::held(params, field::VALUE), Some(&value), "{key}");
             }
         }
     }

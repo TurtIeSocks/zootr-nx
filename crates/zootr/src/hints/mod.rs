@@ -243,6 +243,16 @@ fn check_cases(names: &[String], labels: &[(i32, String)]) -> Result<()> {
     Ok(())
 }
 
+/// The call that starts a stone's read.
+fn init(flow: &Flowchart) -> Result<u16> {
+    let calls = flow.matching(|e| {
+        matches!(e, EventKind::SubFlow { flowchart, entry_point, .. }
+            if flowchart == INIT.0 && entry_point == INIT.1)
+    });
+    let first = calls.first().copied();
+    first.with_context(|| format!("no call to {}::{}", INIT.0, INIT.1))
+}
+
 /// Reading a stone sets its [`read_flag`], then shows its line and nothing
 /// else: no first-read talk, no closing rumor. `gate` is what the stone
 /// asks Link for before it speaks. `cases` are the stones by the query's
@@ -255,25 +265,15 @@ pub fn quiet(
 ) -> Result<()> {
     ensure!(gate.on(), "quiet is only for a seed whose stones speak");
     flows::edit(romfs, rewrites, FLOW, |flow| {
-        let init = (0u16..)
-            .zip(&flow.events)
-            .find(|(_, e)| {
-                matches!(&e.kind, EventKind::SubFlow { flowchart, entry_point, .. }
-                    if flowchart == INIT.0 && entry_point == INIT.1)
-            })
-            .map(|(i, _)| i)
-            .with_context(|| format!("no call to {}::{}", INIT.0, INIT.1))?;
+        let init = init(flow)?;
         let read = flows::only(flow, READ)?;
         let which = which(flow, cases, read)?;
-        let talk = (flow.entry_points.iter())
-            .position(|ep| ep.name == "Talk")
-            .context("no Talk entry")?;
         // The line ends the read, whatever asked Link for it.
         flow.link(Link::Next(init), Some(which))?;
         flow.link(Link::Next(read), None)?;
         match gate {
             // The stone speaks as soon as he reads it.
-            StoneHints::Always => flow.link(Link::Entry(talk), Some(init))?,
+            StoneHints::Always => flow.set_start(field::TALK, Some(init))?,
             // The flow's own gate stands: its Mask of Truth query sends a
             // stone without the mask to Navi, and one wearing it to `init`.
             StoneHints::MaskTruth => {}
@@ -281,23 +281,13 @@ pub fn quiet(
             // of the mask, and going to `init` without its equip check.
             StoneHints::AgonyStone => {
                 let asked = flows::only(flow, flows::IN_POUCH)?;
-                let EventKind::Switch { cases: arms, .. } = &flow.events[asked as usize].kind
-                else {
-                    bail!("{} event {asked} isn't a query", flow.name);
-                };
-                let Some(yes) = (arms.iter()).position(|(answer, _)| *answer == 0) else {
-                    bail!(
-                        "{} event {asked} has no answer for a gem in the pouch",
-                        flow.name
-                    );
-                };
                 flows::set(
                     flows::params_mut(&mut flow.events[asked as usize].kind),
                     flows::ACTOR,
                     flows::string(item::AGONY_STONE.get()),
                 )?;
-                flow.link(Link::Branch(asked, yes), Some(init))?;
-                flow.link(Link::Entry(talk), Some(asked))?;
+                flow.reroute(asked, EventKind::YES, init)?;
+                flow.set_start(field::TALK, Some(asked))?;
             }
             StoneHints::Off => unreachable!("checked by `on`"),
         }
@@ -509,14 +499,9 @@ mod tests {
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
-        let talk = flow.entry_points.iter().find(|ep| ep.name == "Talk");
-        let init = talk.unwrap().main.unwrap();
-        let next = |e: u16| match &flow.events[e as usize].kind {
-            EventKind::SubFlow { next, .. } | EventKind::Action { next, .. } => *next,
-            kind => panic!("{kind:?} has no next"),
-        };
+        let init = flow.start(field::TALK).unwrap();
         let read = flows::only(&flow, READ).unwrap();
-        let which = next(init).unwrap();
+        let which = flow.next(init).unwrap();
         assert_eq!(flows::only(&flow, WHICH).unwrap(), which);
         let EventKind::Switch { cases: arms, .. } = &flow.events[which as usize].kind else {
             panic!("no switch on the stone");
@@ -533,11 +518,11 @@ mod tests {
                 flows::param(params, flows::GAME_DATA),
                 Some(&*read_flag(name))
             );
-            assert_eq!(next(at), Some(read), "{name}");
+            assert_eq!(flow.next(at), Some(read), "{name}");
         }
         // The unnamed stones read their line alone.
         assert_eq!(arms.iter().find(|a| a.0 == STONES as u32).unwrap().1, read);
-        assert_eq!(next(read), None);
+        assert_eq!(flow.next(read), None);
     }
 
     #[test]
@@ -895,40 +880,24 @@ mod tests {
         let asked = flows::only(&flow, flows::IN_POUCH).unwrap();
         assert_eq!(talk(&flow), asked);
         assert_eq!(asked_of(&flow, asked), gem);
-        let EventKind::Switch { cases: arms, .. } = &flow.events[asked as usize].kind else {
-            panic!("no query on the pouch");
-        };
-        assert_eq!(arms.iter().find(|(a, _)| *a == 0).unwrap().1, init(&flow));
-        let navi = arms.iter().find(|(a, _)| *a == 1).unwrap().1;
+        assert_eq!(
+            flow.case(asked, EventKind::YES).unwrap(),
+            init(&flow).unwrap()
+        );
+        let navi = flow.case(asked, EventKind::NO).unwrap();
         assert!(talked(&flow, navi), "no gem still gets {navi}, not a talk");
         // The read still ends at the stone's line.
         let read = flows::only(&flow, READ).unwrap();
         assert_eq!(
-            next(&flow, init(&flow)),
+            flow.next(init(&flow).unwrap()),
             Some(flows::only(&flow, WHICH).unwrap())
         );
-        assert_eq!(next(&flow, read), None);
+        assert_eq!(flow.next(read), None);
     }
 
     /// The event `flow`'s `Talk` entry starts at.
     fn talk(flow: &Flowchart) -> u16 {
-        (flow.entry_points.iter())
-            .find(|ep| ep.name == "Talk")
-            .unwrap()
-            .main
-            .unwrap()
-    }
-
-    /// The call that starts a stone's read.
-    fn init(flow: &Flowchart) -> u16 {
-        (0u16..)
-            .zip(&flow.events)
-            .find(|(_, e)| {
-                matches!(&e.kind, EventKind::SubFlow { flowchart, entry_point, .. }
-                    if flowchart == INIT.0 && entry_point == INIT.1)
-            })
-            .map(|(i, _)| i)
-            .unwrap()
+        flow.start(field::TALK).unwrap()
     }
 
     /// Whether event `at` is the call that talks instead, for a stone that
@@ -942,13 +911,5 @@ mod tests {
     fn asked_of(flow: &Flowchart, at: u16) -> &str {
         let params = flows::params_of(&flow.events[at as usize].kind).unwrap();
         flows::param(params, flows::ACTOR).unwrap()
-    }
-
-    /// What event `at` goes to next.
-    fn next(flow: &Flowchart, at: u16) -> Option<u16> {
-        match &flow.events[at as usize].kind {
-            EventKind::SubFlow { next, .. } | EventKind::Action { next, .. } => *next,
-            kind => panic!("{kind:?} has no next"),
-        }
     }
 }
