@@ -428,18 +428,21 @@ fn tick(
         )));
     }
     if !send.is_empty() {
-        // The server may have lost them while we were away: always resend.
         let names = send
             .iter()
             .map(|&(_, id)| location_name(client, id))
             .collect();
+        // Ones the client knows are marked go again: the server may have lost
+        // them while we were away.
         let sent = client.mark_checked(send.iter().map(|&(_, id)| id));
         match kept
             .troubles
             .take(Source::Send, sent.map_err(Into::into), note)
         {
             Some(()) => note(Note::Sent(names)),
-            None => ledger.sent.retain(|s| !send.iter().any(|(h, _)| h == s)),
+            None => send.iter().for_each(|(h, _)| {
+                ledger.sent.remove(h);
+            }),
         }
     }
     if look.goal {
