@@ -190,7 +190,7 @@ mod tests {
     use super::{EXIT_GIVERS, Implied, audit, implies, promised};
     use zootr_game::known::scene;
     use zootr_ids::vocab::{Deed, IMPLIES};
-    use zootr_logic::flagmap::{Gate, Graph};
+    use zootr_logic::flagmap::{Gate, Graph, Sides};
     use zootr_logic::rules::{Book, Expr, parse};
 
     /// The moat's two gifts and the Closed Door of Time: their gates, and
@@ -309,7 +309,7 @@ mod tests {
         let gate = Gate {
             quest: "FakeSage".into(),
             step: "Step01".into(),
-            side: "after".into(),
+            side: Sides::AFTER,
             by: "event:FakeSage/Give".into(),
             edge: 0,
         };
@@ -326,7 +326,7 @@ mod tests {
             "after Step01 is Step02 on"
         );
         let before = Gate {
-            side: "before|equal".into(),
+            side: Sides::AFTER.others(),
             ..gate
         };
         assert!(!promised(&before, &steps(), &words, &[sage("Step02")]));

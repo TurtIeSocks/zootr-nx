@@ -13,9 +13,11 @@ use std::collections::{BTreeSet, HashMap};
 use ounce_formats::{EventKind, Flowchart};
 use serde::Serialize;
 
-use super::quests::{answers, compares, last, state};
-use super::{Graph, Kind, Link};
+use super::quests::{answers, last, state};
+use super::sides::{Reach, Term, terms};
+use super::{Graph, Kind, Link, Sides};
 use crate::flows::{reachable_avoiding, reachable_from};
+use crate::gamedata::GameData;
 use crate::steps::SAVED;
 
 /// How far up from a giver the walk looks for a gate.
@@ -30,8 +32,8 @@ const STARTS: [Link; 4] = [Link::Runs, Link::Plays, Link::Drives, Link::Places];
 pub struct Gate {
     pub quest: String,
     pub step: String,
-    /// The sides of `step` that pass: `after`, `equal|after`, `before|equal`.
-    pub side: String,
+    /// The sides of `step` that pass.
+    pub side: Sides,
     /// The node that branches on it.
     pub by: String,
     /// The edge that reads it, for `flagmap source`.
@@ -44,31 +46,42 @@ impl Gate {
     /// logic word can promise.
     pub fn least(&self, steps: &[String]) -> Option<usize> {
         let at = steps.iter().position(|s| *s == self.step)?;
-        match self.side.as_str() {
-            s if s.contains("before") => None,
-            "after" => Some(at + 1),
+        match self.side {
+            side if side.has(Sides::BEFORE) => None,
+            Sides::AFTER => Some(at + 1),
             _ => Some(at),
         }
     }
 
     /// What the gate asks, for intersecting the gates of several paths.
-    fn ask(&self) -> (&str, &str, &str) {
-        (&self.quest, &self.step, &self.side)
+    fn ask(&self) -> (&str, &str, Sides) {
+        (&self.quest, &self.step, self.side)
     }
 }
 
 /// A quest step compared in a BoolExp, or read by a graph straight from
 /// the step enum.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub(super) struct Cmp {
     pub(super) quest: String,
-    /// `after`, `before` or `equal`: the BoolExp's true side. None for the
-    /// step enum itself, whose reader names the answers it takes.
-    pub(super) op: Option<&'static str>,
+    /// The sides of `step` the BoolExp counts it on. None for the step enum
+    /// itself, whose reader names the answers it takes.
+    pub(super) asks: Option<Sides>,
     pub(super) step: Option<String>,
-    /// Whether the BoolExp is that one comparison, so its false side is
-    /// the comparison's opposite.
-    simple: bool,
+    /// Which of the BoolExp's answers say anything of the step: an `||`
+    /// may be true without it.
+    reach: Reach,
+}
+
+impl Cmp {
+    /// The sides the BoolExp's `answer` leaves the quest on. None when that
+    /// answer says nothing of it.
+    fn on(&self, answer: bool) -> Option<Sides> {
+        match answer {
+            true => self.asks.filter(|_| self.reach.yes),
+            false => self.asks.filter(|_| self.reach.no).map(Sides::others),
+        }
+    }
 }
 
 impl Graph {
@@ -219,7 +232,7 @@ impl Graph {
                 // A flow giving something once checks its quest isn't done
                 // yet, then moves it on: a guard, met the first time.
                 if let Some((chart, ..)) = flow
-                    && side.contains("before")
+                    && side.has(Sides::BEFORE)
                     && self.moves_quest(&chart.name, &cmp.quest)
                 {
                     continue;
@@ -328,60 +341,71 @@ impl Graph {
             }
             let direct = Cmp {
                 quest: quest.to_owned(),
-                op: None,
+                asks: None,
                 step: None,
-                simple: true,
+                reach: Reach::BOTH,
             };
             out.entry(node).or_default().push(direct);
-            for &e in &self.outs[node] {
-                let to = self.edges[e].to;
-                if self.edges[e].link != Link::Reads || self.nodes[to].kind != Kind::State {
-                    continue;
-                }
-                let Ok(hash) = crate::gamedata::hash(&self.nodes[to].name) else {
-                    continue;
-                };
-                let Ok(Some(expr)) = gd.expr_of(hash) else {
-                    continue;
-                };
-                let simple = !expr.contains("&&") && !expr.contains("||");
-                let exps = self.exps_from(to);
-                for (op, step) in compares(&expr, &n.name) {
+            let mut todo = Vec::new();
+            self.exps_on(gd, node, |exp, term| {
+                if let Some((side, step)) = term.against {
+                    let asks = match term.holds {
+                        true => side,
+                        false => side.others(),
+                    };
                     let cmp = Cmp {
                         quest: quest.to_owned(),
-                        op: Some(op),
+                        asks: Some(asks),
                         step: Some(step.to_owned()),
-                        simple,
+                        reach: term.reach,
                     };
-                    for &exp in &exps {
-                        // A BoolExp built on this one shares only its true side.
-                        let simple = cmp.simple && exp == to;
-                        out.entry(exp).or_default().push(Cmp {
-                            simple,
-                            ..cmp.clone()
-                        });
-                    }
+                    todo.push((exp, cmp));
                 }
+            });
+            while let Some((exp, cmp)) = todo.pop() {
+                let known = out.entry(exp).or_default();
+                if known.contains(&cmp) {
+                    continue;
+                }
+                known.push(cmp.clone());
+                self.exps_on(gd, exp, |outer, term| {
+                    let asks = match term.holds {
+                        true => cmp.asks,
+                        false => cmp.asks.map(Sides::others),
+                    };
+                    let reach = cmp.reach.through(term);
+                    todo.push((
+                        outer,
+                        Cmp {
+                            asks,
+                            reach,
+                            ..cmp.clone()
+                        },
+                    ));
+                });
             }
         }
         out
     }
 
-    /// `exp` and every BoolExp built on it.
-    fn exps_from(&self, exp: usize) -> BTreeSet<usize> {
-        let (mut seen, mut todo) = (BTreeSet::from([exp]), vec![exp]);
-        while let Some(n) = todo.pop() {
-            for &e in &self.outs[n] {
-                let to = self.edges[e].to;
-                if self.edges[e].link == Link::Reads
-                    && self.nodes[to].kind == Kind::State
-                    && seen.insert(to)
-                {
-                    todo.push(to);
-                }
+    /// Hands `take` each BoolExp that reads the state `node`, and what it
+    /// asks of it.
+    fn exps_on(&self, gd: &GameData, node: usize, mut take: impl FnMut(usize, &Term)) {
+        let name = &self.nodes[node].name;
+        let exps: BTreeSet<usize> = (self.outs[node].iter())
+            .map(|&e| &self.edges[e])
+            .filter(|e| e.link == Link::Reads && self.nodes[e.to].kind == Kind::State)
+            .map(|e| e.to)
+            .collect();
+        for exp in exps {
+            let hash = crate::gamedata::hash(&self.nodes[exp].name);
+            let Some(expr) = hash.ok().and_then(|h| gd.expr_of(h).ok().flatten()) else {
+                continue;
+            };
+            for term in terms(&expr).iter().filter(|t| t.name == name) {
+                take(exp, term);
             }
         }
-        seen
     }
 }
 
@@ -399,20 +423,18 @@ fn every(ways: impl IntoIterator<Item = Vec<Gate>>) -> Vec<Gate> {
 }
 
 /// The side a graph's read passes: the answers it takes from a step enum,
-/// or a BoolExp's true side. None when it takes every answer.
-fn graph_side(cmp: &Cmp, label: &str) -> Option<String> {
-    if let Some(op) = cmp.op {
-        return Some(op.to_owned());
+/// or what a BoolExp is true with. None when it takes every answer.
+fn graph_side(cmp: &Cmp, label: &str) -> Option<Sides> {
+    match cmp.asks {
+        Some(_) => cmp.on(true),
+        None => Some(answers(label)).filter(|a| a.asks()),
     }
-    let answers = answers(label);
-    (!answers.is_empty() && answers.len() < 3).then(|| answers.join("|"))
 }
 
 /// The side a flow's query on a BoolExp passes on the way from `entry` to
 /// event `t`: none unless the query `q` is on every path there and only
 /// one answer leads on.
-fn flow_side(cmp: &Cmp, chart: &Flowchart, entry: &str, q: u16, t: u16) -> Option<String> {
-    let op = cmp.op?;
+fn flow_side(cmp: &Cmp, chart: &Flowchart, entry: &str, q: u16, t: u16) -> Option<Sides> {
     let main = chart.entry(entry)?.main;
     if reachable_avoiding(chart, main, Some(q)).contains(&t)
         || !reachable_from(chart, main).contains(&t)
@@ -425,30 +447,22 @@ fn flow_side(cmp: &Cmp, chart: &Flowchart, entry: &str, q: u16, t: u16) -> Optio
         .map(|&(value, _)| value)
         .collect();
     match leads[..] {
-        [EventKind::YES] => Some(op.to_owned()),
-        [EventKind::NO] if cmp.simple => Some(opposite(op).to_owned()),
+        [EventKind::YES] => cmp.on(true),
+        [EventKind::NO] => cmp.on(false),
         _ => None,
-    }
-}
-
-/// The sides a comparison's false side passes.
-fn opposite(op: &str) -> &'static str {
-    match op {
-        "after" => "before|equal",
-        "before" => "equal|after",
-        _ => "before|after",
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Gate, every};
+    use super::super::Sides;
+    use super::{Cmp, Gate, Reach, every};
 
-    fn gate(step: &str, side: &str, by: &str) -> Gate {
+    fn gate(step: &str, side: Sides, by: &str) -> Gate {
         Gate {
             quest: "FakeSage".into(),
             step: step.into(),
-            side: side.into(),
+            side,
             by: by.into(),
             edge: 0,
         }
@@ -458,15 +472,34 @@ mod tests {
     fn a_gate_holds_only_when_every_way_to_the_check_has_it() {
         let ways = [
             vec![
-                gate("Step02", "after", "event:FakeA"),
-                gate("Step01", "after", "event:FakeA"),
+                gate("Step02", Sides::AFTER, "event:FakeA"),
+                gate("Step01", Sides::AFTER, "event:FakeA"),
             ],
-            vec![gate("Step02", "after", "graph:FakeB")],
+            vec![gate("Step02", Sides::AFTER, "graph:FakeB")],
         ];
         let kept = every(ways);
         assert_eq!(kept.len(), 1);
         assert_eq!(kept[0].step, "Step02");
-        assert!(every([vec![gate("Step02", "after", "event:FakeA")], vec![]]).is_empty());
+        let ungated = [vec![gate("Step02", Sides::AFTER, "event:FakeA")], vec![]];
+        assert!(every(ungated).is_empty());
+    }
+
+    /// `Step == Ready || FakeFlag` may be true with the quest anywhere, and
+    /// is false only off that step. An `&&` is the other way round.
+    #[test]
+    fn an_answer_gates_only_when_it_settles_the_comparison() {
+        let waits = |yes, no| Cmp {
+            quest: "FakeSage".into(),
+            asks: Some(Sides::EQUAL),
+            step: Some("Ready".into()),
+            reach: Reach { yes, no },
+        };
+        let either = waits(false, true);
+        assert_eq!(either.on(true), None);
+        assert_eq!(either.on(false), Some(Sides::EQUAL.others()));
+        let both = waits(true, false);
+        assert_eq!(both.on(true), Some(Sides::EQUAL));
+        assert_eq!(both.on(false), None);
     }
 
     #[test]
@@ -474,9 +507,15 @@ mod tests {
         let steps: Vec<String> = ["Ready", "Step01", "Step02", "Complete"]
             .map(String::from)
             .into();
-        assert_eq!(gate("Step01", "after", "").least(&steps), Some(2));
-        assert_eq!(gate("Step01", "equal|after", "").least(&steps), Some(1));
-        assert_eq!(gate("Step01", "equal", "").least(&steps), Some(1));
-        assert_eq!(gate("Step01", "before|equal", "").least(&steps), None);
+        assert_eq!(gate("Step01", Sides::AFTER, "").least(&steps), Some(2));
+        assert_eq!(
+            gate("Step01", Sides::BEFORE.others(), "").least(&steps),
+            Some(1)
+        );
+        assert_eq!(gate("Step01", Sides::EQUAL, "").least(&steps), Some(1));
+        assert_eq!(
+            gate("Step01", Sides::AFTER.others(), "").least(&steps),
+            None
+        );
     }
 }
