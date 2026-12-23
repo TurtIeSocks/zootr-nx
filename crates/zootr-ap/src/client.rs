@@ -18,6 +18,7 @@ use super::deal::Dealt;
 use super::death::{Death, Deaths, Done};
 pub use super::game::{Game, Landed};
 use super::ids::Ids;
+pub use super::note::Note;
 use super::notice::Notices;
 use super::room_state::Watch;
 pub use super::room_state::{Elsewhere, RoomHints};
@@ -78,81 +79,6 @@ impl Book {
     }
 }
 
-/// What the core tells its front end.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Note {
-    Connecting,
-    Connected,
-    /// The server refused the slot, with its reasons. No retry.
-    Refused(String),
-    /// Lost, retrying after the wait.
-    Lost(String, Duration),
-    /// Locations sent, by name.
-    Sent(Vec<String>),
-    /// Locations the server has taken from us, by name: its item-send
-    /// message for each, the only reply a check gets.
-    Confirmed(Vec<String>),
-    Received {
-        item: String,
-        from: String,
-    },
-    Goal,
-    /// Link died, and the room was told.
-    Died,
-    /// Link was killed for a death in the room.
-    Killed {
-        from: String,
-        cause: Option<String>,
-    },
-    /// Something went wrong that the core keeps going past. Said once
-    /// while it lasts.
-    Trouble(String),
-    /// A trouble that lasted has cleared.
-    Cleared(String),
-    /// The game can't be read, and why. Nothing reaches Link until
-    /// [`Note::Reachable`].
-    Unreachable(String),
-    Reachable,
-    /// Checks the room has marked checked, by hash: each one on connecting,
-    /// then the new ones. A `!collect` or `!release` changes no flag in the
-    /// game, so only the room knows.
-    RoomChecked(Vec<u64>),
-    /// The room's hints at our checks and at our items elsewhere, the
-    /// whole lists each time.
-    RoomHints(RoomHints),
-}
-
-impl std::fmt::Display for Note {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        match self {
-            Self::Connecting => write!(f, "connecting"),
-            Self::Connected => write!(f, "connected"),
-            Self::Refused(why) => write!(f, "refused: {why}"),
-            Self::Lost(why, wait) => write!(f, "lost ({why}), retrying in {} s", wait.as_secs()),
-            Self::Sent(names) => write!(f, "sent {}", names.join(", ")),
-            Self::Confirmed(names) => write!(f, "server has {}", names.join(", ")),
-            Self::Received { item, from } => write!(f, "received {item} from {from}"),
-            Self::Goal => write!(f, "goal sent"),
-            Self::Died => write!(f, "Link died, DeathLink sent"),
-            Self::Killed { from, cause } => match cause {
-                Some(cause) => write!(f, "DeathLink: {cause}"),
-                None => write!(f, "DeathLink: {from} died"),
-            },
-            Self::Trouble(why) => write!(f, "{why}"),
-            Self::Cleared(why) => write!(f, "cleared: {why}"),
-            Self::Unreachable(why) => write!(f, "can't reach the game: {why}"),
-            Self::Reachable => write!(f, "the game answers again"),
-            Self::RoomChecked(spots) => write!(f, "the room checked {} of ours", spots.len()),
-            Self::RoomHints(hints) => write!(
-                f,
-                "the room hints {} of ours, {} elsewhere",
-                hints.ours.len(),
-                hints.elsewhere.len()
-            ),
-        }
-    }
-}
-
 /// What the server already has from us this connection.
 #[derive(Default)]
 struct Ledger {
@@ -190,15 +116,36 @@ impl Ledger {
     }
 }
 
+/// What outlives a connection: the game goes on while the room is away.
+#[derive(Default)]
+struct Kept {
+    /// The save's new count of items given, when writing it failed after a
+    /// give: tried again before anything else is given.
+    uncounted: Option<usize>,
+    notices: Notices,
+    deaths: Deaths,
+    troubles: Troubles,
+    /// The room's deaths, not yet told from our own.
+    heard: Vec<Death>,
+}
+
 /// Give Link the next received item, if he's in play and one is left:
 /// its index and what he got. `received` is the server's full list of item ids
-/// for this slot. Apart from [`Ledger::look`], so a give that fails never
-/// holds up a send.
+/// for this slot, `uncounted` is [`Kept::uncounted`]. Apart from
+/// [`Ledger::look`], so a give that fails never holds up a send.
 fn give_next(
     game: &mut impl Game,
     book: &Book,
     received: &[i64],
+    uncounted: &mut Option<usize>,
 ) -> Result<Option<(usize, String)>> {
+    // Forgotten when the save can't be read or reads otherwise: the game
+    // may have gone back to a save without the item.
+    if let Some(count) = uncounted.take()
+        && game.given()? + 1 == count
+    {
+        (game.count(count)).inspect_err(|_| *uncounted = Some(count))?;
+    }
     if !game.ready()? {
         return Ok(None);
     }
@@ -216,43 +163,45 @@ fn give_next(
     // A give that reached Link counts, even when what came after it
     // failed: else every pass gives it again.
     let got = game.give(actor);
-    if got.as_ref().map_or_else(|e| e.is::<Landed>(), |_| true) {
-        game.count(given + 1)?;
+    let landed = got.as_ref().map_or_else(|e| e.is::<Landed>(), |_| true);
+    if landed && game.count(given + 1).is_err() {
+        *uncounted = Some(given + 1);
     }
     Ok(Some((given, got?)))
 }
 
-/// Give the next item owed, if any, then show the notice due: between a
-/// burst's gives only its first few, so the rest aren't held up. Its index
-/// and what Link got. `sender` says who sent an index, as it's given.
-/// `received` is `None` until the server's items are in: nothing is given
-/// then, so a save with items given isn't held against an empty list.
+/// Give the next item owed, if any, and show the notice due. True when an
+/// item was given. `whose` says who sent an index: the note to say as it's
+/// given, and their slot. `received` is `None` until the server's items are
+/// in: nothing is given then, so a save with items given isn't held against
+/// an empty list.
 ///
 /// One give a pass, so the room is answered between gives: the server
 /// drops a client that leaves its keepalive unanswered for 20 s, and a
 /// burst over a bridge takes longer than that.
-fn give_one<G: Game>(
-    game: &mut G,
+fn give_one(
+    game: &mut impl Game,
     book: &Book,
     received: Option<&[i64]>,
-    notices: &mut Notices,
-    mut sender: impl FnMut(usize) -> Option<u32>,
-    now: Instant,
-) -> Result<Option<(usize, String)>> {
+    kept: &mut Kept,
+    whose: impl FnOnce(usize) -> Option<(Note, u32)>,
+    note: &mut impl FnMut(Note),
+) -> bool {
     let gave = match received {
-        Some(received) => give_next(game, book, received)?,
-        None => None,
+        Some(received) => give_next(game, book, received, &mut kept.uncounted),
+        None => Ok(None),
     };
-    match &gave {
-        Some((index, got)) => {
-            if let Some(slot) = sender(*index) {
-                notices.got(got, slot);
-            }
-            notices.look_giving(game, now)?;
-        }
-        None => drop(notices.look(game, now)?),
+    let gave = kept.troubles.take(Source::Give, gave, note).flatten();
+    if let Some((index, got)) = &gave
+        && let Some((from, slot)) = whose(*index)
+    {
+        note(from);
+        kept.notices.got(got, slot);
     }
-    Ok(gave)
+    // Even after a give that failed: what Link has already got still shows.
+    let shown = (kept.notices).look(game, Instant::now(), gave.is_some());
+    kept.troubles.take(Source::Notice, shown, note);
+    gave.is_some()
 }
 
 /// Where and as whom to connect.
@@ -280,9 +229,20 @@ const POLL: Duration = Duration::from_millis(50);
 /// The waits before each reconnect, the last repeating.
 const BACKOFF: [u64; 4] = [2, 5, 10, 30];
 
-/// The wait before reconnect `tries` (0 first).
-fn backoff(tries: usize) -> Duration {
-    Duration::from_secs(BACKOFF[tries.min(BACKOFF.len() - 1)])
+/// The reconnects tried since the room last answered.
+#[derive(Default)]
+struct Tries(usize);
+
+impl Tries {
+    /// The wait before the next one, after a session that `connected` or not.
+    fn wait(&mut self, connected: bool) -> Duration {
+        if connected {
+            self.0 = 0;
+        }
+        let secs = BACKOFF[self.0.min(BACKOFF.len() - 1)];
+        self.0 += 1;
+        Duration::from_secs(secs)
+    }
 }
 
 /// Run the client until `stop` sends or closes. Never returns early on a
@@ -297,15 +257,15 @@ pub fn run(
     // The app's reqwest brings rustls' ring backend and this crate its
     // aws-lc one. With both, rustls can't pick and panics on connect.
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
-    let mut tries: usize = 0;
+    let mut tries = Tries::default();
+    let mut kept = Kept::default();
     loop {
         note(Note::Connecting);
-        match session(room, book, game, stop, note) {
+        match session(room, book, game, &mut kept, stop, note) {
             End::Stopped => return,
             End::Refused(why) => return note(Note::Refused(why)),
             End::Lost(why, connected) => {
-                tries = if connected { 0 } else { tries + 1 };
-                let wait = backoff(tries.saturating_sub(1));
+                let wait = tries.wait(connected);
                 note(Note::Lost(why, wait));
                 if waited_out(stop, wait) {
                     return;
@@ -335,6 +295,7 @@ fn session(
     room: &Room,
     book: &Book,
     game: &mut impl Game,
+    kept: &mut Kept,
     stop: &Receiver<()>,
     note: &mut impl FnMut(Note),
 ) -> End {
@@ -355,10 +316,6 @@ fn session(
     let mut conn: ap::Connection =
         ap::Connection::new(room.address(), room.slot.clone(), Some(GAME), options);
     let mut ledger = Ledger::default();
-    let mut deaths = Deaths::default();
-    let mut notices = Notices::default();
-    let mut troubles = Troubles::default();
-    let mut heard = Vec::new();
     let mut printed = Vec::new();
     let mut connected = false;
     let mut watch = Watch::default();
@@ -407,7 +364,7 @@ fn session(
                 }
                 ap::Event::Print(ap::Print::ItemSend { item, .. }) => printed.push(item),
                 ap::Event::DeathLink { source, cause, .. } if book.death_link => {
-                    heard.push(Death { source, cause });
+                    kept.heard.push(Death { source, cause });
                     next_look = Instant::now();
                 }
                 _ => {}
@@ -430,20 +387,15 @@ fn session(
             }
             ConnectionState::Connected(client) if owed || Instant::now() >= next_look => {
                 next_look = Instant::now() + LOOK;
-                owed = tick(
-                    client,
-                    book,
-                    game,
-                    (&mut ledger, &mut notices, &mut troubles),
-                    note,
-                );
+                owed = tick(client, book, game, &mut ledger, kept, note);
                 if book.death_link {
                     // The room's own bounce comes back to us too.
                     let me = client.this_player().alias().to_string();
-                    (heard.drain(..).filter(|d| d.source != me)).for_each(|d| deaths.hold(d));
+                    (kept.heard.drain(..).filter(|d| d.source != me))
+                        .for_each(|d| kept.deaths.hold(d));
                     // A game that can't be read has said so already.
-                    if troubles.reachable() {
-                        death_link(client, game, &mut deaths, &mut troubles, &me, note);
+                    if kept.troubles.reachable() {
+                        death_link(client, game, kept, &me, note);
                     }
                 }
             }
@@ -455,16 +407,17 @@ fn session(
     }
 }
 
-/// One look, what it sends, and the next give. True when it gave one, so
-/// another may be owed.
+/// One look, what it sends, the next give and the notice due. True when it
+/// gave one, so another may be owed.
 fn tick(
     client: &mut ap::Client,
     book: &Book,
     game: &mut impl Game,
-    (ledger, notices, troubles): (&mut Ledger, &mut Notices, &mut Troubles),
+    ledger: &mut Ledger,
+    kept: &mut Kept,
     note: &mut impl FnMut(Note),
 ) -> bool {
-    let Some(look) = troubles.take(Source::Game, ledger.look(game), note) else {
+    let Some(look) = kept.troubles.take(Source::Game, ledger.look(game), note) else {
         return false;
     };
     let (send, unknown) = book.sendable(&look.send, |id| client.this_game().has_location(id));
@@ -481,56 +434,51 @@ fn tick(
             .map(|&(_, id)| location_name(client, id))
             .collect();
         let sent = client.mark_checked(send.iter().map(|&(_, id)| id));
-        match troubles.take(Source::Send, sent.map_err(Into::into), note) {
+        match kept
+            .troubles
+            .take(Source::Send, sent.map_err(Into::into), note)
+        {
             Some(()) => note(Note::Sent(names)),
             None => ledger.sent.retain(|s| !send.iter().any(|(h, _)| h == s)),
         }
     }
     if look.goal {
         let set = client.set_status(ClientStatus::Goal);
-        match troubles.take(Source::Goal, set.map_err(Into::into), note) {
+        match kept
+            .troubles
+            .take(Source::Goal, set.map_err(Into::into), note)
+        {
             Some(()) => note(Note::Goal),
             None => ledger.goal = false,
         }
     }
     let received: Option<Vec<i64>> =
         (ledger.items).then(|| found(client).map(|r| r.item().id()).collect());
-    let sender = |index| {
+    let whose = |index| {
         let r = found(client).nth(index)?;
-        note(Note::Received {
+        let note = Note::Received {
             item: r.item().name().to_string(),
             from: r.sender().name().to_string(),
-        });
-        Some(r.sender().slot())
+        };
+        Some((note, r.sender().slot()))
     };
-    let gave = give_one(
-        game,
-        book,
-        received.as_deref(),
-        notices,
-        sender,
-        Instant::now(),
-    );
-    troubles.take(Source::Give, gave, note).flatten().is_some()
+    give_one(game, book, received.as_deref(), kept, whose, note)
 }
 
 /// Send Link's death to the room, or kill him for one of the room's.
 fn death_link(
     client: &mut ap::Client,
     game: &mut impl Game,
-    deaths: &mut Deaths,
-    troubles: &mut Troubles,
+    kept: &mut Kept,
     me: &str,
     note: &mut impl FnMut(Note),
 ) {
-    let said = match troubles
-        .take(Source::Death, deaths.look(game), note)
-        .flatten()
-    {
+    let look = kept.deaths.look(game);
+    let said = match kept.troubles.take(Source::Death, look, note).flatten() {
         Some(Done::Died) => {
             let options = ap::DeathLinkOptions::new().cause(format!("{me} died."));
             let sent = client.death_link(options).map_err(Into::into);
-            troubles
+            (kept.troubles)
                 .take(Source::DeathSent, sent, note)
                 .map(|()| Note::Died)
         }
@@ -617,10 +565,13 @@ mod tests {
         let (mut game, book) = (Fake::default(), book());
         let received = [2, 1, 2];
         game.busy = true;
-        assert_eq!(give_next(&mut game, &book, &received).unwrap(), None);
+        assert_eq!(
+            give_next(&mut game, &book, &received, &mut None).unwrap(),
+            None
+        );
         game.busy = false;
         for _ in 0..5 {
-            give_next(&mut game, &book, &received).unwrap();
+            give_next(&mut game, &book, &received, &mut None).unwrap();
         }
         assert_eq!(
             game.given,
@@ -628,58 +579,84 @@ mod tests {
         );
     }
 
-    /// [`give_one`] until nothing is owed: each index given, and how many
-    /// notices had shown after each give.
-    fn give_all(game: &mut Fake, notices: &mut Notices, received: &[i64]) -> Vec<(usize, usize)> {
-        let (book, now, mut out) = (book(), Instant::now(), vec![]);
-        while let Some((i, _)) =
-            give_one(game, &book, Some(received), notices, |_| Some(0), now).unwrap()
-        {
-            out.push((i, game.notices.len()));
-        }
-        out
+    /// A pass of [`give_one`], every item from slot 0, and what it noted.
+    fn pass(game: &mut Fake, kept: &mut Kept, received: Option<&[i64]>) -> (bool, Vec<Note>) {
+        let mut notes = vec![];
+        let whose = |_| Some((Note::Connected, 0));
+        let gave = give_one(game, &book(), received, kept, whose, &mut |n| notes.push(n));
+        (gave, notes)
     }
 
     #[test]
     fn a_pass_gives_one_item_so_the_room_is_answered_between() {
-        let (mut game, book, mut notices) = (Fake::default(), book(), Notices::default());
-        let now = Instant::now();
-        let gave = give_one(
-            &mut game,
-            &book,
-            Some(&[2, 1, 2]),
-            &mut notices,
-            |_| Some(0),
-            now,
-        );
-        assert_eq!(gave.unwrap().map(|(i, _)| i), Some(0));
-        assert_eq!(game.given.len(), 1);
-        let given: Vec<_> = give_all(&mut game, &mut notices, &[2, 1, 2])
-            .iter()
-            .map(|g| g.0)
+        let (mut game, mut kept) = (Fake::default(), Kept::default());
+        let gave: Vec<_> = (0..4)
+            .map(|_| {
+                (
+                    pass(&mut game, &mut kept, Some(&[2, 1, 2])).0,
+                    game.given.len(),
+                )
+            })
             .collect();
-        assert_eq!(given, [1, 2]);
+        assert_eq!(gave, [(true, 1), (true, 2), (true, 3), (false, 3)]);
     }
 
     #[test]
     fn a_burst_shows_its_first_notice_before_the_rest_are_given() {
-        let (mut game, mut notices) = (Fake::default(), Notices::default());
-        let shown_at: Vec<_> = give_all(&mut game, &mut notices, &[2, 1, 2])
-            .iter()
-            .map(|g| g.1)
-            .collect();
-        assert_eq!(
-            shown_at,
-            [1, 1, 1],
-            "one shown at the first give, paced after"
-        );
+        let (mut game, mut kept) = (Fake::default(), Kept::default());
+        pass(&mut game, &mut kept, Some(&[2, 1, 2]));
+        assert_eq!(game.notices.len(), 1);
+        pass(&mut game, &mut kept, Some(&[2, 1, 2]));
+        assert_eq!(game.notices.len(), 1, "paced after");
+    }
+
+    /// An item that can't be given holds up only what comes after it.
+    #[test]
+    fn a_failed_give_still_shows_what_link_got_before_it() {
+        let (mut game, mut kept) = (Fake::default(), Kept::default());
+        game.fail_notice = true;
+        let (gave, notes) = pass(&mut game, &mut kept, Some(&[1, 9]));
+        assert!(gave, "a notice that fails isn't a give that fails");
+        assert!(matches!(notes[..], [Note::Connected, Note::Trouble(_)]));
+        game.fail_notice = false;
+        assert!(!pass(&mut game, &mut kept, Some(&[1, 9])).0);
+        assert_eq!(game.notices.len(), 1);
+    }
+
+    /// The count is a write of its own: when only that fails, the item is
+    /// with Link already.
+    #[test]
+    fn a_give_whose_count_fails_is_never_given_again() {
+        let (mut game, mut kept) = (Fake::default(), Kept::default());
+        game.fail_count = true;
+        for _ in 0..3 {
+            pass(&mut game, &mut kept, Some(&[1, 2]));
+        }
+        assert_eq!(game.given, ["Item_FakeBow"]);
+        game.fail_count = false;
+        pass(&mut game, &mut kept, Some(&[1, 2]));
+        assert_eq!(game.given, ["Item_FakeBow", "Item_FakeHook"]);
+        assert_eq!(game.counted, 2);
+    }
+
+    /// Back on a save from before the give, Link doesn't have the item.
+    #[test]
+    fn a_count_that_failed_is_forgotten_on_another_save() {
+        let (mut game, mut kept) = (Fake::default(), Kept::default());
+        game.counted = 1;
+        game.fail_count = true;
+        pass(&mut game, &mut kept, Some(&[1, 2]));
+        (game.fail_count, game.counted) = (false, 0);
+        pass(&mut game, &mut kept, Some(&[1, 2]));
+        assert_eq!(game.given, ["Item_FakeHook", "Item_FakeBow"]);
+        assert_eq!(game.counted, 1);
     }
 
     #[test]
     fn a_reconnect_resending_the_list_gives_nothing_twice() {
         let (mut game, book) = (Fake::default(), book());
-        give_next(&mut game, &book, &[1]).unwrap();
-        let gave = give_next(&mut game, &book, &[1, 2]).unwrap();
+        give_next(&mut game, &book, &[1], &mut None).unwrap();
+        let gave = give_next(&mut game, &book, &[1, 2], &mut None).unwrap();
         assert_eq!(gave, Some((1, "Item_FakeHook".into())));
         assert_eq!(game.given.len(), 2);
     }
@@ -688,7 +665,7 @@ mod tests {
     fn a_save_ahead_of_the_server_gives_nothing_and_says_so() {
         let (mut game, book) = (Fake::default(), book());
         game.counted = 3;
-        let err = give_next(&mut game, &book, &[1]).unwrap_err();
+        let err = give_next(&mut game, &book, &[1], &mut None).unwrap_err();
         assert!(err.to_string().contains("another room"), "{err}");
         assert!(game.given.is_empty());
     }
@@ -697,17 +674,9 @@ mod tests {
     /// save isn't held against an empty list.
     #[test]
     fn nothing_is_compared_before_the_server_sends_its_items() {
-        let (mut game, book, mut notices) = (Fake::default(), book(), Notices::default());
+        let (mut game, mut kept) = (Fake::default(), Kept::default());
         game.counted = 3;
-        let gave = give_one(
-            &mut game,
-            &book,
-            None,
-            &mut notices,
-            |_| Some(0),
-            Instant::now(),
-        );
-        assert_eq!(gave.unwrap(), None);
+        assert_eq!(pass(&mut game, &mut kept, None), (false, vec![]));
     }
 
     /// A give whose wait after it fails still counts, or every pass gives
@@ -716,16 +685,16 @@ mod tests {
     fn a_give_that_lands_then_fails_is_counted() {
         let (mut game, book) = (Fake::default(), book());
         game.fail_landed = true;
-        assert!(give_next(&mut game, &book, &[1, 2]).is_err());
+        assert!(give_next(&mut game, &book, &[1, 2], &mut None).is_err());
         game.fail_landed = false;
-        give_next(&mut game, &book, &[1, 2]).unwrap();
+        give_next(&mut game, &book, &[1, 2], &mut None).unwrap();
         assert_eq!(game.given, ["Item_FakeBow", "Item_FakeHook"]);
     }
 
     #[test]
     fn an_unknown_item_stops_the_queue_on_it() {
         let (mut game, book) = (Fake::default(), book());
-        assert!(give_next(&mut game, &book, &[9, 1]).is_err());
+        assert!(give_next(&mut game, &book, &[9, 1], &mut None).is_err());
         assert!(game.given.is_empty());
     }
 
@@ -742,7 +711,7 @@ mod tests {
         let medal = zootr_game::known::item::MEDAL_LIGHT.get();
         let id = Ids::load().unwrap().item_id(medal).unwrap() as i64;
         let mut game = Fake::default();
-        give_next(&mut game, &book, &[id]).unwrap();
+        give_next(&mut game, &book, &[id], &mut None).unwrap();
         assert_eq!(game.given, [medal]);
     }
 
@@ -767,8 +736,11 @@ mod tests {
 
     #[test]
     fn reconnects_back_off_then_hold() {
-        let secs: Vec<u64> = (0..6).map(|t| backoff(t).as_secs()).collect();
-        assert_eq!(secs, [2, 5, 10, 30, 30, 30]);
+        let mut tries = Tries::default();
+        let mut secs = |connected| tries.wait(connected).as_secs();
+        let waits: Vec<u64> = (0..5).map(|_| secs(false)).collect();
+        assert_eq!(waits, [2, 5, 10, 30, 30]);
+        assert_eq!([secs(true), secs(false), secs(false)], [2, 5, 10]);
     }
 
     #[test]
