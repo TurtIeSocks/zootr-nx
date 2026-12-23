@@ -748,14 +748,14 @@ impl Driver<'_> {
 
     /// The channel's volume, pan and pitch into each of its layers' notes.
     pub(super) fn channel_sound(&mut self, id: ChannelId, recalc: bool) {
-        let (p, _) = id;
+        let (p, ci) = id;
         let player = &self.players[p];
         let (fade, muted, mute_scale) = (
             player.applied_fade_volume,
             player.muted,
             player.mute_volume_scale,
         );
-        let c = self.channel(id);
+        let c = &mut self.players[p].channels[ci];
         if c.changed_volume || recalc {
             let mut volume = c.volume * c.volume_scale * fade;
             if muted && c.mute_behavior & super::player::MUTE_SOFTEN != 0 {
@@ -767,16 +767,16 @@ impl Driver<'_> {
             c.pan = i32::from(c.new_pan) * i32::from(c.pan_channel_weight);
         }
         let freq = c.freq_scale;
-        let c = self.channel_ref(id).clone_sound();
         for l in c.layers.into_iter().flatten() {
             let layer = &mut self.layers[l];
             if !layer.enabled || layer.note.is_none() {
                 continue;
             }
-            let pan = (c.pan + i32::from(layer.pan) * (0x80 - i32::from(c.weight))) >> 7;
+            let pan =
+                (c.pan + i32::from(layer.pan) * (0x80 - i32::from(c.pan_channel_weight))) >> 7;
             if layer.needs_init {
                 layer.note_freq_scale = layer.freq_scale * freq;
-                layer.note_velocity = layer.velocity_square2 * c.volume;
+                layer.note_velocity = layer.velocity_square2 * c.applied_volume;
                 layer.note_pan = pan as u8;
                 layer.needs_init = false;
             } else {
@@ -784,39 +784,13 @@ impl Driver<'_> {
                     layer.note_freq_scale = layer.freq_scale * freq;
                 }
                 if c.changed_volume || recalc {
-                    layer.note_velocity = layer.velocity_square2 * c.volume;
+                    layer.note_velocity = layer.velocity_square2 * c.applied_volume;
                 }
                 if c.changed_pan {
                     layer.note_pan = pan as u8;
                 }
             }
         }
-        let c = self.channel(id);
         (c.changed_freq, c.changed_volume, c.changed_pan) = (false, false, false);
-    }
-}
-
-/// What a sound pass reads of a channel.
-struct Sound {
-    layers: [Option<LayerId>; 4],
-    pan: i32,
-    weight: u8,
-    volume: f32,
-    changed_freq: bool,
-    changed_volume: bool,
-    changed_pan: bool,
-}
-
-impl Channel {
-    fn clone_sound(&self) -> Sound {
-        Sound {
-            layers: self.layers,
-            pan: self.pan,
-            weight: self.pan_channel_weight,
-            volume: self.applied_volume,
-            changed_freq: self.changed_freq,
-            changed_volume: self.changed_volume,
-            changed_pan: self.changed_pan,
-        }
     }
 }
