@@ -16,6 +16,7 @@ use ounce_formats::{EntryPoint, Flowchart};
 use ounce_romfs::Romfs;
 
 use super::{BLOCK, Kind, Role, Table};
+use crate::dungeon::Dungeon;
 use crate::flows::{self, GAME_DATA, Model, Rewrites, SET_BOOL};
 use crate::known::{Name, field};
 use crate::rsdb::{Events, Runs};
@@ -24,9 +25,9 @@ use crate::world::Era;
 /// The block fields naming an arrival event.
 const ARRIVALS: [&Name; 2] = [field::NEXT_EVENT_NAME, field::INIT_EVENT_NAME];
 
-/// The Bool set once Link has come into dungeon `i` by its front door.
-pub fn flag(i: usize) -> String {
-    format!("Rando_Door_{i:02}")
+/// The Bool set once Link has come into `d` by its front door.
+pub fn flag(d: Dungeon) -> String {
+    format!("Rando_Door_{:02}", d as usize)
 }
 
 /// The Bool set once Link arrives at target `i` of the table: a dungeon's

@@ -11,6 +11,7 @@ use ounce_romfs::Romfs;
 use super::args::NewGame;
 use super::logic_args::{LogicCommand, RoomEntry};
 use crate::derive::rooms as derive_rooms;
+use crate::dungeon::Dungeon;
 use crate::entrances::Spawns;
 use crate::known::{field, flag};
 use crate::rules::rooms::write;
@@ -243,9 +244,8 @@ pub(super) fn logic_sample(
     places: bool,
 ) -> Result<()> {
     let new_game = new_game.resolve()?;
-    let dungeon = logic::scope::dungeon(id);
-    let folder = match dungeon {
-        Some(d) => rules::rooms::folder(d.node.get()),
+    let folder = match Dungeon::from_word(id) {
+        Some(d) => rules::rooms::folder(d.name().get()),
         None => id.to_owned(),
     };
     let book = rules::Book::load()?.with_live(&folder);
@@ -253,7 +253,7 @@ pub(super) fn logic_sample(
     every.extend(crate::pickups::every(romfs)?);
     let ctx = rules::Ctx::unrolled(&new_game);
     let world = logic::World::build(romfs, &book, &ctx, &every)?;
-    let scope = logic::scope::Scope::new(&world, &book, &ctx, dungeon, id)?;
+    let scope = logic::scope::Scope::of(&world, &book, &ctx, id)?;
     let mut ap = HashMap::new();
     for c in every.iter().filter(|c| scope.checks.contains_key(&c.hash)) {
         // Named one at a time: one Archipelago can't name fails only itself.
@@ -377,7 +377,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
         }
         LogicCommand::Audit { dungeon } => {
             let only = match dungeon {
-                Some(id) => Some(crate::rules::rooms::folder(dungeon_of(&id)?.node.get())),
+                Some(id) => Some(crate::rules::rooms::folder(dungeon_of(&id)?.name().get())),
                 None => None,
             };
             let book = crate::rules::Book::load()?;
@@ -754,8 +754,6 @@ fn set_way(dir: &Path, way: &rules::Way, needs: &str) -> Result<()> {
     Ok(())
 }
 
-fn dungeon_of(id: &str) -> Result<&'static crate::entrances::Dungeon> {
-    (crate::entrances::DUNGEONS.iter())
-        .find(|d| d.id == id)
-        .with_context(|| format!("no dungeon `{id}`"))
+fn dungeon_of(id: &str) -> Result<Dungeon> {
+    Dungeon::from_word(id).with_context(|| format!("no dungeon `{id}`"))
 }

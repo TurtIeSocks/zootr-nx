@@ -378,13 +378,12 @@ fn logic_needs(world: &World, hash: u64) -> Vec<LogicNeed> {
 fn room_rules(book: &Book) -> BTreeMap<u64, RoomRule> {
     let mut in_rooms = BTreeMap::new();
     for room in &book.rooms {
-        let Some(d) = (crate::entrances::DUNGEONS.iter()).find(|d| d.node.get() == room.node)
-        else {
+        let Some(d) = crate::dungeon::Dungeon::from_name(&room.node) else {
             continue;
         };
         for c in &room.file.check {
             let rule = RoomRule {
-                dungeon: d.id,
+                dungeon: d.word(),
                 room: room.file.room,
                 room_name: room.file.name.clone(),
                 needs: c.needs.clone(),

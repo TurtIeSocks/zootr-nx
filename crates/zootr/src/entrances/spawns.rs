@@ -338,7 +338,7 @@ fn name_of(start: &Start, region: &str, names: &Names) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::entrances::DUNGEONS;
+    use crate::dungeon::Dungeon;
     use crate::known::Name;
     use crate::settings::{Setting, StartingAge};
 
@@ -382,10 +382,7 @@ mod tests {
         for (era, s) in pool.starts() {
             assert!(node_of(&s.map).1.contains(era), "{era} {}", s.spawn());
             assert!(!s.name.is_empty(), "{}", s.spawn());
-            let dungeon = DUNGEONS
-                .iter()
-                .any(|d| d.node.get() == s.map || d.boss.is_some_and(|b| b.get() == s.map));
-            assert!(!dungeon, "{}", s.spawn());
+            assert!(Dungeon::holding(&s.map).is_none(), "{}", s.spawn());
         }
         // Both eras have a choice wide enough to need rolling.
         for era in Era::BOTH {

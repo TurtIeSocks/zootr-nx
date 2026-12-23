@@ -95,18 +95,18 @@ pub const GROTTOS: [Site; 33] = {
 
 /// Each way through a grotto: into grotto `i`'s room (its hole), and out
 /// (its leaf).
-pub fn ways() -> impl Iterator<Item = Role> {
+pub fn ways() -> impl Iterator<Item = Role<usize>> {
     (0..GROTTOS.len()).flat_map(|i| [Role::Into(i), Role::OutOf(i)])
 }
 
 /// The folder of `way`'s maps.
-pub fn folder_of(way: Role) -> &'static str {
-    folder(GROTTOS[way.dungeon()].map.get())
+pub fn folder_of(way: Role<usize>) -> &'static str {
+    folder(GROTTOS[way.room()].map.get())
 }
 
 /// The name of `way`'s door once it is one, which is also the arrival
 /// point beside it: the hole's beside the hole, the leaf's in the room.
-pub fn name(way: Role) -> String {
+pub fn name(way: Role<usize>) -> String {
     match way {
         Role::Into(i) => format!("Rando_Grotto_{i}_Out"),
         Role::OutOf(i) => format!("Rando_Grotto_{i}_In"),
@@ -117,12 +117,12 @@ pub fn name(way: Role) -> String {
 /// Not [`name`]: a map change starts its arrival from the actor bearing
 /// the arrival point's name, and a grotto door's map change names no
 /// starter ([`super::grotto_door`]), so none bears one.
-pub fn door_name(way: Role) -> String {
+pub fn door_name(way: Role<usize>) -> String {
     format!("{}_Door", name(way))
 }
 
 /// Which of a grotto's event actors `way` is.
-fn end(way: Role) -> End {
+fn end(way: Role<usize>) -> End {
     match way {
         Role::Into(_) => End::Hole,
         Role::OutOf(_) => End::Leaf,
@@ -130,9 +130,9 @@ fn end(way: Role) -> End {
 }
 
 /// The first of the run of hashes `way`'s door and arrival take.
-fn hash(way: Role) -> u64 {
+fn hash(way: Role<usize>) -> u64 {
     const BASE: u64 = 0x5a6f_6f74_7262_2000;
-    BASE + way.dungeon() as u64 * 16 + end(way) as u64 * 8
+    BASE + way.room() as u64 * 16 + end(way) as u64 * 8
 }
 
 /// Moves each grotto in Banc `rel`'s static map, `root`, as `entrances`
@@ -154,18 +154,18 @@ pub fn place(rel: &str, root: &mut Byml, table: &Table, entrances: &Entrances) -
         let exit = table.exit(table.grotto(way).context("a grotto not in the table")?);
         let target = table.index(entrances.target(&exit.id));
         let target = target.context("a target not in the table")?;
-        let g = found(way.dungeon())?;
+        let g = found(way.room())?;
         match table.exit(target).kind {
             Kind::Grotto(to) if to == way => {}
             Kind::Grotto(to @ Role::Into(_))
-                if matches!(way, Role::Into(_)) && here.contains(&to.dungeon()) =>
+                if matches!(way, Role::Into(_)) && here.contains(&to.room()) =>
             {
-                drop_into(root, g, found(to.dungeon())?)?
+                drop_into(root, g, found(to.room())?)?
             }
             Kind::Grotto(to @ Role::OutOf(_))
-                if matches!(way, Role::OutOf(_)) && here.contains(&to.dungeon()) =>
+                if matches!(way, Role::OutOf(_)) && here.contains(&to.room()) =>
             {
-                lift_out(root, g, found(to.dungeon())?)?
+                lift_out(root, g, found(to.room())?)?
             }
             _ => {
                 let block = exit.block(exit.copy_in(&node));
@@ -213,7 +213,7 @@ pub fn arrivals(romfs: &Romfs, root: &mut Byml) -> Result<()> {
         let doc = load_banc(romfs, &format!("Banc/{here}/{child}_Static.bcett.byml.zs"))?;
         let found = grottos(&doc.root)?;
         for way in ways().filter(|&w| folder_of(w) == here) {
-            let g = at(&found, GROTTOS[way.dungeon()].mouth)?;
+            let g = at(&found, GROTTOS[way.room()].mouth)?;
             let (spot, turn) = g.landing(end(way));
             for map in maps.iter().filter(|m| folder(m) == here) {
                 made::arrive(root, map, &name(way), triple(spot), triple(turn))?;

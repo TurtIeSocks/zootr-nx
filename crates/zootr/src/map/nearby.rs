@@ -10,7 +10,7 @@ use ounce_formats::vec3::dist;
 use serde::Serialize;
 
 use super::links::Link;
-use crate::entrances::DUNGEONS;
+use crate::dungeon::Dungeon;
 use crate::generate::DoorKind;
 
 /// What a load costs, in metres walked.
@@ -44,7 +44,7 @@ pub fn known(links: &[Link], ways: &[Way]) -> Vec<Link> {
     if ways.iter().any(|w| w.kind == DoorKind::Overworld) {
         return Vec::new();
     }
-    let node = |id: &str| (DUNGEONS.iter()).find(|d| d.id == id).map(|d| d.node.get());
+    let node = |id: &str| Dungeon::from_word(id).map(|d| d.name().get());
     // Each shuffled door's dungeon in vanilla, and the one found there.
     let doors: Vec<(&str, Option<&str>)> = (ways.iter())
         .filter_map(|w| Some((node(w.id)?, w.found.and_then(node))))
@@ -282,12 +282,7 @@ mod tests {
 
     #[test]
     fn a_shuffled_dungeon_door_is_a_way_only_once_found() {
-        let deku = DUNGEONS[0].node.get();
-        let fire = (DUNGEONS.iter())
-            .find(|d| d.id == "fire-temple")
-            .unwrap()
-            .node
-            .get();
+        let [deku, fire] = [Dungeon::DekuTree, Dungeon::FireTemple].map(|d| d.name().get());
         let links = vec![
             link("FakeWoods", deku, [0.0; 3]),
             link(deku, "FakeWoods", [0.0; 3]),

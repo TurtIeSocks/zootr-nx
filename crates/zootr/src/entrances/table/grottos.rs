@@ -29,16 +29,16 @@ impl Table {
     }
 
     /// The grotto exit that is `way`.
-    pub fn grotto(&self, way: Role) -> Option<usize> {
+    pub fn grotto(&self, way: Role<usize>) -> Option<usize> {
         self.one(Kind::Grotto(way))
     }
 }
 
-fn id(way: Role) -> String {
+fn id(way: Role<usize>) -> String {
     made_id(
         way,
         grottos::folder_of(way),
-        grottos::GROTTOS[way.dungeon()].id,
+        grottos::GROTTOS[way.room()].id,
     )
 }
 

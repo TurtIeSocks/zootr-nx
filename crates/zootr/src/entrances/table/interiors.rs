@@ -14,8 +14,9 @@ impl Table {
     /// leads like another door into its maps, at its own arrival. A room one
     /// age's map lacks lends that age a landing.
     pub(super) fn with_interiors(self) -> Result<Self> {
-        let lands_in =
-            |way: Role| self.aimed_into(interiors::folder_of(way), interiors::name(way.back()));
+        let lands_in = |way: Role<usize>| {
+            self.aimed_into(interiors::folder_of(way), interiors::name(way.back()))
+        };
         let made = interiors::ways().map(|way| {
             let block = lands_in(way)?;
             let mut exit = Exit {
@@ -37,15 +38,15 @@ impl Table {
     }
 
     /// The room exit that is `way`.
-    pub fn interior(&self, way: Role) -> Option<usize> {
+    pub fn interior(&self, way: Role<usize>) -> Option<usize> {
         self.one(Kind::Interior(way))
     }
 }
 
-fn id(way: Role) -> String {
+fn id(way: Role<usize>) -> String {
     made_id(
         way,
         interiors::folder_of(way),
-        interiors::INTERIORS[way.dungeon()].id,
+        interiors::INTERIORS[way.room()].id,
     )
 }

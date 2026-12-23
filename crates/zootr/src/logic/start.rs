@@ -9,7 +9,7 @@ use anyhow::Result;
 use zootr_hook::starts::{Arrival, From};
 
 use super::{Build, Edge, Place};
-use crate::entrances::DUNGEONS;
+use crate::dungeon::Dungeon;
 use crate::entrances::Spawns;
 use crate::rules::Need;
 use crate::settings::Setting;
@@ -45,9 +45,7 @@ impl Build<'_> {
         &self,
         maps: &HashMap<String, String>,
     ) -> Result<(Vec<Edge>, Returns)> {
-        let bosses = DUNGEONS
-            .iter()
-            .filter_map(|d| Some((d.boss?.get(), d.node.get())));
+        let bosses = (Dungeon::ALL.iter()).filter_map(|d| Some((d.boss()?.get(), d.name().get())));
         let bosses: HashMap<&str, &str> = bosses.collect();
         // Each place with its era and its map, read once for every start,
         // in place order: the index is a hash map.
@@ -158,7 +156,7 @@ impl super::World {
 
 #[cfg(test)]
 mod tests {
-    use crate::entrances::DUNGEONS;
+    use crate::dungeon::Dungeon;
     use crate::known::map;
     use crate::logic::tests::world;
     use crate::logic::{doorways, start_of};
@@ -258,24 +256,24 @@ mod tests {
             return;
         };
         let world = world(&romfs, &[At::On(Setting::ReturnToStart)]);
-        for d in &DUNGEONS {
-            let ours = |p: usize| in_map(&world.places[p].0, d.node);
+        for d in Dungeon::ALL {
+            let ours = |p: usize| in_map(&world.places[p].0, d.name());
             // The warp from a boss's room is to the dungeon whose door led
             // there, by its own places.
             let boss = |node: &str| {
                 let room = node.split_once('#').map(|(_, part)| part.split('~').next());
                 let past = |r: &u8| room == Some(Some(&*r.to_string()));
-                doorways::rooms(d.node).iter().any(past)
+                doorways::rooms(d.name()).iter().any(past)
             };
             for (i, (node, era)) in world.places.iter().enumerate() {
                 if !ours(i) || boss(node) {
                     continue;
                 }
                 let entrance = (world.places.iter())
-                    .position(|p| p.0 == d.node.get() && p.1 == *era)
+                    .position(|p| p.0 == d.name().get() && p.1 == *era)
                     .unwrap();
                 let seen = world.seen_in(&[i], &ours, &Have::default());
-                assert!(seen[entrance], "{node} {era} never gets back to {}", d.id);
+                assert!(seen[entrance], "{node} {era} never gets back to {d}");
             }
         }
     }

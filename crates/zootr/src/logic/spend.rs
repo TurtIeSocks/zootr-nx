@@ -79,8 +79,8 @@ impl Sim {
         let mut at = vec![None; world.places.len()];
         let mut dungeons = Vec::new();
         for (n, d) in super::worst::counted()? {
-            let scope = Scope::new(world, book, ctx, Some(d), d.id)?;
-            let built = super::worst::graph(world, book, ctx, &scope, n).with_context(|| d.id)?;
+            let scope = Scope::of(world, book, ctx, d.word())?;
+            let built = super::worst::graph(world, book, ctx, &scope, n).with_context(|| d)?;
             let need = |(w, era): &(String, Option<Era>)| {
                 (built.resolved[w].clone(), era.unwrap_or(Era::Adult))
             };
@@ -95,7 +95,7 @@ impl Sim {
                 });
                 graph.arcs[arc].need = Form::Word(w);
             }
-            ensure!(words.len() <= MAX_WORDS, "{}: {} words", d.id, words.len());
+            ensure!(words.len() <= MAX_WORDS, "{d}: {} words", words.len());
             graph.words = words.len();
             let keys = crate::keys::copies_of(n);
             let counts = (1..=keys)
