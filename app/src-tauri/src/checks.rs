@@ -489,10 +489,7 @@ impl Checks {
             Source::Boot(_) => held.boot.as_mut().filter(|s| s.id == id),
             _ => held.of(id).next(),
         };
-        (seed.as_ref())
-            .and_then(|s| s.standing.as_ref())
-            .map(|st| st.details(hash))
-            .unwrap_or_default()
+        seed.map(|s| s.details(hash)).unwrap_or_default()
     }
 }
 
