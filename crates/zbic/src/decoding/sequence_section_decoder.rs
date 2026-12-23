@@ -7,7 +7,7 @@ use crate::blocks::sequence_section::{
     MAX_LITERAL_LENGTH_CODE, MAX_MATCH_LENGTH_CODE, MAX_OFFSET_CODE,
 };
 use crate::decoding::errors::DecodeSequenceError;
-use crate::fse::FSEDecoder;
+use crate::fse::{FSEDecoder, FSETable};
 use alloc::vec::Vec;
 
 /// Decode the provided source as a series of sequences into the supplied `target`.
@@ -25,19 +25,8 @@ pub fn decode_sequences(
 
     let mut br = BitReaderReversed::new(bit_stream);
 
-    //skip the 0 padding at the end of the last byte of the bit stream and throw away the first 1 found
-    let mut skipped_bits = 0;
-    loop {
-        let val = br.get_bits(1);
-        skipped_bits += 1;
-        if val == 1 || skipped_bits > 8 {
-            break;
-        }
-    }
-    if skipped_bits > 8 {
-        //if more than 7 bits are 0, this is not the correct end of the bitstream. Either a bug or corrupted data
-        return Err(DecodeSequenceError::ExtraPadding { skipped_bits });
-    }
+    br.skip_padding()
+        .map_err(|skipped_bits| DecodeSequenceError::ExtraPadding { skipped_bits })?;
 
     if scratch.ll_rle.is_some() || scratch.ml_rle.is_some() || scratch.of_rle.is_some() {
         decode_sequences_with_rle(section, &mut br, scratch, target)
@@ -302,111 +291,78 @@ fn maybe_update_fse_tables(
 
     let mut bytes_read = 0;
 
-    match modes.ll_mode() {
-        ModeType::FSECompressed => {
-            let bytes = scratch.literal_lengths.build_decoder(source, LL_MAX_LOG)?;
-            bytes_read += bytes;
+    bytes_read += update_table(
+        modes.ll_mode(),
+        source,
+        &mut scratch.literal_lengths,
+        &mut scratch.ll_rle,
+        LL_MAX_LOG,
+        MAX_LITERAL_LENGTH_CODE,
+        (LL_DEFAULT_ACC_LOG, &LITERALS_LENGTH_DEFAULT_DISTRIBUTION),
+    )?
+    .ok_or(DecodeSequenceError::MissingByteForRleLlTable)?;
 
-            vprintln!("Updating ll table");
-            vprintln!("Used bytes: {}", bytes);
-            scratch.ll_rle = None;
-        }
-        ModeType::RLE => {
-            vprintln!("Use RLE ll table");
-            if source.is_empty() {
-                return Err(DecodeSequenceError::MissingByteForRleLlTable);
-            }
-            bytes_read += 1;
-            if source[0] > MAX_LITERAL_LENGTH_CODE {
-                return Err(DecodeSequenceError::MissingByteForRleMlTable);
-            }
-            scratch.ll_rle = Some(source[0]);
-        }
-        ModeType::Predefined => {
-            vprintln!("Use predefined ll table");
-            scratch.literal_lengths.build_from_probabilities(
-                LL_DEFAULT_ACC_LOG,
-                &Vec::from(&LITERALS_LENGTH_DEFAULT_DISTRIBUTION[..]),
-            )?;
-            scratch.ll_rle = None;
-        }
-        ModeType::Repeat => {
-            vprintln!("Repeat ll table");
-            /* Nothing to do */
-        }
-    };
+    bytes_read += update_table(
+        modes.of_mode(),
+        &source[bytes_read..],
+        &mut scratch.offsets,
+        &mut scratch.of_rle,
+        OF_MAX_LOG,
+        MAX_OFFSET_CODE,
+        (OF_DEFAULT_ACC_LOG, &OFFSET_DEFAULT_DISTRIBUTION),
+    )?
+    .ok_or(DecodeSequenceError::MissingByteForRleOfTable)?;
 
-    let of_source = &source[bytes_read..];
-
-    match modes.of_mode() {
-        ModeType::FSECompressed => {
-            let bytes = scratch.offsets.build_decoder(of_source, OF_MAX_LOG)?;
-            vprintln!("Updating of table");
-            vprintln!("Used bytes: {}", bytes);
-            bytes_read += bytes;
-            scratch.of_rle = None;
-        }
-        ModeType::RLE => {
-            vprintln!("Use RLE of table");
-            if of_source.is_empty() {
-                return Err(DecodeSequenceError::MissingByteForRleOfTable);
-            }
-            bytes_read += 1;
-            if of_source[0] > MAX_OFFSET_CODE {
-                return Err(DecodeSequenceError::MissingByteForRleMlTable);
-            }
-            scratch.of_rle = Some(of_source[0]);
-        }
-        ModeType::Predefined => {
-            vprintln!("Use predefined of table");
-            scratch.offsets.build_from_probabilities(
-                OF_DEFAULT_ACC_LOG,
-                &Vec::from(&OFFSET_DEFAULT_DISTRIBUTION[..]),
-            )?;
-            scratch.of_rle = None;
-        }
-        ModeType::Repeat => {
-            vprintln!("Repeat of table");
-            /* Nothing to do */
-        }
-    };
-
-    let ml_source = &source[bytes_read..];
-
-    match modes.ml_mode() {
-        ModeType::FSECompressed => {
-            let bytes = scratch.match_lengths.build_decoder(ml_source, ML_MAX_LOG)?;
-            bytes_read += bytes;
-            vprintln!("Updating ml table");
-            vprintln!("Used bytes: {}", bytes);
-            scratch.ml_rle = None;
-        }
-        ModeType::RLE => {
-            vprintln!("Use RLE ml table");
-            if ml_source.is_empty() {
-                return Err(DecodeSequenceError::MissingByteForRleMlTable);
-            }
-            bytes_read += 1;
-            if ml_source[0] > MAX_MATCH_LENGTH_CODE {
-                return Err(DecodeSequenceError::MissingByteForRleMlTable);
-            }
-            scratch.ml_rle = Some(ml_source[0]);
-        }
-        ModeType::Predefined => {
-            vprintln!("Use predefined ml table");
-            scratch.match_lengths.build_from_probabilities(
-                ML_DEFAULT_ACC_LOG,
-                &Vec::from(&MATCH_LENGTH_DEFAULT_DISTRIBUTION[..]),
-            )?;
-            scratch.ml_rle = None;
-        }
-        ModeType::Repeat => {
-            vprintln!("Repeat ml table");
-            /* Nothing to do */
-        }
-    };
+    bytes_read += update_table(
+        modes.ml_mode(),
+        &source[bytes_read..],
+        &mut scratch.match_lengths,
+        &mut scratch.ml_rle,
+        ML_MAX_LOG,
+        MAX_MATCH_LENGTH_CODE,
+        (ML_DEFAULT_ACC_LOG, &MATCH_LENGTH_DEFAULT_DISTRIBUTION),
+    )?
+    .ok_or(DecodeSequenceError::MissingByteForRleMlTable)?;
 
     Ok(bytes_read)
+}
+
+/// Sets one of the three code tables up as `mode` says. `default` is the
+/// predefined table's accuracy log and counts. Returns the bytes of
+/// `source` used, or `None` when an RLE table has no byte.
+fn update_table(
+    mode: ModeType,
+    source: &[u8],
+    table: &mut FSETable,
+    rle: &mut Option<u8>,
+    max_log: u8,
+    max_code: u8,
+    default: (u8, &[i32]),
+) -> Result<Option<usize>, DecodeSequenceError> {
+    match mode {
+        ModeType::FSECompressed => {
+            let bytes = table.build_decoder(source, max_log)?;
+            *rle = None;
+            Ok(Some(bytes))
+        }
+        ModeType::RLE => {
+            let Some(&code) = source.first() else {
+                return Ok(None);
+            };
+            if code > max_code {
+                return Err(DecodeSequenceError::BadRleCode { code });
+            }
+            *rle = Some(code);
+            Ok(Some(1))
+        }
+        ModeType::Predefined => {
+            table.build_from_probabilities(default.0, default.1)?;
+            *rle = None;
+            Ok(Some(0))
+        }
+        // The last block's table stays.
+        ModeType::Repeat => Ok(Some(0)),
+    }
 }
 
 // The default Literal Length decoding table uses an accuracy logarithm of 6 bits.
@@ -484,4 +440,23 @@ fn test_ll_default() {
     assert!(table.decode[59].symbol == 24);
     assert!(table.decode[59].num_bits == 5);
     assert!(table.decode[59].base_line == 32);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::string::ToString;
+
+    #[test]
+    fn a_bad_rle_code_is_named() {
+        // One sequence, every table a single code, each in turn too large.
+        let mut header = SequencesHeader::new();
+        header.parse_from_header(&[1, 0x54]).unwrap();
+        for (source, bad) in [(&[36][..], 36), (&[0, 32], 32), (&[0, 0, 53], 53)] {
+            let e = maybe_update_fse_tables(&header, source, &mut FSEScratch::new())
+                .unwrap_err()
+                .to_string();
+            assert!(e.contains(&bad.to_string()), "{}: {}", bad, e);
+        }
+    }
 }

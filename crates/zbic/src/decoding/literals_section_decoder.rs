@@ -5,7 +5,7 @@ use super::super::blocks::literals_section::{LiteralsSection, LiteralsSectionTyp
 use super::scratch::HuffmanScratch;
 use crate::bit_io::BitReaderReversed;
 use crate::decoding::errors::DecompressLiteralsError;
-use crate::huff0::HuffmanDecoder;
+use crate::huff0::{HuffmanDecoder, HuffmanTable};
 use alloc::vec::Vec;
 
 /// Decode and decompress the provided literals section into `target`, returning the number of bytes read.
@@ -92,58 +92,14 @@ fn decompress_literals(
         let stream4 = &source[jump3..];
 
         for stream in &[stream1, stream2, stream3, stream4] {
-            let mut decoder = HuffmanDecoder::new(&scratch.table);
-            let mut br = BitReaderReversed::new(stream);
-            //skip the 0 padding at the end of the last byte of the bit stream and throw away the first 1 found
-            let mut skipped_bits = 0;
-            loop {
-                let val = br.get_bits(1);
-                skipped_bits += 1;
-                if val == 1 || skipped_bits > 8 {
-                    break;
-                }
-            }
-            if skipped_bits > 8 {
-                //if more than 7 bits are 0, this is not the correct end of the bitstream. Either a bug or corrupted data
-                return Err(DecompressLiteralsError::ExtraPadding { skipped_bits });
-            }
-            decoder.init_state(&mut br);
-
-            while br.bits_remaining() > -(scratch.table.max_num_bits as isize) {
-                target.push(decoder.decode_symbol());
-                decoder.next_state(&mut br);
-            }
-            if br.bits_remaining() != -(scratch.table.max_num_bits as isize) {
-                return Err(DecompressLiteralsError::BitstreamReadMismatch {
-                    read_til: br.bits_remaining(),
-                    expected: -(scratch.table.max_num_bits as isize),
-                });
-            }
+            decode_stream(&scratch.table, stream, target)?;
         }
 
         bytes_read += source.len() as u32;
     } else {
         //just decode the one stream
         assert!(num_streams == 1);
-        let mut decoder = HuffmanDecoder::new(&scratch.table);
-        let mut br = BitReaderReversed::new(source);
-        let mut skipped_bits = 0;
-        loop {
-            let val = br.get_bits(1);
-            skipped_bits += 1;
-            if val == 1 || skipped_bits > 8 {
-                break;
-            }
-        }
-        if skipped_bits > 8 {
-            //if more than 7 bits are 0, this is not the correct end of the bitstream. Either a bug or corrupted data
-            return Err(DecompressLiteralsError::ExtraPadding { skipped_bits });
-        }
-        decoder.init_state(&mut br);
-        while br.bits_remaining() > -(scratch.table.max_num_bits as isize) {
-            target.push(decoder.decode_symbol());
-            decoder.next_state(&mut br);
-        }
+        decode_stream(&scratch.table, source, target)?;
         bytes_read += source.len() as u32;
     }
 
@@ -155,4 +111,59 @@ fn decompress_literals(
     }
 
     Ok(bytes_read)
+}
+
+/// Decodes one Huffman bit stream onto `target`. Its symbols must use up
+/// the stream exactly.
+fn decode_stream(
+    table: &HuffmanTable,
+    stream: &[u8],
+    target: &mut Vec<u8>,
+) -> Result<(), DecompressLiteralsError> {
+    let mut decoder = HuffmanDecoder::new(table);
+    let mut br = BitReaderReversed::new(stream);
+    br.skip_padding()
+        .map_err(|skipped_bits| DecompressLiteralsError::ExtraPadding { skipped_bits })?;
+    decoder.init_state(&mut br);
+
+    let end = -(table.max_num_bits as isize);
+    while br.bits_remaining() > end {
+        target.push(decoder.decode_symbol());
+        decoder.next_state(&mut br);
+    }
+    if br.bits_remaining() != end {
+        return Err(DecompressLiteralsError::BitstreamReadMismatch {
+            read_til: br.bits_remaining(),
+            expected: end,
+        });
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_single_stream_must_end_where_its_symbols_do() {
+        // Three symbols of 2, 2 and 1 bits, then a stream whose last code
+        // runs a bit past its end.
+        let source = [129, 0x11, 0x08];
+        let section = LiteralsSection {
+            regenerated_size: 2,
+            compressed_size: Some(3),
+            num_streams: Some(1),
+            ls_type: LiteralsSectionType::Compressed,
+        };
+        let got = decode_literals(
+            &section,
+            &mut HuffmanScratch::new(),
+            &source,
+            &mut Vec::new(),
+        );
+        assert!(matches!(
+            got,
+            Err(DecompressLiteralsError::BitstreamReadMismatch { .. })
+        ));
+    }
 }

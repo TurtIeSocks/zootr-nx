@@ -215,19 +215,19 @@ pub fn build(packages: &[Package]) -> Vec<u8> {
 
 /// Where directory `i`'s record starts, for tests that edit it.
 pub fn dir_record(nup: &[u8], i: usize) -> usize {
-    let packages = u32::from_le_bytes(nup[HEADER + 4..HEADER + 8].try_into().unwrap()) as usize;
+    let packages = crate::u32_at(nup, HEADER + 4) as usize;
     HEADER + TOC_HEAD + packages * PACKAGE + i * DIR
 }
 
 /// Where file `i`'s record starts, for tests that edit it.
 pub fn file_record(nup: &[u8], i: usize) -> usize {
-    let dirs = u64::from_le_bytes(nup[HEADER + 8..HEADER + 16].try_into().unwrap()) as usize;
+    let dirs = crate::u64_at(nup, HEADER + 8) as usize;
     dir_record(nup, dirs) + i * FILE
 }
 
 /// Recompute the TOC hash after a test edited the TOC.
 pub fn rehash(nup: &mut [u8]) {
-    let size = u64::from_le_bytes(nup[0x10..0x18].try_into().unwrap()) as usize;
+    let size = crate::u64_at(nup, 0x10) as usize;
     let hash = Sha256::digest(&nup[HEADER..HEADER + size]);
     nup[0x18..0x38].copy_from_slice(&hash);
 }

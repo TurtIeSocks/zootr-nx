@@ -185,19 +185,8 @@ impl HuffmanTable {
 
                 bits_read += (bytes_used_by_fse_header + compressed_length) * 8;
 
-                //skip the 0 padding at the end of the last byte of the bit stream and throw away the first 1 found
-                let mut skipped_bits = 0;
-                loop {
-                    let val = br.get_bits(1);
-                    skipped_bits += 1;
-                    if val == 1 || skipped_bits > 8 {
-                        break;
-                    }
-                }
-                if skipped_bits > 8 {
-                    //if more than 7 bits are 0, this is not the correct end of the bitstream. Either a bug or corrupted data
-                    return Err(err::ExtraPadding { skipped_bits });
-                }
+                br.skip_padding()
+                    .map_err(|skipped_bits| err::ExtraPadding { skipped_bits })?;
 
                 dec1.init_state(&mut br)?;
                 dec2.init_state(&mut br)?;
@@ -231,6 +220,12 @@ impl HuffmanTable {
                             got: self.weights.len(),
                         });
                     }
+                }
+                // The last turn adds two or three more than the check above saw.
+                if self.weights.len() > 255 {
+                    return Err(err::TooManyWeights {
+                        got: self.weights.len(),
+                    });
                 }
             }
             // If the header byte is greater than or equal to 128,
@@ -299,7 +294,7 @@ impl HuffmanTable {
             return Err(err::MissingWeights);
         }
 
-        let max_bits = highest_bit_set(weight_sum) as u8;
+        let max_bits = weight_sum.ilog2() as u8 + 1;
         let left_over = (1 << max_bits) - weight_sum;
 
         //left_over must be power of two
@@ -307,7 +302,7 @@ impl HuffmanTable {
             return Err(err::LeftoverIsNotAPowerOf2 { got: left_over });
         }
 
-        let last_weight = highest_bit_set(left_over) as u8;
+        let last_weight = left_over.ilog2() as u8 + 1;
 
         for symbol in 0..self.weights.len() {
             let bits = if self.weights[symbol] > 0 {
@@ -393,9 +388,25 @@ pub struct Entry {
     num_bits: u8,
 }
 
-/// Assert that the provided value is greater than zero, and returns the
-/// 32 - the number of leading zeros
-fn highest_bit_set(x: u32) -> u32 {
-    assert!(x > 0);
-    u32::BITS - x.leading_zeros()
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn more_weights_than_a_byte_names_are_refused() {
+        // Two weights at one bit each, so the stream's length sets how many
+        // are read: 256 with its last byte 1, 257 with 2.
+        for (last, count) in [(1, 256), (2, 257)] {
+            let mut source = alloc::vec![38, 3, 0x60, 0x72, 0x03];
+            source.resize(source.len() + 33, 0);
+            source.push(last);
+            let got = HuffmanTable::new().build_decoder(&source);
+            assert!(
+                matches!(got, Err(HuffmanTableError::TooManyWeights { got }) if got == count),
+                "{}: {:?}",
+                count,
+                got
+            );
+        }
+    }
 }

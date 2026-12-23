@@ -12,13 +12,19 @@ it came). What changed from it:
   `hash` feature) and the crate's tests and corpus.
 - `common/mod.rs`: the frame magic is ZBIC's.
 - `fse/fse_decoder.rs`: an FSE table header is read by `src/bic.rs`, which
-  is ours, instead of as zstd writes it. `bit_io/bit_reader.rs` loses the
-  two methods only zstd's table reader used.
+  is ours, instead of as zstd writes it. That leaves `bit_io/bit_reader.rs`
+  two bits to read from one byte, so it is gone.
 - `decoding/block_decoder.rs` and `decoding/sequence_execution.rs`: a
   block's literals, and the literals after its last sequence, count toward
   the block's size limit. ruzstd 0.9.1 checks neither, so a crafted block
   could decode past it.
 - `decoding/errors.rs`: a block's header and its body each say their own
   name when they can't be read. ruzstd 0.9.1 has the two swapped.
-- `lib.rs`: the crate's surface is `decode`, a segment's frames into a
-  buffer of its size, plus the frame tests.
+- `lib.rs`: adds `decode`, a segment's frames into a buffer of its size,
+  and the frame tests. ruzstd's `decoding` and `io` modules stay public.
+- A single literals stream must end where its symbols do, as four must,
+  and 256 or more Huffman weights are refused however their loop ends.
+- A bad RLE code has its own error, and an error that wraps another shows
+  its message.
+- Tidying: one padding skip, one update for the three code tables, `ilog2`
+  for the highest set bit, and no dictionary test that asserted nothing.

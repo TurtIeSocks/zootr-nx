@@ -1,5 +1,5 @@
-//! Values and interfaces shared between the encoding side
-//! and the decoding side.
+//! Values the decoding side shares: the frame's magic number and its size
+//! limits.
 
 // --- FRAMES ---
 /// This magic number is included at the start of a single ZBIC frame, in

@@ -8,7 +8,8 @@ use anyhow::{Context, Result, ensure};
 /// Marks a mod folder as generated, so regenerating may clear it.
 const MARKER: &str = ".ounce-mod";
 
-/// Whether [`ModBuilder`] made the folder `dir`, finished or not.
+/// Whether [`ModBuilder`](crate::ModBuilder) made the folder `dir`, finished
+/// or not.
 pub fn is_generated(dir: &Path) -> bool {
     dir.join(MARKER).exists()
 }

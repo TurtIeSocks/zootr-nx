@@ -38,6 +38,18 @@ impl<'s> BitReaderReversed<'s> {
         }
     }
 
+    /// Skips the last byte's 0 padding and the 1 that ends it. With no 1 in
+    /// the first 8 bits the stream is damaged: the error is how many bits its
+    /// padding takes at least, the 1 included.
+    pub fn skip_padding(&mut self) -> Result<(), i32> {
+        for _ in 0..8 {
+            if self.get_bits(1) == 1 {
+                return Ok(());
+            }
+        }
+        Err(9)
+    }
+
     /// We refill the container in full bytes, shifting the still unread portion to the left, and filling the lower bits with new data
     #[cold]
     fn refill(&mut self) {

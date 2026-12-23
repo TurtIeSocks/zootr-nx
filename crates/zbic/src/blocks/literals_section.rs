@@ -1,6 +1,6 @@
 //! Utilities and representations for the first half of a block, the literals section.
 //! It contains data that is then copied from by the sequences section.
-use crate::bit_io::BitReader;
+use crate::bit_io::GetBitsError;
 use crate::decoding::errors::LiteralsSectionParseError;
 
 /// A compressed block consists of two sections, a literals section, and a sequences section.
@@ -115,12 +115,14 @@ impl LiteralsSection {
 
     /// Parse the header into `self`, and returns the number of bytes read.
     pub fn parse_from_header(&mut self, raw: &[u8]) -> Result<u8, LiteralsSectionParseError> {
-        let mut br: BitReader<'_> = BitReader::new(raw);
-        let block_type = br.get_bits(2)? as u8;
-        self.ls_type = Self::section_type(block_type)?;
-        let size_format = br.get_bits(2)? as u8;
+        let &first = raw.first().ok_or(GetBitsError::NotEnoughRemainingBits {
+            requested: 2,
+            remaining: 0,
+        })?;
+        self.ls_type = Self::section_type(first)?;
+        let size_format = (first >> 2) & 0x3;
 
-        let byte_needed = self.header_bytes_needed(raw[0])?;
+        let byte_needed = self.header_bytes_needed(first)?;
         if raw.len() < byte_needed as usize {
             return Err(LiteralsSectionParseError::NotEnoughBytes {
                 have: raw.len(),

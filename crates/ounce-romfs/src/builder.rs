@@ -170,8 +170,8 @@ impl<'a> ModBuilder<'a> {
     }
 
     /// Account for a file inside a changed pack, which has its own RESTBL
-    /// entry. Like every RESTBL call here, a stamped name sizes the game's
-    /// own stamp ([`stamped`]), as [`Self::write`] does.
+    /// entry. Like every call on an existing entry, a stamped name sizes the
+    /// game's own stamp ([`stamped`]), as [`Self::write`] does.
     pub fn resize(&mut self, path: &str, old_size: usize, new_size: usize) -> Result<()> {
         let path = self.romfs.resolve(path);
         self.restbl.resize(&path, old_size, new_size)
