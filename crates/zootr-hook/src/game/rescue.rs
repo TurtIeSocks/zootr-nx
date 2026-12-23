@@ -33,9 +33,6 @@ use crate::{NAME, Offsets, Outcome, Table};
 /// Times a rescue's request may go unanswered before it stops.
 const ATTEMPTS: u16 = 30;
 
-/// The room a String64 has.
-const ROOM: usize = size_of::<[u8; 64]>();
-
 /// A map is loading: copy its change while it's whole.
 ///
 /// # Safety
@@ -152,7 +149,7 @@ unsafe fn send(
         let mut texts = [[0u8; NAME]; 3];
         for (t, &id) in texts.iter_mut().zip(to) {
             if let Some(from) = unsafe { text(gd, id) } {
-                unsafe { memcpy(t.as_mut_ptr(), chars(from), ROOM.min(NAME - 1)) };
+                unsafe { memcpy(t.as_mut_ptr(), chars(from), NAME - 1) };
             }
         }
         // The flow's own map change: a warp song's landing hangs from a
@@ -239,10 +236,10 @@ unsafe fn copy_texts(
         let copy = t.within(String64::SAVED).ptr().cast();
         let (t, f) = (chars(t), chars(f));
         unsafe {
-            memcpy(t, f, ROOM);
-            *t.add(ROOM - 1) = 0;
+            memcpy(t, f, NAME);
+            *t.add(NAME - 1) = 0;
             if saved {
-                memcpy(copy, t, ROOM);
+                memcpy(copy, t, NAME);
             }
         }
     }
