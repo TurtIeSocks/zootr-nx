@@ -50,7 +50,7 @@ pub fn paint(rgba: &mut [u8]) {
     paint::shift(
         rgba,
         &[Band {
-            hues: GOLD,
+            part: GOLD.into(),
             to: GREEN,
         }],
     );

@@ -11,7 +11,7 @@ use ounce_formats::Texture;
 use ounce_romfs::Romfs;
 
 use super::files::{Tex, TexKey, stem};
-use super::paint::{self, Hues};
+use super::paint::{self, Part};
 use super::{Kind, PALETTES, Palette, Picked, jobs, model, paint_jobs, palette};
 
 /// The longest side of a preview, in pixels.
@@ -86,8 +86,8 @@ impl Previews {
         if let Some(kept) = self.painted.lock().unwrap().get(&texture.key()) {
             return Ok(kept.clone());
         }
-        let data = romfs.read(texture.path)?;
-        let source = match romfs.layer_of(texture.path) {
+        let data = romfs.read(texture.path())?;
+        let source = match romfs.layer_of(texture.path()) {
             None => Source::Game,
             Some(_) => Source::Mod {
                 redraws: ounce_formats::format(&data).is_ok_and(ounce_formats::redraws),
@@ -107,7 +107,7 @@ impl Previews {
             let path = match (write.texture(), &write.kind) {
                 (Some(t), _) => {
                     let skipped = self.vanilla(romfs, t)?.1 == Source::Mod { redraws: false };
-                    skipped.then_some(t.path)
+                    skipped.then_some(t.path())
                 }
                 (
                     None,
@@ -334,8 +334,8 @@ impl Previews {
         if view == View::Changes {
             grey_unchanged(&mut rgba, &vanilla.rgba, palette, key);
         }
-        // An atlas texture is UI art, drawn over the game by its alpha.
-        let small = shrink(&rgba, vanilla.width, vanilla.height, texture.name.is_some());
+        // UI art is drawn over the game by its alpha.
+        let small = shrink(&rgba, vanilla.width, vanilla.height, texture.is_ui());
         crate::pictures::png(&small)
     }
 }
@@ -360,21 +360,18 @@ pub fn file_name(name: &str) -> &str {
 }
 
 /// Every texel no write of `palette` on `key` moves, greyed and dimmed.
-/// A tint moves every texel, so it greys none.
 fn grey_unchanged(rgba: &mut [u8], vanilla: &[u8], palette: &Palette, key: TexKey) {
-    let mut bands: Vec<Hues> = Vec::new();
-    for write in palette
-        .writes
-        .iter()
-        .filter(|w| w.texture().is_some_and(|t| t.key() == key))
-    {
-        match write.kind {
-            Kind::Band { hues, .. } => bands.push(hues),
-            _ => return,
-        }
-    }
-    for (px, was) in rgba.chunks_mut(4).zip(vanilla.chunks(4)) {
-        if !bands.iter().any(|&b| paint::in_band(was, b).is_some()) {
+    let parts: Vec<Part> = (palette.writes.iter())
+        .filter_map(|w| match w.kind {
+            Kind::Band { texture, part, .. } | Kind::Tint { texture, part, .. } => {
+                (texture.key() == key).then_some(part)
+            }
+            _ => None,
+        })
+        .collect();
+    let texels = rgba.chunks_mut(4).zip(vanilla.chunks(4));
+    for (at, (px, was)) in paint::heights(vanilla.len()).zip(texels) {
+        if !parts.iter().any(|p| p.take(was, at).is_some()) {
             let dim = (paint::luma(px) / 4) as u8;
             px[..3].copy_from_slice(&[dim; 3]);
         }
@@ -526,9 +523,10 @@ mod tests {
     #[test]
     fn each_sheet_is_listed_once() {
         let sword = palette("kokiri-sword").unwrap();
-        assert_eq!(sword.writes.len(), 2);
-        assert_eq!(sheets(sword).len(), 1);
-        assert_eq!(sheets(palette("kokiri-tunic").unwrap()).len(), 7);
+        assert_eq!(sword.writes.len(), 3);
+        // Its model's texture, painted twice, then its icon.
+        assert_eq!(sheets(sword).len(), 2);
+        assert_eq!(sheets(palette("kokiri-tunic").unwrap()).len(), 9);
         let brows = sheets(palette("brows").unwrap());
         assert_eq!(brows[0], Sheet::Material(super::super::files::EYEBROW));
         assert_eq!(sheets(palette("hair").unwrap()).len(), 3);
@@ -567,7 +565,7 @@ mod tests {
         }
         assert!(
             previews
-                .png(&romfs, "kokiri-tunic", 7, None, View::Paint)
+                .png(&romfs, "kokiri-tunic", 9, None, View::Paint)
                 .is_err()
         );
         for palette in super::super::PALETTES {
@@ -632,7 +630,7 @@ mod tests {
         let tunic = palette("kokiri-tunic").unwrap();
         let ours = tunic.writes.iter().find_map(|w| w.texture()).unwrap();
         let theirs = (painted_textures())
-            .find(|t| t.name.is_none() && t.path != ours.path)
+            .find(|t| t.name.is_none() && t.path() != ours.path())
             .unwrap();
         let (param, model) = (PALETTES.iter())
             .find_map(|p| {
@@ -644,18 +642,18 @@ mod tests {
             .unwrap();
         let other = super::super::files::MASTER;
         assert_ne!(model, other);
-        for (at, from) in [(ours.path, theirs.path), (model, other)] {
+        for (at, from) in [(ours.path(), theirs.path()), (model, other)] {
             let to = dir.join(at);
             std::fs::create_dir_all(to.parent().unwrap()).unwrap();
             let data = game.dicts().compress(at, &game.read(from).unwrap());
             std::fs::write(to, data.unwrap()).unwrap();
         }
         let romfs = game.layered(vec![dir.to_path_buf()]);
-        assert_eq!(romfs.layer_of(ours.path), Some(&*dir));
-        assert_eq!(romfs.layer_of(theirs.path), None);
+        assert_eq!(romfs.layer_of(ours.path()), Some(&*dir));
+        assert_eq!(romfs.layer_of(theirs.path()), None);
         assert_eq!(
-            romfs.read(ours.path).unwrap(),
-            game.read(theirs.path).unwrap()
+            romfs.read(ours.path()).unwrap(),
+            game.read(theirs.path()).unwrap()
         );
 
         let previews = Previews::default();
@@ -664,7 +662,7 @@ mod tests {
         assert_eq!(
             shown.rgba,
             theirs
-                .texels(&game.read(theirs.path).unwrap())
+                .texels(&game.read(theirs.path()).unwrap())
                 .unwrap()
                 .rgba
         );
