@@ -288,7 +288,7 @@ impl Parse<'_> {
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
-        for &id in &self.leaves.clone() {
+        for id in std::mem::take(&mut self.leaves) {
             let src = self.src[id].unwrap();
             let next = starts.partition_point(|&s| s <= src);
             let mut end = starts.get(next).copied().unwrap_or(self.pool_start);
