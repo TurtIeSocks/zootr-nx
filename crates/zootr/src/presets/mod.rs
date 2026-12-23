@@ -451,8 +451,8 @@ mod tests {
     #[test]
     fn the_settings_say_what_each_preset_gives() {
         for p in &PRESETS {
-            let gives = def(p.name).gives;
-            let said: Vec<Item> = gives.into_iter().flat_map(|g| g.words).collect();
+            let gives = &def(p.name).gives;
+            let said: Vec<Item> = gives.iter().flat_map(|g| g.words.clone()).collect();
             assert_eq!(said, p.give, "{}", p.name);
         }
     }

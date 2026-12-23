@@ -1,5 +1,7 @@
 //! Every setting's definition, as the app and the CLI list them.
 
+use std::sync::LazyLock;
+
 use super::*;
 
 mod both_ages;
@@ -59,9 +61,11 @@ pub fn schema() -> Vec<SettingDef> {
     all
 }
 
-/// Setting `id`'s definition.
-pub fn def(id: Setting) -> SettingDef {
-    (schema().into_iter().find(|d| d.id == id)).expect("every setting is in the schema")
+/// Setting `id`'s definition. The list is built once: `--preset`'s help asks
+/// for every preset's.
+pub fn def(id: Setting) -> &'static SettingDef {
+    static ALL: LazyLock<Vec<SettingDef>> = LazyLock::new(schema);
+    (ALL.iter().find(|d| d.id == id)).expect("every setting is in the schema")
 }
 
 /// `def`, a choice of `T`, with `pick` as its base game or off: see
