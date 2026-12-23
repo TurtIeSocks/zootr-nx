@@ -74,7 +74,11 @@ pub mod place {
         "Area Access",
         "What stands open from the start, and at which age",
     );
-    pub const ENTRANCES: Place = rows(group::LOGIC, "Entrances", "Where doors, warps and spawns lead");
+    pub const ENTRANCES: Place = rows(
+        group::LOGIC,
+        "Entrances",
+        "Where doors, warps and spawns lead",
+    );
     pub const CHECKS: Place = rows(
         group::SHUFFLES,
         "Checks",

@@ -49,7 +49,7 @@ mod tests {
 
     #[test]
     fn the_difficulty_settings_are_experimental_and_vanilla() {
-        let defs: Vec<_> = (schema().into_iter())
+        let defs: Vec<_> = (schema().iter())
             .filter(|d| d.section == place::DIFFICULTY.section)
             .collect();
         let ids: Vec<_> = defs.iter().map(|d| d.id).collect();

@@ -106,7 +106,7 @@ mod tests {
         .into_iter()
         .collect();
         Pricing::on(
-            Prices::read(&settings::schema(), &settings, Seller::Fairy),
+            Prices::read(settings::schema(), &settings, Seller::Fairy),
             7,
         )
     }

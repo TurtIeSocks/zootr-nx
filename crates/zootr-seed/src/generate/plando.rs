@@ -299,14 +299,19 @@ fn skipped(
     dealt: &BTreeSet<u64>,
 ) -> Result<BTreeMap<u64, (String, ItemCheck)>> {
     let on = settings::toggles_on(settings);
-    let off: Vec<(String, Setting, Value)> = (settings::schema().into_iter())
+    let off: Vec<(String, Setting, Value)> = (settings::schema().iter())
         .filter(|d| d.group == group::SHUFFLES)
-        .flat_map(|d| match d.kind {
+        .flat_map(|d| match &d.kind {
             settings::Kind::Toggle { .. } => vec![(d.id.to_string(), d.id, true.into())],
-            settings::Kind::Choice { options, .. } if PICKS.contains(&d.id) => (options
-                .into_iter())
-            .map(|o| (settings::value_word(d.id, &o.id), d.id, o.id.into()))
-            .collect(),
+            settings::Kind::Choice { options, .. } if PICKS.contains(&d.id) => (options.iter())
+                .map(|o| {
+                    (
+                        settings::value_word(d.id, &o.id),
+                        d.id,
+                        o.id.as_str().into(),
+                    )
+                })
+                .collect(),
             _ => vec![],
         })
         .filter(|(word, ..)| !on.contains(word))

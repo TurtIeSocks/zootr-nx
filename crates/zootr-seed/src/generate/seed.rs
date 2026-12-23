@@ -375,9 +375,9 @@ fn start(have: &Have, new_game: &NewGame, names: &SeedNames, started: &[(&str, u
         .collect();
     items.sort_by(|a, b| a.name.cmp(&b.name));
     let read = rules::settings_read();
-    let on = (settings::schema().into_iter())
+    let on = (settings::schema().iter())
         .filter(|d| read.contains(d.id.word()))
-        .filter_map(|d| changed(&d, &new_game.on));
+        .filter_map(|d| changed(d, &new_game.on));
     Start {
         items,
         settings: age(new_game).into_iter().chain(on).collect(),

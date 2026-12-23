@@ -65,13 +65,13 @@ impl Extend<String> for Words {
 /// value as rules name it ([`value_word`]).
 pub fn toggles_on(settings: &Settings) -> Words {
     let schema = schema();
-    let settings = &super::with_picks(&schema, settings);
+    let settings = &super::with_picks(schema, settings);
     let on = (schema.iter())
-        .filter(|d| is_on(&schema, settings, d.id))
+        .filter(|d| is_on(schema, settings, d.id))
         .map(|d| d.id.word().to_owned());
     let values = (schema.iter()).filter_map(|d| {
         let value = match &d.kind {
-            Kind::Toggle { .. } => [OFF, ON][usize::from(is_on(&schema, settings, d.id))],
+            Kind::Toggle { .. } => [OFF, ON][usize::from(is_on(schema, settings, d.id))],
             Kind::Choice {
                 default, options, ..
             } => (settings.get(d.id))
@@ -111,7 +111,7 @@ pub fn value_word(id: impl Into<Id>, value: &str) -> String {
 /// Every word a rule may read after `setting:`: each toggle's id, and each
 /// setting's values ([`value_word`]).
 pub fn toggles() -> BTreeSet<String> {
-    let words = schema().into_iter().flat_map(|d| {
+    let words = schema().iter().flat_map(|d| {
         let values: Vec<String> = match &d.kind {
             Kind::Toggle { .. } => {
                 vec![

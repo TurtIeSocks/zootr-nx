@@ -234,8 +234,8 @@ impl Set {
     }
 
     /// The settings this set lists.
-    pub fn members(&self) -> Vec<SettingDef> {
-        schema().into_iter().filter(|d| self.holds(d)).collect()
+    pub fn members(&self) -> Vec<&'static SettingDef> {
+        schema().iter().filter(|d| self.holds(d)).collect()
     }
 }
 
@@ -441,7 +441,7 @@ pub fn archipelago_option(id: Setting, option: &str) -> Archipelago {
 /// Every setting ([`schema`]), it and its options marked by whether the
 /// world offers them: what the app shows.
 pub fn marked() -> Vec<SettingDef> {
-    let mut all = schema();
+    let mut all = schema().to_vec();
     for d in &mut all {
         d.archipelago = archipelago(d).unwrap_or(Offered);
         if let Kind::Choice { options, .. } = &mut d.kind {

@@ -526,7 +526,7 @@ mod tests {
             Setting::BothAgesSilverGauntlets,
             Setting::BothAgesGoldenGauntlets,
         ];
-        let mut toggles: Vec<_> = (schema().into_iter())
+        let mut toggles: Vec<_> = (schema().iter())
             .filter(|d| d.section == place::BOTH_AGES.section)
             .map(|d| d.id)
             .filter(|id| !since.contains(id))

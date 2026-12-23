@@ -370,7 +370,7 @@ pub fn roll_age(settings: &Settings, seed: u64) -> (Settings, bool) {
     if age != StartingAge::Random {
         return (settings.clone(), false);
     }
-    let mut rolled = with_picks(&schema(), settings);
+    let mut rolled = with_picks(schema(), settings);
     let id = choice_id(age.resolve(seed));
     rolled.set(Setting::StartingAge, id);
     (rolled, true)
@@ -449,7 +449,7 @@ fn experimental(def: SettingDef) -> SettingDef {
 /// randomizer wants hangs on it instead of a setting of its own: the world
 /// clock (`presets::clock`).
 pub fn randomized(settings: &Settings) -> bool {
-    randomized_in(&schema(), settings)
+    randomized_in(schema(), settings)
 }
 
 /// [`randomized`], by a schema already read. The app locks what's always on
@@ -570,7 +570,7 @@ mod tests {
 
     #[test]
     fn settings_give_their_items_locked() {
-        let gives = |id: Setting| schema().into_iter().find(|d| d.id == id).unwrap().gives;
+        let gives = |id: Setting| def(id).gives.clone();
         let given = |value: &str, item, unless, randomizer| {
             vec![Given {
                 value: value.to_owned(),
@@ -601,7 +601,7 @@ mod tests {
     #[test]
     fn each_setting_sits_in_its_section() {
         let at = |id: Setting| {
-            let d = schema().into_iter().find(|d| d.id == id).unwrap();
+            let d = def(id);
             (d.group, d.section)
         };
         let is = |p: Place| (p.group, p.section);
@@ -626,7 +626,7 @@ mod tests {
         // The Logic & Access sections and Shuffles' Dungeons and Shops &
         // Merchants, row by row.
         let rows = |p: Place| {
-            (schema().into_iter())
+            (schema().iter())
                 .filter(|d| (d.group, d.section) == is(p))
                 .map(|d| d.id)
                 .collect::<Vec<_>>()
@@ -727,16 +727,16 @@ mod tests {
         assert_eq!(at(Setting::BiggoronNoClock), is(place::TIME_SAVERS));
         assert_eq!(at(Setting::OwlAlwaysFlies), is(place::TIME_SAVERS));
         for id in rows(place::TIME_SAVERS) {
-            let d = schema().into_iter().find(|d| d.id == id).unwrap();
+            let d = def(id);
             let off = match d.kind {
                 Kind::Number { default, max, .. } => default == max,
-                kind => matches!(kind, Kind::Toggle { default: false }),
+                ref kind => matches!(kind, Kind::Toggle { default: false }),
             };
             assert!(off, "{id}");
         }
         // Pro: every trick off, so default logic stays strict.
         for id in rows(place::TRICKS) {
-            let d = schema().into_iter().find(|d| d.id == id).unwrap();
+            let d = def(id);
             assert!(matches!(d.kind, Kind::Toggle { default: false }), "{id}");
         }
     }
@@ -810,7 +810,7 @@ mod tests {
         ids.sort();
         ids.dedup();
         assert_eq!(ids.len(), schema.len());
-        for d in &schema {
+        for d in schema {
             if let Some(p) = d.parent {
                 assert!(
                     schema.iter().any(|s| s.id == p),

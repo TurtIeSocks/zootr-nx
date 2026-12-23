@@ -7,12 +7,12 @@ impl NewGame {
     /// new game is `start_edits::new_game`.
     pub fn from_settings(settings: &Settings) -> Result<Self> {
         let schema = schema();
-        let settings = &super::with_picks(&schema, settings);
+        let settings = &super::with_picks(schema, settings);
         let dungeon_entrances =
             chosen::<DungeonEntrances>(settings, Setting::ShuffleDungeonEntrances);
         let boss_entrances = chosen::<BossEntrances>(settings, Setting::ShuffleBossEntrances);
-        let on = |id: Setting| is_on(&schema, settings, id);
-        let randomized = super::randomized_in(&schema, settings);
+        let on = |id: Setting| is_on(schema, settings, id);
+        let randomized = super::randomized_in(schema, settings);
         // What the Resource Pool section asks waits on a pool.
         let pool = &match randomized {
             true => settings.clone(),
@@ -36,8 +36,8 @@ impl NewGame {
         let hunt = match chosen::<WinCondition>(settings, Setting::WinCondition) {
             WinCondition::DefeatGanon => None,
             WinCondition::TriforceHunt => Some(Hunt::new(
-                number_of(&schema, settings, Setting::TriforcePieces),
-                number_of(&schema, settings, Setting::TriforcePiecesNeeded),
+                number_of(schema, settings, Setting::TriforcePieces),
+                number_of(schema, settings, Setting::TriforcePiecesNeeded),
             )?),
         };
         let bridge = chosen::<Bridge>(settings, Setting::RainbowBridge);
@@ -47,10 +47,8 @@ impl NewGame {
             if !custom {
                 return String::new();
             }
-            let value = settings.get(id).cloned().unwrap_or_else(|| {
-                let def = schema.iter().find(|d| d.id == id);
-                def.map(|d| d.kind.default_value()).unwrap_or_default()
-            });
+            let value = settings.get(id).cloned();
+            let value = value.unwrap_or_else(|| def(id).kind.default_value());
             value.as_str().unwrap_or_default().to_owned()
         };
         let bridge_custom = text(Setting::BridgeGoal, bridge == Bridge::Custom);
@@ -61,7 +59,7 @@ impl NewGame {
         let trials = chosen::<Trials>(settings, Setting::GanonsTrials);
         let beans = chosen::<Beans>(settings, Setting::Beans);
         let mut start = starting::Start::from_settings(settings)?;
-        for item in super::forced(&schema, settings).1 {
+        for item in super::forced(schema, settings).1 {
             if !start.holds(item) {
                 start.add(item, 1)?;
             }
@@ -91,16 +89,16 @@ impl NewGame {
             packs: match randomized {
                 true => Packs {
                     sizes: chosen(settings, Setting::PackSizes),
-                    custom: PACKS.map(|id| number_of(&schema, settings, id)),
+                    custom: PACKS.map(|id| number_of(schema, settings, id)),
                 },
                 false => Packs::default(),
             },
-            drops: Drops::read(&schema, settings),
+            drops: Drops::read(schema, settings),
             unusable_ammo: chosen(pool, Setting::UnusableAmmo),
             stand_in_rupee: chosen(pool, Setting::StandInRupee),
             fillers: Fillers {
                 picks: std::array::from_fn(|at| chosen_or(pool, FILLERS[at], Fillers::USUAL[at])),
-                traded: number_of(&schema, pool, Setting::RupeesForAmmo) as usize,
+                traded: number_of(schema, pool, Setting::RupeesForAmmo) as usize,
             },
             keep_chests: !on(Setting::Chests),
             keep_gifts: !on(Setting::NpcGifts),
@@ -110,7 +108,7 @@ impl NewGame {
             scrubs: chosen(settings, Setting::Scrubs),
             beans,
             plant_beans,
-            prices: crate::prices::Pricing::read(&schema, settings),
+            prices: crate::prices::Pricing::read(schema, settings),
             maps,
             keys,
             boss_keys,
@@ -135,13 +133,13 @@ impl NewGame {
             bombchus: chosen(settings, Setting::Bombchus),
             enemies: chosen(settings, Setting::Enemies),
             enemy_odds: chosen(settings, Setting::EnemyOdds),
-            difficulty: Difficulty::of(&schema, settings),
+            difficulty: Difficulty::of(schema, settings),
             enemy_kinds: (ENEMY_KINDS.map(|(id, _)| id).into_iter())
                 .filter(|&id| on(id))
                 .collect(),
-            anju_cuccos: number_moved(&schema, settings, Setting::AnjuCuccoCount),
-            big_poes: number_moved(&schema, settings, Setting::BigPoeCount),
-            bunny_hood: Percent(number_of(&schema, settings, Setting::BunnyHoodSpeed)),
+            anju_cuccos: number_moved(schema, settings, Setting::AnjuCuccoCount),
+            big_poes: number_moved(schema, settings, Setting::BigPoeCount),
+            bunny_hood: Percent(number_of(schema, settings, Setting::BunnyHoodSpeed)),
             hunt,
             bridge,
             bridge_custom,
@@ -153,11 +151,11 @@ impl NewGame {
             hint_clarity: chosen(settings, Setting::HintClarity),
             barren_hints: match hint_distribution {
                 HintDistribution::TheWay => 0,
-                _ => number_of(&schema, settings, Setting::BarrenHints) as usize,
+                _ => number_of(schema, settings, Setting::BarrenHints) as usize,
             },
             entrance_hints: match hint_distribution {
                 HintDistribution::TheWay => 0,
-                _ => number_of(&schema, settings, Setting::EntranceHints) as usize,
+                _ => number_of(schema, settings, Setting::EntranceHints) as usize,
             },
             logic: chosen(settings, Setting::Logic),
             on: toggles_on(settings),
@@ -281,13 +279,10 @@ mod tests {
         assert_eq!(size("small"), ChestSize::Small);
         assert_eq!(size("matches"), ChestSize::Matches);
         assert_eq!(size("huge"), ChestSize::Vanilla);
-        let def = schema()
-            .into_iter()
-            .find(|d| d.id == Setting::ChestSize)
-            .unwrap();
+        let def = def(Setting::ChestSize);
         let Kind::Choice {
             default, options, ..
-        } = def.kind
+        } = &def.kind
         else {
             panic!()
         };

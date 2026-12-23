@@ -347,7 +347,7 @@ mod tests {
         .into_iter()
         .collect();
         NewGame {
-            prices: Pricing::read(&settings::schema(), &settings),
+            prices: Pricing::read(settings::schema(), &settings),
             on: gifts
                 .then(|| Setting::NpcGifts.word().to_owned())
                 .into_iter()

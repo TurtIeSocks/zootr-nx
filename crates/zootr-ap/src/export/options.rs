@@ -71,7 +71,7 @@ pub(super) fn options() -> Value {
     });
     let sets = SETS.iter().map(|set| {
         let members = set.members();
-        let on = |d: &&SettingDef| matches!(d.kind, Kind::Toggle { default: true });
+        let on = |d: &&&SettingDef| matches!(d.kind, Kind::Toggle { default: true });
         let mut row = json!({
             "id": set.id, "label": set.label, "kind": "set",
             "description": set.description,

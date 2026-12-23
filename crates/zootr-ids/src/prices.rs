@@ -197,7 +197,7 @@ impl Prices {
         Self {
             mode: Mode::Fixed,
             fixed: rupees,
-            ..Self::read(&settings::schema(), &Settings::new(), Seller::Scrub)
+            ..Self::read(settings::schema(), &Settings::new(), Seller::Scrub)
         }
     }
 
@@ -324,7 +324,7 @@ impl Pricing {
 /// Every block at its default.
 impl Default for Pricing {
     fn default() -> Self {
-        Self::read(&settings::schema(), &Settings::new())
+        Self::read(settings::schema(), &Settings::new())
     }
 }
 
@@ -361,7 +361,7 @@ mod tests {
         let settings: Settings = (values.iter())
             .map(|(p, v)| (seller.id(*p).to_owned(), v.clone()))
             .collect();
-        Prices::read(&settings::schema(), &settings, seller)
+        Prices::read(settings::schema(), &settings, seller)
     }
 
     fn rolls(prices: &Prices) -> Vec<i32> {

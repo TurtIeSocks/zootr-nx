@@ -26,8 +26,14 @@ use logic::logic_defs;
 use presets::preset_defs;
 use resources::resource_defs;
 
-/// Every setting, each panel's sections in the order they show.
-pub fn schema() -> Vec<SettingDef> {
+/// Every setting, each panel's sections in the order they show. Built once.
+pub fn schema() -> &'static [SettingDef] {
+    static ALL: LazyLock<Vec<SettingDef>> = LazyLock::new(defs);
+    &ALL
+}
+
+/// Builds [`schema`]'s list.
+fn defs() -> Vec<SettingDef> {
     let mut all = preset_defs();
     all.extend(logic_defs());
     all.extend(entrance_defs());
@@ -61,11 +67,9 @@ pub fn schema() -> Vec<SettingDef> {
     all
 }
 
-/// Setting `id`'s definition. The list is built once: `--preset`'s help asks
-/// for every preset's.
+/// Setting `id`'s definition.
 pub fn def(id: Setting) -> &'static SettingDef {
-    static ALL: LazyLock<Vec<SettingDef>> = LazyLock::new(schema);
-    (ALL.iter().find(|d| d.id == id)).expect("every setting is in the schema")
+    (schema().iter().find(|d| d.id == id)).expect("every setting is in the schema")
 }
 
 /// `def`, a choice of `T`, with `pick` as its base game or off: see
@@ -604,11 +608,7 @@ mod tests {
         }
         let switches = [Setting::GanonsTrials, Setting::Beans, Setting::Enemies];
         for id in switches {
-            let def = schema()
-                .into_iter()
-                .find(|d| d.id == id)
-                .expect("a setting");
-            let Kind::Choice { options, off, .. } = def.kind else {
+            let Kind::Choice { options, off, .. } = &def(id).kind else {
                 panic!("{id} is a choice");
             };
             assert!(options.len() == 2 && off.is_some(), "{id} is a switch");
