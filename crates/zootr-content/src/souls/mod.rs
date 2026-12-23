@@ -221,7 +221,7 @@ fn write(
 }
 
 /// Every soul's model, as the seed writes it: its name and bytes.
-fn own_models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
+pub fn own_models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
     (1..=SOULS.len())
         .map(|n| mini::mini(romfs, n).map(|m| (m.name, m.data)))
         .collect()

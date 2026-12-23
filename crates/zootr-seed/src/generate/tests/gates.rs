@@ -1,13 +1,15 @@
 //! The bridge and Ganon's Boss Key: a goal's seed writes its program, the
 //! grant's entry and the castle's key copy, and a seed without one keeps
-//! the vanilla step.
+//! the vanilla step. What waits for a boss in a seed that opens its area
+//! early.
 
-use oot_api::DefeatGanon;
+use oot_api::{DefeatGanon, Placement};
 use ounce_formats::BymlDoc;
 
 use super::{Fixed, NewGame, Run, shuffle};
-use crate::known::flow;
-use crate::{bridge, gamedata};
+use crate::known::{field, flag, flow, map};
+use crate::settings::{AdultJabu, Setting, Words};
+use crate::{bridge, checks, gamedata};
 
 #[test]
 fn the_medallion_bridge_starts_armed_and_keeps_its_step() {
@@ -92,4 +94,37 @@ fn the_gates_write_their_goals() {
         "1 of 6 is an any: {bridge}"
     );
     assert!(bridge.contains(" || "), "{bridge}");
+}
+
+/// A thawed fountain's own actors stop waiting for Morpha. Jabu, put there
+/// once she's beaten, still waits: the thaw took his gate for one of the
+/// fountain's, found more of them than the game has, and refused the seed.
+#[test]
+fn jabu_waits_for_morpha_in_a_thawed_fountain() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let dir = scratch::dir("thawed-jabu");
+    let new_game = NewGame {
+        on: Words::of([Setting::ZorasDomainThawed]),
+        adult_jabu: AdultJabu::AfterMorpha,
+        ..Default::default()
+    };
+    shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
+    let fountain = format!("{}_", map::ZORA_FOUNTAIN_ADULT.get());
+    let gate = (checks::banc_files(&romfs).unwrap().iter())
+        .filter(|rel| rel.contains(&fountain) && dir.join("romfs").join(rel).is_file())
+        .find_map(|rel| {
+            let doc = BymlDoc::parse(&crate::game::read_built(&romfs, &dir, rel)).unwrap();
+            let door = (checks::actors(&doc.root).unwrap().iter())
+                .find(|a| checks::hash_of(a) == Some(Placement::ZFJabuDoor.hash()))?;
+            let gate = door.as_map().unwrap().get("Presence").unwrap();
+            Some(
+                checks::str_field(gate, field::FLAG_NAME)
+                    .unwrap()
+                    .to_owned(),
+            )
+        });
+    let sage = flag::SAGE_OF_WATER_IS_COMPLETED_EXP.get();
+    assert_eq!(gate.as_deref(), Some(sage));
 }

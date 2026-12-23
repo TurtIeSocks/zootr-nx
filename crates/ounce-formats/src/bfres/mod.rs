@@ -241,12 +241,16 @@ pub fn attribute(data: &[u8], shape: &str, name: &str) -> Result<Vec<[f32; 4]>> 
 /// The finest level of detail's triangles of the shape named `shape`, as
 /// indices into its vertices.
 pub fn triangles(data: &[u8], shape: &str) -> Result<Vec<usize>> {
+    level_triangles(data, shape, 0)
+}
+
+/// The triangles of the shape named `shape` at its level of detail
+/// `level`, 0 the finest, or at its coarsest when it has no such level.
+pub fn level_triangles(data: &[u8], shape: &str, level: usize) -> Result<Vec<usize>> {
     let r = Reader(data);
     let pool = Pool::read(data)?;
     let meshes = Mesh::all(data, shape_at(data, shape)?)?;
-    let m = meshes
-        .first()
-        .with_context(|| format!("{shape}: no mesh"))?;
+    let m = (meshes.get(level).or(meshes.last())).with_context(|| format!("{shape}: no mesh"))?;
     (0..m.count)
         .map(|i| Ok(m.first + r.u16(pool.start + m.faces + 2 * i)? as usize))
         .collect()

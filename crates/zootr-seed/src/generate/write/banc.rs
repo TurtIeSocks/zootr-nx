@@ -141,6 +141,13 @@ impl<'p, 'a> Banc<'p, 'a> {
         let parts = self.parts;
         let (romfs, new_game) = (parts.romfs, parts.new_game);
         let root = &mut doc.root;
+        // Before any edit adds a placement: the game's own there stop
+        // waiting for Morpha, while Jabu's copies may be set to.
+        let thawed = match new_game.on.has(Setting::ZorasDomainThawed) {
+            true => crate::thaw::banc(&rel, root)?,
+            false => 0,
+        };
+        self.thawed += thawed;
         // Before every edit below, so Jabu's copies in the adult fountain
         // take the same fields and door rewrite as the child's.
         let jabu = adult_jabu::copy(romfs, &rel, root, new_game.adult_jabu)?;
@@ -225,11 +232,6 @@ impl<'p, 'a> Banc<'p, 'a> {
             false => 0,
         };
         self.valley += bridged;
-        let thawed = match new_game.on.has(Setting::ZorasDomainThawed) {
-            true => crate::thaw::banc(&rel, root)?,
-            false => 0,
-        };
-        self.thawed += thawed;
         // The game has no loading zone at a boss door, so the doors are made
         // first, for the rewrite to point.
         let shuffle = entrances::Shuffle::of(new_game);
