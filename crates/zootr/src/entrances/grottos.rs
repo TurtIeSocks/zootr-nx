@@ -18,9 +18,9 @@ use ounce_formats::vec3::{dist, flat};
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
-use super::made;
 use super::table::folder;
 use super::{Block, DOOR_ACTOR, Entrances, Kind, Role, Table};
+use super::{made, reveal};
 use crate::checks::{
     DYNAMIC, GYAML, actors, actors_mut, hash_of, linked, load_banc, placement, str_field, triple,
     vec3,
@@ -135,11 +135,38 @@ fn hash(way: Role<usize>) -> u64 {
     BASE + way.room() as u64 * 16 + end(way) as u64 * 8
 }
 
+/// Where `way` leads with no map change, as `entrances` has it: a hole (or
+/// leaf) to its own map's holes (or leaves), itself or another. `None` for
+/// one that becomes a door. The exit it takes, and that exit's way.
+pub fn within(
+    table: &Table,
+    entrances: &Entrances,
+    way: Role<usize>,
+) -> Result<Option<(usize, Role<usize>)>> {
+    let exit = table.exit(table.grotto(way).context("a grotto not in the table")?);
+    let target = table.index(entrances.target(&exit.id));
+    let target = target.context("a target not in the table")?;
+    Ok(match table.exit(target).kind {
+        Kind::Grotto(to) if end(to) == end(way) && folder_of(to) == folder_of(way) => {
+            Some((target, to))
+        }
+        _ => None,
+    })
+}
+
 /// Moves each grotto in Banc `rel`'s static map, `root`, as `entrances`
 /// has it. A hole (or leaf) taking another of its map's holes (or leaves)
-/// links that one's anchors; any other target makes it a door, which the
+/// links that one's anchors, and either way one staying in its map whose
+/// target sets one of `flags` gets a mark where Link lands
+/// ([`super::grotto_seen`]). Any other target makes it a door, which the
 /// door rewrite then points. Whether `rel` holds any.
-pub fn place(rel: &str, root: &mut Byml, table: &Table, entrances: &Entrances) -> Result<bool> {
+pub fn place(
+    rel: &str,
+    root: &mut Byml,
+    table: &Table,
+    entrances: &Entrances,
+    flags: &[String],
+) -> Result<bool> {
     let (node, _) = node_of(rel);
     let here: Vec<usize> = (0..GROTTOS.len())
         .filter(|&i| rel.contains("_Static") && folder_of(Role::Into(i)) == folder(&node))
@@ -151,26 +178,22 @@ pub fn place(rel: &str, root: &mut Byml, table: &Table, entrances: &Entrances) -
     let vanilla = grottos(root)?;
     let found = |i: usize| at(&vanilla, GROTTOS[i].mouth).context(rel.to_owned());
     for way in here.iter().flat_map(|&i| [Role::Into(i), Role::OutOf(i)]) {
-        let exit = table.exit(table.grotto(way).context("a grotto not in the table")?);
-        let target = table.index(entrances.target(&exit.id));
-        let target = target.context("a target not in the table")?;
         let g = found(way.room())?;
-        match table.exit(target).kind {
-            Kind::Grotto(to) if to == way => {}
-            Kind::Grotto(to @ Role::Into(_))
-                if matches!(way, Role::Into(_)) && here.contains(&to.room()) =>
-            {
-                drop_into(root, g, found(to.room())?)?
-            }
-            Kind::Grotto(to @ Role::OutOf(_))
-                if matches!(way, Role::OutOf(_)) && here.contains(&to.room()) =>
-            {
-                lift_out(root, g, found(to.room())?)?
-            }
-            _ => {
-                let block = exit.block(exit.copy_in(&node));
-                make_door(root, g, end(way), &exit.name, block, hash(way))?
-            }
+        let Some((target, to)) = within(table, entrances, way)? else {
+            let exit = table.exit(table.grotto(way).context("a grotto not in the table")?);
+            let block = exit.block(exit.copy_in(&node));
+            make_door(root, g, end(way), &exit.name, block, hash(way))?;
+            continue;
+        };
+        let other = found(to.room())?;
+        match way {
+            _ if to == way => {}
+            Role::Into(_) => drop_into(root, g, other)?,
+            Role::OutOf(_) => lift_out(root, g, other)?,
+        }
+        let flag = reveal::flag_of(table, target);
+        if flags.contains(&flag) {
+            mark(root, g.event(end(way)), other, to, &flag)?;
         }
     }
     Ok(true)
@@ -343,8 +366,7 @@ fn actor_mut(root: &mut Byml, hash: u64) -> Result<&mut Byml> {
 
 /// Points `actor`'s links at each pair's second instead of its first.
 fn relink(actor: &mut Byml, moves: &[(u64, u64)]) -> Result<()> {
-    let links = (actor.as_mut_map()?.get_mut("Links")).context("an event actor with no links")?;
-    for link in links.as_mut_array()? {
+    for link in links_mut(actor)? {
         let link = link.as_mut_map()?;
         let Some(dst) = link.get("Dst").and_then(|d| d.as_int::<u64>().ok()) else {
             continue;
@@ -389,6 +411,14 @@ pub enum End {
 }
 
 impl Grotto {
+    /// The event actor on `end`'s side.
+    fn event(&self, end: End) -> u64 {
+        match end {
+            End::Hole => self.entry,
+            End::Leaf => self.exit,
+        }
+    }
+
     /// Where Link lands on `end`'s side, arriving from another map, and
     /// the turn he lands with, away from what he came by: on the room's
     /// floor beside the leaf (over it, the leaf would lift him straight
@@ -409,6 +439,7 @@ enum Piece {
     Go,
     Horse,
     Landing,
+    Mark,
 }
 
 /// Adds `grotto`'s arrival point on its `end` side to `root`, named `name`,
@@ -428,6 +459,45 @@ fn land(root: &mut Byml, grotto: &Grotto, end: End, name: &str, hash: u64) -> Re
     Ok(())
 }
 
+/// A link from the event actor `own` to the placement `dst`. An event finds
+/// an anchor by name only among those its actor links.
+fn refer(own: u64, dst: u64) -> Byml {
+    let reference = field::REFERENCE.get();
+    Byml::from_iter([
+        ("Dst", Byml::U64(dst)),
+        (GYAML, reference.into()),
+        ("Name", reference.into()),
+        ("Src", Byml::U64(own)),
+    ])
+}
+
+/// The links of `actor`, an event actor.
+fn links_mut(actor: &mut Byml) -> Result<&mut Vec<Byml>> {
+    let links = (actor.as_mut_map()?.get_mut("Links")).context("an event actor with no links")?;
+    Ok(links.as_mut_array()?)
+}
+
+/// Adds an anchor named `name` to `root` where `to`, a way through `grotto`,
+/// warps Link with no map change, for the event actor `own` that does.
+fn mark(root: &mut Byml, own: u64, grotto: &Grotto, to: Role<usize>, name: &str) -> Result<()> {
+    let hash = hash(to) + Piece::Mark as u64;
+    links_mut(actor_mut(root, own)?)?.push(refer(own, hash));
+    let spot = match end(to) {
+        End::Hole => grotto.into,
+        End::Leaf => grotto.out,
+    };
+    let anchor = placement(
+        field::DESTINATION_ANCHOR.get(),
+        hash,
+        triple(spot.at),
+        triple(spot.turn),
+        vec![("Name", Byml::from(name))],
+    );
+    let list = root.as_mut_map()?.get_mut("Actors").context("no Actors")?;
+    list.as_mut_array()?.push(anchor);
+    Ok(())
+}
+
 /// Turns `grotto`'s `end` event actor in `root` into a door leading as
 /// `block` says, named `name`, its hashes a run from `hash`. Its pose,
 /// hash and links stay, so the hole's or leaf's logic still starts it.
@@ -440,10 +510,9 @@ fn make_door(
     hash: u64,
 ) -> Result<()> {
     let (_, turn) = grotto.landing(end);
-    let own = match end {
-        End::Hole => grotto.entry,
-        End::Leaf => grotto.exit,
-    };
+    let own = grotto.event(end);
+    let pieces = [Piece::Go, Piece::Horse].map(|p| refer(own, hash + p as u64));
+    links_mut(actor_mut(root, own)?)?.extend(pieces);
     let door = actor_mut(root, own)?.as_mut_map()?;
     door.insert(GYAML.into(), DOOR_ACTOR.get().into());
     door.insert("Name".into(), name.into());
@@ -456,19 +525,6 @@ fn make_door(
         super::grotto_door::EVENT.into(),
     ));
     door.insert(DYNAMIC.into(), Byml::from_iter(dynamic));
-    let reference = field::REFERENCE.get();
-    let link = |to: Piece| {
-        Byml::from_iter([
-            ("Dst", Byml::U64(hash + to as u64)),
-            (GYAML, reference.into()),
-            ("Name", reference.into()),
-            ("Src", Byml::U64(own)),
-        ])
-    };
-    let links = (door.get_mut("Links")).context("an event actor with no links")?;
-    links
-        .as_mut_array()?
-        .extend([link(Piece::Go), link(Piece::Horse)]);
     let mouth = grotto.mouth;
     let anchor = field::DESTINATION_ANCHOR.get();
     let named = |n: &str| vec![("Name", Byml::from(n))];
@@ -631,7 +687,7 @@ mod tests {
         let mut doc = load_banc(&romfs, &file).unwrap();
         let vanilla = grottos(&doc.root).unwrap();
         let [open, house] = [17, 16].map(|i| at(&vanilla, GROTTOS[i].mouth).unwrap().clone());
-        assert!(place(&file, &mut doc.root, &table, &e).unwrap());
+        assert!(place(&file, &mut doc.root, &table, &e, &[]).unwrap());
         crate::entrances::rewrite(&file, &mut doc.root, &e, &table).unwrap();
         let all = actors(&doc.root).unwrap();
         let actor = |hash| all.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
