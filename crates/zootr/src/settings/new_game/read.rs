@@ -4,7 +4,7 @@ use super::*;
 
 impl NewGame {
     /// What `settings` say, and nothing a feature adds for them: a seed's
-    /// new game is [`crate::start_edits::new_game`].
+    /// new game is `start_edits::new_game`.
     pub fn from_settings(settings: &Settings) -> Result<Self> {
         let schema = schema();
         let settings = &super::with_picks(&schema, settings);

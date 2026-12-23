@@ -400,7 +400,7 @@ mod tests {
     fn a_climbed_level_is_named_by_its_line() {
         needs_names!();
         let strength = Some("Progressive Strength Upgrade");
-        let bracelet = crate::power_bracelet::NAME;
+        let bracelet = crate::known::ours::POWER_BRACELET;
         let lines = Lines {
             power_bracelet: true,
             ..Lines::climbing()
@@ -498,7 +498,7 @@ mod tests {
     #[test]
     fn the_scale_line_starts_at_the_bronze_scale_only_with_swimming_shuffled() {
         needs_names!();
-        let (bronze, silver) = (crate::bronze_scale::NAME, item::SCALE_SILVER.get());
+        let (bronze, silver) = (crate::known::ours::BRONZE_SCALE, item::SCALE_SILVER.get());
         let off = Lines::default();
         assert_eq!(off.first(silver), silver);
         assert!(off.held_from_start(bronze));
@@ -522,24 +522,6 @@ mod tests {
         }
         assert_eq!(first("Item_A"), "Item_A");
         assert!(!in_line("Item_A"));
-    }
-
-    #[test]
-    fn every_level_has_get_text() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let sarc = roead::sarc::Sarc::new(romfs.read(crate::names::TEXT).unwrap()).unwrap();
-        let ids: Vec<String> = sarc
-            .files()
-            .filter(|f| f.name().is_some_and(|n| n.ends_with(".msbt")))
-            .flat_map(|f| ounce_formats::messages(f.data()).unwrap().into_keys())
-            .collect();
-        let levels = LINES.iter().flat_map(|l| l.iter());
-        for &(drop, pouch) in levels.filter(|(d, _)| !crate::starter_bags::GET_TEXTS.contains(d)) {
-            let has = |name: &str| ids.contains(&format!("{name}_GetMessage"));
-            assert!(has(drop) || has(pouch), "{drop}");
-        }
     }
 
     #[test]

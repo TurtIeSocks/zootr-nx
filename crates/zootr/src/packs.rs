@@ -194,7 +194,7 @@ pub fn is_ammo(item: &str) -> bool {
 mod tests {
     use super::*;
     use crate::ammo;
-    use crate::settings::{NewGame, PACKS, Setting};
+    use crate::settings::{NewGame, PACKS, Setting, Settings};
 
     #[test]
     fn each_ammo_a_check_can_hold_is_one_pack_unless_the_sizes_are_vanilla() {
@@ -227,7 +227,7 @@ mod tests {
 
     #[test]
     fn custom_reads_a_number_for_each_kind() {
-        let mut settings = crate::ledger::every_shuffle();
+        let mut settings = Settings::from([(Setting::Chests, true.into())]);
         settings.set(Setting::PackSizes, Sizes::Custom);
         settings.set(PACKS[2], 12);
         let packs = NewGame::from_settings(&settings).unwrap().packs;

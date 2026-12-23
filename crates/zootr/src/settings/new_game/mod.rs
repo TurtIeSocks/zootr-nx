@@ -205,7 +205,7 @@ mod tests {
         assert!(
             !game
                 .give
-                .contains(&crate::power_bracelet::BRACELET.to_string())
+                .contains(&crate::known::ours::name::POWER_BRACELET.to_string())
         );
         assert_eq!(game.give.len(), 2);
     }
