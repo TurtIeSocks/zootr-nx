@@ -164,7 +164,7 @@ impl Area {
             .unwrap_or_default();
         let at = Chest { pos, room };
         self.placed.entry(hash).or_insert(at);
-        if gyaml.starts_with(actor::OBJ_T_BOX_A_01.trim_end_matches("_A_01")) {
+        if crate::checks::is_chest(gyaml) {
             self.chests.entry(hash).or_insert(at);
         }
     }
