@@ -555,9 +555,7 @@ pub fn rooms_in(files: &[(String, String)]) -> Result<Vec<(String, RoomFile)>> {
             .push((path.as_str(), text.as_str(), s.kind));
     }
     let mut out = vec![];
-    for (dir, mut files) in leaves {
-        // The spots first: they name the room.
-        files.sort_by_key(|f| f.2 != "spots");
+    for (dir, files) in leaves {
         let dir = dir.as_str();
         let name = paths::file_name(dir);
         let (_, mut file) = room(room_number(name), &files)?;
