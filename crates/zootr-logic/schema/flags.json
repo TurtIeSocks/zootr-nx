@@ -265,7 +265,7 @@
       "description": "Where Link gets an item that isn't shuffled yet, so logic knows, in\nits place's `flags.toml`. An entry goes the day its source joins the\npool. Rules follow the original game and are on the playtest list.",
       "properties": {
         "era": {
-          "description": "Its age's map, `child` or `adult`; the library reads it into its age.",
+          "description": "Its age's map, `child` or `adult`; the rules read it into its age.",
           "enum": [
             "child",
             "adult"
