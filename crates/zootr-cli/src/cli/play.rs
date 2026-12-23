@@ -12,6 +12,7 @@ use ounce_romfs::Romfs;
 
 use super::args::{JudgeArgs, StartArgs};
 use super::running::{saved_test, target_input};
+use super::sweep_args::SweepArgs;
 use zootr_game::vision::Vision;
 use zootr_live::dev::Dev;
 use zootr_live::live::{self, Game};
@@ -315,33 +316,9 @@ fn with_night<J: Judge, T>(
     go(&mut night)
 }
 
-/// How `zootr sweep` runs its night.
-pub(super) struct Sweep {
-    /// Rounds to run, 0 for no end.
-    pub rounds: usize,
-    /// Spots a round at most.
-    pub limit: Option<usize>,
-    /// The one settings mix every round is in.
-    pub mix: Option<String>,
-    /// What picks the spots.
-    pub only: Option<String>,
-    /// The one seed every round is on.
-    pub seed: Option<u64>,
-    /// The game to step aside from for anyone waiting for it.
-    pub yield_to: Option<String>,
-    /// A photo pass's lines, for each holder's side.
-    pub sides: Option<PathBuf>,
-}
-
-/// `zootr sweep`: the night `sweep` names.
-pub(super) fn sweep(
-    romfs: &Romfs,
-    game: &Path,
-    judge: JudgeArgs,
-    dir: PathBuf,
-    sweep: Sweep,
-) -> Result<()> {
-    let Sweep {
+/// `zootr sweep`: the night `args` name, kept in `dir`.
+pub(super) fn sweep(romfs: &Romfs, game: &Path, dir: PathBuf, args: SweepArgs) -> Result<()> {
+    let SweepArgs {
         rounds,
         limit,
         mix,
@@ -349,7 +326,9 @@ pub(super) fn sweep(
         seed,
         yield_to,
         sides,
-    } = sweep;
+        judge,
+        ..
+    } = args;
     let mix = mix.map(|name| night::pinned(&name)).transpose()?;
     let yielding = match yield_to {
         Some(game) => {

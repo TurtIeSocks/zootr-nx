@@ -16,8 +16,8 @@ use dev_args::Dev;
 use logic_args::LogicCommand;
 use model::{ModelCommand, model_command};
 use play::{
-    Shoot, Sweep, boot_command, drill, drill_report, gauntlet_run, look, photo, play, quit_command,
-    sweep, sweep_report,
+    Shoot, boot_command, drill, drill_report, gauntlet_run, look, photo, play, quit_command, sweep,
+    sweep_report,
 };
 use research::{
     census, chest_events, cutscenes, flags, flow, items, logic, logic_sample, logic_set,
@@ -346,29 +346,10 @@ pub fn run() -> Result<()> {
             dump()?;
             sweep_report(&out, from, to, &drills)
         }
-        Command::Sweep(SweepArgs {
-            out: Some(out),
-            rounds,
-            limit,
-            mix,
-            only,
-            seed,
-            yield_to,
-            sides,
-            judge,
-            ..
-        }) => {
+        Command::Sweep(mut args) if args.out.is_some() => {
             let (romfs, path) = dump()?;
-            let night = Sweep {
-                rounds,
-                limit,
-                mix,
-                only,
-                seed,
-                yield_to,
-                sides,
-            };
-            sweep(&romfs, &path, judge, out, night)
+            let out = args.out.take().unwrap_or_default();
+            sweep(&romfs, &path, out, args)
         }
         Command::Drill {
             report: Some(DrillReport::Report { out }),
