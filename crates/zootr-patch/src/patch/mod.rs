@@ -16,7 +16,9 @@ use crate::menu_slots;
 
 mod files;
 mod rooms;
-pub use files::{EXEFS, SeedTable, carries_table, exefs, install, remove, remove_cheat, split};
+pub use files::{
+    Built, EXEFS, SeedTable, carries_table, exefs, install, remove, remove_cheat, split,
+};
 pub use rooms::needs;
 use rooms::{Code, Linked};
 
