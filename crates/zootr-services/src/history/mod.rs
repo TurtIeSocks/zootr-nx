@@ -83,6 +83,16 @@ pub struct History {
     /// run's then, so none is trimmed or deleted.
     #[serde(skip)]
     held_unread: Option<String>,
+    /// The highest number a seed was given, deleted since or not.
+    #[serde(default, skip_serializing_if = "none_given")]
+    newest: u32,
+    /// Fields a newer build wrote, kept for it.
+    #[serde(flatten)]
+    other: BTreeMap<String, serde_json::Value>,
+}
+
+fn none_given(newest: &u32) -> bool {
+    *newest == 0
 }
 
 /// What lists and trimming read of a seed's report, kept in the index so
@@ -157,6 +167,9 @@ pub struct Entry {
     /// The player keeps it: trimming and Clear pass it by.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub starred: bool,
+    /// Fields a newer build wrote, kept for it.
+    #[serde(flatten)]
+    pub other: BTreeMap<String, serde_json::Value>,
 }
 
 impl Entry {
@@ -341,7 +354,9 @@ impl History {
         label: Label,
         report: Report,
     ) -> &Entry {
-        let id = self.ids().max().map_or(1, |id| id + 1);
+        // Never a deleted seed's number: a run or a boot may still name it.
+        let id = self.ids().fold(self.newest, u32::max) + 1;
+        self.newest = id;
         let extras = Extras {
             release: Some(report.written.release),
             ..extras
@@ -360,6 +375,7 @@ impl History {
             rescues: Vec::new(),
             read: BTreeSet::new(),
             starred: false,
+            other: BTreeMap::new(),
         });
         self.unsaved.insert(id, report);
         // The oldest go first, but never a spared one or this one.
@@ -380,8 +396,7 @@ impl History {
         }
     }
 
-    /// The colors seed `id` installs with from now on.
-    /// Entry `id` in other cosmetics: its colors and music.
+    /// The colors and music seed `id` installs with from now on.
     pub fn restyle(
         &mut self,
         id: u32,
@@ -410,7 +425,6 @@ impl History {
         Ok(())
     }
 
-    /// Forget one seed. Not an installed one, any game's.
     /// Forget the seeds `ids`, starred ones too, but not an installed one
     /// (any game's): how many it kept for being installed.
     /// A seed a run points at is refused, all of them with it.
@@ -629,6 +643,21 @@ mod tests {
         assert_eq!(ids(&history), [2, 3], "Clear spares installed and starred");
         assert_eq!(history.remove(&[3]).unwrap(), 0, "a starred one when asked");
         assert_eq!(ids(&history), [2]);
+    }
+
+    /// Runs and boots name a seed by its number: a new seed under a deleted
+    /// one's would pass for it.
+    #[test]
+    fn a_deleted_seeds_number_is_never_given_again() {
+        let mut history = History::default();
+        let add = |history: &mut History| {
+            let blank = (Settings::new(), Extras::default(), Label::default());
+            history.add(blank.0, blank.1, blank.2, report(1)).id
+        };
+        assert_eq!((add(&mut history), add(&mut history)), (1, 2));
+        history.remove(&[2]).unwrap();
+        let mut history = History::parse(&compat::write(&history).unwrap()).unwrap();
+        assert_eq!(add(&mut history), 3);
     }
 
     #[test]

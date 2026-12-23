@@ -56,9 +56,11 @@ impl Target {
         Ok(target)
     }
 
-    /// The preset's JSON, with the home folder written as `~`.
+    /// The preset's JSON, with the home folder written as `~`, without what
+    /// [`Target::import`] would refuse.
     pub fn export(&self) -> String {
         let mut target = self.clone();
+        target.other.clear();
         if let Some(home) = home() {
             target.map_paths(|p| collapse_home(p, &home));
         }
@@ -200,6 +202,7 @@ mod tests {
             game: Some("FakeHost".into()),
             release: Some(Release::V100),
             harness: true,
+            other: Default::default(),
         };
         let json = serde_json::to_value(&full).unwrap();
         let keys = |v: &serde_json::Value| -> Vec<String> {

@@ -1,6 +1,6 @@
 //! Where a seed installs and the game runs, and its preset JSON.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -91,6 +91,10 @@ pub struct Target {
     /// and the app never makes a run on it ([`Side`](super::Side)).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub harness: bool,
+    /// Fields a newer build wrote, kept for it.
+    #[serde(flatten)]
+    #[cfg_attr(feature = "specta", specta(skip))]
+    pub other: BTreeMap<String, serde_json::Value>,
 }
 
 impl Target {
