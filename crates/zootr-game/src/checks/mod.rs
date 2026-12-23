@@ -82,6 +82,23 @@ pub struct ItemCheck {
     pub room: Option<u32>,
 }
 
+/// A check an event hands out, rather than a placed actor.
+pub fn event_check(file: String, area: &str, hash: u64, holder: String, item: &str) -> ItemCheck {
+    ItemCheck {
+        file,
+        area: area.into(),
+        hash,
+        holder,
+        item: item.to_string(),
+        filler: None,
+        get_event: None,
+        substitute: None,
+        presence: None,
+        watched: Watched::No,
+        room: None,
+    }
+}
+
 /// A plain chest holding `item`, as tests deal to.
 #[cfg(any(test, feature = "fixture"))]
 pub fn chest(hash: u64, item: &str) -> ItemCheck {
@@ -202,6 +219,11 @@ impl From<String> for Drop {
     fn from(item: String) -> Self {
         Self { item, swap: None }
     }
+}
+
+/// The item the seed puts at `hash`, else `vanilla`.
+pub fn item_at<'a>(drops: &'a HashMap<u64, Drop>, hash: u64, vanilla: &'a str) -> &'a str {
+    drops.get(&hash).map_or(vanilla, |d| d.item.as_str())
 }
 
 /// Point each actor whose hash is in `drops` at its new item. A moved item

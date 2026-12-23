@@ -10,10 +10,10 @@ use ounce_romfs::Romfs;
 
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
+use crate::holders::{cows, shops};
 use crate::known::{Name, field, item};
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::world::{self, Era};
-use crate::{cows, shops};
 
 pub mod added;
 mod data;
@@ -389,11 +389,12 @@ pub(super) mod tests {
     use super::*;
 
     use crate::entrances::{Entrances, Spawns};
+    use crate::gifts;
+    use crate::holders::scrubs;
     use crate::known::{actor, map};
     use crate::rules::{Have, holding};
     use crate::settings::{At, GerudoFortress, OpenForest, Setting, StartingAge, Words};
     use crate::vocab::{Beat, Item};
-    use crate::{gifts, scrubs};
 
     mod played;
 

@@ -144,6 +144,11 @@ pub fn event_in(pack: &ActorPack, key: &str) -> Result<String> {
     Ok(paths::stem(name).to_owned())
 }
 
+/// The `EventSetting` row a song runs at `pack`'s actor.
+pub fn event_of(pack: &ActorPack) -> Result<String> {
+    event_in(pack, field::REPLACE_EVENT_PARAM)
+}
+
 /// What `actor` sells for on a shelf: its table's price, as bought.
 pub fn buying_price(romfs: &Romfs, actor: &str) -> Result<i32> {
     let pack = ActorPack::load(romfs, actor)?;

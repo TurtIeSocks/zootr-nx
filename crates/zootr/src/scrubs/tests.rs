@@ -2,9 +2,9 @@ use std::collections::HashMap;
 
 use ounce_formats::{EntryPoint, EventKind, Flowchart, Value};
 
+use super::edits::{edits, plain};
 use super::placements::{seller, sells};
 use super::sales::{run_into, secret};
-use super::spots::{Branch, RED, edits, plain};
 use super::*;
 use crate::checks::Drop;
 use crate::flows::{
@@ -736,27 +736,6 @@ fn each_item_sold_gets_one_line() {
         SCRUBS.iter().all(|s| own.contains(&s.item.as_ref())),
         "{own:?}"
     );
-}
-
-#[test]
-fn scrubs_are_placed_where_the_table_says() {
-    let Some(romfs) = dev_dump() else { return };
-    let placed = crate::checks::banc_files(&romfs).unwrap();
-    let mut found = std::collections::HashSet::new();
-    for rel in placed {
-        let doc = crate::checks::load_banc(&romfs, &rel).unwrap();
-        let fields: Vec<String> = SCRUBS
-            .iter()
-            .flat_map(|s| s.hashes().map(|h| format!("{h}.Dynamic.{TALK}=x")))
-            .collect();
-        let mut root = doc.root;
-        found.extend(crate::checks::set_fields(&mut root, &fields).unwrap());
-    }
-    for s in &SCRUBS {
-        for h in s.hashes() {
-            assert!(found.contains(&h), "{} {} {h}", s.area, s.name);
-        }
-    }
 }
 
 /// Every talk a seed points a scrub at has its event rows, or the game

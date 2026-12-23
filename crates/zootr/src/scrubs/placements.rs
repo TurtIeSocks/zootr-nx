@@ -7,8 +7,9 @@ use anyhow::Result;
 use ounce_formats::Byml;
 use ounce_formats::vec3::flat;
 
-use super::spots::{Branch, Scrub, edits, plain};
+use super::edits::{edits, plain};
 use super::{ACTOR, ATTACKED, HEART, ITEM, LIKE, NEUTRAL, PRICED, SOLD_OUT, TALK, TEXT};
+use super::{Branch, Scrub};
 use crate::checks::{self, Drop, GYAML, TRANSLATE};
 use crate::gifts::levels;
 use crate::known::actor;

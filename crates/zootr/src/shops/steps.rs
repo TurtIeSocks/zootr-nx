@@ -11,7 +11,7 @@ use ounce_formats::Byml;
 
 use super::boards::{self, Board};
 use super::signs::{BLANK, relink, settle, sign};
-use super::{Counts, Slot, dealt, sold};
+use super::{Counts, Slot, sells, sold};
 use crate::actors::Tables;
 use crate::checks::{Drop, copy_hash, dst, hash_of, links};
 use crate::gamedata::{GameData, Op};
@@ -55,7 +55,7 @@ pub(super) fn stepped<'a>(
     drops: &'a HashMap<u64, Drop>,
     new_game: &NewGame,
 ) -> Vec<(&'a Slot, Vec<Step>)> {
-    let dealt = dealt(slots, Counts::of(new_game), drops);
+    let dealt = sells(slots, Counts::of(new_game), drops);
     let counted = dealt.filter_map(|(slot, item)| {
         Some((
             slot,
@@ -112,7 +112,7 @@ impl<'a> Shelves<'a> {
             boards: HashMap::new(),
         };
         let mut blank = false;
-        for (slot, item) in dealt(slots, Counts::of(new_game), drops) {
+        for (slot, item) in sells(slots, Counts::of(new_game), drops) {
             shelves.sold.push(slot);
             let slot_sold = by_name(&sold::flag(slot), Op::Bool);
             for (of, board) in boards::behind(slot, slots) {
@@ -387,7 +387,7 @@ mod tests {
         let placed = |h: u64| actors.iter().find(|a| hash_of(a) == Some(h)).unwrap();
         for (goods, sign) in [(of, sign), (copy, sign_copy)] {
             // Goods name no sign that never stands.
-            let mut named = super::super::signs::signs_of(placed(goods));
+            let mut named = super::super::signs_of(placed(goods));
             assert!(named.all(|s| s != sign), "{goods}");
             let gate = crate::world::presence_of(placed(sign)).unwrap();
             assert_eq!(gate.flag, BLANK, "{goods}");

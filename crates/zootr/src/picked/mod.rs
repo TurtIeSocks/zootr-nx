@@ -241,7 +241,7 @@ pub fn flag_at(spot: &crate::generate::Spot) -> Option<String> {
 pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> Vec<Holder> {
     let lying = |c: &ItemCheck| {
         let lies = LYING.iter().any(|k| k.holds(c));
-        taken(lies, crate::gifts::item_at(drops, c.hash, &c.item))
+        taken(lies, crate::checks::item_at(drops, c.hash, &c.item))
     };
     let after = |c: &ItemCheck| match () {
         _ if seats::holds(c) => After::Seated,
@@ -255,11 +255,11 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> Vec<Holder> 
         .iter()
         .filter(|c| KINDS.iter().any(|k| k.holds(c)) || seats::holds(c) || lying(c))
         .filter(|c| {
-            let item = crate::gifts::item_at(drops, c.hash, &c.item);
+            let item = crate::checks::item_at(drops, c.hash, &c.item);
             !keeps_token(SKULLTULAS.holds(c), &c.item, item)
         })
         .map(|c| {
-            let look = crate::marks::look(crate::gifts::item_at(drops, c.hash, &c.item));
+            let look = crate::marks::look(crate::checks::item_at(drops, c.hash, &c.item));
             let far = if FLYING_POTS.holds(c) {
                 FLYING_REACH
             } else {

@@ -26,14 +26,14 @@ use zootr_hook::GORON_POT as NEW;
 
 use crate::actors;
 use crate::actors::Tables;
-use crate::checks::{Drop, ItemCheck};
+use crate::checks::{self, Drop, ItemCheck};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites, string};
 use crate::gamedata::Op;
 use crate::known::{FlagName, Name, actor, field, flag, flow, map, scene};
 use crate::made::Items;
 use crate::progressive::Lines;
 use crate::standins::{self, StandIn};
-use crate::{ammo, gifts, low, shows};
+use crate::{ammo, low, shows};
 
 /// The pot's placement, in child Goron City's static file.
 pub const HASH: Check = Check::GCPotFreestandingPoH;
@@ -74,7 +74,7 @@ fn file() -> String {
 /// The pot's check, dealt with the freestanding setting like every other
 /// heart piece lying in the world.
 pub fn check() -> ItemCheck {
-    gifts::check(file(), map::GORON_CITY, HASH.hash(), POT.to_string(), PIECE)
+    checks::event_check(file(), map::GORON_CITY, HASH.hash(), POT.to_string(), PIECE)
 }
 
 /// Whether `check` is the pot's.
@@ -108,7 +108,7 @@ fn gate(k: usize) -> String {
 
 /// What the pot drops when that isn't its heart piece.
 fn dealt(drops: &HashMap<u64, Drop>) -> Option<&str> {
-    Some(gifts::item_at(drops, HASH.hash(), PIECE)).filter(|item| **item != **PIECE)
+    Some(checks::item_at(drops, HASH.hash(), PIECE)).filter(|item| **item != **PIECE)
 }
 
 /// Each step of what the pot drops past its first, by its number, with the

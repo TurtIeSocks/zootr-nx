@@ -13,8 +13,8 @@ use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
 use crate::actors::{COMPONENTS, MODEL};
-use crate::checks::Drop;
-use crate::gifts::{self, GIFTS};
+use crate::checks::{self, Drop};
+use crate::gifts::GIFTS;
 use crate::known::{Name, actor};
 use crate::made::Items;
 
@@ -88,7 +88,7 @@ pub fn write(
         .iter()
         .find(|g| g.flow == DAMPE)
         .context("no gift for Dampe's dig")?;
-    let item = gifts::item_at(drops, gift.hash(), gift.item);
+    let item = checks::item_at(drops, gift.hash(), gift.item);
     if item == gift.item {
         return Ok(());
     }

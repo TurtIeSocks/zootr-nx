@@ -1,14 +1,12 @@
 //! Business scrubs as checks: each sells the seed's item, once.
 //!
-//! The spots and what they sell live in `spots`, the placement fields and
-//! seller lines a seed writes in `placements`, and the edits to the shared
-//! flow in `events` and `sales`.
+//! The spots and what they sell are `holders::scrubs`. Which of them a seed
+//! edits is in `edits`, the placement fields and seller lines it writes in
+//! `placements`, and the edits to the shared flow in `events` and `sales`.
 use std::sync::LazyLock;
 
 use crate::known::{FlagName, Name, actor, field, flag, flow, scene};
 
-pub const FLOW: &Name = flow::ENEMY_SCRUB_BUSINESS_COMMON;
-pub const HOLDER: &str = "Business Scrub";
 /// The placed actor every Business Scrub check is.
 pub const ACTOR: &Name = actor::ENEMY_SCRUB_BUSINESS;
 /// Copies the placement's items into `TEMP`, then dispatches on it.
@@ -82,15 +80,15 @@ const SOLD_OUT: [&Name; 3] = [
 /// every flow a sale does.
 const LIKE: &Name = actor::ENEMY_SCRUB_BUSINESS_BOMB_01;
 
+mod edits;
 mod events;
 mod placements;
 mod sales;
-mod spots;
 #[cfg(test)]
 mod tests;
 
 #[cfg(test)]
 use crate::gifts::levels::Level;
+pub use crate::holders::scrubs::*;
 pub use placements::{events, fields, flags, gone, leaves, lines, sold_out};
 pub(crate) use sales::write;
-pub use spots::{SCRUBS, at, checks, of};

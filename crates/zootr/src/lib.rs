@@ -97,6 +97,7 @@ pub mod heights;
 mod held;
 pub mod hints;
 pub mod history;
+pub mod holders;
 mod hook_event;
 pub mod hunt;
 pub mod ice_traps;

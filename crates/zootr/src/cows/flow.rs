@@ -89,14 +89,14 @@ pub fn give(
                     to,
                 };
                 let own = call(cow.event.clone(), Some(copy(cow.clone_name())));
-                (plain_flow.clone(), copy(cow.gold_look()?), own)
+                (plain_flow.clone(), copy(look::gold_look(cow)?), own)
             }
             false => {
                 let (flow, entry) = target(&events, &cow.event)?;
                 let gold = CopyOf {
                     from: entry.clone(),
                     actor: cow.actor().to_owned(),
-                    to: cow.gold_look()?,
+                    to: look::gold_look(cow)?,
                 };
                 (flow, gold, call(entry, None))
             }

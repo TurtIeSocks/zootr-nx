@@ -1,0 +1,8 @@
+//! What holds the checks: every kind of thing the game places or an event
+//! hands out, how each is found, what it holds in the vanilla game, and which
+//! of them a new game deals. Nothing here writes: what a seed changes at one
+//! is its feature's (`cows`, `shops`).
+
+pub mod cows;
+pub mod scrubs;
+pub mod shops;

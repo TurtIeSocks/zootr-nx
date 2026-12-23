@@ -11,29 +11,14 @@ use anyhow::Result;
 use ounce_formats::Byml;
 
 use crate::actors::{Tables, row};
-use crate::checks::{dst, links, str_field};
+use crate::checks::dst;
+use crate::holders::shops::is_sign;
 use crate::known::field;
 
-/// The link from goods to their sign.
-const SIGN: &str = "Reference";
 /// The signs that say a count, by the count, two digits.
 pub(super) const COUNTED: &str = "Shop_Board_Bundle_";
 /// The Bool a sign with nothing to say waits on. Nothing sets it.
 pub const BLANK: &str = "ZootrNoShopSign";
-
-/// Whether `link` is named `name`.
-pub(super) fn named(link: &Byml, name: &str) -> bool {
-    str_field(link, "Name") == Some(name)
-}
-
-fn is_sign(link: &Byml) -> bool {
-    named(link, SIGN)
-}
-
-/// The signs a goods placement names: its count's, its "Sold Out" board.
-pub(super) fn signs_of(actor: &Byml) -> impl Iterator<Item = u64> {
-    links(actor).iter().filter(|l| is_sign(l)).filter_map(dst)
-}
 
 /// Drops goods placement `hash`'s links to the signs `away` says never
 /// stand, so all it names can hear it's sold out, and has the rest say

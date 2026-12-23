@@ -11,11 +11,12 @@ use super::exits;
 use super::rooms::RoomPlaces;
 use super::scan::Scan;
 use crate::checks::ItemCheck;
+use crate::gates;
+use crate::holders::{cows, shops};
 use crate::known::{actor, map};
 use crate::rules::Book;
 use crate::tools::Tools;
 use crate::world::{self, Era};
-use crate::{cows, gates, shops};
 
 /// What the world reads from the game: the same for every seed with the
 /// same checks, so a seed that rolls new doors reads it once.

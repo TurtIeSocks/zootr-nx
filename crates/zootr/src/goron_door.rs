@@ -7,35 +7,19 @@
 //! of Fire quest where the adult's scene left it. The leave events only
 //! picked a light on Darunia's son after the quest.
 
-use anyhow::{Context, Result, ensure};
-use oot_api::{GetStoneOfFire, Holds, Placement, SageOfFire, Step};
+use anyhow::{Result, ensure};
+use oot_api::{GetStoneOfFire, SageOfFire, Step};
 use ounce_formats::{Byml, EventKind};
 use ounce_romfs::Romfs;
 
 use crate::arrivals;
-use crate::checks::{DYNAMIC, actors_mut, hash_of};
+use crate::checks::actors_mut;
 use crate::cutscenes::played_set;
+use crate::entrances::goron::plain;
 use crate::events::Flows;
 use crate::flows::{self, Rewrites};
-use crate::known::{Name, field, flag, flow, scene};
+use crate::known::{field, flag, flow, scene};
 use crate::steps;
-
-/// The doors into the city, in each age's trail map, then each age's
-/// crater map.
-const DOORS: [Placement; 4] = [
-    Placement::DMTGoronCityChildDoor,
-    Placement::DMTGoronCityAdultDoor,
-    Placement::DMCGoronCityChildDoor,
-    Placement::DMCGoronCityAdultDoor,
-];
-
-/// The fields that boot its first-visit scenes, which the other doors lack.
-const SCENES: [&Name; 4] = [
-    field::INIT_EVENT_NAME,
-    field::INIT_EVENT_FLAG,
-    field::ADD_EVENT_NAME,
-    field::ADD_EVENT_FLAG,
-];
 
 /// The step the trail Goron's talk moved the Stone of Fire quest to, which
 /// only the child's arrival read, and the one that arrival moved it on to.
@@ -47,25 +31,6 @@ const TALK: [Step; 2] = [
 /// Where the adult's scene left the Sage of Fire quest.
 const SAGE: Step = SageOfFire::StopDaruniaJr;
 
-/// `actor` made plain if it's one of [`DOORS`]: the generic leave, and no
-/// first-visit scene. Returns whether it was.
-fn plain(actor: &mut Byml) -> Result<bool> {
-    if !hash_of(actor).is_some_and(|h| DOORS.holds(h)) {
-        return Ok(false);
-    }
-    let dynamic = (actor.as_mut_map()?)
-        .get_mut(DYNAMIC)
-        .context("a door with no Dynamic")?
-        .as_mut_map()?;
-    for key in SCENES {
-        let key: &str = key;
-        dynamic.remove(key);
-    }
-    let leave = Byml::String(scene::SY_BANC_CHANGE_GO.get().into());
-    dynamic.insert(field::FIRST_EVENT_NAME.get().into(), leave);
-    Ok(true)
-}
-
 /// Each door in `root`, a map's placements, made plain. Returns whether
 /// the map held one.
 pub fn place(root: &mut Byml) -> Result<bool> {
@@ -74,17 +39,6 @@ pub fn place(root: &mut Byml) -> Result<bool> {
         any |= plain(actor)?;
     }
     Ok(any)
-}
-
-/// A plain copy of `actor` if it's one of the doors, so what reads the
-/// vanilla maps reads them as the seed writes them.
-pub fn plain_copy(actor: &Byml) -> Result<Option<Byml>> {
-    if !hash_of(actor).is_some_and(|h| DOORS.holds(h)) {
-        return Ok(None);
-    }
-    let mut copy = actor.clone();
-    plain(&mut copy)?;
-    Ok(Some(copy))
 }
 
 /// The new-game flags: both scenes played, Darunia's son spawned as the
@@ -125,13 +79,15 @@ pub fn talk(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use oot_api::Holds;
     use ounce_formats::Flowchart;
 
     use super::*;
-    use crate::checks::{actors, banc_files, load_banc, str_field};
+    use crate::checks::{DYNAMIC, actors, banc_files, hash_of, load_banc, str_field};
+    use crate::entrances::goron::{DOORS, SCENES};
     use crate::entrances::{Entrances, Table, rewrite};
     use crate::game::dev_dump;
-    use crate::known::{flag, map};
+    use crate::known::{Name, map};
     use crate::world::node_of;
 
     /// Whether `flow`'s trail Goron talk moves the Stone of Fire quest to

@@ -127,7 +127,7 @@ impl Bundles {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shops::slots;
+    use crate::holders::shops::slots;
 
     /// Every slot's goods bring a pool item, and these had to round down
     /// (or up to the smallest form): no pool form holds their count.

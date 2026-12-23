@@ -10,13 +10,13 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use super::drops::{pickup_for, template_for};
 use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, steps};
 use crate::actors::Tables;
-use crate::checks::{Drop, GYAML, ItemCheck};
+use crate::ammo;
+use crate::checks::{self, Drop, GYAML, ItemCheck};
 use crate::known::actor;
 use crate::made::Items;
 use crate::marks;
 use crate::standins::chain::Then;
 use crate::standins::{Placed, Stand, StandIn, placed_rise};
-use crate::{ammo, gifts};
 
 /// A holder whose item changed, and the actor its placement field names.
 pub struct Moved<'a> {
@@ -96,7 +96,7 @@ pub fn moved<'a>(
     for (n, (of, vanilla, field, seated, hovering, silver, holder)) in
         holders.into_iter().enumerate()
     {
-        let item = gifts::item_at(drops, of, vanilla);
+        let item = checks::item_at(drops, of, vanilla);
         if item == vanilla && !seated && !silver && ammo::need(item, progressive).is_none() {
             continue;
         }
@@ -261,7 +261,7 @@ fn kept<'a>(
     (checks.iter())
         .filter(|c| kind_of(c).is_some_and(Kind::fixes_drop))
         .filter(move |c| {
-            let item = gifts::item_at(drops, c.hash, &c.item);
+            let item = checks::item_at(drops, c.hash, &c.item);
             item == c.item
                 && ammo::need(item, lines).is_none()
                 && pickup_for(item, true).as_deref() == Some(item)

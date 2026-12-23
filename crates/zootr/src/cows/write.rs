@@ -16,7 +16,7 @@ use crate::song_events::{clone, event_of};
 pub fn fields(cows: &[Cow]) -> Result<Vec<String>> {
     let mut fields = Vec::new();
     for c in cows {
-        let gold = c.gold_look()?;
+        let gold = look::gold_look(c)?;
         for p in &c.placements {
             fields.push(format!("{}.{GYAML}={gold}", p.hash));
             if c.plain() {
@@ -69,7 +69,7 @@ pub fn write(
                 cow.actor(),
             ),
         };
-        let name = cow.gold_look()?;
+        let name = look::gold_look(cow)?;
         clone(
             builder,
             template,

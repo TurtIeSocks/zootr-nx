@@ -10,9 +10,11 @@ use ounce_formats::murmur3;
 
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
+use crate::holders::{scrubs, shops};
 use crate::prices::{self, Seller};
 use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule, Takes};
-use crate::{gifts, keys, pickups, scrubs, shops, silver};
+use crate::shops::{offering, offerings};
+use crate::{gifts, keys, pickups, silver};
 
 /// One thing the solver adds to a check.
 pub struct Added {
@@ -135,7 +137,7 @@ pub(super) fn fairy_pay(book: &Book, ctx: &Ctx, source: &SourceRule) -> Result<O
 /// Requiem of Spirit beside the Colossus fountain).
 fn fairy_of(book: &Book, source: &SourceRule) -> Option<(u64, i32)> {
     source.region.as_ref()?;
-    shops::offerings().find(|(hash, _)| {
+    offerings().find(|(hash, _)| {
         book.check(*hash).is_some_and(|e| {
             e.place.as_ref().is_some_and(|(p, _)| *p == source.place) && e.region == source.region
         })
@@ -150,7 +152,7 @@ pub(crate) fn sale(check: &ItemCheck, slot: Option<&shops::Slot>) -> Option<(Sel
         (Some(slot), ..) => Some((Seller::Shop, slot.vanilla)),
         (_, Some(scrub), _) => Some((Seller::Scrub, scrub.vanilla)),
         (.., Some(vanilla)) => Some((Seller::Merchant, vanilla)),
-        _ => shops::offering(check.hash).map(|rupees| (Seller::Fairy, rupees)),
+        _ => offering(check.hash).map(|rupees| (Seller::Fairy, rupees)),
     }
 }
 
@@ -169,7 +171,7 @@ pub fn price_word(hash: u64, tier: usize) -> String {
 /// A1).
 pub fn kind_need(book: &Book, check: &ItemCheck) -> Option<(String, &'static str)> {
     let (word, code) = match scrubs::of(check) {
-        Some(_) => (Some(Ability::StunScrub.to_string()), "scrubs::of"),
+        Some(_) => (Some(Ability::StunScrub.to_string()), "holders::scrubs::of"),
         None if derived_kind(check) => {
             let hash = murmur3(&check.holder);
             let row = book.kinds.iter().find(|k| k.hash == hash);
@@ -363,7 +365,7 @@ mod tests {
             return;
         };
         let book = Book::load().unwrap();
-        let din = shops::OFFERINGS[1].hash();
+        let din = crate::shops::OFFERINGS[1].hash();
         for gifts in [true, false] {
             let new_game = dear(gifts);
             let ctx = Ctx::unrolled(&new_game);

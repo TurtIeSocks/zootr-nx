@@ -380,7 +380,9 @@ pub(super) mod tests {
     pub(super) fn inventory_of(has: &[(&MapName, &Name)]) -> Inventory {
         let keys = actors().map(|a| (a, murmur3(a))).collect();
         let found: Vec<_> = (has.iter())
-            .map(|&(area, item)| crate::gifts::check(String::new(), area, 1, "Chest".into(), item))
+            .map(|&(area, item)| {
+                crate::checks::event_check(String::new(), area, 1, "Chest".into(), item)
+            })
             .collect();
         Inventory {
             keys,
