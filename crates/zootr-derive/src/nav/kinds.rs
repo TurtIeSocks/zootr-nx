@@ -3,7 +3,7 @@
 
 use std::sync::LazyLock;
 
-use crate::known::{field, flag};
+use crate::known::{actor, field};
 
 /// Name prefixes of what Link can see or touch. The rest (terrain, areas,
 /// anchors, sound and effect locators) shows with `all`.
@@ -24,7 +24,7 @@ static SEEN: LazyLock<[&str; 17]> = LazyLock::new(|| {
         "Scrub",
         "Shop",
         "Tree",
-        flag::WALL_CRACK,
+        actor::WALL_CRACK,
         "Weapon",
     ]
 });

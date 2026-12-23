@@ -130,7 +130,7 @@ static HALTED: LazyLock<[Halted; 1]> = LazyLock::new(|| {
         },
         [
             format!("{}=false", flag::GORON_CITY_BOMB_HITS_GORON006),
-            format!("{}=0", field::GORON_CITY_GORON006_BOMB_HITS_WRONG_AREA),
+            format!("{}=0", flag::GORON_CITY_GORON006_BOMB_HITS_WRONG_AREA),
             format!("{}=false", flag::GORON_CITY_GET_BOMB_BAG_FROM_GORON006),
         ],
         field::GORON_CITY_GET_BOMB_BAG_LINK_POSITION,
@@ -456,7 +456,7 @@ mod tests {
             };
             assert_eq!(map, map::MARKET_ADULT);
             let set: Vec<_> = ready.iter().map(|e| preset(e)).collect();
-            assert_eq!(set, [(&**flag::GHOST_SHOP_COUPON_NUM, points)]);
+            assert_eq!(set, [(flag::GHOST_SHOP_COUPON_NUM.get(), points)]);
             assert_eq!(*give, Some(&**item::BOTTLE_BIG_POE));
         }
     }
@@ -519,8 +519,8 @@ mod tests {
         assert_eq!(
             set,
             [
-                (&**flag::NPC_HYLIA_045_HAS_DIVED, "false"),
-                (&**flag::NPC_HYLIA_045_DEPTH_OF_DIVING, "9")
+                (flag::NPC_HYLIA_045_HAS_DIVED.get(), "false"),
+                (flag::NPC_HYLIA_045_DEPTH_OF_DIVING.get(), "9")
             ]
         );
     }

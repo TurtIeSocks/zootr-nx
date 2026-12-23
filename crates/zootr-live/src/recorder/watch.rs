@@ -176,7 +176,7 @@ impl Drop for Watch {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::flag;
+    use crate::known::field;
 
     fn unsigned() -> Result<u8> {
         Err(NotSigned { pid: 1 }.into())
@@ -198,10 +198,10 @@ mod tests {
             matches!(decide::<u8>(Err(Unsupported.into()), None), Next::Wait(why) if why == NO_LIVE)
         );
         let booting = decide::<u8>(
-            Err(anyhow::anyhow!("no {}\nyet", flag::GAME_DATA)),
+            Err(anyhow::anyhow!("no {}\nyet", field::GAME_DATA)),
             Some(dir.clone()),
         );
-        assert!(matches!(booting, Next::Retry(why) if why == format!("no {}", flag::GAME_DATA)));
+        assert!(matches!(booting, Next::Retry(why) if why == format!("no {}", field::GAME_DATA)));
         let said = anyhow::anyhow!("raw").context(crate::plain::Plain(live::STARTING.into()));
         assert!(
             matches!(decide::<u8>(Err(said), Some(dir)), Next::Retry(why) if why == live::STARTING)

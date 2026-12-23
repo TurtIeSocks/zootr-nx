@@ -2,7 +2,7 @@
 //! price needs in logic.
 
 use crate::gifts;
-use crate::known::{Name, flag, item, scene};
+use crate::known::{FlagName, Name, flag, item, scene};
 use anyhow::Result;
 
 use crate::prices::CAPS;
@@ -23,7 +23,7 @@ pub struct Offering {
     pub flow: &'static Name,
     pub rupees: i32,
     /// The Int her lines show it by: its default is the offering.
-    pub shown: &'static Name,
+    pub shown: &'static FlagName,
 }
 
 impl Offering {
@@ -46,7 +46,7 @@ pub const OFFERINGS: [Offering; 6] = [
     fairy(scene::FAIRY_FOUNTAIN_COURAGE, 500, flag::GREAT_FAIRY_PRICE6),
 ];
 
-const fn fairy(flow: &'static Name, rupees: i32, shown: &'static Name) -> Offering {
+const fn fairy(flow: &'static Name, rupees: i32, shown: &'static FlagName) -> Offering {
     Offering {
         flow,
         rupees,

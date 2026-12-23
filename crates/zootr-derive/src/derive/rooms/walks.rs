@@ -6,7 +6,7 @@ use ounce_formats::vec3::dist;
 
 use super::label::Labels;
 use super::{NEAR, confirmed};
-use crate::known::{field, flag};
+use crate::known::{actor, field};
 use crate::nav::Level;
 use crate::nav::graph::Cross;
 use crate::nav::graph::Graph;
@@ -22,7 +22,7 @@ pub(super) fn held(level: &Level, kept: &BTreeSet<u64>) -> Vec<[f32; 3]> {
     (level.placed.iter())
         .filter(|p| {
             p.hash.is_some_and(|h| kept.contains(&h))
-                || p.name == flag::START_POS.get()
+                || p.name == actor::START_POS.get()
                 || p.name == field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get()
         })
         .map(|p| p.pose.at)

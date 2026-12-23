@@ -17,7 +17,7 @@ use crate::flows::{
     self, ACTOR, GAME_DATA, IN_POUCH, IS_BOOL, Model, Rewrites, SET_BOOL, param, running, set,
     string,
 };
-use crate::known::{Name, field, flag, flow, item};
+use crate::known::{FlagName, Name, field, flag, flow, item};
 
 /// The chest that holds the Hookshot, then the one with the heart piece.
 pub const HOOKSHOT_CHEST: Check = Check::GraveyardDampeRaceHookshotChest;
@@ -40,13 +40,13 @@ const SET_ENUM: (&Name, &Name) = (
 /// What the race asks for the Hookshot: in the pouch, and whether it was
 /// ever got. Each says "yes" with case 0, as the Bool that stands in does.
 const EVER_GOT: (&Name, &Name) = (field::GAME_DATA_ACTOR, flow::EVENT_QUERY_CHECK_IS_GET);
-const GOT: &Name = flag::ACTOR_NAME;
+const GOT: &Name = field::ACTOR_NAME;
 const HOOKSHOT: &Name = item::HOOKSHOT;
 /// The Bool the game sets when Link takes the second prize.
-const HEART: &Name = flag::UNDER_THE_GRAVE_DAMPE_RACE_HEART_GETED;
+const HEART: &FlagName = flag::UNDER_THE_GRAVE_DAMPE_RACE_HEART_GETED;
 /// The state the race keeps for its chest, and the value each chest's
 /// opening sets.
-const STATE: &Name = flag::MINIGAME_DAMPE_RACE_TREASURE_BOX_STATE;
+const STATE: &FlagName = flag::MINIGAME_DAMPE_RACE_TREASURE_BOX_STATE;
 const OPENED: [(&Name, &str); 2] = [
     (field::OPENED_HOOK_SHOT, FIRST),
     (field::OPENED_HEART_PIECE, SECOND),

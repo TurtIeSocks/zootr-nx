@@ -237,7 +237,7 @@ mod tests {
     use super::super::tests::{FAKE, dealt, line, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::known::flow;
+    use crate::known::{FlagName, flow};
     use crate::settings::{NewGame, Setting, Settings};
     use oot_api::SubEventGhostShop;
 
@@ -269,7 +269,7 @@ mod tests {
     }
 
     /// The quest's done once a sale runs its last step.
-    const COMPLETED: &Name = flag::SUB_EVENT_GHOST_SHOP_IS_COMPLETED_EXP;
+    const COMPLETED: &FlagName = flag::SUB_EVENT_GHOST_SHOP_IS_COMPLETED_EXP;
 
     /// One sale: what it gives of `items`, the points after, and whether
     /// it pays the plain price.

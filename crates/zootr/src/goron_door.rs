@@ -153,7 +153,7 @@ pub(crate) mod tests {
 
     /// Whether `flags` hold the new-game flags.
     pub(crate) fn flags_land(flags: &[String]) -> bool {
-        let visit = format!("{}.{}=true", field::IS_VISIT_LOCATION, map::GORON_CITY);
+        let visit = format!("{}.{}=true", flag::IS_VISIT_LOCATION, map::GORON_CITY);
         let son = format!("{}=true", flag::SAGE_OF_FIRE_GENERATE_DARUNIA_JR);
         [scene::GORON_0000, flow::SAGE_OF_FIRE_CITY_IN]
             .iter()

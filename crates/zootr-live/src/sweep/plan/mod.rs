@@ -12,7 +12,7 @@ use crate::events::Flows;
 use crate::gamedata::GameData;
 use crate::generate::Spot;
 use crate::gifts::GIFTS;
-use crate::known::{Name, actor};
+use crate::known::{FlagName, Name, actor};
 use crate::nav::kinds::{self, Act};
 use crate::placed::{self, Pose};
 use crate::warp::{self, Side};
@@ -235,8 +235,8 @@ const NPC: &str = "Npc_";
 pub struct Halt {
     /// His actor, to find his placement by.
     pub actor: &'static Name,
-    pub passing: &'static Name,
-    pub hit: &'static Name,
+    pub passing: &'static FlagName,
+    pub hit: &'static FlagName,
 }
 
 /// Where the placement named `label` stands in `map`.

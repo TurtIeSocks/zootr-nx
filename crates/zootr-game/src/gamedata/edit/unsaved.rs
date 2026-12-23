@@ -58,7 +58,7 @@ fn add_unsaved(
         .filter_map(hash_of)
         .collect();
     if let Some((hash, _)) = values.iter().find(|(h, _)| hashes.contains(&u64::from(*h))) {
-        bail!("{} already has an entry {hash:#010x}", flag::GAME_DATA);
+        bail!("{} already has an entry {hash:#010x}", field::GAME_DATA);
     }
     let entries = table(root, kind)?;
     let unsaved = |e: &&BymlMap| save_file(e).ok() == Some(-1) && like(e);

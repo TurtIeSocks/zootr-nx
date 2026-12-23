@@ -18,17 +18,17 @@ use crate::checks::swap_strings;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, Op};
 use crate::graphs::logic;
-use crate::known::{MapName, Name, actor, field, flag, map};
+use crate::known::{FlagName, MapName, Name, actor, field, flag, map};
 use crate::settings::{Setting, Words};
 
-const WATER: &Name = flag::ZORA_DOMAIN_EXIST_WATER;
-const SAGE: &Name = flag::SAGE_OF_WATER_IS_COMPLETED_EXP;
+const WATER: &FlagName = flag::ZORA_DOMAIN_EXIST_WATER;
+const SAGE: &FlagName = flag::SAGE_OF_WATER_IS_COMPLETED_EXP;
 /// Until this Navi remarks on the cold and the frozen Zoras. Only graphs ask.
-const REMARKS: &Name = flag::SAGE_OF_WATER_IS_AFTER_STEP08_EXP;
+const REMARKS: &FlagName = flag::SAGE_OF_WATER_IS_AFTER_STEP08_EXP;
 
 /// Until the lake's scene has played, the thawing maps' fish, birds and
 /// insects stay away. Only placements ask.
-const LAKE_SCENE: &Name = flag::HAVE_PLAYED_EVENT_DM_LAKE_HRL_0020;
+const LAKE_SCENE: &FlagName = flag::HAVE_PLAYED_EVENT_DM_LAKE_HRL_0020;
 
 /// The adult's maps that thaw. The Domain's is two, frozen and thawed.
 const MAPS: [&MapName; 3] = [

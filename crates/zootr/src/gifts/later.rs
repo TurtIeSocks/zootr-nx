@@ -138,7 +138,7 @@ mod tests {
     use crate::cutscenes::played_set;
     use crate::gifts::gift::SKIPPED_IN;
     use crate::gifts::tests::*;
-    use crate::known::{actor, field, flag, flow, item, scene};
+    use crate::known::{actor, field, flow, item, scene};
     use crate::settings::Skip;
     use oot_api::{DoorOfTime, GotoHyruleCastle};
 
@@ -187,7 +187,7 @@ mod tests {
         // The letter prop still acts in the cue, but nothing grants.
         for gone in [
             "Zeldaletter",
-            &format!("{}=\"{}\"", flag::ACTOR_NAME, item::ZELDA_LETTER),
+            &format!("{}=\"{}\"", field::ACTOR_NAME, item::ZELDA_LETTER),
             item::MEDAL_FIRE,
         ] {
             assert!(!scene.contains(gone), "the scene still has {gone}");
@@ -259,7 +259,7 @@ mod tests {
             "the scene still grants"
         );
         assert!(
-            !scene.contains(&format!("{}=\"{}\"", flag::ACTOR_NAME, item::BOTTLE)),
+            !scene.contains(&format!("{}=\"{}\"", field::ACTOR_NAME, item::BOTTLE)),
             "the dealt item reached the scene"
         );
         let (before, after) = (events(&vanilla), events(&scene));
@@ -317,7 +317,7 @@ mod tests {
         assert!(!scene.tier.skippable());
     }
 
-    const MEET: &Name = flag::GOTO_HYRULE_CASTLE_MEET_ZELDA;
+    const MEET: &Name = flow::GOTO_HYRULE_CASTLE_MEET_ZELDA;
 
     const LETTER: &Name = item::ZELDA_LETTER;
 

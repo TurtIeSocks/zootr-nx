@@ -22,7 +22,7 @@ use crate::events::Flows;
 use crate::flags::{PLAYED, played_flag, played_name};
 use crate::flows::{self, BANC_CHANGE, Rewrites};
 use crate::gamedata::GameData;
-use crate::known::{Name, actor, field, flag, flow, scene};
+use crate::known::{Name, actor, field, flow, scene};
 use crate::settings::skip::{AREAS, WHOLE};
 use crate::settings::{Skip, Skips};
 use crate::{arrivals, checks, cut, fountain, gifts};
@@ -417,7 +417,7 @@ mod tests {
             map::DEATH_MOUNTAIN_TRAIL,
             map::KAKARIKO_VILLAGE,
         ] {
-            let visit = format!("{}.{area}=true", field::IS_VISIT_LOCATION);
+            let visit = format!("{}.{area}=true", flag::IS_VISIT_LOCATION);
             assert!(flags.contains(&visit), "{visit}");
         }
         let (_, none) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::default()).unwrap();
@@ -466,7 +466,7 @@ mod tests {
             &played_set(scene::LAKE_HRL_0010),
             &format!("{}=true", flag::NPC_LAKE_HRL_0010_JUST_BEFORE_TALK),
             &played_set(scene::KOKIRI_0045),
-            &format!("{}=true", scene::KOKIRI_0050_AFTER_NEAR_END),
+            &format!("{}=true", flag::KOKIRI_0050_AFTER_NEAR_END),
         ] {
             assert!(flags.contains(&f.to_owned()), "{f} in {flags:?}");
         }

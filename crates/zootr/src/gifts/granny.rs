@@ -9,6 +9,7 @@
 
 use super::later::models;
 use super::*;
+use crate::known::FlagName;
 
 /// Her flow.
 pub(super) const GRANNY: &Name = actor::NPC_HYLIA_053_ADULT;
@@ -36,9 +37,9 @@ const SET_INT: (&Name, &Name) = (
     flow::EVENT_TRIGGER_SET_GAME_DATA_INT,
 );
 /// The price a shop line's tag shows, which her vanilla sale sets too.
-const PRICE_INT: &Name = flag::SIMPLE_SHOP_PRICE;
+const PRICE_INT: &FlagName = flag::SIMPLE_SHOP_PRICE;
 /// Whether her first talk thanked Link for the mushroom already.
-const THANKED: &Name = flag::KAKARIKO_VILLAGE_IS_AFTER_FIRST_TALK_MAKE_BLUE_POTION;
+const THANKED: &FlagName = flag::KAKARIKO_VILLAGE_IS_AFTER_FIRST_TALK_MAKE_BLUE_POTION;
 
 /// Put her check in front of her shop: until [`SOLD`] is set, she offers
 /// `item` for `price` and sells it without a bottle. Returns the grant.

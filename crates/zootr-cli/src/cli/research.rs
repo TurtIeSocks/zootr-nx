@@ -13,7 +13,7 @@ use super::logic_args::{LogicCommand, RoomEntry};
 use crate::derive::rooms as derive_rooms;
 use crate::dungeon::Dungeon;
 use crate::entrances::Spawns;
-use crate::known::{field, flag};
+use crate::known::field;
 use crate::rules::rooms::write;
 use crate::vocab::Item;
 use crate::{
@@ -135,7 +135,7 @@ pub(super) fn items(romfs: &Romfs) -> Result<()> {
         println!(
             "{:<8} {:<11} {:<11} {:<4} {:>3}  {}",
             i.category(),
-            i.field(flag::GET_TYPE),
+            i.field(field::GET_TYPE),
             i.field(field::TAB_CATEGORY),
             if i.assignable.is_some() { "btn" } else { "-" },
             drops.get(&i.actor).copied().unwrap_or(0),

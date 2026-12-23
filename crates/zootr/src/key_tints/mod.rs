@@ -405,7 +405,7 @@ mod tests {
     use crate::actors::{MODEL, path_of, renamed};
     use crate::copies::POUCH_TEXT;
     use crate::game::dev_dump;
-    use crate::known::{field, flag};
+    use crate::known::field;
     use crate::settings::DungeonKeys;
 
     #[test]
@@ -833,7 +833,7 @@ mod tests {
                 let pouch = crate::actors::row(&tables.pouch, copy).unwrap();
                 let deal = pouch.get(field::POUCH_SPECIAL_DEAL.get()).unwrap();
                 let actor = crate::actors::row(&tables.actor, copy).unwrap();
-                let called = actor.get(flag::ACTOR_NAME.get()).unwrap();
+                let called = actor.get(field::ACTOR_NAME.get()).unwrap();
                 let called_is = if own { copy.as_str() } else { template.get() };
                 assert_eq!(called.as_string().unwrap(), called_is, "{copy}");
                 if own {

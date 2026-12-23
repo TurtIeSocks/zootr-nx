@@ -5,7 +5,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{BymlDoc, Flowchart, Restbl, frame_dict_id};
 use ounce_romfs::Romfs;
 
-use crate::known::flag;
+use crate::known::field;
 use crate::{checks, flows, gamedata};
 
 /// Recompress `contents` as a mod would and check the game can read it back
@@ -87,7 +87,7 @@ pub(super) fn selftest(romfs: &Romfs) -> Result<()> {
     let exps = gamedata::GameData::load(romfs)?.check_all()?;
     println!(
         "ok  {exps} {} BoolExps decode to one value each",
-        flag::GAME_DATA
+        field::GAME_DATA
     );
     Ok(())
 }

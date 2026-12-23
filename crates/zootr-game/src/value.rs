@@ -169,7 +169,7 @@ pub fn scalar(gd: &GameData, kind: &str, text: &str) -> Result<u32> {
     if element(kind) == "Enum" && gd.name(raw) != text {
         bail!(
             "{text} isn't a value of any {} enum",
-            crate::known::flag::GAME_DATA
+            crate::known::field::GAME_DATA
         );
     }
     Ok(raw)

@@ -156,7 +156,7 @@ pub const PRESETS: [Preset; 16] = [
         // had it.
         edits: || {
             all(
-                [field::KOKIRI_FOREST_MEET_DEKU_TREE_OPEN_DEKU_TREE_MOUTH],
+                [flag::KOKIRI_FOREST_MEET_DEKU_TREE_OPEN_DEKU_TREE_MOUTH],
                 "true",
             )
         },
@@ -201,8 +201,8 @@ pub const PRESETS: [Preset; 16] = [
             let mut edits = page_guides();
             edits.extend(all(
                 [
-                    field::UI_IS_FINISH_CHALLENGE_MENU_OPEN_EVENT,
-                    field::UI_IS_OPEN_CHALLENGE_MENU_ONCE,
+                    flag::UI_IS_FINISH_CHALLENGE_MENU_OPEN_EVENT,
+                    flag::UI_IS_OPEN_CHALLENGE_MENU_ONCE,
                 ],
                 "true",
             ));
@@ -368,7 +368,7 @@ pub fn apply(gd: &GameData, root: &mut Byml, edits: &[String]) -> Result<Vec<Str
         let hash = savefile::hash_of(name);
         let table = gd
             .kind(hash)
-            .with_context(|| format!("{name} isn't in {}", flag::GAME_DATA))?;
+            .with_context(|| format!("{name} isn't in {}", field::GAME_DATA))?;
         let raw =
             value::scalar(gd, table, text).with_context(|| format!("setting {name} to {text}"))?;
         let entry = tables
@@ -418,8 +418,8 @@ mod tests {
     fn the_menus_preset_opens_the_tapestry_past_its_first_reveal() {
         let edits = expand(&[Setting::Menus], &[]);
         for flag in [
-            field::UI_IS_FINISH_CHALLENGE_MENU_OPEN_EVENT,
-            field::UI_IS_OPEN_CHALLENGE_MENU_ONCE,
+            flag::UI_IS_FINISH_CHALLENGE_MENU_OPEN_EVENT,
+            flag::UI_IS_OPEN_CHALLENGE_MENU_ONCE,
         ] {
             assert!(edits.contains(&format!("{flag}=true")), "{flag}");
         }

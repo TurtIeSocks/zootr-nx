@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::{Kind, Table, folder};
-use crate::known::{MapName, Name, field, flag, map};
+use crate::known::{MapName, Name, field, map};
 use crate::logic::{Reach, WARP_SONGS};
 use crate::map::art::drawn;
 use crate::map::regions::Regions;
@@ -95,7 +95,11 @@ const VANILLA: [(&str, &MapName, &Name); 2] = [
         map::KOKIRI_FOREST_CHILD,
         field::RETURN_FROM_DREAM_WORLD,
     ),
-    ("the Temple of Time", map::MARKET_ADULT, flag::LIGHT_PRELUDE),
+    (
+        "the Temple of Time",
+        map::MARKET_ADULT,
+        field::LIGHT_PRELUDE,
+    ),
 ];
 
 impl Default for Spawns {
@@ -355,7 +359,7 @@ mod tests {
         let s = Spawns::default();
         assert!(s.is_vanilla());
         assert_eq!(s.of(Era::Child).map, map::KOKIRI_FOREST_CHILD.get());
-        assert_eq!(s.of(Era::Adult).spot, flag::LIGHT_PRELUDE.get());
+        assert_eq!(s.of(Era::Adult).spot, field::LIGHT_PRELUDE.get());
         assert_eq!(s.child.name, "Link's house");
         assert_eq!(s.adult.name, "the Temple of Time");
     }
@@ -457,9 +461,9 @@ mod tests {
                 )
             };
             [
-                kept(Era::Child, flag::FIRE_BOLERO),
-                kept(Era::Adult, flag::SPIRIT_REQUIEM),
-                kept(Era::Adult, flag::LIGHT_PRELUDE),
+                kept(Era::Child, field::FIRE_BOLERO),
+                kept(Era::Adult, field::SPIRIT_REQUIEM),
+                kept(Era::Adult, field::LIGHT_PRELUDE),
             ]
         };
         assert_eq!(kept(&[]), [false, false, true]);

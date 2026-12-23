@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 use crate::checks::hash_of;
 use crate::gamedata::{GameData, document};
 use crate::items::show;
-use crate::known::flag;
+use crate::known::field;
 
 /// Each table of the GameData file and how many entries it holds, in the
 /// file's order, or with `only` that table's first three entries (or the
@@ -55,7 +55,7 @@ pub(super) fn data(
         let survey = crate::flags::Survey::load(romfs, &crate::events::Flows::load(romfs)?)?;
         let gd = &survey.gamedata;
         let mut found: Vec<_> = gd
-            .of_kind(flag::BOOL_EXP)
+            .of_kind(field::BOOL_EXP)
             .map(|h| Ok((gd.bare(h), gd.expr_of(h)?.unwrap_or_default())))
             .collect::<Result<_>>()?;
         found.retain(|(name, e)| name.contains(key) || e.contains(key));
@@ -87,7 +87,7 @@ pub(super) fn data(
         ensure!(
             !like.is_empty(),
             "{} has no entry named or hashed {key}",
-            flag::GAME_DATA
+            field::GAME_DATA
         );
         like.iter().for_each(|n| println!("{n}"));
         return Ok(());

@@ -96,7 +96,7 @@ mod tests {
     use super::*;
     use crate::flows::running;
     use crate::game::dev_dump;
-    use crate::known::{actor, field, flag, flow};
+    use crate::known::{actor, field, flow};
     use crate::steps::{ENTRY, PROGRESS, QUIET};
     use zootr_hook::Notice;
 
@@ -155,7 +155,7 @@ mod tests {
         let (asked, [summary, popup]) = asks(&flow, notice);
         assert_eq!(asked, argument("ZootrSummary"));
         assert_eq!(
-            param(&flow, popup, flag::ACTOR_NAME),
+            param(&flow, popup, field::ACTOR_NAME),
             &argument("ZootrActor")
         );
         let banner = then(&flow, popup).expect("the popup goes on to the banner");

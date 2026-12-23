@@ -3,7 +3,7 @@
 
 use std::sync::LazyLock;
 
-use crate::known::{MapName, Name, actor, field, flag, map};
+use crate::known::{FlagName, MapName, Name, actor, field, flag, map};
 
 /// A map with water that play drains before its low spots can be
 /// reached, and the event that drains it: the Well's first room stays
@@ -37,12 +37,12 @@ static WATER: LazyLock<[(&Name, String); 4]> = LazyLock::new(|| {
     [
         (
             map::WATER_TEMPLE,
-            format!("{}=0", field::WATER_TEMPLE_ROOM00_WATER_LEVEL),
+            format!("{}=0", flag::WATER_TEMPLE_ROOM00_WATER_LEVEL),
         ),
         (map::WATER_TEMPLE, flag::MORPHA_DELETE_WATER.to_string()),
         (
             map::FOREST_TEMPLE,
-            field::FOREST_TEMPLE_ROOM07_CHANGE_WATER_LEVEL_ACTOR.to_string(),
+            flag::FOREST_TEMPLE_ROOM07_CHANGE_WATER_LEVEL_ACTOR.to_string(),
         ),
         (
             map::FOREST_TEMPLE,
@@ -61,7 +61,7 @@ pub(super) fn water(map: &str) -> Vec<String> {
 /// read, by holder, with the flag the note sets. Unread, the Hyrule Field
 /// note chest (the field's eleventh note chest) opens empty and Navi talks.
 /// It gives only to a child, and its child map is planned first.
-const NOTED: [(&Name, &Name); 1] = [(
+const NOTED: [(&Name, &FlagName); 1] = [(
     actor::OBJ_T_BOX_A_01_MEMO11,
     flag::HAVE_READ_HRL_FIELD_NOTE11,
 )];
@@ -120,7 +120,7 @@ mod tests {
         assert_eq!(
             water(map::WATER_TEMPLE),
             [
-                format!("{}=0", field::WATER_TEMPLE_ROOM00_WATER_LEVEL),
+                format!("{}=0", flag::WATER_TEMPLE_ROOM00_WATER_LEVEL),
                 flag::MORPHA_DELETE_WATER.to_string()
             ]
         );
@@ -128,7 +128,7 @@ mod tests {
         assert_eq!(
             water(map::FOREST_TEMPLE),
             [
-                field::FOREST_TEMPLE_ROOM07_CHANGE_WATER_LEVEL_ACTOR.to_string(),
+                flag::FOREST_TEMPLE_ROOM07_CHANGE_WATER_LEVEL_ACTOR.to_string(),
                 flag::FOREST_TEMPLE_ROOM07_CLEARD.to_string()
             ]
         );

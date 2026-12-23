@@ -22,7 +22,7 @@ impl Gift {
         if let Some(added) = self.added() {
             return Some(added);
         }
-        let flag = |found: &Name| match found == SCENE_PLAYED {
+        let flag = |found: &FlagName| match found == SCENE_PLAYED {
             true => played_flag(self.flow),
             false => found.to_string(),
         };

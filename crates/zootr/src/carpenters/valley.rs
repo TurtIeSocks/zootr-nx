@@ -15,12 +15,12 @@ use crate::flags::played_flag;
 use crate::flows::{self, GAME_DATA, Rewrites, param, set, string};
 use crate::gamedata::{GameData, Op};
 use crate::graphs::logic;
-use crate::known::{Name, actor, field, flag, flow, map};
+use crate::known::{FlagName, Name, actor, field, flag, flow, map};
 
 /// True once all four carpenters are free.
 pub const FREED: &str = "Rando_CarpentersFreed_Exp";
 /// What the valley read before: the quest past its first step.
-const PAST_FIRST: &Name = flag::SAGE_OF_SPIRIT_IS_AFTER_STEP01_EXP;
+const PAST_FIRST: &FlagName = flag::SAGE_OF_SPIRIT_IS_AFTER_STEP01_EXP;
 
 /// The table of map pictures, the bridge's among them.
 const CAPTURE: &str = "Game/MapCaptureInfo/MapCaptureInfo.game__MapCaptureInfo.bgyml";

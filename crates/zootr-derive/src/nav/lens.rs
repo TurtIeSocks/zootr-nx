@@ -12,7 +12,7 @@
 use anyhow::Result;
 use ounce_formats::vec3::dist;
 use ounce_romfs::{ActorPack, Romfs};
-use zootr::known::flag;
+use zootr::known::field;
 
 use super::water::{Bounds, Water};
 use crate::placed::Placement;
@@ -111,7 +111,7 @@ fn fakes_by(
     let mut out = Fakes::default();
     for p in placed
         .iter()
-        .filter(|p| p.name.contains(flag::GLASS_TRUTH.get()))
+        .filter(|p| p.name.contains(field::GLASS_TRUTH.get()))
     {
         let Some(b) = bounds(&p.name)? else { continue };
         let plane = Water::of(p, b);
@@ -167,7 +167,7 @@ mod tests {
 
     #[test]
     fn a_lens_object_is_a_hole_under_a_floor_marker_and_else_a_wall() {
-        let lens = format!("Obj_FakeWell_{}_A_01", flag::GLASS_TRUTH.get());
+        let lens = format!("Obj_FakeWell_{}_A_01", field::GLASS_TRUTH.get());
         let mark = format!("EftLoc_{}_{}_A_01", MARK[0], MARK[1]);
         let placed = [
             named(&lens, [0.0, 10.0, 0.0]),
@@ -197,7 +197,7 @@ mod tests {
 
     #[test]
     fn one_that_doesnt_disappear_is_no_hole_or_wall() {
-        let lens = format!("Obj_FakeWell_{}_A_01", flag::GLASS_TRUTH.get());
+        let lens = format!("Obj_FakeWell_{}_A_01", field::GLASS_TRUTH.get());
         let mark = format!("EftLoc_{}_{}_A_01", MARK[0], MARK[1]);
         let placed = [
             named(&lens, [0.0, 10.0, 0.0]),

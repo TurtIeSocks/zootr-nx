@@ -12,7 +12,7 @@ use ounce_romfs::{ActorPack, Romfs};
 
 use crate::checks::{GYAML, str_field};
 use crate::items::follow;
-use crate::known::{Name, actor, field, flag};
+use crate::known::{Name, actor, field};
 use crate::rules::HIT;
 
 /// Only these actors can be obstacles. `Land_` actors are scenery.
@@ -83,7 +83,7 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         ("HitBomb", Some(Ability::Explosives.word())),
         ("CrawlHole", Some("child")),
         ("HookShotTarget", Some(Ability::Hookshot.word())),
-        (flag::BOMB_FLOWER, Some(Ability::GoronBracelet.word())),
+        (field::BOMB_FLOWER, Some(Ability::GoronBracelet.word())),
         ("BrokenRock", Some(CRACKED)),
         ("BrokenRubble", Some(CRACKED)),
         ("CrackWall", Some(CRACKED)),
@@ -109,12 +109,12 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         (actor::OBJ_TOMBSTONE_A_02.get(), Some(Ability::Push.word())),
         (actor::OBJ_TOMBSTONE_A_03.get(), Some(Ability::Push.word())),
         ("EyeSwitch", Some("slingshot or bow or boomerang")),
-        (flag::GLASS_TRUTH, Some(Ability::Lens.word())),
-        (flag::SONG_OF_TIME_BLOCK, Some(Ability::SongOfTime.word())),
+        (field::GLASS_TRUTH, Some(Ability::Lens.word())),
+        (field::SONG_OF_TIME_BLOCK, Some(Ability::SongOfTime.word())),
         ("ScarecrowMarker", Some(Ability::ScarecrowsSong.word())),
-        (flag::RED_ICE, Some(Ability::BlueFire.word())),
+        (field::RED_ICE, Some(Ability::BlueFire.word())),
         ("Hammer", Some(Ability::Hammer.word())),
-        (flag::SOLAR_SWITCH, Some(Ability::Light.word())),
+        (field::SOLAR_SWITCH, Some(Ability::Light.word())),
         ("RupeeToken", Some(Ability::SilverRupees.word())),
         (field::SPIDER_WEB, Some("explosives or fire")),
         ("DiggingHoleSoil", Some(Ability::Digging.word())),
@@ -309,7 +309,7 @@ impl<'a> Tools<'a> {
         // A Glass Truth with a pass-through area is a fake wall or a
         // hidden hole. Link passes it unseen, but logic asks for the Lens
         // to find it, as both references do with their tricks off.
-        if gyaml.contains(flag::GLASS_TRUTH.get())
+        if gyaml.contains(field::GLASS_TRUTH.get())
             && pack.files().iter().any(|f| f.contains(PASS_THROUGH))
         {
             let why = "a pass-through area: unseen without the Lens";
@@ -325,7 +325,7 @@ impl<'a> Tools<'a> {
         }
         // A Song of Time block plays its sign's event: the sign that links
         // it says whether it stands or appears, and the song flips it.
-        let block = flag::SONG_OF_TIME_BLOCK.get();
+        let block = field::SONG_OF_TIME_BLOCK.get();
         let replace = field::REPLACE_EVENT_PARAM.get();
         if gyaml.contains(block)
             && (pack.files().iter()).any(|f| f.contains(replace) && f.contains(block))
@@ -619,7 +619,7 @@ mod tests {
 
     use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc};
     use crate::game::dev_dump;
-    use crate::known::{actor, flag, map};
+    use crate::known::{actor, map};
 
     fn named(gyaml: &str) -> Byml {
         Byml::Map(
@@ -700,7 +700,7 @@ mod tests {
     fn a_wall_crack_is_an_obstacle_without_a_prefix() {
         let Some(romfs) = dev_dump() else { return };
         let mut tools = Tools::new(&romfs);
-        let wall: &str = flag::WALL_CRACK;
+        let wall: &str = actor::WALL_CRACK;
         assert!(is_object(wall));
         assert_eq!(
             tools.of(&named(wall)).unwrap().as_deref(),

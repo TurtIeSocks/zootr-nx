@@ -20,7 +20,6 @@ mod tests {
     use super::super::{asked, calls_to, giving, one_of};
     use super::*;
     use crate::flows::{self, param};
-    use crate::known::flag;
 
     #[test]
     fn a_moved_bag_skips_every_question_about_link_s_bag() {
@@ -41,7 +40,7 @@ mod tests {
             &std::collections::BTreeSet::new(),
         )
         .unwrap();
-        let reached = flows::reachable(&flow, flag::BOMB_HITS_TALK).unwrap();
+        let reached = flows::reachable(&flow, flow::BOMB_HITS_TALK).unwrap();
         for q in &asks {
             assert!(!reached.contains(q), "#{q} still asked");
         }

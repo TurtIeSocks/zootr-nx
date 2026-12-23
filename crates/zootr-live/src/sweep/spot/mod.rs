@@ -21,7 +21,7 @@ use crate::dev::hold::{held, preset};
 use crate::dev::{Dev, Place, Quarry, Request};
 use crate::gamedata::{GameData, got_flag};
 use crate::gear;
-use crate::known::{Name, flag};
+use crate::known::{FlagName, Name, flag};
 use crate::live;
 use crate::names::slug;
 use crate::nav::act::{Touch, Used};
@@ -46,7 +46,7 @@ pub(super) const ALONE: Duration = Duration::from_secs(12);
 /// Link's rupees, and what a spot that sells fills them to: past any
 /// wallet's size, which the game lets stand, so the dearest offering, 500,
 /// is met without a wallet upgrade.
-pub(super) const RUPEES: (&Name, &str) = (flag::PLAYER_STATUS_CURRENT_RUPEE, "999");
+pub(super) const RUPEES: (&FlagName, &str) = (flag::PLAYER_STATUS_CURRENT_RUPEE, "999");
 /// How long an event may run on after the judge's turns before it counts
 /// as a stall.
 const FINISH: Duration = Duration::from_secs(90);
