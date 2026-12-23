@@ -12,6 +12,6 @@ pub mod store;
 pub mod znx;
 
 pub use cycle::{Cycle, Frame, Out, Sound};
-pub use input::{Buttons, Input};
+pub use input::{Buttons, Input, Pads};
 pub use slots::{Age, MAX_SLOTS, MultiSlot, Page};
-pub use store::{Pads, PageUp, Seen, SlotState, Store};
+pub use store::{PageUp, Seen, SlotState, Store};

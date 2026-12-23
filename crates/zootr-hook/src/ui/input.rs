@@ -99,6 +99,15 @@ impl Not for Buttons {
     }
 }
 
+/// What the hook does to the controller this read.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Pads {
+    /// Buttons the game mustn't see until they're released.
+    pub hide: Buttons,
+    /// Buttons to press for the game.
+    pub press: Buttons,
+}
+
 /// This frame's buttons beside last frame's, and the ones kept from the
 /// game. All zeros is no buttons, as the game's memory starts.
 #[derive(Clone, Copy, Debug, Default)]
