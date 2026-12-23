@@ -123,6 +123,7 @@ impl Msbt {
     /// refuses files with other sections, like `ATR1`, which would need a
     /// row for it too.
     pub fn set(&mut self, label: &str, parts: &[Part]) -> Result<()> {
+        ensure!(label.len() <= 0xff, "{label} is too long for a label");
         let text = self.encode(parts);
         if let Some(i) = self.index(label)? {
             let slot = self.texts_mut()?.get_mut(i as usize);
@@ -328,9 +329,10 @@ fn read_texts(r: &Reader) -> Result<Vec<Vec<u8>>> {
     let starts = (0..n).map(|i| Ok(r.u32(4 + i * 4)? as usize));
     let mut starts: Vec<usize> = starts.collect::<Result<_>>()?;
     starts.push(r.0.len());
-    let texts = starts
-        .windows(2)
-        .map(|w| Ok(r.bytes(w[0], w[1].saturating_sub(w[0]))?.to_vec()));
+    let texts = starts.windows(2).map(|w| {
+        let len = w[1].checked_sub(w[0]).context("texts out of order")?;
+        Ok(r.bytes(w[0], len)?.to_vec())
+    });
     texts.collect()
 }
 
@@ -524,5 +526,21 @@ mod tests {
             buckets.iter_mut().flatten().for_each(|(_, i)| *i = 5);
         }
         assert!(msbt.set("a", &[]).is_err());
+    }
+
+    #[test]
+    fn a_label_too_long_to_write_is_refused() {
+        let mut msbt = Msbt::parse(&build(true, false, &[&[Text("hi")]])).unwrap();
+        assert!(msbt.set(&"x".repeat(256), &[]).is_err());
+        msbt.set(&"x".repeat(255), &[]).unwrap();
+        let back = Msbt::parse(&msbt.to_binary()).unwrap();
+        assert_eq!(back.labels().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn texts_out_of_order_are_refused() {
+        let mut texts = [2, 14, 12].map(u32::to_le_bytes).concat();
+        texts.extend([0; 4]);
+        assert!(read_texts(&Reader(&texts)).is_err());
     }
 }

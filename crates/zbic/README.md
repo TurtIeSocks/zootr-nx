@@ -18,5 +18,7 @@ it came). What changed from it:
   block's literals, and the literals after its last sequence, count toward
   the block's size limit. ruzstd 0.9.1 checks neither, so a crafted block
   could decode past it.
+- `decoding/errors.rs`: a block's header and its body each say their own
+  name when they can't be read. ruzstd 0.9.1 has the two swapped.
 - `lib.rs`: the crate's surface is `decode`, a segment's frames into a
   buffer of its size, plus the frame tests.

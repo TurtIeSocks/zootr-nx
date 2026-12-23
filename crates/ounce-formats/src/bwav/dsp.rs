@@ -9,6 +9,8 @@
 //! k-means. Each frame then takes the pair and scale that rebuild it with
 //! the least error, rebuilt exactly as the decoder does.
 
+use anyhow::{Result, ensure};
+
 /// Samples in one frame: a header byte, then 7 bytes of nibbles.
 pub const FRAME_SAMPLES: usize = 14;
 pub const FRAME_BYTES: usize = 8;
@@ -33,25 +35,28 @@ pub fn flat(coefs: &Coefs) -> [i16; 16] {
 
 /// The sample a nibble gives, as the game's decoder makes it.
 fn rebuilt(nibble: i32, scale: i32, pair: [i16; 2], h1: i32, h2: i32) -> i32 {
-    let s = (((nibble * scale) << 11) + 1024 + pair[0] as i32 * h1 + pair[1] as i32 * h2) >> 11;
-    s.clamp(i16::MIN as i32, i16::MAX as i32)
+    let predicted = i64::from(pair[0]) * i64::from(h1) + i64::from(pair[1]) * i64::from(h2);
+    let s = ((i64::from(nibble * scale) << 11) + 1024 + predicted) >> 11;
+    s.clamp(i16::MIN.into(), i16::MAX.into()) as i32
 }
 
 /// `n` samples of DSP-ADPCM, stopping early where the data runs out.
-pub fn decode(data: &[u8], n: usize, coefs: &[i16; 16]) -> Vec<i16> {
-    let mut out = Vec::with_capacity(n);
+pub fn decode(data: &[u8], n: usize, coefs: &[i16; 16]) -> Result<Vec<i16>> {
+    let held = data.len().div_ceil(FRAME_BYTES) * FRAME_SAMPLES;
+    let mut out = Vec::with_capacity(n.min(held));
     let (mut h1, mut h2) = (0i32, 0i32);
     // The last frame may be cut after its last nibble.
     for frame in data.chunks(FRAME_BYTES) {
         let scale = 1i32 << (frame[0] & 0xF);
-        let at = (frame[0] >> 4) as usize * 2;
-        let pair = [coefs[at], coefs[at + 1]];
+        let pair = (frame[0] >> 4) as usize;
+        ensure!(pair < PAIRS, "a DSP-ADPCM frame of pair {pair}");
+        let pair = [coefs[2 * pair], coefs[2 * pair + 1]];
         for k in 0..FRAME_SAMPLES {
             if out.len() == n {
-                return out;
+                return Ok(out);
             }
             let Some(&byte) = frame.get(1 + k / 2) else {
-                return out;
+                return Ok(out);
             };
             let nibble = if k % 2 == 0 { byte >> 4 } else { byte & 0xF };
             let s = rebuilt(((nibble as i32) << 28) >> 28, scale, pair, h1, h2);
@@ -59,7 +64,7 @@ pub fn decode(data: &[u8], n: usize, coefs: &[i16; 16]) -> Vec<i16> {
             (h2, h1) = (h1, s);
         }
     }
-    out
+    Ok(out)
 }
 
 /// The bytes `n` samples take: whole frames, then a last frame cut after
@@ -247,7 +252,7 @@ mod tests {
     fn round_trip(samples: &[i16]) -> Vec<i16> {
         let e = encode(samples);
         assert_eq!(e.data.len(), bytes_for(samples.len()));
-        decode(&e.data, samples.len(), &flat(&e.coefs))
+        decode(&e.data, samples.len(), &flat(&e.coefs)).unwrap()
     }
 
     #[test]
@@ -294,5 +299,27 @@ mod tests {
         assert_eq!(bytes_for(15), 8 + 2);
         assert_eq!(bytes_for(17), 8 + 1 + 2);
         assert_eq!(bytes_for(0), 0);
+    }
+
+    #[test]
+    fn a_frame_naming_a_pair_past_the_eighth_is_refused() {
+        assert!(decode(&[0x80, 0, 0, 0, 0, 0, 0, 0], 14, &[0; 16]).is_err());
+    }
+
+    #[test]
+    fn the_strongest_prediction_stays_in_range() {
+        // Two samples at the bottom, then a pair that pushes them on.
+        let mut coefs = [0; 16];
+        (coefs[2], coefs[3]) = (i16::MIN, i16::MIN);
+        let loud = [0x0c, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88];
+        let pushed = [0x1c, 0x77, 0x77, 0x77, 0x77, 0x77, 0x77, 0x77];
+        let got = decode(&[loud, pushed].concat(), 28, &coefs).unwrap();
+        assert_eq!(got[14], i16::MAX);
+    }
+
+    #[test]
+    fn a_length_past_the_data_asks_for_no_more_than_the_data_holds() {
+        let got = decode(&[0; 8], usize::MAX, &[0; 16]).unwrap();
+        assert_eq!(got.len(), 14);
     }
 }

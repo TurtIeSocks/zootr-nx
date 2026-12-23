@@ -48,6 +48,9 @@ fn texture(data: &[u8], brti: usize) -> Result<Texture> {
     level(data, &info, 0)
 }
 
+/// The tallest block the console's textures have: 2^5 GOBs.
+const MAX_GOBS: u32 = 5;
+
 /// What a BRTI says about its texture.
 struct Info {
     name: String,
@@ -78,15 +81,14 @@ impl Info {
             .collect::<Result<Vec<_>>>()?;
         let format = r.u32(brti + 0x1c)?;
         let gobs = r.u32(brti + 0x34)?;
+        ensure!(gobs <= MAX_GOBS, "a block height of 2^{gobs} GOBs");
         Ok(Self {
             name: string(data, r.ptr(brti + 0x60)?)?,
             format,
             width: field(0x24)?,
             height: field(0x28)?,
             levels,
-            block_height: 1usize
-                .checked_shl(gobs)
-                .with_context(|| format!("a block height of 2^{gobs} GOBs"))?,
+            block_height: 1 << gobs,
             size: field(0x50)?,
             start: level_starts[0],
             level_starts,
@@ -702,5 +704,14 @@ mod tests {
     #[test]
     fn rejects_what_isnt_bntx() {
         assert!(textures(b"SARC....").is_err());
+    }
+
+    #[test]
+    fn a_block_taller_than_any_texture_has_is_refused() {
+        let mut data = rgba8_file();
+        data[0x40 + 0x34..0x40 + 0x38].copy_from_slice(&5u32.to_le_bytes());
+        assert!(Info::read(&data, 0x40).is_ok());
+        data[0x40 + 0x34..0x40 + 0x38].copy_from_slice(&63u32.to_le_bytes());
+        assert!(Info::read(&data, 0x40).is_err());
     }
 }

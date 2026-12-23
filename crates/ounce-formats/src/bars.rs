@@ -73,8 +73,9 @@ impl<'a> Bank<'a> {
 
     /// The bytes from `at` to the next file's start.
     fn blob(&self, at: usize) -> Result<&'a [u8]> {
-        let end = self.starts[self.starts.partition_point(|&s| s <= at)];
-        (self.data.get(at..end)).ok_or_else(|| anyhow::anyhow!("BARS cut short at {at:#x}"))
+        let end = self.starts.get(self.starts.partition_point(|&s| s <= at));
+        (end.and_then(|&end| self.data.get(at..end)))
+            .ok_or_else(|| anyhow::anyhow!("BARS cut short at {at:#x}"))
     }
 
     /// A file's AMTA, by the size it gives at 0x08.
@@ -192,7 +193,9 @@ pub fn add(bank: &[u8], new: &[New]) -> Result<Vec<u8>> {
 /// `amta` naming `name` at its end, its size fixed, and its name's hash at
 /// 0x28 set to `hash` when one is given.
 fn named(amta: &[u8], name: &str, hash: Option<u32>) -> Result<Vec<u8>> {
-    let mut out = amta[..0x24 + u32_at(amta, 0x24)? as usize].to_vec();
+    let own = 0x24 + u32_at(amta, 0x24)? as usize;
+    ensure!((0x2C..=amta.len()).contains(&own), "AMTA cut short");
+    let mut out = amta[..own].to_vec();
     out.extend_from_slice(name.as_bytes());
     out.push(0);
     out.resize(out.len().next_multiple_of(4), 0);
@@ -223,7 +226,9 @@ fn lay(bank: &Bank, files: Vec<Laid>) -> Result<Vec<u8>> {
     out[0x0C..0x10].copy_from_slice(&(n as u32).to_le_bytes());
     out.extend(files.iter().flat_map(|f| f.hash.to_le_bytes()));
     out.resize(table + 8 * n, 0);
-    out.extend_from_slice(&bank.data[old_table..first]);
+    let between = (bank.data.get(old_table..first))
+        .ok_or_else(|| anyhow::anyhow!("an AMTA at {first:#x}, inside the BARS table"))?;
+    out.extend_from_slice(between);
     let mut amtas = vec![];
     for file in &files {
         amtas.push(out.len() as u32);
@@ -397,5 +402,30 @@ mod tests {
             add(&bank, &[twice]).is_err(),
             "a name the bank has is refused"
         );
+    }
+
+    #[test]
+    fn a_bank_cut_short_is_refused() {
+        let good = fake_bank(&[("Fake_A", b"BWAV a")]);
+        assert_eq!(names(&good).unwrap(), ["Fake_A"]);
+        // The first AMTA said to sit past the end.
+        let table = HASHES + 4;
+        let mut far = good.clone();
+        far[table..table + 4].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert!(names(&far).is_err());
+        assert!(rebuild(&far, |_| None).is_err());
+        // Its name said to sit past its own end.
+        let at = u32_at(&good, table).unwrap() as usize;
+        let mut nameless = good.clone();
+        nameless[at + 0x24..at + 0x28].copy_from_slice(&0xffffu32.to_le_bytes());
+        let swap = Swap {
+            wav: b"BWAV b",
+            name: "Fake_B",
+        };
+        assert!(rebuild(&nameless, |_| Some(swap)).is_err());
+        // And before the table it should follow.
+        let mut early = good;
+        early[table..table + 4].copy_from_slice(&0u32.to_le_bytes());
+        assert!(rebuild(&early, |_| None).is_err());
     }
 }

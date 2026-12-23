@@ -358,7 +358,9 @@ fn raw_inputs(
                     let run = usize::try_from(single.0.output)
                         .ok()
                         .and_then(|count| multi.get(from..from + count));
-                    run.unwrap_or_default().iter().collect()
+                    run.context("sources past the end of their table")?
+                        .iter()
+                        .collect()
                 }
                 _ => vec![&single],
             };
@@ -865,5 +867,26 @@ mod tests {
     #[test]
     fn refuses_other_files() {
         assert!(Graph::parse(b"YB\x07\x00").is_err());
+    }
+
+    #[test]
+    fn an_input_fed_from_past_the_multi_source_table_is_refused() {
+        let mut data = build(&[
+            flag("Flag_A"),
+            Spec {
+                kind: 200,
+                name: "OperateAND",
+                module: false,
+                props: &[],
+                strings: vec![],
+                multi: Some(("BoolMulti", &[(0, 0), (0, 0)])),
+                outs: &["True"],
+            },
+        ]);
+        assert!(Graph::parse(&data).is_ok());
+        // The table one source shorter than the input says.
+        let end = u32::from_le_bytes(data[0x30..0x34].try_into().unwrap()) - 8;
+        data[0x30..0x34].copy_from_slice(&end.to_le_bytes());
+        assert!(Graph::parse(&data).is_err());
     }
 }

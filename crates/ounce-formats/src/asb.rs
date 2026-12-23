@@ -193,16 +193,19 @@ impl<'a> Asb<'a> {
 
     /// Every plug of the plug table at `table`, over its four lists.
     fn plug_pointers(&self, table: usize) -> Result<Vec<u32>> {
-        let mut total = 0;
+        let mut total = 0usize;
         for list in 0..4 {
             let (count, base) = (
                 self.r.u8(table + 4 + list * 2)?,
                 self.r.u8(table + 5 + list * 2)?,
             );
-            ensure!(count == 0 || base == total, "plug list {list} at {base}");
-            total += count;
+            ensure!(
+                count == 0 || usize::from(base) == total,
+                "plug list {list} at {base}"
+            );
+            total += usize::from(count);
         }
-        (0..total as usize)
+        (0..total)
             .map(|k| self.r.u32(table + 0xc + 4 * k))
             .collect()
     }
@@ -476,5 +479,19 @@ mod tests {
         let before = bytes.clone();
         assert_eq!(retime(&mut bytes, 3.0, |_| false).unwrap(), 0);
         assert_eq!(bytes, before);
+    }
+
+    #[test]
+    fn plug_lists_longer_than_a_count_can_hold_are_refused() {
+        let mut bytes = graph(1);
+        let table = bytes.len();
+        bytes.resize(table + 0xc + 4 * 400, 0);
+        // Two lists of 200: the second starts past what a byte counts.
+        bytes[table + 4..table + 8].copy_from_slice(&[200, 0, 200, 200]);
+        let asb = Asb::parse(&bytes).unwrap();
+        assert_eq!(asb.plug_pointers(table).unwrap().len(), 400);
+        bytes[table + 8..table + 10].copy_from_slice(&[1, 144]);
+        let asb = Asb::parse(&bytes).unwrap();
+        assert!(asb.plug_pointers(table).is_err());
     }
 }

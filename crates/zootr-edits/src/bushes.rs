@@ -23,15 +23,12 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 
-use crate::actors::{Tables, actor_path, path_of, raw, with_ref};
+use crate::actors::{PARENT, Tables, actor_path, path_of, raw, with_ref};
 use crate::checks;
 use crate::gamedata::GameData;
 use crate::known::{ActorName, actor, field};
 use crate::pickups::BUSHES;
 use crate::standins::chain;
-
-/// The key naming a param file's parent.
-const PARENT: &str = "$parent";
 
 /// The pack lending its drop param and respawn setting: a grass tuft's.
 const LENDER: &ActorName = actor::OBJ_PLANT_GRASS_A_01;

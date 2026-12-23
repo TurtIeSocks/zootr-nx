@@ -85,11 +85,7 @@ pub fn decode(b: &[u8]) -> Result<Vec<Vec<i16>>> {
             }
             let data = u32_at(b, info + 0x30) as usize;
             ensure!(data <= b.len(), "channel {c}'s data is past the end");
-            Ok(dsp::decode(
-                &b[data..],
-                u32_at(b, info + 8) as usize,
-                &coefs,
-            ))
+            dsp::decode(&b[data..], u32_at(b, info + 8) as usize, &coefs)
         })
         .collect()
 }
@@ -148,7 +144,7 @@ pub fn encode(channels: &[Vec<i16>], rate: u32, loop_start: Option<u32>) -> Resu
                 put(0x40, &start.to_le_bytes());
                 let s = start as usize;
                 let frame = e.data[s / dsp::FRAME_SAMPLES * dsp::FRAME_BYTES];
-                let decoded = dsp::decode(&e.data, s, &dsp::flat(&e.coefs));
+                let decoded = dsp::decode(&e.data, s, &dsp::flat(&e.coefs))?;
                 let before = |k: usize| s.checked_sub(k).map_or(0, |i| decoded[i]);
                 put(0x44, &(frame as u16).to_le_bytes());
                 put(0x46, &before(1).to_le_bytes());

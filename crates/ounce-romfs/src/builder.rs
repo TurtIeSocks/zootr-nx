@@ -282,7 +282,7 @@ impl<'a> ModBuilder<'a> {
 
     /// Have `rel`, already resolved, written with the next batch.
     fn put(&mut self, rel: &str, contents: &[u8]) -> Result<()> {
-        self.written.push(rel.to_owned());
+        note(&mut self.written, rel);
         self.pending.push((rel.to_owned(), contents.to_vec()));
         self.pending_bytes += contents.len();
         match self.pending_bytes >= BATCH_BYTES {
@@ -318,6 +318,13 @@ impl<'a> ModBuilder<'a> {
     }
 }
 
+/// List `rel` among the files `written`, once however often it's written.
+fn note(written: &mut Vec<String>, rel: &str) {
+    if !written.iter().any(|w| w == rel) {
+        written.push(rel.to_owned());
+    }
+}
+
 /// Each file's last contents among `pending`, in the order they came: a
 /// file written twice keeps its last, so only that is written.
 fn latest(pending: &[(String, Vec<u8>)]) -> Vec<&(String, Vec<u8>)> {
@@ -340,5 +347,14 @@ mod tests {
         let file = |rel: &str, byte| (rel.to_owned(), vec![byte]);
         let pending = [file("a", 1), file("b", 2), file("a", 3)];
         assert_eq!(latest(&pending), [&pending[1], &pending[2]]);
+    }
+
+    #[test]
+    fn a_file_written_twice_is_listed_once() {
+        let mut written = Vec::new();
+        for rel in ["a", "b", "a"] {
+            note(&mut written, rel);
+        }
+        assert_eq!(written, ["a", "b"]);
     }
 }

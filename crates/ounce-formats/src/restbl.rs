@@ -179,13 +179,15 @@ impl Restbl {
             !self.names.iter().any(|(n, _)| n == key),
             "{key} already has a RESTBL entry"
         );
-        ensure!(
-            key.len() < self.name_len,
-            "{key} is too long for the names table"
-        );
         let crc = crc32(key.as_bytes());
         match self.crcs.contains_key(&crc) {
-            true => self.names.push((key.to_owned(), size)),
+            true => {
+                ensure!(
+                    key.len() < self.name_len,
+                    "{key} is too long for the names table"
+                );
+                self.names.push((key.to_owned(), size));
+            }
             false => {
                 self.crcs.insert(crc, size);
             }
@@ -296,5 +298,13 @@ mod tests {
         assert_eq!(t.get("A/b.byml"), Some(7));
         let bin = t.to_binary();
         assert_eq!(Restbl::parse(&bin).unwrap().get("A/b.byml"), Some(7));
+    }
+
+    #[test]
+    fn only_the_names_table_limits_a_name() {
+        let mut t = sample();
+        let long = "D/".repeat(100);
+        t.add(&long, 7).unwrap();
+        assert_eq!(t.get(&long), Some(7));
     }
 }

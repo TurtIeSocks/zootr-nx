@@ -531,10 +531,10 @@ impl core::fmt::Display for FrameDecoderError {
                 write!(f, "{e:?}")
             }
             FrameDecoderError::FailedToReadBlockHeader(e) => {
-                write!(f, "Failed to parse/decode block body: {e}")
+                write!(f, "Failed to parse block header: {e}")
             }
             FrameDecoderError::FailedToReadBlockBody(e) => {
-                write!(f, "Failed to parse block header: {e}")
+                write!(f, "Failed to parse/decode block body: {e}")
             }
             FrameDecoderError::FailedToReadChecksum(e) => {
                 write!(f, "Failed to read checksum: {e}")
