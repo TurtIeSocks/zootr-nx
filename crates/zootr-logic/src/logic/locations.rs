@@ -8,7 +8,7 @@ use super::{Build, Location, Place, added, eras_of, places_of, start_of};
 use crate::checks::ItemCheck;
 use crate::holders::gifts;
 use crate::holders::scrubs;
-use crate::rules::{CheckEntry, Need};
+use crate::rules::{CheckEntry, Expr, Need, PartRule};
 use crate::tools::Tools;
 use crate::world::node_of;
 
@@ -151,7 +151,9 @@ impl Build<'_> {
         let ctx = self.ctx;
         let need = match rule {
             // At its part's copy's water level, where it has one.
-            Some(r) => self.book.need(&r.needs, self.ctx_of(&place.0))?,
+            Some(r) => self
+                .book
+                .need(self.rule_at(r, &place.0), self.ctx_of(&place.0))?,
             None => {
                 let obstacles = self.obstacles_at(place, by_tool)?;
                 match self.gates.get(&check.hash) {
@@ -175,6 +177,13 @@ impl Build<'_> {
             true => need,
             false => Need::All([vec![need], keys].concat()),
         })
+    }
+
+    /// `rule` as the part `place` is a copy of has it.
+    fn rule_at<'r>(&self, rule: &'r CheckEntry, place: &str) -> &'r Expr {
+        let place = self.rooms.start_copy(place);
+        let here = |p: &&PartRule| self.rooms.node(&p.node, p.part) == place;
+        (rule.parts.iter().find(here)).map_or(&rule.needs, |p| &p.needs)
     }
 
     /// What `place`'s obstacles need, each tool's need resolved once into
@@ -267,6 +276,31 @@ mod tests {
                 spot.need
             );
         }
+    }
+
+    /// The Gold Skulltula above the Deku Theater is in reach of the bean
+    /// plant's leaf, and of a ledge that needs no bean.
+    #[test]
+    fn a_check_asks_for_the_rule_of_the_part_it_is_got_from() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let new_game = NewGame {
+            on: Words::of([Setting::GoldSkulltulas]),
+            ..Default::default()
+        };
+        let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
+        let book = Book::load().unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
+        let adult = map::LOST_WOOD_ADULT.get();
+        let needs: BTreeSet<String> = (world.locations.iter())
+            .filter(|l| l.hash == Check::LWGSAboveTheater.hash())
+            .filter(|l| world.places[l.place].0.starts_with(adult))
+            .map(|l| l.need.to_string())
+            .collect();
+        let bean = |n: &&String| n.contains("bean");
+        assert_eq!(needs.len(), 2, "{needs:?}");
+        assert_eq!(needs.iter().filter(bean).count(), 1, "{needs:?}");
     }
 
     #[test]

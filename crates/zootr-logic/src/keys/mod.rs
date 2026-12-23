@@ -115,9 +115,12 @@ fn in_chests(dungeon: Dungeon, count: u32, ctx: &Ctx) -> Need {
 
 /// `count` of `dungeon`'s ring copy.
 fn rings_of(dungeon: Dungeon, count: u32) -> Need {
-    Need::Items {
-        actors: vec![ring(dungeon)],
-        count,
+    match count {
+        0 => Need::Always,
+        _ => Need::Items {
+            actors: vec![ring(dungeon)],
+            count,
+        },
     }
 }
 
@@ -446,6 +449,20 @@ mod tests {
                 assert_eq!(count, d.keys() - u32::from(saved), "{keys:?}, {d}");
             }
         }
+    }
+
+    /// The door a new game opens saves the one key asked for: none left to
+    /// hold.
+    #[test]
+    fn a_need_for_no_key_is_met() {
+        needs_names!();
+        let mut ctx = Ctx {
+            keys: KeyModes::roll(DungeonKeys::Vanilla, 7),
+            ..Ctx::for_checks()
+        };
+        ctx.on.insert(Setting::Chests);
+        let need = smalls(Dungeon::FireTemple, 1, &ctx);
+        assert!(matches!(need, Some(Need::Always)), "{need:?}");
     }
 
     #[test]

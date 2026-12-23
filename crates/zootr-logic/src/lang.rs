@@ -103,11 +103,19 @@ impl Expr {
                     }
                 }
                 dedup(&mut out);
-                let all = out.clone();
-                out.retain(|p| {
-                    !all.iter()
-                        .any(|q| q != p && conjuncts(q).iter().all(|c| conjuncts(p).contains(c)))
-                });
+                let covers = |p: &Expr, q: &Expr| {
+                    let asked = conjuncts(p);
+                    conjuncts(q).iter().all(|c| asked.contains(c))
+                };
+                // Two that cover each other are one: the first stays.
+                let covered = |i: usize, p: &Expr| {
+                    (out.iter().enumerate())
+                        .any(|(j, q)| j != i && covers(p, q) && (j < i || !covers(q, p)))
+                };
+                let out: Vec<Expr> = (out.iter().enumerate())
+                    .filter(|(i, p)| !covered(*i, p))
+                    .map(|(_, p)| p.clone())
+                    .collect();
                 Self::grouped(out, false)
             }
         }
@@ -441,6 +449,8 @@ mod tests {
         assert_eq!(rule("bow or (bow and hammer)"), Some("bow".into()));
         assert_eq!(rule("bow or hammer or bow"), Some("bow or hammer".into()));
         assert_eq!(rule("adult and (adult or hammer)"), Some("adult".into()));
+        let either_way = rule("(bow and hammer) or (hammer and bow)");
+        assert_eq!(either_way, Some("bow and hammer".into()));
     }
 
     fn w(s: &str) -> Expr {

@@ -11,7 +11,7 @@ use toml::Spanned;
 
 use super::data::{self, Lines, Origin};
 use super::rooms::tree::AREAS;
-use super::{Book, CheckEntry, Ctx, Expr, friendly, halves, kinds, parse, rooms};
+use super::{Book, CheckEntry, Ctx, Expr, PartRule, friendly, halves, kinds, parse, rooms};
 use crate::settings;
 use crate::vocab;
 use crate::world::Era;
@@ -157,33 +157,57 @@ impl Book {
     fn take_room_checks(&mut self) -> Result<()> {
         let mut copies: BTreeMap<u64, Vec<(&rooms::Room, &rooms::Check)>> = BTreeMap::new();
         for room in self.rooms.iter().filter(|r| r.live) {
-            // Each part of a map a check is taken from holds one rule.
             for c in &room.file.check {
-                let these = copies.entry(c.hash).or_default();
-                if !these.iter().any(|(r, _)| std::ptr::eq(*r, room)) {
-                    these.push((room, c));
-                }
+                copies.entry(c.hash).or_default().push((room, c));
             }
         }
         let mut entries = vec![];
         for (hash, copies) in copies {
             let takes = takes(&copies)?;
-            let needs = match &copies[..] {
-                [(_, c)] => c.expr.clone(),
-                many => Expr::Any(
-                    (many.iter())
-                        .map(|(r, c)| {
+            // Each room's rules, a rule its parts share once.
+            let mut by_room: Vec<(&rooms::Room, Vec<Expr>)> = vec![];
+            for (room, c) in &copies {
+                let at = by_room.iter().position(|(r, _)| std::ptr::eq(*r, *room));
+                let at = at.unwrap_or_else(|| {
+                    by_room.push((room, vec![]));
+                    by_room.len() - 1
+                });
+                if !by_room[at].1.contains(&c.expr) {
+                    by_room[at].1.push(c.expr.clone());
+                }
+            }
+            let any = |mut rules: Vec<Expr>| match rules.len() {
+                1 => rules.remove(0),
+                _ => Expr::Any(rules),
+            };
+            let mut by_room: Vec<_> = (by_room.into_iter()).map(|(r, e)| (r, any(e))).collect();
+            let needs = match by_room.len() {
+                1 => by_room.remove(0).1,
+                _ => Expr::Any(
+                    (by_room.into_iter())
+                        .map(|(r, expr)| {
                             let eras = crate::world::node_of(&r.node).1;
                             let era = eras.iter().map(|e| Expr::Word(e.to_string()));
-                            Expr::All(vec![Expr::Any(era.collect()), c.expr.clone()])
+                            Expr::All(vec![Expr::Any(era.collect()), expr])
                         })
                         .collect(),
                 ),
+            };
+            let shared = copies.iter().all(|(_, c)| c.expr == copies[0].1.expr);
+            let own = |(r, c): &(&rooms::Room, &rooms::Check)| PartRule {
+                node: r.node.clone(),
+                part: (r.file.room, rooms::part_of(c.part)),
+                needs: c.expr.clone(),
+            };
+            let parts = match shared {
+                true => vec![],
+                false => copies.iter().map(own).collect(),
             };
             let check = copies[0].1;
             let entry = CheckEntry {
                 name: check.name.clone(),
                 needs,
+                parts,
                 place: None,
                 region: None,
                 // A setting may leave it undealt, like a gold skulltula. Its
@@ -295,6 +319,7 @@ impl Book {
             let entry = CheckEntry {
                 name: name.unwrap_or(rule.name),
                 needs,
+                parts: vec![],
                 place,
                 region: rule.region,
                 optional: rule.setting.is_some(),
@@ -437,13 +462,16 @@ impl Book {
                 .with_context(|| format!("{}: kind {}", kind.origin, kind.name))?;
         }
         for room in &self.rooms {
-            let flags = (room.file.flag.iter()).map(|f| (&f.expr, f.name.as_str(), &f.origin));
-            let links = (room.file.link.iter()).map(|l| (&l.expr, "a link", &l.origin));
-            let checks = (room.file.check.iter()).map(|c| (&c.expr, c.name.as_str(), &c.origin));
-            for (expr, what, origin) in flags.chain(links).chain(checks) {
+            for (expr, what, origin) in room.file.rules() {
                 self.need(expr, &ctx).with_context(|| {
                     format!("{origin}: room {} of {}: {what}", room.file.room, room.node)
                 })?;
+            }
+        }
+        for place in &self.places {
+            for keys in &place.keys {
+                self.need(&keys.expr, &ctx)
+                    .with_context(|| format!("{}: the keys of part {}", place.folder, keys.part))?;
             }
         }
         for exit in &self.exits {

@@ -14,7 +14,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use oot_api::Ability;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -76,8 +76,12 @@ impl std::str::FromStr for Key {
         if s.is_empty() || !s.bytes().all(|b| b.is_ascii_lowercase()) {
             bail!("`{s}` is no part key (a, b, ..., z, aa, ab)");
         }
-        let n = (s.bytes()).fold(0usize, |n, b| n * 26 + usize::from(b - b'a') + 1);
-        Ok(Key(u16::try_from(n - 1)?))
+        let n = (s.bytes()).try_fold(0usize, |n, b| {
+            n.checked_mul(26)?.checked_add(usize::from(b - b'a') + 1)
+        });
+        let n = n.and_then(|n| u16::try_from(n - 1).ok());
+        n.map(Key)
+            .with_context(|| format!("no room has a part `{s}`"))
     }
 }
 
@@ -165,6 +169,19 @@ impl RoomFile {
         (self.part_name.iter())
             .filter_map(|n| Some((self.part_named(n)?, n.name.as_str())))
             .collect()
+    }
+
+    /// Every rule in it, with its entry's key and where that's written.
+    pub fn rules(&self) -> impl Iterator<Item = (&Expr, String, &Origin)> {
+        fn of<T: Entry>(entries: &[T]) -> impl Iterator<Item = (&Expr, String, &Origin)> {
+            (entries.iter()).filter_map(|e| Some((e.rule()?.1, e.key(), e.origin())))
+        }
+        (of(&self.link).chain(of(&self.spot_link)))
+            .chain(of(&self.check))
+            .chain(of(&self.flag))
+            .chain(of(&self.bean))
+            .chain(of(&self.rupee))
+            .chain(of(&self.level))
     }
 
     /// The keys of its parts: [`MAIN`] alone for a room of one part.
@@ -814,6 +831,9 @@ impl Entry for Flag {
 }
 
 impl Entry for Bean {
+    fn rule(&self) -> Option<(&str, &Expr)> {
+        Some((&self.needs, &self.expr))
+    }
     fn unproven(&mut self) -> Result<()> {
         self.guess = true;
         Ok(())

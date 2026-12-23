@@ -219,6 +219,7 @@ pub(in crate::rules) mod tests {
         assert_eq!(keys, ["a", "b", "z", "aa", "ab", "cd", "zz", "aaa"]);
         assert!(keys.iter().all(|s| k(s).to_string() == *s));
         assert!("B".parse::<super::super::Key>().is_err());
+        assert!("z".repeat(40).parse::<super::super::Key>().is_err());
     }
 
     use std::collections::BTreeSet;
@@ -824,6 +825,48 @@ pub(in crate::rules) mod tests {
             .replace("room = 4", "room = 5");
         let err = loaded(&[base(BASE), split(&leaf(5), true, &twice)]).unwrap_err();
         assert!(format!("{err:#}").contains("two rooms"), "{err:#}");
+    }
+
+    /// Two parts of one map may each ask for something of their own.
+    #[test]
+    fn a_check_keeps_the_rule_of_each_part_its_in() {
+        needs_names!();
+        let child = map::KOKIRI_FOREST_CHILD.get();
+        let map = "areas/kokiri-forest/map-child";
+        let place = area_place(
+            Area::KokiriForest,
+            false,
+            &[("map-child", "kokiri-forest-child")],
+        );
+        let two = format!("{PARTS}\n[[check]]\nhash = 1\nneeds = \"bombs\"\nwhy = \"below\"\n");
+        let files = [vec![place], split(map, true, &two)].concat();
+        let book = Book::from_parts(&hand(), &placed(&files)).unwrap();
+        let book = book.with_live(&areas::area(child));
+        let check = book.check(1).unwrap();
+        assert_eq!(check.needs.to_string(), "always or bombs");
+        let parts: Vec<_> = (check.parts.iter())
+            .map(|p| (p.part, p.needs.to_string()))
+            .collect();
+        let want = [((4, k("b")), "always"), ((4, MAIN), "bombs")];
+        assert_eq!(parts, want.map(|(part, needs)| (part, needs.to_owned())));
+    }
+
+    /// Each kind of entry's rule is resolved at load, so a word nothing
+    /// knows is named there and not once a seed reads it.
+    #[test]
+    fn a_word_no_rule_knows_fails_at_load_in_any_entry() {
+        needs_names!();
+        let entries = [
+            "[[bean]]\nsoil = 7",
+            "[[rupee]]\nrupee = 7\npuzzle = \"fake\"",
+        ];
+        for entry in entries {
+            let text = format!("{PARTS}\n{entry}\nneeds = \"no-such\"\nwhy = \"fake\"\n");
+            let files = [vec![deku_place()], base(&text)].concat();
+            let err = Book::from_parts(&hand(), &placed(&files)).err();
+            let err = format!("{:#}", err.unwrap_or_else(|| panic!("{entry} loads")));
+            assert!(err.contains("no-such"), "{err}");
+        }
     }
 
     /// A gold skulltula two parts of one map reach stands in each, under

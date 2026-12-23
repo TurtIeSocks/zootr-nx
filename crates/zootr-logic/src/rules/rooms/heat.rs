@@ -34,7 +34,7 @@ pub(super) fn ask(rooms: &mut BTreeMap<(String, u32), (RoomFile, Spots)>) -> Res
         for l in file
             .link
             .iter_mut()
-            .filter(|l| into(l.to) && !names(&l.expr))
+            .filter(|l| !l.off && into(l.to) && !names(&l.expr))
         {
             l.needs = match &l.expr {
                 _ if l.needs == crate::rules::ALWAYS => TUNIC.to_string(),
@@ -144,6 +144,22 @@ mod tests {
         assert_eq!(needs(2), ["hookshot", "always"]);
         // Already naming the tunic: left alone, no second word.
         assert_eq!(needs(3), ["goron-tunic or hover-boots"]);
+    }
+
+    /// Heat's rule doesn't open a link switched off.
+    #[test]
+    fn a_way_into_a_hot_room_switched_off_stays_off() {
+        needs_names!();
+        let off = COOL.replacen(
+            "needs = \"always\"",
+            "needs = \"always\"\n        off = true",
+            1,
+        );
+        let files = tree(&[(1, true, &off), (2, true, HOT), (3, true, HOT_AGAIN)]);
+        let (rooms, _) = load(&pairs(&files)).unwrap();
+        let link = &rooms[0].file.link[0];
+        assert!(link.off);
+        assert_eq!(link.expr.to_string(), crate::rules::NEVER);
     }
 
     /// Derive marks a hot room from the data, and the top of your spots

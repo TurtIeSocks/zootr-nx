@@ -575,6 +575,9 @@ fn wall_tall() -> f32 {
 }
 
 impl Entry for SpotLink {
+    fn rule(&self) -> Option<(&str, &Expr)> {
+        Some((&self.needs, &self.expr))
+    }
     fn unproven(&mut self) -> Result<()> {
         self.guess = true;
         Ok(())
