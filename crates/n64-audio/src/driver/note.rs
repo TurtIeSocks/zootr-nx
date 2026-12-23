@@ -184,8 +184,8 @@ impl Driver<'_> {
         Ok(())
     }
 
-    /// A playing note's tick. False when it's freed instead.
-    fn note_tick(&mut self, i: usize) -> Result<bool> {
+    /// A playing note's tick, or its freeing.
+    fn note_tick(&mut self, i: usize) -> Result<()> {
         let note = &self.notes[i];
         let idle = note.adsr.state == AdsrState::Disabled;
         if note.hold != Hold::Playing || note.sample.finished {
@@ -202,13 +202,13 @@ impl Driver<'_> {
                     }
                     None => {
                         self.note_free(i);
-                        return Ok(false);
+                        return Ok(());
                     }
                 }
             }
         } else if idle {
             self.note_free(i);
-            return Ok(false);
+            return Ok(());
         }
 
         let mut adsr = self.notes[i].adsr;
@@ -234,7 +234,7 @@ impl Driver<'_> {
         inputs.velocity *= scale;
         self.init_sample_state(i, &inputs);
         self.notes[i].sample.book_offset = book_offset;
-        Ok(true)
+        Ok(())
     }
 
     /// What a note reads of its layer `l` and its channel `id`.
