@@ -333,47 +333,18 @@ mod tests {
     use super::*;
     use crate::known::{actor, item};
 
+    /// The fixture's report, with numbers past what JSON keeps.
     fn report() -> Report {
-        Report {
-            seed: u64::MAX,
-            events: vec![],
-            way: vec![],
-            playthrough: vec![],
-            unprovable: vec![],
-            excluded: vec![],
-            unknown_excluded: vec![],
-            start: Default::default(),
-            entrances: vec![],
-            key_rings: vec![],
-            stones: vec![],
-            return_to: vec![],
-            spawns: Default::default(),
-            warps: Default::default(),
-            goals: vec![],
-            spots: vec![Spot {
-                hash: u64::MAX - 1,
-                area: "Area".into(),
-                holder: actor::OBJ_T_BOX_A_02.to_string(),
-                vanilla: "Item_A".into(),
-                item: "Item_B".into(),
-                ..Default::default()
-            }],
-            written: Written {
-                defaults: vec![],
-                actors: 2,
-                files: 3,
-                stand_ins: vec![],
-                release: Release::V111,
-                custom_files: vec![],
-            },
-        }
+        let mut report = crate::generate::fixture::report(u64::MAX);
+        report.spots[0].hash = u64::MAX - 1;
+        report
     }
 
     #[test]
     fn big_numbers_survive_json_as_strings() {
         let json = serde_json::to_value(report()).unwrap();
         assert_eq!(json["seed"], u64::MAX.to_string());
-        assert_eq!(json["files"], 3);
+        assert_eq!(json["files"], 2);
         assert_eq!(serde_json::from_value::<Report>(json).unwrap(), report());
     }
 
