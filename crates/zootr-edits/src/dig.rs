@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, Fields};
-use ounce_romfs::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs, actor_path, pack_file};
 use roead::sarc::{Sarc, SarcWriter};
 
 use crate::actors::{COMPONENTS, MODEL, PARENT};
@@ -23,14 +23,6 @@ use crate::shows;
 /// Dampe's flow, and the actor his dig shows.
 const DAMPE: &ActorName = actor::NPC_HYLIA_DAMPE_001;
 const PIECE: &ItemName = item::OBJ_HEART_PIECE_DIGGING_HOLE;
-
-fn rel(actor: &str) -> String {
-    format!("Pack/Actor/{actor}.pack.zs")
-}
-
-fn actor_param(actor: &str) -> String {
-    format!("Actor/{actor}.engine__actor__ActorParam.bgyml")
-}
 
 /// A model to lend: the reference an actor param names it by, and its
 /// files, `$parent` chain included, as the item's pack stores them.
@@ -94,10 +86,10 @@ pub fn write(
         return Ok(());
     }
     let model = model(romfs, shows::shown(dealt, Lines::of(items)), items)?;
-    let rel = rel(PIECE);
+    let rel = pack_file(PIECE);
     let raw = romfs.read(&rel)?;
     let sarc = Sarc::new(&raw).with_context(|| format!("reading {rel}"))?;
-    let path = actor_param(PIECE);
+    let path = actor_path(PIECE);
     let old = sarc
         .get_data(&path)
         .with_context(|| format!("{rel} has no {path}"))?;
@@ -130,12 +122,12 @@ mod tests {
         let drops = HashMap::from([(gift.hash(), Drop::from(prize.to_string()))]);
         write(romfs, &mut builder, &drops, items).unwrap();
         let files = builder.finish().unwrap();
-        let data = crate::game::read_built(romfs, &dir, &rel(PIECE));
+        let data = crate::game::read_built(romfs, &dir, &pack_file(PIECE));
         (data, files)
     }
 
     fn components(sarc: &Sarc) -> Byml {
-        let doc = BymlDoc::parse(sarc.get_data(&actor_param(PIECE)).unwrap()).unwrap();
+        let doc = BymlDoc::parse(sarc.get_data(&actor_path(PIECE)).unwrap()).unwrap();
         doc.root.as_map().unwrap()[COMPONENTS].clone()
     }
 
@@ -147,10 +139,10 @@ mod tests {
         let new_game = NewGame::rings();
         let items = Items::new(&new_game, &[]);
         let (data, files) = written(&romfs, PRIZE, &items);
-        assert_eq!(files, [rel(PIECE), romfs.restbl_rel().unwrap()]);
+        assert_eq!(files, [pack_file(PIECE), romfs.restbl_rel().unwrap()]);
         let sarc = Sarc::new(&data).unwrap();
         let prize = model(&romfs, PRIZE, &items).unwrap();
-        let raw = romfs.read(&rel(PIECE)).unwrap();
+        let raw = romfs.read(&pack_file(PIECE)).unwrap();
         let (mut now, mut vanilla) = (components(&sarc), components(&Sarc::new(&raw).unwrap()));
         let lent = now.as_mut_map().unwrap().remove(MODEL.get()).unwrap();
         assert_eq!(lent.as_string().unwrap(), prize.reference.as_str());

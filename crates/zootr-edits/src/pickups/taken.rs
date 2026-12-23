@@ -41,7 +41,7 @@ pub fn put(spots: &mut [crate::spots::Spot], stand_ins: &[(u64, String)]) {
 /// The Bool of every built pickup among `written`, a mod's romfs paths.
 pub fn flags(written: &[String]) -> Vec<String> {
     (written.iter())
-        .filter_map(|w| w.strip_prefix("Pack/Actor/")?.strip_suffix(".pack.zs"))
+        .filter_map(|w| ounce_romfs::pack_of(w))
         .filter(|name| name.starts_with(PREFIX))
         .map(flag)
         .collect()

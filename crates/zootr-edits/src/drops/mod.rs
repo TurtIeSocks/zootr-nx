@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
-use ounce_romfs::{ModBuilder, pack_file};
+use ounce_romfs::{ModBuilder, pack_file, pack_of};
 use roead::sarc::{Sarc, SarcWriter};
 
 use crate::known::{ActorName, Name, field, item};
@@ -222,7 +222,7 @@ pub fn write(builder: &mut ModBuilder, drops: &Drops, bombchus: bool) -> Result<
     if packs.is_empty() {
         return Ok(());
     }
-    let made = (builder.written().iter()).filter(|rel| rel.starts_with("Pack/Actor/"));
+    let made = (builder.written().iter()).filter(|rel| pack_of(rel).is_some());
     packs.extend(made.cloned());
 
     let globals = builder.read(GLOBALS)?;

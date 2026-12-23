@@ -530,10 +530,7 @@ mod tests {
         };
         let levels = LINES.iter().flat_map(|l| l.iter());
         for &(drop, _) in levels.filter(|(d, _)| !crate::known::is_ours(d.get())) {
-            assert!(
-                romfs.read(&format!("Pack/Actor/{drop}.pack.zs")).is_ok(),
-                "{drop}"
-            );
+            assert!(romfs.read(&ounce_romfs::pack_file(drop)).is_ok(), "{drop}");
         }
     }
 }

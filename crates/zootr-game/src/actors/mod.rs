@@ -4,7 +4,7 @@
 
 use anyhow::{Context, Result, bail};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, paths};
-use ounce_romfs::{ActorPack, Romfs, pack_path};
+use ounce_romfs::{ActorPack, Romfs, actor_ref, pack_path};
 use roead::sarc::SarcWriter;
 pub use zootr_raw::params::COMPONENTS;
 
@@ -42,7 +42,7 @@ pub const COUNT_CHECK: &Name = field::IS_COUNT_CHECK_ON_FIRST_GET;
 pub const BUYING: &Name = field::BUYING_PRICE;
 /// The template's own, which stays when the item's table replaces the rest.
 pub const PUT_IN_POUCH: &Name = field::ITEM_PUT_IN_POUCH_PARAM;
-pub use ounce_romfs::PARENT;
+pub use ounce_romfs::{PARENT, actor_path, work};
 /// The table parts that make a pickup fall, bounce and land.
 pub const FALLS: [&Name; 2] = [
     field::GAME_PHYSICS_CONTROLLER_PARAM,
@@ -67,12 +67,6 @@ pub(crate) const HEAPS: [&Name; 2] = [
     field::INSTANCE_HEAP_SIZE,
     field::PRE_ACTOR_RENDER_INFO_HEAP_SIZE,
 ];
-
-/// A pack file's path as a `$parent` names it: `Work/…`, text YAML.
-pub fn work(path: &str) -> String {
-    let stem = path.strip_suffix(".bgyml").unwrap_or(path);
-    format!("Work/{stem}.gyml")
-}
 
 /// The model `item` shows, from its `ActorInfo` row.
 pub fn model(actor: &BymlDoc, item: &str) -> Result<Option<String>> {
@@ -117,10 +111,6 @@ pub fn doc(map: BymlMap, like: &BymlDoc) -> BymlDoc {
         endian: like.endian,
         version: like.version,
     }
-}
-
-pub fn actor_path(pack: &str) -> String {
-    format!("Actor/{pack}.engine__actor__ActorParam.bgyml")
 }
 
 /// The pack file a component of `pack`'s resolved ActorParam names.
@@ -197,7 +187,7 @@ pub fn component_edited(
 
 /// A pouch content's `PouchActor`, naming actor `name`.
 pub fn pouch_actor(name: &str) -> Byml {
-    Byml::String(format!("Work/Actor/{name}.engine__actor__ActorParam.gyml").into())
+    Byml::String(actor_ref(name).into())
 }
 
 /// Point `refs`' `key` at the file `lender`'s ActorParam names there, and

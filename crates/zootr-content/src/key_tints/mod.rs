@@ -834,7 +834,7 @@ mod tests {
                 );
                 assert_eq!(fmdb(&copy), Some(model), "{copy}");
                 crate::actors::row(&tables.pouch, &copy).unwrap();
-                let pack = read(&format!("Pack/Actor/{copy}.pack.zs"));
+                let pack = read(&pack_file(&copy));
                 let own = renamed(&info(template), &copy);
                 assert!(has(&pack, &own), "{copy} has no ModelInfo of its own");
             }
@@ -844,7 +844,7 @@ mod tests {
         for k in 1..=fortress.keys() {
             let key = format!("{FORTRESS_KEY}{k:02}");
             assert_eq!(fmdb(&key), Some(SMALL_LOOK.name(fortress.number())));
-            let pack = read(&format!("Pack/Actor/{key}.pack.zs"));
+            let pack = read(&pack_file(&key));
             assert!(has(&pack, &renamed(&floor_info, &key)), "{key}");
         }
     }

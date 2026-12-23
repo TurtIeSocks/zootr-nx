@@ -356,7 +356,7 @@ mod tests {
             heap(reward) >= heap(item::OBJ_TOKEN_GOLD) + heap(item::OBJ_HEART),
             "the game needs room to load both the token body and the heart",
         );
-        let rel = format!("Pack/Actor/{reward}.pack.zs");
+        let rel = ounce_romfs::pack_file(reward);
         let pack =
             ActorPack::from_bytes(reward, crate::game::read_built(&romfs, &dir, &rel)).unwrap();
         let params = pack.actor_param().unwrap().unwrap();
@@ -644,7 +644,7 @@ mod tests {
         builder.finish().unwrap();
         // The Hookshot lies quiet: no Fire Arrow flames or crackle from
         // the template it's built on.
-        let rel = format!("Pack/Actor/{standin}.pack.zs");
+        let rel = ounce_romfs::pack_file(standin);
         let pack =
             ActorPack::from_bytes(standin, crate::game::read_built(&romfs, &dir, &rel)).unwrap();
         let params = pack.actor_param().unwrap().unwrap();
@@ -741,7 +741,7 @@ mod tests {
         assert!(set(pot, POTS.field).starts_with(NEW));
 
         let built = |name: &str| {
-            let rel = format!("Pack/Actor/{name}.pack.zs");
+            let rel = ounce_romfs::pack_file(name);
             let data = crate::game::read_built(&romfs, &dir, &rel);
             Sarc::new(data).unwrap()
         };

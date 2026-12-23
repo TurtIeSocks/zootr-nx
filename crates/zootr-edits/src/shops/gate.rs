@@ -83,11 +83,9 @@ fn gated(data: &[u8], dealt: &BTreeSet<i32>) -> Result<Option<Vec<u8>>> {
         let goods = (entry.get(field::ACTOR.get()))
             .and_then(|a| a.as_string().ok())
             .map(|a| a.to_string());
-        let item = GATED.iter().find(|(shop, _)| {
-            goods.as_deref().is_some_and(|a| {
-                a.ends_with(&format!("/{}.engine__actor__ActorParam.gyml", shop.get()))
-            })
-        });
+        let item = GATED
+            .iter()
+            .find(|(shop, _)| goods.as_deref().and_then(ounce_romfs::actor_of) == Some(shop.get()));
         let Some((_, item)) = item else { continue };
         let mut release = BymlMap::default();
         release.insert(

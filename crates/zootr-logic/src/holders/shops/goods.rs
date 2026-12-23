@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use ounce_formats::BymlDoc;
-use ounce_romfs::Romfs;
+use ounce_romfs::{Romfs, actor_of};
 
 use crate::actors::{POUCH_ACTOR_INFO, row_id};
 use crate::known::{ItemName, field, item};
@@ -67,9 +67,6 @@ const AMMO: [(&ItemName, &[(i32, &ItemName)]); 6] = [
     ),
 ];
 
-/// How a param file names an actor.
-const PARAM: (&str, &str) = ("Work/Actor/", ".engine__actor__ActorParam.gyml");
-
 /// Each good's row in `PouchActorInfo`, as the pool reads it.
 enum Row {
     /// A bundle: the actor and how many.
@@ -89,7 +86,7 @@ impl Bundles {
             let Ok(map) = row.as_map() else { continue };
             let actor = (map.get(field::BUNDLE_ACTOR.get()))
                 .and_then(|a| a.as_string().ok())
-                .and_then(|a| a.strip_prefix(PARAM.0)?.strip_suffix(PARAM.1));
+                .and_then(|a| actor_of(a));
             let num = (map.get(field::BUNDLE_ACTOR_NUM.get())).and_then(|n| n.as_int().ok());
             let refill = map.contains_key(field::BOTTLE_ITEM.get());
             let row_of = match (actor, num) {

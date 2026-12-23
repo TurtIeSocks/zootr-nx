@@ -347,7 +347,7 @@ mod tests {
             .collect();
         assert!(named.is_empty(), "{named:?}");
 
-        let rel = format!("Pack/Actor/{name}.pack.zs");
+        let rel = ounce_romfs::pack_file(&name);
         let data = crate::game::read_built(&romfs, &dir, &rel);
         let sarc = Sarc::new(data).unwrap();
         let param = |path: &str| -> BymlMap {
@@ -397,10 +397,7 @@ mod tests {
                 .as_string()
                 .unwrap()
                 .as_str(),
-            format!(
-                "Work/Actor/{}.engine__actor__ActorParam.gyml",
-                item::HOOKSHOT
-            )
+            ounce_romfs::actor_ref(item::HOOKSHOT)
         );
         let table = param(&refs(TABLE));
         let parent = table.get(PARENT).unwrap().as_string().unwrap();
