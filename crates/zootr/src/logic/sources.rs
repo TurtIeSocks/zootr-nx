@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 
 use super::{Build, Gives, Source, added, eras_of};
 use crate::checks::ItemCheck;
-use crate::gifts;
+use crate::holders::gifts;
 use crate::holders::shops;
 use crate::rules::Need;
 use crate::rules::rooms::names_water;
@@ -26,7 +26,7 @@ impl Build<'_> {
             .iter()
             .filter(|c| !gifts::of(c).is_some_and(|g| g.is_sale()))
             .flat_map(|c| {
-                let item = gifts::egg::own(c).unwrap_or(&c.item);
+                let item = gifts::in_play(c).unwrap_or(&c.item);
                 let places = match book.check(c.hash).and_then(|e| e.place.as_ref()) {
                     Some((place, _)) => vec![place.as_str()],
                     // A live room's check stands in its map's node.
@@ -40,7 +40,7 @@ impl Build<'_> {
         let sold = |item: &str| checks.iter().any(|c| shops::is_shop(c) && c.item == item);
         let mut sources = Vec::new();
         // A card in the pool with no check comes from where the seed put it.
-        let pooled = crate::carpenters::pooled(&ctx.on);
+        let pooled = crate::holders::carpenters::pooled(&ctx.on);
         let gone = |item: &str| sold(item) || pooled == Some(item);
         for s in book.sources.iter().filter(|s| !gone(&s.item)) {
             if stood_for.contains(&(s.place.as_str(), s.item.as_str())) {
@@ -53,7 +53,7 @@ impl Build<'_> {
             let age = Era::of(&s.era).with_context(|| format!("source {}", s.name))?;
             // The carpenters' keys, and a Great Fairy's offering: she asks
             // it whether her gift is a check or her own.
-            let keys = crate::carpenters::logic::source_need(book, ctx, &s.item)?;
+            let keys = super::carpenters::source_need(book, ctx, &s.item)?;
             let pay = added::fairy_pay(book, ctx, s)?;
             let more: Vec<Need> = keys.into_iter().chain(pay).collect();
             let places = (self.pinned(&s.place, age).into_iter())

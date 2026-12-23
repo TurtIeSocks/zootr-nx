@@ -29,20 +29,16 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use super::display::Prop;
 use super::lines;
-use super::{Call, GIFTS, get, item_at};
+use super::{GIFTS, item_at};
 use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows::SET_BOOL;
 use crate::flows::{self, GAME_DATA, param};
-use crate::known::{FlagName, Name, actor, field, flag, flow, item};
+use crate::holders::gifts::givers::potion::*;
+use crate::known::{FlagName, Name, actor, field, flag, item};
 use crate::made::Items;
 use crate::steps;
 
-pub(super) const FLOW: &Name = actor::NPC_HYLIA_020_SHOP_CHILD;
-/// The call that gives the bottle.
-pub(super) const CALL: &[Call] = &[get(flow::GET_IN_EVENT_NOT_TURN_FIXED_CAMERA_WARP_LINK)];
-/// Set once the bug is caught, the tutorial's end.
-pub(super) const CLEARED: &FlagName = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_CLEARED;
 /// Set as the bug is caught: the shelf slot selling a bottled bug shows.
 const ON_SHELF: &FlagName = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_SHOP_BOTTLE_INSECT_APPEARED;
 /// Set once the chase is on. Begun and not ended, the shop door stays shut
@@ -166,6 +162,7 @@ mod tests {
     use super::super::{GIFTS, give_all};
     use super::*;
     use crate::checks;
+    use crate::known::flow;
     use crate::known::map;
 
     /// Every event the tutorial's talk runs, in the order it can run them.

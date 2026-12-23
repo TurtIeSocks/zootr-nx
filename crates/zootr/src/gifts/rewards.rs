@@ -10,7 +10,7 @@ use super::*;
 
 /// Where the Beggar's reward goes: right after his pay, the one event that
 /// raises Link's rupees for a sale.
-pub(super) fn after_pay(flow: &Flowchart) -> Result<u16> {
+fn after_pay(flow: &Flowchart) -> Result<u16> {
     let pay = only(
         flow,
         (
@@ -28,7 +28,7 @@ pub(super) fn after_pay(flow: &Flowchart) -> Result<u16> {
 
 /// Where the hat's reward goes: after the fork in which Link puts the hat
 /// away and the owner puts it back on, so the get shows on empty hands.
-pub(super) fn hat_back(flow: &Flowchart) -> Result<u16> {
+fn hat_back(flow: &Flowchart) -> Result<u16> {
     let hat = flag::NPC_HYLIA_FISHMAN_TAKE_OFF_HAT;
     let worn = flows::running_on(flow, SET_BOOL, GAME_DATA, hat);
     let joins = (flow.events.iter())
@@ -46,16 +46,24 @@ pub(super) fn hat_back(flow: &Flowchart) -> Result<u16> {
     }
 }
 
-/// Before event `at` finds, `item` once, as [`once`] gives it. Returns the
+/// The event `by`'s reward goes before.
+fn place(flow: &Flowchart, by: Payer) -> Result<u16> {
+    match by {
+        Payer::Beggar => after_pay(flow),
+        Payer::FishingPond => hat_back(flow),
+    }
+}
+
+/// Where `by` thanks Link, `item` once, as [`once`] gives it. Returns the
 /// grant.
 pub(super) fn reward(
     flow: &mut Flowchart,
     flows: &Flows,
-    at: Find,
+    by: Payer,
     item: &str,
     given: &str,
 ) -> Result<u16> {
-    let at = at(flow)?;
+    let at = place(flow, by)?;
     let callers = flow.links_to(at);
     let (first, grant) = once(flow, flows, at, item, given)?;
     relink(flow, at, callers, first)?;
@@ -97,11 +105,11 @@ mod tests {
                 .iter()
                 .find(|g| g.setting == Some(At::On(setting)))
                 .unwrap();
-            let How::Reward { at } = gift.how else {
+            let How::Reward { by } = gift.how else {
                 panic!("{} isn't a reward", gift.giver);
             };
             let before = flows::load(&romfs, gift.flow).unwrap().unwrap();
-            let was = at(&before).unwrap();
+            let was = place(&before, by).unwrap();
             let given = gift.found().unwrap();
             assert!(given.starts_with("Rando_Gift_"), "{given}");
             let write = |item: &Name, on: &[Setting]| {

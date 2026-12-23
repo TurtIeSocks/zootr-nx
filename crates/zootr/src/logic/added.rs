@@ -10,11 +10,11 @@ use ounce_formats::murmur3;
 
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
+use crate::holders::gifts::{self, offering, offerings};
 use crate::holders::{scrubs, shops};
 use crate::prices::{self, Seller};
 use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule, Takes};
-use crate::shops::{offering, offerings};
-use crate::{gifts, keys, pickups, silver};
+use crate::{keys, pickups, silver};
 
 /// One thing the solver adds to a check.
 pub struct Added {
@@ -246,15 +246,14 @@ pub(super) fn keys(
         None => keys::dungeon_need(check, ctx)
             .map(|n| added!("small keys", "keys::dungeon_need", None, n)),
     };
-    let carpenters =
-        crate::carpenters::logic::check_need(book, ctx, check.hash, &check.item)?.map(|n| {
-            added!(
-                "the carpenters' quest",
-                "carpenters::logic::check_need",
-                None,
-                n
-            )
-        });
+    let carpenters = super::carpenters::check_need(book, ctx, check.hash, &check.item)?.map(|n| {
+        added!(
+            "the carpenters' quest",
+            "logic::carpenters::check_need",
+            None,
+            n
+        )
+    });
     let silver = silver::need_behind(|p| p.behind(check), ctx)
         .map(|n| added!("silver rupees", "silver::need_behind", None, n));
     Ok([small, carpenters, silver].into_iter().flatten().collect())
@@ -365,7 +364,7 @@ mod tests {
             return;
         };
         let book = Book::load().unwrap();
-        let din = crate::shops::OFFERINGS[1].hash();
+        let din = crate::holders::gifts::OFFERINGS[1].hash();
         for gifts in [true, false] {
             let new_game = dear(gifts);
             let ctx = Ctx::unrolled(&new_game);

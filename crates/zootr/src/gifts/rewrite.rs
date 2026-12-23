@@ -536,4 +536,40 @@ mod tests {
             assert!(flows::render(&flow).contains(&format!(r#"{}="Item_A""#, field::ACTOR_NAME)));
         }
     }
+
+    #[test]
+    fn a_moved_bag_skips_every_question_about_link_s_bag() {
+        use crate::holders::gifts::givers::rolling::{BAG, CALL, FLOW};
+
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut flow = flows::load(&romfs, FLOW).unwrap().unwrap();
+        let asks = asked(
+            &flow,
+            "Item_BombBag_",
+            giving(&flow, BAG, &std::collections::BTreeSet::new()).unwrap(),
+        );
+        assert!(asks.len() >= 2, "{asks:?}");
+        one_of(
+            &mut flow,
+            "Item_BombBag_",
+            BAG,
+            &std::collections::BTreeSet::new(),
+        )
+        .unwrap();
+        let reached = flows::reachable(&flow, flow::BOMB_HITS_TALK).unwrap();
+        for q in &asks {
+            assert!(!reached.contains(q), "#{q} still asked");
+        }
+        let calls = calls_to(&flow, CALL);
+        let bags: Vec<&str> = (calls.iter())
+            .filter(|&i| reached.contains(i))
+            .filter_map(|&i| match &flow.events[i as usize].kind {
+                EventKind::SubFlow { params, .. } => param(params, flow::REVEIVE_ITEM),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(bags, [BAG]);
+    }
 }

@@ -168,7 +168,7 @@ fn a_moved_card_and_a_started_quest_write_their_flows_with_the_rest() {
         progress: vec![crate::steps::named(SageOfSpirit::Step02)],
         ..Default::default()
     };
-    let card = HashMap::from([(1, Drop::from(crate::carpenters::guards::CARD.to_string()))]);
+    let card = HashMap::from([(1, Drop::from(crate::carpenters::CARD.to_string()))]);
     let all = Flows::shared(&romfs).unwrap();
     let (rewrites, _) = flows_alone(&romfs, &all, &new_game.into(), &card).unwrap();
     for name in [opening::OPENING, flow::GET_POUCH_CONTENT, flow::NPC_COMMON] {

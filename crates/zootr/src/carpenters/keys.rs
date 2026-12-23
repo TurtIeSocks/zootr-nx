@@ -23,7 +23,7 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use super::CELLS;
 use crate::checks::{Drop, ItemCheck, TRANSLATE};
 use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, SET_BOOL, string};
-use crate::known::{Name, field, flag, flow};
+use crate::known::{Name, flow};
 use crate::pickups::steps;
 use crate::settings::GerudoFortress;
 use crate::{keys, pickups, shows};
@@ -76,15 +76,6 @@ pub fn got(vanilla: &str, item: &str) -> Option<String> {
     let (_, key) = thief_of(vanilla).ok()?;
     let n = vanilla.strip_prefix(keys::FORTRESS_KEY)?;
     Some(if item == vanilla { key } else { gave(n) })
-}
-
-/// The Bool key `n` (1 to 4) sets once taken.
-pub fn taken(n: usize) -> String {
-    format!(
-        "{}.{}{n:02}",
-        flag::IS_GET_SMALL_KEY_GERUDO_FORTRESS,
-        field::SMALL_KEY
-    )
 }
 
 /// The entry that runs the thief's call, and the Bool the key sets, for

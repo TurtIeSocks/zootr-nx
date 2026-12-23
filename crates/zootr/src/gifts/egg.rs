@@ -14,12 +14,11 @@ use oot_api::{GotoHyruleCastle, Step};
 use ounce_formats::Flowchart;
 use ounce_romfs::Romfs;
 
-use super::{GIFTS, Gift, Rewrites, later};
-use crate::checks::ItemCheck;
+use super::{Rewrites, later, weird_egg};
 use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows;
-use crate::known::{Name, flow, item, scene};
+use crate::known::{Name, flow, scene};
 use crate::vocab::Item;
 
 use crate::settings::{Setting, Words};
@@ -29,16 +28,6 @@ use crate::steps;
 pub(super) const FLOW: &Name = flow::GOTO_HYRULE_CASTLE;
 /// The castle quest's step Malon's talk moves it to, which the hatch waits on.
 const HATCH_STEP: Step = GotoHyruleCastle::Step03;
-
-fn gift() -> &'static Gift {
-    (GIFTS.iter().find(|g| g.item == item::WEIRD_EGG)).expect("Malon's egg is a gift")
-}
-
-/// The item `check` holds in play when it's Weird Egg ✅: the cucco. Her
-/// check is only in play with NPC gifts on, where nothing hatches.
-pub fn own(check: &ItemCheck) -> Option<&'static str> {
-    (check.hash == gift().hash()).then(|| item::ALARM_CUCCO.get())
-}
 
 /// Step over Malon's move of the castle quest to the hatch's step.
 pub(super) fn unhatched(flow: &mut Flowchart) -> Result<()> {
@@ -60,11 +49,6 @@ pub fn hatched(on: &Words) -> Option<String> {
     (on.has(Setting::NpcGifts)).then(|| format!("{}=true", played_flag(hatch)))
 }
 
-/// Whether `gift` is Weird Egg ✅.
-pub(super) fn is(gift: &Gift) -> bool {
-    gift.item == item::WEIRD_EGG
-}
-
 /// Have Talon's wake hand over Weird Egg ✅'s `item` unless Malon already
 /// did, whether his scene plays or a skip marks it played.
 pub(super) fn from_talon(
@@ -73,7 +57,7 @@ pub(super) fn from_talon(
     rewrites: &mut Rewrites,
     item: &str,
 ) -> Result<()> {
-    let given = gift().found().context("Malon's check sets no Bool")?;
+    let given = weird_egg().found().context("Malon's check sets no Bool")?;
     let wake = scene::HRL_CASTLE_0020.get();
     flows::edit(romfs, rewrites, FLOW, |f| {
         later::grant_after_unless(f, flows, wake, item, Some(&given))
@@ -99,6 +83,7 @@ mod tests {
     use super::*;
     use crate::events::Flows;
     use crate::known::actor;
+    use crate::known::item;
 
     fn on(ids: &[At]) -> Words {
         Words::of(ids.iter().copied())
@@ -107,7 +92,7 @@ mod tests {
     /// The flows `give_all` writes with Malon's check dealt `item`, or none.
     fn dealt(romfs: &ounce_romfs::Romfs, item: Option<&Name>) -> Rewrites {
         let drops = (item.iter())
-            .map(|i| (gift().hash(), crate::checks::Drop::from(i.to_string())))
+            .map(|i| (weird_egg().hash(), crate::checks::Drop::from(i.to_string())))
             .collect::<HashMap<_, _>>();
         let mut rewrites = Rewrites::default();
         let on = match item {
@@ -145,7 +130,7 @@ mod tests {
         // Nothing leads to her move of the quest any more.
         assert!(moves(&flow).iter().all(|&e| flow.links_to(e).is_empty()));
         // Her check's own Bool is set after the hand-over.
-        assert!(text.contains(&gift().found().unwrap()));
+        assert!(text.contains(&weird_egg().found().unwrap()));
         // Gifts off, her flow is the game's own.
         assert!(!dealt(&romfs, None).contains_key(&flows::rel(FLOW)));
     }
@@ -170,7 +155,7 @@ mod tests {
             .find(|l| l.contains(&format!("\"{}\"", scene::HRL_CASTLE_0020)))
             .unwrap();
         let asks = event(wake.rsplit_once(" -> ").unwrap().1);
-        let given = gift().found().unwrap();
+        let given = weird_egg().found().unwrap();
         assert!(
             asks.contains("IsGameDataBool") && asks.contains(&given),
             "{asks}"

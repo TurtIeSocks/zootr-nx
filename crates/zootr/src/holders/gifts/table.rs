@@ -1,12 +1,10 @@
 //! The table of gifts: every check an NPC hands over in an event flow.
 
-use super::sales::{
-    ask_medigorons_bool, hand_over_the_sold, sell_bombchus_after, set_carpet_bool,
-    set_medigorons_bool,
-};
-use super::*;
-use crate::known::{FlagName, MapName, map};
-use crate::settings::{At, Beans, DungeonRewards, Frogs, LinksPocket};
+use super::call::{FAIRY, FISHING, GET, GET_QUIETLY, HAND_OVER, POUCH_GRANT, call, get, local};
+use super::givers::*;
+use super::{Call, Gift, How, Merchant, Payer, Song};
+use crate::known::{FlagName, MapName, Name, actor, flag, flow, item, map, scene};
+use crate::settings::{At, Beans, DungeonRewards, Frogs, LinksPocket, Setting};
 
 /// An NPC's gift the game marks `found` for.
 const fn npc(
@@ -62,7 +60,7 @@ const fn frogs_heart(giver: &'static str, call: &'static [Call], found: &'static
 /// A song the frogs pay for once, a Purple Rupee in the pool as in Ship.
 /// They pay by how many songs they've heard (5 rupees for the first, then
 /// 10, 15, 20 and 30), so no song has a rupee of its own.
-const fn frogs(giver: &'static str, song: frogs::Song) -> Gift {
+const fn frogs(giver: &'static str, song: Song) -> Gift {
     Gift {
         flow: flow::MINI_GAME_FROG_TENORS,
         area: map::ZORA_RIVER,
@@ -462,7 +460,7 @@ pub const GIFTS: [Gift; 98] = [
     ),
     reward(RAURU, map::MARKET, "Rauru", item::MEDAL_LIGHT, SCENE_PLAYED),
     Gift {
-        flow: super::pedestal::FLOW,
+        flow: pedestal::FLOW,
         area: map::MARKET,
         giver: "Master Sword pedestal",
         item: actor::WEAPON_SWORD_MASTER,
@@ -712,8 +710,7 @@ pub const GIFTS: [Gift; 98] = [
             sold: actor::SHOP_SWORD_GIANT,
             price: 200,
             found: None,
-            gate: Some(ask_medigorons_bool),
-            shop: set_medigorons_bool,
+            by: Merchant::Medigoron,
         },
         setting: Some(At::On(Setting::Merchants)),
     },
@@ -727,8 +724,7 @@ pub const GIFTS: [Gift; 98] = [
             sold: item::MAGIC_BEAN,
             price: 10,
             found: None,
-            gate: None,
-            shop: hand_over_the_sold,
+            by: Merchant::BeanSeller,
         },
         setting: Some(Beans::Shuffled.at()),
     },
@@ -742,8 +738,7 @@ pub const GIFTS: [Gift; 98] = [
             sold: CARPET_BOMBCHUS,
             price: 90,
             found: None,
-            gate: Some(sell_bombchus_after),
-            shop: set_carpet_bool,
+            by: Merchant::Carpet,
         },
         setting: Some(At::On(Setting::Merchants)),
     },
@@ -890,9 +885,7 @@ pub const GIFTS: [Gift; 98] = [
         area: map::MARKET,
         giver: "Beggar",
         item: actor::OBJ_RUPEE_PURPLE,
-        how: How::Reward {
-            at: rewards::after_pay,
-        },
+        how: How::Reward { by: Payer::Beggar },
         setting: Some(At::On(Setting::Beggar)),
     },
     Gift {
@@ -901,18 +894,18 @@ pub const GIFTS: [Gift; 98] = [
         giver: "Fisherman's Hat",
         item: actor::OBJ_RUPEE_PURPLE,
         how: How::Reward {
-            at: rewards::hat_back,
+            by: Payer::FishingPond,
         },
         setting: Some(At::On(Setting::FishermansHat)),
     },
-    frogs("Frogs: Zelda's Lullaby", frogs::Song::Lullaby),
-    frogs("Frogs: Saria's Song", frogs::Song::Saria),
-    frogs("Frogs: Epona's Song", frogs::Song::Epona),
-    frogs("Frogs: Sun's Song", frogs::Song::Sun),
-    frogs("Frogs: Song of Time", frogs::Song::Time),
+    frogs("Frogs: Zelda's Lullaby", Song::Lullaby),
+    frogs("Frogs: Saria's Song", Song::Saria),
+    frogs("Frogs: Epona's Song", Song::Epona),
+    frogs("Frogs: Sun's Song", Song::Sun),
+    frogs("Frogs: Song of Time", Song::Time),
     // Last, so its level counts what the opening gives before it.
     Gift {
-        flow: crate::opening::OPENING,
+        flow: flow::OPENING_EVENT,
         area: map::KOKIRI_FOREST,
         giver: "Link's Pocket",
         item: actor::OBJ_RUPEE_BLUE,

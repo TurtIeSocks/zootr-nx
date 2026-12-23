@@ -3,6 +3,8 @@
 //! of them a new game deals. Nothing here writes: what a seed changes at one
 //! is its feature's (`cows`, `shops`).
 
+pub mod carpenters;
 pub mod cows;
+pub mod gifts;
 pub mod scrubs;
 pub mod shops;

@@ -16,6 +16,7 @@ use crate::rules::{Book, Ctx, Expr, Need};
 use crate::world::{self, Era};
 
 pub mod added;
+mod carpenters;
 mod data;
 mod doorways;
 mod exits;
@@ -389,7 +390,7 @@ pub(super) mod tests {
     use super::*;
 
     use crate::entrances::{Entrances, Spawns};
-    use crate::gifts;
+    use crate::holders::gifts;
     use crate::holders::scrubs;
     use crate::known::{actor, map};
     use crate::rules::{Have, holding};
@@ -717,13 +718,13 @@ pub(super) mod tests {
     }
 
     /// The card's source follows the carpenters' cells: every jailed one
-    /// opened (`carpenters::logic` has the rules per cell).
+    /// opened (`logic::carpenters` has the rules per cell).
     #[test]
     fn the_card_s_source_waits_on_every_jailed_cell() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let card = crate::carpenters::CARD.get();
+        let card = crate::holders::carpenters::CARD.get();
         let source = |world: &World, items: &[Item]| {
             let s = world.sources.iter().find(|s| s.item == card).unwrap();
             s.need.met(&holding(items), Era::Adult)

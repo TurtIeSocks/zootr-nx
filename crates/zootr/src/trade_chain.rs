@@ -19,6 +19,7 @@ use crate::gamedata::{self, Op};
 use crate::gifts::{GIFTS, How};
 use crate::grant::Models;
 use crate::graphs::{logic, node};
+use crate::holders::gifts::givers::TALON_GAVE;
 use crate::known::{FlagName, MapName, Name, actor, field, flag, flow, item, map};
 use crate::settings::{Setting, Words};
 
@@ -96,8 +97,6 @@ const TALONS: [(&Name, &Name); 2] = [
         flow::NPC_HYLIA_TALON_ADULT_SHOW_POCKET_CUCCO_LON_LON,
     ),
 ];
-/// Set once either Talon has given his check. A new game adds it.
-pub(crate) const TALON_GAVE: &str = "Randomizer_TalonGave";
 /// Grog and Fado's spot in the Lost Woods, and who stands there.
 const STUMP: &MapName = map::LOST_WOOD_ADULT_PREFAB_B5E7;
 const GROG: &MapName = map::NPC_HYLIA_017_ADULT_7D7E;

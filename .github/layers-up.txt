@@ -18,16 +18,9 @@ generate/stamp.rs config
 inventory/art.rs save_editor
 inventory/pickups.rs tracker
 keys/mod.rs silver
-logic/added.rs carpenters
-logic/added.rs gifts
 logic/added.rs pickups
-logic/added.rs shops
 logic/added.rs silver
 logic/exits.rs silver
-logic/locations.rs gifts
-logic/sources.rs carpenters
-logic/sources.rs gifts
-logic/start.rs gifts
 picked/mod.rs generate
 pickups/taken.rs generate
 rescue/record.rs generate

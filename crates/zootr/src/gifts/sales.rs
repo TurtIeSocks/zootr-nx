@@ -2,48 +2,25 @@
 //! dealt one at the same price, and each sells once.
 
 use super::*;
+use crate::holders::gifts::givers::*;
 use crate::known::FlagName;
-
-/// Medigoron, who sells the Giant's Knife once.
-pub(super) const MEDIGORON: &Name = actor::NPC_GORON_MEDIGORON_ADULT;
-
-/// The call that starts his sale.
-pub(super) const MEDIGORON_SALE: Call = call(
-    flow::SIMPLE_SHOP,
-    flow::SIMPLE_SHOP_ROOT_NPC_GORON_MEDIGORON_ADULT,
-);
-
-/// The bean seller, whose first sale is a check.
-pub(super) const BEAN_SELLER: &Name = actor::NPC_HYLIA_047_CHILD;
-
-/// The Bool his sale sets, for the tracker: the game's own, set by the
-/// shop, is unsaved and clears on the next map load (#1432).
-pub(super) const BEAN_SELLER_SOLD: &str = "Randomizer_BeanSeller";
-
-/// The carpet merchant in the Haunted Wasteland, whose first sale is a
-/// check.
-pub(super) const CARPET_MERCHANT: &Name = actor::NPC_HYLIA_044_ADULT;
-
-/// The plain sale only he calls.
-pub(super) const CARPET_SALE: Call = call(flow::SIMPLE_SHOP, flow::SIMPLE_SHOP_ROOT);
-
-/// What he sells: ten Bombchus, shown by the shop's stand-in.
-pub(super) const CARPET_BOMBCHUS: &Name = actor::SHOP_BOMBCHU_BUNDLE_01;
 
 /// The Bool every plain sale sets. Only he calls it, so it is his own, but
 /// it's unsaved: it clears on the next map load.
 const CARPET_BOUGHT: &FlagName = flag::NPC_HYLIA_044_BUY;
 
-/// The Bool the seed sets beside [`CARPET_BOUGHT`], which the save keeps:
-/// his check sells once, and the tracker keeps it ticked (#1432).
-pub(super) const CARPET_SOLD: &str = "Randomizer_CarpetMerchant";
-
 /// The flow every simple sale goes through.
 pub(super) const SIMPLE_SHOP: &Name = flow::SIMPLE_SHOP;
 
-/// The Bool Medigoron's sale sets, so that a sale of anything else still
-/// happens once.
-pub(super) const MEDIGORON_SOLD: &str = "Randomizer_Medigoron";
+/// What a sale by `by` needs around its item: an edit to the seller's own
+/// flow, if any, and one to the shop flow.
+pub(super) fn around(by: Merchant) -> (Option<Edit>, Edit) {
+    match by {
+        Merchant::Medigoron => (Some(ask_medigorons_bool), set_medigorons_bool),
+        Merchant::BeanSeller => (None, hand_over_the_sold),
+        Merchant::Carpet => (Some(sell_bombchus_after), set_carpet_bool),
+    }
+}
 
 /// Make the call to `call` at `price` that sells `sold` sell `item`, named
 /// by its `ActorName` and shown by its `DisplayItemActor` if it has one.
@@ -323,6 +300,14 @@ mod tests {
         (gift, call, sold, price)
     }
 
+    /// The edits around `gift`'s sale.
+    fn edits_of(gift: &Gift) -> (Option<Edit>, Edit) {
+        let How::Sale { by, .. } = gift.how else {
+            panic!("{} isn't a sale", gift.giver);
+        };
+        around(by)
+    }
+
     #[test]
     fn the_poe_collectors_last_reward_is_given_into_a_full_wallet() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -412,7 +397,7 @@ mod tests {
             [
                 MEDIGORON_SOLD.to_string(),
                 CARPET_SOLD.to_string(),
-                super::super::granny::SOLD.to_string(),
+                givers::granny::SOLD.to_string(),
                 bonooru
             ]
         );
@@ -437,9 +422,7 @@ mod tests {
         let sales = GIFTS.iter().filter(|g| matches!(g.how, How::Sale { .. }));
         for gift in sales {
             let (_, call, sold, price) = sale(gift.flow);
-            let How::Sale { gate, .. } = gift.how else {
-                unreachable!()
-            };
+            let (gate, _) = edits_of(gift);
             let kept = gift.found();
             let (_, after) = edited(&romfs, gift.flow, |f| {
                 sell(f, call, sold, price, item::HOOKSHOT)?;
@@ -489,9 +472,7 @@ mod tests {
             return;
         };
         let (gift, call, sold, price) = sale(MEDIGORON);
-        let How::Sale { gate, shop, .. } = gift.how else {
-            unreachable!()
-        };
+        let (gate, shop) = edits_of(gift);
         let (before, after) = edited(&romfs, MEDIGORON, |f| {
             sell(f, call, sold, price, "Item_A")?;
             gate.unwrap()(f)
@@ -550,9 +531,7 @@ mod tests {
             return;
         };
         let (gift, call, sold, price) = sale(CARPET_MERCHANT);
-        let How::Sale { gate, shop, .. } = gift.how else {
-            unreachable!()
-        };
+        let (gate, shop) = edits_of(gift);
         let (before, after) = edited(&romfs, CARPET_MERCHANT, |f| {
             sell(f, call, sold, price, "Item_A")?;
             gate.unwrap()(f)
@@ -629,9 +608,7 @@ mod tests {
             return;
         };
         let (gift, call, sold, price) = sale(BEAN_SELLER);
-        let How::Sale { gate, shop, .. } = gift.how else {
-            unreachable!()
-        };
+        let (gate, shop) = edits_of(gift);
         assert!(gate.is_none());
         let (before, after) = edited(&romfs, BEAN_SELLER, |f| {
             sell(f, call, sold, price, "Item_A")

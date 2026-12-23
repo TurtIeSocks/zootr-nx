@@ -1,66 +1,7 @@
-//! Which checks are gifts, and the gift behind a check.
-
-use oot_api::Check;
+//! What counts as a gift where one is shown: every check no chest of the
+//! game's holds.
 
 use super::*;
-use crate::checks::{Filler, event_check};
-use crate::settings::{At, Frogs, Setting};
-
-/// The settings of the gifts whose pay is a [`Filler`].
-const THANKS: [At; 3] = [
-    At::On(Setting::Beggar),
-    At::On(Setting::FishermansHat),
-    Frogs::All.at(),
-];
-
-/// The gifts a scene hands over.
-pub(crate) fn of_scene(scene: &str) -> Vec<&'static Gift> {
-    GIFTS.iter().filter(|g| g.flow == scene).collect()
-}
-
-/// One check per gift.
-pub fn checks() -> Vec<ItemCheck> {
-    GIFTS
-        .iter()
-        .map(|g| ItemCheck {
-            filler: g
-                .setting
-                .filter(|s| THANKS.contains(s))
-                .map(|_| Filler::Thanks),
-            ..event_check(flows::rel(g.flow), g.area, g.hash(), g.giver.into(), g.item)
-        })
-        .collect()
-}
-
-pub fn of(check: &ItemCheck) -> Option<&'static Gift> {
-    by_hash(check.hash)
-}
-
-/// The gift whose [`Gift::hash`] is `hash`, the first in [`GIFTS`] when
-/// two share it. Indexed once: a gift's hash spells out its flow, call and
-/// item, and the fill asks for every check of every seed.
-pub fn by_hash(hash: u64) -> Option<&'static Gift> {
-    static INDEX: std::sync::LazyLock<HashMap<u64, &'static Gift>> =
-        std::sync::LazyLock::new(|| GIFTS.iter().rev().map(|g| (g.hash(), g)).collect());
-    INDEX.get(&hash).copied()
-}
-
-/// The Treasure Chest Game's final prize chest, by placement hash.
-const TREASURE_GAME_PRIZE_CHEST: Check = Check::MarketTreasureChestGameReward;
-
-/// The minigame chests that are checks, by placement hash: the Treasure
-/// Chest Game's heart piece, then Dampe's two. Every other chest whose event
-/// starts `MiniGame_` stays vanilla. Gifts in all but where they're placed,
-/// since a chest of the game can't turn into a substitute one.
-pub(crate) const PRIZE_CHESTS: [u64; 3] = [
-    TREASURE_GAME_PRIZE_CHEST.hash(),
-    dampe::HOOKSHOT_CHEST.hash(),
-    dampe::HEART_CHEST.hash(),
-];
-
-pub(crate) fn is_prize(check: &ItemCheck) -> bool {
-    PRIZE_CHESTS.contains(&check.hash)
-}
 
 /// Saria's and Zelda's, every business scrub's, shop slot's, cow's and
 /// minigame prize chest's, and the Goron pot's.

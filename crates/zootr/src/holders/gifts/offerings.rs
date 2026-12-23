@@ -1,6 +1,6 @@
 //! What a Great Fairy asks for her gift.
 
-use crate::gifts;
+use super::GIFTS;
 use crate::known::{FlagName, Name, flag, scene};
 
 /// A Great Fairy's offering: what she asks before her gift.
@@ -16,7 +16,7 @@ pub struct Offering {
 impl Offering {
     /// Her gift's check.
     pub fn hash(&self) -> u64 {
-        (gifts::GIFTS.iter())
+        (GIFTS.iter())
             .find(|g| g.flow == self.flow)
             .expect("each Great Fairy gives a gift")
             .hash()
@@ -60,7 +60,7 @@ mod tests {
 
     #[test]
     fn the_dearest_great_fairies_need_a_wallet() {
-        let fairy = |flow| gifts::GIFTS.iter().find(|g| g.flow == flow).unwrap().hash();
+        let fairy = |flow| GIFTS.iter().find(|g| g.flow == flow).unwrap().hash();
         assert_eq!(offering(fairy(scene::FAIRY_FOUNTAIN_DIN)), Some(25));
         assert_eq!(offering(fairy(scene::FAIRY_FOUNTAIN_NAYRU)), Some(300));
         assert_eq!(offering(fairy(scene::KOKIRI_0155)), None);

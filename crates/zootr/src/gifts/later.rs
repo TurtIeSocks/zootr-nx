@@ -2,6 +2,7 @@
 //! and the flow that starts it grants the item right after.
 
 use super::*;
+use crate::settings::Words;
 
 /// An event that does nothing and ends a branch, which the game's cues
 /// already run beside their real work.
@@ -118,6 +119,28 @@ pub(super) fn grant_after_unless(
     Ok(())
 }
 
+/// Whether `gift`'s own grant can't run: the pedestal's in a game past Rauru,
+/// or a scene a cutscene skip cut.
+pub(super) fn lost(gift: &Gift, on: &Words, rewrites: &Rewrites) -> Result<bool> {
+    match gift.how {
+        How::Pedestal => Ok(past_rauru(on)),
+        _ => skipped(gift, rewrites),
+    }
+}
+
+/// Whether a cutscene skip already swapped `gift`'s transition in
+/// `rewrites`, so the scene never plays and its own grant is lost.
+pub(super) fn skipped(gift: &Gift, rewrites: &Rewrites) -> Result<bool> {
+    let Some(caller) = gift.caller() else {
+        return Ok(false);
+    };
+    let Some(data) = rewrites.get(&flows::rel(caller)) else {
+        return Ok(false);
+    };
+    let flow = flows::parse(caller, data)?;
+    Ok(scene_marks(&flow, gift.flow).0.is_empty())
+}
+
 /// The inline grant's models, from `flows`.
 pub(super) fn models(flows: &Flows) -> Result<crate::grant::Models<'_>> {
     let chart = |name: &str| {
@@ -136,8 +159,8 @@ pub(super) fn models(flows: &Flows) -> Result<crate::grant::Models<'_>> {
 mod tests {
     use super::*;
     use crate::cutscenes::played_set;
-    use crate::gifts::gift::SKIPPED_IN;
     use crate::gifts::tests::*;
+    use crate::holders::gifts::SKIPPED_IN;
     use crate::known::{actor, field, flow, item, scene};
     use crate::settings::Skip;
     use oot_api::{DoorOfTime, GotoHyruleCastle};

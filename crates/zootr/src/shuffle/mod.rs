@@ -179,7 +179,7 @@ pub fn unshuffled<'a>(checks: &'a [ItemCheck], new_game: &NewGame) -> Result<Vec
 /// `check`'s own item as the pool holds it: Weird Egg ✅ holds the cucco
 /// (`gifts::egg`).
 fn pooled(check: &ItemCheck) -> &str {
-    gifts::egg::own(check).unwrap_or_else(|| keys::pooled(check))
+    gifts::in_play(check).unwrap_or_else(|| keys::pooled(check))
 }
 
 /// `fixed` placements first, then the deal's items at random, or left
