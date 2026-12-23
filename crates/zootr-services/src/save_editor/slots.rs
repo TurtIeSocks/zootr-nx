@@ -9,8 +9,8 @@ use serde::Serialize;
 
 use super::stamp;
 use zootr_edits::inventory::{Cell, Glyph, Inventory, STATS};
-use zootr_game::gamedata::{MAX_LIFE, RUPEES};
 use zootr_game::known::{flag, item};
+use zootr_game::saved::{MAX_HEARTS, RUPEES};
 use zootr_game::savefile;
 use zootr_ids::grid::Section;
 
@@ -100,10 +100,10 @@ fn summarise(row: &mut SlotRow, inv: &Inventory, save: &Save) {
         .and_then(|c| c.count);
     // In STATS' order.
     let values = [
-        scalar(MAX_LIFE).map(|v| v as i32),
+        scalar(MAX_HEARTS.id()).map(|v| v as i32),
         Some(songs as i32),
         tokens,
-        scalar(RUPEES).map(|v| v as i32),
+        scalar(RUPEES.id()).map(|v| v as i32),
     ];
     row.stats = (STATS.iter().zip(values))
         .filter_map(|(&(label, icon, glyph, per), value)| {
@@ -129,8 +129,14 @@ mod tests {
         // hang on the filesystem's clock.
         let start = std::time::SystemTime::now() - std::time::Duration::from_secs(600);
         let saves = [
-            (0u8, Save::fixture(&[(0, 2), (MAX_LIFE, 12), (RUPEES, 99)])),
-            (2, Save::fixture(&[(0, 2), (MAX_LIFE, 28), (RUPEES, 99)])),
+            (
+                0u8,
+                Save::fixture(&[(0, 2), (MAX_HEARTS.id(), 12), (RUPEES.id(), 99)]),
+            ),
+            (
+                2,
+                Save::fixture(&[(0, 2), (MAX_HEARTS.id(), 28), (RUPEES.id(), 99)]),
+            ),
             (5, b"nope".to_vec()),
         ];
         for (minute, (slot, bytes)) in saves.into_iter().enumerate() {

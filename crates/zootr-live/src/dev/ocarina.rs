@@ -8,7 +8,7 @@
 //! The remake's buttons by pitch: L, R, A, Y, X (`research/songbook.md`).
 //!
 //! Live (other machine, 2026-12-02): d-pad Left on a plain screen takes the
-//! ocarina out, turning the screen Enum `#578d41e1` from `None` to
+//! ocarina out, turning [`SCREEN`] from `None` to
 //! `Ocarina`. Notes held 0.1 s with 0.1 s between go in. A song in the
 //! songbook closes the prompt by itself once its scene ends, 10.5 to 11 s
 //! after the last note on a slot (2026-12-05): the screen goes back to
@@ -32,13 +32,10 @@ use crate::nav::trace::{self, Step};
 use crate::play::Input;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ItemName, item};
-use zootr_game::saved::SCARECROW_MELODY;
+use zootr_game::saved::{SCARECROW_MELODY, SCREEN};
 use zootr_game::savefile::Change;
 
-/// The screen Enum (GameData, unnamed): `Ocarina` while the ocarina takes
-/// notes, `None` in play.
-const SCREEN: u32 = 0x578d_41e1;
-/// Its value while the ocarina is out.
+/// [`SCREEN`]'s value while the ocarina takes notes.
 const OCARINA: &str = "Ocarina";
 /// How long each note is held, and the rest after it, in s.
 const HOLD: f32 = 0.1;
@@ -252,7 +249,7 @@ impl fmt::Display for Played {
 
 /// Whether the ocarina is out, taking notes.
 fn out<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<bool> {
-    Ok(live::read(dev.game(), gd, dev.global(), SCREEN)? == OCARINA)
+    Ok(live::read(dev.game(), gd, dev.global(), SCREEN.id())? == OCARINA)
 }
 
 /// Wait up to `within` for the ocarina to be `want` (out or away).
@@ -316,7 +313,7 @@ pub fn play<M: Memory, I: Input>(
     if !out(dev, gd)? {
         input.press("Left")?;
         if !until(dev, gd, true, OUT)? {
-            let screen = live::read(dev.game(), gd, dev.global(), SCREEN)?;
+            let screen = live::read(dev.game(), gd, dev.global(), SCREEN.id())?;
             bail!(
                 "the ocarina didn't come out (the screen reads {screen}): Link needs one, and a plain screen"
             )

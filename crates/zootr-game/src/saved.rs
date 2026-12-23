@@ -41,11 +41,30 @@ mod tests {
                 flag::GORON_LARGE_POT_IS_GET_HEART_PIECE,
                 POT_PRIZE_TAKEN.id(),
             ),
+            (flag::FIRE_TEMPLE_DROP_PILLAR_03, FIRE_TEMPLE_PILLAR.id()),
+            (
+                flag::INSIDE_THE_DEKU_TREE_ROOM_A_CLEARED,
+                DEKU_TREE_ROOM_A_CLEARED.id(),
+            ),
+            (
+                flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_SHIELD,
+                OTHER_SHIELD.id(),
+            ),
+            (
+                flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_WEAPON,
+                OTHER_SWORD.id(),
+            ),
             (flag::PLAYER_STATUS_CURRENT_RUPEE, RUPEES.id()),
+            (flag::PLAYER_STATUS_EQUIP_SHIELD, SHIELD.id()),
+            (flag::PLAYER_STATUS_EQUIP_WEAPON, SWORD.id()),
             (flag::PLAYER_STATUS_MP_MAX, MAX_MAGIC.id()),
             (flag::SEQUENCE_CURRENT_BANC, MAP.id()),
             (flag::SEQUENCE_IS_CHILDHOOD, CHILDHOOD.id()),
             (flag::SEQUENCE_IS_LOADING_BANC, LOADING.id()),
+            (
+                flag::WATER_TEMPLE_ROOM00_WATER_LEVEL,
+                WATER_TEMPLE_LEVEL.id(),
+            ),
         ] {
             assert_eq!(murmur3(name), id, "{name}");
         }
@@ -92,11 +111,10 @@ mod tests {
     }
 
     /// Where the crates write one of `ids`, but for the list itself.
-    fn written(folder: &str, ids: impl Iterator<Item = u32>) -> Vec<String> {
-        let ids: BTreeSet<u32> = ids.collect();
+    fn written(ids: BTreeSet<u32>) -> Vec<String> {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut paths = vec![];
-        files(&root.join(folder), "rs", &mut paths);
+        files(&root, "rs", &mut paths);
         let texts: Vec<_> = (paths.into_iter())
             .filter(|p| !p.ends_with("zootr-hook/src/saved.rs"))
             .map(|p| {
@@ -106,7 +124,7 @@ mod tests {
                 )
             })
             .collect();
-        assert!(!texts.is_empty(), "nothing read under {folder}");
+        assert!(!texts.is_empty(), "nothing read under {}", root.display());
         each_line(&texts, |line| {
             let listed = ids_in(line).into_iter().filter(|id| ids.contains(id));
             listed.map(|id| format!("{id:08x}")).collect()
@@ -115,9 +133,8 @@ mod tests {
 
     #[test]
     fn an_id_is_in_the_list() {
-        let games = written("zootr-hook/src", GAMES.iter().map(|row| row.id));
-        let ours = written("", OURS.iter().map(|(row, _)| row.id));
-        let found = [games, ours].concat();
+        let ours = OURS.iter().map(|(row, _)| row.id);
+        let found = written(GAMES.iter().map(|row| row.id).chain(ours).collect());
         assert!(
             found.is_empty(),
             "ids written out. Use the row in `saved`:\n{}",

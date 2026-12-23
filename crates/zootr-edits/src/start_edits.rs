@@ -153,7 +153,7 @@ mod tests {
             (Setting::ProgressiveItems, false.into()),
         ]);
         let game = new_game(&settings).unwrap();
-        let rupees = format!("#{:08x}=50", crate::gamedata::RUPEES);
+        let rupees = format!("{}=50", crate::saved::RUPEES);
         let gate = format!("{}=true", flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN);
         assert_eq!(game.defaults, [gate, rupees]);
         assert!(game.skips.is_empty());

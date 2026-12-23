@@ -304,17 +304,17 @@ pub fn join_structs(root: &mut Byml, like: &str, names: &[String]) -> Result<()>
     add_bools(root, &values)
 }
 
-/// The Struct of pouch counts, a member per item naming a Struct of its
-/// saved count. The game's pouch count reads it, and the hook asks that
-/// count whether Link holds each level of a line: an item with none reads
-/// as never held, so every Bombchu Bag chest gave the Small.
-pub const POUCH_COUNTS: u32 = 0x3da094e3;
-
 /// An item of our own, `name`, saved as `like` is: its `IsGet` and the
 /// rest of `like`'s Bool entries, and its pouch count.
 pub fn copy_item(root: &mut Byml, like: &str, name: &str) -> Result<()> {
     join_structs(root, like, &[name.to_owned()])?;
-    copy_member(root, POUCH_COUNTS, like, name, &format!("{name}.Count"))
+    copy_member(
+        root,
+        crate::saved::POUCH_COUNTS.id(),
+        like,
+        name,
+        &format!("{name}.Count"),
+    )
 }
 
 /// Give Struct `of` a member `name` like its member `like`: the member's
@@ -543,7 +543,7 @@ mod tests {
     #[test]
     fn a_copied_member_has_a_saved_entry_of_its_own_like_its_likes() {
         let Some(mut doc) = dump() else { return };
-        let caps = 0xf80f8077;
+        let caps = crate::saved::POUCH_CAPS.id();
         let before = GameData::parse(&doc.to_binary()).unwrap();
         let size = |root: &Byml| {
             int(&root.as_map().unwrap()[field::META_DATA.get()]
@@ -569,7 +569,10 @@ mod tests {
     #[test]
     fn a_copied_struct_member_points_at_saved_entries_of_its_own() {
         let Some(mut doc) = dump() else { return };
-        let (counts, like) = (POUCH_COUNTS, crate::known::item::BOMB_BAG_SMALL.get());
+        let (counts, like) = (
+            crate::saved::POUCH_COUNTS.id(),
+            crate::known::item::BOMB_BAG_SMALL.get(),
+        );
         let size = |root: &Byml| {
             int(&root.as_map().unwrap()[field::META_DATA.get()]
                 .as_map()

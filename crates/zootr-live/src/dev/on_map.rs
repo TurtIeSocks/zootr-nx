@@ -7,6 +7,7 @@ use serde::Serialize;
 use super::Dev;
 use crate::live;
 use zootr_derive::map::drawn::Drawn;
+use zootr_game::saved::{Saved, WATER_TEMPLE_LEVEL};
 use zootr_seed::map::art::DungeonFloors;
 use zootr_seed::map::pins;
 use zootr_seed::map::states::{self, Following};
@@ -67,13 +68,13 @@ impl Dev {
     /// several ways.
     pub fn floors_drawn(&self, floors: &DungeonFloors) -> Result<Following> {
         let (game, global) = (self.game(), self.global());
-        let bools = live::bools(game, global, &states::BOOLS)?;
-        let level = live::value(game, global, states::WATER_LEVEL)?;
+        let bools = live::bools(game, global, &states::BOOLS.map(Saved::id))?;
+        let level = live::value(game, global, WATER_TEMPLE_LEVEL.id())?;
         let level = i32::from_le_bytes(level.get(..4).context("a short water level")?.try_into()?);
         Ok(states::following(floors, |hash| {
-            match states::BOOLS.iter().position(|b| *b == hash) {
+            match states::BOOLS.iter().position(|b| b.id() == hash) {
                 Some(i) => i64::from(bools[i]),
-                None if hash == states::WATER_LEVEL => i64::from(level),
+                None if hash == WATER_TEMPLE_LEVEL.id() => i64::from(level),
                 None => 0,
             }
         }))

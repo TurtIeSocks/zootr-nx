@@ -11,10 +11,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::ammo::BOMBCHU_BAGS;
 use crate::buildings::{self, BUILDINGS};
-use crate::gamedata::{LIFE, MAX_LIFE, RUPEES, got_flag};
+use crate::gamedata::got_flag;
 use crate::grid::{self, Held, Section};
 use crate::known::{FlagName, ItemName, flag, item};
 use crate::pouch::Pouch;
+use crate::saved::{self, MAX_HEARTS, RUPEES};
 use crate::savefile::Edit;
 use crate::settings::{Setting, Settings};
 use crate::steps;
@@ -418,7 +419,7 @@ impl Start {
     pub fn defaults(&self) -> Vec<String> {
         let rupees = self.0.get(RUPEE_WORD);
         (rupees.iter())
-            .map(|n| format!("#{RUPEES:08x}={n}"))
+            .map(|n| format!("{RUPEES}={n}"))
             .chain(self.bagged())
             .chain(self.plays_for_pierre().then(|| format!("{LISTENS}=true")))
             .collect()
@@ -451,12 +452,12 @@ impl Start {
     /// game's, with health full, and the rupees.
     pub fn status(&self) -> Vec<Edit> {
         let quarters = self.hearts() * LIFE_PER_HEART;
-        let hearts =
-            (self.hearts() > BASE_HEARTS).then_some([(MAX_LIFE, quarters), (LIFE, quarters)]);
+        let hearts = (self.hearts() > BASE_HEARTS)
+            .then_some([(MAX_HEARTS, quarters), (saved::HEARTS, quarters)]);
         let rupees = self.0.get(RUPEE_WORD).map(|&n| (RUPEES, n));
         (hearts.into_iter().flatten().chain(rupees))
-            .map(|(hash, n)| Edit {
-                hash,
+            .map(|(id, n)| Edit {
+                hash: id.id(),
                 index: 0,
                 value: n.to_string(),
             })
@@ -892,8 +893,8 @@ mod tests {
     #[test]
     fn rupees_are_a_default_by_hash() {
         let s = saved(&[(HEARTS, 5), (RUPEE_WORD, 99)]);
-        assert_eq!(s.defaults(), [format!("#{RUPEES:08x}=99")]);
-        assert_eq!(crate::savefile::hash_of(&format!("#{RUPEES:08x}")), RUPEES);
+        assert_eq!(s.defaults(), [format!("{RUPEES}=99")]);
+        assert_eq!(crate::savefile::hash_of(&RUPEES.to_string()), RUPEES.id());
     }
 
     #[test]

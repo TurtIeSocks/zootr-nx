@@ -26,6 +26,7 @@ use crate::nav::drive::Drive;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
 use zootr_game::known::field;
+use zootr_game::saved::LIFT_GRADE;
 
 /// How many steps a push takes at most, unless told otherwise.
 pub const STEPS: usize = 12;
@@ -66,8 +67,6 @@ const FLOOR: f32 = 1.0;
 /// short of it along the way, has reached it, in m.
 const NEAR: f32 = 1.0;
 const ALONG: f32 = 0.4;
-/// The lift grade a grab needs (`PlayerStatus` enum).
-const GRADE: &str = "#59979321";
 
 /// Push or pull.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -202,7 +201,7 @@ impl fmt::Display for Pushed {
         if self.ended == Ended::NoGrab {
             write!(
                 f,
-                " (a grab needs the lift grade: zootr set '{GRADE}' '?', Middle for a silver block)"
+                " (a grab needs the lift grade: zootr set '{LIFT_GRADE}' '?', Middle for a silver block)"
             )?;
         }
         Ok(())

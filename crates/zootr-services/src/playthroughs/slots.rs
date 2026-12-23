@@ -10,8 +10,8 @@ use anyhow::Result;
 use ounce_formats::Save;
 use serde::Serialize;
 
-use super::progress::PLAY_TIME;
 use super::{Config, Runs};
+use zootr_game::saved::PLAY_TIME;
 use zootr_game::savefile;
 
 /// One slot of a save folder that holds a save.
@@ -135,7 +135,7 @@ impl Runs {
 
 /// `save`'s play time in seconds.
 fn play_time(save: &Save) -> Option<u32> {
-    save.get(PLAY_TIME).and_then(|e| save.scalar(e))
+    save.get(PLAY_TIME.id()).and_then(|e| save.scalar(e))
 }
 
 #[cfg(test)]
@@ -146,7 +146,7 @@ pub(super) mod tests {
     pub(in crate::playthroughs) fn played(dir: &Path, n: u8, secs: u32) {
         let path = savefile::slot_file(dir, n);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, Save::fixture(&[(0, 2), (PLAY_TIME, secs)])).unwrap();
+        std::fs::write(path, Save::fixture(&[(0, 2), (PLAY_TIME.id(), secs)])).unwrap();
     }
 
     /// A slot `n` played `played`, saved `saved`.

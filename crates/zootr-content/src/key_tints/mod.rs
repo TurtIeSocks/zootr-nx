@@ -555,13 +555,22 @@ mod tests {
         assert!(credits(false.into(), &KeyModes::fixed(DungeonKeys::Vanilla), false).is_empty());
         // The Fortress copy, one more on its counter, as `probe data` names it.
         let fortress = credits(false.into(), &KeyModes::fixed(DungeonKeys::Vanilla), true);
-        assert_eq!(fortress, [(super::fortress(), Credit::Add(0x3a28_b6a4, 1))]);
+        assert_eq!(
+            fortress,
+            [(
+                super::fortress(),
+                Credit::Add(crate::saved::FORTRESS_KEYS.id(), 1)
+            )]
+        );
         let forest = Dungeon::ForestTemple;
         let credits = credits(true.into(), &KeyModes::fixed(DungeonKeys::Rings), false);
         let of = |name: String| credits.iter().find(|(n, _)| *n == name).map(|c| c.1);
         // The Forest Temple's, as `probe data` names them.
         assert_eq!(of(boss(forest)), Some(Credit::Bool(0x4273_33a0)));
-        assert_eq!(of(ring(forest)), Some(Credit::Int(0x9023_7092, 5)));
+        assert_eq!(
+            of(ring(forest)),
+            Some(Credit::Int(crate::saved::FOREST_TEMPLE_KEYS.id(), 5))
+        );
         let singles = super::credits(true.into(), &KeyModes::fixed(DungeonKeys::Singles), false);
         let one = singles
             .iter()

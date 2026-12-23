@@ -1,40 +1,16 @@
 //! The Status panel: Link's meters, gear, age and counters, each a save
-//! value with the field it edits in. Most live in `PlayerStatus`, whose
-//! members the dump doesn't name, so they're kept here as their hashes.
+//! value with the field it edits in.
 
 use ounce_formats::{Save, murmur3};
 use serde::Serialize;
 
-use zootr_game::gamedata::{GameData, LIFE, MAX_LIFE, RUPEES};
+use zootr_game::gamedata::GameData;
 use zootr_game::known::{ItemName, flag, item};
 use zootr_game::names;
+use zootr_game::saved::{self, Saved, String64};
 use zootr_game::value::{self, Input};
 use zootr_ids::pouch::Pouch;
 use zootr_ids::starting::{LIFE_PER_HEART, MOST_HEARTS};
-
-/// Link's magic.
-const MP: u32 = 0x76b18200;
-/// The size of Link's magic meter.
-const MP_MAX: u32 = 0x12d63a97;
-
-/// The sword Link has out, an actor name.
-const SWORD: u32 = 0xa95a3521;
-/// The shield Link carries.
-const SHIELD: u32 = 0xee463235;
-/// The tunic Link wears.
-const TUNIC: u32 = 0x008d7f0c;
-/// The boots Link wears; empty for his own.
-const BOOTS: u32 = 0xd107a85d;
-/// The mask Link wears.
-const MASK: u32 = 0x59d9c7b3;
-/// The ocarina Link plays.
-const OCARINA: u32 = 0xb72cd3fc;
-/// The sword Link has out in the other age.
-const OTHER_SWORD: u32 = 0xa1f7ee2b;
-/// The shield Link carries in the other age.
-const OTHER_SHIELD: u32 = 0x2342b619;
-/// Hits the Giant's Knife has left.
-const KNIFE_LIFE: u32 = 0xbdf672c2;
 
 /// The most hearts the game gives, in quarters.
 const MAX_HEARTS: i32 = MOST_HEARTS * LIFE_PER_HEART;
@@ -89,11 +65,11 @@ struct Spec {
     gear: &'static [(&'static ItemName, &'static str)],
 }
 
-const fn number(group: StatusGroup, label: &'static str, hash: u32, per: u32) -> Spec {
+const fn number(group: StatusGroup, label: &'static str, id: Saved<saved::Int>, per: u32) -> Spec {
     Spec {
         group,
         label,
-        hash,
+        hash: id.id(),
         per,
         gear: &[],
     }
@@ -101,12 +77,15 @@ const fn number(group: StatusGroup, label: &'static str, hash: u32, per: u32) ->
 
 const fn gear(
     label: &'static str,
-    hash: u32,
+    id: Saved<String64>,
     gear: &'static [(&'static ItemName, &'static str)],
 ) -> Spec {
     Spec {
+        group: StatusGroup::Gear,
+        label,
+        hash: id.id(),
+        per: 1,
         gear,
-        ..number(StatusGroup::Gear, label, hash, 1)
     }
 }
 
@@ -126,23 +105,23 @@ use StatusGroup::*;
 
 #[rustfmt::skip]
 const FIELDS: &[Spec] = &[
-    number(Meters, "Heart containers", MAX_LIFE, QUARTERS),
-    number(Meters, "Health", LIFE, QUARTERS),
-    number(Meters, "Magic meter", MP_MAX, 1),
-    number(Meters, "Magic", MP, 1),
-    number(Meters, "Rupees", RUPEES, 1),
-    gear("Sword", SWORD, SWORDS),
-    gear("Shield", SHIELD, SHIELDS),
-    gear("Tunic", TUNIC, &[
+    number(Meters, "Heart containers", saved::MAX_HEARTS, QUARTERS),
+    number(Meters, "Health", saved::HEARTS, QUARTERS),
+    number(Meters, "Magic meter", saved::MAX_MAGIC, 1),
+    number(Meters, "Magic", saved::MAGIC, 1),
+    number(Meters, "Rupees", saved::RUPEES, 1),
+    gear("Sword", saved::SWORD, SWORDS),
+    gear("Shield", saved::SHIELD, SHIELDS),
+    gear("Tunic", saved::TUNIC, &[
         (item::ARMOR_ADULT_NORMAL, "Kokiri Tunic"),
         (item::ARMOR_ADULT_GORON, "Goron Tunic"),
         (item::ARMOR_ADULT_ZORA, "Zora Tunic"),
     ]),
-    gear("Boots", BOOTS, &[
+    gear("Boots", saved::BOOTS, &[
         (item::ARMOR_ADULT_HEAVY_BOOT, "Iron Boots"),
         (item::ARMOR_ADULT_HOVER_BOOT, "Hover Boots"),
     ]),
-    gear("Mask", MASK, &[
+    gear("Mask", saved::MASK, &[
         (item::ARMOR_CHILD_MASK_KEATON, "Keaton Mask"),
         (item::ARMOR_CHILD_MASK_SKULL, "Skull Mask"),
         (item::ARMOR_CHILD_MASK_SPOOKY, "Spooky Mask"),
@@ -152,13 +131,13 @@ const FIELDS: &[Spec] = &[
         (item::ARMOR_CHILD_MASK_GERUDO, "Gerudo Mask"),
         (item::ARMOR_CHILD_MASK_TRUTH, "Mask of Truth"),
     ]),
-    gear("Ocarina", OCARINA, &[
+    gear("Ocarina", saved::OCARINA, &[
         (item::OCARINA_FAIRY, "Fairy Ocarina"),
         (item::OCARINA_TIME, "Ocarina of Time"),
     ]),
-    gear("Other age's sword", OTHER_SWORD, SWORDS),
-    gear("Other age's shield", OTHER_SHIELD, SHIELDS),
-    number(Counters, "Giant's Knife hits left", KNIFE_LIFE, 1),
+    gear("Other age's sword", saved::OTHER_SWORD, SWORDS),
+    gear("Other age's shield", saved::OTHER_SHIELD, SHIELDS),
+    number(Counters, "Giant's Knife hits left", saved::KNIFE_HITS, 1),
 ];
 
 /// Every field `save` holds, read from it, with `pouch` saying what the
@@ -171,25 +150,28 @@ pub fn status(gd: &GameData, pouch: &Pouch, save: &Save) -> Vec<StatusField> {
             value::decode(gd, e.kind, save.element(e, 0)?),
         ))
     };
-    let int = |hash| read(hash).and_then(|(_, v)| v.parse::<i32>().ok());
+    let int = |id: Saved<saved::Int>| read(id.id()).and_then(|(_, v)| v.parse::<i32>().ok());
     let age = murmur3(flag::SEQUENCE_IS_CHILDHOOD);
     let mut out: Vec<StatusField> = FIELDS
         .iter()
         .filter_map(|spec| {
             let (kind, value) = read(spec.hash)?;
             let max = match spec.hash {
-                MAX_LIFE => Some(MAX_HEARTS),
-                LIFE => int(MAX_LIFE),
-                MP => int(MP_MAX),
-                RUPEES => pouch.cap_of_bag(item::WALLET_SMALL.get(), save),
+                h if h == saved::MAX_HEARTS.id() => Some(MAX_HEARTS),
+                h if h == saved::HEARTS.id() => int(saved::MAX_HEARTS),
+                h if h == saved::MAGIC.id() => int(saved::MAX_MAGIC),
+                h if h == saved::RUPEES.id() => pouch.cap_of_bag(item::WALLET_SMALL.get(), save),
                 _ => None,
             };
             let over = max
                 .zip(value.parse::<i32>().ok())
                 .is_some_and(|(m, v)| v > m);
-            let warn = (over && spec.hash != MAX_LIFE).then(|| match spec.hash {
-                RUPEES => "More than the wallet holds".to_owned(),
-                _ => "More than the meter holds".to_owned(),
+            let warn = (over && spec.hash != saved::MAX_HEARTS.id()).then(|| {
+                let what = match spec.hash == saved::RUPEES.id() {
+                    true => "wallet",
+                    false => "meter",
+                };
+                format!("More than the {what} holds")
             });
             let input = match spec.gear.is_empty() {
                 true => value::input(&kind),
@@ -282,7 +264,15 @@ mod tests {
     #[test]
     fn meters_read_in_their_units_and_warn_past_their_limit() {
         let gd = GameData::default();
-        let save = save(&[(MAX_LIFE, 12), (LIFE, 16), (MP_MAX, 48), (MP, 10)], &[]);
+        let save = save(
+            &[
+                (saved::MAX_HEARTS.id(), 12),
+                (saved::HEARTS.id(), 16),
+                (saved::MAX_MAGIC.id(), 48),
+                (saved::MAGIC.id(), 10),
+            ],
+            &[],
+        );
         let fields = status(&gd, &Pouch::default(), &save);
         let hearts = field(&fields, "Heart containers");
         assert_eq!(
@@ -303,9 +293,9 @@ mod tests {
         let save = save(
             &[],
             &[
-                (SWORD, item::WEAPON_SWORD_MASTER.get()),
-                (BOOTS, ""),
-                (SHIELD, "Fake_Shield_Odd"),
+                (saved::SWORD.id(), item::WEAPON_SWORD_MASTER.get()),
+                (saved::BOOTS.id(), ""),
+                (saved::SHIELD.id(), "Fake_Shield_Odd"),
             ],
         );
         let fields = status(&gd, &Pouch::default(), &save);

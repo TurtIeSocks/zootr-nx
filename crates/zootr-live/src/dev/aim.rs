@@ -34,6 +34,7 @@ use crate::target::Target;
 use zootr_derive::nav::flat_dir;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ActorName, ItemName, actor, item};
+use zootr_game::saved::RETICLE;
 
 /// The camera's turn per millisecond of a full stick, in degrees, as first
 /// guessed: each axis learns its own from the turns it makes.
@@ -263,9 +264,7 @@ fn axes() -> [Axis; 2] {
     ]
 }
 
-/// The reticle on screen (an Enum no name table names).
-const RETICLE: u32 = 0x3e89_ea29;
-/// Its value out of aim.
+/// [`RETICLE`]'s value out of aim.
 const NO_RETICLE: &str = "None";
 /// Its value for a hook in aim on nothing it can catch: open air, and bare
 /// stone 4 m off, alike (2026-12-23).
@@ -273,7 +272,7 @@ const NOTHING: &str = "HookshotInvalid";
 
 /// The reticle now.
 fn reticle<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<String> {
-    live::read(dev.game(), gd, dev.global(), RETICLE)
+    live::read(dev.game(), gd, dev.global(), RETICLE.id())
 }
 
 /// Put a weapon still in aim away with B, which fires nothing. A hook goes
@@ -747,7 +746,10 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let names = gd.info("#bc32ce24").unwrap().choices;
+        let names = gd
+            .info(&zootr_game::saved::ZR_ADULT.to_string())
+            .unwrap()
+            .choices;
         for w in Weapon::ALL {
             assert!(names.iter().any(|n| n == w.ring()), "{w:?}");
         }

@@ -228,7 +228,7 @@ mod tests {
         needs_names!();
         let hash = |s: &str| murmur3(s);
         // As `zootr save show` reads a fresh save (2026-11-29).
-        assert_eq!(hash(&slot_entry()), 0x3e42affa);
+        assert_eq!(hash(&slot_entry()), crate::saved::WALLET.id());
         assert_eq!(hash(&stock_entry()), 0x1d74617e);
     }
 

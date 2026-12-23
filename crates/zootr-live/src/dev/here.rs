@@ -9,9 +9,6 @@ use super::Dev;
 use crate::live::Memory;
 use zootr_ids::dungeon::Dungeon;
 
-/// `DungeonRoom`: the dungeon room Link stands in.
-const DUNGEON_ROOM: u32 = 0x9b529f63;
-
 /// Link's spot, map and, in a dungeon, its id and his room.
 #[derive(Serialize)]
 pub struct Here {
@@ -60,7 +57,7 @@ impl<M: Memory> Dev<M> {
         if Dungeon::from_name(map).is_none() {
             return Ok(None);
         }
-        let bytes = self.value_of(DUNGEON_ROOM)?;
+        let bytes = self.value_of(zootr_game::saved::DUNGEON_ROOM.id())?;
         ensure!(bytes.len() >= 4, "DungeonRoom is {} bytes", bytes.len());
         Ok(Some(i32::from_le_bytes(bytes[..4].try_into()?)))
     }

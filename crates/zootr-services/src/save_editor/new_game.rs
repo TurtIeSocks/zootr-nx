@@ -9,8 +9,9 @@ use ounce_formats::Save;
 
 use super::{ItemsView, Opened};
 use zootr_edits::inventory::{Cell, Glyph, Intent, Inventory};
-use zootr_game::gamedata::{GameData, LIFE, MAX_LIFE, RUPEES};
+use zootr_game::gamedata::GameData;
 use zootr_game::known::{ItemName, field, item};
+use zootr_game::saved::{self, MAX_HEARTS, RUPEES, Saved};
 use zootr_game::savefile::{self, Edit};
 use zootr_game::value;
 use zootr_ids::grid::{self, Section};
@@ -32,7 +33,7 @@ fn fresh(gd: &GameData, inv: &Inventory, pouch: &Pouch) -> Result<Save> {
     let mut seen = HashSet::new();
     let mut entries = Vec::new();
     for hash in cells
-        .chain([MAX_LIFE, LIFE, RUPEES])
+        .chain([MAX_HEARTS, saved::HEARTS, RUPEES].map(Saved::id))
         .filter(|h| seen.insert(*h))
     {
         let (Some(kind), Some(entry)) = (ours.kind(hash), ours.entry(hash)) else {
@@ -443,7 +444,7 @@ mod tests {
         };
         let mut save = fresh(&gd, &inv, &pouch).unwrap();
         let log = onto(&gd, &inv, &pouch, &mut save, &counted(RUPEE_WORD, 99)).unwrap();
-        let rupees = format!("{}: ", gd.name(RUPEES));
+        let rupees = format!("{}: ", gd.name(RUPEES.id()));
         let set: Vec<_> = log.iter().filter(|l| l.starts_with(&rupees)).collect();
         assert_eq!(set.len(), 1, "{log:?}");
     }

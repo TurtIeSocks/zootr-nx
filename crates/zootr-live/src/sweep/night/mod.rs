@@ -25,6 +25,7 @@ use zootr_game::gamedata::GameData;
 use zootr_game::known::{ItemName, item};
 use zootr_game::names::slug;
 use zootr_game::progress::Run;
+use zootr_game::saved::PLAY_TIME;
 use zootr_game::savefile;
 use zootr_ids::settings::{
     At, Beans, ChestSize, DungeonKeys, DungeonRewards, Enemies, FortressKeys, Frogs, MapsCompasses,
@@ -156,8 +157,6 @@ pub fn pinned(name: &str) -> Result<usize> {
     })
 }
 
-/// GameData's play time in seconds, a UInt known only by its hash.
-const PLAY_TIME: u32 = 0xe573f564;
 /// The most play a start adds to the save it loads: 8 s measured (86 over a
 /// pristine 78), against 52 s for a save that had one sweep spot played on
 /// it (the other machine, 2026-11-17).
@@ -172,7 +171,7 @@ fn played(dir: &Path) -> Result<Option<u32>> {
             played(&path)?
         } else if path.file_name().is_some_and(|n| n == "progress.sav") {
             let save = savefile::load(&path)?;
-            save.get(PLAY_TIME).and_then(|e| save.scalar(e))
+            save.get(PLAY_TIME.id()).and_then(|e| save.scalar(e))
         } else {
             None
         };
@@ -521,7 +520,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         let Some(saved) = played(pristine)? else {
             return Ok(());
         };
-        let now = live::read(dev.game(), self.gd, dev.global(), PLAY_TIME)?;
+        let now = live::read(dev.game(), self.gd, dev.global(), PLAY_TIME.id())?;
         let now: u32 = now.parse().with_context(|| format!("play time {now}"))?;
         ensure!(
             now <= saved + START_PLAY,

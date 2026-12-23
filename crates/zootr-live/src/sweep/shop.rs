@@ -13,6 +13,7 @@ use super::verdict::Evidence;
 use crate::live;
 use crate::play::Input;
 use zootr_game::known::{FlagName, flag};
+use zootr_game::saved::SHOP_PRICE;
 
 /// The shop cursor: the shelf spot browsing points at, -1 before it.
 pub(super) const CURSOR: &FlagName = flag::SHOP_SELECT_ITEM_INDEX;
@@ -20,9 +21,6 @@ pub(super) const CURSOR: &FlagName = flag::SHOP_SELECT_ITEM_INDEX;
 pub(super) const GOODS: &FlagName = flag::SHOP_SELECT_ITEM_NAME;
 /// The stick pushes that move the shop cursor.
 pub(super) const MOVES: [&str; 4] = ["LRight", "LDown", "LLeft", "LUp"];
-/// The price of the goods under the shop cursor, a GameData Int with no
-/// name, set as the cursor moves onto them.
-pub(super) const PRICE: u32 = 0xf0363f80;
 /// A push that moves the cursor one spot, and the wait for it to land.
 pub(super) const NUDGE_MS: u64 = 120;
 pub(super) const NUDGE: Duration = Duration::from_millis(500);
@@ -60,7 +58,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             // Exactly the price: a buy that leaves more than the wallet
             // holds is refused as a full bag, rupees the most often (Mac,
             // 2026-11-14).
-            let price = live::read(self.dev.game(), self.gd, self.dev.global(), PRICE)?;
+            let price = live::read(self.dev.game(), self.gd, self.dev.global(), SHOP_PRICE.id())?;
             live::set(
                 self.dev.game(),
                 self.dev.global(),

@@ -51,6 +51,14 @@ impl<K> fmt::Debug for Saved<K> {
     }
 }
 
+/// As the dump's tools take an entry with no name: `#1234abcd`.
+#[cfg(not(target_os = "none"))]
+impl<K> fmt::Display for Saved<K> {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        fmt::Debug::fmt(self, f)
+    }
+}
+
 /// A type whose values the hook finds by itself, in its table's rows. The
 /// table is named where one is read: a constant of the trait's moves the
 /// patch's data about.
@@ -79,6 +87,14 @@ types! {
     UIntArray: Array<u32>,
     UInt64: data::Int64,
     UInt64Array: Array<u64>,
+    // What only the host reads.
+    UInt,
+    Int64,
+    Float,
+    /// One of a list of names, kept as its number.
+    Enum,
+    /// Named members, each another entry's id.
+    Struct,
 }
 
 /// A row as the tests read it.
@@ -222,6 +238,86 @@ saved! {
     /// Ganon's quest is past its last step: complete. It has no name of its
     /// own.
     GANON_BEATEN: BoolExp = 0xb183_1cc8,
+
+    // The rest only the host reads.
+
+    /// Link's deaths. It counts the moment his hearts run out, and a fairy's
+    /// save doesn't count.
+    DEATHS: Int64 = 0xd30c_8e29,
+    /// The time played, in seconds.
+    PLAY_TIME: UInt = 0xe573_f564,
+    /// The screen the game shows: play, a menu, the ocarina, the title, a load
+    /// or Game Over.
+    SCREEN: Enum = 0x578d_41e1,
+    /// The reticle on screen.
+    RETICLE: Enum = 0x3e89_ea29,
+    /// The way Link faces, in radians.
+    YAW: Float = 0x1ea9_3bd8,
+    /// How heavy a thing Link can lift, or grab to push.
+    LIFT_GRADE: Enum = 0x5997_9321,
+    /// The price of the goods under the shop cursor, set as it moves onto
+    /// them.
+    SHOP_PRICE: Int = 0xf036_3f80,
+
+    /// The sword Link has out and the shield he carries, by actor name, and
+    /// the other age's.
+    SWORD: String64 = 0xa95a_3521,
+    SHIELD: String64 = 0xee46_3235,
+    OTHER_SWORD: String64 = 0xa1f7_ee2b,
+    OTHER_SHIELD: String64 = 0x2342_b619,
+    /// Hits the Giant's Knife has left.
+    KNIFE_HITS: Int = 0xbdf6_72c2,
+    /// The tunic Link wears, by its armor's name.
+    TUNIC: String64 = 0x008d_7f0c,
+    /// The last pair of boots Link put on from the menu, by its armor's name,
+    /// empty before the first. It stays when they come off.
+    BOOTS: String64 = 0xd107_a85d,
+    /// Link wears a pair from the menu, the Iron or the Hover Boots alike.
+    /// Found by putting them on (2026-11-17, both pairs 2026-12-23).
+    BOOTS_ON: Bool = 0xa671_9419,
+    /// The mask Link wears.
+    MASK: String64 = 0x59d9_c7b3,
+    /// The ocarina Link plays.
+    OCARINA: String64 = 0xb72c_d3fc,
+    /// The item on ZR at each age, by the menu's names. The child's never
+    /// shows in the adult's (2026-12-02).
+    ZR_CHILD: Enum = 0xa002_9837,
+    ZR_ADULT: Enum = 0xbc32_ce24,
+
+    /// Whether each chest is opened: a member per chest, named by its
+    /// placement hash in decimal.
+    OPENED_CHESTS: Struct = 0xce0c_4dfe,
+    /// The pouch's counts: a member per item, naming a Struct of its saved
+    /// count. The game's pouch count reads it, and the hook asks that count
+    /// whether Link holds each level of a line. An item with none reads as
+    /// never held, so every Bombchu Bag chest gave the Small.
+    POUCH_COUNTS: Struct = 0x3da0_94e3,
+    /// The saved ammo caps: a member per pouch slot (a row's
+    /// `MaxNumGameData`). A bag's get sets its slot's cap there, then names the
+    /// bag in the slot. A slot with no member gets neither, so Link holds none
+    /// of its ammo and a chest of it gives a Red Rupee.
+    POUCH_CAPS: Struct = 0xf80f_8077,
+
+    /// The Deku Tree's room A is cleared, and room E's graph set its own. Its
+    /// map reads both, and room E's wins.
+    DEKU_TREE_ROOM_A_CLEARED: Bool = 0xa356_fb4c,
+    DEKU_TREE_ROOM_E: Bool = 0xc0cd_8da8,
+    /// The Forest Temple's two twisted corridors, each set while twisted.
+    FOREST_TEMPLE_CORRIDOR_ONE: Bool = 0x98c5_e49d,
+    FOREST_TEMPLE_CORRIDOR_TWO: Bool = 0x8f83_a5b8,
+    /// The Fire Temple's dropped pillar (room 10).
+    FIRE_TEMPLE_PILLAR: Bool = 0xedb9_6a4c,
+    /// The Fire Temple's pillar before the boss door, fallen: a flag its graph
+    /// makes for itself.
+    FIRE_TEMPLE_BOSS_PILLAR: Bool = 0xa82c_c7a2,
+    /// The Water Temple's water level: 0 to 2 for the map's L1 to L3.
+    WATER_TEMPLE_LEVEL: Int = 0xbeb0_9982,
+    /// Set by the Water Temple's Stinger Block Room (room 14) floor switch.
+    WATER_TEMPLE_STINGER_ROOM: Bool = 0xde97_1aa8,
+    /// The Shadow Temple's scene 0015 played.
+    SHADOW_TEMPLE_SCENE: Bool = 0xe923_5fd3,
+    /// The Bottom of the Well's room 1.
+    WELL_ROOM: Bool = 0x5d3e_db04,
 }
 
 ours! {

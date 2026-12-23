@@ -25,9 +25,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::ids::Ids;
-use super::{AP_COMPAT, ApSeed, DEATHS, GOAL_DONE, OPTIONS, RECEIVED, goal, names};
+use super::{AP_COMPAT, ApSeed, GOAL_DONE, OPTIONS, RECEIVED, goal, names};
 use zootr_game::gamedata::{GameData, hash};
 use zootr_game::progress::Run;
+use zootr_game::saved::DEATHS;
 use zootr_ids::settings::{Kind, schema};
 use zootr_seed::ap_seed::SAMPLE;
 use zootr_seed::generate::{self, Extras};
@@ -138,7 +139,7 @@ fn save() -> Result<BTreeMap<String, String>> {
     let named = |name: &str| hash(name).map(|h| format!("#{h:08x}"));
     Ok(BTreeMap::from([
         ("received".into(), named(RECEIVED)?),
-        ("deaths".into(), format!("#{DEATHS:08x}")),
+        ("deaths".into(), DEATHS.to_string()),
         ("goal".into(), named(&goal())?),
         ("goal-done".into(), GOAL_DONE.name().into()),
     ]))
