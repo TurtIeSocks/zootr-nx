@@ -115,9 +115,14 @@ impl Strip {
             .collect();
         let mut words = Vec::new();
         goals.iter().for_each(|(_, g)| g.part.words(&mut words));
-        let terms: HashMap<String, Result<Vec<Term>, String>> = (words.into_iter())
+        let terms = (words.into_iter())
             .map(|w| (w.to_string(), terms(gd, w).map_err(|e| format!("{e:#}"))))
             .collect();
+        Self::of(goals, terms)
+    }
+
+    /// The strip for `goals` whose words read what `terms` gives.
+    fn of(goals: Vec<(Gate, Goal)>, terms: HashMap<String, Result<Vec<Term>, String>>) -> Self {
         let bools = (terms.values().flatten().flatten())
             .filter(|t| t.above.is_none())
             .map(|t| t.hash)
@@ -236,19 +241,10 @@ mod tests {
         let goals = (goals.iter())
             .map(|&(gate, t)| (gate, Goal::parse(t).unwrap()))
             .collect();
-        let terms: HashMap<_, _> = (terms.iter())
+        let terms = (terms.iter())
             .map(|&(w, t)| (w.to_string(), Ok(vec![t])))
             .collect();
-        let bools = (terms.values().flatten().flatten())
-            .filter(|t: &&Term| t.above.is_none())
-            .map(|t| t.hash)
-            .collect();
-        Strip {
-            goals,
-            terms,
-            bools,
-            values: HashMap::new(),
-        }
+        Strip::of(goals, terms)
     }
 
     const GOHMA: Term = Term {
