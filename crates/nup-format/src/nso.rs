@@ -147,13 +147,16 @@ impl Nso {
     /// rewriting only the flags and each segment's file offset, stored size
     /// and hash. The segments follow in the header's order.
     pub fn plain(&self, file: &[u8], image: &[u8]) -> Result<Vec<u8>> {
-        let start = self.segments.iter().map(|s| s.offset as usize).min();
-        let start = start.filter(|&s| s >= HEADER).unwrap_or(HEADER);
+        let offsets = self.segments.iter().map(|s| s.offset as usize);
+        let start = offsets.filter(|&s| s >= HEADER).min().unwrap_or(HEADER);
+        let head = file
+            .get(..start)
+            .ok_or_else(|| corrupt("the file ends before its first segment"))?;
         let (name, name_size) = (u32_at(file, 0x1C), u32_at(file, 0x2C));
         if name_size != 0 && u64::from(name) + u64::from(name_size) > start as u64 {
             return Err(corrupt("the module name lies past the header's end"));
         }
-        let mut out = file[..start].to_vec();
+        let mut out = head.to_vec();
         let flags = (self.flags & !(0b111 | ZBIC)) | 0b111 << 3;
         put_u32(&mut out, 0x0C, flags);
         for (i, s) in self.segments.iter().enumerate() {
@@ -317,6 +320,25 @@ mod tests {
         assert_eq!(back.flags, 0b111_000);
         assert_eq!(back.build_id, nso.build_id);
         assert_eq!(back.bss, nso.bss);
+    }
+
+    #[test]
+    fn an_empty_segment_at_no_offset_does_not_move_the_first_one() {
+        let mut file = named(&build(0, [TEXT, b"ro", b""], [12, 2, 0]), b"main\0");
+        put_u32(&mut file, 0x30, 0);
+        let nso = Nso::parse(&file).unwrap();
+        let plain = nso.plain(&file, &nso.image(&file).unwrap()).unwrap();
+        assert_eq!(&plain[HEADER..HEADER + 5], b"main\0");
+    }
+
+    #[test]
+    fn plain_refuses_a_file_cut_short() {
+        let file = build(0, [TEXT, b"ro", b"data"], [12, 2, 4]);
+        let nso = Nso::parse(&file).unwrap();
+        let image = nso.image(&file).unwrap();
+        for len in [0, HEADER - 1] {
+            assert!(nso.plain(&file[..len], &image).is_err());
+        }
     }
 
     #[test]
