@@ -96,7 +96,7 @@ fn row(inv: &Inventory, dir: &Path, slot: u8) -> SlotRow {
 /// Fills `row` with what `save` holds.
 fn summarise(row: &mut SlotRow, inv: &Inventory, save: &Save) {
     let scalar = |h| save.get(h).and_then(|e| save.scalar(e));
-    row.child = scalar(murmur3(flag::SEQUENCE_IS_CHILDHOOD.as_bytes())).map(|v| v != 0);
+    row.child = scalar(murmur3(flag::SEQUENCE_IS_CHILDHOOD)).map(|v| v != 0);
     let cells = inv.read(save).cells();
     let of = |section| {
         cells

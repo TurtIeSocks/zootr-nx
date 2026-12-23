@@ -103,7 +103,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     flagmap: impl FnOnce() -> Result<G> + Send,
 ) -> Result<Derived> {
     let kind_of = kinds_by_hash(book);
-    let kind_at = |p: &Placement| kind_of.get(&murmur3(p.name.as_bytes())).copied();
+    let kind_at = |p: &Placement| kind_of.get(&murmur3(&p.name)).copied();
     let jump = limits().level_jump();
     // A scope's floors are its own work. The flag map and the rest of what
     // it reads of the whole game are every scope's: read beside them.
@@ -285,7 +285,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 (sources.entry((r, labels.part[snap.face])).or_default()).insert(None);
             }
         }
-        let kind_at = |p: &Placement| kind_of.get(&murmur3(p.name.as_bytes())).copied();
+        let kind_at = |p: &Placement| kind_of.get(&murmur3(&p.name)).copied();
         // A target is whatever the tip sticks in (`hook::targets`), but a
         // chest its logic graph raises is none until derive pays that graph
         // on the pull.
@@ -490,7 +490,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         // its points to another's.
         let platform = |name: &str| {
             kind_of
-                .get(&murmur3(name.as_bytes()))
+                .get(&murmur3(name))
                 .is_some_and(|k| k.sets == Sets::Platform)
         };
         for r in ride::in_level(romfs, level, &graph, platform)? {

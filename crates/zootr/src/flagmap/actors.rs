@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use ounce_formats::ainb::Graph as Ainb;
-use ounce_formats::par_map;
+use ounce_formats::{par_map, paths};
 use ounce_romfs::{Romfs, pack_file};
 use roead::sarc::Sarc;
 
@@ -73,7 +73,7 @@ pub(super) fn add(g: &mut Graph, romfs: &Romfs, gd: &GameData) -> Result<Read> {
 
 /// `.../AI/NAME.utility.root.ainb` is `NAME.utility.root`.
 fn stem(file: &str) -> String {
-    let name = file.rsplit('/').next().unwrap_or_default();
+    let name = paths::file_name(file);
     name.trim_end_matches(AINB).to_owned()
 }
 

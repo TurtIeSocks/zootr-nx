@@ -62,7 +62,7 @@ impl Checks {
                 Effect::Capacity(bag) => {
                     let group = (pouch.group(bag.get()))
                         .with_context(|| format!("{bag} is no bag the pouch table caps"))?;
-                    vec![murmur3(format!("CurrentExpansionActor_{group}").as_bytes())]
+                    vec![murmur3(format!("CurrentExpansionActor_{group}"))]
                 }
                 Effect::Ammo(counted) => {
                     let stock = gamedata::stock(gd, counted.get())?;

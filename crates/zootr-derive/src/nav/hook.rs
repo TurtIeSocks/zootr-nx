@@ -114,7 +114,7 @@ mod tests {
         };
         let book = Book::load().unwrap();
         let pierre = |p: &Placement| {
-            let hash = murmur3(p.name.as_bytes());
+            let hash = murmur3(&p.name);
             (book.kinds.iter()).any(|k| k.hash == hash && k.needs == PIERRE.word())
         };
         let placed = placements_in(&romfs, map.get()).unwrap();

@@ -23,7 +23,7 @@ pub enum Op {
 impl Op {
     /// Push `name`'s entry, a Bool or a BoolExp in `gd`.
     pub fn read(gd: &GameData, name: &str) -> Result<Self> {
-        let hash = murmur3(name.as_bytes());
+        let hash = murmur3(name);
         match gd.kind(hash) {
             Some("Bool") => Ok(Self::Bool(hash)),
             Some(k) if k == BOOL_EXP.get() => Ok(Self::Exp(hash)),
@@ -51,7 +51,7 @@ pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
         .context("no BoolExp reads an entry")?
         .to_vec();
     for (name, program) in exps {
-        let hash = murmur3(name.as_bytes());
+        let hash = murmur3(name);
         let taken = table.iter().any(|e| has_hash(e, hash));
         ensure!(!taken, "{} already has {name}", flag::GAME_DATA);
         let mut entry = first.clone();
@@ -101,7 +101,7 @@ pub mod op {
 
 /// BoolExp `name`'s program, a postfix list of instructions, to edit.
 pub fn program<'a>(root: &'a mut Byml, name: &str) -> Result<&'a mut Vec<Byml>> {
-    let hash = murmur3(name.as_bytes());
+    let hash = murmur3(name);
     Ok(table(root, BOOL_EXP.get())?
         .iter_mut()
         .find(|e| has_hash(e, hash))
@@ -132,7 +132,7 @@ pub fn instruction(template: &[Byml], code: i64, operand: Option<i64>) -> Result
 /// Every BoolExp that reads the Bool `from` reads the Bool `to` instead.
 /// Returns how many reads moved.
 pub fn read_instead(root: &mut Byml, from: &str, to: &str) -> Result<usize> {
-    let [from, to] = [from, to].map(|name| i64::from(murmur3(name.as_bytes())));
+    let [from, to] = [from, to].map(|name| i64::from(murmur3(name)));
     let mut moved = 0;
     for exp in table(root, BOOL_EXP.get())? {
         let Some(values) = exp.as_mut_map()?.get_mut("Values") else {
@@ -201,7 +201,7 @@ mod tests {
             return;
         };
         let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
-        let read = |name: &str| (name.to_string(), murmur3(name.as_bytes()));
+        let read = |name: &str| (name.to_string(), murmur3(name));
         let (opened, shut) = (read("ZootrFakeOpened"), read("ZootrFakeShut"));
         let alias = ("ZootrOpened.1".to_string(), opened.1);
         let both = ("ZootrBoth.1".to_string(), shut.1);
@@ -241,7 +241,7 @@ mod tests {
             Op::Not,
             Op::Or,
         ];
-        assert_eq!(program[1], Op::Exp(murmur3(exp_name.as_bytes())));
+        assert_eq!(program[1], Op::Exp(murmur3(exp_name)));
         let name = "ZootrFake.Exp".to_string();
         add_exps(&mut doc.root, &[(name.clone(), program)]).unwrap();
         let mut ours = GameData::parse(&doc.to_binary()).unwrap();

@@ -160,10 +160,7 @@ impl Survey {
             ),
             None => format!("{table}, set outside flows"),
         };
-        let read = self
-            .gamedata
-            .read_by_exps()
-            .contains(&murmur3(flag.as_bytes()));
+        let read = self.gamedata.read_by_exps().contains(&murmur3(flag));
         Ok(if read {
             format!("{set}, read by a {}", flag::BOOL_EXP)
         } else {

@@ -407,7 +407,7 @@ mod tests {
                 .contains(SubEventGetSwordBigGoron::Step04.name())
         );
         by_pouch(&mut doc.root).unwrap();
-        let hash = murmur3(FADO_WAITS.as_bytes());
+        let hash = murmur3(FADO_WAITS);
         let table = &doc.root["Data"][flag::BOOL_EXP.get()];
         let entry = (table.as_array().unwrap().iter())
             .find(|e| {
@@ -431,7 +431,7 @@ mod tests {
         let running = format!("== {}", SubEventGetSwordBigGoron::Step04.name());
         assert!(before.contains(&running), "{before}");
         never_counting(&mut doc.root).unwrap();
-        let hash = ounce_formats::murmur3(COUNTING.as_bytes());
+        let hash = ounce_formats::murmur3(COUNTING);
         let table = &doc.root["Data"][flag::BOOL_EXP.get()];
         let entry = (table.as_array().unwrap().iter())
             .find(|e| {

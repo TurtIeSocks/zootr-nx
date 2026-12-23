@@ -477,7 +477,7 @@ mod tests {
     #[test]
     fn the_hook_reads_the_ages_against_the_childhood_flag() {
         needs_names!();
-        let childhood = murmur3(flag::SEQUENCE_IS_CHILDHOOD.as_bytes());
+        let childhood = murmur3(flag::SEQUENCE_IS_CHILDHOOD);
         assert_eq!(zootr_hook::CHILDHOOD, childhood, "{childhood:#x}");
     }
 

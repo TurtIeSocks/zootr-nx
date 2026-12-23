@@ -99,7 +99,7 @@ impl Attack {
 impl Lift {
     /// The grade's hash, as a `LiftableParam` holds it.
     pub fn hash(&self) -> u32 {
-        murmur3(self.grade.as_bytes())
+        murmur3(&self.grade)
     }
 }
 
@@ -134,7 +134,7 @@ pub fn attacks() -> &'static Attacks {
 pub fn attack_hash(attack: &str) -> u32 {
     match attack.strip_prefix('#') {
         Some(hex) => u32::from_str_radix(hex, 16).unwrap_or(0),
-        None => murmur3(attack.as_bytes()),
+        None => murmur3(attack),
     }
 }
 
@@ -209,7 +209,7 @@ const IMPULSE: &str = "Impulse";
 pub fn impact(a: &Attack, t: &Table) -> Option<Hit> {
     let Impact::Weak = a.impact?;
     Some(Hit {
-        ty: murmur3(IMPULSE.as_bytes()),
+        ty: murmur3(IMPULSE),
         attributes: vec![],
         elements: vec![],
         power: Some(t.impulse.unwrap_or(0)),

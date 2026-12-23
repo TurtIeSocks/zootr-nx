@@ -17,9 +17,7 @@ pub fn add_u64s(root: &mut Byml, values: &[(u32, u64)]) -> Result<()> {
 
 /// [`add_u64s`] for the `Int` table, an Int named each of `names`, 0.
 pub fn add_unsaved_ints(root: &mut Byml, names: &[&str]) -> Result<()> {
-    let values: Vec<_> = (names.iter())
-        .map(|n| (murmur3(n.as_bytes()), Byml::I32(0)))
-        .collect();
+    let values: Vec<_> = (names.iter()).map(|n| (murmur3(n), Byml::I32(0))).collect();
     add_unsaved(root, "Int", &values, |_| true)
 }
 
@@ -28,7 +26,7 @@ pub fn add_unsaved_ints(root: &mut Byml, names: &[&str]) -> Result<()> {
 /// Bool of that reset type.
 pub fn add_cleared_bools(root: &mut Byml, names: &[String]) -> Result<()> {
     let values: Vec<_> = (names.iter())
-        .map(|n| (murmur3(n.as_bytes()), Byml::Bool(false)))
+        .map(|n| (murmur3(n), Byml::Bool(false)))
         .collect();
     add_unsaved(root, "Bool", &values, |e| {
         e.get(&**field::RESET_TYPE_VALUE)
@@ -142,7 +140,7 @@ mod tests {
         add_cleared_bools(&mut doc.root, std::slice::from_ref(&name)).unwrap();
         assert_eq!(meta(&doc.root), was, "the save layout stays");
         let entries = table(&mut doc.root, "Bool").unwrap();
-        let hash = murmur3(name.as_bytes());
+        let hash = murmur3(name);
         let e = entries.iter().find(|e| has_hash(e, hash)).unwrap();
         let e = e.as_map().unwrap();
         assert_eq!(e[&**field::DEFAULT_VALUE], Byml::Bool(false));

@@ -2,7 +2,7 @@
 //! message [`Watch`] reads, and the names an item lands as.
 
 use anyhow::{Context, Result};
-use ounce_formats::BymlDoc;
+use ounce_formats::{BymlDoc, paths};
 use ounce_romfs::Romfs;
 
 use crate::actors;
@@ -150,8 +150,7 @@ pub(super) fn owned_as(romfs: &Romfs, item: &str) -> Result<Vec<String>> {
         .iter()
         .filter_map(|k| row.get(k.get())?.as_string().ok())
     {
-        let file = path.rsplit('/').next().unwrap_or(path.as_str());
-        let actor = file.split('.').next().unwrap_or(file).to_owned();
+        let actor = paths::stem(path).to_owned();
         if !out.contains(&actor) {
             out.push(actor);
         }

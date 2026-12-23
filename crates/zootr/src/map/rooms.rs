@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Texture;
+use ounce_formats::{Texture, paths};
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
@@ -354,8 +354,7 @@ const DUNGEON: &str = "UI/CustomTex/Map/Dungeon/";
 
 /// A dump path's picture name: its file's, up to its extensions.
 fn picture_name(path: &str) -> &str {
-    let file = path.rsplit('/').next().unwrap_or(path);
-    file.split('.').next().unwrap_or(file)
+    paths::stem(path)
 }
 
 /// Every dungeon floor picture's name in the dump.

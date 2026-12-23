@@ -135,7 +135,7 @@ mod tests {
         let mut doc = BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
         crate::gamedata::add_exps(&mut doc.root, &[(name, program)]).unwrap();
         let new = GameData::parse(&doc.to_binary()).unwrap();
-        let name = |n: &Name| new.name(ounce_formats::murmur3(n.get().as_bytes()));
+        let name = |n: &Name| new.name(ounce_formats::murmur3(n));
         assert_eq!(
             new.expr(SHUT).unwrap().unwrap(),
             format!(

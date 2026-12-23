@@ -393,7 +393,7 @@ fn read(pack: &ActorPack, param: &BymlMap) -> Result<Said> {
 }
 
 fn hash(name: &str) -> u32 {
-    murmur3(name.as_bytes())
+    murmur3(name)
 }
 
 /// The abilities that deal `types`, joined with `or`. `None` if none do.

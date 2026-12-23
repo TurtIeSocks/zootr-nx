@@ -171,7 +171,7 @@ pub fn kind_need(book: &Book, check: &ItemCheck) -> Option<(String, &'static str
     let (word, code) = match scrubs::of(check) {
         Some(_) => (Some(Ability::StunScrub.to_string()), "scrubs::of"),
         None if derived_kind(check) => {
-            let hash = murmur3(check.holder.as_bytes());
+            let hash = murmur3(&check.holder);
             let row = book.kinds.iter().find(|k| k.hash == hash);
             (row.map(|k| k.needs.clone()), "damage::breaks")
         }

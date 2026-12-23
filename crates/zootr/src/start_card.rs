@@ -79,10 +79,10 @@ fn with_row(table: &[u8]) -> Result<(Vec<u8>, usize)> {
         .context("no guides in the table")?
         .as_mut_array()?;
     let before = rows.len();
-    let button = Byml::Array(vec![Byml::U32(murmur3(field::PLUS.get().as_bytes()))]);
+    let button = Byml::Array(vec![Byml::U32(murmur3(field::PLUS))]);
     let row = [
         (field::OPERATION_BUTTON, button),
-        (field::TYPE, Byml::U32(murmur3(TYPE.1.get().as_bytes()))),
+        (field::TYPE, Byml::U32(murmur3(TYPE.1))),
     ];
     rows.push(Byml::Map(
         row.map(|(k, v)| (k.get().into(), v)).into_iter().collect(),
@@ -137,7 +137,7 @@ mod tests {
             };
             rows.as_array().unwrap().iter().map(kind).collect()
         };
-        let ours = Some(murmur3(TYPE.1.get().as_bytes()));
+        let ours = Some(murmur3(TYPE.1));
         let (old, new) = (kinds(&old), kinds(&with_row(&old).unwrap().0));
         assert!(old.iter().any(Option::is_some), "no types read");
         assert!(!old.contains(&ours), "the game has a guide of this type");

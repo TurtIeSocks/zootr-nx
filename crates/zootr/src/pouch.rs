@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::{BymlDoc, Save, murmur3};
+use ounce_formats::{BymlDoc, Save, murmur3, paths};
 use ounce_romfs::Romfs;
 
 use crate::actors::POUCH_ACTOR_INFO;
@@ -87,9 +87,8 @@ impl Pouch {
             let brings = row.get(&**field::IS_ABLE_TO_GET_BAG_IF_GET);
             if brings.and_then(|b| b.as_bool().ok()) == Some(true)
                 && let (Some(group), Some(bag)) = (&group, text(field::SMALL_BAG_ACTOR.get()))
-                && let Some(bag) = actor_of(&bag)
             {
-                pouch.brings.insert(group.clone(), bag.to_owned());
+                (pouch.brings).insert(group.clone(), paths::stem(&bag).to_owned());
             }
             match (
                 group,
@@ -255,7 +254,7 @@ impl Pouch {
 
     /// The save's String64 naming the bag a group's cap comes from.
     pub fn expansion(group: &str) -> u32 {
-        murmur3(format!("CurrentExpansionActor_{group}").as_bytes())
+        murmur3(format!("CurrentExpansionActor_{group}"))
     }
 
     /// The bag the save names for `group`, empty for none.
@@ -310,12 +309,6 @@ impl Pouch {
             ..Self::default()
         }
     }
-}
-
-/// The actor a pouch row's actor path names.
-fn actor_of(path: &str) -> Option<&str> {
-    let file = path.rsplit('/').next()?;
-    file.split('.').next()
 }
 
 /// A made-up table: three bomb bags, two bullet bags and a fixed cap.

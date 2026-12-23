@@ -107,7 +107,7 @@ pub fn lines(
             // An entrance hint is none of its area's items.
             .filter(|_| stone.way.is_none())
             .unwrap_or(NO_AREA);
-        let read = murmur3(hints::read_flag(&stone.name).as_bytes());
+        let read = murmur3(hints::read_flag(&stone.name));
         encode_stone(&mut text, read, area);
         let name = Label::new(HINT_ITEM, i as u32, 1).text().into();
         lines.push((name, stone.item_name));
@@ -128,14 +128,14 @@ fn small_keys(dungeon: &str) -> (u8, u32) {
     match keys::dungeon_in(dungeon) {
         Some(n) => (
             keys::dungeon(n).keys as u8,
-            murmur3(dungeon_flag(dungeon, flag::SMALL_KEY_NUM.get()).as_bytes()),
+            murmur3(dungeon_flag(dungeon, flag::SMALL_KEY_NUM.get())),
         ),
         None => (0, 0),
     }
 }
 
 fn bool(name: &str) -> Flag {
-    Flag::Bool(murmur3(name.as_bytes()))
+    Flag::Bool(murmur3(name))
 }
 
 /// What ticks check `hash`, as the hook reads it.

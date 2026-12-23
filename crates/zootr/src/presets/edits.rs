@@ -288,12 +288,10 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let members = gd
-            .members(murmur3(flag::ACTION_GUIDE_IS_END.as_bytes()))
-            .unwrap();
+        let members = gd.members(murmur3(flag::ACTION_GUIDE_IS_END)).unwrap();
         let mut ours: Vec<_> = GUIDES
             .iter()
-            .map(|g| murmur3(format!("{}.{g}", flag::ACTION_GUIDE_IS_END).as_bytes()))
+            .map(|g| murmur3(format!("{}.{g}", flag::ACTION_GUIDE_IS_END)))
             .collect();
         let mut theirs: Vec<_> = members.iter().map(|&(_, bool)| bool).collect();
         assert!(theirs.iter().all(|&b| gd.kind(b) == Some("Bool")));

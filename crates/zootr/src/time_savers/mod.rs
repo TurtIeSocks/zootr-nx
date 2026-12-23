@@ -271,7 +271,7 @@ mod tests {
             return;
         };
         let gd = crate::gamedata::GameData::load(&romfs).unwrap();
-        let list = ounce_formats::murmur3(LINKS_HORSES.as_bytes());
+        let list = ounce_formats::murmur3(LINKS_HORSES);
         assert_eq!(gd.kind(list), Some("String64Array"));
         let mut rewrites = Rewrites::default();
         opening(&romfs, &mut rewrites, &on(&[]).on).unwrap();

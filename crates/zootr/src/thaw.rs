@@ -10,7 +10,7 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{Graph, Patch};
-use ounce_formats::{Byml, BymlDoc, murmur3};
+use ounce_formats::{Byml, BymlDoc, murmur3, paths};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::carpenters::valley::schedule;
@@ -72,7 +72,7 @@ const GRAPHS: [&Name; 7] = [
 
 /// The Domain always has its water, and any adult gets its thawed map.
 pub fn game_data(root: &mut Byml) -> Result<()> {
-    let child = Op::Bool(murmur3(flag::SEQUENCE_IS_CHILDHOOD.as_bytes()));
+    let child = Op::Bool(murmur3(flag::SEQUENCE_IS_CHILDHOOD));
     let adult = [child, Op::Not];
     let ever = [child, child, Op::Not, Op::Or];
     let thawed = flag::SEQUENCE_IS_ALTERNATIVE_ZORA_DOMAIN_ADULT;
@@ -103,7 +103,7 @@ pub fn lands(on: &Words, place: String) -> String {
 /// Points the placements of Banc file `rel` at [`WATER`] if it's one of
 /// [`MAPS`]'. Returns how many.
 pub fn banc(rel: &str, root: &mut Byml) -> Result<usize> {
-    let file = rel.rsplit('/').next().unwrap_or(rel);
+    let file = paths::file_name(rel);
     if !MAPS.iter().any(|m| file.starts_with(&format!("{m}_"))) {
         return Ok(0);
     }

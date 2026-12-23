@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::messages;
+use ounce_formats::{messages, paths};
 use ounce_romfs::{ActorPack, Romfs};
 use roead::sarc::Sarc;
 
@@ -144,10 +144,9 @@ pub fn name_label(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
     let Some(param) = ActorPack::load(romfs, actor)?.actor_param()? else {
         return Ok(None);
     };
-    let stem = component(&param, field::ACTOR_NAME_REF)
-        .and_then(|r| r.rsplit('/').next())
-        .and_then(|r| r.split('.').next());
-    Ok(stem.map(|s| format!("{s}_Name")))
+    let label =
+        component(&param, field::ACTOR_NAME_REF).map(|r| format!("{}_Name", paths::stem(r)));
+    Ok(label)
 }
 
 #[cfg(test)]

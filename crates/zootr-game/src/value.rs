@@ -100,7 +100,7 @@ fn fixed(kind: &str, text: &str) -> Result<Vec<u8>> {
         "Int" => text.parse::<i32>()?.to_le_bytes().into(),
         "UInt" => text.parse::<u32>()?.to_le_bytes().into(),
         "Float" => text.parse::<f32>()?.to_le_bytes().into(),
-        "Enum" => murmur3(text.as_bytes()).to_le_bytes().into(),
+        "Enum" => murmur3(text).to_le_bytes().into(),
         "Int64" => text.parse::<i64>()?.to_le_bytes().into(),
         "UInt64" => text.parse::<u64>()?.to_le_bytes().into(),
         "Vector2" | "Vector3" => {

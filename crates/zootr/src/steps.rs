@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
 use oot_api::Step;
-use ounce_formats::{Byml, BymlDoc, BymlMap, EventKind, Flowchart, Params, Value};
+use ounce_formats::{Byml, BymlDoc, BymlMap, EventKind, Flowchart, Params, Value, paths};
 use ounce_romfs::Romfs;
 
 use crate::actors::row_id;
@@ -146,8 +146,7 @@ pub fn starts(romfs: &Romfs) -> Result<BTreeMap<String, Option<String>>> {
 
 /// The quest a quest table row's id names: its file name, none when empty.
 fn challenge_of(id: &str) -> Option<&str> {
-    let name = id.rsplit('/').next()?.split('.').next()?;
-    (!name.is_empty()).then_some(name)
+    Some(paths::stem(id)).filter(|n| !n.is_empty())
 }
 
 /// The table of quests, a row each, its id the quest's file name under `Work/Challenge`.

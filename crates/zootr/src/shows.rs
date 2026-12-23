@@ -72,7 +72,7 @@ pub(crate) fn owned(pouch: &str) -> Vec<Op> {
 
 /// Push the entry `name`, a Bool or a BoolExp as `op` says.
 pub(crate) fn by_name(name: &str, op: fn(u32) -> Op) -> Vec<Op> {
-    vec![op(murmur3(name.as_bytes()))]
+    vec![op(murmur3(name))]
 }
 
 pub(crate) fn not(mut a: Vec<Op>) -> Vec<Op> {

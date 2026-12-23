@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, Tagfile};
+use ounce_formats::{Byml, BymlDoc, Tagfile, paths};
 use ounce_romfs::{ActorPack, Romfs, pack_file};
 use roead::sarc::Sarc;
 
@@ -358,7 +358,7 @@ pub(super) fn pack(
             None => println!("{name}"),
             Some(want) if name.contains(want) && out.is_some() => {
                 let dir = out.unwrap_or(Path::new("."));
-                let at = dir.join(name.rsplit('/').next().unwrap_or(&name));
+                let at = dir.join(paths::file_name(&name));
                 std::fs::create_dir_all(dir)?;
                 std::fs::write(&at, pack.raw(&name).unwrap_or_default())?;
                 println!("{}", at.display());

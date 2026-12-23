@@ -101,9 +101,9 @@ mod tests {
     fn the_hook_sets_the_bools_the_seed_writes() {
         let hashes = zootr_hook::low::SUPPLY.map(|s| s.low);
         let names: Vec<_> = flags(randomizer()).collect();
-        let written: Vec<_> = names.iter().map(|n| murmur3(n.as_bytes())).collect();
+        let written: Vec<_> = names.iter().map(murmur3).collect();
         assert_eq!(written, hashes);
-        assert_eq!(murmur3(RULE_NAME.as_bytes()), zootr_hook::low::RULE);
+        assert_eq!(murmur3(RULE_NAME), zootr_hook::low::RULE);
         assert_eq!(murmur3(b"DungeonRoom"), zootr_hook::low::ROOM);
     }
 
@@ -115,10 +115,7 @@ mod tests {
             return;
         }
         let first = got_flag(item::BOMBCHU);
-        assert_eq!(
-            zootr_hook::low::SUPPLY[0].found_by,
-            murmur3(first.as_bytes())
-        );
+        assert_eq!(zootr_hook::low::SUPPLY[0].found_by, murmur3(first));
     }
 
     #[test]

@@ -14,7 +14,7 @@
 //! actors: the vanilla rescue runs as it did.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, paths};
 use ounce_romfs::ModBuilder;
 
 use super::CELLS;
@@ -79,8 +79,8 @@ fn carpenter(p: &Byml) -> bool {
         .and_then(|m| m.get(field::ACTOR_NAME.get()))
         .and_then(|a| a.as_string().ok());
     actor.is_some_and(|a| {
-        let name = a.rsplit('/').next().unwrap_or(a).split('.').next();
-        CELLS.iter().any(|c| name == Some(c.carpenter.get()))
+        let name = paths::stem(a);
+        CELLS.iter().any(|c| c.carpenter == name)
     })
 }
 

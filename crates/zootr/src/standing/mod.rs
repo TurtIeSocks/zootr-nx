@@ -515,7 +515,7 @@ mod tests {
     fn ruby_quest() -> u32 {
         let king = Deed::Beat(Beat::KingDodongo);
         let (_, done) = vocab::done().find(|(deed, _)| *deed == king).unwrap();
-        murmur3(vocab::done_key(king, done).unwrap().as_bytes())
+        murmur3(vocab::done_key(king, done).unwrap())
     }
 
     /// The live watcher's change of the Goron's Ruby quest to `step`.
@@ -568,7 +568,7 @@ mod tests {
         let saved = |step: Step| {
             let all = all.clone();
             move |k: u32| match k == ruby_quest() {
-                true => Some(murmur3(step.name().as_bytes())),
+                true => Some(murmur3(step.name())),
                 false => all.contains(&k).then_some(9),
             }
         };

@@ -9,6 +9,7 @@
 //! in place of derive's, written from the maintainer's drawing (drawn
 //! rooms spec).
 
+use ounce_formats::paths;
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -94,7 +95,7 @@ pub fn words(slug: &str) -> String {
 /// `room-08-dodongo-torch-room` is "Dodongo Torch Room", one with no
 /// slug "Room 08". A map's leaf is named by its map, `node`, when known.
 pub fn room_name(leaf: &str, node: Option<&str>) -> String {
-    let last = leaf.rsplit('/').next().unwrap_or(leaf);
+    let last = paths::file_name(leaf);
     if let Some(rest) = last.strip_prefix("room-") {
         return match rest.split_once('-') {
             Some((_, slug)) => words(slug),
@@ -287,7 +288,7 @@ fn join(root: &str, dir: &str) -> String {
 /// Whether `path`, or a file's name, is a place's derived keys file,
 /// which `zootr logic keys --write` makes and a room derive leaves alone.
 pub fn is_derived_keys(path: &str) -> bool {
-    let name = path.rsplit('/').next().unwrap_or(path);
+    let name = paths::file_name(path);
     name.strip_suffix(DERIVED) == Some(super::key_rules::KEYS)
 }
 
@@ -558,7 +559,7 @@ pub fn rooms_in(files: &[(String, String)]) -> Result<Vec<(String, RoomFile)>> {
         // The spots first: they name the room.
         files.sort_by_key(|f| f.2 != "spots");
         let dir = dir.as_str();
-        let name = dir.rsplit('/').next().unwrap_or(dir);
+        let name = paths::file_name(dir);
         let number = (name.strip_prefix("room-"))
             .and_then(|d| d.split('-').next())
             .and_then(|n| n.parse().ok());

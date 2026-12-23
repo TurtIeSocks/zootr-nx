@@ -118,7 +118,7 @@ fn target_of(config: &Config, runs: Option<&Runs>, run: Option<&str>) -> anyhow:
 
 /// The map name's hash, the value that says where Link is.
 static MAP: std::sync::LazyLock<u32> =
-    std::sync::LazyLock::new(|| ounce_formats::murmur3(flag::SEQUENCE_CURRENT_BANC.as_bytes()));
+    std::sync::LazyLock::new(|| ounce_formats::murmur3(flag::SEQUENCE_CURRENT_BANC));
 
 /// The map `change` took the map name, whose hash is `map`, to, when it's
 /// one: not the empty name a load passes through.

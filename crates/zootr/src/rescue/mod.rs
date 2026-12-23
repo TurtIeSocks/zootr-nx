@@ -128,7 +128,7 @@ mod tests {
 
     #[test]
     fn each_name_hashes_to_what_the_hook_reads() {
-        let hash = |n: &str| murmur3(named(n).as_bytes());
+        let hash = |n: &str| murmur3(named(n));
         let strings: Vec<u32> = STRINGS.iter().map(|n| hash(n)).collect();
         let want: Vec<u32> = [&hook::PENDING[..], &hook::LAST, &hook::FAILED].concat();
         assert_eq!(strings, want);

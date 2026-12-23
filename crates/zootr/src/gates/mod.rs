@@ -12,8 +12,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use ounce_formats::Byml;
 use ounce_formats::ainb::{Graph, Input, Node, NodeKind, Value};
+use ounce_formats::{Byml, paths};
 use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors, bancs, hash_of, str_field};
@@ -465,7 +465,7 @@ impl World {
 /// `Logic/Module/X/X_1234.logic.module.ain` names the graph
 /// `X_1234.logic.module`, kept flat under `Logic/`.
 pub(crate) fn graph_name(logic: &str) -> String {
-    let file = logic.rsplit('/').next().unwrap_or(logic);
+    let file = paths::file_name(logic);
     file.strip_suffix(".ain").unwrap_or(file).to_owned()
 }
 
@@ -613,7 +613,7 @@ impl World {
             _ if name == field::HOLD_CHALLENGE_CURRENT_STEP_CHECK_ORDER
                 && out == flag::IS_AFTER =>
             {
-                let quest = node.str(field::CHALLENGE_NAME).map(crate::rsdb::flow_name);
+                let quest = node.str(field::CHALLENGE_NAME).map(paths::stem);
                 Expr::Atom(Atom::After {
                     name: format!("{}{}", crate::steps::SAVED, quest.unwrap_or_default()),
                     value: node

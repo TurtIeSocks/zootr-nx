@@ -43,7 +43,7 @@ fn follower(tiers: &[&Name]) -> Option<(u32, &'static [&'static str])> {
         OCARINAS => (EQUIP_OCARINA, &NO_OCARINA),
         _ => return None,
     };
-    Some((murmur3(name.as_bytes()), values))
+    Some((murmur3(name), values))
 }
 
 impl Inventory {
@@ -125,7 +125,7 @@ mod tests {
     use crate::known::{actor, item};
 
     fn h(a: &Name) -> u32 {
-        murmur3(a.as_bytes())
+        murmur3(a)
     }
 
     /// The grid holding `held`, each a pouch count with an `IsGet`.
@@ -202,7 +202,7 @@ mod tests {
             let at = cell_at(&inv.cells(), "Strength");
             inv.follows(at, edits)
         };
-        let lift = |v: &str| vec![Edit::new(murmur3(LIFT_GRADE.as_bytes()), v)];
+        let lift = |v: &str| vec![Edit::new(murmur3(LIFT_GRADE), v)];
         let silver = actor::ARMOR_ADULT_GAUNTLET_SILVER;
         let goron = actor::ARMOR_CHILD_GAUNTLET_GORON;
         assert_eq!(grade(&[goron, silver], &[edit(silver, "0")]), lift("Low"));
@@ -216,7 +216,7 @@ mod tests {
         needs_names!();
         let inv = holding(&[item::SCALE_SILVER]);
         let at = cell_at(&inv.cells(), "Scale");
-        let depth = |v: &str| vec![Edit::new(murmur3(DIVE_DEPTH.as_bytes()), v)];
+        let depth = |v: &str| vec![Edit::new(murmur3(DIVE_DEPTH), v)];
         assert_eq!(
             inv.follows(at, &[edit(item::SCALE_SILVER, "0")]),
             depth("3")
@@ -229,7 +229,7 @@ mod tests {
         needs_names!();
         let inv = holding(&[item::OCARINA_FAIRY, item::OCARINA_TIME]);
         let at = cell_at(&inv.cells(), "Ocarina");
-        let empty = vec![Edit::new(murmur3(EQUIP_OCARINA.as_bytes()), "")];
+        let empty = vec![Edit::new(murmur3(EQUIP_OCARINA), "")];
         let both = [
             edit(item::OCARINA_FAIRY, "0"),
             edit(item::OCARINA_TIME, "0"),

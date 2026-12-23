@@ -8,7 +8,7 @@
 //! shares the branch's name.
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3, paths};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
@@ -89,8 +89,7 @@ fn type_of(foliage: &BymlDoc) -> Result<String> {
 
 /// The leaf type a `Work/Foliage/ResShootLeaf/NAME.….gyml` reference names.
 fn leaf_name(reference: &str) -> Option<&str> {
-    let file = reference.rsplit('/').next()?;
-    file.split('.').next().filter(|n| !n.is_empty())
+    Some(paths::stem(reference)).filter(|n| !n.is_empty())
 }
 
 /// The geometry files type `name` has: a leaf type's, and a branch
@@ -134,7 +133,7 @@ fn branch(branch: &BymlMap, from: &str, to: &str, name: &str) -> Result<BymlMap>
 
 /// Set `res`'s hash to its name's, `name`, keeping the hash's type.
 fn hashed(res: &mut BymlMap, name: &str) {
-    let hash = murmur3(name.as_bytes());
+    let hash = murmur3(name);
     let hash = match res.get(field::HASH.get()) {
         Some(Byml::I32(_)) => Byml::I32(hash as i32),
         _ => Byml::U32(hash),

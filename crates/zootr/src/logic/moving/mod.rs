@@ -14,6 +14,7 @@ mod strip;
 
 pub use proof::sets;
 
+use ounce_formats::paths;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
@@ -118,7 +119,7 @@ pub fn plan(romfs: &Romfs, tree: &[(String, String)], folder: &str, prove: bool)
         .iter()
         .filter(|(p, _)| p.starts_with(&format!("{root}/")))
     {
-        let name = path.rsplit('/').next().unwrap_or(path);
+        let name = paths::file_name(path);
         if name == PLACE {
             next.insert(path.clone(), Some(drawn(text)?));
         } else if name.ends_with(DERIVED) && !is_derived_keys(name) {

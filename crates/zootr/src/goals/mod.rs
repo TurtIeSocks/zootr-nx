@@ -434,7 +434,7 @@ fn term(gd: &GameData, word: &str) -> Result<Term> {
     }
     if let Some(word) = word.strip_prefix("beat:") {
         let name = defeat(boss(word)?);
-        let hash = murmur3(name.get().as_bytes());
+        let hash = murmur3(name);
         let [count] = gd.exp_inputs(hash)[..] else {
             bail!("{name} doesn't read one count");
         };
@@ -622,7 +622,7 @@ mod tests {
 
     /// Each word an Int at its own hash, held at `beaten`'s words.
     fn progress(goal: &str, beaten: &[&str], unread: &[&str]) -> GoalProgress {
-        let hash = |w: &str| murmur3(w.as_bytes());
+        let hash = |w: &str| murmur3(w);
         let term = |w: &str| {
             Ok(vec![Term {
                 hash: hash(w),
@@ -806,7 +806,7 @@ mod tests {
         let mut out = Vec::new();
         let mut term = |w: &str| {
             Ok(vec![Term {
-                hash: murmur3(w.as_bytes()),
+                hash: murmur3(w),
                 above: None,
             }])
         };

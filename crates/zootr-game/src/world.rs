@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlDoc, EventKind};
+use ounce_formats::{Byml, BymlDoc, EventKind, paths};
 use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::checks::{self, actors, bancs, str_field};
@@ -96,7 +96,7 @@ impl fmt::Display for Era {
 /// An overworld map's child-era `_Static` file is that map's child node, child
 /// only. A dungeon file serves both eras.
 pub fn node_of(file: &str) -> (String, Vec<Era>) {
-    let stem = file.rsplit('/').next().unwrap_or(file);
+    let stem = paths::file_name(file);
     let node = ["_Static", "_Dynamic"]
         .iter()
         .find_map(|s| stem.split_once(s).map(|(n, _)| n))

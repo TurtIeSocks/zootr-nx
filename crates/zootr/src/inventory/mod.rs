@@ -99,7 +99,7 @@ fn kept(found: &[ItemCheck]) -> Vec<Kept> {
                     }),
                     icon: item,
                     small: i == 0,
-                    key: here.then(|| murmur3(keys::dungeon_flag(member, field).as_bytes())),
+                    key: here.then(|| murmur3(keys::dungeon_flag(member, field))),
                     dungeon: member,
                     ring: None,
                     marks: Vec::new(),
@@ -183,7 +183,7 @@ impl Inventory {
         let keys = actors().map(|a| (a, key(a))).collect();
         let owned = actors()
             .filter_map(|a| {
-                let count = *stock.get(&murmur3(a.as_bytes()))?;
+                let count = *stock.get(&murmur3(a))?;
                 let flag = got_key(a);
                 gd.kind(flag).map(|_| (count, flag))
             })
@@ -192,7 +192,7 @@ impl Inventory {
         for k in dungeons.iter_mut().filter(|k| k.small) {
             let once = keys::dungeon_flag(k.dungeon, keys::IS_GET_SMALL_KEY_ONCE);
             let got = got_flag(keys::SMALL);
-            let marks = [once, got].map(|n| murmur3(n.as_bytes()));
+            let marks = [once, got].map(murmur3);
             k.marks = marks
                 .into_iter()
                 .filter(|&h| gd.kind(h).is_some())
@@ -385,7 +385,7 @@ pub(super) mod tests {
 
     /// `inventory`, with the dungeons that have the `(area, item)`s.
     pub(super) fn inventory_of(has: &[(&Name, &Name)]) -> Inventory {
-        let keys = actors().map(|a| (a, murmur3(a.as_bytes()))).collect();
+        let keys = actors().map(|a| (a, murmur3(a))).collect();
         let found: Vec<_> = (has.iter())
             .map(|&(area, item)| crate::gifts::check(String::new(), area, 1, "Chest".into(), item))
             .collect();
@@ -397,7 +397,7 @@ pub(super) mod tests {
     }
 
     fn dungeon_hash(member: &str, field: &str) -> u32 {
-        murmur3(keys::dungeon_flag(member, field).as_bytes())
+        murmur3(keys::dungeon_flag(member, field))
     }
 
     fn cell<'a>(cells: &'a [Cell], label: &str) -> &'a Cell {
@@ -421,7 +421,7 @@ pub(super) mod tests {
         ];
         // A type marker first, then each value as a scalar.
         let pairs: Vec<_> = std::iter::once((0, 0))
-            .chain(held.iter().map(|&(a, v)| (murmur3(a.as_bytes()), v)))
+            .chain(held.iter().map(|&(a, v)| (murmur3(a), v)))
             .collect();
         let save = Save::parse(Save::fixture(&pairs)).unwrap();
         let inv = inventory().read(&save);
@@ -458,7 +458,7 @@ pub(super) mod tests {
     fn every_cell_draws_a_known_glyph() {
         let held = |names: &[&Name]| {
             let pairs: Vec<_> = std::iter::once((0, 0))
-                .chain(names.iter().map(|a| (murmur3(a.as_bytes()), 1)))
+                .chain(names.iter().map(|a| (murmur3(a), 1)))
                 .collect();
             let save = Save::parse(Save::fixture(&pairs)).unwrap();
             let inv = inventory().read(&save);
@@ -630,7 +630,7 @@ pub(super) mod tests {
     #[test]
     fn live_changes_update_the_grid_once() {
         let mut inv = inventory();
-        let hammer = murmur3(item::HAMMER.as_bytes());
+        let hammer = murmur3(item::HAMMER);
         let change = |c: &str| Change::new(&GameData::default(), hammer, "Int", c);
         assert!(inv.change(&change("0 -> 1")));
         assert!(!inv.change(&change("0 -> 1")));

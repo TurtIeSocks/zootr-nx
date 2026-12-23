@@ -305,7 +305,7 @@ mod tests {
         let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
         game_data(&mut doc.root).unwrap();
         let gd = gamedata::GameData::parse(&doc.to_binary()).unwrap();
-        let slot = ounce_formats::murmur3(slot_entry().as_bytes());
+        let slot = ounce_formats::murmur3(slot_entry());
         assert_eq!(slot, zootr_hook::switches::BOMBCHU_SLOT);
         assert_eq!(gd.kind(slot), Some("String64"));
         // The pouch count the hook asks whether Link holds a bag.
@@ -316,7 +316,7 @@ mod tests {
             .collect();
         let mut seen = std::collections::HashSet::new();
         for bag in BAGS {
-            let count = counts[&ounce_formats::murmur3(bag.as_bytes())];
+            let count = counts[&ounce_formats::murmur3(bag)];
             let inner = gd.members(count).unwrap();
             assert!(inner.iter().all(|&(_, v)| seen.insert(v)), "{bag}");
         }

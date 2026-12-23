@@ -298,7 +298,7 @@ mod tests {
     /// group's bag.
     fn save_of(scalars: &[(&Name, u32)], bomb_bag: &str) -> Save {
         let mut pairs = vec![(0, 2)];
-        pairs.extend(scalars.iter().map(|&(a, v)| (murmur3(a.as_bytes()), v)));
+        pairs.extend(scalars.iter().map(|&(a, v)| (murmur3(a), v)));
         pairs.push((0, 16));
         pairs.push((Pouch::expansion("FakeBomb"), 0));
         let mut b = Save::fixture(&pairs);
@@ -317,7 +317,7 @@ mod tests {
     }
 
     fn h(a: &Name) -> u32 {
-        murmur3(a.as_bytes())
+        murmur3(a)
     }
 
     #[test]

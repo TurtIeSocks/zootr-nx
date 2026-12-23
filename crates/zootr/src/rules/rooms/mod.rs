@@ -648,7 +648,7 @@ debug_but_origin!(Spot {
 /// The key of a spot in a map, an exit's by where it leads: the same for
 /// an exit and the spot it lands on.
 pub fn spot(map: &str, spot: &str) -> u32 {
-    ounce_formats::murmur3(format!("{map}/{spot}").as_bytes())
+    ounce_formats::murmur3(format!("{map}/{spot}"))
 }
 
 /// A part named by an entry, or [`MAIN`].

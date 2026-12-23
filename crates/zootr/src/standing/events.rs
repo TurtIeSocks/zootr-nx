@@ -40,7 +40,7 @@ impl Event {
                 Done::Step(step) => Some(step),
                 Done::Bool | Done::Played => None,
             };
-            let key = murmur3(key.as_bytes());
+            let key = murmur3(key);
             Ok(Self {
                 item: deed.id(),
                 gives: Gives::Item,
@@ -145,7 +145,7 @@ pub(super) fn event_areas(world: &World, words: &Words) -> Vec<(String, Vec<Stri
 pub(super) fn raw(c: &Change) -> Option<u32> {
     if c.kind == "Enum" {
         let (_, name) = c.change.rsplit_once("-> ")?;
-        return Some(murmur3(name.trim().as_bytes()));
+        return Some(murmur3(name.trim()));
     }
     Some(c.value()?.max(0) as u32)
 }
@@ -172,10 +172,7 @@ mod tests {
             kind: "Enum".into(),
             change: format!("Fake -> {}", GetStoneOfFire::Complete.name()),
         };
-        assert_eq!(
-            raw(&change),
-            Some(murmur3(GetStoneOfFire::Complete.name().as_bytes()))
-        );
+        assert_eq!(raw(&change), Some(murmur3(GetStoneOfFire::Complete.name())));
         let flag = Change {
             kind: "Bool".into(),
             change: "false -> true".into(),

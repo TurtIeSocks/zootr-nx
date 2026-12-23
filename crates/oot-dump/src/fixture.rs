@@ -43,22 +43,14 @@ fn text(s: &str) -> Byml {
 fn enums(quests: &[(&str, &[&str])]) -> Byml {
     let entry = |(quest, steps): &(&str, &[&str])| {
         map([
-            (
-                "Hash",
-                Byml::U32(murmur3(format!("{SAVED}{quest}").as_bytes())),
-            ),
+            ("Hash", Byml::U32(murmur3(format!("{SAVED}{quest}")))),
             (
                 "RawValues",
                 Byml::Array(steps.iter().map(|s| text(s)).collect()),
             ),
             (
                 "Values",
-                Byml::Array(
-                    steps
-                        .iter()
-                        .map(|s| Byml::U32(murmur3(s.as_bytes())))
-                        .collect(),
-                ),
+                Byml::Array(steps.iter().map(|s| Byml::U32(murmur3(s))).collect()),
             ),
         ])
     };

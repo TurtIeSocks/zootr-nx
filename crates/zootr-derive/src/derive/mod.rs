@@ -165,7 +165,7 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
             }
             rows.push((
                 words(&gyaml),
-                murmur3(gyaml.as_bytes()),
+                murmur3(&gyaml),
                 needs,
                 Sets::Defeat,
                 why,
@@ -203,7 +203,7 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
         }
         rows.push((
             words(&gyaml),
-            murmur3(gyaml.as_bytes()),
+            murmur3(&gyaml),
             needs,
             sets,
             why,

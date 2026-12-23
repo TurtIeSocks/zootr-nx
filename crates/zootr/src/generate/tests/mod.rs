@@ -897,7 +897,7 @@ fn a_pickup_holding_a_major_item_drops_its_stand_in() {
         let spot = report.spots.iter().find(|s| s.hash == check.hash).unwrap();
         assert_eq!(spot.taken, std::slice::from_ref(&taken));
         let got = crate::picked::got(check.hash);
-        let named = |n: &str| gd.name(murmur3(n.as_bytes()));
+        let named = |n: &str| gd.name(murmur3(n));
         let picked = named(&crate::picked::flag(check.hash));
         assert_eq!(
             gd.expr(&got).unwrap(),

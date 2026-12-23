@@ -169,7 +169,7 @@ pub fn game_data(root: &mut Byml, setting: Setting) -> Result<()> {
         return Ok(());
     }
     let values = gamedata::program(root, DEAF)?;
-    let opened = i64::from(murmur3(OPENED.as_bytes()));
+    let opened = i64::from(murmur3(OPENED));
     values.retain(|v| {
         (v.as_array().ok())
             .and_then(|i| i.get(1)?.as_int::<i64>().ok())
@@ -314,12 +314,12 @@ mod tests {
     #[test]
     fn the_altar_takes_the_song_at_any_step() {
         let Some(romfs) = dev_dump() else { return };
-        let deaf = murmur3(DEAF.as_bytes());
+        let deaf = murmur3(DEAF);
         let reads = |setting| {
             let gd = GameData::edited(&romfs, |root| game_data(root, setting)).unwrap();
             (gd.exp_inputs(deaf), gd.expr_of(deaf).unwrap())
         };
-        let opened = murmur3(OPENED.as_bytes());
+        let opened = murmur3(OPENED);
         let (inputs, rule) = reads(Setting::Song);
         assert_eq!(inputs, [opened]);
         assert!(!rule.unwrap().contains('!'), "deaf once it's open");

@@ -4,6 +4,7 @@
 //! `reads` edges on that enum, labelled with the step, so `writers` lists
 //! what moves a quest and `readers` what waits on it.
 
+use ounce_formats::paths;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 
@@ -11,7 +12,6 @@ use serde::Serialize;
 
 use super::quest_gates::Cmp;
 use super::{Graph, Kind, Link};
-use crate::rsdb::flow_name;
 use crate::steps::SAVED;
 
 /// Words in the actions and classes that move a quest. Every other one
@@ -26,7 +26,7 @@ const MOVERS: [&str; 4] = [
 /// The saved step enum of `quest`, named bare (`DoorOfTime`, as flows do)
 /// or by its file (as graphs do).
 pub fn state(quest: &str) -> String {
-    format!("{SAVED}{}", flow_name(quest))
+    format!("{SAVED}{}", paths::stem(quest))
 }
 
 /// Whether an action or class of this name moves the quest it names.

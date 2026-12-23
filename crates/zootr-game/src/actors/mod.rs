@@ -3,7 +3,7 @@
 //! them under another name.
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_formats::{Byml, BymlDoc, BymlMap, paths};
 use ounce_romfs::{ActorPack, Romfs, pack_path};
 use roead::sarc::SarcWriter;
 
@@ -143,8 +143,7 @@ pub fn event_in(pack: &ActorPack, key: &str) -> Result<String> {
     let name = (param.get(crate::known::flow::EVENT_NAME.get()))
         .and_then(|n| n.as_string().ok())
         .with_context(|| format!("{} names no event", pack.name))?;
-    let stem = name.rsplit('/').next().unwrap_or(name);
-    Ok(stem.split('.').next().unwrap_or(stem).to_owned())
+    Ok(paths::stem(name).to_owned())
 }
 
 /// What `actor` sells for on a shelf: its table's price, as bought.

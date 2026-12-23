@@ -83,7 +83,7 @@ pub fn runs(events: &BymlDoc, id: &str) -> Result<(String, Option<String>)> {
     let file = text(field::FLOWCHART_FILE_NAME)
         .with_context(|| format!("{id} has no {}", field::FLOWCHART_FILE_NAME))?;
     Ok((
-        rsdb::flow_name(&file).to_owned(),
+        ounce_formats::paths::stem(&file).to_owned(),
         text(field::ENTRY_POINT_NAME),
     ))
 }

@@ -232,7 +232,7 @@ impl Graph {
 
     /// The state a flow names, an entry or not.
     fn state(&mut self, gd: &GameData, name: &str) -> usize {
-        let hash = murmur3(name.as_bytes());
+        let hash = murmur3(name);
         match gd.kind(hash) {
             Some(_) => self.state_hash(gd, hash),
             None => self.node(Kind::State, name, || {

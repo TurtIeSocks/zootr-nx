@@ -153,7 +153,7 @@ impl Catalogue {
                 .collect();
             let tier = if let Some(r) = readers.first() {
                 Tier::Effects(format!("its played flag is read by {r}"))
-            } else if has_flag && exps.contains(&murmur3(played_flag(name).as_bytes())) {
+            } else if has_flag && exps.contains(&murmur3(played_flag(name))) {
                 Tier::Effects(format!("a {} reads its played flag", flag::BOOL_EXP))
             } else {
                 match all.effects_where(name, changes) {

@@ -172,7 +172,7 @@ pub fn status(gd: &GameData, pouch: &Pouch, save: &Save) -> Vec<StatusField> {
         ))
     };
     let int = |hash| read(hash).and_then(|(_, v)| v.parse::<i32>().ok());
-    let age = murmur3(flag::SEQUENCE_IS_CHILDHOOD.as_bytes());
+    let age = murmur3(flag::SEQUENCE_IS_CHILDHOOD);
     let mut out: Vec<StatusField> = FIELDS
         .iter()
         .filter_map(|spec| {

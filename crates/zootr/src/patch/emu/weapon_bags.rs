@@ -45,7 +45,7 @@ fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
         )
         .unwrap();
         for (i, &(_, _, kind, _)) in gifts.iter().enumerate() {
-            let hash = murmur3(format!("CurrentExpansionActor_{kind}").as_bytes());
+            let hash = murmur3(format!("CurrentExpansionActor_{kind}"));
             write64(
                 &mut m,
                 MAP_AT + 8 * i as u64,

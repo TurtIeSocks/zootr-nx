@@ -154,10 +154,10 @@ mod tests {
         assert_ne!(flows::said(IS_BOOL), runs(head).0, "past the last, the end");
         let gd = GameData::load(&romfs).unwrap();
         let (name, program) = exp(&gd, &fairies, &drops).unwrap();
-        assert_eq!(murmur3(name.as_bytes()), DUE.1);
+        assert_eq!(murmur3(name), DUE.1);
         for f in dealt {
-            assert!(program.contains(&Op::Bool(murmur3(f.touched().as_bytes()))));
-            assert!(program.contains(&Op::Bool(murmur3(f.got().as_bytes()))));
+            assert!(program.contains(&Op::Bool(murmur3(f.touched()))));
+            assert!(program.contains(&Op::Bool(murmur3(f.got()))));
         }
         let none = exp(&gd, &fairies, &HashMap::new()).unwrap().1;
         assert_eq!(

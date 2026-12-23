@@ -870,7 +870,7 @@ mod tests {
             fmdb.map(|s| s.to_string())
         };
         let key_vertices = |model: &str| {
-            let shape = rings::SHAPE.replace(SMALL_LOOK.host.as_ref(), model);
+            let shape = rings::SHAPE.replace(SMALL_LOOK.host.get(), model);
             let lods =
                 ounce_formats::lods(&read(&crate::model::model_path(model)), &shape).unwrap();
             lods[0].vertices.len()

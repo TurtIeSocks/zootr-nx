@@ -72,12 +72,7 @@ impl<M: Memory> Dev<M> {
         if CLEARED.still_before(at) {
             self.step(guards::CHALLENGE.get(), CLEARED.name())?;
         }
-        live::set(
-            self.game(),
-            self.global(),
-            murmur3(guards::GATE.as_bytes()),
-            "true",
-        )
+        live::set(self.game(), self.global(), murmur3(guards::GATE), "true")
     }
 
     /// `inv` filled from the game's values, and its String64s by hash.

@@ -620,6 +620,6 @@ fn actor_names(romfs: &Romfs) -> Result<HashMap<u32, String>> {
                 .strip_suffix(suffix)
                 .map(str::to_owned)
         })
-        .map(|name| (murmur3(name.as_bytes()), name))
+        .map(|name| (murmur3(&name), name))
         .collect())
 }
