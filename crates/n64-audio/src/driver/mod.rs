@@ -73,8 +73,9 @@ const KINDS: [Kind; 4] = [
 ];
 
 /// A pool of notes: the driver's free one, a player's or a channel's.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum PoolId {
+    #[default]
     Free,
     Player(usize),
     Channel(ChannelId),

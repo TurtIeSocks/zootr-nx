@@ -95,7 +95,7 @@ struct Attrs {
     filter_buf: [i16; 8],
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Note {
     /// The list it sits in, if any, and the pool it last joined.
     pub list: Option<(PoolId, Kind)>,
@@ -114,29 +114,6 @@ pub struct Note {
     adsr: Adsr,
     portamento: Portamento,
     vibrato: Vibrato,
-}
-
-impl Default for Note {
-    fn default() -> Note {
-        Note {
-            list: None,
-            pool: PoolId::Free,
-            sample: SampleState::default(),
-            priority: 0,
-            harmonic: 0,
-            hold: Hold::Playing,
-            stereo_headset: false,
-            portamento_freq_scale: 0.0,
-            vibrato_freq_scale: 0.0,
-            prev_parent: None,
-            parent: None,
-            wanted_parent: None,
-            attrs: Attrs::default(),
-            adsr: Adsr::default(),
-            portamento: Portamento::default(),
-            vibrato: Vibrato::default(),
-        }
-    }
 }
 
 /// A released note's fade: gone in one update.
