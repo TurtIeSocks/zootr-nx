@@ -6,7 +6,7 @@ use std::fmt::Display;
 use std::sync::RwLock;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, KEYED, murmur3};
+use ounce_formats::{Byml, BymlDoc, Fields, KEYED, murmur3};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
@@ -102,12 +102,7 @@ pub fn int(v: &Byml) -> Result<i64> {
 
 /// An Enum entry's value names, in order.
 fn raw_values(entry: &Byml) -> Option<Vec<String>> {
-    let raw = entry
-        .as_map()
-        .ok()?
-        .get(&**field::RAW_VALUES)?
-        .as_array()
-        .ok()?;
+    let raw = entry.look(field::RAW_VALUES)?.as_array().ok()?;
     raw.iter()
         .map(|v| v.as_string().ok().map(|s| s.to_string()))
         .collect()
@@ -187,10 +182,7 @@ impl GameData {
     /// Placements' own flags are [`GameData::key_resets`].
     pub fn resets(&self) -> impl Iterator<Item = (u32, &str, i64)> {
         self.entries.iter().map(|(&h, (table, e))| {
-            let reset = e
-                .as_map()
-                .ok()
-                .and_then(|m| m.get(&**field::RESET_TYPE_VALUE));
+            let reset = e.look(field::RESET_TYPE_VALUE);
             (
                 h,
                 table.as_str(),

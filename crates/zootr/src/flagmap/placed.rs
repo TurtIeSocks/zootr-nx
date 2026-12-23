@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::{BymlDoc, par_map, paths};
+use ounce_formats::{BymlDoc, Fields, par_map, paths};
 use ounce_romfs::{ActorPack, Romfs};
 use roead::sarc::Sarc;
 
@@ -63,9 +63,7 @@ pub(super) fn replaced(actor: &str, sarc: &Sarc, data: &[u8]) -> Result<Option<S
     let Some(row) = follow(&pack, &table, replace)? else {
         return Ok(None);
     };
-    let path = row
-        .get(flow::EVENT_NAME.get())
-        .and_then(|n| n.as_string().ok());
+    let path = row.text(flow::EVENT_NAME);
     Ok(path.map(|p| paths::stem(p).to_owned()))
 }
 

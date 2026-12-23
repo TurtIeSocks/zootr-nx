@@ -4,7 +4,7 @@
 //! these.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, murmur3};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Credit;
 
@@ -115,7 +115,7 @@ impl<'a> Shows<'a> {
         let info = BymlDoc::parse(&raw(actor, &path_of(actor, MODEL)?)?)?;
         let info = info.root.as_map()?;
         let named = |key: &Name| {
-            let value = info.get(key.get()).and_then(|v| v.as_string().ok());
+            let value = info.text(key);
             value
                 .map(|s| s.to_string())
                 .with_context(|| format!("{} has no {key}", actor.name))
@@ -310,11 +310,7 @@ pub fn copied_showing(
 
 /// The name of the actor a row of the pause menu's table is for.
 pub fn row_name(actor: &BymlMap) -> Option<&str> {
-    actor
-        .get(field::ACTOR_SHORT.get())?
-        .as_string()
-        .ok()
-        .map(|s| s.as_str())
+    actor.text(field::ACTOR_SHORT)
 }
 
 /// Each slot's actor rows in `root`, the pause menu's table, on every page.

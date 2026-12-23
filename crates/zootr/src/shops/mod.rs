@@ -19,12 +19,13 @@ mod steps;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, Flowchart};
+use ounce_formats::{Byml, BymlDoc, Fields, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Cursor;
 
-use crate::checks::Filler;
-use crate::checks::{Drop, GYAML, ItemCheck, actors, bancs, dist, hash_of, str_field, vec3};
+use crate::checks::{
+    self, Drop, Filler, GYAML, ItemCheck, actors, bancs, dist, hash_of, str_field, vec3,
+};
 use crate::flows::{IS_STRING, Model};
 use crate::gifts;
 use crate::known::{Name, actor, field, flag};
@@ -235,9 +236,9 @@ fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
                 if let Some(pos) = vec3(actor, "Translate") {
                     npcs.push((area.to_owned(), goods.to_owned(), pos));
                 }
-                let links = signs::links(actor).iter();
+                let links = checks::links(actor).iter();
                 let sells: Vec<u64> = (links.filter(|l| signs::named(l, FOR_SALE)))
-                    .filter_map(signs::dst)
+                    .filter_map(checks::dst)
                     .collect();
                 if !sells.is_empty() {
                     let presence = presence_of(actor);
@@ -378,7 +379,7 @@ fn by_shop(slots: Vec<Slot>) -> Vec<Vec<Slot>> {
 /// entry's placements leave it out.
 fn goods_index(actor: &Byml) -> i32 {
     let index = || {
-        let dynamic = actor.as_map().ok()?.get(crate::checks::DYNAMIC)?;
+        let dynamic = actor.look(crate::checks::DYNAMIC)?;
         let dynamic = dynamic.as_map().ok()?;
         dynamic.get(field::SHOP_ITEM_INDEX.get())?.as_int().ok()
     };

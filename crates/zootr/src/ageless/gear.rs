@@ -7,7 +7,7 @@
 //! ([`tunics`]). See `superpowers/specs/2026-11-23-child-gear-design.md`.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use super::tunics;
@@ -50,7 +50,7 @@ fn grouped(param: &[u8]) -> Result<Vec<u8>> {
     };
     for (name, materials) in GROUPS {
         let has = |g: &Byml| {
-            let group = g.as_map().ok().and_then(|m| m.get(field::GROUP_NAME.get()));
+            let group = g.look(field::GROUP_NAME);
             group
                 .and_then(|n| n.as_string().ok())
                 .is_some_and(|n| n.as_str() == name.get())
@@ -76,17 +76,16 @@ fn grouped(param: &[u8]) -> Result<Vec<u8>> {
 /// many rows changed.
 pub fn shortcut(tables: &mut actors::Tables, boots: &[&Name]) -> Result<usize> {
     let changed = tables.edit_pouch(|row| {
-        let text = |key: &Name| row.get(key.get()).and_then(|v| v.as_string().ok());
-        let id = row
-            .get(crate::rsdb::ROW_ID)
-            .and_then(|v| v.as_string().ok());
+        let text = |key: &Name| row.text(key);
+        let id = row.text(crate::rsdb::ROW_ID);
         let wanted = id.is_some_and(|id| boots.iter().any(|b| b.get() == id));
         let boots = wanted
             && text(field::ACTION_GUIDE_TYPE).is_some_and(|t| t == field::BOOT_SHORTCUT.get());
-        let Some(adult) = text(field::ADULT_EQUIPMENT).cloned().filter(|_| boots) else {
+        let adult = text(field::ADULT_EQUIPMENT).filter(|_| boots);
+        let Some(adult) = adult.map(Byml::from) else {
             return false;
         };
-        row.insert(field::CHILD_EQUIPMENT.get().into(), Byml::String(adult));
+        row.insert(field::CHILD_EQUIPMENT.get().into(), adult);
         true
     })?;
     ensure!(

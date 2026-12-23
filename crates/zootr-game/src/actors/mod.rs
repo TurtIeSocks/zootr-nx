@@ -3,7 +3,7 @@
 //! them under another name.
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{Byml, BymlDoc, BymlMap, paths};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, paths};
 use ounce_romfs::{ActorPack, Romfs, pack_path};
 use roead::sarc::SarcWriter;
 
@@ -75,18 +75,14 @@ pub fn work(path: &str) -> String {
 /// The model `item` shows, from its `ActorInfo` row.
 pub fn model(actor: &BymlDoc, item: &str) -> Result<Option<String>> {
     let item_row = row(actor, item)?;
-    Ok((item_row.get(ARCHIVE.get()).and_then(|m| m.as_string().ok())).map(|m| m.to_string()))
+    Ok((item_row.text(ARCHIVE)).map(|m| m.to_string()))
 }
 
 /// The model file an actor pack shows: its model info's project and
 /// model names, as in `Model/PROJECT.MODEL.bfres.zs`.
 pub fn model_file(pack: &ActorPack) -> Result<Option<(String, String)>> {
     let info = resolved(pack, &path_of(pack, MODEL)?)?;
-    let name = |key: &Name| {
-        info.get(key.get())
-            .and_then(|v| v.as_string().ok())
-            .map(|v| v.to_string())
-    };
+    let name = |key: &Name| info.text(key).map(|v| v.to_string());
     Ok(name(field::MODEL_PROJECT_NAME).zip(name(field::FMDB_NAME)))
 }
 

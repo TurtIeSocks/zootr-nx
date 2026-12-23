@@ -8,7 +8,7 @@
 use std::collections::{BTreeSet, HashSet};
 
 use anyhow::Result;
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, actors, banc_files, each_banc, hash_of, str_field};
@@ -22,7 +22,7 @@ pub(crate) fn flags(actors: &[Byml]) -> HashSet<&str> {
 
 /// The flag `scrub` sets once beaten, if it's a scrub with drops.
 fn flag_of(scrub: &Byml) -> Option<&str> {
-    let dynamic = scrub.as_map().ok()?.get(DYNAMIC)?;
+    let dynamic = scrub.look(DYNAMIC)?;
     str_field(dynamic, field::SCRUB_DEKU_ITEM_DROP_GAME_DATA_FLAG)
 }
 
@@ -162,7 +162,7 @@ mod tests {
             .map(|a| format!("{a:?}"))
             .collect();
         let talks = (list.iter().filter(|a| flag_of(a).is_some()))
-            .filter_map(|a| str_field(a.as_map().ok()?.get(DYNAMIC)?, field::DAMAGE_EVENT_NAME))
+            .filter_map(|a| str_field(a.look(DYNAMIC)?, field::DAMAGE_EVENT_NAME))
             .map(str::to_owned)
             .collect();
         (placed, talks)

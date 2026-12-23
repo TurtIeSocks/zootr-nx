@@ -10,11 +10,10 @@ use anyhow::Result;
 use ounce_formats::Byml;
 
 use super::boards::{self, Board};
-use super::signs::{BLANK, dst, links, relink, settle, sign};
+use super::signs::{BLANK, relink, settle, sign};
 use super::{Counts, Slot, dealt, sold};
 use crate::actors::Tables;
-use crate::checks::copy_hash;
-use crate::checks::{Drop, hash_of};
+use crate::checks::{Drop, copy_hash, dst, hash_of, links};
 use crate::gamedata::{GameData, Op};
 use crate::settings::NewGame;
 use crate::shows::{and, by_name, copy_in, gate, not, or, steps, within};

@@ -3,6 +3,7 @@
 //! inside the pack.
 
 use anyhow::{Context, Result};
+use ounce_formats::Fields;
 use roead::byml::{Byml, Map};
 use roead::sarc::{Sarc, SarcWriter};
 
@@ -101,7 +102,7 @@ impl ActorPack {
         };
         let doc = Byml::from_binary(data).with_context(|| format!("{}: {path}", self.name))?;
         let own = doc.as_map()?;
-        let parent = match own.get(PARENT).and_then(|p| p.as_string().ok()) {
+        let parent = match own.text(PARENT) {
             Some(p) => self.resolve(p)?.unwrap_or_default(),
             None => Map::default(),
         };

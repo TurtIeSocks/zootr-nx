@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, Texture};
+use ounce_formats::{Byml, BymlDoc, Fields, Texture};
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
@@ -146,7 +146,7 @@ pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
     let mut areas: Vec<Area> = (list.iter().enumerate())
         .filter_map(|(i, e)| {
             let e = e.as_map().ok()?;
-            let name = e.get("LocationName")?.as_string().ok()?.to_string();
+            let name = e.text("LocationName")?.to_string();
             let maps = pair(e, "BancName")?.map(|m| resolve(&m, &real));
             let pictures = pair(e, "TextureName")?;
             let frame = cams.get(i).copied().flatten();

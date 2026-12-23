@@ -2,7 +2,7 @@
 //! message [`Watch`] reads, and the names an item lands as.
 
 use anyhow::{Context, Result};
-use ounce_formats::{BymlDoc, paths};
+use ounce_formats::{BymlDoc, Fields, paths};
 use ounce_romfs::Romfs;
 
 use crate::actors;
@@ -146,20 +146,14 @@ pub(super) fn owned_as(romfs: &Romfs, item: &str) -> Result<Vec<String>> {
     let Ok(row) = actors::row(&doc, item) else {
         return Ok(out);
     };
-    for path in GEAR
-        .iter()
-        .filter_map(|k| row.get(k.get())?.as_string().ok())
-    {
+    for path in GEAR.iter().filter_map(|k| row.text(k)) {
         let actor = paths::stem(path).to_owned();
         if !out.contains(&actor) {
             out.push(actor);
         }
     }
     let counts = |row: &ounce_formats::BymlMap| -> Option<String> {
-        row.get(field::MAX_NUM_GAME_DATA.get())?
-            .as_string()
-            .ok()
-            .map(|s| s.to_string())
+        row.text(field::MAX_NUM_GAME_DATA).map(|s| s.to_string())
     };
     let count = counts(&row);
     let item_row = item.strip_prefix("Obj_").map(|rest| format!("Item_{rest}"));

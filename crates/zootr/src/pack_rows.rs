@@ -2,7 +2,7 @@
 //! ([`Packs`]), and its lines say it in every language.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::actors::Tables;
@@ -60,8 +60,8 @@ fn line(ammo: &Ammo, part: usize, n: i32) -> Option<CopyLine> {
 pub fn write(tables: &mut Tables, packs: &Packs) -> Result<()> {
     let counts: Vec<_> = packs.changed().collect();
     let edited = tables.edit_pouch(|row| {
-        let id = row.get(rsdb::ROW_ID).and_then(|v| v.as_string().ok());
-        let found = id.and_then(|id| counts.iter().find(|(a, _)| *a.pack == **id));
+        let id = row.text(rsdb::ROW_ID);
+        let found = id.and_then(|id| counts.iter().find(|(a, _)| *a.pack == *id));
         if let Some((_, n)) = found {
             row.insert(field::BUNDLE_ACTOR_NUM.get().into(), Byml::I32(*n));
         }
@@ -202,8 +202,8 @@ mod tests {
         let counts = |tables: &mut Tables| {
             let mut counts = [0; KINDS];
             let edit = tables.edit_pouch(|row| {
-                let id = row.get(rsdb::ROW_ID).unwrap().as_string().unwrap();
-                if let Some(at) = AMMO.iter().position(|a| *a.pack == **id) {
+                let id = row.text(rsdb::ROW_ID).unwrap();
+                if let Some(at) = AMMO.iter().position(|a| *a.pack == *id) {
                     let n = row.get(field::BUNDLE_ACTOR_NUM.get()).unwrap();
                     counts[at] = n.as_i32().unwrap();
                 }

@@ -6,8 +6,8 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::Byml;
 use ounce_formats::murmur3;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ActorPack, Romfs};
 
 use crate::items::show;
@@ -218,7 +218,7 @@ fn life_files(pack: &ActorPack, actor: &str) -> Result<(Option<String>, Option<S
         None => None,
     };
     let path = |key: &str| {
-        let own = life.as_ref()?.get(key)?.as_string().ok()?;
+        let own = life.as_ref()?.text(key)?;
         Some(own.to_string())
     };
     match life {

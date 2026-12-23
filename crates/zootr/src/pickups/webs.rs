@@ -7,11 +7,10 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 
-use super::groups::{REFERENCES, reference};
 use super::nodes::PATH;
-use crate::checks::{self, GYAML, hash_of, str_field};
+use crate::checks::{self, GYAML, hash_of, reference, references, str_field};
 use crate::known::{actor, field};
 use crate::picked;
 
@@ -41,9 +40,7 @@ fn by_web(root: &Byml, skulltulas: &HashSet<u64>) -> Result<HashMap<u64, u64>> {
         return Ok(of);
     };
     for group in groups {
-        let Some(Byml::Array(refs)) = group.as_map()?.get(REFERENCES) else {
-            continue;
-        };
+        let refs = references(group);
         let named = |hashes: &HashSet<u64>| -> Vec<(&str, u64)> {
             let own = |r| reference(r).filter(|h| hashes.contains(h));
             (refs.iter())
@@ -61,7 +58,7 @@ fn by_web(root: &Byml, skulltulas: &HashSet<u64>) -> Result<HashMap<u64, u64>> {
 /// The path of the module that runs reference `r`'s actor, empty for the
 /// group's own.
 fn module(r: &Byml) -> Option<&str> {
-    let path = r.as_map().ok()?.get(PATH)?.as_string().ok()?;
+    let path = r.text(PATH)?;
     Some(path.rsplit_once('/').map_or("", |(module, _)| module))
 }
 

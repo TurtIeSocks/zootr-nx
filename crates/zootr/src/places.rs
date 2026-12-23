@@ -7,7 +7,7 @@ use std::f32::consts::{FRAC_PI_4, TAU};
 use std::sync::Arc;
 
 use anyhow::Result;
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::check_names;
@@ -158,17 +158,8 @@ impl Area {
         let Some(hash) = hash_of(actor) else {
             return;
         };
-        let room = actor
-            .as_map()
-            .ok()
-            .and_then(|m| {
-                m.get(crate::checks::DYNAMIC)?
-                    .as_map()
-                    .ok()?
-                    .get(&**ROOM)?
-                    .as_int()
-                    .ok()
-            })
+        let room = (actor.look(crate::checks::DYNAMIC))
+            .and_then(|d| d.look(ROOM)?.as_int().ok())
             .unwrap_or_default();
         let at = Chest { pos, room };
         self.placed.entry(hash).or_insert(at);

@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, Flowchart};
+use ounce_formats::{Byml, BymlDoc, Fields, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, pack_path};
 
 use crate::actors::{
@@ -62,8 +62,7 @@ pub(crate) fn clone(
     let replace_doc = BymlDoc::parse(&raw(template, &template_replace)?)?;
     let mut replace = replace_doc.root.as_map()?.clone();
     let old = replace
-        .get(&**EVENT_NAME)
-        .and_then(|n| n.as_string().ok())
+        .text(EVENT_NAME)
         .context("the plain song event names no event")?
         .to_string();
     let event = renamed_event(&old, template_event, event)?;

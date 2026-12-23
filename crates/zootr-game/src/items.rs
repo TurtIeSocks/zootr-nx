@@ -2,7 +2,7 @@
 //! PouchContentParam, which is what makes an actor something Link can own.
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlMap, par_map};
+use ounce_formats::{Byml, BymlMap, Fields, par_map};
 use ounce_romfs::{ActorPack, Romfs, files_with_suffix};
 
 use crate::known::field;
@@ -87,13 +87,7 @@ pub fn show(v: &Byml) -> String {
 
 /// `Components.<key>`, the usual way one param file points at another.
 pub fn component<'a>(map: &'a BymlMap, key: &str) -> Option<&'a str> {
-    map.get(crate::actors::COMPONENTS)?
-        .as_map()
-        .ok()?
-        .get(key)?
-        .as_string()
-        .ok()
-        .map(|s| s.as_str())
+    map.get(crate::actors::COMPONENTS)?.text(key)
 }
 
 /// Follows `Components.<key>` to the file it names, resolved.

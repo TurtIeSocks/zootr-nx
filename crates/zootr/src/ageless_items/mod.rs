@@ -34,7 +34,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlMap};
+use ounce_formats::{Byml, BymlMap, Fields};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::actors::{Edit, component_edited};
@@ -404,7 +404,7 @@ fn listed(link: &Link, pack: &ActorPack, param: &BymlMap) -> Result<Borrowed> {
 
 /// The actor a shooter row makes.
 fn shoots(row: &Byml) -> Option<&Byml> {
-    row.as_map().ok()?.get(field::ACTOR.get())
+    row.look(field::ACTOR)
 }
 
 fn param(pack: &ActorPack) -> Result<BymlMap> {

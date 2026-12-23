@@ -6,37 +6,35 @@
 //! so one check may span several files.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
 
-use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, par_batches, par_map};
-use ounce_romfs::{Romfs, files_with_suffix};
+use anyhow::{Context, Result};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::known::{Name, actor, field};
 use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
 
+mod banc;
 mod fields;
 mod filler;
 mod parsed;
+mod placement;
 mod sizes;
+pub use banc::*;
 pub use fields::{FieldEdit, parse_field, set_fields};
 pub use filler::Filler;
+pub use placement::*;
 pub use sizes::{LOOKED, LOOKS, Size, host, is_big, plain, resize_chests, shrunk, size_of};
 
-const BANC_SUFFIX: &str = ".bcett.byml.zs";
+/// The field naming what a placement drops.
 pub const DROP_ACTOR: &Name = field::DROP_DROP_ACTOR;
+/// The field naming the event its opening plays.
 const GET_EVENT: &Name = field::GET_EVENT_NAME;
+/// The field naming the item a [`Swap`] checks Link for.
 pub const CHECK_ACTOR: &Name = field::DROP_CHECK_ACTOR;
+/// The field naming what it drops once he has that.
 pub const SUBSTITUTE: &Name = field::DROP_DROP_ACTOR_SUBSTITUTE;
-pub const GYAML: &str = "Gyaml";
-/// A placement's own params.
-pub const DYNAMIC: &str = "Dynamic";
-/// Where a placement stands, `[x, y, z]`.
-pub const TRANSLATE: &str = "Translate";
-/// How much a placement scales its model on each axis, `[x, y, z]`: none
-/// where it's missing.
-pub const SCALE: &str = "Scale";
 /// The only chest whose params declare `CHECK_ACTOR` and `SUBSTITUTE`. Every
 /// other chest ignores them. It's small: there's no big one.
 const SUBSTITUTE_CHEST: &Name = actor::OBJ_T_BOX_A_06;
@@ -54,6 +52,7 @@ const BARE_CHEST_DROP: &Name = actor::T_BOX_RUPEE_RED;
 /// Placed with no `DROP_ACTOR`. Dealt, it becomes a [`PLAIN_CHEST`].
 pub const TRAP_CHEST: &Name = actor::OBJ_T_BOX_A_04;
 
+/// A placed actor that hands out an item, or a gift.
 #[derive(Clone)]
 pub struct ItemCheck {
     /// romfs-relative Banc file, or a gift's flow.
@@ -96,24 +95,6 @@ pub enum Watched {
     Loud,
 }
 
-/// Every Banc file, as romfs-relative paths.
-pub fn banc_files(romfs: &Romfs) -> Result<Vec<String>> {
-    files_with_suffix(&romfs.root().join("Banc"), BANC_SUFFIX)?
-        .iter()
-        .map(|p| romfs.rel(p))
-        .collect()
-}
-
-/// The area folder a Banc file `rel` sits in, e.g. `KokiriForest`.
-pub fn banc_area(rel: &str) -> Option<&str> {
-    rel.split('/').nth(1)
-}
-
-/// [`banc_area`], or `"?"` for a path with no folder.
-pub fn area_of(rel: &str) -> &str {
-    banc_area(rel).unwrap_or("?")
-}
-
 /// Whether `holder`, a placed actor's name, is a chest.
 pub fn is_chest(holder: &str) -> bool {
     holder.starts_with(CHEST)
@@ -125,147 +106,7 @@ fn bare_drop(holder: &str) -> Option<&'static str> {
     is_chest(holder).then(|| &**BARE_CHEST_DROP)
 }
 
-/// Whether Banc file `rel` is a child map's.
-pub fn is_child(rel: &str) -> bool {
-    rel.contains("_Child_")
-}
-
-pub fn load_banc(romfs: &Romfs, rel: &str) -> Result<BymlDoc> {
-    BymlDoc::parse(&romfs.read(rel)?).with_context(|| format!("parsing {rel}"))
-}
-
-/// A walk over maps: each one's path with its doc.
-type Walk<'a, Doc> = Box<dyn Iterator<Item = (String, Result<Doc>)> + 'a>;
-
-/// Every Banc file with its path and its doc: see [`load_bancs`].
-pub fn bancs(romfs: &Romfs) -> Result<Walk<'_, Arc<BymlDoc>>> {
-    Ok(load_bancs(romfs, banc_files(romfs)?))
-}
-
-/// Each of `files` with its doc, in order: the docs a seed in the making
-/// holds ([`crate::per_seed`]), else read and parsed a batch at a time on
-/// every core. A parsed doc is many times its file, so outside a seed
-/// only a batch is held at once.
-pub fn load_bancs(romfs: &Romfs, files: Vec<String>) -> Walk<'_, Arc<BymlDoc>> {
-    let load = move |rel: &String| load_banc(romfs, rel).map(Arc::new);
-    // A map that won't parse fails the walk below at its own file.
-    match parsed::docs(romfs).ok().flatten() {
-        Some(held) => Box::new(files.into_iter().map(move |rel| {
-            let doc = held.0.get(&rel).cloned().map_or_else(|| load(&rel), Ok);
-            (rel, doc)
-        })),
-        None => Box::new(par_batches(files, load)),
-    }
-}
-
-/// What `read` makes of each of `files` and its doc, in the files' order,
-/// read on every core: for a walk whose maps each answer alone. The docs
-/// are a held seed's, else each core parses its own, one at a time.
-pub fn each_banc<T: Send>(
-    romfs: &Romfs,
-    files: &[String],
-    read: impl Fn(&str, &BymlDoc) -> Result<T> + Sync,
-) -> Result<Vec<T>> {
-    let held = parsed::docs(romfs)?;
-    let one = |rel: &String| match held.as_ref().and_then(|held| held.0.get(rel)) {
-        Some(doc) => read(rel, doc),
-        None => read(rel, &load_banc(romfs, rel)?),
-    };
-    par_map(files, one).into_iter().collect()
-}
-
-/// [`bancs`] for a caller that changes each doc. It takes the docs a seed
-/// holds for good, so it's that seed's last walk over them: one after it
-/// parses its own.
-pub fn take_bancs(romfs: &Romfs) -> Result<Walk<'_, BymlDoc>> {
-    let files = banc_files(romfs)?;
-    let load = move |rel: &String| load_banc(romfs, rel);
-    Ok(match parsed::take(romfs) {
-        Some(mut held) => Box::new(files.into_iter().map(move |rel| {
-            let doc = held.remove(&rel).map(Arc::unwrap_or_clone);
-            let doc = doc.map_or_else(|| load(&rel), Ok);
-            (rel, doc)
-        })),
-        None => Box::new(par_batches(files, load)),
-    })
-}
-
-pub fn actors(root: &Byml) -> Result<&[Byml]> {
-    match root.as_map()?.get("Actors") {
-        Some(actors) => Ok(actors.as_array()?),
-        None => Ok(&[]),
-    }
-}
-
-pub fn actors_mut(root: &mut Byml) -> Result<&mut [Byml]> {
-    match root.as_mut_map()?.get_mut("Actors") {
-        Some(actors) => Ok(actors.as_mut_array()?),
-        None => Ok(&mut []),
-    }
-}
-
-pub fn str_field<'a>(map: &'a Byml, key: &str) -> Option<&'a str> {
-    map.as_map()
-        .ok()?
-        .get(key)?
-        .as_string()
-        .ok()
-        .map(|s| s.as_str())
-}
-
-/// Swap every string value `from` in `map` for `to`, keys left as they
-/// are. Returns how many.
-pub fn swap_strings(map: &mut BymlMap, from: &str, to: &str) -> usize {
-    fn walk(b: &mut Byml, from: &str, to: &str) -> usize {
-        match b {
-            Byml::String(s) if s.as_str() == from => {
-                *s = to.into();
-                1
-            }
-            Byml::Map(m) => m.values_mut().map(|v| walk(v, from, to)).sum(),
-            Byml::Array(a) => a.iter_mut().map(|v| walk(v, from, to)).sum(),
-            _ => 0,
-        }
-    }
-    map.values_mut().map(|v| walk(v, from, to)).sum()
-}
-
-/// A point as `x,y,z`, to a tenth.
-pub fn xyz(p: [f32; 3]) -> String {
-    format!("{:.1},{:.1},{:.1}", p[0], p[1], p[2])
-}
-
-/// The dungeon room `actor` names, if it names one.
-pub fn room_of(actor: &Byml) -> Option<u32> {
-    let dynamic = actor.as_map().ok()?.get(DYNAMIC)?;
-    let room = dynamic
-        .as_map()
-        .ok()?
-        .get(field::DEFAULT_DUNGEON_ROOM_INDEX.get())?;
-    room.as_int::<u32>().ok()
-}
-
-pub fn hash_of(actor: &Byml) -> Option<u64> {
-    actor.as_map().ok()?.get("Hash")?.as_int::<u64>().ok()
-}
-
-/// A `[x, y, z]` field, like `Translate`.
-pub fn vec3(actor: &Byml, key: &str) -> Option<[f32; 3]> {
-    let v = actor.as_map().ok()?.get(key)?.as_array().ok()?;
-    let f = |i: usize| v.get(i)?.as_float().ok();
-    Some([f(0)?, f(1)?, f(2)?])
-}
-
-/// Distance on the ground plane, ignoring height.
-pub fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
-}
-
-/// Distance in space, height included.
-pub fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
-    flat(a, b).hypot(a[1] - b[1])
-}
-
+/// Every check a placed actor makes.
 pub fn scan(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
     Ok(scan_rooms(romfs)?.0)
 }
@@ -278,6 +119,7 @@ pub fn scan_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> 
     KEPT.get(romfs, || read_rooms(romfs))
 }
 
+/// [`scan_rooms`], read anew.
 fn read_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
     let mut out = Vec::new();
     let mut rooms = HashMap::new();
@@ -316,34 +158,6 @@ fn read_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
         }
     }
     Ok((out, rooms))
-}
-
-/// The placement of step `k` copied from placement `of`. Step 0 is the
-/// placement itself.
-pub const fn copy_hash(of: u64, k: usize) -> u64 {
-    match k {
-        0 => of,
-        // splitmix64, so a copy landing on another placement's hash is
-        // vanishingly unlikely.
-        k => {
-            let mut z = of ^ (k as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
-            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-            z ^ (z >> 31)
-        }
-    }
-}
-
-/// Give a copied placement its own hash, in each field that holds it.
-pub fn rehash(actor: &mut Byml, hash: u64) -> Result<()> {
-    let map = actor.as_mut_map()?;
-    map.insert("Hash".into(), Byml::U64(hash));
-    let phive = map.get_mut("Phive").and_then(|p| p.as_mut_map().ok());
-    let placement = phive.and_then(|p| p.get_mut("Placement")?.as_mut_map().ok());
-    if let Some(p) = placement.filter(|p| p.contains_key("ID")) {
-        p.insert("ID".into(), Byml::U64(hash));
-    }
-    Ok(())
 }
 
 /// Where trap chest `hash` is placed once dealt: a plain chest never opens
@@ -444,63 +258,6 @@ pub fn set_drops(
     Ok(changed)
 }
 
-/// Gives `actor` a Presence on `flag`, read lazily, so never mid-open.
-/// Negated, it stands only while the flag is unset.
-pub fn gate(actor: &mut Byml, flag: &str, negated: bool) -> Result<()> {
-    presence(actor, flag, negated, true)
-}
-
-/// [`gate`], read eagerly: for a placement a logic module's group names
-/// that may be away at load. A lazy gate read false there hangs the load
-/// with Link nearby, and an eager one still swaps live (2026-12-16).
-pub fn gate_eager(actor: &mut Byml, flag: &str, negated: bool) -> Result<()> {
-    presence(actor, flag, negated, false)
-}
-
-fn presence(actor: &mut Byml, flag: &str, negated: bool, lazy: bool) -> Result<()> {
-    let map = actor.as_mut_map()?;
-    ensure!(!map.contains_key("Presence"), "{flag}: already gated");
-    let mut presence = BymlMap::default();
-    presence.insert(field::FLAG_NAME.get().into(), Byml::String(flag.into()));
-    presence.insert(field::IS_CHECK_LAZY.get().into(), Byml::Bool(lazy));
-    presence.insert(field::IS_NEGATION.get().into(), Byml::Bool(negated));
-    map.insert("Presence".into(), Byml::Map(presence));
-    Ok(())
-}
-
-/// The Bool each placement [`take_out`] takes out waits on. Every seed adds
-/// it to GameData and nothing sets it: a placement waiting on a flag the
-/// game doesn't know stands (live, 2026-12-15).
-pub const NEVER: &str = "ZootrNever";
-
-/// A new placement of `gyaml` at `at`, turned by `turn`, with `more`
-/// fields beside. `hash`, which no placement of the game's has, is its
-/// Phive id and its SRT hash too.
-pub fn placement(gyaml: &str, hash: u64, at: Byml, turn: Byml, more: Vec<(&str, Byml)>) -> Byml {
-    let id = Byml::from_iter([("ID", Byml::U64(hash))]);
-    let own = [
-        (GYAML, Byml::from(gyaml)),
-        ("Hash", Byml::U64(hash)),
-        ("Phive", Byml::from_iter([("Placement", id)])),
-        ("SRTHash", Byml::U32(hash as u32)),
-        (TRANSLATE, at),
-        ("Rotate", turn),
-    ];
-    Byml::from_iter(own.into_iter().chain(more))
-}
-
-/// `[x, y, z]` as a placement's `Translate`, `Rotate` or `Scale`.
-pub fn triple(v: [f32; 3]) -> Byml {
-    Byml::Array(v.map(Byml::Float).to_vec())
-}
-
-/// Takes `actor` out of its map, whatever it stood on before. It stays
-/// placed, since logic graphs, groups and links name it by hash.
-pub fn take_out(actor: &mut Byml) -> Result<()> {
-    actor.as_mut_map()?.remove("Presence");
-    gate(actor, NEVER, false)
-}
-
 /// Gate each placement in `gone` on its flag, so it's gone once the flag
 /// is set. Returns the hashes changed in this document.
 pub fn gone_once(root: &mut Byml, gone: &[(u64, String)]) -> Result<Vec<u64>> {
@@ -550,6 +307,7 @@ fn clear_dynamic(root: &mut Byml, of: impl Fn(&u64) -> bool, key: &Name) -> Resu
 #[cfg(test)]
 mod tests {
     use oot_api::Check;
+    use ounce_formats::Fields;
 
     use super::*;
     use crate::known::actor;
@@ -569,6 +327,11 @@ mod tests {
             (DYNAMIC, dynamic),
         ]);
         Byml::from_iter([("Actors", Byml::from(vec![actor]))])
+    }
+
+    /// The params of the first actor in `root`.
+    fn params(root: &Byml) -> &Byml {
+        &actors(root).unwrap()[0].as_map().unwrap()[DYNAMIC]
     }
 
     pub(super) fn gyamls(root: &Byml) -> Vec<&str> {
@@ -594,7 +357,7 @@ mod tests {
         let mut root = chest("Item_A", "Flag");
         assert!(clear_drops(&mut root, &[2]).unwrap().is_empty());
         assert_eq!(clear_drops(&mut root, &[1]).unwrap(), [1]);
-        let dynamic = &actors(&root).unwrap()[0].as_map().unwrap()[DYNAMIC];
+        let dynamic = params(&root);
         assert_eq!(str_field(dynamic, DROP_ACTOR), None);
         assert_eq!(str_field(dynamic, GET_EVENT), Some("Flag"));
         assert!(clear_drops(&mut root, &[1]).unwrap().is_empty());
@@ -604,7 +367,7 @@ mod tests {
         let mut root = chest(item, event);
         let drops = HashMap::from([(1, Drop::from(new.to_owned()))]);
         assert_eq!(set_drops(&mut root, &drops, |e| e == "Pose").unwrap(), [1]);
-        let dynamic = &actors(&root).unwrap()[0].as_map().unwrap()[DYNAMIC];
+        let dynamic = params(&root);
         assert_eq!(str_field(dynamic, DROP_ACTOR), Some(new));
         str_field(dynamic, GET_EVENT).map(str::to_owned)
     }
@@ -630,7 +393,7 @@ mod tests {
             let mut root = chest_in(gyaml, [(DROP_ACTOR, "Item_A")]);
             let drops = HashMap::from([(1, Drop::from(sword.to_owned()))]);
             set_drops(&mut root, &drops, |_| false).unwrap();
-            let dynamic = &actors(&root).unwrap()[0].as_map().unwrap()[DYNAMIC];
+            let dynamic = params(&root);
             str_field(dynamic, DROP_ACTOR).map(str::to_owned)
         };
         let get = Some(crate::copies::chest_drop(sword));
@@ -651,7 +414,7 @@ mod tests {
             };
             set_drops(&mut root, &HashMap::from([(1, drop)]), |_| false).unwrap();
             let actor = &actors(&root).unwrap()[0];
-            let dynamic = &actor.as_map().unwrap()[DYNAMIC];
+            let dynamic = params(&root);
             [
                 (actor, GYAML),
                 (dynamic, CHECK_ACTOR),
@@ -690,8 +453,7 @@ mod tests {
         );
         let drops = HashMap::from([(1, Drop::from("Item_C".to_owned()))]);
         set_drops(&mut root, &drops, |_| false).unwrap();
-        let actor = &actors(&root).unwrap()[0];
-        let dynamic = &actor.as_map().unwrap()[DYNAMIC];
+        let dynamic = params(&root);
         assert_eq!(gyamls(&root), [actor::OBJ_T_BOX_A_01_NO_BAKE]);
         assert_eq!(
             [DROP_ACTOR, CHECK_ACTOR, SUBSTITUTE].map(|k| str_field(dynamic, k)),
@@ -707,7 +469,7 @@ mod tests {
             let mut root = chest_in(gyaml, [("DefaultDungeonRoomIndex", "0")]);
             let changed = set_drops(&mut root, &drops, |_| false).unwrap();
             let actor = &actors(&root).unwrap()[0];
-            let drop = str_field(&actor.as_map().unwrap()[DYNAMIC], DROP_ACTOR).map(str::to_owned);
+            let drop = str_field(params(&root), DROP_ACTOR).map(str::to_owned);
             (changed, drop, gyamls(&root).concat(), hash_of(actor))
         };
         let plain = |hash| {
@@ -781,10 +543,9 @@ mod tests {
             return;
         };
         let mut subs = 0;
-        for rel in banc_files(&romfs).unwrap() {
-            let doc = load_banc(&romfs, &rel).unwrap();
-            for actor in actors(&doc.root).unwrap() {
-                let Some(dynamic) = actor.as_map().unwrap().get(DYNAMIC) else {
+        for (rel, doc) in bancs(&romfs).unwrap() {
+            for actor in actors(&doc.unwrap().root).unwrap() {
+                let Some(dynamic) = actor.look(DYNAMIC) else {
                     continue;
                 };
                 if str_field(dynamic, SUBSTITUTE).is_some() {

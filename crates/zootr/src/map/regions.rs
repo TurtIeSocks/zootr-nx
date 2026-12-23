@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_field};
@@ -192,12 +192,7 @@ impl Regions {
 /// The placement hashes an anchor's links point at: the volumes it shows
 /// in.
 fn shown_in(anchor: &Byml) -> Vec<u64> {
-    let links = (anchor.as_map().ok())
-        .and_then(|m| m.get("Links"))
-        .and_then(|l| l.as_array().ok());
-    (links.into_iter().flatten())
-        .filter_map(|l| l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok())
-        .collect()
+    crate::checks::linked(anchor).collect()
 }
 
 /// A volume placement `a` of `actor` as the area `name`: its pack's own
@@ -210,7 +205,7 @@ fn region(
     name: &str,
     dynamic: Option<&Byml>,
 ) -> Result<Region> {
-    let round = (dynamic.and_then(|d| d.as_map().ok()?.get("RigidBodyShapeType")))
+    let round = (dynamic.and_then(|d| d.look("RigidBodyShapeType")))
         .and_then(|t| t.as_int::<i32>().ok())
         == Some(ROUND);
     let placed = Placement {

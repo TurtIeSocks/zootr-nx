@@ -2,7 +2,7 @@
 //! other BoolExps.
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{Byml, murmur3};
+use ounce_formats::{Byml, Fields, murmur3};
 
 use super::super::exps::op;
 use super::*;
@@ -46,7 +46,7 @@ pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
         .as_map()?
         .clone();
     let template = (table.iter())
-        .filter_map(|e| e.as_map().ok()?.get("Values")?.as_array().ok())
+        .filter_map(|e| e.look("Values")?.as_array().ok())
         .find_map(template)
         .context("no BoolExp reads an entry")?;
     for (name, program) in exps {

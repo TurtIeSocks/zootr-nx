@@ -6,11 +6,13 @@ use std::f32::consts::PI;
 
 use anyhow::{Context, Result, ensure};
 use clap::ValueEnum;
-use ounce_formats::{Byml, paths};
+use ounce_formats::{Byml, Fields, paths};
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
-use crate::checks::{GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field, vec3};
+use crate::checks::{
+    self, GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field, vec3,
+};
 use crate::known::{Name, actor, field, flag, flow};
 use crate::world::{Presence, presence_of};
 
@@ -70,7 +72,7 @@ pub fn placements(romfs: &Romfs, actor: &str) -> Result<BTreeMap<String, Pose>> 
 /// placement hash and pose.
 pub fn requested(romfs: &Romfs, event: &str) -> Result<BTreeMap<String, (Option<u64>, Pose)>> {
     first_where(romfs, |a| {
-        let dynamic = a.as_map().ok().and_then(|m| m.get(crate::checks::DYNAMIC));
+        let dynamic = a.look(crate::checks::DYNAMIC);
         str_field(a, GYAML) == Some(REQUEST)
             && dynamic.and_then(|d| str_field(d, field::REQUEST_EVENT_NAME)) == Some(event)
     })
@@ -154,16 +156,11 @@ pub fn linked(romfs: &Romfs, map: &str, hash: u64, named: Option<&str>) -> Resul
         let Some(actor) = actors(&doc.root)?.iter().find(|a| hash_of(a) == Some(hash)) else {
             continue;
         };
-        let dst = |link: &Byml| match named {
+        let to = |link: &Byml| match named {
             Some(want) if str_field(link, "Name") != Some(want) => None,
-            _ => link.as_map().ok()?.get("Dst")?.as_int::<u64>().ok(),
+            _ => checks::dst(link),
         };
-        let links = actor
-            .as_map()?
-            .get("Links")
-            .map(Byml::as_array)
-            .transpose()?;
-        return Ok(links.unwrap_or_default().iter().filter_map(dst).collect());
+        return Ok(checks::links(actor).iter().filter_map(to).collect());
     }
     Ok(vec![])
 }
@@ -201,14 +198,10 @@ pub fn song_blocks(romfs: &Romfs, map: &str) -> Result<HashMap<u64, bool>> {
             }
             let dynamic = a.as_map()?.get(crate::checks::DYNAMIC);
             let active = dynamic
-                .and_then(|d| d.as_map().ok()?.get(field::IS_DEFAULT_ACTIVE.get()))
+                .and_then(|d| d.look(field::IS_DEFAULT_ACTIVE))
                 .and_then(|v| v.as_bool().ok())
                 .unwrap_or(true);
-            let links = a.as_map()?.get("Links").map(Byml::as_array).transpose()?;
-            let dst = |link: &Byml| link.as_map().ok()?.get("Dst")?.as_int::<u64>().ok();
-            for h in links.unwrap_or_default().iter().filter_map(dst) {
-                signed.insert(h, active);
-            }
+            signed.extend(checks::linked(a).map(|h| (h, active)));
         }
     }
     signed.retain(|h, _| blocks.contains(h));
@@ -223,9 +216,9 @@ pub fn pops_out(romfs: &Romfs, map: &str) -> Result<HashSet<u64>> {
     for rel in banc_files(romfs)?.iter().filter(|rel| map_of(rel) == map) {
         let doc = load_banc(romfs, rel)?;
         let pops = |a: &&Byml| {
-            let dynamic = a.as_map().ok()?.get(crate::checks::DYNAMIC)?;
+            let dynamic = a.look(crate::checks::DYNAMIC)?;
             let key = field::ENEMY_SKULLTULA_GOLD_APPEAR_POP_OUT.get();
-            dynamic.as_map().ok()?.get(key)?.as_bool().ok()
+            dynamic.look(key)?.as_bool().ok()
         };
         let popped = actors(&doc.root)?.iter().filter(|a| pops(a) == Some(true));
         out.extend(popped.filter_map(hash_of));

@@ -61,7 +61,7 @@ mod tests {
     use std::collections::BTreeMap;
     use std::sync::Arc;
 
-    use ounce_formats::Byml;
+    use ounce_formats::{Byml, Fields};
 
     use super::*;
     use crate::checks::{actors_mut, banc_files, hash_of, load_bancs, set_fields};
@@ -69,8 +69,8 @@ mod tests {
     /// Each gated placement's flag and whether it's negated.
     fn presence(root: &mut Byml) -> BTreeMap<u64, (String, bool)> {
         let gate = |actor: &Byml| {
-            let presence = actor.as_map().ok()?.get("Presence")?.as_map().ok()?;
-            let flag = presence.get(field::FLAG_NAME.get())?.as_string().ok()?;
+            let presence = actor.look("Presence")?.as_map().ok()?;
+            let flag = presence.text(field::FLAG_NAME)?;
             let negated = presence.get(field::IS_NEGATION.get())?.as_bool().ok()?;
             Some((flag.to_string(), negated))
         };

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use anyhow::{Context, Result};
-use ounce_formats::{BOOL, Byml, KEYED, Save, SaveEntry, murmur3};
+use ounce_formats::{BOOL, Byml, Fields, KEYED, Save, SaveEntry, murmur3};
 use serde::{Deserialize, Serialize};
 
 use crate::gamedata::GameData;
@@ -71,11 +71,7 @@ pub fn to_default(like: &Byml, raw: u32) -> Option<Byml> {
 }
 
 fn default(gd: &GameData, e: SaveEntry) -> Option<u32> {
-    raw(gd
-        .entry(e.hash)?
-        .as_map()
-        .ok()?
-        .get(&**field::DEFAULT_VALUE)?)
+    raw(gd.entry(e.hash)?.look(field::DEFAULT_VALUE)?)
 }
 
 /// Every value this tool can read, rendered: `None` for types it can't.

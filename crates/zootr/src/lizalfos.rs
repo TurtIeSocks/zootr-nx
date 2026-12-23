@@ -21,7 +21,7 @@ use ounce_formats::Byml;
 use ounce_formats::ainb::{File, Graph};
 use ounce_romfs::{ModBuilder, Romfs};
 
-use crate::checks::{DYNAMIC, actors, actors_mut, hash_of, str_field};
+use crate::checks::{self, DYNAMIC, actors, actors_mut, hash_of, str_field};
 use crate::graphs::logic;
 use crate::known::{Name, field, map};
 
@@ -124,7 +124,7 @@ fn linked<'a>(root: &'a Byml, door: &'a Byml) -> Result<Vec<(&'a Byml, Option<&'
     let links = door.as_map()?.get(LINKS).context("a door with no links")?;
     let all = actors(root)?;
     let named = |link: &'a Byml| {
-        let to = link.as_map().ok()?.get("Dst")?.as_int::<u64>().ok()?;
+        let to = checks::dst(link)?;
         str_field(all.iter().find(|a| hash_of(a) == Some(to))?, NAME)
     };
     Ok((links.as_array()?.iter()).map(|l| (l, named(l))).collect())

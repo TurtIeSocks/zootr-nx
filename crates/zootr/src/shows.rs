@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, murmur3};
+use ounce_formats::{Byml, Fields, murmur3};
 
 use crate::checks::{self, hash_of, rehash};
 use crate::gamedata::{GameData, Op, got_flag};
@@ -149,7 +149,7 @@ pub(crate) fn name_apart(root: &mut Byml, steps: &HashMap<u64, usize>) -> Result
     for actor in list.iter_mut() {
         if let Some(&k) = hash_of(actor).and_then(|h| steps.get(&h)) {
             let map = actor.as_mut_map()?;
-            let name = map.get(NAME).and_then(|n| n.as_string().ok());
+            let name = map.text(NAME);
             let name = instance(name.context("a named step has no Name")?, k);
             map.insert(NAME.into(), Byml::String(name.into()));
             changed = true;

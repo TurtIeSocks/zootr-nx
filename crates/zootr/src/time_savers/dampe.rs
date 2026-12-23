@@ -12,7 +12,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{Byml, BymlMap, EventKind, Flowchart, Link};
+use ounce_formats::{Byml, BymlMap, EventKind, Fields, Flowchart, Link};
 use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, actors_mut, str_field};
@@ -192,8 +192,8 @@ pub(crate) fn big_hit_soils(rel: &str, root: &mut Byml) -> Result<usize> {
     }
     let soil = |a: &Byml| str_field(a, GYAML) == Some(SOIL.get());
     let kind = |a: &Byml| {
-        let dynamic = a.as_map().ok()?.get(DYNAMIC)?;
-        dynamic.as_map().ok()?.get(field::SOIL_TYPE.get()).cloned()
+        let dynamic = a.look(DYNAMIC)?;
+        dynamic.look(field::SOIL_TYPE).cloned()
     };
     let big = (actors(root)?.iter())
         .filter(|a| soil(a))
@@ -351,8 +351,8 @@ mod tests {
             (actors(root).unwrap().iter())
                 .filter(|a| str_field(a, GYAML) == Some(SOIL.get()))
                 .map(|a| {
-                    let dynamic = a.as_map().ok()?.get(DYNAMIC)?;
-                    let t = dynamic.as_map().ok()?.get(field::SOIL_TYPE.get())?;
+                    let dynamic = a.look(DYNAMIC)?;
+                    let t = dynamic.look(field::SOIL_TYPE)?;
                     t.as_int::<i32>().ok()
                 })
                 .collect()

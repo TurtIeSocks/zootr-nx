@@ -215,7 +215,7 @@ fn holder(reference: &Byml) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checks::{actors, banc_files, hash_of, load_banc};
+    use crate::checks::{actors, banc_files, hash_of, load_banc, references};
 
     /// What feeds `input` of `graph`'s node `at`, as `node.output`.
     fn feeds(g: &Graph, at: usize, input: &str) -> Vec<String> {
@@ -340,10 +340,7 @@ mod tests {
                     str_field(r, "Logic")
                         .is_some_and(|l| CHAINS.iter().any(|(_, g)| l.contains(&***g)))
                 };
-                named(b)
-                    || (b.as_map().ok())
-                        .and_then(|m| m.get("References")?.as_array().ok())
-                        .is_some_and(|refs| refs.iter().any(named))
+                named(b) || references(b).iter().any(named)
             };
             let groups = |root: &Byml| -> usize {
                 let list = root.as_map().unwrap().get("AiGroups");

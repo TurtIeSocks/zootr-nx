@@ -16,8 +16,7 @@ use anyhow::Result;
 use ounce_formats::Byml;
 
 use super::nodes::stand_together;
-use crate::checks::copy_hash;
-use crate::checks::{self, GYAML, hash_of, str_field};
+use crate::checks::{self, GYAML, copy_hash, hash_of, reference, references, str_field};
 use crate::known::{actor, field};
 use crate::shows::copy_in;
 
@@ -77,16 +76,7 @@ pub fn copy(root: &mut Byml, copies: &[(u64, u64)]) -> Result<bool> {
 
 /// Whether `group` names placement `hash` among its references.
 pub(crate) fn names(group: &Byml, hash: u64) -> bool {
-    let refs = group
-        .as_map()
-        .ok()
-        .and_then(|g| g.get(REFERENCES)?.as_array().ok());
-    refs.is_some_and(|refs| refs.iter().any(|r| reference(r) == Some(hash)))
-}
-
-/// The actor hash a group's reference `r` names.
-pub(super) fn reference(r: &Byml) -> Option<u64> {
-    r.as_map().ok()?.get(REFERENCE)?.as_int().ok()
+    (references(group).iter()).any(|r| reference(r) == Some(hash))
 }
 
 #[cfg(test)]
@@ -112,8 +102,7 @@ mod tests {
 
     /// The hashes `group` refers to, in order.
     fn refs(group: &Byml) -> Vec<u64> {
-        let refs = group.as_map().unwrap()[REFERENCES].as_array().unwrap();
-        refs.iter().filter_map(reference).collect()
+        references(group).iter().filter_map(reference).collect()
     }
 
     /// `root`'s placements by hash.

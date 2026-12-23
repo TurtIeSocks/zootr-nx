@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
@@ -47,7 +47,7 @@ fn model(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result<Model> {
         .with_context(|| format!("{item} has no actor of its own"))?;
     let reference = param
         .get(COMPONENTS)
-        .and_then(|c| c.as_map().ok()?.get(MODEL.get())?.as_string().ok())
+        .and_then(|c| c.text(MODEL))
         .with_context(|| format!("{item} has no model"))?
         .to_string();
     let mut files = Vec::new();
@@ -57,11 +57,7 @@ fn model(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result<Model> {
             .find(&at)
             .with_context(|| format!("{item}'s pack has no {at}"))?;
         let doc = Byml::from_binary(data).with_context(|| format!("{item}: {path}"))?;
-        next = doc
-            .as_map()?
-            .get(PARENT)
-            .and_then(|p| p.as_string().ok())
-            .map(ToString::to_string);
+        next = doc.as_map()?.text(PARENT).map(ToString::to_string);
         files.push((path, data.to_vec()));
     }
     Ok(Model { reference, files })

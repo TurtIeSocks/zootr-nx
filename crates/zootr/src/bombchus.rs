@@ -13,7 +13,7 @@ use crate::bombchu_bags;
 use crate::known::{Name, actor, field, item};
 use crate::rsdb;
 use crate::settings::Bombchus;
-use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
 use ounce_romfs::ModBuilder;
 
 /// Every pack carrying a copy of the param. Each gets the edit, so it holds
@@ -101,11 +101,7 @@ fn free(param: &[u8]) -> Result<Vec<u8>> {
 /// Whether a `PouchActorInfo` row is a bombchu, or a bundle of them, that
 /// the bomb bag caps.
 fn capped_by_bag(row: &BymlMap) -> bool {
-    let is = |key: &str, value: &str| {
-        row.get(key)
-            .and_then(|v| v.as_string().ok())
-            .is_some_and(|v| v == value)
-    };
+    let is = |key: &str, value: &str| row.text(key).is_some_and(|v| v == value);
     is(field::MAX_NUM_GAME_DATA, "Bomb")
         && (is(rsdb::ROW_ID, item::BOMBCHU) || is(field::BUNDLE_ACTOR, &actor_param()))
 }

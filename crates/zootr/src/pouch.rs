@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::{BymlDoc, Save, murmur3, paths};
+use ounce_formats::{BymlDoc, Fields, Save, murmur3, paths};
 use ounce_romfs::Romfs;
 
 use crate::actors::POUCH_ACTOR_INFO;
@@ -72,21 +72,17 @@ impl Pouch {
         let mut pouch = Self::default();
         for row in doc.root.as_array()? {
             let row = row.as_map()?;
-            let text = |key: &str| {
-                row.get(key)
-                    .and_then(|v| v.as_string().ok())
-                    .map(|s| s.to_string())
-            };
+            let text = |key: &str| row.text(key).map(|s| s.to_string());
             let int = |key: &str| {
                 row.get(key)
                     .and_then(|v| v.as_int::<i64>().ok())
                     .map(|n| n as i32)
             };
             let Some(id) = text(ROW_ID) else { continue };
-            let group = text(field::MAX_NUM_GAME_DATA.get());
+            let group = text(field::MAX_NUM_GAME_DATA);
             let brings = row.get(&**field::IS_ABLE_TO_GET_BAG_IF_GET);
             if brings.and_then(|b| b.as_bool().ok()) == Some(true)
-                && let (Some(group), Some(bag)) = (&group, text(field::SMALL_BAG_ACTOR.get()))
+                && let (Some(group), Some(bag)) = (&group, text(field::SMALL_BAG_ACTOR))
             {
                 (pouch.brings).insert(group.clone(), paths::stem(&bag).to_owned());
             }

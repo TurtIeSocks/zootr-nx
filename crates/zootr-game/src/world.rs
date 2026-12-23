@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlDoc, EventKind, paths};
+use ounce_formats::{Byml, BymlDoc, EventKind, Fields, paths};
 use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::checks::{self, actors, bancs, str_field};
@@ -132,15 +132,10 @@ pub fn shown(presence: Option<&Presence>) -> String {
 }
 
 pub fn presence_of(actor: &Byml) -> Option<Presence> {
-    let p = actor.as_map().ok()?.get("Presence")?;
+    let p = actor.look("Presence")?;
     Some(Presence {
         flag: str_field(p, field::FLAG_NAME)?.to_owned(),
-        negated: p
-            .as_map()
-            .ok()?
-            .get(&**field::IS_NEGATION)?
-            .as_bool()
-            .unwrap_or(false),
+        negated: p.look(field::IS_NEGATION)?.as_bool().unwrap_or(false),
     })
 }
 

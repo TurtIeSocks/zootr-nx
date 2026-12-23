@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
-use ounce_formats::BymlDoc;
+use ounce_formats::{BymlDoc, Fields};
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
@@ -414,7 +414,7 @@ pub fn dungeon_floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floo
             .iter())
         .enumerate()
         .filter_map(|(i, room)| {
-            let list = room.as_map().ok()?.get("Floor")?.as_array().ok()?;
+            let list = room.look("Floor")?.as_array().ok()?;
             let levels: Vec<i32> = list
                 .iter()
                 .filter_map(|f| float(f).map(|f| super::art::level_of(f as i32)))

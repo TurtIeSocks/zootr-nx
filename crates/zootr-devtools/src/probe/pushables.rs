@@ -8,7 +8,9 @@ use anyhow::{Context, Result};
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
-use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc, room_of, str_field, vec3, xyz};
+use crate::checks::{
+    GYAML, actors, banc_files, hash_of, linked, load_banc, room_of, str_field, vec3, xyz,
+};
 use crate::derive::rooms::Scope;
 use crate::entrances::{DUNGEONS, Dungeon};
 use crate::known::{Name, actor, field};
@@ -147,10 +149,7 @@ fn in_map(
         if !grabbed[name] {
             continue;
         }
-        let links = (a.as_map()?.get("Links").map(Byml::as_array)).transpose()?;
-        let dst = |l: &Byml| l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok();
-        let anchors = (links.unwrap_or_default().iter())
-            .filter_map(dst)
+        let anchors = linked(a)
             .filter_map(|h| Some((h, *anchors.get(&h)?)))
             .collect();
         let at = vec3(a, "Translate").unwrap_or_default();

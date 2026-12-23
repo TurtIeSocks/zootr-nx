@@ -6,7 +6,7 @@
 //! as with any rupee Link picks up.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{BymlDoc, EventKind, Flowchart};
+use ounce_formats::{BymlDoc, EventKind, Fields, Flowchart};
 use ounce_romfs::Romfs;
 
 use crate::actors::{POUCH_ACTOR_INFO, row_id};
@@ -25,10 +25,7 @@ const RUPEE: &str = "Rupee";
 fn rupees(romfs: &Romfs) -> Result<Vec<String>> {
     let pouch = BymlDoc::parse(&romfs.read(POUCH_ACTOR_INFO)?)?;
     let is_rupee = |r: &&ounce_formats::Byml| {
-        let category = r
-            .as_map()
-            .ok()
-            .and_then(|m| m.get(field::POUCH_CATEGORY.get()));
+        let category = r.look(field::POUCH_CATEGORY);
         category
             .and_then(|c| c.as_string().ok())
             .is_some_and(|c| *c == RUPEE)

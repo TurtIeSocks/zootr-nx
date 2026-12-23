@@ -12,7 +12,7 @@ use ounce_formats::{Byml, murmur3};
 use ounce_romfs::Romfs;
 
 use crate::checks::{
-    DYNAMIC, GYAML, actors, actors_mut, banc_files, hash_of, load_bancs, str_field,
+    GYAML, actors, actors_mut, banc_files, hash_of, load_bancs, room_of, str_field,
 };
 use crate::known::{Name, actor};
 use crate::per_dump::PerDump;
@@ -338,14 +338,7 @@ impl Dump {
                 if !shuffles(kind) {
                     continue;
                 }
-                let room = (a.as_map().ok()).and_then(|m| {
-                    m.get(DYNAMIC)?
-                        .as_map()
-                        .ok()?
-                        .get(ROOM)?
-                        .as_int::<u32>()
-                        .ok()
-                });
+                let room = room_of(a);
                 let at = Placed {
                     kind: kind.to_owned(),
                     map: map.clone(),
@@ -363,9 +356,6 @@ impl Dump {
         Ok(Self { placed, chests })
     }
 }
-
-/// A placement's dungeon room, in its params.
-const ROOM: &str = "DefaultDungeonRoomIndex";
 
 /// The settings the draw reads.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -538,6 +528,7 @@ pub fn spoiler(dump: &Dump, drawn: &EnemyMap) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::field;
     use crate::rules::kinds::Sets;
     use crate::rules::{Book, Ctx, Expr, Need, flag_hash};
 
@@ -641,11 +632,12 @@ mod tests {
     #[test]
     fn placing_changes_only_the_kind() {
         needs_names!();
+        let room = field::DEFAULT_DUNGEON_ROOM_INDEX.get();
         let at = |hash: u64, kind: &str| {
             Byml::from_iter([
                 ("Hash", Byml::from(hash)),
                 (GYAML, kind.into()),
-                ("Dynamic", Byml::from_iter([(ROOM, Byml::from(4u32))])),
+                ("Dynamic", Byml::from_iter([(room, Byml::from(4u32))])),
             ])
         };
         let gibdo = &**actor::ENEMY_GIBDO;

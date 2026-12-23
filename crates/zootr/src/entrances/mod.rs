@@ -5,7 +5,7 @@
 //! one model: the [`Table`] of exits and the [`Entrances`] that move them.
 
 use anyhow::{Context, Result};
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 
 use crate::checks::{self, DYNAMIC, actors_mut, str_field};
 use crate::known::{Name, field, map};
@@ -228,7 +228,7 @@ impl Role {
 /// The `Dynamic` of a door actor.
 fn door_of_actor(actor: &Byml) -> Option<&Byml> {
     (str_field(actor, checks::GYAML) == Some(&**DOOR_ACTOR))
-        .then(|| actor.as_map().ok()?.get(DYNAMIC))
+        .then(|| actor.look(DYNAMIC))
         .flatten()
 }
 

@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, GYAML, actors, bancs, hash_of, is_child, str_field, vec3};
@@ -163,7 +163,7 @@ fn placed(map: &str, a: &Byml) -> Result<Placed> {
 
 /// The flag bugs dropped on soil `a` set.
 fn bugs(a: &Byml) -> Option<String> {
-    let dynamic = a.as_map().ok()?.get(checks::DYNAMIC)?;
+    let dynamic = a.look(checks::DYNAMIC)?;
     str_field(dynamic, field::DIVE_INSECT_GAME_DATA.get()).map(str::to_owned)
 }
 
@@ -219,7 +219,7 @@ fn plant(rel: &str, root: &Byml, a: &Byml, by_hash: &HashMap<u64, &Byml>) -> Res
 
 /// How the leaf `a` slows at its stops, from its `Dynamic`.
 fn slow(a: &Byml) -> Option<Slow> {
-    let dynamic = a.as_map().ok()?.get(field::DYNAMIC.get())?.as_map().ok()?;
+    let dynamic = a.look(field::DYNAMIC)?.as_map().ok()?;
     let f = |key: &str| dynamic.get(key)?.as_float().ok();
     Some(Slow {
         distance: f(field::SLOW_DISTANCE.get())?,
@@ -230,11 +230,11 @@ fn slow(a: &Byml) -> Option<Slow> {
 /// `a`'s links in list `key` (`Links`, `Rails`): each one's name and the
 /// placement or rail it names.
 fn links(a: &Byml, key: &str) -> Vec<(String, u64)> {
-    let list = a.as_map().ok().and_then(|m| m.get(key));
+    let list = a.look(key);
     let list = list.and_then(|l| l.as_array().ok()).map_or(&[][..], |l| l);
     (list.iter())
         .filter_map(|l| {
-            let dst = l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok()?;
+            let dst = checks::dst(l)?;
             Some((str_field(l, "Name").unwrap_or_default().to_owned(), dst))
         })
         .collect()
