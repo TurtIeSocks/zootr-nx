@@ -449,9 +449,6 @@ fn rounds(world: &World, filled: &fill::Filled, spots: &mut [Spot]) -> Vec<Round
     events
 }
 
-/// The new game `settings` start, with what `extras` adds on top. The
-/// extras' fields and gifts join the presets' own, never replace them. A
-/// random age is rolled from `seed` first, so it forces what its pick does.
 /// A seed's new game from its settings and extras, its starting
 /// inventory settled to the pouch and its quest progress read: what
 /// [`build`] starts from, and the spend sim's replay of a seed
@@ -476,6 +473,9 @@ pub(super) fn settled(
     Ok(new_game)
 }
 
+/// The new game `settings` start, with what `extras` adds on top. The
+/// extras' fields and gifts join the presets' own, never replace them. A
+/// random age is rolled from `seed` first, so it forces what its pick does.
 fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
     // Read before the roll: a random age is a randomizer's, child or adult.
     let randomized = settings::randomized(settings);
@@ -669,7 +669,9 @@ pub(super) fn prepare(
         new_game,
         ap,
         excluded,
-    })
+    };
+    super::exclude::refuse_pins(&prepared.excluded, prepared.place(extras))?;
+    Ok(prepared)
 }
 
 /// The new game seed `seed` was made with, its doors as `known` says
