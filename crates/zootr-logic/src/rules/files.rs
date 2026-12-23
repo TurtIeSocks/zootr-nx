@@ -462,13 +462,16 @@ impl Book {
                 .with_context(|| format!("{}: kind {}", kind.origin, kind.name))?;
         }
         for room in &self.rooms {
-            let flags = (room.file.flag.iter()).map(|f| (&f.expr, f.name.as_str(), &f.origin));
-            let links = (room.file.link.iter()).map(|l| (&l.expr, "a link", &l.origin));
-            let checks = (room.file.check.iter()).map(|c| (&c.expr, c.name.as_str(), &c.origin));
-            for (expr, what, origin) in flags.chain(links).chain(checks) {
+            for (expr, what, origin) in room.file.rules() {
                 self.need(expr, &ctx).with_context(|| {
                     format!("{origin}: room {} of {}: {what}", room.file.room, room.node)
                 })?;
+            }
+        }
+        for place in &self.places {
+            for keys in &place.keys {
+                self.need(&keys.expr, &ctx)
+                    .with_context(|| format!("{}: the keys of part {}", place.folder, keys.part))?;
             }
         }
         for exit in &self.exits {

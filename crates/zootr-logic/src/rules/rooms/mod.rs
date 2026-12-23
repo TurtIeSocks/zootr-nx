@@ -167,6 +167,19 @@ impl RoomFile {
             .collect()
     }
 
+    /// Every rule in it, with its entry's key and where that's written.
+    pub fn rules(&self) -> impl Iterator<Item = (&Expr, String, &Origin)> {
+        fn of<T: Entry>(entries: &[T]) -> impl Iterator<Item = (&Expr, String, &Origin)> {
+            (entries.iter()).filter_map(|e| Some((e.rule()?.1, e.key(), e.origin())))
+        }
+        (of(&self.link).chain(of(&self.spot_link)))
+            .chain(of(&self.check))
+            .chain(of(&self.flag))
+            .chain(of(&self.bean))
+            .chain(of(&self.rupee))
+            .chain(of(&self.level))
+    }
+
     /// The keys of its parts: [`MAIN`] alone for a room of one part.
     pub fn parts(&self) -> BTreeSet<Key> {
         std::iter::once(MAIN)
@@ -814,6 +827,9 @@ impl Entry for Flag {
 }
 
 impl Entry for Bean {
+    fn rule(&self) -> Option<(&str, &Expr)> {
+        Some((&self.needs, &self.expr))
+    }
     fn unproven(&mut self) -> Result<()> {
         self.guess = true;
         Ok(())
