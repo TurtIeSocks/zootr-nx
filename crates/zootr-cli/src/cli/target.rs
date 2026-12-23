@@ -45,7 +45,7 @@ pub(super) fn target_command(cmd: TargetCommand) -> Result<()> {
             println!("{name}'s build has the installed hook patch");
         }
         TargetCommand::Check { name } => {
-            for line in check_lines(&Config::load()?.targets, name.as_deref())? {
+            for line in check_lines(&Config::load()?, name.as_deref())? {
                 println!("{line}");
             }
         }
@@ -59,13 +59,10 @@ pub(super) fn target_command(cmd: TargetCommand) -> Result<()> {
 }
 
 /// Each target's name, or only `name`'s, then its findings one a line.
-fn check_lines(targets: &[Target], name: Option<&str>) -> Result<Vec<String>> {
+fn check_lines(config: &Config, name: Option<&str>) -> Result<Vec<String>> {
     let picked: Vec<&Target> = match name {
-        Some(name) => vec![
-            (targets.iter().find(|t| t.name == name))
-                .with_context(|| format!("no target named {name}"))?,
-        ],
-        None => targets.iter().collect(),
+        Some(name) => vec![config.named(name)?],
+        None => config.targets.iter().collect(),
     };
     if picked.is_empty() {
         bail!("no targets to check; add one in the app or with `zootr target import`");
@@ -124,8 +121,11 @@ mod tests {
     fn check_lists_each_targets_findings_or_only_the_named_ones() {
         let dir = scratch::dir("zootr-cli-check");
         std::fs::create_dir_all(&*dir).unwrap();
-        let targets = [fake("FakeA", &dir), fake("FakeB", &dir)];
-        let all = check_lines(&targets, None).unwrap();
+        let config = Config {
+            targets: vec![fake("FakeA", &dir), fake("FakeB", &dir)],
+            ..Config::default()
+        };
+        let all = check_lines(&config, None).unwrap();
         let gone = format!("  ⚠️ Can't find the app at {}", dir.join("gone").display());
         assert_eq!(
             all,
@@ -140,9 +140,9 @@ mod tests {
                 "  ℹ️ Playthroughs here share one save folder, swapped in and out",
             ]
         );
-        assert_eq!(check_lines(&targets, Some("FakeB")).unwrap(), all[4..]);
-        let err = check_lines(&targets, Some("FakeC")).unwrap_err();
-        assert_eq!(err.to_string(), "no target named FakeC");
-        assert!(check_lines(&[], None).is_err());
+        assert_eq!(check_lines(&config, Some("FakeB")).unwrap(), all[4..]);
+        let err = check_lines(&config, Some("FakeC")).unwrap_err();
+        assert_eq!(err.to_string(), "No target named FakeC");
+        assert!(check_lines(&Config::default(), None).is_err());
     }
 }
