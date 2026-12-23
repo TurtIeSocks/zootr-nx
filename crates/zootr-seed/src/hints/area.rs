@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 
 use crate::area_volumes::Regions;
 use crate::generate::Spot;
-use crate::known::actor;
+use crate::known::{actor, map::DREAM_WORLD};
 use crate::per_dump::PerDump;
 
 /// The pause-map area of each stone in `names`, the stones' order: where
@@ -31,7 +31,8 @@ pub fn of_stones(romfs: &Romfs, names: &[String]) -> Result<Vec<Option<String>>>
 
 /// The pause-map area of each of `spots`, by hash: the area the game's
 /// volumes name at the spot's place on its map ([`Regions::at`]), else the
-/// map's widest, else the Banc folder, which a spot no map places keeps.
+/// map's widest, else the Banc folder. A spot no map places keeps its folder,
+/// and so does one in the Dream World, which pins at the beds leading there.
 pub fn of_spots(romfs: &Romfs, spots: &[Spot]) -> Result<HashMap<u64, String>> {
     let regions = every(romfs)?;
     let folders: HashMap<u64, &str> = spots.iter().map(|s| (s.hash, s.area.as_str())).collect();
@@ -45,7 +46,10 @@ pub fn of_spots(romfs: &Romfs, spots: &[Spot]) -> Result<HashMap<u64, String>> {
         }
     }
     for s in spots {
-        out.entry(s.hash).or_insert_with(|| s.area.clone());
+        let area = out.entry(s.hash).or_insert_with(|| s.area.clone());
+        if *DREAM_WORLD == *s.area {
+            area.clone_from(&s.area);
+        }
     }
     Ok(out)
 }
@@ -160,6 +164,28 @@ mod tests {
         for (area, folders) in held {
             let most = folders.iter().max_by_key(|(_, n)| **n).unwrap().0;
             assert_eq!(folder(area), *most, "{area}: {folders:?}");
+        }
+    }
+
+    /// The map has no picture of the Dream World, so its chests pin at the
+    /// beds that lead there, the first in the Market.
+    #[test]
+    fn a_dream_world_chest_is_in_the_dream_world() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let spots: Vec<Spot> = (crate::check_names::all().iter())
+            .filter(|(_, name)| name.starts_with("Dream World"))
+            .map(|(hash, _)| Spot {
+                hash: *hash,
+                area: DREAM_WORLD.to_string(),
+                ..Spot::default()
+            })
+            .collect();
+        assert_eq!(spots.len(), 10);
+        let areas = of_spots(&romfs, &spots).unwrap();
+        for area in areas.values() {
+            assert_eq!(*DREAM_WORLD, **area);
         }
     }
 
