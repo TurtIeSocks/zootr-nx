@@ -1,3 +1,0 @@
-# The library's uses of a crate above its own: a file under crates/zootr/src,
-# and the module it names. `.github/layers.txt` has the crates.
-# Written by `.github/scripts/layers.py --write`, never by hand.

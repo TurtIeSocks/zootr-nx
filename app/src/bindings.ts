@@ -1579,13 +1579,13 @@ export type Draft = {
 	overlays?: Overlay[],
 	/**
 	 *  The custom music folders: songs that join the music pools
-	 *  (`crate::audio::custom`). None plays the game's songs alone. Kept
+	 *  (`zootr_cosmetics::audio::custom`). None plays the game's songs alone. Kept
 	 *  as `music`, which held one folder before several were read.
 	 */
 	music?: string[],
 	/**
 	 *  The player's N64 ROM, whose instruments play the music packs' N64
-	 *  sequences (`crate::audio::n64`). None leaves those songs out.
+	 *  sequences (`zootr_cosmetics::audio::n64`). None leaves those songs out.
 	 */
 	n64_rom?: string | null,
 	/**
@@ -1927,7 +1927,7 @@ export type GoalCard = {
 	hearts: number,
 };
 
-/**  A goal's text as the builder opens it ([`crate::goals::Opened`]). */
+/**  A goal's text as the builder opens it ([`zootr_logic::goals::Opened`]). */
 export type GoalCards = { kind: "Cards"; cards: ShownCard[] } | 
 /**  A goal the cards can't show: its words, or why it doesn't read. */
 { kind: "ReadOnly"; reads: string; why: string };
@@ -2833,7 +2833,7 @@ export type Playthrough = {
 	save: string,
 	/**
 	 *  Handed over by `zootr shuffle --hand`, likely a branch's build:
-	 *  Continue keeps any build of its seed ([`crate::generate::keeps`]).
+	 *  Continue keeps any build of its seed ([`zootr_seed::generate::keeps`]).
 	 */
 	test?: boolean,
 };
@@ -3375,7 +3375,7 @@ export type Show = "always" |
 /**  A card with its words. */
 export type ShownCard = {
 	card: GoalCard,
-	/**  The card in plain words ([`crate::goals::Goal::reads`]). */
+	/**  The card in plain words ([`zootr_logic::goals::Goal::reads`]). */
 	reads: string,
 	/**
 	 *  What it holds that the seed's settings leave out, by the grid's

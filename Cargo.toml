@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["app/src-tauri", "crates/n64-audio", "crates/nup-format", "crates/oot-api", "crates/oot-api-macros", "crates/oot-dump", "crates/ounce-formats", "crates/ounce-romfs", "crates/scratch", "crates/workspace-hack", "crates/zbic", "crates/zootr", "crates/zootr-cli", "crates/zootr-devtools", "crates/zootr-game", "crates/zootr-hook", "crates/zootr-ids", "crates/zootr-logic", "crates/zootr-content", "crates/zootr-cosmetics", "crates/zootr-patch", "crates/zootr-edits", "crates/zootr-seed", "crates/zootr-ap", "crates/zootr-derive", "crates/zootr-live", "crates/zootr-mcp"]
+members = ["app/src-tauri", "crates/n64-audio", "crates/nup-format", "crates/oot-api", "crates/oot-api-macros", "crates/oot-dump", "crates/ounce-formats", "crates/ounce-romfs", "crates/scratch", "crates/workspace-hack", "crates/zbic", "crates/zootr", "crates/zootr-cli", "crates/zootr-devtools", "crates/zootr-game", "crates/zootr-hook", "crates/zootr-ids", "crates/zootr-logic", "crates/zootr-content", "crates/zootr-cosmetics", "crates/zootr-patch", "crates/zootr-edits", "crates/zootr-seed", "crates/zootr-ap", "crates/zootr-services", "crates/zootr-derive", "crates/zootr-live", "crates/zootr-mcp"]
 
 [workspace.package]
 version = "0.38.0"
@@ -57,6 +57,7 @@ zootr-patch = { path = "crates/zootr-patch" }
 zootr-edits = { path = "crates/zootr-edits" }
 zootr-seed = { path = "crates/zootr-seed" }
 zootr-ap = { path = "crates/zootr-ap" }
+zootr-services = { path = "crates/zootr-services" }
 zootr-ids = { path = "crates/zootr-ids" }
 zootr-logic = { path = "crates/zootr-logic" }
 zootr-derive = { path = "crates/zootr-derive" }
@@ -115,6 +116,9 @@ opt-level = 1
 opt-level = 1
 
 [profile.dev.package.zootr-logic]
+opt-level = 1
+
+[profile.dev.package.zootr-services]
 opt-level = 1
 
 [profile.dev.package.zootr-ap]
