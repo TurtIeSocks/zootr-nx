@@ -37,7 +37,7 @@ pub(super) unsafe fn placed(actor: At<Actor>) -> Option<u64> {
 /// # Safety
 /// The offsets are this build's.
 pub(super) unsafe fn stash(main: usize, o: &Offsets) -> Option<At<Pouch>> {
-    let pouch = At::new(unsafe { at(main, o.manager as usize) }?);
+    let pouch = unsafe { o.manager.of(main) }?;
     let n = unsafe { pouch.get(Pouch::STASHED) };
     (n > 0 && n <= MOST).then_some(pouch)
 }

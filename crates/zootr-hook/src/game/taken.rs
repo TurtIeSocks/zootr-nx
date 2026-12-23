@@ -4,6 +4,7 @@ use super::{break_together, dev, hooked, key_entries, pickup, pot, shared};
 use crate::layout::At;
 use crate::layout::actor::Actor;
 use crate::layout::chest::PouchContent;
+use crate::layout::data::GameData;
 use crate::{List, Spot, Table, keys, nearest};
 
 /// Link takes a pickup into the pouch, window or not: set the flag of the
@@ -102,7 +103,7 @@ pub(super) unsafe fn mark_due(main: usize, table: &Table) {
 ///
 /// # Safety
 /// `gd` is the GameData manager and the table's offsets are this build's.
-unsafe fn mark(main: usize, table: &Table, gd: usize, i: u32) {
+unsafe fn mark(main: usize, table: &Table, gd: At<GameData>, i: u32) {
     unsafe {
         if let Some(spot) = dev::spot(main, table.offsets, gd, i) {
             dev::set_bool(main, table.offsets, gd, spot.flag, true);
@@ -115,7 +116,7 @@ unsafe fn mark(main: usize, table: &Table, gd: usize, i: u32) {
 ///
 /// # Safety
 /// `gd` is the GameData manager and the table's offsets are this build's.
-unsafe fn hold_twin(main: usize, table: &Table, gd: usize, spot: &Spot) {
+unsafe fn hold_twin(main: usize, table: &Table, gd: At<GameData>, spot: &Spot) {
     if spot.held == 0 {
         return;
     }

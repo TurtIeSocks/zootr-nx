@@ -7,7 +7,17 @@
 //!
 //! Offsets count from the start of `main`'s image, past its NSO header.
 //! Struct field offsets (an actor's position, a manager's list) aren't
-//! `main` offsets and stay beside the code that reads them.
+//! `main` offsets: they're in [`layout`](crate::layout).
+
+mod funcs;
+mod globals;
+mod typed;
+
+#[cfg(target_os = "none")]
+pub use funcs::{Fixed, Message, Payload, To};
+pub use funcs::{Funcs, ResidentCreate};
+pub use globals::{Bss, Got};
+pub use typed::{Func, Global};
 
 /// Where one build of `main` keeps everything the hook and the patch need.
 #[repr(C)]
@@ -71,7 +81,7 @@ pub struct Entries {
     /// The resident actors' create (the manager, child), which makes the
     /// player of that age and has the other age's go, on every area load.
     /// See `docs/research/character-select.md`.
-    pub resident_create: u32,
+    pub resident_create: ResidentCreate,
     /// The ocarina's input, each frame it's out: `(ocarina, input)`. See
     /// `docs/research/songbook.md`.
     pub ocarina_input: u32,
@@ -101,158 +111,6 @@ pub struct Entries {
     /// holds its prize at Link's level. See
     /// `docs/research/goron-pot-heart-piece.md`.
     pub pot_update: u32,
-}
-
-/// The game's functions, called from the hook or read by the host.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Funcs {
-    /// The event argument setter `content_name` wraps.
-    pub setter: u32,
-    /// The drop reader `drop_actor` hooks.
-    pub reader: u32,
-    /// The pouch count query.
-    pub count: u32,
-    /// The name hash an `ActorHolder` keys its slots by.
-    pub hash: u32,
-    /// Requests a holder slot's actor be deleted.
-    pub delete: u32,
-    /// Creates an actor in a holder slot.
-    pub create: u32,
-    /// The drawn bow's component, its projectile's name
-    /// (`BowParam.ShootableActor`), and the copy of that name into a fixed
-    /// string.
-    pub drawn_bow: u32,
-    pub shootable: u32,
-    pub name_copy: u32,
-    /// Link's child test, which the bow draw's guide asks to pick the
-    /// Slingshot's ("Shoot Seed") or the Bow's ("Shoot Arrow").
-    pub childhood: u32,
-    /// The actor creator, which the equipment code hands an armor's name.
-    pub make_actor: u32,
-    /// The game's own `malloc`.
-    pub malloc: u32,
-    /// Builds an event request in place.
-    pub make_arg: u32,
-    /// Asks the event manager to start a request.
-    pub request: u32,
-    /// Sets and releases the actor links a request holds.
-    pub set_link: u32,
-    pub release_link: u32,
-    /// GameData's Bool getter and setter, and its UInt64 getter, by name
-    /// hash.
-    pub get_bool: u32,
-    pub set_bool: u32,
-    pub get_u64: u32,
-    /// GameData's BoolExp getter, as `get_bool`: it runs the program.
-    pub get_bool_exp: u32,
-    /// Sets the world clock, in seconds since midnight.
-    pub set_time: u32,
-    /// Moves a character controller to a point.
-    pub move_to: u32,
-    /// Turns a character controller to a rotation, the slot after
-    /// `move_to`'s in its vtable (`+0x110`, `+0xe8`): the game's one-shot
-    /// rotation change.
-    pub turn_to: u32,
-    /// Sets the speed and direction Player asks the controller for.
-    pub run_setter: u32,
-    /// Sets an Items page cell's actor, and a cell button's unfocus and
-    /// focus, which refresh the item detail panel.
-    pub cell_set: u32,
-    pub unfocus: u32,
-    pub focus: u32,
-    /// Seeks a layout animation to a frame, which colors an Items page
-    /// cell's icon: usable, or on a button.
-    pub anim_frame: u32,
-    /// The item kind on a button for an age (the manager, child, 1).
-    pub equipped: u32,
-    /// Whether Link wears the named equipment (the pouch menu, a pointer
-    /// to the name).
-    pub worn: u32,
-    /// Applies a cell layout's animation frames (the cell, 0).
-    pub redraw: u32,
-    /// Loads an Equipment cell's picture by name (its picture, &name, 0, 0).
-    pub icon: u32,
-    /// The resident actors' wake (the manager, &position, &3x3 rotation).
-    pub cancel_sleep: u32,
-    /// The request and release pause nodes' bodies (`SeqOneShotRequestPause`,
-    /// `SeqOneShotReleasePause`), each taking the node.
-    pub request_pause: u32,
-    pub release_pause: u32,
-    /// Places a system effect (the handle, &direction, &position, the
-    /// scale in `s0`): `shop_select` wraps it.
-    pub place_effect: u32,
-    /// The catch's size read (a pointer to the landed fish's component),
-    /// which `SetFishSize` writes to GameData.
-    pub fish_size: u32,
-    /// Sets an age's ZR item (the manager, age, kind, reason, flag). Kind
-    /// -1 picks the first item that age can use, or none.
-    pub zr_set: u32,
-    /// A liftable's grade (a pointer to its liftable component), which the
-    /// can-lift checks compare with Link's.
-    pub lift_target: u32,
-    /// Reads a struct's Bool member (the GameData manager, where the answer
-    /// goes, the struct, the member's hash).
-    pub member_bool: u32,
-    /// The guide strip's slot count and one slot's fill: `(overlay, count)`
-    /// and `(overlay, slot, button, guide)`.
-    pub guide_count: u32,
-    pub guide_set: u32,
-    /// Rodata: the guide names, which the guide name table (beside them)
-    /// points into. Nothing in code loads the table or `CannotWarp`, so
-    /// they're found from here (`patch::warp_guide`).
-    pub guide_base: u32,
-    /// Queues a message to an actor (the sender's messenger, unused, the
-    /// target's id and the message's kind, the payload), as a void area
-    /// sends one.
-    pub send: u32,
-    /// A header tab's fill: `(tab, category, open)` sets its label (the
-    /// category's, or "Unopened") and its − or + look. `(tab, current,
-    /// animate)` lights it, `(tab, 0)` shows it. The − menu's tabs are
-    /// built in `minus_tabs`, which adds the Randomizer tab.
-    pub tab_set: u32,
-    pub tab_light: u32,
-    pub tab_show: u32,
-    /// An ocarina guide slot's fill: `(slot, key)` sets its key icon and
-    /// `(slot, text)` its line.
-    pub guide_icon: u32,
-    pub guide_text: u32,
-    /// The pouch manager's list of one kind's items: `(manager, kind)`,
-    /// kind 4 the key items. Each item's name, its pouch entry, the entry's
-    /// key and whether Link holds it chain from the item, as the header's
-    /// Key Items test does.
-    pub pouch_list: u32,
-    pub item_name: u32,
-    pub item_entry: u32,
-    pub entry_key: u32,
-    pub key_held: u32,
-    /// Whether Threads of Time and the Map are open, as the header asks:
-    /// `(challenge log)` and `()`.
-    pub log_open: u32,
-    pub map_open: u32,
-    /// A message by file and label: `(messages, out, &file, &label)`, 0
-    /// when found. The pane at a path under a layout: `(path, root,
-    /// &layout)`, the path's leaf. Sets each text pane of `layout` that
-    /// names `key`: `(layout, key, message, 0, 0)`.
-    pub message: u32,
-    pub pane_find: u32,
-    pub pane_text: u32,
-    /// Rodata: the header's message file and its tabs' text pane, the
-    /// names the tab fill looks its label up by.
-    pub tab_file: u32,
-    pub tab_pane: u32,
-    /// Rodata: the text pane our page's title goes in.
-    pub page_pane: u32,
-    /// Rodata: the names an adult's Silver and Golden Gauntlets are worn by,
-    /// which are their pouch names too.
-    pub gauntlets_silver: u32,
-    pub gauntlets_golden: u32,
-    /// Whether the spinning pot still has a prize to drop (its AI node):
-    /// not taken, and not lying dropped. And the drop itself, which lays
-    /// the held prize at the pot's foot once its actor is ready, as a
-    /// load with the prize dropped and not taken does.
-    pub pot_may_drop: u32,
-    pub pot_lay: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -392,43 +250,6 @@ pub struct Imports {
     /// game times itself by, which every runner keeps in step.
     pub tick: u32,
     pub tick_frequency: u32,
-}
-
-/// The slots in the GOT that hold the address of a manager.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Got {
-    /// The pointers to the event manager, GameData and the world.
-    pub events: u32,
-    pub gamedata: u32,
-    pub world: u32,
-    /// The pointer to the pouch menu.
-    pub pouch_menu: u32,
-    /// The pointer to the actor system, which holds the heap every actor's
-    /// own is cut from. Only the host reads it, as the heaps' vtables.
-    pub actors: u32,
-}
-
-/// Globals in bss.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Bss {
-    /// The pointer to the pouch manager.
-    pub manager: u32,
-    /// The pointer to the effect system, which holds the effect file the
-    /// ice's `Look` sizes.
-    pub effects: u32,
-    /// The live actor table's header pointer and its slot count, which the
-    /// host reads.
-    pub actors_table: u32,
-    pub actors_capacity: u32,
-    /// The pointer to the challenge log, which says whether Threads of
-    /// Time is open, and to the message system's holder.
-    pub challenges: u32,
-    pub messages: u32,
-    /// The pointer to the screen manager, which finds a screen by its
-    /// name's hash.
-    pub screens: u32,
 }
 
 /// The vtables objects are recognised by.
@@ -599,6 +420,25 @@ impl Regions {
     }
 }
 
+/// The type of a group's row, as the group has it.
+macro_rules! row {
+    (funcs $row:ident) => {
+        funcs::$row
+    };
+    (got $row:ident) => {
+        globals::$row
+    };
+    (bss $row:ident) => {
+        globals::$row
+    };
+    (entries resident_create) => {
+        ResidentCreate
+    };
+    ($group:ident $row:ident) => {
+        u32
+    };
+}
+
 /// What the running hook calls through, flat, as the table the hook reads
 /// at run time ([`Table::offsets`](crate::Table)): a copy of the build's own
 /// offsets, made by [`Build::offsets`]. Its order is the order of the hook's
@@ -609,7 +449,7 @@ macro_rules! offsets {
         #[repr(C)]
         #[derive(Clone, Copy, Debug, PartialEq)]
         pub struct Offsets {
-            $(pub $field: u32,)*
+            $(pub $field: row!($group $from),)*
         }
 
         impl Build {
@@ -729,7 +569,7 @@ pub const V131072: Build = Build {
         ui_update: 0x6e_6be0,
         equipment_built: 0xa6_c800,
         equipment_left: 0xa7_0ff0,
-        resident_create: 0x94_5610,
+        resident_create: Func::new(0x94_5610),
         ocarina_input: 0x329_2070,
         select_drops: 0x2ef_45e0,
         lift_grade: 0x2e8_78d0,
@@ -741,72 +581,72 @@ pub const V131072: Build = Build {
         pot_update: 0x26e_ec90,
     },
     funcs: Funcs {
-        setter: 0xfe_3fe0,
+        setter: Func::new(0xfe_3fe0),
         reader: 0xbd_1c00,
-        count: 0x59_63e0,
-        hash: 0x17_39e0,
-        delete: 0xe9_1290,
-        create: 0xc1_7400,
-        drawn_bow: 0x2e0_0870,
-        shootable: 0x2d0_9f60,
-        name_copy: 0x2b_5480,
-        childhood: 0x4b_6db0,
+        count: Func::new(0x59_63e0),
+        hash: Func::new(0x17_39e0),
+        delete: Func::new(0xe9_1290),
+        create: Func::new(0xc1_7400),
+        drawn_bow: Func::new(0x2e0_0870),
+        shootable: Func::new(0x2d0_9f60),
+        name_copy: Func::new(0x2b_5480),
+        childhood: Func::new(0x4b_6db0),
         make_actor: 0x37_2a70,
-        malloc: 0x14c_6c90,
-        make_arg: 0xd7_9f10,
-        request: 0xd7_a820,
-        set_link: 0x2b_c440,
-        release_link: 0x20_b6f0,
-        get_bool: 0x20_d9c0,
-        set_bool: 0x68_2b20,
-        get_u64: 0x57_a380,
-        get_bool_exp: 0x3e_29e0,
-        set_time: 0x345_22d0,
-        move_to: 0x6b_2530,
-        turn_to: 0x6b_8910,
-        run_setter: 0x93_52f0,
-        cell_set: 0xa7_3060,
-        unfocus: 0xab_5080,
-        focus: 0xab_4ec0,
-        anim_frame: 0x2d_2d90,
-        equipped: 0x17_b6e0,
-        worn: 0xa7_1080,
-        redraw: 0x20_8350,
-        icon: 0xa7_37e0,
-        cancel_sleep: 0x94_3550,
-        request_pause: 0xd9_aec0,
-        release_pause: 0xda_d2c0,
-        place_effect: 0x373_e690,
-        fish_size: 0x2d0_af00,
-        zr_set: 0x121_1c00,
-        lift_target: 0x2d0_c640,
-        member_bool: 0x17_9f70,
-        guide_count: 0xa6_8f60,
-        guide_set: 0xa6_acb0,
+        malloc: Func::new(0x14c_6c90),
+        make_arg: Func::new(0xd7_9f10),
+        request: Func::new(0xd7_a820),
+        set_link: Func::new(0x2b_c440),
+        release_link: Func::new(0x20_b6f0),
+        get_bool: Func::new(0x20_d9c0),
+        set_bool: Func::new(0x68_2b20),
+        get_u64: Func::new(0x57_a380),
+        get_bool_exp: Func::new(0x3e_29e0),
+        set_time: Func::new(0x345_22d0),
+        move_to: Func::new(0x6b_2530),
+        turn_to: Func::new(0x6b_8910),
+        run_setter: Func::new(0x93_52f0),
+        cell_set: Func::new(0xa7_3060),
+        unfocus: Func::new(0xab_5080),
+        focus: Func::new(0xab_4ec0),
+        anim_frame: Func::new(0x2d_2d90),
+        equipped: Func::new(0x17_b6e0),
+        worn: Func::new(0xa7_1080),
+        redraw: Func::new(0x20_8350),
+        icon: Func::new(0xa7_37e0),
+        cancel_sleep: Func::new(0x94_3550),
+        request_pause: Func::new(0xd9_aec0),
+        release_pause: Func::new(0xda_d2c0),
+        place_effect: Func::new(0x373_e690),
+        fish_size: Func::new(0x2d0_af00),
+        zr_set: Func::new(0x121_1c00),
+        lift_target: Func::new(0x2d0_c640),
+        member_bool: Func::new(0x17_9f70),
+        guide_count: Func::new(0xa6_8f60),
+        guide_set: Func::new(0xa6_acb0),
         guide_base: 0x3f1_65d0,
-        send: 0x265_4b20,
-        tab_set: 0xa6_ab50,
-        tab_light: 0x2c_cf60,
-        tab_show: 0x20_8350,
-        guide_icon: 0xa6_7ca0,
-        guide_text: 0xa6_7d10,
-        pouch_list: 0xa6_f690,
-        item_name: 0xa520,
-        item_entry: 0xd4_66a0,
-        entry_key: 0xa4c0,
-        key_held: 0x18_1160,
-        log_open: 0x338_5f50,
-        map_open: 0x33e_6710,
-        message: 0xa6_b060,
-        pane_find: 0x43_c4a0,
-        pane_text: 0x43_b970,
+        send: Func::new(0x265_4b20),
+        tab_set: Func::new(0xa6_ab50),
+        tab_light: Func::new(0x2c_cf60),
+        tab_show: Func::new(0x20_8350),
+        guide_icon: Func::new(0xa6_7ca0),
+        guide_text: Func::new(0xa6_7d10),
+        pouch_list: Func::new(0xa6_f690),
+        item_name: Func::new(0xa520),
+        item_entry: Func::new(0xd4_66a0),
+        entry_key: Func::new(0xa4c0),
+        key_held: Func::new(0x18_1160),
+        log_open: Func::new(0x338_5f50),
+        map_open: Func::new(0x33e_6710),
+        message: Func::new(0xa6_b060),
+        pane_find: Func::new(0x43_c4a0),
+        pane_text: Func::new(0x43_b970),
         tab_file: 0x3cd_bf28,
         tab_pane: 0x3dc_2306,
         page_pane: 0x3cf_41c6,
         gauntlets_silver: 0x3f1_3ea7,
         gauntlets_golden: 0x3f1_3ec4,
-        pot_may_drop: 0x26e_e010,
-        pot_lay: 0x26e_e0a0,
+        pot_may_drop: Func::new(0x26e_e010),
+        pot_lay: Func::new(0x26e_e0a0),
     },
     calls: Calls {
         content1: 0x2ae_0828,
@@ -867,22 +707,22 @@ pub const V131072: Build = Build {
         tick_frequency: 0x3c4_2ec0,
     },
     got: Got {
-        events: 0x4c7_e090,
-        gamedata: 0x4c7_e180,
+        events: Global::new(0x4c7_e090),
+        gamedata: Global::new(0x4c7_e180),
         // The slot the game's own set-time node reads. The one at 0x4c7_e878
         // also has a clock-like object at +0x510, and nothing reads that one.
-        world: 0x4c7_e898,
-        pouch_menu: 0x4c7_e0d0,
-        actors: 0x4c7_f3e0,
+        world: Global::new(0x4c7_e898),
+        pouch_menu: Global::new(0x4c7_e0d0),
+        actors: Global::new(0x4c7_f3e0),
     },
     bss: Bss {
-        manager: 0x4e7_8e28,
-        effects: 0x4e8_40e0,
-        actors_table: 0x4e9_0da8,
+        manager: Global::new(0x4e7_8e28),
+        effects: Global::new(0x4e8_40e0),
+        actors_table: Global::new(0x4e9_0da8),
         actors_capacity: 0x4e9_0da0,
-        challenges: 0x4e7_cfa8,
-        messages: 0x4e9_82e0,
-        screens: 0x4e8_4518,
+        challenges: Global::new(0x4e7_cfa8),
+        messages: Global::new(0x4e9_82e0),
+        screens: Global::new(0x4e8_4518),
     },
     vtables: Vtables {
         slot: 0x4b4_69a0,

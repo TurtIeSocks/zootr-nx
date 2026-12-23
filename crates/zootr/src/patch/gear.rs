@@ -90,9 +90,9 @@ pub(super) fn words_hold_what_we_expect(main: &[u8], b: &Build) {
     assert_eq!(word(c.gear_menu + 4), 0x7100_103f, "cmp w1, #0x4");
     assert_eq!(word(c.gear_worn), 0x7a40_1b80, "ccmp w28, #0x0, #0x0, ne");
     let calls = [
-        (c.gear_request, f.childhood),
-        (c.gear_actor, f.childhood),
-        (c.gear_mark, f.worn),
+        (c.gear_request, f.childhood.at()),
+        (c.gear_actor, f.childhood.at()),
+        (c.gear_mark, f.worn.at()),
         (c.gear_create1, f.make_actor),
         (c.gear_create2, f.make_actor),
         (c.gear_create3, f.make_actor),

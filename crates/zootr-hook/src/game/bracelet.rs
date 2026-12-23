@@ -7,9 +7,10 @@
 use core::sync::atomic::Ordering::Relaxed;
 
 use super::chests::owned;
-use super::{Childhood, func, main, name, shared, table};
+use super::{main, name, shared, table};
 use crate::layout::At;
 use crate::layout::actor::{Actor, Component};
+use crate::layout::data::GameData;
 use crate::{CHILD_GOLDEN, CHILD_SILVER, GORON_WORN, OFFSETS, SHUFFLED_LIFT, fnv};
 
 /// The Power Bracelet's pouch name. The strength line's higher levels
@@ -38,10 +39,8 @@ unsafe extern "C" fn lift_grade(grade: i32, lifter: At<Component>) -> i32 {
     if grade == MIDDLE && table.flags & (CHILD_GOLDEN | CHILD_SILVER) == CHILD_GOLDEN {
         // SAFETY: a component leads to its actor, and this one's is Link.
         let child = unsafe {
-            let child: Childhood = func(main, OFFSETS.funcs.childhood);
-            lifter
-                .to(Component::ACTOR)
-                .is_some_and(|link| child(link.0))
+            let child = OFFSETS.funcs.childhood.of(main);
+            lifter.to(Component::ACTOR).is_some_and(|link| child(link))
         };
         return if child { LOW } else { grade };
     }
@@ -58,10 +57,6 @@ unsafe extern "C" fn lift_grade(grade: i32, lifter: At<Component>) -> i32 {
 /// him lift without the Power Bracelet.
 const BAG_BOMB: u32 = 0x5ef3_1893;
 
-/// The target grade read: a pointer to the liftable's component, its
-/// grade.
-type Grade = unsafe extern "C" fn(*const usize) -> i32;
-
 /// Called in place of the can-lift checks' read of the target's grade
 /// (both checks, each comparing it with Link's), with its argument. In a
 /// seed with [`SHUFFLED_LIFT`] a bag bomb answers -1, the grade
@@ -75,8 +70,7 @@ type Grade = unsafe extern "C" fn(*const usize) -> i32;
 #[unsafe(no_mangle)]
 unsafe extern "C" fn lift_target(component: *const At<Component>) -> i32 {
     unsafe {
-        let grade: Grade = func(main(), OFFSETS.funcs.lift_target);
-        let grade = grade(component.cast());
+        let grade = OFFSETS.funcs.lift_target.of(main())(component);
         let shuffled = table().is_some_and(|(_, t)| t.flags & SHUFFLED_LIFT != 0);
         let bomb = ((*component).to(Component::ACTOR))
             .and_then(|actor| actor.to(Actor::NAME))
@@ -95,10 +89,6 @@ unsafe fn owns_bracelet(main: usize, table: &crate::Table) -> bool {
         && unsafe { owned(main, table.offsets) }.is_some_and(|owns| owns(POWER_BRACELET))
 }
 
-/// A struct member's Bool read: the GameData manager, where the answer
-/// goes, the struct and the member's hash.
-type MemberBool = unsafe extern "C" fn(usize, *mut u8, usize, u32) -> u64;
-
 /// Called in place of the equip request's read of whether Link has the
 /// Goron Bracelet (`IsGet`'s child gauntlet member), before it puts the
 /// bracelet on a child's wrist, with its arguments. Owning the Power
@@ -110,11 +100,10 @@ type MemberBool = unsafe extern "C" fn(usize, *mut u8, usize, u32) -> u64;
 /// Only the game calls this, from the rewritten call site, with `out`
 /// pointing at the Bool it reads into.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn bracelet_worn(gd: usize, out: *mut u8, member: usize, hash: u32) -> u64 {
+unsafe extern "C" fn bracelet_worn(gd: At<GameData>, out: *mut u8, of: usize, member: u32) -> u64 {
     unsafe {
         let main = main();
-        let read: MemberBool = func(main, OFFSETS.funcs.member_bool);
-        let got = read(gd, out, member, hash);
+        let got = OFFSETS.funcs.member_bool.of(main)(gd, out, of, member);
         let forced = *out & 1 == 0 && table().is_some_and(|(_, t)| owns_bracelet(main, &t));
         if forced {
             *out = 1;
