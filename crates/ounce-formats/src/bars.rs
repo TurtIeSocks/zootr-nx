@@ -169,8 +169,9 @@ pub fn add(bank: &[u8], new: &[New]) -> Result<Vec<u8>> {
             "the bank already has a file hashed as {}",
             n.name
         );
+        let like_hash = crc32(n.like.as_bytes());
         let like = (parsed.files.iter())
-            .find(|f| f.hash == crc32(n.like.as_bytes()))
+            .find(|f| f.hash == like_hash)
             .ok_or_else(|| anyhow::anyhow!("the bank has no {}", n.like))?;
         let amta = named(parsed.amta(like)?, n.name, Some(hash))?;
         files.push(Laid {
