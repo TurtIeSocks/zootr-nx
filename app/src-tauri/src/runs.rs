@@ -197,9 +197,12 @@ pub(crate) async fn run_launch(
 /// system's file browser.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn run_reveal(id: String) -> Res<()> {
-    let config = Config::load().map_err(crate::text)?;
-    let dir = (Runs::load().and_then(|runs| runs.save_now(&config, &id))).map_err(crate::text)?;
+pub(crate) async fn run_reveal(id: String) -> Res<()> {
+    let dir = blocking(move || {
+        let config = Config::load()?;
+        Runs::load()?.save_now(&config, &id)
+    })
+    .await?;
     crate::show(&dir)
 }
 

@@ -13,7 +13,7 @@ use crate::{Res, app_log, blocking};
 /// else the app's.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn report_name(run: Option<String>) -> String {
+pub(crate) async fn report_name(run: Option<String>) -> String {
     let name = match run {
         Some(id) => Runs::load()
             .ok()
