@@ -508,6 +508,12 @@ fn bounds(points: &[[f32; 3]]) -> ([f32; 3], [f32; 3]) {
     (lo, hi)
 }
 
+/// Whether a read failed for want of the file.
+fn missing(e: &anyhow::Error) -> bool {
+    (e.chain().filter_map(|c| c.downcast_ref::<std::io::Error>()))
+        .any(|e| e.kind() == std::io::ErrorKind::NotFound)
+}
+
 /// The fish's maps cut into a square grid of tiles, one per material the
 /// item's shapes use.
 struct Tiles {
@@ -585,11 +591,12 @@ impl Tiles {
     fn maps(&self, read: Read, kind: &str) -> Result<Vec<Option<ounce_formats::Texture>>> {
         (self.maps.iter())
             .map(|m| match m.get(kind) {
-                // A map in a shared archive, not a file of its own: the
-                // blank.
                 Some(name) => match read(&textures::path(name)) {
                     Ok(data) => Ok(Some(top_level(&data)?)),
-                    Err(_) => Ok(None),
+                    // A map in a shared archive, not a file of its own: the
+                    // blank.
+                    Err(e) if missing(&e) => Ok(None),
+                    Err(e) => Err(e),
                 },
                 None => Ok(None),
             })
@@ -762,6 +769,29 @@ mod tests {
         assert!((longest - BASS.size).abs() < 0.01, "{longest}");
         let held = weights(model, &body).unwrap();
         assert!(held.iter().all(|w| w[0] == u8::MAX));
+    }
+
+    /// A map no file holds is drawn blank. One that's there and can't be
+    /// read stops the seed.
+    #[test]
+    fn a_map_that_cant_be_read_is_not_a_blank_one() {
+        let Some(romfs) = dev_dump() else { return };
+        let pack = ActorPack::load(&romfs, item::OBJ_RUPEE_BLUE.get()).unwrap();
+        let shown = Shown::of(&pack).unwrap();
+        let data = romfs.read(&shown.model()).unwrap();
+        let maps: Vec<String> = (materials(&data).unwrap().iter())
+            .flat_map(|m| &m.textures)
+            .map(|name| textures::path(name))
+            .collect();
+        let build = |other: &dyn Fn(&str) -> Result<Vec<u8>>| {
+            let read = |p: &str| match maps.iter().any(|m| m == p) {
+                true => other(p),
+                false => romfs.read(p),
+            };
+            BASS.build(&read, &shown, 1).map(drop)
+        };
+        build(&|_| romfs.read("Tex/FakeMap.bntx")).unwrap();
+        assert!(build(&|p| anyhow::bail!("{p} is damaged")).is_err());
     }
 
     /// A song's note is a heart piece whose glass draws the note, its heart

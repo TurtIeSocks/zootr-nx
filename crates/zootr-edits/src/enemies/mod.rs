@@ -86,6 +86,20 @@ mod tests {
         Byml::from_iter([("Actors", Byml::from(placed.collect::<Vec<_>>()))])
     }
 
+    /// The flag actor `i` of `root` waits on, and whether it waits for it
+    /// off.
+    fn waits(root: &Byml, i: usize) -> Option<(String, bool)> {
+        let gate = actors(root).unwrap()[i].as_map().unwrap();
+        let gate = gate.get("Presence")?.as_map().unwrap();
+        Some((
+            gate[field::FLAG_NAME.get()]
+                .as_string()
+                .unwrap()
+                .to_string(),
+            gate[field::IS_NEGATION.get()].as_bool().unwrap(),
+        ))
+    }
+
     #[test]
     fn plain_enemies_wait_on_the_flag_and_the_rest_stay() {
         needs_names!();
@@ -101,20 +115,9 @@ mod tests {
         ]);
         let checks = HashSet::from([3]);
         assert_eq!(hide(&mut root, &checks).unwrap(), [0, 4]);
-        let gate = |i: usize| -> Option<(String, bool)> {
-            let p = actors(&root).unwrap()[i]
-                .as_map()
-                .unwrap()
-                .get("Presence")?;
-            let p = p.as_map().unwrap();
-            Some((
-                p[field::FLAG_NAME.get()].as_string().unwrap().to_string(),
-                p[field::IS_NEGATION.get()].as_bool().unwrap(),
-            ))
-        };
-        assert_eq!(gate(0), Some((NEVER.into(), false)));
-        assert_eq!(gate(4), Some((NEVER.into(), false)));
-        assert!([1, 2, 3, 5].into_iter().all(|i| gate(i).is_none()));
+        assert_eq!(waits(&root, 0), Some((NEVER.into(), false)));
+        assert_eq!(waits(&root, 4), Some((NEVER.into(), false)));
+        assert!([1, 2, 3, 5].iter().all(|&i| waits(&root, i).is_none()));
     }
 
     #[test]
@@ -124,6 +127,7 @@ mod tests {
         let actor = &mut actors_mut(&mut root).unwrap()[0];
         gate(actor, "FakeRoom_Cleared", true).unwrap();
         assert_eq!(hide(&mut root, &HashSet::new()).unwrap(), [0]);
+        assert_eq!(waits(&root, 0), Some((NEVER.into(), false)));
     }
 
     #[test]

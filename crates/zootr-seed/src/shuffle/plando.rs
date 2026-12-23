@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use anyhow::{Context, Result, bail};
 
 use super::{Dealer, Placement};
-use crate::narrowing::{asks_at, shuffleable};
+use crate::narrowing::shuffleable;
 use crate::settings::Setting;
 use crate::{gifts, progressive};
 
@@ -41,13 +41,6 @@ impl<'a> Dealer<'a, '_> {
             let item = self.pinned(item)?;
             if !seen.insert(main) {
                 bail!("check {main} has more than one fixed placement");
-            }
-            let progressive = self.new_game.on.has(Setting::ProgressiveItems);
-            if let Some(gift) = gifts::of(check).filter(|_| asks_at(check, item, progressive)) {
-                bail!(
-                    "{} can't give {item}: what it gives depends on what Link has, and a gift can't check",
-                    gift.giver
-                );
             }
             placed.push(Placement { check, item });
         }

@@ -238,7 +238,7 @@ fn chain(
     if item != line[0].0.get() {
         rename(flow, at, item, line[0].0)?;
     }
-    flow.link_all(links, Some(head))
+    rewrite::relink(flow, at, links, head)
 }
 
 /// Name `to` wherever event `at` names `from` as its item.
@@ -268,7 +268,7 @@ fn rename(flow: &mut Flowchart, at: u16, from: &str, to: &str) -> Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
@@ -327,6 +327,12 @@ mod tests {
         };
         let written = |g| (g, written(&rewrites, at(g)));
         Some(gifts.into_iter().map(written).collect())
+    }
+
+    /// How many events of `flow` give `item`.
+    pub(in crate::gifts) fn giving(flow: &Flowchart, item: &str) -> usize {
+        let gives = |&&(_, after): &&(u16, usize)| after == 1;
+        events(flow, item).iter().filter(gives).count()
     }
 
     /// One gift of each `How` that chains.
@@ -538,8 +544,11 @@ mod tests {
             return;
         };
         assert_eq!(dealt.len(), 2);
-        let flow = flows::render(&dealt[0].1);
-        assert!(flow.contains(item::BOMB_BAG_LARGE.get()));
+        // Both prizes are in one flow. Each has a chain of its own, giving
+        // the top level to Link with the one before it and to Link with the
+        // top. The third prize, left as it was, gives it once.
+        let large = item::BOMB_BAG_LARGE;
+        assert_eq!(giving(&dealt[0].1, large), 1 + 2 * 2);
     }
 
     /// Whether `program` is true for a Link who owns `owned`.

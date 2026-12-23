@@ -3,13 +3,13 @@
 //! from somewhere else. Each goods entry's `Release` names a BoolExp on
 //! the item's `IsGet`, so the gate is seed data, as in Ship.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use super::{Slot, slots};
+use super::slots;
 use crate::gamedata::Op;
 use crate::known::{ItemName, entry, field, item};
 use crate::shows::owned;
@@ -34,31 +34,23 @@ pub fn exps() -> Vec<(String, Vec<Op>)> {
         .collect()
 }
 
-/// Gate every shield and tunic entry in every keeper's goods. A check
-/// slot (`sold`) is left alone: it sells its own item once.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, sold: &[&Slot]) -> Result<()> {
-    let mut keepers: BTreeMap<String, BTreeSet<i32>> = BTreeMap::new();
-    for slot in slots(romfs)? {
-        for keeper in &slot.keepers {
-            keepers.entry(keeper.clone()).or_default();
-        }
-    }
-    for slot in sold {
-        for keeper in &slot.keepers {
-            (keepers.entry(keeper.clone()).or_default()).insert(slot.goods_index);
-        }
-    }
+/// Gate every shield and tunic entry in every keeper's goods. A check slot
+/// is left alone: `shops::write`, which runs first, has its entry name its
+/// stand-in.
+pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
+    let slots = slots(romfs)?;
+    let keepers: BTreeSet<&String> = slots.iter().flat_map(|s| &s.keepers).collect();
     let suffix = format!(".game__component__{}.bgyml", field::SHOP_PARAM);
-    for (keeper, dealt) in keepers {
-        let pack = ActorPack::load(romfs, &keeper)?;
+    for keeper in keepers {
+        let pack = ActorPack::load(romfs, keeper)?;
         for param in pack.files().into_iter().filter(|f| f.ends_with(&suffix)) {
             let data = pack.raw(&param).context("a listed file")?;
-            if gated(data, &dealt)?.is_none() {
+            if gated(data)?.is_none() {
                 continue;
             }
             builder
-                .edit_param(&[&keeper], &param, |data| {
-                    Ok(gated(data, &dealt)?.unwrap_or_else(|| data.to_vec()))
+                .edit_param(&[keeper], &param, |data| {
+                    Ok(gated(data)?.unwrap_or_else(|| data.to_vec()))
                 })
                 .with_context(|| format!("{keeper}'s gated goods"))?;
         }
@@ -66,19 +58,16 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, sold: &[&Slot]) -> Result<
     Ok(())
 }
 
-/// A shop param with each shield and tunic entry, past the `dealt`
-/// indices, released by its item's BoolExp. `None` when it sells none.
-fn gated(data: &[u8], dealt: &BTreeSet<i32>) -> Result<Option<Vec<u8>>> {
+/// A shop param with each shield and tunic entry released by its item's
+/// BoolExp. `None` when it sells none.
+fn gated(data: &[u8]) -> Result<Option<Vec<u8>>> {
     let mut doc = BymlDoc::parse(data)?;
     let root = doc.root.as_mut_map()?;
     let list = (root.get_mut(field::GOODS_LIST.get()))
         .context("a shop param without goods")?
         .as_mut_array()?;
     let mut any = false;
-    for (index, entry) in list.iter_mut().enumerate() {
-        if i32::try_from(index).is_ok_and(|i| dealt.contains(&i)) {
-            continue;
-        }
+    for entry in list {
         let entry = entry.as_mut_map()?;
         let goods = (entry.get(field::ACTOR.get()))
             .and_then(|a| a.as_string().ok())
@@ -105,58 +94,75 @@ fn gated(data: &[u8], dealt: &BTreeSet<i32>) -> Result<Option<Vec<u8>>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::Name;
+    use crate::actors::pouch_actor;
+    use crate::game::{dev_dump, read_built};
+    use crate::shops::Slot;
+    use ounce_romfs::pack_file;
+    use roead::sarc::Sarc;
+    use std::path::Path;
 
-    /// Every shield and tunic a keeper sells waits on its BoolExp, and a
-    /// dealt index keeps selling its check.
+    /// What each of `slot`'s keepers sells at its index, and what releases
+    /// it, in the mod at `dir`.
+    fn sells(romfs: &Romfs, dir: &Path, slot: &Slot) -> Vec<(Byml, Option<Byml>)> {
+        let suffix = format!(".game__component__{}.bgyml", field::SHOP_PARAM);
+        let mut out = Vec::new();
+        for keeper in &slot.keepers {
+            let packed = pack_file(keeper);
+            // A keeper with nothing to gate has no pack in the mod.
+            let data = match dir.join("romfs").join(&packed).exists() {
+                true => read_built(romfs, dir, &packed),
+                false => romfs.read(&packed).unwrap(),
+            };
+            let pack = Sarc::new(data).unwrap();
+            for file in pack
+                .files()
+                .filter(|f| f.name.is_some_and(|n| n.ends_with(&suffix)))
+            {
+                let doc = BymlDoc::parse(file.data).unwrap();
+                let list = &doc.root.as_map().unwrap()[field::GOODS_LIST.get()];
+                let list = list.as_array().unwrap();
+                let Some(entry) = list.get(slot.goods_index as usize) else {
+                    continue;
+                };
+                let entry = entry.as_map().unwrap();
+                let release = (entry.get(entry::RELEASE.get()))
+                    .map(|r| r.as_map().unwrap()[field::RELEASE_GAME_DATA.get()].clone());
+                out.push((entry[field::ACTOR.get()].clone(), release));
+            }
+        }
+        out
+    }
+
+    /// Every shield and tunic a keeper sells waits on its BoolExp. One dealt
+    /// a check sells its stand-in, as `stock_once` left it.
     #[test]
     fn shields_and_tunics_wait_on_their_item_but_a_check_slot_does_not() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
+        let Some(romfs) = dev_dump() else { return };
         let slots = slots(&romfs).unwrap();
-        let mut seen = BTreeSet::new();
-        for slot in &slots {
-            let Some((_, item)) = GATED.iter().find(|(shop, _)| slot.goods == shop.get()) else {
-                continue;
-            };
-            let suffix = format!(".game__component__{}.bgyml", field::SHOP_PARAM);
-            let index = slot.goods_index as usize;
-            let entry = |data: &[u8], key: &Name| {
-                let doc = BymlDoc::parse(data).unwrap();
-                let list = doc.root.as_map().unwrap()[field::GOODS_LIST.get()].clone();
-                let entry = list.as_array().unwrap().get(index).cloned()?;
-                entry.as_map().unwrap().get(key.get()).cloned()
-            };
-            let sells = |data: &[u8]| {
-                let actor = entry(data, field::ACTOR);
-                actor.is_some_and(|a| {
-                    a.as_string()
-                        .unwrap()
-                        .contains(&format!("/{}.", slot.goods))
-                })
-            };
-            // A keeper's param that sells the slot's goods at its index.
-            let mut params = Vec::new();
-            for keeper in &slot.keepers {
-                let pack = ActorPack::load(&romfs, keeper).unwrap();
-                for file in pack.files().into_iter().filter(|f| f.ends_with(&suffix)) {
-                    params.push(pack.raw(&file).unwrap().to_vec());
-                }
+        let gated: Vec<_> = (slots.iter())
+            .filter_map(|s| {
+                let (_, item) = GATED.iter().find(|(shop, _)| s.goods == shop.get())?;
+                Some((s, Some(Byml::String(exp(item.get()).into()))))
+            })
+            .collect();
+        let sold: BTreeSet<_> = gated.iter().map(|(s, _)| &s.goods).collect();
+        assert_eq!(sold.len(), GATED.len(), "{sold:?}");
+        for dealt in [None, Some(gated[0].0)] {
+            let dir = scratch::dir("zootr-shop-gate");
+            let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+            crate::shops::stock_once(&romfs, &mut builder, dealt.into_iter()).unwrap();
+            write(&romfs, &mut builder).unwrap();
+            builder.finish().unwrap();
+            for (slot, gate) in &gated {
+                let entry = match dealt.is_some_and(|d| d.hash() == slot.hash()) {
+                    true => (pouch_actor(&slot.actor()), None),
+                    false => (pouch_actor(&slot.goods), gate.clone()),
+                };
+                let sells = sells(&romfs, &dir, slot);
+                assert!(sells.contains(&entry), "{}: {sells:?}", slot.holder());
+                let open = (pouch_actor(&slot.goods), None);
+                assert!(!sells.contains(&open), "{} ungated", slot.holder());
             }
-            let data = params.into_iter().find(|d| sells(d)).unwrap();
-            let release = |dealt: &BTreeSet<i32>| {
-                let new = gated(&data, dealt).unwrap().unwrap_or_else(|| data.clone());
-                let release = entry(&new, entry::RELEASE)?;
-                let release = release.as_map().unwrap();
-                release.get(field::RELEASE_GAME_DATA.get()).cloned()
-            };
-            let name = Byml::String(exp(item.get()).into());
-            assert_eq!(release(&BTreeSet::new()), Some(name), "{}", slot.goods);
-            let dealt = BTreeSet::from([slot.goods_index]);
-            assert_eq!(release(&dealt), None, "{} dealt", slot.goods);
-            seen.insert(slot.goods.clone());
         }
-        assert_eq!(seen.len(), GATED.len(), "{seen:?}");
     }
 }

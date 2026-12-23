@@ -5,7 +5,7 @@
 //! [`WARP_CARD_SHOWN`], so a file sees the card once. The event skips the game's own "has
 //! this guide shown" check, so No Tutorials leaves it on.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, Flowchart, Value, murmur3};
 use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
@@ -94,7 +94,9 @@ fn with_row(table: &[u8]) -> Result<(Vec<u8>, usize)> {
 /// Write the guides' table with the card's row, in the pack the game boots
 /// from.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    for rel in romfs.files(known::BOOTUP)? {
+    let packs = romfs.files(known::BOOTUP)?;
+    ensure!(!packs.is_empty(), "no boot pack to hold the start card");
+    for rel in packs {
         let sarc = Sarc::new(builder.read(&rel)?).with_context(|| format!("reading {rel}"))?;
         let (table, old) = table(&sarc).with_context(|| format!("no guide table in {rel}"))?;
         let (new, rows) = with_row(&old)?;

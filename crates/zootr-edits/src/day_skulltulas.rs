@@ -15,7 +15,7 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Graph, Value};
-use ounce_romfs::{ModBuilder, Romfs, pack_file};
+use ounce_romfs::{ModBuilder, pack_file};
 use roead::sarc::{Sarc, SarcWriter};
 
 use crate::graphs::logic;
@@ -28,9 +28,9 @@ fn graph() -> String {
 
 /// Writes the Gold Skulltula's pack with its day check and emit timer cut
 /// (its size table entry resized), and the night module with no delete.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
+pub fn write(builder: &mut ModBuilder) -> Result<()> {
     let path = pack_file(actor::ENEMY_SKULLTULA_GOLD.get());
-    let data = romfs.read(&path)?;
+    let data = builder.read(&path)?;
     let pack = Sarc::new(&data)?;
     let file = graph();
     let vanilla = pack.get_data(&file).context("no Gold Skulltula graph")?;

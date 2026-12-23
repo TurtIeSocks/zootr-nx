@@ -804,9 +804,7 @@ mod tests {
 
     #[test]
     fn the_saria_skip_points_the_forest_door_at_the_fields_first_arrival() {
-        let Some(_romfs) = crate::game::dev_dump() else {
-            return;
-        };
+        needs_names!();
         let on = Skips {
             saria: true,
             ..Default::default()

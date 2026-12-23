@@ -58,8 +58,7 @@ pub(super) fn in_draw(
     item: &str,
 ) -> Result<u16> {
     let at = flows::running_on(flow, GRANT, ACTOR, SWORD);
-    let at = at.first().copied();
-    let at = at.with_context(|| format!("{} never grants {SWORD}", flow.name))?;
+    let at = flows::one(flow, at, format_args!("grants of {SWORD}"))?;
     let next = flow.next(at);
     let callers = flow.links_to(at);
     let first = granting(
@@ -111,8 +110,7 @@ fn while_held(flow: &mut Flowchart, at: u16, held: &Model, sword: &ItemName) -> 
 /// does for the shields.
 fn swordless(flow: &mut Flowchart, held: &Model, sword: &ItemName) -> Result<()> {
     let set = flows::running_on(flow, SET_STRING, field::VALUE, sword);
-    let set = set.first().copied();
-    let set = set.with_context(|| format!("{} never sets {sword}", flow.name))?;
+    let set = flows::one(flow, set, format_args!("slots set to {sword}"))?;
     while_held(flow, set, held, sword)
 }
 

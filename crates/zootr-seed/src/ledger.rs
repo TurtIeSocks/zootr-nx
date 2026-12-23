@@ -15,7 +15,7 @@ use crate::known::{ActorName, ItemName, actor, item};
 use crate::logic::World;
 use crate::narrowing::{self, LeftOut, Let};
 use crate::rules::{Book, Need};
-use crate::settings::{self, MapsCompasses, NewGame, Setting};
+use crate::settings::{self, MapsCompasses, NewGame};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::{Flag, Tracker};
 use crate::vocab::place_name;
@@ -446,10 +446,9 @@ fn refused(c: &ItemCheck, items: &BTreeSet<&str>, new_game: &NewGame) -> Vec<Ref
         .then(|| crate::keys::dungeon_need(c, &ctx))
         .flatten();
     let own_key = |item: &str| matches!(&need, Some(Need::Items { actors, .. }) if actors.iter().any(|a| a == item));
-    let progressive = new_game.on.has(Setting::ProgressiveItems);
     (items.iter())
         .filter_map(|&item| {
-            let eie = match narrowing::refusal(c, item, progressive) {
+            let eie = match narrowing::refusal(c, item) {
                 Some(n) => n.number(),
                 None if own_key(item) => OWN_DUNGEON_KEYS,
                 None => return None,
