@@ -11,9 +11,12 @@
 
 use core::sync::atomic::Ordering;
 
-use super::dev::{CHILD, POSITION, get_bool, idle, set_child, single};
-use super::{at, func, shared};
-use crate::traps::COMPONENTS;
+use super::dev::{CHILD, get_bool, idle, set_child, single};
+use super::{func, shared};
+use crate::layout::actor::{
+    Actor, ActorLink, CameraComponent, Components, Resident, ResidentList, Residents,
+};
+use crate::layout::{At, Field};
 use crate::{Mailbox, Offsets, Outcome, Swap};
 
 type Create = unsafe extern "C" fn(usize, u32) -> u32;
@@ -33,29 +36,12 @@ const WAKE: u32 = 3;
 /// loads in about 2.
 const LIMIT: u32 = 300;
 
-/// The manager's lists, each a count then its entries: common, child,
-/// adult. An entry is 0x70 bytes: its actor link at +8, the actor's id at
-/// +0x10. The link holds the actor at +0x40 while its id at +0x48 matches.
-const COMMON: usize = 0x28;
-const CHILD_LIST: usize = 0x38;
-const ADULT_LIST: usize = 0x48;
-const ENTRY: usize = 0x70;
-/// An actor's state, asleep at 3 or 6, and its rotation, a 3x3 matrix.
-const STATE: usize = 0x2c;
-const ROTATION: usize = 0x328;
-/// The camera's own component and the player's camera target part among
-/// an actor's components, and where the camera keeps the target part it
-/// followed last. A new part there makes it snap behind Link.
-const CAMERA: usize = 0x360;
-const TARGET: usize = 0x368;
-const FOLLOWED: usize = 0xfe0;
-
 /// Start the swap from Link's update: keep his place, flip the age, and
 /// leave the rest to [`step`]. `None` once started: [`step`] answers.
 ///
 /// # Safety
 /// `actor` is Link, the offsets this build's.
-pub unsafe fn start(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Option<Outcome> {
+pub unsafe fn start(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Option<Outcome> {
     if let Err(busy) = unsafe { idle(main, o) } {
         return Some(busy);
     }
@@ -80,8 +66,8 @@ pub unsafe fn start(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> O
             asked: mail.taken.load(Ordering::Relaxed),
             manager,
             // SAFETY: Link's actor holds both.
-            position: unsafe { *((actor + POSITION) as *const [f32; 3]) },
-            rotation: unsafe { *((actor + ROTATION) as *const [f32; 9]) },
+            position: unsafe { actor.get(Actor::POSITION) },
+            rotation: unsafe { actor.get(Actor::ROTATION) },
             ..Swap::default()
         };
         true
@@ -124,10 +110,10 @@ pub unsafe fn step(main: usize, o: &Offsets) {
             let create: Create = unsafe { func(main, o.resident_create) };
             (unsafe { create(s.manager, s.child) } & 1 == 1).then_some(WAIT)
         }
-        WAIT => unsafe { asleep(s.manager, s.child == 1) }.map(|_| WAKE),
+        WAIT => unsafe { asleep(At::new(s.manager), s.child == 1) }.map(|_| WAKE),
         _ => {
-            if let Some(link) = unsafe { asleep(s.manager, s.child == 1) } {
-                unsafe { keep_camera(s.manager, link) };
+            if let Some(link) = unsafe { asleep(At::new(s.manager), s.child == 1) } {
+                unsafe { keep_camera(At::new(s.manager), link) };
             }
             let wake: Wake = unsafe { func(main, o.cancel_sleep) };
             (unsafe { wake(s.manager, &s.position, &s.rotation) } & 1 == 1).then_some(IDLE)
@@ -142,25 +128,32 @@ pub unsafe fn step(main: usize, o: &Offsets) {
 }
 
 /// The new Link, once he's there and asleep, waiting for his wake.
-unsafe fn asleep(manager: usize, child: bool) -> Option<usize> {
-    let list = if child { CHILD_LIST } else { ADULT_LIST };
+unsafe fn asleep(manager: At<Residents>, child: bool) -> Option<At<Actor>> {
+    let list = if child {
+        Residents::CHILD
+    } else {
+        Residents::ADULT
+    };
     let link = unsafe { actor(manager, list, 0) }?;
-    let state = unsafe { *((link + STATE) as *const u32) };
+    let state = unsafe { link.get(Actor::STATE) };
     matches!(state, 3 | 6).then_some(link)
 }
 
-/// Entry `i`'s live actor of the manager's list at `list`.
-unsafe fn actor(manager: usize, list: usize, i: usize) -> Option<usize> {
+/// Entry `i`'s live actor of the manager's `list`.
+unsafe fn actor(
+    manager: At<Residents>,
+    list: Field<Residents, ResidentList>,
+    i: usize,
+) -> Option<At<Actor>> {
     unsafe {
-        let count = *((manager + list) as *const u32) as usize;
-        if i >= count {
+        if i >= manager.get(list.then(ResidentList::COUNT)) as usize {
             return None;
         }
-        let entry = at(manager, list + 8)? + i * ENTRY;
-        let link = at(entry, 8)?;
-        let id = *((entry + 0x10) as *const u32);
-        let actor = at(link, 0x40)?;
-        (id != u32::MAX && *((link + 0x48) as *const u32) == id).then_some(actor)
+        let entry = manager.to(list.then(ResidentList::ENTRIES))?.nth(i);
+        let link = entry.to(Resident::LINK)?;
+        let id = entry.get(Resident::ID);
+        let actor = link.to(ActorLink::ACTOR)?;
+        (id != u32::MAX && link.get(ActorLink::ID) == id).then_some(actor)
     }
 }
 
@@ -168,15 +161,15 @@ unsafe fn actor(manager: usize, list: usize, i: usize) -> Option<usize> {
 /// wake, before it looks,
 /// so it stays where it is instead of snapping behind him. The camera is
 /// the first of the common residents.
-unsafe fn keep_camera(manager: usize, link: usize) {
+unsafe fn keep_camera(manager: At<Residents>, link: At<Actor>) {
     unsafe {
-        let Some(camera) = actor(manager, COMMON, 0) else {
+        let Some(camera) = actor(manager, Residents::COMMON, 0) else {
             return;
         };
-        let component = at(camera, COMPONENTS).and_then(|c| at(c, CAMERA));
-        let part = at(link, COMPONENTS).and_then(|c| at(c, TARGET));
+        let component = camera.part(Components::CAMERA);
+        let part = link.part(Components::CAMERA_TARGET);
         if let (Some(component), Some(part)) = (component, part) {
-            *((component + FOLLOWED) as *mut usize) = part;
+            component.set(CameraComponent::FOLLOWED, part);
         }
     }
 }

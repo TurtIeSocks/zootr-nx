@@ -4,12 +4,12 @@
 //! for [`RETURN_EVENT`] to the start the patch's fixed starts name for his
 //! map, else the table's for his age.
 
-use super::dev::{
-    Arg, CHILD, POSITION, get_bool, idle, map_change, request_event, set_bool, single,
-};
+use super::dev::{Arg, CHILD, get_bool, idle, map_change, request_event, set_bool, single};
 use super::refill::{entry, get_int};
 use super::songbook::now;
 use super::{func, shared};
+use crate::layout::At;
+use crate::layout::actor::Actor;
 use crate::start_card::{EVENT, SHOWN};
 use crate::starts::{find, fixed};
 use crate::switches::{STRING64, STRING64_SIZE};
@@ -86,7 +86,7 @@ unsafe extern "C" fn system_update(_page: usize) {
 ///
 /// # Safety
 /// `actor` is Link.
-pub(super) unsafe fn serve(main: usize, table: &Table, actor: usize) {
+pub(super) unsafe fn serve(main: usize, table: &Table, actor: At<Actor>) {
     let ui = &shared(main).ui;
     if !ui.with(|s| s.start.asked(now())) {
         return;
@@ -103,7 +103,7 @@ pub(super) unsafe fn serve(main: usize, table: &Table, actor: usize) {
 ///
 /// # Safety
 /// `actor` is Link.
-pub(super) unsafe fn card(main: usize, table: &Table, actor: usize) {
+pub(super) unsafe fn card(main: usize, table: &Table, actor: At<Actor>) {
     if table.flags & WARP == 0 {
         return;
     }
@@ -129,13 +129,13 @@ pub(super) unsafe fn card(main: usize, table: &Table, actor: usize) {
 
 /// Request the warp from Link's map, where he stands in it, and his age. `None` where the table names
 /// no start for them (a refused map), or GameData can't say.
-unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
+unsafe fn ask(main: usize, table: &Table, actor: At<Actor>) -> Option<Outcome> {
     let o = table.offsets;
     let gd = unsafe { single(main, o.gamedata)? };
     let child = unsafe { get_bool(main, o, gd, CHILD)? };
     let banc = unsafe { current_banc(gd)? };
     let room = unsafe { get_int(gd, DUNGEON_ROOM) }.and_then(|r| u8::try_from(r).ok());
-    let at = unsafe { *((actor + POSITION) as *const [f32; 3]) };
+    let at = unsafe { actor.get(Actor::POSITION) };
     let link = room.map(|r| (r, at));
     let (asks, to) = find(fixed(), table.starts, banc, link, child)?;
     let mut texts = [to.map, to.spot, to.boot, asks].map(text);
@@ -163,7 +163,7 @@ unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
 pub(super) unsafe fn go(
     main: usize,
     o: &Offsets,
-    actor: usize,
+    actor: At<Actor>,
     event: &[u8],
     texts: &[[u8; NAME]; 3],
     warp: bool,

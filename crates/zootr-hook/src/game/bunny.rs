@@ -6,15 +6,12 @@
 //! as far as the run carries. Backflips and side hops ask from other calls
 //! and stay as they are.
 
-use super::{at, func, main, table};
+use super::{func, main, table};
 use crate::OFFSETS;
-use crate::traps::COMPONENTS;
+use crate::layout::At;
+use crate::layout::actor::{Components, MoveState, PlayerComponent};
 
-/// The mask Player shows, which the game sets each frame from the head
-/// slot by the worn actor's name: 0 for none or a mask put away with the
-/// D-pad, 5 for the Bunny Hood. It lives in a part of the component at
-/// `+0x358` of Player's components (`+0x7c0`, kind at `+0x34`).
-const MASK: usize = 0x7f4;
+/// The Bunny Hood, as the mask Link shows ([`PlayerComponent::MASK`]).
 const BUNNY: u32 = 5;
 
 /// The speed setter: Player's move state, the direction to move in, and
@@ -26,7 +23,7 @@ type Setter = unsafe extern "C" fn(usize, *const f32, f32);
 /// # Safety
 /// Only the game calls this, from the rewritten call sites.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn hood_speed(state: usize, dir: *const f32, speed: f32) {
+pub unsafe extern "C" fn hood_speed(state: At<MoveState>, dir: *const f32, speed: f32) {
     let percent = table().map_or(100, |(_, t)| t.bunny);
     let speed = match percent > 100 && unsafe { wears_hood(state) } {
         true => speed * percent as f32 / 100.0,
@@ -35,7 +32,7 @@ pub unsafe extern "C" fn hood_speed(state: usize, dir: *const f32, speed: f32) {
     // SAFETY: the offset was found in this build of `main`.
     unsafe {
         let setter: Setter = func(main(), OFFSETS.funcs.run_setter);
-        setter(state, dir, speed)
+        setter(state.0, dir, speed)
     }
 }
 
@@ -43,18 +40,18 @@ pub unsafe extern "C" fn hood_speed(state: usize, dir: *const f32, speed: f32) {
 ///
 /// # Safety
 /// `state` is Player's move state, as the run node passes it.
-unsafe fn wears_hood(state: usize) -> bool {
+unsafe fn wears_hood(state: At<MoveState>) -> bool {
     (unsafe { shown_mask(state) }) == Some(BUNNY)
 }
 
-/// The mask kind shown, see [`MASK`].
+/// The mask Link shows.
 ///
 /// # Safety
 /// As [`wears_hood`].
-unsafe fn shown_mask(state: usize) -> Option<u32> {
+unsafe fn shown_mask(state: At<MoveState>) -> Option<u32> {
     unsafe {
-        let actor = at(state, 0x18)?;
-        let model = at(at(actor, COMPONENTS)?, 0x358)?;
-        Some(*((model + MASK) as *const u32))
+        let link = state.to(MoveState::ACTOR)?;
+        let player = link.part(Components::PLAYER)?;
+        Some(player.get(PlayerComponent::MASK))
     }
 }

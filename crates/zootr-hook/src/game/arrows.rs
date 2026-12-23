@@ -6,16 +6,13 @@
 //! `BowParam.ShootableActor` already names its own Link's projectile, so
 //! vanilla play nocks and says what it always did.
 
-use super::{ACTOR, Hash, at, func};
-use crate::traps::COMPONENTS;
+use super::{Hash, func};
+use crate::layout::At;
+use crate::layout::actor::{Actor, AiActor, Components, EquipmentUser, Node, PlayerComponent};
 use crate::{DEKU_SEED, OFFSETS};
 
-/// Where Link's EquipmentUser component keeps his projectile's name
-/// hash, which the nock, the shot and the releases all read.
-const PROJECTILE: usize = 0x12b4;
-/// The flags word in Link's player component (`+0x270`, `+0x358`) the out
-/// of ammo handler raises, then the message bits it raises there.
-const FLAGS: usize = 0xe38;
+/// The empty bow's messages, which the out of ammo handler raises in
+/// [`PlayerComponent::FLAGS`].
 const NO_ARROWS: u32 = 1 << 27;
 const NO_SEEDS: u32 = 1 << 29;
 
@@ -37,10 +34,10 @@ type NameCopy = unsafe extern "C" fn(*mut Fixed, usize);
 ///
 /// # Safety
 /// `user` is Link's EquipmentUser component.
-unsafe fn projectile(main: usize, user: usize) -> Option<u32> {
+unsafe fn projectile(main: usize, user: At<EquipmentUser>) -> Option<u32> {
     unsafe {
         let drawn: Drawn = func(main, OFFSETS.funcs.drawn_bow);
-        let bow = drawn(user);
+        let bow = drawn(user.0);
         if bow == 0 {
             return None;
         }
@@ -69,10 +66,10 @@ unsafe fn projectile(main: usize, user: usize) -> Option<u32> {
 ///
 /// # Safety
 /// `user` is Link's EquipmentUser component, as the nock gets it.
-pub unsafe fn nocked(main: usize, user: usize) {
+pub unsafe fn nocked(main: usize, user: At<EquipmentUser>) {
     unsafe {
         if let Some(hash) = projectile(main, user) {
-            *((user + PROJECTILE) as *mut u32) = hash;
+            user.set(EquipmentUser::PROJECTILE, hash);
         }
     }
 }
@@ -82,9 +79,9 @@ pub unsafe fn nocked(main: usize, user: usize) {
 ///
 /// # Safety
 /// `link` is Link's actor.
-pub unsafe fn shoots_seeds(main: usize, link: usize) -> Option<bool> {
+pub unsafe fn shoots_seeds(main: usize, link: At<Actor>) -> Option<bool> {
     unsafe {
-        let user = at(link, COMPONENTS).and_then(|parts| at(parts, 0x200))?;
+        let user = link.part(Components::EQUIPMENT_USER)?;
         projectile(main, user).map(|hash| hash == DEKU_SEED)
     }
 }
@@ -94,13 +91,13 @@ pub unsafe fn shoots_seeds(main: usize, link: usize) -> Option<bool> {
 ///
 /// # Safety
 /// `node` is the Bow node, as the out of ammo handler gets it.
-pub unsafe fn emptied(main: usize, node: usize) {
+pub unsafe fn emptied(main: usize, node: At<Node>) {
     unsafe {
         let Some((user, player)) = parts_of(node) else {
             return;
         };
-        let flags = (player + FLAGS) as *mut u32;
-        if *flags & (NO_ARROWS | NO_SEEDS) == 0 {
+        let flags = player.get(PlayerComponent::FLAGS);
+        if flags & (NO_ARROWS | NO_SEEDS) == 0 {
             return;
         }
         let Some(hash) = projectile(main, user) else {
@@ -111,7 +108,8 @@ pub unsafe fn emptied(main: usize, node: usize) {
         } else {
             NO_ARROWS
         };
-        *flags = *flags & !(NO_ARROWS | NO_SEEDS) | says;
+        let flags = player.get(PlayerComponent::FLAGS) & !(NO_ARROWS | NO_SEEDS) | says;
+        player.set(PlayerComponent::FLAGS, flags);
     }
 }
 
@@ -120,10 +118,13 @@ pub unsafe fn emptied(main: usize, node: usize) {
 ///
 /// # Safety
 /// `node` is null or the Bow node.
-unsafe fn parts_of(node: usize) -> Option<(usize, usize)> {
+unsafe fn parts_of(node: At<Node>) -> Option<(At<EquipmentUser>, At<PlayerComponent>)> {
     unsafe {
-        let link = at(at(at(node, 8)?, 8)?, ACTOR)?;
-        let parts = at(link, COMPONENTS)?;
-        Some((at(parts, 0x200)?, at(parts, 0x358)?))
+        let link = node.actor()?.to(AiActor::ACTOR)?;
+        let parts = link.to(Actor::COMPONENTS)?;
+        Some((
+            parts.to(Components::EQUIPMENT_USER)?,
+            parts.to(Components::PLAYER)?,
+        ))
     }
 }

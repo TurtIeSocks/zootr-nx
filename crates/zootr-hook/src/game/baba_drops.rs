@@ -1,17 +1,20 @@
 //! The drop selector's hook: a Deku Baba drops no nuts or sticks while
 //! their bag is shuffled and not found.
 
-use super::{ACTOR_NAME, at, dev, name, refill, table};
+use super::{dev, name, refill, table};
 use crate::fnv;
+use crate::layout::At;
+use crate::layout::actor::{Actor, DropRequest};
 
-/// The drop request's source actor. The selector receives the request
-/// as its third argument and fills an initially empty result list.
-const DROP_SOURCE: usize = 0x40;
-
-/// Skip selecting a Baba's drop until Link owns the bag for that drop.
-/// An empty result list tells the caller there is nothing to spawn.
+/// Skip selecting a Baba's drop until Link owns the bag for that drop. The
+/// selector fills an initially empty result list, and an empty one tells
+/// the caller there is nothing to spawn.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize) -> bool {
+unsafe extern "C" fn skip_baba_drop(
+    _drop: usize,
+    _result: usize,
+    request: At<DropRequest>,
+) -> bool {
     use crate::switches::{NUT_BAG_SLOT, STICK_BAG_SLOT, STRING64};
     use crate::{SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG};
 
@@ -22,9 +25,9 @@ unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize
         return false;
     }
     unsafe {
-        let actor_name = at(request, DROP_SOURCE)
-            .and_then(|actor| at(actor, ACTOR_NAME))
-            .and_then(|text| name(text as *const u8));
+        let actor_name = (request.to(DropRequest::SOURCE))
+            .and_then(|actor| actor.to(Actor::NAME))
+            .and_then(|text| name(text.chars()));
         let Some(actor_name) = actor_name else {
             return false;
         };

@@ -23,14 +23,8 @@ pub const ITEM: &str = "Item_Rando_IceTrap";
 /// Where the count of traps waiting sits in `main`.
 pub const TRAPS: u32 = LIST + core::mem::offset_of!(Shared, traps) as u32;
 
-/// Where Link's actor keeps his components, and where among them his bad
-/// condition component sits.
-pub const COMPONENTS: usize = 0x270;
-pub const BAD_CONDITIONS: usize = 0x1b0;
-/// The bad conditions on Link now, a bit per type. The `Frozen` bit is up
-/// from the hit until he breaks free (live, 2026-11-18).
-pub const ON: usize = 0x154;
-/// The `Frozen` bad condition's bit: `Burning` is 0, `Frozen` 1.
+/// The `Frozen` bad condition's bit: `Burning` is 0, `Frozen` 1. It's up
+/// from the hit until Link breaks free (live, 2026-11-18).
 pub const FROZEN: u32 = 1 << 1;
 
 /// Seconds from one trap to the next. A freeze shows a few frames after

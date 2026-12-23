@@ -4,37 +4,16 @@
 
 use anyhow::{Context, Result};
 use serde::Serialize;
+use zootr_hook::layout::{At, Field, InRows, Plain, actor as layout};
 
 use super::{Main, Memory, is_final, quad, sized};
 
-/// Where the header's slots start, and how far apart they are. A slot
-/// holds its actor's pointer first.
-const SLOTS: u64 = 0x40;
-const SLOT: usize = 0x60;
-/// Where an actor keeps its name pointer, its component block, its
-/// position and its placement's record.
-const NAME: usize = 0x260;
-const BLOCK: usize = 0x270;
-const POS: usize = 0x31c;
-const PLACEMENT: usize = 0x3d8;
 /// How much of an actor the walk reads.
-const BODY: usize = PLACEMENT + 8;
-/// Where the placement record keeps its hash, and the block its model.
-const HASH: u64 = 0x88;
-const MODEL: u64 = 0x260;
-/// A model's hide mask: any bit set hides it. Bit 7 is no AI node's, so
-/// it's ours. The dirty bit tells the game the mask crossed zero.
-const MASK: u64 = 0xe4;
+const BODY: usize = layout::Actor::PLACEMENT.end();
+/// The bit of a model's hide mask no AI node has, so it's ours.
 const OURS: u8 = 0x80;
-const DIRTY: u64 = 0x120;
-/// How far into the block a Life's pointer may be.
+/// How far into the components a Life's pointer may be.
 const BLOCK_LEN: usize = 0x8000;
-/// Where a Life keeps its actor, its Life entry (MaxLife's `0x10` on), what's
-/// left and its most.
-const OWNER: u64 = 0x8;
-const ENTRY: u64 = 0x10;
-const LEFT: u64 = 0x18;
-const MOST: u64 = 0x28;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Actor {
@@ -83,8 +62,8 @@ impl Hidden {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Life {
-    /// The component. What's left is the i32 at `at + 0x18`: write 0 there
-    /// and the enemy falls as if beaten.
+    /// The component. Write 0 to what's [left](Self::left_at) and the
+    /// enemy falls as if beaten.
     pub at: u64,
     pub left: i32,
     pub most: i32,
@@ -93,31 +72,32 @@ pub struct Life {
 impl Life {
     /// Where what's left is kept.
     pub fn left_at(&self) -> u64 {
-        self.at + LEFT
+        layout::Life::LEFT.span(self.at.into()).0
     }
 }
 
 /// Every live actor: those whose first word is the actor vtable.
 pub fn actors(mem: &impl Memory, main: Main) -> Result<Vec<Actor>> {
-    let header = mem.u64(main.at(main.build.bss.actors_table))?;
+    let table: At<layout::ActorTable> = mem.u64(main.at(main.build.bss.actors_table))?.into();
     let capacity = mem.u64(main.at(main.build.bss.actors_capacity))? as usize;
-    let len = capacity.checked_mul(SLOT).context("actor table size")?;
-    let slots = mem.read(header + SLOTS, sized("actor table", len)?)?;
-    let ptrs: Vec<u64> = (slots.chunks(SLOT).map(|s| quad(s, 0)))
-        .filter(|&p| p != 0)
+    let size = layout::ActorSlot::SIZE;
+    let len = capacity.checked_mul(size).context("actor table size")?;
+    let slots = table.within(layout::ActorTable::SLOTS).addr();
+    let slots = mem.read(slots, sized("actor table", len)?)?;
+    let ptrs: Vec<_> = (slots.chunks(size).map(|s| layout::ActorSlot::ACTOR.read(s)))
+        .filter(|p| !p.is_null())
         .collect();
-    let bodies = each(mem, ptrs.iter().map(|&p| (p, BODY)).collect())?;
+    let bodies = each(mem, ptrs.iter().map(|p| (p.addr(), BODY)).collect())?;
     let bodies: Vec<_> = (ptrs.into_iter().zip(bodies))
         .filter_map(|(at, b)| Some((at, b?)))
-        .filter(|(_, b)| quad(b, 0) == main.at(main.build.vtables.player))
+        .filter(|(_, b)| layout::Actor::VTABLE.read(b) as u64 == main.at(main.build.vtables.player))
         .collect();
     // Each actor's name, placement hash and model pointer, in one round.
-    let behind = |p: u64, o: u64, len| (p != 0).then_some((p + o, len));
     let reads = (bodies.iter()).flat_map(|(_, b)| {
         [
-            Some((quad(b, NAME), 64)),
-            behind(quad(b, PLACEMENT), HASH, 8),
-            behind(quad(b, BLOCK), MODEL, 8),
+            Some((layout::Actor::NAME.read(b).addr(), 64)),
+            behind(layout::Actor::PLACEMENT.read(b), layout::Placement::HASH),
+            behind(layout::Actor::COMPONENTS.read(b), layout::Components::MODEL),
         ]
     });
     let got = each_some(mem, reads.collect())?;
@@ -143,49 +123,49 @@ pub fn actors(mem: &impl Memory, main: Main) -> Result<Vec<Actor>> {
     let masks = each_some(
         mem,
         (bodies.iter())
-            .map(|(.., model)| model.map(|m| (m + MASK, 1)))
+            .map(|(.., model)| model.map(|m| layout::Model::HIDDEN.span(m.into())))
             .collect(),
     )?;
     let actors = bodies
         .into_iter()
         .zip(masks)
-        .map(|((at, b, name, hash, model), mask)| {
-            let f = |o: usize| f32::from_le_bytes(b[o..o + 4].try_into().unwrap());
-            Actor {
-                at,
-                name,
-                pos: [f(POS), f(POS + 4), f(POS + 8)],
-                hash,
-                model,
-                hidden: mask.map_or(Hidden::Shown, |m| Hidden::of(m[0])),
-            }
+        .map(|((at, b, name, hash, model), mask)| Actor {
+            at: at.addr(),
+            name,
+            pos: layout::Actor::POSITION.read(&b),
+            hash,
+            model,
+            hidden: mask.map_or(Hidden::Shown, |m| Hidden::of(m[0])),
         });
     Ok(actors.collect())
+}
+
+/// Where `field` is behind the pointer `of`, unless that's null.
+fn behind<T, V: Plain>(of: At<T>, field: Field<T, V>) -> Option<(u64, usize)> {
+    (!of.is_null()).then(|| field.span(of))
 }
 
 /// An actor's position and the rotation after it, row by row: twelve
 /// floats from its position on. The camera's look is minus the third
 /// column (`dev aim`).
 pub fn pose(mem: &impl Memory, at: u64) -> Result<[f32; 12]> {
-    let raw = mem.read(at + POS as u64, 48)?;
-    Ok(core::array::from_fn(|i| {
-        f32::from_le_bytes(raw[i * 4..i * 4 + 4].try_into().unwrap())
-    }))
+    mem.get(at.into(), layout::Actor::POSE)
 }
 
 /// Hide `actor`'s model, or show it again: our bit in its hide mask, so a
 /// hide of the game's own stays as it is.
 pub fn hide(mem: &impl Memory, actor: &Actor, on: bool) -> Result<()> {
     let model = (actor.model).with_context(|| format!("{} has no model to hide", actor.name))?;
-    let mask = mem.read(model + MASK, 1)?[0];
+    let model: At<layout::Model> = model.into();
+    let mask = mem.get(model, layout::Model::HIDDEN)?;
     let now = if on { mask | OURS } else { mask & !OURS };
     if now == mask {
         return Ok(());
     }
-    mem.write(model + MASK, &[now])?;
+    mem.set(model, layout::Model::HIDDEN, now)?;
     if (mask == 0) != (now == 0) {
-        let dirty = mem.read(model + DIRTY, 1)?[0];
-        mem.write(model + DIRTY, &[dirty | 1])?;
+        let dirty = mem.get(model, layout::Model::DIRTY)?;
+        mem.set(model, layout::Model::DIRTY, dirty | 1)?;
     }
     Ok(())
 }
@@ -194,8 +174,8 @@ impl Actor {
     /// The actor's Life, if it has one: the pointer in its component block
     /// that follows the actor's own and leads to a Life of the actor's.
     pub fn life(&self, mem: &impl Memory, main: Main) -> Result<Option<Life>> {
-        let block = mem.u64(self.at + BLOCK as u64)?;
-        let Some(raw) = or_none(mem.read(block, BLOCK_LEN))? else {
+        let block = mem.get(self.at.into(), layout::Actor::COMPONENTS)?;
+        let Some(raw) = or_none(mem.read(block.addr(), BLOCK_LEN))? else {
             return Ok(None);
         };
         let words: Vec<u64> = raw
@@ -208,23 +188,29 @@ impl Actor {
             .filter(|w| w[0] == self.at && w[1] != 0)
             .map(|w| w[1])
             .collect();
-        let heads = each(mem, picks.iter().map(|&p| (p, MOST as usize + 4)).collect())?;
+        let heads = each(
+            mem,
+            picks
+                .iter()
+                .map(|&p| (p, layout::Life::MOST.end()))
+                .collect(),
+        )?;
         // Some kinds (ReDeads, Gibdos) have a Life of their own kind, with
         // its own vtable: any component of the actor's whose Life and
         // MaxLife entries share a vtable is one, a plain Life first.
         let lives = picks.into_iter().zip(heads).filter_map(|(at, head)| {
             let head = head?;
-            let q = |o: u64| quad(&head, o as usize);
-            let entry = q(ENTRY);
-            let ours = q(OWNER) == self.at && entry != 0 && entry == q(ENTRY + 0x10);
-            let i =
-                |o: u64| i32::from_le_bytes(head[o as usize..o as usize + 4].try_into().unwrap());
+            let entry = layout::Life::ENTRY.read(&head);
+            let ours = layout::Life::OWNER.read(&head).addr() == self.at
+                && entry != 0
+                && entry == layout::Life::MOST_ENTRY.read(&head);
             let life = Life {
                 at,
-                left: i(LEFT),
-                most: i(MOST),
+                left: layout::Life::LEFT.read(&head),
+                most: layout::Life::MOST.read(&head),
             };
-            ours.then_some((q(0) != main.at(main.build.vtables.life), life))
+            let vtable = layout::Life::VTABLE.read(&head) as u64;
+            ours.then_some((vtable != main.at(main.build.vtables.life), life))
         });
         Ok(lives
             .min_by_key(|&(other_kind, _)| other_kind)
@@ -270,10 +256,6 @@ mod tests {
     use crate::live::tests::Fake;
     use crate::live::{OutOfTime, PATIENCE, Unanswered, is_final};
 
-    fn put(b: &mut [u8], at: u64, v: &[u8]) {
-        b[at as usize..at as usize + v.len()].copy_from_slice(v);
-    }
-
     /// Where the fakes load `main`, built as `release`.
     fn image(release: Release) -> Main {
         Main::new(0x1000_0000, release)
@@ -288,86 +270,93 @@ mod tests {
         main.at(main.build.bss.actors_capacity)
     }
 
+    /// The fakes' actor table, and slot `n` of it.
+    const TABLE: At<layout::ActorTable> = At::new(0x2000_0000);
+    fn slot(n: usize) -> At<layout::ActorSlot> {
+        TABLE.within(layout::ActorTable::SLOTS).nth(n)
+    }
+
+    /// A game whose table holds `actors`, over `heap`'s bytes from
+    /// [`HEAP`] on.
+    fn table(main: Main, actors: &[At<layout::Actor>], heap: usize) -> Fake {
+        let statics = [actors.len() as u64, TABLE.addr()].map(u64::to_le_bytes);
+        let end = slot(actors.len()).0 - TABLE.0;
+        let mem = Fake::new(vec![
+            (capacity(main), statics.concat()),
+            (TABLE.addr(), vec![0; end]),
+            (HEAP as u64, vec![0; heap]),
+        ]);
+        for (n, &a) in actors.iter().enumerate() {
+            mem.set(slot(n), layout::ActorSlot::ACTOR, a).unwrap();
+        }
+        mem
+    }
+
+    const HEAP: usize = 0x3000_0000;
+
     /// A game holding an enemy, a rock and a freed slot, the enemy's Life
     /// and the enemy's model.
-    fn fake(main: Main) -> (Fake, u64, u64) {
-        let (header, heap) = (0x2000_0000_u64, 0x3000_0000_u64);
-        let (thief, rock, gone) = (heap, heap + 0x1000, heap + 0x2000);
-        let (block, life, decoy) = (heap + 0x3000, heap + 0xb000, heap + 0xb100);
-        let mut statics = vec![0; 0x10];
-        put(&mut statics, 0, &3_u64.to_le_bytes());
-        put(&mut statics, 8, &header.to_le_bytes());
-        let mut table = vec![0; SLOTS as usize + 3 * SLOT];
-        for (k, a) in [thief, gone, rock].into_iter().enumerate() {
-            put(&mut table, SLOTS + (k * SLOT) as u64, &a.to_le_bytes());
+    fn fake(main: Main) -> (Fake, u64, At<layout::Model>) {
+        use layout::{Actor, Components, Life, Placement};
+        let at = |off| HEAP + off;
+        let [thief, gone, rock] = [0, 0x2000, 0x1000].map(|o| At::<Actor>::new(at(o)));
+        let parts: At<Components> = At::new(at(0x3000));
+        let [life, decoy, other] = [0xb000, 0xb100, 0xb180].map(|o| At::<Life>::new(at(o)));
+        let mem = table(main, &[thief, gone, rock], 0xc000);
+        let code = |v| main.at(v) as usize;
+        for (k, (a, name)) in [(thief, "Enemy_Fake"), (rock, "Obj_FakeRock")]
+            .into_iter()
+            .enumerate()
+        {
+            let text = At::new(at(0x800 + k * 0x40));
+            (mem.set(a, Actor::VTABLE, code(main.build.vtables.player))).unwrap();
+            mem.set(a, Actor::NAME, text).unwrap();
+            mem.write(text.addr(), name.as_bytes()).unwrap();
+            mem.set(a, Actor::POSITION, [1.5, 0.0, 0.0]).unwrap();
         }
-        let mut h = vec![0; 0xc000];
-        let names = [(thief, "Enemy_Fake"), (rock, "Obj_FakeRock")];
-        for (k, (a, name)) in names.into_iter().enumerate() {
-            let at = a - heap;
-            put(
-                &mut h,
-                at,
-                &main.at(main.build.vtables.player).to_le_bytes(),
-            );
-            let name_at = heap + 0x800 + k as u64 * 0x40;
-            put(&mut h, at + NAME as u64, &name_at.to_le_bytes());
-            put(&mut h, name_at - heap, name.as_bytes());
-            put(&mut h, at + POS as u64, &1.5_f32.to_le_bytes());
-            let own = if a == thief { block } else { 0 };
-            put(&mut h, at + BLOCK as u64, &own.to_le_bytes());
-        }
+        mem.set(thief, Actor::COMPONENTS, parts).unwrap();
         // A freed slot keeps its pointer but not its vtable.
-        put(&mut h, gone - heap, &7_u64.to_le_bytes());
-        // The block names a decoy (another actor's Life) and a component of
+        mem.set(gone, Actor::VTABLE, 7).unwrap();
+        // The parts name a decoy (another actor's Life) and a component of
         // the thief's that isn't a Life before the real one.
-        let other = heap + 0xb180;
-        put(&mut h, other - heap, &(main.base + 0x50).to_le_bytes());
-        put(&mut h, other - heap + OWNER, &thief.to_le_bytes());
-        put(
-            &mut h,
-            other - heap + ENTRY,
-            &(main.base + 0x60).to_le_bytes(),
-        );
-        put(
-            &mut h,
-            other - heap + ENTRY + 0x10,
-            &(main.base + 0x70).to_le_bytes(),
-        );
         for (o, p) in [(0x10, decoy), (0x20, other), (0x40, life)] {
-            put(&mut h, block - heap + o, &thief.to_le_bytes());
-            put(&mut h, block - heap + o + 8, &p.to_le_bytes());
+            let pair = [thief.addr(), p.addr()].map(u64::to_le_bytes).concat();
+            mem.write(parts.addr() + o, &pair).unwrap();
         }
+        let base = main.base as usize;
+        mem.set(other, Life::VTABLE, base + 0x50).unwrap();
+        mem.set(other, Life::OWNER, thief).unwrap();
+        mem.set(other, Life::ENTRY, base + 0x60).unwrap();
+        mem.set(other, Life::MOST_ENTRY, base + 0x70).unwrap();
         for (p, owner) in [(life, thief), (decoy, rock)] {
-            put(
-                &mut h,
-                p - heap,
-                &main.at(main.build.vtables.life).to_le_bytes(),
-            );
-            put(&mut h, p - heap + OWNER, &owner.to_le_bytes());
-            for entry in [ENTRY, ENTRY + 0x10] {
-                put(&mut h, p - heap + entry, &(main.base + 0x40).to_le_bytes());
+            (mem.set(p, Life::VTABLE, code(main.build.vtables.life))).unwrap();
+            mem.set(p, Life::OWNER, owner).unwrap();
+            for entry in [Life::ENTRY, Life::MOST_ENTRY] {
+                mem.set(p, entry, base + 0x40).unwrap();
             }
-            put(&mut h, p - heap + LEFT, &18_i32.to_le_bytes());
-            put(&mut h, p - heap + MOST, &18_i32.to_le_bytes());
+            for health in [Life::LEFT, Life::MOST] {
+                mem.set(p, health, 18).unwrap();
+            }
         }
         // The enemy came from a placement and has a model. The rock has
         // neither: its record holds no placement's hash, as a system
         // actor's or a held item's does.
-        let (record, unplaced, model) = (heap + 0xb200, heap + 0xb300, heap + 0xb400);
-        for (a, r, hash) in [(thief, record, HASHED), (rock, unplaced, u64::MAX)] {
-            put(&mut h, a - heap + PLACEMENT as u64, &r.to_le_bytes());
-            put(&mut h, r - heap + HASH, &hash.to_le_bytes());
+        for (a, record, hash) in [(thief, 0xb200, HASHED), (rock, 0xb300, u64::MAX)] {
+            let record = At::new(at(record));
+            mem.set(a, Actor::PLACEMENT, record).unwrap();
+            mem.set(record, Placement::HASH, hash).unwrap();
         }
-        put(&mut h, block - heap + MODEL, &model.to_le_bytes());
-        let mem = Fake::new(vec![(capacity(main), statics), (header, table), (heap, h)]);
-        (mem, life, model)
+        let model = At::new(at(0xb400));
+        mem.set(parts, Components::MODEL, model).unwrap();
+        (mem, life.addr(), model)
     }
 
     const HASHED: u64 = Placement::KFLinksHouseBed.hash();
 
-    fn byte(mem: &Fake, at: u64) -> u8 {
-        mem.read(at, 1).unwrap()[0]
+    /// The model's hide mask and dirty bit.
+    fn marks(mem: &Fake, model: At<layout::Model>) -> (u8, u8) {
+        let get = |field| mem.get(model, field).unwrap();
+        (get(layout::Model::HIDDEN), get(layout::Model::DIRTY))
     }
 
     #[test]
@@ -385,12 +374,43 @@ mod tests {
         assert_eq!(found[0].pos[0], 1.5);
         let got = found[0].life(&mem, main).unwrap().unwrap();
         assert_eq!((got.at, got.left, got.most), (life, 18, 18));
-        assert_eq!(got.left_at(), life + LEFT);
+        assert_eq!(got.left_at(), life + 0x18);
         assert_eq!(found[1].life(&mem, main).unwrap(), None);
-        assert_eq!((found[0].hash, found[0].model), (Some(HASHED), Some(model)));
+        assert_eq!(
+            (found[0].hash, found[0].model),
+            (Some(HASHED), Some(model.addr()))
+        );
         assert_eq!((found[1].hash, found[1].model), (None, None));
         assert_eq!(found[0].hidden, Hidden::Shown);
         assert!(hide(&mem, &found[1], true).is_err());
+    }
+
+    /// Counts the requests made of the fake.
+    struct Counts(Fake, std::cell::Cell<usize>);
+
+    impl Memory for Counts {
+        fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
+            self.1.set(self.1.get() + 1);
+            self.0.read(at, len)
+        }
+
+        fn read_many(&self, ranges: &[(u64, usize)]) -> Result<Vec<Vec<u8>>> {
+            self.1.set(self.1.get() + 1);
+            self.0.read_many(ranges)
+        }
+
+        fn write(&self, at: u64, data: &[u8]) -> Result<()> {
+            self.0.write(at, data)
+        }
+    }
+
+    #[test]
+    fn the_walk_makes_six_requests_however_many_actors() {
+        // The table, how many slots, the slots, then a round each for the
+        // actors, what's behind them and their models' masks.
+        let mem = Counts(fake(v111()).0, Default::default());
+        assert_eq!(actors(&mem, v111()).unwrap().len(), 2);
+        assert_eq!(mem.1.get(), 6);
     }
 
     #[test]
@@ -422,24 +442,18 @@ mod tests {
         let thief = actors(&mem, v111()).unwrap().remove(0);
         let hidden = || actors(&mem, v111()).unwrap()[0].hidden;
         hide(&mem, &thief, true).unwrap();
-        assert_eq!(
-            (byte(&mem, model + MASK), byte(&mem, model + DIRTY)),
-            (OURS, 1)
-        );
+        assert_eq!(marks(&mem, model), (OURS, 1));
         assert_eq!(hidden(), Hidden::Ours);
         // The game hides it too: showing it leaves the game's bit, and the
         // mask never crossed zero, so nothing is marked.
-        mem.write(model + MASK, &[OURS | 4]).unwrap();
-        mem.write(model + DIRTY, &[0]).unwrap();
+        mem.set(model, layout::Model::HIDDEN, OURS | 4).unwrap();
+        mem.set(model, layout::Model::DIRTY, 0).unwrap();
         hide(&mem, &thief, false).unwrap();
-        assert_eq!(
-            (byte(&mem, model + MASK), byte(&mem, model + DIRTY)),
-            (4, 0)
-        );
+        assert_eq!(marks(&mem, model), (4, 0));
         assert_eq!(hidden(), Hidden::Game);
-        mem.write(model + MASK, &[0]).unwrap();
+        mem.set(model, layout::Model::HIDDEN, 0).unwrap();
         hide(&mem, &thief, false).unwrap();
-        assert_eq!(byte(&mem, model + DIRTY), 0);
+        assert_eq!(marks(&mem, model), (0, 0));
     }
 
     /// Memory out of time for every `read_many` and for a read at one of
@@ -474,8 +488,10 @@ mod tests {
     fn out_of_time_is_not_an_actor_without_a_life() {
         let (mem, _, _) = fake(v111());
         let thief = actors(&mem, v111()).unwrap().remove(0);
-        let block = mem.u64(thief.at + BLOCK as u64).unwrap();
-        let err = thief.life(&Late(mem, vec![block]), v111()).unwrap_err();
+        let block = mem.get(thief.at.into(), layout::Actor::COMPONENTS).unwrap();
+        let err = thief
+            .life(&Late(mem, vec![block.addr()]), v111())
+            .unwrap_err();
         assert!(err.is::<OutOfTime>(), "{err:#}");
     }
 
@@ -513,15 +529,9 @@ mod tests {
 
     #[test]
     fn a_game_that_stops_answering_ends_the_walk() {
-        let header = 0x2000_0000_u64;
-        let statics = [8, header].map(u64::to_le_bytes).concat();
-        let mut table = vec![0; SLOTS as usize + 8 * SLOT];
-        for k in 0..8 {
-            let at = 0x3000_0000 + k as u64 * 0x1000;
-            put(&mut table, SLOTS + (k * SLOT) as u64, &at.to_le_bytes());
-        }
-        let blocks = vec![(capacity(v111()), statics), (header, table)];
-        let mem = Stops(Fake::new(blocks), Default::default(), Default::default());
+        let actors_at: Vec<_> = (0..8).map(|k| At::new(HEAP + k * 0x1000)).collect();
+        let game = table(v111(), &actors_at, 0);
+        let mem = Stops(game, Default::default(), Default::default());
         let err = actors(&mem, v111()).unwrap_err();
         assert!(is_final(&err), "{err:#}");
         assert_eq!(mem.2.get(), 1);
@@ -531,9 +541,8 @@ mod tests {
     fn an_actor_that_cant_be_read_is_skipped() {
         let (mem, _, _) = fake(v111());
         // The freed slot's pointer now leads nowhere.
-        let header = mem.u64(v111().at(v111().build.bss.actors_table)).unwrap();
-        mem.write(header + SLOTS + SLOT as u64, &0xdead_0000_u64.to_le_bytes())
-            .unwrap();
+        let nowhere = At::new(0xdead_0000);
+        (mem.set(slot(1), layout::ActorSlot::ACTOR, nowhere)).unwrap();
         let found = actors(&mem, v111()).unwrap();
         let named: Vec<_> = found.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(named, ["Enemy_Fake", "Obj_FakeRock"]);

@@ -5,7 +5,9 @@
 //! `docs/research/goron-pot-heart-piece.md`.
 
 use super::chests::{hold, holder, progression_owned};
-use super::{at, dev, func, pickup, shared};
+use super::{dev, func, pickup, shared};
+use crate::layout::At;
+use crate::layout::actor::Node;
 use crate::{Chest, GORON_POT, Table, pick};
 
 /// The holder slot the pot's prize is made in, by its name's hash.
@@ -33,10 +35,10 @@ pub(super) unsafe fn updated(main: usize, table: &Table, node: usize) -> Option<
             return None;
         }
         let next = pick(levels, progression_owned(main, o)?)?;
-        let actor = at(at(node, 8)?, 8)?;
+        let actor = At::<Node>::new(node).actor()?;
         let pot = Chest {
-            actor,
-            holder: holder(actor)?,
+            actor: actor.0,
+            holder: holder(actor)?.0,
             name: first.drop.as_ptr() as usize,
             index: 0,
             line,
@@ -44,7 +46,7 @@ pub(super) unsafe fn updated(main: usize, table: &Table, node: usize) -> Option<
             done: true,
         };
         let i = shared(main).with(|l| l.listed(pot))?;
-        let ours = |c: &Chest| c.actor == actor;
+        let ours = |c: &Chest| c.actor == actor.0;
         hold(main, o, i, PRIZE, next.as_ptr() as usize, ours);
         // The drop does nothing until the prize's actor is ready, so a new
         // one is laid a few frames on.

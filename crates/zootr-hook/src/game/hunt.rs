@@ -4,6 +4,8 @@ use super::dev::{get_bool_exp, idle, request_event, single};
 use super::shared;
 use super::songbook::now;
 use crate::hunt::{EVENT, GOAL, SAVE, WON};
+use crate::layout::At;
+use crate::layout::actor::Actor;
 use crate::{Outcome, Table};
 
 /// On Link's update: once the hunt's goal holds and Link has been free to
@@ -13,7 +15,7 @@ use crate::{Outcome, Table};
 ///
 /// # Safety
 /// `actor` is Link.
-pub(super) unsafe fn win(main: usize, table: &Table, actor: usize) {
+pub(super) unsafe fn win(main: usize, table: &Table, actor: At<Actor>) {
     let o = table.offsets;
     unsafe {
         let Some(gd) = single(main, o.gamedata) else {

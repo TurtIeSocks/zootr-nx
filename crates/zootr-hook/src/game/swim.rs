@@ -4,9 +4,10 @@
 //! clear of water ([`crate::ground`]).
 
 use super::chests::owned;
-use super::{at, dev, func, shared};
+use super::{dev, func, shared};
 use crate::ground::{Frame, Restart};
-use crate::traps::COMPONENTS;
+use crate::layout::At;
+use crate::layout::actor::{Actor, Components, Controller, Player, PlayerComponent, Water};
 use crate::{OFFSETS, SHUFFLED_SWIM, Table};
 
 /// Any scale lets him swim: the Bronze Scale's pouch name, and the Silver
@@ -14,24 +15,11 @@ use crate::{OFFSETS, SHUFFLED_SWIM, Table};
 const BRONZE: &[u8] = b"Item_Rando_BronzeScale\0";
 const SILVER: u32 = 0x1208_fb3e;
 const GOLD: u32 = 0xccc1_909a;
-/// Link's action verb, in his player object, and its value while he
-/// swims, dashes or dives.
-const VERB: usize = 0x36e8;
+/// Link's action verb while he swims, dashes or dives.
 const SWIM: u32 = 84;
 /// The verbs he stands on ground with: Wait and Walk. A fall, a jump and
 /// a void's fade are others.
 const STANDING: [u32; 2] = [40, 1];
-/// Link's restart point among his components, its two slots' positions
-/// and yaws, each pair 16 and 4 bytes apart.
-const RESTART: usize = 0x358;
-const RESTART_AT: usize = 0x18a4;
-const RESTART_YAW: usize = 0x18c4;
-/// The water at his character controller, and its in-water byte.
-const WATER: usize = 0x38;
-const IN_WATER: usize = 0x190;
-/// An actor's messenger, and its id.
-const MESSENGER: usize = 0x40;
-const ACTOR_ID: usize = 0x3e8;
 /// The message a void area sends: its kind, and the payload's death
 /// reason (`FallIntoAbyss`), sub-reason and flag.
 const FALL: u32 = 0x613b_0000;
@@ -64,7 +52,7 @@ type Send = unsafe extern "C" fn(usize, usize, *const To, *const Payload) -> i32
 /// # Safety
 /// `actor` is the actor whose update the hook is in; the offsets are
 /// this build's.
-pub(super) unsafe fn drown(main: usize, table: &Table, actor: usize) {
+pub(super) unsafe fn drown(main: usize, table: &Table, actor: At<Actor>) {
     if table.flags & SHUFFLED_SWIM == 0 {
         return;
     }
@@ -73,36 +61,36 @@ pub(super) unsafe fn drown(main: usize, table: &Table, actor: usize) {
         let Some(owner) = dev::player(main, o, actor) else {
             return;
         };
-        let Some(restart) = at(actor, COMPONENTS).and_then(|c| at(c, RESTART)) else {
+        let Some(restart) = actor.part(Components::PLAYER) else {
             return;
         };
-        let water = dev::controller(main, o, actor).and_then(|c| at(c, WATER));
-        let in_water = water.is_some_and(|w| *((w + IN_WATER) as *const u8) == 1);
+        let water = dev::controller(main, o, actor).and_then(|c| c.to(Controller::WATER));
+        let in_water = water.is_some_and(|w| w.get(Water::IN) == 1);
         if in_water && scaled(main, o) {
             return;
         }
-        let verb = *((owner + VERB) as *const u32);
+        let verb = owner.get(Player::VERB);
         let now = Frame {
             in_water,
             standing: STANDING.contains(&verb),
-            at: *((actor + dev::POSITION) as *const [f32; 3]),
+            at: actor.get(Actor::POSITION),
             restart: Restart {
-                at: *((restart + RESTART_AT) as *const [f32; 3]),
-                yaw: *((restart + RESTART_YAW) as *const f32),
+                at: restart.get(PlayerComponent::RESTART_AT),
+                yaw: restart.get(PlayerComponent::RESTART_YAW),
             },
         };
         let Some(back) = shared(main).with(|l| l.ground().frame(now)) else {
             return;
         };
         for slot in 0..2 {
-            *((restart + RESTART_AT + 16 * slot) as *mut [f32; 3]) = back.at;
-            *((restart + RESTART_YAW + 4 * slot) as *mut f32) = back.yaw;
+            restart.set(PlayerComponent::RESTART_AT.nth(slot, 16), back.at);
+            restart.set(PlayerComponent::RESTART_YAW.nth(slot, 4), back.yaw);
         }
         if verb != SWIM || dev::playing(main, o) != Some(false) {
             return;
         }
         let to = To {
-            id: *((actor + ACTOR_ID) as *const u32),
+            id: actor.get(Actor::ID),
             kind: FALL,
             zero: 0,
         };
@@ -112,7 +100,7 @@ pub(super) unsafe fn drown(main: usize, table: &Table, actor: usize) {
             flag: 1,
         };
         let send: Send = func(main, OFFSETS.funcs.send);
-        send(actor + MESSENGER, 0, &to, &payload);
+        send(actor.within(Actor::MESSENGER).0, 0, &to, &payload);
     }
 }
 

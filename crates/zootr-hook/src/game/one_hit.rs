@@ -5,6 +5,8 @@ use core::sync::atomic::Ordering::Relaxed;
 
 use super::dev::player;
 use super::shared;
+use crate::layout::At;
+use crate::layout::actor::Actor;
 use crate::switches::{HEARTS, LIFE, hurt, meter};
 use crate::{ONE_HIT_KO, Table};
 
@@ -17,7 +19,7 @@ pub(super) fn forget(main: usize) {
 ///
 /// # Safety
 /// The table's offsets are this build's.
-pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
+pub(super) unsafe fn watch(main: usize, table: &Table, actor: At<Actor>) {
     if table.flags & ONE_HIT_KO == 0 {
         return;
     }
