@@ -188,17 +188,7 @@ fn a_mod_with_plain_items_at_scrubs_generates() {
         scrubs: Scrubs::All,
         ..Default::default()
     };
-    crate::generate::write_mod(
-        &romfs,
-        &dir,
-        &drops,
-        &new_game.into(),
-        &[],
-        &[],
-        &[],
-        &Run::silent(),
-    )
-    .unwrap();
+    super::write_drops(&romfs, &dir, &drops, new_game);
     let data = crate::game::read_built(&romfs, &dir, &crate::flows::rel(sales::FLOW));
     let flow = Flowchart::parse(&data).unwrap().unwrap();
     assert!(flow.entry(sales::PLAIN_ONE_TIME).is_some());

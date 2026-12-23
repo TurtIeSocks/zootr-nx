@@ -103,10 +103,7 @@ fn burning_kakariko_holds_the_purple_rupee_chest_and_the_hives_with_their_dealt_
         actors_in(map::KAKARIKO_VILLAGE_ADULT_ALTERNATIVE),
     );
     // Whole actors, so a check's dealt fields and drop come along.
-    let actor = |actors: &[Byml], hash: u64| {
-        let found = actors.iter().find(|a| checks::hash_of(a) == Some(hash));
-        found.cloned()
-    };
+    let actor = |actors: &[Byml], hash| super::actor_in(actors, hash).cloned();
     let chest = actor(&normal, CHEST_1).unwrap();
     let dynamic = &chest.as_map().unwrap()[crate::checks::DYNAMIC];
     assert!(checks::str_field(dynamic, checks::DROP_ACTOR).is_some());

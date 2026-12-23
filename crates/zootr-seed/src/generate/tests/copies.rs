@@ -391,10 +391,7 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
     let rel = &crate::placed::dynamic_file(map::KOKIRI_FOREST, map::KOKIRI_FOREST_CHILD);
     let doc = BymlDoc::parse(&crate::game::read_built(&romfs, &dir, rel)).unwrap();
     let actors = checks::actors(&doc.root).unwrap();
-    let pot = actors
-        .iter()
-        .find(|a| checks::hash_of(a) == Some(POT))
-        .unwrap();
+    let pot = actor_in(actors, POT).unwrap();
     let dynamic = pot.as_map().unwrap().get(crate::checks::DYNAMIC).unwrap();
     let drop = checks::str_field(dynamic, checks::DROP_ACTOR).unwrap();
     assert!(
