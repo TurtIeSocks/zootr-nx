@@ -9,7 +9,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::ItemCheck;
 use crate::generate::Spot;
-use crate::keys::{self, FORTRESS_N, KeyMode, KeyModes};
+use crate::keys::{self, KeyMode, KeyModes, KeyPlace};
 use crate::known::{Name, actor, flag, flow, item, map, ours};
 use crate::progressive::{Level, Lines};
 use crate::settings::DungeonKeys;
@@ -294,18 +294,18 @@ static COPIES: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
 });
 
 /// Each ring copy's name where its keys come as a ring, by its actor, with
-/// its dungeon's number: one at a time it's a Small Key ([`COPIES`]). Each
+/// whose keys they are: one at a time it's a Small Key ([`COPIES`]). Each
 /// name has its own id, both giving the same actor.
-static RINGS: LazyLock<BTreeMap<String, (usize, String)>> = LazyLock::new(|| {
-    let differs = |(copy, _, name): &(String, usize, String)| COPIES.get(copy) != Some(name);
+static RINGS: LazyLock<BTreeMap<String, (KeyPlace, String)>> = LazyLock::new(|| {
+    let differs = |(copy, _, name): &(String, KeyPlace, String)| COPIES.get(copy) != Some(name);
     (key_copies(true).filter(differs))
-        .map(|(copy, n, name)| (copy, (n, name)))
+        .map(|(copy, place, name)| (copy, (place, name)))
         .collect()
 });
 
-/// Each key copy with its dungeon's number and its name, with `rings` its
+/// Each key copy with whose it is and its name, with `rings` its
 /// ring copy as a ring, else as a single small key.
-fn key_copies(rings: bool) -> impl Iterator<Item = (String, usize, String)> {
+fn key_copies(rings: bool) -> impl Iterator<Item = (String, KeyPlace, String)> {
     let keys = match rings {
         true => DungeonKeys::Rings,
         false => DungeonKeys::Singles,
@@ -318,13 +318,13 @@ fn key_copies(rings: bool) -> impl Iterator<Item = (String, usize, String)> {
     let area = |f: &str| area(f).unwrap_or(f).to_owned();
     key_tints::made(true, true.into(), true)
         .into_iter()
-        .map(move |(copy, _, n)| {
-            let name = match n {
+        .map(move |(copy, _, place)| {
+            let name = match place {
                 // Its area isn't a folder.
-                FORTRESS_N => fortress.to_owned(),
+                KeyPlace::Fortress => fortress.to_owned(),
                 _ => keys::copy_name(&copy, area, &modes).expect("a key copy names itself"),
             };
-            (copy, n, name)
+            (copy, place, name)
         })
 }
 
@@ -338,7 +338,7 @@ pub fn ring_name(actor: &str) -> Option<&'static str> {
 pub fn dealt(actor: &str, progressive: bool, modes: &KeyModes) -> Result<&'static str> {
     let actor = same(actor);
     match RINGS.get(actor) {
-        Some((n, name)) if modes.mode(*n) == KeyMode::Rings => Ok(name),
+        Some((place, name)) if modes.mode(*place) == KeyMode::Rings => Ok(name),
         _ => item(actor, progressive),
     }
 }
@@ -610,6 +610,7 @@ fn title(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dungeon::Dungeon;
     use crate::settings::Setting;
 
     /// Every breakable reads as what holds it, never its drop: "Kakariko
@@ -704,8 +705,8 @@ mod tests {
     #[test]
     fn a_ring_copy_goes_by_its_ring_s_name_only_where_its_keys_come_as_a_ring() {
         needs_names!();
-        let n = keys::dungeon_in(flag::FOREST_TEMPLE.get()).unwrap();
-        let (ring, boss) = (key_tints::ring(n), key_tints::boss(n));
+        let forest = Dungeon::ForestTemple;
+        let (ring, boss) = (key_tints::ring(forest), key_tints::boss(forest));
         let dealt = |a: &str, keys| dealt(a, false, &KeyModes::fixed(keys)).unwrap();
         assert_eq!(dealt(&ring, DungeonKeys::Rings), "Forest Temple Key Ring");
         assert_eq!(

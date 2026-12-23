@@ -130,35 +130,35 @@ impl Lane {
 mod tests {
     use super::super::tests::{behind, dungeon_table, dungeons};
     use super::*;
-    use crate::entrances::DUNGEONS;
+    use crate::dungeon::Dungeon;
     use crate::settings::DungeonEntrances;
 
     #[test]
     fn placing_keeps_only_what_beatable_allows_and_repeats_per_seed() {
         let table = dungeon_table();
-        let (deku, well) = (0, DUNGEONS.len() - 2);
+        let (deku, ground) = (Dungeon::DekuTree, Dungeon::TrainingGround);
         let front = table.exit(table.front_of(deku).unwrap()).id.clone();
-        let well_target = table.exit(table.front_of(well).unwrap()).id.clone();
-        // Deku's door may only ever lead into the Well.
-        let only_well = |e: &Entrances| Ok(e.targets(&front).contains(&well_target.as_str()));
+        let ground_target = table.exit(table.front_of(ground).unwrap()).id.clone();
+        // Deku's door may only ever lead into the Training Ground.
+        let only_ground = |e: &Entrances| Ok(e.targets(&front).contains(&ground_target.as_str()));
         let place = |seed| {
             Entrances::place(
                 &table,
                 dungeons(DungeonEntrances::On),
                 &[],
                 &mut Rng::new(seed),
-                only_well,
+                only_ground,
             )
             .unwrap()
             .unwrap()
         };
         for seed in 0..10 {
             let e = place(seed);
-            assert_eq!(behind(&table, &e)[deku], well);
+            assert_eq!(e.behind(&table, deku).unwrap(), Some(ground));
             assert!(e.open.is_empty(), "nothing left open");
             let mut dealt = behind(&table, &e);
             dealt.sort();
-            assert_eq!(dealt, (0..DUNGEONS.len()).collect::<Vec<_>>());
+            assert_eq!(dealt, Dungeon::ALL);
             super::super::tests::assert_coupled(&table, &e);
         }
         assert_eq!(place(3), place(3));
@@ -194,8 +194,11 @@ mod tests {
         )
         .unwrap();
         let first = first.unwrap();
-        let front = table.exit(table.front_of(0).unwrap()).id.clone();
+        let front = table
+            .exit(table.front_of(Dungeon::DekuTree).unwrap())
+            .id
+            .clone();
         // Ganon's Castle stays put under `on`: eleven doors trade.
-        assert_eq!(first.targets(&front).len(), DUNGEONS.len() - 1);
+        assert_eq!(first.targets(&front).len(), Dungeon::ALL.len() - 1);
     }
 }

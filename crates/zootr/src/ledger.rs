@@ -378,13 +378,12 @@ fn logic_needs(world: &World, hash: u64) -> Vec<LogicNeed> {
 fn room_rules(book: &Book) -> BTreeMap<u64, RoomRule> {
     let mut in_rooms = BTreeMap::new();
     for room in &book.rooms {
-        let Some(d) = (crate::entrances::DUNGEONS.iter()).find(|d| d.node.get() == room.node)
-        else {
+        let Some(d) = crate::dungeon::Dungeon::from_name(&room.node) else {
             continue;
         };
         for c in &room.file.check {
             let rule = RoomRule {
-                dungeon: d.id,
+                dungeon: d.word(),
                 room: room.file.room,
                 room_name: room.file.name.clone(),
                 needs: c.needs.clone(),
@@ -838,9 +837,7 @@ mod tests {
         };
         let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
-        let rings: Vec<_> = (1..=crate::keys::DUNGEONS.len())
-            .map(crate::key_tints::ring)
-            .collect();
+        let rings = crate::keys::DUNGEONS.map(|d| (d, crate::key_tints::ring(d)));
         const KINDS: [&str; 8] = [
             "chest", "pickup", "gift", "scrub", "shop", "cow", "fish", "prize",
         ];
@@ -853,11 +850,11 @@ mod tests {
             }
             let deal = shuffle::deal(&dealt, &fixed, &new_game).unwrap();
             for p in shuffle::scatter(deal, seed, &new_game).unwrap() {
-                let Some(n) = rings.iter().position(|r| *r == p.item) else {
+                let Some((d, _)) = rings.iter().find(|(_, r)| *r == p.item) else {
                     continue;
                 };
-                if crate::keys::dungeon_in(&p.check.area) == Some(n + 1) {
-                    home.insert(n + 1);
+                if crate::keys::dungeon_in(&p.check.area) == Some(*d) {
+                    home.insert(*d);
                 }
                 kinds.insert(kind(p.check));
             }
