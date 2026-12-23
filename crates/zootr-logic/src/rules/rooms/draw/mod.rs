@@ -5,7 +5,6 @@
 //! loses its `guess` mark. Nothing is written unless the whole tree
 //! still loads with it.
 
-use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -17,7 +16,9 @@ use super::{Key, Link, MAIN, Point, Room, Via, part_of, pins, room_part};
 use crate::logic::reviewed::{cleared, guessed};
 use crate::rules::Book;
 use crate::rules::data::{self, Origin};
-use crate::rules::set::{entry_at, file_at, quote, set_lines, write_checked};
+use crate::rules::set::{
+    by_path_last_first, entry_at, file_at, file_or_new, quote, set_lines, write_checked,
+};
 use crate::rules::switches::Switches;
 
 mod checks;
@@ -102,8 +103,7 @@ impl Edits {
     /// Applies every change to `files` and writes the files changed.
     fn write(self, dir: &Path, mut files: Files) -> Result<Vec<PathBuf>> {
         let mut at = self.at;
-        // Each file's last entry first: no line one still to come starts on moves.
-        at.sort_by(|(a, ..), (b, ..)| (&a.path, Reverse(a.line)).cmp(&(&b.path, Reverse(b.line))));
+        at.sort_by(|(a, ..), (b, ..)| by_path_last_first(a, b));
         let mut changed = BTreeSet::new();
         for (o, table, op) in at {
             let i = file_at(&files, &o.path)?;
@@ -130,10 +130,7 @@ impl Edits {
             changed.insert(i);
         }
         for (path, table, lines) in self.new {
-            let i = file_at(&files, &path).unwrap_or_else(|_| {
-                files.push((path, NEW.to_owned()));
-                files.len() - 1
-            });
+            let i = file_or_new(&mut files, path, NEW);
             files[i].1 = super::write::append(&files[i].1, table, &lines);
             changed.insert(i);
         }

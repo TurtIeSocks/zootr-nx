@@ -3,7 +3,6 @@
 //! of yours line by line, so comments and order stay. Nothing is written unless every rule
 //! and room file still loads with all of it.
 
-use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -12,7 +11,9 @@ use anyhow::{Context, Result, ensure};
 use super::write::{append, fresh, link_over};
 use super::{Key, MAIN, Room, Via, draw, part_of, pins, tree};
 use crate::rules::Book;
-use crate::rules::set::{block, file_at, quote, set_at, set_in, write_checked};
+use crate::rules::set::{
+    block, by_path_last_first, file_or_new, quote, set_at, set_in, write_checked,
+};
 
 /// A link of the room at `leaf`, as the room's files key it.
 pub struct LinkAt<'a> {
@@ -131,18 +132,14 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
             false => fresh_ones.push((format!("{leaf}/checks.toml"), *hash, fields)),
         }
     }
-    // An entry gains lines at its end, so each file's are edited last
-    // first: no line an entry still to come starts on moves.
-    yours.sort_by(|(a, _), (b, _)| (&a.path, Reverse(a.line)).cmp(&(&b.path, Reverse(b.line))));
+    // An entry gains lines at its end.
+    yours.sort_by(|(a, _), (b, _)| by_path_last_first(a, b));
     let mut changed = BTreeSet::new();
     for (origin, fields) in yours {
         changed.insert(set_at(&mut files, &origin, "[[check]]", fields)?);
     }
     for (path, hash, fields) in fresh_ones {
-        let i = file_at(&files, &path).unwrap_or_else(|_| {
-            files.push((path.clone(), String::new()));
-            files.len() - 1
-        });
+        let i = file_or_new(&mut files, path, "");
         let key = format!("hash = {hash}");
         let text = &files[i].1;
         files[i].1 = match block(text, "[[check]]", &key) {
@@ -190,10 +187,7 @@ pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<Pa
         }
         None => {
             let path = format!("{leaf}/spots.toml");
-            let i = file_at(&files, &path).unwrap_or_else(|_| {
-                files.push((path, String::new()));
-                files.len() - 1
-            });
+            let i = file_or_new(&mut files, path, "");
             let lines: Vec<String> =
                 std::iter::once(format!("part = {}", quote(&part.to_string())))
                     .chain(at.map(|a| format!("at = {}", quote(&a.to_string()))))
