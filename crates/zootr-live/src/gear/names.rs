@@ -23,8 +23,14 @@ pub enum Refused {
     /// a bag, a key and the like, which Link holds without wielding.
     OffMenu { item: String },
     /// Link doesn't hold `item`. `held` is what he holds that the menu
-    /// puts on.
-    Unheld { item: String, held: Vec<String> },
+    /// puts on, and `above` the one of it that took the menu's cell from
+    /// `item`, a tier under it.
+    Unheld {
+        item: String,
+        held: Vec<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        above: Option<String>,
+    },
     /// `item` doesn't fire at a target. `aimed` are those that do.
     Unaimed { item: String, aimed: Vec<String> },
 }
@@ -43,13 +49,22 @@ impl fmt::Display for Refused {
                 "{item} isn't put on from the menu: item takes what goes on ZR, \
                  a mask, a trade item, a sword, a shield, a tunic or boots"
             ),
-            Self::Unheld { item, held } if held.is_empty() => {
+            Self::Unheld {
+                item,
+                above: Some(above),
+                ..
+            } => write!(
+                f,
+                "the menu puts on {above}, not {item}: they share a cell, which shows the \
+                 higher tier Link holds. Only a count of 0 takes {above} away, not its IsGet"
+            ),
+            Self::Unheld { item, held, .. } if held.is_empty() => {
                 write!(
                     f,
                     "Link doesn't hold {item}. He holds nothing the menu puts on"
                 )
             }
-            Self::Unheld { item, held } => {
+            Self::Unheld { item, held, .. } => {
                 write!(f, "Link doesn't hold {item}. He holds {}", held.join(", "))
             }
             Self::Unaimed { item, aimed } => {
@@ -133,10 +148,18 @@ pub(super) fn check_held(
     names: &[String],
     held: &[&'static ItemName],
 ) -> Result<&'static ItemName, Refused> {
-    let found = held.iter().find(|h| names.iter().any(|n| n == h.get()));
-    found.copied().ok_or_else(|| Refused::Unheld {
-        item: typed.into(),
-        held: held.iter().map(|h| h.get().to_owned()).collect(),
+    let meant = |i: &ItemName| names.iter().any(|n| n == i.get());
+    let found = held.iter().find(|h| meant(h));
+    found.copied().ok_or_else(|| {
+        let menu = zootr_edits::inventory::menu();
+        let above = (menu.iter())
+            .filter(|cell| cell.iter().any(|i| meant(i)))
+            .find_map(|cell| held.iter().find(|h| cell.contains(h)));
+        Refused::Unheld {
+            item: typed.into(),
+            held: held.iter().map(|h| h.get().to_owned()).collect(),
+            above: above.map(|h| h.get().to_owned()),
+        }
     })
 }
 
@@ -186,7 +209,7 @@ mod tests {
 
     #[test]
     fn an_item_he_doesnt_hold_is_refused_with_what_he_does() {
-        let held = [item::LONGSHOT, item::BOOMERANG];
+        let held = [item::WEAPON_RANGE_BOW, item::BOOMERANG];
         let boomerang = names(item::BOOMERANG.get());
         assert_eq!(
             check_held("boomerang", &boomerang, &held),
@@ -197,14 +220,18 @@ mod tests {
             refused,
             Refused::Unheld {
                 item: "hookshot".into(),
-                held: vec![item::LONGSHOT.get().into(), item::BOOMERANG.get().into()],
+                held: vec![
+                    item::WEAPON_RANGE_BOW.get().into(),
+                    item::BOOMERANG.get().into()
+                ],
+                above: None,
             }
         );
         assert_eq!(
             refused.to_string(),
             format!(
                 "Link doesn't hold hookshot. He holds {}, {}",
-                item::LONGSHOT.get(),
+                item::WEAPON_RANGE_BOW.get(),
                 item::BOOMERANG.get()
             )
         );
@@ -215,6 +242,26 @@ mod tests {
         );
         let json = serde_json::to_value(&none).unwrap();
         assert_eq!(json["refused"], "unheld");
+    }
+
+    /// A run took the Longshot's `IsGet` away and was told Link didn't
+    /// hold the Hookshot he had: the menu goes by the count (2026-12-23).
+    #[test]
+    fn a_lower_tier_is_refused_by_the_one_that_took_its_cell() {
+        let held = [item::BOOMERANG, item::LONGSHOT];
+        let refused = check_held("hookshot", &names("hookshot"), &held).unwrap_err();
+        let Refused::Unheld { above, .. } = &refused else {
+            panic!("{refused:?}");
+        };
+        assert_eq!(above.as_deref(), Some(item::LONGSHOT.get()));
+        let said = refused.to_string();
+        assert!(
+            said.starts_with(&format!(
+                "the menu puts on {}, not hookshot",
+                item::LONGSHOT.get()
+            )),
+            "{said}"
+        );
     }
 
     #[test]

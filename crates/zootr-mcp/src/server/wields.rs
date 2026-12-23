@@ -242,6 +242,7 @@ mod tests {
         world.fakes.refusing(gear::Refused::Unheld {
             item: "deku-shield".into(),
             held: vec!["FakeSword".into()],
+            above: None,
         });
         let said = call(&client, "item", json!({ "name": "deku-shield" })).await;
         assert_eq!(
