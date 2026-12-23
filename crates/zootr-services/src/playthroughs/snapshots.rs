@@ -13,7 +13,7 @@ use serde::Serialize;
 use zootr_game::gamedata::GameData;
 use zootr_game::savefile;
 
-use super::slots::{shown, slots_in};
+use super::slots::{shown_in, slots_in};
 use super::swap::busy;
 use super::{Config, Playthrough, Runs, Target, now, progress};
 use crate::history::History;
@@ -404,7 +404,7 @@ impl Runs {
                 break;
             }
             let dir = self.snapshot_dir(id, &snapshot.name)?;
-            let Some(slot) = shown(&slots_in(&dir), None) else {
+            let Some(slot) = shown_in(&dir, None) else {
                 continue;
             };
             let Ok(save) = savefile::load(&savefile::slot_file(&dir, slot)) else {

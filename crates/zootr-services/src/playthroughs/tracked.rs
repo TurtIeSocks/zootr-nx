@@ -9,7 +9,8 @@ use anyhow::Result;
 use ounce_formats::Save;
 use zootr_game::savefile;
 
-use super::{Runs, shown, slots_in};
+use super::Runs;
+use super::slots::shown_in;
 use crate::boots::Boot;
 use crate::config::{Config, Target};
 use crate::history::{Entry, History};
@@ -64,7 +65,7 @@ impl Tracked {
 
     /// `boot`'s tracker, from its latest slot.
     pub fn of_boot(boot: &Boot, history: &History) -> Self {
-        let slot = shown(&slots_in(&boot.save), None);
+        let slot = shown_in(&boot.save, None);
         Self {
             run: format!("boot/{}", boot.id),
             seed: (boot.record.as_ref())

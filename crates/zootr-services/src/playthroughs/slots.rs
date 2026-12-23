@@ -65,7 +65,7 @@ fn saved_in(dir: &Path) -> Vec<(u8, u64)> {
 /// the latest is found from file times, and play time settles only a tie.
 /// The tracker asks on every read, and parsing every slot cost more than
 /// the rest of finding the run.
-fn shown_in(dir: &Path, view: Option<u8>) -> Option<u8> {
+pub(super) fn shown_in(dir: &Path, view: Option<u8>) -> Option<u8> {
     let saved = saved_in(dir);
     if let Some(view) = view
         && saved.iter().any(|(slot, _)| *slot == view)
