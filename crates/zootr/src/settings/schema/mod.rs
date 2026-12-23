@@ -1,31 +1,34 @@
 //! Every setting's definition, as the app and the CLI list them.
 
+use std::sync::LazyLock;
+
 use super::*;
 
+mod both_ages;
 mod checks;
 mod difficulty;
 mod economy;
+mod enemies;
 mod entrances;
-use checks::{breakable_defs, check_defs};
-use difficulty::difficulty_defs;
 mod hints;
 mod logic;
+mod presets;
 mod resources;
+use both_ages::both_ages_defs;
+use checks::{breakable_defs, check_defs};
+use difficulty::difficulty_defs;
 use economy::economy_defs;
+pub(crate) use enemies::ENEMY_KINDS;
+use enemies::enemy_defs;
 use entrances::entrance_defs;
 use hints::hint_defs;
 use logic::logic_defs;
+use presets::preset_defs;
 use resources::resource_defs;
 
 /// Every setting, each panel's sections in the order they show.
 pub fn schema() -> Vec<SettingDef> {
-    let presets = PRESETS.iter().map(|p| SettingDef {
-        parent: [Setting::KingZoraMoved, Setting::JabuOpen]
-            .contains(&p.name)
-            .then_some(Setting::RutoInJabu),
-        ..toggle(p.name, p.place, p.label, p.what)
-    });
-    let mut all: Vec<SettingDef> = presets.collect();
+    let mut all = preset_defs();
     all.extend(logic_defs());
     all.extend(entrance_defs());
     all.extend(check_defs());
@@ -37,6 +40,7 @@ pub fn schema() -> Vec<SettingDef> {
     all.extend(dream_world_defs());
     all.extend(enemy_defs());
     all.extend(enhancement_defs());
+    all.extend(both_ages_defs());
     all.extend(resource_defs());
     all.extend(difficulty_defs());
     all.push(start_def());
@@ -45,12 +49,6 @@ pub fn schema() -> Vec<SettingDef> {
     all.extend(trick_defs());
     for d in &mut all {
         d.gives = gives(d);
-        d.archipelago = crate::ap::archipelago(d).unwrap_or(Archipelago::Offered);
-        if let Kind::Choice { options, .. } = &mut d.kind {
-            for o in options {
-                o.archipelago = crate::ap::archipelago_option(d.id, &o.id);
-            }
-        }
     }
     // Stable, so each section keeps the order the panels above give it,
     // bar those `ORDER` lists.
@@ -61,6 +59,13 @@ pub fn schema() -> Vec<SettingDef> {
         (section, ORDER.iter().position(|id| *id == d.id))
     });
     all
+}
+
+/// Setting `id`'s definition. The list is built once: `--preset`'s help asks
+/// for every preset's.
+pub fn def(id: Setting) -> &'static SettingDef {
+    static ALL: LazyLock<Vec<SettingDef>> = LazyLock::new(schema);
+    (ALL.iter().find(|d| d.id == id)).expect("every setting is in the schema")
 }
 
 /// `def`, a choice of `T`, with `pick` as its base game or off: see
@@ -242,51 +247,9 @@ fn dream_world_defs() -> Vec<SettingDef> {
     )]
 }
 
-/// Which enemies stand where, and the kinds Shuffled draws.
-fn enemy_defs() -> Vec<SettingDef> {
-    let shuffled = || Requires::not(Enemies::Vanilla);
-    // Not ready for players yet: the app shows them with developer tools.
-    let mut defs = vec![
-        experimental(base(
-            choice(
-                Setting::Enemies,
-                place::ENEMIES,
-                "Shuffle Enemies",
-                "Which kind of enemy stands at each spot. Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
-                Enemies::label,
-            ),
-            Enemies::Vanilla,
-        )),
-        experimental(any_of(
-            &[shuffled()],
-            choice(
-                Setting::EnemyOdds,
-                place::ENEMIES,
-                "Enemy Odds",
-                "Weighted draws each kind as often as the game places it, so Iron Knuckles stay rare. Uniform draws every kind left on as often as any other",
-                EnemyOdds::label,
-            ),
-        )),
-    ];
-    let kinds = crate::enemies::shuffle::FAMILIES.iter().map(|f| {
-        let def = toggle(f.id, place::ENEMY_KINDS, f.label, place::ENEMY_KINDS.about);
-        experimental(any_of(
-            &[shuffled()],
-            SettingDef {
-                kind: Kind::Toggle { default: true },
-                ..def
-            },
-        ))
-    });
-    defs.extend(kinds);
-    defs
-}
-
-/// The comfort and gameplay changes, and the items either Link can use.
+/// The comfort and gameplay changes.
 fn enhancement_defs() -> Vec<SettingDef> {
-    let both = (crate::ageless::toggles::TOGGLES.iter())
-        .map(|t| toggle(t.id, place::BOTH_AGES, t.label, t.about));
-    let mut defs = vec![
+    vec![
         base(
             choice(
                 Setting::ChestSize,
@@ -447,9 +410,7 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "Blue Fire Arrows",
             "Ice Arrows act like Blue Fire, making them able to melt red ice. Item placement logic will respect this option, so it might be required to use this to progress",
         ),
-    ];
-    defs.extend(both);
-    defs
+    ]
 }
 
 /// Pro: tricks logic leaves out until one is on. Each only changes what a
@@ -603,21 +564,6 @@ fn cutscene_defs() -> Vec<SettingDef> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The enemy randomizer isn't ready for players: each of its settings
-    /// shows only with developer tools, and a seed keeps its enemies
-    /// unless one is picked.
-    #[test]
-    fn the_enemies_settings_are_experimental_and_vanilla() {
-        let defs = enemy_defs();
-        assert_eq!(defs.len(), 2 + crate::enemies::shuffle::FAMILIES.len());
-        assert!(
-            defs.iter().all(|d| d.experimental),
-            "every one experimental"
-        );
-        let vanilla = Enemies::Vanilla.word();
-        assert!(matches!(&defs[0].kind, Kind::Choice { default, .. } if *default == vanilla));
-    }
 
     /// The app draws a choice of two with a base pick as a switch, and a
     /// choice of three side by side only without one: so a base pick is

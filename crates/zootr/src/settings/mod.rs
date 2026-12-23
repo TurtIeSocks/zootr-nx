@@ -9,9 +9,8 @@ use serde_json::Value;
 
 use self::skip::AREAS;
 use crate::known::Name;
-use crate::presets::{self, PRESETS};
 use crate::starting;
-use crate::vocab::Item;
+use crate::vocab::{Item, MASKS};
 
 mod access;
 mod ammo;
@@ -62,7 +61,8 @@ pub(crate) use number::{number_moved, number_of};
 pub(crate) use pick::picks;
 pub use pick::{At, Pick};
 pub use saved::{Id, Settings};
-pub use schema::schema;
+pub(crate) use schema::ENEMY_KINDS;
+pub use schema::{def, schema};
 pub use skip::{Skip, Skips};
 pub use upgrade::SettingsVersion;
 #[cfg(any(test, feature = "fixture"))]
@@ -446,7 +446,7 @@ fn experimental(def: SettingDef) -> SettingDef {
 /// of the Logic & Access or Shuffles panels off its default, the Both Ages
 /// items aside, and one the app greys out ([`waits`]). What every
 /// randomizer wants hangs on it instead of a setting of its own: the world
-/// clock ([`presets::clock`]).
+/// clock (`presets::clock`).
 pub(crate) fn randomized(settings: &Settings) -> bool {
     randomized_in(&schema(), settings)
 }
@@ -463,15 +463,16 @@ fn randomized_in(schema: &[SettingDef], settings: &Settings) -> bool {
 
 /// The items a setting's value starts Link with by its own path, not the
 /// start inventory: the value, the items, and the toggle that shuffles them
-/// instead. Met Zelda's letter, and Gerudo Fortress Freed's membership card
-/// while NPC Gifts is off.
-const GIVES: [(At, &[Item], Option<Setting>); 2] = [
+/// instead. Met Zelda's letter, Gerudo Fortress Freed's membership card
+/// while NPC Gifts is off, and the masks of a finished mask quest.
+const GIVES: [(At, &[Item], Option<Setting>); 3] = [
     (At::On(Setting::MetZelda), &[Item::ZeldasLetter], None),
     (
         GerudoFortress::Freed.at(),
         &[Item::GerudoCard],
         Some(Setting::NpcGifts),
     ),
+    (At::On(Setting::MaskQuestDone), &MASKS, None),
 ];
 
 /// The abilities a seed can shuffle, each with its item. Off, a
@@ -494,13 +495,7 @@ pub(crate) fn unshuffled(on: &Words) -> Vec<&'static Name> {
         .collect()
 }
 
-/// The presets that hand a new game items.
-fn handed() -> impl Iterator<Item = &'static presets::Preset> {
-    PRESETS.iter().filter(|p| !p.give.is_empty())
-}
-
-/// `def`'s [`SettingDef::gives`], from [`GIVES`], [`ABILITIES`] and the
-/// presets.
+/// `def`'s [`SettingDef::gives`], from [`GIVES`] and [`ABILITIES`].
 fn gives(def: &SettingDef) -> Vec<Given> {
     let values: Vec<String> = match &def.kind {
         Kind::Toggle { .. } => vec![words::ON.into(), words::OFF.into()],
@@ -515,7 +510,6 @@ fn gives(def: &SettingDef) -> Vec<Given> {
     let all: Vec<_> = (GIVES.iter())
         .map(|&(at, items, unless)| (at, items.to_vec(), unless, false))
         .chain(ABILITIES.iter().map(off))
-        .chain(handed().map(|p| (At::On(p.name), p.give.to_vec(), None, false)))
         .collect();
     (values.into_iter())
         .filter_map(|value| {
@@ -596,7 +590,7 @@ mod tests {
         let lift = given(words::OFF, Item::PowerBracelet, None, true);
         assert_eq!(gives(Setting::ShuffleLift), lift);
         let total: usize = schema().iter().map(|d| d.gives.len()).sum();
-        assert_eq!(total, GIVES.len() + ABILITIES.len() + handed().count());
+        assert_eq!(total, GIVES.len() + ABILITIES.len());
         let items = GIVES.iter().flat_map(|(_, items, _)| items.iter());
         for item in items.chain(ABILITIES.iter().map(|(_, item)| item)) {
             assert!(starting::startable(item.word()).is_ok(), "{item}");
@@ -636,9 +630,8 @@ mod tests {
                 .map(|d| d.id)
                 .collect::<Vec<_>>()
         };
-        // Both Ages: every toggle, off, in the list's order.
-        let toggles = crate::ageless::toggles::TOGGLES.map(|t| t.id);
-        assert_eq!(rows(place::BOTH_AGES), toggles);
+        // Both Ages: every toggle off.
+        let toggles = rows(place::BOTH_AGES);
         for d in schema().iter().filter(|d| toggles.contains(&d.id)) {
             assert!(
                 matches!(d.kind, Kind::Toggle { default: false }),

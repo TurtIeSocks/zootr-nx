@@ -102,7 +102,7 @@ pub struct NewGame {
     /// How hard Link is hit, and how tough and fast enemies are.
     pub difficulty: Difficulty,
     /// The enemy families Shuffled draws, by id
-    /// ([`crate::enemies::shuffle::FAMILIES`]).
+    /// ([`ENEMY_KINDS`]).
     pub enemy_kinds: Vec<Setting>,
     /// How many cuccos Anju wants in her pen, when not all of them.
     pub anju_cuccos: Option<i32>,

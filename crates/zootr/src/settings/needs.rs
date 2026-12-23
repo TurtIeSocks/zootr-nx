@@ -215,7 +215,7 @@ mod tests {
         // The enemy odds and each kind wait on enemies that shuffle.
         let drawn = Requires::not(Enemies::Vanilla);
         let enemies: Vec<_> = (std::iter::once(Setting::EnemyOdds))
-            .chain(crate::enemies::shuffle::FAMILIES.iter().map(|f| f.id))
+            .chain(ENEMY_KINDS.map(|(id, _)| id))
             .collect();
         let (packs, needs): (Vec<_>, Vec<_>) =
             (needs.into_iter()).partition(|(id, _)| PACKS.contains(id));

@@ -12,7 +12,8 @@ use crate::prices::{Part, Seller};
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
 use crate::settings::{
     At, Bridge, Choice, DungeonKeys, Enemies, FortressKeys, GanonsBossKey, Id, Kind, OpenForest,
-    Pick, Place, Setting, SettingDef, Settings, ShopSlots, Skip, StartingAge, Words, place, schema,
+    Pick, Place, Setting, SettingDef, Settings, ShopSlots, Skip, StartingAge, Words, def, place,
+    schema,
 };
 
 pub mod bench;
@@ -450,7 +451,7 @@ const ENTRANCE_HINTS: &str = "entrance hints";
 
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)
-/// says so. The schema calls it, so it reads `def` alone.
+/// says so.
 pub fn archipelago(def: &SettingDef) -> Option<Archipelago> {
     let in_set = SETS.iter().any(|s| s.holds(def));
     if in_set || OPTIONS.contains(&def.id) {
@@ -490,6 +491,21 @@ fn on_in_ap(def: &SettingDef) -> bool {
 pub fn archipelago_option(id: Setting, option: &str) -> Archipelago {
     let held = HELD.iter().find(|h| h.0.is(id, option));
     held.map_or(Offered, |h| Later(h.2))
+}
+
+/// Every setting ([`schema`]), it and its options marked by whether the
+/// world offers them: what the app shows.
+pub fn marked() -> Vec<SettingDef> {
+    let mut all = schema();
+    for d in &mut all {
+        d.archipelago = archipelago(d).unwrap_or(Offered);
+        if let Kind::Choice { options, .. } = &mut d.kind {
+            for o in options {
+                o.archipelago = archipelago_option(d.id, &o.id);
+            }
+        }
+    }
+    all
 }
 
 /// Exposed options that change the checks or the pool together, beyond
@@ -745,8 +761,7 @@ fn described(id: Setting, description: &str) -> String {
     let held = HELD.iter().filter(|h| h.0.0 == id);
     let mut out = held.fold(description.to_owned(), |d, h| d.replace(h.1, ""));
     for (preset, _) in FOLLOWS.iter().filter(|f| f.1.0 == id) {
-        let what = crate::presets::PRESETS.iter().find(|p| p.name == *preset);
-        out.extend(what.map(|p| format!(". {}", p.what)));
+        out += &format!(". {}", def(*preset).description);
     }
     out
 }
@@ -801,7 +816,6 @@ mod tests {
     /// in the option's text.
     #[test]
     fn the_adult_forest_follows_open_forest() {
-        use crate::presets::PRESETS;
         let words = Words::of([Setting::OpenForestAdult]);
         for word in words.iter() {
             assert_eq!(super::followed(word), OpenForest::Open.at().word());
@@ -815,9 +829,9 @@ mod tests {
         assert!(words.is_subset(&open));
         let defs = crate::settings::schema();
         let forest = defs.iter().find(|d| d.id == Setting::OpenForest).unwrap();
-        let adult = PRESETS.iter().find(|p| p.name == Setting::OpenForestAdult);
+        let adult = super::def(Setting::OpenForestAdult);
         let text = described(Setting::OpenForest, forest.description);
-        assert!(text.ends_with(adult.unwrap().what), "{text}");
+        assert!(text.ends_with(adult.description), "{text}");
     }
 
     /// Each held sentence is still in its setting's text, so the world's
@@ -905,7 +919,7 @@ mod tests {
 
     #[test]
     fn a_toggle_left_out_but_on_in_every_seed_is_forced() {
-        let defs = crate::settings::schema();
+        let defs = super::marked();
         use super::{AlwaysOn, Later, Never};
         let ap = |id: Setting| defs.iter().find(|d| d.id == id).unwrap().archipelago;
         assert!(matches!(ap(Setting::Chests), AlwaysOn(_)));

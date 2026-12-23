@@ -404,7 +404,7 @@ fn via(item: &str, new_game: &NewGame) -> &'static str {
             .defaults()
             .contains(&format!("{}=true", got_flag(item)));
     match presets::holding(&new_game.on, item) {
-        Some(label) => label,
+        Some(preset) => settings::def(preset).label,
         None if inventory => "Starting inventory",
         None => "Game data edit",
     }

@@ -17,7 +17,6 @@ use crate::flows::Rewrites;
 use crate::flows::{self, param};
 use crate::known::{Name, actor, field, flow, item};
 use crate::settings::{NewGame, Setting};
-use crate::vocab::Item;
 
 /// The eight masks, as the pool holds them.
 pub const ALL: [&Name; 8] = [
@@ -29,18 +28,6 @@ pub const ALL: [&Name; 8] = [
     item::MASK_ZORA,
     item::MASK_GERUDO,
     item::MASK_TRUTH,
-];
-
-/// [`ALL`], as the items a new game starts with.
-pub const ITEMS: [Item; 8] = [
-    Item::KeatonMask,
-    Item::SkullMask,
-    Item::SpookyMask,
-    Item::BunnyHood,
-    Item::GoronMask,
-    Item::ZoraMask,
-    Item::GerudoMask,
-    Item::MaskOfTruth,
 ];
 
 /// The masks `new_game` adds to the pool.
@@ -177,6 +164,7 @@ mod tests {
     use super::*;
     use crate::checks::{NEVER, actors, banc_files, load_banc};
     use crate::known::map;
+    use crate::vocab::{Item, MASKS};
     use crate::world::presence_of;
 
     /// The shop and the buyers' common flow, as `new_game` writes them.
@@ -247,7 +235,7 @@ mod tests {
 
     #[test]
     fn a_starting_word_names_each_mask() {
-        let start = crate::starting::Start::of(&ITEMS);
+        let start = crate::starting::Start::of(&MASKS);
         let held: std::collections::BTreeSet<_> = start.owned().into_iter().collect();
         assert_eq!(held, ALL.iter().map(|m| m.get()).collect());
     }

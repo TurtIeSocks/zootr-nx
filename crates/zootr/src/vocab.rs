@@ -36,6 +36,18 @@ pub(crate) fn held(word: &str) -> bool {
         .any(|p| word.len() > p.len() && word.starts_with(p))
 }
 
+/// The eight masks.
+pub const MASKS: [Item; 8] = [
+    Item::KeatonMask,
+    Item::SkullMask,
+    Item::SpookyMask,
+    Item::BunnyHood,
+    Item::GoronMask,
+    Item::ZoraMask,
+    Item::GerudoMask,
+    Item::MaskOfTruth,
+];
+
 words! {
     /// Something Link can hold. A rule file asks for one by `item:<word>`
     /// ([`Item::held`], or a pickup that stands for it), and a new game
