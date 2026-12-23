@@ -152,9 +152,19 @@ pub enum Verdict {
     Unknown(String),
 }
 
+/// Why a spot on a floor or a water is [`Verdict::Unknown`] when no part of
+/// the logic holds it, or it's in one logic never reaches: a gap in the
+/// room files and a walled pocket look the same.
+const UNLISTED: &str = "logic doesn't list this spot";
+
 impl Verdict {
     pub fn is_in(&self) -> bool {
         *self == Verdict::InBounds
+    }
+
+    /// Whether it's unknown because logic doesn't list the spot.
+    pub fn is_unlisted(&self) -> bool {
+        matches!(self, Verdict::Unknown(why) if why == UNLISTED)
     }
 }
 
@@ -481,19 +491,14 @@ impl<'l> Sight<'l> {
             out(format!("{d:.1} m over the floor, on nothing the map holds"))
         } else if inside {
             out("inside a wall".into())
-        } else if part.is_none() && self.logic.is_some() {
-            out(format!("on {under} no part holds"))
-        } else if reach == Some(Reach::Never) {
-            out(format!(
-                "logic never reaches part {}",
-                named.as_deref().unwrap_or_default()
-            ))
         } else if let Some(s) = within {
             // The navmesh runs under it, as it can go (lifted, broken),
             // but while it stands he's inside it.
             out(format!("inside {}", zootr_logic::tools::words(&s.name)))
         } else if self.logic.is_none() {
             Verdict::Unknown(format!("no room files for {}", self.level.map))
+        } else if part.is_none() || reach == Some(Reach::Never) {
+            Verdict::Unknown(UNLISTED.into())
         } else if reach == Some(Reach::More) {
             Verdict::Unknown(format!(
                 "part {} needs more items",
