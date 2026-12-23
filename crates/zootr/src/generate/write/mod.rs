@@ -428,6 +428,9 @@ pub fn write_mod(
     };
     let mut tables = actors::Tables::load(romfs)?;
     crate::pack_rows::write(&mut tables, &new_game.packs)?;
+    if new_game.on.has(Setting::BombchuDrops) {
+        crate::drops::bombchus::write_loose(&mut tables)?;
+    }
     let shelves = shops::Shelves::new(&slots, drops, new_game, &gd, &tables)?;
     let mut parts = Parts::new(romfs, drops, new_game, reads, &gd)?;
     let stand_ins: Vec<(u64, String)> = (parts.stand_ins.iter())
@@ -509,9 +512,8 @@ pub fn write_mod(
     dig::write(romfs, &mut builder, drops, &new_game.items())?;
     crate::difficulty::write(&mut builder, new_game.difficulty)?;
     // Once every copy of a breakable's pack is made.
-    if new_game.on.has(Setting::BombchuDrops) {
-        crate::bombchu_drops::write(&mut builder)?;
-    }
+    let chus = new_game.on.has(Setting::BombchuDrops);
+    crate::drops::write(&mut builder, &new_game.drops, chus)?;
     // After the seed's own files, which win over every mod, and before the
     // looks, which apply on top of the mods.
     let laid = crate::overlay::write(romfs, &mut builder, &new_game.overlays)?;

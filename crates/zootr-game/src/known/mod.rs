@@ -35,6 +35,7 @@ macro_rules! n {
 }
 
 pub mod actor;
+pub mod drop_table;
 mod dump;
 pub mod field;
 pub mod flag;
