@@ -467,6 +467,11 @@ impl Nup {
         &self.packages
     }
 
+    /// The package with that title id and version.
+    pub fn find_package(&self, title_id: u64, version: u32) -> Option<&Package> {
+        (self.packages.iter()).find(|p| p.title_id == title_id && p.version == version)
+    }
+
     pub fn name(&self, node: Node) -> &str {
         let n = match node {
             Node::Dir(d) => self.dirs[d.0 as usize].name,

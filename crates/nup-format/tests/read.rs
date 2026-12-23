@@ -248,6 +248,12 @@ fn reads_several_packages() {
         (b.kind, u.kind, u.version),
         (Kind::Base, Kind::Update, 131072)
     );
+    assert_eq!(nup.find_package(TITLE | 0x800, 131072), Some(u));
+    assert_eq!(
+        nup.find_package(TITLE, 131072),
+        None,
+        "the base is version 0"
+    );
     let Some(Node::File(f)) = nup.find(u.romfs.unwrap(), "a") else {
         panic!()
     };
