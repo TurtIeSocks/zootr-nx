@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -11,8 +12,9 @@ use toml::Spanned;
 
 use super::data::{self, Lines, Origin};
 use super::rooms::tree::AREAS;
-use super::{Book, CheckEntry, Ctx, Expr, PartRule, friendly, halves, kinds, parse, rooms};
+use super::{Book, CheckEntry, Ctx, Expr, PartRule, friendly, halves, kinds, parse, rooms, whole};
 use crate::entrances::warps::OWLS;
+use crate::logic::regions::map_word;
 use crate::settings;
 use crate::vocab;
 use crate::world::Era;
@@ -43,18 +45,25 @@ fn source_word(word: &str) -> Result<String> {
     }
 }
 
-/// The settings the rule files read, by id: `setting:bombchus=free` reads
-/// `bombchus`.
-pub fn settings_read() -> BTreeSet<String> {
-    let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | ':' | '=');
-    let files = hand_files(data::BUILT_IN).expect("every hand file is built in");
-    (files.iter())
-        .flat_map(|(_, text)| text.split(move |c: char| !word(c)))
-        .filter_map(|w| w.strip_prefix("setting:"))
-        .map(|w| w.split_once('=').map_or(w, |(id, _)| id))
-        .filter(|id| !id.is_empty())
-        .map(String::from)
-        .collect()
+/// The settings the logic files read, a room's too, by id:
+/// `setting:bombchus=free` reads `bombchus`.
+pub fn settings_read() -> &'static BTreeSet<String> {
+    static READ: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
+        let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | ':' | '=');
+        (data::BUILT_IN.iter())
+            .flat_map(|(_, text)| text.split(move |c: char| !word(c)))
+            .filter_map(|w| w.strip_prefix("setting:"))
+            .map(setting_id)
+            .filter(|id| !id.is_empty())
+            .map(String::from)
+            .collect()
+    });
+    &READ
+}
+
+/// The setting a word asks: `bombchus` of `bombchus=free`.
+fn setting_id(word: &str) -> &str {
+    word.split_once('=').map_or(word, |(id, _)| id)
 }
 
 /// The hand rule files in `tree`, in [`HAND`]'s order, each of which must
@@ -81,6 +90,7 @@ fn real(hash: u64) -> bool {
 /// Every hand rule in `tree`: the files of [`HAND`], then the hand half
 /// of each file of yours under `areas/` ([`halves`]), every line where it
 /// is in its file.
+#[cfg(test)]
 pub(super) fn hand_files(tree: &[(&str, &str)]) -> Result<Vec<(String, String)>> {
     let mut out: Vec<(String, String)> = (hand(tree)?.into_iter())
         .map(|(p, t)| (p.to_owned(), t.to_owned()))
@@ -103,6 +113,7 @@ impl Book {
 
     /// The book from a data tree, each file by its path in it.
     pub fn from_tree(tree: &[(&str, &str)]) -> Result<Self> {
+        whole::files(tree)?;
         crate::check_names::check(tree)?;
         let halves = halves::split(tree, real)?;
         let mut rooms: Vec<(&str, &str)> = data::pairs(&halves.rooms);
@@ -112,7 +123,10 @@ impl Book {
         );
         let mut files = hand(tree)?;
         files.extend(data::pairs(&halves.hand));
-        Self::from_parts(&files, &rooms)
+        let book = Self::from_parts(&files, &rooms)?;
+        whole::links(&book.rooms)?;
+        whole::key_parts(&book)?;
+        Ok(book)
     }
 
     #[cfg(test)]
@@ -314,6 +328,14 @@ impl Book {
                     rule.hash
                 ),
             };
+            if let Some(setting) = &rule.setting {
+                let asked = |t: &String| t == setting || setting_id(t) == setting;
+                ensure!(
+                    self.toggles.iter().any(asked),
+                    "{origin}: check {}'s setting `{setting}` isn't one there is",
+                    rule.hash
+                );
+            }
             let name = crate::check_names::of(rule.hash).map(String::from);
             let mut needs = need(&needs, &origin)?;
             super::defeat::scope(&mut needs, &rule.hash.to_string());
@@ -545,22 +567,28 @@ impl Book {
                 })?;
             }
         }
-        for (hash, entry) in &self.checks {
-            if let Some(region) = &entry.region {
+        // A check with no place written stands where its placement does,
+        // which only the world knows.
+        let checks = (self.checks.iter()).map(|(hash, c)| {
+            let place = c.place.as_ref().map(|(node, _)| node.as_str());
+            (&c.region, place, &c.origin, format!("check {hash}"))
+        });
+        let sources = (self.sources.iter()).map(|s| {
+            (
+                &s.region,
+                Some(s.place.as_str()),
+                &s.origin,
+                format!("source {}", s.name),
+            )
+        });
+        for (region, place, origin, what) in checks.chain(sources) {
+            let Some(region) = region else { continue };
+            let map = map_of(region)
+                .with_context(|| format!("{origin}: {what}'s region {region} has no [[region]]"))?;
+            if let Some(here) = place.map(map_word) {
                 ensure!(
-                    map_of(region).is_some(),
-                    "{}: check {hash}'s region {region} has no [[region]]",
-                    entry.origin
-                );
-            }
-        }
-        for source in &self.sources {
-            if let Some(region) = &source.region {
-                ensure!(
-                    map_of(region).is_some(),
-                    "{}: source {}'s region {region} has no [[region]]",
-                    source.origin,
-                    source.name
+                    here == map,
+                    "{origin}: {what} stands in {here}, and its region {region} is one of {map}'s"
                 );
             }
         }
@@ -697,6 +725,49 @@ mod tests {
         assert!(err.contains("`sumit`"), "{err}");
     }
 
+    /// A check whose setting is misspelt would count as one a seed may
+    /// leave undealt, whatever the settings say.
+    #[test]
+    fn a_checks_setting_is_one_there_is() {
+        let check = |setting: &str| {
+            let rule = format!(
+                "[[check]]\nhash = 1\nname = \"x\"\nneeds = \"child\"\nsetting = \"{setting}\"\n"
+            );
+            Book::from_files(&[(ABILITIES, ""), ("a.toml", &rule)])
+        };
+        for there in ["cows", "fishsanity", "beans=shuffled"] {
+            assert!(check(there).is_ok(), "{there}");
+        }
+        for gone in ["cow", "beans=shufled"] {
+            let err = format!("{:#}", check(gone).err().unwrap());
+            assert!(err.contains(gone) && err.contains("a.toml"), "{err}");
+        }
+    }
+
+    #[test]
+    fn a_region_is_one_of_the_map_its_check_stands_in() {
+        let region = "[[region]]\nname = \"far-side\"\nmap = \"gerudo-valley\"\n";
+        let at = |place: &str| {
+            let check = format!(
+                "[[check]]\nhash = 1\nname = \"x\"\nplace = \"{place}\"\nera = \"child\"\n\
+                 region = \"far-side\"\nneeds = \"always\"\n"
+            );
+            Book::from_files(&[(ABILITIES, ""), ("a.toml", region), ("b.toml", &check)])
+        };
+        assert!(at("gerudo-valley-child").is_ok());
+        let err = format!("{:#}", at("kokiri-forest-child").err().unwrap());
+        assert!(err.contains("far-side"), "{err}");
+        let source = |place: &str| {
+            let source = format!(
+                "[[source]]\nname = \"x\"\nplace = \"{place}\"\nera = \"child\"\n\
+                 region = \"far-side\"\nitem = \"beat:morpha\"\nneeds = \"always\"\n"
+            );
+            Book::from_files(&[(ABILITIES, ""), ("a.toml", region), ("b.toml", &source)])
+        };
+        assert!(source("gerudo-valley-child").is_ok());
+        assert!(source("kokiri-forest-child").is_err());
+    }
+
     #[test]
     fn an_unknown_word_names_itself_and_its_file() {
         let ok = (ABILITIES, "");
@@ -728,6 +799,10 @@ mod tests {
         let read = settings_read();
         assert!(read.contains("open-forest") && read.contains("kakariko-gate"));
         assert!(read.contains("bombchus"), "a choice is read by its id");
+        assert!(
+            read.contains("dungeon-shortcuts"),
+            "a room file reads it, no rule file does"
+        );
         let words = settings::toggles();
         let known = |id: &String| {
             words
