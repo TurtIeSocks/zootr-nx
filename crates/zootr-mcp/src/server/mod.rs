@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use zootr_derive::nav::bounds::{Verdict, Where};
 use zootr_live::dev::State;
+use zootr_live::dev::collect;
 use zootr_live::dev::status::Stated;
 use zootr_live::live::GRACE;
 use zootr_live::target::Target;
@@ -76,8 +77,7 @@ const STATE: Tool = played!(state, Role::Sense, None);
 const SEE: Tool = played!(see, Role::Sense, None);
 const FRAME: Tool = played!(frame, Role::Sense, None);
 const ANSWER: Tool = played!(answer, Role::Neither, None);
-// Every press of A it may take, with their waits.
-const DISMISS: Tool = played!(dismiss, Role::Clears, Some(Duration::from_secs(30)));
+const DISMISS: Tool = played!(dismiss, Role::Clears, graced(collect::CLOSE));
 
 /// The tools on the run's game. `start` and `finish` run alone.
 const PLAYED: &[Tool] = &[
