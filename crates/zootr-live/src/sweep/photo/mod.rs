@@ -421,6 +421,7 @@ impl<'a, I: Input> Pass<'a, I> {
             .append(true)
             .open(self.out.join("survey.jsonl"))?;
         let mut best: Option<u32> = None;
+        let mut missed = None;
         for ((side, step), at) in tries {
             if step > 0 && best.is_some_and(|p| p > 0) {
                 break;
@@ -433,6 +434,7 @@ impl<'a, I: Input> Pass<'a, I> {
                     return Err(e);
                 }
                 eprintln!("  {side_name} {step}: {e:#}");
+                missed = Some(e);
                 continue;
             }
             let trying = tried.join(format!("{}-{side_name}-{step}.png", s.hash));
@@ -454,6 +456,12 @@ impl<'a, I: Input> Pass<'a, I> {
             if points >= GOOD {
                 break;
             }
+        }
+        // Not one stand worked (a menu left open): the setup's fault, not
+        // the check's, so it gets no line and the map loads again.
+        if let (None, Some(e)) = (best, missed) {
+            self.here = None;
+            return Err(e.context("no side could be stood at"));
         }
         line.verdict = match best {
             None => Shot::NoSpot,
