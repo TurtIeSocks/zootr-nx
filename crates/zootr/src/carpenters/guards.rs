@@ -23,16 +23,14 @@ use oot_api::{SageOfSpirit, Step};
 use ounce_formats::{EventKind, Flowchart, Link, Params, Value};
 use ounce_romfs::Romfs;
 
-use super::CLEARED;
+use super::{CARD, CLEARED};
 use crate::checks::Drop;
 use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, string};
 use crate::gamedata::got_flag;
 use crate::gifts::GIFTS;
-use crate::known::{FlagName, MapName, Name, actor, flag, flow, item, map, scene};
+use crate::known::{FlagName, MapName, Name, actor, flag, flow, map, scene};
 use crate::steps;
 
-/// What the Gerudo give.
-pub const CARD: &Name = item::TOKEN_GERUDO;
 /// The quest the guards read.
 pub const CHALLENGE: &Name = flow::SAGE_OF_SPIRIT;
 /// The quest's first step, which the head carpenter's intro moves it to.

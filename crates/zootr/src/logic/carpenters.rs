@@ -1,4 +1,4 @@
-//! What each cell's checks need, from [`CELLS`]:
+//! What the checks of the carpenters' cells need, from [`CELLS`]:
 //!
 //! | Check | Needs |
 //! |---|---|
@@ -27,7 +27,7 @@
 use anyhow::Result;
 use oot_api::Ability;
 
-use super::{CARD, CELLS, Cell};
+use crate::holders::carpenters::{CARD, CELLS, Cell, cell_of_key};
 use crate::keys;
 use crate::keys::KeyPlace;
 use crate::rules::{Book, Ctx, Need};
@@ -44,7 +44,7 @@ pub fn check_need(book: &Book, ctx: &Ctx, hash: u64, item: &str) -> Result<Optio
     // A thief's check exists only while her cell is jailed: a freed one's
     // leaves the pool.
     let thief = CELLS.iter().find(|c| c.thief == hash);
-    if let Some(cell) = thief.or_else(|| super::cell_of_key(item)) {
+    if let Some(cell) = thief.or_else(|| cell_of_key(item)) {
         return beaten(book, ctx, cell).map(Some);
     }
     source_need(book, ctx, item)

@@ -246,15 +246,14 @@ pub(super) fn keys(
         None => keys::dungeon_need(check, ctx)
             .map(|n| added!("small keys", "keys::dungeon_need", None, n)),
     };
-    let carpenters =
-        crate::carpenters::logic::check_need(book, ctx, check.hash, &check.item)?.map(|n| {
-            added!(
-                "the carpenters' quest",
-                "carpenters::logic::check_need",
-                None,
-                n
-            )
-        });
+    let carpenters = super::carpenters::check_need(book, ctx, check.hash, &check.item)?.map(|n| {
+        added!(
+            "the carpenters' quest",
+            "logic::carpenters::check_need",
+            None,
+            n
+        )
+    });
     let silver = silver::need_behind(|p| p.behind(check), ctx)
         .map(|n| added!("silver rupees", "silver::need_behind", None, n));
     Ok([small, carpenters, silver].into_iter().flatten().collect())

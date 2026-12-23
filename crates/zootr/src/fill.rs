@@ -754,7 +754,7 @@ pub(crate) mod tests {
             for p in copies {
                 assert_ne!(
                     p.check.item,
-                    crate::carpenters::guards::CARD.get(),
+                    crate::carpenters::CARD.get(),
                     "{}",
                     p.check.hash
                 );
