@@ -441,22 +441,19 @@ impl Tree {
             fix: vec![],
             pos: HashMap::new(),
             order: vec![],
-            placed: vec![None; self.pool.len()],
+            named: vec![false; self.pool.len()],
         };
         w.node(self.root);
         let data_end = w.out.len();
         let mut blob = vec![];
+        let mut placed = vec![None; self.pool.len()];
         for &i in &w.order {
-            w.placed[i] = Some(data_end + blob.len());
+            placed[i] = Some(data_end + blob.len());
             blob.extend_from_slice(&self.pool[i]);
             blob.extend_from_slice(&self.tails[i]);
         }
         let Writer {
-            mut out,
-            fix,
-            pos,
-            placed,
-            ..
+            mut out, fix, pos, ..
         } = w;
         out.extend_from_slice(&blob);
         for (at, to) in fix {
@@ -642,7 +639,8 @@ struct Writer<'a> {
     pos: HashMap<usize, usize>,
     /// Pool entries in the order they're first named.
     order: Vec<usize>,
-    placed: Vec<Option<usize>>,
+    /// Which of them are in `order`.
+    named: Vec<bool>,
 }
 
 fn put(out: &mut [u8], at: usize, bytes: &[u8]) {
@@ -657,7 +655,8 @@ impl Writer<'_> {
     }
 
     fn name(&mut self, i: usize) {
-        if self.placed[i].is_none() && !self.order.contains(&i) {
+        if !self.named[i] {
+            self.named[i] = true;
             self.order.push(i);
         }
     }
