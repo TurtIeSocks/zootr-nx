@@ -17,7 +17,7 @@ use crate::known::{field, flag};
 use crate::rules::rooms::write;
 use crate::vocab::Item;
 use crate::{
-    arrivals, checks, cut, cutscenes, events, fill, flags, flows, items, keys, logic, rules,
+    arrivals, audits, checks, cut, cutscenes, events, fill, flags, flows, items, keys, logic, rules,
 };
 
 pub(super) fn cutscenes(romfs: &Romfs) -> Result<()> {
@@ -381,22 +381,22 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 None => None,
             };
             let book = crate::rules::Book::load()?;
-            let audits = crate::rules::audit::audit(&book, only.as_deref());
+            let audits = audits::evidence::audit(&book, only.as_deref());
             anyhow::ensure!(!audits.is_empty(), "no room files for that dungeon yet");
             audits.iter().for_each(|a| print!("{a}"));
         }
         LogicCommand::Bypass { area } => {
             let book = crate::rules::Book::load()?;
-            let found = logic::bypass::audit(romfs, &book, area.as_deref())?;
-            let list = logic::bypass::List::read(std::path::Path::new(rules::LOGIC_DIR))?;
+            let found = audits::bypass::audit(romfs, &book, area.as_deref())?;
+            let list = audits::bypass::List::read(std::path::Path::new(rules::LOGIC_DIR))?;
             let mut count = std::collections::BTreeMap::<&str, usize>::new();
             for f in &found {
                 let kind = match (&f.verdict, list.status(f)) {
-                    (logic::bypass::Verdict::Holds, _) => "holds",
-                    (logic::bypass::Verdict::Unreached, _) => "unreached",
-                    (logic::bypass::Verdict::Unread(_), _) => "unread",
-                    (_, Some(logic::bypass::Status::Ok)) => "ok",
-                    (_, Some(logic::bypass::Status::Open)) => "open",
+                    (audits::bypass::Verdict::Holds, _) => "holds",
+                    (audits::bypass::Verdict::Unreached, _) => "unreached",
+                    (audits::bypass::Verdict::Unread(_), _) => "unread",
+                    (_, Some(audits::bypass::Status::Ok)) => "ok",
+                    (_, Some(audits::bypass::Status::Open)) => "open",
                     (_, None) => "new",
                 };
                 *count.entry(kind).or_default() += 1;
@@ -415,23 +415,23 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
         } => {
             let book = crate::rules::Book::load()?;
             if keys {
-                let mut rows = logic::benchmark::keys::rows(romfs, &book)?;
+                let mut rows = audits::benchmark::keys::rows(romfs, &book)?;
                 rows.retain(|d, _| place.as_deref().is_none_or(|p| p == d));
-                print!("{}", logic::benchmark::keys::report(&rows));
+                print!("{}", audits::benchmark::keys::report(&rows));
                 return Ok(());
             }
-            let ctx = logic::benchmark::ctx(romfs)?;
-            let mut rows = logic::benchmark::rows(&book, &ctx, place.as_deref())?;
-            logic::benchmark::whole::judge(romfs, &mut rows)?;
+            let ctx = audits::benchmark::ctx(romfs)?;
+            let mut rows = audits::benchmark::rows(&book, &ctx, place.as_deref())?;
+            audits::benchmark::whole::judge(romfs, &mut rows)?;
             if maintainer_verified {
-                rows.retain(|r| r.label == logic::benchmark::Label::Verified);
+                rows.retain(|r| r.label == audits::benchmark::Label::Verified);
             }
-            print!("{}", logic::benchmark::report(&rows));
+            print!("{}", audits::benchmark::report(&rows));
             if let Some(dir) = held_out {
                 let held =
-                    logic::benchmark::held_out::rows(romfs, &dir, &book, &ctx, place.as_deref())?;
+                    audits::benchmark::held_out::rows(romfs, &dir, &book, &ctx, place.as_deref())?;
                 println!("\nHeld out ({}), apart from the baseline:", dir.display());
-                print!("{}", logic::benchmark::report(&held));
+                print!("{}", audits::benchmark::report(&held));
             }
         }
         LogicCommand::Keys { sim: Some(id), .. } => {
@@ -449,14 +449,14 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
         LogicCommand::Keys { dungeon, write, .. } => {
             let book = crate::rules::Book::load()?;
             let files = write
-                .then(|| logic::worst::files(romfs, &book))
+                .then(|| audits::keys::files(romfs, &book))
                 .transpose()?;
             for (path, text) in files.into_iter().flatten() {
                 let path = std::path::Path::new(crate::rules::LOGIC_DIR).join(path);
                 std::fs::write(&path, text)?;
                 println!("{}", path.display());
             }
-            let shown = (!write).then(|| logic::worst::every(romfs, &book, dungeon.as_deref()));
+            let shown = (!write).then(|| audits::keys::every(romfs, &book, dungeon.as_deref()));
             for (_, rules) in shown.transpose()?.into_iter().flatten() {
                 for r in rules {
                     let Some(needs) = r.needs else { continue };
@@ -499,10 +499,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 crate::flagmap::Graph::build(romfs)?,
                 crate::rules::Book::load()?,
             );
-            print!(
-                "{}",
-                crate::rules::quest_gates::audit(romfs, &graph, &book)?
-            );
+            print!("{}", audits::quest_gates::audit(romfs, &graph, &book)?);
         }
         LogicCommand::Derive {
             kinds,

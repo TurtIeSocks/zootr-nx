@@ -16,7 +16,7 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use super::{By, Row, Verdict, judged};
-use crate::logic::nothing::{self, Bare};
+use crate::bare::{self, Bare};
 use crate::logic::scope::Scope;
 use crate::logic::sets::Sets;
 use crate::rules::{Book, Expr};
@@ -48,7 +48,7 @@ pub fn judge(romfs: &Romfs, rows: &mut [Row]) -> Result<()> {
         .map(|(leaf, room, key, expr)| (leaf.as_str(), *room, key.as_str(), expr))
         .collect();
     let derived = Book::load()?.with_rules(&laid)?;
-    let ids: BTreeMap<String, String> = (nothing::folders(&hand).into_iter())
+    let ids: BTreeMap<String, String> = (bare::folders(&hand).into_iter())
         .map(|(id, folder)| (folder, id))
         .collect();
     let (hand, derived) = (Side::new(romfs, &hand)?, Side::new(romfs, &derived)?);
@@ -71,20 +71,20 @@ pub fn judge(romfs: &Romfs, rows: &mut [Row]) -> Result<()> {
 }
 
 /// One book's world.
-pub(in crate::logic) struct Side<'b> {
+pub(in crate::audits) struct Side<'b> {
     book: &'b Book,
     pub bare: Bare,
 }
 
 impl<'b> Side<'b> {
-    pub(in crate::logic) fn new(romfs: &Romfs, book: &'b Book) -> Result<Self> {
+    pub(in crate::audits) fn new(romfs: &Romfs, book: &'b Book) -> Result<Self> {
         let bare = Bare::build(romfs, book)?;
         Ok(Self { book, bare })
     }
 
     /// Place `id`'s sets at each era Link has a way into it at, searched
     /// from its ways in holding what its inside rule asks at least.
-    pub(in crate::logic) fn sets(&self, id: &str) -> Result<Vec<(Era, Sets)>> {
+    pub(in crate::audits) fn sets(&self, id: &str) -> Result<Vec<(Era, Sets)>> {
         let (world, pool) = (&self.bare.world, self.bare.pool());
         let scope = Scope::of(world, self.book, &self.bare.ctx, id)?;
         let mut out = vec![];
@@ -99,7 +99,7 @@ impl<'b> Side<'b> {
     }
 
     /// The sets that get `check` at each era of `searched`.
-    pub(in crate::logic) fn of(
+    pub(in crate::audits) fn of(
         &self,
         searched: &[(Era, Sets)],
         check: u64,

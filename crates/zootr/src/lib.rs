@@ -34,6 +34,7 @@ pub mod arrivals;
 pub mod asked;
 pub mod audio;
 pub mod autosave;
+pub mod bare;
 pub mod beans;
 mod blue_fire_arrows;
 mod blue_warps;

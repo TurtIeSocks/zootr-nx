@@ -198,7 +198,7 @@ fn derived_kind(check: &ItemCheck) -> bool {
 /// which the kind's blanket word would only narrow. It measures reaching
 /// a boulder, a beehive or a butterfly, not lifting, knocking it down or
 /// turning it, so their words stand, as a scrub's does.
-pub(super) fn kind(
+pub fn kind(
     book: &Book,
     ctx: &Ctx,
     check: &ItemCheck,

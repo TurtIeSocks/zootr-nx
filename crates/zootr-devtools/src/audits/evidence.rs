@@ -5,8 +5,8 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use super::Book;
-use super::rooms::{Room, folder};
+use crate::rules::Book;
+use crate::rules::rooms::{Room, folder};
 
 /// One dungeon's lists, by its room folder.
 pub struct Audit {

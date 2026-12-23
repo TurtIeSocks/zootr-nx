@@ -10,9 +10,9 @@ use anyhow::Result;
 use oot_api::{DoorOfTime, Step};
 use ounce_romfs::Romfs;
 
-use super::{Book, Expr};
 use crate::flagmap::{Gate, Graph};
 use crate::known::{Name, field, flow};
+use crate::rules::{Book, Expr, always};
 use crate::steps;
 use crate::vocab::{IMPLIES, Place};
 
@@ -66,7 +66,7 @@ pub struct Report {
 pub fn audit(romfs: &Romfs, graph: &Graph, book: &Book) -> Result<Report> {
     let implied = implies();
     let mut report = Report::default();
-    let always = super::files::always();
+    let always = always();
     let checks = crate::roster::all(romfs)?;
     for check in checks.into_iter().filter(|c| !crate::ledger::kept_out(c)) {
         let entry = book.check(check.hash);

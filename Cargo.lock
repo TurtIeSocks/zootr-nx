@@ -7349,6 +7349,7 @@ dependencies = [
  "zootr",
  "zootr-hook",
  "zootr-live",
+ "zootr-logic",
 ]
 
 [[package]]

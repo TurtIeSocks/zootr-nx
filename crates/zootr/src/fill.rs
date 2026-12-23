@@ -814,8 +814,7 @@ pub(crate) mod tests {
     #[test]
     fn key_ring_seeds_fill_and_keep_each_ring_out_of_the_rooms_that_need_it() {
         let Some(romfs) = dev_dump() else { return };
-        let fewest =
-            crate::logic::benchmark::keys::by_check(&romfs, &Book::load().unwrap()).unwrap();
+        let fewest = crate::bare::fewest::by_check(&romfs, &Book::load().unwrap()).unwrap();
         let rings = || (Setting::Keys, DungeonKeys::Rings.into());
         let at_home = std::sync::atomic::AtomicU32::new(0);
         let outside = |filled: &Filled| {

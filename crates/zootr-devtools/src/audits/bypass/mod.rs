@@ -21,9 +21,9 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
-use super::nothing::{self, Bare, Set, cheapest};
-use super::scope::Scope;
-use super::{Edge, Gives, Graph, Source};
+use crate::bare::{self, Bare, Set, cheapest};
+use crate::logic::scope::Scope;
+use crate::logic::{Edge, Gives, Graph, Source};
 use crate::rules::rooms::room_part;
 use crate::rules::{Book, Have, Need, flag_hash, water_word};
 use crate::world::Era;
@@ -347,7 +347,7 @@ pub fn audit(romfs: &Romfs, book: &Book, only: Option<&str>) -> Result<Vec<Findi
         .flat_map(|(&k, edges)| edges.iter().map(move |&e| (e, k)))
         .collect();
     let mut out = Vec::new();
-    let live = nothing::live(book);
+    let live = bare::live(book);
     if let Some(only) = only {
         anyhow::ensure!(live.contains_key(only), "no live place `{only}`");
     }
@@ -634,8 +634,8 @@ impl std::fmt::Display for Finding {
 mod tests {
     use oot_api::{Ability, Area, Check, Placement};
 
-    use super::super::{Gives, Location, Source};
     use super::*;
+    use crate::logic::{Gives, Location, Source};
     use crate::rules::Need;
 
     const DOOR: &str = "#0d00d00d";
