@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::ainb::{File, Graph, NodeKind, Patch, Value};
+use ounce_formats::ainb::{File, Graph, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::locks::{GRAVE, POTION_BACK, alone};
@@ -169,28 +169,14 @@ impl Parts {
         f.link(door, field::ENABLE_OPEN, key, BOOL)?;
         self.bar(&mut f, door, key)?;
         // What read the plain door reads this one.
-        let mut ends = Vec::new();
         for (reader, node) in graph.nodes.iter().enumerate() {
             for input in &node.inputs {
-                for (i, s) in input.sources.iter().enumerate() {
-                    if s.node != at {
-                        continue;
-                    }
-                    match node.kind {
-                        NodeKind::ModuleOutput => ends.push((reader, &input.name, i, &s.output)),
-                        _ => {
-                            let (from, to) = ((at, &*s.output), (door, &*s.output));
-                            f.swap_source(reader, &input.name, from, to)?;
-                        }
-                    }
+                for s in input.sources.iter().filter(|s| s.node == at) {
+                    f.swap_source(reader, &input.name, (at, &s.output), (door, &s.output))?;
                 }
             }
         }
-        let mut p = Patch::new(f.to_bytes()?)?;
-        for (reader, input, i, output) in ends {
-            p.relink(reader, input, i, door, output)?;
-        }
-        Ok(p.into_bytes())
+        f.to_bytes()
     }
 
     /// The graph `name`, whose one door bears its name, for the doors of
