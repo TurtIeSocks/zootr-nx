@@ -18,7 +18,9 @@ mod place;
 pub use modes::KeyModes;
 pub use place::{DUNGEONS, KeyPlace, dungeon_in, dungeon_of};
 
+/// The small key a dungeon's chest gives, whichever dungeon it's in.
 pub const SMALL: &ItemName = item::DUNGEON_SMALL_KEY;
+/// The boss key a dungeon's chest gives, whichever dungeon it's in.
 pub const BOSS: &ItemName = item::DUNGEON_BOSS_KEY;
 /// What a key chest brings to the pool: the key itself stays out of it.
 pub const INSTEAD: &ItemName = item::T_BOX_RUPEE_RED;
@@ -161,7 +163,7 @@ pub fn is_small(item: &str) -> bool {
         || RINGS.iter().any(|r| r == item)
 }
 
-/// Whether `item` is any key a new game can start with.
+/// Whether `item` is a dungeon's or the Fortress's key, as a check holds it.
 pub fn is_key(item: &str) -> bool {
     is_dungeon_key(item) || item.starts_with(FORTRESS_KEY)
 }

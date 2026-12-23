@@ -275,7 +275,7 @@ What stands open from the start, and at which age.
 
 #### Entrances
 
-Where each dungeon's door leads.
+Where doors, warps and spawns lead.
 
 | Setting | What it does |
 |---|---|
@@ -306,7 +306,7 @@ Which places and people give a check.
 |---|---|
 | Ice Traps | Swaps junk (rupees, ammo, recovery hearts) for ice traps. Each looks like an item logic needs until Link gets it, then says FOOL! and freezes him |
 | Ice Trap Names | What a disguised trap is called on a shop's shelf and in a scrub's offer. Similar swaps one word for a look-alike from the game's own text (Hoot for Hook). Misspelled changes one vowel. Identical keeps its disguise's name. Revealed says Ice Trap |
-| Chests | Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds a Blue Rupee |
+| Chests | Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds the Starting Item Filler |
 | NPC Gifts | What people hand over becomes a check: their gifts, minigame prizes, the House of Skulltula's rewards and the Great Fairies' upgrades |
 | 100-Token Reward | With NPC gifts on, the House of Skulltula's reward for all 100 tokens is a check too. Off, it pays its Gold Rupee as always, and logic never sends Link for all 100 |
 | Songs | Twelve songs become checks, given without the lesson: Zelda's Lullaby, Epona's Song, Saria's Song, the Sun's Song, the Song of Time, the Song of Storms and Sheik's six. The Scarecrow's Song stays where it is |
@@ -326,7 +326,7 @@ Fairies ask.
 
 | Setting | What it does |
 |---|---|
-| Shopsanity | Shelf slots in the eight shops sell checks, each once, at a random price. Prices over 99 rupees need a bigger wallet in logic |
+| Shopsanity | Shelf slots in the eight shops sell checks, each once, at the price Shop Prices says. One over 200 rupees needs a bigger wallet in logic |
 | Shop Slots | How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did. Random rolls 1 to 8 for each shop from the seed |
 | Shop Prices | What each shop slot's check asks, with Shopsanity on. Vanilla asks what the slot sold for |
 | Gate Shop Shields & Tunics | A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else |
@@ -394,10 +394,10 @@ What bosses and dungeons give, and where keys can land.
 | Setting | What it does |
 |---|---|
 | Dungeon Rewards | The Spiritual Stones and five medallions become checks, given by the scene after each boss. Light stays with Rauru |
-| Maps and Compasses | Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each bringing a Red Rupee to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks |
+| Maps and Compasses | Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each adding the Starting Item Filler to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks |
 | Boss Heart Containers | The heart container each of the eight bosses leaves behind is a check |
-| Small Keys | With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them for now, its chest included: held with Start, anywhere otherwise |
-| Boss Keys | The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each bringing a Red Rupee to the pool. Ganon's Castle's boss key goes with Small Keys for now |
+| Small Keys | With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each adds the Key Filler to the pool. With Key rings, one of a dungeon's chests brings its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them, its chest included, unless a Ganon's Boss Key goal gives it: held with Start, anywhere otherwise |
+| Boss Keys | The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key |
 | Fortress Keys | One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Key rings, one ring opens every jailed cell. With Keysanity, each key comes on its own. With Rings or Keysanity, the seed rolls which. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks |
 | Silver Rupees | With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch |
 
@@ -450,7 +450,7 @@ Fewer stops, pop-ups and waits.
 
 #### Time Savers
 
-Minigame rewards on the first try.
+Shorter minigames, waits and collections.
 
 | Setting | What it does |
 |---|---|
@@ -528,9 +528,9 @@ The Save Editor's item grid and two of its Status fields, on a new game.
 Click a tile for its next tier and right click for the one before, set a
 count on its badge, and set the heart containers and rupees. A new game
 starts with whatever the grid shows. Each item it holds leaves the
-shuffle, and wherever it was found holds a Blue Rupee instead. Ammo counts
-swap nothing out. Dungeon keys, maps and compasses aren't offered here:
-the Dungeons settings cover them.
+shuffle, and wherever it was found holds the Starting Item Filler (a Blue
+Rupee by default) instead. Ammo counts swap nothing out. Dungeon keys, maps
+and compasses aren't offered here: the Dungeons settings cover them.
 
 ### Pro
 

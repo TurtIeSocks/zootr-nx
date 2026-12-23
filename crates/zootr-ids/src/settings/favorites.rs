@@ -172,7 +172,7 @@ mod tests {
             let default = def.kind.default_value();
             assert_ne!(*value, default, "{id}");
         }
-        for def in &schema {
+        for def in schema {
             // One on by default does nothing until a setting it needs is
             // picked away from its own vanilla default (the enemy kinds).
             if let Kind::Toggle { default } = def.kind {
@@ -189,7 +189,7 @@ mod tests {
     fn the_time_savers_are_on_in_both_favorites() {
         // A quest moved on at the start is neither favorite's.
         let moves = |id| [Setting::SkipEponaRace, Setting::MaskQuestDone].contains(&id);
-        let savers = (schema().into_iter())
+        let savers = (schema().iter())
             .filter(|d| d.section == crate::settings::place::TIME_SAVERS.section)
             .filter(|d| !moves(d.id))
             .map(|d| d.id);

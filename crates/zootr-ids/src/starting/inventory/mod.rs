@@ -20,11 +20,7 @@ use crate::settings::{Setting, Settings};
 use crate::steps;
 use crate::vocab::Item;
 
-/// What a new game starts with while the setting is unset: nothing, as in
-/// the game.
-pub const DEFAULT: [Item; 0] = [];
-
-/// The `--start` word for starting with nothing, not [`DEFAULT`].
+/// The `--start` word for starting with nothing, whatever the favorite starts with.
 pub const NONE: &str = "none";
 
 /// The `--start` word for all of Link's gear at its top tier, full ammo,
@@ -33,7 +29,7 @@ pub const NONE: &str = "none";
 pub const ARSENAL: &str = "arsenal";
 
 /// What [`ARSENAL`] holds of each item, beside every building's key, the
-/// heart containers and [`KIT_RUPEES`].
+/// heart containers and the biggest wallet's rupees.
 #[rustfmt::skip]
 const GEAR: &[(Item, i32)] = &[
     (Item::KokiriSword, 1), (Item::MasterSword, 1), (Item::BiggoronsSword, 1),
@@ -64,9 +60,6 @@ const GEAR: &[(Item, i32)] = &[
     (Item::GohmaSoul, 1), (Item::KingDodongoSoul, 1), (Item::BarinadeSoul, 1), (Item::PhantomGanonSoul, 1), (Item::VolvagiaSoul, 1),
     (Item::MorphaSoul, 1), (Item::BongoBongoSoul, 1), (Item::TwinrovaSoul, 1), (Item::GanonSoul, 1),
 ];
-
-/// The rupees [`ARSENAL`] starts with: the biggest wallet's room.
-const KIT_RUPEES: i32 = 1000;
 
 /// The ammo a weapon's grant brings with it, which no remove takes back.
 const BROUGHT: [(&ItemName, &ItemName, i32); 2] = [
@@ -141,13 +134,13 @@ impl Start {
         )
     }
 
-    /// The setting's value, [`DEFAULT`] when unset.
+    /// The setting's value, nothing when unset.
     pub fn from_settings(settings: &Settings) -> Result<Self> {
         let start: Self = match settings.get(Setting::StartInventory) {
             Some(v) => {
                 serde_json::from_value(v.clone()).context("reading the starting inventory")?
             }
-            None => Self::of(&DEFAULT),
+            None => Self::default(),
         };
         start.check()?;
         Ok(start)
@@ -194,8 +187,7 @@ impl Start {
 
     /// At least `n` rupees.
     pub fn at_least_rupees(&mut self, n: i32) {
-        let held = self.0.entry(RUPEE_WORD.into()).or_default();
-        *held = (*held).max(n);
+        self.raise(RUPEE_WORD, n);
     }
 
     /// Whether `item` is held at all.
@@ -215,7 +207,12 @@ impl Start {
 
     /// At least `n` of `item`, with none of the tiers below it.
     pub fn at_least(&mut self, item: Item, n: i32) {
-        let held = self.0.entry(item.word().into()).or_default();
+        self.raise(item.word(), n);
+    }
+
+    /// `word` at `n` when it holds fewer.
+    fn raise(&mut self, word: &str, n: i32) {
+        let held = self.0.entry(word.into()).or_default();
         *held = (*held).max(n);
     }
 
@@ -232,7 +229,7 @@ impl Start {
             let keys = BUILDINGS.iter().map(|b| (b.item, 1));
             (GEAR.iter().copied().chain(keys)).try_for_each(|(i, n)| self.add(i, n))?;
             self.add_word(HEARTS, CONTAINERS)?;
-            return self.add_word(RUPEE_WORD, KIT_RUPEES);
+            return self.add_word(RUPEE_WORD, crate::prices::MOST);
         }
         if let Some(line) = crate::progressive::by_word(word) {
             return self.climb(word, line, n);
@@ -562,7 +559,7 @@ mod tests {
             assert_eq!(s.count(item), n, "{item}");
         }
         assert!(BUILDINGS.iter().all(|b| s.holds(b.item)));
-        assert_eq!((s.0[HEARTS], s.rupees()), (CONTAINERS, KIT_RUPEES));
+        assert_eq!((s.0[HEARTS], s.rupees()), (CONTAINERS, crate::prices::MOST));
         // A top tier brings the tiers below it.
         for item in [
             Item::Hookshot,
@@ -643,7 +640,7 @@ mod tests {
         assert!(most.check().is_ok());
         assert_eq!(
             Start::from_settings(&Settings::new()).unwrap(),
-            Start::of(&DEFAULT)
+            Start::default()
         );
         let none = Settings::from([(Setting::StartInventory, serde_json::json!({}))]);
         assert_eq!(Start::from_settings(&none).unwrap(), Start::default());

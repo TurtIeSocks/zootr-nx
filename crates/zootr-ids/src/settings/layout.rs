@@ -74,7 +74,11 @@ pub mod place {
         "Area Access",
         "What stands open from the start, and at which age",
     );
-    pub const ENTRANCES: Place = rows(group::LOGIC, "Entrances", "Where each dungeon's door leads");
+    pub const ENTRANCES: Place = rows(
+        group::LOGIC,
+        "Entrances",
+        "Where doors, warps and spawns lead",
+    );
     pub const CHECKS: Place = rows(
         group::SHUFFLES,
         "Checks",
@@ -120,7 +124,7 @@ pub mod place {
     pub const TIME_SAVERS: Place = rows(
         group::ENHANCEMENTS,
         "Time Savers",
-        "Minigame rewards on the first try",
+        "Shorter minigames, waits and collections",
     );
     pub const GAMEPLAY: Place = rows(
         group::ENHANCEMENTS,

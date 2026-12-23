@@ -139,20 +139,13 @@ pub fn instance(name: &str, k: usize) -> String {
 /// Give each step's placement in `steps` (its step, by hash) its own
 /// instance name. Whether `root`, a map's doc, changed.
 pub fn name_apart(root: &mut Byml, steps: &HashMap<u64, usize>) -> Result<bool> {
-    let Some(list) = actors(root)? else {
-        return Ok(false);
-    };
-    let mut changed = false;
-    for actor in list.iter_mut() {
-        if let Some(&k) = hash_of(actor).and_then(|h| steps.get(&h)) {
-            let map = actor.as_mut_map()?;
-            let name = map.text(NAME);
-            let name = instance(name.context("a named step has no Name")?, k);
-            map.insert(NAME.into(), Byml::String(name.into()));
-            changed = true;
-        }
-    }
-    Ok(changed)
+    each_placed(root, steps, |actor, _, &k| {
+        let map = actor.as_mut_map()?;
+        let name = map.text(NAME);
+        let name = instance(name.context("a named step has no Name")?, k);
+        map.insert(NAME.into(), Byml::String(name.into()));
+        Ok(())
+    })
 }
 
 /// Gate each step's placement on its BoolExp, `gates` by its hash, in place
@@ -166,42 +159,39 @@ pub fn gate(
     gates: &HashMap<u64, String>,
     lazy: impl Fn(&str) -> bool,
 ) -> Result<bool> {
-    let Some(list) = actors(root)? else {
-        return Ok(false);
-    };
-    let mut changed = false;
-    for actor in list.iter_mut() {
-        if let Some(gate) = hash_of(actor).and_then(|h| gates.get(&h)) {
-            actor.as_mut_map()?.remove("Presence");
-            let read = match checks::str_field(actor, checks::GYAML).is_some_and(&lazy) {
-                true => checks::gate,
-                false => checks::gate_eager,
-            };
-            read(actor, gate, false)?;
-            changed = true;
-        }
-    }
-    Ok(changed)
+    each_placed(root, gates, |actor, _, gate| {
+        actor.as_mut_map()?.remove("Presence");
+        let read = match checks::str_field(actor, checks::GYAML).is_some_and(&lazy) {
+            true => checks::gate,
+            false => checks::gate_eager,
+        };
+        read(actor, gate, false)
+    })
 }
 
 /// Point each of `flags`' placements' presence at its flag, watched as
 /// before. Whether `root`, a map's doc, changed.
 pub fn repoint(root: &mut Byml, flags: &HashMap<u64, String>) -> Result<bool> {
-    let Some(list) = actors(root)? else {
-        return Ok(false);
-    };
+    each_placed(root, flags, |actor, hash, flag| {
+        let presence = actor.as_mut_map()?.get_mut("Presence");
+        let presence = presence.with_context(|| format!("{hash} isn't gated"))?;
+        let name = field::FLAG_NAME.get().into();
+        (presence.as_mut_map()?).insert(name, Byml::String(flag.as_str().into()));
+        Ok(())
+    })
+}
+
+/// `edit` on each placement in `root`, a map's doc, that `by` names by its
+/// hash. Whether it names any.
+fn each_placed<T>(
+    root: &mut Byml,
+    by: &HashMap<u64, T>,
+    mut edit: impl FnMut(&mut Byml, u64, &T) -> Result<()>,
+) -> Result<bool> {
     let mut changed = false;
-    for actor in list.iter_mut() {
-        let Some(hash) = hash_of(actor) else {
-            continue;
-        };
-        if let Some(flag) = flags.get(&hash) {
-            let presence = actor.as_mut_map()?.get_mut("Presence");
-            let presence = presence.with_context(|| format!("{hash} isn't gated"))?;
-            let name = field::FLAG_NAME.get().into();
-            presence
-                .as_mut_map()?
-                .insert(name, Byml::String(flag.as_str().into()));
+    for actor in checks::actors_mut(root)? {
+        if let Some((hash, to)) = hash_of(actor).and_then(|h| Some((h, by.get(&h)?))) {
+            edit(actor, hash, to)?;
             changed = true;
         }
     }

@@ -309,11 +309,9 @@ impl Lines {
     /// `line` as this seed has it, or none.
     fn trim(self, line: &'static [Level]) -> Option<&'static [Level]> {
         let first = line[0].0;
-        let unshuffled = (first == item::NUT_BAG_SMALL && !self.nut_bag)
+        let unshuffled = self.held_from_start(first)
+            || (first == item::NUT_BAG_SMALL && !self.nut_bag)
             || (first == item::STICK_BAG_SMALL && !self.stick_bag)
-            || (first == ours::KOKIRI_WALLET && !self.kokiri_wallet)
-            || (first == ours::POWER_BRACELET && !self.power_bracelet)
-            || (first == ours::BRONZE_SCALE && !self.bronze_scale)
             || (first == ours::MAGIC_METER && !self.magic_meter);
         let gone = first == ours::BOMBCHU_BAG_SMALL && self.bombchus != Bombchus::Bag;
         (!gone).then_some(&line[usize::from(unshuffled)..])
@@ -363,7 +361,8 @@ const fn same(actor: &ItemName) -> (&ItemName, &ItemName) {
     (actor, actor)
 }
 
-/// `actor`'s line, each level's drop then its pouch name, lowest first.
+/// The line `actor` is a level's drop of, each level's drop then its pouch
+/// name, lowest first. [`named`] takes a pouch name too.
 pub fn line(actor: &str) -> Option<&'static [Level]> {
     LINES
         .into_iter()

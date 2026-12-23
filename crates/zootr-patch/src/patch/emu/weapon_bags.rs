@@ -1,8 +1,8 @@
 use super::*;
 use crate::gamedata::got_key;
 use crate::known::item;
-use ounce_formats::murmur3;
 use zootr_hook::layout::data::STRING64;
+use zootr_ids::pouch::Pouch;
 
 const POUCH: u64 = SCRATCH + 0x2000;
 const GD: u64 = SCRATCH + 0x3000;
@@ -41,7 +41,7 @@ fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
         )
         .unwrap();
         for (i, &(_, _, kind, _)) in gifts.iter().enumerate() {
-            let hash = murmur3(format!("CurrentExpansionActor_{kind}"));
+            let hash = Pouch::expansion(kind);
             write64(
                 &mut m,
                 MAP_AT + 8 * i as u64,

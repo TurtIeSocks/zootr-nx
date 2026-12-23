@@ -39,7 +39,7 @@ pub(super) fn options(name: &str) -> Result<Vec<String>> {
                 toml::Value::Array(ids) => {
                     let label = |v: &toml::Value| -> Result<String> {
                         let id = v.as_str().with_context(|| format!("{name}.{id}: ids"))?;
-                        let def = schema().into_iter().find(|d| d.id.word() == id);
+                        let def = schema().iter().find(|d| d.id.word() == id);
                         Ok(format!(
                             "{:?}",
                             def.with_context(|| format!("no setting {id}"))?.label

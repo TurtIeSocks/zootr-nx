@@ -27,7 +27,7 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             Setting::Chests,
             place::CHECKS,
             "Chests",
-            "Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds a Blue Rupee",
+            "Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds the Starting Item Filler",
         ),
         toggle(
             Setting::NpcGifts,

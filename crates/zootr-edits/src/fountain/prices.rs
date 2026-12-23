@@ -95,7 +95,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::prices::{Part, Prices, Pricing, Seller};
+    use crate::prices::{Part, Prices, Seller};
     use crate::settings::{self, Settings};
 
     fn fixed(rupees: i32) -> Asking {
@@ -105,8 +105,8 @@ mod tests {
         ]
         .into_iter()
         .collect();
-        Pricing::on(
-            Prices::read(&settings::schema(), &settings, Seller::Fairy),
+        Asking::new(
+            Prices::read(settings::schema(), &settings, Seller::Fairy),
             7,
         )
     }

@@ -9,14 +9,10 @@ use super::*;
 pub fn barred(settings: &Settings) -> Vec<(Item, String)> {
     let schema = schema();
     let id = Setting::KingZoraMoved;
-    if is_on(&schema, &super::with_picks(&schema, settings), id) {
+    if is_on(schema, &super::with_picks(schema, settings), id) {
         return Vec::new();
     }
-    let label = schema
-        .iter()
-        .find(|d| d.id == id)
-        .map_or(id.word(), |d| d.label);
-    vec![(Item::Bottle5, format!("Needs {label}"))]
+    vec![(Item::Bottle5, format!("Needs {}", def(id).label))]
 }
 
 /// `start` without the items `settings` keep out ([`barred`]). Whether

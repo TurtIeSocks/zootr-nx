@@ -375,9 +375,9 @@ fn start(have: &Have, new_game: &NewGame, names: &SeedNames, started: &[(&str, u
         .collect();
     items.sort_by(|a, b| a.name.cmp(&b.name));
     let read = rules::settings_read();
-    let on = (settings::schema().into_iter())
+    let on = (settings::schema().iter())
         .filter(|d| read.contains(d.id.word()))
-        .filter_map(|d| changed(&d, &new_game.on));
+        .filter_map(|d| changed(d, &new_game.on));
     Start {
         items,
         settings: age(new_game).into_iter().chain(on).collect(),
@@ -750,7 +750,7 @@ mod tests {
         .unwrap();
         let game = new_game(&Settings::new(), &Extras::ap(ap), 4242).unwrap();
         let asking = game.asking(game.prices.shops);
-        let rolled = crate::prices::Pricing::on(game.prices.shops, 4242).of(8, 10);
+        let rolled = crate::prices::Asking::new(game.prices.shops, 4242).of(8, 10);
         assert_eq!((asking.of(7, 10), asking.of(8, 10)), (205, rolled));
     }
 

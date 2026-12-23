@@ -2,7 +2,6 @@
 //! kind's [`Effect`]s, read through `Dev` before and after its cell.
 
 use anyhow::{Context, Result};
-use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
@@ -63,7 +62,7 @@ impl Checks {
                 Effect::Capacity(bag) => {
                     let group = (pouch.group(bag.get()))
                         .with_context(|| format!("{bag} is no bag the pouch table caps"))?;
-                    vec![murmur3(format!("CurrentExpansionActor_{group}"))]
+                    vec![Pouch::expansion(group)]
                 }
                 Effect::Ammo(counted) => {
                     let stock = gamedata::stock(gd, counted.get())?;

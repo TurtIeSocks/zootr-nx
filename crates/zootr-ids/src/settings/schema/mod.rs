@@ -26,8 +26,14 @@ use logic::logic_defs;
 use presets::preset_defs;
 use resources::resource_defs;
 
-/// Every setting, each panel's sections in the order they show.
-pub fn schema() -> Vec<SettingDef> {
+/// Every setting, each panel's sections in the order they show. Built once.
+pub fn schema() -> &'static [SettingDef] {
+    static ALL: LazyLock<Vec<SettingDef>> = LazyLock::new(defs);
+    &ALL
+}
+
+/// Builds [`schema`]'s list.
+fn defs() -> Vec<SettingDef> {
     let mut all = preset_defs();
     all.extend(logic_defs());
     all.extend(entrance_defs());
@@ -61,11 +67,9 @@ pub fn schema() -> Vec<SettingDef> {
     all
 }
 
-/// Setting `id`'s definition. The list is built once: `--preset`'s help asks
-/// for every preset's.
+/// Setting `id`'s definition.
 pub fn def(id: Setting) -> &'static SettingDef {
-    static ALL: LazyLock<Vec<SettingDef>> = LazyLock::new(schema);
-    (ALL.iter().find(|d| d.id == id)).expect("every setting is in the schema")
+    (schema().iter().find(|d| d.id == id)).expect("every setting is in the schema")
 }
 
 /// `def`, a choice of `T`, with `pick` as its base game or off: see
@@ -158,14 +162,14 @@ fn dungeon_defs() -> Vec<SettingDef> {
             Setting::MapsCompasses,
             place::DUNGEONS,
             "Maps and Compasses",
-            "Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each bringing a Red Rupee to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks",
+            "Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each adding the Starting Item Filler to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks",
             MapsCompasses::label,
         ),
         choice(
             Setting::Keys,
             place::DUNGEONS,
             "Small Keys",
-            "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them, its chest included, unless a Ganon's Boss Key goal gives it: held with Start, anywhere otherwise",
+            "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each adds the Key Filler to the pool. With Key rings, one of a dungeon's chests brings its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them, its chest included, unless a Ganon's Boss Key goal gives it: held with Start, anywhere otherwise",
             DungeonKeys::label,
         ),
         toggle(
@@ -179,7 +183,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
                 Setting::BossKeys,
                 place::DUNGEONS,
                 "Boss Keys",
-                "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each bringing a Red Rupee to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
+                "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
                 BossKeys::label,
             ),
             BossKeys::Vanilla,
@@ -201,7 +205,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
                 place::DUNGEONS,
                 "Ganon's Boss Key Goal",
                 "The goal that gives Ganon's Boss Key with Custom, in the words Bridge Goal takes",
-                "6 of medallions",
+                GoalPreset::SIX_MEDALLIONS,
             ),
         ),
         unless(
@@ -460,13 +464,13 @@ fn trick_defs() -> Vec<SettingDef> {
 fn start_def() -> SettingDef {
     SettingDef {
         kind: Kind::Inventory {
-            default: starting::Start::of(&starting::DEFAULT),
+            default: starting::Start::default(),
         },
         ..toggle(
             Setting::StartInventory,
             place::START,
             "Starting Inventory",
-            "What a new game starts with. Each item leaves the shuffle, and wherever it was found holds a Blue Rupee instead. The Scarecrow's Song comes with a melody: L R L R L R L R",
+            "What a new game starts with. Each item leaves the shuffle, and wherever it was found holds the Starting Item Filler instead. The Scarecrow's Song comes with a melody: L R L R L R L R",
         )
     }
 }
@@ -604,11 +608,7 @@ mod tests {
         }
         let switches = [Setting::GanonsTrials, Setting::Beans, Setting::Enemies];
         for id in switches {
-            let def = schema()
-                .into_iter()
-                .find(|d| d.id == id)
-                .expect("a setting");
-            let Kind::Choice { options, off, .. } = def.kind else {
+            let Kind::Choice { options, off, .. } = &def(id).kind else {
                 panic!("{id} is a choice");
             };
             assert!(options.len() == 2 && off.is_some(), "{id} is a switch");

@@ -63,7 +63,7 @@ fn model(romfs: &ounce_romfs::Romfs) -> crate::gifts::levels::Asks {
 /// The flow before and after `write` with progressive items on, or `None`
 /// without a dump.
 fn written(at: &[(usize, impl AsRef<str>)]) -> Option<(Flowchart, Flowchart)> {
-    written_at(at, Pricing::on(Prices::fixed(PRICE_SET), 0))
+    written_at(at, Asking::new(Prices::fixed(PRICE_SET), 0))
 }
 
 /// `written`, with the scrubs asking `scrubs`.
@@ -750,7 +750,7 @@ fn every_talk_a_scrub_runs_has_its_event_rows() {
 #[test]
 fn every_sale_asks_the_price_its_spot_passes() {
     let at = [(DMC_HEART, item::BOOMERANG), (HF_BOMBS, item::BOOMERANG)];
-    let scrubs = Pricing::on(Pricing::default().shops, 3);
+    let scrubs = Asking::new(Pricing::default().shops, 3);
     let Some((_, after)) = written_at(&at, scrubs.clone()) else {
         return;
     };

@@ -154,10 +154,10 @@ fn number(item: &str) -> Option<usize> {
 
 /// The ammo `name` is the rupee copy of, if it's one.
 pub fn copied(name: &str) -> Option<&'static str> {
-    let of = NEEDS
-        .iter()
-        .find(|(a, _)| copy(a, Lines::widest(false)).is_some_and(|c| c == name));
-    of.map(|(a, _)| a.get())
+    let k: usize = name.strip_prefix(AMMO_COPY)?.parse().ok()?;
+    let ammo = NEEDS.get(k.checked_sub(1)?)?.0.get();
+    // As wide as that copy, and with no sign a number can carry.
+    (copy(ammo, Lines::widest(false))? == name).then_some(ammo)
 }
 
 /// The hook's keyed line for a chest dropping `item`'s copy in a seed with
@@ -238,8 +238,8 @@ pub const BOMBCHU_BAGS: [&str; 3] = [
 ];
 
 /// What Link owns before a holder gives Bombchus in a seed with
-/// `bombchus`: whatever caps them. Until then it gives a Red Rupee
-/// ([`NEEDS`]). Free Bombchus need nothing.
+/// `bombchus`: whatever caps them. Until then it gives what stands in
+/// ([`without`]). Free Bombchus need nothing.
 fn caps_bombchus(bombchus: Bombchus) -> Option<&'static ItemName> {
     match bombchus {
         Bombchus::BombBag => Some(item::BOMB_BAG_SMALL),

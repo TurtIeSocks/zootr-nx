@@ -5,7 +5,7 @@ use super::{SettingDef, Settings, is_on, number_of};
 use crate::settings::Setting;
 
 /// A seed's difficulty.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Difficulty {
     /// Any health Link loses is all of it. The hook's.
     pub one_hit_ko: bool,
@@ -15,17 +15,6 @@ pub struct Difficulty {
     pub health: Percent,
     /// How fast an enemy moves, and how soon it attacks again.
     pub speed: Percent,
-}
-
-impl Default for Difficulty {
-    fn default() -> Self {
-        Self {
-            one_hit_ko: false,
-            damage: Percent::VANILLA,
-            health: Percent::VANILLA,
-            speed: Percent::VANILLA,
-        }
-    }
 }
 
 impl Difficulty {

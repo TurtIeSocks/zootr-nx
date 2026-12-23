@@ -190,8 +190,8 @@ impl Dungeon {
         self.facts().keys
     }
 
-    /// Whether its boss's door takes a boss key: the three without small
-    /// keys have none.
+    /// Whether its boss's door takes a boss key: one with a boss and small
+    /// keys. The three child dungeons have no keys at all.
     pub const fn boss_key(self) -> bool {
         self.keys() > 0 && self.boss().is_some()
     }

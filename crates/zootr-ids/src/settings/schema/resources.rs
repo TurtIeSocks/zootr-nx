@@ -6,7 +6,7 @@ use super::*;
 /// What drops and how often it comes back, then what the pool's checks hold.
 pub(super) fn resource_defs() -> Vec<SettingDef> {
     let mut all = drop_defs();
-    all.extend(pool_defs());
+    all.extend(pack_defs());
     all
 }
 
@@ -114,7 +114,7 @@ fn source_block(
 }
 
 /// What a randomizer's checks hold.
-fn pool_defs() -> Vec<SettingDef> {
+fn pack_defs() -> Vec<SettingDef> {
     let mut all = vec![in_randomizer(choice(
         Setting::PackSizes,
         place::RESOURCE_POOL,
@@ -232,7 +232,7 @@ mod tests {
     #[test]
     fn the_resources_are_enhancements_and_never_make_a_randomizer() {
         let ids = |place: Place| {
-            let defs = schema().into_iter().filter(|d| d.section == place.section);
+            let defs = schema().iter().filter(|d| d.section == place.section);
             defs.map(|d| {
                 assert_eq!(d.group, group::ENHANCEMENTS, "{}", d.id);
                 assert!(!d.randomizes, "{}", d.id);
@@ -279,8 +279,8 @@ mod tests {
         let random = Settings::from([gold, custom, (Setting::Chests, true.into())]);
         let schema = schema();
         for d in (schema.iter()).filter(|d| d.section == place::RESOURCE_POOL.section) {
-            assert!(waits(&schema, &plain, d), "{}", d.id);
-            assert!(!waits(&schema, &random, d), "{}", d.id);
+            assert!(waits(schema, &plain, d), "{}", d.id);
+            assert!(!waits(schema, &random, d), "{}", d.id);
         }
         let rupee = |s: &Settings| NewGame::from_settings(s).unwrap().stand_in_rupee;
         assert_eq!(rupee(&plain), StandInRupee::Red);
@@ -307,7 +307,7 @@ mod tests {
         let schema = schema();
         let waiting = |id: Setting| {
             let def = schema.iter().find(|d| d.id == id).unwrap();
-            waits(&schema, &settings, def)
+            waits(schema, &settings, def)
         };
         assert!(BREAKABLE_WEIGHTS.into_iter().all(waiting));
         assert!(!ENEMY_WEIGHTS.into_iter().any(waiting));

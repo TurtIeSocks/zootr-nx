@@ -56,7 +56,7 @@ impl Seller {
 
     /// Its settings' prefix, which the AP world names it by too.
     pub fn prefix(self) -> &'static str {
-        ["shop", "scrub", "merchant", "great-fairy"][self as usize]
+        PREFIXES[self as usize]
     }
 
     /// This seller's setting `part`: `scrub-price-fixed`.
@@ -122,13 +122,14 @@ macro_rules! rows {
     };
 }
 
-/// Each seller's, in [`Seller::ALL`]'s order.
-const WORDS: [[&str; Part::ALL.len()]; Seller::ALL.len()] = [
-    rows!("shop"),
-    rows!("scrub"),
-    rows!("merchant"),
-    rows!("great-fairy"),
-];
+/// Each seller's prefix and setting ids, in [`Seller::ALL`]'s order.
+macro_rules! sellers {
+    ($($prefix:literal),+) => {
+        const PREFIXES: [&str; Seller::ALL.len()] = [$($prefix),+];
+        const WORDS: [[&str; Part::ALL.len()]; Seller::ALL.len()] = [$(rows!($prefix)),+];
+    };
+}
+sellers!("shop", "scrub", "merchant", "great-fairy");
 
 impl Price {
     pub const ALL: [Self; Seller::ALL.len() * Part::ALL.len()] = {
@@ -197,7 +198,7 @@ impl Prices {
         Self {
             mode: Mode::Fixed,
             fixed: rupees,
-            ..Self::read(&settings::schema(), &Settings::new(), Seller::Scrub)
+            ..Self::read(settings::schema(), &Settings::new(), Seller::Scrub)
         }
     }
 
@@ -249,13 +250,22 @@ pub struct Asking {
 }
 
 impl Asking {
+    /// `prices` on `seed`.
+    pub fn new(prices: Prices, seed: u64) -> Self {
+        Self {
+            prices,
+            seed,
+            carried: Carried::default(),
+        }
+    }
+
     /// Every check asks what its replaced sale did.
     pub fn vanilla() -> Self {
         let prices = Prices {
             mode: Mode::Vanilla,
             ..Pricing::default().merchants
         };
-        Pricing::on(prices, 0)
+        Self::new(prices, 0)
     }
 
     /// What check `hash` asks, its replaced sale having asked `vanilla`.
@@ -305,26 +315,10 @@ impl Pricing {
     }
 }
 
-impl Pricing {
-    /// `prices` on `seed`.
-    pub fn on(prices: Prices, seed: u64) -> Asking {
-        Self::carried(prices, seed, Carried::default())
-    }
-
-    /// `prices` on `seed`, each check `carried` names asking its price.
-    pub fn carried(prices: Prices, seed: u64, carried: Carried) -> Asking {
-        Asking {
-            prices,
-            seed,
-            carried,
-        }
-    }
-}
-
 /// Every block at its default.
 impl Default for Pricing {
     fn default() -> Self {
-        Self::read(&settings::schema(), &Settings::new())
+        Self::read(settings::schema(), &Settings::new())
     }
 }
 
@@ -361,7 +355,7 @@ mod tests {
         let settings: Settings = (values.iter())
             .map(|(p, v)| (seller.id(*p).to_owned(), v.clone()))
             .collect();
-        Prices::read(&settings::schema(), &settings, seller)
+        Prices::read(settings::schema(), &settings, seller)
     }
 
     fn rolls(prices: &Prices) -> Vec<i32> {
@@ -370,18 +364,24 @@ mod tests {
 
     #[test]
     fn each_seller_has_its_own_ids() {
-        assert_eq!(Seller::Scrub.id(Part::Fixed), Seller::Scrub.id(Part::Fixed));
-        assert_eq!(Seller::Shop.id(Part::Mode), Seller::Shop.id(Part::Mode));
-        assert_eq!(
-            Seller::Merchant.id(Part::WeightAdult),
-            Seller::Merchant.id(Part::WeightAdult)
-        );
-        assert_eq!(
-            Seller::Merchant.id(Part::Affordable),
-            Seller::Merchant.id(Part::Affordable)
-        );
-        assert_eq!(Seller::Fairy.id(Part::Mode), Seller::Fairy.id(Part::Mode));
-        assert_eq!(Seller::Fairy.id(Part::Fixed), Seller::Fairy.id(Part::Fixed));
+        for (seller, part, id) in [
+            (Seller::Scrub, Part::Fixed, "scrub-price-fixed"),
+            (Seller::Shop, Part::Mode, "shop-prices"),
+            (
+                Seller::Merchant,
+                Part::WeightAdult,
+                "merchant-price-weight-adult",
+            ),
+            (
+                Seller::Merchant,
+                Part::Affordable,
+                "merchant-prices-affordable",
+            ),
+            (Seller::Fairy, Part::Mode, "great-fairy-prices"),
+            (Seller::Fairy, Part::Fixed, "great-fairy-price-fixed"),
+        ] {
+            assert_eq!(seller.id(part).word(), id);
+        }
     }
 
     #[test]

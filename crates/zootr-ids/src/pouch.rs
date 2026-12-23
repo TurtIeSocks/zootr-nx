@@ -13,6 +13,7 @@ use crate::ammo::BOMBCHU_BAGS;
 use crate::known::{ItemName, field, item, ours};
 use crate::prices::CAPS;
 use crate::rsdb::ROW_ID;
+use crate::starting::MAX_PIECES;
 
 /// Where the grid reads a String64 by hash: the bag each group's cap
 /// comes from. A save holds them, and so does a running game, read into a
@@ -34,9 +35,6 @@ impl Texts for HashMap<u32, String> {
         self.get(&hash).map(|t| Cow::Borrowed(t.as_str()))
     }
 }
-
-/// The heart pieces the game hides.
-const HEART_PIECES: i32 = 36;
 
 /// Where a counted item's cap comes from.
 #[derive(Clone, Debug, PartialEq)]
@@ -73,11 +71,7 @@ impl Pouch {
         for row in doc.root.as_array()? {
             let row = row.as_map()?;
             let text = |key: &str| row.text(key).map(|s| s.to_string());
-            let int = |key: &str| {
-                row.get(key)
-                    .and_then(|v| v.as_int::<i64>().ok())
-                    .map(|n| n as i32)
-            };
+            let int = |key: &str| row.get(key).and_then(|v| v.as_int::<i32>().ok());
             let Some(id) = text(ROW_ID) else { continue };
             let group = text(field::MAX_NUM_GAME_DATA);
             if row.flag(field::IS_ABLE_TO_GET_BAG_IF_GET) == Some(true)
@@ -104,7 +98,7 @@ impl Pouch {
         }
         // The table gives heart pieces no cap, but the game hides 36.
         let piece = item::OBJ_HEART_PIECE.to_string();
-        pouch.caps.entry(piece).or_insert(Cap::Fixed(HEART_PIECES));
+        pouch.caps.entry(piece).or_insert(Cap::Fixed(MAX_PIECES));
         Ok(pouch)
     }
 
@@ -247,9 +241,14 @@ impl Pouch {
         }
     }
 
-    /// The save's String64 naming the bag a group's cap comes from.
+    /// The name of the saved entry holding the bag a group's cap comes from.
+    pub fn expansion_entry(group: &str) -> String {
+        format!("CurrentExpansionActor_{group}")
+    }
+
+    /// [`Self::expansion_entry`]'s hash.
     pub fn expansion(group: &str) -> u32 {
-        murmur3(format!("CurrentExpansionActor_{group}"))
+        murmur3(Self::expansion_entry(group))
     }
 
     /// The bag the save names for `group`, empty for none.

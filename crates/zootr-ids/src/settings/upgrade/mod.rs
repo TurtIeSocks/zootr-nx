@@ -526,7 +526,7 @@ mod tests {
             Setting::BothAgesSilverGauntlets,
             Setting::BothAgesGoldenGauntlets,
         ];
-        let mut toggles: Vec<_> = (schema().into_iter())
+        let mut toggles: Vec<_> = (schema().iter())
             .filter(|d| d.section == place::BOTH_AGES.section)
             .map(|d| d.id)
             .filter(|id| !since.contains(id))
@@ -688,7 +688,6 @@ mod tests {
         assert_eq!(kept.get(Setting::BossKeys).cloned(), vanilla);
     }
 
-    /// Every word an old starting toggle became is one `--start` takes.
     #[test]
     fn quiet_enemies_becomes_the_enemies_choice() {
         let is = |e: Enemies| Settings::from([(Setting::Enemies, e.into())]);
@@ -697,6 +696,7 @@ mod tests {
         assert_eq!(renamed(QUIET_ENEMIES).unwrap(), "--setting enemies=none");
     }
 
+    /// Every word an old starting toggle became is one `--start` takes.
     #[test]
     fn a_new_game_can_start_with_what_every_old_toggle_gave() {
         for item in STARTING.iter().flat_map(|(_, items)| *items) {

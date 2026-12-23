@@ -42,7 +42,7 @@ pub const CAP: i32 = 200;
 
 /// The save entry naming the wallet Link holds.
 pub fn slot_entry() -> String {
-    format!("CurrentExpansionActor_{SLOT}")
+    crate::pouch::Pouch::expansion_entry(SLOT)
 }
 
 /// The save entry counting the game's Kokiri Wallet.

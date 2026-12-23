@@ -9,7 +9,7 @@ use super::{
 /// Every shuffle on: each toggle the Shuffles panel shows, each choice
 /// that deals checks at its widest, and every shop slot on sale.
 pub fn every_shuffle() -> Settings {
-    let mut out: Settings = (super::schema().into_iter())
+    let mut out: Settings = (super::schema().iter())
         .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Toggle { .. }))
         .map(|d| (d.id, true.into()))
         .collect();
@@ -69,7 +69,7 @@ mod tests {
             )
         };
         let on = every_shuffle();
-        let left: Vec<Setting> = (crate::settings::schema().into_iter())
+        let left: Vec<Setting> = (crate::settings::schema().iter())
             .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Choice { .. }))
             .filter(|d| on.get(d.id).is_none_or(|v| *v == d.kind.default_value()))
             .map(|d| d.id)

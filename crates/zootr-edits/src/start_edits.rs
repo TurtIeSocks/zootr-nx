@@ -107,7 +107,7 @@ mod tests {
     use super::*;
     use crate::cutscenes::played_set;
     use crate::known::flag;
-    use crate::settings::{BossKeys, DungeonKeys, GerudoFortress, Kind, Skip, schema};
+    use crate::settings::{BossKeys, DungeonKeys, GerudoFortress, Kind, Skip, def};
 
     /// What a randomizer's new game with no ability shuffled is handed:
     /// each ability's item.
@@ -203,13 +203,10 @@ mod tests {
         let game = new_game(&mixed).unwrap();
         assert_eq!(game.keys, DungeonKeys::Mixed);
         assert!(game.keys.copies() && game.keys.moved());
-        let def = schema()
-            .into_iter()
-            .find(|d| d.id == Setting::Keys)
-            .unwrap();
+        let def = def(Setting::Keys);
         let Kind::Choice {
             default, options, ..
-        } = def.kind
+        } = &def.kind
         else {
             panic!()
         };

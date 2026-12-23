@@ -24,11 +24,14 @@ impl GoalPreset {
         Self::SkulltulaHunt,
     ];
 
+    /// Six Medallions' goal, where a custom goal starts too.
+    pub(super) const SIX_MEDALLIONS: &str = "6 of medallions";
+
     /// The goal's text: a set goal's own, Custom's `custom`, Random's roll
     /// off `seed`, rotated by `turn` so each gate rolls apart.
     pub fn text(self, custom: &str, seed: u64, turn: u32) -> String {
         match self {
-            Self::SixMedallions => "6 of medallions".into(),
+            Self::SixMedallions => Self::SIX_MEDALLIONS.into(),
             Self::StonesAndMedallions => "9 of rewards".into(),
             Self::EveryBoss => "8 of bosses".into(),
             Self::SkulltulaHunt => "item:gold-skulltula-token*50".into(),
