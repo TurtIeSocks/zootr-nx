@@ -17,6 +17,7 @@
 
 use anyhow::{Context, Result, ensure};
 
+use crate::reader::Reader;
 use crate::tagfile::Tagfile;
 
 /// A shape's mesh in the actor's space.
@@ -54,13 +55,10 @@ pub struct Material {
 fn sections(bytes: &[u8]) -> Result<Vec<&[u8]>> {
     ensure!(bytes.starts_with(b"Phive\0"), "not a Phive file");
     let n = usize::from(*bytes.get(0x0b).context("short Phive header")?);
-    let word = |at: usize| -> Result<usize> {
-        let b = bytes.get(at..at + 4).context("short Phive header")?;
-        Ok(u32::from_le_bytes(b.try_into()?) as usize)
-    };
+    let r = Reader(bytes);
     (0..n)
         .map(|i| {
-            let (at, len) = (word(0x0c + 4 * i)?, word(0x0c + 4 * (n + i))?);
+            let (at, len) = (r.offset(0x0c + 4 * i)?, r.offset(0x0c + 4 * (n + i))?);
             bytes
                 .get(at..at + len)
                 .context("a Phive section runs past the file")
@@ -79,23 +77,23 @@ fn materials(bytes: &[u8]) -> Result<Vec<Material>> {
     let (Some(table), Some(masks)) = (all.get(1), all.get(2)) else {
         return Ok(vec![]);
     };
-    let u64_at = |b: &[u8], at: usize| u64::from_le_bytes(std::array::from_fn(|i| b[at + i]));
-    let u32_at = |b: &[u8], at: usize| u32::from_le_bytes(std::array::from_fn(|i| b[at + i]));
     let (table, masks) = (table.as_chunks::<16>().0, masks.as_chunks::<16>().0);
-    Ok((table.iter().enumerate())
+    (table.iter().enumerate())
         .map(|(i, m)| {
-            let mask = masks
-                .get(i)
-                .map_or([u64::MAX; 2], |k| [u64_at(k, 0), u64_at(k, 8)]);
-            Material {
-                material: u32_at(m, 0),
-                sub: u32_at(m, 4),
-                tags: u64_at(m, 8),
-                layers: mask[0],
-                sub_layers: mask[1],
-            }
+            let m = Reader(m);
+            let [layers, sub_layers] = match masks.get(i) {
+                Some(k) => [Reader(k).u64(0)?, Reader(k).u64(8)?],
+                None => [u64::MAX; 2],
+            };
+            Ok(Material {
+                material: m.u32(0)?,
+                sub: m.u32(4)?,
+                tags: m.u64(8)?,
+                layers,
+                sub_layers,
+            })
         })
-        .collect())
+        .collect()
 }
 
 /// Bytes per vertex: three `u16`s.

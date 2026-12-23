@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::crc32;
+use crate::reader::Reader;
 
 const MAGIC: &[u8; 6] = b"RESTBL";
 const HEADER_LEN: usize = 22;
@@ -25,10 +26,6 @@ pub struct Restbl {
     names: Vec<(String, u32)>,
 }
 
-fn u32_at(data: &[u8], off: usize) -> u32 {
-    u32::from_le_bytes(data[off..off + 4].try_into().unwrap())
-}
-
 const fn round_up_32(n: usize) -> usize {
     (n + 31) & !31
 }
@@ -39,10 +36,11 @@ impl Restbl {
             data.len() >= HEADER_LEN && &data[..6] == MAGIC,
             "not a RESTBL"
         );
-        let version = u32_at(data, 6);
-        let name_len = u32_at(data, 10) as usize;
-        let crc_count = u32_at(data, 14) as usize;
-        let name_count = u32_at(data, 18) as usize;
+        let r = Reader(data);
+        let version = r.u32(6)?;
+        let name_len = r.offset(10)?;
+        let crc_count = r.offset(14)?;
+        let name_count = r.offset(18)?;
         let names_at = HEADER_LEN + crc_count * 8;
         let expected = names_at + name_count * (name_len + 4);
         ensure!(
@@ -54,18 +52,18 @@ impl Restbl {
         let crcs = (0..crc_count)
             .map(|i| {
                 let off = HEADER_LEN + i * 8;
-                (u32_at(data, off), u32_at(data, off + 4))
+                Ok((r.u32(off)?, r.u32(off + 4)?))
             })
-            .collect();
+            .collect::<Result<_>>()?;
         let names = (0..name_count)
             .map(|i| {
                 let off = names_at + i * (name_len + 4);
                 let raw = &data[off..off + name_len];
                 let end = raw.iter().position(|&b| b == 0).unwrap_or(name_len);
                 let name = String::from_utf8_lossy(&raw[..end]).into_owned();
-                (name, u32_at(data, off + name_len))
+                Ok((name, r.u32(off + name_len)?))
             })
-            .collect();
+            .collect::<Result<_>>()?;
         Ok(Self {
             version,
             name_len,

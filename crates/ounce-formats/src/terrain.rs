@@ -11,6 +11,7 @@ use std::ops::Range;
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::reader::Reader;
 use crate::zs::compress;
 
 /// Samples along a tile's side: 256 cells, the last sample its far edge.
@@ -86,12 +87,9 @@ const FRAME_SIZE: Range<usize> = 16..HEADER;
 fn unpacked(file: &[u8]) -> Result<(Vec<u8>, Range<usize>)> {
     ensure!(file.starts_with(b"TARB"), "not a TARB file");
     let data = zstd::decode_all(file.get(HEADER..).context("a short TARB file")?)?;
-    let word = |at: usize| -> Result<usize> {
-        let b = data.get(at..at + 4).context("a short tile")?;
-        Ok(u32::from_le_bytes(b.try_into()?) as usize)
-    };
-    let start = 0x2c + word(0x2c)?;
-    let samples = start..start + word(0x30)?;
+    let r = Reader(&data);
+    let start = 0x2c + r.offset(0x2c)?;
+    let samples = start..start + r.offset(0x30)?;
     ensure!(samples.end <= data.len(), "samples past the tile");
     Ok((data, samples))
 }
@@ -135,14 +133,13 @@ pub fn relayer(file: &[u8], to: impl Fn(u8) -> u8) -> Result<Option<Vec<u8>>> {
 /// A `.hght` file's heights, block-linear in its samples.
 pub fn heights(file: &[u8]) -> Result<Vec<f32>> {
     let (data, samples) = unpacked(file)?;
-    let blob = &data[samples];
+    let blob = Reader(&data[samples]);
     let gobs_x = (SAMPLES * 4).div_ceil(64);
     let mut out = Vec::with_capacity(SAMPLES * SAMPLES);
     for row in 0..SAMPLES {
         for col in 0..SAMPLES {
             let at = swizzled(col * 4, row, gobs_x);
-            let b = blob.get(at..at + 4).context("a sample past the heights")?;
-            out.push(f32::from_le_bytes(b.try_into()?));
+            out.push(blob.f32(at)?);
         }
     }
     Ok(out)
@@ -153,11 +150,8 @@ pub fn header(tscb: &[u8]) -> Result<(f32, f32)> {
     if !tscb.starts_with(b"TSCB") {
         bail!("not a TSCB file");
     }
-    let f = |at: usize| -> Result<f32> {
-        let b = tscb.get(at..at + 4).context("a short TSCB file")?;
-        Ok(f32::from_le_bytes(b.try_into()?))
-    };
-    Ok((f(0x10)?, f(0x14)?))
+    let r = Reader(tscb);
+    Ok((r.f32(0x10)?, r.f32(0x14)?))
 }
 
 #[cfg(test)]

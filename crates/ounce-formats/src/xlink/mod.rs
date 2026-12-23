@@ -203,7 +203,7 @@ pub fn nest(file: &[u8], from: &str, key: &str, case: &str, to: &str) -> Result<
     let moved = b.count + order.iter().position(|&i| i == kept).expect("kept") - 1;
     let mut calls = r.bytes(b.calls, b.count * CALL)?.to_vec();
     for i in 0..b.count {
-        if i32_in(&calls, i * CALL + PARENT) == at as i32 {
+        if Reader(&calls).i32(i * CALL + PARENT)? == at as i32 {
             put(&mut calls, i * CALL + PARENT, &(moved as i32).to_le_bytes());
         }
     }
@@ -473,7 +473,7 @@ fn renumber_own(file: &[u8], b: &User, place: &Place) -> Result<(Vec<u8>, Vec<u8
     let mut renumbered = std::collections::HashSet::new();
     for i in 0..b.count {
         let call = i * CALL;
-        let parent = i32_in(&own, call + PARENT);
+        let parent = Reader(&own).i32(call + PARENT)?;
         if parent >= 0 {
             let parent = shift(parent as usize, insert_at) as i32;
             put(&mut own, call + PARENT, &parent.to_le_bytes());
@@ -483,17 +483,17 @@ fn renumber_own(file: &[u8], b: &User, place: &Place) -> Result<(Vec<u8>, Vec<u8
         {
             continue;
         }
-        let param = u64::from_le_bytes(own[call + PARAM..call + PARAM + 8].try_into()?) as usize;
+        let param = Reader(&own).ptr(call + PARAM)?;
         if !renumbered.insert(param) {
             continue;
         }
         for field in [FIRST, LAST] {
-            let child = shift(i32_in(&own_params, param + field) as usize, insert_at) as i32;
+            let child = shift(Reader(&own_params).i32(param + field)? as usize, insert_at) as i32;
             put(&mut own_params, param + field, &child.to_le_bytes());
         }
         if place.parent == i as i32 {
             ensure!(
-                i32_in(&own_params, param + LAST) as usize + 1 == insert_at,
+                Reader(&own_params).i32(param + LAST)? as usize + 1 == insert_at,
                 "a case not after its switch's last"
             );
             put(
@@ -590,12 +590,7 @@ fn sorted_ids(file: &[u8], b: &User, calls: &[u8], insert_at: usize) -> Result<V
     let r = Reader(file);
     let total = calls.len() / CALL;
     let names = (0..total)
-        .map(|i| {
-            name_at(
-                file,
-                u64::from_le_bytes(calls[i * CALL..][..8].try_into()?) as usize,
-            )
-        })
+        .map(|i| name_at(file, Reader(calls).ptr(i * CALL)?))
         .collect::<Result<Vec<_>>>()?;
     let mut sorted = (0..b.count)
         .map(|k| Ok(shift(r.u16(b.ids + 2 * k)? as usize, insert_at) as u16))
@@ -794,10 +789,6 @@ fn container_at(file: &[u8], user: &User, call: usize) -> Result<usize> {
     (user.containers.checked_add(param)).context("a container's params past the end")
 }
 
-fn i32_in(d: &[u8], at: usize) -> i32 {
-    i32::from_le_bytes(d[at..at + 4].try_into().expect("four bytes"))
-}
-
 /// Where the users' offsets start, after their hashes.
 fn offsets_at(file: &[u8]) -> Result<usize> {
     let count = Reader(file).u32(NUM_USER)? as usize;
@@ -824,15 +815,9 @@ fn call_name(file: &[u8], call: usize) -> Result<&[u8]> {
 }
 
 fn name_at(file: &[u8], offset: usize) -> Result<&[u8]> {
-    let at = Reader(file).ptr(NAMES)?.checked_add(offset);
-    let rest = at
-        .and_then(|at| file.get(at..))
-        .context("a name past the end")?;
-    let end = rest
-        .iter()
-        .position(|&b| b == 0)
-        .context("an unended name")?;
-    Ok(&rest[..end])
+    let r = Reader(file);
+    let at = r.ptr(NAMES)?.checked_add(offset);
+    r.nul_terminated(at.context("a name past the end")?)
 }
 
 /// `name`'s offset in the file's names.

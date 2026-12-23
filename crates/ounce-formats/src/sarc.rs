@@ -35,7 +35,7 @@ fn nodes(sarc: &[u8]) -> Result<(usize, Vec<Node<'_>>)> {
         let attrs = r.u32(at + 4)? as usize;
         let name = match attrs >> 24 {
             0 => None,
-            _ => Some(cstr(&r, names + (attrs & 0xff_ffff) * 4)?),
+            _ => Some(r.nul_terminated(names + (attrs & 0xff_ffff) * 4)?),
         };
         let (start, end) = (r.u32(at + 8)? as usize, r.u32(at + 12)? as usize);
         nodes.push(Node {
@@ -247,16 +247,6 @@ pub fn add_file(sarc: &[u8], name: &str, data: &[u8], count: usize) -> Result<Ve
     let size = (out.len() as u32).to_le_bytes();
     out[8..12].copy_from_slice(&size);
     Ok(out)
-}
-
-/// The null-terminated bytes at `at`.
-fn cstr<'a>(r: &Reader<'a>, at: usize) -> Result<&'a [u8]> {
-    let rest = r.0.get(at..).context("name past the end")?;
-    let len = rest
-        .iter()
-        .position(|&b| b == 0)
-        .context("unterminated name")?;
-    Ok(&rest[..len])
 }
 
 #[cfg(test)]

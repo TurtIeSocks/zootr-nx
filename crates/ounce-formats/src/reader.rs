@@ -9,6 +9,13 @@ impl<'a> Reader<'a> {
         (at.checked_add(n).and_then(|end| self.0.get(at..end)))
             .with_context(|| format!("read of {n} bytes at {at:#x} past the end"))
     }
+    /// The bytes from `at` up to a NUL, which must be there.
+    pub(crate) fn nul_terminated(&self, at: usize) -> Result<&'a [u8]> {
+        let rest = (self.0.get(at..)).with_context(|| format!("text at {at:#x} past the end"))?;
+        let len = (rest.iter().position(|&b| b == 0))
+            .with_context(|| format!("unterminated text at {at:#x}"))?;
+        Ok(&rest[..len])
+    }
     pub(crate) fn u8(&self, at: usize) -> Result<u8> {
         Ok(self.bytes(at, 1)?[0])
     }

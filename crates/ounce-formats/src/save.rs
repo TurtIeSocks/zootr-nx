@@ -9,6 +9,8 @@ use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::reader::Reader;
+
 const MAGIC: u32 = 0x0102_0304;
 const TABLE: usize = 0x20;
 
@@ -101,10 +103,8 @@ pub struct Save {
 
 impl Save {
     pub fn parse(bytes: Vec<u8>) -> Result<Self> {
-        let word = |pos: usize| -> Result<u32> {
-            let b = bytes.get(pos..pos + 4).context("save ends early")?;
-            Ok(u32::from_le_bytes(b.try_into()?))
-        };
+        let r = Reader(&bytes);
+        let word = |pos| r.u32(pos);
         ensure!(word(0)? == MAGIC, "not a save file");
         let end = word(8)? as usize;
         ensure!(
@@ -169,8 +169,7 @@ impl Save {
     }
 
     fn word(&self, pos: usize) -> Option<u32> {
-        let b = self.bytes.get(pos..pos + 4)?;
-        Some(u32::from_le_bytes(b.try_into().ok()?))
+        Reader(&self.bytes).u32(pos).ok()
     }
 
     /// A scalar's raw 32 bits: a bool, int, float, enum value hash or uint.
