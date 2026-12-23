@@ -717,6 +717,15 @@ mod tests {
     }
 
     #[test]
+    fn a_zero_is_no_code_pointer() {
+        let Some(img) = image(Release::V111) else {
+            return;
+        };
+        assert!(img.in_text(u64::from(V131072.funcs.hash.at())));
+        assert!(!img.in_text(0));
+    }
+
+    #[test]
     fn every_offset_maps_to_itself_in_its_own_build() {
         let Some(img) = image(Release::V111) else {
             return;
@@ -768,8 +777,8 @@ mod tests {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../..")
             .join(TABLE_FILE);
-        let file = std::fs::read_to_string(path).ok();
-        let written = p.build(&hand()).ok().map(|b| base_source(&b));
+        let file = std::fs::read_to_string(path).unwrap();
+        let written = base_source(&p.build(&hand()).unwrap());
         assert_eq!(file, written, "run `{COMMAND}` again");
     }
 
@@ -857,15 +866,6 @@ mod tests {
     }
 
     #[test]
-    fn the_usual_shifts_turn_round() {
-        let (there, back) = (
-            usual(Release::V111, Release::V100),
-            usual(Release::V100, Release::V111),
-        );
-        assert_eq!((there.data, there.bss), (-0x65ca8, -0x70460));
-        assert_eq!((back.data, back.bss), (0x65ca8, 0x70460));
-        assert_eq!(usual(Release::V100, Release::V100).data, 0);
-    #[test]
     fn a_room_too_small_holds_the_table_back() {
         let from = rows::values(&V131072);
         let needs = crate::patch::needs();
@@ -898,5 +898,14 @@ mod tests {
         assert!(cave.contains("the hook's rooms have"), "{cave}");
     }
 
+    #[test]
+    fn the_usual_shifts_turn_round() {
+        let (there, back) = (
+            usual(Release::V111, Release::V100),
+            usual(Release::V100, Release::V111),
+        );
+        assert_eq!((there.data, there.bss), (-0x65ca8, -0x70460));
+        assert_eq!((back.data, back.bss), (0x65ca8, 0x70460));
+        assert_eq!(usual(Release::V100, Release::V100).data, 0);
     }
 }

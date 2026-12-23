@@ -142,11 +142,10 @@ pub fn low12(w: u32) -> Option<(u32, u32)> {
 /// The field offset a load, a store or an `add` reads at, if positive:
 /// an unsigned immediate, an unscaled one, or a pair's.
 pub fn field(w: u32) -> Option<u32> {
-    if let Some((_, off)) = low12(w) {
-        return Some(off);
-    }
     let signed = |v: u32, bits: u32| ((v << (32 - bits)) as i32) >> (32 - bits);
-    let off = if w & 0x3b20_0c00 == 0x3800_0000 {
+    let off = if let Some((_, off)) = low12(w) {
+        off as i32
+    } else if w & 0x3b20_0c00 == 0x3800_0000 {
         signed((w >> 12) & 0x1ff, 9)
     } else if w & 0x3a00_0000 == 0x2800_0000 {
         let opc = w >> 30;
@@ -222,5 +221,8 @@ mod tests {
         // ldp x1, x2, [sp, #-0x10] reads below its base: no field.
         assert_eq!(field(0xa97f_0be1), None);
         assert_eq!(field(0xd503_237f), None);
+        // ldr x0, [x0] and add x0, x0, #0 read where the base points.
+        assert_eq!(field(0xf940_0000), None);
+        assert_eq!(field(0x9100_0000), None);
     }
 }
