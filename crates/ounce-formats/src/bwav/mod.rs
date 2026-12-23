@@ -83,7 +83,7 @@ pub fn decode(b: &[u8]) -> Result<Vec<Vec<i16>>> {
             for (i, c) in coefs.iter_mut().enumerate() {
                 *c = u16_at(b, info + 0x10 + 2 * i) as i16;
             }
-            let data = u32_at(b, info + 0x30) as usize;
+            let data = u32_at(b, info + 0x34) as usize;
             ensure!(data <= b.len(), "channel {c}'s data is past the end");
             dsp::decode(&b[data..], u32_at(b, info + 8) as usize, &coefs)
         })
@@ -251,7 +251,9 @@ mod tests {
             let at = INFO + 0x10 + 2 * i;
             b[at..at + 2].copy_from_slice(&c.to_le_bytes());
         }
-        b[INFO + 0x30..INFO + 0x34].copy_from_slice(&(data as u32).to_le_bytes());
+        for offset in [INFO + 0x30, INFO + 0x34] {
+            b[offset..offset + 4].copy_from_slice(&(data as u32).to_le_bytes());
+        }
         b[INFO + 0x3C..INFO + 0x40].copy_from_slice(&loop_end.to_le_bytes());
         b[INFO + 0x40..INFO + 0x44].copy_from_slice(&7u32.to_le_bytes());
         frames.iter().for_each(|f| b.extend_from_slice(f));
@@ -266,6 +268,15 @@ mod tests {
         let looping = header(&stream([0; 16], 48000, 40000, &[])).unwrap();
         assert_eq!(looping.loop_start, Some(7));
         assert!(header(b"RIFF").is_err());
+    }
+
+    #[test]
+    fn a_heads_samples_are_read_where_the_head_has_them() {
+        let mut head = stream([0; 16], 4, -1, &[[0x00, 0x17, 0xF8, 0, 0, 0, 0, 0]]);
+        let whole = decode(&head).unwrap();
+        // In the whole stream they're further in.
+        head[INFO + 0x30..INFO + 0x34].copy_from_slice(&0x4000u32.to_le_bytes());
+        assert_eq!(decode(&head).unwrap(), whole);
     }
 
     #[test]
