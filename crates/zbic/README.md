@@ -12,8 +12,8 @@ it came). What changed from it:
   `hash` feature) and the crate's tests and corpus.
 - `common/mod.rs`: the frame magic is ZBIC's.
 - `fse/fse_decoder.rs`: an FSE table header is read by `src/bic.rs`, which
-  is ours, instead of as zstd writes it. `bit_io/bit_reader.rs` loses the
-  two methods only zstd's table reader used.
+  is ours, instead of as zstd writes it. That leaves `bit_io/bit_reader.rs`
+  two bits to read from one byte, so it is gone.
 - `decoding/block_decoder.rs` and `decoding/sequence_execution.rs`: a
   block's literals, and the literals after its last sequence, count toward
   the block's size limit. ruzstd 0.9.1 checks neither, so a crafted block
