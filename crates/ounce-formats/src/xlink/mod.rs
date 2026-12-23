@@ -5,7 +5,8 @@
 //! [`add_asset`] a copy of one that plays a stream of its own,
 //! [`add_case`] a case another's switch has, [`nest`] puts a call of
 //! one user inside a tree another has, and [`copy_property`] gives one
-//! user the calls another plays when a property changes.
+//! user the calls another plays when a property changes. [`tint_calls`]
+//! gives a call a color.
 //!
 //! Every offset a call or container holds is relative to a table the whole
 //! file shares (asset params, conditions, property names), or to the
@@ -19,16 +20,19 @@ use crate::reader::Reader;
 
 mod asset;
 mod read;
+mod tint;
 
 pub use asset::add_asset;
 pub use read::{
     Call, asset_names, asset_params, call_children, call_names, calls, child_names, direct_values,
     tree_names, trigger_names,
 };
+pub use tint::{Tint, tint_calls, tint_of};
 
 const VERSION: u32 = 0x22;
 const DATA_SIZE: usize = 0x04;
 const VERSION_AT: usize = 0x08;
+const NUM_ASSET_PARAMS: usize = 0x10;
 const NUM_USER: usize = 0x48;
 const CONDITIONS: usize = 0x50;
 const NAMES: usize = 0x58;

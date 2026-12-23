@@ -72,12 +72,17 @@ pub fn asset_names(file: &[u8], param: u32) -> Result<Vec<(u32, &str)>> {
 /// a float for a size. They follow the local property names and enum
 /// names.
 pub fn direct_values(file: &[u8]) -> Result<Vec<u32>> {
-    let r = Reader(file);
-    let refs = r.offset(NUM_LOCAL_NAMES)? + r.offset(NUM_LOCAL_ENUMS)?;
-    let at = r.ptr(LOCAL_REFS)? + LOCAL_REF * refs;
+    let (r, at) = (Reader(file), direct_values_at(file)?);
     (0..r.offset(NUM_DIRECT)?)
         .map(|i| r.u32(at + 4 * i))
         .collect()
+}
+
+/// Where the direct values start, in the file.
+pub(super) fn direct_values_at(file: &[u8]) -> Result<usize> {
+    let r = Reader(file);
+    let refs = r.offset(NUM_LOCAL_NAMES)? + r.offset(NUM_LOCAL_ENUMS)?;
+    Ok(r.ptr(LOCAL_REFS)? + LOCAL_REF * refs)
 }
 
 /// The names of `user`'s calls, in their order.
