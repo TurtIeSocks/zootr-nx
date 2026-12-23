@@ -44,7 +44,12 @@ unsafe extern "C" fn guides_set(_: usize, overlay: At<Overlay>) {
             (SYSTEM, _) if table.flags & WARP != 0 => {
                 &[(A, SELECT), (B, BACK), (Y, WARP_GUIDE)][..]
             }
-            (_, true) => return super::znx::guides(main, &o, overlay),
+            (_, true) => {
+                // SAFETY: only the UI thread runs this.
+                let page = shared(main).znx.get();
+                page.overlay = overlay.0;
+                return super::znx::guides(main, &o, page);
+            }
             _ => return,
         };
         let count = o.guide_count.of(main);
