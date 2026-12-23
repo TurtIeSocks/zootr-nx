@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -43,18 +44,25 @@ fn source_word(word: &str) -> Result<String> {
     }
 }
 
-/// The settings the rule files read, by id: `setting:bombchus=free` reads
-/// `bombchus`.
-pub fn settings_read() -> BTreeSet<String> {
-    let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | ':' | '=');
-    let files = hand_files(data::BUILT_IN).expect("every hand file is built in");
-    (files.iter())
-        .flat_map(|(_, text)| text.split(move |c: char| !word(c)))
-        .filter_map(|w| w.strip_prefix("setting:"))
-        .map(|w| w.split_once('=').map_or(w, |(id, _)| id))
-        .filter(|id| !id.is_empty())
-        .map(String::from)
-        .collect()
+/// The settings the logic files read, a room's too, by id:
+/// `setting:bombchus=free` reads `bombchus`.
+pub fn settings_read() -> &'static BTreeSet<String> {
+    static READ: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
+        let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | ':' | '=');
+        (data::BUILT_IN.iter())
+            .flat_map(|(_, text)| text.split(move |c: char| !word(c)))
+            .filter_map(|w| w.strip_prefix("setting:"))
+            .map(setting_id)
+            .filter(|id| !id.is_empty())
+            .map(String::from)
+            .collect()
+    });
+    &READ
+}
+
+/// The setting a word asks: `bombchus` of `bombchus=free`.
+fn setting_id(word: &str) -> &str {
+    word.split_once('=').map_or(word, |(id, _)| id)
 }
 
 /// The hand rule files in `tree`, in [`HAND`]'s order, each of which must
@@ -81,6 +89,7 @@ fn real(hash: u64) -> bool {
 /// Every hand rule in `tree`: the files of [`HAND`], then the hand half
 /// of each file of yours under `areas/` ([`halves`]), every line where it
 /// is in its file.
+#[cfg(test)]
 pub(super) fn hand_files(tree: &[(&str, &str)]) -> Result<Vec<(String, String)>> {
     let mut out: Vec<(String, String)> = (hand(tree)?.into_iter())
         .map(|(p, t)| (p.to_owned(), t.to_owned()))
@@ -728,6 +737,10 @@ mod tests {
         let read = settings_read();
         assert!(read.contains("open-forest") && read.contains("kakariko-gate"));
         assert!(read.contains("bombchus"), "a choice is read by its id");
+        assert!(
+            read.contains("dungeon-shortcuts"),
+            "a room file reads it, no rule file does"
+        );
         let words = settings::toggles();
         let known = |id: &String| {
             words
