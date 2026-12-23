@@ -172,12 +172,13 @@ pub fn judged_at<M: Memory>(
     let (romfs, game) = reader.files();
     let level = floored_in(dev, state, romfs, game)?;
     let judged = reader.judged(&level, have, at)?;
-    // Only then: it reads every live actor.
+    // Only then: it reads every live actor and the map's files.
     if !matches!(judged.verdict, Verdict::OutOfBounds(_)) {
         return Ok(judged);
     }
-    let live = evidence::spots(dev)?;
-    moved::on_moved(romfs, judged, &level.placed, &live, at)
+    let (mut now, absent) = evidence::now(dev, romfs, &state.map, level.placed.clone())?;
+    now.retain(|p| p.hash.is_some_and(|h| !absent.contains(&h)));
+    moved::on_moved(romfs, judged, &level.placed, now, at)
 }
 
 /// Where Link stands once he's still: a warp sets him down over the

@@ -76,7 +76,7 @@ pub fn reference(r: &Byml) -> Option<u64> {
 }
 
 /// The list `key` of `map`, empty where it has none.
-fn list<'a>(map: &'a Byml, key: &str) -> &'a [Byml] {
+pub fn list<'a>(map: &'a Byml, key: &str) -> &'a [Byml] {
     let list = map.look(key).and_then(|l| l.as_array().ok());
     list.unwrap_or_default()
 }

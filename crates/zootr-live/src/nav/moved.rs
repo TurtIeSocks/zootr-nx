@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 
 use zootr_derive::nav::bounds::{Verdict, Where};
 use zootr_derive::nav::shape::{Solid, parts_of};
-use zootr_game::placed::{Placement, Pose};
+use zootr_game::placed::Placement;
 
 /// How far off its placement a thing has moved, in m: more than an idle
 /// sway or a float's bob.
@@ -22,18 +22,19 @@ const NEAR: f32 = 15.0;
 const FEET: f32 = 0.3;
 
 /// `w`, the verdict on Link at `at`, unknown instead of out of bounds when
-/// a thing of `placed` that moved holds him: `live` is where each stands.
+/// a thing that moved holds him: `placed` is where the map has each, `now`
+/// where they stand.
 pub fn on_moved(
     romfs: &Romfs,
     w: Where,
     placed: &[Placement],
-    live: &HashMap<u64, [f32; 3]>,
+    now: Vec<Placement>,
     at: [f32; 3],
 ) -> Result<Where> {
     if !matches!(w.verdict, Verdict::OutOfBounds(_)) || w.abyss.is_some() {
         return Ok(w);
     }
-    Ok(match under(placed, live, at, |p| parts_of(romfs, p))? {
+    Ok(match under(placed, now, at, |p| parts_of(romfs, p))? {
         Some(p) => Where {
             verdict: Verdict::Unknown(format!(
                 "standing on {}, moved from where the map has it",
@@ -45,24 +46,23 @@ pub fn on_moved(
     })
 }
 
-/// The thing of `placed` that moved and has Link's feet at `at` within its
-/// `parts`, the nearest first.
+/// The thing of `now` that isn't where `placed` has it and has Link's feet
+/// at `at` within its `parts`, the nearest first.
 fn under(
     placed: &[Placement],
-    live: &HashMap<u64, [f32; 3]>,
+    mut now: Vec<Placement>,
     at: [f32; 3],
     parts: impl Fn(&Placement) -> Result<Vec<Solid>>,
 ) -> Result<Option<Placement>> {
-    let mut moved: Vec<Placement> = (placed.iter())
-        .filter_map(|p| {
-            let now = *live.get(&p.hash?)?;
-            let pose = Pose { at: now, ..p.pose };
-            let near = dist(now, p.pose.at) > MOVED && flat(now, at) < NEAR;
-            near.then(|| Placement { pose, ..p.clone() })
-        })
+    let was: HashMap<u64, [f32; 3]> = (placed.iter())
+        .filter_map(|p| Some((p.hash?, p.pose.at)))
         .collect();
-    moved.sort_by(|a, b| flat(a.pose.at, at).total_cmp(&flat(b.pose.at, at)));
-    for p in moved {
+    now.retain(|p| {
+        let was = p.hash.and_then(|h| was.get(&h));
+        was.is_some_and(|was| dist(*was, p.pose.at) > MOVED) && flat(p.pose.at, at) < NEAR
+    });
+    now.sort_by(|a, b| flat(a.pose.at, at).total_cmp(&flat(b.pose.at, at)));
+    for p in now {
         let holds = (parts(&p)?.iter())
             .any(|s| (s.low - FEET..=s.high + FEET).contains(&at[1]) && s.holds([at[0], at[2]]));
         if holds {
@@ -92,11 +92,10 @@ mod tests {
 
     #[test]
     fn a_lowered_platform_holds_link_and_one_still_up_does_not() {
-        let up = placed("FakePlatform", Some(4), [0.0, 20.0, 0.0]);
-        let things = [up];
-        let held = |now: [f32; 3], at| {
-            let live = HashMap::from([(4, now)]);
-            let on = under(&things, &live, at, platform).unwrap();
+        let stands = |at| vec![placed("FakePlatform", Some(4), at)];
+        let up = stands([0.0, 20.0, 0.0]);
+        let held = |now, at| {
+            let on = under(&up, stands(now), at, platform).unwrap();
             on.is_some()
         };
         assert!(held([0.0, 5.0, 0.0], [1.0, 5.0, 1.0]));
@@ -106,7 +105,7 @@ mod tests {
         assert!(!held([0.0, 5.0, 0.0], [1.0, 9.0, 1.0]));
         assert!(!held([0.0, 20.0, 0.0], [1.0, 20.0, 1.0]));
         // Gone from the game.
-        let gone = under(&things, &HashMap::new(), [1.0, 5.0, 1.0], platform);
+        let gone = under(&up, vec![], [1.0, 5.0, 1.0], platform);
         assert!(gone.unwrap().is_none());
     }
 }

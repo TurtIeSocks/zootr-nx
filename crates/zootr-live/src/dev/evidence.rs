@@ -8,13 +8,14 @@ use std::fmt;
 use std::time::Duration;
 
 use anyhow::Result;
-use ounce_formats::vec3::dist;
+use ounce_formats::vec3::{add, dist};
+use ounce_romfs::Romfs;
 
 use super::Dev;
 use crate::live::actors::{self, Actor};
 use crate::live::{Memory, Poll};
 use zootr_game::gamedata::GameData;
-use zootr_game::placed::Placement;
+use zootr_game::placed::{Placement, Shift, shifts_in};
 use zootr_game::savefile::Change;
 
 /// How long values are watched before the action, to learn which change
@@ -115,41 +116,56 @@ pub fn scene<M: Memory>(dev: &Dev<M>) -> Result<Vec<Actor>> {
 }
 
 /// Where each placement's live actor stands now, by its hash.
-pub fn spots<M: Memory>(dev: &Dev<M>) -> Result<HashMap<u64, [f32; 3]>> {
+fn spots<M: Memory>(dev: &Dev<M>) -> Result<HashMap<u64, [f32; 3]>> {
     Ok((scene(dev)?.into_iter())
         .filter_map(|a| Some((a.hash?, a.pos)))
         .collect())
 }
 
-/// `placed` as the game has them now: each where its live actor stands (a
-/// block pushed, a platform lowered), else at its placed spot. With them,
-/// the hashes of those a flag keeps out of the map.
+/// `placed`, those of `map`, as the game has them now: each where its live
+/// actor stands (a block pushed), else where a flag moved it (a platform
+/// lowered), else at its placed spot. With them, the hashes of those a flag
+/// keeps out of the map.
 pub fn now<M: Memory>(
     dev: &Dev<M>,
+    romfs: &Romfs,
+    map: &str,
     placed: Vec<Placement>,
 ) -> Result<(Vec<Placement>, BTreeSet<u64>)> {
-    Ok(standing(placed, &spots(dev)?, |flag| dev.flag(flag).ok()))
+    let moved = shifts_in(romfs, map)?;
+    let set = |flag: &str| dev.flag(flag).ok();
+    Ok(standing(placed, &spots(dev)?, &moved, set))
 }
 
-/// [`now`], with `live` where each loaded placement's actor stands and
-/// `set` what a flag reads, `None` for one with no live value: that keeps
-/// nothing out, and neither does a flag once the actor is loaded.
+/// [`now`], with `live` where each loaded placement's actor stands, `moved`
+/// what a flag moves and `set` what a flag reads, `None` for one with no
+/// live value: that keeps nothing out and moves nothing, and neither does a
+/// flag once the actor is loaded. What a flag moved may have no actor by its
+/// hash: the Spirit Temple's lowered platform has none.
 fn standing(
     mut placed: Vec<Placement>,
     live: &HashMap<u64, [f32; 3]>,
+    moved: &HashMap<u64, Shift>,
     set: impl Fn(&str) -> Option<bool>,
 ) -> (Vec<Placement>, BTreeSet<u64>) {
     let mut read: HashMap<String, Option<bool>> = HashMap::new();
+    let mut set = |flag: &str| *read.entry(flag.to_owned()).or_insert_with(|| set(flag));
     let mut out = BTreeSet::new();
     for p in &mut placed {
         let Some(hash) = p.hash else { continue };
         if let Some(at) = live.get(&hash) {
             p.pose.at = *at;
-        } else if let Some(presence) = &p.presence {
-            let on = *(read.entry(presence.flag.clone())).or_insert_with(|| set(&presence.flag));
-            if on == Some(presence.negated) {
-                out.insert(hash);
-            }
+            continue;
+        }
+        if let Some(m) = moved.get(&hash)
+            && set(&m.flag) == Some(true)
+        {
+            p.pose.at = add(p.pose.at, m.by);
+        }
+        if let Some(presence) = &p.presence
+            && set(&presence.flag) == Some(presence.negated)
+        {
+            out.insert(hash);
         }
     }
     (placed, out)
@@ -251,14 +267,33 @@ mod tests {
         };
         let all = || vec![kept(1, false), kept(2, true), kept(3, false)];
         let live = HashMap::from([(3, [6.0, 0.0, 0.0])]);
-        let (now, out) = standing(all(), &live, |_| Some(false));
+        let still = HashMap::new();
+        let (now, out) = standing(all(), &live, &still, |_| Some(false));
         assert_eq!(now[2].pose.at, [6.0, 0.0, 0.0]);
         assert_eq!(now[0].pose.at, [1.0, 0.0, 0.0]);
         assert_eq!(out, BTreeSet::from([1]), "a loaded one is there");
-        let (_, out) = standing(all(), &live, |_| Some(true));
+        let (_, out) = standing(all(), &live, &still, |_| Some(true));
         assert_eq!(out, BTreeSet::from([2]));
-        let (_, out) = standing(all(), &live, |_| None);
+        let (_, out) = standing(all(), &live, &still, |_| None);
         assert!(out.is_empty(), "a flag with no value says nothing");
+    }
+
+    #[test]
+    fn a_thing_a_flag_moved_stands_there_though_no_actor_has_its_hash() {
+        let up = || vec![placed("Obj_FakePlatform", Some(4), [0.0, 20.0, 0.0])];
+        let down = Shift {
+            flag: "FakeLift_On".into(),
+            by: [0.0, -15.0, 0.0],
+        };
+        let moved = HashMap::from([(4, down)]);
+        let height =
+            |live: &HashMap<_, _>, on| standing(up(), live, &moved, |_| on).0[0].pose.at[1];
+        let none = HashMap::new();
+        assert_eq!(height(&none, Some(true)), 5.0);
+        assert_eq!(height(&none, Some(false)), 20.0);
+        assert_eq!(height(&none, None), 20.0);
+        let halfway = HashMap::from([(4, [0.0, 12.0, 0.0])]);
+        assert_eq!(height(&halfway, Some(true)), 12.0, "its actor knows best");
     }
 
     fn change(name: &str, kind: &str, change: &str) -> Change {

@@ -194,7 +194,8 @@ impl Here {
     /// The map Link is in.
     pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs) -> Result<Self> {
         let map = dev.state()?.map;
-        let (placed, absent) = evidence::now(dev, placed::placements_in(romfs, &map)?)?;
+        let (placed, absent) =
+            evidence::now(dev, romfs, &map, placed::placements_in(romfs, &map)?)?;
         Ok(Self {
             placed,
             absent,
