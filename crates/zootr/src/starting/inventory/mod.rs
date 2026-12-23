@@ -84,6 +84,8 @@ pub(crate) const CONTAINERS: i32 = 8;
 pub(crate) const MAX_PIECES: i32 = 36;
 /// Heart pieces that make a heart.
 pub(crate) const PER_HEART: i32 = 4;
+/// The most hearts Link can have.
+pub(crate) const MOST_HEARTS: i32 = BASE_HEARTS + CONTAINERS + MAX_PIECES / PER_HEART;
 /// Quarters of life per heart, as the Status life fields count it.
 pub(crate) const LIFE_PER_HEART: i32 = 4;
 pub(crate) const RUPEE_WORD: &str = "rupees";

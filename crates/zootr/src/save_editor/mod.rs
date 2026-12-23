@@ -15,7 +15,6 @@ use crate::gamedata::GameData;
 use crate::inventory::{Cell, Intent, Inventory, Placement, TrackerOptions};
 use crate::pouch::{Pouch, Texts};
 use crate::presets;
-use crate::savefile::in_save;
 use crate::savefile::{self, Change, Edit};
 
 mod flags;
@@ -83,8 +82,7 @@ pub struct ItemsView {
 
 /// The Items tab for `opened`, read with the grid `inv`.
 pub fn items(gd: &GameData, inv: &Inventory, pouch: &Pouch, opened: &Opened) -> ItemsView {
-    let mut inv = inv.clone();
-    inv.load(in_save(&opened.edited));
+    let inv = inv.read(&opened.edited);
     let staged = opened.staged(gd);
     ItemsView {
         staged: (inv.cell_hashes(pouch).iter())
@@ -164,9 +162,8 @@ pub fn click(
     at: usize,
     intent: Intent,
 ) -> Result<Vec<Edit>> {
-    let mut inv = inv.clone();
-    inv.load(in_save(&opened.edited));
-    inv.edits(pouch, &opened.edited, at, intent)
+    inv.read(&opened.edited)
+        .edits(pouch, &opened.edited, at, intent)
 }
 
 /// Slot `slot` under `dir`, with `pending` applied in memory.

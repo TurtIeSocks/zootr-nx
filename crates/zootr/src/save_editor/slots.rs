@@ -13,7 +13,7 @@ use crate::grid::Section;
 use crate::inventory::{Cell, Glyph, Inventory};
 use crate::known::{Name, actor, flag, item};
 use crate::savefile;
-use crate::savefile::in_save;
+use crate::starting::LIFE_PER_HEART;
 
 /// One slot holding a save.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -50,7 +50,12 @@ pub struct Stat {
 /// Each stat's label, icon, glyph and `per`, in the order a row shows
 /// them. Max life counts quarters of a heart.
 pub(crate) const STATS: [(&str, &Name, Glyph, i32); 4] = [
-    ("Hearts", actor::OBJ_HEART_CONTAINER, Glyph::Heart, 4),
+    (
+        "Hearts",
+        actor::OBJ_HEART_CONTAINER,
+        Glyph::Heart,
+        LIFE_PER_HEART,
+    ),
     ("Songs", item::OCARINA_TIME, Glyph::Song, 1),
     ("Gold Skulltulas", item::TOKEN_GOLD, Glyph::Skulltula, 1),
     ("Rupees", actor::OBJ_RUPEE_GREEN, Glyph::Rupee, 1),
@@ -68,6 +73,7 @@ pub fn slots(inv: &Inventory, dir: &Path) -> Result<Vec<SlotRow>> {
     Ok(rows)
 }
 
+/// Slot `slot`'s row, with why it couldn't be read in place of its summary.
 fn row(inv: &Inventory, dir: &Path, slot: u8) -> SlotRow {
     let path = savefile::slot_file(dir, slot);
     let mut row = SlotRow {
@@ -87,12 +93,11 @@ fn row(inv: &Inventory, dir: &Path, slot: u8) -> SlotRow {
     row
 }
 
+/// Fills `row` with what `save` holds.
 fn summarise(row: &mut SlotRow, inv: &Inventory, save: &Save) {
     let scalar = |h| save.get(h).and_then(|e| save.scalar(e));
     row.child = scalar(murmur3(flag::SEQUENCE_IS_CHILDHOOD.as_bytes())).map(|v| v != 0);
-    let mut inv = inv.clone();
-    inv.load(in_save(save));
-    let cells = inv.cells();
+    let cells = inv.read(save).cells();
     let of = |section| {
         cells
             .iter()

@@ -323,8 +323,7 @@ mod tests {
     fn up_holds_the_next_tier_and_keeps_the_ones_below() {
         needs_names!();
         let save = save_of(&[(item::HOOKSHOT, 1)], "");
-        let mut inv = inventory();
-        inv.load(crate::savefile::in_save(&save));
+        let inv = inventory().read(&save);
         let hookshot = cell_at(&inv.cells(), "Hookshot");
         let up = inv.edits(&pouch(), &save, hookshot, Intent::Up).unwrap();
         assert_eq!(pairs(up), [(h(item::LONGSHOT), "1".into())]);
@@ -336,8 +335,7 @@ mod tests {
     fn up_from_the_last_tier_wraps_to_none() {
         needs_names!();
         let save = save_of(&[(item::HOOKSHOT, 1), (item::LONGSHOT, 1)], "");
-        let mut inv = inventory();
-        inv.load(crate::savefile::in_save(&save));
+        let inv = inventory().read(&save);
         let up = inv.edits(
             &pouch(),
             &save,
@@ -357,8 +355,7 @@ mod tests {
     fn an_egg_s_cell_holds_the_egg_or_its_hatch_alone() {
         needs_names!();
         let save = save_of(&[(item::POCKET_EGG, 1)], "");
-        let mut inv = inventory();
-        inv.load(crate::savefile::in_save(&save));
+        let inv = inventory().read(&save);
         let egg = cell_at(&inv.cells(), "Pocket Egg");
         let up = inv.edits(&pouch(), &save, egg, Intent::Up).unwrap();
         assert_eq!(
@@ -385,8 +382,7 @@ mod tests {
             Pouch::expansion("FakeBomb"),
             item::BOMB_BAG_MEDIUM.to_string(),
         )]);
-        let mut inv = inventory();
-        inv.load(crate::savefile::in_save(&save));
+        let inv = inventory().read(&save);
         let bombs = cell_at(&inv.cells(), "Bombs");
         assert_eq!(inv.caps(&pouch(), &live), inv.caps(&pouch(), &save));
         for intent in [Intent::Up, Intent::Down, Intent::Count(99)] {
@@ -406,8 +402,7 @@ mod tests {
             (item::BOMB, 30),
         ];
         let save = save_of(&held, item::BOMB_BAG_MEDIUM.get());
-        let mut inv = inventory();
-        inv.load(crate::savefile::in_save(&save));
+        let inv = inventory().read(&save);
         let bombs = cell_at(&inv.cells(), "Bombs");
         assert_eq!(inv.caps(&pouch(), &save)[bombs], Some(30));
         let down = inv.edits(&pouch(), &save, bombs, Intent::Down).unwrap();
@@ -433,8 +428,7 @@ mod tests {
     fn ammo_from_none_comes_full() {
         needs_names!();
         let save = save_of(&[], "");
-        let mut inv = inventory();
-        inv.load(crate::savefile::in_save(&save));
+        let inv = inventory().read(&save);
         let cells = inv.cells();
         let up = |label| {
             pairs(
@@ -459,8 +453,7 @@ mod tests {
     fn ammo_already_held_keeps_its_count() {
         needs_names!();
         let save = save_of(&[(item::DEKU_SEED, 7)], "");
-        let mut inv = inventory();
-        inv.load(crate::savefile::in_save(&save));
+        let inv = inventory().read(&save);
         let sling = cell_at(&inv.cells(), "Slingshot");
         let up = pairs(inv.edits(&pouch(), &save, sling, Intent::Up).unwrap());
         assert!(!up.iter().any(|(k, _)| *k == h(item::DEKU_SEED)), "{up:?}");
@@ -475,8 +468,7 @@ mod tests {
         let of = |save: &Save| {
             let mut inv = inventory();
             inv.owned = HashMap::from([(h(item::HOOKSHOT), HOOK), (h(item::BOMB), BOMB)]);
-            inv.load(crate::savefile::in_save(save));
-            inv
+            inv.read(save)
         };
         let none = save_of(&[], "");
         let inv = of(&none);
@@ -514,8 +506,7 @@ mod tests {
     fn a_count_stays_within_its_cap() {
         needs_names!();
         let save = save_of(&[(item::BOMB_BAG_SMALL, 1)], item::BOMB_BAG_SMALL.get());
-        let mut inv = inventory();
-        inv.load(crate::savefile::in_save(&save));
+        let inv = inventory().read(&save);
         let cells = inv.cells();
         let at = |label| cell_at(&cells, label);
         let count = |at, n| pairs(inv.edits(&pouch(), &save, at, Intent::Count(n)).unwrap());

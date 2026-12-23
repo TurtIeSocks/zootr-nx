@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
 
 use anyhow::Result;
-use ounce_formats::murmur3;
+use ounce_formats::{Save, murmur3};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
@@ -14,7 +14,7 @@ use crate::gamedata::{GameData, got_flag, got_key, has_flag, held_key, stock_key
 use crate::grid::{CHECKS_ONLY, DUNGEONS, GRID, KEY_RING, STAND_INS, Section, Slot};
 use crate::keys;
 use crate::known::{Name, flag, item};
-use crate::savefile::Change;
+use crate::savefile::{Change, in_save};
 
 mod art;
 mod edit;
@@ -27,6 +27,8 @@ pub use art::{art, icons, place};
 pub use edit::{Intent, seeded};
 pub use follow::Move;
 pub use glyph::Glyph;
+#[cfg(test)]
+pub(crate) use layout::BOSSES;
 pub use layout::{COLUMNS, IconSize, MAX_GAP, Placement, TrackerOptions};
 pub use menu::menu;
 
@@ -220,6 +222,13 @@ impl Inventory {
             .collect();
     }
 
+    /// This grid as `save` fills it.
+    pub fn read(&self, save: &Save) -> Self {
+        let mut inv = self.clone();
+        inv.load(in_save(save));
+        inv
+    }
+
     /// Takes one change the watcher saw. True when the grid changed.
     pub fn change(&mut self, c: &Change) -> bool {
         if !self.hashes().any(|k| k == c.hash) {
@@ -368,12 +377,9 @@ pub fn kept_as<'a>(gd: &GameData, actor: &'a str) -> &'a str {
 
 #[cfg(test)]
 pub(super) mod tests {
-    use ounce_formats::Save;
-
     use super::*;
     use crate::gamedata::stock;
     use crate::known::{actor, flag, item};
-    use crate::savefile::in_save;
 
     /// Keys as if every actor were its own hash.
     pub(super) fn inventory() -> Inventory {
@@ -426,8 +432,7 @@ pub(super) mod tests {
             .chain(held.iter().map(|&(a, v)| (murmur3(a.as_bytes()), v)))
             .collect();
         let save = Save::parse(Save::fixture(&pairs)).unwrap();
-        let mut inv = inventory();
-        inv.load(in_save(&save));
+        let inv = inventory().read(&save);
         let cells = inv.cells();
 
         let bombs = cell(&cells, "Bombs");
@@ -464,8 +469,7 @@ pub(super) mod tests {
                 .chain(names.iter().map(|a| (murmur3(a.as_bytes()), 1)))
                 .collect();
             let save = Save::parse(Save::fixture(&pairs)).unwrap();
-            let mut inv = inventory();
-            inv.load(in_save(&save));
+            let inv = inventory().read(&save);
             inv.cells()
         };
         let truth = held(&[actor::ARMOR_CHILD_MASK_TRUTH]);
@@ -523,8 +527,7 @@ pub(super) mod tests {
         ];
         let pairs: Vec<_> = std::iter::once((0, 0)).chain(held).collect();
         let save = Save::parse(Save::fixture(&pairs)).unwrap();
-        let mut inv = inventory_of(&HAS);
-        inv.load(in_save(&save));
+        let inv = inventory_of(&HAS).read(&save);
         let cells = inv.cells();
         assert_eq!(cells.len(), GRID.len() + ROWS * KEPT.len());
         let shown = |label: &str| {
