@@ -163,9 +163,7 @@ fn donor_for<'a>(slot: &Track, id: &'a str, custom: &[Song]) -> Result<&'a str> 
         slot.pool.name(),
         donor.pool.name()
     );
-    donor
-        .song
-        .with_context(|| format!("{id} gives no song: its music is in sections"))?;
+    donor.song()?;
     Ok(id)
 }
 

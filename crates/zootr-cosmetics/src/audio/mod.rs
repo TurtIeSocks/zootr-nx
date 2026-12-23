@@ -165,10 +165,20 @@ pub struct Track {
 }
 
 impl Track {
+    /// Its song's stream, or why it gives none.
+    pub fn song(&self) -> Result<&'static str> {
+        self.song.with_context(|| match self.pool {
+            Pool::Fixed => format!("{} is silence: it has no song", self.id),
+            _ => format!("{} has no song: its music is in sections", self.id),
+        })
+    }
+
     /// Why it gives no song, in player words. None when it gives one.
     pub fn gives_none(&self) -> Option<&'static str> {
-        (self.song.is_none())
-            .then_some("Its music is in sections, so it plays others' songs but gives none")
+        (self.song.is_none()).then_some(match self.pool {
+            Pool::Fixed => "It's silence, so it gives no song",
+            _ => "Its music is in sections, so it plays others' songs but gives none",
+        })
     }
 
     /// Its length band in its pool ([`Pool::band`]).
@@ -199,9 +209,7 @@ impl Pool {
 /// A stream by a track's id (its song) or its own name.
 pub fn stream_name(name: &str) -> Result<&str> {
     match TRACKS.iter().find(|t| t.id == name) {
-        Some(t) => {
-            (t.song).with_context(|| format!("{name} has no song: its music is in sections"))
-        }
+        Some(t) => t.song(),
         None => Ok(name),
     }
 }
@@ -276,28 +284,24 @@ pub fn banks(romfs: &Romfs, game: &Path) -> Result<Vec<Vec<u8>>> {
 
 /// `name`'s stream as a stereo WAV.
 pub fn wav(game: &Path, name: &str) -> Result<Vec<u8>> {
-    let (_, data) = stream(game, name)?;
-    let rate = ounce_formats::bwav::header(&data)?.rate;
-    Ok(ounce_formats::bwav::wav(
-        &ounce_formats::bwav::decode(&data)?,
-        rate,
-    ))
+    heard(&stream(game, name)?.1)
+}
+
+/// `stream`, a BWAV, as a WAV file.
+fn heard(stream: &[u8]) -> Result<Vec<u8>> {
+    let rate = ounce_formats::bwav::header(stream)?.rate;
+    let channels = ounce_formats::bwav::decode(stream)?;
+    Ok(ounce_formats::bwav::wav(&channels, rate))
 }
 
 /// Track `id`'s song as a WAV file, decoded once a dump and kept in its
 /// cache, since finding a stream walks the whole dump.
 pub fn song_wav(game: &Path, id: &str) -> Result<PathBuf> {
-    let song = track(id)?
-        .song
-        .with_context(|| format!("{id} has no song: its music is in sections"))?;
+    let song = track(id)?.song()?;
     let file = crate::game::cached(game, "audio")?.join(format!("{song}.wav"));
     if !file.exists() {
         let wav = wav(game, song)?;
-        std::fs::create_dir_all(file.parent().context("a cache folder")?)?;
-        // Written whole, then renamed: a play racing the decode never reads half.
-        let part = file.with_extension("part");
-        std::fs::write(&part, wav)?;
-        std::fs::rename(&part, &file)?;
+        zootr_game::durable::replace(&file, wav)?;
     }
     Ok(file)
 }
