@@ -1,15 +1,10 @@
-//! The arrival points every map lists.
+//! The arrival points every map lists, changed. Reading them is
+//! `zootr-raw`'s.
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ModBuilder, Romfs};
-
-/// The list. `AoC1/` holds a second, for a Master Quest add-on: this one's
-/// maps and points with twelve dungeons more. No seed changes that one.
-pub const FILE: &str = "Banc/BancBasedResource/StartPos.byml.zs";
-/// An arrival point's keys for where Link stands and which way he faces.
-pub const TRANS: &str = "Trans";
-pub const ROT: &str = "Rot";
+pub use zootr_raw::arrivals::{FILE, ROT, TRANS};
 
 /// Writes the list with `edits` made, the maps by name.
 pub fn edit(
