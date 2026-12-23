@@ -84,10 +84,7 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
     let state = |i: i32| At::<PadState>::new(states as usize).nth(i as usize);
     // SAFETY: the call wrote `n` states.
     let now = Buttons(unsafe { state(0).get(PadState::BUTTONS) } as u32);
-    crate::overlay::read(
-        &shared(main).stick,
-        now & Buttons::STICK_PRESS != Buttons::NONE,
-    );
+    crate::overlay::read(&shared(main).stick, now.any(Buttons::STICK_PRESS));
     let (pads, cycling) = shared(main)
         .ui
         .with(|s| (s.read(now, &slots, ms, clock), s.cycling()));
