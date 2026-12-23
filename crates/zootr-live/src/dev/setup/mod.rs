@@ -501,6 +501,16 @@ mod tests {
     use zootr_services::config::TestSetup;
 
     #[test]
+    fn a_quest_step_that_didnt_take_says_what_it_reads_and_how_to_write_it() {
+        let said = |now| stepped("ran FakeQuest".into(), "Step_FakeQuest", "FakeEnd", now);
+        assert_eq!(said("FakeEnd"), "ran FakeQuest");
+        assert_eq!(
+            said("FakeStart"),
+            "ran FakeQuest, but Step_FakeQuest reads FakeStart: set Step_FakeQuest=FakeEnd writes it"
+        );
+    }
+
+    #[test]
     fn a_value_the_game_doesnt_hold_is_none_and_another_failure_fails_but_in_the_app() {
         let unheld = || Some(Err(live::Unheld(0xdead).into()));
         let lost = || Some(Err(anyhow!("FakeConnection lost")));
