@@ -185,6 +185,13 @@ mod tests {
     }
 
     #[test]
+    fn every_area_has_prefixes_and_no_other_key() {
+        let areas: BTreeSet<&str> = zootr_ids::areas::all().map(|(_, n)| n).collect();
+        let keys: BTreeSet<&str> = PREFIXES.iter().map(|(a, _)| *a).collect();
+        assert_eq!(keys, areas);
+    }
+
+    #[test]
     fn the_names_parse_from_the_checks_files() {
         let names = parse(&files()).unwrap();
         let (hash, origin) = names.origins.first_key_value().unwrap();
