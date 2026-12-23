@@ -14,7 +14,7 @@ use crate::nav::graph::{DROP_MIN, Graph, LOOK};
 use crate::nav::limits::limits;
 use crate::nav::shape::Solid;
 use zootr_game::placed::Placement;
-use zootr_game::rails::{Rail, Rider};
+use zootr_game::rails::{Rail, Rider, curve};
 use zootr_game::soils;
 use zootr_logic::rules::rooms::Via;
 
@@ -262,7 +262,7 @@ pub(super) struct Landing {
 /// The deck wherever `leaf` runs within its slowing distance of a stop,
 /// every [`SAMPLE`] m along its rail.
 pub(super) fn decks(leaf: &Leaf) -> Vec<[f32; 3]> {
-    (leaf.rail.curve(SAMPLE).into_iter())
+    (curve(leaf.rail, SAMPLE).into_iter())
         .map(|p| [p[0], p[1] + leaf.deck.height, p[2]])
         .filter(|d| leaf.stops.iter().any(|s| dist(*d, *s) <= leaf.slow))
         .collect()

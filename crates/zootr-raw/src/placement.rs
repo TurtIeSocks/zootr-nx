@@ -17,6 +17,8 @@ pub const TRANSLATE: &str = "Translate";
 /// How much a placement scales its model on each axis, `[x, y, z]`: none
 /// where it's missing.
 pub const SCALE: &str = "Scale";
+/// A placement's own name field.
+pub const LABEL: &str = "Name";
 
 /// The placements of the map `root`.
 pub fn actors(root: &Byml) -> Result<&[Byml]> {
