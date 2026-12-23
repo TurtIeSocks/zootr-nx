@@ -38,9 +38,9 @@ mode=
 shard=${1:-}
 # The libraries with tests that read the dump, the lowest first. A new one
 # goes here, and in its shard.
-every_library=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr zootr-derive zootr-live)
+every_library=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr zootr-derive zootr-live)
 case $shard in
-  zootr) libraries=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr) ;;
+  zootr) libraries=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr) ;;
   live) libraries=(zootr-derive zootr-live) ;;
   *)
     echo "usage: dump-suite.sh [sweep] zootr|live" >&2
@@ -71,11 +71,12 @@ declare -A always=(
   [zootr-game]=the_dump_has_every_name_in_the_catalog
   [zootr-logic]=the_logic_schemas_are_fresh
   [zootr-edits]=gifts_of_one_flow_hold_each_others_items
-  [zootr]="
-    names_and_dealt_checks_match_one_to_one
+  [zootr-seed]="
     an_unreached_check_names_the_steps_it_lacks
     a_check_without_a_rule_reads_its_compiled_need_in_words
-    every_gift_has_a_giver
+    every_gift_has_a_giver"
+  [zootr]="
+    names_and_dealt_checks_match_one_to_one
     the_api_lock_is_fresh
     every_listed_placement_is_in_the_game
     no_placement_is_typed_as_a_number"
@@ -167,7 +168,7 @@ place() {
   top=${top%%/*}
   changed[$library]+=" ${top%.rs}"
   # What logic reaches holding nothing: the always list.
-  [ "$library/$top" != zootr-logic/logic ] || changed[zootr]+=" bare"
+  [ "$library/$top" != zootr-logic/logic ] || changed[zootr-seed]+=" bare"
 }
 
 # owners FILE: a logic file counts for the rules, and for every module
@@ -177,7 +178,7 @@ declare -A named
 owners() {
   local rest=${1#./crates/zootr-logic/data/} needle hit
   changed[zootr-logic]+=" rules logic tools"
-  changed[zootr]+=" bare"
+  changed[zootr-seed]+=" bare"
   # A place's keys and silver rupee puzzles, and each check's name and
   # impossible or gap mark, are read from every place alike.
   case $rest in

@@ -240,7 +240,7 @@ pub(super) enum LogicCommand {
         #[arg(long)]
         kinds: bool,
         /// The map's pins for checks past their picture's edge, each walked
-        /// onto it (`crates/zootr/src/map/past.derived.toml`).
+        /// onto it (`crates/zootr-seed/src/map/past.derived.toml`).
         #[arg(long)]
         map_pins: bool,
         /// The dungeons, by id (`deku-tree`), and overworld areas, by

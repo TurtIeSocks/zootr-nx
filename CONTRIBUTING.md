@@ -84,6 +84,7 @@ and signs it, and `make live` runs `zootr live`.
 | `crates/zootr-cosmetics` | How the game sounds and looks beyond what a seed deals: music, colors, models |
 | `crates/zootr-patch` | Builds that code and writes it as the files a mod is made of |
 | `crates/zootr-edits` | The shuffles and the time savers: what a setting changes in the game |
+| `crates/zootr-seed` | Making a seed and its mod, and what reads one: hints, spoiler, tracker, maps |
 | `crates/zootr-hook` | Code that runs inside the game, for progressive items |
 | `crates/ounce-formats` | Readers and writers for the game engine's file formats |
 | `crates/ounce-romfs` | Opens the game's extracted files and builds a mod over them |
