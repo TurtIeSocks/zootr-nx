@@ -20,7 +20,7 @@
       ],
       "type": "object"
     },
-    "Dungeon": {
+    "Counts": {
       "additionalProperties": false,
       "properties": {
         "checks": {
@@ -5059,7 +5059,7 @@
     "keys": {
       "anyOf": [
         {
-          "$ref": "#/definitions/Dungeon"
+          "$ref": "#/definitions/Counts"
         },
         {
           "type": "null"

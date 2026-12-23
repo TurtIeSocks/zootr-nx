@@ -126,7 +126,7 @@ pub(in crate::rules) struct RawPlace {
     #[serde(default)]
     maps: BTreeMap<String, String>,
     #[serde(default, rename = "keys")]
-    #[schemars(with = "Option<crate::key_rooms::Dungeon>")]
+    #[schemars(with = "Option<crate::key_rooms::Counts>")]
     _keys: Option<serde::de::IgnoredAny>,
     #[serde(default, rename = "silver-puzzle")]
     #[schemars(with = "Vec<crate::silver::Entry>")]

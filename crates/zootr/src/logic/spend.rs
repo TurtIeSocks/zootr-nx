@@ -78,9 +78,9 @@ impl Sim {
     pub fn new(world: &World, book: &Book, ctx: &Ctx) -> Result<Self> {
         let mut at = vec![None; world.places.len()];
         let mut dungeons = Vec::new();
-        for (n, d) in super::worst::counted()? {
+        for d in super::worst::counted() {
             let scope = Scope::of(world, book, ctx, d.word())?;
-            let built = super::worst::graph(world, book, ctx, &scope, n).with_context(|| d)?;
+            let built = super::worst::graph(world, book, ctx, &scope, d).with_context(|| d)?;
             let need = |(w, era): &(String, Option<Era>)| {
                 (built.resolved[w].clone(), era.unwrap_or(Era::Adult))
             };
@@ -97,9 +97,8 @@ impl Sim {
             }
             ensure!(words.len() <= MAX_WORDS, "{d}: {} words", words.len());
             graph.words = words.len();
-            let keys = crate::keys::copies_of(n);
-            let counts = (1..=keys)
-                .map(|k| crate::keys::smalls(n, k, ctx).context("a count of keys"))
+            let counts = (1..=d.keys())
+                .map(|k| crate::keys::smalls(d, k, ctx).context("a count of keys"))
                 .collect::<Result<_>>()?;
             // A boss's room another door leads into is past none of this
             // dungeon's locks.
@@ -226,14 +225,14 @@ mod tests {
         let deal = crate::shuffle::deal(&checks, &fixed, &new_game).unwrap();
         let pool = deal.items.iter().copied();
         let all = crate::fill::everything(&crate::fill::start(&new_game), pool);
-        let dungeons = 1..=crate::keys::DUNGEONS.len();
-        let most = dungeons.clone().map(crate::keys::copies_of).max().unwrap();
+        let dungeons = crate::keys::DUNGEONS;
+        let most = dungeons.map(|d| d.keys()).into_iter().max().unwrap();
         let mut lost = Vec::new();
         for k in 0..=most {
             let mut have = all.clone();
-            for n in dungeons.clone() {
-                let ring = crate::key_tints::ring(n);
-                have.items.insert(ring, k.min(crate::keys::copies_of(n)));
+            for d in dungeons {
+                have.items
+                    .insert(crate::key_tints::ring(d), k.min(d.keys()));
             }
             let have = world.play(&have, &HashMap::new()).have;
             let (seen, gate) = (world.seen(&have), sim.gate(&have));
@@ -269,8 +268,7 @@ mod tests {
         let mut book = Book::load().unwrap();
         let world = world_of(&book);
         let sim = Sim::new(&world, &book, &ctx).unwrap();
-        let n = crate::keys::dungeon_in(BOTTOM_OF_THE_WELL.get()).unwrap();
-        let ring = crate::key_tints::ring(n);
+        let ring = crate::key_tints::ring(crate::dungeon::Dungeon::BottomOfTheWell);
         let pool = every.iter().map(crate::keys::held);
         let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
         all.items.remove(&ring);

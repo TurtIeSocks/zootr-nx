@@ -4,6 +4,7 @@
 //! EIE spec's list of narrowings.
 
 use crate::checks::ItemCheck;
+use crate::dungeon::Dungeon;
 use crate::gifts::levels;
 use crate::known::{Name, actor, item};
 use crate::settings::{MapsCompasses, NewGame};
@@ -178,11 +179,10 @@ pub fn refusal(check: &ItemCheck, item: &str, progressive: bool) -> Option<Narro
     (!credited && keys::is_shuffled(item)).then_some(Narrowing::Uncredited)
 }
 
-/// The dungeons a map or compass may be dealt inside: the ten with a map and
-/// compass (`map_copies::DUNGEONS`), plus the two key dungeons with neither,
-/// the Gerudo Training Ground and Ganon's Castle.
+/// Whether a map or compass dealt in `area` is inside a dungeon: any of
+/// them, the two with neither included.
 pub(crate) fn is_dungeon(area: &str) -> bool {
-    map_copies::DUNGEONS.iter().any(|d| **d == *area) || keys::dungeon_in(area).is_some()
+    Dungeon::from_name(area).is_some()
 }
 
 /// Where the maps-compasses pick lets map and compass copy `item` land. True
@@ -192,7 +192,9 @@ pub(crate) fn lands(check: &ItemCheck, item: &str, open: Let) -> bool {
         return true;
     }
     match open.maps {
-        MapsCompasses::OwnDungeon => map_copies::dungeon(item).is_some_and(|d| **d == *check.area),
+        MapsCompasses::OwnDungeon => {
+            map_copies::dungeon(item).is_some_and(|d| *d.name() == *check.area)
+        }
         MapsCompasses::AnyDungeon => is_dungeon(&check.area),
         MapsCompasses::Overworld => !is_dungeon(&check.area),
         _ => true,
@@ -241,16 +243,13 @@ pub(crate) mod tests {
         }
     }
 
-    /// What a map or compass may be dealt inside: the twelve dungeons the two
-    /// tables cover together, and nothing else.
+    /// What a map or compass may be dealt inside: the twelve dungeons, and
+    /// nothing else.
     #[test]
-    fn a_dungeon_is_one_of_the_twelve_maps_and_compasses_know() {
+    fn a_map_or_compass_may_be_dealt_inside_any_of_the_twelve_dungeons() {
         needs_names!();
-        for d in map_copies::DUNGEONS {
-            assert!(is_dungeon(d), "{d}");
-        }
-        for d in keys::DUNGEONS {
-            assert!(is_dungeon(d.name), "{}", d.name);
+        for d in Dungeon::ALL {
+            assert!(is_dungeon(d.name()), "{d}");
         }
         for area in [
             flag::KOKIRI_FOREST,
@@ -267,7 +266,7 @@ pub(crate) mod tests {
     fn the_maps_pick_limits_where_a_copy_lands_and_nothing_else() {
         needs_names!();
         let copy = (map_copies::copies())
-            .find(|c| map_copies::dungeon(c) == Some(flag::FOREST_TEMPLE))
+            .find(|c| map_copies::dungeon(c) == Some(Dungeon::ForestTemple))
             .unwrap();
         let at = |area: &Name| ItemCheck {
             area: area.get().into(),
@@ -415,7 +414,7 @@ pub(crate) mod tests {
     fn key_and_silver_copies_go_in_chests_and_every_gift() {
         needs_names!();
         let copies = [
-            crate::key_tints::ring(1),
+            crate::key_tints::ring(Dungeon::BottomOfTheWell),
             crate::silver::rupee(1),
             crate::silver::pouch(1),
         ];
