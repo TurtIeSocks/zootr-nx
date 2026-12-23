@@ -1,25 +1,26 @@
 //! The version stamp in some romfs names.
 
 /// `name` split around its version stamp, `.Product.` and digits: what
-/// comes before and after it. `None` for a name without one.
-fn split_stamp(name: &str) -> Option<(&str, &str)> {
+/// comes before it, the digits and what comes after. `None` for a name
+/// without one.
+fn split_stamp(name: &str) -> Option<(&str, &str, &str)> {
     const STAMP: &str = ".Product.";
     let at = name.find(STAMP)?;
     let rest = &name[at + STAMP.len()..];
     let digits = rest.find(|c: char| !c.is_ascii_digit())?;
-    (digits > 0).then(|| (&name[..at], &rest[digits..]))
+    (digits > 0).then(|| (&name[..at], &rest[..digits], &rest[digits..]))
 }
 
 /// The version stamp in `name`, the digits after `.Product.`: `111` in
 /// `ResourceSizeTable.Product.111.rsizetable.zs`. `None` without one.
 pub fn stamp(name: &str) -> Option<&str> {
-    let (head, tail) = split_stamp(name)?;
-    Some(&name[head.len() + ".Product.".len()..name.len() - tail.len()])
+    split_stamp(name).map(|(_, digits, _)| digits)
 }
 
 /// Whether `name` is `want` but for its version stamp, which may be any.
 fn same_but_stamp(name: &str, want: &str) -> bool {
-    split_stamp(name).is_some_and(|parts| split_stamp(want) == Some(parts))
+    let around = |n| split_stamp(n).map(|(head, _, tail)| (head, tail));
+    around(name).is_some_and(|parts| around(want) == Some(parts))
 }
 
 /// Of `names`, the one that is `want` but for its version stamp, the
