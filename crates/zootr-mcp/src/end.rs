@@ -843,15 +843,8 @@ mod tests {
     #[test]
     fn finish_on_the_line_while_another_end_waits_for_it_answers_with_that_end() {
         let world = FakeWorld::new();
-        let frame = std::sync::Arc::new(crate::frame::Frame::default());
-        let runner = crate::run::Runner::new(
-            std::sync::Arc::new(world.clone()),
-            frame.clone(),
-            QUICK,
-            SENSE,
-            world.files(),
-        );
-        let runner = std::sync::Arc::new(runner);
+        let runner = crate::fake_world::runner(&world);
+        let frame = runner.frame.clone();
         {
             let mut record = runner.record();
             // A bake on the line: the end waits for it without limit.

@@ -9,16 +9,7 @@ use super::*;
 /// A placement hash past what a client reads as a number exactly.
 pub(super) const HASH: u64 = 0xfa4e_0000_0000_0001;
 
-/// A served fake run, in play.
-pub(super) async fn playing() -> (crate::fake_world::Client, crate::fake_world::FakeWorld) {
-    let (server, world) =
-        crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK);
-    world.grant();
-    let (client, ..) = crate::fake_world::client(server, std::future::pending()).await;
-    let said = crate::fake_world::call(&client, "start", json!({ "name": "fake-run" })).await;
-    assert_eq!(said["outcome"], "in play", "{said}");
-    (client, world)
-}
+pub(super) use crate::fake_world::playing;
 
 /// `tool`'s whole result for `args`: the picture is no structured
 /// content.

@@ -357,7 +357,7 @@ mod tests {
 
     use super::*;
     use crate::fake::{Act, Fakes};
-    use crate::fake_world::{FakeWorld, QUICK, SLOT, call, client, served};
+    use crate::fake_world::{FakeWorld, QUICK, SLOT, call, client, runner, served};
     use crate::frame::SENSE;
 
     pub(super) fn named(name: &str) -> Value {
@@ -600,18 +600,6 @@ mod tests {
             let left = move || runner.left();
             frame.alone("start", cancelled, pending(), work, left).await
         })
-    }
-
-    fn runner(world: &FakeWorld) -> Arc<Runner> {
-        let frame = Arc::new(Frame::default());
-        let files = world.files();
-        Arc::new(Runner::new(
-            Arc::new(world.clone()),
-            frame,
-            QUICK,
-            SENSE,
-            files,
-        ))
     }
 
     #[tokio::test]

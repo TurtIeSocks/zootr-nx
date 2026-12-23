@@ -206,23 +206,10 @@ impl Runner {
 
 #[cfg(test)]
 mod tests {
-    use std::future::pending;
-
     use serde_json::{Value, json};
 
     use crate::fake::Act;
-    use crate::fake_world::{Client, FakeWorld, QUICK, call, client, served};
-    use crate::frame::SENSE;
-
-    /// A run on a fake world, in play.
-    async fn playing() -> (Client, FakeWorld) {
-        let (server, world) = served(SENSE, QUICK);
-        world.grant();
-        let (client, ..) = client(server, pending()).await;
-        let said = call(&client, "start", json!({ "name": "fake-run" })).await;
-        assert_eq!(said["kind"], "done", "{said}");
-        (client, world)
-    }
+    use crate::fake_world::{QUICK, call, playing};
 
     fn answer(question: usize, frames: &[&str]) -> Value {
         json!({ "question": question, "verdict": "yes", "frames": frames, "note": "the fake door opened" })
