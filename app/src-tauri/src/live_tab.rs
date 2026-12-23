@@ -4,7 +4,6 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use anyhow::Context;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
@@ -116,11 +115,7 @@ fn target_of(config: &Config, runs: Option<&Runs>, run: Option<&str>) -> anyhow:
     let (Some(runs), Some(id)) = (runs, run) else {
         return config.target();
     };
-    let name = &runs.get(id)?.target;
-    let target = config.targets.iter().find(|t| &t.name == name);
-    Ok(target
-        .with_context(|| format!("The run's target {name} is gone"))?
-        .clone())
+    Ok(config.named(&runs.get(id)?.target)?.clone())
 }
 
 /// The map name's hash, the value that says where Link is.

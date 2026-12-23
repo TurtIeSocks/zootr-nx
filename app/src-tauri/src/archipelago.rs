@@ -258,8 +258,7 @@ fn playing(config: &Config, run: Option<&str>) -> anyhow::Result<(Target, u32)> 
     let id = now
         .seed_id()
         .context("Generate this run's seed on Play first.")?;
-    let target = config.targets.iter().find(|t| t.name == now.target);
-    Ok((target.context("The run's target is gone")?.clone(), id))
+    Ok((config.named(&now.target)?.clone(), id))
 }
 
 #[tauri::command]
