@@ -95,6 +95,14 @@ impl Bridge {
             let what = if full(&e) { FULL } else { NOT_LISTENING };
             anyhow::Error::new(e).context(format!("{what} on {}", path.display()))
         })?;
+        // A game that stopped reading fills the socket: a write waits on it
+        // no longer than a reply. A pipe has no such limit.
+        #[cfg(unix)]
+        if let Err(e) = out.set_write_timeout(Some(PATIENCE))
+            && !closed_end(&e)
+        {
+            return Err(e.into());
+        }
         let lines = BufReader::new(out.try_clone()?);
         let conn = Conn {
             lines,
@@ -250,8 +258,17 @@ impl Conn {
         };
         line["id"] = id.into();
         line["cmd"] = cmd.into();
-        writeln!(self.out, "{line}")?;
-        Ok(id)
+        match self.out.write_all(format!("{line}\n").as_bytes()) {
+            Ok(()) => Ok(id),
+            Err(e) if is_timeout(&e) => {
+                // Part of the line may have gone, so nothing sent after it
+                // would read.
+                #[cfg(unix)]
+                let _ = self.out.shutdown(std::net::Shutdown::Both);
+                Err(unanswered(cmd, PATIENCE))
+            }
+            Err(e) => Err(e.into()),
+        }
     }
 
     /// The next line the game sends, waiting on `cmd` for at most `within`
@@ -263,11 +280,7 @@ impl Conn {
             let left = deadline.left()?;
             let rest = until.saturating_duration_since(Instant::now());
             if rest.is_zero() {
-                let raw = anyhow::Error::from(Unanswered {
-                    cmd: cmd.into(),
-                    within,
-                });
-                return Err(raw.context(zootr_game::plain::Plain(super::SLOW.into())));
+                return Err(unanswered(cmd, within));
             }
             let wait = left.map_or(rest, |left| left.min(rest)).min(SLICE);
             if let Err(e) = self.lines.get_ref().set_read_timeout(Some(wait))
@@ -281,6 +294,8 @@ impl Conn {
                 Err(e) => return Err(e.into()),
                 Ok(_) => {
                     let text = std::mem::take(&mut self.pending);
+                    // It closed partway through a line.
+                    ensure!(text.ends_with(b"\n"), CLOSED);
                     return serde_json::from_slice(&text).with_context(|| {
                         format!("not a reply: {}", String::from_utf8_lossy(&text).trim())
                     });
@@ -288,6 +303,15 @@ impl Conn {
             }
         }
     }
+}
+
+/// An [`Unanswered`] `cmd`, with what to tell the player.
+fn unanswered(cmd: &str, within: Duration) -> anyhow::Error {
+    let raw = anyhow::Error::from(Unanswered {
+        cmd: cmd.into(),
+        within,
+    });
+    raw.context(zootr_game::plain::Plain(super::SLOW.into()))
 }
 
 /// `reads` cut into requests: each a list of (read, address, size), at
@@ -753,6 +777,41 @@ mod tests {
         // With nothing left to read, the closed end is an error.
         let err = conn.reply("status", PATIENCE, &game.deadline).unwrap_err();
         assert!(format!("{err:#}").contains(CLOSED), "{err:#}");
+    }
+
+    #[test]
+    fn a_reply_the_game_closed_partway_through_says_it_closed() {
+        let (path, accept) = listen("zootr-bridge-partway");
+        thread::spawn(move || {
+            let (stream, mut out) = accept();
+            let mut lines = BufReader::new(stream).lines();
+            lines.next().unwrap().unwrap();
+            write!(out, "{{\"id\": 1").unwrap();
+        });
+        let game = Bridge::connect(&path).unwrap();
+        let err = game.request("status", Value::Null).unwrap_err();
+        assert!(format!("{err:#}").contains(CLOSED), "{err:#}");
+    }
+
+    /// Unix alone: a pipe's write has no timeout.
+    #[cfg(unix)]
+    #[test]
+    fn a_game_that_reads_nothing_ends_a_write() {
+        let (path, accept) = listen("zootr-bridge-deaf");
+        let (hold, held) = std::sync::mpsc::channel::<()>();
+        thread::spawn(move || {
+            let _ends = accept();
+            let _ = held.recv();
+        });
+        let game = Bridge::connect(&path).unwrap();
+        let mut conn = game.conn.lock().unwrap();
+        let quick = Some(Duration::from_millis(50));
+        conn.out.set_write_timeout(quick).unwrap();
+        let long = json!({"hex": "0".repeat(8 << 20)});
+        let err = conn.send("mem_write", &long).unwrap_err();
+        assert!(is_final(&err), "{err:#}");
+        assert!(conn.send("status", &Value::Null).is_err(), "out of step");
+        drop(hold);
     }
 
     #[test]
