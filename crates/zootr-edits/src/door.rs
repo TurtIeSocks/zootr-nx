@@ -11,13 +11,13 @@
 
 use anyhow::{Context, Result, ensure};
 use oot_api::{DoorOfTime, Step};
-use ounce_formats::ainb::Patch;
+use ounce_formats::ainb::{Graph, Patch};
 use ounce_formats::{Actor, Byml, EventKind, Flowchart, Params, Value, murmur3};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, IS_EXP, Model, Rewrites};
 use crate::gamedata;
-use crate::graphs::{logic, node, relink};
+use crate::graphs::{logic, node, relinked};
 use crate::known::{
     ActorName, EntryName, FlagName, FlowName, MapName, Name, actor, entry, field, flag, flow, map,
 };
@@ -69,15 +69,14 @@ type Edit = fn(Vec<u8>) -> Result<Vec<u8>>;
 
 /// The door opens on `OPENED` where it opened after the step.
 fn door(data: Vec<u8>) -> Result<Vec<u8>> {
-    let mut patch = Patch::new(data)?;
+    let g = Graph::parse(&data)?;
     let step = node(
-        patch.graph(),
+        &g,
         (CHECK_STEP, field::CHALLENGE_STEP_NAME),
         OPEN_STEP.name(),
     )?;
-    let opened = node(patch.graph(), BOOL, OPENED)?;
-    relink(&mut patch, (step, field::IS_AFTER), (opened, "Bool"))?;
-    Ok(patch.into_bytes())
+    let opened = node(&g, BOOL, OPENED)?;
+    relinked(&data, (step, field::IS_AFTER), (opened, "Bool"))
 }
 
 /// The pedestal takes the sword back once the quest has started, where it
@@ -92,11 +91,10 @@ fn pedestal(data: Vec<u8>) -> Result<Vec<u8>> {
 /// Sheik leaves once the quest has started, where she waited to teach the
 /// Prelude. Her graph already reads `STARTED`, unlinked.
 fn sheik(data: Vec<u8>) -> Result<Vec<u8>> {
-    let mut patch = Patch::new(data)?;
-    let prelude = node(patch.graph(), BOOL, PRELUDE)?;
-    let started = node(patch.graph(), EXP, STARTED)?;
-    relink(&mut patch, (prelude, "Bool"), (started, "Bool"))?;
-    Ok(patch.into_bytes())
+    let g = Graph::parse(&data)?;
+    let prelude = node(&g, BOOL, PRELUDE)?;
+    let started = node(&g, EXP, STARTED)?;
+    relinked(&data, (prelude, "Bool"), (started, "Bool"))
 }
 
 /// The events of the first adult flow that set a bool or reach a quest
@@ -232,7 +230,6 @@ fn past_rauru(romfs: &Romfs, rewrites: &mut Rewrites, adult: bool) -> Result<()>
 #[cfg(test)]
 mod tests {
     use oot_api::{AllSage, SageOfForest, SageOfLight};
-    use ounce_formats::ainb::Graph;
 
     use super::*;
     use crate::game::dev_dump;
@@ -240,8 +237,11 @@ mod tests {
     use crate::graphs::link_from;
     use crate::known::field;
 
+    /// `name`'s graph once `patch`ed, its links made as the game's are.
     fn patched(romfs: &Romfs, name: &Name, patch: Edit) -> Graph {
-        Graph::parse(&patch(romfs.read(&logic(name)).unwrap()).unwrap()).unwrap()
+        let bytes = patch(romfs.read(&logic(name)).unwrap()).unwrap();
+        ounce_formats::ainb::check(&bytes).unwrap();
+        Graph::parse(&bytes).unwrap()
     }
 
     #[test]

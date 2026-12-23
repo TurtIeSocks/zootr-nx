@@ -1,9 +1,9 @@
 //! Settings saved by older versions, read as the current ones.
 
-use serde::{Deserialize, Serialize};
+mod version;
+
 use serde_json::Value;
 
-use super::difficulty::Percent;
 use super::{
     BIG_POES, Beans, Bombchus, BossKeys, Bridge, CUCCOS, DoorOfTime, DungeonKeys, DungeonRewards,
     Enemies, Frogs, GerudoFortress, MapsCompasses, OpenForest, Pick, Scrubs, Settings, Sizes,
@@ -14,6 +14,11 @@ use crate::prices::{Mode, Part, Seller};
 use crate::settings::Setting;
 use crate::starting::{self, Start};
 use crate::vocab::Item;
+
+pub use version::SettingsVersion;
+#[cfg(any(test, feature = "fixture"))]
+pub use version::before_vanilla;
+use version::randomizer_defaults;
 
 /// The one price every Business Scrub asked, and every merchant check
 /// (or `vanilla`, each his own), before each seller's price block.
@@ -285,64 +290,6 @@ const STARTING: [(&str, &[Item]); 9] = [
     ("magic", &[Item::MagicMeter]),
 ];
 
-/// Which defaults a file's settings were saved under, kept in the file
-/// beside them. A file without one is from before the defaults went
-/// vanilla.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct SettingsVersion(u32);
-
-impl SettingsVersion {
-    /// The randomizer's defaults: the Randomizer favorite's values.
-    pub const RANDOMIZER: Self = Self(1);
-    /// Every setting at the game's own behavior.
-    pub const VANILLA: Self = Self(2);
-    /// Items always shuffle: [`SHUFFLE_ITEMS`] is gone.
-    pub const SHUFFLED: Self = Self(3);
-    /// The bean seller left [`Setting::Merchants`] for [`Setting::Beans`].
-    pub const BEANS: Self = Self(4);
-    /// The temples' boss keys left [`Setting::Keys`] for [`Setting::BossKeys`].
-    pub const BOSS_KEYS: Self = Self(5);
-    /// Granny's shop opens early only with [`Setting::EarlyGranny`] on.
-    pub const EARLY_GRANNY: Self = Self(6);
-    /// [`MAGIC_WITH_FIRST_ITEM`] became [`Setting::ShuffleMagicMeter`], off by
-    /// default as the game plays.
-    pub const MAGIC_METER: Self = Self(7);
-    /// What every seed did became settings, off by default:
-    /// [`super::favorites::COMFORTS`].
-    pub const COMFORTS: Self = Self(8);
-    /// So did Return to Start, the last of them.
-    pub const RETURN: Self = Self(9);
-    /// The frogs' two heart pieces left [`Setting::NpcGifts`] for [`Setting::Frogs`].
-    pub const FROGS: Self = Self(10);
-    /// [`Setting::OpenForest`] left adult Mido to [`Setting::OpenForestAdult`].
-    pub const FOREST_BY_AGE: Self = Self(11);
-    /// A randomizer's ammo comes in packs of one size ([`Setting::PackSizes`]).
-    pub const PACKS: Self = Self(12);
-    pub const CURRENT: Self = Self::PACKS;
-
-    /// What a file that names no version was saved under.
-    pub fn unwritten() -> Self {
-        Self::RANDOMIZER
-    }
-}
-
-/// A new file's settings are current.
-impl Default for SettingsVersion {
-    fn default() -> Self {
-        Self::CURRENT
-    }
-}
-
-/// A settings map saved before the vanilla defaults that set nothing, as
-/// it loads now: the Randomizer favorite, at the hood speed it played at.
-#[cfg(any(test, feature = "fixture"))]
-pub fn before_vanilla() -> Settings {
-    let mut settings = Settings::new();
-    upgrade(&mut settings, SettingsVersion::RANDOMIZER);
-    settings
-}
-
 /// Keeps the game's packs in the `settings` of a seed made before
 /// [`Setting::PackSizes`], saved under `from`: its deal holds them. A preset without
 /// the setting takes today's default instead.
@@ -388,8 +335,10 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     let on: Vec<&[Item]> = (STARTING.iter())
         .filter_map(|(id, items)| (settings.take(id)? == true).then_some(*items))
         .collect();
-    if !on.is_empty() {
-        let mut start = Start::from_settings(settings).unwrap_or_default();
+    // One that doesn't read stays as it is: making the seed says why.
+    if !on.is_empty()
+        && let Ok(mut start) = Start::from_settings(settings)
+    {
         for &item in on.into_iter().flatten() {
             start.at_least(item, 1);
         }
@@ -442,12 +391,12 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
         for id in super::favorites::COMFORTS {
             settings.or_set(id, true);
         }
+        // Every seed dropped Biggoron's wait too.
+        settings.or_set(Setting::BiggoronNoClock, true);
     }
-    // A setting left at the randomizer's default keeps it. The hood ran at
-    // Link's own speed then, before the favorite sped it up.
+    // A setting left at the randomizer's default keeps it.
     if from < SettingsVersion::VANILLA {
-        settings.or_set(Setting::BunnyHoodSpeed, Percent::VANILLA.0);
-        settings.fill(super::favorites::randomizer());
+        settings.fill(randomizer_defaults());
     }
     kept
 }
@@ -489,8 +438,24 @@ mod tests {
         }
     }
 
-    /// Off says so, or a file from before the defaults went vanilla would
-    /// take the Randomizer favorite's count.
+    /// Every seed dropped Biggoron's wait until it was a setting, first
+    /// released after [`SettingsVersion::EARLY_GRANNY`].
+    #[test]
+    fn older_settings_keep_no_clock_for_biggoron() {
+        let saved = |from| {
+            let mut s = Settings::new();
+            upgrade(&mut s, from);
+            s.get(Setting::BiggoronNoClock).cloned()
+        };
+        assert_eq!(saved(SettingsVersion::VANILLA), Some(true.into()));
+        assert_eq!(saved(SettingsVersion::EARLY_GRANNY), Some(true.into()));
+        assert_eq!(saved(SettingsVersion::COMFORTS), None);
+        let mut off = Settings::from([(Setting::BiggoronNoClock, false.into())]);
+        upgrade(&mut off, SettingsVersion::EARLY_GRANNY);
+        assert_eq!(off.get(Setting::BiggoronNoClock), Some(&false.into()));
+    }
+
+    /// Off says so, as the game's own count.
     #[test]
     fn one_cucco_and_one_big_poe_become_counts() {
         let was = [
@@ -974,5 +939,19 @@ mod tests {
         assert_eq!(start.count(Item::Bombs), 20);
         assert!(!start.holds(Item::Slingshot));
         assert_eq!(s.len(), 1, "{s:?}");
+    }
+
+    /// An inventory that doesn't read stays as saved, so making the seed
+    /// says what's wrong with it.
+    #[test]
+    fn starting_toggles_leave_an_unreadable_inventory_alone() {
+        let bad = serde_json::json!({ "fake-item": 1 });
+        let mut s = Settings::spelled([
+            ("start-kokiri-sword", true.into()),
+            (Setting::StartInventory.word(), bad.clone()),
+        ]);
+        upgrade(&mut s, SettingsVersion::CURRENT);
+        assert_eq!(s.get(Setting::StartInventory), Some(&bad));
+        assert!(Start::from_settings(&s).is_err());
     }
 }

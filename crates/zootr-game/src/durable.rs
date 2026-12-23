@@ -14,14 +14,20 @@ pub fn write(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
 }
 
 /// Writes `bytes` to `file`, new or not, through a temporary beside it, so
-/// a reader never sees half and a power cut never leaves it empty. Each
-/// call has its own temporary, so two saves at once never share one.
+/// a reader never sees half and a power cut never leaves it empty. A file
+/// already there keeps its permissions. Each call has its own temporary, so
+/// two saves at once never share one.
 pub fn replace(file: &Path, bytes: impl AsRef<[u8]>) -> std::io::Result<()> {
     static CALLS: AtomicU64 = AtomicU64::new(0);
     let call = CALLS.fetch_add(1, Ordering::Relaxed);
     let part = file.with_extension(format!("{}-{call}.part", std::process::id()));
     std::fs::create_dir_all(file.parent().unwrap_or(file))?;
-    let done = write(&part, bytes.as_ref()).and_then(|()| rename(&part, file));
+    let done = write(&part, bytes.as_ref())
+        .and_then(|()| match std::fs::metadata(file) {
+            Ok(was) => std::fs::set_permissions(&part, was.permissions()),
+            Err(_) => Ok(()),
+        })
+        .and_then(|()| rename(&part, file));
     if done.is_err() {
         let _ = std::fs::remove_file(&part);
     }
@@ -43,6 +49,11 @@ pub fn rename(from: &Path, to: &Path) -> std::io::Result<()> {
 /// Flushes `dir`'s entries: the files made or renamed in it. Windows
 /// can't open a folder to flush it, and keeps its entries without.
 pub fn folder(dir: &Path) -> std::io::Result<()> {
+    // The parent of a file named alone: the folder the program runs in.
+    let dir = match dir.as_os_str().is_empty() {
+        true => Path::new("."),
+        false => dir,
+    };
     #[cfg(unix)]
     std::fs::File::open(dir)?.sync_all()?;
     #[cfg(not(unix))]
@@ -60,6 +71,16 @@ fn flush(path: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A file named alone sits in the folder the program runs in.
+    #[test]
+    fn a_file_named_alone_has_a_folder_to_flush() {
+        let name = format!("zootr-durable-{}.json", std::process::id());
+        let file = Path::new(&name);
+        let done = replace(file, "{}");
+        std::fs::remove_file(file).unwrap();
+        done.unwrap();
+    }
 
     #[test]
     fn saves_at_once_each_land_whole() {

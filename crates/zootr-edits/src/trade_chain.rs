@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::ainb::Patch;
+use ounce_formats::ainb::{File, Graph};
 use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3};
 use ounce_romfs::Romfs;
 
@@ -182,19 +182,27 @@ fn taking(flow: &mut Flowchart, granted: u16, item: &str) -> Result<u16> {
 /// Presence picks between them, and never the Skull Kid who'd stand there
 /// with them.
 fn stump(data: Vec<u8>) -> Result<Vec<u8>> {
-    let mut patch = Patch::new(data)?;
-    let named = |class, name: &Name| node(patch.graph(), (class, field::INSTANCE_NAME), name);
+    let g = Graph::parse(&data)?;
+    let named = |class, name: &Name| node(&g, (class, field::INSTANCE_NAME), name);
     let always = named(field::ACTOR_LOGIC_SIMPLE_ACTOR, ALWAYS)?;
     let skull_kid = named(field::ACTOR_LOGIC_SIMPLE_ACTOR, SKULL_KID)?;
     let (grog, fado) = (
         named(field::ACTOR_LOGIC_NPC, GROG)?,
         named(field::ACTOR_LOGIC_NPC, FADO)?,
     );
-    for npc in [grog, fado] {
-        patch.relink(npc, field::LOGIC_CREATE, 0, always, field::LOGIC_ALIVE)?;
+    let mut f = File::parse(&data)?;
+    let create = field::LOGIC_CREATE;
+    for (made, on) in [
+        (grog, field::LOGIC_ALIVE),
+        (fado, field::LOGIC_ALIVE),
+        (skull_kid, field::DEAD),
+    ] {
+        let was = (g.nodes[made].input(create))
+            .and_then(|i| i.sources.first())
+            .context("made on a constant")?;
+        f.swap_source(made, create, (was.node, &was.output), (always, on))?;
     }
-    patch.relink(skull_kid, field::LOGIC_CREATE, 0, always, field::DEAD)?;
-    Ok(patch.into_bytes())
+    f.to_bytes()
 }
 
 /// Fado waits at the stump while Link holds the Odd Powder and not Cojiro,
@@ -354,7 +362,9 @@ mod tests {
     fn the_stump_creates_grog_and_fado_and_never_its_skull_kid() {
         let Some(romfs) = dev_dump() else { return };
         let rewrites = dealt(&romfs, item::COJIRO_CUCCO);
-        let graph = ounce_formats::ainb::Graph::parse(&rewrites[&logic(STUMP)]).unwrap();
+        let bytes = &rewrites[&logic(STUMP)];
+        ounce_formats::ainb::check(bytes).unwrap();
+        let graph = Graph::parse(bytes).unwrap();
         let named = |class, name: &Name| node(&graph, (class, field::INSTANCE_NAME), name).unwrap();
         let always = named(field::ACTOR_LOGIC_SIMPLE_ACTOR, ALWAYS);
         let create = |n: usize| {

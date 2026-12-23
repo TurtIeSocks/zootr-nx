@@ -21,9 +21,8 @@ pub struct BuiltIn {
     pub settings: Settings,
 }
 
-/// The randomizer's usual setup: every setting the defaults had on before
-/// they went vanilla, at that value. A settings map saved before then
-/// takes these where it says nothing.
+/// The randomizer's usual setup. It's free to change: settings saved while
+/// these were the defaults take the ones of their day ([`super::upgrade`]).
 pub fn randomizer() -> Settings {
     let start = starting::Start::of(&[Item::MasterSword]);
     let mut settings = on(&[
@@ -214,12 +213,8 @@ mod tests {
         upgrade(&mut older, SettingsVersion::MAGIC_METER);
         let mut current = Settings::new();
         upgrade(&mut current, SettingsVersion::CURRENT);
+        let want = true.into();
         for id in COMFORTS {
-            // A count is on at its fewest.
-            let want = match COUNTS.contains(&id) {
-                true => 1.into(),
-                false => true.into(),
-            };
             assert_eq!(randomizer().get(id), Some(&want), "{id}");
             assert_eq!(vanilla_plus().get(id), Some(&want), "{id}");
             let kept = id != Setting::KeyColors;
