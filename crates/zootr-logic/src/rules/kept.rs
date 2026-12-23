@@ -98,7 +98,9 @@ impl Kept {
                     path: None,
                     line: None,
                     message: format!("{e:#}"),
-                })
+                });
+                // The next read loads again, even the same files.
+                held.files = None;
             }
         }
         // Broken from the first read: the built-in copy, until it loads.
@@ -246,6 +248,17 @@ mod tests {
         let fixed = logics.take(Ok(built_in())).unwrap();
         assert!(fixed.error.is_none());
         assert_eq!(fixed.version, first.version + 1);
+    }
+
+    #[test]
+    fn a_folder_that_reads_again_drops_its_error() {
+        needs_names!();
+        let logics = Kept::default();
+        logics.take(Ok(built_in())).unwrap();
+        let gone = logics.take(Err(anyhow!("a FakeFolder gone"))).unwrap();
+        assert!(gone.error.unwrap().message.contains("FakeFolder"));
+        let back = logics.take(Ok(built_in())).unwrap();
+        assert_eq!(back.error, None, "the same files as before the error");
     }
 
     #[test]
