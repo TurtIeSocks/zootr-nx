@@ -88,8 +88,10 @@ impl Runs {
                 .and_then(|id| history.get(id).ok())
                 .is_some_and(|entry| stamp_of(entry) == stamp)
         };
-        let held = self.runs.iter().filter(here).filter(stamped);
-        match held.max_by_key(|run| run.played) {
+        // A seed's stamp is costly, so the run played last is asked first.
+        let mut held: Vec<_> = self.runs.iter().filter(here).collect();
+        held.sort_by_key(|run| run.played);
+        match held.into_iter().rev().find(stamped) {
             Some(run) => Holds::Run(run.id.clone()),
             None => Holds::Foreign,
         }
