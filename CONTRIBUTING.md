@@ -89,7 +89,7 @@ and signs it, and `make live` runs `zootr live`.
 | `crates/zootr-services` | What outlives a seed: config, history, runs, installs, the turn on a game |
 | `crates/zootr-derive` | Works out what each check needs from the game's rooms, and draws the maps |
 | `crates/zootr-live` | Reads and drives a running game |
-| `crates/zootr-devtools` | The developer commands: `probe`, the audits, the self test |
+| `crates/zootr-devtools` | The developer commands: `probe`, the audits, the self test, `zootr app` |
 | `crates/zootr-cli` | The `zootr` command line |
 | `crates/zootr-mcp` | The server an agent plays the game through |
 | `crates/zootr-hook` | Code that runs inside the game, for progressive items |

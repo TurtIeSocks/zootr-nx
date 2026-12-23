@@ -243,6 +243,11 @@ pub(super) enum Command {
     /// Quick questions about the game's data, for research.
     #[command(subcommand)]
     Probe(zootr_devtools::probe::Probe),
+    /// Open this checkout's app out of sight and drive it, with no focus
+    /// taken and the cursor left alone. Mac only.
+    #[cfg(unix)]
+    #[command(subcommand)]
+    App(zootr_devtools::app::App),
     /// Archipelago: the data the `znx` world loads.
     #[command(subcommand)]
     Ap(ApCommand),
