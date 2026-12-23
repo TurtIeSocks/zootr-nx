@@ -88,9 +88,7 @@ pub(super) fn direct_values_at(file: &[u8]) -> Result<usize> {
 /// The names of `user`'s calls, in their order.
 pub fn call_names<'a>(file: &'a [u8], user_name: &str) -> Result<Vec<&'a str>> {
     let u = user(file, user_name)?;
-    (0..u.count)
-        .map(|i| Ok(std::str::from_utf8(call_name(file, u.calls + i * CALL)?)?))
-        .collect()
+    (0..u.count).map(|i| u.name(file, i)).collect()
 }
 
 /// The names of the call `key` of `user` and every call under it, each
@@ -99,7 +97,7 @@ pub fn tree_names<'a>(file: &'a [u8], user_name: &str, key: &str) -> Result<Vec<
     let u = user(file, user_name)?;
     let root = find(file, &u, key)?.with_context(|| format!("{user_name} has no {key}"))?;
     (tree(file, &u, root)?.into_iter())
-        .map(|i| Ok(std::str::from_utf8(call_name(file, u.calls + i * CALL)?)?))
+        .map(|i| u.name(file, i))
         .collect()
 }
 
@@ -108,13 +106,7 @@ pub fn tree_names<'a>(file: &'a [u8], user_name: &str, key: &str) -> Result<Vec<
 pub fn trigger_names<'a>(file: &'a [u8], user_name: &str) -> Result<Vec<&'a str>> {
     let u = user(file, user_name)?;
     (trigger_calls(file, &u)?.into_iter())
-        .map(|at| {
-            let call = trigger_call(file, &u, at)?;
-            Ok(std::str::from_utf8(call_name(
-                file,
-                u.calls + call * CALL,
-            )?)?)
-        })
+        .map(|at| u.name(file, trigger_call(file, &u, at)?))
         .collect()
 }
 
@@ -122,7 +114,5 @@ pub fn trigger_names<'a>(file: &'a [u8], user_name: &str) -> Result<Vec<&'a str>
 pub fn child_names<'a>(file: &'a [u8], user_name: &str, key: &str) -> Result<Vec<&'a str>> {
     let u = user(file, user_name)?;
     let at = find(file, &u, key)?.with_context(|| format!("{user_name} has no {key}"))?;
-    (children(file, &u, at)?)
-        .map(|i| Ok(std::str::from_utf8(call_name(file, u.calls + i * CALL)?)?))
-        .collect()
+    (children(file, &u, at)?).map(|i| u.name(file, i)).collect()
 }

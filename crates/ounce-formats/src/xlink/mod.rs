@@ -116,6 +116,14 @@ struct User {
     triggers: usize,
 }
 
+impl User {
+    /// Call `i`'s name, as text.
+    fn name<'a>(&self, file: &'a [u8], i: usize) -> Result<&'a str> {
+        let name = call_name(file, self.calls + i * CALL)?;
+        Ok(std::str::from_utf8(name)?)
+    }
+}
+
 /// `file` with the call `key` of user `from`, and every call under it,
 /// copied into user `to` and named `name` there. `name` must already be in
 /// the file's names, and `to` must not have it.
@@ -149,7 +157,7 @@ pub fn add_case(file: &[u8], from: &str, case: &str, body: &str, to: &str) -> Re
     let root = find(file, &a, body)?.with_context(|| format!("{from} has no {body}"))?;
     let parent = usize::try_from(r.i32(a.calls + at * CALL + PARENT)?)
         .with_context(|| format!("{case} is no switch's case"))?;
-    let switch = std::str::from_utf8(call_name(file, a.calls + parent * CALL)?)?;
+    let switch = a.name(file, parent)?;
     let theirs = switch_param(file, &a, parent)?;
     let own = find(file, &b, switch)?.with_context(|| format!("{to} has no {switch}"))?;
     let mine = switch_param(file, &b, own)?;
@@ -227,10 +235,7 @@ pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<V
     let trigger_at = |t: usize| their_triggers + t * TRIGGER_TABLES[PROPERTY_TRIGGERS];
     let played = |t: usize| -> Result<&str> {
         let call = trigger_call(file, &a, trigger_at(t) + TRIGGER_CALL)?;
-        Ok(std::str::from_utf8(call_name(
-            file,
-            a.calls + call * CALL,
-        )?)?)
+        a.name(file, call)
     };
     let mut k = None;
     for (i, p) in theirs.iter().enumerate() {
@@ -358,10 +363,7 @@ pub fn property_names<'a>(file: &'a [u8], user_name: &str) -> Result<Vec<(&'a st
                 .map(|t| {
                     let at = triggers + t * TRIGGER_TABLES[PROPERTY_TRIGGERS] + TRIGGER_CALL;
                     let call = trigger_call(file, &u, at)?;
-                    Ok(std::str::from_utf8(call_name(
-                        file,
-                        u.calls + call * CALL,
-                    )?)?)
+                    u.name(file, call)
                 })
                 .collect::<Result<_>>()?;
             Ok((std::str::from_utf8(p.name)?, calls))
