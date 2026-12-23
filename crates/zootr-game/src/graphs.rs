@@ -3,7 +3,7 @@
 //! prints a node the way `probe ainb` does.
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::ainb::{File, Graph, Node, Patch, Value};
+use ounce_formats::ainb::{File, Graph, Node, Value};
 
 use crate::known::{Name, field};
 
@@ -74,10 +74,13 @@ pub fn link_from(graph: &Graph, from: usize, output: &str) -> Result<(usize, Str
     }
 }
 
-/// What reads `from.output` reads `to.output` instead.
-pub fn relink(patch: &mut Patch, from: (usize, &str), to: (usize, &str)) -> Result<()> {
-    let (n, input, i) = link_from(patch.graph(), from.0, from.1)?;
-    patch.relink(n, &input, i, to.0, to.1)
+/// `module` with the one Bool input that read `from.output` reading
+/// `to.output` instead.
+pub fn relinked(module: &[u8], from: (usize, &str), to: (usize, &str)) -> Result<Vec<u8>> {
+    let (n, input, _) = link_from(&Graph::parse(module)?, from.0, from.1)?;
+    let mut f = File::parse(module)?;
+    f.swap_source(n, &input, from, to)?;
+    f.to_bytes()
 }
 
 /// `module` with each dungeon entrance set in `sets` (by instance name)
