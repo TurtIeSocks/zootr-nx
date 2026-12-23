@@ -467,7 +467,8 @@ mod tests {
         .map(|p| p.hash());
         let got = |keys: u32, song_of_time: bool| {
             let pool = checks.iter().map(crate::keys::held);
-            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            let mut all =
+                crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
             all.items.insert(ring.clone(), keys);
             if !song_of_time {
                 all.items.remove(song);

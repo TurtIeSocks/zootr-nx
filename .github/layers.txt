@@ -5,7 +5,7 @@
 # takes no new one.
 
 # rules, places and the engine
-zootr-logic: check_names damage entrances fill gates goals impossible key_rooms keys logic places return_start rules shape tools
+zootr-logic: check_names damage entrances gates goals impossible key_rooms keys logic return_start rules shape tools
 # what we invented: items, events, notices, our menu
 zootr-content: ageless ageless_items beans bombchu_bags bronze_scale door_keys filler foreign goal_key grant heights held hook_event hunt ice_traps key_tints made magic map_copies marks menu_slots notes notice opening overlay pack_rows paint power_bracelet rocs_feather seed_names silver_items songbook souls standins starter_bags text twins znx_menu
 # sounds, colors, models
@@ -15,7 +15,7 @@ zootr-edits: adult_jabu arrivals autosave blue_fire_arrows blue_warps bombchus b
 # the hook patch and the files a mod is made of
 zootr-patch: patch port
 # settings to a finished seed, and what reads one
-zootr-seed: api_lock bare boss_rewards flagmap generate hearts hints icons ledger map share shuffle tracker znx_data
+zootr-seed: api_lock bare boss_rewards fill flagmap generate hearts hints icons ledger map places share shuffle tracker znx_data
 # Archipelago
 zootr-ap: ap
 # what outlives one seed: history, config, turns

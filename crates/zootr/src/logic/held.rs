@@ -1,0 +1,42 @@
+//! What Link holds as logic counts it: a new game's start, and that with
+//! a pool of items on top.
+
+use crate::gamedata::got_item;
+use crate::keys::KeyModes;
+use crate::rules::Have;
+use crate::settings::NewGame;
+
+/// What a new game starts with: its starting items, every dungeon key
+/// copy its keys settings hold from the start, every map and compass copy
+/// its maps setting holds, what presets hand over, and what their edits
+/// own or set.
+pub fn start(new_game: &NewGame) -> Have {
+    let mut have = Have::default();
+    new_game.start.owned().into_iter().for_each(|i| have.add(i));
+    KeyModes::of(new_game)
+        .started()
+        .iter()
+        .for_each(|k| have.add(k));
+    new_game.give.iter().for_each(|i| have.add(i));
+    if new_game.maps.held() {
+        crate::map_copies::copies().for_each(|c| have.add(&c));
+    }
+    for edit in &new_game.defaults {
+        let Some((name, "true")) = edit.split_once('=') else {
+            continue;
+        };
+        match got_item(name) {
+            Some(actor) => have.add(actor),
+            None => have.set(name),
+        }
+    }
+    have
+}
+
+/// `have` plus every item in `pool`. Sources outside the pool still have
+/// to be reached.
+pub fn everything<'a>(have: &Have, pool: impl IntoIterator<Item = &'a str>) -> Have {
+    let mut all = have.clone();
+    pool.into_iter().for_each(|i| all.add(i));
+    all
+}

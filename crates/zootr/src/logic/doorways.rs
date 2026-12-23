@@ -245,11 +245,11 @@ mod tests {
 
     use super::*;
     use crate::entrances::{Entrances, Shuffle, Table};
+    use crate::keys;
     use crate::known::item;
-    use crate::logic::World;
+    use crate::logic::{World, held};
     use crate::settings::{self, BossEntrances, BossKeys, DungeonKeys, NewGame, Setting};
     use crate::vocab::{Beat, Item};
-    use crate::{fill, keys};
 
     /// Each boss, by his dungeon.
     const BOSSES: [(Dungeon, Beat); 8] = [
@@ -310,7 +310,7 @@ mod tests {
     /// Whether Link beats `d`'s boss with every item but `without`.
     fn beats(world: &World, new_game: &NewGame, d: Dungeon, without: &[&str]) -> bool {
         let (_, boss) = (BOSSES.iter()).find(|(of, _)| *of == d).unwrap();
-        let mut have = fill::start(new_game);
+        let mut have = held::start(new_game);
         let items = || Item::all_held().map(|(_, actor)| actor.get());
         let pool: Vec<&str> = (keys::SINGLES.iter().copied())
             .chain((0..3).flat_map(|_| items()))

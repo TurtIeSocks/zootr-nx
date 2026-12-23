@@ -7,14 +7,14 @@ use anyhow::{Context, Result};
 use serde::Serialize;
 use zootr_logic::lang;
 
-use super::cards::{GoalCard, STEPPED, rule_item};
+use super::{ItemsView, new_game};
 use crate::gamedata::GameData;
+use crate::goals::{GoalCard, STEPPED, rule_item};
 use crate::grid;
 use crate::grid::Section;
 use crate::inventory::{Cell, Glyph, Intent, Inventory, Placement};
 use crate::known::actor;
 use crate::pouch::Pouch;
-use crate::save_editor::ItemsView;
 use crate::settings::{Setting, Settings};
 use crate::starting::{BARRED, BASE_HEARTS, MOST_HEARTS, Start};
 use crate::vocab::Item;
@@ -123,7 +123,7 @@ pub fn view(
     card: &GoalCard,
     barred: &[(Item, String)],
 ) -> Result<ItemsView> {
-    let mut view = crate::save_editor::new_game::items(gd, inv, pouch, &start(card), &[], barred)?;
+    let mut view = new_game::items(gd, inv, pouch, &start(card), &[], barred)?;
     let n = inv.cells().len();
     view.cells.truncate(n);
     view.caps.truncate(n);
@@ -227,7 +227,7 @@ pub fn click(
         }
         return Ok(out);
     }
-    let after = crate::save_editor::new_game::click(gd, inv, pouch, &start(card), at, intent)?;
+    let after = new_game::click(gd, inv, pouch, &start(card), at, intent)?;
     out.items.retain(|w, _| quest_word(w));
     out.items.extend(after.0);
     Ok(out)
@@ -256,7 +256,7 @@ pub fn left_out(view: &ItemsView) -> Vec<String> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::goals::cards::text;
+    use crate::goals::card_text as text;
     use crate::settings::Bridge;
 
     /// The grid, read from the dump, and a pouch for default settings.

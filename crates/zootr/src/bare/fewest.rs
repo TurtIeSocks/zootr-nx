@@ -7,8 +7,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use super::Bare;
-use crate::fill;
-use crate::logic::worst;
+use crate::logic::{held, worst};
 use crate::rules::{Book, Expr};
 
 /// The fewest keys a check's rule asks at its place's age. `None` where
@@ -67,7 +66,7 @@ pub fn by_check(romfs: &Romfs, book: &Book) -> Result<BTreeMap<u64, Fewest>> {
 /// Each check's counts, with the part of the place that asks its fewest.
 pub fn of<'b>(bare: &Bare, book: &'b Book) -> BTreeMap<u64, (Fewest, Option<&'b str>)> {
     let world = &bare.world;
-    let start = fill::start(&bare.new_game);
+    let start = held::start(&bare.new_game);
     let rank = |f: &Fewest| f.best.unwrap_or(u32::MAX);
     let mut out: BTreeMap<u64, (Fewest, Option<&str>)> = BTreeMap::new();
     for l in &world.locations {

@@ -17,7 +17,7 @@ use crate::known::{field, flag};
 use crate::rules::rooms::write;
 use crate::vocab::Item;
 use crate::{
-    arrivals, audits, checks, cut, cutscenes, events, fill, flags, flows, items, keys, logic, rules,
+    arrivals, audits, checks, cut, cutscenes, events, flags, flows, items, keys, logic, rules,
 };
 
 pub(super) fn cutscenes(romfs: &Romfs) -> Result<()> {
@@ -165,11 +165,11 @@ pub(super) fn logic(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
         &rules::Ctx::unrolled(&new_game),
         &checks,
     )?;
-    let start = fill::start(&new_game);
+    let start = logic::held::start(&new_game);
     let vanilla: HashMap<u64, &str> = checks.iter().map(|c| (c.hash, keys::held(c))).collect();
     let play = world.play(&start, &vanilla);
     let pool = checks.iter().map(keys::held);
-    let all = world.play(&fill::everything(&start, pool), &vanilla);
+    let all = world.play(&logic::held::everything(&start, pool), &vanilla);
     let (reach, reach_all) = (world.reach(&play.have), world.reach(&all.have));
     let total: HashSet<u64> = world.locations.iter().map(|l| l.hash).collect();
     let (node, age) = logic::start_of(&Spawns::default(), new_game.age);
@@ -271,7 +271,7 @@ pub(super) fn logic_sample(
     println!("{}", serde_json::Value::Object(names));
     let sets: Vec<Vec<String>> = serde_json::from_str(&std::fs::read_to_string(sets)?)?;
     for set in sets {
-        let mut have = fill::start(&new_game);
+        let mut have = logic::held::start(&new_game);
         keys::SINGLES
             .iter()
             .for_each(|k| (0..9).for_each(|_| have.add(k)));

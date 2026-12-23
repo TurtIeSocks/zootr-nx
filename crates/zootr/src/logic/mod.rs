@@ -22,6 +22,7 @@ mod exits;
 pub use data::Data;
 pub use exits::Via;
 mod goal;
+pub mod held;
 pub use zootr_logic::engine::{
     Edge, Fewest, Gives, Got, Graph, Location, Place, Play, Source, opened, sets,
 };
@@ -426,7 +427,7 @@ pub(super) mod tests {
             at.map(|l| &world.places[l.place]).collect::<Vec<_>>()
         };
         let reached = |items: &[&Name]| {
-            let mut have = crate::fill::start(&new_game);
+            let mut have = crate::logic::held::start(&new_game);
             items.iter().for_each(|i| have.add(i.get()));
             world
                 .reach(&have)
@@ -538,7 +539,7 @@ pub(super) mod tests {
                 .iter()
                 .map(|c| (c.hash, crate::keys::held(c)))
                 .collect();
-            let play = world.play(&crate::fill::start(&new_game), &vanilla);
+            let play = world.play(&crate::logic::held::start(&new_game), &vanilla);
             (world.places[world.start].clone(), play.reached)
         };
         let (start, adult) = reached((Setting::StartingAge, StartingAge::Adult.into()));
@@ -581,7 +582,9 @@ pub(super) mod tests {
                     "the pedestal is dealt"
                 );
             }
-            world.play(&crate::fill::start(&new_game), &placed).reached
+            world
+                .play(&crate::logic::held::start(&new_game), &placed)
+                .reached
         };
         let (door, forest) = (
             crate::settings::DoorOfTime::Open.at(),

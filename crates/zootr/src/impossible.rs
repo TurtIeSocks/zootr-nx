@@ -185,7 +185,7 @@ mod tests {
     use crate::checks::ItemCheck;
     use crate::fill;
     use crate::game::dev_dump;
-    use crate::logic::World;
+    use crate::logic::{World, held};
     use crate::rules::{Book, Ctx};
     use crate::settings::NewGame;
     use crate::shuffle::{Fixed, deal};
@@ -248,7 +248,7 @@ mod tests {
         let world = World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let fixed = Fixed::new();
         let deal = deal(&checks, &fixed, &new_game).unwrap();
-        let start = fill::start(&new_game);
+        let start = held::start(&new_game);
         let provable = fill::provable(&world, &checks, &deal, &start);
         let free = deal.free.iter().map(|c| c.hash).collect();
         (checks, free, provable)

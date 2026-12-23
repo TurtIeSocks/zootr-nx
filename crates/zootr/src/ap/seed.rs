@@ -12,9 +12,8 @@ use super::when::{Domain, Variant};
 use super::{JOINT, SPLIT, exposed, names, offered, rolls, split_at, world_reads};
 use crate::checks::ItemCheck;
 use crate::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table};
-use crate::fill;
 use crate::ice_traps;
-use crate::logic::{Data, Got, Play, World};
+use crate::logic::{Data, Got, Play, World, held};
 use crate::progressive::Lines;
 use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
@@ -290,7 +289,7 @@ impl Seed {
         };
         let mut data = dump.data.only(checks);
         let world = World::from_data(&mut data, &dump.book, &ctx, checks)?;
-        let start = fill::start(new_game);
+        let start = held::start(new_game);
         let needed = world.items();
         // Before the trade too: the export labels the untraded pool, and a
         // kind the added items took whole is still junk a trap may take.

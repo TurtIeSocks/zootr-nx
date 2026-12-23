@@ -18,6 +18,7 @@ use crate::presets;
 use crate::savefile::{self, Change, Edit};
 
 mod flags;
+pub mod goals;
 pub mod new_game;
 mod slots;
 mod status;

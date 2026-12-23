@@ -57,7 +57,7 @@ fn the_gerudo_card_locks_the_training_ground_wasteland_and_archery() {
     let pool = checks.iter().map(crate::keys::held);
     let [card, requiem] =
         [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
-    let mut have = crate::fill::everything(&crate::fill::start(&new_game), pool);
+    let mut have = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
     have.items.remove(requiem);
     // The archery is a gift, dealt only with the gifts shuffled.
     let gifts = super::world(&romfs, &[At::On(Setting::NpcGifts)]);
@@ -100,7 +100,7 @@ fn reverse_mirage_desert_opens_the_wasteland_from_the_colossus() {
     let pool = checks.iter().map(crate::keys::held);
     let [card, requiem] =
         [Item::GerudoCard, Item::RequiemOfSpirit].map(|i| i.held().unwrap().get());
-    let mut have = crate::fill::everything(&crate::fill::start(&new_game), pool);
+    let mut have = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
     have.items.remove(card);
     // With songs off, Sheik teaches it at the Colossus itself.
     have.add(requiem);
@@ -141,7 +141,7 @@ fn ice_arrows_open_what_red_ice_holds_and_never_the_frozen_shop() {
     let pool = checks.iter().map(crate::keys::held);
     let book = crate::rules::Book::load().unwrap();
     let morpha = Beat::Morpha.id();
-    let held = crate::fill::everything(&crate::fill::start(&game(&[])), pool);
+    let held = crate::logic::held::everything(&crate::logic::held::start(&game(&[])), pool);
     // The checks an adult in the frozen domain gets holding everything
     // but the bottles and Morpha's defeat, unless told he has them.
     let gets = |arrows: &[Setting], bottles: bool, thawed: bool| -> BTreeSet<u64> {
@@ -195,7 +195,7 @@ fn each_boss_rush_chest_opens_with_its_rush() {
     let new_game = crate::settings::NewGame::default();
     let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
     let pool = checks.iter().map(crate::keys::held);
-    let held = crate::fill::everything(&crate::fill::start(&new_game), pool);
+    let held = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
     let chests: [u64; 10] = [
         Check::DreamWorldBossRushChest1,
         Check::DreamWorldBossRushChest2,
@@ -260,7 +260,7 @@ fn each_dungeon_reward_waits_for_its_boss() {
     let new_game = crate::settings::NewGame::default();
     let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
     let pool = checks.iter().map(crate::keys::held);
-    let have = crate::fill::everything(&crate::fill::start(&new_game), pool);
+    let have = crate::logic::held::everything(&crate::logic::held::start(&new_game), pool);
     let beat = |id: &str| matches!(Deed::from_id(id), Some(Deed::Beat(_)));
     let mut have = have;
     have.items.retain(|i, _| !beat(i));

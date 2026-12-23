@@ -16,7 +16,7 @@ pub const COLUMNS: u8 = Section::ALL.len() as u8;
 /// The most pixels between sections the grid takes.
 pub const MAX_GAP: u8 = 24;
 
-/// The bosses a goal's card offers (`goals::grid`), whose cells the grid
+/// The bosses a goal's card offers (`save_editor::goals`), whose cells the grid
 /// itself doesn't hold.
 pub(crate) const BOSSES: usize = 8;
 
