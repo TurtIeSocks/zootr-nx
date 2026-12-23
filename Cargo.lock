@@ -7248,6 +7248,7 @@ dependencies = [
  "zip",
  "zootr-game",
  "zootr-hook",
+ "zootr-ids",
  "zootr-logic",
  "zstd",
 ]
@@ -7383,6 +7384,23 @@ name = "zootr-hook"
 version = "0.38.0"
 dependencies = [
  "workspace-hack",
+]
+
+[[package]]
+name = "zootr-ids"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "oot-api",
+ "ounce-formats",
+ "ounce-romfs",
+ "serde",
+ "serde_json",
+ "specta",
+ "workspace-hack",
+ "zootr-game",
+ "zootr-hook",
 ]
 
 [[package]]

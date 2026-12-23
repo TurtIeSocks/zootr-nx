@@ -1,0 +1,29 @@
+[package]
+name = "zootr-ids"
+version.workspace = true
+description = "Our own words and plain types: settings, items, places, events"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+oot-api.workspace = true
+ounce-formats.workspace = true
+ounce-romfs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zootr-game.workspace = true
+zootr-hook.workspace = true
+specta = { workspace = true, optional = true }
+workspace-hack = { version = "0.1", path = "../workspace-hack" }
+
+[dev-dependencies]
+zootr-game = { workspace = true, features = ["fixture"] }
+
+[features]
+# The test helpers the crates above use in their own tests
+fixture = ["zootr-game/fixture"]
+# `specta::Type` on the API types, for the app's generated TypeScript
+specta = ["dep:specta", "zootr-game/specta"]
