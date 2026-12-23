@@ -232,11 +232,13 @@ pub(super) enum DevCommand {
             default_value = "0"
         )]
         angles: Vec<f32>,
-        /// The farthest and nearest spots, and the step between, in m.
+        /// The farthest spot tried, in m.
         #[arg(long, default_value_t = 2.4)]
         far: f32,
+        /// The nearest spot tried, in m.
         #[arg(long, default_value_t = 0.6)]
         near: f32,
+        /// The step between spots, in m.
         #[arg(long, default_value_t = 0.1, value_parser = positive)]
         step: f32,
         /// Keep each frame here.
