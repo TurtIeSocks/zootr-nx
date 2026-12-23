@@ -533,7 +533,8 @@ pub(crate) async fn checks_nearby(
                 checks: HashMap::new(),
             });
         };
-        let (pins, _) = maps.pins(id, &history, &dump.heights)?.as_ref().clone();
+        let held = maps.pins(id, &history, &dump.heights)?;
+        let (pins, _) = held.as_ref();
         let ways: Vec<Way> = (doors.iter())
             .map(|d| Way {
                 id: &d.id,
