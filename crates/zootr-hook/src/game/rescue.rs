@@ -19,6 +19,8 @@ use super::refill::entry;
 use super::rt::memcpy;
 use super::start::go;
 use super::{at, shared};
+use crate::layout::At;
+use crate::layout::actor::Actor;
 use crate::rescue::{
     Act, CHILD as WAS_CHILD, COUNT, Clock, EVENT, FAILED, FRAMES, LAST, PENDING,
     RESERVED as CHANGE, STARTS, Seen, Stage, TOLD, Target, decide, target,
@@ -54,7 +56,7 @@ unsafe fn keep(gd: usize) {
 ///
 /// # Safety
 /// `actor` is Link, the offsets this build's.
-pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
+pub(super) unsafe fn watch(main: usize, table: &Table, actor: At<Actor>) {
     let o = table.offsets;
     let (Some(events), Some(gd)) = (unsafe { (single(main, o.events), single(main, o.gamedata)) })
     else {
@@ -127,7 +129,7 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
 /// change back (a short event may play after the reservation is cleared,
 /// and the event manager may refuse while it's set again), then once Link
 /// is back, the message.
-unsafe fn send(main: usize, table: &Table, gd: usize, actor: usize, name: Option<*mut u8>) {
+unsafe fn send(main: usize, table: &Table, gd: usize, actor: At<Actor>, name: Option<*mut u8>) {
     let state = &shared(main).rescue;
     let o = table.offsets;
     let stage = state.stage.load(Relaxed);

@@ -12,6 +12,8 @@
 use super::refill::{get_int, set_int};
 use super::start::current_banc;
 use super::{dev, key_entries};
+use crate::layout::At;
+use crate::layout::actor::Actor;
 use crate::{KNOWN_NEXT, Spot, Table, keys, look};
 
 /// Marks known what Link found out among the next few spots, while he's in
@@ -20,7 +22,7 @@ use crate::{KNOWN_NEXT, Spot, Table, keys, look};
 /// # Safety
 /// Only the hooked function's entry calls this, for any `actor`: the game
 /// updates every one through it, and only Link's nearness counts.
-pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
+pub(super) unsafe fn watch(main: usize, table: &Table, actor: At<Actor>) {
     let o = table.offsets;
     unsafe {
         if !dev::is_player(main, o, actor) || dev::idle(main, o).is_err() {
@@ -35,7 +37,7 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
             return;
         };
         let map = Spot::map_hash(map);
-        let at = *((actor + dev::POSITION) as *const [f32; 3]);
+        let at = actor.get(Actor::POSITION);
         let reach = table.reach as f32 / 1000.0;
         let broken = |placed| keys::value(entries, placed).is_some_and(|v| v != 0);
         let (spots, next) = look(next, table.spots);

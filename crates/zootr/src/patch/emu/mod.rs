@@ -8,6 +8,7 @@
 use std::ops::Range;
 
 use unicorn_engine::{Arch, Mode, Prot, RegisterARM64 as R, Unicorn};
+use zootr_hook::layout::{At, Field, actor as layout};
 
 use super::conversion::pc_main;
 use super::*;
@@ -41,6 +42,11 @@ const INTS: [R; 9] = [
     R::X8,
 ];
 const FLOATS: [R; 8] = [R::D0, R::D1, R::D2, R::D3, R::D4, R::D5, R::D6, R::D7];
+/// A pointer in a fake: where it is, and what it leads to.
+const fn points<T, U>(of: At<T>, field: Field<T, At<U>>, to: At<U>) -> (u64, u64) {
+    (of.within(field).addr(), to.addr())
+}
+
 /// What a call must leave as it found: `x18` the platform's, `x19` to
 /// `x29`, `d8` to `d15` and `sp`.
 const KEPT: [R; 21] = [
@@ -444,7 +450,8 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
         write(table + MAP_SIZE as u64, 2);
         write(map, 0x0da3_a7a7);
         write(map + 8, (1 << 32) | 0x2808_ee1c);
-        write(actor + 0x260, name);
+        let (named, text) = points(actor.into(), layout::Actor::NAME, name.into());
+        write(named, text);
         for (source, setting) in [
             (actor::ENEMY_DEKUBABA, NUTS),
             (actor::ENEMY_DEKUBABA_WITHERED, NUTS),

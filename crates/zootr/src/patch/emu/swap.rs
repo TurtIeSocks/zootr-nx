@@ -8,33 +8,47 @@ use std::collections::BTreeMap;
 use std::mem::offset_of;
 
 use unicorn_engine::RegisterARM64 as R;
+use zootr_hook::layout::Plain;
+use zootr_hook::layout::actor::{
+    Actor, ActorLink, CameraComponent, CameraTarget, Components, Movement, Player, Resident,
+    ResidentList, Residents, Resource,
+};
 use zootr_hook::{Ask, Mailbox, Outcome, Shared, Swap, list};
 
 use super::*;
 
 /// The fake game's memory, apart from everything else.
 pub(super) const FAKE: u64 = 0x5000_0000;
-const MANAGER: u64 = FAKE;
-const ENTRIES: u64 = FAKE + 0x1000;
-const LINKS: u64 = FAKE + 0x2000;
-const CAMERA: u64 = FAKE + 0x3000;
-const CAMERA_COMPONENT: u64 = FAKE + 0x3800;
+const MANAGER: At<Residents> = fake(0);
+const ENTRIES: At<Resident> = fake(0x1000);
+const CAMERA: At<Actor> = fake(0x3000);
+const CAMERA_PARTS: At<Components> = fake(0x3400);
+const CAMERA_COMPONENT: At<CameraComponent> = fake(0x3800);
 /// The new (adult) Link, his components and his camera target part.
-const ADULT: u64 = FAKE + 0x4000;
-const PART: u64 = FAKE + 0x4800;
-/// The old (child) Link, a player [`is_player`] accepts: the owner, its
-/// movement component, the resource named `Player`.
-const LINK: u64 = FAKE + 0x6000;
-const OWNER: u64 = FAKE + 0x8000;
-const MOVEMENT: u64 = OWNER + 0x1d50;
-const RESOURCE: u64 = FAKE + 0xc000;
+const ADULT: At<Actor> = fake(0x4000);
+const ADULT_PARTS: At<Components> = fake(0x4400);
+const PART: At<CameraTarget> = fake(0x4800);
+/// The old (child) Link, a player [`is_player`] accepts: his components
+/// and his player object, its resource named `Player`.
+const LINK: At<Actor> = fake(0x6000);
+const LINK_PARTS: At<Components> = fake(0x6800);
+const OLD_PART: At<CameraTarget> = fake(0x6900);
+const PLAYER: At<Player> = fake(0x8000);
+const MOVEMENT: At<Movement> = PLAYER.within(Player::MOVEMENT);
+const RESOURCE: At<Resource> = fake(0xc000);
 const GAMEDATA: u64 = FAKE + 0xd000;
 const EVENTS: u64 = FAKE + 0xe000;
 /// Cells `main`'s globals point at, holding GameData and the events.
 const CELLS: u64 = FAKE + 0xf000;
 
 /// The resident lists: common (the camera), child, adult.
-const LISTS: [(u64, u64); 3] = [(0x28, CAMERA), (0x38, LINK), (0x48, ADULT)];
+const LISTS: [(Field<Residents, ResidentList>, At<Actor>); 3] = [
+    (Residents::COMMON, CAMERA),
+    (Residents::CHILD, LINK),
+    (Residents::ADULT, ADULT),
+];
+/// What each list's entry holds its actor through.
+const LINKS: [At<ActorLink>; 3] = [fake(0x2000), fake(0x2100), fake(0x2200)];
 const POSITION: [f32; 3] = [1.5, -2.25, 40.0];
 const ROTATION: [f32; 9] = [0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0];
 const CHILD: u32 = 0xcea2_20d3;
@@ -44,15 +58,19 @@ const ADULT_MAP: u32 = 0xc1b2_9b0a;
 /// A swap's stage gives up past this many frames.
 const LIMIT: usize = 300;
 
+const fn fake<T>(from: u64) -> At<T> {
+    At::new((FAKE + from) as usize)
+}
+
 /// A call into the game the hook made.
 #[derive(Debug, PartialEq)]
 enum Call {
     Pause(&'static str, String),
     SetBool(u32, bool),
-    Create(u64, u64),
+    Create(At<Residents>, u64),
     /// The manager, where Link wakes, and the part the camera followed
     /// last when the wake came.
-    Wake(u64, [f32; 3], [f32; 9], u64),
+    Wake(At<Residents>, [f32; 3], [f32; 9], At<CameraTarget>),
 }
 
 pub(super) struct Game {
@@ -63,14 +81,6 @@ pub(super) struct Game {
     creates: Vec<u64>,
     /// The name hash of what Link's drawn bow shoots, or no bow drawn.
     pub(super) projectile: Option<u32>,
-}
-
-pub(super) fn u64s(words: &[u64]) -> Vec<u8> {
-    words.iter().flat_map(|w| w.to_le_bytes()).collect()
-}
-
-fn f32s(words: &[f32]) -> Vec<u8> {
-    words.iter().flat_map(|w| w.to_le_bytes()).collect()
 }
 
 impl Game {
@@ -99,37 +109,37 @@ impl Game {
         let o = &h.build;
         // Each list: one entry, its link holding its actor while the ids
         // match. The adult's doesn't yet.
-        for (i, &(list, actor)) in LISTS.iter().enumerate() {
-            let (entry, link) = (ENTRIES + 0x100 * i as u64, LINKS + 0x100 * i as u64);
-            g.write(MANAGER + list, &u64s(&[1, entry]));
-            g.write(entry + 8, &u64s(&[link, 7]));
-            g.write(
-                link + 0x40,
-                &u64s(&[actor, if actor == ADULT { 0 } else { 7 }]),
-            );
+        for (i, ((list, actor), link)) in LISTS.into_iter().zip(LINKS).enumerate() {
+            let entry = ENTRIES.nth(i);
+            g.set(MANAGER, list.then(ResidentList::COUNT), 1);
+            g.set(MANAGER, list.then(ResidentList::ENTRIES), entry);
+            g.set(entry, Resident::LINK, link);
+            g.set(entry, Resident::ID, 7);
+            g.set(link, ActorLink::ACTOR, actor);
+            g.set(link, ActorLink::ID, if actor == ADULT { 0 } else { 7 });
         }
         // The camera's component, still on child Link's part.
-        g.write(CAMERA + 0x270, &u64s(&[CAMERA + 0x400]));
-        g.write(CAMERA + 0x400 + 0x360, &u64s(&[CAMERA_COMPONENT]));
-        g.write(CAMERA_COMPONENT + 0xfe0, &u64s(&[LINK + 0x900]));
+        g.set(CAMERA, Actor::COMPONENTS, CAMERA_PARTS);
+        g.set(CAMERA_PARTS, Components::CAMERA, CAMERA_COMPONENT);
+        g.set(CAMERA_COMPONENT, CameraComponent::FOLLOWED, OLD_PART);
         // The adult, asleep once made, and his part.
-        g.write(ADULT + 0x2c, &3u32.to_le_bytes());
-        g.write(ADULT + 0x270, &u64s(&[ADULT + 0x400]));
-        g.write(ADULT + 0x400 + 0x368, &u64s(&[PART]));
+        g.set(ADULT, Actor::STATE, 3);
+        g.set(ADULT, Actor::COMPONENTS, ADULT_PARTS);
+        g.set(ADULT_PARTS, Components::CAMERA_TARGET, PART);
         // Child Link where he stands, and the player checks.
-        g.write(LINK + 0x31c, &f32s(&POSITION));
-        g.write(LINK + 0x328, &f32s(&ROTATION));
-        g.write(LINK, &u64s(&[at(o.vtables.player)]));
-        g.write(LINK + 0x270, &u64s(&[LINK + 0x800]));
-        g.write(LINK + 0x800 + 0x320, &u64s(&[MOVEMENT]));
-        g.write(MOVEMENT + 0x18, &u64s(&[LINK]));
-        g.write(OWNER, &u64s(&[at(o.vtables.movement)]));
-        g.write(OWNER + 0x10, &u64s(&[RESOURCE]));
-        g.write(RESOURCE + 0x58, b"Player\0");
+        g.set(LINK, Actor::POSITION, POSITION);
+        g.set(LINK, Actor::ROTATION, ROTATION);
+        g.set(LINK, Actor::VTABLE, at(o.vtables.player) as usize);
+        g.set(LINK, Actor::COMPONENTS, LINK_PARTS);
+        g.set(LINK_PARTS, Components::MOVEMENT, MOVEMENT);
+        g.set(MOVEMENT, Movement::ACTOR, LINK);
+        g.set(PLAYER, Player::VTABLE, at(o.vtables.movement) as usize);
+        g.set(PLAYER, Player::RESOURCE, RESOURCE);
+        g.write(RESOURCE.within(Resource::NAME).addr(), b"Player\0");
         // GameData and the events (none playing) through main's globals.
-        g.write(CELLS, &u64s(&[GAMEDATA, EVENTS]));
-        g.write(at(o.got.gamedata), &u64s(&[CELLS]));
-        g.write(at(o.got.events), &u64s(&[CELLS + 8]));
+        g.write(CELLS, &[GAMEDATA, EVENTS].bytes());
+        g.write(at(o.got.gamedata), &CELLS.bytes());
+        g.write(at(o.got.events), &(CELLS + 8).bytes());
         Some(g)
     }
 
@@ -152,15 +162,18 @@ impl Game {
         b
     }
 
-    pub(super) fn u64(&self, from: u64) -> u64 {
-        u64::from_le_bytes(self.read(from))
+    fn value<V: Plain>(&self, from: u64) -> V {
+        let mut b = vec![0; size_of::<V>()];
+        self.m.uc.mem_read(from, &mut b).unwrap();
+        V::from_bytes(&b)
     }
 
-    fn f32s<const N: usize>(&self, from: u64) -> [f32; N] {
-        let b: Vec<u8> = (0..N as u64 * 4)
-            .map(|i| self.read::<1>(from + i)[0])
-            .collect();
-        std::array::from_fn(|i| f32::from_le_bytes(b[i * 4..][..4].try_into().unwrap()))
+    pub(super) fn get<T, V: Plain>(&self, of: At<T>, field: Field<T, V>) -> V {
+        self.value(field.span(of).0)
+    }
+
+    pub(super) fn set<T, V: Plain>(&mut self, of: At<T>, field: Field<T, V>, value: V) {
+        self.write(field.span(of).0, &value.bytes());
     }
 
     /// The build this game is.
@@ -255,17 +268,18 @@ impl Game {
                 } else {
                     self.creates.remove(0)
                 };
-                self.calls.push(Call::Create(x0, x1));
+                self.calls.push(Call::Create(x0.into(), x1));
                 made
             }
             _ if offset == o.funcs.cancel_sleep => {
-                let followed = self.u64(CAMERA_COMPONENT + 0xfe0);
+                let followed = self.get(CAMERA_COMPONENT, CameraComponent::FOLLOWED);
+                let (position, rotation) = (self.value(x1), self.value(x2));
                 self.calls
-                    .push(Call::Wake(x0, self.f32s(x1), self.f32s(x2), followed));
+                    .push(Call::Wake(x0.into(), position, rotation, followed));
                 1
             }
             _ if offset == o.funcs.request_pause || offset == o.funcs.release_pause => {
-                let name = self.u64(self.u64(x0 + 0x20));
+                let name: u64 = self.value(self.value(x0 + 0x20));
                 let text: Vec<u8> = (0..)
                     .map(|i| self.read::<1>(name + i)[0])
                     .take_while(|&b| b != 0)
@@ -284,7 +298,7 @@ impl Game {
             _ if offset == o.funcs.drawn_bow => self.projectile.is_some() as u64,
             _ if offset == o.funcs.shootable => 1,
             _ if offset == o.funcs.name_copy => {
-                let text = self.u64(x0);
+                let text = self.value(x0);
                 self.write(text, b"x\0");
                 0
             }
@@ -295,13 +309,13 @@ impl Game {
 
     /// The game makes the residents: the hook keeps the manager.
     fn area_loaded(&mut self) {
-        self.call(self.build().entries.resident_create, MANAGER);
+        self.call(self.build().entries.resident_create, MANAGER.addr());
         self.calls.clear();
     }
 
     /// Link's update (the mailbox), as long as he's there.
     fn link_update(&mut self) {
-        self.call(self.build().entries.link_update, LINK);
+        self.call(self.build().entries.link_update, LINK.addr());
     }
 
     /// The UI's update `n` times: the swap's frames.
@@ -313,7 +327,7 @@ impl Game {
 
     /// The new Link's entry holds him from now on.
     fn adult_made(&mut self) {
-        self.write(LINKS + 0x200 + 0x48, &7u64.to_le_bytes());
+        self.set(LINKS[2], ActorLink::ID, 7);
     }
 
     fn answered(&self) -> (u32, u32) {

@@ -3,6 +3,8 @@
 
 use core::{arch::asm, arch::global_asm, slice};
 
+use crate::layout::actor::{Actor, Component, EquipmentUser, Node};
+use crate::layout::{At, step as at};
 use crate::{
     CAVE, Credit, Credited, DEV, Found, HEADER, Header, ICE_TRAPS, LIST, List, OFFSETS, Shared,
     TABLE, Table, fnv, keys,
@@ -53,9 +55,6 @@ type Hash = unsafe extern "C" fn(*const u8, u32) -> u32;
 const KEY: &[u8] = b"ContentName";
 /// Longer than any actor name, so a runaway string stops here.
 const MAX: usize = 128;
-/// The game actor of an AI's actor object (`[[node + 8] + 8]`): the one
-/// with the components and the placement record.
-const ACTOR: usize = 0x1f0;
 
 // The call sites `bl` to content_name, hood_speed, the controller reads
 // and seed_guide, and the hooked functions reach their entries, each at
@@ -542,18 +541,6 @@ unsafe fn name<'a>(p: *const u8) -> Option<&'a [u8]> {
     Some(unsafe { slice::from_raw_parts(p, len) })
 }
 
-/// The pointer at `p + off`, or `None` if `p` or it is null.
-///
-/// # Safety
-/// `p` is null or readable at `off`.
-unsafe fn at(p: usize, off: usize) -> Option<usize> {
-    if p == 0 {
-        return None;
-    }
-    let v = unsafe { *((p + off) as *const usize) };
-    (v != 0).then_some(v)
-}
-
 /// The game's function at `off` in `main`, as the fn pointer type `F`.
 ///
 /// # Safety
@@ -575,7 +562,7 @@ pub unsafe extern "C" fn content_name(
     key: *const *const u8,
     value: *const *const u8,
     _: usize,
-    node: usize,
+    node: At<Node>,
 ) {
     let table = table();
     let main = main();
@@ -589,8 +576,8 @@ pub unsafe extern "C" fn content_name(
             let now = name(*value);
             let level = now.and_then(|now| level_for(main, &table, now, true));
             let mut vanilla = None;
-            if let Some(actor) = at(node, 8).and_then(|n| at(n, 8)) {
-                shared(main).with(|l| l.opened(actor));
+            if let Some(actor) = node.actor() {
+                shared(main).with(|l| l.opened(actor.0));
                 vanilla = dream::opening(main, &table, actor, level.or(now));
             }
             vanilla.or(level)
@@ -627,14 +614,14 @@ unsafe extern "C" fn drop_actor(_: *mut u8, placement: *const u8) {
 /// # Safety
 /// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn nocked(user: usize) {
+unsafe extern "C" fn nocked(user: At<EquipmentUser>) {
     hooked(|main, _| unsafe { arrows::nocked(main, user) })
 }
 
 /// Link drew a bow with no ammo, and the game picked its message by his
 /// age. Only the hooked function's return reaches this.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn emptied(_: usize, node: usize) {
+unsafe extern "C" fn emptied(_: usize, node: At<Node>) {
     hooked(|main, _| unsafe { arrows::emptied(main, node) })
 }
 
@@ -645,7 +632,7 @@ unsafe extern "C" fn emptied(_: usize, node: usize) {
 /// # Safety
 /// Only the game calls this, from the rewritten call site.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn seed_guide(link: usize) -> bool {
+pub unsafe extern "C" fn seed_guide(link: At<Actor>) -> bool {
     unsafe {
         if let Some((main, _)) = table()
             && let Some(seeds) = arrows::shoots_seeds(main, link)
@@ -653,7 +640,7 @@ pub unsafe extern "C" fn seed_guide(link: usize) -> bool {
             return seeds;
         }
         let child: Childhood = func(main(), OFFSETS.funcs.childhood);
-        child(link)
+        child(link.0)
     }
 }
 
@@ -846,18 +833,13 @@ pub(super) unsafe fn key_entries(gd: usize) -> Option<&'static mut [u8]> {
 ///
 /// # Safety
 /// `pouched` is a live pickup's pouch content.
-unsafe fn pickup<'a>(pouched: usize) -> Option<(usize, &'a [u8])> {
+unsafe fn pickup<'a>(pouched: usize) -> Option<(At<Actor>, &'a [u8])> {
     unsafe {
-        let actor = at(pouched, OWNER)?;
-        Some((actor, name(at(actor, ACTOR_NAME)? as *const u8)?))
+        let actor = At::<Component>::new(pouched).to(Component::ACTOR)?;
+        Some((actor, name(actor.to(Actor::NAME)?.chars())?))
     }
 }
 
-/// A component's actor: the pickup a pouch content belongs to, the
-/// liftable a liftable component belongs to.
-const OWNER: usize = 0x18;
-/// An actor's name.
-const ACTOR_NAME: usize = 0x260;
 /// Link is about to update: hold what the dev switches hold, run the app's
 /// request, if there is one, void him out of deep water without a scale,
 /// mark the checks he revealed out in the world, and between events forget
@@ -866,7 +848,7 @@ const ACTOR_NAME: usize = 0x260;
 /// # Safety
 /// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn link_update(actor: usize) {
+unsafe extern "C" fn link_update(actor: At<Actor>) {
     hooked(|main, table| unsafe {
         landing::redirect(main, table.offsets);
         rescue::watch(main, &table, actor);

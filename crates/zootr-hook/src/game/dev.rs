@@ -5,8 +5,9 @@ use core::sync::atomic::Ordering;
 
 use super::rt::{memcpy, memset};
 use super::{at, func, level_for, name, owned, shared};
+use crate::layout::At;
+use crate::layout::actor::{Actor, Components, Controller, Movement, Player, Resource};
 use crate::rescue::ARRIVAL;
-use crate::traps::COMPONENTS;
 use crate::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
     ARG_SUMMARY, ARG_TAKE, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome,
@@ -51,22 +52,10 @@ const STARTER: usize = 0x1950;
 const LINKS: [usize; 2] = [0x1968, 0x1950];
 /// The event manager's playing event.
 pub(super) const PLAYING: usize = 0x68;
-/// The steps from Link's components to his character controller.
-const CONTROLLER: [usize; 4] = [0x50, 0x20, 0x10, 0x8];
-/// Where Link's components keep his movement component; where that sits
-/// in the player object that owns it, and keeps its actor; and where the
-/// owner keeps its resource, and the resource its name.
-const MOVEMENT: usize = 0x320;
-const MOVEMENT_IN_OWNER: usize = 0x1d50;
-const MOVEMENT_ACTOR: usize = 0x18;
-const RESOURCE: usize = 0x10;
-const RESOURCE_NAME: usize = 0x58;
-/// An actor's position, Link's and a pickup's alike.
-pub(super) const POSITION: usize = 0x31c;
 
 /// Run the request the app left in the mailbox. Only a dev seed calls
 /// it, and most calls find no request.
-pub unsafe fn serve(main: usize, o: &Offsets, actor: usize) {
+pub unsafe fn serve(main: usize, o: &Offsets, actor: At<Actor>) {
     let mail = &shared(main).dev;
     let asked = mail.asked.load(Ordering::Acquire);
     if asked == mail.answered.load(Ordering::Relaxed)
@@ -113,24 +102,24 @@ unsafe fn arriving(main: usize, o: &Offsets) -> bool {
 }
 
 /// Whether `actor` is Link. See [`player`].
-pub(super) unsafe fn is_player(main: usize, o: &Offsets, actor: usize) -> bool {
+pub(super) unsafe fn is_player(main: usize, o: &Offsets, actor: At<Actor>) -> bool {
     unsafe { player(main, o, actor) }.is_some()
 }
 
 /// Link's player object, when `actor` is Link: the player's vtable, a
 /// movement component that points back at it, and the resource `Player`.
-pub(super) unsafe fn player(main: usize, o: &Offsets, actor: usize) -> Option<usize> {
-    let vtable = |p: usize, v: u32| unsafe { *(p as *const usize) } == main + v as usize;
+pub(super) unsafe fn player(main: usize, o: &Offsets, actor: At<Actor>) -> Option<At<Player>> {
+    let vtable = |v: u32| main + v as usize;
     unsafe {
-        if !vtable(actor, o.player_vtable) {
+        if actor.get(Actor::VTABLE) != vtable(o.player_vtable) {
             return None;
         }
-        let movement = at(at(actor, COMPONENTS)?, MOVEMENT)?;
-        let owner = movement - MOVEMENT_IN_OWNER;
-        let resource = at(owner, RESOURCE)?;
-        let ok = at(movement, MOVEMENT_ACTOR)? == actor
-            && vtable(owner, o.move_vtable)
-            && name((resource + RESOURCE_NAME) as *const u8) == Some(&b"Player"[..]);
+        let movement = actor.part(Components::MOVEMENT)?;
+        let owner = movement.outer(Player::MOVEMENT);
+        let resource = owner.to(Player::RESOURCE)?;
+        let ok = movement.to(Movement::ACTOR)? == actor
+            && owner.get(Player::VTABLE) == vtable(o.move_vtable)
+            && name(resource.within(Resource::NAME).chars()) == Some(&b"Player"[..]);
         ok.then_some(owner)
     }
 }
@@ -294,7 +283,7 @@ pub(super) unsafe fn idle(main: usize, o: &Offsets) -> Result<usize, Outcome> {
 pub(super) unsafe fn request_event(
     main: usize,
     o: &Offsets,
-    actor: usize,
+    actor: At<Actor>,
     event: &[u8],
     texts: &[&[u8; NAME]],
     args: &[Arg],
@@ -334,7 +323,7 @@ pub(super) unsafe fn request_event(
         }
         let mut answer = 0;
         if built {
-            set_link(block + STARTER, actor, 0);
+            set_link(block + STARTER, actor.0, 0);
             answer = request(events, block);
         }
         for link in LINKS {
@@ -367,7 +356,7 @@ pub(super) fn map_change() -> [Arg; 4] {
 
 /// A teleport: the map change an entrance asks for, held back for
 /// [`GUARD`] seconds after the last.
-unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
+unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Outcome {
     let (now, rate) = clock();
     let last = mail.last.load(Ordering::Relaxed);
     if last != 0 && now.wrapping_sub(last) < GUARD * rate {
@@ -389,7 +378,7 @@ unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Ou
 /// `spot` its step, and ending. It changes no map, so the teleport guard
 /// doesn't apply. Each dev request names every switch the flow asks
 /// before its own: one left out keeps the value the last request gave it.
-unsafe fn step(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
+unsafe fn step(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Outcome {
     let texts = [&mail.map, &mail.spot];
     let args = [
         Arg::Bool(ARG_NOTICE, false),
@@ -406,7 +395,7 @@ unsafe fn step(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
 /// bare write of the item's flags leaves out. With `level`, an item of a
 /// progressive line is swapped for the level Link needs next, as a chest
 /// picks it.
-unsafe fn give(main: usize, o: &Offsets, mail: &Mailbox, actor: usize, level: bool) -> Outcome {
+unsafe fn give(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>, level: bool) -> Outcome {
     let mut picked = [0; NAME];
     let item = match level {
         true => unsafe { pick(main, mail, &mut picked) },
@@ -432,7 +421,7 @@ unsafe fn give(main: usize, o: &Offsets, mail: &Mailbox, actor: usize, level: bo
 /// One of an item taken: [`DEV_EVENT`] with `ZootrGive` and `ZootrTake`
 /// set, which a seed's flow answers by running the game's own take of
 /// the actor `map` names, the grant with `Num=-1`, as a mask sale does.
-unsafe fn take(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
+unsafe fn take(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Outcome {
     let texts = [&mail.map];
     let args = [
         Arg::Bool(ARG_NOTICE, false),
@@ -446,7 +435,7 @@ unsafe fn take(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
 /// A received item's notice: [`DEV_EVENT`] with `ZootrNotice` set, which
 /// a seed's flow answers by showing the banner `hour` picks, and for an
 /// item the popup for the actor `map` names. Neither stops Link.
-unsafe fn notice(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
+unsafe fn notice(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Outcome {
     let Some(kind) = Notice::from_word(mail.hour) else {
         return Outcome::Unknown;
     };
@@ -506,7 +495,7 @@ unsafe fn pick<'a>(main: usize, mail: &'a Mailbox, picked: &'a mut [u8; NAME]) -
 /// A warp: Link's character controller moved to `at`, the way the game
 /// moves him itself, then turned to `facing` if it has one. Not during an
 /// event, which holds him.
-unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
+unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Outcome {
     if let Err(busy) = unsafe { idle(main, o) } {
         return busy;
     }
@@ -518,11 +507,11 @@ unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
     let point = [x, y, z, 0.0];
     unsafe {
         let move_to: MoveTo = func(main, o.move_to);
-        move_to(controller, point.as_ptr());
+        move_to(controller.0, point.as_ptr());
         // After the move, which it keeps.
         if let Some(turn) = rotation(mail.facing) {
             let turn_to: TurnTo = func(main, o.turn_to);
-            turn_to(controller, &turn);
+            turn_to(controller.0, &turn);
         }
     }
     Outcome::Done
@@ -530,24 +519,29 @@ unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
 
 /// Link's character controller, checked by its vtable. The warp and the
 /// swim hook both read it.
-pub(super) unsafe fn controller(main: usize, o: &Offsets, actor: usize) -> Option<usize> {
-    let mut controller = unsafe { at(actor, COMPONENTS) };
-    for off in CONTROLLER {
+pub(super) unsafe fn controller(
+    main: usize,
+    o: &Offsets,
+    actor: At<Actor>,
+) -> Option<At<Controller>> {
+    let mut controller = unsafe { actor.to(Actor::COMPONENTS) }.map(|parts| parts.0);
+    for off in Components::CONTROLLER.steps() {
         controller = controller.and_then(|p| unsafe { at(p, off) });
     }
+    let controller = controller.map(At::<Controller>::new);
     let vtable = main + o.controller_vtable as usize;
-    controller.filter(|&c| unsafe { *(c as *const usize) } == vtable)
+    controller.filter(|&c| unsafe { c.get(Controller::VTABLE) } == vtable)
 }
 
 /// Where Link stands, for the host to check a warp held.
-unsafe fn locate(mail: &Mailbox, actor: usize) -> Outcome {
-    unsafe { *mail.link.get() = *((actor + POSITION) as *const [f32; 3]) };
+unsafe fn locate(mail: &Mailbox, actor: At<Actor>) -> Outcome {
+    unsafe { *mail.link.get() = actor.get(Actor::POSITION) };
     Outcome::Done
 }
 
 /// The event `map` names, with no arguments, as a trigger would start
 /// it.
-unsafe fn play(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
+unsafe fn play(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Outcome {
     match play_event(&mail.map) {
         Some(event) => unsafe { start(main, o, actor, event) },
         None => Outcome::NotBuilt,
@@ -555,13 +549,13 @@ unsafe fn play(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
 }
 
 /// Start `event`, NUL ended, with no arguments, as a trigger would.
-pub(super) unsafe fn start(main: usize, o: &Offsets, actor: usize, event: &[u8]) -> Outcome {
+pub(super) unsafe fn start(main: usize, o: &Offsets, actor: At<Actor>, event: &[u8]) -> Outcome {
     unsafe { request_event(main, o, actor, event, &[], &[]) }
 }
 
 /// Flip the age and teleport. The flag goes back if the teleport
 /// is refused.
-unsafe fn age(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
+unsafe fn age(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Outcome {
     let Some(gd) = (unsafe { single(main, o.gamedata) }) else {
         return Outcome::NoGame;
     };

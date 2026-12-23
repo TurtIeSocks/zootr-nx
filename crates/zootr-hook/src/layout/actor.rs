@@ -1,0 +1,255 @@
+//! Actors, what they're made of, and what only Link has.
+
+use super::{At, Field};
+
+super::layout! {
+    /// Any actor: Link, an enemy, a pickup.
+    Actor {
+        VTABLE: usize = 0x0,
+        /// 3 or 6 while it sleeps.
+        STATE: u32 = 0x2c,
+        MESSENGER: Messenger = 0x40,
+        NAME: At<Text> = 0x260,
+        COMPONENTS: At<Components> = 0x270,
+        POSITION: [f32; 3] = 0x31c,
+        /// Its position, then its rotation.
+        POSE: [f32; 12] = 0x31c,
+        /// A 3x3 matrix, row by row.
+        ROTATION: [f32; 9] = 0x328,
+        PLACEMENT: At<Placement> = 0x3d8,
+        /// Who a message goes to.
+        ID: u32 = 0x3e8,
+    }
+
+    /// A string, NUL ended.
+    Text {}
+
+    /// What an actor sends messages with.
+    Messenger {}
+
+    /// The record an actor was placed by.
+    Placement {
+        /// All ones when no placement made it.
+        HASH: u64 = 0x88,
+    }
+
+    /// What an actor is made of. A part it doesn't have is null.
+    Components {
+        PLACED: At<Placed> = 0x0,
+        /// What it holds for Link: a chest's content.
+        HOLDER: At<Holder> = 0x110,
+        BAD_CONDITIONS: At<BadConditions> = 0x1b0,
+        EQUIPMENT_USER: At<EquipmentUser> = 0x200,
+        MODEL: At<Model> = 0x260,
+        MOVEMENT: At<Movement> = 0x320,
+        PLAYER: At<PlayerComponent> = 0x358,
+        CAMERA: At<CameraComponent> = 0x360,
+        CAMERA_TARGET: At<CameraTarget> = 0x368,
+        CONTROLLER: Controller = [0x50, 0x20, 0x10, 0x8],
+    }
+
+    Holder {}
+
+    /// What its placement sets on an actor.
+    Placed {
+        PARAMS: At<Params> = 0x10,
+    }
+
+    Params {}
+
+    /// What ails an actor: burning, frozen.
+    BadConditions {
+        /// The ones on it now, a bit per type.
+        ON: u32 = 0x154,
+    }
+
+    /// What Link's items work through.
+    EquipmentUser {
+        /// The name hash of what he nocks, which the nock, the shot and the
+        /// releases all read.
+        PROJECTILE: u32 = 0x12b4,
+    }
+
+    Model {
+        /// Any bit set hides it.
+        HIDDEN: u8 = 0xe4,
+        /// Its low bit tells the game the hide mask crossed zero.
+        DIRTY: u8 = 0x120,
+    }
+
+    /// How Link moves. It's part of his player object.
+    Movement {
+        ACTOR: At<Actor> = 0x18,
+    }
+
+    /// Any part of an actor.
+    Component {
+        ACTOR: At<Actor> = 0x18,
+    }
+
+    /// What Link's moves run on, from a run to a hop.
+    MoveState {
+        ACTOR: At<Actor> = 0x18,
+    }
+
+    /// Link's player object.
+    Player {
+        VTABLE: usize = 0x0,
+        RESOURCE: At<Resource> = 0x10,
+        /// His hearts, in quarters.
+        LIFE: At<Gauge> = 0x1cd8,
+        MOVEMENT: Movement = 0x1d50,
+        /// What he's doing.
+        VERB: u32 = 0x36e8,
+        MAGIC_HASH: u32 = 0x3af0,
+        MAGIC: i32 = 0x3afc,
+    }
+
+    /// A value Link keeps, and the hash of its name in GameData.
+    Gauge {
+        VALUE: i32 = 0x8,
+        HASH: u32 = 0xc,
+    }
+
+    Resource {
+        NAME: Text = 0x58,
+    }
+
+    /// Link's own component: what he shows, says and comes back to.
+    PlayerComponent {
+        /// The mask he shows, which the game sets each frame from the head
+        /// slot: 0 for none, or one put away with the D-pad.
+        MASK: u32 = 0x7f4,
+        /// Among them, the empty bow's messages.
+        FLAGS: u32 = 0xe38,
+        /// Where he comes back from a void: two slots, a position every 16
+        /// bytes and a yaw every 4.
+        RESTART_AT: [f32; 3] = 0x18a4,
+        RESTART_YAW: f32 = 0x18c4,
+        /// Its bit 4 picks the second slot.
+        RESTART_SLOT: u8 = 0x1c34,
+    }
+
+    CameraComponent {
+        /// The part it followed last. A new one makes it snap behind Link.
+        FOLLOWED: At<CameraTarget> = 0xfe0,
+    }
+
+    /// What a camera follows on Link.
+    CameraTarget {}
+
+    /// What moves an actor through the world.
+    Controller {
+        VTABLE: usize = 0x0,
+        WATER: At<Water> = 0x38,
+        /// How long it has been falling.
+        FALLING: f32 = 0x1dc,
+    }
+
+    /// The water at a controller.
+    Water {
+        SURFACE: f32 = 0xec,
+        /// How deep under it the actor is.
+        DEPTH: f32 = 0x120,
+        /// 1 while the actor is in it.
+        IN: u8 = 0x190,
+        VALID: u16 = 0x1d0,
+    }
+
+    /// A step of an actor's AI.
+    Node {
+        RUN: At<AiRun> = 0x8,
+    }
+
+    /// The AI a node runs in.
+    AiRun {
+        ACTOR: At<AiActor> = 0x8,
+    }
+
+    /// An actor as its AI sees it.
+    AiActor {
+        ACTOR: At<Actor> = 0x1f0,
+    }
+
+    /// What the drop reader is asked for.
+    DropRead {
+        ACTOR: At<Actor> = 0x40,
+    }
+
+    /// What a beaten enemy drops, asked of the drop selector.
+    DropRequest {
+        SOURCE: At<Actor> = 0x40,
+    }
+
+    /// What makes the actors that outlive an area: the cameras, Link at
+    /// each age, Navi.
+    Residents {
+        COMMON: ResidentList = 0x28,
+        CHILD: ResidentList = 0x38,
+        ADULT: ResidentList = 0x48,
+    }
+
+    ResidentList {
+        COUNT: u32 = 0x0,
+        ENTRIES: At<Resident> = 0x8,
+    }
+
+    Resident [0x70] {
+        LINK: At<ActorLink> = 0x8,
+        ID: u32 = 0x10,
+    }
+
+    /// Holds an actor while its id is the one asked for.
+    ActorLink {
+        ACTOR: At<Actor> = 0x40,
+        ID: u32 = 0x48,
+    }
+
+    /// The table of every live actor.
+    ActorTable {
+        SLOTS: ActorSlot = 0x40,
+    }
+
+    ActorSlot [0x60] {
+        ACTOR: At<Actor> = 0x0,
+    }
+
+    /// The health an enemy has left.
+    Life {
+        VTABLE: usize = 0x0,
+        OWNER: At<Actor> = 0x8,
+        /// The health's own entry, then the most's.
+        ENTRY: usize = 0x10,
+        LEFT: i32 = 0x18,
+        MOST_ENTRY: usize = 0x20,
+        MOST: i32 = 0x28,
+    }
+}
+
+impl At<Actor> {
+    /// One of the parts it's made of, or `None` if it has none like it.
+    ///
+    /// # Safety
+    /// This is null or a live actor.
+    #[inline(always)]
+    pub unsafe fn part<P>(self, part: Field<Components, At<P>>) -> Option<At<P>> {
+        unsafe { self.to(Actor::COMPONENTS)?.to(part) }
+    }
+}
+
+impl At<Node> {
+    /// The actor whose AI this is a step of.
+    ///
+    /// # Safety
+    /// This is a node of a running AI.
+    #[inline(always)]
+    pub unsafe fn actor(self) -> Option<At<AiActor>> {
+        unsafe { self.to(Node::RUN)?.to(AiRun::ACTOR) }
+    }
+}
+
+impl At<Text> {
+    pub const fn chars(self) -> *const u8 {
+        self.0 as *const u8
+    }
+}

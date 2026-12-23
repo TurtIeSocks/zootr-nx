@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 
+use zootr_hook::layout::actor::{Actor, AiActor, AiRun, Component, Components, Node};
+
 use super::*;
 use crate::gamedata::got_item;
 use crate::known::item;
@@ -50,6 +52,8 @@ impl Pot {
         let seed = encode(0, &[], &[line], &[], &[], &[], None, &[], &[], 8000, 100);
         let b = m.h.build;
         m.uc.mem_write(at(b.regions.table), &seed).unwrap();
+        let (run, pot) = ((NODE + 0x100).into(), (ACTOR + 0x400).into());
+        let (parts, pickup) = ((ACTOR + 0x800).into(), (PICKUP + 0x100).into());
         for (address, value) in [
             (at(b.got.events), CELLS),
             (CELLS, EVENTS),
@@ -57,11 +61,11 @@ impl Pot {
             (CELLS + 8, GAMEDATA),
             (at(b.bss.manager), POUCH),
             // Node to the pot's actor, its components and their holder.
-            (NODE + 8, NODE + 0x100),
-            (NODE + 0x108, ACTOR),
-            (ACTOR + 0x1f0, ACTOR + 0x400),
-            (ACTOR + 0x400 + 0x270, ACTOR + 0x800),
-            (ACTOR + 0x800 + 0x110, HOLDER),
+            points(NODE.into(), Node::RUN, run),
+            points(run, AiRun::ACTOR, ACTOR.into()),
+            points(ACTOR.into(), AiActor::ACTOR, pot),
+            points(pot, Actor::COMPONENTS, parts),
+            points(parts, Components::HOLDER, HOLDER.into()),
             // The holder's one entry, its slot.
             (HOLDER + 0x18, HOLDER),
             (HOLDER + 0x28, HOLDER + 0x100),
@@ -72,8 +76,8 @@ impl Pot {
             (HOLDER + 0x200, SLOT),
             (SLOT, at(b.vtables.slot)),
             // A pickup's pouch content to its actor and name.
-            (PICKUP + 0x18, PICKUP + 0x100),
-            (PICKUP + 0x100 + 0x260, PICKUP + 0x600),
+            points(PICKUP.into(), Component::ACTOR, pickup),
+            points(pickup, Actor::NAME, (PICKUP + 0x600).into()),
         ] {
             m.uc.mem_write(address, &u64::to_le_bytes(value)).unwrap();
         }

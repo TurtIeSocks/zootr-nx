@@ -4,42 +4,19 @@
 use std::fmt;
 
 use anyhow::{Context, Result};
+use zootr_hook::layout::actor::{Actor, Components, Controller, Player, PlayerComponent, Water};
+use zootr_hook::layout::{At, Field};
 
 use super::actors::actors;
 use super::{Main, Memory};
 
-/// Where Link's actor keeps his components, and where among them his
-/// movement component and his restart point sit.
-const COMPONENTS: u64 = 0x270;
-const MOVEMENT: u64 = 0x320;
-const RESTART: u64 = 0x358;
-/// The movement component's place in the player object, and the player's
-/// action verb.
-const MOVEMENT_IN_OWNER: u64 = 0x1d50;
-const VERB: u64 = 0x36e8;
-/// The restart point's two slots (position, then yaw), and the byte whose
-/// bit picks the second.
-const RESTART_POS: u64 = 0x18a4;
-const RESTART_YAW: u64 = 0x18c4;
-const RESTART_SECOND: u64 = 0x1c34;
-/// The steps from the components to the character controller, and where
-/// it keeps its water.
-const CONTROLLER: [u64; 4] = [0x50, 0x20, 0x10, 0x8];
-const WATER: u64 = 0x38;
-/// The water's in-water byte, its valid bits, its surface height and
-/// Link's depth under it.
-const IN_WATER: u64 = 0x190;
-const VALID: u64 = 0x1d0;
-const SURFACE: u64 = 0xec;
-const DEPTH: u64 = 0x120;
-const POS: u64 = 0x31c;
-/// How long the controller has been falling.
-const FALLING: u64 = 0x1dc;
+type RestartAt = Field<PlayerComponent, [f32; 3]>;
+type RestartYaw = Field<PlayerComponent, f32>;
 
 /// Link's swim state as the game holds it.
 pub struct Swim {
     pub actor: u64,
-    pub restart: u64,
+    pub restart: At<PlayerComponent>,
     pub pos: [f32; 3],
     pub verb: u32,
     /// Both restart slots, position and yaw, and whether the second is
@@ -54,52 +31,53 @@ pub struct Swim {
     pub falling: f32,
 }
 
-fn f32s<const N: usize>(mem: &impl Memory, at: u64) -> Result<[f32; N]> {
-    let b = mem.read(at, 4 * N)?;
-    Ok(std::array::from_fn(|i| {
-        f32::from_le_bytes(b[4 * i..4 * i + 4].try_into().unwrap())
-    }))
-}
-
 /// Read Link's swim state.
 pub fn swim(mem: &impl Memory, main: Main) -> Result<Swim> {
-    let actor = (actors(mem, main)?.into_iter())
+    let link: At<Actor> = (actors(mem, main)?.into_iter())
         .find(|a| a.name.starts_with("Player_"))
         .context("no Player_ actor: Link isn't in play")?
-        .at;
-    let components = mem.u64(actor + COMPONENTS)?;
-    let owner = mem.u64(components + MOVEMENT)? - MOVEMENT_IN_OWNER;
-    let restart = mem.u64(components + RESTART)?;
-    let mut controller = components;
-    for step in CONTROLLER {
-        controller = mem.u64(controller + step)?;
-    }
-    let water = mem.u64(controller + WATER)?;
-    let slot = |i: u64| -> Result<_> {
-        let [yaw] = f32s(mem, restart + RESTART_YAW + 4 * i)?;
-        Ok((f32s(mem, restart + RESTART_POS + 16 * i)?, yaw))
+        .at
+        .into();
+    let parts = mem.get(link, Actor::COMPONENTS)?;
+    let player = mem
+        .get(parts, Components::MOVEMENT)?
+        .outer(Player::MOVEMENT);
+    let restart = mem.get(parts, Components::PLAYER)?;
+    let controller = mem.along(parts, Components::CONTROLLER)?;
+    let slot = |i| -> Result<_> {
+        let (at, yaw) = restart_slot(i);
+        Ok((mem.get(restart, at)?, mem.get(restart, yaw)?))
     };
-    let water = match water {
-        0 => None,
-        w => Some((
-            w,
-            mem.read(w + IN_WATER, 1)?[0],
-            mem.u32(w + VALID)? as u16,
-            f32s::<1>(mem, w + SURFACE)?[0],
-            f32s::<1>(mem, w + DEPTH)?[0],
+    let water = mem.get(controller, Controller::WATER)?;
+    let water = match water.is_null() {
+        true => None,
+        false => Some((
+            water.addr(),
+            mem.get(water, Water::IN)?,
+            mem.get(water, Water::VALID)?,
+            mem.get(water, Water::SURFACE)?,
+            mem.get(water, Water::DEPTH)?,
         )),
     };
     Ok(Swim {
-        actor,
+        actor: link.addr(),
         restart,
-        pos: f32s(mem, actor + POS)?,
-        verb: mem.u32(owner + VERB)?,
+        pos: mem.get(link, Actor::POSITION)?,
+        verb: mem.get(player, Player::VERB)?,
         slots: [slot(0)?, slot(1)?],
-        second: mem.read(restart + RESTART_SECOND, 1)?[0] & 0x10 != 0,
+        second: mem.get(restart, PlayerComponent::RESTART_SLOT)? & 0x10 != 0,
         water,
-        controller,
-        falling: f32s::<1>(mem, controller + FALLING)?[0],
+        controller: controller.addr(),
+        falling: mem.get(controller, Controller::FALLING)?,
     })
+}
+
+/// Restart slot `i`'s position and yaw.
+fn restart_slot(i: usize) -> (RestartAt, RestartYaw) {
+    (
+        PlayerComponent::RESTART_AT.nth(i, 16),
+        PlayerComponent::RESTART_YAW.nth(i, 4),
+    )
 }
 
 impl fmt::Display for Swim {
@@ -117,7 +95,7 @@ impl fmt::Display for Swim {
         let in_use = usize::from(self.second);
         for (i, (at, yaw)) in self.slots.iter().enumerate() {
             let mark = if i == in_use { " (in use)" } else { "" };
-            let addr = self.restart + RESTART_POS + 16 * i as u64;
+            let addr = self.restart.within(restart_slot(i).0).addr();
             writeln!(f, "restart {i} at {addr:#x}: {} yaw {yaw:.3}{mark}", p(*at))?;
         }
         match self.water {
@@ -127,5 +105,88 @@ impl fmt::Display for Swim {
             ),
             None => write!(f, "water: none"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use zootr_hook::layout::actor::{ActorSlot, ActorTable, Movement, Text};
+
+    use super::*;
+    use crate::game::Release;
+    use crate::live::tests::Fake;
+
+    const TABLE: At<ActorTable> = At::new(0x2000_0000);
+    const LINK: At<Actor> = At::new(0x3000_0000);
+    const NAME: At<Text> = At::new(0x3000_0800);
+    const PARTS: At<Components> = At::new(0x3000_1000);
+    const PLAYER: At<Player> = At::new(0x3001_0000);
+    const RESTART: At<PlayerComponent> = At::new(0x3002_0000);
+    const CONTROLLER: At<Controller> = At::new(0x3003_0000);
+    const WATER: At<Water> = At::new(0x3003_1000);
+
+    /// Link alone, falling beside the water, his second slot in use.
+    fn fake(main: Main) -> Fake {
+        let bss = main.build.bss;
+        let mem = Fake::new(vec![
+            (main.at(bss.actors_capacity), vec![0; 0x10]),
+            (TABLE.addr(), vec![0; 0x100]),
+            (LINK.addr(), vec![0; 0x4_0000]),
+        ]);
+        let word = |at, v: u64| mem.write(at, &v.to_le_bytes()).unwrap();
+        word(main.at(bss.actors_capacity), 1);
+        word(main.at(bss.actors_table), TABLE.addr());
+        let slot: At<ActorSlot> = TABLE.within(ActorTable::SLOTS);
+        mem.set(slot, ActorSlot::ACTOR, LINK).unwrap();
+        let vtable = main.at(main.build.vtables.player) as usize;
+        mem.set(LINK, Actor::VTABLE, vtable).unwrap();
+        mem.set(LINK, Actor::NAME, NAME).unwrap();
+        mem.write(NAME.addr(), b"Player_Fake").unwrap();
+        mem.set(LINK, Actor::POSITION, [1.0, 2.0, 3.0]).unwrap();
+        mem.set(LINK, Actor::COMPONENTS, PARTS).unwrap();
+        let movement: At<Movement> = PLAYER.within(Player::MOVEMENT);
+        mem.set(PARTS, Components::MOVEMENT, movement).unwrap();
+        mem.set(PARTS, Components::PLAYER, RESTART).unwrap();
+        mem.set(PLAYER, Player::VERB, 7).unwrap();
+        for (i, at) in [[4.0, 5.0, 6.0], [7.0, 8.0, 9.0]].into_iter().enumerate() {
+            let yaw = 0.5 + i as f32;
+            let slot = restart_slot(i);
+            mem.set(RESTART, slot.0, at).unwrap();
+            mem.set(RESTART, slot.1, yaw).unwrap();
+        }
+        (mem.set(RESTART, PlayerComponent::RESTART_SLOT, 0x10)).unwrap();
+        let mut from = PARTS.addr();
+        for (i, step) in Components::CONTROLLER.steps().into_iter().enumerate() {
+            let next = if i == 3 {
+                CONTROLLER.addr()
+            } else {
+                PARTS.addr() + 0x800 + 0x40 * i as u64
+            };
+            word(from + step as u64, next);
+            from = next;
+        }
+        mem.set(CONTROLLER, Controller::FALLING, 0.25).unwrap();
+        mem
+    }
+
+    #[test]
+    fn links_swim_state_is_read_from_his_parts() {
+        let main = Main::new(0x1000_0000, Release::V111);
+        let mem = fake(main);
+        let got = swim(&mem, main).unwrap();
+        let dry = "Link 0x30000000 at 1.00,2.00,3.00 verb 7\n\
+                   controller 0x30030000: falling 0.250\n\
+                   restart 0 at 0x300218a4: 4.00,5.00,6.00 yaw 0.500\n\
+                   restart 1 at 0x300218b4: 7.00,8.00,9.00 yaw 1.500 (in use)\n\
+                   water: none";
+        assert_eq!(got.to_string(), dry);
+        mem.set(CONTROLLER, Controller::WATER, WATER).unwrap();
+        mem.set(WATER, Water::IN, 1).unwrap();
+        mem.set(WATER, Water::VALID, 0x101).unwrap();
+        mem.set(WATER, Water::SURFACE, 12.5).unwrap();
+        mem.set(WATER, Water::DEPTH, 1.25).unwrap();
+        let got = swim(&mem, main).unwrap().to_string();
+        let wet = "water 0x30031000: in 1 valid 0x101 surface 12.50 depth 1.25";
+        assert_eq!(got.lines().last(), Some(wet));
     }
 }

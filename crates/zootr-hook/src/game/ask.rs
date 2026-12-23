@@ -6,6 +6,8 @@
 use super::dev::{get_bool, get_bool_exp, idle, request_event, single};
 use super::shared;
 use super::songbook::now;
+use crate::layout::At;
+use crate::layout::actor::Actor;
 use crate::{Outcome, Table, fairies, goal_key};
 
 /// On Link's update: once an event is due and he's been free to move for
@@ -15,7 +17,7 @@ use crate::{Outcome, Table, fairies, goal_key};
 ///
 /// # Safety
 /// `actor` is Link.
-pub(super) unsafe fn when_due(main: usize, table: &Table, actor: usize) {
+pub(super) unsafe fn when_due(main: usize, table: &Table, actor: At<Actor>) {
     let o = table.offsets;
     unsafe {
         let Some(gd) = single(main, o.gamedata) else {

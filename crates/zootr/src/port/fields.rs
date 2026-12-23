@@ -1,9 +1,11 @@
 //! The struct field offsets the hook and the live tools read, from their
-//! source, and which of them a matched window confirms: a window that
-//! matched exactly holds the same unmasked immediates in both builds, so the
-//! fields it reads are where they were.
+//! layout and their source, and which of them a matched window confirms: a
+//! window that matched exactly holds the same unmasked immediates in both
+//! builds, so the fields it reads are where they were.
 
 use std::collections::HashSet;
+
+use zootr_hook::layout;
 
 use super::arm;
 use super::image::{Image, Window};
@@ -154,31 +156,35 @@ const SOURCES: &[(&str, &str)] = &[
     ),
     ("traps.rs", include_str!("../../../zootr-hook/src/traps.rs")),
     (
-        "live/actors.rs",
-        include_str!("../../../zootr-live/src/live/actors.rs"),
-    ),
-    (
         "live/mod.rs",
         include_str!("../../../zootr-live/src/live/mod.rs"),
-    ),
-    (
-        "live/swim.rs",
-        include_str!("../../../zootr-live/src/live/swim.rs"),
     ),
 ];
 /// Consts there that count, size or time things rather than place a
 /// field.
-const NOT_FIELDS: &[&str] = &["MAX", "STRING64_SIZE", "THAW", "RATE", "BLOCK_LEN"];
+const NOT_FIELDS: &[&str] = &["MAX", "STRING64_SIZE", "THAW", "RATE"];
 
 /// A field offset the hook or the live tools read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Field {
-    /// Its const, `NAME.i` for a tuple's `i`th.
+    /// Its const, `NAME.i` for the `i`th of a tuple or of the layout's
+    /// steps.
     pub name: String,
     pub file: &'static str,
     pub value: u32,
     /// Whether a matched window reads at it.
     pub confirmed: bool,
+}
+
+impl Field {
+    fn new(name: String, file: &'static str, value: u32) -> Self {
+        Self {
+            name,
+            file,
+            value,
+            confirmed: false,
+        }
+    }
 }
 
 /// A literal, or a sum of them.
@@ -214,12 +220,7 @@ fn consts(file: &'static str, src: &str) -> Vec<Field> {
             continue;
         };
         let (ty, expr) = (ty.trim(), expr.trim().trim_end_matches(';'));
-        let field = |name: String, value| Field {
-            name,
-            file,
-            value,
-            confirmed: false,
-        };
+        let field = |name, value| Field::new(name, file, value);
         if matches!(ty, "usize" | "u64") && !NOT_FIELDS.contains(&name) {
             out.extend(number(expr).map(|v| field(name.to_string(), v)));
         } else if ty.starts_with("(usize") {
@@ -232,6 +233,25 @@ fn consts(file: &'static str, src: &str) -> Vec<Field> {
     out
 }
 
+/// The layout's fields: `Struct::NAME`, a value for each step.
+fn laid_out() -> impl Iterator<Item = Field> {
+    layout::fields().flat_map(|f| {
+        f.steps.iter().enumerate().map(move |(i, &at)| {
+            let mut name = format!("{}::{}", f.of, f.name);
+            if f.steps.len() > 1 {
+                name += &format!(".{i}");
+            }
+            Field::new(name, "layout", at as u32)
+        })
+    })
+}
+
+/// Every field offset the hook and the live tools name.
+fn all() -> Vec<Field> {
+    let sources = SOURCES.iter().flat_map(|&(f, src)| consts(f, src));
+    laid_out().chain(sources).collect()
+}
+
 /// Every field offset the hook names, each marked confirmed if a window in
 /// `matched` (where each starts in `from`) reads at it.
 pub fn confirm(from: &Image, matched: &[(Window, u32)]) -> Vec<Field> {
@@ -240,10 +260,7 @@ pub fn confirm(from: &Image, matched: &[(Window, u32)]) -> Vec<Field> {
         .filter(|&at| from.unmasked(at))
         .filter_map(|at| arm::field(from.word(at)))
         .collect();
-    let mut fields: Vec<Field> = SOURCES
-        .iter()
-        .flat_map(|&(f, src)| consts(f, src))
-        .collect();
+    let mut fields = all();
     for f in &mut fields {
         f.confirmed = read.contains(&f.value);
     }
@@ -255,13 +272,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_hooks_fields_read_from_its_source() {
-        let all: Vec<_> = SOURCES
-            .iter()
-            .flat_map(|&(f, src)| consts(f, src))
-            .collect();
+    fn the_hooks_fields_read_from_its_layout_and_source() {
+        let all = all();
         let value = |name: &str| all.iter().find(|f| f.name == name).map(|f| f.value);
-        assert_eq!(value("PROJECTILE"), Some(0x12b4));
+        assert_eq!(value("EquipmentUser::PROJECTILE"), Some(0x12b4));
         assert_eq!(value("BLOCK"), Some(0x1b20 + 0x100));
         assert_eq!(value("KEYS"), Some(0xc58));
         assert_eq!(value("STRING64.1"), Some(0x108));
@@ -269,11 +283,15 @@ mod tests {
         assert_eq!(value("STRING64.0"), None);
         assert_eq!(value("MAX"), None);
         assert_eq!(value("THAW"), None);
-        assert_eq!(value("PLACEMENT"), Some(0x3d8));
-        assert_eq!(value("BODY"), None, "a sum with a name in it");
-        assert_eq!(value("BLOCK_LEN"), None);
-        assert_eq!(value("FALLING"), Some(0x1dc));
+        assert_eq!(value("Actor::PLACEMENT"), Some(0x3d8));
+        assert_eq!(value("Components::CONTROLLER"), None);
+        assert_eq!(value("Components::CONTROLLER.0"), Some(0x50));
+        assert_eq!(value("Components::CONTROLLER.3"), Some(0x8));
+        assert_eq!(value("Resident::SIZE"), Some(0x70));
+        assert_eq!(value("Controller::FALLING"), Some(0x1dc));
         assert_eq!(value("MAP_CAP"), Some(0x24));
+        let far: Vec<_> = all.iter().filter(|f| f.value > 0xffff).collect();
+        assert!(far.is_empty(), "addresses, not fields: {far:?}");
     }
 
     #[test]
