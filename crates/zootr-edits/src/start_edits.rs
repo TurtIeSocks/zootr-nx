@@ -5,8 +5,8 @@ use anyhow::Result;
 
 use crate::pouch::Pouch;
 use crate::settings::{
-    BossEntrances, Bridge, DungeonEntrances, FortressKeys, NewGame, OpenForest, Setting, Settings,
-    StartingAge, Trials,
+    BossEntrances, Bridge, DungeonEntrances, NewGame, OpenForest, Setting, Settings, StartingAge,
+    Trials,
 };
 use crate::{beans, bridge, carpenters, cutscenes, full_wallets, gifts, goals, keys, map_copies};
 use crate::{inventory, presets, time_savers};
@@ -45,10 +45,6 @@ fn start(picked: &[Setting], game: &mut NewGame) -> Result<()> {
 /// Every default edit. A later one wins.
 fn defaults(picked: &[Setting], game: &NewGame) -> Vec<String> {
     let forest = game.on.pick::<OpenForest>();
-    let fortress_keys = match game.fortress_keys {
-        FortressKeys::Start => game.gerudo_fortress.jailed(),
-        _ => 0,
-    };
     let mut out = presets::expand(picked, &[]);
     out.extend(presets::navi(
         forest != OpenForest::Closed || elsewhere(game),
@@ -56,7 +52,8 @@ fn defaults(picked: &[Setting], game: &NewGame) -> Vec<String> {
     out.extend(keys::defaults(
         game.keys,
         game.boss_keys,
-        fortress_keys,
+        game.fortress_keys,
+        game.gerudo_fortress.jailed(),
         game.ganons_boss_key.preset().is_some(),
     ));
     out.extend(map_copies::defaults(game.maps));
@@ -107,7 +104,7 @@ mod tests {
     use super::*;
     use crate::cutscenes::played_set;
     use crate::known::flag;
-    use crate::settings::{BossKeys, DungeonKeys, GerudoFortress, Kind, Skip, def};
+    use crate::settings::{BossKeys, DungeonKeys, FortressKeys, GerudoFortress, Kind, Skip, def};
 
     /// What a randomizer's new game with no ability shuffled is handed:
     /// each ability's item.
@@ -164,6 +161,11 @@ mod tests {
         assert!(!game.vanilla && !game.on.has(Setting::ProgressiveItems));
     }
 
+    /// What the key settings write, with every cell jailed.
+    fn key_defaults(keys: DungeonKeys, bosses: BossKeys, fortress: FortressKeys) -> Vec<String> {
+        keys::defaults(keys, bosses, fortress, 4, false)
+    }
+
     #[test]
     fn keys_start_fills_the_counters() {
         let settings = Settings::from([(Setting::Keys, DungeonKeys::Start.into())]);
@@ -171,30 +173,37 @@ mod tests {
         assert_eq!(game.keys, DungeonKeys::Start);
         assert_eq!(
             game.defaults,
-            keys::defaults(DungeonKeys::Start, BossKeys::Vanilla, 0, false)
+            key_defaults(DungeonKeys::Start, BossKeys::Vanilla, FortressKeys::Vanilla)
         );
         let settings = Settings::from([(Setting::BossKeys, BossKeys::Start.into())]);
         let game = new_game(&settings).unwrap();
         assert_eq!(game.boss_keys, BossKeys::Start);
         assert_eq!(
             game.defaults,
-            keys::defaults(DungeonKeys::Vanilla, BossKeys::Start, 0, false)
+            key_defaults(DungeonKeys::Vanilla, BossKeys::Start, FortressKeys::Vanilla)
         );
         let settings = Settings::from([(Setting::FortressKeys, FortressKeys::Start.into())]);
         let game = new_game(&settings).unwrap();
         assert!(game.keys == DungeonKeys::Vanilla && game.fortress_keys == FortressKeys::Start);
         assert_eq!(
             game.defaults,
-            keys::defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 4, false)
+            key_defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, FortressKeys::Start)
         );
         let game = new_game(&Settings::new()).unwrap();
         assert_eq!(game.keys, DungeonKeys::Vanilla);
-        assert!(!game.defaults.iter().any(|d| d.contains("DungeonInfo")));
+        let dungeons = flag::DUNGEON_INFO.to_string();
+        assert!(!game.defaults.iter().any(|d| d.starts_with(&dungeons)));
         let rings = Settings::from([(Setting::Keys, DungeonKeys::Rings.into())]);
         let settings = crate::settings::favorites::randomizer_and(rings);
         let game = new_game(&settings).unwrap();
         assert_eq!(game.keys, DungeonKeys::Rings);
-        assert!(!game.defaults.iter().any(|d| d.contains("DungeonInfo")));
+        let of_dungeons = game.defaults.iter().filter(|d| d.starts_with(&dungeons));
+        let shown = key_defaults(DungeonKeys::Rings, BossKeys::Vanilla, game.fortress_keys);
+        assert_eq!(
+            of_dungeons.collect::<Vec<_>>(),
+            shown.iter().collect::<Vec<_>>(),
+            "each count shows, and holds no key"
+        );
         let singles = Settings::from([(Setting::Keys, DungeonKeys::Singles.into())]);
         let game = new_game(&singles).unwrap();
         assert_eq!(game.keys, DungeonKeys::Singles);
@@ -269,7 +278,11 @@ mod tests {
         assert!(game.fortress_keys.moved() && game.fortress_keys.copies());
         assert_eq!(
             game.defaults,
-            keys::defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 0, false)
+            key_defaults(
+                DungeonKeys::Vanilla,
+                BossKeys::Vanilla,
+                FortressKeys::Singles
+            )
         );
     }
 

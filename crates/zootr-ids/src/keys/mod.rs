@@ -172,9 +172,10 @@ pub fn is_key(item: &str) -> bool {
 /// dump keeps them only as hashes, so they're spelled out here.
 pub const IS_GET_BOSS_KEY: &str = "IsGetBossKey";
 pub const IS_GET_MAP: &str = "IsGetMap";
-/// On once Link has found one of a dungeon's small keys: the HUD draws
-/// its count only then (live, 2026-12-14).
-pub const IS_GET_SMALL_KEY_ONCE: &str = "IsGetSmallKeyOnce";
+/// On once Link has found one of a dungeon's small keys: the HUD and the
+/// map screen draw its count only then, a 0 included, and only the game's
+/// own small key turns it on, never a copy.
+const IS_GET_SMALL_KEY_ONCE: &str = "IsGetSmallKeyOnce";
 pub const IS_GET_COMPASS: &str = "IsGetCompass";
 
 /// The save's `field` of `dungeon`, its member of the dungeon table.
@@ -192,6 +193,12 @@ pub fn small_flag(place: impl Into<KeyPlace>) -> String {
     dungeon_flag(place.into().name(), field::SMALL_KEY_NUM)
 }
 
+/// The Bool that has the game show how many of `place`'s small keys Link
+/// holds.
+pub fn shown_flag(place: impl Into<KeyPlace>) -> String {
+    dungeon_flag(place.into().name(), IS_GET_SMALL_KEY_ONCE)
+}
+
 /// The value that says Link holds key copy `item`: its dungeon's small
 /// key counter for a ring, its boss key flag for a boss key's copy.
 pub fn copy_flag(item: &str) -> Option<String> {
@@ -205,15 +212,21 @@ pub fn copy_flag(item: &str) -> Option<String> {
 /// The new-game defaults that fill every dungeon's counter with `keys`
 /// from the start, set each boss key flag held from the start (not Ganon's
 /// Castle's with `ganon_goal`), and fill the Fortress's counter with
-/// `fortress` keys, one for each cell left jailed.
+/// `fortress` from the start, one key for each of the `jailed` cells.
+/// Wherever small keys are moved, their count shows from the start: Link
+/// may hold some before he goes in.
 pub fn defaults(
     keys: DungeonKeys,
     bosses: BossKeys,
-    fortress: usize,
+    fortress: FortressKeys,
+    jailed: usize,
     ganon_goal: bool,
 ) -> Vec<String> {
     let mut edits = Vec::new();
     for d in DUNGEONS {
+        if keys.moved() {
+            edits.push(format!("{}=true", shown_flag(d)));
+        }
         if keys == DungeonKeys::Start {
             edits.push(format!("{}={}", small_flag(d), d.keys()));
         }
@@ -221,8 +234,11 @@ pub fn defaults(
             edits.push(format!("{}=true", boss_flag(d)));
         }
     }
-    if fortress > 0 {
-        edits.push(format!("{}={fortress}", small_flag(KeyPlace::Fortress)));
+    if fortress.moved() && jailed > 0 {
+        edits.push(format!("{}=true", shown_flag(KeyPlace::Fortress)));
+        if fortress == FortressKeys::Start {
+            edits.push(format!("{}={jailed}", small_flag(KeyPlace::Fortress)));
+        }
     }
     edits
 }
@@ -230,6 +246,16 @@ pub fn defaults(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The defaults for the dungeons' `keys` and `bosses` alone.
+    fn small_and_boss(keys: DungeonKeys, bosses: BossKeys) -> Vec<String> {
+        defaults(keys, bosses, FortressKeys::Vanilla, 4, false)
+    }
+
+    /// The defaults for the Fortress's `keys` alone.
+    fn thieves(keys: FortressKeys, jailed: usize) -> Vec<String> {
+        defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, keys, jailed, false)
+    }
 
     #[test]
     fn ringed_finds_the_dungeons_a_report_names() {
@@ -241,8 +267,8 @@ mod tests {
 
     #[test]
     fn the_defaults_name_each_dungeon_with_its_count() {
-        let edits = defaults(DungeonKeys::Start, BossKeys::Start, 0, false);
-        assert_eq!(edits.len(), 8 + 6);
+        let edits = small_and_boss(DungeonKeys::Start, BossKeys::Start);
+        assert_eq!(edits.len(), 8 + 8 + 6);
         for line in [
             &format!("{}=5", small_flag(Dungeon::ForestTemple)),
             &format!("{}=true", boss_flag(Dungeon::ForestTemple)),
@@ -252,17 +278,34 @@ mod tests {
         ] {
             assert!(edits.contains(&line.to_owned()), "{line}");
         }
-        assert!(
-            !edits
-                .iter()
-                .any(|e| e.contains(&format!("{}.IsGet", Dungeon::BottomOfTheWell.name())))
-        );
+        let well = boss_flag(Dungeon::BottomOfTheWell);
+        assert!(!edits.iter().any(|e| e.contains(&well)));
         assert!(!edits.iter().any(|e| e.contains("Fortress")));
         assert_eq!(
-            defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 4, false),
-            [format!("{}=4", small_flag(KeyPlace::Fortress))]
+            thieves(FortressKeys::Start, 4),
+            [
+                format!("{}=true", shown_flag(KeyPlace::Fortress)),
+                format!("{}=4", small_flag(KeyPlace::Fortress))
+            ]
         );
-        assert!(defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 0, false).is_empty());
+    }
+
+    #[test]
+    fn a_count_shows_from_the_start_only_where_keys_are_moved() {
+        let all = DUNGEONS.map(|d| format!("{}=true", shown_flag(d)));
+        for keys in [DungeonKeys::Rings, DungeonKeys::Singles, DungeonKeys::Mixed] {
+            assert_eq!(small_and_boss(keys, BossKeys::Vanilla), all, "{keys:?}");
+        }
+        let start = small_and_boss(DungeonKeys::Start, BossKeys::Vanilla);
+        assert!(all.iter().all(|e| start.contains(e)));
+        assert!(small_and_boss(DungeonKeys::Vanilla, BossKeys::Vanilla).is_empty());
+
+        let fortress = format!("{}=true", shown_flag(KeyPlace::Fortress));
+        for keys in [FortressKeys::Rings, FortressKeys::Singles] {
+            assert_eq!(thieves(keys, 4), [fortress.as_str()], "{keys:?}");
+            assert!(thieves(keys, 0).is_empty(), "{keys:?}: no cell is jailed");
+        }
+        assert!(thieves(FortressKeys::Vanilla, 4).is_empty());
     }
 
     #[test]
@@ -270,14 +313,14 @@ mod tests {
         let is_boss = |e: &String| e.contains(IS_GET_BOSS_KEY);
         let castle = format!("{}=true", boss_flag(Dungeon::GanonsCastle));
         // Small keys from the start bring Ganon's Castle's boss key alone.
-        let smalls = defaults(DungeonKeys::Start, BossKeys::Vanilla, 0, false);
+        let smalls = small_and_boss(DungeonKeys::Start, BossKeys::Vanilla);
         assert_eq!(
             smalls.iter().filter(|e| is_boss(e)).collect::<Vec<_>>(),
             [&castle]
         );
-        assert_eq!(smalls.len(), 8 + 1);
+        assert_eq!(smalls.len(), 8 + 8 + 1);
         // The temples' boss keys from the start fill no counter.
-        let bosses = defaults(DungeonKeys::Vanilla, BossKeys::Start, 0, false);
+        let bosses = small_and_boss(DungeonKeys::Vanilla, BossKeys::Start);
         assert_eq!(bosses.len(), 5);
         assert!(bosses.iter().all(is_boss) && !bosses.contains(&castle));
     }

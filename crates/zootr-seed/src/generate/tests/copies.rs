@@ -24,6 +24,7 @@ fn key_chests_are_checks_and_hold_no_key_only_when_keys_start() {
         defaults: keys::defaults(
             crate::settings::DungeonKeys::Start,
             crate::settings::BossKeys::Start,
+            crate::settings::FortressKeys::Vanilla,
             0,
             false,
         ),
@@ -50,8 +51,9 @@ fn key_chests_are_checks_and_hold_no_key_only_when_keys_start() {
     let forest: Vec<_> = forest
         .filter(|d| d.contains(map::FOREST_TEMPLE.get()))
         .collect();
-    assert_eq!(forest.len(), 2, "{forest:?}");
-    assert!(forest[0].ends_with("-> 5") && forest[1].ends_with("-> true"));
+    // Its count shows and is full, and its boss key is held.
+    let to = forest.iter().filter_map(|d| Some(d.rsplit_once("-> ")?.1));
+    assert!(to.eq(["true", "5", "true"]), "{forest:?}");
     let off = shuffle(
         &romfs,
         &dir.join("off"),
@@ -155,6 +157,7 @@ fn thief_keys_are_checks_and_the_carried_ones_are_cleared_when_fortress_keys_sta
         defaults: keys::defaults(
             crate::settings::DungeonKeys::Vanilla,
             crate::settings::BossKeys::Vanilla,
+            crate::settings::FortressKeys::Start,
             4,
             false,
         ),

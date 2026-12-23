@@ -591,7 +591,7 @@ mod tests {
     fn the_defaults_apply_and_match_the_games_keys() {
         use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc, str_field};
         use crate::keys::{BOSS, DUNGEONS, SMALL, defaults, is_dungeon_key};
-        use crate::settings::{BossKeys, DungeonKeys};
+        use crate::settings::{BossKeys, DungeonKeys, FortressKeys};
         use std::collections::BTreeSet;
         let Some(romfs) = crate::game::dev_dump() else {
             return;
@@ -601,7 +601,13 @@ mod tests {
         apply(
             &gd,
             &mut doc.root,
-            &defaults(DungeonKeys::Start, BossKeys::Start, 4, false),
+            &defaults(
+                DungeonKeys::Start,
+                BossKeys::Start,
+                FortressKeys::Start,
+                4,
+                false,
+            ),
         )
         .unwrap();
         let mut held = BTreeSet::new();
