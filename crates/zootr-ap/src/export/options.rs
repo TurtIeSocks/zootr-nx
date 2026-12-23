@@ -5,24 +5,20 @@ use serde_json::{Value, json};
 use super::super::{
     JOINT, OPTIONS, SETS, SPLIT, ap_forces, default_of, described, offered, option_name, rolls,
 };
-use zootr_ids::settings::{Kind, SettingDef, schema, was_toggle};
+use zootr_ids::settings::{Kind, SettingDef, def, was_toggle};
 
 /// Each exposed option as AP builds it.
 pub(super) fn options() -> Value {
-    let defs = schema();
-    let rows = OPTIONS
-        .iter()
-        .filter_map(|id| defs.iter().find(|d| d.id == *id));
-    let rows = rows.map(|d| {
-        let mut row = match &d.kind {
-            Kind::Toggle { .. } => json!({
-                "id": d.id, "label": d.label, "description": described(d.id, d.description),
-                "kind": "toggle", "default": default_of(d),
-            }),
-            Kind::Choice { default, .. } => json!({
-                "id": d.id, "label": d.label, "description": described(d.id, d.description),
-                "kind": "choice", "default": default,
-                "options": offered(d.id, &d.kind)
+    let rows = OPTIONS.iter().map(|&id| {
+        let d = def(id);
+        let mut row = json!({
+            "id": d.id, "label": d.label, "description": described(d.id, d.description),
+            "default": default_of(d),
+        });
+        row["kind"] = match &d.kind {
+            Kind::Toggle { .. } => "toggle",
+            Kind::Choice { .. } => {
+                row["options"] = offered(d.id, &d.kind)
                     .map(|o| {
                         let mut row = json!({
                             "id": o.id, "name": option_name(&o.id),
@@ -32,33 +28,25 @@ pub(super) fn options() -> Value {
                             row["rolls"] = json!(among);
                         }
                         // The world rolls each part, as `ap::SPLIT` says.
-                        if let Some((.., parts, among)) =
-                            SPLIT.iter().find(|s| s.0.is(d.id, &o.id))
+                        if let Some((.., parts, among)) = SPLIT.iter().find(|s| s.0.is(d.id, &o.id))
                         {
                             row["parts"] = json!({ "count": parts, "among": among });
                         }
                         row
                     })
-                    .collect::<Vec<_>>(),
-            }),
-            Kind::Number {
-                default,
-                min,
-                max,
-                step,
-            } => json!({
-                "id": d.id, "label": d.label, "description": d.description,
-                "kind": "number", "default": default, "min": min, "max": max, "step": step,
-            }),
-            Kind::Inventory { default } => json!({
-                "id": d.id, "label": d.label, "description": d.description,
-                "kind": "inventory", "default": default,
-            }),
-            Kind::Goal { default } => json!({
-                "id": d.id, "label": d.label, "description": d.description,
-                "kind": "goal", "default": default,
-            }),
-        };
+                    .collect();
+                "choice"
+            }
+            Kind::Number { min, max, step, .. } => {
+                row["min"] = json!(min);
+                row["max"] = json!(max);
+                row["step"] = json!(step);
+                "number"
+            }
+            Kind::Inventory { .. } => "inventory",
+            Kind::Goal { .. } => "goal",
+        }
+        .into();
         // A YAML from when this choice was a toggle still says true or false.
         if let (Some(on), Some(off)) = (was_toggle(d.id, true), was_toggle(d.id, false)) {
             row["toggle"] = json!({ "true": option_name(on), "false": option_name(off) });

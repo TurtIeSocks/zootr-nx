@@ -16,7 +16,7 @@ use zootr_game::known::ItemName;
 use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{
     At, Bombchus, BossEntrances, DungeonEntrances, Id, Kind, NewGame, Setting, Settings, Words,
-    schema, value_word,
+    def, value_word,
 };
 use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table};
 use zootr_logic::logic::{Data, Got, Play, World, held};
@@ -301,7 +301,7 @@ pub(super) fn door_cases() -> Vec<Settings> {
 fn needed(id: Id) -> Option<(Setting, Value)> {
     match id {
         Id::Part(p, n) => Some((p, split_at(p, n)?.into())),
-        Id::Setting(id) => schema().iter().find(|x| x.id == id)?.needed(),
+        Id::Setting(id) => def(id).needed(),
     }
 }
 
@@ -347,14 +347,10 @@ fn parent(id: Id, domains: &[Domain]) -> Option<(Setting, Value)> {
 
 /// Every exposed option and the values the world offers, the base's first.
 pub(super) fn domains() -> Result<Vec<Domain>> {
-    let defs = schema();
     let base = base();
     let mut out = Vec::new();
     for id in exposed().into_iter().filter(|id| !world_reads(*id)) {
-        let def = defs.iter().find(|d| d.id == id);
-        let kind = def
-            .map(|d| &d.kind)
-            .with_context(|| format!("no setting {id}"))?;
+        let kind = &def(id).kind;
         let values: Vec<Value> = match kind {
             Kind::Toggle { .. } => {
                 let first = base.get(id).and_then(Value::as_bool).unwrap_or(false);
@@ -516,21 +512,16 @@ pub(super) fn paired() -> Result<Vec<Settings>> {
 /// toggle's id and its `on` and `off`, each choice's offered options, and
 /// the on words of each preset that follows one.
 pub(super) fn open() -> Words {
-    let defs = schema();
     let mut out = Words::default();
-    for def in exposed()
-        .into_iter()
-        .filter(|id| !world_reads(*id))
-        .filter_map(|id| defs.iter().find(|d| d.id == id))
-    {
-        let id = def.id;
-        match &def.kind {
+    for id in exposed().into_iter().filter(|id| !world_reads(*id)) {
+        let kind = &def(id).kind;
+        match kind {
             Kind::Toggle { .. } => {
                 out.insert(id);
                 out.insert(At::Off(id));
             }
             Kind::Choice { .. } => {
-                let dealt = offered(id, &def.kind).filter(|o| rolls(id, &o.id).is_none());
+                let dealt = offered(id, kind).filter(|o| rolls(id, &o.id).is_none());
                 out.extend(dealt.map(|o| value_word(id, &o.id)));
             }
             Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => {}
@@ -594,12 +585,11 @@ mod tests {
     /// parent the world offers.
     #[test]
     fn an_exposed_rule_setting_has_no_exposed_parent() {
-        let defs = schema();
         for id in OPTIONS
             .iter()
             .filter(|id| settings_read().contains(id.word()))
         {
-            let def = defs.iter().find(|d| d.id == *id).unwrap();
+            let def = def(*id);
             assert!(!def.parent.is_some_and(|p| OPTIONS.contains(&p)), "{id}");
         }
     }
