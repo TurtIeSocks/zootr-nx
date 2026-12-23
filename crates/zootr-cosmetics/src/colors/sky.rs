@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use ounce_formats::{Byml, BymlDoc};
-use ounce_romfs::pack_path;
+use ounce_romfs::{PARENT, pack_path};
 use roead::sarc::{Sarc, SarcWriter};
 
 use super::catalog::world::{DAY, NIGHT, TWILIGHT};
@@ -12,7 +12,6 @@ use crate::known::{Name, SKY_PACK, field, map};
 
 /// Where the pack keeps its palettes.
 const PALETTES: &str = "WorldMgr/ResEnvPalette/";
-const PARENT: &str = "$parent";
 
 /// The tint of each part of the sky: three by how far the sun is, four by
 /// height.

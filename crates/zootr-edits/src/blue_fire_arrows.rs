@@ -235,11 +235,10 @@ mod tests {
     #[test]
     fn every_red_ice_with_a_graph_takes_the_branch() {
         let Some(romfs) = dev_dump() else { return };
-        let dir = romfs.root().join("Pack/Actor");
         let stem = actor::OBJ_RED_ICE_A_01.strip_suffix("01").unwrap();
         let mut melts: Vec<String> = (1..100)
             .map(|n| format!("{stem}{n:02}"))
-            .filter(|name| dir.join(format!("{name}.pack.zs")).exists())
+            .filter(|name| romfs.root().join(pack_file(name)).exists())
             .filter(|name| {
                 let pack = Sarc::new(romfs.read(&pack_file(name)).unwrap()).unwrap();
                 pack.get_data(&graph(actor::OBJ_RED_ICE_A_01)).is_some()

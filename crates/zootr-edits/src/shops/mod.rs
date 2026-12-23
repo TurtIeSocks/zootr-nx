@@ -427,13 +427,7 @@ mod tests {
                 .all(|p| [PRICE, PUT_IN_POUCH].iter().any(|n| p == n)),
             "{parts:?}"
         );
-        param(&format!(
-            "?{}",
-            parent
-                .strip_prefix("Work/")
-                .unwrap()
-                .replace(".gyml", ".bgyml")
-        ));
+        param(parent);
         let price_param = param(&component(&table, PRICE).unwrap());
         assert_eq!(
             price_param.get(BUYING.get()),

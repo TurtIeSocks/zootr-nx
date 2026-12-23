@@ -3,13 +3,11 @@
 
 use anyhow::Result;
 use ounce_formats::{BymlMap, par_map};
-use ounce_romfs::{ActorPack, Romfs, files_with_suffix};
+use ounce_romfs::{ActorPack, Romfs, pack_file};
 pub use zootr_raw::params::{component, follow, plain, scalar, show};
 
+use crate::flags::pack_actors;
 use crate::known::{ItemName, field};
-
-const DIR: &str = "Pack/Actor";
-const SUFFIX: &str = ".pack.zs";
 
 /// `Category` hashes, named by their members since the real enum names
 /// aren't known. Swords have no `Category` at all.
@@ -70,23 +68,15 @@ fn load(romfs: &Romfs, item: &ItemName) -> Result<Option<Item>> {
 
 /// Every pouch item, sorted by actor name.
 pub fn scan(romfs: &Romfs) -> Result<Vec<Item>> {
-    let actors = (files_with_suffix(&romfs.root().join(DIR), SUFFIX)?.iter())
-        .map(|path| {
-            let rel = romfs.rel(path)?;
-            let actor = rel.trim_start_matches(DIR).trim_start_matches('/');
-            Ok(actor.trim_end_matches(SUFFIX).to_owned())
-        })
-        .collect::<Result<Vec<_>>>()?;
-    let mut items = (par_map(&actors, |actor| load(romfs, &ItemName::of(actor))).into_iter())
+    let actors = pack_actors(romfs)?;
+    (par_map(&actors, |actor| load(romfs, &ItemName::of(actor))).into_iter())
         .filter_map(Result::transpose)
-        .collect::<Result<Vec<_>>>()?;
-    items.sort_by_key(|i| i.item);
-    Ok(items)
+        .collect()
 }
 
 /// `item` as a pouch item, `None` when it's no actor or not one.
 pub fn get(romfs: &Romfs, item: &ItemName) -> Result<Option<Item>> {
-    match romfs.root().join(format!("{DIR}/{item}{SUFFIX}")).is_file() {
+    match romfs.root().join(pack_file(item)).is_file() {
         true => load(romfs, item),
         false => Ok(None),
     }
