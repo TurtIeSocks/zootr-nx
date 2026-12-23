@@ -13,16 +13,16 @@ use zootr_hook::ui::znx::{
 };
 
 use super::data::{self, hook_flag, label};
+use crate::boss_rewards;
 use crate::dungeon::Dungeon;
 use crate::gamedata::{GameData, got_flag};
 use crate::generate::Spot;
-use crate::gifts::{GIFTS, Gift};
+use crate::gifts::Gift;
 use crate::hints::{self, Hint};
 use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, dungeon_flag};
 use crate::known::ItemName;
 use crate::packs::Packs;
 use crate::seed_names::SeedNames;
-use crate::settings::DungeonRewards;
 use crate::tracker::Tracker;
 
 /// The area a hint naming no area on the page is given: none.
@@ -114,8 +114,7 @@ pub fn lines(
 
 /// The reward gift of `dungeon`, if a boss there gives one.
 fn reward(dungeon: Dungeon) -> Option<&'static Gift> {
-    (GIFTS.iter())
-        .find(|g| g.setting == Some(DungeonRewards::Anywhere.at()) && g.area == dungeon.name())
+    boss_rewards::givers().find(|g| g.area == dungeon.name())
 }
 
 /// A dungeon's small key total and the hashes of the Ints counting those
