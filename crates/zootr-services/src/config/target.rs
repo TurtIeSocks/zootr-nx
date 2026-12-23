@@ -37,7 +37,7 @@ fn launching() -> std::sync::MutexGuard<'static, BTreeSet<String>> {
 }
 
 /// Where a seed installs and the game runs. Nothing here knows which one it is.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Target {
     pub name: String,

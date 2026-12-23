@@ -87,17 +87,7 @@ mod tests {
             name: "FakeOwn".into(),
             app: "/a.app".into(),
             mod_dir: "/mods/FakeOwn".into(),
-            settings_file: None,
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         };
         let refused = input(&own, None).err().expect("refused");
         assert!(

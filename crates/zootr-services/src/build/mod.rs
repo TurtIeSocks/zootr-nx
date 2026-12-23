@@ -438,17 +438,7 @@ mod tests {
             name: game.file_name().unwrap().to_string_lossy().into(),
             app: game.join("nothing runs this"),
             mod_dir: game.join("mods/zootr"),
-            settings_file: None,
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         }
     }
 

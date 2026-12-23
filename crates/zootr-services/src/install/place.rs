@@ -350,17 +350,7 @@ mod tests {
             name: name.into(),
             app: "/nowhere/zootr-test.app".into(),
             mod_dir: mod_dir.to_path_buf(),
-            settings_file: None,
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         }
     }
 

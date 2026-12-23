@@ -534,17 +534,8 @@ pub(crate) mod tests {
             name: name.into(),
             app: "/a.app".into(),
             mod_dir: format!("/mods/{name}").into(),
-            settings_file: None,
             save_dir: save_dir.map(PathBuf::from),
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         }
     }
 

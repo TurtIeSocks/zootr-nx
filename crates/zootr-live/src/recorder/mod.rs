@@ -723,17 +723,7 @@ mod tests {
             name: "gone".into(),
             app: dir.join("never-running.app"),
             mod_dir: dir.join("mods"),
-            settings_file: None,
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         };
         let (tx, rx) = std::sync::mpsc::channel();
         let hub = Hub::new(

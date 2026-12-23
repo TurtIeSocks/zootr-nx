@@ -733,17 +733,8 @@ mod tests {
             name: "FakeNative".into(),
             app: dir.join("nothing runs this"),
             mod_dir: dir.join("mod"),
-            settings_file: None,
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
             rebuild: Some(zootr_services::config::Rebuild::default()),
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         };
         let (_, mut wide) = mix(pinned("everything").unwrap());
         wide.set(Setting::Chests, true);

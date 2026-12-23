@@ -260,16 +260,7 @@ mod tests {
             app: dir.join("nothing runs this"),
             mod_dir: mod_dir.clone(),
             settings_file: line,
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         };
         let line = SettingsFile {
             file: env.clone(),
@@ -299,16 +290,7 @@ mod tests {
                 file: dir.join(format!("{name}.txt")),
                 lines: vec!["K={romfs}".into()],
             }),
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         };
         let targets = [
             target("a", "m1", false),
@@ -343,16 +325,7 @@ mod tests {
                 file: dir.join(format!("{name}.txt")),
                 lines: vec!["K={romfs}".into()],
             }),
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         };
         let targets = [target("a"), target("b")];
         let (run, v111) = (Run::silent(), Release::V111);
@@ -395,17 +368,8 @@ mod tests {
             name: name.into(),
             app: "/nowhere/zootr-test.app".into(),
             mod_dir: dir.join(name),
-            settings_file: None,
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
             release,
-            harness: false,
+            ..Default::default()
         };
         let targets = [
             target("base", Some(Release::V100)),
@@ -440,16 +404,7 @@ mod tests {
                 file: dir.join(format!("{mod_dir}.txt")),
                 lines: vec![line.into()],
             }),
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         };
         use zootr_game::game::Release;
         use zootr_patch::patch::Hook;
@@ -526,16 +481,7 @@ mod tests {
                 file: dir.join(format!("{name}.txt")),
                 lines: vec!["K={romfs}".into()],
             }),
-            save_dir: None,
-            args: vec![],
-            control: None,
-            bridge: None,
-            env: vec![],
-            harness_env: vec![],
-            rebuild: None,
-            game: None,
-            release: None,
-            harness: false,
+            ..Default::default()
         };
         let targets = [target("a"), target("b")];
         let fresh = || {
