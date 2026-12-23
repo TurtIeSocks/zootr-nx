@@ -122,7 +122,8 @@ pub(crate) fn owned_level<'a>(item: &'a str, owned: &BTreeSet<String>, lines: Li
 /// ammo or a level of a line. A grant of a level gives the one after the
 /// highest Link owns, the top once he owns it. A grant of ammo, and a get
 /// window shown after its own grant, name the highest step he owns.
-/// With `only`, just the grants at those events.
+/// With `only`, just the grants at those events. An event nothing leads to
+/// never runs, and stays as it is.
 pub(super) fn by_level(
     flow: &mut Flowchart,
     model: &Asks,
@@ -135,9 +136,11 @@ pub(super) fn by_level(
     if let Some(only) = only {
         named.retain(|(at, _)| only.contains(at));
     }
+    named.retain(|&(at, _)| led_to(flow, at));
     ensure!(!named.is_empty(), "{} never grants {item}", flow.name);
     // A line naming the item, said before the grant, names the same level.
-    named.extend(lines::talks(flow, item).into_iter().map(|at| (at, 1)));
+    let talks = lines::talks(flow, item).into_iter();
+    named.extend(talks.filter(|&at| led_to(flow, at)).map(|at| (at, 1)));
     for (at, after) in named {
         chain(flow, model, &ladder, at, after.min(next), item)?;
     }
@@ -174,6 +177,10 @@ pub(super) fn talks_by_level(
     ensure!(!talks.is_empty(), "{} never says {says}", flow.name);
     let past = if after { 0 } else { next.min(1) };
     for at in talks {
+        // A skip can cut the line.
+        if !led_to(flow, at) {
+            continue;
+        }
         chain(flow, model, &ladder, at, past, item)?;
     }
     Ok(())
@@ -200,6 +207,11 @@ fn events(flow: &Flowchart, item: &str) -> Vec<(u16, usize)> {
             _ => None,
         });
     grants.chain(calls).collect()
+}
+
+/// Whether anything in `flow` leads to event `at`.
+fn led_to(flow: &Flowchart, at: u16) -> bool {
+    !flow.links_to(at).is_empty()
 }
 
 /// An event's params.
@@ -549,6 +561,41 @@ pub(super) mod tests {
         // top. The third prize, left as it was, gives it once.
         let large = item::BOMB_BAG_LARGE;
         assert_eq!(giving(&dealt[0].1, large), 1 + 2 * 2);
+    }
+
+    /// The fountains' skip leaves the line naming the spell with nothing
+    /// leading to it. What the skip leaves still gives by level.
+    #[test]
+    fn a_skipped_fountain_gives_by_level() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let fountains = crate::fountain::FOUNTAINS;
+        let gifts: Vec<&Gift> = (GIFTS.iter())
+            .filter(|g| fountains.contains(&g.flow))
+            .collect();
+        assert!(!gifts.is_empty());
+        let small = item::BOMB_BAG_SMALL.get();
+        let drops = (gifts.iter())
+            .map(|g| (g.hash(), Drop::from(small.to_string())))
+            .collect();
+        let mut rewrites = Rewrites::default();
+        crate::fountain::trim(&romfs, &mut rewrites).unwrap();
+        give_all(
+            &romfs,
+            &Flows::shared(&romfs).unwrap(),
+            &mut rewrites,
+            &drops,
+            Lines::climbing(),
+            crate::gifts::Rules::usual(&Default::default()),
+            crate::prices::Asking::vanilla(),
+        )
+        .unwrap();
+        for gift in gifts {
+            let flow = written(&rewrites, gift.flow.get());
+            let top = giving(&flow, item::BOMB_BAG_LARGE.get());
+            assert!(top > 0, "{} never gives the top level", gift.flow);
+        }
     }
 
     /// Whether `program` is true for a Link who owns `owned`.
