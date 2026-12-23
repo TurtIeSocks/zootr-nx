@@ -16,9 +16,9 @@ use serde::{Deserialize, Serialize};
 use super::art::{self, Area, PLAN, label};
 use super::pins::{self, Floors};
 use super::plan::{Plan, plan, storeys};
-use super::regions::Regions;
 use super::room_names;
 use super::room_plans::{self, Room};
+use crate::area_volumes::Regions;
 
 /// The maps with checks and a navmesh but no map art. A dump test holds
 /// that every map with a check is drawn by a picture or listed here.

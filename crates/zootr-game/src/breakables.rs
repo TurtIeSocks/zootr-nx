@@ -1,0 +1,40 @@
+//! What Link breaks for the item inside, by the actors the game places.
+
+use crate::known::{Name, actor};
+
+/// Every pot. The `_Respawn` ones come back with their area.
+pub const POTS: &[&Name] = &[
+    actor::OBJ_POT_A_01,
+    actor::OBJ_POT_A_02,
+    actor::OBJ_POT_A_03,
+    actor::OBJ_POT_A_04,
+    actor::OBJ_POT_A_05,
+    actor::OBJ_POT_A_06,
+    actor::OBJ_POT_A_07,
+    actor::OBJ_POT_A_08,
+    actor::OBJ_POT_A_02_RESPAWN,
+    actor::OBJ_POT_A_05_RESPAWN,
+    actor::OBJ_POT_A_07_RESPAWN,
+    actor::OBJ_POT_A_08_RESPAWN,
+];
+
+/// Wooden crates, which break to a rolling Link.
+pub const CRATES: &[&Name] = &[actor::OBJ_BROKEN_BOX_A_01];
+
+/// Small rocks Link lifts and throws, both of the light grade.
+pub const ROCKS: &[&Name] = &[actor::OBJ_LIFT_ROCK_A_01, actor::OBJ_LIFT_ROCK_A_03];
+
+/// Grass shrubs Link cuts or lifts.
+pub const GRASS: &[&Name] = &[
+    actor::OBJ_PLANT_GRASS_A_01,
+    actor::OBJ_PLANT_GRASS_A_01_RESPAWN,
+    actor::OBJ_PLANT_GRASS_A_03,
+    // Hyrule Field's shrubs, whose own table drops nothing.
+    actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03,
+];
+
+/// Bushes Link cuts: Kokiri Forest's ferns and leafy plants.
+pub const BUSHES: &[&Name] = &[
+    actor::LAND_KOKIRI_ZENMAI_A_02,
+    actor::LAND_KOKIRI_PLANT_G_01,
+];

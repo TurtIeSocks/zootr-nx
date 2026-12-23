@@ -139,6 +139,21 @@ pub fn presence_of(actor: &Byml) -> Option<Presence> {
     })
 }
 
+/// What an area's alternative map (adult Kakariko and Zora's Domain each
+/// have one) puts after its plain map's name.
+const ALTERNATIVE: &str = "_Alternative";
+
+/// The map `map` stands in for, if it's an alternative one, else itself. The
+/// two share their ground, their picture and their spots.
+pub fn plain_map(map: &str) -> &str {
+    map.strip_suffix(ALTERNATIVE).unwrap_or(map)
+}
+
+/// The name of `map`'s alternative map.
+pub fn alternative_map(map: &str) -> String {
+    format!("{map}{ALTERNATIVE}")
+}
+
 /// The `to_start` of an exit that names no start position: it lands at the
 /// map's default one. Part of the exit's spot key, so every exit to the
 /// same default start shares it.

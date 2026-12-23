@@ -946,7 +946,7 @@ mod tests {
         };
         let gd = GameData::load(&dev_dump().unwrap()).unwrap();
         let given = |a: &str| s.world.sources.iter().any(|x| x.item == a);
-        let gear = |a: &str| crate::inventory::pickups::grid_actor(a).is_some();
+        let gear = |a: &str| crate::starting::cell_actor(a).is_some();
         let lost: Vec<&str> = (s.keys.iter())
             .filter(|(a, _)| !crate::known::is_ours(a) && (given(a) || gear(a)))
             .filter(|(_, k)| gd.kind(*k).is_none())

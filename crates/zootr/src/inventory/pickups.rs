@@ -25,17 +25,6 @@ const SILVER_RUPEE: &str = "silver-rupee";
 /// seed's own pouch model is.
 const SILVER_POUCH: &str = "silver-pouch";
 
-/// Gear the pool names apart from its grid cell, and that cell's actor.
-/// The rest are named by the start inventory's table (`grid_actor`).
-const GEAR: [(&Name, &Name); 6] = [
-    (actor::OBJ_ARMOR_GORON, actor::ARMOR_ADULT_GORON),
-    (actor::OBJ_ARMOR_ZORA, actor::ARMOR_ADULT_ZORA),
-    (actor::OBJ_SHIELD_DEKU, actor::WEAPON_SHIELD_DEKU),
-    (item::RANGE_BOW, actor::WEAPON_RANGE_BOW),
-    (item::RANGE_SLING_SHOT, actor::WEAPON_RANGE_SLING_SHOT),
-    (crate::starter_bags::WALLET, item::WALLET_SMALL),
-];
-
 /// The bottles the grid draws empty (its cells hold any), which show
 /// their own icon here.
 const BOTTLED: [&Name; 11] = [
@@ -195,12 +184,6 @@ pub(crate) fn painted(name: &str, t: &Texture) -> Option<(&'static str, Texture)
     let mut t = t.clone();
     crate::paint::tint(&mut t.rgba, crate::silver_items::SILVER);
     Some((to, t))
-}
-
-/// The grid actor `item` gives when the pool names it otherwise.
-pub fn grid_actor(item: &str) -> Option<&'static Name> {
-    let gear = GEAR.iter().find(|g| g.0 == item).map(|g| g.1);
-    gear.or_else(|| crate::starting::grid_actor(item))
 }
 
 /// `actor`'s art: the grid's for an item it has a cell for, under any of

@@ -18,7 +18,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, files_with_suffix, pack_path};
 use roead::byml::Map;
 
 use crate::actors::COMPONENTS;
-use crate::enemies::ENEMY;
+use crate::actors::ENEMY;
 use crate::known::{Name, actor, field};
 use crate::settings::Difficulty;
 

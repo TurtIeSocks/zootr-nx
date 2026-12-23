@@ -16,6 +16,8 @@ pub use clone::{Added, clone_pack, write_clone};
 pub use tables::{PLAIN_DEAL, insert, number, row_id, runs, target};
 pub use tables::{Tables, row};
 
+/// How every enemy's name starts.
+pub const ENEMY: &str = "Enemy_";
 pub const COMPONENTS: &str = "Components";
 pub const MODEL: &Name = field::MODEL_INFO_REF;
 pub const ANIMATION: &Name = field::ANIMATION_REF;

@@ -349,7 +349,7 @@ mod tests {
         }
         let game = std::path::Path::new(crate::game::DEV_DUMP);
         let floors = pins::dungeon_floors(&romfs, game).unwrap();
-        let regions = super::super::regions::Regions::all(&romfs).unwrap();
+        let regions = crate::area_volumes::Regions::all(&romfs).unwrap();
         let links = super::super::links::links(&romfs, &floors, &regions).unwrap();
         let spots = pins::every_check(&romfs).unwrap();
         Some((links, pins::pins_on(&romfs, &floors, &spots).unwrap()))

@@ -10,6 +10,5 @@ pub mod nearby;
 pub mod paint;
 pub mod past;
 pub mod pins;
-pub mod regions;
 pub mod rooms;
 pub mod states;

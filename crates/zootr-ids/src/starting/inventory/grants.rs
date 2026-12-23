@@ -1,7 +1,7 @@
 //! What a grant in the opening hands over: the chest item a grid actor
 //! stands for, equipped if a child carries it, and what comes with it.
 
-use crate::known::{Name, actor, field, item};
+use crate::known::{Name, actor, field, item, ours};
 use crate::progressive;
 
 /// Grid actors whose chest item has another name: what a new game is
@@ -57,6 +57,23 @@ pub fn grid_actor(item: &str) -> Option<&'static Name> {
     stand_ins()
         .find(|&(_, d)| d == item)
         .map(|(pouch, _)| pouch)
+}
+
+/// Gear the pool names apart from its grid cell, and that cell's actor.
+/// The rest are named by [`grid_actor`].
+const GEAR: [(&Name, &Name); 6] = [
+    (actor::OBJ_ARMOR_GORON, actor::ARMOR_ADULT_GORON),
+    (actor::OBJ_ARMOR_ZORA, actor::ARMOR_ADULT_ZORA),
+    (actor::OBJ_SHIELD_DEKU, actor::WEAPON_SHIELD_DEKU),
+    (item::RANGE_BOW, actor::WEAPON_RANGE_BOW),
+    (item::RANGE_SLING_SHOT, actor::WEAPON_RANGE_SLING_SHOT),
+    (ours::name::KOKIRI_WALLET, item::WALLET_SMALL),
+];
+
+/// The grid actor `item` gives when the pool names it otherwise.
+pub fn cell_actor(item: &str) -> Option<&'static Name> {
+    let gear = GEAR.iter().find(|g| g.0 == item).map(|g| g.1);
+    gear.or_else(|| grid_actor(item))
 }
 
 /// One grant in the opening.

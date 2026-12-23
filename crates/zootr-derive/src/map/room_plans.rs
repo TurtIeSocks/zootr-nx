@@ -13,7 +13,7 @@ use ounce_formats::vec3::{dist, flat};
 
 use super::art::Area;
 use super::plan::Plan;
-use super::regions::Regions;
+use crate::area_volumes::Regions;
 use crate::rules::rooms::UNDER;
 
 /// How far a spot on a room's floor may stand off the navmesh, in m: the

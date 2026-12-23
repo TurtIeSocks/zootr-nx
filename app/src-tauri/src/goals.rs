@@ -4,10 +4,10 @@
 use serde::Serialize;
 use specta::Type;
 use tauri::AppHandle;
-use zootr::goals::{self, GoalCard, GoalCards};
+use zootr::goals::{self, GoalCard, Opened};
 use zootr::inventory::Intent;
 use zootr::save_editor::ItemsView;
-use zootr::save_editor::goals::{self as goal_grid, GoalStep};
+use zootr::save_editor::goals::{self as goal_grid, GoalCards, GoalStep, ShownCard};
 use zootr::settings::Settings;
 
 use crate::Res;
@@ -26,18 +26,19 @@ pub(crate) struct GoalView {
 #[specta::specta]
 pub(crate) async fn goal_cards(app: AppHandle, text: String, settings: Settings) -> Res<GoalCards> {
     with_layout(app, move |_, gd, grid| {
-        let mut out = goals::cards(&text);
-        let GoalCards::Cards { cards } = &mut out else {
-            return Ok(out);
+        let cards = match goals::cards(&text) {
+            Opened::Cards(cards) => cards,
+            Opened::ReadOnly { reads, why } => return Ok(GoalCards::ReadOnly { reads, why }),
         };
         let pouch = seeded(&grid.pouch, &goal_grid::dealing(&settings))?;
         let barred = zootr::settings::barred(&settings);
-        for shown in cards {
-            let view = goal_grid::view(gd, &grid.inv, &pouch, &shown.card, &barred)?;
-            shown.left_out = goal_grid::left_out(&view);
-            shown.held = goal_grid::held(&view);
-        }
-        Ok(out)
+        let shown = cards.into_iter().map(|card| {
+            let view = goal_grid::view(gd, &grid.inv, &pouch, &card, &barred)?;
+            Ok(ShownCard::new(card, &view))
+        });
+        Ok(GoalCards::Cards {
+            cards: shown.collect::<anyhow::Result<_>>()?,
+        })
     })
     .await
 }

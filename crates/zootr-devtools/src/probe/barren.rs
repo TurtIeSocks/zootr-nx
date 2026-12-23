@@ -5,9 +5,9 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use crate::area_volumes::Regions;
 use crate::hints::{area, barren};
 use crate::map::pins;
-use crate::map::regions::Regions;
 use crate::names::Names;
 use crate::settings::Settings;
 

@@ -77,7 +77,7 @@ impl Grottos {
     fn of_maps<'a>(maps: impl Iterator<Item = Held<'a>>) -> Self {
         let mut maps: Vec<Held> = maps.collect();
         // The base map's grottos first, so its parts name them.
-        maps.sort_by_key(|m| super::art::drawn(m.node) != m.node);
+        maps.sort_by_key(|m| crate::world::plain_map(m.node) != m.node);
         let mut out = Grottos::default();
         for Held {
             node,
@@ -86,7 +86,7 @@ impl Grottos {
             checks,
         } in maps
         {
-            let map = super::art::drawn(node);
+            let map = crate::world::plain_map(node);
             for g in grottos {
                 let Some(land) = g.parts.first() else {
                     continue;
@@ -425,7 +425,7 @@ mod tests {
                 .filter(|p| **mouth == p.name)
                 .map(|p| p.pose.at);
             for at in here {
-                let drawn = super::super::art::drawn(&room.node);
+                let drawn = crate::world::plain_map(&room.node);
                 mouths.entry(drawn).or_default().push(at);
                 let n = (room.file.grotto.iter())
                     .filter(|gr| dist(gr.mouth.0, at) <= SAME_MOUTH)

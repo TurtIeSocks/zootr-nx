@@ -9,9 +9,9 @@ use std::sync::Arc;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use crate::area_volumes::Regions;
 use crate::generate::Spot;
 use crate::known::actor;
-use crate::map::regions::Regions;
 use crate::per_dump::PerDump;
 
 /// The pause-map area of each stone in `names`, the stones' order: where

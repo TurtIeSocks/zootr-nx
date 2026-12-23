@@ -45,7 +45,7 @@ impl Atom {
                 name,
                 hash: Some(h),
                 ..
-            } if name.starts_with(crate::enemies::ENEMY) => Some(*h),
+            } if name.starts_with(crate::actors::ENEMY) => Some(*h),
             _ => None,
         }
     }

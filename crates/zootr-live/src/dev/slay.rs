@@ -23,7 +23,7 @@ use ounce_romfs::{ActorPack, Romfs};
 use serde::Serialize;
 
 use super::Dev;
-use crate::enemies::ENEMY;
+use crate::actors::ENEMY;
 use crate::enemies::shuffle::EnemyMap;
 use crate::known::{Name, field, flow};
 use crate::live::Memory;

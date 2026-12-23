@@ -21,7 +21,7 @@ use crate::settings::{
 };
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::{Flag, Tracker};
-use crate::vocab::place_word;
+use crate::vocab::place_name;
 use crate::world::Era;
 use crate::{cows, gifts, pickups, scrubs, shops};
 
@@ -416,16 +416,6 @@ pub(crate) fn ways_by_node(book: &Book) -> BTreeMap<&str, Vec<WayIn>> {
         });
     }
     ways
-}
-
-/// A place as rule files spell it: its map's place word, a room or
-/// region's `#part` kept (`sacred-forest-meadow-child#02f`).
-pub(crate) fn place_name(node: &str) -> String {
-    let (map, part) = node
-        .split_once('#')
-        .map_or((node, None), |(m, p)| (m, Some(p)));
-    let map = place_word(map);
-    part.map_or(map.to_owned(), |p| format!("{map}#{p}"))
 }
 
 /// The ways into each node the check `hash` stands at, from [`ways_by_node`].

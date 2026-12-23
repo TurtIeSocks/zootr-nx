@@ -13,9 +13,9 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
 use tauri::Manager;
+use zootr::area_volumes::Regions;
 use zootr::config::Config;
-use zootr::map::art::{self, Area};
-use zootr::map::regions::Regions;
+use zootr::map::art::Area;
 use zootr::placed::{self, Placement};
 use zootr::rules::rooms::{Room, spot};
 use zootr::warp::{self, Side};
@@ -231,12 +231,12 @@ fn landings(
 /// What the menu calls an area's map: its age, and whether it's the
 /// alternative one.
 fn map_label(map: &str) -> String {
-    let age = match placed::era(art::drawn(map)) {
+    let age = match placed::era(zootr::world::plain_map(map)) {
         Some(true) => "Child",
         Some(false) => "Adult",
         None => "Map",
     };
-    match art::drawn(map) != map {
+    match zootr::world::plain_map(map) != map {
         true => format!("{age}, alternative"),
         false => age.into(),
     }
@@ -264,7 +264,7 @@ fn parts(
         .flat_map(|a| a.maps.iter().flatten().cloned())
         .collect();
     let alternatives: Vec<String> = (maps.iter())
-        .map(|m| format!("{m}_Alternative"))
+        .map(|m| zootr::world::alternative_map(m))
         .filter(|m| places.iter().any(|p| &p.map == m))
         .collect();
     maps.extend(alternatives);
@@ -291,7 +291,7 @@ fn parts(
         let mut own: Vec<String> = area.maps.iter().flatten().cloned().collect();
         own.dedup();
         let alternatives: Vec<String> = (own.iter())
-            .map(|m| format!("{m}_Alternative"))
+            .map(|m| zootr::world::alternative_map(m))
             .filter(|m| maps.contains(m))
             .collect();
         own.extend(alternatives);
@@ -299,7 +299,7 @@ fn parts(
             let here = placed.get(map).map(Vec::as_slice).unwrap_or_default();
             let spots = &spots[map.as_str()];
             let all = on(map);
-            let split = regions.get(art::drawn(map));
+            let split = regions.get(zootr::world::plain_map(map));
             let kept = |at: [f32; 3]| match split.map(|r| (r.at(at), r.main())) {
                 None => true,
                 Some((Some(name), _)) => name == area.name,

@@ -318,7 +318,7 @@ mod tests {
             .find(|a| a.maps[0].as_deref() == Some(map::INSIDE_GANON_CASTLE.get()));
         assert!(trials.is_some_and(|a| a.dungeon), "{trials:?}");
         let heights = crate::map::with_plans::floors(&romfs, game).unwrap();
-        let regions = crate::map::regions::Regions::all(&romfs).unwrap();
+        let regions = crate::area_volumes::Regions::all(&romfs).unwrap();
         let links = crate::map::links::links(&romfs, &heights, &regions).unwrap();
         let [left, top, w, d] = ogc.frame.unwrap();
         let door = (pins::doors(&links).into_iter()).find(|door| {

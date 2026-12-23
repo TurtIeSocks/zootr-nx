@@ -11,7 +11,6 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::known::{field, flag, map};
 use crate::settings::AdultJabu;
-use crate::world::{self, Era};
 use crate::{checks, foliage, jabu_wall, placed, start_pos};
 
 /// The child fountain's pieces adult Link needs. The logic groups naming
@@ -185,27 +184,6 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
         .or_insert_with(|| Byml::Array(Vec::new()));
     list.as_mut_array()?.extend(copies);
     Ok(true)
-}
-
-/// The copied door, as logic reads the data's exits. It stands in every
-/// seed's world: the word `adult-jabu-jabu` in its rule shuts it while the
-/// setting is off.
-pub fn door() -> world::Exit {
-    world::Exit {
-        from: map::ZORA_FOUNTAIN_ADULT.get().into(),
-        era: Era::Adult,
-        to: map::INSIDE_JABU_JABU_BELLY.get().into(),
-        to_start: field::INSIDE_JABU_JABU_BELLY_FROM_ZORA_FOUNTAIN
-            .get()
-            .into(),
-        // The child door's name, which the copy keeps.
-        name: Some(
-            field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY
-                .get()
-                .into(),
-        ),
-        presence: None,
-    }
 }
 
 /// The child fountain's pieces where their copies stand in the adult
@@ -450,7 +428,7 @@ mod tests {
             return;
         };
         let placed = placed(&romfs).unwrap();
-        let door = door().name.unwrap();
+        let door = crate::logic::adult_jabu_door().name.unwrap();
         let named: Vec<_> = (placed.iter())
             .filter(|p| p.label.as_deref() == Some(door.as_str()))
             .map(|p| p.name.as_str())

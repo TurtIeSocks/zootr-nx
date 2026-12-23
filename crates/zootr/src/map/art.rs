@@ -427,13 +427,6 @@ fn shade(rgba: &mut [u8]) {
     }
 }
 
-/// The map whose picture draws `map`. An area's alternative map (adult
-/// Kakariko and Zora's Domain each have one) stands on its base map's
-/// ground, so it shares that picture.
-pub fn drawn(map: &str) -> &str {
-    map.strip_suffix("_Alternative").unwrap_or(map)
-}
-
 /// The picture names in a baked folder.
 pub fn names(dir: &Path) -> Result<Vec<String>> {
     let mut out: Vec<String> = (fs::read_dir(dir)?)
@@ -669,8 +662,14 @@ mod tests {
 
     #[test]
     fn an_alternative_map_is_drawn_as_its_base() {
-        assert_eq!(drawn("FakeVillage_Adult_Alternative"), "FakeVillage_Adult");
-        assert_eq!(drawn("FakeVillage_Adult"), "FakeVillage_Adult");
+        assert_eq!(
+            crate::world::plain_map("FakeVillage_Adult_Alternative"),
+            "FakeVillage_Adult"
+        );
+        assert_eq!(
+            crate::world::plain_map("FakeVillage_Adult"),
+            "FakeVillage_Adult"
+        );
     }
 
     #[test]

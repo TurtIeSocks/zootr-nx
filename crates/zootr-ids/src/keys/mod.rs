@@ -88,6 +88,12 @@ pub fn ring(place: impl Into<KeyPlace>) -> String {
     format!("{MADE}KeyRing{:02}", place.into().number())
 }
 
+/// `dungeon`'s small key as a chest's content. On the floor it's the
+/// model's own name.
+pub fn chest_key(dungeon: Dungeon) -> String {
+    format!("{MADE}SmallKey{:02}", KeyPlace::from(dungeon).number())
+}
+
 /// `dungeon`'s boss key copy.
 pub fn boss(dungeon: Dungeon) -> String {
     format!("{BOSS_COPY}{:02}", KeyPlace::from(dungeon).number())

@@ -156,7 +156,7 @@ fn made_exits<'t>(
         leads.flat_map(move |(era, (to, start))| {
             let alternative = alternatives
                 .contains_key(to)
-                .then(|| format!("{to}_Alternative"));
+                .then(|| world::alternative_map(to));
             let from = std::iter::once(to.to_owned()).chain(alternative);
             from.map(move |from| world::Exit {
                 from,

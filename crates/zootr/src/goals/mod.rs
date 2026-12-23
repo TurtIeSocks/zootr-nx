@@ -25,9 +25,7 @@ use crate::known::{Name, flag};
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::vocab::{self, Beat, Item};
 
-pub use cards::{
-    GoalCard, GoalCards, MOST_CARDS, STEPPED, ShownCard, cards, rule_item, text as card_text,
-};
+pub use cards::{GoalCard, MOST_CARDS, Opened, STEPPED, cards, rule_item, text as card_text};
 pub use strip::{Gate, GoalLine, SeedGoal, Strip, check_custom};
 /// The most words a goal may make ([`Goal::size`]).
 pub use zootr_logic::lang::MOST_WORDS;
@@ -476,7 +474,7 @@ fn terms(gd: &GameData, word: &str) -> Result<Vec<Term>> {
 fn held_term(gd: &GameData, word: &str, item: &str, n: i64) -> Result<Term> {
     // The pool's name for an item can differ from the one Link holds (the
     // Lens of Truth's), which alone has the count or the flag.
-    let held = crate::inventory::pickups::grid_actor(item).map(|a| a.get());
+    let held = crate::starting::cell_actor(item).map(|a| a.get());
     for actor in std::iter::once(item).chain(held) {
         if let Some(hash) = crate::gamedata::stock(gd, actor)? {
             return Ok(Term {

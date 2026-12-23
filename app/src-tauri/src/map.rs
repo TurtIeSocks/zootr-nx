@@ -12,6 +12,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
+use zootr::area_volumes::Regions;
 use zootr::config::Config;
 use zootr::generate::DoorKind;
 use zootr::generate::plando::{self, PlandoPins};
@@ -20,7 +21,6 @@ use zootr::map::art::{self, Area, Floor};
 use zootr::map::links::Link;
 use zootr::map::nearby::{self, Near, Way};
 use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
-use zootr::map::regions::Regions;
 use zootr::map::rooms::GameRoom;
 use zootr::map::states::{self, Following};
 use zootr::placed;
@@ -781,7 +781,11 @@ fn arrival(
     let mut maps: Vec<&Placed> = on.iter().collect();
     maps.sort_by_key(|p| {
         let switch = placed::era(&p.map).is_some_and(|c| c != child);
-        (switch, art::drawn(&p.map) != p.map, p.map.clone())
+        (
+            switch,
+            zootr::world::plain_map(&p.map) != p.map,
+            p.map.clone(),
+        )
     });
     for p in maps {
         let arrivals: Vec<&Place> = places.iter().filter(|a| a.map == p.map).collect();

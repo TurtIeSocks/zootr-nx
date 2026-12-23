@@ -20,7 +20,7 @@ mod data;
 mod doorways;
 mod exits;
 pub use data::Data;
-pub use exits::Via;
+pub use exits::{Via, adult_jabu_door};
 mod goal;
 pub mod held;
 pub use zootr_logic::engine::{

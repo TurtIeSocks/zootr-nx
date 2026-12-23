@@ -9,7 +9,6 @@ use super::Place;
 use crate::dungeon::Dungeon;
 use crate::known::{MapName, Name, field, map};
 use crate::placed::{ADULT, CHILD};
-use zootr::map::art;
 use zootr::tools::words;
 
 /// An arrival point, as the dev panel lists it.
@@ -276,7 +275,7 @@ const CASTLE_ROAD: &Name = field::MARKET_FRONT_OF_HYRULE_CASTLE;
 
 /// `map` without its age or its alternative state.
 fn folder(map: &str) -> &str {
-    let map = art::drawn(map);
+    let map = crate::world::plain_map(map);
     (map.strip_suffix(CHILD))
         .or_else(|| map.strip_suffix(ADULT))
         .unwrap_or(map)
@@ -384,7 +383,7 @@ mod tests {
             let mut seen = BTreeSet::new();
             for a in &all {
                 let map = a.place.split('/').next().unwrap();
-                if era(art::drawn(map)).is_none_or(|c| c == child) {
+                if era(crate::world::plain_map(map)).is_none_or(|c| c == child) {
                     assert!(seen.insert((&a.area, &a.name)), "{a:?} is there twice");
                 }
             }
