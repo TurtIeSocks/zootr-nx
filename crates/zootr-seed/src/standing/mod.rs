@@ -335,6 +335,7 @@ impl Standing {
         }
     }
 
+    /// The one age that can get the check `hash`, none when both can.
     pub fn age(&self, hash: u64) -> Option<Age> {
         self.world
             .only_child(hash)

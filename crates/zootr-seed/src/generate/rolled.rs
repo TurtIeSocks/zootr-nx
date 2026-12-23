@@ -22,8 +22,9 @@ pub struct Rolled {
     pub new_game: NewGame,
     /// Where each exit leads, and where Link starts and lands.
     pub entrances: Entrances,
-    /// Exits pinned by hand for a test, as `EXIT=TARGET` (a dungeon door
-    /// by its dungeon's id).
+    /// Exits pinned as `EXIT=TARGET` (a dungeon door by its dungeon's id):
+    /// an Archipelago seed's, a stored report's in a frozen rebuild, or by
+    /// hand for a test.
     pub door_pins: Vec<String>,
     /// Each age's start an Archipelago seed carries, when starts shuffle.
     pub spawn_pins: Option<SpawnPins>,
