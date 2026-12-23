@@ -38,20 +38,28 @@ pub fn tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
         seqs.len() <= MOST_SONGS,
         "over {MOST_SONGS} songs in one pack"
     );
-    let mut out = vec![];
+    ensure!(!seqs.is_empty(), "no songs in it: it holds no .seq");
+    let mut out: Vec<(String, Result<Track>)> = vec![];
     for seq in &seqs {
-        let meta = (metas.iter()).find(|m| stem(m) == stem(seq)).or(
-            match (seqs.len(), metas.as_slice()) {
-                (1, [only]) => Some(only),
-                _ => None,
-            },
-        );
+        let by = |key: fn(&str) -> &str| metas.iter().find(|m| key(m) == key(seq));
+        let lone = match (seqs.len(), metas.as_slice()) {
+            (1, [only]) => Some(only),
+            _ => None,
+        };
+        // The one in its own folder first: two folders may name a file alike.
+        let meta = by(bare).or_else(|| by(stem)).or(lone);
         let track = meta
             .context("no .meta beside it")
             .and_then(|meta| track(&mut pack, seq, meta));
         let name = match &track {
             Ok(t) => t.name.clone(),
             Err(_) => seq.clone(),
+        };
+        // A song's name is its key in the folder's list, so a second song of
+        // one title goes by its file too.
+        let name = match out.iter().any(|(n, _)| *n == name) {
+            true => format!("{}/{name}", bare(seq)),
+            false => name,
         };
         out.push((name, track));
     }
@@ -90,8 +98,12 @@ fn track(pack: &mut Pack, seq: &str, meta: &str) -> Result<Track> {
 
 /// `path` without its folders and extension.
 fn stem(path: &str) -> &str {
-    let name = paths::file_name(path);
-    name.rsplit_once('.').map_or(name, |(stem, _)| stem)
+    bare(paths::file_name(path))
+}
+
+/// `path` without its extension.
+fn bare(path: &str) -> &str {
+    path.rsplit_once('.').map_or(path, |(bare, _)| bare)
 }
 
 #[cfg(test)]
@@ -167,6 +179,37 @@ pub(crate) mod tests {
                 ("Lost.seq".into(), Err("no .meta beside it".into())),
             ]
         );
+    }
+
+    /// Two folders of a pack may name their files alike, and their songs too.
+    #[test]
+    fn a_sequence_takes_the_meta_in_its_own_folder_and_a_title_names_one_song() {
+        let tracks = read(
+            "zootr-ootrs-folders",
+            &[
+                ("a/x.seq", b"one"),
+                ("a/x.meta", b"Song\n1\nbgm\n"),
+                ("b/x.seq", b"two"),
+                ("b/x.meta", b"Song\n2\nfanfare\n"),
+                ("c/x.seq", b"three"),
+                ("c/x.meta", b"Song\n3\nbgm\n"),
+            ],
+        );
+        let names: Vec<_> = tracks.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["Song_bgm", "Song_fanfare", "c/x/Song_bgm"]);
+        let fonts = tracks
+            .iter()
+            .map(|(_, t)| match &t.as_ref().unwrap().plays {
+                Plays::Sequence(seq) => seq.fonts[0],
+                Plays::Streamed { .. } => panic!("a streamed song"),
+            });
+        assert_eq!(fonts.collect::<Vec<_>>(), [1, 2, 3]);
+    }
+
+    #[test]
+    fn a_pack_of_no_sequences_says_so() {
+        let err = try_read("zootr-ootrs-empty", &[("notes.txt", b"x")]).unwrap_err();
+        assert_eq!(err.to_string(), "no songs in it: it holds no .seq");
     }
 
     #[test]
