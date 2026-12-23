@@ -2,12 +2,12 @@
 //! ledger, the dev map, the enemies a seed keeps.
 
 use super::{
-    BossKeys, DungeonKeys, DungeonRewards, FortressKeys, Frogs, Kind, LinksPocket, Scrubs, Setting,
-    Settings, ShopSlots, SilverRupees, group,
+    Beans, BossKeys, DungeonKeys, DungeonRewards, FortressKeys, Frogs, Kind, LinksPocket,
+    MapsCompasses, Scrubs, Setting, Settings, ShopSlots, SilverRupees, group,
 };
 
-/// Every shuffle on: each toggle the Shuffles panel shows, and the
-/// dungeon keys and silver rupees moved, and every shop slot on sale.
+/// Every shuffle on: each toggle the Shuffles panel shows, each choice
+/// that deals checks at its widest, and every shop slot on sale.
 pub fn every_shuffle() -> Settings {
     let mut out: Settings = (super::schema().into_iter())
         .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Toggle { .. }))
@@ -17,6 +17,8 @@ pub fn every_shuffle() -> Settings {
     out.set(Setting::BossKeys, BossKeys::Shuffled);
     out.set(Setting::FortressKeys, FortressKeys::Singles);
     out.set(Setting::SilverRupees, SilverRupees::Shuffled);
+    out.set(Setting::MapsCompasses, MapsCompasses::Anywhere);
+    out.set(Setting::Beans, Beans::Shuffled);
     out.set(Setting::Scrubs, Scrubs::All);
     out.set(Setting::Frogs, Frogs::All);
     out.set(Setting::DungeonRewards, DungeonRewards::Anywhere);
@@ -44,5 +46,35 @@ mod tests {
     fn every_shuffle_sells_every_shop_slot() {
         let new_game = NewGame::from_settings(&every_shuffle()).unwrap();
         assert_eq!(new_game.shop_slots, Some(ShopSlots::Eight));
+    }
+
+    /// A choice of the Shuffles panel left at the game's own is a check no
+    /// one is shown, unless it deals none: these say what a check asks, what
+    /// passes for its item, what a hint tells and who fights.
+    #[test]
+    fn every_shuffle_moves_every_choice_that_deals_checks() {
+        let deals_none = |s: Setting| {
+            matches!(
+                s,
+                Setting::IceTraps
+                    | Setting::IceTrapNames
+                    | Setting::Price(_)
+                    | Setting::Bombchus
+                    | Setting::GanonsBossKey
+                    | Setting::Hints
+                    | Setting::HintDistribution
+                    | Setting::HintClarity
+                    | Setting::Enemies
+                    | Setting::EnemyOdds
+            )
+        };
+        let on = every_shuffle();
+        let left: Vec<Setting> = (crate::settings::schema().into_iter())
+            .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Choice { .. }))
+            .filter(|d| on.get(d.id).is_none_or(|v| *v == d.kind.default_value()))
+            .map(|d| d.id)
+            .filter(|&s| !deals_none(s))
+            .collect();
+        assert_eq!(left, []);
     }
 }
