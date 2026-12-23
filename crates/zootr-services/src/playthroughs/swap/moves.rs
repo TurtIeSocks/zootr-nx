@@ -110,7 +110,8 @@ mod tests {
             report,
         ))
         .id;
-        runs.rerolled(&config, &a, seed, &mut history).unwrap();
+        runs.rerolled(&config, &a, seed, &mut history, |_| false)
+            .unwrap();
         let newest = &runs.snapshots(&a).unwrap()[0];
         let wiped = runs.snapshot_dir(&a, &newest.name).unwrap();
         assert_eq!(read(&wiped).as_deref(), Some("a played"), "the newest");

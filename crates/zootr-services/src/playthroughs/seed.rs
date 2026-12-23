@@ -43,9 +43,15 @@ impl Runs {
     /// the same draft. Changes nothing: the save is wiped only once that
     /// seed is built ([`Runs::rerolled`]). Refused as [`Runs::rerolled`]
     /// is.
-    pub fn to_reroll(&self, config: &Config, id: &str, seed: Option<&str>) -> Result<Build> {
+    pub fn to_reroll(
+        &self,
+        config: &Config,
+        id: &str,
+        seed: Option<&str>,
+        running: impl Fn(&Target) -> bool,
+    ) -> Result<Build> {
         let run = self.get(id)?;
-        rerolls(config, run)?;
+        rerolls(config, run, running)?;
         self.build(config, run, seed)
     }
 
@@ -149,8 +155,9 @@ impl Runs {
         id: &str,
         seed: u32,
         history: &mut History,
+        running: impl Fn(&Target) -> bool,
     ) -> Result<()> {
-        rerolls(config, self.get(id)?)?;
+        rerolls(config, self.get(id)?, running)?;
         // The snapshot first: a reroll that can't take one changes nothing.
         self.snapshot_unpruned(config, id, Why::Seed)?;
         let run = self.get_mut(id)?;
@@ -203,14 +210,14 @@ impl Runs {
 
 /// Refuses a reroll of `run`: an Archipelago run's, or one whose target's
 /// game runs, or the game of a target sharing its save folder.
-fn rerolls(config: &Config, run: &Playthrough) -> Result<()> {
+fn rerolls(config: &Config, run: &Playthrough, running: impl Fn(&Target) -> bool) -> Result<()> {
     ensure!(
         run.kind == Kind::Standard,
         "{}'s seed is its Archipelago file's: make a new run for another",
         run.name
     );
     let target = config.named(&run.target)?;
-    match super::swap::busy(config, target, &Target::running) {
+    match super::swap::busy(config, target, &running) {
         Some(busy) => bail!("Close the game first: {} is running", busy.name),
         None => Ok(()),
     }
@@ -334,13 +341,23 @@ mod tests {
     fn a_reroll_takes_a_number_a_share_code_or_draws() {
         let dir = scratch::dir("zootr-runs-reroll-seed");
         let (config, runs, _history, id) = started(&dir);
-        assert_eq!(runs.to_reroll(&config, &id, Some(" 9 ")).unwrap().seed, 9);
+        assert_eq!(
+            runs.to_reroll(&config, &id, Some(" 9 "), |_| false)
+                .unwrap()
+                .seed,
+            9
+        );
         let shared = Settings::from([(Setting::Chests, true.into())]);
         let code = zootr_seed::share::encode(12, &shared, &Default::default());
-        let build = runs.to_reroll(&config, &id, Some(&code)).unwrap();
+        let build = runs
+            .to_reroll(&config, &id, Some(&code), |_| false)
+            .unwrap();
         assert_eq!((build.seed, &build.settings), (12, &shared));
-        assert!(runs.to_reroll(&config, &id, Some("nine")).is_err());
-        assert!(runs.to_reroll(&config, &id, None).unwrap().seed > 0);
+        assert!(
+            runs.to_reroll(&config, &id, Some("nine"), |_| false)
+                .is_err()
+        );
+        assert!(runs.to_reroll(&config, &id, None, |_| false).unwrap().seed > 0);
         assert!(runs.get(&id).unwrap().started.is_some(), "changes nothing");
     }
 
@@ -388,8 +405,8 @@ mod tests {
         history: &mut History,
         built: Result<u32>,
     ) -> Result<()> {
-        runs.to_reroll(config, id, None)?;
-        runs.rerolled(config, id, built?, history)
+        runs.to_reroll(config, id, None, |_| false)?;
+        runs.rerolled(config, id, built?, history, |_| false)
     }
 
     /// A started run on a target whose save folder holds the options, its
@@ -473,9 +490,9 @@ mod tests {
             file: "/fake/seed.apznx".into(),
         };
         slot(&save, "third");
-        assert!(runs.to_reroll(&config, &id, None).is_err());
+        assert!(runs.to_reroll(&config, &id, None, |_| false).is_err());
         let four = entry(&mut history, 4);
-        assert!(runs.rerolled(&config, &id, four, &mut history).is_err());
+        assert!((runs.rerolled(&config, &id, four, &mut history, |_| false)).is_err());
         assert_eq!(read(&save).unwrap(), "third", "an Archipelago run's stays");
     }
 
@@ -487,7 +504,8 @@ mod tests {
         let folder = runs.folder(&before).unwrap();
         std::fs::write(folder.join("snapshots"), "in the way").unwrap();
         let two = entry(&mut history, 2);
-        let err = runs.rerolled(&config, &id, two, &mut history).unwrap_err();
+        let err = runs.rerolled(&config, &id, two, &mut history, |_| false);
+        let err = err.unwrap_err();
         assert!(format!("{err:#}").contains("Couldn't snapshot"), "{err:#}");
         assert_eq!(runs.get(&id).unwrap(), &before);
         assert_eq!(read(&runs.save_dir(&before)).unwrap(), "played");
@@ -503,7 +521,7 @@ mod tests {
         let dir = scratch::dir("zootr-runs-reroll-fails");
         let (config, mut runs, mut history, id) = started(&dir);
         let before = runs.get(&id).unwrap().clone();
-        let built = runs.to_reroll(&config, &id, None).unwrap();
+        let built = runs.to_reroll(&config, &id, None, |_| false).unwrap();
         assert_eq!(
             built.settings, before.draft.settings,
             "a started run builds"
