@@ -12,7 +12,7 @@ use zootr_hook::traps::{END, EVENT, SENSOR};
 
 use crate::actors::{
     COMPONENTS, Edit, Tables, actor_path, component, component_edited, components, doc, path_of,
-    raw, reference, renamed, resolved,
+    raw, reference, renamed, resolved, rewrite, with_ref,
 };
 use crate::flows::{self, Model, Rewrites, string};
 use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, scene};
@@ -64,7 +64,8 @@ fn end() -> &'static str {
 }
 
 fn text(event: &'static [u8]) -> &'static str {
-    core::str::from_utf8(&event[..event.len() - 1]).expect("an event's name is text")
+    let name = core::ffi::CStr::from_bytes_with_nul(event).expect("an event's name ends in a NUL");
+    name.to_str().expect("an event's name is text")
 }
 
 /// The map change flow with an entry point named for the event, which
@@ -115,12 +116,7 @@ const FROZEN_FRAMES: i32 = 180;
 pub fn thaw(builder: &mut ModBuilder) -> Result<()> {
     for who in [CHILD, ADULT] {
         let pack = ActorPack::from_bytes(who, builder.read(&pack_file(who))?)?;
-        let mut writer = pack.writer();
-        for (path, old, new) in thawed(&pack)? {
-            builder.resize(&path, old.len(), new.len())?;
-            writer.add_file(path, new);
-        }
-        builder.write(&pack_file(who), &writer.to_binary())?;
+        rewrite(builder, &pack, thawed(&pack)?)?;
     }
     Ok(())
 }
@@ -128,7 +124,7 @@ pub fn thaw(builder: &mut ModBuilder) -> Result<()> {
 /// Link's conditions file, and child Link's effects file, as [`thaw`]
 /// writes them.
 fn thawed(pack: &ActorPack) -> Result<Vec<Edit>> {
-    let param = param(pack)?;
+    let param = pack.param()?;
     let child = pack.name == CHILD.get();
     let conditions = component_edited(pack, &param, field::CONDITION_REF, |game, own| {
         longer(game, own)?;
@@ -188,7 +184,7 @@ fn remade(romfs: &Romfs) -> Result<Remade> {
     let table_at = path_of(&like, field::GAME_PARAMETER_TABLE_REF)?;
     let table = pack.add(
         &table_at,
-        with_component(
+        with_ref(
             &resolved(&like, &table_at)?,
             field::GAMEBALANCE_ATTACK_PARAM,
             &attack,
@@ -219,7 +215,7 @@ fn remade(romfs: &Romfs) -> Result<Remade> {
     physics.insert(field::CONTROLLER_SET_PATH.get().into(), work(&set));
     let physics = pack.add(&physics_at, physics)?;
 
-    let side = component(&param(&freezer)?, field::AFFILIATION_REF)
+    let side = component(&freezer.param()?, field::AFFILIATION_REF)
         .context("the Freezard takes no side")?;
     let side = pack.lend(&freezer, &pack_path(&side))?;
 
@@ -287,11 +283,6 @@ impl Remade {
     }
 }
 
-fn param(pack: &ActorPack) -> Result<BymlMap> {
-    pack.actor_param()?
-        .with_context(|| format!("{} has no {}", pack.name, field::ACTOR_PARAM))
-}
-
 /// `pack`'s own ActorParam file, unresolved: the sensor keeps its parent.
 fn param_doc(pack: &ActorPack) -> Result<BymlMap> {
     let data = raw(pack, &actor_path(&pack.name))?;
@@ -301,15 +292,6 @@ fn param_doc(pack: &ActorPack) -> Result<BymlMap> {
 /// The pack file at `path`, as a param names it.
 fn work(path: &str) -> Byml {
     Byml::String(ounce_romfs::work(path).into())
-}
-
-/// `map` with its `Components`' `key` naming `path`.
-fn with_component(map: &BymlMap, key: &Name, path: &str) -> Result<BymlMap> {
-    let mut map = map.clone();
-    let mut refs = components(&map)?;
-    refs.insert(key.get().into(), reference(path));
-    map.insert(COMPONENTS.into(), Byml::Map(refs));
-    Ok(map)
 }
 
 /// The AttackParam file `pack`'s parameter table names.
@@ -523,7 +505,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut remade = remade(&romfs).unwrap();
         let pack = ActorPack::from_bytes(SENSOR, remade.writer.to_binary()).unwrap();
-        let param = param(&pack).unwrap();
+        let param = pack.param().unwrap();
         assert!(
             component(&param, field::AFFILIATION_REF).is_some(),
             "takes a side"

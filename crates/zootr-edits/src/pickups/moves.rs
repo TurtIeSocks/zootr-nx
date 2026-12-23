@@ -359,18 +359,18 @@ mod tests {
         let rel = ounce_romfs::pack_file(reward);
         let pack =
             ActorPack::from_bytes(reward, crate::game::read_built(&romfs, &dir, &rel)).unwrap();
-        let params = pack.actor_param().unwrap().unwrap();
+        let params = pack.param().unwrap();
         let physics = component(&params, PHYSICS).unwrap();
         // The token's hovering body, lifted so the heart's lowest point
         // meets the token's: a copy under the reward's own name.
         let tokens = ActorPack::load(&romfs, item::OBJ_TOKEN_GOLD).unwrap();
-        let token_physics = component(&tokens.actor_param().unwrap().unwrap(), PHYSICS).unwrap();
+        let token_physics = component(&tokens.param().unwrap(), PHYSICS).unwrap();
         assert!(
             physics == token_physics || physics.contains(reward),
             "{physics}"
         );
         let heart = ActorPack::load(&romfs, item::OBJ_HEART).unwrap();
-        let heart_params = heart.actor_param().unwrap().unwrap();
+        let heart_params = heart.param().unwrap();
         assert_eq!(
             component(&params, field::E_LINK_REF),
             component(&heart_params, field::E_LINK_REF)
@@ -647,7 +647,7 @@ mod tests {
         let rel = ounce_romfs::pack_file(standin);
         let pack =
             ActorPack::from_bytes(standin, crate::game::read_built(&romfs, &dir, &rel)).unwrap();
-        let params = pack.actor_param().unwrap().unwrap();
+        let params = pack.param().unwrap();
         let row = crate::actors::row(&tables.actor, standin).unwrap();
         for (link, user) in [
             (field::E_LINK_REF, field::E_LINK_USER_NAME),

@@ -100,7 +100,7 @@ fn take_get(
     let actor_at = actor_path(&small.name);
     let actor_raw = raw(small, &actor_at)?;
     let actor_doc = BymlDoc::parse(&actor_raw)?;
-    let lender = medium.actor_param()?.context("no ActorParam")?;
+    let lender = medium.param()?;
     let mut actor = actor_doc.root.as_map()?.clone();
     let mut writer = small.writer();
     for key in GET_REFS {
@@ -461,7 +461,7 @@ mod tests {
         let file = ounce_romfs::pack_file(small);
         let data = crate::game::read_built(&romfs, &dir, &file);
         let pack = ActorPack::from_bytes(small, data).unwrap();
-        let param = pack.actor_param().unwrap().unwrap();
+        let param = pack.param().unwrap();
         for key in GET_REFS {
             assert!(component(&param, key).is_some(), "{key}");
         }

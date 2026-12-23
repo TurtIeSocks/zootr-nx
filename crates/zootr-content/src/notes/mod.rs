@@ -522,12 +522,12 @@ mod tests {
     fn the_lenders_have_the_spins_parts() {
         let Some(romfs) = dev_dump() else { return };
         let spinner = ActorPack::load(&romfs, SPINNER).unwrap();
-        let param = spinner.actor_param().unwrap().unwrap();
+        let param = spinner.param().unwrap();
         for key in SPINS.iter() {
             assert!(actors::component(&param, key).is_some(), "{key}");
         }
         let menu = ActorPack::load(&romfs, MENU_HOST).unwrap();
-        let param = menu.actor_param().unwrap().unwrap();
+        let param = menu.param().unwrap();
         let animation = actors::component(&param, ANIMATION).unwrap();
         let (_, data) = menu.find(&animation).unwrap();
         let text = String::from_utf8_lossy(data);

@@ -204,7 +204,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         for bush in BUSHES.actors {
             let pack = ActorPack::load(&romfs, bush).unwrap();
-            let param = pack.actor_param().unwrap().unwrap();
+            let param = pack.param().unwrap();
             let refs = crate::actors::components(&param).unwrap();
             assert!(!refs.contains_key(field::DROP_REF.get()), "{bush}");
         }

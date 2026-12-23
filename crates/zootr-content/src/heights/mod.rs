@@ -199,10 +199,8 @@ pub fn shown(
     role: Role,
     pose: Option<&str>,
 ) -> Result<Shown> {
-    let names = |key: &Name| -> Result<bool> {
-        let param = item.actor_param()?.context("no actor param")?;
-        Ok(actors::component(&param, key).is_some())
-    };
+    let names =
+        |key: &Name| -> Result<bool> { Ok(actors::component(&item.param()?, key).is_some()) };
     let model = match notes::note(&item.name) {
         Some(medal) => format!("{medal}.{medal}"),
         None => {

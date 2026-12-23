@@ -99,8 +99,7 @@ fn graphs(
         .collect();
     let mut out = BTreeMap::new();
     for name in moved {
-        let param = (ActorPack::load(romfs, name)?.actor_param()?)
-            .with_context(|| format!("{name} has no actor param"))?;
+        let param = ActorPack::load(romfs, name)?.param()?;
         let graph = (param.get(COMPONENTS))
             .and_then(|c| c.text("ASRef"))
             .with_context(|| format!("{name} has no animation graph"))?;

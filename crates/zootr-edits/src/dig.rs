@@ -34,9 +34,7 @@ struct Model {
 /// The model `item`'s own actor is drawn with.
 fn model(romfs: &Romfs, item: &str, items: &Items) -> Result<Model> {
     let pack = items.pack(romfs, item)?;
-    let param = pack
-        .actor_param()?
-        .with_context(|| format!("{item} has no actor of its own"))?;
+    let param = pack.param()?;
     let reference = param
         .get(COMPONENTS)
         .and_then(|c| c.text(MODEL))

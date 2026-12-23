@@ -71,7 +71,7 @@ mod tests {
 
     use super::*;
     use crate::actors::{MODEL, POUCH, Tables, component, path_of, resolved, row};
-    use crate::known::{actor, field, item};
+    use crate::known::{actor, item};
     use crate::progressive::Lines;
 
     #[test]
@@ -168,10 +168,7 @@ mod tests {
         for item in &items {
             let ok = (|| -> Result<()> {
                 let pack = ActorPack::load(&romfs, item)?;
-                let param = pack
-                    .actor_param()?
-                    .with_context(|| format!("no {}", field::ACTOR_PARAM))?;
-                component(&param, MODEL).context("no model")?;
+                component(&pack.param()?, MODEL).context("no model")?;
                 resolved(&pack, &path_of(&pack, POUCH)?)?;
                 row(&tables.actor, item)?;
                 row(&tables.pouch, item)?;

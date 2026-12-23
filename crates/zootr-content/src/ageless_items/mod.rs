@@ -37,7 +37,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlMap, Fields};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
-use crate::actors::{Edit, component_edited};
+use crate::actors::{Edit, component_edited, path_of, rewrite_with};
 use crate::known::{ActorName, ItemName, Name, actor, field, item};
 
 mod aim;
@@ -271,12 +271,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
         let pack = ActorPack::from_bytes(link.who, builder.read(&pack_file(link.who))?)?;
         let lender = ActorPack::load(romfs, link.from)?;
         let own = Own::read(|f| builder.read(f), &pack)?;
-        let mut writer = pack.writer();
-        for (path, old, new, slack) in borrowed(link, &pack, &lender)? {
-            builder.resize(&path, old.len(), new.len() + slack)?;
-            writer.add_file(path, new);
-        }
-        builder.write(&pack_file(link.who), &writer.to_binary())?;
+        rewrite_with(builder, &pack, borrowed(link, &pack, &lender)?)?;
         link.lend(romfs, builder, &own)?;
         graphs.push(graph(&pack)?);
     }
@@ -296,15 +291,10 @@ pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let link = &CHILD;
     let pack = ActorPack::from_bytes(link.who, builder.read(&pack_file(link.who))?)?;
     let own = Own::read(|f| builder.read(f), &pack)?;
-    let param = param(&pack)?;
-    let (path, old, new) = crate::ice_traps::adult_effects(&pack, &param)?;
-    let edits = [listed(link, &pack, &param)?, (path, old, new, 0)];
-    let mut writer = pack.writer();
-    for (path, old, new, slack) in edits {
-        builder.resize(&path, old.len(), new.len() + slack)?;
-        writer.add_file(path, new);
-    }
-    builder.write(&pack_file(link.who), &writer.to_binary())?;
+    let param = pack.param()?;
+    let effects = crate::ice_traps::adult_effects(&pack, &param)?;
+    let edits = [listed(link, &pack, &param)?, (effects, 0)];
+    rewrite_with(builder, &pack, edits)?;
     link.lend(romfs, builder, &own)
 }
 
@@ -320,14 +310,14 @@ pub fn lend_lift_sounds(builder: &mut ModBuilder) -> Result<()> {
 
 /// The animation graph `pack` plays, by its path in the romfs.
 fn graph(pack: &ActorPack) -> Result<String> {
-    let at = crate::actors::component(&param(pack)?, field::AS_REF.get())
+    let at = crate::actors::component(&pack.param()?, field::AS_REF.get())
         .with_context(|| format!("{} has no {}", pack.name, field::AS_REF))?;
     Ok(format!("{}.zs", at.trim_start_matches('?')))
 }
 
 /// The archives `pack` plays, by name.
 fn own_archives(pack: &ActorPack) -> Result<Vec<String>> {
-    let animations = crate::actors::resolved(pack, &component_path(pack, field::ANIMATION_REF)?)?;
+    let animations = crate::actors::resolved(pack, &path_of(pack, field::ANIMATION_REF)?)?;
     (array(&animations, field::ANIMATION_RESOURCES)?.iter())
         .map(|archive| {
             let name = (archive.as_map()?.get(field::MODEL_PROJECT_NAME.get()))
@@ -338,14 +328,14 @@ fn own_archives(pack: &ActorPack) -> Result<Vec<String>> {
 }
 
 /// A file of a pack edited, and the RESTBL room it needs past its size.
-type Borrowed = (String, Vec<u8>, Vec<u8>, usize);
+type Borrowed = (Edit, usize);
 
 /// `pack`'s files, as `link` borrows from `lender`: its holder, shooter
 /// and animations.
 fn borrowed(link: &Link, pack: &ActorPack, lender: &ActorPack) -> Result<Vec<Borrowed>> {
-    let param = param(pack)?;
+    let param = pack.param()?;
     let theirs = |key: &Name| -> Result<BymlMap> {
-        let at = component_path(lender, key)?;
+        let at = path_of(lender, key)?;
         crate::actors::resolved(lender, &at)
     };
     let held = theirs(field::ACTOR_HOLDER_REF)?;
@@ -372,11 +362,10 @@ fn borrowed(link: &Link, pack: &ActorPack, lender: &ActorPack) -> Result<Vec<Bor
         );
         Ok(())
     })?;
-    let roomy = |(path, old, new): Edit| (path, old, new, SLACK);
+    let roomy = |edit: Edit| (edit, SLACK);
     let mut edits = vec![roomy(holder), roomy(shooter), listed(link, pack, &param)?];
     if link.who == CHILD.who {
-        let (path, old, new) = crate::ice_traps::adult_effects(pack, &param)?;
-        edits.push((path, old, new, 0));
+        edits.push((crate::ice_traps::adult_effects(pack, &param)?, 0));
     }
     Ok(edits)
 }
@@ -387,7 +376,7 @@ fn listed(link: &Link, pack: &ActorPack, param: &BymlMap) -> Result<Borrowed> {
     let names: Vec<String> = (link.archives.iter())
         .map(|a| link.renamed(a))
         .collect::<Result<_>>()?;
-    let (path, old, new) = component_edited(pack, param, field::ANIMATION_REF, |_, own| {
+    let edit = component_edited(pack, param, field::ANIMATION_REF, |_, own| {
         let list = own_array(own, field::ANIMATION_RESOURCES)?;
         for name in &names {
             let mut archive = BymlMap::default();
@@ -399,21 +388,12 @@ fn listed(link: &Link, pack: &ActorPack, param: &BymlMap) -> Result<Borrowed> {
         }
         Ok(())
     })?;
-    Ok((path, old, new, SLACK))
+    Ok((edit, SLACK))
 }
 
 /// The actor a shooter row makes.
 fn shoots(row: &Byml) -> Option<&Byml> {
     row.look(field::ACTOR)
-}
-
-fn param(pack: &ActorPack) -> Result<BymlMap> {
-    pack.actor_param()?
-        .with_context(|| format!("{} has no {}", pack.name, field::ACTOR_PARAM))
-}
-
-fn component_path(pack: &ActorPack, key: &Name) -> Result<String> {
-    crate::actors::path_of(pack, key.get())
 }
 
 fn map<'a>(m: &'a BymlMap, key: &Name) -> Result<&'a BymlMap> {
@@ -454,7 +434,7 @@ mod tests {
 
     /// The value under `key` in `pack`'s component file `at`, resolved.
     fn file(pack: &ActorPack, at: &Name) -> BymlMap {
-        crate::actors::resolved(pack, &component_path(pack, at).unwrap()).unwrap()
+        crate::actors::resolved(pack, &path_of(pack, at).unwrap()).unwrap()
     }
 
     /// `pack` with `link`'s borrowed files in it.
@@ -462,7 +442,7 @@ mod tests {
         let pack = ActorPack::load(romfs, link.who).unwrap();
         let lender = ActorPack::load(romfs, link.from).unwrap();
         let mut writer = pack.writer();
-        for (path, _, new, _) in borrowed(link, &pack, &lender).unwrap() {
+        for ((path, _, new), _) in borrowed(link, &pack, &lender).unwrap() {
             writer.add_file(path, new);
         }
         ActorPack::from_bytes(link.who, writer.to_binary()).unwrap()
@@ -751,7 +731,7 @@ mod tests {
         let last = own_archives(&pack).unwrap().pop().unwrap();
         let shipped = last.replacen(who.get(), &fake, 1);
         put(&model(&shipped), &romfs.read(&model(&last)).unwrap());
-        let at = component_path(&pack, field::ANIMATION_REF).unwrap();
+        let at = path_of(&pack, field::ANIMATION_REF).unwrap();
         let moved = at.replacen(who.get(), &fake, 1);
         let mut animations = BymlDoc::parse(pack.raw(&at).unwrap()).unwrap();
         let list = own_array(
@@ -767,7 +747,7 @@ mod tests {
             .get_mut(crate::actors::COMPONENTS)
             .unwrap();
         let reference =
-            crate::actors::component(&super::param(&pack).unwrap(), field::ANIMATION_REF.get());
+            crate::actors::component(&pack.param().unwrap(), field::ANIMATION_REF.get());
         (refs.as_mut_map().unwrap()).insert(
             field::ANIMATION_REF.get().into(),
             Byml::String(reference.unwrap().replacen(who.get(), &fake, 1).into()),
@@ -789,7 +769,7 @@ mod tests {
         let laid = crate::overlay::write(&romfs, &mut builder, &[overlay]).unwrap();
         on.lend(&romfs, &mut builder).unwrap();
         let child = ActorPack::from_bytes(who, builder.read(&pack_file(who)).unwrap()).unwrap();
-        assert_eq!(component_path(&child, field::ANIMATION_REF).unwrap(), moved);
+        assert_eq!(path_of(&child, field::ANIMATION_REF).unwrap(), moved);
         let names: Vec<String> = (array(
             &file(&child, field::ANIMATION_REF),
             field::ANIMATION_RESOURCES,

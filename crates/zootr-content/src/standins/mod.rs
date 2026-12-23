@@ -180,9 +180,7 @@ impl StandIn<'_> {
         let (template, item) = (&self.template, &self.item);
         let template_actor = actor_path(&template.name);
         let like = BymlDoc::parse(&raw(template, &template_actor)?)?;
-        let given = item
-            .actor_param()?
-            .with_context(|| format!("the item has no {}", field::ACTOR_PARAM))?;
+        let given = item.param()?;
         let mut new_files = Vec::new();
         let mut writer = template.writer();
 
@@ -538,10 +536,7 @@ impl StandIn<'_> {
             });
         }
         let mut table = BymlMap::default();
-        let given = item
-            .actor_param()?
-            .with_context(|| format!("the item has no {}", field::ACTOR_PARAM))?;
-        match component(&given, TABLE) {
+        match component(&item.param()?, TABLE) {
             Some(theirs) => {
                 let parent = work(&pack_path(&theirs));
                 table.insert(PARENT.into(), Byml::String(parent.into()));

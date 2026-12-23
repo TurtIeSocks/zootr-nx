@@ -20,7 +20,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail};
 use ounce_formats::{Actor, Byml, BymlDoc, EventKind, Flowchart, Value};
-use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 use zootr_hook::GORON_POT as NEW;
 
 use crate::actors;
@@ -253,15 +253,10 @@ fn name(event: &mut EventKind, to: &str) -> Result<()> {
 /// pot lays it on by `rise`.
 fn hold(romfs: &Romfs, builder: &mut ModBuilder, rise: f32) -> Result<()> {
     let pack = ActorPack::load(romfs, POT)?;
-    let mut writer = pack.writer();
     let path = actors::path_of(&pack, field::ACTOR_HOLDER_REF)?;
     let old = actors::raw(&pack, &path)?;
     let new = held(&old)?;
-    for (path, old, new) in [(path, old, new), laid(&pack, rise)?] {
-        builder.resize(&path, old.len(), new.len())?;
-        writer.add_file(path, new);
-    }
-    builder.write(&pack_file(POT), &writer.to_binary())
+    actors::rewrite(builder, &pack, [(path, old, new), laid(&pack, rise)?])
 }
 
 /// The pot's parameters file, laying a dropped prize `rise` over the

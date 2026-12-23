@@ -4,7 +4,7 @@
 
 use anyhow::{Context, Result, bail};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, paths};
-use ounce_romfs::{ActorPack, Romfs, actor_ref, pack_path};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, actor_ref, pack_file, pack_path};
 use roead::sarc::SarcWriter;
 pub use zootr_raw::params::COMPONENTS;
 
@@ -115,10 +115,8 @@ pub fn doc(map: BymlMap, like: &BymlDoc) -> BymlDoc {
 
 /// The pack file a component of `pack`'s resolved ActorParam names.
 pub fn path_of(pack: &ActorPack, key: &str) -> Result<String> {
-    let param = pack
-        .actor_param()?
-        .with_context(|| format!("no {}", field::ACTOR_PARAM))?;
-    let r = component(&param, key).with_context(|| format!("{} has no {key}", pack.name))?;
+    let r =
+        component(&pack.param()?, key).with_context(|| format!("{} has no {key}", pack.name))?;
     Ok(pack_path(&r))
 }
 
@@ -168,6 +166,31 @@ pub fn raw(pack: &ActorPack, path: &str) -> Result<Vec<u8>> {
 /// A file of a pack: its path, its bytes, and its bytes edited.
 pub type Edit = (String, Vec<u8>, Vec<u8>);
 
+/// Writes `pack` back to the mod with `edits` made, each file's memory
+/// grown by what it gained.
+pub fn rewrite(
+    builder: &mut ModBuilder,
+    pack: &ActorPack,
+    edits: impl IntoIterator<Item = Edit>,
+) -> Result<()> {
+    let edits = edits.into_iter().map(|edit| (edit, 0));
+    rewrite_with(builder, pack, edits)
+}
+
+/// [`rewrite`], each edit with how many bytes more than its own it needs.
+pub fn rewrite_with(
+    builder: &mut ModBuilder,
+    pack: &ActorPack,
+    edits: impl IntoIterator<Item = (Edit, usize)>,
+) -> Result<()> {
+    let mut writer = pack.writer();
+    for ((path, old, new), slack) in edits {
+        builder.resize(&path, old.len(), new.len() + slack)?;
+        writer.add_file(path, new);
+    }
+    builder.write(&pack_file(&pack.name), &writer.to_binary())
+}
+
 /// The file of `pack`'s component `at`, run through `edit` with its
 /// resolved values and its own.
 pub fn component_edited(
@@ -198,10 +221,8 @@ pub fn lend(
     key: &str,
     lender: &ActorPack,
 ) -> Result<()> {
-    let param = lender
-        .actor_param()?
-        .with_context(|| format!("no {}", field::ACTOR_PARAM))?;
-    let r = component(&param, key).with_context(|| format!("{} has no {key}", lender.name))?;
+    let r = component(&lender.param()?, key)
+        .with_context(|| format!("{} has no {key}", lender.name))?;
     if let Some((path, data)) = lender.find(&r) {
         writer.add_file(path, data.to_vec());
     }
