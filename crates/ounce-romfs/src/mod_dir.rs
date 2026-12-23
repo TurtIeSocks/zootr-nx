@@ -75,7 +75,17 @@ fn mark(dir: &Path) -> std::io::Result<()> {
 }
 
 /// Replace `mod_dir` whole with `staging`, keeping it until the move lands.
+/// What it replaced may stay behind, hidden: the next swap clears it first.
 pub fn swap_in(staging: &Path, mod_dir: &Path) -> Result<()> {
+    swap_with(staging, mod_dir, |d| std::fs::remove_dir_all(d))
+}
+
+/// [`swap_in`], deleting what it replaced with `remove`.
+fn swap_with(
+    staging: &Path,
+    mod_dir: &Path,
+    remove: impl Fn(&Path) -> std::io::Result<()>,
+) -> Result<()> {
     let old = sibling(mod_dir, "old")?;
     clear(&old)?;
     let moved = mod_dir.exists();
@@ -88,7 +98,9 @@ pub fn swap_in(staging: &Path, mod_dir: &Path) -> Result<()> {
         }
         return Err(e).with_context(|| format!("moving the mod into {}", mod_dir.display()));
     }
-    clear(&old)
+    // The new mod is in: failing now would say it isn't.
+    _ = clear_with(&old, remove);
+    Ok(())
 }
 
 /// Copy a written mod folder over `to`, staged and swapped in as
@@ -182,6 +194,24 @@ mod tests {
             assert!(!sibling(dir, "old").unwrap().exists());
             assert!(!sibling(dir, "part").unwrap().exists());
         }
+    }
+
+    /// The new mod is in, so the install goes on: the next one clears what
+    /// is left of the old.
+    #[test]
+    fn an_old_mod_that_stays_doesnt_fail_the_swap() {
+        let base = scratch::dir("ounce-stays");
+        let (new, mod_dir) = (base.join("new"), base.join("mod"));
+        folder(&new, "a.bin", b"new", true);
+        folder(&mod_dir, "a.bin", b"old", true);
+        let stuck = |_: &Path| Err(std::io::Error::other("Directory not empty"));
+        swap_with(&new, &mod_dir, stuck).unwrap();
+        assert_eq!(std::fs::read(mod_dir.join("a.bin")).unwrap(), b"new");
+        let old = sibling(&mod_dir, "old").unwrap();
+        assert!(old.exists());
+        folder(&new, "a.bin", b"newer", true);
+        swap_in(&new, &mod_dir).unwrap();
+        assert!(!old.exists());
     }
 
     #[test]
