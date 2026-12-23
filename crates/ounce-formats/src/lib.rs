@@ -7,8 +7,11 @@
 //! - BFEVFL event flows, AINB node graphs, ASB animation graphs and XLink
 //!   sound and effect files
 //! - MSBT text
-//! - BFRES models, their materials and skeletal animations, and BNTX
-//!   textures
+//! - BFRES models, their materials and skeletal animations, and BNTX and
+//!   DDS textures
+//! - BARS sound banks and BWAV audio
+//! - UI layouts
+//! - Vfx3 effect bundles
 //! - terrain height and ground files
 //! - Havok tagfiles inside Phive physics files (navmeshes and shape meshes)
 //! - the RESTBL size table, which must cover every file the game loads
