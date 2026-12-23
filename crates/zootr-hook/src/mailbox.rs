@@ -183,6 +183,13 @@ word_enum! {
     }
 }
 
+impl Outcome {
+    /// Whether the event manager took the request, whatever it answered.
+    pub const fn asked(self) -> bool {
+        matches!(self, Self::Done | Self::Unanswered)
+    }
+}
+
 /// The event a play request puts in the block: `map` up to its NUL, the
 /// NUL included. `None` for an empty or unended name.
 pub fn play_event(map: &[u8; NAME]) -> Option<&[u8]> {

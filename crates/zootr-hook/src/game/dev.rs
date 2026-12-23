@@ -371,7 +371,7 @@ unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -
     }
     let texts = [&mail.map, &mail.spot, unsafe { &*mail.arrive.get() }];
     let outcome = unsafe { request_event(main, o, actor, EVENT, &texts, &map_change()) };
-    if matches!(outcome, Outcome::Done | Outcome::Unanswered) {
+    if outcome.asked() {
         mail.last.store(now, Ordering::Relaxed);
         if let Some(gd) = unsafe { single(main, o.gamedata) } {
             unsafe { set_bool(main, o, gd, saved::NO_MINIMAP, false) };
@@ -569,7 +569,7 @@ unsafe fn age(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Out
     };
     unsafe { set_child(main, o, gd, !child) };
     let outcome = unsafe { teleport(main, o, mail, actor) };
-    if !matches!(outcome, Outcome::Done | Outcome::Unanswered) {
+    if !outcome.asked() {
         unsafe { set_child(main, o, gd, child) };
     }
     outcome
