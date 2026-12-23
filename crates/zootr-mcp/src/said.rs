@@ -128,6 +128,10 @@ impl Link {
 /// run's. The relay keeps the run open on it.
 pub(crate) const ANOTHER_START: &str = "another start";
 
+/// The outcome of a `start` whose slot had a game up, which ends the run.
+/// The relay lets the run go on it.
+pub(crate) const GAME_UP: &str = "a game is up";
+
 impl Said {
     fn new(kind: Kind, outcome: &str, why: impl Into<String>) -> Self {
         Self {
