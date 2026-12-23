@@ -38,9 +38,9 @@ mode=
 shard=${1:-}
 # The libraries with tests that read the dump, the lowest first. A new one
 # goes here, and in its shard.
-every_library=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr-ap zootr-services zootr-derive zootr-live)
+every_library=(zootr-raw zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr-ap zootr-services zootr-derive zootr-live)
 case $shard in
-  zootr) libraries=(zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr-ap zootr-services) ;;
+  zootr) libraries=(zootr-raw zootr-game zootr-ids zootr-logic zootr-content zootr-cosmetics zootr-patch zootr-edits zootr-seed zootr-ap zootr-services) ;;
   live) libraries=(zootr-derive zootr-live) ;;
   *)
     echo "usage: dump-suite.sh [sweep] zootr|live" >&2

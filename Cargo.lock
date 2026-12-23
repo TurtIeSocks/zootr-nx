@@ -7465,6 +7465,7 @@ dependencies = [
  "toml 1.2.1+spec-1.1.0",
  "workspace-hack",
  "zootr-hook",
+ "zootr-raw",
 ]
 
 [[package]]
@@ -7595,6 +7596,17 @@ dependencies = [
  "zootr-hook",
  "zootr-ids",
  "zootr-logic",
+]
+
+[[package]]
+name = "zootr-raw"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "ounce-formats",
+ "ounce-romfs",
+ "toml 1.2.1+spec-1.1.0",
+ "workspace-hack",
 ]
 
 [[package]]
