@@ -13,7 +13,7 @@ use super::doorstep::{ALONG, BEFORE, MODULE};
 use super::made::{self, Doorway, Side, Way};
 use super::table::folder;
 use super::{Block, Role, Table};
-use crate::known::{Name, map, scene};
+use crate::known::{MapName, map, scene};
 use crate::world::{Era, node_of};
 
 /// A room behind a door, in `map`'s maps.
@@ -22,7 +22,7 @@ pub struct Interior {
     pub id: &'static str,
     pub label: &'static str,
     /// Its map, as the child's names it.
-    pub map: &'static Name,
+    pub map: &'static MapName,
     /// The one age whose map has the room, where only one's does.
     pub only: Option<Era>,
     /// Where the other age lands instead of the room, by its id. Outside
@@ -67,7 +67,7 @@ const STANDS: [f32; 2] = [0.4, 2.4];
 const fn room(
     id: &'static str,
     label: &'static str,
-    map: &'static Name,
+    map: &'static MapName,
     doorway: Doorway,
 ) -> Interior {
     Interior {
@@ -467,7 +467,7 @@ mod tests {
     use super::*;
     use crate::checks::{actors, load_banc, str_field};
     use crate::entrances::{Entrances, Shuffle, door_of_actor, rewrite};
-    use crate::known::field;
+    use crate::known::{Name, field};
     use crate::rng::Rng;
 
     /// Where each made door of `rooms` in Banc `file` leads once `entrances`
@@ -516,7 +516,7 @@ mod tests {
         .map(String::from);
         let e = Entrances::roll(&table, shuffle, &pins, &mut Rng::new(0)).unwrap();
         let [kokiri, kakariko] = [map::KOKIRI_FOREST_CHILD, map::KAKARIKO_VILLAGE_CHILD];
-        let door = |name: &str, map: &Name, to: &str| [name, map.get(), to].map(String::from);
+        let door = |name: &str, map: &MapName, to: &str| [name, map.get(), to].map(String::from);
         let forest = made_doors(
             &table,
             &e,
@@ -560,7 +560,7 @@ mod tests {
             let (map, spot) = exit.lands_at(era, era).unwrap();
             (map.to_owned(), spot.to_owned())
         };
-        let at = |map: &Name, id: &str, side: usize| {
+        let at = |map: &MapName, id: &str, side: usize| {
             let i = INTERIORS.iter().position(|r| r.id == id).unwrap();
             (map.get().to_owned(), NAMES[i][side].to_owned())
         };

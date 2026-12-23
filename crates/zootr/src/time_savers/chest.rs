@@ -12,7 +12,7 @@ use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML, hash_of, linked, load_banc, str_field};
-use crate::known::{Name, actor, field, flag, flow, map};
+use crate::known::{Name, actor, field, flow, map};
 
 /// The miss chest of each room, first to last.
 pub(super) const MISSES: [Placement; 5] = [
@@ -31,7 +31,7 @@ const TAKEN: [&Name; 3] = [field::GET_EVENT_NAME, DROP_ACTOR, field::DROP_VIEW_A
 fn file() -> String {
     format!(
         "Banc/{}/{}_Static.bcett.byml.zs",
-        flag::MARKET,
+        map::MARKET,
         map::MARKET_CHILD
     )
 }

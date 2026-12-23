@@ -143,8 +143,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::hints::{Kind, Place};
-    use crate::known::flag;
-    use crate::known::item;
+    use crate::known::{item, map};
     use zootr_hook::ui::znx::{LINES, Line, Part, Reads};
 
     fn spot(hash: u64, area: &str, item: &str) -> Spot {
@@ -186,7 +185,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let forest = flag::FOREST_TEMPLE.get();
+        let forest = map::FOREST_TEMPLE.get();
         let spots = [
             spot(1, forest, item::HOOKSHOT.get()),
             spot(2, "FakeHill", ""),
@@ -234,7 +233,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let forest = flag::FOREST_TEMPLE.get();
+        let forest = map::FOREST_TEMPLE.get();
         let spots = [Spot {
             item_name: "Progressive Hookshot".into(),
             ..spot(1, forest, item::HOOKSHOT.get())

@@ -311,7 +311,7 @@ mod tests {
     fn file() -> String {
         format!(
             "Banc/{}/{}_Dynamic.bcett.byml.zs",
-            flag::MARKET,
+            map::MARKET,
             map::MARKET_CHILD
         )
     }

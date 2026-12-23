@@ -30,7 +30,7 @@ use crate::checks::{
 };
 use crate::flows::{IS_STRING, Model};
 use crate::gifts;
-use crate::known::{Name, actor, field, flag};
+use crate::known::{MapName, Name, actor, field, flag, map};
 use crate::per_dump::PerDump;
 
 use crate::actors::{Tables, pouch_actor};
@@ -88,12 +88,12 @@ pub const SHOPS: [&str; crate::settings::SHOPS] = [
     "Goron Shop",
     "Zora Shop",
 ];
-const TOWNS: [(&Name, &str); 5] = [
-    (flag::KOKIRI_FOREST, "Kokiri"),
-    (flag::MARKET, "Market"),
-    (flag::KAKARIKO_VILLAGE, "Kakariko"),
-    (flag::GORON_CITY, "Goron"),
-    (flag::ZORA_DOMAIN, "Zora"),
+const TOWNS: [(&MapName, &str); 5] = [
+    (map::KOKIRI_FOREST, "Kokiri"),
+    (map::MARKET, "Market"),
+    (map::KAKARIKO_VILLAGE, "Kakariko"),
+    (map::GORON_CITY, "Goron"),
+    (map::ZORA_DOMAIN, "Zora"),
 ];
 #[derive(Clone)]
 pub struct Slot {
@@ -597,7 +597,7 @@ mod tests {
         let shield = slots.iter().find(|s| s.goods == SOURCES[0].0).unwrap();
         assert_eq!((shield.shop, shield.number), ("Kokiri Shop", 8));
         assert!(slots.iter().all(|s| !s.goods.starts_with(NOT_GOODS[0])));
-        let kokiri = slots.iter().filter(|s| s.area == flag::KOKIRI_FOREST);
+        let kokiri = slots.iter().filter(|s| s.area == map::KOKIRI_FOREST);
         assert_eq!(kokiri.map(|s| s.placements.len()).sum::<usize>(), 24);
     }
 

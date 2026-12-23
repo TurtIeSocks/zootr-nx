@@ -292,7 +292,7 @@ pub fn alternatives(romfs: &Romfs) -> Result<BTreeMap<String, String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{flag, map};
+    use crate::known::map;
 
     #[test]
     fn an_age_reads_as_the_command_line_writes_it() {
@@ -304,24 +304,24 @@ mod tests {
         needs_names!();
         let (n, e) = node_of(&format!(
             "Banc/{}/{}_Static.bcett.byml.zs",
-            flag::KOKIRI_FOREST,
+            map::KOKIRI_FOREST,
             map::KOKIRI_FOREST_CHILD
         ));
         assert_eq!(n, map::KOKIRI_FOREST_CHILD);
         assert_eq!(e, [Era::Child]);
         let (n, e) = node_of(&format!(
             "Banc/{}/{}_Static.bcett.byml.zs",
-            flag::ZORA_DOMAIN,
+            map::ZORA_DOMAIN,
             map::ZORA_DOMAIN_ADULT_ALTERNATIVE
         ));
         assert_eq!(n, map::ZORA_DOMAIN_ADULT_ALTERNATIVE);
         assert_eq!(e, [Era::Adult]);
         let (n, e) = node_of(&format!(
             "Banc/{}/{}_Dynamic.bcett.byml.zs",
-            flag::FIRE_TEMPLE,
-            flag::FIRE_TEMPLE
+            map::FIRE_TEMPLE,
+            map::FIRE_TEMPLE
         ));
-        assert_eq!(n, flag::FIRE_TEMPLE);
+        assert_eq!(n, map::FIRE_TEMPLE);
         assert_eq!(e.len(), 2);
     }
 }

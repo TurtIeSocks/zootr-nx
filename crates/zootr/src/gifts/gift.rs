@@ -6,7 +6,7 @@ use ounce_formats::Flowchart;
 
 use super::{Call, GIFTS, frogs, granny, pedestal, said, scene_marks};
 use crate::flows::{self, Rewrites};
-use crate::known::{Name, actor, flow, scene};
+use crate::known::{MapName, Name, actor, flow, scene};
 use crate::settings::{
     At, DungeonRewards, Frogs, GerudoFortress, LinksPocket, Setting, Words, past_rauru,
 };
@@ -14,7 +14,7 @@ use crate::settings::{
 pub struct Gift {
     pub flow: &'static Name,
     /// Banc folder, for the spoiler.
-    pub area: &'static Name,
+    pub area: &'static MapName,
     pub giver: &'static str,
     pub item: &'static Name,
     pub how: How,

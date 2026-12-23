@@ -204,13 +204,13 @@ mod tests {
         super::dedicated(spots, on, None, &[], Lines::default())
     }
     use crate::gifts;
-    use crate::known::{flag, item};
+    use crate::known::{item, map};
 
     /// A seed with the Hookshot in Kokiri Forest, and its diary hint.
     pub(super) fn diary() -> (Vec<Spot>, Vec<Dedicated>) {
         let spots = vec![Spot {
             hash: 7,
-            area: flag::KOKIRI_FOREST.to_string(),
+            area: map::KOKIRI_FOREST.to_string(),
             item: item::HOOKSHOT.to_string(),
             ..Default::default()
         }];
@@ -226,7 +226,7 @@ mod tests {
         assert!(dedicated(&spots, &on).is_empty(), "Link holds the only one");
         spots.push(Spot {
             hash: 8,
-            area: flag::FIRE_TEMPLE.to_string(),
+            area: map::FIRE_TEMPLE.to_string(),
             ..spots[0].clone()
         });
         spots[1].given = false;
@@ -259,7 +259,7 @@ mod tests {
             .enumerate()
             .map(|(n, (count, item))| Spot {
                 hash: n as u64,
-                area: flag::KAKARIKO_VILLAGE.to_string(),
+                area: map::KAKARIKO_VILLAGE.to_string(),
                 holder: format!("House of Skulltula: {count}"),
                 item: item.get().to_string(),
                 ..Default::default()
@@ -272,11 +272,11 @@ mod tests {
         // Each one placed somewhere other than its own sage's temple, so a
         // hint that followed the legend instead of the seed would show.
         let held = [
-            (item::MEDAL_FOREST, flag::WATER_TEMPLE),
-            (item::MEDAL_FIRE, flag::SPIRIT_TEMPLE),
-            (item::MEDAL_WATER, flag::SHADOW_TEMPLE),
-            (item::MEDAL_SHADOW, flag::FIRE_TEMPLE),
-            (item::MEDAL_SPIRIT, flag::FOREST_TEMPLE),
+            (item::MEDAL_FOREST, map::WATER_TEMPLE),
+            (item::MEDAL_FIRE, map::SPIRIT_TEMPLE),
+            (item::MEDAL_WATER, map::SHADOW_TEMPLE),
+            (item::MEDAL_SHADOW, map::FIRE_TEMPLE),
+            (item::MEDAL_SPIRIT, map::FOREST_TEMPLE),
         ];
         held.iter()
             .enumerate()
@@ -309,7 +309,7 @@ mod tests {
         assert_eq!(answered[0].item, item::HOOKSHOT.get());
         assert_eq!(
             answered[0].place,
-            Place::Area(flag::KOKIRI_FOREST.to_string())
+            Place::Area(map::KOKIRI_FOREST.to_string())
         );
         assert_eq!(answered[0].hash, Some(7));
         assert_eq!(named(&answered), BTreeSet::from([item::HOOKSHOT.get()]));
@@ -363,7 +363,7 @@ mod tests {
         (held.iter().zip(500..))
             .map(|((holder, item), hash)| Spot {
                 hash,
-                area: flag::LOST_WOOD.to_string(),
+                area: map::LOST_WOOD.to_string(),
                 holder: holder.to_string(),
                 item: item.get().to_string(),
                 ..Default::default()
@@ -391,7 +391,7 @@ mod tests {
     pub(super) fn sun() -> Vec<Spot> {
         vec![Spot {
             hash: 600,
-            area: flag::FIRE_TEMPLE.to_string(),
+            area: map::FIRE_TEMPLE.to_string(),
             item: item::MELODY_SUN_SONG.to_string(),
             ..Default::default()
         }]
@@ -407,7 +407,7 @@ mod tests {
         assert_eq!(answered.len(), 8);
         for hint in &answered {
             assert_eq!(hint.item, item::MELODY_SUN_SONG.get());
-            assert_eq!(hint.place, Place::Area(flag::FIRE_TEMPLE.to_string()));
+            assert_eq!(hint.place, Place::Area(map::FIRE_TEMPLE.to_string()));
             assert_eq!(hint.hash, Some(600));
         }
         let song = BTreeSet::from([item::MELODY_SUN_SONG.get()]);
@@ -445,7 +445,7 @@ mod tests {
         let forest = (answered.iter())
             .find(|h| h.item == item::MEDAL_FOREST.get())
             .unwrap();
-        assert_eq!(forest.area(), flag::WATER_TEMPLE.get());
+        assert_eq!(forest.area(), map::WATER_TEMPLE.get());
         // A Where hint keeps its medallions off the stones.
         assert_eq!(named(&answered).len(), 5);
         // Off, the legend says nothing, and neither does a seed with no
@@ -476,14 +476,14 @@ mod tests {
         vec![
             Spot {
                 hash: 200,
-                area: flag::SPIRIT_TEMPLE.to_string(),
+                area: map::SPIRIT_TEMPLE.to_string(),
                 holder: "Spirit Temple: Armos Knights".to_string(),
                 item: item::ARROW_LIGHT.to_string(),
                 ..Default::default()
             },
             Spot {
                 hash: 201,
-                area: flag::FOREST_TEMPLE.to_string(),
+                area: map::FOREST_TEMPLE.to_string(),
                 holder: "Forest Temple: Well".to_string(),
                 item: item::OCARINA_TIME.to_string(),
                 ..Default::default()
@@ -512,9 +512,9 @@ mod tests {
         assert_eq!(answered.len(), 3);
         for hint in &answered {
             let want = if hint.item == item::ARROW_LIGHT.get() {
-                flag::SPIRIT_TEMPLE.get()
+                map::SPIRIT_TEMPLE.get()
             } else {
-                flag::FOREST_TEMPLE.get()
+                map::FOREST_TEMPLE.get()
             };
             assert_eq!(hint.area(), want, "{}", hint.spec.id);
         }
@@ -544,7 +544,7 @@ mod tests {
     fn the_ocarina_hint_follows_the_progressive_line() {
         let spots = vec![Spot {
             hash: 202,
-            area: flag::WATER_TEMPLE.to_string(),
+            area: map::WATER_TEMPLE.to_string(),
             holder: "Water Temple: Longshot Chest".to_string(),
             item: item::OCARINA_FAIRY.to_string(),
             ..Default::default()
@@ -553,7 +553,7 @@ mod tests {
         let answered = dedicated(&spots, &on);
         assert_eq!(answered.len(), 1, "the ocarina line's first level answers");
         assert_eq!(answered[0].item, item::OCARINA_FAIRY.get());
-        assert_eq!(answered[0].area(), flag::WATER_TEMPLE.get());
+        assert_eq!(answered[0].area(), map::WATER_TEMPLE.get());
         assert_eq!(
             named(&answered),
             BTreeSet::from([item::OCARINA_FAIRY.get()])
@@ -567,14 +567,14 @@ mod tests {
         let spots = vec![
             Spot {
                 hash: 300,
-                area: flag::MARKET.to_string(),
+                area: map::MARKET.to_string(),
                 holder: "Light Arrows".to_string(),
                 item: item::ARROW_LIGHT.to_string(),
                 ..Default::default()
             },
             Spot {
                 hash: 301,
-                area: flag::HYRULE_FIELD.to_string(),
+                area: map::HYRULE_FIELD.to_string(),
                 holder: "Zelda".to_string(),
                 item: item::OCARINA_TIME.to_string(),
                 ..Default::default()
@@ -596,14 +596,14 @@ mod tests {
         vec![
             Spot {
                 hash: 400,
-                area: flag::LOST_WOOD.to_string(),
+                area: map::LOST_WOOD.to_string(),
                 holder: "KF Mido's House Back Left".to_string(),
                 item: item::SWORD_KOKIRI.to_string(),
                 ..Default::default()
             },
             Spot {
                 hash: 401,
-                area: flag::GANON_CASTLE.to_string(),
+                area: map::GANON_CASTLE.to_string(),
                 holder: "Ganon's Castle: Chest".to_string(),
                 item: item::SWORD_BIGGORON.to_string(),
                 ..Default::default()
@@ -624,17 +624,17 @@ mod tests {
             .find(|h| h.spec.id == Setting::MidoHint)
             .unwrap();
         assert_eq!(mido.item, item::SWORD_KOKIRI.get());
-        assert_eq!(mido.area(), flag::LOST_WOOD.get());
+        assert_eq!(mido.area(), map::LOST_WOOD.get());
         // Mido's line sits at no check of its own, so it names the sword
         // even where the game left it.
         let home = Spot {
             holder: "KF Kokiri Sword Chest".to_string(),
-            area: flag::KOKIRI_FOREST.to_string(),
+            area: map::KOKIRI_FOREST.to_string(),
             ..spots[0].clone()
         };
         let still = dedicated(&[home], &Words::of([Setting::MidoHint]));
         assert_eq!(still.len(), 1);
-        assert_eq!(still[0].area(), flag::KOKIRI_FOREST.get());
+        assert_eq!(still[0].area(), map::KOKIRI_FOREST.get());
     }
 
     #[test]
@@ -645,11 +645,11 @@ mod tests {
             .find(|h| h.spec.id == Setting::BiggoronHint)
             .unwrap();
         assert_eq!(biggoron.item, item::SWORD_BIGGORON.get());
-        assert_eq!(biggoron.area(), flag::GANON_CASTLE.get());
+        assert_eq!(biggoron.area(), map::GANON_CASTLE.get());
         // His own handover is the sword's check, so there he says nothing.
         let home = Spot {
             holder: "Biggoron".to_string(),
-            area: flag::DEATH_MOUNTAIN_TRAIL.to_string(),
+            area: map::DEATH_MOUNTAIN_TRAIL.to_string(),
             ..spots[1].clone()
         };
         let on = Words::of([Setting::BiggoronHint]);
@@ -683,7 +683,7 @@ mod tests {
         assert_eq!(named(&theirs), BTreeSet::from([item::HOOKSHOT.get()]));
         // In our own world, it names the area AP put it in, not the seed's
         // own placement.
-        let fire = Place::Area(flag::FIRE_TEMPLE.to_string());
+        let fire = Place::Area(map::FIRE_TEMPLE.to_string());
         let ours = super::dedicated(
             &spots,
             &on,

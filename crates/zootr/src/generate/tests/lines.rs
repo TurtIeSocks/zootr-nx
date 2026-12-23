@@ -8,7 +8,7 @@ use roead::sarc::Sarc;
 
 use crate::checks::Drop;
 use crate::game::dev_dump;
-use crate::known::{flag, item};
+use crate::known::{item, map};
 use crate::scrubs::{self, SCRUBS};
 use crate::settings::{NewGame, Setting, Words};
 use crate::text::fixture::{fell_back, split};
@@ -73,7 +73,7 @@ fn a_hammer_at_kokiris_scrub_is_named_in_every_language() {
 #[test]
 fn the_riddle_scrub_says_a_fairy_bought_what_it_was_dealt() {
     let Some(romfs) = dev_dump() else { return };
-    let riddle = (SCRUBS.iter()).find(|s| s.area == flag::HYRULE_FIELD && s.name == "heart piece");
+    let riddle = (SCRUBS.iter()).find(|s| s.area == map::HYRULE_FIELD && s.name == "heart piece");
     let drops = HashMap::from([(riddle.unwrap().hash(), Drop::from(item::HAMMER.to_string()))]);
     let dir = scrub_mod(&romfs, &drops, "riddle");
     let lines = scrubs::sold_out(&drops, crate::settings::Scrubs::All);

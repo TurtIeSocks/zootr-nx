@@ -638,7 +638,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::known::flag;
+    use crate::known::map;
     use crate::rules::Have;
 
     /// Each dungeon's `keys.derived.toml` is what the calculator makes of
@@ -668,7 +668,7 @@ mod tests {
         }
         let book = Book::load().unwrap();
         let shadow = (book.places.iter())
-            .find(|p| p.rooms.as_deref() == Some(flag::SHADOW_TEMPLE.get()))
+            .find(|p| p.rooms.as_deref() == Some(map::SHADOW_TEMPLE.get()))
             .unwrap();
         let rule = shadow.keys.iter().find(|r| r.part == "8").unwrap();
         let ctx = |on: bool| {

@@ -776,7 +776,7 @@ impl Install {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{field, flow, item};
+    use crate::known::{field, item, map};
     use crate::settings::{ChestSize, Setting, Settings, Skip};
 
     #[test]
@@ -818,7 +818,7 @@ mod tests {
             "--chest-size",
             "small",
             "--spawn",
-            &format!("{}/{}", flow::BOTTOM_OF_THE_WELL, field::WELL_KAKARIKO_SIDE),
+            &format!("{}/{}", map::BOTTOM_OF_THE_WELL, field::WELL_KAKARIKO_SIDE),
             "--give",
             item::GLASS_TRUTH,
             "--give",
@@ -847,7 +847,7 @@ mod tests {
         );
         assert_eq!(
             s.asked.spawn.as_deref(),
-            Some(format!("{}/{}", flow::BOTTOM_OF_THE_WELL, field::WELL_KAKARIKO_SIDE).as_str())
+            Some(format!("{}/{}", map::BOTTOM_OF_THE_WELL, field::WELL_KAKARIKO_SIDE).as_str())
         );
         assert_eq!(s.asked.give, [item::GLASS_TRUTH, item::FAIRY_BLESS_MP]);
         let bad = Cli::try_parse_from(["zootr", "shuffle", "--start", "hookshoot"]);

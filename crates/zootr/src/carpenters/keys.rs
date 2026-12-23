@@ -195,7 +195,7 @@ mod tests {
     use super::*;
     use crate::checks::scan;
     use crate::game::dev_dump;
-    use crate::known::{actor, field, flag, item};
+    use crate::known::{actor, field, flag, item, map};
 
     #[test]
     fn four_keys_are_checks_and_three_thieves_carry_one() {
@@ -204,7 +204,7 @@ mod tests {
         assert_eq!(found.len(), 4);
         for c in &found {
             assert_eq!(c.holder, pickups::THIEF);
-            assert_eq!(c.area, flag::GERUDO_FORTRESS);
+            assert_eq!(c.area, map::GERUDO_FORTRESS);
             assert!(c.presence.is_none() && keys::is_key(&c.item));
             assert!(pickups::is_pickup(c));
         }

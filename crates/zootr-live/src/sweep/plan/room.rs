@@ -3,14 +3,14 @@
 
 use std::sync::LazyLock;
 
-use crate::known::{Name, actor, field, flag, flow};
+use crate::known::{MapName, Name, actor, field, flag, map};
 
 /// A map with water that play drains before its low spots can be
 /// reached, and the event that drains it: the Well's first room stays
 /// underwater until Zelda's Lullaby is played at its Triforce point. Its
 /// flags set alone leave the water up, the event lowers it.
-const DRAINS: [(&Name, &Name); 1] = [(
-    flow::BOTTOM_OF_THE_WELL,
+const DRAINS: [(&MapName, &Name); 1] = [(
+    map::BOTTOM_OF_THE_WELL,
     field::BOTTOM_OF_THE_WELL_LEVEL_ROOM01_WATER_LEVEL_DOWN,
 )];
 
@@ -36,16 +36,16 @@ pub(super) fn drain(map: &str) -> Option<String> {
 static WATER: LazyLock<[(&Name, String); 4]> = LazyLock::new(|| {
     [
         (
-            flag::WATER_TEMPLE,
+            map::WATER_TEMPLE,
             format!("{}=0", field::WATER_TEMPLE_ROOM00_WATER_LEVEL),
         ),
-        (flag::WATER_TEMPLE, flag::MORPHA_DELETE_WATER.to_string()),
+        (map::WATER_TEMPLE, flag::MORPHA_DELETE_WATER.to_string()),
         (
-            flag::FOREST_TEMPLE,
+            map::FOREST_TEMPLE,
             field::FOREST_TEMPLE_ROOM07_CHANGE_WATER_LEVEL_ACTOR.to_string(),
         ),
         (
-            flag::FOREST_TEMPLE,
+            map::FOREST_TEMPLE,
             flag::FOREST_TEMPLE_ROOM07_CLEARD.to_string(),
         ),
     ]
@@ -118,15 +118,15 @@ mod tests {
     fn a_water_temple_chest_is_planned_at_low_water_with_its_gate() {
         needs_names!();
         assert_eq!(
-            water(flag::WATER_TEMPLE),
+            water(map::WATER_TEMPLE),
             [
                 format!("{}=0", field::WATER_TEMPLE_ROOM00_WATER_LEVEL),
                 flag::MORPHA_DELETE_WATER.to_string()
             ]
         );
-        assert!(water(flow::BOTTOM_OF_THE_WELL).is_empty());
+        assert!(water(map::BOTTOM_OF_THE_WELL).is_empty());
         assert_eq!(
-            water(flag::FOREST_TEMPLE),
+            water(map::FOREST_TEMPLE),
             [
                 field::FOREST_TEMPLE_ROOM07_CHANGE_WATER_LEVEL_ACTOR.to_string(),
                 flag::FOREST_TEMPLE_ROOM07_CLEARD.to_string()

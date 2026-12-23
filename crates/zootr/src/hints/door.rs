@@ -211,7 +211,7 @@ fn toward((label, name): (&str, &str)) -> String {
 pub(super) mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::flag;
+    use crate::known::map;
     use crate::names::{AREAS, Names};
     use crate::settings::DungeonEntrances;
 
@@ -348,7 +348,7 @@ pub(super) mod tests {
         // Both stand in Hyrule Field's folder, at Lake Hylia.
         let temple = of("water-temple");
         assert_eq!(temple.from, "LakeHylia");
-        assert_eq!(temple.vanilla, *flag::WATER_TEMPLE.get());
+        assert_eq!(temple.vanilla, *map::WATER_TEMPLE.get());
         let domain = of("hyrule-field>zora-domain");
         assert_eq!(domain.from, "LakeHylia");
     }
@@ -411,7 +411,7 @@ pub(super) mod tests {
             line(
                 "Mals/USen.Product.110.sarc.zs",
                 ("FakeHill", "Fake Hill"),
-                (flag::FIRE_TEMPLE.get(), "Fire Temple"),
+                (map::FIRE_TEMPLE.get(), "Fire Temple"),
                 to,
             )
         };

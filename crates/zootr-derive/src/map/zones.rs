@@ -559,6 +559,7 @@ fn heights(mesh: &NavMesh, faces: &[usize]) -> [f32; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::MapName;
     use ounce_formats::{Edge, Face};
 
     /// A row of unit squares along x, square `i` spanning x `i..i+1`,
@@ -691,7 +692,7 @@ mod tests {
     }
 
     /// `map`'s zones from the dev dump, or none without one.
-    fn dumped(map: &crate::known::Name) -> Option<Vec<Zone>> {
+    fn dumped(map: &MapName) -> Option<Vec<Zone>> {
         let romfs = crate::game::dev_dump()?;
         Some(zones(&romfs, Path::new(crate::game::DEV_DUMP), map.get()).unwrap())
     }

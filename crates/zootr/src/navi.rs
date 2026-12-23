@@ -8,7 +8,7 @@ use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
-use crate::known::{Name, actor, field, flag, flow, scene};
+use crate::known::{Name, actor, field, flag, flow, map, scene};
 
 /// Entry points that make Navi talk without Link asking, by flow.
 pub const FORCED: [(&Name, &[&Name]); 14] = [
@@ -91,7 +91,7 @@ pub const FORCED: [(&Name, &[&Name]); 14] = [
         ],
     ),
     (
-        flow::BOTTOM_OF_THE_WELL,
+        map::BOTTOM_OF_THE_WELL.flow(),
         &[
             flow::SUB_EVENT_GET_GLASS_TRUTH_NAVI_REPEAT,
             field::BOTTOM_OF_THE_WELL_GET_GLASS_TRUTH,

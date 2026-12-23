@@ -30,7 +30,7 @@ use crate::keys::{
     BOSS, BOSS_COPY, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss, boss_flag,
     dungeon_of, fortress, ring, small_flag,
 };
-use crate::known::{Name, actor, flag, item};
+use crate::known::{Name, actor, item, map};
 use crate::notes;
 use crate::paint::{Color, Host, Look};
 use crate::settings::KeyMode;
@@ -198,7 +198,7 @@ pub fn captions(modes: &KeyModes, bosses: Bosses, fortress: bool) -> Copies<'sta
 /// "Inside Ganondorf's Castle" under its own, so it takes the castle's.
 fn label(place: KeyPlace) -> &'static str {
     match place {
-        KeyPlace::Dungeon(Dungeon::GanonsCastle) => flag::GANON_CASTLE.get(),
+        KeyPlace::Dungeon(Dungeon::GanonsCastle) => map::GANON_CASTLE.get(),
         place => place.name().get(),
     }
 }
@@ -405,7 +405,7 @@ mod tests {
     use crate::actors::{MODEL, path_of, renamed};
     use crate::copies::POUCH_TEXT;
     use crate::game::dev_dump;
-    use crate::known::field;
+    use crate::known::{field, flag};
     use crate::settings::DungeonKeys;
 
     #[test]
@@ -551,29 +551,23 @@ mod tests {
                     ring(forest),
                     "_GetMessage",
                     small,
-                    flag::FOREST_TEMPLE,
+                    map::FOREST_TEMPLE,
                 ),
-                (
-                    &ring_text,
-                    ring(forest),
-                    "_Name",
-                    small,
-                    flag::FOREST_TEMPLE,
-                ),
-                (&ring_text, ring(ganon), "_Name", small, flag::GANON_CASTLE),
+                (&ring_text, ring(forest), "_Name", small, map::FOREST_TEMPLE),
+                (&ring_text, ring(ganon), "_Name", small, map::GANON_CASTLE),
                 (
                     &ring_text,
                     boss(forest),
                     "_GetMessage",
                     boss_key,
-                    flag::FOREST_TEMPLE,
+                    map::FOREST_TEMPLE,
                 ),
                 (
                     &single_text,
                     ring(forest),
                     "_GetMessage",
                     small,
-                    flag::FOREST_TEMPLE,
+                    map::FOREST_TEMPLE,
                 ),
             ];
             for (m, copy, part, template, place) in cases {
