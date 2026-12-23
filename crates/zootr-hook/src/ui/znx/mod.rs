@@ -279,15 +279,24 @@ impl<'a> Digits<'a> {
         })
     }
 
+    /// The next flag group: none past the end, `Some(None)` for an empty
+    /// one (a thing the dungeon doesn't have), else whether `set` says any
+    /// of its flags is, asked only when `ask`.
+    fn check(&mut self, ask: bool, mut set: impl FnMut(Flag) -> bool) -> Option<Option<bool>> {
+        let flags = self.flags()?;
+        let mut any = false;
+        for _ in 0..flags {
+            let flag = self.flag()?;
+            any |= ask && set(flag);
+        }
+        Some((flags > 0).then_some(any))
+    }
+
     /// Whether the next check is done: whether `set` says any of its
     /// flags is. None past the label's end.
     #[cfg(not(target_os = "none"))]
-    pub fn done(&mut self, mut set: impl FnMut(Flag) -> bool) -> Option<bool> {
-        let mut done = false;
-        for _ in 0..self.flags()? {
-            done |= set(self.flag()?);
-        }
-        Some(done)
+    pub fn done(&mut self, set: impl FnMut(Flag) -> bool) -> Option<bool> {
+        Some(self.check(true, set)?.unwrap_or(false))
     }
 }
 

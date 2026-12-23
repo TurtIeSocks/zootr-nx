@@ -166,11 +166,11 @@ pub fn lines(
             push(Line::Keys { held, found, total });
         }
         for part in Part::ALL {
-            if let Some(Some(has)) = d.check(ours, game).filter(|_| ours) {
+            if let Some(Some(has)) = d.check(ours, |f| game.done(f)).filter(|_| ours) {
                 push(Line::Has(part, has));
             }
         }
-        if let Some(Some(has)) = d.check(ours, game).filter(|_| ours) {
+        if let Some(Some(has)) = d.check(ours, |f| game.done(f)).filter(|_| ours) {
             push(Line::Reward(has.then_some(dungeon)));
         }
         dungeon += 1;
@@ -184,21 +184,6 @@ pub fn lines(
         stone += 1;
     }
     n
-}
-
-impl Digits<'_> {
-    /// The next flag group: none past the end, `Some(None)` for an empty
-    /// one (a thing the dungeon doesn't have), else whether any of its
-    /// flags is set, asked only when `ask`.
-    fn check(&mut self, ask: bool, game: &mut dyn Reads) -> Option<Option<bool>> {
-        let flags = self.flags()?;
-        let mut set = false;
-        for _ in 0..flags {
-            let flag = self.flag()?;
-            set |= ask && game.done(flag);
-        }
-        Some((flags > 0).then_some(set))
-    }
 }
 
 /// One dungeon of the `Dungeons` label: its area, its small key total
