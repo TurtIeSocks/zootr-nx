@@ -239,17 +239,15 @@ impl StandIn<'_> {
         // Every stand-in plays the spin, then a pose: the item's own list
         // may name neither (a sword's is empty, the bow's lacks the spin).
         let mut placed = Placed::default();
-        let mut spin = true;
         let pose = match &self.stand {
             Stand::Shelf { turn, gap, plank } => {
                 let fit = fit(tables, template, item, *turn, *gap, *plank)?;
                 placed = Placed {
                     rise: fit.rise,
-                    rotate: fit.rotate,
+                    rotate: None,
                     middle: Some(fit.middle),
                     scale: (fit.scale != 1.0).then_some(fit.scale),
                 };
-                spin = fit.spin;
                 fit.pose
             }
             Stand::Placed(goods) => {
@@ -277,12 +275,11 @@ impl StandIn<'_> {
                     middle: Some(fit.middle),
                     scale: (fit.scale != 1.0).then_some(fit.scale),
                 };
-                spin = true;
                 pose
             }
             Stand::Body => rest_pose(&tables.actor, template, item)?,
         };
-        let animations = self.animate(name, &pose, spin, &like, &mut refs, &mut new_files)?;
+        let animations = self.animate(name, &pose, &like, &mut refs, &mut new_files)?;
         let links = self.links(drop_ai.is_some())?;
         for (key, _) in links {
             match component(&given, key) {
@@ -365,20 +362,18 @@ impl StandIn<'_> {
         Ok(placed)
     }
 
-    /// Its animations: the spin when `spin`, then `pose`. Returns them for
+    /// Its animations: the spin, then `pose`. Returns them for
     /// its row.
     fn animate<'a>(
         &'a self,
         name: &str,
         pose: &str,
-        spin: bool,
         like: &BymlDoc,
         refs: &mut BymlMap,
         new_files: &mut Vec<NewFile<'a>>,
     ) -> Result<Byml> {
         let template = &self.template;
-        let spun = spin.then(|| archive(SPIN));
-        let animations = Byml::Array(spun.into_iter().chain([archive(pose)]).collect());
+        let animations = Byml::Array(vec![archive(SPIN), archive(pose)]);
         let template_param = path_of(template, ANIMATION)?;
         let mut param = resolved(template, &template_param)?;
         param.insert(ANIMATIONS.get().into(), animations.clone());

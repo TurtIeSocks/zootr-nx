@@ -327,7 +327,6 @@ mod tests {
         let [x, y, z] = goron.pos;
         let entry = cursors::entry([x, y, z], rise, fit.middle);
         assert!(cursors.contains(&entry), "{entry:?} in {cursors:?}");
-        assert!(fit.spin);
         let lift = (cursors::LIFT * 1000.0) as i16;
         let [bx, by, bz] = entry.by;
         assert!(

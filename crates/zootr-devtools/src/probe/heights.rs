@@ -629,14 +629,8 @@ pub(super) fn shelves(
             let (height, width) = shown.size();
             let still = shown.scaled(fit.scale).middle(&heights::euler(turn), false);
             println!(
-                "    {item}: pose {}{}  rise {:+.4}  turn {}  size {height:.3}x{width:.3}  scale {:.2}  middle {:+.3?}  box {:+.3?}",
-                fit.pose,
-                if fit.spin { "" } else { " (still)" },
-                fit.rise,
-                fit.rotate.map_or("none".into(), |r| format!("{r:.4?}")),
-                fit.scale,
-                fit.middle,
-                still,
+                "    {item}: pose {}  rise {:+.4}  size {height:.3}x{width:.3}  scale {:.2}  middle {:+.3?}  box {:+.3?}",
+                fit.pose, fit.rise, fit.scale, fit.middle, still,
             );
         }
     }
