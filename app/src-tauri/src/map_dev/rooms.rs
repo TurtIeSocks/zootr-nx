@@ -21,6 +21,7 @@ use zootr_logic::rules::switches::Switches;
 use zootr_logic::rules::waterfall::{LinkLine, links_of};
 use zootr_services::config::Config;
 
+use super::draw::given;
 use super::{DevLogics, checkout};
 use crate::map::Maps;
 use crate::{Res, blocking};
@@ -315,7 +316,6 @@ pub(crate) async fn dev_set_checks(
                 Ok((c.leaf, hash))
             })
             .collect::<anyhow::Result<Vec<_>>>()?;
-        let given = |s: Option<String>| s.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
         let edit = CheckEdit {
             needs: given(needs),
             why: given(why),

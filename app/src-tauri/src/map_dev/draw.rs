@@ -63,7 +63,7 @@ pub(crate) enum DevEntry {
 }
 
 /// `s` trimmed, or nothing when that leaves nothing.
-fn given(s: Option<String>) -> Option<String> {
+pub(super) fn given(s: Option<String>) -> Option<String> {
     s.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty())
 }
 
