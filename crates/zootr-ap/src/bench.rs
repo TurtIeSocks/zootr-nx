@@ -2,14 +2,13 @@
 //! row in a TSV, and a metric flagged when it runs well past its last few.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
 use ounce_romfs::Romfs;
 
 use super::ApSeed;
-use super::room::Archipelago;
+use super::room::{Archipelago, git};
 use super::there::There;
 use zootr_game::progress::Run;
 use zootr_seed::generate::{self, Extras};
@@ -343,16 +342,6 @@ pub fn table(history: &[Row], new: &[Row]) -> String {
         );
     }
     out
-}
-
-pub fn git(dir: &Path, args: &[&str]) -> Result<String> {
-    let out = Command::new("git").arg("-C").arg(dir).args(args).output()?;
-    ensure!(
-        out.status.success(),
-        "git {args:?} failed in {}",
-        dir.display()
-    );
-    Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
 }
 
 #[cfg(test)]

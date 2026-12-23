@@ -78,7 +78,7 @@ impl Archipelago {
             )?,
             true => {
                 let head = git(&self.checkout, &["rev-parse", "HEAD"])?;
-                git(&self.worktree, &["checkout", "-q", "--detach", head.trim()])?
+                git(&self.worktree, &["checkout", "-q", "--detach", &head])?
             }
         };
         let host = self.checkout.join("host.yaml");
@@ -122,7 +122,7 @@ impl Archipelago {
 pub struct Generated {
     pub multi: PathBuf,
     /// In [`SLOTS`] order.
-    pub slots: Vec<PathBuf>,
+    pub slots: [PathBuf; SLOTS.len()],
 }
 
 impl Generated {
@@ -140,9 +140,11 @@ impl Generated {
 
     fn find(out: &Path) -> Result<Self> {
         let multi = only(out, |n| n.ends_with(".archipelago"))?;
-        let slots = (SLOTS.iter().enumerate())
-            .map(|(i, s)| only(out, |n| n.ends_with(&format!("_P{}_{s}.apznx", i + 1))))
-            .collect::<Result<_>>()?;
+        let slot = |i: usize| {
+            let end = format!("_P{}_{}.apznx", i + 1, SLOTS[i]);
+            only(out, |n| n.ends_with(&end))
+        };
+        let slots = [slot(0)?, slot(1)?];
         Ok(Self { multi, slots })
     }
 }
@@ -519,9 +521,11 @@ fn run(cmd: &mut Command) -> Result<()> {
     output(cmd).map(drop)
 }
 
-/// Runs `git -C dir args`, its stdout on success.
-fn git(dir: &Path, args: &[&str]) -> Result<String> {
-    output(Command::new("git").arg("-C").arg(dir).args(args))
+/// Runs `git -C dir args`, its stdout trimmed on success.
+pub fn git(dir: &Path, args: &[&str]) -> Result<String> {
+    let out = output(Command::new("git").arg("-C").arg(dir).args(args));
+    let out = out.with_context(|| format!("git {args:?} in {}", dir.display()))?;
+    Ok(out.trim().to_owned())
 }
 
 /// Runs `cmd`, its stdout on success, else its stderr's tail as the error.
@@ -568,7 +572,7 @@ mod tests {
             preset: "defaults".into(),
             generated: Generated {
                 multi: home.join("AP_1.archipelago"),
-                slots: vec!["AP_1_P1_Link.apznx".into(), "AP_1_P2_Zelda.apznx".into()],
+                slots: ["AP_1_P1_Link.apznx".into(), "AP_1_P2_Zelda.apznx".into()],
             },
             fifo: home.join("server.in"),
             log: home.join("server.log"),

@@ -154,7 +154,7 @@ pub(super) fn room_command(game: &Path, cmd: RoomCommand) -> Result<()> {
         }
         RoomCommand::Setup { on, at } => {
             let ap = Archipelago::find(at.archipelago, &home)?;
-            let rev = zootr_ap::bench::git(&ap.checkout, &["rev-parse", "HEAD"])?;
+            let rev = room::git(&ap.checkout, &["rev-parse", "HEAD"])?;
             there(&on)?.setup(&rev)?;
             println!("Archipelago {} ready on {on}", &rev[..9]);
             Ok(())
