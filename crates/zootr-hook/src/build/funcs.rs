@@ -24,7 +24,12 @@ pub type Name = *const *const u8;
 pub struct Fixed {
     pub text: *mut u8,
     pub capacity: i32,
-    pub buffer: [u8; 64],
+    pub buffer: [u8; Self::ROOM],
+}
+
+impl Fixed {
+    /// How much its buffer holds.
+    pub const ROOM: usize = 64;
 }
 
 /// A message the lookup fills: its text, its length, and a word the
