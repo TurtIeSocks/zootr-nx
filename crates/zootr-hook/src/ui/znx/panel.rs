@@ -32,6 +32,8 @@ pub const WORDS: [(&str, &str); 9] = [
 /// of each stone's hinted item, by stone.
 pub const REWARD_NAME: &[u8] = b"R";
 pub const HINT_ITEM: &[u8] = b"H";
+/// The labels of a small key count after a slash, by the count: `/3`.
+pub const OF: &[u8] = b"Of";
 
 /// A panel line's panes, each named its kind's name then its line's
 /// number in two digits. Only the first line has the key numbers: the
@@ -41,19 +43,25 @@ pub enum Side {
     Word,
     Value,
     Held,
-    Of,
+    Found,
     Total,
 }
 
 impl Side {
-    pub const ALL: [Self; 5] = [Self::Word, Self::Value, Self::Held, Self::Of, Self::Total];
+    pub const ALL: [Self; 5] = [
+        Self::Word,
+        Self::Value,
+        Self::Held,
+        Self::Found,
+        Self::Total,
+    ];
 
     const fn kind(self) -> &'static [u8] {
         match self {
             Self::Word => b"ZnxWord",
             Self::Value => b"ZnxValue",
             Self::Held => b"ZnxHeld",
-            Self::Of => b"ZnxOf",
+            Self::Found => b"ZnxGot",
             Self::Total => b"ZnxKeys",
         }
     }
@@ -79,8 +87,9 @@ impl Part {
 /// One line of the panel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Line {
-    /// The small keys Link holds, of the dungeon's total.
-    Keys { held: u32, total: u32 },
+    /// The small keys Link holds, those he has found and the dungeon's
+    /// total: never more held than found, nor found than there are.
+    Keys { held: u32, found: u32, total: u32 },
     /// Whether he holds the boss key, map or compass.
     Has(Part, bool),
     /// The reward, by the dungeon's place in `Dungeons`, once he has it.
@@ -145,13 +154,15 @@ pub fn lines(
     };
     let mut d = Digits::new(dungeons);
     let mut dungeon = 0;
-    while let (Some(a), Some(total), Some(held)) = (d.take(COUNT), d.take(KIND), d.take(BOOL)) {
-        let ours = a as usize == area;
+    while let (Some(a), Some(total), Some(held), Some(found)) =
+        (d.take(COUNT), d.take(KIND), d.take(BOOL), d.take(BOOL))
+    {
+        let (ours, total) = (a as usize == area, total as u32);
         if ours && total > 0 {
-            push(Line::Keys {
-                held: game.int(held as u32),
-                total: total as u32,
-            });
+            // A save from before our keys counted as found has held ones only.
+            let held = game.int(held as u32).min(total);
+            let found = game.int(found as u32).clamp(held, total);
+            push(Line::Keys { held, found, total });
         }
         for part in Part::ALL {
             if let Some(Some(has)) = d.check(ours, game).filter(|_| ours) {
@@ -190,13 +201,19 @@ impl Digits<'_> {
 }
 
 /// One dungeon of the `Dungeons` label: its area, its small key total
-/// and the hash of the Int counting them, then the flags of its boss key,
-/// map, compass and reward, each empty when it has none.
+/// and the hashes of the Ints counting those held and those found, then the
+/// flags of its boss key, map, compass and reward, each empty when it has
+/// none.
 #[cfg(not(target_os = "none"))]
-pub fn encode_dungeon(out: &mut String, area: usize, keys: (u8, u32), groups: [&[Flag]; 4]) {
+pub fn encode_dungeon(
+    out: &mut String,
+    area: usize,
+    (total, counters): (u8, [u32; 2]),
+    groups: [&[Flag]; 4],
+) {
     put(out, area as u64, COUNT);
-    put(out, keys.0.into(), KIND);
-    put(out, keys.1.into(), BOOL);
+    put(out, total.into(), KIND);
+    counters.iter().for_each(|&c| put(out, c.into(), BOOL));
     groups.iter().for_each(|g| encode_check(out, g));
 }
 
@@ -213,7 +230,8 @@ mod tests {
     use super::*;
 
     const FOREST: usize = 3;
-    const KEYS: u32 = 0x1234;
+    const HELD: u32 = 0x1234;
+    const FOUND: u32 = 0x1235;
     const BOSS: Flag = Flag::Bool(0x10);
     const MAP_GOT: Flag = Flag::Bool(0x11);
     const COMPASS_GOT: Flag = Flag::Bool(0x12);
@@ -224,13 +242,18 @@ mod tests {
     }
 
     fn panel(set: &[Flag], area: usize) -> Vec<Line> {
+        panel_with([2, 3], set, area)
+    }
+
+    /// The panel of `area` with `keys` held and found and `set` flags on.
+    fn panel_with(keys: [u32; 2], set: &[Flag], area: usize) -> Vec<Line> {
         let mut dungeons = String::new();
         // A dungeon with no keys, no boss key and a map only, first.
-        encode_dungeon(&mut dungeons, 0, (0, 0), [&[], &[MAP_GOT], &[], &[]]);
+        encode_dungeon(&mut dungeons, 0, (0, [0; 2]), [&[], &[MAP_GOT], &[], &[]]);
         encode_dungeon(
             &mut dungeons,
             FOREST,
-            (5, KEYS),
+            (5, [HELD, FOUND]),
             [&[BOSS], &[MAP_GOT], &[COMPASS_GOT], &[REWARD_GOT]],
         );
         let mut stones = String::new();
@@ -239,21 +262,20 @@ mod tests {
         encode_stone(&mut stones, 0x22, FOREST);
         let (dungeons, stones) = (label(dungeons), label(stones));
         let mut out = [Line::Hint(0); LINES];
-        let mut game = Game { keys: 2, set };
+        let mut game = Game { keys, set };
         let n = lines((&dungeons, &stones), area, &mut game, &mut out);
         out[..n].to_vec()
     }
 
-    /// A game whose key counters all read `keys` and whose `set` flags
-    /// are set.
-    pub(crate) struct Game<'a> {
-        pub keys: u32,
-        pub set: &'a [Flag],
+    /// A game with `keys` held and found, whose `set` flags are set.
+    struct Game<'a> {
+        keys: [u32; 2],
+        set: &'a [Flag],
     }
 
     impl Reads for Game<'_> {
-        fn int(&mut self, _: u32) -> u32 {
-            self.keys
+        fn int(&mut self, hash: u32) -> u32 {
+            self.keys[usize::from(hash == FOUND)]
         }
         fn done(&mut self, flag: Flag) -> bool {
             self.set.contains(&flag)
@@ -266,7 +288,11 @@ mod tests {
         assert_eq!(
             panel(&set, FOREST),
             [
-                Line::Keys { held: 2, total: 5 },
+                Line::Keys {
+                    held: 2,
+                    found: 3,
+                    total: 5
+                },
                 Line::Has(Part::BossKey, false),
                 Line::Has(Part::Map, true),
                 Line::Has(Part::Compass, false),
@@ -275,6 +301,20 @@ mod tests {
             ],
             "the first stone isn't read, the second names another area"
         );
+    }
+
+    #[test]
+    fn keys_used_stay_found_and_no_count_passes_the_next() {
+        let keys = |held, found| match panel_with([held, found], &[], FOREST)[0] {
+            Line::Keys { held, found, total } => [held, found, total],
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(keys(0, 0), [0, 0, 5]);
+        assert_eq!(keys(0, 2), [0, 2, 5], "both used");
+        assert_eq!(keys(5, 5), [5, 5, 5], "a ring");
+        assert_eq!(keys(2, 0), [2, 2, 5], "a save that never counted found");
+        assert_eq!(keys(9, 0), [5, 5, 5], "more than there are");
+        assert_eq!(keys(1, 9), [1, 5, 5]);
     }
 
     #[test]
@@ -290,16 +330,25 @@ mod tests {
         assert_eq!(reward.value().unwrap().text(), "Unknown");
         assert_eq!(Line::Reward(Some(4)).value().unwrap().text(), "R4");
         assert_eq!(Line::Hint(31).value().unwrap().text(), "H31");
-        assert!(Line::Keys { held: 0, total: 1 }.value().is_none());
+        let keys = Line::Keys {
+            held: 0,
+            found: 1,
+            total: 1,
+        };
+        assert!(keys.value().is_none());
         assert_eq!(Line::Has(Part::Compass, true).word().text(), "WordCompass");
         assert_eq!(Side::Value.pane(9).text(), "ZnxValue09");
+        assert_eq!(Side::Found.pane(0).text(), "ZnxGot00");
         assert_eq!(Side::Total.pane(0).text(), "ZnxKeys00");
 
         let mut stones = String::new();
         (0..LINES + 3).for_each(|i| encode_stone(&mut stones, i as u32, 0));
         let mut out = [Line::Hint(0); LINES];
         let all: Vec<Flag> = (0..LINES as u32 + 3).map(Flag::Bool).collect();
-        let mut game = Game { keys: 0, set: &all };
+        let mut game = Game {
+            keys: [0; 2],
+            set: &all,
+        };
         let n = lines((b"", stones.as_bytes()), 0, &mut game, &mut out);
         assert_eq!((n, out[LINES - 1]), (LINES, Line::Hint(LINES as u16 - 1)));
     }

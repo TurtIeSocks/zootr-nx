@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::Result;
 use zootr_hook::ui::znx::{self, Flag, Label, MAX_AREAS};
 
+use crate::dungeon::Dungeon;
 use crate::gamedata::GameData;
 use crate::generate::Spot;
 use crate::text::{Color, Line};
@@ -47,6 +48,10 @@ pub fn lines(gd: &GameData, spots: &[Spot]) -> Result<Vec<Line>> {
     lines.push((label(znx::FLAGS), flags).into());
     let numbers = (0..=MOST).map(|n| (Label::number(n).text().into(), n.to_string()));
     lines.extend(numbers.map(Line::from));
+    // The panel's small key counts, each after its slash.
+    let most_keys = Dungeon::ALL.iter().map(|d| d.keys()).max().unwrap_or(0);
+    let of = (0..=most_keys).map(|n| (Label::new(znx::OF, n, 1).text().into(), format!("/{n}")));
+    lines.extend(of.map(Line::from));
     Ok(lines)
 }
 
@@ -166,6 +171,9 @@ mod tests {
         assert!(!lines.contains_key("C3"));
         assert_eq!(lines["0"], "0");
         assert_eq!(lines["999"], "999");
+        // The Training Ground's 9 keys are the most.
+        assert_eq!([&lines["Of0"], &lines["Of9"]], ["/0", "/9"]);
+        assert!(!lines.contains_key("Of10"));
 
         let mut d = Digits::new(lines["Areas"].as_bytes());
         assert_eq!((d.areas(), d.count(), d.count()), (2, Some(1), Some(2)));

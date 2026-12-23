@@ -13,7 +13,7 @@ pub use checks::{
     View,
 };
 pub use panel::{
-    DUNGEONS, HINT_ITEM, LINES, Line, Part, REWARD_NAME, Reads, STONES, Side, WORDS, lines,
+    DUNGEONS, HINT_ITEM, LINES, Line, OF, Part, REWARD_NAME, Reads, STONES, Side, WORDS, lines,
 };
 #[cfg(not(target_os = "none"))]
 pub use panel::{encode_dungeon, encode_stone};

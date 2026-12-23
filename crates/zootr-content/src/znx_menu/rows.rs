@@ -34,8 +34,9 @@ fn side(side: Side) -> (f32, f32, Place) {
         Side::Word => (150.0, 600.0, Place::Left),
         Side::Value => (1115.0, 1270.0, Place::Left),
         Side::Held => (560.0, 150.0, Place::Right),
-        Side::Of => (655.0, 40.0, Place::Centre),
-        Side::Total => (750.0, 150.0, Place::Left),
+        // Each a slash and one digit.
+        Side::Found => (685.0, 100.0, Place::Left),
+        Side::Total => (785.0, 100.0, Place::Left),
     }
 }
 

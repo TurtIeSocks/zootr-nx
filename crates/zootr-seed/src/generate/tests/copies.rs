@@ -51,9 +51,9 @@ fn key_chests_are_checks_and_hold_no_key_only_when_keys_start() {
     let forest: Vec<_> = forest
         .filter(|d| d.contains(map::FOREST_TEMPLE.get()))
         .collect();
-    // Its count shows and is full, and its boss key is held.
+    // Its count shows, held and found are full, and its boss key is held.
     let to = forest.iter().filter_map(|d| Some(d.rsplit_once("-> ")?.1));
-    assert!(to.eq(["true", "5", "true"]), "{forest:?}");
+    assert!(to.eq(["true", "5", "5", "true"]), "{forest:?}");
     let off = shuffle(
         &romfs,
         &dir.join("off"),

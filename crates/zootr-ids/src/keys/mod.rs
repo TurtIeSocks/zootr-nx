@@ -168,14 +168,17 @@ pub fn is_key(item: &str) -> bool {
     is_dungeon_key(item) || item.starts_with(FORTRESS_KEY)
 }
 
-/// The dungeon table's fields for a held boss key, map and compass. The
-/// dump keeps them only as hashes, so they're spelled out here.
+/// The dungeon table's fields for a held boss key, map and compass, and
+/// two about its small keys. The dump keeps them only as hashes, so they're
+/// spelled out here.
 pub const IS_GET_BOSS_KEY: &str = "IsGetBossKey";
 pub const IS_GET_MAP: &str = "IsGetMap";
 /// On once Link has found one of a dungeon's small keys: the HUD and the
 /// map screen draw its count only then, a 0 included, and only the game's
 /// own small key turns it on, never a copy.
 const IS_GET_SMALL_KEY_ONCE: &str = "IsGetSmallKeyOnce";
+/// Its count of the small keys Link has found.
+const SMALL_KEY_TOTAL_NUM: &str = "SmallKeyTotalNum";
 pub const IS_GET_COMPASS: &str = "IsGetCompass";
 
 /// The save's `field` of `dungeon`, its member of the dungeon table.
@@ -188,9 +191,22 @@ pub fn boss_flag(dungeon: Dungeon) -> String {
     dungeon_flag(dungeon.name(), IS_GET_BOSS_KEY)
 }
 
-/// The Int counting `place`'s small keys.
+/// The Int counting the small keys of `place`'s that Link holds: a door he
+/// opens takes one.
 pub fn small_flag(place: impl Into<KeyPlace>) -> String {
     dungeon_flag(place.into().name(), field::SMALL_KEY_NUM)
+}
+
+/// The Int counting the small keys of `place`'s that Link has found, the
+/// ones he used included.
+pub fn found_flag(place: impl Into<KeyPlace>) -> String {
+    dungeon_flag(place.into().name(), SMALL_KEY_TOTAL_NUM)
+}
+
+/// `place`'s two counters, each at `keys`: held and found.
+fn filled(place: impl Into<KeyPlace>, keys: usize) -> [String; 2] {
+    let place = place.into();
+    [small_flag(place), found_flag(place)].map(|counter| format!("{counter}={keys}"))
 }
 
 /// The Bool that has the game show how many of `place`'s small keys Link
@@ -209,9 +225,9 @@ pub fn copy_flag(item: &str) -> Option<String> {
     })
 }
 
-/// The new-game defaults that fill every dungeon's counter with `keys`
+/// The new-game defaults that fill every dungeon's counters with `keys`
 /// from the start, set each boss key flag held from the start (not Ganon's
-/// Castle's with `ganon_goal`), and fill the Fortress's counter with
+/// Castle's with `ganon_goal`), and fill the Fortress's counters with
 /// `fortress` from the start, one key for each of the `jailed` cells.
 /// Wherever small keys are moved, their count shows from the start: Link
 /// may hold some before he goes in.
@@ -228,7 +244,7 @@ pub fn defaults(
             edits.push(format!("{}=true", shown_flag(d)));
         }
         if keys == DungeonKeys::Start {
-            edits.push(format!("{}={}", small_flag(d), d.keys()));
+            edits.extend(filled(d, d.keys() as usize));
         }
         if d.boss_key() && boss_of(d, keys, bosses, ganon_goal) == Some(BossKeys::Start) {
             edits.push(format!("{}=true", boss_flag(d)));
@@ -237,7 +253,7 @@ pub fn defaults(
     if fortress.moved() && jailed > 0 {
         edits.push(format!("{}=true", shown_flag(KeyPlace::Fortress)));
         if fortress == FortressKeys::Start {
-            edits.push(format!("{}={jailed}", small_flag(KeyPlace::Fortress)));
+            edits.extend(filled(KeyPlace::Fortress, jailed));
         }
     }
     edits
@@ -268,9 +284,10 @@ mod tests {
     #[test]
     fn the_defaults_name_each_dungeon_with_its_count() {
         let edits = small_and_boss(DungeonKeys::Start, BossKeys::Start);
-        assert_eq!(edits.len(), 8 + 8 + 6);
+        assert_eq!(edits.len(), 8 + 2 * 8 + 6);
         for line in [
             &format!("{}=5", small_flag(Dungeon::ForestTemple)),
+            &format!("{}=5", found_flag(Dungeon::ForestTemple)),
             &format!("{}=true", boss_flag(Dungeon::ForestTemple)),
             &format!("{}=1", small_flag(Dungeon::GanonsCastle)),
             &format!("{}=true", boss_flag(Dungeon::GanonsCastle)),
@@ -285,7 +302,8 @@ mod tests {
             thieves(FortressKeys::Start, 4),
             [
                 format!("{}=true", shown_flag(KeyPlace::Fortress)),
-                format!("{}=4", small_flag(KeyPlace::Fortress))
+                format!("{}=4", small_flag(KeyPlace::Fortress)),
+                format!("{}=4", found_flag(KeyPlace::Fortress)),
             ]
         );
     }
@@ -318,7 +336,7 @@ mod tests {
             smalls.iter().filter(|e| is_boss(e)).collect::<Vec<_>>(),
             [&castle]
         );
-        assert_eq!(smalls.len(), 8 + 8 + 1);
+        assert_eq!(smalls.len(), 8 + 2 * 8 + 1);
         // The temples' boss keys from the start fill no counter.
         let bosses = small_and_boss(DungeonKeys::Vanilla, BossKeys::Start);
         assert_eq!(bosses.len(), 5);
