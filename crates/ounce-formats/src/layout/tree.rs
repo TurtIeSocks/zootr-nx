@@ -445,14 +445,12 @@ impl Tree {
         };
         w.node(self.root);
         let data_end = w.out.len();
-        let mut at = data_end;
         let mut blob = vec![];
         for &i in &w.order {
-            w.placed[i] = Some(at + blob.len());
+            w.placed[i] = Some(data_end + blob.len());
             blob.extend_from_slice(&self.pool[i]);
             blob.extend_from_slice(&self.tails[i]);
         }
-        at += blob.len();
         let Writer {
             mut out,
             fix,
@@ -461,7 +459,6 @@ impl Tree {
             ..
         } = w;
         out.extend_from_slice(&blob);
-        debug_assert_eq!(out.len(), at);
         for (at, to) in fix {
             let target = match to {
                 To::Obj(id) => pos[&id],
@@ -804,6 +801,31 @@ mod tests {
             }
         }
         b
+    }
+
+    #[test]
+    fn a_built_layout_reads_back_the_same() {
+        let mut tree = Tree::parse(&bare()).unwrap();
+        // Two dictionaries naming one pool entry, written once.
+        let name = tree.intern("Fake");
+        for (slot, t, size) in [(0xa0, "Align", 8), (0xe0, "Capture", 0x10)] {
+            tree.objs.push(Obj::Node {
+                t,
+                buf: vec![1; size],
+                align: 8,
+                ptr: BTreeMap::new(),
+            });
+            let obj = tree.objs.len() - 1;
+            let named = Named {
+                name,
+                obj,
+                hash: None,
+            };
+            tree.dict_mut(slot).unwrap().push(named);
+        }
+        let built = tree.build();
+        assert_eq!(built.windows(5).filter(|w| w == b"Fake\0").count(), 1);
+        assert_eq!(Tree::parse(&built).unwrap().build(), built);
     }
 
     #[test]
