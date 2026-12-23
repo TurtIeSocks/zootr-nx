@@ -1,13 +1,12 @@
 //! Where a seed is beaten: each exit into Ganondorf's stage with what it
-//! needs, the win condition and the tower's keys included, and whether
-//! Link gets there.
+//! needs, the win condition and the tower's keys included.
 
 use anyhow::{Result, ensure};
 use oot_api::Ability;
 
-use super::{Scan, World, eras_of};
+use super::{Scan, eras_of};
 use crate::known::{Name, map};
-use crate::rules::{Book, Ctx, Have, Need};
+use crate::rules::{Book, Ctx, Need};
 use crate::world::Era;
 
 /// Where the seed is beaten: Ganondorf's stage.
@@ -46,33 +45,15 @@ pub(super) fn exits(
     Ok(goal)
 }
 
-impl World {
-    /// Each exit into `GOAL`: its place and what it needs.
-    pub fn goal(&self) -> &[(usize, Need)] {
-        &self.goal
-    }
-
-    /// Whether Link reaches Ganondorf with `have`.
-    pub fn beaten(&self, have: &Have) -> bool {
-        self.beaten_at(&self.seen(have), have)
-    }
-
-    /// Whether Link reaches Ganondorf with `have` from the places `seen`.
-    pub fn beaten_at(&self, seen: &[bool], have: &Have) -> bool {
-        let era = |p: usize| self.places[p].1;
-        self.goal
-            .iter()
-            .any(|(p, need)| seen[*p] && need.met(have, era(*p)))
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use super::super::World;
     use super::super::tests::{adult_edges, world};
     use super::*;
     use crate::dungeon::Dungeon;
     use crate::keys;
     use crate::known::ours;
+    use crate::rules::Have;
     use crate::settings::{Bombchus, Bridge, NewGame, Setting, Trials, Words};
     use crate::vocab::{Beat, Item};
 

@@ -15,7 +15,7 @@ const LACKING: u32 = 1000;
 /// (Dodongo's Cavern's way out lands past the trail's boulder).
 const UNREACHED: u32 = LACKING * LACKING;
 
-impl World {
+impl Graph {
     /// The way to the check `hash` for Link holding `have`: its location's
     /// index and the edges to it in order. The way with the fewest steps
     /// he can't pass yet wins, then the shortest. `None` when nothing could
@@ -24,7 +24,7 @@ impl World {
         self.to_check(have, hash, &[(self.start, 0)], &|_| true)
     }
 
-    /// [`World::way`] inside the places `inside` keeps (the check's area),
+    /// [`Graph::way`] inside the places `inside` keeps (the check's area),
     /// from each of its ways in: the places an edge from outside it or a
     /// warp lands at, and the start when it's inside. A way in Link
     /// doesn't reach (`seen`) weighs more than any way from one he does.
@@ -40,7 +40,7 @@ impl World {
         self.to_check(have, hash, &self.doors(inside, seen), &within)
     }
 
-    /// [`World::way_in`] to the source `source` (a flag's, or an item's)
+    /// [`Graph::way_in`] to the source `source` (a flag's, or an item's)
     /// instead of a check: the edges to whichever of its places is
     /// cheapest. `None` when nothing could ever open one.
     pub fn way_to_source(
@@ -73,7 +73,7 @@ impl World {
             .collect()
     }
 
-    /// [`World::search`] for the check `hash`: its location's index and
+    /// [`Graph::search`] for the check `hash`: its location's index and
     /// the edges to it.
     fn to_check(
         &self,
@@ -185,11 +185,11 @@ mod tests {
 
     /// Four places in a row, a check at the last, and a shortcut from the
     /// first to the last that needs an item.
-    fn world() -> World {
+    fn world() -> Graph {
         let places = (0..4)
             .map(|i| (format!("FakeMap#{i:02}"), Era::Child))
             .collect();
-        World {
+        Graph {
             places,
             edges: vec![
                 edge(0, 1, Need::Always),
@@ -197,18 +197,12 @@ mod tests {
                 edge(2, 3, Need::Always),
                 edge(0, 3, item(A)),
             ],
-            vias: vec![],
-            moved: HashSet::new(),
-            starts: Default::default(),
             locations: vec![Location {
                 hash: 1,
                 place: 3,
                 need: Need::Always,
             }],
-            sources: vec![],
-            obstacles: BTreeMap::new(),
-            goal: vec![],
-            start: 0,
+            ..Default::default()
         }
     }
 

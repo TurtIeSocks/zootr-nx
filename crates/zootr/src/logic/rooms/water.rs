@@ -119,7 +119,7 @@ mod tests {
     use super::*;
     use crate::known::item;
     use crate::logic::scan::Scan;
-    use crate::logic::{Build, World, regions, waters};
+    use crate::logic::{Build, Graph, regions, waters};
     use crate::rules::rooms::{Place, Water};
     use crate::rules::{Book, Ctx, Have, parse};
     use crate::world::Era;
@@ -263,17 +263,12 @@ mod tests {
         };
         let start = b.lands_at("FakeWater", "Front", Era::Adult).unwrap();
         assert_eq!(all[start], field("FakeWater"), "the start's level");
-        let world = World {
+        let world = Graph {
             places: all.clone(),
             edges: b.room_edges().unwrap(),
-            vias: vec![],
-            moved: Default::default(),
-            starts: Default::default(),
-            locations: vec![],
             sources: b.room_flags().unwrap(),
-            obstacles: Default::default(),
-            goal: vec![],
             start,
+            ..Default::default()
         };
         let switch = (world.sources.iter()).find(|s| s.name == "Fake Floor Switch");
         let switch = &switch.unwrap().item;

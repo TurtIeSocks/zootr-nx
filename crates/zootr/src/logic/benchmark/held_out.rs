@@ -16,7 +16,7 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use super::{Row, Verdict, short_of};
-use crate::logic::World;
+use crate::logic::Graph;
 use crate::logic::bypass::Without;
 use crate::logic::nothing::{self, Bare, Set};
 use crate::logic::scope::Scope;
@@ -138,14 +138,14 @@ fn tries(start: &Have, everything: &Have, needs: &[Need], era: Era) -> Result<Ve
 /// reverse: played from `from` among the places `inside` keeps, counting
 /// the checks at the places `kept` keeps.
 fn by_reach(
-    built: &World,
-    laid: &World,
+    built: &Graph,
+    laid: &Graph,
     from: &[usize],
     inside: &dyn Fn(usize) -> bool,
     kept: &[bool],
     tries: &[Without],
 ) -> (bool, bool) {
-    let reached = |world: &World, t: &Without| -> BTreeSet<u64> {
+    let reached = |world: &Graph, t: &Without| -> BTreeSet<u64> {
         let play = world.play_in(from, inside, &|s| t.keeps(s), &t.have, &HashMap::new());
         (play.first.iter().zip(&world.locations))
             .filter(|(first, l)| first.is_some() && kept[l.place])
@@ -175,8 +175,8 @@ mod tests {
 
     /// A vale whose ledge chest, needing `chest`, stands past a glide
     /// needing `glide`.
-    fn vale(glide: Need, chest: Need) -> World {
-        World {
+    fn vale(glide: Need, chest: Need) -> Graph {
+        Graph {
             places: vec![
                 ("FakeVale_Child".into(), Era::Child),
                 ("FakeVale_Child#02".into(), Era::Child),
@@ -187,18 +187,12 @@ mod tests {
                 need: glide,
                 words: None,
             }],
-            vias: vec![],
-            moved: Default::default(),
-            starts: Default::default(),
             locations: vec![Location {
                 hash: 1,
                 place: 1,
                 need: chest,
             }],
-            sources: vec![],
-            obstacles: BTreeMap::new(),
-            goal: vec![],
-            start: 0,
+            ..Default::default()
         }
     }
 

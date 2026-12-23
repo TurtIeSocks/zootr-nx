@@ -56,7 +56,7 @@ impl Sets {
     /// Searches `world` holding `start`, plus every event and flag it
     /// reaches with that alone. `pool` counts the copies of each item a
     /// source gives too, as [`Fewest::count`]'s does.
-    pub fn new(world: &World, start: &Have, pool: &HashMap<&str, u32>, keep: usize) -> Self {
+    pub fn new(world: &Graph, start: &Have, pool: &HashMap<&str, u32>, keep: usize) -> Self {
         let have = world.play(start, &HashMap::new()).have;
         let fewest = Fewest::new(world);
         Self::search(world, fewest, &have, pool, keep, &[world.start()], &|_| {
@@ -69,7 +69,7 @@ impl Sets {
     /// from its ways in. Each group of actors a rule counts between them
     /// is one item ([`Fewest::classed`]): a bomb bag, not each size.
     pub fn within(
-        world: &World,
+        world: &Graph,
         start: &Have,
         pool: &HashMap<&str, u32>,
         keep: usize,
@@ -89,7 +89,7 @@ impl Sets {
     }
 
     fn search(
-        world: &World,
+        world: &Graph,
         fewest: Fewest,
         have: &Have,
         pool: &HashMap<&str, u32>,
@@ -113,7 +113,7 @@ impl Sets {
 
     /// The sets that get check `hash`, smallest first, each item actor with
     /// its copies. Empty when none does.
-    pub fn of(&self, world: &World, hash: u64) -> Vec<Vec<(String, u32)>> {
+    pub fn of(&self, world: &Graph, hash: u64) -> Vec<Vec<(String, u32)>> {
         let mut found = Vec::new();
         for (l, rule) in world.locations.iter().zip(&self.fewest.locations) {
             if l.hash != hash {
@@ -170,7 +170,7 @@ impl Sets {
     /// Passes sets along edges and into sources until none improves, into
     /// no place `inside` refuses. A pass asks again only what a node that
     /// changed in the last one feeds.
-    fn settle(&mut self, world: &World, inside: &dyn Fn(usize) -> bool) {
+    fn settle(&mut self, world: &Graph, inside: &dyn Fn(usize) -> bool) {
         let f = &self.fewest;
         let (edge_asks, source_asks) = (self.asked(&f.edges), self.asked(&f.sources));
         let mut places_moved = vec![true; world.places.len()];
@@ -369,8 +369,8 @@ mod tests {
 
     /// A child hill, and a cave off it past `cave`, with `locations` and
     /// `sources`.
-    fn hill(cave: Need, locations: Vec<Location>, sources: Vec<Source>) -> World {
-        World {
+    fn hill(cave: Need, locations: Vec<Location>, sources: Vec<Source>) -> Graph {
+        Graph {
             places: vec![
                 ("FakeHill_Child".into(), Era::Child),
                 ("FakeCave_Child".into(), Era::Child),
@@ -381,14 +381,9 @@ mod tests {
                 need: cave,
                 words: None,
             }],
-            vias: vec![],
-            moved: HashSet::new(),
-            starts: Default::default(),
             locations,
             sources,
-            obstacles: BTreeMap::new(),
-            goal: vec![],
-            start: 0,
+            ..Default::default()
         }
     }
 
@@ -403,7 +398,7 @@ mod tests {
         }
     }
 
-    fn sets(world: &World, have: &Have, pool: &[(&str, u32)], hash: u64) -> Vec<Vec<String>> {
+    fn sets(world: &Graph, have: &Have, pool: &[(&str, u32)], hash: u64) -> Vec<Vec<String>> {
         let pool = pool.iter().copied().collect();
         let found = Sets::new(world, have, &pool, KEEP).of(world, hash);
         (found.into_iter())

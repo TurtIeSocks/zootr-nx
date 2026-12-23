@@ -3,6 +3,7 @@
 //! seed's settings from the rule files, the logic graphs and the obstacles.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::ops::{Deref, DerefMut};
 
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
@@ -26,6 +27,8 @@ pub use data::Data;
 pub use exits::Via;
 pub use fewest::Fewest;
 mod goal;
+mod graph;
+pub use graph::{Edge, Gives, Got, Graph, Location, Place, Play, Source};
 mod locations;
 pub mod moving;
 pub mod nothing;
@@ -61,8 +64,6 @@ pub(crate) fn landings(
     Ok(move |map: &str, spot: &str| rooms.lands(map, spot))
 }
 
-pub type Place = (String, Era);
-
 /// Warp songs land on a start point named after the song, which is also the
 /// melody item's suffix.
 pub const WARP_SONGS: &[&Name] = &[
@@ -74,83 +75,32 @@ pub const WARP_SONGS: &[&Name] = &[
     flag::LIGHT_PRELUDE,
 ];
 
-#[derive(Clone)]
-pub struct Edge {
-    /// `None` for a warp, usable from any place in the destination's era.
-    pub from: Option<usize>,
-    pub to: usize,
-    pub need: Need,
-    /// The rule as its rule file writes it, when `need` is that rule alone:
-    /// the check panel reads it. `None` where `need` is built up (a gate's
-    /// flag, a dungeon's inside, its keys).
-    pub words: Option<Expr>,
-}
-
-/// A check at one place. A dungeon check can be at both eras' copies.
-pub struct Location {
-    pub hash: u64,
-    pub place: usize,
-    pub need: Need,
-}
-
-/// An item Link gets outside the shuffle, or a flag he sets in a room.
-#[derive(Clone)]
-pub struct Source {
-    pub name: String,
-    /// Reaching any one of them is enough.
-    pub places: Vec<usize>,
-    /// The item actor, or the flag as `#hash`.
-    pub item: String,
-    pub gives: Gives,
-    pub need: Need,
-    /// The rule as its file writes it, when `need` is that rule alone,
-    /// as [`Edge::words`].
-    pub words: Option<Expr>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Gives {
-    Item,
-    /// A room file's `[[flag]]`.
-    Flag,
-}
-
+/// One seed's world: its [`Graph`], which it reads as, and what the graph
+/// was built from.
 pub struct World {
-    pub places: Vec<Place>,
-    pub edges: Vec<Edge>,
+    pub graph: Graph,
     /// Each edge a door of the entrance table makes.
     pub vias: Vec<Via>,
     /// The (from, to) of each edge through a door the seed's roll gave a
     /// target other than its own.
     pub moved: HashSet<(usize, usize)>,
     pub starts: Starts,
-    pub locations: Vec<Location>,
-    pub sources: Vec<Source>,
     /// Obstacle counts by tool, per node.
     pub obstacles: BTreeMap<String, BTreeMap<String, usize>>,
-    /// Each exit into `GOAL`: its place and what it needs.
-    goal: Vec<(usize, Need)>,
-    /// Where the new file starts.
-    start: usize,
 }
 
-/// Something collected in a playthrough.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Got {
-    Check(u64),
-    Source(usize),
+impl Deref for World {
+    type Target = Graph;
+
+    fn deref(&self) -> &Graph {
+        &self.graph
+    }
 }
 
-/// What a playthrough collected.
-pub struct Play {
-    pub have: Have,
-    /// What each round collected, everything reachable with what came before.
-    pub rounds: Vec<Vec<Got>>,
-    /// Every check reached.
-    pub reached: HashSet<u64>,
-    /// The round each of the world's locations was reached in, by index:
-    /// a check's sphere at each of its eras.
-    pub first: Vec<Option<usize>>,
+impl DerefMut for World {
+    fn deref_mut(&mut self) -> &mut Graph {
+        &mut self.graph
+    }
 }
 
 impl World {
@@ -251,21 +201,19 @@ impl World {
         let goal = goal::exits(book, ctx, scan, &b.rooms, &at, start)?;
         let starts = b.starts(returns);
         Ok(Self {
-            places,
-            edges,
+            graph: Graph {
+                places,
+                edges,
+                locations,
+                sources,
+                goal,
+                start,
+            },
             vias,
             moved,
             starts,
-            locations,
-            sources,
             obstacles: scan.obstacles.clone(),
-            goal,
-            start,
         })
-    }
-
-    pub fn start(&self) -> usize {
-        self.start
     }
 
     /// The room link behind each boss door's edge through its own doorway,
@@ -274,23 +222,6 @@ impl World {
         (self.vias.iter())
             .filter_map(|v| Some((v.edge, v.link.as_ref()?)))
             .collect()
-    }
-
-    /// Every item actor any rule here mentions.
-    pub fn items(&self) -> BTreeSet<&str> {
-        let mut out = BTreeSet::new();
-        let edges = self.edges.iter().map(|e| &e.need);
-        let checks = self.locations.iter().map(|l| &l.need);
-        let sources = self.sources.iter().map(|s| &s.need);
-        // The win's own need too: Triforce pieces and Ganon's soul are
-        // asked for nowhere else.
-        let goal = self.goal.iter().map(|(_, n)| n);
-        edges
-            .chain(checks)
-            .chain(sources)
-            .chain(goal)
-            .for_each(|n| n.items(&mut out));
-        out
     }
 }
 

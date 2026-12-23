@@ -23,7 +23,7 @@ use ounce_romfs::Romfs;
 
 use super::nothing::{self, Bare, Set, cheapest};
 use super::scope::Scope;
-use super::{Edge, Gives, Source, World};
+use super::{Edge, Gives, Graph, Source};
 use crate::rules::rooms::room_part;
 use crate::rules::{Book, Have, Need, flag_hash, water_word};
 use crate::world::Era;
@@ -65,13 +65,13 @@ pub(crate) struct Holding<'a> {
 /// Whether `world` reaches what the edges `cut` lead to without them and
 /// without their need, played from `from` among the places `inside` keeps.
 pub(crate) fn judge(
-    world: &mut World,
+    world: &mut Graph,
     from: &[usize],
     inside: &dyn Fn(usize) -> bool,
     holding: &Holding,
     cut: &[usize],
 ) -> Judged {
-    let reach = |world: &World, have: &Have, sources: &dyn Fn(&Source) -> bool| {
+    let reach = |world: &Graph, have: &Have, sources: &dyn Fn(&Source) -> bool| {
         let play = world.play_in(from, inside, sources, have, &HashMap::new());
         let seen = world.seen_in(from, inside, &play.have);
         (seen, play.have)
@@ -126,7 +126,7 @@ pub(crate) fn judge(
 /// The fewest edges from `from` to any of `to`, among the places `inside`
 /// keeps, holding `have`.
 fn route(
-    world: &World,
+    world: &Graph,
     from: &[usize],
     inside: &dyn Fn(usize) -> bool,
     have: &Have,
@@ -316,29 +316,24 @@ fn link_edges(bare: &Bare, book: &Book) -> HashMap<(usize, usize), Vec<usize>> {
 /// into them, every source, and no checks. Places keep their indexes;
 /// edges are renumbered, `back` gives each its index in the whole.
 struct Sub {
-    world: World,
+    world: Graph,
     index: HashMap<usize, usize>,
     back: Vec<usize>,
 }
 
 impl Sub {
-    fn new(world: &World, kept: &[bool]) -> Self {
+    fn new(world: &Graph, kept: &[bool]) -> Self {
         let back: Vec<usize> = (world.edges.iter().enumerate())
             .filter(|(_, e)| kept[e.to] && e.from.is_none_or(|f| kept[f]))
             .map(|(i, _)| i)
             .collect();
         let index = back.iter().enumerate().map(|(s, &i)| (i, s)).collect();
-        let world = World {
+        let world = Graph {
             places: world.places.clone(),
             edges: back.iter().map(|&i| world.edges[i].clone()).collect(),
-            vias: vec![],
-            moved: Default::default(),
-            starts: Default::default(),
-            locations: vec![],
             sources: world.sources.clone(),
-            obstacles: BTreeMap::new(),
-            goal: vec![],
             start: world.start,
+            ..Default::default()
         };
         Self { world, index, back }
     }
@@ -648,7 +643,7 @@ mod tests {
     /// A hall, a vault behind a door that opens on the door's flag, and
     /// with `round`, a walk from the hall round the door into the vault.
     /// The door's edge is the first.
-    fn vault(round: bool) -> World {
+    fn vault(round: bool) -> Graph {
         let place = |name: &str| (name.to_owned(), Era::Child);
         let edge = |from, to, need| Edge {
             from: Some(from),
@@ -664,7 +659,7 @@ mod tests {
             edges.push(edge(1, 3, Need::Always));
             edges.push(edge(3, 2, Need::Always));
         }
-        World {
+        Graph {
             places: vec![
                 place("FakeKeep_Child"),
                 place("FakeKeep_Child#01"),
@@ -672,18 +667,12 @@ mod tests {
                 place("FakeKeep_Child#03"),
             ],
             edges,
-            vias: vec![],
-            moved: Default::default(),
-            starts: Default::default(),
             locations: vec![Location {
                 hash: 1,
                 place: 2,
                 need: Need::Always,
             }],
-            sources: vec![],
-            obstacles: BTreeMap::new(),
-            goal: vec![],
-            start: 0,
+            ..Default::default()
         }
     }
 
@@ -695,7 +684,7 @@ mod tests {
 
     /// `world` without the door's first edge, its need found holding
     /// `with`, then left out.
-    fn door(world: &mut World, inside: &dyn Fn(usize) -> bool, with: &Have) -> Judged {
+    fn door(world: &mut Graph, inside: &dyn Fn(usize) -> bool, with: &Have) -> Judged {
         let without = Without::new(&Have::default(), &Need::Flag(DOOR.into()));
         let holding = Holding {
             with,

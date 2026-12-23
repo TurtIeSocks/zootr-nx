@@ -141,9 +141,11 @@ impl super::World {
     /// ([`crate::rules::Ctx::landing`]), in its order: `None` for one that
     /// lands nowhere.
     pub fn start_reaches(&self, have: &crate::rules::Have) -> Vec<Option<Reach>> {
+        // Return to Start lands at the seed's own starts, not this one.
+        let returns: Vec<usize> = self.starts.returns.iter().map(|&(_, e)| e).collect();
         (self.starts.landings.iter())
             .map(|at| {
-                let (play, seen) = self.reach_from((*at)?, have);
+                let (play, seen) = self.reach_from((*at)?, &returns, have);
                 let places = self.places.iter().zip(seen).filter(|(_, s)| *s);
                 Some(Reach {
                     areas: places.map(|((p, _), _)| super::regions::area(p)).collect(),

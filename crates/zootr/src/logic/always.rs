@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use super::World;
+use super::Graph;
 use super::nothing::{self, Bare};
 use super::scope::Scope;
 use crate::rules::{Book, Have};
@@ -35,7 +35,7 @@ pub struct Row {
 /// The locations of `world` reached from `from` among the places `inside`
 /// keeps, holding `have`, by index.
 fn reached(
-    world: &World,
+    world: &Graph,
     from: &[usize],
     inside: &dyn Fn(usize) -> bool,
     have: &Have,
@@ -118,7 +118,7 @@ mod tests {
     use crate::rules::Need;
 
     /// A vale with a chest that needs nothing and one past a rock.
-    fn vale() -> World {
+    fn vale() -> Graph {
         let place = |name: &str| (name.to_owned(), Era::Child);
         let at = |hash, need| Location {
             hash,
@@ -129,7 +129,7 @@ mod tests {
             actors: vec!["Item_FakeHammer".into()],
             count: 1,
         };
-        World {
+        Graph {
             places: vec![place("FakeVale_Child"), place("FakeVale_Child#02")],
             edges: vec![Edge {
                 from: Some(0),
@@ -137,14 +137,8 @@ mod tests {
                 need: Need::Always,
                 words: None,
             }],
-            vias: vec![],
-            moved: Default::default(),
-            starts: Default::default(),
             locations: vec![at(1, Need::Always), at(2, rock)],
-            sources: vec![],
-            obstacles: BTreeMap::new(),
-            goal: vec![],
-            start: 0,
+            ..Default::default()
         }
     }
 
