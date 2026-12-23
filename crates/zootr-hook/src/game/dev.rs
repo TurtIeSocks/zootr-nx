@@ -60,8 +60,7 @@ pub unsafe fn serve(main: usize, o: &Offsets, actor: At<Actor>) {
         Some(Ask::Notice) => unsafe { notice(main, o, mail, actor) },
         None => Outcome::Unknown,
     };
-    mail.outcome.store(outcome as u32, Ordering::Relaxed);
-    mail.answered.store(asked, Ordering::Release);
+    mail.answer(asked, outcome);
 }
 
 /// The event manager's reserved arrival name, empty once it starts.

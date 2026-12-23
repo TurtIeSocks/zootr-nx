@@ -2,7 +2,7 @@
 //! asks and how the hook answers, and the arguments a request passes.
 
 use core::cell::UnsafeCell;
-use core::sync::atomic::{AtomicU32, AtomicU64};
+use core::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 use crate::{LIST, Shared};
 
@@ -66,6 +66,15 @@ pub struct Mailbox {
     pub facing: [f32; 2],
     /// Where Link stands, as a where request found him.
     pub link: UnsafeCell<[f32; 3]>,
+}
+
+impl Mailbox {
+    /// Answers request `asked`. `answered` goes last, so the app reads the
+    /// outcome that goes with it.
+    pub fn answer(&self, asked: u32, outcome: Outcome) {
+        self.outcome.store(outcome as u32, Ordering::Relaxed);
+        self.answered.store(asked, Ordering::Release);
+    }
 }
 
 /// A warp's `facing` as the character controller's rotation: a 3×3

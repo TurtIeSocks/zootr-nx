@@ -198,6 +198,5 @@ unsafe fn finish(main: usize, o: &Offsets, s: &Swap) {
     sh.swap.with(|w| *w = Swap::default());
     // SAFETY: start requested it, once per swap.
     unsafe { pause(main, o.release_pause) };
-    sh.dev.outcome.store(outcome as u32, Ordering::Relaxed);
-    sh.dev.answered.store(s.asked, Ordering::Release);
+    sh.dev.answer(s.asked, outcome);
 }
