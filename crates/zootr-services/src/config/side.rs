@@ -113,11 +113,19 @@ impl Config {
 
     /// Hands the app's target `name` to the harness.
     pub fn mark_harness(name: &str) -> Result<()> {
-        let mut own = Self::load_on(Side::Player)?;
+        let all = Self::load_all()?;
+        let game = crate::turn::playing(&all.turn);
+        all.with_harness(&game, name)?.write()
+    }
+
+    /// This config, every game's targets in it, with `game`'s target `name`
+    /// handed from the app to the harness.
+    fn with_harness(self, game: &str, name: &str) -> Result<Self> {
+        let mut own = self.clone().of_game(game).of_side(Side::Player);
         let target = (own.targets.iter_mut().find(|t| t.name == name))
             .with_context(|| format!("no target named {name} the app uses"))?;
         target.harness = true;
-        own.save()
+        Ok(own.with_others(self, game, Side::Player))
     }
 }
 
@@ -200,6 +208,14 @@ mod tests {
             .harness_of(Path::new("/h"))
             .unwrap_err();
         assert!(err.to_string().contains("no harness line"), "{err}");
+    }
+
+    #[test]
+    fn handing_a_target_to_the_harness_keeps_the_ones_it_has() {
+        let marked = both().with_harness("", "FakeOwn").unwrap();
+        assert_eq!(names(&marked), ["FakeOwn", "FakeHarness"]);
+        assert!(marked.targets.iter().all(|t| t.harness));
+        assert!(both().with_harness("", "FakeHarness").is_err());
     }
 
     #[test]
