@@ -278,6 +278,8 @@ impl JudgeArgs {
             playbook,
             lessons,
         };
+        // A mistyped path shows now, not at a spot an hour in.
+        judge.system()?;
         Ok((judge, self.pristine))
     }
 }

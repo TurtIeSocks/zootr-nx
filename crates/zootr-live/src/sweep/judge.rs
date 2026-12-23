@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde::Deserialize;
 
+use crate::play::{check_buttons, stick};
 use zootr_game::vision::{self, Ask, Vision};
 
 /// The most turns the judge gets on one spot.
@@ -68,12 +69,36 @@ fn stick_ms() -> u64 {
     STICK_MS
 }
 
+/// The longest a stick answer holds the stick, in ms, whatever it asks.
+const MOST_STICK_MS: u64 = 3000;
+
 impl Answer {
-    /// The answer in `text`, or [`Answer::Unreadable`] with the text.
+    /// The answer in `text`, or [`Answer::Unreadable`] with the text: a
+    /// button or direction the game doesn't have costs a turn too, never
+    /// the whole spot.
     pub fn parse(text: &str) -> Self {
         vision::object(text)
             .and_then(|j| serde_json::from_str(j).ok())
+            .and_then(Self::playable)
             .unwrap_or_else(|| Answer::Unreadable(text.trim().into()))
+    }
+
+    /// The answer when the game has its button or direction, its stick
+    /// held for [`MOST_STICK_MS`] at most.
+    fn playable(self) -> Option<Self> {
+        match self {
+            Answer::Press { ref button, .. } => check_buttons(button).ok()?,
+            Answer::Stick { ref direction, .. } => check_buttons(&stick(direction)).ok()?,
+            _ => {}
+        }
+        Some(match self {
+            Answer::Stick { direction, ms, why } => Answer::Stick {
+                direction,
+                ms: ms.min(MOST_STICK_MS),
+                why,
+            },
+            other => other,
+        })
     }
 
     /// One line for the report and the lessons.
@@ -132,16 +157,24 @@ Link not visible: press ZL to bring the camera behind him.
 A text box or a get-item window: press A. A choice box: pick the line that buys, accepts or says yes. Link facing away from a chest or a person: turn him with a short stick push toward it, then A."#;
 
 impl ModelJudge {
-    fn system(&self) -> String {
-        let read = |p: &Path| std::fs::read_to_string(p).unwrap_or_default();
-        let lessons = read(&self.lessons);
+    /// The judge's rules, its playbook and its newest lessons, none before
+    /// it learned one.
+    pub fn system(&self) -> Result<String> {
+        let read = |p: &Path| std::fs::read_to_string(p);
+        let playbook = read(&self.playbook)
+            .with_context(|| format!("reading the playbook {}", self.playbook.display()))?;
+        let lessons = match read(&self.lessons) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+            lessons => lessons
+                .with_context(|| format!("reading the lessons {}", self.lessons.display()))?,
+        };
         let recent: Vec<_> = lessons.lines().rev().take(LESSONS).collect();
-        let mut out = format!("{RULES}\n\n{}", read(&self.playbook));
+        let mut out = format!("{RULES}\n\n{playbook}");
         if !recent.is_empty() {
             out += "\n\nLessons from earlier spots, newest first:\n";
             out += &recent.join("\n");
         }
-        out
+        Ok(out)
     }
 }
 
@@ -162,7 +195,7 @@ impl Judge for ModelJudge {
             },
         );
         let ask = Ask {
-            system: &self.system(),
+            system: &self.system()?,
             text: &facts,
             png: &png,
             temperature: 0.2,
@@ -238,6 +271,24 @@ mod tests {
     }
 
     #[test]
+    fn an_answer_the_game_cant_play_costs_a_turn_and_a_long_push_is_cut() {
+        for bad in [
+            r#"{"action":"press","button":"Start"}"#,
+            r#"{"action":"stick","direction":"north"}"#,
+        ] {
+            assert_eq!(Answer::parse(bad), Answer::Unreadable(bad.into()));
+        }
+        let long = r#"{"action":"stick","direction":"down-left","ms":900000}"#;
+        assert!(matches!(
+            Answer::parse(long),
+            Answer::Stick {
+                ms: MOST_STICK_MS,
+                ..
+            }
+        ));
+    }
+
+    #[test]
     fn the_prompt_carries_the_playbook_and_the_newest_lessons() {
         let dir = scratch::dir("zootr-judge");
         std::fs::create_dir_all(&dir).unwrap();
@@ -255,15 +306,18 @@ mod tests {
             playbook,
             lessons,
         };
-        assert!(!judge.system().contains("Lessons"));
+        assert!(!judge.system().unwrap().contains("Lessons"));
         judge.learn("chests open from the front").unwrap();
         judge.learn("scrubs need rupees").unwrap();
-        let system = judge.system();
+        let system = judge.system().unwrap();
         assert!(system.contains("recenter the camera"));
         let (a, b) = (
             system.find("scrubs").unwrap(),
             system.find("chests open").unwrap(),
         );
         assert!(a < b, "newest first");
+        judge.playbook = dir.join("mistyped.md");
+        let missing = judge.system().unwrap_err().to_string();
+        assert!(missing.contains("mistyped.md"), "{missing}");
     }
 }

@@ -224,8 +224,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             true => self.buy(&p.spot.item, &landed, evidence)?,
             false => self.alone(&landed)?,
         };
+        let mut lesson = None;
         if let Step::Unresolved = step {
-            step = self.judged(p, name, &landed, evidence)?;
+            (step, lesson) = self.judged(p, name, &landed, evidence)?;
         }
         let now = live::snapshot(game, dev.global())?;
         let mut changes = live::changes(self.gd, &was, &now, |_| true);
@@ -237,7 +238,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         evidence.changes = cleared_lines
             .chain(changes.iter().map(|c| format!("{} {}", c.name, c.change)))
             .collect();
-        Ok(self.classify(p, &watch, &changes, broken, step))
+        let verdict = self.classify(p, &watch, &changes, broken, step);
+        // Learned only now: what landed may have been another item.
+        if let (Verdict::Pass, Some(lesson)) = (&verdict, lesson)
+            && let Err(e) = self.judge.learn(&lesson)
+        {
+            eprintln!("    {name}: the lesson wasn't kept: {e:#}");
+        }
+        Ok(verdict)
     }
 
     /// The spot's verdict, from what `changes` show landed, unless `step`
@@ -606,14 +614,15 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     }
 
     /// The judge's turns: broke for a bug it names or an event that plays
-    /// on after them, else ended.
+    /// on after them, else ended. With what its answers teach, when they
+    /// landed something.
     fn judged(
         &mut self,
         p: &Planned,
         name: &str,
         landed: &impl Fn(&Self) -> Result<bool>,
         evidence: &mut Evidence,
-    ) -> Result<Step> {
+    ) -> Result<(Step, Option<String>)> {
         let mut tried: Vec<String> = Vec::new();
         for turn in 0..TURNS {
             let s = self.dev.state()?;
@@ -635,7 +644,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 Answer::Stick { direction, ms, .. } => self.input.stick(direction, *ms)?,
                 Answer::Wait { .. } => sleep(BEAT * 2),
                 Answer::Play { .. } => self.perform(song(p))?,
-                Answer::Bug { why } => return Ok(Step::Broke(Verdict::Bug(why.clone()))),
+                Answer::Bug { why } => {
+                    return Ok((Step::Broke(Verdict::Bug(why.clone())), None));
+                }
                 Answer::Unreadable(_) => {}
             }
             tried.push(answer.line());
@@ -643,12 +654,11 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             let s = self.dev.state()?;
             if !s.event && !s.loading && landed(self)? {
                 let how = tried.join(", then ");
-                self.judge
-                    .learn(&format!("{name} ({}): {how} got it", s.map))?;
-                return Ok(Step::Ended);
+                let lesson = format!("{name} ({}): {how} got it", s.map);
+                return Ok((Step::Ended, Some(lesson)));
             }
         }
-        Ok(Step::stalled(self.finish("A", Some(song(p)))?))
+        Ok((Step::stalled(self.finish("A", Some(song(p)))?), None))
     }
 
     /// Teleport to `place`, asking again while the game doesn't take it:
