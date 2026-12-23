@@ -13,7 +13,7 @@ use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
 use zootr_game::progress;
 use zootr_ids::settings::Settings;
-use zootr_logic::logic::opened::{self, Need, Opened, Opener};
+use zootr_logic::logic::opened::{self, Dependence, Opened, Opener};
 use zootr_logic::rules::kept::Loaded;
 use zootr_seed::generate::{self, Bench};
 use zootr_seed::standing::{CheckStatus, Details, Standing};
@@ -245,15 +245,15 @@ pub(crate) fn bench_opened(app: AppHandle, hash: String) -> Res<Vec<OpenedBy>> {
 
 /// `o` as the dev map reads it.
 fn opened_by(o: &Opened) -> OpenedBy {
-    let arrow = |(opener, need): &(Opener, Need)| {
+    let arrow = |(opener, need): &(Opener, Dependence)| {
         let from = match opener {
             Opener::Check(h) => BenchOpener::Check(h.to_string()),
             Opener::Event(name) => BenchOpener::Event(name.clone()),
             Opener::Start => BenchOpener::Start,
         };
         let need = match need {
-            Need::All => BenchNeed::All,
-            Need::Any => BenchNeed::Any,
+            Dependence::All => BenchNeed::All,
+            Dependence::Any => BenchNeed::Any,
         };
         (from, need)
     };
@@ -287,7 +287,7 @@ pub(crate) fn bench_opened_round(app: AppHandle, round: u16) -> Res<Vec<OpenedBy
 mod tests {
     use super::*;
 
-    fn opened(check: u64, by: &[(Opener, Need)]) -> Opened {
+    fn opened(check: u64, by: &[(Opener, Dependence)]) -> Opened {
         Opened {
             check,
             by: by.to_vec(),
@@ -335,16 +335,16 @@ mod tests {
             spot(4, None),
         ];
         let all = [
-            opened(1, &[(Opener::Start, Need::All)]),
-            opened(2, &[(Opener::Check(1), Need::All)]),
+            opened(1, &[(Opener::Start, Dependence::All)]),
+            opened(2, &[(Opener::Check(1), Dependence::All)]),
             opened(
                 3,
                 &[
-                    (Opener::Check(1), Need::Any),
-                    (Opener::Event("Fake Gate".into()), Need::Any),
+                    (Opener::Check(1), Dependence::Any),
+                    (Opener::Event("Fake Gate".into()), Dependence::Any),
                 ],
             ),
-            opened(4, &[(Opener::Check(2), Need::All)]),
+            opened(4, &[(Opener::Check(2), Dependence::All)]),
         ];
         let rows: Vec<(String, usize)> = of_round(&spots, &all, 2)
             .into_iter()

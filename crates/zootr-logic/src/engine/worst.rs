@@ -355,14 +355,18 @@ impl Graph {
         seen
     }
 
+    /// Whether Link holding `words` reaches no lock beyond those `open`.
+    fn stuck(&self, words: Words, open: Open) -> bool {
+        self.touched(&self.reach(words, open)) & !open == 0
+    }
+
     /// Every set of locks the worst player holding `words` can end on with
     /// `keys` keys: each one spent, or no lock left in reach. He may hold a
     /// key until he holds more words, so a player holding `words` now could
     /// have spent his keys in any of these orders, and in no other.
     pub fn ends(&self, words: Words, keys: u32) -> Vec<Open> {
-        let stuck = |o: Open| self.touched(&self.reach(words, o)) & !o == 0;
         (self.spends(words, keys).into_keys())
-            .filter(|&o| o.count_ones() == keys || stuck(o))
+            .filter(|&o| o.count_ones() == keys || self.stuck(words, o))
             .collect()
     }
 
@@ -394,16 +398,12 @@ impl Graph {
         assert!(self.words <= MAX_WORDS, "{} words", self.words);
         let index = self.index();
         let spends = self.spends(Words::MAX, keys);
-        let stuck = |open: Open| {
-            let seen = self.reach(Words::MAX, open);
-            self.touched(&seen) & !open == 0
-        };
         // The sets he can end on with each count of keys: out of keys, or
         // out of doors he can reach.
         let mut ends: Vec<Vec<Open>> = vec![Vec::new(); keys as usize + 1];
         for &open in spends.keys() {
             let spent = open.count_ones();
-            match stuck(open) {
+            match self.stuck(Words::MAX, open) {
                 true => (spent..=keys).for_each(|k| ends[k as usize].push(open)),
                 false => ends[spent as usize].push(open),
             }

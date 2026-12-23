@@ -112,10 +112,7 @@ impl Graph {
                     Got::Check(h) => items.get(h).into_iter().for_each(|i| have.add(i)),
                     Got::Source(i) => {
                         let s = &self.sources[*i];
-                        match s.gives {
-                            Gives::Item => have.add(&s.item),
-                            Gives::Flag => have.set(&s.item),
-                        }
+                        have.gain(&s.item, s.gives);
                     }
                 }
             }
@@ -150,7 +147,7 @@ impl Graph {
             let play = self.play_in(&[self.start], &|_| true, &keep, start, &HashMap::new());
             play.reached
         };
-        let lost = [without(Era::Child), without(Era::Adult)];
+        let reached_without = [without(Era::Child), without(Era::Adult)];
         let mut eras: HashMap<u64, BTreeSet<Era>> = HashMap::new();
         for l in &self.locations {
             let era = self.places[l.place].1;
@@ -168,7 +165,7 @@ impl Graph {
             .filter_map(|(h, eras)| {
                 let only = *eras.first().filter(|_| eras.len() == 1)?;
                 let first = other(only);
-                (!lost[first as usize].contains(&h)).then_some((h, first))
+                (!reached_without[first as usize].contains(&h)).then_some((h, first))
             })
             .collect()
     }
