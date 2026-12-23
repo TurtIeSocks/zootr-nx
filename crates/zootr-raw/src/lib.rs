@@ -23,6 +23,7 @@ pub mod pose;
 pub mod presence;
 pub mod rails;
 pub mod shape;
+pub mod wiring;
 
 #[cfg(test)]
 mod tests {
