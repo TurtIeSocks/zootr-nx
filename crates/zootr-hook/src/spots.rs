@@ -232,15 +232,9 @@ pub(crate) mod tests {
     ];
 
     pub(crate) const fn spot(flag: u32, name: &str, at: [i16; 3]) -> Spot {
-        // FNV-1a's low half, by hand, since `fnv` isn't const.
-        let (b, mut h, mut i) = (name.as_bytes(), 0x811c_9dc5_u32, 0);
-        while i < b.len() {
-            h = (h ^ b[i] as u32).wrapping_mul(0x0100_0193);
-            i += 1;
-        }
         Spot {
             flag,
-            name: h as u16,
+            name: fnv(name.as_bytes()) as u16,
             at,
             placed: flag as u64 + 100,
             twin: flag as u64 + 200,

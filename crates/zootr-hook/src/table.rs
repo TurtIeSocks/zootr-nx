@@ -312,10 +312,13 @@ impl Credit {
 }
 
 /// FNV-1a, the hook's name hash.
-pub fn fnv(name: &[u8]) -> u32 {
-    name.iter().fold(0x811c_9dc5_u32, |h, &b| {
-        (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
-    })
+pub const fn fnv(name: &[u8]) -> u32 {
+    let (mut h, mut i) = (0x811c_9dc5_u32, 0);
+    while i < name.len() {
+        h = (h ^ name[i] as u32).wrapping_mul(0x0100_0193);
+        i += 1;
+    }
+    h
 }
 
 /// A line's levels, lowest first.
