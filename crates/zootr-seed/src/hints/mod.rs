@@ -453,6 +453,11 @@ const PER_PAGE: usize = 2;
 /// pages, `research/hints.md`).
 const PAGE: (u16, u16) = (0, 4);
 
+/// Whether `text` shows whole on one page.
+fn fits(text: &str) -> bool {
+    !text.contains("\n\n") && text.lines().flat_map(wrapped).count() <= PER_PAGE
+}
+
 /// `text`'s lines wrapped to [`WIDEST`], [`PER_PAGE`] to a page, a page
 /// break between pages. A line that fits keeps its one page. A blank line
 /// ends the page early, so the sentence after it starts a page of its own.

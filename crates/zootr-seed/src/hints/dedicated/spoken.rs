@@ -9,7 +9,7 @@ use ounce_formats::{Msbt, Part, messages, replace_file};
 use roead::sarc::Sarc;
 
 use super::super::Place;
-use super::super::{PAGE, door, paged, word};
+use super::super::{PAGE, door, fits, paged, word};
 use super::{At, Dedicated, Line, Names};
 use crate::known::{ItemName, MapName, Name, map};
 use crate::names::{AREAS, ITEMS, pretty};
@@ -178,7 +178,13 @@ fn reads(
         (Place::Words(words), true) => format!("at {words}"),
         (Place::Words(words), false) => words.clone(),
     };
-    voiced(hint.line, &item, &place, english)
+    let said = voiced(hint.line, &item, &place, english);
+    // A subtitle never turns its page, and another world's place can be long:
+    // then it's the names alone, on both its lines.
+    match (hint.line.at, &hint.place) {
+        (At::Subtitle(_), Place::Words(words)) if !fits(&said) => format!("{item}: {words}"),
+        _ => said,
+    }
 }
 
 /// The line a dedicated hint reads: our frame filled in for an English
@@ -279,6 +285,35 @@ mod tests {
             for page in text.split("\n\n") {
                 let lines: Vec<_> = page.lines().flat_map(crate::hints::wrapped).collect();
                 assert!(lines.len() <= crate::hints::PER_PAGE, "{text:?}");
+            }
+        }
+    }
+
+    /// A subtitle never turns its page, and another world's place may be
+    /// longer than its frame leaves room for.
+    #[test]
+    fn a_subtitle_shows_a_long_place_whole() {
+        let place = "Gerudo Training Ground Red Rupee (20) Chest 2 (Fake Player)";
+        let none = (&HashMap::new(), &HashMap::new());
+        for spec in SPECS {
+            for line in spec.lines {
+                let hint = Dedicated {
+                    spec,
+                    line,
+                    item: item::ARROW_LIGHT.to_string(),
+                    named: Some("Progressive Ocarina".into()),
+                    place: Place::Words(place.into()),
+                    hash: None,
+                };
+                for english in [true, false] {
+                    let said = reads(&hint, none, &HashMap::new(), english);
+                    if !matches!(line.at, At::Subtitle(_)) {
+                        continue;
+                    }
+                    assert!(crate::hints::fits(&said), "{said:?}");
+                    assert!(said.contains(place), "{said:?}");
+                    assert!(said.contains("Progressive Ocarina"), "{said:?}");
+                }
             }
         }
     }
