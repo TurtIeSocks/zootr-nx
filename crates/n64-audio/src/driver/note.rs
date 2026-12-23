@@ -624,14 +624,9 @@ impl Driver<'_> {
 
     /// The list's last note of least priority, if under `limit`.
     fn lowest_priority(&self, pool: PoolId, kind: Kind, limit: u8) -> Option<usize> {
-        let list = self.listed(pool, kind);
-        let mut best = *list.first()?;
-        for &n in list {
-            if self.notes[best].priority >= self.notes[n].priority {
-                best = n;
-            }
-        }
-        (self.notes[best].priority < limit).then_some(best)
+        let list = self.listed(pool, kind).iter().rev().copied();
+        list.min_by_key(|&n| self.notes[n].priority)
+            .filter(|&n| self.notes[n].priority < limit)
     }
 
     /// The note releases, to play for `l` once it's quiet.
@@ -668,4 +663,23 @@ fn set_rate(s: &mut SampleState, ratio: f32) {
         if ratio > 3.99996 { MOST } else { ratio * 0.5 }
     };
     s.rate = (rate * 32768.0) as i32 as u16;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::fixture::{ONE_NOTE, rom_with};
+    use super::*;
+
+    #[test]
+    fn the_last_note_of_least_priority_is_found_if_under_the_limit() {
+        let rom = rom_with(ONE_NOTE);
+        let mut driver = Driver::new(&rom, rom.song(0).unwrap()).unwrap();
+        for (i, note) in driver.notes.iter_mut().enumerate() {
+            note.priority = if i == 3 || i == 7 { 2 } else { 5 };
+        }
+        let lowest = |kind, limit| driver.lowest_priority(PoolId::Free, kind, limit);
+        assert_eq!(lowest(Kind::Disabled, 3), Some(7));
+        assert_eq!(lowest(Kind::Disabled, 2), None);
+        assert_eq!(lowest(Kind::Active, 3), None, "an empty list");
+    }
 }
