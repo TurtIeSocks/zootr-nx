@@ -6,10 +6,9 @@ use anyhow::Result;
 use ounce_formats::par_map;
 use ounce_romfs::Romfs;
 
-use super::Spot;
+use super::{Rolled, Spot};
 use crate::logic::World;
-use crate::rules::{self, Book, Ctx, Need};
-use crate::settings::NewGame;
+use crate::rules::{self, Book, Need};
 use crate::world::Era;
 
 /// Each of `spots` given its rule, as [`need`] finds it, and whether only
@@ -17,10 +16,10 @@ use crate::world::Era;
 pub(super) fn worded(
     romfs: &Romfs,
     world: &World,
-    new_game: &NewGame,
+    new_game: &Rolled,
     spots: &mut [Spot],
 ) -> Result<()> {
-    let words = rules::Words::new(romfs, Book::load()?, Ctx::new(new_game))?;
+    let words = rules::Words::new(romfs, Book::load()?, new_game.ctx())?;
     // Each spot's rule is found and worded alone, so on every core.
     let needs = par_map(spots, |s| need(world, &words, s.hash));
     for (s, need) in spots.iter_mut().zip(needs) {

@@ -28,7 +28,7 @@ use crate::foreign::{Foreign, Owner};
 use crate::known::{Name, item};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
-use crate::settings::{IceTrapNames, IceTraps, NewGame};
+use crate::settings::{IceTrapNames, IceTraps};
 use crate::shuffle::Placement;
 
 /// What a trap's get says, in every language.
@@ -63,8 +63,8 @@ pub fn is_trap(item: &str) -> bool {
 
 /// Whether the seed holds any trap, so it needs the sensor, its event and
 /// the hook's freeze.
-pub fn springs(new_game: &NewGame) -> bool {
-    actors(&new_game.foreign).next().is_some()
+pub fn springs(foreign: &[Foreign]) -> bool {
+    actors(foreign).next().is_some()
 }
 
 /// Each trap's actor in `foreign`.

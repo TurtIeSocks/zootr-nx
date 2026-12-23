@@ -371,7 +371,7 @@ fn card(logics: &DevLogics, hash: u64, seed_id: Option<u32>) -> anyhow::Result<D
     let added = logics.game().and_then(|game| {
         let (_, game_of) = logics.seed(seed_id)?;
         seed = game_of.label.clone();
-        game.added(&logic.book, &Ctx::new(&game_of.new_game), hash)
+        game.added(&logic.book, &game_of.new_game.ctx(), hash)
     });
     let (added, added_error) = match added {
         Ok(added) => (added, None),
@@ -572,7 +572,7 @@ mod tests {
         .iter()
         .map(|c| c.hash)
         .collect();
-        let ctx = Ctx::new(&vanilla);
+        let ctx = Ctx::unrolled(&vanilla);
         let undealt: Vec<u64> = (game.checks.iter())
             .map(|c| c.hash)
             .filter(|h| !dealt.contains(h))

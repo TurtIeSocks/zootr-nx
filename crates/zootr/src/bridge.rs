@@ -207,7 +207,7 @@ mod tests {
                 (Setting::GanonsTrials, trials.into()),
                 (Setting::Bombchus, Bombchus::Free.into()),
             ]);
-            Ctx::new(&NewGame::from_settings(&settings, &[]).unwrap())
+            Ctx::unrolled(&NewGame::from_settings(&settings, &[]).unwrap())
         };
         let all_six = context("all-six");
         let done = context("done");

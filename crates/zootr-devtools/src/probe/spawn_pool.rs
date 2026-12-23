@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::entrances::{LEAVE_AREAS, LEAVE_CHECKS, SpawnPool, Table, leaves};
+use crate::entrances::{Entrances, LEAVE_AREAS, LEAVE_CHECKS, SpawnPool, Table, leaves};
 use crate::logic::Data;
 use crate::rules::Book;
 use crate::settings::NewGame;
@@ -46,7 +46,7 @@ pub(super) fn run(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
 fn reaches(romfs: &Romfs, pool: &SpawnPool, book: &Book, new_game: &NewGame) -> Result<()> {
     let checks = crate::roster::dealt(romfs, new_game)?;
     let mut data = Data::read(romfs, &checks)?;
-    let reaches = pool.reaches(&mut data, book, &checks, new_game)?;
+    let reaches = pool.reaches(&mut data, book, &checks, new_game, &Entrances::default())?;
     let mut rows: Vec<_> = pool.starts().iter().zip(&reaches).collect();
     rows.sort_by_key(|(_, r)| r.as_ref().map(|r| (r.checks, r.areas.len())));
     println!("\nReach (a roll keeps {LEAVE_AREAS}+ areas and {LEAVE_CHECKS}+ checks):");

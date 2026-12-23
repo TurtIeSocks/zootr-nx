@@ -42,19 +42,20 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
 
 /// Our page's message file, in every language, with the tab's data for
 /// the seed's `spots` (their stand-ins' taken flags on them), the ways
-/// between their areas through its entrances, and its stones' `hints`.
+/// between their areas through `entrances`, and its stones' `hints`.
 pub fn page_text(
     romfs: &ounce_romfs::Romfs,
     gd: &crate::gamedata::GameData,
     spots: &[crate::generate::Spot],
     new_game: &crate::settings::NewGame,
+    entrances: &crate::entrances::Entrances,
     hints: &[crate::hints::Hint],
 ) -> Result<crate::text::NewFile> {
     let mut lines = data::lines(gd, spots)?;
     let panel = panel::lines(romfs, gd, spots, hints, &new_game.packs)?;
     lines.extend(panel.into_iter().map(crate::text::Line::from));
     let (folders, areas) = data::folders(spots);
-    let [maps, hops] = hops::lines(romfs, &new_game.entrances, &folders, areas)?;
+    let [maps, hops] = hops::lines(romfs, entrances, &folders, areas)?;
     lines.push((data::label(zootr_hook::ui::znx::MAPS), maps).into());
     lines.push((data::label(zootr_hook::ui::znx::HOPS), hops).into());
     let guide = [

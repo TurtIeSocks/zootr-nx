@@ -146,7 +146,7 @@ mod tests {
         let settings = Settings::new()
             .with(Setting::GerudoFortress, mode)
             .with(Setting::FortressKeys, keys);
-        Ctx::new(&NewGame::from_settings(&settings, &[]).unwrap())
+        Ctx::unrolled(&NewGame::from_settings(&settings, &[]).unwrap())
     }
 
     /// Link with `items` and `copies` Fortress key copies.

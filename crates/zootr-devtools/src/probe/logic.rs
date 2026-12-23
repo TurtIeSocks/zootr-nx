@@ -261,7 +261,7 @@ pub(super) fn entrances(
     // A seed rerolls only while vanilla doors are beatable. `--why` is
     // how to find out why they aren't, so it goes on.
     let vanilla = {
-        let ctx = crate::rules::Ctx::new(&new_game);
+        let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = crate::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
         let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
         crate::fill::beatable(&world, &checks, &deal, &start)
@@ -277,20 +277,15 @@ pub(super) fn entrances(
     for _ in 0..rolls {
         let at = std::time::Instant::now();
         let entrances = match placed {
-            false => Entrances::roll(&table, shuffle, &new_game.door_pins, &mut rng)?,
+            false => Entrances::roll(&table, shuffle, &[], &mut rng)?,
             true => {
                 let beatable = |entrances: &Entrances| {
-                    let new_game = NewGame {
-                        entrances: entrances.clone(),
-                        ..new_game.clone()
-                    };
-                    let ctx = crate::rules::Ctx::new(&new_game);
+                    let ctx = crate::rules::Ctx::new(&new_game, entrances);
                     let world = crate::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
                     let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
                     Ok(crate::fill::beatable(&world, &checks, &deal, &start))
                 };
-                let pins = &new_game.door_pins;
-                match Entrances::place(&table, shuffle, pins, &mut rng, beatable)? {
+                match Entrances::place(&table, shuffle, &[], &mut rng, beatable)? {
                     Some(placed) => placed,
                     // No placement kept: count it as a layout logic can't beat.
                     None => {
@@ -300,18 +295,14 @@ pub(super) fn entrances(
                 }
             }
         };
-        let new_game = NewGame {
-            entrances,
-            ..new_game.clone()
-        };
-        let ctx = crate::rules::Ctx::new(&new_game);
+        let ctx = crate::rules::Ctx::new(&new_game, &entrances);
         let world = crate::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
         let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
         let won = crate::fill::beatable(&world, &checks, &deal, &start);
         beaten += u32::from(won);
         if why && !won && !explained {
             explained = true;
-            println!("{:?}", new_game.entrances);
+            println!("{entrances:?}");
             unreached(&world, &checks, &deal, &start);
         }
         times.push(at.elapsed());
@@ -347,7 +338,7 @@ pub(super) fn spheres(
     let new_game = crate::settings::NewGame::from_settings(&base, &[])?;
     let checks = crate::roster::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
-    let ctx = crate::rules::Ctx::new(&new_game);
+    let ctx = crate::rules::Ctx::unrolled(&new_game);
     let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
     let fixed = crate::shuffle::Fixed::new();
     let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
@@ -438,7 +429,7 @@ pub(super) fn seeds(
     }
     let checks = crate::roster::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
-    let ctx = crate::rules::Ctx::new(&new_game);
+    let ctx = crate::rules::Ctx::unrolled(&new_game);
     let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
     let sim = crate::logic::spend::Sim::new(&world, &book, &ctx)?;
     let fixed = crate::shuffle::Fixed::new();
@@ -498,7 +489,7 @@ pub(super) fn checks(
     let fixed = crate::shuffle::Fixed::new();
     let deal = crate::shuffle::deal(&all, &fixed, &new_game)?;
     let book = crate::rules::Book::load()?;
-    let ctx = crate::rules::Ctx::new(&new_game);
+    let ctx = crate::rules::Ctx::unrolled(&new_game);
     let world = crate::logic::World::build(romfs, &book, &ctx, &all)?;
     let free = deal
         .free

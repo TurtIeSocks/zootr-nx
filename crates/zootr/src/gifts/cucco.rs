@@ -24,7 +24,7 @@ use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows;
 use crate::known::{Name, actor, flag, flow, item};
-use crate::settings::NewGame;
+use crate::made::Items;
 
 pub(super) const FLOW: &Name = flow::MINIGAME_FIND_OUT_CUCCO;
 /// The plain hand-over, and the first win's one call to it.
@@ -54,10 +54,10 @@ pub(crate) fn write(
     builder: &mut ModBuilder,
     tables: &mut Tables,
     drops: &HashMap<u64, Drop>,
-    new_game: &NewGame,
+    items: &Items,
 ) -> Result<Vec<String>> {
     match dealt(drops) {
-        Some(item) => PROP.write(romfs, builder, tables, item, new_game),
+        Some(item) => PROP.write(romfs, builder, tables, item, items),
         None => Ok(Vec::new()),
     }
 }

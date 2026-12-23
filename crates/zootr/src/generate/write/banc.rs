@@ -207,7 +207,8 @@ impl<'p, 'a> Banc<'p, 'a> {
                 .or_insert_with(|| all.shows_off(e))
         };
         changed.extend(checks::set_drops(root, &self.chest_drops, shows_off)?);
-        let resize = |size, drop: &str| chest_size::resized(new_game, size, drop);
+        let resize =
+            |size, drop: &str| chest_size::resized(new_game, &new_game.foreign, size, drop);
         let resized = checks::resize_chests(root, resize)? > 0;
         // The game's own chests each open by the event they name.
         let resizes =
@@ -218,7 +219,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         let levels = &parts.reads.levels;
         let levelled = levels.name(romfs, root, &mut self.chest_events)? > 0;
         // Last: everything above reads a chest by its host's name.
-        let looked = chest_looks::swap(&rel, root, new_game)? > 0;
+        let looked = chest_looks::swap(&rel, root, new_game, &new_game.foreign)? > 0;
         let bridged = match carpenters::apart(new_game) {
             true => carpenters::valley::banc(&rel, root)?,
             false => 0,

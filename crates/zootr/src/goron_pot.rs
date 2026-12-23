@@ -30,8 +30,8 @@ use crate::checks::{Drop, ItemCheck};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites, string};
 use crate::gamedata::Op;
 use crate::known::{Name, actor, field, flag, flow, map, scene};
+use crate::made::Items;
 use crate::progressive::Lines;
-use crate::settings::NewGame;
 use crate::standins::{self, StandIn};
 use crate::{ammo, gifts, low, shows};
 
@@ -160,20 +160,20 @@ pub fn line(drops: &HashMap<u64, Drop>, lines: Lines) -> Option<Vec<(String, Str
 /// its lowest point meets the piece's. The scene and the pot set the prize
 /// down by its origin, and the pose it lies in tips a long one into the
 /// ground (the maintainer, 2026-12-17).
-fn rises(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result<Vec<f32>> {
+fn rises(romfs: &Romfs, item: &str, items: &Items) -> Result<Vec<f32>> {
     let tables = Tables::load(romfs)?;
     let piece = ActorPack::load(romfs, PIECE)?;
     let rise = |item: &str| {
-        let item = crate::made::item_pack(romfs, item, new_game)?;
+        let item = items.pack(romfs, item)?;
         let pose = standins::rest_pose(&tables.actor, &piece, &item)?;
         standins::placed_rise(&tables, Some(&piece), &piece, &item, Some(&pose))
     };
-    shown(item, new_game).into_iter().map(rise).collect()
+    shown(item, items).into_iter().map(rise).collect()
 }
 
 /// What the pot shows for `item`, a step at a time.
-fn shown<'a>(item: &'a str, new_game: &NewGame) -> Vec<&'a str> {
-    match shows::steps(item, Lines::of(new_game)) {
+fn shown<'a>(item: &'a str, items: &Items) -> Vec<&'a str> {
+    match shows::steps(item, Lines::of(items)) {
         Some(steps) => steps.into_iter().map(|(step, _)| step).collect(),
         None => vec![item],
     }
@@ -186,16 +186,16 @@ pub fn write(
     builder: &mut ModBuilder,
     tables: &mut Tables,
     drops: &HashMap<u64, Drop>,
-    new_game: &NewGame,
+    items: &Items,
 ) -> Result<()> {
     let Some(item) = dealt(drops) else {
         return Ok(());
     };
-    for (k, shown) in shown(item, new_game).into_iter().enumerate() {
+    for (k, shown) in shown(item, items).into_iter().enumerate() {
         StandIn {
             name: &stand_in(k),
             template: ActorPack::load(romfs, PIECE)?,
-            item: crate::made::item_pack(romfs, shown, new_game)?,
+            item: items.pack(romfs, shown)?,
             price: None,
             // The spots it's set down on rise, not its body ([`rises`]).
             stand: standins::Stand::Body,
@@ -205,7 +205,7 @@ pub fn write(
         .with_context(|| format!("the Goron pot's stand-in for {shown}"))?;
     }
     // One spot for every step: the tallest's, so none sinks.
-    let rise = rises(romfs, item, new_game)?.into_iter();
+    let rise = rises(romfs, item, items)?.into_iter();
     hold(romfs, builder, rise.fold(f32::MIN, f32::max))
 }
 
@@ -215,14 +215,14 @@ pub fn rename(
     romfs: &Romfs,
     rewrites: &mut Rewrites,
     drops: &HashMap<u64, Drop>,
-    new_game: &NewGame,
+    items: &Items,
 ) -> Result<()> {
     let Some(item) = dealt(drops) else {
         return Ok(());
     };
     let asks = flows::timeline(romfs, ASKS)?;
     let asks = Model::first(&asks, IS_BOOL)?.asking(flows::IS_EXP);
-    let rises = rises(romfs, item, new_game)?;
+    let rises = rises(romfs, item, items)?;
     flows::edit(romfs, rewrites, DROP, |flow| bind(flow, &asks, &rises))
 }
 
@@ -339,6 +339,7 @@ mod tests {
     use crate::checks::{GYAML, actors, hash_of, str_field};
     use crate::game::dev_dump;
     use crate::known::item;
+    use crate::settings::NewGame;
 
     #[test]
     fn the_pot_stands_where_its_check_says() {
@@ -410,7 +411,13 @@ mod tests {
     /// The drop scene of a seed that deals the pot `item`, read back.
     fn scene(romfs: &Romfs, item: &str) -> Flowchart {
         let mut rewrites = Rewrites::default();
-        rename(romfs, &mut rewrites, &deal(item), &climbing()).unwrap();
+        rename(
+            romfs,
+            &mut rewrites,
+            &deal(item),
+            &Items::new(&climbing(), &[]),
+        )
+        .unwrap();
         flows::current(romfs, &rewrites, DROP).unwrap()
     }
 
@@ -491,15 +498,15 @@ mod tests {
             spots
         };
         for (item, steps) in [(item::BOOMERANG, 1), (item::HOOKSHOT, 2)] {
-            let mut rises = rises(&romfs, item, &climbing()).unwrap();
+            let mut rises = rises(&romfs, item, &Items::new(&climbing(), &[])).unwrap();
             assert_eq!(rises.len(), steps, "{item}");
             rises.sort_by(f32::total_cmp);
             let set: Vec<f32> = rises.iter().map(|rise| 99.0 + rise).collect();
             assert_eq!(heights(&scene(&romfs, item)), set, "{item}");
         }
-        let long = rises(&romfs, item::HOOKSHOT, &climbing()).unwrap();
+        let long = rises(&romfs, item::HOOKSHOT, &Items::new(&climbing(), &[])).unwrap();
         assert!(long.iter().all(|r| (0.2..0.3).contains(r)), "{long:?}");
-        let flat = rises(&romfs, item::BOOMERANG, &climbing()).unwrap()[0];
+        let flat = rises(&romfs, item::BOOMERANG, &Items::new(&climbing(), &[])).unwrap()[0];
         assert!(flat.abs() < 0.05, "{flat}");
     }
 
@@ -511,7 +518,7 @@ mod tests {
         };
         let new_game = climbing();
         for &(level, _) in crate::progressive::LINES.into_iter().flatten() {
-            let rises = rises(&romfs, level.get(), &new_game);
+            let rises = rises(&romfs, level.get(), &Items::new(&new_game, &[]));
             let rises = rises.unwrap_or_else(|e| panic!("{level}: {e:#}"));
             assert!(
                 rises.iter().all(|r| (-0.1..0.6).contains(r)),

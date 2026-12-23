@@ -21,7 +21,7 @@ use crate::checks::{LOOKED, LOOKS};
 use crate::colors::paint::Color;
 use crate::copies::lettered;
 use crate::copies::pointed_at;
-use crate::foreign::Owner;
+use crate::foreign::{Foreign, Owner};
 use crate::key_tints::{self, KEY_DUNGEONS};
 use crate::keys;
 use crate::known::{Name, actor, field, item, texture};
@@ -223,10 +223,10 @@ fn copy(name: &str, look: Look) -> Result<String> {
 /// The look of a chest holding `item` in `new_game`'s seed, in map `rel`,
 /// with looks on. A trap takes the look of what it passes for, and another
 /// player's item is gold when Archipelago classes it progression.
-pub fn of(new_game: &NewGame, item: &str, rel: &str) -> Option<Look> {
-    if let Some(copy) = new_game.foreign.iter().find(|f| f.actor == item) {
+pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &str, rel: &str) -> Option<Look> {
+    if let Some(copy) = foreign.iter().find(|f| f.actor == item) {
         return match &copy.owner {
-            Owner::Trap { .. } => of(new_game, &copy.shows, rel),
+            Owner::Trap { .. } => of(new_game, foreign, &copy.shows, rel),
             Owner::Player { progression, .. } => progression.then_some(Look::Gold),
         };
     }
@@ -253,7 +253,7 @@ pub fn of(new_game: &NewGame, item: &str, rel: &str) -> Option<Look> {
 
 /// Points each chest in map `rel` that takes a look at its look's copy, by
 /// what it drops in `new_game`'s seed. Returns how many changed.
-pub fn swap(rel: &str, root: &mut Byml, new_game: &NewGame) -> Result<usize> {
+pub fn swap(rel: &str, root: &mut Byml, new_game: &NewGame, foreign: &[Foreign]) -> Result<usize> {
     if !new_game.chest_looks {
         return Ok(0);
     }
@@ -267,7 +267,7 @@ pub fn swap(rel: &str, root: &mut Byml, new_game: &NewGame) -> Result<usize> {
         }
         let dynamic = actor.as_map()?.get(DYNAMIC);
         let drop = dynamic.and_then(|d| checks::str_field(d, DROP_ACTOR));
-        let Some(look) = drop.and_then(|d| of(new_game, d, rel)) else {
+        let Some(look) = drop.and_then(|d| of(new_game, foreign, d, rel)) else {
             continue;
         };
         let copy = copy(&gyaml, look)?;
@@ -445,12 +445,11 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::foreign::Foreign;
     use crate::known::flag;
 
     const FOREST: &str = "Banc/ForestTemple/FakeRoom.bcett.byml.zs";
 
-    fn seed() -> NewGame {
+    fn seed() -> (NewGame, Vec<Foreign>) {
         let trap = |shows: &Name| Foreign {
             actor: format!("FakeTrap_{}", shows.get()),
             shows: shows.to_string(),
@@ -470,17 +469,18 @@ mod tests {
                 progression,
             },
         };
-        NewGame {
+        let new_game = NewGame {
             chest_looks: true,
             major: [item::HOOKSHOT.to_string()].into(),
-            foreign: vec![
-                trap(item::HOOKSHOT),
-                trap(item::TOKEN_GOLD),
-                player(true),
-                player(false),
-            ],
             ..NewGame::default()
-        }
+        };
+        let foreign = vec![
+            trap(item::HOOKSHOT),
+            trap(item::TOKEN_GOLD),
+            player(true),
+            player(false),
+        ];
+        (new_game, foreign)
     }
 
     #[test]
@@ -527,8 +527,8 @@ mod tests {
     #[test]
     fn each_class_of_item_takes_its_look() {
         needs_names!();
-        let seed = seed();
-        let look = |item: &str| of(&seed, item, FOREST);
+        let (seed, foreign) = seed();
+        let look = |item: &str| of(&seed, &foreign, item, FOREST);
         assert_eq!(look(item::HOOKSHOT), Some(Look::Gold));
         assert_eq!(look(item::TOKEN_GOLD), Some(Look::Skull));
         assert_eq!(look(actor::OBJ_HEART_PIECE), Some(Look::Heart));
@@ -562,8 +562,8 @@ mod tests {
     #[test]
     fn a_trap_or_another_player_s_item_looks_like_what_it_passes_for() {
         needs_names!();
-        let seed = seed();
-        let look = |item: &str| of(&seed, item, FOREST);
+        let (seed, foreign) = seed();
+        let look = |item: &str| of(&seed, &foreign, item, FOREST);
         let hook = format!("FakeTrap_{}", item::HOOKSHOT.get());
         assert_eq!(look(&hook), Some(Look::Gold));
         let token = format!("FakeTrap_{}", item::TOKEN_GOLD.get());
@@ -700,12 +700,13 @@ mod tests {
                 .collect()
         };
         let mut root = placed();
+        let (seed, foreign) = seed();
         let off = NewGame {
             chest_looks: false,
-            ..seed()
+            ..seed.clone()
         };
-        assert_eq!(swap(FOREST, &mut root, &off).unwrap(), 0);
-        assert_eq!(swap(FOREST, &mut root, &seed()).unwrap(), 1);
+        assert_eq!(swap(FOREST, &mut root, &off, &foreign).unwrap(), 0);
+        assert_eq!(swap(FOREST, &mut root, &seed, &foreign).unwrap(), 1);
         let gold = copy(actor::OBJ_T_BOX_A_02_NO_BAKE, Look::Gold).unwrap();
         assert_eq!(gyamls(&root), [gold, actor::OBJ_T_BOX_A_03.to_string()]);
     }

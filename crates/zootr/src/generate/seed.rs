@@ -8,14 +8,14 @@ use ounce_formats::par_join;
 use ounce_romfs::Romfs;
 
 use super::deal::{Dealt, deal};
-use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
+use super::{Door, DoorKind, Extras, Held, Report, Rolled, RoundEvent, Spot, Start, write_mod};
 use crate::entrances::{
     DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, boss, grottos, interiors, reveal,
 };
 use crate::gamedata::got_flag;
 use crate::logic::{Got, World};
 use crate::progress::{Run, Step};
-use crate::rules::{self, Book, Ctx, Have};
+use crate::rules::{self, Book, Have};
 use crate::seed_names::SeedNames;
 use crate::settings::{self, NewGame, Settings, Words};
 use crate::shuffle::{self, Fixed};
@@ -32,17 +32,18 @@ pub fn shuffle(
     new_game: &NewGame,
     run: &Run,
 ) -> Result<Report> {
+    let new_game = &new_game.clone().into();
     shuffle_from(romfs, mod_dir, seed, fixed, new_game, None, run)
 }
 
 /// [`shuffle`], or with `frozen`, a seed's report, every check holding
 /// what it says ([`super::frozen`]) with no fill run.
-fn shuffle_from(
+pub(super) fn shuffle_from(
     romfs: &Romfs,
     mod_dir: &Path,
     seed: u64,
     fixed: &Fixed,
-    new_game: &NewGame,
+    new_game: &Rolled,
     frozen: Option<&Report>,
     run: &Run,
 ) -> Result<Report> {
@@ -90,7 +91,14 @@ fn shuffle_from(
             wanted: &world.items(),
             named: &hints::named(&dedicated),
             barren: new_game.barren_hints,
-            doors: hints::door::drawn(romfs, &dealt.table, new_game, seed, |a| names.area(a))?,
+            doors: hints::door::drawn(
+                romfs,
+                &dealt.table,
+                new_game,
+                &new_game.entrances,
+                seed,
+                |a| names.area(a),
+            )?,
             from: new_game.hint_distribution,
             clarity: new_game.hint_clarity,
             seed,
@@ -153,7 +161,7 @@ fn shuffle_from(
 /// A dealt seed's spots, named and placed, and what came with them.
 pub(super) struct Spotted {
     /// The dealt new game with its foreign and major items.
-    pub(super) new_game: NewGame,
+    pub(super) new_game: Rolled,
     pub(super) names: SeedNames,
     /// Sorted by area, then name.
     pub(super) spots: Vec<Spot>,
@@ -177,11 +185,11 @@ pub(super) fn spotted(
     let foreign = [new_game.foreign.clone(), traps].concat();
     let placed = dealt.placements.iter().map(|p| p.item);
     let major = ice_traps::wanted(romfs, placed, needed.as_ref())?;
-    let new_game = NewGame {
+    let mut new_game = Rolled {
         foreign,
-        major: major.into_iter().map(str::to_owned).collect(),
         ..new_game.clone()
     };
+    new_game.major = major.into_iter().map(str::to_owned).collect();
     let have = fill::start(&new_game);
     let actors = (dealt.placements.iter())
         .flat_map(|p| [p.check.item.as_str(), p.item])
@@ -249,7 +257,7 @@ fn key_rings(new_game: &NewGame, names: &SeedNames) -> Vec<String> {
 /// Each exit the seed lists ([`Shuffle::listed`]), with where it leads: a
 /// dungeon door leading into a dungeon by the dungeons, any other by its
 /// exit and the arrival it takes. Each row carries the Bool its target sets.
-fn entrances(table: &Table, new_game: &NewGame, names: &SeedNames) -> Result<Vec<Door>> {
+fn entrances(table: &Table, new_game: &Rolled, names: &SeedNames) -> Result<Vec<Door>> {
     // Where an exit lands: the map of its pair, which stands beside its
     // arrival, and that arrival when the two maps have other ways too.
     let leads_as = |e: &Exit, era: Era| match e.pair.map(|p| table.exit(p).door(era)) {
@@ -463,7 +471,7 @@ pub(super) fn settled(
     settings: &Settings,
     extras: &Extras,
     seed: u64,
-) -> Result<NewGame> {
+) -> Result<Rolled> {
     let mut new_game = new_game(settings, extras, seed)?;
     let pouch = crate::inventory::seeded(crate::pouch::Pouch::load(romfs)?, &new_game);
     for note in new_game.settle_start(&pouch) {
@@ -478,7 +486,7 @@ pub(super) fn settled(
     Ok(new_game)
 }
 
-fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> {
+fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
     // Read before the roll: a random age is a randomizer's, child or adult.
     let randomized = settings::randomized(settings);
     let clock = match randomized {
@@ -494,30 +502,32 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
             .map(|ap| ap.rolls.prices.clone().into())
             .unwrap_or_default(),
         spawn: extras.spawn.clone(),
-        course: crate::course::Course::of(
-            extras.course.as_deref(),
-            extras.gaps.as_deref(),
-            extras.rise.as_deref(),
-        )?,
         randomized,
-        // An AP seed's doors are its world's.
-        door_pins: match &extras.ap {
-            Some(ap) => ap.rolls.doors.clone(),
-            None => extras.doors.clone(),
-        },
-        spawn_pins: extras.ap.as_ref().and_then(|ap| ap.rolls.spawns.clone()),
         random_age,
-        colors: extras.colors.clone(),
-        audio: extras.audio.clone(),
-        overlays: extras.overlays.clone(),
-        music: extras.sources(),
         no_randomizer_tab: extras.no_randomizer_tab,
         vanilla: extras.vanilla,
         ..NewGame::from_settings(&settings, &defaults)?
     };
     new_game.fields.extend(extras.fields.iter().cloned());
     new_game.give.extend(extras.give.iter().cloned());
-    Ok(new_game)
+    Ok(Rolled {
+        course: crate::course::Course::of(
+            extras.course.as_deref(),
+            extras.gaps.as_deref(),
+            extras.rise.as_deref(),
+        )?,
+        // An AP seed's doors are its world's.
+        door_pins: match &extras.ap {
+            Some(ap) => ap.rolls.doors.clone(),
+            None => extras.doors.clone(),
+        },
+        spawn_pins: extras.ap.as_ref().and_then(|ap| ap.rolls.spawns.clone()),
+        colors: extras.colors.clone(),
+        audio: extras.audio.clone(),
+        overlays: extras.overlays.clone(),
+        music: extras.sources(),
+        ..new_game.into()
+    })
 }
 
 pub fn generate(
@@ -589,7 +599,7 @@ fn build(
 /// What a seed settles before its shuffle: its new game, its Archipelago
 /// seed resolved, and its exclusion list.
 pub(super) struct Prepared {
-    pub(super) new_game: NewGame,
+    pub(super) new_game: Rolled,
     ap: Option<crate::ap::Resolved>,
     excluded: super::exclude::Excluded,
 }
@@ -681,11 +691,8 @@ pub fn known_game(
     extras: &Extras,
     known: &[(&str, &str)],
     spawns: &Spawns,
-) -> Result<NewGame> {
-    let mut new_game = NewGame {
-        seed,
-        ..new_game(settings, extras, seed)?
-    };
+) -> Result<Rolled> {
+    let mut new_game = new_game(settings, extras, seed)?;
     new_game.entrances = Entrances::known(&Table::read(romfs)?, &Shuffle::of(&new_game), known)?;
     new_game.entrances.spawns = spawns.clone();
     Ok(new_game)
@@ -694,9 +701,9 @@ pub fn known_game(
 /// The logic world of `new_game` and the words its rules read as. With
 /// [`known_game`]'s it's the Checks tab's logic: each door the player
 /// doesn't know leads nowhere.
-pub(crate) fn world_of(romfs: &Romfs, new_game: &NewGame) -> Result<(World, crate::rules::Words)> {
+pub(crate) fn world_of(romfs: &Romfs, new_game: &Rolled) -> Result<(World, crate::rules::Words)> {
     let checks = crate::roster::dealt(romfs, new_game)?;
-    let (book, ctx) = (Book::load()?, Ctx::new(new_game));
+    let (book, ctx) = (Book::load()?, new_game.ctx());
     let world = World::build(romfs, &book, &ctx, &checks)?;
     Ok((world, crate::rules::Words::new(romfs, book, ctx)?))
 }
@@ -857,11 +864,11 @@ mod tests {
         }
         // Pinned, as an Archipelago seed carries them, another seed starts
         // there instead of rolling.
-        let pinned = NewGame {
+        let pinned = Rolled {
             spawn_pins: Some(spawns.pins()),
-            ..new_game.clone()
+            ..new_game.into()
         };
-        let again = shuffle(&romfs, &dir, 2, &fixed, &pinned, &Run::silent()).unwrap();
+        let again = shuffle_from(&romfs, &dir, 2, &fixed, &pinned, None, &Run::silent()).unwrap();
         assert_eq!(&again.spawns, spawns);
         // Off, the same seed starts where it always did.
         let off = NewGame::from_settings(&Settings::new(), &[]).unwrap();

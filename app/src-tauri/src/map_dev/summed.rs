@@ -9,10 +9,11 @@ use std::collections::{HashMap, HashSet};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
+use zootr::generate::Rolled;
 use zootr::history::History;
 use zootr::logic::World;
 use zootr::logic::sets::{KEEP, Sets};
-use zootr::rules::{Book, Ctx};
+use zootr::rules::Book;
 use zootr::seed_names::SeedNames;
 use zootr::settings::NewGame;
 
@@ -28,7 +29,7 @@ pub(crate) struct SeedLabel {
 pub(crate) struct Seed {
     /// The run's seed. None for a game with every shuffle on.
     pub(crate) label: Option<SeedLabel>,
-    pub(crate) new_game: NewGame,
+    pub(crate) new_game: Rolled,
     /// What the seed put at each check.
     placed: HashMap<u64, String>,
 }
@@ -40,7 +41,7 @@ pub(crate) fn seed(romfs: &Romfs, id: Option<u32>) -> anyhow::Result<Seed> {
     let Some(id) = id else {
         return Ok(Seed {
             label: None,
-            new_game: NewGame::from_settings(&zootr::ledger::every_shuffle(), &[])?,
+            new_game: NewGame::from_settings(&zootr::ledger::every_shuffle(), &[])?.into(),
             placed: HashMap::new(),
         });
     };
@@ -85,7 +86,7 @@ pub(crate) struct Summed {
 /// vanilla game.
 pub(crate) fn summed(romfs: &Romfs, book: &Book, seed: &Seed) -> anyhow::Result<Summed> {
     let dealt = zootr::roster::dealt(romfs, &seed.new_game)?;
-    let world = World::build(romfs, book, &Ctx::new(&seed.new_game), &dealt)?;
+    let world = World::build(romfs, book, &seed.new_game.ctx(), &dealt)?;
     let held: HashMap<u64, &str> = match seed.label {
         Some(_) => (seed.placed.iter())
             .map(|(h, i)| (*h, i.as_str()))
@@ -182,7 +183,7 @@ mod tests {
             .collect();
         Seed {
             label,
-            new_game,
+            new_game: new_game.into(),
             placed,
         }
     }

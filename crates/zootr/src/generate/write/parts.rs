@@ -10,7 +10,7 @@ use crate::settings::Setting;
 pub(super) struct Parts<'a> {
     pub(super) romfs: &'a Romfs,
     pub(super) drops: &'a HashMap<u64, Drop>,
-    pub(super) new_game: &'a NewGame,
+    pub(super) new_game: &'a Rolled,
     pub(super) reads: Reads,
     pub(super) picked: Vec<picked::Holder>,
     pub(super) steps: pickups::steps::Steps,
@@ -69,18 +69,19 @@ impl<'a> Parts<'a> {
     pub(super) fn new(
         romfs: &'a Romfs,
         drops: &'a HashMap<u64, Drop>,
-        new_game: &'a NewGame,
+        new_game: &'a Rolled,
         reads: Reads,
         gd: &GameData,
     ) -> Result<Self> {
+        let items = &new_game.items();
         let pieces = &reads.pieces;
         let picked = picked::holders(pieces, drops);
         let gates = module_gates(romfs, gd, pieces, &picked)?;
         let steps =
             pickups::steps::Steps::new(pieces, drops, Lines::of(new_game), &picked, gd, &gates)?;
         let seats = pickups::seats::Seats::new(pieces, drops, Lines::of(new_game));
-        let fish = fish::Display::new(romfs, &reads.fish, drops, new_game)?;
-        let fairies = crate::fairies::display(romfs, &reads.fairies, drops, new_game)?;
+        let fish = fish::Display::new(romfs, &reads.fish, drops, items)?;
+        let fairies = crate::fairies::display(romfs, &reads.fairies, drops, items)?;
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
         let stand_ins = pickups::stand_ins(pieces, drops, Lines::of(new_game));
         let dealt: HashSet<u64> = (crate::roster::dealt(romfs, new_game)?.iter())
@@ -330,7 +331,7 @@ impl<'a> Parts<'a> {
         crate::fairies::call::write(romfs, builder, tables, &mut events, &calls)?;
         self.reads.twins.events(&mut events)?;
         self.reads.levels.events(&mut events)?;
-        let look = if ice_traps::springs(new_game) {
+        let look = if ice_traps::springs(&new_game.foreign) {
             ice_traps::event(&mut events)?;
             ice_traps::sensor(romfs, builder, tables)?;
             ice_traps::thaw(builder)?;
@@ -346,7 +347,8 @@ impl<'a> Parts<'a> {
         events.write(builder)?;
         let mut cursors = Vec::new();
         if new_game.shop_slots.is_some() {
-            let (shelved, entries) = shops::write(romfs, builder, tables, shelves, new_game)?;
+            let (shelved, entries) =
+                shops::write(romfs, builder, tables, shelves, &new_game.items())?;
             fields.extend(shelved);
             cursors = entries;
         }
@@ -395,9 +397,10 @@ impl<'a> Parts<'a> {
         if new_game.on.has(Setting::KeepProgress) {
             retry::write(romfs, builder)?;
         }
+        let items = &new_game.items();
         let pieces = &self.reads.pieces;
         fields.extend(pickups::write(
-            romfs, builder, tables, pieces, drops, new_game,
+            romfs, builder, tables, pieces, drops, items,
         )?);
         if new_game.fortress_keys.moved() {
             let lines = Lines::of(new_game);
@@ -405,14 +408,10 @@ impl<'a> Parts<'a> {
         }
         self.steps.write(romfs, builder)?;
         held::write(romfs, builder, tables)?;
-        fields.extend(gifts::potion::write(
-            romfs, builder, tables, drops, new_game,
-        )?);
-        fields.extend(gifts::cucco::write(
-            romfs, builder, tables, drops, new_game,
-        )?);
+        fields.extend(gifts::potion::write(romfs, builder, tables, drops, items)?);
+        fields.extend(gifts::cucco::write(romfs, builder, tables, drops, items)?);
         if new_game.freestanding {
-            goron_pot::write(romfs, builder, tables, drops, new_game)?;
+            goron_pot::write(romfs, builder, tables, drops, items)?;
         }
         let boots = Enabled::of(&new_game.on).boots();
         if !boots.is_empty() {

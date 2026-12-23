@@ -201,11 +201,11 @@ mod tests {
         let settings = Settings::from([(Setting::LockOverworldDoors, locked.into())]);
         let new_game = NewGame {
             interior_entrances: true,
-            entrances: crate::entrances::Entrances::led(&table, &led),
             ..NewGame::from_settings(&settings, &[]).unwrap()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let ctx = crate::rules::Ctx::new(&new_game);
+        let doors = crate::entrances::Entrances::led(&table, &led);
+        let ctx = crate::rules::Ctx::new(&new_game, &doors);
         Some(World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap())
     }
 

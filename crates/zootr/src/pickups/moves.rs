@@ -12,9 +12,8 @@ use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, 
 use crate::actors::Tables;
 use crate::checks::{Drop, GYAML, ItemCheck};
 use crate::known::actor;
-use crate::made::item_pack;
+use crate::made::Items;
 use crate::marks;
-use crate::settings::NewGame;
 use crate::standins::chain::Then;
 use crate::standins::{Placed, Stand, StandIn, placed_rise};
 use crate::{ammo, gifts};
@@ -179,9 +178,9 @@ pub fn write(
     tables: &mut Tables,
     checks: &[ItemCheck],
     drops: &HashMap<u64, Drop>,
-    new_game: &NewGame,
+    items: &Items,
 ) -> Result<Vec<String>> {
-    let lines = crate::progressive::Lines::of(new_game);
+    let lines = crate::progressive::Lines::of(items);
     let mut fields = Vec::new();
     let moved = moved(checks, drops, lines);
     let nexts: Vec<_> = moved.iter().map(|m| next_step(&moved, m)).collect();
@@ -206,7 +205,7 @@ pub fn write(
             let pickup = StandIn {
                 name: &m.actor,
                 template: ActorPack::load(romfs, m.template)?,
-                item: item_pack(romfs, m.item, new_game)?,
+                item: items.pack(romfs, m.item)?,
                 price: None,
                 stand: goods.map_or(Stand::Body, Stand::Placed),
                 display: false,
@@ -319,6 +318,7 @@ mod tests {
     use crate::checks::GYAML;
     use crate::game::dev_dump;
     use crate::known::{Name, actor, field, item};
+    use crate::settings::NewGame;
 
     /// The fields that swap an actor or a drop, not the rises that seat it.
     fn swaps(fields: &[String]) -> usize {
@@ -340,7 +340,7 @@ mod tests {
             &mut tables,
             &checks,
             &drops,
-            &NewGame::rings(),
+            &Items::new(&NewGame::rings(), &[]),
         )
         .unwrap();
         builder.finish().unwrap();
@@ -417,7 +417,7 @@ mod tests {
             &mut tables,
             &checks,
             &none,
-            &NewGame::rings(),
+            &Items::new(&NewGame::rings(), &[]),
         );
         let fields = fields.unwrap();
         let stick = format!("{river}.{DROP}={}", actor::OBJ_DEKU_STICK.get());
@@ -445,7 +445,7 @@ mod tests {
             &mut tables,
             &checks,
             &drops,
-            &NewGame::rings(),
+            &Items::new(&NewGame::rings(), &[]),
         )
         .unwrap();
         // Its table's fairy heals and is gone, so even one keeping its
@@ -480,7 +480,7 @@ mod tests {
             &mut tables,
             &checks,
             &none,
-            &NewGame::rings(),
+            &Items::new(&NewGame::rings(), &[]),
         );
         let heart = format!("{shrub}.{DROP}={}", actor::OBJ_HEART.get());
         assert!(fields.unwrap().contains(&heart));
@@ -501,7 +501,15 @@ mod tests {
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         let moved = |drops: &HashMap<u64, Drop>, builder: &mut ModBuilder, tables: &mut Tables| {
-            write(&romfs, builder, tables, &checks, drops, &NewGame::rings()).unwrap()
+            write(
+                &romfs,
+                builder,
+                tables,
+                &checks,
+                drops,
+                &Items::new(&NewGame::rings(), &[]),
+            )
+            .unwrap()
         };
         assert!(moved(&HashMap::new(), &mut builder, &mut tables).is_empty());
         let same = HashMap::from([
@@ -585,7 +593,7 @@ mod tests {
             &mut tables,
             &checks,
             &drops,
-            &new_game,
+            &Items::new(&new_game, &[]),
         )
         .unwrap();
         let lines = crate::progressive::Lines::of(&new_game);
@@ -626,7 +634,7 @@ mod tests {
             &mut tables,
             &checks,
             &drops,
-            &NewGame::rings(),
+            &Items::new(&NewGame::rings(), &[]),
         )
         .unwrap();
         let prefix = format!("{green}.{GYAML}=");
@@ -670,7 +678,7 @@ mod tests {
             &mut tables,
             &checks,
             &drops,
-            &new_game,
+            &Items::new(&new_game, &[]),
         )
         .unwrap();
         let lines = crate::progressive::Lines::of(&new_game);
@@ -715,7 +723,7 @@ mod tests {
             &mut tables,
             &checks,
             &drops,
-            &NewGame::rings(),
+            &Items::new(&NewGame::rings(), &[]),
         )
         .unwrap();
         tables.write(&mut builder).unwrap();

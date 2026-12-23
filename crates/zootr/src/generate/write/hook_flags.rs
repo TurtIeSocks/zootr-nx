@@ -1,12 +1,13 @@
 //! The settings the hook acts on, as the table's flag bits.
 
+use super::Rolled;
 use crate::ageless::lift::Grade;
 use crate::ageless::toggles::Enabled;
 use crate::ice_traps;
-use crate::settings::{Bombchus, NewGame, Setting};
+use crate::settings::{Bombchus, Setting};
 
 /// The settings the hook acts on, as the table's flag bits.
-pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
+pub(super) fn hook_flags(new_game: &Rolled) -> u32 {
     let both_ages = Enabled::of(&new_game.on);
     let lifts = both_ages.grades();
     [
@@ -20,7 +21,7 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
         (new_game.shuffle_lift, zootr_hook::SHUFFLED_LIFT),
         (new_game.shuffle_swim, zootr_hook::SHUFFLED_SWIM),
         (new_game.shuffle_jump, zootr_hook::SHUFFLED_JUMP),
-        (ice_traps::springs(new_game), zootr_hook::ICE_TRAPS),
+        (ice_traps::springs(&new_game.foreign), zootr_hook::ICE_TRAPS),
         (
             !crate::menu_slots::Cycled::of(new_game).is_empty(),
             zootr_hook::MENU_CYCLE,
@@ -52,22 +53,26 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
 mod tests {
     use zootr_hook::{FREE_BOMBCHUS, MENU_CYCLE};
 
-    use crate::settings::Difficulty;
+    use crate::settings::{Difficulty, NewGame};
 
     use super::*;
+
+    fn flags_of(new_game: NewGame) -> u32 {
+        hook_flags(&new_game.into())
+    }
 
     #[test]
     fn each_hook_setting_sets_its_own_bit() {
         assert_eq!(FREE_BOMBCHUS & MENU_CYCLE, 0);
         let flags = |free: bool| {
-            hook_flags(&NewGame {
+            flags_of(NewGame {
                 bombchus: [Bombchus::BombBag, Bombchus::Free][usize::from(free)],
                 ..Default::default()
             })
         };
         assert_eq!(flags(false), 0);
         assert_eq!(flags(true), FREE_BOMBCHUS);
-        let plain = hook_flags(&NewGame::default());
+        let plain = flags_of(NewGame::default());
         for (nuts, sticks, want) in [
             (false, false, 0),
             (true, false, zootr_hook::SHUFFLED_NUT_BAG),
@@ -83,11 +88,11 @@ mod tests {
                 shuffle_stick_bag: sticks,
                 ..Default::default()
             };
-            assert_eq!(hook_flags(&game), plain | want);
+            assert_eq!(flags_of(game), plain | want);
         }
         assert_eq!(plain & zootr_hook::CHILD_GEAR, 0);
         let with = |id: Setting| {
-            hook_flags(&NewGame {
+            flags_of(NewGame {
                 on: [id.to_string()].into_iter().collect(),
                 ..Default::default()
             })
@@ -125,7 +130,7 @@ mod tests {
             randomized: true,
             ..Default::default()
         };
-        assert_eq!(hook_flags(&randomizer), plain | MENU_CYCLE);
+        assert_eq!(flags_of(randomizer), plain | MENU_CYCLE);
         assert_eq!(
             with(Setting::RandomizerTab),
             plain | zootr_hook::RANDOMIZER_TAB
@@ -139,7 +144,7 @@ mod tests {
             },
             ..Default::default()
         };
-        assert_eq!(hook_flags(&one_hit), plain | zootr_hook::ONE_HIT_KO);
+        assert_eq!(flags_of(one_hit), plain | zootr_hook::ONE_HIT_KO);
         let wallets = Setting::FullWallets;
         assert_eq!(plain & zootr_hook::FULL_WALLETS, 0);
         assert_eq!(with(wallets), plain | zootr_hook::FULL_WALLETS);

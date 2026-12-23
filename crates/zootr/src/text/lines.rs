@@ -262,7 +262,8 @@ mod tests {
             ..Default::default()
         };
         let run = crate::progress::Run::silent();
-        crate::generate::write_mod(romfs, &dir, drops, &new_game, &[], &[], &[], &run).unwrap();
+        crate::generate::write_mod(romfs, &dir, drops, &new_game.into(), &[], &[], &[], &run)
+            .unwrap();
         dir
     }
 
@@ -337,7 +338,7 @@ mod tests {
             &romfs,
             &dir,
             &drops,
-            &new_game,
+            &new_game.into(),
             &[],
             &[],
             &[],
@@ -383,7 +384,7 @@ mod tests {
             &romfs,
             &dir,
             &drops,
-            &new_game,
+            &new_game.into(),
             &[],
             &[],
             &[],
@@ -426,7 +427,7 @@ mod tests {
             &romfs,
             &dir,
             &drops,
-            &new_game,
+            &new_game.into(),
             &[],
             &[],
             &[],

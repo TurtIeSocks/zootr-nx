@@ -332,7 +332,7 @@ pub(crate) mod tests {
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let (book, ctx) = (Book::load().unwrap(), Ctx::new(&new_game));
+        let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&new_game));
         let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
         let sim = Sim::new(&world, &book, &ctx).unwrap();
         let fixed = Fixed::new();
@@ -406,7 +406,7 @@ pub(crate) mod tests {
 
     /// Whether logic's start for `new_game` meets rule `text`.
     fn starts_meeting(book: &Book, new_game: &NewGame, rule: impl AsRef<str>) -> bool {
-        let need = book.resolve(rule, &Ctx::new(new_game)).unwrap();
+        let need = book.resolve(rule, &Ctx::unrolled(new_game)).unwrap();
         need.met(&start(new_game), Era::Adult)
     }
 
@@ -468,7 +468,7 @@ pub(crate) mod tests {
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let start = start(&new_game);
         assert!(!world.beaten(&start), "a new game can't reach Ganondorf");
         let fixed = Fixed::new();
@@ -510,7 +510,7 @@ pub(crate) mod tests {
         let new_game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let run = Run::silent();
         let (stopper, heard) = (run.stopper(), seen.clone());
@@ -548,7 +548,7 @@ pub(crate) mod tests {
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let checks = crate::roster::dealt(romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         (new_game, checks, world)
     }
 
@@ -624,7 +624,7 @@ pub(crate) mod tests {
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let checks = crate::roster::dealt(romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         (new_game, checks, world)
     }
 

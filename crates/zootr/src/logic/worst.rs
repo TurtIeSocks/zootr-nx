@@ -609,7 +609,7 @@ pub fn every(
     let bare = super::nothing::Bare::build(romfs, book)?;
     let mut opened = super::nothing::settings();
     opened.extend([(OPEN, true.into())]);
-    let open = Ctx::new(&NewGame::from_settings(&opened, &[])?);
+    let open = Ctx::unrolled(&NewGame::from_settings(&opened, &[])?);
     let mut out = Vec::new();
     for (n, d) in counted()? {
         if only.is_some_and(|o| o != d.id) {
@@ -688,7 +688,7 @@ mod tests {
         let ctx = |on: bool| {
             let mut settings = crate::logic::nothing::settings();
             settings.extend([(OPEN, on.into())]);
-            Ctx::new(&NewGame::from_settings(&settings, &[]).unwrap())
+            Ctx::unrolled(&NewGame::from_settings(&settings, &[]).unwrap())
         };
         let (shut, open) = (ctx(false), ctx(true));
         let one = Expr::Word("keys:shadow-temple:1".into());
@@ -724,7 +724,7 @@ mod tests {
             ..Default::default()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let ctx = crate::rules::Ctx::new(&new_game);
+        let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let n = crate::keys::dungeon_in(crate::known::flag::GERUDO_TRAINING_GROUND.get()).unwrap();
         let ring = crate::key_tints::ring(n);

@@ -269,7 +269,7 @@ mod tests {
     /// [`keysanity`] with the boss doors shuffled, door `a` leading into
     /// `b`'s room and `b`'s into `a`'s. The rest stay home: a rolled one can
     /// shut Link out of a room he has to beat as a child.
-    fn swapped(romfs: &Romfs, a: usize, b: usize) -> NewGame {
+    fn swapped(romfs: &Romfs, a: usize, b: usize) -> (NewGame, Entrances) {
         let mut rooms = HOME;
         rooms.swap(a, b);
         led(romfs, rooms)
@@ -277,9 +277,9 @@ mod tests {
 
     /// [`keysanity`] with each boss door leading into the room `rooms` has
     /// for it.
-    fn led(romfs: &Romfs, rooms: [usize; 8]) -> NewGame {
+    fn led(romfs: &Romfs, rooms: [usize; 8]) -> (NewGame, Entrances) {
         let table = Table::read(romfs).unwrap();
-        let mut new_game = NewGame {
+        let new_game = NewGame {
             boss_entrances: BossEntrances::On,
             ..keysanity()
         };
@@ -288,15 +288,14 @@ mod tests {
             .map(|(d, &room)| format!("{}={}", id(d), id(room)))
             .collect();
         let mut rng = crate::rng::Rng::new(1);
-        new_game.entrances =
-            Entrances::roll(&table, Shuffle::of(&new_game), &pins, &mut rng).unwrap();
-        new_game
+        let doors = Entrances::roll(&table, Shuffle::of(&new_game), &pins, &mut rng).unwrap();
+        (new_game, doors)
     }
 
-    fn built(romfs: &Romfs, new_game: &NewGame) -> World {
+    fn built(romfs: &Romfs, new_game: &NewGame, doors: &Entrances) -> World {
         let checks = crate::roster::dealt(romfs, new_game).unwrap();
         let book = Book::load().unwrap();
-        World::build(romfs, &book, &Ctx::new(new_game), &checks).unwrap()
+        World::build(romfs, &book, &Ctx::new(new_game, doors), &checks).unwrap()
     }
 
     /// Whether Link beats dungeon `d`'s boss with every item but `without`.
@@ -324,7 +323,7 @@ mod tests {
             return;
         };
         let new_game = keysanity();
-        let world = built(&romfs, &new_game);
+        let world = built(&romfs, &new_game, &Entrances::default());
         for (d, boss) in BOSSES.iter().enumerate() {
             assert!(beats(&world, &new_game, d, &[]), "{boss}");
             if d < FOREST {
@@ -345,8 +344,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let new_game = swapped(&romfs, FOREST, FIRE);
-        let world = built(&romfs, &new_game);
+        let (new_game, doors) = swapped(&romfs, FOREST, FIRE);
+        let world = built(&romfs, &new_game, &doors);
         for (boss, door) in [(FIRE, FOREST), (FOREST, FIRE)] {
             assert!(beats(
                 &world,
@@ -361,7 +360,7 @@ mod tests {
         }
         // Volvagia's room is hot, whichever door leads there.
         let tunic = Book::load().unwrap();
-        let tunic = tunic.resolve(TUNIC, &Ctx::new(&new_game)).unwrap();
+        let tunic = tunic.resolve(TUNIC, &Ctx::unrolled(&new_game)).unwrap();
         let mut hot = (world.vias.iter()).filter(|v| {
             v.boss_room
                 && world.places[world.edges[v.edge].to]
@@ -377,8 +376,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let new_game = swapped(&romfs, FOREST, 0);
-        let world = built(&romfs, &new_game);
+        let (new_game, doors) = swapped(&romfs, FOREST, 0);
+        let world = built(&romfs, &new_game, &doors);
         for key in keys_of(FOREST) {
             assert!(!beats(&world, &new_game, 0, &[&key]), "{key}");
         }
@@ -392,9 +391,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut new_game = swapped(&romfs, 0, DODONGO);
+        let (mut new_game, doors) = swapped(&romfs, 0, DODONGO);
         new_game.on.insert(Setting::ReturnToStart);
-        let world = built(&romfs, &new_game);
+        let world = built(&romfs, &new_game, &doors);
         let place = |node: &str| {
             let at = |(n, era): &(String, Era)| n == node && *era == Era::Child;
             world.places.iter().position(at).unwrap()
@@ -420,11 +419,9 @@ mod tests {
         // clear the temple's way first.
         let mut settings = settings::favorite("randomizer").unwrap();
         settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
-        let new_game = NewGame {
-            entrances: led(&romfs, rooms).entrances,
-            ..NewGame::from_settings(&settings, &[]).unwrap()
-        };
-        let world = built(&romfs, &new_game);
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let (_, doors) = led(&romfs, rooms);
+        let world = built(&romfs, &new_game, &doors);
         assert!(beats(&world, &new_game, DODONGO, &[]));
         assert!(!beats(&world, &new_game, BARINADE, &[]));
     }

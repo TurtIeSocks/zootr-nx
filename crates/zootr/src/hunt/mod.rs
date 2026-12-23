@@ -97,7 +97,7 @@ mod tests {
         let new_game = NewGame::from_settings(&Default::default(), &[]).unwrap();
         let book = crate::rules::Book::load().unwrap();
         let need = goal
-            .need(&book, &crate::rules::Ctx::new(&new_game))
+            .need(&book, &crate::rules::Ctx::unrolled(&new_game))
             .unwrap();
         let holding = |n: usize| {
             let mut have = crate::rules::Have::default();

@@ -129,7 +129,7 @@ impl Standing {
         gd: &GameData,
     ) -> Result<Self> {
         let checks = crate::roster::dealt(romfs, new_game)?;
-        let ctx = crate::rules::Ctx::new(new_game);
+        let ctx = crate::rules::Ctx::unrolled(new_game);
         let world = World::build(romfs, book, &ctx, &checks)?;
         let words = Words::new(romfs, crate::rules::Book::load()?, ctx)?;
         let mut standing = Self::new(world, words, new_game.plant_beans, gd)?;
@@ -775,7 +775,7 @@ mod tests {
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
         let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
         let need = (s.words.book())
-            .resolve(word, &crate::rules::Ctx::new(&new_game))
+            .resolve(word, &crate::rules::Ctx::unrolled(&new_game))
             .unwrap();
         let mut items = BTreeSet::new();
         need.items(&mut items);

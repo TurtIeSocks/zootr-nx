@@ -293,7 +293,7 @@ pub fn build(
     }
 
     let book = Book::load()?;
-    let ctx = crate::rules::Ctx::new(&new_game);
+    let ctx = crate::rules::Ctx::unrolled(&new_game);
     let world = World::build(romfs, &book, &ctx, &dealt)?;
     let held = rows
         .iter()
@@ -474,7 +474,7 @@ pub fn print(ledger: &Ledger, unknown: bool) -> Result<()> {
 /// then logic's where it asks for all a dungeon's keys (keys kept out of
 /// their own dungeon). Counted room by room, a refusal is logic's own.
 fn refused(c: &ItemCheck, items: &BTreeSet<&str>, new_game: &NewGame) -> Vec<Refused> {
-    let ctx = crate::rules::Ctx::new(new_game);
+    let ctx = crate::rules::Ctx::unrolled(new_game);
     let need = (!crate::key_rooms::by_room(c))
         .then(|| crate::keys::dungeon_need(c, &ctx))
         .flatten();
