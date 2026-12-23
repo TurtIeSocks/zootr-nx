@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Actor, EntryPoint, EventKind, Flowchart, Link, Params, Value};
 use ounce_romfs::{Romfs, files_with_suffix};
 
@@ -451,6 +451,22 @@ pub fn events(flow: &Flowchart, what: (impl AsRef<str>, impl AsRef<str>)) -> Vec
 /// The events in `flow` running `what`.
 pub fn running(flow: &Flowchart, what: (impl AsRef<str>, impl AsRef<str>)) -> Vec<u16> {
     events(flow, what).into_iter().map(|(i, _)| i).collect()
+}
+
+/// Every question `flow` asks of the GameData `was`, asked of `now` instead.
+pub fn read_instead(flow: &mut Flowchart, was: &str, now: &str) -> Result<()> {
+    let mut read = 0;
+    for event in &mut flow.events {
+        let EventKind::Switch { params, .. } = &mut event.kind else {
+            continue;
+        };
+        if param(params, field::GAME_DATA_NAME) == Some(was) {
+            set(params, field::GAME_DATA_NAME, string(now))?;
+            read += 1;
+        }
+    }
+    ensure!(read > 0, "{} asks nothing of {was}", flow.name);
+    Ok(())
 }
 
 /// The events in `flow` running `what` with the text `value` under `key`.
