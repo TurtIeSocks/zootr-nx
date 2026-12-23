@@ -735,7 +735,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
             new,
             show,
         } => {
-            let dir = zootr_game::game::cache()?.join("mem").join(&name);
+            let dir = snap_dir(&zootr_game::game::cache()?, &name)?;
             if new && dir.exists() {
                 std::fs::remove_dir_all(&dir)?;
             }
@@ -769,6 +769,16 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Where snap `name` is kept in `cache`. Its own folder only: `--new`
+/// deletes it whole.
+fn snap_dir(cache: &std::path::Path, name: &str) -> Result<std::path::PathBuf> {
+    anyhow::ensure!(
+        zootr_services::kept::plain(name),
+        "{name} can't name a snap: use one word, with no slash or leading dot"
+    );
+    Ok(cache.join("mem").join(name))
 }
 
 /// A 0x address, or `main+0x…` for an offset into `main`, which loads at
@@ -815,6 +825,16 @@ fn bytes(text: &str) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `mem snap .. --new` would delete the whole cache.
+    #[test]
+    fn a_snap_stays_in_a_folder_of_its_own() {
+        let cache = std::path::Path::new("/fake");
+        assert_eq!(snap_dir(cache, "hp").unwrap(), cache.join("mem").join("hp"));
+        for name in ["", ".", "..", "../romfs", "/fake/home", "a/b"] {
+            assert!(snap_dir(cache, name).is_err(), "{name}");
+        }
+    }
 
     #[test]
     fn a_needle_is_hex_or_text() {
