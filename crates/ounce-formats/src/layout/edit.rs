@@ -66,6 +66,28 @@ fn place(buf: &mut [u8], at: [f32; 2]) {
     buf[TRANSLATE + 4..TRANSLATE + 8].copy_from_slice(&at[1].to_le_bytes());
 }
 
+/// A copy of pane `source`'s record, not yet in the dictionary: pane
+/// `index`, a child of pane `parent`, at `at` in it, the `typed`th of its
+/// type.
+fn copy_pane(
+    tree: &mut Tree,
+    source: &str,
+    parent: usize,
+    index: usize,
+    typed: usize,
+    at: [f32; 2],
+) -> Result<usize> {
+    let from = tree.dict(PANES)?[find(tree, PANES, source)?].obj;
+    let pane = tree.copy(from);
+    let typed = Reader(tree.buf(from)?).u32(TYPED)? & 0xffff | (typed as u32) << 16;
+    let buf = tree.buf_mut(pane)?;
+    set_u32(buf, PARENT, parent as u32);
+    set_u32(buf, END, index as u32 + 1);
+    set_u32(buf, TYPED, typed);
+    place(buf, at);
+    Ok(pane)
+}
+
 /// Add part `name`, a copy of part `source` (its record and all it
 /// owns), as the last child of pane `parent`, at `at` in it.
 ///
@@ -110,16 +132,7 @@ pub fn add_part(
     let part = tree.copy(from);
     set_u32(tree.buf_mut(part)?, OWN_PANE, index as u32);
 
-    let from_pane = tree.dict(PANES)?[find(tree, PANES, source)?].obj;
-    let pane = tree.copy(from_pane);
-    {
-        let typed = Reader(tree.buf(from_pane)?).u32(TYPED)? & 0xffff | (parts.len() as u32) << 16;
-        let buf = tree.buf_mut(pane)?;
-        set_u32(buf, PARENT, parent as u32);
-        set_u32(buf, END, index as u32 + 1);
-        set_u32(buf, TYPED, typed);
-        place(buf, at);
-    }
+    let pane = copy_pane(tree, source, parent, index, parts.len(), at)?;
 
     // The panes after the insert move up, and so does every end that
     // spans it: the parent's and its ancestors'.
@@ -206,20 +219,12 @@ pub fn add_text(tree: &mut Tree, text: &NewText) -> Result<()> {
         set_u32(buf, TEXT_MATERIAL, material.obj_index as u32);
     }
 
-    let from_pane = tree.dict(PANES)?[find(tree, PANES, text.source)?].obj;
-    let pane = tree.copy(from_pane);
-    {
-        let typed = Reader(tree.buf(from_pane)?).u32(TYPED)? & 0xffff | (texts as u32) << 16;
-        let buf = tree.buf_mut(pane)?;
-        set_u32(buf, PARENT, 0);
-        set_u32(buf, END, index as u32 + 1);
-        set_u32(buf, TYPED, typed);
-        let kept = Reader(buf).u32(PANE_MATERIAL)? & !0xffff;
-        set_u32(buf, PANE_MATERIAL, kept | material.obj_index as u32);
-        place(buf, text.at);
-        buf[SIZE..SIZE + 4].copy_from_slice(&text.size[0].to_le_bytes());
-        buf[SIZE + 4..SIZE + 8].copy_from_slice(&text.size[1].to_le_bytes());
-    }
+    let pane = copy_pane(tree, text.source, 0, index, texts, text.at)?;
+    let buf = tree.buf_mut(pane)?;
+    let kept = Reader(buf).u32(PANE_MATERIAL)? & !0xffff;
+    set_u32(buf, PANE_MATERIAL, kept | material.obj_index as u32);
+    buf[SIZE..SIZE + 4].copy_from_slice(&text.size[0].to_le_bytes());
+    buf[SIZE + 4..SIZE + 8].copy_from_slice(&text.size[1].to_le_bytes());
     set_u32(tree.buf_mut(root)?, END, index as u32 + 1);
 
     let name = tree.intern(text.name);
