@@ -1,17 +1,18 @@
 //! The files Colors paints, as text.
 
-// Text: the extract runs before a dump is open, so no name can be read.
+use std::sync::OnceLock;
 
 use crate::ageless::files::{CLOTH, VEST};
+use crate::known::{Name, actor, field, texture};
 
 /// An albedo a palette paints, and its metal map when the paint needs the
 /// shine taken off to show.
 pub struct Tex {
-    /// Its file, or the folder of an icon's.
+    /// Its file, or the folder of a `named` one's.
     path: &'static str,
-    /// An item's icon is named for the item, so its file is known once a
+    /// The file of one that goes by a `known` name, which is read once a
     /// dump is open.
-    icon: Option<fn() -> &'static str>,
+    named: Option<fn() -> &'static str>,
     /// Its name in a file of many (the UI's atlas), or none for a file
     /// of one.
     pub name: Option<&'static str>,
@@ -36,7 +37,7 @@ pub type TexKey = (&'static str, Option<&'static str>);
 impl Tex {
     /// Its file.
     pub fn path(&self) -> &'static str {
-        self.icon.map_or(self.path, |path| path())
+        self.named.map_or(self.path, |path| path())
     }
 
     pub fn key(&self) -> TexKey {
@@ -84,7 +85,7 @@ pub fn stem(path: &str) -> Option<&str> {
 const fn atlas(name: &'static str) -> Tex {
     Tex {
         path: UI_ATLAS,
-        icon: None,
+        named: None,
         name: Some(name),
         metal: None,
         copy: None,
@@ -94,17 +95,39 @@ const fn atlas(name: &'static str) -> Tex {
 const fn tex(path: &'static str) -> Tex {
     Tex {
         path,
-        icon: None,
+        named: None,
         name: None,
         metal: None,
         copy: None,
     }
 }
 
+/// The textures' folder, a file each.
+const TEXTURES: &str = "Tex/";
+
+/// Textures in `$folder`, a file each, by their `known` names. `; "…"` is
+/// what a file's name adds to it.
+macro_rules! named {
+    ($folder:expr; $($name:ident = $item:expr $(; $end:literal)?),* $(,)?) => {
+        $(pub const $name: Tex = Tex {
+            path: $folder,
+            named: Some(|| {
+                static PATH: OnceLock<String> = OnceLock::new();
+                PATH.get_or_init(|| {
+                    format!(concat!("{}{}", $($end,)? ".bntx.zs"), $folder, $item)
+                })
+            }),
+            name: None,
+            metal: None,
+            copy: None,
+        };)*
+    };
+}
+
 const fn metal(path: &'static str, metal: &'static str) -> Tex {
     Tex {
         path,
-        icon: None,
+        named: None,
         name: None,
         metal: Some(metal),
         copy: None,
@@ -156,7 +179,7 @@ pub const MATERIAL_MARKS: [(&str, u8); 5] = [
 // painted as a copy.
 pub const CLOTH_TILE: Tex = Tex {
     path: CLOTH[0],
-    icon: None,
+    named: None,
     name: None,
     metal: None,
     copy: Some(Copy {
@@ -216,7 +239,7 @@ pub const OCARINA_OF_TIME: Tex = tex("Tex/Mt_Item_Ocarina_Time_Alb.bntx.zs");
 // through the texture table, so Link's is a copy, and the child's another.
 pub const HAIR: Tex = Tex {
     path: "Tex/Mt_Hairs_Player_Adult_Alb.bntx.zs",
-    icon: None,
+    named: None,
     name: None,
     metal: None,
     copy: Some(Copy {
@@ -228,7 +251,7 @@ pub const HAIR: Tex = Tex {
 // The grown one's gradient is every character's, so it's a copy too.
 pub const ADULT_HAIR: Tex = Tex {
     path: "Tex/CmnTex_Chara_Hair_LUT_A_Gn0.bntx.zs",
-    icon: None,
+    named: None,
     name: None,
     metal: None,
     copy: Some(Copy {
@@ -238,6 +261,37 @@ pub const ADULT_HAIR: Tex = Tex {
     }),
 };
 pub const CHILD_HAIR: Tex = tex("Tex/Player_Child_Hairs_Gn0.bntx.zs");
+
+named! {
+    TEXTURES;
+    IRIS = texture::EYE_INNER_IRIS_CMN_TEX_CHARA_EYE_ALB,
+    // What he wears under and on his tunic. Dark Link wears it too.
+    ADULT_INNER = texture::MT_INNER_PLAYER_ADULT_ALB,
+    ADULT_FEATHER = texture::MT_FEATHER_PLAYER_ADULT_ALB,
+    CHILD_FEATHER = texture::MT_FEATHER_PLAYER_CHILD_ALB,
+    KOKIRI_SHEATH = texture::MT_WEAPON_SHEATH_KOKIRI_ALB,
+    MASTER_SHEATH = texture::MT_WEAPON_SHEATH_MASTER_ALB,
+    BIGGORON_SHEATH = texture::MT_WEAPON_SHEATH_BIGGORON_ALB,
+    // Epona, grown and young. Her mane's materials hold colors too, but
+    // they don't show: its texture decides (seen live).
+    EPONA_COAT = texture::MT_BODY_ANIMAL_HORSE_EPONA_ADULT_ALB,
+    EPONA_YOUNG_COAT = texture::MT_BODY_ANIMAL_HORSE_EPONA_CHILD_ALB,
+    EPONA_MANE = texture::MT_HAIR_ANIMAL_HORSE_EPONA_ADULT_ALB,
+    EPONA_YOUNG_MANE = texture::MT_HAIR_ANIMAL_HORSE_EPONA_CHILD_ALB,
+    EPONA_LEGS = texture::MT_LEG_HAIR_ANIMAL_HORSE_EPONA_ADULT_ALB,
+    // Its name reads as any horse's saddle, but only she wears it.
+    EPONA_TACK = texture::HORSE_SADDLE_CMN_TEX_CHARA_HORSE_SADDLE_ALB,
+}
+
+// Link's irises. Most characters wear the same one, so his are a copy.
+pub const EYES: Tex = Tex {
+    copy: Some(Copy {
+        mark: b'I',
+        models: &[ADULT, CHILD, CHILD_OP],
+        aliases: &[],
+    }),
+    ..IRIS
+};
 
 // Gear whose look is partly material params: their models.
 pub const MASTER: &str = "Model/Weapon_Sword_Master.Weapon_Sword_Master.bfres.zs";
@@ -254,7 +308,7 @@ pub const MASTER_SWORD: Tex = tex("Tex/Mt_Weapon_Sword_Master_Alb.bntx.zs");
 // shared one left the Golden Gauntlets' plates flat white (seen live).
 pub const SILVER_GAUNTLETS: Tex = Tex {
     path: "Tex/Mt_Silver_Armor_Adult_Gauntlet_Silver_Alb.bntx.zs",
-    icon: None,
+    named: None,
     name: None,
     metal: Some("Tex/Mt_Silver_Armor_Adult_Gauntlet_Silver_Mtl.bntx.zs"),
     copy: Some(Copy {
@@ -341,30 +395,12 @@ pub const MENU_HEADER: Tex = atlas("MenuHeader_00");
 /// another the pouch shows (`_PouchIcon`). The Giant's Knife isn't here:
 /// its picture is grey, as is the texture its model wears.
 pub mod icon {
-    use std::sync::OnceLock;
-
-    use super::Tex;
+    use super::{OnceLock, Tex};
     use crate::known::item;
     use crate::paths::ICONS;
 
-    macro_rules! icons {
-        ($($name:ident = $item:expr $(; $end:literal)?),* $(,)?) => {
-            $(pub const $name: Tex = Tex {
-                path: ICONS,
-                icon: Some(|| {
-                    static PATH: OnceLock<String> = OnceLock::new();
-                    PATH.get_or_init(|| {
-                        format!(concat!("{}{}", $($end,)? ".bntx.zs"), ICONS, $item)
-                    })
-                }),
-                name: None,
-                metal: None,
-                copy: None,
-            };)*
-        };
-    }
-
-    icons! {
+    named! {
+        ICONS;
         KOKIRI_TUNIC = item::ARMOR_ADULT_NORMAL,
         CHILD_TUNIC = item::OBJ_ARMOR_CHILD_NORMAL,
         GORON_TUNIC = item::ARMOR_ADULT_GORON,
@@ -400,16 +436,38 @@ pub mod icon {
 /// One way the Model tab shows a palette: models drawn together.
 pub struct View {
     pub label: &'static str,
-    pub models: &'static [&'static str],
+    models: &'static [&'static str],
+    /// The one model of a view that goes by a `known` name.
+    own: Option<&'static Name>,
     /// The pack of an armor worn over the first model (Link), whose
     /// ArmorParam names the material groups of his that it hides.
     pub worn: Option<&'static str>,
+}
+
+impl View {
+    /// The files of its models, in the order they're drawn.
+    pub fn models(&self) -> Vec<String> {
+        let own = self.own.map(|name| crate::paths::model_path(name));
+        let models = self.models.iter().map(|m| m.to_string());
+        models.chain(own).collect()
+    }
 }
 
 const fn view(label: &'static str, models: &'static [&'static str]) -> View {
     View {
         label,
         models,
+        own: None,
+        worn: None,
+    }
+}
+
+/// The model named `name`, by itself.
+const fn alone(label: &'static str, name: &'static Name) -> View {
+    View {
+        label,
+        models: &[],
+        own: Some(name),
         worn: None,
     }
 }
@@ -420,6 +478,7 @@ const fn worn(label: &'static str, models: &'static [&'static str], pack: &'stat
     View {
         label,
         models,
+        own: None,
         worn: Some(pack),
     }
 }
@@ -443,6 +502,8 @@ const ADULT_VIEW: View = view("Adult", &[ADULT]);
 const CHILD_VIEW: View = view("Child", &[CHILD]);
 
 const LINK_VIEWS: &[View] = &[ADULT_VIEW, CHILD_VIEW];
+const EPONA: View = alone("Adult", field::ANIMAL_HORSE_EPONA_ADULT);
+const EPONA_VIEWS: &[View] = &[EPONA, alone("Child", field::ANIMAL_HORSE_EPONA_CHILD)];
 
 /// Each palette with a model, and the views it shows on.
 const VIEWS: &[(&str, &[View])] = &[
@@ -450,6 +511,20 @@ const VIEWS: &[(&str, &[View])] = &[
     ("leather", LINK_VIEWS),
     ("hair", LINK_VIEWS),
     ("brows", LINK_VIEWS),
+    ("eyes", LINK_VIEWS),
+    ("undershirt", &[ADULT_VIEW]),
+    ("feather", LINK_VIEWS),
+    (
+        "sheaths",
+        &[
+            alone("Kokiri", actor::WEAPON_SHEATH_KOKIRI.name()),
+            alone("Master", field::WEAPON_SHEATH_MASTER),
+            alone("Biggoron", field::WEAPON_SHEATH_BIGGORON),
+        ],
+    ),
+    ("epona-coat", EPONA_VIEWS),
+    ("epona-mane", EPONA_VIEWS),
+    ("epona-tack", &[EPONA]),
     (
         "goron-tunic",
         &[worn(

@@ -551,7 +551,7 @@ mod tests {
         let views = files::views(id);
         let view = views
             .iter()
-            .position(|v| v.models.contains(&CHILD))
+            .position(|v| v.models().iter().any(|m| m == CHILD))
             .unwrap();
         let painted = |mesh: &[u8]| -> Vec<serde_json::Value> {
             let len = u32::from_le_bytes(mesh[..4].try_into().unwrap()) as usize;
