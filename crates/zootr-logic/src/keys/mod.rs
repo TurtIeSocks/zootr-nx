@@ -63,7 +63,7 @@ pub fn swap_in(
 /// A `keys:<dungeon>:<n>` word's dungeon and its count, from what follows
 /// `keys:`: the dungeon's area folder
 /// (`gerudo-training-ground`) and how many of its small keys.
-pub(crate) fn word(rest: &str) -> Result<(Dungeon, u32)> {
+pub fn word(rest: &str) -> Result<(Dungeon, u32)> {
     let (folder, count) = (rest.rsplit_once(':'))
         .with_context(|| format!("`keys:{rest}` isn't `keys:<dungeon>:<n>`"))?;
     let node = crate::vocab::node(folder)?;

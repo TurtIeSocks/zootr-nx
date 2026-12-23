@@ -23,7 +23,8 @@ pub struct Fewest {
 
 /// How many keys `word` asks: `keys:fire-temple:3` asks 3.
 fn count(word: &str) -> Option<u32> {
-    word.strip_prefix("keys:")?.rsplit_once(':')?.1.parse().ok()
+    let (_, count) = crate::keys::word(word.strip_prefix("keys:")?).ok()?;
+    Some(count)
 }
 
 /// The fewest keys that meet `rule`, with every other word `held` says.
