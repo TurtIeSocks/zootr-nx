@@ -113,11 +113,8 @@ pub fn rows(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<BTreeMap<String, 
         let Some(&check) = checks.get(&hash) else {
             continue;
         };
-        let (n, hand) = crate::key_rooms::count(check).unwrap_or_default();
-        let node = match n {
-            0 => check.area.as_str(),
-            n => crate::keys::dungeon(n).name.get(),
-        };
+        let (node, hand) = (crate::key_rooms::count(check))
+            .map_or((check.area.as_str(), 0), |(d, k)| (d.name().get(), k));
         let dungeon = place_word(node);
         let verdict = match derived.best {
             Some(k) if k == hand => Verdict::Match,

@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use anyhow::{Context, Result};
 use ounce_formats::murmur3;
 
-use super::DUNGEONS;
+use crate::dungeon::Dungeon;
 use crate::gamedata::GameData;
 use crate::known::flag;
 use crate::placed::Placement;
@@ -78,10 +78,10 @@ pub fn opened(gd: &GameData, keys: DungeonKeys, chests: bool) -> Result<Vec<Stri
     }
 }
 
-/// The keys dungeon `n` counts as spent before Link finds one where a new
+/// The keys `dungeon` counts as spent before Link finds one where a new
 /// game opens its door ([`opened`]): the Fire Temple's one.
-pub fn spent(n: usize) -> u32 {
-    u32::from(DUNGEONS[n - 1].name == flag::FIRE_TEMPLE)
+pub fn spent(dungeon: Dungeon) -> u32 {
+    u32::from(dungeon == Dungeon::FireTemple)
 }
 
 #[cfg(test)]
@@ -187,13 +187,13 @@ mod tests {
         let mut all = 0;
         // Every dungeon's, at once: one fix often names doors in several.
         let mut wrong = vec![];
-        for d in &DUNGEONS {
-            let area = d.name.get();
+        for d in DUNGEONS {
+            let area = d.name().get();
             let placed = crate::placed::placements_in(&romfs, area).unwrap();
             let doors: BTreeSet<u64> = doors(&placed).into_values().collect();
             assert_eq!(
                 doors.len(),
-                d.keys as usize,
+                d.keys() as usize,
                 "{area}: its doors and its keys"
             );
             let mut named = BTreeSet::new();

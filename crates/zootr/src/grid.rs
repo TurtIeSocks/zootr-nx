@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::buildings::{BUILDINGS, COUNT, TIERS};
 use crate::joined::joined;
-use crate::known::{Name, actor, field, flag, flow, item, ours};
+use crate::known::{Name, actor, field, item, ours};
 
 use Section::*;
 
@@ -44,28 +44,6 @@ impl Section {
         Section::Dungeons,
     ];
 }
-
-/// The dungeons the Dungeons section has a row for, in game order: the
-/// `DungeonInfo` member, which is also the dungeon's Banc folder, its name,
-/// and the short name randomizer players use.
-pub(crate) const DUNGEONS: [(&Name, &str, &str); 12] = [
-    (flag::INSIDE_THE_DEKU_TREE, "Deku Tree", "DT"),
-    (flag::DODONGO_CAVERN, "Dodongo's Cavern", "DC"),
-    (flag::INSIDE_JABU_JABU_BELLY, "Jabu-Jabu's Belly", "JB"),
-    (flag::FOREST_TEMPLE, "Forest Temple", "FoT"),
-    (flag::FIRE_TEMPLE, "Fire Temple", "FiT"),
-    (flag::WATER_TEMPLE, "Water Temple", "WaT"),
-    (flag::SHADOW_TEMPLE, "Shadow Temple", "ShT"),
-    (flag::SPIRIT_TEMPLE, "Spirit Temple", "SpT"),
-    (flow::BOTTOM_OF_THE_WELL, "Bottom of the Well", "BotW"),
-    (flag::ICE_CAVERN, "Ice Cavern", "IC"),
-    (
-        flag::GERUDO_TRAINING_GROUND,
-        "Gerudo Training Ground",
-        "GTG",
-    ),
-    (flag::INSIDE_GANON_CASTLE, "Ganon's Castle", "GC"),
-];
 
 /// The key ring's icon, which the icon builder paints: the dump has none.
 pub const KEY_RING: &str = "Item_Rando_KeyRing";

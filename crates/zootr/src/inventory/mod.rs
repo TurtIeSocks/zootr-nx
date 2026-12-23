@@ -10,9 +10,10 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use crate::checks::{self, ItemCheck};
+use crate::dungeon::Dungeon;
 use crate::gamedata::{GameData, got_flag, got_key, has_flag, held_key, stock_keys};
-use crate::grid::{CHECKS_ONLY, DUNGEONS, GRID, KEY_RING, STAND_INS, Section, Slot};
-use crate::keys;
+use crate::grid::{CHECKS_ONLY, GRID, KEY_RING, STAND_INS, Section, Slot};
+use crate::keys::{self, KeyPlace};
 use crate::known::{Name, flag, item};
 use crate::savefile::{Change, in_save};
 
@@ -32,11 +33,11 @@ pub(crate) use layout::BOSSES;
 pub use layout::{COLUMNS, IconSize, MAX_GAP, Placement, TrackerOptions};
 pub use menu::menu;
 
-/// The Fortress's row, which shows its keys alone.
-const FORTRESS: (&Name, &str, &str) = (keys::FORTRESS.name, "Gerudo Fortress", "GF");
+/// The Fortress's row, by name and short name. It shows its keys alone.
+const FORTRESS: (&str, &str) = ("Gerudo Fortress", "GF");
 
-/// Rows in the Dungeons section.
-const ROWS: usize = DUNGEONS.len() + 1;
+/// Rows in the Dungeons section: each dungeon's, then the Fortress's.
+const ROWS: usize = Dungeon::ALL.len() + 1;
 
 /// Every actor the grid reads, and what stands in for one ([`STAND_INS`]).
 fn actors() -> impl Iterator<Item = &'static Name> {
@@ -67,7 +68,7 @@ struct Kept {
     /// The member's hash, or none where the dungeon has no such item and
     /// the cell stays empty.
     key: Option<u32>,
-    dungeon: &'static Name,
+    place: KeyPlace,
     /// The hash of the `IsGet` flag of the dungeon's ring, on the small
     /// keys cell of a dungeon whose keys come as one.
     ring: Option<u32>,
@@ -81,15 +82,15 @@ struct Kept {
 /// vanilla chests holds it. The Fortress has its keys alone.
 fn kept(found: &[ItemCheck]) -> Vec<Kept> {
     let has = |area: &str, item: &str| found.iter().any(|c| c.area == area && c.item == item);
-    let rows = DUNGEONS.into_iter().chain([FORTRESS]);
-    rows.flat_map(|(member, name, short)| {
+    let dungeons = (Dungeon::ALL.iter()).map(|&d| (d.into(), (d.label(), d.short())));
+    let rows = dungeons.chain([(KeyPlace::Fortress, FORTRESS)]);
+    rows.flat_map(|(place, (name, short))| {
         KEPT.into_iter()
             .enumerate()
             .map(move |(i, (field, item, what))| {
-                let fortress = member == FORTRESS.0;
-                let here = match fortress {
-                    true => i == 0,
-                    false => has(member, item),
+                let here = match place {
+                    KeyPlace::Fortress => i == 0,
+                    KeyPlace::Dungeon(d) => has(d.name(), item),
                 };
                 Kept {
                     label: format!("{name} {what}"),
@@ -99,8 +100,8 @@ fn kept(found: &[ItemCheck]) -> Vec<Kept> {
                     }),
                     icon: item,
                     small: i == 0,
-                    key: here.then(|| murmur3(keys::dungeon_flag(member, field))),
-                    dungeon: member,
+                    key: here.then(|| murmur3(keys::dungeon_flag(place.name(), field))),
+                    place,
                     ring: None,
                     marks: Vec::new(),
                 }
@@ -190,7 +191,7 @@ impl Inventory {
             .collect();
         let mut dungeons = kept(found);
         for k in dungeons.iter_mut().filter(|k| k.small) {
-            let once = keys::dungeon_flag(k.dungeon, keys::IS_GET_SMALL_KEY_ONCE);
+            let once = keys::dungeon_flag(k.place.name(), keys::IS_GET_SMALL_KEY_ONCE);
             let got = got_flag(keys::SMALL);
             let marks = [once, got].map(murmur3);
             k.marks = marks
@@ -265,12 +266,14 @@ impl Inventory {
     /// A ring shows only once Link has it, so the grid never says which
     /// dungeons deal rings. Their copy shares its name with a single key's,
     /// so its flag reads as a ring only here.
-    fn ring(&mut self, rings: &[&Name]) {
+    fn ring(&mut self, rings: &[Dungeon]) {
         for k in self.dungeons.iter_mut().filter(|k| k.small) {
-            let n = keys::DUNGEONS.iter().position(|d| d.name == k.dungeon);
-            k.ring = n
-                .filter(|_| rings.contains(&k.dungeon))
-                .map(|i| got_key(crate::key_tints::ring(i + 1)));
+            k.ring = match k.place {
+                KeyPlace::Dungeon(d) if rings.contains(&d) => {
+                    Some(got_key(crate::key_tints::ring(d)))
+                }
+                _ => None,
+            };
         }
     }
 
@@ -556,16 +559,10 @@ pub(super) mod tests {
 
     #[test]
     fn a_ring_shows_only_once_found_and_stays_lit_with_its_keys_spent() {
-        let ring = |n| got_key(crate::key_tints::ring(n));
-        let forest = keys::DUNGEONS
-            .iter()
-            .position(|d| d.name == flag::FOREST_TEMPLE);
-        let forest = ring(forest.unwrap() + 1);
-        let fire = keys::DUNGEONS
-            .iter()
-            .position(|d| d.name == flag::FIRE_TEMPLE);
-        let fire = ring(fire.unwrap() + 1);
-        let grid = |rings: &[&Name], held: &[(u32, u32)]| {
+        let temple = Dungeon::ForestTemple;
+        let [forest, fire] =
+            [temple, Dungeon::FireTemple].map(|d| got_key(crate::key_tints::ring(d)));
+        let grid = |rings: &[Dungeon], held: &[(u32, u32)]| {
             let pairs: Vec<_> = std::iter::once((0, 0))
                 .chain(held.iter().copied())
                 .collect();
@@ -577,14 +574,14 @@ pub(super) mod tests {
         };
         let plain = grid(&[], &[]);
         // Before its ring, a ring dungeon's cell is a singles one's.
-        assert_eq!(grid(&[flag::FOREST_TEMPLE], &[]), plain);
+        assert_eq!(grid(&[temple], &[]), plain);
         // Found, it's the ring, lit with every key spent.
-        let found = grid(&[flag::FOREST_TEMPLE], &[(forest, 1)]);
+        let found = grid(&[temple], &[(forest, 1)]);
         let c = cell(&found, "Forest Temple Key Ring");
         assert_eq!((c.icon.as_str(), c.tier, c.count), (KEY_RING, 1, Some(0)));
         assert_eq!(c.glyph, Glyph::SmallKey);
         // A singles dungeon's first key sets the same flag, and stays keys.
-        let single = grid(&[flag::FOREST_TEMPLE], &[(fire, 1)]);
+        let single = grid(&[temple], &[(fire, 1)]);
         assert_eq!(single, plain);
     }
 
