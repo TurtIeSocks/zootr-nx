@@ -774,7 +774,7 @@ pub(crate) mod tests {
     /// Vanilla keys are the default seeds', and rings the ring test's.
     #[test]
     fn single_and_mixed_key_seeds_pass_the_spend_sim() {
-        for mode in ["singles", "mixed"] {
+        for mode in [DungeonKeys::Singles, DungeonKeys::Mixed] {
             seeds_fill(&Settings::from([(Setting::Keys, mode.into())]));
         }
     }
