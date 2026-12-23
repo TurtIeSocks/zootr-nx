@@ -181,7 +181,7 @@ pub fn grottos() -> Result<&'static Grottos> {
     if let Some(g) = GROTTOS.get() {
         return Ok(g);
     }
-    let read = Grottos::of(&Book::load()?);
+    let read = Grottos::of(Book::built_in()?);
     Ok(GROTTOS.get_or_init(|| read))
 }
 

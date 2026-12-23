@@ -270,9 +270,9 @@ pub fn build(
         rows.push((c, Some(why)));
     }
 
-    let book = Book::load()?;
+    let book = Book::built_in()?;
     let ctx = crate::rules::Ctx::unrolled(&new_game);
-    let world = World::build(romfs, &book, &ctx, &dealt)?;
+    let world = World::build(romfs, book, &ctx, &dealt)?;
     let held = rows.iter().map(|(c, _)| &c.item).filter(|i| !i.is_empty());
     let names = crate::seed_names::SeedNames::load(romfs, held)?;
     let mut spots: Vec<Spot> = (rows.iter())
@@ -295,9 +295,9 @@ pub fn build(
         .collect();
     let sweep = sweep(&dealt_spots)?;
 
-    let mut in_rooms = room_rules(&book);
-    let ways = ways_by_node(&book);
-    let always = crate::bare::always::rows(romfs, &book)?;
+    let mut in_rooms = room_rules(book);
+    let ways = ways_by_node(book);
+    let always = crate::bare::always::rows(romfs, book)?;
     let always = crate::bare::always::eras(&always);
     let rows = rows
         .into_iter()

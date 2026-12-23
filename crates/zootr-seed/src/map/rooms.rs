@@ -599,7 +599,7 @@ pub fn rooms(romfs: &Romfs, game: &Path, areas: &[Area], floors: &DungeonFloors)
 
 /// Logic's room names, by dungeon picture and room number.
 pub fn names() -> Result<HashMap<(String, u32), String>> {
-    let book = crate::rules::Book::load()?;
+    let book = crate::rules::Book::built_in()?;
     Ok((book.rooms.iter())
         .map(|r| ((r.node.clone(), r.file.room), r.file.name.clone()))
         .collect())

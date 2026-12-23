@@ -209,7 +209,7 @@ fn rides_in() -> Result<&'static [WayIn]> {
     if let Some(r) = RIDES.get() {
         return Ok(r);
     }
-    let book = crate::rules::Book::load()?;
+    let book = crate::rules::Book::built_in()?;
     let read = (book.rides.iter())
         .filter(|r| LEFT_OUT.contains(&crate::world::plain_map(&r.to)))
         .filter_map(|r| {

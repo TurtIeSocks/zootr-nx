@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock, OnceLock};
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -103,6 +103,16 @@ impl Book {
     /// The book from the data built in.
     pub fn load() -> Result<Self> {
         Self::from_tree(data::BUILT_IN)
+    }
+
+    /// [`Self::load`]'s book, parsed once and shared.
+    pub fn built_in() -> Result<&'static Arc<Self>> {
+        static BOOK: OnceLock<Arc<Book>> = OnceLock::new();
+        if let Some(book) = BOOK.get() {
+            return Ok(book);
+        }
+        let read = Arc::new(Self::load()?);
+        Ok(BOOK.get_or_init(|| read))
     }
 
     /// The book from the data under `dir` as it is on disk now (a

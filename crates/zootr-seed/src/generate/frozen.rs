@@ -159,9 +159,9 @@ pub(super) fn played<'a>(
     placements: &[Placement<'a>],
     new_game: &Rolled,
 ) -> Result<(World, Filled<'a>)> {
-    let book = Book::load()?;
+    let book = Book::built_in()?;
     let mut data = Data::read(romfs, checks)?;
-    let world = World::from_data(&mut data, &book, &new_game.ctx(), checks)?;
+    let world = World::from_data(&mut data, book, &new_game.ctx(), checks)?;
     let mut at: HashMap<u64, &str> = checks.iter().map(|c| (c.hash, keys::held(c))).collect();
     at.extend(placements.iter().map(|p| (p.check.hash, p.item.get())));
     let play = world.play(&held::start(new_game), &at);
@@ -198,7 +198,7 @@ pub fn spend_sim(
         world.beaten(&filled.play.have),
         "logic today doesn't beat this seed, so the sim has nothing to check"
     );
-    let sim = Sim::new(&world, &Book::load()?, &new_game.ctx())?;
+    let sim = Sim::new(&world, Book::built_in()?, &new_game.ctx())?;
     let start = held::start(&new_game);
     let stuck = sim.stuck(&world, &start, &filled.at, &filled.play);
     let warned = !spend::refuses(new_game.keys);
