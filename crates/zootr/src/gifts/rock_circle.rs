@@ -6,7 +6,7 @@
 //! talk, then sets his paid Bool. Otherwise it runs on as it did.
 
 use anyhow::{Context, Result};
-use ounce_formats::{EventKind, Flowchart, Link};
+use ounce_formats::{EventKind, Flowchart};
 
 use crate::flows::{ask_bool, is_local, set_true};
 use crate::known::{actor, field, flag};
@@ -17,12 +17,7 @@ pub(super) const FLOW: &crate::known::Name = actor::NPC_KOKIRI_008_CHILD;
 /// `flow`'s talk asks Bool `paid`, then whether the circle is clear, and
 /// pays once through the reward talk while it's unpaid and clear.
 pub(super) fn paid_once_cleared(flow: &mut Flowchart, paid: &str) -> Result<()> {
-    let at = (flow.entry_points.iter())
-        .position(|e| e.name == field::TALK.get())
-        .with_context(|| format!("{} has no talk", flow.name))?;
-    let first = flow.entry_points[at]
-        .main
-        .context("the talk runs nothing")?;
+    let first = flow.start(field::TALK)?;
     let reward = field::LIFT_ROCK_ALL_BROKEN_TALK.get();
     let calls_reward = |e: &EventKind| {
         matches!(e, EventKind::SubFlow { flowchart, entry_point, .. }
@@ -39,7 +34,7 @@ pub(super) fn paid_once_cleared(flow: &mut Flowchart, paid: &str) -> Result<()> 
     let clear = flag::KOKIRI_FOREST_NPC_KOKIRI_008_CHILD_LIFT_ROCK_ALL_BROKEN.get();
     let clear = ask_bool(flow, clear, call, first)?;
     let ask = ask_bool(flow, paid, first, clear)?;
-    flow.link(Link::Entry(at), Some(ask))
+    flow.set_start(field::TALK, Some(ask))
 }
 
 #[cfg(test)]
@@ -66,13 +61,7 @@ mod tests {
             .and_then(|g| g.found())
             .unwrap();
         let mut flow = flows::load(&romfs, FLOW).unwrap().unwrap();
-        let talk = |f: &Flowchart| {
-            (f.entry_points.iter())
-                .find(|e| e.name == field::TALK.get())
-                .unwrap()
-                .main
-                .unwrap()
-        };
+        let talk = |f: &Flowchart| f.start(field::TALK).unwrap();
         let was = talk(&flow);
         paid_once_cleared(&mut flow, &paid).unwrap();
 

@@ -418,7 +418,7 @@ fn graph_side(cmp: &Cmp, label: &str) -> Option<String> {
 /// one answer leads on.
 fn flow_side(cmp: &Cmp, chart: &Flowchart, entry: &str, q: u16, t: u16) -> Option<String> {
     let op = cmp.op?;
-    let main = chart.entry_points.iter().find(|e| e.name == entry)?.main;
+    let main = chart.entry(entry)?.main;
     if reachable_avoiding(chart, main, Some(q)).contains(&t)
         || !reachable_from(chart, main).contains(&t)
     {

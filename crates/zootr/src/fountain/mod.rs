@@ -204,13 +204,6 @@ pub(crate) fn shows(f: &Flowchart, e: u16, kept: &BTreeSet<u16>) -> bool {
 mod tests {
     use super::*;
 
-    /// Every event `f` runs, from any entry.
-    fn reach(f: &Flowchart) -> BTreeSet<u16> {
-        (f.entry_points.iter())
-            .flat_map(|ep| flows::reachable_from(f, ep.main))
-            .collect()
-    }
-
     /// Whether `e` of `f` must stay: an action the trim keeps (a set, the
     /// payment, a kept line, the music, the skip markers), a call into
     /// another flow than the fountains (the gift, the heal), or the offering.
@@ -242,7 +235,7 @@ mod tests {
             let vanilla = flows::current(&romfs, &Rewrites::new(), name).unwrap();
             let f = flows::current(&romfs, &rewrites, name).unwrap();
             let kept = lines(&vanilla);
-            let (before, after) = (reach(&vanilla), reach(&f));
+            let (before, after) = (flows::reached(&vanilla), flows::reached(&f));
             assert!(after.is_subset(&before), "{name} runs something new");
             let shown = after.iter().filter(|&&e| shows(&vanilla, e, &kept));
             wrong.extend(shown.map(|e| format!("{name} #{e} still shows the scene")));

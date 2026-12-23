@@ -550,6 +550,43 @@ impl Flowchart {
         Ok(())
     }
 
+    /// The entry point `name`.
+    pub fn entry(&self, name: &str) -> Option<&EntryPoint> {
+        self.entry_points.iter().find(|e| e.name == name)
+    }
+
+    /// The first event the entry point `name` runs.
+    pub fn start(&self, name: &str) -> Result<u16> {
+        let entry = self.entry(name);
+        let entry = entry.with_context(|| format!("{} has no entry {name}", self.name))?;
+        let main = entry.main;
+        main.with_context(|| format!("{}'s entry {name} runs nothing", self.name))
+    }
+
+    /// Have the entry point `name` run `to` first.
+    pub fn set_start(&mut self, name: &str, to: Option<u16>) -> Result<()> {
+        let at = self.entry_points.iter().position(|e| e.name == name);
+        let at = at.with_context(|| format!("{} has no entry {name}", self.name))?;
+        self.link(Link::Entry(at), to)
+    }
+
+    /// Add the entry point `name`, which runs `main` first.
+    pub fn add_entry(&mut self, name: impl Into<String>, main: u16) -> Result<()> {
+        let name = name.into();
+        ensure!(
+            self.entry(&name).is_none(),
+            "{} already has an entry {name}",
+            self.name
+        );
+        self.check_target(main)?;
+        self.entry_points.push(EntryPoint {
+            name,
+            main: Some(main),
+            vars: Vec::new(),
+        });
+        Ok(())
+    }
+
     pub fn actor_of(&self, actor: u16) -> &Actor {
         &self.actors[actor as usize]
     }
@@ -996,6 +1033,27 @@ mod tests {
         flow.reroute(asked, EventKind::NO, 6).unwrap();
         assert_eq!(flow.events[asked as usize].kind.cases(), [(0, 4), (1, 6)]);
         assert!(flow.reroute(asked, 2, 6).is_err(), "no such answer");
+    }
+
+    #[test]
+    fn an_entry_point_is_found_by_its_name() {
+        let mut flow = sample();
+        let name = flow.entry_points[0].name.clone();
+        assert_eq!(flow.entry(&name), Some(&flow.entry_points[0]));
+        assert_eq!(flow.start(&name).unwrap(), 0);
+        flow.set_start(&name, Some(2)).unwrap();
+        assert_eq!(flow.start(&name).unwrap(), 2);
+        flow.set_start(&name, None).unwrap();
+        let runs_nothing = flow.start(&name).unwrap_err().to_string();
+        assert!(runs_nothing.contains("runs nothing"), "{runs_nothing}");
+
+        assert_eq!(flow.entry("FakeEntry"), None);
+        assert!(flow.start("FakeEntry").is_err());
+        assert!(flow.set_start("FakeEntry", Some(2)).is_err());
+        flow.add_entry("FakeEntry", 3).unwrap();
+        assert_eq!(flow.start("FakeEntry").unwrap(), 3);
+        assert!(flow.add_entry("FakeEntry", 4).is_err(), "it has one");
+        assert_eq!(flow.start("FakeEntry").unwrap(), 3);
     }
 
     #[test]

@@ -234,7 +234,6 @@ pub fn hold(
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
 
     use super::*;
     use crate::game::dev_dump;
@@ -243,13 +242,6 @@ mod tests {
     use crate::steps::{PROGRESS, moves_to, named};
     use crate::vocab::Item;
     use oot_api::{GetEpona, GetStoneOfFire, GotoHyruleCastle, SageOfSpirit, Step};
-
-    /// Every event any of `flow`'s entries reaches.
-    fn reached(flow: &Flowchart) -> BTreeSet<u16> {
-        (flow.entry_points.iter())
-            .flat_map(|e| flows::reachable_from(flow, e.main))
-            .collect()
-    }
 
     #[test]
     fn a_heart_container_redraws_the_hearts_after_the_grants() {
@@ -465,7 +457,7 @@ mod tests {
             GetStoneOfFire::KakarikoVillageLetter,
         ];
         let sets = |flow: &Flowchart, steps: &[Step]| {
-            let reached = reached(flow);
+            let reached = flows::reached(flow);
             (steps.iter().flat_map(|&s| moves_to(flow, s))).any(|e| reached.contains(&e))
         };
         // Impa's send-off moved it back before.
@@ -479,7 +471,7 @@ mod tests {
         assert!(
             flows::running(&door, PROGRESS)
                 .iter()
-                .any(|e| reached(&door).contains(e))
+                .any(|e| flows::reached(&door).contains(e))
         );
         // The trail's arrival still moves it on.
         let fire = after(flow::GET_STONE_OF_FIRE);
@@ -499,7 +491,7 @@ mod tests {
         let mut rewrites = Rewrites::new();
         hold(&romfs, &mut rewrites, &all, &[won]).unwrap();
         let moves = |flow: &Flowchart| {
-            let reached = reached(flow);
+            let reached = flows::reached(flow);
             (rewinds(flow, &epona, earlier).iter()).any(|e| reached.contains(e))
         };
         // Malon's song, and the grown Malon, whose flow has no quiet end.

@@ -148,9 +148,9 @@ fn hook(flow: &mut Flowchart, models: &Models) -> Result<()> {
 
 /// The check at the head of the map change flow, then the map change.
 fn at_map_change(flow: &mut Flowchart, models: &Models) -> Result<()> {
-    let (entry, main) = steps::entry(flow)?;
+    let main = flow.start(steps::ENTRY)?;
     let head = check(flow, models, main)?;
-    flow.link(Link::Entry(entry), Some(head))
+    flow.set_start(steps::ENTRY, Some(head))
 }
 
 /// Check at every map change, and after the grant flows if `drops` moves
@@ -251,13 +251,13 @@ mod tests {
     fn every_map_change_checks_the_card_then_changes_the_map() {
         let Some(romfs) = dev_dump() else { return };
         let before = flows::load(&romfs, steps::BANC).unwrap().unwrap();
-        let (_, was) = steps::entry(&before).unwrap();
+        let was = before.start(steps::ENTRY).unwrap();
         let mut rewrites = Rewrites::new();
         stand_down(&romfs, &mut rewrites, &HashMap::new()).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(steps::BANC)])
             .unwrap()
             .unwrap();
-        let (_, head) = steps::entry(&flow).unwrap();
+        let head = flow.start(steps::ENTRY).unwrap();
         assert_chain(&flow, head, was);
         assert_eq!(Flowchart::parse(&flow.to_bytes()).unwrap().unwrap(), flow);
     }

@@ -75,12 +75,7 @@ pub(crate) fn entry(
             level.chain(flow, item, grant)?;
             next = bools.ask(flow, string(&f.touched()), got, next)?;
         }
-        flow.entry_points.push(ounce_formats::EntryPoint {
-            name: arg(EVENT),
-            main: Some(next),
-            vars: vec![],
-        });
-        Ok(())
+        flow.add_entry(arg(EVENT), next)
     })
 }
 
@@ -121,10 +116,7 @@ mod tests {
         let flow = Flowchart::parse(&rewrites[&flows::rel(BANC)])
             .unwrap()
             .unwrap();
-        let main = (flow.entry_points.iter())
-            .find(|e| e.name == arg(EVENT))
-            .and_then(|e| e.main)
-            .unwrap();
+        let main = flow.start(&arg(EVENT)).unwrap();
         let switch = |e: u16| match &flow.events[e as usize].kind {
             EventKind::Switch { params, .. } => (
                 param(params, GAME_DATA).unwrap().to_owned(),

@@ -89,10 +89,10 @@ pub fn taken(n: usize) -> String {
 
 /// The entry that runs the thief's call, and the Bool the key sets, for
 /// the key actor `key`.
-fn thief_of(key: &str) -> Result<(String, String)> {
+fn thief_of(key: &str) -> Result<(&'static Name, String)> {
     let cell = super::cell_of_key(key);
     let cell = cell.with_context(|| format!("{key} isn't a thief's key"))?;
-    Ok((cell.thief_call.to_string(), cell.key_taken()))
+    Ok((cell.thief_call, cell.key_taken()))
 }
 
 /// Point each moved key's call at the actor now placed there, one call
@@ -120,9 +120,7 @@ pub fn give(
         let is_step = Model::first(flow, IS_BOOL)?.asking(IS_EXP);
         for (vanilla, placed) in &moved {
             let (entry, flag) = thief_of(vanilla)?;
-            let call = flow.entry_points.iter().find(|e| e.name == entry);
-            let call = call.and_then(|e| e.main);
-            let call = call.with_context(|| format!("{FLOW} has no {entry}"))?;
+            let call = flow.start(entry)?;
             ensure!(
                 matches!(flow.events[call as usize].kind, EventKind::SubFlow { .. }),
                 "{entry} doesn't start with a call"
@@ -175,9 +173,7 @@ pub fn fields(
 /// The spot her call names for the key actor `key`.
 fn spot(flow: &Flowchart, key: &str) -> Result<[f32; 3]> {
     let (entry, _) = thief_of(key)?;
-    let call = flow.entry_points.iter().find(|e| e.name == entry);
-    let call = call.and_then(|e| e.main);
-    let call = call.with_context(|| format!("{FLOW} has no {entry}"))?;
+    let call = flow.start(entry)?;
     let EventKind::SubFlow { params, .. } = &flow.events[call as usize].kind else {
         bail!("{entry} doesn't start with a call");
     };
@@ -247,10 +243,7 @@ mod tests {
         let flow = Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
-        let entry = |thief: &Name| {
-            let main = flow.entry_points.iter().find(|e| e.name == thief.get());
-            &flow.events[main.unwrap().main.unwrap() as usize].kind
-        };
+        let entry = |thief: &Name| &flow.events[flow.start(thief).unwrap() as usize].kind;
         let EventKind::SubFlow { params, next, .. } = entry(CELLS[0].thief_call) else {
             panic!("a call")
         };
@@ -315,12 +308,9 @@ mod tests {
         let flow = Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
-        let main = flow
-            .entry_points
-            .iter()
-            .find(|e| e.name == CELLS[0].thief_call.get());
+        let main = flow.start(CELLS[0].thief_call).unwrap();
         let at = |e: u16| &flow.events[e as usize].kind;
-        let EventKind::Switch { params, cases, .. } = at(main.unwrap().main.unwrap()) else {
+        let EventKind::Switch { params, cases, .. } = at(main) else {
             panic!("a gate")
         };
         let gate = flows::param(params, flows::GAME_DATA).unwrap();

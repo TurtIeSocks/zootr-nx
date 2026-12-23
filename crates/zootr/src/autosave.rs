@@ -3,7 +3,7 @@
 //! demand (the gauntlet's persist run).
 
 use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Flowchart};
+use ounce_formats::{EventKind, Flowchart};
 
 use crate::flows;
 use crate::opening::AUTOSAVE;
@@ -33,12 +33,7 @@ pub(crate) fn entry(flow: &mut Flowchart) -> Result<()> {
         action,
         params,
     });
-    flow.entry_points.push(EntryPoint {
-        name: EVENT.into(),
-        main: Some(main),
-        vars: vec![],
-    });
-    Ok(())
+    flow.add_entry(EVENT, main)
 }
 
 /// [`EVENT`]'s event row: the map change's own.
@@ -60,8 +55,7 @@ mod tests {
         let flow = Flowchart::parse(&rewrites[&flows::rel(BANC)])
             .unwrap()
             .unwrap();
-        let entry = flow.entry_points.iter().find(|e| e.name == EVENT);
-        let main = entry.and_then(|e| e.main).unwrap();
+        let main = flow.start(EVENT).unwrap();
         assert!(flows::running(&flow, AUTOSAVE).contains(&main));
         let next = flow.next(main);
         assert_eq!(next, None, "it ends once saved");

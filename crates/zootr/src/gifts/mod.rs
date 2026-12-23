@@ -433,9 +433,8 @@ mod tests {
     /// Each event the entry point runs, rendered, following `next`.
     pub(super) fn chain(flow: &Flowchart) -> Vec<String> {
         let lines: Vec<String> = flows::render(flow).lines().map(str::to_owned).collect();
-        let entry = flow.entry_points.iter().find(|e| e.name == ENTRY).unwrap();
         let mut out = Vec::new();
-        let mut at = entry.main;
+        let mut at = flow.entry(ENTRY).unwrap().main;
         while let Some(e) = at {
             let line = lines
                 .iter()
@@ -500,8 +499,7 @@ mod tests {
     /// Every event `entry` can reach, in the order it runs them: each
     /// event, then what follows it, a fork's branches before its join.
     pub(super) fn reach(flow: &Flowchart, entry: &str) -> Vec<u16> {
-        let entry = flow.entry_points.iter().find(|e| e.name == entry);
-        let mut stack: Vec<u16> = entry.unwrap().main.into_iter().collect();
+        let mut stack = Vec::from_iter(flow.entry(entry).unwrap().main);
         let mut out = Vec::new();
         while let Some(i) = stack.pop() {
             if out.contains(&i) {

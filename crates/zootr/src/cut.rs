@@ -288,10 +288,7 @@ pub(crate) fn plan(
     flows: &Flows,
     items: &[&str],
 ) -> std::result::Result<Plan, String> {
-    let main = flow
-        .entry_points
-        .iter()
-        .find(|e| e.name == entry.unwrap_or(ENTRY));
+    let main = flow.entry(entry.unwrap_or(ENTRY));
     let starts: Vec<Option<u16>> = match main {
         Some(m) => vec![m.main],
         None => flow.entry_points.iter().map(|e| e.main).collect(),

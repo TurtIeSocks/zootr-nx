@@ -14,7 +14,7 @@
 //! stands. The ending's also goes to the two cutscenes it plays.
 
 use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Flowchart};
+use ounce_formats::{EventKind, Flowchart};
 use ounce_romfs::Romfs;
 use zootr_hook::hunt::{EVENT, SAVE};
 
@@ -32,11 +32,7 @@ pub(crate) fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
         let save = copy(flow, step, Some(save))?;
         let win = copy(flow, flows::only(flow, NAMES)?, Some(ending))?;
         for (name, main) in [(SAVE, save), (EVENT, win)] {
-            flow.entry_points.push(EntryPoint {
-                name: arg(name),
-                main: Some(main),
-                vars: vec![],
-            });
+            flow.add_entry(arg(name), main)?;
         }
         Ok(())
     })
@@ -104,10 +100,7 @@ mod tests {
         let mut rewrites = Rewrites::default();
         entry(&romfs, &mut rewrites).unwrap();
         let flow = flows::current(&romfs, &rewrites, flow::DEFEAT_GANON).unwrap();
-        let main = |name: &[u8]| {
-            let at = flow.entry_points.iter().find(|e| e.name == arg(name));
-            at.and_then(|e| e.main).expect("the entry")
-        };
+        let main = |name: &[u8]| flow.start(&arg(name)).unwrap();
         let next = |e: u16| Vec::from_iter(flow.events[e as usize].kind.after());
         let step = main(SAVE);
         let params = flows::params_of(&flow.events[step as usize].kind).unwrap();

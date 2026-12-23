@@ -9,7 +9,7 @@
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Flowchart, Params, Value};
+use ounce_formats::{EventKind, Flowchart, Params, Value};
 use ounce_romfs::Romfs;
 use zootr_hook::starts::{self, Arrival, Doorway, From, StartSpec};
 use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
@@ -252,10 +252,7 @@ fn holds(params: &Params, key: &Name, value: Value) -> bool {
 
 /// Add the map change to where the hook says, and return where it starts.
 fn land(flow: &mut Flowchart, models: &Models) -> Result<u16> {
-    let entry = (flow.entry_points.iter())
-        .find(|e| e.name == flag::ENTRY_POINT0.get())
-        .and_then(|e| e.main)
-        .with_context(|| format!("{BANC} has no {}", flag::ENTRY_POINT0))?;
+    let entry = flow.start(flag::ENTRY_POINT0)?;
     let asks = Model::first(flow, IS_BOOL)?;
     let given = [
         field::NEXT_BANC,
@@ -286,12 +283,7 @@ fn ask(flow: &mut Flowchart, models: &Models, go: u16) -> Result<()> {
         ],
         Some(choice),
     )?;
-    flow.entry_points.push(EntryPoint {
-        name: arg(RETURN_EVENT),
-        main: Some(talk),
-        vars: vec![],
-    });
-    Ok(())
+    flow.add_entry(arg(RETURN_EVENT), talk)
 }
 
 #[cfg(test)]
@@ -320,10 +312,7 @@ mod tests {
     fn the_rescue_skips_the_prompt_then_tells_link_once_back() {
         let Some(romfs) = dev_dump() else { return };
         let flow = branched(&romfs);
-        let entry = |name: &[u8]| {
-            let e = flow.entry_points.iter().find(|e| e.name == arg(name));
-            e.and_then(|e| e.main).unwrap()
-        };
+        let entry = |name: &[u8]| flow.start(&arg(name)).unwrap();
         let talk = entry(RETURN_EVENT);
         let EventKind::Action {
             next: Some(choice), ..
@@ -360,10 +349,7 @@ mod tests {
     fn the_warp_asks_then_lands_as_a_warp_song_or_through_the_map_change() {
         let Some(romfs) = dev_dump() else { return };
         let flow = branched(&romfs);
-        let entry = |name: &str| {
-            let e = flow.entry_points.iter().find(|e| e.name == name);
-            e.and_then(|e| e.main).unwrap()
-        };
+        let entry = |name: &str| flow.start(name).unwrap();
         let talk = entry(&arg(RETURN_EVENT));
         assert_eq!(
             value(&flow, talk, field::MESSAGE_ID),

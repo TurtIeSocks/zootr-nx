@@ -134,7 +134,7 @@ impl Flows {
     fn has_entry(&self, flow: &str, entry: &str) -> bool {
         self.charts
             .get(flow)
-            .is_some_and(|f| f.entry_points.iter().any(|e| e.name == entry))
+            .is_some_and(|f| f.entry(entry).is_some())
     }
 
     /// Where an event name points, tried in order:

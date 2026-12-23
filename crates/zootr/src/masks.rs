@@ -85,8 +85,7 @@ fn keep(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 /// Where a buyer's SellMask starts.
 fn sell_start(common: &Flowchart) -> Result<Option<u16>> {
-    let sell = (common.entry_points.iter()).find(|e| e.name == **flow::SELL_MASK);
-    Ok(sell.context("no SellMask")?.main)
+    common.start(flow::SELL_MASK).map(Some)
 }
 
 /// Every mask on the shop's shelf starts so. A "Sold Out" board stands

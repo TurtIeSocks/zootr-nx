@@ -369,7 +369,7 @@ mod tests {
             let data = &rewrites[&flows::rel(&base.flow)];
             let flow = Flowchart::parse(data).unwrap().unwrap();
             let name = event(&base.event, item::HOOKSHOT);
-            assert!(flow.entry_points.iter().any(|e| e.name == name), "{name}");
+            assert!(flow.entry(&name).is_some(), "{name}");
             let text = flows::render(&flow);
             let asks = format!("Actor=\"{}\"", item::HOOKSHOT.get());
             assert!(text.contains(&asks), "{} never asks {asks}", base.flow);

@@ -112,10 +112,7 @@ pub fn ask(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 /// Has `flow`'s `entry` say a door is locked while Link lacks its key.
 fn refuse(flow: &mut Flowchart, entry: &Name, doors: &Doors, talk: &Model) -> Result<()> {
-    let at = (flow.entry_points.iter())
-        .position(|e| e.name == entry.get())
-        .with_context(|| format!("no {entry}"))?;
-    let hour = (flow.entry_points[at].main).context("a refusal that does nothing")?;
+    let hour = flow.start(entry)?;
     let start = match *doors {
         One(key) => keyed(flow, key, hour, talk)?,
         Ages(child, adult) => {
@@ -127,8 +124,7 @@ fn refuse(flow: &mut Flowchart, entry: &Name, doors: &Doors, talk: &Model) -> Re
             is_child.ask(flow, [], child, adult)?
         }
     };
-    flow.entry_points[at].main = Some(start);
-    Ok(())
+    flow.set_start(entry, Some(start))
 }
 
 /// Adds the question whether Link holds the key `item`: `hour` if he does,
@@ -170,10 +166,7 @@ mod tests {
         let mut rewrites = Rewrites::new();
         ask(&romfs, &mut rewrites).unwrap();
         for (name, entry, doors) in REFUSALS {
-            let start = |f: &Flowchart| {
-                let found = f.entry_points.iter().find(|e| e.name == entry.get());
-                found.unwrap().main.unwrap()
-            };
+            let start = |f: &Flowchart| f.start(entry).unwrap();
             let before = start(&flows::timeline(&romfs, name).unwrap());
             let after = flows::current(&romfs, &rewrites, name).unwrap();
             let cases = |at: u16| match &after.events[at as usize].kind {

@@ -40,10 +40,7 @@ pub(super) fn thank(
 /// The question which song Link played, whose answers thank him: the frogs
 /// ask it the first time they hear one.
 fn which_song(flow: &Flowchart) -> Result<u16> {
-    let known = (flow.entry_points.iter())
-        .find(|e| e.name == flow::TEACH_NEW_MUSIC)
-        .and_then(|e| e.main)
-        .with_context(|| format!("{} hears no new song", flow.name))?;
+    let known = flow.start(flow::TEACH_NEW_MUSIC)?;
     flow.case(known, EventKind::NO)
 }
 

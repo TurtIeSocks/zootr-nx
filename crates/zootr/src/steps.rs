@@ -33,7 +33,7 @@ pub(crate) const QUIET: &Name = field::IS_IGNORE_CHALLENGE_PROGRESS_UI;
 /// The flow every map change runs, which the hook starts, and the entry the
 /// game starts when a request names none.
 pub(crate) const BANC: &Name = scene::SY_BANC_CHANGE_GO;
-const ENTRY: &Name = flag::ENTRY_POINT0;
+pub(crate) const ENTRY: &Name = flag::ENTRY_POINT0;
 pub(crate) const IS_BOOL: (&Name, &Name) = (field::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_BOOL);
 /// The challenge's saved step, an Enum whose values are its steps.
 pub const SAVED: &str = "Step_";
@@ -226,17 +226,6 @@ pub(crate) fn rewinds(flow: &Flowchart, challenge: &str, earlier: &[String]) -> 
             _ => false,
         })
         .collect()
-}
-
-/// The map change flow's entry the game starts, and its first event.
-pub(crate) fn entry(flow: &Flowchart) -> Result<(usize, u16)> {
-    let entry = (flow.entry_points.iter())
-        .position(|e| e.name == ENTRY)
-        .with_context(|| format!("{BANC} has no {ENTRY}"))?;
-    let main = flow.entry_points[entry]
-        .main
-        .with_context(|| format!("{ENTRY} runs nothing"))?;
-    Ok((entry, main))
 }
 
 #[cfg(test)]

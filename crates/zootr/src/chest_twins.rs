@@ -20,7 +20,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Byml, EventKind, Flowchart, Link, Params, Value};
+use ounce_formats::{Byml, EventKind, Flowchart, Params, Value};
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, DYNAMIC, GYAML, Size, str_field};
@@ -224,9 +224,8 @@ impl Twins {
             if matches!(twin.kind, Kind::Pointed) {
                 let flows = (self.openings.iter()).map(|o| o.flow.as_str());
                 for to in BTreeSet::from_iter(flows) {
-                    let entries = flows::timeline(romfs, to)?.entry_points;
                     ensure!(
-                        entries.iter().any(|e| e.name == opening.entry),
+                        flows::timeline(romfs, to)?.entry(&opening.entry).is_some(),
                         "{to} lacks {}",
                         opening.entry
                     );
@@ -427,9 +426,7 @@ fn refs_in(f: &Flowchart, known: &Twins, events: &BTreeSet<u16>) -> Vec<(u16, Re
 
 /// The events `entry` of `f` runs itself.
 fn runs_of(f: &Flowchart, entry: &str) -> Result<BTreeSet<u16>> {
-    let at = f.entry_points.iter().find(|e| e.name == entry);
-    let main = at.with_context(|| format!("no entry {entry}"))?.main;
-    Ok(flows::runs_itself(f, main))
+    Ok(flows::runs_itself(f, Some(f.start(entry)?)))
 }
 
 /// Each of `f`'s own entries `events` call, by event.
@@ -525,7 +522,7 @@ fn point(
             continue;
         }
         let twin = format!("{callee}{suffix}");
-        if !f.entry_points.iter().any(|ep| ep.name == twin) {
+        if f.entry(&twin).is_none() {
             let copied = flows::copy_entry(f, &callee, &twin)?;
             point(f, known, &copied.into_values().collect(), opening, suffix)?;
         }
@@ -553,8 +550,7 @@ fn played(setter: &Model, base: &str) -> Result<Model> {
 /// The setters chest flow `f`'s `entry` runs before its call to
 /// `Success_`.
 fn setters(f: &Flowchart, entry: &str) -> Result<Vec<Model>> {
-    let at = f.entry_points.iter().find(|e| e.name == entry);
-    let mut next = at.with_context(|| format!("no entry {entry}"))?.main;
+    let mut next = Some(f.start(entry)?);
     let mut setters = Vec::new();
     while let Some(e) = next {
         match &f.events[e as usize].kind {
@@ -573,14 +569,11 @@ fn setters(f: &Flowchart, entry: &str) -> Result<Vec<Model>> {
 
 /// Run `setters` first in `f`'s entry `name`.
 fn prepend(f: &mut Flowchart, name: &str, setters: &[Model]) -> Result<()> {
-    let at = f.entry_points.iter().position(|e| e.name == name);
-    let at = at.with_context(|| format!("no entry {name}"))?;
+    let mut first = f.start(name)?;
     for setter in setters.iter().rev() {
-        let next = f.entry_points[at].main;
-        let set = setter.push(f, [], next)?;
-        f.link(Link::Entry(at), Some(set))?;
+        first = setter.push(f, [], Some(first))?;
     }
-    Ok(())
+    f.set_start(name, Some(first))
 }
 
 #[cfg(test)]
@@ -650,8 +643,7 @@ mod tests {
 
     /// The setters `entry` of `f` runs first, by what they set.
     fn sets(f: &Flowchart, entry: &str) -> Vec<String> {
-        let at = f.entry_points.iter().find(|e| e.name == entry).unwrap();
-        let (mut next, mut out) = (at.main, Vec::new());
+        let (mut next, mut out) = (Some(f.start(entry).unwrap()), Vec::new());
         while let Some(e) = next {
             let EventKind::Action {
                 next: n, params, ..

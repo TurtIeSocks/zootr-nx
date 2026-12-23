@@ -333,10 +333,7 @@ mod tests {
         for (name, entries) in FORCED {
             let flow = flows::load(&romfs, name).unwrap().unwrap();
             for e in entries {
-                assert!(
-                    flow.entry_points.iter().any(|ep| *ep.name == *e),
-                    "{name}::{e}"
-                );
+                assert!(flow.entry(e).is_some(), "{name}::{e}");
             }
         }
     }

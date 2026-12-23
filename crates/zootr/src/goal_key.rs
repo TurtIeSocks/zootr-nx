@@ -7,7 +7,6 @@
 //! own never does: an inline grant there shows the get text alone.
 
 use anyhow::Result;
-use ounce_formats::EntryPoint;
 use ounce_romfs::Romfs;
 use zootr_hook::goal_key::{EVENT, GOAL};
 
@@ -34,12 +33,7 @@ pub(crate) fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     let call = grant::holding(&grant::held(romfs)?, &key, None)?;
     flows::edit(romfs, rewrites, BANC, |flow| {
         let main = flow.push(call);
-        flow.entry_points.push(EntryPoint {
-            name: arg(EVENT),
-            main: Some(main),
-            vars: vec![],
-        });
-        Ok(())
+        flow.add_entry(arg(EVENT), main)
     })
 }
 

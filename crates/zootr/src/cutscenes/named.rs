@@ -365,10 +365,7 @@ pub(super) fn field_entry(
     }
     ensure!(sky, "{caller} never rebuilds the sky");
     flows::edit(romfs, out, FIELD_ARRIVE.0, |f| {
-        let entry = (f.entry_points.iter())
-            .position(|e| e.name == FIELD_ARRIVE.1.get())
-            .with_context(|| format!("{} has no {}", FIELD_ARRIVE.0, FIELD_ARRIVE.1))?;
-        let main = f.entry_points[entry].main;
+        let main = Some(f.start(FIELD_ARRIVE.1)?);
         if whole {
             // Its own chain's save, after the loading fade has lifted, not
             // the one in the entry it calls first.
@@ -388,8 +385,8 @@ pub(super) fn field_entry(
             let first = Copy::chain(f, rest, Some(save));
             f.link_all(links, first)?;
         }
-        f.entry_points[entry].main = Copy::chain(f, clock, main);
-        Ok(())
+        let first = Copy::chain(f, clock, main);
+        f.set_start(FIELD_ARRIVE.1, first)
     })
 }
 
@@ -540,13 +537,7 @@ mod tests {
         let (name, entry) = FIELD_ARRIVE;
         let f = Flowchart::parse(&out[&flows::rel(name)]).unwrap().unwrap();
         let vanilla = flows::load(&romfs, name).unwrap().unwrap();
-        let main = |f: &Flowchart| {
-            f.entry_points
-                .iter()
-                .find(|e| e.name == entry.get())
-                .unwrap()
-                .main
-        };
+        let main = |f: &Flowchart| f.entry(entry).unwrap().main;
         let mut at = main(&f);
         let mut ran = Vec::new();
         while at != main(&vanilla) {

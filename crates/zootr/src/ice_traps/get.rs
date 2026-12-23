@@ -137,11 +137,7 @@ mod tests {
     }
 
     fn default_window(flow: &Flowchart) -> u16 {
-        let entry = flow
-            .entry_points
-            .iter()
-            .find(|p| *p.name == **flow::DEFAULT_GET_MESSAGE);
-        entry.and_then(|p| p.main).expect("the default window")
+        flow.start(flow::DEFAULT_GET_MESSAGE).unwrap()
     }
 
     #[test]

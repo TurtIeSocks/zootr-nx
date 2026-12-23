@@ -108,7 +108,7 @@ fn each_sign_s_read_holds_up_its_item_and_the_vanilla_reads_stay() {
             .sum();
         assert!(held > 0, "{} ({}) grants nothing", sign.hash, sign.row);
         assert!(
-            chart.entry_points.iter().any(|e| e.name == sign.event()),
+            chart.entry(&sign.event()).is_some(),
             "{flow} has no {}",
             sign.event()
         );
@@ -128,12 +128,7 @@ fn a_back_side_read_grants_nothing() {
         .iter()
         .find(|s| s.row == **crate::known::flow::SIGNBOARD_CHECK_ONLY_FRONT);
     let front = front.expect("a front-only sign");
-    let copy = wood
-        .entry_points
-        .iter()
-        .find(|e| e.name == front.event())
-        .unwrap();
-    let calls = (reachable(wood, &copy.name).unwrap().into_iter())
+    let calls = (reachable(wood, &front.event()).unwrap().into_iter())
         .filter(|&e| {
             matches!(&wood.events[e as usize].kind,
                 EventKind::SubFlow { entry_point, .. } if entry_point == crate::known::flow::READ_BACK_SIDE.get())

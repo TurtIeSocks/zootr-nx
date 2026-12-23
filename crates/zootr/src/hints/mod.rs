@@ -265,15 +265,12 @@ pub fn quiet(
             .with_context(|| format!("no call to {}::{}", INIT.0, INIT.1))?;
         let read = flows::only(flow, READ)?;
         let which = which(flow, cases, read)?;
-        let talk = (flow.entry_points.iter())
-            .position(|ep| ep.name == "Talk")
-            .context("no Talk entry")?;
         // The line ends the read, whatever asked Link for it.
         flow.link(Link::Next(init), Some(which))?;
         flow.link(Link::Next(read), None)?;
         match gate {
             // The stone speaks as soon as he reads it.
-            StoneHints::Always => flow.link(Link::Entry(talk), Some(init))?,
+            StoneHints::Always => flow.set_start(field::TALK, Some(init))?,
             // The flow's own gate stands: its Mask of Truth query sends a
             // stone without the mask to Navi, and one wearing it to `init`.
             StoneHints::MaskTruth => {}
@@ -287,7 +284,7 @@ pub fn quiet(
                     flows::string(item::AGONY_STONE.get()),
                 )?;
                 flow.reroute(asked, EventKind::YES, init)?;
-                flow.link(Link::Entry(talk), Some(asked))?;
+                flow.set_start(field::TALK, Some(asked))?;
             }
             StoneHints::Off => unreachable!("checked by `on`"),
         }
@@ -499,8 +496,7 @@ mod tests {
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
-        let talk = flow.entry_points.iter().find(|ep| ep.name == "Talk");
-        let init = talk.unwrap().main.unwrap();
+        let init = flow.start(field::TALK).unwrap();
         let read = flows::only(&flow, READ).unwrap();
         let which = flow.next(init).unwrap();
         assert_eq!(flows::only(&flow, WHICH).unwrap(), which);
@@ -895,11 +891,7 @@ mod tests {
 
     /// The event `flow`'s `Talk` entry starts at.
     fn talk(flow: &Flowchart) -> u16 {
-        (flow.entry_points.iter())
-            .find(|ep| ep.name == "Talk")
-            .unwrap()
-            .main
-            .unwrap()
+        flow.start(field::TALK).unwrap()
     }
 
     /// The call that starts a stone's read.

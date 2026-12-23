@@ -5,7 +5,7 @@
 //! starts that event once Link is free (`zootr_hook::traps`).
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, BymlMap, EntryPoint};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 use roead::sarc::SarcWriter;
 use zootr_hook::traps::{END, EVENT, SENSOR};
@@ -77,11 +77,7 @@ pub fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
         let make = model.push(flow, [(field::ACTOR_NAME, string(SENSOR))], None)?;
         let unmake = flow.act(&model.actor, UNMAKE.get(), vec![], None);
         for (name, main) in [(name(), make), (end(), unmake)] {
-            flow.entry_points.push(EntryPoint {
-                name: name.into(),
-                main: Some(main),
-                vars: vec![],
-            });
+            flow.add_entry(name, main)?;
         }
         Ok(())
     })
@@ -471,16 +467,14 @@ mod tests {
         let mut rewrites = Rewrites::new();
         flow(&romfs, &mut rewrites).unwrap();
         let flow = flows::current(&romfs, &rewrites, FLOW).unwrap();
-        let entry = flow.entry_points.iter().find(|e| e.name == name()).unwrap();
         let [make] = running(&flow, MAKE)[..] else {
             panic!("one sensor made")
         };
-        assert_eq!(entry.main, Some(make));
-        let entry = flow.entry_points.iter().find(|e| e.name == end()).unwrap();
+        assert_eq!(flow.start(name()).unwrap(), make);
         let [unmake] = running(&flow, (MAKE.0, UNMAKE))[..] else {
             panic!("one sensor taken away")
         };
-        assert_eq!(entry.main, Some(unmake));
+        assert_eq!(flow.start(end()).unwrap(), unmake);
         let mut events = Events::load(&romfs).unwrap();
         event(&mut events).unwrap();
         for name in [name(), end()] {

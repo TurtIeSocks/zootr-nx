@@ -3,7 +3,7 @@
 //! on.
 
 use anyhow::Result;
-use ounce_formats::{EntryPoint, EventKind, Flowchart, Value};
+use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 use zootr_hook::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_NOTICE, ARG_STEP_NAME, ARG_TAKE, DEV_EVENT,
@@ -88,12 +88,7 @@ fn branch(
     let give = when(flow, &asks, ARG_GIVE, give, run)?;
     let notice = shows.branch(flow, |flow, name, yes, no| when(flow, &asks, name, yes, no))?;
     let head = when(flow, &asks, ARG_NOTICE, notice, give)?;
-    flow.entry_points.push(EntryPoint {
-        name: arg(DEV_EVENT),
-        main: Some(head),
-        vars: vec![],
-    });
-    Ok(())
+    flow.add_entry(arg(DEV_EVENT), head)
 }
 
 #[cfg(test)]
@@ -102,7 +97,7 @@ mod tests {
     use crate::flows::running;
     use crate::game::dev_dump;
     use crate::known::{actor, field, flag, flow};
-    use crate::steps::{PROGRESS, QUIET, entry};
+    use crate::steps::{ENTRY, PROGRESS, QUIET};
     use zootr_hook::Notice;
 
     /// The argument a switch asks, and the events its yes and no go to.
@@ -123,7 +118,7 @@ mod tests {
     /// The map change flow with the dev branches, and its first event before.
     fn branched(romfs: &Romfs) -> (Flowchart, Flowchart, u16) {
         let before = flows::load(romfs, BANC).unwrap().unwrap();
-        let (_, was) = entry(&before).unwrap();
+        let was = before.start(ENTRY).unwrap();
         let mut rewrites = Rewrites::new();
         dev_branch(romfs, &mut rewrites).unwrap();
         let data = &rewrites[&flows::rel(BANC)];
@@ -134,9 +129,7 @@ mod tests {
 
     /// The first event of the dev entry.
     fn head(flow: &Flowchart) -> u16 {
-        let dev = arg(DEV_EVENT);
-        let entry = flow.entry_points.iter().find(|e| e.name == dev).unwrap();
-        entry.main.unwrap()
+        flow.start(&arg(DEV_EVENT)).unwrap()
     }
 
     /// The give branch: where ZootrNotice false, asked first, goes.
@@ -181,7 +174,7 @@ mod tests {
     fn a_doorways_map_change_reads_no_hook_argument() {
         let Some(romfs) = dev_dump() else { return };
         let (_, flow, was) = branched(&romfs);
-        let (_, main) = entry(&flow).unwrap();
+        let main = flow.start(ENTRY).unwrap();
         assert_eq!(main, was, "the map change starts where it did");
         let read = |e: u16| match &flow.events[e as usize].kind {
             EventKind::Switch { params, .. } | EventKind::Action { params, .. } => params

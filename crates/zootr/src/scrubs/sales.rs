@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{EntryPoint, EventKind, Flowchart, Link, Value};
+use ounce_formats::{EventKind, Flowchart, Link, Value};
 use ounce_romfs::Romfs;
 
 use super::events::{calls, last, one, set_cases, set_string, with};
@@ -370,8 +370,7 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)], scrubs: Asking) -> R
     let root = *calls(flow, ROOT)
         .first()
         .context("no call to the pouch root")?;
-    let like = flow.entry_points.iter().find(|e| e.name == SOLD_LIKE);
-    let like = like.and_then(|e| e.main).context("no one-time talk")?;
+    let like = flow.start(SOLD_LIKE)?;
     let paid = (flow.next(like)).context("a one-time talk ends at the root")?;
     ensure!(
         with(flow, IS_BOOL, GAME_DATA, BOUGHT).contains(&paid),
@@ -380,16 +379,9 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)], scrubs: Asking) -> R
     let sold = flow.case(paid, EventKind::YES)?;
     for &&(s, item) in spots {
         let name = sells(s, item);
-        ensure!(
-            flow.entry_points.iter().all(|e| e.name != name),
-            "{FLOW} already has {name}"
-        );
         let mut mark = flow.events[sold as usize].kind.clone();
         flows::set(params_mut(&mut mark), GAME_DATA, string(&s.flag()))?;
-        let EventKind::Action { next, .. } = &mut mark else {
-            bail!("a paid sale's sold flag isn't an action")
-        };
-        *next = None;
+        mark.set_next(None);
         let mark = flow.push(mark);
         let mut ask = flow.events[paid as usize].kind.clone();
         if let EventKind::Switch { cases, .. } = &mut ask {
@@ -399,15 +391,14 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)], scrubs: Asking) -> R
         let mut call = match s.branch {
             Branch::Shop => last(flow, root),
             _ => {
-                let vanilla = flow.entry_points.iter().find(|e| e.name == s.talk);
-                let vanilla = vanilla.and_then(|e| e.main);
-                let kind = vanilla.map(|e| flow.events[e as usize].kind.clone());
-                match kind {
-                    Some(EventKind::SubFlow {
-                        ref entry_point,
-                        ref flowchart,
+                let vanilla = flow.start(s.talk)?;
+                let kind = flow.events[vanilla as usize].kind.clone();
+                match &kind {
+                    EventKind::SubFlow {
+                        entry_point,
+                        flowchart,
                         ..
-                    }) if entry_point == ROOT && flows::is_local(flow, flowchart) => kind.unwrap(),
+                    } if entry_point == ROOT && flows::is_local(flow, flowchart) => kind,
                     _ => bail!("{} doesn't start at a call to {ROOT}", s.talk),
                 }
             }
@@ -428,11 +419,7 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)], scrubs: Asking) -> R
             let set = set_string(flow, SELECTED, item, Some(main))?;
             main = flow.push(set);
         }
-        flow.entry_points.push(EntryPoint {
-            name,
-            main: Some(main),
-            vars: vec![],
-        });
+        flow.add_entry(name, main)?;
     }
     Ok(())
 }

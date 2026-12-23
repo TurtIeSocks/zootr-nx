@@ -4,20 +4,15 @@
 //! either, he never paid. His talk now asks first whether he's paid: until
 //! then it goes to the early talk, and after it runs on as it did.
 
-use anyhow::{Context, Result, bail};
-use ounce_formats::{EventKind, Flowchart, Link};
+use anyhow::{Result, bail};
+use ounce_formats::{EventKind, Flowchart};
 
 use crate::flows::{ask_bool, is_local};
 use crate::known::field;
 
 /// `flow`'s talk asks Bool `paid` first, to the early talk while it's unset.
 pub(super) fn offered_until_paid(flow: &mut Flowchart, paid: &str) -> Result<()> {
-    let at = (flow.entry_points.iter())
-        .position(|e| e.name == field::TALK.get())
-        .with_context(|| format!("{} has no talk", flow.name))?;
-    let first = flow.entry_points[at]
-        .main
-        .context("the talk runs nothing")?;
+    let first = flow.start(field::TALK)?;
     let early = field::GAME_STARTED_TALK.get();
     let calls = |e: &EventKind| {
         matches!(e, EventKind::SubFlow { flowchart, entry_point, .. }
@@ -31,7 +26,7 @@ pub(super) fn offered_until_paid(flow: &mut Flowchart, paid: &str) -> Result<()>
         bail!("{} doesn't call its early talk once", flow.name);
     };
     let ask = ask_bool(flow, paid, first, started)?;
-    flow.link(Link::Entry(at), Some(ask))
+    flow.set_start(field::TALK, Some(ask))
 }
 
 #[cfg(test)]
@@ -51,14 +46,7 @@ mod tests {
             .and_then(|g| g.found())
             .unwrap();
         let mut flow = flows::load(&romfs, WEEDING).unwrap().unwrap();
-        let talk = |f: &Flowchart| {
-            f.entry_points
-                .iter()
-                .find(|e| e.name == field::TALK.get())
-                .unwrap()
-                .main
-                .unwrap()
-        };
+        let talk = |f: &Flowchart| f.start(field::TALK).unwrap();
         let was = talk(&flow);
         offered_until_paid(&mut flow, &paid).unwrap();
         let asks = talk(&flow);

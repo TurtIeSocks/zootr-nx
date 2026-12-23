@@ -106,10 +106,7 @@ const MESSAGE: &Name = field::MESSAGE_ID;
 
 /// Her talk runs her shop, skipping the trade chain's lines.
 fn straight_to_the_shop(flow: &mut Flowchart) -> Result<()> {
-    let talk = (flow.entry_points.iter())
-        .find(|e| e.name == **field::TALK)
-        .and_then(|e| e.main)
-        .with_context(|| format!("{} has no talk", flow.name))?;
+    let talk = flow.start(field::TALK)?;
     let [buy] = calls_to(flow, &[local(flow::BUY_BLUE_POTION)])[..] else {
         bail!("{} runs its shop other than once", flow.name);
     };

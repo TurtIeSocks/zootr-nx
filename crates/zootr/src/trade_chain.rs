@@ -46,12 +46,9 @@ pub fn untimed(on: &Words) -> bool {
 pub fn cut_timers(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, CHAIN, |flow| {
         for timer in TIMERS {
-            let entry = (flow.entry_points.iter())
-                .position(|e| e.name == **timer)
-                .with_context(|| format!("no entry {timer}"))?;
-            let wait = wait_after(flow, flow.entry_points[entry].main)
+            let wait = wait_after(flow, Some(flow.start(timer)?))
                 .with_context(|| format!("{timer} doesn't wait after its setting"))?;
-            flow.link(Link::Entry(entry), Some(wait))?;
+            flow.set_start(timer, Some(wait))?;
             flow.link(Link::Next(wait), None)?;
         }
         Ok(())
@@ -165,16 +162,12 @@ fn skip_cojiro(flow: &mut Flowchart) -> Result<()> {
 /// takes the Pocket Cucco, grants `item` with its window, then runs on as
 /// it did.
 fn give_once(flow: &mut Flowchart, models: &Models, entry: &Name, item: &str) -> Result<()> {
-    let at = (flow.entry_points.iter())
-        .position(|e| e.name == **entry)
-        .with_context(|| format!("no entry {entry}"))?;
-    let was = flow.entry_points[at].main;
-    let was = was.with_context(|| format!("{entry} runs nothing"))?;
+    let was = flow.start(entry)?;
     let granted = models.push(flow, flows::string(item), Some(was))?;
     let took = taking(flow, granted, item::POCKET_CUCCO)?;
     let bools = flows::Bools::load(flow)?;
     let asked = bools.once(flow, flows::string(TALON_GAVE), was, took)?;
-    flow.link(Link::Entry(at), Some(asked))
+    flow.set_start(entry, Some(asked))
 }
 
 /// A copy of `granted`, the grant just pushed, that takes one `item` away,
@@ -343,11 +336,9 @@ mod tests {
         let rewrites = dealt(&romfs, "Item_A");
         for (name, entry) in TALONS {
             let before = flows::load(&romfs, name).unwrap().unwrap();
-            let was = before.entry_points.iter().find(|e| e.name == **entry);
-            let was = was.unwrap().main.unwrap();
+            let was = before.start(entry).unwrap();
             let flow = written(&rewrites, name);
-            let at = flow.entry_points.iter().find(|e| e.name == **entry);
-            let asked = at.unwrap().main.unwrap();
+            let asked = flow.start(entry).unwrap();
             let (query, params) = said(&flow, asked);
             assert_eq!(query, IS_BOOL.1.get(), "{name}");
             assert!(params.contains(TALON_GAVE), "{name}: {params}");

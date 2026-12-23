@@ -207,11 +207,7 @@ mod tests {
 
     /// Every event the tutorial's talk runs, in the order it can run them.
     fn runs(flow: &Flowchart, entry: &Name) -> Vec<u16> {
-        let main = (flow.entry_points.iter())
-            .find(|e| e.name == **entry)
-            .and_then(|e| e.main)
-            .unwrap();
-        let mut ran = vec![main];
+        let mut ran = vec![flow.start(entry).unwrap()];
         let mut at = 0;
         while at < ran.len() {
             let after = flow.events[ran[at] as usize].kind.after();

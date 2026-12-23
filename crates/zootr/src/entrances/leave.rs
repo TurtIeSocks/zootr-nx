@@ -29,8 +29,7 @@ pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 }
 
 fn entry(flow: &mut Flowchart) -> Result<()> {
-    let change = (flow.entry_points.iter())
-        .find(|e| e.name == flag::ENTRY_POINT0.get())
+    let change = (flow.entry(flag::ENTRY_POINT0))
         .with_context(|| format!("{BANC} has no {}", flag::ENTRY_POINT0))?;
     let (then, vars) = (change.main, change.vars.clone());
     let mut leaves = flow.events[flows::only(flow, LEAVE)? as usize].kind.clone();
@@ -62,7 +61,7 @@ mod tests {
         let mut flow = flows::timeline(&romfs, BANC).unwrap();
         let vanilla = flows::only(&flow, LEAVE).unwrap();
         entry(&mut flow).unwrap();
-        let named = |name: &str| flow.entry_points.iter().find(|e| e.name == name).unwrap();
+        let named = |name: &str| flow.entry(name).unwrap();
         let (door, change) = (named(EVENT), named(flag::ENTRY_POINT0.get()));
         let main = door.main.unwrap();
         assert_eq!(flows::running(&flow, LEAVE), [vanilla, main]);

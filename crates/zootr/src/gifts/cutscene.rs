@@ -10,11 +10,7 @@ const WARP: (&Name, &str) = (actor::PLAYER_EVENT, "EventPlayerWarpTo");
 /// Start `entry` past a warp it opens with, since a cut cutscene leaves
 /// Link where he was. Zelda's would put him back on the drawbridge.
 pub(super) fn stay(flow: &mut Flowchart, entry: &str) -> Result<()> {
-    let i = flow.entry_points.iter().position(|e| e.name == entry);
-    let i = i.with_context(|| format!("no entry point {entry}"))?;
-    let Some(first) = flow.entry_points[i].main else {
-        return Ok(());
-    };
+    let first = flow.start(entry)?;
     let EventKind::Action {
         actor,
         action,
@@ -26,7 +22,7 @@ pub(super) fn stay(flow: &mut Flowchart, entry: &str) -> Result<()> {
     };
     let a = flow.actor_of(actor);
     match a.name == WARP.0 && a.actions[action as usize].starts_with(WARP.1) {
-        true => flow.link(Link::Entry(i), next),
+        true => flow.set_start(entry, next),
         false => Ok(()),
     }
 }
@@ -111,8 +107,7 @@ pub(super) fn cut(
         kind.set_next(first);
         first = Some(flow.push(kind));
     }
-    let entry = flow.entry_points.iter().position(|e| e.name == ENTRY);
-    flow.link(Link::Entry(entry.context("no entry point")?), first)?;
+    flow.set_start(ENTRY, first)?;
     // Pushed last, so the reward is the first event.
     Ok((back, first.context("nothing given")?))
 }
@@ -192,11 +187,7 @@ mod tests {
         };
         let mut flow = flows::load(&romfs, flow::DOOR_OF_TIME).unwrap().unwrap();
         let first = |f: &Flowchart| {
-            let e = f
-                .entry_points
-                .iter()
-                .find(|e| e.name == scene::MELODY_GET_TIME_AFTER);
-            let at = e.unwrap().main.unwrap();
+            let at = f.start(scene::MELODY_GET_TIME_AFTER).unwrap();
             let lines = flows::render(f);
             let line = lines.lines().find(|l| l.starts_with(&format!("#{at} ")));
             line.unwrap().to_owned()

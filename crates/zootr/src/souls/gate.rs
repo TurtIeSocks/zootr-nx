@@ -6,7 +6,7 @@
 //! and without it the door stays shut.
 
 use anyhow::{Context, Result};
-use ounce_formats::{Flowchart, Link};
+use ounce_formats::Flowchart;
 use ounce_romfs::Romfs;
 
 use super::{SOULS, Soul};
@@ -72,21 +72,13 @@ pub fn doors(romfs: &Romfs, rewrites: &mut Rewrites, new_game: &NewGame) -> Resu
     Ok(())
 }
 
-/// The event `entry` starts at, and the entry's index.
-fn entry(f: &Flowchart, entry: &Name) -> Result<(usize, u16)> {
-    let at = f.entry_points.iter().position(|e| e.name == **entry);
-    let at = at.with_context(|| format!("{} has no {entry}", f.name))?;
-    let main = f.entry_points[at].main;
-    Ok((at, main.with_context(|| format!("{entry} runs nothing"))?))
-}
-
 /// `door` asks `soul` before anything: owned, it runs as it did, else it
 /// ends quietly.
 fn asks_first(f: &mut Flowchart, bools: &Bools, door: &Name, soul: &str) -> Result<()> {
-    let (at, main) = entry(f, door)?;
+    let main = f.start(door)?;
     let end = flows::ending(f).with_context(|| format!("{} has no quiet end", f.name))?;
     let ask = bools.ask(f, flows::string(soul), main, end)?;
-    f.link(Link::Entry(at), Some(ask))
+    f.set_start(door, Some(ask))
 }
 
 #[cfg(test)]
@@ -158,8 +150,8 @@ mod tests {
             let before = flows::current(&romfs, &rewrites, name.get()).unwrap();
             doors(&romfs, &mut rewrites, &with(&[setting])).unwrap();
             let after = flows::current(&romfs, &rewrites, name.get()).unwrap();
-            let (_, start) = entry(&before, door).unwrap();
-            let (_, ask) = entry(&after, door).unwrap();
+            let start = before.start(door).unwrap();
+            let ask = after.start(door).unwrap();
             let (asked_for, answers) = asked(&after, ask);
             assert_eq!(asked_for, got_flag(soul), "{door}");
             assert_eq!(answers[0], (0, start), "{door}: owned runs as it did");

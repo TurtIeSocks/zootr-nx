@@ -207,7 +207,6 @@ fn adult_map(flows: &Flows) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
 
     use ounce_formats::Flowchart;
     use ounce_formats::ainb::Graph;
@@ -268,11 +267,7 @@ mod tests {
         let flow = flow.unwrap().unwrap();
         let rendered = flows::render(&flow);
         assert!(!rendered.contains(flag::PLAYER_STATUS_EQUIP_WEAPON.get()));
-        let start = flow
-            .entry_points
-            .iter()
-            .map(|e| flows::reachable(&flow, &e.name));
-        let reached: BTreeSet<u16> = start.flat_map(|r| r.unwrap()).collect();
+        let reached = flows::reached(&flow);
         for what in KOKIRI {
             assert!(
                 flows::running(&flow, what)

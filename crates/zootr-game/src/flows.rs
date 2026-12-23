@@ -630,9 +630,16 @@ pub fn only(flow: &Flowchart, what: (impl AsRef<str>, impl AsRef<str>)) -> Resul
 /// Every event `flow`'s entry point runs, through calls into its own
 /// entry points.
 pub fn reachable(flow: &Flowchart, entry: &str) -> Result<BTreeSet<u16>> {
-    let start = flow.entry_points.iter().find(|e| e.name == entry);
+    let start = flow.entry(entry);
     let start = start.with_context(|| format!("no entry point {entry}"))?;
     Ok(reachable_from(flow, start.main))
+}
+
+/// Every event that any of `flow`'s entry points runs.
+pub fn reached(flow: &Flowchart) -> BTreeSet<u16> {
+    (flow.entry_points.iter())
+        .flat_map(|e| reachable_from(flow, e.main))
+        .collect()
 }
 
 /// Every event that running `start` reaches, through calls into the flow's
@@ -648,7 +655,6 @@ pub fn reachable_avoiding(
     start: Option<u16>,
     avoid: Option<u16>,
 ) -> BTreeSet<u16> {
-    let main = |name: &str| flow.entry_points.iter().find(|e| e.name == name);
     let (mut seen, mut todo) = (BTreeSet::new(), Vec::from_iter(start));
     while let Some(e) = todo.pop() {
         if !seen.insert(e) || Some(e) == avoid {
@@ -668,7 +674,7 @@ pub fn reachable_avoiding(
         } = kind
             && is_local(flow, flowchart)
         {
-            todo.extend(main(entry_point).and_then(|e| e.main));
+            todo.extend(flow.entry(entry_point).and_then(|e| e.main));
         }
     }
     seen
@@ -740,7 +746,7 @@ pub fn copy_run(
 pub fn copy_entry(flow: &mut Flowchart, entry: &str, name: &str) -> Result<BTreeMap<u16, u16>> {
     let at = flow.entry_points.iter().position(|e| e.name == entry);
     let at = at.with_context(|| format!("no entry point {entry}"))?;
-    if flow.entry_points.iter().any(|e| e.name == name) {
+    if flow.entry(name).is_some() {
         bail!("{} already has {name}", flow.name);
     }
     let old = flow.entry_points[at].clone();

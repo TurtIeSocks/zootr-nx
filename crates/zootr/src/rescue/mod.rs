@@ -3,7 +3,7 @@
 //! of the last rescue. Kept in the save, so a Continue keeps them too.
 
 use anyhow::Result;
-use ounce_formats::{Byml, EntryPoint, Flowchart, Value};
+use ounce_formats::{Byml, Flowchart, Value};
 use zootr_hook::rescue::{EVENT, TOLD};
 
 use crate::gamedata;
@@ -98,11 +98,7 @@ pub(crate) fn entries(flow: &mut Flowchart, go: u16, models: &Models) -> Result<
         None,
     )?;
     for (name, main) in [(EVENT, go), (TOLD, talk)] {
-        flow.entry_points.push(EntryPoint {
-            name: arg(name),
-            main: Some(main),
-            vars: vec![],
-        });
+        flow.add_entry(arg(name), main)?;
     }
     Ok(())
 }

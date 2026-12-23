@@ -6,7 +6,7 @@
 //! this guide shown" check, so No Tutorials leaves it on.
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, EntryPoint, Flowchart, Value, murmur3};
+use ounce_formats::{Byml, BymlDoc, Flowchart, Value, murmur3};
 use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 use zootr_hook::start_card::{EVENT, SHOWN};
@@ -40,12 +40,7 @@ pub(crate) fn entry(romfs: &Romfs, flow: &mut Flowchart) -> Result<()> {
         [(field::ACTION_GUIDE_TYPE, Value::Int(vec![TYPE.0]))],
         None,
     )?;
-    flow.entry_points.push(EntryPoint {
-        name: arg(EVENT),
-        main: Some(main),
-        vars: vec![],
-    });
-    Ok(())
+    flow.add_entry(arg(EVENT), main)
 }
 
 /// [`EVENT`]'s event row: the map change's own.

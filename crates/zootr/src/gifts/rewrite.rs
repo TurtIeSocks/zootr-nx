@@ -413,9 +413,7 @@ mod tests {
 
     /// Whether any entry point of `flow` reaches a call naming `item`.
     fn gives(flow: &Flowchart, item: &str) -> bool {
-        let reached: BTreeSet<u16> = (flow.entry_points.iter())
-            .flat_map(|e| flows::reachable_from(flow, e.main))
-            .collect();
+        let reached = flows::reached(flow);
         (0u16..).zip(&flow.events).any(|(i, e)| match &e.kind {
             EventKind::SubFlow { params, .. } => {
                 reached.contains(&i) && names_item(params, &[item])
@@ -445,9 +443,7 @@ mod tests {
             );
             assert!(!asks.is_empty(), "{}", gift.giver);
             one_of(&mut flow, line, gift.item, &BTreeSet::new()).unwrap();
-            let reached: BTreeSet<u16> = (flow.entry_points.iter())
-                .flat_map(|e| flows::reachable_from(&flow, e.main))
-                .collect();
+            let reached = flows::reached(&flow);
             let still: Vec<_> = asks.iter().filter(|q| reached.contains(q)).collect();
             assert!(still.is_empty(), "{}: {still:?} still asked", gift.giver);
             assert!(gives(&flow, gift.item), "{} never gives it", gift.giver);

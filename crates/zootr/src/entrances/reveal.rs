@@ -266,8 +266,7 @@ mod tests {
             let (name, entry) = &runs[&a.event];
             let flow = flows::current(&romfs, &rewrites, name).unwrap();
             let entry = match (&a.copy, entry) {
-                (Some(copy), _) => flow.entry_points.iter().find(|e| e.name == *copy),
-                (None, Some(entry)) => flow.entry_points.iter().find(|e| e.name == *entry),
+                (Some(name), _) | (None, Some(name)) => flow.entry(name),
                 (None, None) => flow.entry_points.first(),
             };
             let first = entry.and_then(|e| e.main).unwrap();

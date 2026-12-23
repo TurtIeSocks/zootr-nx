@@ -44,10 +44,7 @@ impl<'a> Walk<'a> {
     /// Run entry point `entry` to its end. Returns its code, if it ends on
     /// one.
     pub fn run(&mut self, entry: &str) -> Option<u32> {
-        let start = (self.flow.entry_points.iter())
-            .find(|e| e.name == entry)
-            .unwrap_or_else(|| panic!("{} has no entry {entry}", self.flow.name));
-        self.from(start.main)
+        self.from(self.flow.entry(entry).expect(entry).main)
     }
 
     /// The calls run so far that name `item`, in order.

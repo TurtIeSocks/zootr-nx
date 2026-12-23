@@ -149,8 +149,7 @@ const MEDAL: &Name = item::MEDAL_WATER;
 const STONE: &Name = item::STONE_FIRE;
 
 fn entry_of<'a>(flow: &'a Flowchart, name: &str) -> &'a EntryPoint {
-    let found = flow.entry_points.iter().find(|e| e.name == name);
-    found.unwrap_or_else(|| panic!("no entry point {name}"))
+    flow.entry(name).expect(name)
 }
 
 /// A pair of names as text, to read against what the flow runs.
@@ -440,7 +439,7 @@ fn a_mod_with_plain_items_at_scrubs_generates() {
     let rel = flows::rel(FLOW);
     let data = crate::game::read_built(&romfs, &dir, &rel);
     let flow = Flowchart::parse(&data).unwrap().unwrap();
-    assert!(flow.entry_points.iter().any(|e| e.name == PLAIN_ONE_TIME));
+    assert!(flow.entry(PLAIN_ONE_TIME).is_some());
     assert!(!reachable(&flow, ROOT).unwrap().is_empty());
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -507,7 +506,7 @@ fn items_with_a_get_animation_keep_the_vanilla_sale() {
     let Some((_, after)) = written(&[(KOKIRI, item::BOOMERANG)]) else {
         return;
     };
-    assert!(after.entry_points.iter().all(|e| e.name != PLAIN_ONE_TIME));
+    assert!(after.entry(PLAIN_ONE_TIME).is_none());
     let call = sale(&after, item::BOOMERANG);
     let EventKind::SubFlow { entry_point, .. } = &after.events[call as usize].kind else {
         panic!("no sale")
