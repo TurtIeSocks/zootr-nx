@@ -10,6 +10,7 @@ use crate::actors::{PLAIN_DEAL, Tables, clone_pack, write_clone};
 use crate::copies::copied;
 use crate::gamedata;
 use crate::known::{Name, field, item, ours};
+use crate::made::Made;
 use crate::paint::{self, Band, Host, Hues, Look};
 
 use super::SIZE;
@@ -56,7 +57,7 @@ pub fn paint(rgba: &mut [u8]) {
 }
 
 /// The copy's icon, decoded: Doubled Magic's painted green.
-pub fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
+fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
     painted(&romfs.read(ICON)?)
 }
 
@@ -76,7 +77,7 @@ fn model() -> String {
 }
 
 /// The Magic Meter's pack, if `item` is it, built as [`write`] writes it.
-pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     if item != NAME {
         return Ok(None);
     }
@@ -85,7 +86,7 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
 }
 
 /// Its `IsGet` and pouch count, as Doubled Magic's.
-pub fn game_data(root: &mut Byml) -> Result<()> {
+fn game_data(root: &mut Byml) -> Result<()> {
     gamedata::copy_item(root, LIKE.get(), NAME)
 }
 
@@ -114,6 +115,19 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         .add(&icon_path(), &redraw(&data, &t.rgba, |_, _| false)?, ICON)
         .context("the Magic Meter's icon")
 }
+
+/// The Magic Meter, in every seed as the Power Bracelet is: starting with it
+/// works with magic apart or not.
+pub static OURS: Made = Made {
+    names: || vec![NAME],
+    in_seed: |_, _| vec![NAME],
+    pack: |romfs, item, _| copy_pack(romfs, item),
+    write: |romfs, builder, tables, _| write(romfs, builder, tables),
+    game_data: Some(|root, _| game_data(root)),
+    icon: Some(|romfs, _| icon(romfs)),
+    models: None,
+    looks: &[(&LOOK, None)],
+};
 
 #[cfg(test)]
 mod tests {

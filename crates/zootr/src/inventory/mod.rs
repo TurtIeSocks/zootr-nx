@@ -15,6 +15,7 @@ use crate::gamedata::{GameData, got_flag, got_key, has_flag, held_key, stock_key
 use crate::grid::{CHECKS_ONLY, GRID, KEY_RING, STAND_INS, Section, Slot};
 use crate::keys::{self, KeyPlace};
 use crate::known::{Name, flag, item};
+use crate::made::Wanted;
 use crate::savefile::{Change, in_save};
 
 mod art;
@@ -353,16 +354,7 @@ impl Inventory {
 /// A seed without one loads no value for it, and [`Inventory::absent`]
 /// hides it.
 pub fn with_ours(romfs: &Romfs) -> Result<GameData> {
-    GameData::edited(romfs, |root| {
-        crate::magic::meter::game_data(root)?;
-        crate::bombchu_bags::game_data(root)?;
-        crate::starter_bags::wallet_game_data(root)?;
-        crate::power_bracelet::game_data(root)?;
-        crate::bronze_scale::game_data(root)?;
-        crate::rocs_feather::game_data(root)?;
-        crate::souls::all_game_data(root)?;
-        crate::door_keys::all_game_data(root)
-    })
+    GameData::edited(romfs, |root| Wanted::every().game_data(root))
 }
 
 /// The name the save keeps `actor` under: its own, or for gear a chest or

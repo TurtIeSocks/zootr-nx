@@ -3,6 +3,8 @@
 
 use super::*;
 use crate::actors;
+use crate::bronze_scale;
+use crate::made::Wanted;
 use crate::settings::Setting;
 
 /// What `write_mod`'s passes share: the seed, and what's read and worked
@@ -258,26 +260,17 @@ impl<'a> Parts<'a> {
             let names = [copy.clone()];
             gamedata::join_structs(root, template.get(), &names)?;
         }
-        if new_game.bombchus == Bombchus::Bag {
-            bombchu_bags::game_data(root)?;
-        }
-        crate::magic::meter::game_data(root)?;
-        if crate::beans::made(new_game.beans, self.drops.values().map(|d| d.item.as_str())) {
-            crate::beans::game_data(root)?;
-        }
-        if new_game.on.has(Setting::ShuffleKokiriWallet) {
-            starter_bags::wallet_game_data(root)?;
-        }
-        crate::power_bracelet::game_data(root)?;
+        // The file keeps the order they're added in, with three of the
+        // seed's own between two of our items.
+        let made = Wanted::in_seed(new_game, given(new_game, self.drops));
+        let (first, rest) = made.split_at(bronze_scale::NAME);
+        first.game_data(root)?;
         crate::rescue::game_data(root)?;
         if new_game.returns() {
             crate::start_card::game_data(root)?;
         }
         crate::znx_menu::game_data(root)?;
-        crate::bronze_scale::game_data(root)?;
-        crate::rocs_feather::game_data(root)?;
-        crate::souls::game_data(root, new_game, given(new_game, self.drops))?;
-        crate::door_keys::game_data(root, new_game, given(new_game, self.drops))?;
+        rest.game_data(root)?;
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
         gamedata::join_structs(root, keys::SMALL.get(), &names)?;
         if let Some(goal) = Gate::Bridge.goal(new_game) {
@@ -438,25 +431,15 @@ impl<'a> Parts<'a> {
         // Before the stand-ins, so one holding bombchus copies the freed row,
         // and one holding nuts or sticks the row that keeps its bag.
         bombchus::write(builder, tables, new_game.bombchus)?;
-        if new_game.bombchus == Bombchus::Bag {
-            bombchu_bags::write(romfs, builder, tables)?;
-        }
         starter_bags::write(romfs, new_game, builder, tables)?;
-        if crate::beans::made(new_game.beans, drops.values().map(|d| d.item.as_str())) {
-            crate::beans::write(romfs, builder, tables)?;
-        }
         // Before the stand-ins, so one copying a magic item copies it apart.
-        crate::magic::write(
-            romfs,
-            builder,
-            tables,
-            new_game.on.has(Setting::ShuffleMagicMeter),
-        )?;
+        if new_game.on.has(Setting::ShuffleMagicMeter) {
+            crate::magic::strip(tables)?;
+        }
+        Wanted::in_seed(new_game, given(new_game, drops)).write(romfs, builder, tables)?;
         Enabled::of(&new_game.on).write(romfs, builder, tables, &new_game.colors)?;
         // Before the stand-ins, which copy a song's model as it's shown.
         notes::write(romfs, builder, tables, given(new_game, drops))?;
-        crate::souls::write(romfs, builder, tables, new_game, given(new_game, drops))?;
-        crate::door_keys::write(romfs, builder, tables, new_game, given(new_game, drops))?;
         let fortress = new_game.fortress_keys.copies();
         match boss_copies(new_game, drops) {
             key_tints::Bosses::All => {
@@ -470,7 +453,6 @@ impl<'a> Parts<'a> {
             map_copies::write(romfs, builder, tables)?;
         }
         crate::silver::items::write(romfs, builder, tables, new_game.silver_rupees)?;
-        crate::hunt::piece::write(romfs, builder, tables, new_game.hunt)?;
         // One tag table for all: each adds its copies' rows.
         let mut tags = crate::rsdb::Tags::load(romfs)?;
         let lifted = pickups::lifter_drops(&self.reads.pieces, drops, Lines::of(new_game));

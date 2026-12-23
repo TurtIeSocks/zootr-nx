@@ -16,6 +16,7 @@ use crate::actors::{
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::known::{Name, actor, field, item, ours};
+use crate::made::Made;
 use crate::paint::{self, Color, Host, Look};
 use crate::text::{CopyLine, Says};
 
@@ -65,7 +66,7 @@ pub fn paint(rgba: &mut [u8]) {
 
 /// The copy's icon, decoded: the Goron Bracelet's in steel, its red
 /// emblem kept, as the model keeps it.
-pub fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
+fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
     painted(&romfs.read(ICON)?)
 }
 
@@ -119,7 +120,7 @@ fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, Stri
 
 /// The Power Bracelet's pack, if `item` is it, built as [`write`] writes
 /// it.
-pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     if item != NAME {
         return Ok(None);
     }
@@ -128,7 +129,7 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
 }
 
 /// Its `IsGet` and pouch count, as the Goron Bracelet's.
-pub fn game_data(root: &mut Byml) -> Result<()> {
+fn game_data(root: &mut Byml) -> Result<()> {
     gamedata::copy_item(root, WORN.get(), NAME)
 }
 
@@ -171,7 +172,7 @@ fn menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
 /// Its model, icon, pack and rows, its row in the pause menu's strength
 /// slot, and the block pushes it gates. Every seed has it, as the Magic
 /// Meter, so starting with it works either way.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let model = Host::read(romfs, &LOOK)?.paint_with(builder, 1, &paint)?;
     let template = ActorPack::load(romfs, LIKE)?;
     write_clone(builder, &template, NAME, files(&template, &model)?)?;
@@ -198,6 +199,19 @@ pub fn text() -> CopyLine {
         says: Says::Text("A sturdy bracelet that lets you lift pots and rocks.".into()),
     }
 }
+
+/// The Power Bracelet. Every seed has it, so the hook patch never differs by
+/// seed.
+pub static OURS: Made = Made {
+    names: || vec![NAME],
+    in_seed: |_, _| vec![NAME],
+    pack: |romfs, item, _| copy_pack(romfs, item),
+    write: |romfs, builder, tables, _| write(romfs, builder, tables),
+    game_data: Some(|root, _| game_data(root)),
+    icon: Some(|romfs, _| icon(romfs)),
+    models: None,
+    looks: &[(&LOOK, None)],
+};
 
 #[cfg(test)]
 mod tests {

@@ -72,7 +72,7 @@ fn albedo(romfs: &Romfs, at: usize) -> Result<impl Fn(&mut [u8])> {
 
 /// Bag `at`'s icon, decoded: its bomb bag's, in the Bombchu's colors as
 /// its model's albedo is.
-pub fn icon(romfs: &Romfs, at: usize) -> Result<Texture> {
+pub(super) fn painted_icon(romfs: &Romfs, at: usize) -> Result<Texture> {
     let mut t = top_level(&romfs.read(ICONS[at])?)?;
     paint::shift(&mut t.rgba, &colors(romfs)?);
     Ok(t)
@@ -83,7 +83,7 @@ pub fn icon(romfs: &Romfs, at: usize) -> Result<Texture> {
 pub(super) fn write_icon(romfs: &Romfs, builder: &mut ModBuilder, at: usize) -> Result<()> {
     let like = ICONS[at];
     let data = romfs.read(like)?;
-    let painted = icon(romfs, at)?;
+    let painted = painted_icon(romfs, at)?;
     let own = like.replace(BOMB_BAGS[at].get(), super::BAGS[at]);
     let data = redraw(&data, &painted.rgba, |_, _| false)?;
     (builder.add(&own, &data, like)).with_context(|| format!("{}'s icon", super::BAGS[at]))
@@ -152,7 +152,7 @@ pub(super) fn paint(romfs: &Romfs, builder: &mut ModBuilder, at: usize) -> Resul
 /// a Bombchu, a mesh no dump holds, so `probe heights` measures it. The
 /// other bags keep their bomb bag's mesh and measure as it
 /// ([`crate::made::measured_as`]).
-pub fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
+pub(super) fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
     let host = Host::read(romfs, &LOOKS[0])?;
     Ok((model(0), chus(romfs, &host.model)?))
 }

@@ -7,7 +7,7 @@
 
 use anyhow::Result;
 pub use front::door as front_door;
-use ounce_formats::{Byml, Texture};
+use ounce_formats::{Byml, Texture, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
@@ -17,6 +17,7 @@ use crate::gamedata;
 use crate::key_tints::SMALL_LOOK;
 use crate::keys::SMALL;
 use crate::known::Name;
+use crate::made::{Made, owned};
 use crate::paint::{self, Color, Host, Look};
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
@@ -54,15 +55,14 @@ pub fn lacked(new_game: &NewGame) -> impl Iterator<Item = &'static Name> + use<>
 
 /// The keys a seed writes: all with the doors locked, and any among
 /// `items`, what its checks give or show.
-fn made<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) -> Vec<&'static Building> {
-    let placed: Vec<&str> = items.filter(|i| is_key(i)).collect();
+fn made(new_game: &NewGame, items: &[&str]) -> Vec<&'static Building> {
     (BUILDINGS.iter())
-        .filter(|b| locked(new_game) || placed.contains(&b.actor))
+        .filter(|b| locked(new_game) || items.contains(&b.actor))
         .collect()
 }
 
 /// `item`'s pack, if it's a building's key, built as [`write`] writes it.
-pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     if !is_key(item) {
         return Ok(None);
     }
@@ -70,66 +70,32 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     copies::own_pack(&key, item, &LOOK.name(1)).map(Some)
 }
 
-/// Writes the model, and the pack and rows of each key the seed has.
-pub fn write<'a>(
+/// Writes the model, and the pack and rows of each key of `names`.
+fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
-    new_game: &NewGame,
-    items: impl Iterator<Item = &'a str>,
+    names: &[&str],
 ) -> Result<()> {
-    write_each(romfs, builder, tables, &made(new_game, items))
-}
-
-/// Writes every key.
-pub fn write_all(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
-    write_each(
-        romfs,
-        builder,
-        tables,
-        &BUILDINGS.iter().collect::<Vec<_>>(),
-    )
-}
-
-fn write_each(
-    romfs: &Romfs,
-    builder: &mut ModBuilder,
-    tables: &mut Tables,
-    keys: &[&Building],
-) -> Result<()> {
-    if keys.is_empty() {
-        return Ok(());
-    }
     let model = Host::read(romfs, &LOOK)?.paint(builder, 1, BRASS)?;
     let key = ActorPack::load(romfs, SMALL)?;
-    for b in keys {
-        copies::copy(builder, tables, &key, b.actor, &model, true)?;
+    for name in names {
+        copies::copy(builder, tables, &key, name, &model, true)?;
     }
-    tables.plain_deal(&actors(keys))
+    tables.plain_deal(&owned(names))
 }
 
-fn actors(keys: &[&Building]) -> Vec<String> {
-    keys.iter().map(|b| b.actor.to_owned()).collect()
+/// Each key of `names`, saved as a small key's copy is: its `IsGet`.
+fn game_data(root: &mut Byml, names: &[&str]) -> Result<()> {
+    gamedata::join_structs(root, SMALL.get(), &owned(names))
 }
 
-/// Each key the seed has, saved as a small key's copy is: its `IsGet`.
-pub fn game_data<'a>(
-    root: &mut Byml,
-    new_game: &NewGame,
-    items: impl Iterator<Item = &'a str>,
-) -> Result<()> {
-    gamedata::join_structs(root, SMALL.get(), &actors(&made(new_game, items)))
-}
-
-/// [`game_data`] for every key.
-pub fn all_game_data(root: &mut Byml) -> Result<()> {
-    gamedata::join_structs(root, SMALL.get(), &NAMES.map(str::to_owned))
-}
-
-/// Every key's icon: the small key's, `small`, in brass.
-pub(crate) fn icon(mut small: Texture) -> Texture {
+/// Every key's icon: the small key's, in brass.
+fn icon(romfs: &Romfs) -> Result<Texture> {
+    let path = format!("{}{SMALL}.bntx.zs", crate::sprites::ICONS);
+    let mut small = top_level(&romfs.read(&path)?)?;
     paint::tint(&mut small.rgba, BRASS);
-    small
+    Ok(small)
 }
 
 /// Writes the doors' level logic, with the doors locked.
@@ -163,7 +129,8 @@ pub fn place(romfs: &Romfs, rel: &str, root: &mut Byml, new_game: &NewGame) -> R
 
 /// The text each key the seed has shows, in the small key's lines' places.
 pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) -> Copies<'static> {
-    let new = made(new_game, items).into_iter().flat_map(|b| {
+    let items: Vec<&str> = items.collect();
+    let new = made(new_game, &items).into_iter().flat_map(|b| {
         let lines = [
             b.english.to_owned(),
             format!("You got {}!", b.called()),
@@ -173,6 +140,21 @@ pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) ->
     });
     Copies::of_items(new)
 }
+
+/// The buildings' keys.
+pub static OURS: Made = Made {
+    names: || NAMES.to_vec(),
+    in_seed: |new_game, items| {
+        let made = made(new_game, items);
+        made.iter().map(|b| b.actor).collect()
+    },
+    pack: |romfs, item, _| copy_pack(romfs, item),
+    write,
+    game_data: Some(game_data),
+    icon: Some(|romfs, _| icon(romfs)),
+    models: None,
+    looks: &[(&LOOK, None)],
+};
 
 #[cfg(test)]
 mod tests {
@@ -212,10 +194,10 @@ mod tests {
     fn a_seed_writes_only_the_keys_it_has() {
         needs_names!();
         let off = game(false);
-        assert!(made(&off, std::iter::empty()).is_empty());
-        let placed = made(&off, [NAMES[3], "Item_Fake"].into_iter());
-        assert_eq!(actors(&placed), [NAMES[3]]);
-        assert_eq!(made(&game(true), [NAMES[3]].into_iter()).len(), COUNT);
+        assert!((OURS.in_seed)(&off, &[]).is_empty());
+        let placed = (OURS.in_seed)(&off, &[NAMES[3], "Item_Fake"]);
+        assert_eq!(placed, [NAMES[3]]);
+        assert_eq!((OURS.in_seed)(&game(true), &[NAMES[3]]).len(), COUNT);
     }
 
     #[test]
@@ -258,7 +240,7 @@ mod tests {
         let dir = scratch::dir("zootr-door-keys");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        write_all(&romfs, &mut builder, &mut tables).unwrap();
+        write(&romfs, &mut builder, &mut tables, &NAMES).unwrap();
         builder.finish().unwrap();
         for name in NAMES {
             let pack = made_pack(&romfs, name, &Default::default()).unwrap();

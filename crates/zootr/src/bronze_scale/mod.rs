@@ -12,6 +12,7 @@ use crate::actors::{COMPONENTS, TABLE, Tables, clone_pack, components, doc, writ
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::known::{Name, actor, field, item, ours};
+use crate::made::Made;
 use crate::paint::{self, Color, Host, Look};
 use crate::text::{CopyLine, Says};
 
@@ -53,7 +54,7 @@ pub fn paint(rgba: &mut [u8]) {
 
 /// The copy's icon, decoded: the Silver Scale's with its scale in bronze,
 /// in the same water drop.
-pub fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
+fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
     painted(&romfs.read(ICON)?)
 }
 
@@ -121,7 +122,7 @@ fn files(template: &ActorPack, model: &str) -> Result<Vec<(String, BymlDoc, Stri
 }
 
 /// The Bronze Scale's pack, if `item` is it, built as [`write`] writes it.
-pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     if item != NAME {
         return Ok(None);
     }
@@ -130,7 +131,7 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
 }
 
 /// Its `IsGet` and pouch count, as the Silver Scale's.
-pub fn game_data(root: &mut Byml) -> Result<()> {
+fn game_data(root: &mut Byml) -> Result<()> {
     gamedata::copy_item(root, LIKE.get(), NAME)
 }
 
@@ -156,7 +157,7 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
 /// Its model, icon, pack and rows, and its row in the pause menu's scale
 /// slot. Every seed has it, as the Magic Meter, so starting with it works
 /// either way.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let model = Host::read(romfs, &LOOK)?.paint_with(builder, 1, &paint)?;
     let template = ActorPack::load(romfs, LIKE)?;
     write_clone(builder, &template, NAME, files(&template, &model)?)?;
@@ -182,6 +183,18 @@ pub fn text() -> CopyLine {
         says: Says::Text("A small Zora scale that lets you swim in deep water.".into()),
     }
 }
+
+/// The Bronze Scale, in every seed as the Power Bracelet is.
+pub static OURS: Made = Made {
+    names: || vec![NAME],
+    in_seed: |_, _| vec![NAME],
+    pack: |romfs, item, _| copy_pack(romfs, item),
+    write: |romfs, builder, tables, _| write(romfs, builder, tables),
+    game_data: Some(|root, _| game_data(root)),
+    icon: Some(|romfs, _| icon(romfs)),
+    models: None,
+    looks: &[(&LOOK, None)],
+};
 
 #[cfg(test)]
 mod tests {

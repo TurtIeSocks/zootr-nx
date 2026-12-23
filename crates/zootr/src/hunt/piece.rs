@@ -16,6 +16,7 @@ use crate::actors::Tables;
 use crate::copies::{self, Sets, Shows};
 use crate::keys::SMALL;
 use crate::known::{Name, item, ours};
+use crate::made::Made;
 use crate::paint::{Host, Look};
 use crate::settings::{Hunt, NewGame};
 use crate::text::{Copies, CopyLine, Says};
@@ -45,16 +46,8 @@ static LOOK: Look = Look {
 };
 const ENGLISH: &str = "Triforce Piece";
 
-/// Writes the piece's pack and row, when the seed hunts.
-pub fn write(
-    romfs: &Romfs,
-    builder: &mut ModBuilder,
-    tables: &mut Tables,
-    hunt: Option<Hunt>,
-) -> Result<()> {
-    if hunt.is_none() {
-        return Ok(());
-    }
+/// Writes the piece's pack and row.
+fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let host = Host::read(romfs, &LOOK)?;
     let relief = top_level(&romfs.read(RELIEF)?)?;
     let albedo = |rgba: &mut [u8]| {
@@ -76,7 +69,7 @@ pub fn write(
 
 /// The piece's pack, the same as [`write`] writes it, for a holder that
 /// stands in for it. `None` for any other item.
-pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     if item != NAME {
         return Ok(None);
     }
@@ -96,7 +89,7 @@ fn own(medallion: &ActorPack) -> Result<Shows<'_>> {
 
 /// Its model's name and mesh, as [`write`] writes it: the triangle, not
 /// the medallion it's made from, so `probe heights` measures it.
-pub fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
+fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
     let host = Host::read(romfs, &LOOK)?;
     Ok((LOOK.name(1), model::mesh(&host.model)?))
 }
@@ -133,6 +126,18 @@ pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> 
     let total = new_game.hunt.map_or(0, |h| h.total as usize);
     std::iter::repeat_n(NAME, total)
 }
+
+/// The Triforce Piece, where the seed hunts.
+pub static OURS: Made = Made {
+    names: || vec![NAME],
+    in_seed: |new_game, _| new_game.hunt.map(|_| NAME).into_iter().collect(),
+    pack: |romfs, item, _| copy_pack(romfs, item),
+    write: |romfs, builder, tables, _| write(romfs, builder, tables),
+    game_data: None,
+    icon: None,
+    models: Some(|romfs| Ok(vec![own_model(romfs)?])),
+    looks: &[],
+};
 
 #[cfg(test)]
 mod tests {

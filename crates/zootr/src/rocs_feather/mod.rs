@@ -11,6 +11,7 @@ use crate::actors::{Tables, clone_pack, write_clone};
 use crate::copies::copied;
 use crate::gamedata;
 use crate::known::{Name, item, ours};
+use crate::made::Made;
 use crate::paint::{Host, Look};
 use crate::text::{CopyLine, Says};
 
@@ -50,7 +51,7 @@ fn icon_path() -> String {
 }
 
 /// The copy's icon, decoded: the feather on the Stone of Agony's canvas.
-pub fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
+fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
     let feather = top_level(&romfs.read(FEATHER_TEXTURE)?)?;
     let mut t = top_level(&romfs.read(ICON)?)?;
     model::icon(&feather, &mut t);
@@ -58,7 +59,7 @@ pub fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
 }
 
 /// Roc's Feather's pack, if `item` is it, built as [`write`] writes it.
-pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     if item != NAME {
         return Ok(None);
     }
@@ -67,7 +68,7 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
 }
 
 /// Its `IsGet` and pouch count, as the Stone of Agony's.
-pub fn game_data(root: &mut Byml) -> Result<()> {
+fn game_data(root: &mut Byml) -> Result<()> {
     gamedata::copy_item(root, LIKE.get(), NAME)
 }
 
@@ -85,7 +86,7 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
 
 /// Its model, icon, pack, rows and pause menu cell. Every seed has it, as the Bronze
 /// Scale, so starting with it works either way.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let host = Host::read(romfs, &LOOK)?;
     let mesh = mesh(romfs, &host)?;
     let feather = top_level(&romfs.read(FEATHER_TEXTURE)?)?;
@@ -108,7 +109,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
 
 /// Its model's name and mesh, as [`write`] writes it: the feather, not
 /// the Stone of Agony it's painted over, so `probe heights` measures it.
-pub fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
+fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
     Ok((model_name(), mesh(romfs, &Host::read(romfs, &LOOK)?)?))
 }
 
@@ -126,6 +127,18 @@ pub fn text() -> CopyLine {
         says: Says::Text("Lets you jump over small walls or gaps.".into()),
     }
 }
+
+/// Roc's Feather, in every seed as the Power Bracelet is.
+pub static OURS: Made = Made {
+    names: || vec![NAME],
+    in_seed: |_, _| vec![NAME],
+    pack: |romfs, item, _| copy_pack(romfs, item),
+    write: |romfs, builder, tables, _| write(romfs, builder, tables),
+    game_data: Some(|root, _| game_data(root)),
+    icon: Some(|romfs, _| icon(romfs)),
+    models: Some(|romfs| Ok(vec![own_model(romfs)?])),
+    looks: &[],
+};
 
 #[cfg(test)]
 mod tests {

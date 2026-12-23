@@ -16,6 +16,7 @@ use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
 use crate::known::ours::name;
 use crate::known::{Name, actor};
+use crate::made::{Made, owned};
 use crate::paint::{self, Color};
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
@@ -169,16 +170,11 @@ pub fn unshuffled(new_game: &NewGame) -> impl Iterator<Item = &'static Name> + u
     off.into_iter().flatten()
 }
 
-/// The souls a seed writes, numbered: those it shuffles, and any among
-/// `items`, what its checks give or show.
-fn made<'a>(
-    new_game: &NewGame,
-    items: impl Iterator<Item = &'a str>,
-) -> Vec<(usize, &'static Soul)> {
-    let placed: Vec<&str> = items.filter(|i| is_soul(i)).collect();
-    (1..)
-        .zip(&SOULS)
-        .filter(|(_, s)| new_game.on.has(s.setting) || placed.contains(&s.name.get()))
+/// The souls a seed writes: those it shuffles, and any among `items`, what
+/// its checks give or show.
+fn made(new_game: &NewGame, items: &[&str]) -> Vec<&'static Soul> {
+    (SOULS.iter())
+        .filter(|s| new_game.on.has(s.setting) || items.contains(&s.name.get()))
         .collect()
 }
 
@@ -192,7 +188,7 @@ fn copied<'a>(soul: &'a Soul, model: &'a str) -> Copied<'a> {
 }
 
 /// `item`'s pack, if it's a soul, built as [`write`] writes it.
-pub fn copy_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<ActorPack>> {
     let Some((n, soul)) = numbered(item) else {
         return Ok(None);
     };
@@ -201,36 +197,17 @@ pub fn copy_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<A
         .map(Some)
 }
 
-/// Writes the model, icon, pack and rows of each soul the seed has.
-pub fn write<'a>(
+/// Writes the model, icon, pack and rows of each soul of `names`.
+fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
-    new_game: &NewGame,
-    items: impl Iterator<Item = &'a str>,
+    names: &[&str],
 ) -> Result<()> {
-    write_each(romfs, builder, tables, &made(new_game, items))
-}
-
-/// Writes every soul.
-pub fn write_all(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
-    let all: Vec<_> = (1..).zip(&SOULS).collect();
-    write_each(romfs, builder, tables, &all)
-}
-
-fn write_each(
-    romfs: &Romfs,
-    builder: &mut ModBuilder,
-    tables: &mut Tables,
-    souls: &[(usize, &Soul)],
-) -> Result<()> {
-    if souls.is_empty() {
-        return Ok(());
-    }
     let key = ActorPack::load(romfs, SMALL)?;
     let art = romfs.read(ICON)?;
     let bottled = top_level(&art)?;
-    for &(n, soul) in souls {
+    for (n, soul) in names.iter().filter_map(|n| numbered(n)) {
         let model = mini::write(romfs, builder, n)?;
         copied(soul, &model).write(romfs, builder, tables, &key, &KeyModes::default())?;
         // Heaps as big as the dictionary's for its boss's model.
@@ -239,37 +216,25 @@ fn write_each(
         let path = format!("{}{}.bntx.zs", crate::sprites::ICONS, soul.name);
         builder.add(&path, &icon, ICON)?;
     }
-    let names: Vec<String> = souls.iter().map(|(_, s)| s.name.to_string()).collect();
-    tables.plain_deal(&names)
+    tables.plain_deal(&owned(names))
 }
 
 /// Every soul's model, as the seed writes it: its name and bytes.
-pub fn own_models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
+fn own_models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
     (1..=SOULS.len())
         .map(|n| mini::mini(romfs, n).map(|m| (m.name, m.data)))
         .collect()
 }
 
-/// Each soul the seed has, saved as a small key's copy is: its `IsGet`.
-pub fn game_data<'a>(
-    root: &mut Byml,
-    new_game: &NewGame,
-    items: impl Iterator<Item = &'a str>,
-) -> Result<()> {
-    let names: Vec<String> = (made(new_game, items).iter())
-        .map(|(_, s)| s.name.to_string())
-        .collect();
-    gamedata::join_structs(root, SMALL.get(), &names)
-}
-
-/// [`game_data`] for every soul.
-pub fn all_game_data(root: &mut Byml) -> Result<()> {
-    gamedata::join_structs(root, SMALL.get(), &SOULS.map(|s| s.name.to_string()))
+/// Each soul of `names`, saved as a small key's copy is: its `IsGet`.
+fn game_data(root: &mut Byml, names: &[&str]) -> Result<()> {
+    gamedata::join_structs(root, SMALL.get(), &owned(names))
 }
 
 /// The text each soul the seed has shows, in the small key's lines' places.
 pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) -> Copies<'static> {
-    let new = made(new_game, items).into_iter().flat_map(|(_, s)| {
+    let items: Vec<&str> = items.collect();
+    let new = made(new_game, &items).into_iter().flat_map(|s| {
         let lines = [
             s.english.to_owned(),
             format!("You got {}!", s.english),
@@ -280,13 +245,11 @@ pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) ->
     Copies::of_items(new)
 }
 
-/// `item`'s icon, decoded, if it's a soul.
-pub fn icon(romfs: &Romfs, item: &str) -> Result<Option<Texture>> {
-    let Some((_, soul)) = numbered(item) else {
-        return Ok(None);
-    };
+/// The soul `item`'s icon, decoded.
+fn icon(romfs: &Romfs, item: &str) -> Result<Texture> {
+    let (_, soul) = numbered(item).with_context(|| format!("{item} is no soul"))?;
     let bottled = top_level(&romfs.read(ICON)?).context("the bottled Poe's icon")?;
-    Ok(Some(unbottled(&bottled, soul.color)))
+    Ok(unbottled(&bottled, soul.color))
 }
 
 /// Where the spirit sits in the bottled Poe's icon, as parts of its side:
@@ -349,6 +312,21 @@ fn blend(t: &Texture, x: f32, y: f32) -> [u8; 4] {
     })
 }
 
+/// The bosses' souls.
+pub static OURS: Made = Made {
+    names: || SOULS.map(|s| s.name.get()).to_vec(),
+    in_seed: |new_game, items| {
+        let made = made(new_game, items);
+        made.iter().map(|s| s.name.get()).collect()
+    },
+    pack: copy_pack,
+    write,
+    game_data: Some(game_data),
+    icon: Some(icon),
+    models: Some(own_models),
+    looks: &[],
+};
+
 #[cfg(test)]
 mod tests {
     use oot_api::{Ability, Area};
@@ -402,11 +380,12 @@ mod tests {
     fn a_seed_writes_only_the_souls_it_has() {
         needs_names!();
         let off = game(&[]);
-        assert!(made(&off, std::iter::empty()).is_empty());
-        let placed = made(&off, [name::SOUL_MORPHA.get(), "Item_Fake"].into_iter());
-        assert_eq!(placed.iter().map(|(n, _)| *n).collect::<Vec<_>>(), [6]);
+        assert!((OURS.in_seed)(&off, &[]).is_empty());
+        let morpha = name::SOUL_MORPHA.get();
+        assert_eq!((OURS.in_seed)(&off, &[morpha, "Item_Fake"]), [morpha]);
+        assert_eq!(numbered(morpha).unwrap().0, 6);
         let both = game(&[Setting::ShuffleBossSouls]);
-        assert_eq!(made(&both, [name::SOUL_MORPHA.get()].into_iter()).len(), 8);
+        assert_eq!((OURS.in_seed)(&both, &[morpha]).len(), 8);
     }
 
     #[test]
@@ -543,7 +522,7 @@ mod tests {
         let dir = scratch::dir("zootr-souls");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        write_all(&romfs, &mut builder, &mut tables).unwrap();
+        write(&romfs, &mut builder, &mut tables, &(OURS.names)()).unwrap();
         builder.finish().unwrap();
         for (at, soul) in SOULS.iter().enumerate() {
             let pack = made_pack(&romfs, soul.name, &KeyModes::default()).unwrap();
@@ -555,7 +534,7 @@ mod tests {
                 *shown.as_string().unwrap(),
                 mini::name(&romfs, at + 1).unwrap()
             );
-            let icon = icon(&romfs, soul.name).unwrap().unwrap();
+            let icon = icon(&romfs, soul.name).unwrap();
             // Solid in the middle, clear in a corner.
             let alpha = |x: usize, y: usize| icon.rgba[(y * icon.width + x) * 4 + 3];
             assert!(

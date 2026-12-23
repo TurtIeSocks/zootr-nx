@@ -12,6 +12,7 @@ use ounce_romfs::Romfs;
 use crate::game;
 use crate::grid;
 use crate::inventory;
+use crate::made::OURS;
 
 mod ring;
 use crate::known::{Name, actor, field, item};
@@ -141,41 +142,13 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
         let icon = small_key.as_ref().and_then(ring::paint);
         write(part, grid::KEY_RING, icon.as_ref())?;
     }
-    // The Magic Meter and the Bombchu Bags are ours: their icons are
-    // painted, as the seed paints them.
-    if wanted.contains(crate::magic::meter::NAME) {
-        let icon = crate::magic::meter::icon(romfs)?;
-        write(part, crate::magic::meter::NAME, Some(&icon))?;
-    }
-    if wanted.contains(crate::power_bracelet::NAME) {
-        let icon = crate::power_bracelet::icon(romfs)?;
-        write(part, crate::power_bracelet::NAME, Some(&icon))?;
-    }
-    if wanted.contains(crate::bronze_scale::NAME) {
-        let icon = crate::bronze_scale::icon(romfs)?;
-        write(part, crate::bronze_scale::NAME, Some(&icon))?;
-    }
-    if wanted.contains(crate::rocs_feather::NAME) {
-        let icon = crate::rocs_feather::icon(romfs)?;
-        write(part, crate::rocs_feather::NAME, Some(&icon))?;
-    }
-    for soul in crate::souls::SOULS
-        .iter()
-        .filter(|s| wanted.contains(s.name.get()))
-    {
-        write(
-            part,
-            soul.name,
-            crate::souls::icon(romfs, soul.name)?.as_ref(),
-        )?;
-    }
-    let brass = small_key.map(crate::door_keys::icon);
-    for key in (crate::buildings::NAMES.iter()).filter(|k| wanted.contains(*k)) {
-        write(part, key, brass.as_ref())?;
-    }
-    for (at, bag) in crate::bombchu_bags::BAGS.iter().enumerate() {
-        if wanted.contains(bag) {
-            write(part, bag, Some(&crate::bombchu_bags::icon(romfs, at)?))?;
+    // Our own items' icons are painted, as the seed paints them.
+    for made in OURS {
+        let Some(icon) = made.icon else {
+            continue;
+        };
+        for name in (made.names)().into_iter().filter(|n| wanted.contains(n)) {
+            write(part, name, Some(&icon(romfs, name)?))?;
         }
     }
     let renamed = |tex: &str| RENAMES.iter().find(|(t, _)| *t == tex).map(|r| r.1);

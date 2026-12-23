@@ -19,7 +19,6 @@ use zootr_hook::look::LookSpec;
 use super::{Rolled, Spot, Written};
 use crate::actors;
 use crate::ageless::toggles::Enabled;
-use crate::bombchu_bags;
 use crate::checks::{self, Drop, ItemCheck};
 use crate::events::Flows;
 use crate::flows::Rewrites;
@@ -31,7 +30,7 @@ use crate::keys::KeyModes;
 use crate::narrowing::maps_move;
 use crate::progress::Run;
 use crate::progressive::Lines;
-use crate::settings::{Bombchus, Scrubs, Setting};
+use crate::settings::{Scrubs, Setting};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
