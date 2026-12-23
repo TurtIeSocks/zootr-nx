@@ -413,7 +413,7 @@ mod tests {
         };
         let dir = scratch::dir("zootr-difficulty-enemies");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        crate::day_skulltulas::write(&romfs, &mut builder).unwrap();
+        crate::day_skulltulas::write(&mut builder).unwrap();
         let gold = pack_file(actor::ENEMY_SKULLTULA_GOLD);
         let awake = ActorPack::from_bytes("day", builder.read(&gold).unwrap()).unwrap();
         let picked = Difficulty {

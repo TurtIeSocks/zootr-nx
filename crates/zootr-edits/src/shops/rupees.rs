@@ -31,7 +31,9 @@ fn rupees(romfs: &Romfs) -> Result<Vec<String>> {
             .is_some_and(|c| *c == RUPEE)
     };
     let rows = pouch.root.as_array()?.iter().filter(is_rupee);
-    Ok(rows.map(|r| row_id(r).to_owned()).collect())
+    let rupees: Vec<String> = rows.map(|r| row_id(r).to_owned()).collect();
+    ensure!(!rupees.is_empty(), "no rupee in the pouch's table");
+    Ok(rupees)
 }
 
 /// Has every pouch question in the shop flow pass a rupee as fitting.

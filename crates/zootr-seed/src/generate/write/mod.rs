@@ -10,7 +10,7 @@ use parts::Parts;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use anyhow::{Result, bail};
+use anyhow::{Result, bail, ensure};
 use ounce_formats::Byml;
 use ounce_romfs::{ModBuilder, Romfs, pack_file};
 use zootr_hook::Cursor;
@@ -334,7 +334,8 @@ fn deals(
     }
     // Shuffled doors turn the adult Deku Tree on, so this covers them too.
     if new_game.on.has(Setting::AdultDekuTree) {
-        blue_warps::keep_age(romfs, rewrites)?;
+        let branched = blue_warps::keep_age(romfs, rewrites)?;
+        ensure!(branched > 0, "no blue warp names an era's map");
     }
     if let Some(d) = &reads.doors {
         let runs = rsdb::events(romfs)?;

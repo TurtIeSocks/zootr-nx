@@ -105,7 +105,7 @@ pub(super) fn reprice(
         let links = flow.links_to(at);
         let new = flow.push(new);
         let ask = ask_bool(flow, kept, at, new)?;
-        flow.link_all(links, Some(ask))?;
+        relink(flow, at, links, ask)?;
     }
     Ok(())
 }

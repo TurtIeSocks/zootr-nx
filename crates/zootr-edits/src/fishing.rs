@@ -7,7 +7,7 @@
 //! The param keeps its fight settings in maps nested under each situation
 //! (`SituationParams`), so [`TUNE`] applies wherever its keys appear.
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::ModBuilder;
 
@@ -65,27 +65,29 @@ fn param(fish: &ActorName) -> String {
     format!("Component/{kind}/{fish}.game__component__{kind}.bgyml")
 }
 
-/// `node` with every [`TUNE`] key, at any depth, set to its value.
-fn tune(node: &mut Byml) {
+/// `node` with every [`TUNE`] key, at any depth, set to its value. Returns
+/// how many it set.
+fn tune(node: &mut Byml) -> usize {
     match node {
-        Byml::Map(map) => {
-            for (key, value) in map.iter_mut() {
-                match TUNE.iter().find(|(k, _)| k == key) {
-                    Some((_, to)) if matches!(value, Byml::Float(_)) => *value = Byml::Float(*to),
-                    _ => tune(value),
+        Byml::Map(map) => (map.iter_mut())
+            .map(|(key, value)| match TUNE.iter().find(|(k, _)| k == key) {
+                Some((_, to)) if matches!(value, Byml::Float(_)) => {
+                    *value = Byml::Float(*to);
+                    1
                 }
-            }
-        }
-        Byml::HashMap(map) => map.values_mut().for_each(tune),
-        Byml::Array(items) => items.iter_mut().for_each(tune),
-        _ => {}
+                _ => tune(value),
+            })
+            .sum(),
+        Byml::HashMap(map) => map.values_mut().map(tune).sum(),
+        Byml::Array(items) => items.iter_mut().map(tune).sum(),
+        _ => 0,
     }
 }
 
 /// The param, fast.
 fn fast(param: &[u8]) -> Result<Vec<u8>> {
     let mut doc = BymlDoc::parse(param)?;
-    tune(&mut doc.root);
+    ensure!(tune(&mut doc.root) > 0, "a fish's param has none of TUNE");
     Ok(doc.to_binary())
 }
 
@@ -131,7 +133,7 @@ mod tests {
                 Byml::HashMap([(1u32, situation)].into_iter().collect()),
             ),
         ]);
-        tune(&mut root);
+        assert_eq!(tune(&mut root), 2);
         let root = root.as_map().unwrap();
         assert_eq!(root["PullingSpeedInWaterMps"], Byml::Float(6.0));
         assert_eq!(root["StruggleTime"], Byml::Float(60.0));
@@ -143,6 +145,16 @@ mod tests {
         let stamina = stamina.as_map().unwrap();
         assert_eq!(stamina["FirstStaminaTimeSmall"], Byml::Float(0.0));
         assert_eq!(stamina["StaminaTimeReductionSmall"], Byml::Float(120.0));
+    }
+
+    #[test]
+    fn a_param_with_nothing_to_tune_is_an_error() {
+        let doc = |key| {
+            let root = map(&[(key, Byml::Float(1.0))]);
+            root.to_binary(roead::Endian::Little)
+        };
+        assert!(fast(&doc("StaminaTimeMin")).is_ok());
+        assert!(fast(&doc("FakeTime")).is_err());
     }
 
     fn tuned(param: &[u8], key: &str) -> Vec<f32> {

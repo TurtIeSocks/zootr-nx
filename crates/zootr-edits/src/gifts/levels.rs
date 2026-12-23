@@ -238,7 +238,7 @@ fn chain(
     if item != line[0].0.get() {
         rename(flow, at, item, line[0].0)?;
     }
-    flow.link_all(links, Some(head))
+    rewrite::relink(flow, at, links, head)
 }
 
 /// Name `to` wherever event `at` names `from` as its item.
