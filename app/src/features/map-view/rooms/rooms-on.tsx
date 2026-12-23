@@ -4,6 +4,7 @@ import { RoomArea } from "@/features/map-view/rooms/room-area";
 import { RoomLabels } from "@/features/map-view/rooms/room-labels";
 import { RoomLinks } from "@/features/map-view/rooms/room-links";
 import { ringsPath, useOutlines } from "@/features/map-view/rooms-data";
+import { stepped, strayAt, thin } from "@/features/map-view/thin";
 import { type Box, inside, xz } from "@/lib/map/levels";
 
 /** Props for {@link RoomsOn}. */
@@ -34,16 +35,18 @@ export const RoomsOn = memo(function RoomsOn({
 }: RoomsOnProps) {
   const outlines = useOutlines(map);
 
-  // Kept: a field's outlines are thousands of points, and a zoom redraws
-  // the layer with a new `r` and the same shapes.
+  const stray = strayAt(r);
+
+  // Kept: a field's outlines are tens of thousands of points, and a zoom
+  // redraws the layer with a new `r` and mostly the same shapes.
   const shapes = useMemo(
     () =>
       outlines.status === "ok"
         ? outlines.data.shapes
             .filter((s) => drawn(s, floor, frame))
-            .map((s) => ({ ...s, d: ringsPath(s.rings) }))
+            .map((s) => ({ ...s, d: ringsPath(thin(s.rings, stray)) }))
         : [],
-    [outlines, floor, frame],
+    [outlines, floor, frame, stray],
   );
 
   return (
@@ -55,7 +58,7 @@ export const RoomsOn = memo(function RoomsOn({
           room={s.room}
           part={s.part}
           d={s.d}
-          r={r}
+          r={stepped(r)}
         />
       ))}
       <RoomLinks map={map} shapes={shapes} r={r} />

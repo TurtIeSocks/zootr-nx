@@ -66,7 +66,12 @@ test("the layer draws the floor's zones by surface, a small one hatched", async 
     await screen.findByRole("button", { name: "ground zone" }),
   ).toBeTruthy();
   const poison = screen.getByRole("button", { name: "poison water zone" });
-  expect(poison.querySelectorAll("path")).toHaveLength(2);
+  const hatch = poison.getAttribute("fill")?.match(/^url\(#(.+?)\)/)?.[1];
+  // Not a pattern, which WebKit paints afresh for each of a floor's
+  // hundreds of slivers.
+  expect(document.getElementById(hatch ?? "")?.tagName).toBe("linearGradient");
+  const ground = screen.getByRole("button", { name: "ground zone" });
+  expect(ground.getAttribute("fill")).not.toContain("url(");
   expect(screen.queryByRole("button", { name: "lava zone" })).toBeNull();
 });
 

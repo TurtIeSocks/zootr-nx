@@ -408,7 +408,7 @@ test("the landmarks are a layer of their own, each with the links through it", a
     expect(container.querySelectorAll("[data-landmark]")).toHaveLength(1),
   );
   const crack = container.querySelector("[data-landmark='obstacle']");
-  expect(crack?.textContent).toContain("💥");
+  expect(crack?.querySelector("[data-glyph='💥']")).toBeTruthy();
   expect(await hoverCard(store, crack)).toBe(
     "FakeCrack: smash\n0 > 0t by walk: smash",
   );
@@ -452,11 +452,11 @@ test("a bomb flower and a rock that ask alike read apart", async () => {
   await waitFor(() =>
     expect(container.querySelectorAll("[data-landmark]")).toHaveLength(2),
   );
-  const marks = [...container.querySelectorAll("[data-landmark]")].map(
-    (m) => m.textContent,
+  const marks = [...container.querySelectorAll("[data-glyph]")].map((m) =>
+    m.getAttribute("data-glyph"),
   );
-  expect(marks.join(" ")).toContain("💣");
-  expect(marks.join(" ")).toContain("🪨");
+  expect(marks).toContain("💣");
+  expect(marks).toContain("🪨");
 });
 
 test("a landmark is as big as a check's pin, and grows with its own size setting", async () => {

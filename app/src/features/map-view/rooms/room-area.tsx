@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { openPart, roomKey, tint } from "@/features/map-view/rooms-data";
 import { useChecks } from "@/stores/checks";
 
@@ -12,8 +13,15 @@ interface RoomAreaProps {
 }
 
 /** A part's floor, in its tint, which opens its card. Brighter while its
- * card is open. Subscribes to whether it's picked. */
-export function RoomArea({ map, room, part, d, r }: RoomAreaProps) {
+ * card is open. Subscribes to whether it's picked. Memoized: a field's
+ * outlines are long, and most steps of a zoom change none. */
+export const RoomArea = memo(function RoomArea({
+  map,
+  room,
+  part,
+  d,
+  r,
+}: RoomAreaProps) {
   const lit = useChecks((s) => s.picked === roomKey({ map, room, part }));
 
   const colour = tint(room, part);
@@ -33,4 +41,4 @@ export function RoomArea({ map, room, part, d, r }: RoomAreaProps) {
       onClick={() => openPart({ map, room, part })}
     />
   );
-}
+});

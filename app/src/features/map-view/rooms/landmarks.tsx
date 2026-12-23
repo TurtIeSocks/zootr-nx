@@ -1,4 +1,5 @@
 import type { Landmark } from "@/bindings";
+import { Glyph } from "@/features/map-view/glyph";
 import { landmarkId, markKey } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { landmarksOn } from "@/features/map-view/rooms/room-spots";
@@ -103,15 +104,7 @@ function LandmarkMark({ landmark, map, r: p, x, z }: LandmarkMarkProps) {
         stroke="var(--color-ink)"
         strokeWidth={p * 0.12}
       />
-      <text
-        x={x}
-        y={z}
-        fontSize={p * 1.15}
-        textAnchor="middle"
-        dominantBaseline="central"
-      >
-        {glyph(landmark)}
-      </text>
+      <Glyph glyph={glyph(landmark)} x={x} y={z} size={p * 1.15} />
     </g>
   );
 }
