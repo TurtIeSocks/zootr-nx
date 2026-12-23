@@ -10,8 +10,7 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::act::{self, Touch, Used};
-use super::here;
-use super::{drive, sink};
+use super::{door, drive, here, sink};
 use crate::dev::Dev;
 use crate::dev::checked::Checked;
 use crate::dev::collect::{self, Collected, Dismissed};
@@ -125,6 +124,7 @@ fn outcome(name: &str, touch: Touch, reached: bool, flags: bool, gone: bool) -> 
             (touch == Touch::Event && flags) || (reached && gone),
             Outcome::Opened,
         ),
+        Act::Face { .. } if kinds::is_pedestal(name) => said(touch == Touch::Event, Outcome::Took),
         Act::Face { .. } => said(touch == Touch::Event, Outcome::Talked),
         // A pickup goes the collect way, but under water.
         Act::Over => said(reached && gone, Outcome::Took),
@@ -190,16 +190,21 @@ pub fn touched_in<M: Memory, I: Input>(
     if !under && kinds::is_pickup(&name) {
         return collected(dev, gd, input, &which, shot, opened);
     }
-    let window = match kinds::is_chest(&name) {
-        true => Some(dev.shown()?),
-        false => None,
+    let shown = dev.shown()?;
+    let window = match kinds::kind_of(&name).and_then(|k| k.act) {
+        _ if kinds::is_chest(&name) => Some(collect::WINDOW),
+        // What it held is taken by the same use.
+        Some(Act::Break { .. } | Act::Over) => Some(collect::GET),
+        _ => None,
     };
+    let window = window.map(|wait| (shown.as_str(), wait));
     // Its own check, where the seed gives it one: unread is unknown.
     let hash = which.hash();
     let own = || Some(dev.checks(romfs, gd, &[hash?]).ok()?.remove(0));
     let was = own();
+    let from = dev.link()?;
     let mut watch = Watch::start(dev, gd)?;
-    let used = match under {
+    let mut used = match under {
         false => act::used_in(dev, input, &level, placement, shot)?,
         true => {
             let shot = shot.map_or_else(|| act::frame(&which), Ok)?;
@@ -207,11 +212,21 @@ pub fn touched_in<M: Memory, I: Input>(
             sink::touch_under(&mut drive, gd, &level.graph(), placement, shot)?
         }
     };
-    // An entry is never closed: what follows a door is play beyond it.
+    // An entry to another map is never closed: what follows it is play
+    // beyond it. A room's own scene is, as anything the use started.
     let closed = match used.result {
-        Touch::Entered => None,
-        _ => collect::close(dev, input, &mut opened, window.as_deref())?,
+        Touch::Entered if dev.state()?.map != level.map => None,
+        _ => collect::close(dev, input, &mut opened, window)?,
     };
+    // A room's scene can start with Link still in the doorway, and take him
+    // in as it plays.
+    let through = kinds::kind_of(&name).and_then(|k| k.act);
+    if matches!(through, Some(Act::Through { .. }))
+        && used.result == Touch::Event
+        && door::is_past(placement.pose.at, from, dev.link()?)
+    {
+        used.result = Touch::Entered;
+    }
     let loading = dev.state()?.loading;
     let changes = watch.changes()?;
     let (flags, changed) = evidence::split(&changes);
@@ -350,6 +365,7 @@ mod tests {
             closed: Some(Dismissed {
                 presses: 3,
                 quiet: true,
+                backed: false,
             }),
             loading: false,
             flags: vec!["FakeChest_Open false -> true".into()],
@@ -381,6 +397,7 @@ mod tests {
             closed: Some(Dismissed {
                 presses: 33,
                 quiet: false,
+                backed: false,
             }),
             ..nothing
         };
@@ -418,6 +435,7 @@ mod tests {
             closed: Some(Dismissed {
                 presses: 1,
                 quiet: true,
+                backed: false,
             }),
             loading: false,
             flags: collected.flags.clone(),

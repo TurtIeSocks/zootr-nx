@@ -8,11 +8,12 @@ use std::fmt;
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::vec3::flat;
+use ounce_formats::vec3::{dist, flat};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use crate::dev::Dev;
+use crate::dev::evidence;
 use crate::dev::timing::timed;
 use crate::find::MOST;
 use crate::live::Memory;
@@ -159,7 +160,9 @@ impl Things {
 /// placement within `radius` is always there: `live` where its actor
 /// stands when one is loaded, whatever that actor is called, else
 /// `placed`. A live actor no placement of the map made is `live` with no
-/// hash, unless it goes with Link ([`carried`]): those are counted.
+/// hash, unless it goes with Link ([`carried`]): those are counted. Its
+/// height counts in its reach, as the menus keep actors of their own far
+/// below the map.
 pub fn things(
     placed: Vec<Placement>,
     live: Vec<crate::dev::Near>,
@@ -196,7 +199,7 @@ pub fn things(
         .filter(|a| a.hash.is_none_or(|h| !hashes.contains(&h)) && seen(&a.name))
         .partition(|a| carried(a, link));
     let unplaced = (unplaced.into_iter())
-        .filter(|a| flat(link, a.at) <= radius)
+        .filter(|a| dist(link, a.at) <= radius)
         .map(|a| thing(a.name.clone(), a.hash, a.at, Some(a)));
     let mut things: Vec<Thing> = from_map.chain(unplaced).collect();
     things.sort_by(|a, b| a.distance.total_cmp(&b.distance));
@@ -243,7 +246,8 @@ pub fn surveyed<M: Memory>(
     let ground = (scene.entries.into_iter())
         .filter(|e| e.border.is_some())
         .collect();
-    let placed = level.placed.clone();
+    let (mut placed, absent) = timed("standing", || evidence::now(dev, level.placed.clone()))?;
+    placed.retain(|p| p.hash.is_none_or(|h| !absent.contains(&h)));
     let things = timed("things", || things(placed, live, link, yaw, radius, MOST));
     Ok(Surveyed {
         map: scene.map,
@@ -548,6 +552,20 @@ mod tests {
             "{surveyed}"
         );
         assert_eq!(serde_json::to_value(&surveyed).unwrap()["carried"], 1);
+    }
+
+    #[test]
+    fn an_actor_far_below_that_no_placement_made_is_out_of_reach() {
+        let deep = [1.0, -500.0, 0.0];
+        let live = vec![
+            live("Obj_FakeMenu", None, deep),
+            live("Obj_FakeLift", Some(7), deep),
+            live("Obj_FakeDrop", None, [2.0, 0.0, 0.0]),
+        ];
+        let placed = vec![hashed("Obj_FakeLift", 7, [1.0, 0.0, 0.0])];
+        let around = things(placed, live, [0.0; 3], 0.0, 10.0, MOST);
+        let names: Vec<_> = around.things.iter().map(|t| t.name.as_str()).collect();
+        assert_eq!(names, ["Obj_FakeLift", "Obj_FakeDrop"]);
     }
 
     #[test]

@@ -489,7 +489,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Close what keeps the screen busy (text, a get, an event): press A until the screen is quiet, up to 12 times. Says whether it went quiet. One of the two acts a busy screen doesn't refuse, with press."
+        description = "Close what keeps the screen busy (text, a get, an event): press A until the screen is quiet, up to 24 times. At a shop's shelf, where A buys, it's B from there to the goodbye. Says whether it went quiet. One of the two acts a busy screen doesn't refuse, with press."
     )]
     async fn dismiss(&self, context: RequestContext<RoleServer>) -> CallToolResult {
         let verb = |game: &mut dyn Play, _: &Runner, _| {

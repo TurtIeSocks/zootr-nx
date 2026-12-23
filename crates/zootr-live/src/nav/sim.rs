@@ -9,11 +9,15 @@ use std::time::Duration;
 
 use anyhow::Result;
 
+use super::act::Used;
 use super::drive::{Drive, SPEED, Sense};
 use crate::dev::{Dev, State, Switches};
 use crate::live::tests::Fake;
 use crate::play::Input;
 use zootr_derive::nav::CLOCKWISE;
+use zootr_derive::nav::fixture::{mesh, quad};
+use zootr_derive::nav::graph::{Graph, step_up};
+use zootr_game::placed::Placement;
 
 /// A push this short or shorter turns Link where he stands.
 const TAP: u64 = 100;
@@ -34,6 +38,8 @@ pub struct World {
     pub loading: bool,
     /// The item the last get window named.
     pub shown: String,
+    /// A shop's shelf is up.
+    pub browsing: bool,
     /// Hearts, in quarters.
     pub hearts: i32,
     /// Rectangles `[x0, z0, x1, z1]` that Link can't enter.
@@ -85,6 +91,7 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
         event: false,
         loading: false,
         shown: String::new(),
+        browsing: false,
         hearts: 12,
         walls: vec![],
         pushes: vec![],
@@ -104,6 +111,19 @@ pub fn dev() -> Dev<Fake> {
     let release = zootr_game::game::Release::V111;
     let (game, global) = crate::dev::tests::with_hook(release, true);
     Dev::with(game, global, release).unwrap()
+}
+
+/// Use `thing` in a 20 by 4 m room, from Link at (2, 2) facing +Z,
+/// after `setup` has set the fake game up.
+pub fn touched(thing: &Placement, setup: impl FnOnce(&Eyes)) -> (Used, Eyes) {
+    let room = mesh(&[quad(0.0, 0.0, 20.0, 4.0, 0.0)]);
+    let graph = Graph::build(&room, &[], step_up());
+    let (eyes, mut hands) = start([2.0, 0.0, 2.0], 0.0);
+    setup(&eyes);
+    let used = drive(&eyes, &mut hands)
+        .touch(&graph, thing, PathBuf::from("frames/use-77.png"))
+        .unwrap();
+    (used, eyes)
 }
 
 /// A drive that never waits.
@@ -142,6 +162,10 @@ impl Sense for Eyes {
     fn busy(&self) -> Result<bool> {
         let world = self.0.borrow();
         Ok(world.event || world.loading)
+    }
+
+    fn browsing(&self) -> Result<bool> {
+        Ok(self.0.borrow().browsing)
     }
 
     fn shown(&self) -> Result<String> {

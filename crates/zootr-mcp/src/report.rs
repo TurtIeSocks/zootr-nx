@@ -348,7 +348,7 @@ mod tests {
             "- Goal FakeDoor_Open=true: reads true, met\n",
             "Steps by kind: 2 done, 1 gave up, 1 refused\n",
             "### Question 2: Does the fake door close?\n\nNot answered.\n",
-            "- dismiss: still busy, still busy after 12 presses of A (calls: 1)\n",
+            "- dismiss: still busy, still busy after 24 presses of A (calls: 1)\n",
             "## Writes\n\nNone.\n",
             "| dismiss | 0 | 1 | 0 |\n",
             "| see | 0 | 0 | 1 |\n",

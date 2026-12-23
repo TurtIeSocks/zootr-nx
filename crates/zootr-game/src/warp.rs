@@ -106,13 +106,21 @@ fn mirrored(actor: &str) -> bool {
         .any(|big| actor.contains(big.trim_start_matches("Obj_")))
 }
 
-/// Actors whose model is used from its back: the plain signboard, whose
+/// Actors whose model is used from its back: the Master Sword in its
+/// pedestal, which Link draws or returns from the Door of Time's side and
+/// which offered nothing from the other (Mac, 2026-12-23), and the plain
+/// signboard, whose
 /// writing faces its `-z`. Read on the Mac, 2026-12-03: the Kokiri Forest
 /// exit sign and the Know-It-All Brothers' house sign read from the back,
 /// and from the front showed nothing or "There's no writing on this side".
 /// The Kokiri signboards (Mido's) read from the front, as most actors do.
 fn backwards(actor: &str) -> bool {
-    actor::OBJ_SIGN_BOARD_A_01 == actor
+    [
+        actor::OBJ_SIGN_BOARD_A_01,
+        actor::OBJ_TIME_TEMPLE_MASTER_SWORD_A_01,
+    ]
+    .iter()
+    .any(|a| *a == actor)
 }
 
 /// `pose` as `actor` faces by it: turned the other way round for a
@@ -263,15 +271,20 @@ mod tests {
     }
 
     #[test]
-    fn a_signboard_is_read_from_its_back() {
+    fn a_signboard_and_the_master_sword_are_used_from_their_back() {
         needs_names!();
         let pose = Pose {
             at: [1.0, 2.0, 3.0],
             rotate: [0.0; 3],
             scale: [1.0; 3],
         };
-        let sign = landing(&facing(actor::OBJ_SIGN_BOARD_A_01, &pose), Side::Front);
-        assert!(near_enough(sign, [1.0, 2.5, 1.0]), "{sign:?}");
+        for back in [
+            actor::OBJ_SIGN_BOARD_A_01,
+            actor::OBJ_TIME_TEMPLE_MASTER_SWORD_A_01,
+        ] {
+            let at = landing(&facing(back, &pose), Side::Front);
+            assert!(near_enough(at, [1.0, 2.5, 1.0]), "{back}: {at:?}");
+        }
         let chest = landing(&facing(actor::OBJ_T_BOX_A_01, &pose), Side::Front);
         assert!(near_enough(chest, [1.0, 2.5, 5.0]), "{chest:?}");
     }

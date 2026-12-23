@@ -55,7 +55,19 @@ impl<M: Memory> Dev<M> {
         let lines: Vec<String> = jobs.iter().map(Job::to_string).collect();
         let mut done = Vec::new();
         for (n, job) in jobs.into_iter().enumerate() {
-            match self.run(job) {
+            let step = match &job {
+                Job::Step(quest, step) => Some((quest.clone(), step.clone())),
+                _ => None,
+            };
+            let ran = self.run(job).and_then(|line| match step {
+                Some((quest, step)) => {
+                    let quest = steps::saved(quest);
+                    let now = live::read(&self.game, gd, self.global, live::hash(&quest)?)?;
+                    Ok(stepped(line, &quest, &step, &now))
+                }
+                None => Ok(line),
+            });
+            match ran {
                 Ok(line) => done.push(line),
                 Err(e) => {
                     return Err(e.context(Halted {
@@ -151,6 +163,16 @@ impl fmt::Display for Job {
             Job::Go { place, .. } => write!(f, "go to {place}"),
             Job::Near(actor, _) => write!(f, "warp beside {actor}"),
         }
+    }
+}
+
+/// `line`, saying a quest was run to `step`, with what its saved step
+/// `quest` reads `now` when that's another: the Fire Arrow's quest run to
+/// its end stayed where it was, its answer a plain "ran" (2026-12-22).
+fn stepped(line: String, quest: &str, step: &str, now: &str) -> String {
+    match now == step {
+        true => line,
+        false => format!("{line}, but {quest} reads {now}: set {quest}={step} writes it"),
     }
 }
 
@@ -477,6 +499,16 @@ mod tests {
     use super::*;
     use zootr_game::known::{flag, flow, item, map};
     use zootr_services::config::TestSetup;
+
+    #[test]
+    fn a_quest_step_that_didnt_take_says_what_it_reads_and_how_to_write_it() {
+        let said = |now| stepped("ran FakeQuest".into(), "Step_FakeQuest", "FakeEnd", now);
+        assert_eq!(said("FakeEnd"), "ran FakeQuest");
+        assert_eq!(
+            said("FakeStart"),
+            "ran FakeQuest, but Step_FakeQuest reads FakeStart: set Step_FakeQuest=FakeEnd writes it"
+        );
+    }
 
     #[test]
     fn a_value_the_game_doesnt_hold_is_none_and_another_failure_fails_but_in_the_app() {

@@ -13,9 +13,14 @@ use zootr_game::known::{ItemName, item};
 
 /// The tunic Link wears, by its armor's name (a String64).
 const TUNIC: &str = "#008d7f0c";
-/// The boots Link wears, by their armor's name (a String64), empty for his
-/// own (the save editor's Status panel reads the same).
+/// The last pair of boots Link put on from the menu, by its armor's name
+/// (a String64), empty before the first. It stays when they come off:
+/// [`BOOTS_ON`] says whether he wears them.
 const BOOTS: &str = "#d107a85d";
+/// Whether Link wears a pair from the menu (a Bool), the Iron or the Hover
+/// Boots alike. A member of `PlayerStatus` no name table names, found by
+/// putting them on from the menu (2026-11-17, both pairs 2026-12-23).
+const BOOTS_ON: &str = "#a6719419";
 
 /// The word for Link's own boots: an item call of it takes off the pair he
 /// wears.
@@ -37,12 +42,28 @@ fn string64<M: Memory>(dev: &Dev<M>, name: &str) -> Result<String> {
 
 /// What Link wears now: whether the Iron Boots are on, and the tunic.
 pub fn worn<M: Memory>(dev: &Dev<M>) -> Result<(bool, String)> {
-    Ok((dev.boots()?, string64(dev, TUNIC)?))
+    Ok((iron(dev)?, string64(dev, TUNIC)?))
 }
 
 /// The pair of boots Link wears now, empty for his own.
 pub(super) fn boots<M: Memory>(dev: &Dev<M>) -> Result<String> {
-    string64(dev, BOOTS)
+    Ok(pair(dev.flag(BOOTS_ON)?, string64(dev, BOOTS)?))
+}
+
+/// Whether Link wears the Iron Boots: he sinks.
+pub fn iron<M: Memory>(dev: &Dev<M>) -> Result<bool> {
+    Ok(boots(dev)? == **item::ARMOR_ADULT_HEAVY_BOOT)
+}
+
+/// The pair worn, empty for his own, given whether one from the menu is
+/// `on` and the `last` one put on there. On with none ever put on is a
+/// setup's write, which wears the Iron Boots.
+fn pair(on: bool, last: String) -> String {
+    match (on, last.is_empty()) {
+        (false, _) => String::new(),
+        (true, true) => item::ARMOR_ADULT_HEAVY_BOOT.to_string(),
+        (true, false) => last,
+    }
 }
 
 /// Whether `names` (an item call's) are boots.
@@ -130,6 +151,26 @@ mod tests {
         assert!(
             toggles(false, &(false, zora)).is_empty(),
             "the tunic stays on"
+        );
+    }
+
+    /// The name stays when a pair comes off, and the Bool is on for either
+    /// pair (read off the menu, 2026-12-23): `kokiri-boots` answered that
+    /// he still wore the pair it took off, and `hover-boots` after it that
+    /// he wore them already.
+    #[test]
+    fn a_pair_taken_off_isnt_worn_and_the_hover_boots_arent_the_iron_ones() {
+        let iron = item::ARMOR_ADULT_HEAVY_BOOT.to_string();
+        let hover = item::ARMOR_ADULT_HOVER_BOOT.to_string();
+        assert_eq!(pair(false, hover.clone()), "", "taken off");
+        assert_eq!(pair(false, String::new()), "", "never worn");
+        assert_eq!(pair(true, hover.clone()), hover);
+        assert_eq!(pair(true, iron.clone()), iron);
+        assert_eq!(pair(true, String::new()), iron, "a setup's write");
+        let asked = [hover.clone()];
+        assert_eq!(
+            press(false, &asked, &pair(false, hover.clone())),
+            Some(hover)
         );
     }
 

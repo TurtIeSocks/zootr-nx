@@ -102,6 +102,11 @@ pub trait Sense {
     fn busy(&self) -> Result<bool>;
     /// The item the last get window named, until another names one.
     fn shown(&self) -> Result<String>;
+    /// A shop's shelf is up, its cursor on some goods, or was the last time
+    /// one was: only while an event plays does it say Link is browsing.
+    fn browsing(&self) -> Result<bool> {
+        Ok(false)
+    }
 }
 
 impl<M: Memory> Sense for Dev<M> {
@@ -127,6 +132,10 @@ impl<M: Memory> Sense for Dev<M> {
 
     fn shown(&self) -> Result<String> {
         Dev::shown(self)
+    }
+
+    fn browsing(&self) -> Result<bool> {
+        Ok(Dev::shelf(self)? >= 0)
     }
 }
 

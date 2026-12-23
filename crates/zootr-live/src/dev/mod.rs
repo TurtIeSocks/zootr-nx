@@ -88,10 +88,6 @@ pub use zootr_ap::client::Landed;
 const ARRIVE: &FlowName = scene::SY_BANC_CHANGE_ARRIVE;
 /// Link's yaw (GameData, unnamed).
 const LINK_YAW: u32 = 0x1ea93bd8;
-/// The Iron Boots on (a Bool): Link sinks, and the HUD shows them. A
-/// member of `PlayerStatus` no name table names, found by putting them on
-/// from the menu (Mac, 2026-11-17).
-const BOOTS_ON: &str = "#a6719419";
 /// How long Link has to pick a request up.
 const WAIT: Duration = Duration::from_secs(3);
 /// How long a played event has to start before it's reported as not.
@@ -301,11 +297,6 @@ impl<M: Memory> Dev<M> {
         Ok(floats::<1>(&bytes)[0])
     }
 
-    /// Whether Link wears the Iron Boots.
-    pub fn boots(&self) -> Result<bool> {
-        self.flag(BOOTS_ON)
-    }
-
     /// The dungeons with a map whose map Link hasn't found, by their
     /// `DungeonInfo` member (also their map's name).
     pub fn maps_unfound(&self) -> Result<Vec<&'static str>> {
@@ -336,7 +327,7 @@ impl<M: Memory> Dev<M> {
         Ok(!matches!(value.as_str(), "false" | "0" | ""))
     }
 
-    fn flag(&self, name: &str) -> Result<bool> {
+    pub(crate) fn flag(&self, name: &str) -> Result<bool> {
         Ok(self.value(name)?[0] & 1 == 1)
     }
 
@@ -345,6 +336,11 @@ impl<M: Memory> Dev<M> {
         let shown = self.value(SHOWN)?;
         let shown = shown.split(|&b| b == 0).next().unwrap_or_default();
         Ok(String::from_utf8_lossy(shown).into())
+    }
+
+    /// The shelf spot a shop's cursor points at, -1 before a first look.
+    pub fn shelf(&self) -> Result<i32> {
+        self.int(flag::SHOP_SELECT_ITEM_INDEX)
     }
 
     /// Whether the title's menu has opened, so it takes buttons.

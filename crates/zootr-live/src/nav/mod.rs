@@ -4,6 +4,7 @@
 
 pub mod act;
 pub mod breach;
+pub mod door;
 pub mod drive;
 pub mod fish;
 pub mod here;

@@ -14,6 +14,7 @@ use super::drive::{Drive, SLIDE, Sense, TAP_MS};
 use super::here;
 use super::went::{Done, Reason, Went};
 use crate::dev::{Dev, aim};
+use crate::gear;
 use crate::live::Memory;
 use crate::play::Input;
 use crate::target::Target;
@@ -27,10 +28,6 @@ use zootr_game::warp::{self, Side};
 
 /// How near the spot Link stands, in m.
 const STAND: f32 = 0.4;
-/// How far past a door Link walks, in m.
-const PAST: f32 = 1.5;
-/// How far past the door's line Link has to stand to have entered, in m.
-const INSIDE: f32 = 0.3;
 /// How near a thing Link still faces it and presses A, or how near a door's
 /// spot he still walks through it, when the walk is blocked, in m. A
 /// chest's own lid can stop him short of the spot with the game already
@@ -137,7 +134,9 @@ pub(super) fn stand_from(
 
 /// The spots Link stands at to act on `placement` by `act`, by its sides
 /// as it faces ([`warp::facing`]), `first` first, then `then`'s, then the
-/// others: none for a thing walked through or over.
+/// others: none for a thing walked through or over. The Master Sword has
+/// only its front: from the other sides the game offers nothing (Mac,
+/// 2026-12-23).
 pub(crate) fn use_spots(
     placement: &Placement,
     act: Act,
@@ -148,7 +147,9 @@ pub(crate) fn use_spots(
         return vec![];
     };
     let pose = warp::facing(&placement.name, &placement.pose);
+    let only = kinds::is_pedestal(&placement.name).then_some(Side::Front);
     (warp::ranked(first, then))
+        .filter(|side| only.is_none_or(|o| o == *side))
         .map(|side| (side, warp::landing_at(&pose, side, stand)))
         .collect()
 }
@@ -198,29 +199,6 @@ pub fn frame(what: impl fmt::Display) -> Result<PathBuf> {
 }
 
 impl<S: Sense, I: Input> Drive<'_, S, I> {
-    /// Walk through the door at `door` from the spot `from` before it: a
-    /// push toward a point past it, no A.
-    fn through(&mut self, door: [f32; 3], from: [f32; 3]) -> Result<Touch> {
-        let map = self.sense.state()?.map;
-        let [ux, uz] = flat_dir(from, door);
-        let past = [door[0] + ux * PAST, door[1], door[2] + uz * PAST];
-        self.steer_at(past)?;
-        let state = self.sense.state()?;
-        if state.event {
-            return Ok(Touch::Event);
-        }
-        if state.loading || state.map != map {
-            return Ok(Touch::Entered);
-        }
-        let link = self.sense.link()?;
-        let inside = (link[0] - door[0]) * ux + (link[2] - door[2]) * uz;
-        Ok(if inside > INSIDE {
-            Touch::Entered
-        } else {
-            Touch::Nothing
-        })
-    }
-
     /// Break the thing at `at` by holding each of `by` in turn, Link
     /// facing it, then step onto its spot and press A to take what it
     /// dropped there. A floor rupee is taken by the step, but a stand-in
@@ -444,10 +422,11 @@ pub fn faced<M: Memory, I: Input>(
     game: &Path,
     target: &Target,
 ) -> Result<Faced> {
-    let at = target.spot(dev, romfs, game)?;
+    let picked = target.picked(dev, romfs)?;
+    let at = picked.now(dev, picked.spot(dev, romfs, game)?)?;
     let level = here::level(dev, romfs, game)?;
     let mut drive = Drive::new(dev, input);
-    let swimming = !dev.boots()? && drive.afloat(&level.graph())?;
+    let swimming = !gear::iron(dev)? && drive.afloat(&level.graph())?;
     let before = drive.yaw()?;
     aim(&mut drive, at)?;
     let astray = |drive: &Drive<Dev<M>, I>| -> Result<f32> {
@@ -478,25 +457,12 @@ pub fn faced<M: Memory, I: Input>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nav::sim::{self, Eyes};
+    use crate::nav::sim::{self, Eyes, touched};
     use zootr_derive::nav::fixture::{mesh, placed, quad};
     use zootr_derive::nav::graph::step_up;
     use zootr_derive::nav::kinds::{ROLL, SWORD, THROW};
     use zootr_game::known::actor;
     use zootr_game::warp::Side;
-
-    /// Use `thing` in a 20 by 4 m room, from Link at (2, 2) facing +Z,
-    /// after `setup` has set the fake game up.
-    fn touched(thing: &Placement, setup: impl FnOnce(&Eyes)) -> (Used, Eyes) {
-        let room = mesh(&[quad(0.0, 0.0, 20.0, 4.0, 0.0)]);
-        let graph = Graph::build(&room, &[], step_up());
-        let (eyes, mut hands) = sim::start([2.0, 0.0, 2.0], 0.0);
-        setup(&eyes);
-        let used = sim::drive(&eyes, &mut hands)
-            .touch(&graph, thing, PathBuf::from("frames/use-77.png"))
-            .unwrap();
-        (used, eyes)
-    }
 
     #[test]
     fn a_ladder_or_a_wall_is_refused_with_a_pointer_to_climb_and_a_pot_without() {
@@ -701,42 +667,19 @@ mod tests {
     }
 
     #[test]
-    fn a_door_is_walked_through_without_a() {
+    fn the_master_sword_is_used_only_from_its_front() {
         needs_names!();
-        let door = placed(actor::OBJ_KOKIRI_DOOR_A_02, Some(5), [10.0, 0.0, 2.0]);
-        let (used, eyes) = touched(&door, |_| {});
-        assert_eq!(used.result, Touch::Entered);
-        let world = eyes.0.borrow();
-        assert!(world.at[0] > 10.3, "{:?}", world.at);
-        assert!(
-            world.presses.iter().all(|b| b == "ZL"),
-            "{:?}",
-            world.presses
+        let sword = placed(
+            actor::OBJ_TIME_TEMPLE_MASTER_SWORD_A_01,
+            Some(5),
+            [10.0, 0.5, 2.0],
         );
-    }
-
-    #[test]
-    fn a_door_that_stays_shut_is_nothing() {
-        needs_names!();
-        let door = placed(actor::OBJ_KOKIRI_DOOR_A_02, Some(5), [10.0, 0.0, 2.0]);
-        let (used, _) = touched(&door, |e| {
-            e.0.borrow_mut().walls = vec![[9.9, 0.0, 10.1, 4.0]]
-        });
-        assert_eq!(used.result, Touch::Nothing);
-    }
-
-    #[test]
-    fn a_door_that_loads_a_map_is_entered() {
-        needs_names!();
-        let door = placed(actor::OBJ_KOKIRI_DOOR_A_02, Some(5), [10.0, 0.0, 2.0]);
-        let (used, _) = touched(&door, |e| {
-            e.0.borrow_mut().after_push = Some(Box::new(|w| {
-                if w.at[0] > 9.9 {
-                    w.map = "Inside".into();
-                }
-            }));
-        });
-        assert_eq!(used.result, Touch::Entered);
+        let act = act_of(&sword).unwrap();
+        let sides: Vec<Side> = use_spots(&sword, act, Side::Left, &[Side::Back])
+            .into_iter()
+            .map(|(side, _)| side)
+            .collect();
+        assert_eq!(sides, [Side::Front]);
     }
 
     #[test]

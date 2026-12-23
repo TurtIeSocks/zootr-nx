@@ -101,6 +101,7 @@ const POT: &str = "pot";
 const ITEM: &str = "item";
 const LADDER: &str = "ladder";
 const CLIMB_WALL: &str = "climb wall";
+const PEDESTAL: &str = "sword";
 
 /// In the order they're tried: a scrub's actor is a scrub before it
 /// is an enemy.
@@ -146,6 +147,15 @@ const KINDS: &[Kind] = &[
     kind("Rando", ITEM, Some(Act::Over)),
     kind("RandoStep", ITEM, Some(Act::Over)),
     kind("RandoAp", ITEM, Some(Act::Over)),
+    // A at its prompt draws the Master Sword, or puts it back.
+    kind("MasterSword", PEDESTAL, Some(Act::Face { stand: 0.8 })),
+    // A dungeon's sliding door. Before a tree, as the next: the Deku Tree
+    // has both. No "door" to logic, which counts those.
+    kind(
+        "SwitchShutter",
+        "shutter",
+        Some(Act::Through { stand: 1.0 }),
+    ),
     // Before a tree: the Deku Tree's ladder is a ladder.
     kind("Ladder", LADDER, None),
     // Link's treehouse ladder, his way down from his house.
@@ -205,6 +215,11 @@ pub fn is_lock(name: &str) -> bool {
     word(name) == Some(LOCK)
 }
 
+/// Whether a placement named `name` is the Master Sword in its pedestal.
+pub fn is_pedestal(name: &str) -> bool {
+    word(name) == Some(PEDESTAL)
+}
+
 /// Whether a placement named `name` is a chest or a pot.
 pub fn is_chest_or_pot(name: &str) -> bool {
     matches!(word(name), Some(CHEST | POT))
@@ -222,6 +237,7 @@ const DROPS: &[&str] = &[
     "RupeeToken",
     "Heart",
     "MagicJar",
+    "Arrow",
     "ArrowBundle",
     "DekuSeed",
     "DekuNut",
@@ -369,6 +385,18 @@ mod tests {
             act(actor::OBJ_KOKIRI_DOOR_A_02),
             Some(Act::Through { stand: 1.0 })
         );
+        assert_eq!(
+            act("Obj_FakeTemple_MasterSword_A"),
+            Some(Act::Face { stand: 0.8 })
+        );
+        assert_eq!(act("Obj_FakeTemple_MasterSwordBase_A"), None);
+        for shutter in [
+            "Obj_FakeCave_SwitchShutter_A",
+            "Obj_FakeTree_SwitchShutter_A",
+        ] {
+            assert_eq!(act(shutter), Some(Act::Through { stand: 1.0 }), "{shutter}");
+            assert!(!is_door(shutter), "{shutter}: logic counts doors");
+        }
         assert_eq!(act("Item_G"), Some(Act::Over));
         assert_eq!(act(item::OBJ_BOTTLE_LETTER), Some(Act::Over));
         assert_eq!(act("Tree_FakeKokiri"), None);
@@ -383,6 +411,7 @@ mod tests {
             "Item_FakeRupee",
             "Obj_Rupee_Fake",
             "Obj_Heart_Fake",
+            "Obj_Arrow_Fake",
             "Obj_Bomb_Fake",
         ] {
             assert!(is_pickup(name), "{name}");

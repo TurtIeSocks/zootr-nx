@@ -134,6 +134,8 @@ pub struct Fakes {
     dead: Arc<AtomicBool>,
     /// A dismiss leaves the screen busy.
     sticky: Arc<AtomicBool>,
+    /// The game has quit: no look at its screen answers.
+    quit: Arc<AtomicBool>,
     /// A shot saves nothing.
     blind: Arc<AtomicBool>,
     /// The goals can't be read.
@@ -162,6 +164,7 @@ impl Fakes {
             open: Arc::default(),
             dead: Arc::default(),
             sticky: Arc::default(),
+            quit: Arc::default(),
             blind: Arc::default(),
             unread: Arc::default(),
             lost: Arc::default(),
@@ -211,6 +214,11 @@ impl Fakes {
     /// Link is dead, or back.
     pub fn killing(&self, dead: bool) {
         self.dead.store(dead, Ordering::SeqCst);
+    }
+
+    /// The game quits.
+    pub fn quitting(&self) {
+        self.quit.store(true, Ordering::SeqCst);
     }
 
     /// Every shot from now on saves nothing, or saves again.
@@ -297,6 +305,7 @@ impl Play for Fake {
     }
 
     fn busy(&mut self) -> Result<bool> {
+        ensure!(!self.fakes.quit.load(Ordering::SeqCst), "no fake game runs");
         Ok(self.fakes.open.load(Ordering::SeqCst))
     }
 
@@ -367,18 +376,21 @@ impl Play for Fake {
             return Ok(Dismissed {
                 presses: 0,
                 quiet: true,
+                backed: false,
             });
         }
         if fakes.sticky.load(Ordering::SeqCst) {
             return Ok(Dismissed {
-                presses: 12,
+                presses: 24,
                 quiet: false,
+                backed: false,
             });
         }
         fakes.open.store(false, Ordering::SeqCst);
         Ok(Dismissed {
             presses: 2,
             quiet: true,
+            backed: false,
         })
     }
 
