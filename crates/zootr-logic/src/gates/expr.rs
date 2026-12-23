@@ -171,7 +171,8 @@ impl Expr {
             Expr::Const(b) => *b,
             Expr::Atom(Atom::Child) => child,
             Expr::Atom(Atom::Adult) => !child,
-            Expr::Not(e) => match **e {
+            Expr::Not(e) => match e.lone() {
+                Expr::Const(b) => !b,
                 Expr::Atom(Atom::Child) => !child,
                 Expr::Atom(Atom::Adult) => child,
                 _ => true,
@@ -319,5 +320,8 @@ pub(super) mod tests {
         let grown = Expr::Not(Box::new(Expr::Atom(Atom::Child)));
         assert_eq!(Expr::And(vec![grown, flag("Shown")]).age(), Some(false));
         assert_eq!(Expr::Atom(Atom::Child).age(), Some(true));
+        // An `OperateAND`'s `False`: a NOT of an AND of one term.
+        let lone = Expr::And(vec![Expr::Atom(Atom::Child)]);
+        assert_eq!(Expr::Not(Box::new(lone)).age(), Some(false));
     }
 }
