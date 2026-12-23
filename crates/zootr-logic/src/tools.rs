@@ -217,6 +217,15 @@ enum Said {
     },
 }
 
+/// What gets past an obstacle, and why.
+pub struct Explained {
+    /// `None` when anyone gets past.
+    pub needs: Option<String>,
+    pub why: String,
+    /// The rule comes from the actor's name, not its pack.
+    pub guess: bool,
+}
+
 #[derive(Clone)]
 pub struct Tools<'a> {
     romfs: &'a Romfs,
@@ -238,36 +247,29 @@ impl<'a> Tools<'a> {
     /// The rule a placed actor needs to get past, `None` if it's no obstacle.
     pub fn of(&mut self, placement: &Byml) -> Result<Option<String>> {
         let gyaml = str_field(placement, GYAML).unwrap_or_default();
-        self.rule(gyaml, dynamic_bool(placement, HIT_HOOKSHOT))
+        let found = self.resolve(gyaml, dynamic_bool(placement, HIT_HOOKSHOT))?;
+        Ok(found.and_then(|f| f.needs))
     }
 
     /// The rule an actor needs as its pack says, before any placement's
     /// own params, `None` if it's no obstacle.
     pub fn of_actor(&mut self, gyaml: &str) -> Result<Option<String>> {
-        self.rule(gyaml, None)
+        Ok(self.explain(gyaml)?.and_then(|f| f.needs))
     }
 
-    /// `hookshot` is the placement's say on whether an eye switch takes it.
-    fn rule(&mut self, gyaml: &str, hookshot: Option<bool>) -> Result<Option<String>> {
+    /// What an actor's pack says about it, before any placement's params.
+    /// `None` when it's no obstacle at all.
+    pub fn explain(&mut self, gyaml: &str) -> Result<Option<Explained>> {
+        self.resolve(gyaml, None)
+    }
+
+    /// [`Self::explain`], where `hookshot` is the placement's say on
+    /// whether an eye switch takes it.
+    fn resolve(&mut self, gyaml: &str, hookshot: Option<bool>) -> Result<Option<Explained>> {
         let Some(guess) = guess(gyaml) else {
             return Ok(None);
         };
-        Ok(match self.said(gyaml)? {
-            Said::Nothing => Some(guess.to_owned()),
-            Said::Free(_) => None,
-            Said::Rule(rule, _) => Some(rule),
-            Said::EyeSwitch { hookshot: default } => any_of(&eye_hits(hookshot.unwrap_or(default))),
-        })
-    }
-
-    /// What an actor's pack says about it, before any placement's params:
-    /// the rule (`None` when anyone gets past), why, and whether the rule
-    /// is a guess from its name. `None` when it's no obstacle at all.
-    pub fn explain(&mut self, gyaml: &str) -> Result<Option<(Option<String>, String, bool)>> {
-        let Some(guess) = guess(gyaml) else {
-            return Ok(None);
-        };
-        Ok(Some(match self.said(gyaml)? {
+        let (needs, why, guess) = match self.said(gyaml)? {
             Said::Nothing => (
                 Some(guess.to_owned()),
                 "its name; its pack says nothing".into(),
@@ -275,12 +277,13 @@ impl<'a> Tools<'a> {
             ),
             Said::Free(why) => (None, why, false),
             Said::Rule(rule, why) => (Some(rule), why, false),
-            Said::EyeSwitch { hookshot } => {
-                let hits = eye_hits(hookshot);
+            Said::EyeSwitch { hookshot: default } => {
+                let hits = eye_hits(hookshot.unwrap_or(default));
                 let why = format!("eye switch: hit by {}", hits.join(", "));
                 (any_of(&hits), why, false)
             }
-        }))
+        };
+        Ok(Some(Explained { needs, why, guess }))
     }
 
     /// Whether an obstacle's tool comes from its name, not its pack.
@@ -653,7 +656,11 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut tools = Tools::new(&romfs);
         let block = actor::OBJ_SONG_OF_TIME_BLOCK_A_01.get();
-        let (rule, _, guessed) = tools.explain(block).unwrap().unwrap();
+        let Explained {
+            needs: rule,
+            guess: guessed,
+            ..
+        } = tools.explain(block).unwrap().unwrap();
         assert_eq!(rule.as_deref(), Some(Ability::SongOfTime.word()));
         assert!(!guessed);
     }
