@@ -286,6 +286,9 @@ impl<'a> Parts<'a> {
         if new_game.on.has(Setting::ZorasDomainThawed) {
             crate::thaw::game_data(root)?;
         }
+        if crate::gate_letter::decides(&new_game.on) {
+            crate::gate_letter::game_data(root)?;
+        }
         Ok(defaults)
     }
 
@@ -369,6 +372,9 @@ impl<'a> Parts<'a> {
         }
         if new_game.on.has(Setting::EarlyFireArrows) {
             crate::fire_arrows::write(builder)?;
+        }
+        if crate::gate_letter::decides(&new_game.on) {
+            crate::gate_letter::write(romfs, builder)?;
         }
         jabu_mouth::write(romfs, builder, new_game)?;
         if entrances::Shuffle::of(new_game).bosses {

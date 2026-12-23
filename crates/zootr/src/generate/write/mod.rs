@@ -203,6 +203,9 @@ fn opening(
     if new_game.on.has(Setting::ZorasDomainThawed) {
         crate::thaw::flows(romfs, &mut rewrites)?;
     }
+    if crate::gate_letter::decides(&new_game.on) {
+        crate::gate_letter::flows(romfs, &mut rewrites)?;
+    }
     // Rauru's gift, the Light Medallion or what was dealt there, comes in
     // the opening unless the door is Closed: `gifts::give_all`.
     flags.extend(door::write(

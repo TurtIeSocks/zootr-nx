@@ -60,6 +60,7 @@ links-pocket = "stone-or-medallion"
 [all-on]
 open-forest = "open"
 kakariko-gate = true
+kakariko-gate-letter = true
 met-zelda = true
 door-of-time = "open"
 jabu-open = true

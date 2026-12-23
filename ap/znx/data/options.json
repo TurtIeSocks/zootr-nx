@@ -39,6 +39,13 @@
   },
   {
     "default": false,
+    "description": "The Kakariko gate and the Happy Mask Shop open as soon as Link has Zelda's Letter, wherever he got it, without showing it to the guard",
+    "id": "kakariko-gate-letter",
+    "kind": "toggle",
+    "label": "Kakariko Gate Opens With the Letter"
+  },
+  {
+    "default": false,
     "description": "Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool",
     "id": "met-zelda",
     "joint": 1,

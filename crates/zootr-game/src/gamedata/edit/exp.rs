@@ -129,6 +129,27 @@ pub fn instruction(template: &[Byml], code: i64, operand: Option<i64>) -> Result
     Ok(Byml::Array(out))
 }
 
+/// Every BoolExp that reads the Bool `from` reads the Bool `to` instead.
+/// Returns how many reads moved.
+pub fn read_instead(root: &mut Byml, from: &str, to: &str) -> Result<usize> {
+    let [from, to] = [from, to].map(|name| i64::from(murmur3(name.as_bytes())));
+    let mut moved = 0;
+    for exp in table(root, BOOL_EXP.get())? {
+        let Some(values) = exp.as_mut_map()?.get_mut("Values") else {
+            continue;
+        };
+        for i in values.as_mut_array()? {
+            let i = i.as_mut_array()?;
+            let [code, operand] = &i[..] else { continue };
+            if code.as_int::<i64>()? == op::BOOL && operand.as_int::<i64>()? == from {
+                i[1] = like(&i[1], to)?;
+                moved += 1;
+            }
+        }
+    }
+    Ok(moved)
+}
+
 /// Make BoolExp `name` always false, as `e && !e` of its own program, so
 /// it still reads only what it read before.
 pub fn never(root: &mut Byml, name: &str) -> Result<()> {
