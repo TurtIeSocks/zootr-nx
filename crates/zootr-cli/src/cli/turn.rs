@@ -29,14 +29,15 @@ pub(super) fn turn(args: TurnArgs) -> Result<()> {
     if let Some(step @ ("join" | "wait" | "reserve" | "build" | "serve")) = to.as_deref() {
         bail!("`{step}` needs a queue: set `turn.url` in the config");
     }
-    let mut now = Turn::load()?;
-    if let Some(to) = to {
-        let to = Turn::player(&to)?;
-        let claude = turn::from_claude();
-        let secs = jiff::Timestamp::now().as_second();
-        now = now.hand(to, note, session, secs, claude, force)?;
-        now.save()?;
-    }
+    let now = match to {
+        None => Turn::load()?,
+        Some(to) => {
+            let to = Turn::player(&to)?;
+            let claude = turn::from_claude();
+            let secs = jiff::Timestamp::now().as_second();
+            Turn::edit(|now| now.hand(to, note, session, secs, claude, force))?
+        }
+    };
     println!("{now}");
     Ok(())
 }

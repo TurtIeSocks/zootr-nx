@@ -257,6 +257,10 @@ impl Queue {
         if let Some(g) = self.held(session) {
             bail!("{session} holds {} already", g.name);
         }
+        // Back in line, it knows it lost its game.
+        for g in &mut self.games {
+            g.bumped.take_if(|b| b == session);
+        }
         let since = match self.waiting.iter().position(|w| w.session == session) {
             Some(i) => self.waiting.remove(i).since,
             None => now,
@@ -724,6 +728,19 @@ mod tests {
         q.leave("near").unwrap();
         q.join("c", "", false, false, None, 6).unwrap();
         assert_eq!(granted(&mut q, 7), [pair("c", "near")]);
+    }
+
+    /// A session back in line knows it lost its game: told so again once it
+    /// holds another, its first write there would be refused.
+    #[test]
+    fn a_session_that_joins_again_isn_t_told_of_the_game_it_lost() {
+        let mut q = queue();
+        q.join("a", "", false, false, Some("near"), 0).unwrap();
+        granted(&mut q, 0);
+        q.take("near", 1).unwrap();
+        q.join("a", "", false, false, Some("far"), 2).unwrap();
+        assert_eq!(granted(&mut q, 2), [pair("a", "far")]);
+        assert_eq!(q.renew("a", "far", 3).unwrap(), "far");
     }
 
     #[test]

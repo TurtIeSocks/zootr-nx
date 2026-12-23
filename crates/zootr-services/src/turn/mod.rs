@@ -4,10 +4,12 @@
 //! Each Claude session names itself, so one session's turn isn't taken
 //! for another's.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
+
+use zootr_game::durable;
 
 use crate::config::Config;
 
@@ -164,8 +166,8 @@ pub fn free(session: &str) -> Result<()> {
         return Ok(());
     }
     let now = jiff::Timestamp::now().as_second();
-    let freed = Turn::load()?.hand(None, String::new(), session.into(), now, true, false)?;
-    freed.save()
+    let free = |turn: Turn| turn.hand(None, String::new(), session.into(), now, true, false);
+    Turn::edit(free).map(drop)
 }
 
 /// [`kept`] for a harness run (the drill ladder), from any shell: a
@@ -292,8 +294,11 @@ impl Turn {
 
     /// The saved turn, or a free game when there is none.
     pub fn load() -> Result<Self> {
-        let path = Self::path()?;
-        match std::fs::read(&path) {
+        Self::read(&Self::path()?)
+    }
+
+    fn read(path: &Path) -> Result<Self> {
+        match std::fs::read(path) {
             Ok(b) => {
                 serde_json::from_slice(&b).with_context(|| format!("reading {}", path.display()))
             }
@@ -302,11 +307,21 @@ impl Turn {
         }
     }
 
-    pub fn save(&self) -> Result<()> {
-        let path = Self::path()?;
-        let mut json = serde_json::to_vec_pretty(self)?;
+    /// Changes the saved turn to what `f` makes of it, and gives it. The
+    /// file stays locked from the read to the write, so two sessions never
+    /// both take a free game.
+    pub fn edit(f: impl FnOnce(Self) -> Result<Self>) -> Result<Self> {
+        Self::edit_at(&Self::path()?, f)
+    }
+
+    fn edit_at(path: &Path, f: impl FnOnce(Self) -> Result<Self>) -> Result<Self> {
+        let lock = path.with_extension("lock");
+        let _held = durable::hold(&lock).with_context(|| format!("locking {}", lock.display()))?;
+        let turn = f(Self::read(path)?)?;
+        let mut json = serde_json::to_vec_pretty(&turn)?;
         json.push(b'\n');
-        std::fs::write(&path, json).with_context(|| format!("writing {}", path.display()))
+        durable::replace(path, json).with_context(|| format!("writing {}", path.display()))?;
+        Ok(turn)
     }
 
     /// `claude`, `maintainer` or `free`.
@@ -463,6 +478,32 @@ mod tests {
             ms * 20,
         );
         assert!(never > 1);
+    }
+
+    /// Two sessions asking at once: one gets the free game, the other is told
+    /// whose it is.
+    #[test]
+    fn only_one_session_takes_a_free_turn() {
+        let path = scratch::dir("turn-file").join("turn.json");
+        let took = std::thread::scope(|s| {
+            let asks: Vec<_> = (0..8)
+                .map(|n| {
+                    let path = &path;
+                    s.spawn(move || {
+                        let to = Some(Player::Claude);
+                        Turn::edit_at(path, |turn| {
+                            turn.hand(to, String::new(), format!("s{n}"), 1, true, false)
+                        })
+                        .is_ok()
+                    })
+                })
+                .collect();
+            asks.into_iter()
+                .map(|a| a.join().unwrap())
+                .filter(|&ok| ok)
+                .count()
+        });
+        assert_eq!(took, 1);
     }
 
     fn held(player: Option<Player>) -> Turn {
