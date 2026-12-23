@@ -46,18 +46,36 @@ struct Raw {
 /// A hint's status once its item is found.
 const FOUND: u32 = 40;
 
-/// The hints in `list` that matter to slot `me`. Ours: found by `me`, not
+/// The entries of the room's hint `list`, and why the first one that
+/// won't read doesn't. A slot nobody hinted at has no list, `Null`.
+fn entries(list: &Value) -> (Vec<Raw>, Option<serde_json::Error>) {
+    if list.is_null() {
+        return (Vec::new(), None);
+    }
+    let Some(list) = list.as_array() else {
+        return (Vec::new(), Vec::<Raw>::deserialize(list).err());
+    };
+    let (mut read, mut why) = (Vec::new(), None);
+    for entry in list {
+        match Raw::deserialize(entry) {
+            Ok(hint) => read.push(hint),
+            Err(e) => why = why.or(Some(e)),
+        }
+    }
+    (read, why)
+}
+
+/// The hints in `raw` that matter to slot `me`. Ours: found by `me`, not
 /// found yet, at a location `spot` knows. Elsewhere: our items another slot
 /// finds, found or not. `name` gives a hint's item and its receiver,
 /// `place` its finder and location.
-pub fn room_hints(
-    list: &Value,
+fn room_hints(
+    raw: &[Raw],
     me: u32,
     spot: impl Fn(i64) -> Option<u64>,
     name: impl Fn(u32, i64) -> (String, String),
     place: impl Fn(u32, i64) -> (String, String),
 ) -> RoomHints {
-    let raw: Vec<Raw> = serde_json::from_value(list.clone()).unwrap_or_default();
     let found = |h: &Raw| h.found || h.status == FOUND;
     let elsewhere = (raw.iter())
         .filter(|h| h.receiving_player == me && h.finding_player != me)
@@ -127,9 +145,10 @@ impl Watch {
         }
     }
 
-    /// A key changed: when it's our hint list, say the hints.
+    /// A key changed: when it's our hint list, say the hints. A first
+    /// value still to come is older, so it's let go.
     pub(super) fn changed(
-        &self,
+        &mut self,
         client: &ap::Client,
         book: &Book,
         key: &str,
@@ -137,6 +156,7 @@ impl Watch {
         note: &mut impl FnMut(Note),
     ) {
         if !self.key.is_empty() && key == self.key {
+            self.first = None;
             Self::hints(client, book, value, note);
         }
     }
@@ -168,7 +188,13 @@ impl Watch {
             let player = from.map_or_else(|| format!("player {player}"), |p| p.alias().to_owned());
             (player, location)
         };
-        let hints = room_hints(list, me.slot(), |id| book.spot(id), name, place);
+        let (raw, unread) = entries(list);
+        if let Some(why) = unread {
+            note(Note::Trouble(format!(
+                "a hint of the room's won't read: {why}"
+            )));
+        }
+        let hints = room_hints(&raw, me.slot(), |id| book.spot(id), name, place);
         note(Note::RoomHints(hints));
     }
 }
@@ -199,7 +225,7 @@ mod tests {
         let spot = |id: i64| (id < 200).then(|| id as u64 * 10);
         let name = |p: u32, i: i64| (format!("item {i}"), format!("p{p}"));
         let place = |p: u32, l: i64| (format!("p{p}"), format!("pot {l}"));
-        let hints = room_hints(&list, 1, spot, name, place).ours;
+        let hints = room_hints(&entries(&list).0, 1, spot, name, place).ours;
         let got: Vec<_> = (hints.iter())
             .map(|h| (h.hash, h.player.as_str(), h.item.as_str()))
             .collect();
@@ -218,7 +244,7 @@ mod tests {
         let spot = |id: i64| Some(id as u64);
         let name = |p: u32, i: i64| (format!("item {i} of p{p}"), format!("p{p}"));
         let place = |p: u32, l: i64| (format!("p{p}"), format!("pot {l} of p{p}"));
-        let hints = room_hints(&list, 1, spot, name, place);
+        let hints = room_hints(&entries(&list).0, 1, spot, name, place);
         let item = "item 7 of p1".to_string();
         let elsewhere = |player: &str, location: &str, found| Elsewhere {
             item: item.clone(),
@@ -238,9 +264,26 @@ mod tests {
     }
 
     #[test]
+    fn one_hint_that_wont_read_leaves_the_rest() {
+        let list = json!([hint(1, 2, 100, false), {"item": 7}, hint(1, 2, 101, false)]);
+        let (raw, why) = entries(&list);
+        assert_eq!(
+            raw.iter().map(|h| h.location).collect::<Vec<_>>(),
+            [100, 101]
+        );
+        assert!(why.is_some());
+    }
+
+    /// A slot with no hints yet is no trouble. Anything else but a list is.
+    #[test]
     fn a_list_that_isnt_one_reads_as_no_hints() {
-        let nothing = |_, _| Default::default();
-        let none = room_hints(&Value::Null, 1, |_| Some(1), nothing, nothing);
-        assert_eq!(none, RoomHints::default());
+        for (list, trouble) in [
+            (Value::Null, false),
+            (json!([]), false),
+            (json!("Fake"), true),
+        ] {
+            let (raw, why) = entries(&list);
+            assert_eq!((raw.len(), why.is_some()), (0, trouble), "{list}");
+        }
     }
 }
