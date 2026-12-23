@@ -4,16 +4,17 @@
 use anyhow::{Context, Result};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use super::{BOSS_LOOK, Host, color, copy, dungeon, has_boss, uncounted};
+use super::{BOSS_LOOK, Host, copy, key_color, uncounted};
 use crate::actors::Tables;
-use crate::keys::BOSS;
+use crate::dungeon::Dungeon;
+use crate::keys::{BOSS, KeyPlace};
 
 /// Ganon's Castle's boss key copy alone, for its goal to give
 /// (`goal_key`): its model and its pouch row, nothing else repainted.
 pub fn write_castle(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
-    let n = crate::keys::castle();
-    let tint = color(dungeon(n).name).context("no color for Ganon's Castle")?;
-    let name = Host::read(romfs, &BOSS_LOOK)?.paint(builder, n, tint)?;
+    let castle = KeyPlace::from(Dungeon::GanonsCastle);
+    let tint = key_color(castle).context("no color for Ganon's Castle")?;
+    let name = Host::read(romfs, &BOSS_LOOK)?.paint(builder, castle.number(), tint)?;
     copy(
         builder,
         tables,
@@ -35,12 +36,12 @@ pub enum Bosses {
 }
 
 impl Bosses {
-    /// Whether dungeon `n`'s copy is made.
-    pub fn has(self, n: usize) -> bool {
-        has_boss(n)
+    /// Whether `dungeon`'s copy is made.
+    pub fn has(self, dungeon: Dungeon) -> bool {
+        dungeon.boss_key()
             && match self {
                 Self::None => false,
-                Self::Castle => n == crate::keys::castle(),
+                Self::Castle => dungeon == Dungeon::GanonsCastle,
                 Self::All => true,
             }
     }
