@@ -248,7 +248,7 @@ impl<M: Memory> Dev<M> {
     pub fn with(game: M, global: u64, release: Release) -> Result<Self> {
         let hook = patch::Hook::of(release);
         // The GameData global sits at a fixed place in `main`.
-        let main = Main::new(global - u64::from(hook.build.got.gamedata), release);
+        let main = Main::new(global - u64::from(hook.build.got.gamedata.at()), release);
         let (at, _) = (hook.into_hook(hook.build.entries.link_update))
             .context("Link's update has no hook")?;
         let want = hook.site(at).context("Link's update has no hook site")?;
@@ -264,7 +264,7 @@ impl<M: Memory> Dev<M> {
     fn unchecked(game: M, main: Main) -> Self {
         Self {
             game,
-            global: main.at(main.build.got.gamedata),
+            global: main.at(main.build.got.gamedata.at()),
             main,
             asking: Mutex::new(()),
         }
@@ -383,7 +383,7 @@ impl<M: Memory> Dev<M> {
 
     /// Where `main` keeps the pointer to the event manager's slot.
     fn events_slot(&self) -> u64 {
-        self.main.at(self.main.build.got.events)
+        self.main.at(self.main.build.got.events.at())
     }
 
     /// An event plays, or the event manager isn't up yet.
@@ -803,7 +803,7 @@ pub(crate) mod tests {
             site.fill(0);
         }
         let fake = Fake::new(vec![(main.at(at), site)]);
-        (fake, main.at(hook.build.got.gamedata))
+        (fake, main.at(hook.build.got.gamedata.at()))
     }
 
     #[test]
@@ -814,7 +814,7 @@ pub(crate) mod tests {
         let v100 = &patch::Hook::of(Release::V100).build;
         assert_eq!(
             dev.events_slot(),
-            dev.main.base + u64::from(v100.got.events)
+            dev.main.base + u64::from(v100.got.events.at())
         );
         let (fake, global) = with_hook(Release::V100, true);
         assert!(Dev::with(fake, global, Release::V111).is_err());

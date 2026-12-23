@@ -4,10 +4,12 @@
 use core::sync::atomic::Ordering;
 
 use super::rt::{memcpy, memset};
-use super::{at, func, level_for, name, owned, shared};
+use super::{at, level_for, name, owned, shared};
+use crate::build::Global;
 use crate::layout::actor::{
     Actor, ActorLink, Buffer, Components, Controller, Movement, Player, Resource, Text,
 };
+use crate::layout::data::GameData;
 use crate::layout::world::{Argument, EventManager, EventRequest, World};
 use crate::layout::{At, InRows, Pointers};
 use crate::{
@@ -15,18 +17,6 @@ use crate::{
     ARG_SUMMARY, ARG_TAKE, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome,
     Spot, fnv, play_event, rotation,
 };
-
-type Malloc = unsafe extern "C" fn(usize) -> usize;
-type MakeArg = unsafe extern "C" fn(usize);
-type Request = unsafe extern "C" fn(usize, usize) -> u64;
-type SetLink = unsafe extern "C" fn(usize, usize, usize);
-type Release = unsafe extern "C" fn(usize);
-/// A GameData getter, Bool and U64 alike: (gamedata, out, hash) -> found.
-type Get = unsafe extern "C" fn(usize, *mut u64, u32) -> u32;
-type SetBool = unsafe extern "C" fn(usize, u32, u32);
-type SetTime = unsafe extern "C" fn(usize, u32);
-type MoveTo = unsafe extern "C" fn(usize, *const f32);
-type TurnTo = unsafe extern "C" fn(usize, *const [f32; 9]);
 
 /// GameData name hashes.
 pub(super) const CHILD: u32 = 0xcea2_20d3;
@@ -88,7 +78,7 @@ pub(super) unsafe fn arrival(events: At<EventManager>) -> Option<*mut u8> {
 
 /// An arrival is reserved and hasn't started: the black after a load.
 unsafe fn arriving(main: usize, o: &Offsets) -> bool {
-    let name = unsafe { single(main, o.events) }.and_then(|e| unsafe { arrival(At::new(e)) });
+    let name = unsafe { single(main, o.events) }.and_then(|e| unsafe { arrival(e) });
     name.is_some_and(|p| unsafe { *p } != 0)
 }
 
@@ -115,39 +105,55 @@ pub(super) unsafe fn player(main: usize, o: &Offsets, actor: At<Actor>) -> Optio
     }
 }
 
-/// `[[main + slot]]`, a singleton's pointer.
-pub(super) unsafe fn single(main: usize, slot: u32) -> Option<usize> {
+/// The one `T` that `slot` leads to.
+#[inline(always)]
+pub(super) unsafe fn single<T>(main: usize, slot: Global<Pointers<T>>) -> Option<At<T>> {
+    unsafe { unique(main, slot.at()) }.map(At::new)
+}
+
+/// `[[main + slot]]`: one function for every type.
+unsafe fn unique(main: usize, slot: u32) -> Option<usize> {
     unsafe { At::<Pointers<()>>::new(at(main, slot as usize)?).pick(0) }.map(|it| it.0)
 }
 
-pub(super) unsafe fn get_bool(main: usize, o: &Offsets, gd: usize, hash: u32) -> Option<bool> {
-    let get: Get = unsafe { func(main, o.get_bool) };
+pub(super) unsafe fn get_bool(
+    main: usize,
+    o: &Offsets,
+    gd: At<GameData>,
+    hash: u32,
+) -> Option<bool> {
+    let get = unsafe { o.get_bool.of(main) };
     let mut out = 0;
     (unsafe { get(gd, &mut out, hash) } & 1 == 1).then_some(out & 1 == 1)
 }
 
 /// BoolExp `hash`'s value, its program run now.
-pub(super) unsafe fn get_bool_exp(main: usize, o: &Offsets, gd: usize, hash: u32) -> Option<bool> {
-    let get: Get = unsafe { func(main, o.get_bool_exp) };
+pub(super) unsafe fn get_bool_exp(
+    main: usize,
+    o: &Offsets,
+    gd: At<GameData>,
+    hash: u32,
+) -> Option<bool> {
+    let get = unsafe { o.get_bool_exp.of(main) };
     let mut out = 0;
     (unsafe { get(gd, &mut out, hash) } & 1 == 1).then_some(out & 1 == 1)
 }
 
-pub(super) unsafe fn get_u64(main: usize, o: &Offsets, gd: usize, hash: u32) -> Option<u64> {
-    let get: Get = unsafe { func(main, o.get_u64) };
+pub(super) unsafe fn get_u64(main: usize, o: &Offsets, gd: At<GameData>, hash: u32) -> Option<u64> {
+    let get = unsafe { o.get_u64.of(main) };
     let mut out = 0;
     (unsafe { get(gd, &mut out, hash) } & 1 == 1).then_some(out)
 }
 
 /// Cursor entry `i` of those the seed wrote to GameData.
-pub(super) unsafe fn cursor(main: usize, o: &Offsets, gd: usize, i: u32) -> Option<Cursor> {
+pub(super) unsafe fn cursor(main: usize, o: &Offsets, gd: At<GameData>, i: u32) -> Option<Cursor> {
     let at = unsafe { get_u64(main, o, gd, Cursor::key(i, 0)) }?;
     let by = unsafe { get_u64(main, o, gd, Cursor::key(i, 1)) }?;
     Some(Cursor::from_words([at, by]))
 }
 
 /// Spot `i` of those the seed wrote to GameData.
-pub(super) unsafe fn spot(main: usize, o: &Offsets, gd: usize, i: u32) -> Option<Spot> {
+pub(super) unsafe fn spot(main: usize, o: &Offsets, gd: At<GameData>, i: u32) -> Option<Spot> {
     let word = |w| unsafe { get_u64(main, o, gd, Spot::key(i, w)) };
     Some(Spot::from_words([
         word(0)?,
@@ -172,14 +178,13 @@ pub(super) unsafe fn hide_minimap(main: usize, o: &Offsets) {
     }
 }
 
-pub(super) unsafe fn set_bool(main: usize, o: &Offsets, gd: usize, hash: u32, value: bool) {
-    let set: SetBool = unsafe { func(main, o.set_bool) };
-    unsafe { set(gd, value as u32, hash) }
+pub(super) unsafe fn set_bool(main: usize, o: &Offsets, gd: At<GameData>, hash: u32, value: bool) {
+    unsafe { o.set_bool.of(main)(gd, value as u32, hash) }
 }
 
 /// Make Link `child` or adult. Adult also marks [`ADULT_MAP`]'s scene
 /// played, so his map shows.
-pub(super) unsafe fn set_child(main: usize, o: &Offsets, gd: usize, child: bool) {
+pub(super) unsafe fn set_child(main: usize, o: &Offsets, gd: At<GameData>, child: bool) {
     unsafe { set_bool(main, o, gd, CHILD, child) };
     if !child {
         unsafe { set_bool(main, o, gd, ADULT_MAP, true) };
@@ -239,7 +244,7 @@ unsafe fn add(block: At<EventRequest>, key: &[u8], kind: u32, value: usize) -> b
 /// # Safety
 /// The offsets are this build's.
 pub(super) unsafe fn playing(main: usize, o: &Offsets) -> Option<bool> {
-    let events = At::<EventManager>::new(unsafe { single(main, o.events) }?);
+    let events = unsafe { single(main, o.events) }?;
     Some(unsafe { events.to(EventManager::PLAYING) }.is_some())
 }
 
@@ -258,7 +263,6 @@ pub(super) unsafe fn idle(main: usize, o: &Offsets) -> Result<At<EventManager>, 
     else {
         return Err(Outcome::NoGame);
     };
-    let events = At::<EventManager>::new(events);
     if unsafe { events.to(EventManager::PLAYING) }.is_some() {
         return Err(Outcome::Event);
     }
@@ -287,17 +291,17 @@ pub(super) unsafe fn request_event(
         Err(busy) => return busy,
     };
     unsafe {
-        let malloc: Malloc = func(main, o.malloc);
-        let make: MakeArg = func(main, o.make_arg);
-        let request: Request = func(main, o.request);
-        let set_link: SetLink = func(main, o.set_link);
-        let release: Release = func(main, o.release_link);
+        let malloc = o.malloc.of(main);
+        let make = o.make_arg.of(main);
+        let request = o.request.of(main);
+        let set_link = o.set_link.of(main);
+        let release = o.release_link.of(main);
         let block = malloc(BLOCK + texts.len() * NAME);
         if block == 0 {
             return Outcome::NotBuilt;
         }
         memset(block as *mut u8, 0, BLOCK);
-        make(block);
+        make(At::new(block));
         let strings = block + BLOCK;
         let block = At::<EventRequest>::new(block);
         for (i, text) in texts.iter().enumerate() {
@@ -315,13 +319,13 @@ pub(super) unsafe fn request_event(
         }
         let mut answer = 0;
         if built {
-            set_link(block.within(EventRequest::STARTER).0, actor.0, 0);
-            answer = request(events.0, block.0);
+            set_link(block.within(EventRequest::STARTER), actor, 0);
+            answer = request(events, block);
         }
         for link in [EventRequest::OTHER.at(), EventRequest::STARTER.at()] {
             let link = At::<ActorLink>::new(block.0 + link);
             link.set(ActorLink::VTABLE, main + o.link_empty as usize);
-            release(link.0);
+            release(link);
         }
         if !built {
             return Outcome::NotBuilt;
@@ -499,12 +503,10 @@ unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Ou
     let [x, y, z] = mail.at;
     let point = [x, y, z, 0.0];
     unsafe {
-        let move_to: MoveTo = func(main, o.move_to);
-        move_to(controller.0, point.as_ptr());
+        o.move_to.of(main)(controller, &point);
         // After the move, which it keeps.
         if let Some(turn) = rotation(mail.facing) {
-            let turn_to: TurnTo = func(main, o.turn_to);
-            turn_to(controller.0, &turn);
+            o.turn_to.of(main)(controller, &turn);
         }
     }
     Outcome::Done
@@ -568,13 +570,9 @@ unsafe fn time(main: usize, o: &Offsets, hour: u32) -> Outcome {
         return Outcome::Unknown;
     }
     let world = unsafe { single(main, o.world) };
-    let Some(world) = world.filter(|&w| unsafe { At::<World>::new(w).to(World::CLOCK) }.is_some())
-    else {
+    let Some(world) = world.filter(|w| unsafe { w.to(World::CLOCK) }.is_some()) else {
         return Outcome::NoClock;
     };
-    unsafe {
-        let set: SetTime = func(main, o.set_time);
-        set(world, hour * 3600);
-    }
+    unsafe { o.set_time.of(main)(world, hour * 3600) };
     Outcome::Done
 }

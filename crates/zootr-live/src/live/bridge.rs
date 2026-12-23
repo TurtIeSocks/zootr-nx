@@ -666,7 +666,7 @@ mod tests {
             let game = Game::over(holding(Some(release)), Release::default()).unwrap();
             assert_eq!(game.release(), release);
             let main = Main::new(NATIVE_MAIN, release);
-            assert_eq!(game.global(), main.at(main.build.got.gamedata));
+            assert_eq!(game.global(), main.at(main.build.got.gamedata.at()));
             assert_eq!(game.u64(game.global()).unwrap(), 0x1_1000_0000);
         }
         let game = Game::over(holding(None), Release::V100).unwrap();

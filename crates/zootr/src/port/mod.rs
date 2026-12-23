@@ -697,7 +697,7 @@ mod tests {
         let sole = sole_calls(update, &V131072, base, p);
         assert!(sole.iter().all(|&h| h), "{SOLE_CALLS:?}: {sole:?}");
         // The string is the evidence: one the window never loads fails.
-        let (site, count) = (V131072.calls.pickup_count, V131072.funcs.count);
+        let (site, count) = (V131072.calls.pickup_count, V131072.funcs.count.at());
         assert!(sole_call(update, site, count, "LayoutMsg/PickUpWin_00"));
         assert!(!sole_call(
             update,
@@ -709,7 +709,7 @@ mod tests {
         assert!(!sole_call(
             update,
             site,
-            V131072.funcs.hash,
+            V131072.funcs.hash.at(),
             "LayoutMsg/PickUpWin_00"
         ));
     }

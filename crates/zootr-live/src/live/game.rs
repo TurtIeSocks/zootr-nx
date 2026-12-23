@@ -170,7 +170,7 @@ impl Game {
         };
         game.release = game.running(|_| NATIVE_MAIN);
         let main = Main::new(NATIVE_MAIN, game.release);
-        game.global = main.at(main.build.got.gamedata);
+        game.global = main.at(main.build.got.gamedata.at());
         game.u64(game.global)?;
         Ok(game)
     }
@@ -226,7 +226,7 @@ impl Game {
                         places: Places::default(),
                         deadline: Deadline::default(),
                     };
-                    game.release = game.running(|b| global - u64::from(b.got.gamedata));
+                    game.release = game.running(|b| global - u64::from(b.got.gamedata.at()));
                     return Ok(game);
                 }
             }
@@ -255,7 +255,7 @@ impl Game {
     pub fn main(&self) -> Main {
         let build = &Hook::of(self.release).build;
         Main {
-            base: self.global - u64::from(build.got.gamedata),
+            base: self.global - u64::from(build.got.gamedata.at()),
             build,
         }
     }

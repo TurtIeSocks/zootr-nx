@@ -6,11 +6,11 @@
 
 use super::dev::{Arg, CHILD, get_bool, idle, map_change, request_event, set_bool, single};
 use super::refill::{entry, get_int};
+use super::shared;
 use super::songbook::now;
-use super::{func, shared};
 use crate::layout::At;
 use crate::layout::actor::Actor;
-use crate::layout::data::{STRING64, String64};
+use crate::layout::data::{GameData, STRING64, String64};
 use crate::layout::menu::Overlay;
 use crate::start_card::{EVENT, SHOWN};
 use crate::starts::{find, fixed};
@@ -34,9 +34,6 @@ const DUNGEON_ROOM: u32 = 0x9b52_9f63;
 
 const _: () = assert!(ASK.0 == crate::ui::Buttons::Y.0);
 
-pub(super) type GuideCount = unsafe extern "C" fn(usize, u32);
-pub(super) type GuideSet = unsafe extern "C" fn(usize, u32, u32, u32);
-
 /// The pause overlay set its guide strip for its state: on the System
 /// page, add the warp's, and on the Randomizer tab, its sort's.
 ///
@@ -50,14 +47,14 @@ unsafe extern "C" fn guides_set(_: usize, overlay: At<Overlay>) {
             (SYSTEM, _) if table.flags & WARP != 0 => {
                 &[(A, SELECT), (B, BACK), (Y, WARP_GUIDE)][..]
             }
-            (_, true) => return super::znx::guides(main, &o, overlay.0),
+            (_, true) => return super::znx::guides(main, &o, overlay),
             _ => return,
         };
-        let count: GuideCount = func(main, o.guide_count);
-        let set: GuideSet = func(main, o.guide_set);
-        count(overlay.0, guides.len() as u32);
+        let count = o.guide_count.of(main);
+        let set = o.guide_set.of(main);
+        count(overlay, guides.len() as u32);
         for (slot, &(button, guide)) in guides.iter().enumerate() {
-            set(overlay.0, slot as u32, button, guide);
+            set(overlay, slot as u32, button, guide);
         }
     })
 }
@@ -182,7 +179,7 @@ fn text(name: &[u8]) -> [u8; NAME] {
 ///
 /// # Safety
 /// `gd` is GameData; the name is good until the next map change.
-pub(super) unsafe fn current_banc(gd: usize) -> Option<&'static [u8]> {
+pub(super) unsafe fn current_banc(gd: At<GameData>) -> Option<&'static [u8]> {
     let banc = unsafe { entry(gd, STRING64, CURRENT_BANC)? };
     // SAFETY: a String64's value is its 64 bytes, NUL ended.
     let banc = unsafe { &*banc.within(String64::NOW).ptr() };

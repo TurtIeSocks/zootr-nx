@@ -5,14 +5,12 @@
 use core::sync::atomic::Ordering::Relaxed;
 
 use super::chests::owned;
-use super::{Childhood, OFFSETS, bracelet, func, main, name, shared, table};
+use super::{OFFSETS, bracelet, main, name, shared, table};
 use crate::layout::At;
+use crate::layout::actor::Actor;
 use crate::layout::chest::CreateParams;
+use crate::layout::menu::PouchMenu;
 use crate::{CHILD_GOLDEN, CHILD_SILVER, Gauntlets, HANDS_SLOT, Table};
-
-/// The equipment menu's test of whether the cell named by its second
-/// argument is worn.
-type WornTest = unsafe extern "C" fn(usize, *const *const u8) -> bool;
 
 /// The equipment slots' child test, at both of its gates (the equip
 /// request and the actor it makes), each with the slot in `w20`: whether
@@ -24,7 +22,7 @@ type WornTest = unsafe extern "C" fn(usize, *const *const u8) -> bool;
 /// # Safety
 /// Only the game calls this, from the rewritten call sites.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gear_child(link: usize, slot: u32) -> bool {
+pub unsafe extern "C" fn gear_child(link: At<Actor>, slot: u32) -> bool {
     let through = table().is_some_and(|(main, table)| {
         crate::gear_through(slot, table.flags)
             || slot == HANDS_SLOT && unsafe { gauntlets(main, &table, None) }.is_some()
@@ -32,10 +30,7 @@ pub unsafe extern "C" fn gear_child(link: usize, slot: u32) -> bool {
     if through {
         return false;
     }
-    unsafe {
-        let child: Childhood = func(main(), OFFSETS.funcs.childhood);
-        child(link)
-    }
+    unsafe { OFFSETS.funcs.childhood.of(main())(link) }
 }
 
 /// The worn name of `gauntlets`, in the game's own code.
@@ -101,8 +96,7 @@ pub unsafe extern "C" fn gear_create(name: *const *const u8, params: At<CreatePa
                 return None;
             }
             let link = params.get(CreateParams::OWNER);
-            let child: Childhood = func(main, OFFSETS.funcs.childhood);
-            if link.is_null() || !child(link.0) {
+            if link.is_null() || !OFFSETS.funcs.childhood.of(main)(link) {
                 return None;
             }
             match armor {
@@ -168,10 +162,13 @@ extern "C" fn gear_worn(empty: bool, child: bool) -> bool {
 /// Only the game calls this, from the rewritten call, with `cell` and
 /// `worn` pointing at names.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gear_mark(menu: usize, cell: *const *const u8, worn: *const u8) -> bool {
+pub unsafe extern "C" fn gear_mark(
+    menu: At<PouchMenu>,
+    cell: *const *const u8,
+    worn: *const u8,
+) -> bool {
     unsafe {
-        let test: WornTest = func(main(), OFFSETS.funcs.worn);
-        if test(menu, cell) {
+        if OFFSETS.funcs.worn.of(main())(menu, cell) {
             return true;
         }
         let (Some(cell), Some(worn)) = (name(*cell), name(worn)) else {

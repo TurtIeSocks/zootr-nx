@@ -5,7 +5,7 @@
 //! `docs/research/goron-pot-heart-piece.md`.
 
 use super::chests::{hold, holder, progression_owned};
-use super::{dev, func, pickup, shared};
+use super::{dev, pickup, shared};
 use crate::layout::At;
 use crate::layout::actor::Node;
 use crate::{Chest, GORON_POT, Table, pick};
@@ -17,16 +17,13 @@ const TAKEN: u32 = 0x1d17_93e9;
 /// Set once the scene that drops the prize has played.
 const DROPPED: u32 = 0xf66c_eb94;
 
-type MayDrop = unsafe extern "C" fn(usize) -> u32;
-type Lay = unsafe extern "C" fn(usize);
-
 /// Hold the pot's prize at Link's level, and lay it back where it dropped
 /// when it already had. Never during an event: the drop scene and a get
 /// hold on to the prize they started with.
 ///
 /// # Safety
 /// `node` is the pot's AI node, the table's offsets this build's.
-pub(super) unsafe fn updated(main: usize, table: &Table, node: usize) -> Option<()> {
+pub(super) unsafe fn updated(main: usize, table: &Table, node: At<Node>) -> Option<()> {
     let o = table.offsets;
     let (line, levels, first) = table.find(GORON_POT.as_bytes())?;
     unsafe {
@@ -35,7 +32,7 @@ pub(super) unsafe fn updated(main: usize, table: &Table, node: usize) -> Option<
             return None;
         }
         let next = pick(levels, progression_owned(main, o)?)?;
-        let actor = At::<Node>::new(node).actor()?;
+        let actor = node.actor()?;
         let pot = Chest {
             actor: actor.0,
             holder: holder(actor)?.0,
@@ -50,10 +47,9 @@ pub(super) unsafe fn updated(main: usize, table: &Table, node: usize) -> Option<
         hold(main, o, i, PRIZE, next.as_ptr() as usize, ours);
         // The drop does nothing until the prize's actor is ready, so a new
         // one is laid a few frames on.
-        let may_drop: MayDrop = func(main, o.pot_may_drop);
+        let may_drop = o.pot_may_drop.of(main);
         if dev::get_bool(main, o, gd, DROPPED)? && may_drop(node) & 1 == 1 {
-            let lay: Lay = func(main, o.pot_lay);
-            lay(node);
+            o.pot_lay.of(main)(node);
         }
     }
     Some(())

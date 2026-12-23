@@ -5,13 +5,10 @@
 //! `Landed` Bool is set here, and the flow's gate gives its item. A seed
 //! without fishsanity writes no fish spots, so none matches.
 
-use super::{dev, func, main, table};
+use super::{dev, main, table};
 use crate::OFFSETS;
 use crate::layout::At;
 use crate::layout::actor::Component;
-
-/// The size read: a pointer to the fish's component, its size in cm.
-type Size = unsafe extern "C" fn(*const usize) -> i32;
 
 /// Called in place of the catch's size read, with its argument.
 ///
@@ -22,8 +19,7 @@ type Size = unsafe extern "C" fn(*const usize) -> i32;
 pub unsafe extern "C" fn fish_size(fish: *const At<Component>) -> i32 {
     unsafe {
         land(*fish);
-        let size: Size = func(main(), OFFSETS.funcs.fish_size);
-        size(fish.cast())
+        OFFSETS.funcs.fish_size.of(main())(fish)
     }
 }
 

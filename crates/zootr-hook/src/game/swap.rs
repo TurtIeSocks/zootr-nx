@@ -12,16 +12,13 @@
 use core::sync::atomic::Ordering;
 
 use super::dev::{CHILD, get_bool, idle, set_child, single};
-use super::{func, shared};
+use super::shared;
+use crate::build::Func;
 use crate::layout::actor::{
     Actor, ActorLink, CameraComponent, Components, Resident, ResidentList, Residents,
 };
 use crate::layout::{At, Field};
 use crate::{Mailbox, Offsets, Outcome, Swap};
-
-type Create = unsafe extern "C" fn(usize, u32) -> u32;
-type Wake = unsafe extern "C" fn(usize, *const [f32; 3], *const [f32; 9]) -> u32;
-type Pause = unsafe extern "C" fn(*mut [usize; 5]);
 
 /// The pause an area load holds: the camera's update doesn't run under it,
 /// so it can't see the new Link before [`keep_camera`] points it at him.
@@ -85,11 +82,10 @@ pub unsafe fn start(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) 
 /// Request or release the `SceneTransition` pause through the game's own
 /// pause node body, on a stand-in node: its type name's cell at +0x20,
 /// its done flags at +0x18.
-unsafe fn pause(main: usize, body: u32) {
+unsafe fn pause(main: usize, body: Func<unsafe extern "C" fn(*mut [usize; 5])>) {
     let name = [SCENE_TRANSITION.as_ptr() as usize];
     let mut node = [0, 0, 0, 0, name.as_ptr() as usize];
-    let run: Pause = unsafe { func(main, body) };
-    unsafe { run(&mut node) };
+    unsafe { body.of(main)(&mut node) };
 }
 
 /// One step of a swap under way, each frame.
@@ -107,16 +103,17 @@ pub unsafe fn step(main: usize, o: &Offsets) {
     }
     let next = match s.stage {
         CREATE => {
-            let create: Create = unsafe { func(main, o.resident_create) };
-            (unsafe { create(s.manager, s.child) } & 1 == 1).then_some(WAIT)
+            let made = unsafe { o.resident_create.of(main)(At::new(s.manager), s.child) };
+            (made & 1 == 1).then_some(WAIT)
         }
         WAIT => unsafe { asleep(At::new(s.manager), s.child == 1) }.map(|_| WAKE),
         _ => {
             if let Some(link) = unsafe { asleep(At::new(s.manager), s.child == 1) } {
                 unsafe { keep_camera(At::new(s.manager), link) };
             }
-            let wake: Wake = unsafe { func(main, o.cancel_sleep) };
-            (unsafe { wake(s.manager, &s.position, &s.rotation) } & 1 == 1).then_some(IDLE)
+            let woken =
+                unsafe { o.cancel_sleep.of(main)(At::new(s.manager), &s.position, &s.rotation) };
+            (woken & 1 == 1).then_some(IDLE)
         }
     };
     match next {

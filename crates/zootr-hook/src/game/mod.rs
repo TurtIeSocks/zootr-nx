@@ -7,6 +7,7 @@ use crate::layout::actor::{Actor, Component, EquipmentUser, Node};
 use crate::layout::chest::{PouchContent, WindowNode};
 use crate::layout::data::{GameData, Key};
 use crate::layout::menu::Status;
+use crate::layout::pouch::Pouch;
 use crate::layout::{At, InRows, step as at};
 use crate::{
     CAVE, Credit, Credited, DEV, Found, HEADER, Header, ICE_TRAPS, LIST, List, OFFSETS, Shared,
@@ -47,12 +48,7 @@ mod weapon_bags;
 mod znx;
 mod zr;
 
-use chests::{Count, drop_value, level_for, owned, record, recreate, rewrite};
-
-type Childhood = unsafe extern "C" fn(usize) -> bool;
-type Setter = unsafe extern "C" fn(*mut u8, *const *const u8, *const *const u8);
-/// The game's name hash, as the nock and the chest list use it.
-type Hash = unsafe extern "C" fn(*const u8, u32) -> u32;
+use chests::{drop_value, level_for, owned, record, recreate, rewrite};
 
 /// The argument the chest's get event gives and shows.
 const KEY: &[u8] = b"ContentName";
@@ -545,16 +541,6 @@ unsafe fn name<'a>(p: *const u8) -> Option<&'a [u8]> {
     Some(unsafe { slice::from_raw_parts(p, len) })
 }
 
-/// The game's function at `off` in `main`, as the fn pointer type `F`.
-///
-/// # Safety
-/// `off` is a function of type `F` in this build of `main`.
-#[inline(always)]
-unsafe fn func<F: Copy>(main: usize, off: u32) -> F {
-    const { assert!(size_of::<F>() == size_of::<usize>()) };
-    unsafe { core::mem::transmute_copy(&(main + off as usize)) }
-}
-
 /// Called in place of the event argument setter, with its arguments
 /// and the opening node.
 ///
@@ -572,7 +558,7 @@ pub unsafe extern "C" fn content_name(
     let main = main();
     // SAFETY: the offsets were found in this build of `main`.
     unsafe {
-        let setter: Setter = func(main, OFFSETS.funcs.setter);
+        let setter = OFFSETS.funcs.setter.of(main);
         let Some((_, table)) = table else {
             return setter(request, key, value);
         };
@@ -643,8 +629,7 @@ pub unsafe extern "C" fn seed_guide(link: At<Actor>) -> bool {
         {
             return seeds;
         }
-        let child: Childhood = func(main(), OFFSETS.funcs.childhood);
-        child(link.0)
+        OFFSETS.funcs.childhood.of(main())(link)
     }
 }
 
@@ -657,7 +642,7 @@ pub unsafe extern "C" fn seed_guide(link: At<Actor>) -> bool {
 /// Only the game calls this, from the rewritten call site.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn pickup_count(
-    manager: usize,
+    pouch: At<Pouch>,
     got: *const *const u8,
     a: u32,
     b: u32,
@@ -671,8 +656,7 @@ pub unsafe extern "C" fn pickup_count(
         {
             return keys;
         }
-        let count: Count = func(main(), OFFSETS.funcs.count);
-        count(manager, got, a, b)
+        OFFSETS.funcs.count.of(main())(pouch, got, a, b)
     }
 }
 
@@ -801,7 +785,7 @@ unsafe fn credit(main: usize, table: &Table, added: &[u8], picked: bool) {
 /// # Safety
 /// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn pot_updated(node: usize) {
+unsafe extern "C" fn pot_updated(node: At<Node>) {
     hooked(|main, table| unsafe {
         pot::updated(main, table, node);
     })
@@ -825,8 +809,7 @@ unsafe fn break_together(main: usize, table: &Table) {
 }
 
 /// The GameData manager `gd`'s keys, laid end to end.
-pub(super) unsafe fn key_entries(gd: usize) -> Option<&'static mut [u8]> {
-    let gd = At::<GameData>::new(gd);
+pub(super) unsafe fn key_entries(gd: At<GameData>) -> Option<&'static mut [u8]> {
     let count = unsafe { gd.get(GameData::KEY_COUNT) } as usize;
     let keys = unsafe { gd.to(GameData::KEYS) }?;
     // SAFETY: the manager's own sorted list, `count` entries long.
