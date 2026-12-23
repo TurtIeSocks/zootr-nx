@@ -6,7 +6,8 @@ use anyhow::{Context, Result};
 use serde::Serialize;
 use zootr_hook::layout::{At, Field, InRows, Plain, actor as layout};
 
-use super::{Main, Memory, is_final, quad, sized};
+use super::deadline::or_none;
+use super::{Main, Memory, quad, sized};
 
 /// How much of an actor the walk reads.
 const BODY: usize = layout::Actor::PLACEMENT.end();
@@ -215,16 +216,6 @@ impl Actor {
         Ok(lives
             .min_by_key(|&(other_kind, _)| other_kind)
             .map(|(_, life)| life))
-    }
-}
-
-/// What `read` got, or `None` when it failed, unless the failure is
-/// [`final`](super::is_final).
-fn or_none<T>(read: Result<T>) -> Result<Option<T>> {
-    match read {
-        Ok(got) => Ok(Some(got)),
-        Err(e) if is_final(&e) => Err(e),
-        Err(_) => Ok(None),
     }
 }
 

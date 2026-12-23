@@ -11,6 +11,7 @@ use std::path::Path;
 use anyhow::{Context, Result, bail, ensure};
 
 use super::Memory;
+use super::deadline::or_none;
 
 /// How far a snap reads at once, so a big region never stalls the game.
 const CHUNK: usize = 1 << 20;
@@ -50,7 +51,7 @@ pub fn snap(
         let Some(state) = labels.iter().position(|l| l == label) else {
             bail!("the search is between {} and {}", labels[0], labels[1])
         };
-        let values = kept(mem, values, state)?;
+        let values = kept(mem, &values, state)?;
         save(&left, &labels, &values)?;
         return Ok(Snapped::Left(labels, values));
     }
@@ -67,12 +68,21 @@ pub fn snap(
         fs::remove_file(&full)?;
         return Ok(Snapped::Left(labels, values));
     }
-    let mut file = BufWriter::new(File::create(&full)?);
+    // A snap cut short is no first snap.
+    let saved = save_full(mem, regions, &full, label).inspect_err(|_| {
+        let _ = fs::remove_file(&full);
+    })?;
+    Ok(Snapped::Saved(saved))
+}
+
+/// Save every region's bytes to `path`, under `label`. How many.
+fn save_full(mem: &impl Memory, regions: &[(u64, usize)], path: &Path, label: &str) -> Result<u64> {
+    let mut file = BufWriter::new(File::create(path)?);
     put_string(&mut file, label)?;
     let mut saved = 0;
     for &(start, size) in regions {
         // A region unmapped since the list was made is left out.
-        let Ok(bytes) = read(mem, start, size) else {
+        let Some(bytes) = or_none(read(mem, start, size))? else {
             continue;
         };
         file.write_all(&start.to_le_bytes())?;
@@ -81,8 +91,13 @@ pub fn snap(
         saved += bytes.len() as u64;
     }
     file.flush()?;
-    Ok(Snapped::Saved(saved))
+    ensure!(saved > 0, UNREAD);
+    Ok(saved)
 }
+
+/// Why a snap that read nothing changes nothing: the game has quit, most
+/// likely, and the search would end with no value left.
+const UNREAD: &str = "none of the game's memory could be read: the search is as it was";
 
 /// `size` bytes at `start`, read a chunk at a time.
 fn read(mem: &impl Memory, start: u64, size: usize) -> Result<Vec<u8>> {
@@ -100,7 +115,7 @@ fn words(bytes: &[u8]) -> impl Iterator<Item = (usize, u32)> + '_ {
 /// The values the saved regions in `file` read that `mem` now reads
 /// differently.
 fn changed(mem: &impl Memory, file: &mut impl Read) -> Result<Vec<Value>> {
-    let mut values = vec![];
+    let (mut values, mut any) = (vec![], false);
     let mut head = [0; 16];
     while read_exact_or_end(file, &mut head)? {
         let start = u64::from_le_bytes(head[..8].try_into()?);
@@ -110,7 +125,10 @@ fn changed(mem: &impl Memory, file: &mut impl Read) -> Result<Vec<Value>> {
             let mut was = vec![0; len];
             file.read_exact(&mut was)?;
             let at = start + from as u64;
-            let Ok(now) = mem.read(at, len) else { continue };
+            let Some(now) = or_none(mem.read(at, len))? else {
+                continue;
+            };
+            any = true;
             for ((i, a), (_, b)) in words(&was).zip(words(&now)) {
                 if a != b {
                     values.push(Value {
@@ -121,32 +139,55 @@ fn changed(mem: &impl Memory, file: &mut impl Read) -> Result<Vec<Value>> {
             }
         }
     }
+    ensure!(any, UNREAD);
     Ok(values)
 }
 
 /// `values` whose read in state `state` holds now, each read once a
 /// chunk at a time.
-fn kept(mem: &impl Memory, values: Vec<Value>, state: usize) -> Result<Vec<Value>> {
-    let mut out = Vec::with_capacity(values.len());
+fn kept(mem: &impl Memory, values: &[Value], state: usize) -> Result<Vec<Value>> {
+    let (mut out, mut any) = (Vec::with_capacity(values.len()), values.is_empty());
     let mut i = 0;
     while i < values.len() {
         let from = values[i].at;
         let end = (values[i..].iter())
             .take_while(|v| v.at + 4 <= from + CHUNK as u64)
             .count();
-        let last = values[i + end - 1].at + 4;
-        if let Ok(now) = mem.read(from, (last - from) as usize) {
-            for v in &values[i..i + end] {
-                let at = (v.at - from) as usize;
-                let read = u32::from_le_bytes(now[at..at + 4].try_into()?);
-                if read == v.reads[state] {
-                    out.push(*v);
-                }
+        each(mem, &values[i..i + end], &mut |v, now| {
+            any = true;
+            if now == v.reads[state] {
+                out.push(*v);
             }
-        }
+        })?;
         i += end;
     }
+    ensure!(any, UNREAD);
     Ok(out)
+}
+
+/// Hand `f` what each of `values` reads now, all in one read. When that
+/// fails, one may be unmapped or lie across an unmapped gap from the rest:
+/// each half is read on its own.
+fn each(mem: &impl Memory, values: &[Value], f: &mut impl FnMut(&Value, u32)) -> Result<()> {
+    let (Some(first), Some(last)) = (values.first(), values.last()) else {
+        return Ok(());
+    };
+    let len = (last.at + 4 - first.at) as usize;
+    match or_none(mem.read(first.at, len))? {
+        Some(now) => {
+            for v in values {
+                let at = (v.at - first.at) as usize;
+                f(v, u32::from_le_bytes(now[at..at + 4].try_into()?));
+            }
+        }
+        None if values.len() == 1 => {}
+        None => {
+            let (a, b) = values.split_at(values.len() / 2);
+            each(mem, a, f)?;
+            each(mem, b, f)?;
+        }
+    }
+    Ok(())
 }
 
 /// Fill `buf`, or say the file ended before it.
@@ -240,6 +281,34 @@ mod tests {
         assert_eq!(left(snap("on")), [0x10, CHUNK as u64 + 8]);
         put(&mem, 0x10, 0);
         assert_eq!(left(snap("off")), [0x10]);
+    }
+
+    #[test]
+    fn values_across_an_unmapped_gap_are_both_kept() {
+        let dir = search("gap");
+        let mem = Fake::new(vec![(BASE, vec![0; 64]), (BASE + 0x1000, vec![0; 64])]);
+        let regions = [(BASE, 64), (BASE + 0x1000, 64)];
+        let snap = |label| snap(&mem, &regions, &dir, label).unwrap();
+        snap("on");
+        put(&mem, 0x10, 1);
+        put(&mem, 0x1010, 1);
+        assert_eq!(left(snap("off")), [0x10, 0x1010]);
+        assert_eq!(left(snap("off")), [0x10, 0x1010]);
+    }
+
+    #[test]
+    fn a_snap_of_a_game_that_quit_leaves_the_search_as_it_was() {
+        let dir = search("quit");
+        let mem = Fake::new(vec![(BASE, vec![0; 64])]);
+        let quit = Fake::new(vec![]);
+        let snap = |mem: &Fake, label| snap(mem, &[(BASE, 64)], &dir, label);
+        assert!(snap(&quit, "on").is_err());
+        snap(&mem, "on").unwrap();
+        assert!(snap(&quit, "off").is_err());
+        put(&mem, 0x10, 1);
+        assert_eq!(left(snap(&mem, "off").unwrap()), [0x10]);
+        assert!(snap(&quit, "off").is_err());
+        assert_eq!(left(snap(&mem, "off").unwrap()), [0x10]);
     }
 
     #[test]

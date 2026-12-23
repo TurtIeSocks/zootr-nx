@@ -699,7 +699,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
             let hits = search.run(&game, &regions, |hit| {
                 let (start, _, prot) = hit.region;
                 println!("{:#x} (region {start:#x}, prot {prot})", hit.at);
-            });
+            })?;
             println!("{hits} found");
         }
         MemCommand::Read { at, len } => {
