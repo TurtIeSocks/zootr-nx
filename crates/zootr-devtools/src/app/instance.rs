@@ -11,12 +11,19 @@ use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde_json::Value;
-use zootr_game::platform::{Folder, user_dir};
+use zootr_game::doors::HANDS;
+use zootr_game::platform::{Folder, config_file, user_dir};
 
-use super::wire::{Answer, Ask, HANDS, PORT, SOCKET, State, What};
+use super::wire::{Answer, Ask, PORT, SOCKET, State, What};
 
 /// Longer than the app gives a page to answer.
 const ANSWER: Duration = Duration::from_secs(20);
+
+/// The app's windows' saved view state, beside its config.
+const UI: &str = "ui.json";
+
+/// The pictures taken, which a new start keeps.
+const SHOTS: &str = "shots";
 
 /// For another program to take the port between asking for it and using it.
 const PORT_TRIES: usize = 3;
@@ -78,6 +85,11 @@ impl Instance {
             .map_err(|e| anyhow!(e))
     }
 
+    /// Whether `path` is in its own folder.
+    pub(super) fn holds(&self, path: &str) -> bool {
+        zootr_game::doors::is_inside(Path::new(path), &self.folder)
+    }
+
     pub(super) fn state(&self) -> Result<State> {
         Ok(serde_json::from_value(self.ask("main", What::State)?)?)
     }
@@ -104,28 +116,54 @@ impl Instance {
 
     /// Puts `parts` in place of its windows' saved view state.
     pub(super) fn keep_ui(&self, parts: &Value) -> Result<()> {
-        let path = self.folder.join("ui.json");
+        let path = self.folder.join(UI);
         std::fs::write(path, serde_json::to_vec(parts)?).context("its view state")
     }
 
     /// Where the next picture goes.
     pub(super) fn new_shot(&self) -> Result<PathBuf> {
-        let shots = self.folder.join("shots");
+        let shots = self.folder.join(SHOTS);
         std::fs::create_dir_all(&shots)?;
         let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH)?;
         Ok(shots.join(format!("{}.png", now.as_millis())))
     }
 
-    /// Builds the app and opens it, back once its page is up.
-    pub(super) fn start(&self) -> Result<()> {
-        ensure!(cfg!(target_os = "macos"), "`zootr app` is Mac only for now");
-        ensure!(!self.is_up(), "{} is already running", self.name);
-        let app = super::checkout()?.join("app");
+    /// Empties the folder but for its pictures, then puts a copy of the
+    /// maintainer's data there unless `fresh`.
+    fn set_up(&self, fresh: bool) -> Result<()> {
         // Only the owner may reach the socket.
         std::fs::DirBuilder::new()
             .recursive(true)
             .mode(0o700)
             .create(&self.folder)?;
+        for entry in std::fs::read_dir(&self.folder)? {
+            let entry = entry?;
+            if entry.file_name() == SHOTS {
+                continue;
+            }
+            match entry.file_type()?.is_dir() {
+                true => std::fs::remove_dir_all(entry.path())?,
+                false => std::fs::remove_file(entry.path())?,
+            }
+        }
+        if fresh {
+            return Ok(());
+        }
+        zootr_services::copied::copy_into(&self.folder).context("copying the app's data")?;
+        let ui = config_file()?.with_file_name(UI);
+        if ui.exists() {
+            std::fs::copy(ui, self.folder.join(UI))?;
+        }
+        Ok(())
+    }
+
+    /// Builds the app and opens it on a copy of the maintainer's data, or
+    /// on none when `fresh`. Back once its page is up.
+    pub(super) fn start(&self, fresh: bool) -> Result<()> {
+        ensure!(cfg!(target_os = "macos"), "`zootr app` is Mac only for now");
+        ensure!(!self.is_up(), "{} is already running", self.name);
+        let app = super::checkout()?.join("app");
+        self.set_up(fresh)?;
         let (port, mut server) = self.serve(&app)?;
         // The app holds the server's input open: however the app ends, the
         // input closes and the server goes with it.
@@ -220,6 +258,15 @@ impl Instance {
             std::thread::sleep(Duration::from_millis(50));
         }
         Ok(())
+    }
+
+    /// The app's own log since it started.
+    pub(super) fn log(&self) -> Result<String> {
+        let logs = std::fs::read_dir(self.folder.join("logs")).context("it has no log yet")?;
+        let newest = logs.flatten().map(|e| e.path()).max();
+        Ok(std::fs::read_to_string(
+            newest.context("it has no log yet")?,
+        )?)
     }
 
     /// The end of one of its logs, for an error.

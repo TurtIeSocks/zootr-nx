@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// The loans' file, in the runs' folder.
-const FILE: &str = "loans.json";
+pub(super) const FILE: &str = "loans.json";
 
 /// What a swap target's folder holds.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

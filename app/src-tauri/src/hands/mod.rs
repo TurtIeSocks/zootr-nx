@@ -15,10 +15,14 @@ use objc2_web_kit::WKWebView;
 use serde_json::{Value, json};
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Context, Manager, RunEvent, WebviewWindow, Wry};
-use zootr_devtools::app::wire::{Answer, Ask, HANDS, PORT, SOCKET, What};
+use zootr_devtools::app::wire::{Answer, Ask, PORT, SOCKET, What};
+use zootr_game::doors;
 
 mod hidden;
 mod input;
+mod stand_ins;
+
+pub(crate) use stand_ins::stand_in;
 
 #[cfg(not(debug_assertions))]
 compile_error!("a release build has no hands");
@@ -29,8 +33,7 @@ const IDLE: Duration = Duration::from_secs(15 * 60);
 /// For a page to answer.
 const PAGE: Duration = Duration::from_secs(15);
 
-static FOLDER: LazyLock<Option<PathBuf>> =
-    LazyLock::new(|| std::env::var_os(HANDS).map(PathBuf::from));
+static FOLDER: LazyLock<Option<PathBuf>> = LazyLock::new(doors::shut);
 
 /// Whether an agent opened this app.
 pub(crate) fn on() -> bool {
@@ -138,6 +141,10 @@ fn answer(app: &AppHandle, ask: Ask) -> Result<Value> {
             let handle = app.clone();
             app.run_on_main_thread(move || _ = done.send(hidden::state(&handle)))?;
             Ok(serde_json::to_value(state.recv_timeout(PAGE)??)?)
+        }
+        What::Answer(path) => {
+            stand_ins::answer(path);
+            Ok(Value::Null)
         }
         What::Eval(js) => page()?.eval(&js),
         What::Shot(to) => page()?.shot(to),

@@ -21,7 +21,7 @@ pub(super) fn check() -> Result<()> {
     let looks = AtomicUsize::new(0);
     std::thread::scope(|s| {
         let watch = s.spawn(|| watch(&app, &over, &looks));
-        let used = app.start().and_then(|()| use_it(&app));
+        let used = app.start(true).and_then(|()| use_it(&app));
         over.store(true, Ordering::Relaxed);
         let kept = watch.join().expect("the watch doesn't panic");
         let stopped = app.stop();
@@ -69,6 +69,7 @@ fn front() -> Result<Option<u32>> {
 
 fn use_it(app: &Instance) -> Result<()> {
     on_page(app, "main")?;
+    doors(app).context("its doors")?;
     // Each mode is a window of its own kind: one with a title bar, then a
     // floating panel, which asks for the keyboard while a field has focus.
     for mode in ["window", "floating"] {
@@ -99,6 +100,9 @@ fn pop_out(app: &Instance, mode: &str) -> Result<()> {
     eval("main", format!("{call}('dev_pop_out').then(() => null)"))?;
     app.drawn("dev")?;
     on_page(app, "dev")?;
+    let menu = "import('/src/features/window-frame/mode-menu.ts').then(m => m.openModeMenu())";
+    eval("dev", format!("{menu}.then(() => null)"))?;
+    logged(app, "not opened, menu:")?;
     eval(
         "dev",
         format!("{call}('pop_out_typing', {{ typing: true }})"),
@@ -122,6 +126,55 @@ fn pop_out(app: &Instance, mode: &str) -> Result<()> {
         std::thread::sleep(Duration::from_millis(100));
     }
     bail!("it didn't close")
+}
+
+/// Asks for each thing that would open outside the app.
+fn doors(app: &Instance) -> Result<()> {
+    let call = |what: &str, with: Value| {
+        let js = format!("window.__TAURI_INTERNALS__.invoke('{what}', {with})");
+        app.ask("main", What::Eval(js))
+    };
+    let refused = |what: &str, with: Value| {
+        let Err(e) = call(what, with) else {
+            bail!("{what} wasn't refused");
+        };
+        ensure!(e.to_string().contains("`zootr app`"), "{what}: {e}");
+        Ok(())
+    };
+    let open = || call("plugin:dialog|open", json!({ "options": {} }));
+    ensure!(open()?.is_null(), "a dialog with no answer isn't cancelled");
+    app.ask("main", What::Answer("/fake/picked".into()))?;
+    ensure!(open()? == "/fake/picked", "a dialog lost its answer");
+    ensure!(open()?.is_null(), "an answer was given twice");
+    let link = "https://example.com/fake";
+    call("plugin:opener|open_url", json!({ "url": link }))?;
+    logged(app, &format!("not opened, link: {link}"))?;
+    call("reveal_history", json!({}))?;
+    logged(app, "not opened, file browser:")?;
+    ensure!(
+        call("plugin:updater|check", json!({}))?.is_null(),
+        "it found an update"
+    );
+    refused("plugin:process|restart", json!({}))?;
+    // A target set up here, as the welcome steps would.
+    let mut config = call("config", json!({}))?;
+    config["targets"] = json!([{
+        "name": "Fake",
+        "app": "/Applications/Fake.app",
+        "mod_dir": "/fake/mods/zootr",
+    }]);
+    call("set_config", json!({ "config": config }))?;
+    let kept = call("config", json!({}))?;
+    let kept = kept["targets"][0]["app"].as_str().unwrap_or_default();
+    ensure!(app.holds(kept), "a target points at {kept}");
+    refused("play", json!({ "target": "Fake" }))?;
+    println!("doors: every one stayed shut");
+    Ok(())
+}
+
+fn logged(app: &Instance, line: &str) -> Result<()> {
+    ensure!(app.log()?.contains(line), "the log has no {line:?}");
+    Ok(())
 }
 
 /// Each kind of input on `window`'s page, checked from the page's side.

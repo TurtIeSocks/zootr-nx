@@ -4,9 +4,6 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-/// Names the instance's folder, and turns the hands on in a debug build.
-pub const HANDS: &str = "ZOOTR_HANDS";
-
 /// The page's dev server, for Vite and the app both.
 pub const PORT: &str = "ZOOTR_DEV_PORT";
 
@@ -49,6 +46,9 @@ pub enum What {
     },
     /// Text, to whatever has focus on the page.
     Type(String),
+    /// What the next open or save dialog gives back. Without one it's
+    /// cancelled.
+    Answer(PathBuf),
     Quit,
 }
 

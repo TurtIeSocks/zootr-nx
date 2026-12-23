@@ -13,13 +13,14 @@ use anyhow::{Context, Result};
 use objc2::runtime::{AnyClass, AnyObject, Bool, Imp, NSObjectProtocol, Sel};
 use objc2::{ClassType, MainThreadMarker, msg_send, sel};
 use objc2_app_kit::{
-    NSApplication, NSApplicationActivationPolicy, NSEvent, NSEventType, NSWindow,
+    NSApplication, NSApplicationActivationPolicy, NSEvent, NSEventType, NSMenu, NSWindow,
     NSWindowCollectionBehavior, NSWindowOrderingMode,
 };
 use objc2_foundation::{NSPoint, NSRect};
 use objc2_web_kit::WKWebView;
 use tauri::{AppHandle, Manager};
 use zootr_devtools::app::wire::{State, Window};
+use zootr_game::doors;
 
 /// Farther left than any screen.
 const AWAY: f64 = -20_000.0;
@@ -77,6 +78,7 @@ pub(super) fn hide() -> Result<()> {
     }
     type Plain = extern "C-unwind" fn(&AnyObject, Sel);
     type Says = extern "C-unwind" fn(&AnyObject, Sel) -> Bool;
+    type PopUp = extern "C-unwind" fn(&NSMenu, Sel) -> Bool;
     type Fits = extern "C-unwind" fn(&AnyObject, Sel, NSRect) -> NSRect;
     let window = NSWindow::class();
     let app = NSApplication::class();
@@ -158,6 +160,13 @@ pub(super) fn hide() -> Result<()> {
             Some(&POLICY),
         ),
         (app, sel!(sendEvent:), imp!(send, Send), Some(&SEND)),
+        // A menu opens on the real screen, and holds the app until it closes.
+        (
+            NSMenu::class(),
+            sel!(popUpMenuPositioningItem:atLocation:inView:),
+            imp!(pop_up, PopUp),
+            None,
+        ),
     ];
     for (class, name, new, own) in swaps {
         replace(class, name, new, own)?;
@@ -179,6 +188,15 @@ fn replace(class: &AnyClass, name: Sel, new: Imp, own: Option<&Own>) -> Result<(
 }
 
 extern "C-unwind" fn nothing(_: &AnyObject, _: Sel) {}
+
+extern "C-unwind" fn pop_up(menu: &NSMenu, _: Sel) -> Bool {
+    let items: Vec<_> = (menu.itemArray().iter())
+        .filter(|i| !i.isSeparatorItem())
+        .map(|i| i.title().to_string())
+        .collect();
+    doors::noted("menu", items.join(", "));
+    Bool::NO
+}
 
 extern "C-unwind" fn yes(_: &AnyObject, _: Sel) -> Bool {
     Bool::YES

@@ -17,7 +17,7 @@ use anyhow::{Context, Result, bail};
 mod adopt;
 mod moves;
 mod stranded;
-mod unowned;
+pub(super) mod unowned;
 
 use super::loans::{Loan, Loans};
 use super::snapshots::Why;
