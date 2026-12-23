@@ -18,7 +18,7 @@ use crate::nav::went::{Done, Gone, Reason, Went};
 use crate::play::Input;
 use crate::target::Picked;
 use zootr_derive::nav::graph::Graph;
-use zootr_derive::nav::kinds;
+use zootr_derive::nav::{Level, kinds};
 use zootr_game::gamedata::GameData;
 use zootr_game::placed::Placement;
 
@@ -109,16 +109,19 @@ pub fn go_using<M: Memory, I: Input, W, U>(
     warp: impl FnOnce() -> Result<(W, bool)>,
     using: impl FnOnce(&mut Drive<'_, Dev<M>, I>, &Graph, &Placement, bool) -> Result<U>,
 ) -> Result<Walk<W, U>> {
-    let level = here::level(dev, romfs, game)?;
-    let placement = &picked.placement(&level)?;
-    let graph = level.graph();
     // To use it, the walk ends at the spot its kind needs, which for a door
     // is on Link's side.
-    let ends = || match how.then_use {
-        true => act::spot(&graph, placement, dev.link()?),
-        false => Ok(placement.pose.at),
+    let ends = |level: &Level| {
+        let placement = picked.placement(level)?;
+        match how.then_use {
+            true => act::spot(&level.graph(), &placement, dev.link()?),
+            false => Ok(placement.pose.at),
+        }
     };
-    let mut goal = ends()?;
+    let level = here::routed(dev, romfs, game, ends)?;
+    let placement = &picked.placement(&level)?;
+    let graph = level.graph();
+    let mut goal = ends(&level)?;
     // Under water, Link is warped to the surface over it and sinks there:
     // the harness plays only the last metre to a holder, and the rest of
     // the way is what logic vouches for.
@@ -139,7 +142,7 @@ pub fn go_using<M: Memory, I: Input, W, U>(
         let start = Instant::now();
         breach = breach::open(dev, &mut *drive.input, (romfs, game), &graph, placement)?;
         if breach.as_ref().is_some_and(Breach::through) {
-            goal = ends()?;
+            goal = ends(&level)?;
             went = drive.walk(&graph, goal, ARRIVE)?;
             went.secs = start.elapsed().as_secs_f32();
         }

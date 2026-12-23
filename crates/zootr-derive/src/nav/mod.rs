@@ -235,8 +235,8 @@ impl Level {
     /// The level with its collision floors (room reach spec, rules 9 to
     /// 11) added to the mesh as faces, for Link at his age there, none
     /// under the obstacles `under` (shutters, webs). Derive
-    /// uses them; the sweep and `dev go` keep the navmesh alone until a
-    /// live run shows routes over them hold.
+    /// uses them, and `dev go` where the navmesh alone has no route; the
+    /// sweep keeps the navmesh.
     pub fn with_floors(mut self, romfs: &Romfs, under: &[shape::Solid]) -> Result<Self> {
         let height = floors::height(romfs, self.child)?;
         let float = water::float(self.child);

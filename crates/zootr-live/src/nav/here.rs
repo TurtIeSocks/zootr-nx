@@ -17,7 +17,7 @@ use crate::dev::timing::timed;
 use crate::dev::{Dev, State};
 use crate::live::Memory;
 use zootr_derive::nav::bounds::{Reader, Verdict, Where};
-use zootr_derive::nav::{Level, kept, kinds};
+use zootr_derive::nav::{Level, kept, kinds, route};
 use zootr_game::placed;
 use zootr_game::placed::Placement;
 use zootr_logic::rules::Have;
@@ -88,6 +88,42 @@ pub fn floored_in<M: Memory>(
     let placed = timed("placements", || kept::placements(game, &state.map, read))?;
     let flags = timed("water flags", || water_flags(dev, &placed));
     kept::floored(romfs, game, &state.map, state.child, flags)
+}
+
+/// The level a walk from Link goes over, to where `goal` says it ends there:
+/// [`level`], else [`floored`] when only its collision floors join the
+/// two, else [`level`] again, for its own reason. Of 98 walks the navmesh
+/// had no route for, the floors had one for 31 (the player runs of December
+/// 2026).
+pub fn routed<M: Memory>(
+    dev: &Dev<M>,
+    romfs: &Romfs,
+    game: &Path,
+    goal: impl Fn(&Level) -> Result<[f32; 3]>,
+) -> Result<Arc<Level>> {
+    let link = dev.link()?;
+    joining(
+        Arc::new(level(dev, romfs, game)?),
+        || floored(dev, romfs, game),
+        |level| Ok(route::plan(&level.graph(), link, goal(level)?).is_ok()),
+    )
+}
+
+/// `plain` when it `joins` the two ends of a walk or nothing does, else
+/// `floored`, built only then: Kakariko Village's took 8 s.
+fn joining(
+    plain: Arc<Level>,
+    floored: impl FnOnce() -> Result<Arc<Level>>,
+    joins: impl Fn(&Level) -> Result<bool>,
+) -> Result<Arc<Level>> {
+    if joins(&plain)? {
+        return Ok(plain);
+    }
+    let floored = floored()?;
+    Ok(match joins(&floored)? {
+        true => floored,
+        false => plain,
+    })
 }
 
 /// What Link holds in the running game, as logic counts items: each actor
@@ -210,6 +246,41 @@ mod tests {
         assert_eq!(set(Ok(vec![true, false])), [true, false]);
         assert_eq!(set(Ok(vec![false, true])), [false, true]);
         assert_eq!(set(Err(anyhow::anyhow!("no game"))), [false, false]);
+    }
+
+    #[test]
+    fn a_walk_goes_over_the_collision_floors_only_where_they_alone_join_it() {
+        use zootr_derive::nav::fixture::{mesh, quad};
+        let level = |map| {
+            Arc::new(Level::new(
+                map,
+                mesh(&[quad(0.0, 0.0, 1.0, 1.0, 0.0)]),
+                vec![],
+            ))
+        };
+        // The map walked over, and whether its floors were built.
+        let walked = |plain: bool, floors: bool| {
+            let mut built = false;
+            let floored = || {
+                built = true;
+                Ok(level("FakeFloored"))
+            };
+            let joins = |l: &Level| {
+                Ok(if l.map == "FakeFloored" {
+                    floors
+                } else {
+                    plain
+                })
+            };
+            let map = joining(level("FakePlain"), floored, joins)
+                .unwrap()
+                .map
+                .clone();
+            (map, built)
+        };
+        assert_eq!(walked(true, true), ("FakePlain".to_owned(), false));
+        assert_eq!(walked(false, true), ("FakeFloored".to_owned(), true));
+        assert_eq!(walked(false, false), ("FakePlain".to_owned(), true));
     }
 
     fn gone() -> crate::nav::went::Gone {
