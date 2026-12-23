@@ -220,6 +220,19 @@ mod tests {
         let (packs, needs): (Vec<_>, Vec<_>) =
             (needs.into_iter()).partition(|(id, _)| PACKS.contains(id));
         assert_eq!(packs, PACKS.map(|p| (p, Requires::is(Sizes::Custom))));
+        // Each drops row's own rows wait for its Custom.
+        let drops = [
+            (Setting::DropSizes, DROP_AMMO.map(|(id, _)| id).to_vec()),
+            (Setting::BreakableDrops, BREAKABLE_WEIGHTS.to_vec()),
+            (Setting::EnemyDrops, ENEMY_WEIGHTS.to_vec()),
+        ];
+        let drops: Vec<_> = (drops.into_iter())
+            .flat_map(|(on, ids)| {
+                (ids.into_iter()).map(move |id| (id, Requires::is(Pick(on, "custom"))))
+            })
+            .collect();
+        let (custom, needs): (Vec<_>, Vec<_>) = needs.into_iter().partition(|n| drops.contains(n));
+        assert_eq!(custom, drops);
         let (needs, tail) = needs.split_at(needs.len() - enemies.len());
         assert!(
             tail.iter()

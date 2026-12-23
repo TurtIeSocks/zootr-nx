@@ -89,7 +89,7 @@ fn a_vanilla_game_drops_bombchus_only_with_the_setting() {
         let new_game = crate::start_edits::new_game(&settings).unwrap();
         assert!(!new_game.randomized);
         shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
-        let globals = dir.join("romfs").join(crate::bombchu_drops::GLOBALS);
+        let globals = dir.join("romfs").join(crate::drops::GLOBALS);
         globals.is_file()
     };
     assert!(!stocked(false));

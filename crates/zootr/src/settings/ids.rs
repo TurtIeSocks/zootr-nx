@@ -33,8 +33,26 @@ words! {
         ShuffleGanonsSoul = "shuffle-ganons-soul";
         DaySkulltulas = "day-skulltulas";
         BreakablesRespawn = "breakables-respawn";
-        /// Bombchus among the drops (`bombchu_drops`).
+        /// Bombchus among the drops (`drops::bombchus`).
         BombchuDrops = "bombchu-drops";
+        /// How much ammo one drop leaves (`drops`).
+        DropSizes = "drop-sizes";
+        DropBombs = "drop-bombs";
+        DropBombchus = "drop-bombchus";
+        /// Arrows or Deku Seeds: the game drops both from one row, by age.
+        DropArrows = "drop-arrows";
+        DropNuts = "drop-nuts";
+        DropSticks = "drop-sticks";
+        BreakableDrops = "breakable-drops";
+        BreakableDropHearts = "breakable-drop-hearts";
+        BreakableDropMagic = "breakable-drop-magic";
+        BreakableDropAmmo = "breakable-drop-ammo";
+        BreakableDropRupees = "breakable-drop-rupees";
+        EnemyDrops = "enemy-drops";
+        EnemyDropHearts = "enemy-drop-hearts";
+        EnemyDropMagic = "enemy-drop-magic";
+        EnemyDropAmmo = "enemy-drop-ammo";
+        EnemyDropRupees = "enemy-drop-rupees";
         /// How much an ammo pack gives ([`crate::packs`]).
         PackSizes = "pack-sizes";
         PackBombs = "pack-bombs";

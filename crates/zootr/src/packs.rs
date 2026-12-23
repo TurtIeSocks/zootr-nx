@@ -153,7 +153,7 @@ impl Packs {
         (AMMO.iter().zip(counts)).filter(|(a, n)| a.vanilla != *n)
     }
 
-    fn counts(&self) -> [i32; KINDS] {
+    pub(crate) fn counts(&self) -> [i32; KINDS] {
         let at = match self.sizes {
             Sizes::Vanilla => return AMMO.map(|a| a.vanilla),
             Sizes::Custom => return self.custom,
