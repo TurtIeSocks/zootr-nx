@@ -19,8 +19,8 @@ use zootr_game::{copies, durable, foliage, per_seed, prune, start_pos, zip};
 // What moved down to `zootr-ids`.
 
 pub use zootr_ids::{
-    ammo, buildings, dungeon, grid, packs, pouch, prices, progressive, settings, starting, steps,
-    vocab,
+    ammo, areas, buildings, dungeon, grid, packs, pouch, prices, progressive, settings, starting,
+    steps, vocab,
 };
 use zootr_ids::{bottles, low, shows};
 
@@ -158,6 +158,7 @@ mod shortcuts;
 pub mod shuffle;
 pub mod signs;
 pub mod silver;
+pub mod silver_items;
 mod song_events;
 mod songbook;
 pub mod souls;

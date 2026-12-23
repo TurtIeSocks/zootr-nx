@@ -8,7 +8,8 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
-use crate::ap::names::{area, item, locations};
+use crate::ap::names::{item, locations};
+use crate::areas::area;
 use crate::check_names::prefixes;
 use crate::generate::Spot;
 use crate::known::flag;

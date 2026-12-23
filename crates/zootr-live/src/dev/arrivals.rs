@@ -9,7 +9,6 @@ use super::Place;
 use crate::dungeon::Dungeon;
 use crate::known::{Name, field, flag, flow, map};
 use crate::placed::{ADULT, CHILD};
-use zootr::ap::names;
 use zootr::map::art;
 use zootr::tools::words;
 
@@ -291,7 +290,7 @@ fn folder(map: &str) -> &str {
 
 /// The area's name, or its folder's words when we have none.
 fn area(folder: &str) -> String {
-    names::area(folder).map_or_else(|_| words(folder), str::to_owned)
+    crate::areas::area(folder).map_or_else(|_| words(folder), str::to_owned)
 }
 
 /// What `table` holds for `spot`.
@@ -377,7 +376,7 @@ mod tests {
                 "{p} has no name"
             );
             assert!(
-                folder(&p.map) == ARENA.get() || names::area(folder(&p.map)).is_ok(),
+                folder(&p.map) == ARENA.get() || crate::areas::area(folder(&p.map)).is_ok(),
                 "{p}'s area has no name"
             );
         }

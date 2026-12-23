@@ -458,7 +458,7 @@ impl<'a> Parts<'a> {
         if maps_move(new_game).dealt() {
             map_copies::write(romfs, builder, tables)?;
         }
-        crate::silver::items::write(romfs, builder, tables, new_game.silver_rupees)?;
+        crate::silver_items::write(romfs, builder, tables, new_game.silver_rupees)?;
         // One tag table for all: each adds its copies' rows.
         let mut tags = crate::rsdb::Tags::load(romfs)?;
         let lifted = pickups::lifter_drops(&self.reads.pieces, drops, Lines::of(new_game));

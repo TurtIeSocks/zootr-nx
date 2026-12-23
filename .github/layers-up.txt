@@ -68,7 +68,6 @@ logic/start.rs gifts
 logic/why.rs ledger
 logic/why.rs shops
 logic/why.rs standing
-made.rs silver
 menu_slots.rs masks
 picked/mod.rs generate
 pickups/taken.rs generate
@@ -89,8 +88,6 @@ rules/schema/values.rs ap
 rules/words/mod.rs key_tints
 rules/words/mod.rs seed_names
 rules/words/places.rs ledger
-seed_names.rs silver
-silver/items.rs ap
 souls/mini.rs fish
 standing/mod.rs generate
 tracker/mod.rs ap

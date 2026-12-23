@@ -7,7 +7,7 @@
 # rules, places and the engine
 zootr-logic: check_names damage entrances fill gates goals impossible key_rooms keys logic places return_start rules shape tools
 # what we invented: items, events, notices, our menu
-zootr-content: ageless ageless_items beans bombchu_bags bronze_scale door_keys filler foreign goal_key grant heights held hook_event hunt ice_traps key_tints made magic map_copies marks menu_slots notes notice opening overlay pack_rows paint power_bracelet rocs_feather seed_names songbook souls standins starter_bags text twins znx_menu
+zootr-content: ageless ageless_items beans bombchu_bags bronze_scale door_keys filler foreign goal_key grant heights held hook_event hunt ice_traps key_tints made magic map_copies marks menu_slots notes notice opening overlay pack_rows paint power_bracelet rocs_feather seed_names silver_items songbook souls standins starter_bags text twins znx_menu
 # sounds, colors, models
 zootr-cosmetics: audio colors model
 # the shuffles and the time savers

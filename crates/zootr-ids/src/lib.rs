@@ -15,6 +15,7 @@ use zootr_game::{
 use zootr_game::{game, items};
 
 pub mod ammo;
+pub mod areas;
 pub mod bottles;
 pub mod buildings;
 pub mod dungeon;

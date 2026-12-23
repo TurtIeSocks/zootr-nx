@@ -618,7 +618,7 @@ fn write_text(
     }
     // Copies' own lines before the shelves', so a copy on a shelf takes its
     // caption from its own lines.
-    let silver = crate::silver::items::captions(new_game.silver_rupees)?;
+    let silver = crate::silver_items::captions(new_game.silver_rupees)?;
     let packs = crate::pack_rows::captions(&new_game.packs);
     let mut copies = vec![
         packs,
@@ -719,7 +719,7 @@ fn sets(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::co
     if maps_move(new_game).dealt() {
         sets.extend(map_copies::sets());
     }
-    sets.extend(crate::silver::items::sets(new_game.silver_rupees));
+    sets.extend(crate::silver_items::sets(new_game.silver_rupees));
     sets.extend(crate::hunt::piece::sets(new_game.hunt));
     sets
 }

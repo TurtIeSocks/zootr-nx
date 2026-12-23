@@ -7,7 +7,6 @@
 use anyhow::Result;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use super::{PER_PUZZLE, Puzzle, copy_of, count, numbered, pouch, rupee};
 use crate::actors::Tables;
 use crate::copies::{self, Sets, Shows};
 use crate::keys::SMALL;
@@ -15,6 +14,9 @@ use crate::known::{actor, item};
 use crate::paint::{Color, Host, Look};
 use crate::settings::SilverRupees;
 use crate::text::{Copies, CopyLine, Says};
+
+pub mod puzzles;
+use puzzles::{PER_PUZZLE, PUZZLES, Puzzle, copy_of, count, numbered, pouch, rupee};
 
 /// The pouch's model: the Kokiri Wallet's, one silver for every puzzle.
 /// The wallet has no metal map, so it reads as silver leather.
@@ -99,7 +101,7 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
 
 /// A copy's English lines, by [`TEXT_PARTS`].
 fn lines(puzzle: &Puzzle, is_pouch: bool) -> Result<[String; 3]> {
-    let dungeon = crate::ap::names::area(puzzle.map)?;
+    let dungeon = crate::areas::area(puzzle.map)?;
     let name = &puzzle.name;
     Ok(match is_pouch {
         true => [
@@ -118,7 +120,7 @@ fn lines(puzzle: &Puzzle, is_pouch: bool) -> Result<[String; 3]> {
 /// The English name of `item`'s get, if it's a silver copy.
 pub fn english_name(item: &str) -> Option<String> {
     let (nn, is_pouch) = copy_of(item)?;
-    let [name, ..] = lines(&super::PUZZLES[nn - 1], is_pouch).ok()?;
+    let [name, ..] = lines(&PUZZLES[nn - 1], is_pouch).ok()?;
     Some(name)
 }
 
@@ -127,7 +129,7 @@ pub fn english_name(item: &str) -> Option<String> {
 pub fn captions(mode: SilverRupees) -> Result<Copies<'static>> {
     let mut new = Vec::new();
     for (copy, nn, is_pouch) in made(mode) {
-        let lines = lines(&super::PUZZLES[nn - 1], is_pouch)?;
+        let lines = lines(&PUZZLES[nn - 1], is_pouch)?;
         new.extend(CopyLine::get_text(copy, SMALL, lines.map(Says::Text)));
     }
     Ok(Copies::of_items(new))
@@ -190,7 +192,7 @@ mod tests {
     fn each_mode_makes_its_copies_and_credits() {
         assert!(made(SilverRupees::Vanilla).is_empty());
         let rupees = sets(SilverRupees::Shuffled);
-        assert_eq!(rupees.len(), super::super::PUZZLES.len());
+        assert_eq!(rupees.len(), super::PUZZLES.len());
         assert_eq!(rupees[0], (rupee(1), Sets::Add(count(1), 1)));
         let pouches = sets(SilverRupees::Pouches);
         assert_eq!(pouches[16], (pouch(17), Sets::Int(count(17), 5)));
@@ -203,7 +205,7 @@ mod tests {
         assert_eq!(name, "Ice Cavern Silver Rupee Pouch (Block Puzzle)");
         assert_eq!(english_name("Item_Rando_FakeThing"), None);
         let text = captions(SilverRupees::Shuffled).unwrap();
-        assert_eq!(text.new.len(), 3 * super::super::PUZZLES.len());
+        assert_eq!(text.new.len(), 3 * super::PUZZLES.len());
         assert!(matches!(&text.new[0].says, Says::Text(t) if t.contains("Basement")));
     }
 

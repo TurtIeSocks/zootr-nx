@@ -102,7 +102,7 @@ pub fn copy_name(actor: &str, area: impl Fn(&str) -> String, modes: &KeyModes) -
     if let Some(name) = crate::map_copies::copy_name(actor, &area) {
         return Some(name);
     }
-    if let Some(name) = crate::silver::items::english_name(actor) {
+    if let Some(name) = crate::silver_items::english_name(actor) {
         return Some(name);
     }
     let (place, english) = crate::key_tints::english_name(actor, modes)?;

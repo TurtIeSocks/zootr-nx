@@ -17,7 +17,7 @@ use crate::settings::NewGame;
 use crate::text::Copies;
 use crate::{
     beans, bombchu_bags, bronze_scale, door_keys, foreign, hunt, key_tints, magic, map_copies,
-    power_bracelet, rocs_feather, silver, souls, starter_bags,
+    power_bracelet, rocs_feather, silver_items, souls, starter_bags,
 };
 
 /// What a seed's items are built from: its new game, and the items standing
@@ -171,7 +171,7 @@ pub fn made_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<A
     if let Some(pack) = map_copies::copy_pack(romfs, item)? {
         return Ok(Some(pack));
     }
-    if let Some(pack) = silver::items::copy_pack(romfs, item)? {
+    if let Some(pack) = silver_items::copy_pack(romfs, item)? {
         return Ok(Some(pack));
     }
     for made in OURS {
@@ -194,7 +194,7 @@ static COPIES: [Painted; 5] = [
     // A ring measures as the small key, as tall as the ring and centred
     // where it is ([`key_tints::rings`]).
     (&key_tints::RING_LOOK, None),
-    (&silver::items::LOOK, None),
+    (&silver_items::LOOK, None),
     (&foreign::CLASS_LOOK, None),
 ];
 
