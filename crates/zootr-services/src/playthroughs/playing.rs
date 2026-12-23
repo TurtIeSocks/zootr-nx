@@ -31,9 +31,16 @@ pub fn stamp_of(entry: &Entry) -> String {
 /// A save file to write.
 pub struct ToWrite {
     pub path: PathBuf,
-    /// The swap folder it's in and the run whose save that holds, by name:
-    /// the edit is that run's, and goes back to it with the folder.
-    pub lent: Option<(PathBuf, String)>,
+    pub lent: Option<Lent>,
+}
+
+/// A run's save in a target's swap folder: an edit there is that run's, and
+/// goes back to it with the folder.
+pub struct Lent {
+    pub folder: PathBuf,
+    /// The run, by id and by name.
+    pub run: String,
+    pub name: String,
 }
 
 /// Slot `slot`'s save ([`Config::save_file`]), to write: refused while a
@@ -51,7 +58,11 @@ pub fn to_write(slot: &str) -> Result<ToWrite> {
     let mut lent = None;
     for dir in targets.iter().filter_map(|t| t.save_dir.as_deref()) {
         if let Some(run) = runs.lent_at(&config, dir)? {
-            lent = Some((dir.to_owned(), run.name.clone()));
+            lent = Some(Lent {
+                folder: dir.to_owned(),
+                run: run.id.clone(),
+                name: run.name.clone(),
+            });
             break;
         }
     }

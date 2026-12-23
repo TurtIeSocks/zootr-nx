@@ -31,12 +31,65 @@ pub fn play<G>(
     install: impl FnOnce() -> Result<()>,
     gate: impl FnOnce() -> G,
 ) -> Result<Opened> {
-    let open = |t: &Target, args: &[String], env: &[(String, String)]| {
-        zootr_game::platform::open_game(&t.app, args, env, t.control.as_deref())
-            .with_context(|| format!("Couldn't open {}", t.app.display()))
-    };
     let (config, dir) = (Config::load()?, super::dir()?);
-    play_in(&config, &dir, id, install, gate, History::load, open)
+    play_in(&config, &dir, id, install, gate, History::load, start)
+}
+
+/// Opens target `name`'s game with no run, on the save folder it has, and
+/// tells the turn queue it's the maintainer's. `gate` is as [`play`]'s. The
+/// game counts as running until the [`Launching`] drops.
+pub fn boot<G>(name: &str, gate: impl FnOnce() -> G) -> Result<(Target, Launching)> {
+    boot_in(&Config::load()?, name, gate, start)
+}
+
+/// [`boot`] on `config`'s targets, `open` opening the game.
+fn boot_in<G>(
+    config: &Config,
+    name: &str,
+    gate: impl FnOnce() -> G,
+    open: impl FnOnce(&Target, &[String], &[(String, String)]) -> Result<()>,
+) -> Result<(Target, Launching)> {
+    let target = config.named(name)?.clone();
+    let args = target.launch_args(config.game.as_deref())?;
+    let env = target.launch_env(None)?;
+    let held = gate();
+    closed(&target)?;
+    let launching = opened(&target, &args, &env, held, open)?;
+    let playing = target.clone();
+    crate::turn::plays(config.turn.clone(), move || playing.running());
+    Ok((target, launching))
+}
+
+/// Refuses while `target`'s game runs.
+fn closed(target: &Target) -> Result<()> {
+    ensure!(
+        !target.running(),
+        "Close the game first: {} is running",
+        target.name
+    );
+    Ok(())
+}
+
+/// Starts `target`'s game with `args` and `env`.
+fn start(target: &Target, args: &[String], env: &[(String, String)]) -> Result<()> {
+    zootr_game::platform::open_game(&target.app, args, env, target.control.as_deref())
+        .with_context(|| format!("Couldn't open {}", target.app.display()))
+}
+
+/// Marks `target` running, lets go of the gate `held`, then `open`s its
+/// game.
+fn opened<G>(
+    target: &Target,
+    args: &[String],
+    env: &[(String, String)],
+    held: G,
+    open: impl FnOnce(&Target, &[String], &[(String, String)]) -> Result<()>,
+) -> Result<Launching> {
+    target.claim_settings()?;
+    let launching = target.launching();
+    drop(held);
+    open(target, args, env)?;
+    Ok(launching)
 }
 
 /// Waits for run `id`'s game on `target` to quit, then copies a lent save
@@ -97,11 +150,7 @@ fn play_in<G>(
 ) -> Result<Opened> {
     let name = Runs::load_from(dir)?.get(id)?.target.clone();
     let target = config.named(&name)?.clone();
-    ensure!(
-        !target.running(),
-        "Close the game first: {} is running",
-        target.name
-    );
+    closed(&target)?;
     let args = target.launch_args(config.game.as_deref())?;
     // The launch's snapshot first, so the reinstall's finds it taken.
     Runs::edit_in(dir, |runs| runs.snapshot(config, id, Why::Launch))?;
@@ -110,10 +159,7 @@ fn play_in<G>(
     let history = history()?;
     let save = Runs::edit_in(dir, |runs| runs.lend(config, &history, id, Target::running))?;
     let env = target.launch_env(save.as_deref())?;
-    target.claim_settings()?;
-    let launching = target.launching();
-    drop(held);
-    open(&target, &args, &env)?;
+    let launching = opened(&target, &args, &env, held, open)?;
     let run = Runs::edit_in(dir, |runs| Ok(runs.launched(id)?.clone()))?;
     let playing = target.clone();
     let queue = crate::turn::plays(config.turn.clone(), move || playing.running());
@@ -194,5 +240,31 @@ mod tests {
         assert_eq!(read(&folder).as_deref(), Some("a played"));
         assert_eq!(loan(&runs, "FakePlayed").unwrap().run, a);
         assert_eq!(runs.get(&b).unwrap().state(), State::New);
+    }
+
+    /// The dev page's Play, while the game it opens is up already.
+    #[test]
+    fn a_game_that_runs_isnt_opened_again() {
+        let dir = scratch::dir("zootr-boot-twice");
+        let (mut config, ..) = setup(&dir);
+        config.targets[0].name = "FakeBooted".into();
+        let mut opens = 0;
+        let mut boot = || {
+            boot_in(
+                &config,
+                "FakeBooted",
+                || (),
+                |_, _, _| {
+                    opens += 1;
+                    Ok(())
+                },
+            )
+        };
+        let first = boot().unwrap();
+        let again = boot().map(drop).unwrap_err().to_string();
+        assert_eq!(again, "Close the game first: FakeBooted is running");
+        drop(first);
+        boot().map(drop).unwrap();
+        assert_eq!(opens, 2);
     }
 }

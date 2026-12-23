@@ -42,9 +42,9 @@ use serde_json::Value;
 use crate::config::{Config, Draft, Target};
 use crate::history::{History, Summary};
 
-pub use launch::{Opened, play, settle_loans, wait_back};
+pub use launch::{Opened, boot, play, settle_loans, wait_back};
 pub use next::{Next, next_seed, restyle};
-pub use playing::{Holds, ToWrite, stamp_of, to_write};
+pub use playing::{Holds, Lent, ToWrite, stamp_of, to_write};
 pub use progress::{PLAY_TIME, Progress, progress};
 pub use scope::Scope;
 pub use seed::Build;

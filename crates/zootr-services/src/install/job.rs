@@ -8,8 +8,7 @@ use anyhow::Result;
 use super::place::building;
 use super::{folders, install_stamped, refresh};
 use crate::config::{Config, Target};
-use crate::history::History;
-use zootr_game::progress::{self, Run};
+use zootr_game::progress::Run;
 use zootr_ids::settings::Settings;
 use zootr_seed::generate::{self, About, Extras, Report};
 
@@ -43,9 +42,8 @@ pub struct Job<'a> {
 }
 
 impl Job<'_> {
-    /// Builds the seed as `run`. A stop that took the mod off leaves
-    /// History with nothing installed. `None` when a reinstall found the
-    /// targets holding the seed already, nothing built.
+    /// Builds the seed as `run`. `None` when a reinstall found the targets
+    /// holding the seed already, nothing built.
     pub fn build(&self, run: Run) -> Result<Option<Report>> {
         let (seed, settings, place) = (self.seed, self.settings, self.place);
         let (target, logs) = self.run.unzip();
@@ -105,15 +103,6 @@ impl Job<'_> {
             let share = zootr_seed::share::encode(seed, settings, extras);
             let log = (run.log()).map_or_else(String::new, |l| format!(", log {}", l.display()));
             log::info!("Seed {seed} {what} (share {share}){log}");
-        }
-        if let Err(e) = &report
-            && progress::took_off(e)
-            && let Err(e) = History::edit(|history| {
-                history.install(None);
-                Ok(())
-            })
-        {
-            log::warn!("Couldn't clear the installed seed: {e:#}");
         }
         report
     }

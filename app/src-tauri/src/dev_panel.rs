@@ -16,6 +16,7 @@ use zootr_live::dev::{self, Dev, Place};
 use zootr_live::live::actors::Hidden;
 use zootr_live::live::{self, Memory};
 
+use crate::running::Answers;
 use crate::{Live, Res, blocking, cached};
 
 /// What the dev panel, the test setup and plando pick from.
@@ -50,23 +51,16 @@ impl Places {
 /// of `main` on the Mac, and dropped the values' kept places.
 static ATTACHED: Mutex<Option<(Target, Arc<Dev>)>> = Mutex::new(None);
 
-/// How long a read of whether the harness started the game holds: `ps`
+/// Whether the harness started each target's game, held two seconds: `ps`
 /// is slow beside a memory read, and the watch asks ten times a second.
-const HARNESS_EVERY: Duration = Duration::from_secs(2);
-static HARNESS_SEEN: Mutex<Option<(Instant, bool)>> = Mutex::new(None);
+static HARNESSED: Answers = Answers::standing(Duration::from_secs(2));
 
 /// Whether `target`'s game was started by the harness, for an agent's run.
 fn harnessed(target: &Target) -> bool {
-    let mut seen = HARNESS_SEEN.lock().unwrap();
-    if let Some((at, was)) = *seen
-        && at.elapsed() < HARNESS_EVERY
-    {
-        return was;
-    }
-    let pids = zootr_live::game_window::pids(&target.app).unwrap_or_default();
-    let now = zootr_live::game_window::harnessed(&pids);
-    *seen = Some((Instant::now(), now));
-    now
+    HARNESSED.at(target, Instant::now(), |target| {
+        let pids = zootr_live::game_window::pids(&target.app).unwrap_or_default();
+        zootr_live::game_window::harnessed(&pids)
+    })
 }
 
 /// The running game, through the picked target: the one attached before

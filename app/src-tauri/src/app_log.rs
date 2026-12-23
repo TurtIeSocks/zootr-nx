@@ -139,8 +139,8 @@ pub(crate) struct AppLogState {
 struct Book {
     lines: VecDeque<Line>,
     next: u32,
-    /// When each repeat key was last logged.
-    seen: HashMap<(Level, String), Instant>,
+    /// When each repeat key was last logged, for each run.
+    seen: HashMap<(Level, String, Option<String>), Instant>,
     file: Option<File>,
     /// The home folder, written `~`.
     home: Option<String>,
@@ -151,7 +151,7 @@ struct Book {
 impl Book {
     /// Adds a line and writes it to the file, and to run `run`'s log
     /// when it has one, unless the same `key` (the text, when none) was
-    /// logged within [`REPEAT`] of `now`.
+    /// logged for that run within [`REPEAT`] of `now`.
     fn push(
         &mut self,
         level: Level,
@@ -161,7 +161,7 @@ impl Book {
         time: String,
         run: Option<String>,
     ) -> Option<Line> {
-        let seen = (level, key.unwrap_or(text).to_owned());
+        let seen = (level, key.unwrap_or(text).to_owned(), run.clone());
         if (self.seen.get(&seen)).is_some_and(|&at| now.duration_since(at) < REPEAT) {
             return None;
         }
@@ -483,5 +483,17 @@ mod tests {
         );
         let text = std::fs::read_to_string(path).unwrap();
         assert_eq!(text, "12:00:00  warn   x at ~/a\n");
+    }
+
+    #[test]
+    fn a_line_two_runs_log_goes_to_each_ones_log() {
+        let (mut b, now) = (book(), Instant::now());
+        let mut of = |run: &str| {
+            let run = Some(run.to_owned());
+            b.push(Level::Info, "no game", None, now, "".into(), run)
+        };
+        assert!(of("abcd1234").is_some());
+        assert!(of("ef567890").is_some(), "the other run's own");
+        assert!(of("abcd1234").is_none(), "a repeat");
     }
 }

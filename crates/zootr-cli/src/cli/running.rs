@@ -184,19 +184,7 @@ pub(super) fn set(romfs: &Romfs, name: &str, value: &str) -> Result<()> {
 }
 
 pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()> {
-    let reads = matches!(
-        cmd,
-        DevCommand::State
-            | DevCommand::Shot { .. }
-            | DevCommand::Here { .. }
-            | DevCommand::Where { .. }
-            | DevCommand::Around { .. }
-            | DevCommand::Scene { .. }
-            | DevCommand::Go { plan: true, .. }
-            | DevCommand::Checked { .. }
-            | DevCommand::Nearby { .. }
-    );
-    let game = Dev::new(attach(!reads)?)?;
+    let game = Dev::new(attach(!cmd.reads())?)?;
     if !cmd.plays() {
         println!("{}", done(&game, romfs, game_path, cmd)?);
         return Ok(());

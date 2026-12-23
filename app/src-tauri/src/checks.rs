@@ -500,7 +500,9 @@ fn bench_state(app: &AppHandle) -> ChecksState {
     let held = app.state::<crate::bench::Benches>().held();
     ChecksState {
         id: None,
-        rows: held.map(|b| b.rows()).unwrap_or_default(),
+        rows: held
+            .map(|b| crate::bench::rows(&b.bench))
+            .unwrap_or_default(),
         doors: vec![],
         start: vec![],
         stones: vec![],
