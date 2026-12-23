@@ -170,6 +170,9 @@ forest-exit-open = "setting:open-forest=exit-only or setting:open-forest=open or
 # Lake Hylia is full for adult Link: Morpha fell, or the setting fills it.
 lake-full = "setting:lake-refilled or beat:morpha"
 
+# Zora's Domain is thawed for adult Link: Morpha fell, or the setting did it.
+domain-thawed = "setting:zoras-domain-thawed or beat:morpha"
+
 # Lake Hylia's sun shot down, and what fell from it picked up. Rain hides the
 # sun until Morpha falls or the setting stops it, and the shot lands on a
 # small island: a swim over the full lake, or a hover off the bean's leaf.

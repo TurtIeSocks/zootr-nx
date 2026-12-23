@@ -1294,7 +1294,8 @@
     "trick-no-zora-tunic": "toggle",
     "trick-reverse-mirage-desert": "toggle",
     "twenty-token-hint": "toggle",
-    "zelda-light-arrows-hint": "toggle"
+    "zelda-light-arrows-hint": "toggle",
+    "zoras-domain-thawed": "toggle"
   },
   "save": {
     "deaths": "#d30c8e29",

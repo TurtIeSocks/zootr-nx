@@ -283,6 +283,9 @@ impl<'a> Parts<'a> {
             crate::beans::plant(root)?;
         }
         crate::door::game_data(root, new_game.door)?;
+        if new_game.on.has(Setting::ZorasDomainThawed) {
+            crate::thaw::game_data(root)?;
+        }
         Ok(defaults)
     }
 
@@ -360,6 +363,9 @@ impl<'a> Parts<'a> {
             sheik_crater::write(romfs, builder)?;
             crate::running_man::write(romfs, builder)?;
             woods_tunnel::write(romfs, builder)?;
+        }
+        if new_game.on.has(Setting::ZorasDomainThawed) {
+            crate::thaw::write(builder)?;
         }
         if new_game.on.has(Setting::EarlyFireArrows) {
             crate::fire_arrows::write(builder)?;

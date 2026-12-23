@@ -194,6 +194,8 @@ words! {
         AdultDekuTree = "adult-deku-tree";
         /// The preset that fills Lake Hylia for adult Link ([`crate::lake`]).
         LakeRefilled = "lake-refilled";
+        /// The preset that thaws Zora's Domain before Morpha.
+        ZorasDomainThawed = "zoras-domain-thawed";
         /// The preset that brings the Fire Arrows' shot before Morpha.
         EarlyFireArrows = "early-fire-arrows";
         Menus = "menus";

@@ -241,7 +241,9 @@ pub fn boot(
     give: &[String],
 ) -> Result<Vec<String>> {
     let (map, spot) = spawn.split_once('/').context("a spawn is MAP/SPOT")?;
-    check(romfs, spawn)?;
+    // An `_Alternative` map has its plain map's spots.
+    let plain = map.strip_suffix("_Alternative").unwrap_or(map);
+    check(romfs, &format!("{plain}/{spot}"))?;
     first_map(romfs, rewrites, map, spot)?;
     if map != FIRST.get() {
         away(romfs, rewrites)?;

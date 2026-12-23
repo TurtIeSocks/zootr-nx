@@ -314,7 +314,7 @@ pub(crate) fn forest_progress(pick: OpenForest) -> Vec<(String, String)> {
     }
 }
 
-pub const PRESETS: [Preset; 13] = [
+pub const PRESETS: [Preset; 14] = [
     Preset {
         name: Setting::OpenForestAdult,
         label: "Open Forest (Adult)",
@@ -436,12 +436,22 @@ pub const PRESETS: [Preset; 13] = [
     Preset {
         name: Setting::LakeRefilled,
         label: "Lake Hylia Refilled",
-        what: "Adult Link finds Lake Hylia full, without beating Morpha. Zora's Domain and the tunnel to it stay frozen until he does",
+        what: "Adult Link finds Lake Hylia full, without beating Morpha. Zora's Domain and the tunnel to it stay frozen until he does, unless Zora's Domain Thawed is on",
         place: place::AREA_ACCESS,
         edits: Vec::new,
         give: &[],
         progress: &[],
         fields: crate::lake::refilled,
+    },
+    Preset {
+        name: Setting::ZorasDomainThawed,
+        label: "Zora's Domain Thawed",
+        what: "Adult Link finds Zora's Domain, its river and its fountain thawed, without beating Morpha. King Zora isn't frozen and the shop is open. Lake Hylia stays drained until Morpha falls, unless Lake Hylia Refilled is on",
+        place: place::AREA_ACCESS,
+        edits: Vec::new,
+        give: &[],
+        progress: &[],
+        fields: crate::lake::tunnel_open,
     },
     Preset {
         name: Setting::EarlyFireArrows,

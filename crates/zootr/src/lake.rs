@@ -14,8 +14,8 @@ const FULL: [Placement; 3] = [
 ];
 
 /// What stands there until then, but for the ice over the tunnel to Zora's
-/// Domain ([`Placement::LHIce`]): Link could dive in there and find no way
-/// out of a frozen Domain.
+/// Domain ([`TUNNEL`]): Link could dive in there and find no way out of a
+/// frozen Domain.
 const DRAINED: [Placement; 7] = [
     Placement::LHDrainedWaterPlane,
     Placement::LHDriedRiverbed,
@@ -26,21 +26,34 @@ const DRAINED: [Placement; 7] = [
     Placement::LHDryWaterfallMist,
 ];
 
-/// The full lake's pieces show for anyone but a child, and the drained
-/// one's only for a child. Their map is the adult's alone, so that's always
-/// and never.
+/// The ice over the tunnel to Zora's Domain.
+const TUNNEL: [Placement; 2] = [Placement::LHIce, Placement::LHIceGround];
+
+/// The full lake's pieces are there, and the drained one's aren't.
 pub fn refilled() -> Vec<String> {
-    let child = flag::SEQUENCE_IS_CHILDHOOD;
-    let shown = |p: &Placement, but_child: bool| {
-        let presence = format!("{}.Presence", p.hash());
-        [
-            format!("{presence}.{}={child}", field::FLAG_NAME),
-            format!("{presence}.{}={but_child}", field::IS_NEGATION),
-        ]
-    };
     let full = FULL.iter().flat_map(|p| shown(p, true));
     full.chain(DRAINED.iter().flat_map(|p| shown(p, false)))
         .collect()
+}
+
+/// The tunnel has no ice over it: for a Domain thawed before Morpha
+/// ([`crate::thaw`]).
+pub fn tunnel_open() -> Vec<String> {
+    TUNNEL.iter().flat_map(|p| shown(p, false)).collect()
+}
+
+/// `p` shows for anyone but a child, or only for a child. The map is the
+/// adult's alone, so that's always and never.
+fn shown(p: &Placement, always: bool) -> [String; 2] {
+    let presence = format!("{}.Presence", p.hash());
+    [
+        format!(
+            "{presence}.{}={}",
+            field::FLAG_NAME,
+            flag::SEQUENCE_IS_CHILDHOOD
+        ),
+        format!("{presence}.{}={always}", field::IS_NEGATION),
+    ]
 }
 
 #[cfg(test)]
@@ -69,6 +82,13 @@ mod tests {
 
     #[test]
     fn only_the_adult_lake_s_own_pieces_change() {
+        changes(&refilled(), &FULL, &DRAINED);
+        changes(&tunnel_open(), &[], &TUNNEL);
+    }
+
+    /// `edits` keep just `shows` there for good and take just `goes` away, in the
+    /// adult's map alone.
+    fn changes(edits: &[String], shows: &[Placement], goes: &[Placement]) {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -78,7 +98,7 @@ mod tests {
         for (rel, doc) in load_bancs(&romfs, field.collect()) {
             let mut root = Arc::unwrap_or_clone(doc.unwrap()).root;
             let before = presence(&mut root);
-            let changed = set_fields(&mut root, &refilled()).unwrap();
+            let changed = set_fields(&mut root, edits).unwrap();
             assert!(changed.is_empty() || rel.contains("_Adult_"), "{rel}");
             let after = presence(&mut root);
             assert_eq!(before.len(), after.len(), "{rel}");
@@ -102,7 +122,7 @@ mod tests {
         };
         full.sort();
         drained.sort();
-        assert_eq!(full, sorted(&FULL));
-        assert_eq!(drained, sorted(&DRAINED));
+        assert_eq!(full, sorted(shows));
+        assert_eq!(drained, sorted(goes));
     }
 }
