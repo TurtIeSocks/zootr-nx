@@ -262,6 +262,18 @@ impl Tables {
         Ok(())
     }
 
+    /// `name`'s break sets its key, as a grass tuft's or a pot's does. The
+    /// game asks its game actor's row, not its pack: without this a broken
+    /// actor's key stays off and it stands again at the next load.
+    pub fn keep_broken(&mut self, name: &str) -> Result<()> {
+        let rows = self.game.root.as_mut_array()?;
+        let at = position(rows, name)?;
+        let row = rows[at].as_mut_map()?;
+        row.insert(field::IS_RESPAWN.get().into(), Byml::Bool(true));
+        self.dirty = true;
+        Ok(())
+    }
+
     /// Rows for `name`, an actor like `like` in every way but its name.
     pub fn copy(&mut self, name: &str, like: &str) -> Result<()> {
         let (actor, game) = (row(&self.actor, like)?, row(&self.game, like)?);

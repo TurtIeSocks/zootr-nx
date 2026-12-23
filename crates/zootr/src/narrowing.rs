@@ -222,6 +222,7 @@ pub(crate) mod tests {
             hash,
             holder: actor::OBJ_T_BOX_A_02.to_string(),
             item: item.into(),
+            filler: None,
             get_event: None,
             substitute: None,
             presence: None,

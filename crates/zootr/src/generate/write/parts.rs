@@ -468,7 +468,7 @@ impl<'a> Parts<'a> {
         crate::marks::write(romfs, builder, tables, &mut tags, &lifted)?;
         // After the marks: a bush's marked copy takes its edit too.
         if new_game.bushes {
-            crate::bushes::write(romfs, builder)?;
+            crate::bushes::write(romfs, builder, tables)?;
         }
         if new_game.trees {
             crate::pickups::trees::write(romfs, builder)?;

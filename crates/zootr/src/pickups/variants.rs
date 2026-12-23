@@ -85,6 +85,7 @@ pub(crate) fn checks(mut pieces: Vec<ItemCheck>) -> Result<Vec<ItemCheck>> {
             .with_context(|| format!("variant {alternate:?} needs check {main:?}"))?;
         check.hash = main.hash();
         check.item.clone_from(&original.item);
+        check.filler = original.filler;
         alternates.push(check);
     }
     pieces.extend(alternates);

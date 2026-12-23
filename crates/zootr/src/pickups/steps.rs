@@ -4,8 +4,9 @@
 //! the one the holder gives and its drop isn't picked up yet. The holder is
 //! step 0, each step past it a copy. The gates are eager, so a pot standing
 //! in a loaded map swaps once Link levels up, and a step stays through its
-//! own get. A drop already lying removes
-//! itself ([`super::stale`]).
+//! own get. A leafy plant ([`crate::marks::lazy_only`]) takes lazy ones,
+//! and its get can't take it away: it's broken by then. A drop
+//! already lying removes itself ([`super::stale`]).
 //!
 //! A logic module that makes or watches a holder (`ItemCheck::watched`)
 //! gets its nodes copied for each step ([`super::groups`],
@@ -188,7 +189,7 @@ impl Steps {
         let copied = shows::copy_in(root, &self.copies)?;
         let named = shows::name_apart(root, &self.named)?;
         let fallen = shows::repoint(root, &self.fallen)?;
-        Ok(shows::gate(root, &self.gates)? || copied || named || fallen)
+        Ok(shows::gate(root, &self.gates, crate::marks::lazy_only)? || copied || named || fallen)
     }
 
     /// The shared pack's graphs: the take tick, and the drop graph's
@@ -208,7 +209,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::item;
     use crate::known::{actor, field, flag};
-    use crate::pickups::{FORTRESS_KEYS, FREESTANDING, Kind, POTS, ROCKS, SKULLTULAS};
+    use crate::pickups::{BUSHES, FORTRESS_KEYS, FREESTANDING, Kind, POTS, ROCKS, SKULLTULAS};
     use crate::world::presence_of;
 
     /// A Kokiri Forest pot, and the Death Mountain Crater heart piece.
@@ -287,6 +288,24 @@ mod tests {
     fn exp<'a>(steps: &'a Steps, name: &str) -> &'a [Op] {
         let e = steps.exps.iter().find(|(n, _)| n == name);
         &e.unwrap_or_else(|| panic!("no BoolExp {name}")).1
+    }
+
+    /// An eager gate on one that's off as Kokiri Forest loads crashes it.
+    #[test]
+    fn a_leafy_plants_steps_are_gated_lazily_and_a_ferns_eagerly() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let plant = Check::KFNearHouseOfTwinsChildBush3.hash();
+        let fern = Check::KFWeedingYardChildBush3.hash();
+        for (bush, read_lazily) in [(plant, true), (fern, false)] {
+            let (_, root, _) = placed(&BUSHES, bush, item::HOOKSHOT);
+            let actors = checks::actors(&root).unwrap();
+            for hash in [bush, copy_hash(bush, 1)] {
+                let a = actors.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
+                assert_eq!(lazy(a), read_lazily, "{hash}");
+            }
+        }
     }
 
     #[test]

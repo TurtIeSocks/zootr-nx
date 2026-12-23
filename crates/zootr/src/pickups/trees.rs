@@ -18,6 +18,7 @@ use ounce_formats::ainb::Patch;
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::{DROP, Kind};
+use crate::checks::Filler;
 use crate::graphs::{logic, node};
 use crate::known::{actor, field, flag, map};
 
@@ -31,6 +32,7 @@ pub const TREES: Kind = Kind {
         actor::OBJ_TREE_TUTORIAL_A_01,
     ],
     item: Some(actor::OBJ_RUPEE_GREEN),
+    filler: Some(Filler::Plants),
     field: DROP,
     needs: Some(Ability::Roll.word()),
     named: None,

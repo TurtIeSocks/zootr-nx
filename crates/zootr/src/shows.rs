@@ -162,8 +162,13 @@ pub(crate) fn name_apart(root: &mut Byml, steps: &HashMap<u64, usize>) -> Result
 /// of any gate it had. Read eagerly: the get of a lying step turns its own
 /// gate off (the rung's IsGet, the stand-in's take), and a lazy gate then
 /// took the actor away mid-get and froze Link (#1769). Eager still swaps
-/// live. Whether `root`, a map's doc, changed.
-pub(crate) fn gate(root: &mut Byml, gates: &HashMap<u64, String>) -> Result<bool> {
+/// live. A step whose actor `lazy` names is read lazily all the same.
+/// Whether `root`, a map's doc, changed.
+pub(crate) fn gate(
+    root: &mut Byml,
+    gates: &HashMap<u64, String>,
+    lazy: impl Fn(&str) -> bool,
+) -> Result<bool> {
     let Some(list) = actors(root)? else {
         return Ok(false);
     };
@@ -171,7 +176,11 @@ pub(crate) fn gate(root: &mut Byml, gates: &HashMap<u64, String>) -> Result<bool
     for actor in list.iter_mut() {
         if let Some(gate) = hash_of(actor).and_then(|h| gates.get(&h)) {
             actor.as_mut_map()?.remove("Presence");
-            checks::gate_eager(actor, gate, false)?;
+            let read = match checks::str_field(actor, checks::GYAML).is_some_and(&lazy) {
+                true => checks::gate,
+                false => checks::gate_eager,
+            };
+            read(actor, gate, false)?;
             changed = true;
         }
     }

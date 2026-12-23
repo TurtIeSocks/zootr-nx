@@ -15,6 +15,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
+use crate::checks::Filler;
 use crate::checks::{
     DROP_ACTOR, GYAML, ItemCheck, Watched, actors, banc_files, each_banc, hash_of, room_of,
     str_field,
@@ -55,6 +56,8 @@ pub struct Kind {
     pub actors: &'static [&'static Name],
     /// What each brings to the pool, or none for what `field` holds.
     pub item: Option<&'static Name>,
+    /// Its row, when `item` is our choice rather than the game's.
+    filler: Option<Filler>,
     /// The placement field that names what's there.
     field: &'static str,
     /// The ability getting at one needs, beyond reaching it.
@@ -76,6 +79,7 @@ struct Named {
 pub const FREESTANDING: Kind = Kind {
     actors: &[actor::OBJ_HEART_PIECE, actor::OBJ_GERUDO_VALLEY_HEART_PIECE],
     item: Some(actor::OBJ_HEART_PIECE),
+    filler: None,
     field: GYAML,
     needs: None,
     named: None,
@@ -88,6 +92,7 @@ pub const FREESTANDING: Kind = Kind {
 pub const SKULLTULAS: Kind = Kind {
     actors: &[actor::ENEMY_SKULLTULA_GOLD],
     item: Some(item::TOKEN_GOLD),
+    filler: None,
     field: DROP,
     needs: Some(Ability::KillGoldSkulltulaFar.word()),
     named: None,
@@ -98,6 +103,7 @@ pub const SKULLTULAS: Kind = Kind {
 pub const BOSS_HEARTS: Kind = Kind {
     actors: &[actor::OBJ_HEART_CONTAINER],
     item: Some(actor::OBJ_HEART_CONTAINER),
+    filler: None,
     field: GYAML,
     needs: None,
     named: None,
@@ -124,6 +130,7 @@ pub const POTS: Kind = Kind {
         actor::OBJ_POT_A_08_RESPAWN,
     ],
     item: None,
+    filler: None,
     field: DROP,
     // What breaks it is its kind row's (`logic::added::kind`).
     needs: None,
@@ -137,6 +144,7 @@ pub const POTS: Kind = Kind {
 pub const CRATES: Kind = Kind {
     actors: &[actor::OBJ_BROKEN_BOX_A_01],
     item: None,
+    filler: None,
     field: DROP,
     needs: None,
     named: None,
@@ -148,6 +156,7 @@ pub const CRATES: Kind = Kind {
 pub const ROCKS: Kind = Kind {
     actors: &[actor::OBJ_LIFT_ROCK_A_01, actor::OBJ_LIFT_ROCK_A_03],
     item: None,
+    filler: None,
     field: DROP,
     needs: None,
     named: None,
@@ -163,6 +172,7 @@ pub const GRASS: Kind = Kind {
         actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03,
     ],
     item: None,
+    filler: None,
     field: DROP,
     needs: None,
     named: None,
@@ -180,6 +190,7 @@ pub const BUSHES: Kind = Kind {
         actor::LAND_KOKIRI_PLANT_G_01,
     ],
     item: Some(actor::OBJ_RUPEE_GREEN),
+    filler: Some(Filler::Plants),
     field: DROP,
     needs: None,
     named: None,
@@ -194,6 +205,7 @@ pub const FLYING_POTS: Kind = Kind {
         actor::ENEMY_FLYING_POT_SPIRIT_TEMPLE,
     ],
     item: None,
+    filler: None,
     field: DROP,
     needs: None,
     named: None,
@@ -203,6 +215,7 @@ pub const FLYING_POTS: Kind = Kind {
 pub const HIVES: Kind = Kind {
     actors: &[actor::OBJ_KOKIRI_BEEHIVE_A_01],
     item: None,
+    filler: None,
     field: DROP,
     needs: Some(Ability::KnockDown.word()),
     named: None,
@@ -218,6 +231,7 @@ pub const HIVES: Kind = Kind {
 pub const BUTTERFLIES: Kind = Kind {
     actors: &[actor::ANIMAL_BUTTERFLY_TO_FAIRY],
     item: Some(actor::OBJ_FAIRY),
+    filler: None,
     field: DROP,
     needs: Some(Ability::Sticks.word()),
     named: None,
@@ -234,6 +248,7 @@ pub const FORTRESS_KEYS: Kind = Kind {
         actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04,
     ],
     item: None,
+    filler: None,
     field: GYAML,
     needs: Some("adult"),
     named: Some(Named {
@@ -247,6 +262,7 @@ pub const FORTRESS_KEYS: Kind = Kind {
 pub const LOOSE_KEYS: Kind = Kind {
     actors: &[actor::OBJ_DUNGEON_SMALL_KEY],
     item: Some(item::DUNGEON_SMALL_KEY),
+    filler: None,
     field: GYAML,
     needs: None,
     named: None,
@@ -258,6 +274,7 @@ pub const LOOSE_KEYS: Kind = Kind {
 pub const FIRE_ARROWS: Kind = Kind {
     actors: &[actor::OBJ_ARROW_FIRE],
     item: Some(item::ARROW_FIRE),
+    filler: None,
     field: GYAML,
     needs: None,
     named: None,
@@ -269,6 +286,7 @@ pub const FIRE_ARROWS: Kind = Kind {
 pub const RUTOS_LETTER: Kind = Kind {
     actors: &[actor::OBJ_BOTTLE_LETTER],
     item: Some(item::BOTTLE_LETTER),
+    filler: None,
     field: GYAML,
     needs: None,
     named: None,
@@ -293,6 +311,7 @@ pub const LOOSE: Kind = Kind {
         actor::OBJ_DEKU_STICK,
     ],
     item: None,
+    filler: None,
     field: GYAML,
     needs: None,
     named: None,
@@ -304,6 +323,7 @@ pub const LOOSE: Kind = Kind {
 pub const SILVER: Kind = Kind {
     actors: &[actor::OBJ_RUPEE_TOKEN_SILVER],
     item: None,
+    filler: None,
     field: GYAML,
     needs: None,
     named: None,
@@ -412,7 +432,12 @@ impl Kind {
         }
         // A tree already dropping an item of its own keeps it.
         let fixed = held.filter(|_| *self == TREES);
-        let own = self.owns_drop().then(|| own_drop(table, file).get());
+        let own = self.owns_drop().then(|| own_drop(table, file));
+        let filler = self
+            .filler
+            .filter(|_| fixed.is_none())
+            .or_else(|| (held.is_none() && own == Some(None)).then_some(Filler::Drops));
+        let own = own.map(|o| o.unwrap_or(drops::FILLER).get());
         let (holder, item) = match &self.named {
             Some(Named { prefix, holder }) => {
                 if !str_field(actor, NAME).is_some_and(|n| n.starts_with(prefix)) {
@@ -440,6 +465,7 @@ impl Kind {
         // which the seed doesn't have to wait for.
         check.presence = presence_of(actor).filter(|_| self.named.is_none());
         check.room = room_of(actor);
+        check.filler = filler;
         Ok(Some(check))
     }
 

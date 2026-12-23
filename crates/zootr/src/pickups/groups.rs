@@ -6,13 +6,16 @@
 //! (research: upgrades off chests, watched holders). The copy names its own
 //! clone of each sensor `Area` the group names: an `Area` two instances of
 //! a module share can stop the map loading (research: Fire Temple crate
-//! freeze).
+//! freeze). The copy and its areas join the lists of what comes and goes
+//! together the holder is in, as [`super::nodes`]'s do: left out, two ferns
+//! one group names hung Link by them in Kokiri Forest (Mac, 2026-12-22).
 
 use std::collections::BTreeSet;
 
 use anyhow::Result;
 use ounce_formats::Byml;
 
+use super::nodes::stand_together;
 use crate::checks::copy_hash;
 use crate::checks::{self, GYAML, hash_of, str_field};
 use crate::known::{actor, field};
@@ -64,7 +67,11 @@ pub fn copy(root: &mut Byml, copies: &[(u64, u64)]) -> Result<bool> {
     }
     let grew = !added.is_empty();
     groups.extend(added);
-    copy_in(root, &clones.into_iter().collect::<Vec<_>>())?;
+    let clones: Vec<_> = clones.into_iter().collect();
+    copy_in(root, &clones)?;
+    for (of, copy) in clones.iter().chain(copies) {
+        stand_together(root, *of, *copy)?;
+    }
     Ok(grew)
 }
 
@@ -184,6 +191,39 @@ mod tests {
             assert_eq!(others(dup), others(vanilla));
         }
         assert_eq!(placed.len(), before + 2 * areas.len());
+    }
+
+    /// Left out of the lists, the copies of two ferns one group names hung
+    /// Link by them.
+    #[test]
+    fn a_copy_and_its_areas_come_and_go_with_the_holders_group() {
+        let Some(romfs) = dev_dump() else { return };
+        let fern = Check::KFWeedingYardChildBush3.hash();
+        for (kind, holder) in [
+            (&crate::pickups::BUSHES, fern),
+            (&crate::pickups::POTS, POT),
+        ] {
+            let mut root = doc(&romfs, kind, holder);
+            let twin = copy_hash(holder, 1);
+            assert!(super::copy(&mut root, &[(holder, twin)]).unwrap());
+            let [dup] = &naming(&root, twin)[..] else {
+                panic!("one group names the copy");
+            };
+            let mut listed = 0;
+            for key in [field::SIMULTANEOUS_GROUPS, field::FAR_DELETE_GROUPS] {
+                for list in root.as_map().unwrap()[key.get()].as_array().unwrap() {
+                    let list: Vec<u64> = (list.as_array().unwrap().iter())
+                        .map(|h| h.as_int().unwrap())
+                        .collect();
+                    if list.contains(&holder) {
+                        assert!(list.is_sorted());
+                        assert!(refs(dup).iter().all(|h| list.contains(h)), "{holder}");
+                        listed += 1;
+                    }
+                }
+            }
+            assert!(listed > 0, "{holder}");
+        }
     }
 
     #[test]

@@ -462,9 +462,22 @@ pub const JUNK: [&Name; 4] = [
     actor::T_BOX_RUPEE_PURPLE,
 ];
 
-/// Put each of `added` in `pool` in place of the cheapest rupee it holds.
-/// Returns each one with the rupee it took, or refuses the seed when one
-/// finds no rupee left, naming it: left out, the item would never come.
+/// Where `pool` holds what an added item takes with no [`JUNK`] left: a
+/// Recovery Heart, then ammo. The last pack of a kind stays, since a check
+/// can need it.
+fn spare(pool: &[&str]) -> Option<usize> {
+    let heart = pool.iter().position(|i| *actor::OBJ_HEART == **i);
+    let twice = |i: &&&str| pool.iter().filter(|o| o == i).count() > 1;
+    heart.or_else(|| {
+        let mut slots = pool.iter().enumerate();
+        slots.find_map(|(at, i)| (crate::packs::is_ammo(i) && twice(&i)).then_some(at))
+    })
+}
+
+/// Put each of `added` in `pool` in place of the cheapest rupee it holds,
+/// or of what it can [`spare`]. Returns each one with what it took, or
+/// refuses the seed when one finds nothing, naming it: left out, the item
+/// would never come.
 /// An empty pool trades nothing: plando placed every check (an
 /// Archipelago seed's world traded before it did).
 pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Result<Vec<(&'a str, &'a str)>> {
@@ -473,7 +486,8 @@ pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Result<Vec<(&'a s
     for &item in added {
         let at = JUNK
             .iter()
-            .find_map(|j| pool.iter().position(|i| *i == j.get()));
+            .find_map(|j| pool.iter().position(|i| *i == j.get()))
+            .or_else(|| spare(pool));
         match at {
             Some(at) => {
                 traded.push((item, pool[at]));
@@ -494,7 +508,7 @@ pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Result<Vec<(&'a s
         .collect();
     ensure!(
         left.is_empty() || pool.is_empty(),
-        "no junk rupee left in the pool for {}: turn on Chests, whose rupees make room for what settings add",
+        "no junk left in the pool for {}: turn on Chests, whose rupees make room for what settings add",
         left.join(", ")
     );
     Ok(traded)
@@ -712,6 +726,24 @@ mod tests {
                 ("Item_FakeBag3", red)
             ]
         );
+    }
+
+    #[test]
+    fn a_bag_takes_a_heart_then_ammo_once_the_rupees_are_gone() {
+        needs_names!();
+        let green = actor::T_BOX_RUPEE_GREEN.get();
+        let heart = actor::OBJ_HEART.get();
+        let [bombs, chus] = [0, 1].map(|n| crate::packs::AMMO[n].pack.get());
+        let mut pool = [chus, bombs, bombs, heart, green];
+        let bags = ["Item_FakeBag", "Item_FakeBag2", "Item_FakeBag3"];
+        let traded = swap_in(&mut pool, &bags).unwrap();
+        assert_eq!(
+            traded,
+            [(bags[0], green), (bags[1], heart), (bags[2], bombs)]
+        );
+        // The last pack of a kind stays: a check can need it.
+        assert_eq!(pool, [chus, bags[2], bombs, bags[1], bags[0]]);
+        assert!(swap_in(&mut pool, &bags[..1]).is_err());
     }
 
     #[test]

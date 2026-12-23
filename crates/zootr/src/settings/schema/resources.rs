@@ -53,8 +53,58 @@ fn pool_defs() -> Vec<SettingDef> {
             "The rupee that stands in for ammo Link can't use yet",
             StandInRupee::label,
         )),
+        in_randomizer(number(
+            Setting::RupeesForAmmo,
+            place::RESOURCE_POOL,
+            "Rupees Traded for Ammo",
+            "The share of the pool's Green, Blue and Red Rupees, in percent, that become ammo packs instead. The cheapest go first, and a Purple or Gold Rupee never goes. Logic doesn't count rupees, so a high share can leave Link short at a shop",
+            (0, 100, 5),
+            0,
+        )),
     ]);
+    all.extend(fillers());
     all
+}
+
+/// What each source of filler brings.
+fn fillers() -> impl Iterator<Item = SettingDef> {
+    const LABELS: [(&str, &str); FILLERS.len()] = [
+        ("Fish Filler", "What each fish in the pond adds to the pool"),
+        ("Sign Filler", "What each sign adds to the pool"),
+        (
+            "Bush & Tree Filler",
+            "What each bush adds to the pool, and each tree the game has no item in",
+        ),
+        (
+            "Boulder Filler",
+            "What each boulder and silver rock adds to the pool",
+        ),
+        (
+            "Breakable Filler",
+            "What each pot, crate, small rock, patch of grass and beehive with no drop of its own adds to the pool",
+        ),
+        (
+            "Thank-You Filler",
+            "What the Beggar, the Fisherman's Hat and each of the frogs' songs add to the pool",
+        ),
+        (
+            "Refill Filler",
+            "What each bottle refill in a shop, and each scrub that never sells out, adds to the pool",
+        ),
+        (
+            "Key Filler",
+            "What fills the pool where a key or silver rupee was, for each one the seed doesn't deal back as itself, as with key rings",
+        ),
+        (
+            "Starting Item Filler",
+            "What fills the pool where an item Link starts with was, or a bottle past the last he can carry",
+        ),
+    ];
+    let rows = FILLERS.into_iter().zip(LABELS).zip(Fillers::USUAL);
+    rows.map(|((id, (label, description)), usual)| {
+        let def = choice(id, place::RESOURCE_POOL, label, description, Brings::label);
+        in_randomizer(starting_at(def, usual))
+    })
 }
 
 /// What Custom gives of each kind of ammo. Pack Sizes waits for a randomizer
@@ -114,7 +164,12 @@ mod tests {
             [
                 &[Setting::PackSizes],
                 &PACKS[..],
-                &[Setting::UnusableAmmo, Setting::StandInRupee]
+                &[
+                    Setting::UnusableAmmo,
+                    Setting::StandInRupee,
+                    Setting::RupeesForAmmo,
+                ],
+                &FILLERS,
             ]
             .concat()
         );

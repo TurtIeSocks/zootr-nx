@@ -3,6 +3,15 @@
 use oot_api::Check;
 
 use super::*;
+use crate::checks::Filler;
+use crate::settings::{At, Frogs, Setting};
+
+/// The settings of the gifts whose pay is a [`Filler`].
+const THANKS: [At; 3] = [
+    At::On(Setting::Beggar),
+    At::On(Setting::FishermansHat),
+    Frogs::All.at(),
+];
 
 /// The gifts a scene hands over.
 pub(crate) fn of_scene(scene: &str) -> Vec<&'static Gift> {
@@ -17,6 +26,7 @@ pub(crate) fn check(file: String, area: &str, hash: u64, holder: String, item: &
         hash,
         holder,
         item: item.to_string(),
+        filler: None,
         get_event: None,
         substitute: None,
         presence: None,
@@ -34,7 +44,13 @@ pub(crate) fn item_at<'a>(drops: &'a HashMap<u64, Drop>, hash: u64, vanilla: &'a
 pub fn checks() -> Vec<ItemCheck> {
     GIFTS
         .iter()
-        .map(|g| check(flows::rel(g.flow), g.area, g.hash(), g.giver.into(), g.item))
+        .map(|g| ItemCheck {
+            filler: g
+                .setting
+                .filter(|s| THANKS.contains(s))
+                .map(|_| Filler::Thanks),
+            ..check(flows::rel(g.flow), g.area, g.hash(), g.giver.into(), g.item)
+        })
         .collect()
 }
 

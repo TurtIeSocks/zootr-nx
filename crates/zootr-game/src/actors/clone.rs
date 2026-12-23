@@ -60,7 +60,9 @@ impl Added {
 
     pub fn write(&self, builder: &mut ModBuilder) -> Result<()> {
         for (path, like, like_size, size) in &self.entries {
-            builder.add_entry(path, like, *like_size, *size)?;
+            // A marked copy's drops list two tables for each item dealt to
+            // it, each costing the game more than its bytes.
+            builder.add_scaled_entry(path, like, *like_size, *size)?;
         }
         builder.add(&self.rel, &self.bytes, &self.like)
     }

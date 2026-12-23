@@ -236,7 +236,7 @@ impl Display {
                 map.insert(TRANSLATE.into(), triple(*at));
             }
         }
-        Ok(shows::gate(root, &self.gates)? || copied || drawn)
+        Ok(shows::gate(root, &self.gates, |_| false)? || copied || drawn)
     }
 
     /// Each placement past a holder's own, by the placement it copies.

@@ -591,6 +591,7 @@ impl GameData {
 }
 
 mod edit;
+pub mod heap;
 pub use edit::*;
 
 /// The value that says Link holds an actor: its pouch's `StockNum`, or

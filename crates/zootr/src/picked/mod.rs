@@ -25,6 +25,9 @@
 //! Bottom of the Well's camera wall pot, Forest Temple's Pot 1 and Kokiri
 //! Forest's rock circle).
 //!
+//! A leafy plant's twin is the exception ([`crate::marks::lazy_only`]),
+//! gated lazily, and no group names one.
+//!
 //! A Gold Skulltula gets no twin either, as a vanilla one never comes
 //! back. Its key is set only by a token or a heart piece taken from it,
 //! so one dropping anything else would stand again after a reset. It stands
@@ -373,8 +376,8 @@ pub fn delete_letter(romfs: &Romfs, rewrites: &mut Rewrites, holders: &[Holder])
 
 /// Place a twin beside each of `holders` in `root`, a Banc file's doc:
 /// a copy as it is now, under the twin's hash, standing once the flag is
-/// set (or once it's [`grown`], when [`held`]), read eagerly, while the holder stands
-/// until then, as its marked copy when it's a breakable that's marked
+/// set (or once it's [`grown`], when [`held`]), read eagerly (a leafy
+/// plant's lazily), while the holder stands until then, as its marked copy when it's a breakable that's marked
 /// (`marks`). Run before the holder's drop
 /// changes, so the twin keeps the vanilla one. A Gold Skulltula's web goes
 /// with it (`pickups::webs`). Returns how many placements it changed.
@@ -434,7 +437,12 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
         checks::gate(actor, &flag, true).with_context(|| format!("holder {hash}"))?;
         crate::marks::mark(actor, h.look)?;
         crate::checks::rehash(&mut twin, twin_hash)?;
-        checks::gate_eager(&mut twin, &grown(hash), false)?;
+        let read =
+            match checks::str_field(&twin, checks::GYAML).is_some_and(crate::marks::lazy_only) {
+                true => checks::gate,
+                false => checks::gate_eager,
+            };
+        read(&mut twin, &grown(hash), false)?;
         twins.push(twin);
     }
     let changed = twins.len() + gated;
@@ -654,9 +662,23 @@ mod tests {
         twinned(&pickups::ROCKS, Check::KFRockCircleChildRock13.hash());
     }
 
+    /// A leafy plant's twin on an eager gate crashed Kokiri Forest's load.
+    #[test]
+    fn a_leafy_plants_twin_is_gated_lazily_and_a_ferns_eagerly() {
+        let plant = Check::KFNearHouseOfTwinsChildBush3.hash();
+        let fern = Check::KFWeedingYardChildBush3.hash();
+        gates(&pickups::BUSHES, plant, true);
+        gates(&pickups::BUSHES, fern, false);
+    }
+
     /// The holder `hash` of `kind` stands until picked on a lazy gate, and
     /// its twin from the next map load on, on an eager one.
     fn twinned(kind: &Kind, hash: u64) {
+        gates(kind, hash, false);
+    }
+
+    /// [`twinned`], the twin's gate as lazy as `lazy` says.
+    fn gates(kind: &Kind, hash: u64, twin_lazy: bool) {
         let Some(romfs) = dev_dump() else { return };
         let pieces = kind.checks(&romfs).unwrap();
         let holders = holders(&pieces, &moved(&pieces));
@@ -678,7 +700,7 @@ mod tests {
             (p.flag, p.negated, lazy)
         };
         assert_eq!(gate(hash), (got(hash), true, true), "{hash}");
-        assert_eq!(gate(twin), (grown(hash), false, false), "{hash}");
+        assert_eq!(gate(twin), (grown(hash), false, twin_lazy), "{hash}");
     }
 
     #[test]

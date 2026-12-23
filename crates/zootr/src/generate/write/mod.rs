@@ -481,6 +481,7 @@ pub fn write_mod(
     let low = crate::low::rule(Lines::of(new_game), &new_game.on);
     gamedata::add_valued_ints(&mut data.root, &low)?;
     builder.write(gamedata::PATH, &data.to_binary())?;
+    gamedata::heap::write(romfs, &mut builder)?;
     bombs::write(&mut builder)?;
     if new_game.fast_fishing {
         crate::fishing::write_fast(&mut builder, &parts.fish.looks())?;

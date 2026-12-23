@@ -12,8 +12,13 @@ use zstd::dict::DecoderDictionary;
 /// Level 10 spent about 1 s of a 5 s seed for 2 MB less mod.
 const LEVEL: i32 = 3;
 
-/// RSDB tables ship as plain frames too.
-const NO_DICT: &[&str] = &["ZsDic.pack.zs", ".rsizetable.zs", ".rstbl.byml.zs"];
+/// RSDB tables and the table of heap sizes ship as plain frames too.
+const NO_DICT: &[&str] = &[
+    "ZsDic.pack.zs",
+    ".rsizetable.zs",
+    ".rstbl.byml.zs",
+    ".HeapDef.byml.zs",
+];
 
 /// The dictionary ID a zstd frame was written with, 0 for none.
 pub fn frame_dict_id(frame: &[u8]) -> u32 {

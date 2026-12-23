@@ -146,6 +146,10 @@ impl NewGame {
             },
             unusable_ammo: chosen(pool, Setting::UnusableAmmo),
             stand_in_rupee: chosen(pool, Setting::StandInRupee),
+            fillers: Fillers {
+                picks: std::array::from_fn(|at| chosen_or(pool, FILLERS[at], Fillers::USUAL[at])),
+                traded: number_of(&schema, pool, Setting::RupeesForAmmo) as usize,
+            },
             keep_chests: !on(Setting::Chests),
             keep_gifts: !on(Setting::NpcGifts),
             start,
@@ -324,6 +328,7 @@ mod tests {
                 packs: Packs::default(),
                 unusable_ammo: UnusableAmmo::AsNeeded,
                 stand_in_rupee: StandInRupee::Red,
+                fillers: Fillers::default(),
                 keep_chests: true,
                 maps: MapsCompasses::Vanilla,
                 boss_keys: BossKeys::Vanilla,

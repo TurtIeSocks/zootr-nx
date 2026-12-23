@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use oot_api::{Check, Placement};
 
 use super::{FLOW, HOLDER};
+use crate::checks::Filler;
 use crate::checks::{Drop, ItemCheck};
 use crate::flows;
 use crate::gifts;
@@ -280,7 +281,10 @@ impl Scrub {
 pub fn checks() -> Vec<ItemCheck> {
     SCRUBS
         .iter()
-        .map(|s| gifts::check(flows::rel(FLOW), s.area, s.hash(), s.holder(), s.item))
+        .map(|s| ItemCheck {
+            filler: (s.item == RED).then_some(Filler::Refills),
+            ..gifts::check(flows::rel(FLOW), s.area, s.hash(), s.holder(), s.item)
+        })
         .collect()
 }
 

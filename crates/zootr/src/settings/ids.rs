@@ -45,6 +45,16 @@ words! {
         PackSticks = "pack-sticks";
         UnusableAmmo = "unusable-ammo";
         StandInRupee = "stand-in-rupee";
+        RupeesForAmmo = "rupees-for-ammo";
+        FillerFish = "filler-fish";
+        FillerSigns = "filler-signs";
+        FillerPlants = "filler-plants";
+        FillerBoulders = "filler-boulders";
+        FillerBreakables = "filler-breakables";
+        FillerThanks = "filler-thanks";
+        FillerRefills = "filler-refills";
+        FillerKeys = "filler-keys";
+        FillerStarted = "filler-started";
         /// The Magic Meter in the pool, and only it or Doubled Magic turns the
         /// meter on. Off, the first magic item does, as in the game.
         ShuffleMagicMeter = "shuffle-magic-meter";
@@ -280,4 +290,17 @@ pub(crate) const PACKS: [Setting; crate::packs::KINDS] = [
     Setting::PackSeeds,
     Setting::PackNuts,
     Setting::PackSticks,
+];
+
+/// What each source's checks bring, by [`crate::checks::Filler`].
+pub(crate) const FILLERS: [Setting; crate::checks::Filler::SOURCES] = [
+    Setting::FillerFish,
+    Setting::FillerSigns,
+    Setting::FillerPlants,
+    Setting::FillerBoulders,
+    Setting::FillerBreakables,
+    Setting::FillerThanks,
+    Setting::FillerRefills,
+    Setting::FillerKeys,
+    Setting::FillerStarted,
 ];

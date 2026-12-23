@@ -17,9 +17,11 @@ use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
 
 mod fields;
+mod filler;
 mod parsed;
 mod sizes;
 pub use fields::{FieldEdit, parse_field, set_fields};
+pub use filler::Filler;
 pub use sizes::{LOOKED, LOOKS, Size, host, is_big, plain, resize_chests, shrunk, size_of};
 
 const BANC_SUFFIX: &str = ".bcett.byml.zs";
@@ -66,6 +68,8 @@ pub struct ItemCheck {
     /// its substitute when it checks for something else, as the Gerudo
     /// Training Ground's arrow chests do with a Red Rupee stand-in.
     pub item: String,
+    /// What chose `item`, when the game puts nothing the pool can hold here.
+    pub filler: Option<Filler>,
     /// Event played on opening, when the holder names one.
     pub get_event: Option<String>,
     /// Dropped instead when Link already has `Drop__CheckActor`.
@@ -302,6 +306,7 @@ fn read_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
                 hash: hash_of(actor).context("actor without Hash")?,
                 holder: holder.to_owned(),
                 item: item.to_owned(),
+                filler: None,
                 get_event: str_field(dynamic, GET_EVENT).map(str::to_owned),
                 substitute: substitute.map(str::to_owned),
                 presence: presence_of(actor),
