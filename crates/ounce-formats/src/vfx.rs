@@ -35,7 +35,7 @@ pub struct Constant {
 }
 
 /// Where the blob is in a decompressed bundle.
-pub fn blob(data: &[u8]) -> Result<Range<usize>> {
+fn blob(data: &[u8]) -> Result<Range<usize>> {
     let at = memmem::find(data, b"BFFH").context("no Vfx3 blob")?;
     let size = Reader(data).u32(at + 8)? as usize;
     ensure!(at + size <= data.len(), "the Vfx3 blob runs past the file");
@@ -69,7 +69,7 @@ pub fn constants(data: &[u8]) -> Result<Vec<Constant>> {
 /// sorted by that. A constant belongs, roughly, to the last eset starting
 /// at or before it: esets lie one after another, but emitters can be
 /// shared, so the bounds are approximate.
-pub fn esets(data: &[u8]) -> Result<Vec<(String, usize)>> {
+fn esets(data: &[u8]) -> Result<Vec<(String, usize)>> {
     let blob = blob(data)?;
     let names = eset_names(data)?;
     let end = data_end(data, &blob)?;
