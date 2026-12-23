@@ -168,7 +168,7 @@ mod mac {
     /// desktop showing, the app is one. That hides its Dock icon, which the
     /// fullscreen game hides anyway.
     pub(in crate::pop_out) fn menu_opens(window: &WebviewWindow, open: bool) -> tauri::Result<()> {
-        let home = window.app_handle().get_webview_window(super::MAIN);
+        let home = window.app_handle().get_webview_window(crate::pop_out::MAIN);
         on_main(window, move |_| {
             let Some(mtm) = MainThreadMarker::new() else {
                 return Ok(());

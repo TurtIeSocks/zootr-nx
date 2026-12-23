@@ -14,12 +14,11 @@ use specta::Type;
 use tauri::{AppHandle, Manager, State, Window};
 use tauri_specta::Event as _;
 
+use crate::pop_out::MAIN;
 use crate::{Res, blocking, text};
 
 /// The part every window reads.
 const SHARED: &str = "shared";
-/// The window that writes the whole shared part.
-use crate::pop_out::MAIN;
 
 /// Held while `ui.json` is read and rewritten, so windows saving at once
 /// don't drop each other's parts.
