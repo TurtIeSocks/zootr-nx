@@ -8,7 +8,7 @@ use zootr_hook::starts::From;
 
 use super::Part;
 use super::made::Made;
-use crate::entrances::DUNGEONS;
+use crate::dungeon::Dungeon;
 use crate::rules::rooms::spot;
 use crate::world;
 
@@ -24,9 +24,8 @@ pub(super) fn of(
 ) -> Result<Part> {
     // The front door's part, not a boss stage's way back: the place
     // `logic sample` starts in, and what a rule's bare dungeon names.
-    let front = (DUNGEONS.iter())
-        .find(|d| d.node.get() == node)
-        .and_then(|d| arrivals.get(&spot(node, d.inside.get())).copied());
+    let front =
+        Dungeon::from_name(node).and_then(|d| arrivals.get(&spot(node, d.inside().get())).copied());
     // An age's vanilla start keeps its map's place, in the part it
     // lands in. Rooms are shared by every seed, so never a rolled one.
     let vanilla = crate::entrances::Spawns::default();

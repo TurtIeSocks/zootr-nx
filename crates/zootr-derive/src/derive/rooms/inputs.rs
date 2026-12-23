@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 use super::ride;
 use super::tuning::SHUTTER;
 use crate::checks::{ItemCheck, banc_area, banc_files};
-use crate::entrances::{DUNGEONS, Dungeon};
+use crate::dungeon::Dungeon;
 use crate::gamedata::GameData;
 use crate::gates::{self, Gate};
 use crate::per_dump::PerDump;
@@ -33,16 +33,16 @@ pub struct Scope {
 impl Scope {
     /// `dungeon`'s own maps, by either age, never its boss's: the game
     /// numbers their rooms.
-    pub fn dungeon(romfs: &Romfs, dungeon: &Dungeon) -> Result<Self> {
-        let node = dungeon.node.get();
-        let boss = dungeon.boss.map(|b| b.get().to_owned());
+    pub fn dungeon(romfs: &Romfs, dungeon: Dungeon) -> Result<Self> {
+        let node = dungeon.name().get();
+        let boss = dungeon.boss().map(|b| b.get().to_owned());
         let maps = (map_names(romfs)?.into_iter())
             .filter(|m| m.starts_with(node) && boss.as_ref().is_none_or(|b| !m.starts_with(b)))
             .map(|m| (m, None))
             .collect();
         Ok(Self {
             node: node.to_owned(),
-            label: dungeon.label.to_owned(),
+            label: dungeon.label().to_owned(),
             maps,
             boss,
         })
@@ -51,7 +51,7 @@ impl Scope {
     /// A dungeon by its id (`deku-tree`), or an overworld area by its
     /// folder (`kokiri-forest`).
     pub fn of(romfs: &Romfs, id: &str) -> Result<Self> {
-        if let Some(dungeon) = DUNGEONS.iter().find(|d| d.id == id) {
+        if let Some(dungeon) = Dungeon::from_word(id) {
             return Self::dungeon(romfs, dungeon);
         }
         let files = banc_files(romfs)?;
@@ -63,12 +63,12 @@ impl Scope {
     }
 
     /// The scopes a derive is asked for, each once: every dungeon
-    /// (`dungeons`) in [`DUNGEONS`]' order, with `all` every overworld area
+    /// (`dungeons`) in [`Dungeon`]'s order, with `all` every overworld area
     /// after them in name order, then each of `ids` as named.
     pub fn asked(romfs: &Romfs, ids: &[String], dungeons: bool, all: bool) -> Result<Vec<Self>> {
         let mut scopes = vec![];
         if dungeons || all {
-            for dungeon in &DUNGEONS {
+            for &dungeon in Dungeon::ALL {
                 scopes.push(Self::dungeon(romfs, dungeon)?);
             }
         }
@@ -78,7 +78,7 @@ impl Scope {
             // A dungeon's folder is its own scope, and one with no map of
             // its own (shared resources, a cutscene's stage) is no area.
             let areas = (folders.into_iter())
-                .filter(|a| DUNGEONS.iter().all(|d| d.node.get() != *a))
+                .filter(|a| Dungeon::from_name(a).is_none())
                 .filter(|a| files.iter().any(|rel| own_map(rel, a).is_some()));
             for area in areas {
                 scopes.push(Self::area(&files, area)?);
@@ -313,32 +313,32 @@ mod tests {
     }
 
     fn dungeon_nodes() -> Vec<&'static str> {
-        DUNGEONS.iter().map(|d| d.node.get()).collect()
+        Dungeon::ALL.iter().map(|d| d.name().get()).collect()
     }
 
     #[test]
     fn named_scopes_come_in_the_order_named() {
         needs_names!();
-        let [first, second] = [&DUNGEONS[3], &DUNGEONS[0]];
+        let [first, second] = [Dungeon::ForestTemple, Dungeon::DekuTree];
         let area = an_area();
-        let Some(scopes) = asked(&[first.id, &area, second.id], false, false) else {
+        let Some(scopes) = asked(&[first.word(), &area, second.word()], false, false) else {
             return;
         };
         let nodes = nodes(&scopes);
-        assert_eq!(nodes[0], first.node.get());
+        assert_eq!(nodes[0], first.name().get());
         assert_eq!(folder(nodes[1]), area);
-        assert_eq!(nodes[2], second.node.get());
+        assert_eq!(nodes[2], second.name().get());
     }
 
     #[test]
     fn every_dungeon_comes_first_and_a_scope_named_twice_once() {
         needs_names!();
         let area = an_area();
-        let Some(scopes) = asked(&[DUNGEONS[5].id, &area], true, false) else {
+        let Some(scopes) = asked(&[Dungeon::WaterTemple.word(), &area], true, false) else {
             return;
         };
         let nodes = nodes(&scopes);
-        let (dungeons, rest) = nodes.split_at(DUNGEONS.len());
+        let (dungeons, rest) = nodes.split_at(Dungeon::ALL.len());
         assert_eq!(dungeons, dungeon_nodes());
         assert_eq!(rest.len(), 1, "{rest:?}");
         assert_eq!(folder(rest[0]), area);
@@ -351,7 +351,7 @@ mod tests {
             return;
         };
         let nodes = nodes(&scopes);
-        let (dungeons, rest) = nodes.split_at(DUNGEONS.len());
+        let (dungeons, rest) = nodes.split_at(Dungeon::ALL.len());
         assert_eq!(dungeons, dungeon_nodes());
         assert!(rest.is_sorted(), "{rest:?}");
         assert!(rest.iter().all(|a| !dungeons.contains(a)), "{rest:?}");
@@ -360,7 +360,7 @@ mod tests {
         }
         // A folder with no map of its own is no area.
         assert!(scopes.iter().all(|s| !s.maps.is_empty()));
-        assert!(scopes[DUNGEONS.len()..].iter().all(Scope::is_area));
+        assert!(scopes[Dungeon::ALL.len()..].iter().all(Scope::is_area));
     }
 
     #[test]
@@ -369,7 +369,7 @@ mod tests {
         let Some(scopes) = asked(&[], false, true) else {
             return;
         };
-        let (dungeons, rest) = scopes.split_at(DUNGEONS.len());
+        let (dungeons, rest) = scopes.split_at(Dungeon::ALL.len());
         let places = crate::rules::Book::load().unwrap().places;
         let live = derived_areas();
         // A drawn dungeon's rooms are hand-owned, so derive leaves them.

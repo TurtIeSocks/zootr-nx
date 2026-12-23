@@ -16,7 +16,7 @@ use super::Level;
 use super::floors::Round;
 use super::graph::Graph;
 use super::shape::{Part as ShapePart, Solid, hull, inside, place, solid, solids_by, tight};
-use crate::entrances::DUNGEONS;
+use crate::dungeon::Dungeon;
 use crate::gamedata::GameData;
 use crate::known::{Name, actor, flag};
 use crate::rules::rooms::{Key, MAIN, Room, part_of, room_part, spot};
@@ -203,7 +203,7 @@ impl fmt::Display for Where {
 /// The room files on `map`: an area map's own, or its dungeon's.
 pub fn rooms_on<'b>(book: &'b Book, map: &str) -> Vec<&'b Room> {
     let dungeon = |node: &str| {
-        DUNGEONS.iter().any(|d| d.node.get() == node)
+        Dungeon::from_name(node).is_some()
             && map
                 .strip_prefix(node)
                 .is_some_and(|rest| rest.is_empty() || rest.starts_with('_'))

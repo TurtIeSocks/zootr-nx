@@ -19,7 +19,7 @@ use super::{Row, Verdict, short_of};
 use crate::logic::World;
 use crate::logic::bypass::Without;
 use crate::logic::nothing::{self, Bare, Set};
-use crate::logic::scope::{self, Scope};
+use crate::logic::scope::Scope;
 use crate::rules::rooms::tree::AREAS;
 use crate::rules::{Book, Ctx, Have, Need, data};
 use crate::world::Era;
@@ -87,7 +87,7 @@ pub fn rows(
         .collect();
     for row in &mut rows {
         let id = (ids.get(&row.place)).with_context(|| format!("{} has no scope", row.place))?;
-        let scope = Scope::new(&built.world, book, &built.ctx, scope::dungeon(id), id)?;
+        let scope = Scope::of(&built.world, book, &built.ctx, id)?;
         // Her entry over a copy of this build's book: both parts of a
         // check in two.
         let mut laid = Book::from_tree(data::BUILT_IN)?;

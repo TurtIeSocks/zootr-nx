@@ -22,8 +22,9 @@ use ounce_formats::ainb::{File, Graph, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::blows::{INSIDE, find, latched};
-use super::{DUNGEONS, boss};
+use super::boss;
 use crate::checks::str_field;
+use crate::dungeon::Dungeon;
 use crate::graphs::logic;
 use crate::known::{Name, field, map};
 use crate::world::node_of;
@@ -56,14 +57,29 @@ const LOCKS: [(&Name, &Name); 6] = [
     ),
 ];
 
-/// Each graph that hangs a boss door's chain, by its dungeon's place in
-/// [`DUNGEONS`]. Morpha's is the fight's own.
-const CHAINS: [(usize, &Name); 5] = [
-    (3, map::FOREST_TEMPLE_LEVEL_ROOM_22_PREFAB_BE60),
-    (4, map::FIRE_TEMPLE_LEVEL_ROOM_02_PREFAB_BDC7),
-    (5, map::ENEMY_DUNGEON_BOSS_MORPHA_PREFAB_870E),
-    (6, map::SHADOW_TEMPLE_LEVEL_ROOM_B3FB4F_O_PREFAB_F595),
-    (7, map::SPIRIT_TEMPLE_LEVEL_ROOM_33_PREFAB_B8EC),
+/// Each graph that hangs a boss door's chain, by dungeon.
+/// Morpha's is the fight's own.
+const CHAINS: [(Dungeon, &Name); 5] = [
+    (
+        Dungeon::ForestTemple,
+        map::FOREST_TEMPLE_LEVEL_ROOM_22_PREFAB_BE60,
+    ),
+    (
+        Dungeon::FireTemple,
+        map::FIRE_TEMPLE_LEVEL_ROOM_02_PREFAB_BDC7,
+    ),
+    (
+        Dungeon::WaterTemple,
+        map::ENEMY_DUNGEON_BOSS_MORPHA_PREFAB_870E,
+    ),
+    (
+        Dungeon::ShadowTemple,
+        map::SHADOW_TEMPLE_LEVEL_ROOM_B3FB4F_O_PREFAB_F595,
+    ),
+    (
+        Dungeon::SpiritTemple,
+        map::SPIRIT_TEMPLE_LEVEL_ROOM_33_PREFAB_B8EC,
+    ),
 ];
 
 /// Writes the graphs of both, over what the seed has made of them so far.
@@ -168,10 +184,10 @@ pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
     if !rel.contains("_Static") {
         return Ok(false);
     }
-    let here = CHAINS.iter().find(|(d, _)| DUNGEONS[*d].node.get() == node);
+    let here = CHAINS.iter().find(|(d, _)| d.name().get() == node);
     let area = match here {
         Some((d, _)) => boss::in_the_room(*d)?,
-        None if node == map::MORPHA_STAGE.get() => boss::out_of_reach(5),
+        None if node == map::MORPHA_STAGE.get() => boss::out_of_reach(Dungeon::WaterTemple),
         None => return Ok(false),
     };
     let map = root.as_mut_map()?;
@@ -307,7 +323,7 @@ mod tests {
             let been = format!("{latch}.True");
             // The Fire Temple's also stays away until its room hangs it.
             match d {
-                4 => {
+                Dungeon::FireTemple => {
                     let from = g.nodes[at(class)].input(delete).unwrap().sources[0].node;
                     let or = field::OPERATE_OR.get();
                     assert_eq!(feeds(&g, from, multi), [format!("{or}.False"), been]);

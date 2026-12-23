@@ -62,6 +62,7 @@ mod door;
 pub mod door_keys;
 mod dream;
 mod drops;
+pub mod dungeon;
 pub mod enemies;
 pub mod entrances;
 pub mod fairies;
