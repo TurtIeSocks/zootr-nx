@@ -105,7 +105,11 @@ const UNPACKED: [i32; 3] = [i32::MAX; 3];
 
 impl ShapeMesh {
     pub fn parse(bytes: &[u8]) -> Result<Self> {
-        let file = Tagfile::parse(bytes)?;
+        Self::parse_from(bytes, &Tagfile::parse(bytes)?)
+    }
+
+    /// [`Self::parse`] with the tagfile of `bytes` already read.
+    fn parse_from(bytes: &[u8], file: &Tagfile) -> Result<Self> {
         let mesh = file.item(1, 0)?;
         ensure!(
             mesh.type_name() == "hknpMeshShape",
@@ -185,8 +189,8 @@ impl ShapeMesh {
         bytes: &[u8],
         gone: impl Fn(&[[f32; 3]]) -> bool,
     ) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
-        let shape = Self::parse(bytes)?;
         let file = Tagfile::parse(bytes)?;
+        let shape = Self::parse_from(bytes, &file)?;
         let mut changed = vec![];
         let mut base = 0;
         for section in file.item(1, 0)?.rel_array("geometrySections")? {
