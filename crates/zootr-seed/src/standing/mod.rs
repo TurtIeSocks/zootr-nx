@@ -2,6 +2,7 @@
 //! holds: the Checks tab's colours, age badges and what a check lacks.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
 use anyhow::Result;
 use serde::Serialize;
@@ -124,7 +125,7 @@ impl Standing {
     /// has no save, asks it for each card's way in.
     pub fn dealt(
         romfs: &Romfs,
-        book: &crate::rules::Book,
+        book: &Arc<crate::rules::Book>,
         new_game: &crate::settings::NewGame,
         spots: &[Spot],
         gd: &GameData,
@@ -132,7 +133,7 @@ impl Standing {
         let checks = crate::holders::roster::dealt(romfs, new_game)?;
         let ctx = crate::rules::Ctx::unrolled(new_game);
         let world = World::build(romfs, book, &ctx, &checks)?;
-        let words = Words::new(romfs, crate::rules::Book::load()?, ctx)?;
+        let words = Words::new(romfs, book.clone(), ctx)?;
         let mut standing = Self::new(world, words, new_game.plant_beans, gd)?;
         standing.update(&[], spots, &BTreeSet::new());
         Ok(standing)

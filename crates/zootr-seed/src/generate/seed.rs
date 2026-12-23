@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Arc;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::par_join;
@@ -49,7 +50,7 @@ pub(super) fn shuffle_from(
     frozen: Option<&Report>,
     run: &Run,
 ) -> Result<Report> {
-    let book = Book::load()?;
+    let book = Arc::new(Book::load()?);
     run.step(Step::Checks)?;
     // The checks dealt read no door, so they're dealt before the roll.
     let checks = crate::holders::roster::dealt(romfs, new_game)?;
@@ -111,7 +112,7 @@ pub(super) fn shuffle_from(
     let mut unprovable = Vec::new();
     let mut excluded = super::exclude::names(&dealt.excluded);
     if let Some((world, filled)) = filled {
-        super::need::worded(romfs, world, new_game, &mut spots)?;
+        super::need::worded(romfs, world, new_game, &mut spots, &book)?;
         let spot = |h: &u64| spots.iter().find(|s| s.hash == *h);
         let names = filled.unprovable.iter().filter_map(|c| spot(&c.hash));
         unprovable = names
@@ -696,7 +697,7 @@ pub fn known_game(
 /// doesn't know leads nowhere.
 pub(crate) fn world_of(romfs: &Romfs, new_game: &Rolled) -> Result<(World, crate::rules::Words)> {
     let checks = crate::holders::roster::dealt(romfs, new_game)?;
-    let (book, ctx) = (Book::load()?, new_game.ctx());
+    let (book, ctx) = (Arc::new(Book::load()?), new_game.ctx());
     let world = World::build(romfs, &book, &ctx, &checks)?;
     Ok((world, crate::rules::Words::new(romfs, book, ctx)?))
 }

@@ -2,6 +2,7 @@
 //! show what Generate would deal without installing it.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
@@ -43,7 +44,7 @@ pub fn bench(
     seed: u64,
     settings: &Settings,
     extras: &Extras,
-    book: &Book,
+    book: &Arc<Book>,
 ) -> Result<Bench> {
     let _held = crate::per_seed::hold(romfs);
     let prepared = prepare(romfs, seed, settings, extras, None)?;
@@ -64,7 +65,7 @@ pub fn bench(
         }
     };
     let events = walked(world, &have, filled, &mut spots);
-    super::need::worded(romfs, world, new_game, &mut spots)?;
+    super::need::worded(romfs, world, new_game, &mut spots, book)?;
     let rounds = (spots.iter().filter_map(|s| s.round))
         .chain(events.iter().map(|e| e.round))
         .max()
@@ -117,6 +118,7 @@ mod tests {
     use oot_api::{Ability, Check};
 
     use super::*;
+    use crate::rules::data::BUILT_IN;
 
     fn placed(spots: &[Spot]) -> Vec<(u64, &str, Option<u16>, bool)> {
         let placed = spots
@@ -135,7 +137,7 @@ mod tests {
         };
         const WALLED_CHEST: u64 = Check::DMTChest.hash();
         let settings = crate::settings::favorites::randomizer();
-        let book = Book::load().unwrap();
+        let book = Arc::new(Book::load().unwrap());
         let bench = bench(&romfs, 7, &settings, &Extras::default(), &book).unwrap();
         let gd = crate::gamedata::GameData::load(&romfs).unwrap();
         let standing =
@@ -148,6 +150,64 @@ mod tests {
         );
     }
 
+    /// The built-in book with Cuccos added to what `explosives` takes, as
+    /// an edit to a rule file in the Dev app would have it.
+    fn edited_book() -> Arc<Book> {
+        let edited = (BUILT_IN.iter()).map(|&(path, text)| {
+            let text = text.replace(
+                r#"needs = "bombs or bombchus""#,
+                r#"needs = "bombs or bombchus or item:cucco""#,
+            );
+            (path, text)
+        });
+        let tree: Vec<(&str, String)> = edited.collect();
+        let tree: Vec<(&str, &str)> = tree.iter().map(|(p, t)| (*p, t.as_str())).collect();
+        Arc::new(Book::from_tree(&tree).unwrap())
+    }
+
+    /// Whether `words` name the Cuccos beside the word that now holds them:
+    /// the built-in book's reading of the edited rule.
+    fn reads_built_in(words: &str) -> bool {
+        let words = words.to_lowercase();
+        words.contains("explosives or wake-up cucco")
+    }
+
+    /// The check cards' rules are read with the book the seed was played
+    /// with.
+    #[test]
+    fn a_bench_words_its_checks_from_the_caller_s_book() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let settings = crate::settings::favorites::randomizer();
+        let bench = bench(&romfs, 7, &settings, &Extras::default(), &edited_book()).unwrap();
+        let said: Vec<&str> = bench.spots.iter().map(|s| s.need_words.as_str()).collect();
+        assert!(said.iter().any(|w| w.contains("Explosives")), "{said:?}");
+        let built_in: Vec<_> = said.iter().filter(|w| reads_built_in(w)).collect();
+        assert!(built_in.is_empty(), "{built_in:?}");
+    }
+
+    /// So are the ways in a card's details walk.
+    #[test]
+    fn a_bench_card_words_its_steps_from_the_caller_s_book() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let settings = crate::settings::favorites::randomizer();
+        let book = edited_book();
+        let bench = bench(&romfs, 7, &settings, &Extras::default(), &book).unwrap();
+        let gd = crate::gamedata::GameData::load(&romfs).unwrap();
+        let standing =
+            crate::standing::Standing::dealt(&romfs, &book, &bench.new_game, &bench.spots, &gd);
+        let standing = standing.unwrap();
+        let said: Vec<String> = (bench.spots.iter())
+            .flat_map(|s| standing.details(s.hash).steps)
+            .map(|s| s.words)
+            .collect();
+        let built_in: Vec<_> = said.iter().filter(|w| reads_built_in(w)).collect();
+        assert!(built_in.is_empty(), "{built_in:?}");
+    }
+
     #[test]
     fn a_bench_deals_what_generate_installs() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -155,7 +215,7 @@ mod tests {
         };
         let settings = crate::settings::favorites::randomizer();
         let extras = Extras::default();
-        let book = Book::load().unwrap();
+        let book = Arc::new(Book::load().unwrap());
         let bench = bench(&romfs, 7, &settings, &extras, &book).unwrap();
         let dir = scratch::dir("bench-generate");
         let report = super::super::generate(&romfs, &dir, 7, &settings, &extras, &Run::silent());
@@ -185,7 +245,7 @@ mod tests {
             vanilla: true,
             ..Extras::default()
         };
-        let book = Book::load().unwrap();
+        let book = Arc::new(Book::load().unwrap());
         let bench = bench(&romfs, 7, &Settings::new(), &extras, &book).unwrap();
         assert!(bench.spots.iter().all(|s| s.item == s.vanilla));
         assert!(bench.rounds > 1 && !bench.reached.is_empty());
@@ -198,7 +258,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = Book::load().unwrap();
+        let book = Arc::new(Book::load().unwrap());
         let settings = [
             ("defaults", Settings::new()),
             ("randomizer", crate::settings::favorites::randomizer()),

@@ -25,7 +25,8 @@ pub struct LogicError {
 
 /// Logic that loaded.
 pub struct Loaded {
-    pub book: Book,
+    /// Shared, so what words its rules holds it too.
+    pub book: Arc<Book>,
     pub marks: BTreeMap<u64, Mark>,
     /// Each check's rule's source, by hash. One left out has none.
     pub rules: BTreeMap<String, Rule>,
@@ -126,7 +127,7 @@ fn built_in() -> Vec<(String, String)> {
 
 fn load(files: &[(String, String)]) -> Result<Loaded> {
     let pairs = data::pairs(files);
-    let book = Book::from_tree(&pairs)?;
+    let book = Arc::new(Book::from_tree(&pairs)?);
     let marks = impossible::marks(&pairs)?;
     let rules = (waterfall::rules(&book, &marks).into_iter())
         .map(|(h, r)| (h.to_string(), r))
