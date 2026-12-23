@@ -65,7 +65,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
                 Some(from) => from,
                 None => Config::load()?.save_dir()?,
             };
-            let kept = kept::keep(&gd, &name, &from, slot, note)?;
+            let kept = kept::keep(&name, &from, slot, note)?;
             println!("kept {name}: {}", shown(&kept));
         }
         SaveCommand::Kept => {

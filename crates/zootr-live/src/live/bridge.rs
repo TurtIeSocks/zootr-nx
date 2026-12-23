@@ -688,7 +688,7 @@ mod tests {
             cancel.now();
         });
         let start = Instant::now();
-        let err = game.read(0, 4).unwrap_err();
+        let err = Memory::read(&game, 0, 4).unwrap_err();
         assert!(err.is::<OutOfTime>(), "{err:#}");
         assert!(
             start.elapsed() < Duration::from_secs(1),

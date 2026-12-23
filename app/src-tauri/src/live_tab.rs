@@ -9,7 +9,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event as _;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::flag;
+use zootr_game::saved;
 use zootr_game::savefile::Change;
 use zootr_live::recorder::{self, Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
 use zootr_services::config::{Config, Target};
@@ -118,8 +118,7 @@ fn target_of(config: &Config, runs: Option<&Runs>, run: Option<&str>) -> anyhow:
 }
 
 /// The map name's hash, the value that says where Link is.
-static MAP: std::sync::LazyLock<u32> =
-    std::sync::LazyLock::new(|| ounce_formats::murmur3(flag::SEQUENCE_CURRENT_BANC));
+const MAP: u32 = saved::MAP.id();
 
 /// The map `change` took the map name, whose hash is `map`, to, when it's
 /// one: not the empty name a load passes through.
@@ -135,7 +134,7 @@ fn arrived(change: &Change, map: u32) -> Option<&str> {
 /// Keeps a visit to the map `change` arrived in, in the seed of the run
 /// playing, and tells the Timeline page when it's a new one.
 fn visited(app: &AppHandle, change: &Change) {
-    let Some(map) = arrived(change, *MAP) else {
+    let Some(map) = arrived(change, MAP) else {
         return;
     };
     let Some(id) = app.state::<Checks>().live_seed() else {

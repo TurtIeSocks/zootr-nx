@@ -498,7 +498,9 @@ pub use bridge::{Bridge, CLOSED, FULL, GONE, PATIENCE, Refused, Unanswered};
 pub use deadline::{Deadline, GRACE, OutOfTime, is_final};
 pub use game::{Game, Main, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported};
 // A name's hash is GameData's own: the crates below read it too.
-pub use lookup::{Places, Unheld, bools, inline, locate, nonzero, read, set, value, value_with};
+pub use lookup::{
+    Places, Unheld, bools, inline, locate, nonzero, read, read_as, set, value, value_with, write_as,
+};
 pub use poll::{Baseline, Noise, Poll, texts, words};
 pub use setting::{Failed, Set, set_named};
 pub use zootr_game::gamedata::hash;

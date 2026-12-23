@@ -135,18 +135,23 @@ impl Runs {
 
 /// `save`'s play time in seconds.
 fn play_time(save: &Save) -> Option<u32> {
-    save.get(PLAY_TIME.id()).and_then(|e| save.scalar(e))
+    savefile::read(save, PLAY_TIME)
 }
 
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
 
+    /// The bytes of a save that played `secs`, under the UInts' heading.
+    pub(in crate::playthroughs) fn saved_after(secs: u32) -> Vec<u8> {
+        Save::fixture(&[(0, 20), (PLAY_TIME.id(), secs)])
+    }
+
     /// Writes slot `n` under `dir` as a save that played `secs`.
     pub(in crate::playthroughs) fn played(dir: &Path, n: u8, secs: u32) {
         let path = savefile::slot_file(dir, n);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, Save::fixture(&[(0, 2), (PLAY_TIME.id(), secs)])).unwrap();
+        std::fs::write(path, saved_after(secs)).unwrap();
     }
 
     /// A slot `n` played `played`, saved `saved`.

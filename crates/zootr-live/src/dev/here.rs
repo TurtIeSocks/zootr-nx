@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use serde::Serialize;
 
 use super::Dev;
@@ -57,8 +57,6 @@ impl<M: Memory> Dev<M> {
         if Dungeon::from_name(map).is_none() {
             return Ok(None);
         }
-        let bytes = self.value_of(zootr_game::saved::DUNGEON_ROOM.id())?;
-        ensure!(bytes.len() >= 4, "DungeonRoom is {} bytes", bytes.len());
-        Ok(Some(i32::from_le_bytes(bytes[..4].try_into()?)))
+        self.read(zootr_game::saved::DUNGEON_ROOM).map(Some)
     }
 }

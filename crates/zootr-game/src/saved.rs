@@ -1,7 +1,58 @@
 //! The saved data's entries our code goes by id for, each with its type:
 //! the hook's list ([`zootr_hook::saved`]), held here to the dump.
 
+use std::fmt::Display;
+
 pub use zootr_hook::saved::*;
+
+/// A kind of entry whose value the host reads as a type of its own. An
+/// array, a Binary and a Struct are read as text, by what the dump says.
+pub trait Reads {
+    /// The kind's name, its GameData table's.
+    const KIND: &'static str;
+    type Value: Display;
+
+    /// The value `bytes` start with. `None` for too few.
+    fn read(bytes: &[u8]) -> Option<Self::Value>;
+}
+
+/// A kind of entry the host also writes, as its value's text says.
+pub trait Writes: Reads {}
+
+macro_rules! reads {
+    ($($K:ident: $V:ty = $read:expr;)*) => {$(
+        impl Reads for $K {
+            const KIND: &'static str = stringify!($K);
+            type Value = $V;
+
+            fn read(bytes: &[u8]) -> Option<$V> {
+                let read: fn(&[u8]) -> Option<$V> = $read;
+                read(bytes)
+            }
+        }
+    )*};
+}
+
+reads! {
+    Bool: bool = |b| Some(*b.first()? & 1 == 1);
+    Int: i32 = |b| Some(i32::from_le_bytes(*b.first_chunk()?));
+    UInt: u32 = |b| Some(u32::from_le_bytes(*b.first_chunk()?));
+    // The hash of the name it's at.
+    Enum: u32 = |b| Some(u32::from_le_bytes(*b.first_chunk()?));
+    Float: f32 = |b| Some(f32::from_le_bytes(*b.first_chunk()?));
+    Int64: i64 = |b| Some(i64::from_le_bytes(*b.first_chunk()?));
+    String64: String = |b| {
+        let text = b.split(|&c| c == 0).next()?;
+        Some(String::from_utf8_lossy(text).into_owned())
+    };
+}
+
+impl Writes for Bool {}
+impl Writes for Int {}
+impl Writes for UInt {}
+impl Writes for Float {}
+impl Writes for Int64 {}
+impl Writes for String64 {}
 
 #[cfg(test)]
 mod tests {
@@ -17,6 +68,21 @@ mod tests {
 
     fn gamedata() -> Option<GameData> {
         Some(GameData::load(&crate::game::dev_dump()?).unwrap())
+    }
+
+    #[test]
+    fn each_kind_reads_as_its_own_type() {
+        assert_eq!(Bool::read(&[1]), Some(true));
+        assert_eq!(Bool::read(&[0, 0, 0, 0]), Some(false));
+        assert_eq!(Int::read(&(-3i32).to_le_bytes()), Some(-3));
+        assert_eq!(UInt::read(&u32::MAX.to_le_bytes()), Some(u32::MAX));
+        assert_eq!(Enum::read(&7u32.to_le_bytes()), Some(7));
+        assert_eq!(Float::read(&1.5f32.to_le_bytes()), Some(1.5));
+        assert_eq!(Int64::read(&(-9i64).to_le_bytes()), Some(-9));
+        assert_eq!(String64::read(b"Hill\0old"), Some("Hill".into()));
+        assert_eq!(String64::read(&[b'a'; 64]), Some("a".repeat(64)));
+        assert_eq!(Int::read(&[1, 2]), None, "too few bytes");
+        assert_eq!(Bool::read(&[]), None);
     }
 
     #[test]

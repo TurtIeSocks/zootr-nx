@@ -6,12 +6,10 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::murmur3;
 use serde::{Deserialize, Serialize};
 
 use crate::config::Target;
-use zootr_game::gamedata::GameData;
-use zootr_game::known::flag;
+use zootr_game::saved;
 use zootr_game::savefile;
 
 /// What `kept.json` says about a kept save.
@@ -68,45 +66,32 @@ pub fn plain(name: &str) -> bool {
 /// Keep the save folder `from` as `name`: every slot, or only `slot`
 /// (as `slot_00`, so Continue loads it), with the `.sav` files beside
 /// them. Replaces a kept save of the same name.
-pub fn keep(
-    gd: &GameData,
-    name: &str,
-    from: &Path,
-    slot: Option<u8>,
-    note: String,
-) -> Result<Kept> {
-    keep_in(gd, &folder(name)?, from, slot, note)
+pub fn keep(name: &str, from: &Path, slot: Option<u8>, note: String) -> Result<Kept> {
+    keep_in(&folder(name)?, from, slot, note)
 }
 
 /// [`keep`], as the folder `to`.
-fn keep_in(gd: &GameData, to: &Path, from: &Path, slot: Option<u8>, note: String) -> Result<Kept> {
+fn keep_in(to: &Path, from: &Path, slot: Option<u8>, note: String) -> Result<Kept> {
     holds_a_save(from, slot)?;
-    staged(from, to, slot, |part| described(gd, part, from, slot, note))
+    staged(from, to, slot, |part| described(part, from, slot, note))
 }
 
 /// Writes what the kept save `part`, copied from `from`, is beside it.
-fn described(
-    gd: &GameData,
-    part: &Path,
-    from: &Path,
-    slot: Option<u8>,
-    note: String,
-) -> Result<Kept> {
+fn described(part: &Path, from: &Path, slot: Option<u8>, note: String) -> Result<Kept> {
     let newest = savefile::newest(part)?;
     let save = newest.as_deref().map(savefile::load).transpose()?;
-    let read = |name: &str| {
-        let save = save.as_ref()?;
-        let hash = murmur3(name);
-        let e = save.entries().iter().find(|e| e.hash == hash)?;
-        Some(savefile::shown(gd, save, *e))
-    };
     let kept = Kept {
         note,
         from: from.to_path_buf(),
         slot,
         kept: jiff::Zoned::now().strftime("%Y-%m-%d %H:%M").to_string(),
-        map: read(flag::SEQUENCE_CURRENT_BANC).unwrap_or_default(),
-        child: read(flag::SEQUENCE_IS_CHILDHOOD).map(|v| v == "true"),
+        map: save
+            .as_ref()
+            .and_then(|s| savefile::read(s, saved::MAP))
+            .unwrap_or_default(),
+        child: save
+            .as_ref()
+            .and_then(|s| savefile::read(s, saved::CHILDHOOD)),
     };
     let mut json = serde_json::to_vec_pretty(&kept)?;
     json.push(b'\n');
@@ -445,8 +430,7 @@ mod tests {
             std::fs::create_dir_all(dir.join("slot_00")).unwrap();
             std::fs::write(dir.join("slot_00/progress.sav"), text).unwrap();
         }
-        let gd = GameData::default();
-        keep_in(&gd, &to, &from, None, String::new()).unwrap_err();
+        keep_in(&to, &from, None, String::new()).unwrap_err();
         let read = std::fs::read_to_string(to.join("slot_00/progress.sav"));
         assert_eq!(read.unwrap(), "kept before");
     }

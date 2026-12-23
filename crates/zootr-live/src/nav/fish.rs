@@ -18,6 +18,7 @@ use crate::dev::{Dev, EventPlaying, Near};
 use crate::live::{self, Memory};
 use crate::play::Input;
 use zootr_game::known::{actor, flag, item};
+use zootr_game::saved::RUPEES;
 use zootr_game::warp::Side;
 
 /// How long a fishing call casts, unless told otherwise.
@@ -322,8 +323,7 @@ fn rent<M: Memory, I: Input>(
         .find(|p| men.iter().any(|m| p.name == m.get()))
         .and_then(|p| p.hash);
     let man = man.ok_or_else(|| anyhow::anyhow!("no fishman here to rent the rod from"))?;
-    let purse = live::hash(flag::PLAYER_STATUS_CURRENT_RUPEE.get())?;
-    let rupees = || live::value(dev.game(), dev.global(), purse);
+    let rupees = || dev.read(RUPEES);
     let was = rupees()?;
     let front = Spot::Side(Side::Front);
     calm(dev, input, |_| {

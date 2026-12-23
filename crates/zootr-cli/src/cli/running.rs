@@ -656,7 +656,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
                 .with_context(|| format!("GameData has no key for placement {hash}"))?;
             match set {
                 Some(value) => {
-                    game.write(at, &[u8::from(value)])?;
+                    Memory::write(&game, at, &[u8::from(value)])?;
                     println!("{hash} at {at:#x}: {was} -> {}", u8::from(value));
                 }
                 None => println!("{hash} at {at:#x}: {was}"),
@@ -704,7 +704,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
         }
         MemCommand::Read { at, len } => {
             let at = address(&at)?;
-            for (i, row) in game.read(at, len)?.chunks(16).enumerate() {
+            for (i, row) in Memory::read(&game, at, len)?.chunks(16).enumerate() {
                 let hex: Vec<_> = row.iter().map(|b| format!("{b:02x}")).collect();
                 let text: String = (row.iter())
                     .map(|&b| if b.is_ascii_graphic() { b as char } else { '.' })
@@ -763,9 +763,9 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
         }
         MemCommand::Write { at, bytes: hex } => {
             let (at, data) = (address(&at)?, bytes(&hex)?);
-            println!("was {:02x?}", game.read(at, data.len())?);
-            game.write(at, &data)?;
-            println!("now {:02x?}", game.read(at, data.len())?);
+            println!("was {:02x?}", Memory::read(&game, at, data.len())?);
+            Memory::write(&game, at, &data)?;
+            println!("now {:02x?}", Memory::read(&game, at, data.len())?);
         }
     }
     Ok(())

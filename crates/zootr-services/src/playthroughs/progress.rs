@@ -12,6 +12,7 @@ use crate::history::Mark;
 use zootr_edits::inventory::Cell;
 use zootr_game::gamedata::GameData;
 use zootr_game::saved::PLAY_TIME;
+use zootr_game::savefile;
 use zootr_ids::grid::Section;
 use zootr_seed::generate::Spot;
 use zootr_seed::tracker::{self, Tracker};
@@ -71,13 +72,14 @@ fn counted(
         total: shown().count() as u32,
         rewards: held(&[Section::Stones, Section::Medallions]),
         songs: held(&[Section::Songs]),
-        played: save.get(PLAY_TIME.id()).and_then(|e| save.scalar(e)),
+        played: savefile::read(save, PLAY_TIME),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::playthroughs::slots::tests::saved_after;
     use zootr_edits::inventory::Glyph;
 
     fn spot(hash: u64, impossible: bool) -> Spot {
@@ -136,7 +138,7 @@ mod tests {
             cell(Section::Songs, 1, true),
             cell(Section::Inventory, 1, false),
         ];
-        let save = Save::parse(Save::fixture(&[(0, 2), (PLAY_TIME.id(), 11_520)])).unwrap();
+        let save = Save::parse(saved_after(11_520)).unwrap();
         assert_eq!(
             counted(&spots, &checked, &marks, &cells, &save),
             Progress {

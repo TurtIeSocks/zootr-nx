@@ -120,6 +120,7 @@ mod tests {
     use super::*;
     use crate::boots::Record;
     use crate::history::Mark;
+    use crate::playthroughs::slots::tests::saved_after;
     use crate::playthroughs::{Kind, stamp_of};
     use zootr_game::saved::PLAY_TIME;
 
@@ -199,7 +200,7 @@ mod tests {
         for (n, secs) in [(3, 7000), (0, 7100)] {
             let slot = savefile::slot_file(&own, n);
             std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
-            std::fs::write(&slot, Save::fixture(&[(0, 2), (PLAY_TIME.id(), secs)])).unwrap();
+            std::fs::write(&slot, saved_after(secs)).unwrap();
             std::thread::sleep(std::time::Duration::from_millis(1_100));
         }
         let read = |view: Option<u8>| {
@@ -224,7 +225,7 @@ mod tests {
         for (n, secs) in [(3, 7000), (0, 7100)] {
             let slot = savefile::slot_file(&save, n);
             std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
-            std::fs::write(&slot, Save::fixture(&[(0, 2), (PLAY_TIME.id(), secs)])).unwrap();
+            std::fs::write(&slot, saved_after(secs)).unwrap();
             std::thread::sleep(std::time::Duration::from_millis(1_100));
         }
         let boot = |seed| Boot {

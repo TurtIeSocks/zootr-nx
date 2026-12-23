@@ -9,7 +9,7 @@ use std::mem::offset_of;
 use zootr_hook::{Shared, overlay, switches};
 
 use super::Dev;
-use crate::live::{self, Memory};
+use crate::live::Memory;
 
 /// The dev switches: what the hook keeps at its cap on Link's update.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -122,12 +122,7 @@ impl<M: Memory> Dev<M> {
         // The hook only ever held it hidden: showing it is the app's. Written
         // even with the switch already off, since a save made while it was
         // on keeps the minimap hidden after the app quits.
-        live::set(
-            &self.game,
-            self.global,
-            zootr_game::saved::NO_MINIMAP.id(),
-            "false",
-        )
+        self.write(zootr_game::saved::NO_MINIMAP, false)
     }
 
     /// Drop Link's hearts to zero on his next update, as a last hit would.

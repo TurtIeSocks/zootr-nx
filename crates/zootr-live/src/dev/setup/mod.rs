@@ -216,7 +216,7 @@ pub(super) fn plan(
 /// (`NAME=true` or `false`), else `None`.
 fn childhood(line: &str) -> Option<Result<bool>> {
     let (name, value) = name_value(line).ok()?;
-    (*name == **super::IS_CHILD).then(|| {
+    (*name == **zootr_game::known::flag::SEQUENCE_IS_CHILDHOOD).then(|| {
         (value.parse()).with_context(|| format!("{line}: the childhood flag is true or false"))
     })
 }

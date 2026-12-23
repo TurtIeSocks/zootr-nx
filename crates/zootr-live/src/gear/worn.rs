@@ -6,11 +6,11 @@ use anyhow::{Result, ensure};
 
 use super::equip;
 use crate::dev::Dev;
-use crate::live::{self, Memory};
+use crate::live::Memory;
 use crate::play::Input;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ItemName, item};
-use zootr_game::saved::{BOOTS, BOOTS_ON, Saved, String64, TUNIC};
+use zootr_game::saved::{BOOTS, BOOTS_ON, TUNIC};
 
 /// The word for Link's own boots: an item call of it takes off the pair he
 /// wears.
@@ -22,25 +22,14 @@ const OWN: &str = "Kokiri Boots";
 pub(super) const PAIRS: [&ItemName; 2] =
     [item::ARMOR_ADULT_HEAVY_BOOT, item::ARMOR_ADULT_HOVER_BOOT];
 
-/// A String64 of `PlayerStatus`, up to its first zero.
-fn string64<M: Memory>(dev: &Dev<M>, id: Saved<String64>) -> Result<String> {
-    let (_, at, len) = live::locate(dev.game(), dev.global(), id.id())?;
-    let bytes = dev.game().read(at, len)?;
-    let bytes = bytes.split(|&b| b == 0).next().unwrap_or_default();
-    Ok(String::from_utf8_lossy(bytes).into_owned())
-}
-
 /// What Link wears now: whether the Iron Boots are on, and the tunic.
 pub fn worn<M: Memory>(dev: &Dev<M>) -> Result<(bool, String)> {
-    Ok((iron(dev)?, string64(dev, TUNIC)?))
+    Ok((iron(dev)?, dev.read(TUNIC)?))
 }
 
 /// The pair of boots Link wears now, empty for his own.
 pub(super) fn boots<M: Memory>(dev: &Dev<M>) -> Result<String> {
-    Ok(pair(
-        dev.flag(&BOOTS_ON.to_string())?,
-        string64(dev, BOOTS)?,
-    ))
+    Ok(pair(dev.read(BOOTS_ON)?, dev.read(BOOTS)?))
 }
 
 /// Whether Link wears the Iron Boots: he sinks.

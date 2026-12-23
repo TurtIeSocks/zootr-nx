@@ -7,9 +7,8 @@ use std::time::Instant;
 use anyhow::Result;
 
 use super::{BURST, Game, Memory, Value, WINDOW, changes, keys_of, manager, values};
-use ounce_formats::murmur3;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::flag;
+use zootr_game::saved;
 use zootr_game::savefile::{self, Change};
 use zootr_seed::tracker::{self, Flag};
 
@@ -44,7 +43,7 @@ impl<M: Memory> Poll<M> {
             global,
             noise: Noise::default(),
             muted: HashSet::new(),
-            map: murmur3(flag::SEQUENCE_CURRENT_BANC),
+            map: saved::MAP.id(),
             entered: false,
         })
     }

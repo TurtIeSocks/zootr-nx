@@ -18,7 +18,7 @@ use super::resume::{Resume, Yielding};
 use super::spot::Sweeper;
 use super::verdict::Verdict;
 use crate::dev::{self, Dev};
-use crate::live::{self, Game};
+use crate::live::Game;
 use crate::play::{Input, Start, boot};
 use zootr_game::game::Release;
 use zootr_game::gamedata::GameData;
@@ -170,8 +170,7 @@ fn played(dir: &Path) -> Result<Option<u32>> {
         let time = if path.is_dir() {
             played(&path)?
         } else if path.file_name().is_some_and(|n| n == "progress.sav") {
-            let save = savefile::load(&path)?;
-            save.get(PLAY_TIME.id()).and_then(|e| save.scalar(e))
+            savefile::read(&savefile::load(&path)?, PLAY_TIME)
         } else {
             None
         };
@@ -520,8 +519,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         let Some(saved) = played(pristine)? else {
             return Ok(());
         };
-        let now = live::read(dev.game(), self.gd, dev.global(), PLAY_TIME.id())?;
-        let now: u32 = now.parse().with_context(|| format!("play time {now}"))?;
+        let now = dev.read(PLAY_TIME)?;
         ensure!(
             now <= saved + START_PLAY,
             "the game loaded a save played {now} s, the pristine one {saved} s: \
@@ -851,7 +849,7 @@ mod tests {
     #[test]
     fn a_crash_restarts_the_game_without_reading_its_age() {
         needs_names!();
-        let crash = Verdict::Crash(live::CLOSED.into());
+        let crash = Verdict::Crash(crate::live::CLOSED.into());
         let unread = || -> Option<bool> { panic!("the game is gone") };
         assert!(other_age(&Planned::open(map::SPIRIT_TEMPLE), &crash, unread).is_none());
         assert!(crash.broke());

@@ -27,27 +27,19 @@ pub struct Rescue {
 impl Dev {
     /// `None` on a seed from before the rescue.
     pub fn rescue(&self) -> Result<Option<Rescue>> {
-        let count = self.value_of(saved::RESCUES.id())?;
         let place = |map: Saved<String64>, spot: Saved<String64>| -> Result<String> {
-            let [map, spot] = [map, spot].map(|id| self.value_of(id.id()).map(|b| text(&b)));
-            Ok(format!("{}/{}", map?, spot?))
+            Ok(format!("{}/{}", self.read(map)?, self.read(spot)?))
         };
         Ok(Some(Rescue {
             stage: self.game.u32(
                 self.main
                     .shared(offset_of!(Shared, rescue) + offset_of!(Watch, stage)),
             )?,
-            count: i32::from_le_bytes(count[..4].try_into()?),
+            count: self.read(saved::RESCUES)?,
             last: place(saved::LAST_MAP, saved::LAST_SPOT)?,
             failed: place(saved::FAILED_MAP, saved::FAILED_SPOT)?,
         }))
     }
-}
-
-/// A String64's text, up to its NUL.
-fn text(bytes: &[u8]) -> String {
-    let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
-    String::from_utf8_lossy(&bytes[..end]).into()
 }
 
 impl fmt::Display for Rescue {
@@ -87,6 +79,5 @@ mod tests {
             "rescues: 1, last good arrival FakeVillage_Child/FakeGate, \
              last stuck at FakeCastle/FakeEntrance"
         );
-        assert_eq!(text(b"Kokiri\0xx"), "Kokiri");
     }
 }

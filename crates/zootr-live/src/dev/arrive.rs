@@ -267,7 +267,7 @@ mod tests {
         let ints = [5u32, 7].map(|v| entry(2, &[(0x1c, &v.to_le_bytes())]));
         let named = entry(16, &[(0x74, map.as_bytes())]);
         let fake = tables(&[(2, ints.into()), (16, vec![named])], &[]);
-        let current = crate::live::hash(super::super::MAP).unwrap();
+        let current = zootr_game::saved::MAP.id();
         fake.write(0x28000, &current.to_le_bytes()).unwrap();
         let dev = hooked_game(fake, 0x1000);
         assert_eq!(dev.map().unwrap(), map);

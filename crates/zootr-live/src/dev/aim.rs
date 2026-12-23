@@ -26,7 +26,7 @@ use serde::{Deserialize, Serialize};
 use super::Dev;
 use super::evidence::{self, Watch, Which};
 use crate::gear;
-use crate::live::{self, Memory, actors};
+use crate::live::{Memory, actors};
 use crate::nav::drive::{Drive, TAP_MS};
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
@@ -272,7 +272,7 @@ const NOTHING: &str = "HookshotInvalid";
 
 /// The reticle now.
 fn reticle<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<String> {
-    live::read(dev.game(), gd, dev.global(), RETICLE.id())
+    Ok(gd.name(dev.read(RETICLE)?))
 }
 
 /// Put a weapon still in aim away with B, which fires nothing. A hook goes
