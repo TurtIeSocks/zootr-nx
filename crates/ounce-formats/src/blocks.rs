@@ -321,12 +321,14 @@ pub fn bc1(texels: &[Rgba]) -> [u8; 8] {
     out
 }
 
-fn rgb565(c: &Rgba) -> u16 {
+/// A color as a block keeps its end colors, its alpha left out.
+pub fn rgb565(c: &Rgba) -> u16 {
     let q = |v: u8, bits: u32| ((v as u32 * ((1 << bits) - 1) + 127) / 255) as u16;
     q(c[0], 5) << 11 | q(c[1], 6) << 5 | q(c[2], 5)
 }
 
-fn rgb888(c: u16) -> [u32; 3] {
+/// [`rgb565`]'s color back in 8 bits a channel, which it packs to again.
+pub fn rgb888(c: u16) -> [u32; 3] {
     let (r, g, b) = ((c >> 11) as u32, (c >> 5 & 0x3f) as u32, (c & 0x1f) as u32);
     [r * 255 / 31, g * 255 / 63, b * 255 / 31]
 }

@@ -3,8 +3,15 @@
 //! over the whole of it, `0N` a tile of level N, its square `size / 2^N`
 //! wide and placed by its Morton index `I`. A finer tile replaces the
 //! coarser ones under it. `NAME.tscb` gives the terrain's size and its top.
+//!
+//! A `.mate` beside each, named alike, says what each point's ground looks
+//! like: which layers of the game's ground texture lie there.
+
+use std::ops::Range;
 
 use anyhow::{Context, Result, bail, ensure};
+
+use crate::zs::compress;
 
 /// Samples along a tile's side: 256 cells, the last sample its far edge.
 pub const SAMPLES: usize = 257;
@@ -70,20 +77,65 @@ fn swizzled(x_bytes: usize, row: usize, gobs_x: usize) -> usize {
     gob * 512 + unit * 32 + (yi % 2) * 16 + xi % 16
 }
 
-/// A `.hght` file's heights: a `TARB` header, then a zstd frame holding
-/// two blobs, each named by a self-relative offset and a size. The second
-/// is the heights, block-linear.
-pub fn heights(file: &[u8]) -> Result<Vec<f32>> {
+/// A tile file's header: `TARB`, then the size of the zstd frame after it.
+const HEADER: usize = 20;
+const FRAME_SIZE: Range<usize> = 16..HEADER;
+
+/// A `TARB` file's data, and where its samples are: two blobs in one
+/// range, named by a self-relative offset and a size.
+fn unpacked(file: &[u8]) -> Result<(Vec<u8>, Range<usize>)> {
     ensure!(file.starts_with(b"TARB"), "not a TARB file");
-    let data = zstd::decode_all(file.get(20..).context("a short TARB file")?)?;
+    let data = zstd::decode_all(file.get(HEADER..).context("a short TARB file")?)?;
     let word = |at: usize| -> Result<usize> {
-        let b = data.get(at..at + 4).context("a short height file")?;
+        let b = data.get(at..at + 4).context("a short tile")?;
         Ok(u32::from_le_bytes(b.try_into()?) as usize)
     };
-    let (start, len) = (0x2c + word(0x2c)?, word(0x30)?);
-    let blob = data
-        .get(start..start + len)
-        .context("heights past the file")?;
+    let start = 0x2c + word(0x2c)?;
+    let samples = start..start + word(0x30)?;
+    ensure!(samples.end <= data.len(), "samples past the tile");
+    Ok((data, samples))
+}
+
+/// `data` as a `TARB` file with `like`'s header.
+fn packed(like: &[u8], data: &[u8]) -> Result<Vec<u8>> {
+    let frame = compress(data)?;
+    let mut file = like[..HEADER].to_vec();
+    file[FRAME_SIZE].copy_from_slice(&u32::try_from(frame.len())?.to_le_bytes());
+    file.extend(frame);
+    Ok(file)
+}
+
+/// No layer: the second and third of a point that has fewer.
+const NO_LAYER: u8 = 127;
+/// Where a point's 4 bytes name a layer. Its third is how the first two
+/// blend.
+const LAYERS: [usize; 3] = [0, 1, 3];
+
+/// A `.mate` file with each layer its ground names as `to` gives it, or
+/// None when that changes nothing. A point's first byte has a bit over its
+/// layer, set for a hole, which stays.
+pub fn relayer(file: &[u8], to: impl Fn(u8) -> u8) -> Result<Option<Vec<u8>>> {
+    let (mut data, samples) = unpacked(file)?;
+    // The first of the two blobs, each half the samples, is the layers.
+    let layers = samples.start..samples.start + samples.len() / 2;
+    let mut moved = false;
+    for point in data[layers].as_chunks_mut::<4>().0 {
+        for at in LAYERS {
+            let (hole, layer) = (point[at] & 128, point[at] & 127);
+            if layer != NO_LAYER {
+                let new = to(layer);
+                moved |= new != layer;
+                point[at] = hole | new;
+            }
+        }
+    }
+    moved.then(|| packed(file, &data)).transpose()
+}
+
+/// A `.hght` file's heights, block-linear in its samples.
+pub fn heights(file: &[u8]) -> Result<Vec<f32>> {
+    let (data, samples) = unpacked(file)?;
+    let blob = &data[samples];
     let gobs_x = (SAMPLES * 4).div_ceil(64);
     let mut out = Vec::with_capacity(SAMPLES * SAMPLES);
     for row in 0..SAMPLES {
@@ -138,8 +190,51 @@ mod tests {
         assert!(at.iter().all(|at| at % 4 == 0));
     }
 
+    /// A tile's ground, and past it a blob no layer is in: its points as
+    /// `points`, then `rest`.
+    fn ground(points: &[[u8; 4]], rest: &[u8]) -> Vec<u8> {
+        let mut data = vec![0; 0x34];
+        data[0x2c..0x30].copy_from_slice(&8u32.to_le_bytes());
+        data[0x30..0x34].copy_from_slice(&(8 * points.len() as u32).to_le_bytes());
+        data.extend(points.as_flattened());
+        data.extend(rest);
+        let mut file = b"TARB".to_vec();
+        file.extend([7; 12]);
+        file.extend([0; 4]);
+        packed(&file, &data).unwrap()
+    }
+
+    #[test]
+    fn a_points_layers_move_and_its_blend_hole_and_empty_layers_stay() {
+        let file = ground(
+            &[[3, 127, 3, 127], [3 | 128, 5, 9, 3], [3, 255, 0, 255]],
+            &[3; 12],
+        );
+        let moved = relayer(&file, |layer| match layer {
+            127 => panic!("an empty layer was asked for"),
+            3 => 73,
+            other => other,
+        });
+        let moved = moved.unwrap().expect("a layer moved");
+        let (data, _) = unpacked(&moved).unwrap();
+        let want = [[73, 127, 3, 127], [73 | 128, 5, 9, 73], [73, 255, 0, 255]];
+        assert_eq!(data[0x34..][..12], *want.as_flattened());
+        assert_eq!(data[0x40..], [3; 12], "the second blob");
+        assert_eq!(moved[..16], file[..16], "the header");
+        let size = u32::from_le_bytes(moved[16..20].try_into().unwrap());
+        assert_eq!(size as usize, moved.len() - 20);
+    }
+
+    #[test]
+    fn a_tile_with_nothing_to_move_isnt_written() {
+        let file = ground(&[[3, 127, 0, 127]], &[3; 4]);
+        assert_eq!(relayer(&file, |layer| layer).unwrap(), None);
+        assert_eq!(relayer(&file, |_| 3).unwrap(), None);
+    }
+
     #[test]
     fn another_kind_of_file_is_refused() {
+        assert!(relayer(b"TSCB", |l| l).is_err());
         assert!(heights(b"TSCB").is_err());
         assert!(header(b"TARB").is_err());
     }

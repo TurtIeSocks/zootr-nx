@@ -128,6 +128,11 @@ enum Codec<'a> {
     Zstd(Option<&'a Dict>),
 }
 
+/// `data` in a zstd frame with no dictionary.
+pub(crate) fn compress(data: &[u8]) -> Result<Vec<u8>> {
+    compress_with(&[], data)
+}
+
 /// The decompressed size the zstd frame starting `data` gives for `name`.
 fn content_size(name: &str, data: &[u8]) -> Result<usize> {
     let size = zstd::zstd_safe::get_frame_content_size(data)
