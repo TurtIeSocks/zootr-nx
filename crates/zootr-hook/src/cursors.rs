@@ -54,7 +54,7 @@ impl Cursor {
 }
 
 /// [`CURSOR_REACH`] in centimetres, squared.
-const REACH_CM2: i32 = 30 * 30;
+const REACH_CM2: i32 = ((CURSOR_REACH * 100.0) as i32).pow(2);
 
 /// Where the cursor goes when the game places it at `pos`: moved by the
 /// offset of the nearest of `cursors` within [`CURSOR_REACH`], or `None`
