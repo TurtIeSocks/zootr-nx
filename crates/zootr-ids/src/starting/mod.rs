@@ -22,10 +22,17 @@ pub fn navi_guide() -> String {
     format!("{}.Navi=true", flag::ACTION_GUIDE_IS_END)
 }
 
-/// `grants`, then each of `give` (pouch items by actor) not among them.
+/// `grants`, then each of `give` (by the name [`chest_item`] says) they
+/// don't hold already: a second bottle is given beside one, a second bow
+/// never.
 pub fn with_gives(mut grants: Vec<Grant>, give: &[String]) -> Vec<Grant> {
-    for g in give {
-        if !grants.iter().any(|o| &o.actor == g) {
+    for (at, g) in give.iter().enumerate() {
+        let held: i32 = grants.iter().filter(|o| &o.actor == g).map(|o| o.num).sum();
+        let asked = match item::BOTTLE == g {
+            true => give[..=at].iter().filter(|o| *o == g).count() as i32,
+            false => 1,
+        };
+        if held < asked {
             grants.push(Grant {
                 actor: g.clone(),
                 num: 1,
@@ -110,6 +117,26 @@ mod tests {
         let mut both = [sold, chest];
         swap_out(&mut both, &[chest], |i| i);
         assert_eq!(both, [sold, FILLER.get()]);
+    }
+
+    /// Each word by the name a new game grants it as.
+    #[test]
+    fn a_give_is_granted_under_the_name_a_start_uses() {
+        needs_names!();
+        let gives = |words: &[&str]| {
+            let words: Vec<String> = words.iter().map(|w| w.to_string()).collect();
+            seed_gives(&words).unwrap()
+        };
+        let names = |start: Vec<Grant>, give: &[&str]| -> Vec<String> {
+            let all = with_gives(start, &gives(give));
+            all.into_iter().map(|g| g.actor).collect()
+        };
+        let bow = starting(&[Item::Bow]);
+        let alone: Vec<_> = bow.iter().map(|g| g.actor.clone()).collect();
+        assert_eq!(names(bow, &["bow"]), alone, "once");
+        assert_eq!(gives(&["bottle-1"]), [item::BOTTLE.get()]);
+        let two = [item::BOTTLE.get(); 2];
+        assert_eq!(names(vec![], &["bottle-1", "bottle-2"]), two);
     }
 
     #[test]

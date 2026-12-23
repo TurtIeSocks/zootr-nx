@@ -3,7 +3,7 @@
 
 use anyhow::{Context, Result, bail};
 
-use super::{ARSENAL, HEARTS, NONE, RUPEE_WORD, Start};
+use super::{ARSENAL, HEARTS, NONE, RUPEE_WORD, Start, chest_item};
 use crate::grid::{self, Section};
 use crate::known::ItemName;
 use crate::vocab::Item;
@@ -88,13 +88,14 @@ pub fn given(word: &str) -> Given<'_> {
     }
 }
 
-/// A new game's give for each of `words`: the pouch actors the seed takes,
-/// a line's id levelled by its repeats. Fails on a word that is no item.
+/// A new game's give for each of `words`: the chest items the seed takes, as
+/// a start grants them, a line's id levelled by its repeats. Fails on a word
+/// that is no item.
 pub fn seed_gives(words: &[String]) -> Result<Vec<String>> {
     let actors = (words.iter())
         .map(|word| match given(word) {
             Given::Line(line) => Ok(line.id()),
-            Given::Pouch(actor) => Ok(actor.get().to_owned()),
+            Given::Pouch(actor) => Ok(chest_item(actor).get().to_owned()),
             Given::Instead(miss) => bail!("{miss}"),
             Given::Actor(actor) => Ok(actor.to_owned()),
         })
