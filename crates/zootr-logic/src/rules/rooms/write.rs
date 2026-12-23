@@ -60,7 +60,7 @@ pub fn set_check(
 ) -> Result<PathBuf> {
     write(dir, dungeon, room, "checks", |base, confirmed, text| {
         ensure!(
-            base.check.iter().any(|c| c.hash == hash),
+            base.file.check.iter().any(|c| c.hash == hash),
             "room {room} has no check {hash}"
         );
         let old = confirmed.and_then(|f| f.check.iter().find(|c| c.hash == hash));
@@ -76,13 +76,20 @@ pub fn set_check(
         if let Some(ok) = old.and_then(|c| c.quest_gate_ok.as_deref()) {
             lines.push(format!("quest-gate-ok = {}", quote(ok)));
         }
+        if let Some(part) = old.and_then(|c| c.part) {
+            lines.push(format!("part = {}", quote(&part.to_string())));
+        }
+        if let Some(at) = old.and_then(|c| c.part_at) {
+            lines.push(format!("part-at = {}", quote(&at.to_string())));
+        }
         let kept = old.map(|c| c.evidence.as_slice()).unwrap_or_default();
         lines.extend(evidence_lines(kept, evidence));
         Ok(put(text, "[[check]]", &lines))
     })
 }
 
-/// Adds a spot entry to `room`. A flag replaces your flag with its
+/// Adds a spot entry to `room` of a place not moved: derive reads it, and a
+/// moved place isn't derived again. A flag replaces your flag with its
 /// hash, keeping that one's evidence; its name defaults to the derived
 /// one's. Returns the file written.
 pub fn add(
@@ -98,6 +105,11 @@ pub fn add(
         Add::Floor { .. } => "spots",
     };
     write(dir, dungeon, room, kind, |base, confirmed, text| {
+        ensure!(
+            !base.drawn,
+            "{}: a moved place: draw it there, or edit its drawn files",
+            base.leaf
+        );
         let (table, mut lines, kept) = match entry {
             Add::Link {
                 from,
@@ -127,7 +139,7 @@ pub fn add(
                 let name = (name.clone())
                     .or_else(|| old.map(|f| f.name.clone()))
                     .or_else(|| {
-                        (base.flag.iter())
+                        (base.file.flag.iter())
                             .find(|f| f.hash == *hash)
                             .map(|f| f.name.clone())
                     })
@@ -169,7 +181,7 @@ fn write(
     dungeon: Dungeon,
     room: u32,
     kind: &str,
-    edit: impl FnOnce(&RoomFile, Option<&RoomFile>, &str) -> Result<String>,
+    edit: impl FnOnce(&Room, Option<&RoomFile>, &str) -> Result<String>,
 ) -> Result<PathBuf> {
     let missing = || format!("{} has no room {room}", dungeon.label());
     let found = |r: &Room| r.node == dungeon.name().get() && r.file.room == room;
@@ -179,7 +191,7 @@ fn write(
             .then(|| RoomFile::piece(&path, text, room, kind).map(|(_, f)| f))
             .transpose()
             .with_context(|| path.clone())?;
-        edit(&base.file, confirmed.as_ref(), fresh(text))
+        edit(base, confirmed.as_ref(), fresh(text))
     })
     .map(|(path, _)| path)
 }
@@ -620,10 +632,55 @@ mod tests {
         format!("{}/checks.toml", room.leaf)
     }
 
+    /// Logic reads a moved place's drawn entries, never a spot of yours: one
+    /// added there would change nothing.
+    #[test]
+    fn a_spot_is_refused_in_a_moved_place() {
+        needs_names!();
+        let dir = scratch("add-moved");
+        let before = data::read(&dir).unwrap();
+        let floor = Add::Floor {
+            at: "1,2,3".into(),
+            why: "a ledge".into(),
+        };
+        let err = add(&dir, DEKU, 0, &floor, None).unwrap_err().to_string();
+        assert!(err.contains("a moved place"), "{err}");
+        assert!(data::read(&dir).unwrap() == before, "nothing written");
+    }
+
+    #[test]
+    fn a_checks_part_outlives_a_new_rule() {
+        needs_names!();
+        let dir = derived_scratch("check-part");
+        let book = Book::load_from(&dir).unwrap();
+        let (leaf, room, hash, part) = (book.rooms.iter())
+            .filter(|r| r.node == DEKU.name().get())
+            .find_map(|r| {
+                let c = r.file.check.iter().find(|c| !c.confirmed)?;
+                Some((&r.leaf, r.file.room, c.hash, r.file.part.first()?.key))
+            })
+            .expect("a derived check in a room of two parts");
+        let edit = super::super::edit::CheckEdit {
+            part: Some(part),
+            ..Default::default()
+        };
+        super::super::edit::set_checks(&dir, &[(leaf.clone(), hash)], &edit).unwrap();
+        let mine = || {
+            let book = Book::load_from(&dir).unwrap();
+            let room = book.rooms.iter().find(|r| &r.leaf == leaf).unwrap();
+            let c = room.file.check.iter().find(|c| c.hash == hash).unwrap();
+            (c.part, c.part_at, c.needs.clone())
+        };
+        let (_, at, _) = mine();
+        assert!(at.is_some());
+        set_check(&dir, DEKU, room, hash, "bow", "a shot", None).unwrap();
+        assert_eq!(mine(), (Some(part), at, "bow".to_owned()));
+    }
+
     #[test]
     fn a_floor_claim_is_added_and_a_bad_via_refused() {
         needs_names!();
-        let dir = scratch("add");
+        let dir = derived_scratch("add");
         let floor = Add::Floor {
             at: "1,2,3".into(),
             why: "a ledge".into(),
