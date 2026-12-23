@@ -7,14 +7,12 @@ use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::ModBuilder;
 
 use crate::known::menu;
-use crate::text::{Copies, CopyLine, Says};
+use crate::text::{Copies, CopyLine, GUIDE, HEADER_TEXT, Says};
 
-mod data;
 mod graph;
 mod header;
-mod hops;
 mod page;
-mod panel;
+pub(crate) use page::text;
 mod rows;
 
 /// Our page's module and screen. Our own names, in no dump.
@@ -22,8 +20,6 @@ const MODULE: &str = "ZnxMenu.module";
 const SCREEN: &str = zootr_hook::ZNX_SCREEN;
 /// The tab's label in the header's message file, as the hook looks it up.
 const LABEL: &str = "Randomizer";
-/// The header's message file.
-const HEADER_TEXT: &str = "LayoutMsg/MenuOverlay_00";
 const SCREENS: &str = "UIScreen";
 
 /// Our page's graph's path.
@@ -38,33 +34,6 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
     header::write(builder)?;
     page::write(builder)?;
     screen(builder)
-}
-
-/// Our page's message file, in every language, with the tab's data for
-/// the seed's `spots` (their stand-ins' taken flags on them), the ways
-/// between their areas through `entrances`, and its stones' `hints`.
-pub fn page_text(
-    romfs: &ounce_romfs::Romfs,
-    gd: &crate::gamedata::GameData,
-    spots: &[crate::generate::Spot],
-    new_game: &crate::settings::NewGame,
-    entrances: &crate::entrances::Entrances,
-    hints: &[crate::hints::Hint],
-) -> Result<crate::text::NewFile> {
-    let mut lines = data::lines(gd, spots)?;
-    let panel = panel::lines(romfs, gd, spots, hints, &new_game.packs)?;
-    lines.extend(panel.into_iter().map(crate::text::Line::from));
-    let (folders, areas) = data::folders(spots);
-    let [maps, hops] = hops::lines(romfs, entrances, &folders, areas)?;
-    lines.push((data::label(zootr_hook::ui::znx::MAPS), maps).into());
-    lines.push((data::label(zootr_hook::ui::znx::HOPS), hops).into());
-    let guide = [
-        crate::known::pane::PA_GUIDE_00,
-        crate::known::pane::T_GUIDE_00,
-    ];
-    let guide = guide.map(|n| n.get()).join("/");
-    lines.push((data::label(zootr_hook::ui::znx::GUIDE_PANE), guide).into());
-    Ok(page::text(lines))
 }
 
 /// The GameData entries the page keeps the player's order in, saved:
@@ -101,7 +70,6 @@ pub fn captions() -> Copies<'static> {
 
 /// Each sort guide's name and what it says.
 const GUIDES: [(&str, &str); 2] = [("Key", "Sort"), ("Order", "Order")];
-const GUIDE: &str = crate::return_start::GUIDE;
 
 /// A screen row's name.
 fn row_name(r: &Byml) -> Option<String> {

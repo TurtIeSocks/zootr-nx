@@ -19,8 +19,6 @@ use crate::starting::Start;
 use crate::text::{Copies, CopyLine, Piece, Says};
 use crate::vocab::Item;
 
-pub mod rides;
-
 /// The beans in the pack, and all the seller has: his count of beans
 /// sold ([`flag::GET_MAGIC_BEANS`]) reads sold out here.
 pub const PACK: i32 = 10;

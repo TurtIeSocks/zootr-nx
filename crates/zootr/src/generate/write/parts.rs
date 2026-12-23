@@ -443,7 +443,9 @@ impl<'a> Parts<'a> {
             crate::magic::strip(tables)?;
         }
         Wanted::in_seed(new_game, given(new_game, drops)).write(romfs, builder, tables)?;
-        Enabled::of(&new_game.on).write(romfs, builder, tables, &new_game.colors)?;
+        Enabled::of(&new_game.on).write(romfs, builder, tables, &|palette| {
+            crate::colors::first(&new_game.colors, palette)
+        })?;
         // Before the stand-ins, which copy a song's model as it's shown.
         notes::write(romfs, builder, tables, given(new_game, drops))?;
         let fortress = new_game.fortress_keys.copies();

@@ -18,9 +18,9 @@ use ounce_formats::{
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::SOULS;
-use crate::fish::look::{Anim, Shown};
 use crate::known::field;
 use crate::paths::model_path;
+use crate::shown::{Anim, Shown};
 
 /// How long a mini boss's longest side is, in metres: a little taller than
 /// a small key.

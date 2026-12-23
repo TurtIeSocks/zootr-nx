@@ -9,7 +9,6 @@ use anyhow::Result;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
-use crate::beans::rides;
 use crate::nav::Level;
 use crate::nav::graph::{DROP_MIN, Graph, LOOK};
 use crate::nav::limits::limits;
@@ -17,6 +16,7 @@ use crate::nav::shape::Solid;
 use crate::placed::Placement;
 use crate::rails::{Rail, Rider};
 use crate::rules::rooms::Via;
+use crate::soils;
 
 /// The logic node that drives a lift, and its input that starts it: Link
 /// on the deck, and any flags it waits on (the Jabu-Jabu lift's switch).
@@ -232,7 +232,7 @@ impl<'a> Leaf<'a> {
     /// The leaf of `ride` with `deck`: its stops each anchor's position
     /// and each area's centre, after the deck where Link boards. `None`
     /// when its placement says nothing of slowing, or it links no stop.
-    pub fn of(ride: &'a rides::Ride, deck: Deck) -> Option<Self> {
+    pub fn of(ride: &'a soils::Ride, deck: Deck) -> Option<Self> {
         let slow = ride.slow?;
         let board = ride.path.points.first()?;
         let mut stops = vec![[board[0], board[1] + deck.height, board[2]]];
@@ -332,10 +332,10 @@ mod tests {
     use oot_api::{Ability, Area};
 
     use super::*;
-    use crate::beans::rides;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph;
     use crate::nav::limits::limits;
+    use crate::soils;
 
     fn part(side: f32, low: f32, high: f32) -> Solid {
         let h = side / 2.0;
@@ -510,8 +510,8 @@ mod tests {
     fn an_area_stop_lets_link_off_at_its_centre() {
         needs_names!();
         let rail = line();
-        let area = rides::Stop {
-            anchor: rides::Placed {
+        let area = soils::Stop {
+            anchor: soils::Placed {
                 map: "FakeMap_Adult".into(),
                 hash: 3,
                 actor: crate::known::actor::AREA.get().to_owned(),
@@ -519,13 +519,13 @@ mod tests {
             },
             along: 20.0,
         };
-        let ride = rides::Ride {
+        let ride = soils::Ride {
             rail: 1,
             length: 40.0,
             path: rail.clone(),
             stops: vec![area],
             others: vec![],
-            slow: Some(rides::Slow {
+            slow: Some(soils::Slow {
                 distance: 6.0,
                 speed: 0.1,
             }),
@@ -539,7 +539,7 @@ mod tests {
         let m = mesh(&[quad(19.0, 1.5, 21.0, 4.0, FLOOR)]);
         let g = Graph::build(&m, &[], graph::step_up());
         assert_eq!(offs(&g, &leaf), [(0, Off::Step)]);
-        let still = rides::Ride { slow: None, ..ride };
+        let still = soils::Ride { slow: None, ..ride };
         assert!(Leaf::of(&still, deck).is_none());
     }
 

@@ -11,8 +11,8 @@ extern crate zootr_game;
 pub use zootr_game::needs_names;
 pub use zootr_game::{
     actors, checks, events, flags, flows, game, gamedata, graphs, items, known, labels, logging, n,
-    names, nearest, paths, per_dump, pictures, placed, plain, platform, progress, rails, rng, rsdb,
-    savefile, value, vision, warp, world,
+    names, nearest, ocarina, paths, per_dump, pictures, placed, plain, platform, progress, rails,
+    rng, rsdb, savefile, shown, soils, textures, value, vision, warp, world,
 };
 use zootr_game::{copies, durable, foliage, per_seed, prune, start_pos, zip};
 
@@ -181,4 +181,5 @@ mod twins;
 mod water_temple;
 mod woods_tunnel;
 mod wrapper;
+mod znx_data;
 mod znx_menu;

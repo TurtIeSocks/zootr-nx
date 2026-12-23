@@ -784,7 +784,7 @@ mod tests {
         let on = crate::ageless::toggles::Enabled::of(&Words::of([clips.id]));
         let mut builder = ModBuilder::new(&romfs, &root.join("mod")).unwrap();
         let mut tables = crate::actors::Tables::load(&romfs).unwrap();
-        on.write(&romfs, &mut builder, &mut tables, &Default::default())
+        on.write(&romfs, &mut builder, &mut tables, &|_| Ok(None))
             .unwrap();
         let laid = crate::overlay::write(&romfs, &mut builder, &[overlay]).unwrap();
         on.lend(&romfs, &mut builder).unwrap();

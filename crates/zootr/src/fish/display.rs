@@ -17,7 +17,7 @@ use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 use zootr_hook::Spot;
 
-use super::look::{self, Host, Shown};
+use super::look::{self, Host};
 use super::{Fish, VANILLA};
 use crate::actors::{
     TABLE, Tables, component, doc, path_of, raw, renamed, resolved, with_ref, write_clone,
@@ -30,6 +30,7 @@ use crate::known::Name;
 use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
 use crate::made::Items;
 use crate::progressive::Lines;
+use crate::shown::Shown;
 use crate::shows::{self, and, by_name, not};
 
 /// One clone: the host it's like, its look's number, and what it draws.
@@ -165,7 +166,7 @@ impl Display {
                 true => stand.to_vec(),
                 false => and(program, stand.to_vec()),
             };
-            let shown = Shown::of_item(romfs, shows, items)?;
+            let shown = look::shown(romfs, shows, items)?;
             let actor = self.clone_of(host, shown)?;
             let spot = spot(&actor);
             self.place(hash, k, actor, program, spot);

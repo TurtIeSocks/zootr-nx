@@ -15,7 +15,7 @@ zootr-edits: adult_jabu arrivals autosave blue_fire_arrows blue_warps bombchus b
 # the hook patch and the files a mod is made of
 zootr-patch: build patch port
 # settings to a finished seed, and what reads one
-zootr-seed: api_lock boss_rewards flagmap generate hearts hints icons ledger map share shuffle tracker
+zootr-seed: api_lock boss_rewards flagmap generate hearts hints icons ledger map share shuffle tracker znx_data
 # Archipelago
 zootr-ap: ap
 # what outlives one seed: history, config, turns

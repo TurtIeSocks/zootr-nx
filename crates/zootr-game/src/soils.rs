@@ -17,7 +17,6 @@ use crate::known::{actor, field};
 use crate::per_dump::PerDump;
 use crate::placed::map_of;
 use crate::rails::{Rail, rails_from};
-use crate::settings::NewGame;
 use crate::world::{Presence, presence_of};
 
 /// A placement: the map it's in, its hash, its actor and where it stands.
@@ -259,7 +258,7 @@ fn along(path: &Rail, at: [f32; 3]) -> f32 {
 
 /// How far `at` lies from `path`, and how far along it the nearest point
 /// lies, in m.
-fn nearest(path: &Rail, at: [f32; 3]) -> (f32, f32) {
+pub fn nearest(path: &Rail, at: [f32; 3]) -> (f32, f32) {
     let (mut walked, mut best) = (0.0, (f32::MAX, 0.0));
     for (a, b) in legs(path) {
         let leg = dist(a, b);
@@ -276,70 +275,6 @@ fn nearest(path: &Rail, at: [f32; 3]) -> (f32, f32) {
         walked += leg;
     }
     best
-}
-
-/// How far from a stop a check counts as within reach of it, in m.
-pub const NEAR: f32 = 6.0;
-/// A check placed near a stop.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Near {
-    pub hash: u64,
-    pub name: String,
-    pub at: [f32; 3],
-    pub distance: f32,
-}
-
-/// Every check with every shuffle on, as the ledger deals them.
-pub fn every_check(romfs: &Romfs) -> Result<Vec<checks::ItemCheck>> {
-    let new_game = NewGame::from_settings(&crate::ledger::every_shuffle())?;
-    crate::roster::dealt(romfs, &new_game)
-}
-
-/// Each check of `every` placed in `map`: its hash, its name, where it
-/// stands.
-pub fn checks_in(
-    romfs: &Romfs,
-    every: &[checks::ItemCheck],
-    map: &str,
-) -> Result<Vec<(u64, String, [f32; 3])>> {
-    let placed: HashMap<u64, [f32; 3]> = (crate::placed::placements_in(romfs, map)?.into_iter())
-        .filter_map(|p| Some((p.hash?, p.pose.at)))
-        .collect();
-    let mut out: Vec<_> = (every.iter())
-        .filter(|c| map_of(&c.file) == map)
-        .filter_map(|c| {
-            let name = crate::check_names::of(c.hash).unwrap_or(&c.holder);
-            Some((c.hash, name.to_owned(), *placed.get(&c.hash)?))
-        })
-        .collect();
-    out.sort_by_key(|c| c.0);
-    out.dedup_by_key(|c| c.0);
-    Ok(out)
-}
-
-/// The checks of `all` within [`NEAR`] of `at`, nearest first.
-pub fn near(all: &[(u64, String, [f32; 3])], at: [f32; 3]) -> Vec<Near> {
-    near_by(all, |p| dist(p, at))
-}
-
-/// The checks of `all` within [`NEAR`] of the ride's path anywhere along
-/// it, nearest first: the leaf carries Link past them between stops.
-pub fn passed(all: &[(u64, String, [f32; 3])], ride: &Ride) -> Vec<Near> {
-    near_by(all, |p| nearest(&ride.path, p).0)
-}
-
-fn near_by(all: &[(u64, String, [f32; 3])], far: impl Fn([f32; 3]) -> f32) -> Vec<Near> {
-    let mut out: Vec<Near> = (all.iter())
-        .map(|(hash, name, p)| Near {
-            hash: *hash,
-            name: name.clone(),
-            at: *p,
-            distance: far(*p),
-        })
-        .filter(|n| n.distance <= NEAR)
-        .collect();
-    out.sort_by(|a, b| a.distance.total_cmp(&b.distance));
-    out
 }
 
 #[cfg(test)]
@@ -378,14 +313,11 @@ mod tests {
         soils.iter().filter(|s| s.area == area).collect()
     }
 
-    /// The colossus's ride passes the ledge with its heart piece, and the
-    /// lost woods' ride by the theater ends by its Gold Skulltula: both
-    /// references hold each bean-only.
     #[test]
     fn eleven_soils_each_in_both_age_maps_and_their_rides() {
         let Some(romfs) = dev_dump() else { return };
         let soils = soils(&romfs).unwrap();
-        assert_eq!(soils.len(), crate::beans::SOILS);
+        assert_eq!(soils.len(), 11);
         for s in &soils {
             assert_eq!((s.child.hash, s.child.at), (s.adult.hash, s.adult.at));
             assert!(s.child.map.ends_with("_Child"), "{}", s.child.map);
@@ -432,20 +364,5 @@ mod tests {
         let stops = &colossus.ride.as_ref().unwrap().stops;
         let areas = stops.iter().filter(|s| actor::AREA.get() == s.anchor.actor);
         assert_eq!((stops.len(), areas.count()), (9, 2));
-
-        let every = every_check(&romfs).unwrap();
-        let reaches = |area: &str, check: &str| {
-            let rides: Vec<_> = by_area(&soils, area)
-                .into_iter()
-                .filter_map(|s| s.ride.as_ref().map(|r| (s, r)))
-                .collect();
-            rides.iter().any(|(s, ride)| {
-                let all = checks_in(&romfs, &every, &s.adult.map).unwrap();
-                (ride.stops.iter())
-                    .any(|stop| near(&all, stop.anchor.at).iter().any(|n| n.name == check))
-            })
-        };
-        assert!(reaches("DesertColossus", "Colossus Freestanding PoH"));
-        assert!(reaches("LostWood", "LW GS Above Theater"));
     }
 }

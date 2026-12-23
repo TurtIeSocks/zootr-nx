@@ -11,14 +11,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{
-    AnimParam, BASE_COLOR, Byml, Fields, Lod, ModelMaterial, Vertex, attribute, attributes,
-    bone_visibility, lods, material_anim, materials, model_vertices, pack, paths, positions,
-    redraw, rename, rename_keeping, replace_mesh_like, set_material_param, shapes_of, skeleton,
-    top_level, triangles, weights,
+    AnimParam, BASE_COLOR, Lod, ModelMaterial, Vertex, attribute, attributes, lods, materials,
+    model_vertices, pack, positions, redraw, rename, rename_keeping, replace_mesh_like,
+    set_material_param, shapes_of, skeleton, top_level, triangles, weights,
 };
 use ounce_romfs::{ActorPack, Romfs};
 
-use crate::actors::{MODEL, path_of, resolved};
 use crate::bombchu_bags;
 use crate::known::{Name, actor, field};
 use crate::made::Items;
@@ -26,6 +24,8 @@ use crate::magic::meter;
 use crate::notes;
 use crate::paint::{from_linear, to_linear};
 use crate::paths::model_file;
+use crate::shown::{Read, Shown};
+use crate::textures;
 
 /// A model a look draws an item into: the actor's, its one body shape and
 /// that shape's material, the maps it samples, and where the item stands.
@@ -133,10 +133,6 @@ const ALBEDO: &str = "Alb";
 /// A file the look writes: its path, its bytes, and the dump file it's
 /// like.
 pub(crate) type File = (String, Vec<u8>, String);
-
-/// Reads a romfs file as the mod has it so far: a key copy's model is the
-/// seed's, not the dump's (`ModBuilder::read`).
-pub(crate) type Read<'a> = &'a dyn Fn(&str) -> Result<Vec<u8>>;
 
 impl Host {
     /// The host's model and texture files.
@@ -337,44 +333,6 @@ impl Host {
     }
 }
 
-/// What an actor shows: its model, and the variations its model info
-/// plays.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Shown {
-    pub(crate) project: String,
-    pub(crate) fmdb: String,
-    pub(crate) variations: Vec<Variation>,
-}
-
-/// A variation a model info plays: an animation in a project's archive,
-/// held at a frame.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Variation {
-    /// The project whose archive (`Model/{project}.anim.bfres.zs`) holds it.
-    pub(crate) project: String,
-    pub(crate) anim: String,
-    pub(crate) frame: f32,
-    pub(crate) kind: Anim,
-}
-
-/// What a variation's animation sets.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Anim {
-    /// Material parameters (`.fmab`).
-    Material,
-    /// Which bones show (`.fvbb`).
-    Visibility,
-    /// Where the bones stand (`.fskb`): a pose held, as the enemy
-    /// dictionary holds each boss.
-    Pose,
-}
-
-impl Variation {
-    pub(crate) fn archive(&self) -> String {
-        format!("Model/{}.anim.bfres.zs", self.project)
-    }
-}
-
 /// The game actor a level of our own wears: the model and the pose it shows
 /// are that one's, so a holder showing it measures against it. `None` for a
 /// level the game ships.
@@ -388,99 +346,22 @@ fn worn(level: &str) -> Option<&'static Name> {
         })
 }
 
-impl Shown {
-    pub(crate) fn of(pack: &ActorPack) -> Result<Self> {
-        let info = resolved(pack, &path_of(pack, MODEL)?)?;
-        let text = |key: &Name| -> Result<String> {
-            let v = info
-                .get(key.get())
-                .with_context(|| format!("{}: no {key}", pack.name))?;
-            Ok(v.as_string()?.to_string())
-        };
-        let anims = info.get(field::MODEL_VARIATION_ANIMS.get());
-        let anims = anims
-            .map(|a| a.as_array().map(<[Byml]>::to_vec))
-            .transpose()?
-            .unwrap_or_default();
-        Ok(Self {
-            project: text(field::MODEL_PROJECT_NAME)?,
-            fmdb: text(field::FMDB_NAME)?,
-            variations: anims.iter().filter_map(variation).collect(),
-        })
+/// What a holder dealt `item` shows, as a stand-in does: a song's
+/// medallion, a worn item's own actor, a copy the seed makes (a key, a
+/// trap passing for something), else the item's pack.
+pub(crate) fn shown(romfs: &Romfs, item: &str, items: &Items) -> Result<Shown> {
+    if let Some(medal) = notes::note(item) {
+        return Ok(Shown {
+            project: medal.to_owned(),
+            fmdb: medal.to_owned(),
+            variations: Vec::new(),
+        });
     }
-
-    /// What a holder dealt `item` shows, as a stand-in does: a song's
-    /// medallion, a worn item's own actor, a copy the seed makes (a key, a
-    /// trap passing for something), else the item's pack.
-    pub fn of_item(romfs: &Romfs, item: &str, items: &Items) -> Result<Self> {
-        if let Some(medal) = notes::note(item) {
-            return Ok(Self {
-                project: medal.to_owned(),
-                fmdb: medal.to_owned(),
-                variations: Vec::new(),
-            });
-        }
-        let pack = match worn(item) {
-            Some(worn) => ActorPack::load(romfs, worn)?,
-            None => items.pack(romfs, item)?,
-        };
-        Self::of(&pack).with_context(|| format!("what {item} shows"))
-    }
-
-    pub fn model(&self) -> String {
-        model_file(&self.project, &self.fmdb)
-    }
-
-    /// Whether the seed makes the model (a key's tinted copy, the Power
-    /// Bracelet, a silver pouch), as only our own names say `_Rando_`. A
-    /// seed reads it from the mod: the dump has none of it.
-    pub fn made(&self) -> bool {
-        self.project.contains("_Rando_")
-    }
-
-    /// Every file a look of it reads beside the model: each archive its
-    /// variations play from, and each map its materials sample.
-    pub fn files(&self, read: Read) -> Result<BTreeSet<String>> {
-        let mut out: BTreeSet<String> = self.variations.iter().map(Variation::archive).collect();
-        out.insert(self.model());
-        for m in materials(&read(&self.model())?)? {
-            out.extend(
-                m.textures
-                    .iter()
-                    .filter(|t| kind_of(t).is_some())
-                    .map(|t| texture_file(t)),
-            );
-        }
-        Ok(out)
-    }
-
-    /// What the variations set each of the item's material parameters to.
-    fn varied(&self, read: Read) -> Result<Vec<AnimParam>> {
-        let mut out = Vec::new();
-        for v in self.variations.iter().filter(|v| v.kind == Anim::Material) {
-            out.extend(material_anim(&read(&v.archive())?, &v.anim, v.frame)?);
-        }
-        Ok(out)
-    }
-
-    /// The bones the variations hide, by name.
-    pub(crate) fn hidden(&self, read: Read) -> Result<BTreeSet<String>> {
-        let mut out = BTreeSet::new();
-        for v in self
-            .variations
-            .iter()
-            .filter(|v| v.kind == Anim::Visibility)
-        {
-            let bones = bone_visibility(&read(&v.archive())?, &v.anim)?;
-            out.extend(
-                bones
-                    .into_iter()
-                    .filter(|(_, shown)| !shown)
-                    .map(|(b, _)| b),
-            );
-        }
-        Ok(out)
-    }
+    let pack = match worn(item) {
+        Some(worn) => ActorPack::load(romfs, worn)?,
+        None => items.pack(romfs, item)?,
+    };
+    Shown::of(&pack).with_context(|| format!("what {item} shows"))
 }
 
 /// Every item a fish may be dealt, by the name a seed deals it: the
@@ -518,42 +399,12 @@ const RUPEES: [&Name; 3] = [
     actor::T_BOX_RUPEE_RED,
 ];
 
-/// A variation entry's animation, as its path names it
-/// (`Work/Model/Item/{project}/output/{anim}.fmab`), and its frame.
-fn variation(entry: &Byml) -> Option<Variation> {
-    let map = entry.as_map().ok()?;
-    let path = map.text(field::FMAB)?;
-    let (dir, file) = path.rsplit_once("/output/")?;
-    let (anim, kind) = match file.rsplit_once('.')? {
-        (anim, "fmab") => (anim, Anim::Material),
-        (anim, "fvbb") => (anim, Anim::Visibility),
-        (anim, "fskb") => (anim, Anim::Pose),
-        _ => return None,
-    };
-    let frame = match map.get(field::FRAME.get()) {
-        Some(Byml::I32(f)) => *f as f32,
-        Some(Byml::U32(f)) => *f as f32,
-        Some(Byml::Float(f)) => *f,
-        _ => 0.0,
-    };
-    Some(Variation {
-        project: paths::file_name(dir).to_owned(),
-        anim: anim.to_owned(),
-        frame,
-        kind,
-    })
-}
-
 /// A map's kind, as its texture's name ends: one a host's material samples.
 fn kind_of(texture: &str) -> Option<&'static str> {
     let kind = texture.rsplit('_').next()?;
     (FISH_KINDS.iter().chain(&FAIRY_KINDS))
         .map(|(k, _)| *k)
         .find(|k| *k == kind)
-}
-
-fn texture_file(texture: &str) -> String {
-    format!("Tex/{texture}.bntx.zs")
 }
 
 /// One shape of the item: its finest level's vertices in the model's
@@ -736,7 +587,7 @@ impl Tiles {
             .map(|m| match m.get(kind) {
                 // A map in a shared archive, not a file of its own: the
                 // blank.
-                Some(name) => match read(&texture_file(name)) {
+                Some(name) => match read(&textures::path(name)) {
                     Ok(data) => Ok(Some(top_level(&data)?)),
                     Err(_) => Ok(None),
                 },
@@ -792,6 +643,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::item;
     use crate::settings::NewGame;
+    use crate::shown::{Anim, Variation};
 
     #[test]
     fn a_level_of_our_own_wears_the_actor_it_copies() {
@@ -838,7 +690,7 @@ mod tests {
         let read = |p: &str| romfs.read(p);
         let new_game = NewGame::default();
         let hidden = |item: &Name| {
-            let shown = Shown::of_item(&romfs, item.get(), &Items::new(&new_game, &[])).unwrap();
+            let shown = shown(&romfs, item.get(), &Items::new(&new_game, &[])).unwrap();
             shown.hidden(&read).unwrap()
         };
         assert!(hidden(crate::known::item::LONGSHOT).contains(field::TIP_HOOK_SHOT.get()));
@@ -924,7 +776,7 @@ mod tests {
             .collect();
         let read = |p: &str| made.get(p).cloned().map_or_else(|| romfs.read(p), Ok);
         let song = crate::known::item::MELODY_STORM_SONG.get();
-        let shown = Shown::of_item(&romfs, song, &Items::new(&NewGame::default(), &[])).unwrap();
+        let shown = shown(&romfs, song, &Items::new(&NewGame::default(), &[])).unwrap();
         let files = BASS.build(&read, &shown, 1).unwrap();
         let (lo, hi) = bounds(&positions(&files[0].1, &BASS.body(&files[0].1).unwrap()).unwrap());
         let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);

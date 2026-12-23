@@ -16,6 +16,7 @@ use crate::checks::{GYAML, actors_mut, str_field, take_out};
 use crate::flows::Rewrites;
 use crate::flows::{self, param};
 use crate::known::{Name, actor, field, flow, item};
+use crate::menu_slots::keeps_masks;
 use crate::settings::{NewGame, Setting};
 
 /// The eight masks, as the pool holds them.
@@ -38,21 +39,10 @@ pub fn pooled(new_game: &NewGame) -> Vec<&'static str> {
 
 /// What a borrow and a sale run, for `new_game`.
 pub fn write(romfs: &Romfs, new_game: &NewGame, rewrites: &mut Rewrites) -> Result<()> {
-    if kept(new_game) {
+    if keeps_masks(new_game) {
         keep(romfs, rewrites)?;
     }
     Ok(())
-}
-
-/// Whether Link keeps every mask he gets, so he can hold several.
-pub fn kept(new_game: &NewGame) -> bool {
-    new_game.randomized || starts_with_one(new_game)
-}
-
-/// Whether Link starts with a mask, which logic counts as held for good.
-fn starts_with_one(new_game: &NewGame) -> bool {
-    let owned = new_game.start.owned();
-    ALL.iter().any(|m| owned.contains(&m.get()))
 }
 
 /// A borrow and a sale that leave Link's masks with him.
@@ -251,7 +241,7 @@ mod tests {
             let game = crate::start_edits::new_game(&settings(ids)).unwrap();
             let (added, owned) = (pooled(&game), game.start.owned());
             let added = crate::pool::less_owned(added, owned, |i| i).0;
-            (added.len(), super::kept(&game))
+            (added.len(), keeps_masks(&game))
         };
         assert_eq!(left(&[]), (0, false));
         assert_eq!(left(&[done]), (0, true), "he keeps them in a vanilla shop");

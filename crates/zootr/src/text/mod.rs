@@ -62,6 +62,11 @@ impl From<(String, String)> for Line {
     }
 }
 
+/// The message file of the menus' header and button guides.
+pub const HEADER_TEXT: &str = "LayoutMsg/MenuOverlay_00";
+/// What each button guide's label in it starts with.
+pub const GUIDE: &str = "Guide_";
+
 /// A message file of our own, started in every language as a copy of
 /// one of the game's, with our lines set in it (the same in every
 /// language).

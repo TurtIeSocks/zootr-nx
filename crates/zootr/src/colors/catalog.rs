@@ -191,9 +191,7 @@ const fn band(texture: &'static Tex, hues: Hues, vanilla: Color) -> Write {
     }
 }
 
-/// Link's green, his vest's yellower stripes among it. His vest's brown
-/// patch keeps its color.
-pub const GREEN: Hues = (0.15, 0.5);
+pub use crate::ageless::files::GREEN;
 /// The Goron Tunic's red, either side of 0. Its tan trim stays.
 const RED: Hues = (0.9, 0.06);
 const BLUE: Hues = (0.5, 0.75);

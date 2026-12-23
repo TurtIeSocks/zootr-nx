@@ -15,12 +15,15 @@ use super::hand::Taken;
 use super::reach::{LOOSE_GRAB, REACH_MAX, Shows, skulltula_from};
 use super::render::CheckOut;
 use super::ride;
-use crate::beans::rides::{self, NEAR, Soil, near};
+use crate::checks;
 use crate::damage::breaks::Words;
 use crate::nav::Level;
 use crate::nav::graph::Graph;
 use crate::nav::limits::{Holder, limits};
+use crate::placed::map_of;
 use crate::rails::Rider;
+use crate::settings::NewGame;
+use crate::soils::{self, Soil, nearest};
 
 /// How far out from a stop Link steps off onto a floor, flat, in m.
 const STEP_OFF: f32 = 3.0;
@@ -28,24 +31,88 @@ const STEP_OFF: f32 = 3.0;
 const DROP: f32 = 3.0;
 const RISE: f32 = 1.0;
 
+/// How far from a stop a check counts as within reach of it, in m.
+pub const NEAR: f32 = 6.0;
+/// A check placed near a stop.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Near {
+    pub hash: u64,
+    pub name: String,
+    pub at: [f32; 3],
+    pub distance: f32,
+}
+
+/// Every check with every shuffle on, as the ledger deals them.
+pub fn every_check(romfs: &Romfs) -> Result<Vec<checks::ItemCheck>> {
+    let new_game = NewGame::from_settings(&crate::ledger::every_shuffle())?;
+    crate::roster::dealt(romfs, &new_game)
+}
+
+/// Each check of `every` placed in `map`: its hash, its name, where it
+/// stands.
+pub fn checks_in(
+    romfs: &Romfs,
+    every: &[checks::ItemCheck],
+    map: &str,
+) -> Result<Vec<(u64, String, [f32; 3])>> {
+    let placed: HashMap<u64, [f32; 3]> = (crate::placed::placements_in(romfs, map)?.into_iter())
+        .filter_map(|p| Some((p.hash?, p.pose.at)))
+        .collect();
+    let mut out: Vec<_> = (every.iter())
+        .filter(|c| map_of(&c.file) == map)
+        .filter_map(|c| {
+            let name = crate::check_names::of(c.hash).unwrap_or(&c.holder);
+            Some((c.hash, name.to_owned(), *placed.get(&c.hash)?))
+        })
+        .collect();
+    out.sort_by_key(|c| c.0);
+    out.dedup_by_key(|c| c.0);
+    Ok(out)
+}
+
+/// The checks of `all` within [`NEAR`] of `at`, nearest first.
+pub fn near(all: &[(u64, String, [f32; 3])], at: [f32; 3]) -> Vec<Near> {
+    near_by(all, |p| dist(p, at))
+}
+
+/// The checks of `all` within [`NEAR`] of the ride's path anywhere along
+/// it, nearest first: the leaf carries Link past them between stops.
+pub fn passed(all: &[(u64, String, [f32; 3])], ride: &soils::Ride) -> Vec<Near> {
+    near_by(all, |p| nearest(&ride.path, p).0)
+}
+
+fn near_by(all: &[(u64, String, [f32; 3])], far: impl Fn([f32; 3]) -> f32) -> Vec<Near> {
+    let mut out: Vec<Near> = (all.iter())
+        .map(|(hash, name, p)| Near {
+            hash: *hash,
+            name: name.clone(),
+            at: *p,
+            distance: far(*p),
+        })
+        .filter(|n| n.distance <= NEAR)
+        .collect();
+    out.sort_by(|a, b| a.distance.total_cmp(&b.distance));
+    out
+}
+
 /// Where Link can get off at a stop: the floor nearest it, and the checks
 /// within [`NEAR`].
 #[derive(Clone, Debug)]
 pub struct Landing {
-    pub stop: rides::Stop,
+    pub stop: soils::Stop,
     /// The floor point nearest the stop within [`STEP_OFF`], between
     /// [`DROP`] below and [`RISE`] above it.
     pub floor: Option<[f32; 3]>,
-    pub checks: Vec<rides::Near>,
+    pub checks: Vec<Near>,
 }
 
 /// Each stop of `ride`, in `map`, with its floor and the checks near it.
-/// `all` holds the map's checks ([`rides::checks_in`]).
+/// `all` holds the map's checks ([`checks_in`]).
 pub fn landings(
     romfs: &Romfs,
     game: &Path,
     map: &str,
-    ride: &rides::Ride,
+    ride: &soils::Ride,
     all: &[(u64, String, [f32; 3])],
 ) -> Result<Vec<Landing>> {
     let placed = crate::placed::placements_in(romfs, map)?;
@@ -84,7 +151,7 @@ pub(super) struct Ride<'s> {
     pub soil: u64,
     /// Where it leaves from: the soil.
     pub from: [f32; 3],
-    pub ride: &'s rides::Ride,
+    pub ride: &'s soils::Ride,
 }
 
 /// Where Link gets off a plant's leaf onto floor: the face, the way from
@@ -372,7 +439,7 @@ mod tests {
             return;
         };
         let game = Path::new(crate::game::DEV_DUMP);
-        let soils = rides::soils(&romfs).unwrap();
+        let soils = soils::soils(&romfs).unwrap();
         let colossus: Vec<&Soil> = (soils.iter())
             .filter(|s| s.area == "DesertColossus")
             .collect();
@@ -380,8 +447,8 @@ mod tests {
             panic!("one colossus soil");
         };
         let ride = colossus.ride.as_ref().unwrap();
-        let every = rides::every_check(&romfs).unwrap();
-        let all = rides::checks_in(&romfs, &every, &colossus.adult.map).unwrap();
+        let every = every_check(&romfs).unwrap();
+        let all = checks_in(&romfs, &every, &colossus.adult.map).unwrap();
         let landings = landings(&romfs, game, &colossus.adult.map, ride, &all).unwrap();
         let ledge = (landings.iter())
             .find(|l| {
@@ -401,5 +468,30 @@ mod tests {
             "{floor:?} {:?}",
             heart.at
         );
+    }
+
+    /// The colossus's ride passes the ledge with its heart piece, and the
+    /// lost woods' ride by the theater ends by its Gold Skulltula: both
+    /// references hold each bean-only.
+    #[test]
+    fn the_rides_reach_the_checks_both_references_hold_bean_only() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let soils = soils::soils(&romfs).unwrap();
+        assert_eq!(soils.len(), crate::beans::SOILS);
+        let every = every_check(&romfs).unwrap();
+        let reaches = |area: &str, check: &str| {
+            let rides: Vec<_> = (soils.iter().filter(|s| s.area == area))
+                .filter_map(|s| s.ride.as_ref().map(|r| (s, r)))
+                .collect();
+            rides.iter().any(|(s, ride)| {
+                let all = checks_in(&romfs, &every, &s.adult.map).unwrap();
+                (ride.stops.iter())
+                    .any(|stop| near(&all, stop.anchor.at).iter().any(|n| n.name == check))
+            })
+        };
+        assert!(reaches("DesertColossus", "Colossus Freestanding PoH"));
+        assert!(reaches("LostWood", "LW GS Above Theater"));
     }
 }

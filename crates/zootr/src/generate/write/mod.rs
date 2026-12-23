@@ -439,7 +439,7 @@ pub fn write_mod(
     let mut dealt = spots.to_vec();
     pickups::taken::put(&mut dealt, &stand_ins);
     let page = match new_game.on.has(Setting::RandomizerTab) {
-        true => Some(crate::znx_menu::page_text(
+        true => Some(crate::znx_data::page_text(
             romfs,
             &gd,
             &dealt,

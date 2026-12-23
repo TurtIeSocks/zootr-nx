@@ -11,16 +11,19 @@ use ounce_formats::BymlDoc;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::{CHILD_ARMOR, CHILD_GEAR, child_armor};
 
-use super::files::{CLOTH, MODEL, VEST};
+use super::files::{CLOTH, GREEN, MODEL, VEST};
 use crate::actors::{Tables, actor_path, raw, write_clone};
-use crate::colors::{Colors, GREEN, marked, name as texture};
 use crate::copies::pointed_at;
 use crate::known::{Name, actor, field};
 use crate::paint::{self, Band, Color};
+use crate::textures::{marked, name as texture};
+
+/// The color a seed picks for a tunic's palette, `None` for the game's own.
+pub type Cloth<'a> = &'a dyn Fn(&str) -> Result<Option<Color>>;
 
 /// A tunic's colors on a child: his cloth's, and his vest's a shade
 /// apart (the maintainer, 2026-11-24). Colors' tunic palettes write other
-/// values here ([`TunicColors::of`]).
+/// values here ([`TunicColors::or`]).
 pub struct TunicColors {
     pub cloth: Color,
     pub vest: Color,
@@ -30,16 +33,16 @@ pub struct TunicColors {
 const VEST_SHADE: u32 = 77;
 
 impl TunicColors {
-    /// A tunic's colors on a child: those of `palette` when `colors`
-    /// picks it, the vest a shade darker, else these.
-    fn of(&self, palette: &str, colors: &Colors) -> Result<TunicColors> {
-        Ok(match crate::colors::first(colors, palette)? {
+    /// A tunic's colors on a child: `picked` with the vest a shade darker,
+    /// else these.
+    fn or(&self, picked: Option<Color>) -> TunicColors {
+        match picked {
             None => TunicColors { ..*self },
             Some(cloth) => TunicColors {
                 cloth,
                 vest: cloth.map(|c| (c as u32 * VEST_SHADE / 100) as u8),
             },
-        })
+        }
     }
 }
 
@@ -84,7 +87,7 @@ pub const GROUPS: [(&Name, &[&Name]); 2] = [
 ];
 
 /// Write the child armor of each of `worn`, the adult tunic armor, with its
-/// model, textures and rows in `tables`, in the colors `colors` picks,
+/// model, textures and rows in `tables`, in the color `cloth` picks,
 /// and his Kokiri Tunic's always: the hook makes it for him whenever the
 /// seed carries `CHILD_GEAR`.
 pub fn write(
@@ -92,16 +95,16 @@ pub fn write(
     builder: &mut ModBuilder,
     tables: &mut Tables,
     worn: &[&Name],
-    colors: &Colors,
+    cloth: Cloth,
 ) -> Result<()> {
     let child = builder.read(MODEL)?;
     for (adult, mark, tunic, palette) in TUNICS.iter().filter(|(a, ..)| worn.contains(a)) {
-        let tunic = tunic.of(palette, colors)?;
+        let tunic = tunic.or(cloth(palette)?);
         let name = child_name(adult)?;
         let model = format!("Model/{name}.{}.bfres.zs", actor::PLAYER_CHILD);
         builder.add(&model, &cloth_only(&child, *mark)?, MODEL)?;
-        let cloth = CLOTH.iter().map(|path| (path, tunic.cloth));
-        for (path, color) in cloth.chain([(&VEST, tunic.vest)]) {
+        let tiles = CLOTH.iter().map(|path| (path, tunic.cloth));
+        for (path, color) in tiles.chain([(&VEST, tunic.vest)]) {
             let (to, data) = painted(&builder.read(path)?, path, *mark, color)?;
             builder.add(&to, &data, path)?;
         }
@@ -178,14 +181,10 @@ mod tests {
 
     #[test]
     fn a_child_tunic_takes_its_palettes_color_and_keeps_the_vanilla_pair() {
-        let (_, _, zora, palette) = &TUNICS[0];
-        let vanilla = zora.of(palette, &Colors::new()).unwrap();
+        let (_, _, zora, _) = &TUNICS[0];
+        let vanilla = zora.or(None);
         assert_eq!((vanilla.cloth, vanilla.vest), (zora.cloth, zora.vest));
-        let red = Colors::from([(
-            palette.to_string(),
-            crate::colors::Picked::of([200, 40, 40]),
-        )]);
-        let picked = zora.of(palette, &red).unwrap();
+        let picked = zora.or(Some([200, 40, 40]));
         assert_eq!((picked.cloth, picked.vest), ([200, 40, 40], [154, 30, 30]));
     }
 
@@ -282,7 +281,7 @@ mod tests {
         let dir = scratch::dir(&format!("zootr-tunics-{tag}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let mut tables = Tables::load(romfs).unwrap();
-        write(romfs, &mut builder, &mut tables, worn, &Colors::new()).unwrap();
+        write(romfs, &mut builder, &mut tables, worn, &|_| Ok(None)).unwrap();
         tables.write(&mut builder).unwrap();
         builder.finish().unwrap();
         (tables, dir)
