@@ -17,6 +17,8 @@ use crate::checks::{self, Drop};
 use crate::gifts::GIFTS;
 use crate::known::{ActorName, ItemName, actor, item};
 use crate::made::Items;
+use crate::progressive::Lines;
+use crate::shows;
 
 /// Dampe's flow, and the actor his dig shows.
 const DAMPE: &ActorName = actor::NPC_HYLIA_DAMPE_001;
@@ -76,8 +78,8 @@ fn lend(param: &[u8], reference: &str) -> Result<Vec<u8>> {
     Ok(doc.to_binary())
 }
 
-/// Make the dig show the prize this seed puts there, unless it's the heart
-/// piece.
+/// Make the dig show what the prize this seed puts there gives Link, unless
+/// it's the heart piece.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
@@ -88,11 +90,11 @@ pub fn write(
         .iter()
         .find(|g| g.flow == DAMPE.flow())
         .context("no gift for Dampe's dig")?;
-    let item = checks::item_at(drops, gift.hash(), gift.item);
-    if item == gift.item {
+    let dealt = checks::item_at(drops, gift.hash(), gift.item);
+    if dealt == gift.item {
         return Ok(());
     }
-    let model = model(romfs, item, items)?;
+    let model = model(romfs, shows::shown(dealt, Lines::of(items)), items)?;
     let rel = rel(PIECE);
     let raw = romfs.read(&rel)?;
     let sarc = Sarc::new(&raw).with_context(|| format!("reading {rel}"))?;
@@ -116,24 +118,18 @@ pub fn write(
 mod tests {
     use super::*;
     use crate::known::item;
-    use crate::settings::NewGame;
+    use crate::settings::{NewGame, Setting, Words};
 
-    const PRIZE: &ItemName = item::BOMBCHU_BUNDLE_SMALL;
+    const PRIZE: &ItemName = item::ARMOR_ADULT_GORON;
 
-    /// The piece's pack as `write` leaves it for `PRIZE`, and the files it
+    /// The piece's pack as `write` leaves it for `prize`, and the files it
     /// wrote.
-    fn written(romfs: &Romfs) -> (Vec<u8>, Vec<String>) {
+    fn written(romfs: &Romfs, prize: &ItemName, items: &Items) -> (Vec<u8>, Vec<String>) {
         let gift = GIFTS.iter().find(|g| g.flow == DAMPE.flow()).unwrap();
-        let dir = scratch::dir("zootr-dig");
+        let dir = scratch::dir(&format!("zootr-dig-{prize}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(PRIZE.to_string()))]);
-        write(
-            romfs,
-            &mut builder,
-            &drops,
-            &Items::new(&NewGame::rings(), &[]),
-        )
-        .unwrap();
+        let drops = HashMap::from([(gift.hash(), Drop::from(prize.to_string()))]);
+        write(romfs, &mut builder, &drops, items).unwrap();
         let files = builder.finish().unwrap();
         let data = crate::game::read_built(romfs, &dir, &rel(PIECE));
         (data, files)
@@ -149,10 +145,12 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (data, files) = written(&romfs);
+        let new_game = NewGame::rings();
+        let items = Items::new(&new_game, &[]);
+        let (data, files) = written(&romfs, PRIZE, &items);
         assert_eq!(files, [rel(PIECE), romfs.restbl_rel().unwrap()]);
         let sarc = Sarc::new(&data).unwrap();
-        let prize = model(&romfs, PRIZE, &Items::new(&NewGame::rings(), &[])).unwrap();
+        let prize = model(&romfs, PRIZE, &items).unwrap();
         let raw = romfs.read(&rel(PIECE)).unwrap();
         let (mut now, mut vanilla) = (components(&sarc), components(&Sarc::new(&raw).unwrap()));
         let lent = now.as_mut_map().unwrap().remove(MODEL.get()).unwrap();
@@ -163,6 +161,25 @@ mod tests {
         for (file, bytes) in &prize.files {
             assert_eq!(sarc.get_data(file), Some(bytes.as_slice()), "{file}");
         }
+    }
+
+    /// A Longshot dealt here gives the Hookshot first.
+    #[test]
+    fn the_piece_draws_the_first_step_of_a_line() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let new_game = NewGame {
+            on: Words::of([Setting::ProgressiveItems]),
+            ..NewGame::rings()
+        };
+        let items = Items::new(&new_game, &[]);
+        let (data, _) = written(&romfs, item::LONGSHOT, &items);
+        let drawn = components(&Sarc::new(&data).unwrap());
+        let drawn = drawn.as_map().unwrap()[MODEL.get()].as_string().unwrap();
+        let of = |item| model(&romfs, item, &items).unwrap().reference;
+        assert_ne!(of(item::HOOKSHOT), of(item::LONGSHOT));
+        assert_eq!(*drawn, of(item::HOOKSHOT));
     }
 
     #[test]
