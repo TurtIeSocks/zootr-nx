@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{Entry, History};
+use super::{Entry, History, store};
 
 /// This build's version, as the index records who saved it.
 pub(super) const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -87,11 +87,21 @@ pub(super) fn id(raw: &Value) -> Option<u32> {
 
 /// Moves the history folder `dir` aside, to a sibling named for the time,
 /// so the next load starts a new one: the way out of a history no build
-/// at hand can read. Nothing is deleted. Gives where it went.
+/// at hand can read. An old `history.json` still beside it goes along, or
+/// the next load would move that in. Nothing is deleted. Gives where it went.
 pub fn set_aside(dir: &Path, now: u32) -> Result<PathBuf> {
     let to = dir.with_file_name(format!("history-set-aside-{now}"));
-    std::fs::rename(dir, &to)
-        .with_context(|| format!("moving {} to {}", dir.display(), to.display()))?;
+    // An old history that never moved in leaves no folder to move.
+    std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
+    let moved = |from: &Path, to: &Path| {
+        std::fs::rename(from, to)
+            .with_context(|| format!("moving {} to {}", from.display(), to.display()))
+    };
+    moved(dir, &to)?;
+    let old = store::old_file(dir);
+    if old.exists() {
+        moved(&old, &to.join("history.json"))?;
+    }
     Ok(to)
 }
 
@@ -100,8 +110,8 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::history::store::report_path;
     use crate::history::store::tests::{filled, settle, temp};
-    use crate::history::store::{self, report_path};
 
     /// A saved index with seeds 1 and 2, seed 2 holding a mark no build
     /// knows yet.
@@ -205,5 +215,19 @@ mod tests {
         assert!(!dir.exists());
         assert_eq!(to.file_name().unwrap(), "history-set-aside-7");
         assert!(to.join("index.json").exists() && to.join("reports").is_dir());
+    }
+
+    /// An old `history.json` nothing can read, which kept the folder from
+    /// ever being made, goes along: left there, every load would try it.
+    #[test]
+    fn setting_aside_takes_an_old_history_along() {
+        let scratch = temp("set-aside-old");
+        let dir = scratch.join("history");
+        std::fs::create_dir_all(&*scratch).unwrap();
+        std::fs::write(scratch.join("history.json"), "damaged").unwrap();
+        assert!(History::load_from(dir.clone()).is_err());
+        let to = set_aside(&dir, 7).unwrap();
+        assert!(to.join("history.json").exists());
+        assert!(History::load_from(dir).unwrap().entries.is_empty());
     }
 }

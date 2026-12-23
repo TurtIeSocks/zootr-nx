@@ -48,7 +48,7 @@ pub(super) fn report_path(dir: &Path, id: u32) -> PathBuf {
 
 /// The history before reports got files of their own: one `history.json`
 /// beside the folder.
-fn old_file(dir: &Path) -> PathBuf {
+pub(super) fn old_file(dir: &Path) -> PathBuf {
     dir.with_extension("json")
 }
 
