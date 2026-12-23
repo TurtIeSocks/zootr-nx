@@ -442,28 +442,23 @@ fn rates(pack: &ActorPack, param: &BymlMap) -> Result<HashMap<u32, f32>> {
 
 /// Every attack Link has, the way an enemy's damage table lists them:
 /// the `damage` word's rule (`player/abilities.toml`).
-const ATTACKS: [Ability; 8] = [
-    Ability::Melee,
-    Ability::Explosives,
-    Ability::Hammer,
-    Ability::Slingshot,
-    Ability::Bow,
-    Ability::Boomerang,
-    Ability::Hookshot,
-    Ability::Fire,
-];
+fn attacks() -> Vec<Ability> {
+    let dealt = DAMAGE.iter().map(|d| d.1);
+    std::iter::once(Ability::Melee).chain(dealt).collect()
+}
 
 /// `words` joined with `or`, or [`HIT`] when they're every attack.
 pub fn any_attack(words: &[Ability]) -> String {
-    match ATTACKS.iter().all(|a| words.contains(a)) && words.len() == ATTACKS.len() {
+    let attacks = attacks();
+    match attacks.iter().all(|a| words.contains(a)) && words.len() == attacks.len() {
         true => HIT.to_string(),
         false => crate::damage::breaks::rule(words.iter().map(|w| w.word())),
     }
 }
 
 /// Swings Link makes with what's in his hand, as an enemy's damage table
-/// names them: a sword, a stick.
-const SWINGS: &[&str] = &["SmallWeapon", "LargeWeapon", "ThrustWeapon"];
+/// names them, a sword or a stick: every free hit but his body's.
+const SWINGS: &[&str] = FREE.split_at(1).1;
 
 /// What hurts the enemy `gyaml`, joined with `or`, and why: `melee` for
 /// a swing, then each ability whose damage type its table doesn't zero.
@@ -866,11 +861,12 @@ mod tests {
 
     #[test]
     fn every_attack_folds_into_the_damage_word() {
-        assert_eq!(any_attack(&ATTACKS), HIT.word());
-        let mut shuffled = ATTACKS;
+        let attacks = attacks();
+        assert_eq!(any_attack(&attacks), HIT.word());
+        let mut shuffled = attacks.clone();
         shuffled.reverse();
         assert_eq!(any_attack(&shuffled), HIT.word());
-        assert_eq!(any_attack(&ATTACKS[..7]), "melee or smash or projectile");
+        assert_eq!(any_attack(&attacks[..7]), "melee or smash or projectile");
         assert_eq!(
             any_attack(&[Ability::Explosives, Ability::Hammer]),
             Ability::Smash.word()
@@ -881,12 +877,11 @@ mod tests {
         }
         let book = crate::rules::Book::load().unwrap();
         let ctx = crate::rules::Ctx::unrolled(&Default::default());
+        let every: Vec<&str> = attacks.iter().map(|a| a.word()).collect();
         for era in [crate::world::Era::Child, crate::world::Era::Adult] {
             assert_eq!(
                 book.resolve(HIT, &ctx).unwrap().in_era(era),
-                book.resolve(ATTACKS.map(Ability::word).join(" or "), &ctx)
-                    .unwrap()
-                    .in_era(era),
+                book.resolve(every.join(" or "), &ctx).unwrap().in_era(era),
                 "abilities.toml's damage is every attack"
             );
         }
