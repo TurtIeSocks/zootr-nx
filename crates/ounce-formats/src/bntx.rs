@@ -52,6 +52,7 @@ fn texture(data: &[u8], brti: usize) -> Result<Texture> {
 const MAX_GOBS: u32 = 5;
 
 /// What a BRTI says about its texture.
+#[derive(Clone)]
 struct Info {
     name: String,
     format: u32,
@@ -100,6 +101,23 @@ impl Info {
 
     fn kind(&self) -> Result<Kind> {
         Kind::of(self.format)
+    }
+
+    /// The bytes a layer takes.
+    fn stride(&self) -> usize {
+        self.size.div_ceil(self.layers)
+    }
+
+    /// Layer `i` as a texture of its own.
+    fn layer(&self, i: usize) -> Self {
+        let past = i * self.stride();
+        Self {
+            size: self.stride(),
+            layers: 1,
+            start: self.start + past,
+            level_starts: self.level_starts.iter().map(|at| at + past).collect(),
+            ..self.clone()
+        }
     }
 
     /// Level `i`'s size in texels, its block height in GOBs and its bytes.
@@ -190,6 +208,15 @@ pub fn levels(data: &[u8]) -> Result<Vec<Texture>> {
 /// takes.
 pub fn top_level(data: &[u8]) -> Result<Texture> {
     level(data, &Info::read(data, first(data)?)?, 0)
+}
+
+/// The first mip level of each layer of a file's first texture, decoded: a
+/// far tree's are the same tree from its other sides.
+pub fn layers(data: &[u8]) -> Result<Vec<Texture>> {
+    let info = Info::read(data, first(data)?)?;
+    (0..info.layers)
+        .map(|i| level(data, &info.layer(i), 0))
+        .collect()
 }
 
 fn level(data: &[u8], info: &Info, i: usize) -> Result<Texture> {
@@ -320,6 +347,23 @@ pub fn redraw(
     Ok(out)
 }
 
+/// [`redraw`] for every layer of a file's first texture, each as `paint`
+/// leaves it: a texel it doesn't change is kept. The result isn't, for the
+/// process.
+pub fn repaint(data: &[u8], paint: impl Fn(&mut Texture)) -> Result<Vec<u8>> {
+    let brti = first(data)?;
+    let info = Info::read(data, brti)?;
+    (0..info.layers).try_fold(data.to_vec(), |out, i| {
+        let layer = info.layer(i);
+        let was = level(data, &layer, 0)?;
+        let mut picture = was.clone();
+        paint(&mut picture);
+        let texels = was.rgba.chunks(4).zip(picture.rgba.chunks(4));
+        let kept: Vec<bool> = texels.map(|(was, now)| was == now).collect();
+        encode(&out, brti, &layer, &picture.rgba, &kept)
+    })
+}
+
 /// A file of one BC3 texture with the two colors each block blends between
 /// as `to` gives them, by the array layer they're in, in every level. Alpha
 /// and pattern stay, so an edge or a cutout is as sharp as it was, and it's
@@ -330,10 +374,7 @@ pub fn recolor(data: &[u8], to: impl Fn(usize, [u8; 3]) -> [u8; 3]) -> Result<Ve
     let mut out = data.to_vec();
     let texels = out.get_mut(info.start..info.start + info.size);
     let texels = texels.with_context(|| format!("{}: texture data past the end", info.name))?;
-    for (layer, texels) in texels
-        .chunks_mut(info.size.div_ceil(info.layers))
-        .enumerate()
-    {
+    for (layer, texels) in texels.chunks_mut(info.stride()).enumerate() {
         for block in texels.as_chunks_mut::<16>().0 {
             // Its alpha's 8 bytes, then its colors and their pattern.
             for at in [8, 10] {
@@ -744,6 +785,47 @@ mod tests {
         assert_eq!(out[..second], data[..second], "the first layer stays");
         let ends = |b: &[u8]| b[8..12] == [255; 4];
         assert!(out[second..info.start + info.size].chunks(16).all(ends));
+    }
+
+    /// Each layer is painted from its own picture, in all its levels.
+    #[test]
+    fn an_arrays_layers_are_each_repainted() {
+        let mut data = rgba8_file();
+        data[0x40 + 0x30..0x40 + 0x34].copy_from_slice(&2u32.to_le_bytes());
+        let one = data[0x200..].to_vec();
+        let size = u32::from_le_bytes(data[0x90..0x94].try_into().unwrap());
+        data[0x90..0x94].copy_from_slice(&(size * 2).to_le_bytes());
+        data[0x200..].fill(10);
+        data.extend(vec![20; one.len()]);
+        let add = |t: &mut Texture| t.rgba.iter_mut().for_each(|c| *c += 5);
+        let out = repaint(&data, add).unwrap();
+        let info = Info::read(&out, first(&out).unwrap()).unwrap();
+        for (i, want) in [(0, 15), (1, 25)] {
+            for l in 0..info.levels {
+                let got = level(&out, &info.layer(i), l).unwrap().rgba;
+                assert!(got.iter().all(|&c| c == want), "layer {i}, level {l}");
+            }
+        }
+        let tops: Vec<u8> = layers(&out).unwrap().iter().map(|t| t.rgba[0]).collect();
+        assert_eq!(tops, [15, 25]);
+    }
+
+    /// Encoding a block again loses some of it, so one the paint leaves
+    /// alone stays byte for byte.
+    #[test]
+    fn a_block_no_paint_touched_is_kept() {
+        let mut data = rgba8_file();
+        data[0x40 + 0x1c..0x40 + 0x20].copy_from_slice(&0x1c06u32.to_le_bytes());
+        let block = [
+            1, 2, 3, 4, 5, 6, 7, 8, 0x00, 0xf8, 0xe0, 0x07, 9, 10, 11, 12,
+        ];
+        for at in (0x200..0x800).step_by(16) {
+            data[at..at + 16].copy_from_slice(&block);
+        }
+        let corner = |t: &mut Texture| t.rgba[..4].copy_from_slice(&[9, 9, 9, 255]);
+        let out = repaint(&data, corner).unwrap();
+        assert_ne!(out[0x200..0x210], block, "the painted one");
+        assert_eq!(out[0x210..0x600], data[0x210..0x600], "the rest");
     }
 
     #[test]

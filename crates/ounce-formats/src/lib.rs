@@ -61,8 +61,8 @@ pub use bfres::{
     vertices, weights,
 };
 pub use bntx::{
-    Texture, format, levels, recolor, redraw, redraw_halve, redraw_named, redraws, texture_named,
-    textures, textures_named, top_level,
+    Texture, format, layers, levels, recolor, redraw, redraw_halve, redraw_named, redraws, repaint,
+    texture_named, textures, textures_named, top_level,
 };
 pub use byml_doc::BymlDoc;
 pub use cityhash::city_hash64;

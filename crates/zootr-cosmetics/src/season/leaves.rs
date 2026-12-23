@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, BymlMap, paths, recolor, redraw, top_level};
+use ounce_formats::{Byml, BymlDoc, BymlMap, paths, recolor, repaint};
 use ounce_romfs::ModBuilder;
 use roead::sarc::Sarc;
 
@@ -110,13 +110,13 @@ pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods) -> Result<()> {
 
 /// A pine's texture with its needles white.
 fn pine(data: &[u8]) -> Result<Vec<u8>> {
-    let mut rgba = top_level(data)?.rgba;
-    for [r, g, b, _] in rgba.as_chunks_mut::<4>().0 {
-        if is_green([*r, *g, *b], NEEDLE) {
-            [*r, *g, *b] = snow([*r, *g, *b]);
+    repaint(data, |picture| {
+        for [r, g, b, _] in picture.rgba.as_chunks_mut::<4>().0 {
+            if is_green([*r, *g, *b], NEEDLE) {
+                [*r, *g, *b] = snow([*r, *g, *b]);
+            }
         }
-    }
-    redraw(data, &rgba, |_, _| false)
+    })
 }
 
 /// The names of each foliage texture's layers, by its list's name.

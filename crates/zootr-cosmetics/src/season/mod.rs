@@ -239,9 +239,8 @@ mod tests {
         assert!(!places.contains(map::ZORA_FOUNTAIN_ADULT.get()));
     }
 
-    /// The share of `data`'s shown texels that are green.
-    fn green(data: &[u8]) -> f32 {
-        let picture = ounce_formats::top_level(data).unwrap();
+    /// The share of `picture`'s shown texels that are green.
+    fn green(picture: &ounce_formats::Texture) -> f32 {
         let texels = picture.rgba.as_chunks::<4>().0;
         let shown = texels.iter().filter(|t| t[3] > 128);
         let green = |t: &&[u8; 4]| t[1] > t[0].saturating_add(8) && t[1] > t[2].saturating_add(8);
@@ -256,8 +255,14 @@ mod tests {
         for name in leaves::PINES {
             let path = crate::textures::path(name);
             let (old, new) = (romfs.read(&path).unwrap(), file(files, &path));
-            assert!(green(&old) > 0.3, "{name}: {}", green(&old));
-            assert!(green(new) < 0.02, "{name}: {}", green(new));
+            // A far tree is a picture from each of its sides.
+            let (old, new) = [&old[..], new]
+                .map(|d| ounce_formats::layers(d).unwrap())
+                .into();
+            for (side, (old, new)) in old.iter().zip(&new).enumerate() {
+                assert!(green(old) > 0.3, "{name}, side {side}: {}", green(old));
+                assert!(green(new) < 0.02, "{name}, side {side}: {}", green(new));
+            }
         }
         // The far tree's trunk is brown at its foot, before and after.
         let path = crate::textures::path(texture::OBJ_TREE_A_BILLBOARD_01_ALB);
