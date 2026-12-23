@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::io::{Read, Write};
 
 use anyhow::{Context, Result, bail, ensure};
+use ounce_formats::crc32;
 
 const END: u32 = 0x0605_4b50;
 const ENTRY: u32 = 0x0201_4b50;
@@ -174,28 +175,6 @@ fn deflate(data: &[u8]) -> Result<Vec<u8>> {
     Ok(packed)
 }
 
-/// The CRC-32 zip wants of `data`: polynomial 0xEDB88320 reflected,
-/// initialized and finalized with ones.
-fn crc32(data: &[u8]) -> u32 {
-    let mut table = [0u32; 256];
-    for (i, slot) in table.iter_mut().enumerate() {
-        let mut c = i as u32;
-        for _ in 0..8 {
-            c = if c & 1 != 0 {
-                0xEDB8_8320 ^ (c >> 1)
-            } else {
-                c >> 1
-            };
-        }
-        *slot = c;
-    }
-    let mut crc = 0xffff_ffff;
-    for &byte in data {
-        crc = table[((crc ^ byte as u32) & 0xff) as usize] ^ (crc >> 8);
-    }
-    crc ^ 0xffff_ffff
-}
-
 #[cfg(test)]
 mod tests {
     use std::io::Write;
@@ -303,12 +282,6 @@ mod tests {
     fn a_read_stops_one_byte_past_its_size() {
         let file = read_capped(Endless { given: 0, most: 11 }, 10, usize::MAX).unwrap();
         assert_eq!(file.len(), 11);
-    }
-
-    #[test]
-    fn crc32_matches_its_check_value() {
-        assert_eq!(crc32(b""), 0);
-        assert_eq!(crc32(b"123456789"), 0xcbf4_3926);
     }
 
     #[test]

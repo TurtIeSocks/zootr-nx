@@ -1,4 +1,5 @@
-//! CRC-32 (IEEE, reflected), the hash RESTBL keys its entries by.
+//! CRC-32 (IEEE, reflected): the hash RESTBL keys its entries by, and the
+//! sum a zip and a BWAV hold of their data.
 
 const fn table() -> [u32; 256] {
     let mut t = [0u32; 256];
@@ -22,6 +23,7 @@ const fn table() -> [u32; 256] {
 
 const TABLE: [u32; 256] = table();
 
+/// `data`'s CRC-32.
 pub fn crc32(data: &[u8]) -> u32 {
     !data.iter().fold(!0u32, |c, &b| {
         TABLE[((c ^ b as u32) & 0xFF) as usize] ^ (c >> 8)
@@ -32,6 +34,7 @@ pub fn crc32(data: &[u8]) -> u32 {
 mod tests {
     #[test]
     fn check_value() {
+        assert_eq!(super::crc32(b""), 0);
         assert_eq!(super::crc32(b"123456789"), 0xCBF4_3926);
     }
 }
