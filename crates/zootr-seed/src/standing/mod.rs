@@ -356,10 +356,7 @@ impl Standing {
         let mut reached: [BTreeSet<&str>; 2] = Default::default();
         for (p, (node, era)) in self.world.places.iter().enumerate() {
             let map = regions::map_of(node);
-            let age = match era {
-                Era::Child => 0,
-                Era::Adult => 1,
-            };
+            let age = *era as usize;
             known[age].insert(map);
             if self.seen[p] {
                 reached[age].insert(map);

@@ -71,7 +71,7 @@ impl Standing {
             })
         };
         let ever = |era: Era| at(era, true).or_else(|| at(era, false));
-        let eras: Vec<Era> = [Era::Child, Era::Adult]
+        let eras: Vec<Era> = Era::BOTH
             .into_iter()
             .filter(|e| ever(*e).is_some())
             .collect();
