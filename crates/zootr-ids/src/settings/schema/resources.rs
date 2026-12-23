@@ -6,7 +6,7 @@ use super::*;
 /// What drops and how often it comes back, then what the pool's checks hold.
 pub(super) fn resource_defs() -> Vec<SettingDef> {
     let mut all = drop_defs();
-    all.extend(pool_defs());
+    all.extend(pack_defs());
     all
 }
 
@@ -114,7 +114,7 @@ fn source_block(
 }
 
 /// What a randomizer's checks hold.
-fn pool_defs() -> Vec<SettingDef> {
+fn pack_defs() -> Vec<SettingDef> {
     let mut all = vec![in_randomizer(choice(
         Setting::PackSizes,
         place::RESOURCE_POOL,

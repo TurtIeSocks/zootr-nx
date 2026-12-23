@@ -166,18 +166,15 @@ fn price_block(seller: Seller) -> Vec<SettingDef> {
             default,
         )
     };
-    let mut mode = choice(
+    let mode = choice(
         id(Part::Mode),
         place::ECONOMY,
         label,
         description,
         Mode::label,
     );
-    if let Kind::Choice { default: d, .. } = &mut mode.kind {
-        *d = choice_id(default);
-    }
     let mut block = vec![
-        any_of(sells, mode),
+        any_of(sells, starting_at(mode, default)),
         any_of(
             &[at(Mode::Fixed)],
             price(Part::Fixed, "Fixed Price", "What every check asks", 40),

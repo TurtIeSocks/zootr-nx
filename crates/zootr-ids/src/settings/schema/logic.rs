@@ -88,7 +88,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
                 place::WIN_CONDITION,
                 "Bridge Goal",
                 "The bridge's goal with Custom, in the logic's words: `item:` and `beat:` words, `and`, `or`, brackets, `item:NAME*N` for a count, and `N of` a group (medallions, stones, rewards, bosses, dungeons, songs) or a bracketed list. For example `2 of medallions and beat:gohma`",
-                "6 of medallions",
+                GoalPreset::SIX_MEDALLIONS,
             ),
         ),
         base(

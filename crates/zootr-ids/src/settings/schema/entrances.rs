@@ -67,13 +67,7 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
             "Kaepora Gaebora's two rides, from Death Mountain's summit and from Lake Hylia, each set child Link down somewhere else in the overworld, never in a dungeon and never two into one area",
         )),
         experimental(any_of(
-            &[
-                Requires::not(DungeonEntrances::Off),
-                Requires::on(Setting::ShuffleOverworldEntrances),
-                Requires::not(BossEntrances::Off),
-                Requires::on(Setting::ShuffleInteriorEntrances),
-                Requires::on(Setting::ShuffleGrottoEntrances),
-            ],
+            &any_pool(),
             toggle(
                 Setting::MixedEntrancePools,
                 place::ENTRANCES,
@@ -82,13 +76,7 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
             ),
         )),
         experimental(any_of(
-            &[
-                Requires::not(DungeonEntrances::Off),
-                Requires::on(Setting::ShuffleOverworldEntrances),
-                Requires::not(BossEntrances::Off),
-                Requires::on(Setting::ShuffleInteriorEntrances),
-                Requires::on(Setting::ShuffleGrottoEntrances),
-            ],
+            &any_pool(),
             toggle(
                 Setting::DecoupledEntrances,
                 place::ENTRANCES,
@@ -96,5 +84,16 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
                 "Each shuffled entrance leads somewhere on its own: going back the way Link came can take him somewhere else. Every arrival is still reached by one entrance",
             ),
         )),
+    ]
+}
+
+/// Some kind of entrance is shuffled that the pools can mix.
+fn any_pool() -> [Requires; 5] {
+    [
+        Requires::not(DungeonEntrances::Off),
+        Requires::on(Setting::ShuffleOverworldEntrances),
+        Requires::not(BossEntrances::Off),
+        Requires::on(Setting::ShuffleInteriorEntrances),
+        Requires::on(Setting::ShuffleGrottoEntrances),
     ]
 }

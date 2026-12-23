@@ -1,5 +1,4 @@
-//! The choices of what stands open from the start: the Area Access ones
-//! that pick one of several values.
+//! The choices of what stands open from the start.
 
 use super::{Words, picks};
 

@@ -205,7 +205,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
                 place::DUNGEONS,
                 "Ganon's Boss Key Goal",
                 "The goal that gives Ganon's Boss Key with Custom, in the words Bridge Goal takes",
-                "6 of medallions",
+                GoalPreset::SIX_MEDALLIONS,
             ),
         ),
         unless(
