@@ -33,6 +33,7 @@ pub mod labels;
 pub mod logging;
 pub mod names;
 pub mod nearest;
+pub mod paths;
 pub mod per_dump;
 pub mod per_seed;
 pub mod placed;

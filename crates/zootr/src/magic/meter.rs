@@ -7,11 +7,10 @@ use ounce_formats::{Byml, Fields, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{PLAIN_DEAL, Tables, clone_pack, write_clone};
-use crate::colors::paint::{self, Band, Hues};
 use crate::copies::copied;
 use crate::gamedata;
-use crate::key_tints::paint::{Host, Look};
 use crate::known::{Name, field, item, ours};
+use crate::paint::{self, Band, Host, Hues, Look};
 
 use super::SIZE;
 use super::look::ICON;

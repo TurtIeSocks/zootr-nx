@@ -11,9 +11,9 @@ use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, replace_every};
 use ounce_romfs::ModBuilder;
 
 use super::{LIKE, NAME};
-use crate::colors::files::COMMON_UI;
 use crate::game::POUCH_TABLE;
 use crate::known::{field, pane};
+use crate::paths::COMMON_UI;
 
 /// Where the Stone's hexagon moves and the feather's goes, in the
 /// equipment panel: the two side by side under the boot columns.
@@ -109,8 +109,8 @@ mod tests {
     use ounce_formats::{city_hash64, copies_where};
 
     use super::*;
-    use crate::colors::LAYOUT_ARCHIVES;
     use crate::game::dev_dump;
+    use crate::paths::LAYOUT_ARCHIVES;
 
     /// Each distinct layout in the game's layout archives, by name.
     fn layouts() -> Vec<(String, Vec<u8>)> {

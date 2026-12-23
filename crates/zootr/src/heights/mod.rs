@@ -191,7 +191,7 @@ fn corners(actor: &BymlDoc, item: &str) -> Result<Vec<[f32; 3]>> {
 /// archives of `item` where its pack names them, else `template`'s. A song
 /// shows the medallion the seed paints for it, and a painted copy (a key,
 /// the Bronze Scale) measures as the model it paints
-/// ([`crate::key_tints::paint::measured_as`]). On a shelf it plays the
+/// ([`crate::made::measured_as`]). On a shelf it plays the
 /// spin, then `pose`.
 pub fn shown(
     template: &ActorPack,
@@ -209,7 +209,7 @@ pub fn shown(
             let pack = if names(MODEL)? { item } else { template };
             let (project, model) = actors::model_file(pack)?
                 .with_context(|| format!("{} shows no model", pack.name))?;
-            match crate::key_tints::paint::measured_as(&model) {
+            match crate::made::measured_as(&model) {
                 Some(host) => format!("{host}.{host}"),
                 None => format!("{project}.{model}"),
             }

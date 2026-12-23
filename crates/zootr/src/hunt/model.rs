@@ -153,7 +153,7 @@ mod tests {
             return;
         };
         let host = romfs
-            .read(&crate::model::model_path(super::super::piece::SHOWS))
+            .read(&crate::paths::model_path(super::super::piece::SHOWS))
             .unwrap();
         let built = mesh(&host).unwrap();
         let lods = skinned_lods(&built, BASE).unwrap();

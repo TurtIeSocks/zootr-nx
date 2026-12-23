@@ -9,7 +9,7 @@ use ounce_formats::{
 
 use super::look::{FRAME, STONE};
 use super::outline::trace;
-use crate::colors::paint::{Color, luma};
+use crate::paint::{Color, luma};
 
 /// The feather's height in the model, in m: the Silver Scale stands about
 /// 0.23. At 0.3 the get window's camera cut its tip off.

@@ -7,8 +7,8 @@ use ounce_formats::layout::{Slot, Tree, key_pane};
 use ounce_formats::replace_every;
 use ounce_romfs::ModBuilder;
 
-use crate::colors::files::COMMON_UI;
 use crate::known::{field, menu};
+use crate::paths::COMMON_UI;
 
 /// The root's dictionaries.
 const PANES: usize = 0x20;

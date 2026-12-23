@@ -2,6 +2,9 @@
 //! tinted by its brightness. The one copy of each, for Colors and every
 //! feature that paints a model (medallions, key tints, tunics, bags).
 
+mod look;
+pub(crate) use look::{Corner, Host, Look};
+
 pub type Color = [u8; 3];
 
 /// Hues from one to another, in turns. A band whose first hue is past its
@@ -123,6 +126,48 @@ pub fn rgb(hue: f32, s: f32, v: f32) -> Color {
     };
     let m = v - c;
     [r, g, b].map(|ch| ((ch + m) * 255.0).round() as u8)
+}
+
+fn linear(c: u8) -> f32 {
+    let c = c as f32 / 255.0;
+    match c <= 0.04045 {
+        true => c / 12.92,
+        false => ((c + 0.055) / 1.055).powf(2.4),
+    }
+}
+
+fn gamma(c: f32) -> f32 {
+    match c <= 0.003_130_8 {
+        true => 12.92 * c,
+        false => 1.055 * c.powf(1.0 / 2.4) - 0.055,
+    }
+}
+
+/// A color in linear light, each channel 0 to 1, as shaders read one.
+pub fn to_linear(c: Color) -> [f32; 3] {
+    c.map(linear)
+}
+
+/// A linear color as sRGB, each channel clamped to 0 to 1 first.
+pub fn from_linear(c: [f32; 3]) -> Color {
+    c.map(|v| (gamma(v.clamp(0.0, 1.0)) * 255.0).round() as u8)
+}
+
+/// The texel a flat map of `kind` holds: full ambient light, no
+/// metal, and for the rest the median of each channel of `rgba`, the map
+/// it replaces. A normal map's median is flat in whatever channels its
+/// format keeps x and y (ASTC ones: RGB and alpha), and a mid grey made
+/// skin glow in daylight.
+pub fn flat(kind: &str, rgba: &[u8]) -> [u8; 4] {
+    match kind {
+        "AO" => [255, 255, 255, 255],
+        "Mtl" => [0, 0, 0, 255],
+        _ => std::array::from_fn(|c| {
+            let mut channel: Vec<u8> = rgba.iter().skip(c).step_by(4).copied().collect();
+            let mid = channel.len() / 2;
+            channel.select_nth_unstable(mid).1.to_owned()
+        }),
+    }
 }
 
 #[cfg(test)]

@@ -257,7 +257,7 @@ mod tests {
         let chu = pouch_actor(item::BOMBCHU).as_string().unwrap().to_string();
         for (at, (bag, like)) in BAGS.iter().zip(BOMB_BAGS).enumerate() {
             let model = look::model(at);
-            let painted = dir.join("romfs").join(crate::model::model_path(&model));
+            let painted = dir.join("romfs").join(crate::paths::model_path(&model));
             assert!(painted.exists(), "{model}");
             let own = row(&pouch, bag);
             assert_eq!(listed(own), std::slice::from_ref(&chu), "{bag}");

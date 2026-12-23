@@ -14,9 +14,9 @@ use super::look::RELIEF;
 use super::model;
 use crate::actors::Tables;
 use crate::copies::{self, Sets, Shows};
-use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
 use crate::known::{Name, item, ours};
+use crate::paint::{Host, Look};
 use crate::settings::{Hunt, NewGame};
 use crate::text::{Copies, CopyLine, Says};
 
@@ -66,7 +66,7 @@ pub fn write(
         &LOOK.name(1),
         &model::mesh(&host.model)?,
         &albedo,
-        false,
+        None,
     )?;
     let key = ActorPack::load(romfs, SMALL)?;
     let shows = ActorPack::load(romfs, POSED)?;

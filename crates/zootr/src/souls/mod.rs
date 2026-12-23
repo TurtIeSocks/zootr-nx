@@ -11,12 +11,12 @@ use ounce_formats::{Byml, Texture, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
-use crate::colors::paint::{self, Color};
 use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
 use crate::known::ours::name;
 use crate::known::{Name, actor};
+use crate::paint::{self, Color};
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
 

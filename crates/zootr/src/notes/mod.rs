@@ -18,10 +18,10 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors;
 use crate::actors::{ANIMATION, COMPONENTS, MODEL, Tables};
-use crate::colors::paint::Color;
-use crate::colors::to_linear;
 use crate::known::{Name, actor, field, item};
-use crate::model::model_path;
+use crate::paint::Color;
+use crate::paint::to_linear;
+use crate::paths::model_path;
 use crate::sprites;
 use glyph::Glyph;
 

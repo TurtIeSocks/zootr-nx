@@ -12,8 +12,9 @@ use serde_json::{Value, json};
 use crate::colors::model::is_albedo;
 
 mod import;
-pub(crate) use import::flat;
 pub use import::{Imported, Map, import};
+
+pub use crate::paths::{model_file, model_path, texture_path};
 
 /// What [`export`] wrote.
 #[derive(Debug, PartialEq)]
@@ -34,21 +35,6 @@ pub fn path(model: &str) -> String {
     } else {
         model_path(model)
     }
-}
-
-/// The model named `name` in its own model project.
-pub fn model_path(name: &str) -> String {
-    model_file(name, name)
-}
-
-/// Model `fmdb`'s file in model project `project`.
-pub fn model_file(project: &str, fmdb: &str) -> String {
-    format!("Model/{project}.{fmdb}.bfres.zs")
-}
-
-/// Texture `kind` of the model named `name`.
-pub fn texture_path(name: &str, kind: &str) -> String {
-    format!("Tex/Mt_{name}_{kind}.bntx.zs")
 }
 
 /// The model at `model` (see [`path`]) in the dump at `dump`, written to

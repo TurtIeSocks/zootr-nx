@@ -4,10 +4,11 @@
 use anyhow::{Context, Result};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use super::{BOSS_LOOK, Host, copy, key_color, uncounted};
+use super::{BOSS_LOOK, copy, key_color, uncounted};
 use crate::actors::Tables;
 use crate::dungeon::Dungeon;
 use crate::keys::{BOSS, KeyPlace};
+use crate::paint::Host;
 
 /// Ganon's Castle's boss key copy alone, for its goal to give
 /// (`goal_key`): its model and its pouch row, nothing else repainted.

@@ -12,13 +12,12 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
 use crate::buildings::{ACTORS, BUILDINGS, Building, NAMES, is_key};
-use crate::colors::paint::{self, Color};
 use crate::copies;
 use crate::gamedata;
 use crate::key_tints::SMALL_LOOK;
-use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
 use crate::known::Name;
+use crate::paint::{self, Color, Host, Look};
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};

@@ -14,6 +14,7 @@ use serde::Deserialize;
 
 use super::{path, plain, read_all};
 use crate::colors::marked_kind;
+use crate::paint::flat;
 
 /// The map file: which glTF mesh replaces which shape, the textures that
 /// come with them, and the shader maps they lack.
@@ -273,23 +274,6 @@ fn neutral_sources(data: &[u8], shapes: &[&str], kinds: &[String]) -> Result<Vec
 /// A texture name's kind, its last part (`_Rgh`).
 fn kind_of(name: &str) -> &str {
     name.rsplit_once('_').map_or("", |(_, k)| k)
-}
-
-/// The texel a flat map of `kind` holds: full ambient light, no
-/// metal, and for the rest the median of each channel of `rgba`, the map
-/// it replaces. A normal map's median is flat in whatever channels its
-/// format keeps x and y (ASTC ones: RGB and alpha), and a mid grey made
-/// skin glow in daylight.
-pub(crate) fn flat(kind: &str, rgba: &[u8]) -> [u8; 4] {
-    match kind {
-        "AO" => [255, 255, 255, 255],
-        "Mtl" => [0, 0, 0, 255],
-        _ => std::array::from_fn(|c| {
-            let mut channel: Vec<u8> = rgba.iter().skip(c).step_by(4).copied().collect();
-            let mid = channel.len() / 2;
-            channel.select_nth_unstable(mid).1.to_owned()
-        }),
-    }
 }
 
 /// An image file's width, height and texels as RGBA8: a PNG, or a DDS by

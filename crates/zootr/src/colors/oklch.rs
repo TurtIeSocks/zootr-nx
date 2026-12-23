@@ -2,7 +2,7 @@
 //! is drawn here, and one color follows another by its offset here, so a
 //! red pick keeps a two-tone part two-tone.
 
-use super::paint::Color;
+use crate::paint::{Color, from_linear, to_linear};
 
 /// Lightness 0 to 1, chroma from 0 (about 0.37 at most in sRGB), hue in
 /// turns.
@@ -11,31 +11,6 @@ pub struct Lch {
     pub l: f32,
     pub c: f32,
     pub h: f32,
-}
-
-fn linear(c: u8) -> f32 {
-    let c = c as f32 / 255.0;
-    match c <= 0.04045 {
-        true => c / 12.92,
-        false => ((c + 0.055) / 1.055).powf(2.4),
-    }
-}
-
-fn gamma(c: f32) -> f32 {
-    match c <= 0.003_130_8 {
-        true => 12.92 * c,
-        false => 1.055 * c.powf(1.0 / 2.4) - 0.055,
-    }
-}
-
-/// A color in linear light, each channel 0 to 1, as shaders read one.
-pub fn to_linear(c: Color) -> [f32; 3] {
-    c.map(linear)
-}
-
-/// A linear color as sRGB, each channel clamped to 0 to 1 first.
-pub fn from_linear(c: [f32; 3]) -> Color {
-    c.map(|v| (gamma(v.clamp(0.0, 1.0)) * 255.0).round() as u8)
 }
 
 pub fn lch(c: Color) -> Lch {

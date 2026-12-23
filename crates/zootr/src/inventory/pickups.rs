@@ -193,7 +193,7 @@ pub(crate) fn painted(name: &str, t: &Texture) -> Option<(&'static str, Texture)
         _ => return None,
     };
     let mut t = t.clone();
-    crate::colors::paint::tint(&mut t.rgba, crate::silver::items::SILVER);
+    crate::paint::tint(&mut t.rgba, crate::silver::items::SILVER);
     Some((to, t))
 }
 

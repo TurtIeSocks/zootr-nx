@@ -20,6 +20,7 @@ own_examples = ["crates/zootr-game/src/known/guard.rs"]
 # look or a sound is made from.
 no_dump = [
     "crates/zootr-hook/src/game/dev.rs",
+    "crates/zootr-game/src/paths.rs",
     "crates/zootr/src/audio/files.rs",
     "crates/zootr/src/colors/files.rs",
     "crates/zootr/src/ageless/files.rs",

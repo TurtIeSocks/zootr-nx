@@ -15,6 +15,7 @@ use ounce_formats::vec3::{add, cross, dot, normalized, scale, sub};
 use ounce_formats::{Lod, Texture, Vertex, lods, pack, replace_mesh, unpack};
 
 use crate::known::{Name, field};
+use crate::paint::Corner;
 
 /// The key's one shape.
 pub const SHAPE: &Name = field::DUNGEON_SMALL_KEY_MT_OBJ_DUNGEON_SMALL_KEY;
@@ -127,7 +128,7 @@ impl Finish {
                 let px: [u8; 4] = key[at..at + 4].try_into()?;
                 match kind {
                     "Alb" => {
-                        let l = crate::colors::paint::luma(&px);
+                        let l = crate::paint::luma(&px);
                         let c = |a: u8| ((l * a as u32 + 127) / 255) as u8;
                         [c(albedo[0]), c(albedo[1]), c(albedo[2]), 255]
                     }
@@ -362,6 +363,12 @@ fn prism(lod: &mut Lod, base: [[f32; 3]; 3], rise: [f32; 3], uv: [f32; 2]) {
 /// The texture kinds a [`Finish`] paints.
 const KINDS: [&str; 5] = ["Alb", "Mtl", "Rgh", "AO", "Nrm"];
 
+/// A ring's corner: every [`Finish`].
+pub(super) const CORNER: Corner = Corner {
+    draw: paint,
+    holds: painted,
+};
+
 /// `t`, a first level of the key's texture `kind` whose untinted texels
 /// are `key`, with each [`Finish`] painted in.
 pub fn paint(t: &mut Texture, key: &[u8], kind: &str) -> Result<()> {
@@ -400,7 +407,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::actor;
-    use crate::model::model_path;
+    use crate::paths::model_path;
 
     fn key() -> Option<Vec<u8>> {
         let romfs = dev_dump()?;

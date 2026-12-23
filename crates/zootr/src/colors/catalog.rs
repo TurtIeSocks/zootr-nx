@@ -114,7 +114,7 @@ impl Write {
             Kind::Band { vanilla, .. }
             | Kind::Tint { vanilla, .. }
             | Kind::Layout { vanilla, .. } => Some(vanilla),
-            Kind::Param { vanilla, .. } => Some(super::oklch::from_linear(vanilla)),
+            Kind::Param { vanilla, .. } => Some(crate::paint::from_linear(vanilla)),
             Kind::Vfx { .. } => None,
         }
     }

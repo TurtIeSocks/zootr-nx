@@ -23,7 +23,7 @@ use crate::checks::{self, GYAML};
 use crate::copies::lettered;
 use crate::copies::pointed_at;
 use crate::known::{Name, actor, field, texture};
-use crate::model::model_file;
+use crate::paths::model_file;
 use crate::rsdb::Tags;
 use paint::{Canvas, Mark, Upright};
 
