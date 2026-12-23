@@ -657,14 +657,7 @@ mod tests {
     fn every_seed_writer_is_one_that_finishes_its_folder() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut found = Vec::new();
-        for dir in [
-            "crates/zootr/src",
-            "crates/zootr-cli/src",
-            "crates/zootr-devtools/src",
-            "crates/zootr-derive/src",
-            "crates/zootr-live/src",
-            "app/src-tauri/src",
-        ] {
+        for dir in ["crates", "app/src-tauri/src"] {
             walk(&root.join(dir), &mut |path| {
                 if path.file_name().is_some_and(|n| n == "tests.rs") {
                     return;
