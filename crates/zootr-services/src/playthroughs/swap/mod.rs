@@ -121,10 +121,11 @@ impl Runs {
 
     /// The app-start check, for every swap target whose game isn't
     /// running: a folder no loan names takes the run it holds
-    /// ([`Runs::adopted`]), one written since its last copy back is copied
-    /// back, and one cut off part-way is set aside and filled again. Then
-    /// old set-aside saves are pruned ([`Runs::prune_unowned`]). Each step
-    /// is tried, and the first failure is given.
+    /// ([`Runs::adopted`]), one that differs from its last copy back is
+    /// copied back, and one cut off part-way is set aside and filled
+    /// again. Then old set-aside saves are pruned
+    /// ([`Runs::prune_unowned`]). Each step is tried, and the first
+    /// failure is given.
     pub fn reconcile(
         &mut self,
         config: &Config,
@@ -328,8 +329,8 @@ impl Runs {
         Ok(loans)
     }
 
-    /// Copies `folder` back to the run `target`'s loan names, when it was
-    /// written since the last copy. A run whose save is the folder itself
+    /// Copies `folder` back to the run `target`'s loan names, when it
+    /// differs from the last copy. A run whose save is the folder itself
     /// gets a folder of its own this way once another's goes in
     /// (`leaving`), and until then has nothing to copy. Gives the run's
     /// copy.
