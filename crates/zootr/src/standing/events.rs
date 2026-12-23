@@ -159,7 +159,7 @@ mod tests {
     use super::super::tests::*;
     use super::super::{CheckStatus, Standing};
     use super::*;
-    use crate::inventory::got_key;
+    use crate::gamedata::got_key;
     use crate::rules::Need;
     use crate::settings::{Beans, Setting, Settings};
 

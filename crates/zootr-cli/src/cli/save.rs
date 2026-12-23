@@ -9,9 +9,10 @@ use ounce_romfs::Romfs;
 use super::args::SaveCommand;
 use super::running::{named, stamp};
 use crate::config::Config;
-use crate::inventory::{Inventory, Pouch};
+use crate::inventory::Inventory;
 use crate::playthroughs::{self, Runs};
-use crate::{kept, presets, recorder, savefile, starting};
+use crate::pouch::Pouch;
+use crate::{kept, presets, recorder, save_editor, savefile, starting};
 
 /// `zootr save`: a save slot read, compared, watched or edited.
 pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
@@ -86,7 +87,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
             let (inv, pouch) = (Inventory::new(romfs)?, Pouch::load(romfs)?);
             let path = to_write(&slot)?;
             let mut save = savefile::load(&path)?;
-            let log = starting::onto(&gd, &inv, &pouch, &mut save, &start)?;
+            let log = save_editor::new_game::onto(&gd, &inv, &pouch, &mut save, &start)?;
             log.iter().for_each(|l| println!("{l}"));
             println!("backup at {}", savefile::write(&path, &save)?.display());
         }

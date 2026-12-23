@@ -218,7 +218,7 @@ fn opening(
     if new_game.shuffle_kokiri_wallet {
         starter_bags::take_wallet(romfs, &mut rewrites, new_game.start.rupees())?;
     }
-    let pouch = crate::inventory::Pouch::load(romfs)?.seeded(new_game);
+    let pouch = crate::inventory::seeded(crate::pouch::Pouch::load(romfs)?, new_game);
     let grants = starting::with_gives(new_game.start.grants(&pouch), &new_game.give);
     opening::grant(romfs, &mut rewrites, &grants)?;
     let city = new_game.randomized.then(goron_door::progress);

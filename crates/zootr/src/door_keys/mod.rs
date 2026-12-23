@@ -11,68 +11,23 @@ use ounce_formats::{Byml, Texture};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
+use crate::buildings::{ACTORS, BUILDINGS, Building, NAMES, is_key};
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, POUCH_TEXT, TEXT_PARTS};
 use crate::gamedata;
 use crate::key_tints::SMALL_LOOK;
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
-use crate::known::{Name, hash};
+use crate::known::Name;
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
 
-pub mod doors;
 mod files;
 mod front;
 pub mod lines;
 mod locks;
 mod logic;
-
-use doors::{BUILDINGS, Building, COUNT};
-
-static HASHES: [Name; COUNT] = {
-    let mut names = [Name(0); COUNT];
-    let mut i = 0;
-    while i < COUNT {
-        names[i] = Name(hash(BUILDINGS[i].actor));
-        i += 1;
-    }
-    names
-};
-
-/// Each key's actor, in [`BUILDINGS`]' order.
-pub const ACTORS: [&Name; COUNT] = {
-    let mut actors = [&HASHES[0]; COUNT];
-    let mut i = 0;
-    while i < COUNT {
-        actors[i] = &HASHES[i];
-        i += 1;
-    }
-    actors
-};
-
-/// [`ACTORS`] as each key's only tier.
-pub(crate) static TIERS: [[&Name; 1]; COUNT] = {
-    let mut tiers = [[ACTORS[0]]; COUNT];
-    let mut i = 0;
-    while i < COUNT {
-        tiers[i] = [ACTORS[i]];
-        i += 1;
-    }
-    tiers
-};
-
-/// Each key's actor by name.
-pub(crate) const NAMES: [&str; COUNT] = {
-    let mut names = [""; COUNT];
-    let mut i = 0;
-    while i < COUNT {
-        names[i] = BUILDINGS[i].actor;
-        i += 1;
-    }
-    names
-};
 
 /// Every key's model: the small key's, in brass.
 pub(crate) static LOOK: Look = Look {
@@ -80,21 +35,6 @@ pub(crate) static LOOK: Look = Look {
     ..SMALL_LOOK
 };
 const BRASS: Color = [200, 150, 70];
-
-/// The building `item` is the key of.
-fn opened_by(item: &str) -> Option<&'static Building> {
-    BUILDINGS.iter().find(|b| b.actor == item)
-}
-
-/// What the item list calls the building's key `item`.
-pub fn english(item: &str) -> Option<&'static str> {
-    opened_by(item).map(|b| b.english)
-}
-
-/// Whether `item` is a building's key.
-pub fn is_key(item: &str) -> bool {
-    opened_by(item).is_some()
-}
 
 /// The flag that says Link holds the key `actor`.
 pub fn flag(actor: &str) -> String {
@@ -265,6 +205,7 @@ pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) ->
 mod tests {
     use super::*;
     use crate::actors::MODEL;
+    use crate::buildings::COUNT;
     use crate::copies::MADE;
     use crate::game::dev_dump;
     use crate::known::is_ours;

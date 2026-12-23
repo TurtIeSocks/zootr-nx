@@ -8,10 +8,12 @@ use ounce_formats::{Save, murmur3};
 use serde::Serialize;
 
 use super::stamp;
-use super::status::{MAX_LIFE, RUPEES};
-use crate::inventory::{Cell, Glyph, Inventory, Section, in_save};
+use crate::gamedata::{MAX_LIFE, RUPEES};
+use crate::grid::Section;
+use crate::inventory::{Cell, Glyph, Inventory};
 use crate::known::{Name, actor, flag, item};
 use crate::savefile;
+use crate::savefile::in_save;
 
 /// One slot holding a save.
 #[derive(Clone, Debug, PartialEq, Serialize)]

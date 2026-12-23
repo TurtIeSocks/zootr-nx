@@ -4,7 +4,7 @@
 use anyhow::{Context, Result, bail};
 
 use super::{ARSENAL, HEARTS, NONE, RUPEE_WORD, Start};
-use crate::inventory::{self, Section};
+use crate::grid::{self, Section};
 use crate::known::Name;
 use crate::vocab::Item;
 
@@ -110,7 +110,7 @@ pub fn words() -> String {
 /// Whether grid actor `a` is a stone or medallion, which no new game
 /// starts with.
 pub(super) fn barred(a: &Name) -> bool {
-    inventory::section(a).is_some_and(|s| BARRED.contains(&s))
+    grid::section(a).is_some_and(|s| BARRED.contains(&s))
 }
 
 /// The item `word` names, for a new game to start with. Fails on a word
@@ -133,7 +133,7 @@ pub(super) fn actor_of(word: &str) -> Result<Option<&'static Name>> {
     }
 }
 
-pub(super) fn item_of(actor: &Name) -> Result<Item> {
+pub(crate) fn item_of(actor: &Name) -> Result<Item> {
     Item::from_slot(actor).with_context(|| format!("{actor} has no word"))
 }
 
@@ -144,12 +144,12 @@ mod tests {
 
     #[test]
     fn every_grid_actor_has_one_word_and_every_word_one_actor() {
-        for h in inventory::held() {
+        for h in grid::held() {
             let n = Item::all_slots().filter(|(_, a)| *a == h.actor).count();
             let want = if ALWAYS.contains(&h.actor) { 0 } else { 1 };
             assert_eq!(n, want, "{:?}", h.actor);
         }
-        let grid: Vec<_> = inventory::held().into_iter().map(|h| h.actor).collect();
+        let grid: Vec<_> = grid::held().into_iter().map(|h| h.actor).collect();
         for (item, a) in Item::all_slots() {
             assert!(grid.contains(&a), "{item}");
         }

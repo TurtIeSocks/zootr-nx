@@ -8,9 +8,10 @@ use serde::Serialize;
 
 use crate::entrances::Spawns;
 use crate::gamedata::GameData;
+use crate::gamedata::{got_key, has_flag, held_key};
 use crate::generate::Extras;
 use crate::generate::{Held, Spot};
-use crate::inventory::{got_key, has_flag, held_key, kept_as};
+use crate::inventory::kept_as;
 use crate::logic::{Fewest, Gives, Source, World};
 use crate::rules::{Have, Words};
 use crate::savefile::Change;
@@ -183,7 +184,7 @@ impl Standing {
     }
 
     /// Reads what Link holds from a save, `value` giving a save value by
-    /// hash (`inventory::in_save`).
+    /// hash (`savefile::in_save`).
     pub fn load(&mut self, value: impl Fn(u32) -> Option<u32>) {
         self.values = (self.watched())
             .filter_map(|k| Some((k, value(k)?)))

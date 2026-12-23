@@ -7,8 +7,8 @@ use ounce_romfs::Romfs;
 
 use crate::actors;
 use crate::dev::Dev;
+use crate::gamedata;
 use crate::gamedata::GameData;
-use crate::inventory;
 use crate::known::{Name, field, flag};
 use crate::live;
 use crate::progressive;
@@ -176,10 +176,10 @@ impl Watch {
     pub(super) fn new(gd: &GameData, romfs: &Romfs, item: &str) -> Result<Self> {
         let items = owned_as(romfs, item)?;
         let flags = (items.iter())
-            .filter(|t| inventory::has_flag(gd, t))
+            .filter(|t| gamedata::has_flag(gd, t))
             .map(|t| live::hash(&format!("IsGet.{t}")))
             .collect::<Result<_>>()?;
-        let stock = inventory::stock(gd, item)?;
+        let stock = gamedata::stock(gd, item)?;
         let message = live::hash(MESSAGE)?;
         Ok(Self {
             items,

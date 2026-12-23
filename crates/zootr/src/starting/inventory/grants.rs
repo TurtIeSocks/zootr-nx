@@ -90,14 +90,14 @@ pub fn granted(actor: &str, num: i32) -> Vec<Grant> {
 mod tests {
     use super::super::ALWAYS;
     use super::*;
-    use crate::inventory;
+    use crate::grid;
 
     #[test]
     fn grid_drops_are_pouch_items_a_grant_can_give() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for h in inventory::held() {
+        for h in grid::held() {
             let d = chest_item(h.actor);
             if ALWAYS.contains(&d) || crate::known::is_ours(d) {
                 continue;

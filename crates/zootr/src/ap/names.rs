@@ -347,7 +347,7 @@ pub fn dealt(actor: &str, progressive: bool, modes: &KeyModes) -> Result<&'stati
 pub fn named() -> impl Iterator<Item = &'static str> {
     let tables = ITEMS.iter().map(|(n, _)| n.get());
     let tables = tables.chain(PROGRESSIVE.iter().map(|n| n.get()));
-    let tables = tables.chain(crate::door_keys::NAMES);
+    let tables = tables.chain(crate::buildings::NAMES);
     let trap = std::iter::once(ice_traps::POOLED);
     tables.chain(COPIES.keys().map(String::as_str)).chain(trap)
 }
@@ -365,7 +365,7 @@ pub fn item(actor: &str, progressive: bool) -> Result<&'static str> {
     }
     let name = match progressive.then(|| key(actor)).flatten() {
         Some(key) => line_label(key),
-        None => find(ITEMS, actor).or_else(|| crate::door_keys::english(actor)),
+        None => find(ITEMS, actor).or_else(|| crate::buildings::english(actor)),
     };
     name.with_context(|| format!("no Archipelago name for item {actor}"))
 }

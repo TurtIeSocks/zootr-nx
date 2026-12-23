@@ -8,8 +8,9 @@ use ounce_formats::Save;
 use serde::Serialize;
 
 use crate::generate::Spot;
+use crate::grid::Section;
 use crate::history::Mark;
-use crate::inventory::{Cell, Section};
+use crate::inventory::Cell;
 
 /// GameData's play time in seconds, a UInt known only by its hash.
 pub const PLAY_TIME: u32 = 0xe573f564;

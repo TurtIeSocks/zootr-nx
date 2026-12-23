@@ -12,18 +12,20 @@ use ounce_formats::Save;
 use serde::{Deserialize, Serialize};
 
 use crate::gamedata::GameData;
-use crate::inventory::{Cell, Intent, Inventory, Placement, Pouch, Texts, TrackerOptions, in_save};
+use crate::inventory::{Cell, Intent, Inventory, Placement, TrackerOptions};
+use crate::pouch::{Pouch, Texts};
 use crate::presets;
+use crate::savefile::in_save;
 use crate::savefile::{self, Change, Edit};
 
 mod flags;
+pub mod new_game;
 mod slots;
 mod status;
 
 pub use flags::{FlagGroup, FlagQuery, FlagRow, FlagsView, flags};
 pub(crate) use slots::STATS;
 pub use slots::{SlotRow, Stat, slots};
-pub(crate) use status::{LIFE, MAX_LIFE, RUPEES};
 pub use status::{StatusChoice, StatusField, StatusGroup, status};
 
 /// What's waiting to be saved: the presets turned on, then single edits

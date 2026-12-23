@@ -166,7 +166,7 @@ pub(super) fn pouch(romfs: &Romfs, slot: &str, all: bool) -> Result<()> {
             .and_then(|e| save.scalar(e))
             .unwrap_or_default()
     };
-    for (actor, stock) in crate::inventory::stock_keys(&gd)? {
+    for (actor, stock) in crate::gamedata::stock_keys(&gd)? {
         let name = names
             .get(&actor)
             .cloned()

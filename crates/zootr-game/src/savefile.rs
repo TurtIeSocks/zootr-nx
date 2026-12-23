@@ -451,6 +451,11 @@ pub fn set(gd: &GameData, save: &mut Save, edits: &[String]) -> Result<Vec<Strin
     apply(gd, save, &edits)
 }
 
+/// A save's raw scalars.
+pub fn in_save(save: &Save) -> impl Fn(u32) -> Option<u32> + '_ {
+    |h| save.get(h).and_then(|e| save.scalar(e))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

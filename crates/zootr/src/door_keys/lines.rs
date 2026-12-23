@@ -6,8 +6,8 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
-use super::doors::{BUILDINGS, Building};
 use super::flag;
+use crate::buildings::{BUILDINGS, Building};
 use crate::flows::{self, Bools, Model, Rewrites, set, string};
 use crate::known::{Name, actor, field, flow, scene};
 use crate::return_start::Models;

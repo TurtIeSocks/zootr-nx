@@ -7,12 +7,14 @@ use std::path::PathBuf;
 use anyhow::Result;
 use ounce_formats::Save;
 
-use super::{BARRED, CONTAINERS, HEARTS, RUPEE_WORD, Start, item_of};
-use crate::gamedata::GameData;
-use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Pouch, Section};
+use super::{ItemsView, Opened};
+use crate::gamedata::{GameData, LIFE, MAX_LIFE, RUPEES};
+use crate::grid::{self, Section};
+use crate::inventory::{Cell, Glyph, Intent, Inventory};
 use crate::known::{Name, actor, field, item};
-use crate::save_editor::{self, ItemsView, LIFE, MAX_LIFE, Opened, RUPEES};
+use crate::pouch::Pouch;
 use crate::savefile::{self, Edit};
+use crate::starting::{BARRED, CONTAINERS, HEARTS, RUPEE_WORD, Start, item_of};
 use crate::value;
 use crate::vocab::Item;
 
@@ -57,7 +59,7 @@ fn fresh(gd: &GameData, inv: &Inventory, pouch: &Pouch) -> Result<Save> {
     Ok(save)
 }
 
-/// `start` as a seed with `pouch` (`Pouch::seeded`) deals it, holding
+/// `start` as a seed with `pouch` (`inventory::seeded`) deals it, holding
 /// what its weapons and bags bring.
 fn shown(start: &Start, pouch: &Pouch) -> Start {
     let mut start = start.clone();
@@ -214,7 +216,7 @@ pub fn items(
         }
     }
     let grid = |start: &Start| -> Result<Vec<u8>> {
-        let view = save_editor::items(gd, inv, pouch, &open(gd, inv, pouch, start)?);
+        let view = super::items(gd, inv, pouch, &open(gd, inv, pouch, start)?);
         Ok(view.cells.iter().map(|c| c.tier).collect())
     };
     let bare = grid(&Start::default())?;
@@ -237,13 +239,13 @@ pub fn items(
         bars.push(why.clone());
     }
     let opened = open(gd, inv, pouch, &shown)?;
-    let mut view = save_editor::items(gd, inv, pouch, &opened);
+    let mut view = super::items(gd, inv, pouch, &opened);
     view.locked = (0..view.cells.len())
         .map(|at| {
             // Every new game holds a held line's first tier, a fresh save
             // too: it locks to the setting naming it only when it's all the
             // line has, and otherwise the tiers above it stay free.
-            let line = inventory::tiers_at(at);
+            let line = grid::tiers_at(at);
             let names = |items: &[Item]| {
                 (items.iter()).any(|i| i.slot().is_some_and(|a| line.contains(&a)))
             };
@@ -265,7 +267,7 @@ pub fn items(
         view.locked.push(None);
     }
     (view.sections.iter_mut())
-        .filter(|p| p.section == inventory::Section::Dungeons || BARRED.contains(&p.section))
+        .filter(|p| p.section == Section::Dungeons || BARRED.contains(&p.section))
         .for_each(|p| p.shown = false);
     view.status.clear();
     Ok(view)
@@ -289,11 +291,11 @@ pub fn click(
         e.set(&mut out, e.after(e.of(start), cap, intent));
         return Ok(out);
     }
-    let edits = save_editor::click(inv, pouch, &opened, at, intent)?;
+    let edits = super::click(inv, pouch, &opened, at, intent)?;
     let mut out = reread(gd, inv, pouch, opened, &edits)?;
     // A bag every new game holds has no none: past either end, the click
     // goes on to the other.
-    let tiers = inventory::tiers_at(at);
+    let tiers = grid::tiers_at(at);
     let floor = tiers
         .first()
         .filter(|t| pouch.brought_bags().any(|b| b == t.get()));
@@ -324,7 +326,7 @@ fn keep_chosen(out: &mut Start, start: &Start, pouch: &Pouch) {
         let get = |s: &Start| s.0.get(item.word()).copied();
         let (chose, made, now) = (get(start), get(&settled), get(out));
         let took = made.unwrap_or(0) < chose.unwrap_or(0) && now == made;
-        let line = inventory::tiers_of(a);
+        let line = grid::tiers_of(a);
         let alone = !line.iter().any(|t| *t != a && out.in_slot(t) > 0);
         let added = chose.is_none() && made.is_some() && now == made && alone;
         if took || added {
@@ -348,7 +350,7 @@ fn reread(
     savefile::apply(gd, &mut opened.edited, edits)?;
     let read = |save: &Save| {
         let mut inv = inv.clone();
-        inv.load(inventory::in_save(save));
+        inv.load(savefile::in_save(save));
         inv.values()
     };
     let (was, now) = (read(&opened.original), read(&opened.edited));
@@ -364,7 +366,6 @@ fn reread(
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::start;
     use super::*;
     use crate::settings::{Bombchus, NewGame};
     use crate::starting::ARSENAL;
@@ -434,7 +435,7 @@ mod tests {
         let magic = view.cells.iter().position(|c| c.label == "Magic").unwrap();
         assert_eq!(view.cells[magic].tier, 2);
         let once = click(&gd, &inv, &pouch, &Start::default(), magic, Intent::Up).unwrap();
-        assert_eq!(once, start(&[(Item::MagicMeter, 1)]));
+        assert_eq!(once, Start::counted(&[(Item::MagicMeter, 1)]));
     }
 
     /// The panel holding the arsenal, and the cell labelled `label` in it.
@@ -482,7 +483,7 @@ mod tests {
             return;
         };
         let trade: Vec<_> = (view.cells.iter())
-            .filter(|c| c.section == inventory::Section::Trade)
+            .filter(|c| c.section == Section::Trade)
             .collect();
         assert_eq!(trade.len(), 12);
         // An egg's cell shows its hatch, the top tier.
@@ -499,9 +500,9 @@ mod tests {
             .unwrap();
         let go = |s: &Start| click(&gd, &inv, &pouch, s, at, Intent::Up).unwrap();
         let egg = go(&Start::default());
-        assert_eq!(egg, start(&[(Item::WeirdEgg, 1)]));
+        assert_eq!(egg, Start::counted(&[(Item::WeirdEgg, 1)]));
         let cucco = go(&egg);
-        assert_eq!(cucco, start(&[(Item::Cucco, 1)]));
+        assert_eq!(cucco, Start::counted(&[(Item::Cucco, 1)]));
         assert_eq!(go(&cucco), Start::default());
     }
 
@@ -521,9 +522,12 @@ mod tests {
             Intent::Up,
         )
         .unwrap();
-        assert_eq!(once, start(&[(Item::Hookshot, 1)]));
+        assert_eq!(once, Start::counted(&[(Item::Hookshot, 1)]));
         let twice = click(&gd, &inv, &pouch, &once, at("Hookshot"), Intent::Up).unwrap();
-        assert_eq!(twice, start(&[(Item::Hookshot, 1), (Item::Longshot, 1)]));
+        assert_eq!(
+            twice,
+            Start::counted(&[(Item::Hookshot, 1), (Item::Longshot, 1)])
+        );
         let back = click(&gd, &inv, &pouch, &twice, at("Hookshot"), Intent::Up).unwrap();
         assert_eq!(back, Start::default());
         let view = items(&gd, &inv, &pouch, &twice, &[], &[]).unwrap();
@@ -534,7 +538,7 @@ mod tests {
             .filter(|p| !p.shown)
             .map(|p| p.section)
             .collect();
-        use inventory::Section::{Dungeons, Medallions, Stones};
+        use Section::{Dungeons, Medallions, Stones};
         assert_eq!(hidden, [Stones, Medallions, Dungeons]);
     }
 
@@ -547,7 +551,7 @@ mod tests {
         let at = view.cells.iter().position(|c| c.label == "Wallet").unwrap();
         assert_eq!(view.cells[at].tier, 1);
         let adult = click(&gd, &inv, &pouch, &Start::default(), at, Intent::Up).unwrap();
-        assert_eq!(adult, start(&[(Item::AdultsWallet, 1)]));
+        assert_eq!(adult, Start::counted(&[(Item::AdultsWallet, 1)]));
     }
 
     #[test]
@@ -563,12 +567,12 @@ mod tests {
         let view = items(&gd, &inv, &pouch, &Start::default(), &[], &[]).unwrap();
         let at = view.cells.iter().position(|c| c.label == "Wallet").unwrap();
         assert_eq!(view.cells[at].tier, 0);
-        assert_eq!(pouch.bag_cap(crate::starter_bags::WALLET_NAME), Some(200));
+        assert_eq!(pouch.bag_cap(crate::known::ours::KOKIRI_WALLET), Some(200));
     }
 
     /// The pouch table as a seed with `new_game` writes it.
     fn seeded(pouch: &Pouch, new_game: NewGame) -> Pouch {
-        pouch.clone().seeded(&new_game)
+        crate::inventory::seeded(pouch.clone(), &new_game)
     }
 
     #[test]
@@ -636,7 +640,7 @@ mod tests {
         let small = go(&large, Intent::Up);
         assert_eq!(
             small,
-            start(&[(Item::NutBag, 1)]),
+            Start::counted(&[(Item::NutBag, 1)]),
             "Large wraps up to Small"
         );
         let shuffled = seeded(
@@ -653,7 +657,7 @@ mod tests {
         assert_eq!(view.cells[at].tier, 0, "the first nut brings it");
         let go = |s: &Start, intent| click(&gd, &inv, &vanilla, s, at, intent).unwrap();
         let small = go(&Start::default(), Intent::Up);
-        assert_eq!(small, start(&[(Item::NutBag, 1)]));
+        assert_eq!(small, Start::counted(&[(Item::NutBag, 1)]));
         assert_eq!(go(&small, Intent::Down), Start::default());
     }
 
@@ -669,12 +673,15 @@ mod tests {
                 ..Default::default()
             },
         );
-        let chosen = start(&[(Item::Bombchus, 20)]);
+        let chosen = Start::counted(&[(Item::Bombchus, 20)]);
         let view = items(&gd, &inv, &bags, &chosen, &[], &[]).unwrap();
         let at = |label: &str| view.cells.iter().position(|c| c.label == label).unwrap();
         assert_eq!(view.cells[at("Bombchus")].count, Some(0));
         let after = click(&gd, &inv, &bags, &chosen, at("Hookshot"), Intent::Up).unwrap();
-        assert_eq!(after, start(&[(Item::Bombchus, 20), (Item::Hookshot, 1)]));
+        assert_eq!(
+            after,
+            Start::counted(&[(Item::Bombchus, 20), (Item::Hookshot, 1)])
+        );
     }
 
     #[test]
@@ -710,7 +717,10 @@ mod tests {
         let randomizer = crate::settings::favorites::randomizer();
         let new_game = NewGame::from_settings(&randomizer, &[]).unwrap();
         let given = crate::settings::ABILITIES.map(|(_, item)| vec![item]);
-        (pouch.clone().seeded(&new_game), given.to_vec())
+        (
+            crate::inventory::seeded(pouch.clone(), &new_game),
+            given.to_vec(),
+        )
     }
 
     #[test]
@@ -727,12 +737,12 @@ mod tests {
         assert_eq!([strength, scale].map(|c| view.cells[c].tier), [0, 0]);
         let go = |s: &Start, at, intent| click(&gd, &inv, &pouch, s, at, intent).unwrap();
         let goron = go(&Start::default(), strength, Intent::Up);
-        assert_eq!(goron, start(&[(Item::GoronBracelet, 1)]));
+        assert_eq!(goron, Start::counted(&[(Item::GoronBracelet, 1)]));
         assert_eq!(go(&goron, strength, Intent::Down), Start::default());
         let golden = go(&Start::default(), scale, Intent::Down);
         assert_eq!(
             golden,
-            start(&[(Item::GoldenScale, 1), (Item::SilverScale, 1)])
+            Start::counted(&[(Item::GoldenScale, 1), (Item::SilverScale, 1)])
         );
     }
 
@@ -759,7 +769,7 @@ mod tests {
             cell("Strength"),
             Intent::Up,
         );
-        assert_eq!(up.unwrap(), start(&[(Item::GoronBracelet, 1)]));
+        assert_eq!(up.unwrap(), Start::counted(&[(Item::GoronBracelet, 1)]));
         let down = click(
             &gd,
             &inv,
@@ -770,7 +780,7 @@ mod tests {
         );
         assert_eq!(
             down.unwrap(),
-            start(&[(Item::GoldenScale, 1), (Item::SilverScale, 1)])
+            Start::counted(&[(Item::GoldenScale, 1), (Item::SilverScale, 1)])
         );
     }
 

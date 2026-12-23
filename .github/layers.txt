@@ -5,7 +5,7 @@
 # takes no new one.
 
 # our words and plain types
-zootr-ids: ammo bottles low packs prices progressive settings shows starting steps typed vocab
+zootr-ids: ammo bottles buildings grid low packs pouch prices progressive settings shows starting steps typed vocab
 # rules, places and the engine
 zootr-logic: check_names damage entrances fill gates goals impossible key_rooms keys logic places return_start rules shape tools
 # what we invented: items, events, notices, our menu

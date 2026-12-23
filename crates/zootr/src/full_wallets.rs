@@ -30,7 +30,7 @@ mod tests {
     /// The rupees a start's defaults set, if any.
     fn rupees(start: &Start) -> Option<i32> {
         (start.defaults().iter())
-            .find_map(|d| d.strip_prefix(&format!("#{:08x}=", crate::save_editor::RUPEES)))
+            .find_map(|d| d.strip_prefix(&format!("#{:08x}=", crate::gamedata::RUPEES)))
             .map(|n| n.parse().unwrap())
     }
 

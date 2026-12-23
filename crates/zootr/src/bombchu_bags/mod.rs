@@ -14,18 +14,12 @@ use crate::actors::{
     TABLE, Tables, clone_pack, component, doc, path_of, pouch_actor, raw, renamed, resolved,
     with_ref, write_clone,
 };
+pub use crate::ammo::BOMBCHU_BAGS as BAGS;
 use crate::copies;
 use crate::gamedata;
 use crate::known::{Name, field, item, ours};
 use crate::rsdb;
 
-/// Each bag, smallest first. The hook's refill reads a bag's size from
-/// the end of its name, as it does the game's bags.
-pub const BAGS: [&str; 3] = [
-    ours::BOMBCHU_BAG_SMALL,
-    ours::BOMBCHU_BAG_MEDIUM,
-    ours::BOMBCHU_BAG_LARGE,
-];
 pub const SMALL: &Name = ours::name::BOMBCHU_BAG_SMALL;
 pub const MEDIUM: &Name = ours::name::BOMBCHU_BAG_MEDIUM;
 pub const LARGE: &Name = ours::name::BOMBCHU_BAG_LARGE;

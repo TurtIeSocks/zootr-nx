@@ -4,7 +4,7 @@
 use ounce_formats::Texture;
 
 use super::{EDGE, drawn_box};
-use crate::inventory::KEY_RING;
+use crate::grid::KEY_RING;
 
 /// Where the bow's hole and the bit's end sit in the small key's icon, as
 /// shares of its drawing's box from the top left. The key lies diagonal,

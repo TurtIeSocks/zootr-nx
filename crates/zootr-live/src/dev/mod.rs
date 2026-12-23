@@ -328,7 +328,7 @@ impl<M: Memory> Dev<M> {
             .collect()
     }
 
-    /// Whether Link holds what `key` (`inventory::held_key`'s) counts.
+    /// Whether Link holds what `key` (`gamedata::held_key`'s) counts.
     pub fn holds(&self, gd: &GameData, key: u32) -> Result<bool> {
         let value = live::read(&self.game, gd, self.global, key)?;
         Ok(!matches!(value.as_str(), "false" | "0" | ""))

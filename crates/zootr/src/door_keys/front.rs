@@ -12,18 +12,12 @@ use ounce_romfs::ModBuilder;
 
 use super::files::{BAKED, MODEL, WALLS};
 use super::locks::{link, list};
+use crate::buildings::HOUSES;
 use crate::checks::copy_hash;
 use crate::checks::{self, GYAML, SCALE, TRANSLATE, hash_of};
 use crate::known::{Name, actor};
 use crate::shape::{self, rotation};
 use crate::warp::{Placement, Pose, pose_of};
-
-/// The house in the child's village, the adult's and the burned one.
-const HOUSES: [oot_api::Placement; 3] = [
-    oot_api::Placement::KakImpasHouseChild,
-    oot_api::Placement::KakImpasHouseAdult,
-    oot_api::Placement::KakImpasHouseBurned,
-];
 
 /// The two who go in and out, in each village. A villager opens only the doors
 /// their placement links to, and these have none: they'd walk into the shut
@@ -50,17 +44,6 @@ const DOORS: [(&Name, [f32; 3], bool); 2] = [
 ];
 /// Half the doorway's width and its height at the middle, over a door's.
 const FIT: [f32; 3] = [1.28 / 1.45, 2.72 / 2.5, 1.0];
-
-/// The doors in the front of each house in [`HOUSES`], by hash.
-pub(super) const ADDED: [u64; 6] = {
-    let mut added = [0; 6];
-    let mut i = 0;
-    while i < added.len() {
-        added[i] = copy_hash(HOUSES[i / 2].hash(), 1 + i % 2);
-        i += 1;
-    }
-    added
-};
 
 /// The doors in the front of the house `hash` standing at `house`: each
 /// one's kind, hash and pose.
@@ -152,6 +135,7 @@ mod tests {
     use std::collections::{BTreeMap, BTreeSet};
 
     use super::*;
+    use crate::buildings::ADDED;
     use crate::game::dev_dump;
     use crate::warp::{map_of, placed_by_map};
 

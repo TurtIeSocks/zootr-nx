@@ -38,7 +38,7 @@ pub fn lines(
 ) -> Result<Vec<(String, String)>> {
     let tracker = Tracker::new(gd, spots)?;
     let (folders, _) = data::folders(spots);
-    let rewards = crate::inventory::DUNGEONS.map(|(d, ..)| reward(d.get()));
+    let rewards = crate::grid::DUNGEONS.map(|(d, ..)| reward(d.get()));
     // A barren hint names no item.
     let items = hints.iter().filter(|h| h.kind == hints::Kind::Item);
     let actors =
@@ -47,7 +47,7 @@ pub fn lines(
 
     let mut lines = vec![];
     let mut dungeons = String::new();
-    let on_page = (crate::inventory::DUNGEONS.iter().zip(rewards))
+    let on_page = (crate::grid::DUNGEONS.iter().zip(rewards))
         .filter_map(|((d, ..), r)| Some((d.get(), *folders.get(d.get())?, r)));
     for (i, (dungeon, area, gift)) in on_page.enumerate() {
         let (got, name) = match gift {

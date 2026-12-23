@@ -208,7 +208,7 @@ impl Ammo {
 /// with the first ammo in a Vanilla+ one, as the game has it. The latter
 /// lacks the unshuffled abilities' items too, and either lacks the souls
 /// the seed doesn't shuffle and the buildings' keys with the doors unlocked.
-pub fn seed(pouch: &mut crate::inventory::Pouch, new_game: &NewGame) {
+pub fn seed(pouch: &mut crate::pouch::Pouch, new_game: &NewGame) {
     for (on, ammo) in shuffled(new_game) {
         if on {
             pouch.keep_bag(ammo.slot);

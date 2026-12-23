@@ -351,7 +351,7 @@ mod tests {
         let all = Flows::shared(&romfs).unwrap();
         let mut rewrites = Rewrites::default();
         let start = crate::starting::Start::of(&[Item::Hookshot]);
-        let pouch = crate::inventory::Pouch::load(&romfs).unwrap();
+        let pouch = crate::pouch::Pouch::load(&romfs).unwrap();
         crate::opening::grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
         let drops = [(rauru().hash(), Drop::from(item::HOOKSHOT.to_string()))].into();
         let on = on(&[DungeonRewards::Anywhere.at(), DoorOfTime::Open.at()]);

@@ -300,7 +300,7 @@ pub fn play<M: Memory, I: Input>(
     input: &mut I,
     song: Song,
 ) -> Result<Played> {
-    let key = crate::inventory::held_key(gd)?(song.item());
+    let key = crate::gamedata::held_key(gd)?(song.item());
     let in_songbook = dev.holds(gd, key)?;
     let notes = match song.notes() {
         Some(notes) => notes,
