@@ -175,11 +175,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let names = SeedNames::load(romfs, items)?
         .packs(&new_game.packs)?
         .progressive(lines);
-    let at = |c| Placement {
-        check: c,
-        item: *keys::pooled(c),
-    };
-    let mut spots: Vec<Spot> = listed.iter().map(|c| Spot::new(&at(c), &names)).collect();
+    let mut spots: Vec<Spot> = listed.iter().map(|c| pooled_spot(c, &names)).collect();
     places::fill(romfs, &mut spots)?;
     let mut checks: Vec<PlandoCheck> = (spots.iter().zip(needs))
         .map(|(s, needs)| PlandoCheck {
@@ -233,19 +229,17 @@ pub fn pins(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<PlandoPin
         .filter(pinnable)
         .collect();
     let names = SeedNames::load(romfs, unique.iter().map(|c| &c.item))?;
-    let mut spots: Vec<Spot> = (unique.iter())
-        .map(|c| {
-            let at = Placement {
-                check: c,
-                item: *keys::pooled(c),
-            };
-            Spot::new(&at, &names)
-        })
-        .collect();
+    let mut spots: Vec<Spot> = unique.iter().map(|c| pooled_spot(c, &names)).collect();
     places::fill(romfs, &mut spots)?;
     let mut pins = pins::pins_on(romfs, floors, &spots)?;
     pins.retain(|p| !LEFT_OUT.contains(&p.map.as_str()));
     Ok(PlandoPins { spots, pins })
+}
+
+/// `c` holding what it gives the pool, as a spot.
+fn pooled_spot(c: &ItemCheck, names: &SeedNames) -> Spot {
+    let item = *keys::pooled(c);
+    Spot::new(&Placement { check: c, item }, names)
 }
 
 /// Whether a plando may pin `c`: not one the maintainer keeps out for good
