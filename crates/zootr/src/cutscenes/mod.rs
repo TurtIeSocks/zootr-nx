@@ -22,7 +22,7 @@ use crate::events::Flows;
 use crate::flags::{PLAYED, played_flag, played_name};
 use crate::flows::{self, BANC_CHANGE, Rewrites};
 use crate::gamedata::GameData;
-use crate::known::{Name, field, flag, flow, map, scene};
+use crate::known::{Name, actor, field, flag, flow, scene};
 use crate::settings::skip::{AREAS, WHOLE};
 use crate::settings::{Skip, Skips};
 use crate::{arrivals, checks, cut, fountain, gifts};
@@ -33,7 +33,7 @@ const POSED: [&Name; 1] = [scene::TIME_TEMPLE_0000];
 /// Map actors whose read of a played flag is only the area intro's "once"
 /// guard: the entrance that boots the intro on the way in, and the area name
 /// banner, held back until the intro has played.
-const INTRO_GUARDS: [&Name; 2] = [arrivals::ENTRANCE, map::LOCATION_AREA];
+const INTRO_GUARDS: [&Name; 2] = [arrivals::ENTRANCE, actor::LOCATION_AREA];
 
 /// Skipped cutscenes whose played flag gates a map trigger that starts a flow
 /// doing more than play them: `scene::HRL_FIELD_0010` is the end of the
@@ -402,7 +402,7 @@ fn past(flow: &Flowchart, mut at: u16, skipped: &impl Fn(u16) -> bool) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{field, flag, flow, scene};
+    use crate::known::{field, flag, flow, map, scene};
     use oot_api::MeetDekuTree;
 
     #[test]
@@ -413,9 +413,9 @@ mod tests {
         };
         let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::every()).unwrap();
         for area in [
-            flag::KOKIRI_FOREST,
-            flag::DEATH_MOUNTAIN_TRAIL,
-            flag::KAKARIKO_VILLAGE,
+            map::KOKIRI_FOREST,
+            map::DEATH_MOUNTAIN_TRAIL,
+            map::KAKARIKO_VILLAGE,
         ] {
             let visit = format!("{}.{area}=true", field::IS_VISIT_LOCATION);
             assert!(flags.contains(&visit), "{visit}");

@@ -10,7 +10,7 @@ use crate::checks::Filler;
 use crate::checks::{Drop, ItemCheck};
 use crate::flows;
 use crate::gifts;
-use crate::known::{Name, actor, flag, flow, item};
+use crate::known::{MapName, Name, actor, flag, item, map};
 use crate::settings::Scrubs;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -29,7 +29,7 @@ pub struct Scrub {
     /// scrub.
     pub talk: &'static Name,
     /// Banc folder, for the spoiler.
-    pub area: &'static Name,
+    pub area: &'static MapName,
     /// Tells the scrubs of one area apart.
     pub name: &'static str,
     /// The one at the spot, or the child's where each age has its own.
@@ -55,7 +55,7 @@ const NO_TALK: &Name = &crate::n!(0xcbf29ce484222325);
 /// chest unguarded.
 pub(super) const RED: &Name = actor::T_BOX_RUPEE_RED;
 
-const fn shop(area: &'static Name, name: &'static str, check: Check, attacked: bool) -> Scrub {
+const fn shop(area: &'static MapName, name: &'static str, check: Check, attacked: bool) -> Scrub {
     Scrub {
         talk: NO_TALK,
         area,
@@ -71,7 +71,7 @@ const fn shop(area: &'static Name, name: &'static str, check: Check, attacked: b
 }
 
 const fn pouch(
-    area: &'static Name,
+    area: &'static MapName,
     name: &'static str,
     check: Check,
     talk: &'static Name,
@@ -123,7 +123,7 @@ impl Scrub {
 
 pub const SCRUBS: [Scrub; 15] = [
     pouch(
-        flag::KOKIRI_FOREST,
+        map::KOKIRI_FOREST,
         "sticks",
         Check::KFDekuScrubNearBridge,
         flag::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
@@ -134,7 +134,7 @@ pub const SCRUBS: [Scrub; 15] = [
     .with_copy(Placement::KFDekuScrubNearBridgeAdult)
     .asking(40),
     pouch(
-        flag::LOST_WOOD,
+        map::LOST_WOOD,
         "sticks",
         Check::LWDekuScrubNearBridge,
         flag::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
@@ -145,7 +145,7 @@ pub const SCRUBS: [Scrub; 15] = [
     .with_copy(Placement::LWDekuScrubNearBridgeAdult)
     .asking(40),
     pouch(
-        flag::LOST_WOOD,
+        map::LOST_WOOD,
         "nuts",
         Check::LWDekuScrubGrottoFront,
         flag::ENEMY_SCRUB_BUSINESS_DEKU_NUTS_POUCH_01,
@@ -156,7 +156,7 @@ pub const SCRUBS: [Scrub; 15] = [
     .with_copy(Placement::LWDekuScrubGrottoFrontAdult)
     .asking(40),
     pouch(
-        flag::DEATH_MOUNTAIN_CRATER,
+        map::DEATH_MOUNTAIN_CRATER,
         "heart piece",
         Check::DMCDekuScrub,
         actor::ENEMY_SCRUB_BUSINESS_HEART_02,
@@ -167,7 +167,7 @@ pub const SCRUBS: [Scrub; 15] = [
     .asking(100),
     Scrub {
         talk: NO_TALK,
-        area: flag::HYRULE_FIELD,
+        area: map::HYRULE_FIELD,
         name: "heart piece",
         check: Check::HFDrawbridgeGrottoDekuScrub,
         copy: Some(Placement::HFDrawbridgeGrottoDekuScrubAdult),
@@ -178,28 +178,28 @@ pub const SCRUBS: [Scrub; 15] = [
         vanilla: 100,
     },
     shop(
-        flag::HYRULE_FIELD,
+        map::HYRULE_FIELD,
         "seeds",
         Check::LLRDekuScrubGrottoCenter,
         false,
     )
     .asking(15),
     shop(
-        flag::HYRULE_FIELD,
+        map::HYRULE_FIELD,
         "nuts",
         Check::LLRDekuScrubGrottoLeft,
         false,
     )
     .asking(20),
     shop(
-        flag::HYRULE_FIELD,
+        map::HYRULE_FIELD,
         "bombs",
         Check::LLRDekuScrubGrottoRight,
         false,
     )
     .asking(35),
     shop(
-        flag::LOST_WOOD,
+        map::LOST_WOOD,
         "rock grotto",
         Check::LWDekuScrubGrottoRear,
         false,
@@ -207,7 +207,7 @@ pub const SCRUBS: [Scrub; 15] = [
     .with_copy(Placement::LWDekuScrubGrottoRearAdult)
     .asking(15),
     shop(
-        flag::LOST_WOOD,
+        map::LOST_WOOD,
         "potions",
         Check::LWDekuScrubNearDekuTheaterRight,
         true,
@@ -215,29 +215,29 @@ pub const SCRUBS: [Scrub; 15] = [
     .with_copy(Placement::LWDekuScrubNearDekuTheaterRightChild)
     .asking(30),
     shop(
-        flag::LOST_WOOD,
+        map::LOST_WOOD,
         "bug buyer",
         Check::LWDekuScrubNearDekuTheaterLeft,
         true,
     )
     .asking(30),
     shop(
-        flag::DODONGO_CAVERN,
+        map::DODONGO_CAVERN,
         "",
         Check::DodongosCavern1FDekuScrubSideRoomNearDodongos,
         true,
     )
     .asking(30),
     shop(
-        flag::INSIDE_JABU_JABU_BELLY,
+        map::INSIDE_JABU_JABU_BELLY,
         "",
         Check::JabuB1DekuScrub,
         true,
     )
     .asking(30),
-    shop(flow::BOTTOM_OF_THE_WELL, "", Check::BotWB1DekuScrub, false).asking(30),
+    shop(map::BOTTOM_OF_THE_WELL, "", Check::BotWB1DekuScrub, false).asking(30),
     shop(
-        flag::SHADOW_TEMPLE,
+        map::SHADOW_TEMPLE,
         "",
         Check::ShadowTempleB3DekuScrub,
         false,

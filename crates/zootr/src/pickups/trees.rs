@@ -20,7 +20,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use super::{DROP, Kind};
 use crate::checks::Filler;
 use crate::graphs::{logic, node};
-use crate::known::{actor, field, flag, map};
+use crate::known::{MapName, actor, field, flag, map};
 
 /// The trees that drop when bonked. Each brings a Green Rupee to the pool,
 /// as a bush does, or the drop its placement already names (the Blue
@@ -48,7 +48,7 @@ pub const RUPEE_TREE: Check = Check::HFStoneBridgeChildTree;
 const AFTER: Placement = Placement::HFStoneBridgeChildPlainTree;
 
 /// The module that swaps the Blue Rupee tree for [`AFTER`].
-const SWAP: &crate::known::Name = map::HYRULE_FIELD_CHILD_PREFAB_F06D;
+const SWAP: &MapName = map::HYRULE_FIELD_CHILD_PREFAB_F06D;
 
 /// Whether tree `hash`, whose placement names drop table `table`, is a
 /// check.

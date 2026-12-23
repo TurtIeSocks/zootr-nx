@@ -505,7 +505,7 @@ impl Planner<'_> {
 mod tests {
     use oot_api::Check;
 
-    use crate::known::{actor, field, flag, flow};
+    use crate::known::{actor, field, flag, map};
     use std::sync::OnceLock;
 
     use super::*;
@@ -718,7 +718,7 @@ mod tests {
         };
         let spot = Spot {
             hash: 1,
-            area: flag::KOKIRI_FOREST.to_string(),
+            area: map::KOKIRI_FOREST.to_string(),
             holder: "Nobody".into(),
             ..Default::default()
         };
@@ -734,7 +734,7 @@ mod tests {
         let planned = plan(&romfs, &[chest]).unwrap();
         assert_eq!(
             planned[0].trigger,
-            Trigger::Skip(format!("chest not found in {}", flag::KOKIRI_FOREST))
+            Trigger::Skip(format!("chest not found in {}", map::KOKIRI_FOREST))
         );
     }
 
@@ -753,12 +753,12 @@ mod tests {
             at(
                 Check::KFNearKnowItAllHouseChildPot1.hash(),
                 actor::OBJ_POT_A_01,
-                flag::KOKIRI_FOREST,
+                map::KOKIRI_FOREST,
             ),
             at(
                 Check::DMCWallFreestandingPoH.hash(),
                 actor::OBJ_HEART_PIECE,
-                flag::DEATH_MOUNTAIN_CRATER,
+                map::DEATH_MOUNTAIN_CRATER,
             ),
         ];
         let planned = plan(&romfs, &spots).unwrap();
@@ -777,7 +777,7 @@ mod tests {
         };
         // Gerudo Valley's pot, with a pot 1.6 m off to its one side and
         // another 2.4 m off to its other: its sword swing broke both.
-        let area = flow::GERUDO_VALLEY.to_string();
+        let area = map::GERUDO_VALLEY.to_string();
         let at = |hash, item: &str| Spot {
             hash,
             area: area.clone(),
@@ -823,7 +823,7 @@ mod tests {
         // The crater's box, and 1.9 m off the box a Gold Skulltula hides in.
         let spot = Spot {
             hash: Check::DMCNearDMTCrate2.hash(),
-            area: flag::DEATH_MOUNTAIN_CRATER.to_string(),
+            area: map::DEATH_MOUNTAIN_CRATER.to_string(),
             holder: actor::OBJ_BROKEN_BOX_A_01.to_string(),
             ..Default::default()
         };

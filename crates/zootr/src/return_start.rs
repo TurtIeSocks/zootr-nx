@@ -12,7 +12,7 @@ use zootr_hook::starts::{self, Arrival, Doorway, From, StartSpec};
 
 use crate::dungeon::Dungeon;
 use crate::entrances::{Spawns, boss};
-use crate::known::{Name, map, scene};
+use crate::known::{MapName, Name, map, scene};
 use crate::logic::rooms_past_boss_door;
 use crate::ocarina::TEXT;
 use crate::world::Era;
@@ -26,7 +26,7 @@ const WARP_ARRIVE: &Name = scene::OCARINA_WARP_ARRIVE;
 const EXIT_ARRIVE: &Name = scene::SY_BANC_CHANGE_ARRIVE;
 /// The maps with no arrival of their own: the tower's collapse and the
 /// final battle. The warp is refused there.
-const REFUSED: [&Name; 2] = [map::CRUMBLING_GANON_CASTLE, map::FINAL_BATTLE_FIELD];
+const REFUSED: [&MapName; 2] = [map::CRUMBLING_GANON_CASTLE, map::FINAL_BATTLE_FIELD];
 
 /// The prompt's line and choices in the warp songs' message file.
 const PROMPT: &str = "Rando_ReturnToStart";
@@ -261,7 +261,7 @@ pub(crate) mod tests {
 
     #[test]
     fn each_prompt_names_where_it_goes_and_fits_a_request() {
-        let says = |map: &Name, child| {
+        let says = |map: &MapName, child| {
             let (asks, to) = lookup(map.get().as_bytes(), child).unwrap();
             let ask = [asks, to.ask].concat();
             let p = PROMPTS.iter().find(|p| p.1.as_bytes() == ask).unwrap();

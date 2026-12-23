@@ -277,7 +277,7 @@ mod tests {
                 map::KOKIRI_FOREST_CHILD,
                 map::GORON_CITY_CHILD,
                 map::KAKARIKO_VILLAGE_ADULT_ALTERNATIVE,
-                flag::MARKET_CHILD
+                map::MARKET_CHILD
             ]
         );
         // Its keeper, not the music emitter standing nearer the shelf.

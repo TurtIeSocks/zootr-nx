@@ -406,7 +406,7 @@ mod tests {
         assert!(line.label.ends_with(&to), "{}", line.label);
         let moat = format!(
             "graph:{}.logic.module",
-            &**map::HYRULE_FIELD_CHILD_PREFAB_32F7
+            map::HYRULE_FIELD_CHILD_PREFAB_32F7.get()
         );
         let readers = g.readers(step);
         let line = readers.edges.iter().find(|l| l.to.id == moat).unwrap();

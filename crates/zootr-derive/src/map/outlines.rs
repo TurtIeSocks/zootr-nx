@@ -425,7 +425,7 @@ mod tests {
             game,
             FOREST_TEMPLE,
             &book,
-            floors.get(&**FOREST_TEMPLE),
+            floors.get(FOREST_TEMPLE.get()),
         )
         .unwrap();
         assert_eq!(temple.doors.len(), 5, "its small-key doors");

@@ -15,7 +15,7 @@ use zootr_hook::Spot;
 use crate::checks::Filler;
 use crate::checks::{GYAML, ItemCheck, actors, area_of, hash_of, load_bancs, str_field, vec3};
 use crate::gifts;
-use crate::known::{Name, actor, flag, map};
+use crate::known::{Name, actor, map};
 use crate::per_dump::PerDump;
 
 mod display;
@@ -95,7 +95,7 @@ fn got(hash: u64) -> String {
 /// The Banc files the pond's fish are placed in, one per era.
 fn files() -> Vec<String> {
     [map::HYRULE_FIELD_CHILD, map::HYRULE_FIELD_ADULT]
-        .map(|m| format!("Banc/{}/{m}_Static.bcett.byml.zs", flag::HYRULE_FIELD))
+        .map(|m| format!("Banc/{}/{m}_Static.bcett.byml.zs", map::HYRULE_FIELD))
         .into()
 }
 

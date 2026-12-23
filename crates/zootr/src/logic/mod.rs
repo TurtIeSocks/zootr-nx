@@ -223,7 +223,7 @@ fn boss_rooms(ctx: &Ctx) -> HashSet<&'static str> {
     (Dungeon::ALL.iter())
         .filter(|d| ctx.entrances.is_some() || **d == Dungeon::DekuTree)
         .filter_map(|d| d.boss())
-        .map(|b| &**b)
+        .map(|b| b.get())
         .collect()
 }
 

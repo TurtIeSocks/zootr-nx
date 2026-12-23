@@ -5,12 +5,12 @@ use anyhow::{Result, ensure};
 use oot_api::Ability;
 
 use super::{Scan, eras_of};
-use crate::known::{Name, map};
+use crate::known::{MapName, map};
 use crate::rules::{Book, Ctx, Need};
 use crate::world::Era;
 
 /// Where the seed is beaten: Ganondorf's stage.
-pub const GOAL: &Name = map::GANONDORF_STAGE;
+pub const GOAL: &MapName = map::GANONDORF_STAGE;
 
 /// Where `ctx`'s seed is won: with Triforce Hunt, at `start`, once its
 /// goal holds, wherever Link stands. Otherwise each exit into [`GOAL`]:

@@ -26,11 +26,11 @@ use super::boss;
 use crate::checks::str_field;
 use crate::dungeon::Dungeon;
 use crate::graphs::logic;
-use crate::known::{Name, field, map};
+use crate::known::{MapName, Name, field, map};
 use crate::world::node_of;
 
 /// Each room's graph that locks its boss door, and the input it locks it by.
-const LOCKS: [(&Name, &Name); 6] = [
+const LOCKS: [(&MapName, &Name); 6] = [
     (
         map::INSIDE_JABU_JABU_BELLY_LEVEL_ROOM_15_PREFAB_39E3,
         field::LOCK_DOOR,
@@ -59,7 +59,7 @@ const LOCKS: [(&Name, &Name); 6] = [
 
 /// Each graph that hangs a boss door's chain, by dungeon.
 /// Morpha's is the fight's own.
-const CHAINS: [(Dungeon, &Name); 5] = [
+const CHAINS: [(Dungeon, &MapName); 5] = [
     (
         Dungeon::ForestTemple,
         map::FOREST_TEMPLE_LEVEL_ROOM_22_PREFAB_BE60,
@@ -354,7 +354,7 @@ mod tests {
             let runs = |b: &Byml| {
                 let named = |r: &Byml| {
                     str_field(r, "Logic")
-                        .is_some_and(|l| CHAINS.iter().any(|(_, g)| l.contains(&***g)))
+                        .is_some_and(|l| CHAINS.iter().any(|(_, g)| l.contains(g.get())))
                 };
                 named(b) || references(b).iter().any(named)
             };

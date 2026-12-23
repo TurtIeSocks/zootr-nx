@@ -56,7 +56,7 @@ pub(super) fn hot_rooms(romfs: &Romfs, node: &str) -> Result<BTreeSet<u32>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::map;
+    use crate::known::{MapName, map};
 
     /// The research note's table, read back from the data.
     #[test]
@@ -64,7 +64,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let hot = |m: &crate::known::Name| hot_rooms(&romfs, m.get()).unwrap();
+        let hot = |m: &MapName| hot_rooms(&romfs, m.get()).unwrap();
         let fire = [1, 2, 6, 8, 13, 16, 22, 33];
         assert_eq!(hot(map::FIRE_TEMPLE), BTreeSet::from(fire));
         assert_eq!(hot(map::GERUDO_TRAINING_GROUND), BTreeSet::from([4, 6]));

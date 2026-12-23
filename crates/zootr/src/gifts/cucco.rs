@@ -163,7 +163,7 @@ mod tests {
     fn the_field(romfs: &ounce_romfs::Romfs) -> ounce_formats::Byml {
         let file = format!(
             "Banc/{}/{}_Static.bcett.byml.zs",
-            crate::known::flag::HYRULE_FIELD,
+            crate::known::map::HYRULE_FIELD,
             crate::known::map::HYRULE_FIELD_CHILD
         );
         let doc = ounce_formats::BymlDoc::parse(&romfs.read(&file).unwrap()).unwrap();

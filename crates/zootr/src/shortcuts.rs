@@ -12,7 +12,7 @@ use ounce_formats::ainb::{File, Graph, Value};
 use ounce_romfs::ModBuilder;
 
 use crate::graphs::{logic, node, nodes_made};
-use crate::known::{Name, field, flag, map};
+use crate::known::{MapName, Name, field, flag, map};
 use crate::presets::all;
 
 /// What each dungeon keeps once its way is open.
@@ -71,7 +71,7 @@ pub fn flags() -> Vec<String> {
 /// A graph's nodes of one class: each by its instance name, and whether its
 /// actor is made.
 struct Made {
-    graph: &'static Name,
+    graph: &'static MapName,
     class: &'static Name,
     nodes: &'static [(&'static Name, bool)],
 }

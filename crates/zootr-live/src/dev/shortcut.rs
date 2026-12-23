@@ -5,7 +5,7 @@
 use oot_api::{DefeatGanon, EscapeFromCrumblingGanonCastle};
 
 use crate::config::TestSetup;
-use crate::known::{Name, actor, field, flag, item, map, scene};
+use crate::known::{MapName, actor, field, flag, item, map, scene};
 use crate::steps;
 
 /// A warp to a moment of the game, under an area's warps.
@@ -14,7 +14,7 @@ pub struct Shortcut {
     /// What the menu calls it, and its name for the warp.
     pub label: &'static str,
     /// The maps whose areas list it.
-    pub maps: &'static [&'static Name],
+    pub maps: &'static [&'static MapName],
     /// What Apply runs: its values, items and quest steps, then the
     /// teleport.
     pub setup: TestSetup,

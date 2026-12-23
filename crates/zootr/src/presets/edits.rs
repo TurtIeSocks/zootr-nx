@@ -9,7 +9,7 @@ use oot_api::{DoorOfTime, GotoHyruleCastle, Placement};
 use super::MIDO_LET_BY;
 use crate::cutscenes::played_set;
 use crate::gamedata::got_flag;
-use crate::known::{Name, actor, field, flag, flow};
+use crate::known::{Name, actor, field, flag, flow, map};
 use crate::settings::{OpenForest, Setting};
 use crate::steps;
 
@@ -213,7 +213,7 @@ pub fn doors(presets: &BTreeSet<String>, table: &mut crate::entrances::Table) ->
         return Ok(());
     }
     let (from, name) = (
-        flag::ZORA_FOUNTAIN.get(),
+        map::ZORA_FOUNTAIN.get(),
         field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get(),
     );
     let i = (table.door_named(from, name))

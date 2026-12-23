@@ -719,7 +719,7 @@ pub fn name(p: &Planned) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, flag, item, map};
+    use crate::known::{actor, item, map};
 
     /// The sweep installs like every seed: a game that builds the patch
     /// in gets the same code-only exefs patch from two seeds as far apart
@@ -773,7 +773,7 @@ mod tests {
     #[test]
     fn only_keeps_the_spots_whose_name_holder_or_item_holds_each_part() {
         needs_names!();
-        let mut cow = Planned::open(flag::KAKARIKO_VILLAGE_CHILD);
+        let mut cow = Planned::open(map::KAKARIKO_VILLAGE_CHILD);
         cow.spot.area_name = "Kakariko Village".into();
         cow.spot.chest_name = "Lon Lon Milk (Cow)".into();
         cow.spot.holder = "Cow".into();
@@ -803,15 +803,11 @@ mod tests {
     fn a_dungeon_spot_that_came_to_nothing_goes_again_as_the_other_age() {
         needs_names!();
         let child = || Some(true);
-        let again = other_age(
-            &Planned::open(flag::SPIRIT_TEMPLE),
-            &Verdict::Nothing,
-            child,
-        );
+        let again = other_age(&Planned::open(map::SPIRIT_TEMPLE), &Verdict::Nothing, child);
         assert_eq!(again.map(|p| p.child), Some(Some(false)));
         let failed = Verdict::SetupFailed("x".into());
-        assert!(other_age(&Planned::open(flag::SPIRIT_TEMPLE), &failed, || Some(false)).is_some());
-        assert!(other_age(&Planned::open(flag::SPIRIT_TEMPLE), &Verdict::Pass, child).is_none());
+        assert!(other_age(&Planned::open(map::SPIRIT_TEMPLE), &failed, || Some(false)).is_some());
+        assert!(other_age(&Planned::open(map::SPIRIT_TEMPLE), &Verdict::Pass, child).is_none());
         assert!(
             other_age(
                 &Planned::open(map::KOKIRI_FOREST_CHILD),
@@ -823,7 +819,7 @@ mod tests {
         );
         assert!(
             other_age(
-                &Planned::open(flag::SPIRIT_TEMPLE),
+                &Planned::open(map::SPIRIT_TEMPLE),
                 &Verdict::Nothing,
                 || None
             )
@@ -832,7 +828,7 @@ mod tests {
         );
         let tried = Planned {
             child: Some(false),
-            ..Planned::open(flag::SPIRIT_TEMPLE)
+            ..Planned::open(map::SPIRIT_TEMPLE)
         };
         assert!(
             other_age(&tried, &Verdict::Nothing, || Some(false)).is_none(),
@@ -848,7 +844,7 @@ mod tests {
         assert!(stuck(&Verdict::SetupFailed(ignored)));
         assert!(!stuck(&Verdict::SetupFailed("no arrival point".into())));
         let unread = || -> Option<bool> { panic!("no second try, so no age read") };
-        assert!(other_age(&Planned::open(flag::SPIRIT_TEMPLE), &never, unread).is_none());
+        assert!(other_age(&Planned::open(map::SPIRIT_TEMPLE), &never, unread).is_none());
     }
 
     #[test]
@@ -856,7 +852,7 @@ mod tests {
         needs_names!();
         let crash = Verdict::Crash(live::CLOSED.into());
         let unread = || -> Option<bool> { panic!("the game is gone") };
-        assert!(other_age(&Planned::open(flag::SPIRIT_TEMPLE), &crash, unread).is_none());
+        assert!(other_age(&Planned::open(map::SPIRIT_TEMPLE), &crash, unread).is_none());
         assert!(crash.broke());
     }
 

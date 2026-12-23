@@ -5,6 +5,7 @@ use anyhow::Context as _;
 use oot_api::Check;
 
 use super::*;
+use crate::known::map;
 use crate::settings::{FortressKeys, GerudoFortress, Setting};
 
 #[test]
@@ -47,7 +48,7 @@ fn key_chests_are_checks_and_hold_no_key_only_when_keys_start() {
     }
     let forest = report.written.defaults.iter();
     let forest: Vec<_> = forest
-        .filter(|d| d.contains(&**flag::FOREST_TEMPLE))
+        .filter(|d| d.contains(map::FOREST_TEMPLE.get()))
         .collect();
     assert_eq!(forest.len(), 2, "{forest:?}");
     assert!(forest[0].ends_with("-> 5") && forest[1].ends_with("-> true"));
@@ -130,7 +131,7 @@ fn thief_keys_are_checks_and_the_carried_ones_are_cleared_when_fortress_keys_sta
     let carrying = |dir: &Path| {
         let rel = &format!(
             "Banc/{}/{}_Static.bcett.byml.zs",
-            flag::GERUDO_FORTRESS,
+            map::GERUDO_FORTRESS,
             crate::known::map::GERUDO_FORTRESS_ADULT
         );
         let data = match std::fs::read(dir.join("romfs").join(rel)) {
@@ -366,7 +367,7 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
     assert_eq!(spot.item, compass);
     let rel = &format!(
         "Banc/{0}/{1}_Dynamic.bcett.byml.zs",
-        flag::KOKIRI_FOREST,
+        map::KOKIRI_FOREST,
         crate::known::map::KOKIRI_FOREST_CHILD
     );
     let doc = BymlDoc::parse(&crate::game::read_built(&romfs, &dir, rel)).unwrap();

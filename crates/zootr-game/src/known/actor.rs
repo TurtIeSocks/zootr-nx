@@ -207,6 +207,7 @@ pub const LAND_SKULLTULA_GOLD_SPIDER_WEB_A_01: &Name = &n!(0x6c80ebf0ed5465f8);
 pub const LAND_SPIRIT_TEMPLE_CLIMB_WALL_A_07: &Name = &n!(0x2d9081fb56bf8d5d);
 pub const LAND_TREE_BASE_M: &Name = &n!(0x75c1185b1059dd1f);
 pub const LAND_ZORA_FOUNTAIN_AIRWALL_JABU_JABU_MOUTH_A_01: &Name = &n!(0xcafdf0e6d3824be9);
+pub const LOCATION_AREA: &Name = &n!(0x2336b744770c8143);
 pub const LOCATOR: &Name = &n!(0xf58b7c61fea1126b);
 pub const LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE: &Name = &n!(0x6476ed2b88a5d01d);
 pub const MINI_GAME_HIT_TARGET_MANAGER: &Name = &n!(0xd9b97c7198551b23);

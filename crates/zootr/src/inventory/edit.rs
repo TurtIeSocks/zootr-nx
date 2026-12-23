@@ -527,7 +527,7 @@ mod tests {
     fn a_dungeon_cell_toggles_or_counts_its_keys() {
         needs_names!();
         let inv = crate::inventory::tests::inventory_of(&[(
-            crate::known::flag::FOREST_TEMPLE,
+            crate::known::map::FOREST_TEMPLE,
             item::DUNGEON_MAP,
         )]);
         let save = save_of(&[], "");

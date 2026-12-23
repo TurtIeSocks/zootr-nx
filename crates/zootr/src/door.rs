@@ -18,7 +18,7 @@ use ounce_romfs::Romfs;
 use crate::flows::{self, IS_EXP, Model, Rewrites};
 use crate::gamedata;
 use crate::graphs::{logic, node, relink};
-use crate::known::{Name, field, flag, flow, map};
+use crate::known::{MapName, Name, field, flag, flow, map};
 use crate::opening;
 use crate::settings::DoorOfTime as Setting;
 
@@ -27,9 +27,9 @@ pub const OPENED: &Name = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED;
 /// While it holds, a song at the altar does nothing: before the quest step
 /// the moat scene leads to, and once the door is open.
 const DEAF: &Name = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OCARINA_REACTS;
-const DOOR: &Name = map::MARKET_COMMON_F252;
-const PEDESTAL: &Name = map::MARKET_ADULT_PREFAB_89DA;
-const SHEIK: &Name = map::MARKET_ADULT_PREFAB_7F43;
+const DOOR: &MapName = map::MARKET_COMMON_F252;
+const PEDESTAL: &MapName = map::MARKET_ADULT_PREFAB_89DA;
+const SHEIK: &MapName = map::MARKET_ADULT_PREFAB_7F43;
 const CHECK_STEP: &Name = field::HOLD_CHALLENGE_CURRENT_STEP_CHECK_ORDER;
 /// The step that opens the door.
 const OPEN_STEP: Step = DoorOfTime::Step06;
@@ -203,7 +203,7 @@ pub fn write(
 /// An `adult` start grows up right after the opening, so the forest sage's
 /// step comes in the opening too, where it would wait for the first swap.
 fn past_rauru(romfs: &Romfs, rewrites: &mut Rewrites, adult: bool) -> Result<()> {
-    let graphs: [(&Name, Edit); 3] = [(DOOR, door), (PEDESTAL, pedestal), (SHEIK, sheik)];
+    let graphs: [(&MapName, Edit); 3] = [(DOOR, door), (PEDESTAL, pedestal), (SHEIK, sheik)];
     for (name, patch) in graphs {
         let rel = logic(name);
         let patched = patch(romfs.read(&rel)?).with_context(|| rel.clone())?;

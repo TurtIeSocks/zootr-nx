@@ -10,12 +10,12 @@ use crate::arrivals;
 use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows::{self, Rewrites};
-use crate::known::{Name, actor, field, flag, flow, map, scene};
+use crate::known::{MapName, Name, actor, field, flag, flow, map, scene};
 use crate::opening::{self, GEAR, OPENING, event};
 use crate::world;
 
 /// The map a new file boots into.
-const FIRST: &Name = map::KOKIRI_FOREST_CHILD;
+const FIRST: &MapName = map::KOKIRI_FOREST_CHILD;
 
 /// The opening's events set in Kokiri Forest: its terrain, and the
 /// camera's and Navi's spots there.
@@ -295,7 +295,7 @@ mod tests {
                 format!("{}=false", flag::SEQUENCE_IS_CHILDHOOD),
                 format!("{entered}=true"),
                 format!("{map}=true"),
-                format!("{}.{}=true", field::IS_VISIT_LOCATION, flag::MARKET),
+                format!("{}.{}=true", field::IS_VISIT_LOCATION, map::MARKET),
             ];
             assert_eq!(flags, edits);
             let flow = Flowchart::parse(&rewrites[&flows::rel(OPENING)]);

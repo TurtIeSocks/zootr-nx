@@ -233,7 +233,7 @@ words! {
 
 words! {
     /// `beat:<word>`: a boss defeat, held like an item. The name is the boss's.
-    Beat {
+    Beat: Name {
         Barinade = "barinade": field::BARINADE;
         BongoBongo = "bongo-bongo": field::BONGO_BONGO;
         Gohma = "gohma": field::GOHMA;
@@ -247,7 +247,7 @@ words! {
 
 words! {
     /// `event:<word>`: a story event, held like an item. The name is the event's.
-    Event {
+    Event: Name {
         CarpentersFreed = "carpenters-freed": flow::MEET_FOUR_CARPENTER_CLEAR_EVENT;
         FieldNote07 = "field-note-07": flag::HAVE_READ_HRL_FIELD_NOTE07;
         FieldNote11 = "field-note-11": flag::HAVE_READ_HRL_FIELD_NOTE11;
@@ -392,7 +392,7 @@ pub fn done_key(deed: Deed, done: Done) -> Result<String> {
 
 words! {
     /// A place node. A word with no era is a dungeon or a boss room.
-    Place {
+    Place: MapName {
         BarinadeRoom = "barinade-room": map::BARINADE_STAGE;
         BongoBongoRoom = "bongo-bongo-room": map::BONGO_BONGO_STAGE;
         BossRushRestRoom = "boss-rush-rest-room": map::BOSS_RUSH_INTERVAL_ROOM;
@@ -527,7 +527,7 @@ mod tests {
         }
         let beats = Beat::ALL.iter().map(|b| (b.word(), b.name()));
         let events = Event::ALL.iter().map(|e| (e.word(), e.name()));
-        let places = Place::ALL.iter().map(|p| (p.word(), p.name()));
+        let places = Place::ALL.iter().map(|p| (p.word(), p.name().name()));
         [
             ("item", words(Item::all_held())),
             ("slot", words(Item::all_slots())),

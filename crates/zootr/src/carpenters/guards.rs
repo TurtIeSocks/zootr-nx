@@ -28,7 +28,7 @@ use crate::checks::Drop;
 use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, string};
 use crate::gamedata::got_flag;
 use crate::gifts::GIFTS;
-use crate::known::{Name, actor, flag, flow, item, scene};
+use crate::known::{MapName, Name, actor, flag, flow, item, map, scene};
 use crate::steps;
 
 /// What the Gerudo give.
@@ -43,7 +43,7 @@ pub const GATE: &Name = flag::GERUDO_PHANTOMDESERT_GATE;
 /// The head carpenter's flow, named for him.
 const HEAD_CARPENTER: &Name = actor::NPC_HYLIA_012_ADULT;
 /// The Banc folders the guards watch.
-const GUARDED: [&Name; 2] = [flag::GERUDO_FORTRESS, flag::GERUDO_TRAINING_GROUND];
+const GUARDED: [&MapName; 2] = [map::GERUDO_FORTRESS, map::GERUDO_TRAINING_GROUND];
 /// True while the quest is past its first step.
 const PAST_FIRST: &Name = flag::SAGE_OF_SPIRIT_IS_AFTER_STEP01_EXP;
 /// The flows that grant an item they are handed by name: the shared get
@@ -206,7 +206,7 @@ mod tests {
     use super::*;
     use crate::flows::only;
     use crate::game::dev_dump;
-    use crate::known::{field, flag, flow, item};
+    use crate::known::{field, flow, item};
     use crate::steps::QUIET;
 
     const ELSEWHERE: u64 = 1;
@@ -214,12 +214,12 @@ mod tests {
     #[test]
     fn the_card_is_given_only_where_the_guards_watch() {
         needs_names!();
-        assert_eq!(guard_card(flag::GERUDO_FORTRESS, &[]), Some(CARD));
-        assert_eq!(guard_card(flag::GERUDO_TRAINING_GROUND, &[]), Some(CARD));
-        assert_eq!(guard_card(flow::GERUDO_VALLEY, &[]), None);
+        assert_eq!(guard_card(map::GERUDO_FORTRESS, &[]), Some(CARD));
+        assert_eq!(guard_card(map::GERUDO_TRAINING_GROUND, &[]), Some(CARD));
+        assert_eq!(guard_card(map::GERUDO_VALLEY, &[]), None);
         // A spot that moves the quest itself keeps its own step.
         let own = [steps::named(SageOfSpirit::Step04)];
-        assert_eq!(guard_card(flag::GERUDO_FORTRESS, &own), None);
+        assert_eq!(guard_card(map::GERUDO_FORTRESS, &own), None);
     }
 
     fn card_at(hash: u64) -> HashMap<u64, Drop> {

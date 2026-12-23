@@ -357,7 +357,7 @@ pub(super) mod tests {
 
     use crate::dungeon::Dungeon;
     use crate::entrances::{Entrances, Table};
-    use crate::known::{Name, actor, item, map};
+    use crate::known::{MapName, Name, actor, item, map};
 
     use crate::rules::{Ctx, Have};
     use crate::settings::{
@@ -403,12 +403,12 @@ pub(super) mod tests {
         let (lake, frozen) = (map::HYRULE_FIELD_ADULT, map::ZORA_DOMAIN_ADULT);
         let thawed = map::ZORA_DOMAIN_ADULT_ALTERNATIVE;
         let morpha = Beat::Morpha.id();
-        let opens = |on: &[Setting], beat: &[&str], from: &Name, to: &Name| {
+        let opens = |on: &[Setting], beat: &[&str], from: &MapName, to: &MapName| {
             let world = shuffled(&romfs, Entrances::default(), on);
             let mut have = Have::default();
             have.add(item::SCALE_SILVER);
             beat.iter().for_each(|b| have.add(b));
-            let at = |p: usize, map: &Name| {
+            let at = |p: usize, map: &MapName| {
                 let (node, era) = &world.places[p];
                 *era == Era::Adult && node.split('#').next() == Some(map.get())
             };
@@ -781,7 +781,7 @@ pub(super) mod tests {
         ];
         let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
         let vanilla = shuffled(&romfs, Entrances::led(&table, &[]), &[]);
-        let in_map = |t: &String, map: &Name| t.split('#').next() == Some(map.get());
+        let in_map = |t: &String, map: &MapName| t.split('#').next() == Some(map.get());
         let adult = lands_from(&world, deku.get(), Era::Adult);
         assert!(adult.iter().any(|t| in_map(t, map::ZORA_FOUNTAIN_ADULT)));
         let domain = (lands_from(&vanilla, map::ZORA_DOMAIN_CHILD.get(), Era::Child).into_iter())
@@ -804,7 +804,7 @@ pub(super) mod tests {
         let table = Table::read(&romfs).unwrap();
         let world = shuffled(&romfs, Entrances::led(&table, &[]), &[]);
         let child = lands_from(&world, map::GANON_CASTLE.get(), Era::Child);
-        let market = |m: &Name| child.iter().any(|c| c.split('#').next() == Some(m.get()));
+        let market = |m: &MapName| child.iter().any(|c| c.split('#').next() == Some(m.get()));
         assert!(market(map::MARKET_CHILD), "child: {child:?}");
         assert!(!market(map::MARKET_ADULT), "child: {child:?}");
     }

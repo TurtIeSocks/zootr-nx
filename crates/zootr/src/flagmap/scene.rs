@@ -192,7 +192,7 @@ mod tests {
         };
         let module = format!(
             "graph:{}.logic.module",
-            &**map::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9
+            map::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9.get()
         );
         let module = g.find(&module).unwrap();
         let gold = format!("placement:{} ", &**actor::ENEMY_SKULLTULA_GOLD);
