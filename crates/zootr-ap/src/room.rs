@@ -439,10 +439,12 @@ fn tail(log: &str, n: usize) -> String {
     lines[lines.len().saturating_sub(n)..].join("\n")
 }
 
-/// The server's shell line: `MultiServer.py` with its stdin fed from the
-/// FIFO, its output to the log.
+/// The server's shell line: `MultiServer.py` with the FIFO as its stdin and
+/// its output to the log. The FIFO is opened to read and write, so a writer
+/// closing it is no end of file. No pipeline: the shell waits for every
+/// command of one, and would outlive the server.
 #[cfg(unix)]
-const SERVE: &str = r#"tail -f "$1" | exec "$2" MultiServer.py --port "$3" "$4" > "$5" 2>&1"#;
+const SERVE: &str = r#"exec "$2" MultiServer.py --port "$3" "$4" > "$5" 2>&1 0<> "$1""#;
 
 /// Starts `MultiServer.py` on `multi` in its own process group, its stdin
 /// fed from `fifo`.
@@ -572,6 +574,40 @@ mod tests {
             log: home.join("server.log"),
             on: None,
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_server_s_process_reads_the_fifo_and_ends_with_the_server() {
+        let home = scratch::dir("zootr-serve");
+        std::fs::create_dir_all(&home).unwrap();
+        // A server that says two lines back and stops.
+        let server = r#"read a; echo "$a"; read b; echo "$b""#;
+        std::fs::write(home.join("MultiServer.py"), server).unwrap();
+        let mut room = room(&home, 0);
+        run(Command::new("mkfifo").arg(&room.fifo)).unwrap();
+        let mut child = Command::new("sh")
+            .current_dir(&home)
+            .args(["-c", SERVE, "sh"])
+            .args([&room.fifo, Path::new("sh"), Path::new("1")])
+            .args([&room.generated.multi, &room.log])
+            .spawn()
+            .unwrap();
+        room.pid = child.id();
+        assert!(room.running().unwrap());
+        let mut console = room.console().unwrap();
+        console.send("Link", "Kokiri Sword").unwrap();
+        console.send("Zelda", "Deku Shield").unwrap();
+        let start = Instant::now();
+        while child.try_wait().unwrap().is_none() {
+            assert!(start.elapsed() < Duration::from_secs(20), "it outlives it");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(!room.running().unwrap());
+        assert_eq!(
+            std::fs::read_to_string(&room.log).unwrap(),
+            "/send Link Kokiri Sword\n/send Zelda Deku Shield\n"
+        );
     }
 
     #[cfg(unix)]
