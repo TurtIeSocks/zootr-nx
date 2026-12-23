@@ -4,29 +4,19 @@
 
 use anyhow::{Result, ensure};
 
+use zootr_hook::layout::actor::Text;
+use zootr_hook::layout::heap::{
+    self, ActorSystem, FrameHeap, FreeBlock, GeneralHeap, GeneralInner, Link, ListHeap,
+};
+use zootr_hook::layout::{At, Field};
+
 use super::{Main, Memory};
 
-/// Where the actor system keeps the heap every actor's own heap is cut from:
-/// the way into the tree.
-const ACTOR_HEAP: u64 = 0x28;
-/// A heap's name, size and parent, the list its children hang on, and where
-/// a child keeps its link in that list.
-const NAME: usize = 0x20;
-const SIZE: usize = 0x30;
-const PARENT: usize = 0x38;
-const CHILDREN: usize = 0x68;
-const LINK: u64 = 0x10;
+/// The bytes of a running game's heap.
+type InGame = heap::Heap;
 /// How much of a heap the walk reads.
 const HEAD: usize = 0xe0;
 const NAME_LEN: usize = 48;
-/// Where the three kinds keep what the room is counted from. A frame heap's
-/// free span is between two pointers; a list heap's free blocks hang on a
-/// list, each block's size after its link; a general heap (the game's big
-/// ones) counts its free bytes itself.
-const INNER: usize = 0xb0;
-const INNER_END: usize = 0xb8;
-const GENERAL_FREE: u64 = 0x1ee8;
-const BLOCK_SIZE: u64 = 0x18;
 /// More children or free blocks than any list holds: a torn read.
 const MOST: usize = 100_000;
 
@@ -64,28 +54,26 @@ pub struct Heap {
     pub kind: u64,
 }
 
-fn quad(b: &[u8], at: usize) -> u64 {
-    u64::from_le_bytes(b[at..at + 8].try_into().unwrap())
-}
-
 /// Every heap from the root down, each parent before its children.
 pub fn heaps(mem: &impl Memory, main: Main) -> Result<Vec<Heap>> {
-    let system = mem.u64(mem.u64(main.at(main.build.got.actors))?)?;
-    let mut root = mem.u64(system + ACTOR_HEAP)?;
+    let system = At::from(mem.u64(mem.u64(main.at(main.build.got.actors))?)?);
+    let kind_of = |vtable: usize| (vtable as u64).wrapping_sub(main.base);
+    // The way into the tree.
+    let mut root = mem.get(system, ActorSystem::HEAP)?;
     // The top heap's own parent is the heap manager, which isn't a heap.
     loop {
-        let up = mem.u64(root + PARENT as u64)?;
-        if up == 0 || Kind::of(main, mem.u64(up)?.wrapping_sub(main.base)).is_none() {
+        let up = mem.get(root, InGame::PARENT)?;
+        if up.is_null() || Kind::of(main, kind_of(mem.get(up, InGame::VTABLE)?)).is_none() {
             break;
         }
         root = up;
     }
     let mut out = Vec::new();
-    let mut todo = vec![(root, 0, mem.read(root, HEAD)?)];
+    let mut todo = vec![(root, 0, mem.read(root.addr(), HEAD)?)];
     while let Some((at, depth, head)) = todo.pop() {
-        let vtable = quad(&head, 0).wrapping_sub(main.base);
+        let vtable = kind_of(InGame::VTABLE.read(&head));
         let kind = Kind::of(main, vtable);
-        let size = quad(&head, SIZE);
+        let size = InGame::BYTES.read(&head);
         // A small heap of another kind has no children, nor a place for them.
         if kind.is_some() {
             for (at, child) in children(mem, at, &head)? {
@@ -96,11 +84,11 @@ pub fn heaps(mem: &impl Memory, main: Main) -> Result<Vec<Heap>> {
             Some(kind) => Some(used(mem, at, &head, kind, size)?),
             None => None,
         };
-        let name = kind.map_or(0, |_| quad(&head, NAME));
+        let name = kind.map_or(At::<Text>::new(0), |_| InGame::NAME.read(&head));
         out.push((
             name,
             Heap {
-                at,
+                at: at.addr(),
                 depth,
                 name: String::new(),
                 size,
@@ -112,13 +100,18 @@ pub fn heaps(mem: &impl Memory, main: Main) -> Result<Vec<Heap>> {
     // Some heaps have no name, and one of another kind keeps something else
     // there.
     let names: Vec<_> = out.iter().map(|(name, _)| *name).collect();
-    let named: Vec<_> = names.iter().filter(|&&n| n != 0).collect();
-    let named = mem.read_many(&named.iter().map(|&&n| (n, NAME_LEN)).collect::<Vec<_>>())?;
+    let named: Vec<_> = names.iter().filter(|n| !n.is_null()).collect();
+    let named = mem.read_many(
+        &named
+            .iter()
+            .map(|n| (n.addr(), NAME_LEN))
+            .collect::<Vec<_>>(),
+    )?;
     let mut named = named.into_iter();
     Ok(out
         .into_iter()
         .map(|(name, heap)| {
-            let text = (name != 0).then(|| named.next()).flatten();
+            let text = (!name.is_null()).then(|| named.next()).flatten();
             let text = text.unwrap_or_default();
             let text = text.split(|&c| c == 0).next().unwrap_or_default();
             Heap {
@@ -132,19 +125,23 @@ pub fn heaps(mem: &impl Memory, main: Main) -> Result<Vec<Heap>> {
 /// Each child of the heap at `at`, with its head. Walked from both ends of
 /// their list at once: over a bridge a read costs a frame, and the actors'
 /// heap has over a thousand.
-fn children(mem: &impl Memory, at: u64, head: &[u8]) -> Result<Vec<(u64, Vec<u8>)>> {
-    let end = at + CHILDREN as u64;
-    let (mut front, mut back) = (quad(head, CHILDREN), quad(head, CHILDREN + 8));
+fn children(mem: &impl Memory, at: At<InGame>, head: &[u8]) -> Result<Vec<(At<InGame>, Vec<u8>)>> {
+    let end = at.within(InGame::CHILDREN);
+    let link = |held: Field<_, Link>, head: &[u8]| {
+        let ends = (held.then(Link::NEXT), held.then(Link::PREVIOUS));
+        (ends.0.read(head), ends.1.read(head))
+    };
+    let (mut front, mut back) = link(InGame::CHILDREN, head);
     let mut out = Vec::new();
-    while front != end && front != 0 {
+    while front != end && !front.is_null() {
         ensure!(out.len() < MOST, "a heap's children never end");
-        let mut ends = vec![front - LINK];
+        let mut ends = vec![front.outer(InGame::LINK)];
         if back != front {
-            ends.push(back - LINK);
+            ends.push(back.outer(InGame::LINK));
         }
-        let heads = mem.read_many(&ends.iter().map(|&at| (at, HEAD)).collect::<Vec<_>>())?;
-        let next = quad(&heads[0], LINK as usize);
-        let before = heads.get(1).map(|h| quad(h, LINK as usize + 8));
+        let heads = mem.read_many(&ends.iter().map(|at| (at.addr(), HEAD)).collect::<Vec<_>>())?;
+        let (next, _) = link(InGame::LINK, &heads[0]);
+        let before = heads.get(1).map(|h| link(InGame::LINK, h).1);
         let met = before.is_none() || next == back;
         out.extend(ends.into_iter().zip(heads));
         if met {
@@ -156,20 +153,22 @@ fn children(mem: &impl Memory, at: u64, head: &[u8]) -> Result<Vec<(u64, Vec<u8>
 }
 
 /// What a heap has in use, by its kind.
-fn used(mem: &impl Memory, at: u64, head: &[u8], kind: Kind, size: u64) -> Result<u64> {
+fn used(mem: &impl Memory, at: At<InGame>, head: &[u8], kind: Kind, size: u64) -> Result<u64> {
     let free = match kind {
-        Kind::General => mem.u64(quad(head, INNER) + GENERAL_FREE)?,
-        Kind::Frame => quad(head, INNER_END).saturating_sub(quad(head, INNER)),
+        Kind::General => mem.get(GeneralHeap::INNER.read(head), GeneralInner::FREE)?,
+        Kind::Frame => (FrameHeap::FREE_END.read(head)).saturating_sub(FrameHeap::FREE.read(head)),
         Kind::Listed => {
-            let end = at + INNER as u64;
-            // The link's place in its block.
-            let link_at = i32::from_le_bytes(head[0xc4..0xc8].try_into().unwrap());
-            let (mut free, mut link) = (0, quad(head, INNER));
+            let list = At::<ListHeap>::from(at.addr());
+            let end = list.within(ListHeap::FREE);
+            let link_at = ListHeap::LINK_AT.read(head) as u64;
+            let first = ListHeap::FREE.then(Link::NEXT);
+            let (mut free, mut link) = (0, first.read(head));
             let mut blocks = 0;
-            while link != end && link != 0 {
+            while link != end && !link.is_null() {
                 ensure!(blocks < MOST, "a heap's free list never ends");
-                free += mem.u64(link.wrapping_sub(link_at as u64) + BLOCK_SIZE)?;
-                link = mem.u64(link)?;
+                let block = At::from(link.addr().wrapping_sub(link_at));
+                free += mem.get(block, FreeBlock::BYTES)?;
+                link = mem.get(link, Link::NEXT)?;
                 blocks += 1;
             }
             free
@@ -281,9 +280,9 @@ mod tests {
             let place = |n: u64| 0x1000 + n * 0x100;
             let link = |n: u64| {
                 if n == 0 || n > count {
-                    0x1000 + CHILDREN as u64
+                    At::from(0x1000).within(InGame::CHILDREN).addr()
                 } else {
-                    place(n) + LINK
+                    At::from(place(n)).within(InGame::LINK).addr()
                 }
             };
             let mut bytes = vec![0; 0x2000];
@@ -295,10 +294,10 @@ mod tests {
             }
             let mem = Bytes(bytes);
             let head = mem.read(0x1000, HEAD).unwrap();
-            let mut found: Vec<_> = children(&mem, 0x1000, &head)
+            let mut found: Vec<_> = children(&mem, At::from(0x1000), &head)
                 .unwrap()
                 .iter()
-                .map(|c| c.0)
+                .map(|c| c.0.addr())
                 .collect();
             found.sort();
             assert_eq!(found, (1..=count).map(place).collect::<Vec<_>>());

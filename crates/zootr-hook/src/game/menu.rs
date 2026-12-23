@@ -7,85 +7,61 @@
 
 use super::{at, chests, dev, func, hooked, name, shared, songbook, table};
 use crate::Table;
+use crate::layout::actor::Text;
+use crate::layout::menu::{
+    Animation, AnimationControl, Button, Cell, CellLayout, Material, MenuPage, PadState, Pane,
+    Panes,
+};
+use crate::layout::{At, Field, Pointers};
 use crate::ui::{Buttons, MAX_SLOTS, Page, PageUp, Seen};
 use core::sync::atomic::Ordering::Relaxed;
 
 /// Where a page keeps what the hook reads.
-struct Layout {
-    /// The page's cells and their count.
-    cells: usize,
-    count: usize,
-    /// A cell's button.
-    button: usize,
-    /// The cell's copy of its actor's name.
-    name: usize,
-    /// The animation whose frame says whether the cell's item is usable
-    /// or worn (on a button).
-    state: usize,
+struct Places {
+    cells: Field<MenuPage, At<Pointers<Cell>>>,
+    count: Field<MenuPage, u32>,
+    button: Field<Cell, At<Button>>,
+    name: Field<Cell, At<Text>>,
+    state: Field<Cell, At<Animation>>,
     /// The cell layout's pane that draws the cursor's border.
     cursor_line: usize,
 }
 
 impl Page {
-    fn layout(self) -> Layout {
+    fn places(self) -> Places {
         match self {
-            Page::Items => Layout {
-                cells: 0x78,
-                count: 0x70,
-                button: 0xe8,
-                name: 0x90,
-                state: 0x48,
+            Page::Items => Places {
+                cells: MenuPage::ITEMS,
+                count: MenuPage::ITEM_COUNT,
+                button: Cell::ITEM_BUTTON,
+                name: Cell::ITEM_NAME,
+                state: Cell::ITEM_STATE,
                 cursor_line: 13,
             },
-            Page::Equipment => Layout {
-                cells: 0x50,
-                count: 0x48,
-                button: 0xd8,
-                name: 0x88,
-                state: 0x40,
+            Page::Equipment => Places {
+                cells: MenuPage::EQUIPMENT,
+                count: MenuPage::EQUIPMENT_COUNT,
+                button: Cell::EQUIPMENT_BUTTON,
+                name: Cell::EQUIPMENT_NAME,
+                state: Cell::EQUIPMENT_STATE,
                 cursor_line: 15,
             },
         }
     }
 }
 
-/// An Equipment cell's icon animation, its frame the item's place in the
-/// page's icon list, its picture (the texture panes the game's `icon` loads by
-/// name), and the size of its name buffer.
-const EQUIPMENT_ICON: usize = 0x58;
-const EQUIPMENT_PICTURE: usize = 0x80;
-const NAME_SIZE: usize = 0x90;
-/// A button's state, and its states while the cursor is on it: focusing
-/// (as a refresh leaves it for a few frames) and focused. Unfocusing is
-/// the cursor leaving, and 0 is away.
-const STATE: usize = 0x38;
+/// A button's states while the cursor is on it: focusing (as a refresh
+/// leaves it for a few frames) and focused. Unfocusing is the cursor
+/// leaving, and 0 is away.
 const CURSOR_ON: [u8; 2] = [1, 3];
 /// The state frames both pages give a held item its age can use, and one
 /// worn or on a button. The Items build leaves the slot on its own pick's
 /// frame, grey when that's another age's item.
 const USABLE: f32 = 1.0;
 const ON_BUTTON: f32 = 2.0;
-/// The cell's layout, its panes (count, array, each `PANE` long). A
-/// pane's material tints it, this cell's alone.
-const CELL_LAYOUT: usize = 0x20;
-const LAYOUT_PANES: usize = 0x80;
-const PANE_COUNT: usize = 0x13c;
-const PANE_ARRAY: usize = 0x100;
-const PANE: usize = 0xb0;
-const PANE_MATERIAL: usize = 8;
-const MATERIAL_COLOR: usize = 0x20;
 /// The border while Link cycles the slot, and as the game draws it.
 const CYCLING: [f32; 4] = [0.2, 0.6, 1.0, 1.0];
 const PLAIN: [f32; 4] = [1.0; 4];
-/// An animation's frame controller, and the frame it's on.
-const ANIM_CONTROL: usize = 0x20;
-const ANIM_FRAME: usize = 0x18;
-/// One controller state as `GetNpadStates` writes it, its buttons, and
-/// its left stick's x and y (`i32`s).
-const NPAD_STATE: usize = 0x28;
-const NPAD_BUTTONS: usize = 8;
-const NPAD_STICK_X: usize = 0x10;
-const NPAD_STICK_Y: usize = 0x14;
 
 type CellSet = unsafe extern "C" fn(usize, *const *const u8, i32, i32, i32);
 type Focus = unsafe extern "C" fn(usize, usize, usize, usize);
@@ -113,9 +89,9 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
     let slots = table.slots.map(|s| s.map(|s| s.actors));
     let ms = songbook::ms(&table);
     let clock = songbook::now();
-    let state = |i: i32| states as usize + i as usize * NPAD_STATE;
+    let state = |i: i32| At::<PadState>::new(states as usize).nth(i as usize);
     // SAFETY: the call wrote `n` states.
-    let now = Buttons(unsafe { *((state(0) + NPAD_BUTTONS) as *const u64) } as u32);
+    let now = Buttons(unsafe { state(0).get(PadState::BUTTONS) } as u32);
     crate::overlay::read(
         &shared(main).stick,
         now & Buttons::STICK_PRESS != Buttons::NONE,
@@ -134,8 +110,8 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
         // SAFETY: as above.
         let (x, y) = unsafe {
             (
-                *((state(0) + NPAD_STICK_X) as *const i32),
-                *((state(0) + NPAD_STICK_Y) as *const i32),
+                state(0).get(PadState::STICK_X),
+                state(0).get(PadState::STICK_Y),
             )
         };
         let held = now | crate::ui::input::leans(x, y);
@@ -145,16 +121,17 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
     for i in 0..n {
         // SAFETY: as above.
         unsafe {
-            let buttons = (state(i) + NPAD_BUTTONS) as *mut u64;
-            *buttons = *buttons & !u64::from(hide.0) | u64::from(pads.press.0);
+            let buttons = state(i).get(PadState::BUTTONS);
+            let shown = buttons & !u64::from(hide.0) | u64::from(pads.press.0);
+            state(i).set(PadState::BUTTONS, shown);
             // The menu moves on the stick's position, not only its
             // direction bits, and left and right belong to the cycle.
             // Up and down still reach the menu, to leave the slot.
             if cycling || takes.any(Buttons::STICK_LEFT | Buttons::STICK_RIGHT) {
-                *((state(i) + NPAD_STICK_X) as *mut i32) = 0;
+                state(i).set(PadState::STICK_X, 0);
             }
             if takes.any(Buttons::STICK_UP | Buttons::STICK_DOWN) {
-                *((state(i) + NPAD_STICK_Y) as *mut i32) = 0;
+                state(i).set(PadState::STICK_Y, 0);
             }
         }
     }
@@ -250,20 +227,21 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
         up.then_some((page, builds))
     })?;
     let o = table.offsets;
-    let l = slot.page.layout();
+    let l = slot.page.places();
+    let page = At::new(page);
     unsafe {
         let first = cell(page, &l, slot.cell)?;
         let last = cell(page, &l, slot.last)?;
         // The rows draw into one pane, the last set over the one before:
         // the first cell draws last, so its icon is the one on screen.
-        let cells: &[usize] = if first == last {
+        let cells: &[At<Cell>] = if first == last {
             &[first]
         } else {
             &[last, first]
         };
         let mut on_slot = false;
         for &cell in cells {
-            on_slot |= focused(at(cell, l.button)?);
+            on_slot |= focused(cell.to(l.button)?);
         }
         let owns = chests::owned(main, o)?;
         let held = (0..slot.actors.ages.len())
@@ -309,7 +287,7 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
         // the pick.
         let mut off = fresh;
         for &cell in cells {
-            off |= name(at(cell, l.name)? as *const u8) != Some(actor);
+            off |= name(cell.to(l.name)?.chars()) != Some(actor);
         }
         if off {
             for &cell in cells {
@@ -325,8 +303,8 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
 /// # Safety
 /// `button` is a page cell's button.
 #[inline(always)]
-unsafe fn focused(button: usize) -> bool {
-    CURSOR_ON.contains(unsafe { &*((button + STATE) as *const u8) })
+unsafe fn focused(button: At<Button>) -> bool {
+    CURSOR_ON.contains(&unsafe { button.get(Button::STATE) })
 }
 
 /// Make one cell of a slot on `page`, laid out as `l`, show `actor`, drawn
@@ -339,8 +317,8 @@ unsafe fn draw(
     main: usize,
     o: &crate::Offsets,
     page: Page,
-    l: &Layout,
-    cell: usize,
+    l: &Places,
+    cell: At<Cell>,
     actor: &[u8],
     kind: u8,
     child: bool,
@@ -349,13 +327,13 @@ unsafe fn draw(
         let on_button = match page {
             Page::Items => {
                 let set: CellSet = func(main, o.cell_set);
-                set(cell, &actor.as_ptr(), i32::from(kind), 0, 1);
+                set(cell.0, &actor.as_ptr(), i32::from(kind), 0, 1);
                 let equipped: Equipped = func(main, o.equipped);
                 equipped(at(main, o.manager as usize)?, child.into(), 1) == i32::from(kind)
             }
             Page::Equipment => {
-                let size = *((cell + NAME_SIZE) as *const u32) as usize;
-                let to = at(cell, l.name)? as *mut u8;
+                let size = cell.get(Cell::EQUIPMENT_NAME_ROOM) as usize;
+                let to = cell.to(l.name)?.0 as *mut u8;
                 let n = actor.len().min(size.checked_sub(1)?);
                 let shown = core::slice::from_raw_parts(to, n + 1);
                 if shown[..n] != actor[..n] || shown[n] != 0 {
@@ -363,9 +341,9 @@ unsafe fn draw(
                     *to.add(n) = 0;
                     // The picture is a texture loaded by name, so only on a change.
                     let icon: Icon = func(main, o.icon);
-                    icon(at(cell, EQUIPMENT_PICTURE)?, &to.cast_const(), 0, 0);
+                    icon(cell.to(Cell::EQUIPMENT_PICTURE)?.0, &to.cast_const(), 0, 0);
                 }
-                seek(main, o, cell, EQUIPMENT_ICON, f32::from(kind))?;
+                seek(main, o, cell, Cell::EQUIPMENT_ICON, f32::from(kind))?;
                 let worn: Worn = func(main, o.worn);
                 worn(dev::single(main, o.pouch_menu)?, &to.cast_const()) & 1 != 0
             }
@@ -379,12 +357,12 @@ unsafe fn draw(
         )?;
         if page == Page::Equipment {
             // The Equipment page's own refresh applies the new frames so.
-            func::<Redraw>(main, o.redraw)(cell, 0);
+            func::<Redraw>(main, o.redraw)(cell.0, 0);
         }
-        let button = at(cell, l.button)?;
+        let button = cell.to(l.button)?;
         if focused(button) {
             for refresh in [o.unfocus, o.focus] {
-                func::<Focus>(main, refresh)(button, 0, 0, 0);
+                func::<Focus>(main, refresh)(button.0, 0, 0, 0);
             }
         }
     }
@@ -398,14 +376,14 @@ unsafe fn draw(
 unsafe fn seek(
     main: usize,
     o: &crate::Offsets,
-    cell: usize,
-    anim: usize,
+    cell: At<Cell>,
+    anim: Field<Cell, At<Animation>>,
     frame: f32,
 ) -> Option<()> {
     unsafe {
-        let anim = at(cell, anim)?;
-        if *((at(anim, ANIM_CONTROL)? + ANIM_FRAME) as *const f32) != frame {
-            func::<AnimFrame>(main, o.anim_frame)(anim, frame);
+        let anim = cell.to(anim)?;
+        if anim.to(Animation::CONTROL)?.get(AnimationControl::FRAME) != frame {
+            func::<AnimFrame>(main, o.anim_frame)(anim.0, frame);
         }
     }
     Some(())
@@ -415,12 +393,12 @@ unsafe fn seek(
 ///
 /// # Safety
 /// `cell` is a page's cell.
-unsafe fn tint(cell: usize, cursor_line: usize, color: [f32; 4]) -> Option<()> {
+unsafe fn tint(cell: At<Cell>, cursor_line: usize, color: [f32; 4]) -> Option<()> {
     unsafe {
-        let panes = at(at(cell, CELL_LAYOUT)?, LAYOUT_PANES)?;
-        (usize::from(*((panes + PANE_COUNT) as *const u16)) > cursor_line).then_some(())?;
-        let line = at(panes, PANE_ARRAY)? + cursor_line * PANE;
-        let now = (at(line, PANE_MATERIAL)? + MATERIAL_COLOR) as *mut [f32; 4];
+        let panes = cell.to(Cell::LAYOUT)?.to(CellLayout::PANES)?;
+        (usize::from(panes.get(Panes::COUNT)) > cursor_line).then_some(())?;
+        let line = panes.to(Panes::LIST)?.nth(cursor_line);
+        let now = line.to(Pane::MATERIAL)?.within(Material::COLOR).ptr();
         if *now != color {
             *now = color;
         }
@@ -432,10 +410,10 @@ unsafe fn tint(cell: usize, cursor_line: usize, color: [f32; 4]) -> Option<()> {
 ///
 /// # Safety
 /// `page` is the page `l` is for.
-unsafe fn cell(page: usize, l: &Layout, i: u8) -> Option<usize> {
-    let count = unsafe { *((page + l.count) as *const u32) };
+unsafe fn cell(page: At<MenuPage>, l: &Places, i: u8) -> Option<At<Cell>> {
+    let count = unsafe { page.get(l.count) };
     (u32::from(i) < count).then_some(())?;
-    unsafe { at(at(page, l.cells)?, 8 * usize::from(i)) }
+    unsafe { page.to(l.cells)?.pick(usize::from(i)) }
 }
 
 /// Link just got `added`: if a slot holds it, it's his choice there.

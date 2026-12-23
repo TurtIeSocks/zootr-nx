@@ -411,7 +411,9 @@ pub(crate) mod tests {
 
     #[test]
     fn a_holders_copies_break_together_and_no_other_runs() {
-        use crate::keys::{KEY_STRIDE, KEY_VALUE, value};
+        use crate::keys::value;
+        use crate::layout::InRows;
+        use crate::layout::data::Key;
         // Holder 1's three copies, holder 2's two, holder 3 alone.
         let runs = [
             (1, false),
@@ -432,9 +434,9 @@ pub(crate) mod tests {
         let broken = [11, 15];
         let mut entries: Vec<u8> = (10..16)
             .flat_map(|key: u64| {
-                let mut e = [0; KEY_STRIDE];
+                let mut e = [0; Key::SIZE];
                 e[..8].copy_from_slice(&key.to_le_bytes());
-                e[KEY_VALUE] = u8::from(broken.contains(&key));
+                e[Key::VALUE.at()] = u8::from(broken.contains(&key));
                 e
             })
             .collect();

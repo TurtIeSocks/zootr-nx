@@ -27,13 +27,6 @@ pub const CHILD: u32 = 0x0d19_2e68;
 /// The game's own reserved map change, which the map change flow writes
 /// and empties once used.
 pub const RESERVED: [u32; 3] = [0xee27_bf71, 0x0b57_0ab2, 0xa242_ccc2];
-/// Where the event manager keeps a pointer to the reserved arrival event's
-/// name, empty once it starts. Set, with no map loading and no event
-/// playing, the screen is an arrival's black: not yet play.
-pub const ARRIVAL: usize = 0xc0;
-/// Where the event manager counts the game's frames since the last event
-/// ended, a u32 (watched at 2 to 30 frames a second, 2026-12-22).
-pub const FRAMES: usize = 0x14;
 
 /// The seed's events in the map change flow: the rescue's map change
 /// (Return to Start's, with no prompt), and the message once Link is back.
@@ -67,7 +60,7 @@ pub struct Seen {
     pub playing: bool,
     /// A map change was copied as it loaded and hasn't arrived yet.
     pub pending: bool,
-    /// The event manager's frame count ([`FRAMES`]).
+    /// The event manager's frame count (`EventManager::FRAMES`).
     pub frame: u32,
 }
 

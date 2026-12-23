@@ -5,7 +5,7 @@ use core::sync::atomic::Ordering;
 use super::dev::{CHILD, get_bool, single};
 use super::{at, shared};
 use crate::Table;
-use crate::look::PATH;
+use crate::layout::world::Effects;
 
 /// Write the table's fit for Link's age into each shell's record, when it
 /// isn't the fit written last. The file loads adult sized, and nothing
@@ -30,6 +30,7 @@ pub unsafe fn fit(main: usize, table: &Table) {
         return;
     }
     let system = unsafe { at(main, o.effects as usize) };
+    const PATH: [usize; 4] = Effects::FIELDS.steps();
     let found = system.and_then(|s| PATH.iter().try_fold(s, |p, &off| unsafe { at(p, off) }));
     let Some(fields) = found else {
         return;

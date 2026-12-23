@@ -4,7 +4,8 @@ use std::fmt;
 
 use anyhow::{Result, ensure};
 use serde::Serialize;
-use zootr_hook::clock::{SECONDS, WORLD_CLOCK};
+use zootr_hook::layout::At;
+use zootr_hook::layout::world::{self, World};
 
 use super::{Dev, Request};
 use crate::live::Memory;
@@ -53,10 +54,14 @@ impl<M: Memory> Dev<M> {
     /// read before it.
     pub fn clock(&self) -> Result<Clock> {
         let entry = step(&self.game, self.main.at(self.main.build.got.world))?;
-        let world = step(&self.game, entry)?;
-        let clock = step(&self.game, world + WORLD_CLOCK as u64)?;
-        let secs = self.game.u32(clock + SECONDS as u64)?;
-        ensure!(secs < DAY, "{clock} isn't the world clock: {secs} seconds");
+        let world = At::from(step(&self.game, entry)?);
+        let clock = At::from(step(&self.game, World::CLOCK.span(world).0)?);
+        let secs = self.game.get(clock, world::Clock::SECONDS)?;
+        ensure!(
+            secs < DAY,
+            "{} isn't the world clock: {secs} seconds",
+            clock.addr()
+        );
         Ok(secs.into())
     }
 }
@@ -86,8 +91,8 @@ mod tests {
     use super::*;
 
     /// A fake game with the chain [`Dev::clock`] walks: the pointer in
-    /// `main + got.world`, the WorldMgr it points at, the clock object at its
-    /// `WORLD_CLOCK`, and `secs` at `SECONDS` in that object.
+    /// `main + got.world`, the WorldMgr it points at, its clock object, and
+    /// `secs` in that object.
     fn clocked(secs: u32) -> Dev<Fake> {
         clocked_on(secs, Release::V111)
     }
@@ -97,11 +102,15 @@ mod tests {
         let main = fake_main(release);
         let (entry, world, object): (u64, u64, u64) = (0x20_0000, 0x30_0000, 0x40_0000);
         let mut clock = vec![0; 0x60];
-        clock[SECONDS..SECONDS + 4].copy_from_slice(&secs.to_le_bytes());
+        let at = world::Clock::SECONDS;
+        clock[at.at()..at.end()].copy_from_slice(&secs.to_le_bytes());
         let fake = Fake::new(vec![
             (main.at(main.build.got.world), entry.to_le_bytes().to_vec()),
             (entry, world.to_le_bytes().to_vec()),
-            (world + WORLD_CLOCK as u64, object.to_le_bytes().to_vec()),
+            (
+                World::CLOCK.span(At::from(world)).0,
+                object.to_le_bytes().to_vec(),
+            ),
             (object, clock),
         ]);
         Dev::unchecked(fake, main)

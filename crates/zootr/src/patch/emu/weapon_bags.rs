@@ -2,7 +2,7 @@ use super::*;
 use crate::gamedata::got_key;
 use crate::known::{actor, item};
 use ounce_formats::murmur3;
-use zootr_hook::switches::{COUNT, ENTRIES, MAP, MAP_SIZE, STRING64, TABLE};
+use zootr_hook::layout::data::STRING64;
 
 const POUCH: u64 = SCRATCH + 0x2000;
 const GD: u64 = SCRATCH + 0x3000;
@@ -31,14 +31,10 @@ fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
         let write64 = |m: &mut Machine, address, value: u64| {
             m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
         };
-        let (slot, stride, value) = STRING64;
-        let table = GD + 8 + (slot * TABLE) as u64;
-        write64(&mut m, at(b.got.gamedata), CELL);
-        write64(&mut m, CELL, GD);
-        write64(&mut m, table + COUNT as u64, gifts.len() as u64);
-        write64(&mut m, table + MAP_SIZE as u64, gifts.len() as u64);
-        write64(&mut m, table + MAP as u64, MAP_AT);
-        write64(&mut m, table + ENTRIES as u64, ENTRIES_AT);
+        let words = gamedata(m.h, [CELL, GD, MAP_AT, ENTRIES_AT], &STRING64, gifts.len());
+        for (address, value) in words {
+            write64(&mut m, address, value);
+        }
         m.uc.mem_write(
             at(b.regions.table),
             &encode(0, &[], &[], &[], &[], &[], None, &[], &[], 8000, 100),
@@ -66,7 +62,7 @@ fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
             ] {
                 for index in 0..gifts.len() {
                     let text = if index == i && has_bag { b'I' } else { 0 };
-                    m.uc.mem_write(ENTRIES_AT + (index * stride + value) as u64, &[text])
+                    m.uc.mem_write(value_at(ENTRIES_AT, &STRING64, index), &[text])
                         .unwrap();
                 }
                 let set = m.set_registers();

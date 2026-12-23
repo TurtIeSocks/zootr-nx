@@ -6,6 +6,8 @@ use core::sync::atomic::Ordering::Relaxed;
 
 use super::chests::owned;
 use super::{Childhood, OFFSETS, bracelet, func, main, name, shared, table};
+use crate::layout::At;
+use crate::layout::chest::CreateParams;
 use crate::{CHILD_GOLDEN, CHILD_SILVER, Gauntlets, HANDS_SLOT, Table};
 
 /// The equipment menu's test of whether the cell named by its second
@@ -73,10 +75,6 @@ pub struct Created {
     create: usize,
 }
 
-/// Where an actor's creation params keep its owner: Link, for his
-/// equipment.
-const PARAMS_OWNER: usize = 0x70;
-
 /// The equipment code hands an actor's name (`name`, read through) and its
 /// creation params to the game's creator. For a child's tunic in a seed
 /// with [`crate::CHILD_GEAR`], the name read is the seed's armor for him
@@ -88,7 +86,7 @@ const PARAMS_OWNER: usize = 0x70;
 /// Only the game calls this, from a rewritten creation call, with `name`
 /// pointing at a name and `params` at its creation params.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn gear_create(name: *const *const u8, params: usize) -> Created {
+pub unsafe extern "C" fn gear_create(name: *const *const u8, params: At<CreateParams>) -> Created {
     unsafe {
         let main = main();
         let create = main + OFFSETS.funcs.make_actor as usize;
@@ -102,9 +100,9 @@ pub unsafe extern "C" fn gear_create(name: *const *const u8, params: usize) -> C
             if armor.is_none() && !hands {
                 return None;
             }
-            let link = *((params + PARAMS_OWNER) as *const usize);
+            let link = params.get(CreateParams::OWNER);
             let child: Childhood = func(main, OFFSETS.funcs.childhood);
-            if link == 0 || !child(link) {
+            if link.is_null() || !child(link.0) {
                 return None;
             }
             match armor {

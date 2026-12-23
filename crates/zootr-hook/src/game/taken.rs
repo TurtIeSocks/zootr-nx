@@ -1,7 +1,9 @@
 //! A pickup Link takes: the flag of the twinned holder it dropped from.
 
 use super::{break_together, dev, hooked, key_entries, pickup, pot, shared};
+use crate::layout::At;
 use crate::layout::actor::Actor;
+use crate::layout::chest::PouchContent;
 use crate::{List, Spot, Table, keys, nearest};
 
 /// Link takes a pickup into the pouch, window or not: set the flag of the
@@ -28,16 +30,15 @@ unsafe extern "C" fn taken(pouched: usize) {
 #[unsafe(no_mangle)]
 unsafe extern "C" fn taken_full(pouched: usize) {
     hooked(|main, table| unsafe {
-        let state = *((pouched + PICKUP_STATE) as *const u32);
+        let state = At::<PouchContent>::new(pouched).get(PouchContent::STATE);
         if state & WINDOW_TOOK == 0 {
             mark_spot(main, table, pouched);
         }
     })
 }
 
-/// A pickup's state bits, in its pouch content.
-const PICKUP_STATE: usize = 0x40;
-/// Set once its get window's event has put it in the pouch.
+/// Set in a pickup's state once its get window's event has put it in the
+/// pouch.
 const WINDOW_TOOK: u32 = 1 << 26;
 
 /// Set the flag of the twinned holder the pickup whose pouch content is

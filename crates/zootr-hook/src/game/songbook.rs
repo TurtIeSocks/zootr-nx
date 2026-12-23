@@ -14,25 +14,19 @@ use super::refill::{entry, get_int};
 use super::start::Y;
 use super::znx::{Text, line};
 use super::{func, hooked, shared};
-use crate::switches::{BINARY, INT, UINT_ARRAY};
+use crate::layout::At;
+use crate::layout::data::{Array, BINARY, Binary, INT, UINT_ARRAY};
+use crate::layout::menu::{Ocarina, OcarinaScreen};
 use crate::ui::songs::{
     Book, GIVEN_MELODY, GIVEN_TAKE, GUIDE, GUIDE_FILE, MAX_NOTES, Notes, SCARECROW_MELODY,
     SCARECROW_TAKE, Seen, Song, TAKE_BYTES, TAP, fill_take,
 };
 use crate::{ONE_TAP_SONGS, Table};
 
-/// The ocarina's songbook state: 0 shut, 1 open. Its input handler reads
-/// 2 as open too.
-const BOOK: usize = 0x278;
-/// The ocarina's owned flags, one byte a song, by songbook index.
-const OWNED: usize = 0x264;
 /// GameData's Int of the song the songbook's cursor is on (13 for none).
 const HOVERED: u32 = 0x8566_048e;
-/// The ocarina UI's guide slots: their count and their list. The songbook
-/// fills the first two (the stick's and A's) and hides the rest, so the
-/// tap's goes in the third.
-const GUIDE_COUNT: usize = 0x5e8;
-const GUIDE_SLOTS: usize = 0x5f0;
+/// The ocarina screen's guide the tap's goes in: the songbook fills the
+/// first two (the stick's and A's) and hides the rest.
 const TAP_SLOT: u32 = 2;
 
 const _: () = assert!(TAP.0 == crate::ui::Buttons::Y.0);
@@ -56,7 +50,7 @@ pub(super) fn now() -> u64 {
 /// The ocarina's input, each frame the ocarina is out: note what the
 /// songbook shows.
 #[unsafe(no_mangle)]
-extern "C" fn ocarina_input(ocarina: usize) {
+extern "C" fn ocarina_input(ocarina: At<Ocarina>) {
     hooked(|main, table| {
         // SAFETY: the game hands its live ocarina.
         unsafe { teach_scarecrow(main, table, ocarina) };
@@ -76,17 +70,17 @@ extern "C" fn ocarina_input(ocarina: usize) {
 /// # Safety
 /// Only the hooked function's entry calls this, with the ocarina UI.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn song_guides(_: usize, ui: usize) {
+unsafe extern "C" fn song_guides(_: usize, ui: At<OcarinaScreen>) {
     hooked(|main, table| unsafe {
-        if table.flags & ONE_TAP_SONGS == 0 || *((ui + GUIDE_COUNT) as *const u32) <= TAP_SLOT {
+        if table.flags & ONE_TAP_SONGS == 0 || ui.get(OcarinaScreen::GUIDE_COUNT) <= TAP_SLOT {
             return;
         }
         let o = table.offsets;
         let Some(text) = line(main, &o, GUIDE_FILE.as_ptr(), GUIDE.as_bytes()) else {
             return;
         };
-        let slots = *((ui + GUIDE_SLOTS) as *const usize);
-        let slot = *((slots + 8 * TAP_SLOT as usize) as *const usize);
+        let guides = ui.get(OcarinaScreen::GUIDES);
+        let slot = guides.peek(TAP_SLOT as usize).0;
         func::<GuideIcon>(main, o.guide_icon)(slot, Y);
         func::<GuideText>(main, o.guide_text)(slot, &text);
         func::<GuideShow>(main, o.tab_show)(slot, 0);
@@ -97,22 +91,30 @@ unsafe extern "C" fn song_guides(_: usize, ui: usize) {
 ///
 /// # Safety
 /// `ocarina` is the game's ocarina.
-unsafe fn book(main: usize, table: &Table, ocarina: usize) -> Book {
-    match unsafe { *((ocarina + BOOK) as *const u32) } {
+unsafe fn book(main: usize, table: &Table, ocarina: At<Ocarina>) -> Book {
+    match unsafe { ocarina.get(Ocarina::BOOK) } {
         1 | 2 => Book::Open(unsafe { hovered(main, table, ocarina) }),
         _ => Book::Shut,
     }
+}
+
+/// 1 if Link has `song`.
+///
+/// # Safety
+/// As [`book`].
+unsafe fn owns(ocarina: At<Ocarina>, song: Song) -> u8 {
+    unsafe { ocarina.get(Ocarina::OWNED.nth(song as usize, 1)) }
 }
 
 /// The notes of the song the cursor is on, if Link has it.
 ///
 /// # Safety
 /// As [`book`].
-unsafe fn hovered(main: usize, table: &Table, ocarina: usize) -> Option<Notes> {
+unsafe fn hovered(main: usize, table: &Table, ocarina: At<Ocarina>) -> Option<Notes> {
     let gd = unsafe { single(main, table.offsets.gamedata)? };
     let index = unsafe { get_int(gd, HOVERED)? };
     let song = Song::from_index(usize::try_from(index).ok()?)?;
-    let owned = unsafe { *((ocarina + OWNED + song as usize) as *const u8) };
+    let owned = unsafe { owns(ocarina, song) };
     if owned != 1 {
         return None;
     }
@@ -126,12 +128,12 @@ unsafe fn hovered(main: usize, table: &Table, ocarina: usize) -> Option<Notes> {
 /// `gd` is GameData.
 unsafe fn scarecrow(gd: usize) -> Option<Notes> {
     let at = unsafe { entry(gd, UINT_ARRAY, SCARECROW_MELODY)? };
-    let len = unsafe { *(at as *const u64) } as usize;
-    let values = unsafe { *((at + 8) as *const *const u32) };
+    let len = unsafe { at.get(Array::LEN) };
+    let values = unsafe { at.get(Array::VALUES) };
     if values.is_null() {
         return None;
     }
-    let pitches = unsafe { slice::from_raw_parts(values, len.min(MAX_NOTES)) };
+    let pitches = unsafe { slice::from_raw_parts(values.ptr(), len.min(MAX_NOTES)) };
     Notes::from_pitches(pitches)
 }
 
@@ -142,8 +144,8 @@ unsafe fn scarecrow(gd: usize) -> Option<Notes> {
 ///
 /// # Safety
 /// `ocarina` is the game's ocarina.
-unsafe fn teach_scarecrow(main: usize, table: &Table, ocarina: usize) {
-    let owned = unsafe { *((ocarina + OWNED + Song::Scarecrow as usize) as *const u8) };
+unsafe fn teach_scarecrow(main: usize, table: &Table, ocarina: At<Ocarina>) {
+    let owned = unsafe { owns(ocarina, Song::Scarecrow) };
     if owned != 1 {
         return;
     }
@@ -158,13 +160,14 @@ unsafe fn teach_scarecrow(main: usize, table: &Table, ocarina: usize) {
     }) else {
         return;
     };
-    // `(capacity, pointer, size)`, then the saved copy's.
-    let copies = [take, take + 0x18];
-    let blob = |at: usize, off: usize| unsafe { (at + off) as *mut usize };
-    if unsafe { *blob(take, 0x10) } != 0 {
+    let copies = [take.0, take.within(Binary::SAVED).0];
+    if unsafe { take.get(Binary::SIZE) } != 0 {
         return;
     }
-    let bufs = copies.map(|at| unsafe { (*blob(at, 8) as *mut u8, *blob(at, 0)) });
+    let bufs = copies.map(|at| {
+        let at = At::<Binary>::new(at);
+        unsafe { (at.get(Binary::BYTES), at.get(Binary::ROOM)) }
+    });
     if bufs
         .iter()
         .any(|&(bytes, cap)| bytes.is_null() || !(GIVEN_TAKE.len() * 4..=TAKE_BYTES).contains(&cap))
@@ -172,19 +175,20 @@ unsafe fn teach_scarecrow(main: usize, table: &Table, ocarina: usize) {
         return;
     }
     for (bytes, cap) in bufs {
-        if !fill_take(unsafe { slice::from_raw_parts_mut(bytes, cap) }) {
+        if !fill_take(unsafe { slice::from_raw_parts_mut(bytes.ptr(), cap) }) {
             return;
         }
     }
-    // `(length, pointer)`, then the saved copy's.
-    for at in [melody, melody + 0x10] {
-        let (len, values) = unsafe { (*blob(at, 0), *blob(at, 8) as *mut u32) };
+    for at in [melody.0, melody.within(Array::SAVED).0] {
+        let at = At::<Array<u32>>::new(at);
+        let (len, values) = unsafe { (at.get(Array::LEN), at.get(Array::VALUES)) };
         if values.is_null() || len != MAX_NOTES {
             continue;
         }
-        unsafe { slice::from_raw_parts_mut(values, len) }.copy_from_slice(&GIVEN_MELODY);
+        unsafe { slice::from_raw_parts_mut(values.ptr(), len) }.copy_from_slice(&GIVEN_MELODY);
     }
     for at in copies {
-        unsafe { *blob(at, 0x10) = *blob(at, 0) };
+        let at = At::<Binary>::new(at);
+        unsafe { at.set(Binary::SIZE, at.get(Binary::ROOM)) };
     }
 }
