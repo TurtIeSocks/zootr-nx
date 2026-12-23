@@ -11,7 +11,7 @@ use crate::uses::sources;
 /// by placement, and the game's names by hash, which are also the ids of the
 /// checks with no placement.
 const HOMES: [&str; 2] = [
-    "crates/zootr/src/heights/table.rs",
+    "crates/zootr-content/src/heights/table.rs",
     "crates/zootr-game/src/known/",
 ];
 
@@ -82,7 +82,7 @@ mod tests {
             ),
             ("app/src-tauri/src/b.rs", "f(335)"),
             ("crates/oot-api/src/lib.rs", "f(335)"),
-            ("crates/zootr/src/heights/table.rs", "f(335)"),
+            ("crates/zootr-content/src/heights/table.rs", "f(335)"),
             ("crates/zootr-game/src/known/scene.rs", "f(335)"),
         ] {
             let path = root.join(rel);

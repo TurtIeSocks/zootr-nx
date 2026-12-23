@@ -31,6 +31,7 @@ toml.workspace = true
 specta = { workspace = true, optional = true }
 # For the `fixture` helpers that hand out a scratch folder
 scratch = { workspace = true, optional = true }
+zootr-content.workspace = true
 zootr-game.workspace = true
 zootr-hook.workspace = true
 zootr-ids.workspace = true
@@ -53,14 +54,15 @@ yaxpeax-arch.workspace = true
 yaxpeax-arm.workspace = true
 oot-dump.workspace = true
 scratch.workspace = true
+zootr-content = { workspace = true, features = ["fixture"] }
 zootr-game = { workspace = true, features = ["fixture"] }
 zootr-ids = { workspace = true, features = ["fixture"] }
 zootr-logic = { workspace = true, features = ["fixture"] }
 
 [features]
 # The test helpers the crates above use in their own tests
-fixture = ["dep:scratch", "ounce-formats/fixture", "zootr-game/fixture", "zootr-ids/fixture", "zootr-logic/fixture"]
+fixture = ["dep:scratch", "ounce-formats/fixture", "zootr-content/fixture", "zootr-game/fixture", "zootr-ids/fixture", "zootr-logic/fixture"]
 # `specta::Type` on the API types, for the app's generated TypeScript
-specta = ["dep:specta", "zootr-game/specta", "zootr-ids/specta", "zootr-logic/specta"]
+specta = ["dep:specta", "zootr-content/specta", "zootr-game/specta", "zootr-ids/specta", "zootr-logic/specta"]
 # The hook's unicorn tests (`patch::emu`): runs the hook's bytes in unicorn
 emu = ["dep:unicorn-engine"]

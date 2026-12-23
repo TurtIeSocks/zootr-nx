@@ -7243,6 +7243,7 @@ dependencies = [
  "yaxpeax-arch",
  "yaxpeax-arm",
  "zip",
+ "zootr-content",
  "zootr-game",
  "zootr-hook",
  "zootr-ids",
@@ -7301,6 +7302,28 @@ dependencies = [
  "zootr",
  "zootr-devtools",
  "zootr-live",
+]
+
+[[package]]
+name = "zootr-content"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "log",
+ "memchr",
+ "oot-api",
+ "ounce-formats",
+ "ounce-romfs",
+ "roead",
+ "scratch",
+ "serde",
+ "serde_json",
+ "specta",
+ "workspace-hack",
+ "zootr-game",
+ "zootr-hook",
+ "zootr-ids",
+ "zootr-logic",
 ]
 
 [[package]]

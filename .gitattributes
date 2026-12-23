@@ -6,7 +6,7 @@
 app/src/bindings.ts text eol=lf
 
 # Read by a test with include_str! and compared with the probe's header.
-crates/zootr/src/heights/table.rs text eol=lf
+crates/zootr-content/src/heights/table.rs text eol=lf
 
 # The play server's tool list, compared byte for byte by its test.
 crates/zootr-mcp/tools.json text eol=lf

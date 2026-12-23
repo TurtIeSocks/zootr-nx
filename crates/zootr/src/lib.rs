@@ -16,6 +16,18 @@ pub use zootr_game::{
 };
 use zootr_game::{copies, durable, foliage, per_seed, prune, start_pos, zip};
 
+// What moved down to `zootr-content`.
+
+use zootr_content::{
+    ageless, goal_key, grant, held, hook_event, menu_slots, opening, pack_rows, songbook, twins,
+    znx_menu,
+};
+pub use zootr_content::{
+    ageless_items, beans, bombchu_bags, bronze_scale, door_keys, filler, foreign, heights, hunt,
+    ice_traps, key_tints, made, magic, map_copies, marks, notes, notice, overlay, paint,
+    power_bracelet, rocs_feather, seed_names, silver_items, souls, standins, starter_bags, text,
+};
+
 // What moved down to `zootr-logic`.
 
 use zootr_logic::return_start;
@@ -33,8 +45,6 @@ pub use zootr_ids::{
 use zootr_ids::{bottles, english, low, shows};
 
 pub mod adult_jabu;
-mod ageless;
-pub mod ageless_items;
 pub mod ap;
 #[cfg(test)]
 mod api_lock;
@@ -43,17 +53,14 @@ pub mod asked;
 pub mod audio;
 pub mod autosave;
 pub mod bare;
-pub mod beans;
 mod blue_fire_arrows;
 mod blue_warps;
-pub mod bombchu_bags;
 mod bombchus;
 mod bombs;
 pub mod boots;
 mod boss_rewards;
 mod bow_ring;
 mod bridge;
-pub mod bronze_scale;
 pub mod build;
 mod bushes;
 pub mod carpenters;
@@ -72,36 +79,26 @@ mod day_skulltulas;
 mod difficulty;
 mod dig;
 mod door;
-pub mod door_keys;
 mod dream;
 mod drops;
 pub mod enemies;
 pub mod fairies;
 pub mod fill;
-pub mod filler;
 mod fire_arrows;
 pub mod fish;
 mod fishing;
 pub mod flagmap;
-pub mod foreign;
 mod fountain;
 mod full_wallets;
 mod ganon_refill;
 mod gate_letter;
 pub mod generate;
 pub mod gifts;
-mod goal_key;
 mod goron_door;
 mod goron_pot;
-mod grant;
 pub mod hearts;
-pub mod heights;
-mod held;
 pub mod hints;
 pub mod history;
-mod hook_event;
-pub mod hunt;
-pub mod ice_traps;
 mod icons;
 pub mod inventory;
 mod jabu_body;
@@ -109,26 +106,14 @@ mod jabu_mood;
 mod jabu_mouth;
 mod jabu_wall;
 pub mod kept;
-pub mod key_tints;
 mod lake;
 pub mod ledger;
 mod lizalfos;
-pub mod made;
-pub mod magic;
 pub mod map;
-pub mod map_copies;
-pub mod marks;
 mod masks;
-mod menu_slots;
 pub mod model;
 pub mod narrowing;
 mod navi;
-pub mod notes;
-pub mod notice;
-mod opening;
-pub mod overlay;
-mod pack_rows;
-pub mod paint;
 pub mod patch;
 mod picked;
 pub mod pickups;
@@ -136,18 +121,15 @@ pub mod places;
 pub mod playthroughs;
 mod pool;
 pub mod port;
-pub mod power_bracelet;
 pub mod presets;
 pub mod report_bundle;
 pub mod rescue;
 mod retry;
 mod return_prompt;
-pub mod rocs_feather;
 mod rolled_warps;
 mod running_man;
 pub mod save_editor;
 pub mod scrubs;
-pub mod seed_names;
 pub mod share;
 mod sheik_crater;
 pub mod shops;
@@ -155,27 +137,19 @@ mod shortcuts;
 pub mod shuffle;
 pub mod signs;
 pub mod silver;
-pub mod silver_items;
 mod song_events;
-mod songbook;
-pub mod souls;
 pub mod spawn;
 pub mod sprites;
 pub mod standing;
-pub mod standins;
 mod start_card;
 pub mod start_edits;
-pub mod starter_bags;
-pub mod text;
 mod thaw;
 mod time_savers;
 pub mod tracker;
 mod trade_chain;
 mod trap_chests;
 pub mod turn;
-mod twins;
 mod water_temple;
 mod woods_tunnel;
 mod wrapper;
 mod znx_data;
-mod znx_menu;
