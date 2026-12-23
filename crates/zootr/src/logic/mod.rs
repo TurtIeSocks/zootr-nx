@@ -16,9 +16,6 @@ use crate::world::{self, Era};
 use crate::{cows, shops};
 
 pub mod added;
-pub mod always;
-pub mod benchmark;
-pub mod bypass;
 mod data;
 mod doorways;
 mod exits;
@@ -29,16 +26,13 @@ pub use zootr_logic::engine::{
     Edge, Fewest, Gives, Got, Graph, Location, Place, Play, Source, opened, sets,
 };
 mod locations;
-pub mod moving;
-pub mod nothing;
 pub mod regions;
 pub mod reviewed;
 mod rides;
 mod rooms;
-pub mod show;
-pub mod why;
 pub(crate) use doorways::rooms as rooms_past_boss_door;
 pub(crate) use rooms::LEVEL;
+pub use rooms::RoomPlaces;
 mod scan;
 pub mod scope;
 mod sources;
@@ -213,7 +207,7 @@ impl World {
 
     /// The room link behind each boss door's edge through its own doorway,
     /// its keys aside, by the edge's index.
-    pub(crate) fn boss_links(&self) -> HashMap<usize, &Expr> {
+    pub fn boss_links(&self) -> HashMap<usize, &Expr> {
         (self.vias.iter())
             .filter_map(|v| Some((v.edge, v.link.as_ref()?)))
             .collect()

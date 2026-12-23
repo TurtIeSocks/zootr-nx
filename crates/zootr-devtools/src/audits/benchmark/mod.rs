@@ -1,7 +1,7 @@
 //! The derive benchmark (derive benchmark spec): each hand link, check and
 //! flag in a room folder set against the derived entry it replaced, with
 //! logic's evaluator. Both needs are resolved like the always list's
-//! ([`super::nothing`]: the Randomizer favorite, every ability shuffle on)
+//! ([`crate::bare`]: the Randomizer favorite, every ability shuffle on)
 //! and compared by the item sets that meet them, at each age the room's
 //! map has. Entries at a place's top folder (exits, events, the goal) and
 //! links between spots on the floor, which derive reads, are left out.
@@ -16,7 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, bail};
 use ounce_romfs::Romfs;
 
-use super::nothing::{self, Set};
+use crate::bare::{self, Set};
 use crate::rules::rooms::{Overruled, Room, names_water, place_of};
 use crate::rules::{Book, Ctx, Expr, Have, Need, parse};
 use crate::settings::NewGame;
@@ -134,7 +134,7 @@ impl Row {
 /// The ctx the benchmark resolves needs with: the always list's settings,
 /// with the kinds the draw leaves standing for `defeat`.
 pub fn ctx(romfs: &Romfs) -> Result<Ctx> {
-    let ctx = Ctx::unrolled(&NewGame::from_settings(&nothing::settings())?);
+    let ctx = Ctx::unrolled(&NewGame::from_settings(&bare::settings())?);
     Ok(ctx.with_defeats(romfs)?.unwrap_or(ctx))
 }
 
@@ -741,7 +741,7 @@ mod tests {
             .iter()
             .for_each(|a| all.add(a));
         for short in &shorts {
-            let without = crate::logic::bypass::Without::short(&all, short);
+            let without = crate::audits::bypass::Without::short(&all, short);
             assert!(!need.met(&without.have, Era::Child));
             assert_eq!(without.have.items.get("Item_FakeA"), Some(&1));
         }
@@ -810,7 +810,7 @@ mod tests {
             lost.is_empty(),
             "{} hand entries derive matched no longer match:\n{}\n\
              Rewrite the baseline once that's meant: \
-             ZOOTR_BENCHMARK=update cargo test -p zootr --lib -- logic::benchmark",
+             ZOOTR_BENCHMARK=update cargo test -p zootr-devtools --lib -- audits::benchmark",
             lost.len(),
             lost.join("\n")
         );

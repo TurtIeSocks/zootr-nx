@@ -62,7 +62,7 @@ struct CheckPeek {
 
 /// One entry of a file: its table, and its lines from its table line to
 /// the last before the next entry's.
-pub(crate) struct Block {
+pub struct Block {
     pub table: String,
     pub lines: std::ops::Range<usize>,
 }
@@ -70,7 +70,7 @@ pub(crate) struct Block {
 /// The entries of `lines`, by their table lines, a table's own subtables
 /// (`[[region.link]]`) in its entry. Lines before the first are no
 /// entry's.
-pub(crate) fn blocks(lines: &[&str]) -> Vec<Block> {
+pub fn blocks(lines: &[&str]) -> Vec<Block> {
     let mut out: Vec<Block> = vec![];
     for (i, line) in lines.iter().enumerate() {
         let Some(name) = header(line) else { continue };

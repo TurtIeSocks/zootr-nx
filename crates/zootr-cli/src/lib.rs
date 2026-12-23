@@ -4,7 +4,10 @@
 // by, so a file that moves up from the library needs no edit.
 #[allow(unused_imports)]
 use zootr::*;
-// The upper layer's the same way. `ap` and `map` are in both: the upper
+// The developer commands' the same way.
+#[allow(unused_imports)]
+use zootr_devtools::*;
+// The upper layer's too. `ap` and `map` are in both: the upper
 // one re-exports the library's, so it is the one named.
 #[allow(unused_imports)]
 use zootr_live::*;

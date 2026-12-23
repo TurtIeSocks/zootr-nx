@@ -8,9 +8,9 @@ use std::fmt::Write;
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
-use super::added;
-use super::nothing::{self, every_check};
+use crate::bare::{self, every_check};
 use crate::checks::ItemCheck;
+use crate::logic::added;
 use crate::rules::rooms::{Key, MAIN, Room};
 use crate::rules::switches::Switches;
 use crate::rules::{Book, Ctx};
@@ -37,7 +37,7 @@ pub fn show(romfs: &Romfs, book: &Book, folder: &str, room: Option<u32>) -> Resu
     let items: HashMap<u64, ItemCheck> = (every_check(romfs)?.into_iter())
         .map(|c| (c.hash, c))
         .collect();
-    let ctx = Ctx::unrolled(&NewGame::from_settings(&nothing::settings())?);
+    let ctx = Ctx::unrolled(&NewGame::from_settings(&bare::settings())?);
     let said = Said {
         book,
         ctx: &ctx,

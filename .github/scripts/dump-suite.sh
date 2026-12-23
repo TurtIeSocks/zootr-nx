@@ -166,6 +166,8 @@ place() {
   top=${top#"crates/$library/src/"}
   top=${top%%/*}
   changed[$library]+=" ${top%.rs}"
+  # What logic reaches holding nothing: the always list.
+  [ "$library/$top" != zootr/logic ] || changed[zootr]+=" bare"
 }
 
 # owners FILE: a logic file counts for the rules, and for every module
@@ -174,7 +176,7 @@ place() {
 declare -A named
 owners() {
   local rest=${1#./crates/zootr-logic/data/} needle hit
-  changed[zootr]+=" rules logic tools"
+  changed[zootr]+=" rules logic tools bare"
   # A place's keys and silver rupee puzzles, and each check's name and
   # impossible or gap mark, are read from every place alike.
   case $rest in

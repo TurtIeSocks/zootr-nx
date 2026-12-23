@@ -9,15 +9,14 @@ use std::sync::OnceLock;
 use anyhow::{Context, Result};
 use oot_api::Ability;
 
-pub mod audit;
 mod check;
 mod ctx;
 pub mod data;
 pub mod defeat;
 mod expand;
 pub(crate) mod files;
-pub(crate) mod friendly;
-pub(crate) mod halves;
+pub mod friendly;
+pub mod halves;
 mod item;
 #[cfg(test)]
 mod ours;
@@ -25,7 +24,6 @@ mod ours;
 pub(crate) use item::holding;
 pub(crate) use item::{item, names as names_held};
 pub mod kinds;
-pub mod quest_gates;
 pub mod rooms;
 pub mod rule_box;
 pub mod schema;
@@ -43,7 +41,7 @@ pub use data::{LOGIC_DIR, Origin};
 pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
 pub use words::{Words, water_word};
 pub use zootr_logic::engine::{Have, Need, texts};
-pub use zootr_logic::files::{ALWAYS, NEVER};
+pub use zootr_logic::files::{ALWAYS, NEVER, always};
 pub use zootr_logic::lang::{Expr, flag_hash, parse};
 
 /// Any attack Link has.

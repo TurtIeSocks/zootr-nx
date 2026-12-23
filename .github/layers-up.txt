@@ -50,16 +50,10 @@ logic/locations.rs gifts
 logic/locations.rs scrubs
 logic/mod.rs cows
 logic/mod.rs shops
-logic/nothing.rs pickups
-logic/nothing.rs pool
-logic/nothing.rs roster
 logic/sources.rs carpenters
 logic/sources.rs gifts
 logic/sources.rs shops
 logic/start.rs gifts
-logic/why.rs ledger
-logic/why.rs shops
-logic/why.rs standing
 picked/mod.rs generate
 pickups/taken.rs generate
 places.rs generate
@@ -67,10 +61,6 @@ rescue/record.rs generate
 rules/ctx.rs enemies
 rules/ctx.rs shops
 rules/expand.rs silver
-rules/quest_gates.rs flagmap
-rules/quest_gates.rs gifts
-rules/quest_gates.rs ledger
-rules/quest_gates.rs roster
 rules/schema/values.rs ap
 rules/words/mod.rs key_tints
 rules/words/mod.rs seed_names

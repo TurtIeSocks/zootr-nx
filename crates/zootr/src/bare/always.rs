@@ -1,6 +1,6 @@
 //! The always list (leak net spec): every check logic reaches holding
 //! nothing, from every way into its dungeon or area, with the Randomizer
-//! favorite and every ability shuffle on ([`super::nothing`]). Written to
+//! favorite and every ability shuffle on ([`super`]). Written to
 //! [`FILE`] in the logic data folder, one line per check, so a PR that
 //! makes a check always, or takes one away, shows it in its diff. The
 //! ledger's `always` reads the same reach.
@@ -10,9 +10,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use super::Graph;
-use super::nothing::{self, Bare};
-use super::scope::Scope;
+use super::{Bare, folders};
+use crate::logic::Graph;
+use crate::logic::scope::Scope;
 use crate::rules::{Book, Have};
 use crate::world::Era;
 
@@ -51,7 +51,7 @@ fn reached(
 pub fn rows(romfs: &Romfs, book: &Book) -> Result<Vec<Row>> {
     let bare = Bare::build(romfs, book)?;
     let world = &bare.world;
-    let folders = nothing::folders(book);
+    let folders = folders(book);
     let mut by_hash: BTreeMap<u64, Row> = BTreeMap::new();
     for id in bare.ids() {
         let area = folders.get(&id).unwrap_or(&id);
@@ -113,8 +113,8 @@ pub fn text(rows: &[Row]) -> String {
 mod tests {
     use std::path::Path;
 
-    use super::super::{Edge, Location};
     use super::*;
+    use crate::logic::{Edge, Location};
     use crate::rules::Need;
 
     /// A vale with a chest that needs nothing and one past a rock.
@@ -180,7 +180,7 @@ mod tests {
         assert!(
             committed == fresh,
             "{FILE} is stale: {} lines gone, {} new\n- {}\n+ {}\n\
-             Rewrite it: ZOOTR_ALWAYS=update cargo test -p zootr --lib -- logic::always",
+             Rewrite it: ZOOTR_ALWAYS=update cargo test -p zootr --lib -- bare::always",
             gone.len(),
             came.len(),
             (gone.iter().map(|s| s.as_str()).collect::<Vec<_>>()).join("\n- "),

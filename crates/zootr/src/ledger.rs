@@ -124,7 +124,7 @@ pub struct Row {
     /// being inside needs.
     pub ways_in: Vec<WayIn>,
     /// The ages logic reaches it at holding nothing, once in its area
-    /// (`logic::always`).
+    /// (`bare::always`).
     pub always: Always,
 }
 
@@ -322,8 +322,8 @@ pub fn build(
 
     let mut in_rooms = room_rules(&book);
     let ways = ways_by_node(&book);
-    let always = crate::logic::always::rows(romfs, &book)?;
-    let always = crate::logic::always::eras(&always);
+    let always = crate::bare::always::rows(romfs, &book)?;
+    let always = crate::bare::always::eras(&always);
     let rows = rows
         .into_iter()
         .zip(spots)
@@ -532,7 +532,7 @@ fn explain(c: &ItemCheck, new_game: &NewGame, breakable: &BTreeSet<String>) -> W
 
 /// Whether the maintainer keeps `c` out of the pool for good (the Treasure
 /// Chest Game's room chests, Dampe's repeat prizes): never a check.
-pub(crate) fn kept_out(c: &ItemCheck) -> bool {
+pub fn kept_out(c: &ItemCheck) -> bool {
     let open = Let {
         maps: MapsCompasses::Anywhere,
         keys: true,

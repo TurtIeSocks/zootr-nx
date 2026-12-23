@@ -665,7 +665,7 @@ pub fn room_part(room: u32, part: Key) -> String {
 }
 
 /// An entry one of yours can replace, by its key.
-pub(crate) trait Entry {
+pub trait Entry {
     fn key(&self) -> String;
     fn evidence(&self) -> &[String];
     /// Where it's written.
