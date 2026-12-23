@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use anyhow::{Context, Result, anyhow, bail};
-use nup_format::{Kind, Node, Nup};
+use nup_format::{Node, Nup};
 use ounce_formats::murmur3;
 use ounce_romfs::{Romfs, files_with_suffix};
 
@@ -20,15 +20,11 @@ mod release;
 pub mod version;
 #[cfg(any(test, feature = "fixture"))]
 pub use dev::*;
+pub use oot_dump::{TITLE, UPDATE};
 #[cfg(any(test, feature = "fixture"))]
 pub use release::dumped_main;
 pub use release::{Release, main_image, main_nso};
 
-/// Ocarina of Time's base title. Its update is `TITLE | 0x800`.
-pub const TITLE: u64 = 0x0400_4860_24DE_C000;
-/// The 1.1.1 update, the only update zootr reads. Its romfs names its
-/// resource size table `Product.111`.
-pub const UPDATE: u32 = 131072;
 /// The base package, the game as it came out: 1.0.0, read for a dump
 /// without an update. Its romfs stamps its files `Product.100`.
 pub const BASE: u32 = 65536;
@@ -108,13 +104,7 @@ fn romfs(nup: &Nup, release: Option<Release>) -> Result<(nup_format::Dir, Releas
     let packages = nup.packages();
     let romfs_of = |r: Release| {
         let (title, version) = r.package();
-        let kind = if r == Release::V111 {
-            Kind::Update
-        } else {
-            Kind::Base
-        };
-        (packages.iter())
-            .find(|p| p.kind == kind && p.title_id == title && p.version == version)
+        (nup.find_package(title, version))
             .and_then(|p| p.romfs)
             .map(|d| (d, r))
     };

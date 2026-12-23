@@ -10,7 +10,8 @@ use crate::{Placements, Quest, Quests, SAVED, Step, hash, ident};
 
 /// The game's title id. Its update's is this with `0x800` set.
 pub const TITLE: u64 = 0x0400_4860_24DE_C000;
-/// The 1.1.1 update's version, as its package has it.
+/// The 1.1.1 update's version, as its package has it: the only update zootr
+/// reads. Its romfs names its resource size table `Product.111`.
 pub const UPDATE: u32 = 131072;
 
 /// The quest table: a row a quest, its id ending in the quest's file name.
@@ -32,8 +33,7 @@ impl Dump {
     pub fn open(path: &Path) -> Result<Self> {
         let at = path.display();
         let nup = Nup::open(path).with_context(|| format!("opening {at}"))?;
-        let romfs = (nup.packages().iter())
-            .find(|p| p.title_id == TITLE | 0x800 && p.version == UPDATE)
+        let romfs = (nup.find_package(TITLE | 0x800, UPDATE))
             .and_then(|p| p.romfs)
             .with_context(|| format!("{at} has no 1.1.1 update of the game"))?;
         let Some(Node::File(dicts)) = nup.find(romfs, DICTS) else {

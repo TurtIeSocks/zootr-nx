@@ -68,8 +68,7 @@ pub fn main_nso(path: &Path, release: Release) -> Result<Vec<u8>> {
     let nup = open(path)?;
     let (title, version) = release.package();
     let name = release.name();
-    let exefs = (nup.packages().iter())
-        .find(|p| p.title_id == title && p.version == version)
+    let exefs = (nup.find_package(title, version))
         .and_then(|p| p.exefs)
         .with_context(|| {
             format!("this dump has no {name} exefs (title {title:016X}, version {version})")
