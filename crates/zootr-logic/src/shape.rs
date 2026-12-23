@@ -182,8 +182,7 @@ pub fn hook_faces(romfs: &Romfs, actor: &str) -> Result<Vec<Face>> {
 
 /// A primitive of kind `kind` as a [`Face`], when it sticks.
 fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
-    let sticks = array(prim, field::MATERIAL_PRESETS.get())
-        .any(|m| matches!(m, Byml::String(s) if s.as_str() == field::WALL_STICK_HOOKSHOT.get()));
+    let sticks = preset_names(prim).any(|m| m == field::WALL_STICK_HOOKSHOT.get());
     if !sticks {
         return None;
     }
