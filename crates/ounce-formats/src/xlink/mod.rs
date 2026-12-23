@@ -228,40 +228,80 @@ pub fn nest(file: &[u8], from: &str, key: &str, case: &str, to: &str) -> Result<
 /// call they play and no triggers on the property yet.
 pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<Vec<u8>> {
     writable(file)?;
-    let r = Reader(file);
     let (a, b) = (user(file, from)?, user(file, to)?);
-    let (theirs, mine) = (properties(file, &a)?, properties(file, &b)?);
-    let (their_triggers, _) = trigger_table(file, &a, PROPERTY_TRIGGERS)?;
-    let trigger_at = |t: usize| their_triggers + t * TRIGGER_TABLES[PROPERTY_TRIGGERS];
-    let played = |t: usize| -> Result<&str> {
-        let call = trigger_call(file, &a, trigger_at(t) + TRIGGER_CALL)?;
-        a.name(file, call)
-    };
-    let mut k = None;
-    for (i, p) in theirs.iter().enumerate() {
+    let theirs = properties(file, &a)?;
+    let k = property_playing(file, &a, &theirs, plays)?
+        .with_context(|| format!("no property of {from}'s plays {plays}"))?;
+    let copy = property_copy(file, &a, &b, &theirs, k, [from, to])?;
+    splice_property(file, &b, copy)
+}
+
+/// The last of `user`'s properties `props` to play `plays`.
+fn property_playing(
+    file: &[u8],
+    user: &User,
+    props: &[Property],
+    plays: &str,
+) -> Result<Option<usize>> {
+    let (triggers, _) = trigger_table(file, user, PROPERTY_TRIGGERS)?;
+    let mut found = None;
+    for (i, p) in props.iter().enumerate() {
         for t in p.first..=p.last {
-            if played(t)? == plays {
-                k = Some(i);
+            if played(file, user, triggers, t)? == plays {
+                found = Some(i);
             }
         }
     }
-    let k = k.with_context(|| format!("no property of {from}'s plays {plays}"))?;
+    Ok(found)
+}
+
+/// The name of the call that trigger `t` of `user`'s property triggers, at
+/// `triggers`, plays.
+fn played<'a>(file: &'a [u8], user: &User, triggers: usize, t: usize) -> Result<&'a str> {
+    let at = triggers + t * TRIGGER_TABLES[PROPERTY_TRIGGERS] + TRIGGER_CALL;
+    user.name(file, trigger_call(file, user, at)?)
+}
+
+/// What a copied property puts into its new user.
+struct PropertyCopy<'a> {
+    /// Its triggers, and the index of the first among the user's.
+    triggers: Vec<u8>,
+    first: usize,
+    /// The user's whole property table, the new one in it.
+    props: Vec<u8>,
+    /// The local to add, and where in the file it goes.
+    local: Option<(usize, &'a [u8])>,
+}
+
+/// Property `k` of user `a`'s `theirs`, made over for user `b`. The names
+/// are the two users'.
+fn property_copy<'a>(
+    file: &'a [u8],
+    a: &User,
+    b: &User,
+    theirs: &[Property],
+    k: usize,
+    [from, to]: [&str; 2],
+) -> Result<PropertyCopy<'a>> {
+    let r = Reader(file);
+    let mine = properties(file, b)?;
     let prop = &theirs[k];
     let name = String::from_utf8_lossy(prop.name);
     let has = |n: &[u8]| mine.iter().any(|p| p.name == n);
     ensure!(!has(prop.name), "{to} already has triggers on {name}");
     ensure!(r.u32(prop.at + IS_GLOBAL)? == 0, "{name} is global");
+    let (their_triggers, _) = trigger_table(file, a, PROPERTY_TRIGGERS)?;
+    let size = TRIGGER_TABLES[PROPERTY_TRIGGERS];
     let mut triggers = Vec::new();
     for t in prop.first..=prop.last {
+        let at = their_triggers + t * size;
         ensure!(
-            r.u32(trigger_at(t) + OVERWRITE)? == NO_OVERWRITE,
+            r.u32(at + OVERWRITE)? == NO_OVERWRITE,
             "a trigger on {name} overwrites its call's params"
         );
-        let call = played(t)?;
-        let own = find(file, &b, call)?.with_context(|| format!("{to} has no {call}"))?;
-        let mut entry = r
-            .bytes(trigger_at(t), TRIGGER_TABLES[PROPERTY_TRIGGERS])?
-            .to_vec();
+        let call = played(file, a, their_triggers, t)?;
+        let own = find(file, b, call)?.with_context(|| format!("{to} has no {call}"))?;
+        let mut entry = r.bytes(at, size)?.to_vec();
         put(
             &mut entry,
             TRIGGER_CALL,
@@ -272,12 +312,11 @@ pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<V
     // It goes after each property it follows in `from` that `to` has, and
     // its triggers before theirs from there on.
     let place = theirs[..k].iter().filter(|p| has(p.name)).count();
-    let (my_triggers, my_count) = trigger_table(file, &b, PROPERTY_TRIGGERS)?;
+    let (_, my_count) = trigger_table(file, b, PROPERTY_TRIGGERS)?;
     let first = mine.get(place).map_or(my_count, |p| p.first);
     let added = prop.last - prop.first + 1;
-    let size = TRIGGER_TABLES[PROPERTIES];
     let entry = |at: usize, first: usize, last: usize| -> Result<Vec<u8>> {
-        let mut entry = r.bytes(at, size)?.to_vec();
+        let mut entry = r.bytes(at, TRIGGER_TABLES[PROPERTIES])?.to_vec();
         put_u32(&mut entry, FIRST_TRIGGER, first as u32);
         put_u32(&mut entry, LAST_TRIGGER, last as u32);
         Ok(entry)
@@ -288,11 +327,11 @@ pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<V
         props.push(entry(p.at, p.first + by, p.last + by)?);
     }
     props.insert(place, entry(prop.at, first, first + added - 1)?);
-    let locals = local_names(file, &b)?;
+    let locals = local_names(file, b)?;
     let local = match locals.contains(&prop.name) {
         true => None,
         false => {
-            let theirs = local_names(file, &a)?;
+            let theirs = local_names(file, a)?;
             let k = (theirs.iter().position(|l| *l == prop.name))
                 .with_context(|| format!("{name} isn't among {from}'s locals"))?;
             let entry = r.bytes(a.base + USER_HEADER + LOCAL * k, LOCAL)?;
@@ -300,19 +339,34 @@ pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<V
             Some((b.base + USER_HEADER + LOCAL * at, entry))
         }
     };
+    Ok(PropertyCopy {
+        triggers,
+        first,
+        props: props.concat(),
+        local,
+    })
+}
+
+/// `file` with `copy` put into user `b`, and `b`'s counts and every offset
+/// past it up to date.
+fn splice_property(file: &[u8], b: &User, copy: PropertyCopy) -> Result<Vec<u8>> {
+    let r = Reader(file);
     // Spliced from the end back, so each place in `file` still holds.
-    let (props_at, _) = trigger_table(file, &b, PROPERTIES)?;
+    let (triggers_at, _) = trigger_table(file, b, PROPERTY_TRIGGERS)?;
+    let (props_at, props) = trigger_table(file, b, PROPERTIES)?;
+    let size = TRIGGER_TABLES[PROPERTY_TRIGGERS];
+    let added = copy.triggers.len() / size;
     let mut out = file.to_vec();
-    let at = my_triggers + first * TRIGGER_TABLES[PROPERTY_TRIGGERS];
-    out.splice(at..at, triggers);
-    out.splice(props_at..props_at + size * mine.len(), props.concat());
-    if let Some((at, entry)) = local {
+    let at = triggers_at + copy.first * size;
+    out.splice(at..at, copy.triggers);
+    out.splice(
+        props_at..props_at + TRIGGER_TABLES[PROPERTIES] * props,
+        copy.props,
+    );
+    if let Some((at, entry)) = copy.local {
         out.splice(at..at, entry.iter().copied());
-        put(
-            &mut out,
-            b.base + LOCALS,
-            &(locals.len() as u16 + 1).to_le_bytes(),
-        );
+        let locals = r.u16(b.base + LOCALS)? + 1;
+        put(&mut out, b.base + LOCALS, &locals.to_le_bytes());
         let triggers = r.u64(b.base + TRIGGERS)? + LOCAL as u64;
         put(&mut out, b.base + TRIGGERS, &triggers.to_le_bytes());
     }
@@ -320,7 +374,7 @@ pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<V
         let count = r.u32(b.base + TRIGGER_COUNTS + 4 * t)? + more as u32;
         put_u32(&mut out, b.base + TRIGGER_COUNTS + 4 * t, count);
     }
-    moved_past(file, &b, &mut out)?;
+    moved_past(file, b, &mut out)?;
     Ok(out)
 }
 
@@ -359,11 +413,7 @@ pub fn property_names<'a>(file: &'a [u8], user_name: &str) -> Result<Vec<(&'a st
     (properties(file, &u)?.into_iter())
         .map(|p| {
             let calls = (p.first..=p.last)
-                .map(|t| {
-                    let at = triggers + t * TRIGGER_TABLES[PROPERTY_TRIGGERS] + TRIGGER_CALL;
-                    let call = trigger_call(file, &u, at)?;
-                    u.name(file, call)
-                })
+                .map(|t| played(file, &u, triggers, t))
                 .collect::<Result<_>>()?;
             Ok((std::str::from_utf8(p.name)?, calls))
         })
