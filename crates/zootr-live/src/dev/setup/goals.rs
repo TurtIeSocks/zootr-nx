@@ -1,7 +1,7 @@
 //! A test setup's goal lines, as the game holds them: a compare on one
 //! value, or a goal (`zootr_logic::goals`).
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, anyhow, ensure};
 use serde::Serialize;
 
 use crate::live;
@@ -21,6 +21,34 @@ pub struct Goal {
 }
 
 impl Goal {
+    /// Each of `lines` as the game holds it, as [`Goal::check`] reads one.
+    /// Fails once a read says the game is gone or out of time: a goal it
+    /// didn't answer for is neither met nor unmet.
+    pub(super) fn all(
+        lines: &[String],
+        gd: &GameData,
+        read: impl Fn(u32) -> Result<String>,
+    ) -> Result<Vec<Self>> {
+        let mut goals = Vec::new();
+        for line in lines {
+            let mut lost = None;
+            let goal = Self::check(line, gd, |hash| {
+                read(hash).map_err(|e| {
+                    let said = anyhow!("{e:#}");
+                    if live::is_final(&e) {
+                        lost = Some(e);
+                    }
+                    said
+                })
+            });
+            if let Some(e) = lost {
+                return Err(e.context(format!("reading the goal {}", goal.name)));
+            }
+            goals.push(goal);
+        }
+        Ok(goals)
+    }
+
     /// `text`, a [`GoalLine`], as the game holds it, each value read with
     /// `read(hash)`.
     pub(crate) fn check(
@@ -156,8 +184,6 @@ pub fn goal_line(text: &str) -> Result<GoalLine<'_>> {
 
 #[cfg(test)]
 mod tests {
-    use anyhow::anyhow;
-
     use super::*;
     use zootr_game::known::{flag, item};
 
@@ -182,6 +208,24 @@ mod tests {
         );
         let bad = Goal::check("Nope", &gd, shows("true"));
         assert!(!bad.met && bad.error.unwrap().contains("`Nope` isn't a goal word"));
+    }
+
+    #[test]
+    fn goals_a_gone_game_cant_answer_fail_and_another_failure_is_its_goals_own() {
+        let lines = ["FakeCount>=3".to_owned(), "FakeOther=1".to_owned()];
+        let gd = GameData::default();
+        let gone = |_| Err(anyhow::Error::from(live::OutOfTime).context("a fake read"));
+        let e = Goal::all(&lines, &gd, gone).unwrap_err();
+        assert!(live::is_final(&e), "{e:#}");
+        assert!(format!("{e:#}").contains("FakeCount"), "{e:#}");
+        let other = live::hash("FakeOther").unwrap();
+        let read = |hash| match hash == other {
+            true => Err(anyhow!("no entry")),
+            false => Ok("3".to_owned()),
+        };
+        let goals = Goal::all(&lines, &gd, read).unwrap();
+        assert!(goals[0].met);
+        assert_eq!(goals[1].error.as_deref(), Some("no entry"));
     }
 
     #[test]

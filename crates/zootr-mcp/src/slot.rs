@@ -337,7 +337,7 @@ impl Play for Live {
             goals: lines.to_vec(),
             ..Default::default()
         };
-        Ok(part("goals", || self.dev.goals(&self.gd, &setup)))
+        part("goals", || self.dev.goals(&self.gd, &setup))
     }
 
     fn dismiss(&mut self) -> Result<Dismissed> {

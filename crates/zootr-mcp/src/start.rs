@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use zootr_game::warp::Side;
 use zootr_game::world::Era;
 use zootr_ids::settings::Settings;
+use zootr_ids::starting::{Given, given};
 use zootr_seed::generate::{Drafts, Extras};
 use zootr_services::asked::{self, Asked, SeedArgs};
 use zootr_services::config::TestSetup;
@@ -240,11 +241,16 @@ impl Start {
     /// the song is given again in play, and a give in play records both.
     pub fn live(&self) -> TestSetup {
         let test = self.setup.test();
-        let song = zootr_game::known::item::MELODY_SCARECROW_SONG.get();
+        let song = zootr_game::known::item::MELODY_SCARECROW_SONG;
+        let is_song = |word: &String| match given(word) {
+            Given::Pouch(actor) => actor == song,
+            Given::Actor(actor) => *song == *actor,
+            _ => false,
+        };
         match self.save {
             Some(_) => test,
             None => TestSetup {
-                give: test.give.iter().filter(|w| *w == song).cloned().collect(),
+                give: test.give.iter().filter(|w| is_song(w)).cloned().collect(),
                 near: test.near,
                 side: test.side,
                 hour: test.hour,
@@ -349,6 +355,7 @@ fn flags(options: &toml::Table) -> (Vec<(String, String)>, Vec<String>) {
 mod tests {
     use clap::Parser;
     use zootr_game::known::item;
+    use zootr_ids::vocab::Item;
 
     use super::*;
 
@@ -459,6 +466,9 @@ guide = "fake-temple.md:212-218: (the quoted lines)"
         let song = item::MELODY_SCARECROW_SONG.get();
         let both = start(&format!(r#"["hookshot", "{song}"]"#));
         assert_eq!(both.live().give, [song], "only the song, for its melody");
+        let word = Item::ScarecrowsSong.word();
+        let named = start(&format!(r#"["hookshot", "{word}"]"#));
+        assert_eq!(named.live().give, [word], "by its word too");
         assert!(start(r#"["hookshot"]"#).live().give.is_empty());
     }
 

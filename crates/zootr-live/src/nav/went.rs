@@ -21,6 +21,8 @@ pub enum Reason {
     /// Link fell out of the map and the game put him back: he jumped
     /// far with no map change ([`super::shove::voided`]).
     VoidedOut,
+    /// The game put Link back off the spot a warp left him on.
+    ThrownBack,
     /// Out of time.
     Budget,
 }
@@ -31,6 +33,7 @@ said!(Reason {
     LeftMap => "left map",
     Event => "event",
     VoidedOut => "voided out",
+    ThrownBack => "thrown back",
     Budget => "budget",
 });
 

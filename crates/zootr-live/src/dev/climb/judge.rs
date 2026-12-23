@@ -163,7 +163,8 @@ pub fn walked(went: &Went) -> Ended {
         Some(Reason::Event) => Ended::Event,
         Some(Reason::Budget) => Ended::OutOfTime,
         Some(Reason::VoidedOut) => Ended::Fell,
-        Some(Reason::NoRoute | Reason::Blocked) | None => Ended::NoRoute,
+        // A climb's walk never warps, so nothing throws it back.
+        Some(Reason::NoRoute | Reason::Blocked | Reason::ThrownBack) | None => Ended::NoRoute,
     }
 }
 

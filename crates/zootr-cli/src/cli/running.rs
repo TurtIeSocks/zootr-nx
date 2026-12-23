@@ -550,7 +550,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         DevCommand::Checked { hash } => said(&game.checked(romfs, hash)?, false)?,
         DevCommand::Goals { name } => {
             let setup = saved_test(&name)?;
-            let goals = game.goals(&recorder::gamedata(romfs)?, &setup);
+            let goals = game.goals(&recorder::gamedata(romfs)?, &setup)?;
             let lines = goals.iter().map(|g| {
                 let now = g.now.as_deref().or(g.error.as_deref()).unwrap_or("");
                 format!(
