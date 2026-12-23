@@ -125,6 +125,7 @@ fn outcome(name: &str, touch: Touch, reached: bool, flags: bool, gone: bool) -> 
             (touch == Touch::Event && flags) || (reached && gone),
             Outcome::Opened,
         ),
+        Act::Face { .. } if kinds::is_pedestal(name) => said(touch == Touch::Event, Outcome::Took),
         Act::Face { .. } => said(touch == Touch::Event, Outcome::Talked),
         // A pickup goes the collect way, but under water.
         Act::Over => said(reached && gone, Outcome::Took),

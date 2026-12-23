@@ -199,9 +199,22 @@ pub fn frame(what: impl fmt::Display) -> Result<PathBuf> {
 }
 
 impl<S: Sense, I: Input> Drive<'_, S, I> {
-    /// Walk through the door at `door` from the spot `from` before it: a
-    /// push toward a point past it, no A.
+    /// Go through the door at `door` from the spot `from` before it: walk
+    /// into it, and when it stays shut, press A there and walk again. A
+    /// dungeon's door opens to A, and one offered "Open" only once Link
+    /// had walked right into it (2026-12-22).
     fn through(&mut self, door: [f32; 3], from: [f32; 3]) -> Result<Touch> {
+        let walked = self.walk_through(door, from)?;
+        if walked != Touch::Nothing {
+            return Ok(walked);
+        }
+        self.input.press("A")?;
+        std::thread::sleep(self.settle);
+        self.walk_through(door, from)
+    }
+
+    /// One push toward a point past the door at `door`, from `from`.
+    fn walk_through(&mut self, door: [f32; 3], from: [f32; 3]) -> Result<Touch> {
         let map = self.sense.state()?.map;
         let [ux, uz] = flat_dir(from, door);
         let past = [door[0] + ux * PAST, door[1], door[2] + uz * PAST];
@@ -715,6 +728,24 @@ mod tests {
             "{:?}",
             world.presses
         );
+    }
+
+    #[test]
+    fn a_door_that_opens_to_a_is_walked_through() {
+        needs_names!();
+        let door = placed("Obj_FakeCave_SwitchShutter_A", Some(5), [10.0, 0.0, 2.0]);
+        let (used, eyes) = touched(&door, |e| {
+            let mut world = e.0.borrow_mut();
+            world.walls = vec![[9.9, 0.0, 10.1, 4.0]];
+            world.after_press = Some(Box::new(|w| {
+                if w.presses.last().is_some_and(|b| b == "A") {
+                    w.walls.clear();
+                }
+            }));
+        });
+        assert_eq!(used.result, Touch::Entered);
+        let presses = eyes.0.borrow().presses.clone();
+        assert_eq!(presses.iter().filter(|b| *b == "A").count(), 1);
     }
 
     #[test]
