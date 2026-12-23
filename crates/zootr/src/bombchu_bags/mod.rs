@@ -301,9 +301,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
-        game_data(&mut doc.root).unwrap();
-        let gd = gamedata::GameData::parse(&doc.to_binary()).unwrap();
+        let gd = gamedata::GameData::edited(&romfs, game_data).unwrap();
         let slot = ounce_formats::murmur3(slot_entry());
         assert_eq!(slot, zootr_hook::switches::BOMBCHU_SLOT);
         assert_eq!(gd.kind(slot), Some("String64"));

@@ -292,10 +292,10 @@ mod tests {
         let copy = copy_hash(*of, 1);
 
         // The slot's own gate, then the step's.
-        let mut doc =
-            ounce_formats::BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
-        crate::gamedata::add_exps(&mut doc.root, &shelves.exps).unwrap();
-        let mut ours = GameData::parse(&doc.to_binary()).unwrap();
+        let mut ours = GameData::edited(&romfs, |root| {
+            crate::gamedata::add_exps(root, &shelves.exps)
+        })
+        .unwrap();
         ours.learn(&own.flag);
         let bang = if own.negated { "!" } else { "" };
         let exp = ours.expr(&format!("ZootrShelf.{copy}")).unwrap().unwrap();

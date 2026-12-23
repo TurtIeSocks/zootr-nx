@@ -72,7 +72,7 @@ pub fn stand_in(wall: &mut Byml) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::BymlDoc;
+
     use ounce_romfs::ActorPack;
 
     use super::*;
@@ -132,9 +132,10 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         assert!(exps(&gd, AdultJabu::Always).unwrap().is_empty());
         let (name, program) = exps(&gd, AdultJabu::AfterMorpha).unwrap().remove(0);
-        let mut doc = BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
-        crate::gamedata::add_exps(&mut doc.root, &[(name, program)]).unwrap();
-        let new = GameData::parse(&doc.to_binary()).unwrap();
+        let new = GameData::edited(&romfs, |root| {
+            crate::gamedata::add_exps(root, &[(name, program)])
+        })
+        .unwrap();
         let name = |n: &Name| new.name(ounce_formats::murmur3(n));
         assert_eq!(
             new.expr(SHUT).unwrap().unwrap(),

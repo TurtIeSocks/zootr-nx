@@ -10,6 +10,7 @@ use oot_api::{
 };
 use ounce_formats::Byml;
 
+use crate::checks::hash_of;
 use crate::gamedata::{GameData, got_flag};
 use crate::known::{field, flag};
 use crate::savefile;
@@ -415,13 +416,12 @@ pub fn apply(gd: &GameData, root: &mut Byml, edits: &[String]) -> Result<Vec<Str
             .with_context(|| format!("{name} isn't in {}", flag::GAME_DATA))?;
         let raw =
             value::scalar(gd, table, text).with_context(|| format!("setting {name} to {text}"))?;
-        let hash = i64::from(hash);
         let entry = tables
             .get_mut(table)
             .with_context(|| format!("no {table} table"))?
             .as_mut_array()?
             .iter_mut()
-            .find(|e| e["Hash"].as_int::<i64>().is_ok_and(|h| h == hash))
+            .find(|e| hash_of(e) == Some(hash.into()))
             .with_context(|| format!("{name} isn't in the {table} table"))?
             .as_mut_map()?;
         let old = entry
@@ -476,8 +476,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let mut doc =
-            ounce_formats::BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
+        let mut doc = crate::gamedata::document(&romfs).unwrap();
         let pouch = crate::items::scan(&romfs).unwrap();
         for p in &PRESETS {
             let edits = (p.edits)();

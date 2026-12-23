@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::Byml;
 use ounce_romfs::{ModBuilder, Romfs, pack_file};
 use zootr_hook::Cursor;
 use zootr_hook::look::LookSpec;
@@ -451,7 +451,7 @@ pub fn write_mod(
         !new_game.keep_chests,
     )?);
     edits.extend(new_game.defaults.iter().cloned());
-    let mut data = BymlDoc::parse(&romfs.read(gamedata::PATH)?)?;
+    let mut data = gamedata::document(romfs)?;
     let defaults = parts.game_data(&mut data.root, &gd, &slots, &shelves, &edits)?;
     let (fields, look, cursors) = parts.assets(&mut builder, &shelves, &mut tables)?;
     let mut maps = banc::Banc::new(&parts, &all, &shelves, &fields)?;

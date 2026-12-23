@@ -77,13 +77,7 @@ pub fn game_data(root: &mut Byml) -> Result<()> {
     let ever = [child, child, Op::Not, Op::Or];
     let thawed = flag::SEQUENCE_IS_ALTERNATIVE_ZORA_DOMAIN_ADULT;
     for (name, program) in [(WATER, &ever[..]), (thawed, &adult)] {
-        let values = gamedata::program(root, name)?;
-        let template = (values.iter())
-            .filter_map(|v| v.as_array().ok())
-            .find(|i| i.len() == 2)
-            .with_context(|| format!("{name} reads nothing"))?
-            .to_vec();
-        *values = gamedata::instructions(&template, program)?;
+        gamedata::rewrite(root, name, program)?;
     }
     Ok(())
 }

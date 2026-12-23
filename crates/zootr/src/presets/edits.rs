@@ -363,8 +363,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let mut doc =
-            ounce_formats::BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
+        let mut doc = crate::gamedata::document(&romfs).unwrap();
         apply(&gd, &mut doc.root, &met_zelda()).unwrap();
         let bad = format!("{}=maybe", flag::HAVE_PLAYED_EVENT_DM_HRL_CASTLE_0020);
         let err = format!("{:#}", apply(&gd, &mut doc.root, &[bad]).unwrap_err());

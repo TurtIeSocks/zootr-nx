@@ -608,11 +608,10 @@ fn each(parts: &[Part], look: &mut Look) -> Result<Vec<bool>> {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::BymlDoc;
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::gamedata::{self, add_exps, got_flag};
+    use crate::gamedata::{add_exps, got_flag};
     use crate::rules::Have;
     use crate::settings::{NewGame, Settings};
     use crate::world::Era;
@@ -823,10 +822,11 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
         let goal = Goal::parse("2 of medallions and beat:gohma and item:zeldas-lullaby").unwrap();
-        let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
         let name = "ZootrFakeGoal".to_string();
-        add_exps(&mut doc.root, &[(name.clone(), goal.program(&gd).unwrap())]).unwrap();
-        let mut edited = GameData::parse(&doc.to_binary()).unwrap();
+        let mut edited = GameData::edited(&romfs, |root| {
+            add_exps(root, &[(name.clone(), goal.program(&gd).unwrap())])
+        })
+        .unwrap();
         let medal = crate::bridge::MEDALLIONS[0];
         let stock = format!("PouchData.{medal}.{}", flag::STOCK_NUM);
         let song = got_flag(Item::ZeldasLullaby.held().unwrap());

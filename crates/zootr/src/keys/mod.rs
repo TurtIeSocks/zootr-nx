@@ -840,8 +840,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let mut doc =
-            ounce_formats::BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
+        let mut doc = crate::gamedata::document(&romfs).unwrap();
         presets::apply(
             &gd,
             &mut doc.root,
