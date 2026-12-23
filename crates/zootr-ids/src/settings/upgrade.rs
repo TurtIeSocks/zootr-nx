@@ -6,7 +6,7 @@ use serde_json::Value;
 use super::difficulty::Percent;
 use super::{
     BIG_POES, Beans, Bombchus, BossKeys, Bridge, CUCCOS, DoorOfTime, DungeonKeys, DungeonRewards,
-    Enemies, Frogs, GerudoFortress, MapsCompasses, OpenForest, Pick, Scrubs, Settings, Sizes,
+    Enemies, Frogs, GerudoFortress, MapsCompasses, OpenForest, Pick, Scrubs, Settings, Sizes, Skip,
     StoneHints, Trials,
 };
 
@@ -293,7 +293,7 @@ const STARTING: [(&str, &[Item]); 9] = [
 pub struct SettingsVersion(u32);
 
 impl SettingsVersion {
-    /// The randomizer's defaults: the Randomizer favorite's values.
+    /// The randomizer's defaults ([`randomizer_defaults`]).
     pub const RANDOMIZER: Self = Self(1);
     /// Every setting at the game's own behavior.
     pub const VANILLA: Self = Self(2);
@@ -335,12 +335,38 @@ impl Default for SettingsVersion {
 }
 
 /// A settings map saved before the vanilla defaults that set nothing, as
-/// it loads now: the Randomizer favorite, at the hood speed it played at.
+/// it loads now: the defaults of its day, and what every seed did.
 #[cfg(any(test, feature = "fixture"))]
 pub fn before_vanilla() -> Settings {
     let mut settings = Settings::new();
     upgrade(&mut settings, SettingsVersion::RANDOMIZER);
     settings
+}
+
+/// Every setting the defaults had on before they went vanilla, at its value
+/// then. The Randomizer favorite started as these and has changed since, so
+/// they're written out here: an old seed takes nothing newer. The hood ran at
+/// Link's own speed.
+fn randomizer_defaults() -> Settings {
+    let start = Start::of(&[Item::MasterSword]);
+    Settings::from([
+        (Setting::Chests, true.into()),
+        (Setting::Scrubs, Scrubs::All.into()),
+        (Setting::ProgressiveItems, true.into()),
+        (Setting::QuietNavi, true.into()),
+        (Setting::Skip(Skip::Intro), true.into()),
+        (Setting::Skip(Skip::Arrivals), true.into()),
+        (Setting::Menus, true.into()),
+        (Setting::NoTutorials, true.into()),
+        (Setting::NoPickupTexts, true.into()),
+        (Setting::DoorOfTime, DoorOfTime::Open.into()),
+        (Setting::Bombchus, Bombchus::Free.into()),
+        (Setting::BunnyHoodSpeed, Percent::VANILLA.0.into()),
+        (
+            Setting::StartInventory,
+            serde_json::to_value(start).expect("a map"),
+        ),
+    ])
 }
 
 /// Keeps the game's packs in the `settings` of a seed made before
@@ -442,12 +468,12 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
         for id in super::favorites::COMFORTS {
             settings.or_set(id, true);
         }
+        // Every seed dropped Biggoron's wait too.
+        settings.or_set(Setting::BiggoronNoClock, true);
     }
-    // A setting left at the randomizer's default keeps it. The hood ran at
-    // Link's own speed then, before the favorite sped it up.
+    // A setting left at the randomizer's default keeps it.
     if from < SettingsVersion::VANILLA {
-        settings.or_set(Setting::BunnyHoodSpeed, Percent::VANILLA.0);
-        settings.fill(super::favorites::randomizer());
+        settings.fill(randomizer_defaults());
     }
     kept
 }
@@ -489,8 +515,58 @@ mod tests {
         }
     }
 
-    /// Off says so, or a file from before the defaults went vanilla would
-    /// take the Randomizer favorite's count.
+    /// The defaults as they were, to the setting: one the Randomizer
+    /// favorite took on since stays out of a seed made before it.
+    #[test]
+    fn settings_from_before_the_vanilla_defaults_take_only_what_was_on_then() {
+        let start = Start::of(&[Item::MasterSword]);
+        let want = Settings::from([
+            (Setting::Chests, true.into()),
+            (Setting::Scrubs, Scrubs::All.into()),
+            (Setting::ProgressiveItems, true.into()),
+            (Setting::QuietNavi, true.into()),
+            (Setting::Skip(Skip::Intro), true.into()),
+            (Setting::Skip(Skip::Arrivals), true.into()),
+            (Setting::Menus, true.into()),
+            (Setting::NoTutorials, true.into()),
+            (Setting::NoPickupTexts, true.into()),
+            (Setting::DoorOfTime, DoorOfTime::Open.into()),
+            (Setting::Bombchus, Bombchus::Free.into()),
+            (Setting::BunnyHoodSpeed, 100.into()),
+            (
+                Setting::StartInventory,
+                serde_json::to_value(start).unwrap(),
+            ),
+            // What every seed did, a setting since.
+            (Setting::ShuffleMagicMeter, true.into()),
+            (Setting::BiggoronNoClock, true.into()),
+            (Setting::KeepProgress, true.into()),
+            (Setting::KeyColors, true.into()),
+            (Setting::MenuCycling, true.into()),
+            (Setting::RandomizerTab, true.into()),
+            (Setting::ReturnToStart, true.into()),
+        ]);
+        assert_eq!(before_vanilla(), want);
+    }
+
+    /// Every seed dropped Biggoron's wait until it was a setting, first
+    /// released after [`SettingsVersion::EARLY_GRANNY`].
+    #[test]
+    fn older_settings_keep_no_clock_for_biggoron() {
+        let saved = |from| {
+            let mut s = Settings::new();
+            upgrade(&mut s, from);
+            s.get(Setting::BiggoronNoClock).cloned()
+        };
+        assert_eq!(saved(SettingsVersion::VANILLA), Some(true.into()));
+        assert_eq!(saved(SettingsVersion::EARLY_GRANNY), Some(true.into()));
+        assert_eq!(saved(SettingsVersion::COMFORTS), None);
+        let mut off = Settings::from([(Setting::BiggoronNoClock, false.into())]);
+        upgrade(&mut off, SettingsVersion::EARLY_GRANNY);
+        assert_eq!(off.get(Setting::BiggoronNoClock), Some(&false.into()));
+    }
+
+    /// Off says so, as the game's own count.
     #[test]
     fn one_cucco_and_one_big_poe_become_counts() {
         let was = [
