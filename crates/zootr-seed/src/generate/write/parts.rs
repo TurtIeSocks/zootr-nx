@@ -357,7 +357,7 @@ impl<'a> Parts<'a> {
             cursors = entries;
         }
         if new_game.on.has(Setting::GateShopShields) {
-            shops::gate::write(romfs, builder, &shelves.sold)?;
+            shops::gate::write(romfs, builder)?;
         }
         if new_game.on.has(Setting::DaySkulltulas) {
             day_skulltulas::write(builder)?;
