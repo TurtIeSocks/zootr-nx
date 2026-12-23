@@ -11,7 +11,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, murmur3};
 use ounce_romfs::{ModBuilder, pack_file};
 use roead::sarc::{Sarc, SarcWriter};
 use zootr_hook::switches::BOMBS;
@@ -71,7 +71,7 @@ fn supply(path: &str) -> bool {
 
 /// Whether `row` drops bombs.
 fn is_bomb(row: &Byml) -> bool {
-    let kind = row.as_map().ok().and_then(|r| r.get(field::TYPE.get()));
+    let kind = row.look(field::TYPE);
     matches!(kind, Some(Byml::U32(k)) if *k == bombs())
 }
 

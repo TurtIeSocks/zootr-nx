@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, paths};
+use ounce_formats::{Byml, BymlDoc, Fields, paths};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::actors::{insert, row};
@@ -43,7 +43,7 @@ pub fn events(romfs: &Romfs) -> Result<BTreeMap<String, Runs>> {
 /// What each event in setting table `doc` runs.
 pub fn runs(doc: &BymlDoc) -> BTreeMap<String, Runs> {
     let field = |r: &Byml, key: &str| -> Option<String> {
-        let s = r.as_map().ok()?.get(key)?.as_string().ok()?;
+        let s = r.text(key)?;
         (!s.is_empty()).then(|| s.to_string())
     };
     let rows = doc.root.as_array().into_iter().flatten().filter_map(|r| {
@@ -287,7 +287,7 @@ impl Events {
             name,
             like,
             |row| {
-                let list = row.get(LIST.get()).and_then(|v| v.as_string().ok());
+                let list = row.text(LIST);
                 let list = list.with_context(|| format!("event {like} names no {LIST}"))?;
                 let (dir, file) = list
                     .rsplit_once('/')
@@ -432,7 +432,7 @@ mod tests {
         assert_eq!(stem, field::SUB_EVENT.get());
         // The game's own sub events name the same list.
         let rows = events.setting.root.as_array().unwrap();
-        let lists = rows.iter().filter_map(|r| r.as_map().ok()?.get(LIST.get()));
+        let lists = rows.iter().filter_map(|r| r.look(LIST));
         assert!(
             lists
                 .filter(|l| l.as_string().is_ok_and(|l| *l == list))

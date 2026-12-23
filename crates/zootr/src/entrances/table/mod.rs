@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use super::{BLOCK, Role, door_of_actor, role};
@@ -24,7 +24,7 @@ mod interiors;
 pub type Block = [Option<Byml>; BLOCK.len()];
 
 pub(super) fn block_of(dynamic: &Byml) -> Block {
-    BLOCK.map(|key| dynamic.as_map().ok()?.get(&**key).cloned())
+    BLOCK.map(|key| dynamic.look(key).cloned())
 }
 
 /// `block`'s field `key`, if it names one.

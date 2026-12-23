@@ -8,10 +8,10 @@
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::Placement;
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
-use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML, hash_of, load_banc, str_field};
+use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML, hash_of, linked, load_banc, str_field};
 use crate::known::{Name, actor, field, flag, flow, map};
 
 /// The miss chest of each room, first to last.
@@ -44,16 +44,7 @@ pub(super) fn fields(romfs: &Romfs) -> Result<Vec<String>> {
 
 /// `key` of `chest`'s dynamic fields.
 fn dynamic<'a>(chest: &'a Byml, key: &str) -> Option<&'a str> {
-    str_field(chest.as_map().ok()?.get(DYNAMIC)?, key)
-}
-
-/// The placements `chest` links to.
-fn linked(chest: &Byml) -> Vec<u64> {
-    let links = chest.as_map().ok().and_then(|m| m.get("Links"));
-    let links = links.and_then(|l| l.as_array().ok()).map_or(&[][..], |l| l);
-    (links.iter())
-        .filter_map(|l| l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok())
-        .collect()
+    str_field(chest.look(DYNAMIC)?, key)
 }
 
 /// The fields giving each miss chest in `actors` its partner's: the
@@ -71,7 +62,7 @@ fn hits(actors: &[Byml]) -> Result<Vec<String>> {
             "chest {hash} runs {runs:?}, not the miss"
         );
         let kind = str_field(chest, GYAML);
-        let partners: Vec<&Byml> = (linked(chest).into_iter())
+        let partners: Vec<&Byml> = linked(chest)
             .filter_map(placed)
             .filter(|a| str_field(a, GYAML) == kind)
             .collect();

@@ -5,7 +5,7 @@
 //! starts that event once Link is free (`zootr_hook::traps`).
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 use roead::sarc::SarcWriter;
 use zootr_hook::traps::{END, EVENT, SENSOR};
@@ -379,12 +379,7 @@ fn named(set: &BymlMap, key: &Name, name: &str) -> Result<String> {
     let entry = entries(set, key)?
         .iter()
         .filter_map(|e| e.as_map().ok())
-        .find(|e| {
-            e.get("Name")
-                .and_then(|n| n.as_string().ok())
-                .map(|n| n.as_str())
-                == Some(name)
-        })
+        .find(|e| e.text("Name") == Some(name))
         .with_context(|| format!("no {key} {name}"))?;
     Ok(entry
         .get(FILE_PATH.get())

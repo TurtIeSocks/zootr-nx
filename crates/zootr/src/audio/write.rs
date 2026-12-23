@@ -284,6 +284,8 @@ fn rekey(graph: &mut Byml, song: &str) -> Result<Vec<String>> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::Fields;
+
     use super::*;
     use crate::audio::OCARINA;
 
@@ -309,7 +311,7 @@ mod tests {
             let (slot, song) = (track(slot).unwrap(), track(donor).unwrap().song.unwrap());
             let mut graph = graphs[slot.graph].clone();
             let keys: Vec<String> = (nodes(&mut graph).unwrap().into_iter())
-                .filter_map(|n| match n.as_map().ok()?.get("Key") {
+                .filter_map(|n| match n.look("Key") {
                     Some(Byml::String(k)) => Some(k.to_string()),
                     _ => None,
                 })
@@ -367,7 +369,7 @@ mod tests {
             );
             let mut graph = graphs[track(slot).unwrap().graph].clone();
             let keys: Vec<String> = (nodes(&mut graph).unwrap().into_iter())
-                .filter_map(|n| match n.as_map().ok()?.get("Key") {
+                .filter_map(|n| match n.look("Key") {
                     Some(Byml::String(k)) => Some(k.to_string()),
                     _ => None,
                 })

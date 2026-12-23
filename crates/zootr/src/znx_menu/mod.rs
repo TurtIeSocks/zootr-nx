@@ -3,7 +3,7 @@
 //! L and ZL from Key Items reach it, and it leaves as Key Items does.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::ModBuilder;
 
 use crate::known::menu;
@@ -104,7 +104,7 @@ const GUIDE: &str = crate::return_start::GUIDE;
 
 /// A screen row's name.
 fn row_name(r: &Byml) -> Option<String> {
-    let n = r.as_map().ok()?.get(menu::SCREEN_ROW_NAME.get())?;
+    let n = r.look(menu::SCREEN_ROW_NAME)?;
     Some(n.as_string().ok()?.to_string())
 }
 

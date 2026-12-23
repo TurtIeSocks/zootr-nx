@@ -7,7 +7,7 @@ use anyhow::Result;
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
-use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc, str_field, vec3};
+use crate::checks::{GYAML, actors, banc_files, dst, hash_of, load_banc, str_field, vec3};
 use crate::warp::map_of;
 
 /// One rail: its points in order, and whether it closes into a loop.
@@ -124,9 +124,7 @@ pub fn rails_in(romfs: &Romfs, map: &str) -> Result<(HashMap<u64, Rail>, Vec<Rid
             let Some(Byml::Array(named)) = a.as_map()?.get("Rails") else {
                 continue;
             };
-            let dst: Vec<u64> = (named.iter())
-                .filter_map(|r| r.as_map().ok()?.get("Dst")?.as_int::<u64>().ok())
-                .collect();
+            let dst: Vec<u64> = (named.iter()).filter_map(dst).collect();
             if let (Some(hash), false) = (hash_of(a), dst.is_empty()) {
                 let name = str_field(a, GYAML).unwrap_or_default().to_owned();
                 riders.push(Rider {

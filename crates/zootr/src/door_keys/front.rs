@@ -170,10 +170,7 @@ mod tests {
             assert_eq!(at[&door.hash.unwrap()], door.pose.at, "{rel}");
             hung.extend(at.keys().copied());
             for who in actors.iter().filter(homes) {
-                let links = who.as_map().unwrap()["Links"].as_array().unwrap();
-                let to: BTreeSet<u64> = (links.iter())
-                    .filter_map(|l| l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok())
-                    .collect();
+                let to: BTreeSet<u64> = checks::linked(who).collect();
                 assert!(at.keys().all(|d| to.contains(d)), "{rel}");
                 residents.insert(hash_of(who).unwrap());
             }

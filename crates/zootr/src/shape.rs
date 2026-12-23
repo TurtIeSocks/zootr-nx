@@ -9,7 +9,7 @@ use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlMap};
+use ounce_formats::{Byml, BymlMap, Fields};
 use ounce_romfs::{ActorPack, Romfs, pack_file};
 
 use crate::items::{component, follow};
@@ -66,10 +66,6 @@ pub struct Shape {
     /// in the pack to say. A body without one, like an area's that only
     /// cuts the mesh for the actors that walk it, stops nothing.
     pub collides: bool,
-}
-
-pub fn text<'a>(map: &'a BymlMap, key: &str) -> Option<&'a str> {
-    map.get(key)?.as_string().ok().map(|s| s.as_str())
 }
 
 /// The entries of the array under `key`, none when there is none.
@@ -223,7 +219,7 @@ pub fn physics_of(romfs: &Romfs, actor: &str) -> Result<Option<Physics>> {
     let Some(physics) = follow(&pack, &param, PHYSICS.get())? else {
         return Ok(None);
     };
-    let Some(set) = text(&physics, CONTROLLER_SET.get()) else {
+    let Some(set) = physics.text(CONTROLLER_SET) else {
         return Ok(None);
     };
     let set = pack.resolve(set)?;
@@ -233,8 +229,8 @@ pub fn physics_of(romfs: &Romfs, actor: &str) -> Result<Option<Physics>> {
 /// The file of the entry named `name` in the controller set's `list`.
 pub fn entry<'a>(set: &'a BymlMap, list: &Name, name: &str) -> Option<&'a str> {
     maps(set, list.get())
-        .find(|e| text(e, ENTRY_NAME) == Some(name))
-        .and_then(|e| text(e, FILE.get()))
+        .find(|e| e.text(ENTRY_NAME) == Some(name))
+        .and_then(|e| e.text(FILE))
 }
 
 /// The shape of `actor`'s main rigid body, or `None` when it has no pack,
@@ -248,11 +244,11 @@ pub fn shape_of(romfs: &Romfs, actor: &str) -> Result<Option<Shape>> {
     // Without aliases, as a pot's set has none, its first rigid body.
     // Without rigid bodies, as a static prop's set has none, its one shape.
     let main = maps(&set, ALIASES.get())
-        .find(|a| text(a, ALIAS.get()) == Some(MAIN))
-        .and_then(|m| text(m, RIGID_BODY.get()));
-    let first = || maps(&set, RIGID_BODIES.get()).find_map(|b| text(b, ENTRY_NAME));
+        .find(|a| a.text(ALIAS) == Some(MAIN))
+        .and_then(|m| m.text(RIGID_BODY));
+    let first = || maps(&set, RIGID_BODIES.get()).find_map(|b| b.text(ENTRY_NAME));
     let only = || match maps(&set, SHAPES.get()).collect::<Vec<_>>()[..] {
-        [one] => text(one, ENTRY_NAME),
+        [one] => one.text(ENTRY_NAME),
         _ => None,
     };
     let Some(name) = main.or_else(first).or_else(only) else {
@@ -264,7 +260,7 @@ pub fn shape_of(romfs: &Romfs, actor: &str) -> Result<Option<Shape>> {
         Some(file) => pack.resolve(file)?,
         None => None,
     };
-    let shape = body.as_ref().and_then(|b| text(b, BODY_SHAPE.get()));
+    let shape = body.as_ref().and_then(|b| b.text(BODY_SHAPE));
     let Some(file) = entry(&set, SHAPES, shape.unwrap_or(name)) else {
         return Ok(None);
     };
@@ -274,7 +270,7 @@ pub fn shape_of(romfs: &Romfs, actor: &str) -> Result<Option<Shape>> {
     Ok(Some(Shape {
         parts: parts(&shape),
         cuts_mesh,
-        collides: body.is_none_or(|b| text(&b, LAYER.get()).is_some()),
+        collides: body.is_none_or(|b| b.text(LAYER).is_some()),
     }))
 }
 
@@ -798,7 +794,9 @@ pub fn soft(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<Placement>> {
     for p in placed {
         let soft = cached(&mut elastic, &p.name, || {
             Ok(physics_of(romfs, &p.name)?.is_some_and(|ph| {
-                text(&ph.set, EXTENSION.get()).is_some_and(|path| path.contains(ELASTIC))
+                ph.set
+                    .text(EXTENSION)
+                    .is_some_and(|path| path.contains(ELASTIC))
             }))
         })?;
         if *soft {

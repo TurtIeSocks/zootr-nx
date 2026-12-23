@@ -7,7 +7,7 @@
 //! has it.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, redraw, top_level};
+use ounce_formats::{Byml, BymlDoc, Fields, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{
@@ -139,10 +139,8 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
     tables.name_itself(NAME)?;
     tables.show(NAME, LIKE, &model())?;
     let rows = tables.edit_pouch(|row| {
-        let id = row
-            .get(crate::rsdb::ROW_ID)
-            .and_then(|v| v.as_string().ok());
-        if id.map(|s| s.as_str()) != Some(NAME) {
+        let id = row.text(crate::rsdb::ROW_ID);
+        if id != Some(NAME) {
             return false;
         }
         for f in GRADE_FIELDS {
@@ -257,10 +255,8 @@ mod tests {
         let mut seen = 0;
         tables
             .edit_pouch(|row| {
-                let id = row
-                    .get(crate::rsdb::ROW_ID)
-                    .and_then(|v| v.as_string().ok());
-                if id.map(|s| s.as_str()) == Some(NAME) {
+                let id = row.text(crate::rsdb::ROW_ID);
+                if id == Some(NAME) {
                     seen += 1;
                     assert!(GRADE_FIELDS.iter().all(|f| row.get(f.get()).is_none()));
                 }

@@ -3,7 +3,7 @@
 //! Magic's pack and rows with the single meter, painted meter green.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, redraw, top_level};
+use ounce_formats::{Byml, Fields, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{PLAIN_DEAL, Tables, clone_pack, write_clone};
@@ -13,8 +13,8 @@ use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
 use crate::known::{Name, field, item, ours};
 
+use super::SIZE;
 use super::look::ICON;
-use super::{SIZE, text};
 
 pub const NAME: &str = ours::MAGIC_METER;
 pub const METER: &Name = ours::name::MAGIC_METER;
@@ -101,7 +101,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     tables.name_itself(NAME)?;
     tables.show(NAME, LIKE, &model)?;
     let rows = tables.edit_pouch(|row| {
-        if text(row, crate::rsdb::ROW_ID) != Some(NAME) {
+        if row.text(crate::rsdb::ROW_ID) != Some(NAME) {
             return false;
         }
         row.insert(SIZE.into(), Byml::I32(SINGLE));

@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{
-    AnimParam, BASE_COLOR, Byml, Lod, ModelMaterial, Vertex, attribute, attributes,
+    AnimParam, BASE_COLOR, Byml, Fields, Lod, ModelMaterial, Vertex, attribute, attributes,
     bone_visibility, lods, material_anim, materials, model_vertices, pack, paths, positions,
     redraw, rename, rename_keeping, replace_mesh_like, set_material_param, shapes_of, skeleton,
     top_level, triangles, weights,
@@ -522,7 +522,7 @@ const RUPEES: [&Name; 3] = [
 /// (`Work/Model/Item/{project}/output/{anim}.fmab`), and its frame.
 fn variation(entry: &Byml) -> Option<Variation> {
     let map = entry.as_map().ok()?;
-    let path = map.get(field::FMAB.get())?.as_string().ok()?;
+    let path = map.text(field::FMAB)?;
     let (dir, file) = path.rsplit_once("/output/")?;
     let (anim, kind) = match file.rsplit_once('.')? {
         (anim, "fmab") => (anim, Anim::Material),

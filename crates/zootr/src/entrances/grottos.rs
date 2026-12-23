@@ -14,15 +14,15 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use super::made;
 use super::table::folder;
 use super::{Block, DOOR_ACTOR, Entrances, Kind, Role, Table};
 use crate::checks::{
-    DYNAMIC, GYAML, actors, actors_mut, dist, flat, hash_of, load_banc, placement, str_field,
-    triple, vec3,
+    DYNAMIC, GYAML, actors, actors_mut, dist, flat, hash_of, linked, load_banc, placement,
+    str_field, triple, vec3,
 };
 use crate::known::{Name, actor, field, map, scene};
 use crate::world::node_of;
@@ -258,30 +258,12 @@ struct Anchor {
 /// m: 4.5 in Kokiri Forest's grotto, and grottos stand 20 m apart and more.
 const ROOM: f32 = 12.0;
 
-/// The actors `actor` links to.
-fn links(actor: &Byml) -> Vec<u64> {
-    let Some(Ok(links)) = actor
-        .as_map()
-        .ok()
-        .and_then(|m| m.get("Links"))
-        .map(Byml::as_array)
-    else {
-        return Vec::new();
-    };
-    (links.iter())
-        .filter_map(|l| l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok())
-        .collect()
-}
-
 /// The event an `EventRequestActor` starts.
 fn requests(actor: &Byml) -> Option<&str> {
     if str_field(actor, GYAML) != Some(actor::EVENT_REQUEST_ACTOR.get()) {
         return None;
     }
-    str_field(
-        actor.as_map().ok()?.get(DYNAMIC)?,
-        field::REQUEST_EVENT_NAME,
-    )
+    str_field(actor.look(DYNAMIC)?, field::REQUEST_EVENT_NAME)
 }
 
 /// Every grotto in the static map `root`, in its actors' order.
@@ -322,7 +304,7 @@ pub fn grottos(root: &Byml) -> Result<Vec<Grotto>> {
         .iter()
         .filter(|a| requests(a) == Some(scene::HIDING_HOLE_ENTRY_01.get()))
     {
-        let ins = links(entry);
+        let ins: Vec<u64> = linked(entry).collect();
         let into = anchor(&ins, field::HIDING_HOLE_HOLE_ENTRANCE.get())?;
         // The leaf's actor stands in the room under the hole. Not every
         // hole links the leaf.
@@ -330,7 +312,7 @@ pub fn grottos(root: &Byml) -> Result<Vec<Grotto>> {
         let exit = *(exits.iter().min_by(|a, b| near(a).total_cmp(&near(b))))
             .filter(|x| near(x) < ROOM)
             .with_context(|| format!("no leaf under the hole at {:?}", into.at))?;
-        let outs = links(exit);
+        let outs: Vec<u64> = linked(exit).collect();
         let restart = (restarts.iter().copied())
             .min_by(|a, b| dist(*a, into.at).total_cmp(&dist(*b, into.at)))
             .filter(|at| dist(*at, into.at) < ROOM)
@@ -583,14 +565,16 @@ mod tests {
         drop_into(&mut doc.root, a, b).unwrap();
         lift_out(&mut doc.root, b, a).unwrap();
         let all = actors(&doc.root).unwrap();
-        let linked = |hash| links(all.iter().find(|a| hash_of(a) == Some(hash)).unwrap());
-        assert!(linked(a.entry).contains(&b.into.hash));
-        assert!(!linked(a.entry).contains(&a.into.hash));
-        let out = linked(b.exit);
+        let from = |hash| -> Vec<u64> {
+            linked(all.iter().find(|a| hash_of(a) == Some(hash)).unwrap()).collect()
+        };
+        assert!(from(a.entry).contains(&b.into.hash));
+        assert!(!from(a.entry).contains(&a.into.hash));
+        let out = from(b.exit);
         assert!(out.contains(&a.out.hash) && out.contains(&a.out_go.hash));
         // The other way stays.
-        assert!(linked(b.entry).contains(&b.into.hash));
-        assert!(linked(a.exit).contains(&a.out.hash));
+        assert!(from(b.entry).contains(&b.into.hash));
+        assert!(from(a.exit).contains(&a.out.hash));
     }
 
     #[test]
@@ -654,7 +638,7 @@ mod tests {
         crate::entrances::rewrite(&file, &mut doc.root, &e, &table).unwrap();
         let all = actors(&doc.root).unwrap();
         let actor = |hash| all.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
-        assert!(links(actor(open.entry)).contains(&house.into.hash));
+        assert!(linked(actor(open.entry)).any(|h| h == house.into.hash));
         // The house grotto's leaf is a door to Zora's River, beside its
         // open grotto's hole.
         let leaf = actor(house.exit);

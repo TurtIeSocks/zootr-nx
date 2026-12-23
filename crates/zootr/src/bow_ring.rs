@@ -5,7 +5,7 @@
 //! Arrows that Link never got. Every seed names the Bow there.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{Byml, BymlMap};
+use ounce_formats::{Byml, BymlMap, Fields};
 
 use crate::actors::Tables;
 use crate::known::actor;
@@ -16,8 +16,7 @@ const ITEM: &str = "AssignableItem";
 const BOW: &str = "Bow";
 
 fn is_plain_bow(row: &BymlMap) -> bool {
-    (row.get(rsdb::ROW_ID).and_then(|v| v.as_string().ok()))
-        .is_some_and(|id| id == &**actor::POUCH_RANGE_BOW_AND_ARROW_NORMAL)
+    (row.text(rsdb::ROW_ID)).is_some_and(|id| id == &**actor::POUCH_RANGE_BOW_AND_ARROW_NORMAL)
 }
 
 /// Name the Bow as the plain bow row's ring item.

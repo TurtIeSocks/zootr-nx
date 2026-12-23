@@ -11,6 +11,7 @@ use anyhow::Result;
 use ounce_formats::Byml;
 
 use crate::actors::{Tables, row};
+use crate::checks::{dst, links, str_field};
 use crate::known::field;
 
 /// The link from goods to their sign.
@@ -20,22 +21,9 @@ pub(super) const COUNTED: &str = "Shop_Board_Bundle_";
 /// The Bool a sign with nothing to say waits on. Nothing sets it.
 pub const BLANK: &str = "ZootrNoShopSign";
 
-/// A placement's links to others.
-pub(super) fn links(actor: &Byml) -> &[Byml] {
-    let links = actor.as_map().ok().and_then(|m| m.get("Links"));
-    links.and_then(|l| l.as_array().ok()).unwrap_or_default()
-}
-
-/// The placement a link points at.
-pub(super) fn dst(link: &Byml) -> Option<u64> {
-    link.as_map().ok()?.get("Dst")?.as_int::<u64>().ok()
-}
-
 /// Whether `link` is named `name`.
 pub(super) fn named(link: &Byml, name: &str) -> bool {
-    let of = link.as_map().ok().and_then(|m| m.get("Name"));
-    of.and_then(|n| n.as_string().ok())
-        .is_some_and(|n| *n == name)
+    str_field(link, "Name") == Some(name)
 }
 
 fn is_sign(link: &Byml) -> bool {

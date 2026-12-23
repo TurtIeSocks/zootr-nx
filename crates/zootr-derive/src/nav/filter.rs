@@ -10,10 +10,10 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlMap};
+use ounce_formats::{Byml, BymlMap, Fields};
 use ounce_romfs::{ActorPack, Romfs};
 
-use super::shape::{array, maps, text};
+use super::shape::{array, maps};
 use crate::known::{BOOTUP, Name, field};
 
 /// The config in the [`BOOTUP`] pack.
@@ -60,7 +60,7 @@ fn names(config: &BymlMap, key: &Name) -> Vec<String> {
             v => v
                 .as_map()
                 .ok()
-                .and_then(|m| text(m, field::COMPONENT_NAME.get()))
+                .and_then(|m| m.text(field::COMPONENT_NAME))
                 .unwrap_or_default()
                 .to_owned(),
         })
@@ -71,7 +71,7 @@ fn names(config: &BymlMap, key: &Name) -> Vec<String> {
 fn masks(config: &BymlMap, key: &Name) -> HashMap<String, u64> {
     maps(config, key.get())
         .filter_map(|m| {
-            let name = text(m, field::COMPONENT_NAME.get())?;
+            let name = m.text(field::COMPONENT_NAME)?;
             let value = match m.get(field::MASK_VALUE.get())? {
                 Byml::U64(v) => *v,
                 Byml::I64(v) => *v as u64,
@@ -124,15 +124,12 @@ impl Filter {
         let sub_layer_masks = masks(config, field::SUB_LAYER_HIT_MASK_ENTITY_COLLECTION);
         let presets = maps(config, field::MATERIAL_PRESET_COLLECTION.get())
             .filter_map(|m| {
-                let name = text(m, field::COMPONENT_NAME.get())?;
+                let name = m.text(field::COMPONENT_NAME)?;
                 let tag_names =
                     array(m, field::USER_SHAPE_TAG_MASK.get()).filter_map(|v| v.as_string().ok());
                 let preset = Preset {
-                    layers: named(&layer_masks, text(m, field::LAYER_HIT_MASK_ENTITY.get())),
-                    sub_layers: named(
-                        &sub_layer_masks,
-                        text(m, field::SUB_LAYER_HIT_MASK_ENTITY.get()),
-                    ),
+                    layers: named(&layer_masks, m.text(field::LAYER_HIT_MASK_ENTITY)),
+                    sub_layers: named(&sub_layer_masks, m.text(field::SUB_LAYER_HIT_MASK_ENTITY)),
                     tags: tag_names.map(|t| bit(&tags, t)).fold(0, |a, b| a | b),
                 };
                 Some((name.to_owned(), preset))

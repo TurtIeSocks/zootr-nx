@@ -9,7 +9,7 @@
 //! copy's row holds 200.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, Value};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Value};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{
@@ -186,10 +186,8 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
     let shows = shows();
     tables.show_at(NAME, shows.like, &shows.project, &shows.fmdb)?;
     let rows = tables.edit_pouch(|row| {
-        let id = row
-            .get(crate::rsdb::ROW_ID)
-            .and_then(|v| v.as_string().ok());
-        let cap = match id.map(|s| s.as_str()) {
+        let id = row.text(crate::rsdb::ROW_ID);
+        let cap = match id {
             Some(NAME) => CAP,
             Some(id) if id == SHOWS.get() => 0,
             _ => return false,

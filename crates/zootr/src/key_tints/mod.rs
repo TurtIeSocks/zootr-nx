@@ -418,6 +418,8 @@ pub fn swap(rel: &str, root: &mut Byml, bosses: bool) -> Result<usize> {
 mod tests {
     use std::collections::HashMap;
 
+    use ounce_formats::Fields;
+
     use super::*;
     use crate::actors::{MODEL, path_of, renamed};
     use crate::copies::POUCH_TEXT;
@@ -703,10 +705,7 @@ mod tests {
             let mut plain = doc.root.clone();
             swap(&rel, &mut plain, false).unwrap();
             for actor in checks::actors(&plain).unwrap() {
-                let held = actor
-                    .as_map()
-                    .ok()
-                    .and_then(|m| m.get(crate::checks::DYNAMIC));
+                let held = actor.look(crate::checks::DYNAMIC);
                 let held = held
                     .and_then(|d| checks::str_field(d, DROP_ACTOR))
                     .unwrap_or("");
@@ -721,10 +720,7 @@ mod tests {
             for actor in checks::actors(&doc.root).unwrap() {
                 let gyaml = checks::str_field(actor, GYAML);
                 assert_ne!(gyaml, Some(SMALL_LOOK.host.as_ref()), "{rel}");
-                let held = actor
-                    .as_map()
-                    .ok()
-                    .and_then(|m| m.get(crate::checks::DYNAMIC));
+                let held = actor.look(crate::checks::DYNAMIC);
                 let held = held.and_then(|d| checks::str_field(d, DROP_ACTOR));
                 for key in [SMALL, BOSS] {
                     assert_ne!(held, Some(key.as_ref()), "{rel}");
@@ -818,9 +814,7 @@ mod tests {
         let has = |bytes: &[u8], s: &str| bytes.windows(s.len()).any(|w| w == s.as_bytes());
         let fmdb = |name: &str| {
             let row = crate::actors::row(&tables.actor, name).unwrap();
-            let fmdb = row
-                .get(field::FMDB_NAME.get())
-                .and_then(|v| v.as_string().ok());
+            let fmdb = row.text(field::FMDB_NAME);
             fmdb.map(|s| s.to_string())
         };
         let key_vertices = |model: &str| {

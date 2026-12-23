@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
 use ounce_formats::asb;
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, files_with_suffix, pack_path};
 use roead::byml::Map;
 
@@ -100,7 +100,7 @@ fn graphs(
         let param = (ActorPack::load(romfs, name)?.actor_param()?)
             .with_context(|| format!("{name} has no actor param"))?;
         let graph = (param.get(COMPONENTS))
-            .and_then(|c| c.as_map().ok()?.get("ASRef")?.as_string().ok())
+            .and_then(|c| c.text("ASRef"))
             .with_context(|| format!("{name} has no animation graph"))?;
         let graph = format!("{}.zs", pack_path(graph));
         if let Entry::Vacant(new) = out.entry(graph) {

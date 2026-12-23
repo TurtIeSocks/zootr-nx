@@ -210,15 +210,14 @@ fn anchor(romfs: &Romfs, root: &mut Byml) -> Result<()> {
         let kind = str_field(door, GYAML)
             .context("a door of no kind")?
             .to_owned();
-        let links = list(door, "Links")?;
-        let to = |l: &Byml| l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok();
-        if links.iter().filter_map(to).any(|h| knocks.contains(&h)) {
+        if checks::linked(door).any(|h| knocks.contains(&h)) {
             continue;
         }
         let side = outside(romfs, &kind)?;
         let out = rotation(pose.rotate).map(|row| side * row[2]);
         // Each anchor faces the door.
         let yaw = (-out[0]).atan2(-out[2]);
+        let links = list(door, "Links")?;
         for (k, (name, [x, y, z])) in ANCHORS.iter().enumerate() {
             let own = copy_hash(hash, 2 + k);
             links.push(link(hash, own));
@@ -314,10 +313,7 @@ fn lock(door: &mut Byml, building: &Building) -> Result<()> {
 
 /// Whether `group` runs the placement `hash` and nothing else.
 fn runs_only(group: &Byml, hash: u64) -> bool {
-    let to = |r: &Byml| r.as_map().ok()?.get("Reference")?.as_int::<u64>().ok();
-    (group.as_map().ok())
-        .and_then(|g| g.get("References")?.as_array().ok())
-        .is_some_and(|held| matches!(held, [one] if to(one) == Some(hash)))
+    matches!(checks::references(group), [one] if checks::reference(one) == Some(hash))
 }
 
 /// A group running the graph `building`'s lone doors have, over `door`.
@@ -397,12 +393,8 @@ mod tests {
             );
             let held = |door: u64| {
                 (groups.iter())
-                    .filter_map(|g| g.as_map().ok()?.get("References")?.as_array().ok())
-                    .flatten()
-                    .filter(|r| {
-                        let to = r.as_map().unwrap().get("Reference");
-                        to.and_then(|h| h.as_int::<u64>().ok()) == Some(door)
-                    })
+                    .flat_map(checks::references)
+                    .filter(|r| checks::reference(r) == Some(door))
                     .count()
             };
             for door in checks::actors(&root).unwrap() {
@@ -411,9 +403,7 @@ mod tests {
                     continue;
                 };
                 maps.entry(hash).or_default().push(rel.clone());
-                let links = door.as_map().unwrap().get("Links").unwrap();
-                let knocks = (links.as_array().unwrap().iter())
-                    .filter_map(|l| l.as_map().unwrap().get("Dst")?.as_int::<u64>().ok())
+                let knocks = checks::linked(door)
                     .filter_map(|to| {
                         checks::actors(&root)
                             .unwrap()
@@ -503,10 +493,7 @@ mod tests {
                 if hash_of(door).and_then(building_of).is_none() {
                     continue;
                 }
-                let links = door.as_map().unwrap().get("Links");
-                let to: Vec<u64> = (links.iter().flat_map(|l| l.as_array().unwrap()))
-                    .filter_map(|l| l.as_map().unwrap().get("Dst")?.as_int::<u64>().ok())
-                    .collect();
+                let to: Vec<u64> = checks::linked(door).collect();
                 let knock = actors.iter().find(|a| {
                     str_field(a, "Name") == Some(field::KNOCK_DOOR_POS)
                         && hash_of(a).is_some_and(|h| to.contains(&h))

@@ -18,7 +18,7 @@ use ounce_formats::Byml;
 use ounce_formats::ainb::{File, Graph, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
-use crate::checks::{actors, hash_of, load_banc};
+use crate::checks::{actors, hash_of, load_banc, reference};
 use crate::graphs::logic;
 use crate::known::{Name, field, map};
 
@@ -76,11 +76,6 @@ pub fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
         }
     }
     bail!("no group runs Talon's door")
-}
-
-/// The placement a group's reference `r` names.
-fn reference(r: &Byml) -> Option<u64> {
-    r.as_map().ok()?.get("Reference")?.as_int().ok()
 }
 
 /// Has each answer Link from inside.
@@ -147,7 +142,7 @@ fn takes_down(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checks::banc_files;
+    use crate::checks::{self, banc_files};
 
     /// What feeds the `input` of `graph`'s `door`: a class and its output.
     fn feeds(graph: &[u8], door: &Name, input: &Name) -> Vec<(String, String)> {
@@ -207,9 +202,7 @@ mod tests {
             now.extend(moved);
             let groups = root.as_map().unwrap().get(field::AI_GROUPS.get());
             for group in groups.map_or(&[][..], |g| g.as_array().unwrap()) {
-                let refs = group.as_map().unwrap().get("References");
-                let refs = refs.map_or(&[][..], |r| r.as_array().unwrap());
-                named += (refs.iter())
+                named += (checks::references(group).iter())
                     .filter(|r| reference(r) == Some(SIGN.hash()))
                     .count();
             }

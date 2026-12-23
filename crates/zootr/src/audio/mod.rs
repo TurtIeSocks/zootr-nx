@@ -329,7 +329,7 @@ pub fn spoiler(audio: &Audio, songs: &[custom::Song]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{Byml, BymlDoc, xlink_calls};
+    use ounce_formats::{Byml, BymlDoc, Fields, xlink_calls};
 
     use super::*;
     use crate::known::SOUNDS;
@@ -478,7 +478,7 @@ mod tests {
         for t in music {
             let mut graph = graphs[t.graph].clone();
             let mut keys: Vec<String> = (write::nodes(&mut graph).unwrap().into_iter())
-                .filter_map(|n| match n.as_map().ok()?.get("Key") {
+                .filter_map(|n| match n.look("Key") {
                     Some(Byml::String(k)) if !HELD.contains(&k.as_str()) => Some(k.to_string()),
                     _ => None,
                 })
