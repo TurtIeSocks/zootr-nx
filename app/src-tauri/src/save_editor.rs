@@ -23,7 +23,7 @@ use zootr_services::save_editor::{
     self as editor, FlagQuery, FlagsView, ItemsView, Opened, Pending, SlotRow, Staged, new_game,
 };
 
-use crate::{Live, Res, blocking, cached, game_gate};
+use crate::{Live, Res, blocking, game_gate, held};
 
 /// The grid with no save loaded, and the pouch table.
 pub(crate) struct Grid {
@@ -31,15 +31,15 @@ pub(crate) struct Grid {
     pub(crate) pouch: Pouch,
 }
 
-/// The [`Grid`], read once.
+/// The [`Grid`], read once a dump.
 #[derive(Default)]
-pub(crate) struct Layout(Mutex<Option<Arc<Grid>>>);
+pub(crate) struct Layout(Mutex<Option<(PathBuf, Arc<Grid>)>>);
 
 /// The config, GameData and the layout.
 fn loaded(app: &AppHandle) -> anyhow::Result<(Config, Arc<GameData>, Arc<Grid>)> {
     let config = Config::load()?;
     let gd = app.state::<Live>().gamedata(&config)?;
-    let grid = cached(&app.state::<Layout>().0, || {
+    let grid = held(&app.state::<Layout>().0, config.dump(), || {
         let romfs = config.romfs()?;
         Ok(Grid {
             inv: Inventory::new(&romfs)?,

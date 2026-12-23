@@ -1,6 +1,7 @@
 //! The Live tab: its recording sessions, and the commands it labels,
 //! marks and mutes values with.
 
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use anyhow::Context;
@@ -20,7 +21,7 @@ use crate::checks::Checks;
 use crate::items::Items;
 use crate::rescue::Rescues;
 use crate::timeline::VisitEvent;
-use crate::{Res, cached, edit_history, text};
+use crate::{Res, edit_history, held, text};
 
 /// Every Live tab event, to whichever page is listening.
 #[derive(Clone, Serialize, Type)]
@@ -30,9 +31,10 @@ impl tauri_specta::Event for LiveEvent {
     const NAME: &'static str = "live-event";
 }
 
-/// The Live tab's sessions, and the GameData names they show, loaded once.
+/// The Live tab's sessions, and the GameData names they show, loaded once
+/// a dump.
 pub(crate) struct Live {
-    gd: Mutex<Option<Arc<GameData>>>,
+    gd: Mutex<Option<(PathBuf, Arc<GameData>)>>,
     hub: Arc<Hub>,
     watch: Mutex<Option<Watch>>,
     /// The run open in the main window, whose target the watch follows.
@@ -69,12 +71,14 @@ impl Live {
     }
 
     pub(crate) fn gamedata(&self, config: &Config) -> anyhow::Result<Arc<GameData>> {
-        cached(&self.gd, || recorder::gamedata(&config.romfs()?))
+        held(&self.gd, config.dump(), || {
+            recorder::gamedata(&config.romfs()?)
+        })
     }
 
     /// GameData, if something loaded it already.
     pub(crate) fn loaded(&self) -> Option<Arc<GameData>> {
-        self.gd.lock().unwrap().clone()
+        self.gd.lock().unwrap().as_ref().map(|(_, gd)| gd.clone())
     }
 
     /// Records the open run's target whenever it runs, or outside a run

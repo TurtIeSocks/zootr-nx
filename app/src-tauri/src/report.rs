@@ -3,7 +3,6 @@
 use std::path::PathBuf;
 
 use tauri::AppHandle;
-use zootr_game::platform;
 use zootr_services::history::History;
 use zootr_services::playthroughs::Runs;
 use zootr_services::report_bundle::{self, Input};
@@ -47,8 +46,8 @@ pub(crate) async fn report_save(
         };
         report_bundle::write(&input, &path)?;
         // The zip is saved: failing to show it isn't a failure to save.
-        if platform::reveal(&path).is_err() {
-            log::warn!("couldn't show {}", path.display());
+        if let Err(e) = crate::show(&path) {
+            log::warn!("{e}");
         }
         Ok(())
     })

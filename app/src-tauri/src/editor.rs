@@ -29,15 +29,16 @@ fn command(template: &str, path: &str, line: u32) -> Result<Vec<String>> {
         "The editor command has no {{path}}"
     );
     let line = line.to_string();
-    Ok((split(template)?.into_iter())
+    Ok((words(template, !cfg!(windows))?.into_iter())
         .map(|w| w.replace("{path}", path).replace("{line}", &line))
         .collect())
 }
 
 /// `text` split into words as a POSIX shell splits them: blanks between,
 /// `'...'` kept as it is, `"..."` with `\` escaping `"`, `\`, `$` and a
-/// backquote, and `\` outside quotes keeping the next character.
-fn split(text: &str) -> Result<Vec<String>> {
+/// backquote, and `\` outside quotes keeping the next character. Without
+/// `escapes` a `\` is itself: Windows separates a path's folders with it.
+fn words(text: &str, escapes: bool) -> Result<Vec<String>> {
     let mut words = vec![];
     let mut word: Option<String> = None;
     let mut chars = text.chars();
@@ -59,7 +60,7 @@ fn split(text: &str) -> Result<Vec<String>> {
                 loop {
                     match chars.next() {
                         Some('"') => break,
-                        Some('\\') => match chars.next() {
+                        Some('\\') if escapes => match chars.next() {
                             Some(c @ ('"' | '\\' | '$' | '`')) => w.push(c),
                             Some(c) => w.extend(['\\', c]),
                             None => bail!("The editor command has an unclosed \""),
@@ -69,7 +70,7 @@ fn split(text: &str) -> Result<Vec<String>> {
                     }
                 }
             }
-            '\\' => {
+            '\\' if escapes => {
                 let next = chars.next().context("The editor command ends in \\")?;
                 word.get_or_insert_with(String::new).push(next);
             }
@@ -87,17 +88,26 @@ mod tests {
     #[test]
     fn words_split_as_a_shell_splits_them() {
         assert_eq!(
-            split("code  -g {path}:{line}").unwrap(),
+            words("code  -g {path}:{line}", true).unwrap(),
             ["code", "-g", "{path}:{line}"]
         );
         assert_eq!(
-            split(r#"'/Applications/My Editor' "a \"b\" \x" c\ d ''"#).unwrap(),
+            words(r#"'/Applications/My Editor' "a \"b\" \x" c\ d ''"#, true).unwrap(),
             ["/Applications/My Editor", r#"a "b" \x"#, "c d", ""]
         );
-        assert!(split("zed 'open").is_err());
-        assert!(split("zed \"open").is_err());
-        assert!(split("zed \\").is_err());
-        assert!(split("  ").unwrap().is_empty());
+        assert!(words("zed 'open", true).is_err());
+        assert!(words("zed \"open", true).is_err());
+        assert!(words("zed \\", true).is_err());
+        assert!(words("  ", true).unwrap().is_empty());
+    }
+
+    /// A Windows path is written with the character other shells escape by.
+    #[test]
+    fn a_windows_path_keeps_its_backslashes() {
+        assert_eq!(
+            words(r#"C:\Fake\code.exe -g "C:\My Fake\" {path}"#, false).unwrap(),
+            [r"C:\Fake\code.exe", "-g", r"C:\My Fake\", "{path}"]
+        );
     }
 
     #[test]

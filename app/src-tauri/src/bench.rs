@@ -121,6 +121,12 @@ impl Benches {
         let bench = generate::bench(&romfs, seed, &settings, &extras, &logic.book)?;
         let millis = u32::try_from(began.elapsed().as_millis()).unwrap_or(u32::MAX);
         let mut kept = self.0.lock().unwrap();
+        // Held while this one was shuffled: the seed held stays.
+        if kept.hold
+            && let Some(held) = &kept.held
+        {
+            return Ok(held.clone());
+        }
         kept.version += 1;
         let benched = Arc::new(Benched {
             version: kept.version,
