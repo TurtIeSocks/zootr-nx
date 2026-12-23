@@ -304,10 +304,9 @@ pub fn rows(root: &Byml) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{Byml, BymlDoc, murmur3};
+    use ounce_formats::{Byml, BymlDoc};
 
     use super::*;
-    use crate::known::flag;
     use crate::vocab::Item;
 
     fn get(m: &Byml, key: &Name) -> Option<Byml> {
@@ -482,13 +481,6 @@ mod tests {
         assert_eq!(on(&[]), [ADULT, ADULT]);
         assert_eq!(on(&[Setting::BothAgesHookshot]), [ADULT, BOTH]);
         assert_eq!(on(&[Setting::BothAgesLongshot]), [BOTH, ADULT]);
-    }
-
-    #[test]
-    fn the_hook_reads_the_ages_against_the_childhood_flag() {
-        needs_names!();
-        let childhood = murmur3(flag::SEQUENCE_IS_CHILDHOOD);
-        assert_eq!(zootr_hook::CHILDHOOD, childhood, "{childhood:#x}");
     }
 
     #[test]

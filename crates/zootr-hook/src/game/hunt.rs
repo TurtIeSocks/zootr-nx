@@ -3,9 +3,10 @@
 use super::dev::{get_bool_exp, idle, request_event, single};
 use super::shared;
 use super::songbook::now;
-use crate::hunt::{EVENT, GOAL, SAVE, WON};
+use crate::hunt::{EVENT, SAVE};
 use crate::layout::At;
 use crate::layout::actor::Actor;
+use crate::saved::{GANON_BEATEN, TRIFORCE_DUE};
 use crate::{Outcome, Table};
 
 /// On Link's update: once the hunt's goal holds and Link has been free to
@@ -24,8 +25,8 @@ pub(super) unsafe fn win(main: usize, table: &Table, actor: At<Actor>) {
         let ui = &shared(main).ui;
         let saved = ui.with(|s| s.hunt.saved());
         let due = match saved {
-            false => get_bool_exp(main, o, gd, GOAL.1) == Some(true),
-            true => get_bool_exp(main, o, gd, WON) == Some(true),
+            false => get_bool_exp(main, o, gd, TRIFORCE_DUE) == Some(true),
+            true => get_bool_exp(main, o, gd, GANON_BEATEN) == Some(true),
         };
         let free = due && idle(main, o).is_ok();
         if !ui.with(|s| s.hunt.step(free, now())) {

@@ -11,11 +11,11 @@ use crate::layout::menu::{
     Challenges, ItemList, LayoutRoot, Messages, Overlay, Screen, ScreenNames, ScreenNamesTable,
     Screens, Tab,
 };
+use crate::saved::{self, HIDE_DONE, RECENT_MAPS, SORT_DOWN, SORT_KEY, Saved};
 use crate::ui::Buttons;
 use crate::ui::znx::{
-    self, CHECK_ITEM, CHECK_NAME, Cell, Checks, Digits, FILL_A_FRAME, FILLS, Flag, HIDE_DONE, Key,
-    LINES, Label, Line, MAX_AREAS, Order, Page, RECENT, ROWS, Reads, Side, Sort, fingerprint,
-    map_area,
+    self, CHECK_ITEM, CHECK_NAME, Cell, Checks, Digits, FILL_A_FRAME, FILLS, Flag, Key, LINES,
+    Label, Line, MAX_AREAS, Order, Page, RECENT, ROWS, Reads, Side, Sort, fingerprint, map_area,
 };
 use crate::{ZNX_CATEGORY, ZNX_PAGE_FILE, ZNX_SCREEN_HASH};
 use core::arch::global_asm;
@@ -352,8 +352,8 @@ const DEFAULT_SORT: Sort = Sort {
 /// `gd` is GameData.
 unsafe fn read_sort(main: usize, o: &crate::Offsets, gd: At<GameData>) -> Sort {
     unsafe {
-        let key = entry(gd, INT, znx::SORT_KEY.1).map_or(0, |at| at.get(Int::NOW) as u32);
-        let down = get_bool(main, o, gd, znx::SORT_DOWN.1).unwrap_or(false);
+        let key = entry(gd, INT, SORT_KEY).map_or(0, |at| at.get(Int::NOW) as u32);
+        let down = get_bool(main, o, gd, SORT_DOWN).unwrap_or(false);
         Sort {
             key: Key::of(key),
             down,
@@ -367,10 +367,10 @@ unsafe fn read_sort(main: usize, o: &crate::Offsets, gd: At<GameData>) -> Sort {
 /// `gd` is GameData.
 unsafe fn write_sort(main: usize, o: &crate::Offsets, gd: At<GameData>, sort: Sort) {
     unsafe {
-        if let Some(at) = entry(gd, INT, znx::SORT_KEY.1) {
+        if let Some(at) = entry(gd, INT, SORT_KEY) {
             at.set(Int::NOW, sort.key as i32);
         }
-        set_bool(main, o, gd, znx::SORT_DOWN.1, sort.down);
+        set_bool(main, o, gd, SORT_DOWN, sort.down);
     }
 }
 
@@ -389,7 +389,7 @@ unsafe fn map_hash(gd: At<GameData>) -> Option<u32> {
 /// `gd` is GameData; the slice is good until GameData changes it.
 unsafe fn recent(gd: At<GameData>) -> Option<&'static mut [u64]> {
     unsafe {
-        let at = entry(gd, UINT64_ARRAY, znx::RECENT_MAPS.1)?;
+        let at = entry(gd, UINT64_ARRAY, RECENT_MAPS)?;
         let len = at.get(Array::LEN);
         let values = at.get(Array::VALUES);
         (!values.is_null()).then(|| core::slice::from_raw_parts_mut(values.ptr(), len.min(RECENT)))
@@ -461,13 +461,13 @@ unsafe fn check_view(
         };
         let area = usize::from(view.area);
         let mut game = Game::new(main, o, gd);
-        let mut hide = get_bool(main, o, gd, HIDE_DONE.1) == Some(true);
+        let mut hide = get_bool(main, o, gd, HIDE_DONE) == Some(true);
         let before = hide;
         let (n, _) = shown_checks((areas, flags), area, &mut game, hide, 0);
         let from = page.fill_at();
         let refill = page.step_checks(held, n, &mut hide);
         if hide != before {
-            set_bool(main, o, gd, HIDE_DONE.1, hide);
+            set_bool(main, o, gd, HIDE_DONE, hide);
             return;
         }
         let title = Label::area(area);
@@ -523,7 +523,7 @@ unsafe fn is_set(
     flag: Flag,
 ) -> bool {
     match flag {
-        Flag::Bool(h) => (unsafe { get_bool(main, o, gd, h) }) == Some(true),
+        Flag::Bool(h) => (unsafe { get_bool(main, o, gd, Saved::at(h)) }) == Some(true),
         Flag::Key(k) => keys.is_some_and(|e| crate::keys::value(e, k).is_some_and(|v| v != 0)),
     }
 }
@@ -682,9 +682,9 @@ impl<'a> Game<'a> {
 }
 
 impl Reads for Game<'_> {
-    fn int(&mut self, hash: u32) -> u32 {
+    fn int(&mut self, id: Saved<saved::Int>) -> u32 {
         // SAFETY: `gd` is GameData.
-        unsafe { entry(self.gd, INT, hash).map_or(0, |at| at.get(Int::NOW) as u32) }
+        unsafe { entry(self.gd, INT, id).map_or(0, |at| at.get(Int::NOW) as u32) }
     }
 
     fn done(&mut self, flag: Flag) -> bool {

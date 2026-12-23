@@ -54,6 +54,7 @@ pub mod low;
 mod mailbox;
 pub mod overlay;
 pub mod rescue;
+pub mod saved;
 mod shared;
 mod slots;
 pub mod small_keys;
@@ -98,7 +99,7 @@ pub use build::{
     Branches, Bss, Build, Calls, Entries, Func, Funcs, Global, Got, Imports, Offsets, Regions,
     Room, Sizes, V65536, V131072, Vtables,
 };
-pub use cursors::{CURSOR_KEY, CURSOR_REACH, Cursor, moved};
+pub use cursors::{CURSOR_REACH, Cursor, moved};
 pub use gear::{
     ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, CHILD_GEAR, GORON_WORN, Gauntlets,
     HANDS_SLOT, MENU_ARMOR, child_armor, child_gauntlets, every_kokiri_worn, gear_through,
@@ -110,10 +111,10 @@ pub use mailbox::{
     Outcome, RETURN_EVENT, play_event, rotation,
 };
 pub use shared::{CHESTS, Chest, Credited, List, Shared, Swap};
+pub use slots::Slot;
 #[cfg(not(target_os = "none"))]
 pub use slots::SlotSpec;
-pub use slots::{CHILDHOOD, Slot};
-pub use spots::{ANYWHERE, KNOWN_NEXT, REACH, SPOT_KEY, Spot, break_together, look, nearest};
+pub use spots::{ANYWHERE, REACH, Spot, break_together, look, nearest};
 pub use switches::SWITCHES;
 #[cfg(not(target_os = "none"))]
 pub use table::encode;

@@ -122,7 +122,12 @@ impl<M: Memory> Dev<M> {
         // The hook only ever held it hidden: showing it is the app's. Written
         // even with the switch already off, since a save made while it was
         // on keeps the minimap hidden after the app quits.
-        live::set(&self.game, self.global, switches::NO_MINIMAP, "false")
+        live::set(
+            &self.game,
+            self.global,
+            zootr_game::saved::NO_MINIMAP.id(),
+            "false",
+        )
     }
 
     /// Drop Link's hearts to zero on his next update, as a last hit would.

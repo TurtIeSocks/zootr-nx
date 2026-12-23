@@ -12,19 +12,12 @@ use crate::layout::actor::{
 use crate::layout::data::GameData;
 use crate::layout::world::{Argument, EventManager, EventRequest, World};
 use crate::layout::{At, InRows, Pointers};
+use crate::saved::{self, Bool, BoolExp, Saved, UInt64};
 use crate::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
     ARG_SUMMARY, ARG_TAKE, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome,
     Spot, fnv, play_event, rotation,
 };
-
-/// GameData name hashes.
-pub(super) const CHILD: u32 = 0xcea2_20d3;
-pub(super) const LOADING: u32 = 0xef2b_60c2;
-/// The played flag of the Temple of Time scene adult Link sees on his first
-/// walk in: his map page and minimap stay hidden until it's set
-/// (`docs/research/menus.md`). A dev age change skips that walk.
-const ADULT_MAP: u32 = 0xc1b2_9b0a;
 
 /// The event an entrance asks for to change maps.
 pub(super) const EVENT: &[u8] = b"Dm_SY_BancChangeGo\0";
@@ -120,29 +113,34 @@ pub(super) unsafe fn get_bool(
     main: usize,
     o: &Offsets,
     gd: At<GameData>,
-    hash: u32,
+    id: Saved<Bool>,
 ) -> Option<bool> {
     let get = unsafe { o.get_bool.of(main) };
     let mut out = 0;
-    (unsafe { get(gd, &mut out, hash) } & 1 == 1).then_some(out & 1 == 1)
+    (unsafe { get(gd, &mut out, id.id()) } & 1 == 1).then_some(out & 1 == 1)
 }
 
-/// BoolExp `hash`'s value, its program run now.
+/// The condition `id`'s value, its program run now.
 pub(super) unsafe fn get_bool_exp(
     main: usize,
     o: &Offsets,
     gd: At<GameData>,
-    hash: u32,
+    id: Saved<BoolExp>,
 ) -> Option<bool> {
     let get = unsafe { o.get_bool_exp.of(main) };
     let mut out = 0;
-    (unsafe { get(gd, &mut out, hash) } & 1 == 1).then_some(out & 1 == 1)
+    (unsafe { get(gd, &mut out, id.id()) } & 1 == 1).then_some(out & 1 == 1)
 }
 
-pub(super) unsafe fn get_u64(main: usize, o: &Offsets, gd: At<GameData>, hash: u32) -> Option<u64> {
+pub(super) unsafe fn get_u64(
+    main: usize,
+    o: &Offsets,
+    gd: At<GameData>,
+    id: Saved<UInt64>,
+) -> Option<u64> {
     let get = unsafe { o.get_u64.of(main) };
     let mut out = 0;
-    (unsafe { get(gd, &mut out, hash) } & 1 == 1).then_some(out)
+    (unsafe { get(gd, &mut out, id.id()) } & 1 == 1).then_some(out)
 }
 
 /// Cursor entry `i` of those the seed wrote to GameData.
@@ -174,20 +172,27 @@ pub(super) unsafe fn hide_minimap(main: usize, o: &Offsets) {
     if shared(main).switches.load(Ordering::Relaxed) & crate::switches::HIDE_MINIMAP != 0
         && let Some(gd) = unsafe { single(main, o.gamedata) }
     {
-        unsafe { set_bool(main, o, gd, crate::switches::NO_MINIMAP, true) };
+        unsafe { set_bool(main, o, gd, saved::NO_MINIMAP, true) };
     }
 }
 
-pub(super) unsafe fn set_bool(main: usize, o: &Offsets, gd: At<GameData>, hash: u32, value: bool) {
-    unsafe { o.set_bool.of(main)(gd, value as u32, hash) }
+pub(super) unsafe fn set_bool(
+    main: usize,
+    o: &Offsets,
+    gd: At<GameData>,
+    id: Saved<Bool>,
+    value: bool,
+) {
+    unsafe { o.set_bool.of(main)(gd, value as u32, id.id()) }
 }
 
-/// Make Link `child` or adult. Adult also marks [`ADULT_MAP`]'s scene
-/// played, so his map shows.
+/// Make Link `child` or adult. Adult also marks the Temple of Time scene he
+/// sees on his first walk in played: a dev age change skips that walk, and
+/// his map page and minimap stay hidden until then (`docs/research/menus.md`).
 pub(super) unsafe fn set_child(main: usize, o: &Offsets, gd: At<GameData>, child: bool) {
-    unsafe { set_bool(main, o, gd, CHILD, child) };
+    unsafe { set_bool(main, o, gd, saved::CHILDHOOD, child) };
     if !child {
-        unsafe { set_bool(main, o, gd, ADULT_MAP, true) };
+        unsafe { set_bool(main, o, gd, saved::ADULT_MAP, true) };
     }
 }
 
@@ -266,7 +271,7 @@ pub(super) unsafe fn idle(main: usize, o: &Offsets) -> Result<At<EventManager>, 
     if unsafe { events.to(EventManager::PLAYING) }.is_some() {
         return Err(Outcome::Event);
     }
-    if unsafe { get_bool(main, o, gd, LOADING) } == Some(true) {
+    if unsafe { get_bool(main, o, gd, saved::LOADING) } == Some(true) {
         return Err(Outcome::Loading);
     }
     Ok(events)
@@ -364,7 +369,7 @@ unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -
     if matches!(outcome, Outcome::Done | Outcome::Unanswered) {
         mail.last.store(now, Ordering::Relaxed);
         if let Some(gd) = unsafe { single(main, o.gamedata) } {
-            unsafe { set_bool(main, o, gd, crate::switches::NO_MINIMAP, false) };
+            unsafe { set_bool(main, o, gd, saved::NO_MINIMAP, false) };
         }
     }
     outcome
@@ -554,7 +559,7 @@ unsafe fn age(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Out
     let Some(gd) = (unsafe { single(main, o.gamedata) }) else {
         return Outcome::NoGame;
     };
-    let Some(child) = (unsafe { get_bool(main, o, gd, CHILD) }) else {
+    let Some(child) = (unsafe { get_bool(main, o, gd, saved::CHILDHOOD) }) else {
         return Outcome::NoAge;
     };
     unsafe { set_child(main, o, gd, !child) };

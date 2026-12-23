@@ -482,7 +482,7 @@ pub fn write_mod(
     // Last, once every holder's spot is known.
     picked::alone(&mut spots, &stand_ins);
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
-    gamedata::add_unsaved_ints(&mut data.root, &[picked::KNOWN_NEXT])?;
+    gamedata::add_unsaved_ints(&mut data.root, &[crate::saved::KNOWN_NEXT.name()])?;
     gamedata::add_u64s(&mut data.root, &shops::cursors::words(&cursors))?;
     // After the reveal renames the landings' arrival events.
     if let Some(d) = &parts.reads.doors {

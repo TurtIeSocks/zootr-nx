@@ -4,7 +4,7 @@
 //! The notes are the hook's table (`zootr_hook::ui::songs`, the one-tap
 //! songs'), which the game's own songbook data matches (the test below).
 //! The Scarecrow's Song has none there: its notes are the melody the save
-//! recorded, GameData's [`songs::SCARECROW_MELODY`], read when it's played.
+//! recorded, GameData's [`SCARECROW_MELODY`], read when it's played.
 //! The remake's buttons by pitch: L, R, A, Y, X (`research/songbook.md`).
 //!
 //! Live (other machine, 2026-12-02): d-pad Left on a plain screen takes the
@@ -32,6 +32,7 @@ use crate::nav::trace::{self, Step};
 use crate::play::Input;
 use zootr_game::gamedata::GameData;
 use zootr_game::known::{ItemName, item};
+use zootr_game::saved::SCARECROW_MELODY;
 use zootr_game::savefile::Change;
 
 /// The screen Enum (GameData, unnamed): `Ocarina` while the ocarina takes
@@ -201,7 +202,7 @@ pub fn recorded<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<Note>> {
         dev.game(),
         gd,
         dev.global(),
-        songs::SCARECROW_MELODY,
+        SCARECROW_MELODY.id(),
     )?)?;
     ensure!(
         !notes.is_empty(),

@@ -9,6 +9,7 @@ use crate::layout::data::{GameData, Key};
 use crate::layout::menu::Status;
 use crate::layout::pouch::Pouch;
 use crate::layout::{At, InRows, step as at};
+use crate::saved::Saved;
 use crate::{
     CAVE, Credit, Credited, DEV, Found, HEADER, Header, ICE_TRAPS, LIST, List, OFFSETS, Shared,
     TABLE, Table, fnv, keys,
@@ -652,7 +653,7 @@ pub unsafe extern "C" fn pickup_count(
             && let Some(Credit::Int(counter, _) | Credit::Add(counter, _)) =
                 name(*got).and_then(|got| table.credit(got))
             && let Some(gd) = dev::single(main, table.offsets.gamedata)
-            && let Some(keys) = refill::get_int(gd, counter)
+            && let Some(keys) = refill::get_int(gd, Saved::at(counter))
         {
             return keys;
         }
@@ -746,9 +747,8 @@ unsafe extern "C" fn picked(node: usize) {
 /// The Ints a credit on `hash` counts in: its own and, for a small key,
 /// the one of the keys found.
 fn counters(hash: u32) -> impl Iterator<Item = u32> {
-    [Some(hash), crate::small_keys::found(hash)]
-        .into_iter()
-        .flatten()
+    let found = crate::small_keys::found(Saved::at(hash));
+    [Some(hash), found.map(Saved::id)].into_iter().flatten()
 }
 
 /// Set what the table credits `added` with, if anything, unless the other
@@ -780,15 +780,15 @@ unsafe fn credit(main: usize, table: &Table, added: &[u8], picked: bool) {
     };
     unsafe {
         match credit {
-            Credit::Bool(hash) => dev::set_bool(main, table.offsets, gd, hash, true),
+            Credit::Bool(hash) => dev::set_bool(main, table.offsets, gd, Saved::at(hash), true),
             Credit::Int(hash, n) => {
                 for counter in counters(hash) {
-                    refill::set_int(gd, counter, n.into());
+                    refill::set_int(gd, Saved::at(counter), n.into());
                 }
             }
             Credit::Add(hash, n) => {
                 for counter in counters(hash) {
-                    refill::add_int(gd, counter, n.into());
+                    refill::add_int(gd, Saved::at(counter), n.into());
                 }
             }
             Credit::Freeze => {}

@@ -6,9 +6,9 @@
 use anyhow::Result;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
-use zootr_hook::rescue::{CHILD, COUNT, FAILED};
 
 use crate::entrances::Table;
+use crate::saved::{FAILED_MAP, FAILED_SPOT, RESCUED_CHILD, RESCUES};
 use crate::savefile::Change;
 use crate::spots::Door;
 use crate::world::Era;
@@ -141,14 +141,14 @@ impl Follow {
     pub fn take(&mut self, c: &Change) -> bool {
         let at = &mut self.at;
         match c.hash {
-            COUNT => {
+            h if h == RESCUES.id() => {
                 let Some(n) = c.value() else { return false };
                 let was = self.count.replace(n);
                 return was.is_none_or(|w| n > w) && n > 0;
             }
-            CHILD => at.child = c.value() == Some(1),
-            h if h == FAILED[0] => at.map = text(c),
-            h if h == FAILED[1] => at.spot = text(c),
+            h if h == RESCUED_CHILD.id() => at.child = c.value() == Some(1),
+            h if h == FAILED_MAP.id() => at.map = text(c),
+            h if h == FAILED_SPOT.id() => at.spot = text(c),
             _ => {}
         }
         false
@@ -168,11 +168,12 @@ fn text(c: &Change) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::saved::Saved;
 
-    fn change(hash: u32, change: &str) -> Change {
+    fn change<K>(id: Saved<K>, change: &str) -> Change {
         Change {
-            hash,
-            name: format!("#{hash:08x}"),
+            hash: id.id(),
+            name: format!("{id:?}"),
             label: None,
             kind: "Int".into(),
             change: change.into(),
@@ -190,16 +191,16 @@ mod tests {
     #[test]
     fn a_rescue_is_new_once_its_count_goes_up_and_carries_the_spot_after_it() {
         let mut f = Follow::default();
-        assert!(f.take(&change(COUNT, "0 -> 1")));
-        assert!(!f.take(&change(CHILD, "false -> true")));
-        assert!(!f.take(&change(FAILED[0], "\"\" -> \"FakeCastle\"")));
-        assert!(!f.take(&change(FAILED[1], "\"\" -> \"FakeEntrance\"")));
+        assert!(f.take(&change(RESCUES, "0 -> 1")));
+        assert!(!f.take(&change(RESCUED_CHILD, "false -> true")));
+        assert!(!f.take(&change(FAILED_MAP, "\"\" -> \"FakeCastle\"")));
+        assert!(!f.take(&change(FAILED_SPOT, "\"\" -> \"FakeEntrance\"")));
         assert_eq!(f.at(), &stuck());
-        assert!(!f.take(&change(COUNT, "1 -> 1")));
-        assert!(f.take(&change(COUNT, "1 -> 2")));
+        assert!(!f.take(&change(RESCUES, "1 -> 1")));
+        assert!(f.take(&change(RESCUES, "1 -> 2")));
         // A new file, or the restart back to the save, starts at 0.
-        assert!(!f.take(&change(COUNT, "2 -> 0")));
-        assert!(f.take(&change(COUNT, "0 -> 1")));
+        assert!(!f.take(&change(RESCUES, "2 -> 0")));
+        assert!(f.take(&change(RESCUES, "0 -> 1")));
     }
 
     #[test]

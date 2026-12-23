@@ -19,7 +19,7 @@ extern crate zootr_game;
 
 use zootr_game::{
     actors, breakables, checks, copies, events, flags, flows, game, gamedata, graphs, items, known,
-    n, names, ocarina, per_dump, per_seed, placed, rng, rsdb, savefile, start_pos, world,
+    n, names, ocarina, per_dump, per_seed, placed, rng, rsdb, saved, savefile, start_pos, world,
 };
 #[cfg(test)]
 use zootr_ids::{ammo, buildings};

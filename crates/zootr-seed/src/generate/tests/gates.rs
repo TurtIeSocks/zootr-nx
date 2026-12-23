@@ -53,7 +53,7 @@ fn the_gates_write_their_goals() {
         let flow = ounce_formats::Flowchart::parse(&flow).unwrap().unwrap();
         let grants = crate::steps::arg(zootr_hook::goal_key::EVENT);
         let copy = crate::keys::boss(crate::dungeon::Dungeon::GanonsCastle);
-        let goal = gd.expr(zootr_hook::goal_key::GOAL.0).unwrap();
+        let goal = gd.expr(crate::saved::GANONS_BOSS_KEY_DUE.name()).unwrap();
         (
             goal.expect("every seed adds the key's goal"),
             flow.start(&grants).is_ok_and(|main| {

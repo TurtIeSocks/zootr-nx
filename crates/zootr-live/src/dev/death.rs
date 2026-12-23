@@ -7,7 +7,6 @@ use std::fmt;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
-use zootr_hook::switches;
 
 use super::Dev;
 use crate::live::Memory;
@@ -34,7 +33,7 @@ impl std::error::Error for Died {}
 impl<M: Memory> Dev<M> {
     /// Link's hearts now, in quarters.
     pub fn hearts(&self) -> Result<i32> {
-        let bytes = self.value_of(switches::HEARTS)?;
+        let bytes = self.value_of(zootr_game::saved::HEARTS.id())?;
         let quarters = bytes.get(..4).context("Link's hearts are under 4 bytes")?;
         Ok(i32::from_le_bytes(quarters.try_into()?))
     }

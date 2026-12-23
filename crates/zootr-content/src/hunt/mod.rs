@@ -5,40 +5,37 @@
 //! it holds, the hook plays Ganon's ending ([`ending`]).
 
 use crate::gamedata::Op;
+use crate::saved::{GANON_BEATEN, TRIFORCE_DUE};
 
 pub mod ending;
 mod look;
 mod model;
 pub mod piece;
 
-/// [`zootr_hook::hunt::GOAL`]: the hunt's `goal` while Ganon's quest isn't
+/// [`TRIFORCE_DUE`]: the hunt's `goal` while Ganon's quest isn't
 /// complete. Without a hunt the goal never holds.
 pub fn exp(mut goal: Vec<Op>, hunts: bool) -> (String, Vec<Op>) {
-    use zootr_hook::hunt::{GOAL, WON};
     if hunts {
-        goal.extend([Op::Exp(WON), Op::Not, Op::And]);
+        goal.extend([Op::Exp(GANON_BEATEN.id()), Op::Not, Op::And]);
     }
-    (GOAL.0.into(), goal)
+    (TRIFORCE_DUE.name().into(), goal)
 }
 
 #[cfg(test)]
 mod tests {
     use oot_api::DefeatGanon;
     use ounce_formats::murmur3;
-    use zootr_hook::hunt::{GOAL, PIECES, WON};
 
     use crate::gamedata::GameData;
 
     #[test]
-    fn the_hook_reads_the_goal_the_count_and_the_win_by_their_hashes() {
-        assert_eq!(murmur3(GOAL.0), GOAL.1);
-        assert_eq!(murmur3(PIECES.0), PIECES.1);
+    fn the_hook_reads_the_win_past_the_quests_last_step() {
         needs_names!();
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let won = gd.expr_of(WON).unwrap();
+        let won = gd.expr_of(crate::saved::GANON_BEATEN.id()).unwrap();
         let last = DefeatGanon::Step09;
         let saved = crate::steps::saved(crate::steps::quest(last));
         let quest = gd.name(murmur3(saved));

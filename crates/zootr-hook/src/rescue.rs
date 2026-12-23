@@ -3,30 +3,39 @@
 
 use core::sync::atomic::{AtomicU16, AtomicU32, AtomicU64};
 
+use crate::saved::{self, Saved, String64};
 use crate::{LIST, Shared};
 
-/// GameData name hashes, which every seed adds (`zootr_edits::rescue` names
-/// them). String64s: the map change loading now, copied from the game's
-/// reserved one (the map, the arrival point, the arrival event), and the
-/// last one whose arrival event started.
-pub const PENDING: [u32; 3] = [0xe801_bdce, 0xb55a_a763, 0xeda5_92c0];
-pub const LAST: [u32; 3] = [0x336b_af04, 0xbf74_024c, 0x276d_667c];
-/// The map and arrival point of the last rescue's stuck arrival.
-pub const FAILED: [u32; 2] = [0x2263_c227, 0x95cb_8414];
-/// Where a rescue sends Link when the last good arrival won't do, child
-/// then adult: an exit's arrival in the age's start map (the map, the
-/// spot, the boot event), as the seed wrote it.
-pub const STARTS: [[u32; 3]; 2] = [
-    [0x5ed1_37bf, 0xeb32_730b, 0x3bed_f1cd],
-    [0x28aa_dfb1, 0x181f_7667, 0x2906_5dd7],
+/// A map change in GameData: the map, the arrival point, the arrival event.
+pub type Change = [Saved<String64>; 3];
+
+/// The one loading now, copied from [`RESERVED`], and the last one whose
+/// arrival event started.
+pub const PENDING: Change = [
+    saved::PENDING_MAP,
+    saved::PENDING_SPOT,
+    saved::PENDING_EVENT,
 ];
-/// An Int: the rescues in this file.
-pub const COUNT: u32 = 0x5e00_7fa4;
-/// A Bool: Link was a child at the last rescue.
-pub const CHILD: u32 = 0x0d19_2e68;
-/// The game's own reserved map change, which the map change flow writes
-/// and empties once used.
-pub const RESERVED: [u32; 3] = [0xee27_bf71, 0x0b57_0ab2, 0xa242_ccc2];
+pub const LAST: Change = [saved::LAST_MAP, saved::LAST_SPOT, saved::LAST_EVENT];
+/// The map and arrival point of the last rescue's stuck arrival.
+pub const FAILED: [Saved<String64>; 2] = [saved::FAILED_MAP, saved::FAILED_SPOT];
+/// Where a rescue sends Link when the last good arrival won't do, child
+/// then adult: an exit's arrival in the age's start map, as the seed wrote
+/// it.
+pub const STARTS: [Change; 2] = [
+    [
+        saved::CHILD_START_MAP,
+        saved::CHILD_START_SPOT,
+        saved::CHILD_START_EVENT,
+    ],
+    [
+        saved::ADULT_START_MAP,
+        saved::ADULT_START_SPOT,
+        saved::ADULT_START_EVENT,
+    ],
+];
+/// The game's own reserved map change.
+pub const RESERVED: Change = [saved::NEXT_MAP, saved::NEXT_SPOT, saved::NEXT_EVENT];
 
 /// The seed's events in the map change flow: the rescue's map change
 /// (Return to Start's, with no prompt), and the message once Link is back.

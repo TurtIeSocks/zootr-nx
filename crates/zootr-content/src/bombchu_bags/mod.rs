@@ -331,8 +331,8 @@ mod tests {
             return;
         };
         let gd = gamedata::GameData::edited(&romfs, game_data).unwrap();
-        let slot = ounce_formats::murmur3(slot_entry());
-        assert_eq!(slot, zootr_hook::switches::BOMBCHU_SLOT);
+        assert_eq!(slot_entry(), crate::saved::BOMBCHU_BAG.name());
+        let slot = crate::saved::BOMBCHU_BAG.id();
         assert_eq!(gd.kind(slot), Some("String64"));
         // The pouch count the hook asks whether Link holds a bag.
         let counts: std::collections::HashMap<u32, u32> = gd

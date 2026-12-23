@@ -5,41 +5,39 @@
 //! (`game/landing.rs`). Each slot's landings are unsaved GameData the
 //! seed adds, at [`key`]. Far, as the redirect.
 
-/// Where the landings' GameData hashes start: murmur3 of `Rando_Landing`,
-/// so the hook needs no name hashing.
-pub const LANDING_KEY: u32 = 0xdf6d_a98f;
+use crate::saved::{self, Saved, String64, UInt64};
 
 /// The marker event's name, before its slot.
 pub const MARKER: &[u8] = b"Rando_Landing_";
 
-/// The reserved event starter, a GameData String64: the arrival point
-/// again, which starts the arrival event, or empty where the event starts by
-/// itself. A redirect writes a named one with the others, or the arrival
-/// hangs.
-pub const STARTER: u32 = 0x3ad1_fd51;
-
-/// One field of a landing. String64s but [`Field::Flag`], the hash of
-/// the first-time event's flag as a UInt64 (0 for none).
+/// One text of a landing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Field {
     Map,
     Spot,
     Next,
     Init,
-    Flag,
 }
 
 impl Field {
-    pub const ALL: [Self; 5] = [Self::Map, Self::Spot, Self::Next, Self::Init, Self::Flag];
+    pub const ALL: [Self; 4] = [Self::Map, Self::Spot, Self::Next, Self::Init];
 }
 
-/// The GameData hash of slot `slot`'s `field`, for the child's landing or
-/// the adult's.
-pub fn key(slot: u32, child: bool, field: Field) -> u32 {
+/// Where slot `slot`'s entries start, for the child's landing or the
+/// adult's: its texts, then its flag.
+fn start(slot: u32, child: bool) -> Saved<String64> {
     let landing = slot.wrapping_mul(2).wrapping_add(!child as u32);
-    LANDING_KEY
-        .wrapping_add(landing.wrapping_mul(Field::ALL.len() as u32))
-        .wrapping_add(field as u32)
+    saved::LANDINGS.nth(landing.wrapping_mul(Field::ALL.len() as u32 + 1))
+}
+
+/// Slot `slot`'s `field` in GameData, for the child's landing or the adult's.
+pub fn key(slot: u32, child: bool, field: Field) -> Saved<String64> {
+    start(slot, child).nth(field as u32)
+}
+
+/// The id of the flag that says its first-time event has played, 0 for none.
+pub fn flag(slot: u32, child: bool) -> Saved<UInt64> {
+    Saved::at(start(slot, child).nth(Field::ALL.len() as u32).id())
 }
 
 /// The slot a reserved boot event marks, if it's a marker: [`MARKER`],
@@ -88,13 +86,16 @@ mod tests {
     fn every_slot_and_age_has_its_own_keys() {
         let mut keys: Vec<u32> = (0..9)
             .flat_map(|s| [true, false].map(|c| (s, c)))
-            .flat_map(|(s, c)| Field::ALL.map(|f| key(s, c, f)))
+            .flat_map(|(s, c)| {
+                let texts = Field::ALL.map(|f| key(s, c, f).id());
+                texts.into_iter().chain([flag(s, c).id()])
+            })
             .collect();
         let n = keys.len();
         keys.sort();
         keys.dedup();
         assert_eq!(keys.len(), n);
-        assert_eq!(key(0, true, Field::Map), LANDING_KEY);
+        assert_eq!(key(0, true, Field::Map), saved::LANDINGS);
     }
 
     #[test]

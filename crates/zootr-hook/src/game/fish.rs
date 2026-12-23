@@ -9,6 +9,7 @@ use super::{dev, main, table};
 use crate::OFFSETS;
 use crate::layout::At;
 use crate::layout::actor::Component;
+use crate::saved::Saved;
 
 /// Called in place of the catch's size read, with its argument.
 ///
@@ -41,7 +42,7 @@ unsafe fn land(component: At<Component>) {
         while i < table.spots {
             match dev::spot(main, o, gd, i) {
                 Some(spot) if spot.placed == placed => {
-                    return dev::set_bool(main, o, gd, spot.flag, true);
+                    return dev::set_bool(main, o, gd, Saved::at(spot.flag), true);
                 }
                 Some(_) => i += 1,
                 None => return,

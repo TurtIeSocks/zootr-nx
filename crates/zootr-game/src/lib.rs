@@ -48,6 +48,7 @@ pub mod prune;
 pub mod rails;
 pub mod rng;
 pub mod rsdb;
+pub mod saved;
 pub mod savefile;
 pub mod shown;
 pub mod soils;

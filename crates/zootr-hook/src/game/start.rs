@@ -4,7 +4,7 @@
 //! for [`RETURN_EVENT`] to the start the patch's fixed starts name for his
 //! map, else the table's for his age.
 
-use super::dev::{Arg, CHILD, get_bool, idle, map_change, request_event, set_bool, single};
+use super::dev::{Arg, get_bool, idle, map_change, request_event, set_bool, single};
 use super::refill::{entry, get_int};
 use super::shared;
 use super::songbook::now;
@@ -12,7 +12,8 @@ use crate::layout::At;
 use crate::layout::actor::Actor;
 use crate::layout::data::{GameData, STRING64, String64};
 use crate::layout::menu::Overlay;
-use crate::start_card::{EVENT, SHOWN};
+use crate::saved::{CHILDHOOD, DUNGEON_ROOM, MAP, WARP_CARD_SHOWN};
+use crate::start_card::EVENT;
 use crate::starts::{find, fixed};
 use crate::ui::start::ASK;
 use crate::{ARG_ASK, ARG_WARP, NAME, Offsets, Outcome, RETURN_EVENT, Table, WARP, WARP_GUIDE};
@@ -27,10 +28,6 @@ pub(super) const X: u32 = 3;
 pub(super) const Y: u32 = 4;
 pub(super) const SELECT: u32 = 1;
 pub(super) const BACK: u32 = 0;
-/// GameData's String64 of the map Link is in.
-const CURRENT_BANC: u32 = 0x1d61_89da;
-/// GameData's `DungeonRoom`, the dungeon room he stands in.
-const DUNGEON_ROOM: u32 = 0x9b52_9f63;
 
 const _: () = assert!(ASK.0 == crate::ui::Buttons::Y.0);
 
@@ -105,7 +102,7 @@ pub(super) unsafe fn card(main: usize, table: &Table, actor: At<Actor>) {
         let Some(gd) = single(main, o.gamedata) else {
             return;
         };
-        if get_bool(main, o, gd, SHOWN.1) != Some(false) {
+        if get_bool(main, o, gd, WARP_CARD_SHOWN) != Some(false) {
             return;
         }
         let free = idle(main, o).is_ok();
@@ -115,7 +112,7 @@ pub(super) unsafe fn card(main: usize, table: &Table, actor: At<Actor>) {
                 Outcome::Done
             )
         {
-            set_bool(main, o, gd, SHOWN.1, true);
+            set_bool(main, o, gd, WARP_CARD_SHOWN, true);
         }
     }
 }
@@ -125,7 +122,7 @@ pub(super) unsafe fn card(main: usize, table: &Table, actor: At<Actor>) {
 unsafe fn ask(main: usize, table: &Table, actor: At<Actor>) -> Option<Outcome> {
     let o = table.offsets;
     let gd = unsafe { single(main, o.gamedata)? };
-    let child = unsafe { get_bool(main, o, gd, CHILD)? };
+    let child = unsafe { get_bool(main, o, gd, CHILDHOOD)? };
     let banc = unsafe { current_banc(gd)? };
     let room = unsafe { get_int(gd, DUNGEON_ROOM) }.and_then(|r| u8::try_from(r).ok());
     let at = unsafe { actor.get(Actor::POSITION) };
@@ -180,7 +177,7 @@ fn text(name: &[u8]) -> [u8; NAME] {
 /// # Safety
 /// `gd` is GameData; the name is good until the next map change.
 pub(super) unsafe fn current_banc(gd: At<GameData>) -> Option<&'static [u8]> {
-    let banc = unsafe { entry(gd, STRING64, CURRENT_BANC)? };
+    let banc = unsafe { entry(gd, STRING64, MAP)? };
     // SAFETY: a String64's value is its 64 bytes, NUL ended.
     let banc = unsafe { &*banc.within(String64::NOW).ptr() };
     banc.split(|&b| b == 0).next()

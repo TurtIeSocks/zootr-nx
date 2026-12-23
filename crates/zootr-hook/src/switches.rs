@@ -4,6 +4,7 @@
 
 use crate::layout::At;
 use crate::layout::actor::{Gauge, Player};
+use crate::saved::{self, Int, Saved, String64};
 use core::sync::atomic::{AtomicU32, Ordering};
 
 use crate::{LIST, Shared};
@@ -22,13 +23,9 @@ pub const KILL: u32 = 8;
 /// for the app's own minimap. Turning it off doesn't show it again: the
 /// app writes the game's flag back itself.
 pub const HIDE_MINIMAP: u32 = 16;
-/// GameData's bool that hides the game's minimap. An area sets it when
-/// its exit is skipped (a teleport).
-pub const NO_MINIMAP: u32 = 0x9a4d_d779;
 
-/// Link's hearts, in quarters, and where his player object keeps them: a
-/// ref the player points at, MaxLife's after it.
-pub const HEARTS: u32 = 0x31ab_5580;
+/// Where Link's player object keeps his hearts: a ref the player points at,
+/// the most he can have after it.
 pub const LIFE: Meter = Meter {
     via: Some(Player::LIFE.at()),
     value: Gauge::VALUE.at(),
@@ -39,8 +36,8 @@ pub const LIFE: Meter = Meter {
 /// `CurrentExpansionActor_*` String64 names and each size's cap.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Cap {
-    Int(u32),
-    Bag(u32, [i32; 3]),
+    Int(Saved<Int>),
+    Bag(Saved<String64>, [i32; 3]),
     /// A fixed number.
     Fixed(i32),
     /// Bombchus: the bomb bag's, [`FREE_BOMBCHUS_CAP`] in a seed that
@@ -56,30 +53,14 @@ impl Cap {
     pub fn in_seed(self, flags: u32) -> Self {
         match self {
             Self::Bombchus if flags & crate::FREE_BOMBCHUS != 0 => Self::Fixed(FREE_BOMBCHUS_CAP),
-            Self::Bombchus if flags & crate::BOMBCHU_BAG != 0 => Self::Bag(BOMBCHU_SLOT, BOMBS),
-            Self::Bombchus => Self::Bag(BOMB_BAG, BOMBS),
+            Self::Bombchus if flags & crate::BOMBCHU_BAG != 0 => {
+                Self::Bag(saved::BOMBCHU_BAG, BOMBS)
+            }
+            Self::Bombchus => Self::Bag(saved::BOMB_BAG, BOMBS),
             cap => cap,
         }
     }
 }
-
-/// The bomb bag's expansion value, which bombs and bombchus share.
-const BOMB_BAG: u32 = 0xa835_e3b0;
-/// The saved expansion actors for Deku Sticks and Deku Nuts.
-pub(crate) const STICK_BAG_SLOT: u32 = 0x2808_ee1c;
-pub(crate) const NUT_BAG_SLOT: u32 = 0x0da3_a7a7;
-/// The saved expansion actors for Deku Seeds and arrows.
-pub(crate) const BULLET_BAG_SLOT: u32 = 0xd732_dd7f;
-pub(crate) const QUIVER_SLOT: u32 = 0xb629_4119;
-/// The Bools set once Link owns the Slingshot and the Bow.
-pub(crate) const HAS_SLINGSHOT: u32 = 0x0ec2_2ee1;
-pub(crate) const HAS_BOW: u32 = 0x69ec_28be;
-/// The Bool set once Link has ever held a Bombchu, which the game's own
-/// Bombchu drops wait for.
-pub(crate) const HAS_BOMBCHU: u32 = 0x5ab4_9c8e;
-/// The saved Bombchu slot entry (the current expansion actor for Bombchus),
-/// which a seed with Bombchu Bags adds.
-pub const BOMBCHU_SLOT: u32 = 0x9b12_34e0;
 
 /// A GameData Int a switch holds at its cap. Link keeps his own meters
 /// and copies them to GameData every frame, so those are held at the
@@ -87,7 +68,7 @@ pub const BOMBCHU_SLOT: u32 = 0x9b12_34e0;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Refill {
     pub switch: u32,
-    pub value: u32,
+    pub value: Saved<Int>,
     pub cap: Cap,
     pub meter: Option<Meter>,
 }
@@ -107,13 +88,10 @@ const SEEDS: [i32; 3] = [30, 40, 50];
 const ARROWS: [i32; 3] = [30, 40, 50];
 /// What each bomb bag holds, which a Bombchu Bag of its size does too.
 pub const BOMBS: [i32; 3] = [20, 30, 40];
-/// What each wallet holds, Link's rupees, and the wallet's expansion
-/// value, which caps them.
+/// What each wallet holds.
 pub(crate) const RUPEES: [i32; 3] = [200, 500, 1000];
-pub(crate) const RUPEE: u32 = 0xa779_21d7;
-pub(crate) const WALLET_SLOT: u32 = 0x3e42_affa;
 
-const fn bag(value: u32, kind: u32, caps: [i32; 3]) -> Refill {
+const fn bag(value: Saved<Int>, kind: Saved<String64>, caps: [i32; 3]) -> Refill {
     Refill {
         switch: RESOURCES,
         value,
@@ -122,26 +100,21 @@ const fn bag(value: u32, kind: u32, caps: [i32; 3]) -> Refill {
     }
 }
 
-/// `PlayerStatus.MPMax`, the magic meter's size: 0 until Link has one.
-pub const MP_MAX: u32 = 0x12d6_3a97;
-
 /// Link's rupees' place in [`REFILLS`].
 pub const WALLET: usize = 8;
 
-/// Every refill, by name hash.
+/// Every refill.
 pub const REFILLS: [Refill; 9] = [
-    // PlayerStatus.Life to PlayerStatus.MaxLife, in quarter hearts.
     Refill {
         switch: HEALTH,
-        value: HEARTS,
-        cap: Cap::Int(0xfbe0_1da1),
+        value: saved::HEARTS,
+        cap: Cap::Int(saved::MAX_HEARTS),
         meter: Some(LIFE),
     },
-    // PlayerStatus.MP to PlayerStatus.MPMax.
     Refill {
         switch: MAGIC,
-        value: 0x76b1_8200,
-        cap: Cap::Int(MP_MAX),
+        value: saved::MAGIC,
+        cap: Cap::Int(saved::MAX_MAGIC),
         // In the player itself.
         meter: Some(Meter {
             via: None,
@@ -149,35 +122,33 @@ pub const REFILLS: [Refill; 9] = [
             hash: Player::MAGIC_HASH.at(),
         }),
     },
-    // Each PouchData.<item>.StockNum to its CurrentExpansionActor_<kind>.
-    bag(0xb949_4411, STICK_BAG_SLOT, STICKS),
-    bag(0xf30d_9f54, NUT_BAG_SLOT, NUTS),
-    bag(0x5fad_f7fc, BULLET_BAG_SLOT, SEEDS),
-    bag(0x518e_c74b, QUIVER_SLOT, ARROWS),
-    bag(0xdb1b_cd4f, BOMB_BAG, BOMBS),
+    bag(saved::STICKS, saved::STICK_BAG, STICKS),
+    bag(saved::NUTS, saved::NUT_BAG, NUTS),
+    bag(saved::SEEDS, saved::BULLET_BAG, SEEDS),
+    bag(saved::ARROWS, saved::QUIVER, ARROWS),
+    bag(saved::BOMBS, saved::BOMB_BAG, BOMBS),
     // Bombchus have no bag of their own.
     Refill {
         switch: RESOURCES,
-        value: 0xdf7c_517a,
+        value: saved::BOMBCHUS,
         cap: Cap::Bombchus,
         meter: None,
     },
-    // Link's rupees to the wallet's expansion value.
-    bag(RUPEE, WALLET_SLOT, RUPEES),
+    bag(saved::RUPEES, saved::WALLET, RUPEES),
 ];
 
-/// Where Link's player object `owner` keeps the meter `m`, if the name hash
-/// it keeps beside it is `hash`.
+/// Where Link's player object `owner` keeps the meter `m`, if the id it
+/// keeps beside it is `id`.
 ///
 /// # Safety
 ///
 /// `owner` must be Link's player object, or memory laid out like one.
-pub unsafe fn meter(owner: At<Player>, m: Meter, hash: u32) -> Option<usize> {
+pub unsafe fn meter(owner: At<Player>, m: Meter, id: Saved<Int>) -> Option<usize> {
     let base = match m.via {
         Some(off) => unsafe { *((owner.0 + off) as *const usize) },
         None => owner.0,
     };
-    let named = base != 0 && unsafe { *((base + m.hash) as *const u32) } == hash;
+    let named = base != 0 && unsafe { *((base + m.hash) as *const u32) } == id.id();
     named.then_some(base + m.value)
 }
 
@@ -226,7 +197,7 @@ pub fn bag_cap(text: &[u8], caps: [i32; 3]) -> i32 {
 /// What the wallet `name` holds, which Full Wallets fills on its add, or
 /// 0 for anything else. The Kokiri Wallet's copy has no size: the
 /// smallest. The add runs before the game names the new wallet in
-/// [`WALLET_SLOT`], so the cap comes from the name added.
+/// [`saved::WALLET`], so the cap comes from the name added.
 pub fn wallet_cap(name: &[u8]) -> i32 {
     if !name.windows(6).any(|w| w == b"Wallet") {
         return 0;
@@ -261,8 +232,8 @@ mod tests {
     fn only_the_switches_on_are_held() {
         let values = |word| held(word).map(|r| r.value).collect::<Vec<_>>();
         assert_eq!(values(0), []);
-        assert_eq!(values(HEALTH), [0x31ab_5580]);
-        assert_eq!(values(MAGIC), [0x76b1_8200]);
+        assert_eq!(values(HEALTH), [saved::HEARTS]);
+        assert_eq!(values(MAGIC), [saved::MAGIC]);
         assert_eq!(values(HEALTH | MAGIC).len(), 2);
         assert_eq!(values(RESOURCES).len(), 7);
         assert_eq!(values(HEALTH | MAGIC | RESOURCES).len(), REFILLS.len());
@@ -279,12 +250,16 @@ mod tests {
 
     #[test]
     fn bombchus_hold_at_the_bag_unless_the_seed_frees_them() {
-        assert_eq!(Cap::Bombchus.in_seed(0), Cap::Bag(BOMB_BAG, BOMBS));
+        assert_eq!(Cap::Bombchus.in_seed(0), Cap::Bag(saved::BOMB_BAG, BOMBS));
         let free = crate::FREE_BOMBCHUS;
         assert_eq!(Cap::Bombchus.in_seed(free), Cap::Fixed(FREE_BOMBCHUS_CAP));
-        assert_eq!(Cap::Int(7).in_seed(free), Cap::Int(7));
+        let hearts = Cap::Int(saved::MAX_HEARTS);
+        assert_eq!(hearts.in_seed(free), hearts);
         let bags = crate::BOMBCHU_BAG;
-        assert_eq!(Cap::Bombchus.in_seed(bags), Cap::Bag(BOMBCHU_SLOT, BOMBS));
+        assert_eq!(
+            Cap::Bombchus.in_seed(bags),
+            Cap::Bag(saved::BOMBCHU_BAG, BOMBS)
+        );
     }
 
     #[test]
@@ -292,10 +267,10 @@ mod tests {
         let [life, mp] = [REFILLS[0], REFILLS[1]].map(|r| (r.value, r.meter.unwrap()));
         // A player object: the MP in place, and a pointer to the life ref.
         let mut owner = vec![0u64; 0x4000 / 8];
-        let life_ref = [0u32, 0, 9, life.0];
+        let life_ref = [0u32, 0, 9, life.0.id()];
         let base = owner.as_mut_ptr() as usize;
         let put = |off: usize, v: u32| unsafe { *((base + off) as *mut u32) = v };
-        put(mp.1.hash, mp.0);
+        put(mp.1.hash, mp.0.id());
         put(mp.1.value, 40);
         let via = life.1.via.unwrap();
         unsafe { *((base + via) as *mut usize) = life_ref.as_ptr() as usize };

@@ -1,6 +1,6 @@
 //! Triforce Hunt (`win-condition`): the seed's two events that end the
-//! game once Link holds enough Triforce pieces. Every seed adds [`GOAL`],
-//! false unless the hunt is on. See `game/hunt.rs`.
+//! game once Link holds enough Triforce pieces. Every seed adds
+//! [`TRIFORCE_DUE`](crate::saved::TRIFORCE_DUE), false unless the hunt is on. See `game/hunt.rs`.
 //!
 //! The game saves a requested autosave only once its event ends, and the
 //! ending never ends (it goes to the title), so the win is two events: the
@@ -10,14 +10,6 @@
 pub const SAVE: &[u8] = b"Rando_TriforceSave\0";
 /// Plays the ending, the credits, then the title.
 pub const EVENT: &[u8] = b"Rando_TriforceWin\0";
-/// The BoolExp that holds once the hunt's goal is met and Ganon's quest
-/// isn't complete: its name and murmur3.
-pub const GOAL: (&str, u32) = ("Rando_TriforceGoal", 0x9c0b_c575);
-/// The game's own BoolExp reading Ganon's quest past its last step: the
-/// quest is complete. It has no name of its own.
-pub const WON: u32 = 0xb183_1cc8;
-/// The Int each piece adds one to: its name and murmur3.
-pub const PIECES: (&str, u32) = ("Rando_TriforcePieces", 0xeaf0_bd61);
 
 use crate::start_card::Settle;
 

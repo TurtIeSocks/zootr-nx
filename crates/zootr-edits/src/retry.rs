@@ -23,6 +23,7 @@ use ounce_formats::ainb::{File, Graph, Node, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::known::{field, flag, menu};
+use crate::saved::LAST_SPOT;
 use crate::text::{Copies, CopyLine, Piece, Says};
 
 /// Game Over's line for Try Again, and what it says now.
@@ -89,7 +90,8 @@ fn arrive_where_last_entered(f: &mut File, source: &File, g: &Graph) -> Result<(
         .position(|n| reads(n, flag::SEQUENCE_CURRENT_BANC.get()))
         .context("Try Again reads no current map")?;
     let last = f.copy_node(source, current)?;
-    let name = Value::String(crate::rescue::last_start_pos());
+    // The spot of the last arrival that started.
+    let name = Value::String(LAST_SPOT.name().into());
     f.set_input(last, field::GAME_DATA_FULL_NAME.get(), &name)?;
     let spot = field::OVERRIDE_TRAVERSE_START_POS_NAME.get();
     f.link(change, spot, last, "Value")
@@ -139,8 +141,7 @@ mod tests {
         let [from] = &input.sources[..] else {
             panic!("the spot has {} sources", input.sources.len());
         };
-        let last = crate::rescue::last_start_pos();
-        assert!(reads(&g.nodes[from.node], &last));
+        assert!(reads(&g.nodes[from.node], LAST_SPOT.name()));
     }
 
     #[test]

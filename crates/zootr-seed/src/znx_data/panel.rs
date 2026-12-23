@@ -147,6 +147,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::hints::{Kind, Place};
     use crate::known::{item, map};
+    use crate::saved::{Int, Saved};
     use zootr_hook::ui::znx::{LINES, Line, Part, Reads};
 
     fn spot(hash: u64, area: &str, item: &str) -> Spot {
@@ -175,9 +176,9 @@ mod tests {
     }
 
     impl Reads for Game<'_> {
-        fn int(&mut self, hash: u32) -> u32 {
+        fn int(&mut self, id: Saved<Int>) -> u32 {
             let [held, found] = small_keys(Dungeon::ForestTemple).1;
-            match hash {
+            match id.id() {
                 h if h == held => 1,
                 h if h == found => 3,
                 _ => 0,

@@ -2,10 +2,6 @@
 
 use crate::ui::{MAX_SLOTS, MultiSlot, Page};
 
-/// The GameData Bool true while Link is a child, by its hash: what a
-/// slot's ages are read against.
-pub const CHILDHOOD: u32 = 0xcea2_20d3;
-
 /// A menu slot several actors share, as the seed writes it: the page, the
 /// slot's first and last cells on its page, the actor count, each actor's
 /// age bits, then each one's kind, then each one's name with a NUL after

@@ -9,8 +9,7 @@ mod checks;
 mod panel;
 mod sort;
 pub use checks::{
-    CHECK_ITEM, CHECK_NAME, Checks, GUIDE_AREAS, GUIDE_CHECKS, GUIDE_HIDE, GUIDE_PANE, HIDE_DONE,
-    View,
+    CHECK_ITEM, CHECK_NAME, Checks, GUIDE_AREAS, GUIDE_CHECKS, GUIDE_HIDE, GUIDE_PANE, View,
 };
 pub use panel::{
     DUNGEONS, HINT_ITEM, LINES, Line, OF, Part, REWARD_NAME, Reads, STONES, Side, WORDS, lines,
@@ -18,8 +17,7 @@ pub use panel::{
 #[cfg(not(target_os = "none"))]
 pub use panel::{encode_dungeon, encode_stone};
 pub use sort::{
-    FAR, HOPS, Key, MAPS, NONE, Order, RECENT, RECENT_MAPS, SORT_DOWN, SORT_KEY, Sort, TITLE, hops,
-    keys, map_area, remember,
+    FAR, HOPS, Key, MAPS, NONE, Order, RECENT, Sort, TITLE, hops, keys, map_area, remember,
 };
 #[cfg(not(target_os = "none"))]
 pub use sort::{KEY_NAMES, encode_hops, encode_maps};

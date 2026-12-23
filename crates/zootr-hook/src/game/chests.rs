@@ -9,6 +9,7 @@ use crate::layout::chest::{ContentNode, Holder, HolderName, HolderSlot, Params};
 use crate::layout::data::GameData;
 use crate::layout::{At, Field, Pointers};
 use crate::low::LOW;
+use crate::saved::Saved;
 use crate::{CHESTS, Chest, IF, List, Offsets, Table, after_grant, give, pick};
 
 /// The placement param a chest's drop is bound from as the room loads.
@@ -299,7 +300,7 @@ pub(super) unsafe fn progression_owned(main: usize, o: &Offsets) -> Option<impl 
         // The table's names end with a 0.
         _ if pouch.starts_with(IF.as_bytes()) => gd.is_some_and(|gd| unsafe {
             let hash = o.hash.of(main)(pouch.as_ptr(), 0);
-            dev::get_bool_exp(main, o, gd, hash) == Some(true)
+            dev::get_bool_exp(main, o, gd, Saved::at(hash)) == Some(true)
         }),
         _ if pouch.starts_with(LOW.as_bytes()) => flagged(pouch),
         Some(stash) => unsafe { dream::stashed(stash, pouch) },
@@ -325,7 +326,7 @@ unsafe fn owns_flag(main: usize, o: &Offsets, gd: At<GameData>, pouch: &[u8]) ->
         );
     }
     let hash = unsafe { o.hash.of(main)(key.as_ptr(), 0) };
-    unsafe { dev::get_bool(main, o, gd, hash) == Some(true) }
+    unsafe { dev::get_bool(main, o, gd, Saved::at(hash)) == Some(true) }
 }
 
 /// The level to give in place of `now`, when it needs changing: with

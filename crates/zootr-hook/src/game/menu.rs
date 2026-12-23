@@ -241,7 +241,7 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
             .filter(|&i| slot.actor(i).is_some_and(|(n, _)| owns(n)))
             .fold(0, |held, i| held | 1 << i);
         let gd = dev::single(main, o.gamedata)?;
-        let child = dev::get_bool(main, o, gd, crate::slots::CHILDHOOD)?;
+        let child = dev::get_bool(main, o, gd, crate::saved::CHILDHOOD)?;
         let seen = Seen {
             on_slot,
             child,

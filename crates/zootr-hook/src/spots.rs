@@ -2,6 +2,7 @@
 //! stands and what it drops ([`Spot`]), and which one a take ticks
 //! ([`nearest`]).
 
+use crate::saved::{self, Saved, UInt64};
 use crate::table::fnv;
 
 /// How far a drop may lie from its holder, in metres: a pot thrown breaks
@@ -44,10 +45,6 @@ pub fn nearest(
     best.map(|(_, i, s)| (i, s))
 }
 
-/// Where the spots' GameData hashes start, [`Spot::WORDS`] to a spot:
-/// murmur3 of `Rando_Spot`, so the hook needs no name hashing.
-pub const SPOT_KEY: u32 = 0xa5b7_e07e;
-
 /// A twinned holder (a pot, box, rock or hive), or one of its step
 /// copies: the Bool its drop sets once taken, the drop's name by
 /// [`Spot::name_hash`], where it stands, in whole metres, its own
@@ -83,14 +80,12 @@ impl Spot {
     /// How many GameData words a spot takes.
     pub const WORDS: u32 = 5;
 
-    /// The GameData hash of spot `i`'s `word`: 0 its flag, name and
+    /// Spot `i`'s `word` in GameData: 0 its flag, name and
     /// map, 1 where it stands and how far it
     /// reaches, 2 its placement, 3 its twin's, 4 its twin's hold and its
     /// known Bool.
-    pub fn key(i: u32, word: u32) -> u32 {
-        SPOT_KEY
-            .wrapping_add(i.wrapping_mul(Self::WORDS))
-            .wrapping_add(word)
+    pub fn key(i: u32, word: u32) -> Saved<UInt64> {
+        saved::SPOTS.nth(i.wrapping_mul(Self::WORDS)).nth(word)
     }
 
     /// The low half of a name's FNV-1a.
@@ -174,9 +169,6 @@ const MAP: u32 = 49;
 /// What a map's name hash drops, to fit there.
 const MAP_SHIFT: u32 = 32 - (64 - MAP);
 
-/// An Int, unsaved: the spot the known poll looks at next
-/// (`zootr_edits::picked::KNOWN_NEXT` names it).
-pub const KNOWN_NEXT: u32 = 0x3583_620d;
 /// How many spots the known poll looks at in one of Link's updates. A full
 /// seed holds about 2,000, so it comes round to each within about half a
 /// second at 60 updates a second.
@@ -405,7 +397,7 @@ pub(crate) mod tests {
         assert_eq!(Spot::from_words(far.words()).name, far.name);
         assert_eq!(
             (Spot::key(0, 0), Spot::key(0, 4), Spot::key(1, 0)),
-            (SPOT_KEY, SPOT_KEY + 4, SPOT_KEY + 5)
+            (saved::SPOTS, saved::SPOTS.nth(4), saved::SPOTS.nth(5))
         );
     }
 

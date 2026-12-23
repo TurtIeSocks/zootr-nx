@@ -567,16 +567,20 @@ mod tests {
             .iter()
             .find(|(n, _)| *n == ring(forest))
             .map(|c| c.1);
-        assert_eq!(one, Some(Credit::Add(0x9023_7092, 1)));
+        assert_eq!(
+            one,
+            Some(Credit::Add(crate::saved::FOREST_TEMPLE_KEYS.id(), 1))
+        );
     }
 
     /// The hook gives the keys found what a copy credits to the keys held.
     #[test]
     fn the_hook_pairs_each_place_s_held_counter_with_its_found_one() {
+        use crate::saved::Saved;
         if crate::game::no_names() {
             return;
         }
-        let counter = |name: String| ounce_formats::murmur3(name);
+        let counter = |name: String| Saved::at(ounce_formats::murmur3(name));
         let pairs =
             KeyPlace::all().map(|p| (counter(small_flag(p)), counter(crate::keys::found_flag(p))));
         assert!(pairs.eq(zootr_hook::small_keys::COUNTERS));

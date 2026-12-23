@@ -1,19 +1,20 @@
 //! The card that tells a new file about Warp (N64): the game's own guide
 //! card, lower left, as an item's get shows one. It takes a guide type
 //! the game names and never uses, so no guide of the game's changes. The
-//! hook asks for [`EVENT`] once Link is first in play and marks [`SHOWN`],
-//! so a file sees the card once. The event skips the game's own "has
+//! hook asks for [`EVENT`] once Link is first in play and marks
+//! [`WARP_CARD_SHOWN`], so a file sees the card once. The event skips the game's own "has
 //! this guide shown" check, so No Tutorials leaves it on.
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, Flowchart, Value, murmur3};
 use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
-use zootr_hook::start_card::{EVENT, SHOWN};
+use zootr_hook::start_card::EVENT;
 
 use crate::flows::{self, Model};
 use crate::known::{self, ActorName, EntryName, Name, actor, entry, field, flow};
 use crate::rsdb;
+use crate::saved::WARP_CARD_SHOWN;
 use crate::steps::{BANC, arg};
 use crate::text::{Copies, CopyLine, Says};
 
@@ -50,7 +51,7 @@ pub(crate) fn event(events: &mut rsdb::Events) -> Result<()> {
 
 /// The mark that this file has seen the card, kept in its save.
 pub fn game_data(root: &mut Byml) -> Result<()> {
-    crate::gamedata::add_bools(root, &[SHOWN.0.into()])
+    crate::gamedata::add_bools(root, &[WARP_CARD_SHOWN.name().into()])
 }
 
 /// The card's words, in every language.

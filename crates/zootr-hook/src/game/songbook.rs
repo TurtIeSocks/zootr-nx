@@ -15,16 +15,15 @@ use super::start::Y;
 use super::znx::line;
 use super::{hooked, shared};
 use crate::layout::At;
-use crate::layout::data::{Array, BINARY, Binary, GameData, INT, UINT_ARRAY};
+use crate::layout::data::{Array, BINARY, Binary, GameData, UINT_ARRAY};
 use crate::layout::menu::{Ocarina, OcarinaScreen};
+use crate::saved::{HOVERED_SONG, SCARECROW_MELODY, SCARECROW_TAKE};
 use crate::ui::songs::{
-    Book, GIVEN_MELODY, GIVEN_TAKE, GUIDE, GUIDE_FILE, MAX_NOTES, Notes, SCARECROW_MELODY,
-    SCARECROW_TAKE, Seen, Song, TAKE_BYTES, TAP, fill_take,
+    Book, GIVEN_MELODY, GIVEN_TAKE, GUIDE, GUIDE_FILE, MAX_NOTES, Notes, Seen, Song, TAKE_BYTES,
+    TAP, fill_take,
 };
 use crate::{ONE_TAP_SONGS, Table};
 
-/// GameData's Int of the song the songbook's cursor is on (13 for none).
-const HOVERED: u32 = 0x8566_048e;
 /// The ocarina screen's guide the tap's goes in: the songbook fills the
 /// first two (the stick's and A's) and hides the rest.
 const TAP_SLOT: u32 = 2;
@@ -108,7 +107,7 @@ unsafe fn owns(ocarina: At<Ocarina>, song: Song) -> u8 {
 /// As [`book`].
 unsafe fn hovered(main: usize, table: &Table, ocarina: At<Ocarina>) -> Option<Notes> {
     let gd = unsafe { single(main, table.offsets.gamedata)? };
-    let index = unsafe { get_int(gd, HOVERED)? };
+    let index = unsafe { get_int(gd, HOVERED_SONG)? };
     let song = Song::from_index(usize::try_from(index).ok()?)?;
     let owned = unsafe { owns(ocarina, song) };
     if owned != 1 {

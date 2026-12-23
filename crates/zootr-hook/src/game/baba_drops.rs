@@ -16,7 +16,7 @@ unsafe extern "C" fn skip_baba_drop(
     request: At<DropRequest>,
 ) -> bool {
     use crate::layout::data::{STRING64, String64};
-    use crate::switches::{NUT_BAG_SLOT, STICK_BAG_SLOT};
+    use crate::saved::{NUT_BAG, STICK_BAG};
     use crate::{SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG};
 
     let Some((main, table)) = table() else {
@@ -34,9 +34,9 @@ unsafe extern "C" fn skip_baba_drop(
         };
         let (setting, slot) = match fnv(actor_name) {
             // The regular and withered Babas drop nuts.
-            0x208b_3e77 | 0xd481_41a6 => (SHUFFLED_NUT_BAG, NUT_BAG_SLOT),
+            0x208b_3e77 | 0xd481_41a6 => (SHUFFLED_NUT_BAG, NUT_BAG),
             // Their severed stems drop sticks.
-            0x0dda_1148 | 0xa762_b831 => (SHUFFLED_STICK_BAG, STICK_BAG_SLOT),
+            0x0dda_1148 | 0xa762_b831 => (SHUFFLED_STICK_BAG, STICK_BAG),
             _ => return false,
         };
         table.flags & setting != 0

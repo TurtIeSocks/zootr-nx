@@ -8,14 +8,11 @@ use super::chests::{hold, holder, progression_owned};
 use super::{dev, pickup, shared};
 use crate::layout::At;
 use crate::layout::actor::Node;
+use crate::saved::{POT_PRIZE_DROPPED, POT_PRIZE_TAKEN};
 use crate::{Chest, GORON_POT, Table, pick};
 
 /// The holder slot the pot's prize is made in, by its name's hash.
 const PRIZE: u32 = 0xd0dd_d3b5;
-/// Set by the pot's own update once its prize is taken.
-const TAKEN: u32 = 0x1d17_93e9;
-/// Set once the scene that drops the prize has played.
-const DROPPED: u32 = 0xf66c_eb94;
 
 /// Hold the pot's prize at Link's level, and lay it back where it dropped
 /// when it already had. Never during an event: the drop scene and a get
@@ -28,7 +25,7 @@ pub(super) unsafe fn updated(main: usize, table: &Table, node: At<Node>) -> Opti
     let (line, levels, first) = table.find(GORON_POT.as_bytes())?;
     unsafe {
         let gd = dev::single(main, o.gamedata)?;
-        if dev::playing(main, o)? || dev::get_bool(main, o, gd, TAKEN)? {
+        if dev::playing(main, o)? || dev::get_bool(main, o, gd, POT_PRIZE_TAKEN)? {
             return None;
         }
         let next = pick(levels, progression_owned(main, o)?)?;
@@ -48,7 +45,7 @@ pub(super) unsafe fn updated(main: usize, table: &Table, node: At<Node>) -> Opti
         // The drop does nothing until the prize's actor is ready, so a new
         // one is laid a few frames on.
         let may_drop = o.pot_may_drop.of(main);
-        if dev::get_bool(main, o, gd, DROPPED)? && may_drop(node) & 1 == 1 {
+        if dev::get_bool(main, o, gd, POT_PRIZE_DROPPED)? && may_drop(node) & 1 == 1 {
             o.pot_lay.of(main)(node);
         }
     }
@@ -66,7 +63,7 @@ pub(super) unsafe fn taken(main: usize, table: &Table, pouched: usize) -> Option
         let (_, name) = pickup(pouched)?;
         if name.starts_with(GORON_POT.as_bytes()) {
             let gd = dev::single(main, table.offsets.gamedata)?;
-            dev::set_bool(main, table.offsets, gd, TAKEN, true);
+            dev::set_bool(main, table.offsets, gd, POT_PRIZE_TAKEN, true);
         }
     }
     Some(())

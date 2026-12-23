@@ -2,10 +2,11 @@
 
 use core::sync::atomic::Ordering;
 
-use super::dev::{CHILD, get_bool, single};
+use super::dev::{get_bool, single};
 use super::{at, shared};
 use crate::Table;
 use crate::layout::world::Effects;
+use crate::saved::CHILDHOOD;
 
 /// Write the table's fit for Link's age into each shell's record, when it
 /// isn't the fit written last. The file loads adult sized, and nothing
@@ -22,7 +23,7 @@ pub unsafe fn fit(main: usize, table: &Table) {
     let Some(gd) = (unsafe { single(main, o.gamedata) }) else {
         return;
     };
-    let Some(child) = (unsafe { get_bool(main, o, gd, CHILD) }) else {
+    let Some(child) = (unsafe { get_bool(main, o, gd, CHILDHOOD) }) else {
         return;
     };
     let written = &shared(main).child_ice;

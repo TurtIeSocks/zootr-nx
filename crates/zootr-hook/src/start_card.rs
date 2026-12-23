@@ -3,8 +3,6 @@
 
 /// The seed's event that opens the card, in the map change flow.
 pub const EVENT: &[u8] = b"Rando_StartCard\0";
-/// The saved Bool that this file has seen it: its name and murmur3.
-pub const SHOWN: (&str, u32) = ("Rando_StartCard_Shown", 0x16d7_64b3);
 /// How long Link has to have been free to move before the card comes up.
 /// Asked for as the load ends, it's spent while the screen is still black.
 pub const SETTLE_MS: u64 = 3000;

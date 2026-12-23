@@ -11,6 +11,7 @@ use crate::dream::{find, swapping};
 use crate::layout::actor::{Actor, AiActor, Placement};
 use crate::layout::pouch::{Pouch, StashNode};
 use crate::layout::{At, Pointers};
+use crate::saved::Saved;
 use crate::shared::DreamGet;
 use crate::table::fnv;
 use crate::{Offsets, Table};
@@ -113,7 +114,7 @@ unsafe fn check<'a>(main: usize, table: &Table<'a>, placed: u64) -> Option<(u32,
     let (flag, vanilla) = find(table.dream, placed)?;
     let o = table.offsets;
     let gd = unsafe { dev::single(main, o.gamedata) }?;
-    let given = unsafe { dev::get_bool(main, o, gd, flag) } == Some(true);
+    let given = unsafe { dev::get_bool(main, o, gd, Saved::at(flag)) } == Some(true);
     Some((flag, vanilla, given))
 }
 
@@ -180,7 +181,7 @@ pub(super) unsafe fn granted(main: usize, table: &Table, item: &[u8], count: i32
             && fnv(item) == get.item
             && let Some(gd) = dev::single(main, o.gamedata)
         {
-            dev::set_bool(main, o, gd, get.flag, true);
+            dev::set_bool(main, o, gd, Saved::at(get.flag), true);
             shared(main).with(|l| l.dream_given());
         }
     }

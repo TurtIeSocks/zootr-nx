@@ -3,7 +3,7 @@
 //! a map loads and as Link changes dungeon rooms, and sets the winner's
 //! Bool. Every holder reads those, so what it shows is what it gives.
 
-use crate::switches::{HAS_BOMBCHU, HAS_BOW, HAS_SLINGSHOT};
+use crate::saved::{self, Bool, Saved};
 
 /// The start of each supply's pouch name in the hook's table and, after
 /// `IsGet.`, of its Bool's. Alone it names the line that lists them all,
@@ -15,14 +15,14 @@ pub const LOW: &str = "Lo";
 pub struct Supply {
     /// Its place in [`crate::switches::REFILLS`].
     pub refill: usize,
-    /// The Bool set once Link has found what fires it, or a first one of
-    /// it, 0 where his cap says so: no bag, or no meter, holds none.
+    /// The id of the Bool set once Link has found what fires it, or a first
+    /// one of it, 0 where his cap says so: no bag, or no meter, holds none.
     pub found_by: u32,
     /// Its own Bool, set while it's the one Link is lowest on.
-    pub low: u32,
+    pub low: Saved<Bool>,
 }
 
-const fn supply(refill: usize, found_by: u32, low: u32) -> Supply {
+const fn supply(refill: usize, found_by: u32, low: Saved<Bool>) -> Supply {
     Supply {
         refill,
         found_by,
@@ -36,24 +36,15 @@ pub const SUPPLIES: usize = 8;
 /// Every supply, the one that wins a tie first: Bombchus, bombs, arrows,
 /// Deku Seeds, magic, hearts, Deku Nuts and Deku Sticks.
 pub const SUPPLY: [Supply; SUPPLIES] = [
-    supply(7, HAS_BOMBCHU, 0x92e6_462a),
-    supply(6, 0, 0x43fc_e592),
-    supply(5, HAS_BOW, 0x22d4_96e1),
-    supply(4, HAS_SLINGSHOT, 0xfa9d_ff17),
-    supply(1, 0, 0x409a_4f4b),
-    supply(0, 0, 0xc960_ba63),
-    supply(3, 0, 0x187a_2f22),
-    supply(2, 0, 0xb18d_4bf5),
+    supply(7, saved::HAS_BOMBCHU.id(), saved::LOW_BOMBCHUS),
+    supply(6, 0, saved::LOW_BOMBS),
+    supply(5, saved::HAS_BOW.id(), saved::LOW_ARROWS),
+    supply(4, saved::HAS_SLINGSHOT.id(), saved::LOW_SEEDS),
+    supply(1, 0, saved::LOW_MAGIC),
+    supply(0, 0, saved::LOW_HEARTS),
+    supply(3, 0, saved::LOW_NUTS),
+    supply(2, 0, saved::LOW_STICKS),
 ];
-
-/// The Int a randomized seed adds, a packed [`Rule`]. Without it the hook
-/// leaves the Bools alone.
-pub const RULE: u32 = 0x9a68_eed2;
-/// [`RULE`]'s name.
-pub const RULE_NAME: &str = "Rando_LowRule";
-
-/// The dungeon room Link is in, -1 outside any.
-pub const ROOM: u32 = 0x9b52_9f63;
 
 /// Who can use each supply.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -108,7 +99,7 @@ pub fn lowest(stocks: &[Stock; SUPPLIES]) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::switches::{BULLET_BAG_SLOT, Cap, QUIVER_SLOT, REFILLS};
+    use crate::switches::{Cap, REFILLS};
 
     #[test]
     fn each_supply_reads_its_own_stock() {
@@ -117,10 +108,13 @@ mod tests {
             cap => panic!("{cap:?} is no bag"),
         };
         assert_eq!(REFILLS[SUPPLY[0].refill].cap, Cap::Bombchus);
-        assert_eq!((bag(2), SUPPLY[2].found_by), (QUIVER_SLOT, HAS_BOW));
+        assert_eq!(
+            (bag(2), SUPPLY[2].found_by),
+            (saved::QUIVER, saved::HAS_BOW.id())
+        );
         assert_eq!(
             (bag(3), SUPPLY[3].found_by),
-            (BULLET_BAG_SLOT, HAS_SLINGSHOT)
+            (saved::BULLET_BAG, saved::HAS_SLINGSHOT.id())
         );
         let mut used = SUPPLY.map(|s| s.refill);
         used.sort();

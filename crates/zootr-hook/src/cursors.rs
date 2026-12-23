@@ -4,6 +4,7 @@
 //! effect on the goods' own position, a set lift above it, which misses an
 //! item resting on the plank or leaning.
 
+use crate::saved::{self, Saved, UInt64};
 use crate::spots::{pack, unpack};
 
 /// How far from an entry's spot the effect may be placed and still take
@@ -11,10 +12,6 @@ use crate::spots::{pack, unpack};
 /// slots in the game sit this near (the closest are 0.59 m apart), so
 /// goods with no entry never take another's.
 pub const CURSOR_REACH: f32 = 0.3;
-
-/// Where the cursor entries' GameData hashes start, [`Cursor::WORDS`] to
-/// an entry: murmur3 of `Rando_Cursor`, so the hook needs no name hashing.
-pub const CURSOR_KEY: u32 = 0x5ea3_1bfc;
 
 /// One shelf stand-in's entry: where it stands, in centimetres, and how
 /// far the cursor moves from where the game places it, in millimetres.
@@ -29,12 +26,10 @@ impl Cursor {
     /// How many GameData words an entry takes.
     pub const WORDS: u32 = 2;
 
-    /// The GameData hash of entry `i`'s `word`: 0 where it stands, 1 its
+    /// Entry `i`'s `word` in GameData: 0 where it stands, 1 its
     /// offset.
-    pub fn key(i: u32, word: u32) -> u32 {
-        CURSOR_KEY
-            .wrapping_add(i.wrapping_mul(Self::WORDS))
-            .wrapping_add(word)
+    pub fn key(i: u32, word: u32) -> Saved<UInt64> {
+        saved::CURSORS.nth(i.wrapping_mul(Self::WORDS)).nth(word)
     }
 
     /// Its GameData words: where it stands, then its offset.

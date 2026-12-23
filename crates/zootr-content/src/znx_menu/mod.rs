@@ -40,10 +40,11 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
 /// the sort key, its direction, the maps Link last entered and whether
 /// the check view hides done checks.
 pub fn game_data(root: &mut Byml) -> Result<()> {
-    use zootr_hook::ui::znx::{HIDE_DONE, RECENT, RECENT_MAPS, SORT_DOWN, SORT_KEY};
-    crate::gamedata::add_ints(root, &[SORT_KEY.0.into()])?;
-    crate::gamedata::add_bools(root, &[SORT_DOWN.0.into(), HIDE_DONE.0.into()])?;
-    crate::gamedata::add_u64_arrays(root, &[RECENT_MAPS.0.into()], RECENT)
+    use crate::saved::{HIDE_DONE, RECENT_MAPS, SORT_DOWN, SORT_KEY};
+    use zootr_hook::ui::znx::RECENT;
+    crate::gamedata::add_ints(root, &[SORT_KEY.name().into()])?;
+    crate::gamedata::add_bools(root, &[SORT_DOWN.name().into(), HIDE_DONE.name().into()])?;
+    crate::gamedata::add_u64_arrays(root, &[RECENT_MAPS.name().into()], RECENT)
 }
 
 /// The tab's label, beside Key Items' in the header's message file, and
@@ -130,14 +131,6 @@ fn screen(builder: &mut ModBuilder) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_saved_entries_hashes_are_their_names() {
-        use zootr_hook::ui::znx::{HIDE_DONE, SORT_DOWN, SORT_KEY};
-        for (name, hash) in [SORT_KEY, SORT_DOWN, HIDE_DONE] {
-            assert_eq!(ounce_formats::murmur3(name), hash, "{name}");
-        }
-    }
 
     #[test]
     fn our_screen_row_is_key_items_without_its_class_in_name_order() {
