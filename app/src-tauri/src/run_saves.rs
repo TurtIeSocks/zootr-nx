@@ -8,11 +8,10 @@ use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 use zootr::config::{Config, Target};
 use zootr::history::History;
-use zootr::playthroughs::{Runs, Slot, Snapshot, progress, shown, slots_in};
-use zootr::savefile;
+use zootr::playthroughs::{Runs, Slot, Snapshot, shown};
 
 use crate::live_tab::Live;
-use crate::runs::{self, RunsChanged};
+use crate::runs::RunsChanged;
 use crate::{Res, app_log, blocking, game_gate};
 
 /// The slot each run's page views in place of its latest, by run id. Held
@@ -32,15 +31,13 @@ pub(crate) fn viewing(id: &str) -> Option<u8> {
 pub(crate) async fn run_slots(id: String) -> Res<RunSlots> {
     blocking(move || {
         let config = Config::load()?;
-        runs::read(|runs| {
-            let slots = runs.slots(&config, &id)?;
-            let latest = shown(&slots, None);
-            let shown = shown(&slots, viewing(&id));
-            Ok(RunSlots {
-                slots,
-                latest,
-                shown,
-            })
+        let slots = Runs::load()?.slots(&config, &id)?;
+        let latest = shown(&slots, None);
+        let shown = shown(&slots, viewing(&id));
+        Ok(RunSlots {
+            slots,
+            latest,
+            shown,
         })
     })
     .await
@@ -76,49 +73,16 @@ pub(crate) fn run_view_slot(id: String, slot: Option<u8>) {
 #[specta::specta]
 pub(crate) async fn run_snapshots(app: AppHandle, id: String) -> Res<Vec<Snapshot>> {
     blocking(move || {
-        let runs = runs::loaded()?;
+        let runs = Runs::load()?;
         let mut list = runs.snapshots(&id)?;
-        if let Err(e) = count_found(&app, &runs, &id, &mut list) {
+        let counted = (app.state::<Live>().gamedata(&Config::load()?))
+            .and_then(|gd| runs.count_found(&gd, &History::load()?, &id, &mut list));
+        if let Err(e) = counted {
             log::warn!("Counting run {id}'s snapshots' checks: {e:#}");
         }
         Ok(list)
     })
     .await
-}
-
-/// Fills in the checks found in each of `list`, run `id`'s snapshots, up
-/// to the newest taken before a seed change: that one and older are
-/// another seed's.
-fn count_found(
-    app: &AppHandle,
-    runs: &Runs,
-    id: &str,
-    list: &mut [Snapshot],
-) -> anyhow::Result<()> {
-    let run = runs.get(id)?;
-    let Some(seed) = run.seed_id() else {
-        return Ok(());
-    };
-    let config = Config::load()?;
-    let history = History::load()?;
-    let report = history.report(seed)?;
-    let marks = &history.get(seed)?.marks;
-    let gd = app.state::<Live>().gamedata(&config)?;
-    for snapshot in list {
-        if matches!(snapshot.why.as_str(), "seed" | "wiped") {
-            break;
-        }
-        let dir = runs.snapshot_dir(id, &snapshot.name)?;
-        let Some(slot) = shown(&slots_in(&dir), None) else {
-            continue;
-        };
-        let Ok(save) = savefile::load(&savefile::slot_file(&dir, slot)) else {
-            continue;
-        };
-        let read = progress(&gd, &report.spots, marks, &[], &save)?;
-        snapshot.found = Some(read.found);
-    }
-    Ok(())
 }
 
 /// Restores run `id`'s save from its snapshot `name`, snapshotting the save
@@ -132,7 +96,7 @@ pub(crate) async fn run_restore(app: AppHandle, id: String, name: String) -> Res
             let config = Config::load()?;
             // No launch between the running check and the restore.
             let gate = game_gate();
-            let done = runs::edit(|runs| runs.restore(&config, &id, &name, Target::running));
+            let done = Runs::edit(|runs| runs.restore(&config, &id, &name, Target::running));
             drop(gate);
             let _ = RunsChanged.emit(&app);
             done

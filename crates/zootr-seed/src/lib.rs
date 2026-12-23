@@ -53,6 +53,7 @@ use zootr_ids::shows;
 pub mod ap_seed;
 pub mod bare;
 pub mod boss_rewards;
+pub mod carried;
 pub mod fill;
 pub mod generate;
 pub mod hearts;

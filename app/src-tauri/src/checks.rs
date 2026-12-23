@@ -3,27 +3,29 @@
 //! The run playing is kept current by the watcher; another is read from
 //! its last save.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::Mutex;
+use std::collections::BTreeSet;
+use std::sync::{Arc, Mutex};
 
+use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 use zootr::ap::client::{Elsewhere, Note, RoomHint};
 use zootr::config::Config;
-use zootr::generate::{Held, Report};
-use zootr::history::{Entry, History, Mark, now};
+use zootr::gamedata::GameData;
+use zootr::generate::Held;
+use zootr::history::{Entry, History, Mark};
 use zootr::savefile::Change;
-use zootr::standing::{CheckStatus, Details, Standing};
+use zootr::standing::{CheckStatus, Details};
 use zootr::tracker::stones::{self, Stone, StoneRead};
-use zootr::tracker::{self, By, DoorRow, Flips, Row, Tracker};
+use zootr::tracker::{By, DoorRow, Flips, Row, Tracker};
+use zootr::tracking::{Tracking, Unreached};
 use zootr_live::live::Baseline;
 
 use crate::live_tab::Live;
-use crate::tracked::{self, Source, Tracked};
+use crate::tracked::{self, Source};
 use crate::{Res, blocking, edit_history, romfs};
-use zootr::savefile;
 
 /// A spot checked or unchecked in the seed playing.
 #[derive(Clone, Serialize, Type)]
@@ -102,11 +104,6 @@ pub(crate) struct StandingEvent {
     unreached: Unreached,
 }
 
-/// The game maps logic says Link can't get into with what he holds, for
-/// the child, then the adult ([`Standing::unreached`]). None with no
-/// logic.
-pub(crate) type Unreached = [Vec<String>; 2];
-
 #[derive(Clone, Serialize, Type)]
 struct StatusOf {
     hash: String,
@@ -143,15 +140,15 @@ pub(crate) struct Checks(Mutex<Trackers>, Mutex<Room>);
 /// the last boot opened, read from its own.
 #[derive(Default)]
 struct Trackers {
-    live: Option<Seed>,
-    saved: Option<Seed>,
-    boot: Option<Seed>,
+    live: Option<Tracking>,
+    saved: Option<Tracking>,
+    boot: Option<Tracking>,
 }
 
 impl Trackers {
     /// The runs' trackers of seed `id`, which take what the player does on
     /// it. Never a boot's.
-    fn of(&mut self, id: u32) -> impl Iterator<Item = &mut Seed> {
+    fn of(&mut self, id: u32) -> impl Iterator<Item = &mut Tracking> {
         [&mut self.live, &mut self.saved]
             .into_iter()
             .filter_map(Option::as_mut)
@@ -168,120 +165,77 @@ struct Room {
     elsewhere: Vec<Elsewhere>,
 }
 
-pub(crate) struct Seed {
-    run: String,
-    id: u32,
-    /// The stamp of the save it was read from, for a run not playing.
-    from: Option<u64>,
-    tracker: Tracker,
-    report: Report,
-    /// Where each gossip stone stands, by name.
-    stands: BTreeMap<String, String>,
-    /// None when its logic couldn't be built: every check shows unknown.
-    standing: Option<Standing>,
-    /// The maps out of reach as last sent.
-    unreached: Unreached,
+/// The game's files and GameData, for a seed's logic.
+fn game(app: &AppHandle) -> anyhow::Result<(Romfs, Arc<GameData>)> {
+    let config = Config::load()?;
+    Ok((romfs(&config)?, app.state::<Live>().gamedata(&config)?))
 }
 
-impl Seed {
-    /// Builds its logic again for the doors as the player knows them now,
-    /// reading what Link holds from `value`.
-    fn stand(&mut self, app: &AppHandle, entry: &Entry, value: impl Fn(u32) -> Option<u32>) {
-        let built = (|| -> anyhow::Result<Standing> {
-            let config = Config::load()?;
-            let doors = self.tracker.door_rows(&entry.noted(), &self.report);
-            let known: Vec<(&str, &str)> = (doors.iter())
-                .filter_map(|d| Some((d.id.as_str(), d.known()?)))
-                .collect();
-            let romfs = romfs(&config)?;
-            let gd = app.state::<Live>().gamedata(&config)?;
-            Standing::known(
-                &romfs,
-                entry.brief.seed,
-                &entry.settings,
-                &entry.extras,
-                &known,
-                &self.report.spawns,
-                &gd,
-            )
-        })();
-        self.standing = match built {
-            Ok(mut s) => {
-                s.load(value);
-                Some(s)
-            }
-            Err(e) => {
-                eprintln!("zootr-app: no logic for seed {}: {e:#}", self.id);
-                None
-            }
-        };
+/// Sends what `flips` changed in `s`: doors, checks, stones read, and logic
+/// again when Link's `held` items or the checks moved. Checks `live` are
+/// stamped with the time they ticked, else none: they were done while
+/// nothing watched.
+fn flipped(app: &AppHandle, s: &mut Tracking, flips: &Flips, held: bool, live: bool) {
+    let doors = flips.doors || flips.stones.iter().any(|name| s.tells_a_way(name));
+    if doors
+        && let Ok(history) = History::load()
+        && let Ok(entry) = history.get(s.id)
+    {
+        doors_moved(app, s, entry);
     }
-
-    /// Sends what `flips` changed: doors, checks, stones read, and logic
-    /// again when Link's `held` items or the checks moved. Checks `live`
-    /// are stamped with the time they ticked, else none: they were done
-    /// while nothing watched.
-    fn flipped(&mut self, app: &AppHandle, flips: &Flips, held: bool, live: bool) {
-        let doors = flips.doors || flips.stones.iter().any(|s| self.tells_a_way(s));
-        if doors
-            && let Ok(history) = History::load()
-            && let Ok(entry) = history.get(self.id)
-        {
-            self.doors_moved(app, entry);
-        }
-        let at = self.tick(flips, live);
-        send(app, self.id, flips, None, at);
-        if flips.known {
-            let _ = KnownEvent {
-                seed: self.id,
-                hashes: self.tracker.known().iter().map(u64::to_string).collect(),
-            }
-            .emit(app);
-        }
-        for name in &flips.stones {
-            let hint = self.report.stones.iter().find(|h| &h.name == name);
-            if let Some(hint) = hint {
-                let _ = StoneReadEvent {
-                    seed: self.id,
-                    name: name.clone(),
-                    hint: hint.into(),
-                }
-                .emit(app);
-            }
-        }
-        if held || doors || !flips.checked.is_empty() || !flips.unchecked.is_empty() {
-            self.update(app);
-        }
-    }
-
-    /// Asks logic again, and sends what changed.
-    fn update(&mut self, app: &AppHandle) {
-        let Some(s) = &mut self.standing else {
-            return;
-        };
-        let changed = s.update(
-            &self.report.start.items,
-            &self.report.spots,
-            self.tracker.checked(),
-        );
-        let unreached = s.unreached();
-        if changed.is_empty() && unreached == self.unreached {
-            return;
-        }
-        self.unreached = unreached.clone();
-        let statuses = (changed.into_iter())
-            .map(|(hash, status)| StatusOf {
-                hash: hash.to_string(),
-                status,
-            })
-            .collect();
-        let _ = StandingEvent {
-            seed: self.id,
-            statuses,
-            unreached,
+    let at = s.tick(flips, live);
+    send(app, s.id, flips, None, at);
+    if flips.known {
+        let _ = KnownEvent {
+            seed: s.id,
+            hashes: s.tracker.known().iter().map(u64::to_string).collect(),
         }
         .emit(app);
     }
+    for name in &flips.stones {
+        let hint = s.report.stones.iter().find(|h| &h.name == name);
+        if let Some(hint) = hint {
+            let _ = StoneReadEvent {
+                seed: s.id,
+                name: name.clone(),
+                hint: hint.into(),
+            }
+            .emit(app);
+        }
+    }
+    if held || doors || !flips.checked.is_empty() || !flips.unchecked.is_empty() {
+        update(app, s);
+    }
+}
+
+/// Asks `s`'s logic again, and sends what changed.
+fn update(app: &AppHandle, s: &mut Tracking) {
+    let Some(moved) = s.update() else {
+        return;
+    };
+    let statuses = (moved.statuses.into_iter())
+        .map(|(hash, status)| StatusOf {
+            hash: hash.to_string(),
+            status,
+        })
+        .collect();
+    let _ = StandingEvent {
+        seed: s.id,
+        statuses,
+        unreached: moved.unreached,
+    }
+    .emit(app);
+}
+
+/// Sends `s`'s doors as the player knows them now, and builds its logic
+/// again for them.
+fn doors_moved(app: &AppHandle, s: &mut Tracking, entry: &Entry) {
+    let _ = DoorsEvent {
+        seed: s.id,
+        doors: s.doors(entry),
+    }
+    .emit(app);
+    s.restand(entry, game(app));
 }
 
 impl Checks {
@@ -313,7 +267,23 @@ impl Checks {
             s.run == tracked.run && s.id == id && (tracked.playing || s.from == from)
         });
         if !kept {
-            *slot = Some(self.build(app, &mut history, &tracked, id, from)?);
+            let (romfs, gd) = game(app)?;
+            let told = |t: &mut Tracker| {
+                if tracked.playing {
+                    let room = self.1.lock().unwrap();
+                    t.room(room.checked.iter().copied());
+                    t.hints(room.hints.iter().cloned());
+                }
+            };
+            *slot = Some(Tracking::new(
+                &romfs,
+                &gd,
+                &mut history,
+                &tracked,
+                id,
+                from,
+                told,
+            )?);
         }
         let s = slot.as_ref().expect("just built");
         let gd = app.state::<Live>().loaded();
@@ -325,76 +295,13 @@ impl Checks {
                 .rows(&entry.noted(), &s.report, s.standing.as_ref(), |f| {
                     gd.as_ref()?.label(f)
                 }),
-            doors: s.tracker.door_rows(&entry.noted(), &s.report),
+            doors: s.doors(entry),
             start: s.report.start.items.clone(),
             stones: stones::stones(&s.report, &entry.read, s.tracker.read_in_game(), &s.stands),
             // The room speaks for the seed playing alone.
             elsewhere: if tracked.playing { elsewhere } else { vec![] },
             unreached: s.unreached.clone(),
         })
-    }
-
-    /// The tracker of `tracked`'s seed `id`, read from its last save (its
-    /// stamp `from`), first finding places for a seed saved before they
-    /// were kept. The run playing takes what the room said too.
-    fn build(
-        &self,
-        app: &AppHandle,
-        history: &mut History,
-        tracked: &Tracked,
-        id: u32,
-        from: Option<u64>,
-    ) -> anyhow::Result<Seed> {
-        let config = Config::load()?;
-        let mut report = history.report(id)?;
-        let unplaced = report.spots.iter().all(|s| s.place.is_empty());
-        if unplaced || report.spots.iter().any(|s| s.kind.is_none()) {
-            let romfs = romfs(&config)?;
-            History::edit(|h| h.place(id, &romfs))?;
-            *history = History::load()?;
-            report = history.report(id)?;
-        }
-        let gd = app.state::<Live>().gamedata(&config)?;
-        let mut tracker = (Tracker::new(&gd, &report.spots)?)
-            .with_doors(&report.entrances)
-            .with_stones(&report.stones);
-        let save = tracked.last_save()?.map(|(_, save)| save);
-        if let Some(save) = &save {
-            tracker.load(tracker::in_save(save));
-        }
-        if tracked.playing {
-            let room = self.1.lock().unwrap();
-            tracker.room(room.checked.iter().copied());
-            tracker.hints(room.hints.iter().cloned());
-        }
-        let entry = &*tracked.entry(history, id)?;
-        let got = entry.marks.iter().filter(|(_, m)| **m == Mark::Got);
-        tracker.hand(got.map(|(h, _)| *h), true);
-        let stands = match report.stones.is_empty() {
-            true => BTreeMap::new(),
-            false => {
-                let pins = zootr::map::pins::stones(&romfs(&config)?, &HashMap::new())?;
-                stones::stands(&pins, &report.spots)
-            }
-        };
-        let mut s = Seed {
-            run: tracked.run.clone(),
-            id,
-            from,
-            tracker,
-            report,
-            stands,
-            standing: None,
-            unreached: Unreached::default(),
-        };
-        s.stand(app, entry, |h| {
-            save.as_ref().and_then(|save| savefile::in_save(save)(h))
-        });
-        if let Some(standing) = &mut s.standing {
-            standing.update(&s.report.start.items, &s.report.spots, s.tracker.checked());
-            s.unreached = standing.unreached();
-        }
-        Ok(s)
     }
 
     /// Builds the run playing's tracker, if it isn't held already, so the
@@ -425,7 +332,7 @@ impl Checks {
         };
         let flips = s.tracker.change(change);
         let held = s.standing.as_mut().is_some_and(|st| st.change(change));
-        s.flipped(app, &flips, held, true);
+        flipped(app, s, &flips, held, true);
     }
 
     /// Takes the flags already set in the game as a live session attached,
@@ -448,7 +355,7 @@ impl Checks {
             st.load(|h| base.scalar(h));
             held = true;
         }
-        s.flipped(app, &flips, held, false);
+        flipped(app, s, &flips, held, false);
     }
 
     /// Takes what the Archipelago room says about the seed playing.
@@ -474,7 +381,7 @@ impl Checks {
                 let at = s.tick(&flips, true);
                 send(app, s.id, &flips, Some(By::Room), at);
                 if !flips.checked.is_empty() {
-                    s.update(app);
+                    update(app, s);
                 }
             }
             Note::RoomHints(hints) => {
@@ -502,7 +409,7 @@ impl Checks {
                 send(app, s.id, &flips, Some(By::Hand), at);
             }
             if !flips.checked.is_empty() || !flips.unchecked.is_empty() {
-                s.update(app);
+                update(app, s);
             }
         }
     }
@@ -516,8 +423,8 @@ impl Checks {
     fn picked(&self, app: &AppHandle, id: u32) -> anyhow::Result<()> {
         let history = History::load()?;
         for s in self.0.lock().unwrap().of(id) {
-            s.restand(app, history.get(id)?);
-            s.update(app);
+            s.restand(history.get(id)?, game(app));
+            update(app, s);
         }
         Ok(())
     }
@@ -528,8 +435,8 @@ impl Checks {
         let history = History::load()?;
         for s in self.0.lock().unwrap().of(id) {
             if s.tells_a_way(name) {
-                s.doors_moved(app, history.get(id)?);
-                s.update(app);
+                doors_moved(app, s, history.get(id)?);
+                update(app, s);
             }
         }
         Ok(())
@@ -547,52 +454,6 @@ impl Checks {
             .map(|st| st.details(hash))
             .unwrap_or_default()
     }
-}
-
-impl Seed {
-    /// Whether gossip stone `name` says where a way leads.
-    fn tells_a_way(&self, name: &str) -> bool {
-        (self.report.stones.iter()).any(|s| s.name == name && s.way.is_some())
-    }
-
-    /// Sends the doors as the player knows them now, and builds the logic
-    /// again for them.
-    fn doors_moved(&mut self, app: &AppHandle, entry: &Entry) {
-        let _ = DoorsEvent {
-            seed: self.id,
-            doors: self.tracker.door_rows(&entry.noted(), &self.report),
-        }
-        .emit(app);
-        self.restand(app, entry);
-    }
-
-    /// Keeps when `flips` checked its spots, now, when `live`, and forgets
-    /// the times of those it unchecked. The time, when it stamped any.
-    fn tick(&self, flips: &Flips, live: bool) -> Option<u32> {
-        if flips.checked.is_empty() && flips.unchecked.is_empty() {
-            return None;
-        }
-        let at = now();
-        let kept = edit_history(|h| tick(h, self.id, flips, live, at));
-        if let Err(e) = kept {
-            eprintln!("zootr-app: no tick times for seed {}: {e}", self.id);
-        }
-        (live && !flips.checked.is_empty()).then_some(at)
-    }
-
-    /// [`Seed::stand`] again, keeping what Link holds.
-    fn restand(&mut self, app: &AppHandle, entry: &Entry) {
-        let old = self.standing.take();
-        self.stand(app, entry, |h| old.as_ref()?.value(h));
-    }
-}
-
-/// Stamps the spots `flips` checked `at` in seed `id`'s ticks, when `live`,
-/// and forgets those it unchecked. A check an attach found was done while
-/// nothing watched, so it has no time to give.
-fn tick(h: &mut History, id: u32, flips: &Flips, live: bool, at: u32) -> anyhow::Result<()> {
-    let checked = if live { &flips.checked[..] } else { &[] };
-    h.tick(id, checked, &flips.unchecked, at)
 }
 
 /// Sends each spot `flips` checked or unchecked in seed `seed`, those
@@ -713,51 +574,4 @@ pub(crate) fn checks_details(
 ) -> Res<Details> {
     let hash = hash.parse().map_err(|_| format!("{hash} isn't a spot"))?;
     Ok(app.state::<Checks>().details(&source, id, hash))
-}
-
-#[cfg(test)]
-mod tests {
-    use zootr::generate::Extras;
-    use zootr::history::Label;
-    use zootr::settings::Settings;
-
-    use super::*;
-
-    /// A history holding seed 1, which has no spots.
-    fn history() -> History {
-        let report = serde_json::json!({
-            "seed": "1",
-            "spots": [],
-            "defaults": [],
-            "actors": 0,
-            "files": 0,
-        });
-        let mut history = History::default();
-        let report = serde_json::from_value(report).unwrap();
-        history.add(Settings::new(), Extras::default(), Label::default(), report);
-        history
-    }
-
-    #[test]
-    fn an_attach_stamps_no_ticks_and_a_live_flip_does() {
-        let mut history = history();
-        let flips = Flips {
-            checked: vec![1, 2],
-            ..Default::default()
-        };
-        tick(&mut history, 1, &flips, false, 100).unwrap();
-        assert!(history.get(1).unwrap().ticks.is_empty());
-        tick(&mut history, 1, &flips, true, 200).unwrap();
-        assert_eq!(
-            history.get(1).unwrap().ticks,
-            BTreeMap::from([(1, 200), (2, 200)])
-        );
-        // Either way, an unchecked spot forgets its time.
-        let flips = Flips {
-            unchecked: vec![1],
-            ..Default::default()
-        };
-        tick(&mut history, 1, &flips, false, 300).unwrap();
-        assert_eq!(history.get(1).unwrap().ticks, BTreeMap::from([(2, 200)]));
-    }
 }

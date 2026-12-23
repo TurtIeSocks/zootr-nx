@@ -12,4 +12,5 @@ pub mod kept;
 pub mod playthroughs;
 pub mod report_bundle;
 pub mod save_editor;
+pub mod tracking;
 pub mod turn;

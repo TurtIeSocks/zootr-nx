@@ -9,10 +9,10 @@ use tauri::{AppHandle, Manager};
 use zootr::config::Config;
 use zootr::history::History;
 use zootr::inventory::Inventory;
-use zootr::playthroughs::{Progress, progress};
+use zootr::playthroughs::{Progress, Runs, progress};
 
 use crate::live_tab::Live;
-use crate::{Res, blocking, romfs, runs};
+use crate::{Res, blocking, romfs};
 use zootr::savefile;
 
 /// Each run's last progress, by the seed, slot and save stamp it was read
@@ -32,7 +32,7 @@ pub(crate) async fn run_progress(app: AppHandle, id: String) -> Res<Option<Progr
 /// [`run_progress`].
 fn read(app: &AppHandle, id: &str) -> anyhow::Result<Option<Progress>> {
     let config = Config::load()?;
-    let runs = runs::loaded()?;
+    let runs = Runs::load()?;
     let Some(seed) = runs.get(id)?.seed_id() else {
         return Ok(None);
     };

@@ -96,7 +96,7 @@ impl Live {
         let open = self.open.clone();
         let target = move || {
             let run = open.lock().unwrap().clone();
-            let runs = run.as_ref().map(|_| crate::runs::loaded()).transpose()?;
+            let runs = run.as_ref().map(|_| Runs::load()).transpose()?;
             target_of(&Config::load()?, runs.as_ref(), run.as_deref())
         };
         let logs = recorder::logs()?;

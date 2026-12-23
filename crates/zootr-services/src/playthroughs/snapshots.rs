@@ -10,10 +10,13 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use jiff::tz::TimeZone;
 use serde::Serialize;
+use zootr_game::gamedata::GameData;
+use zootr_game::savefile;
 
-use super::slots::slots_in;
+use super::slots::{shown, slots_in};
 use super::swap::busy;
-use super::{Config, Playthrough, Runs, Target, now};
+use super::{Config, Playthrough, Runs, Target, now, progress};
+use crate::history::History;
 use crate::kept;
 
 /// The snapshots' folder, in a run's folder.
@@ -377,6 +380,41 @@ fn dated(dir: &Path) -> u64 {
     (std::fs::metadata(path).and_then(|m| m.modified()).ok())
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map_or_else(now, |d| d.as_secs())
+}
+
+impl Runs {
+    /// Fills in the checks found in each of `list`, run `id`'s snapshots, up
+    /// to the newest taken before a seed change: that one and older are
+    /// another seed's.
+    pub fn count_found(
+        &self,
+        gd: &GameData,
+        history: &History,
+        id: &str,
+        list: &mut [Snapshot],
+    ) -> Result<()> {
+        let run = self.get(id)?;
+        let Some(seed) = run.seed_id() else {
+            return Ok(());
+        };
+        let report = history.report(seed)?;
+        let marks = &history.get(seed)?.marks;
+        for snapshot in list {
+            if matches!(snapshot.why.as_str(), "seed" | "wiped") {
+                break;
+            }
+            let dir = self.snapshot_dir(id, &snapshot.name)?;
+            let Some(slot) = shown(&slots_in(&dir), None) else {
+                continue;
+            };
+            let Ok(save) = savefile::load(&savefile::slot_file(&dir, slot)) else {
+                continue;
+            };
+            let read = progress(gd, &report.spots, marks, &[], &save)?;
+            snapshot.found = Some(read.found);
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

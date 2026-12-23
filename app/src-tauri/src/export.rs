@@ -10,10 +10,11 @@ use specta::Type;
 use zootr::config::Config;
 use zootr::history::History;
 use zootr::platform;
+use zootr::playthroughs::Runs;
 use zootr::report_bundle;
 use zootr::share;
 
-use crate::{Res, blocking, runs};
+use crate::{Res, blocking};
 
 /// What a run's Share menu saves to a file.
 #[derive(Clone, Copy, Deserialize, Type)]
@@ -41,7 +42,7 @@ impl Export {
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn export_name(run: String, what: Export) -> Res<String> {
-    let name = runs::loaded()
+    let name = Runs::load()
         .and_then(|runs| Ok(runs.get(&run)?.name.clone()))
         .map_err(crate::text)?;
     let (word, ext) = what.words();
@@ -56,7 +57,7 @@ pub(crate) fn export_name(run: String, what: Export) -> Res<String> {
 pub(crate) async fn export_save(run: String, what: Export, path: PathBuf) -> Res<()> {
     blocking(move || {
         let config = Config::load()?;
-        let runs = runs::loaded()?;
+        let runs = Runs::load()?;
         match what {
             Export::Mod => {
                 let dir = runs.installed_mod(&config, &History::load()?, &run)?;

@@ -58,6 +58,32 @@ pub fn wait_back<G>(
     returned.map(drop)
 }
 
+/// Settles every lent save, as the app does when it starts: a save left in
+/// a swap target's folder is copied back to its run, and a swap cut off
+/// part-way is finished. Gives each swap target whose game still runs, with
+/// the run its folder holds and its hold as running, for a
+/// [`wait_back`] of its own.
+pub fn settle_loans(config: &Config) -> Vec<(Target, String, Launching)> {
+    // Read first: a game that quits before its wait starts is still
+    // copied back by the wait, never left to the next start.
+    let running = Runs::load().and_then(|runs| runs.lent_running(config, Target::running));
+    let checked = History::load()
+        .and_then(|history| Runs::edit(|runs| runs.reconcile(config, &history, Target::running)));
+    if let Err(e) = checked {
+        log::warn!("Checking the runs' saves: {e:#}");
+    }
+    let running = running.unwrap_or_else(|e| {
+        log::warn!("Finding the games to watch: {e:#}");
+        Vec::new()
+    });
+    (running.into_iter())
+        .map(|(target, id)| {
+            let launching = target.launching();
+            (target, id, launching)
+        })
+        .collect()
+}
+
 /// [`play`] on the runs in `dir`, `history` read once installed, `open`
 /// opening the game.
 fn play_in<G>(

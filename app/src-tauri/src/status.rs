@@ -6,9 +6,9 @@ use specta::Type;
 use zootr::build;
 use zootr::config::{Config, Target};
 use zootr::history::History;
-use zootr::playthroughs::Holds;
+use zootr::playthroughs::{Holds, Runs};
 
-use crate::{Res, blocking, runs};
+use crate::{Res, blocking};
 
 /// What a target whose mod holds a seed no run has warns.
 const FOREIGN: &str =
@@ -71,7 +71,7 @@ pub(crate) struct Status {
 pub(crate) async fn status() -> Res<Status> {
     blocking(|| {
         let config = Config::load()?;
-        let held = History::load().and_then(|h| Ok((runs::loaded()?, h)));
+        let held = History::load().and_then(|h| Ok((Runs::load()?, h)));
         let holds = |t: &Target| match &held {
             Ok((runs, history)) => runs.holding(&config, history, t),
             Err(_) => Holds::Nothing,

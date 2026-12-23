@@ -12,8 +12,8 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr::config::Config;
 use zootr::gamedata::GameData;
-use zootr::history::History;
 use zootr::inventory::{Intent, Inventory};
+use zootr::playthroughs::Runs;
 use zootr::pouch::Pouch;
 use zootr::save_editor::{
     self as editor, FlagQuery, FlagsView, ItemsView, Opened, Pending, SlotRow, Staged, new_game,
@@ -62,7 +62,7 @@ struct Ready {
 /// ([`zootr::playthroughs::Runs::save_now`]), else the picked target's.
 fn folder(config: &Config, run: Option<&str>) -> anyhow::Result<PathBuf> {
     match run {
-        Some(id) => crate::runs::loaded()?.save_now(config, id),
+        Some(id) => Runs::load()?.save_now(config, id),
         None => config.save_dir(),
     }
 }
@@ -70,28 +70,13 @@ fn folder(config: &Config, run: Option<&str>) -> anyhow::Result<PathBuf> {
 fn ready(app: &AppHandle, slot: u8, pending: &Pending, run: Option<&str>) -> anyhow::Result<Ready> {
     let (config, gd, grid) = loaded(app)?;
     let opened = editor::open(&gd, &folder(&config, run)?, slot, pending)?;
-    let pouch = dealt(&grid.pouch, run)?;
+    let pouch = editor::dealt(&grid.pouch, run)?;
     Ok(Ready {
         gd,
         grid,
         pouch,
         opened,
     })
-}
-
-/// `pouch` as the seed a save plays deals it: run `run`'s seed, else the
-/// installed one, so what every new game of it holds shows held. With
-/// neither, the game's own table.
-fn dealt(pouch: &Pouch, run: Option<&str>) -> anyhow::Result<Pouch> {
-    let history = History::load()?;
-    let entry = match run {
-        Some(id) => (crate::runs::loaded()?.get(id)?.seed_id()).and_then(|s| history.get(s).ok()),
-        None => history.installed_entry().ok(),
-    };
-    match entry {
-        Some(e) => seeded(pouch.clone(), &e.settings),
-        None => Ok(pouch.clone()),
-    }
 }
 
 /// Every slot holding a save, newest first: run `run`'s, else the picked
@@ -154,7 +139,7 @@ pub(crate) async fn save_stage(
 ) -> Res<Staged> {
     with_layout(app, move |config, gd, grid| {
         let dir = folder(config, run.as_deref())?;
-        let pouch = dealt(&grid.pouch, run.as_deref())?;
+        let pouch = editor::dealt(&grid.pouch, run.as_deref())?;
         editor::stage(gd, &grid.inv, &pouch, &dir, slot, &pending)
     })
     .await
@@ -184,7 +169,7 @@ pub(crate) async fn save_click(
 pub(crate) async fn dev_items(app: AppHandle) -> Res<ItemsView> {
     blocking(move || {
         let (_, _, grid) = loaded(&app)?;
-        crate::dev_panel::dev_game()?.items(&grid.inv, &dealt(&grid.pouch, None)?)
+        crate::dev_panel::dev_game()?.items(&grid.inv, &editor::dealt(&grid.pouch, None)?)
     })
     .await
 }
@@ -196,7 +181,7 @@ pub(crate) async fn dev_items(app: AppHandle) -> Res<ItemsView> {
 pub(crate) async fn dev_click(app: AppHandle, at: u32, intent: Intent) -> Res<ItemsView> {
     blocking(move || {
         let (_, _, grid) = loaded(&app)?;
-        let pouch = dealt(&grid.pouch, None)?;
+        let pouch = editor::dealt(&grid.pouch, None)?;
         crate::dev_panel::dev_game()?.click(&grid.inv, &pouch, at as usize, intent)
     })
     .await
