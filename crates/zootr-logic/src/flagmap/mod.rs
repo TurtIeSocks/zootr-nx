@@ -36,9 +36,10 @@ pub use scene::reads as graph_reads;
 
 pub use effects::Effects;
 pub use query::*;
-pub use quest_gates::Gate;
+pub use quest_gates::QuestGate;
 pub use sides::Sides;
 
+/// What a node of the flag map stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, clap::ValueEnum)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
@@ -56,6 +57,7 @@ pub enum Kind {
     Class,
 }
 
+/// What one node does to the next along an edge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Link {

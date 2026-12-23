@@ -130,6 +130,18 @@ impl Graph {
         }
     }
 
+    /// The edges of kind `link` into `node`.
+    pub(super) fn ins_of(&self, node: usize, link: Link) -> impl Iterator<Item = &Edge> {
+        let edges = self.ins[node].iter().map(|&e| &self.edges[e]);
+        edges.filter(move |e| e.link == link)
+    }
+
+    /// The edges of kind `link` out of `node`.
+    pub(super) fn outs_of(&self, node: usize, link: Link) -> impl Iterator<Item = &Edge> {
+        let edges = self.outs[node].iter().map(|&e| &self.edges[e]);
+        edges.filter(move |e| e.link == link)
+    }
+
     /// One node and every edge touching it, what feeds it first.
     pub fn around(&self, node: usize, kind: Option<Kind>) -> Report<'_> {
         let other = |e: &Edge| if e.from == node { e.to } else { e.from };
@@ -141,10 +153,8 @@ impl Graph {
 
     /// What sets a state.
     pub fn writers(&self, node: usize) -> Report<'_> {
-        let edges = self.ins[node]
-            .iter()
-            .filter(|&&e| self.edges[e].link == Link::Writes);
-        self.report(node, edges.map(|&e| (e, None)).collect())
+        let edges = self.ins_of(node, Link::Writes);
+        self.report(node, edges.map(|e| (e.id, None)).collect())
     }
 
     /// The placements that set the state named `name` by playing an
@@ -159,16 +169,12 @@ impl Graph {
     /// flow calls isn't followed back.
     pub fn played_with(&self, name: &str) -> BTreeMap<u64, Option<&'static str>> {
         let mut found = BTreeMap::new();
-        let Ok(state) = self.find(&format!("state:{name}")) else {
+        let Some(&state) = self.ids.get(&format!("state:{name}")) else {
             return found;
         };
-        let into = |node: usize, link: Link| {
-            (self.ins[node].iter())
-                .map(|&e| &self.edges[e])
-                .filter(move |e| e.link == link)
-        };
-        for write in into(state, Link::Writes) {
-            let rows = into(write.from, Link::Runs).flat_map(|run| into(run.from, Link::Plays));
+        for write in self.ins_of(state, Link::Writes) {
+            let runs = self.ins_of(write.from, Link::Runs);
+            let rows = runs.flat_map(|run| self.ins_of(run.from, Link::Plays));
             let placed =
                 rows.filter_map(|p| self.nodes[p.from].name.rsplit(' ').next()?.parse().ok());
             for p in placed {
@@ -189,13 +195,12 @@ impl Graph {
             return Vec::new();
         };
         let burns = |e: &Edge| e.label.split(", ").any(|l| l == BURN);
-        let graphs = (self.ins[node].iter())
-            .map(|&e| &self.edges[e])
-            .filter(|e| e.link == Link::Drives && burns(e))
+        let graphs = (self.ins_of(node, Link::Drives))
+            .filter(|e| burns(e))
             .map(|e| e.from);
         let mut found: Vec<u64> = graphs
-            .flat_map(|g| self.ins[g].iter().map(|&e| &self.edges[e]))
-            .filter(|e| e.link == Link::Reads && e.from != node)
+            .flat_map(|g| self.ins_of(g, Link::Reads))
+            .filter(|e| e.from != node)
             .filter_map(|e| self.nodes[e.from].name.rsplit(' ').next()?.parse().ok())
             .collect();
         found.sort_unstable();
@@ -205,10 +210,8 @@ impl Graph {
 
     /// What asks a state.
     pub fn readers(&self, node: usize) -> Report<'_> {
-        let edges = self.outs[node]
-            .iter()
-            .filter(|&&e| self.edges[e].link == Link::Reads);
-        self.report(node, edges.map(|&e| (e, None)).collect())
+        let edges = self.outs_of(node, Link::Reads);
+        self.report(node, edges.map(|e| (e.id, None)).collect())
     }
 
     /// Every edge within `depth` hops upstream or downstream, nearest first.
