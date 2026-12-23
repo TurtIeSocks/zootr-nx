@@ -1,5 +1,6 @@
 import {
   Backpack,
+  CloudSun,
   Heart,
   PawPrint,
   Shirt,
@@ -41,6 +42,7 @@ const GROUPS: { id: Group; label: string; icon: typeof Shirt }[] = [
   { id: "bags", label: "Bags", icon: Backpack },
   { id: "epona", label: "Epona", icon: PawPrint },
   { id: "effects", label: "Effects", icon: Sparkles },
+  { id: "world", label: "World", icon: CloudSun },
   { id: "hud", label: "HUD", icon: Heart },
 ];
 
@@ -57,7 +59,7 @@ export function Colors() {
         <PageHeader
           title="Colors"
           help="colors"
-          description="Recolor Link, his gear, masks and bags, Epona, Navi, sword slashes and the HUD."
+          description="Recolor Link, his gear, masks and bags, Epona, Navi, sword slashes, the sky and the HUD."
           actions={<Actions />}
         />
         <SavedSets

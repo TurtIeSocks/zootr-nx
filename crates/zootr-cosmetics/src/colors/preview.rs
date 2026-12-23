@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 
 use super::files::{Tex, TexKey, stem};
 use super::paint::{self, Part};
-use super::{EFFECTS, Kind, PALETTES, Palette, Picked, jobs, model, paint_jobs, palette};
+use super::{EFFECTS, Kind, PALETTES, Palette, Picked, SKY_PACK, jobs, model, paint_jobs, palette};
 
 /// The longest side of a preview, in pixels.
 pub const SIZE: usize = 256;
@@ -45,8 +45,8 @@ pub fn sheets(palette: &Palette) -> Vec<Sheet> {
             (None, Kind::Param { material, .. }) => Sheet::Material(material.name()),
             // An effect previews on a canvas the app draws.
             (None, Kind::Vfx { .. }) => continue,
-            // A slash shows as its color.
-            (None, Kind::Call { .. }) => continue,
+            // A slash or a sky shows as its color.
+            (None, Kind::Call { .. } | Kind::Sky) => continue,
             // The HUD previews on a mock the app draws.
             (None, Kind::Layout { .. }) => continue,
             (None, _) => unreachable!("a band or tint has a texture"),
@@ -287,6 +287,7 @@ impl Previews {
                 }
                 (None, Kind::Vfx { bundle, .. }) if !game(bundle) => {}
                 (None, Kind::Call { .. }) if !game(EFFECTS) => {}
+                (None, Kind::Sky) if !game(SKY_PACK) => {}
                 (None, Kind::Layout { archive, .. }) if !game(archive) => {}
                 (None, Kind::Vfx { bundle, .. }) => {
                     super::check_vfx(&romfs.read(bundle)?, write)?;
@@ -294,6 +295,7 @@ impl Previews {
                 (None, Kind::Call { .. }) => {
                     super::slashes::check_call(&romfs.read(EFFECTS)?, write)?;
                 }
+                (None, Kind::Sky) => super::sky::check(&romfs.read(SKY_PACK)?, write)?,
                 (None, Kind::Layout { archive, .. }) => {
                     let game = romfs.read(archive)?;
                     super::check_layout(&game, &game, write)?;
