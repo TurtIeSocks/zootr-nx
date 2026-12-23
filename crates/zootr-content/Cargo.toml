@@ -1,0 +1,37 @@
+[package]
+name = "zootr-content"
+version.workspace = true
+description = "What the randomizer invents: its items, events and notices, and the menu they show in"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+log.workspace = true
+memchr.workspace = true
+oot-api.workspace = true
+ounce-formats.workspace = true
+ounce-romfs.workspace = true
+roead.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+specta = { workspace = true, optional = true }
+zootr-game.workspace = true
+zootr-hook.workspace = true
+zootr-ids.workspace = true
+zootr-logic.workspace = true
+workspace-hack = { version = "0.1", path = "../workspace-hack" }
+
+[dev-dependencies]
+ounce-formats = { workspace = true, features = ["fixture"] }
+scratch.workspace = true
+zootr-game = { workspace = true, features = ["fixture"] }
+zootr-ids = { workspace = true, features = ["fixture"] }
+zootr-logic = { workspace = true, features = ["fixture"] }
+
+[features]
+# The test helpers the crates above use in their own tests
+fixture = ["ounce-formats/fixture", "zootr-game/fixture", "zootr-ids/fixture", "zootr-logic/fixture"]
+# `specta::Type` on the API types, for the app's generated TypeScript
+specta = ["dep:specta", "zootr-game/specta", "zootr-ids/specta", "zootr-logic/specta"]
