@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail, ensure};
 
+use super::regions::map_of;
 use super::rooms::RoomPlaces;
 use super::scope::Scope;
 use super::{Place, World};
@@ -318,7 +319,7 @@ pub fn rule_at<'b>(
     rooms: &RoomPlaces,
     (name, era): &Place,
 ) -> Option<Option<&'b KeyRule>> {
-    let map = name.split_once('#').map_or(name.as_str(), |(m, _)| m);
+    let map = map_of(name);
     let find = |p: &'b tree::Place, part: &str| {
         let at = |e: Option<Era>| p.keys.iter().find(|r| r.part == part && r.era == e);
         at(Some(*era)).or_else(|| at(None))
@@ -405,9 +406,7 @@ mod tests {
     /// on: only a seed with them open asks for those keys.
     #[test]
     fn shut_shortcuts_ask_for_no_more_keys() {
-        if crate::game::dev_dump().is_none() {
-            return;
-        }
+        needs_names!();
         let book = Book::load().unwrap();
         let shadow = (book.places.iter())
             .find(|p| p.rooms.as_deref() == Some(map::SHADOW_TEMPLE.get()))

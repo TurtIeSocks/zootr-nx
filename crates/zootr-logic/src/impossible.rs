@@ -9,7 +9,7 @@
 //!
 //! `gap = "why"` marks an unreached check that is a gap in logic still to
 //! fix, which the maintainer doesn't hold impossible: logic should reach
-//! it. Only the test reads it, and such checks stay shuffled. The test
+//! it. Such checks stay shuffled, and [`marks`] gives both. The test
 //! fails on an unreachable check neither marks, on a listed one logic
 //! reaches, and on a gap logic now reaches, so a fix takes its `gap` out.
 //!

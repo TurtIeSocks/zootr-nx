@@ -6,7 +6,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::rooms::BEAN;
 use super::{Book, Ctx, Expr, Need, item, parse};
 use crate::dungeon::Dungeon;
-use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, value_word};
+use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting};
 use crate::vocab::Beat;
 use crate::world::Era;
 
@@ -92,23 +92,22 @@ impl Book {
         }
         Ok(match word {
             super::ALWAYS => Need::Always,
-            "never" => Need::Never,
+            super::NEVER => Need::Never,
             "child" => Need::Era(Era::Child),
             "adult" => Need::Era(Era::Adult),
-            "adult-jabu-jabu" if ctx.open.has(AdultJabu::Always) => {
-                // Each value behind its word, so the edge is there whichever.
-                let at = |option| Need::Setting(value_word(Setting::AdultJabuJabu, option));
-                let morpha = self.resolve(Beat::Morpha.id(), ctx)?;
-                Need::Any(vec![
-                    at("always"),
-                    Need::All(vec![at("after-morpha"), morpha]),
-                ])
+            "adult-jabu-jabu" => {
+                let ask = |at: AdultJabu| {
+                    Ok(match at {
+                        AdultJabu::Off => None,
+                        AdultJabu::Always => Some(Need::Always),
+                        AdultJabu::AfterMorpha => Some(self.resolve(Beat::Morpha.id(), ctx)?),
+                    })
+                };
+                match ctx.try_each_open(Setting::AdultJabuJabu, ask)? {
+                    Some(open) => open,
+                    None => ask(ctx.adult_jabu)?.unwrap_or(Need::Never),
+                }
             }
-            "adult-jabu-jabu" => match ctx.adult_jabu {
-                AdultJabu::Off => Need::Never,
-                AdultJabu::Always => Need::Always,
-                AdultJabu::AfterMorpha => return self.resolve(Beat::Morpha.id(), ctx),
-            },
             _ if word == Setting::RainbowBridge.word() => {
                 match ctx.try_each_open(Setting::RainbowBridge, |b: Bridge| {
                     let fixed = b.preset().is_none_or(|p| p.fixed());

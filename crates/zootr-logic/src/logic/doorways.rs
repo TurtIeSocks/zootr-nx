@@ -7,6 +7,7 @@
 
 use anyhow::{Context, Result};
 
+use super::regions::map_of;
 use super::rooms::{Part, RoomPlaces};
 use super::worst;
 use crate::dungeon::Dungeon;
@@ -103,7 +104,7 @@ pub(super) fn arrivals(node: &str) -> impl Iterator<Item = (&'static str, Part)>
 /// the boss's own map.
 pub(super) fn past(rooms: &RoomPlaces, place: &str) -> bool {
     let start = rooms.start_copy(place);
-    let map = start.split_once('#').map_or(start, |(m, _)| m);
+    let map = map_of(start);
     let boss = |door: &Doorway| door.dungeon.boss().is_some_and(|b| *b == *map);
     DOORWAYS.iter().any(boss)
         || of(map).is_some_and(|door| {
@@ -225,8 +226,7 @@ impl Doorways<'_> {
                 false => Need::Any(on),
             });
             // One with no keys asks none.
-            let small = (d.keys() > 0).then(|| keys::smalls(d, d.keys(), self.ctx));
-            asks.extend(small.flatten());
+            asks.extend(keys::smalls(d, d.keys(), self.ctx));
         }
         asks.retain(|n| *n != Need::Always);
         Ok(match asks.len() {

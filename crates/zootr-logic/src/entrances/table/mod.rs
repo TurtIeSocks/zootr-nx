@@ -227,7 +227,6 @@ pub fn folder(node: &str) -> &str {
         .unwrap_or(node)
 }
 
-/// `KokiriForest` as `kokiri-forest`.
 /// A made way's id: `map>room` into `room` from folder `folder`'s maps,
 /// `room>map` out of it.
 fn made_id(way: Role<usize>, folder: &str, room: &str) -> String {
@@ -238,6 +237,7 @@ fn made_id(way: Role<usize>, folder: &str, room: &str) -> String {
     }
 }
 
+/// `KokiriForest` as `kokiri-forest`.
 pub fn kebab(name: &str) -> String {
     let mut out = String::new();
     for (i, c) in name.chars().enumerate() {
