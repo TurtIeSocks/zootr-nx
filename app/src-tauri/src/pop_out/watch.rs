@@ -247,6 +247,9 @@ struct Seen {
     kept: Option<Frame>,
     /// Whether the overlays were being arranged a tick ago.
     arranged: bool,
+    /// The minimap switch that last failed: asked again only as the
+    /// processes are, since each try attaches.
+    unswitched: Option<bool>,
     /// Each overlay's window as last shown or hidden.
     up: HashMap<String, bool>,
     /// Each overlay's window a tick ago, while arranging: one that held
@@ -286,8 +289,10 @@ fn watch(app: &AppHandle) {
             )
         };
         let minimap = overlays.iter().any(|(l, _)| l == MINIMAP);
-        if !seen.harness && (minimap != hides_minimap() || (minimap && tick % PIDS_EVERY == 0)) {
-            hide_minimap(minimap);
+        let due = tick % PIDS_EVERY == 0;
+        let wanted = minimap != hides_minimap() || (minimap && due);
+        if !seen.harness && wanted && (due || seen.unswitched != Some(minimap)) {
+            seen.unswitched = (!hide_minimap(minimap)).then_some(minimap);
         }
         if docked.is_empty() && overlays.is_empty() {
             super::pad::drive(app, false);
@@ -300,7 +305,7 @@ fn watch(app: &AppHandle) {
             }
             continue;
         }
-        if tick % PIDS_EVERY == 0 {
+        if due {
             seen.pids = target_app()
                 .and_then(|app| game_window::pids(&app).ok())
                 .unwrap_or_default();
@@ -382,11 +387,17 @@ fn keep_frame(app: &AppHandle, seen: &mut Seen, frame: Option<Frame>) {
     }
 }
 
-/// Hides the game's minimap, or gives it back.
-fn hide_minimap(hide: bool) {
+/// Hides the game's minimap, or gives it back. Whether the game took it.
+fn hide_minimap(hide: bool) -> bool {
     match crate::dev_panel::dev_game().and_then(|dev| dev.hide_minimap(hide)) {
-        Ok(()) => HID_MINIMAP.store(hide, Ordering::Relaxed),
-        Err(e) => log::debug!("The game's minimap can't be switched: {e:#}"),
+        Ok(()) => {
+            HID_MINIMAP.store(hide, Ordering::Relaxed);
+            true
+        }
+        Err(e) => {
+            log::debug!("The game's minimap can't be switched: {e:#}");
+            false
+        }
     }
 }
 
