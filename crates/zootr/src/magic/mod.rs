@@ -11,7 +11,7 @@ pub mod meter;
 
 use anyhow::{Result, ensure};
 use ounce_formats::{BymlMap, EventKind, Fields};
-use ounce_romfs::{ModBuilder, Romfs};
+use ounce_romfs::Romfs;
 
 use crate::actors::Tables;
 use crate::flows::{self, EQUAL, GAME_DATA, GREATER, LESS, Rewrites};
@@ -37,25 +37,11 @@ fn raises_meter(row: &BymlMap) -> bool {
     row.text(ABILITY) == Some(RAISES_METER)
 }
 
-/// With magic `apart`, take the meter off every pouch row but Doubled
-/// Magic's. Then add the Magic Meter, which every seed has, so starting
-/// with it works either way. Run before the stand-ins, so a copy of a
-/// magic item copies it apart.
-pub fn write(
-    romfs: &Romfs,
-    builder: &mut ModBuilder,
-    tables: &mut Tables,
-    apart: bool,
-) -> Result<()> {
-    if apart {
-        strip(tables)?;
-    }
-    meter::write(romfs, builder, tables)
-}
-
-/// Take the meter off every pouch row but Doubled Magic's. Returns the
-/// rows changed.
-fn strip(tables: &mut Tables) -> Result<Vec<String>> {
+/// Takes the meter off every pouch row but Doubled Magic's, for magic that
+/// comes apart from it. Returns the rows changed. Run before the stand-ins,
+/// so a copy of a magic item copies it apart, and before the Magic Meter,
+/// whose row keeps its own.
+pub fn strip(tables: &mut Tables) -> Result<Vec<String>> {
     let mut stripped = Vec::new();
     tables.edit_pouch(|row| {
         if !raises_meter(row) || is_meter(row) {
@@ -109,6 +95,7 @@ mod tests {
     use super::*;
     use crate::gamedata::got_flag;
     use crate::known::item;
+    use ounce_romfs::ModBuilder;
 
     #[test]
     fn only_the_meter_items_raise_the_meter() {

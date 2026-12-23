@@ -12,6 +12,7 @@ use crate::copies::TEXT_PARTS;
 use crate::gamedata::got_key;
 use crate::gamedata::{self, GameData};
 use crate::known::{Name, field, flag, item, ours};
+use crate::made::Made;
 use crate::rsdb;
 use crate::settings::Beans;
 use crate::starting::Start;
@@ -49,12 +50,12 @@ pub fn given(item: &str) -> &str {
 
 /// Whether the seed writes the pack: with Beans shuffled, where a bean
 /// can come from Archipelago, or when a drop is the pack.
-pub fn made<'a>(beans: Beans, mut drops: impl Iterator<Item = &'a str>) -> bool {
-    beans == Beans::Shuffled || drops.any(|d| d == PACK_ACTOR)
+fn made(beans: Beans, items: &[&str]) -> bool {
+    beans == Beans::Shuffled || items.contains(&PACK_ACTOR)
 }
 
 /// The pack's pack, if `item` is it, built as [`write`] writes it.
-pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     if item != PACK_ACTOR {
         return Ok(None);
     }
@@ -75,7 +76,7 @@ fn files(romfs: &Romfs) -> Result<(ActorPack, [File; 1])> {
 
 /// Writes the pack, and its rows: the bean's, but a bundle's pouch row.
 /// Before the stand-ins, so one holding the pack copies its rows.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let (template, files) = files(romfs)?;
     write_clone(builder, &template, PACK_ACTOR, files)?;
     tables.copy(PACK_ACTOR, &template.name)?;
@@ -104,7 +105,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
 }
 
 /// The pack's `IsGet`, as the bean's.
-pub fn game_data(root: &mut Byml) -> Result<()> {
+fn game_data(root: &mut Byml) -> Result<()> {
     let names = [PACK_ACTOR.to_owned()];
     gamedata::join_structs(root, item::MAGIC_BEAN.get(), &names)
 }
@@ -117,7 +118,7 @@ fn row_id(row: &BymlMap) -> Option<&str> {
 }
 
 /// The pack's get line, with Beans shuffled.
-pub fn captions(beans: Beans) -> Copies<'static> {
+fn captions(beans: Beans) -> Copies<'static> {
     let label = format!("{}{}", item::MAGIC_BEAN, TEXT_PARTS[1]);
     let new = (beans == Beans::Shuffled).then(|| CopyLine {
         sources: vec![label.clone()],
@@ -172,6 +173,22 @@ pub fn planted(gd: &GameData, soil: u64, plant: bool) -> Result<u32> {
 fn got_a_bean() -> u32 {
     got_key(item::MAGIC_BEAN.get())
 }
+
+/// The pack of beans, where a check can give it.
+pub static OURS: Made = Made {
+    names: || vec![PACK_ACTOR],
+    in_seed: |new_game, items| {
+        let on = made(new_game.beans, items);
+        on.then_some(PACK_ACTOR).into_iter().collect()
+    },
+    pack: |romfs, item, _| copy_pack(romfs, item),
+    write: |romfs, builder, tables, _| write(romfs, builder, tables),
+    game_data: Some(|root, _| game_data(root)),
+    captions: Some(|new_game, _| captions(new_game.beans)),
+    icon: None,
+    models: None,
+    looks: &[],
+};
 
 #[cfg(test)]
 mod tests {
@@ -272,8 +289,8 @@ mod tests {
     fn a_bean_is_given_as_the_pack_and_written_when_it_can_come() {
         assert_eq!(given(item::MAGIC_BEAN.get()), PACK_ACTOR);
         assert_eq!(given("Item_A"), "Item_A");
-        assert!(made(Beans::Shuffled, std::iter::empty()));
-        assert!(made(Beans::Vanilla, [PACK_ACTOR].into_iter()));
-        assert!(!made(Beans::Vanilla, ["Item_A"].into_iter()));
+        assert!(made(Beans::Shuffled, &[]));
+        assert!(made(Beans::Vanilla, &[PACK_ACTOR]));
+        assert!(!made(Beans::Vanilla, &["Item_A"]));
     }
 }

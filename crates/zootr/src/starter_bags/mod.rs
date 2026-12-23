@@ -16,9 +16,8 @@ use crate::text::{Copies, CopyLine, Says};
 
 mod wallet;
 pub use wallet::{
-    CAP as WALLET_CAP, NAME as WALLET_NAME, WALLET, copy_pack as wallet_pack,
-    game_data as wallet_game_data, rows as wallet_rows, take_in_opening as take_wallet,
-    write as wallet_write,
+    CAP as WALLET_CAP, NAME as WALLET_NAME, OURS as WALLET_OURS, WALLET,
+    take_in_opening as take_wallet,
 };
 
 /// A starter bag's ammo: the pouch slot its rows cap it by, then each
@@ -252,15 +251,6 @@ pub fn write(
             ammo.take_get(romfs, builder)?;
         }
     }
-    if new_game.on.has(Setting::ShuffleKokiriWallet) {
-        wallet::write(romfs, builder, tables)?;
-    }
-    // Every seed has the Power Bracelet, as the Magic Meter.
-    crate::power_bracelet::write(romfs, builder, tables)?;
-    // And the Bronze Scale, so the hook patch never differs by seed.
-    crate::bronze_scale::write(romfs, builder, tables)?;
-    // And Roc's Feather.
-    crate::rocs_feather::write(romfs, builder, tables)?;
     Ok(())
 }
 

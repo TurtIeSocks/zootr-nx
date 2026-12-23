@@ -21,7 +21,9 @@ use crate::flows::{self, Rewrites};
 use crate::game::POUCH_TABLE;
 use crate::gamedata;
 use crate::known::{Name, field, flag, flow, item, ours};
+use crate::made::Made;
 use crate::opening;
+use crate::settings::Setting;
 use crate::text::{CopyLine, Says};
 
 pub const NAME: &str = ours::KOKIRI_WALLET;
@@ -134,7 +136,7 @@ pub fn is_wallet(item: &str) -> bool {
 }
 
 /// `item`'s pack if it's the Kokiri Wallet, as [`write`] builds it.
-pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     if !is_wallet(item) {
         return Ok(None);
     }
@@ -143,7 +145,7 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
 }
 
 /// Its `IsGet` and pouch count, as the Adult's Wallet's.
-pub fn game_data(root: &mut Byml) -> Result<()> {
+fn game_data(root: &mut Byml) -> Result<()> {
     gamedata::copy_item(root, LIKE.get(), NAME)
 }
 
@@ -156,7 +158,7 @@ fn icons() -> [String; 2] {
 /// With the wallet shuffled: the copy's pack, rows and icon, and the
 /// game's Kokiri Wallet row holding nothing, so an empty slot holds no
 /// rupees. The opening's half is [`take_in_opening`].
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let medium = ActorPack::load(romfs, LIKE)?;
     write_clone(builder, &medium, NAME, files(&medium)?)?;
     rows(tables)?;
@@ -180,7 +182,7 @@ pub fn text() -> [CopyLine; 2] {
 
 /// The copy's rows, the Adult's Wallet's showing the Kokiri Wallet and
 /// holding 200, and the game's Kokiri Wallet row holding nothing.
-pub fn rows(tables: &mut Tables) -> Result<()> {
+fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(NAME, LIKE)?;
     tables.name_itself(NAME)?;
     let shows = shows();
@@ -198,6 +200,22 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
     ensure!(rows == 2, "{rows} Kokiri Wallet rows");
     Ok(())
 }
+
+/// The Kokiri Wallet, where it's shuffled.
+pub static OURS: Made = Made {
+    names: || vec![NAME],
+    in_seed: |new_game, _| {
+        let on = new_game.on.has(Setting::ShuffleKokiriWallet);
+        on.then_some(NAME).into_iter().collect()
+    },
+    pack: |romfs, item, _| copy_pack(romfs, item),
+    write: |romfs, builder, tables, _| write(romfs, builder, tables),
+    game_data: Some(|root, _| game_data(root)),
+    captions: None,
+    icon: None,
+    models: None,
+    looks: &[],
+};
 
 #[cfg(test)]
 mod tests {

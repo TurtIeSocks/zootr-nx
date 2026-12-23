@@ -14,6 +14,7 @@ use crate::foreign::{Foreign, Owner};
 use crate::heights::{self, Frame, Kind, Role, Shown};
 use crate::keys::KeyModes;
 use crate::known::{actor, field, hash};
+use crate::made::{OURS, Wanted};
 use crate::notes;
 use crate::progressive;
 use crate::settings::SilverRupees;
@@ -33,17 +34,6 @@ const RUPEES: [&crate::known::Name; 3] = [
 /// Frames closer than this, in every term, are one.
 const SAME: f32 = 1e-4;
 
-/// The copies whose mesh no dump holds, as the seed writes them: their
-/// models' names and bytes. Every other copy keeps its host's mesh and
-/// measures as it ([`crate::key_tints::paint::measured_as`]).
-type OwnModels = fn(&Romfs) -> Result<Vec<(String, Vec<u8>)>>;
-const OWN_MODELS: [OwnModels; 4] = [
-    |romfs| Ok(vec![crate::hunt::piece::own_model(romfs)?]),
-    |romfs| Ok(vec![crate::rocs_feather::own_model(romfs)?]),
-    |romfs| Ok(vec![crate::bombchu_bags::own_model(romfs)?]),
-    crate::souls::own_models,
-];
-
 /// Writes an item the seed makes, and its rows.
 type Writer = fn(&Romfs, &mut ModBuilder, &mut Tables) -> Result<()>;
 /// Another game's item, as a pot shows it: the stand-in under the spirit
@@ -62,20 +52,8 @@ fn another_game() -> Foreign {
 }
 
 /// Every writer of [`made`]'s items.
-const WRITERS: [Writer; 13] = [
-    crate::starter_bags::wallet_write,
-    crate::power_bracelet::write,
-    crate::bronze_scale::write,
-    crate::rocs_feather::write,
-    |romfs, builder, tables| {
-        let hunt = crate::settings::Hunt::new(1, 1)?;
-        crate::hunt::piece::write(romfs, builder, tables, Some(hunt))
-    },
-    crate::souls::write_all,
-    crate::door_keys::write_all,
-    crate::bombchu_bags::write,
-    crate::beans::write,
-    crate::magic::meter::write,
+const WRITERS: [Writer; 4] = [
+    |romfs, builder, tables| Wanted::every().write(romfs, builder, tables),
     |romfs, builder, tables| {
         crate::silver::items::write(romfs, builder, tables, SilverRupees::Shuffled)
     },
@@ -252,7 +230,7 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
     // A song's note is a model the seed makes, each as its glyph shapes it.
     let notes = notes::models(romfs)?;
     let mut own = notes;
-    for models in OWN_MODELS {
+    for models in OURS.iter().filter_map(|m| m.models) {
         own.extend(models(romfs)?);
     }
     for (name, data) in own {

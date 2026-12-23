@@ -3,11 +3,10 @@
 
 mod look;
 pub(crate) use look::LOOKS;
-pub use look::icon;
-pub use look::own_model;
+use look::own_model;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Texture};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 
 use crate::actors::{
@@ -18,7 +17,9 @@ pub use crate::ammo::BOMBCHU_BAGS as BAGS;
 use crate::copies;
 use crate::gamedata;
 use crate::known::{Name, field, item, ours};
+use crate::made::Made;
 use crate::rsdb;
+use crate::settings::Bombchus;
 
 pub const SMALL: &Name = ours::name::BOMBCHU_BAG_SMALL;
 pub const MEDIUM: &Name = ours::name::BOMBCHU_BAG_MEDIUM;
@@ -133,7 +134,7 @@ fn files(template: &ActorPack, name: &str, model: &str) -> Result<Vec<(String, B
 }
 
 /// `item`'s pack if it's a Bombchu Bag, built as [`write`] writes it.
-pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
+fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     let Some(at) = BAGS.iter().position(|b| *b == item) else {
         return Ok(None);
     };
@@ -144,7 +145,7 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
 /// Writes each bag's painted icon to `out` as PNG, beside its bomb bag's.
 pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
     std::fs::create_dir_all(out)?;
-    for (at, (bag, like)) in BAGS.iter().zip(BOMB_BAGS).enumerate() {
+    for (bag, like) in BAGS.iter().zip(BOMB_BAGS) {
         let plain = format!("{}{like}.bntx.zs", crate::sprites::ICONS);
         let plain = ounce_formats::top_level(&romfs.read(&plain)?)?;
         let png = |name: &str, t| -> Result<()> {
@@ -154,14 +155,14 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
             )?)
         };
         png(like.get(), &plain)?;
-        png(bag, &icon(romfs, at)?)?;
+        png(bag, &icon(romfs, bag)?)?;
     }
     Ok(())
 }
 
 /// Each bag's GameData: its `IsGet` and the rest of the bomb bag's entries,
 /// its pouch count, and the saved slot naming the bag Link holds.
-pub fn game_data(root: &mut Byml) -> Result<()> {
+fn game_data(root: &mut Byml) -> Result<()> {
     for (bag, like) in BAGS.iter().zip(BOMB_BAGS) {
         gamedata::copy_item(root, like.get(), bag)?;
     }
@@ -179,7 +180,7 @@ const CAPS: u32 = 0xf80f8077;
 /// Each Bombchu Bag, its model, its pouch row and the bomb bags it takes
 /// Bombchus from, for `tables` to write. Each bag shows its bomb bag's
 /// model in the Bombchu's blue.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     for (at, (bag, like)) in BAGS.iter().zip(BOMB_BAGS).enumerate() {
         let model = look::paint(romfs, builder, at)?;
         look::write_icon(romfs, builder, at)?;
@@ -222,6 +223,31 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     }
     Ok(())
 }
+
+/// The bag `item`'s icon, decoded.
+fn icon(romfs: &Romfs, item: &str) -> Result<Texture> {
+    let at = BAGS.iter().position(|b| *b == item);
+    look::painted_icon(
+        romfs,
+        at.with_context(|| format!("{item} is no Bombchu Bag"))?,
+    )
+}
+
+/// The three bags, where Bombchus come in one.
+pub static OURS: Made = Made {
+    names: || BAGS.to_vec(),
+    in_seed: |new_game, _| match new_game.bombchus {
+        Bombchus::Bag => BAGS.to_vec(),
+        _ => Vec::new(),
+    },
+    pack: |romfs, item, _| copy_pack(romfs, item),
+    write: |romfs, builder, tables, _| write(romfs, builder, tables),
+    game_data: Some(|root, _| game_data(root)),
+    captions: None,
+    icon: Some(icon),
+    models: Some(|romfs| Ok(vec![own_model(romfs)?])),
+    looks: &[(&LOOKS[1], Some(2)), (&LOOKS[2], Some(3))],
+};
 
 #[cfg(test)]
 mod tests {
@@ -322,7 +348,7 @@ mod tests {
             return;
         };
         for (at, like) in BOMB_BAGS.iter().enumerate() {
-            let painted = icon(&romfs, at).unwrap();
+            let painted = icon(&romfs, BAGS[at]).unwrap();
             let path = format!("{}{like}.bntx.zs", crate::sprites::ICONS);
             let plain = ounce_formats::top_level(&romfs.read(&path).unwrap()).unwrap();
             assert_eq!((painted.width, painted.height), (plain.width, plain.height));
