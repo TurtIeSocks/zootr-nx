@@ -21,6 +21,8 @@ pub struct Build {
     pub calls: Calls,
     /// The branches the patch rewrites.
     pub branches: Branches,
+    /// The sizes the patch raises.
+    pub sizes: Sizes,
     /// The stubs of the game's imports the hook reaches.
     pub imports: Imports,
     /// The slots that hold a pointer to a manager.
@@ -365,6 +367,15 @@ pub struct Branches {
     /// The header build's − branch, its `mov w1, #4` after the pouch
     /// manager's GOT page. Made a `b`, `minus_tabs` builds the four tabs.
     pub minus_header: u32,
+}
+
+/// The sizes the game keeps in its code, each by the word that loads it.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sizes {
+    /// The breakables' heap: the `movk` that puts its size over the count
+    /// of breakables it's for.
+    pub breakables: u32,
 }
 
 /// The game's stubs for `nn::hid::GetNpadStates` the `npad_*` calls go to,
@@ -835,6 +846,9 @@ pub const V131072: Build = Build {
         preset_sound: 0xa6_8ee4,
         preset_sound_to: 0xa6_8c04,
         minus_header: 0xa6_949c,
+    },
+    sizes: Sizes {
+        breakables: 0x31f_438c,
     },
     imports: Imports {
         npad_full: 0x3c4_2800,

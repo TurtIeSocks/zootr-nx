@@ -237,6 +237,9 @@ rows! {
         preset_sound_to: Code,
         minus_header: Code,
     }
+    sizes: Sizes {
+        breakables: Code,
+    }
     imports: Imports {
         npad_full: Import,
         npad_handheld: Import,

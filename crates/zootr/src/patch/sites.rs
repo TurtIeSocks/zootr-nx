@@ -28,6 +28,17 @@ pub(super) const fn catch(b: &Build) -> (u32, u32) {
 pub(super) const fn skips(b: &Build) -> [(u32, u32); 4] {
     [gate(b), catch(b), super::gear::boots(b), fonts(b)]
 }
+/// The breakables' heap in the game, in MB. A shuffled pot stands with its
+/// twin, and the Market's 50 want more than it has. A breakable made past
+/// that has no model, and the game crashes reading it (#1872). The patch
+/// makes it [`BREAKABLES_MB`](crate::gamedata::heap::BREAKABLES_MB).
+#[cfg(test)]
+pub(super) const GAME_BREAKABLES_MB: u32 = 9;
+/// `movk x9, #(mb << 4), lsl #48`: a heap of `mb` MB, its size the pair's
+/// high half.
+pub(super) const fn breakables(mb: u32) -> u32 {
+    0xf2e0_0009 | (mb << 4) << 5
+}
 /// Each call site and the hook entry its `bl` goes to, as an offset into
 /// the hook. The event request's string argument calls, where an opening
 /// chest sets its `ContentName`, go to `content_name`. The bow draw's child test, which picks its guide, goes
