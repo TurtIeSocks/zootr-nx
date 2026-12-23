@@ -273,8 +273,14 @@ mod tests {
     }
 
     #[test]
-    fn the_layout_counts_every_boss_the_card_offers() {
-        assert_eq!(bosses().len(), crate::inventory::BOSSES);
+    fn each_boss_word_sits_with_its_own_soul() {
+        let bosses = bosses();
+        assert_eq!(bosses.len(), crate::inventory::BOSSES);
+        for (word, soul) in bosses {
+            let boss = soul.english.trim_end_matches("'s Soul");
+            let slug = boss.to_lowercase().replace(' ', "-");
+            assert_eq!(word, format!("beat:{slug}"));
+        }
     }
 
     #[test]

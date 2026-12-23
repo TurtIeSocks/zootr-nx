@@ -6,7 +6,6 @@
 //! and without it the door stays shut.
 
 use anyhow::{Context, Result};
-use oot_api::Placement;
 use ounce_formats::{Flowchart, Link};
 use ounce_romfs::Romfs;
 
@@ -17,40 +16,19 @@ use crate::known::ours::name;
 use crate::known::{Name, field, flow};
 use crate::settings::NewGame;
 
-/// Each soul's placements, in [`SOULS`]' order: the boss, its parts, and
-/// the box that starts its intro.
-#[rustfmt::skip]
-const WAITS: [&[Placement]; SOULS.len()] = [
-    &[Placement::Gohma, Placement::GohmaBox],
-    &[Placement::KingDodongo, Placement::KingDodongoBox],
-    // Barinade: his door asks instead of a box.
-    &[Placement::Barinade],
-    &[Placement::PhantomGanon, Placement::PhantomGanonBox],
-    &[Placement::Volvagia, Placement::VolvagiaBox],
-    &[Placement::Morpha, Placement::MorphaBox],
-    &[Placement::BongoBongoRightHand, Placement::BongoBongo, Placement::BongoBongoLeftHand, Placement::BongoBongoBox],
-    &[Placement::Koume, Placement::Kotake, Placement::Twinrova, Placement::TwinrovaBox],
-    // Ganondorf (his door asks), Ganon's two halves, and the box in the
-    // final battle's field.
-    &[Placement::Ganondorf, Placement::GanonSecondHalf, Placement::GanonFirstHalf, Placement::GanonBox],
-];
-
-/// The souls `new_game` shuffles, with their placements. A setting off
-/// leaves its bosses as vanilla has them.
-fn waiting(
-    new_game: &NewGame,
-) -> impl Iterator<Item = (&'static Soul, &'static [Placement])> + use<'_> {
-    (SOULS.iter().zip(WAITS)).filter(|(s, _)| new_game.on.has(s.setting))
+/// The souls `new_game` shuffles. A setting off leaves its bosses as vanilla
+/// has them.
+fn waiting(new_game: &NewGame) -> impl Iterator<Item = &'static Soul> + use<'_> {
+    SOULS.iter().filter(|s| new_game.on.has(s.setting))
 }
 
 /// The placement fields that hold each shuffled soul's boss out until
 /// it's found.
 pub fn fields(new_game: &NewGame) -> Vec<String> {
     waiting(new_game)
-        .flat_map(|(soul, hashes)| {
+        .flat_map(|soul| {
             let owned = got_flag(soul.name);
-            hashes
-                .iter()
+            (soul.waits.iter())
                 .map(move |h| format!("{}.Presence.{}={owned}", h.hash(), field::FLAG_NAME))
         })
         .collect()
@@ -76,7 +54,7 @@ const DOORS: [(&Name, &Name, &Name); 2] = [
 
 /// Make each door's event ask its soul first, when it's shuffled.
 pub fn doors(romfs: &Romfs, rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
-    let shuffled = |soul: &Name| waiting(new_game).any(|(s, _)| s.name == soul);
+    let shuffled = |soul: &Name| waiting(new_game).any(|s| s.name == soul);
     let mut on = (DOORS.iter())
         .filter(|(soul, ..)| shuffled(soul))
         .peekable();

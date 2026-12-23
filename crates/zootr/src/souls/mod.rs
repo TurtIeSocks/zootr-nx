@@ -6,6 +6,7 @@
 //! sets as it's found, says Link holds it, and brings its boss ([`gate`]).
 
 use anyhow::{Context, Result};
+use oot_api::Placement;
 use ounce_formats::{Byml, Texture, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
@@ -14,8 +15,8 @@ use crate::colors::paint::{self, Color};
 use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
-use crate::known::Name;
 use crate::known::ours::name;
+use crate::known::{Name, actor};
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
 
@@ -32,47 +33,123 @@ pub struct Soul {
     /// Its get's second line: who waits where.
     caption: &'static str,
     color: Color,
+    /// Its boss as the enemy dictionary shows it ([`mini`]).
+    shown: &'static Name,
+    /// What stands only once it's found ([`gate`]): the boss, its parts, and
+    /// the box that starts its intro.
+    waits: &'static [Placement],
     /// The setting that puts it in the pool.
     setting: Setting,
 }
 
-const fn boss(
-    name: &'static Name,
-    english: &'static str,
-    caption: &'static str,
-    color: Color,
-) -> Soul {
-    Soul {
-        name,
-        english,
-        caption,
-        color,
-        setting: Setting::ShuffleBossSouls,
-    }
-}
-
 /// Every soul. Twinrova's is Koume's and Kotake's too, and Ganon's is
 /// Ganondorf's.
-#[rustfmt::skip]
 pub const SOULS: [Soul; 9] = [
-    boss(name::SOUL_GOHMA, "Gohma's Soul", "Now Gohma waits in the Great Deku Tree.", [150, 200, 60]),
-    boss(name::SOUL_KING_DODONGO, "King Dodongo's Soul", "Now King Dodongo waits in Dodongo's Cavern.", [200, 100, 40]),
-    boss(name::SOUL_BARINADE, "Barinade's Soul", "Now Barinade waits inside Jabu-Jabu's Belly.", [110, 220, 220]),
-    boss(name::SOUL_PHANTOM_GANON, "Phantom Ganon's Soul", "Now Phantom Ganon waits in the Forest Temple.", [60, 160, 90]),
-    boss(name::SOUL_VOLVAGIA, "Volvagia's Soul", "Now Volvagia waits in the Fire Temple.", [240, 60, 30]),
-    boss(name::SOUL_MORPHA, "Morpha's Soul", "Now Morpha waits in the Water Temple.", [60, 120, 240]),
-    boss(name::SOUL_BONGO_BONGO, "Bongo Bongo's Soul", "Now Bongo Bongo waits in the Shadow Temple.", [150, 80, 200]),
-    boss(name::SOUL_TWINROVA, "Twinrova's Soul", "Now Koume and Kotake wait in the Spirit Temple.", [240, 150, 200]),
     Soul {
+        name: name::SOUL_GOHMA,
+        english: "Gohma's Soul",
+        caption: "Now Gohma waits in the Great Deku Tree.",
+        color: [150, 200, 60],
+        shown: actor::ENEMY_DUNGEON_BOSS_GOHMA_DICTIONARY,
+        waits: &[Placement::Gohma, Placement::GohmaBox],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_KING_DODONGO,
+        english: "King Dodongo's Soul",
+        caption: "Now King Dodongo waits in Dodongo's Cavern.",
+        color: [200, 100, 40],
+        shown: actor::ENEMY_DUNGEON_BOSS_DODONGO_DICTIONARY,
+        waits: &[Placement::KingDodongo, Placement::KingDodongoBox],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_BARINADE,
+        english: "Barinade's Soul",
+        caption: "Now Barinade waits inside Jabu-Jabu's Belly.",
+        color: [110, 220, 220],
+        shown: actor::ENEMY_DUNGEON_BOSS_BARINADE_DICTIONARY,
+        // His door asks instead of a box.
+        waits: &[Placement::Barinade],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_PHANTOM_GANON,
+        english: "Phantom Ganon's Soul",
+        caption: "Now Phantom Ganon waits in the Forest Temple.",
+        color: [60, 160, 90],
+        shown: actor::ENEMY_DUNGEON_BOSS_PHANTOM_GANON_DICTIONARY,
+        waits: &[Placement::PhantomGanon, Placement::PhantomGanonBox],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_VOLVAGIA,
+        english: "Volvagia's Soul",
+        caption: "Now Volvagia waits in the Fire Temple.",
+        color: [240, 60, 30],
+        shown: actor::ENEMY_DUNGEON_BOSS_VOLVAGIA_DICTIONARY,
+        waits: &[Placement::Volvagia, Placement::VolvagiaBox],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_MORPHA,
+        english: "Morpha's Soul",
+        caption: "Now Morpha waits in the Water Temple.",
+        color: [60, 120, 240],
+        shown: actor::ENEMY_DUNGEON_BOSS_MORPHA_DICTIONARY,
+        waits: &[Placement::Morpha, Placement::MorphaBox],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_BONGO_BONGO,
+        english: "Bongo Bongo's Soul",
+        caption: "Now Bongo Bongo waits in the Shadow Temple.",
+        color: [150, 80, 200],
+        shown: actor::ENEMY_DUNGEON_BOSS_BONGO_BONGO_DICTIONARY,
+        waits: &[
+            Placement::BongoBongoRightHand,
+            Placement::BongoBongo,
+            Placement::BongoBongoLeftHand,
+            Placement::BongoBongoBox,
+        ],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_TWINROVA,
+        english: "Twinrova's Soul",
+        caption: "Now Koume and Kotake wait in the Spirit Temple.",
+        color: [240, 150, 200],
+        shown: actor::ENEMY_DUNGEON_BOSS_TWINROVA_DICTIONARY,
+        waits: &[
+            Placement::Koume,
+            Placement::Kotake,
+            Placement::Twinrova,
+            Placement::TwinrovaBox,
+        ],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_GANON,
+        english: "Ganon's Soul",
+        caption: "Now Ganondorf waits in Ganon's Castle.",
+        color: [150, 20, 30],
+        // The beast he turns into.
+        shown: actor::ENEMY_DUNGEON_BOSS_GANON_DICTIONARY,
+        // Ganondorf (his door asks), Ganon's two halves, and the box in the
+        // final battle's field.
+        waits: &[
+            Placement::Ganondorf,
+            Placement::GanonSecondHalf,
+            Placement::GanonFirstHalf,
+            Placement::GanonBox,
+        ],
         setting: Setting::ShuffleGanonsSoul,
-        ..boss(name::SOUL_GANON, "Ganon's Soul", "Now Ganondorf waits in Ganon's Castle.", [150, 20, 30])
     },
 ];
 
 /// The soul `item` is, with its number, counting from 1.
 fn numbered(item: &str) -> Option<(usize, &'static Soul)> {
-    let at = SOULS.iter().position(|s| s.name == item)?;
-    Some((at + 1, &SOULS[at]))
+    (1..).zip(&SOULS).find(|(_, s)| s.name == item)
 }
 
 /// Whether `item` is a boss's soul.
@@ -99,9 +176,9 @@ fn made<'a>(
     items: impl Iterator<Item = &'a str>,
 ) -> Vec<(usize, &'static Soul)> {
     let placed: Vec<&str> = items.filter(|i| is_soul(i)).collect();
-    (SOULS.iter().enumerate())
+    (1..)
+        .zip(&SOULS)
         .filter(|(_, s)| new_game.on.has(s.setting) || placed.contains(&s.name.get()))
-        .map(|(at, s)| (at + 1, s))
         .collect()
 }
 
@@ -137,11 +214,7 @@ pub fn write<'a>(
 
 /// Writes every soul.
 pub fn write_all(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
-    let all: Vec<_> = SOULS
-        .iter()
-        .enumerate()
-        .map(|(at, s)| (at + 1, s))
-        .collect();
+    let all: Vec<_> = (1..).zip(&SOULS).collect();
     write_each(romfs, builder, tables, &all)
 }
 
@@ -161,7 +234,7 @@ fn write_each(
         let model = mini::write(romfs, builder, n)?;
         copied(soul, &model).write(romfs, builder, tables, &key, &KeyModes::default())?;
         // Heaps as big as the dictionary's for its boss's model.
-        tables.take(soul.name, mini::BOSSES[n - 1], &[] as &[&str])?;
+        tables.take(soul.name, soul.shown, &[] as &[&str])?;
         let icon = redraw(&art, &unbottled(&bottled, soul.color).rgba, |_, _| false)?;
         let path = format!("{}{}.bntx.zs", crate::sprites::ICONS, soul.name);
         builder.add(&path, &icon, ICON)?;
