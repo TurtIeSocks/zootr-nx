@@ -128,7 +128,7 @@ impl Pot {
                 c if c == b.funcs.count => 0,
                 c if c == b.funcs.hash => {
                     let name = self.text(arg(R::X0));
-                    match got_item(name) {
+                    match got_item(&name) {
                         Some(pouch) if self.owned.contains(pouch) => OWNED,
                         _ => 0,
                     }
