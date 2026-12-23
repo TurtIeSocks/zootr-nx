@@ -79,7 +79,7 @@ export function show(s: Stage, next: Model): Model {
   }
   s.scene.add(next.group);
   s.shown = next;
-  s.controls.target.copy(frame(next.group, s.camera));
+  s.controls.target.copy(frame(next, s.camera));
   s.controls.update();
   return next;
 }

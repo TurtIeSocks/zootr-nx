@@ -1,4 +1,4 @@
-import { Heart, Shirt, Sparkles, Sword } from "lucide-react";
+import { Heart, PawPrint, Shirt, Sparkles, Sword } from "lucide-react";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import {
   commands,
@@ -28,6 +28,7 @@ import { saveDraft, useDraft } from "@/stores/draft";
 const GROUPS: { id: Group; label: string; icon: typeof Shirt }[] = [
   { id: "link", label: "Link", icon: Shirt },
   { id: "gear", label: "Gear", icon: Sword },
+  { id: "epona", label: "Epona", icon: PawPrint },
   { id: "effects", label: "Effects", icon: Sparkles },
   { id: "hud", label: "HUD", icon: Heart },
 ];
@@ -45,7 +46,7 @@ export function Colors() {
         <PageHeader
           title="Colors"
           help="colors"
-          description="Recolor Link, his gear, Navi and the HUD."
+          description="Recolor Link, his gear, Epona, Navi and the HUD."
           actions={<Actions />}
         />
         <SavedSets

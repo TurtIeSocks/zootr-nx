@@ -1993,7 +1993,7 @@ export type Got =
 /**  Another player's item. */
 { kind: "elsewhere" };
 
-export type Group = "link" | "gear" | "effects" | "hud";
+export type Group = "link" | "gear" | "epona" | "effects" | "hud";
 
 /**  An item Link starts with. */
 export type Held = {

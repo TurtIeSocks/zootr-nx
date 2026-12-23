@@ -581,8 +581,10 @@ mod tests {
         }
     }
 
-    /// An item's picture in the menus follows its palette. Hair and brows
-    /// have no item.
+    /// Link's and his gear's palettes that no menu draws.
+    const NO_ICON: [&str; 6] = ["hair", "brows", "eyes", "undershirt", "feather", "sheaths"];
+
+    /// An item's picture in the menus follows its palette.
     #[test]
     fn every_item_palette_paints_its_icon() {
         let icon = |w: &Write| {
@@ -591,7 +593,7 @@ mod tests {
         };
         for p in PALETTES {
             let item = matches!(p.group, Group::Link | Group::Gear);
-            let item = item && !matches!(p.id, "hair" | "brows");
+            let item = item && !NO_ICON.contains(&p.id);
             assert_eq!(p.writes.iter().any(icon), item, "{}", p.id);
         }
     }

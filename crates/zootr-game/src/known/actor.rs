@@ -463,3 +463,4 @@ pub const UI_SYSTEM_ACTOR: &ActorName = &ActorName(n!(0xb55c63ad60207293));
 pub const WALL_CRACK: &ActorName = &ActorName(n!(0x8bf21136cd7ba8f1));
 pub const WEAPON_RANGE_HOOKSHOT: &ActorName = &ActorName(n!(0x6042582236acf847));
 pub const WEAPON_RANGE_LONGSHOT: &ActorName = &ActorName(n!(0xc6a9c5a3408dd54e));
+pub const WEAPON_SHEATH_KOKIRI: &ActorName = &ActorName(n!(0x15d1d637f23d66db));

@@ -21,7 +21,8 @@ struct Head {
     name: String,
     /// Its albedo's file name, when its material has one.
     albedo: Option<String>,
-    /// Whether the palette paints that albedo: only those change with a pick.
+    /// Whether the palette paints that albedo, or the iris over it: only
+    /// those change with a pick.
     painted: bool,
     /// An eye's iris, which the game lays over its albedo (the sclera)
     /// where its mask's red channel is set.
@@ -77,7 +78,7 @@ pub fn mesh(romfs: &Romfs, id: &str, view: usize) -> Result<(Vec<u8>, Vec<String
                 .any(|(t, _, redraws)| *redraws && file_name(t) == albedo)
     };
     let mut drawn: Vec<Drawn> = Vec::new();
-    for (i, path) in view.models.iter().enumerate() {
+    for (i, path) in view.models().iter().enumerate() {
         // The model the game draws there; a worn armor's hidden materials
         // are still Link's, named by his actor.
         let model = bodies.drawn(path);
@@ -209,7 +210,9 @@ fn shapes(data: &[u8], paints: &impl Fn(&str) -> bool) -> Result<Vec<Drawn>> {
             head: Head {
                 name: shape.name,
                 albedo: albedo.map(Into::into),
-                painted: albedo.is_some_and(paints),
+                painted: (albedo.into_iter())
+                    .chain(iris.map(|(albedo, _)| file_name(albedo)))
+                    .any(paints),
                 iris: iris.map(|(albedo, mask)| Iris {
                     size: (material.params.iter())
                         .find(|(h, _)| *h == IRIS_SIZE)
@@ -277,6 +280,24 @@ mod tests {
         assert!(!eyes.is_empty());
         for eye in eyes {
             assert!(eye.albedo.ends_with("_Alb") && eye.mask.ends_with("_Gn3"));
+        }
+    }
+
+    /// The iris is laid over the eye's own albedo, which no palette paints.
+    #[test]
+    fn a_picked_eye_color_shows_on_both_links() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let painted = |id: &str, view: usize| {
+            let (out, _) = mesh(&romfs, id, view).unwrap();
+            let eyes = heads(&out).into_iter().filter(|h| h.iris.is_some());
+            eyes.map(|h| h.painted).collect::<Vec<_>>()
+        };
+        for view in 0..labels("eyes").len() {
+            let eyes = painted("eyes", view);
+            assert!(!eyes.is_empty() && eyes.iter().all(|p| *p), "{view}");
+            assert!(!painted("hair", view).contains(&true));
         }
     }
 

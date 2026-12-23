@@ -16,7 +16,7 @@ interface Head {
   name: string;
   /** Its albedo texture's name, when its material has one. */
   albedo: string | null;
-  /** Whether the palette paints that albedo. */
+  /** Whether the palette paints that albedo, or the iris over it. */
   painted: boolean;
   /** An eye's iris, laid over its albedo (the sclera) where its mask's
    * red channel is set. */
@@ -106,7 +106,7 @@ export async function loadAlbedo(
   const { albedo, iris } = part.head;
   if (!albedo) return null;
   const texture = iris
-    ? await eye(id, albedo, iris)
+    ? await eye(id, albedo, iris, picked)
     : await loader.loadAsync(albedoUrl(id, albedo, picked));
   // The game's UVs count down from the texture's top row.
   texture.flipY = false;
@@ -121,11 +121,12 @@ export async function loadAlbedo(
 async function texels(
   id: string,
   name: string,
+  picked: Picked | null,
   width = 0,
   height = 0,
   size = 1,
 ) {
-  const image = await images.loadAsync(albedoUrl(id, name, null));
+  const image = await images.loadAsync(albedoUrl(id, name, picked));
   const canvas = document.createElement("canvas");
   canvas.width = width || image.width;
   canvas.height = height || image.height;
@@ -147,14 +148,19 @@ async function texels(
 }
 
 /** An eye's sclera `albedo` with `iris` laid over it as the game's shader
- * does: by the mask's red channel, both shrunk to the iris's size. No
- * palette paints an eye. */
-async function eye(id: string, albedo: string, iris: Iris) {
-  const sclera = await texels(id, albedo);
+ * does: by the mask's red channel, both shrunk to the iris's size. Only the
+ * iris is painted with `picked`. */
+async function eye(
+  id: string,
+  albedo: string,
+  iris: Iris,
+  picked: Picked | null,
+) {
+  const sclera = await texels(id, albedo, null);
   const { width, height } = sclera.canvas;
   const [over, mask] = await Promise.all([
-    texels(id, iris.albedo, width, height, iris.size),
-    texels(id, iris.mask, width, height, iris.size),
+    texels(id, iris.albedo, picked, width, height, iris.size),
+    texels(id, iris.mask, null, width, height, iris.size),
   ]);
   const out = sclera.pixels.data;
   for (let i = 0; i < out.length; i += 4) {
@@ -181,8 +187,8 @@ const THIN = 1.5;
 
 /** Turns `group`'s thinnest side to the camera (+Z) and stands it on its
  * longest (Y), when that side is clearly the thinnest and doesn't face
- * the camera already: a sword or shield the game lays flat. Anything
- * else stays as the game has it, Link included. */
+ * the camera already: a sword or shield the game lays flat. Any other
+ * item stays as the game has it. */
 function stand(group: THREE.Object3D) {
   const size = new THREE.Box3()
     .setFromObject(group)
@@ -207,9 +213,13 @@ function stand(group: THREE.Object3D) {
   group.setRotationFromMatrix(new THREE.Matrix4().makeBasis(x, y, z));
 }
 
-/** Frames `group` in `camera`, stood up, looking at its middle. */
-export function frame(group: THREE.Object3D, camera: THREE.PerspectiveCamera) {
-  stand(group);
+/** Frames `model` in `camera`, stood up, looking at its middle. */
+export function frame(
+  { group, parts }: Model,
+  camera: THREE.PerspectiveCamera,
+) {
+  // What has eyes stands on its feet already: a horse is longer than tall.
+  if (!parts.some((p) => p.head.iris)) stand(group);
   group.updateMatrixWorld(true);
   const sphere = new THREE.Box3()
     .setFromObject(group)
