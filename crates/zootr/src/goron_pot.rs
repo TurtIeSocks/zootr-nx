@@ -275,7 +275,7 @@ fn bind(flow: &mut Flowchart, asks: &Model, rises: &[f32]) -> Result<()> {
     for event in &mut flow.events {
         name(&mut event.kind, NEW)?;
     }
-    into.into_iter().try_for_each(|l| flow.link(l, Some(head)))
+    flow.link_all(into, Some(head))
 }
 
 /// Raise the spot `warp` sets an actor down on by `by`.

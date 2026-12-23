@@ -47,9 +47,7 @@ fn skip(flow: &mut Flowchart) -> Result<()> {
         _ => None,
     };
     let yes = yes.with_context(|| format!("bombs question {ask} has no yes"))?;
-    for link in flow.links_to(ask) {
-        flow.link(link, Some(yes))?;
-    }
+    flow.link_all(flow.links_to(ask), Some(yes))?;
     Ok(())
 }
 

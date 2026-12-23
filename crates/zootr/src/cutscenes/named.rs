@@ -386,9 +386,7 @@ pub(super) fn field_entry(
             };
             let links = f.links_to(save);
             let first = Copy::chain(f, rest, Some(save));
-            for link in links {
-                f.link(link, first)?;
-            }
+            f.link_all(links, first)?;
         }
         f.entry_points[entry].main = Copy::chain(f, clock, main);
         Ok(())

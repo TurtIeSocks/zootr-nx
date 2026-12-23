@@ -249,7 +249,7 @@ fn chain(
     if item != line[0].0.get() {
         rename(flow, at, item, line[0].0)?;
     }
-    links.into_iter().try_for_each(|l| flow.link(l, Some(head)))
+    flow.link_all(links, Some(head))
 }
 
 /// Name `to` wherever event `at` names `from` as its item.

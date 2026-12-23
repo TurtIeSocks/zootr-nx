@@ -30,7 +30,7 @@ fn refill_skipped(f: &mut Flowchart) -> Result<()> {
     let hearts = flows::only(f, HEARTS)?;
     let magic = flows::only(f, MAGIC)?;
     ensure!(
-        next(f, hearts) == Some(magic),
+        f.next(hearts) == Some(magic),
         "the hearts' refill doesn't run the magic's next"
     );
     let (switch, skipped, then) = skipped_case(f, hearts)?;
@@ -65,20 +65,10 @@ fn skipped_case(f: &Flowchart, hearts: u16) -> Result<(u16, usize, u16)> {
     Ok((switch, skipped, then))
 }
 
-/// Action `e`'s next.
-fn next(f: &Flowchart, e: u16) -> Option<u16> {
-    match &f.events[e as usize].kind {
-        EventKind::Action { next, .. } => *next,
-        _ => None,
-    }
-}
-
 /// A copy of action `e` running `next` after it.
 fn copy(f: &mut Flowchart, e: u16, then: Option<u16>) -> u16 {
     let mut kind = f.events[e as usize].kind.clone();
-    if let EventKind::Action { next, .. } = &mut kind {
-        *next = then;
-    }
+    kind.set_next(then);
     f.push(kind)
 }
 
@@ -128,7 +118,7 @@ pub(crate) mod tests {
         let EventKind::Switch { cases, .. } = &f.events[switch as usize].kind else {
             panic!("event {switch} isn't a switch");
         };
-        let magic = next(&f, cases[skipped].1).unwrap();
-        assert_eq!(next(&f, magic), Some(then));
+        let magic = f.next(cases[skipped].1).unwrap();
+        assert_eq!(f.next(magic), Some(then));
     }
 }

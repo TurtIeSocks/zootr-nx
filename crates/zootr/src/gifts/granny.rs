@@ -135,12 +135,8 @@ fn unthanked(flow: &mut Flowchart) -> Result<()> {
 
 /// What the action at `at` runs next.
 fn next_of(flow: &Flowchart, at: u16) -> Result<u16> {
-    match &flow.events[at as usize].kind {
-        EventKind::Action { next: Some(n), .. } | EventKind::SubFlow { next: Some(n), .. } => {
-            Ok(*n)
-        }
-        _ => bail!("{} event {at} runs nothing next", flow.name),
-    }
+    flow.next(at)
+        .with_context(|| format!("{} event {at} runs nothing next", flow.name))
 }
 
 /// Set a price param, `Value`, to `price`.

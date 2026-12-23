@@ -111,9 +111,7 @@ pub fn write(
         for sale in sales {
             let links = flow.links_to(sale);
             let head = ask(flow, &is_bool, &set, &shops, &steps, sale)?;
-            links
-                .into_iter()
-                .try_for_each(|l| flow.link(l, Some(head)))?;
+            flow.link_all(links, Some(head))?;
         }
         Ok(())
     })

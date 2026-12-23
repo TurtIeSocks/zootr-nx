@@ -69,7 +69,7 @@ fn gate(
         level.chain(flow, item, grant)?;
         next = bools.ask(flow, string(&f.landed()), got, next)?;
     }
-    links.into_iter().try_for_each(|l| flow.link(l, Some(next)))
+    flow.link_all(links, Some(next))
 }
 
 /// A call to the let-go with the size talk's arguments, going on where

@@ -148,9 +148,7 @@ fn hook(flow: &mut Flowchart, models: &Models) -> Result<()> {
     let sites = grants(flow);
     ensure!(!sites.is_empty(), "{} grants nothing by name", flow.name);
     for site in sites {
-        let EventKind::Action { next, .. } = flow.events[site as usize].kind else {
-            unreachable!("grants finds actions");
-        };
+        let next = flow.next(site);
         let after = match next {
             Some(next) => next,
             None => {
@@ -212,9 +210,7 @@ pub fn never_back(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
             };
             let into = flow.links_to(e);
             let head = ask(flow, &models.is_exp, PAST_FIRST, after, e)?;
-            for link in into {
-                flow.link(link, Some(head))?;
-            }
+            flow.link_all(into, Some(head))?;
         }
         Ok(())
     })
@@ -346,9 +342,7 @@ mod tests {
                     panic!("not an action")
                 };
                 let was = was.or_else(|| flows::ending(&before)).expect("an end");
-                let EventKind::Action { next, .. } = &flow.events[site as usize].kind else {
-                    panic!("not an action")
-                };
+                let next = flow.next(site);
                 assert_chain(&flow, next.unwrap(), was);
             }
         }
@@ -369,9 +363,7 @@ mod tests {
         let EventKind::Action { next: was, .. } = &before.events[site as usize].kind else {
             unreachable!()
         };
-        let EventKind::Action { next, .. } = &after.events[site as usize].kind else {
-            unreachable!()
-        };
+        let next = after.next(site);
         let EventKind::Switch { cases, .. } = &after.events[next.unwrap() as usize].kind else {
             panic!("no switch")
         };

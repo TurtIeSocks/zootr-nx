@@ -209,8 +209,8 @@ fn adult_map(flows: &Flows) -> Vec<String> {
 mod tests {
     use std::collections::BTreeSet;
 
+    use ounce_formats::Flowchart;
     use ounce_formats::ainb::Graph;
-    use ounce_formats::{EventKind, Flowchart};
 
     /// `MAP/SPOT` of the vanilla adult start.
     fn adult_start() -> String {
@@ -328,9 +328,7 @@ mod tests {
         assert_eq!(slots(&bare), ["", "", "", ""]);
         // The gear is set before the autosave, and the save ends it.
         let save = flows::only(&bare, opening::AUTOSAVE).unwrap();
-        let EventKind::Action { next, .. } = bare.events[save as usize].kind else {
-            unreachable!()
-        };
+        let next = bare.next(save);
         assert_eq!(next, None);
         let geared = opening(
             &[

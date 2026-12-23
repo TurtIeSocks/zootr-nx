@@ -26,9 +26,7 @@ pub(super) fn waited(flow: &mut Flowchart) -> Result<()> {
         while let Some(next) = to.and_then(|t| over(flow, t)) {
             to = Some(next);
         }
-        for link in flow.links_to(wait) {
-            flow.link(link, to)?;
-        }
+        flow.link_all(flow.links_to(wait), to)?;
     }
     Ok(())
 }
@@ -54,9 +52,7 @@ pub(super) fn ungated(flow: &mut Flowchart) -> Result<()> {
         unreachable!("din_gates found a switch");
     };
     let open = goes_on(cases, 0).context("the Din's Fire gate has no case 0")?;
-    for link in flow.links_to(gate) {
-        flow.link(link, Some(open))?;
-    }
+    flow.link_all(flow.links_to(gate), Some(open))?;
     Ok(())
 }
 
@@ -67,7 +63,7 @@ pub(super) fn relink(flow: &mut Flowchart, at: u16, callers: Vec<Link>, to: u16)
         "{} never reaches event {at}",
         flow.name
     );
-    callers.into_iter().try_for_each(|l| flow.link(l, Some(to)))
+    flow.link_all(callers, Some(to))
 }
 
 /// Where a switch with `cases` goes on case `n`.
@@ -397,7 +393,7 @@ pub(super) fn one_of(
         flow.name
     );
     let to = runs.unwrap_or(call);
-    links.into_iter().try_for_each(|l| flow.link(l, Some(to)))
+    flow.link_all(links, Some(to))
 }
 
 #[cfg(test)]

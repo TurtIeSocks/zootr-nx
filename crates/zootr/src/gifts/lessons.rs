@@ -61,9 +61,7 @@ fn without(flow: &Flowchart, at: u16) -> Result<EventKind> {
         bail!("{} #{at} branches", flow.name);
     };
     let mut nothing = later::nothing(flow)?;
-    if let EventKind::Action { next, .. } = &mut nothing {
-        *next = after;
-    }
+    nothing.set_next(after);
     Ok(nothing)
 }
 

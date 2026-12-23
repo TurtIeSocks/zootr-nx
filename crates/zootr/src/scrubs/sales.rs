@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EntryPoint, EventKind, Flowchart, Link, Value};
 use ounce_romfs::Romfs;
 
-use super::events::{self, calls, case, last, one, set_cases, set_string, with};
+use super::events::{calls, case, last, one, set_cases, set_string, with};
 use super::placements::{naming, seller, sells};
 use super::spots::{Branch, Scrub, edits, plain};
 use super::{
@@ -95,7 +95,9 @@ pub(super) fn secret(flow: &mut Flowchart, item: &str, price: Value, level: Leve
     let before = sales(flow);
     level.chain(flow, item, sale)?;
     let last = *opens.last().context("the secret sale opens with nothing")?;
-    let ask = events::next(flow, last).context("the secret shop opens into nothing")?;
+    let ask = flow
+        .next(last)
+        .context("the secret shop opens into nothing")?;
     flow.link(Link::Next(last), None)?;
     let steps = sales(flow)
         .into_iter()
@@ -104,9 +106,7 @@ pub(super) fn secret(flow: &mut Flowchart, item: &str, price: Value, level: Leve
     for step in steps.collect::<Vec<_>>() {
         let into = flow.links_to(step);
         let open = open(flow, &opens, shown, step)?;
-        for link in into {
-            flow.link(link, Some(open))?;
-        }
+        flow.link_all(into, Some(open))?;
         if step == ask {
             start = open;
         }
@@ -233,9 +233,7 @@ fn sell(flow: &mut Flowchart, sales: &[&str], level: Level) -> Result<()> {
         // After the compare, which the chain then leads through.
         level.chain(flow, item, sale)?;
     }
-    for link in into_head {
-        flow.link(link, Some(next))?;
-    }
+    flow.link_all(into_head, Some(next))?;
     Ok(())
 }
 
@@ -284,9 +282,7 @@ fn plain_sale(flow: &mut Flowchart) -> Result<()> {
     let [show] = shows[..] else {
         bail!("{ONE_TIME} has {} get events, not one", shows.len())
     };
-    let EventKind::SubFlow { next, .. } = flow.events[show as usize].kind else {
-        unreachable!("found as a call")
-    };
+    let next = flow.next(show);
     let actor = |flow: &Flowchart, name: &str| {
         let found = flow.actors.iter().find(|a| a.name == name);
         found
@@ -376,7 +372,7 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)], scrubs: Asking) -> R
         .context("no call to the pouch root")?;
     let like = flow.entry_points.iter().find(|e| e.name == SOLD_LIKE);
     let like = like.and_then(|e| e.main).context("no one-time talk")?;
-    let paid = (events::next(flow, like)).context("a one-time talk ends at the root")?;
+    let paid = (flow.next(like)).context("a one-time talk ends at the root")?;
     ensure!(
         with(flow, IS_BOOL, GAME_DATA, BOUGHT).contains(&paid),
         "{SOLD_LIKE} doesn't ask whether Link paid"
@@ -416,9 +412,7 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)], scrubs: Asking) -> R
                 }
             }
         };
-        if let EventKind::SubFlow { next, .. } = &mut call {
-            *next = Some(ask);
-        }
+        call.set_next(Some(ask));
         // The pouch root takes no price in the vanilla game: our sales ask
         // for the one each spot passes.
         let price = Value::Int(vec![scrubs.of(s.hash(), s.vanilla)]);

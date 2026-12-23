@@ -115,9 +115,7 @@ fn gate(flow: &mut Flowchart, sticks: bool, nuts: bool) -> Result<()> {
         }
         next = flow.push(compare);
     }
-    for link in into {
-        flow.link(link, Some(next))?;
-    }
+    flow.link_all(into, Some(next))?;
     Ok(())
 }
 

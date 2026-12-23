@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use ounce_formats::{EntryPoint, EventKind, Flowchart, Value};
 
-use super::events::{calls, case, next, with};
+use super::events::{calls, case, with};
 use super::placements::{seller, sells};
 use super::sales::{run_into, secret};
 use super::spots::{Branch, RED, edits, plain};
@@ -267,8 +267,8 @@ fn a_plain_item_sells_through_the_rupee_deduction_and_the_plain_grant() {
         let [(pay, _)] = pay[..] else {
             panic!("{pay:?}")
         };
-        let wait = next(&after, *pay).unwrap();
-        let grant = next(&after, wait).unwrap();
+        let wait = after.next(*pay).unwrap();
+        let grant = after.next(wait).unwrap();
         assert_eq!(action_of(&after, wait), texts(WAIT_PAID));
         let by = value(&after, grant, flag::ACTOR_NAME);
         assert_eq!(by, Some(&Value::Argument(flag::ACTOR_NAME.to_string())));
@@ -334,7 +334,7 @@ fn a_plain_pouch_spot_names_the_item_after_reading_the_placement() {
         value(&after, main, VALUE).and_then(Value::as_str),
         Some(SONG.get())
     );
-    let call = next(&after, main).unwrap();
+    let call = after.next(main).unwrap();
     let vanilla = entry_of(&before, nuts.talk).main.unwrap();
     let EventKind::SubFlow { entry_point, .. } = &after.events[call as usize].kind else {
         panic!("no call")
@@ -352,8 +352,8 @@ fn a_plain_pouch_spot_names_the_item_after_reading_the_placement() {
         .iter()
         .find(|(e, _)| reachable(&before, ROOT).unwrap().contains(e));
     let read = read.unwrap().0;
-    let carry_on = next(&before, read).unwrap();
-    let compare = next(&after, read).unwrap();
+    let carry_on = before.next(read).unwrap();
+    let compare = after.next(read).unwrap();
     assert_eq!(
         value(&after, compare, GAME_DATA).and_then(Value::as_str),
         Some(SELECTED.get())
@@ -373,7 +373,7 @@ fn a_plain_pouch_spot_names_the_item_after_reading_the_placement() {
         value(&after, set, VALUE).and_then(Value::as_str),
         Some(SONG.get())
     );
-    let clear = next(&after, set).unwrap();
+    let clear = after.next(set).unwrap();
     assert_eq!(
         value(&after, clear, GAME_DATA).and_then(Value::as_str),
         Some(SELECTED.get())
@@ -382,7 +382,7 @@ fn a_plain_pouch_spot_names_the_item_after_reading_the_placement() {
         value(&after, clear, VALUE).and_then(Value::as_str),
         Some("")
     );
-    assert_eq!(next(&after, clear), Some(carry_on));
+    assert_eq!(after.next(clear), Some(carry_on));
 }
 
 #[test]
@@ -486,7 +486,7 @@ fn a_plain_item_at_a_shop_spot_keeps_the_spot_s_stock_and_runs_its_own_entry() {
     assert!(fields.contains(&format!("{h}.Dynamic.{ITEM}={RED}")));
     assert!(fields.contains(&format!("{h}.Dynamic.{TALK}={}", sells(bombs, STONE))));
     let main = entry_of(&after, &sells(bombs, STONE)).main.unwrap();
-    let call = next(&after, main).unwrap();
+    let call = after.next(main).unwrap();
     assert_eq!(sold_flag(&after, call), bombs.flag());
     let sale = sale(&after, STONE);
     let EventKind::SubFlow { entry_point, .. } = &after.events[sale as usize].kind else {
@@ -837,7 +837,7 @@ fn every_sale_asks_the_price_its_spot_passes() {
 
 /// The Bool a root call `call` sets once Link pays.
 fn sold_flag(flow: &Flowchart, call: u16) -> String {
-    let ask = next(flow, call).expect("nothing asks whether Link paid");
+    let ask = flow.next(call).expect("nothing asks whether Link paid");
     let paid = events(flow, IS_BOOL).into_iter().any(|(e, _)| e == ask);
     assert!(paid, "{ask} isn't a Bool check");
     assert_eq!(
@@ -845,7 +845,7 @@ fn sold_flag(flow: &Flowchart, call: u16) -> String {
         Some(BOUGHT.get())
     );
     let set = case(flow, ask, 0).unwrap();
-    assert_eq!(next(flow, set), None);
+    assert_eq!(flow.next(set), None);
     let flag = value(flow, set, GAME_DATA).and_then(Value::as_str);
     flag.unwrap().to_owned()
 }
@@ -865,7 +865,7 @@ fn every_edited_spot_sets_its_own_bool_once_paid() {
         let spot = &SCRUBS[s];
         let main = entry_of(&after, &sells(spot, item)).main.unwrap();
         let call = match plain(item) {
-            true => next(&after, main).unwrap(),
+            true => after.next(main).unwrap(),
             false => main,
         };
         assert_eq!(sold_flag(&after, call), spot.flag(), "{}", spot.name);

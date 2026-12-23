@@ -151,9 +151,7 @@ fn set_when_opened(flow: &mut Flowchart, set_bool: &Model) -> Result<()> {
             flow.name
         );
         for note in notes {
-            let EventKind::Action { next, .. } = flow.events[note as usize].kind else {
-                unreachable!("running finds actions");
-            };
+            let next = flow.next(note);
             let sets = set_bool.mark(flow, string(flag), next)?;
             flow.link(Link::Next(note), Some(sets))?;
         }
@@ -255,9 +253,7 @@ mod tests {
                 .collect();
             assert!(!notes.is_empty(), "{opened}");
             for note in notes {
-                let EventKind::Action { next, .. } = flow.events[note as usize].kind else {
-                    unreachable!();
-                };
+                let next = flow.next(note);
                 let EventKind::Action { params, next, .. } =
                     &flow.events[next.unwrap() as usize].kind
                 else {

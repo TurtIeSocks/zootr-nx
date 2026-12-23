@@ -63,9 +63,7 @@ mod tests {
         let entry = flow.entry_points.iter().find(|e| e.name == EVENT);
         let main = entry.and_then(|e| e.main).unwrap();
         assert!(flows::running(&flow, AUTOSAVE).contains(&main));
-        let EventKind::Action { next, .. } = flow.events[main as usize].kind else {
-            panic!("not an action");
-        };
+        let next = flow.next(main);
         assert_eq!(next, None, "it ends once saved");
     }
 }

@@ -19,9 +19,7 @@ pub(super) fn clock_first(f: &mut Flowchart) -> Result<()> {
         let time = f.events[at as usize].kind.clone();
         let time = f.push(time);
         let mut wait = wait.clone();
-        if let EventKind::Action { next, .. } = &mut wait {
-            *next = Some(time);
-        }
+        wait.set_next(Some(time));
         f.events[at as usize].kind = wait;
     }
     Ok(())

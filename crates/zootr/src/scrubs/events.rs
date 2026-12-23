@@ -47,18 +47,8 @@ pub(super) fn calls(flow: &Flowchart, entry: &str) -> Vec<u16> {
 /// A copy of call `e` that ends the flow.
 pub(super) fn last(flow: &Flowchart, e: u16) -> EventKind {
     let mut call = flow.events[e as usize].kind.clone();
-    if let EventKind::SubFlow { next, .. } = &mut call {
-        *next = None;
-    }
+    call.set_next(None);
     call
-}
-
-/// What an action or call runs next.
-pub(super) fn next(flow: &Flowchart, e: u16) -> Option<u16> {
-    match &flow.events[e as usize].kind {
-        EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } => *next,
-        _ => None,
-    }
 }
 
 /// Where a switch's case `n` goes.

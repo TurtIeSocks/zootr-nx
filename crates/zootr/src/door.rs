@@ -157,9 +157,7 @@ fn start_forest(
         params,
         cases: vec![(0, adult), (1, step)],
     });
-    for link in callers {
-        flow.link(link, Some(ask))?;
-    }
+    flow.link_all(callers, Some(ask))?;
     Ok(())
 }
 
@@ -186,9 +184,7 @@ fn song(flow: &mut Flowchart) -> Result<()> {
     // Case 0 is true.
     let past = cases.iter().find(|c| c.0 == 0).map(|c| c.1);
     ensure!(past.is_some(), "the quest check leads nowhere");
-    for link in flow.links_to(asks) {
-        flow.link(link, past)?;
-    }
+    flow.link_all(flow.links_to(asks), past)?;
     let step = one(flow, (field::CHALLENGE_SYSTEM_ACTOR, PROGRESS))?;
     flows::step_over(flow, step)
 }

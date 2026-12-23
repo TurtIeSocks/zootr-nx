@@ -75,8 +75,7 @@ fn skip(flow: &mut Flowchart, rupees: &[String]) -> Result<()> {
             }
             head = flow.push(compare);
         }
-        into.into_iter()
-            .try_for_each(|l| flow.link(l, Some(head)))?;
+        flow.link_all(into, Some(head))?;
     }
     Ok(())
 }

@@ -155,9 +155,7 @@ pub fn give(
                     cases: vec![(0, copy), (1, head)],
                 });
             }
-            for link in into {
-                flow.link(link, Some(head))?;
-            }
+            flow.link_all(into, Some(head))?;
         }
         Ok(())
     })

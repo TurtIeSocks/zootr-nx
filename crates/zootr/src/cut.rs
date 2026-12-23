@@ -454,9 +454,7 @@ pub fn judge(all: &Flows, c: &Cutscene) -> Verdict {
 pub(crate) fn swap(flow: &mut Flowchart, scene: &str, copies: &[Copy]) -> Result<()> {
     arrivals::swap(flow, scene, &crate::flags::played_flag(scene))?;
     for at in gifts::scene_marks(flow, scene).1 {
-        let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
-            unreachable!("a swapped transition is an action");
-        };
+        let next = flow.next(at);
         let mut first = next;
         for copy in copies.iter().rev() {
             let kind = match copy {

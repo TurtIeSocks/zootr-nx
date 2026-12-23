@@ -143,9 +143,7 @@ pub(crate) fn held(romfs: &Romfs) -> Result<EventKind> {
         .find(|k| matches!(k, EventKind::SubFlow { entry_point, .. } if entry_point == GET.get()))
         .with_context(|| format!("{GIVER} never calls {GET}"))?
         .clone();
-    if let EventKind::SubFlow { next, .. } = &mut call {
-        *next = None;
-    }
+    call.set_next(None);
     Ok(call)
 }
 

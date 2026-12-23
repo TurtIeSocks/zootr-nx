@@ -77,9 +77,7 @@ pub(super) fn in_draw(
         .find(|(_, p)| param(p, ACTOR) == Some(SWORD.get()))
         .with_context(|| format!("{} never grants {SWORD}", flow.name))?
         .0;
-    let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
-        unreachable!("a grant is an action");
-    };
+    let next = flow.next(at);
     let callers = flow.links_to(at);
     let first = granting(
         flow,

@@ -361,6 +361,14 @@ impl Reader<'_> {
 }
 
 impl EventKind {
+    /// Go on to `to` next. One that branches goes where its cases do, and
+    /// stays as it is.
+    pub fn set_next(&mut self, to: Option<u16>) {
+        if let Self::Action { next, .. } | Self::SubFlow { next, .. } | Self::Join { next } = self {
+            *next = to;
+        }
+    }
+
     /// The events this one runs next, each with the link that runs it, in
     /// file order: a `next`, then cases or branches, then a fork's join.
     fn targets(&self, e: u16) -> impl Iterator<Item = (Link, u16)> + '_ {
@@ -610,6 +618,25 @@ impl Flowchart {
             .unwrap();
         self.events.push(Event { name, kind });
         self.events.len() as u16 - 1
+    }
+
+    /// What `event` goes on to, `None` for one that ends or branches.
+    pub fn next(&self, event: u16) -> Option<u16> {
+        match self.events[event as usize].kind {
+            EventKind::Action { next, .. }
+            | EventKind::SubFlow { next, .. }
+            | EventKind::Join { next } => next,
+            _ => None,
+        }
+    }
+
+    /// [`Self::link`] for each of `links`.
+    pub fn link_all(
+        &mut self,
+        links: impl IntoIterator<Item = Link>,
+        to: Option<u16>,
+    ) -> Result<()> {
+        links.into_iter().try_for_each(|link| self.link(link, to))
     }
 
     /// Everything that runs `event`.
@@ -863,6 +890,30 @@ mod tests {
             flow.events[given as usize].kind
         );
         assert_eq!(back.links_to(given), [Link::Entry(0), Link::Branch(1, 1)]);
+    }
+
+    /// Event 0 of the sample goes on to 1, which asks and branches.
+    #[test]
+    fn only_an_event_that_goes_on_has_a_next() {
+        let mut flow = sample();
+        assert_eq!(flow.next(0), Some(1));
+        assert_eq!(flow.next(1), None);
+        flow.events[0].kind.set_next(None);
+        assert_eq!(flow.next(0), None);
+        let asks = flow.events[1].kind.clone();
+        flow.events[1].kind.set_next(Some(0));
+        assert_eq!(flow.events[1].kind, asks);
+    }
+
+    #[test]
+    fn link_all_moves_every_caller() {
+        let mut flow = sample();
+        let end = flow.push(EventKind::Join { next: None });
+        let callers = flow.links_to(1);
+        assert!(!callers.is_empty());
+        flow.link_all(callers.clone(), Some(end)).unwrap();
+        assert_eq!(flow.links_to(end), callers);
+        assert!(flow.links_to(1).is_empty());
     }
 
     #[test]

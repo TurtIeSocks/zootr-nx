@@ -187,9 +187,7 @@ fn taking(flow: &mut Flowchart, granted: u16, item: &str) -> Result<u16> {
     let params = flows::params_mut(&mut kind);
     flows::set(params, flows::ACTOR, flows::string(item))?;
     flows::set(params, flows::NUM, Value::Int(vec![-1]))?;
-    if let EventKind::Action { next, .. } = &mut kind {
-        *next = Some(granted);
-    }
+    kind.set_next(Some(granted));
     Ok(flow.push(kind))
 }
 
@@ -361,13 +359,6 @@ mod tests {
         }
     }
 
-    fn next(flow: &Flowchart, e: u16) -> Option<u16> {
-        match flow.events[e as usize].kind {
-            EventKind::Action { next, .. } => next,
-            _ => panic!("event {e} isn't an action"),
-        }
-    }
-
     #[test]
     fn either_talon_gives_his_check_once_and_takes_the_cucco() {
         let Some(romfs) = dev_dump() else { return };
@@ -390,20 +381,20 @@ mod tests {
             let (action, params) = said(&flow, set);
             assert_eq!(action, SET_BOOL.1.get());
             assert!(params.contains(TALON_GAVE) && params.contains("Value=true"));
-            let took = next(&flow, set).unwrap();
+            let took = flow.next(set).unwrap();
             let (action, params) = said(&flow, took);
             assert_eq!(action, flows::GRANT.1.get());
             assert!(
                 params.contains(item::POCKET_CUCCO.get()) && params.contains("Num=-1"),
                 "{params}"
             );
-            let granted = next(&flow, took).unwrap();
+            let granted = flow.next(took).unwrap();
             let (action, params) = said(&flow, granted);
             assert_eq!(action, flows::GRANT.1.get());
             assert!(params.contains(r#"Actor="Item_A""#), "{params}");
-            let mut at = next(&flow, granted);
+            let mut at = flow.next(granted);
             for _ in crate::grant::GET_LINES.iter() {
-                at = next(&flow, at.unwrap());
+                at = flow.next(at.unwrap());
             }
             assert_eq!(at, Some(was), "{name}: the window, then as before");
         }

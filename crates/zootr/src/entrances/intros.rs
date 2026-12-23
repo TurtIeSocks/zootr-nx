@@ -162,9 +162,7 @@ fn stand_past_the_way_out(
     let before = flow.links_to(mark);
     let moved = flow.push(kind);
     let asks = ask(flow, asks, mark, moved);
-    for link in before {
-        flow.link(link, Some(asks))?;
-    }
+    flow.link_all(before, Some(asks))?;
     Ok(())
 }
 
@@ -178,9 +176,7 @@ fn past_door(flow: &mut Flowchart, whole: u16, intro: &Intro) -> Result<u16> {
     };
     let ends = does(intro.door_ends);
     ensure!(ends.len() == 1, "{} ends {} doors", intro.event, ends.len());
-    let EventKind::Action { next, .. } = flow.events[ends[0] as usize].kind else {
-        unreachable!("only actions are looked up");
-    };
+    let next = flow.next(ends[0]);
     let joins = runs.iter().rev().filter_map(|&e| {
         let kind = &flow.events[e as usize].kind;
         let EventKind::Action { actor, action, .. } = kind else {
@@ -191,9 +187,7 @@ fn past_door(flow: &mut Flowchart, whole: u16, intro: &Intro) -> Result<u16> {
     });
     let mut start = next;
     for mut join in joins.collect::<Vec<_>>() {
-        if let EventKind::Action { next, .. } = &mut join {
-            *next = start;
-        }
+        join.set_next(start);
         start = Some(flow.push(join));
     }
     start.with_context(|| format!("{} has nothing past its door", intro.event))

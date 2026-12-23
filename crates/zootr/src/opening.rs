@@ -60,9 +60,7 @@ pub(crate) fn before_save(flow: &mut Flowchart, events: Vec<(&Actor, &str, Param
     for (actor, action, params) in events.into_iter().rev() {
         first = flow.act(actor, action, params, Some(first));
     }
-    for link in callers {
-        flow.link(link, Some(first))?;
-    }
+    flow.link_all(callers, Some(first))?;
     Ok(())
 }
 
@@ -278,9 +276,7 @@ mod tests {
         let mut at = last;
         for what in GAUGE {
             at = loop {
-                let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
-                    unreachable!()
-                };
+                let next = flow.next(at);
                 let next = next.unwrap();
                 if flows::running(&flow, what).contains(&next) {
                     break next;
@@ -288,9 +284,7 @@ mod tests {
                 at = next;
             };
         }
-        let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
-            unreachable!()
-        };
+        let next = flow.next(at);
         assert_eq!(next, Some(save));
         let none = opening(0);
         assert!(GAUGE.iter().all(|&w| flows::running(&none, w).is_empty()));

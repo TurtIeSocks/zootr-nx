@@ -158,9 +158,7 @@ fn silence(flow: &mut Flowchart, entries: &[&Name]) -> Result<()> {
             };
             let yes = cases.iter().find(|c| c.0 == 0).map(|c| c.1);
             let yes = yes.with_context(|| format!("choice {at} has no first answer"))?;
-            for link in flow.links_to(at) {
-                flow.link(link, Some(yes))?;
-            }
+            flow.link_all(flow.links_to(at), Some(yes))?;
         }
     }
     Ok(())

@@ -511,12 +511,8 @@ mod tests {
             .unwrap();
         let talk = flow.entry_points.iter().find(|ep| ep.name == "Talk");
         let init = talk.unwrap().main.unwrap();
-        let next = |e: u16| match &flow.events[e as usize].kind {
-            EventKind::SubFlow { next, .. } | EventKind::Action { next, .. } => *next,
-            kind => panic!("{kind:?} has no next"),
-        };
         let read = flows::only(&flow, READ).unwrap();
-        let which = next(init).unwrap();
+        let which = flow.next(init).unwrap();
         assert_eq!(flows::only(&flow, WHICH).unwrap(), which);
         let EventKind::Switch { cases: arms, .. } = &flow.events[which as usize].kind else {
             panic!("no switch on the stone");
@@ -533,11 +529,11 @@ mod tests {
                 flows::param(params, flows::GAME_DATA),
                 Some(&*read_flag(name))
             );
-            assert_eq!(next(at), Some(read), "{name}");
+            assert_eq!(flow.next(at), Some(read), "{name}");
         }
         // The unnamed stones read their line alone.
         assert_eq!(arms.iter().find(|a| a.0 == STONES as u32).unwrap().1, read);
-        assert_eq!(next(read), None);
+        assert_eq!(flow.next(read), None);
     }
 
     #[test]
@@ -904,10 +900,10 @@ mod tests {
         // The read still ends at the stone's line.
         let read = flows::only(&flow, READ).unwrap();
         assert_eq!(
-            next(&flow, init(&flow)),
+            flow.next(init(&flow)),
             Some(flows::only(&flow, WHICH).unwrap())
         );
-        assert_eq!(next(&flow, read), None);
+        assert_eq!(flow.next(read), None);
     }
 
     /// The event `flow`'s `Talk` entry starts at.
@@ -942,13 +938,5 @@ mod tests {
     fn asked_of(flow: &Flowchart, at: u16) -> &str {
         let params = flows::params_of(&flow.events[at as usize].kind).unwrap();
         flows::param(params, flows::ACTOR).unwrap()
-    }
-
-    /// What event `at` goes to next.
-    fn next(flow: &Flowchart, at: u16) -> Option<u16> {
-        match &flow.events[at as usize].kind {
-            EventKind::SubFlow { next, .. } | EventKind::Action { next, .. } => *next,
-            kind => panic!("{kind:?} has no next"),
-        }
     }
 }

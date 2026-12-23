@@ -35,9 +35,7 @@ pub(super) fn paid_once_cleared(flow: &mut Flowchart, paid: &str) -> Result<()> 
         .kind
         .clone();
     let pay = set_true(flow, paid, None)?;
-    if let EventKind::SubFlow { next, .. } = &mut call {
-        *next = Some(pay);
-    }
+    call.set_next(Some(pay));
     let call = flow.push(call);
     let clear = flag::KOKIRI_FOREST_NPC_KOKIRI_008_CHILD_LIFT_ROCK_ALL_BROKEN.get();
     let clear = bool_switch(flow, clear, vec![(0, call), (1, first)])?;

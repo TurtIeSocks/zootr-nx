@@ -357,10 +357,8 @@ mod tests {
         // to ending the quest: never to emptying a bottle, which is now
         // the gift's own.
         let shelf = setter(&flow, &ran, ON_SHELF);
-        let EventKind::Action { next, .. } = &flow.events[shelf as usize].kind else {
-            unreachable!("a setter is an action");
-        };
-        assert_eq!(*next, Some(setter(&flow, &ran, CLEARED)));
+        let next = flow.next(shelf);
+        assert_eq!(next, Some(setter(&flow, &ran, CLEARED)));
         assert!(ran.contains(&setter(&flow, &ran, STARTED)));
     }
 

@@ -363,9 +363,7 @@ mod tests {
             value(&flow, told, field::IS_WAIT_END),
             &Value::Bool(vec![true])
         );
-        let EventKind::Action { next, .. } = flow.events[told as usize].kind else {
-            panic!("the message is a talk")
-        };
+        let next = flow.next(told);
         assert_eq!(next, None, "the message ends the event");
     }
 

@@ -208,9 +208,7 @@ fn once(f: &mut Flowchart, gave: &str) -> Result<u16> {
     f.link(Link::Next(gold), Some(sets))?;
     let before = f.links_to(golds);
     let asks = flows::Bools::load(f)?.ask(f, flows::string(gave), plain, golds)?;
-    for link in before {
-        f.link(link, Some(asks))?;
-    }
+    f.link_all(before, Some(asks))?;
     Ok(gold)
 }
 

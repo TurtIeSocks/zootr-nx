@@ -115,9 +115,7 @@ pub(super) fn grant_after_unless(
         .map(|at| (at, false))
         .chain(swapped.into_iter().map(|at| (at, fades)))
     {
-        let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
-            unreachable!("transition found an action");
-        };
+        let next = flow.next(at);
         let set = given.map(|name| set_true(flow, name, next)).transpose()?;
         let mut first = inline.push(flow, string(item), set.or(next))?;
         if fade {
@@ -583,9 +581,7 @@ mod tests {
             // caller does next.
             let fades = !UNFADED.contains(&scene);
             let after = |at: u16| {
-                let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
-                    unreachable!();
-                };
+                let next = flow.next(at);
                 next.unwrap()
             };
             for at in sets {

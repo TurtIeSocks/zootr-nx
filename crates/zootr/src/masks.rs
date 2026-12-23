@@ -176,9 +176,7 @@ fn skip_exchange(shop: &mut Flowchart) -> Result<()> {
         };
         let yes = (cases.iter().find(|&&(answer, _)| answer == 0)).map(|&(_, e)| e);
         let yes = yes.context("the exchange has no Yes")?;
-        for link in shop.links_to(ask) {
-            shop.link(link, Some(yes))?;
-        }
+        shop.link_all(shop.links_to(ask), Some(yes))?;
     }
     Ok(())
 }

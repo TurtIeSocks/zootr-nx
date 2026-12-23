@@ -108,9 +108,7 @@ pub(super) fn cut(
         .collect();
     let mut first = None;
     for mut kind in chain.into_iter().rev() {
-        if let EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } = &mut kind {
-            *next = first;
-        }
+        kind.set_next(first);
         first = Some(flow.push(kind));
     }
     let entry = flow.entry_points.iter().position(|e| e.name == ENTRY);

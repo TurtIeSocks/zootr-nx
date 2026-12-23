@@ -103,13 +103,6 @@ mod tests {
         ),
     ];
 
-    fn next(flow: &Flowchart, at: u16) -> Option<u16> {
-        match &flow.events[at as usize].kind {
-            EventKind::Action { next, .. } => *next,
-            _ => None,
-        }
-    }
-
     /// The frogs tell the melodies apart by number, each number here the one
     /// that asks after its own song's Bool.
     #[test]
@@ -163,14 +156,14 @@ mod tests {
         let after = written(&rewrites, name);
         for (song, _, item) in SONGS {
             let line = goes_to(&before, new_song(&before, song).unwrap()).unwrap();
-            let pay = next(&before, line).unwrap();
+            let pay = before.next(line).unwrap();
             let own = goes_to(&after, new_song(&after, song).unwrap()).unwrap();
             let said = |flow: &Flowchart, at: u16| match &flow.events[at as usize].kind {
                 EventKind::Action { params, .. } => params.clone(),
                 _ => panic!("{song:?} says nothing"),
             };
             assert_eq!(said(&after, own), said(&before, line), "{song:?}");
-            let asks = next(&after, own).unwrap();
+            let asks = after.next(own).unwrap();
             let EventKind::Switch { params, cases, .. } = &after.events[asks as usize].kind else {
                 panic!("{song:?} gives without asking");
             };
@@ -182,7 +175,7 @@ mod tests {
             let mut held = Vec::new();
             while at != pay {
                 held.push(at);
-                at = next(&after, at).unwrap();
+                at = after.next(at).unwrap();
             }
             let names = |at: &u16| {
                 matches!(&after.events[*at as usize].kind, EventKind::Action { params, .. }

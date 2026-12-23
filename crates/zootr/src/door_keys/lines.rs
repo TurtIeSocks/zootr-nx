@@ -160,9 +160,7 @@ fn keyed(flow: &mut Flowchart, item: Item, hour: u16, talk: &Model) -> Result<u1
     stand.dedup();
     ensure!(!stand.is_empty(), "nothing stands Link at the door");
     let mut stand = stand.swap_remove(0);
-    if let EventKind::SubFlow { next, .. } = &mut stand {
-        *next = Some(says);
-    }
+    stand.set_next(Some(says));
     let refuses = flow.push(stand);
     Bools::load(flow)?.ask(flow, string(&got_flag(building.actor)), hour, refuses)
 }

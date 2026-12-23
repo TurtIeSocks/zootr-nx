@@ -127,9 +127,7 @@ pub(super) fn reprice(
         let links = flow.links_to(at);
         let new = flow.push(new);
         let ask = ask_bool(flow, kept, at, new)?;
-        links
-            .into_iter()
-            .try_for_each(|l| flow.link(l, Some(ask)))?;
+        flow.link_all(links, Some(ask))?;
     }
     Ok(())
 }
@@ -319,7 +317,7 @@ pub(super) fn sell_bombchus_after(flow: &mut Flowchart) -> Result<()> {
     ensure!(!links.is_empty(), "nothing runs {}'s sale", flow.name);
     let bombchus = flow.push(bombchus);
     let ask = ask_bool(flow, CARPET_SOLD, bombchus, sale)?;
-    links.into_iter().try_for_each(|l| flow.link(l, Some(ask)))
+    flow.link_all(links, Some(ask))
 }
 
 /// The plain sale sets the carpet merchant's Bool beside the game's, and
