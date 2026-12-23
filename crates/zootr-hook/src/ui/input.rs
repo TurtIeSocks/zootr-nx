@@ -43,11 +43,6 @@ impl Buttons {
     pub const fn any(self, these: Self) -> bool {
         self.0 & these.0 != 0
     }
-
-    /// Whether all of `these` are in the set.
-    pub const fn all(self, these: Self) -> bool {
-        self.0 & these.0 == these.0
-    }
 }
 
 /// UI frames a move key is held before it repeats, then between repeats.
@@ -129,23 +124,12 @@ impl Input {
         self.held & !self.before
     }
 
-    /// Buttons up this frame and down the last.
-    pub fn released(&self) -> Buttons {
-        self.before & !self.held
-    }
-
     /// Keeps `swallow` from the game, and every button already kept, until
     /// it's released: a held button let through later would reach the game
     /// as a fresh press. Returns the buttons to clear this frame.
     pub fn hide(&mut self, swallow: Buttons) -> Buttons {
         self.hidden = (self.hidden | swallow) & self.held;
         self.hidden
-    }
-
-    /// Whether all of `hold` are down and one of `press` was just pressed:
-    /// a combo like holding L and pressing D-pad up.
-    pub fn combo(&self, hold: Buttons, press: Buttons) -> bool {
-        self.held.all(hold) && self.pressed().any(press)
     }
 }
 
@@ -163,7 +147,6 @@ mod tests {
     fn a_press_is_seen_for_one_frame_only() {
         assert_eq!(after(&[Buttons::A]).pressed(), Buttons::A);
         assert_eq!(after(&[Buttons::A, Buttons::A]).pressed(), Buttons::NONE);
-        assert_eq!(after(&[Buttons::A, Buttons::NONE]).released(), Buttons::A);
     }
 
     #[test]
@@ -184,14 +167,6 @@ mod tests {
         assert_eq!(input.hide(Buttons::NONE), Buttons::NONE);
         input.step(Buttons::A);
         assert_eq!(input.hide(Buttons::NONE), Buttons::NONE);
-    }
-
-    #[test]
-    fn a_combo_wants_the_hold_down_and_a_fresh_press() {
-        let held = Buttons::L | Buttons::D_UP;
-        assert!(after(&[Buttons::L, held]).combo(Buttons::L, Buttons::D_UP));
-        assert!(!after(&[held, held]).combo(Buttons::L, Buttons::D_UP));
-        assert!(!after(&[Buttons::D_UP]).combo(Buttons::L, Buttons::D_UP));
     }
 
     #[test]

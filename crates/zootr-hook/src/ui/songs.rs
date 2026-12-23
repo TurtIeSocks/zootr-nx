@@ -340,11 +340,6 @@ impl OneTap {
             }
         }
     }
-
-    /// Whether a song is on its way, from the press to its last note.
-    pub fn busy(&self) -> bool {
-        !matches!(self, Self::Idle)
-    }
 }
 
 #[cfg(test)]
@@ -423,7 +418,6 @@ mod tests {
         );
         let out = tap.step(Buttons::NONE, at(Book::Open(Some(LULLABY)), 20));
         assert_eq!(out.hide, Buttons::ZL, "ZL stays kept");
-        assert!(tap.busy());
     }
 
     #[test]
@@ -489,7 +483,6 @@ mod tests {
         let open = Book::Open(Some(LULLABY));
         tap.step(TAP, at(open, 0));
         tap.step(Buttons::NONE, at(open, CLOSE_MS));
-        assert!(tap.busy());
         tap.step(Buttons::NONE, at(open, CLOSE_MS + 1));
         assert_eq!(tap, OneTap::Idle);
     }
