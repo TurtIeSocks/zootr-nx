@@ -5,23 +5,13 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, Fields, paths};
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
+pub use zootr_raw::{maps::*, placement::LABEL, pose::*};
 
-use crate::checks::{
-    self, GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field, vec3,
-};
+use crate::checks::{self, GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field};
 use crate::known::{ActorName, actor, field};
 use crate::world::{Presence, presence_of};
-
-/// Where a placed actor stands, its `Rotate` angles in radians, and its
-/// `Scale`.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Pose {
-    pub at: [f32; 3],
-    pub rotate: [f32; 3],
-    pub scale: [f32; 3],
-}
 
 /// Each map that places `actor`, a name or a placement hash, with its first
 /// placement there. Maps are named by banc file: a `_Static` file
@@ -66,16 +56,6 @@ fn first_where(
         }
     }
     Ok(found)
-}
-
-/// Where the placement `actor` stands. A turn it leaves out is none, and
-/// a scale it leaves out is its own size.
-pub fn pose_of(actor: &Byml) -> Pose {
-    Pose {
-        at: vec3(actor, "Translate").unwrap_or_default(),
-        rotate: vec3(actor, "Rotate").unwrap_or_default(),
-        scale: vec3(actor, "Scale").unwrap_or([1.0; 3]),
-    }
 }
 
 /// One placement: its actor's name, its instance hash, its pose and the
@@ -247,9 +227,6 @@ pub fn spots_where(
         .collect())
 }
 
-/// A placement's own name field.
-pub const LABEL: &str = "Name";
-
 /// Every named placement of `map` with a hash, by actor, then label, then
 /// hash: each one its own warp, since a warp by actor name takes the first
 /// (the maintainer, 2026-11-15: Goron City's signs were one entry).
@@ -260,40 +237,6 @@ pub fn actors_in(romfs: &Romfs, map: &str) -> Result<Vec<Placement>> {
         .collect();
     found.sort_by(|a, b| (&a.name, &a.label, a.hash).cmp(&(&b.name, &b.label, b.hash)));
     Ok(found)
-}
-
-/// The suffix of a map's child copy.
-pub const CHILD: &str = "_Child";
-/// The suffix of a map's adult copy.
-pub const ADULT: &str = "_Adult";
-
-/// Whether `map` is a child copy, an adult copy, or neither.
-pub fn era(map: &str) -> Option<bool> {
-    if map.ends_with(CHILD) {
-        Some(true)
-    } else {
-        map.ends_with(ADULT).then_some(false)
-    }
-}
-
-/// The map the banc file `rel` is a half of: its name less the `_Static`
-/// or `_Dynamic` it ends in.
-pub fn map_of(rel: &str) -> &str {
-    let stem = paths::stem(rel);
-    stem.rsplit_once('_').map_or(stem, |(map, _)| map)
-}
-
-/// The banc files `map` is made of, none for a map there isn't.
-pub fn files_of(romfs: &Romfs, map: &str) -> Result<Vec<String>> {
-    let mut files = banc_files(romfs)?;
-    files.retain(|rel| map_of(rel) == map);
-    Ok(files)
-}
-
-/// The docs of [`files_of`], each read as it's reached.
-pub fn docs_of(romfs: &Romfs, map: &str) -> Result<impl Iterator<Item = Result<BymlDoc>>> {
-    let files = files_of(romfs, map)?;
-    Ok(files.into_iter().map(move |rel| load_banc(romfs, &rel)))
 }
 
 #[cfg(test)]

@@ -8,8 +8,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlDoc, EventKind, Fields, paths};
+use ounce_formats::{BymlDoc, EventKind, paths};
 use ounce_romfs::{Romfs, files_with_suffix};
+pub use zootr_raw::presence::*;
 
 use crate::checks::{self, actors, bancs, str_field};
 use crate::flows;
@@ -111,32 +112,9 @@ pub fn node_of(file: &str) -> (String, Vec<Era>) {
     (node.to_owned(), eras)
 }
 
-/// A flag gate on an actor: it exists only while `flag` is set, or only
-/// while it is unset when `negated`.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Presence {
-    pub flag: String,
-    pub negated: bool,
-}
-
-impl fmt::Display for Presence {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let bang = if self.negated { "!" } else { "" };
-        write!(f, "{bang}{}", self.flag)
-    }
-}
-
 /// `presence` as shown in a listing: its flag, or `-` for none.
 pub fn shown(presence: Option<&Presence>) -> String {
     presence.map_or("-".into(), ToString::to_string)
-}
-
-pub fn presence_of(actor: &Byml) -> Option<Presence> {
-    let p = actor.look("Presence")?;
-    Some(Presence {
-        flag: str_field(p, field::FLAG_NAME)?.to_owned(),
-        negated: p.look(field::IS_NEGATION)?.as_bool().unwrap_or(false),
-    })
 }
 
 /// What an area's alternative map (adult Kakariko and Zora's Domain each
