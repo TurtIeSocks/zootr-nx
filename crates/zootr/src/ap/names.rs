@@ -9,180 +9,17 @@ use ounce_romfs::Romfs;
 
 use crate::areas::area;
 use crate::checks::ItemCheck;
+pub use crate::english::same;
 use crate::generate::Spot;
-use crate::keys::{KeyModes, KeyPlace};
-use crate::known::{Name, actor, item, ours};
+use crate::keys::{KeyModes, KeyPlace, copies};
+use crate::known::{Name, actor, item};
 use crate::progressive::{Level, Lines};
 use crate::settings::DungeonKeys;
 use crate::settings::KeyMode;
 use crate::{
-    check_names, cows, gifts, goron_pot, ice_traps, key_tints, pickups, places, scrubs, seed_names,
+    check_names, cows, english, gifts, goron_pot, ice_traps, key_tints, pickups, places, scrubs,
     shops, silver,
 };
-
-/// Each item by its actor. An upgrade line's levels are named one by one;
-/// [`PROGRESSIVE`] names the line.
-const ITEMS: &[(&Name, &str)] = &[
-    (item::AGONY_STONE, "Stone of Agony"),
-    (item::ALARM_CUCCO, "Cucco"),
-    (item::ARROW_FIRE, "Fire Arrows"),
-    (item::ARROW_ICE, "Ice Arrows"),
-    (item::ARROW_LIGHT, "Light Arrows"),
-    (item::BOMB_BAG_SMALL, "Bomb Bag"),
-    (item::BOMB_BAG_MEDIUM, "Big Bomb Bag"),
-    (item::BOMB_BAG_LARGE, "Biggest Bomb Bag"),
-    (item::BOMB_BUNDLE_SMALL, "Bombs (5)"),
-    (item::BOMBCHU_BUNDLE_SMALL, "Bombchus (5)"),
-    (item::BOMBCHU_BUNDLE_MEDIUM, "Bombchus (10)"),
-    (item::BOMBCHU_BUNDLE_LARGE, "Bombchus (20)"),
-    (crate::bombchu_bags::SMALL, "Bombchu Bag (20)"),
-    (crate::bombchu_bags::MEDIUM, "Bombchu Bag (30)"),
-    (crate::bombchu_bags::LARGE, "Bombchu Bag (40)"),
-    (item::BOOMERANG, "Boomerang"),
-    (item::BOTTLE, "Bottle"),
-    (item::BOTTLE_LETTER, "Ruto's Letter"),
-    (item::BOTTLE_MILK, "Bottle with Milk"),
-    (item::BOTTLE_RED_POTION, "Bottle with Red Potion"),
-    (item::BOTTLE_GREEN_POTION, "Bottle with Green Potion"),
-    (item::BOTTLE_BLUE_POTION, "Bottle with Blue Potion"),
-    (item::BOTTLE_FAIRY, "Bottle with Fairy"),
-    (item::BOTTLE_FISH, "Bottle with Fish"),
-    (item::BOTTLE_BUG, "Bottle with Bugs"),
-    (item::BOTTLE_POE, "Bottle with Poe"),
-    (item::BOTTLE_BIG_POE, "Bottle with Big Poe"),
-    (actor::ITEM_BOTTLE_BLUE_FIRE, "Bottle with Blue Fire"),
-    (item::BROKEN_SWORD, "Broken Goron's Sword"),
-    (item::BULLET_BAG_MEDIUM, "Big Bullet Bag"),
-    (item::BULLET_BAG_LARGE, "Biggest Bullet Bag"),
-    (item::CLAIM_CHECK, "Claim Check"),
-    (item::COJIRO_CUCCO, "Cojiro"),
-    (item::DEKU_STICK_BUNDLE_SMALL, "Deku Sticks (3)"),
-    (item::DIN_FIRE, "Din's Fire"),
-    (item::DUNGEON_BOSS_KEY, "Boss Key"),
-    (item::DUNGEON_COMPASS, "Compass"),
-    (item::DUNGEON_MAP, "Map"),
-    (item::DUNGEON_SMALL_KEY, "Small Key"),
-    (item::EYE_DROP, "Eye Drops"),
-    (item::EYEBALL_FROG, "Eyeball Frog"),
-    (item::FAIRY_BLESS_DEFENSE_DOUBLE, "Double Defense"),
-    (item::FAIRY_BLESS_MP, "Improved Spin"),
-    (item::FAIRY_BLESS_MP_DOUBLE, "Double Magic"),
-    (item::FARORE_WIND, "Farore's Wind"),
-    (crate::power_bracelet::BRACELET, "Power Bracelet"),
-    (item::GAUNTLET_GORON, "Goron's Bracelet"),
-    (item::GAUNTLET_SILVER, "Silver Gauntlets"),
-    (item::GAUNTLET_GOLD, "Golden Gauntlets"),
-    (item::GLASS_TRUTH, "Lens of Truth"),
-    (item::HAMMER, "Megaton Hammer"),
-    (item::HEAVY_BOOT, "Iron Boots"),
-    (item::HOOKSHOT, "Hookshot"),
-    (item::HOVER_BOOT, "Hover Boots"),
-    (item::LONGSHOT, "Longshot"),
-    (item::MAGIC_BEAN, "Magic Bean"),
-    (item::MASK_KEATON, "Keaton Mask"),
-    (item::MASK_SKULL, "Skull Mask"),
-    (item::MASK_SPOOKY, "Spooky Mask"),
-    (item::MASK_BUNNY, "Bunny Hood"),
-    (item::MASK_GORON, "Goron Mask"),
-    (item::MASK_ZORA, "Zora Mask"),
-    (item::MASK_GERUDO, "Gerudo Mask"),
-    (item::MASK_TRUTH, "Mask of Truth"),
-    (item::MEDAL_FIRE, "Fire Medallion"),
-    (item::MEDAL_FOREST, "Forest Medallion"),
-    (item::MEDAL_LIGHT, "Light Medallion"),
-    (item::MEDAL_SHADOW, "Shadow Medallion"),
-    (item::MEDAL_SPIRIT, "Spirit Medallion"),
-    (item::MEDAL_WATER, "Water Medallion"),
-    (crate::magic::meter::METER, "Magic Meter"),
-    (item::MELODY_ZELDA_LULLABY, "Zelda's Lullaby"),
-    (item::MELODY_EPONA_SONG, "Epona's Song"),
-    (item::MELODY_SARIA_SONG, "Saria's Song"),
-    (item::MELODY_SUN_SONG, "Sun's Song"),
-    (item::MELODY_TIME_SONG, "Song of Time"),
-    (item::MELODY_STORM_SONG, "Song of Storms"),
-    (item::MELODY_FOREST_MINUET, "Minuet of Forest"),
-    (item::MELODY_FIRE_BOLERO, "Bolero of Fire"),
-    (item::MELODY_WATER_SERENADE, "Serenade of Water"),
-    (item::MELODY_SPIRIT_REQUIEM, "Requiem of Spirit"),
-    (item::MELODY_SHADOW_NOCTURNE, "Nocturne of Shadow"),
-    (item::MELODY_LIGHT_PRELUDE, "Prelude of Light"),
-    (item::NAYRU_LOVE, "Nayru's Love"),
-    (item::NUT_BAG_SMALL, "Deku Nut Bag (20)"),
-    (item::NUT_BAG_MEDIUM, "Deku Nut Bag (30)"),
-    (item::NUT_BAG_LARGE, "Deku Nut Bag (40)"),
-    (item::OCARINA_FAIRY, "Fairy Ocarina"),
-    (item::ODD_MUSHROOM, "Odd Mushroom"),
-    (item::ODD_POWDER, "Odd Potion"),
-    (item::POACHER_SAW, "Poacher's Saw"),
-    (item::POCKET_EGG, "Pocket Egg"),
-    (item::PRESCRIPTION, "Prescription"),
-    (item::OCARINA_TIME, "Ocarina of Time"),
-    (item::QUIVER_MEDIUM, "Big Quiver"),
-    (item::QUIVER_LARGE, "Biggest Quiver"),
-    (item::RANGE_BOW, "Fairy Bow"),
-    (item::RANGE_SLING_SHOT, "Fairy Slingshot"),
-    (crate::rocs_feather::FEATHER, "Roc's Feather"),
-    (crate::hunt::piece::PIECE, "Triforce Piece"),
-    (crate::bronze_scale::SCALE, "Bronze Scale"),
-    (item::SCALE_SILVER, "Silver Scale"),
-    (item::SCALE_GOLD, "Golden Scale"),
-    (item::SCRUB_BUSINESS_SEED, "Business Scrub Seed"),
-    (item::SHIELD_MIRROR, "Mirror Shield"),
-    (item::STICK_BAG_SMALL, "Deku Stick Bag (10)"),
-    (item::STICK_BAG_MEDIUM, "Deku Stick Bag (20)"),
-    (item::STONE_FIRE, "Goron's Ruby"),
-    (item::STONE_FOREST, "Kokiri's Emerald"),
-    (item::STONE_WATER, "Zora's Sapphire"),
-    (item::STICK_BAG_LARGE, "Deku Stick Bag (30)"),
-    (ours::name::SOUL_GOHMA, "Gohma's Soul"),
-    (ours::name::SOUL_KING_DODONGO, "King Dodongo's Soul"),
-    (ours::name::SOUL_BARINADE, "Barinade's Soul"),
-    (ours::name::SOUL_PHANTOM_GANON, "Phantom Ganon's Soul"),
-    (ours::name::SOUL_VOLVAGIA, "Volvagia's Soul"),
-    (ours::name::SOUL_MORPHA, "Morpha's Soul"),
-    (ours::name::SOUL_BONGO_BONGO, "Bongo Bongo's Soul"),
-    (ours::name::SOUL_TWINROVA, "Twinrova's Soul"),
-    (ours::name::SOUL_GANON, "Ganon's Soul"),
-    (item::SWORD_BIGGORON, "Biggoron's Sword"),
-    (item::SWORD_GIANT, "Giant's Knife"),
-    (item::SWORD_KOKIRI, "Kokiri Sword"),
-    (item::TOKEN_GERUDO, "Gerudo Membership Card"),
-    (item::TOKEN_GOLD, "Gold Skulltula Token"),
-    (crate::starter_bags::WALLET, "Kokiri Wallet"),
-    (item::WALLET_MEDIUM, "Adult's Wallet"),
-    (item::WALLET_LARGE, "Giant's Wallet"),
-    (item::WEIRD_EGG, "Weird Egg"),
-    (item::ZELDA_LETTER, "Zelda's Letter"),
-    (actor::OBJ_ARMOR_GORON, "Goron Tunic"),
-    (actor::OBJ_ARMOR_ZORA, "Zora Tunic"),
-    (actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01, "Small Key"),
-    (actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02, "Small Key"),
-    (actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_03, "Small Key"),
-    (actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04, "Small Key"),
-    (actor::OBJ_HEART_CONTAINER, "Heart Container"),
-    (actor::OBJ_HEART_PIECE, "Piece of Heart"),
-    (actor::TBOX_MAGIC_JAR_LARGE, "Magic Jar"),
-    (actor::OBJ_MAGIC_JAR_SMALL, "Small Magic Jar"),
-    (actor::OBJ_HEART, "Recovery Heart"),
-    (actor::OBJ_FAIRY, "Fairy"),
-    (actor::OBJ_BOMB, "Bomb"),
-    (actor::OBJ_DEKU_STICK, "Deku Stick"),
-    (actor::OBJ_DEKU_NUT, "Deku Nut"),
-    (actor::OBJ_DEKU_SEED, "Deku Seeds (3)"),
-    (actor::T_BOX_ARROW_BUNDLE_SMALL, "Arrows (3)"),
-    (actor::T_BOX_ARROW_BUNDLE_MEDIUM, "Arrows (5)"),
-    (actor::T_BOX_ARROW_BUNDLE_LARGE, "Arrows (10)"),
-    (actor::T_BOX_DEKU_NUT_BUNDLE, "Deku Nuts (3)"),
-    (actor::T_BOX_DEKU_SEED_BUNDLE, "Deku Seeds (5)"),
-    (actor::T_BOX_RUPEE_GREEN, "Green Rupee (1)"),
-    (actor::T_BOX_RUPEE_BLUE, "Blue Rupee (5)"),
-    (actor::T_BOX_RUPEE_RED, "Red Rupee (20)"),
-    (actor::T_BOX_RUPEE_PURPLE, "Purple Rupee (50)"),
-    (actor::T_BOX_RUPEE_GOLD, "Gold Rupee (200)"),
-    (actor::T_BOX_SHIELD_DEKU, "Deku Shield"),
-    (actor::T_BOX_SHIELD_HYLIAN, "Hylian Shield"),
-    (actor::WEAPON_SWORD_MASTER, "Master Sword"),
-];
 
 /// The level whose id each upgrade line's name keeps with progressive items
 /// on: its first before the starter bags and the Magic Meter's setting
@@ -206,33 +43,6 @@ const PROGRESSIVE: &[&Name] = &[
 fn line_label(id: &str) -> Option<&'static str> {
     let key = PROGRESSIVE.iter().find(|n| n.get() == id)?;
     crate::progressive::named(*key).map(|l| l.label)
-}
-
-fn find(table: &[(&Name, &'static str)], id: &str) -> Option<&'static str> {
-    table.iter().find(|(n, _)| n.get() == id).map(|(_, w)| *w)
-}
-
-/// Items AP counts as another, which gives the same: a gift's rupee pays
-/// what a chest's does.
-const SAME: &[(&Name, &Name)] = &[
-    (actor::OBJ_RUPEE_GREEN, actor::T_BOX_RUPEE_GREEN),
-    (actor::OBJ_RUPEE_BLUE, actor::T_BOX_RUPEE_BLUE),
-    (actor::OBJ_RUPEE_RED, actor::T_BOX_RUPEE_RED),
-    (actor::OBJ_RUPEE_PURPLE, actor::T_BOX_RUPEE_PURPLE),
-    (actor::OBJ_RUPEE_GOLD, actor::T_BOX_RUPEE_GOLD),
-    (actor::OBJ_HEART_IN_WATER, actor::OBJ_HEART),
-    (actor::OBJ_SHIELD_DEKU, actor::T_BOX_SHIELD_DEKU),
-    (
-        actor::OBJ_ARROW_BUNDLE_SMALL,
-        actor::T_BOX_ARROW_BUNDLE_SMALL,
-    ),
-];
-
-/// The item AP counts `actor` as.
-pub fn same(actor: &str) -> &str {
-    SAME.iter()
-        .find(|(a, _)| a.get() == actor)
-        .map_or(actor, |(_, to)| to.get())
 }
 
 /// Each copy the hook credits (a dungeon's map, compass, small key or
@@ -283,7 +93,7 @@ fn key_copies(rings: bool) -> impl Iterator<Item = (String, KeyPlace, String)> {
             let name = match place {
                 // Its area isn't a folder.
                 KeyPlace::Fortress => fortress.to_owned(),
-                _ => seed_names::copy_name(&copy, area, &modes).expect("a key copy names itself"),
+                _ => copies::copy_name(&copy, area, &modes).expect("a key copy names itself"),
             };
             (copy, place, name)
         })
@@ -306,7 +116,7 @@ pub fn dealt(actor: &str, progressive: bool, modes: &KeyModes) -> Result<&'stati
 
 /// Every actor the world names: any of ours another slot's seed can hold.
 pub fn named() -> impl Iterator<Item = &'static str> {
-    let tables = ITEMS.iter().map(|(n, _)| n.get());
+    let tables = english::ITEMS.iter().map(|(n, _)| n.get());
     let tables = tables.chain(PROGRESSIVE.iter().map(|n| n.get()));
     let tables = tables.chain(crate::buildings::NAMES);
     let trap = std::iter::once(ice_traps::POOLED);
@@ -326,7 +136,7 @@ pub fn item(actor: &str, progressive: bool) -> Result<&'static str> {
     }
     let name = match progressive.then(|| key(actor)).flatten() {
         Some(key) => line_label(key),
-        None => find(ITEMS, actor).or_else(|| crate::buildings::english(actor)),
+        None => english::item(actor),
     };
     name.with_context(|| format!("no Archipelago name for item {actor}"))
 }

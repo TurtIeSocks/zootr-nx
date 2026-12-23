@@ -19,6 +19,7 @@ pub mod areas;
 pub mod bottles;
 pub mod buildings;
 pub mod dungeon;
+pub mod english;
 pub mod grid;
 pub mod keys;
 pub mod low;

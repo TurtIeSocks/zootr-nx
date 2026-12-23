@@ -95,8 +95,8 @@ pub(in crate::rules) fn needs() -> Values {
     let mut items: Vec<_> = Item::all_held().collect();
     items.sort_by_key(|(item, _)| item.word());
     for (item, name) in items {
-        let doc = crate::ap::names::item(name.get(), false)
-            .map_or_else(|_| words(item.word()), str::to_owned);
+        let doc =
+            crate::english::item(name.get()).map_or_else(|| words(item.word()), str::to_owned);
         out.push(format!("item:{item}"), doc);
     }
     for &beat in Beat::ALL {

@@ -10,6 +10,7 @@ use crate::key_rooms;
 use crate::rules::{Ctx, Need};
 use crate::settings::{DungeonKeys, Id, KeyMode, Setting};
 
+pub mod copies;
 pub mod doors;
 pub mod maps;
 pub use zootr_ids::keys::*;
@@ -290,7 +291,7 @@ mod tests {
         );
         assert!(is_shuffled(&copy));
         let area = |id: &str| format!("<{id}>");
-        let name = crate::seed_names::copy_name(&copy, area, &fortress(FortressKeys::Singles, 4));
+        let name = copies::copy_name(&copy, area, &fortress(FortressKeys::Singles, 4));
         assert_eq!(
             name,
             Some(format!("<{}> Small Key", KeyPlace::Fortress.name()))
