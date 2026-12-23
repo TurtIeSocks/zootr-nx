@@ -1,6 +1,6 @@
 //! A field whose name we keep out of our source, by the name's hash.
 
-use ounce_formats::Byml;
+use ounce_formats::{Byml, BymlMap};
 
 /// FNV-1a over the name's bytes. `const`, so a test can hash a name it
 /// spells out for itself.
@@ -16,6 +16,23 @@ pub const fn hash(name: &str) -> u64 {
     h
 }
 
+/// What tells a map's field from the others: its name, or the name's hash.
+pub trait Field: Copy {
+    /// Its value in `map`, or `None` where it's missing.
+    fn find(self, map: &BymlMap) -> Option<&Byml>;
+
+    /// Its text in `map`, if it holds one.
+    fn text(self, map: &BymlMap) -> Option<&str> {
+        self.find(map)?.as_string().ok().map(|text| text.as_str())
+    }
+}
+
+impl Field for &str {
+    fn find(self, map: &BymlMap) -> Option<&Byml> {
+        map.get(self)
+    }
+}
+
 /// A field, by the [`hash`] of its name.
 #[derive(Clone, Copy)]
 pub struct Key(pub u64);
@@ -23,8 +40,19 @@ pub struct Key(pub u64);
 impl Key {
     /// The field in `map`, or `None` where it's missing or that isn't a map.
     pub fn of(self, map: &Byml) -> Option<&Byml> {
-        let mut fields = map.as_map().ok()?.iter();
-        fields.find_map(|(name, value)| (hash(name) == self.0).then_some(value))
+        self.find(map.as_map().ok()?)
+    }
+
+    /// Whether `name` is this one's.
+    pub fn is(self, name: &str) -> bool {
+        hash(name) == self.0
+    }
+}
+
+impl Field for Key {
+    fn find(self, map: &BymlMap) -> Option<&Byml> {
+        map.iter()
+            .find_map(|(name, value)| self.is(name).then_some(value))
     }
 }
 

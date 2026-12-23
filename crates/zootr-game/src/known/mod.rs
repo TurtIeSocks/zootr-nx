@@ -6,7 +6,9 @@ use std::collections::HashMap;
 use std::ops::Deref;
 use std::sync::OnceLock;
 
+use ounce_formats::{Byml, BymlMap};
 use ounce_romfs::Romfs;
+use zootr_raw::key::Field;
 pub use zootr_raw::key::hash;
 
 /// The pack holding the rooms' environment files, which say the rooms a
@@ -185,6 +187,12 @@ impl Name {
             format!(" at {}", r.root().display())
         });
         panic!("game name #{:016x} is not in the dump{at}", self.0);
+    }
+}
+
+impl Field for &Name {
+    fn find(self, map: &BymlMap) -> Option<&Byml> {
+        map.get(self.get())
     }
 }
 
