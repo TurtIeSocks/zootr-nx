@@ -797,6 +797,18 @@ mod tests {
     }
 
     #[test]
+    fn arguments_are_read_before_a_dump_is_open() {
+        let words = crate::starting::word_list();
+        let starts = words.iter().map(|word| ["--start", word]);
+        let favorites = [["--favorite", "randomizer"], ["--favorite", "vanilla-plus"]];
+        for [flag, value] in starts.chain(favorites) {
+            let args = ["zootr", "shuffle", flag, value];
+            let read = crate::known::unopened(|| Cli::try_parse_from(args).map(|_| ()));
+            assert!(read.is_ok(), "{flag} {value}: {read:?}");
+        }
+    }
+
+    #[test]
     fn shuffle_flags_become_app_settings_and_extras() {
         needs_names!();
         let args = [

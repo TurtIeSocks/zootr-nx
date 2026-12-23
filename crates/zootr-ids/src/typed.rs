@@ -148,10 +148,10 @@ macro_rules! words {
                 Self::ALL.iter().copied().find(held)
             }
 
-            /// The item in the slot `name`.
-            pub fn from_slot(name: &str) -> Option<Self> {
-                let slot = |x: &Self| x.slot().is_some_and(|n| **n == *name);
-                Self::ALL.iter().copied().find(slot)
+            /// The item in the slot `name`. By name, never its text, which
+            /// can't be read until a dump is open.
+            pub fn from_slot(name: &$crate::known::Name) -> Option<Self> {
+                Self::ALL.iter().copied().find(|x| x.slot() == Some(name))
             }
 
             /// Each item the rules know, with what Link holds.
@@ -259,8 +259,8 @@ mod tests {
     fn an_item_is_found_by_what_link_holds_or_by_its_slot() {
         let (held, slot) = (FakeItem::from_held, FakeItem::from_slot);
         assert_eq!(held(field::MORPHA.get()), Some(FakeItem::Two));
-        assert_eq!(slot(field::MORPHA.get()), None);
-        assert_eq!(slot(field::VOLVAGIA.get()), Some(FakeItem::Two));
+        assert_eq!(slot(field::MORPHA), None);
+        assert_eq!(slot(field::VOLVAGIA), Some(FakeItem::Two));
         assert_eq!(held(field::TWINROVA.get()), None);
         let held = FakeItem::all_held().map(|(i, _)| i);
         assert!(held.eq([FakeItem::Same, FakeItem::Two, FakeItem::Asked]));

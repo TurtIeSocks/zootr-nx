@@ -373,7 +373,7 @@ impl Start {
         let held = self.held();
         let with_ammo = (held.iter()).filter_map(|(h, _)| pouch.bag_with(h.actor.get()));
         for bag in pouch.brought_bags().chain(with_ammo) {
-            if let Some(item) = Item::from_slot(bag) {
+            if let Some((item, _)) = Item::all_slots().find(|(_, a)| a.get() == bag) {
                 self.0.entry(item.word().to_owned()).or_insert(1);
             }
         }
