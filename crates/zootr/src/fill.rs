@@ -824,12 +824,12 @@ pub(crate) mod tests {
                 }
                 let chest = crate::checks::is_chest(&p.check.holder);
                 assert!(chest || gifts::is_gift(p.check), "{}", p.item);
-                let ring = (1..=keys::DUNGEONS.len()).find(|&n| key_tints::ring(n) == p.item);
-                let Some(n) = keys::dungeon_in(&p.check.area) else {
+                let ring = (keys::DUNGEONS.into_iter()).find(|&d| key_tints::ring(d) == p.item);
+                let Some(home) = keys::dungeon_in(&p.check.area) else {
                     continue;
                 };
                 // Some way to it asks none of its keys, which a ring is.
-                if ring == Some(n) {
+                if ring == Some(home) {
                     let best = fewest.get(&p.check.hash).map_or(Some(0), |f| f.best);
                     assert_eq!(best, Some(0), "{} at {}", p.item, p.check.hash);
                     at_home.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

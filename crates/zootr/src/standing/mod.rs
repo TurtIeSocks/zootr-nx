@@ -685,8 +685,9 @@ mod tests {
         let Some(mut s) = standing(&Settings::new(), &[]) else {
             return;
         };
+        let rings = crate::keys::DUNGEONS.map(crate::key_tints::ring);
         let (ring, key) = (s.keys.iter())
-            .find(|(a, _)| a.starts_with(crate::key_tints::ring(0).trim_end_matches('0')))
+            .find(|(a, _)| rings.contains(a))
             .cloned()
             .expect("the rules name small keys");
         // The save holds none: both were spent on doors.

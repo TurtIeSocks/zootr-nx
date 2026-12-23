@@ -103,21 +103,15 @@ fn a_mixed_seed_deals_one_copy_for_its_ring_dungeons_and_one_for_every_other_key
     assert_eq!(held.count(), 45);
     assert!(report.spots.iter().all(|s| !keys::is_key(&s.item)));
     // Each dungeon holds as many copies as its mode deals.
-    for (i, d) in keys::DUNGEONS.iter().enumerate() {
-        let n = i + 1;
-        let copy = crate::key_tints::ring(n);
+    for d in keys::DUNGEONS {
+        let copy = crate::key_tints::ring(d);
         let dealt = report.spots.iter().filter(|s| s.item == copy).count() as u32;
-        let want = match modes.mode(n) {
+        let mode = modes.mode(d);
+        let want = match mode {
             crate::settings::KeyMode::Rings => 1,
-            crate::settings::KeyMode::Singles => keys::copies_of(n),
+            crate::settings::KeyMode::Singles => d.keys(),
         };
-        assert_eq!(
-            dealt,
-            want,
-            "{}: {}",
-            d.name,
-            modes.mode(n) == crate::settings::KeyMode::Rings
-        );
+        assert_eq!(dealt, want, "{d}: {mode:?}");
     }
 }
 

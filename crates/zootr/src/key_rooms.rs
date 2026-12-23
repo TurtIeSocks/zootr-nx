@@ -19,24 +19,20 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::checks::ItemCheck;
+use crate::dungeon::Dungeon;
 use crate::keys;
-use crate::names::pretty;
-use crate::names::slug;
 use crate::rules::rooms::tree::{AREAS, PLACE};
 use crate::vocab;
 
 /// What this module reads of a `place.toml`.
 #[derive(Deserialize)]
 struct Place {
-    keys: Option<Dungeon>,
+    keys: Option<Counts>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct Dungeon {
-    /// Its map's pretty name as a slug, from [`keys::DUNGEONS`].
-    #[serde(skip)]
-    name: String,
+pub(crate) struct Counts {
     /// Every room it doesn't list.
     keys: u32,
     #[serde(default)]
@@ -60,13 +56,13 @@ struct Check {
     keys: u32,
 }
 
-/// Each tabled dungeon, by its number in [`keys::DUNGEONS`].
-static TABLED: LazyLock<Vec<(usize, Dungeon)>> =
+/// Each tabled dungeon's.
+static TABLED: LazyLock<Vec<(Dungeon, Counts)>> =
     LazyLock::new(|| load(crate::rules::data::BUILT_IN).expect("the dungeons' [keys]"));
 
 /// The `[keys]` of each place's `place.toml` in `tree`, the data tree.
-fn load(tree: &[(&str, &str)]) -> Result<Vec<(usize, Dungeon)>> {
-    let mut out: Vec<(usize, Dungeon)> = Vec::new();
+fn load(tree: &[(&str, &str)]) -> Result<Vec<(Dungeon, Counts)>> {
+    let mut out: Vec<(Dungeon, Counts)> = Vec::new();
     for (path, text) in tree {
         let Some(folder) =
             (path.strip_prefix(AREAS)).and_then(|p| p.strip_suffix(&format!("/{PLACE}")))
@@ -74,62 +70,53 @@ fn load(tree: &[(&str, &str)]) -> Result<Vec<(usize, Dungeon)>> {
             continue;
         };
         let place: Place = toml::from_str(text).with_context(|| path.to_string())?;
-        let Some(mut d) = place.keys else { continue };
-        let n = vocab::node(folder)
+        let Some(counts) = place.keys else { continue };
+        let dungeon = vocab::node(folder)
             .ok()
             .and_then(|node| keys::dungeon_in(&node))
             .with_context(|| format!("{path}: no dungeon with keys is {folder}"))?;
-        d.name = slug(&pretty(keys::dungeon(n).name.get()));
-        ensure!(out.iter().all(|(m, _)| *m != n), "{} twice", d.name);
-        let all = keys::copies_of(n);
-        for (i, r) in d.rooms.iter().enumerate() {
+        ensure!(out.iter().all(|(d, _)| *d != dungeon), "{dungeon} twice");
+        let all = dungeon.keys();
+        for (i, r) in counts.rooms.iter().enumerate() {
+            let (room, keys) = (r.room, r.keys);
+            ensure!(keys <= all, "{dungeon} room {room}: {keys} of {all} keys");
             ensure!(
-                r.keys <= all,
-                "{} room {}: {} of {all} keys",
-                d.name,
-                r.room,
-                r.keys
-            );
-            ensure!(
-                d.rooms[..i].iter().all(|s| s.room != r.room),
-                "{} room {} twice",
-                d.name,
-                r.room
+                counts.rooms[..i].iter().all(|s| s.room != room),
+                "{dungeon} room {room} twice"
             );
         }
-        for (i, c) in d.checks.iter().enumerate() {
+        for (i, c) in counts.checks.iter().enumerate() {
+            let (hash, keys) = (c.hash, c.keys);
+            ensure!(keys <= all, "{dungeon} check {hash}: {keys} of {all} keys");
             ensure!(
-                c.keys <= all,
-                "{} check {}: {} of {all} keys",
-                d.name,
-                c.hash,
-                c.keys
-            );
-            ensure!(
-                d.checks[..i].iter().all(|o| o.hash != c.hash),
-                "{} check {} twice",
-                d.name,
-                c.hash
+                counts.checks[..i].iter().all(|o| o.hash != hash),
+                "{dungeon} check {hash} twice"
             );
         }
-        ensure!(d.keys <= all, "{}: {} of {all} keys", d.name, d.keys);
-        out.push((n, d));
+        let keys = counts.keys;
+        ensure!(keys <= all, "{dungeon}: {keys} of {all} keys");
+        out.push((dungeon, counts));
     }
     Ok(out)
 }
 
-/// `check`'s dungeon, by its number in [`keys::DUNGEONS`], and how many of
-/// its small keys the check needs. `None` outside a dungeon with keys.
-pub fn count(check: &ItemCheck) -> Option<(usize, u32)> {
-    let n = keys::dungeon_in(&check.area)?;
-    Some((n, need(n, check.room, Some(check.hash))))
+/// `check`'s dungeon and how many of its small keys the check needs. `None`
+/// outside a dungeon with keys.
+pub fn count(check: &ItemCheck) -> Option<(Dungeon, u32)> {
+    let dungeon = keys::dungeon_in(&check.area)?;
+    Some((dungeon, need(dungeon, check.room, Some(check.hash))))
 }
 
-/// How many of dungeon `n`'s small keys a check in `room` needs: its own
+/// `dungeon`'s table, if it has one.
+fn tabled(dungeon: Dungeon) -> Option<&'static Counts> {
+    TABLED.iter().find(|(d, _)| *d == dungeon).map(|(_, c)| c)
+}
+
+/// How many of `dungeon`'s small keys a check in `room` needs: its own
 /// count if the table lists its `hash`, else its room's, and all of them
 /// when the table leaves the dungeon or the room's number out.
-fn need(n: usize, room: Option<u32>, hash: Option<u64>) -> u32 {
-    let room = |d: &Dungeon| {
+fn need(dungeon: Dungeon, room: Option<u32>, hash: Option<u64>) -> u32 {
+    let room = |d: &Counts| {
         let own = d.checks.iter().find(|c| Some(c.hash) == hash);
         if let Some(c) = own {
             return Some(c.keys);
@@ -138,10 +125,7 @@ fn need(n: usize, room: Option<u32>, hash: Option<u64>) -> u32 {
         let listed = d.rooms.iter().find(|r| r.room == room);
         Some(listed.map_or(d.keys, |r| r.keys))
     };
-    let tabled = TABLED.iter().find(|(m, _)| *m == n);
-    tabled
-        .and_then(|(_, d)| room(d))
-        .unwrap_or(keys::copies_of(n))
+    tabled(dungeon).and_then(room).unwrap_or(dungeon.keys())
 }
 
 /// A dungeon's small keys, for a map.
@@ -158,13 +142,13 @@ pub struct RoomKeys {
 /// The small keys of the dungeon `area` and what each of `rooms` needs.
 /// `None` outside a dungeon with keys.
 pub fn rooms_of(area: &str, rooms: impl IntoIterator<Item = u32>) -> Option<RoomKeys> {
-    let n = keys::dungeon_in(area)?;
+    let dungeon = keys::dungeon_in(area)?;
     Some(RoomKeys {
-        total: keys::copies_of(n),
-        by_room: TABLED.iter().any(|(m, _)| *m == n),
+        total: dungeon.keys(),
+        by_room: tabled(dungeon).is_some(),
         rooms: rooms
             .into_iter()
-            .map(|r| (r, need(n, Some(r), None)))
+            .map(|r| (r, need(dungeon, Some(r), None)))
             .collect(),
     })
 }
@@ -172,12 +156,8 @@ pub fn rooms_of(area: &str, rooms: impl IntoIterator<Item = u32>) -> Option<Room
 /// Whether logic counts `check`'s keys by its room, rather than asking for
 /// all its dungeon's keys.
 pub fn by_room(check: &ItemCheck) -> bool {
-    let Some(n) = keys::dungeon_in(&check.area) else {
-        return false;
-    };
-    TABLED.iter().any(|(m, d)| {
-        *m == n && (check.room.is_some() || d.checks.iter().any(|c| c.hash == check.hash))
-    })
+    (keys::dungeon_in(&check.area).and_then(tabled))
+        .is_some_and(|d| check.room.is_some() || d.checks.iter().any(|c| c.hash == check.hash))
 }
 
 #[cfg(test)]
@@ -217,12 +197,13 @@ mod tests {
     #[test]
     fn the_well_s_inner_rooms_need_both_keys_and_the_rest_none() {
         needs_names!();
-        let well = flow::BOTTOM_OF_THE_WELL.get();
-        assert_eq!(count(&at(well, Some(4))), Some((1, 2)));
-        assert_eq!(count(&at(well, Some(5))), Some((1, 2)));
-        assert_eq!(count(&at(well, Some(1))), Some((1, 0)));
+        let of = |keys| Some((Dungeon::BottomOfTheWell, keys));
+        let well = Dungeon::BottomOfTheWell.name().get();
+        assert_eq!(count(&at(well, Some(4))), of(2));
+        assert_eq!(count(&at(well, Some(5))), of(2));
+        assert_eq!(count(&at(well, Some(1))), of(0));
         // A placement naming no room asks for them all.
-        assert_eq!(count(&at(well, None)), Some((1, 2)));
+        assert_eq!(count(&at(well, None)), of(2));
         assert!(by_room(&at(well, Some(1))) && !by_room(&at(well, None)));
         assert_eq!(count(&at("FakeField", Some(1))), None);
     }
@@ -239,10 +220,10 @@ mod tests {
     #[test]
     fn the_light_trial_past_its_lock_needs_ganon_s_castle_s_key() {
         needs_names!();
-        let castle = flag::INSIDE_GANON_CASTLE.get();
-        let n = keys::dungeon_in(castle).unwrap();
+        let castle = Dungeon::GanonsCastle;
         for (room, need) in [(13, 0), (14, 1), (15, 1), (1, 0), (24, 0)] {
-            assert_eq!(count(&at(castle, Some(room))), Some((n, need)), "{room}");
+            let check = at(castle.name(), Some(room));
+            assert_eq!(count(&check), Some((castle, need)), "{room}");
         }
     }
 
@@ -265,14 +246,14 @@ mod tests {
         ]
         .map(|p| p.hash())
         {
-            assert_eq!(count(by_hash(hash)), Some((1, 0)), "{hash}");
+            assert_eq!(count(by_hash(hash)).map(|c| c.1), Some(0), "{hash}");
         }
         // The west inner room's three pots, behind a lock.
         let inner: Vec<_> = (checks.iter().filter(well))
             .filter(|c| matches!(c.room, Some(4 | 5)))
             .collect();
         assert!(inner.len() >= 3, "{}", inner.len());
-        assert!(inner.iter().all(|c| count(c) == Some((1, 2))));
+        assert!(inner.iter().all(|c| count(c).map(|c| c.1) == Some(2)));
         // The Light Trial's Lens chest stands before its lock.
         assert_eq!(
             count(by_hash(Check::GanonsCastleLightTrialLullabyChest.hash())).map(|c| c.1),
@@ -284,9 +265,7 @@ mod tests {
             .collect();
         assert!(!past.is_empty() && past.iter().all(|c| count(c).map(|c| c.1) == Some(1)));
         // Every check in a tabled dungeon names its room, but a boss's gift.
-        let tabled = |c: &&ItemCheck| {
-            keys::dungeon_in(&c.area).is_some_and(|n| TABLED.iter().any(|(m, _)| *m == n))
-        };
+        let tabled = |c: &&ItemCheck| keys::dungeon_in(&c.area).and_then(tabled).is_some();
         let roomless: Vec<_> = (checks.iter().filter(tabled))
             .filter(|c| !by_room(c) && !crate::gifts::is_gift(c))
             .map(|c| (&c.holder, c.hash, &c.item))
