@@ -105,6 +105,12 @@ fn life<M: Memory>(dev: &Dev<M>, hash: u64) -> Result<(bool, Option<i32>)> {
     }
 }
 
+/// A target's Life before and after: 0 once it isn't there. `None` while
+/// it's there with a Life that couldn't be read.
+fn lives(was: Option<i32>, there: bool, now: Option<i32>) -> Option<(i32, i32)> {
+    was.zip(now.or((!there).then_some(0)))
+}
+
 /// Slash at the placed actor `hash`.
 pub fn slash<M: Memory, I: Input>(
     dev: &Dev<M>,
@@ -137,7 +143,7 @@ pub fn slash<M: Memory, I: Input>(
         r#move: Move::Slash,
         target: hash,
         off,
-        life: was.zip(now.or(Some(0))),
+        life: lives(was, there, now),
         live,
         there,
         hearts: (hearts, dev.hearts()?),
@@ -149,6 +155,13 @@ pub fn slash<M: Memory, I: Input>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_life_that_wont_read_is_no_hit() {
+        assert_eq!(lives(Some(3), true, Some(2)), Some((3, 2)));
+        assert_eq!(lives(Some(3), false, None), Some((3, 0)), "it's gone");
+        assert_eq!(lives(Some(3), true, None), None);
+    }
 
     #[test]
     fn a_slash_locks_on_and_swings_y() {

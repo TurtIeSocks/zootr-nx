@@ -41,7 +41,7 @@ pub fn aim(
 ) -> Result<Aim> {
     let hash = target.written_hash();
     let placed = target.placement(map, placed::placements_in(romfs, map)?, link)?;
-    let body = body::body(romfs, &placed.name, placed.pose.scale).unwrap_or(None);
+    let body = body::body(romfs, &placed.name, placed.pose.scale)?;
     if body.is_none() && matches!(spot, Spot::Top | Spot::Below) {
         bail!("{} has no collision shape to land {spot} of", placed.name);
     }

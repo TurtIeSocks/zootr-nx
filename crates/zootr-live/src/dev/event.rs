@@ -9,7 +9,7 @@ use std::fmt;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_formats::BymlDoc;
 use ounce_romfs::Romfs;
 use serde::Serialize;
@@ -64,15 +64,17 @@ pub fn events(romfs: &Romfs) -> Result<Arc<BTreeSet<String>>> {
 /// The events the installed seed's table names, else the dump's.
 pub fn installed(romfs: &Romfs) -> Result<Arc<BTreeSet<String>>> {
     let rel = rsdb::path(rsdb::EVENTS);
-    let seed = zootr_services::config::Config::load()
-        .and_then(|c| Ok(c.target()?.mod_dir.join("romfs").join(&rel)))
-        .and_then(|file| Ok(std::fs::read(file)?));
-    match seed {
+    let Ok(target) = zootr_services::config::Config::load()?.target() else {
+        return events(romfs);
+    };
+    let file = target.mod_dir.join("romfs").join(&rel);
+    match std::fs::read(&file) {
         Ok(raw) => {
             let doc = BymlDoc::parse(&romfs.dicts().decompress(&rel, &raw)?)?;
             Ok(Arc::new(rsdb::runs(&doc).into_keys().collect()))
         }
-        Err(_) => events(romfs),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => events(romfs),
+        Err(e) => Err(e).with_context(|| format!("reading {}", file.display())),
     }
 }
 

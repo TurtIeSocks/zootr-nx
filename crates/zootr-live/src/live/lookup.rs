@@ -209,7 +209,8 @@ pub fn value_with(
     let (mut got, extra) = read_checked(mem, global, &[hash], inline, extra)?;
     match got.remove(0) {
         Some((_, _, Some(bytes))) => Ok((bytes, extra)),
-        _ => bail!("{hash:#010x} isn't a value the game holds inline"),
+        None => Err(Unheld(hash).into()),
+        Some(_) => bail!("{hash:#010x} isn't a value the game holds inline"),
     }
 }
 

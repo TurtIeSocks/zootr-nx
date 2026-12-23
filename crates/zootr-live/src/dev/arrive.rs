@@ -89,7 +89,9 @@ impl fmt::Display for Arrived {
             (None, None) => write!(f, "to {}", self.to)?,
         }
         if !self.held.is_empty() {
-            write!(f, "\nheld through the load: {}", self.held.join(", "))?;
+            // A warp in Link's map loads nothing.
+            let through = self.went.map_or("", |_| " through the load");
+            write!(f, "\nheld{through}: {}", self.held.join(", "))?;
         }
         write!(f, "\n{}", self.landed)
     }

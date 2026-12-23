@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 
-use super::{Dev, State, TICK, wait_while};
+use super::{Dev, State, StillBusy, TICK, wait_while};
 use crate::live::Memory;
 
 /// How long a teleport gets to land and its arrival to end.
@@ -35,10 +35,17 @@ impl<M: Memory> Dev<M> {
             Ok(busy)
         };
         let landed = wait_while(busy, LAND, TICK);
-        landed.with_context(|| match &last {
-            Some(s) => format!("{NEVER_LANDED} in {map}: {}", busy_with(s, map)),
-            None => format!("{NEVER_LANDED} in {map}"),
-        })
+        landed.map_err(|e| unlanded(e, last.as_ref(), map))
+    }
+}
+
+/// `e`, said as a teleport to `map` that never landed only when the wait ran
+/// out: a look or a hold that failed says nothing of the landing.
+fn unlanded(e: anyhow::Error, last: Option<&State>, map: &str) -> anyhow::Error {
+    match (e.is::<StillBusy>(), last) {
+        (false, _) => e,
+        (true, Some(s)) => e.context(format!("{NEVER_LANDED} in {map}: {}", busy_with(s, map))),
+        (true, None) => e.context(format!("{NEVER_LANDED} in {map}")),
     }
 }
 
@@ -62,6 +69,17 @@ mod tests {
     use super::*;
     use crate::dev::Switches;
     use zootr_game::known::map;
+
+    #[test]
+    fn only_a_wait_that_ran_out_never_landed() {
+        let said = |e: anyhow::Error| format!("{:#}", unlanded(e, None, "FakeHill"));
+        let out = said(StillBusy(LAND).into());
+        assert_eq!(
+            out,
+            format!("{NEVER_LANDED} in FakeHill: still busy after 30s")
+        );
+        assert_eq!(said(anyhow::anyhow!("no entry")), "no entry");
+    }
 
     #[test]
     fn a_teleport_that_never_lands_says_what_held_it() {

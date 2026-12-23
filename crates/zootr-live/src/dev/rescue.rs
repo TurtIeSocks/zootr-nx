@@ -10,7 +10,7 @@ use zootr_hook::Shared;
 use zootr_hook::rescue::Watch;
 
 use super::Dev;
-use crate::live::Memory;
+use crate::live::{Memory, Unheld};
 use zootr_game::saved::{self, Saved, String64};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -24,18 +24,22 @@ pub struct Rescue {
     pub failed: String,
 }
 
-impl Dev {
+impl<M: Memory> Dev<M> {
     /// `None` on a seed from before the rescue.
     pub fn rescue(&self) -> Result<Option<Rescue>> {
         let place = |map: Saved<String64>, spot: Saved<String64>| -> Result<String> {
             Ok(format!("{}/{}", self.read(map)?, self.read(spot)?))
+        };
+        let count = match self.read(saved::RESCUES) {
+            Err(e) if e.is::<Unheld>() => return Ok(None),
+            count => count?,
         };
         Ok(Some(Rescue {
             stage: self.game.u32(
                 self.main
                     .shared(offset_of!(Shared, rescue) + offset_of!(Watch, stage)),
             )?,
-            count: self.read(saved::RESCUES)?,
+            count,
             last: place(saved::LAST_MAP, saved::LAST_SPOT)?,
             failed: place(saved::FAILED_MAP, saved::FAILED_SPOT)?,
         }))
@@ -65,6 +69,14 @@ impl fmt::Display for Rescue {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dev::tests::hooked_game;
+    use crate::live::tests::ints;
+
+    #[test]
+    fn a_seed_without_the_record_has_no_rescue() {
+        let dev = hooked_game(ints([5, 7]), 0x1000);
+        assert_eq!(dev.rescue().unwrap(), None);
+    }
 
     #[test]
     fn a_rescue_reads_as_one_line() {

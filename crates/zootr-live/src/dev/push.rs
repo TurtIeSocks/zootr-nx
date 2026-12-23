@@ -309,7 +309,7 @@ pub fn halves(romfs: &Romfs, actor: &str, scale: [f32; 3]) -> Result<[f32; 2]> {
     let pack = ActorPack::load(romfs, actor)?;
     let mut sides = None::<[f32; 2]>;
     for path in pack.files().iter().filter(|f| f.ends_with(".bgyml")) {
-        let Ok(Some(param)) = pack.resolve(path) else {
+        let Some(param) = pack.resolve(path)? else {
             continue;
         };
         let side = |k| Some(body::key(&param, k)?.as_float().ok()? / 2.0);

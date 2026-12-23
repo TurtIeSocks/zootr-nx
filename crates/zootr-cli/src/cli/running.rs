@@ -392,7 +392,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
                 (None, None) => anyhow::bail!("push needs --to or --dir"),
             };
             let way = if pull { Way::Pull } else { Way::Push };
-            let pushed = dev::push::push(game, &mut input()?, romfs, hash, toward, way, max)?;
+            let pushed = dev::push::push(game, &mut input()?, romfs, hash, toward, way, max.get())?;
             said(&pushed, json)?
         }
         DevCommand::Climb { target, way, json } => {
