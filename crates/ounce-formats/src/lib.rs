@@ -65,7 +65,7 @@ pub use bfres::{
     unpack, vertices, weights,
 };
 pub use bntx::{
-    Texture, format, layers, levels, recolor, redraw, redraw_halve, redraw_named, redraws, repaint,
+    Texture, format, layers, levels, recolor, redraw, redraw_named, redraws, repaint,
     texture_named, textures, textures_named, top_level,
 };
 pub use byml_doc::BymlDoc;

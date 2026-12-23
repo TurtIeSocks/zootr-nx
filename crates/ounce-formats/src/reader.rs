@@ -21,6 +21,10 @@ impl<'a> Reader<'a> {
         std::str::from_utf8(self.nul_terminated(at)?)
             .with_context(|| format!("text at {at:#x} isn't UTF-8"))
     }
+    /// A string in a file's pool: its length as a u16, then its bytes.
+    pub(crate) fn pool_string(&self, at: usize) -> Result<&'a [u8]> {
+        self.bytes(at + 2, self.u16(at)? as usize)
+    }
     pub(crate) fn u8(&self, at: usize) -> Result<u8> {
         Ok(self.bytes(at, 1)?[0])
     }
