@@ -200,29 +200,21 @@ impl Save {
         if !ARRAYS.contains(&e.kind) {
             return None;
         }
-        let at = self.word(e.pos)? as usize;
-        let count = self.word(at)? as usize;
-        (0..count).map(|i| self.word(at + 4 + i * 4)).collect()
+        (0..self.count(e)?)
+            .map(|i| self.word(self.element_at(e, i)?.0))
+            .collect()
     }
 
     /// A fixed-width string or string array, NUL padded: String16, String32,
     /// String64 and their arrays.
     pub fn strings(&self, e: Entry) -> Option<Vec<String>> {
-        let width: usize = e
-            .kind
-            .strip_prefix("String")?
-            .trim_end_matches("Array")
-            .parse()
-            .ok()?;
-        let at = self.word(e.pos)? as usize;
-        let (count, first) = match e.kind.ends_with("Array") {
-            true => (self.word(at)? as usize, at + 4),
-            false => (1, at),
-        };
-        (0..count)
+        if !e.kind.starts_with("String") {
+            return None;
+        }
+        (0..self.count(e)?)
             .map(|i| {
-                let b = self.bytes.get(first + i * width..first + (i + 1) * width)?;
-                let end = b.iter().position(|&c| c == 0).unwrap_or(width);
+                let b = self.element(e, i)?;
+                let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
                 Some(String::from_utf8_lossy(&b[..end]).into_owned())
             })
             .collect()
