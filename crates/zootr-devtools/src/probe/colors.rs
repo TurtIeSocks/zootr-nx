@@ -44,7 +44,7 @@ pub(super) fn textures(romfs: &Romfs, game: &Path, file: &str, out: Option<&Path
             std::fs::create_dir_all(out)?;
             std::fs::write(
                 out.join(format!("{}.png", t.name)),
-                zootr::sprites::png(&t)?,
+                zootr::pictures::png(&t)?,
             )?;
         }
     }
@@ -151,7 +151,7 @@ pub(super) fn band(
         .with_context(|| format!("no texture {texture}"))?;
     let top = ounce_formats::top_level(&data)?;
     if let Some(png) = png {
-        std::fs::write(png, crate::sprites::png(&top)?)?;
+        std::fs::write(png, crate::pictures::png(&top)?)?;
     }
     println!("{}x{}", top.width, top.height);
     let rgba = top.rgba;
@@ -251,7 +251,7 @@ pub(super) fn layout(
 
 /// `probe atlas`.
 pub(super) fn atlas(romfs: &Romfs, name: &str, out: Option<&Path>, hues: bool) -> Result<()> {
-    let data = romfs.read(crate::sprites::LAYOUT)?;
+    let data = romfs.read(crate::paths::UI_TEXTURES)?;
     for t in ounce_formats::textures_named(&data, |n| n.contains(name))? {
         let mean = |px: &mut dyn Iterator<Item = &[u8]>| {
             let (mut sum, mut n) = ([0u64; 3], 0u64);
@@ -287,7 +287,7 @@ pub(super) fn atlas(romfs: &Romfs, name: &str, out: Option<&Path>, hues: bool) -
             std::fs::create_dir_all(out)?;
             std::fs::write(
                 out.join(format!("{}.png", t.name)),
-                crate::sprites::png(&t)?,
+                crate::pictures::png(&t)?,
             )?;
         }
     }

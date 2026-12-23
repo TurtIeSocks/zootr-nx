@@ -15,6 +15,17 @@ pub fn texture_path(name: &str, kind: &str) -> String {
     format!("Tex/Mt_{name}_{kind}.bntx.zs")
 }
 
+/// Pouch icons, one BNTX each, named by actor.
+pub const ICONS: &str = "UI/Tex/Icon/";
+/// The menus' textures, which hold what [`ICONS`] lacks: the songbook and
+/// file select art.
+pub const UI_TEXTURES: &str = "UI/Layout2Archive/Common.Product.100.Nin_Ounce_NVN2.bntx.zs";
+
+/// `item`'s pouch icon.
+pub fn icon_path(item: impl std::fmt::Display) -> String {
+    format!("{ICONS}{item}.bntx.zs")
+}
+
 /// A UI layout archive, by its name.
 macro_rules! layouts {
     ($name:literal) => {

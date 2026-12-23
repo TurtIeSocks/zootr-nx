@@ -166,7 +166,7 @@ impl Trick {
         // An archive's path keys it by its language's code alone (`USen`),
         // so another build's text rolls the same.
         let code = paths::stem(language);
-        let mut rng = Rng::new(self.roll ^ u64::from(crate::build::fnv1a(code.as_bytes())));
+        let mut rng = Rng::new(self.roll ^ u64::from(ounce_formats::fnv1a(code.as_bytes())));
         let edits = match self.how {
             IceTrapNames::Identical => return name,
             IceTrapNames::Revealed => return vec![Part::Text(super::NAME.into())],

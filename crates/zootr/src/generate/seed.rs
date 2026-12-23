@@ -182,7 +182,8 @@ pub(super) fn spotted(
     let new_game = &dealt.new_game;
     let how = new_game.ice_trap_names;
     let seed = new_game.seed;
-    let traps = ice_traps::disguise(romfs, &mut dealt.placements, needed.as_ref(), how, seed)?;
+    let mut items: Vec<_> = dealt.placements.iter_mut().map(|p| &mut p.item).collect();
+    let traps = ice_traps::disguise(romfs, &mut items, needed.as_ref(), how, seed)?;
     let foreign = [new_game.foreign.clone(), traps].concat();
     let placed = dealt.placements.iter().map(|p| p.item);
     let major = ice_traps::wanted(romfs, placed, needed.as_ref())?;

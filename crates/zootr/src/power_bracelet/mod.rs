@@ -86,7 +86,7 @@ fn emblem(px: &[u8]) -> bool {
 }
 
 fn icon_path() -> String {
-    format!("{}{NAME}.bntx.zs", crate::sprites::ICONS)
+    crate::paths::icon_path(NAME)
 }
 
 fn model() -> String {

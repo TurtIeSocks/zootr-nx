@@ -21,7 +21,7 @@ pub struct Bake {
 /// The hash a manifest and a session both give a hook patch: FNV-1a in
 /// eight lowercase hex digits.
 pub fn hash(bytes: &[u8]) -> String {
-    format!("{:08x}", build::fnv1a(bytes))
+    format!("{:08x}", ounce_formats::fnv1a(bytes))
 }
 
 /// The hash of the patch file at `path`.

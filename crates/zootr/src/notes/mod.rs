@@ -21,8 +21,8 @@ use crate::actors::{ANIMATION, COMPONENTS, MODEL, Tables};
 use crate::known::{Name, actor, field, item};
 use crate::paint::Color;
 use crate::paint::to_linear;
-use crate::paths::model_path;
-use crate::sprites;
+use crate::paths::{UI_TEXTURES, model_path};
+use crate::pictures::LAYOUT_ICONS;
 use glyph::Glyph;
 
 /// The model every song's note is copied from: the heart piece, for its
@@ -86,9 +86,18 @@ const COLORS: [(&Name, Color); 12] = [
     (item::MELODY_LIGHT_PRELUDE, [255, 240, 120]),
 ];
 
+/// Each song a check can hold, by its songbook icon number, `NN` of
+/// `OcarinaMelodyIcon_NN`, and its item. The Scarecrow's Song stays with
+/// Bonooru, so it isn't one.
+fn songs() -> impl Iterator<Item = (&'static str, &'static str)> {
+    (LAYOUT_ICONS.iter())
+        .filter(|(_, item)| *item != item::MELODY_SCARECROW_SONG)
+        .filter_map(|(tex, item)| Some((tex.get().strip_prefix("OcarinaMelodyIcon_")?, item.get())))
+}
+
 /// The note `item` shows, if it's a song: named by its songbook icon.
 pub fn note(item: &str) -> Option<String> {
-    sprites::songs()
+    songs()
         .find(|(_, song)| *song == item)
         .map(|(icon, _)| format!("{COPY}{icon}"))
 }
@@ -132,7 +141,7 @@ pub fn models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
     let maps = maps_of(&host)?;
     let shaped = glyph::GLYPHS.map(|g| shape(&host, &g.lods()).map(|m| (g, m)));
     let shaped = shaped.into_iter().collect::<Result<Vec<_>>>()?;
-    sprites::songs()
+    songs()
         .map(|(_, song)| {
             let name = note(song).with_context(|| format!("{song} has no note"))?;
             let (_, model) = (shaped.iter())
@@ -155,7 +164,7 @@ pub fn normal_maps(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
     let (data, mut map) = host_map(romfs, &normals)?;
     etch::soften(&mut map);
     let data = redraw(&data, &map.rgba, |_, _| false)?;
-    let icons = textures_named(&romfs.read(sprites::LAYOUT)?, |n| n.starts_with(ICON))?;
+    let icons = textures_named(&romfs.read(UI_TEXTURES)?, |n| n.starts_with(ICON))?;
     each_song(|number, song, name| {
         let icon_name = format!("{ICON}{number}");
         let icon = (icons.iter().find(|t| t.name == icon_name))
@@ -189,7 +198,7 @@ pub fn balls(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
 
 /// `make` of each song: its songbook number, itself and its note's name.
 fn each_song<T: Send>(make: impl Fn(&str, &str, &str) -> Result<T> + Sync) -> Result<Vec<T>> {
-    let songs: Vec<_> = sprites::songs().collect();
+    let songs: Vec<_> = songs().collect();
     par_map(&songs, |(number, song)| {
         let name = note(song).with_context(|| format!("{song} has no note"))?;
         make(number, song, &name)
@@ -289,7 +298,7 @@ pub fn write<'a>(
         }
     }
     let notes = models(romfs)?;
-    for ((name, model), (_, song)) in notes.iter().zip(sprites::songs()) {
+    for ((name, model), (_, song)) in notes.iter().zip(songs()) {
         builder.add(&model_path(name), model, &host_model)?;
         let pack = ActorPack::load(romfs, song)?;
         rewrite_pack(builder, &pack, &lenders, &spinner)?;
@@ -360,7 +369,7 @@ mod tests {
     fn a_notes_maps_are_named_as_long_as_the_glass_ones() {
         let Some(romfs) = dev_dump() else { return };
         let maps = maps_of(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
-        for (_, song) in sprites::songs() {
+        for (_, song) in songs() {
             for map in &maps {
                 let own = own(map, &note(song).unwrap());
                 assert_eq!(own.len(), map.len());
@@ -377,7 +386,7 @@ mod tests {
         let [_, host] = maps_of(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
         let made = balls(&romfs).unwrap();
         assert_eq!(made.len(), 12);
-        for ((path, data), (_, song)) in made.iter().zip(sprites::songs()) {
+        for ((path, data), (_, song)) in made.iter().zip(songs()) {
             assert_eq!(*path, texture_file(&own(&host, &note(song).unwrap())));
             let ball = &textures(data).unwrap()[0];
             let at = 4 * (ball.height / 2 * ball.width + ball.width / 2);
@@ -407,7 +416,7 @@ mod tests {
         let glass = textures(&redraw(&data, &glass.rgba, |_, _| false).unwrap()).unwrap();
         let maps = normal_maps(&romfs).unwrap();
         assert_eq!(maps.len(), 12);
-        for ((path, data), (_, song)) in maps.iter().zip(sprites::songs()) {
+        for ((path, data), (_, song)) in maps.iter().zip(songs()) {
             let name = note(song).unwrap();
             assert_eq!(*path, texture_file(&own(&normals, &name)));
             let etched = &textures(data).unwrap()[0];
@@ -435,7 +444,7 @@ mod tests {
     #[test]
     fn every_song_has_a_note_named_as_long_as_the_host() {
         needs_names!();
-        let songs: Vec<_> = sprites::songs().collect();
+        let songs: Vec<_> = songs().collect();
         assert_eq!(songs.len(), 12);
         for (_, song) in songs {
             assert_eq!(note(song).unwrap().len(), HOST.len(), "{song}");
@@ -446,7 +455,7 @@ mod tests {
     #[test]
     fn six_songs_are_single_notes_and_six_beamed_pairs() {
         needs_names!();
-        let beamed = sprites::songs().filter(|(_, s)| glyph(s) == Glyph::Beamed);
+        let beamed = songs().filter(|(_, s)| glyph(s) == Glyph::Beamed);
         let mut beamed: Vec<&str> = beamed.map(|(_, s)| s).collect();
         let mut warps: Vec<&str> = WARPS.iter().map(|w| w.get()).collect();
         beamed.sort();
@@ -458,7 +467,7 @@ mod tests {
 
     #[test]
     fn every_song_has_a_color() {
-        for (_, song) in sprites::songs() {
+        for (_, song) in songs() {
             assert!(color(song).is_some(), "{song}");
         }
     }
@@ -485,7 +494,7 @@ mod tests {
         let medal = skeleton(&romfs.read(&model_path(LIKE)).unwrap()).unwrap();
         let notes = models(&romfs).unwrap();
         assert_eq!(notes.len(), 12);
-        for ((name, model), (_, song)) in notes.iter().zip(sprites::songs()) {
+        for ((name, model), (_, song)) in notes.iter().zip(songs()) {
             assert_eq!(Some(name.clone()), note(song));
             let drawn = glyph(song).lods();
             let got = lods(model, GLASS).unwrap();
@@ -548,7 +557,7 @@ mod tests {
     #[test]
     fn only_its_own_pack_holds_a_songs_model_info() {
         let Some(romfs) = dev_dump() else { return };
-        for (_, song) in sprites::songs() {
+        for (_, song) in songs() {
             let pack = ActorPack::load(&romfs, song).unwrap();
             let (path, info) = model_info(&pack).unwrap().unwrap();
             assert_eq!(packs_holding(&romfs, &path), [song]);

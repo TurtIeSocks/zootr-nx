@@ -93,7 +93,7 @@ fn game_data(root: &mut Byml, names: &[&str]) -> Result<()> {
 
 /// Every key's icon: the small key's, in brass.
 fn icon(romfs: &Romfs) -> Result<Texture> {
-    let path = format!("{}{SMALL}.bntx.zs", crate::sprites::ICONS);
+    let path = crate::paths::icon_path(SMALL);
     let mut small = top_level(&romfs.read(&path)?)?;
     paint::tint(&mut small.rgba, BRASS);
     Ok(small)

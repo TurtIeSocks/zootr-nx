@@ -146,12 +146,12 @@ fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
 pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
     std::fs::create_dir_all(out)?;
     for (bag, like) in BAGS.iter().zip(BOMB_BAGS) {
-        let plain = format!("{}{like}.bntx.zs", crate::sprites::ICONS);
+        let plain = crate::paths::icon_path(like);
         let plain = ounce_formats::top_level(&romfs.read(&plain)?)?;
         let png = |name: &str, t| -> Result<()> {
             Ok(std::fs::write(
                 out.join(format!("{name}.png")),
-                crate::sprites::png(t)?,
+                crate::pictures::png(t)?,
             )?)
         };
         png(like.get(), &plain)?;
@@ -355,7 +355,7 @@ mod tests {
         };
         for (at, like) in BOMB_BAGS.iter().enumerate() {
             let painted = icon(&romfs, BAGS[at]).unwrap();
-            let path = format!("{}{like}.bntx.zs", crate::sprites::ICONS);
+            let path = crate::paths::icon_path(like);
             let plain = ounce_formats::top_level(&romfs.read(&path).unwrap()).unwrap();
             assert_eq!((painted.width, painted.height), (plain.width, plain.height));
             assert_ne!(painted.rgba, plain.rgba, "{like}");

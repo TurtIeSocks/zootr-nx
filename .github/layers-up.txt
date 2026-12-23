@@ -5,12 +5,9 @@ ageless/gear.rs colors
 ageless/toggles.rs colors
 ageless/tunics.rs colors
 ap/there.rs config
-audio/pick.rs build
-audio/voice.rs build
 beans/rides.rs ledger
 beans/rides.rs roster
 build/mod.rs config
-colors/pick.rs build
 cutscenes/catalogue.rs flagmap
 damage/breaks.rs pickups
 damage/mod.rs pickups
@@ -43,9 +40,6 @@ goals/grid.rs inventory
 goals/grid.rs save_editor
 goals/grid.rs souls
 goals/mod.rs inventory
-ice_traps/mod.rs shuffle
-ice_traps/names.rs build
-icons.rs generate
 inventory/art.rs save_editor
 inventory/pickups.rs tracker
 keys/mod.rs key_tints
@@ -97,7 +91,6 @@ rules/words/mod.rs key_tints
 rules/words/places.rs ledger
 silver/items.rs ap
 souls/mini.rs fish
-sprites/mod.rs inventory
 standing/mod.rs generate
 tracker/mod.rs ap
 tracker/mod.rs history

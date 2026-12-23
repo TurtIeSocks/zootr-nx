@@ -428,7 +428,7 @@ pub(super) fn bake(romfs: &Romfs, game: &Path, dir: &Path) -> Result<()> {
     for s in sketches.iter() {
         for storey in 0..s.storeys() {
             let name = format!("{}_{}{PLAN}", s.area.pictures[0], Sketch::label(storey));
-            let png = crate::sprites::png(&s.picture(name.clone(), storey))?;
+            let png = crate::pictures::png(&s.picture(name.clone(), storey))?;
             std::fs::write(dir.join(format!("{name}.png")), png)?;
         }
     }

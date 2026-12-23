@@ -160,7 +160,7 @@ fn lerp((a, b): (f32, f32), t: f32) -> f32 {
 /// palette's id, so it never moves the shuffle, and the same seed draws
 /// the same.
 fn draw(palette: &Palette, seed: u64) -> Color {
-    let id = crate::build::fnv1a(palette.id.as_bytes()) as u64;
+    let id = ounce_formats::fnv1a(palette.id.as_bytes()) as u64;
     let mut rng = Rng::new(seed ^ id.rotate_left(32));
     let family = &FAMILIES[rng.below(FAMILIES.len() as u64) as usize];
     let mut unit = || rng.below(1 << 24) as f32 / (1 << 24) as f32;

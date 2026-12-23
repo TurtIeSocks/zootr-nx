@@ -609,7 +609,7 @@ mod tests {
             height: size.1,
             rgba: [200, 30, 90, 255].repeat(size.0 * size.1),
         };
-        std::fs::write(dir.join("new.png"), crate::sprites::png(&texture).unwrap()).unwrap();
+        std::fs::write(dir.join("new.png"), crate::pictures::png(&texture).unwrap()).unwrap();
         let map = format!(
             "{}[[texture]]\nimage = \"new.png\"\nreplaces = \"{albedo}\"\nas = \"{to}\"\n[neutral]\nmaps = [\"Rgh\"]\n",
             meshes(&[(&shape, &shape)])
@@ -671,7 +671,7 @@ mod tests {
             height: 2,
             rgba: vec![0; 16],
         };
-        std::fs::write(dir.join("tiny.png"), crate::sprites::png(&tiny).unwrap()).unwrap();
+        std::fs::write(dir.join("tiny.png"), crate::pictures::png(&tiny).unwrap()).unwrap();
         let texture = |to: &str| {
             format!("[[texture]]\nimage = \"tiny.png\"\nreplaces = \"{albedo}\"\nas = \"{to}\"\n")
         };

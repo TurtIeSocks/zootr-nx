@@ -119,14 +119,8 @@ impl Picture {
     }
 
     pub fn png(&self) -> Result<Vec<u8>> {
-        let mut out = Vec::new();
-        let mut encoder = png::Encoder::new(&mut out, self.width, self.height);
-        encoder.set_color(png::ColorType::Rgb);
-        encoder.set_depth(png::BitDepth::Eight);
-        encoder
-            .write_header()?
-            .write_image_data(self.pixels.as_flattened())?;
-        Ok(out)
+        let rgb = png::ColorType::Rgb;
+        crate::pictures::encode(self.width, self.height, rgb, self.pixels.as_flattened())
     }
 }
 

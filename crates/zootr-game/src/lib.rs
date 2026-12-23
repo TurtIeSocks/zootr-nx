@@ -36,6 +36,7 @@ pub mod nearest;
 pub mod paths;
 pub mod per_dump;
 pub mod per_seed;
+pub mod pictures;
 pub mod placed;
 pub mod plain;
 pub mod platform;

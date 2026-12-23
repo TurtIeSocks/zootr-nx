@@ -276,12 +276,7 @@ pub fn fit(png: &[u8], width: u32) -> Result<Vec<u8>> {
             }
         }
     }
-    let mut encoded = Vec::new();
-    let mut encoder = png::Encoder::new(&mut encoded, w, h);
-    encoder.set_color(info.color_type);
-    encoder.set_depth(png::BitDepth::Eight);
-    encoder.write_header()?.write_image_data(&out)?;
-    Ok(encoded)
+    crate::pictures::encode(w, h, info.color_type, &out)
 }
 
 /// The JSON object in `text`: from its first `{` to its last `}`.

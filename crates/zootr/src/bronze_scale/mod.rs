@@ -101,7 +101,7 @@ fn menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
 }
 
 fn icon_path() -> String {
-    format!("{}{NAME}.bntx.zs", crate::sprites::ICONS)
+    crate::paths::icon_path(NAME)
 }
 
 fn model() -> String {

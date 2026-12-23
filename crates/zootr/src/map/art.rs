@@ -411,7 +411,7 @@ pub fn baked(
                 }
                 false => t.name.as_str(),
             };
-            fs::write(dir.join(format!("{name}.png")), crate::sprites::png(&t)?)?;
+            fs::write(dir.join(format!("{name}.png")), crate::pictures::png(&t)?)?;
         }
         Ok(())
     })?;

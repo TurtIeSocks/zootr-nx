@@ -214,7 +214,7 @@ fn write(
         // Heaps as big as the dictionary's for its boss's model.
         tables.take(soul.name, soul.shown, &[] as &[&str])?;
         let icon = redraw(&art, &unbottled(&bottled, soul.color).rgba, |_, _| false)?;
-        let path = format!("{}{}.bntx.zs", crate::sprites::ICONS, soul.name);
+        let path = crate::paths::icon_path(soul.name);
         builder.add(&path, &icon, ICON)?;
     }
     tables.plain_deal(&owned(names))
@@ -542,7 +542,7 @@ mod tests {
                 soul.name
             );
             assert_eq!(alpha(0, 0), 0);
-            let drawn = format!("{}{}.bntx.zs", crate::sprites::ICONS, soul.name);
+            let drawn = crate::paths::icon_path(soul.name);
             assert!(!crate::game::read_built(&romfs, &dir, &drawn).is_empty());
         }
     }
