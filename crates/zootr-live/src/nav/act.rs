@@ -445,7 +445,8 @@ pub fn faced<M: Memory, I: Input>(
     game: &Path,
     target: &Target,
 ) -> Result<Faced> {
-    let at = target.spot(dev, romfs, game)?;
+    let picked = target.picked(dev, romfs)?;
+    let at = picked.now(dev, picked.spot(dev, romfs, game)?)?;
     let level = here::level(dev, romfs, game)?;
     let mut drive = Drive::new(dev, input);
     let swimming = !gear::iron(dev)? && drive.afloat(&level.graph())?;

@@ -415,6 +415,7 @@ mod tests {
             hash: Some(HASH),
             distance: Some(2.0),
             taken: false,
+            absent: false,
         };
         let said = found(&made(vec![hit])).result();
         let said = said.structured_content.unwrap();

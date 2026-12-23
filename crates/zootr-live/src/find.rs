@@ -12,8 +12,10 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::dev::Dev;
+use crate::dev::evidence;
 use crate::live::Memory;
 use crate::recorder;
+use zootr_derive::nav::kinds;
 use zootr_game::gamedata::{GameData, got_item};
 use zootr_game::nearest;
 use zootr_game::per_dump::PerDump;
@@ -82,6 +84,9 @@ pub struct Hit {
     /// may stay.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub taken: bool,
+    /// A flag keeps the placement out of the map for now.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub absent: bool,
 }
 
 /// What a find gave, best first, and how many more it left out.
@@ -164,16 +169,23 @@ impl fmt::Display for Hit {
         if let Some(d) = self.distance {
             write!(f, ", {d:.1} m")?;
         }
-        match self.taken {
-            true => write!(f, ", taken"),
+        if self.taken {
+            write!(f, ", taken")?;
+        }
+        match self.absent {
+            true => write!(f, ", not there now: a flag keeps it out"),
             false => Ok(()),
         }
     }
 }
 
-/// Link's map, for a find of things: its placements and where he stands.
+/// Link's map, for a find of things: its placements, each where it stands
+/// now, and where he stands.
+#[derive(Default)]
 pub struct Here {
     pub placed: Vec<Placement>,
+    /// Those a flag keeps out of the map ([`evidence::now`]).
+    pub absent: BTreeSet<u64>,
     pub link: [f32; 3],
     pub map: String,
 }
@@ -182,8 +194,10 @@ impl Here {
     /// The map Link is in.
     pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs) -> Result<Self> {
         let map = dev.state()?.map;
+        let (placed, absent) = evidence::now(dev, placed::placements_in(romfs, &map)?)?;
         Ok(Self {
-            placed: placed::placements_in(romfs, &map)?,
+            placed,
+            absent,
             link: dev.link()?,
             map,
         })
@@ -258,49 +272,52 @@ fn named<'a>(text: &str, kind: Kind, known: impl IntoIterator<Item = &'a String>
             hash: None,
             distance: None,
             taken: false,
+            absent: false,
         })
         .collect()
 }
 
-/// The placements of `here` whose actor's name matches `text`, by how
-/// it matches (the exact name, then names holding it, then near misses),
-/// and within each nearest Link first. A hash finds its own placement.
+/// What a player calls a thing `climb` rides, whatever its actor is named.
+const CLIMBS: [&str; 4] = ["ladder", "vine", "ivy", "climb"];
+
+/// How a placement named `name` matches `text`, best first: its name,
+/// part of it, or a word for what it is. `None` for a near miss at most.
+fn how(name: &str, text: &str) -> Option<u8> {
+    let lower = text.trim().to_lowercase();
+    let climb = || kinds::climbs(name) && CLIMBS.contains(&lower.as_str());
+    match name {
+        _ if exactly(name, text) => Some(0),
+        _ if name.to_lowercase().contains(&lower) => Some(1),
+        _ if kinds::word(name) == Some(&lower) || climb() => Some(2),
+        _ => None,
+    }
+}
+
+/// The placements of `here` whose actor's name matches `text`, by how it
+/// matches ([`how`], then near misses), and within each nearest Link
+/// first. A hash finds its own placement.
 fn things(text: &str, here: &Here) -> Vec<Hit> {
     let hashed: Vec<&Placement> = here.placed.iter().filter(|p| p.hash.is_some()).collect();
+    let away = |p: &Placement| dist(here.link, p.pose.at);
+    let hit = |p: &Placement| Hit {
+        name: p.name.clone(),
+        kind: Kind::Thing,
+        hash: p.hash,
+        distance: Some(away(p)),
+        taken: false,
+        absent: p.hash.is_some_and(|h| here.absent.contains(&h)),
+    };
     if let Ok(hash) = text.trim().parse::<u64>() {
         let own = hashed.iter().find(|p| p.hash == Some(hash));
-        return (own.into_iter())
-            .map(|p| Hit {
-                name: p.name.clone(),
-                kind: Kind::Thing,
-                hash: p.hash,
-                distance: Some(dist(here.link, p.pose.at)),
-                taken: false,
-            })
-            .collect();
+        return own.into_iter().map(|p| hit(p)).collect();
     }
     let names = ranked(text, hashed.iter().map(|p| p.name.as_str()));
-    let lower = text.to_lowercase();
-    let how = |name: &str| match name {
-        _ if exactly(name, text) => 0,
-        _ if name.to_lowercase().contains(&lower) => 1,
-        _ => 2,
-    };
-    let away = |p: &Placement| dist(here.link, p.pose.at);
+    let near = |name: &str| names.contains(&name).then_some(3);
     let mut matched: Vec<(u8, f32, &Placement)> = (hashed.into_iter())
-        .filter(|p| names.contains(&p.name.as_str()))
-        .map(|p| (how(&p.name), away(p), p))
+        .filter_map(|p| Some((how(&p.name, text).or_else(|| near(&p.name))?, away(p), p)))
         .collect();
     matched.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
-    (matched.into_iter())
-        .map(|(_, distance, p)| Hit {
-            name: p.name.clone(),
-            kind: Kind::Thing,
-            hash: p.hash,
-            distance: Some(distance),
-            taken: false,
-        })
-        .collect()
+    matched.into_iter().map(|(_, _, p)| hit(p)).collect()
 }
 
 fn bounded(text: &str, kind: Kind, mut hits: Vec<Hit>, searched: Option<Searched>) -> Found {
@@ -440,6 +457,28 @@ mod tests {
     }
 
     #[test]
+    fn a_climb_is_found_by_a_players_word_and_one_a_flag_keeps_out_says_so() {
+        const WALL: &str = "FldObj_FakeWall_ClimbPlayer";
+        const IVY: &str = "Land_FakeIvyClimbable_A_01";
+        let here = Here {
+            placed: vec![
+                placed(IVY, Some(1), [2.0, 0.0, 0.0]),
+                placed(WALL, Some(2), [1.0, 0.0, 0.0]),
+                placed(POT, Some(3), [1.0, 0.0, 0.0]),
+            ],
+            absent: BTreeSet::from([1]),
+            ..Here::default()
+        };
+        for word in ["Ladder", "vine"] {
+            let hashes: Vec<_> = things(word, &here).iter().map(|h| h.hash).collect();
+            assert_eq!(hashes, [Some(2), Some(1)], "{word}");
+        }
+        let hits = things("1", &here);
+        assert!(hits[0].absent && !things("2", &here)[0].absent);
+        assert!(hits[0].to_string().contains("not there now"));
+    }
+
+    #[test]
     fn things_are_the_maps_placements_nearest_link_first() {
         let here = Here {
             placed: vec![
@@ -450,6 +489,7 @@ mod tests {
             ],
             link: [0.0; 3],
             map: "FakeHill_Child".into(),
+            ..Here::default()
         };
         let hits = things("fakepot", &here);
         let hashes: Vec<_> = hits.iter().map(|h| h.hash).collect();
@@ -496,6 +536,7 @@ mod tests {
             ],
             link: [0.0; 3],
             map: "FakeHill_Child".into(),
+            ..Here::default()
         };
         let mut found = bounded("fakepot", Kind::Thing, things("fakepot", &here), None);
         assert_eq!(found.hashes(), [2, 1]);
@@ -522,6 +563,7 @@ mod tests {
             ],
             link: [0.0; 3],
             map: "FakeHill_Child".into(),
+            ..Here::default()
         };
         let hits = things("3310819903461047792", &here);
         assert_eq!(hits.len(), 1, "{hits:?}");
@@ -539,6 +581,7 @@ mod tests {
             placed: placed::placements_in(&romfs, map).unwrap(),
             link: [0.0; 3],
             map: map.into(),
+            ..Here::default()
         };
         // A Gold Skulltula of its static file, and a chest of its dynamic.
         for hash in [Check::KakGSAboveImpasHouse, Check::KakWindmillAdultChest].map(|p| p.hash()) {
@@ -559,6 +602,7 @@ mod tests {
             ],
             link: [0.0; 3],
             map: "FakeHill_Child".into(),
+            ..Here::default()
         };
         let hashes: Vec<_> = (things("Obj_FakeChest", &here).iter())
             .map(|h| h.hash.unwrap())

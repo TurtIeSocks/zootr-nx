@@ -517,12 +517,7 @@ pub fn aim<M: Memory, I: Input>(
     let picked = target.picked(dev, romfs)?;
     let placed = picked.spot(dev, romfs, game)?;
     let which = picked.which();
-    // Where it stands live when loaded: Morpha's nucleus moves, and every
-    // aim at her placement shot at the same empty point (2026-12-07).
-    let live = || -> Result<[f32; 3]> {
-        let actor = (which.as_ref().map(|w| w.live(dev))).transpose()?.flatten();
-        Ok(actor.map_or(placed, |a| a.pos))
-    };
+    let live = || picked.now(dev, placed);
     let at = live()?;
     let held = Weapon::on_ring(&gear::on_zr(dev, gd)?);
     let item = match (item, held) {

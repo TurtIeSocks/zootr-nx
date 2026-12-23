@@ -98,6 +98,17 @@ impl Picked {
         }
     }
 
+    /// Where it stands now: its live actor when loaded, else its [`spot`]
+    /// `placed`. Morpha's nucleus moves, and every aim at her placement shot
+    /// at the same empty point (2026-12-07); a pushed box was faced where
+    /// it used to be, 5.3 m off (2026-12-22).
+    ///
+    /// [`spot`]: Self::spot
+    pub fn now<M: Memory>(&self, dev: &Dev<M>, placed: [f32; 3]) -> Result<[f32; 3]> {
+        let actor = (self.which().map(|w| w.live(dev))).transpose()?.flatten();
+        Ok(actor.map_or(placed, |a| a.pos))
+    }
+
     /// This as a target again: a drop as the point where it lies.
     pub fn target(&self) -> Target {
         match self {

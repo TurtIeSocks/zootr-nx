@@ -3,7 +3,7 @@
 //! changed across it, less those that change on their own (clocks, Link's
 //! position), and whether a placement's live actor is still there.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::time::Duration;
 
@@ -14,6 +14,7 @@ use super::Dev;
 use crate::live::actors::{self, Actor};
 use crate::live::{Memory, Poll};
 use zootr_game::gamedata::GameData;
+use zootr_game::placed::Placement;
 use zootr_game::savefile::Change;
 
 /// How long values are watched before the action, to learn which change
@@ -113,6 +114,43 @@ pub fn scene<M: Memory>(dev: &Dev<M>) -> Result<Vec<Actor>> {
     actors::actors(dev.game(), dev.main)
 }
 
+/// `placed` as the game has them now: each where its live actor stands (a
+/// block pushed, a platform lowered), else at its placed spot. With them,
+/// the hashes of those a flag keeps out of the map.
+pub fn now<M: Memory>(
+    dev: &Dev<M>,
+    placed: Vec<Placement>,
+) -> Result<(Vec<Placement>, BTreeSet<u64>)> {
+    let live = (scene(dev)?.into_iter())
+        .filter_map(|a| Some((a.hash?, a.pos)))
+        .collect();
+    Ok(standing(placed, &live, |flag| dev.flag(flag).ok()))
+}
+
+/// [`now`], with `live` where each loaded placement's actor stands and
+/// `set` what a flag reads, `None` for one with no live value: that keeps
+/// nothing out, and neither does a flag once the actor is loaded.
+fn standing(
+    mut placed: Vec<Placement>,
+    live: &HashMap<u64, [f32; 3]>,
+    set: impl Fn(&str) -> Option<bool>,
+) -> (Vec<Placement>, BTreeSet<u64>) {
+    let mut read: HashMap<String, Option<bool>> = HashMap::new();
+    let mut out = BTreeSet::new();
+    for p in &mut placed {
+        let Some(hash) = p.hash else { continue };
+        if let Some(at) = live.get(&hash) {
+            p.pose.at = *at;
+        } else if let Some(presence) = &p.presence {
+            let on = *(read.entry(presence.flag.clone())).or_insert_with(|| set(&presence.flag));
+            if on == Some(presence.negated) {
+                out.insert(hash);
+            }
+        }
+    }
+    (placed, out)
+}
+
 /// What a report calls an actor: its name, and its placement's hash when
 /// one made it.
 pub fn called(name: &str, hash: Option<u64>) -> String {
@@ -195,6 +233,29 @@ pub fn named<M: Memory>(dev: &Dev<M>, name: &str) -> Result<Option<Actor>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zootr_derive::nav::fixture::placed;
+    use zootr_game::world::Presence;
+
+    #[test]
+    fn a_moved_thing_stands_where_its_actor_is_and_a_flag_keeps_one_out() {
+        let kept = |hash, negated| Placement {
+            presence: Some(Presence {
+                flag: "FakeFlag_Done".into(),
+                negated,
+            }),
+            ..placed("Obj_FakeBlock", Some(hash), [1.0, 0.0, 0.0])
+        };
+        let all = || vec![kept(1, false), kept(2, true), kept(3, false)];
+        let live = HashMap::from([(3, [6.0, 0.0, 0.0])]);
+        let (now, out) = standing(all(), &live, |_| Some(false));
+        assert_eq!(now[2].pose.at, [6.0, 0.0, 0.0]);
+        assert_eq!(now[0].pose.at, [1.0, 0.0, 0.0]);
+        assert_eq!(out, BTreeSet::from([1]), "a loaded one is there");
+        let (_, out) = standing(all(), &live, |_| Some(true));
+        assert_eq!(out, BTreeSet::from([2]));
+        let (_, out) = standing(all(), &live, |_| None);
+        assert!(out.is_empty(), "a flag with no value says nothing");
+    }
 
     fn change(name: &str, kind: &str, change: &str) -> Change {
         Change {
