@@ -10,7 +10,7 @@ use serde::Serialize;
 
 use super::stand::{self, Spot, Warped};
 use super::timing::timed;
-use super::{Dev, Place, State, hold, known, places};
+use super::{Dev, Place, State, hold, sendable};
 use crate::live::Memory;
 use zootr_game::world::Era;
 
@@ -37,7 +37,7 @@ impl<M: Memory> Dev<M> {
     /// `near` names an actor of its map, warp to its `spot` once Link has
     /// landed, as `dev warp` does. With `near`, Link already in the map at
     /// the age it asks skips the teleport and warps there at once.
-    /// Refuses a place no exit arrives at, an actor the map doesn't place,
+    /// Refuses a place the game never takes Link to, an actor the map doesn't place,
     /// and `top` or `below` of one with no body, before anything is sent.
     pub fn teleport(
         &self,
@@ -66,7 +66,7 @@ impl<M: Memory> Dev<M> {
         hold: Option<&[String]>,
     ) -> Result<Teleported> {
         let place = Place::parse(place)?;
-        timed("places", || known(&place, &places(romfs)?))?;
+        timed("places", || sendable(romfs, &place))?;
         let aim = timed("aim", || {
             near.map(|actor| stand::aim(romfs, &place.map, &actor.parse()?, spot, None))
                 .transpose()
