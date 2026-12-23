@@ -1,16 +1,16 @@
 //! The dev switches, held on Link's update.
 
-use core::slice;
 use core::sync::atomic::Ordering;
 
 use super::dev::{player, single};
+use super::gamedata::{entry, get_int};
 use super::shared;
 use crate::Table;
 use crate::layout::At;
 use crate::layout::actor::Actor;
-use crate::layout::data::{GameData, INT, Int, Kind, STRING64, String64, Table as Values};
-use crate::saved::{self, InTable, Saved};
-use crate::switches::{Cap, Meter, bag_cap, held, index, meter, take_kill, top_up};
+use crate::layout::data::{GameData, INT, Int, STRING64, String64};
+use crate::saved;
+use crate::switches::{Cap, Meter, bag_cap, held, meter, take_kill, top_up};
 
 /// Top each value a switch that is on holds up to its cap. A value at its
 /// cap, or one GameData doesn't hold yet, is left alone.
@@ -64,56 +64,4 @@ pub(super) unsafe fn cap(gd: At<GameData>, flags: u32, of: Cap) -> Option<i32> {
         // `in_seed` has picked the bag or a fixed cap.
         Cap::Bombchus => None,
     }
-}
-
-/// The Int `id`'s current value, if GameData holds it.
-pub(super) unsafe fn get_int(gd: At<GameData>, id: Saved<saved::Int>) -> Option<i32> {
-    unsafe { entry(gd, INT, id).map(|int| int.get(Int::NOW)) }
-}
-
-/// Sets the Int `id` and its saved copy to `n`, if GameData holds it.
-pub(super) unsafe fn set_int(gd: At<GameData>, id: Saved<saved::Int>, n: i32) {
-    if let Some(at) = unsafe { entry(gd, INT, id) } {
-        unsafe { at.set(Int::NOW, n) };
-        unsafe { at.set(Int::SAVED, n) };
-    }
-}
-
-/// Adds `n` to the Int `id`, and sets its saved copy to the sum, if
-/// GameData holds it.
-pub(super) unsafe fn add_int(gd: At<GameData>, id: Saved<saved::Int>, n: i32) {
-    if let Some(at) = unsafe { entry(gd, INT, id) } {
-        let sum = unsafe { at.get(Int::NOW) }.saturating_add(n);
-        unsafe { at.set(Int::NOW, sum) };
-        unsafe { at.set(Int::SAVED, sum) };
-    }
-}
-
-/// `id`'s value, if GameData holds it.
-///
-/// # Safety
-/// `gd` is GameData.
-#[inline(always)]
-pub(super) unsafe fn entry<K: InTable>(
-    gd: At<GameData>,
-    kind: Kind<K::Value>,
-    id: Saved<K>,
-) -> Option<At<K::Value>> {
-    unsafe { place(gd, kind.0, id.id()) }.map(At::new)
-}
-
-/// Where `id`'s value sits, of a [`Kind`] given as its numbers: one
-/// function for every type.
-unsafe fn place(
-    gd: At<GameData>,
-    (table, row, value): (usize, usize, usize),
-    id: u32,
-) -> Option<usize> {
-    let tables = gd.within(GameData::TABLES);
-    let table = tables.nth(table);
-    let map = unsafe { table.to(Values::MAP)? };
-    let size = unsafe { table.get(Values::MAP_SIZE) } as usize;
-    let pairs = unsafe { slice::from_raw_parts(map.ptr(), size) };
-    let i = index(pairs, unsafe { table.get(Values::COUNT) }, id)?;
-    Some(unsafe { table.to(Values::ROWS)? }.0 + i * row + value)
 }

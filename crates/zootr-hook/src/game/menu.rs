@@ -81,7 +81,7 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
     }
     let slots = table.slots.map(|s| s.map(|s| s.actors));
     let ms = songbook::ms(&table);
-    let clock = songbook::now();
+    let clock = dev::now();
     let state = |i: i32| At::<PadState>::new(states as usize).nth(i as usize);
     // SAFETY: the call wrote `n` states.
     let now = Buttons(unsafe { state(0).get(PadState::BUTTONS) } as u32);

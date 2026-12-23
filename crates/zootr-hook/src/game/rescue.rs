@@ -15,7 +15,7 @@ use core::sync::atomic::AtomicU32;
 use core::sync::atomic::Ordering::Relaxed;
 
 use super::dev::{self, arrival, get_bool, request_event, single};
-use super::refill::entry;
+use super::gamedata::entry;
 use super::rt::memcpy;
 use super::shared;
 use super::start::go;
@@ -76,7 +76,7 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: At<Actor>) {
         let armed = state.armed.load(Relaxed) != 0;
         let from = state.from.load(Relaxed);
         let mut clock = Clock { since, from, armed };
-        let act = decide(&mut clock, seen, super::songbook::now());
+        let act = decide(&mut clock, seen, dev::now());
         // Link's update may run on two threads at once: only the one that
         // takes the clock or the load acts on it.
         let took =

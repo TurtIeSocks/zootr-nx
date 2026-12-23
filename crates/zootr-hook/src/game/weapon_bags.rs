@@ -1,6 +1,6 @@
 //! The first Bow and Slingshot come with the bag that holds their ammo.
 
-use super::{OFFSETS, dev, full_wallets, hooked, name, refill, shared};
+use super::{OFFSETS, dev, full_wallets, gamedata, hooked, name, shared};
 use crate::layout::At;
 use crate::layout::data::{STRING64, String64};
 use crate::layout::pouch::Pouch;
@@ -85,7 +85,7 @@ unsafe fn ensure(main: usize, table: &Table, pouch: At<Pouch>, added: Option<u32
             return;
         };
         for bag in BAGS {
-            let empty = refill::entry(gd, STRING64, bag.slot)
+            let empty = gamedata::entry(gd, STRING64, bag.slot)
                 .is_some_and(|value| value.get(String64::FIRST) == 0);
             // The actual ownership flag covers stand-ins and older saves.
             if empty

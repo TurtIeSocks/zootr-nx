@@ -2,7 +2,7 @@
 //! game's own fill on get (`IsItemStockMaxIfGet`) fills a bag's ammo but
 //! not rupees, which no pouch stock holds.
 
-use super::{dev, refill};
+use super::{dev, gamedata};
 use crate::Table;
 use crate::saved::RUPEES;
 use crate::switches::{top_up, wallet_cap};
@@ -20,8 +20,8 @@ pub(super) unsafe fn fill(main: usize, table: &Table, added: Option<&[u8]>) {
     let Some(gd) = (unsafe { dev::single(main, table.offsets.gamedata) }) else {
         return;
     };
-    let now = unsafe { refill::get_int(gd, RUPEES) };
+    let now = unsafe { gamedata::get_int(gd, RUPEES) };
     if let Some(full) = now.and_then(|n| top_up(n, cap)) {
-        unsafe { refill::set_int(gd, RUPEES, full) };
+        unsafe { gamedata::set_int(gd, RUPEES, full) };
     }
 }

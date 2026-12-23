@@ -1,8 +1,7 @@
 //! Triforce Hunt's win: see [`crate::hunt`].
 
-use super::dev::{get_bool_exp, idle, request_event, single};
+use super::dev::{get_bool_exp, idle, now, request_event, single};
 use super::shared;
-use super::songbook::now;
 use crate::hunt::{EVENT, SAVE};
 use crate::layout::At;
 use crate::layout::actor::Actor;

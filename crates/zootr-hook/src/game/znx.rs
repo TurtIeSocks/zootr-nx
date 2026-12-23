@@ -1,7 +1,7 @@
 //! The − menu's Randomizer tab: its place in the header, first of four.
 
 use super::dev::{get_bool, set_bool, single};
-use super::refill::{entry, get_int, set_int};
+use super::gamedata::{entry, get_int, set_int};
 use super::start::current_banc;
 use super::table;
 use crate::build::Message;

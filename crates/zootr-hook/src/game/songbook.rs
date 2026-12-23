@@ -9,8 +9,8 @@
 
 use core::slice;
 
-use super::dev::{clock, single};
-use super::refill::{entry, get_int};
+use super::dev::{now, single};
+use super::gamedata::{entry, get_int};
 use super::start::Y;
 use super::znx::line;
 use super::{hooked, shared};
@@ -34,12 +34,6 @@ const _: () = assert!(TAP.0 == crate::ui::Buttons::Y.0);
 /// one-tap songs.
 pub(super) fn ms(table: &Table) -> Option<u64> {
     (table.flags & ONE_TAP_SONGS != 0).then(now)
-}
-
-/// The system clock, in milliseconds.
-pub(super) fn now() -> u64 {
-    let (now, rate) = clock();
-    now / (rate / 1000).max(1)
 }
 
 /// The ocarina's input, each frame the ocarina is out: note what the

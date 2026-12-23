@@ -3,9 +3,8 @@
 //! ([`crate::fairies`]). They share one settle: the shared page has no
 //! room for two.
 
-use super::dev::{get_bool, get_bool_exp, idle, request_event, single};
+use super::dev::{get_bool, get_bool_exp, idle, now, request_event, single};
 use super::shared;
-use super::songbook::now;
 use crate::layout::At;
 use crate::layout::actor::Actor;
 use crate::saved::{FAIRY_DUE, GANONS_BOSS_KEY_DUE, HAS_GANONS_BOSS_KEY};

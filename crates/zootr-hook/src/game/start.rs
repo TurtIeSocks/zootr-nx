@@ -4,10 +4,9 @@
 //! for [`RETURN_EVENT`] to the start the patch's fixed starts name for his
 //! map, else the table's for his age.
 
-use super::dev::{Arg, get_bool, idle, map_change, request_event, set_bool, single};
-use super::refill::{entry, get_int};
+use super::dev::{Arg, get_bool, idle, map_change, now, request_event, set_bool, single};
+use super::gamedata::{entry, get_int};
 use super::shared;
-use super::songbook::now;
 use crate::layout::At;
 use crate::layout::actor::Actor;
 use crate::layout::data::{GameData, STRING64, String64};

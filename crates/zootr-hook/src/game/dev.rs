@@ -211,6 +211,12 @@ pub(super) fn clock() -> (u64, u64) {
     unsafe { (tick_stub(), tick_frequency_stub()) }
 }
 
+/// The system clock, in milliseconds.
+pub(super) fn now() -> u64 {
+    let (now, rate) = clock();
+    now / (rate / 1000).max(1)
+}
+
 /// Copy `text` to `to`, NUL included, if it fits in `room`.
 unsafe fn put(to: At<Text>, room: u32, text: &[u8]) -> bool {
     let fits = !to.is_null() && text.len() <= room as usize;
