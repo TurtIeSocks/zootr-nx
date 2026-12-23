@@ -98,6 +98,7 @@ pub mod kept;
 pub mod key_rooms;
 pub mod key_tints;
 pub mod keys;
+mod lake;
 pub mod ledger;
 mod lizalfos;
 pub mod logic;

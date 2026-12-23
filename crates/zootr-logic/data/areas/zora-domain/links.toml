@@ -37,7 +37,8 @@ from = "hyrule-field-child"
 to = "zora-domain-child"
 needs = "silver-scale"
 
+# The adult's end stands in the lake's ice until Morpha falls.
 [[exit]]
 from = "hyrule-field-adult"
 to = "zora-domain-adult"
-needs = "silver-scale"
+needs = "silver-scale and beat:morpha"

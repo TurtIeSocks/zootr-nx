@@ -65,6 +65,7 @@ door-of-time = "open"
 jabu-open = true
 open-waterfall = true
 adult-deku-tree = true
+lake-refilled = true
 shuffle-dungeon-entrances = "on-ganon"
 shuffle-overworld-entrances = true
 shuffle-boss-entrances = "on"

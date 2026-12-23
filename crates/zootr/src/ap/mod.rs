@@ -78,6 +78,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::JabuOpen,
     Setting::OpenWaterfall,
     Setting::AdultDekuTree,
+    Setting::LakeRefilled,
     Setting::ShuffleDungeonEntrances,
     Setting::ShuffleOverworldEntrances,
     Setting::ShuffleBossEntrances,

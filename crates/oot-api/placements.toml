@@ -92,6 +92,20 @@ LHLabAdultDoor = 15284459180299991776
 LHFishingHoleChildDoor = 10454826140585612685
 LHFishingHoleAdultDoor = 15341868844277447527
 LHWaterTempleMouthWall = 2935529029587700987
+# The adult's lake as Morpha leaves it: the water, and the running waterfall.
+LHFullWaterPlane1 = 2888466904342939283
+LHFullWaterPlane2 = 10949872875611029346
+LHRunningWaterfall = 10939367761583314901
+# And before: what stands there while the lake is drained and frozen.
+LHDrainedWaterPlane = 3527302478713063274
+LHDriedRiverbed = 14777272506603298225
+LHIce = 16045266178242147366
+LHIceGround = 12601548480459420590
+LHIceEnemyWall = 6571578509381292300
+LHIceMist = 9669897680391814736
+LHIceCameraMist = 12308544254010497327
+LHDryWaterfall = 123547500362092674
+LHDryWaterfallMist = 10396830919740345344
 
 # Market
 MarketGuardHouseChildDoor = 15490452738403473217

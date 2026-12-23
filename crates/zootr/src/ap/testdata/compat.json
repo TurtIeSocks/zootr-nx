@@ -1035,6 +1035,7 @@
       "mixed"
     ],
     "king-zora-moved": "toggle",
+    "lake-refilled": "toggle",
     "links-pocket": [
       "off",
       "stone-or-medallion",

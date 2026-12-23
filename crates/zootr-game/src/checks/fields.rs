@@ -85,8 +85,13 @@ pub fn set_fields(root: &mut Byml, fields: &[String]) -> Result<Vec<u64>> {
                     *slot = Byml::Float(number.with_context(|| format!("{value} isn't a number"))?);
                 }
                 map => {
-                    map.as_mut_map()?
-                        .insert((*last).into(), Byml::String((*value).into()));
+                    let map = map.as_mut_map()?;
+                    // A true or false there stays one.
+                    let value = match map.get(*last) {
+                        Some(Byml::Bool(_)) => Byml::Bool(value.parse()?),
+                        _ => Byml::String((*value).into()),
+                    };
+                    map.insert((*last).into(), value);
                 }
             }
             changed.push(hash);
