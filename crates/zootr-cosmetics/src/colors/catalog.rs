@@ -522,8 +522,8 @@ pub const PALETTES: &[Palette] = &[
         names: &[],
         writes: &[
             tint(&HAMMER, [130, 120, 107]),
-            tint_icon(&icon::HAMMER, Part::ALL, [99, 88, 73]),
-            tint_icon(&icon::HAMMER_POUCH, Part::ALL, [100, 89, 74]),
+            tint_icon(&icon::HAMMER, Part::ALL, [99, 88, 73]).like([130, 120, 107]),
+            tint_icon(&icon::HAMMER_POUCH, Part::ALL, [100, 89, 74]).like([130, 120, 107]),
         ],
     },
     Palette {
@@ -668,7 +668,8 @@ pub const PALETTES: &[Palette] = &[
                 &icon::SILVER_GAUNTLETS,
                 Part::ALL.under(0.2),
                 [175, 171, 161],
-            ),
+            )
+            .like([148, 141, 134]),
             band_icon(&icon::SILVER_GAUNTLETS, ICON_GEM, [74, 18, 19]).at(1),
         ],
     },

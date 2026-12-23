@@ -460,11 +460,11 @@ fn paint_jobs(rgba: &mut [u8], jobs: &[Job], checked: bool) -> Result<()> {
     let tints: Vec<_> = jobs
         .iter()
         .filter_map(|j| match j.write.kind {
-            Kind::Tint { part, .. } => Some((part, j.goal)),
+            Kind::Tint { part, .. } => Some((part, j)),
             _ => None,
         })
         .collect();
-    let Some(&(part, goal)) = tints.first() else {
+    let Some(&(part, job)) = tints.first() else {
         paint::shift(rgba, &bands);
         return Ok(());
     };
@@ -474,7 +474,11 @@ fn paint_jobs(rgba: &mut [u8], jobs: &[Job], checked: bool) -> Result<()> {
     );
     let was = rgba.to_vec();
     paint::shift(rgba, &bands);
-    paint::tint_part(rgba, &was, part, brightened(goal, mean_luma(&was, part)));
+    let luma = match job.write.like {
+        Some(like) => paint::luma(&like),
+        None => mean_luma(&was, part),
+    };
+    paint::tint_part(rgba, &was, part, brightened(job.goal, luma));
     Ok(())
 }
 
@@ -655,6 +659,53 @@ mod tests {
                     if off > 20.0 {
                         let path = icon.write.texture().unwrap().path();
                         far.push(format!("{} {pick:?} {path}: {off:.0} off", palette.id));
+                    }
+                }
+            }
+        }
+        assert!(far.is_empty(), "{}", far.join("\n"));
+    }
+
+    /// A tint's channel stops at 255, so an icon darker than its model
+    /// can't be brought to the same color by its own brightness.
+    #[test]
+    fn a_tinted_icon_is_as_vivid_as_its_model() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut far = Vec::new();
+        for palette in PALETTES.iter().filter(|p| p.group == Group::Gear) {
+            for pick in [[176, 48, 48], [32, 80, 208], [208, 32, 144], [230, 200, 60]] {
+                let (mut icons, mut models) = (Vec::new(), Vec::new());
+                for job in jobs(palette, &Picked::of(pick)).unwrap() {
+                    let Kind::Tint { texture, part, .. } = job.write.kind else {
+                        continue;
+                    };
+                    let path = texture.path();
+                    let was = top_level(&romfs.read(path).unwrap()).unwrap().rgba;
+                    let mut rgba = was.clone();
+                    paint_jobs(&mut rgba, &[job], true).unwrap();
+                    let mut texels = rgba
+                        .chunks(4)
+                        .zip(was.chunks(4))
+                        .zip(paint::heights(was.len()));
+                    let mut painted = Vec::new();
+                    for ((px, was), at) in &mut texels {
+                        if part.take(was, at).is_some() {
+                            painted.extend_from_slice(px);
+                        }
+                    }
+                    let vivid = paint::hsv(mean(&painted, Part::ALL)).1;
+                    match path.starts_with(crate::paths::ICONS) {
+                        true => icons.push((path, vivid)),
+                        false => models.push(vivid),
+                    }
+                }
+                for (path, vivid) in icons {
+                    let off = models.iter().map(|m| (m - vivid).abs());
+                    let off = off.fold(1.0, f32::min);
+                    if off > 0.1 {
+                        far.push(format!("{} {pick:?} {path}: {off:.2} off", palette.id));
                     }
                 }
             }
