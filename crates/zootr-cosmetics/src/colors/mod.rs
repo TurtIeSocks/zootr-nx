@@ -19,7 +19,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{material_param, redraw, rename, set_material_param, top_level, vfx};
 use ounce_romfs::ModBuilder;
 
-use crate::paint::{self, Band, Color};
+use crate::paint::{self, Band, Color, Part};
 use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
 use files::Tex;
@@ -93,8 +93,8 @@ fn jobs<'a>(palette: &'a Palette, picked: &Picked) -> Result<Vec<Job<'a>>> {
             goal: slots[write.slot],
             by_material: false,
         };
-        if let Some(vanilla) = write.vanilla() {
-            job.goal = job.follow(vanilla);
+        if let Some(own) = write.follows() {
+            job.goal = job.follow(own);
         }
         job
     };
@@ -133,7 +133,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
         for job in jobs(palette(id)?, picked)? {
             match (job.write.texture(), &job.write.kind) {
                 (Some(texture), _) => {
-                    let textures = by_file.entry(texture.path).or_default();
+                    let textures = by_file.entry(texture.path()).or_default();
                     match textures.iter_mut().find(|(t, _)| t.key() == texture.key()) {
                         Some((_, jobs)) => jobs.push(job),
                         None => textures.push((texture, vec![job])),
@@ -382,16 +382,16 @@ fn paint_texture(
     checked: bool,
     reach: &Reach,
 ) -> Result<()> {
-    let data = builder.read(texture.path)?;
+    let data = builder.read(texture.path())?;
     let mut rgba = top_level(&data)?.rgba;
     paint_jobs(&mut rgba, jobs, checked)?;
     let drawn = redraw(&data, &rgba, |_, _| false)?;
     let copy = texture.copy.as_ref();
     let names = copy.map(|c| {
-        let names = copies(texture.path, c).map(|(a, ms)| (a, reach.models(a, ms)));
+        let names = copies(texture.path(), c).map(|(a, ms)| (a, reach.models(a, ms)));
         (c.mark, names.collect())
     });
-    write_painted(builder, texture.path, &drawn, names)?;
+    write_painted(builder, texture.path(), &drawn, names)?;
     if let Some(metal) = texture.metal {
         let data = builder.read(metal)?;
         let mut rgba = top_level(&data)?.rgba;
@@ -450,8 +450,8 @@ fn paint_jobs(rgba: &mut [u8], jobs: &[Job], checked: bool) -> Result<()> {
     let bands: Vec<Band> = jobs
         .iter()
         .filter_map(|j| match j.write.kind {
-            Kind::Band { hues, .. } => Some(Band {
-                hues,
+            Kind::Band { part, .. } => Some(Band {
+                part,
                 to: paint::hsv(j.goal),
             }),
             _ => None,
@@ -459,17 +459,26 @@ fn paint_jobs(rgba: &mut [u8], jobs: &[Job], checked: bool) -> Result<()> {
         .collect();
     let tints: Vec<_> = jobs
         .iter()
-        .filter(|j| matches!(j.write.kind, Kind::Tint { .. }))
+        .filter_map(|j| match j.write.kind {
+            Kind::Tint { part, .. } => Some((part, j)),
+            _ => None,
+        })
         .collect();
+    let Some(&(part, job)) = tints.first() else {
+        paint::shift(rgba, &bands);
+        return Ok(());
+    };
     ensure!(
-        tints.is_empty() || (bands.is_empty() && tints.len() == 1),
-        "a tint shares its texture"
+        tints.len() == 1 && bands.iter().all(|b| b.part.apart(&part)),
+        "a tint shares its texels"
     );
+    let was = rgba.to_vec();
     paint::shift(rgba, &bands);
-    if let [tint] = tints[..] {
-        let color = brightened(tint.goal, mean_luma(rgba));
-        paint::tint(rgba, color);
-    }
+    let luma = match job.write.like {
+        Some(like) => paint::luma(&like),
+        None => mean_luma(&was, part),
+    };
+    paint::tint_part(rgba, &was, part, brightened(job.goal, luma));
     Ok(())
 }
 
@@ -487,15 +496,14 @@ fn check(rgba: &[u8], write: &Write) -> Result<()> {
     Ok(())
 }
 
-/// What a write's part averages in `rgba`: its band's texels, or every
-/// texel for a tint.
+/// What a write's part averages in `rgba`.
 fn measure(rgba: &[u8], write: &Write) -> Result<Color> {
     match write.kind {
-        Kind::Band { hues, .. } => {
-            let (h, s, v) = paint::mean(rgba, hues).context("no texel in the band")?;
+        Kind::Band { part, .. } => {
+            let (h, s, v) = paint::mean(rgba, part).context("no texel in the band")?;
             Ok(paint::rgb(h, s, v))
         }
-        Kind::Tint { .. } => Ok(mean(rgba)),
+        Kind::Tint { part, .. } => Ok(mean(rgba, part)),
         Kind::Param { .. } | Kind::Vfx { .. } | Kind::Layout { .. } => {
             anyhow::bail!("only a texture has texels")
         }
@@ -518,21 +526,22 @@ fn matches(write: &Write, got: Color, want: Color) -> bool {
     }
 }
 
-/// The average color of `rgba`.
-fn mean(rgba: &[u8]) -> Color {
-    let n = (rgba.len() / 4).max(1) as u64;
-    std::array::from_fn(|c| {
-        let sum: u64 = rgba.chunks(4).map(|px| px[c] as u64).sum();
-        (sum / n) as u8
-    })
+/// The average color of `rgba`'s texels in `part`.
+fn mean(rgba: &[u8], part: Part) -> Color {
+    std::array::from_fn(|c| average(rgba, part, |px| px[c] as u32) as u8)
 }
 
-fn mean_luma(rgba: &[u8]) -> u32 {
-    let n = (rgba.len() / 4).max(1) as u64;
-    (rgba.chunks(4).map(|px| paint::luma(px) as u64).sum::<u64>() / n) as u32
+fn mean_luma(rgba: &[u8], part: Part) -> u32 {
+    average(rgba, part, paint::luma)
 }
 
-/// The tint that brings a texture whose texels average `luma` to `goal`
+fn average(rgba: &[u8], part: Part, of: impl Fn(&[u8]) -> u32) -> u32 {
+    let (sum, n) =
+        (part.texels(rgba)).fold((0u64, 0u64), |(sum, n), px| (sum + of(px) as u64, n + 1));
+    (sum / n.max(1)) as u32
+}
+
+/// The tint that brings a part whose texels average `luma` to `goal`
 /// on average: a tint scales by brightness, so a dark texture needs a
 /// brighter one.
 fn brightened(goal: Color, luma: u32) -> Color {
@@ -570,6 +579,138 @@ mod tests {
         for &(follower, leader) in catalog::FOLLOWS {
             assert!(palette(follower).is_ok() && palette(leader).is_ok());
         }
+    }
+
+    /// An item's picture in the menus follows its palette. Hair and brows
+    /// have no item.
+    #[test]
+    fn every_item_palette_paints_its_icon() {
+        let icon = |w: &Write| {
+            w.texture()
+                .is_some_and(|t| t.path().starts_with(crate::paths::ICONS))
+        };
+        for p in PALETTES {
+            let item = matches!(p.group, Group::Link | Group::Gear);
+            let item = item && !matches!(p.id, "hair" | "brows");
+            assert_eq!(p.writes.iter().any(icon), item, "{}", p.id);
+        }
+    }
+
+    /// Painted by every palette at once, as the belt and the vest are, an
+    /// icon keeps its outline and whatever no part takes.
+    #[test]
+    fn an_icon_keeps_its_outline_and_what_no_part_takes() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut icons: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
+        for palette in PALETTES {
+            for job in jobs(palette, &Picked::of([230, 80, 170])).unwrap() {
+                let icon = |t: &&Tex| t.path().starts_with(crate::paths::ICONS);
+                if let Some(t) = job.write.texture().filter(icon) {
+                    icons.entry(t.path()).or_default().push(job);
+                }
+            }
+        }
+        for (path, jobs) in icons {
+            let was = top_level(&romfs.read(path).unwrap()).unwrap().rgba;
+            let mut rgba = was.clone();
+            paint_jobs(&mut rgba, &jobs, true).unwrap();
+            let part = |j: &Job| match j.write.kind {
+                Kind::Band { part, .. } | Kind::Tint { part, .. } => part,
+                _ => unreachable!("an icon is a texture"),
+            };
+            let parts: Vec<Part> = jobs.iter().map(part).collect();
+            let texels = rgba.chunks(4).zip(was.chunks(4));
+            for (at, (px, was)) in paint::heights(was.len()).zip(texels) {
+                assert_eq!(px[3], was[3], "{path}");
+                let taken = parts.iter().any(|p| p.take(was, at).is_some());
+                assert!(taken || px == was, "{path} at {at}");
+                assert!(!taken || was[3] > 0, "{path} paints a clear texel");
+            }
+        }
+    }
+
+    /// An icon's art can draw a part in another color than the model wears
+    /// (the tunics' belts are red). Its paint lands by the model's anyway.
+    #[test]
+    fn an_icons_part_lands_by_a_part_of_the_model() {
+        let mut far = Vec::new();
+        for palette in PALETTES {
+            for pick in [[32, 160, 64], [32, 80, 208], [208, 32, 144]] {
+                let jobs = jobs(palette, &Picked::of(pick)).unwrap();
+                let icon = |j: &&Job| {
+                    let path = j.write.texture().map(Tex::path);
+                    path.is_some_and(|p| p.starts_with(crate::paths::ICONS))
+                };
+                let (icons, models): (Vec<_>, Vec<_>) = jobs.iter().partition(icon);
+                for icon in icons {
+                    if let Some(like) = icon.write.like {
+                        let worn = models.iter().any(|m| m.write.vanilla() == Some(like));
+                        assert!(worn, "{} has no part of {like:?}", palette.id);
+                    }
+                    let hue = |j: &Job| paint::hsv(j.goal).0 * 360.0;
+                    let slot = models.iter().filter(|m| m.write.slot == icon.write.slot);
+                    let off = slot.map(|m| {
+                        let off = (hue(m) - hue(icon)).abs();
+                        off.min(360.0 - off)
+                    });
+                    let off = off.fold(360.0, f32::min);
+                    if off > 20.0 {
+                        let path = icon.write.texture().unwrap().path();
+                        far.push(format!("{} {pick:?} {path}: {off:.0} off", palette.id));
+                    }
+                }
+            }
+        }
+        assert!(far.is_empty(), "{}", far.join("\n"));
+    }
+
+    /// A tint's channel stops at 255, so an icon darker than its model
+    /// can't be brought to the same color by its own brightness.
+    #[test]
+    fn a_tinted_icon_is_as_vivid_as_its_model() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut far = Vec::new();
+        for palette in PALETTES.iter().filter(|p| p.group == Group::Gear) {
+            for pick in [[176, 48, 48], [32, 80, 208], [208, 32, 144], [230, 200, 60]] {
+                let (mut icons, mut models) = (Vec::new(), Vec::new());
+                for job in jobs(palette, &Picked::of(pick)).unwrap() {
+                    let Kind::Tint { texture, part, .. } = job.write.kind else {
+                        continue;
+                    };
+                    let path = texture.path();
+                    let was = top_level(&romfs.read(path).unwrap()).unwrap().rgba;
+                    let mut rgba = was.clone();
+                    paint_jobs(&mut rgba, &[job], true).unwrap();
+                    let mut texels = rgba
+                        .chunks(4)
+                        .zip(was.chunks(4))
+                        .zip(paint::heights(was.len()));
+                    let mut painted = Vec::new();
+                    for ((px, was), at) in &mut texels {
+                        if part.take(was, at).is_some() {
+                            painted.extend_from_slice(px);
+                        }
+                    }
+                    let vivid = paint::hsv(mean(&painted, Part::ALL)).1;
+                    match path.starts_with(crate::paths::ICONS) {
+                        true => icons.push((path, vivid)),
+                        false => models.push(vivid),
+                    }
+                }
+                for (path, vivid) in icons {
+                    let off = models.iter().map(|m| (m - vivid).abs());
+                    let off = off.fold(1.0, f32::min);
+                    if off > 0.1 {
+                        far.push(format!("{} {pick:?} {path}: {off:.2} off", palette.id));
+                    }
+                }
+            }
+        }
+        assert!(far.is_empty(), "{}", far.join("\n"));
     }
 
     #[test]
@@ -709,12 +850,12 @@ mod tests {
                 }
                 let texture = w.texture().unwrap();
                 let path = match &texture.copy {
-                    None => texture.path.to_owned(),
+                    None => texture.path().to_owned(),
                     Some(copy) => {
-                        let name = name(texture.path);
-                        for (alias, models) in copies(texture.path, copy) {
+                        let name = name(texture.path());
+                        for (alias, models) in copies(texture.path(), copy) {
                             let to = marked(alias, copy.mark).unwrap();
-                            let path = texture.path.replace(name, &to);
+                            let path = texture.path().replace(name, &to);
                             assert!(dir.join("romfs").join(&path).exists(), "{path} is written");
                             for model in models {
                                 let data = crate::game::read_built(&romfs, &dir, model);
@@ -742,16 +883,16 @@ mod tests {
                         }
                         let to = marked(name, copy.mark).unwrap();
                         assert!(
-                            !dir.join("romfs").join(texture.path).exists(),
+                            !dir.join("romfs").join(texture.path()).exists(),
                             "{name} is left alone"
                         );
-                        texture.path.replace(name, &to)
+                        texture.path().replace(name, &to)
                     }
                 };
                 let built = crate::game::read_built(&romfs, &dir, &path);
                 let rgba = texture.texels(&built).unwrap().rgba;
                 let vanilla = texture
-                    .texels(&romfs.read(texture.path).unwrap())
+                    .texels(&romfs.read(texture.path()).unwrap())
                     .unwrap()
                     .rgba;
                 assert_ne!(rgba, vanilla, "{} {path} is painted", palette.id);
@@ -834,9 +975,9 @@ mod tests {
                     continue;
                 }
                 let texture = write.texture().unwrap();
-                let path = texture.name.unwrap_or(texture.path);
+                let path = texture.name.unwrap_or(texture.path());
                 let rgba = texture
-                    .texels(&romfs.read(texture.path).unwrap())
+                    .texels(&romfs.read(texture.path()).unwrap())
                     .unwrap()
                     .rgba;
                 match measure(&rgba, write) {
