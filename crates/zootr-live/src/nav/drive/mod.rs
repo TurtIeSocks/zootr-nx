@@ -82,6 +82,10 @@ const TURNS: usize = 3;
 const CLOSE_IN: usize = 3;
 /// `go`: a leg that covers under this share of the distance is a block.
 const STUCK: f32 = 0.5;
+/// The least a push must mean to cover to have Link running, in m: held
+/// under 0.24 s the stick took him 0.1 to 0.3 m of the 0.5 to 1.2 m asked,
+/// with nothing in the way (98 pushes, Mac, 2026-12-23).
+const RUNS: f32 = 1.2;
 /// How far a push must move Link for the way he went to stand in for his
 /// heading, in m.
 const WENT: f32 = 0.2;
@@ -145,10 +149,15 @@ fn turned(yaw: f32, eighths: i32) -> f32 {
     yaw - eighths as f32 * std::f32::consts::FRAC_PI_4
 }
 
-/// Whether a leg that meant to cover `expected` m was stopped: it moved
-/// under half of it, and neither dropped nor climbed.
-fn stuck(before: [f32; 3], after: [f32; 3], expected: f32) -> bool {
-    flat(before, after) < STUCK * expected && rise(before, after).abs() <= LEVEL
+/// Whether a leg toward `to` that meant to cover `expected` m was stopped:
+/// it neither dropped nor climbed, and moved under half of it, or for one
+/// too short to run ([`RUNS`]) came no nearer.
+fn stuck(before: [f32; 3], after: [f32; 3], to: [f32; 3], expected: f32) -> bool {
+    let stopped = match expected < RUNS {
+        true => flat(before, to) - flat(after, to) < STILL,
+        false => flat(before, after) < STUCK * expected,
+    };
+    stopped && rise(before, after).abs() <= LEVEL
 }
 
 /// Link, the stick and the game's state, for walking him around.
@@ -485,7 +494,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             Some(Reason::Event)
         } else if flat(now, goal) <= arrive {
             None
-        } else if stuck(here, now, secs * SPEED) {
+        } else if stuck(here, now, goal, secs * SPEED) {
             Some(Reason::Blocked)
         } else {
             Some(Reason::NoRoute)
@@ -577,7 +586,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
                     return Ok((Some(Reason::VoidedOut), legs));
                 }
             }
-            if !stuck(here, now, secs * speed(via)) {
+            if !stuck(here, now, target, secs * speed(via)) {
                 continue;
             }
             if blocked.is_some_and(|b| flat(b, target) <= REACHED) {
@@ -613,9 +622,19 @@ mod tests {
     #[test]
     fn a_leg_is_stuck_under_half_the_distance_unless_his_height_changed() {
         let to = |x: f32, y: f32| [x, y, 0.0];
-        assert!(stuck(ORIGIN, to(2.0, 0.0), 5.0));
-        assert!(!stuck(ORIGIN, to(3.0, 0.0), 5.0));
-        assert!(!stuck(ORIGIN, to(0.5, 1.0), 5.0));
+        let goal = to(5.0, 0.0);
+        assert!(stuck(ORIGIN, to(2.0, 0.0), goal, 5.0));
+        assert!(!stuck(ORIGIN, to(3.0, 0.0), goal, 5.0));
+        assert!(!stuck(ORIGIN, to(0.5, 1.0), goal, 5.0));
+    }
+
+    #[test]
+    fn a_leg_too_short_to_run_is_stuck_only_when_it_came_no_nearer() {
+        let goal = [0.8, 0.0, 0.0];
+        assert!(!stuck(ORIGIN, [0.2, 0.0, 0.0], goal, 0.8));
+        assert!(stuck(ORIGIN, [0.02, 0.0, 0.0], goal, 0.8));
+        // Slid along a wall.
+        assert!(stuck(ORIGIN, [0.0, 0.0, 0.3], goal, 0.8));
     }
 
     #[test]
