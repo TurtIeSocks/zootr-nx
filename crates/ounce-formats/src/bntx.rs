@@ -338,18 +338,11 @@ pub fn redraw(
 ) -> Result<Vec<u8>> {
     let brti = first(data)?;
     let (info, kept) = prepared(data, brti, rgba, keep)?;
-    let key = redraw_key(data, rgba, &kept);
-    if let Some(out) = redrawn().lock().unwrap().get(&key) {
-        return Ok(out.clone());
-    }
-    let out = encode(data, brti, &info, rgba, &kept)?;
-    redrawn().lock().unwrap().insert(key, out.clone());
-    Ok(out)
+    encode_once(data, brti, &info, rgba, &kept)
 }
 
 /// [`redraw`] for every layer of a file's first texture, each as `paint`
-/// leaves it: a texel it doesn't change is kept. The result isn't, for the
-/// process.
+/// leaves it: a texel it doesn't change is kept.
 pub fn repaint(data: &[u8], paint: impl Fn(&mut Texture)) -> Result<Vec<u8>> {
     let brti = first(data)?;
     let info = Info::read(data, brti)?;
@@ -360,7 +353,7 @@ pub fn repaint(data: &[u8], paint: impl Fn(&mut Texture)) -> Result<Vec<u8>> {
         paint(&mut picture);
         let texels = was.rgba.chunks(4).zip(picture.rgba.chunks(4));
         let kept: Vec<bool> = texels.map(|(was, now)| was == now).collect();
-        encode(&out, brti, &layer, &picture.rgba, &kept)
+        encode_once(&out, brti, &layer, &picture.rgba, &kept)
     })
 }
 
@@ -443,7 +436,24 @@ fn prepared(
     Ok((info, kept))
 }
 
-/// The files [`redraw`] made, by [`redraw_key`].
+/// [`encode`], or what it made of the same inputs before.
+fn encode_once(
+    data: &[u8],
+    brti: usize,
+    info: &Info,
+    rgba: &[u8],
+    kept: &[bool],
+) -> Result<Vec<u8>> {
+    let key = redraw_key(data, info.start, rgba, kept);
+    if let Some(out) = redrawn().lock().unwrap().get(&key) {
+        return Ok(out.clone());
+    }
+    let out = encode(data, brti, info, rgba, kept)?;
+    redrawn().lock().unwrap().insert(key, out.clone());
+    Ok(out)
+}
+
+/// The files [`encode_once`] made, by [`redraw_key`].
 fn redrawn() -> &'static Mutex<HashMap<[u64; 2], Vec<u8>>> {
     static REDRAWN: OnceLock<Mutex<HashMap<[u64; 2], Vec<u8>>>> = OnceLock::new();
     REDRAWN.get_or_init(Default::default)
@@ -451,10 +461,10 @@ fn redrawn() -> &'static Mutex<HashMap<[u64; 2], Vec<u8>>> {
 
 /// A redraw's inputs hashed twice over, salted apart: 128 bits, so two
 /// different redraws never share a key in practice.
-fn redraw_key(data: &[u8], rgba: &[u8], kept: &[bool]) -> [u64; 2] {
+fn redraw_key(data: &[u8], start: usize, rgba: &[u8], kept: &[bool]) -> [u64; 2] {
     [0u8, 1].map(|salt| {
         let mut h = DefaultHasher::new();
-        (salt, data, rgba, kept).hash(&mut h);
+        (salt, data, start, rgba, kept).hash(&mut h);
         h.finish()
     })
 }

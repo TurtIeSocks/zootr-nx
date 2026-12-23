@@ -15,7 +15,7 @@ mod shrubs;
 pub use lifted::{Dealt, TABLE, dropped, lifts};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, redraw, rename, top_level};
+use ounce_formats::{Byml, BymlDoc, rename, repaint, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{Tables, write_clone};
@@ -605,7 +605,8 @@ fn colored_by(mut info: BymlDoc, project: &str, marked: &str) -> Result<BymlDoc>
     Ok(info)
 }
 
-/// `albedo`'s marked copy, painted in `style`.
+/// `albedo`'s marked copy, painted in `style`: each side of it, for one
+/// that stands for a tree far off.
 fn write_albedo(
     romfs: &Romfs,
     builder: &mut ModBuilder,
@@ -615,14 +616,12 @@ fn write_albedo(
 ) -> Result<()> {
     let name = marked(albedo)?;
     let like = textures::path(albedo);
-    let data = romfs.read(&like)?;
-    let mut canvas = Canvas::new(top_level(&data)?);
-    paint(&mut canvas, style, triforce);
-    let data = redraw(
-        &rename(&data, albedo, &name)?,
-        &canvas.texture.rgba,
-        |x, y| !canvas.is_painted(x, y),
-    )?;
+    let copy = rename(&romfs.read(&like)?, albedo, &name)?;
+    let data = repaint(&copy, |picture| {
+        let mut canvas = Canvas::new(picture.clone());
+        paint(&mut canvas, style, triforce);
+        *picture = canvas.texture;
+    })?;
     builder.add(&textures::path(&name), &data, &like)
 }
 
@@ -847,6 +846,31 @@ mod tests {
             fmab.contains(&project) && !fmab.contains(FLYING_POT.project.get()),
             "{fmab}"
         );
+    }
+
+    /// A tree far off is a picture from each of its sides: gold in all.
+    #[test]
+    fn a_marked_albedo_is_painted_on_every_side() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("zootr-marks-sides");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let albedo = texture::OBJ_TREE_A_BILLBOARD_01_ALB;
+        let triforce = Mark::triforce(&romfs).unwrap();
+        write_albedo(&romfs, &mut builder, albedo, Paint::Tint, &triforce).unwrap();
+        let copy = builder
+            .read(&textures::path(&marked(albedo).unwrap()))
+            .unwrap();
+        let sides = ounce_formats::layers(&copy).unwrap();
+        assert_eq!(sides.len(), 4);
+        for (side, picture) in sides.iter().enumerate() {
+            let texels = picture.rgba.as_chunks::<4>().0;
+            let shown = texels.iter().filter(|t| t[3] > 128);
+            let gold = shown.clone().filter(|t| t[0] > t[1] && t[1] > t[2]);
+            let share = gold.count() as f32 / shown.count() as f32;
+            assert!(share > 0.98, "side {side}: {share}");
+        }
     }
 
     #[test]
