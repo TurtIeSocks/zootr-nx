@@ -14,11 +14,11 @@ use crate::checks::hash_of;
 use crate::gamedata::{GameData, got_flag};
 use crate::known::{field, flag};
 use crate::savefile;
-use crate::settings::{Place, Setting, Words, place};
+use crate::settings::{Setting, Words, def};
 use crate::starting::Start;
 use crate::steps;
 use crate::value;
-use crate::vocab::Item;
+use crate::vocab::{Item, MASKS};
 
 mod edits;
 
@@ -29,10 +29,6 @@ use edits::{deku_tree_clear, jabu_arrival, no_pickup_texts, no_tutorials, page_g
 pub struct Preset {
     /// Its toggle, and what `--preset` calls it.
     pub name: Setting,
-    pub label: &'static str,
-    pub what: &'static str,
-    /// Where the settings show it.
-    pub place: Place,
     /// Its `NAME=VALUE` edits.
     edits: fn() -> Vec<String>,
     /// What a new game starts with: each item joins the
@@ -65,9 +61,6 @@ pub const MIDO_LET_BY: Step = MeetDekuTree::Step03;
 pub const PRESETS: [Preset; 16] = [
     Preset {
         name: Setting::OpenForestAdult,
-        label: "Open Forest (Adult)",
-        what: "Adult Mido stops blocking the way through the Lost Woods, so adult Link gets past him without Saria's Song",
-        place: place::AREA_ACCESS,
         give: &[],
         progress: &[],
         fields: Vec::new,
@@ -75,9 +68,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::KakarikoGate,
-        label: "Open Kakariko Gate",
-        what: "The Kakariko gate guard has already seen Zelda's letter, so the Death Mountain trail is open from the start",
-        place: place::AREA_ACCESS,
         edits: || all([flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN], "true"),
         give: &[],
         // The step the letter moves it to: the trail's Goron and the one at
@@ -87,9 +77,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::KakarikoGateLetter,
-        label: "Kakariko Gate Opens With the Letter",
-        what: "The Kakariko gate and the Happy Mask Shop open as soon as Link has Zelda's Letter, wherever he got it, without showing it to the guard",
-        place: place::AREA_ACCESS,
         edits: Vec::new,
         give: &[],
         // As Open Kakariko Gate's: only showing the letter moves it here.
@@ -98,9 +85,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::KingZoraMoved,
-        label: "King Zora Moved",
-        what: "King Zora has read Ruto's letter and stands aside for child Link, as he does once he's shown it. Ruto's Letter becomes an empty bottle, shuffled from its spot at the bottom of the lake",
-        place: place::AREA_ACCESS,
         // Showing him the letter moves the quest on, then plays the scene
         // whose played flag hides the air wall beside him. The quest step
         // is what moves him aside. The domain's first arrival from the
@@ -120,9 +104,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::JabuOpen,
-        label: "Jabu-Jabu Open",
-        what: "Jabu-Jabu's mouth is open, so child Link walks in without giving him a fish",
-        place: place::AREA_ACCESS,
         edits: || {
             all(
                 [flag::JAB_JAB_OPENED_MOUTH, flag::GAVE_FISH_TO_JAB_JAB],
@@ -135,9 +116,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::RutoInJabu,
-        label: "Ruto in Jabu-Jabu",
-        what: "Ruto has already met Link and fallen through the first room's floor, so she waits below it. King Zora has moved and Jabu-Jabu's mouth is open",
-        place: place::AREA_ACCESS,
         // What the meeting's scene sets: the spots that start it go, the
         // hole she falls through opens.
         edits: || {
@@ -159,9 +137,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::OpenWaterfall,
-        label: "Zora's River Waterfall Open",
-        what: "The waterfall at the end of Zora's River already stands split, so Link reaches Zora's Domain without Zelda's Lullaby",
-        place: place::AREA_ACCESS,
         edits: || {
             all(
                 [
@@ -177,9 +152,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::AdultDekuTree,
-        label: "Adult Deku Tree",
-        what: "The debris in front of the Deku Tree's mouth is gone, so adult Link walks in and out",
-        place: place::AREA_ACCESS,
         // The mouth child Link's meeting opens, open for an adult who never
         // had it.
         edits: || {
@@ -194,9 +166,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::LakeRefilled,
-        label: "Lake Hylia Refilled",
-        what: "Adult Link finds Lake Hylia full, without beating Morpha. Zora's Domain and the tunnel to it stay frozen until he does, unless Zora's Domain Thawed is on",
-        place: place::AREA_ACCESS,
         edits: Vec::new,
         give: &[],
         progress: &[],
@@ -204,9 +173,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::ZorasDomainThawed,
-        label: "Zora's Domain Thawed",
-        what: "Adult Link finds Zora's Domain, its river and its fountain thawed, without beating Morpha. King Zora isn't frozen and the shop is open. Lake Hylia stays drained until Morpha falls, unless Lake Hylia Refilled is on",
-        place: place::AREA_ACCESS,
         edits: Vec::new,
         give: &[],
         progress: &[],
@@ -214,9 +180,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::EarlyFireArrows,
-        label: "Early Fire Arrows",
-        what: "It doesn't rain on adult Link's Lake Hylia, and an arrow at the rising sun brings the Fire Arrows check without beating Morpha. Link still needs a way to the small island it lands on",
-        place: place::AREA_ACCESS,
         edits: Vec::new,
         give: &[],
         // The shot plays only while its quest stands here.
@@ -225,9 +188,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::DungeonShortcuts,
-        label: "Dungeon Shortcuts Open",
-        what: "The ways to each boss that a dungeon opens as it's played are open from the start, in the Deku Tree, Dodongo's Cavern and the Forest, Fire, Shadow and Spirit Temples. Boss doors stay locked",
-        place: place::DUNGEONS,
         edits: crate::shortcuts::flags,
         give: &[],
         progress: &[],
@@ -235,9 +195,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::Menus,
-        label: "Menus Open",
-        what: "Menu pages skip their guide pop-up the first time they fill, and the challenge tapestry is open from the start, without the reveal it plays the first time it opens",
-        place: place::COMFORT,
         // The tapestry's menu graph (`Sequence/ChallengeLog`) plays its
         // first-time reveal while the second flag reads false.
         edits: || {
@@ -257,9 +214,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::NoTutorials,
-        label: "No Tutorials",
-        what: "Every guide screen counts as already shown, so none pops up the first time, such as the Echo Gem's in the House of Skulltula. The Great Fairy's guide still shows",
-        place: place::COMFORT,
         edits: no_tutorials,
         give: &[],
         progress: &[],
@@ -267,9 +221,6 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::NoPickupTexts,
-        label: "No Pickup Texts",
-        what: "Recovery hearts, fairies, rupees, magic jars, arrows and Deku seeds count as picked up before, so the first one doesn't stop Link with its get text",
-        place: place::COMFORT,
         edits: no_pickup_texts,
         give: &[],
         progress: &[],
@@ -277,12 +228,9 @@ pub const PRESETS: [Preset; 16] = [
     },
     Preset {
         name: Setting::MaskQuestDone,
-        label: "Mask Quest Done",
-        what: "Link has sold every mask for the Happy Mask Shop, and starts with all eight to keep",
-        place: place::TIME_SAVERS,
         // Else the salesman explains a trade that's over, as on a first visit.
         edits: || all([flag::HAPPY_MASK_SHOP_FIRST_TIME_TALK], "true"),
-        give: &crate::masks::ITEMS,
+        give: &MASKS,
         progress: &[SubEventMaskSalesman::Complete],
         fields: Vec::new,
     },
@@ -292,7 +240,8 @@ pub const PRESETS: [Preset; 16] = [
 /// name that became a setting still parses, and says its new form.
 pub fn parser() -> impl TypedValueParser<Value = String> {
     let old = crate::settings::OLD_PRESETS.map(|n| PossibleValue::new(n).hide(true));
-    let names = (PRESETS.iter()).map(|p| PossibleValue::new(p.name.word()).help(p.what));
+    let names =
+        (PRESETS.iter()).map(|p| PossibleValue::new(p.name.word()).help(def(p.name).description));
     PossibleValuesParser::new(names.chain(old)).map(|name| {
         if let Some(new) = crate::settings::renamed(&name) {
             log::warn!("--preset {name} is now {new}");
@@ -346,14 +295,13 @@ pub fn expand(presets: &[Setting], edits: &[String]) -> Vec<String> {
     out
 }
 
-/// The label of a preset in `on` that hands a new game `item` or marks
-/// it held.
-pub fn holding(on: &Words, item: &str) -> Option<&'static str> {
+/// The preset in `on` that hands a new game `item` or marks it held.
+pub fn holding(on: &Words, item: &str) -> Option<Setting> {
     let held = format!("{}=true", got_flag(item));
     (PRESETS.iter())
         .filter(|p| on.contains(p.name.word()))
         .find(|p| Start::of(p.give).owned().contains(&item) || (p.edits)().contains(&held))
-        .map(|p| p.label)
+        .map(|p| p.name)
 }
 
 /// Adds what `presets` hand a new game to `start`.
@@ -461,7 +409,7 @@ mod tests {
     fn a_drop_the_pickup_preset_marks_names_it_only_while_it_is_on() {
         let heart = actor::OBJ_HEART.get();
         let on = Words::of([Setting::NoPickupTexts]);
-        assert_eq!(holding(&on, heart), Some("No Pickup Texts"));
+        assert_eq!(holding(&on, heart), Some(Setting::NoPickupTexts));
         assert_eq!(holding(&Words::default(), heart), None);
         assert_eq!(holding(&on, "Item_FakeSword"), None);
     }
@@ -496,6 +444,16 @@ mod tests {
             for g in start.owned() {
                 assert!(pouch.iter().any(|i| i.actor == *g), "{}: {g}", p.name);
             }
+        }
+    }
+
+    /// The inventory panes lock what the settings say a preset gives.
+    #[test]
+    fn the_settings_say_what_each_preset_gives() {
+        for p in &PRESETS {
+            let gives = def(p.name).gives;
+            let said: Vec<Item> = gives.into_iter().flat_map(|g| g.words).collect();
+            assert_eq!(said, p.give, "{}", p.name);
         }
     }
 
@@ -537,14 +495,6 @@ mod tests {
                 .all(|f| f.starts_with(&format!("{}.", JABU_MOUTH.hash())))
         );
         assert!(fields(&[Setting::OpenWaterfall]).is_empty());
-        let place = |n: Setting| PRESETS.iter().find(|p| p.name == n).unwrap().place;
-        for name in [
-            Setting::KingZoraMoved,
-            Setting::JabuOpen,
-            Setting::OpenWaterfall,
-        ] {
-            assert_eq!(place(name), place::AREA_ACCESS, "{name}");
-        }
     }
 
     /// The quest ends at the step after the meeting, with the two presets
@@ -581,10 +531,10 @@ mod tests {
         assert_eq!(expand(&done, &[]), [visited]);
         let mut start = Start::default();
         give(&done, &mut start).unwrap();
-        assert_eq!(start, Start::of(&crate::masks::ITEMS));
+        assert_eq!(start, Start::of(&MASKS));
         let on = Words::of(done);
         let bunny = crate::known::item::MASK_BUNNY.get();
-        assert_eq!(holding(&on, bunny), Some("Mask Quest Done"));
+        assert_eq!(holding(&on, bunny), Some(Setting::MaskQuestDone));
         let refused = for_save(&[Setting::MaskQuestDone.word().into()], &[]).unwrap_err();
         assert!(
             refused.to_string().contains("hands over keaton-mask"),

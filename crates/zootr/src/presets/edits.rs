@@ -279,8 +279,7 @@ mod tests {
 
     use super::*;
     use crate::gamedata::GameData;
-    use crate::presets::{PRESETS, apply, expand, fields, for_save, progress};
-    use crate::settings::place;
+    use crate::presets::{apply, expand, fields, for_save, progress};
 
     #[test]
     fn the_guide_list_is_every_member_of_the_shown_struct() {
@@ -395,8 +394,6 @@ mod tests {
         );
         assert!(progress(&adult).is_empty());
         assert!(for_save(&adult.map(|p| p.word().into()), &[]).is_ok());
-        let place = |n: Setting| PRESETS.iter().find(|p| p.name == n).unwrap().place;
-        assert_eq!(place(Setting::OpenForestAdult), place::AREA_ACCESS);
     }
 
     #[test]
@@ -421,10 +418,5 @@ mod tests {
         debris.sort();
         assert_eq!(adult, debris);
         assert!(child.is_empty(), "{child:?}");
-        assert!(
-            PRESETS
-                .iter()
-                .any(|p| p.name == Setting::AdultDekuTree && p.place == place::AREA_ACCESS)
-        );
     }
 }

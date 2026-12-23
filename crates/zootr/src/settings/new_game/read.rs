@@ -169,9 +169,8 @@ impl NewGame {
             enemies: chosen(settings, Setting::Enemies),
             enemy_odds: chosen(settings, Setting::EnemyOdds),
             difficulty: Difficulty::of(&schema, settings),
-            enemy_kinds: (crate::enemies::shuffle::FAMILIES.iter())
-                .filter(|f| on(f.id))
-                .map(|f| f.id)
+            enemy_kinds: (ENEMY_KINDS.map(|(id, _)| id).into_iter())
+                .filter(|&id| on(id))
                 .collect(),
             anju_cuccos: number_moved(&schema, settings, Setting::AnjuCuccoCount),
             big_poes: number_moved(&schema, settings, Setting::BigPoeCount),
@@ -295,10 +294,7 @@ mod tests {
                 enemies: Enemies::Vanilla,
                 enemy_odds: EnemyOdds::Weighted,
                 difficulty: Difficulty::default(),
-                enemy_kinds: crate::enemies::shuffle::FAMILIES
-                    .iter()
-                    .map(|f| f.id)
-                    .collect(),
+                enemy_kinds: ENEMY_KINDS.map(|(id, _)| id).to_vec(),
                 anju_cuccos: None,
                 big_poes: None,
                 fast_fishing: false,

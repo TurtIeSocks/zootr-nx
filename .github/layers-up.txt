@@ -124,11 +124,6 @@ rules/quest_gates.rs roster
 rules/schema/values.rs ap
 rules/words/mod.rs key_tints
 rules/words/places.rs ledger
-settings/mod.rs presets
-settings/new_game/read.rs enemies
-settings/schema/mod.rs ageless
-settings/schema/mod.rs ap
-settings/schema/mod.rs enemies
 silver/items.rs ap
 souls/mini.rs fish
 souls/mini.rs model

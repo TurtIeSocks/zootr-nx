@@ -1,7 +1,6 @@
 //! The Both Ages toggles, one per item: the pause menu rows each opens to
-//! the other age, and the shared part it needs. The schema, the seed, the
-//! upgrade and Archipelago all read [`TOGGLES`]. See
-//! `superpowers/specs/2026-11-24-both-ages-toggles-design.md`.
+//! the other age, and the shared part it needs. Its label and text are the
+//! schema's. See `superpowers/specs/2026-11-24-both-ages-toggles-design.md`.
 
 use std::collections::BTreeSet;
 
@@ -15,7 +14,7 @@ use crate::ageless_items;
 use crate::colors::Colors;
 use crate::game::POUCH_TABLE;
 use crate::known::{Name, actor, item};
-use crate::settings::{Setting, Words};
+use crate::settings::{self, Setting, Words};
 
 /// What a toggle needs beyond its rows.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -35,62 +34,45 @@ pub enum Part {
 /// One item either Link can use.
 pub struct Toggle {
     pub id: Setting,
-    pub label: &'static str,
-    pub about: &'static str,
     /// Its rows in the pause menu's table, on whichever page they show.
     pub rows: &'static [&'static Name],
     pub part: Part,
 }
 
-/// Every Both Ages toggle, in the order the app shows them. The Hylian
-/// Shield and Blue Fire have none: the game lets both ages use them.
+/// Every Both Ages toggle, in the order the app shows them.
 pub const TOGGLES: [Toggle; 19] = [
     Toggle {
         id: Setting::BothAgesKokiriSword,
-        label: "Kokiri Sword",
-        about: "Adult Link can wield the Kokiri Sword",
         rows: &[actor::WEAPON_SWORD_KOKIRI],
         part: Part::Table,
     },
     Toggle {
         id: Setting::BothAgesMasterSword,
-        label: "Master Sword",
-        about: "Child Link can wield the Master Sword",
         rows: &[actor::WEAPON_SWORD_MASTER],
         part: Part::Table,
     },
     Toggle {
         id: Setting::BothAgesGiantsKnife,
-        label: "Giant's Knife",
-        about: "Child Link can wield the Giant's Knife, whole or broken",
         rows: &[actor::WEAPON_SWORD_GIANT, actor::WEAPON_SWORD_BROKEN_GIANT],
         part: Part::Clips,
     },
     Toggle {
         id: Setting::BothAgesBiggoronSword,
-        label: "Biggoron's Sword",
-        about: "Child Link can wield Biggoron's Sword",
         rows: &[actor::WEAPON_SWORD_BIGGORON],
         part: Part::Clips,
     },
     Toggle {
         id: Setting::BothAgesDekuShield,
-        label: "Deku Shield",
-        about: "Adult Link can carry the Deku Shield",
         rows: &[actor::WEAPON_SHIELD_DEKU],
         part: Part::Table,
     },
     Toggle {
         id: Setting::BothAgesMirrorShield,
-        label: "Mirror Shield",
-        about: "Child Link can carry the Mirror Shield. Only adult Link aims it at light",
         rows: &[actor::WEAPON_SHIELD_MIRROR],
         part: Part::Table,
     },
     Toggle {
         id: Setting::BothAgesBow,
-        label: "Bow",
-        about: "Child Link can shoot the Bow, with its fire, ice and light arrows",
         // Each slot's arrow row and loaded bow row.
         rows: &[
             item::ARROW_NORMAL,
@@ -106,85 +88,61 @@ pub const TOGGLES: [Toggle; 19] = [
     },
     Toggle {
         id: Setting::BothAgesSlingshot,
-        label: "Slingshot",
-        about: "Adult Link can shoot the Slingshot",
         rows: &[item::DEKU_SEED, actor::WEAPON_RANGE_SLING_SHOT],
         part: Part::Clips,
     },
     Toggle {
         id: Setting::BothAgesHammer,
-        label: "Megaton Hammer",
-        about: "Child Link can swing the Megaton Hammer",
         rows: &[item::HAMMER],
         part: Part::Clips,
     },
     Toggle {
         id: Setting::BothAgesHookshot,
-        label: "Hookshot",
-        about: "Child Link can fire the Hookshot",
         rows: &[item::HOOKSHOT],
         part: Part::Clips,
     },
     Toggle {
         id: Setting::BothAgesLongshot,
-        label: "Longshot",
-        about: "Child Link can fire the Longshot",
         rows: &[item::LONGSHOT],
         part: Part::Clips,
     },
     Toggle {
         id: Setting::BothAgesBoomerang,
-        label: "Boomerang",
-        about: "Adult Link can throw the Boomerang",
         rows: &[item::BOOMERANG],
         part: Part::Clips,
     },
     Toggle {
         id: Setting::BothAgesDekuSticks,
-        label: "Deku Sticks",
-        about: "Adult Link can swing Deku Sticks",
         rows: &[item::DEKU_STICK],
         part: Part::Clips,
     },
     Toggle {
         id: Setting::BothAgesIronBoots,
-        label: "Iron Boots",
-        about: "Child Link can wear the Iron Boots",
         rows: &[actor::ARMOR_ADULT_HEAVY_BOOT],
         part: Part::Boots(item::HEAVY_BOOT),
     },
     Toggle {
         id: Setting::BothAgesHoverBoots,
-        label: "Hover Boots",
-        about: "Child Link can wear the Hover Boots",
         rows: &[actor::ARMOR_ADULT_HOVER_BOOT],
         part: Part::Boots(item::HOVER_BOOT),
     },
     Toggle {
         id: Setting::BothAgesZoraTunic,
-        label: "Zora Tunic",
-        about: "Child Link can wear the Zora Tunic, his own tunic in its blue",
         rows: &[actor::ARMOR_ADULT_ZORA],
         part: Part::Tunic(actor::ARMOR_ADULT_ZORA),
     },
     Toggle {
         id: Setting::BothAgesGoronTunic,
-        label: "Goron Tunic",
-        about: "Child Link can wear the Goron Tunic, his own tunic in its red",
         rows: &[actor::ARMOR_ADULT_GORON],
         part: Part::Tunic(actor::ARMOR_ADULT_GORON),
     },
     Toggle {
         id: Setting::BothAgesSilverGauntlets,
-        label: "Silver Gauntlets",
-        about: "Child Link can wear the Silver Gauntlets, and lift and push what adult Link does",
         rows: &[actor::ARMOR_ADULT_GAUNTLET_SILVER],
         part: Part::Lift(Grade::Middle),
     },
     Toggle {
         id: Setting::BothAgesGoldenGauntlets,
-        label: "Golden Gauntlets",
-        about: "Child Link can wear the Golden Gauntlets, and lift and push what adult Link does",
         rows: &[actor::ARMOR_ADULT_GAUNTLET_GOLD],
         part: Part::Lift(Grade::High),
     },
@@ -281,7 +239,7 @@ impl Enabled {
             ensure!(
                 changed.contains(&toggle.id),
                 "{} already opens to both ages",
-                toggle.label
+                settings::def(toggle.id).label
             );
         }
         Ok(Some(doc.to_binary()))
@@ -445,9 +403,10 @@ mod tests {
     }
 
     #[test]
-    fn ids_and_labels_are_unique() {
-        let ids: BTreeSet<_> = TOGGLES.iter().map(|t| t.id).collect();
-        let labels: BTreeSet<_> = TOGGLES.iter().map(|t| t.label).collect();
-        assert_eq!((ids.len(), labels.len()), (TOGGLES.len(), TOGGLES.len()));
+    fn every_both_ages_setting_has_its_rows() {
+        let shown = (settings::schema().into_iter())
+            .filter(|d| d.section == settings::place::BOTH_AGES.section);
+        let shown: Vec<_> = shown.map(|d| d.id).collect();
+        assert_eq!(shown, TOGGLES.map(|t| t.id));
     }
 }

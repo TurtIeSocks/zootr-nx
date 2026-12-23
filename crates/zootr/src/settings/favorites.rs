@@ -189,9 +189,7 @@ mod tests {
     #[test]
     fn the_time_savers_are_on_in_both_favorites() {
         // A quest moved on at the start is neither favorite's.
-        let moves = |id: Setting| {
-            id == Setting::SkipEponaRace || crate::presets::PRESETS.iter().any(|p| p.name == id)
-        };
+        let moves = |id| [Setting::SkipEponaRace, Setting::MaskQuestDone].contains(&id);
         let savers = (schema().into_iter())
             .filter(|d| d.section == crate::settings::place::TIME_SAVERS.section)
             .filter(|d| !moves(d.id))
