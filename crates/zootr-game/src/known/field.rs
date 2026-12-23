@@ -486,6 +486,7 @@ pub const IS_OVERRIDE_TRAVERSE_BASE_POS: &Name = &n!(0x2961a73a7b5e5f94);
 pub const IS_PLAYING_EVENT: &Name = &n!(0xff1ce3fd18466cff);
 pub const IS_PLAY_AS_ALL_SLOT: &Name = &n!(0xdca6dce4ee98ccee);
 pub const IS_POSSIBLE_TO_BOTTLE: &Name = &n!(0x12b9ba9d202d0b23);
+pub const IS_RESPAWN: &Name = &n!(0x61dafd7b5588aa8f);
 pub const IS_SET_MESSAGE_TARGET_ACTOR_NAME: &Name = &n!(0x34afc18d0135d093);
 pub const IS_SIGN_INVERSE: &Name = &n!(0xfc0071eddc766608);
 pub const IS_STATE: &Name = &n!(0x7e93780751e5b4c6);

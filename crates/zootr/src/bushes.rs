@@ -8,9 +8,12 @@
 //!   the item placed in a bush drops when it's cut. An undealt bush, or a
 //!   dealt one's vanilla twin, still drops nothing: that param's only table
 //!   is empty.
-//! - its pack takes grass's respawn setting, and each bush a key copied from
-//!   a breakable's in its own map ([`keys`]), so a cut bush stays cut until
-//!   its area's countdown, as grass does. The known poll then sees it break.
+//! - its pack takes grass's respawn setting, its row in the game's actor
+//!   table grass's word that a break sets the key ([`Tables::keep_broken`]),
+//!   and each bush a key copied from a breakable's in its own map ([`keys`]),
+//!   so a cut bush stays cut until its area's countdown, as grass does. The
+//!   known poll then sees it break. With no such word in the row, the cut
+//!   bush dropped its item and its key stayed off (Mac, 2026-12-22).
 //!
 //! A bush's marked copy takes the same edit.
 
@@ -20,7 +23,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 
-use crate::actors::{actor_path, path_of, raw, with_ref};
+use crate::actors::{Tables, actor_path, path_of, raw, with_ref};
 use crate::checks;
 use crate::gamedata::GameData;
 use crate::known::{actor, field};
@@ -63,10 +66,9 @@ fn files(lender: &ActorPack, root: &str) -> Result<BTreeMap<String, Vec<u8>>> {
     Ok(files)
 }
 
-/// Make each bush's pack, and its marked copy's, drop and keep its key as
-/// grass does. Runs after the marked copies are written, which it reads
-/// back.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
+/// Make each bush, and its marked copy, drop and keep its key as grass
+/// does. Runs after the marked copies are written, which it reads back.
+pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let lender = ActorPack::load(romfs, LENDER)?;
     let drop = chain::param(field::DROP_DEFAULT.get());
     let files = files(&lender, &drop)?;
@@ -78,6 +80,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let packs = (BUSHES.actors.iter())
         .flat_map(|bush| [Some(bush.to_string()), crate::marks::marked_actor(bush)]);
     for name in packs.flatten() {
+        tables.keep_broken(&name)?;
         let rel = pack_file(&name);
         let pack = ActorPack::from_bytes(&name, builder.read(&rel)?)?;
         let mut writer = pack.writer();
@@ -196,6 +199,24 @@ mod tests {
         for (like, bush) in &keys {
             assert_eq!(resets.get(like), Some(&crate::gamedata::BREAKABLE));
             assert!(!resets.contains_key(bush), "{bush} already has a key");
+        }
+    }
+
+    /// A break sets a bush's key once its row says so, as grass's does.
+    #[test]
+    fn a_bush_keeps_broken_as_grass_does() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tables = Tables::load(&romfs).unwrap();
+        let keeps = |tables: &Tables, name: &str| {
+            let row = crate::actors::row(&tables.game, name).unwrap();
+            row.get(field::IS_RESPAWN.get()).cloned()
+        };
+        let grass = keeps(&tables, LENDER.get());
+        assert_eq!(grass, Some(Byml::Bool(true)));
+        for bush in BUSHES.actors {
+            assert_eq!(keeps(&tables, bush), None, "{bush} in vanilla");
+            tables.keep_broken(bush).unwrap();
+            assert_eq!(keeps(&tables, bush), grass, "{bush}");
         }
     }
 
