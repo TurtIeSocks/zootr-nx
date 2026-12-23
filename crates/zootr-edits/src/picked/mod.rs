@@ -49,14 +49,14 @@ use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result, ensure};
 use oot_api::Check;
-use ounce_formats::ainb::Patch;
+use ounce_formats::ainb::Node;
 use ounce_formats::{Byml, murmur3};
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, Drop, ItemCheck, hash_of};
 use crate::flows::Rewrites;
 use crate::gamedata::Op;
-use crate::graphs::logic;
+use crate::graphs::{logic, with_value};
 use crate::known::{ItemName, field, flag, map};
 use crate::pickups::seats;
 use crate::pickups::steps::asks;
@@ -356,22 +356,13 @@ pub fn delete_letter(romfs: &Romfs, rewrites: &mut Rewrites, holders: &[Holder])
         return Ok(());
     }
     let rel = logic(map::HYRULE_FIELD_LAKE_HYLIA_CHILD_PREFAB_9E98);
-    let mut patch = Patch::new(romfs.read(&rel)?)?;
-    let key = (
-        field::HOLD_GAME_DATA_GET_BOOL_SIMPLE,
-        field::GAME_DATA_NAME_BOOL,
-    );
+    let key = field::GAME_DATA_NAME_BOOL;
     let got = flag::GET_STONE_OF_WATER_GET_RUTO_LETTER.get();
-    let nodes = patch.graph().nodes.iter().enumerate();
-    let reads: Vec<usize> = nodes
-        .filter(|(_, n)| n.name == key.0 && n.str(key.1) == Some(got))
-        .map(|(i, _)| i)
-        .collect();
-    ensure!(!reads.is_empty(), "{rel} never reads {got}");
-    for i in reads {
-        patch.set_str(i, key.1, &flag(letter))?;
-    }
-    rewrites.insert(rel, patch.into_bytes());
+    let asks =
+        |n: &Node| n.name == field::HOLD_GAME_DATA_GET_BOOL_SIMPLE.get() && n.str(key) == Some(got);
+    let (new, reads) = with_value(&romfs.read(&rel)?, key, &flag(letter), asks)?;
+    ensure!(reads > 0, "{rel} never reads {got}");
+    rewrites.insert(rel, new);
     Ok(())
 }
 

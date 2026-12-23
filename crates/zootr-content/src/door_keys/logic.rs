@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::ainb::{File, Graph, Value};
+use ounce_formats::ainb::{File, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::locks::{GRAVE, POTION_BACK, alone};
@@ -117,12 +117,12 @@ impl Parts {
     /// `module`'s door node `at`, opening from outside only with the key
     /// `actor`.
     fn locked(&self, module: &[u8], at: usize, actor: &ItemName) -> Result<Vec<u8>> {
-        let graph = Graph::parse(module)?;
+        let mut f = File::parse(module)?;
+        let graph = f.graph()?;
         let node = graph.nodes.get(at).context("no such door")?;
         if node.name == field::ACTOR_LOGIC_DOOR.get() {
             return self.swapped(module, at, actor, &self.door);
         }
-        let mut f = File::parse(module)?;
         let key = self.key(&mut f, actor)?;
         let open: &str = field::ENABLE_OPEN;
         let asked = node.input(open).context("a door that asks nothing")?;
@@ -150,15 +150,15 @@ impl Parts {
         actor: &ItemName,
         lockable: &File,
     ) -> Result<Vec<u8>> {
-        let graph = Graph::parse(module)?;
         let mut f = File::parse(module)?;
+        let graph = f.graph()?;
         let instance: &str = field::INSTANCE_NAME;
         let name = graph.nodes[at].str(instance).context("a nameless door")?;
         let door = f.copy_node(lockable, 0)?;
         f.set_property(door, instance, &Value::String(name.into()))?;
         f.set_property(at, instance, &Value::String(UNMADE.into()))?;
         f.set_input(at, field::LOGIC_CREATE, &Value::Bool(false))?;
-        let copied = Graph::parse(&f.to_bytes()?)?;
+        let copied = f.graph()?;
         for input in [field::ENABLE_OPEN_INDOOR, field::DO_SEND_ATTENTION] {
             // The graveyard's has no question from inside.
             if copied.nodes[door].input(input).is_some() {
@@ -198,10 +198,10 @@ impl Parts {
         let group = logic(field::KAKARIKO_VILLAGE_CHILD_PREFAB_6885);
         let group = File::parse(&romfs.read(&group)?)?;
         let own = self.own(POTION_BACK_GRAPH, building)?;
-        let door = (Graph::parse(&own)?.nodes.iter())
+        let mut f = File::parse(&own)?;
+        let door = (f.graph()?.nodes.iter())
             .position(|n| n.str(field::INSTANCE_NAME) == Some(POTION_BACK_GRAPH))
             .context("no door")?;
-        let mut f = File::parse(&own)?;
         let area = (group.find(field::ACTOR_LOGIC_SIMPLE_ACTOR)).context("no area")?;
         let area = f.copy_node(&group, area)?;
         let shut = self.ask(&mut f, field::OPERATE_INVERT_BOOL)?;
@@ -234,6 +234,7 @@ impl Parts {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::ainb::Graph;
     use ounce_formats::ainb::Node;
 
     use super::*;

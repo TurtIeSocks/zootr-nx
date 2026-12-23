@@ -18,7 +18,7 @@
 use anyhow::{Context, Result, ensure};
 use oot_api::Placement;
 use ounce_formats::Byml;
-use ounce_formats::ainb::{File, Graph};
+use ounce_formats::ainb::File;
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::checks::{self, DYNAMIC, actors, actors_mut, hash_of, str_field};
@@ -57,7 +57,8 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 /// `room` with its exit's passage beside its entrance's in what makes the
 /// Lizalfos, and its flag set by that.
 fn from_either_door(room: &[u8]) -> Result<Vec<u8>> {
-    let g = Graph::parse(room)?;
+    let mut f = File::parse(room)?;
+    let g = f.graph()?;
     let passed = field::IS_PLAYING_EVENT.get();
     let (flag, entrance) = (g.nodes.iter().enumerate())
         .filter(|(_, n)| n.name == field::TRIGGER_GAME_DATA_SET_BOOL_TRUE.get())
@@ -72,7 +73,6 @@ fn from_either_door(room: &[u8]) -> Result<Vec<u8>> {
     let exit = others.next().context("no exit")?;
     ensure!(others.next().is_none(), "more than two doors");
 
-    let mut f = File::parse(room)?;
     let made = (f.find(field::OPERATE_OR_FIX_INPUT_TRUE.get())).context("nothing makes them")?;
     f.add_source(made, field::BOOL_MULTI.get(), exit, passed)?;
     let (was, now) = ((entrance, passed), (made, field::TRUE.get()));
@@ -132,6 +132,7 @@ fn linked<'a>(root: &'a Byml, door: &'a Byml) -> Result<Vec<(&'a Byml, Option<&'
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::ainb::Graph;
     use ounce_formats::ainb::check;
 
     use super::*;

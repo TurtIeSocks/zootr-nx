@@ -6,7 +6,7 @@
 //! keeps the quest step, so the card still stands the guards down.
 
 use anyhow::{Result, ensure};
-use ounce_formats::ainb::{Graph, Patch};
+use ounce_formats::ainb::Node;
 use ounce_formats::{Byml, BymlDoc, EventKind, Flowchart, paths};
 use ounce_romfs::{ModBuilder, Romfs};
 
@@ -14,7 +14,7 @@ use crate::checks::swap_strings;
 use crate::flags::played_flag;
 use crate::flows::{self, GAME_DATA, Rewrites, param, set, string};
 use crate::gamedata::{GameData, Op};
-use crate::graphs::logic;
+use crate::graphs::{logic, with_value};
 use crate::known::{ActorName, FlagName, actor, field, flag, flow, map};
 
 /// True once all four carpenters are free.
@@ -111,22 +111,14 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 
 /// The bridge module reading [`FREED`].
 fn bridge(module: &[u8]) -> Result<Vec<u8>> {
-    let g = Graph::parse(module)?;
-    let key = field::GAME_DATA_NAME_BOOL_EXP.get();
-    let reads: Vec<usize> = (g.nodes.iter().enumerate())
-        .filter(|(_, n)| n.str(key) == Some(PAST_FIRST.get()))
-        .map(|(i, _)| i)
-        .collect();
+    let key = field::GAME_DATA_NAME_BOOL_EXP;
+    let asks = |n: &Node| n.str(key) == Some(PAST_FIRST.get());
+    let (new, reads) = with_value(module, key, FREED, asks)?;
     ensure!(
-        reads.len() == BRIDGE_READS,
-        "the bridge module reads the quest {} times, not {BRIDGE_READS}",
-        reads.len()
+        reads == BRIDGE_READS,
+        "the bridge module reads the quest {reads} times, not {BRIDGE_READS}"
     );
-    let mut patch = Patch::new(module.to_vec())?;
-    for node in reads {
-        patch.set_str(node, key, FREED)?;
-    }
-    Ok(patch.into_bytes())
+    Ok(new)
 }
 
 /// `actor`'s default schedule.
@@ -145,6 +137,8 @@ fn navmesh() -> String {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::ainb::Graph;
+
     use super::*;
 
     fn dump() -> Option<Romfs> {

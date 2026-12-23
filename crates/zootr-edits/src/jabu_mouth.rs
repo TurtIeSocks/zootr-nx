@@ -24,7 +24,7 @@
 //! adult in only once it's open.
 
 use anyhow::{Result, ensure};
-use ounce_formats::ainb::{File, Graph, Value};
+use ounce_formats::ainb::{File, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::{entrance_sets_made, logic};
@@ -73,7 +73,8 @@ fn door_made(module: &[u8]) -> Result<Vec<u8>> {
 /// `module` with every area whose making waits on something made always.
 /// The group's third area, the fish's drop, is made always already.
 fn opened(module: &[u8]) -> Result<Vec<u8>> {
-    let g = Graph::parse(module)?;
+    let mut f = File::parse(module)?;
+    let g = f.graph()?;
     let create = field::LOGIC_CREATE.get();
     let waiting: Vec<usize> = (g.nodes.iter().enumerate())
         .filter(|(_, n)| n.name == field::ACTOR_LOGIC_AREA_ACTOR.get())
@@ -85,7 +86,6 @@ fn opened(module: &[u8]) -> Result<Vec<u8>> {
         "Jabu's group has {} waiting areas, not his mouth's two",
         waiting.len()
     );
-    let mut f = File::parse(module)?;
     for node in waiting {
         f.unlink(node, create, &Value::Bool(true))?;
     }
@@ -94,6 +94,8 @@ fn opened(module: &[u8]) -> Result<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::ainb::Graph;
+
     use super::*;
 
     #[test]

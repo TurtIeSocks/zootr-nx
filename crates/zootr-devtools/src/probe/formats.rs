@@ -75,13 +75,12 @@ fn tree(v: &Byml, depth: usize) -> String {
 
 /// Print a graph, one node per line.
 pub(super) fn ainb(romfs: &Romfs, path: &str, out: Option<&Path>) -> Result<()> {
-    use ounce_formats::ainb::Graph;
     let bytes = graph_bytes(romfs, path)?;
     if let Some(out) = out {
         return std::fs::write(out, &bytes).with_context(|| format!("writing {}", out.display()));
     }
-    let graph = Graph::parse(&bytes)?;
     let file = ounce_formats::ainb::File::parse(&bytes)?;
+    let graph = file.graph()?;
     for (i, node) in graph.nodes.iter().enumerate() {
         let extras = file.child_extras(i)?;
         let children: Vec<_> = (file.children(i)?.into_iter().zip(extras))

@@ -36,7 +36,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::ainb::{File, Graph, ParamType, Value};
+use ounce_formats::ainb::{File, ParamType, Value};
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ModBuilder, Romfs, files_with_suffix};
 
@@ -255,7 +255,7 @@ fn donor(romfs: &Romfs) -> Result<(File, usize)> {
 /// Duplicates `node` under its name plus `tail`, and has whatever reads it
 /// read the copy too.
 fn wire(f: &mut File, node: usize, tail: &str, (donor, or): &(File, usize)) -> Result<()> {
-    let graph = Graph::parse(&f.to_bytes()?)?;
+    let graph = f.graph()?;
     let name = graph.nodes[node]
         .str(field::INSTANCE_NAME)
         .context("no instance name")?;
@@ -288,6 +288,7 @@ fn wire(f: &mut File, node: usize, tail: &str, (donor, or): &(File, usize)) -> R
 #[cfg(test)]
 mod tests {
     use oot_api::Check;
+    use ounce_formats::ainb::Graph;
     use ounce_formats::{Fields, murmur3};
 
     use super::*;
@@ -541,7 +542,7 @@ mod tests {
         for (graph, nodes) in &by_graph {
             let rel = format!("{LOGIC}/{graph}.ainb");
             let mut f = File::parse(&romfs.read(&rel).unwrap()).unwrap();
-            let before = Graph::parse(&f.to_bytes().unwrap()).unwrap();
+            let before = f.graph().unwrap();
             for &node in nodes {
                 for k in [1, 2] {
                     wire(&mut f, node, &suffix(k), &donor)

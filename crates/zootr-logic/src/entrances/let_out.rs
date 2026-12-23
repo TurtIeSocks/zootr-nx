@@ -15,7 +15,7 @@
 use anyhow::{Context, Result, bail};
 use oot_api::{Check, Placement};
 use ounce_formats::Byml;
-use ounce_formats::ainb::{File, Graph, Value};
+use ounce_formats::ainb::{File, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::checks::{actors, hash_of, load_banc, reference};
@@ -90,7 +90,8 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
 /// `graph` with its `door` answering whenever it opens from inside, and
 /// asking from outside for what it waited on.
 fn answers(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
-    let g = Graph::parse(graph)?;
+    let mut f = File::parse(graph)?;
+    let g = f.graph()?;
     let class = |name: &str| g.nodes.iter().position(|n| n.name.starts_with(name));
     let at = class(door.get()).context("no such door")?;
     let reads = |input: &str| {
@@ -98,7 +99,6 @@ fn answers(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
         input.sources.first().map(|s| (s.node, s.output.as_str()))
     };
     let waits = reads(field::ENABLE_DO.get()).context("a door that always answers")?;
-    let mut f = File::parse(graph)?;
     // The shop's asks for it already, and Talon's leaves it to the answer.
     if reads(field::ENABLE_OPEN.get()).is_none() {
         f.link(at, field::ENABLE_OPEN, waits.0, waits.1)?;
@@ -119,14 +119,14 @@ fn answers(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
 /// `graph`, the ranch's, with the sign gone while the door stands open. The
 /// game does the opposite there with an area, whose node this one copies.
 fn takes_down(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
-    let g = Graph::parse(graph)?;
+    let mut f = File::parse(graph)?;
+    let g = f.graph()?;
     let class = |name: &str| g.nodes.iter().position(|n| n.name.starts_with(name));
     let door = class(door.get()).context("no such door")?;
     let area = class(field::ACTOR_LOGIC_SIMPLE_ACTOR.get()).context("no area")?;
     let deleted = g.nodes[area].input(field::LOGIC_DELETE.get());
     let shut = deleted.and_then(|i| i.sources.first());
     let shut = shut.context("an area that stands for good")?;
-    let mut f = File::parse(graph)?;
     let sign = f.duplicate(area)?;
     f.set_property(sign, field::INSTANCE_NAME, &Value::String(CALLED.into()))?;
     let shut = (shut.node, shut.output.as_str());
@@ -137,6 +137,8 @@ fn takes_down(graph: &[u8], door: &Name) -> Result<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::ainb::Graph;
+
     use super::*;
     use crate::checks::{self, banc_files};
     use crate::placed::is_static;

@@ -16,7 +16,7 @@
 //! flame stood, which an arrow doesn't send.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::ainb::{File, Graph, Value};
+use ounce_formats::ainb::{File, Value};
 use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
 use ounce_romfs::{ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
@@ -97,7 +97,7 @@ fn melted(ice: &[u8], asks: &File) -> Result<Vec<u8>> {
         .context("no melt in the red ice graph")?;
     // Up from the spot: the melt, whether the fire meant this ice, whether
     // any came.
-    let count = Graph::parse(ice)?.nodes.len();
+    let count = vanilla.node_count();
     let parent = |node| parent(&vanilla, count, node);
     let melt = parent(spot)?;
     let came = parent(parent(melt)?)?;
@@ -147,6 +147,7 @@ fn child(f: &File, node: usize, plug: &str) -> Result<usize> {
 mod tests {
 
     use oot_api::Ability;
+    use ounce_formats::ainb::Graph;
 
     use super::*;
     use crate::game::dev_dump;

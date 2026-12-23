@@ -13,7 +13,7 @@
 //! behind would lose the check (maintainer, 2026-12-19).
 
 use anyhow::Result;
-use ounce_formats::ainb::Patch;
+use ounce_formats::ainb::File;
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::{logic, node};
@@ -27,24 +27,24 @@ const SWAP: &MapName = map::HYRULE_FIELD_CHILD_PREFAB_F06D;
 /// the shake's.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let path = logic(SWAP);
-    builder.write(&path, &swapped(romfs.read(&path)?)?)
+    builder.write(&path, &swapped(&romfs.read(&path)?)?)
 }
 
 /// `module` with its swap reading the tree's picked flag.
-fn swapped(module: Vec<u8>) -> Result<Vec<u8>> {
-    let mut patch = Patch::new(module)?;
+fn swapped(module: &[u8]) -> Result<Vec<u8>> {
+    let mut f = File::parse(module)?;
     let reads = (
         field::HOLD_GAME_DATA_GET_BOOL_SIMPLE,
         field::GAME_DATA_NAME_BOOL,
     );
     let shaken = node(
-        patch.graph(),
+        &f.graph()?,
         reads,
         flag::HRL_FIELD_IS_GET_RUPEE_FROM_TREE.get(),
     )?;
     let picked = crate::picked::flag(RUPEE_TREE.hash());
-    patch.set_str(shaken, field::GAME_DATA_NAME_BOOL.get(), &picked)?;
-    Ok(patch.into_bytes())
+    f.set_value(shaken, field::GAME_DATA_NAME_BOOL, &*picked)?;
+    f.to_bytes()
 }
 
 #[cfg(test)]
@@ -56,7 +56,7 @@ mod tests {
     #[test]
     fn the_swap_waits_for_the_rupee_tree_s_take() {
         let Some(romfs) = dev_dump() else { return };
-        let new = swapped(romfs.read(&logic(SWAP)).unwrap()).unwrap();
+        let new = swapped(&romfs.read(&logic(SWAP)).unwrap()).unwrap();
         let g = ounce_formats::ainb::Graph::parse(&new).unwrap();
         let reads = |name: &str| {
             let read =

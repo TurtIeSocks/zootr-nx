@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::ainb::{File, Graph};
+use ounce_formats::ainb::File;
 use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3};
 use ounce_romfs::Romfs;
 
@@ -187,7 +187,8 @@ fn taking(flow: &mut Flowchart, granted: u16, item: &ItemName) -> Result<u16> {
 /// Presence picks between them, and never the Skull Kid who'd stand there
 /// with them.
 fn stump(data: Vec<u8>) -> Result<Vec<u8>> {
-    let g = Graph::parse(&data)?;
+    let mut f = File::parse(&data)?;
+    let g = f.graph()?;
     let named = |class, name: &Name| node(&g, (class, field::INSTANCE_NAME), name);
     let always = named(field::ACTOR_LOGIC_SIMPLE_ACTOR, ALWAYS)?;
     let skull_kid = named(field::ACTOR_LOGIC_SIMPLE_ACTOR, SKULL_KID)?;
@@ -195,7 +196,6 @@ fn stump(data: Vec<u8>) -> Result<Vec<u8>> {
         named(field::ACTOR_LOGIC_NPC, GROG)?,
         named(field::ACTOR_LOGIC_NPC, FADO)?,
     );
-    let mut f = File::parse(&data)?;
     let create = field::LOGIC_CREATE;
     for (made, on) in [
         (grog, field::LOGIC_ALIVE),
@@ -225,6 +225,7 @@ pub fn by_pouch(root: &mut Byml) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use oot_api::SubEventGetSwordBigGoron;
+    use ounce_formats::ainb::Graph;
 
     use super::*;
     use crate::flows::{IS_BOOL, SET_BOOL};

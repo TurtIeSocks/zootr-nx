@@ -239,8 +239,8 @@ mod tests {
         for (hash, taken) in LOOSE {
             let module = creators.iter().find(|c| c.hash == hash).unwrap();
             let rel = format!("Logic/{}.ainb", module.graph);
-            let patch = ounce_formats::ainb::Patch::new(romfs.read(&rel).unwrap()).unwrap();
-            let sets = patch.graph().nodes.iter().any(|n| {
+            let graph = ounce_formats::ainb::Graph::parse(&romfs.read(&rel).unwrap()).unwrap();
+            let sets = graph.nodes.iter().any(|n| {
                 n.name == crate::known::field::TRIGGER_GAME_DATA_SET_BOOL_TRUE.get()
                     && n.str(crate::known::field::GAME_DATA_NAME_BOOL) == Some(taken.get())
             });

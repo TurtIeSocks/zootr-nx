@@ -14,7 +14,7 @@
 //! ```
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::ainb::{File, Graph, Value};
+use ounce_formats::ainb::{File, Value};
 use ounce_romfs::{ModBuilder, pack_file};
 use roead::sarc::{Sarc, SarcWriter};
 
@@ -49,7 +49,8 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
 /// The night module with the delete of its Gold Skulltula, and of each step
 /// copy given a node there (`pickups::nodes`), cut to false.
 fn kept(module: &[u8]) -> Result<Vec<u8>> {
-    let g = Graph::parse(module)?;
+    let mut f = File::parse(module)?;
+    let g = f.graph()?;
     let gold = field::ACTOR_LOGIC_ENEMY_SKULLTULA_GOLD.get();
     let mut skulltulas = (0..g.nodes.len())
         .filter(|&n| g.nodes[n].name == gold)
@@ -58,7 +59,6 @@ fn kept(module: &[u8]) -> Result<Vec<u8>> {
         skulltulas.peek().is_some(),
         "no Gold Skulltula in the night module"
     );
-    let mut f = File::parse(module)?;
     for n in skulltulas {
         f.unlink(n, field::LOGIC_DELETE.get(), &Value::Bool(false))?;
     }
@@ -67,7 +67,8 @@ fn kept(module: &[u8]) -> Result<Vec<u8>> {
 
 /// `vanilla` with the day question read from the death query instead.
 fn awake(vanilla: &[u8]) -> Result<Vec<u8>> {
-    let g = Graph::parse(vanilla)?;
+    let mut f = File::parse(vanilla)?;
+    let g = f.graph()?;
     let class = |name: &str| {
         (g.nodes.iter().position(|n| n.name == name)).with_context(|| format!("no {name} node"))
     };
@@ -84,7 +85,6 @@ fn awake(vanilla: &[u8]) -> Result<Vec<u8>> {
                 .map(|input| (i, input.name.clone()))
         })
         .context("nothing reads the day")?;
-    let mut f = File::parse(vanilla)?;
     f.swap_source(
         reader.0,
         &reader.1,
@@ -109,6 +109,8 @@ fn awake(vanilla: &[u8]) -> Result<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::ainb::Graph;
+
     use super::*;
     use crate::game::dev_dump;
     use ounce_formats::ainb::check;

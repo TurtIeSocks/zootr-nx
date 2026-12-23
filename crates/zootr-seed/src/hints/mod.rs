@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::ainb::{self, Graph};
+use ounce_formats::ainb::{self, File};
 use ounce_formats::{EventKind, Flowchart, Link, Msbt, Part, messages, replace_file};
 use ounce_romfs::{ActorPack, Romfs};
 use roead::sarc::Sarc;
@@ -186,11 +186,11 @@ fn labels(romfs: &Romfs) -> Result<Vec<(i32, String)>> {
     let pack = ActorPack::load(romfs, actor::OBJ_GOSSIP_STONE_A_01)?;
     for rel in pack.files().iter().filter(|f| f.ends_with(".ainb")) {
         let data = pack.raw(rel).with_context(|| format!("no {rel}"))?;
-        let graph = Graph::parse(data).with_context(|| format!("reading {rel}"))?;
+        let file = File::parse(data).with_context(|| format!("reading {rel}"))?;
+        let graph = file.graph().with_context(|| format!("reading {rel}"))?;
         let Some(query) = graph.nodes.iter().position(|n| n.name == WHICH.1.get()) else {
             continue;
         };
-        let file = ainb::File::parse(data)?;
         let targets = |n: usize| -> Result<Vec<usize>> {
             Ok((file.children(n)?.into_iter())
                 .filter_map(|(_, to)| usize::try_from(to).ok())

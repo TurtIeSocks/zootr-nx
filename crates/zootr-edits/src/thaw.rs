@@ -9,7 +9,7 @@
 //! wait for it as they did.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::ainb::{Graph, Patch};
+use ounce_formats::ainb::Node;
 use ounce_formats::{Byml, BymlDoc, murmur3, paths};
 use ounce_romfs::{ModBuilder, Romfs};
 
@@ -17,7 +17,7 @@ use crate::carpenters::valley::schedule;
 use crate::checks::swap_strings;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, Op};
-use crate::graphs::logic;
+use crate::graphs::{logic, with_value};
 use crate::known::{ActorName, FlagName, MapName, actor, field, flag, map};
 use crate::settings::{Setting, Words};
 
@@ -124,7 +124,7 @@ pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 pub fn write(builder: &mut ModBuilder) -> Result<()> {
     for name in GRAPHS {
         let rel = logic(name);
-        let new = reads_water(builder.read(&rel)?).with_context(|| rel.clone())?;
+        let new = reads_water(&builder.read(&rel)?).with_context(|| rel.clone())?;
         builder.write(&rel, &new)?;
     }
     for rel in WEATHER.map(world).into_iter().chain(ZORAS.map(schedule)) {
@@ -141,19 +141,12 @@ fn world(map: &MapName) -> String {
 }
 
 /// `module` with every read of [`SAGE`] or [`REMARKS`] on [`WATER`].
-fn reads_water(module: Vec<u8>) -> Result<Vec<u8>> {
-    let key = field::GAME_DATA_NAME_BOOL_EXP.get();
-    let reads: Vec<usize> = (0..)
-        .zip(&Graph::parse(&module)?.nodes)
-        .filter(|(_, n)| (n.str(key)).is_some_and(|s| [SAGE.get(), REMARKS.get()].contains(&s)))
-        .map(|(i, _)| i)
-        .collect();
-    ensure!(!reads.is_empty(), "nothing reads {SAGE}");
-    let mut patch = Patch::new(module)?;
-    for node in reads {
-        patch.set_str(node, key, WATER)?;
-    }
-    Ok(patch.into_bytes())
+fn reads_water(module: &[u8]) -> Result<Vec<u8>> {
+    let key = field::GAME_DATA_NAME_BOOL_EXP;
+    let asks = |n: &Node| (n.str(key)).is_some_and(|s| [SAGE.get(), REMARKS.get()].contains(&s));
+    let (new, reads) = with_value(module, key, WATER, asks)?;
+    ensure!(reads > 0, "nothing reads {SAGE}");
+    Ok(new)
 }
 
 #[cfg(test)]

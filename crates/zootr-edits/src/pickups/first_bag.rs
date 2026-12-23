@@ -43,8 +43,8 @@ pub fn graph(pack: &Sarc) -> Result<String> {
 
 /// `module` with its Small Bomb Bag branch doing nothing.
 pub fn unbagged(module: &[u8]) -> Result<Vec<u8>> {
-    let g = Graph::parse(module)?;
     let mut f = File::parse(module)?;
+    let g = f.graph()?;
     let parent_of = |f: &File, child: usize| -> Result<usize> {
         let runs =
             |n: &usize| (f.children(*n)).is_ok_and(|c| c.iter().any(|(_, k)| *k as usize == child));

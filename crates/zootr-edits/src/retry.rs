@@ -57,7 +57,8 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 /// `module` (Try Again's graph) with the node that wipes and loads the
 /// save swapped for one running the after-load graph alone.
 fn kept(module: &[u8]) -> Result<Vec<u8>> {
-    let g = Graph::parse(module)?;
+    let mut f = File::parse(module)?;
+    let g = f.graph()?;
     let load = field::ON_LOAD_GAME_SAVE_DATA_MODULE.get();
     let loads: Vec<usize> = (g.nodes.iter().enumerate())
         .filter(|(_, n)| n.name == load)
@@ -69,7 +70,6 @@ fn kept(module: &[u8]) -> Result<Vec<u8>> {
         loads.len()
     );
     let load = loads[0];
-    let mut f = File::parse(module)?;
     let parent = parent_of(&f, load).context("nothing runs Try Again's load")?;
     let source = f.clone();
     let module = field::AFTER_LOAD_SAVE_DATA_MODULE.get();

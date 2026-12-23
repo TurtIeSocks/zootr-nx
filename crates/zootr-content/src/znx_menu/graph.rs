@@ -324,8 +324,8 @@ fn key_items_leaves(t: &Templates, data: &[u8]) -> Result<File> {
 /// The − menu with both Key Items nodes sending `Prev` to our page, which
 /// leaves as Key Items does, its `Next` going to Key Items from the Log.
 fn route(data: &[u8]) -> Result<File> {
-    let g = Graph::parse(data)?;
     let mut f = File::parse(data)?;
+    let g = f.graph()?;
     let key_items: Vec<usize> = (0..g.nodes.len())
         .filter(|&i| g.nodes[i].name == menu::KEY_ITEMS_MODULE.get())
         .collect();
@@ -362,8 +362,8 @@ fn route(data: &[u8]) -> Result<File> {
 
 /// The step closing the menu with its header also unloads our screen.
 fn close_with_menu(t: &Templates, data: &[u8]) -> Result<File> {
-    let g = Graph::parse(data)?;
     let f = File::parse(data)?;
+    let g = f.graph()?;
     let shows = |i: &usize| {
         g.nodes[*i].kind == NodeKind::Other(kind::SIMULTANEOUS)
             && f.children(*i).is_ok_and(|c| {

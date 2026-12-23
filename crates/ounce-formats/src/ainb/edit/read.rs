@@ -3,7 +3,9 @@
 
 use anyhow::{Context, Result};
 
-use super::{BOOL_SELECTOR, CHILD, File, NAME, Node, QUERY_BASE, QUERY_COUNT, UNSET, word};
+use crate::ainb::file::{File, Node, word};
+use crate::ainb::kind::BOOL_SELECTOR;
+use crate::ainb::layout::{CHILD, NAME, QUERY_BASE, QUERY_COUNT, UNSET};
 
 impl File {
     pub fn node_count(&self) -> usize {
@@ -23,7 +25,7 @@ impl File {
 
     /// The first bool selector, which picks a child by a bool input.
     pub fn find_bool_selector(&self) -> Option<usize> {
-        self.nodes.iter().position(|n| n.kind() == BOOL_SELECTOR)
+        self.find_kind(BOOL_SELECTOR)
     }
 
     /// The query nodes `node` waits on, by node index.

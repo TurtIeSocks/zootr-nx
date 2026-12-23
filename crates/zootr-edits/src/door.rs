@@ -11,7 +11,7 @@
 
 use anyhow::{Context, Result, ensure};
 use oot_api::{DoorOfTime, Step};
-use ounce_formats::ainb::{Graph, Patch};
+use ounce_formats::ainb::{File, Graph};
 use ounce_formats::{Actor, Byml, EventKind, Flowchart, Params, Value, murmur3};
 use ounce_romfs::Romfs;
 
@@ -82,10 +82,10 @@ fn door(data: Vec<u8>) -> Result<Vec<u8>> {
 /// The pedestal takes the sword back once the quest has started, where it
 /// waited for the Forest Temple.
 fn pedestal(data: Vec<u8>) -> Result<Vec<u8>> {
-    let mut patch = Patch::new(data)?;
-    let forest = node(patch.graph(), EXP, FOREST_DONE)?;
-    patch.set_str(forest, EXP.1, STARTED)?;
-    Ok(patch.into_bytes())
+    let mut f = File::parse(&data)?;
+    let forest = node(&f.graph()?, EXP, FOREST_DONE)?;
+    f.set_value(forest, EXP.1, STARTED.get())?;
+    f.to_bytes()
 }
 
 /// Sheik leaves once the quest has started, where she waited to teach the
