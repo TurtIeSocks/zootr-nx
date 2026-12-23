@@ -8,7 +8,7 @@ use anyhow::Result;
 use clap::Subcommand;
 use ounce_romfs::Romfs;
 
-use crate::warp;
+use crate::placed;
 
 #[derive(Subcommand)]
 pub enum Probe {
@@ -115,7 +115,7 @@ pub(super) fn fit(
                 println!("{} {map}: no picture", area.name);
                 continue;
             };
-            let placed = warp::placements_in(romfs, map)?;
+            let placed = placed::placements_in(romfs, map)?;
             let uvs: Vec<[f32; 2]> = (placed.iter())
                 .map(|p| fit::uv(frame, p.pose.at[0], p.pose.at[2]))
                 .collect();

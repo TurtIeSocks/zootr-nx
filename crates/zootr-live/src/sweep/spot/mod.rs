@@ -27,10 +27,10 @@ use crate::nav::act::{Touch, Used};
 use crate::nav::drive::Drive;
 use crate::nav::graph::dist;
 use crate::nav::{self, Level, here};
+use crate::placed::Placement;
 use crate::play::Input;
 use crate::savefile::Change;
 use crate::shops;
-use crate::warp::Placement;
 
 mod arrive;
 mod drop;

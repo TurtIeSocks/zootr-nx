@@ -186,7 +186,7 @@ pub(super) fn unmapped(romfs: &Romfs, game: &Path) -> Result<()> {
     let dumped = Dumped::read(romfs, game)?;
     let stand_ins = crate::map::givers::givers(romfs)?;
     let mut placed: HashMap<u64, Vec<String>> = HashMap::new();
-    for (map, list) in crate::warp::placed_by_map(romfs, |_| true)? {
+    for (map, list) in crate::placed::placed_by_map(romfs, |_| true)? {
         for hash in list.iter().filter_map(|p| p.hash) {
             placed.entry(hash).or_default().push(map.clone());
         }

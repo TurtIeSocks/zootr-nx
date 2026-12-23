@@ -9,7 +9,7 @@ use rmcp::model::CallToolResult;
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{schemars, tool, tool_router};
 use serde::{Deserialize, Serialize};
-use zootr::warp::Placement;
+use zootr::placed::Placement;
 use zootr::world::Era;
 use zootr_live::dev::arrive::{self, Landing, To};
 use zootr_live::dev::stand::{Spot, WarpSpot};

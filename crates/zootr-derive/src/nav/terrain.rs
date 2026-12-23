@@ -24,7 +24,7 @@ use super::shape::place;
 use crate::actors::PARENT;
 use crate::checks::str_field;
 use crate::known::field;
-use crate::warp::{Placement, Pose};
+use crate::placed::{Placement, Pose};
 
 const DIR: &str = "TerrainArc/";
 /// Samples along a tile's side: 256 cells, the last sample its far edge.
@@ -340,7 +340,7 @@ mod tests {
     fn on_terrain(map: &str) -> Option<(usize, usize, HashSet<String>)> {
         let romfs = crate::game::dev_dump()?;
         let game = Path::new(crate::game::DEV_DUMP);
-        let placed = crate::warp::placements_in(&romfs, map).unwrap();
+        let placed = crate::placed::placements_in(&romfs, map).unwrap();
         let walls = walls(&romfs, game, map, &placed).unwrap();
         let names = walls.iter().map(|w| w.name.clone()).collect();
         let mesh = super::super::load(&romfs, game, map).unwrap();

@@ -20,7 +20,8 @@ use super::shape::Solid;
 use super::water::{Shore, Water};
 // The distance between two positions, which lives with their reader.
 pub use crate::checks::dist;
-use crate::warp::{self, Placement, Side};
+use crate::placed::Placement;
+use crate::warp::{self, Side};
 
 mod doorways;
 mod hops;

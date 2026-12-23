@@ -70,7 +70,7 @@ mod tests {
             return;
         };
         let map = crate::known::map::SACRED_FOREST_MEADOW_ADULT.get();
-        let placed = crate::warp::placements_in(&romfs, map).unwrap();
+        let placed = crate::placed::placements_in(&romfs, map).unwrap();
         let marker = (placed.iter())
             .find(|p| p.hash == Some(Placement::SFMPierreMarker.hash()))
             .expect("Pierre's marker");

@@ -14,7 +14,8 @@ use crate::generate::Spot;
 use crate::gifts::GIFTS;
 use crate::known::{Name, actor};
 use crate::nav::kinds::{self, Act};
-use crate::warp::{self, Pose, Side};
+use crate::placed::{self, Pose};
+use crate::warp::{self, Side};
 use crate::{pickups, rsdb, scrubs, shops, steps};
 use landing::{around, away_from, clear_landing, neighbours, off_line};
 use room::{drain, noted, water};
@@ -45,7 +46,7 @@ fn placed_in(maps: &Maps, hash: u64, first: bool) -> Option<PlacedIn<'_>> {
     [Some(first), Some(!first), None]
         .into_iter()
         .find_map(|era| {
-            let mut of_era = maps.iter().filter(|(map, _)| warp::era(map) == era);
+            let mut of_era = maps.iter().filter(|(map, _)| placed::era(map) == era);
             of_era.find_map(|(map, poses)| Some((map, poses, poses.get(&hash)?, era)))
         })
 }
@@ -240,7 +241,7 @@ pub struct Halt {
 
 /// Where the placement named `label` stands in `map`.
 fn anchor(romfs: &Romfs, map: &str, label: &str) -> Result<[f32; 3]> {
-    let placed = warp::placements_in(romfs, map)?;
+    let placed = placed::placements_in(romfs, map)?;
     (placed.iter())
         .find(|p| p.label.as_deref() == Some(label))
         .map(|p| p.pose.at)
@@ -374,13 +375,13 @@ impl Planner<'_> {
     /// The poses of every map in Banc folder `area`.
     fn maps(&mut self, area: &str) -> Result<&Maps> {
         if !self.areas.contains_key(area) {
-            let maps = warp::poses_in(self.romfs, area)?;
+            let maps = placed::poses_in(self.romfs, area)?;
             self.areas.insert(area.to_owned(), maps);
-            let ice = warp::spots_in(self.romfs, area, &wield::RED_ICE)?;
+            let ice = placed::spots_in(self.romfs, area, &wield::RED_ICE)?;
             self.ice.insert(area.to_owned(), ice);
-            let pillars = warp::spots_in(self.romfs, area, &[wield::PILLAR])?;
+            let pillars = placed::spots_in(self.romfs, area, &[wield::PILLAR])?;
             self.pillars.insert(area.to_owned(), pillars);
-            let breaking = warp::spots_where(self.romfs, area, |p| pickups::broken(&p.name))?;
+            let breaking = placed::spots_where(self.romfs, area, |p| pickups::broken(&p.name))?;
             self.breaking.insert(area.to_owned(), breaking);
         }
         Ok(&self.areas[area])
@@ -485,8 +486,8 @@ impl Planner<'_> {
         let Some(cow) = all.iter().find(|c| c.hash() == spot.hash) else {
             return Ok((Trigger::Skip(format!("no cow {}", spot.hash)), None));
         };
-        let map = warp::map_of(&cow.check().file).to_owned();
-        let child = warp::era(&map);
+        let map = placed::map_of(&cow.check().file).to_owned();
+        let child = placed::era(&map);
         let event = cow.event.clone();
         let trigger = Trigger::Play {
             map: Some(map),
@@ -598,7 +599,7 @@ mod tests {
             panic!("{chest:?}");
         };
         assert_eq!(ready, &[flag::DESERT_COLOSSUS_TBOX_ON]);
-        assert!(map.ends_with(crate::warp::ADULT), "{map}");
+        assert!(map.ends_with(crate::placed::ADULT), "{map}");
         assert_eq!(chest.unwrap().child, Some(false));
     }
 
@@ -657,7 +658,7 @@ mod tests {
             assert_eq!(*melody, Some(&**cows::MELODY));
             let map = map.as_deref().unwrap();
             assert!(map.starts_with(&p.spot.area), "{map}");
-            assert_eq!(p.child, warp::era(map));
+            assert_eq!(p.child, placed::era(map));
             // A named cow's row is the game's, a plain cow's the seed's.
             assert!(
                 rows.contains_key(event) || event.starts_with("GiveMilk_Rando_"),
@@ -684,7 +685,7 @@ mod tests {
                 continue;
             };
             opens += 1;
-            let poses = warp::poses_in(&romfs, &p.spot.area).unwrap();
+            let poses = placed::poses_in(&romfs, &p.spot.area).unwrap();
             let (lo, hi) =
                 poses[map]
                     .values()
@@ -700,7 +701,7 @@ mod tests {
                 p.spot.holder
             );
             assert!(at.iter().all(|v| v.is_finite()) && at.iter().any(|&v| v != 0.0));
-            assert_eq!(p.child, warp::era(map).or(p.spot.child), "{map}");
+            assert_eq!(p.child, placed::era(map).or(p.spot.child), "{map}");
         }
         println!("{opens} of {} chests open", chests.len());
         assert!(
@@ -794,7 +795,7 @@ mod tests {
             panic!("{:?}", planned[0].trigger);
         };
         assert_eq!(near, &["Item_B", "Item_C"], "nearest first");
-        let poses = &warp::poses_in(&romfs, &area).unwrap()[map];
+        let poses = &placed::poses_in(&romfs, &area).unwrap()[map];
         let [pot, left, right] = [0, 1, 2].map(|i| &poses[&spots[i].hash]);
         // From the side it lands on, neither lies past the holder from Link.
         let held = warp::facing(&spots[0].holder, pot);
@@ -832,7 +833,7 @@ mod tests {
         };
         // Its left lies over lava: the right comes next, the box's line last.
         assert_eq!(sides, &[Side::Left, Side::Right, Side::Front, Side::Back]);
-        let poses = &warp::poses_in(&romfs, &spot.area).unwrap();
+        let poses = &placed::poses_in(&romfs, &spot.area).unwrap();
         let held = warp::facing(&spot.holder, &poses[map][&spot.hash]);
         let link = warp::landing_at(&held, planned[0].side, 1.0);
         // Off the roll's line by more than a box: its run-up starts 1.4 m

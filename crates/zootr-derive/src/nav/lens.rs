@@ -14,7 +14,7 @@ use ounce_romfs::{ActorPack, Romfs};
 use zootr::known::flag;
 
 use super::water::{Bounds, Water};
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// A lens floor's marker carries both words in its name.
 const MARK: [&str; 2] = ["GlassOfTruth", "Floor"];

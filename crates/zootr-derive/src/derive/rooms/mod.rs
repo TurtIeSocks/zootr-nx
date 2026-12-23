@@ -16,11 +16,11 @@ use crate::known::flag;
 use crate::nav::graph::{Cross, HAND, Hop, dist};
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens};
+use crate::placed::Placement;
 use crate::rules::Book;
 use crate::rules::kinds::{Kind, Sets};
 use crate::rules::rooms::{self, folder};
 use crate::shape::spread;
-use crate::warp::Placement;
 
 pub use derived::{Derived, Jump};
 

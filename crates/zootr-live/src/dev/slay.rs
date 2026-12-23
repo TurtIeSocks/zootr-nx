@@ -28,8 +28,8 @@ use crate::known::{Name, field, flow};
 use crate::live::Memory;
 use crate::live::actors::{self, Actor, Life};
 use crate::per_dump::PerDump;
+use crate::placed;
 use crate::target::Refused::Unplaced;
-use crate::warp;
 
 /// How long an enemy gets to die, and how often it's looked at. One that
 /// moves after the write is awake and dying, and gets [`DYING`]: a ReDead
@@ -322,8 +322,8 @@ impl<M: Memory> Dev<M> {
             Quarry::At(name, at) => (name.clone(), Some(*at)),
             Quarry::Placement(hash) => {
                 let map = self.state()?.map;
-                let placed =
-                    (warp::placements_in(romfs, &map)?.into_iter()).find(|p| p.hash == Some(*hash));
+                let placed = (placed::placements_in(romfs, &map)?.into_iter())
+                    .find(|p| p.hash == Some(*hash));
                 let (target, nearest) = (hash.to_string(), Vec::new());
                 let placed = placed.ok_or(Unplaced {
                     target,
@@ -677,8 +677,8 @@ struct Rooms(Vec<(u64, [f32; 3], u32)>);
 
 impl Rooms {
     fn read(romfs: &Romfs, map: &str) -> Result<Self> {
-        let rooms = warp::rooms_in(romfs, map)?;
-        let placed = warp::placements_in(romfs, map)?.into_iter();
+        let rooms = placed::rooms_in(romfs, map)?;
+        let placed = placed::placements_in(romfs, map)?.into_iter();
         let roomed = placed.filter_map(|p| Some((p.hash?, p.pose.at, *rooms.get(&p.hash?)?)));
         Ok(Self(roomed.collect()))
     }

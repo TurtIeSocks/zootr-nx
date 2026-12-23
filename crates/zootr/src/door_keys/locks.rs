@@ -18,9 +18,9 @@ use crate::buildings::{ADDED, Building, building_of};
 use crate::checks::copy_hash;
 use crate::checks::{self, DYNAMIC, GYAML, TRANSLATE, hash_of, str_field};
 use crate::known::{Name, actor, field};
+use crate::placed::Pose;
 use crate::rsdb::Tags;
 use crate::shape::{self, rotation};
-use crate::warp::Pose;
 
 /// The adult's door to Dampe's hut, the graveyard's own kind.
 pub(super) const GRAVE: Placement = Placement::GraveyardDampesHutAdultDoor;

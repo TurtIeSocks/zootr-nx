@@ -10,9 +10,9 @@ use serde::Serialize;
 use crate::generate::{Report, Spot};
 use crate::history::Entry;
 use crate::names::Names;
+use crate::placed;
 use crate::standing::Age;
 use crate::tracker::Got;
-use crate::warp;
 
 /// Something that happened in a run.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -81,7 +81,7 @@ pub fn timeline(
     let area = |map: &str| {
         let area = found
             .entry(map.to_owned())
-            .or_insert_with(|| warp::area_of(romfs, map).ok());
+            .or_insert_with(|| placed::area_of(romfs, map).ok());
         area.as_ref().map(|id| (id.clone(), names.area(id)))
     };
     Ok(assemble(entry, report, checked, area))
@@ -89,7 +89,7 @@ pub fn timeline(
 
 /// The age a map is of, when it has one.
 fn age_of(map: &str) -> Option<Age> {
-    warp::era(map).map(|child| if child { Age::Child } else { Age::Adult })
+    placed::era(map).map(|child| if child { Age::Child } else { Age::Adult })
 }
 
 /// [`timeline`] with `area` naming each map: its area's id, and its name.
@@ -353,7 +353,7 @@ mod tests {
         let entry = history.get(1).unwrap();
         let t = timeline(entry, &report, &BTreeSet::new(), &romfs).unwrap();
         let names = Names::load(&romfs, std::iter::empty()).unwrap();
-        let area = |map: &Name| names.area(&warp::area_of(&romfs, map.get()).unwrap());
+        let area = |map: &Name| names.area(&placed::area_of(&romfs, map.get()).unwrap());
         let ages: Vec<_> = (t.moments.iter())
             .map(|m| match &m.what {
                 What::Area { area_name, age } => (area_name.clone(), *age),
@@ -429,7 +429,7 @@ mod tests {
         let entry = history.get(1).unwrap();
         let t = timeline(entry, &report, tracker.checked(), &romfs).unwrap();
         let names = Names::load(&romfs, std::iter::empty()).unwrap();
-        let area = |map: &str| names.area(&warp::area_of(&romfs, map).unwrap());
+        let area = |map: &str| names.area(&placed::area_of(&romfs, map).unwrap());
         let seen: Vec<_> = (t.moments.iter())
             .map(|m| match &m.what {
                 What::Area { area_name, .. } => (m.time, area_name.clone()),

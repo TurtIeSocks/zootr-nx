@@ -11,7 +11,7 @@ use zootr_hook::ui::znx::{self, FAR};
 
 use crate::entrances::{Entrances, Table, folder};
 use crate::world::Era;
-use crate::{checks, warp};
+use crate::{checks, placed};
 
 /// The `Maps` and `Hops` lines for areas `area_of`, each Banc folder's
 /// area by its index (folders without checks have none).
@@ -23,7 +23,7 @@ pub fn lines(
 ) -> Result<[String; 2]> {
     let mut maps = BTreeSet::new();
     for rel in checks::banc_files(romfs)? {
-        let map = warp::map_of(&rel);
+        let map = placed::map_of(&rel);
         if let Some(&a) = area_of.get(folder(map)) {
             maps.insert((zootr_hook::fnv(map.as_bytes()), a));
         }

@@ -17,7 +17,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use super::body::Body;
 use crate::nav::bounds::{Sight, Verdict};
 use crate::nav::{act, clear, kinds};
-use crate::warp::{self, AHEAD, Placement, Pose, Side};
+use crate::placed::{Placement, Pose};
+use crate::warp::{self, AHEAD, Side};
 
 mod aim;
 

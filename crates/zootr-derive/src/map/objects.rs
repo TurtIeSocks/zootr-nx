@@ -18,9 +18,9 @@ use crate::known::actor;
 use crate::nav::air::air_boxes;
 use crate::nav::kinds;
 use crate::nav::kinds::seen;
+use crate::placed::{Placement, placements_in, rooms_in};
 use crate::rules::Book;
 use crate::rules::kinds::{Kind as Derived, Sets};
-use crate::warp::{Placement, placements_in, rooms_in};
 use zootr::map::rooms::Lookup;
 
 /// What an object is, for its glyph.

@@ -18,8 +18,9 @@ use crate::gamedata::GameData;
 use crate::gear;
 use crate::known::item;
 use crate::live::Memory;
+use crate::placed::Placement;
 use crate::play::Input;
-use crate::warp::{self, Placement};
+use crate::warp;
 
 /// How long Link may take to sink to the floor.
 const SINKING: Duration = Duration::from_secs(10);

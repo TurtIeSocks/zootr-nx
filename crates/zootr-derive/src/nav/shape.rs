@@ -7,8 +7,8 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use super::kinds;
+use crate::placed::Placement;
 pub use crate::shape::*;
-use crate::warp::Placement;
 
 /// The solids of `placed` that the map's navmesh doesn't know: the parts
 /// of each placement whose actor cuts the mesh at run time and collides. A door is

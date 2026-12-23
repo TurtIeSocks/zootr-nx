@@ -13,8 +13,8 @@ use crate::enemies::ENEMY;
 use crate::known::actor;
 use crate::nav::graph::dist;
 use crate::nav::kinds::seen;
+use crate::placed::{Placement, Pose};
 use crate::shape::{Face, cached, center, distance, hook_faces};
-use crate::warp::{Placement, Pose};
 
 /// What a Scarecrow Marker's kind asks: Pierre stands on the marker
 /// once the Scarecrow's Song calls him. The hook that reaches him is the
@@ -103,8 +103,8 @@ mod tests {
 
     use super::*;
     use crate::known::{Name, actor, map};
+    use crate::placed::placements_in;
     use crate::rules::Book;
-    use crate::warp::placements_in;
 
     /// The targets in `map` as `check` reads them, Pierre's markers known
     /// by their kind, as derive and the map know them.

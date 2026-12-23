@@ -9,9 +9,9 @@ use ounce_romfs::Romfs;
 
 use super::Scope;
 use crate::checks::{GYAML, actors, banc_files, hash_of, load_bancs, str_field};
+use crate::placed::map_of;
 use crate::steps;
 use crate::vocab::{Deed, IMPLIES};
-use crate::warp::map_of;
 use crate::world::{Presence, presence_of};
 
 /// A placement whose presence a quest step sets.

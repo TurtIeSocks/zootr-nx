@@ -11,8 +11,8 @@ extern crate zootr_game;
 pub use zootr_game::needs_names;
 pub use zootr_game::{
     actors, checks, events, flags, flows, game, gamedata, graphs, items, known, labels, logging, n,
-    names, nearest, per_dump, plain, platform, progress, rails, rng, rsdb, savefile, value, vision,
-    warp, world,
+    names, nearest, per_dump, placed, plain, platform, progress, rails, rng, rsdb, savefile, value,
+    vision, warp, world,
 };
 use zootr_game::{copies, durable, foliage, joined, per_seed, prune, start_pos, zip};
 

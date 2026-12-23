@@ -524,9 +524,7 @@ pub(crate) fn burns(pack: &ActorPack, param: &BymlMap) -> Result<bool> {
         let Ok(object) = object.as_map() else {
             continue;
         };
-        let dies = object
-            .get(&**field::REQUEST_DEATH_IF_BURNED)
-            .and_then(|b| b.as_bool().ok());
+        let dies = object.flag(field::REQUEST_DEATH_IF_BURNED);
         let Some(material) = object
             .text(field::CHEMICAL_MATERIAL)
             .filter(|_| dies == Some(true))
@@ -534,7 +532,7 @@ pub(crate) fn burns(pack: &ActorPack, param: &BymlMap) -> Result<bool> {
             continue;
         };
         let material = pack.resolve(material)?;
-        if material.and_then(|m| m.get(&**field::IS_BURN)?.as_bool().ok()) == Some(true) {
+        if material.and_then(|m| m.flag(field::IS_BURN)) == Some(true) {
             return Ok(true);
         }
     }
@@ -601,8 +599,7 @@ fn blackboard(
 
 /// A bool the placement sets in its `Dynamic` params.
 fn dynamic_bool(placement: &Byml, key: &str) -> Option<bool> {
-    let dynamic = placement.look(crate::checks::DYNAMIC)?.as_map().ok()?;
-    dynamic.get(key)?.as_bool().ok()
+    placement.look(crate::checks::DYNAMIC)?.flag(key)
 }
 
 #[cfg(test)]

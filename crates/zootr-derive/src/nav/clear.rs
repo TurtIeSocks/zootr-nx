@@ -10,7 +10,7 @@ use super::flat_unit;
 use super::graph::{Graph, Via, dist};
 use super::route::Waypoint;
 use super::shape::{Solid, inside};
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// How much wider than Link's girth a way round a solid passes its
 /// corners, in m.

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use oot_api::Ability;
-use ounce_formats::{Byml, BymlMap};
+use ounce_formats::{Byml, BymlMap, Fields};
 use ounce_romfs::{ActorPack, Romfs};
 
 use super::floor::Floor;
@@ -18,8 +18,8 @@ use crate::nav::Level;
 use crate::nav::graph::{Graph, Via, dist};
 use crate::nav::route::{Route, plan};
 use crate::nav::shape::Solid;
+use crate::placed::Placement;
 use crate::rules::kinds::{Kind, Sets};
-use crate::warp::Placement;
 
 /// The game's frames a second, as its frame counts are read: the Hover
 /// Boots' 84 floating frames are 1.4 s measured (`player/limits.toml`).
@@ -133,10 +133,8 @@ fn chemistry(romfs: &Romfs, gyaml: &str) -> Result<Vec<BymlMap>> {
 
 /// Whether actor `gyaml` burns from the start: a lit torch.
 fn burns_from_start(romfs: &Romfs, gyaml: &str) -> Result<bool> {
-    let initial = |o: &BymlMap| o.get(&**field::INITIAL_BURN)?.as_bool().ok();
-    Ok(chemistry(romfs, gyaml)?
-        .iter()
-        .any(|o| initial(o) == Some(true)))
+    let objects = chemistry(romfs, gyaml)?;
+    Ok((objects.iter()).any(|o| o.flag(field::INITIAL_BURN) == Some(true)))
 }
 
 /// Whether placement `p` is a torch or a candle.

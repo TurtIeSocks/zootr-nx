@@ -11,9 +11,9 @@ use super::tuning::NEAR;
 use crate::derive::words;
 use crate::known::{actor, field, flag, map as maps};
 use crate::nav::Level;
+use crate::placed::Placement;
 use crate::rules::Book;
 use crate::rules::rooms;
-use crate::warp::Placement;
 use crate::world::NO_START_POS;
 
 /// Each room's exits and arrival spots, by key, with their names.

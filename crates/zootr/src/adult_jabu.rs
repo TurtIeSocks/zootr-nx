@@ -12,7 +12,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use crate::known::{field, flag, map};
 use crate::settings::AdultJabu;
 use crate::world::{self, Era};
-use crate::{checks, foliage, jabu_wall, start_pos, warp};
+use crate::{checks, foliage, jabu_wall, placed, start_pos};
 
 /// The child fountain's pieces adult Link needs. The logic groups naming
 /// any of them come too, with everything those name: without the group the
@@ -211,10 +211,10 @@ pub fn door() -> world::Exit {
 /// The child fountain's pieces where their copies stand in the adult
 /// fountain: what derive places the copied door, and Link's arrival from
 /// the belly, by. The map has neither without the copy.
-pub fn placed(romfs: &Romfs) -> Result<Vec<warp::Placement>> {
+pub fn placed(romfs: &Romfs) -> Result<Vec<placed::Placement>> {
     let child = map::ZORA_FOUNTAIN_CHILD.get();
     let centre = centre(romfs)?;
-    let mut by_map = warp::placed_by_map(romfs, |rel| warp::map_of(rel) == child)?;
+    let mut by_map = placed::placed_by_map(romfs, |rel| placed::map_of(rel) == child)?;
     let mut pieces = by_map
         .remove(child)
         .with_context(|| format!("no {child}"))?;

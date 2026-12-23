@@ -12,6 +12,11 @@ pub trait Fields {
     fn text(&self, key: &str) -> Option<&str> {
         Some(self.look(key)?.as_string().ok()?.as_str())
     }
+
+    /// Whether the field `key` is on, if it holds a Bool.
+    fn flag(&self, key: &str) -> Option<bool> {
+        self.look(key)?.as_bool().ok()
+    }
 }
 
 impl Fields for Map {
@@ -47,5 +52,18 @@ mod tests {
         assert_eq!(doc.text("Said"), Some("fake"));
         assert_eq!(texts(&doc), [true, false, false]);
         assert_eq!(texts(doc.as_map().unwrap()), [true, false, false]);
+    }
+
+    #[test]
+    fn a_fields_flag_is_read_only_where_it_holds_one() {
+        let doc = Byml::from_iter([
+            ("On", Byml::Bool(true)),
+            ("Off", Byml::Bool(false)),
+            ("Said", Byml::from("fake")),
+        ]);
+        let flags = |look: &dyn Fields| ["On", "Off", "Said", "Gone"].map(|k| look.flag(k));
+        let want = [Some(true), Some(false), None, None];
+        assert_eq!(flags(&doc), want);
+        assert_eq!(flags(doc.as_map().unwrap()), want);
     }
 }

@@ -18,9 +18,9 @@ use crate::nav::graph::Graph;
 use crate::nav::here;
 use crate::nav::kinds;
 use crate::nav::went::{Done, Gone, Reason, Went};
+use crate::placed::Placement;
 use crate::play::Input;
 use crate::target::Picked;
-use crate::warp::Placement;
 
 /// `went`, then a warp begun at `start` that left Link `left` m off.
 fn warped(went: Went, start: Instant, left: f32) -> Went {

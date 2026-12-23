@@ -377,7 +377,7 @@ pub fn push<M: Memory, I: Input>(
         Toward::Hour(hour) => (axis_of_hour(dev.yaw()?, hour), None),
     };
     let map = dev.state()?.map;
-    let placed = crate::warp::placements_in(romfs, &map)?;
+    let placed = crate::placed::placements_in(romfs, &map)?;
     let scale = (placed.iter().find(|p| p.hash == Some(hash))).map_or([1.0; 3], |p| p.pose.scale);
     let [hx, hz] = halves(romfs, &block.name, scale)?;
     let half = if axis[0] != 0.0 { hx } else { hz };

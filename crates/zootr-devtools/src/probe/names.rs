@@ -11,9 +11,9 @@ use crate::ap::names::{area, item, locations};
 use crate::check_names::prefixes;
 use crate::generate::Spot;
 use crate::known::flag;
+use crate::placed;
 use crate::places;
 use crate::rules::{Book, rooms::folder};
-use crate::warp;
 
 /// Prints `want`'s checks by room, then west to east, then north to south.
 pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
@@ -69,7 +69,7 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
                     .and_then(|r| room_name(&c.area, r));
                 let named = named.map(|n| format!(" ({n})")).unwrap_or_default();
                 println!("# room {room}{named}, at {x:.0} {y:.0} {z:.0}, held {held}");
-                let map = warp::map_of(&c.file).to_owned();
+                let map = placed::map_of(&c.file).to_owned();
                 if !landmarks.contains_key(&map) {
                     landmarks.insert(map.clone(), arrivals(romfs, &map)?);
                 }
@@ -88,7 +88,7 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
 
 /// Each arrival point in `map` (a scene exit's landing), by name.
 fn arrivals(romfs: &Romfs, map: &str) -> Result<Vec<(String, [f32; 3])>> {
-    Ok(warp::placements_in(romfs, map)?
+    Ok(placed::placements_in(romfs, map)?
         .into_iter()
         .filter(|p| p.name == **flag::START_POS)
         .filter_map(|p| Some((p.label?, p.pose.at)))

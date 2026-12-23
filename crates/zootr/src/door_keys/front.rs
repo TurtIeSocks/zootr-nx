@@ -16,8 +16,8 @@ use crate::buildings::HOUSES;
 use crate::checks::copy_hash;
 use crate::checks::{self, GYAML, SCALE, TRANSLATE, hash_of};
 use crate::known::{Name, actor};
+use crate::placed::{Placement, Pose, pose_of};
 use crate::shape::{self, rotation};
-use crate::warp::{Placement, Pose, pose_of};
 
 /// The two who go in and out, in each village. A villager opens only the doors
 /// their placement links to, and these have none: they'd walk into the shut
@@ -137,7 +137,7 @@ mod tests {
     use super::*;
     use crate::buildings::ADDED;
     use crate::game::dev_dump;
-    use crate::warp::{map_of, placed_by_map};
+    use crate::placed::{map_of, placed_by_map};
 
     /// Every village's house gets its pair, a doorway's width apart, and
     /// both who live there open them.

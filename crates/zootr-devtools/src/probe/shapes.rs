@@ -13,7 +13,7 @@ use crate::nav::graph::{Graph, step_up};
 use crate::nav::route::{Route, plan};
 use crate::nav::shape::{self, Shape, Solid};
 use crate::nav::{Level, kinds};
-use crate::warp;
+use crate::placed;
 
 /// How far from a placement's height the floor under it may be for it to
 /// stand on the mesh.
@@ -28,7 +28,7 @@ const ON_MESH: f32 = 1.0;
 /// them. With `gyaml`, only actors whose name contains it, and each
 /// placement's footprint as placed.
 pub fn shapes(romfs: &Romfs, game: &Path, map: &str, gyaml: Option<&str>) -> Result<()> {
-    let placed = warp::placements_in(romfs, map)?;
+    let placed = placed::placements_in(romfs, map)?;
     let mesh = crate::nav::load(romfs, game, map)?;
     let on = |name: &str| {
         let of = placed.iter().filter(|p| p.name == name);

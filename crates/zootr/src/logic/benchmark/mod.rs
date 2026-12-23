@@ -255,7 +255,7 @@ fn worse(v: Verdict) -> u8 {
 /// The ages a room's map comes in: one for an age's copy, else both.
 fn eras(node: &str) -> Vec<Era> {
     let map = node.strip_suffix("_Alternative").unwrap_or(node);
-    match crate::warp::era(map) {
+    match crate::placed::era(map) {
         Some(true) => vec![Era::Child],
         Some(false) => vec![Era::Adult],
         None => Era::BOTH.to_vec(),

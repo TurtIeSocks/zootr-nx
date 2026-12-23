@@ -23,8 +23,9 @@ use crate::gamedata::GameData;
 use crate::gear;
 use crate::known::item;
 use crate::live::Memory;
+use crate::placed::Placement;
 use crate::play::Input;
-use crate::warp::{Placement, Side};
+use crate::warp::Side;
 
 /// The rule's words a bomb answers.
 const BOMBS: [Ability; 3] = [Ability::Smash, Ability::Explosives, Ability::Bombs];

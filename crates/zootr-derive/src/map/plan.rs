@@ -12,7 +12,7 @@ use serde::Serialize;
 use super::rooms::{LOCK, LOCK_REACH, Rooms};
 use crate::checks::flat;
 use crate::key_rooms::{self, RoomKeys};
-use crate::warp;
+use crate::placed;
 
 #[derive(Serialize)]
 pub struct Plan {
@@ -82,7 +82,7 @@ pub fn plan(romfs: &Romfs, game: &Path, map: &str) -> Result<Plan> {
     let (mesh, placed) = (&level.mesh, &level.placed);
     let (graph, locked, roots) = level.split();
     let room = |at: [f32; 3]| graph.locate(at).map(|s| roots[s.face]);
-    let named = warp::rooms_in(romfs, map)?;
+    let named = placed::rooms_in(romfs, map)?;
     let marks: Vec<(usize, [f32; 3], u32)> = placed
         .iter()
         .filter_map(|p| Some((room(p.pose.at)?, p.pose.at, *named.get(&p.hash?)?)))
@@ -143,7 +143,7 @@ pub fn plan(romfs: &Romfs, game: &Path, map: &str) -> Result<Plan> {
             floor: on_floor(p.pose.at),
         })
         .collect();
-    let area = warp::area_of(romfs, map)?;
+    let area = placed::area_of(romfs, map)?;
     let numbered: BTreeSet<u32> = named.values().copied().collect();
     let keys = key_rooms::rooms_of(&area, numbered);
     Ok(Plan {

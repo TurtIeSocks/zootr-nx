@@ -308,7 +308,7 @@ fn regions_of(romfs: &Romfs, starts: &[(Era, Start)]) -> Result<HashMap<(String,
         let Some(regions) = Regions::of_map(romfs, drawn(map))? else {
             continue;
         };
-        let placed = crate::warp::placements_in(romfs, map)?;
+        let placed = crate::placed::placements_in(romfs, map)?;
         for (_, s) in starts.iter().filter(|(_, s)| s.map == map) {
             let at = placed
                 .iter()

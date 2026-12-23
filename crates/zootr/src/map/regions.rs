@@ -11,8 +11,8 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_field};
 use crate::known::field;
+use crate::placed::{Placement, files_of, map_of, pose_of};
 use crate::shape::{Part, Solid, link_param, shape_of, solid, tight};
-use crate::warp::{Placement, map_of, pose_of};
 
 /// The actors that mark an area: `LocationArea`, and kin with a shape of
 /// their own (the ranch's).
@@ -90,10 +90,7 @@ impl Regions {
 
     /// `map`'s areas, when it holds more than one.
     pub fn of_map(romfs: &Romfs, map: &str) -> Result<Option<Regions>> {
-        let rels: Vec<String> = (banc_files(romfs)?.into_iter())
-            .filter(|rel| map_of(rel) == map)
-            .collect();
-        let regions = Self::of(romfs, &rels)?;
+        let regions = Self::of(romfs, &files_of(romfs, map)?)?;
         let names: BTreeSet<&str> = regions.regions.iter().map(|r| r.name.as_str()).collect();
         Ok((names.len() > 1).then_some(regions))
     }

@@ -260,7 +260,7 @@ mod tests {
         let places = super::super::places(romfs).unwrap();
         let (map, placed) = (places.into_iter())
             .find_map(|p| {
-                let placed = crate::warp::placements_in(romfs, &p.map).ok()?;
+                let placed = crate::placed::placements_in(romfs, &p.map).ok()?;
                 Some((p.map, placed.into_iter().find_map(|p| p.hash)?))
             })
             .unwrap();

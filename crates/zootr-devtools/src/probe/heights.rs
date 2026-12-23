@@ -381,7 +381,7 @@ fn floors(
     game: &Path,
     slots: &[crate::shops::Slot],
 ) -> Result<HashMap<u64, Vec<f32>>> {
-    let maps = crate::warp::placed_by_map(romfs, |_| true)?;
+    let maps = crate::placed::placed_by_map(romfs, |_| true)?;
     let mut floors = HashMap::new();
     for (map, placed) in &maps {
         let here: Vec<&crate::shops::Slot> = (slots.iter())

@@ -168,7 +168,7 @@ impl<'k> Floor<'k> {
                 .collect(),
             None => {
                 level.child = true;
-                crate::warp::rooms_in(romfs, map)?
+                crate::placed::rooms_in(romfs, map)?
             }
         };
         let mut obstacles = vec![];
@@ -180,7 +180,7 @@ impl<'k> Floor<'k> {
         let mut blocks = HashSet::new();
         // A Song of Time block hidden at the start keeps its top, floor
         // once the song raises it.
-        let stands = crate::warp::song_blocks(romfs, map)?;
+        let stands = crate::placed::song_blocks(romfs, map)?;
         let mut hidden = HashSet::new();
         for p in &level.placed {
             if let (Some(h), Some(k)) = (p.hash, kinds.get(&murmur3(&p.name)))
@@ -230,7 +230,7 @@ impl<'k> Floor<'k> {
             level,
             rooms_of,
             obstacles,
-            pops_out: crate::warp::pops_out(romfs, map)?,
+            pops_out: crate::placed::pops_out(romfs, map)?,
             blocks,
             hidden,
             bridges,

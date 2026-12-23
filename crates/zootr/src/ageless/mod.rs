@@ -6,7 +6,7 @@
 //! `superpowers/specs/2026-11-24-both-ages-toggles-design.md`.
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlMap};
+use ounce_formats::{Byml, BymlMap, Fields};
 
 use crate::known::{Name, field};
 
@@ -22,7 +22,7 @@ const AGES: [&Name; 2] = [field::IS_USABLE_CHILD, field::IS_USABLE_ADULT];
 /// Whether `actor` is usable at each age, as `AGES` lists them. A missing
 /// flag is false.
 pub(crate) fn ages(actor: &BymlMap) -> [bool; 2] {
-    AGES.map(|flag| actor.get(flag.get()).and_then(|f| f.as_bool().ok()) == Some(true))
+    AGES.map(|flag| actor.flag(flag) == Some(true))
 }
 
 /// Each actor row in `root`, the pause menu's table, on every page.

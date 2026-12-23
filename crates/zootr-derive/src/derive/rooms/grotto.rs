@@ -7,9 +7,9 @@ use std::collections::BTreeSet;
 
 use crate::known::actor;
 use crate::nav::graph::{Graph, Hop};
+use crate::placed::Placement;
 use crate::rules::quote;
 use crate::rules::rooms::{Point, UNDER};
-use crate::warp::Placement;
 
 use super::confirmed::split;
 use super::render::Traced;

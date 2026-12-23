@@ -20,9 +20,9 @@ use crate::gates::{Atom, Expr as GateExpr};
 use crate::known::field;
 use crate::nav::Level;
 use crate::nav::graph::{Graph, dist};
+use crate::placed::Placement;
 use crate::rules::defeat::DEFEAT;
 use crate::rules::kinds::Kind;
-use crate::warp::Placement;
 
 /// A flag a shutter waits on.
 #[derive(Clone, Default)]
@@ -354,7 +354,9 @@ impl<'k> Setters<'_, 'k> {
             let side = side_of(p, &level.placed, &floor.rooms_of, area);
             found.extend(flags.into_iter().map(|(n, s)| (gate.hash, n, s, side)));
         }
-        let counters = counter_locks(&level.placed, |h| crate::warp::linked(romfs, map, h, None))?;
+        let counters = counter_locks(&level.placed, |h| {
+            crate::placed::linked(romfs, map, h, None)
+        })?;
         found.extend(counters.into_iter().map(|(h, n, s)| (h, n, s, None)));
         for (h, name, setters, side) in found {
             let (lock, kinds) = self.lock(&name, setters, side);
@@ -425,7 +427,7 @@ mod tests {
             name: "Obj_FakeShutter".into(),
             hash: Some(hash),
             label: Some(label.get().into()),
-            pose: crate::warp::Pose {
+            pose: crate::placed::Pose {
                 at: [0.0, 0.0, z],
                 rotate: [0.0; 3],
                 scale: [1.0; 3],
@@ -497,7 +499,7 @@ mod tests {
             name: name.into(),
             hash: Some(hash),
             label: None,
-            pose: crate::warp::Pose {
+            pose: crate::placed::Pose {
                 at: [0.0; 3],
                 rotate: [0.0; 3],
                 scale: [1.0; 3],

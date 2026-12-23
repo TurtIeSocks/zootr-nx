@@ -18,9 +18,10 @@ use super::{Level, flat_dir, here};
 use crate::dev::{Dev, aim};
 use crate::live::Memory;
 use crate::nav::clockwise;
+use crate::placed::Placement;
 use crate::play::Input;
 use crate::target::Target;
-use crate::warp::{self, Placement, Side};
+use crate::warp::{self, Side};
 
 /// How near the spot Link stands, in m.
 const STAND: f32 = 0.4;

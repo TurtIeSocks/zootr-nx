@@ -185,7 +185,7 @@ pub fn givers(romfs: &Romfs) -> Result<HashMap<u64, Vec<u64>>> {
             let dynamic = a.look(DYNAMIC);
             let events = [field::REQUEST_EVENT_NAME, field::GET_EVENT_NAME]
                 .map(|f| dynamic.and_then(|d| str_field(d, f)));
-            let names = [str_field(a, GYAML), str_field(a, crate::warp::LABEL)];
+            let names = [str_field(a, GYAML), str_field(a, crate::placed::LABEL)];
             for name in names.into_iter().chain(events).flatten() {
                 let hashes = named.entry((area.to_owned(), name.to_owned())).or_default();
                 if !hashes.contains(&hash) {

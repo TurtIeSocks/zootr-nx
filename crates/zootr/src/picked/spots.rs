@@ -353,7 +353,7 @@ mod tests {
     fn no_two_maps_share_a_hash() {
         let Some(romfs) = dev_dump() else { return };
         let files = checks::banc_files(&romfs).unwrap();
-        let maps: BTreeSet<&str> = files.iter().map(|f| crate::warp::map_of(f)).collect();
+        let maps: BTreeSet<&str> = files.iter().map(|f| crate::placed::map_of(f)).collect();
         let hashes: BTreeSet<u16> = (maps.iter())
             .map(|m| Spot::map_hash(m.as_bytes()))
             .collect();
