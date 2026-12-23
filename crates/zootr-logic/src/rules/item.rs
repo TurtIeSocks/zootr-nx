@@ -88,14 +88,8 @@ pub(crate) fn item(word: &str, progressive: bool, lines: Lines) -> Result<Need> 
 mod tests {
     use super::*;
     use crate::known::item;
-    use crate::rules::Have;
+    use crate::rules::tests::have;
     use crate::world::Era;
-
-    fn have(items: &[&str]) -> Have {
-        let mut have = Have::default();
-        items.iter().for_each(|i| have.add(i));
-        have
-    }
 
     #[test]
     fn line_counts_follow_progressive_items() {
