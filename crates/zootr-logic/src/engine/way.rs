@@ -133,7 +133,7 @@ impl Graph {
             let era = self.places[p].1 as usize;
             for &i in out[p].iter().chain(&warps[era]) {
                 let e = &self.edges[i];
-                let Some(w) = weight(&e.need, self.places[e.to].1) else {
+                let Some(w) = weight(&e.need, self.places[p].1) else {
                     continue;
                 };
                 if c + w < cost[e.to] {
@@ -267,6 +267,16 @@ mod tests {
         });
         let way = world.way_in(&Have::default(), 1, &area, &[true; 4]);
         assert_eq!(way, Some((0, vec![])), "it lands at the check");
+    }
+
+    /// An edge asks its need of Link as he stands where it starts.
+    #[test]
+    fn an_edge_across_eras_is_weighed_where_it_starts() {
+        let mut world = world();
+        world.places.push(("FakeMap_Adult".into(), Era::Adult));
+        world.edges.push(edge(0, 4, Need::Era(Era::Child)));
+        world.locations[0].place = 4;
+        assert_eq!(world.way(&Have::default(), 1), Some((0, vec![4])));
     }
 
     #[test]
