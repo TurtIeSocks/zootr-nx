@@ -14,8 +14,6 @@ use crate::known::field;
 use crate::rng::Rng;
 use crate::settings::IceTrapNames;
 
-/// Words a name never takes, though the text has them.
-const BLOCKED: &[&str] = &[];
 /// Vowels of every script a language writes words in: Latin with its
 /// accents, and Cyrillic. A word has one script, so one set does for all.
 const VOWELS: &str = "aeiouyàáâäãåæèéêëìíîïòóôöõøùúûüýÿœаеёиоуыэюя";
@@ -60,9 +58,7 @@ impl Words {
                 *count.entry(word.to_lowercase()).or_default() += 1;
             }
         }
-        count.retain(|w, n| {
-            *n >= FEWEST && changeable(w) && !drawled(w) && !BLOCKED.contains(&w.as_str())
-        });
+        count.retain(|w, n| *n >= FEWEST && changeable(w) && !drawled(w));
         let (mut by_first, mut by_consonants) = (HashMap::new(), HashMap::new());
         for w in count.keys() {
             let first = w.chars().next().expect("a kept word has letters");
@@ -283,7 +279,7 @@ fn vowel(name: &[Part], rng: &mut Rng) -> Option<Edits> {
     }
     let (word, i, old) = rng.pick(&spots);
     let low = old.to_lowercase().next().unwrap_or(*old);
-    let script = if CYRILLIC.contains(&low) || ('а'..='я').contains(&low) || low == 'ё' {
+    let script = if ('а'..='я').contains(&low) || low == 'ё' {
         CYRILLIC
     } else {
         LATIN

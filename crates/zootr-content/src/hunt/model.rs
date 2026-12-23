@@ -15,7 +15,7 @@ const HEIGHT: f32 = 0.8;
 const DEPTH: f32 = 0.12;
 /// The relief's top triangle in its albedo, top corner first, then left
 /// and right as it faces the viewer.
-const RELIEF: [[f32; 2]; 3] = [[0.3358, 0.0052], [0.0412, 0.4962], [0.6304, 0.4962]];
+const RELIEF_UVS: [[f32; 2]; 3] = [[0.3358, 0.0052], [0.0412, 0.4962], [0.6304, 0.4962]];
 /// How far each corner's UV is drawn toward the middle, off the gray
 /// around the gold.
 const INSET: f32 = 0.9;
@@ -50,10 +50,10 @@ fn prism(height: f32, mid: f32, normal_w: f32, skin: &[(String, f32)]) -> Skinne
         [half, mid - height / 2.0],
     ];
     let z = height / HEIGHT * DEPTH / 2.0;
-    let centre = RELIEF
+    let centre = RELIEF_UVS
         .iter()
         .fold([0.0; 2], |c, uv| [c[0] + uv[0] / 3.0, c[1] + uv[1] / 3.0]);
-    let uvs = RELIEF.map(|uv| [0, 1].map(|k| centre[k] + (uv[k] - centre[k]) * INSET));
+    let uvs = RELIEF_UVS.map(|uv| [0, 1].map(|k| centre[k] + (uv[k] - centre[k]) * INSET));
     let mut lod = SkinnedLod::default();
     let mut vertex = |p: [f32; 2], z: f32, uv: [f32; 2], normal: [f32; 3], tangent: [f32; 3]| {
         lod.vertices.push(SkinnedVertex {

@@ -90,7 +90,8 @@ fn pointed(foliage: &BymlMap, from: &str, to: &str) -> Result<BymlMap> {
     let list = field::SHOOT_LEAF_LIST.get();
     let mut foliage = foliage.clone();
     let reference = match foliage.get(list) {
-        Some(Byml::String(s)) => s.replace(from, to),
+        Some(Byml::String(s)) if s.contains(from) => s.replace(from, to),
+        Some(Byml::String(s)) => anyhow::bail!("a FoliageParam of {s}, not {from}"),
         _ => anyhow::bail!("a FoliageParam that names no single leaf type"),
     };
     foliage.insert(list.into(), Byml::String(reference.into()));
@@ -106,6 +107,7 @@ fn write_leaf(romfs: &Romfs, builder: &mut ModBuilder, leaf: &str, marked: &str)
     let pack = Sarc::new(&data)?;
     let mut writer = SarcWriter::from_sarc(&pack);
     let named = format!("/{leaf}.");
+    let mut copied = 0;
     for file in pack.files() {
         let Some(path) = file.name.filter(|p| p.contains(&named)) else {
             continue;
@@ -125,7 +127,9 @@ fn write_leaf(romfs: &Romfs, builder: &mut ModBuilder, leaf: &str, marked: &str)
             builder.add_entry(&at, path, file.data.len(), copy.len())?;
         }
         writer.add_file(&at, copy);
+        copied += 1;
     }
+    anyhow::ensure!(copied > 0, "no foliage file names {leaf}");
     builder.write(FOLIAGE_PACK, &writer.to_binary())?;
     let like = geometry(leaf);
     builder.add(&geometry(marked), &romfs.read(&like)?, &like)

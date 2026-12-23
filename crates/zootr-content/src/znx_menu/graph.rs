@@ -80,9 +80,7 @@ impl Nodes<'_> {
 
     /// A copy of Key Items' first node of class `class`.
     fn key(&mut self, class: &Name) -> Result<usize> {
-        let from = &self.t.key_items;
-        let n = (from.find(class.get())).with_context(|| format!("no {class} to copy"))?;
-        self.f.copy_node(from, n)
+        self.class(&self.t.key_items, class)
     }
 
     fn set_str(&mut self, node: usize, input: &Name, value: &str) -> Result<()> {
