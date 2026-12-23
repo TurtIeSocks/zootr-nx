@@ -70,8 +70,8 @@ slow_line=1
 declare -A always=(
   [zootr-game]=the_dump_has_every_name_in_the_catalog
   [zootr-logic]=the_logic_schemas_are_fresh
+  [zootr-edits]=gifts_of_one_flow_hold_each_others_items
   [zootr]="
-    gifts_of_one_flow_hold_each_others_items
     names_and_dealt_checks_match_one_to_one
     an_unreached_check_names_the_steps_it_lacks
     a_check_without_a_rule_reads_its_compiled_need_in_words
@@ -183,7 +183,7 @@ owners() {
   case $rest in
     areas/*/place.toml)
       changed[zootr-logic]+=" key_rooms holders"
-      changed[zootr]+=" silver"
+      changed[zootr-edits]+=" silver"
       ;;
     areas/*/checks.toml) changed[zootr-logic]+=" impossible check_names" ;;
   esac
