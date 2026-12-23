@@ -148,7 +148,7 @@ const KINDS: &[Kind] = &[
     kind("RandoStep", ITEM, Some(Act::Over)),
     kind("RandoAp", ITEM, Some(Act::Over)),
     // A at its prompt draws the Master Sword, or puts it back.
-    kind("Master", PEDESTAL, Some(Act::Face { stand: 0.8 })),
+    kind("MasterSword", PEDESTAL, Some(Act::Face { stand: 0.8 })),
     // A dungeon's sliding door. Before a tree, as the next: the Deku Tree
     // has both. No "door" to logic, which counts those.
     kind(
@@ -386,9 +386,10 @@ mod tests {
             Some(Act::Through { stand: 1.0 })
         );
         assert_eq!(
-            act(item::WEAPON_SWORD_MASTER),
+            act("Obj_FakeTemple_MasterSword_A"),
             Some(Act::Face { stand: 0.8 })
         );
+        assert_eq!(act("Obj_FakeTemple_MasterSwordBase_A"), None);
         for shutter in [
             "Obj_FakeCave_SwitchShutter_A",
             "Obj_FakeTree_SwitchShutter_A",
