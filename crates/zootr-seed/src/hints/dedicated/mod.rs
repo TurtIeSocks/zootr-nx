@@ -8,7 +8,7 @@ use super::{Hint, Place};
 use crate::foreign::{Foreign, Owner};
 use crate::generate::Spot;
 use crate::known::{FlowName, ItemName, Name, actor};
-use crate::progressive::{LINES, Level, Lines};
+use crate::progressive::Lines;
 use crate::settings::{Setting, Words};
 
 /// The diary whose page describes the gravekeeper's keepsake.
@@ -101,19 +101,14 @@ pub fn dedicated(
         .collect()
 }
 
-/// Every level a seed may deal for `item`, or none when it isn't a line.
-/// An upgrade line is dealt as its first level, so the Fairy Ocarina is what
-/// a seed places for the Ocarina of Time, read as `Progressive Ocarina`.
-pub fn levels(item: &ItemName) -> &'static [Level] {
-    (LINES.into_iter())
-        .find(|l| (l.iter()).any(|(level, _)| *level == item))
-        .unwrap_or(&[])
-}
-
-/// Whether `actor` answers a line naming `item`: the item, or a level of
-/// its line.
-pub fn answers(item: &ItemName, actor: &str) -> bool {
-    actor == item.get() || (levels(item).iter()).any(|(level, _)| level.get() == actor)
+/// Whether `actor` answers a line naming `item`: the item, or any level of
+/// its line where progressive items climb it. Such a line is dealt as its
+/// first level, so the Fairy Ocarina is what a seed places for the Ocarina of
+/// Time, read as `Progressive Ocarina`. Elsewhere each level is an item of its
+/// own.
+fn answers(item: &ItemName, actor: &str, progressive: Lines) -> bool {
+    let levels = progressive.climbs(item).unwrap_or_default();
+    actor == item.get() || levels.iter().any(|(level, _)| level.get() == actor)
 }
 
 /// The answer one `spec` line has, as a [`Dedicated`].
@@ -126,14 +121,19 @@ fn answer(
     line: &'static Line,
 ) -> Option<Dedicated> {
     let at = |s: &Spot| (s.item.clone(), Place::Area(s.area.clone()), Some(s.hash));
-    // A copy the opening gives is in Link's hands, not waiting anywhere.
-    let waiting = spots.iter().filter(|s| !s.given);
+    // A copy the opening gives is in Link's hands, not waiting anywhere. One
+    // Link can reach is the better answer.
+    let waiting = |item| {
+        (spots.iter())
+            .filter(|s| !s.given && answers(item, &s.item, progressive))
+            .min_by_key(|s| s.impossible)
+    };
     let (item, place, hash) = match (line.names, given) {
         (Names::Where(item), Some(given)) => {
-            let hint = (given.iter()).find(|h| answers(item, &h.item))?;
+            let hint = (given.iter()).find(|h| answers(item, &h.item, progressive))?;
             (hint.item.clone(), hint.place.clone(), hint.hash)
         }
-        (Names::Where(item), None) => at(waiting.clone().find(|s| answers(item, &s.item))?),
+        (Names::Where(item), None) => at(waiting(item)?),
         (Names::What(giver), _) => at((spots.iter()).find(|s| s.holder == giver)?),
     };
     let holder = |hash| {
@@ -537,20 +537,24 @@ mod tests {
         );
     }
 
-    /// A fill never deals an upgrade line as anything but its first level, so
-    /// no seed ever places the Ocarina of Time itself. The hint follows the
-    /// line and names the copy this seed actually holds.
+    /// With progressive items on, a fill deals an upgrade line as its first
+    /// level, so no seed places the Ocarina of Time itself: the hint names
+    /// the copy the seed holds. With them off each level is an item of its
+    /// own, and the Fairy Ocarina no answer.
     #[test]
-    fn the_ocarina_hint_follows_the_progressive_line() {
-        let spots = vec![Spot {
-            hash: 202,
-            area: map::WATER_TEMPLE.to_string(),
-            holder: "Water Temple: Longshot Chest".to_string(),
-            item: item::OCARINA_FAIRY.to_string(),
+    fn the_ocarina_hint_follows_the_line_only_where_items_climb_it() {
+        needs_names!();
+        let held = |hash, item: &ItemName, area: &crate::known::MapName| Spot {
+            hash,
+            area: area.to_string(),
+            item: item.to_string(),
             ..Default::default()
-        }];
+        };
+        let fairy = held(202, item::OCARINA_FAIRY, map::WATER_TEMPLE);
+        let time = held(203, item::OCARINA_TIME, map::FIRE_TEMPLE);
         let on = Words::of([Setting::OcarinaOfTimeHint]);
-        let answered = dedicated(&spots, &on);
+        let climbing = |spots: &[Spot]| super::dedicated(spots, &on, None, &[], Lines::climbing());
+        let answered = climbing(std::slice::from_ref(&fairy));
         assert_eq!(answered.len(), 1, "the ocarina line's first level answers");
         assert_eq!(answered[0].item, item::OCARINA_FAIRY.get());
         assert_eq!(answered[0].area(), map::WATER_TEMPLE.get());
@@ -558,6 +562,24 @@ mod tests {
             named(&answered),
             BTreeSet::from([item::OCARINA_FAIRY.get()])
         );
+        let apart = dedicated(&[fairy.clone(), time], &on);
+        assert_eq!(apart[0].item, item::OCARINA_TIME.get());
+        assert_eq!(apart[0].area(), map::FIRE_TEMPLE.get());
+        assert!(dedicated(&[fairy], &on).is_empty());
+    }
+
+    #[test]
+    fn a_where_hint_names_a_copy_link_can_reach() {
+        needs_names!();
+        let (mut spots, _) = diary();
+        spots.push(Spot {
+            hash: 8,
+            area: map::FIRE_TEMPLE.to_string(),
+            ..spots[0].clone()
+        });
+        spots[0].impossible = true;
+        let on = Words::of([Setting::DampesDiary]);
+        assert_eq!(dedicated(&spots, &on)[0].hash, Some(8));
     }
 
     /// A hint whose item is already at the check its own line sits at says
