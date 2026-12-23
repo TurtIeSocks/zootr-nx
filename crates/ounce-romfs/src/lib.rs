@@ -4,10 +4,14 @@
 //! `ounce-formats` reads and writes a file's bytes and never opens one.
 //! What finds, reads and writes the files is here.
 
+mod builder;
+mod mod_dir;
 mod pack;
 mod romfs;
 mod walk;
 
+pub use builder::ModBuilder;
+pub use mod_dir::{copy_mod, is_generated};
 pub use pack::{ActorPack, pack_file, pack_path};
-pub use romfs::{ModBuilder, Romfs, copy_mod, is_generated, stamped};
+pub use romfs::{Romfs, stamped};
 pub use walk::files_with_suffix;
