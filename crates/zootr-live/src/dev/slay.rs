@@ -338,11 +338,12 @@ impl<M: Memory> Dev<M> {
             return Err(Refused::Unnamed { name, closest }.into());
         }
         let near = (all.iter()).filter(|a| a.name == name && dist(link, a.pos) <= within);
-        let picked: Vec<&Actor> = match spot {
-            None => near.collect(),
-            Some(at) => (near.min_by(|a, b| dist(a.pos, at).total_cmp(&dist(b.pos, at))))
-                .into_iter()
-                .collect(),
+        let picked: Vec<&Actor> = match (target, spot) {
+            (_, None) => near.collect(),
+            (Quarry::Placement(hash), Some(at)) => {
+                own(near.collect(), *hash, at).into_iter().collect()
+            }
+            (_, Some(at)) => nearest(near, at).into_iter().collect(),
         };
         // None had a Life, so none was written.
         let slain = self.beat_all(romfs, link, &all, picked, until)?;
@@ -408,7 +409,7 @@ impl<M: Memory> Dev<M> {
             };
             deaths.insert(&a.name, death.clone());
             match death {
-                Some(event) => bosses.push((a, life, event)),
+                Some(event) => bosses.push((a, event)),
                 // One no placement made (a Floormaster's hand) may be
                 // asleep at its maker's spot, and a 0 there keeps it from
                 // ever getting up: it gets its 0 once it moves.
@@ -428,11 +429,8 @@ impl<M: Memory> Dev<M> {
             ),
         };
         let mut slain = self.reckon(marks, fought)?;
-        for (a, life, event) in bosses {
-            let fate = match Instant::now() < until {
-                true => self.beat(a, life, &event)?,
-                false => Fate::OutOfTime,
-            };
+        for (a, event) in bosses {
+            let fate = self.beat(a, &event, until)?;
             slain.push(Slain {
                 name: a.name.clone(),
                 distance: dist(link, a.pos),
@@ -443,8 +441,27 @@ impl<M: Memory> Dev<M> {
     }
 
     /// A boss's death event played, its Life put back if that fails, or
-    /// on an error while it's still in the table.
-    fn beat(&self, a: &Actor, life: Life, event: &str) -> Result<Fate> {
+    /// on an error while it's still in the table. An event of the fight
+    /// before it (a drop's get window) is waited out first, since [`Dev::fell`]
+    /// takes one for the boss's own death.
+    fn beat(&self, a: &Actor, event: &str, until: Instant) -> Result<Fate> {
+        loop {
+            if Instant::now() >= until {
+                return Ok(Fate::OutOfTime);
+            }
+            if !self.event()? {
+                break;
+            }
+            std::thread::sleep(TICK);
+        }
+        // Gone since the table was read, it left its address to others.
+        let life = match self.whereabouts(a)? {
+            Some(_) => a.life(&self.game, self.main)?,
+            None => None,
+        };
+        let Some(life) = life else {
+            return Ok(Fate::Died);
+        };
         kept(
             self.fell(a, &life, event),
             || Ok(self.whereabouts(a)?.is_some()),
@@ -505,8 +522,12 @@ impl<M: Memory> Dev<M> {
                 return Ok(());
             }
             std::thread::sleep(TICK);
-            // Enemies stand still through an event: judge them after it.
+            // Enemies stand still through an event: judge them after it,
+            // its time not counted against them.
             if self.event()? {
+                for m in marks.iter_mut() {
+                    m.since += now.elapsed();
+                }
                 continue;
             }
             let table = actors::actors(&self.game, self.main)?;
@@ -582,6 +603,7 @@ impl<M: Memory> Dev<M> {
             let open = (marks.iter()).filter(|m| !m.fate.is_some_and(Fate::beaten));
             return Err(open.fold(e, |e, m| restore(e, || there(m), || back(m))));
         }
+        // Every one, so a failure leaves none of the others at 0.
         let slain = marks.into_iter().map(|m| {
             let fate = m.fate.unwrap_or(Fate::OutOfTime);
             let fate = kept(Ok(fate), || there(&m), || back(&m))?;
@@ -591,8 +613,21 @@ impl<M: Memory> Dev<M> {
                 fate,
             })
         });
-        slain.collect()
+        slain.collect::<Vec<_>>().into_iter().collect()
     }
+}
+
+/// The one of `near` nearest `at`.
+fn nearest<'a>(near: impl Iterator<Item = &'a Actor>, at: [f32; 3]) -> Option<&'a Actor> {
+    near.min_by(|a, b| dist(a.pos, at).total_cmp(&dist(b.pos, at)))
+}
+
+/// Placement `hash`'s own actor among `near`, else the one nearest its spot
+/// `at` that no placement made. Another placement's is another enemy: this
+/// one is dead already.
+fn own(near: Vec<&Actor>, hash: u64, at: [f32; 3]) -> Option<&Actor> {
+    let its = near.iter().find(|a| a.hash == Some(hash)).copied();
+    its.or_else(|| nearest(near.into_iter().filter(|a| a.hash.is_none()), at))
 }
 
 /// An actor as the table tells it apart: its address, and its name, since
@@ -885,6 +920,17 @@ mod tests {
         let wandered = actor(0x50, "Enemy_FakeMaster", [0.0, 0.0, 20.0], Some(1));
         assert!(rooms.holds(21, &wandered));
         assert!(Rooms(vec![]).holds(21, &big), "no placement tells: kept");
+    }
+
+    #[test]
+    fn a_placements_foe_is_its_own_and_never_another_placements() {
+        let own = |near: &[&Actor]| own(near.to_vec(), 1, [0.0; 3]).map(|a| a.at);
+        let its = actor(0x10, "Enemy_FakeBat", [9.0, 0.0, 0.0], Some(1));
+        let other = actor(0x20, "Enemy_FakeBat", [1.0, 0.0, 0.0], Some(2));
+        let unplaced = actor(0x30, "Enemy_FakeBat", [3.0, 0.0, 0.0], None);
+        assert_eq!(own(&[&other, &unplaced, &its]), Some(0x10));
+        assert_eq!(own(&[&other, &unplaced]), Some(0x30));
+        assert_eq!(own(&[&other]), None, "its own is dead already");
     }
 
     #[test]
