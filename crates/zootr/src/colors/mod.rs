@@ -8,10 +8,8 @@ pub mod files;
 mod layouts;
 mod names;
 pub use files::LAYOUT_ARCHIVES;
-pub(crate) use oklch::{from_linear, to_linear};
 pub mod model;
 mod oklch;
-pub mod paint;
 mod pick;
 pub mod preview;
 
@@ -21,6 +19,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{material_param, redraw, rename, set_material_param, top_level, vfx};
 use ounce_romfs::ModBuilder;
 
+pub use crate::paint;
 use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
 use files::Tex;
@@ -333,14 +332,14 @@ fn hue(value: [f32; 4]) -> Option<Color> {
     if top <= 0.0 || rgb.iter().any(|&c| c < 0.0) {
         return None;
     }
-    let hue = oklch::from_linear(rgb.map(|c| c / top));
+    let hue = paint::from_linear(rgb.map(|c| c / top));
     (!oklch::grey(hue)).then_some(hue)
 }
 
 /// The param that shows `goal` at the brightness `old` had: its color
 /// from `goal`, its brightest channel from `old`. Black stays black.
 fn param_value(goal: Color, old: [f32; 4]) -> [f32; 4] {
-    let lin = oklch::to_linear(goal);
+    let lin = paint::to_linear(goal);
     let top = lin.iter().copied().fold(0.0, f32::max);
     let keep = old[..3].iter().copied().fold(0.0, f32::max);
     let scale = if top > 0.0 { keep / top } else { 0.0 };
@@ -649,7 +648,7 @@ mod tests {
                         }
                         // A follower (the brows) takes its leader's turn, not pink.
                         if i == 0 && leader(palette.id).is_none() {
-                            let got = oklch::from_linear([got[0], got[1], got[2]]);
+                            let got = paint::from_linear([got[0], got[1], got[2]]);
                             let near = (paint::hsv(got).0 - paint::hsv(pink).0).abs();
                             assert!(near < 0.03, "{} {material} is {got:?}", palette.id);
                         }
@@ -675,7 +674,7 @@ mod tests {
                     let near = |c: &vfx::Constant| {
                         let rgb = [c.value[0], c.value[1], c.value[2]];
                         let top = rgb.iter().copied().fold(0.0, f32::max);
-                        let h = oklch::from_linear(rgb.map(|c| c / top));
+                        let h = paint::from_linear(rgb.map(|c| c / top));
                         top > 0.0 && (paint::hsv(h).0 - paint::hsv(slot).0).abs() < 0.03
                     };
                     if got.iter().any(near) {

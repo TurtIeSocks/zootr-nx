@@ -12,10 +12,9 @@ use ounce_formats::{
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::BOMB_BAGS;
-use crate::colors::paint::{self, Band, Hues};
-use crate::key_tints::paint::{Host, Look};
 use crate::known::Name;
-use crate::model::model_path;
+use crate::paint::{self, Band, Host, Hues, Look};
+use crate::paths::model_path;
 
 /// Each bomb bag's pouch icon, smallest first, which its Bombchu Bag's is
 /// painted from.
@@ -136,7 +135,7 @@ pub(super) fn paint(romfs: &Romfs, builder: &mut ModBuilder, at: usize) -> Resul
         return host.paint_with(builder, at + 1, &albedo);
     }
     let name = model(at);
-    host.write_with(builder, &name, &chus(romfs, &host.model)?, &albedo, false)?;
+    host.write_with(builder, &name, &chus(romfs, &host.model)?, &albedo, None)?;
     for kind in KINDS {
         let like = textures(BOMB, kind);
         let bomb = romfs.read(&like)?;
@@ -152,7 +151,7 @@ pub(super) fn paint(romfs: &Romfs, builder: &mut ModBuilder, at: usize) -> Resul
 /// The Small bag's model name and mesh, as [`paint`] writes it: its bomb
 /// a Bombchu, a mesh no dump holds, so `probe heights` measures it. The
 /// other bags keep their bomb bag's mesh and measure as it
-/// ([`crate::key_tints::paint::measured_as`]).
+/// ([`crate::made::measured_as`]).
 pub fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
     let host = Host::read(romfs, &LOOKS[0])?;
     Ok((model(0), chus(romfs, &host.model)?))

@@ -10,8 +10,8 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::{Tables, clone_pack, write_clone};
 use crate::copies::copied;
 use crate::gamedata;
-use crate::key_tints::paint::{Host, Look};
 use crate::known::{Name, item, ours};
+use crate::paint::{Host, Look};
 use crate::text::{CopyLine, Says};
 
 mod cell;
@@ -94,7 +94,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         rgba.copy_from_slice(&model::albedo(&feather, w, h));
     };
     let name = model_name();
-    host.write_with(builder, &name, &mesh, &albedo, false)?;
+    host.write_with(builder, &name, &mesh, &albedo, None)?;
     let template = ActorPack::load(romfs, LIKE)?;
     write_clone(builder, &template, NAME, copied(&template, NAME, &name)?)?;
     rows(tables)?;
@@ -178,7 +178,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let host = romfs.read(&crate::model::model_path(LIKE)).unwrap();
+        let host = romfs.read(&crate::paths::model_path(LIKE)).unwrap();
         let feather = top_level(&romfs.read(FEATHER_TEXTURE).unwrap()).unwrap();
         let built = model::mesh(&feather, &host).unwrap();
         let lods = ounce_formats::skinned_lods(&built, look::FRAME).unwrap();

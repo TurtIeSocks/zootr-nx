@@ -13,10 +13,10 @@ use zootr_hook::{CHILD_ARMOR, CHILD_GEAR, child_armor};
 
 use super::files::{CLOTH, MODEL, VEST};
 use crate::actors::{Tables, actor_path, raw, write_clone};
-use crate::colors::paint::{self, Band, Color};
 use crate::colors::{Colors, GREEN, marked, name as texture};
 use crate::copies::pointed_at;
 use crate::known::{Name, actor, field};
+use crate::paint::{self, Band, Color};
 
 /// A tunic's colors on a child: his cloth's, and his vest's a shade
 /// apart (the maintainer, 2026-11-24). Colors' tunic palettes write other

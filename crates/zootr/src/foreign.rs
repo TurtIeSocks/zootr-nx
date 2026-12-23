@@ -18,13 +18,12 @@ use crate::actors::{
     POUCH, POUCH_ACTOR, Tables, actor_path, doc, path_of, pouch_actor, raw, renamed, resolved,
     with_ref,
 };
-use crate::colors::paint::Color;
 use crate::copies::{MADE, TEXT_PARTS, pointed};
 use crate::ice_traps;
-use crate::key_tints::paint::{Host, Look};
 use crate::keys::{KeyModes, SMALL};
 use crate::known::{Name, actor, field, item};
 use crate::made::made_pack;
+use crate::paint::{Color, Host, Look};
 use crate::text::{Copies, CopyLine, Says};
 
 /// One copy, at any number of checks.
@@ -119,7 +118,7 @@ pub(crate) fn write_spirit(
     name: &str,
     color: Color,
 ) -> Result<()> {
-    host.write_as(builder, name, &glowing(&host.model, color)?, color, false)
+    host.write_as(builder, name, &glowing(&host.model, color)?, color, None)
 }
 
 /// What follows [`MADE`] in a copy's name.
@@ -450,7 +449,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::key_tints;
     use crate::known::{field, flag, item};
-    use crate::model::model_path;
+    use crate::paths::model_path;
     use ounce_formats::{Msbt, Part};
     use roead::sarc::Sarc;
 

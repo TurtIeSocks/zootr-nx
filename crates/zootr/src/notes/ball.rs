@@ -6,8 +6,8 @@
 
 use ounce_formats::Texture;
 
-use crate::colors::paint::Color;
-use crate::colors::{from_linear, to_linear};
+use crate::paint::Color;
+use crate::paint::{from_linear, to_linear};
 
 /// How much of the song's color the glass shows face on, and how much
 /// more at the ball's edge. A fainter face lost the yellows on mist.

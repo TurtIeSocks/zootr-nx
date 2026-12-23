@@ -12,7 +12,6 @@
 //! Fortress's keys, their own actors already, show a model of their own.
 
 mod bosses;
-pub(crate) mod paint;
 mod rings;
 
 use anyhow::{Context, Result};
@@ -23,7 +22,6 @@ use zootr_hook::Credit;
 
 use crate::actors::{Tables, raw};
 use crate::checks::{self, DROP_ACTOR, GYAML};
-use crate::colors::paint::Color;
 #[cfg(test)]
 use crate::copies::as_credits;
 use crate::copies::{MADE, Sets, copy, own_pack, pointed};
@@ -33,10 +31,10 @@ use crate::keys::{
 };
 use crate::known::{Name, actor, flag, item};
 use crate::notes;
+use crate::paint::{Color, Host, Look};
 use crate::settings::KeyMode;
 use crate::text::{Copies, CopyLine, Named, Says};
 pub use bosses::{Bosses, write_castle};
-use paint::{Host, Look};
 
 /// The small key's, named like the floor key that shows it.
 pub(crate) const SMALL_LOOK: Look = Look {
@@ -52,7 +50,7 @@ pub(crate) const SMALL_LOOK: Look = Look {
 };
 /// The boss key's. Its gem glows from its own emissive map, left red so a
 /// boss key still reads as one.
-const BOSS_LOOK: Look = Look {
+pub(crate) const BOSS_LOOK: Look = Look {
     host: BOSS,
     material: None,
     kinds: &["Alb", "AO", "Emc", "Inner_Nrm", "Mtl", "Nrm", "Rgh"],
@@ -65,7 +63,7 @@ const BOSS_LOOK: Look = Look {
 };
 /// A key ring's: the small key's textures with a plain metal corner, on a
 /// model of the dungeon's keys around a hoop.
-const RING_LOOK: Look = Look {
+pub(crate) const RING_LOOK: Look = Look {
     copy: "Obj_Rando_KeyRing_",
     ..SMALL_LOOK
 };
@@ -319,7 +317,7 @@ pub fn write(
         let name = ring_model(place, mode);
         if mode == KeyMode::Rings {
             let model = rings::model(&small.model, place.keys() as usize)?;
-            small.write_as(builder, &name, &model, tint, true)?;
+            small.write_as(builder, &name, &model, tint, Some(&rings::CORNER))?;
         }
         Ok(name)
     };
@@ -820,7 +818,7 @@ mod tests {
         let key_vertices = |model: &str| {
             let shape = rings::SHAPE.replace(SMALL_LOOK.host.get(), model);
             let lods =
-                ounce_formats::lods(&read(&crate::model::model_path(model)), &shape).unwrap();
+                ounce_formats::lods(&read(&crate::paths::model_path(model)), &shape).unwrap();
             lods[0].vertices.len()
         };
         let one = key_vertices(&SMALL_LOOK.name(1));
@@ -847,7 +845,7 @@ mod tests {
                 assert!(key_vertices(&shown) < one * (rings + 2), "{shown}");
                 for kind in SMALL_LOOK.kinds {
                     assert!(
-                        !read(&crate::model::texture_path(&shown, kind)).is_empty(),
+                        !read(&crate::paths::texture_path(&shown, kind)).is_empty(),
                         "{shown} {kind}"
                     );
                 }
@@ -872,7 +870,7 @@ mod tests {
             }
             for (copy, template, model) in copies {
                 assert!(
-                    !read(&crate::model::model_path(&model)).is_empty(),
+                    !read(&crate::paths::model_path(&model)).is_empty(),
                     "{model}"
                 );
                 assert_eq!(fmdb(&copy), Some(model), "{copy}");

@@ -9,11 +9,10 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{PER_PUZZLE, Puzzle, copy_of, count, numbered, pouch, rupee};
 use crate::actors::Tables;
-use crate::colors::paint::Color;
 use crate::copies::{self, Sets, Shows};
-use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
 use crate::known::{actor, item};
+use crate::paint::{Color, Host, Look};
 use crate::settings::SilverRupees;
 use crate::text::{Copies, CopyLine, Says};
 
@@ -172,7 +171,7 @@ mod tests {
         builder.finish().unwrap();
         let most = |data: &[u8]| {
             let t = ounce_formats::top_level(data).unwrap();
-            let saturation = |px: &[u8]| crate::colors::paint::hsv([px[0], px[1], px[2]]).1;
+            let saturation = |px: &[u8]| crate::paint::hsv([px[0], px[1], px[2]]).1;
             t.rgba.chunks(4).map(saturation).fold(0.0, f32::max)
         };
         // The albedo, after the model.

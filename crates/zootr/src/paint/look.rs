@@ -1,15 +1,14 @@
 //! A model copied in a color: its albedo tinted by each texel's
-//! brightness, and a key ring's iron and gold corner where it has one.
+//! brightness, and a corner of its textures redrawn where it has one.
 //! Keys take their dungeon's color, another game's item its class's.
 
 use anyhow::Result;
 use ounce_formats::{Texture, materials, redraw, rename, rename_keeping, top_level};
 use ounce_romfs::{ModBuilder, Romfs};
 
-use super::rings;
-use crate::colors::paint::{self, Color};
+use super::{Color, flat};
 use crate::known::Name;
-use crate::model::model_path;
+use crate::paths::model_path;
 
 /// One model to copy: the actor it's named like, its textures by suffix,
 /// and the prefix of a copy, which with a two-digit number is as long as
@@ -32,7 +31,7 @@ pub(crate) struct Look {
     /// host's glow carries its color (the Silver Scale's sheen showed
     /// silver over a bronze albedo, live).
     pub(crate) glows: bool,
-    /// Every map but the albedo made flat ([`crate::model::flat`]): the
+    /// Every map but the albedo made flat ([`flat`]): the
     /// copy's shapes carry another mesh, whose UVs the host's maps don't
     /// fit (Roc's Feather's quill on the Stone of Agony).
     pub(crate) flat: bool,
@@ -94,10 +93,6 @@ impl Host {
         })
     }
 
-    /// `model`, a copy of the host's, renamed `name`. A texture the host
-    /// names that the look doesn't copy keeps the host's name: renamed, no
-    /// file answers it, and the game never makes the copy (the Silver
-    /// Scale's metal and emissive mask, which the dump has no file for).
     /// The host albedo's width and height.
     pub(crate) fn albedo_size(&self) -> (usize, usize) {
         (self.textures.iter())
@@ -105,6 +100,10 @@ impl Host {
             .map_or((0, 0), |(_, _, _, t)| (t.width, t.height))
     }
 
+    /// `model`, a copy of the host's, renamed `name`. A texture the host
+    /// names that the look doesn't copy keeps the host's name: renamed, no
+    /// file answers it, and the game never makes the copy (the Silver
+    /// Scale's metal and emissive mask, which the dump has no file for).
     pub(crate) fn renamed(&self, model: &[u8], name: &str) -> Result<Vec<u8>> {
         let host = self.look.host.get();
         let copied = self.look.textures(host);
@@ -119,7 +118,7 @@ impl Host {
 
     /// Model `n`, its albedo tinted `tint`. Returns its name.
     pub(crate) fn paint(&self, builder: &mut ModBuilder, n: usize, tint: Color) -> Result<String> {
-        self.paint_with(builder, n, &|rgba| paint::tint(rgba, tint))
+        self.paint_with(builder, n, &|rgba| super::tint(rgba, tint))
     }
 
     /// Model `n`, its albedo's first level painted by `albedo`. Returns its
@@ -131,22 +130,28 @@ impl Host {
         albedo: Albedo,
     ) -> Result<String> {
         let name = self.look.name(n);
-        self.write_with(builder, &name, &self.model, albedo, false)?;
+        self.write_with(builder, &name, &self.model, albedo, None)?;
         Ok(name)
     }
 
     /// `model`, a copy of the host's, written as `name` with the host's
-    /// textures, the albedo tinted `tint`, and with `ring` each with the
-    /// ring's plain metal corner.
+    /// textures, the albedo tinted `tint`, and each with its `corner`
+    /// redrawn.
     pub(crate) fn write_as(
         &self,
         builder: &mut ModBuilder,
         name: &str,
         model: &[u8],
         tint: Color,
-        ring: bool,
+        corner: Option<&Corner>,
     ) -> Result<()> {
-        self.write_with(builder, name, model, &|rgba| paint::tint(rgba, tint), ring)
+        self.write_with(
+            builder,
+            name,
+            model,
+            &|rgba| super::tint(rgba, tint),
+            corner,
+        )
     }
 
     /// [`Self::write_as`] with the albedo painted by `albedo`.
@@ -156,7 +161,7 @@ impl Host {
         name: &str,
         model: &[u8],
         albedo: Albedo,
-        ring: bool,
+        corner: Option<&Corner>,
     ) -> Result<()> {
         let (look, host) = (self.look, self.look.host);
         builder.add(
@@ -173,18 +178,27 @@ impl Host {
                 let texel = match (look.shine, *kind) {
                     (Some([metal, _]), METAL) => [metal, 0, 0, 255],
                     (Some([_, rough]), ROUGH) => [rough, 0, 0, 255],
-                    _ => crate::model::flat(kind, &top.rgba),
+                    _ => flat(kind, &top.rgba),
                 };
                 redraw(&renamed, &texel.repeat(top.width * top.height), |_, _| {
                     false
                 })?
             } else {
-                texture(&renamed, top, kind, painted, albedo, ring, matte)?
+                texture(&renamed, top, kind, painted, albedo, corner, matte)?
             };
             builder.add(&path, &data, like)?;
         }
         Ok(())
     }
+}
+
+/// A corner of a copy's textures drawn by the copy's own code, for what its
+/// host's have no texels for (a key ring's iron and gold).
+pub(crate) struct Corner {
+    /// Draws it on a first level, given the host's texels and the kind.
+    pub(crate) draw: fn(&mut Texture, &[u8], &str) -> Result<()>,
+    /// Whether texel `x`, `y` of a `w` by `h` texture is in it.
+    pub(crate) holds: fn(usize, usize, usize, usize) -> bool,
 }
 
 /// Paints an albedo's first level, its texels RGBA.
@@ -204,7 +218,7 @@ const ROUGH: &str = "Rgh";
 
 /// A texture of `kind`, `top` its first level decoded: with `painted` (an
 /// albedo), its first level painted by `albedo`, the other maps kept, so
-/// the metal maps keep the shine. With `ring`, any kind with the ring's iron and gold corner.
+/// the metal maps keep the shine. With a `corner`, any kind with it drawn.
 /// `matte`, a metal map with no metal left.
 fn texture(
     data: &[u8],
@@ -212,12 +226,12 @@ fn texture(
     kind: &str,
     painted: bool,
     albedo_paint: Albedo,
-    ring: bool,
+    corner: Option<&Corner>,
     matte: bool,
 ) -> Result<Vec<u8>> {
     // Every texel redrawn: a painted map, or a metal map made matte.
     let whole = painted || matte;
-    if !whole && !ring {
+    if !whole && corner.is_none() {
         return Ok(data.to_vec());
     }
     let mut t = top.clone();
@@ -225,86 +239,13 @@ fn texture(
         albedo_paint(&mut t.rgba);
     }
     if matte {
-        paint::matte(&mut t.rgba);
+        super::matte(&mut t.rgba);
     }
-    if ring {
-        rings::paint(&mut t, &top.rgba, kind)?;
+    if let Some(corner) = corner {
+        (corner.draw)(&mut t, &top.rgba, kind)?;
     }
     let (w, h) = (t.width, t.height);
-    redraw(data, &t.rgba, |x, y| !whole && !rings::painted(w, h, x, y))
-}
-
-/// Every look whose copies keep their host's mesh, with the one copy it
-/// paints where another look shares its prefix (`None`: any number). A
-/// copy's model has no heights row of its own, so it measures as its host
-/// ([`measured_as`]): on the ActorInfo box the copy's row carries, a key
-/// sank a quarter metre into its plank and the Bronze Scale into the
-/// ground. Roc's Feather and the Small Bombchu Bag carry meshes of their
-/// own, which `probe heights` measures as the seed writes them.
-static PAINTED: [(&Look, Option<usize>); 11] = [
-    (&super::SMALL_LOOK, None),
-    (&super::BOSS_LOOK, None),
-    // A ring measures as the small key, as tall as the ring and centred
-    // where it is ([`super::rings::model`]).
-    (&super::RING_LOOK, None),
-    (&crate::bronze_scale::LOOK, None),
-    (&crate::power_bracelet::LOOK, None),
-    (&crate::magic::meter::LOOK, None),
-    (&crate::silver::items::LOOK, None),
-    (&crate::foreign::CLASS_LOOK, None),
-    (&crate::door_keys::LOOK, None),
-    (&crate::bombchu_bags::LOOKS[1], Some(2)),
-    (&crate::bombchu_bags::LOOKS[2], Some(3)),
-];
-
-/// The model a copy's model `model` measures as: the host it paints,
-/// whose mesh it keeps. `None` for any other model.
-pub(crate) fn measured_as(model: &str) -> Option<&'static Name> {
-    let numbered = |n: &str| n.len() == 2 && n.bytes().all(|b| b.is_ascii_digit());
-    (PAINTED.iter())
-        .find(|(look, only)| match only {
-            Some(n) => look.name(*n) == model,
-            None => model.strip_prefix(look.copy).is_some_and(numbered),
-        })
-        .map(|(look, _)| look.host)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::game::dev_dump;
-    use crate::heights::{self, Kind, Role, Shown};
-
-    /// Each painted copy measures as a host the heights table read from
-    /// its mesh.
-    #[test]
-    fn every_painted_copy_measures_as_its_hosts_mesh() {
-        let Some(_romfs) = dev_dump() else { return };
-        for (look, only) in &PAINTED {
-            let copy = look.name(only.unwrap_or(1));
-            let host = measured_as(&copy).unwrap_or_else(|| panic!("{copy} measures as itself"));
-            assert_eq!(host, look.host, "{copy}");
-            let shown = Shown {
-                model: format!("{host}.{host}"),
-                archives: Vec::new(),
-                role: Role::Rest,
-            };
-            let kind = heights::rows(&shown).0;
-            assert!(
-                matches!(kind, Some(Kind::Mesh | Kind::Skinned)),
-                "{copy} as {host}: {kind:?}"
-            );
-        }
-    }
-
-    /// The bags share a prefix, and the Small's bomb is a Bombchu, a mesh
-    /// of its own: only the Medium and Large measure as their bomb bags.
-    #[test]
-    fn only_the_bags_that_keep_their_mesh_measure_as_it() {
-        let Some(_romfs) = dev_dump() else { return };
-        let bags = &crate::bombchu_bags::LOOKS;
-        assert_eq!(measured_as(&bags[0].name(1)), None);
-        assert_eq!(measured_as(&bags[1].name(2)), Some(bags[1].host));
-        assert_eq!(measured_as(&bags[2].name(3)), Some(bags[2].host));
-    }
+    redraw(data, &t.rgba, |x, y| {
+        !whole && !corner.is_some_and(|c| (c.holds)(w, h, x, y))
+    })
 }

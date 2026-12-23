@@ -7,9 +7,9 @@ use anyhow::{Result, ensure};
 use ounce_formats::{Texture, top_level};
 use ounce_romfs::Romfs;
 
-use crate::colors::paint::Color;
-use crate::colors::paint::luma;
 use crate::known::texture;
+use crate::paint::Color;
+use crate::paint::luma;
 
 /// The mark's color.
 pub(crate) const GOLD: Color = [255, 200, 60];

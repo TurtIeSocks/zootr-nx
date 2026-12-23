@@ -8,8 +8,8 @@ use ounce_formats::{Byml, BymlDoc, add_file};
 use ounce_romfs::ModBuilder;
 
 use super::{SCREEN, rows};
-use crate::colors::files::COMMON_UI;
 use crate::known::{menu, pane};
+use crate::paths::COMMON_UI;
 use crate::text::{Color, Line, NewFile};
 use zootr_hook::ui::znx;
 

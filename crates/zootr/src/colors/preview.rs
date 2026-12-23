@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 
 use super::files::{Tex, TexKey, stem};
 use super::paint::{self, Hues};
-use super::{Kind, PALETTES, Palette, Picked, jobs, oklch, paint_jobs, palette};
+use super::{Kind, PALETTES, Palette, Picked, jobs, paint_jobs, palette};
 
 /// The longest side of a preview, in pixels.
 pub const SIZE: usize = 256;
@@ -313,7 +313,7 @@ impl Previews {
             // A gradient (the hair's) reads better on a sphere than as a strip.
             let row = rgba[..vanilla.width * 4].chunks(4);
             let ramp: Vec<_> = row
-                .map(|px| oklch::to_linear([px[0], px[1], px[2]]))
+                .map(|px| paint::to_linear([px[0], px[1], px[2]]))
                 .collect();
             return crate::sprites::png(&sphere(&ramp));
         }
@@ -389,7 +389,7 @@ fn material_colors(
             .filter_map(|w| w.vanilla())
             .collect(),
     };
-    Ok(goals.into_iter().map(oklch::to_linear).collect())
+    Ok(goals.into_iter().map(paint::to_linear).collect())
 }
 
 /// The tallest texture shown as a gradient on a sphere: a LUT.
@@ -424,7 +424,7 @@ fn sphere(colors: &[[f32; 3]]) -> Texture {
                 let glint = lit.powi(40) * 0.6;
                 ramp_at(&ramp, 0.15 + 0.85 * lit).map(|c| c + glint)
             };
-            rgba.extend(oklch::from_linear(lin));
+            rgba.extend(paint::from_linear(lin));
             rgba.push(255);
         }
     }

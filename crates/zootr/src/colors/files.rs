@@ -294,25 +294,8 @@ pub const NAVI_BODY: &str = "Mt_Body";
 pub const NAVI_BODY_MASK: &str = "Mt_Body_AlphaMask";
 pub const NAVI_FX: &str = effect!("Dm_Npc_Navi");
 
-/// A UI layout archive, by its name.
-macro_rules! layouts {
-    ($name:literal) => {
-        concat!(
-            "UI/Layout2Archive/",
-            $name,
-            ".Product.100.Nin_Ounce_NVN2.blarc.zs"
-        )
-    };
-}
+pub use crate::paths::{COMMON_UI, LAYOUT_ARCHIVES, NOTES_UI, TITLE_UI};
 
-/// The HUD's and menus' layouts.
-pub const COMMON_UI: &str = layouts!("Common");
-/// The title screen's layouts.
-pub const TITLE_UI: &str = layouts!("Title");
-/// The notes' layouts.
-pub const NOTES_UI: &str = layouts!("ZeldaNotes");
-/// Every UI layout archive.
-pub const LAYOUT_ARCHIVES: [&str; 4] = [COMMON_UI, TITLE_UI, NOTES_UI, layouts!("Boot")];
 /// A heart on the HUD, full or part full or empty: the low health pulse
 /// is a palette entry in each one's layout.
 pub const HEARTS: &str = "PaHeartGaugeChild";

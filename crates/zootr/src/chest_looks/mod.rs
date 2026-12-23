@@ -18,7 +18,6 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::actors::{Added, Tables};
 use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML};
 use crate::checks::{LOOKED, LOOKS};
-use crate::colors::paint::Color;
 use crate::copies::lettered;
 use crate::copies::pointed_at;
 use crate::foreign::{Foreign, Owner};
@@ -27,7 +26,8 @@ use crate::keys::{self, DUNGEONS, KeyPlace};
 use crate::known::{Name, actor, field, item, texture};
 use crate::marks::paint::{Canvas, GOLD, sample};
 use crate::marks::texture_file;
-use crate::model::model_file;
+use crate::paint::Color;
+use crate::paths::model_file;
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
 

@@ -9,11 +9,10 @@ use ounce_formats::{Byml, BymlDoc, Fields, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{COMPONENTS, TABLE, Tables, clone_pack, components, doc, write_clone};
-use crate::colors::paint::{self, Color};
 use crate::copies::{self, copied};
 use crate::gamedata;
-use crate::key_tints::paint::{Host, Look};
 use crate::known::{Name, actor, field, item, ours};
+use crate::paint::{self, Color, Host, Look};
 use crate::text::{CopyLine, Says};
 
 mod look;
@@ -282,7 +281,7 @@ mod tests {
             return;
         };
         let materials =
-            ounce_formats::materials(&romfs.read(&crate::model::model_path(LIKE)).unwrap())
+            ounce_formats::materials(&romfs.read(&crate::paths::model_path(LIKE)).unwrap())
                 .unwrap();
         let own = (materials.iter()).flat_map(|m| &m.textures);
         let shipped = |t: &&String| romfs.read(&format!("Tex/{t}.bntx.zs")).is_ok();
