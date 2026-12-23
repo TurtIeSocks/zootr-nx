@@ -18,7 +18,7 @@ use crate::per_dump::PerDump;
 use crate::world::Presence;
 
 pub use counts::Counts;
-pub use find::{BOARD, is_sign, signs_of, sold_out};
+pub use find::{BOARD, signs_of, sold_out};
 
 /// A shop check's `file`, since its slot spans several map files.
 pub const FILE: &str = "Shop";

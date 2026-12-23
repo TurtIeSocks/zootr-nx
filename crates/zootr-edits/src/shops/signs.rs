@@ -11,8 +11,7 @@ use anyhow::Result;
 use ounce_formats::Byml;
 
 use crate::actors::{Tables, row};
-use crate::checks::dst;
-use crate::holders::shops::is_sign;
+use crate::checks::{dst, is_reference};
 use crate::known::{ItemName, field};
 
 /// The signs that say a count, by the count, two digits.
@@ -27,7 +26,7 @@ pub(super) fn settle(actor: &mut Byml, hash: u64, away: impl Fn(u64) -> bool) ->
     let Some(Byml::Array(links)) = actor.as_mut_map()?.get_mut("Links") else {
         return Ok(false);
     };
-    links.retain(|l| !(is_sign(l) && dst(l).is_some_and(&away)));
+    links.retain(|l| !(is_reference(l) && dst(l).is_some_and(&away)));
     for link in links {
         link.as_mut_map()?.insert("Src".into(), Byml::U64(hash));
     }
@@ -42,7 +41,7 @@ pub(super) fn relink(actor: &mut Byml, from: u64, to: u64) -> Result<bool> {
     let mut moved = false;
     for link in links
         .iter_mut()
-        .filter(|l| is_sign(l) && dst(l) == Some(from))
+        .filter(|l| is_reference(l) && dst(l) == Some(from))
     {
         link.as_mut_map()?.insert("Dst".into(), Byml::U64(to));
         moved = true;

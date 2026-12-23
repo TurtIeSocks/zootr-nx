@@ -3,11 +3,11 @@
 //! markers in their place, `silver_items` makes the copies.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{Byml, Fields};
+use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
-use crate::checks::{ItemCheck, dst, hash_of, links, load_banc};
-use crate::known::{self, field};
+use crate::checks::{ItemCheck, hash_of, load_banc, referred};
+use crate::known;
 
 mod puzzles;
 pub use puzzles::*;
@@ -75,14 +75,7 @@ pub fn static_banc(map: &str) -> String {
 
 /// The placements `counter` counts, in link order.
 pub fn references(counter: &Byml) -> Vec<u64> {
-    (links(counter).iter())
-        .filter(|l| is_reference(l))
-        .filter_map(dst)
-        .collect()
-}
-
-fn is_reference(link: &Byml) -> bool {
-    link.text("Name") == Some(field::REFERENCE.get())
+    referred(counter).collect()
 }
 
 #[cfg(test)]

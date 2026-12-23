@@ -73,6 +73,18 @@ pub fn linked(actor: &Byml) -> impl Iterator<Item = u64> {
     links(actor).iter().filter_map(dst)
 }
 
+/// Whether `link` is a `Reference` one.
+pub fn is_reference(link: &Byml) -> bool {
+    str_field(link, LABEL) == Some("Reference")
+}
+
+/// The placements `actor`'s `Reference` links name, in link order.
+pub fn referred(actor: &Byml) -> impl Iterator<Item = u64> {
+    (links(actor).iter())
+        .filter(|l| is_reference(l))
+        .filter_map(dst)
+}
+
 /// What a logic group runs, or nothing.
 pub fn references(group: &Byml) -> &[Byml] {
     list(group, "References")
