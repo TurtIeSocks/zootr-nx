@@ -10,15 +10,14 @@ use std::fmt;
 use anyhow::Result;
 use ounce_formats::{BymlDoc, EventKind, paths};
 use ounce_romfs::{Romfs, files_with_suffix};
+use zootr_raw::exits::trigger_of;
 pub use zootr_raw::presence::*;
 
-use crate::checks::{self, actors, bancs, str_field};
+use crate::checks::{actors, bancs, str_field};
 use crate::flows;
-use crate::known::{ActorName, Name, actor, field};
+use crate::known::{Name, field};
 use crate::per_dump::PerDump;
 use crate::placed;
-
-const EXIT_ACTOR: &ActorName = actor::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 
 #[derive(
     Clone,
@@ -52,13 +51,6 @@ impl Era {
             "child" => Some(Era::Child),
             "adult" => Some(Era::Adult),
             _ => None,
-        }
-    }
-
-    fn next_banc_key(self) -> &'static str {
-        match self {
-            Era::Child => field::NEXT_BANC_PARAM_NAME_CHILD,
-            Era::Adult => field::NEXT_BANC_PARAM_NAME_ADULT,
         }
     }
 }
@@ -221,33 +213,31 @@ fn find_placed_exits(romfs: &Romfs) -> Result<Vec<(Exit, [f32; 3])>> {
         let doc = doc?;
         let (from, eras) = node_of(&file);
         for actor in actors(&doc.root)? {
-            if str_field(actor, checks::GYAML) != Some(EXIT_ACTOR) {
-                continue;
-            }
-            if str_field(actor, "Name").is_some_and(unmade) {
-                continue;
-            }
-            let Some(dynamic) = actor.as_map()?.get(crate::checks::DYNAMIC) else {
+            let Some(trigger) = trigger_of(actor) else {
                 continue;
             };
-            let presence = presence_of(actor);
-            let at = placed::pose_of(actor).at;
+            if trigger.name.as_deref().is_some_and(unmade) {
+                continue;
+            }
             for &era in &eras {
-                let Some(to) = str_field(dynamic, era.next_banc_key()) else {
+                let to = match era {
+                    Era::Child => &trigger.child,
+                    Era::Adult => &trigger.adult,
+                };
+                let Some(to) = to else {
                     continue;
                 };
                 out.push((
                     Exit {
                         from: from.clone(),
                         era,
-                        to: to.to_owned(),
-                        to_start: str_field(dynamic, field::NEXT_START_POS_NAME)
-                            .unwrap_or(NO_START_POS)
-                            .to_owned(),
-                        name: str_field(actor, "Name").map(str::to_owned),
-                        presence: presence.clone(),
+                        to: to.clone(),
+                        to_start: (trigger.start.clone())
+                            .unwrap_or_else(|| NO_START_POS.to_owned()),
+                        name: trigger.name.clone(),
+                        presence: trigger.presence.clone(),
                     },
-                    at,
+                    trigger.pose.at,
                 ));
             }
         }

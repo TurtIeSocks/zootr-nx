@@ -3,7 +3,9 @@
 //! something it read. Code that has to work the game out for itself builds
 //! on this crate, so no crate of ours may sit below it but the readers.
 
+pub mod arrivals;
 pub mod banc;
+pub mod exits;
 pub mod key;
 pub mod maps;
 pub mod placement;
