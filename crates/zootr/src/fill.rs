@@ -12,6 +12,7 @@ use crate::boss_rewards;
 use crate::checks::ItemCheck;
 use crate::gamedata::got_item;
 use crate::gifts;
+use crate::keys::KeyModes;
 use crate::logic::spend::{self, Sim};
 use crate::logic::{Play, World};
 use crate::narrowing::{self, Let};
@@ -31,8 +32,7 @@ pub const TRIES: u64 = 20;
 pub fn start(new_game: &NewGame) -> Have {
     let mut have = Have::default();
     new_game.start.owned().into_iter().for_each(|i| have.add(i));
-    new_game
-        .key_modes()
+    KeyModes::of(new_game)
         .started()
         .iter()
         .for_each(|k| have.add(k));
@@ -330,9 +330,9 @@ pub(crate) mod tests {
     pub(crate) fn seeds_fill_and(settings: &Settings, each: impl Fn(&Filled) + Sync) {
         let Some(romfs) = dev_dump() else { return };
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let (book, ctx) = (Book::load().unwrap(), Ctx::new(&new_game));
+        let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&new_game));
         let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
         let sim = Sim::new(&world, &book, &ctx).unwrap();
         let fixed = Fixed::new();
@@ -398,7 +398,7 @@ pub(crate) mod tests {
         let start = serde_json::to_value(Start::of(items)).unwrap();
         let mut settings = crate::settings::favorites::randomizer_and(settings);
         settings.set(Setting::StartInventory, start);
-        let mut new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let mut new_game = NewGame::from_settings(&settings).unwrap();
         let pouch = crate::inventory::seeded(Pouch::load(romfs).unwrap(), &new_game);
         new_game.settle_start(&pouch);
         new_game
@@ -406,7 +406,7 @@ pub(crate) mod tests {
 
     /// Whether logic's start for `new_game` meets rule `text`.
     fn starts_meeting(book: &Book, new_game: &NewGame, rule: impl AsRef<str>) -> bool {
-        let need = book.resolve(rule, &Ctx::new(new_game)).unwrap();
+        let need = book.resolve(rule, &Ctx::unrolled(new_game)).unwrap();
         need.met(&start(new_game), Era::Adult)
     }
 
@@ -465,10 +465,10 @@ pub(crate) mod tests {
     fn the_way_is_every_check_ganondorf_needs_and_holds_the_bow() {
         let Some(romfs) = dev_dump() else { return };
         let settings = crate::settings::favorites::randomizer();
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let start = start(&new_game);
         assert!(!world.beaten(&start), "a new game can't reach Ganondorf");
         let fixed = Fixed::new();
@@ -507,10 +507,10 @@ pub(crate) mod tests {
     fn a_stop_between_tries_ends_the_fill_with_stopped() {
         let Some(romfs) = dev_dump() else { return };
         // Nothing joins the pool, and the defaults hold no junk.
-        let new_game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
+        let new_game = NewGame::from_settings(&Settings::new()).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let run = Run::silent();
         let (stopper, heard) = (run.stopper(), seen.clone());
@@ -545,10 +545,10 @@ pub(crate) mod tests {
             (Setting::Crates, true.into()),
             (Setting::Rocks, true.into()),
         ]));
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings).unwrap();
         let checks = crate::roster::dealt(romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         (new_game, checks, world)
     }
 
@@ -621,10 +621,10 @@ pub(crate) mod tests {
     /// The Randomizer favorite's new game, its checks and its world.
     fn randomizer(romfs: &Romfs) -> (NewGame, Vec<crate::checks::ItemCheck>, World) {
         let settings = crate::settings::favorites::randomizer();
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings).unwrap();
         let checks = crate::roster::dealt(romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         (new_game, checks, world)
     }
 
@@ -824,12 +824,12 @@ pub(crate) mod tests {
                 }
                 let chest = crate::checks::is_chest(&p.check.holder);
                 assert!(chest || gifts::is_gift(p.check), "{}", p.item);
-                let ring = (1..=keys::DUNGEONS.len()).find(|&n| key_tints::ring(n) == p.item);
-                let Some(n) = keys::dungeon_in(&p.check.area) else {
+                let ring = (keys::DUNGEONS.into_iter()).find(|&d| key_tints::ring(d) == p.item);
+                let Some(home) = keys::dungeon_in(&p.check.area) else {
                     continue;
                 };
                 // Some way to it asks none of its keys, which a ring is.
-                if ring == Some(n) {
+                if ring == Some(home) {
                     let best = fewest.get(&p.check.hash).map_or(Some(0), |f| f.best);
                     assert_eq!(best, Some(0), "{} at {}", p.item, p.check.hash);
                     at_home.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

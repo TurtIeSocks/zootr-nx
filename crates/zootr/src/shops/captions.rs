@@ -113,7 +113,6 @@ mod tests {
         let tables = Tables::load(&romfs).unwrap();
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::One),
-            foreign: foreign.to_vec(),
             ..NewGame::default()
         };
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();

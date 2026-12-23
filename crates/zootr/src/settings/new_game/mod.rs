@@ -5,10 +5,7 @@ use super::choices::carried;
 use super::*;
 use crate::packs::Packs;
 use crate::world::Era;
-use edits::choice_edits;
 
-mod edits;
-mod goals;
 mod read;
 
 /// How a new save starts: GameData default edits, the cutscenes skipped,
@@ -58,7 +55,7 @@ pub struct NewGame {
     /// How many check slots each shop has: none with shopsanity off.
     pub shop_slots: Option<ShopSlots>,
     /// Each shop's count under Random, where the settings carry it.
-    pub slot_parts: [Option<ShopSlots>; crate::shops::SHOPS.len()],
+    pub slot_parts: [Option<ShopSlots>; SHOPS],
     /// Freestanding heart pieces are checks.
     pub freestanding: bool,
     /// Rupees, hearts and other pickups lying loose are checks.
@@ -99,7 +96,7 @@ pub struct NewGame {
     pub keys: DungeonKeys,
     /// Each dungeon's mode under Mixed, where the settings carry it
     /// ([`super::part`]) in place of the seed's roll.
-    pub key_parts: [Option<crate::keys::KeyMode>; crate::keys::DUNGEONS.len()],
+    pub key_parts: [Option<KeyMode>; KEYED],
     /// Where the temples' boss keys are. Unless vanilla, their chests are
     /// checks.
     pub boss_keys: BossKeys,
@@ -137,18 +134,9 @@ pub struct NewGame {
     pub decoupled_entrances: bool,
     /// When Jabu-Jabu waits in the adult fountain.
     pub adult_jabu: AdultJabu,
-    /// Exits pinned by hand for a test, as `EXIT=TARGET` (a dungeon door
-    /// by its dungeon's id).
-    pub door_pins: Vec<String>,
-    /// Each age's start an Archipelago seed carries, when starts shuffle.
-    pub spawn_pins: Option<crate::entrances::SpawnPins>,
-    /// Where each warp song and owl lands, from a seed's report replayed.
-    pub warp_pins: Option<crate::entrances::Warps>,
     /// The checks the player's exclusion list names, by hash: each dealt
     /// one holds filler only (`generate::exclude`).
     pub excluded: BTreeSet<u64>,
-    /// Where each exit leads, rolled with the seed.
-    pub entrances: Entrances,
     /// The seed, for what's rolled while writing.
     pub seed: u64,
     /// Each priced check's price an Archipelago seed file carries, which
@@ -200,7 +188,7 @@ pub struct NewGame {
     /// Breakables come back on every map load.
     pub breakables_respawn: bool,
     /// Triforce Hunt's pieces, when it's the win condition.
-    pub hunt: Option<crate::hunt::Hunt>,
+    pub hunt: Option<Hunt>,
     /// What raises the rainbow bridge.
     pub bridge: Bridge,
     /// The bridge's goal with Custom (`bridge-goal`).
@@ -226,9 +214,6 @@ pub struct NewGame {
     pub on: Words,
     /// Where a new game starts, as `MAP/SPOT`, instead of Link's house.
     pub spawn: Option<String>,
-    /// A test course's ladder or gaps of blocks, built in the Iron Knuckle's
-    /// arena.
-    pub course: Option<crate::course::Course>,
     /// Placement fields set by hand for a test, as `HASH.PATH=VALUE`.
     pub fields: Vec<String>,
     /// Pouch items a new game is handed, by actor, beyond `start`.
@@ -241,25 +226,6 @@ pub struct NewGame {
     /// what logic needs, or with no logic what isn't junk. Set once the
     /// items are placed (`ice_traps::wanted`).
     pub major: BTreeSet<String>,
-    /// The copies standing in for other players' items, in an AP seed.
-    pub foreign: Vec<crate::foreign::Foreign>,
-    /// Every slot's name by number, in an AP seed, for received items'
-    /// notices.
-    pub players: std::collections::BTreeMap<u32, String>,
-    /// The stones' hints AP picked, in an AP seed that has them: the seed
-    /// picks none of its own.
-    pub given_hints: Option<Vec<crate::hints::Hint>>,
-    /// Where each item a dedicated hint asks for waits, in an AP seed: in
-    /// any world, as AP placed it.
-    pub given_dedicated: Option<Vec<crate::hints::Hint>>,
-    /// The colors the seed paints.
-    pub colors: crate::colors::Colors,
-    /// The songs the seed plays.
-    pub audio: crate::audio::Audio,
-    /// The mods laid over the seed, top first.
-    pub overlays: Vec<std::path::PathBuf>,
-    /// Where its custom songs come from.
-    pub music: crate::audio::custom::Sources,
     /// The code patch leaves the − menu's Randomizer tab out.
     pub no_randomizer_tab: bool,
 }
@@ -292,18 +258,6 @@ impl NewGame {
         }
     }
 
-    /// How each dungeon's small keys come, `keys` read with the mixed roll
-    /// done off `seed`. A pure function of the two, so a seed always deals
-    /// the same keys and a door reroll can't shift them.
-    pub fn key_modes(&self) -> crate::keys::KeyModes {
-        let jailed = crate::carpenters::jailed_count(self.gerudo_fortress);
-        crate::keys::KeyModes::roll(self.keys, self.seed)
-            .with_parts(&self.key_parts)
-            .with_bosses(self.boss_keys)
-            .with_ganon_goal(self.ganons_boss_key.preset().is_some())
-            .with_fortress(self.fortress_keys, jailed, self.seed)
-    }
-
     /// Fit the start to `pouch`, the seed's own table (`inventory::seeded`),
     /// and mark what it then holds, as [`Start::settle`] says. Returns what
     /// came down.
@@ -322,22 +276,10 @@ impl NewGame {
 mod tests {
     use super::*;
 
-    /// What a randomizer's new game with no ability shuffled is handed:
-    /// each ability's item.
-    pub(super) fn unshuffled_abilities() -> Vec<String> {
-        [
-            crate::power_bracelet::BRACELET,
-            crate::bronze_scale::SCALE,
-            crate::rocs_feather::FEATHER,
-        ]
-        .map(|a| a.to_string())
-        .to_vec()
-    }
-
     #[test]
     fn a_shuffled_ability_is_found_not_handed_over() {
         let on = |id: Setting| Settings::from([(id, true.into())]);
-        let game = NewGame::from_settings(&on(Setting::ShuffleLift), &[]).unwrap();
+        let game = NewGame::from_settings(&on(Setting::ShuffleLift)).unwrap();
         assert!(
             !game
                 .give
@@ -350,7 +292,7 @@ mod tests {
     /// no check to fill, so every item stays where it always is.
     #[test]
     fn every_seed_fills_unless_logic_is_off() {
-        let of = |settings: &Settings| NewGame::from_settings(settings, &[]).unwrap().fills();
+        let of = |settings: &Settings| NewGame::from_settings(settings).unwrap().fills();
         assert!(of(&Settings::new()));
         let mut randomizer = super::super::favorites::randomizer();
         assert!(of(&randomizer));

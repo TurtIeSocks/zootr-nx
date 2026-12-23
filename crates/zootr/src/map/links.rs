@@ -5,13 +5,14 @@ use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::art::drawn;
 use super::pins::Floors;
 use super::regions::Regions;
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// How near two trigger boxes of one way out stand to be one entrance,
 /// in m: a wide entrance is several boxes side by side.
@@ -58,7 +59,7 @@ pub fn links(
             Some(r) => {
                 let here = match placed.entry(to.to_owned()) {
                     Entry::Occupied(e) => e.into_mut(),
-                    Entry::Vacant(e) => e.insert(crate::warp::placements_in(romfs, to)?),
+                    Entry::Vacant(e) => e.insert(crate::placed::placements_in(romfs, to)?),
                 };
                 (here.iter())
                     .find(|p| p.label.as_deref() == Some(&exit.to_start))
@@ -83,7 +84,7 @@ pub fn links(
                 return Ok(None);
             };
             let start = match starts.get(&(map.clone(), to.clone())) {
-                Some(name) => (crate::warp::placements_in(romfs, &map)?.into_iter())
+                Some(name) => (crate::placed::placements_in(romfs, &map)?.into_iter())
                     .find(|p| p.label.as_deref() == Some(name))
                     .map(|p| p.pose.at[1]),
                 None => None,
@@ -121,7 +122,7 @@ fn entrances(boxes: &[[f32; 3]]) -> Vec<[f32; 3]> {
     for &b in boxes {
         let near = |g: &Vec<[f32; 3]>| {
             let f = g[0];
-            (f[0] - b[0]).hypot(f[2] - b[2]) < ONE_ENTRANCE
+            flat(f, b) < ONE_ENTRANCE
         };
         match groups.iter_mut().find(|g| near(g)) {
             Some(g) => g.push(b),

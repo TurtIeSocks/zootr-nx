@@ -585,7 +585,7 @@ pub(super) enum ApCommand {
 #[derive(clap::Args)]
 pub(super) struct Shuffle {
     #[command(flatten)]
-    pub(super) asked: generate::SeedArgs,
+    pub(super) asked: crate::asked::SeedArgs,
     /// Then the next N seed numbers too, one after another in this same
     /// process, as the app makes its seeds: for timing a seed once the
     /// process has read the dump.

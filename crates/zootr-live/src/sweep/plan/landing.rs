@@ -3,8 +3,11 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use ounce_formats::vec3::flat;
+
 use crate::nav::flat_dir;
-use crate::warp::{self, Pose, Side};
+use crate::placed::Pose;
+use crate::warp::{self, Side};
 
 /// How far in front of a chest or a scrub Link lands: close enough that A
 /// opens or talks once he faces it. The first night's sweep landed 2 m off
@@ -62,11 +65,6 @@ pub(super) fn neighbours(
 pub(super) fn around(own: [f32; 3], spots: &[[f32; 3]]) -> Vec<[f32; 3]> {
     let near = |at: &&[f32; 3]| (ITSELF..=NEIGHBOURS).contains(&flat(**at, own));
     spots.iter().filter(near).copied().collect()
-}
-
-/// The distance between two points, measured flat.
-pub(super) fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
 }
 
 /// The sides of the holder at `pose` to land on, best first, so that Link

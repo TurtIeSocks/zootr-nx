@@ -10,7 +10,7 @@ mod look;
 pub mod meter;
 
 use anyhow::{Result, ensure};
-use ounce_formats::{BymlMap, EventKind};
+use ounce_formats::{BymlMap, EventKind, Fields};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::actors::Tables;
@@ -29,16 +29,12 @@ const SIZE: &str = "MPMax";
 const DEAL: &str = "PouchSpecialDeal";
 const METER_DEAL: &str = "FairyBlessMPDouble";
 
-fn text<'a>(row: &'a BymlMap, key: &str) -> Option<&'a str> {
-    row.get(key)?.as_string().ok().map(|s| s.as_str())
-}
-
 fn is_meter(row: &BymlMap) -> bool {
-    text(row, DEAL) == Some(METER_DEAL)
+    row.text(DEAL) == Some(METER_DEAL)
 }
 
 fn raises_meter(row: &BymlMap) -> bool {
-    text(row, ABILITY) == Some(RAISES_METER)
+    row.text(ABILITY) == Some(RAISES_METER)
 }
 
 /// With magic `apart`, take the meter off every pouch row but Doubled
@@ -67,11 +63,7 @@ fn strip(tables: &mut Tables) -> Result<Vec<String>> {
         }
         row.remove(ABILITY);
         row.remove(SIZE);
-        stripped.push(
-            text(row, crate::rsdb::ROW_ID)
-                .unwrap_or_default()
-                .to_owned(),
-        );
+        stripped.push(row.text(crate::rsdb::ROW_ID).unwrap_or_default().to_owned());
         true
     })?;
     ensure!(!stripped.is_empty(), "no pouch row raises the magic meter");
@@ -146,9 +138,9 @@ mod tests {
         tables
             .edit_pouch(|row| {
                 if raises_meter(row) {
-                    let name = text(row, crate::rsdb::ROW_ID).unwrap().to_owned();
+                    let name = row.text(crate::rsdb::ROW_ID).unwrap().to_owned();
                     let size = row[SIZE].as_i32().unwrap();
-                    raising.push((name, text(row, DEAL).unwrap().to_owned(), size));
+                    raising.push((name, row.text(DEAL).unwrap().to_owned(), size));
                 }
                 false
             })
@@ -183,7 +175,7 @@ mod tests {
         Tables::load(&romfs)
             .unwrap()
             .edit_pouch(|row| {
-                let name = text(row, crate::rsdb::ROW_ID).unwrap_or_default();
+                let name = row.text(crate::rsdb::ROW_ID).unwrap_or_default();
                 let get = got_flag(name);
                 let readable = crate::gamedata::Op::read(&gd, &get).is_ok();
                 if raises_meter(row) && readable && !combo(name) {

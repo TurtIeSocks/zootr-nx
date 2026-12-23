@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
-use ounce_formats::BymlDoc;
+use ounce_formats::{BymlDoc, Fields};
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
@@ -146,7 +146,7 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
     let ways = ways_in(romfs)?;
     let mut out = Vec::new();
     for (area, spots) in by_area {
-        let maps = crate::warp::poses_in(romfs, area)?;
+        let maps = crate::placed::poses_in(romfs, area)?;
         for spot in spots {
             for (map, pose) in (maps.iter()).filter_map(|(m, poses)| {
                 let stand_in = stand_ins.get(&spot.hash).into_iter().flatten();
@@ -234,7 +234,10 @@ pub fn ways_in(romfs: &Romfs) -> Result<WaysIn> {
     let mut placed = HashMap::new();
     for r in rides {
         if !placed.contains_key(&r.from) {
-            placed.insert(r.from.clone(), crate::warp::placements_in(romfs, &r.from)?);
+            placed.insert(
+                r.from.clone(),
+                crate::placed::placements_in(romfs, &r.from)?,
+            );
         }
     }
     ways_from(rides, &placed)
@@ -244,7 +247,7 @@ pub fn ways_in(romfs: &Romfs) -> Result<WaysIn> {
 /// in its map, by the map it leads to.
 fn ways_from(
     rides: &[WayIn],
-    placed: &HashMap<String, Vec<crate::warp::Placement>>,
+    placed: &HashMap<String, Vec<crate::placed::Placement>>,
 ) -> Result<WaysIn> {
     let mut out = WaysIn::new();
     for r in rides {
@@ -274,7 +277,7 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
     let areas: BTreeSet<&str> = files.iter().filter_map(|r| banc_area(r)).collect();
     let mut out: Vec<StonePin> = Vec::new();
     for area in areas {
-        let placed = crate::warp::placed_by_map(romfs, |rel| banc_area(rel) == Some(area))?;
+        let placed = crate::placed::placed_by_map(romfs, |rel| banc_area(rel) == Some(area))?;
         for (map, placements) in placed {
             let map = super::art::drawn(&map);
             let named = (placements.iter())
@@ -303,7 +306,7 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
 /// Every check a seed can shuffle, as the spots a seed's report lists:
 /// for dump tests and probes that pin them all.
 pub fn every_check(romfs: &Romfs) -> Result<Vec<Spot>> {
-    let new_game = crate::settings::NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
+    let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle())?;
     Ok((crate::roster::dealt(romfs, &new_game)?.into_iter())
         .map(|c| Spot {
             custom: crate::check_names::of(c.hash)
@@ -414,7 +417,7 @@ pub fn dungeon_floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floo
             .iter())
         .enumerate()
         .filter_map(|(i, room)| {
-            let list = room.as_map().ok()?.get("Floor")?.as_array().ok()?;
+            let list = room.look("Floor")?.as_array().ok()?;
             let levels: Vec<i32> = list
                 .iter()
                 .filter_map(|f| float(f).map(|f| super::art::level_of(f as i32)))
@@ -478,11 +481,11 @@ mod tests {
     #[test]
     fn a_left_out_map_is_entered_where_its_rides_leave() {
         needs_names!();
-        let placed = |name: &str, label: &str, at: [f32; 3]| crate::warp::Placement {
+        let placed = |name: &str, label: &str, at: [f32; 3]| crate::placed::Placement {
             name: name.to_owned(),
             hash: None,
             label: Some(label.to_owned()),
-            pose: crate::warp::Pose {
+            pose: crate::placed::Pose {
                 at,
                 rotate: [0.0; 3],
                 scale: [1.0; 3],
@@ -593,7 +596,7 @@ mod tests {
         let hinted: Vec<String> = crate::hints::names(&romfs).unwrap();
         assert_eq!(names, hinted.iter().map(String::as_str).collect());
         // Every placement is named: the unnamed pair is another actor.
-        let unnamed = crate::warp::placed_by_map(&romfs, |_| true).unwrap();
+        let unnamed = crate::placed::placed_by_map(&romfs, |_| true).unwrap();
         let unnamed = (unnamed.values().flatten())
             .filter(|p| *actor::OBJ_GOSSIP_STONE_A_01 == p.name)
             .filter(|p| p.label.is_none())

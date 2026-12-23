@@ -21,6 +21,7 @@ use crate::shuffle::Fixed;
 mod check;
 mod detect;
 mod draft;
+pub mod favorites;
 mod mods_root;
 mod preset;
 mod rebuild;
@@ -83,7 +84,7 @@ pub struct Config {
     pub color_locks: std::collections::BTreeSet<String>,
     /// Setting sets kept by name, newest first.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub favorites: Vec<crate::settings::favorites::Favorite>,
+    pub favorites: Vec<favorites::Favorite>,
     /// The Items tab's look. The UI sets it through its own command, so
     /// it's left out of the UI's config.
     #[cfg_attr(feature = "specta", specta(skip))]

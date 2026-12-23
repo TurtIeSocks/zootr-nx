@@ -15,7 +15,7 @@ pub(super) fn needs(dir: Option<&Path>) -> Result<()> {
         Some(dir) => Book::load_from(dir)?,
         None => Book::load()?,
     };
-    let ctx = Ctx::new(&NewGame::default());
+    let ctx = Ctx::unrolled(&NewGame::default());
     let print = |what: &str, need: Result<Need>| {
         for era in [Era::Child, Era::Adult] {
             let need =

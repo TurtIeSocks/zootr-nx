@@ -4,10 +4,10 @@
 use std::fmt;
 use std::time::Duration;
 
+use ounce_formats::vec3::flat;
 use serde::Serialize;
 
 use super::{BUDGET, Way};
-use crate::checks::flat;
 use crate::nav::drive::{CLIMBED, Ride, ride_secs};
 use crate::nav::graph::CLIMB_REACH;
 use crate::nav::went::{Reason, Went};

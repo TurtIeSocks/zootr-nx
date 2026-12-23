@@ -208,9 +208,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut doc = ounce_formats::BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
-        plant(&mut doc.root).unwrap();
-        let after = gamedata::GameData::parse(&doc.to_binary()).unwrap();
+        let after = gamedata::GameData::edited(&romfs, plant).unwrap();
         let planted = murmur3(flag::IS_PLANTED_MAGIC_BEAN_SMALL_FARM);
         let members = after.members(planted).unwrap();
         assert_eq!(members.len(), SOILS);

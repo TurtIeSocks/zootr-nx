@@ -8,6 +8,7 @@ use anyhow::Result;
 use super::{Fixed, Placement, Pool, Started, pooled, unique_chests};
 use crate::checks::{Filler, ItemCheck};
 use crate::filler;
+use crate::keys::KeyModes;
 use crate::known::item;
 use crate::narrowing::{Let, allowed, shuffleable, stays_vanilla};
 use crate::progressive::Lines;
@@ -185,7 +186,7 @@ impl<'a> Dealer<'a, '_> {
         bottles.apply(&mut items, cow, placed.iter().map(|p| p.item))?;
         let fixed: Vec<_> = placed.iter().map(|p| p.item).collect();
         let before = items.clone();
-        keys::deal_copies(&mut items, &new_game.key_modes(), &fixed)?;
+        keys::deal_copies(&mut items, &KeyModes::of(new_game), &fixed)?;
         if !items.is_empty() {
             let silver = crate::silver::dealt(new_game.silver_rupees);
             keys::swap_in(&mut items, silver, &fixed, "silver rupee spots")?;

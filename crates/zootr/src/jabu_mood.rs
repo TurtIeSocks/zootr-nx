@@ -122,10 +122,10 @@ mod tests {
         assert!(exps(&gd, AdultJabu::Off).unwrap().is_empty());
         let (name, program) = exps(&gd, AdultJabu::Always).unwrap().remove(0);
         assert_eq!(name, FINE);
-        let mut doc =
-            ounce_formats::BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
-        crate::gamedata::add_exps(&mut doc.root, &[(name, program)]).unwrap();
-        let new = GameData::parse(&doc.to_binary()).unwrap();
+        let new = GameData::edited(&romfs, |root| {
+            crate::gamedata::add_exps(root, &[(name, program)])
+        })
+        .unwrap();
         let name = |n: &crate::known::Name| new.name(ounce_formats::murmur3(n));
         let (child, barinade, sage) = (
             name(flag::SEQUENCE_IS_CHILDHOOD),

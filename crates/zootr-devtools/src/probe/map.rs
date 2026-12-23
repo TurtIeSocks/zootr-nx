@@ -6,9 +6,10 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use clap::Subcommand;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
-use crate::warp;
+use crate::placed;
 
 #[derive(Subcommand)]
 pub enum Probe {
@@ -115,7 +116,7 @@ pub(super) fn fit(
                 println!("{} {map}: no picture", area.name);
                 continue;
             };
-            let placed = warp::placements_in(romfs, map)?;
+            let placed = placed::placements_in(romfs, map)?;
             let uvs: Vec<[f32; 2]> = (placed.iter())
                 .map(|p| fit::uv(frame, p.pose.at[0], p.pose.at[2]))
                 .collect();
@@ -196,7 +197,7 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
         println!("{:4} {map}: {}", names.len(), names.join(", "));
     }
     // The checks no map places at all: gifts given in a flow, shop sales.
-    let new_game = crate::settings::NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
+    let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle())?;
     let dealt = crate::roster::dealt(romfs, &new_game)?;
     let pinned: std::collections::HashSet<u64> =
         (with_plans::pins(romfs, game, &pins::every_check(romfs)?)?)
@@ -240,11 +241,8 @@ pub(super) fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
         if seen[i] {
             continue;
         }
-        let close = |q: &pins::Pin| {
-            q.map == pin.map
-                && q.floor == pin.floor
-                && (q.at[0] - pin.at[0]).hypot(q.at[2] - pin.at[2]) <= near
-        };
+        let close =
+            |q: &pins::Pin| q.map == pin.map && q.floor == pin.floor && flat(q.at, pin.at) <= near;
         let group: Vec<usize> = (i..pins.len())
             .filter(|&j| !seen[j] && close(&pins[j]))
             .collect();

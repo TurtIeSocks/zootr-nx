@@ -12,7 +12,7 @@
 mod table;
 
 use anyhow::{Context, Result};
-use ounce_formats::BymlDoc;
+use ounce_formats::{BymlDoc, Fields};
 use ounce_romfs::ActorPack;
 
 use crate::actors;
@@ -241,12 +241,7 @@ pub(crate) fn archives(pack: &ActorPack) -> Result<Vec<String>> {
         .iter()
         .filter_map(|a| {
             let a = a.as_map().ok()?;
-            Some(
-                a.get(field::MODEL_PROJECT_NAME.get())?
-                    .as_string()
-                    .ok()?
-                    .to_string(),
-            )
+            Some(a.text(field::MODEL_PROJECT_NAME)?.to_string())
         })
         .collect())
 }

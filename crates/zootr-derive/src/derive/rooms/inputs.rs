@@ -156,7 +156,7 @@ impl Scope {
 /// The map Banc file `rel` places, when it's one of `area`'s own: in its
 /// folder and under its name.
 fn own_map<'a>(rel: &'a str, area: &str) -> Option<&'a str> {
-    let map = crate::warp::map_of(rel);
+    let map = crate::placed::map_of(rel);
     (banc_area(rel) == Some(area) && map.starts_with(area)).then_some(map)
 }
 
@@ -164,7 +164,7 @@ fn own_map<'a>(rel: &'a str, area: &str) -> Option<&'a str> {
 fn map_names(romfs: &Romfs) -> Result<BTreeSet<String>> {
     let files = banc_files(romfs)?;
     Ok((files.iter())
-        .map(|rel| crate::warp::map_of(rel).to_owned())
+        .map(|rel| crate::placed::map_of(rel).to_owned())
         .collect())
 }
 

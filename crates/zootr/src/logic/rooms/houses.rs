@@ -6,6 +6,8 @@
 
 use std::collections::BTreeSet;
 
+use ounce_formats::vec3::flat;
+
 use crate::entrances::{self, Kind, Role, interiors, interiors::INTERIORS};
 use crate::rules::rooms::{Link, Room, Via, spot};
 
@@ -81,7 +83,7 @@ fn named(site: usize, rooms: &[&Room]) -> impl Iterator<Item = (Part, [f32; 3])>
 /// potion shop has behind each door, the one nearest its main door.
 fn inside(site: usize, rooms: &[&Room]) -> Option<Part> {
     let door = INTERIORS[site].at();
-    let across = |p: [f32; 3]| (p[0] - door[0]).hypot(p[2] - door[2]);
+    let across = |p: [f32; 3]| flat(p, door);
     named(site, rooms)
         .min_by(|(_, a), (_, b)| across(*a).total_cmp(&across(*b)))
         .map(|(part, _)| part)
@@ -149,45 +151,29 @@ mod tests {
         assert!(missing.is_empty(), "{missing:?}");
     }
 
-    /// Each way into or out of a house besides its door, reviewed: a moved
-    /// house drops them, so a new one here is a door or a wall to look at.
-    /// The child's potion shop has a back door he only leaves by, and the
-    /// lab's hookshot and the guard house's drop are links the files start
-    /// indoors that Link takes outside.
+    /// Nothing but a door joins a house to its map. A moved house drops
+    /// every link between the two, so any other is a wall derive's floor
+    /// leaks through, or a way that starts on the wrong side of one.
     #[test]
-    fn a_house_is_joined_to_its_map_only_by_its_door() {
+    fn a_house_is_joined_to_its_map_only_by_doors() {
         needs_names!();
         let book = Book::load().unwrap();
-        let mut others = BTreeSet::new();
+        let mut others = Vec::new();
         for (node, rooms) in maps(&book) {
             for house in find(node, &rooms) {
-                let Kind::Interior(way) = house.into else {
-                    continue;
-                };
-                let id = INTERIORS[way.room()].id;
-                let doors = [(house.field, house.room), (house.room, house.field)];
-                for (goes, links) in [("in", &house.ins), ("out", &house.outs)] {
-                    if links.iter().any(|link| !doors.contains(link)) {
-                        others.insert((node, id, goes));
+                for (room, link) in rooms
+                    .iter()
+                    .flat_map(|r| r.file.link.iter().map(|l| (r.file.room, l)))
+                    .filter(|(_, l)| l.via != Via::Door)
+                {
+                    let ends = ((room, link.from), (link.to, link.to_part));
+                    if house.ins.contains(&ends) || house.outs.contains(&ends) {
+                        others.push(format!("{node} {:?}: {}", house.into, link.why));
                     }
                 }
             }
         }
-        let known = [
-            (map::HYRULE_FIELD_ADULT.get(), "hylia-lab", "out"),
-            (
-                map::KAKARIKO_VILLAGE_CHILD.get(),
-                "kakariko-potion-shop",
-                "in",
-            ),
-            (
-                map::KAKARIKO_VILLAGE_CHILD.get(),
-                "kakariko-potion-shop",
-                "out",
-            ),
-            (map::MARKET_ADULT.get(), "guard-house", "out"),
-        ];
-        assert_eq!(others, BTreeSet::from(known));
+        assert!(others.is_empty(), "{others:#?}");
     }
 
     /// The world with rooms `a` and `b` swapped, each its door's id and its
@@ -199,11 +185,11 @@ mod tests {
         let settings = Settings::from([(Setting::LockOverworldDoors, locked.into())]);
         let new_game = NewGame {
             interior_entrances: true,
-            entrances: crate::entrances::Entrances::led(&table, &led),
-            ..NewGame::from_settings(&settings, &[]).unwrap()
+            ..NewGame::from_settings(&settings).unwrap()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let ctx = crate::rules::Ctx::new(&new_game);
+        let doors = crate::entrances::Entrances::led(&table, &led);
+        let ctx = crate::rules::Ctx::new(&new_game, &doors);
         Some(World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap())
     }
 

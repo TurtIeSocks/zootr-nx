@@ -6,7 +6,7 @@ use std::collections::{BTreeSet, HashSet};
 use anyhow::{Context, Result, ensure};
 use ounce_romfs::Romfs;
 
-use super::Report;
+use super::{Report, Rolled};
 use crate::checks::ItemCheck;
 use crate::entrances::{Entrances, Shuffle, SpawnPool, Spawns, Table, Warps, leaves};
 use crate::logic::spend::Sim;
@@ -31,7 +31,7 @@ pub(crate) const BLIND_TRIES: u32 = 20;
 pub(super) struct Dealt<'a> {
     pub(super) table: Table,
     /// `new_game` with the seed and the doors and starts it rolled.
-    pub(super) new_game: NewGame,
+    pub(super) new_game: Rolled,
     pub(super) placements: Vec<Placement<'a>>,
     /// The world and the fill, for a seed whose fill reads logic.
     pub(super) filled: Option<(World, fill::Filled<'a>)>,
@@ -49,7 +49,7 @@ pub(super) fn deal<'a>(
     checks: &'a [ItemCheck],
     seed: u64,
     fixed: &'a Fixed,
-    new_game: &NewGame,
+    new_game: &Rolled,
     frozen: Option<&'a Report>,
     book: &Book,
     run: &Run,
@@ -89,11 +89,7 @@ pub(super) fn deal<'a>(
             (Some(pins), _) => pool.pinned(pins)?,
             (None, None) => pool.roll(rng, &|_| true),
             (None, Some(data)) => {
-                let doors = NewGame {
-                    entrances: entrances.clone(),
-                    ..new_game.clone()
-                };
-                let reaches = pool.reaches(data, book, checks, &doors)?;
+                let reaches = pool.reaches(data, book, checks, new_game, &entrances)?;
                 let keep = |i: usize| reaches[i].as_ref().is_some_and(leaves);
                 pool.roll(rng, &keep)
             }
@@ -105,11 +101,11 @@ pub(super) fn deal<'a>(
         let doors = Entrances::roll(&table, shuffles, &new_game.door_pins, rng)?;
         spawned(doors, rng, data)
     };
-    let mut new_game = NewGame {
-        seed,
+    let mut new_game = Rolled {
         entrances: roll(&mut doors, data.as_mut())?,
         ..new_game.clone()
     };
+    new_game.seed = seed;
     let (placements, filled, started, kept, impossible) = match (frozen, logic) {
         (Some(report), _) => {
             run.step(Step::Placing)?;
@@ -130,8 +126,8 @@ pub(super) fn deal<'a>(
             let shuffles = shuffles.rolls();
             let start = fill::start(&new_game);
             let data = data.as_mut().context("logic reads its data")?;
-            let build = |data: &mut Data, new_game: &NewGame| {
-                let world = World::from_data(data, book, &Ctx::new(new_game), checks)?;
+            let build = |data: &mut Data, new_game: &NewGame, entrances: &Entrances| {
+                let world = World::from_data(data, book, &Ctx::new(new_game, entrances), checks)?;
                 let deal = shuffle::deal(checks, fixed, new_game)?;
                 // A check no item reaches leaves the shuffle with its own
                 // item, before fill and the beatable check.
@@ -144,14 +140,11 @@ pub(super) fn deal<'a>(
             let mut tries = 1;
             loop {
                 run.step(Step::Logic)?;
-                let (world, mut deal, gone) = build(data, &new_game)?;
+                let (world, mut deal, gone) = build(data, &new_game, &new_game.entrances)?;
                 let mut reroll = shuffles && !fill::beatable(&world, checks, &deal, &start);
                 if reroll && vanilla.is_none() {
-                    let doors = NewGame {
-                        entrances: Entrances::default(),
-                        ..new_game.clone()
-                    };
-                    let (world, deal, _) = build(data, &doors)?;
+                    let doors = Entrances::default();
+                    let (world, deal, _) = build(data, &new_game, &doors)?;
                     vanilla = Some(fill::beatable(&world, checks, &deal, &start));
                 }
                 reroll &= vanilla == Some(true);
@@ -162,7 +155,7 @@ pub(super) fn deal<'a>(
                     false => {
                         let needed = world.items();
                         ice_traps::swap(romfs, &mut deal.items, &needed, new_game.ice_traps, seed)?;
-                        let sim = Sim::new(&world, book, &Ctx::new(&new_game))?;
+                        let sim = Sim::new(&world, book, &new_game.ctx())?;
                         match fill::fill(&world, Some(&sim), checks, deal, seed, &new_game, run) {
                             Ok(filled) => Some(filled),
                             Err(e) if !shuffles || tries == DOOR_TRIES => return Err(e),
@@ -191,11 +184,7 @@ pub(super) fn deal<'a>(
                     true => roll(&mut doors, Some(data))?,
                     false => {
                         let beatable = |entrances: &Entrances| {
-                            let new_game = NewGame {
-                                entrances: entrances.clone(),
-                                ..new_game.clone()
-                            };
-                            let (world, deal, _) = build(data, &new_game)?;
+                            let (world, deal, _) = build(data, &new_game, entrances)?;
                             Ok(fill::beatable(&world, checks, &deal, &start))
                         };
                         let placed = Entrances::place(

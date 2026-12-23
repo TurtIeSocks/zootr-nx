@@ -168,7 +168,7 @@ pub fn game_data(root: &mut Byml, setting: Setting) -> Result<()> {
     if setting != Setting::Song {
         return Ok(());
     }
-    let values = gamedata::program(root, DEAF)?;
+    let values = gamedata::program_mut(root, DEAF)?;
     let opened = i64::from(murmur3(OPENED));
     values.retain(|v| {
         (v.as_array().ok())

@@ -87,7 +87,7 @@ impl Loans {
         for (target, loan) in &self.loans {
             all.insert(target.clone(), serde_json::to_value(loan)?);
         }
-        crate::known::keep(&self.path, serde_json::to_vec_pretty(&all)?)
+        crate::durable::replace(&self.path, serde_json::to_vec_pretty(&all)?)
             .with_context(|| format!("writing {}", self.path.display()))
     }
 

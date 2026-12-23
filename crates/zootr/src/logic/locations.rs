@@ -242,7 +242,7 @@ mod tests {
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         for (hash, era) in [
             (Check::SpiritTemple1FLobbyPot1.hash(), Era::Child),
             (Check::SpiritTemple1FLobbyPot2.hash(), Era::Adult),
@@ -279,7 +279,7 @@ mod tests {
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let slots = crate::shops::slots(&romfs).unwrap();
         let chu = slots.iter().filter(|s| s.shop == "Bombchu Shop");
         // Every wallet, so only the keeper stands in the way.
@@ -313,7 +313,7 @@ mod tests {
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let slots = crate::shops::slots(&romfs).unwrap();
         let kokiri = slots.iter().filter(|s| s.shop == "Kokiri Shop");
         let mut rich = Have::default();
@@ -358,7 +358,7 @@ mod tests {
                 ..Default::default()
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-            let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+            let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
             let need_of = |hash: u64| {
                 let spot = world.locations.iter().find(|l| l.hash == hash);
                 let mut items = BTreeSet::new();
@@ -400,7 +400,7 @@ mod tests {
             ..Default::default()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let serenade = (world.sources.iter())
             .find(|s| s.name == "Serenade of Water")
             .expect("the Serenade is a source with songs vanilla");

@@ -111,14 +111,15 @@ mod tests {
     fn rolled(romfs: &ounce_romfs::Romfs, on: &[Setting]) -> (World, Warps) {
         let pool = crate::entrances::warps::tests::pool(romfs);
         let warps = Warps::roll(&pool, &mut Rng::new(7), (true, true), None);
-        let mut new_game = NewGame {
+        let new_game = NewGame {
             on: on.iter().map(|s| s.to_string()).collect(),
             ..Default::default()
         };
-        new_game.entrances.warps = warps.clone();
+        let mut doors = crate::entrances::Entrances::default();
+        doors.warps = warps.clone();
         let checks = crate::roster::dealt(romfs, &new_game).unwrap();
         let book = crate::rules::Book::load().unwrap();
-        let world = World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(romfs, &book, &Ctx::new(&new_game, &doors), &checks).unwrap();
         (world, warps)
     }
 

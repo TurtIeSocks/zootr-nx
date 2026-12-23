@@ -8,11 +8,11 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::here;
-use crate::checks::flat;
 use crate::dev::stand::{self, Spot};
 use crate::dev::{Dev, EventPlaying, Near};
 use crate::known::{actor, flag};

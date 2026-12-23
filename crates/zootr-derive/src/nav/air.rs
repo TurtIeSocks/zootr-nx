@@ -5,6 +5,7 @@
 //! and does to Link what its body's masks and its primitive's presets let
 //! it (the collision filter). A cliff's climb stoppers are these too.
 
+use ounce_formats::Fields;
 use std::collections::HashMap;
 
 use anyhow::Result;
@@ -13,10 +14,10 @@ use ounce_romfs::Romfs;
 use super::filter::{Filter, Touch};
 use super::shape::{
     BODY_SHAPE, FILE, Part, Physics, RIGID_BODIES, SHAPES, Solid, cached, entry, maps, physics_of,
-    primitives, text, tight,
+    primitives, tight,
 };
 use crate::known::field;
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// One primitive of an invisible wall, placed.
 #[derive(Clone, Debug)]
@@ -35,17 +36,14 @@ fn parts(romfs: &Romfs, filter: &Filter, actor: &str) -> Result<Vec<(Part, Touch
     };
     let mut out = vec![];
     for body in maps(&set, RIGID_BODIES.get()) {
-        let Some(body) = text(body, FILE.get())
-            .map(|f| pack.resolve(f))
-            .transpose()?
-        else {
+        let Some(body) = body.text(FILE).map(|f| pack.resolve(f)).transpose()? else {
             continue;
         };
         let Some(body) = body else { continue };
-        if text(&body, field::SUB_LAYER_ENTITY.get()) != Some(field::AIR_WALL.get()) {
+        if body.text(field::SUB_LAYER_ENTITY) != Some(field::AIR_WALL.get()) {
             continue;
         }
-        let Some(name) = text(&body, BODY_SHAPE.get()) else {
+        let Some(name) = body.text(BODY_SHAPE) else {
             continue;
         };
         let Some(shape) = entry(&set, SHAPES, name)
@@ -56,8 +54,8 @@ fn parts(romfs: &Romfs, filter: &Filter, actor: &str) -> Result<Vec<(Part, Touch
         };
         let Some(shape) = shape else { continue };
         let masks = [
-            filter.layer_mask(text(&body, field::ENABLE_LAYER_HIT_MASK.get())),
-            filter.sub_layer_mask(text(&body, field::ENABLE_SUB_LAYER_HIT_MASK.get())),
+            filter.layer_mask(body.text(field::ENABLE_LAYER_HIT_MASK)),
+            filter.sub_layer_mask(body.text(field::ENABLE_SUB_LAYER_HIT_MASK)),
         ];
         for (part, presets) in primitives(&shape) {
             let touch = filter.presets(masks, presets.iter().map(String::as_str));
@@ -100,7 +98,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let placed = crate::warp::placements_in(&romfs, map::DEATH_MOUNTAIN_TRAIL_CHILD).unwrap();
+        let placed = crate::placed::placements_in(&romfs, map::DEATH_MOUNTAIN_TRAIL_CHILD).unwrap();
         let walls = air_boxes(&romfs, &placed).unwrap();
         let named = |name: &str| {
             walls

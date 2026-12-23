@@ -249,7 +249,7 @@ impl Pool {
     }
 
     /// How far Link goes from each start ([`Pool::starts`]' order) on
-    /// `new_game`'s settings and doors, with what he starts with: `None`
+    /// `new_game`'s settings and `entrances`, with what he starts with: `None`
     /// for one that lands nowhere.
     pub fn reaches(
         &self,
@@ -257,10 +257,11 @@ impl Pool {
         book: &Book,
         checks: &[crate::checks::ItemCheck],
         new_game: &crate::settings::NewGame,
+        entrances: &super::Entrances,
     ) -> Result<Vec<Option<Reach>>> {
         let ctx = crate::rules::Ctx {
             landing: self.landing(),
-            ..crate::rules::Ctx::new(new_game)
+            ..crate::rules::Ctx::new(new_game, entrances)
         };
         let world = crate::logic::World::from_data(data, book, &ctx, checks)?;
         Ok(world.start_reaches(&crate::fill::start(new_game)))
@@ -308,7 +309,7 @@ fn regions_of(romfs: &Romfs, starts: &[(Era, Start)]) -> Result<HashMap<(String,
         let Some(regions) = Regions::of_map(romfs, drawn(map))? else {
             continue;
         };
-        let placed = crate::warp::placements_in(romfs, map)?;
+        let placed = crate::placed::placements_in(romfs, map)?;
         for (_, s) in starts.iter().filter(|(_, s)| s.map == map) {
             let at = placed
                 .iter()
@@ -433,14 +434,17 @@ mod tests {
         let pool = pool(&romfs);
         let book = Book::load().unwrap();
         let settings = favorites::randomizer_and([(Setting::ShuffleSpawns, true.into())].into());
+        let doors = crate::entrances::Entrances::default();
         let kept = |give: &[&Name]| {
             let new_game = NewGame {
                 give: give.iter().map(|n| n.get().to_owned()).collect(),
-                ..NewGame::from_settings(&settings, &[]).unwrap()
+                ..NewGame::from_settings(&settings).unwrap()
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let mut data = crate::logic::Data::read(&romfs, &checks).unwrap();
-            let reaches = pool.reaches(&mut data, &book, &checks, &new_game).unwrap();
+            let reaches = pool
+                .reaches(&mut data, &book, &checks, &new_game, &doors)
+                .unwrap();
             let kept = |era: Era, spot: &Name| {
                 let at = pool
                     .starts()
@@ -488,6 +492,7 @@ mod tests {
             .map(|(i, _)| i)
             .collect();
         assert_eq!(past.len(), 4, "the meadow's three and the woods' far end");
+        let doors = crate::entrances::Entrances::default();
         let kept = |open: bool, give: &[&Name]| {
             let settings = favorites::randomizer_and(
                 [
@@ -499,11 +504,13 @@ mod tests {
             );
             let new_game = NewGame {
                 give: give.iter().map(|n| n.get().to_owned()).collect(),
-                ..NewGame::from_settings(&settings, &[]).unwrap()
+                ..NewGame::from_settings(&settings).unwrap()
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let mut data = crate::logic::Data::read(&romfs, &checks).unwrap();
-            let reaches = pool.reaches(&mut data, &book, &checks, &new_game).unwrap();
+            let reaches = pool
+                .reaches(&mut data, &book, &checks, &new_game, &doors)
+                .unwrap();
             (past.iter())
                 .filter(|&&i| reaches[i].as_ref().is_some_and(leaves))
                 .count()

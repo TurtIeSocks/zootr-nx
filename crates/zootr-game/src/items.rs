@@ -2,7 +2,7 @@
 //! PouchContentParam, which is what makes an actor something Link can own.
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlMap, par_map};
+use ounce_formats::{Byml, BymlMap, Fields, par_map};
 use ounce_romfs::{ActorPack, Romfs, files_with_suffix};
 
 use crate::known::field;
@@ -48,8 +48,14 @@ impl Item {
     }
 }
 
+/// A value as text, a map or a list as its fields print.
 pub fn scalar(v: &Byml) -> String {
-    match v {
+    plain(v).unwrap_or_else(|| format!("{v:?}"))
+}
+
+/// A single value as text, `None` for a map or a list.
+pub fn plain(v: &Byml) -> Option<String> {
+    Some(match v {
         Byml::String(s) => s.to_string(),
         Byml::Bool(b) => b.to_string(),
         Byml::I32(n) => n.to_string(),
@@ -58,8 +64,8 @@ pub fn scalar(v: &Byml) -> String {
         Byml::U64(n) => n.to_string(),
         Byml::Float(n) => n.to_string(),
         Byml::Double(n) => n.to_string(),
-        other => format!("{other:?}"),
-    }
+        _ => return None,
+    })
 }
 
 /// A value on one line: maps as `{k: v}` in key order, arrays as `[..]`.
@@ -81,13 +87,7 @@ pub fn show(v: &Byml) -> String {
 
 /// `Components.<key>`, the usual way one param file points at another.
 pub fn component<'a>(map: &'a BymlMap, key: &str) -> Option<&'a str> {
-    map.get(crate::actors::COMPONENTS)?
-        .as_map()
-        .ok()?
-        .get(key)?
-        .as_string()
-        .ok()
-        .map(|s| s.as_str())
+    map.get(crate::actors::COMPONENTS)?.text(key)
 }
 
 /// Follows `Components.<key>` to the file it names, resolved.

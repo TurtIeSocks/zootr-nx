@@ -90,12 +90,13 @@ pub fn lands<'a>(
     areas.all(|a| a == first).then_some(first)
 }
 
-/// The entrance hints of a seed playing `new_game`: none while the setting
+/// The entrance hints of a seed playing `new_game` with `entrances`: none while the setting
 /// is 0 or nothing shuffles. `area_name` is as in [`hintable`].
 pub fn drawn(
     romfs: &Romfs,
     table: &Table,
     new_game: &NewGame,
+    entrances: &Entrances,
     seed: u64,
     area_name: impl Fn(&str) -> String,
 ) -> Result<Vec<Hint>> {
@@ -104,7 +105,7 @@ pub fn drawn(
         return Ok(vec![]);
     }
     let arrivals = Arrivals::read(romfs)?;
-    let ways = hintable(table, &new_game.entrances, &shuffle, &arrivals, area_name)?;
+    let ways = hintable(table, entrances, &shuffle, &arrivals, area_name)?;
     Ok(pick(&ways, new_game.entrance_hints, seed))
 }
 

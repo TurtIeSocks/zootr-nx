@@ -3,7 +3,7 @@
 //! actor stood.
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::ActorPack;
 
 use super::{GOODS, SPIN, TOKEN_POSE};
@@ -267,8 +267,7 @@ pub fn vanilla_pose(actor: &BymlDoc, item: &str) -> Result<String> {
         let Some(Byml::Array(archives)) = row.as_map()?.get(ANIMATIONS.get()) else {
             continue;
         };
-        let named =
-            |a: &Byml| (a.as_map().ok()?.get(ARCHIVE.get())?.as_string().ok()).map(|n| *n == own);
+        let named = |a: &Byml| (a.text(ARCHIVE)).map(|n| *n == own);
         if archives.iter().any(|a| named(a) == Some(true)) {
             return Ok(own);
         }

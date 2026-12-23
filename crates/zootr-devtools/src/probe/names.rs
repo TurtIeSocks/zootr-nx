@@ -5,15 +5,16 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use crate::ap::names::{area, item, locations};
 use crate::check_names::prefixes;
 use crate::generate::Spot;
 use crate::known::flag;
+use crate::placed;
 use crate::places;
 use crate::rules::{Book, rooms::folder};
-use crate::warp;
 
 /// Prints `want`'s checks by room, then west to east, then north to south.
 pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
@@ -69,7 +70,7 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
                     .and_then(|r| room_name(&c.area, r));
                 let named = named.map(|n| format!(" ({n})")).unwrap_or_default();
                 println!("# room {room}{named}, at {x:.0} {y:.0} {z:.0}, held {held}");
-                let map = warp::map_of(&c.file).to_owned();
+                let map = placed::map_of(&c.file).to_owned();
                 if !landmarks.contains_key(&map) {
                     landmarks.insert(map.clone(), arrivals(romfs, &map)?);
                 }
@@ -88,7 +89,7 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
 
 /// Each arrival point in `map` (a scene exit's landing), by name.
 fn arrivals(romfs: &Romfs, map: &str) -> Result<Vec<(String, [f32; 3])>> {
-    Ok(warp::placements_in(romfs, map)?
+    Ok(placed::placements_in(romfs, map)?
         .into_iter()
         .filter(|p| p.name == **flag::START_POS)
         .filter_map(|p| Some((p.label?, p.pose.at)))
@@ -98,8 +99,7 @@ fn arrivals(romfs: &Romfs, map: &str) -> Result<Vec<(String, [f32; 3])>> {
 /// The two arrival points nearest `at`, with their distance in m: a
 /// landmark for a check with no room name.
 fn nearest(spots: &[(String, [f32; 3])], at: [f32; 3]) -> String {
-    let far = |p: [f32; 3]| (0..3).map(|i| (p[i] - at[i]).powi(2)).sum::<f32>().sqrt();
-    let mut by: Vec<_> = spots.iter().map(|(n, p)| (far(*p), n)).collect();
+    let mut by: Vec<_> = spots.iter().map(|(n, p)| (dist(*p, at), n)).collect();
     by.sort_by(|a, b| a.0.total_cmp(&b.0));
     let two: Vec<String> = (by.iter().take(2))
         .map(|(d, n)| format!("{n} ({d:.0} m)"))

@@ -85,7 +85,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::checks::{banc_files, load_banc, str_field};
+    use crate::checks::{self, banc_files, load_banc, str_field};
     use crate::game::dev_dump;
     use crate::known::{field, map};
 
@@ -104,10 +104,7 @@ mod tests {
                 {
                     continue;
                 }
-                let refs = g.as_map().unwrap()[super::super::groups::REFERENCES]
-                    .as_array()
-                    .unwrap();
-                named.extend(refs.iter().filter_map(super::super::groups::reference));
+                named.extend(checks::references(g).iter().filter_map(checks::reference));
             }
         }
         named

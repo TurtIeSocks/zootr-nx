@@ -33,7 +33,7 @@ pub use grid::{
     GoalStep, NO_WORD, click as card_click, dealing, held as card_held, left_out, steps,
     view as card_view,
 };
-pub use strip::{Gate, GoalLine, SeedGoal, Strip};
+pub use strip::{Gate, GoalLine, SeedGoal, Strip, check_custom};
 /// The most words a goal may make ([`Goal::size`]).
 pub use zootr_logic::lang::MOST_WORDS;
 
@@ -608,11 +608,10 @@ fn each(parts: &[Part], look: &mut Look) -> Result<Vec<bool>> {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::BymlDoc;
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::gamedata::{self, add_exps, got_flag};
+    use crate::gamedata::{add_exps, got_flag};
     use crate::rules::Have;
     use crate::settings::{NewGame, Settings};
     use crate::world::Era;
@@ -823,10 +822,11 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
         let goal = Goal::parse("2 of medallions and beat:gohma and item:zeldas-lullaby").unwrap();
-        let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
         let name = "ZootrFakeGoal".to_string();
-        add_exps(&mut doc.root, &[(name.clone(), goal.program(&gd).unwrap())]).unwrap();
-        let mut edited = GameData::parse(&doc.to_binary()).unwrap();
+        let mut edited = GameData::edited(&romfs, |root| {
+            add_exps(root, &[(name.clone(), goal.program(&gd).unwrap())])
+        })
+        .unwrap();
         let medal = crate::bridge::MEDALLIONS[0];
         let stock = format!("PouchData.{medal}.{}", flag::STOCK_NUM);
         let song = got_flag(Item::ZeldasLullaby.held().unwrap());
@@ -857,7 +857,7 @@ mod tests {
     fn logic_needs_the_goal_as_written() {
         let Some(_) = dev_dump() else { return };
         let book = Book::load().unwrap();
-        let ctx = Ctx::new(&NewGame::from_settings(&Settings::default(), &[]).unwrap());
+        let ctx = Ctx::unrolled(&NewGame::from_settings(&Settings::default()).unwrap());
         let need = Goal::parse("2 of (beat:gohma, beat:morpha, beat:twinrova)")
             .unwrap()
             .need(&book, &ctx)

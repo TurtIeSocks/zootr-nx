@@ -10,8 +10,8 @@ use crate::flags;
 use crate::gates;
 use crate::generate::Spot;
 use crate::known::{Name, field, flow};
+use crate::placed;
 use crate::sweep::wield::{self, Wield};
-use crate::warp;
 
 /// The actors `expr` reads, by name: a switch, an enemy beaten.
 fn drivers(expr: &gates::Expr) -> Vec<Name> {
@@ -62,7 +62,7 @@ impl Planner<'_> {
             return Ok(None);
         };
         let drivers: Vec<&Name> = drivers.iter().collect();
-        let switches = warp::spots_in(self.romfs, &spot.area, &drivers)?;
+        let switches = placed::spots_in(self.romfs, &spot.area, &drivers)?;
         let switches = switches.get(map).map_or(&[][..], Vec::as_slice);
         Ok(wield::pound(of(&self.pillars), switches))
     }

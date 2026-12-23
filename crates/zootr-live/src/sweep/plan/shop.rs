@@ -2,17 +2,18 @@
 //! does, and what makes a scrub a seller.
 
 use anyhow::Result;
+use ounce_formats::vec3::{dist, flat};
 
-use super::landing::{across_from, flat};
+use super::landing::across_from;
 use super::quest::{quests, step_of};
 use super::{Planner, Ready, Steps, Trigger};
 use crate::gates::{Atom, Expr};
 use crate::generate::Spot;
 use crate::gifts;
 use crate::known::{Name, actor, field, flag};
-use crate::nav::graph::dist;
+use crate::placed::{self, Placement};
 use crate::scrubs;
-use crate::warp::{self, Placement, Side};
+use crate::warp::{self, Side};
 use crate::world::Presence;
 
 /// Every shopkeeper's actor name has this, like a Goron shopkeeper's.
@@ -48,19 +49,19 @@ impl Planner<'_> {
     pub(super) fn shop(&mut self, spot: &Spot) -> Result<(Trigger, Option<bool>)> {
         let maps = self.maps(&spot.area)?;
         let shelf = maps.iter().find_map(|(map, poses)| {
-            Some((map.clone(), warp::era(map), poses.get(&spot.hash)?.at))
+            Some((map.clone(), placed::era(map), poses.get(&spot.hash)?.at))
         });
         let Some((shelves_map, era, shelf)) = shelf else {
             let why = format!("shelf not found in {}", spot.area);
             return Ok((Trigger::Skip(why), None));
         };
         let of_era: Vec<String> = (maps.keys())
-            .filter(|m| warp::era(m) == era)
+            .filter(|m| placed::era(m) == era)
             .cloned()
             .collect();
         let mut keepers = Vec::new();
         for map in of_era {
-            let placed = warp::placements_in(self.romfs, &map)?;
+            let placed = placed::placements_in(self.romfs, &map)?;
             let shop = (placed.into_iter())
                 .filter(|p| p.name.starts_with(PERSON) && p.name.contains(KEEPER));
             keepers.extend(shop.map(|p| (map.clone(), p)));
@@ -90,7 +91,7 @@ impl Planner<'_> {
         let (customer, sold) = match hash {
             Some(hash) => (
                 self.customer(&map, hash, pose.at)?,
-                warp::linked(self.romfs, &map, hash, Some(FOR_SALE))?,
+                placed::linked(self.romfs, &map, hash, Some(FOR_SALE))?,
             ),
             None => (None, vec![]),
         };
@@ -120,8 +121,8 @@ impl Planner<'_> {
     /// Where a customer of the keeper placed as `hash` stands: the
     /// [`CUSTOMER`] his placement links within [`COUNTER`] of him at `at`.
     pub(super) fn customer(&self, map: &str, hash: u64, at: [f32; 3]) -> Result<Option<[f32; 3]>> {
-        let links = warp::linked(self.romfs, map, hash, None)?;
-        let placed = warp::placements_in(self.romfs, map)?;
+        let links = placed::linked(self.romfs, map, hash, None)?;
+        let placed = placed::placements_in(self.romfs, map)?;
         Ok((placed.into_iter())
             .filter(|p| p.name == CUSTOMER && p.hash.is_some_and(|h| links.contains(&h)))
             .map(|p| p.pose.at)
@@ -154,7 +155,7 @@ impl Planner<'_> {
     /// the scrub's NPC flag for its own instance id. A neighbour left an
     /// enemy shoots Link mid-talk, as in the Hyrule Field grotto of three.
     pub(super) fn sellers(&self, map: &str, hash: u64) -> Result<Ready> {
-        let placed = warp::placements_in(self.romfs, map)?;
+        let placed = placed::placements_in(self.romfs, map)?;
         let scrubs = (placed.iter())
             .filter(|p| p.name == scrubs::ACTOR)
             .filter_map(|p| p.hash)

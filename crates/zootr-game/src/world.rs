@@ -8,14 +8,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlDoc, EventKind, paths};
+use ounce_formats::{Byml, BymlDoc, EventKind, Fields, paths};
 use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::checks::{self, actors, bancs, str_field};
 use crate::flows;
 use crate::known::{Name, field, flow};
 use crate::per_dump::PerDump;
-use crate::warp;
+use crate::placed;
 
 const EXIT_ACTOR: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 
@@ -101,9 +101,9 @@ pub fn node_of(file: &str) -> (String, Vec<Era>) {
         .iter()
         .find_map(|s| stem.split_once(s).map(|(n, _)| n))
         .unwrap_or(stem);
-    let eras = if node.contains(warp::CHILD) {
+    let eras = if node.contains(placed::CHILD) {
         vec![Era::Child]
-    } else if node.contains(warp::ADULT) {
+    } else if node.contains(placed::ADULT) {
         vec![Era::Adult]
     } else {
         Era::BOTH.to_vec()
@@ -132,15 +132,10 @@ pub fn shown(presence: Option<&Presence>) -> String {
 }
 
 pub fn presence_of(actor: &Byml) -> Option<Presence> {
-    let p = actor.as_map().ok()?.get("Presence")?;
+    let p = actor.look("Presence")?;
     Some(Presence {
         flag: str_field(p, field::FLAG_NAME)?.to_owned(),
-        negated: p
-            .as_map()
-            .ok()?
-            .get(&**field::IS_NEGATION)?
-            .as_bool()
-            .unwrap_or(false),
+        negated: p.look(field::IS_NEGATION)?.as_bool().unwrap_or(false),
     })
 }
 
@@ -243,7 +238,7 @@ fn find_placed_exits(romfs: &Romfs) -> Result<Vec<(Exit, [f32; 3])>> {
                 continue;
             };
             let presence = presence_of(actor);
-            let at = warp::pose_of(actor).at;
+            let at = placed::pose_of(actor).at;
             for &era in &eras {
                 let Some(to) = str_field(dynamic, era.next_banc_key()) else {
                     continue;

@@ -206,6 +206,14 @@ impl<W: Write> Write for Hashing<W> {
     }
 }
 
+/// Refuse a walk `depth` folders down once no real tree goes that deep.
+fn shallow(depth: usize) -> Result<()> {
+    match depth > MAX_DEPTH {
+        true => Err(corrupt(format!("tree deeper than {MAX_DEPTH} levels"))),
+        false => Ok(()),
+    }
+}
+
 impl Nup {
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let file = fs::File::open(path)?;
@@ -459,6 +467,11 @@ impl Nup {
         &self.packages
     }
 
+    /// The package with that title id and version.
+    pub fn find_package(&self, title_id: u64, version: u32) -> Option<&Package> {
+        (self.packages.iter()).find(|p| p.title_id == title_id && p.version == version)
+    }
+
     pub fn name(&self, node: Node) -> &str {
         let n = match node {
             Node::Dir(d) => self.dirs[d.0 as usize].name,
@@ -481,6 +494,32 @@ impl Nup {
             node = self.children(d).find(|&n| self.name(n) == part)?;
         }
         Some(node)
+    }
+
+    /// Every file under `dir`, each with its path from there, in the order
+    /// the package lists them.
+    pub fn files(&self, dir: Dir) -> Result<Vec<(String, File)>> {
+        let mut found = Vec::new();
+        self.files_at(dir, "", 0, &mut found)?;
+        Ok(found)
+    }
+
+    fn files_at(
+        &self,
+        dir: Dir,
+        at: &str,
+        depth: usize,
+        found: &mut Vec<(String, File)>,
+    ) -> Result<()> {
+        shallow(depth)?;
+        for node in self.children(dir) {
+            let path = format!("{at}{}", self.name(node));
+            match node {
+                Node::Dir(d) => self.files_at(d, &format!("{path}/"), depth + 1, found)?,
+                Node::File(file) => found.push((path, file)),
+            }
+        }
+        Ok(())
     }
 
     /// A file's uncompressed size.
@@ -533,9 +572,7 @@ impl Nup {
     }
 
     fn extract_at(&self, dir: Dir, out: &Path, depth: usize) -> Result<u64> {
-        if depth > MAX_DEPTH {
-            return Err(corrupt(format!("tree deeper than {MAX_DEPTH} levels")));
-        }
+        shallow(depth)?;
         fs::create_dir_all(out)?;
         let mut written = 0;
         for node in self.children(dir) {

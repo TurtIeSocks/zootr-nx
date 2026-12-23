@@ -15,7 +15,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, murmur3};
 use ounce_romfs::{ActorPack, pack_path};
 
 use crate::actors::{actor_path, component, doc, raw, renamed, resolved, with_ref, work};
@@ -45,7 +45,7 @@ pub fn lifts(holder: &str) -> bool {
 /// The actor `placement` drops: its `Drop__DropActor`, or the
 /// `Drop__DropTable` of a lifter's copy, which names it.
 pub fn dropped(placement: &Byml) -> Option<&str> {
-    let dynamic = placement.as_map().ok()?.get(DYNAMIC)?;
+    let dynamic = placement.look(DYNAMIC)?;
     let copy = checks::str_field(placement, GYAML)
         .is_some_and(|g| (LIFTERS.iter()).any(|l| super::marked(l.get()).is_ok_and(|m| m == g)));
     checks::str_field(dynamic, checks::DROP_ACTOR).or_else(|| {

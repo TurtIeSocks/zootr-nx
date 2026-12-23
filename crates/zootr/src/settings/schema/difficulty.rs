@@ -66,7 +66,7 @@ mod tests {
             assert!(d.experimental, "{}", d.id);
             assert_eq!(d.group, place::DIFFICULTY.group, "{}", d.id);
         }
-        let new_game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
+        let new_game = NewGame::from_settings(&Settings::new()).unwrap();
         assert_eq!(new_game.difficulty, Difficulty::default());
     }
 
@@ -78,7 +78,7 @@ mod tests {
             (Setting::EnemyHealth, 50.into()),
             (Setting::EnemySpeed, 125.into()),
         ];
-        let new_game = NewGame::from_settings(&settings.into(), &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings.into()).unwrap();
         let want = Difficulty {
             one_hit_ko: true,
             damage: Percent(175),

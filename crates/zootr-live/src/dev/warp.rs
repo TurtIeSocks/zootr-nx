@@ -5,9 +5,9 @@
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail};
+use ounce_formats::vec3::flat;
 
 use super::{Dev, Request, TICK};
-use crate::checks::flat;
 use crate::live::{self, Memory};
 
 /// How long a warp gets to hold, how long it's given before looking, and

@@ -14,7 +14,7 @@ use crate::fill::Filled;
 use crate::logic::World;
 use crate::logic::opened::{Opened, opened};
 use crate::progress::Run;
-use crate::rules::{Book, Ctx, Have};
+use crate::rules::{Book, Have};
 use crate::settings::Settings;
 
 /// A seed dealt and played, with no mod written.
@@ -33,7 +33,7 @@ pub struct Bench {
     pub opened: Vec<Opened>,
     /// The game as dealt, its doors and starts rolled: what a card's way
     /// in is read from (`Standing::dealt`).
-    pub new_game: crate::settings::NewGame,
+    pub new_game: super::Rolled,
 }
 
 /// Seed `seed` with `settings` and `extras` dealt as [`super::generate`]
@@ -89,7 +89,7 @@ fn played<'a>(
     dealt: &Dealt<'a>,
     have: &Have,
 ) -> Result<(World, Filled<'a>)> {
-    let world = World::build(romfs, book, &Ctx::new(&dealt.new_game), checks)?;
+    let world = World::build(romfs, book, &dealt.new_game.ctx(), checks)?;
     let mut at: HashMap<u64, &str> = (checks.iter())
         .map(|c| (c.hash, crate::keys::held(c)))
         .collect();

@@ -6,13 +6,13 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Result, ensure};
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::drive::{Drive, SPEED};
 use super::scene::{BorderKind, Entry, scene};
 use super::{Level, here};
-use crate::checks::flat;
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::Input;
@@ -256,7 +256,7 @@ mod tests {
     use super::*;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::sim;
-    use crate::warp::{Placement, Pose};
+    use crate::placed::{Placement, Pose};
 
     const ORIGIN: [f32; 3] = [0.0; 3];
 

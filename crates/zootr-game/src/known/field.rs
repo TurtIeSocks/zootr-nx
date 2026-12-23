@@ -1,4 +1,6 @@
 //! Format keys, enum values, UI names and names that fit no other kind.
+//!
+//! file-size-guard: a flat list, a line for each name.
 
 use super::Name;
 

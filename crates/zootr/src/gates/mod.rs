@@ -16,7 +16,7 @@ use ounce_formats::ainb::{Graph, Input, Node, NodeKind, Value};
 use ounce_formats::{Byml, paths};
 use ounce_romfs::Romfs;
 
-use crate::checks::{GYAML, actors, bancs, hash_of, str_field};
+use crate::checks::{GYAML, actors, bancs, hash_of, reference, references, str_field};
 use crate::known::{Name, actor, field, flag};
 use crate::per_dump::PerDump;
 
@@ -484,15 +484,14 @@ fn groups(root: &Byml) -> Result<Vec<Group>> {
                 refs: HashMap::new(),
                 modules: Vec::new(),
             };
-            let refs = g.as_map()?.get("References").map(Byml::as_array);
-            for r in refs.transpose()?.unwrap_or_default() {
+            for r in references(g) {
                 let path = str_field(r, "Path").context("a reference without Path")?;
                 if str_field(r, "Id") == Some(MODULE_GROUP) {
                     if let Some(inst) = str_field(r, field::INSTANCE_NAME) {
                         group.modules.push((inst.to_owned(), path.to_owned()));
                     }
-                } else if let Some(hash) = r.as_map()?.get("Reference") {
-                    group.refs.insert(path.to_owned(), hash.as_int::<u64>()?);
+                } else if let Some(hash) = reference(r) {
+                    group.refs.insert(path.to_owned(), hash);
                 }
             }
             Ok(group)

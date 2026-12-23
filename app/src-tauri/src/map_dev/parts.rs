@@ -8,16 +8,17 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::Context;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
 use tauri::Manager;
-use zootr::checks::flat;
 use zootr::config::Config;
 use zootr::map::art::{self, Area};
 use zootr::map::regions::Regions;
+use zootr::placed::{self, Placement};
 use zootr::rules::rooms::{Room, spot};
-use zootr::warp::{self, Placement, Side};
+use zootr::warp::{self, Side};
 use zootr_live::dev::stand::Spot;
 use zootr_live::dev::{self, Place};
 
@@ -230,7 +231,7 @@ fn landings(
 /// What the menu calls an area's map: its age, and whether it's the
 /// alternative one.
 fn map_label(map: &str) -> String {
-    let age = match warp::era(art::drawn(map)) {
+    let age = match placed::era(art::drawn(map)) {
         Some(true) => "Child",
         Some(false) => "Adult",
         None => "Map",
@@ -267,7 +268,7 @@ fn parts(
         .filter(|m| places.iter().any(|p| &p.map == m))
         .collect();
     maps.extend(alternatives);
-    let placed = warp::placed_by_map(romfs, |rel| maps.contains(warp::map_of(rel)))?;
+    let placed = placed::placed_by_map(romfs, |rel| maps.contains(placed::map_of(rel)))?;
     let mut spots: HashMap<&str, HashMap<String, [f32; 3]>> = HashMap::new();
     for m in &maps {
         spots.insert(m, dev::spots(romfs, m)?);
@@ -323,7 +324,7 @@ fn parts(
             if !dungeon {
                 continue;
             }
-            let rooms_of = warp::rooms_in(romfs, map)?;
+            let rooms_of = placed::rooms_in(romfs, map)?;
             let mut held: Vec<&Room> = rooms.iter().filter(|r| &r.node == map).collect();
             held.sort_by_key(|r| r.file.room);
             for room in held {
@@ -391,7 +392,7 @@ pub(crate) async fn dev_warp_part(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr::warp::Pose;
+    use zootr::placed::Pose;
 
     fn leaf(name: &str, hash: u64, at: [f32; 3]) -> Placement {
         Placement {

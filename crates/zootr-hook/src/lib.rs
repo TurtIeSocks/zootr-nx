@@ -94,8 +94,8 @@ pub mod traps;
 pub mod ui;
 
 pub use build::{
-    Branches, Bss, Build, Calls, Entries, Funcs, Got, Imports, Offsets, Regions, Room, V65536,
-    V131072, Vtables,
+    Branches, Bss, Build, Calls, Entries, Funcs, Got, Imports, Offsets, Regions, Room, Sizes,
+    V65536, V131072, Vtables,
 };
 pub use cursors::{CURSOR_KEY, CURSOR_REACH, Cursor, moved};
 pub use gear::{

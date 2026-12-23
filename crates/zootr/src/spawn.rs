@@ -228,7 +228,7 @@ mod tests {
     ) -> (Rewrites, Vec<String>) {
         let mut rewrites = Rewrites::new();
         let flows = Flows::shared(romfs).unwrap();
-        let adult = crate::warp::era(spawn.split('/').next().unwrap()) == Some(false);
+        let adult = crate::placed::era(spawn.split('/').next().unwrap()) == Some(false);
         let flags = boot(romfs, &flows, &mut rewrites, spawn, adult, owned, give).unwrap();
         (rewrites, flags)
     }

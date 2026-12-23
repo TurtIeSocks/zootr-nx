@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
+use ounce_formats::vec3::flat;
 use serde::Serialize;
 
 use super::drive::Sense;
-use crate::checks::flat;
 use crate::dev::Unpicked;
 use crate::play::{Input, PRESS, check_buttons, line};
 

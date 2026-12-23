@@ -6,16 +6,19 @@ use std::path::Path;
 use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
+use crate::dev::Dev;
 use crate::dev::evidence::{self, Which};
-use crate::dev::{Dev, distance};
 use crate::live::Memory;
 use crate::live::actors::{Actor, Hidden};
 use crate::nav::{Level, here, kinds};
 use crate::nearest::MOST;
-use crate::warp::{self, Placement, Pose};
+use crate::placed;
+use crate::placed::{Placement, Pose};
+use crate::warp;
 
 /// A target as written: kept as text, so a report says it back the same.
 #[derive(Clone, Debug, PartialEq)]
@@ -139,13 +142,13 @@ fn loose(name: &str, live: Vec<Actor>, link: [f32; 3]) -> Option<Actor> {
     (live.into_iter())
         .filter(|a| a.name == name && a.hash.is_none() && a.hidden == Hidden::Shown)
         .filter(|a| kinds::is_pickup(&a.name))
-        .min_by(|a, b| distance(link, a.pos).total_cmp(&distance(link, b.pos)))
+        .min_by(|a, b| dist(link, a.pos).total_cmp(&dist(link, b.pos)))
 }
 
 /// How far from `link` the nearest placement a name `found` stands.
 fn nearest(found: &Result<Placement, Refused>, link: [f32; 3]) -> f32 {
     match found {
-        Ok(p) => distance(link, p.pose.at),
+        Ok(p) => dist(link, p.pose.at),
         Err(Refused::Several { matches, .. }) => matches[0].distance.unwrap_or(f32::INFINITY),
         Err(_) => f32::INFINITY,
     }
@@ -303,7 +306,7 @@ impl Target {
             }),
             1 => Ok(found.remove(0)),
             _ => {
-                let away = |p: &Placement| link.map(|l| distance(l, p.pose.at));
+                let away = |p: &Placement| link.map(|l| dist(l, p.pose.at));
                 found.sort_by(|a, b| {
                     let (a, b) = (away(a).unwrap_or(0.0), away(b).unwrap_or(0.0));
                     a.total_cmp(&b)
@@ -344,10 +347,10 @@ impl Target {
             Read::Name => {
                 let map = dev.state()?.map;
                 let link = dev.link()?;
-                let found = self.placement(&map, warp::placements_in(romfs, &map)?, Some(link));
+                let found = self.placement(&map, placed::placements_in(romfs, &map)?, Some(link));
                 if kinds::is_pickup(&self.text)
                     && let Some(drop) = loose(&self.text, evidence::scene(dev)?, link)
-                    && distance(link, drop.pos) < nearest(&found, link)
+                    && dist(link, drop.pos) < nearest(&found, link)
                 {
                     return Ok(Picked::Loose(drop));
                 }

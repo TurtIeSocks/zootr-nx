@@ -5,12 +5,13 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
+use ounce_formats::vec3::{dist, flat};
 use serde::Serialize;
 
 use ounce_romfs::Romfs;
 
 use super::drive::{Drive, SLIDE, Sense, TAP_MS};
-use super::graph::{Graph, dist};
+use super::graph::Graph;
 use super::kinds::{self, Act, Blow};
 use super::route;
 use super::went::{Done, Reason, Went};
@@ -18,9 +19,10 @@ use super::{Level, flat_dir, here};
 use crate::dev::{Dev, aim};
 use crate::live::Memory;
 use crate::nav::clockwise;
+use crate::placed::Placement;
 use crate::play::Input;
 use crate::target::Target;
-use crate::warp::{self, Placement, Side};
+use crate::warp::{self, Side};
 
 /// How near the spot Link stands, in m.
 const STAND: f32 = 0.4;
@@ -463,7 +465,7 @@ pub fn faced<M: Memory, I: Input>(
     Ok(Faced {
         target: target.to_string(),
         facing: faces(astray),
-        off: crate::checks::flat(link, at),
+        off: flat(link, at),
         swimming,
         turned: clockwise(after, [0.0; 3], [before.sin(), 0.0, before.cos()])
             .abs()
@@ -475,7 +477,6 @@ pub fn faced<M: Memory, I: Input>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checks::flat;
     use crate::known::actor;
     use crate::nav::fixture::{mesh, placed, quad};
     use crate::nav::graph::step_up;

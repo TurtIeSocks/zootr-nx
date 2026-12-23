@@ -474,8 +474,8 @@ pub fn landings(
     masks: &BTreeMap<String, Mask>,
     floors: &super::pins::Floors,
 ) -> Result<Vec<Landing>> {
-    let rooms = crate::warp::rooms_in(romfs, map)?;
-    let placed = crate::warp::placements_in(romfs, map)?;
+    let rooms = crate::placed::rooms_in(romfs, map)?;
+    let placed = crate::placed::placements_in(romfs, map)?;
     Ok((placed.into_iter())
         .filter(|p| !EDGES.iter().any(|e| p.name.contains(e)))
         .filter_map(|p| {

@@ -101,7 +101,7 @@ pub fn landmarks(romfs: &Romfs, game: &Path, map: &str, book: &Book) -> Result<V
             links: vec![],
         })
     };
-    let hidden = crate::warp::pops_out(romfs, map)?;
+    let hidden = crate::placed::pops_out(romfs, map)?;
     let soils: Vec<[f32; 3]> = (level.placed.iter())
         .filter(|p| p.name == **actor::OBJ_SMALL_FARM_A_01)
         .map(|p| p.pose.at)

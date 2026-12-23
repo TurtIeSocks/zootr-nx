@@ -224,8 +224,9 @@ impl Doorways<'_> {
                 false if on.is_empty() => Need::Never,
                 false => Need::Any(on),
             });
-            let small = keys::dungeon_in(node);
-            asks.extend(small.and_then(|n| keys::smalls(n, keys::copies_of(n), self.ctx)));
+            // One with no keys asks none.
+            let small = (d.keys() > 0).then(|| keys::smalls(d, d.keys(), self.ctx));
+            asks.extend(small.flatten());
         }
         asks.retain(|n| *n != Need::Always);
         Ok(match asks.len() {
@@ -274,15 +275,15 @@ mod tests {
     /// [`keysanity`] with the boss doors shuffled, door `a` leading into
     /// `b`'s room and `b`'s into `a`'s. The rest stay home: a rolled one can
     /// shut Link out of a room he has to beat as a child.
-    fn swapped(romfs: &Romfs, a: Dungeon, b: Dungeon) -> NewGame {
+    fn swapped(romfs: &Romfs, a: Dungeon, b: Dungeon) -> (NewGame, Entrances) {
         led(romfs, &[(a, b), (b, a)])
     }
 
     /// [`keysanity`] with each boss door of `moved`, `(door, room)`, leading
     /// into that room, and the rest into their own.
-    fn led(romfs: &Romfs, moved: &[(Dungeon, Dungeon)]) -> NewGame {
+    fn led(romfs: &Romfs, moved: &[(Dungeon, Dungeon)]) -> (NewGame, Entrances) {
         let table = Table::read(romfs).unwrap();
-        let mut new_game = NewGame {
+        let new_game = NewGame {
             boss_entrances: BossEntrances::On,
             ..keysanity()
         };
@@ -296,15 +297,14 @@ mod tests {
             .map(|d| format!("{}={}", id(d.dungeon), id(room(d.dungeon))))
             .collect();
         let mut rng = crate::rng::Rng::new(1);
-        new_game.entrances =
-            Entrances::roll(&table, Shuffle::of(&new_game), &pins, &mut rng).unwrap();
-        new_game
+        let doors = Entrances::roll(&table, Shuffle::of(&new_game), &pins, &mut rng).unwrap();
+        (new_game, doors)
     }
 
-    fn built(romfs: &Romfs, new_game: &NewGame) -> World {
+    fn built(romfs: &Romfs, new_game: &NewGame, doors: &Entrances) -> World {
         let checks = crate::roster::dealt(romfs, new_game).unwrap();
         let book = Book::load().unwrap();
-        World::build(romfs, &book, &Ctx::new(new_game), &checks).unwrap()
+        World::build(romfs, &book, &Ctx::new(new_game, doors), &checks).unwrap()
     }
 
     /// Whether Link beats `d`'s boss with every item but `without`.
@@ -323,8 +323,7 @@ mod tests {
 
     /// `d`'s small key and boss key.
     fn keys_of(d: Dungeon) -> [String; 2] {
-        let n = keys::dungeon_in(d.name()).unwrap();
-        [key_tints::ring(n), key_tints::boss(n)]
+        [key_tints::ring(d), key_tints::boss(d)]
     }
 
     #[test]
@@ -333,7 +332,7 @@ mod tests {
             return;
         };
         let new_game = keysanity();
-        let world = built(&romfs, &new_game);
+        let world = built(&romfs, &new_game, &Entrances::default());
         for (d, boss) in BOSSES {
             assert!(beats(&world, &new_game, d, &[]), "{boss}");
             if d < Dungeon::ForestTemple {
@@ -354,8 +353,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let new_game = swapped(&romfs, Dungeon::ForestTemple, Dungeon::FireTemple);
-        let world = built(&romfs, &new_game);
+        let (new_game, doors) = swapped(&romfs, Dungeon::ForestTemple, Dungeon::FireTemple);
+        let world = built(&romfs, &new_game, &doors);
         for (boss, door) in [
             (Dungeon::FireTemple, Dungeon::ForestTemple),
             (Dungeon::ForestTemple, Dungeon::FireTemple),
@@ -373,7 +372,7 @@ mod tests {
         }
         // Volvagia's room is hot, whichever door leads there.
         let tunic = Book::load().unwrap();
-        let tunic = tunic.resolve(TUNIC, &Ctx::new(&new_game)).unwrap();
+        let tunic = tunic.resolve(TUNIC, &Ctx::unrolled(&new_game)).unwrap();
         let mut hot = (world.vias.iter()).filter(|v| {
             v.boss_room
                 && world.places[world.edges[v.edge].to]
@@ -389,8 +388,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let new_game = swapped(&romfs, Dungeon::ForestTemple, Dungeon::DekuTree);
-        let world = built(&romfs, &new_game);
+        let (new_game, doors) = swapped(&romfs, Dungeon::ForestTemple, Dungeon::DekuTree);
+        let world = built(&romfs, &new_game, &doors);
         for key in keys_of(Dungeon::ForestTemple) {
             assert!(
                 !beats(&world, &new_game, Dungeon::DekuTree, &[&key]),
@@ -407,9 +406,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut new_game = swapped(&romfs, Dungeon::DekuTree, Dungeon::DodongosCavern);
+        let (mut new_game, doors) = swapped(&romfs, Dungeon::DekuTree, Dungeon::DodongosCavern);
         new_game.on.insert(Setting::ReturnToStart);
-        let world = built(&romfs, &new_game);
+        let world = built(&romfs, &new_game, &doors);
         let place = |node: &str| {
             let at = |(n, era): &(String, Era)| n == node && *era == Era::Child;
             world.places.iter().position(at).unwrap()
@@ -442,13 +441,11 @@ mod tests {
         ];
         // The warp is on there, and the Door of Time open, for adult Link to
         // clear the temple's way first.
-        let mut settings = settings::favorite("randomizer").unwrap();
+        let mut settings = settings::favorites::randomizer();
         settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
-        let new_game = NewGame {
-            entrances: led(&romfs, &moved).entrances,
-            ..NewGame::from_settings(&settings, &[]).unwrap()
-        };
-        let world = built(&romfs, &new_game);
+        let new_game = NewGame::from_settings(&settings).unwrap();
+        let (_, doors) = led(&romfs, &moved);
+        let world = built(&romfs, &new_game, &doors);
         assert!(beats(&world, &new_game, Dungeon::DodongosCavern, &[]));
         assert!(!beats(&world, &new_game, Dungeon::JabuJabu, &[]));
     }

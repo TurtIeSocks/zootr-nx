@@ -13,8 +13,8 @@ use super::floor::Floor;
 use super::label::{GAP, Labels, parts_where};
 use super::{Parts, buildings};
 use crate::nav::graph::{Cross, Graph, Via};
+use crate::placed::Placement;
 use crate::rules::rooms::{Key, Point};
-use crate::warp::Placement;
 
 /// The doors among `placed` whose lock parts their map: an `area`'s
 /// lockable buildings', or a dungeon's small-key doors.

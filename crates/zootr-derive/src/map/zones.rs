@@ -11,6 +11,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::NavMesh;
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 use zootr::known::field;
@@ -21,7 +22,6 @@ use zootr::shape::materials;
 use super::outlines::{central, rings};
 use super::room_links::{WIDEN, face_rooms};
 use super::sketch::{self, room_floors};
-use crate::checks::dist;
 use crate::nav::Level;
 use crate::nav::floors::{self, Grid, Tri};
 use crate::nav::graph::{Cross, Graph, Via};

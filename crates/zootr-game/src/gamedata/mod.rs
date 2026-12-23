@@ -1,22 +1,24 @@
 //! GameData: every save flag, keyed by the murmur3 of its name. Names only
 //! come back by hashing strings found elsewhere (flows, Banc, enum values).
-//!
-//! `BoolExp` entries are derived flags, stored as a postfix program over
-//! other entries. That's how story state reaches the world: a Presence or a
-//! map swap names a BoolExp, and the BoolExp reads quest step enums.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fmt::Display;
 use std::sync::RwLock;
 
-use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Byml, BymlDoc, KEYED, murmur3};
+use anyhow::{Context, Result, ensure};
+use ounce_formats::{Byml, BymlDoc, Fields, KEYED, murmur3};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use crate::known::{Name, field, flag};
 use crate::value;
 pub use crate::value::Input;
+
+mod edit;
+mod exps;
+pub mod heap;
+
+pub use edit::*;
 
 pub const PATH: &str = "GameData/GameDataList.Product.110.byml.zs";
 /// The Struct holding whether Link has each item, `IsGet.ITEM`.
@@ -46,10 +48,13 @@ pub fn hash(name: &str) -> Result<u32> {
     )
 }
 
+/// The table of derived flags.
 const BOOL_EXP: &Name = flag::BOOL_EXP;
 /// The ResetType of a flag that never resets (`NoRespawn`): Gold
 /// Skulltulas, heart pieces, placed rupees. `docs/research/tokens-freestanding-pots.md`.
 const NO_RESPAWN: i64 = 24;
+
+/// Every save flag, and what's known of its name.
 #[derive(Default)]
 pub struct GameData {
     /// Table (`Bool`, `BoolExp`, `Enum`...) and entry, by hash.
@@ -60,26 +65,6 @@ pub struct GameData {
     keys: HashMap<u64, i64>,
     /// From [`labels`](crate::labels), changeable while shared.
     labels: RwLock<HashMap<u32, String>>,
-}
-
-/// Each table of the GameData file and how many entries it holds, in the
-/// file's order, or with `only` that table's first three entries (or the
-/// save layout, for `MetaData`).
-pub fn print_tables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
-    let doc = BymlDoc::parse(&romfs.read(PATH)?).context(PATH)?;
-    let data = doc.root.as_map()?.get("Data").context("no Data")?;
-    if only == Some("MetaData") {
-        println!("{:?}", doc.root.as_map()?.get("MetaData"));
-    }
-    for (table, list) in data.as_map()? {
-        let list = list.as_array()?;
-        match only {
-            None => println!("{:>6} {table}", list.len()),
-            Some(t) if t == table.as_str() => list.iter().take(3).for_each(|e| println!("{e:?}")),
-            Some(_) => {}
-        }
-    }
-    Ok(())
 }
 
 /// What GameData says about one value.
@@ -110,46 +95,27 @@ impl Info {
     }
 }
 
+/// `v`, an integer of any width.
 pub fn int(v: &Byml) -> Result<i64> {
     Ok(v.as_int::<i64>()?)
 }
 
 /// An Enum entry's value names, in order.
 fn raw_values(entry: &Byml) -> Option<Vec<String>> {
-    let raw = entry
-        .as_map()
-        .ok()?
-        .get(&**field::RAW_VALUES)?
-        .as_array()
-        .ok()?;
+    let raw = entry.look(field::RAW_VALUES)?.as_array().ok()?;
     raw.iter()
         .map(|v| v.as_string().ok().map(|s| s.to_string()))
         .collect()
 }
 
-/// A rendered operand and its top-level operator, which decides whether it
-/// needs parens inside a bigger expression.
-type Term = (String, Option<&'static str>);
-
-fn pop(stack: &mut Vec<Term>) -> Result<Term> {
-    stack
-        .pop()
-        .with_context(|| format!("{} stack underflow", flag::BOOL_EXP))
-}
-
-/// `t` as an operand of `op`. Chains of one operator stay flat, and a
-/// comparison only needs parens under `!`.
-fn operand((text, top): Term, op: &str) -> String {
-    match top {
-        Some("cmp") if op != "!" => text,
-        Some(t) if t != op => format!("({text})"),
-        _ => text,
-    }
+/// The game's GameData document, for a seed to edit.
+pub fn document(romfs: &Romfs) -> Result<BymlDoc> {
+    BymlDoc::parse(&romfs.read(PATH)?).context(PATH)
 }
 
 impl GameData {
     pub fn load(romfs: &Romfs) -> Result<Self> {
-        Self::parse(&romfs.read(PATH)?)
+        Self::from_doc(&document(romfs)?)
     }
 
     /// [`GameData::load`], with the names the game's maps and flows spell
@@ -167,7 +133,7 @@ impl GameData {
     /// The game's own GameData with `edit` made to it, as a seed makes its
     /// edits.
     pub fn edited(romfs: &Romfs, edit: impl FnOnce(&mut Byml) -> Result<()>) -> Result<Self> {
-        let mut doc = BymlDoc::parse(&romfs.read(PATH)?).context(PATH)?;
+        let mut doc = document(romfs)?;
         edit(&mut doc.root)?;
         Self::from_doc(&doc)
     }
@@ -216,10 +182,7 @@ impl GameData {
     /// Placements' own flags are [`GameData::key_resets`].
     pub fn resets(&self) -> impl Iterator<Item = (u32, &str, i64)> {
         self.entries.iter().map(|(&h, (table, e))| {
-            let reset = e
-                .as_map()
-                .ok()
-                .and_then(|m| m.get(&**field::RESET_TYPE_VALUE));
+            let reset = e.look(field::RESET_TYPE_VALUE);
             (
                 h,
                 table.as_str(),
@@ -248,27 +211,28 @@ impl GameData {
         self
     }
 
-    /// It with a Bool `name`, false by default, for a fake game.
+    /// It with an entry `name` in table `kind` that holds only `field`, for a
+    /// fake game.
     #[cfg(any(test, feature = "fixture"))]
-    pub fn with_bool(mut self, name: &str) -> Self {
+    fn with_entry(mut self, kind: &str, name: &str, field: &Name, value: Byml) -> Self {
+        let entry = [((&**field).into(), value)].into_iter().collect();
         let hash = murmur3(name);
-        let default = [((&**field::DEFAULT_VALUE).into(), Byml::Bool(false))];
-        let entry = Byml::Map(default.into_iter().collect());
-        self.entries.insert(hash, ("Bool".into(), entry));
+        self.entries.insert(hash, (kind.into(), Byml::Map(entry)));
         self.names.insert(hash, name.into());
         self
     }
 
+    /// It with a Bool `name`, false by default, for a fake game.
+    #[cfg(any(test, feature = "fixture"))]
+    pub fn with_bool(self, name: &str) -> Self {
+        self.with_entry("Bool", name, field::DEFAULT_VALUE, Byml::Bool(false))
+    }
+
     /// It with an Enum `name` of `values`, in order, for a fake game.
     #[cfg(any(test, feature = "fixture"))]
-    pub fn with_enum(mut self, name: &str, values: &[&str]) -> Self {
+    pub fn with_enum(self, name: &str, values: &[&str]) -> Self {
         let raw = values.iter().map(|v| Byml::String((*v).into()));
-        let raw = [((&**field::RAW_VALUES).into(), Byml::Array(raw.collect()))];
-        let hash = murmur3(name);
-        let entry = Byml::Map(raw.into_iter().collect());
-        self.entries.insert(hash, ("Enum".into(), entry));
-        self.names.insert(hash, name.into());
-        self
+        self.with_entry("Enum", name, field::RAW_VALUES, Byml::Array(raw.collect()))
     }
 
     /// It with a Struct `name` whose members, named `members`, are values
@@ -284,12 +248,7 @@ impl GameData {
             self.names.insert(murmur3(m), (*m).into());
         }
         let members = Byml::Array(members.iter().map(member).collect());
-        let default = [((&**field::DEFAULT_VALUE).into(), members)];
-        let entry = Byml::Map(default.into_iter().collect());
-        let hash = murmur3(name);
-        self.entries.insert(hash, ("Struct".into(), entry));
-        self.names.insert(hash, name.into());
-        self
+        self.with_entry("Struct", name, field::DEFAULT_VALUE, members)
     }
 
     /// Remember `name` if it hashes to an entry or enum value.
@@ -355,9 +314,9 @@ impl GameData {
         self.names.contains_key(&hash) || self.labels.read().unwrap().contains_key(&hash)
     }
 
+    /// [`Self::kind`] of the entry `name`.
     pub fn table(&self, name: &str) -> Option<&str> {
-        let (table, _) = self.entries.get(&murmur3(name))?;
-        Some(table)
+        self.kind(murmur3(name))
     }
 
     /// The table an entry sits in: `Bool`, `Struct`, `Enum`...
@@ -413,14 +372,7 @@ impl GameData {
                         .position(|v| int(v).ok().is_some_and(|v| v & 0xffff_ffff == want))?;
                     choices.get(at).cloned()
                 }
-                (_, Byml::Bool(b)) => Some(b.to_string()),
-                (_, Byml::I32(n)) => Some(n.to_string()),
-                (_, Byml::U32(n)) => Some(n.to_string()),
-                (_, Byml::Float(f)) => Some(f.to_string()),
-                (_, Byml::I64(n)) => Some(n.to_string()),
-                (_, Byml::U64(n)) => Some(n.to_string()),
-                (_, Byml::String(s)) => Some(s.to_string()),
-                _ => None,
+                (_, value) => crate::items::plain(value),
             });
         Ok(Info {
             kind: kind.clone(),
@@ -457,142 +409,11 @@ impl GameData {
             .collect()
     }
 
-    /// A BoolExp as infix, or `None` for any other kind of entry.
-    pub fn expr(&self, name: &str) -> Result<Option<String>> {
-        self.expr_of(murmur3(name))
-    }
-
-    /// [`Self::expr`] by hash.
-    pub fn expr_of(&self, hash: u32) -> Result<Option<String>> {
-        match self.entries.get(&hash) {
-            Some((t, e)) if t == BOOL_EXP => {
-                Ok(Some(self.render(e).with_context(|| self.bare(hash))?))
-            }
-            _ => Ok(None),
-        }
-    }
-
-    /// Opcodes, from the ones whose meaning the flag names give away:
-    /// `HaveDefeatedEnemy_X` is `count > 0`, `IsAfter_` and a step uses enum `>`,
-    /// `IsCompleted` uses enum `== Complete`.
-    pub fn render(&self, entry: &Byml) -> Result<String> {
-        let mut stack: Vec<Term> = Vec::new();
-        for ins in entry.as_map()?["Values"].as_array()? {
-            let ins = ins.as_array()?;
-            let arg = || -> Result<i64> { int(ins.get(1).context("missing operand")?) };
-            let name = || -> Result<String> { Ok(self.name(arg()? as u32)) };
-            let cmp = |op| -> Result<Term> { Ok((format!("{} {op}", name()?), Some("cmp"))) };
-            let term = match int(&ins[0])? {
-                0 | 8 | 10 => (name()?, None),
-                1 | 15 => cmp("==")?,
-                11 | 18 => cmp("<")?,
-                12 | 19 => cmp(">")?,
-                // Constants complete the comparison pushed just before.
-                2 => (format!("{} {}", pop(&mut stack)?.0, name()?), Some("cmp")),
-                16 => (format!("{} {}", pop(&mut stack)?.0, arg()?), Some("cmp")),
-                5 => (format!("!{}", operand(pop(&mut stack)?, "!")), None),
-                op @ (3 | 4) => {
-                    let op = if op == 3 { "&&" } else { "||" };
-                    let (b, a) = (pop(&mut stack)?, pop(&mut stack)?);
-                    let text = format!("{} {op} {}", operand(a, op), operand(b, op));
-                    (text, Some(op))
-                }
-                op => bail!("unknown {} opcode {op}", flag::BOOL_EXP),
-            };
-            stack.push(term);
-        }
-        match stack.pop() {
-            Some((text, _)) if stack.is_empty() => Ok(text),
-            _ => bail!("{} left {} values", flag::BOOL_EXP, stack.len() + 1),
-        }
-    }
-
-    /// Whether setting Bool `name` makes BoolExp `exp` true: `exp` is an
-    /// `||` chain with `name` as one plain term.
-    pub fn implied_by(&self, exp: &str, name: &str) -> Result<bool> {
-        let Some(e) = self
-            .entries
-            .get(&murmur3(exp))
-            .filter(|(t, _)| t == BOOL_EXP)
-            .map(|(_, e)| e)
-        else {
-            return Ok(false);
-        };
-        let mut ops = Vec::new();
-        for ins in e.as_map()?["Values"].as_array()? {
-            let ins = ins.as_array()?;
-            let arg = ins.get(1).map(int).transpose()?;
-            ops.push((int(&ins[0])?, arg));
-        }
-        let hash = murmur3(name);
-        let plain = |i: usize| {
-            ops[i].0 == 0
-                && ops[i].1.map(|a| a as u32) == Some(hash)
-                && ops.get(i + 1).is_none_or(|o| o.0 != 5)
-        };
-        Ok(ops.iter().all(|o| o.0 != 3) && (0..ops.len()).any(plain))
-    }
-
-    /// Every hash a BoolExp reads, plus its constants: enough to tell
-    /// whether any derived flag depends on a given one.
-    pub fn read_by_exps(&self) -> HashSet<u32> {
-        self.entries
-            .values()
-            .filter(|(t, _)| t == BOOL_EXP)
-            .filter_map(|(_, e)| e.as_map().ok()?.get("Values")?.as_array().ok())
-            .flatten()
-            .filter_map(|ins| int(ins.as_array().ok()?.get(1)?).ok())
-            .map(|h| h as u32)
-            .collect()
-    }
-
     /// Every entry's hash, in no order.
     pub fn hashes(&self) -> impl Iterator<Item = u32> + '_ {
         self.entries.keys().copied()
     }
-
-    /// The entries BoolExp `hash` reads, without its constants, or none
-    /// for any other kind of entry.
-    pub fn exp_inputs(&self, hash: u32) -> Vec<u32> {
-        let Some(values) = (self.entries.get(&hash))
-            .filter(|(t, _)| t == BOOL_EXP)
-            .and_then(|(_, e)| e.as_map().ok()?.get("Values")?.as_array().ok())
-        else {
-            return Vec::new();
-        };
-        let mut inputs: Vec<u32> = values
-            .iter()
-            .filter_map(|ins| {
-                let ins = ins.as_array().ok()?;
-                // 2 and 16 complete a comparison with a constant.
-                match int(ins.first()?).ok()? {
-                    2 | 16 => None,
-                    _ => Some(int(ins.get(1)?).ok()? as u32),
-                }
-            })
-            .filter(|h| self.entries.contains_key(h))
-            .collect();
-        inputs.sort_unstable();
-        inputs.dedup();
-        inputs
-    }
-
-    /// Every BoolExp, rendered, so a bad opcode shows up in selftest.
-    pub fn check_all(&self) -> Result<usize> {
-        let mut n = 0;
-        for (t, e) in self.entries.values() {
-            if t == BOOL_EXP {
-                self.render(e)?;
-                n += 1;
-            }
-        }
-        Ok(n)
-    }
 }
-
-mod edit;
-pub mod heap;
-pub use edit::*;
 
 /// The value that says Link holds an actor: its pouch's `StockNum`, or
 /// `IsGet` for what the pouch doesn't keep.

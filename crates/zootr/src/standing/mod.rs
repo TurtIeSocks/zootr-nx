@@ -129,7 +129,7 @@ impl Standing {
         gd: &GameData,
     ) -> Result<Self> {
         let checks = crate::roster::dealt(romfs, new_game)?;
-        let ctx = crate::rules::Ctx::new(new_game);
+        let ctx = crate::rules::Ctx::unrolled(new_game);
         let world = World::build(romfs, book, &ctx, &checks)?;
         let words = Words::new(romfs, crate::rules::Book::load()?, ctx)?;
         let mut standing = Self::new(world, words, new_game.plant_beans, gd)?;
@@ -685,8 +685,9 @@ mod tests {
         let Some(mut s) = standing(&Settings::new(), &[]) else {
             return;
         };
+        let rings = crate::keys::DUNGEONS.map(crate::key_tints::ring);
         let (ring, key) = (s.keys.iter())
-            .find(|(a, _)| a.starts_with(crate::key_tints::ring(0).trim_end_matches('0')))
+            .find(|(a, _)| rings.contains(a))
             .cloned()
             .expect("the rules name small keys");
         // The save holds none: both were spent on doors.
@@ -773,9 +774,9 @@ mod tests {
         word: impl AsRef<str>,
     ) -> BTreeSet<String> {
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
-        let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let need = (s.words.book())
-            .resolve(word, &crate::rules::Ctx::new(&new_game))
+            .resolve(word, &crate::rules::Ctx::unrolled(&new_game))
             .unwrap();
         let mut items = BTreeSet::new();
         need.items(&mut items);

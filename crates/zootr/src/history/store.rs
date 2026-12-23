@@ -81,12 +81,12 @@ pub(super) fn read_report(dir: &Path, id: u32) -> Result<Report> {
 pub(super) fn write_report(dir: &Path, id: u32, report: &Report) -> Result<()> {
     let path = report_path(dir, id);
     let packed = zstd::encode_all(&serde_json::to_vec(report)?[..], LEVEL)?;
-    crate::known::keep(&path, packed).with_context(|| format!("writing {}", path.display()))
+    crate::durable::replace(&path, packed).with_context(|| format!("writing {}", path.display()))
 }
 
 pub(super) fn write_index(dir: &Path, json: &[u8]) -> Result<()> {
     let path = index(dir);
-    crate::known::keep(&path, json).with_context(|| format!("writing {}", path.display()))
+    crate::durable::replace(&path, json).with_context(|| format!("writing {}", path.display()))
 }
 
 /// Removes the report files no entry in `ids` names, but a [`SETTLING`]

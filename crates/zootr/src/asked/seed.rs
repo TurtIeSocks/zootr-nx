@@ -5,8 +5,9 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 
-use super::{Drafts, Extras};
-use crate::settings::{Asked, Settings};
+use super::Asked;
+use crate::generate::{Drafts, Extras};
+use crate::settings::Settings;
 use crate::{audio, checks, colors, savefile};
 
 /// What a seed is made of, as `shuffle` asks for it.

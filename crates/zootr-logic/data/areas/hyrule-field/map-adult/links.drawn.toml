@@ -15,12 +15,18 @@ via = "fall"
 why = "fall; Tombstone A 03 5740117119547539168: push"
 guess = true
 
+# The plain Hookshot can't: the roof hides Pierre from every spot within
+# its 10 m.
 [[link]]
 to = "al"
 needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 18226589955205701662 from 18.0 to 21.4 m, within its reach (21.4 m); Scarecrow Marker B 00 18226589955205701662: scarecrows-song"
-guess = true
+why = "from the rise northwest of the lab, over the roof's ridge to Pierre's hat: 20 m, within the Longshot's 21.4 m (his marker is 18226589955205701662)"
+evidence = [
+    "Played 2026-12-22 (lab-roof-longshot): fired from -190.3, 140.4, 405.7 and -188.4, 140.4, 403.1, aimed 1 to 2 m over the marker, it pulled Link 19.5 to 20.2 m onto the roof at 146.6; aimed at the marker it hit the roof",
+    "Played 2026-12-22 (lab-roof-spots, lab-roof-pierre): the Hookshot from nine spots 9 to 10 m from the marker and eight further out never pulled Link, the eave in the way",
+    "guide (raw/ign/heart-pieces.md:299): summon Pierre on the northwestern side of the building, then the Longshot up to the roof",
+]
 
 [[link]]
 to = "al"
@@ -787,23 +793,6 @@ via = "door"
 why = "door 15284459180299991776"
 guess = true
 
-# From the lab's side, the Hookshot to Pierre lands Link on the lab's roof.
-# Where Link stands to fire is untested: the rule is the references'.
-[[link]]
-from = "cy"
-to = "al"
-needs = "hookshot and scarecrows-song"
-via = "hookshot"
-why = "the Scarecrow's Song by the lab calls Pierre onto his marker on its roof (Obj ScarecrowMarker B 00 18226589955205701662 at -175.3, 146.7, 417.5), 9.7 m from this floor: within the Hookshot's 10 m, which lands Link on the roof"
-guess = true
-evidence = [
-    "guide (raw/thewayfinder/heart-pieces.md:297-299): summon Pierre with the Scarecrow's Song and Hookshot to him; Adult Link, Magic Bean, or Scarecrow's Song and Hookshot",
-    "guide (raw/game8/lake-hylia.md:93): Scarecrow 11, Heart Piece, found by the scaffolding under the research lab",
-    "Archipelago: LH Freestanding PoH asks is_adult and (can_use(Scarecrow) or here(can_plant_bean)); Ship the same",
-    "Played 2026-12-06 (hf-adult-lake Q1): Pierre called by his event; the Hookshot fell short from the lake's ground 23 m away, so a pull from 9.7 m stays untested",
-    "logic explain: the main walk's collision floor at -171.7, 137.8, 416.3 is the nearest to the marker, at the lab floor's height, so it may lie inside the lab; the first `from` (-175.8, 128.4, 415.6) was the floor of the lab's tank, under water",
-]
-
 # The adult's Hyrule Field and Lake Hylia, until a playtest walks them.
 # Into the Lakeside Laboratory's pool: the Iron Boots sink the adult from
 # the lab's floor to the pool's bottom, where the crate and the dive's
@@ -834,14 +823,6 @@ to = "a"
 needs = "always"
 via = "door"
 why = "door 15341868844277447527"
-guess = true
-
-[[link]]
-from = "da"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 m, falling up to 1.3 m: within a running jump off the edge (3.3 m for that fall)"
 guess = true
 
 [[link]]

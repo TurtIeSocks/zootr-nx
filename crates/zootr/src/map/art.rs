@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, Texture};
+use ounce_formats::{Byml, BymlDoc, Fields, Texture};
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
@@ -136,7 +136,7 @@ pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
     let cams = captures(romfs, game)?;
     let names = crate::names::Names::load(romfs, std::iter::empty())?;
     let real: std::collections::BTreeSet<String> = (crate::checks::banc_files(romfs)?.iter())
-        .map(|rel| crate::warp::map_of(rel).to_owned())
+        .map(|rel| crate::placed::map_of(rel).to_owned())
         .collect();
     let pair = |e: &ounce_formats::BymlMap, key: &str| -> Option<[String; 2]> {
         let v = e.get(key)?.as_array().ok()?;
@@ -146,7 +146,7 @@ pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
     let mut areas: Vec<Area> = (list.iter().enumerate())
         .filter_map(|(i, e)| {
             let e = e.as_map().ok()?;
-            let name = e.get("LocationName")?.as_string().ok()?.to_string();
+            let name = e.text("LocationName")?.to_string();
             let maps = pair(e, "BancName")?.map(|m| resolve(&m, &real));
             let pictures = pair(e, "TextureName")?;
             let frame = cams.get(i).copied().flatten();
@@ -585,7 +585,7 @@ mod tests {
                     .find_map(|n| picture(&romfs, game, n).unwrap())
                     .unwrap_or_else(|| panic!("{} has no picture", area.name));
                 let mask = super::super::fit::Mask::of(&pic);
-                let placed = crate::warp::placements_in(&romfs, map).unwrap();
+                let placed = crate::placed::placements_in(&romfs, map).unwrap();
                 let score = |cam: Capture| {
                     let frame = cam.frame(pic.width, pic.height);
                     let uvs: Vec<[f32; 2]> = (placed.iter())

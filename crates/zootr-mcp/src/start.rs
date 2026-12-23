@@ -5,9 +5,10 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
+use zootr::asked::{self, Asked, SeedArgs};
 use zootr::config::TestSetup;
-use zootr::generate::{Drafts, Extras, SeedArgs};
-use zootr::settings::{self, Asked, Settings};
+use zootr::generate::{Drafts, Extras};
+use zootr::settings::Settings;
 use zootr::warp::Side;
 use zootr::world::Era;
 
@@ -188,7 +189,7 @@ impl Start {
         join(&mut options, seed);
         let (options, unread) = flags(&options);
         bad.extend(unread);
-        let read = settings::read_options::<SeedArgs>(&options).and_then(|args| {
+        let read = asked::read_options::<SeedArgs>(&options).and_then(|args| {
             match args.styled(args.seed.unwrap_or_default()) {
                 Ok(_) => Ok(args),
                 Err(e) => Err(vec![format!("[seed] {e:#}")]),
@@ -290,7 +291,7 @@ fn taken(key: &str) -> Result<(), String> {
         return Err(format!("[seed] {key} {why}"));
     }
     let takes = std::iter::once("defaults".to_owned()).chain(
-        (settings::option_names::<SeedArgs>().into_iter())
+        (asked::option_names::<SeedArgs>().into_iter())
             .filter(|name| NOT_SEED.iter().all(|(out, _)| out != name)),
     );
     let takes: Vec<String> = takes.collect();
@@ -306,7 +307,7 @@ fn taken(key: &str) -> Result<(), String> {
 /// `over` laid on `base`: an option that takes a list joins its own, a
 /// single value as a list of one, and anything else replaces it.
 fn join(base: &mut toml::Table, over: toml::Table) {
-    let lists = settings::list_names::<SeedArgs>();
+    let lists = asked::list_names::<SeedArgs>();
     for (key, value) in over {
         let value = match value {
             toml::Value::Array(_) => value,

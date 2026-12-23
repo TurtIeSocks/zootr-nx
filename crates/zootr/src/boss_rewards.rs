@@ -213,7 +213,7 @@ mod tests {
             DungeonRewards::Bosses,
             LinksPocket::StoneOrMedallion,
         ));
-        let open = NewGame::from_settings(&settings, &[]).unwrap();
+        let open = crate::start_edits::new_game(&settings).unwrap();
         let checks = crate::roster::dealt(&romfs, &open).unwrap();
         let pocket = checks
             .iter()
@@ -222,7 +222,7 @@ mod tests {
         let mut excluded = open.clone();
         excluded.excluded.insert(pocket.hash);
         let taken = Fixed::from([(pocket.hash, item::HOOKSHOT.to_string())]);
-        let (book, ctx) = (Book::load().unwrap(), Ctx::new(&open));
+        let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&open));
         let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
         for (new_game, fixed) in [(&open, &taken), (&excluded, &Fixed::new())] {
             for seed in 0..5 {
@@ -252,7 +252,7 @@ mod tests {
             let settings = settings::favorites::randomizer_and(pocket_and(rewards, pick));
             let fixed = Fixed::new();
             for seed in 0..SEEDS {
-                let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+                let new_game = crate::start_edits::new_game(&settings).unwrap();
                 let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
                 let deal = deal(&checks, &fixed, &new_game).unwrap();
                 let dealt = scatter(deal, seed, &new_game).unwrap();
@@ -288,7 +288,7 @@ mod tests {
     fn a_boss_check_taken_or_excluded_sends_its_reward_anywhere() {
         let Some(romfs) = dev_dump() else { return };
         let settings = settings::favorites::randomizer_and(Settings::from([bosses()]));
-        let mut new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let mut new_game = crate::start_edits::new_game(&settings).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let theirs: Vec<u64> = (checks.iter())
             .filter(|c| gives(c))
@@ -297,7 +297,7 @@ mod tests {
         let (taken, excluded) = (theirs[0], theirs[1]);
         new_game.excluded.insert(excluded);
         let fixed = Fixed::from([(taken, item::HOOKSHOT.to_string())]);
-        let (book, ctx) = (Book::load().unwrap(), Ctx::new(&new_game));
+        let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&new_game));
         let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
         for seed in 0..20 {
             let deal = deal(&checks, &fixed, &new_game).unwrap();
@@ -332,7 +332,7 @@ mod tests {
             bosses(),
             (Setting::MapsCompasses, MapsCompasses::OwnDungeon.into()),
         ]));
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         for seed in 0..SEEDS {

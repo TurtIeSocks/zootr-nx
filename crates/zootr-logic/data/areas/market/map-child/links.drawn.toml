@@ -234,14 +234,6 @@ guess = true
 
 [[link]]
 from = "ag"
-to = "a"
-needs = "always"
-via = "step"
-why = "step up 1.0 m"
-guess = true
-
-[[link]]
-from = "ag"
 to = "e"
 needs = "always"
 via = "door"

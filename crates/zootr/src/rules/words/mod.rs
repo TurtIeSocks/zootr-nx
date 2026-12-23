@@ -10,6 +10,7 @@ use oot_api::Ability;
 
 use super::rooms::{BEAN, WATER};
 use super::{Book, Ctx, Expr, Need, flag_hash, item};
+use crate::dungeon::Dungeon;
 use crate::vocab::Item;
 use crate::world::Era;
 use ounce_romfs::Romfs;
@@ -579,18 +580,19 @@ fn unnamed(actor: &str) -> String {
 /// A `keys:<dungeon>:<n>` word as a player says it: `2 Gerudo Training
 /// Ground Small Keys`.
 fn keys_word(word: &str) -> Option<String> {
-    let (n, count) = crate::keys::word(word.strip_prefix("keys:")?).ok()?;
-    let dungeon = keys_of(&crate::key_tints::ring(n))?;
-    Some(format!("{count} {dungeon} Small Keys"))
+    let (dungeon, count) = crate::keys::word(word.strip_prefix("keys:")?).ok()?;
+    Some(format!("{count} {} Small Keys", dungeon.label()))
 }
 
 /// The dungeon whose small key or key ring copy `actor` is, by name.
 fn keys_of(actor: &str) -> Option<&'static str> {
-    let n = (1..=crate::keys::DUNGEONS.len())
-        .find(|&n| actor == crate::key_tints::ring(n) || actor == crate::key_tints::chest_key(n))?;
-    let flag = crate::keys::dungeon(n).name;
-    let (_, name, _) = crate::grid::DUNGEONS.iter().find(|(f, ..)| *f == flag)?;
-    Some(name)
+    let here = |d: &Dungeon| {
+        actor == crate::key_tints::ring(*d) || actor == crate::key_tints::chest_key(*d)
+    };
+    crate::keys::DUNGEONS
+        .iter()
+        .find(|d| here(d))
+        .map(|d| d.label())
 }
 
 /// Takes `form`'s parts out of `parts`, an `and` group's when `all`,

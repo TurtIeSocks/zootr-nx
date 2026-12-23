@@ -4,6 +4,7 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::Fields;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
@@ -154,7 +155,7 @@ fn hidden(romfs: &Romfs, link: &str, pack: &str) -> Result<BTreeSet<String>> {
 /// The array at `key` of the BYML map `data`.
 fn field(data: &[u8], key: &str) -> Option<Vec<Byml>> {
     let doc = Byml::from_binary(data).ok()?;
-    Some(doc.as_map().ok()?.get(key)?.as_array().ok()?.to_vec())
+    Some(doc.look(key)?.as_array().ok()?.to_vec())
 }
 
 /// Every shape of the model `data`, each holding only the vertices its

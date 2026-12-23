@@ -7,6 +7,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use super::Segment;
@@ -17,7 +18,7 @@ use super::ride;
 use crate::beans::rides::{self, NEAR, Soil, near};
 use crate::damage::breaks::Words;
 use crate::nav::Level;
-use crate::nav::graph::{Graph, dist};
+use crate::nav::graph::Graph;
 use crate::nav::limits::{Holder, limits};
 use crate::rails::Rider;
 
@@ -47,7 +48,7 @@ pub fn landings(
     ride: &rides::Ride,
     all: &[(u64, String, [f32; 3])],
 ) -> Result<Vec<Landing>> {
-    let placed = crate::warp::placements_in(romfs, map)?;
+    let placed = crate::placed::placements_in(romfs, map)?;
     let walls = crate::nav::mesh::walls(romfs, game, map, &placed)?;
     let solid: Vec<_> = walls.solid.iter().filter(|w| w.ridable).collect();
     let floor = |at: [f32; 3]| {

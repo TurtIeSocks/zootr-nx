@@ -492,11 +492,7 @@ mod tests {
     fn a_key_copy_at_a_scrub_is_named_by_its_dungeon() {
         let Some(romfs) = dev_dump() else { return };
         let dir = scratch::dir("zootr-text-copy");
-        let forest = crate::keys::DUNGEONS
-            .iter()
-            .position(|d| d.name == crate::known::flag::FOREST_TEMPLE)
-            .unwrap();
-        let copy = crate::key_tints::boss(forest + 1);
+        let copy = crate::key_tints::boss(crate::dungeon::Dungeon::ForestTemple);
         let drops = HashMap::from([(SCRUBS[0].hash(), Drop::from(copy.clone()))]);
         let new_game = NewGame {
             scrubs: crate::settings::Scrubs::All,
@@ -507,7 +503,7 @@ mod tests {
             &romfs,
             &dir,
             &drops,
-            &new_game,
+            &new_game.into(),
             &[],
             &[],
             &[],

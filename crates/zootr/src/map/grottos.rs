@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 use serde::{Deserialize, Serialize};
 
 use crate::rules::Book;
@@ -184,15 +185,11 @@ pub fn grottos() -> Result<&'static Grottos> {
     Ok(GROTTOS.get_or_init(|| read))
 }
 
-fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
-    let d: f32 = (0..3).map(|i| (a[i] - b[i]).powi(2)).sum();
-    d.sqrt()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::known::{Name, map};
+    use ounce_formats::vec3::flat;
 
     /// The word naming a grotto's checks.
     const GROTTO: &str = "Grotto";
@@ -413,7 +410,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let g = grottos().unwrap();
-        let placed = crate::warp::placed_by_map(&romfs, |_| true).unwrap();
+        let placed = crate::placed::placed_by_map(&romfs, |_| true).unwrap();
         let mouth = crate::known::actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE;
         let mut mouths: HashMap<&str, Vec<[f32; 3]>> = HashMap::new();
         let (mut odd, mut twice) = (vec![], vec![]);
@@ -458,10 +455,8 @@ mod tests {
             if words.windows(2).any(|w| w == [GROTTO, "Entrance"]) && grotto.is_some() {
                 entrance.push(name);
             }
-            let nearest = (mouths.get(p.map.as_str()).into_iter().flatten()).min_by(|a, b| {
-                let flat = |m: &[f32; 3]| (m[0] - p.at[0]).hypot(m[2] - p.at[2]);
-                flat(a).total_cmp(&flat(b))
-            });
+            let nearest = (mouths.get(p.map.as_str()).into_iter().flatten())
+                .min_by(|a, b| flat(**a, p.at).total_cmp(&flat(**b, p.at)));
             let under = nearest.is_some_and(|m| p.at[1] < m[1] - UNDER);
             let stray = STRAYS.iter().any(|&(m, n)| p.map == **m && n == name);
             if words.contains(&GROTTO) && under && grotto.is_none() && !stray {

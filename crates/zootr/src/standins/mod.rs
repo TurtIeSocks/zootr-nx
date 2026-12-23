@@ -4,7 +4,7 @@
 //! nothing.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
 use ounce_romfs::{ActorPack, ModBuilder, pack_path};
 
 use crate::actors::{
@@ -627,7 +627,7 @@ fn shape_bottom(shape: &BymlMap) -> Option<f32> {
         .iter()
         .filter_map(|s| {
             let s = s.as_map().ok()?;
-            let y = float(s.get(CENTRE)?.as_map().ok()?.get("Y")?)?;
+            let y = float(s.get(CENTRE)?.look("Y")?)?;
             Some(y - float(s.get(RADIUS)?)?)
         })
         .reduce(f32::min)

@@ -10,7 +10,7 @@
 //! from the load after (`place`).
 
 use anyhow::{Context, Result};
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ActorPack, Romfs};
 
 use crate::checks::Filler;
@@ -108,8 +108,8 @@ pub fn flag_at(holder: &str, hash: u64) -> Option<String> {
 
 /// A placement's own row, when it reads by one.
 fn own_row(actor: &Byml) -> Option<&str> {
-    let dynamic = actor.as_map().ok()?.get(DYNAMIC)?;
-    let used = dynamic.as_map().ok()?.get(USE_OWN.get());
+    let dynamic = actor.look(DYNAMIC)?;
+    let used = dynamic.look(USE_OWN);
     (used == Some(&Byml::Bool(true)))
         .then(|| str_field(dynamic, OWN_ROW))
         .flatten()

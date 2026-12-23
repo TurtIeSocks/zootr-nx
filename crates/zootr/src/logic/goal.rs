@@ -70,8 +70,9 @@ impl World {
 mod tests {
     use super::super::tests::{adult_edges, world};
     use super::*;
+    use crate::dungeon::Dungeon;
     use crate::keys;
-    use crate::known::{flag, ours};
+    use crate::known::ours;
     use crate::settings::{Bombchus, Bridge, NewGame, Setting, Trials, Words};
     use crate::vocab::{Beat, Item};
 
@@ -125,7 +126,7 @@ mod tests {
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let book = Book::load().unwrap();
-            let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+            let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
             let edges = adult_edges(&world, map::MARKET_ADULT, map::GANON_CASTLE);
             assert!(!edges.is_empty());
             edges.iter().any(|e| e.need.met(have, Era::Adult))
@@ -209,7 +210,7 @@ mod tests {
             ..Default::default()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let mut have = Have::of(&[&CLIMB[..], &TRIALS[..]].concat());
         keys::SINGLES.iter().for_each(|k| have.add(k));
         let beaten = |have: &Have| world.goal().iter().any(|(_, n)| n.met(have, Era::Adult));
@@ -230,20 +231,19 @@ mod tests {
         };
         let book = crate::rules::Book::load().unwrap();
         let mut have = Have::of(&CLIMB);
-        let n = keys::dungeon_in(flag::INSIDE_GANON_CASTLE).unwrap();
-        have.add(&crate::key_tints::boss(n));
+        have.add(&crate::key_tints::boss(Dungeon::GanonsCastle));
         let beaten = |setting: Setting, have: &Have| {
             let settings = crate::settings::Settings::new()
                 .with(setting, true)
                 .with(Setting::GanonsTrials, Trials::Done);
-            let shuffled = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+            let shuffled = crate::settings::NewGame::from_settings(&settings).unwrap();
             assert!(shuffled.on.has(Trials::Done));
             let new_game = crate::settings::NewGame {
                 on: shuffled.on,
                 ..crate::settings::NewGame::rings()
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-            let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+            let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
             world.goal().iter().any(|(_, n)| n.met(have, Era::Adult))
         };
         let soul = Setting::ShuffleGanonsSoul;
@@ -265,15 +265,18 @@ mod tests {
             ..crate::settings::NewGame::rings()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
-        let n = keys::dungeon_in(flag::INSIDE_GANON_CASTLE).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let climb = || Have::of(&CLIMB);
         let beaten = |keys: &[String]| {
             let mut have = climb();
             keys.iter().for_each(|k| have.add(k));
             world.goal().iter().any(|(_, n)| n.met(&have, Era::Adult))
         };
-        let (boss, ring) = (crate::key_tints::boss(n), crate::key_tints::ring(n));
+        let castle = Dungeon::GanonsCastle;
+        let (boss, ring) = (
+            crate::key_tints::boss(castle),
+            crate::key_tints::ring(castle),
+        );
         assert!(beaten(&[boss.clone(), ring.clone()]));
         assert!(!beaten(&[ring]), "the tower's boss key door");
         // The castle's one small key opens the Light Trial's door, which

@@ -10,7 +10,7 @@ use crate::settings::Setting;
 pub(super) struct Parts<'a> {
     pub(super) romfs: &'a Romfs,
     pub(super) drops: &'a HashMap<u64, Drop>,
-    pub(super) new_game: &'a NewGame,
+    pub(super) new_game: &'a Rolled,
     pub(super) reads: Reads,
     pub(super) picked: Vec<picked::Holder>,
     pub(super) steps: pickups::steps::Steps,
@@ -69,18 +69,19 @@ impl<'a> Parts<'a> {
     pub(super) fn new(
         romfs: &'a Romfs,
         drops: &'a HashMap<u64, Drop>,
-        new_game: &'a NewGame,
+        new_game: &'a Rolled,
         reads: Reads,
         gd: &GameData,
     ) -> Result<Self> {
+        let items = &new_game.items();
         let pieces = &reads.pieces;
         let picked = picked::holders(pieces, drops);
         let gates = module_gates(romfs, gd, pieces, &picked)?;
         let steps =
             pickups::steps::Steps::new(pieces, drops, Lines::of(new_game), &picked, gd, &gates)?;
         let seats = pickups::seats::Seats::new(pieces, drops, Lines::of(new_game));
-        let fish = fish::Display::new(romfs, &reads.fish, drops, new_game)?;
-        let fairies = crate::fairies::display(romfs, &reads.fairies, drops, new_game)?;
+        let fish = fish::Display::new(romfs, &reads.fish, drops, items)?;
+        let fairies = crate::fairies::display(romfs, &reads.fairies, drops, items)?;
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
         let stand_ins = pickups::stand_ins(pieces, drops, Lines::of(new_game));
         let dealt: HashSet<u64> = (crate::roster::dealt(romfs, new_game)?.iter())
@@ -211,7 +212,8 @@ impl<'a> Parts<'a> {
         let fairies = new_game.asking(new_game.prices.fairies);
         let edits = [crate::fountain::prices::defaults(&fairies), edits.to_vec()].concat();
         let defaults = presets::apply(gd, root, &edits)?;
-        let goals = new_game.bridge_goal().is_some() || new_game.key_goal().is_some();
+        let goals =
+            Gate::Bridge.goal(new_game).is_some() || Gate::GanonsBossKey.goal(new_game).is_some();
         let ours = goals
             .then(|| crate::inventory::with_ours(self.romfs))
             .transpose()?;
@@ -247,7 +249,8 @@ impl<'a> Parts<'a> {
         }
         let fortress = new_game.fortress_keys.copies();
         let copies = boss_copies(new_game, self.drops);
-        for (copy, template, _) in &key_tints::made(new_game.key_modes().copies(), copies, fortress)
+        for (copy, template, _) in
+            &key_tints::made(KeyModes::of(new_game).copies(), copies, fortress)
         {
             let names = [copy.clone()];
             gamedata::join_structs(root, template.get(), &names)?;
@@ -274,7 +277,7 @@ impl<'a> Parts<'a> {
         crate::door_keys::game_data(root, new_game, given(new_game, self.drops))?;
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
         gamedata::join_structs(root, keys::SMALL.get(), &names)?;
-        if let Some(goal) = new_game.bridge_goal() {
+        if let Some(goal) = Gate::Bridge.goal(new_game) {
             bridge::need_goal(root, ours, &goal)?;
         }
         if new_game.plant_beans {
@@ -303,7 +306,7 @@ impl<'a> Parts<'a> {
         let mut events = rsdb::Events::load(romfs)?;
         crate::hook_event::dev_event(&mut events)?;
         crate::return_start::event(&mut events, new_game.returns())?;
-        if new_game.key_goal().is_some() {
+        if Gate::GanonsBossKey.goal(new_game).is_some() {
             crate::goal_key::event(romfs, &mut events)?;
         }
         if new_game.hunt.is_some() {
@@ -330,7 +333,7 @@ impl<'a> Parts<'a> {
         crate::fairies::call::write(romfs, builder, tables, &mut events, &calls)?;
         self.reads.twins.events(&mut events)?;
         self.reads.levels.events(&mut events)?;
-        let look = if ice_traps::springs(new_game) {
+        let look = if ice_traps::springs(&new_game.foreign) {
             ice_traps::event(&mut events)?;
             ice_traps::sensor(romfs, builder, tables)?;
             ice_traps::thaw(builder)?;
@@ -346,7 +349,8 @@ impl<'a> Parts<'a> {
         events.write(builder)?;
         let mut cursors = Vec::new();
         if new_game.shop_slots.is_some() {
-            let (shelved, entries) = shops::write(romfs, builder, tables, shelves, new_game)?;
+            let (shelved, entries) =
+                shops::write(romfs, builder, tables, shelves, &new_game.items())?;
             fields.extend(shelved);
             cursors = entries;
         }
@@ -395,9 +399,10 @@ impl<'a> Parts<'a> {
         if new_game.on.has(Setting::KeepProgress) {
             retry::write(romfs, builder)?;
         }
+        let items = &new_game.items();
         let pieces = &self.reads.pieces;
         fields.extend(pickups::write(
-            romfs, builder, tables, pieces, drops, new_game,
+            romfs, builder, tables, pieces, drops, items,
         )?);
         if new_game.fortress_keys.moved() {
             let lines = Lines::of(new_game);
@@ -405,14 +410,10 @@ impl<'a> Parts<'a> {
         }
         self.steps.write(romfs, builder)?;
         held::write(romfs, builder, tables)?;
-        fields.extend(gifts::potion::write(
-            romfs, builder, tables, drops, new_game,
-        )?);
-        fields.extend(gifts::cucco::write(
-            romfs, builder, tables, drops, new_game,
-        )?);
+        fields.extend(gifts::potion::write(romfs, builder, tables, drops, items)?);
+        fields.extend(gifts::cucco::write(romfs, builder, tables, drops, items)?);
         if new_game.freestanding {
-            goron_pot::write(romfs, builder, tables, drops, new_game)?;
+            goron_pot::write(romfs, builder, tables, drops, items)?;
         }
         let boots = Enabled::of(&new_game.on).boots();
         if !boots.is_empty() {
@@ -451,7 +452,7 @@ impl<'a> Parts<'a> {
         let fortress = new_game.fortress_keys.copies();
         match boss_copies(new_game, drops) {
             key_tints::Bosses::All => {
-                let modes = new_game.key_modes();
+                let modes = KeyModes::of(new_game);
                 key_tints::write(romfs, builder, tables, true.into(), &modes, fortress)?;
             }
             key_tints::Bosses::Castle => key_tints::write_castle(romfs, builder, tables)?,
@@ -481,7 +482,7 @@ impl<'a> Parts<'a> {
             builder,
             tables,
             &new_game.foreign,
-            &new_game.key_modes(),
+            &KeyModes::of(new_game),
         )?;
         ammo::write(romfs, builder, tables, &self.rupees, Lines::of(new_game))
     }

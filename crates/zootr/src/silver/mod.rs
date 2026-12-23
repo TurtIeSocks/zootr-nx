@@ -13,15 +13,14 @@ use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::Area;
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 use serde::Deserialize;
 
 use crate::actors;
 use crate::actors::{Tables, actor_path};
-use crate::checks::rehash;
-use crate::checks::{GYAML, ItemCheck, hash_of, load_banc};
+use crate::checks::{GYAML, ItemCheck, dst, hash_of, links, load_banc, rehash};
 use crate::copies::MADE;
 use crate::known::{self, Name, actor, field, map};
 use crate::names::slug;
@@ -393,18 +392,14 @@ pub fn place(root: &mut Byml, mode: SilverRupees) -> Result<bool> {
 
 /// The placements `counter` counts, in link order.
 fn references(counter: &Byml) -> Vec<u64> {
-    let links = counter.as_map().ok().and_then(|m| m.get("Links"));
-    let links = links.and_then(|l| l.as_array().ok()).map_or(&[][..], |l| l);
-    (links.iter())
+    (links(counter).iter())
         .filter(|l| is_reference(l))
-        .filter_map(|l| l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok())
+        .filter_map(dst)
         .collect()
 }
 
 fn is_reference(link: &Byml) -> bool {
-    let name = link.as_map().ok().and_then(|m| m.get("Name"));
-    name.and_then(|n| n.as_string().ok())
-        .is_some_and(|n| *n == field::REFERENCE.get())
+    link.text("Name") == Some(field::REFERENCE.get())
 }
 
 /// Writes the rupee's graph with the markers' branch into every pack that
@@ -591,7 +586,7 @@ mod tests {
         let mut settings = crate::settings::Settings::new();
         settings.set(Setting::Pots, true);
         let settings = crate::settings::favorites::randomizer_and(settings);
-        let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let basement = by_slug("bottom-of-the-well-basement").unwrap().1;
         let stairs = [

@@ -16,7 +16,7 @@ use crate::nav::Level;
 use crate::nav::filter::Filter;
 use crate::nav::mesh::{self, Wall};
 use crate::nav::water::{self, Water};
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// How far apart a surface is sampled, in m, unless it's so wide that
 /// [`MOST`] samples spread sparser.

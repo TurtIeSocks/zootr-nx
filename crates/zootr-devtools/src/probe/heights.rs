@@ -68,7 +68,7 @@ const WRITERS: [Writer; 13] = [
     crate::bronze_scale::write,
     crate::rocs_feather::write,
     |romfs, builder, tables| {
-        let hunt = crate::hunt::Hunt::new(1, 1)?;
+        let hunt = crate::settings::Hunt::new(1, 1)?;
         crate::hunt::piece::write(romfs, builder, tables, Some(hunt))
     },
     crate::souls::write_all,
@@ -381,7 +381,7 @@ fn floors(
     game: &Path,
     slots: &[crate::shops::Slot],
 ) -> Result<HashMap<u64, Vec<f32>>> {
-    let maps = crate::warp::placed_by_map(romfs, |_| true)?;
+    let maps = crate::placed::placed_by_map(romfs, |_| true)?;
     let mut floors = HashMap::new();
     for (map, placed) in &maps {
         let here: Vec<&crate::shops::Slot> = (slots.iter())

@@ -5,13 +5,14 @@ use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::NavMesh;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
-use crate::checks::flat;
 use crate::nav::disjoint::DisjointSet;
 use crate::nav::graph::{Arc, Cross, Graph, Via, step_up};
 use crate::nav::kinds;
-use crate::warp::{self, Placement};
+use crate::placed;
+use crate::placed::Placement;
 
 /// What marks a locked door, and how far from its door it sits.
 pub const LOCK: &str = "DoorChainLock";
@@ -28,7 +29,7 @@ impl Rooms {
     pub fn load(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
         Ok(Self {
             mesh: crate::nav::load(romfs, game, map)?,
-            placed: warp::placements_in(romfs, map)?,
+            placed: placed::placements_in(romfs, map)?,
         })
     }
 

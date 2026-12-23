@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 
 use anyhow::Result;
 use oot_api::Ability;
-use ounce_formats::{Byml, BymlMap, murmur3};
+use ounce_formats::{Byml, BymlMap, Fields, murmur3};
 use ounce_romfs::{ActorPack, Romfs};
 
 use crate::checks::{GYAML, str_field};
@@ -421,7 +421,7 @@ fn rates(pack: &ActorPack, param: &BymlMap) -> Result<HashMap<u32, f32>> {
     let Some(life) = follow(pack, param, field::LIFE_REF)? else {
         return Ok(HashMap::new());
     };
-    let Some(damage) = string(&life, field::DAMAGE_PARAMETERS) else {
+    let Some(damage) = life.text(field::DAMAGE_PARAMETERS) else {
         return Ok(HashMap::new());
     };
     let Some(damage) = pack.resolve(damage)? else {
@@ -429,13 +429,7 @@ fn rates(pack: &ActorPack, param: &BymlMap) -> Result<HashMap<u32, f32>> {
     };
     let rates = damage
         .get(&**field::EXTERNAL_DAMAGE_PARAMETERS)
-        .and_then(|e| {
-            e.as_map()
-                .ok()?
-                .get(&**field::DAMAGE_RATES)?
-                .as_hash_map()
-                .ok()
-        });
+        .and_then(|e| e.look(field::DAMAGE_RATES)?.as_hash_map().ok());
     Ok((rates.into_iter().flatten())
         .filter_map(|(h, r)| Some((*h, r.as_float().ok()?)))
         .collect())
@@ -514,7 +508,7 @@ fn held(pack: &ActorPack, param: &BymlMap) -> Result<Vec<String>> {
     Ok(settings
         .into_iter()
         .flatten()
-        .filter_map(|(_, s)| string(s.as_map().ok()?, "Actor"))
+        .filter_map(|(_, s)| s.text("Actor"))
         .filter_map(|a| a.strip_prefix("Work/Actor/")?.split('.').next())
         .map(str::to_owned)
         .collect())
@@ -530,16 +524,15 @@ pub(crate) fn burns(pack: &ActorPack, param: &BymlMap) -> Result<bool> {
         let Ok(object) = object.as_map() else {
             continue;
         };
-        let dies = object
-            .get(&**field::REQUEST_DEATH_IF_BURNED)
-            .and_then(|b| b.as_bool().ok());
-        let Some(material) =
-            string(object, field::CHEMICAL_MATERIAL).filter(|_| dies == Some(true))
+        let dies = object.flag(field::REQUEST_DEATH_IF_BURNED);
+        let Some(material) = object
+            .text(field::CHEMICAL_MATERIAL)
+            .filter(|_| dies == Some(true))
         else {
             continue;
         };
         let material = pack.resolve(material)?;
-        if material.and_then(|m| m.get(&**field::IS_BURN)?.as_bool().ok()) == Some(true) {
+        if material.and_then(|m| m.flag(field::IS_BURN)) == Some(true) {
             return Ok(true);
         }
     }
@@ -596,7 +589,7 @@ fn blackboard(
             .flatten()
             .filter_map(|e| e.as_map().ok())
         {
-            if string(entry, "BBKey") == Some(key) {
+            if entry.text("BBKey") == Some(key) {
                 return Ok(entry.get(&**init).cloned());
             }
         }
@@ -606,17 +599,7 @@ fn blackboard(
 
 /// A bool the placement sets in its `Dynamic` params.
 fn dynamic_bool(placement: &Byml, key: &str) -> Option<bool> {
-    let dynamic = placement
-        .as_map()
-        .ok()?
-        .get(crate::checks::DYNAMIC)?
-        .as_map()
-        .ok()?;
-    dynamic.get(key)?.as_bool().ok()
-}
-
-fn string<'m>(map: &'m BymlMap, key: &str) -> Option<&'m str> {
-    map.get(key)?.as_string().ok().map(|s| s.as_str())
+    placement.look(crate::checks::DYNAMIC)?.flag(key)
 }
 
 #[cfg(test)]
@@ -913,7 +896,7 @@ mod tests {
             return;
         }
         let book = crate::rules::Book::load().unwrap();
-        let ctx = crate::rules::Ctx::new(&Default::default());
+        let ctx = crate::rules::Ctx::unrolled(&Default::default());
         for era in [crate::world::Era::Child, crate::world::Era::Adult] {
             assert_eq!(
                 book.resolve(HIT, &ctx).unwrap().in_era(era),

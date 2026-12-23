@@ -11,8 +11,8 @@ use crate::actors::Tables;
 use crate::checks;
 use crate::flows;
 use crate::known::Name;
+use crate::made::Items;
 use crate::progressive::Lines;
-use crate::settings::NewGame;
 use crate::shows;
 use crate::standins::{self, StandIn};
 
@@ -35,9 +35,9 @@ impl Prop {
         builder: &mut ModBuilder,
         tables: &mut Tables,
         item: &str,
-        new_game: &NewGame,
+        items: &Items,
     ) -> Result<Vec<String>> {
-        let shown = shows::shown(item, Lines::of(new_game));
+        let shown = shows::shown(item, Lines::of(items));
         let placed = StandIn {
             name: self.stand_in,
             // Built on the placed pickup's template, not on the prop's own
@@ -45,7 +45,7 @@ impl Prop {
             // carrying this item's equipment tables crashed the Market as it
             // loaded (Mac, 2026-12-10).
             template: ActorPack::load(romfs, crate::pickups::TEMPLATES[0])?,
-            item: crate::made::item_pack(romfs, shown, new_game)?,
+            item: items.pack(romfs, shown)?,
             price: None,
             // Shown like a shop shelf item, standing where the prop stood.
             stand: standins::Stand::ShelfAt(ActorPack::load(romfs, self.actor)?),
@@ -94,6 +94,7 @@ mod tests {
     use super::*;
     use crate::actors;
     use crate::known::{field, item};
+    use crate::settings::NewGame;
 
     /// Every prop a gift shows its prize on.
     const PROPS: [&Prop; 2] = [&potion::PROP, &cucco::PROP];
@@ -113,7 +114,7 @@ mod tests {
                 &mut builder,
                 &mut tables,
                 item::BOOMERANG.get(),
-                &NewGame::default(),
+                &Items::new(&NewGame::default(), &[]),
             ))
             .unwrap();
             let gyaml = format!("{}.{}={name}", prop.hash, checks::GYAML);

@@ -19,12 +19,14 @@ mod steps;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, Flowchart};
+use ounce_formats::vec3::{dist, flat};
+use ounce_formats::{Byml, BymlDoc, Fields, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Cursor;
 
-use crate::checks::Filler;
-use crate::checks::{Drop, GYAML, ItemCheck, actors, bancs, dist, hash_of, str_field, vec3};
+use crate::checks::{
+    self, Drop, Filler, GYAML, ItemCheck, actors, bancs, hash_of, str_field, vec3,
+};
 use crate::flows::{IS_STRING, Model};
 use crate::gifts;
 use crate::known::{Name, actor, field, flag};
@@ -32,8 +34,7 @@ use crate::per_dump::PerDump;
 
 use crate::actors::{Tables, pouch_actor};
 use crate::heights;
-use crate::made::item_pack;
-use crate::settings::NewGame;
+use crate::made::Items;
 use crate::standins::{Stand, StandIn};
 use crate::world::{Presence, presence_of};
 pub use captions::captions;
@@ -75,7 +76,7 @@ const SAME_SHOP: f32 = 5.0;
 pub const SOURCES: [(&Name, &Name); 1] =
     [(actor::SHOP_WEAPON_SHIELD_DEKU, actor::T_BOX_SHIELD_DEKU)];
 /// Every shop, in spoiler order.
-pub const SHOPS: [&str; 8] = [
+pub const SHOPS: [&str; crate::settings::SHOPS] = [
     "Kokiri Shop",
     "Market Bazaar",
     "Market Potion Shop",
@@ -235,9 +236,9 @@ fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
                 if let Some(pos) = vec3(actor, "Translate") {
                     npcs.push((area.to_owned(), goods.to_owned(), pos));
                 }
-                let links = signs::links(actor).iter();
+                let links = checks::links(actor).iter();
                 let sells: Vec<u64> = (links.filter(|l| signs::named(l, FOR_SALE)))
-                    .filter_map(signs::dst)
+                    .filter_map(checks::dst)
                     .collect();
                 if !sells.is_empty() {
                     let presence = presence_of(actor);
@@ -378,7 +379,7 @@ fn by_shop(slots: Vec<Slot>) -> Vec<Vec<Slot>> {
 /// entry's placements leave it out.
 fn goods_index(actor: &Byml) -> i32 {
     let index = || {
-        let dynamic = actor.as_map().ok()?.get(crate::checks::DYNAMIC)?;
+        let dynamic = actor.look(crate::checks::DYNAMIC)?;
         let dynamic = dynamic.as_map().ok()?;
         dynamic.get(field::SHOP_ITEM_INDEX.get())?.as_int().ok()
     };
@@ -427,7 +428,7 @@ pub fn write(
     builder: &mut ModBuilder,
     tables: &mut Tables,
     shelves: &Shelves,
-    new_game: &NewGame,
+    items: &Items,
 ) -> Result<(Vec<String>, Vec<Cursor>)> {
     let (mut fields, mut entries) = (Vec::new(), Vec::new());
     stock_once(romfs, builder, shelves.sold.iter().copied())?;
@@ -440,10 +441,10 @@ pub fn write(
         let sale = StandIn {
             name,
             template: ActorPack::load(romfs, &slot.goods)?,
-            item: item_pack(romfs, item, new_game)?,
+            item: items.pack(romfs, item)?,
             price: Some(
-                new_game
-                    .asking(new_game.prices.shops)
+                items
+                    .asking(items.prices.shops)
                     .of(slot.hash(), slot.vanilla),
             ),
             stand: Stand::Shelf {
@@ -489,7 +490,7 @@ pub fn gaps(romfs: &Romfs, tables: &Tables, slots: &[Slot]) -> Result<HashMap<u6
     let over = |slot: &Slot| {
         (slots.iter())
             .filter(|o| o.shop == slot.shop && o.pos[1] > slot.pos[1] + ROW)
-            .map(|o| (crate::checks::flat(o.pos, slot.pos), o))
+            .map(|o| (flat(o.pos, slot.pos), o))
             .filter(|(across, _)| *across < COLUMN)
             .min_by(|(a, x), (b, y)| a.total_cmp(b).then(x.pos[1].total_cmp(&y.pos[1])))
             .map(|(_, o)| o)
@@ -591,6 +592,7 @@ mod tests {
     use crate::gamedata::GameData;
     use crate::known::item;
     use crate::settings::DungeonKeys;
+    use crate::settings::NewGame;
     use crate::standins::*;
     use ounce_formats::BymlMap;
     use ounce_romfs::pack_path;
@@ -744,8 +746,14 @@ mod tests {
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
         let stepped = shelves.exps.iter().any(|(n, _)| n.starts_with("ZootrStep"));
         assert!(!stepped, "a plain item has no steps");
-        let (fields, cursors) =
-            write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
+        let (fields, cursors) = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &shelves,
+            &Items::new(&new_game, &[]),
+        )
+        .unwrap();
         tables.write(&mut builder).unwrap();
         builder.finish().unwrap();
 
@@ -937,7 +945,14 @@ mod tests {
             ..NewGame::default()
         };
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
-        let (fields, _) = write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
+        let (fields, _) = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &shelves,
+            &Items::new(&new_game, &[]),
+        )
+        .unwrap();
         builder.finish().unwrap();
         let prefix = format!("{sign}.{GYAML}=");
         let named: Vec<&str> = (fields.iter())

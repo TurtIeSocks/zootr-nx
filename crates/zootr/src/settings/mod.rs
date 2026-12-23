@@ -8,8 +8,6 @@ use serde::Serialize;
 use serde_json::Value;
 
 use self::skip::AREAS;
-use crate::entrances::Entrances;
-use crate::keys;
 use crate::known::Name;
 use crate::presets::{self, PRESETS};
 use crate::starting;
@@ -18,7 +16,6 @@ use crate::vocab::Item;
 mod access;
 mod ammo;
 mod archipelago;
-mod asked;
 mod choices;
 mod difficulty;
 mod drops;
@@ -26,6 +23,7 @@ pub mod favorites;
 mod filler;
 mod fit;
 mod goal_choices;
+mod hunt;
 mod ids;
 mod layout;
 mod needs;
@@ -38,15 +36,14 @@ pub mod skip;
 mod upgrade;
 pub(crate) mod words;
 pub(crate) use access::past_rauru;
-pub use access::{AdultJabu, DoorOfTime, GerudoFortress, OpenForest};
+pub use access::{AdultJabu, CELLS, DoorOfTime, GerudoFortress, OpenForest};
 pub use ammo::{Sizes, StandInRupee, UnusableAmmo};
 pub use archipelago::Archipelago;
-pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
     Beans, Bombchus, BossEntrances, BossKeys, ChestSize, DungeonEntrances, DungeonKeys,
     DungeonRewards, Enemies, EnemyOdds, FortressKeys, Frogs, HintClarity, HintDistribution,
-    IceTrapNames, IceTraps, LinksPocket, Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees,
-    StartingAge, StoneHints,
+    IceTrapNames, IceTraps, KEYED, KeyMode, LinksPocket, Logic, MapsCompasses, SHOPS, Scrubs,
+    ShopSlots, SilverRupees, StartingAge, StoneHints,
 };
 pub use difficulty::{Difficulty, Percent};
 pub(crate) use drops::{BREAKABLE_WEIGHTS, DROP_AMMO, ENEMY_WEIGHTS};
@@ -54,12 +51,13 @@ pub use drops::{DropPick, Drops, Source};
 pub use filler::{Brings, Fillers};
 pub use fit::{barred, fit_bottles, fit_start};
 pub use goal_choices::{Bridge, GanonsBossKey, GoalPreset, Trials, WinCondition};
+pub use hunt::{Hunt, PIECE_WORD};
 pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};
 pub use needs::{Requires, Subject};
 use needs::{and_unless, any_of, in_randomizer, requires, short, unless, waits};
 pub use new_game::NewGame;
-pub use number::snap;
+pub use number::{BIG_POES, CUCCOS, snap};
 pub(crate) use number::{number_moved, number_of};
 pub(crate) use pick::picks;
 pub use pick::{At, Pick};
@@ -780,7 +778,7 @@ mod tests {
         settings.set(Seller::Scrub.id(Part::High), 300);
         settings.set(Seller::Merchant.id(Part::Mode), Mode::Fixed);
         settings.set(Seller::Merchant.id(Part::Fixed), 905);
-        let prices = NewGame::from_settings(&settings, &[]).unwrap().prices;
+        let prices = NewGame::from_settings(&settings).unwrap().prices;
         assert_eq!(prices.scrubs.mode, Mode::Range);
         assert_eq!(prices.scrubs.of(1, 2, 0), 300);
         assert_eq!(prices.merchants.of(1, 2, 10), 905);

@@ -17,7 +17,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use super::Level;
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// The last `size` values made, by key, the one used last at the end.
 pub(crate) struct Kept<K, V> {

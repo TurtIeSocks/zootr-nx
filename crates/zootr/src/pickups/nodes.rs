@@ -36,11 +36,12 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::Byml;
 use ounce_formats::ainb::{File, Graph, ParamType, Value};
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ModBuilder, Romfs, files_with_suffix};
 
-use super::groups::{REFERENCE, REFERENCES, reference};
+use super::groups::{REFERENCE, REFERENCES};
+use crate::checks::reference;
 use crate::gamedata::{GameData, Op};
 use crate::gates::Readable;
 use crate::known::{actor, field};
@@ -106,10 +107,7 @@ impl Wiring {
                 let mut named = own.clone();
                 let map = named.as_mut_map()?;
                 for key in [ID, PATH] {
-                    let name = map
-                        .get(key)
-                        .and_then(|v| v.as_string().ok())
-                        .map(|s| s.to_string());
+                    let name = map.text(key).map(|s| s.to_string());
                     let name =
                         name.with_context(|| format!("holder {of}'s reference lacks {key}"))?;
                     map.insert(key.into(), Byml::String(format!("{name}{tail}").into()));
@@ -233,13 +231,13 @@ fn term(need: &Readable, gd: &GameData) -> Result<Vec<Op>> {
 /// Whether reference `r` names an actor of a module nested in the group's
 /// own, by a path through the module (`_1fdf/Name`).
 fn nested(r: &Byml) -> bool {
-    let path = r.as_map().ok().and_then(|m| m.get(PATH)?.as_string().ok());
+    let path = r.text(PATH);
     path.is_some_and(|p| p.contains('/'))
 }
 
 /// Whether reference `r` names a Gold Skulltula, by its instance name.
 fn skulltula(r: &Byml) -> bool {
-    let id = r.as_map().ok().and_then(|m| m.get(ID)?.as_string().ok());
+    let id = r.text(ID);
     id.is_some_and(|i| i.starts_with(actor::ENEMY_SKULLTULA_GOLD.get()))
 }
 
@@ -290,7 +288,7 @@ fn wire(f: &mut File, node: usize, tail: &str, (donor, or): &(File, usize)) -> R
 #[cfg(test)]
 mod tests {
     use oot_api::Check;
-    use ounce_formats::murmur3;
+    use ounce_formats::{Fields, murmur3};
 
     use super::*;
     use crate::game::dev_dump;
@@ -320,17 +318,8 @@ mod tests {
             .unwrap();
         let refs = groups[0].as_map().unwrap()[REFERENCES].as_array().unwrap();
         refs.iter()
-            .map(|r| text(r, PATH).unwrap().to_owned())
+            .map(|r| r.text(PATH).unwrap().to_owned())
             .collect()
-    }
-
-    fn text<'a>(r: &'a Byml, key: &str) -> Option<&'a str> {
-        r.as_map()
-            .ok()?
-            .get(key)?
-            .as_string()
-            .ok()
-            .map(|s| s.as_str())
     }
 
     /// A copy the module can't be handed a node for is named by nothing

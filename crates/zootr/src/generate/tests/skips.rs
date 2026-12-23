@@ -23,7 +23,7 @@ fn a_skipped_scene_leaves_no_fade_behind() {
         skips: Skips::every(),
         ..Default::default()
     };
-    let (rewrites, _) = flows_alone(&romfs, &all, &new_game, &HashMap::new()).unwrap();
+    let (rewrites, _) = flows_alone(&romfs, &all, &new_game.into(), &HashMap::new()).unwrap();
     let mut swapped = Vec::new();
     for (rel, data) in &rewrites {
         let (Some(name), Some(vanilla)) = (
@@ -106,7 +106,7 @@ fn the_fountains_are_trimmed_only_with_their_area() {
             shuffle_magic_meter: false,
             ..Default::default()
         };
-        let (rewrites, _) = flows_alone(&romfs, &all, &new_game, &HashMap::new()).unwrap();
+        let (rewrites, _) = flows_alone(&romfs, &all, &new_game.into(), &HashMap::new()).unwrap();
         for name in fountain::FOUNTAINS {
             let rewritten = rewrites.contains_key(&flows::rel(name));
             assert_eq!(

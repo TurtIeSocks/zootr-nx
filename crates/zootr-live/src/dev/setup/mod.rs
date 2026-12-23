@@ -13,7 +13,7 @@ use super::{Dev, Place, Request};
 use crate::config::TestSetup;
 use crate::gamedata::{GameData, Info};
 use crate::live::{self, Game, Memory};
-use crate::{nearest, steps, warp};
+use crate::{nearest, placed, steps, warp};
 
 mod goals;
 pub use goals::{Goal, goal_line};
@@ -341,7 +341,7 @@ pub fn near(
     warp::spot(romfs, &map, actor, setup.side.unwrap_or_default())
         .map(Some)
         .map_err(|e| {
-            let placed = warp::placements_in(romfs, &map).unwrap_or_default();
+            let placed = placed::placements_in(romfs, &map).unwrap_or_default();
             let near = nearest::offer(actor, placed.iter().map(|p| p.name.as_str()));
             NoSpot(format!("{e}{near}")).into()
         })

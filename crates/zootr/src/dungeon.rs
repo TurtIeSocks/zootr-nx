@@ -27,10 +27,12 @@ words! {
 /// What a dungeon is, past its id and its map.
 struct Facts {
     label: &'static str,
+    short: &'static str,
     door: &'static str,
     inside: &'static Name,
     outside: &'static Name,
     boss: Option<&'static Name>,
+    keys: u32,
 }
 
 impl Dungeon {
@@ -38,87 +40,111 @@ impl Dungeon {
         match self {
             Self::DekuTree => Facts {
                 label: "Deku Tree",
+                short: "DT",
                 door: "Kokiri Forest",
                 inside: field::ENTRANCE,
                 outside: field::FRONT_DEKU_TREE,
                 boss: Some(map::GOHMA_STAGE),
+                keys: 0,
             },
             Self::DodongosCavern => Facts {
                 label: "Dodongo's Cavern",
+                short: "DC",
                 door: "Death Mountain Trail",
                 inside: field::DODONGO_CAVERN_MOUNTAIN_TRAIL_SIDE,
                 outside: field::MOUNTAIN_TRAIL_DODONGO_CAVERN_SIDE,
                 boss: Some(map::DODONGO_STAGE),
+                keys: 0,
             },
             Self::JabuJabu => Facts {
                 label: "Jabu-Jabu's Belly",
+                short: "JB",
                 door: "Zora's Fountain",
                 inside: field::INSIDE_JABU_JABU_BELLY_FROM_ZORA_FOUNTAIN,
                 outside: field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY,
                 boss: Some(map::BARINADE_STAGE),
+                keys: 0,
             },
             Self::ForestTemple => Facts {
                 label: "Forest Temple",
+                short: "FoT",
                 door: "Sacred Forest Meadow",
                 inside: map::FOREST_TEMPLE,
                 outside: field::OUTSIDE_OF_FOREST_TEMPLE,
                 boss: Some(map::PHANTOM_GANON_STAGE),
+                keys: 5,
             },
             Self::FireTemple => Facts {
                 label: "Fire Temple",
+                short: "FiT",
                 door: "Death Mountain Crater",
                 inside: map::FIRE_TEMPLE,
                 outside: field::OUTSIDE_OF_FIRE_TEMPLE,
                 boss: Some(map::VOLVAGIA_STAGE),
+                keys: 8,
             },
             Self::WaterTemple => Facts {
                 label: "Water Temple",
+                short: "WaT",
                 door: "Lake Hylia",
                 inside: field::WATER_TEMPLE_FROM_LAKE_HYLIA,
                 outside: field::OUTSIDE_OF_WATER_TEMPLE,
                 boss: Some(map::MORPHA_STAGE),
+                keys: 4,
             },
             Self::ShadowTemple => Facts {
                 label: "Shadow Temple",
+                short: "ShT",
                 door: "Graveyard",
                 inside: field::ENTRANCE,
                 outside: field::GRAVE_YARD_SHADOW_TEMPLE_SIDE,
                 boss: Some(map::BONGO_BONGO_STAGE),
+                keys: 5,
             },
             Self::SpiritTemple => Facts {
                 label: "Spirit Temple",
+                short: "SpT",
                 door: "Desert Colossus",
                 inside: field::SPIRIT_TEMPLE_ENTRANCE,
                 outside: field::DESERT_COLOSSUS_FROM_SPIRIT_TEMPLE_ENTRANCE,
                 boss: Some(map::TWINROVA_STAGE),
+                keys: 5,
             },
             Self::BottomOfTheWell => Facts {
                 label: "Bottom of the Well",
+                short: "BotW",
                 door: "Kakariko Village",
                 inside: field::WELL_KAKARIKO_SIDE,
                 outside: field::KAKARIKO_WELL_SIDE,
                 boss: None,
+                keys: 2,
             },
             Self::IceCavern => Facts {
                 label: "Ice Cavern",
+                short: "IC",
                 door: "Zora's Fountain",
                 inside: field::ICE_CAVERN_FROM_ZORA_FOUNTAIN,
                 outside: field::ZORA_FOUNTAIN_FROM_ICE_CAVERN,
                 boss: None,
+                keys: 0,
             },
             Self::TrainingGround => Facts {
                 label: "Gerudo Training Ground",
+                short: "GTG",
                 door: "Gerudo's Fortress",
                 inside: field::GERUDO_TRAINING_GROUND_FROM_GERUDO_FORTRESS,
                 outside: field::GERUDO_FORTRESS_FROM_GERUDO_TRAINING_GROUND,
                 boss: None,
+                keys: 9,
             },
             Self::GanonsCastle => Facts {
                 label: "Ganon's Castle",
+                short: "GC",
                 door: "Ganon's Castle grounds",
                 inside: field::ENTRANCE,
                 outside: field::GANON_CASTLE_ENTRANCE_FROM_INSIDE,
                 boss: Some(map::GANONDORF_STAGE),
+                keys: 1,
             },
         }
     }
@@ -132,6 +158,11 @@ impl Dungeon {
     /// Its name, as the player reads it.
     pub const fn label(self) -> &'static str {
         self.facts().label
+    }
+
+    /// The short name randomizer players use.
+    pub const fn short(self) -> &'static str {
+        self.facts().short
     }
 
     /// Where its front door stands.
@@ -152,6 +183,22 @@ impl Dungeon {
     /// Its boss's room, which logic lets either era reach once doors move.
     pub const fn boss(self) -> Option<&'static Name> {
         self.facts().boss
+    }
+
+    /// How many small keys it has, which is how many small-key doors.
+    pub const fn keys(self) -> u32 {
+        self.facts().keys
+    }
+
+    /// Whether its boss's door takes a boss key: the three without small
+    /// keys have none.
+    pub const fn boss_key(self) -> bool {
+        self.keys() > 0 && self.boss().is_some()
+    }
+
+    /// Whether it has a map and a compass.
+    pub const fn has_map(self) -> bool {
+        !matches!(self, Self::TrainingGround | Self::GanonsCastle)
     }
 }
 

@@ -12,6 +12,7 @@ use super::args::NewGame;
 use super::logic_args::{LogicCommand, RoomEntry};
 use crate::derive::rooms as derive_rooms;
 use crate::dungeon::Dungeon;
+use crate::entrances::Spawns;
 use crate::known::{field, flag};
 use crate::rules::rooms::write;
 use crate::vocab::Item;
@@ -161,7 +162,7 @@ pub(super) fn logic(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
     let world = logic::World::build(
         romfs,
         &rules::Book::load()?,
-        &rules::Ctx::new(&new_game),
+        &rules::Ctx::unrolled(&new_game),
         &checks,
     )?;
     let start = fill::start(&new_game);
@@ -171,7 +172,7 @@ pub(super) fn logic(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
     let all = world.play(&fill::everything(&start, pool), &vanilla);
     let (reach, reach_all) = (world.reach(&play.have), world.reach(&all.have));
     let total: HashSet<u64> = world.locations.iter().map(|l| l.hash).collect();
-    let (node, age) = logic::start_of(&new_game.entrances.spawns, new_game.age);
+    let (node, age) = logic::start_of(&Spawns::default(), new_game.age);
     println!("start {node} {age}");
     println!(
         "{:<8} {:>7} {:>10} {:>6}",
@@ -250,7 +251,7 @@ pub(super) fn logic_sample(
     let book = rules::Book::load()?.with_live(&folder);
     let mut every = zootr::roster::all(romfs)?;
     every.extend(crate::pickups::every(romfs)?);
-    let ctx = rules::Ctx::new(&new_game);
+    let ctx = rules::Ctx::unrolled(&new_game);
     let world = logic::World::build(romfs, &book, &ctx, &every)?;
     let scope = logic::scope::Scope::of(&world, &book, &ctx, id)?;
     let mut ap = HashMap::new();

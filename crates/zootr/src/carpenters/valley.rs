@@ -211,9 +211,10 @@ mod tests {
         let Some(romfs) = dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
         let (name, program) = exps(&gd).unwrap().remove(0);
-        let mut doc = BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
-        crate::gamedata::add_exps(&mut doc.root, &[(name, program)]).unwrap();
-        let new = GameData::parse(&doc.to_binary()).unwrap();
+        let new = GameData::edited(&romfs, |root| {
+            crate::gamedata::add_exps(root, &[(name, program)])
+        })
+        .unwrap();
         let played = new.name(ounce_formats::murmur3(played()));
         assert_eq!(new.expr(FREED).unwrap().unwrap(), played);
     }

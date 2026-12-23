@@ -4,11 +4,12 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::Byml;
+use ounce_formats::vec3::dist;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
-use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc, str_field, vec3};
-use crate::warp::map_of;
+use crate::checks::{GYAML, actors, dst, hash_of, load_banc, str_field, vec3};
+use crate::placed::docs_of;
 
 /// One rail: its points in order, and whether it closes into a loop.
 #[derive(Clone, Debug, PartialEq)]
@@ -68,10 +69,6 @@ fn bezier([a, b, c, d]: &[[f32; 3]; 4], t: f32) -> [f32; 3] {
     })
 }
 
-fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
-}
-
 /// A placement that names a rail: what follows it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Rider {
@@ -94,7 +91,7 @@ pub fn rails_from(root: &Byml) -> Result<Vec<(Option<u64>, Rail)>> {
 
 fn rail(rail: &Byml) -> Result<Rail> {
     let map = rail.as_map()?;
-    let closed = (map.get("IsClosed").and_then(|b| b.as_bool().ok())).unwrap_or(false);
+    let closed = map.flag("IsClosed").unwrap_or(false);
     let (mut points, mut controls) = (vec![], vec![]);
     if let Some(Byml::Array(all)) = map.get("Points") {
         for p in all {
@@ -115,8 +112,8 @@ fn rail(rail: &Byml) -> Result<Rail> {
 /// Every rail of `map`, by hash, and each placement there that names one.
 pub fn rails_in(romfs: &Romfs, map: &str) -> Result<(HashMap<u64, Rail>, Vec<Rider>)> {
     let (mut rails, mut riders) = (HashMap::new(), vec![]);
-    for rel in banc_files(romfs)?.iter().filter(|rel| map_of(rel) == map) {
-        let doc = load_banc(romfs, rel)?;
+    for doc in docs_of(romfs, map)? {
+        let doc = doc?;
         for (hash, r) in rails_from(&doc.root)? {
             rails.extend(hash.map(|h| (h, r)));
         }
@@ -124,9 +121,7 @@ pub fn rails_in(romfs: &Romfs, map: &str) -> Result<(HashMap<u64, Rail>, Vec<Rid
             let Some(Byml::Array(named)) = a.as_map()?.get("Rails") else {
                 continue;
             };
-            let dst: Vec<u64> = (named.iter())
-                .filter_map(|r| r.as_map().ok()?.get("Dst")?.as_int::<u64>().ok())
-                .collect();
+            let dst: Vec<u64> = (named.iter()).filter_map(dst).collect();
             if let (Some(hash), false) = (hash_of(a), dst.is_empty()) {
                 let name = str_field(a, GYAML).unwrap_or_default().to_owned();
                 riders.push(Rider {

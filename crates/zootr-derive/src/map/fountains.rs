@@ -4,7 +4,7 @@
 //! check. Derive ([`super::walked`]) finds them; [`super::room_plans`]
 //! takes their floor.
 
-use super::room_plans::flat;
+use ounce_formats::vec3::flat;
 
 /// What a Great Fairy's fountain's pieces' names hold.
 const FOUNTAIN: &str = "GreatFairyFountain";

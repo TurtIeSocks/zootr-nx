@@ -6,13 +6,13 @@ use std::collections::HashSet;
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::{Holds, Placement};
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::known::{field, flag, map};
 use crate::settings::AdultJabu;
 use crate::world::{self, Era};
-use crate::{checks, foliage, jabu_wall, start_pos, warp};
+use crate::{checks, foliage, jabu_wall, placed, start_pos};
 
 /// The child fountain's pieces adult Link needs. The logic groups naming
 /// any of them come too, with everything those name: without the group the
@@ -211,10 +211,10 @@ pub fn door() -> world::Exit {
 /// The child fountain's pieces where their copies stand in the adult
 /// fountain: what derive places the copied door, and Link's arrival from
 /// the belly, by. The map has neither without the copy.
-pub fn placed(romfs: &Romfs) -> Result<Vec<warp::Placement>> {
+pub fn placed(romfs: &Romfs) -> Result<Vec<placed::Placement>> {
     let child = map::ZORA_FOUNTAIN_CHILD.get();
     let centre = centre(romfs)?;
-    let mut by_map = warp::placed_by_map(romfs, |rel| warp::map_of(rel) == child)?;
+    let mut by_map = placed::placed_by_map(romfs, |rel| placed::map_of(rel) == child)?;
     let mut pieces = by_map
         .remove(child)
         .with_context(|| format!("no {child}"))?;
@@ -328,11 +328,8 @@ fn make_room(root: &mut Byml) -> Result<bool> {
 
 /// The actors a logic group names.
 fn references(group: &Byml) -> Vec<u64> {
-    (group.as_map().ok().and_then(|m| m.get("References")))
-        .and_then(|r| r.as_array().ok())
-        .into_iter()
-        .flatten()
-        .filter_map(|r| r.as_map().ok()?.get("Reference")?.as_int::<u64>().ok())
+    (checks::references(group).iter())
+        .filter_map(checks::reference)
         .collect()
 }
 
@@ -349,11 +346,8 @@ pub fn arrival(root: &mut Byml, mode: AdultJabu) -> Result<()> {
     let spot = field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get();
     let maps = root.as_mut_map()?;
     let child = map::ZORA_FOUNTAIN_CHILD.get();
-    let mut pos = (maps
-        .get(child)
-        .and_then(|m| m.as_map().ok()?.get(spot))
-        .cloned())
-    .with_context(|| format!("no {spot} under {child}"))?;
+    let mut pos = (maps.get(child).and_then(|m| m.look(spot)).cloned())
+        .with_context(|| format!("no {spot} under {child}"))?;
     land(&mut pos, start_pos::TRANS, start_pos::ROT)?;
     let adult = map::ZORA_FOUNTAIN_ADULT.get();
     (maps.get_mut(adult).with_context(|| format!("no {adult}"))?)

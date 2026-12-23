@@ -22,7 +22,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use crate::checks::Drop;
 use crate::flows::Rewrites;
 use crate::known::{Name, actor, flag, flow};
-use crate::settings::{GerudoFortress, NewGame, Setting, Words};
+use crate::settings::{self, GerudoFortress, NewGame, Setting, Words};
 
 pub mod guards;
 pub(crate) mod keys;
@@ -77,7 +77,7 @@ impl Cell {
 }
 
 /// The four cells, numbered as their thieves' keys are.
-pub const CELLS: [Cell; 4] = [
+pub const CELLS: [Cell; settings::CELLS] = [
     Cell {
         n: 1,
         carpenter: actor::NPC_HYLIA_013_ADULT,
@@ -144,25 +144,6 @@ pub const CELLS: [Cell; 4] = [
 /// moves it to: past it the guards stand down.
 pub const CLEARED: Step = SageOfSpirit::Step02;
 
-/// The cell Gerudo Fortress Fast leaves jailed, as Ship does: the 1 Torch
-/// Jail, the one off the fortress floor.
-const ONE_TORCH_JAIL: usize = 1;
-
-/// Whether `cell` starts jailed under `mode`.
-pub fn jailed(mode: GerudoFortress, cell: &Cell) -> bool {
-    match mode {
-        GerudoFortress::Normal => true,
-        GerudoFortress::Fast => cell.n == ONE_TORCH_JAIL,
-        GerudoFortress::Freed => false,
-    }
-}
-
-/// How many cells start jailed under `mode`: the thief checks and keys
-/// it keeps in the pool.
-pub fn jailed_count(mode: GerudoFortress) -> usize {
-    CELLS.iter().filter(|c| jailed(mode, c)).count()
-}
-
 /// The cell whose thief carries `key`, a Fortress key actor.
 pub fn cell_of_key(key: &str) -> Option<&'static Cell> {
     CELLS.iter().find(|c| *c.key == *key)
@@ -214,6 +195,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::vocab::Item;
+    use ounce_formats::vec3::flat;
 
     #[test]
     fn the_card_and_the_carpenters_come_apart_in_a_randomizer_or_with_it_held() {
@@ -232,10 +214,10 @@ mod tests {
 
     #[test]
     fn each_mode_jails_its_cells() {
-        let carpenters = |mode| -> Vec<&Name> {
+        let carpenters = |mode: GerudoFortress| -> Vec<&Name> {
             CELLS
                 .iter()
-                .filter(|c| jailed(mode, c))
+                .filter(|c| mode.jails(c.n))
                 .map(|c| c.carpenter)
                 .collect()
         };
@@ -251,7 +233,7 @@ mod tests {
                 GerudoFortress::Fast,
                 GerudoFortress::Freed
             ]
-            .map(jailed_count),
+            .map(GerudoFortress::jailed),
             [4, 1, 0]
         );
     }
@@ -270,12 +252,12 @@ mod tests {
     fn every_cell_names_its_own_placements() {
         let Some(romfs) = dev_dump() else { return };
         let placed =
-            crate::warp::placements_in(&romfs, crate::known::map::GERUDO_FORTRESS_ADULT).unwrap();
+            crate::placed::placements_in(&romfs, crate::known::map::GERUDO_FORTRESS_ADULT).unwrap();
         let at = |hash: u64| {
             let p = placed.iter().find(|p| p.hash == Some(hash));
             p.unwrap_or_else(|| panic!("no placement {hash}"))
         };
-        let apart = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[2] - b[2]);
+        let apart = |a: [f32; 3], b: [f32; 3]| flat(a, b);
         for c in &CELLS {
             let carpenter = at(c.placement.hash());
             assert_eq!(carpenter.name, c.carpenter.get(), "cell {}", c.n);

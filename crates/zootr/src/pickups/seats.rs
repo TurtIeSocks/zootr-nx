@@ -346,7 +346,7 @@ mod tests {
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         assert!(checks.iter().any(|c| c.hash == CHILD_RED));
-        let ctx = crate::rules::Ctx::new(&new_game);
+        let ctx = crate::rules::Ctx::unrolled(&new_game);
         let world = crate::logic::World::build(&romfs, &book, &ctx, &checks).unwrap();
         assert!(world.never(CHILD_RED));
         assert!(!world.never(BOULDER));

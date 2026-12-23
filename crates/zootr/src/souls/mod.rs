@@ -369,7 +369,7 @@ mod tests {
     /// A new game with each of `on` turned on.
     fn game(on: &[Setting]) -> NewGame {
         let settings: Settings = (on.iter()).map(|&id| (id, true.into())).collect();
-        NewGame::from_settings(&settings, &[]).unwrap()
+        NewGame::from_settings(&settings).unwrap()
     }
 
     fn souls(new_game: &NewGame) -> Vec<&'static str> {
@@ -473,7 +473,7 @@ mod tests {
             assert_eq!(gated.len(), 2, "{boss}'s reward and heart");
             for needs in gated.into_iter().chain([&source.expr]) {
                 let met = |new_game: &NewGame, have: &Have| {
-                    let need = book.need(needs, &Ctx::new(new_game)).unwrap();
+                    let need = book.need(needs, &Ctx::unrolled(new_game)).unwrap();
                     need.met(have, era)
                 };
                 let mut have = all_but_souls();
@@ -517,7 +517,7 @@ mod tests {
         let book = Book::load().unwrap();
         let words: BTreeSet<String> = beaten().iter().map(|(b, ..)| format!("soul-{b}")).collect();
         let held = |on: &[Setting], word: &str| {
-            let need = book.resolve(word, &Ctx::new(&game(on))).unwrap();
+            let need = book.resolve(word, &Ctx::unrolled(&game(on))).unwrap();
             need.met(&Have::default(), Era::Adult)
         };
         for word in &words {

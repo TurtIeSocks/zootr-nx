@@ -27,10 +27,8 @@ use super::{Runs, revalue, reworded, valued};
 use crate::flows::{self, IS_INT, LESS, Rewrites};
 use crate::gifts::{GIFTS, Gift};
 use crate::known::{Name, actor, field, flag, item};
+use crate::settings::BIG_POES as ALL;
 use crate::text::Copies;
-
-/// The game's count: the Big Poes the gold takes.
-pub(crate) const ALL: i32 = 10;
 
 /// The Big Poes the bottle takes, or fewer when the gold does.
 const FIRST: i32 = 5;
@@ -247,7 +245,7 @@ mod tests {
     /// reads.
     fn takes(n: i32) -> NewGame {
         let settings = Settings::from([(Setting::BigPoeCount, n.into())]);
-        NewGame::from_settings(&settings, &[]).unwrap()
+        crate::start_edits::new_game(&settings).unwrap()
     }
 
     /// A walk of `flow` that sells him a Big Poe each run.

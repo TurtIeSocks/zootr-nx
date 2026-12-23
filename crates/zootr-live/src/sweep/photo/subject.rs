@@ -13,10 +13,11 @@ use super::nightly;
 use crate::cows;
 use crate::ledger::Why;
 use crate::nav::kinds;
+use crate::placed;
 use crate::sweep::ledger;
 use crate::sweep::plan::{Planned, Steps, Trigger};
 use crate::sweep::spot::presets;
-use crate::warp::{self, Side};
+use crate::warp::Side;
 
 /// The run's photo lines, one per check.
 pub const LINES: &str = "photos.jsonl";
@@ -153,7 +154,7 @@ pub fn subjects(romfs: &Romfs, area: Option<&str>, hashes: &[u64]) -> Result<Vec
     let mut out = Vec::new();
     for r in rows {
         if !poses.contains_key(&r.area) {
-            poses.insert(r.area.clone(), warp::poses_in(romfs, &r.area)?);
+            poses.insert(r.area.clone(), placed::poses_in(romfs, &r.area)?);
         }
         let child = first_age(r.logic.iter().map(|n| n.era.as_str()));
         let maps = (poses[&r.area].iter())
@@ -167,7 +168,7 @@ pub fn subjects(romfs: &Romfs, area: Option<&str>, hashes: &[u64]) -> Result<Vec
             "shop" => talk.or(placed),
             _ => placed.or(talk),
         };
-        let child = (at.as_ref().and_then(|(map, _)| warp::era(map))).or(child);
+        let child = (at.as_ref().and_then(|(map, _)| placed::era(map))).or(child);
         let what = match &at {
             Some((_, Spot::At(_))) if !cows::is_holder(&r.holder) => "person".into(),
             _ => what(&r.holder, &r.name),
@@ -201,8 +202,8 @@ fn first_age<'a>(eras: impl Iterator<Item = &'a str>) -> Option<bool> {
 fn map_for<'a>(maps: impl Iterator<Item = &'a str>, child: Option<bool>) -> Option<&'a str> {
     let maps: Vec<&str> = maps.collect();
     let want = Some(child.unwrap_or(true));
-    (maps.iter().find(|m| warp::era(m) == want))
-        .or_else(|| maps.iter().find(|m| warp::era(m).is_none()))
+    (maps.iter().find(|m| placed::era(m) == want))
+        .or_else(|| maps.iter().find(|m| placed::era(m).is_none()))
         .or_else(|| maps.first())
         .copied()
 }

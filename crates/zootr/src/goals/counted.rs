@@ -38,7 +38,7 @@ pub(super) fn counted(word: &str) -> Option<Counted> {
         "" => Some(1),
         n => n.strip_prefix('*')?.parse().ok(),
     };
-    if let Some(rest) = word.strip_prefix(crate::hunt::piece::WORD) {
+    if let Some(rest) = word.strip_prefix(crate::settings::PIECE_WORD) {
         return count(rest).map(Counted::Pieces);
     }
     count(word.strip_prefix(HEARTS)?).map(Counted::Hearts)

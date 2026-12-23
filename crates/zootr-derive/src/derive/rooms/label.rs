@@ -5,14 +5,14 @@ use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
 use ounce_formats::par_map;
+use ounce_formats::vec3::{dist, flat};
 
 use super::Segment;
-use super::spots::flat;
 use crate::derive::ENEMY_COUNTER;
 use crate::known::actor;
-use crate::nav::graph::{Arc, Cross, Graph, Via, dist};
+use crate::nav::graph::{Arc, Cross, Graph, Via};
+use crate::placed::Placement;
 use crate::rules::rooms;
-use crate::warp::Placement;
 
 /// The widest level gap a room spreads across, in m: a short hop over a
 /// crack or a ledge's lip, well inside any jump. For labelling only, never a
@@ -442,7 +442,7 @@ mod tests {
     use super::*;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph;
-    use crate::warp::Pose;
+    use crate::placed::Pose;
 
     #[test]
     fn collision_floor_that_never_leads_back_to_its_room_is_in_none() {

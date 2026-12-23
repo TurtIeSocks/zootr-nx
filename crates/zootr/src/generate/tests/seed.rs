@@ -5,7 +5,7 @@ use oot_api::{Check, SageOfSpirit};
 use crate::settings::{At, Bombchus, Bridge, OpenForest, Setting, Words};
 use crate::{
     events::Flows,
-    generate::{Extras, Spot, generate, shuffle, tests::tree, write::flows_alone},
+    generate::{Extras, Rolled, Spot, generate, shuffle, tests::tree, write::flows_alone},
     gifts, icons,
     known::{actor, flag, flow, item, scene},
     progress::Run,
@@ -83,7 +83,7 @@ fn every_seed_gets_the_dev_branches() {
     };
     let all = Flows::shared(&romfs).unwrap();
     let banc = crate::flows::rel(scene::SY_BANC_CHANGE_GO);
-    let (rewrites, _) = flows_alone(&romfs, &all, &NewGame::default(), &HashMap::new()).unwrap();
+    let (rewrites, _) = flows_alone(&romfs, &all, &Rolled::default(), &HashMap::new()).unwrap();
     let give = zootr_hook::ARG_GIVE;
     assert!(
         rewrites[&banc].windows(give.len()).any(|w| w == give),
@@ -259,7 +259,7 @@ fn a_met_zelda_seed_marks_her_three_checks_given_at_start() {
     let dir = scratch::dir("met-zelda");
     let on = [Setting::MetZelda, Setting::NpcGifts, Setting::Songs];
     let settings = Settings::from(on.map(|id| (id, true.into())));
-    let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+    let new_game = crate::start_edits::new_game(&settings).unwrap();
     let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
     let given: Vec<&Spot> = report.spots.iter().filter(|s| s.given).collect();
     assert_eq!(given.len(), 3, "{given:?}");

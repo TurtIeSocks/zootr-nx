@@ -7,6 +7,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use super::judge::{Answer, Judge, Look, TURNS};
@@ -25,12 +26,11 @@ use crate::live;
 use crate::names::slug;
 use crate::nav::act::{Touch, Used};
 use crate::nav::drive::Drive;
-use crate::nav::graph::dist;
 use crate::nav::{self, Level, here};
+use crate::placed::Placement;
 use crate::play::Input;
 use crate::savefile::Change;
 use crate::shops;
-use crate::warp::Placement;
 
 mod arrive;
 mod drop;

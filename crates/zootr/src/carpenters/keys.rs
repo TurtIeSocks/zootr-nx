@@ -55,7 +55,7 @@ pub fn is_carried(check: &ItemCheck) -> bool {
 pub fn freed_thief(check: &ItemCheck, mode: GerudoFortress) -> bool {
     let cell = CELLS.iter().find(|c| c.thief == check.hash);
     let cell = cell.or_else(|| super::cell_of_key(&check.item));
-    cell.is_some_and(|c| !super::jailed(mode, c))
+    cell.is_some_and(|c| !mode.jails(c.n))
 }
 
 /// The Bool the seed sets once the thief carrying key `n` (01 first) gives

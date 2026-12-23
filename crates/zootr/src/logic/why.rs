@@ -115,7 +115,7 @@ pub fn why(romfs: &Romfs, book: &Book, hash: u64) -> Result<String> {
     }
 
     writeln!(out, "\n## What code adds\n")?;
-    let ctx = Ctx::new(&NewGame::from_settings(&settings, &[])?);
+    let ctx = Ctx::unrolled(&NewGame::from_settings(&settings)?);
     let adds = added::of(book, &ctx, &item, &crate::shops::slots(romfs)?)?;
     if adds.is_empty() {
         writeln!(out, "- nothing")?;

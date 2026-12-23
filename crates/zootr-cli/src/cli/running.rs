@@ -149,13 +149,12 @@ pub(super) fn click(romfs: &Romfs, label: &str, down: bool) -> Result<()> {
     use zootr::history::History;
     use zootr::inventory::{Intent, Inventory};
     use zootr::pouch::Pouch;
-    use zootr::settings::NewGame;
 
     let inv = Inventory::new(romfs)?;
     let settings = History::load()?.installed_entry()?.settings.clone();
     let pouch = zootr::inventory::seeded(
         Pouch::load(romfs)?,
-        &NewGame::from_settings(&settings, &[])?,
+        &crate::start_edits::new_game(&settings)?,
     );
     let at = (inv.cells().iter())
         .position(|c| c.label == label)
@@ -640,6 +639,17 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
                     print!(" life {}/{} at {:#x}", life.left, life.most, life.left_at());
                 }
                 println!();
+            }
+        }
+        MemCommand::Heaps { prefix } => {
+            println!("{:>9} {:>9} {:>9}  heap", "size", "used", "free");
+            for h in live::heaps::rows(live::heaps::heaps(&game, main)?) {
+                if prefix
+                    .as_ref()
+                    .is_none_or(|p| h.name.starts_with(p.as_str()))
+                {
+                    println!("{h}");
+                }
             }
         }
         MemCommand::Swim => println!("{}", live::swim::swim(&game, main)?),

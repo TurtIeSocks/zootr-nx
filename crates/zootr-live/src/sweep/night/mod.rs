@@ -638,7 +638,7 @@ fn other_age(
 ) -> Option<Planned> {
     let tried = matches!(verdict, Verdict::Nothing | Verdict::SetupFailed(_)) && !stuck(verdict);
     let m = map(p);
-    if !(tried && p.child.is_none() && !m.is_empty() && crate::warp::era(&m).is_none()) {
+    if !(tried && p.child.is_none() && !m.is_empty() && crate::placed::era(&m).is_none()) {
         return None;
     }
     Some(Planned {

@@ -10,11 +10,10 @@ use anyhow::Result;
 use ounce_formats::Byml;
 
 use super::boards::{self, Board};
-use super::signs::{BLANK, dst, links, relink, settle, sign};
+use super::signs::{BLANK, relink, settle, sign};
 use super::{Counts, Slot, dealt, sold};
 use crate::actors::Tables;
-use crate::checks::copy_hash;
-use crate::checks::{Drop, hash_of};
+use crate::checks::{Drop, copy_hash, dst, hash_of, links};
 use crate::gamedata::{GameData, Op};
 use crate::settings::NewGame;
 use crate::shows::{and, by_name, copy_in, gate, not, or, steps, within};
@@ -292,10 +291,10 @@ mod tests {
         let copy = copy_hash(*of, 1);
 
         // The slot's own gate, then the step's.
-        let mut doc =
-            ounce_formats::BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
-        crate::gamedata::add_exps(&mut doc.root, &shelves.exps).unwrap();
-        let mut ours = GameData::parse(&doc.to_binary()).unwrap();
+        let mut ours = GameData::edited(&romfs, |root| {
+            crate::gamedata::add_exps(root, &shelves.exps)
+        })
+        .unwrap();
         ours.learn(&own.flag);
         let bang = if own.negated { "!" } else { "" };
         let exp = ours.expr(&format!("ZootrShelf.{copy}")).unwrap().unwrap();

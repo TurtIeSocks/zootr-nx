@@ -10,7 +10,8 @@ use crate::{Placements, Quest, Quests, SAVED, Step, hash, ident};
 
 /// The game's title id. Its update's is this with `0x800` set.
 pub const TITLE: u64 = 0x0400_4860_24DE_C000;
-/// The 1.1.1 update's version, as its package has it.
+/// The 1.1.1 update's version, as its package has it: the only update zootr
+/// reads. Its romfs names its resource size table `Product.111`.
 pub const UPDATE: u32 = 131072;
 
 /// The quest table: a row a quest, its id ending in the quest's file name.
@@ -32,8 +33,7 @@ impl Dump {
     pub fn open(path: &Path) -> Result<Self> {
         let at = path.display();
         let nup = Nup::open(path).with_context(|| format!("opening {at}"))?;
-        let romfs = (nup.packages().iter())
-            .find(|p| p.title_id == TITLE | 0x800 && p.version == UPDATE)
+        let romfs = (nup.find_package(TITLE | 0x800, UPDATE))
             .and_then(|p| p.romfs)
             .with_context(|| format!("{at} has no 1.1.1 update of the game"))?;
         let Some(Node::File(dicts)) = nup.find(romfs, DICTS) else {
@@ -77,11 +77,8 @@ impl Dump {
 
     /// Every placement in every map.
     pub fn placements(&self) -> Result<Placements> {
-        let mut maps = Vec::new();
-        self.files(self.folder(MAPS.0)?, &mut maps);
         let mut placed = Placements::new();
-        for file in maps {
-            let name = self.nup.name(Node::File(file));
+        for (name, file) in self.nup.files(self.folder(MAPS.0)?)? {
             if !name.ends_with(MAPS.1) {
                 continue;
             }
@@ -106,25 +103,14 @@ impl Dump {
         }
     }
 
-    /// Every file under `dir`.
-    fn files(&self, dir: Dir, out: &mut Vec<File>) {
-        for node in self.nup.children(dir) {
-            match node {
-                Node::Dir(dir) => self.files(dir, out),
-                Node::File(file) => out.push(file),
-            }
-        }
-    }
-
     /// The file `name` in `folder`, whichever version its name is stamped
     /// with.
     fn table(&self, (folder, name): (&str, &str)) -> Result<Byml> {
-        let mut files = Vec::new();
-        self.files(self.folder(folder)?, &mut files);
-        let named = |f: &File| self.nup.name(Node::File(*f));
+        let files = self.nup.files(self.folder(folder)?)?;
+        let named = |(_, f): &(String, File)| self.nup.name(Node::File(*f));
         let found = stamped_among(files.iter().map(named), name);
         let file = files.iter().find(|f| Some(named(f)) == found);
-        let file = file.with_context(|| format!("the dump has no {folder}/{name}"))?;
+        let (_, file) = file.with_context(|| format!("the dump has no {folder}/{name}"))?;
         self.doc(*file)
             .with_context(|| format!("reading {folder}/{name}"))
     }

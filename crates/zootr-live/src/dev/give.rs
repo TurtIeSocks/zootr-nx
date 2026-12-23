@@ -138,12 +138,11 @@ pub(super) enum KeyCounter {
 /// a `give` (2026-11-30). A key given outside a dungeon has nothing to add
 /// to, like one from a chest there.
 pub(super) fn key_counter(map: &str, actor: &str) -> Option<KeyCounter> {
-    let n = keys::dungeon_in(map)?;
-    let name = keys::dungeon(n).name;
-    if actor == keys::BOSS.get() && keys::has_boss(n) {
-        Some(KeyCounter::Boss(keys::boss_flag(name)))
+    let dungeon = keys::dungeon_in(map)?;
+    if actor == keys::BOSS.get() && dungeon.boss_key() {
+        Some(KeyCounter::Boss(keys::boss_flag(dungeon)))
     } else if actor == keys::SMALL.get() {
-        Some(KeyCounter::Small(keys::small_flag(name)))
+        Some(KeyCounter::Small(keys::small_flag(dungeon)))
     } else {
         None
     }
@@ -162,26 +161,26 @@ const CLOSEST: usize = 5;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{flag, flow, item};
+    use crate::dungeon::Dungeon;
+    use crate::known::item;
 
     #[test]
     fn a_key_given_in_its_dungeon_is_counted_there() {
         needs_names!();
         let (boss, small) = (keys::BOSS.get(), keys::SMALL.get());
-        let ganon = flag::INSIDE_GANON_CASTLE.get();
+        let castle = Dungeon::GanonsCastle;
+        let ganon = castle.name().get();
         assert_eq!(
             key_counter(ganon, boss),
-            Some(KeyCounter::Boss(keys::boss_flag(flag::INSIDE_GANON_CASTLE)))
+            Some(KeyCounter::Boss(keys::boss_flag(castle)))
         );
         assert_eq!(
             key_counter(ganon, small),
-            Some(KeyCounter::Small(keys::small_flag(
-                flag::INSIDE_GANON_CASTLE
-            )))
+            Some(KeyCounter::Small(keys::small_flag(castle)))
         );
         // Bottom of the Well has no boss door, the field no counter, and
         // anything else isn't a key.
-        assert_eq!(key_counter(flow::BOTTOM_OF_THE_WELL.get(), boss), None);
+        assert_eq!(key_counter(Dungeon::BottomOfTheWell.name(), boss), None);
         assert_eq!(key_counter("FakeField_Adult", small), None);
         assert_eq!(key_counter(ganon, item::HOOKSHOT.get()), None);
     }

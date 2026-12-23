@@ -10,11 +10,12 @@
 //! at the Bottom of the Well's entrance.
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 use ounce_romfs::{ActorPack, Romfs};
 use zootr::known::flag;
 
 use super::water::{Bounds, Water};
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// A lens floor's marker carries both words in its name.
 const MARK: [&str; 2] = ["GlassOfTruth", "Floor"];
@@ -68,7 +69,7 @@ pub fn beside(walls: &[Water], p: [f32; 3]) -> bool {
 /// tried every quarter metre: a gap's ends can lie well clear of the
 /// wall it crosses.
 pub fn across(walls: &[Water], a: [f32; 3], b: [f32; 3]) -> bool {
-    let steps = (super::graph::dist(a, b) / 0.25).ceil().max(1.0) as usize;
+    let steps = (dist(a, b) / 0.25).ceil().max(1.0) as usize;
     (0..=steps).any(|i| {
         let t = i as f32 / steps as f32;
         beside(walls, std::array::from_fn(|k| a[k] + (b[k] - a[k]) * t))

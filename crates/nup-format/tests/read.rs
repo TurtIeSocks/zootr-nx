@@ -76,6 +76,30 @@ fn extracts_a_tree() {
 }
 
 #[test]
+fn lists_a_folders_files_by_their_paths() {
+    let bytes = base(&[
+        ("romfs/a.txt", b"hi"),
+        ("romfs/Pack/Deep/one.bin", b"1"),
+        ("romfs/Pack/two.bin", b"2"),
+    ]);
+    let nup = open("files", &bytes).unwrap();
+    let romfs = nup.packages()[0].romfs.unwrap();
+    let paths = |dir| {
+        let mut files = nup.files(dir).unwrap();
+        files.sort_by(|a, b| a.0.cmp(&b.0));
+        for (path, file) in &files {
+            assert_eq!(nup.find(dir, path), Some(Node::File(*file)));
+        }
+        files.into_iter().map(|(path, _)| path).collect::<Vec<_>>()
+    };
+    assert_eq!(paths(romfs), ["Pack/Deep/one.bin", "Pack/two.bin", "a.txt"]);
+    let Some(Node::Dir(pack)) = nup.find(romfs, "Pack") else {
+        panic!("no Pack");
+    };
+    assert_eq!(paths(pack), ["Deep/one.bin", "two.bin"]);
+}
+
+#[test]
 fn rejects_a_bad_toc_hash() {
     let mut bytes = base(&[("romfs/a.txt", b"hi")]);
     bytes[0x20] ^= 1;
@@ -223,6 +247,12 @@ fn reads_several_packages() {
     assert_eq!(
         (b.kind, u.kind, u.version),
         (Kind::Base, Kind::Update, 131072)
+    );
+    assert_eq!(nup.find_package(TITLE | 0x800, 131072), Some(u));
+    assert_eq!(
+        nup.find_package(TITLE, 131072),
+        None,
+        "the base is version 0"
     );
     let Some(Node::File(f)) = nup.find(u.romfs.unwrap(), "a") else {
         panic!()

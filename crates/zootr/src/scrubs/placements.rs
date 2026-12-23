@@ -5,6 +5,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use anyhow::Result;
 use ounce_formats::Byml;
+use ounce_formats::vec3::flat;
 
 use super::spots::{Branch, Scrub, edits, plain};
 use super::{ACTOR, ATTACKED, HEART, ITEM, LIKE, NEUTRAL, PRICED, SOLD_OUT, TALK, TEXT};
@@ -55,7 +56,7 @@ pub fn leaves(root: &Byml, gone: &[(u64, String)]) -> Result<Vec<(u64, String)>>
             Some((at(a, actor::ENEMY_SCRUB_BUSINESS)?, flag))
         })
         .collect();
-    let on = |p: [f32; 3], q: [f32; 3]| checks::flat(p, q) < 0.5 && (p[1] - q[1]).abs() < 0.5;
+    let on = |p: [f32; 3], q: [f32; 3]| flat(p, q) < 0.5 && (p[1] - q[1]).abs() < 0.5;
     Ok(all
         .iter()
         .filter_map(|a| {

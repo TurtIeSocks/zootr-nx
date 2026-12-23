@@ -8,15 +8,16 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::Byml;
+use ounce_formats::vec3::dist;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::checks::{self, GYAML, actors, bancs, hash_of, is_child, str_field, vec3};
 use crate::known::{actor, field};
 use crate::per_dump::PerDump;
+use crate::placed::map_of;
 use crate::rails::{Rail, rails_from};
 use crate::settings::NewGame;
-use crate::warp::map_of;
 use crate::world::{Presence, presence_of};
 
 /// A placement: the map it's in, its hash, its actor and where it stands.
@@ -163,7 +164,7 @@ fn placed(map: &str, a: &Byml) -> Result<Placed> {
 
 /// The flag bugs dropped on soil `a` set.
 fn bugs(a: &Byml) -> Option<String> {
-    let dynamic = a.as_map().ok()?.get(checks::DYNAMIC)?;
+    let dynamic = a.look(checks::DYNAMIC)?;
     str_field(dynamic, field::DIVE_INSECT_GAME_DATA.get()).map(str::to_owned)
 }
 
@@ -219,7 +220,7 @@ fn plant(rel: &str, root: &Byml, a: &Byml, by_hash: &HashMap<u64, &Byml>) -> Res
 
 /// How the leaf `a` slows at its stops, from its `Dynamic`.
 fn slow(a: &Byml) -> Option<Slow> {
-    let dynamic = a.as_map().ok()?.get(field::DYNAMIC.get())?.as_map().ok()?;
+    let dynamic = a.look(field::DYNAMIC)?.as_map().ok()?;
     let f = |key: &str| dynamic.get(key)?.as_float().ok();
     Some(Slow {
         distance: f(field::SLOW_DISTANCE.get())?,
@@ -230,11 +231,11 @@ fn slow(a: &Byml) -> Option<Slow> {
 /// `a`'s links in list `key` (`Links`, `Rails`): each one's name and the
 /// placement or rail it names.
 fn links(a: &Byml, key: &str) -> Vec<(String, u64)> {
-    let list = a.as_map().ok().and_then(|m| m.get(key));
+    let list = a.look(key);
     let list = list.and_then(|l| l.as_array().ok()).map_or(&[][..], |l| l);
     (list.iter())
         .filter_map(|l| {
-            let dst = l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok()?;
+            let dst = checks::dst(l)?;
             Some((str_field(l, "Name").unwrap_or_default().to_owned(), dst))
         })
         .collect()
@@ -245,10 +246,6 @@ fn legs(path: &Rail) -> impl Iterator<Item = ([f32; 3], [f32; 3])> + '_ {
     let close = (path.closed && path.points.len() > 1)
         .then(|| (*path.points.last().unwrap(), path.points[0]));
     path.points.windows(2).map(|w| (w[0], w[1])).chain(close)
-}
-
-fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
 }
 
 fn length(path: &Rail) -> f32 {
@@ -294,7 +291,7 @@ pub struct Near {
 
 /// Every check with every shuffle on, as the ledger deals them.
 pub fn every_check(romfs: &Romfs) -> Result<Vec<checks::ItemCheck>> {
-    let new_game = NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
+    let new_game = NewGame::from_settings(&crate::ledger::every_shuffle())?;
     crate::roster::dealt(romfs, &new_game)
 }
 
@@ -305,7 +302,7 @@ pub fn checks_in(
     every: &[checks::ItemCheck],
     map: &str,
 ) -> Result<Vec<(u64, String, [f32; 3])>> {
-    let placed: HashMap<u64, [f32; 3]> = (crate::warp::placements_in(romfs, map)?.into_iter())
+    let placed: HashMap<u64, [f32; 3]> = (crate::placed::placements_in(romfs, map)?.into_iter())
         .filter_map(|p| Some((p.hash?, p.pose.at)))
         .collect();
     let mut out: Vec<_> = (every.iter())

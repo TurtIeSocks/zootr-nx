@@ -12,17 +12,17 @@ use std::sync::OnceLock;
 
 use anyhow::Result;
 use ounce_formats::vec3::{cross, dot, sub};
-use ounce_formats::{BymlMap, ShapeMesh, paths};
+use ounce_formats::{BymlMap, Fields, ShapeMesh, paths};
 use ounce_romfs::{ActorPack, Romfs};
 
 use super::filter::{Filter, Touch};
 use super::near::Near;
 use super::shape::{
     BODY_SHAPE, ENTRY_NAME, FILE, Physics, RIGID_BODIES, SHAPES, Solid, cached, maps, parts_of,
-    physics_of, place, text,
+    physics_of, place,
 };
 use crate::known::field;
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// Where the shape meshes live, by the name a `PhshMeshPath` gives.
 const MESHES: &str = "Phive/Shape/Dcc/";
@@ -41,7 +41,7 @@ pub struct Wall {
 
 impl Wall {
     /// `mesh` moved into the world by `pose`.
-    pub fn posed(name: &str, mesh: &ShapeMesh, pose: &crate::warp::Pose) -> Self {
+    pub fn posed(name: &str, mesh: &ShapeMesh, pose: &crate::placed::Pose) -> Self {
         Self::posed_where(name, mesh, pose, |_| true)
     }
 
@@ -50,7 +50,7 @@ impl Wall {
     pub fn posed_where(
         name: &str,
         mesh: &ShapeMesh,
-        pose: &crate::warp::Pose,
+        pose: &crate::placed::Pose,
         keep: impl Fn(usize) -> bool,
     ) -> Self {
         let at: Vec<[f32; 3]> = mesh.vertices.iter().map(|&v| place(v, pose)).collect();
@@ -176,28 +176,28 @@ pub fn mesh_names(romfs: &Romfs, filter: &Filter, actor: &str) -> Result<Vec<Mes
     };
     let mut bodies = HashMap::new();
     for body in maps(&set, RIGID_BODIES.get()) {
-        let Some(body) = resolved(&pack, text(body, FILE.get()))? else {
+        let Some(body) = resolved(&pack, body.text(FILE))? else {
             continue;
         };
-        let Some(shape) = text(&body, BODY_SHAPE.get()) else {
+        let Some(shape) = body.text(BODY_SHAPE) else {
             continue;
         };
-        let air = text(&body, field::SUB_LAYER_ENTITY.get()) == Some(field::AIR_WALL.get());
+        let air = body.text(field::SUB_LAYER_ENTITY) == Some(field::AIR_WALL.get());
         let masks = [
-            filter.layer_mask(text(&body, field::ENABLE_LAYER_HIT_MASK.get())),
-            filter.sub_layer_mask(text(&body, field::ENABLE_SUB_LAYER_HIT_MASK.get())),
+            filter.layer_mask(body.text(field::ENABLE_LAYER_HIT_MASK)),
+            filter.sub_layer_mask(body.text(field::ENABLE_SUB_LAYER_HIT_MASK)),
         ];
         bodies.insert(shape.to_owned(), (air, masks));
     }
     let mut out = vec![];
     for shape in maps(&set, SHAPES.get()) {
-        let name = text(shape, ENTRY_NAME).unwrap_or_default();
-        let Some(param) = resolved(&pack, text(shape, FILE.get()))? else {
+        let name = shape.text(ENTRY_NAME).unwrap_or_default();
+        let Some(param) = resolved(&pack, shape.text(FILE))? else {
             continue;
         };
         let (air, body) = bodies.get(name).copied().unwrap_or((false, [u64::MAX; 2]));
         for mesh in maps(&param, field::PHSH_MESH.get()) {
-            if let Some(path) = text(mesh, field::PHSH_MESH_PATH.get()) {
+            if let Some(path) = mesh.text(field::PHSH_MESH_PATH) {
                 let file = paths::file_name(path);
                 out.push(MeshUse {
                     name: file.trim_end_matches(".phsh").to_owned(),
@@ -641,7 +641,7 @@ mod tests {
         };
         let game = Path::new(crate::game::DEV_DUMP);
         let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
-        let placed = crate::warp::placements_in(&romfs, deku).unwrap();
+        let placed = crate::placed::placements_in(&romfs, deku).unwrap();
         let walls = walls(&romfs, game, deku, &placed).unwrap();
         let named = |ridable: bool| {
             (walls.solid.iter())

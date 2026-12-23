@@ -5,15 +5,16 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 
-use super::landing::flat;
 use super::quest::steps;
 use super::{Halt, NPC, Planner, Ready, Trigger, anchor, lazy};
 use crate::cutscenes::Catalogue;
 use crate::gifts::{self, Gift, How};
 use crate::known::{Name, actor, field, flag, flow, item, scene};
+use crate::placed::{self, Pose};
 use crate::settings::DungeonRewards;
-use crate::warp::{self, Pose, Side};
+use crate::warp::{self, Side};
 use crate::{flows, gates, rsdb};
 
 const SHEIK: &str = "Sheik";
@@ -182,9 +183,9 @@ impl Planner<'_> {
             let why = format!("no trigger: {giver} isn't placed in {}", gift.area);
             return Ok((Trigger::Skip(why), None));
         };
-        let child = warp::era(&map);
+        let child = placed::era(&map);
         // A giver there only past a quest step, as Malon at the ranch.
-        let placed = warp::placements_in(self.romfs, &map)?;
+        let placed = placed::placements_in(self.romfs, &map)?;
         let presence = placed
             .into_iter()
             .find(|p| p.name == giver)
@@ -227,7 +228,7 @@ impl Planner<'_> {
             let why = format!("no trigger: {} isn't placed in {}", gift.flow, gift.area);
             return Ok((Trigger::Skip(why), None));
         };
-        let child = warp::era(&map);
+        let child = placed::era(&map);
         let trigger = Trigger::Play {
             map: Some(map),
             event: event.into(),
@@ -265,7 +266,7 @@ impl Planner<'_> {
 
     /// The map that places `giver` in `area`, and where.
     pub(super) fn giver(&mut self, giver: &str, area: &str) -> Result<Option<(String, Pose)>> {
-        let placed = warp::placements(self.romfs, giver)?;
+        let placed = placed::placements(self.romfs, giver)?;
         let maps = self.maps(area)?;
         Ok(placed.into_iter().find(|(map, _)| maps.contains_key(map)))
     }
@@ -277,14 +278,14 @@ impl Planner<'_> {
             return Ok((Trigger::Skip(why), None));
         };
         let maps = self.maps(gift.area)?;
-        let has = |era| maps.keys().any(|m| warp::era(m) == Some(era));
+        let has = |era| maps.keys().any(|m| placed::era(m) == Some(era));
         let child = match (gift.giver.starts_with(SHEIK), has(true), has(false)) {
             (true, _, _) => Some(false),
             (_, true, _) => Some(true),
             (_, false, true) => Some(false),
             _ => None,
         };
-        let of_era = |era| maps.keys().find(|m| warp::era(m) == era);
+        let of_era = |era| maps.keys().find(|m| placed::era(m) == era);
         let map = of_era(child).or_else(|| of_era(None)).cloned();
         let at = match &map {
             Some(map) => self.step_in(gift.area, map, &event)?,
@@ -309,7 +310,7 @@ impl Planner<'_> {
         map: &str,
         event: &str,
     ) -> Result<Option<[f32; 3]>> {
-        let Some((Some(hash), request)) = warp::requested(self.romfs, event)?.remove(map) else {
+        let Some((Some(hash), request)) = placed::requested(self.romfs, event)?.remove(map) else {
             return Ok(None);
         };
         let sensors = lazy(&mut self.sensors, || gates::sensors(self.romfs))?;
@@ -385,7 +386,7 @@ mod tests {
     use super::*;
     use crate::dev::hold::preset;
     use crate::known::{map, scene};
-    use crate::nav::graph::dist;
+    use ounce_formats::vec3::dist;
 
     fn songs_and_fairies(planned: &[Planned]) -> Vec<&Planned> {
         let of = |p: &&Planned| {

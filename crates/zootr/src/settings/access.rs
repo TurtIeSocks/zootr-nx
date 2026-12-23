@@ -60,3 +60,27 @@ picks! {
         Freed = "freed": "Freed";
     }
 }
+
+/// The Gerudo Fortress's cells, each with a carpenter.
+pub const CELLS: usize = 4;
+
+/// The cell Gerudo Fortress Fast leaves jailed, as Ship does: the 1 Torch
+/// Jail, the one off the fortress floor.
+const ONE_TORCH_JAIL: usize = 1;
+
+impl GerudoFortress {
+    /// Whether cell `n`, counting from 1, starts jailed.
+    pub fn jails(self, n: usize) -> bool {
+        match self {
+            Self::Normal => true,
+            Self::Fast => n == ONE_TORCH_JAIL,
+            Self::Freed => false,
+        }
+    }
+
+    /// How many cells start jailed: the thief checks and keys it keeps in
+    /// the pool.
+    pub fn jailed(self) -> usize {
+        (1..=CELLS).filter(|&n| self.jails(n)).count()
+    }
+}

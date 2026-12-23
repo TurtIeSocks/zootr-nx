@@ -11,6 +11,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
@@ -18,13 +19,13 @@ use super::Dev;
 use crate::live::Memory;
 use crate::nav::climb::Climb;
 use crate::nav::drive::{ARRIVE, Drive, Ride};
-use crate::nav::graph::{Graph, NoClimb, dist};
+use crate::nav::graph::{Graph, NoClimb};
 use crate::nav::kinds;
 use crate::nav::went::{Done, Went};
 use crate::nav::{Level, here};
+use crate::placed::Placement;
 use crate::play::Input;
 use crate::target;
-use crate::warp::Placement;
 
 /// How long a climb takes at most: the walk, the ride and their grace.
 pub const BUDGET: Duration = Duration::from_secs(60);

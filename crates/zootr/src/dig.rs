@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
@@ -16,8 +16,7 @@ use crate::actors::{COMPONENTS, MODEL};
 use crate::checks::Drop;
 use crate::gifts::{self, GIFTS};
 use crate::known::{Name, actor};
-use crate::made::item_pack;
-use crate::settings::NewGame;
+use crate::made::Items;
 
 /// Dampe's flow, and the actor his dig shows.
 const DAMPE: &Name = actor::NPC_HYLIA_DAMPE_001;
@@ -40,14 +39,14 @@ struct Model {
 }
 
 /// The model `item`'s own actor is drawn with.
-fn model(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result<Model> {
-    let pack = item_pack(romfs, item, new_game)?;
+fn model(romfs: &Romfs, item: &str, items: &Items) -> Result<Model> {
+    let pack = items.pack(romfs, item)?;
     let param = pack
         .actor_param()?
         .with_context(|| format!("{item} has no actor of its own"))?;
     let reference = param
         .get(COMPONENTS)
-        .and_then(|c| c.as_map().ok()?.get(MODEL.get())?.as_string().ok())
+        .and_then(|c| c.text(MODEL))
         .with_context(|| format!("{item} has no model"))?
         .to_string();
     let mut files = Vec::new();
@@ -57,11 +56,7 @@ fn model(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result<Model> {
             .find(&at)
             .with_context(|| format!("{item}'s pack has no {at}"))?;
         let doc = Byml::from_binary(data).with_context(|| format!("{item}: {path}"))?;
-        next = doc
-            .as_map()?
-            .get(PARENT)
-            .and_then(|p| p.as_string().ok())
-            .map(ToString::to_string);
+        next = doc.as_map()?.text(PARENT).map(ToString::to_string);
         files.push((path, data.to_vec()));
     }
     Ok(Model { reference, files })
@@ -87,7 +82,7 @@ pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     drops: &HashMap<u64, Drop>,
-    new_game: &NewGame,
+    items: &Items,
 ) -> Result<()> {
     let gift = GIFTS
         .iter()
@@ -97,7 +92,7 @@ pub fn write(
     if item == gift.item {
         return Ok(());
     }
-    let model = model(romfs, item, new_game)?;
+    let model = model(romfs, item, items)?;
     let rel = rel(PIECE);
     let raw = romfs.read(&rel)?;
     let sarc = Sarc::new(&raw).with_context(|| format!("reading {rel}"))?;
@@ -121,6 +116,7 @@ pub fn write(
 mod tests {
     use super::*;
     use crate::known::item;
+    use crate::settings::NewGame;
 
     const PRIZE: &Name = item::BOMBCHU_BUNDLE_SMALL;
 
@@ -131,7 +127,13 @@ mod tests {
         let dir = scratch::dir("zootr-dig");
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(PRIZE.to_string()))]);
-        write(romfs, &mut builder, &drops, &NewGame::rings()).unwrap();
+        write(
+            romfs,
+            &mut builder,
+            &drops,
+            &Items::new(&NewGame::rings(), &[]),
+        )
+        .unwrap();
         let files = builder.finish().unwrap();
         let data = crate::game::read_built(romfs, &dir, &rel(PIECE));
         (data, files)
@@ -150,7 +152,7 @@ mod tests {
         let (data, files) = written(&romfs);
         assert_eq!(files, [rel(PIECE), romfs.restbl_rel().unwrap()]);
         let sarc = Sarc::new(&data).unwrap();
-        let prize = model(&romfs, PRIZE, &NewGame::rings()).unwrap();
+        let prize = model(&romfs, PRIZE, &Items::new(&NewGame::rings(), &[])).unwrap();
         let raw = romfs.read(&rel(PIECE)).unwrap();
         let (mut now, mut vanilla) = (components(&sarc), components(&Sarc::new(&raw).unwrap()));
         let lent = now.as_mut_map().unwrap().remove(MODEL.get()).unwrap();
@@ -169,7 +171,7 @@ mod tests {
             return;
         };
         for check in crate::roster::all(&romfs).unwrap() {
-            model(&romfs, &check.item, &NewGame::rings()).unwrap();
+            model(&romfs, &check.item, &Items::new(&NewGame::rings(), &[])).unwrap();
         }
     }
 
@@ -180,7 +182,13 @@ mod tests {
         };
         let dir = scratch::dir("zootr-dig-vanilla");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        write(&romfs, &mut builder, &HashMap::new(), &NewGame::rings()).unwrap();
+        write(
+            &romfs,
+            &mut builder,
+            &HashMap::new(),
+            &Items::new(&NewGame::rings(), &[]),
+        )
+        .unwrap();
         assert_eq!(builder.finish().unwrap().len(), 1);
     }
 }

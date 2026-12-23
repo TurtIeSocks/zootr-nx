@@ -10,8 +10,10 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 use zootr_hook::goal_key::{EVENT, GOAL};
 
+use crate::dungeon::Dungeon;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{GameData, Op};
+use crate::goals::Gate;
 use crate::grant;
 use crate::rsdb;
 use crate::settings::NewGame;
@@ -19,7 +21,7 @@ use crate::steps::{BANC, arg};
 
 /// [`GOAL`]: `new_game`'s key goal, else false.
 pub(crate) fn exp(gd: &GameData, new_game: &NewGame) -> Result<(String, Vec<Op>)> {
-    let program = match new_game.key_goal() {
+    let program = match Gate::GanonsBossKey.goal(new_game) {
         Some(goal) => goal.program(gd)?,
         None => crate::goals::never(gd)?,
     };
@@ -29,7 +31,7 @@ pub(crate) fn exp(gd: &GameData, new_game: &NewGame) -> Result<(String, Vec<Op>)
 /// Add [`EVENT`] to the map change flow: Link holds up the castle's boss
 /// key copy, as a gift with no giver does ([`grant::held`]).
 pub(crate) fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    let key = crate::key_tints::boss(crate::keys::castle());
+    let key = crate::key_tints::boss(Dungeon::GanonsCastle);
     let call = grant::holding(&grant::held(romfs)?, &key, None)?;
     flows::edit(romfs, rewrites, BANC, |flow| {
         let main = flow.push(call);
@@ -48,7 +50,6 @@ mod tests {
     use zootr_hook::goal_key::HELD;
 
     use super::*;
-    use crate::known::flag;
 
     #[test]
     fn the_key_s_event_binds_the_getting_flows() {
@@ -73,7 +74,7 @@ mod tests {
     fn the_hook_reads_the_goal_and_the_castle_key_by_their_hashes() {
         needs_names!();
         assert_eq!(murmur3(GOAL.0), GOAL.1);
-        let held = crate::keys::boss_flag(flag::INSIDE_GANON_CASTLE);
+        let held = crate::keys::boss_flag(Dungeon::GanonsCastle);
         assert_eq!(murmur3(&held), HELD, "{held}");
     }
 }

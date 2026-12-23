@@ -783,7 +783,7 @@ fn kept_ids(dir: &Path) -> Result<String> {
 mod tests {
     use super::{HELD, ROLLED, data_dir, described, kept_ids, offers, rolls, unrolled};
     use crate::settings::{
-        At, DungeonKeys, FortressKeys, Id, OpenForest, Pick, Setting, Settings, StartingAge, Words,
+        At, DungeonKeys, FortressKeys, OpenForest, Pick, Setting, Settings, StartingAge, Words,
     };
 
     #[test]
@@ -875,8 +875,8 @@ mod tests {
         // A split option stays, so a file names it only missing a part.
         let mut keys = Settings::new().with(Setting::Keys, DungeonKeys::Mixed);
         assert_eq!(unrolled(&keys), named(DungeonKeys::Mixed.at()));
-        for n in 1..=crate::keys::DUNGEONS.len() {
-            keys.set(Id::Part(Setting::Keys, n), DungeonKeys::Rings);
+        for d in crate::keys::DUNGEONS {
+            keys.set(crate::keys::part(d), DungeonKeys::Rings);
         }
         assert_eq!(unrolled(&keys), None);
     }

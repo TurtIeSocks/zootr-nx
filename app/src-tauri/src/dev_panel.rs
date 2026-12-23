@@ -11,7 +11,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr::check_names;
 use zootr::config::{Config, Target};
-use zootr::warp;
+use zootr::placed;
 use zootr_live::dev::{self, Dev, Place};
 use zootr_live::live::actors::Hidden;
 use zootr_live::live::{self, Memory};
@@ -168,7 +168,7 @@ fn check_name(hash: u64) -> Option<String> {
 #[specta::specta]
 pub(crate) async fn dev_actors(map: String) -> Res<Vec<DevActor>> {
     blocking(move || {
-        let placed = warp::actors_in(&romfs(&Config::load()?)?, &map)?;
+        let placed = placed::actors_in(&romfs(&Config::load()?)?, &map)?;
         Ok(placed
             .into_iter()
             .map(|p| DevActor {
@@ -233,7 +233,7 @@ pub(crate) async fn dev_nearby() -> Res<Vec<DevNear>> {
     blocking(move || {
         let dev = dev_game()?;
         let near = dev.nearby(false)?.0;
-        let placed = warp::actors_in(&romfs(&Config::load()?)?, &dev.state()?.map)?;
+        let placed = placed::actors_in(&romfs(&Config::load()?)?, &dev.state()?.map)?;
         let labels: BTreeMap<u64, String> = (placed.into_iter())
             .filter_map(|p| Some((p.hash?, p.label?)))
             .collect();

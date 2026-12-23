@@ -11,8 +11,8 @@ use ounce_romfs::Romfs;
 
 use super::grid::ITEMS;
 use crate::dev::Place;
-use crate::settings::{NewGame, Settings};
-use crate::{gates, warp};
+use crate::settings::Settings;
+use crate::{gates, placed};
 
 /// The item kinds a load deals, one a risk class: lines, gear, quest,
 /// dungeon, health and two counted bundles (#545's was ammo).
@@ -56,7 +56,7 @@ pub fn holders(
     let made: HashSet<u64> = (wiring.placed.iter())
         .flat_map(|p| p.actors.iter().map(|&(_, hash, _)| hash))
         .collect();
-    let new_game = NewGame::from_settings(settings, &[])?;
+    let new_game = crate::start_edits::new_game(settings)?;
     let mut areas = HashMap::new();
     let mut out = vec![];
     for c in crate::roster::dealt(romfs, &new_game)?
@@ -64,7 +64,7 @@ pub fn holders(
         .filter(|c| made.contains(&c.hash))
     {
         if !areas.contains_key(&c.area) {
-            areas.insert(c.area.clone(), warp::poses_in(romfs, &c.area)?);
+            areas.insert(c.area.clone(), placed::poses_in(romfs, &c.area)?);
         }
         let maps: Vec<&String> = (areas[&c.area].iter())
             .filter(|(_, poses)| poses.contains_key(&c.hash))
@@ -72,7 +72,7 @@ pub fn holders(
             .collect();
         let landed = |m: &&&String| places.iter().any(|p| p.map == ***m);
         let map = (maps.iter().find(landed).or(maps.first()))
-            .map_or_else(|| warp::map_of(&c.file).to_owned(), |m| m.to_string());
+            .map_or_else(|| placed::map_of(&c.file).to_owned(), |m| m.to_string());
         out.push(Holder { hash: c.hash, map });
     }
     out.sort_unstable_by_key(|h| h.hash);
@@ -143,7 +143,7 @@ mod tests {
         let settings = super::super::settings().unwrap();
         let places = crate::dev::places(&romfs).unwrap();
         let holders = holders(&romfs, &settings, &places).unwrap();
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let heart = crate::known::actor::OBJ_HEART_CONTAINER.to_string();
         let hearts: Vec<u64> = (dealt.iter())

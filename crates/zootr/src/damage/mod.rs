@@ -6,8 +6,8 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::Byml;
 use ounce_formats::murmur3;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ActorPack, Romfs};
 
 use crate::items::show;
@@ -218,7 +218,7 @@ fn life_files(pack: &ActorPack, actor: &str) -> Result<(Option<String>, Option<S
         None => None,
     };
     let path = |key: &str| {
-        let own = life.as_ref()?.get(key)?.as_string().ok()?;
+        let own = life.as_ref()?.text(key)?;
         Some(own.to_string())
     };
     match life {
@@ -257,19 +257,13 @@ pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
         _ => HashMap::new(),
     };
     let wave = ext_field("HammerShockwaveDamageParameters").and_then(|w| w.as_map().ok());
-    let shockwave = wave
-        .filter(|w| w.get("IsEnable").and_then(|e| e.as_bool().ok()) == Some(true))
-        .map(|w| {
-            let kills = w.get("IsInstaKill").and_then(|e| e.as_bool().ok());
-            (int(w.get("Damage")).unwrap_or(0), kills == Some(true))
-        });
+    let shockwave = wave.filter(|w| w.flag("IsEnable") == Some(true)).map(|w| {
+        let kills = w.flag("IsInstaKill") == Some(true);
+        (int(w.get("Damage")).unwrap_or(0), kills)
+    });
     let impulse = ext_field("ImpulseDamageParameters").and_then(|i| i.as_map().ok());
     let impulse = impulse
-        .filter(|i| {
-            i.get("IsImpulseDamageEnabled")
-                .and_then(|e| e.as_bool().ok())
-                == Some(true)
-        })
+        .filter(|i| i.flag("IsImpulseDamageEnabled") == Some(true))
         .map(|i| int(i.get("IntensityWeakDamage")).unwrap_or(0));
     let (burns, lift) = match pack.actor_param()? {
         Some(param) => {

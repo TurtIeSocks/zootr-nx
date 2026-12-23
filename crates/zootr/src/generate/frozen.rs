@@ -7,21 +7,21 @@ use std::collections::{HashMap, HashSet};
 use anyhow::{Context, Result, bail, ensure};
 use ounce_romfs::Romfs;
 
-use super::{Extras, Report, StoneHint};
+use super::{Extras, Report, Rolled, StoneHint};
 use crate::checks::ItemCheck;
 use crate::entrances::{Entrances, Shuffle, Table};
 use crate::fill::{self, Filled};
 use crate::hints::{Hint, Place};
 use crate::logic::spend::{self, Sim};
 use crate::logic::{Data, World};
-use crate::rules::{Book, Ctx};
+use crate::rules::Book;
 use crate::settings::{NewGame, Settings};
 use crate::shuffle::{self, Placement};
 use crate::{ice_traps, keys, prices};
 
 /// Pin `new_game`'s doors, starts and stone hints to `report`'s. Prices
 /// roll from the seed as they always did: reports don't keep them.
-pub(super) fn pin(romfs: &Romfs, new_game: &mut NewGame, report: &Report) -> Result<()> {
+pub(super) fn pin(romfs: &Romfs, new_game: &mut Rolled, report: &Report) -> Result<()> {
     let shuffle = Shuffle::of(new_game);
     if shuffle.any() {
         let table = Table::read(romfs)?;
@@ -147,11 +147,11 @@ pub(super) fn played<'a>(
     romfs: &Romfs,
     checks: &'a [ItemCheck],
     placements: &[Placement<'a>],
-    new_game: &NewGame,
+    new_game: &Rolled,
 ) -> Result<(World, Filled<'a>)> {
     let book = Book::load()?;
     let mut data = Data::read(romfs, checks)?;
-    let world = World::from_data(&mut data, &book, &Ctx::new(new_game), checks)?;
+    let world = World::from_data(&mut data, &book, &new_game.ctx(), checks)?;
     let mut at: HashMap<u64, &str> = checks.iter().map(|c| (c.hash, keys::held(c))).collect();
     at.extend(placements.iter().map(|p| (p.check.hash, p.item)));
     let play = world.play(&fill::start(new_game), &at);
@@ -188,7 +188,7 @@ pub fn spend_sim(
         world.beaten(&filled.play.have),
         "logic today doesn't beat this seed, so the sim has nothing to check"
     );
-    let sim = Sim::new(&world, &Book::load()?, &Ctx::new(&new_game))?;
+    let sim = Sim::new(&world, &Book::load()?, &new_game.ctx())?;
     let start = fill::start(&new_game);
     let stuck = sim.stuck(&world, &start, &filled.at, &filled.play);
     let warned = !spend::refuses(new_game.keys);

@@ -56,8 +56,8 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
                 place::WIN_CONDITION,
                 "Triforce Pieces",
                 "How many Triforce pieces the pool holds with Triforce Hunt. Each takes a junk item's place",
-                (1, crate::hunt::MOST, 1),
-                crate::hunt::TOTAL,
+                (1, Hunt::MOST, 1),
+                Hunt::TOTAL,
             ),
         ),
         any_of(
@@ -67,8 +67,8 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
                 place::WIN_CONDITION,
                 "Triforce Pieces Needed",
                 "How many Triforce pieces Link needs to win with Triforce Hunt. No more than the pool holds",
-                (1, crate::hunt::MOST, 1),
-                crate::hunt::NEEDED,
+                (1, Hunt::MOST, 1),
+                Hunt::NEEDED,
             ),
         ),
         base(

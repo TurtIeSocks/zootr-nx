@@ -27,11 +27,11 @@
 use anyhow::Result;
 use oot_api::Ability;
 
-use super::{CARD, CELLS, Cell, jailed, jailed_count};
+use super::{CARD, CELLS, Cell};
 use crate::key_tints;
-use crate::keys::{FORTRESS_N, KeyMode};
+use crate::keys::KeyPlace;
 use crate::rules::{Book, Ctx, Need};
-use crate::settings::{FortressKeys, GerudoFortress, Setting};
+use crate::settings::{FortressKeys, GerudoFortress, KeyMode, Setting};
 use crate::vocab::Event;
 
 /// What the check at placement `hash`, holding `item` in the game, needs
@@ -78,7 +78,7 @@ fn by_mode(ctx: &Ctx, need: impl Fn(GerudoFortress) -> Result<Need>) -> Result<N
 /// Inside `cell` under `mode`: open from the start when freed, else
 /// opened.
 fn inside(book: &Book, ctx: &Ctx, cell: &Cell, mode: GerudoFortress) -> Result<Need> {
-    match jailed(mode, cell) {
+    match mode.jails(cell.n) {
         true => Ok(Need::All(vec![beaten(book, ctx, cell)?, key(ctx, mode)])),
         false => reach(book, ctx, cell),
     }
@@ -87,7 +87,7 @@ fn inside(book: &Book, ctx: &Ctx, cell: &Cell, mode: GerudoFortress) -> Result<N
 /// Every cell jailed under `mode` opened.
 fn all_open(book: &Book, ctx: &Ctx, mode: GerudoFortress) -> Result<Need> {
     let mut needs = vec![key(ctx, mode)];
-    for cell in CELLS.iter().filter(|c| jailed(mode, c)) {
+    for cell in CELLS.iter().filter(|c| mode.jails(c.n)) {
         needs.push(beaten(book, ctx, cell)?);
     }
     Ok(Need::All(needs))
@@ -118,12 +118,12 @@ fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
     };
     let ask = |keys| match keys {
         FortressKeys::Vanilla | FortressKeys::Start => Need::Always,
-        _ if jailed_count(mode) == 0 => Need::Always,
+        _ if mode.jailed() == 0 => Need::Always,
         FortressKeys::Rings => copies(1),
-        FortressKeys::Singles => copies(jailed_count(mode) as u32),
-        FortressKeys::Mixed => match ctx.keys.mode(FORTRESS_N) {
+        FortressKeys::Singles => copies(mode.jailed() as u32),
+        FortressKeys::Mixed => match ctx.keys.mode(KeyPlace::Fortress) {
             KeyMode::Rings => copies(1),
-            KeyMode::Singles => copies(jailed_count(mode) as u32),
+            KeyMode::Singles => copies(mode.jailed() as u32),
         },
     };
     (ctx.each_open(Setting::FortressKeys, ask)).unwrap_or_else(|| ask(ctx.keys.fortress()))
@@ -133,7 +133,7 @@ fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
 mod tests {
     use super::*;
     use crate::rules::Have;
-    use crate::settings::{FortressKeys as Keys, GerudoFortress as Mode, NewGame, Settings, Words};
+    use crate::settings::{FortressKeys as Keys, GerudoFortress as Mode, Settings, Words};
     use crate::vocab::Item;
     use crate::world::Era;
 
@@ -146,7 +146,7 @@ mod tests {
         let settings = Settings::new()
             .with(Setting::GerudoFortress, mode)
             .with(Setting::FortressKeys, keys);
-        Ctx::new(&NewGame::from_settings(&settings, &[]).unwrap())
+        Ctx::unrolled(&crate::start_edits::new_game(&settings).unwrap())
     }
 
     /// Link with `items` and `copies` Fortress key copies.

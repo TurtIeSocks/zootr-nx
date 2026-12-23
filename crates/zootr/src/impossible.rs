@@ -242,10 +242,10 @@ mod tests {
         let mut settings = every_kind();
         settings.extend(on.iter().map(|&t| (t, true.into())));
         let settings = crate::settings::favorites::randomizer_and(settings);
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = NewGame::from_settings(&settings).unwrap();
         let checks = crate::roster::dealt(romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
         let fixed = Fixed::new();
         let deal = deal(&checks, &fixed, &new_game).unwrap();
         let start = fill::start(&new_game);

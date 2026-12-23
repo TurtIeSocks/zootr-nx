@@ -9,12 +9,13 @@ use std::collections::{HashMap, HashSet};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
+use zootr::generate::Rolled;
 use zootr::history::History;
+use zootr::keys::KeyModes;
 use zootr::logic::World;
 use zootr::logic::sets::{KEEP, Sets};
-use zootr::rules::{Book, Ctx};
+use zootr::rules::Book;
 use zootr::seed_names::SeedNames;
-use zootr::settings::NewGame;
 
 /// The installed seed, as a card names it.
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
@@ -28,7 +29,7 @@ pub(crate) struct SeedLabel {
 pub(crate) struct Seed {
     /// The run's seed. None for a game with every shuffle on.
     pub(crate) label: Option<SeedLabel>,
-    pub(crate) new_game: NewGame,
+    pub(crate) new_game: Rolled,
     /// What the seed put at each check.
     placed: HashMap<u64, String>,
 }
@@ -40,7 +41,7 @@ pub(crate) fn seed(romfs: &Romfs, id: Option<u32>) -> anyhow::Result<Seed> {
     let Some(id) = id else {
         return Ok(Seed {
             label: None,
-            new_game: NewGame::from_settings(&zootr::ledger::every_shuffle(), &[])?,
+            new_game: zootr::start_edits::new_game(&zootr::ledger::every_shuffle())?.into(),
             placed: HashMap::new(),
         });
     };
@@ -85,7 +86,7 @@ pub(crate) struct Summed {
 /// vanilla game.
 pub(crate) fn summed(romfs: &Romfs, book: &Book, seed: &Seed) -> anyhow::Result<Summed> {
     let dealt = zootr::roster::dealt(romfs, &seed.new_game)?;
-    let world = World::build(romfs, book, &Ctx::new(&seed.new_game), &dealt)?;
+    let world = World::build(romfs, book, &seed.new_game.ctx(), &dealt)?;
     let held: HashMap<u64, &str> = match seed.label {
         Some(_) => (seed.placed.iter())
             .map(|(h, i)| (*h, i.as_str()))
@@ -102,7 +103,7 @@ pub(crate) fn summed(romfs: &Romfs, book: &Book, seed: &Seed) -> anyhow::Result<
     let sets = Sets::new(&world, &start, &pool, KEEP);
     let reached = (seed.label.is_some()).then(|| world.play(&start, &held).reached);
     // An event has no actor to name it by: it reads as its id made readable.
-    let names = SeedNames::load(romfs, pool.keys().copied())?.keys(seed.new_game.key_modes());
+    let names = SeedNames::load(romfs, pool.keys().copied())?.keys(KeyModes::of(&seed.new_game));
     Ok(Summed {
         sets,
         names,
@@ -176,13 +177,13 @@ mod tests {
     }
 
     fn every_shuffle(label: Option<SeedLabel>, romfs: &Romfs) -> Seed {
-        let new_game = NewGame::from_settings(&zootr::ledger::every_shuffle(), &[]).unwrap();
+        let new_game = zootr::start_edits::new_game(&zootr::ledger::every_shuffle()).unwrap();
         let placed = (zootr::roster::dealt(romfs, &new_game).unwrap().iter())
             .map(|c| (c.hash, zootr::keys::held(c).to_owned()))
             .collect();
         Seed {
             label,
-            new_game,
+            new_game: new_game.into(),
             placed,
         }
     }

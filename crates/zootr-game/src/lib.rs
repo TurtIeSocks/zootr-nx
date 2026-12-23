@@ -35,6 +35,7 @@ pub mod names;
 pub mod nearest;
 pub mod per_dump;
 pub mod per_seed;
+pub mod placed;
 pub mod plain;
 pub mod platform;
 pub mod progress;

@@ -315,7 +315,7 @@ pub fn place(rel: &str, root: &mut Byml, course: Option<&Course>) -> Result<bool
     let Some(course) = course else {
         return Ok(false);
     };
-    if crate::warp::map_of(rel) != map::IRON_KNUCKLE_WHITE_STAGE.get() {
+    if crate::placed::map_of(rel) != map::IRON_KNUCKLE_WHITE_STAGE.get() {
         return Ok(false);
     }
     let mut changed = false;

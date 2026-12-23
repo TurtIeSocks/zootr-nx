@@ -237,6 +237,9 @@ rows! {
         preset_sound_to: Code,
         minus_header: Code,
     }
+    sizes: Sizes {
+        breakables: Code,
+    }
     imports: Imports {
         npad_full: Import,
         npad_handheld: Import,
@@ -249,6 +252,7 @@ rows! {
         gamedata: Global,
         world: Global,
         pouch_menu: Global,
+        actors: Global,
     }
     bss: Bss {
         manager: Global,
@@ -266,6 +270,10 @@ rows! {
         movement: Vtable,
         controller: Vtable,
         life: Vtable,
+        heap_frame: Vtable,
+        heap_list: Vtable,
+        heap_unit: Vtable,
+        heap_general: Vtable,
     }
     regions: Regions {
         cave: Code,

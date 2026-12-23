@@ -7,7 +7,7 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::layout::{Tree, add_part, move_pane};
-use ounce_formats::{Byml, BymlDoc, BymlMap, replace_every};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, replace_every};
 use ounce_romfs::ModBuilder;
 
 use super::{LIKE, NAME};
@@ -98,14 +98,9 @@ fn entry(root: &mut Byml) -> Result<()> {
 
 /// Whether table row `row` lists actor `name`.
 fn names(row: &Byml, name: &str) -> bool {
-    let actors = row.as_map().ok().and_then(|m| m.get(field::ACTOR.get()));
+    let actors = row.look(field::ACTOR);
     let actors = actors.and_then(|a| a.as_array().ok()).unwrap_or_default();
-    actors.iter().any(|a| {
-        a.as_map()
-            .ok()
-            .and_then(|m| m.get(field::ACTOR_SHORT.get()))
-            == Some(&Byml::String(name.into()))
-    })
+    (actors.iter()).any(|a| a.text(field::ACTOR_SHORT) == Some(name))
 }
 
 #[cfg(test)]

@@ -6,13 +6,13 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_field};
 use crate::known::field;
+use crate::placed::{Placement, files_of, map_of, pose_of};
 use crate::shape::{Part, Solid, link_param, shape_of, solid, tight};
-use crate::warp::{Placement, map_of, pose_of};
 
 /// The actors that mark an area: `LocationArea`, and kin with a shape of
 /// their own (the ranch's).
@@ -90,10 +90,7 @@ impl Regions {
 
     /// `map`'s areas, when it holds more than one.
     pub fn of_map(romfs: &Romfs, map: &str) -> Result<Option<Regions>> {
-        let rels: Vec<String> = (banc_files(romfs)?.into_iter())
-            .filter(|rel| map_of(rel) == map)
-            .collect();
-        let regions = Self::of(romfs, &rels)?;
+        let regions = Self::of(romfs, &files_of(romfs, map)?)?;
         let names: BTreeSet<&str> = regions.regions.iter().map(|r| r.name.as_str()).collect();
         Ok((names.len() > 1).then_some(regions))
     }
@@ -192,12 +189,7 @@ impl Regions {
 /// The placement hashes an anchor's links point at: the volumes it shows
 /// in.
 fn shown_in(anchor: &Byml) -> Vec<u64> {
-    let links = (anchor.as_map().ok())
-        .and_then(|m| m.get("Links"))
-        .and_then(|l| l.as_array().ok());
-    (links.into_iter().flatten())
-        .filter_map(|l| l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok())
-        .collect()
+    crate::checks::linked(anchor).collect()
 }
 
 /// A volume placement `a` of `actor` as the area `name`: its pack's own
@@ -210,7 +202,7 @@ fn region(
     name: &str,
     dynamic: Option<&Byml>,
 ) -> Result<Region> {
-    let round = (dynamic.and_then(|d| d.as_map().ok()?.get("RigidBodyShapeType")))
+    let round = (dynamic.and_then(|d| d.look("RigidBodyShapeType")))
         .and_then(|t| t.as_int::<i32>().ok())
         == Some(ROUND);
     let placed = Placement {

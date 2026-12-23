@@ -21,9 +21,9 @@ use crate::checks::{LOOKED, LOOKS};
 use crate::colors::paint::Color;
 use crate::copies::lettered;
 use crate::copies::pointed_at;
-use crate::foreign::Owner;
-use crate::key_tints::{self, KEY_DUNGEONS};
-use crate::keys;
+use crate::foreign::{Foreign, Owner};
+use crate::key_tints;
+use crate::keys::{self, DUNGEONS, KeyPlace};
 use crate::known::{Name, actor, field, item, texture};
 use crate::marks::paint::{Canvas, GOLD, sample};
 use crate::marks::texture_file;
@@ -36,9 +36,8 @@ use crate::settings::NewGame;
 pub enum Look {
     /// An item the seed needs: the metal gold.
     Gold,
-    /// A key of key dungeon `n`, counting from 1 as
-    /// [`key_tints::KEY_DUNGEONS`] does: the metal its color.
-    Key(usize),
+    /// A key of this place: the metal its color.
+    Key(KeyPlace),
     /// A Gold Skulltula token: the wood stained near black, the token on
     /// the lid.
     Skull,
@@ -47,7 +46,8 @@ pub enum Look {
     Heart,
 }
 
-const _: () = assert!(LOOKS.len() == 3 + KEY_DUNGEONS);
+// Three, each dungeon's with keys, and the Fortress's.
+const _: () = assert!(LOOKS.len() == 3 + DUNGEONS.len() + 1);
 
 /// The skull look's stain and the heart look's tint, lifted by each
 /// texel's brightness so the grain stays.
@@ -70,12 +70,12 @@ impl Look {
             Look::Gold => LOOKS[0],
             Look::Skull => LOOKS[1],
             Look::Heart => LOOKS[2],
-            Look::Key(n) => LOOKS[2 + n],
+            Look::Key(place) => LOOKS[2 + place.number()],
         }
     }
 
     fn all() -> impl Iterator<Item = Look> {
-        let keys = (1..=KEY_DUNGEONS).map(Look::Key);
+        let keys = KeyPlace::all().map(Look::Key);
         [Look::Gold, Look::Skull, Look::Heart]
             .into_iter()
             .chain(keys)
@@ -85,11 +85,11 @@ impl Look {
     fn paint(self) -> Result<(Part, Color)> {
         Ok(match self {
             Look::Gold => (Part::Metal, GOLD),
-            Look::Key(n) => {
-                let color = key_tints::key_color(n);
+            Look::Key(place) => {
+                let color = key_tints::key_color(place);
                 (
                     Part::Metal,
-                    color.with_context(|| format!("no color for keys {n}"))?,
+                    color.with_context(|| format!("no color for {place:?}'s keys"))?,
                 )
             }
             Look::Skull => (Part::Wood, SKULL_STAIN),
@@ -223,24 +223,24 @@ fn copy(name: &str, look: Look) -> Result<String> {
 /// The look of a chest holding `item` in `new_game`'s seed, in map `rel`,
 /// with looks on. A trap takes the look of what it passes for, and another
 /// player's item is gold when Archipelago classes it progression.
-pub fn of(new_game: &NewGame, item: &str, rel: &str) -> Option<Look> {
-    if let Some(copy) = new_game.foreign.iter().find(|f| f.actor == item) {
+pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &str, rel: &str) -> Option<Look> {
+    if let Some(copy) = foreign.iter().find(|f| f.actor == item) {
         return match &copy.owner {
-            Owner::Trap { .. } => of(new_game, &copy.shows, rel),
+            Owner::Trap { .. } => of(new_game, foreign, &copy.shows, rel),
             Owner::Player { progression, .. } => progression.then_some(Look::Gold),
         };
     }
-    if let Some(dungeon) = key_tints::key_dungeon(item) {
-        return Some(Look::Key(dungeon));
+    if let Some(place) = key_tints::key_place(item) {
+        return Some(Look::Key(place));
     }
     if keys::is_boss(item) || keys::is_small(item) {
-        return keys::dungeon_of(rel).map(Look::Key);
+        return keys::dungeon_of(rel).map(|d| Look::Key(d.into()));
     }
     // A silver rupee takes its own dungeon's key look, wherever it lies.
     // The Ice Cavern has no keys, so its rupees take the gold look.
     if let Some((nn, _)) = crate::silver::copy_of(item) {
         let map = crate::silver::PUZZLES[nn - 1].map;
-        return Some(keys::dungeon_in(map).map_or(Look::Gold, Look::Key));
+        return Some(keys::dungeon_in(map).map_or(Look::Gold, |d| Look::Key(d.into())));
     }
     if item == item::TOKEN_GOLD {
         Some(Look::Skull)
@@ -253,7 +253,7 @@ pub fn of(new_game: &NewGame, item: &str, rel: &str) -> Option<Look> {
 
 /// Points each chest in map `rel` that takes a look at its look's copy, by
 /// what it drops in `new_game`'s seed. Returns how many changed.
-pub fn swap(rel: &str, root: &mut Byml, new_game: &NewGame) -> Result<usize> {
+pub fn swap(rel: &str, root: &mut Byml, new_game: &NewGame, foreign: &[Foreign]) -> Result<usize> {
     if !new_game.chest_looks {
         return Ok(0);
     }
@@ -267,7 +267,7 @@ pub fn swap(rel: &str, root: &mut Byml, new_game: &NewGame) -> Result<usize> {
         }
         let dynamic = actor.as_map()?.get(DYNAMIC);
         let drop = dynamic.and_then(|d| checks::str_field(d, DROP_ACTOR));
-        let Some(look) = drop.and_then(|d| of(new_game, d, rel)) else {
+        let Some(look) = drop.and_then(|d| of(new_game, foreign, d, rel)) else {
             continue;
         };
         let copy = copy(&gyaml, look)?;
@@ -445,12 +445,11 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::foreign::Foreign;
-    use crate::known::flag;
+    use crate::dungeon::Dungeon;
 
     const FOREST: &str = "Banc/ForestTemple/FakeRoom.bcett.byml.zs";
 
-    fn seed() -> NewGame {
+    fn seed() -> (NewGame, Vec<Foreign>) {
         let trap = |shows: &Name| Foreign {
             actor: format!("FakeTrap_{}", shows.get()),
             shows: shows.to_string(),
@@ -470,17 +469,18 @@ mod tests {
                 progression,
             },
         };
-        NewGame {
+        let new_game = NewGame {
             chest_looks: true,
             major: [item::HOOKSHOT.to_string()].into(),
-            foreign: vec![
-                trap(item::HOOKSHOT),
-                trap(item::TOKEN_GOLD),
-                player(true),
-                player(false),
-            ],
             ..NewGame::default()
-        }
+        };
+        let foreign = vec![
+            trap(item::HOOKSHOT),
+            trap(item::TOKEN_GOLD),
+            player(true),
+            player(false),
+        ];
+        (new_game, foreign)
     }
 
     #[test]
@@ -527,32 +527,32 @@ mod tests {
     #[test]
     fn each_class_of_item_takes_its_look() {
         needs_names!();
-        let seed = seed();
-        let look = |item: &str| of(&seed, item, FOREST);
+        let (seed, foreign) = seed();
+        let look = |item: &str| of(&seed, &foreign, item, FOREST);
         assert_eq!(look(item::HOOKSHOT), Some(Look::Gold));
         assert_eq!(look(item::TOKEN_GOLD), Some(Look::Skull));
         assert_eq!(look(actor::OBJ_HEART_PIECE), Some(Look::Heart));
         assert_eq!(look(actor::T_BOX_RUPEE_RED), None, "junk stays vanilla");
-        let forest = keys::dungeon_in(flag::FOREST_TEMPLE).unwrap();
+        let key = |d: Dungeon| Some(Look::Key(d.into()));
         assert_eq!(
             look(keys::SMALL),
-            Some(Look::Key(forest)),
+            key(Dungeon::ForestTemple),
             "its map's dungeon"
         );
         assert_eq!(
-            look(&key_tints::ring(2)),
-            Some(Look::Key(2)),
+            look(&key_tints::ring(Dungeon::ForestTemple)),
+            key(Dungeon::ForestTemple),
             "its own dungeon"
         );
-        let tinted = key_tints::chest_key(3);
-        assert_eq!(look(&tinted), Some(Look::Key(3)), "a vanilla key, tinted");
+        let tinted = key_tints::chest_key(Dungeon::FireTemple);
+        let fire = key(Dungeon::FireTemple);
+        assert_eq!(look(&tinted), fire, "a vanilla key, tinted");
         let fortress = format!("{}01", keys::FORTRESS_KEY);
-        assert_eq!(look(&fortress), Some(Look::Key(KEY_DUNGEONS)));
-        let shadow = keys::dungeon_in(flag::SHADOW_TEMPLE).unwrap();
+        assert_eq!(look(&fortress), Some(Look::Key(KeyPlace::Fortress)));
         let rupee = crate::silver::rupee(4);
         assert_eq!(
             look(&rupee),
-            Some(Look::Key(shadow)),
+            key(Dungeon::ShadowTemple),
             "a silver rupee's own"
         );
         let ice = crate::silver::pouch(2);
@@ -562,8 +562,8 @@ mod tests {
     #[test]
     fn a_trap_or_another_player_s_item_looks_like_what_it_passes_for() {
         needs_names!();
-        let seed = seed();
-        let look = |item: &str| of(&seed, item, FOREST);
+        let (seed, foreign) = seed();
+        let look = |item: &str| of(&seed, &foreign, item, FOREST);
         let hook = format!("FakeTrap_{}", item::HOOKSHOT.get());
         assert_eq!(look(&hook), Some(Look::Gold));
         let token = format!("FakeTrap_{}", item::TOKEN_GOLD.get());
@@ -630,8 +630,8 @@ mod tests {
             let (a, b) = (lab(a), lab(b));
             (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
         };
-        let keys: Vec<_> = (1..=KEY_DUNGEONS)
-            .map(|n| (n, key_tints::key_color(n).unwrap()))
+        let keys: Vec<_> = KeyPlace::all()
+            .map(|p| (p.number(), key_tints::key_color(p).unwrap()))
             .collect();
         for (n, color) in &keys {
             assert!(far(*color, GOLD) > APART, "keys {n} {color:?} near gold");
@@ -700,12 +700,13 @@ mod tests {
                 .collect()
         };
         let mut root = placed();
+        let (seed, foreign) = seed();
         let off = NewGame {
             chest_looks: false,
-            ..seed()
+            ..seed.clone()
         };
-        assert_eq!(swap(FOREST, &mut root, &off).unwrap(), 0);
-        assert_eq!(swap(FOREST, &mut root, &seed()).unwrap(), 1);
+        assert_eq!(swap(FOREST, &mut root, &off, &foreign).unwrap(), 0);
+        assert_eq!(swap(FOREST, &mut root, &seed, &foreign).unwrap(), 1);
         let gold = copy(actor::OBJ_T_BOX_A_02_NO_BAKE, Look::Gold).unwrap();
         assert_eq!(gyamls(&root), [gold, actor::OBJ_T_BOX_A_03.to_string()]);
     }

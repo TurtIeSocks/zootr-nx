@@ -17,6 +17,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, ensure};
+use ounce_formats::vec3::dist;
 use ounce_formats::{BymlMap, paths};
 use ounce_romfs::{ActorPack, Romfs};
 use serde::Serialize;
@@ -28,8 +29,8 @@ use crate::known::{Name, field, flow};
 use crate::live::Memory;
 use crate::live::actors::{self, Actor, Life};
 use crate::per_dump::PerDump;
+use crate::placed;
 use crate::target::Refused::Unplaced;
-use crate::warp;
 
 /// How long an enemy gets to die, and how often it's looked at. One that
 /// moves after the write is awake and dying, and gets [`DYING`]: a ReDead
@@ -164,7 +165,7 @@ fn installed_draw(romfs: &Romfs) -> Result<EnemyMap> {
     };
     let new_game = crate::settings::NewGame {
         seed: entry.brief.seed,
-        ..crate::settings::NewGame::from_settings(&entry.settings, &[])?
+        ..crate::start_edits::new_game(&entry.settings)?
     };
     crate::enemies::shuffle::draw(romfs, &new_game)
 }
@@ -276,17 +277,13 @@ fn patience(moved: bool) -> Duration {
     if moved { DYING } else { PATIENCE }
 }
 
-pub(crate) fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
-}
-
 impl<M: Memory> Dev<M> {
     /// The enemies within `within` of Link that have a Life, nearest first.
     pub fn foes(&self, within: f32) -> Result<Lines<Foe>> {
         let link = self.link()?;
         let mut found = Vec::new();
         for a in actors::actors(&self.game, self.main)? {
-            let d = distance(link, a.pos);
+            let d = dist(link, a.pos);
             if !a.name.starts_with(ENEMY) || d > within {
                 continue;
             }
@@ -322,8 +319,8 @@ impl<M: Memory> Dev<M> {
             Quarry::At(name, at) => (name.clone(), Some(*at)),
             Quarry::Placement(hash) => {
                 let map = self.state()?.map;
-                let placed =
-                    (warp::placements_in(romfs, &map)?.into_iter()).find(|p| p.hash == Some(*hash));
+                let placed = (placed::placements_in(romfs, &map)?.into_iter())
+                    .find(|p| p.hash == Some(*hash));
                 let (target, nearest) = (hash.to_string(), Vec::new());
                 let placed = placed.ok_or(Unplaced {
                     target,
@@ -340,10 +337,10 @@ impl<M: Memory> Dev<M> {
             let closest = Vec::new();
             return Err(Refused::Unnamed { name, closest }.into());
         }
-        let near = (all.iter()).filter(|a| a.name == name && distance(link, a.pos) <= within);
+        let near = (all.iter()).filter(|a| a.name == name && dist(link, a.pos) <= within);
         let picked: Vec<&Actor> = match spot {
             None => near.collect(),
-            Some(at) => (near.min_by(|a, b| distance(a.pos, at).total_cmp(&distance(b.pos, at))))
+            Some(at) => (near.min_by(|a, b| dist(a.pos, at).total_cmp(&dist(b.pos, at))))
                 .into_iter()
                 .collect(),
         };
@@ -373,7 +370,7 @@ impl<M: Memory> Dev<M> {
         };
         let picked = (all.iter()).filter(|a| {
             a.name.starts_with(ENEMY)
-                && distance(link, a.pos) <= within
+                && dist(link, a.pos) <= within
                 && room.as_ref().is_none_or(|(r, rooms)| rooms.holds(*r, a))
         });
         let slain = self.beat_all(romfs, link, &all, picked.collect(), until)?;
@@ -417,7 +414,7 @@ impl<M: Memory> Dev<M> {
                 // ever getting up: it gets its 0 once it moves.
                 None => {
                     let armed = a.hash.is_some();
-                    marks.push(Mark::new(a.clone(), life, distance(link, a.pos), armed));
+                    marks.push(Mark::new(a.clone(), life, dist(link, a.pos), armed));
                 }
             }
         }
@@ -438,7 +435,7 @@ impl<M: Memory> Dev<M> {
             };
             slain.push(Slain {
                 name: a.name.clone(),
-                distance: distance(link, a.pos),
+                distance: dist(link, a.pos),
                 fate,
             });
         }
@@ -515,7 +512,7 @@ impl<M: Memory> Dev<M> {
             let table = actors::actors(&self.game, self.main)?;
             for m in marks.iter_mut().filter(|m| m.fate.is_none()) {
                 let now = table.iter().find(|b| key(b) == key(&m.actor));
-                let stirred = now.is_some_and(|b| distance(b.pos, m.actor.pos) > STIRRED);
+                let stirred = now.is_some_and(|b| dist(b.pos, m.actor.pos) > STIRRED);
                 let awake = m.moved;
                 m.moved |= stirred;
                 m.at = now.map_or(m.at, |b| b.pos);
@@ -564,10 +561,10 @@ impl<M: Memory> Dev<M> {
                 };
                 // Whatever let it out is awake and dying, though it stands still.
                 for m in marks.iter_mut().filter(|m| m.fate.is_none()) {
-                    m.moved |= distance(m.at, a.pos) <= BROOD;
+                    m.moved |= dist(m.at, a.pos) <= BROOD;
                 }
                 self.game.write(life.left_at(), &zero)?;
-                marks.push(Mark::new(a.clone(), life, distance(link, a.pos), true));
+                marks.push(Mark::new(a.clone(), life, dist(link, a.pos), true));
             }
         }
     }
@@ -658,15 +655,11 @@ fn roused<'a>(
     taken: &HashSet<(u64, String)>,
     near: &[[f32; 3]],
 ) -> Vec<&'a Actor> {
-    let stirred = |a: &Actor| {
-        known
-            .get(&key(a))
-            .is_none_or(|&p| distance(p, a.pos) > STIRRED)
-    };
+    let stirred = |a: &Actor| known.get(&key(a)).is_none_or(|&p| dist(p, a.pos) > STIRRED);
     (table.iter())
         .filter(|a| a.name.starts_with(ENEMY) && a.hash.is_none())
         .filter(|a| !taken.contains(&key(a)) && stirred(a))
-        .filter(|a| near.iter().any(|&p| distance(p, a.pos) <= BROOD))
+        .filter(|a| near.iter().any(|&p| dist(p, a.pos) <= BROOD))
         .collect()
 }
 
@@ -677,8 +670,8 @@ struct Rooms(Vec<(u64, [f32; 3], u32)>);
 
 impl Rooms {
     fn read(romfs: &Romfs, map: &str) -> Result<Self> {
-        let rooms = warp::rooms_in(romfs, map)?;
-        let placed = warp::placements_in(romfs, map)?.into_iter();
+        let rooms = placed::rooms_in(romfs, map)?;
+        let placed = placed::placements_in(romfs, map)?.into_iter();
         let roomed = placed.filter_map(|p| Some((p.hash?, p.pose.at, *rooms.get(&p.hash?)?)));
         Ok(Self(roomed.collect()))
     }
@@ -686,7 +679,7 @@ impl Rooms {
     fn of(&self, a: &Actor) -> Option<u32> {
         let own = (self.0.iter()).find(|(hash, ..)| Some(*hash) == a.hash);
         let nearest =
-            || (self.0.iter()).min_by(|x, y| distance(x.1, a.pos).total_cmp(&distance(y.1, a.pos)));
+            || (self.0.iter()).min_by(|x, y| dist(x.1, a.pos).total_cmp(&dist(y.1, a.pos)));
         own.or_else(nearest).map(|&(.., room)| room)
     }
 

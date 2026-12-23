@@ -74,9 +74,10 @@ pub struct Found {
 /// whether a word is a name in the dump.
 pub fn scan(root: &Path, in_dump: impl Fn(&str) -> bool) -> Result<Found> {
     let lists = Lists::read(root)?;
+    let texts = scanned_texts(root, &lists);
     Ok(Found {
-        shaped: offenders(root, &lists),
-        in_dump: catalog_offenders(root, &lists, in_dump),
+        shaped: each_line(&texts, names_in),
+        in_dump: each_line(&texts, |line| dump_names_in(line, &in_dump)),
     })
 }
 
@@ -168,14 +169,13 @@ fn scanned_texts(root: &Path, lists: &Lists) -> Vec<(String, String)> {
     out
 }
 
-/// Every `file:line: name` in what's scanned under `root`.
-fn offenders(root: &Path, lists: &Lists) -> Vec<String> {
+/// Every `file:line: name` in `texts`, for each name `find` finds in a line.
+fn each_line(texts: &[(String, String)], find: impl Fn(&str) -> Vec<String>) -> Vec<String> {
     let mut out = Vec::new();
-    for (rel, text) in scanned_texts(root, lists) {
+    for (rel, text) in texts {
         for (i, line) in text.lines().enumerate() {
-            for name in names_in(line) {
-                out.push(format!("{rel}:{}: {name}", i + 1));
-            }
+            let found = find(line).into_iter();
+            out.extend(found.map(|name| format!("{rel}:{}: {name}", i + 1)));
         }
     }
     out
@@ -195,21 +195,15 @@ fn underscored_words(line: &str) -> Vec<&str> {
         .collect()
 }
 
-/// Every `file:line: name` in what's scanned under `root` that `known` says
-/// is a name in the dump, unless it is a made-up fixture.
-fn catalog_offenders(root: &Path, lists: &Lists, in_dump: impl Fn(&str) -> bool) -> Vec<String> {
-    let mut out = Vec::new();
-    for (rel, text) in scanned_texts(root, lists) {
-        for (i, line) in text.lines().enumerate() {
-            for name in underscored_words(line) {
-                let rest = name.split_once('_').map_or("", |(_, rest)| rest);
-                if is_name(rest) && in_dump(name) {
-                    out.push(format!("{rel}:{}: {name}", i + 1));
-                }
-            }
-        }
-    }
-    out
+/// The words of `line` that `in_dump` says are names in the dump, unless
+/// one is a made-up fixture.
+fn dump_names_in(line: &str, in_dump: impl Fn(&str) -> bool) -> Vec<String> {
+    let real = |name: &&str| {
+        let rest = name.split_once('_').map_or("", |(_, rest)| rest);
+        is_name(rest) && in_dump(name)
+    };
+    let words = underscored_words(line).into_iter();
+    words.filter(real).map(str::to_owned).collect()
 }
 
 #[cfg(test)]
@@ -224,7 +218,7 @@ mod tests {
     #[test]
     fn no_game_name_is_written_as_text() {
         needs_names!();
-        let found = offenders(&root(), &Lists::read(&root()).unwrap());
+        let found = scan(&root(), |_| false).unwrap().shaped;
         assert!(
             found.is_empty(),
             "game names written as text. Use a `known::*` const (`n!(0x…)`, hash \
@@ -267,8 +261,7 @@ mod tests {
         if crate::game::dev_dump().is_none() {
             return;
         }
-        let lists = Lists::read(&root()).unwrap();
-        let found = catalog_offenders(&root(), &lists, crate::known::is_dump_name);
+        let found = scan(&root(), crate::known::is_dump_name).unwrap().in_dump;
         assert!(
             found.is_empty(),
             "names from the game's data written as text. Use a `known::*` const \
@@ -289,24 +282,8 @@ mod tests {
         );
         assert_eq!(underscored_words(&line), [name("Map", "FakeReal")]);
         let has = |n: &str| n == name("Map", "FakeReal");
-        let hits = |text: &str| {
-            let dir = scratch::dir("guard");
-            let _ = std::fs::create_dir_all(dir.join("crates"));
-            std::fs::write(dir.join("crates/t.rs"), text).unwrap();
-            let lists = Lists {
-                scanned: vec![Scanned {
-                    folder: "crates".into(),
-                    extension: "rs".into(),
-                }],
-                own_examples: vec![],
-                no_dump: vec![],
-            };
-            catalog_offenders(&dir, &lists, has)
-        };
-        assert_eq!(
-            hits(&name("Map", "FakeReal")),
-            ["crates/t.rs:1: Map_FakeReal"]
-        );
+        let hits = |text: &str| dump_names_in(text, has);
+        assert_eq!(hits(&line), [name("Map", "FakeReal")]);
         assert!(hits(&name("Map", "Other")).is_empty());
         assert!(hits(&name("Map", "A")).is_empty());
     }

@@ -5,7 +5,7 @@
 //! `swim`), and he dives no deeper than he does with no scale.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, redraw, top_level};
+use ounce_formats::{Byml, BymlDoc, Fields, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{COMPONENTS, TABLE, Tables, clone_pack, components, doc, write_clone};
@@ -141,10 +141,8 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
     tables.name_itself(NAME)?;
     tables.show(NAME, LIKE, &model())?;
     let rows = tables.edit_pouch(|row| {
-        let id = row
-            .get(crate::rsdb::ROW_ID)
-            .and_then(|v| v.as_string().ok());
-        if id.map(|s| s.as_str()) != Some(NAME) {
+        let id = row.text(crate::rsdb::ROW_ID);
+        if id != Some(NAME) {
             return false;
         }
         for f in DIVE_FIELDS {
@@ -231,15 +229,13 @@ mod tests {
         let (mut seen, mut silver) = (0, 0);
         tables
             .edit_pouch(|row| {
-                let id = row
-                    .get(crate::rsdb::ROW_ID)
-                    .and_then(|v| v.as_string().ok());
+                let id = row.text(crate::rsdb::ROW_ID);
                 let has = |f: &Name| row.get(f.get()).is_some();
-                if id.map(|s| s.as_str()) == Some(NAME) {
+                if id == Some(NAME) {
                     seen += 1;
                     assert!(!DIVE_FIELDS.iter().any(|f| has(f)));
                 }
-                if id.map(|s| s.as_str()) == Some(LIKE.get()) {
+                if id == Some(LIKE.get()) {
                     silver += 1;
                     assert!(DIVE_FIELDS.iter().all(|f| has(f)));
                 }

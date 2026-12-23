@@ -7,7 +7,7 @@
 use super::flat_unit;
 use super::shape::rotation;
 use crate::known::actor;
-use crate::warp::Placement;
+use crate::placed::Placement;
 
 /// The longest crawl looked for, in m. The Deku Tree's compass room one
 /// is 5 m.
@@ -61,10 +61,10 @@ pub fn crawls(placed: &[Placement]) -> Vec<Crawl> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::vec3::dist;
     use std::f32::consts::FRAC_PI_2;
 
     use super::*;
-    use crate::nav::graph::dist;
 
     fn anchor(at: [f32; 3], yaw: f32, hash: u64) -> Placement {
         crate::nav::fixture::turned(actor::CRAWL_ANCHOR, Some(hash), at, [0.0, yaw, 0.0])
@@ -90,7 +90,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let deku = crate::warp::placements_in(&romfs, "InsideTheDekuTree").unwrap();
+        let deku = crate::placed::placements_in(&romfs, "InsideTheDekuTree").unwrap();
         let found = crawls(&deku);
         assert_eq!(found.len(), 2, "{found:?}");
         assert!(

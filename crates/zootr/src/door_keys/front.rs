@@ -16,8 +16,8 @@ use crate::buildings::HOUSES;
 use crate::checks::copy_hash;
 use crate::checks::{self, GYAML, SCALE, TRANSLATE, hash_of};
 use crate::known::{Name, actor};
+use crate::placed::{Placement, Pose, pose_of};
 use crate::shape::{self, rotation};
-use crate::warp::{Placement, Pose, pose_of};
 
 /// The two who go in and out, in each village. A villager opens only the doors
 /// their placement links to, and these have none: they'd walk into the shut
@@ -132,12 +132,13 @@ pub(super) fn clear(builder: &mut ModBuilder) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::vec3::dist;
     use std::collections::{BTreeMap, BTreeSet};
 
     use super::*;
     use crate::buildings::ADDED;
     use crate::game::dev_dump;
-    use crate::warp::{map_of, placed_by_map};
+    use crate::placed::{map_of, placed_by_map};
 
     /// Every village's house gets its pair, a doorway's width apart, and
     /// both who live there open them.
@@ -165,15 +166,12 @@ mod tests {
             let [a, b] = at.values().copied().collect::<Vec<_>>()[..] else {
                 panic!("{rel}: {} doors", at.len());
             };
-            assert!((checks::dist(a, b) - 2.56).abs() < 0.01, "{rel}");
+            assert!((dist(a, b) - 2.56).abs() < 0.01, "{rel}");
             let door = door(&placed[map_of(&rel)]).unwrap();
             assert_eq!(at[&door.hash.unwrap()], door.pose.at, "{rel}");
             hung.extend(at.keys().copied());
             for who in actors.iter().filter(homes) {
-                let links = who.as_map().unwrap()["Links"].as_array().unwrap();
-                let to: BTreeSet<u64> = (links.iter())
-                    .filter_map(|l| l.as_map().ok()?.get("Dst")?.as_int::<u64>().ok())
-                    .collect();
+                let to: BTreeSet<u64> = checks::linked(who).collect();
                 assert!(at.keys().all(|d| to.contains(d)), "{rel}");
                 residents.insert(hash_of(who).unwrap());
             }

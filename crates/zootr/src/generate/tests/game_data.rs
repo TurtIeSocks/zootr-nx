@@ -27,7 +27,7 @@ fn breakables_and_their_twins_respawn_on_load_only_with_the_setting() {
             (Setting::Pots, true.into()),
             (Setting::BreakablesRespawn, respawn.into()),
         ]));
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         shuffle(
             &romfs,
             &dir.join(to),
@@ -61,7 +61,7 @@ fn a_written_placement_waits_only_on_flags_the_seed_has() {
         (Setting::Pots, true.into()),
         (Setting::ShuffleMasks, true.into()),
     ]));
-    let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+    let new_game = crate::start_edits::new_game(&settings).unwrap();
     let silent = Run::silent();
     shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &silent).unwrap();
     let data = crate::game::read_built(&romfs, &dir, gamedata::PATH);

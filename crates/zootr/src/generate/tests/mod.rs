@@ -101,7 +101,10 @@ fn grants_land_on_top_of_the_intro_skip() {
     let rel = crate::flows::rel(opening::OPENING);
     let parse = |r: &Rewrites| Flowchart::parse(&r[&rel]).unwrap().unwrap();
     let all = Flows::shared(&romfs).unwrap();
-    let flows = |new_game: &NewGame| flows_alone(&romfs, &all, new_game, &HashMap::new());
+    let flows = |new_game: &NewGame| {
+        let new_game = new_game.clone().into();
+        flows_alone(&romfs, &all, &new_game, &HashMap::new())
+    };
     let skipped = parse(&flows(&new_game).unwrap().0);
     assert_ne!(
         skipped,
@@ -164,7 +167,7 @@ fn a_moved_card_and_a_started_quest_write_their_flows_with_the_rest() {
     };
     let card = HashMap::from([(1, Drop::from(crate::carpenters::guards::CARD.to_string()))]);
     let all = Flows::shared(&romfs).unwrap();
-    let (rewrites, _) = flows_alone(&romfs, &all, &new_game, &card).unwrap();
+    let (rewrites, _) = flows_alone(&romfs, &all, &new_game.into(), &card).unwrap();
     for name in [opening::OPENING, flow::GET_POUCH_CONTENT, flow::NPC_COMMON] {
         let data = &rewrites[&crate::flows::rel(name)];
         let flow = Flowchart::parse(data).unwrap().unwrap();
@@ -176,7 +179,7 @@ fn a_moved_card_and_a_started_quest_write_their_flows_with_the_rest() {
         shuffle_magic_meter: false,
         ..Default::default()
     };
-    let (rewrites, _) = flows_alone(&romfs, &all, &plain, &HashMap::new()).unwrap();
+    let (rewrites, _) = flows_alone(&romfs, &all, &plain.into(), &HashMap::new()).unwrap();
     assert!(!rewrites.contains_key(&crate::flows::rel(flow::GET_POUCH_CONTENT)));
 }
 
@@ -771,16 +774,17 @@ fn hints_fill_every_stone_only_with_the_option_on() {
     assert!(!vanilla.iter().any(|l| l.starts_with("They say that ")));
     // An AP seed's stones name only the hints it was given.
     let given = |hints: Vec<hints::Hint>, out: &str| {
-        let new_game = NewGame {
+        let new_game = Rolled {
             given_hints: Some(hints),
-            ..on.clone()
+            ..on.clone().into()
         };
-        let report = shuffle(
+        let report = super::seed::shuffle_from(
             &romfs,
             &dir.join(out),
             7,
             &Fixed::new(),
             &new_game,
+            None,
             &Run::silent(),
         )
         .unwrap();
@@ -920,7 +924,8 @@ fn blue_warps_keep_age_with_the_adult_deku_tree() {
     let all = Flows::shared(&romfs).unwrap();
     let rel = crate::flows::rel(crate::blue_warps::FLOW);
     let warp = |new_game: &NewGame| {
-        let (rewrites, _) = flows_alone(&romfs, &all, new_game, &HashMap::new()).unwrap();
+        let new_game = new_game.clone().into();
+        let (rewrites, _) = flows_alone(&romfs, &all, &new_game, &HashMap::new()).unwrap();
         rewrites.get(&rel).cloned()
     };
     let mut new_game = NewGame::default();

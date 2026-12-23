@@ -76,7 +76,7 @@ impl Arrivals {
     pub fn read(romfs: &Romfs) -> Result<Self> {
         static POINTS: PerDump<Points> = PerDump::new();
         let at = POINTS.get(romfs, || {
-            let placed = crate::warp::placed_by_map(romfs, |_| true)?;
+            let placed = crate::placed::placed_by_map(romfs, |_| true)?;
             let points = placed.into_iter().flat_map(|(map, placed)| {
                 (placed.into_iter())
                     .filter(|p| p.name == **flag::START_POS)

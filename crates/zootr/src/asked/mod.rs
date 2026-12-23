@@ -1,12 +1,17 @@
-//! How a new save starts, as `shuffle`'s flags ask for it, and the
-//! settings they resolve to.
+//! What a command line asks for: how a new save starts, as `shuffle`'s
+//! flags say it, the settings they resolve to, and the seed made of them
+//! ([`SeedArgs`]).
 
 use anyhow::{Context, Result};
 use clap::{CommandFactory, Parser};
 
-use super::{Setting, Settings};
-use crate::settings::Skip;
+use crate::config::{Config, favorites};
+use crate::settings::{Setting, Settings, Skip};
 use crate::{presets, savefile, settings, starting};
+
+mod seed;
+
+pub use seed::SeedArgs;
 
 /// How a new save starts: GameData defaults, and the cutscenes skipped.
 #[derive(Clone, Debug, Default, clap::Args)]
@@ -28,7 +33,7 @@ pub struct Asked {
     #[arg(long)]
     pub keep_intro: bool,
     /// Cutscenes to skip: `all`, or a name or area. Repeatable.
-    #[arg(long = "skip", value_name = "NAME", value_parser = super::skip::parser())]
+    #[arg(long = "skip", value_name = "NAME", value_parser = settings::skip::parser())]
     pub skips: Vec<Skip>,
     /// How big each chest is.
     #[arg(long, value_enum)]
@@ -49,8 +54,8 @@ pub struct Asked {
 /// The settings of the favorite called `name`, built in or the app's.
 /// A built-in never reads the config.
 pub fn favorite(name: &str) -> Result<Settings> {
-    let find = settings::favorites::find;
-    find(name, &[]).or_else(|_| find(name, &crate::config::Config::load()?.favorites))
+    let find = favorites::find;
+    find(name, &[]).or_else(|_| find(name, &Config::load()?.favorites))
 }
 
 /// `ID=VALUE`, where `true` and `false` (or `on` and `off`) are toggles
@@ -95,7 +100,7 @@ pub fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
         }
         settings::Kind::Inventory { .. } => anyhow::bail!("{id} is set with --start"),
         // Its words name game things, and the dump isn't open while the
-        // command line parses: the seed checks it (`NewGame::from_settings`).
+        // command line parses: the seed checks it (`start_edits::new_game`).
         settings::Kind::Goal { .. } => return Ok((id.to_owned(), value.into())),
         settings::Kind::Number { min, max, step, .. } => {
             let n = value.parse::<i64>();
@@ -140,7 +145,9 @@ impl Asked {
     }
 
     pub fn resolve(&self) -> Result<settings::NewGame> {
-        settings::NewGame::from_settings(&self.settings(), &self.edits)
+        let mut new_game = crate::start_edits::new_game(&self.settings())?;
+        new_game.defaults.extend(self.edits.iter().cloned());
+        Ok(new_game)
     }
 }
 

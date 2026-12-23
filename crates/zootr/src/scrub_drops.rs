@@ -8,7 +8,7 @@
 use std::collections::{BTreeSet, HashSet};
 
 use anyhow::Result;
-use ounce_formats::Byml;
+use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, actors, banc_files, each_banc, hash_of, str_field};
@@ -22,7 +22,7 @@ pub(crate) fn flags(actors: &[Byml]) -> HashSet<&str> {
 
 /// The flag `scrub` sets once beaten, if it's a scrub with drops.
 fn flag_of(scrub: &Byml) -> Option<&str> {
-    let dynamic = scrub.as_map().ok()?.get(DYNAMIC)?;
+    let dynamic = scrub.look(DYNAMIC)?;
     str_field(dynamic, field::SCRUB_DEKU_ITEM_DROP_GAME_DATA_FLAG)
 }
 
@@ -56,7 +56,7 @@ mod tests {
     use crate::generate::shuffle;
     use crate::known::flow;
     use crate::progress::Run;
-    use crate::settings::{NewGame, Setting, Skip};
+    use crate::settings::{Setting, Skip};
     use crate::shuffle::Fixed;
 
     /// What a seed wrote at `rel`, or the game's own file where it wrote
@@ -162,7 +162,7 @@ mod tests {
             .map(|a| format!("{a:?}"))
             .collect();
         let talks = (list.iter().filter(|a| flag_of(a).is_some()))
-            .filter_map(|a| str_field(a.as_map().ok()?.get(DYNAMIC)?, field::DAMAGE_EVENT_NAME))
+            .filter_map(|a| str_field(a.look(DYNAMIC)?, field::DAMAGE_EVENT_NAME))
             .map(str::to_owned)
             .collect();
         (placed, talks)
@@ -188,7 +188,7 @@ mod tests {
         settings.set(Setting::Skip(Skip::All), true);
         assert!(settings.has(Setting::LooseItems));
         assert!(settings.has(Setting::ShuffleKokiriWallet));
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&settings).unwrap();
         let dir = scratch::dir("scrub-drops");
         shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
 

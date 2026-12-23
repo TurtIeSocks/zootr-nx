@@ -32,7 +32,7 @@ use crate::fill;
 use crate::logic::{Edge, World};
 use crate::narrowing::{allowed, is_dungeon};
 use crate::rules::{Have, Need};
-use crate::settings::{Id, NewGame, Setting, Settings};
+use crate::settings::{Id, Setting, Settings};
 use crate::world::Era;
 pub(super) use namer::Namer;
 
@@ -317,7 +317,7 @@ fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, Ite
     for overlay in values()? {
         let mut s = base.clone();
         s.lay(overlay.clone());
-        let start = fill::start(&NewGame::from_settings(&s, &[])?);
+        let start = fill::start(&crate::start_edits::new_game(&s)?);
         let words = overlay
             .known()
             .map(|(id, v)| json!({ "setting": word(id, v) }));
@@ -498,7 +498,7 @@ fn copies(names: &Namer) -> Result<BTreeMap<&'static str, &'static str>> {
     (crate::map_copies::copies())
         .map(|copy| {
             let dungeon = crate::map_copies::dungeon(&copy).context("a copy has a dungeon")?;
-            Ok((names.item(&copy)?, names::area(dungeon)?))
+            Ok((names.item(&copy)?, names::area(dungeon.name())?))
         })
         .collect()
 }
@@ -610,7 +610,12 @@ mod tests {
         let mut want_pool: BTreeMap<String, u64> = BTreeMap::new();
         for a in &seed.dealt.pool {
             let new_game = &seed.dealt.new_game;
-            let name = names::dealt(a, new_game.progressive, &new_game.key_modes()).unwrap();
+            let name = names::dealt(
+                a,
+                new_game.progressive,
+                &crate::keys::KeyModes::of(new_game),
+            )
+            .unwrap();
             *want_pool.entry(name.to_owned()).or_default() += 1;
         }
         // Each row with its count read as the sum it is.

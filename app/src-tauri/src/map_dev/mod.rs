@@ -20,7 +20,6 @@ use zootr::impossible::{self, Mark};
 use zootr::rules::rooms::write;
 use zootr::rules::waterfall::{self, At, Rule, Waterfall};
 use zootr::rules::{Book, Ctx, LOGIC_DIR, data};
-use zootr::settings::NewGame;
 use zootr::shops;
 
 use crate::{Res, blocking, editor, romfs};
@@ -303,7 +302,7 @@ impl Game {
     /// Every check, dealt with every shuffle on or not, so a check no seed
     /// deals still has a card.
     fn read(romfs: &ounce_romfs::Romfs) -> anyhow::Result<Self> {
-        let every = NewGame::from_settings(&zootr::ledger::every_shuffle(), &[])?;
+        let every = zootr::start_edits::new_game(&zootr::ledger::every_shuffle())?;
         let checks = (zootr::roster::dealt(romfs, &every)?.into_iter())
             .chain(zootr::roster::all(romfs)?)
             .collect();
@@ -371,7 +370,7 @@ fn card(logics: &DevLogics, hash: u64, seed_id: Option<u32>) -> anyhow::Result<D
     let added = logics.game().and_then(|game| {
         let (_, game_of) = logics.seed(seed_id)?;
         seed = game_of.label.clone();
-        game.added(&logic.book, &Ctx::new(&game_of.new_game), hash)
+        game.added(&logic.book, &game_of.new_game.ctx(), hash)
     });
     let (added, added_error) = match added {
         Ok(added) => (added, None),
@@ -504,6 +503,7 @@ pub(crate) async fn dev_override_link(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zootr::settings::NewGame;
 
     fn files() -> Vec<(String, String)> {
         vec![
@@ -572,7 +572,7 @@ mod tests {
         .iter()
         .map(|c| c.hash)
         .collect();
-        let ctx = Ctx::new(&vanilla);
+        let ctx = Ctx::unrolled(&vanilla);
         let undealt: Vec<u64> = (game.checks.iter())
             .map(|c| c.hash)
             .filter(|h| !dealt.contains(h))

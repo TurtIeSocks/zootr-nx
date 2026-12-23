@@ -6,12 +6,13 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use oot_api::Ability;
+use ounce_formats::vec3::{dist, flat};
 
 use super::confirmed::{node as node_of, split};
 use super::reach::{LOOSE_GRAB, REACH_MAX, Reach, UNDER_WATER, floor_near};
 use super::render::all_of;
 use crate::derive::ALWAYS;
-use crate::nav::graph::{Graph, dist};
+use crate::nav::graph::Graph;
 use crate::nav::hook::Target;
 use crate::nav::limits::limits;
 use crate::rules::Book;
@@ -69,7 +70,7 @@ pub(super) fn reach(
     }
     let range = limits().hook(false);
     let over = |h: &[f32; 3]| {
-        let side = (h[0] - at[0]).hypot(h[2] - at[2]);
+        let side = flat(*h, at);
         side <= HOOK_SIDE && h[1] > at[1] && h[1] - at[1] <= HOOK_OVER
     };
     let pulled = |h: &[f32; 3]| {

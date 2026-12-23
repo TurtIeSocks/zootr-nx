@@ -46,7 +46,7 @@ pub fn quiet(gyaml: &str) -> bool {
 /// pot), and every enemy a chest's gate reads.
 pub fn kept(romfs: &Romfs, dealt: &HashSet<u64>) -> Result<HashSet<u64>> {
     let mut out = dealt.clone();
-    let every = crate::settings::NewGame::from_settings(&crate::ledger::every_shuffle(), &[])?;
+    let every = crate::start_edits::new_game(&crate::ledger::every_shuffle())?;
     out.extend(crate::roster::dealt(romfs, &every)?.iter().map(|c| c.hash));
     out.extend(crate::gates::enemies(romfs)?);
     Ok(out)

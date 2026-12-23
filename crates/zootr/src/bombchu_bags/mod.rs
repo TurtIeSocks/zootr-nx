@@ -7,7 +7,7 @@ pub use look::icon;
 pub use look::own_model;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 
 use crate::actors::{
@@ -191,10 +191,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     }
     let mut failed = None;
     let rows = tables.edit_pouch(|row| {
-        let id = row
-            .get(rsdb::ROW_ID)
-            .and_then(|v| v.as_string().ok())
-            .map(|s| s.to_string());
+        let id = row.text(rsdb::ROW_ID).map(|s| s.to_string());
         let id = id.as_deref().unwrap_or_default();
         let list = &**field::EXPANSION_MAX_NUM_ACTOR;
         let done = if BAGS.contains(&id) {
@@ -301,9 +298,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
-        game_data(&mut doc.root).unwrap();
-        let gd = gamedata::GameData::parse(&doc.to_binary()).unwrap();
+        let gd = gamedata::GameData::edited(&romfs, game_data).unwrap();
         let slot = ounce_formats::murmur3(slot_entry());
         assert_eq!(slot, zootr_hook::switches::BOMBCHU_SLOT);
         assert_eq!(gd.kind(slot), Some("String64"));

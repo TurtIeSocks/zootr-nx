@@ -2,7 +2,7 @@
 //! actor's and its pouch's, each keyed by actor name.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::{
@@ -21,13 +21,6 @@ const INSTRUMENT: &str = "Ocarina";
 /// What a pickup's pouch add puts on Link, each naming an actor.
 const WORN: [&Name; 2] = [field::CHILD_EQUIPMENT, field::ADULT_EQUIPMENT];
 
-/// `row`'s `key`, as text.
-fn text<'a>(row: &'a BymlMap, key: &Name) -> Option<&'a str> {
-    row.get(key.get())
-        .and_then(|v| v.as_string().ok())
-        .map(|v| v.as_str())
-}
-
 /// The RSDB tables that key a row by actor.
 pub struct Tables {
     pub actor: BymlDoc,
@@ -37,19 +30,9 @@ pub struct Tables {
     dirty: bool,
 }
 
-/// A pouch row's id, as [`Tables::edit_pouch`] hands rows over.
-fn row_id_of(row: &BymlMap) -> Option<&str> {
-    row.get(rsdb::ROW_ID)
-        .and_then(|v| v.as_string().ok())
-        .map(|s| s.as_str())
-}
-
+/// A table row's id, empty where it has none.
 pub fn row_id(row: &Byml) -> &str {
-    row.as_map()
-        .ok()
-        .and_then(|m| m.get(rsdb::ROW_ID))
-        .and_then(|v| v.as_string().ok())
-        .map_or("", |s| s.as_str())
+    row.text(rsdb::ROW_ID).unwrap_or_default()
 }
 
 /// Where row `id` sits in `rows`, sorted by id.
@@ -75,11 +58,7 @@ pub fn target(events: &BymlDoc, id: &str) -> Result<(String, String)> {
 /// a row naming none runs the flow's first.
 pub fn runs(events: &BymlDoc, id: &str) -> Result<(String, Option<String>)> {
     let row = row(events, id)?;
-    let text = |key: &str| {
-        row.get(key)
-            .and_then(|v| v.as_string().ok())
-            .map(|s| s.to_string())
-    };
+    let text = |key: &str| row.text(key).map(|s| s.to_string());
     let file = text(field::FLOWCHART_FILE_NAME)
         .with_context(|| format!("{id} has no {}", field::FLOWCHART_FILE_NAME))?;
     Ok((
@@ -147,8 +126,8 @@ fn name_worn(pouch: &mut BymlMap, item: &str) {
     if WORN.iter().any(|key| pouch.get(key.get()).is_some()) {
         return;
     }
-    let worn = text(pouch, field::POUCH_TAB_CATEGORY) == Some(EQUIPMENT)
-        || text(pouch, field::POUCH_SPECIAL_DEAL) == Some(INSTRUMENT);
+    let worn = pouch.text(field::POUCH_TAB_CATEGORY) == Some(EQUIPMENT)
+        || pouch.text(field::POUCH_SPECIAL_DEAL) == Some(INSTRUMENT);
     if !worn {
         return;
     }
@@ -313,7 +292,9 @@ impl Tables {
     /// and counts no other way. Every one of them needs a row.
     pub fn plain_deal(&mut self, names: &[String]) -> Result<()> {
         let changed = self.edit_pouch(|row| {
-            let hit = row_id_of(row).is_some_and(|id| names.iter().any(|n| n == id));
+            let hit = row
+                .text(rsdb::ROW_ID)
+                .is_some_and(|id| names.iter().any(|n| n == id));
             if hit {
                 row.insert(field::POUCH_SPECIAL_DEAL.get().into(), PLAIN_DEAL.into());
             }
@@ -336,7 +317,7 @@ impl Tables {
             field::CHILD_EQUIPMENT,
         ];
         let changed = self.edit_pouch(|row| {
-            let hit = row_id_of(row) == Some(name);
+            let hit = row.text(rsdb::ROW_ID) == Some(name);
             if hit {
                 for key in keys {
                     row.remove(key.get());
@@ -354,7 +335,7 @@ impl Tables {
         let deal = row(&self.pouch, like)?.get(key).cloned();
         let deal = deal.with_context(|| format!("{like} has no deal"))?;
         let changed = self.edit_pouch(|row| {
-            let hit = row_id_of(row) == Some(name);
+            let hit = row.text(rsdb::ROW_ID) == Some(name);
             if hit {
                 row.insert(key.into(), deal.clone());
             }
@@ -425,9 +406,7 @@ mod tests {
 
     /// The actor `key`'s field in `row` names, as text.
     fn worn(row: &BymlMap, key: &Name) -> Option<String> {
-        row.get(key.get())
-            .and_then(|v| v.as_string().ok())
-            .map(|v| v.to_string())
+        row.text(key).map(|v| v.to_string())
     }
 
     #[test]

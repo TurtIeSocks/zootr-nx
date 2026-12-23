@@ -178,7 +178,7 @@ pub fn outlines(
 /// does: the room of the nearest placement naming one, among those on the
 /// face's side of every locked door. None where no placement names one.
 fn game_rooms(romfs: &Romfs, map: &str, level: &Level, graph: &Graph) -> Result<Vec<Option<u32>>> {
-    let named = crate::warp::rooms_in(romfs, map)?;
+    let named = crate::placed::rooms_in(romfs, map)?;
     let roots = split(graph, &locked_doors(&level.placed));
     let marks: Vec<(usize, [f32; 3], u32)> = (level.placed.iter())
         .filter_map(|p| {

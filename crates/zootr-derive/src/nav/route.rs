@@ -7,9 +7,10 @@ use std::collections::BinaryHeap;
 use std::fmt;
 
 use anyhow::Result;
+use ounce_formats::vec3::{dist, flat};
 use serde::Serialize;
 
-use super::graph::{Arc, Cross, FLOOR, Graph, Via, dist};
+use super::graph::{Arc, Cross, FLOOR, Graph, Via};
 
 /// A spot to walk to, and how it is reached from the one before.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -104,7 +105,7 @@ fn area(a: [f32; 3], b: [f32; 3], c: [f32; 3]) -> f32 {
 }
 
 fn same(a: [f32; 3], b: [f32; 3]) -> bool {
-    (a[0] - b[0]).hypot(a[2] - b[2]) < 1e-4
+    flat(a, b) < 1e-4
 }
 
 /// The edge `a`..`b` crossed from a face centered at `from` to one centered
@@ -276,7 +277,7 @@ mod tests {
     use crate::known::actor;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph::step_up;
-    use crate::warp::{Placement, Pose};
+    use crate::placed::{Placement, Pose};
 
     fn route(m: &NavMesh, placed: &[Placement], from: [f32; 3], to: [f32; 3]) -> Route {
         plan(&Graph::build(m, placed, step_up()), from, to).unwrap()

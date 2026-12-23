@@ -260,7 +260,7 @@ pub fn build(
     romfs: &Romfs,
     sweep: impl FnOnce(&[Spot]) -> Result<BTreeMap<u64, String>>,
 ) -> Result<Ledger> {
-    let new_game = NewGame::from_settings(&every_shuffle(), &[])?;
+    let new_game = crate::start_edits::new_game(&every_shuffle())?;
     let dealt = crate::roster::dealt(romfs, &new_game)?;
     let fixed = Fixed::new();
     let deal = shuffle::deal(&dealt, &fixed, &new_game)?;
@@ -293,7 +293,7 @@ pub fn build(
     }
 
     let book = Book::load()?;
-    let ctx = crate::rules::Ctx::new(&new_game);
+    let ctx = crate::rules::Ctx::unrolled(&new_game);
     let world = World::build(romfs, &book, &ctx, &dealt)?;
     let held = rows
         .iter()
@@ -473,7 +473,7 @@ pub fn print(ledger: &Ledger, unknown: bool) -> Result<()> {
 /// then logic's where it asks for all a dungeon's keys (keys kept out of
 /// their own dungeon). Counted room by room, a refusal is logic's own.
 fn refused(c: &ItemCheck, items: &BTreeSet<&str>, new_game: &NewGame) -> Vec<Refused> {
-    let ctx = crate::rules::Ctx::new(new_game);
+    let ctx = crate::rules::Ctx::unrolled(new_game);
     let need = (!crate::key_rooms::by_room(c))
         .then(|| crate::keys::dungeon_need(c, &ctx))
         .flatten();
@@ -560,7 +560,7 @@ impl std::error::Error for NoCheck {}
 /// as the Checks tab does. `None` when it has no known flag, [`NoCheck`]
 /// when it's no check.
 pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
-    let new_game = NewGame::from_settings(&every_shuffle(), &[])?;
+    let new_game = crate::start_edits::new_game(&every_shuffle())?;
     let dealt = crate::roster::dealt(romfs, &new_game)?;
     let check = match dealt.into_iter().find(|c| c.hash == hash) {
         Some(c) => c,
@@ -581,7 +581,7 @@ pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
 /// holding it, so the tracker reads what each sets once done.
 pub(crate) fn holding(romfs: &Romfs, items: &[&Name]) -> Result<Vec<Spot>> {
     let wanted = |c: &ItemCheck| items.iter().any(|i| c.item == i.get());
-    let new_game = NewGame::from_settings(&every_shuffle(), &[])?;
+    let new_game = crate::start_edits::new_game(&every_shuffle())?;
     // What no setting deals comes after, as a pickup placed as itself. A
     // check is listed once, though each age's map has a copy.
     let census = census(romfs, &breakables(romfs)?)?;
@@ -787,7 +787,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let new_game = NewGame::from_settings(&every_shuffle(), &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&every_shuffle()).unwrap();
         let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
         for seed in 0..3 {
@@ -819,7 +819,7 @@ mod tests {
     /// both show what every shuffle deals.
     #[test]
     fn every_shuffle_sells_every_shop_slot() {
-        let new_game = NewGame::from_settings(&every_shuffle(), &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&every_shuffle()).unwrap();
         assert_eq!(new_game.shop_slots, Some(settings::ShopSlots::Eight));
     }
 
@@ -833,13 +833,11 @@ mod tests {
         };
         let new_game = NewGame {
             logic: settings::Logic::NoLogic,
-            ..NewGame::from_settings(&every_shuffle(), &[]).unwrap()
+            ..crate::start_edits::new_game(&every_shuffle()).unwrap()
         };
         let dealt = crate::roster::dealt(&romfs, &new_game).unwrap();
         let fixed = Fixed::new();
-        let rings: Vec<_> = (1..=crate::keys::DUNGEONS.len())
-            .map(crate::key_tints::ring)
-            .collect();
+        let rings = crate::keys::DUNGEONS.map(|d| (d, crate::key_tints::ring(d)));
         const KINDS: [&str; 8] = [
             "chest", "pickup", "gift", "scrub", "shop", "cow", "fish", "prize",
         ];
@@ -852,11 +850,11 @@ mod tests {
             }
             let deal = shuffle::deal(&dealt, &fixed, &new_game).unwrap();
             for p in shuffle::scatter(deal, seed, &new_game).unwrap() {
-                let Some(n) = rings.iter().position(|r| *r == p.item) else {
+                let Some((d, _)) = rings.iter().find(|(_, r)| *r == p.item) else {
                     continue;
                 };
-                if crate::keys::dungeon_in(&p.check.area) == Some(n + 1) {
-                    home.insert(n + 1);
+                if crate::keys::dungeon_in(&p.check.area) == Some(*d) {
+                    home.insert(*d);
                 }
                 kinds.insert(kind(p.check));
             }

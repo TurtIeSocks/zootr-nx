@@ -6,8 +6,9 @@ use std::collections::BTreeSet;
 use serde::Serialize;
 
 use super::Place;
+use crate::dungeon::Dungeon;
 use crate::known::{Name, field, flag, flow, map};
-use crate::warp::{ADULT, CHILD};
+use crate::placed::{ADULT, CHILD};
 use zootr::ap::names;
 use zootr::map::art;
 use zootr::tools::words;
@@ -24,26 +25,15 @@ pub struct Arrival {
     pub name: String,
 }
 
-/// The dungeons, about in the order they're played, the last fight's arena
-/// after them.
-const DUNGEONS: [&Name; 13] = [
-    map::INSIDE_THE_DEKU_TREE,
-    flag::DODONGO_CAVERN,
-    map::INSIDE_JABU_JABU_BELLY,
-    map::FOREST_TEMPLE,
-    map::FIRE_TEMPLE,
-    map::WATER_TEMPLE,
-    map::SHADOW_TEMPLE,
-    map::SPIRIT_TEMPLE,
-    flow::BOTTOM_OF_THE_WELL,
-    map::ICE_CAVERN,
-    map::GERUDO_TRAINING_GROUND,
-    map::INSIDE_GANON_CASTLE,
-    ARENA,
-];
-
 /// The last fight's arena, which holds no check and so has no area name.
 const ARENA: &Name = map::FINAL_BATTLE_FIELD;
+
+/// Where the panel lists the dungeon at `folder`: by the dungeons' order,
+/// the last fight's arena after them. `None` for an area.
+fn dungeon_row(folder: &str) -> Option<usize> {
+    let arena = (folder == ARENA.get()).then_some(Dungeon::ALL.len());
+    Dungeon::from_name(folder).map(|d| d as usize).or(arena)
+}
 
 /// Which way into a dungeon an arrival is, where it isn't the front.
 const WAYS: [(&Name, &str); 3] = [
@@ -325,14 +315,14 @@ fn side(folder: &str, spot: &str) -> Option<String> {
     })
 }
 
-/// `places` as the panel lists them: the dungeons in [`DUNGEONS`]' order,
+/// `places` as the panel lists them: the dungeons in [`dungeon_row`]'s order,
 /// then each area's by name. One we haven't named keeps the game's own
 /// words.
 pub fn arrivals(places: &BTreeSet<Place>) -> Vec<Arrival> {
     let mut rows: Vec<(usize, Arrival)> = (places.iter())
         .map(|p| {
             let folder = folder(&p.map);
-            let dungeon = DUNGEONS.iter().position(|d| d.get() == folder);
+            let dungeon = dungeon_row(folder);
             let (area, name) = match dungeon {
                 Some(_) => {
                     let way =
@@ -349,10 +339,7 @@ pub fn arrivals(places: &BTreeSet<Place>) -> Vec<Arrival> {
                 ),
             };
             let place = p.to_string();
-            (
-                dungeon.unwrap_or(DUNGEONS.len()),
-                Arrival { place, area, name },
-            )
+            (dungeon.unwrap_or(usize::MAX), Arrival { place, area, name })
         })
         .collect();
     rows.sort_by(|(i, a), (j, b)| {
@@ -366,7 +353,7 @@ mod tests {
     use super::*;
     use crate::dev::places;
     use crate::game::dev_dump;
-    use crate::warp::era;
+    use crate::placed::era;
 
     /// The arrivals `pick` keeps, as `area: name`, each once.
     fn shown(all: &[Arrival], pick: impl Fn(&Arrival) -> bool) -> Vec<String> {
@@ -384,7 +371,7 @@ mod tests {
     fn every_arrival_in_the_game_is_named() {
         let Some(romfs) = dev_dump() else { return };
         for p in &places(&romfs).unwrap() {
-            let dungeon = DUNGEONS.iter().any(|d| d.get() == folder(&p.map));
+            let dungeon = dungeon_row(folder(&p.map)).is_some();
             assert!(
                 dungeon || side(folder(&p.map), &p.spot).is_some(),
                 "{p} has no name"

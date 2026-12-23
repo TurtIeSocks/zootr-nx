@@ -5,14 +5,15 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result};
 use ounce_formats::murmur3;
+use ounce_formats::vec3::dist;
 
-use super::DUNGEONS;
+use crate::dungeon::Dungeon;
 use crate::gamedata::GameData;
 use crate::known::flag;
+use crate::placed::Placement;
 use crate::rules::rooms::LOCK;
 use crate::settings::DungeonKeys;
 use crate::tools::{self, Lock};
-use crate::warp::Placement;
 
 /// The Fire Temple's loop door, behind the entry hall's statue, by its
 /// placement. The loop holds no key, so with the temple's keys in their
@@ -39,15 +40,11 @@ pub fn doors(placed: &[Placement]) -> BTreeMap<u64, u64> {
         .filter_map(|p| Some((p.hash?, p.pose.at)))
         .collect();
     locks.sort_by_key(|(h, _)| *h);
-    let near = |a: [f32; 3], b: [f32; 3]| {
-        let d: f32 = (0..3).map(|k| (a[k] - b[k]).powi(2)).sum();
-        d.sqrt() < PAIR
-    };
     let mut door: BTreeMap<u64, u64> = BTreeMap::new();
     for (i, &(h, at)) in locks.iter().enumerate() {
         // The lowest lock it stands by is listed first, its door named.
         let id = (locks[..i].iter())
-            .find(|(_, other)| near(*other, at))
+            .find(|(_, other)| dist(*other, at) < PAIR)
             .map_or(h, |(other, _)| door[other]);
         door.insert(h, id);
     }
@@ -78,17 +75,17 @@ pub fn opened(gd: &GameData, keys: DungeonKeys, chests: bool) -> Result<Vec<Stri
     }
 }
 
-/// The keys dungeon `n` counts as spent before Link finds one where a new
+/// The keys `dungeon` counts as spent before Link finds one where a new
 /// game opens its door ([`opened`]): the Fire Temple's one.
-pub fn spent(n: usize) -> u32 {
-    u32::from(DUNGEONS[n - 1].name == flag::FIRE_TEMPLE)
+pub fn spent(dungeon: Dungeon) -> u32 {
+    u32::from(dungeon == Dungeon::FireTemple)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::known::actor;
-    use crate::warp::Pose;
+    use crate::placed::Pose;
 
     fn lock(hash: u64, at: [f32; 3]) -> Placement {
         Placement {
@@ -187,13 +184,13 @@ mod tests {
         let mut all = 0;
         // Every dungeon's, at once: one fix often names doors in several.
         let mut wrong = vec![];
-        for d in &DUNGEONS {
-            let area = d.name.get();
-            let placed = crate::warp::placements_in(&romfs, area).unwrap();
+        for d in DUNGEONS {
+            let area = d.name().get();
+            let placed = crate::placed::placements_in(&romfs, area).unwrap();
             let doors: BTreeSet<u64> = doors(&placed).into_values().collect();
             assert_eq!(
                 doors.len(),
-                d.keys as usize,
+                d.keys() as usize,
                 "{area}: its doors and its keys"
             );
             let mut named = BTreeSet::new();

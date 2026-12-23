@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use anyhow::{Context, Result, anyhow, bail};
-use nup_format::{Kind, Node, Nup};
+use nup_format::{Node, Nup};
 use ounce_formats::murmur3;
 use ounce_romfs::{Romfs, files_with_suffix};
 
@@ -14,17 +14,17 @@ use crate::plain::Plain;
 use crate::platform::{Folder, user_dir};
 use crate::progress::{Run, Step};
 
+#[cfg(any(test, feature = "fixture"))]
+mod dev;
 mod release;
 pub mod version;
+#[cfg(any(test, feature = "fixture"))]
+pub use dev::*;
+pub use oot_dump::{TITLE, UPDATE};
 #[cfg(any(test, feature = "fixture"))]
 pub use release::dumped_main;
 pub use release::{Release, main_image, main_nso};
 
-/// Ocarina of Time's base title. Its update is `TITLE | 0x800`.
-pub const TITLE: u64 = 0x0400_4860_24DE_C000;
-/// The 1.1.1 update, the only update zootr reads. Its romfs names its
-/// resource size table `Product.111`.
-pub const UPDATE: u32 = 131072;
 /// The base package, the game as it came out: 1.0.0, read for a dump
 /// without an update. Its romfs stamps its files `Product.100`.
 pub const BASE: u32 = 65536;
@@ -52,6 +52,7 @@ const ENV: &str = "ZOOTR_CACHE";
 
 /// Held while extracting, so a second caller waits and reuses the result.
 static EXTRACTING: Mutex<()> = Mutex::new(());
+
 /// Where extracted dumps and what's built from them are cached.
 pub fn cache() -> Result<PathBuf> {
     match std::env::var_os(ENV) {
@@ -63,13 +64,18 @@ pub fn cache() -> Result<PathBuf> {
 /// Why a dump can't be read, each with one sentence a player can act on.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum BadDump {
+    /// No file at the path.
     Missing,
+    /// Not a `.nup`, or a damaged one.
     NotAPackage,
+    /// A package of something else.
     NotTheGame,
+    /// The game without the update zootr reads, or with another.
     NoUpdate,
 }
 
 impl BadDump {
+    /// What the player reads.
     pub const fn words(self) -> &'static str {
         match self {
             Self::Missing => "There's no file at that path. Check it, or choose the file again",
@@ -98,13 +104,7 @@ fn romfs(nup: &Nup, release: Option<Release>) -> Result<(nup_format::Dir, Releas
     let packages = nup.packages();
     let romfs_of = |r: Release| {
         let (title, version) = r.package();
-        let kind = if r == Release::V111 {
-            Kind::Update
-        } else {
-            Kind::Base
-        };
-        (packages.iter())
-            .find(|p| p.kind == kind && p.title_id == title && p.version == version)
+        (nup.find_package(title, version))
             .and_then(|p| p.romfs)
             .map(|d| (d, r))
     };
@@ -147,27 +147,15 @@ impl std::ops::Deref for Dump {
 }
 
 impl Dump {
-    /// Every file of its romfs by its path, in the order [`list`] meets
+    /// Every file of its romfs by its path, in the order a walk meets
     /// them: a level reads a dozen files or more by a piece of their
     /// path, and walking the package's tree for each took 20 ms a file.
     fn files(&self) -> Result<&[(String, nup_format::File)]> {
         if self.files.get().is_none() {
-            let mut found = vec![];
-            list(&self.nup, romfs(&self.nup, None)?.0, "", &mut found);
-            _ = self.files.set(found);
+            let (romfs, _) = romfs(&self.nup, None)?;
+            _ = self.files.set(self.nup.files(romfs)?);
         }
         Ok(self.files.get().map_or(&[], Vec::as_slice))
-    }
-}
-
-/// Every file under `dir`, whose path is `at`, onto `found`.
-fn list(nup: &Nup, dir: nup_format::Dir, at: &str, found: &mut Vec<(String, nup_format::File)>) {
-    for node in nup.children(dir) {
-        let path = format!("{at}{}", nup.name(node));
-        match node {
-            Node::Dir(d) => list(nup, d, &format!("{path}/"), found),
-            Node::File(file) => found.push((path, file)),
-        }
     }
 }
 
@@ -253,7 +241,7 @@ fn extract(
 ) -> Result<(PathBuf, Arc<Nup>, nup_format::Dir)> {
     let nup = open(path)?;
     let (romfs, release) = romfs(&nup, release)?;
-    let uuid: String = nup.uuid().iter().map(|b| format!("{b:02x}")).collect();
+    let uuid = uuid(&nup);
     let out = match release {
         Release::V111 => cache.join(&uuid),
         Release::V100 => cache.join(format!("{uuid}-v{BASE}")),
@@ -314,10 +302,13 @@ pub fn cached(path: &Path, what: &str) -> Result<PathBuf> {
 pub fn dump_id(path: &Path) -> Result<String> {
     Ok(match path.is_dir() {
         true => format!("{:08x}", murmur3(path.to_string_lossy().as_bytes())),
-        false => (open(path)?.uuid().iter())
-            .map(|b| format!("{b:02x}"))
-            .collect(),
+        false => uuid(&*open(path)?),
     })
+}
+
+/// `nup`'s uuid, in hex.
+fn uuid(nup: &Nup) -> String {
+    nup.uuid().iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Every file in the dump's romfs whose path contains `pattern`, read
@@ -405,72 +396,6 @@ pub fn each_where(
     Ok(())
 }
 
-/// Where tests find the dev dump.
-#[cfg(any(test, feature = "fixture"))]
-pub const DEV_DUMP: &str = "../../dump/oot.nup";
-
-/// The dev dump's 1.1.1 romfs, or `None` without the dump so tests that
-/// need it pass vacuously.
-#[cfg(any(test, feature = "fixture"))]
-pub fn dev_dump() -> Option<Romfs> {
-    dev_dump_of(Release::V111)
-}
-
-/// The dev dump's romfs of `release`, or `None` without the dump. Opened
-/// once a process: each test gets a clone, which shares it.
-#[cfg(any(test, feature = "fixture"))]
-pub fn dev_dump_of(release: Release) -> Option<Romfs> {
-    use std::sync::OnceLock;
-    static DUMPS: [OnceLock<Option<Romfs>>; 2] = [OnceLock::new(), OnceLock::new()];
-    DUMPS[release as usize]
-        .get_or_init(|| {
-            let path = Path::new(DEV_DUMP);
-            path.exists().then(|| {
-                let romfs = prepare(path, Some(release), &Run::silent()).unwrap();
-                // Every test reads the same dump, so what a seed parses of
-                // it is parsed once a test binary.
-                #[cfg(test)]
-                crate::per_seed::hold_for_good(&romfs);
-                romfs
-            })
-        })
-        .clone()
-}
-
-/// Whether this run holds the checks that only need to catch up after a
-/// merge, like a committed derive against a fresh one. CI sets
-/// `ZOOTR_AFTER_MERGE` in main's run after a merge (`dump-suite.sh`).
-#[cfg(any(test, feature = "fixture"))]
-pub fn after_merge() -> bool {
-    std::env::var_os("ZOOTR_AFTER_MERGE").is_some()
-}
-
-/// The file at `rel` a test's [`ModBuilder`](ounce_romfs::ModBuilder)
-/// wrote under `dir`, decompressed.
-#[cfg(any(test, feature = "fixture"))]
-pub fn read_built(romfs: &Romfs, dir: &Path, rel: &str) -> Vec<u8> {
-    let raw = std::fs::read(dir.join("romfs").join(rel)).unwrap();
-    romfs.dicts().decompress(rel, &raw).unwrap()
-}
-
-/// Whether tests run without the dev dump, and so without the game's
-/// names. A test that reads a name returns early then, as the dump-backed
-/// tests do: the names never live in the repo.
-#[cfg(any(test, feature = "fixture"))]
-pub fn no_names() -> bool {
-    !Path::new(DEV_DUMP).exists()
-}
-
-/// Every actor pack holding `file`, sorted by name.
-#[cfg(any(test, feature = "fixture"))]
-pub fn packs_holding(romfs: &Romfs, file: &str) -> Vec<String> {
-    let mut found = crate::flags::pack_actors(romfs).unwrap();
-    found.retain(|pack| {
-        ounce_romfs::ActorPack::load(romfs, pack).is_ok_and(|p| p.raw(file).is_some())
-    });
-    found
-}
-
 #[cfg(test)]
 mod tests {
     use nup_format::fixture::{Package, build};
@@ -488,19 +413,32 @@ mod tests {
         Ok(extract(path, release, cache, &Run::silent())?.0)
     }
 
-    /// A dump with a base and an update, in a fresh folder.
+    /// A dump of `packages` in a fresh folder: the folder, the dump's path
+    /// and where to cache it.
+    fn written(name: &str, packages: &[Package]) -> (scratch::Scratch, PathBuf, PathBuf) {
+        let dir = scratch(name);
+        let path = dir.join("oot.nup");
+        fs::write(&path, build(packages)).unwrap();
+        let cache = dir.join("cache");
+        (dir, path, cache)
+    }
+
+    /// [`SUBTREES`] as a package holds them, a file of `data` in each.
+    fn subtrees(data: &[u8]) -> Vec<(String, &[u8])> {
+        let file = |sub: &&str| (format!("romfs/{sub}/new.bin"), data);
+        SUBTREES.iter().map(file).collect()
+    }
+
+    /// A dump with a base and an update.
     fn dump(name: &str, version: u32) -> (scratch::Scratch, PathBuf, PathBuf) {
-        let mut update: Vec<(String, &[u8])> = SUBTREES
-            .iter()
-            .map(|s| (format!("romfs/{s}/new.bin"), &b"update"[..]))
-            .collect();
+        let mut update = subtrees(b"update");
         update.push(("romfs/Movie/skip.bin".into(), b"not read"));
         let update: Vec<(&str, &[u8])> = update.iter().map(|(p, d)| (p.as_str(), *d)).collect();
         let base: &[(&str, &[u8])] = &[
             ("romfs/Banc/new.bin", b"base"),
             ("romfs/Banc/old.Product.100.bin", b"base"),
         ];
-        let bytes = build(&[
+        let packages = [
             Package {
                 kind: 0,
                 version: 0,
@@ -513,14 +451,8 @@ mod tests {
                 title_id: TITLE | 0x800,
                 files: &update,
             },
-        ]);
-        let dir = scratch(name);
-        let path = dir.join("oot.nup");
-        fs::write(&path, bytes).unwrap();
-        {
-            let cache = dir.join("cache");
-            (dir, path, cache)
-        }
+        ];
+        written(name, &packages)
     }
 
     /// The dev dump's romfs of each release holds every subtree a seed for
@@ -630,10 +562,7 @@ mod tests {
     /// A dump with a 1.0.0 base, its GameData list stamped `Product.100`,
     /// and with `update` an update too.
     fn base_dump(name: &str, update: bool) -> (scratch::Scratch, PathBuf, PathBuf) {
-        let mut base: Vec<(String, &[u8])> = SUBTREES
-            .iter()
-            .map(|s| (format!("romfs/{s}/new.bin"), &b"base"[..]))
-            .collect();
+        let mut base = subtrees(b"base");
         base.push(("romfs/Banc/old.Product.100.bin".into(), b"base"));
         // The GameData list, which tells the build ([`Release::of`]).
         base.push((
@@ -656,13 +585,7 @@ mod tests {
                 files: newer,
             });
         }
-        let dir = scratch(name);
-        let path = dir.join("oot.nup");
-        fs::write(&path, build(&packages)).unwrap();
-        {
-            let cache = dir.join("cache");
-            (dir, path, cache)
-        }
+        written(name, &packages)
     }
 
     #[test]

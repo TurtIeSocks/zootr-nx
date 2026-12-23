@@ -459,7 +459,7 @@ mod tests {
                 ..two_slots()
             };
             let settings = seed.full_settings();
-            crate::settings::NewGame::from_settings(&settings, &[]).unwrap()
+            crate::start_edits::new_game(&settings).unwrap()
         };
         let adult = format!(
             "{}=false",

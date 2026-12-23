@@ -10,6 +10,7 @@ use super::Need;
 use super::rooms::{Place, place_of};
 use crate::enemies::shuffle::{Defeats, Draw, Dump};
 use crate::entrances::{Entrances, Shuffle, Spawns, Warps};
+use crate::keys::KeyModes;
 use crate::settings::{
     AdultJabu, At, DungeonKeys, Id, NewGame, Setting, SilverRupees, Words, choice_id, value_word,
 };
@@ -116,7 +117,9 @@ impl Ctx {
         }
     }
 
-    pub fn new(new_game: &NewGame) -> Self {
+    /// What the rules read as on `new_game`, its doors leading where
+    /// `entrances` says.
+    pub fn new(new_game: &NewGame, entrances: &Entrances) -> Self {
         Self {
             progressive: new_game.progressive,
             lines: crate::progressive::Lines::of(new_game),
@@ -125,24 +128,28 @@ impl Ctx {
             prices: new_game.prices,
             carried: new_game.carried_prices.clone(),
             carried_prices: false,
-            keys: new_game.key_modes(),
+            keys: KeyModes::of(new_game),
             open: Words::default(),
-            entrances: Shuffle::of(new_game)
-                .any()
-                .then(|| new_game.entrances.clone()),
+            entrances: Shuffle::of(new_game).any().then(|| entrances.clone()),
             age: new_game.age,
-            spawns: new_game.entrances.spawns.clone(),
-            warps: new_game.entrances.warps.clone(),
+            spawns: entrances.spawns.clone(),
+            warps: entrances.warps.clone(),
             landing: Vec::new(),
             adult_jabu: new_game.adult_jabu,
             bridge: (new_game.bridge).need_text(&new_game.bridge_custom, new_game.seed),
-            win: new_game.hunt.map(crate::hunt::Hunt::text),
+            win: new_game.hunt.map(crate::settings::Hunt::text),
             ganon_goal: (new_game.ganons_boss_key).goal_text(&new_game.key_custom, new_game.seed),
             silver: new_game.silver_rupees,
             draw: Draw::of(new_game),
             defeats: None,
             water: None,
         }
+    }
+
+    /// [`Self::new`] before the seed rolls: each shuffled door leads
+    /// nowhere, and Link starts and lands where the game has him.
+    pub fn unrolled(new_game: &NewGame) -> Self {
+        Self::new(new_game, &Entrances::default())
     }
 
     /// Progressive items and every toggle off: what the load check

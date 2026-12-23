@@ -11,6 +11,7 @@ use zootr_hook::look::LookSpec;
 use zootr_hook::{Build, Credit, DEV, MENU_CYCLE, Spot, V65536, V131072, encode};
 
 use crate::game::Release;
+use crate::gamedata::heap::BREAKABLES_MB;
 use crate::menu_slots;
 
 mod files;
@@ -162,6 +163,10 @@ impl Hook {
                 bytes: branch(at, cave + entry, link).to_vec(),
             })
             .chain(guides(b))
+            .chain([Patch {
+                at: b.sizes.breakables,
+                bytes: breakables(BREAKABLES_MB).to_le_bytes().to_vec(),
+            }])
     }
 
     /// What the patch writes at `at`, if it's one of the calls and hooked
@@ -282,7 +287,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use crate::progressive;
-    use crate::settings::{NewGame, Sizes};
+    use crate::settings::Sizes;
     use zootr_hook::{FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
 
     use super::*;
@@ -370,7 +375,7 @@ mod tests {
             packs: sizes,
             ..crate::progressive::Lines::widest(false)
         };
-        let new_game = NewGame::from_settings(&crate::ledger::every_shuffle(), &[]).unwrap();
+        let new_game = crate::start_edits::new_game(&crate::ledger::every_shuffle()).unwrap();
         let own: BTreeSet<_> = (crate::roster::dealt(&romfs, &new_game).unwrap().into_iter())
             .filter(|c| crate::checks::is_chest(&c.holder))
             .flat_map(|c| [Some(c.item), c.substitute])
@@ -439,7 +444,7 @@ mod tests {
                 );
                 credits.extend(as_credits(crate::map_copies::sets()));
                 credits.extend(as_credits(crate::silver::items::sets(silver)));
-                let hunt = crate::hunt::Hunt::new(1, 1).unwrap();
+                let hunt = crate::settings::Hunt::new(1, 1).unwrap();
                 credits.extend(as_credits(crate::hunt::piece::sets(Some(hunt))));
                 let credits: Vec<_> = credits.iter().map(|(n, c)| (n.as_str(), *c)).collect();
                 for (packs, keyed) in &fullest {
@@ -722,6 +727,11 @@ mod tests {
             0x3640_0009 | imm(catch, orig, 5),
             "tbz w9, #8, catch_orig"
         );
+        assert_eq!(
+            word(b.sizes.breakables),
+            breakables(GAME_BREAKABLES_MB),
+            "movk x9, #0x90, lsl #48"
+        );
         gear::words_hold_what_we_expect(main, b);
         znx::words_hold_what_we_expect(main, b);
         let f = &b.funcs;
@@ -847,7 +857,7 @@ mod tests {
             .chain(hood_calls(b).map(|(at, _)| at))
             .chain(guides(b).map(|g| g.at))
             .chain(r.rooms().map(|r| r.at))
-            .chain([r.table, r.table + 4])
+            .chain([r.table, r.table + 4, b.sizes.breakables])
             .collect();
         for p in h.plain(0, &[]).unwrap() {
             assert!(

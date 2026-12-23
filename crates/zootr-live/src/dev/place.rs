@@ -5,13 +5,13 @@ use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 
 use anyhow::{Context, Result};
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::distance;
 use crate::known::flag;
-use crate::warp::{ADULT, CHILD};
-use crate::{warp, world};
+use crate::placed::{ADULT, CHILD};
+use crate::{placed, world};
 
 /// A map and an arrival point in it, written `MAP/SPOT`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -36,7 +36,7 @@ impl Place {
     /// Whether the map is the child one, the adult one, or either. An
     /// alternative map is its own map's age.
     pub(crate) fn child(&self) -> Option<bool> {
-        crate::warp::era(zootr::map::art::drawn(&self.map))
+        crate::placed::era(zootr::map::art::drawn(&self.map))
     }
 }
 
@@ -105,7 +105,7 @@ pub fn known(place: &Place, places: &BTreeSet<Place>) -> Result<()> {
 
 /// Where each arrival point in `map` is, by its spot's name.
 pub fn spots(romfs: &Romfs, map: &str) -> Result<HashMap<String, [f32; 3]>> {
-    Ok(warp::placements_in(romfs, map)?
+    Ok(placed::placements_in(romfs, map)?
         .into_iter()
         .filter(|p| p.name == **flag::START_POS)
         .filter_map(|p| Some((p.label?, p.pose.at)))
@@ -136,7 +136,7 @@ pub fn other_age(
     let away = |p: &Place| {
         spots
             .get(&p.spot)
-            .map_or(f32::INFINITY, |&at| distance(at, link))
+            .map_or(f32::INFINITY, |&at| dist(at, link))
     };
     twin(map, child)
         .and_then(|twin| {

@@ -145,6 +145,9 @@ pub const V65536: Build = Build {
         preset_sound_to: 0xb0_645c,
         minus_header: 0xb0_6dac,
     },
+    sizes: Sizes {
+        breakables: 0x319_caec,
+    },
     imports: Imports {
         npad_full: 0x3be_2eb0,
         npad_handheld: 0x3be_2ee0,
@@ -157,6 +160,7 @@ pub const V65536: Build = Build {
         gamedata: 0x4c1_84d8,
         world: 0x4c1_8bf0,
         pouch_menu: 0x4c1_8428,
+        actors: 0x4c1_9738,
     },
     bss: Bss {
         manager: 0x4e0_8a30,
@@ -174,6 +178,10 @@ pub const V65536: Build = Build {
         movement: 0x4ae_7458,
         controller: 0x4bc_f308,
         life: 0x4ae_3698,
+        heap_frame: 0x4b9_1ce8,
+        heap_list: 0x4b9_16d0,
+        heap_unit: 0x4b9_1bb0,
+        heap_general: 0x4b9_1df0,
     },
     regions: Regions {
         cave: 0x17a_b980,

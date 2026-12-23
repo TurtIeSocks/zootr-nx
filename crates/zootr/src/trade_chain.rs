@@ -14,7 +14,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::Drop;
 use crate::flows::{self, Rewrites};
-use crate::gamedata::{self, op};
+use crate::gamedata::{self, Op};
 use crate::gifts::{GIFTS, How, item_at};
 use crate::grant::Models;
 use crate::graphs::{logic, node};
@@ -197,32 +197,18 @@ fn stump(data: Vec<u8>) -> Result<Vec<u8>> {
 /// Fado waits at the stump while Link holds the Odd Powder and not Cojiro,
 /// Grog the rest of the time: each stands there while Link holds his item.
 pub fn by_pouch(root: &mut Byml) -> Result<()> {
-    let values = gamedata::program(root, FADO_WAITS)?;
-    let template = (values.iter())
-        .filter_map(|v| v.as_array().ok())
-        .find(|i| i.len() == 2)
-        .with_context(|| format!("{FADO_WAITS} reads nothing"))?
-        .to_vec();
-    let stock = |item: &Name| {
-        i64::from(murmur3(
-            format!("PouchData.{item}.{}", flag::STOCK_NUM).as_bytes(),
-        ))
-    };
-    let ins = |code, operand| gamedata::instruction(&template, code, operand);
-    *values = vec![
-        ins(op::INT_EQUAL, Some(stock(item::COJIRO_CUCCO)))?,
-        ins(op::INT_CONSTANT, Some(0))?,
-        ins(op::INT_GREATER, Some(stock(item::ODD_POWDER)))?,
-        ins(op::INT_CONSTANT, Some(0))?,
-        ins(op::AND, None)?,
+    let stock = |item: &Name| murmur3(format!("PouchData.{item}.{}", flag::STOCK_NUM));
+    let powder_alone = [
+        Op::IntIs(stock(item::COJIRO_CUCCO), 0),
+        Op::IntAbove(stock(item::ODD_POWDER), 0),
+        Op::And,
     ];
-    Ok(())
+    gamedata::rewrite(root, FADO_WAITS, &powder_alone)
 }
 
 #[cfg(test)]
 mod tests {
     use oot_api::SubEventGetSwordBigGoron;
-    use ounce_formats::BymlDoc;
 
     use super::*;
     use crate::flows::{IS_BOOL, SET_BOOL};
@@ -394,55 +380,25 @@ mod tests {
     #[test]
     fn fado_waits_while_link_holds_the_powder_and_not_cojiro() {
         let Some(romfs) = dev_dump() else { return };
-        let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
-        let mut gd = GameData::load(&romfs).unwrap();
+        let waits = |gd: &GameData| gd.expr(FADO_WAITS).unwrap().unwrap();
+        let vanilla = waits(&GameData::load(&romfs).unwrap());
+        assert!(vanilla.contains(SubEventGetSwordBigGoron::Step04.name()));
         let stock = |item: &Name| format!("PouchData.{item}.{}", flag::STOCK_NUM);
         let (cojiro, powder) = (stock(item::COJIRO_CUCCO), stock(item::ODD_POWDER));
+        let mut gd = GameData::edited(&romfs, by_pouch).unwrap();
         gd.learn(&cojiro);
         gd.learn(&powder);
-        assert!(
-            gd.expr(FADO_WAITS)
-                .unwrap()
-                .unwrap()
-                .contains(SubEventGetSwordBigGoron::Step04.name())
-        );
-        by_pouch(&mut doc.root).unwrap();
-        let hash = murmur3(FADO_WAITS);
-        let table = &doc.root["Data"][flag::BOOL_EXP.get()];
-        let entry = (table.as_array().unwrap().iter())
-            .find(|e| {
-                e["Hash"]
-                    .as_int::<i64>()
-                    .is_ok_and(|h| h == i64::from(hash))
-            })
-            .unwrap();
-        assert_eq!(
-            gd.render(entry).unwrap(),
-            format!("{cojiro} == 0 && {powder} > 0")
-        );
+        assert_eq!(waits(&gd), format!("{cojiro} == 0 && {powder} > 0"));
     }
 
     #[test]
     fn nothing_reads_a_countdown_as_running() {
         let Some(romfs) = dev_dump() else { return };
-        let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
-        let gd = GameData::load(&romfs).unwrap();
-        let before = gd.expr(COUNTING).unwrap().unwrap();
+        let counts = |gd: &GameData| gd.expr(COUNTING).unwrap().unwrap();
+        let before = counts(&GameData::load(&romfs).unwrap());
         let running = format!("== {}", SubEventGetSwordBigGoron::Step04.name());
         assert!(before.contains(&running), "{before}");
-        never_counting(&mut doc.root).unwrap();
-        let hash = ounce_formats::murmur3(COUNTING);
-        let table = &doc.root["Data"][flag::BOOL_EXP.get()];
-        let entry = (table.as_array().unwrap().iter())
-            .find(|e| {
-                e["Hash"]
-                    .as_int::<i64>()
-                    .is_ok_and(|h| h == i64::from(hash))
-            })
-            .unwrap();
-        assert_eq!(
-            gd.render(entry).unwrap(),
-            format!("({before}) && !({before})")
-        );
+        let gd = GameData::edited(&romfs, never_counting).unwrap();
+        assert_eq!(counts(&gd), format!("({before}) && !({before})"));
     }
 }

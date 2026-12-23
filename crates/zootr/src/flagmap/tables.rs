@@ -7,7 +7,7 @@
 //! `IsUsableChild`.
 
 use anyhow::Result;
-use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
 use ounce_romfs::Romfs;
 
 use super::{Graph, Kind, Link};
@@ -39,13 +39,9 @@ pub(super) fn add(g: &mut Graph, romfs: &Romfs) -> Result<()> {
     let pages = (pouch.root.as_map()?.iter())
         .filter_map(|(page, slots)| Some((page, slots.as_array().ok()?)));
     for (page, slots) in pages {
-        let actors = (slots.iter())
-            .filter_map(|slot| slot.as_map().ok()?.get(field::ACTOR.get())?.as_array().ok());
+        let actors = (slots.iter()).filter_map(|slot| slot.look(field::ACTOR)?.as_array().ok());
         for map in actors.flatten().filter_map(|a| a.as_map().ok()) {
-            let Some(name) = map
-                .get(field::ACTOR_SHORT.get())
-                .and_then(|n| n.as_string().ok())
-            else {
+            let Some(name) = map.text(field::ACTOR_SHORT) else {
                 continue;
             };
             let mut map = map.clone();
