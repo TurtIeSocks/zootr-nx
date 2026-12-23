@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::gamedata::GameData;
 use crate::known::field;
 use crate::plain::Plain;
-use crate::{rng, value};
+use crate::{durable, rng, value};
 
 /// Slot `n`'s save under a save folder.
 pub fn slot_file(dir: &Path, n: u8) -> PathBuf {
@@ -336,10 +336,11 @@ pub fn edit(gd: &GameData, path: &Path, edits: &[String]) -> Result<(Vec<String>
 }
 
 /// Write `save` over the file at `path`, keeping the old one next to it as
-/// a timestamped backup, which it returns.
+/// a timestamped backup, which it returns. A crash or a full disk leaves the
+/// old save or the new one, never half.
 pub fn write(path: &Path, save: &Save) -> Result<PathBuf> {
     let backup = back_up(path)?;
-    std::fs::write(path, save.bytes())?;
+    durable::replace(path, save.bytes()).with_context(|| format!("writing {}", path.display()))?;
     Ok(backup)
 }
 
@@ -363,7 +364,8 @@ fn back_up_as(path: &Path, secs: u64) -> Result<PathBuf> {
         match std::fs::File::create_new(&backup) {
             Ok(mut file) => {
                 let copied = std::io::copy(&mut old, &mut file)
-                    .and_then(|_| file.set_permissions(old.metadata()?.permissions()));
+                    .and_then(|_| file.set_permissions(old.metadata()?.permissions()))
+                    .and_then(|()| file.sync_all());
                 if let Err(e) = copied {
                     let _ = std::fs::remove_file(&backup);
                     return Err(e).with_context(|| format!("backing up to {}", backup.display()));
@@ -506,6 +508,25 @@ mod tests {
         // A real write backs up the same way.
         let third = write(&path, &edited).unwrap();
         assert_eq!(std::fs::read(third).unwrap(), edited.bytes());
+    }
+
+    /// The save goes in whole by a rename, never emptied and written again.
+    #[cfg(unix)]
+    #[test]
+    fn a_write_swaps_the_save_in_and_keeps_its_permissions() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let dir = scratch::dir("zootr-save-swap");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("progress.sav");
+        std::fs::write(&path, Save::fixture(&[(0, 0), (11, 0)])).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let was = std::fs::File::open(&path).unwrap();
+        let edited = Save::parse(Save::fixture(&[(0, 0), (11, 1)])).unwrap();
+        write(&path, &edited).unwrap();
+        let now = std::fs::metadata(&path).unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), edited.bytes());
+        assert_ne!(now.ino(), was.metadata().unwrap().ino());
+        assert_eq!(now.permissions().mode() & 0o777, 0o600);
     }
 
     #[test]
