@@ -192,7 +192,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
-    use crate::history::tests::report;
+    use crate::generate::fixture::report;
     use crate::known::item;
 
     #[test]

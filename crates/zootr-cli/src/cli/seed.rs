@@ -11,7 +11,7 @@ use crate::history::Label;
 use crate::playthroughs::{self, Runs};
 use crate::progress::{self, Run};
 use crate::settings::{Id, Setting, Settings, Skip};
-use crate::{generate, presets, settings, starting};
+use crate::{generate, install, presets, settings, starting};
 
 /// `arg` as the shell reads it back.
 fn quote(arg: &str) -> String {
@@ -180,7 +180,7 @@ fn install(
     };
     let run = Run::silent().with(progress::print);
     let (placed, behind) =
-        generate::place_warned(game, seed, settings, extras, label, args.to(), run)?;
+        install::place_warned(game, seed, settings, extras, label, args.to(), run)?;
     behind.iter().for_each(|line| eprintln!("{line}"));
     println!("{placed}");
     if let Some(e) = placed.unrecorded {

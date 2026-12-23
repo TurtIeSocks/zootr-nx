@@ -5,9 +5,11 @@
 use std::fs;
 use std::path::Path;
 
-use crate::config::STAMP;
 use crate::generate::Extras;
 use crate::settings::Settings;
+
+/// The file in a mod folder naming the seed an install finished writing.
+pub const STAMP: &str = ".zootr-seed";
 
 /// This version of zootr, which a stamp names as its install's builder.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

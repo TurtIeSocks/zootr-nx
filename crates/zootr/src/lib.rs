@@ -84,6 +84,7 @@ pub mod hearts;
 pub mod hints;
 pub mod history;
 mod icons;
+pub mod install;
 pub mod kept;
 pub mod ledger;
 pub mod map;

@@ -102,7 +102,7 @@ mod tests {
         lend(&mut runs, &config, &a).unwrap();
         runs.launched(&a).unwrap();
         slot(&folder, "a played");
-        let report = crate::history::tests::report(2);
+        let report = crate::generate::fixture::report(2);
         let seed = (history.add(
             Default::default(),
             Default::default(),

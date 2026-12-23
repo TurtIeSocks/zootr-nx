@@ -5,15 +5,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 
 use super::Target;
-
-/// The home folder, for the `~` in shared presets and logs.
-pub fn home() -> Option<PathBuf> {
-    ["HOME", "USERPROFILE"]
-        .iter()
-        .filter_map(std::env::var_os)
-        .find(|h| !h.is_empty())
-        .map(PathBuf::from)
-}
+use crate::platform::home;
 
 /// A leading `~` or `~/` becomes `home`.
 fn expand_home(path: &Path, home: &Path) -> PathBuf {

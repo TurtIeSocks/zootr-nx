@@ -1,19 +1,23 @@
-//! Installs a seed's mod onto the targets, and takes it off.
+//! Installs a seed's mod onto the targets, and takes it off. [`place`]
+//! builds one seed and puts it where it goes.
 
 use std::collections::HashSet;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::stamp::{Stamp, keeps};
-use crate::config::STAMP;
 use crate::config::Target;
 use crate::game::Release;
+use crate::generate::{STAMP, Stamp, keeps};
 use crate::patch;
 use crate::progress::{self, Run, Step, Stopped, TookOff};
 use ounce_romfs::copy_mod;
+
+mod place;
+
+pub use place::{Out, Placed, Put, place, place_warned};
 
 /// Held while a seed is being installed, so two can't overlap.
 static INSTALLING: Mutex<()> = Mutex::new(());
@@ -35,20 +39,12 @@ fn guarded<T>(targets: &[Target], f: impl FnOnce() -> Result<T>) -> Result<T> {
     f()
 }
 
-/// Run `write` into a folder that's gone again after: a seed built for
-/// the history alone, which keeps what it needs to build it again.
-pub fn throwaway<T>(write: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
-    static RUNS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-    let run = RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    // Tests keep it beside the build, where a killed run's leftovers (it
-    // and the `.part` beside it) are swept, not in a RAM-backed temp folder.
-    #[cfg(test)]
-    let dir = scratch::dir(&format!("zootr-unplaced-{run}"));
-    #[cfg(not(test))]
-    let dir = std::env::temp_dir().join(format!("zootr-unplaced-{}-{run}", std::process::id()));
-    let out = write(&dir);
-    std::fs::remove_dir_all(&dir).ok();
-    out
+/// Each target's name and mod folder, for a run's log.
+pub fn folders(targets: &[Target]) -> Vec<(String, PathBuf)> {
+    let folders = targets.iter();
+    folders
+        .map(|t| (t.name.clone(), t.mod_dir.clone()))
+        .collect()
 }
 
 /// The first target whose game is open.
@@ -91,7 +87,7 @@ pub fn install<T>(
 }
 
 /// [`install`], then each folder stamped with `stamp`, the seed's
-/// [`seed_key`](super::seed_key), once every folder and settings line is written: see
+/// [`seed_key`](crate::generate::seed_key), once every folder and settings line is written: see
 /// [`refresh`].
 pub fn install_stamped<T>(
     targets: &[Target],
@@ -173,7 +169,7 @@ fn current(taken: &[Target], seed: &str, test: bool) -> bool {
 }
 
 /// When the targets taking `release` already hold an install of the seed
-/// stamping `seed` ([`seed_stamp`](super::seed_stamp)) that Continue keeps ([`keeps`]),
+/// stamping `seed` ([`seed_stamp`](crate::generate::seed_stamp)) that Continue keeps ([`keeps`]),
 /// `test` for a test run's, write each settings line again and return
 /// true, with nothing rebuilt. Else false, nothing changed. Refuses like
 /// [`install`].
@@ -356,7 +352,7 @@ mod tests {
         let targets = [target("a"), target("b")];
         let (run, v111) = (Run::silent(), Release::V111);
         let write = |d: &Path| -> Result<()> { Ok(fs::create_dir_all(d.join("romfs"))?) };
-        let key = |seed: &str| format!("version {}\n{seed}", super::super::VERSION);
+        let key = |seed: &str| format!("version {}\n{seed}", crate::generate::VERSION);
         let fresh = |seed| refresh(&targets, v111, seed, false, &run).unwrap();
         assert!(!fresh("seed 1"), "nothing installed yet");
         install_stamped(&targets, v111, &run, Some(&key("seed 1")), write).unwrap();
@@ -637,14 +633,14 @@ mod tests {
         install(&targets[..1], Release::V111, &Run::silent(), |_| Ok(())).unwrap();
     }
 
-    /// Every caller of [`generate`](super::generate) outside tests, and why its folder is
+    /// Every caller of [`generate`](crate::generate::generate) outside tests, and why its folder is
     /// finished right: a seed written straight into a target's folder keeps
     /// its table in the exefs patch, and a game that builds the patch in
     /// rebuilds for every seed. A new caller goes through `install` or
     /// `throwaway`, and is added here on purpose.
     const WRITERS: [(&str, &str); 6] = [
         (
-            "crates/zootr/src/generate/place.rs",
+            "crates/zootr/src/install/place.rs",
             "Out::write installs, or writes a folder no target reads",
         ),
         ("crates/zootr/src/ap/bench.rs", "into a throwaway folder"),

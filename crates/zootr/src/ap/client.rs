@@ -19,10 +19,11 @@ pub use super::game::{Game, Landed};
 use super::ids::Ids;
 use super::notice::Notices;
 use super::room_state::Watch;
-pub use super::room_state::{Elsewhere, RoomHint, RoomHints};
+pub use super::room_state::{Elsewhere, RoomHints};
 use super::seed::Dealt;
 use super::trouble::{Source, Troubles};
 use super::{ApSeed, GAME};
+pub use crate::tracker::RoomHint;
 
 /// The seed's AP ids: each free check's location, each item's actor.
 /// And whether the slot plays DeathLink.

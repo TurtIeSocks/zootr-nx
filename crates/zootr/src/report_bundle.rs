@@ -8,10 +8,11 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde_json::Value;
 
-use crate::config::{Config, home};
+use crate::config::Config;
 use crate::game::Release;
 use crate::history::History;
 use crate::logging;
+use crate::platform::home;
 use crate::playthroughs::{self, Runs};
 use crate::zip::Builder;
 
@@ -495,7 +496,7 @@ mod tests {
         put(&root.join("mod/spoiler.txt"), b"spoiler");
         put(&root.join("mod/.zootr-seed"), b"build\n/fake/romfs\nZR2-x");
         let out = root.join("mod.zip");
-        write_folder(&root.join("mod"), "mod", &[crate::config::STAMP], &out).unwrap();
+        write_folder(&root.join("mod"), "mod", &[crate::generate::STAMP], &out).unwrap();
         assert_eq!(
             names(&out),
             [
@@ -624,7 +625,7 @@ mod tests {
         let root = scratch::dir("zootr-report-run");
         let (config, mut runs, mut history) = runs(&root);
         let id = new_run(&config, &mut runs, "Fake run");
-        let report = crate::history::tests::report(5);
+        let report = crate::generate::fixture::report(5);
         let seed = (history.add(
             Default::default(),
             Default::default(),

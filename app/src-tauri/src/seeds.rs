@@ -203,7 +203,7 @@ pub(crate) async fn rebuild(
 #[specta::specta]
 pub(crate) async fn uninstall(app: AppHandle) -> Res<()> {
     blocking(move || {
-        generate::uninstall(&Config::load()?.targets)?;
+        zootr::install::uninstall(&Config::load()?.targets)?;
         History::edit(|history| {
             history.install(None);
             Ok(())

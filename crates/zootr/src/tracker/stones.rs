@@ -196,7 +196,7 @@ mod tests {
     fn a_stone_the_game_read_is_read_without_a_click() {
         let report = Report {
             stones: vec![stone("FakeStone_01"), stone("FakeStone_02")],
-            ..crate::history::tests::report(7)
+            ..crate::generate::fixture::report(7)
         };
         let game = BTreeSet::from(["FakeStone_01".to_string()]);
         let stones = stones(&report, &BTreeSet::new(), &game, &BTreeMap::new());
@@ -247,7 +247,7 @@ mod tests {
     fn an_unread_stone_keeps_its_hint_back() {
         let report = Report {
             stones: vec![stone("FakeStone_01"), stone("FakeStone_02")],
-            ..crate::history::tests::report(7)
+            ..crate::generate::fixture::report(7)
         };
         let read = BTreeSet::from(["FakeStone_02".to_string()]);
         let stands = BTreeMap::from([("FakeStone_01".to_string(), "Fake Hill".to_string())]);

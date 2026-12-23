@@ -10,6 +10,7 @@ use tauri::ipc::Channel;
 use zootr::config::{Config, Target};
 use zootr::generate::{self, About, Extras, Report};
 use zootr::history::History;
+use zootr::install;
 use zootr::progress::{self, Run, StepEvent, Stopper};
 use zootr::settings::Settings;
 
@@ -79,7 +80,7 @@ impl Generating {
             extras,
             game,
             folders: if install {
-                About::folders(targets)
+                install::folders(targets)
             } else {
                 Vec::new()
             },
@@ -91,7 +92,7 @@ impl Generating {
                 let key = generate::seed_key(seed, settings, extras);
                 if let Place::Reinstall { test } = place {
                     let stamp = generate::seed_stamp(seed, settings, extras);
-                    if generate::refresh(targets, release, &stamp, test, &run)? {
+                    if install::refresh(targets, release, &stamp, test, &run)? {
                         return Ok(None);
                     }
                 }
@@ -103,7 +104,7 @@ impl Generating {
                     None => generate::generate(&romfs, d, seed, settings, extras, &run),
                 };
                 match install {
-                    true => generate::install_stamped(targets, release, &run, Some(&key), write),
+                    true => install::install_stamped(targets, release, &run, Some(&key), write),
                     false => generate::throwaway(write),
                 }
                 .map(Some)

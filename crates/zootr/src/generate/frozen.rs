@@ -225,7 +225,7 @@ mod tests {
                     ..Default::default()
                 })
                 .collect(),
-            ..crate::history::tests::report(7)
+            ..crate::generate::fixture::report(7)
         }
     }
 

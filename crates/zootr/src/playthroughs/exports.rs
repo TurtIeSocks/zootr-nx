@@ -42,8 +42,9 @@ mod tests {
     use std::path::Path;
 
     use super::*;
+    use crate::config::Target;
     use crate::config::tests::target;
-    use crate::config::{STAMP, Target};
+    use crate::generate::STAMP;
     use crate::playthroughs::Kind;
     use crate::playthroughs::stamp_of;
 
@@ -62,7 +63,7 @@ mod tests {
     fn run(dir: &Path, installed: bool) -> (Config, Runs, History, String) {
         let config = config(dir);
         let mut history = History::load_from(dir.join("history")).unwrap();
-        let report = crate::history::tests::report(7);
+        let report = crate::generate::fixture::report(7);
         let seed = history
             .add(
                 Default::default(),

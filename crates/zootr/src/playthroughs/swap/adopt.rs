@@ -6,7 +6,8 @@ use std::path::Path;
 use super::super::loans::Loan;
 use super::super::migrate::holds;
 use super::super::{Playthrough, Runs, State, now};
-use crate::config::{STAMP, Target};
+use crate::config::Target;
+use crate::generate::STAMP;
 use crate::history::History;
 use crate::savefile;
 
@@ -63,7 +64,8 @@ mod tests {
     use std::time::{Duration, SystemTime};
 
     use super::super::tests::{idle, lend, loan, new, read, save, setup, slot, unowned};
-    use crate::config::{Config, STAMP};
+    use crate::config::Config;
+    use crate::generate::STAMP;
     use crate::history::History;
     use crate::playthroughs::Runs;
 
@@ -76,7 +78,7 @@ mod tests {
         std::fs::write(mod_dir.join(STAMP), "fake build\n/fake/romfs\nseed 42").unwrap();
         config.targets[0].mod_dir = mod_dir;
         let mut history = History::default();
-        let report = crate::history::tests::report(42);
+        let report = crate::generate::fixture::report(42);
         let seed = (history.add(
             Default::default(),
             Default::default(),

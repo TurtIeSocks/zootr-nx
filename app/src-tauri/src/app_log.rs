@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::AppHandle;
 use tauri_specta::Event as _;
-use zootr::config::{self, Config};
-use zootr::{logging, playthroughs};
+use zootr::config::Config;
+use zootr::{logging, platform, playthroughs};
 use zootr_live::recorder;
 
 /// The newest lines kept for the page.
@@ -224,7 +224,7 @@ impl AppLog {
     /// A logger writing the file `opened`, or saying why there's none,
     /// and each run's lines into its folder in `runs`.
     fn new(opened: anyhow::Result<(PathBuf, File)>, runs: Option<PathBuf>) -> Self {
-        let home = config::home().map(|h| h.to_string_lossy().into_owned());
+        let home = platform::home().map(|h| h.to_string_lossy().into_owned());
         let (file, unsaved, out) = match opened {
             Ok((path, file)) => (Some(path), None, Some(file)),
             Err(e) => (None, Some(format!("{e:#}")), None),

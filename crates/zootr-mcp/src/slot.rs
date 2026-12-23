@@ -8,8 +8,8 @@ use anyhow::{Context, Result, ensure};
 use zootr::config::{Config, TestSetup};
 use zootr::game;
 use zootr::gamedata::GameData;
-use zootr::generate::{self, Out};
 use zootr::history::Label;
+use zootr::install::{self, Out};
 use zootr::progress::{Run, Stopper};
 use zootr::turn::held::{self, Kept};
 use zootr::turn::{self, Ask};
@@ -141,7 +141,7 @@ impl World for Slot {
         stopper(run.stopper());
         let out = Out::Targets;
         let (placed, mut warnings) =
-            generate::place_warned(&dump, seed, settings, extras, label, out, run)?;
+            install::place_warned(&dump, seed, settings, extras, label, out, run)?;
         ensure!(
             placed.installed,
             "seed {seed} was built but not installed{}",

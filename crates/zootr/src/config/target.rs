@@ -9,14 +9,12 @@ use serde::{Deserialize, Serialize};
 
 use super::{Config, Rebuild, SettingsFile};
 use crate::game::Release;
+use crate::generate::STAMP;
 use crate::platform;
 
 /// The start of the mark the game keeps in the cheat folder while
 /// its cheats run.
 const CRASH_MARK: &str = ".cheats-running-";
-
-/// The file in a mod folder naming the seed an install finished writing.
-pub const STAMP: &str = ".zootr-seed";
 
 /// The targets a launch opened the game on and whose watch hasn't seen it
 /// quit yet, by name ([`Target::launching`]).

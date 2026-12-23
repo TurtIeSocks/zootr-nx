@@ -10,7 +10,7 @@ use super::logic_args::LogicCommand;
 use super::sweep_args::{GauntletArgs, SweepArgs};
 use crate::sweep::drills::Skill;
 use crate::vision::{Api, Effort};
-use crate::{generate, presets};
+use crate::{install, presets};
 
 pub(super) use super::new_game::NewGame;
 
@@ -754,10 +754,10 @@ pub(super) struct ModDir {
 impl ModDir {
     /// Where the mod goes: `--mod-dir`, in the history too when `history`,
     /// else every target.
-    pub(super) fn to(self, history: bool) -> generate::Out {
+    pub(super) fn to(self, history: bool) -> install::Out {
         match self.mod_dir {
-            Some(dir) => generate::Out::Folder { dir, history },
-            None => generate::Out::Targets,
+            Some(dir) => install::Out::Folder { dir, history },
+            None => install::Out::Targets,
         }
     }
 }
@@ -765,9 +765,9 @@ impl ModDir {
 impl Install {
     /// Where the seed goes: nowhere with `--no-install`, else as
     /// [`ModDir::to`].
-    pub(super) fn to(&self) -> generate::Out {
+    pub(super) fn to(&self) -> install::Out {
         match self.no_install {
-            true => generate::Out::Nowhere,
+            true => install::Out::Nowhere,
             false => self.out.clone().to(self.history),
         }
     }

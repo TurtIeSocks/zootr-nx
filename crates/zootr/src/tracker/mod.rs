@@ -13,19 +13,21 @@ use anyhow::Result;
 use ounce_formats::{BOOL, Save, murmur3};
 use serde::Serialize;
 
-use crate::ap::client::RoomHint;
 use crate::dungeon::Dungeon;
 use crate::entrances::reveal;
 use crate::gamedata::{self, GameData};
 use crate::generate::{Door, DoorKind, Report, Spot};
-use crate::history::{Entry, Mark};
 use crate::savefile::Change;
 use crate::standing::{Age, CheckStatus, Standing};
 
 mod flags;
+mod noted;
+mod room;
 pub mod stones;
 
 pub use flags::Flag;
+pub use noted::{Mark, Noted};
+pub use room::RoomHint;
 
 pub use crate::inventory::Got;
 
@@ -323,14 +325,14 @@ impl Tracker {
         flips
     }
 
-    /// The Checks tab's door rows for a seed's history entry and report.
-    pub fn door_rows(&self, entry: &Entry, report: &Report) -> Vec<DoorRow> {
+    /// The Checks tab's door rows for a seed's report and what's `noted` on it.
+    pub fn door_rows(&self, noted: &Noted, report: &Report) -> Vec<DoorRow> {
         // Each target is one row's, and the row taking it names it.
         let label = |id: &str| {
             let taker = report.entrances.iter().find(|d| d.dungeon == id);
             taker.map_or_else(|| id.to_owned(), |d| d.dungeon_name.clone())
         };
-        let hinted = self.hinted(entry, report);
+        let hinted = self.hinted(noted, report);
         let row = |d: &Door| {
             let found = self.revealed.contains(&d.id).then(|| d.dungeon.clone());
             DoorRow {
@@ -344,7 +346,7 @@ impl Tracker {
                     .then(|| hinted.get(d.id.as_str()).map(|t| t.to_string()))
                     .flatten(),
                 pick: (found.is_none())
-                    .then(|| entry.picks.get(&d.id).cloned())
+                    .then(|| noted.picks.get(&d.id).cloned())
                     .flatten(),
                 found,
                 behind: d.dungeon.clone(),
@@ -355,9 +357,9 @@ impl Tracker {
 
     /// Where each way the read stones tell of leads, by id: the way back
     /// too, when one stone tells of both.
-    fn hinted<'a>(&self, entry: &Entry, report: &'a Report) -> BTreeMap<&'a str, &'a str> {
+    fn hinted<'a>(&self, noted: &Noted, report: &'a Report) -> BTreeMap<&'a str, &'a str> {
         (report.stones.iter())
-            .filter(|s| entry.read.contains(&s.name) || self.read.contains(&s.name))
+            .filter(|s| noted.read.contains(&s.name) || self.read.contains(&s.name))
             .filter_map(|s| Some(&s.way.as_ref()?.way))
             .flat_map(|w| {
                 let back = (w.back.as_ref()).map(|(exit, to)| (exit.as_str(), to.as_str()));
@@ -366,12 +368,12 @@ impl Tracker {
             .collect()
     }
 
-    /// The Checks tab's rows for a seed's history entry and report, with
-    /// `label` giving each flag's label. Checks left out as impossible
+    /// The Checks tab's rows for a seed's report and what's `noted` on it,
+    /// with `label` giving each flag's label. Checks left out as impossible
     /// have none.
     pub fn rows(
         &self,
-        entry: &Entry,
+        noted: &Noted,
         report: &Report,
         standing: Option<&Standing>,
         label: impl Fn(u32) -> Option<String>,
@@ -390,7 +392,7 @@ impl Tracker {
                 tracked: self.tracks(spot.hash),
                 flag,
                 label: flag.and_then(&label),
-                mark: entry.marks.get(&spot.hash).cloned(),
+                mark: noted.marks.get(&spot.hash).cloned(),
                 status: match standing {
                     Some(s) => s.status(spot.hash, checked),
                     None if checked => CheckStatus::Done,
@@ -399,7 +401,7 @@ impl Tracker {
                 age: standing.and_then(|s| s.age(spot.hash)),
                 first: standing.and_then(|s| s.first(spot.hash)),
                 by: self.by(spot.hash),
-                ticked: entry.ticks.get(&spot.hash).copied(),
+                ticked: noted.ticks.get(&spot.hash).copied(),
                 hint: (!checked)
                     .then(|| self.hints.get(&spot.hash).cloned())
                     .flatten(),
@@ -501,17 +503,12 @@ mod tests {
         }
     }
 
-    /// A history holding one seed with `spots`, and its report.
-    fn one_entry(spots: Vec<Spot>) -> (crate::history::History, Report) {
-        let mut history = crate::history::History::default();
-        let report = Report {
+    /// A seed's report with `spots`.
+    fn holding(spots: Vec<Spot>) -> Report {
+        Report {
             spots,
-            ..crate::history::tests::report(0)
-        };
-        let none = (Default::default(), Default::default(), Default::default());
-        history.add(none.0, none.1, none.2, report);
-        let report = history.report(1).unwrap();
-        (history, report)
+            ..crate::generate::fixture::report(0)
+        }
     }
 
     fn mido() -> Tracker {
@@ -549,22 +546,22 @@ mod tests {
     #[test]
     fn a_door_is_revealed_by_the_bool_of_the_dungeon_behind_it() {
         let mut t = Tracker::default().with_doors(&swapped());
-        let mut history = crate::history::History::default();
         let report = crate::generate::Report {
             entrances: swapped(),
-            ..crate::history::tests::report(7)
+            ..crate::generate::fixture::report(7)
         };
-        let none = (Default::default(), Default::default(), Default::default());
-        history.add(none.0, none.1, none.2, report);
-        history.pick(1, "deku-tree", Some("deku-tree")).unwrap();
-        let (entry, report) = (history.get(1).unwrap(), history.report(1).unwrap());
-        let rows = t.door_rows(entry, &report);
+        let picks = BTreeMap::from([("deku-tree".into(), "deku-tree".into())]);
+        let noted = &Noted {
+            picks: &picks,
+            ..Noted::NONE
+        };
+        let rows = t.door_rows(noted, &report);
         assert_eq!(rows[0].found, None);
         assert_eq!(rows[0].behind, "fire-temple", "dev mode sees past it");
         assert_eq!(rows[0].pick.as_deref(), Some("deku-tree"));
         let flips = t.change(&bool_(arrived(Dungeon::FireTemple), "false -> true"));
         assert!(flips.doors && flips.checked.is_empty());
-        let rows = t.door_rows(entry, &report);
+        let rows = t.door_rows(noted, &report);
         assert_eq!(rows[0].found.as_deref(), Some("fire-temple"));
         assert_eq!(rows[0].pick, None, "a revealed door ignores its pick");
         assert_eq!(rows[1].found, None);
@@ -604,35 +601,35 @@ mod tests {
         let report = crate::generate::Report {
             entrances: swapped(),
             stones: vec![stone],
-            ..crate::history::tests::report(7)
+            ..crate::generate::fixture::report(7)
         };
         let mut t = Tracker::default()
             .with_doors(&report.entrances)
             .with_stones(&report.stones);
-        let mut history = crate::history::History::default();
-        let none = (Default::default(), Default::default(), Default::default());
-        history.add(none.0, none.1, none.2, report);
-        history.pick(1, "deku-tree", Some("deku-tree")).unwrap();
-        let rows = |t: &Tracker, h: &crate::history::History| {
-            t.door_rows(h.get(1).unwrap(), &h.report(1).unwrap())
+        let picks = BTreeMap::from([("deku-tree".into(), "deku-tree".into())]);
+        let rows = |t: &Tracker, read: &BTreeSet<String>| {
+            let noted = Noted {
+                picks: &picks,
+                read,
+                ..Noted::NONE
+            };
+            t.door_rows(&noted, &report)
         };
-        let unread = rows(&t, &history);
+        let none = BTreeSet::new();
+        let unread = rows(&t, &none);
         assert!(unread.iter().all(|r| r.hinted.is_none()));
         assert_eq!(unread[0].known(), Some("deku-tree"), "the pick");
         // Read by a click: the way and its way back.
-        history.read_stone(1, "FakeStone_01", true).unwrap();
-        let read = rows(&t, &history);
+        let read = rows(&t, &BTreeSet::from(["FakeStone_01".into()]));
         assert_eq!(read[0].hinted.as_deref(), Some("fire-temple"));
         assert_eq!(read[0].known(), Some("fire-temple"), "over the pick");
         assert_eq!(read[1].hinted.as_deref(), Some("deku-tree"));
-        history.read_stone(1, "FakeStone_01", false).unwrap();
-        assert!(rows(&t, &history)[0].hinted.is_none());
         // Read in the game.
         let bool = murmur3(crate::hints::read_flag("FakeStone_01"));
         assert_eq!(t.change(&bool_(bool, "false -> true")).stones.len(), 1);
-        assert!(rows(&t, &history)[0].hinted.is_some());
+        assert!(rows(&t, &none)[0].hinted.is_some());
         t.change(&bool_(arrived(Dungeon::FireTemple), "false -> true"));
-        let found = rows(&t, &history);
+        let found = rows(&t, &none);
         assert_eq!(found[0].hinted, None, "a revealed door ignores its hint");
         assert_eq!(found[0].known(), Some("fire-temple"));
     }
@@ -716,15 +713,14 @@ mod tests {
         // A spot ticked by its key is tracked, with no Bool to label.
         t.flags.insert(9, Flag::Key(9));
         t.change(&bool_(MIDO[2].1, "false -> true"));
-        let (mut history, _) = one_entry(vec![spot(MIDO[2].0), spot(1), spot(9)]);
-        history.mark(1, 1, Some(Mark::Skipped)).unwrap();
+        let report = holding(vec![spot(MIDO[2].0), spot(1), spot(9)]);
+        let marks = BTreeMap::from([(1, Mark::Skipped)]);
+        let noted = Noted {
+            marks: &marks,
+            ..Noted::NONE
+        };
         let label = |f| (f == MIDO[2].1).then(|| "by the bed".to_owned());
-        let rows = t.rows(
-            history.get(1).unwrap(),
-            &history.report(1).unwrap(),
-            None,
-            label,
-        );
+        let rows = t.rows(&noted, &report, None, label);
         let got: Vec<_> = rows
             .iter()
             .map(|r| {
@@ -767,8 +763,8 @@ mod tests {
                 ..spot(n as u64 + 1)
             })
             .collect();
-        let (history, report) = one_entry(spots);
-        let rows = t.rows(history.get(1).unwrap(), &report, None, |_| None);
+        let report = holding(spots);
+        let rows = t.rows(&Noted::NONE, &report, None, |_| None);
         let got: Vec<_> = rows.into_iter().map(|r| r.got).collect();
         let hookshot = Got::Item {
             icon: item::HOOKSHOT.to_string(),
@@ -786,8 +782,8 @@ mod tests {
             impossible: true,
             ..spot(2)
         };
-        let (history, report) = one_entry(vec![spot(1), gone]);
-        let rows = mido().rows(history.get(1).unwrap(), &report, None, |_| None);
+        let report = holding(vec![spot(1), gone]);
+        let rows = mido().rows(&Noted::NONE, &report, None, |_| None);
         let hashes: Vec<u64> = rows.iter().map(|r| r.spot.hash).collect();
         assert_eq!(hashes, [1]);
     }
@@ -814,8 +810,8 @@ mod tests {
                 player: "you".into(),
             },
         ]);
-        let (history, report) = one_entry(vec![spot(MIDO[2].0), spot(1), spot(9)]);
-        let rows = t.rows(history.get(1).unwrap(), &report, None, |_| None);
+        let report = holding(vec![spot(MIDO[2].0), spot(1), spot(9)]);
+        let rows = t.rows(&Noted::NONE, &report, None, |_| None);
         let got: Vec<_> = (rows.iter())
             .map(|r| (r.checked, r.by, r.hint.as_ref().map(|h| h.item.as_str())))
             .collect();
@@ -836,10 +832,14 @@ mod tests {
         assert!(t.hand([MIDO[2].0], true).checked.is_empty());
         // A save without it keeps it got.
         assert!(t.load(|_| false).unchecked.is_empty());
-        let (mut history, report) = one_entry(vec![spot(MIDO[2].0)]);
-        history.tick(1, &[MIDO[2].0], &[], 100).unwrap();
+        let report = holding(vec![spot(MIDO[2].0)]);
+        let ticks = BTreeMap::from([(MIDO[2].0, 100)]);
+        let noted = Noted {
+            ticks: &ticks,
+            ..Noted::NONE
+        };
         let row = |t: &Tracker| {
-            let r = &t.rows(history.get(1).unwrap(), &report, None, |_| None)[0];
+            let r = &t.rows(&noted, &report, None, |_| None)[0];
             (r.by, r.ticked)
         };
         assert_eq!(row(&t), (Some(By::Hand), Some(100)));
@@ -883,8 +883,8 @@ mod tests {
         assert!(flips.known && t.known().iter().eq([&1]));
         assert!(!t.change(&bool_(hash, "false -> true")).known);
         // The row shows it known, and the chest's never is.
-        let (history, report) = one_entry(spots.to_vec());
-        let rows = t.rows(history.get(1).unwrap(), &report, None, |_| None);
+        let report = holding(spots.to_vec());
+        let rows = t.rows(&Noted::NONE, &report, None, |_| None);
         let known: Vec<bool> = rows.iter().map(|r| r.known).collect();
         assert_eq!(known, [true, false]);
         // An older save, from before the break, takes the mark back.

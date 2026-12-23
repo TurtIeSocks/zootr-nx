@@ -168,7 +168,7 @@ pub(super) fn move_old(dir: &Path) -> Result<()> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::history::tests::report;
+    use crate::generate::fixture::report;
 
     /// An empty folder for one test, `name` keeping tests apart.
     pub(crate) fn temp(name: &str) -> scratch::Scratch {

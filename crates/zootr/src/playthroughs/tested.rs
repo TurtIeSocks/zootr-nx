@@ -68,7 +68,7 @@ mod tests {
     use crate::config::tests::target;
     use crate::config::{Config, Target};
     use crate::game::Release;
-    use crate::history::tests::report;
+    use crate::generate::fixture::report;
     use crate::history::{Entry, History, Label};
 
     /// `FakeOld` on 1.0.0, picked, and `FakeNew` on 1.1.1.

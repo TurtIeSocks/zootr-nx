@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 use serde::Serialize;
 
-use super::About;
-use super::{Extras, Report, Written, generate, install_stamped, running, seed_key, throwaway};
+use super::{folders, install_stamped, running};
 use crate::config::{Config, Target};
 use crate::game::Release;
+use crate::generate::{About, Extras, Report, Written, generate, seed_key, throwaway};
 use crate::history::{History, Label};
 use crate::progress::Run;
 use crate::settings::Settings;
@@ -80,7 +80,7 @@ impl Out {
     pub fn folders(&self, targets: &[Target]) -> Vec<(String, PathBuf)> {
         match self {
             Out::Nowhere => Vec::new(),
-            Out::Targets => About::folders(targets),
+            Out::Targets => folders(targets),
             Out::Folder { dir, .. } => vec![("folder".into(), dir.clone())],
         }
     }

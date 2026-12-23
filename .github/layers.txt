@@ -9,6 +9,6 @@ zootr-seed: api_lock bare boss_rewards fill generate hearts hints icons ledger m
 # Archipelago
 zootr-ap: ap
 # what outlives one seed: history, config, turns
-zootr-services: asked boots build config history kept playthroughs report_bundle save_editor turn
+zootr-services: asked boots build config history install kept playthroughs report_bundle save_editor turn
 # the front that re-exports the rest
 zootr: lib
