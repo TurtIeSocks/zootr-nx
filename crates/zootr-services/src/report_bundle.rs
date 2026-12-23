@@ -2,7 +2,7 @@
 //! never a game file. Built from plain data, so tests feed it temp folders.
 
 use std::fs::File;
-use std::io::{Read, Seek, SeekFrom};
+use std::io::{ErrorKind, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
@@ -15,6 +15,7 @@ use zootr_game::game::Release;
 use zootr_game::logging;
 use zootr_game::platform::home;
 use zootr_game::zip::Builder;
+use zootr_seed::generate::Extras;
 
 /// A log over this many bytes keeps its last this many.
 pub const LOG_TAIL: u64 = 5 * 1024 * 1024;
@@ -169,14 +170,31 @@ impl Seed {
     /// History entry `id`'s seed.
     fn of(history: &History, id: u32) -> Result<Self> {
         let entry = history.get(id)?;
+        let extras = public(&entry.extras);
         Ok(Self {
             name: entry.label.name.clone(),
-            share: zootr_seed::share::encode(entry.brief.seed, &entry.settings, &entry.extras),
+            share: zootr_seed::share::encode(entry.brief.seed, &entry.settings, &extras),
             settings: serde_json::to_value(&entry.settings)?,
-            extras: serde_json::to_value(&entry.extras)?,
+            extras: serde_json::to_value(&extras)?,
             spoiler: serde_json::to_value(history.report(id)?)?,
         })
     }
+}
+
+/// `extras` to send on: its folders and files by name alone, and no address
+/// for its Archipelago room, which anyone could join by.
+fn public(extras: &Extras) -> Extras {
+    let mut extras = extras.clone();
+    let paths = (extras.overlays.iter_mut())
+        .chain(&mut extras.music_folders)
+        .chain(&mut extras.n64_rom);
+    for path in paths {
+        *path = path.file_name().unwrap_or_default().into();
+    }
+    if let Some(ap) = &mut extras.ap {
+        ap.server.clear();
+    }
+    extras
 }
 
 /// `name` as a file name's words: letters and digits, the rest dashes,
@@ -206,17 +224,18 @@ pub fn export_file_name(run: &str, what: &str, ext: &str) -> String {
     format!("zootr-{name}-{what}-{time}.{ext}")
 }
 
-/// `text` with the home folder written `~`.
+/// `text` with the home folder written `~`, its backslashes doubled as JSON
+/// has them or not.
 fn scrub(text: &str, home: Option<&Path>) -> String {
     match home.map(|h| h.display().to_string()) {
-        Some(h) if !h.is_empty() => text.replace(&h, "~"),
+        Some(h) if !h.is_empty() => (text.replace(&h.replace('\\', r"\\"), "~")).replace(&h, "~"),
         _ => text.to_owned(),
     }
 }
 
 /// The last [`LOG_TAIL`] bytes of `path`, from the start of a line.
 fn tail(path: &Path) -> Result<Vec<u8>> {
-    let mut file = File::open(path).with_context(|| format!("reading {}", path.display()))?;
+    let mut file = File::open(path)?;
     let len = file.metadata()?.len();
     let cut = len > LOG_TAIL;
     if cut {
@@ -243,8 +262,8 @@ fn newest(dir: &Path, kind: &str) -> Option<PathBuf> {
         .max()
 }
 
-/// The zip's `report.md`.
-fn summary(input: &Input) -> String {
+/// The zip's `report.md`, naming what `problems` say couldn't be read.
+fn summary(input: &Input, problems: &[String]) -> String {
     let mut lines = vec![
         "# zootr-nx bug report".to_owned(),
         String::new(),
@@ -279,7 +298,7 @@ fn summary(input: &Input) -> String {
     } else {
         lines.push("- Seed: none installed".to_owned());
     }
-    for problem in &input.problems {
+    for problem in problems {
         lines.push(format!("- Couldn't read {problem}"));
     }
     lines.extend(["".into(), "## What happened".into(), "".into()]);
@@ -294,28 +313,36 @@ fn add_file(zip: &mut Builder, name: String, path: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Adds `path`'s `slot_NN` folders and `option.sav` under `save/`, and
-/// says how many files that was.
-fn add_save(zip: &mut Builder, dir: &Path) -> Result<usize> {
-    let mut added = 0;
+/// The files of `dir`'s `slot_NN` folders and its `option.sav`, each with
+/// its name in the zip, under `save/`.
+fn save_files(dir: &Path) -> Result<Vec<(String, PathBuf)>> {
+    let mut found = Vec::new();
     for slot in SLOTS {
-        let Ok(files) = std::fs::read_dir(dir.join(slot)) else {
-            continue;
+        let folder = dir.join(slot);
+        let files = match std::fs::read_dir(&folder) {
+            Err(e) if e.kind() == ErrorKind::NotFound => continue,
+            files => files.and_then(|f| f.collect::<std::io::Result<Vec<_>>>()),
         };
-        let mut files: Vec<_> = files.filter_map(|e| Some(e.ok()?.path())).collect();
+        let files = files.with_context(|| format!("reading {}", folder.display()))?;
+        let mut files: Vec<_> = files.iter().map(|e| e.path()).collect();
         files.sort();
-        for file in files.iter().filter(|f| f.is_file()) {
+        for file in files.into_iter().filter(|f| f.is_file()) {
             let name = file.file_name().unwrap_or_default().to_string_lossy();
-            add_file(zip, format!("save/{slot}/{name}"), file)?;
-            added += 1;
+            found.push((format!("save/{slot}/{name}"), file));
         }
     }
     let option = dir.join(OPTIONS);
     if option.is_file() {
-        add_file(zip, format!("save/{OPTIONS}"), &option)?;
-        added += 1;
+        found.push((format!("save/{OPTIONS}"), option));
     }
-    Ok(added)
+    Ok(found)
+}
+
+/// Writes `zip` to `out` whole: a failure leaves what `out` was.
+fn finish(zip: &Builder, out: &Path) -> Result<()> {
+    let mut bytes = Vec::new();
+    zip.write(&mut bytes)?;
+    zootr_game::durable::replace(out, bytes).with_context(|| format!("writing {}", out.display()))
 }
 
 /// Adds every file under `dir` to `zip`, named by its path from `dir`
@@ -346,36 +373,32 @@ fn add_tree(zip: &mut Builder, dir: &Path, root: &str, skip: &[&str]) -> Result<
 /// under `save/`, never the account. A folder with none is an error, so an
 /// empty zip is never handed over.
 pub fn write_save(dir: &Path, out: &Path) -> Result<()> {
-    let file = File::create(out).with_context(|| format!("writing {}", out.display()))?;
+    let files = save_files(dir)?;
+    anyhow::ensure!(!files.is_empty(), "{} holds no save yet", dir.display());
     let mut zip = Builder::new();
-    anyhow::ensure!(
-        add_save(&mut zip, dir)? > 0,
-        "{} holds no save yet",
-        dir.display()
-    );
-    zip.write(file)?;
-    Ok(())
+    for (name, file) in files {
+        add_file(&mut zip, name, &file)?;
+    }
+    finish(&zip, out)
 }
 
 /// Writes every file of the folder `dir` as a zip at `out`, under `name/`,
 /// leaving out the files named in `skip`.
 pub fn write_folder(dir: &Path, name: &str, skip: &[&str], out: &Path) -> Result<()> {
-    let file = File::create(out).with_context(|| format!("writing {}", out.display()))?;
     let mut zip = Builder::new();
     add_tree(&mut zip, dir, name, skip)?;
-    zip.write(file)?;
-    Ok(())
+    finish(&zip, out)
 }
 
-/// Writes the report zip to `out`.
+/// Writes the report zip to `out`. A log or a save that won't read is told
+/// in `report.md` and the rest still gets in.
 pub fn write(input: &Input, out: &Path) -> Result<()> {
-    let file = File::create(out).with_context(|| format!("writing {}", out.display()))?;
+    let mut problems = input.problems.clone();
     let mut zip = Builder::new();
     let home = input.home.as_deref();
     let text = |zip: &mut Builder, name: &str, body: &str| {
         zip.add(name.to_owned(), scrub(body, home).into_bytes());
     };
-    text(&mut zip, "report.md", &summary(input));
     if let Some(seed) = &input.seed {
         let settings = serde_json::json!({ "settings": seed.settings, "extras": seed.extras });
         text(
@@ -398,16 +421,30 @@ pub fn write(input: &Input, out: &Path) -> Result<()> {
     ];
     for log in logs.into_iter().flatten() {
         let name = log.file_name().unwrap_or_default().to_string_lossy();
-        let body = String::from_utf8_lossy(&tail(&log)?).into_owned();
-        text(&mut zip, &format!("logs/{name}"), &body);
+        match tail(&log) {
+            Ok(body) => text(
+                &mut zip,
+                &format!("logs/{name}"),
+                &String::from_utf8_lossy(&body),
+            ),
+            Err(e) => problems.push(format!("the log {name}: {e:#}")),
+        }
     }
     if input.seed.is_some()
         && let Some(dir) = &input.save_dir
     {
-        add_save(&mut zip, dir)?;
+        let files = save_files(dir).unwrap_or_else(|e| {
+            problems.push(format!("the save: {e:#}"));
+            Vec::new()
+        });
+        for (name, file) in files {
+            if let Err(e) = add_file(&mut zip, name, &file) {
+                problems.push(format!("the save: {e:#}"));
+            }
+        }
     }
-    zip.write(file)?;
-    Ok(())
+    text(&mut zip, "report.md", &summary(input, &problems));
+    finish(&zip, out)
 }
 
 #[cfg(test)]
@@ -484,8 +521,77 @@ mod tests {
         assert_eq!(read(&out, "save/slot_05/progress.sav"), "slot5");
         let empty = root.join("empty");
         std::fs::create_dir_all(&empty).unwrap();
-        let err = write_save(&empty, &root.join("none.zip")).unwrap_err();
+        let none = root.join("none.zip");
+        let err = write_save(&empty, &none).unwrap_err();
         assert!(err.to_string().contains("no save yet"), "{err}");
+        assert!(!none.exists(), "nothing written");
+        assert!(write_save(&empty, &out).is_err());
+        assert_eq!(read(&out, "save/slot_05/progress.sav"), "slot5", "kept");
+    }
+
+    /// A folder stands in for a log that won't read.
+    #[test]
+    fn a_log_that_wont_read_is_told_and_the_rest_gets_in() {
+        let root = scratch::dir("zootr-report-bad-log");
+        let input = input(&root);
+        std::fs::create_dir_all(root.join("logs/live-2026-03-01-000000.log")).unwrap();
+        let out = root.join("out.zip");
+        write(&input, &out).unwrap();
+        assert!(names(&out).contains(&"spoiler.json".to_owned()));
+        let md = read(&out, "report.md");
+        assert!(md.contains("- Couldn't read "), "{md}");
+        assert!(md.contains("live-2026-03-01-000000.log"), "{md}");
+    }
+
+    #[test]
+    fn a_home_with_backslashes_is_a_tilde_in_json_too() {
+        let root = scratch::dir("zootr-report-windows-home");
+        let mut input = input(&root);
+        input.home = Some(r"C:\Users\fake".into());
+        let path = r"C:\Users\fake\mods";
+        input.seed.as_mut().unwrap().settings = serde_json::json!({ "at": path });
+        input.note = path.into();
+        let out = root.join("out.zip");
+        write(&input, &out).unwrap();
+        for name in ["settings.json", "report.md"] {
+            let text = read(&out, name);
+            assert!(text.contains('~') && !text.contains("fake"), "{text}");
+        }
+    }
+
+    /// Its mods and music may sit outside the home folder, and anyone with
+    /// the address can join the room.
+    #[test]
+    fn a_seeds_folders_and_its_rooms_address_stay_out() {
+        let root = scratch::dir("zootr-report-private");
+        let (.., mut history) = runs(&root);
+        let ap = serde_json::json!({
+            "world_version": "1", "settings": {}, "seed": 1, "slot": "Fake",
+            "player": 1, "placements": {}, "server": "fake.example:1234",
+        });
+        let extras = Extras {
+            overlays: vec!["/fake-drive/private/mod".into()],
+            music_folders: vec!["/fake-drive/private/songs".into()],
+            n64_rom: Some("/fake-drive/private/rom.z64".into()),
+            ap: serde_json::from_value(ap).unwrap(),
+            ..Default::default()
+        };
+        let report = zootr_seed::generate::fixture::report(5);
+        let id = history
+            .add(Default::default(), extras, Default::default(), report)
+            .id;
+        let seed = Seed::of(&history, id).unwrap();
+        let text = seed.extras.to_string();
+        assert!(
+            !text.contains("private") && !text.contains("fake.example"),
+            "{text}"
+        );
+        assert!(
+            text.contains("\"mod\"") && text.contains("rom.z64"),
+            "{text}"
+        );
+        let shared = zootr_seed::share::decode(&seed.share).unwrap();
+        assert_eq!(shared.extras.ap.unwrap().server, "");
     }
 
     #[test]
@@ -696,7 +802,7 @@ mod tests {
             .with_run(&config, &runs, &history, &id)
             .unwrap();
         assert!(input.seed.is_none() && input.run_log.is_none());
-        let md = summary(&input);
+        let md = summary(&input, &[]);
         assert!(
             md.contains("- Run: Playthrough 1") && md.contains("- Seed: none yet"),
             "{md}"
