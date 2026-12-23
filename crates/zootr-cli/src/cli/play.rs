@@ -142,8 +142,7 @@ pub(super) fn look(
     keep: Option<&Path>,
     frame: Option<&Path>,
 ) -> Result<()> {
-    std::fs::metadata(&vision.key_file)
-        .with_context(|| format!("reading {}", vision.key_file.display()))?;
+    vision.check_key()?;
     let looked = match frame {
         Some(frame) => crate::look::look_at(vision, frame, questions)?,
         None => {
@@ -206,8 +205,7 @@ pub(super) fn photo(
         _ => None,
     };
     if let Some(v) = &vision {
-        std::fs::metadata(&v.key_file)
-            .with_context(|| format!("reading {}", v.key_file.display()))?;
+        v.check_key()?;
     }
     turn::hold(&turn::session())?;
     std::fs::create_dir_all(out)?;
@@ -264,7 +262,6 @@ impl JudgeArgs {
         let (Some(key_file), Some(playbook)) = (self.judge_key_file, self.playbook) else {
             bail!("--judge-key-file and --playbook are required");
         };
-        std::fs::metadata(&key_file).with_context(|| format!("reading {}", key_file.display()))?;
         let lessons = (self.lessons).unwrap_or_else(|| playbook.with_file_name("lessons.md"));
         let api = self.judge_api;
         let vision = Vision::new(
@@ -274,6 +271,7 @@ impl JudgeArgs {
             key_file,
             self.judge_effort,
         )?;
+        vision.check_key()?;
         let judge = ModelJudge {
             vision,
             playbook,

@@ -237,6 +237,8 @@ fn said(e: &clap::Error) -> String {
 
 #[cfg(test)]
 mod tests {
+    use zootr_ids::settings::{Bridge, DoorOfTime, GerudoFortress, OpenForest, Trials};
+
     use super::*;
 
     fn read(options: &[(&str, &str)]) -> Result<Asked, Vec<String>> {
@@ -284,5 +286,110 @@ mod tests {
         assert!(bad[1].contains("Nearest: hookshot"), "{}", bad[1]);
         assert!(bad[2].contains("true or false"), "{}", bad[2]);
         assert!(bad[3].contains("preset, default, keep-intro"), "{}", bad[3]);
+    }
+
+    /// A command taking only the new game's flags.
+    #[derive(Parser)]
+    struct Flags {
+        #[command(flatten)]
+        new_game: Asked,
+    }
+
+    /// The settings the flags `extra` ask for.
+    fn flagged(extra: &[&str]) -> Settings {
+        let args = [&["zootr"], extra].concat();
+        Flags::try_parse_from(args).unwrap().new_game.settings()
+    }
+
+    #[test]
+    fn the_old_bridge_and_trials_names_become_the_win_condition() {
+        let bridge = |pick: Bridge| Settings::new().with(Setting::RainbowBridge, pick);
+        assert_eq!(
+            flagged(&["--preset", "rainbow-bridge"]),
+            bridge(Bridge::Open)
+        );
+        let trials = flagged(&["--preset", "trials-done"]);
+        let done = Settings::new().with(Setting::GanonsTrials, Trials::Done);
+        assert_eq!(trials, done);
+        let six = flagged(&["--setting", "bridge-medallions=true"]);
+        assert_eq!(six, bridge(Bridge::SixMedallions));
+        assert!(setting("bridge-medallions=maybe").is_err());
+        let open = flagged(&["--setting", "rainbow-bridge=open"]);
+        assert_eq!(open, bridge(Bridge::Open));
+        let err = presets::for_save(&["trials-done".into()], &[]).unwrap_err();
+        assert!(
+            err.to_string().contains(&*Trials::Done.at().word()),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn the_old_preset_and_toggle_names_become_their_settings() {
+        let is = |door: DoorOfTime| Settings::new().with(Setting::DoorOfTime, door);
+        assert_eq!(flagged(&["--preset", "door-of-time"]), is(DoorOfTime::Open));
+        let closed = flagged(&["--setting", "open-door-of-time=false"]);
+        assert_eq!(closed, is(DoorOfTime::Closed));
+        assert_eq!(
+            flagged(&["--setting", "door-of-time=closed"]),
+            is(DoorOfTime::Closed)
+        );
+        let fortress = |mode: GerudoFortress| Settings::new().with(Setting::GerudoFortress, mode);
+        let both = [
+            "--preset",
+            "carpenters-fast",
+            "--preset",
+            "carpenters-freed",
+        ];
+        assert_eq!(flagged(&both), fortress(GerudoFortress::Freed));
+        assert_eq!(
+            flagged(&["--preset", "carpenters-fast"]),
+            fortress(GerudoFortress::Fast)
+        );
+        assert_eq!(flagged(&["--preset", "claim-check"]), Settings::new());
+        let met = Settings::from([(Setting::MetZelda, true.into())]);
+        assert_eq!(flagged(&["--preset", "zelda-done"]), met);
+    }
+
+    #[test]
+    fn every_other_flag_lays_over_the_favorite() {
+        let mut want = settings::favorites::randomizer();
+        assert_eq!(flagged(&["--favorite", "randomizer"]), want);
+        want.set(Setting::OpenForest, OpenForest::Open);
+        want.set(Setting::Chests, false);
+        let over = [
+            "--favorite",
+            "Randomizer",
+            "--preset",
+            "open-forest",
+            "--setting",
+            "chests=false",
+        ];
+        assert_eq!(flagged(&over), want);
+    }
+
+    #[test]
+    fn a_setting_must_be_one_the_app_knows() {
+        assert!(setting("keys=start").is_ok());
+        let error = setting("minigames=true").unwrap_err().to_string();
+        assert!(error.contains("minigames"), "{error}");
+    }
+
+    #[test]
+    fn a_value_must_be_one_the_setting_takes() {
+        let error = setting("keys=keysanity").unwrap_err().to_string();
+        assert!(error.contains("singles"), "{error}");
+        let error = setting("chests=maybe").unwrap_err().to_string();
+        assert!(error.contains("true or false"), "{error}");
+        assert!(setting("keys=singles").is_ok());
+        assert!(setting("chests=false").is_ok());
+    }
+
+    /// A toggle also takes `on` and `off`, as rules name its values.
+    #[test]
+    fn a_toggle_takes_on_and_off() {
+        let on = (Setting::TrickNoLens.to_string(), true.into());
+        assert_eq!(setting("trick-no-lens=on").unwrap(), on);
+        assert_eq!(setting("chests=off").unwrap().1, false);
+        assert!(setting("keys=on").is_err());
     }
 }

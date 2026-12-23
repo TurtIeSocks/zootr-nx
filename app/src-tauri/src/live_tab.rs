@@ -20,7 +20,7 @@ use crate::checks::Checks;
 use crate::items::Items;
 use crate::rescue::Rescues;
 use crate::timeline::VisitEvent;
-use crate::{Res, cached, edit_history, romfs, text};
+use crate::{Res, cached, edit_history, text};
 
 /// Every Live tab event, to whichever page is listening.
 #[derive(Clone, Serialize, Type)]
@@ -69,7 +69,7 @@ impl Live {
     }
 
     pub(crate) fn gamedata(&self, config: &Config) -> anyhow::Result<Arc<GameData>> {
-        cached(&self.gd, || recorder::gamedata(&romfs(config)?))
+        cached(&self.gd, || recorder::gamedata(&config.romfs()?))
     }
 
     /// GameData, if something loaded it already.

@@ -33,6 +33,11 @@ pub fn start(new_game: &NewGame) -> Have {
     have
 }
 
+/// Adds every dungeon's small keys, nine of each.
+pub fn every_small_key(have: &mut Have) {
+    (crate::keys::SINGLES.iter()).for_each(|k| (0..9).for_each(|_| have.add(k)));
+}
+
 /// `have` plus every item in `pool`. Sources outside the pool still have
 /// to be reached.
 pub fn everything<'a>(have: &Have, pool: impl IntoIterator<Item = &'a str>) -> Have {

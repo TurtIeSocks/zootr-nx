@@ -13,7 +13,7 @@ use zootr::history::{History, now};
 use zootr::rescue::record::{Follow, Rescue, Stuck};
 use zootr::savefile::Change;
 
-use crate::{edit_history, romfs};
+use crate::edit_history;
 
 /// How long after the count goes up to read the record: the stuck arrival
 /// changes in the same frame, but its rows may come after the count's.
@@ -70,7 +70,7 @@ fn keep(at: Stuck) {
         let history = History::load()?;
         let entry = history.get(id)?;
         let doors = history.report(id)?.entrances;
-        let exit = at.exit(&romfs(&Config::load()?)?, &doors)?;
+        let exit = at.exit(&Config::load()?.romfs()?, &doors)?;
         Ok((entry.id, entry.called(), exit))
     };
     let (id, called, exit) = match installed() {

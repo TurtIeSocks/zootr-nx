@@ -9,7 +9,7 @@ use anyhow::bail;
 use ounce_romfs::Romfs;
 use zootr::config::Config;
 
-use crate::{held, icon_dump, romfs};
+use crate::{held, icon_dump};
 
 /// How one kind of picture is baked from a dump into a folder.
 pub(crate) trait Bake {
@@ -31,7 +31,7 @@ impl<B: Bake> Baked<B> {
     pub(crate) fn folder(&self) -> anyhow::Result<PathBuf> {
         let config = Config::load()?;
         let game = icon_dump(&config)?;
-        let dir = held(&self.0, game.clone(), || B::bake(&romfs(&config)?, &game))?;
+        let dir = held(&self.0, game.clone(), || B::bake(&config.romfs()?, &game))?;
         Ok(dir.to_path_buf())
     }
 

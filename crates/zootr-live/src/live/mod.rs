@@ -489,6 +489,7 @@ mod mach;
 #[cfg(windows)]
 mod pipe;
 mod poll;
+pub mod search;
 mod setting;
 pub mod snap;
 pub mod swim;

@@ -19,7 +19,7 @@ use zootr::settings::Settings;
 use zootr::share;
 
 use crate::generating::Generating;
-use crate::{Res, archipelago, blocking, items, romfs, text};
+use crate::{Res, archipelago, blocking, items, text};
 
 /// Generate a seed with the current settings and test setup, and install
 /// it when `install`, else only add it to History. A blank seed is random.
@@ -129,7 +129,7 @@ pub(crate) async fn plando_options(scope: Scope) -> Res<PlandoOptions> {
     blocking(move || {
         let config = Config::load()?;
         let draft = crate::runs::scoped(&scope, &config)?;
-        generate::plando::options(&romfs(&config)?, &draft.settings, &draft.place)
+        generate::plando::options(&config.romfs()?, &draft.settings, &draft.place)
     })
     .await
 }

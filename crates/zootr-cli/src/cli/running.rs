@@ -593,13 +593,6 @@ pub(super) fn saved_test(name: &str) -> Result<TestSetup> {
         .with_context(|| format!("no saved test setup or shortcut is named {name}"))
 }
 
-/// How far a search reads at once, so a big region never stalls the game.
-const CHUNK: usize = 1 << 20;
-
-/// The protection bits [`live::Game::regions`] gives.
-const READ: i32 = 1;
-const WRITE: i32 = 2;
-
 /// Where the game's window sits, which needs no attaching.
 fn game_window() -> Result<()> {
     let app = Config::load()?.target()?.app;
@@ -610,6 +603,7 @@ fn game_window() -> Result<()> {
 
 pub(super) fn mem(cmd: MemCommand) -> Result<()> {
     use live::Memory;
+    use live::search::{READ, Search, WRITE};
     if let MemCommand::Window = cmd {
         return game_window();
     }
@@ -692,41 +686,18 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
         } => {
             let needle = bytes(&needle)?;
             anyhow::ensure!(!needle.is_empty(), "nothing to find");
-            let wanted = if writable { READ | WRITE } else { READ };
-            let from = from.as_deref().map(address).transpose()?.unwrap_or(0);
-            let to = to.as_deref().map(address).transpose()?.unwrap_or(u64::MAX);
-            let mut hits = 0;
-            // A bridge can't list regions: scan the range given as one
-            // readable region, skipping chunks that don't read.
-            let regions = match game.regions() {
-                Ok(regions) => regions,
-                Err(_) if to != u64::MAX => vec![(from, span(from, to)?, READ | WRITE)],
-                Err(e) => return Err(e.context("give --from and --to to scan without regions")),
+            let search = Search {
+                needle,
+                writable,
+                from: from.as_deref().map(address).transpose()?.unwrap_or(0),
+                to: to.as_deref().map(address).transpose()?.unwrap_or(u64::MAX),
+                limit,
             };
-            for (start, size, prot) in regions {
-                if prot & wanted != wanted {
-                    continue;
-                }
-                let end = (start + size as u64).min(to);
-                let mut at = start.max(from);
-                while at < end && hits < limit {
-                    let len = CHUNK.min((end - at) as usize);
-                    // Overlap chunks so a match across a seam is still seen.
-                    let len = (len + needle.len() - 1).min((end - at) as usize);
-                    let Ok(data) = game.read(at, len) else {
-                        at += CHUNK as u64;
-                        continue;
-                    };
-                    for i in memchr::memmem::find_iter(&data, &needle) {
-                        println!("{:#x} (region {start:#x}, prot {prot})", at + i as u64);
-                        hits += 1;
-                        if hits == limit {
-                            break;
-                        }
-                    }
-                    at += CHUNK as u64;
-                }
-            }
+            let regions = search.regions(game.regions())?;
+            let hits = search.run(&game, &regions, |hit| {
+                let (start, _, prot) = hit.region;
+                println!("{:#x} (region {start:#x}, prot {prot})", hit.at);
+            });
             println!("{hits} found");
         }
         MemCommand::Read { at, len } => {
@@ -820,13 +791,6 @@ fn range(text: &str, main: u64) -> Result<(u64, usize)> {
     Ok((address(at, main)?, len))
 }
 
-/// The bytes from `from` up to `to`, refused when `to` comes first.
-fn span(from: u64, to: u64) -> Result<usize> {
-    let size = (to.checked_sub(from))
-        .with_context(|| format!("--to {to:#x} is below --from {from:#x}"))?;
-    Ok(usize::try_from(size)?)
-}
-
 /// Hex bytes, or `s:` and text.
 fn bytes(text: &str) -> Result<Vec<u8>> {
     if let Some(s) = text.strip_prefix("s:") {
@@ -857,8 +821,6 @@ mod tests {
         assert_eq!(bytes("s:Ab").unwrap(), b"Ab");
         assert!(bytes("0f1").is_err());
         assert!(bytes("a\u{e9}b").is_err(), "not hex, and no panic");
-        assert_eq!(span(0x10, 0x30).unwrap(), 0x20);
-        assert!(span(0x30, 0x10).is_err());
         assert_eq!(address("0x7f21d600e0", 1).unwrap(), 0x007f_21d6_00e0);
         assert_eq!(address("main+0x10", 0x1000).unwrap(), 0x1010);
         assert!(address("main+zz", 0x1000).is_err());

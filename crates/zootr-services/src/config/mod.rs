@@ -37,7 +37,7 @@ pub use detect::{Detected, Shape};
 pub use draft::Draft;
 pub use rebuild::{PROFILE, Rebuild};
 pub use settings_file::SettingsFile;
-pub use side::{Side, harness_dir};
+pub use side::Side;
 use target::SAVE;
 pub use target::{HARNESS, Launching, Target, with_save};
 
@@ -220,6 +220,16 @@ impl Config {
     /// The game dump: [`Config::game`], else `dump/oot.nup`.
     pub fn dump(&self) -> PathBuf {
         (self.game.clone()).unwrap_or_else(|| "dump/oot.nup".into())
+    }
+
+    /// The game dump the app was given, or what to do about none.
+    pub fn chosen_dump(&self) -> Result<&Path> {
+        self.game.as_deref().context("Set the game dump first")
+    }
+
+    /// The game files from [`Config::chosen_dump`].
+    pub fn romfs(&self) -> Result<Romfs> {
+        zootr_game::game::prepare(self.chosen_dump()?, None, &Run::silent())
     }
 
     /// The saved config, or the default when there is none yet, with only

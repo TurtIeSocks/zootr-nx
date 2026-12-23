@@ -8,6 +8,8 @@ use anyhow::Result;
 
 use super::{Graph, World};
 use crate::dungeon::Dungeon;
+use crate::engine::Play;
+use crate::rules::rooms::BEAN;
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::world::Era;
 
@@ -21,6 +23,14 @@ pub struct Scope<'w> {
     /// Where play starts in each era: the dungeon's entrance, or every way
     /// into the area's maps.
     pub from: [Vec<usize>; 2],
+}
+
+/// What one era reaches of a scope with a set of items.
+pub struct Reached {
+    era: Era,
+    play: Play,
+    /// The scope's checks among them, by hash.
+    pub checks: Vec<u64>,
 }
 
 /// Whether `n` is a dungeon's place: a room of its map, `{node}#{room}`,
@@ -159,6 +169,48 @@ impl<'w> Scope<'w> {
             None => !self.from[era as usize].is_empty(),
         }
     }
+
+    /// What each era reaches holding `have`, without leaving the scope, or
+    /// `None` for an era with no way in. The child plays first: a bean he
+    /// plants grows the adult's ride.
+    pub fn sample(&self, have: &Have) -> [Option<Reached>; 2] {
+        let mut start = have.clone();
+        Era::BOTH.map(|era| {
+            let from = &self.from[era as usize];
+            if from.is_empty() {
+                return None;
+            }
+            let inside = |i| self.inside(i, era);
+            let play = (self.world).play_in(from, &inside, &|_| true, &start, &HashMap::new());
+            let beans = play.have.flags().iter().filter(|f| f.starts_with(BEAN));
+            beans.for_each(|bean| start.set(bean));
+            let mut checks: Vec<u64> = (play.reached.iter().copied())
+                .filter(|h| self.checks.contains_key(h))
+                .collect();
+            checks.sort_unstable();
+            Some(Reached { era, play, checks })
+        })
+    }
+
+    /// The places `reached` sees, by name.
+    pub fn places(&self, reached: &Reached) -> Vec<&'w str> {
+        let from = &self.from[reached.era as usize];
+        let inside = |i| self.inside(i, reached.era);
+        let seen = self.world.seen_in(from, &inside, &reached.play.have);
+        (self.world.places.iter().zip(seen))
+            .filter(|(_, seen)| *seen)
+            .map(|((name, _), _)| name.as_str())
+            .collect()
+    }
+
+    /// The places that hold check `hash`, each with its era.
+    pub fn holding(&self, hash: u64) -> Vec<String> {
+        (self.world.locations.iter())
+            .filter(|l| l.hash == hash)
+            .map(|l| &self.world.places[l.place])
+            .map(|(name, era)| format!("{name} {era}"))
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -246,7 +298,7 @@ mod tests {
     /// sample` holds them.
     fn everything(new_game: &crate::settings::NewGame) -> Have {
         let mut have = held::start(new_game);
-        (crate::keys::SINGLES.iter()).for_each(|k| (0..9).for_each(|_| have.add(k)));
+        held::every_small_key(&mut have);
         for (_, actor) in Item::all_held() {
             (0..3).for_each(|_| have.add(actor.get()));
         }

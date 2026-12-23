@@ -3,17 +3,15 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use anyhow::{Context, bail};
+use anyhow::bail;
 use baked::Icons;
 use generating::Generating;
 use live_tab::Live;
-use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::{collect_commands, collect_events};
 use zootr::config::Config;
-use zootr::gamedata::GameData;
 use zootr::generate::{Door, RoundEvent, Spot, Start};
 use zootr::history::{self, History, View};
 use zootr::inventory;
@@ -97,37 +95,6 @@ async fn mod_files(path: PathBuf) -> Res<Option<zootr::overlay::Listing>> {
     blocking(move || zootr::overlay::list(&path)).await
 }
 
-/// Refuse a changed test setup whose quest step names a quest or step the
-/// game doesn't have, saying which. Setups already saved aren't read
-/// again, and without a game dump there is nothing to check against.
-fn check_steps(old: &Config, config: &Config) -> anyhow::Result<()> {
-    let tests = |c: &'_ Config| {
-        let saved = c
-            .saved_tests
-            .iter()
-            .map(|(n, t)| (Some(n.clone()), t.clone()));
-        std::iter::once((None, c.test.clone()))
-            .chain(saved)
-            .collect::<Vec<_>>()
-    };
-    let before = tests(old);
-    let changed: Vec<_> = tests(config)
-        .into_iter()
-        .filter(|t| !t.1.progress.is_empty() && !before.contains(t))
-        .collect();
-    if changed.is_empty() || config.game.is_none() {
-        return Ok(());
-    }
-    let gd = GameData::load(&romfs(config)?)?;
-    for (name, setup) in changed {
-        zootr::steps::parse_all(&gd, &setup.progress).with_context(|| match name {
-            Some(name) => format!("the saved setup {name}"),
-            None => "the test setup".to_owned(),
-        })?;
-    }
-    Ok(())
-}
-
 /// Saves the config, and says which targets' mod folders it moved out of
 /// the game's mods root.
 #[tauri::command]
@@ -154,7 +121,7 @@ async fn set_config(app: AppHandle, config: Config) -> Res<Vec<String>> {
         {
             zootr::game::prepare(game, None, &Run::silent())?;
         }
-        check_steps(&old, &config)?;
+        config.check_steps(&old)?;
         config.save()?;
         app_log::set_level(config.dev_tools);
         if game_art(&old) != game_art(&config) || old.game != config.game {
@@ -163,12 +130,6 @@ async fn set_config(app: AppHandle, config: Config) -> Res<Vec<String>> {
         Ok(notes)
     })
     .await
-}
-
-/// The game files from the config's dump.
-fn romfs(config: &Config) -> anyhow::Result<Romfs> {
-    let game = config.game.as_ref().context("Set the game dump first")?;
-    zootr::game::prepare(game, None, &Run::silent())
 }
 
 /// Locks `held`, a cache the app can build again. A panic while it was
@@ -309,7 +270,7 @@ fn icon_dump(config: &Config) -> anyhow::Result<PathBuf> {
     if !config.game_assets {
         bail!("Turn on game assets in Settings first");
     }
-    config.game.clone().context("Set the game dump first")
+    config.chosen_dump().map(Path::to_owned)
 }
 
 /// A file served to the UI as `mime`, or a 404 that the log says why of.
@@ -730,7 +691,6 @@ fn show_main(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
 
     use anyhow::anyhow;
 
@@ -772,45 +732,6 @@ mod tests {
         assert!(slot.lock().unwrap().is_none());
         assert_eq!(*cached(&slot, || Ok(1)).unwrap(), 1);
         assert_eq!(*cached(&slot, || Ok(2)).unwrap(), 1);
-    }
-
-    #[test]
-    fn a_changed_setup_with_a_bad_quest_step_is_refused_when_saved() {
-        let dump = Path::new("../../dump/oot.nup");
-        let setup = |line: &str| zootr::config::TestSetup {
-            progress: vec![line.into()],
-            ..Default::default()
-        };
-        let old = Config::default();
-        let with = |test: zootr::config::TestSetup| Config {
-            game: dump.exists().then(|| dump.to_path_buf()),
-            test,
-            ..Default::default()
-        };
-        // Nothing to read, or nothing new: nothing is checked.
-        let good = with(setup("SageOfSpirit=Step02"));
-        check_steps(&old, &good).unwrap();
-        check_steps(&good, &good).unwrap();
-        check_steps(&old, &Config::default()).unwrap();
-        if !dump.exists() {
-            return;
-        }
-        let bad = with(setup("SageOfSpirit=Step99"));
-        let err = format!("{:#}", check_steps(&old, &bad).unwrap_err());
-        assert!(
-            err.contains("the test setup") && err.contains("Step99"),
-            "{err}"
-        );
-        check_steps(&bad, &bad).unwrap();
-        let saved = Config {
-            saved_tests: BTreeMap::from([("Card".into(), setup("Nope=Step02"))]),
-            ..with(Default::default())
-        };
-        let err = format!("{:#}", check_steps(&old, &saved).unwrap_err());
-        assert!(
-            err.contains("the saved setup Card") && err.contains("isn't a quest"),
-            "{err}"
-        );
     }
 
     #[test]

@@ -2,9 +2,9 @@
 //! stamp is the run's seed in the run's looks. A stamp no run matches is
 //! another seed's mod. A run that isn't playing reads its last save.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 
 use super::loans::Loans;
 use super::{Playthrough, Runs};
@@ -26,6 +26,36 @@ pub enum Holds {
 /// Seed `entry`'s stamp as its install wrote it: [`seed_stamp`].
 pub fn stamp_of(entry: &Entry) -> String {
     seed_stamp(entry.brief.seed, &entry.settings, &entry.extras)
+}
+
+/// A save file to write.
+pub struct ToWrite {
+    pub path: PathBuf,
+    /// The swap folder it's in and the run whose save that holds, by name:
+    /// the edit is that run's, and goes back to it with the folder.
+    pub lent: Option<(PathBuf, String)>,
+}
+
+/// Slot `slot`'s save ([`Config::save_file`]), to write: refused while a
+/// game playing from its folder runs.
+pub fn to_write(slot: &str) -> Result<ToWrite> {
+    let path = Config::save_file(slot)?;
+    let config = Config::load()?;
+    let holds = |t: &&Target| t.save_dir.as_deref().is_some_and(|d| path.starts_with(d));
+    let targets: Vec<_> = config.targets.iter().filter(holds).collect();
+    let up = targets.iter().find(|t| t.running());
+    if let Some(t) = up {
+        bail!("Close the game first: {} is running", t.name);
+    }
+    let runs = Runs::load_from(&super::dir()?)?;
+    let mut lent = None;
+    for dir in targets.iter().filter_map(|t| t.save_dir.as_deref()) {
+        if let Some(run) = runs.lent_at(&config, dir)? {
+            lent = Some((dir.to_owned(), run.name.clone()));
+            break;
+        }
+    }
+    Ok(ToWrite { path, lent })
 }
 
 impl Runs {

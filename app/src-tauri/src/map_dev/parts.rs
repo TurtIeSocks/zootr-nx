@@ -1,6 +1,5 @@
 //! Dev mode's warps to a map's parts ([`parts`]).
 
-use anyhow::Context;
 use tauri::Manager;
 use zootr::config::Config;
 use zootr_live::dev::parts::{MapPart, parts};
@@ -8,7 +7,7 @@ use zootr_live::dev::stand::Spot;
 
 use super::DevLogics;
 use crate::map::Maps;
-use crate::{Res, blocking, romfs};
+use crate::{Res, blocking};
 
 /// Every part of the map a warp lands in, for the logic dev mode reads.
 #[tauri::command]
@@ -16,7 +15,7 @@ use crate::{Res, blocking, romfs};
 pub(crate) async fn dev_map_parts(app: tauri::AppHandle) -> Res<Vec<MapPart>> {
     blocking(move || {
         let config = Config::load()?;
-        let romfs = romfs(&config)?;
+        let romfs = config.romfs()?;
         let (areas, regions) = app.state::<Maps>().areas(&app)?;
         let (logic, _) = app.state::<DevLogics>().logic()?;
         let places = app.state::<crate::dev_panel::Places>().get(&config)?;
@@ -36,8 +35,8 @@ pub(crate) async fn dev_warp_part(
 ) -> Res<String> {
     blocking(move || {
         let config = Config::load()?;
-        let romfs = romfs(&config)?;
-        let game_dir = config.game.as_ref().context("Set the game dump first")?;
+        let romfs = config.romfs()?;
+        let game_dir = config.chosen_dump()?;
         let game = crate::dev_panel::dev_game()?;
         let went = game.teleport(&romfs, game_dir, &place, beside.as_deref(), spot, None)?;
         Ok(went.to_string())

@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 
 use super::{Config, SAVE, SettingsFile, Target};
 
@@ -92,6 +92,32 @@ impl Config {
     pub(super) fn of_side(mut self, side: Side) -> Self {
         self.targets.retain(|t| t.on(side));
         self
+    }
+
+    /// Adds a harness target for the picked target's game
+    /// ([`Target::harness_of`]), its folders made. Its name.
+    pub fn add_harness() -> Result<String> {
+        let from = Self::load_on(Side::Player)?.target()?;
+        let target = from.harness_of(&harness_dir(&from.name)?)?;
+        let mut config = Self::load()?;
+        let there = config.targets.iter().any(|t| t.name == target.name);
+        ensure!(!there, "{} is there already", target.name);
+        for dir in [&target.mod_dir].into_iter().chain(&target.save_dir) {
+            std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
+        }
+        let name = target.name.clone();
+        config.targets.push(target);
+        config.save()?;
+        Ok(name)
+    }
+
+    /// Hands the app's target `name` to the harness.
+    pub fn mark_harness(name: &str) -> Result<()> {
+        let mut own = Self::load_on(Side::Player)?;
+        let target = (own.targets.iter_mut().find(|t| t.name == name))
+            .with_context(|| format!("no target named {name} the app uses"))?;
+        target.harness = true;
+        own.save()
     }
 }
 

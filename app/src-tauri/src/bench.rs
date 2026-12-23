@@ -22,7 +22,7 @@ use zootr::tracker::Row;
 
 use crate::live_tab::Live;
 use crate::map_dev::DevLogics;
-use crate::{Res, blocking, romfs};
+use crate::{Res, blocking};
 
 /// A bench seed and what it was shuffled with.
 pub(crate) struct Benched {
@@ -43,7 +43,7 @@ impl Benched {
         let standing = self.standing.get_or_init(|| {
             (|| {
                 let config = Config::load()?;
-                let romfs = romfs(&config)?;
+                let romfs = config.romfs()?;
                 let gd = app.state::<Live>().gamedata(&config)?;
                 let logic = app.state::<DevLogics>().book()?;
                 let (bench, book) = (&self.bench, &logic.book);
@@ -111,7 +111,7 @@ impl Benches {
             }
         }
         let config = Config::load()?;
-        let romfs = romfs(&config)?;
+        let romfs = config.romfs()?;
         let (settings, extras) = (config.draft.settings.clone(), config.extras());
         let seed = seed.unwrap_or_else(zootr::rng::time_seed);
         let logic = app.state::<DevLogics>().book()?;

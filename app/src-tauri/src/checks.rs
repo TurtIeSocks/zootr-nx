@@ -25,7 +25,7 @@ use zootr_live::live::Baseline;
 
 use crate::live_tab::Live;
 use crate::tracked::{self, Source};
-use crate::{Res, blocking, edit_history, romfs};
+use crate::{Res, blocking, edit_history};
 
 /// A spot checked or unchecked in the seed playing.
 #[derive(Clone, Serialize, Type)]
@@ -168,7 +168,7 @@ struct Room {
 /// The game's files and GameData, for a seed's logic.
 fn game(app: &AppHandle) -> anyhow::Result<(Romfs, Arc<GameData>)> {
     let config = Config::load()?;
-    Ok((romfs(&config)?, app.state::<Live>().gamedata(&config)?))
+    Ok((config.romfs()?, app.state::<Live>().gamedata(&config)?))
 }
 
 /// Sends what `flips` changed in `s`: doors, checks, stones read, and logic

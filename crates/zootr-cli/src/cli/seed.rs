@@ -1,5 +1,5 @@
-//! The commands that write a seed as a mod: `shuffle`, and the command line
-//! the app shows for a seed it built.
+//! The commands that write a seed as a mod: `shuffle`, and opening an
+//! Archipelago slot's.
 
 use std::path::Path;
 
@@ -10,127 +10,8 @@ use crate::config::Side;
 use crate::history::Label;
 use crate::playthroughs;
 use crate::progress::{self, Run};
-use crate::settings::{Id, Setting, Settings, Skip};
-use crate::{generate, install, presets, settings, starting};
-
-/// `arg` as the shell reads it back.
-fn quote(arg: &str) -> String {
-    let plain = !arg.is_empty()
-        && arg
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "-_./=:,".contains(c));
-    if plain {
-        arg.into()
-    } else {
-        format!("'{}'", arg.replace('\'', "'\\''"))
-    }
-}
-
-/// The `zootr shuffle` command that builds a seed from `settings` and
-/// `extras`, with a random seed. Settings at their default are left out.
-pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String {
-    let schema = settings::schema();
-    let preset = |id: Setting| presets::PRESETS.iter().any(|p| p.name == id);
-    let mut args = vec!["zootr".to_owned(), "shuffle".into()];
-    let mut flag = |name: &str, value: Option<String>| {
-        args.push(format!("--{name}"));
-        args.extend(value);
-    };
-    for (id, value) in settings.known() {
-        let Some(def) = schema.iter().find(|d| Id::from(d.id) == id) else {
-            continue;
-        };
-        let default: serde_json::Value = match &def.kind {
-            settings::Kind::Inventory { default } => {
-                let start = starting::Start::from_settings(settings).unwrap_or_default();
-                if start == *default {
-                    continue;
-                }
-                if start.0.is_empty() {
-                    flag("start", Some(starting::NONE.into()));
-                }
-                for (word, n) in &start.0 {
-                    let arg = match n {
-                        1 => word.clone(),
-                        n => format!("{word}={n}"),
-                    };
-                    flag("start", Some(arg));
-                }
-                continue;
-            }
-            kind => kind.default_value(),
-        };
-        if *value == default {
-            continue;
-        }
-        let on = *value == true;
-        let text = value.as_str().map_or(value.to_string(), str::to_owned);
-        match def.id {
-            id if on && preset(id) => flag("preset", Some(id.word().into())),
-            Setting::Skip(Skip::Intro) if !on => flag("keep-intro", None),
-            Setting::Skip(skip) if on => flag("skip", Some(skip.name().into())),
-            Setting::ChestSize => flag("chest-size", Some(text)),
-            id => flag("setting", Some(format!("{id}={text}"))),
-        }
-    }
-    let generate::Extras {
-        defaults,
-        place,
-        spawn,
-        course,
-        gaps,
-        rise,
-        give,
-        progress,
-        fields,
-        release,
-        colors,
-        audio,
-        vanilla,
-        overlays,
-        music_folders,
-        n64_rom,
-        no_randomizer_tab,
-        drafts,
-        ..
-    } = extras;
-    if *vanilla {
-        flag("vanilla", None);
-    }
-    if *no_randomizer_tab {
-        flag("no-randomizer-tab", None);
-    }
-    spawn.iter().for_each(|s| flag("spawn", Some(s.clone())));
-    course.iter().for_each(|c| flag("course", Some(c.clone())));
-    gaps.iter().for_each(|g| flag("gaps", Some(g.clone())));
-    rise.iter().for_each(|r| flag("rise", Some(r.clone())));
-    give.iter().for_each(|g| flag("give", Some(g.clone())));
-    progress
-        .iter()
-        .for_each(|p| flag("progress", Some(p.clone())));
-    defaults
-        .iter()
-        .for_each(|d| flag("default", Some(d.clone())));
-    place
-        .iter()
-        .for_each(|(h, i)| flag("place", Some(format!("{h}={i}"))));
-    fields.iter().for_each(|f| flag("field", Some(f.clone())));
-    let colors = crate::colors::args(&crate::colors::draft(colors));
-    colors.into_iter().for_each(|c| flag("color", Some(c)));
-    let audio = crate::audio::Draft {
-        n64_pools: drafts.audio.n64_pools.clone(),
-        ..crate::audio::draft(audio)
-    };
-    let audio = crate::audio::args(&audio);
-    audio.into_iter().for_each(|(f, v)| flag(f, Some(v)));
-    release
-        .iter()
-        .for_each(|r| flag("release", Some(r.name().into())));
-    (overlays.iter()).for_each(|o| flag("overlay", Some(o.display().to_string())));
-    (music_folders.iter()).for_each(|m| flag("music-folder", Some(m.display().to_string())));
-    (n64_rom.iter()).for_each(|r| flag("n64-rom", Some(r.display().to_string())));
-    args.iter().map(|a| quote(a)).collect::<Vec<_>>().join(" ")
-}
+use crate::settings::Settings;
+use crate::{generate, install};
 
 pub(super) fn shuffle(game: &Path, args: Shuffle) -> Result<()> {
     ensure!(
@@ -218,11 +99,7 @@ fn hand(seed: u32, file: Option<&Path>) -> Result<()> {
 mod tests {
     use super::*;
     use crate::cli::args::{Cli, Command};
-    use crate::game;
-    use crate::known::{field, item, map};
-    use crate::settings::{ChestSize, OpenForest};
     use clap::Parser;
-    use oot_api::{GotoHyruleCastle, SageOfSpirit};
 
     #[test]
     fn no_install_writes_nowhere_so_it_takes_no_mod_dir() {
@@ -233,61 +110,6 @@ mod tests {
         assert!(s.install.no_install);
         assert!(parse("zootr shuffle --no-install --mod-dir out").is_err());
         assert!(parse("zootr shuffle --no-install --history").is_err());
-    }
-
-    #[test]
-    fn a_shuffle_command_parses_back_to_its_settings_and_extras() {
-        needs_names!();
-        let expected = Settings::from([
-            (Setting::KakarikoGate, true.into()),
-            (Setting::Skip(Skip::Intro), true.into()),
-            (Setting::Skip(Skip::Owl), true.into()),
-            (Setting::ChestSize, ChestSize::Small.into()),
-            (Setting::ProgressiveItems, true.into()),
-            (
-                Setting::StartInventory,
-                serde_json::json!({ "bomb-bag": 1, "bombs": 20 }),
-            ),
-        ]);
-        // A setting at its default is left out, and one nobody knows.
-        let mut settings = Settings::spelled([("not-a-setting", true.into())]);
-        settings.lay(expected.clone());
-        settings.set(Setting::OpenForest, OpenForest::Closed);
-        let extras = generate::Extras {
-            defaults: vec!["A=1".into()],
-            place: crate::shuffle::Fixed::from([(7, "Item_B".into())]),
-            spawn: Some(format!(
-                "{}/{}",
-                map::BOTTOM_OF_THE_WELL,
-                field::WELL_KAKARIKO_SIDE
-            )),
-            course: Some("0.90:1.50:0.05".into()),
-            gaps: Some("2.50:3.20:0.10".into()),
-            rise: Some("-1.0".into()),
-            give: vec![item::GLASS_TRUTH.to_string()],
-            progress: vec![
-                zootr::steps::line(SageOfSpirit::Step02),
-                zootr::steps::line(GotoHyruleCastle::Step02),
-            ],
-            release: Some(game::Release::V100),
-            no_randomizer_tab: true,
-            ..Default::default()
-        };
-        let line = shuffle_command(&settings, &extras);
-        assert!(
-            line.starts_with("zootr shuffle --chest-size small"),
-            "{line}"
-        );
-        assert!(line.contains("--setting progressive-items=true"), "{line}");
-        let Command::Shuffle(s) = Cli::try_parse_from(line.split(' ')).unwrap().command else {
-            panic!()
-        };
-        assert_eq!(s.asked.settings(), expected);
-        assert_eq!(s.asked.extras(), extras);
-        assert_eq!(
-            shuffle_command(&Settings::new(), &Default::default()),
-            "zootr shuffle"
-        );
     }
 
     /// Every new-game flag at once, read to the settings and extras a seed
@@ -320,12 +142,5 @@ mod tests {
         let extras = r#"{"defaults":["FakeFlag=1"],"place":{"7":"Item_FakeHammer"},"spawn":"FakeMap_Child/FakeSpot","course":"0.90:1.50:0.05","gaps":"2.50:3.20:0.10","rise":"-1.0","give":["Item_FakeHammer"],"progress":["FakeQuest=Step02"],"fields":["7.Gyaml=FakeActor"],"doors":["FakeDoor=FakeDungeon"],"release":"1.0.0","vanilla":true,"overlays":["fake-mod"],"no_randomizer_tab":true}"#;
         let drafts = r##"{"colors":{"kokiri-tunic":{"hex":"#123456"}},"audio":{"pools":{"area":"shuffle"},"tracks":{"market":"vanilla"}}}"##;
         assert_eq!(read, format!("[{settings},{extras},7,{drafts}]"));
-    }
-
-    #[test]
-    fn quoting_leaves_plain_args_alone() {
-        assert_eq!(quote("Map/Spot"), "Map/Spot");
-        assert_eq!(quote("a b"), "'a b'");
-        assert_eq!(quote("it's"), "'it'\\''s'");
     }
 }

@@ -29,6 +29,9 @@ use crate::rules::{Book, Have, Need, flag_hash, water_word};
 use crate::world::Era;
 
 pub mod gates;
+mod report;
+
+pub use report::report;
 
 /// Every bypass the audit finds, in the logic data folder.
 pub const FILE: &str = "bypass.tsv";

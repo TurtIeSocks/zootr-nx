@@ -10,6 +10,7 @@ use ounce_romfs::Romfs;
 
 use super::ApSeed;
 use super::room::Archipelago;
+use super::there::There;
 use zootr_game::progress::Run;
 use zootr_seed::generate::{self, Extras};
 use zootr_seed::tracker::{Flag, Tracker};
@@ -197,6 +198,50 @@ impl Row {
             & (self.room == other.room)
             & (self.preset == other.preset)
     }
+}
+
+/// Every offline row of a run on this machine: `presets`' metrics, then the
+/// export's, which every preset shares.
+pub fn offline_rows(
+    romfs: &Romfs,
+    ap: &Archipelago,
+    work: &Path,
+    presets: &[String],
+    seed: u64,
+    run: &RunInfo,
+) -> Result<Vec<Row>> {
+    let mut new = Vec::new();
+    for preset in presets {
+        let (locations, samples) = offline(romfs, ap, work, preset, seed)?;
+        new.extend((samples.iter()).map(|s| Row::new(run, preset, locations, s)));
+    }
+    // Every option's rows, whatever the presets: its pool is the widest.
+    let widest = new.iter().map(|r| r.locations).max().unwrap_or(0);
+    new.push(Row::new(run, "every", widest, &export(romfs, work)?));
+    Ok(new)
+}
+
+/// The whole bench run on `there` (its release build, game and rooms),
+/// its rows read back.
+pub fn rows_there(there: &There, presets: &[String], seed: u64, offline: bool) -> Result<Vec<Row>> {
+    // A file of our own there: a fixed name in a shared /tmp could be
+    // someone else's.
+    let made = there.sh("mktemp -t zootr-ap-bench.XXXXXXXX").output()?;
+    ensure!(made.status.success(), "mktemp failed on {}", there.name);
+    let out = String::from_utf8(made.stdout)?.trim().to_owned();
+    let seed = seed.to_string();
+    let mut run = vec!["ap", "bench", "--seed", &seed, "--out", &out];
+    for p in presets {
+        run.extend(["--preset", p]);
+    }
+    if offline {
+        run.push("--offline");
+    }
+    let status = there.zootr(&run).status()?;
+    let text = there.read(&out);
+    there.sh(&format!("rm -f -- '{out}'")).status().ok();
+    ensure!(status.success(), "the bench failed on {}", there.name);
+    Ok(rows(&String::from_utf8_lossy(&text?)))
 }
 
 /// What every row of one run shares.

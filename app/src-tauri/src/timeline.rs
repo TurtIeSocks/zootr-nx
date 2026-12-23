@@ -8,7 +8,7 @@ use zootr::history::History;
 use zootr_live::timeline::{self, Timeline};
 
 use crate::checks::Checks;
-use crate::{Res, blocking, romfs};
+use crate::{Res, blocking};
 
 /// Link arrived in a map the playing seed's timeline hadn't just had.
 #[derive(Clone, Serialize, Type)]
@@ -27,7 +27,7 @@ pub(crate) async fn timeline(app: AppHandle, id: u32) -> Res<Timeline> {
         let history = History::load()?;
         let entry = history.get(id)?;
         let checked = (app.state::<Checks>().checked(id)).unwrap_or_default();
-        let romfs = romfs(&Config::load()?)?;
+        let romfs = Config::load()?.romfs()?;
         timeline::timeline(entry, &history.report(id)?, &checked, &romfs)
     })
     .await

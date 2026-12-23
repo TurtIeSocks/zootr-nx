@@ -12,7 +12,7 @@ use crate::sweep::drills::Skill;
 use crate::vision::{Api, Effort};
 use crate::{install, presets};
 
-pub(super) use super::new_game::NewGame;
+pub(super) use crate::asked::Asked as NewGame;
 
 #[derive(Parser)]
 #[command(

@@ -16,7 +16,7 @@ use zootr::colors::{self, Group, PALETTES, Picked};
 use zootr::config::{Config, Overlay};
 use zootr::playthroughs::Scope;
 
-use crate::{Res, blocking, held, icon_dump, romfs};
+use crate::{Res, blocking, held, icon_dump};
 
 /// Serves a palette's preview: `<id>.png`, with `t` the sheet's number
 /// (0 when left out), `c` the first slot's color and an `s` for each
@@ -77,7 +77,7 @@ impl ColorPreviews {
         let key = (game.clone(), mods.clone());
         held(&self.0, key, || {
             Ok(Dump {
-                romfs: romfs(config)?.layered(mods),
+                romfs: config.romfs()?.layered(mods),
                 previews: Previews::default(),
                 game,
             })
