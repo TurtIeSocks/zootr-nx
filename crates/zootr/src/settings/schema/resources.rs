@@ -24,7 +24,7 @@ fn drop_defs() -> Vec<SettingDef> {
                 Setting::DropSizes,
                 place::RESOURCE_DROPS,
                 "Drop Sizes",
-                "How much ammo one drop leaves, as loose pieces to pick up. Sparse is 1 bomb, Bombchu, Deku Nut or Deku Stick and 3 arrows or Deku Seeds. Normal is 3 bombs or Bombchus, 6 arrows or Deku Seeds and 2 Deku Nuts or Deku Sticks. Plentiful is 5, 9 and 3, and magic comes in large jars. A piece Link has no room for turns into a Green Rupee, as in the game",
+                "How much ammo one drop leaves, as loose pieces to pick up. Sparse is 1 bomb, Bombchu, Deku Nut or Deku Stick and 3 arrows or Deku Seeds. Normal is 3 bombs or Bombchus, 6 arrows or Deku Seeds and 2 Deku Nuts or Deku Sticks. Plentiful is 5, 9 and 3, and magic comes in large jars. A piece Link has no room for turns into a Green Rupee, as in the game. With several Custom numbers set high, cut grass can leave fewer",
                 Sizes::label,
             ),
             Sizes::Vanilla,
