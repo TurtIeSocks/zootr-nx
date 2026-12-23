@@ -87,6 +87,7 @@ macro_rules! n {
 }
 
 pub mod actor;
+pub mod drop_table;
 pub mod field;
 pub mod flag;
 pub mod flow;
@@ -500,6 +501,7 @@ mod tests {
         }
         let kinds = [
             ("actor", include_str!("actor.rs")),
+            ("drop_table", include_str!("drop_table.rs")),
             ("field", include_str!("field.rs")),
             ("flag", include_str!("flag.rs")),
             ("flow", include_str!("flow.rs")),
