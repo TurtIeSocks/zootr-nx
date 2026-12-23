@@ -249,7 +249,6 @@ pub(super) fn link_key(from: &str, to_part: &str, via: &str) -> anyhow::Result<(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_set_link(
-    app: AppHandle,
     leaf: String,
     from: String,
     to: u32,
@@ -266,13 +265,7 @@ pub(crate) async fn dev_set_link(
             to_part,
             via,
         };
-        let (logic, _) = app.state::<DevLogics>().logic()?;
-        let book = &logic.book;
-        let place = (book.rooms.iter())
-            .find(|r| r.leaf == leaf)
-            .and_then(|r| book.places.iter().find(|p| p.holds(&r.node)));
-        let needs = Switches::of(book, place).store(needs.trim())?;
-        edit::set_link(&checkout()?, &at, &needs).map(drop)
+        edit::set_link(&checkout()?, &at, needs.trim()).map(drop)
     })
     .await
 }
