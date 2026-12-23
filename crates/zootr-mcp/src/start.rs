@@ -229,7 +229,7 @@ impl Start {
     /// asked, not drawn: [`numbered`] draws them.
     pub fn seed_of(&self, args: &SeedArgs) -> Result<(Settings, Extras)> {
         let drafts = Drafts {
-            colors: args.draft()?,
+            colors: args.color_draft()?,
             audio: args.audio_draft()?,
             season: args.season()?,
         };
