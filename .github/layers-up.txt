@@ -2,7 +2,6 @@
 # and the module it names. `.github/layers.txt` has the crates.
 # Written by `.github/scripts/layers.py --write`, never by hand.
 ap/there.rs config
-build/mod.rs config
 cutscenes/catalogue.rs flagmap
 damage/breaks.rs pickups
 damage/mod.rs pickups
@@ -24,6 +23,7 @@ gates/rule.rs enemies
 generate/extras.rs ap
 generate/install.rs config
 generate/log.rs config
+generate/place.rs build
 generate/place.rs config
 generate/place.rs history
 generate/place.rs turn
