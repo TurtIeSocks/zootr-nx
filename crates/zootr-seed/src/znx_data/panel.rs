@@ -98,7 +98,7 @@ pub fn lines(
         .enumerate()
     {
         let area = (stone.hash.and_then(|h| area_of.get(&h)))
-            .or_else(|| folders.get(&stone.area))
+            .or_else(|| folders.get(hints::area::folder(&stone.area)))
             .copied()
             // An entrance hint is none of its area's items.
             .filter(|_| stone.way.is_none())
@@ -239,6 +239,29 @@ mod tests {
             [],
             "the hill: no dungeon, no hint"
         );
+    }
+
+    /// A stone names the pause map's area. The page lists the Temple of
+    /// Time's checks under the Market, whose maps it shares.
+    #[test]
+    fn a_barren_hint_shows_with_the_area_its_checks_are_listed_under() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let spots = [spot(1, map::MARKET.get(), "")];
+        let hints = [Hint {
+            kind: Kind::Barren,
+            place: Place::Area(map::TIME_TEMPLE.to_string()),
+            item: None,
+            hash: None,
+        }];
+        let lines: BTreeMap<_, _> = (lines(&romfs, &gd, &spots, &hints, &Packs::default())
+            .unwrap())
+        .into_iter()
+        .collect();
+        let stone = bool(&hints::read_flag(&hints::names(&romfs).unwrap()[0]));
+        assert_eq!(panel(&lines, 0, &[stone]), [Line::Hint(0)]);
     }
 
     #[test]
