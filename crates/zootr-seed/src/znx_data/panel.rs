@@ -1,6 +1,6 @@
 //! The detail panel's data (znx menu spec, step 3), as lines of our
 //! message file: `Dungeons` (each dungeon's area, its small key total and
-//! counter, and the flags of its boss key, map, compass and reward),
+//! counters, and the flags of its boss key, map, compass and reward),
 //! `Stones` (each stone's read flag and the area its hint names), and the
 //! names the panel shows once found: each reward's (`R<n>`) and each
 //! hinted item's (`H<n>`).
@@ -118,12 +118,15 @@ fn reward(dungeon: Dungeon) -> Option<&'static Gift> {
         .find(|g| g.setting == Some(DungeonRewards::Anywhere.at()) && g.area == dungeon.name())
 }
 
-/// A dungeon's small key total and the hash of the Int counting them,
-/// none for a dungeon without keys.
-fn small_keys(dungeon: Dungeon) -> (u8, u32) {
+/// A dungeon's small key total and the hashes of the Ints counting those
+/// held and those found, none for a dungeon without keys.
+fn small_keys(dungeon: Dungeon) -> (u8, [u32; 2]) {
     match dungeon.keys() {
-        0 => (0, 0),
-        keys => (keys as u8, murmur3(keys::small_flag(dungeon))),
+        0 => (0, [0; 2]),
+        total => (
+            total as u8,
+            [keys::small_flag(dungeon), keys::found_flag(dungeon)].map(murmur3),
+        ),
     }
 }
 
@@ -156,7 +159,7 @@ mod tests {
     }
 
     /// The panel the hook would show for area `area` with `set` flags,
-    /// every key counter at 3.
+    /// 3 of its keys found and 1 held.
     fn panel(lines: &BTreeMap<String, String>, area: usize, set: &[Flag]) -> Vec<Line> {
         let (d, s) = (&lines["Dungeons"], &lines["Stones"]);
         let mut out = [Line::Hint(0); LINES];
@@ -165,14 +168,20 @@ mod tests {
         out[..n].to_vec()
     }
 
-    /// A game whose key counters all read 3 and whose `set` flags are set.
+    /// A game with 3 of the Forest Temple's keys found and 1 held, whose
+    /// `set` flags are set.
     struct Game<'a> {
         set: &'a [Flag],
     }
 
     impl Reads for Game<'_> {
-        fn int(&mut self, _: u32) -> u32 {
-            3
+        fn int(&mut self, hash: u32) -> u32 {
+            let [held, found] = small_keys(Dungeon::ForestTemple).1;
+            match hash {
+                h if h == held => 1,
+                h if h == found => 3,
+                _ => 0,
+            }
         }
         fn done(&mut self, flag: Flag) -> bool {
             self.set.contains(&flag)
@@ -208,7 +217,11 @@ mod tests {
         assert_eq!(
             panel(&lines, 1, &[medal, map, stone]),
             [
-                Line::Keys { held: 3, total: 5 },
+                Line::Keys {
+                    held: 1,
+                    found: 3,
+                    total: 5
+                },
                 Line::Has(Part::BossKey, false),
                 Line::Has(Part::Map, true),
                 Line::Has(Part::Compass, false),

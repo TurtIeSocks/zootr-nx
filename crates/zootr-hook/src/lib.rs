@@ -56,6 +56,7 @@ pub mod overlay;
 pub mod rescue;
 mod shared;
 mod slots;
+pub mod small_keys;
 mod spots;
 pub mod start_card;
 pub mod starts;

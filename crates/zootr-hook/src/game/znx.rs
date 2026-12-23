@@ -529,7 +529,7 @@ unsafe fn is_set(
 }
 
 /// Panel line `k` of area `area`'s, by side: its word, then its value or,
-/// for the keys, the held and total numbers, blank past the panel's lines.
+/// for the keys, the held, found and total numbers, blank past the panel's lines.
 ///
 /// # Safety
 /// `o` is this build's.
@@ -556,19 +556,19 @@ unsafe fn panel_labels(
         let blank = Label::word(znx::BLANK.0.as_bytes());
         let shown = out.get(k).filter(|_| k < n);
         let numbers = match shown {
-            Some(&Line::Keys { held, total }) => [
+            Some(&Line::Keys { held, found, total }) => [
                 Label::number(held),
-                Label::word(znx::SLASH.0.as_bytes()),
-                Label::number(total),
+                Label::new(znx::OF, found, 1),
+                Label::new(znx::OF, total, 1),
             ],
             _ => [blank; 3],
         };
-        let [held, of, total] = numbers;
+        let [held, found, total] = numbers;
         [
             shown.map_or(blank, |l| l.word()),
             shown.and_then(|l| l.value()).unwrap_or(blank),
             held,
-            of,
+            found,
             total,
         ]
     }

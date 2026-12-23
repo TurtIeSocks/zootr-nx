@@ -743,6 +743,14 @@ unsafe extern "C" fn picked(node: usize) {
     })
 }
 
+/// The Ints a credit on `hash` counts in: its own and, for a small key,
+/// the one of the keys found.
+fn counters(hash: u32) -> impl Iterator<Item = u32> {
+    [Some(hash), crate::small_keys::found(hash)]
+        .into_iter()
+        .flatten()
+}
+
 /// Set what the table credits `added` with, if anything, unless the other
 /// hook (the add, or with `picked` the pickup window) already credited
 /// this get.
@@ -773,8 +781,16 @@ unsafe fn credit(main: usize, table: &Table, added: &[u8], picked: bool) {
     unsafe {
         match credit {
             Credit::Bool(hash) => dev::set_bool(main, table.offsets, gd, hash, true),
-            Credit::Int(hash, n) => refill::set_int(gd, hash, n.into()),
-            Credit::Add(hash, n) => refill::add_int(gd, hash, n.into()),
+            Credit::Int(hash, n) => {
+                for counter in counters(hash) {
+                    refill::set_int(gd, counter, n.into());
+                }
+            }
+            Credit::Add(hash, n) => {
+                for counter in counters(hash) {
+                    refill::add_int(gd, counter, n.into());
+                }
+            }
             Credit::Freeze => {}
         }
     }

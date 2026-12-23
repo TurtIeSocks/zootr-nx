@@ -191,7 +191,7 @@ impl Inventory {
             .collect();
         let mut dungeons = kept(found);
         for k in dungeons.iter_mut().filter(|k| k.small) {
-            let once = keys::dungeon_flag(k.place.name(), keys::IS_GET_SMALL_KEY_ONCE);
+            let once = keys::shown_flag(k.place);
             let got = got_flag(keys::SMALL);
             let marks = [once, got].map(murmur3);
             k.marks = marks

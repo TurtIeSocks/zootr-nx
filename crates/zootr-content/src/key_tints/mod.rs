@@ -570,6 +570,20 @@ mod tests {
         assert_eq!(one, Some(Credit::Add(0x9023_7092, 1)));
     }
 
+    /// The hook gives the keys found what a copy credits to the keys held.
+    #[test]
+    fn the_hook_pairs_each_place_s_held_counter_with_its_found_one() {
+        if crate::game::no_names() {
+            return;
+        }
+        let counter = |name: String| ounce_formats::murmur3(name);
+        let pairs =
+            KeyPlace::all().map(|p| (counter(small_flag(p)), counter(crate::keys::found_flag(p))));
+        assert!(pairs.eq(zootr_hook::small_keys::COUNTERS));
+        let boss = counter(boss_flag(Dungeon::ForestTemple));
+        assert_eq!(zootr_hook::small_keys::found(boss), None);
+    }
+
     #[test]
     fn a_mixed_seed_fills_its_ring_dungeons_counter_and_ticks_the_rest_one_a_key() {
         if crate::game::no_names() {
