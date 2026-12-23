@@ -6,13 +6,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Result, bail, ensure};
 use ounce_romfs::Romfs;
 
-use crate::areas::area;
-use crate::checks::ItemCheck;
-pub use crate::english::same;
-use crate::generate::Spot;
-pub use crate::item_names::*;
-use crate::known::actor;
-use crate::{check_names, cows, gifts, goron_pot, pickups, places, scrubs, shops};
+pub use zootr_edits::item_names::*;
+use zootr_edits::{cows, gifts, goron_pot, pickups, scrubs, shops};
+use zootr_game::checks::ItemCheck;
+use zootr_game::known::actor;
+use zootr_ids::areas::area;
+pub use zootr_ids::english::same;
+use zootr_logic::check_names;
+use zootr_seed::generate::Spot;
+use zootr_seed::places;
 
 /// Each dedicated hint that names where an item waits, by its setting: for
 /// each of its lines, every name the item may go by in a pool (its own,
@@ -20,13 +22,13 @@ use crate::{check_names, cows, gifts, goron_pot, pickups, places, scrubs, shops}
 /// in the multiworld.
 pub fn asked() -> Result<BTreeMap<&'static str, Vec<BTreeSet<&'static str>>>> {
     let mut out = BTreeMap::new();
-    for spec in crate::hints::SPECS {
+    for spec in zootr_seed::hints::SPECS {
         let mut lines = Vec::new();
         for line in spec.lines {
-            let crate::hints::Names::Where(wanted) = line.names else {
+            let zootr_seed::hints::Names::Where(wanted) = line.names else {
                 continue;
             };
-            let levels = crate::hints::levels(wanted).iter().map(|l| l.0);
+            let levels = zootr_seed::hints::levels(wanted).iter().map(|l| l.0);
             let mut names = BTreeSet::new();
             for actor in std::iter::once(wanted).chain(levels) {
                 names.insert(item(actor.get(), false)?);
@@ -81,7 +83,7 @@ pub fn locations(romfs: &Romfs, checks: &[ItemCheck]) -> Result<BTreeMap<u64, St
             format!("{area} Spinning Pot {}", item(&c.item, false)?)
         } else if let Some(kind) = breakable(c) {
             format!("{area} {kind}")
-        } else if crate::signs::is_sign(c) {
+        } else if zootr_edits::signs::is_sign(c) {
             format!("{area} Sign")
         } else if pickups::is_pickup(c) {
             format!("{area} {}", item(&c.item, false)?)
@@ -215,13 +217,13 @@ fn title(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::Setting;
+    use zootr_ids::settings::Setting;
 
     /// Every breakable reads as what holds it, never its drop: "Kakariko
     /// Village East Pot 3".
     #[test]
     fn a_breakable_is_named_by_its_kind() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let on = [
@@ -234,8 +236,8 @@ mod tests {
             Setting::Hives,
         ];
         let settings = on.map(|id| (id, true.into())).into();
-        let new_game = crate::start_edits::new_game(&settings).unwrap();
-        let mut checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
+        let new_game = zootr_edits::start_edits::new_game(&settings).unwrap();
+        let mut checks = zootr_logic::holders::roster::dealt(&romfs, &new_game).unwrap();
         checks.retain(|c| breakable(c).is_some());
         let names = locations(&romfs, &checks).unwrap();
         for c in &checks {

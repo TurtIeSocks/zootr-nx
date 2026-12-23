@@ -25,15 +25,15 @@ use super::seed::{
 };
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
-use crate::boss_rewards;
-use crate::checks::ItemCheck;
-use crate::entrances::{Shuffle, Table};
-use crate::logic::{Edge, World, held};
-use crate::narrowing::{allowed, is_dungeon};
-use crate::rules::{Have, Need};
-use crate::settings::{Id, Setting, Settings};
-use crate::world::Era;
 pub(super) use namer::Namer;
+use zootr_edits::narrowing::{allowed, is_dungeon};
+use zootr_game::checks::ItemCheck;
+use zootr_game::world::Era;
+use zootr_ids::settings::{Id, Setting, Settings};
+use zootr_logic::entrances::{Shuffle, Table};
+use zootr_logic::logic::{Edge, World, held};
+use zootr_logic::rules::{Have, Need};
+use zootr_seed::boss_rewards;
 
 mod doors;
 mod spawns;
@@ -63,7 +63,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let domains = domains()?;
     let table = Table::read(romfs)?;
     let (base_seed, built) = built(&dump, &base, &variants, &doors::moved(&table)?)?;
-    let slots = crate::shops::slots(romfs)?;
+    let slots = zootr_edits::shops::slots(romfs)?;
     laps.lap("each option's seed");
     // The base first, then each variant's seed.
     let seeds: Vec<&Seed> = std::iter::once(&base_seed).chain(&built).collect();
@@ -316,7 +316,7 @@ fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, Ite
     for overlay in values()? {
         let mut s = base.clone();
         s.lay(overlay.clone());
-        let start = held::start(&crate::start_edits::new_game(&s)?);
+        let start = held::start(&zootr_edits::start_edits::new_game(&s)?);
         let words = overlay
             .known()
             .map(|(id, v)| json!({ "setting": word(id, v) }));
@@ -494,10 +494,11 @@ fn pretty(value: &Value) -> Result<String> {
 /// Each map and compass copy's name, with its dungeon's: where the
 /// maps-compasses pick lets it land.
 fn copies(names: &Namer) -> Result<BTreeMap<&'static str, &'static str>> {
-    (crate::map_copies::copies())
+    (zootr_content::map_copies::copies())
         .map(|copy| {
-            let dungeon = crate::map_copies::dungeon(&copy).context("a copy has a dungeon")?;
-            Ok((names.item(&copy)?, crate::areas::area(dungeon.name())?))
+            let dungeon =
+                zootr_content::map_copies::dungeon(&copy).context("a copy has a dungeon")?;
+            Ok((names.item(&copy)?, zootr_ids::areas::area(dungeon.name())?))
         })
         .collect()
 }
@@ -532,11 +533,11 @@ fn rewards(names: &Namer) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
-    use crate::settings::At;
     use std::sync::OnceLock;
+    use zootr_ids::settings::At;
 
     use super::*;
-    use crate::ap::when::{count, holds};
+    use crate::when::{count, holds};
 
     /// The export of the committed ids, made once for every test.
     fn exported(romfs: &Romfs) -> &'static BTreeMap<&'static str, String> {
@@ -612,7 +613,7 @@ mod tests {
             let name = names::dealt(
                 a,
                 new_game.on.has(Setting::ProgressiveItems),
-                &crate::keys::KeyModes::of(new_game),
+                &zootr_logic::keys::KeyModes::of(new_game),
             )
             .unwrap();
             *want_pool.entry(name.to_owned()).or_default() += 1;
@@ -755,7 +756,7 @@ mod tests {
 
     #[test]
     fn each_variant_keeps_its_own_seeds_rows() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let variants = variants().unwrap();
@@ -767,7 +768,7 @@ mod tests {
     /// options no variant combines.
     #[test]
     fn every_option_at_once_keeps_its_seeds_rows() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let mut settings = base();
@@ -794,7 +795,7 @@ mod tests {
         if std::env::var_os("ZOOTR_NIGHTLY").is_none() {
             return;
         }
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let domains = domains().unwrap();
@@ -826,7 +827,7 @@ mod tests {
 
     #[test]
     fn every_progressive_fork_collapses_to_its_off_form() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         // A rule the world can't rebuild from its off form keeps both forms
@@ -865,7 +866,7 @@ mod tests {
     /// committed one below: the whole suite runs this after a merge.
     #[test]
     fn the_export_spells_no_internal_id() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         for (name, text) in exported(&romfs) {
@@ -922,24 +923,24 @@ mod tests {
     /// with its area's prefix.
     #[test]
     fn names_and_dealt_checks_match_one_to_one() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let mut names = crate::check_names::all().clone();
+        let mut names = zootr_logic::check_names::all().clone();
         let checks = checks(&romfs).unwrap();
         let mut areas: BTreeMap<u64, &str> = (checks.iter())
-            .map(|c| (c.hash, crate::areas::area(&c.area).unwrap()))
+            .map(|c| (c.hash, zootr_ids::areas::area(&c.area).unwrap()))
             .collect();
         // The silver rupee spots are named, but Archipelago holds the
         // setting that deals them, so its export has none.
-        for (map, _, spot) in crate::holders::silver::spots(&romfs).unwrap() {
-            areas.insert(spot, crate::areas::area(map).unwrap());
+        for (map, _, spot) in zootr_logic::holders::silver::spots(&romfs).unwrap() {
+            areas.insert(spot, zootr_ids::areas::area(map).unwrap());
         }
         // A check that keeps its item on every seed is named, but never
         // dealt: Bonooru's song (EIE row 26).
-        for c in crate::holders::roster::all(&romfs).unwrap() {
-            if crate::narrowing::stays_vanilla(&c) {
-                areas.insert(c.hash, crate::areas::area(&c.area).unwrap());
+        for c in zootr_logic::holders::roster::all(&romfs).unwrap() {
+            if zootr_edits::narrowing::stays_vanilla(&c) {
+                areas.insert(c.hash, zootr_ids::areas::area(&c.area).unwrap());
             }
         }
         let mut wrong: Vec<String> = (checks.iter())
@@ -952,7 +953,7 @@ mod tests {
             match areas.get(hash) {
                 None => wrong.push(format!("{hash} ({name}) isn't a dealt check")),
                 Some(area) => {
-                    let prefixes = crate::check_names::prefixes(area)
+                    let prefixes = zootr_logic::check_names::prefixes(area)
                         .unwrap_or_else(|| panic!("no prefix for {area}"));
                     if !prefixes.iter().any(|p| name.starts_with(&format!("{p} "))) {
                         wrong.push(format!(

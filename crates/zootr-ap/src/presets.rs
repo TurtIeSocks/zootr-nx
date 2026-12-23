@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail};
 
-use crate::settings::schema;
+use zootr_ids::settings::schema;
 
 /// What each slot starts with: the test seeds' items, by AP name.
 const START: [&str; 5] = [
@@ -16,7 +16,7 @@ const START: [&str; 5] = [
     "Progressive Ocarina",
 ];
 
-const PRESETS: &str = include_str!("../../../../ap/bench/presets.toml");
+const PRESETS: &str = include_str!("../../../ap/bench/presets.toml");
 
 /// Each preset's options, by setting id.
 pub fn presets() -> Result<BTreeMap<String, BTreeMap<String, toml::Value>>> {
@@ -79,7 +79,7 @@ mod tests {
     /// The exported options: id, and a choice's values, or a number's
     /// lowest and highest.
     fn exported() -> Vec<(String, Taken)> {
-        let text = include_str!("../../../../ap/znx/data/options.json");
+        let text = include_str!("../../../ap/znx/data/options.json");
         let json: Vec<serde_json::Value> = serde_json::from_str(text).unwrap();
         json.iter()
             .map(|e| {

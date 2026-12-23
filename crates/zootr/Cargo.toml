@@ -11,7 +11,6 @@ anyhow.workspace = true
 clap.workspace = true
 jiff.workspace = true
 log.workspace = true
-oot-api.workspace = true
 ounce-formats.workspace = true
 ounce-romfs.workspace = true
 serde.workspace = true
@@ -26,17 +25,16 @@ zootr-content.workspace = true
 zootr-cosmetics.workspace = true
 zootr-patch.workspace = true
 zootr-edits.workspace = true
+zootr-ap.workspace = true
 zootr-seed.workspace = true
 zootr-game.workspace = true
-zootr-hook.workspace = true
 zootr-ids.workspace = true
 zootr-logic.workspace = true
 zstd.workspace = true
-archipelago_rs = { version = "3.0.1", default-features = false, features = ["rustls"] }
-rustls = { version = "0.23.36", default-features = false, features = ["aws_lc_rs", "std"] }
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
+oot-api.workspace = true
 ounce-formats = { workspace = true, features = ["fixture"] }
 oot-dump.workspace = true
 scratch.workspace = true
@@ -44,6 +42,7 @@ zootr-content = { workspace = true, features = ["fixture"] }
 zootr-cosmetics = { workspace = true, features = ["fixture"] }
 zootr-patch = { workspace = true, features = ["fixture"] }
 zootr-edits = { workspace = true, features = ["fixture"] }
+zootr-ap = { workspace = true, features = ["fixture"] }
 zootr-seed = { workspace = true, features = ["fixture"] }
 zootr-game = { workspace = true, features = ["fixture"] }
 zootr-ids = { workspace = true, features = ["fixture"] }
@@ -51,8 +50,8 @@ zootr-logic = { workspace = true, features = ["fixture"] }
 
 [features]
 # The test helpers the crates above use in their own tests
-fixture = ["dep:scratch", "ounce-formats/fixture", "zootr-content/fixture", "zootr-cosmetics/fixture", "zootr-patch/fixture", "zootr-edits/fixture", "zootr-seed/fixture", "zootr-game/fixture", "zootr-ids/fixture", "zootr-logic/fixture"]
+fixture = ["dep:scratch", "ounce-formats/fixture", "zootr-content/fixture", "zootr-cosmetics/fixture", "zootr-patch/fixture", "zootr-edits/fixture", "zootr-ap/fixture", "zootr-seed/fixture", "zootr-game/fixture", "zootr-ids/fixture", "zootr-logic/fixture"]
 # `specta::Type` on the API types, for the app's generated TypeScript
-specta = ["dep:specta", "zootr-content/specta", "zootr-cosmetics/specta", "zootr-edits/specta", "zootr-seed/specta", "zootr-game/specta", "zootr-ids/specta", "zootr-logic/specta"]
+specta = ["dep:specta", "zootr-content/specta", "zootr-cosmetics/specta", "zootr-edits/specta", "zootr-ap/specta", "zootr-seed/specta", "zootr-game/specta", "zootr-ids/specta", "zootr-logic/specta"]
 # The hook's unicorn tests (`patch::emu`): runs the hook's bytes in unicorn
 emu = ["zootr-patch/emu"]

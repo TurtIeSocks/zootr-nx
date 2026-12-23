@@ -4,8 +4,6 @@
 # `name (closed): modules` marks a crate with no use of a later one left. It
 # takes no new one.
 
-# Archipelago
-zootr-ap (closed): ap
 # what outlives one seed: history, config, turns
 zootr-services: api_lock asked boots build config history install kept playthroughs report_bundle save_editor turn
 # the front that re-exports the rest

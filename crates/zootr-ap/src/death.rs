@@ -93,7 +93,7 @@ impl Deaths {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ap::game::tests::Fake;
+    use crate::game::tests::Fake;
 
     fn death(source: &str) -> Death {
         Death {

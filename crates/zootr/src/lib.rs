@@ -14,15 +14,19 @@ pub use zootr_game::{
     logging, n, names, nearest, ocarina, paths, per_dump, pictures, placed, plain, platform,
     progress, rails, rng, rsdb, savefile, shown, soils, textures, value, vision, warp, world,
 };
-use zootr_game::{durable, per_seed, zip};
+use zootr_game::{durable, zip};
+
+// What moved down to `zootr-ap`.
+
+pub use zootr_ap as ap;
 
 // What moved down to `zootr-seed`.
 
+use zootr_seed::icons;
 pub use zootr_seed::{
     ap_seed, bare, fill, generate, hearts, hints, ledger, map, places, share, shuffle, standing,
     tracker,
 };
-use zootr_seed::{boss_rewards, icons};
 
 // What moved down to `zootr-edits`.
 
@@ -31,7 +35,6 @@ pub use zootr_edits::{
     fairies, fish, gifts, inventory, item_names, narrowing, pickups, presets, rescue, scrubs,
     shops, signs, silver, spawn, spots, sprites, start_edits,
 };
-use zootr_edits::{goron_pot, pool};
 
 // What moved down to `zootr-patch`.
 
@@ -58,13 +61,12 @@ pub use zootr_logic::{
 
 // What moved down to `zootr-ids`.
 
+use zootr_ids::bottles;
 pub use zootr_ids::{
     ammo, areas, buildings, dungeon, grid, packs, pouch, prices, progressive, settings, starting,
     steps, vocab,
 };
-use zootr_ids::{bottles, english};
 
-pub mod ap;
 #[cfg(test)]
 mod api_lock;
 pub mod asked;

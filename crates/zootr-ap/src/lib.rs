@@ -1,6 +1,8 @@
 //! Archipelago: the data the `znx` world loads, exported from our logic so
 //! the Python side only evaluates it. Everything in it is named by us,
-//! never by the game's text or ids.
+//! never by the game's text or ids. What plays a seed in a room is here too:
+//! the [`client`], the [`room`] a test hosts and its [`bench`]. What a seed
+//! file is lives in `zootr-seed`, which makes a seed from one.
 
 use std::path::{Path, PathBuf};
 
@@ -8,7 +10,7 @@ use anyhow::{Context, Result};
 use oot_api::{DefeatGanon, Step};
 use ounce_romfs::Romfs;
 
-use crate::settings::Setting;
+use zootr_ids::settings::Setting;
 
 pub mod bench;
 pub mod client;
@@ -32,10 +34,10 @@ pub mod timing;
 mod trouble;
 mod when;
 
-pub use crate::ap_seed::options::*;
-pub use crate::ap_seed::{AP_COMPAT, ApSeed, GAME, Placed, RECEIVED, Resolved, check_room};
-use crate::ap_seed::{deal, ids};
 pub use compat::write as write_compat;
+pub use zootr_seed::ap_seed::options::*;
+pub use zootr_seed::ap_seed::{AP_COMPAT, ApSeed, GAME, Placed, RECEIVED, Resolved, check_room};
+use zootr_seed::ap_seed::{deal, ids};
 
 /// Link's deaths in the save (GameData, unnamed). It counts the moment his
 /// hearts run out, and a fairy's save doesn't count.
@@ -46,7 +48,7 @@ pub const GOAL_DONE: Step = DefeatGanon::Complete;
 
 /// The save's step for Ganon's defeat, the AP goal at [`GOAL_DONE`].
 pub fn goal() -> String {
-    crate::steps::saved(crate::steps::quest(GOAL_DONE))
+    zootr_ids::steps::saved(zootr_ids::steps::quest(GOAL_DONE))
 }
 
 /// Exposed options that change the checks or the pool together, beyond
@@ -124,7 +126,7 @@ fn kept_ids(dir: &Path) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::{data_dir, described, kept_ids};
-    use crate::settings::{OpenForest, Setting, Words, def};
+    use zootr_ids::settings::{OpenForest, Setting, Words, def};
 
     #[test]
     fn a_folder_without_ids_carries_on_from_the_world_s() {
@@ -151,7 +153,7 @@ mod tests {
         assert_eq!(super::followed("kakariko-gate"), "kakariko-gate");
         let open = super::seed::open();
         assert!(words.is_subset(&open));
-        let defs = crate::settings::schema();
+        let defs = zootr_ids::settings::schema();
         let forest = defs.iter().find(|d| d.id == Setting::OpenForest).unwrap();
         let adult = def(Setting::OpenForestAdult);
         let text = described(Setting::OpenForest, forest.description);

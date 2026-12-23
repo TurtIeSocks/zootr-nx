@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 
 use super::rule::{all, any};
-use crate::settings::words::OFF;
-use crate::settings::{Id, Settings, value_word};
+use zootr_ids::settings::words::OFF;
+use zootr_ids::settings::{Id, Settings, value_word};
 
 /// One option the rows depend on, with every value it can take.
 #[derive(Clone, Debug)]
@@ -338,7 +338,7 @@ pub fn count(row: &Value, settings: &Settings) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::Setting;
+    use zootr_ids::settings::Setting;
 
     fn toggle(id: Setting) -> Domain {
         Domain {

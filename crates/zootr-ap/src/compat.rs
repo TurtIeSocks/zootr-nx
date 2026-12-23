@@ -26,16 +26,16 @@ use serde_json::{Value, json};
 
 use super::ids::Ids;
 use super::{AP_COMPAT, ApSeed, DEATHS, GOAL_DONE, OPTIONS, RECEIVED, goal, names};
-use crate::ap_seed::SAMPLE;
-use crate::gamedata::{GameData, hash};
-use crate::generate::{self, Extras};
-use crate::progress::Run;
-use crate::settings::{Kind, schema};
-use crate::tracker::Tracker;
+use zootr_game::gamedata::{GameData, hash};
+use zootr_game::progress::Run;
+use zootr_ids::settings::{Kind, schema};
+use zootr_seed::ap_seed::SAMPLE;
+use zootr_seed::generate::{self, Extras};
+use zootr_seed::tracker::Tracker;
 
 /// Where the contract is kept, in the source tree.
 fn snapshot() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/ap/testdata/compat.json")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/testdata/compat.json")
 }
 
 /// What a game in progress holds this app to.
@@ -195,7 +195,7 @@ pub fn write(romfs: &Romfs) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::dev_dump;
+    use zootr_game::game::dev_dump;
 
     const CHANGED: &str =
         "the AP contract changed: bump AP_COMPAT in ap_seed/mod.rs, then `zootr ap compat --write`";

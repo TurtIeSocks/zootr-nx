@@ -5,7 +5,7 @@
 use super::*;
 use serde_json::Map;
 
-use crate::entrances::{SpawnPool, Spawns, kebab};
+use zootr_logic::entrances::{SpawnPool, Spawns, kebab};
 
 /// The spawn table. Every start must land at a place the world has, or
 /// a seed could start Link where the world can't follow.

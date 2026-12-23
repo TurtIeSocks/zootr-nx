@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use anyhow::Result;
 
-use crate::notice::Shown;
+use zootr_content::notice::Shown;
 
 /// Marks an error that came after a give reached Link: it counts as given.
 #[derive(Debug)]
@@ -45,7 +45,7 @@ pub(super) mod tests {
     use super::*;
 
     #[derive(Default)]
-    pub(in crate::ap) struct Fake {
+    pub(crate) struct Fake {
         pub busy: bool,
         pub checked: BTreeSet<u64>,
         pub goal: bool,

@@ -8,9 +8,9 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use super::export::Namer;
-use crate::rules::{Have, Need, flag_hash};
-use crate::settings::{At, Setting};
-use crate::world::Era;
+use zootr_game::world::Era;
+use zootr_ids::settings::{At, Setting};
+use zootr_logic::rules::{Have, Need, flag_hash};
 
 /// Turns a [`Need`] into a rule tree, noting each item name a rule uses.
 /// Rules are written once for every variant the export holds: an item
@@ -188,7 +188,7 @@ impl<'a> Rules<'a> {
     }
 }
 
-/// Each form of a [`Ctx::progressive`](crate::rules::Ctx::progressive)
+/// Each form of a [`Ctx::progressive`](zootr_logic::rules::Ctx::progressive)
 /// fork, on then off.
 fn fork(needs: &[Need]) -> Option<(&Need, &Need)> {
     let [Need::All(on), Need::All(off)] = needs else {
