@@ -14,7 +14,7 @@ mod globals;
 mod typed;
 
 #[cfg(target_os = "none")]
-pub use funcs::{Fixed, Message, Payload, To};
+pub use funcs::{Fixed, Message, Payload, To, get_bool as Getter};
 pub use funcs::{Funcs, ResidentCreate};
 pub use globals::{Bss, Got};
 pub use typed::{Func, Global};

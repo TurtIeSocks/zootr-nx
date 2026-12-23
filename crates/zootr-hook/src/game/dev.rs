@@ -5,7 +5,7 @@ use core::sync::atomic::Ordering;
 
 use super::rt::{memcpy, memset};
 use super::{at, level_for, name, owned, shared};
-use crate::build::Global;
+use crate::build::{Getter, Global};
 use crate::layout::actor::{
     Actor, ActorLink, Buffer, Components, Controller, Movement, Player, Resource, Text,
 };
@@ -108,15 +108,19 @@ unsafe fn unique(main: usize, slot: u32) -> Option<usize> {
     unsafe { At::<Pointers<()>>::new(at(main, slot as usize)?).pick(0) }.map(|it| it.0)
 }
 
+/// What `get`, one of GameData's getters, finds at `hash`.
+unsafe fn read(main: usize, get: Getter, gd: At<GameData>, hash: u32) -> Option<u64> {
+    let mut out = 0;
+    (unsafe { get.of(main)(gd, &mut out, hash) } & 1 == 1).then_some(out)
+}
+
 pub(super) unsafe fn get_bool(
     main: usize,
     o: &Offsets,
     gd: At<GameData>,
     id: Saved<Bool>,
 ) -> Option<bool> {
-    let get = unsafe { o.get_bool.of(main) };
-    let mut out = 0;
-    (unsafe { get(gd, &mut out, id.id()) } & 1 == 1).then_some(out & 1 == 1)
+    unsafe { read(main, o.get_bool, gd, id.id()) }.map(|v| v & 1 == 1)
 }
 
 /// The condition `id`'s value, its program run now.
@@ -126,9 +130,7 @@ pub(super) unsafe fn get_bool_exp(
     gd: At<GameData>,
     id: Saved<BoolExp>,
 ) -> Option<bool> {
-    let get = unsafe { o.get_bool_exp.of(main) };
-    let mut out = 0;
-    (unsafe { get(gd, &mut out, id.id()) } & 1 == 1).then_some(out & 1 == 1)
+    unsafe { read(main, o.get_bool_exp, gd, id.id()) }.map(|v| v & 1 == 1)
 }
 
 pub(super) unsafe fn get_u64(
@@ -137,9 +139,7 @@ pub(super) unsafe fn get_u64(
     gd: At<GameData>,
     id: Saved<UInt64>,
 ) -> Option<u64> {
-    let get = unsafe { o.get_u64.of(main) };
-    let mut out = 0;
-    (unsafe { get(gd, &mut out, id.id()) } & 1 == 1).then_some(out)
+    unsafe { read(main, o.get_u64, gd, id.id()) }
 }
 
 /// Cursor entry `i` of those the seed wrote to GameData.
