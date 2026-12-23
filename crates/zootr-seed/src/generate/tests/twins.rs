@@ -94,7 +94,7 @@ fn burning_kakariko_holds_the_purple_rupee_chest_and_the_hives_with_their_dealt_
     shuffle(&romfs, &dir, 7, &Fixed::new(), &hives, &Run::silent()).unwrap();
     let written = |rel: &str| crate::game::read_built(&romfs, &dir, rel);
     let actors_in = |map: &MapName| {
-        let rel = format!("Banc/{}/{map}_Dynamic.bcett.byml.zs", map::KAKARIKO_VILLAGE);
+        let rel = crate::placed::dynamic_file(map::KAKARIKO_VILLAGE, map);
         let doc = BymlDoc::parse(&written(&rel)).unwrap();
         checks::actors(&doc.root).unwrap().to_vec()
     };

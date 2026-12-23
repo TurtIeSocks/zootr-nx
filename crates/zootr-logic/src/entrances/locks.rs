@@ -27,6 +27,7 @@ use crate::checks::str_field;
 use crate::dungeon::Dungeon;
 use crate::graphs::logic;
 use crate::known::{MapName, Name, field, map};
+use crate::placed::is_static;
 use crate::world::node_of;
 
 /// Each room's graph that locks its boss door, and the input it locks it by.
@@ -181,7 +182,7 @@ fn unchained(graph: &[u8], parts: &[u8]) -> Result<Vec<u8>> {
 /// it was. Whether `rel` has one.
 pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
     let (node, _) = node_of(rel);
-    if !rel.contains("_Static") {
+    if !is_static(rel) {
         return Ok(false);
     }
     let here = CHAINS.iter().find(|(d, _)| d.name().get() == node);

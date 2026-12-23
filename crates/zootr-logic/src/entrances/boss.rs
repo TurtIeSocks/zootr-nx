@@ -24,6 +24,7 @@ use super::{BLOCK, Block, Entrances, Kind, Role, Table, blows, intros, leave};
 use crate::checks::{SCALE, placement, triple};
 use crate::dungeon::Dungeon;
 use crate::known::{actor, field, scene};
+use crate::placed::is_static;
 use crate::world::{Era, Exit, node_of};
 
 /// How far outside an area Link's body still touches it.
@@ -286,7 +287,7 @@ pub(super) fn out_of_reach(d: Dungeon) -> Byml {
 pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
     let (node, _) = node_of(rel);
     let here = |way: &Role| way.dungeon().name().get() == node;
-    if !rel.contains("_Static") {
+    if !is_static(rel) {
         return Ok(false);
     }
     let ways: Vec<Way> = ways().filter(here).map(made).collect::<Result<_>>()?;
@@ -455,7 +456,7 @@ pub(super) mod tests {
     pub(in crate::entrances) fn banc(romfs: &Romfs, d: Dungeon) -> (String, BymlDoc) {
         let node = d.name().get();
         let rel = (crate::checks::banc_files(romfs).unwrap().into_iter())
-            .find(|f| f.contains("_Static") && node_of(f).0 == node)
+            .find(|f| is_static(f) && node_of(f).0 == node)
             .unwrap_or_else(|| panic!("{node} has no static map"));
         let doc = load_banc(romfs, &rel).unwrap();
         (rel, doc)

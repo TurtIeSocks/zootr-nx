@@ -80,7 +80,7 @@ fn got(hash: u64) -> String {
 /// The Banc files the pond's fish are placed in, one per era.
 fn files() -> Vec<String> {
     [map::HYRULE_FIELD_CHILD, map::HYRULE_FIELD_ADULT]
-        .map(|m| format!("Banc/{}/{m}_Static.bcett.byml.zs", map::HYRULE_FIELD))
+        .map(|m| crate::placed::static_file(map::HYRULE_FIELD, m))
         .into()
 }
 

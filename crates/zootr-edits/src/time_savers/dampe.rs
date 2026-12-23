@@ -174,11 +174,7 @@ fn first_dig(f: &mut Flowchart) -> Result<()> {
 
 /// The Banc file the dig soils lie in.
 fn soils_file() -> String {
-    format!(
-        "Banc/{}/{}_Static.bcett.byml.zs",
-        map::GRAVEYARD,
-        map::GRAVEYARD_CHILD
-    )
+    crate::placed::static_file(map::GRAVEYARD, map::GRAVEYARD_CHILD)
 }
 
 /// The fallback, should a plain soil frame the piece's rise badly: every

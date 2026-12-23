@@ -46,20 +46,16 @@ pub fn open(root: &mut Byml, randomized: bool) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-    use ounce_romfs::Romfs;
 
     use super::*;
-    use crate::checks::{NEVER, actors, banc_files, load_banc};
+    use crate::checks::{NEVER, actors, load_banc};
     use crate::game::dev_dump;
-    use crate::known::{Name, flag, map};
+    use crate::known::{MapName, flag, map};
     use crate::world::presence_of;
 
-    /// The lake's map file for `era` (`Adult`, `Child`).
-    fn lake(romfs: &Romfs, era: &Name) -> String {
-        let name = format!("{}_Dynamic", era.get());
-        (banc_files(romfs).unwrap().into_iter())
-            .find(|rel| rel.contains(&name))
-            .unwrap()
+    /// The file of `map`, one age's copy of the field, the lake is in.
+    fn lake(map: &MapName) -> String {
+        crate::placed::dynamic_file(map::HYRULE_FIELD, map)
     }
 
     /// The wall's gate in `root`, shown as the game reads it, or `None` where
@@ -75,7 +71,7 @@ mod tests {
     #[test]
     fn the_wall_over_the_adult_mouth_goes() {
         let Some(romfs) = dev_dump() else { return };
-        let rel = lake(&romfs, map::HYRULE_FIELD_ADULT);
+        let rel = lake(map::HYRULE_FIELD_ADULT);
         let mut root = load_banc(&romfs, &rel).unwrap().root;
         assert_eq!(
             wall(&root),
@@ -92,7 +88,7 @@ mod tests {
     #[test]
     fn the_child_lakes_copy_of_the_wall_stays() {
         let Some(romfs) = dev_dump() else { return };
-        let rel = lake(&romfs, map::HYRULE_FIELD_CHILD);
+        let rel = lake(map::HYRULE_FIELD_CHILD);
         let mut root = load_banc(&romfs, &rel).unwrap().root;
         assert!(!open(&mut root, true).unwrap(), "{rel}");
     }

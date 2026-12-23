@@ -131,11 +131,7 @@ fn thief_keys_are_checks_and_the_carried_ones_are_cleared_when_fortress_keys_sta
     // The thieves still carrying a key, in the written fortress map or the
     // game's own where the mod leaves it alone.
     let carrying = |dir: &Path| {
-        let rel = &format!(
-            "Banc/{}/{}_Static.bcett.byml.zs",
-            map::GERUDO_FORTRESS,
-            crate::known::map::GERUDO_FORTRESS_ADULT
-        );
+        let rel = &crate::placed::static_file(map::GERUDO_FORTRESS, map::GERUDO_FORTRESS_ADULT);
         let data = match std::fs::read(dir.join("romfs").join(rel)) {
             Ok(raw) => romfs.dicts().decompress(rel, &raw).unwrap(),
             Err(_) => romfs.read(rel).unwrap(),
@@ -368,11 +364,7 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
     let report = shuffle(&romfs, &dir, 7, &fixed, &new_game, &Run::silent()).unwrap();
     let spot = report.spots.iter().find(|s| s.hash == POT).unwrap();
     assert_eq!(spot.item, compass);
-    let rel = &format!(
-        "Banc/{0}/{1}_Dynamic.bcett.byml.zs",
-        map::KOKIRI_FOREST,
-        crate::known::map::KOKIRI_FOREST_CHILD
-    );
+    let rel = &crate::placed::dynamic_file(map::KOKIRI_FOREST, map::KOKIRI_FOREST_CHILD);
     let doc = BymlDoc::parse(&crate::game::read_built(&romfs, &dir, rel)).unwrap();
     let actors = checks::actors(&doc.root).unwrap();
     let pot = actors

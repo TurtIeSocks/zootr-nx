@@ -28,6 +28,7 @@ use crate::checks;
 use crate::gamedata::GameData;
 use crate::known::{ActorName, actor, field};
 use crate::pickups::BUSHES;
+use crate::placed::map_of;
 use crate::standins::chain;
 
 /// The pack lending its drop param and respawn setting: a grass tuft's.
@@ -102,16 +103,6 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     Ok(())
 }
 
-/// The map a Banc file belongs to: its path with no `_Static` or
-/// `_Dynamic` part, which split one map's placements in two.
-fn map_of(file: &str) -> &str {
-    let stem = file.split('.').next().unwrap_or(file);
-    (stem
-        .strip_suffix("_Static")
-        .or_else(|| stem.strip_suffix("_Dynamic")))
-    .unwrap_or(stem)
-}
-
 /// A key for each bush placement, as [`gamedata::add_keys`] takes it: a
 /// breakable's in the same map, then the bush's. A key carries its area's
 /// countdown, so a bush copies one from its own map's.
@@ -172,16 +163,6 @@ mod tests {
             ],
             "{files:?}",
         );
-    }
-
-    #[test]
-    fn a_map_s_static_and_dynamic_files_are_one_map() {
-        for file in [
-            "Banc/FakeWood/FakeWood_Adult_Static.bcett.byml.zs",
-            "Banc/FakeWood/FakeWood_Adult_Dynamic.bcett.byml.zs",
-        ] {
-            assert_eq!(map_of(file), "Banc/FakeWood/FakeWood_Adult");
-        }
     }
 
     /// Every bush gets a key, each copied from a breakable's in its own map,

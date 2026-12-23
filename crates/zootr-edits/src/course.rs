@@ -323,7 +323,7 @@ pub fn place(rel: &str, root: &mut Byml, course: Option<&Course>) -> Result<bool
         take_out(a)?;
         changed = true;
     }
-    if rel.contains("_Dynamic") {
+    if crate::placed::is_dynamic(rel) {
         let actors = (root.as_mut_map()?.get_mut("Actors"))
             .context("the arena's Dynamic file has no Actors")?;
         actors.as_mut_array()?.extend(course.blocks());
@@ -339,6 +339,7 @@ mod tests {
     use super::*;
     use crate::checks::{TRANSLATE, actors, hash_of, load_banc};
     use crate::game::dev_dump;
+    use crate::placed::{dynamic_file, static_file};
 
     const LADDER: &str = "0.90:1.50:0.05";
 
@@ -352,11 +353,8 @@ mod tests {
         Course::parse(Kind::Gaps, s).unwrap()
     }
 
-    fn arena(kind: &str) -> String {
-        format!(
-            "Banc/DreamWorld/{}_{kind}.bcett.byml.zs",
-            map::IRON_KNUCKLE_WHITE_STAGE.get()
-        )
+    fn arena(half: fn(&str, &str) -> String) -> String {
+        half(map::DREAM_WORLD, map::IRON_KNUCKLE_WHITE_STAGE)
     }
 
     #[test]
@@ -533,7 +531,7 @@ mod tests {
     #[test]
     fn a_course_adds_its_blocks_at_their_heights() {
         let Some(romfs) = dev_dump() else { return };
-        let rel = arena("Dynamic");
+        let rel = arena(dynamic_file);
         let mut root = load_banc(&romfs, &rel).unwrap().root;
         let vanilla = actors(&root).unwrap();
         let (count, before): (usize, HashSet<u64>) =
@@ -655,7 +653,7 @@ mod tests {
     fn a_course_takes_the_fight_out() {
         let Some(romfs) = dev_dump() else { return };
         let course: Course = LADDER.parse().unwrap();
-        let rel = arena("Static");
+        let rel = arena(static_file);
         let mut root = load_banc(&romfs, &rel).unwrap().root;
         let vanilla = root.clone();
         assert!(place(&rel, &mut root, Some(&course)).unwrap());
@@ -683,14 +681,14 @@ mod tests {
     fn no_course_changes_nothing() {
         let Some(romfs) = dev_dump() else { return };
         let course: Course = LADDER.parse().unwrap();
-        for rel in [arena("Static"), arena("Dynamic")] {
+        for rel in [arena(static_file), arena(dynamic_file)] {
             let mut root = load_banc(&romfs, &rel).unwrap().root;
             let vanilla = root.clone();
             assert!(!place(&rel, &mut root, None).unwrap());
             assert_eq!(root, vanilla, "{rel}");
         }
         let other = "Banc/DreamWorld/FakeStage_Dynamic.bcett.byml.zs";
-        let mut root = load_banc(&romfs, &arena("Dynamic")).unwrap().root;
+        let mut root = load_banc(&romfs, &arena(dynamic_file)).unwrap().root;
         assert!(
             !place(other, &mut root, Some(&course)).unwrap(),
             "another map"

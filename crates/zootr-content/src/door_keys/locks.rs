@@ -18,7 +18,7 @@ use crate::buildings::{ADDED, Building, building_of};
 use crate::checks::copy_hash;
 use crate::checks::{self, DYNAMIC, GYAML, TRANSLATE, hash_of, str_field};
 use crate::known::{ActorName, Name, actor, field};
-use crate::placed::Pose;
+use crate::placed::{Pose, is_dynamic, is_static, twin};
 use crate::rsdb::Tags;
 use crate::shape::{self, rotation};
 
@@ -49,11 +49,6 @@ const OWN: [Placement; 10] = [
 pub(super) fn alone(hash: u64) -> bool {
     OWN.holds(hash) || ADDED.contains(&hash)
 }
-
-/// The end of the name of a map's half that holds its groups, and of the
-/// other's.
-const STATIC: &str = "_Static.";
-const MOVING: &str = "_Dynamic.";
 
 /// The group of the child's door at the back of Kakariko's potion shop.
 const BACK_GROUP: u64 = 9453754480408278967;
@@ -151,12 +146,13 @@ fn take_lock(param: &mut BymlMap, lender: &ActorPack) -> Result<()> {
 pub(super) fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
     let mut changed = false;
     let mut alone = Vec::new();
-    if rel.contains(MOVING) {
+    if is_dynamic(rel) {
         changed |= leave(root)?;
     }
-    if rel.contains(STATIC) {
+    // The half that holds the map's groups.
+    if is_static(rel) {
         front::hang(root)?;
-        let other = rel.replace(STATIC, MOVING);
+        let other = twin(rel);
         if romfs.has(&other) {
             let doc = checks::load_banc(romfs, &other)?;
             let moved: Vec<Byml> = (checks::actors(&doc.root)?.iter())
@@ -426,7 +422,7 @@ mod tests {
                 let kind = str_field(door, GYAML).unwrap();
                 assert!(KINDS.iter().all(|(k, _)| *k != kind), "{rel}: {kind}");
                 if alone(hash) {
-                    assert!(rel.contains(STATIC), "{rel} can't hold {hash}'s group");
+                    assert!(is_static(&rel), "{rel} can't hold {hash}'s group");
                 }
                 assert_eq!(held(hash), 1, "{rel}: {hash} in its groups");
                 let asks: &str = field::CHECK_EVENT_NAME;
