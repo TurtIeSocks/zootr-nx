@@ -91,13 +91,17 @@ pub const JOINT: &[&[Setting]] = &[
     &[Setting::DungeonRewards, Setting::LinksPocket],
 ];
 
-/// Where the world's data lives in the repo. Cargo's run-time
-/// `CARGO_MANIFEST_DIR` comes first: CI's test binary can be another job's
-/// build, whose baked-in checkout is gone.
+/// This crate's folder in the repo. Cargo's run-time `CARGO_MANIFEST_DIR`
+/// comes first: CI's test binary can be another job's build, whose baked-in
+/// checkout is gone.
+fn crate_dir() -> PathBuf {
+    let dir = std::env::var_os("CARGO_MANIFEST_DIR").map(PathBuf::from);
+    dir.unwrap_or_else(|| env!("CARGO_MANIFEST_DIR").into())
+}
+
+/// Where the world's data lives in the repo.
 pub fn data_dir() -> PathBuf {
-    let crate_dir = std::env::var_os("CARGO_MANIFEST_DIR").map(PathBuf::from);
-    let crate_dir = crate_dir.unwrap_or_else(|| env!("CARGO_MANIFEST_DIR").into());
-    crate_dir.join("../../ap/znx/data")
+    crate_dir().join("../../ap/znx/data")
 }
 
 /// Export into `dir`, keeping the ids its `ids.json` already gave out.

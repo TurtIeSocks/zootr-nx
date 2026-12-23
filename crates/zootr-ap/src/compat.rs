@@ -37,7 +37,7 @@ use zootr_seed::tracker::Tracker;
 
 /// Where the contract is kept, in the source tree.
 fn snapshot() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/testdata/compat.json")
+    super::crate_dir().join("src/testdata/compat.json")
 }
 
 /// What a game in progress holds this app to.
