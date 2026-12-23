@@ -210,7 +210,7 @@ fn rebuild_among(
     anyhow::ensure!(
         !patch::carries_table(&target.mod_dir)?,
         "{name}'s exefs patch carries a seed's table, so every seed would rebuild it: \
-         install seeds through install::install (zootr shuffle, the app), which splits it out"
+         install seeds with zootr shuffle or the app, which splits it out"
     );
     let _held = Held::take(target)?;
     run.step(Step::Rebuilding)?;
