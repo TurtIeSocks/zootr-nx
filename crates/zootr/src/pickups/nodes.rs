@@ -154,7 +154,7 @@ impl Wiring {
 /// Adds `copy` to each of `root`'s lists of placements that come and go
 /// together holding the holder it copies, `of`: the game's own maps list
 /// every placement a group names with the rest of its group.
-fn stand_together(root: &mut Byml, of: u64, copy: u64) -> Result<()> {
+pub(super) fn stand_together(root: &mut Byml, of: u64, copy: u64) -> Result<()> {
     let root = root.as_mut_map()?;
     for key in [field::SIMULTANEOUS_GROUPS, field::FAR_DELETE_GROUPS] {
         let Some(Byml::Array(lists)) = root.get_mut(key.get()) else {
