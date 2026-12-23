@@ -239,7 +239,7 @@ impl Game {
         let x = |r| self.m.uc.reg_read(r).unwrap();
         let (x0, x1, x2) = (x(R::X0), x(R::X1), x(R::X2));
         match offset {
-            _ if offset == o.funcs.get_bool => {
+            _ if offset == o.funcs.get_bool || offset == o.funcs.get_bool_exp => {
                 let value = self.bools.get(&(x2 as u32));
                 self.write(x1, &[value.copied().unwrap_or(false) as u8]);
                 1
