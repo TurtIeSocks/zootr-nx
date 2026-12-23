@@ -75,6 +75,7 @@ mod tests {
 
     use super::*;
     use crate::rules::Book;
+    use crate::settings::{Setting, Words};
     use crate::world::Era;
 
     /// Each live map's rooms, by node.
@@ -183,8 +184,7 @@ mod tests {
         let book = Book::load().unwrap();
         let reached = |led: &[(&str, &str)], items: &[&crate::known::Name]| {
             let new_game = crate::settings::NewGame {
-                grotto_entrances: true,
-                hives: true,
+                on: Words::of([Setting::ShuffleGrottoEntrances, Setting::Hives]),
                 ..Default::default()
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();

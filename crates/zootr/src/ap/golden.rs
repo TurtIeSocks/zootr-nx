@@ -102,9 +102,10 @@ pub fn case(
         reachable.sort();
         let new_game = &seed.dealt.new_game;
         let modes = KeyModes::of(new_game);
+        let progressive = new_game.on.has(Setting::ProgressiveItems);
         let items = pool
             .iter()
-            .map(|a| super::names::dealt(a, new_game.progressive, &modes))
+            .map(|a| super::names::dealt(a, progressive, &modes))
             .collect::<Result<Vec<_>>>()?;
         rows.push(json!({
             "items": counted(&items, item_ids)?,

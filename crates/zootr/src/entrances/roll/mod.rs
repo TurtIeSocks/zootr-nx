@@ -10,7 +10,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::{Kind, Role, Spawns, Table, Warps, boss, grottos, interiors, pool, public};
 use crate::dungeon::Dungeon;
 use crate::rng::Rng;
-use crate::settings::{BossEntrances, DungeonEntrances, NewGame};
+use crate::settings::{BossEntrances, DungeonEntrances, NewGame, Setting};
 
 /// Which exits shuffle, and how.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -39,15 +39,15 @@ impl Shuffle {
     pub fn of(new_game: &NewGame) -> Self {
         Self {
             dungeons: new_game.dungeon_entrances,
-            overworld: new_game.overworld_entrances,
+            overworld: new_game.on.has(Setting::ShuffleOverworldEntrances),
             bosses: new_game.boss_entrances == BossEntrances::On,
-            interiors: new_game.interior_entrances,
-            grottos: new_game.grotto_entrances,
-            mixed: new_game.mixed_entrances,
-            decoupled: new_game.decoupled_entrances,
-            spawns: new_game.shuffle_spawns,
-            songs: new_game.shuffle_warp_songs,
-            owls: new_game.shuffle_owl_drops,
+            interiors: new_game.on.has(Setting::ShuffleInteriorEntrances),
+            grottos: new_game.on.has(Setting::ShuffleGrottoEntrances),
+            mixed: new_game.on.has(Setting::MixedEntrancePools),
+            decoupled: new_game.on.has(Setting::DecoupledEntrances),
+            spawns: new_game.on.has(Setting::ShuffleSpawns),
+            songs: new_game.on.has(Setting::ShuffleWarpSongs),
+            owls: new_game.on.has(Setting::ShuffleOwlDrops),
         }
     }
 

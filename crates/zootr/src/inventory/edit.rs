@@ -290,7 +290,7 @@ mod tests {
     use crate::gamedata::got_flag;
     use crate::known::item;
     use crate::pouch::fake as pouch;
-    use crate::settings::{Bombchus, Settings};
+    use crate::settings::{Bombchus, Setting, Settings, Words};
     use crate::starting::Start;
     use crate::vocab::Item;
 
@@ -601,8 +601,8 @@ mod tests {
         assert_eq!(held.count(Item::Bombchus), 30);
         // A shuffled bag doesn't come with the game: nuts need one.
         let shuffled = NewGame {
-            shuffle_nut_bag: true,
             randomized: true,
+            on: Words::of([Setting::ShuffleNutBag]),
             ..Default::default()
         };
         let (held, _) = settle(shuffled, &[(Item::DekuNuts, 20)]);

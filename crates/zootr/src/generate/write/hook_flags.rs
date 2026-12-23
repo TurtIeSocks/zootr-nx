@@ -16,11 +16,26 @@ pub(super) fn hook_flags(new_game: &Rolled) -> u32 {
             zootr_hook::FREE_BOMBCHUS,
         ),
         (new_game.bombchus == Bombchus::Bag, zootr_hook::BOMBCHU_BAG),
-        (new_game.shuffle_nut_bag, zootr_hook::SHUFFLED_NUT_BAG),
-        (new_game.shuffle_stick_bag, zootr_hook::SHUFFLED_STICK_BAG),
-        (new_game.shuffle_lift, zootr_hook::SHUFFLED_LIFT),
-        (new_game.shuffle_swim, zootr_hook::SHUFFLED_SWIM),
-        (new_game.shuffle_jump, zootr_hook::SHUFFLED_JUMP),
+        (
+            new_game.on.has(Setting::ShuffleNutBag),
+            zootr_hook::SHUFFLED_NUT_BAG,
+        ),
+        (
+            new_game.on.has(Setting::ShuffleStickBag),
+            zootr_hook::SHUFFLED_STICK_BAG,
+        ),
+        (
+            new_game.on.has(Setting::ShuffleLift),
+            zootr_hook::SHUFFLED_LIFT,
+        ),
+        (
+            new_game.on.has(Setting::ShuffleSwim),
+            zootr_hook::SHUFFLED_SWIM,
+        ),
+        (
+            new_game.on.has(Setting::ShuffleJump),
+            zootr_hook::SHUFFLED_JUMP,
+        ),
         (ice_traps::springs(&new_game.foreign), zootr_hook::ICE_TRAPS),
         (
             !crate::menu_slots::Cycled::of(new_game).is_empty(),
@@ -53,7 +68,7 @@ pub(super) fn hook_flags(new_game: &Rolled) -> u32 {
 mod tests {
     use zootr_hook::{FREE_BOMBCHUS, MENU_CYCLE};
 
-    use crate::settings::{Difficulty, NewGame};
+    use crate::settings::{Difficulty, NewGame, Words};
 
     use super::*;
 
@@ -73,19 +88,18 @@ mod tests {
         assert_eq!(flags(false), 0);
         assert_eq!(flags(true), FREE_BOMBCHUS);
         let plain = flags_of(NewGame::default());
-        for (nuts, sticks, want) in [
-            (false, false, 0),
-            (true, false, zootr_hook::SHUFFLED_NUT_BAG),
-            (false, true, zootr_hook::SHUFFLED_STICK_BAG),
+        let (nuts, sticks) = (Setting::ShuffleNutBag, Setting::ShuffleStickBag);
+        for (bags, want) in [
+            (vec![], 0),
+            (vec![nuts], zootr_hook::SHUFFLED_NUT_BAG),
+            (vec![sticks], zootr_hook::SHUFFLED_STICK_BAG),
             (
-                true,
-                true,
+                vec![nuts, sticks],
                 zootr_hook::SHUFFLED_NUT_BAG | zootr_hook::SHUFFLED_STICK_BAG,
             ),
         ] {
             let game = NewGame {
-                shuffle_nut_bag: nuts,
-                shuffle_stick_bag: sticks,
+                on: Words::of(bags),
                 ..Default::default()
             };
             assert_eq!(flags_of(game), plain | want);

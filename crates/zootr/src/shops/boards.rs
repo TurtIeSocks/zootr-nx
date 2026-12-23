@@ -171,7 +171,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::gamedata::{self, GameData};
     use crate::known::item;
-    use crate::settings::{NewGame, ShopSlots};
+    use crate::settings::{NewGame, Setting, ShopSlots, Words};
     use crate::shops::signs::{COUNTED, signs_of};
     use crate::shops::{Shelves, slots};
     use crate::world::presence_of;
@@ -256,7 +256,7 @@ mod tests {
             .collect();
         let new_game = NewGame {
             shop_slots: Some(ShopSlots::Eight),
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..NewGame::default()
         };
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();

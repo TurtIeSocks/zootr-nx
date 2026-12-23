@@ -478,9 +478,10 @@ fn refused(c: &ItemCheck, items: &BTreeSet<&str>, new_game: &NewGame) -> Vec<Ref
         .then(|| crate::keys::dungeon_need(c, &ctx))
         .flatten();
     let own_key = |item: &str| matches!(&need, Some(Need::Items { actors, .. }) if actors.iter().any(|a| a == item));
+    let progressive = new_game.on.has(Setting::ProgressiveItems);
     (items.iter())
         .filter_map(|&item| {
-            let eie = match narrowing::refusal(c, item, new_game.progressive) {
+            let eie = match narrowing::refusal(c, item, progressive) {
                 Some(n) => n.number(),
                 None if own_key(item) => OWN_DUNGEON_KEYS,
                 None => return None,
