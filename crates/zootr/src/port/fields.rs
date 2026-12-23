@@ -1,7 +1,7 @@
 //! The struct field offsets the hook and the live tools read, from their
-//! layout and their source, and which of them a matched window confirms: a window that
-//! matched exactly holds the same unmasked immediates in both builds, so the
-//! fields it reads are where they were.
+//! layout and their source, and which of them a matched window confirms: a
+//! window that matched exactly holds the same unmasked immediates in both
+//! builds, so the fields it reads are where they were.
 
 use std::collections::HashSet;
 
@@ -156,21 +156,13 @@ const SOURCES: &[(&str, &str)] = &[
     ),
     ("traps.rs", include_str!("../../../zootr-hook/src/traps.rs")),
     (
-        "live/actors.rs",
-        include_str!("../../../zootr-live/src/live/actors.rs"),
-    ),
-    (
         "live/mod.rs",
         include_str!("../../../zootr-live/src/live/mod.rs"),
-    ),
-    (
-        "live/swim.rs",
-        include_str!("../../../zootr-live/src/live/swim.rs"),
     ),
 ];
 /// Consts there that count, size or time things rather than place a
 /// field.
-const NOT_FIELDS: &[&str] = &["MAX", "STRING64_SIZE", "THAW", "RATE", "BLOCK_LEN"];
+const NOT_FIELDS: &[&str] = &["MAX", "STRING64_SIZE", "THAW", "RATE"];
 
 /// A field offset the hook or the live tools read.
 #[derive(Clone, Debug, PartialEq)]
@@ -292,14 +284,14 @@ mod tests {
         assert_eq!(value("MAX"), None);
         assert_eq!(value("THAW"), None);
         assert_eq!(value("Actor::PLACEMENT"), Some(0x3d8));
-        assert_eq!(value("BODY"), None, "a name, not a number");
         assert_eq!(value("Components::CONTROLLER"), None);
         assert_eq!(value("Components::CONTROLLER.0"), Some(0x50));
         assert_eq!(value("Components::CONTROLLER.3"), Some(0x8));
         assert_eq!(value("Resident::SIZE"), Some(0x70));
-        assert_eq!(value("BLOCK_LEN"), None);
         assert_eq!(value("Controller::FALLING"), Some(0x1dc));
         assert_eq!(value("MAP_CAP"), Some(0x24));
+        let far: Vec<_> = all.iter().filter(|f| f.value > 0xffff).collect();
+        assert!(far.is_empty(), "addresses, not fields: {far:?}");
     }
 
     #[test]
