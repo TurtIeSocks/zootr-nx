@@ -46,20 +46,8 @@ pub(crate) const POUCH: &Name = flow::GET_POUCH_CONTENT;
 /// What the get window says, in order: `DefaultGetMessage`'s two talks.
 /// Both name whatever the last grant did, so they fit any item.
 pub(crate) static GET_LINES: LazyLock<[String; 2]> = LazyLock::new(|| {
-    [
-        format!(
-            "{}/{}:{}",
-            field::EVENT_FLOW_MSG,
-            scene::SY_GET,
-            field::GET_MESSAGE
-        ),
-        format!(
-            "{}/{}:{}",
-            field::EVENT_FLOW_MSG,
-            scene::SY_GET,
-            field::GET_CAPTION
-        ),
-    ]
+    [field::GET_MESSAGE, field::GET_CAPTION]
+        .map(|line| format!("{}/{}:{line}", field::EVENT_FLOW_MSG, scene::SY_GET))
 });
 const TALK: &Name = flow::EVENT_TALK;
 const MESSAGE: &Name = field::MESSAGE_ID;
@@ -87,13 +75,12 @@ pub(crate) struct Models<'a> {
 }
 
 impl<'a> Models<'a> {
+    /// Read the two flows, for [`Self::of`] to borrow.
     pub(crate) fn load(romfs: &Romfs) -> Result<ModelCharts> {
-        Ok((
-            flows::timeline(romfs, TEMPLATE)?,
-            flows::timeline(romfs, POUCH)?,
-        ))
+        Ok((template(romfs)?, flows::timeline(romfs, POUCH)?))
     }
 
+    /// The two flows [`Self::load`] read, to copy from.
     pub(crate) fn of(template: &'a Flowchart, pouch: &'a Flowchart) -> Self {
         Self { template, pouch }
     }

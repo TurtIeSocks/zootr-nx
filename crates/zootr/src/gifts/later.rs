@@ -154,6 +154,29 @@ mod tests {
     use crate::settings::Skip;
     use oot_api::{DoorOfTime, GotoHyruleCastle};
 
+    /// `gift` giving `item`, its scene played.
+    fn in_scene(romfs: &Romfs, all: &Flows, gift: &Gift, item: &str) -> Rewrites {
+        let mut rewrites = Rewrites::new();
+        give(
+            romfs,
+            all,
+            &mut rewrites,
+            gift,
+            item,
+            &BTreeSet::new(),
+            Placement::Scene,
+            Rules::usual(&Default::default()),
+            crate::prices::Asking::vanilla(),
+        )
+        .unwrap();
+        rewrites
+    }
+
+    /// Each event's line in a rendered flow.
+    fn events(rendered: &str) -> Vec<&str> {
+        (rendered.lines()).filter(|l| l.starts_with('#')).collect()
+    }
+
     #[test]
     fn zeldas_letter_is_granted_after_her_scene_and_never_inside_it() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -167,19 +190,7 @@ mod tests {
         let How::Later { caller, .. } = zelda.how else {
             panic!("Zelda's letter is granted by its caller")
         };
-        let mut rewrites = Rewrites::new();
-        give(
-            &romfs,
-            &all,
-            &mut rewrites,
-            zelda,
-            item::MEDAL_FIRE,
-            &BTreeSet::new(),
-            Placement::Scene,
-            Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        let rewrites = in_scene(&romfs, &all, zelda, item::MEDAL_FIRE);
         let parse = |name: &str| {
             let bytes = &rewrites[&flows::rel(name)];
             Flowchart::parse(bytes).unwrap().unwrap()
@@ -195,12 +206,6 @@ mod tests {
         }
         // The scene's other cue events are untouched but for that one.
         let before = flows::render(&flows::load(&romfs, zelda.flow).unwrap().unwrap());
-        let events = |r: &str| -> Vec<String> {
-            r.lines()
-                .filter(|l| l.starts_with('#'))
-                .map(str::to_owned)
-                .collect()
-        };
         let (before, after) = (events(&before), events(&scene));
         let changed = before.iter().zip(&after).filter(|(a, b)| a != b);
         assert_eq!(changed.count(), 1);
@@ -245,19 +250,7 @@ mod tests {
             panic!("Darunia's gift is granted by its caller")
         };
         assert_eq!(**caller, *flow::GET_STONE_OF_FIRE);
-        let mut rewrites = Rewrites::new();
-        give(
-            &romfs,
-            &all,
-            &mut rewrites,
-            darunia,
-            item::BOTTLE,
-            &BTreeSet::new(),
-            Placement::Scene,
-            Rules::usual(&Default::default()),
-            crate::prices::Asking::vanilla(),
-        )
-        .unwrap();
+        let rewrites = in_scene(&romfs, &all, darunia, item::BOTTLE);
         let parse = |name: &str| {
             let bytes = &rewrites[&flows::rel(name)];
             Flowchart::parse(bytes).unwrap().unwrap()
@@ -281,12 +274,6 @@ mod tests {
             !scene.contains(&format!("{}=\"{}\"", flag::ACTOR_NAME, item::BOTTLE)),
             "the dealt item reached the scene"
         );
-        let events = |r: &str| -> Vec<String> {
-            r.lines()
-                .filter(|l| l.starts_with('#'))
-                .map(str::to_owned)
-                .collect()
-        };
         let (before, after) = (events(&vanilla), events(&scene));
         assert_eq!(before.iter().zip(&after).filter(|(a, b)| a != b).count(), 1);
         // The quest flow that starts his scene grants the dealt item once,

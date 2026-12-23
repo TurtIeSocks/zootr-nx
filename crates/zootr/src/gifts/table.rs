@@ -7,6 +7,7 @@ use super::sales::{
 use super::*;
 use crate::settings::{At, Beans, DungeonRewards, Frogs, LinksPocket};
 
+/// An NPC's gift the game marks `found` for.
 const fn npc(
     flow: &'static Name,
     area: &'static Name,
@@ -16,15 +17,11 @@ const fn npc(
     found: &'static Name,
 ) -> Gift {
     Gift {
-        flow,
-        area,
-        giver,
-        item,
         how: How::Calls {
             call,
             found: Some(found),
         },
-        setting: Some(At::On(Setting::NpcGifts)),
+        ..unmarked(flow, area, giver, item, call)
     }
 }
 
@@ -84,12 +81,8 @@ const fn trade(
     call: &'static [Call],
 ) -> Gift {
     Gift {
-        flow,
-        area,
-        giver,
-        item,
-        how: How::Calls { call, found: None },
         setting: Some(At::On(Setting::TradeChain)),
+        ..unmarked(flow, area, giver, item, call)
     }
 }
 

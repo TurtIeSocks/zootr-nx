@@ -257,7 +257,7 @@ mod tests {
 
     #[test]
     fn a_heart_container_redraws_the_hearts_after_the_grants() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = dev_dump() else {
             return;
         };
         let opening = |hearts: i32| {
@@ -292,7 +292,7 @@ mod tests {
 
     #[test]
     fn grants_run_in_order_before_the_autosave() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = dev_dump() else {
             return;
         };
         let before = flows::load(&romfs, OPENING).unwrap().unwrap();
@@ -370,7 +370,7 @@ mod tests {
 
     #[test]
     fn an_unknown_given_item_is_refused() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = dev_dump() else {
             return;
         };
         let err = grant(
@@ -392,7 +392,7 @@ mod tests {
 
     #[test]
     fn the_opening_replays_the_steps_it_is_given() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = dev_dump() else {
             return;
         };
         let mut rewrites = Rewrites::new();
@@ -426,7 +426,7 @@ mod tests {
 
     #[test]
     fn steps_replay_in_the_order_given() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = dev_dump() else {
             return;
         };
         let mut rewrites = Rewrites::new();
