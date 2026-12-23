@@ -47,9 +47,9 @@ pub fn blob(data: &[u8]) -> Result<Range<usize>> {
 /// Every color constant in a decompressed bundle, in file order.
 pub fn constants(data: &[u8]) -> Result<Vec<Constant>> {
     let (r, blob) = (Reader(data), blob(data)?);
-    let end = data_end(data, &blob)?.saturating_sub(32);
+    let last = data_end(data, &blob)?.saturating_sub(32);
     let mut out = Vec::new();
-    for at in (blob.start + DATA_START..end).step_by(8) {
+    for at in (blob.start + DATA_START..=last).step_by(8) {
         if r.u32(at + 12)? != CONSTANT_TYPE || r.u32(at + 8)? & 0xff != CONSTANT_KIND {
             continue;
         }
@@ -122,4 +122,29 @@ fn data_end(data: &[u8], blob: &Range<usize>) -> Result<usize> {
     let end = blob.start + DATA_START + Reader(data).offset(blob.start + DATA_END)?;
     ensure!(end <= blob.end, "the Vfx3 data runs past the blob");
     Ok(end)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_constant_that_ends_the_data_is_read() {
+        let mut blob = vec![0u8; DATA_START + 32];
+        blob[..4].copy_from_slice(b"BFFH");
+        let size = blob.len() as u32;
+        blob[8..12].copy_from_slice(&size.to_le_bytes());
+        blob[DATA_END..DATA_END + 4].copy_from_slice(&32u32.to_le_bytes());
+        let last = &mut blob[DATA_START..];
+        last[0] = 7;
+        last[8..12].copy_from_slice(&CONSTANT_KIND.to_le_bytes());
+        last[12..16].copy_from_slice(&CONSTANT_TYPE.to_le_bytes());
+        last[16..20].copy_from_slice(&0.5f32.to_le_bytes());
+        let want = Constant {
+            at: DATA_START + 16,
+            hash: 7,
+            value: [0.5, 0.0, 0.0, 0.0],
+        };
+        assert_eq!(constants(&blob).unwrap(), [want]);
+    }
 }

@@ -18,6 +18,8 @@ const MASKS: usize = 92;
 const DATA: usize = 128;
 /// A DX10 header's extra bytes, and its format's.
 const DX10: usize = 20;
+/// The error for a file that ends before its texels do.
+const CUT: &str = "a DDS cut short";
 /// The pixel format flag saying the four-character code is set.
 const HAS_FOUR_CC: u32 = 0x4;
 
@@ -37,6 +39,9 @@ pub fn dds_rgba(data: &[u8]) -> Result<(usize, usize, Vec<u8>)> {
         (false, _) => return masked(data, width, height),
     };
     let raw = data.get(start..).context("no texels")?;
+    let blocks = (width.div_ceil(4)).checked_mul(height.div_ceil(4));
+    let bytes = blocks.and_then(|n| n.checked_mul(kind.bytes()));
+    ensure!(bytes.is_some_and(|n| n <= raw.len()), CUT);
     let mut pixels = vec![0u32; width * height];
     let decoded = match kind {
         Block::Bc1 => tex::decode_bc1(raw, width, height, &mut pixels),
@@ -57,6 +62,16 @@ enum Block {
     Bc3,
 }
 
+impl Block {
+    /// The bytes its 4x4 texels take.
+    fn bytes(&self) -> usize {
+        match self {
+            Block::Bc1 => 8,
+            Block::Bc2 | Block::Bc3 => 16,
+        }
+    }
+}
+
 /// A DX10 header's format, if it's one of the block formats read here.
 fn dxgi(format: u32) -> Result<Block> {
     Ok(match format {
@@ -75,9 +90,20 @@ fn masked(data: &[u8], width: usize, height: usize) -> Result<(usize, usize, Vec
     let masks: Vec<u32> = (0..4)
         .map(|k| r.u32(MASKS + 4 * k))
         .collect::<Result<_>>()?;
-    let mut rgba = Vec::with_capacity(width * height * 4);
-    for i in 0..width * height {
-        let texel = r.u32(DATA + 4 * i)?;
+    for &mask in &masks {
+        let channel = mask.checked_shr(mask.trailing_zeros()).unwrap_or(0);
+        ensure!(
+            matches!(channel, 0 | 0xff),
+            "a DDS channel of mask {mask:#x}"
+        );
+    }
+    let texels = width.checked_mul(height).and_then(|n| n.checked_mul(4));
+    let texels = texels
+        .and_then(|n| data.get(DATA..)?.get(..n))
+        .context(CUT)?;
+    let mut rgba = Vec::with_capacity(texels.len());
+    for &texel in texels.as_chunks().0 {
+        let texel = u32::from_le_bytes(texel);
         for (k, &mask) in masks.iter().enumerate() {
             rgba.push(match mask {
                 0 if k == 3 => 0xff,
@@ -146,5 +172,24 @@ mod tests {
         assert!(dds_rgba(b"PNG").is_err());
         let file = dds(4, 4, HAS_FOUR_CC, b"ATI2", [0; 4], &[0; 16]);
         assert!(dds_rgba(&file).unwrap_err().to_string().contains("ATI2"));
+    }
+
+    #[test]
+    fn a_header_that_asks_for_more_than_the_file_holds_is_refused() {
+        // A size no memory holds, whichever way its texels are kept.
+        let huge = dds(u32::MAX, u32::MAX, HAS_FOUR_CC, b"DXT1", [0; 4], &[0; 8]);
+        assert!(dds_rgba(&huge).is_err());
+        let huge = dds(u32::MAX, u32::MAX, 0x41, &[0; 4], [0xff; 4], &[0; 4]);
+        assert!(dds_rgba(&huge).is_err());
+        // Two blocks' texels, one block's bytes.
+        let short = dds(8, 4, HAS_FOUR_CC, b"DXT1", [0; 4], &[0; 8]);
+        assert!(dds_rgba(&short).is_err());
+    }
+
+    #[test]
+    fn a_channel_of_more_than_eight_bits_is_refused() {
+        let masks = [0x3ff, 0xf_fc00, 0x3ff0_0000, 0xc000_0000];
+        let file = dds(1, 1, 0x41, &[0; 4], masks, &[0; 4]);
+        assert!(dds_rgba(&file).is_err());
     }
 }

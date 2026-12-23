@@ -96,14 +96,12 @@ fn unlink_entry(e: &mut [u8], ty: ParamType) {
 
 /// Checks the writer against one of the game's graphs, and gives how many
 /// links it checked: the graph comes back byte for byte, and every link the
-/// rules above cover already carries the plug `link` would add. A graph the
-/// reader can't follow is checked for the round trip alone.
+/// rules above cover already carries the plug `link` would add. One the
+/// reader can't follow fails.
 pub fn check(data: &[u8]) -> Result<usize> {
     let f = File::parse(data)?;
     ensure!(f.to_bytes()? == data, "doesn't come back byte for byte");
-    let Ok(g) = Graph::parse(data) else {
-        return Ok(0);
-    };
+    let g = Graph::parse(data)?;
     let mut checked = 0;
     for (r, node) in g.nodes.iter().enumerate() {
         for input in node.inputs.iter().filter(|i| i.sources.len() == 1) {
@@ -768,5 +766,13 @@ mod tests {
         lost.nodes[5].plugs[STRINGS].clear();
         assert!(check(&lost.to_bytes().unwrap()).is_err());
         assert!(check(b"YB\x07\x00").is_err());
+    }
+
+    #[test]
+    fn a_graph_that_no_longer_reads_fails_the_check() {
+        let mut f = game();
+        let (t, i) = f.input(4, "Input").unwrap();
+        f.set_source_of(t, i, 99, 0);
+        assert!(check(&f.to_bytes().unwrap()).is_err());
     }
 }

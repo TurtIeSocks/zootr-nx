@@ -63,8 +63,9 @@ pub(super) fn to_half(f: f32) -> Result<u16> {
     if f.abs() < 2f32.powi(-14) {
         return Ok(sign | (f.abs() * 2f32.powi(24)).round() as u16);
     }
+    // From here up it's nearer the next step, which is infinity's.
+    ensure!(f.abs() < 65520.0, "{f} is past a half");
     let exp = ((bits >> 23) & 0xff) as i32 - 127 + 15;
-    ensure!(exp < 31, "{f} is past a half");
     let mantissa = bits & 0x7f_ffff;
     // A carry out of the mantissa rounds up into the exponent, as it should.
     Ok(sign | (((exp as u32) << 10) + (mantissa >> 13) + ((mantissa >> 12) & 1)) as u16)
@@ -96,5 +97,12 @@ mod tests {
         assert_eq!(from_half(to_half(6.103e-5).unwrap()), 2f32.powi(-14));
         assert_eq!(to_half(1e-9).unwrap(), 0);
         assert!(to_half(70000.0).is_err());
+    }
+
+    #[test]
+    fn a_value_that_rounds_past_the_largest_half_is_refused() {
+        assert_eq!(to_half(65519.0).unwrap(), 0x7bff);
+        assert!(to_half(65520.0).is_err());
+        assert!(to_half(-65520.0).is_err());
     }
 }

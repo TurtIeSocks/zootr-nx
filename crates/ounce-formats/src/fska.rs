@@ -204,7 +204,8 @@ fn curve(r: &Reader, at: usize) -> Result<Curve> {
                 0 => r.f32(frames_at + i * 4)?,
                 // Fixed point, five fraction bits.
                 1 => r.u16(frames_at + i * 2)? as i16 as f32 / 32.0,
-                _ => r.u8(frames_at + i)? as f32,
+                2 => r.u8(frames_at + i)? as f32,
+                kind => bail!("a curve of frame kind {kind}"),
             })
     };
     let keys_at = r.ptr(at + CURVE_KEYS)?;
@@ -470,5 +471,12 @@ mod tests {
         assert_eq!(translation_at(HAS_TRANSLATE, 0x100), Some(0x100));
         assert_eq!(translation_at(HAS_SCALE | HAS_ROTATE, 0x100), None);
         assert_eq!(translation_at(all, 0), None);
+    }
+
+    #[test]
+    fn a_curve_whose_frames_are_kept_some_other_way_is_refused() {
+        let mut d = spin();
+        d[0x140 + CURVE_FLAGS] |= 3;
+        assert!(frames(&d, "Spin", "Root").is_err());
     }
 }

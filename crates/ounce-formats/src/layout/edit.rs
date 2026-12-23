@@ -350,14 +350,15 @@ pub fn anim_targets(tree: &Tree) -> Result<Vec<(usize, usize)>> {
     Ok(out)
 }
 
-/// The pane a target's key names: 9 bits, from bit 3 of byte 1.
+/// The pane a target's key names: 9 bits, the low four in bits 3 to 6 of
+/// byte 1 and the rest in bits 0 to 4 of byte 2.
 pub fn key_pane(k: &[u8]) -> usize {
     ((k[1] >> 3) & 15) as usize | ((k[2] & 31) as usize) << 4
 }
 
 fn set_key_pane(k: &mut [u8], pane: usize) -> Result<()> {
     ensure!(pane < 1 << 9, "pane {pane} doesn't fit an animation key");
-    k[1] = k[1] & 7 | ((pane & 15) as u8) << 3;
+    k[1] = k[1] & 0x87 | ((pane & 15) as u8) << 3;
     k[2] = k[2] & !31 | (pane >> 4) as u8;
     Ok(())
 }
@@ -368,7 +369,7 @@ mod tests {
 
     #[test]
     fn a_key_s_pane_moves_and_its_other_bits_stay() {
-        // A shipped key naming pane 20 (bits 3..7 of byte 1, 0..4 of byte 2).
+        // A shipped key naming pane 20 (4 in byte 1, 1 in byte 2).
         let mut k = [0x7f, 0x27, 0x61, 0x02, 0, 0];
         assert_eq!(key_pane(&k), 20);
         set_key_pane(&mut k, 31).unwrap();
@@ -376,5 +377,13 @@ mod tests {
         set_key_pane(&mut k, 21).unwrap();
         assert_eq!(k, [0x7f, 0x2f, 0x61, 0x02, 0, 0]);
         assert!(set_key_pane(&mut k, 512).is_err());
+    }
+
+    #[test]
+    fn a_key_s_top_bit_stays_when_its_pane_moves() {
+        let mut k = [0x7f, 0xa7, 0x61, 0x02, 0, 0];
+        assert_eq!(key_pane(&k), 20);
+        set_key_pane(&mut k, 21).unwrap();
+        assert_eq!(k, [0x7f, 0xaf, 0x61, 0x02, 0, 0]);
     }
 }
