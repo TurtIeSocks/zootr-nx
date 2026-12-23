@@ -23,9 +23,7 @@ pub(crate) fn import_target(preset: String) -> Res<Target> {
 #[specta::specta]
 pub(crate) fn export_target(name: String) -> Res<String> {
     let config = Config::load().map_err(text)?;
-    (config.targets.iter().find(|t| t.name == name))
-        .map(Target::export)
-        .ok_or_else(|| format!("No target named {name}"))
+    config.named(&name).map(Target::export).map_err(text)
 }
 
 /// A saved target's preset JSON, written to `file` to share.
@@ -97,7 +95,6 @@ mod tests {
 #[specta::specta]
 pub(crate) fn turn_hook_on(name: String) -> Res<()> {
     let config = Config::load().map_err(text)?;
-    let target = (config.targets.iter().find(|t| t.name == name))
-        .ok_or_else(|| format!("No target named {name}"))?;
+    let target = config.named(&name).map_err(text)?;
     target.clear_crash_marks().map_err(text)
 }

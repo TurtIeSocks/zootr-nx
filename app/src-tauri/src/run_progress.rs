@@ -5,15 +5,11 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-use ounce_formats::Save;
 use tauri::{AppHandle, Manager};
 use zootr::config::Config;
-use zootr::gamedata::GameData;
-use zootr::generate::Spot;
 use zootr::history::History;
 use zootr::inventory::Inventory;
 use zootr::playthroughs::{Progress, progress};
-use zootr::tracker::{self, Tracker};
 
 use crate::live_tab::Live;
 use crate::{Res, blocking, romfs, runs};
@@ -54,20 +50,12 @@ fn read(app: &AppHandle, id: &str) -> anyhow::Result<Option<Progress>> {
     let history = History::load()?;
     let report = history.report(seed)?;
     let gd = app.state::<Live>().gamedata(&config)?;
-    let checks = checked(&gd, &report.spots, &save)?;
     let mut grid = Inventory::new(&romfs(&config)?)?;
     grid.load(savefile::in_save(&save));
     let marks = &history.get(seed)?.marks;
-    let read = progress(&report.spots, checks.checked(), marks, &grid.cells(), &save);
+    let read = progress(&gd, &report.spots, marks, &grid.cells(), &save)?;
     READ.lock()
         .unwrap()
         .insert(id.to_owned(), (key, read.clone()));
     Ok(Some(read))
-}
-
-/// The tracker of a seed with `spots`, loaded from `save`.
-pub(crate) fn checked(gd: &GameData, spots: &[Spot], save: &Save) -> anyhow::Result<Tracker> {
-    let mut checks = Tracker::new(gd, spots)?;
-    checks.load(tracker::in_save(save));
-    Ok(checks)
 }

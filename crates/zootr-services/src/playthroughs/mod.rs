@@ -40,7 +40,7 @@ use serde_json::Value;
 use crate::config::{Config, Draft, Target};
 use crate::history::{History, Summary};
 
-pub use launch::{Opened, play};
+pub use launch::{Opened, play, wait_back};
 pub use playing::{Holds, stamp_of};
 pub use progress::{PLAY_TIME, Progress, progress};
 pub use scope::Scope;
@@ -316,7 +316,7 @@ impl Runs {
         note: &str,
         kind: Kind,
     ) -> Result<&Playthrough> {
-        let on = find(config, target)?;
+        let on = config.named(target)?;
         let draft = kind.draft(&config.draft)?;
         let run = self.blank(on, name, note, kind, draft);
         self.add(on, run)
@@ -457,7 +457,7 @@ impl Runs {
         running: impl Fn(&Target) -> bool,
         settings: &dyn Fn(&Path) -> Result<zootr_ids::settings::Settings>,
     ) -> Result<&Playthrough> {
-        let to = find(config, target)?;
+        let to = config.named(target)?;
         let name = self.name_or_next(name, Some(id));
         let run = self.get_mut(id)?;
         let slot = match file {
@@ -559,13 +559,6 @@ impl Runs {
         history.let_go(seed);
         history.remove(&[seed]).map(drop)
     }
-}
-
-/// The target named `name`.
-fn find<'a>(config: &'a Config, name: &str) -> Result<&'a Target> {
-    (config.targets.iter())
-        .find(|t| t.name == name)
-        .with_context(|| format!("No target named {name}"))
 }
 
 /// Copies the [`CARRIED`] files `from` has into `to`.

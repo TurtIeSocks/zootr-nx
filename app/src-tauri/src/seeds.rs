@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use anyhow::{Context, anyhow};
+use anyhow::Context;
 use serde::Serialize;
 use specta::Type;
 use tauri::ipc::Channel;
@@ -12,12 +12,13 @@ use zootr::config::Config;
 use zootr::generate;
 use zootr::generate::plando::PlandoOptions;
 use zootr::history::{History, Label, Summary};
+use zootr::install::{Job, Place};
 use zootr::playthroughs::Scope;
 use zootr::progress;
 use zootr::settings::Settings;
 use zootr::share;
 
-use crate::generating::{Generating, Place};
+use crate::generating::Generating;
 use crate::{Res, archipelago, blocking, items, romfs, text};
 
 /// Generate a seed with the current settings and test setup, and install
@@ -35,35 +36,10 @@ pub(crate) async fn generate(
     blocking(move || {
         let config = Config::load()?;
         let (extras, drafts) = (config.extras(), config.drafts());
-        let (overlays, music_folders, n64_rom) = (
-            extras.overlays.clone(),
-            extras.music_folders.clone(),
-            extras.n64_rom.clone(),
-        );
-        let (seed, settings, extras) = match seed.as_deref().map(str::trim) {
-            Some(code) if share::is_code(code) => {
-                let shared = share::decode(code)?;
-                let seed = shared.seed.unwrap_or_else(zootr::rng::time_seed);
-                (seed, shared.settings, shared.extras)
-            }
-            None | Some("") => (zootr::rng::time_seed(), config.draft.settings, extras),
-            Some(s) => (
-                s.parse().map_err(|_| anyhow!("A seed is a whole number"))?,
-                config.draft.settings,
-                extras,
-            ),
-        };
-        // A share code leaves colors, music and mods out: the seed takes
-        // this machine's. The folders before the styling, which deals
-        // their songs.
-        let extras = generate::Extras {
-            overlays,
-            music_folders,
-            n64_rom,
-            ..extras
-        }
-        .styled(drafts, seed)?;
-        record(&app, steps, seed, settings, extras, install)
+        let typed = share::typed(seed.as_deref(), &config.draft.settings, extras)?;
+        // The folders are in before the styling, which deals their songs.
+        let extras = typed.extras.styled(drafts, typed.seed)?;
+        record(&app, steps, typed.seed, typed.settings, extras, install)
     })
     .await
 }
@@ -124,7 +100,15 @@ pub(crate) fn record(
         Place::Nowhere
     };
     let generating = app.state::<Generating>();
-    let built = generating.build(steps, seed, &settings, &extras, None, place, None);
+    let job = Job {
+        seed,
+        settings: &settings,
+        extras: &extras,
+        frozen: None,
+        place,
+        run: None,
+    };
+    let built = generating.build(steps, job);
     let summary = built.and_then(|r| {
         let r = r.context("a new seed is always built")?;
         History::record(settings, extras, Label::default(), r, install)
@@ -168,9 +152,16 @@ fn reinstall(app: &AppHandle, steps: Channel<progress::StepEvent>, id: u32) -> a
     let entry = history.get(id)?.clone();
     let report = || history.report(id);
     let (seed, settings, extras) = (entry.brief.seed, entry.settings, entry.extras);
-    let place = Place::Reinstall { test: false };
     let generating = app.state::<Generating>();
-    let built = generating.build(steps, seed, &settings, &extras, Some(&report), place, None);
+    let job = Job {
+        seed,
+        settings: &settings,
+        extras: &extras,
+        frozen: Some(&report),
+        place: Place::Reinstall { test: false },
+        run: None,
+    };
+    let built = generating.build(steps, job);
     // Loaded again: History may have changed during the build.
     let done = built.and_then(|_| {
         History::edit(|history| {

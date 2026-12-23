@@ -16,7 +16,7 @@ use zootr::playthroughs::{progress, shown, slots_in};
 use zootr::savefile;
 
 use crate::live_tab::Live;
-use crate::{Res, blocking, run_progress};
+use crate::{Res, blocking};
 
 /// A game an agent started, as the page lists it.
 #[derive(Clone, Serialize, Type)]
@@ -140,8 +140,7 @@ fn found(
     let Report { spots, .. } = history.report(seed)?;
     let save = savefile::load(&file)?;
     let gd = app.state::<Live>().gamedata(&Config::load()?)?;
-    let checks = run_progress::checked(&gd, &spots, &save)?;
-    let read = progress(&spots, checks.checked(), &BTreeMap::new(), &[], &save);
+    let read = progress(&gd, &spots, &BTreeMap::new(), &[], &save)?;
     let found = BootFound {
         found: read.found,
         total: read.total,

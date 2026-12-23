@@ -9,11 +9,10 @@ use std::time::Duration;
 use anyhow::Context;
 use tauri::{AppHandle, Manager};
 use zootr::config::Config;
-use zootr::history::History;
+use zootr::history::{History, now};
 use zootr::rescue::record::{Follow, Rescue, Stuck};
 use zootr::savefile::Change;
 
-use crate::checks::now;
 use crate::{edit_history, romfs};
 
 /// How long after the count goes up to read the record: the stuck arrival

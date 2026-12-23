@@ -15,8 +15,10 @@ use zootr_game::progress::{self, Run, Step, Stopped, TookOff};
 use zootr_patch::patch;
 use zootr_seed::generate::{STAMP, Stamp, keeps};
 
+mod job;
 mod place;
 
+pub use job::{Job, Place};
 pub use place::{Out, Placed, Put, place, place_warned};
 
 /// Held while a seed is being installed, so two can't overlap.
@@ -652,7 +654,10 @@ mod tests {
             "crates/zootr-live/src/sweep/night/mod.rs",
             "roll, which install and throwaway take",
         ),
-        ("app/src-tauri/src/generating.rs", "install or throwaway"),
+        (
+            "crates/zootr-services/src/install/job.rs",
+            "install or throwaway",
+        ),
         ("crates/zootr-seed/src/generate/tests/seed.rs", "tests"),
     ];
 

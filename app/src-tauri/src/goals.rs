@@ -9,9 +9,10 @@ use zootr::inventory::Intent;
 use zootr::save_editor::ItemsView;
 use zootr::save_editor::goals::{self as goal_grid, GoalCards, GoalStep, ShownCard};
 use zootr::settings::Settings;
+use zootr::start_edits::seeded;
 
 use crate::Res;
-use crate::save_editor::{seeded, with_layout};
+use crate::save_editor::with_layout;
 
 /// A card on the grid, and the steppers over its sections.
 #[derive(Serialize, Type)]
@@ -30,7 +31,7 @@ pub(crate) async fn goal_cards(app: AppHandle, text: String, settings: Settings)
             Opened::Cards(cards) => cards,
             Opened::ReadOnly { reads, why } => return Ok(GoalCards::ReadOnly { reads, why }),
         };
-        let pouch = seeded(&grid.pouch, &goal_grid::dealing(&settings))?;
+        let pouch = seeded(grid.pouch.clone(), &goal_grid::dealing(&settings))?;
         let barred = zootr::settings::barred(&settings);
         let shown = cards.into_iter().map(|card| {
             let view = goal_grid::view(gd, &grid.inv, &pouch, &card, &barred)?;
@@ -55,7 +56,7 @@ pub(crate) fn goal_text(cards: Vec<GoalCard>) -> Res<String> {
 #[specta::specta]
 pub(crate) async fn goal_view(app: AppHandle, card: GoalCard, settings: Settings) -> Res<GoalView> {
     with_layout(app, move |_, gd, grid| {
-        let pouch = seeded(&grid.pouch, &goal_grid::dealing(&settings))?;
+        let pouch = seeded(grid.pouch.clone(), &goal_grid::dealing(&settings))?;
         let barred = zootr::settings::barred(&settings);
         Ok(GoalView {
             items: goal_grid::view(gd, &grid.inv, &pouch, &card, &barred)?,
@@ -76,7 +77,7 @@ pub(crate) async fn goal_click(
     settings: Settings,
 ) -> Res<GoalCard> {
     with_layout(app, move |_, gd, grid| {
-        let pouch = seeded(&grid.pouch, &goal_grid::dealing(&settings))?;
+        let pouch = seeded(grid.pouch.clone(), &goal_grid::dealing(&settings))?;
         goal_grid::click(gd, &grid.inv, &pouch, &card, at as usize, intent)
     })
     .await

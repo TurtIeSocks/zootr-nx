@@ -23,7 +23,7 @@ use crate::{Res, blocking, icon_dump, romfs};
 /// split slot (both hex, no `#`; vanilla without `c`), and `v=changes` to
 /// grey what the palette leaves alone; or with `a` naming one of its
 /// model's albedos in place of `t`. `<id>.model`, with `v` the view's
-/// number, is that model's mesh ([`colors::model::mesh`]).
+/// number, is that model's mesh ([`Previews::model`]).
 pub const SCHEME: &str = "zootr-colors";
 
 /// One palette as the pane lists it.
@@ -102,8 +102,7 @@ impl ColorPreviews {
             }
             What::Albedo(name) => png(dump.previews.albedo(romfs, &request.id, &name, picked)?),
             What::Model(view) => {
-                let (mesh, albedos) = colors::model::mesh(romfs, &request.id, view)?;
-                dump.previews.fetch(romfs, &dump.game, &albedos)?;
+                let (mesh, _) = dump.previews.model(romfs, &dump.game, &request.id, view)?;
                 Ok((mesh, "application/octet-stream"))
             }
         }

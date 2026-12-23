@@ -258,9 +258,7 @@ fn spoiler(id: u32) -> Res<Spoiler> {
 #[specta::specta]
 fn play(target: String) -> Res<()> {
     let config = Config::load().map_err(text)?;
-    let Some(t) = config.targets.iter().find(|t| t.name == target) else {
-        return Err(format!("No target named {target}"));
-    };
+    let t = config.named(&target).map_err(text)?;
     let args = t.launch_args(config.game.as_deref()).map_err(text)?;
     let env = t.launch_env(None).map_err(text)?;
     let gate = game_gate();

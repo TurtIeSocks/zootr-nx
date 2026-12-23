@@ -10,6 +10,7 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use zootr_edits::inventory::TrackerOptions;
+use zootr_game::durable;
 use zootr_game::game::Release;
 use zootr_game::gamedata::{self, GameData};
 use zootr_game::platform::config_file;
@@ -295,16 +296,13 @@ impl Config {
         name
     }
 
-    /// Saves, keeping the other games' targets as they are, through a
-    /// temporary file so a crash never leaves half a config.
+    /// Saves, keeping the other games' targets as they are. A crash never
+    /// leaves half a config ([`durable::replace`]).
     pub fn save(&self) -> Result<()> {
         let path = config_file()?;
-        std::fs::create_dir_all(path.parent().context("config path has no folder")?)?;
         let game = crate::turn::playing(&self.turn);
         let all = self.with_others(Self::load_all()?, &game, Side::now());
-        let part = path.with_extension(format!("{}.part", std::process::id()));
-        std::fs::write(&part, serde_json::to_vec_pretty(&all)?)
-            .and_then(|()| std::fs::rename(&part, &path))
+        durable::replace(&path, serde_json::to_vec_pretty(&all)?)
             .with_context(|| format!("writing {}", path.display()))
     }
 
@@ -362,6 +360,12 @@ impl Config {
     /// The picked target, else the first.
     pub fn target(&self) -> Result<Target> {
         self.first("game app", |t| Some(t.clone()))
+    }
+
+    /// The target named `name`.
+    pub fn named(&self, name: &str) -> Result<&Target> {
+        (self.targets.iter().find(|t| t.name == name))
+            .with_context(|| format!("No target named {name}"))
     }
 
     /// The build a seed is made for, short of the dump: `asked` (`--release`,

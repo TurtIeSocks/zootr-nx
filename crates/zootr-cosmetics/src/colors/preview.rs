@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 
 use super::files::{Tex, TexKey, stem};
 use super::paint::{self, Hues};
-use super::{Kind, PALETTES, Palette, Picked, jobs, paint_jobs, palette};
+use super::{Kind, PALETTES, Palette, Picked, jobs, model, paint_jobs, palette};
 
 /// The longest side of a preview, in pixels.
 pub const SIZE: usize = 256;
@@ -130,6 +130,20 @@ impl Previews {
             }
         }
         Ok(out)
+    }
+
+    /// View `view` of palette `id` as [`model::mesh`] gives it, with its
+    /// albedos' names, those textures read and kept ([`Previews::fetch`]).
+    pub fn model(
+        &self,
+        romfs: &Romfs,
+        game: &Path,
+        id: &str,
+        view: usize,
+    ) -> Result<(Vec<u8>, Vec<String>)> {
+        let (mesh, albedos) = model::mesh(romfs, id, view)?;
+        self.fetch(romfs, game, &albedos)?;
+        Ok((mesh, albedos))
     }
 
     /// Reads each texture `names` lists that no palette paints and isn't

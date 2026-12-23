@@ -6,7 +6,7 @@ use std::thread::JoinHandle;
 
 use anyhow::{Context, Result, ensure};
 
-use super::{Playthrough, Runs, Why, find};
+use super::{Playthrough, Runs, Why};
 use crate::config::{Config, Launching, Target};
 use crate::history::History;
 
@@ -39,6 +39,25 @@ pub fn play<G>(
     play_in(&config, &dir, id, install, gate, History::load, open)
 }
 
+/// Waits for run `id`'s game on `target` to quit, then copies a lent save
+/// back to the run and marks it played. `launching` holds the target as
+/// running until then, and `gate` holds off save writes from that mark
+/// dropping until the save is back.
+pub fn wait_back<G>(
+    id: &str,
+    target: &Target,
+    launching: Launching,
+    gate: impl FnOnce() -> G,
+) -> Result<()> {
+    crate::turn::quits(|| target.game_up());
+    let held = gate();
+    drop(launching);
+    let config = Config::load()?;
+    let returned = Runs::edit(|runs| runs.returned(&config, id, Target::running));
+    drop(held);
+    returned.map(drop)
+}
+
 /// [`play`] on the runs in `dir`, `history` read once installed, `open`
 /// opening the game.
 fn play_in<G>(
@@ -51,7 +70,7 @@ fn play_in<G>(
     open: impl FnOnce(&Target, &[String], &[(String, String)]) -> Result<()>,
 ) -> Result<Opened> {
     let name = Runs::load_from(dir)?.get(id)?.target.clone();
-    let target = find(config, &name)?.clone();
+    let target = config.named(&name)?.clone();
     ensure!(
         !target.running(),
         "Close the game first: {} is running",

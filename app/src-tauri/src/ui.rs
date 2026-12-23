@@ -87,15 +87,8 @@ fn save(path: &Path, label: &str, own: Value, shared: Value) -> anyhow::Result<O
     if changed {
         parts.insert(SHARED.to_owned(), now.clone());
     }
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    // Written beside it, then moved over it: a quit mid-write leaves the
-    // old file whole.
-    let part = path.with_extension("json.part");
-    std::fs::write(&part, serde_json::to_vec_pretty(&parts)?)
-        .with_context(|| format!("writing {}", part.display()))?;
-    std::fs::rename(&part, path).with_context(|| format!("writing {}", path.display()))?;
+    zootr::durable::replace(path, serde_json::to_vec_pretty(&parts)?)
+        .with_context(|| format!("writing {}", path.display()))?;
     Ok(changed.then_some(now))
 }
 
@@ -193,6 +186,6 @@ mod tests {
         assert!(load(&path, MAIN).unwrap().own.is_none());
         save(&path, MAIN, json!({"tab": "Play"}), json!({})).unwrap();
         assert_eq!(load(&path, MAIN).unwrap().own, Some(json!({"tab": "Play"})));
-        assert!(!path.with_extension("json.part").exists());
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "no part left");
     }
 }

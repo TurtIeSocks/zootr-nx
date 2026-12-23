@@ -10,10 +10,11 @@ use serde::Serialize;
 use super::{folders, install_stamped, running};
 use crate::config::{Config, Target};
 use crate::history::{History, Label};
+use ounce_romfs::Romfs;
 use zootr_game::game::Release;
-use zootr_game::progress::Run;
+use zootr_game::progress::{self, Run};
 use zootr_ids::settings::Settings;
-use zootr_seed::generate::{About, Extras, Report, Written, generate, seed_key, throwaway};
+use zootr_seed::generate::{self, About, Extras, Report, Written, seed_key, throwaway};
 
 /// Where a seed's mod goes.
 #[derive(Clone, Debug, PartialEq)]
@@ -153,6 +154,24 @@ fn is_mod_dir<'a>(dir: &Path, mods: impl IntoIterator<Item = &'a Path>) -> bool 
     mods.into_iter().any(|m| real(m) == real(dir))
 }
 
+/// The build `about` tells of, as `run`: `put` gets the game it's for, that
+/// game's release and the seed's [`seed_key`], and writes the mod. Ends
+/// `run` with what `put` gave, a panic in it as an error.
+pub(super) fn building<T>(
+    config: &Config,
+    about: &About,
+    run: &Run,
+    put: impl FnOnce(&Romfs, Release, &str) -> Result<T>,
+) -> Result<T> {
+    let built = progress::caught(|| {
+        let (romfs, release) = config.seed_romfs(about.game, about.extras.release, run)?;
+        let key = seed_key(about.seed, about.settings, about.extras);
+        put(&romfs, release, &key)
+    });
+    run.end(&built);
+    built
+}
+
 /// Build seed `seed` from the dump `game` and put it where `out` says,
 /// steps going to `run`. Records it in the history as `label` when it went
 /// nowhere, was installed, or `out` asks.
@@ -175,14 +194,10 @@ pub fn place(
         folders: out.folders(&config.targets),
     };
     let run = about.log(run);
-    let built = (|| {
-        let (romfs, release) = config.seed_romfs(game, extras.release, &run)?;
-        let write = |d: &Path| generate(&romfs, d, seed, &settings, &extras, &run);
-        let stamp = seed_key(seed, &settings, &extras);
-        out.write(&config.targets, release, &run, Some(&stamp), write)
-    })();
-    run.end(&built);
-    let put = built?;
+    let put = building(&config, &about, &run, |romfs, release, key| {
+        let write = |d: &Path| generate::generate(romfs, d, seed, &settings, &extras, &run);
+        out.write(&config.targets, release, &run, Some(key), write)
+    })?;
     let (installed, release) = (put.installed, put.made.written.release);
     let record = |report| History::record(settings, extras, label, report, installed);
     let record = out

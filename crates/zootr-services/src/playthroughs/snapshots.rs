@@ -13,7 +13,7 @@ use serde::Serialize;
 
 use super::slots::slots_in;
 use super::swap::busy;
-use super::{Config, Playthrough, Runs, Target, find, now};
+use super::{Config, Playthrough, Runs, Target, now};
 use crate::kept;
 
 /// The snapshots' folder, in a run's folder.
@@ -162,7 +162,7 @@ impl Runs {
         running: impl Fn(&Target) -> bool,
     ) -> Result<()> {
         let run = self.get(id)?.clone();
-        let target = find(config, &run.target)?;
+        let target = config.named(&run.target)?;
         if let Some(busy) = busy(config, target, &running) {
             bail!("Close the game first: {} is running", busy.name);
         }

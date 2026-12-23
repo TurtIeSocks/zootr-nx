@@ -152,10 +152,7 @@ pub(super) fn click(romfs: &Romfs, label: &str, down: bool) -> Result<()> {
 
     let inv = Inventory::new(romfs)?;
     let settings = History::load()?.installed_entry()?.settings.clone();
-    let pouch = zootr::inventory::seeded(
-        Pouch::load(romfs)?,
-        &crate::start_edits::new_game(&settings)?,
-    );
+    let pouch = zootr::start_edits::seeded(Pouch::load(romfs)?, &settings)?;
     let at = (inv.cells().iter())
         .position(|c| c.label == label)
         .with_context(|| format!("no cell {label}"))?;

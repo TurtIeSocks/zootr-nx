@@ -6,9 +6,10 @@
 #[cfg(feature = "fixture")]
 pub use zootr_game::needs_names;
 pub use zootr_game::{
-    actors, breakables, checks, events, flags, flows, game, gamedata, graphs, items, known, labels,
-    logging, n, names, nearest, ocarina, paths, per_dump, pictures, placed, plain, platform,
-    progress, rails, rng, rsdb, savefile, shown, soils, textures, value, vision, warp, world,
+    actors, breakables, checks, durable, events, flags, flows, game, gamedata, graphs, items,
+    known, labels, logging, n, names, nearest, ocarina, paths, per_dump, pictures, placed, plain,
+    platform, progress, rails, rng, rsdb, savefile, shown, soils, textures, value, vision, warp,
+    world,
 };
 
 // `zootr-services`: what outlives a seed.

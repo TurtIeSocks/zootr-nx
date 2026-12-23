@@ -5,7 +5,6 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use specta::Type;
@@ -14,7 +13,7 @@ use tauri_specta::Event as _;
 use zootr::ap::client::{Elsewhere, Note, RoomHint};
 use zootr::config::Config;
 use zootr::generate::{Held, Report};
-use zootr::history::{Entry, History, Mark};
+use zootr::history::{Entry, History, Mark, now};
 use zootr::savefile::Change;
 use zootr::standing::{CheckStatus, Details, Standing};
 use zootr::tracker::stones::{self, Stone, StoneRead};
@@ -586,11 +585,6 @@ impl Seed {
         let old = self.standing.take();
         self.stand(app, entry, |h| old.as_ref()?.value(h));
     }
-}
-
-/// The time now, in Unix seconds.
-pub(crate) fn now() -> u32 {
-    (SystemTime::now().duration_since(UNIX_EPOCH)).map_or(0, |d| d.as_secs() as u32)
 }
 
 /// Stamps the spots `flips` checked `at` in seed `id`'s ticks, when `live`,
