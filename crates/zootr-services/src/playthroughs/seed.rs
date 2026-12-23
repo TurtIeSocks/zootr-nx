@@ -146,7 +146,7 @@ impl Runs {
     /// Finishes a reroll of run `id` once its new seed, History entry
     /// `seed`, is built: the save is snapshotted, the run points at the new
     /// seed, no longer started, then the save is emptied but for the
-    /// options and account ([`Runs::wipe_save`]). Refused while its
+    /// options and account, as a new run's. Refused while its
     /// target's game runs, and for an Archipelago run, whose seed is the
     /// multiworld's.
     pub fn rerolled(
@@ -166,22 +166,8 @@ impl Runs {
         self.empty_save(config, id)
     }
 
-    /// Wipes run `id`'s save for a new seed: a snapshot of it first, which
-    /// a failure to take stops the wipe at, then its save folder emptied
-    /// but for the options and account, as a new run's, wherever it is
-    /// ([`Runs::rewrite_save`]). Refused while a game using its save
-    /// folder runs.
-    pub fn wipe_save(&mut self, config: &Config, id: &str) -> Result<()> {
-        let target = config.named(&self.get(id)?.target)?;
-        if let Some(busy) = super::swap::busy(config, target, &Target::running) {
-            bail!("Close the game first: {} is running", busy.name);
-        }
-        self.snapshot_unpruned(config, id, Why::Seed)?;
-        self.empty_save(config, id)
-    }
-
-    /// Empties run `id`'s save folder but for the options and account, then
-    /// prunes its snapshots.
+    /// Empties run `id`'s save folder, wherever it is, but for the options
+    /// and account, then prunes its snapshots.
     fn empty_save(&mut self, config: &Config, id: &str) -> Result<()> {
         self.rewrite_save(config, id, |runs| empty(&runs.save_dir(runs.get(id)?)))?;
         self.prune_snapshots(id);
@@ -511,7 +497,8 @@ mod tests {
         assert_eq!(read(&runs.save_dir(&before)).unwrap(), "played");
         assert!(history.get(1).is_ok(), "its seed stays");
         std::fs::remove_file(folder.join("snapshots")).unwrap();
-        runs.wipe_save(&config, &id).unwrap();
+        runs.rerolled(&config, &id, two, &mut history, |_| false)
+            .unwrap();
         assert_eq!(snapshots(&runs, &id), ["played"]);
         assert!(read(&runs.save_dir(&before)).is_err(), "wiped");
     }

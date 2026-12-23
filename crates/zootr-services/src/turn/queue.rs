@@ -237,10 +237,8 @@ impl Queue {
         (!swept || self.taken(m, claimed) == 0) && self.load(m, claimed, Some(j)) < self.slots(m)
     }
 
-    /// Queue `session`, or update its note, urgency, `both` and `on` if it
-    /// waits already. With `both` it waits for a game of every machine at
-    /// once, with `on` for that game or one of its slots ([`suits`]).
-    /// Returns its place, from 1.
+    /// [`join_patch`](Self::join_patch) with no patch.
+    #[cfg(test)]
     pub fn join(
         &mut self,
         session: &str,
@@ -253,8 +251,11 @@ impl Queue {
         self.join_patch(session, note, urgent, both, on, None, now)
     }
 
-    /// [`join`](Self::join), with the hash of the hook patch the session
-    /// has installed, so it's offered a game baked with it first.
+    /// Queue `session`, or update its note, urgency, `both` and `on` if it
+    /// waits already. With `both` it waits for a game of every machine at
+    /// once, with `on` for that game or one of its slots ([`suits`]). With
+    /// `patch`, the hash of the hook patch the session has installed, it's
+    /// offered a game baked with it first. Returns its place, from 1.
     #[allow(clippy::too_many_arguments)]
     pub fn join_patch(
         &mut self,
