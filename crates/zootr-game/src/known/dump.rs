@@ -7,7 +7,9 @@ use anyhow::Result;
 use ounce_formats::paths;
 use ounce_romfs::Romfs;
 
-use super::{BANKS, BOOTUP, EFFECTS, ENV_PACK, GLOBAL_AI, Name, SOUNDS, actor, field, hash, item};
+use super::{
+    BANKS, BOOTUP, EFFECTS, ENV_PACK, GLOBAL_AI, Name, SKY_PACK, SOUNDS, actor, field, hash, item,
+};
 
 /// How many tiers [`SOURCES`] has.
 pub(super) const TIERS: usize = 2;
@@ -36,6 +38,8 @@ const SOURCES: [&[&str]; TIERS] = [
         "Pack/Foliage.pack.zs",
         // The rooms' environments: which a dungeon's data heats.
         ENV_PACK,
+        // The fields of the sky's color.
+        SKY_PACK,
         // The collision filter's layers, masks and material presets.
         BOOTUP,
         // The panes and pictures of the menus and the HUD, and their list.

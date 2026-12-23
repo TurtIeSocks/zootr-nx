@@ -20,7 +20,7 @@ const readCatalog = vi.fn(async () => ({ status: "ok", data: CATALOG }));
 const palette = (
   id: string,
   label: string,
-  group: "link" | "gear" | "effects" | "hud",
+  group: "link" | "gear" | "effects" | "world" | "hud",
   problem: string | null = null,
 ): PaletteView => ({
   id,
@@ -56,6 +56,12 @@ const CATALOG = [
     ...palette("slashes", "Sword Slashes", "effects"),
     vanilla: ["#ffffff", "#ffffff"],
     names: ["Kokiri Sword", "Master Sword"],
+    sheets: 0,
+  },
+  {
+    ...palette("sky", "Sky", "world"),
+    vanilla: ["#5aa0e8", "#f0a060"],
+    names: ["Day", "Night"],
     sheets: 0,
   },
 ];
@@ -149,6 +155,7 @@ test("Randomize sets each unlocked palette to Random", async () => {
       hair: "random",
       hearts: "random",
       slashes: "random",
+      sky: "random",
     }),
   );
 });
@@ -202,6 +209,20 @@ test("a palette with nothing to draw shows its colors by name", async () => {
   ).toEqual(["Kokiri Sword#3050d0", "Master Sword#d03050"]);
   expect(screen.queryAllByRole("img")).toEqual([]);
   expect(screen.getByText(/only shows in the game/)).toBeTruthy();
+});
+
+test("the World tab shows each sky as it fades to the horizon", async () => {
+  show(full({ colors: { sky: { hex: "#3050d0", split: ["#d03050"] } } }));
+  await screen.findAllByText("Kokiri Tunic");
+  const tab = screen.getByRole("tab", { name: "World" });
+  fireEvent.mouseDown(tab);
+  fireEvent.click(tab);
+  const colors = await screen.findByRole("list", { name: "Sky colors" });
+  const swatches = [...colors.querySelectorAll<HTMLElement>("[aria-hidden]")];
+  expect(swatches.map((s) => s.style.getPropertyValue("--sky"))).toEqual([
+    "#3050d0",
+    "#d03050",
+  ]);
 });
 
 test("a palette with a model gets a Model tab, one without keeps its texture", async () => {

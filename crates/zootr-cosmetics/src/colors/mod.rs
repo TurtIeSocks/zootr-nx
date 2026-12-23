@@ -13,6 +13,7 @@ pub mod model;
 mod oklch;
 mod pick;
 pub mod preview;
+mod sky;
 mod slashes;
 
 use std::collections::BTreeMap;
@@ -21,7 +22,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{material_param, redraw, rename, set_material_param, top_level, vfx};
 use ounce_romfs::ModBuilder;
 
-use crate::known::EFFECTS;
+use crate::known::{EFFECTS, SKY_PACK};
 use crate::paint::{self, Band, Color, Part};
 use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
@@ -132,7 +133,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
     let mut by_model: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
     let mut by_bundle: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
     let mut by_archive: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
-    let mut calls = Vec::new();
+    let (mut calls, mut skies) = (Vec::new(), Vec::new());
     for (id, picked) in &colors {
         for job in jobs(palette(id)?, picked)? {
             match (job.write.texture(), &job.write.kind) {
@@ -157,6 +158,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
                     by_archive.entry(archive).or_default().push(job)
                 }
                 (None, Kind::Call { .. }) => calls.push(job),
+                (None, Kind::Sky) => skies.push(job),
                 (None, _) => unreachable!("a band or tint has a texture"),
             }
         }
@@ -203,6 +205,18 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             Ok(data) => builder.write(EFFECTS, &data)?,
             Err(e) if modded(EFFECTS) => skip(EFFECTS, e),
             Err(e) => return Err(e.context(EFFECTS)),
+        }
+    }
+    if !skies.is_empty() {
+        match sky::paint(&builder.read(SKY_PACK)?, &skies) {
+            Ok((data, sizes)) => {
+                builder.write(SKY_PACK, &data)?;
+                for (file, old, new) in sizes {
+                    builder.scale(&file, old, new)?;
+                }
+            }
+            Err(e) if modded(SKY_PACK) => skip(SKY_PACK, e),
+            Err(e) => return Err(e.context(SKY_PACK)),
         }
     }
     let romfs = builder.romfs();
@@ -523,7 +537,11 @@ fn measure(rgba: &[u8], write: &Write) -> Result<Color> {
             Ok(paint::rgb(h, s, v))
         }
         Kind::Tint { part, .. } => Ok(mean(rgba, part)),
-        Kind::Param { .. } | Kind::Vfx { .. } | Kind::Layout { .. } | Kind::Call { .. } => {
+        Kind::Param { .. }
+        | Kind::Vfx { .. }
+        | Kind::Layout { .. }
+        | Kind::Call { .. }
+        | Kind::Sky => {
             anyhow::bail!("only a texture has texels")
         }
     }
@@ -542,7 +560,8 @@ fn matches(write: &Write, got: Color, want: Color) -> bool {
         | Kind::Param { .. }
         | Kind::Vfx { .. }
         | Kind::Layout { .. }
-        | Kind::Call { .. } => got
+        | Kind::Call { .. }
+        | Kind::Sky => got
             .iter()
             .zip(want)
             .all(|(g, w)| g.abs_diff(w) <= RGB_SLACK),
@@ -745,6 +764,10 @@ mod tests {
                     assert!(slashes::check_call(&data, w).is_err(), "{}", palette.id);
                     continue;
                 }
+                // `sky` holds each hour's own test.
+                if let Kind::Sky = w.kind {
+                    continue;
+                }
                 let texture = w.texture().unwrap();
                 let path = match &texture.copy {
                     None => texture.path().to_owned(),
@@ -873,6 +896,12 @@ mod tests {
                 }
                 if let Kind::Call { .. } = write.kind {
                     if let Err(e) = slashes::check_call(&romfs.read(EFFECTS).unwrap(), write) {
+                        wrong.push(format!("{}: {e:#}", palette.id));
+                    }
+                    continue;
+                }
+                if let Kind::Sky = write.kind {
+                    if let Err(e) = sky::check(&romfs.read(SKY_PACK).unwrap(), write) {
                         wrong.push(format!("{}: {e:#}", palette.id));
                     }
                     continue;

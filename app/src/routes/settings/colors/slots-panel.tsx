@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { PaletteView, Picked } from "@/bindings";
 import { Card } from "@/components/card";
 import { noteClass } from "@/components/styles";
@@ -14,7 +15,8 @@ interface SlotsPanelProps {
 }
 
 /** The selected palette's colors by name, for one with no texture and no
- * model to paint: the game lays its color on an effect as it plays. */
+ * model to paint: the game lays its color on an effect or the sky as it
+ * plays. */
 export function SlotsPanel({ palette, picked, note }: SlotsPanelProps) {
   return (
     <Card title={palette.label}>
@@ -27,7 +29,8 @@ export function SlotsPanel({ palette, picked, note }: SlotsPanelProps) {
   );
 }
 
-/** Each of the palette's colors beside its name. */
+/** Each of the palette's colors beside its name, a sky's fading to the
+ * horizon. */
 function SlotList({ palette, picked }: Omit<SlotsPanelProps, "note">) {
   const slots = useSlots({ palette, picked });
 
@@ -38,11 +41,19 @@ function SlotList({ palette, picked }: Omit<SlotsPanelProps, "note">) {
     >
       {slots.map((hex, i) => (
         <li key={palette.names[i]} className="flex items-center gap-3 text-sm">
-          <span
-            aria-hidden
-            className="h-6 w-16 shrink-0 rounded border border-line"
-            style={{ background: hex }}
-          />
+          {palette.group === "world" ? (
+            <span
+              aria-hidden
+              className="h-10 w-16 shrink-0 rounded border border-line bg-linear-to-t from-[color-mix(in_oklab,var(--sky),white_50%)] to-(--sky)"
+              style={{ "--sky": hex } as CSSProperties}
+            />
+          ) : (
+            <span
+              aria-hidden
+              className="h-6 w-16 shrink-0 rounded border border-line"
+              style={{ background: hex }}
+            />
+          )}
           <span className="flex-1">{palette.names[i]}</span>
           <span className="text-ink-muted text-xs tabular-nums">{hex}</span>
         </li>

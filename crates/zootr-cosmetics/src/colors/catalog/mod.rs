@@ -8,6 +8,7 @@ mod gear;
 mod hud;
 mod link;
 mod masks;
+pub mod world;
 
 use serde::Serialize;
 
@@ -25,6 +26,7 @@ pub enum Group {
     Bags,
     Epona,
     Effects,
+    World,
     Hud,
 }
 
@@ -48,9 +50,13 @@ impl Palette {
     pub fn follow(&self, to: Color, from: Color, other: Color) -> Color {
         match self.group {
             Group::Effects => super::oklch::follow_hue(to, from, other),
-            Group::Link | Group::Gear | Group::Masks | Group::Bags | Group::Epona | Group::Hud => {
-                super::oklch::follow(to, from, other)
-            }
+            Group::Link
+            | Group::Gear
+            | Group::Masks
+            | Group::Bags
+            | Group::Epona
+            | Group::World
+            | Group::Hud => super::oklch::follow(to, from, other),
         }
     }
 }
@@ -121,6 +127,8 @@ pub enum Kind {
         user: &'static ItemName,
         call: &'static Name,
     },
+    /// The sky of its slot's hours, wherever the weather is clear.
+    Sky,
 }
 
 impl Write {
@@ -128,19 +136,23 @@ impl Write {
     pub fn texture(&self) -> Option<&'static Tex> {
         match self.kind {
             Kind::Band { texture, .. } | Kind::Tint { texture, .. } => Some(texture),
-            Kind::Param { .. } | Kind::Vfx { .. } | Kind::Layout { .. } | Kind::Call { .. } => None,
+            Kind::Param { .. }
+            | Kind::Vfx { .. }
+            | Kind::Layout { .. }
+            | Kind::Call { .. }
+            | Kind::Sky => None,
         }
     }
 
     /// Its part's color in the vanilla game, as sRGB. None for an
-    /// effect: each of its constants has its own.
+    /// effect or a sky: each of its parts has its own.
     pub fn vanilla(&self) -> Option<Color> {
         match self.kind {
             Kind::Band { vanilla, .. }
             | Kind::Tint { vanilla, .. }
             | Kind::Layout { vanilla, .. } => Some(vanilla),
             Kind::Param { vanilla, .. } => Some(crate::paint::from_linear(vanilla)),
-            Kind::Vfx { .. } => None,
+            Kind::Vfx { .. } | Kind::Sky => None,
             Kind::Call { .. } => Some(WHITE),
         }
     }
@@ -312,6 +324,7 @@ const GROUPS: &[&[Palette]] = &[
     bags::PALETTES,
     epona::PALETTES,
     effects::PALETTES,
+    world::PALETTES,
     hud::PALETTES,
 ];
 
