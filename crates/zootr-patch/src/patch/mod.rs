@@ -271,6 +271,7 @@ use guide::guides;
 #[cfg(test)]
 mod tests {
     use crate::known::ItemName;
+    use crate::port::arm;
     use crate::progressive;
     use crate::settings::Percent;
     use zootr_hook::{Credit, FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
@@ -295,9 +296,23 @@ mod tests {
         }
     }
 
-    /// Every flag that adds a site.
+    /// `word` as an assembler writes it.
+    pub(super) fn assembly(word: u32) -> String {
+        use yaxpeax_arch::{Decoder, U8Reader};
+        use yaxpeax_arm::armv8::a64::InstDecoder;
+        (InstDecoder::default().decode(&mut U8Reader::new(&word.to_le_bytes())))
+            .unwrap()
+            .to_string()
+    }
+
+    /// The operation and operands of `assembly`, in order.
+    pub(super) fn terms(assembly: &str) -> impl Iterator<Item = &str> {
+        (assembly.split(|c: char| !c.is_alphanumeric())).filter(|w| !w.is_empty())
+    }
+
+    /// A seed that shares menu slots, which adds them to the table.
     pub(super) const ALL: u32 = MENU_CYCLE;
-    /// A holder that stands until picked, which adds the take's site.
+    /// A holder that stands until picked.
     pub(super) const SPOT: Spot = Spot {
         flag: 1,
         name: 2,
@@ -641,17 +656,13 @@ mod tests {
 
     /// Every direct `b` and `bl` in `text` to `to`, in order.
     fn branches_to(text: &[u8], to: u32) -> Vec<Call> {
-        let words = text
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|&w| u32::from_le_bytes(w));
+        let words = (text.as_chunks::<4>().0.iter()).map(|&w| u32::from_le_bytes(w));
         (words.zip((0u32..).step_by(4)))
-            .filter(|&(word, _)| word >> 26 & 0x1f == 0x05)
-            .filter(|&(word, at)| at.wrapping_add_signed(((word << 6) as i32) >> 4) == to)
+            .filter(|&(word, _)| arm::is_b(word) || arm::is_bl(word))
+            .filter(|&(word, at)| arm::target(word, at) == Some(to))
             .map(|(word, at)| Call {
                 at,
-                link: word >> 31 == 1,
+                link: arm::is_bl(word),
             })
             .collect()
     }

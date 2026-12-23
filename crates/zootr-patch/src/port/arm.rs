@@ -91,6 +91,11 @@ pub fn shape(w: u32) -> u32 {
     }
 }
 
+#[cfg(test)]
+pub fn is_b(w: u32) -> bool {
+    w >> 26 == 0x05
+}
+
 pub fn is_bl(w: u32) -> bool {
     w >> 26 == 0x25
 }

@@ -78,6 +78,7 @@ impl Hook {
 
 #[cfg(test)]
 mod tests {
+    use super::super::tests::{assembly, terms};
     use super::*;
     use zootr_hook::SLOTS;
 
@@ -145,22 +146,14 @@ mod tests {
 
     #[test]
     fn a_body_or_leaf_hook_s_word_runs_as_well_in_the_hook() {
-        use yaxpeax_arch::{Decoder, U8Reader};
-        use yaxpeax_arm::armv8::a64::InstDecoder;
         for h in Hook::all() {
             let words = (bodies(&h.build, h.release)
                 .map(|body| body.word)
                 .into_iter())
             .chain(leaves(&h.build).map(|l| l.word));
             for word in words {
-                let bytes = word.to_le_bytes();
-                let inst = InstDecoder::default()
-                    .decode(&mut U8Reader::new(&bytes))
-                    .unwrap();
-                let text = inst.to_string();
-                let mut words = text
-                    .split(|c: char| !c.is_alphanumeric())
-                    .filter(|w| !w.is_empty());
+                let text = assembly(word);
+                let mut words = terms(&text);
                 // A load or store off a register: no literal, no branch,
                 // and nothing of x30, which a body hook's `bl` changed.
                 let op = words.next().unwrap();
