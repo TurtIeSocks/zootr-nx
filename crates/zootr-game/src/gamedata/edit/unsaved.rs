@@ -51,28 +51,24 @@ fn add_unsaved(
     values: &[(u32, Byml)],
     like: impl Fn(&BymlMap) -> bool,
 ) -> Result<()> {
-    let data = root.as_map()?.get("Data").context("no Data")?.as_map()?;
-    let hashes: HashSet<i64> = (data.iter())
+    let hashes: HashSet<u64> = (tables(root)?.iter())
         .filter(|(kind, _)| kind.as_str() != KEYED)
         .filter_map(|(_, list)| list.as_array().ok())
         .flatten()
-        .filter_map(|e| int(e.as_map().ok()?.get("Hash")?).ok())
+        .filter_map(hash_of)
         .collect();
-    if let Some((hash, _)) = values.iter().find(|(h, _)| hashes.contains(&i64::from(*h))) {
+    if let Some((hash, _)) = values.iter().find(|(h, _)| hashes.contains(&u64::from(*h))) {
         bail!("{} already has an entry {hash:#010x}", flag::GAME_DATA);
     }
     let entries = table(root, kind)?;
-    let unsaved = |e: &&BymlMap| {
-        let file = e.get(&**field::SAVE_FILE_INDEX);
-        file.is_some_and(|f| int(f).ok() == Some(-1)) && like(e)
-    };
+    let unsaved = |e: &&BymlMap| save_file(e).ok() == Some(-1) && like(e);
     let template = (entries.iter().filter_map(|e| e.as_map().ok()).find(unsaved))
         .with_context(|| format!("the {kind} table has no unsaved entry to copy"))?
         .clone();
     for (hash, value) in values {
         let mut entry = template.clone();
-        entry.insert("Hash".into(), typed(template.get("Hash"), *hash)?);
-        entry.insert(field::DEFAULT_VALUE.to_string().into(), value.clone());
+        set(&mut entry, "Hash", *hash)?;
+        set_default(&mut entry, value.clone());
         entries.push(Byml::Map(entry));
     }
     Ok(())
@@ -80,15 +76,12 @@ fn add_unsaved(
 
 #[cfg(test)]
 mod tests {
+    use super::super::tests::dump;
     use super::*;
-    use ounce_formats::BymlDoc;
 
     #[test]
     fn unsaved_u64s_keep_their_values_and_the_save_layout() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let meta = |root: &Byml| root.as_map().unwrap()[&**field::META_DATA].clone();
         let was = meta(&doc.root);
         let values = [(0xfa4e_0001, u64::MAX), (0xfa4e_0002, 7)];
@@ -113,10 +106,7 @@ mod tests {
 
     #[test]
     fn unsaved_string64s_keep_their_texts() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         add_unsaved_string64s(&mut doc.root, &[(0xfa4e_0003, "FakeVale_Child")]).unwrap();
         let entries = table(&mut doc.root, STRING64).unwrap();
         let e = entries.iter().find(|e| has_hash(e, 0xfa4e_0003)).unwrap();
@@ -130,10 +120,7 @@ mod tests {
 
     #[test]
     fn cleared_bools_are_unsaved_false_and_clear_on_every_load() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let meta = |root: &Byml| root.as_map().unwrap()[&**field::META_DATA].clone();
         let was = meta(&doc.root);
         let name = "Rando_FakeHeld".to_string();

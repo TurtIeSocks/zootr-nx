@@ -469,7 +469,6 @@ mod tests {
     use std::collections::BTreeSet;
 
     use oot_api::Check;
-    use ounce_formats::BymlDoc;
 
     use zootr_hook::Spot;
 
@@ -737,12 +736,13 @@ mod tests {
         let exps = exps(&holders, &[(bean.hash, stand_in.into())]);
         assert_eq!(exps.len(), holders.len() + 10);
         let exp = |name: &str| exps.iter().find(|(n, _)| *n == name).unwrap().clone();
-        let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
         let taken = crate::pickups::taken::flag(stand_in);
-        gamedata::add_bools(&mut doc.root, &[flag(bean.hash), taken.clone()]).unwrap();
         let (got, shown) = (exp(&got(bean.hash)), exp(&shown(bean.hash)));
-        gamedata::add_exps(&mut doc.root, &[got.clone(), shown.clone()]).unwrap();
-        let gd = gamedata::GameData::parse(&doc.to_binary()).unwrap();
+        let gd = gamedata::GameData::edited(&romfs, |root| {
+            gamedata::add_bools(root, &[flag(bean.hash), taken.clone()])?;
+            gamedata::add_exps(root, &[got.clone(), shown.clone()])
+        })
+        .unwrap();
         let name_of = |n: &str| gd.name(murmur3(n));
         let picked_or_taken = format!("{} || {}", name_of(&flag(bean.hash)), name_of(&taken));
         assert_eq!(gd.expr(&got.0).unwrap(), Some(picked_or_taken));

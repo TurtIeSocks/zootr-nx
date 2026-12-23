@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 
 use crate::cutscenes::played_set;
 use crate::flows::{self, Rewrites};
-use crate::gamedata::{self, GameData, op};
+use crate::gamedata::{self, GameData, Op};
 use crate::goals::Goal;
 use crate::known::{Name, field, flag, flow};
 use crate::steps;
@@ -78,14 +78,11 @@ const ARROWS: (&Name, &Name) = (flow::ALL_SAGE, field::MARKET_ADULT_FIELD_GET_AR
 /// Keep the trigger armed past Step01 while `goal` isn't met:
 /// `step > Step01 || !(goal)`.
 pub fn need_goal(root: &mut Byml, gd: &GameData, goal: &Goal) -> Result<()> {
-    let program = goal.program(gd)?;
-    let values = gamedata::program(root, ARMED_UNTIL)?;
-    ensure!(values.len() == 2, "{ARMED_UNTIL} isn't one comparison");
-    let first = values[0].as_array()?.to_vec();
-    values.extend(gamedata::instructions(&first, &program)?);
-    values.push(gamedata::instruction(&first, op::NOT, None)?);
-    values.push(gamedata::instruction(&first, op::OR, None)?);
-    Ok(())
+    let own = gamedata::program_mut(root, ARMED_UNTIL)?.len();
+    ensure!(own == 2, "{ARMED_UNTIL} isn't one comparison");
+    let mut unless_met = goal.program(gd)?;
+    unless_met.extend([Op::Not, Op::Or]);
+    gamedata::extend(root, ARMED_UNTIL, &unless_met)
 }
 
 /// Zelda's Light Arrows scene keeps the Ganon step where it is, so a
@@ -103,7 +100,7 @@ pub fn keep_step(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use oot_api::Check;
-    use ounce_formats::{BymlDoc, EventKind, murmur3};
+    use ounce_formats::{EventKind, murmur3};
 
     use crate::dungeon::Dungeon;
     use crate::known::item;
@@ -119,44 +116,40 @@ mod tests {
 
     /// The program Six Medallions wrote before goals: each medallion's
     /// count above 0, ANDed in order, then `NOT`, `OR`.
-    fn medallions_as_before(root: &mut Byml) {
-        let values = gamedata::program(root, ARMED_UNTIL).unwrap();
-        let first = values[0].as_array().unwrap().to_vec();
-        let ins = |code, operand| gamedata::instruction(&first, code, operand).unwrap();
+    fn medallions_as_before(root: &mut Byml) -> Result<()> {
+        let mut unless_all = Vec::new();
         for (i, medal) in MEDALLIONS.iter().enumerate() {
             let count = murmur3(format!("PouchData.{medal}.{}", flag::STOCK_NUM));
-            values.push(ins(op::INT_GREATER, Some(i64::from(count))));
-            values.push(ins(op::INT_CONSTANT, Some(0)));
+            unless_all.push(Op::IntAbove(count, 0));
             if i > 0 {
-                values.push(ins(op::AND, None));
+                unless_all.push(Op::And);
             }
         }
-        values.push(ins(op::NOT, None));
-        values.push(ins(op::OR, None));
+        unless_all.extend([Op::Not, Op::Or]);
+        gamedata::extend(root, ARMED_UNTIL, &unless_all)
+    }
+
+    /// What arms the trigger once `edit` is made to the game's own data.
+    fn armed_until(romfs: &Romfs, edit: impl FnOnce(&mut Byml) -> Result<()>) -> String {
+        let gd = GameData::edited(romfs, edit).unwrap();
+        gd.expr(ARMED_UNTIL).unwrap().unwrap()
     }
 
     #[test]
     fn six_medallions_waits_as_it_did_before_goals() {
         let Some(romfs) = dev_dump() else { return };
-        let mut gd = GameData::load(&romfs).unwrap();
-        for medal in MEDALLIONS {
-            gd.learn(&format!("PouchData.{medal}.{}", flag::STOCK_NUM));
-        }
-        let fresh = || BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
-        let (mut before, mut now) = (fresh(), fresh());
+        let gd = GameData::load(&romfs).unwrap();
         let vanilla = gd.expr(ARMED_UNTIL).unwrap().unwrap();
-        medallions_as_before(&mut before.root);
         let goal = Goal::parse("6 of medallions").unwrap();
-        need_goal(&mut now.root, &gd, &goal).unwrap();
+        let before = armed_until(&romfs, medallions_as_before);
+        let text = armed_until(&romfs, |root| need_goal(root, &gd, &goal));
         // The same six terms ANDed, in the goal's group order.
-        let terms = |root: &Byml| {
-            let text = render(&gd, root);
+        let terms = |text: &str| {
             let mut terms: Vec<String> = text.split(" && ").map(str::to_owned).collect();
             terms.sort();
             terms
         };
-        assert_eq!(terms(&now.root), terms(&before.root));
-        let text = render(&gd, &now.root);
+        assert_eq!(terms(&text), terms(&before));
         assert!(
             text.starts_with(&vanilla) && text.contains("|| !("),
             "{text}"
@@ -166,12 +159,10 @@ mod tests {
     #[test]
     fn a_custom_goal_keeps_the_vanilla_step_and_reads_its_terms() {
         let Some(romfs) = dev_dump() else { return };
-        let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
         let gd = GameData::load(&romfs).unwrap();
         let vanilla = gd.expr(ARMED_UNTIL).unwrap().unwrap();
         let goal = Goal::parse("2 of medallions and beat:gohma").unwrap();
-        need_goal(&mut doc.root, &gd, &goal).unwrap();
-        let text = render(&gd, &doc.root);
+        let text = armed_until(&romfs, |root| need_goal(root, &gd, &goal));
         assert!(
             text.starts_with(&vanilla) && text.contains("|| !("),
             "{text}"
@@ -183,7 +174,7 @@ mod tests {
     fn open_and_done_set_flags_the_game_has() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
-        let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
+        let mut doc = gamedata::document(&romfs).unwrap();
         crate::presets::apply(&gd, &mut doc.root, &open()).unwrap();
         crate::presets::apply(&gd, &mut doc.root, &trials_done()).unwrap();
     }
@@ -276,19 +267,6 @@ mod tests {
                     .met(&empty, Era::Adult)
             );
         }
-    }
-
-    /// The edited BoolExp, rendered the way `probe data` shows it.
-    fn render(gd: &GameData, root: &Byml) -> String {
-        let hash = i64::from(murmur3(ARMED_UNTIL));
-        let table = root.as_map().unwrap()["Data"].as_map().unwrap()[flag::BOOL_EXP.get()]
-            .as_array()
-            .unwrap();
-        let entry = table
-            .iter()
-            .find(|e| e["Hash"].as_int::<i64>().is_ok_and(|h| h == hash))
-            .unwrap();
-        gd.render(entry).unwrap()
     }
 
     #[test]

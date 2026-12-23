@@ -1,9 +1,10 @@
 //! BoolExps a seed adds or rewrites: postfix programs over Bools and
 //! other BoolExps.
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, bail};
 use ounce_formats::{Byml, murmur3};
 
+use super::super::exps::op;
 use super::*;
 
 /// One instruction of a BoolExp program.
@@ -13,6 +14,8 @@ pub enum Op {
     Bool(u32),
     /// Push another BoolExp, by hash.
     Exp(u32),
+    /// Push whether an Int, by hash, is a number.
+    IntIs(u32, i64),
     /// Push whether an Int, by hash, is above a number.
     IntAbove(u32, i64),
     Not,
@@ -42,20 +45,14 @@ pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
         .with_context(|| format!("the {} table is empty", flag::BOOL_EXP))?
         .as_map()?
         .clone();
-    // An instruction pushing an entry, for its integer types.
     let template = (table.iter())
         .filter_map(|e| e.as_map().ok()?.get("Values")?.as_array().ok())
-        .flatten()
-        .filter_map(|i| i.as_array().ok())
-        .find(|i| i.len() == 2)
-        .context("no BoolExp reads an entry")?
-        .to_vec();
+        .find_map(template)
+        .context("no BoolExp reads an entry")?;
     for (name, program) in exps {
-        let hash = murmur3(name);
-        let taken = table.iter().any(|e| has_hash(e, hash));
-        ensure!(!taken, "{} already has {name}", flag::GAME_DATA);
+        let hash = new_hash(table, name)?;
         let mut entry = first.clone();
-        entry.insert("Hash".into(), typed(first.get("Hash"), hash)?);
+        set(&mut entry, "Hash", hash)?;
         let values = instructions(&template, program)?;
         entry.insert("Values".into(), Byml::Array(values));
         table.push(Byml::Map(entry));
@@ -63,70 +60,27 @@ pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
     Ok(())
 }
 
-/// `program` as instructions, in the integer types of `template`, an
-/// instruction that reads an entry.
-pub fn instructions(template: &[Byml], program: &[Op]) -> Result<Vec<Byml>> {
-    let reads = |code: i64, of: u32| -> Result<Byml> {
-        let arg = typed(template.get(1), of)?;
-        Ok(Byml::Array(vec![like(&template[0], code)?, arg]))
-    };
-    let mut out = Vec::new();
-    for op in program {
-        match *op {
-            Op::Bool(of) => out.push(reads(op::BOOL, of)?),
-            Op::Exp(of) => out.push(reads(op::BOOL_EXP, of)?),
-            Op::IntAbove(of, n) => {
-                out.push(reads(op::INT_GREATER, of)?);
-                out.push(instruction(template, op::INT_CONSTANT, Some(n))?);
-            }
-            Op::Not => out.push(instruction(template, op::NOT, None)?),
-            Op::And => out.push(instruction(template, op::AND, None)?),
-            Op::Or => out.push(instruction(template, op::OR, None)?),
-        }
-    }
-    Ok(out)
+/// BoolExp `name` runs `program` instead of its own.
+pub fn rewrite(root: &mut Byml, name: &str, program: &[Op]) -> Result<()> {
+    let values = program_mut(root, name)?;
+    *values = instructions(&template_of(values, name)?, program)?;
+    Ok(())
 }
 
-/// BoolExp opcodes, as [`GameData::render`] reads them.
-pub mod op {
-    pub const BOOL: i64 = 0;
-    pub const BOOL_EXP: i64 = 10;
-    pub const INT_EQUAL: i64 = 15;
-    pub const INT_GREATER: i64 = 19;
-    pub const INT_CONSTANT: i64 = 16;
-    pub const AND: i64 = 3;
-    pub const OR: i64 = 4;
-    pub const NOT: i64 = 5;
+/// BoolExp `name` runs `more` after its own program, whose value is on the
+/// stack by then.
+pub fn extend(root: &mut Byml, name: &str, more: &[Op]) -> Result<()> {
+    let values = program_mut(root, name)?;
+    values.extend(instructions(&template_of(values, name)?, more)?);
+    Ok(())
 }
 
-/// BoolExp `name`'s program, a postfix list of instructions, to edit.
-pub fn program<'a>(root: &'a mut Byml, name: &str) -> Result<&'a mut Vec<Byml>> {
-    let hash = murmur3(name);
-    Ok(table(root, BOOL_EXP.get())?
-        .iter_mut()
-        .find(|e| has_hash(e, hash))
-        .with_context(|| format!("no {} {name}", flag::BOOL_EXP))?
-        .as_mut_map()?
-        .get_mut("Values")
-        .with_context(|| format!("{name} has no Values"))?
-        .as_mut_array()?)
-}
-
-/// Instruction `code`, with `operand` if any, in the integer types of
-/// `template`, an instruction of the same program that has an operand.
-/// An Int constant is an I32 whatever `template` holds, as the game keeps
-/// its own: one in a read's type reads as 0, so `x > 4` held at 1.
-pub fn instruction(template: &[Byml], code: i64, operand: Option<i64>) -> Result<Byml> {
-    let [op, arg] = template else {
-        bail!("a template instruction takes an operand")
-    };
-    let typed = |n: i64| match code {
-        op::INT_CONSTANT => Ok(Byml::I32(i32::try_from(n)?)),
-        _ => like(arg, n),
-    };
-    let mut out = vec![like(op, code)?];
-    out.extend(operand.map(typed).transpose()?);
-    Ok(Byml::Array(out))
+/// Make BoolExp `name` always false, as `e && !e` of its own program, so
+/// it still reads only what it read before.
+pub fn never(root: &mut Byml, name: &str) -> Result<()> {
+    let values = program_mut(root, name)?;
+    values.extend_from_within(..);
+    extend(root, name, &[Op::Not, Op::And])
 }
 
 /// Every BoolExp that reads the Bool `from` reads the Bool `to` instead.
@@ -141,7 +95,7 @@ pub fn read_instead(root: &mut Byml, from: &str, to: &str) -> Result<usize> {
         for i in values.as_mut_array()? {
             let i = i.as_mut_array()?;
             let [code, operand] = &i[..] else { continue };
-            if code.as_int::<i64>()? == op::BOOL && operand.as_int::<i64>()? == from {
+            if int(code)? == op::BOOL && int(operand)? == from {
                 i[1] = like(&i[1], to)?;
                 moved += 1;
             }
@@ -150,44 +104,77 @@ pub fn read_instead(root: &mut Byml, from: &str, to: &str) -> Result<usize> {
     Ok(moved)
 }
 
-/// Make BoolExp `name` always false, as `e && !e` of its own program, so
-/// it still reads only what it read before.
-pub fn never(root: &mut Byml, name: &str) -> Result<()> {
-    let values = program(root, name)?;
-    let template = (values.iter())
-        .filter_map(|v| v.as_array().ok())
-        .find(|i| i.len() == 2)
-        .with_context(|| format!("{name} reads nothing"))?
-        .to_vec();
-    let e = values.clone();
-    values.extend(e);
-    values.push(instruction(&template, op::NOT, None)?);
-    values.push(instruction(&template, op::AND, None)?);
-    Ok(())
+/// BoolExp `name`'s program, a postfix list of instructions, to edit.
+pub fn program_mut<'a>(root: &'a mut Byml, name: &str) -> Result<&'a mut Vec<Byml>> {
+    let hash = murmur3(name);
+    Ok(table(root, BOOL_EXP.get())?
+        .iter_mut()
+        .find(|e| has_hash(e, hash))
+        .with_context(|| format!("no {} {name}", flag::BOOL_EXP))?
+        .as_mut_map()?
+        .get_mut("Values")
+        .with_context(|| format!("{name} has no Values"))?
+        .as_mut_array()?)
+}
+
+/// An instruction's opcode and operand, for their integer types.
+type Template = [Byml; 2];
+
+/// The first of `values` with an operand.
+fn template(values: &[Byml]) -> Option<Template> {
+    (values.iter()).find_map(|step| step.as_array().ok()?.to_vec().try_into().ok())
+}
+
+/// [`template`] of BoolExp `name`'s own program.
+fn template_of(values: &[Byml], name: &str) -> Result<Template> {
+    template(values).with_context(|| format!("{name} reads nothing"))
+}
+
+/// `program` as instructions, in the integer types of `template`.
+fn instructions(template: &Template, program: &[Op]) -> Result<Vec<Byml>> {
+    let [code, arg] = template;
+    let bare = |op: i64| Ok(vec![Byml::Array(vec![like(code, op)?])]);
+    let reads = |op: i64, of: u32| -> Result<_> {
+        Ok(Byml::Array(vec![like(code, op)?, typed(Some(arg), of)?]))
+    };
+    // An Int constant is an I32 whatever the template holds, as the game
+    // keeps its own: one in a read's type reads as 0, so `x > 4` held at 1.
+    let compares = |op: i64, of: u32, n: i64| {
+        let constant = vec![like(code, op::INT_CONSTANT)?, Byml::I32(i32::try_from(n)?)];
+        Ok(vec![reads(op, of)?, Byml::Array(constant)])
+    };
+    let steps = program.iter().map(|op| match *op {
+        Op::Bool(of) => Ok(vec![reads(op::BOOL, of)?]),
+        Op::Exp(of) => Ok(vec![reads(op::BOOL_EXP, of)?]),
+        Op::IntIs(of, n) => compares(op::INT_EQUAL, of, n),
+        Op::IntAbove(of, n) => compares(op::INT_GREATER, of, n),
+        Op::Not => bare(op::NOT),
+        Op::And => bare(op::AND),
+        Op::Or => bare(op::OR),
+    });
+    Ok(steps.collect::<Result<Vec<_>>>()?.concat())
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::tests::dump;
     use super::*;
-    use ounce_formats::BymlDoc;
 
     /// The game's own `x > 4` (`#15a92b27`) keeps its constant in the type
     /// ours takes, whatever the read before it holds.
     #[test]
     fn an_int_constant_takes_the_game_s_own_type() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let table = table(&mut doc.root, BOOL_EXP.get()).unwrap();
         let exp = table.iter().find(|e| has_hash(e, 0x15a9_2b27)).unwrap();
         let values = exp.as_map().unwrap()["Values"].as_array().unwrap();
         let [read, constant, _] = values else {
             panic!("#15a92b27 is `!(x > 4)`: {values:?}")
         };
+        let template = template(values).unwrap();
+        let ours = instructions(&template, &[Op::IntAbove(0, 4)]).unwrap();
+        assert_eq!(&ours[1], constant);
         let read = read.as_array().unwrap();
-        let ours = instruction(read, op::INT_CONSTANT, Some(4)).unwrap();
-        assert_eq!(&ours, constant);
         assert_ne!(
             std::mem::discriminant(&read[1]),
             std::mem::discriminant(&constant.as_array().unwrap()[1]),
@@ -197,10 +184,7 @@ mod tests {
 
     #[test]
     fn an_exp_reads_its_bools() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let read = |name: &str| (name.to_string(), murmur3(name));
         let (opened, shut) = (read("ZootrFakeOpened"), read("ZootrFakeShut"));
         let alias = ("ZootrOpened.1".to_string(), opened.1);
@@ -230,7 +214,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let mut doc = document(&romfs).unwrap();
         let (bool_name, exp_name) = (
             flag::IS_GET_ITEM_DIN_FIRE.get(),
             flag::SAGE_OF_FOREST_IS_COMPLETED_EXP.get(),

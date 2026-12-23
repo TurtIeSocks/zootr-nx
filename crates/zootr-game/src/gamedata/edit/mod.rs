@@ -1,10 +1,13 @@
 //! Edits to the GameData document a seed writes: new Bools, Ints, keys,
 //! BoolExps and Struct members.
 
+use std::collections::HashSet;
+
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Byml, BymlMap, murmur3};
 
 use super::*;
+use crate::checks::hash_of;
 
 mod exp;
 mod unsaved;
@@ -25,10 +28,9 @@ pub fn add_bools(root: &mut Byml, names: &[String]) -> Result<()> {
 /// the game's is. Returns how many it added.
 pub fn add_keys(root: &mut Byml, twins: &[(u64, u64)]) -> Result<usize> {
     let entries = table(root, KEYED)?;
-    let hash_at = |e: &Byml| -> Option<u64> { e.as_map().ok()?.get("Hash")?.as_int::<u64>().ok() };
     let mut added = Vec::new();
     for &(of, copy) in twins {
-        let Some(like) = entries.iter().find(|e| hash_at(e) == Some(of)) else {
+        let Some(like) = entries.iter().find(|e| hash_of(e) == Some(of)) else {
             continue;
         };
         let mut entry = like.as_map()?.clone();
@@ -37,8 +39,8 @@ pub fn add_keys(root: &mut Byml, twins: &[(u64, u64)]) -> Result<usize> {
     }
     let n = added.len();
     for entry in added {
-        let hash = hash_at(&entry).context("a key without a hash")?;
-        match entries.binary_search_by_key(&Some(hash), &hash_at) {
+        let hash = hash_of(&entry).context("a key without a hash")?;
+        match entries.binary_search_by_key(&Some(hash), hash_of) {
             Ok(_) => bail!("{} already has a key {hash}", flag::GAME_DATA),
             Err(at) => entries.insert(at, entry),
         }
@@ -86,9 +88,9 @@ pub fn add_valued_ints(root: &mut Byml, ints: &[(String, i64)]) -> Result<()> {
     add_ints(root, &names)?;
     for (name, value) in ints {
         let entry = added(root, "Int", name)?;
-        let key = field::DEFAULT_VALUE.to_string();
-        let default = like(entry.get(&*key).context("an Int with no default")?, *value)?;
-        entry.insert(key.into(), default);
+        let was = entry.get(&**field::DEFAULT_VALUE);
+        let value = like(was.context("an Int with no default")?, *value)?;
+        set_default(entry, value);
     }
     Ok(())
 }
@@ -98,9 +100,8 @@ pub fn add_valued_string64s(root: &mut Byml, texts: &[(String, &str)]) -> Result
     let names: Vec<String> = texts.iter().map(|(n, _)| n.clone()).collect();
     add_string64s(root, &names)?;
     for (name, text) in texts {
-        let entry = added(root, STRING64, name)?;
-        let key = field::DEFAULT_VALUE.to_string();
-        entry.insert(key.into(), Byml::String((*text).into()));
+        let text = Byml::String((*text).into());
+        set_default(added(root, STRING64, name)?, text);
     }
     Ok(())
 }
@@ -176,11 +177,16 @@ fn add(
     names: &[String],
     like: impl Fn(&BymlMap) -> bool,
 ) -> Result<()> {
-    let text = match kind == STRING64 {
+    add_sized(root, kind, names, like, text_size(kind))
+}
+
+/// The bytes of value an entry of table `kind` keeps after the save's
+/// table.
+fn text_size(kind: &str) -> i64 {
+    match kind == STRING64 {
         true => STRING64_TEXT,
         false => 0,
-    };
-    add_sized(root, kind, names, like, text)
+    }
 }
 
 /// [`add`], each entry taking `text` bytes of value after the save's
@@ -199,18 +205,14 @@ fn add_sized(
         .find(|e| like(e))
         .with_context(|| format!("the {kind} table has no entry to copy"))?
         .clone();
-    let file = int(template
-        .get(&**field::SAVE_FILE_INDEX)
-        .context(field::SAVE_FILE_INDEX)?)?;
+    let file = save_file(&template)?;
     for name in names {
-        let hash = murmur3(name);
-        let taken = entries.iter().any(|e| has_hash(e, hash));
-        ensure!(!taken, "{} already has a {kind} {name}", flag::GAME_DATA);
+        let hash = new_hash(entries, name)?;
         let mut entry = template.clone();
-        entry.insert("Hash".into(), typed(template.get("Hash"), hash)?);
+        set(&mut entry, "Hash", hash)?;
         let value = zero(template.get(&**field::DEFAULT_VALUE))
             .with_context(|| format!("a {kind}'s default isn't a Bool, an integer or a string"))?;
-        entry.insert(field::DEFAULT_VALUE.to_string().into(), value);
+        set_default(&mut entry, value);
         entries.push(Byml::Map(entry));
     }
     grow_saves(root, file, names.len(), text)
@@ -268,10 +270,7 @@ pub fn join_structs(root: &mut Byml, like: &str, names: &[String]) -> Result<()>
         return Ok(());
     }
     let like_hash = murmur3(like);
-    let bools: HashSet<u32> = table(root, "Bool")?
-        .iter()
-        .filter_map(|e| Some(int(e.as_map().ok()?.get("Hash")?).ok()? as u32))
-        .collect();
+    let bools: HashSet<u64> = table(root, "Bool")?.iter().filter_map(hash_of).collect();
     let mut values = Vec::new();
     for s in table(root, "Struct")?.iter_mut() {
         let s = s.as_mut_map()?;
@@ -285,7 +284,7 @@ pub fn join_structs(root: &mut Byml, like: &str, names: &[String]) -> Result<()>
         };
         let member = member.as_map()?.clone();
         let value = int(&member["Value"])? as u32;
-        if !bools.contains(&value) {
+        if !bools.contains(&value.into()) {
             continue;
         }
         let is_got = value == got_key(like);
@@ -295,8 +294,8 @@ pub fn join_structs(root: &mut Byml, like: &str, names: &[String]) -> Result<()>
                 false => format!("#{struct_hash:08x}.{name}"),
             };
             let mut m = member.clone();
-            m.insert("Hash".into(), typed(member.get("Hash"), murmur3(name))?);
-            m.insert("Value".into(), typed(member.get("Value"), murmur3(&value))?);
+            set(&mut m, "Hash", murmur3(name))?;
+            set(&mut m, "Value", murmur3(&value))?;
             members.push(Byml::Map(m));
             values.push(value);
         }
@@ -330,9 +329,8 @@ pub fn copy_member(root: &mut Byml, of: u32, like: &str, name: &str, value: &str
         .as_map()?
         .clone();
     let was = int(&member["Value"])? as u32;
-    member.insert("Hash".into(), typed(member.get("Hash"), murmur3(name))?);
-    let hash = murmur3(value);
-    member.insert("Value".into(), typed(member.get("Value"), hash)?);
+    set(&mut member, "Hash", murmur3(name))?;
+    set(&mut member, "Value", murmur3(value))?;
     members.push(Byml::Map(member));
     copy_entry(root, was, value)
 }
@@ -342,9 +340,7 @@ pub fn copy_member(root: &mut Byml, of: u32, like: &str, name: &str, value: &str
 pub fn point_members(root: &mut Byml, of: u32, at: u32) -> Result<usize> {
     let members = members_mut(root, of)?;
     for member in members.iter_mut() {
-        let member = member.as_mut_map()?;
-        let value = typed(member.get("Value"), at)?;
-        member.insert("Value".into(), value);
+        set(member.as_mut_map()?, "Value", at)?;
     }
     Ok(members.len())
 }
@@ -365,13 +361,7 @@ fn members_mut(root: &mut Byml, of: u32) -> Result<&mut Vec<Byml>> {
 /// members' entries, each named `name.` and its member's hash, so no two
 /// items share a count. Only a saved entry takes room in the save.
 fn copy_entry(root: &mut Byml, was: u32, name: &str) -> Result<()> {
-    let hash = murmur3(name);
-    let data = root
-        .as_mut_map()?
-        .get_mut("Data")
-        .context("no Data")?
-        .as_mut_map()?;
-    let (kind, entries) = (data.iter_mut())
+    let (kind, entries) = (tables(root)?.iter_mut())
         .filter(|(kind, _)| kind.as_str() != KEYED)
         .find_map(|(kind, list)| {
             let list = list.as_mut_array().ok()?;
@@ -384,12 +374,7 @@ fn copy_entry(root: &mut Byml, was: u32, name: &str) -> Result<()> {
         .context("the entry went missing")?
         .as_map()?
         .clone();
-    ensure!(
-        !entries.iter().any(|e| has_hash(e, hash)),
-        "{} already has {name}",
-        flag::GAME_DATA
-    );
-    entry.insert("Hash".into(), typed(entry.get("Hash"), hash)?);
+    set(&mut entry, "Hash", new_hash(entries, name)?)?;
     let mut inner = Vec::new();
     if kind == "Struct" {
         let members = (entry.get_mut(field::DEFAULT_VALUE.get()))
@@ -400,16 +385,13 @@ fn copy_entry(root: &mut Byml, was: u32, name: &str) -> Result<()> {
             let key = int(&m["Hash"])? as u32;
             let child = format!("{name}.{key:08x}");
             inner.push((int(&m["Value"])? as u32, child.clone()));
-            m.insert("Value".into(), typed(m.get("Value"), murmur3(child))?);
+            set(m, "Value", murmur3(child))?;
         }
     }
-    let file = int(entry
-        .get(&**field::SAVE_FILE_INDEX)
-        .context(field::SAVE_FILE_INDEX)?)?;
+    let file = save_file(&entry)?;
     entries.push(Byml::Map(entry));
     if file >= 0 {
-        let text = if kind == STRING64 { STRING64_TEXT } else { 0 };
-        grow_saves(root, file, 1, text)?;
+        grow_saves(root, file, 1, text_size(&kind))?;
     }
     for (was, child) in inner {
         copy_entry(root, was, &child)?;
@@ -430,31 +412,57 @@ fn like(template: &Byml, n: i64) -> Result<Byml> {
 
 /// Whether entry `e`'s hash is `hash`.
 fn has_hash(e: &Byml, hash: u32) -> bool {
-    let h = e.as_map().ok().and_then(|m| m.get("Hash")).map(int);
-    h.is_some_and(|h| h.is_ok_and(|h| h == i64::from(hash)))
+    hash_of(e) == Some(hash.into())
+}
+
+/// `name`'s hash, refused if one of `entries` has it already.
+fn new_hash(entries: &[Byml], name: &str) -> Result<u32> {
+    let hash = murmur3(name);
+    let taken = entries.iter().any(|e| has_hash(e, hash));
+    ensure!(!taken, "{} already has {name}", flag::GAME_DATA);
+    Ok(hash)
+}
+
+/// The save file entry `e` is kept in, -1 for none.
+fn save_file(e: &BymlMap) -> Result<i64> {
+    let key = field::SAVE_FILE_INDEX;
+    int(e.get(&**key).context(key)?)
+}
+
+/// Each table of `Data`, by its kind.
+fn tables(root: &mut Byml) -> Result<&mut BymlMap> {
+    let data = root.as_mut_map()?.get_mut("Data").context("no Data")?;
+    Ok(data.as_mut_map()?)
 }
 
 /// `Data`'s table `kind`.
 fn table<'a>(root: &'a mut Byml, kind: &str) -> Result<&'a mut Vec<Byml>> {
-    Ok(root
-        .as_mut_map()?
-        .get_mut("Data")
-        .context("no Data")?
-        .as_mut_map()?
+    Ok(tables(root)?
         .get_mut(kind)
         .with_context(|| format!("no {kind} table"))?
         .as_mut_array()?)
 }
 
-/// `n` (a hash, a reset type) as the same integer type as `like`.
-fn typed(like: Option<&Byml>, n: u32) -> Result<Byml> {
-    Ok(match like {
-        Some(Byml::U32(_)) => Byml::U32(n),
-        Some(Byml::I32(_)) => Byml::I32(n as i32),
-        Some(Byml::U64(_)) => Byml::U64(n.into()),
-        Some(Byml::I64(_)) => Byml::I64(n.into()),
-        other => bail!("an integer field is {other:?}"),
-    })
+/// `n` (a hash, a reset type) as the same integer type as `template`, its
+/// bits kept where that's an I32.
+fn typed(template: Option<&Byml>, n: u32) -> Result<Byml> {
+    match template {
+        Some(Byml::I32(_)) => Ok(Byml::I32(n as i32)),
+        Some(template) => like(template, n.into()),
+        None => bail!("an integer field is missing"),
+    }
+}
+
+/// Set `entry`'s integer field `key` to `n`, keeping its type.
+fn set(entry: &mut BymlMap, key: &str, n: u32) -> Result<()> {
+    let value = typed(entry.get(key), n)?;
+    entry.insert(key.into(), value);
+    Ok(())
+}
+
+/// Set what `entry` holds in a new game.
+fn set_default(entry: &mut BymlMap, value: Byml) {
+    entry.insert(field::DEFAULT_VALUE.to_string().into(), value);
 }
 
 #[cfg(test)]
@@ -466,12 +474,14 @@ mod tests {
     use crate::known::field;
     use ounce_formats::BymlDoc;
 
+    /// The dump's GameData document, to edit.
+    pub(super) fn dump() -> Option<BymlDoc> {
+        Some(document(&crate::game::dev_dump()?).unwrap())
+    }
+
     #[test]
     fn a_twin_gets_a_key_like_its_holders_in_order() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let size = |root: &Byml| {
             let meta = root.as_map().unwrap()[&**field::META_DATA]
                 .as_map()
@@ -500,10 +510,7 @@ mod tests {
 
     #[test]
     fn breakables_and_their_twins_respawn_on_load() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let resets = |root: &mut Byml| -> Vec<(u64, i64)> {
             (table(root, KEYED).unwrap().iter())
                 .map(|e| {
@@ -535,10 +542,7 @@ mod tests {
 
     #[test]
     fn a_copied_member_has_a_saved_entry_of_its_own_like_its_likes() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let caps = 0xf80f8077;
         let before = GameData::parse(&doc.to_binary()).unwrap();
         let size = |root: &Byml| {
@@ -564,10 +568,7 @@ mod tests {
 
     #[test]
     fn a_copied_struct_member_points_at_saved_entries_of_its_own() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let (counts, like) = (POUCH_COUNTS, crate::known::item::BOMB_BAG_SMALL.get());
         let size = |root: &Byml| {
             int(&root.as_map().unwrap()[field::META_DATA.get()]
@@ -602,10 +603,7 @@ mod tests {
 
     #[test]
     fn a_joined_item_is_in_every_struct_its_like_is_with_bools_of_its_own() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let like = crate::known::item::DUNGEON_SMALL_KEY.get();
         let name = "Item_A".to_string();
         join_structs(&mut doc.root, like, std::slice::from_ref(&name)).unwrap();
@@ -633,10 +631,7 @@ mod tests {
 
     #[test]
     fn an_added_int_is_kept_in_the_save_at_0_under_its_own_hash() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let name = "Rando_FakeCount".to_owned();
         add_ints(&mut doc.root, std::slice::from_ref(&name)).unwrap();
         let back = BymlDoc::parse(&doc.to_binary()).unwrap();
@@ -652,10 +647,7 @@ mod tests {
 
     #[test]
     fn added_bools_default_to_false_under_their_own_hash() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let count = |root: &Byml| {
             root.as_map().unwrap()["Data"].as_map().unwrap()["Bool"]
                 .as_array()
@@ -698,10 +690,7 @@ mod tests {
 
     #[test]
     fn added_entries_grow_the_save_table_so_it_ends_before_the_values() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let before = layout(&doc.root);
         let bools = ["FakeBool_00".to_owned(), "FakeBool_01".to_owned()];
         add_bools(&mut doc.root, &bools).unwrap();
@@ -712,10 +701,7 @@ mod tests {
 
     #[test]
     fn a_string_grows_the_table_by_its_pair_and_the_save_by_its_text_too() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let Some(mut doc) = dump() else { return };
         let [table, size, all_table, all_size] = layout(&doc.root);
         add_string64s(&mut doc.root, &["FakeString_00".to_owned()]).unwrap();
         let back = BymlDoc::parse(&doc.to_binary()).unwrap();

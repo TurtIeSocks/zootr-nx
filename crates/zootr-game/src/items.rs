@@ -48,8 +48,14 @@ impl Item {
     }
 }
 
+/// A value as text, a map or a list as its fields print.
 pub fn scalar(v: &Byml) -> String {
-    match v {
+    plain(v).unwrap_or_else(|| format!("{v:?}"))
+}
+
+/// A single value as text, `None` for a map or a list.
+pub fn plain(v: &Byml) -> Option<String> {
+    Some(match v {
         Byml::String(s) => s.to_string(),
         Byml::Bool(b) => b.to_string(),
         Byml::I32(n) => n.to_string(),
@@ -58,8 +64,8 @@ pub fn scalar(v: &Byml) -> String {
         Byml::U64(n) => n.to_string(),
         Byml::Float(n) => n.to_string(),
         Byml::Double(n) => n.to_string(),
-        other => format!("{other:?}"),
-    }
+        _ => return None,
+    })
 }
 
 /// A value on one line: maps as `{k: v}` in key order, arrays as `[..]`.

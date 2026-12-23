@@ -3,21 +3,40 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
-use crate::gamedata::GameData;
+use crate::checks::hash_of;
+use crate::gamedata::{GameData, document};
 use crate::items::show;
 use crate::known::flag;
 
+/// Each table of the GameData file and how many entries it holds, in the
+/// file's order, or with `only` that table's first three entries (or the
+/// save layout, for `MetaData`).
+pub(super) fn tables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
+    let doc = document(romfs)?;
+    let root = doc.root.as_map()?;
+    if only == Some("MetaData") {
+        println!("{:?}", root.get("MetaData"));
+    }
+    for (table, list) in root.get("Data").context("no Data")?.as_map()? {
+        let list = list.as_array()?;
+        match only {
+            None => println!("{:>6} {table}", list.len()),
+            Some(t) if t == table.as_str() => list.iter().take(3).for_each(|e| println!("{e:?}")),
+            Some(_) => {}
+        }
+    }
+    Ok(())
+}
+
+/// The per-placement flag of placement `hash`, as the file holds it.
 pub(super) fn key(romfs: &Romfs, hash: u64) -> Result<()> {
-    let doc = ounce_formats::BymlDoc::parse(&romfs.read(crate::gamedata::PATH)?)?;
+    let doc = document(romfs)?;
     let keyed = doc.root.as_map()?["Data"].as_map()?[ounce_formats::KEYED].as_array()?;
-    let found = keyed.iter().find(|e| {
-        let h = e.as_map().ok().and_then(|m| m.get("Hash"));
-        h.and_then(|h| crate::gamedata::int(h).ok()) == Some(hash as i64)
-    });
+    let found = keyed.iter().find(|e| hash_of(e) == Some(hash));
     match found {
         Some(e) => println!("{e:?}"),
         None => println!("no key {hash}"),

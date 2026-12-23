@@ -181,8 +181,7 @@ mod tests {
     fn the_start_edits_apply_to_the_game() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
-        let mut doc =
-            ounce_formats::BymlDoc::parse(&romfs.read(crate::gamedata::PATH).unwrap()).unwrap();
+        let mut doc = crate::gamedata::document(&romfs).unwrap();
         for mode in [GerudoFortress::Fast, GerudoFortress::Freed] {
             crate::presets::apply(&gd, &mut doc.root, &edits(&gd, mode).unwrap()).unwrap();
         }
