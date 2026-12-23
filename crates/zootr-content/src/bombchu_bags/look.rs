@@ -96,11 +96,11 @@ fn colors(romfs: &Romfs) -> Result<[Band; 2]> {
     let like = |hues| paint::mean(&chu.rgba, hues).context("the Bombchu lacks a color");
     Ok([
         Band {
-            hues: LEATHER,
+            part: LEATHER.into(),
             to: like(NAVY)?,
         },
         Band {
-            hues: PATCH,
+            part: PATCH.into(),
             to: like(GOLD)?,
         },
     ])

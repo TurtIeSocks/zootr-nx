@@ -7,7 +7,11 @@ use crate::ageless::files::{CLOTH, VEST};
 /// An albedo a palette paints, and its metal map when the paint needs the
 /// shine taken off to show.
 pub struct Tex {
-    pub path: &'static str,
+    /// Its file, or the folder of an icon's.
+    path: &'static str,
+    /// An item's icon is named for the item, so its file is known once a
+    /// dump is open.
+    icon: Option<fn() -> &'static str>,
     /// Its name in a file of many (the UI's atlas), or none for a file
     /// of one.
     pub name: Option<&'static str>,
@@ -30,17 +34,27 @@ pub struct Copy {
 pub type TexKey = (&'static str, Option<&'static str>);
 
 impl Tex {
+    /// Its file.
+    pub fn path(&self) -> &'static str {
+        self.icon.map_or(self.path, |path| path())
+    }
+
     pub fn key(&self) -> TexKey {
-        (self.path, self.name)
+        (self.path(), self.name)
     }
 
     /// The name a model's material gives it, for a file of one:
     /// `Tex/<name>.bntx.zs`.
     pub fn stem(&self) -> Option<&'static str> {
         match self.name {
-            None => stem(self.path),
+            None => stem(self.path()),
             Some(_) => None,
         }
+    }
+
+    /// Whether it's a picture on the screen, not on a model.
+    pub fn is_ui(&self) -> bool {
+        self.path.starts_with("UI/")
     }
 
     /// Its first level, from its file's `data`.
@@ -70,6 +84,7 @@ pub fn stem(path: &str) -> Option<&str> {
 const fn atlas(name: &'static str) -> Tex {
     Tex {
         path: UI_ATLAS,
+        icon: None,
         name: Some(name),
         metal: None,
         copy: None,
@@ -79,6 +94,7 @@ const fn atlas(name: &'static str) -> Tex {
 const fn tex(path: &'static str) -> Tex {
     Tex {
         path,
+        icon: None,
         name: None,
         metal: None,
         copy: None,
@@ -88,6 +104,7 @@ const fn tex(path: &'static str) -> Tex {
 const fn metal(path: &'static str, metal: &'static str) -> Tex {
     Tex {
         path,
+        icon: None,
         name: None,
         metal: Some(metal),
         copy: None,
@@ -139,6 +156,7 @@ pub const MATERIAL_MARKS: [(&str, u8); 5] = [
 // painted as a copy.
 pub const CLOTH_TILE: Tex = Tex {
     path: CLOTH[0],
+    icon: None,
     name: None,
     metal: None,
     copy: Some(Copy {
@@ -198,6 +216,7 @@ pub const OCARINA_OF_TIME: Tex = tex("Tex/Mt_Item_Ocarina_Time_Alb.bntx.zs");
 // through the texture table, so Link's is a copy, and the child's another.
 pub const HAIR: Tex = Tex {
     path: "Tex/Mt_Hairs_Player_Adult_Alb.bntx.zs",
+    icon: None,
     name: None,
     metal: None,
     copy: Some(Copy {
@@ -209,6 +228,7 @@ pub const HAIR: Tex = Tex {
 // The grown one's gradient is every character's, so it's a copy too.
 pub const ADULT_HAIR: Tex = Tex {
     path: "Tex/CmnTex_Chara_Hair_LUT_A_Gn0.bntx.zs",
+    icon: None,
     name: None,
     metal: None,
     copy: Some(Copy {
@@ -234,6 +254,7 @@ pub const MASTER_SWORD: Tex = tex("Tex/Mt_Weapon_Sword_Master_Alb.bntx.zs");
 // shared one left the Golden Gauntlets' plates flat white (seen live).
 pub const SILVER_GAUNTLETS: Tex = Tex {
     path: "Tex/Mt_Silver_Armor_Adult_Gauntlet_Silver_Alb.bntx.zs",
+    icon: None,
     name: None,
     metal: Some("Tex/Mt_Silver_Armor_Adult_Gauntlet_Silver_Mtl.bntx.zs"),
     copy: Some(Copy {
@@ -315,6 +336,66 @@ pub const MAGIC_GLOW: [Tex; 4] = [
 ];
 pub const RUPEE_ICON: Tex = atlas("Nt_RupeeIconNew_00");
 pub const MENU_HEADER: Tex = atlas("MenuHeader_00");
+
+/// The items' pictures in the menus: an item's own, and for two of them
+/// another the pouch shows (`_PouchIcon`). The Giant's Knife isn't here:
+/// its picture is grey, as is the texture its model wears.
+pub mod icon {
+    use std::sync::OnceLock;
+
+    use super::Tex;
+    use crate::known::item;
+    use crate::paths::ICONS;
+
+    macro_rules! icons {
+        ($($name:ident = $item:expr $(; $end:literal)?),* $(,)?) => {
+            $(pub const $name: Tex = Tex {
+                path: ICONS,
+                icon: Some(|| {
+                    static PATH: OnceLock<String> = OnceLock::new();
+                    PATH.get_or_init(|| {
+                        format!(concat!("{}{}", $($end,)? ".bntx.zs"), ICONS, $item)
+                    })
+                }),
+                name: None,
+                metal: None,
+                copy: None,
+            };)*
+        };
+    }
+
+    icons! {
+        KOKIRI_TUNIC = item::ARMOR_ADULT_NORMAL,
+        CHILD_TUNIC = item::OBJ_ARMOR_CHILD_NORMAL,
+        GORON_TUNIC = item::ARMOR_ADULT_GORON,
+        ZORA_TUNIC = item::ARMOR_ADULT_ZORA,
+        KOKIRI_SWORD = item::WEAPON_SWORD_KOKIRI,
+        MASTER_SWORD = item::WEAPON_SWORD_MASTER,
+        BIGGORON_SWORD = item::WEAPON_SWORD_BIGGORON,
+        BROKEN_SWORD = item::BROKEN_SWORD,
+        DEKU_SHIELD = item::WEAPON_SHIELD_DEKU,
+        HYLIAN_SHIELD = item::WEAPON_SHIELD_HYLIAN,
+        MIRROR_SHIELD = item::WEAPON_SHIELD_MIRROR,
+        IRON_BOOTS = item::ARMOR_ADULT_HEAVY_BOOT,
+        HOVER_BOOTS = item::ARMOR_ADULT_HOVER_BOOT,
+        HAMMER = item::HAMMER,
+        HAMMER_POUCH = item::HAMMER; "_PouchIcon",
+        BOW = item::WEAPON_RANGE_BOW,
+        FIRE_BOW = item::POUCH_RANGE_BOW_AND_ARROW_FIRE,
+        ICE_BOW = item::POUCH_RANGE_BOW_AND_ARROW_ICE,
+        LIGHT_BOW = item::POUCH_RANGE_BOW_AND_ARROW_LIGHT,
+        SLINGSHOT = item::WEAPON_RANGE_SLING_SHOT,
+        HOOKSHOT = item::HOOKSHOT,
+        LONGSHOT = item::LONGSHOT,
+        FAIRY_OCARINA = item::OCARINA_FAIRY,
+        OCARINA_OF_TIME = item::OCARINA_TIME,
+        OCARINA_OF_TIME_POUCH = item::OCARINA_TIME; "_PouchIcon",
+        SILVER_GAUNTLETS = item::ARMOR_ADULT_GAUNTLET_SILVER,
+        GOLD_GAUNTLETS = item::ARMOR_ADULT_GAUNTLET_GOLD,
+        GORON_BRACELET = item::ARMOR_CHILD_GAUNTLET_GORON,
+        BOOMERANG = item::BOOMERANG,
+    }
+}
 
 /// One way the Model tab shows a palette: models drawn together.
 pub struct View {

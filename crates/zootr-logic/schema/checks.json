@@ -66,7 +66,7 @@
       "additionalProperties": false,
       "properties": {
         "era": {
-          "description": "Its age's map, `child` or `adult`; the library reads it into its age.",
+          "description": "Its age's map, `child` or `adult`; the rules read it into its age.",
           "enum": [
             "child",
             "adult"
@@ -5936,7 +5936,7 @@
         },
         "properties": {
           "era": {
-            "description": "Its age's map, `child` or `adult`; the library reads it into its age.",
+            "description": "Its age's map, `child` or `adult`; the rules read it into its age.",
             "enum": [
               "child",
               "adult"
