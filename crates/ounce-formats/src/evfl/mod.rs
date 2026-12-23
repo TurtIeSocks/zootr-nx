@@ -218,7 +218,15 @@ impl EventKind {
         }
     }
 
-    /// What an event that doesn't branch goes on to.
+    /// What an event goes on to, `None` for one that ends or branches.
+    fn next(&self) -> Option<u16> {
+        match *self {
+            Self::Action { next, .. } | Self::SubFlow { next, .. } | Self::Join { next } => next,
+            _ => None,
+        }
+    }
+
+    /// [`Self::next`], to change.
     fn next_mut(&mut self) -> Option<&mut Option<u16>> {
         match self {
             Self::Action { next, .. } | Self::SubFlow { next, .. } | Self::Join { next } => {
@@ -231,18 +239,14 @@ impl EventKind {
     /// The events this one runs next, each with the link that runs it, in
     /// file order: a `next`, then cases or branches, then a fork's join.
     fn targets(&self, e: u16) -> impl Iterator<Item = (Link, u16)> + '_ {
-        let (next, branches, join): (_, &[u16], _) = match self {
-            EventKind::Action { next, .. }
-            | EventKind::Join { next }
-            | EventKind::SubFlow { next, .. } => (*next, &[], None),
-            EventKind::Fork { join, branches } => (None, branches, Some(*join)),
-            EventKind::Switch { .. }
-            | EventKind::SubFlowSwitch { .. }
-            | EventKind::Return { .. } => (None, &[], None),
+        let (branches, join): (&[u16], _) = match self {
+            EventKind::Fork { join, branches } => (branches, Some(*join)),
+            _ => (&[], None),
         };
         let cases = self.cases().iter().map(|c| c.1);
         let branches = cases.chain(branches.iter().copied());
-        next.map(|to| (Link::Next(e), to))
+        self.next()
+            .map(|to| (Link::Next(e), to))
             .into_iter()
             .chain(
                 branches

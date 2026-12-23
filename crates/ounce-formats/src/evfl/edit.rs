@@ -237,12 +237,7 @@ impl Flowchart {
 
     /// What `event` goes on to, `None` for one that ends or branches.
     pub fn next(&self, event: u16) -> Option<u16> {
-        match self.events[event as usize].kind {
-            EventKind::Action { next, .. }
-            | EventKind::SubFlow { next, .. }
-            | EventKind::Join { next } => next,
-            _ => None,
-        }
+        self.events[event as usize].kind.next()
     }
 
     /// [`Self::link`] for each of `links`.
