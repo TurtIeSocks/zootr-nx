@@ -72,6 +72,7 @@ pub enum Node {
     Other(Vec<u32>),
 }
 
+/// An actor's animation graph, its nodes read as they're asked for.
 pub struct Asb<'a> {
     r: Reader<'a>,
     pool: usize,
