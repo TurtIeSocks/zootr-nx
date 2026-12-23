@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::gamedata::GameData;
 use crate::known::field;
 use crate::plain::Plain;
-use crate::saved::{Reads, Saved};
+use crate::saved::{PLAY_TIME, Reads, Saved};
 use crate::{durable, rng, value};
 
 /// Slot `n`'s save under a save folder.
@@ -247,10 +247,43 @@ pub fn files(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(slots(dir)?.into_iter().map(|n| slot_file(dir, n)).collect())
 }
 
-/// The slot under `dir` written last, if any.
+/// Each slot under `dir` holding a save, by number, with when it was
+/// written in Unix seconds, 0 when that can't be read.
+pub fn saved(dir: &Path) -> Result<Vec<(u8, u64)>> {
+    let written = |n| {
+        let time = std::fs::metadata(slot_file(dir, n)).and_then(|m| m.modified());
+        (time.ok())
+            .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_secs())
+    };
+    Ok(slots(dir)?.into_iter().map(|n| (n, written(n))).collect())
+}
+
+/// Slot `n`'s play time under `dir`, in seconds, when its save holds it.
+pub fn played(dir: &Path, n: u8) -> Option<u32> {
+    read(&load(&slot_file(dir, n)).ok()?, PLAY_TIME)
+}
+
+/// The slot Continue loads among `saved`, each a slot with the second it
+/// was written in: the one written last, the longest `played` of those
+/// written in one second. `played` is asked only about such a tie.
+pub fn latest(saved: &[(u8, u64)], played: impl Fn(u8) -> Option<u32>) -> Option<u8> {
+    let newest = saved.iter().map(|&(_, at)| at).max()?;
+    let tied: Vec<u8> = (saved.iter())
+        .filter(|&&(_, at)| at == newest)
+        .map(|&(n, _)| n)
+        .collect();
+    match tied[..] {
+        [n] => Some(n),
+        _ => tied.into_iter().max_by_key(|&n| played(n)),
+    }
+}
+
+/// The save of the slot under `dir` that Continue loads ([`latest`]), if
+/// any.
 pub fn newest(dir: &Path) -> Result<Option<PathBuf>> {
-    let modified = |p: &PathBuf| std::fs::metadata(p).and_then(|m| m.modified()).ok();
-    Ok(files(dir)?.into_iter().max_by_key(modified))
+    let slot = latest(&saved(dir)?, |n| played(dir, n));
+    Ok(slot.map(|n| slot_file(dir, n)))
 }
 
 /// The slot under `dir` written last, if it was written at or after
@@ -515,6 +548,16 @@ mod tests {
         assert_eq!(newest_since(&dir, None).unwrap(), Some(save.clone()));
         assert_eq!(newest_since(&dir, Some(now - 60)).unwrap(), Some(save));
         assert_eq!(newest_since(&dir, Some(now + 60)).unwrap(), None);
+    }
+
+    #[test]
+    fn the_latest_slot_is_the_longest_played_of_those_written_in_one_second() {
+        let played = |n| (n == 1).then_some(60);
+        let tie = [(0, 100), (1, 200), (3, 200)];
+        assert_eq!(latest(&tie, played), Some(1));
+        assert_eq!(latest(&tie, |_| None), Some(3));
+        assert_eq!(latest(&[(1, 200), (3, 300)], |_| panic!("no tie")), Some(3));
+        assert_eq!(latest(&[], |_| None), None);
     }
 
     #[test]
