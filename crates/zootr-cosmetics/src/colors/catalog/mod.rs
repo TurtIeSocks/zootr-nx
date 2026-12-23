@@ -13,7 +13,7 @@ use serde::Serialize;
 
 use super::files::*;
 use super::paint::{Color, Hues, Part};
-use crate::known::{Name, field};
+use crate::known::{ItemName, Name, field};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -115,6 +115,12 @@ pub enum Kind {
         vanilla: Color,
         count: usize,
     },
+    /// The white effect `user` plays by `call`, which the game multiplies
+    /// by a color the call holds. It holds none in the dump.
+    Call {
+        user: &'static ItemName,
+        call: &'static Name,
+    },
 }
 
 impl Write {
@@ -122,7 +128,7 @@ impl Write {
     pub fn texture(&self) -> Option<&'static Tex> {
         match self.kind {
             Kind::Band { texture, .. } | Kind::Tint { texture, .. } => Some(texture),
-            Kind::Param { .. } | Kind::Vfx { .. } | Kind::Layout { .. } => None,
+            Kind::Param { .. } | Kind::Vfx { .. } | Kind::Layout { .. } | Kind::Call { .. } => None,
         }
     }
 
@@ -135,6 +141,7 @@ impl Write {
             | Kind::Layout { vanilla, .. } => Some(vanilla),
             Kind::Param { vanilla, .. } => Some(crate::paint::from_linear(vanilla)),
             Kind::Vfx { .. } => None,
+            Kind::Call { .. } => Some(WHITE),
         }
     }
 
@@ -206,6 +213,17 @@ const fn in_material(models: Models, material: Material, hash: u64, vanilla: [f3
             hash,
             vanilla,
         },
+    }
+}
+
+const WHITE: Color = [255; 3];
+
+/// The trail `user` leaves by `call`.
+const fn trail(user: &'static ItemName, call: &'static Name) -> Write {
+    Write {
+        slot: 0,
+        like: None,
+        kind: Kind::Call { user, call },
     }
 }
 

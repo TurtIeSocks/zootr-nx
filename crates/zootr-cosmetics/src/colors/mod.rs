@@ -13,6 +13,7 @@ pub mod model;
 mod oklch;
 mod pick;
 pub mod preview;
+mod slashes;
 
 use std::collections::BTreeMap;
 
@@ -20,6 +21,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{material_param, redraw, rename, set_material_param, top_level, vfx};
 use ounce_romfs::ModBuilder;
 
+use crate::known::EFFECTS;
 use crate::paint::{self, Band, Color, Part};
 use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
@@ -130,6 +132,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
     let mut by_model: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
     let mut by_bundle: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
     let mut by_archive: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
+    let mut calls = Vec::new();
     for (id, picked) in &colors {
         for job in jobs(palette(id)?, picked)? {
             match (job.write.texture(), &job.write.kind) {
@@ -153,6 +156,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
                 (None, Kind::Layout { archive, .. }) => {
                     by_archive.entry(archive).or_default().push(job)
                 }
+                (None, Kind::Call { .. }) => calls.push(job),
                 (None, _) => unreachable!("a band or tint has a texture"),
             }
         }
@@ -192,6 +196,13 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             Ok(data) => builder.write(bundle, &data)?,
             Err(e) if modded(bundle) => skip(bundle, e),
             Err(e) => return Err(e.context(bundle.to_string())),
+        }
+    }
+    if !calls.is_empty() {
+        match slashes::paint_calls(&builder.read(EFFECTS)?, &calls) {
+            Ok(data) => builder.write(EFFECTS, &data)?,
+            Err(e) if modded(EFFECTS) => skip(EFFECTS, e),
+            Err(e) => return Err(e.context(EFFECTS)),
         }
     }
     let romfs = builder.romfs();
@@ -512,7 +523,7 @@ fn measure(rgba: &[u8], write: &Write) -> Result<Color> {
             Ok(paint::rgb(h, s, v))
         }
         Kind::Tint { part, .. } => Ok(mean(rgba, part)),
-        Kind::Param { .. } | Kind::Vfx { .. } | Kind::Layout { .. } => {
+        Kind::Param { .. } | Kind::Vfx { .. } | Kind::Layout { .. } | Kind::Call { .. } => {
             anyhow::bail!("only a texture has texels")
         }
     }
@@ -527,7 +538,11 @@ fn matches(write: &Write, got: Color, want: Color) -> bool {
                 && (gs - ws).abs() <= SV_SLACK
                 && (gv - wv).abs() <= SV_SLACK
         }
-        Kind::Tint { .. } | Kind::Param { .. } | Kind::Vfx { .. } | Kind::Layout { .. } => got
+        Kind::Tint { .. }
+        | Kind::Param { .. }
+        | Kind::Vfx { .. }
+        | Kind::Layout { .. }
+        | Kind::Call { .. } => got
             .iter()
             .zip(want)
             .all(|(g, w)| g.abs_diff(w) <= RGB_SLACK),
@@ -725,6 +740,11 @@ mod tests {
                     }
                     continue;
                 }
+                if let Kind::Call { .. } = w.kind {
+                    let data = crate::game::read_built(&romfs, &dir, EFFECTS);
+                    assert!(slashes::check_call(&data, w).is_err(), "{}", palette.id);
+                    continue;
+                }
                 let texture = w.texture().unwrap();
                 let path = match &texture.copy {
                     None => texture.path().to_owned(),
@@ -848,6 +868,12 @@ mod tests {
                     let game = romfs.read(archive).unwrap();
                     if let Err(e) = check_layout(&game, &game, write) {
                         wrong.push(format!("{} {archive}: {e:#}", palette.id));
+                    }
+                    continue;
+                }
+                if let Kind::Call { .. } = write.kind {
+                    if let Err(e) = slashes::check_call(&romfs.read(EFFECTS).unwrap(), write) {
+                        wrong.push(format!("{}: {e:#}", palette.id));
                     }
                     continue;
                 }
