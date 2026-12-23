@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
 
-use crate::entrances::DUNGEONS;
+use crate::dungeon::Dungeon;
 use crate::rules::rooms::{MAIN, Place, Room, Water, part_of, place_of, spot};
 use crate::world;
 
@@ -110,7 +110,7 @@ impl RoomPlaces {
             out.made.insert(node.to_owned(), made);
             let dungeon = Rooms {
                 entrance,
-                area: DUNGEONS.iter().all(|d| d.node.get() != node),
+                area: Dungeon::from_name(node).is_none(),
                 every,
                 exits: exits_at,
                 arrivals,
@@ -362,8 +362,7 @@ mod tests {
         let ctx = crate::rules::Ctx::new(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
-        let dungeon = (crate::entrances::DUNGEONS.iter()).find(|d| d.node.get() == deku);
-        let boss = dungeon.and_then(|d| d.boss).unwrap().get();
+        let boss = Dungeon::DekuTree.boss().unwrap().get();
         let name = |i: usize| world.places[i].0.as_str();
         let into_boss: BTreeSet<&str> = (world.edges.iter())
             .filter(|e| name(e.to) == boss)

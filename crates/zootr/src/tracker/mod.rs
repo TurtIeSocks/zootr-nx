@@ -14,7 +14,8 @@ use ounce_formats::{BOOL, Save, murmur3};
 use serde::Serialize;
 
 use crate::ap::client::RoomHint;
-use crate::entrances::{DUNGEONS, reveal};
+use crate::dungeon::Dungeon;
+use crate::entrances::reveal;
 use crate::gamedata::GameData;
 use crate::generate::{Door, DoorKind, Report, Spot};
 use crate::history::{Entry, Mark};
@@ -228,7 +229,7 @@ impl Tracker {
             .filter_map(|d| {
                 let flag = match d.flag.is_empty() {
                     false => d.flag.clone(),
-                    true => reveal::flag(DUNGEONS.iter().position(|x| x.id == d.dungeon)?),
+                    true => reveal::flag(Dungeon::from_word(&d.dungeon)?),
                 };
                 Some((d.id.clone(), murmur3(flag)))
             })
@@ -570,9 +571,8 @@ mod tests {
         ]
     }
 
-    fn arrived(dungeon: &str) -> u32 {
-        let i = DUNGEONS.iter().position(|d| d.id == dungeon).unwrap();
-        murmur3(reveal::flag(i))
+    fn arrived(dungeon: Dungeon) -> u32 {
+        murmur3(reveal::flag(dungeon))
     }
 
     #[test]
@@ -591,14 +591,14 @@ mod tests {
         assert_eq!(rows[0].found, None);
         assert_eq!(rows[0].behind, "fire-temple", "dev mode sees past it");
         assert_eq!(rows[0].pick.as_deref(), Some("deku-tree"));
-        let flips = t.change(&bool_(arrived("fire-temple"), "false -> true"));
+        let flips = t.change(&bool_(arrived(Dungeon::FireTemple), "false -> true"));
         assert!(flips.doors && flips.checked.is_empty());
         let rows = t.door_rows(entry, &report);
         assert_eq!(rows[0].found.as_deref(), Some("fire-temple"));
         assert_eq!(rows[0].pick, None, "a revealed door ignores its pick");
         assert_eq!(rows[1].found, None);
         assert!(
-            !t.change(&bool_(arrived("fire-temple"), "false -> true"))
+            !t.change(&bool_(arrived(Dungeon::FireTemple), "false -> true"))
                 .doors
         );
     }
@@ -660,7 +660,7 @@ mod tests {
         let bool = murmur3(crate::hints::read_flag("FakeStone_01"));
         assert_eq!(t.change(&bool_(bool, "false -> true")).stones.len(), 1);
         assert!(rows(&t, &history)[0].hinted.is_some());
-        t.change(&bool_(arrived("fire-temple"), "false -> true"));
+        t.change(&bool_(arrived(Dungeon::FireTemple), "false -> true"));
         let found = rows(&t, &history);
         assert_eq!(found[0].hinted, None, "a revealed door ignores its hint");
         assert_eq!(found[0].known(), Some("fire-temple"));
@@ -669,7 +669,7 @@ mod tests {
     #[test]
     fn a_save_reveals_the_doors_link_has_been_through() {
         let mut t = Tracker::default().with_doors(&swapped());
-        let deku = arrived("deku-tree");
+        let deku = arrived(Dungeon::DekuTree);
         assert!(t.load(|f| f == Flag::Bool(deku)).doors);
         assert_eq!(t.revealed, BTreeSet::from(["fire-temple".to_string()]));
     }

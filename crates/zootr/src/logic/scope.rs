@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use anyhow::Result;
 
 use super::World;
-use crate::entrances::{DUNGEONS, Dungeon};
+use crate::dungeon::Dungeon;
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::world::Era;
 
@@ -23,18 +23,11 @@ pub struct Scope<'w> {
     pub from: [Vec<usize>; 2],
 }
 
-/// The dungeon `id` names (`deku-tree`), if it names one.
-pub fn dungeon(id: &str) -> Option<&'static Dungeon> {
-    DUNGEONS.iter().find(|d| d.id == id)
-}
-
 /// Whether `n` is a dungeon's place: a room of its map, `{node}#{room}`,
 /// or its boss's room.
 fn dungeons(n: &str) -> bool {
     let node = n.split_once('#').map_or(n, |(node, _)| node);
-    DUNGEONS
-        .iter()
-        .any(|d| d.node == node || d.boss.is_some_and(|b| b == node))
+    Dungeon::holding(node).is_some()
 }
 
 /// The area places every edge into comes from a place `kept` keeps or
@@ -78,20 +71,10 @@ impl<'w> Scope<'w> {
     /// The scope of `id`: a dungeon by its id (`deku-tree`), or an
     /// overworld area by its folder (`kokiri-forest`).
     pub fn of(world: &'w World, book: &Book, ctx: &Ctx, id: &str) -> Result<Self> {
-        Self::new(world, book, ctx, dungeon(id), id)
-    }
-
-    pub fn new(
-        world: &'w World,
-        book: &Book,
-        ctx: &Ctx,
-        dungeon: Option<&'static Dungeon>,
-        id: &str,
-    ) -> Result<Self> {
         let places = &world.places;
-        let (enter, checks, kept, from) = match dungeon {
+        let (enter, checks, kept, from) = match Dungeon::from_word(id) {
             Some(d) => {
-                let (node, boss) = (d.node.get(), d.boss.map(|b| b.get()));
+                let (node, boss) = (d.name().get(), d.boss().map(|b| b.get()));
                 let mut kept: Vec<bool> = (places.iter())
                     .map(|(n, _)| {
                         n == node
@@ -201,7 +184,7 @@ mod tests {
         let mut every = crate::roster::all(&romfs).unwrap();
         every.extend(crate::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
-        let scope = |id| Scope::new(&world, &book, &ctx, None, id);
+        let scope = |id| Scope::of(&world, &book, &ctx, id);
         let forest = scope(Area::KokiriForest.word()).unwrap();
         // The Kokiri Sword chest, behind the child's crawlspace.
         let sword = Check::KFKokiriSwordChest.hash();
@@ -341,7 +324,7 @@ mod tests {
         let mut every = crate::roster::all(&romfs).unwrap();
         every.extend(crate::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
-        let colossus = Scope::new(&world, &book, &ctx, None, Area::DesertColossus.word()).unwrap();
+        let colossus = Scope::of(&world, &book, &ctx, Area::DesertColossus.word()).unwrap();
         let from: Vec<&str> = (colossus.from.iter().flatten())
             .map(|&i| world.places[i].0.as_str())
             .collect();
@@ -437,11 +420,10 @@ mod tests {
         let book = Book::load().unwrap();
         let ctx = Ctx::new(&crate::settings::NewGame::default());
         let table = Table::read(&romfs).unwrap();
-        let doors = Entrances::swapped(&table, "spirit-temple", "ice-cavern");
+        let doors = Entrances::swapped(&table, Dungeon::SpiritTemple, Dungeon::IceCavern);
         let lands = |doors| {
             let world = super::super::exits::tests::shuffled(&romfs, doors, &[]);
-            let fountain =
-                Scope::new(&world, &book, &ctx, None, Area::ZoraFountain.word()).unwrap();
+            let fountain = Scope::of(&world, &book, &ctx, Area::ZoraFountain.word()).unwrap();
             (fountain.from[Era::Adult as usize].iter())
                 .any(|&i| part(&world.places[i].0, map::ZORA_FOUNTAIN_ADULT) == Some("h"))
         };

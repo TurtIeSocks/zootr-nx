@@ -339,23 +339,23 @@ const NAMES: [[&str; 2]; INTERIORS.len()] = names!(
 );
 
 /// Each way through a doorway: into room `i`, and out.
-pub fn ways() -> impl Iterator<Item = Role> {
+pub fn ways() -> impl Iterator<Item = Role<usize>> {
     (0..INTERIORS.len()).flat_map(|i| [Role::Into(i), Role::OutOf(i)])
 }
 
 /// The folder of `way`'s maps.
-pub fn folder_of(way: Role) -> &'static str {
-    folder(INTERIORS[way.dungeon()].map.get())
+pub fn folder_of(way: Role<usize>) -> &'static str {
+    folder(INTERIORS[way.room()].map.get())
 }
 
 /// The name of `way`'s door, which is the arrival point's beside it.
-pub fn name(way: Role) -> &'static str {
-    NAMES[way.dungeon()][side(way).index()]
+pub fn name(way: Role<usize>) -> &'static str {
+    NAMES[way.room()][side(way).index()]
 }
 
 /// The way whose landing `era` takes in place of `way`'s, if the room isn't
 /// in that age's map: another room's way in, or the way out of its own.
-pub fn lent_by(way: Role, era: Era) -> Option<Role> {
+pub fn lent_by(way: Role<usize>, era: Era) -> Option<Role<usize>> {
     let Role::Into(i) = way else {
         return None;
     };
@@ -368,7 +368,7 @@ pub fn lent_by(way: Role, era: Era) -> Option<Role> {
     })
 }
 
-fn side(way: Role) -> Side {
+fn side(way: Role<usize>) -> Side {
     match way {
         Role::Into(_) => Side::Near,
         Role::OutOf(_) => Side::Far,
@@ -389,15 +389,15 @@ fn areas(doorway: &Doorway, side: Side) -> Vec<(&'static str, [f32; 2])> {
 
 /// `way` as the made ways of its room's doorways, the main one's first, with
 /// `block` and their hashes a run of its own.
-fn made(way: Role, block: &Block) -> Result<Vec<Way<'static>>> {
+fn made(way: Role<usize>, block: &Block) -> Result<Vec<Way<'static>>> {
     const BASE: u64 = 0x5a6f_6f74_7262_1000;
-    let (side, room) = (side(way), &INTERIORS[way.dungeon()]);
+    let (side, room) = (side(way), &INTERIORS[way.room()]);
     [Some(&room.doorway), room.second.as_ref()]
         .into_iter()
         .flatten()
         .enumerate()
         .map(|(i, doorway)| {
-            let run = way.dungeon() * 4 + i * 2 + side.index();
+            let run = way.room() * 4 + i * 2 + side.index();
             Ok(Way {
                 doorway,
                 side,
@@ -429,7 +429,7 @@ pub fn place(rel: &str, root: &mut Byml, table: &Table) -> Result<bool> {
         return Ok(false);
     }
     let mut all = Vec::new();
-    let here = |w: &Role| folder_of(*w) == folder(&node) && in_map(w.dungeon(), &node);
+    let here = |w: &Role<usize>| folder_of(*w) == folder(&node) && in_map(w.room(), &node);
     for way in ways().filter(here) {
         let exit = table
             .interior(way)
@@ -449,8 +449,8 @@ pub fn arrivals(root: &mut Byml) -> Result<()> {
         let made = made(way, &Default::default())?;
         let main = made.first().context("a room with no doorway")?;
         for map in maps.iter().filter(|m| folder(m) == folder_of(way)) {
-            let there = in_map(way.dungeon(), map);
-            match (way, INTERIORS[way.dungeon()].aside) {
+            let there = in_map(way.room(), map);
+            match (way, INTERIORS[way.room()].aside) {
                 (Role::Into(_), Some(aside)) if !there => {
                     made::arrival_at(root, map, main, aside)?;
                 }
