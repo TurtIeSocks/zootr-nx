@@ -74,7 +74,7 @@ pub struct Lift {
 
 /// Where an attack's file is: Link's own (both ages' packs), or a pack.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum From {
+pub enum AttackFile {
     Link,
     Pack(Name),
 }
@@ -88,10 +88,11 @@ fn name(text: &str) -> Result<Name> {
 }
 
 impl Attack {
-    pub fn from(&self) -> Result<From> {
+    /// Where its file is, as `pack` writes it.
+    pub fn file(&self) -> Result<AttackFile> {
         match self.pack.as_str() {
-            "link" => Ok(From::Link),
-            other => Ok(From::Pack(name(other)?)),
+            "link" => Ok(AttackFile::Link),
+            other => Ok(AttackFile::Pack(name(other)?)),
         }
     }
 
@@ -112,7 +113,7 @@ impl Attacks {
         let attacks: Self = toml::from_str(text)?;
         for a in &attacks.attack {
             let at = || format!("{} {}", a.item, a.kind);
-            a.from().with_context(at)?;
+            a.file().with_context(at)?;
             a.gear().with_context(at)?;
             attack_hash(&a.attack).with_context(at)?;
             ensure!(a.reach >= 0.0, "{}: a reach is never negative", at());
@@ -209,13 +210,13 @@ pub fn land<'a>(romfs: &Romfs, attacks: &'a [Attack]) -> Result<Vec<Landed<'a>>>
     let mut out = vec![];
     for a in attacks {
         let mut hits = vec![];
-        match a.from()? {
-            From::Link => {
+        match a.file()? {
+            AttackFile::Link => {
                 for (age, n, pack) in &link {
                     hits.extend(hit(romfs, a, pack, n)?.map(|h| (Some(*age), h)));
                 }
             }
-            From::Pack(p) => {
+            AttackFile::Pack(p) => {
                 let pack = ActorPack::load(romfs, &p).with_context(|| p.to_string())?;
                 hits.extend(hit(romfs, a, &pack, &p)?.map(|h| (None, h)));
             }
@@ -287,12 +288,12 @@ mod tests {
             .find(|a| a.impact.is_some())
             .expect("a move with an impact");
         assert_eq!(
-            (roll.word.as_str(), roll.from().unwrap()),
-            ("roll", From::Link)
+            (roll.word.as_str(), roll.file().unwrap()),
+            ("roll", AttackFile::Link)
         );
         let din = table.attack.iter().find(|a| a.word == "dins-fire").unwrap();
         assert!(din.burns);
-        assert!(matches!(din.from().unwrap(), From::Pack(_)));
+        assert!(matches!(din.file().unwrap(), AttackFile::Pack(_)));
         assert_eq!(table.lift(murmur3(b"None")).unwrap().word, "lift");
         let row = |pack: &str| {
             format!(
