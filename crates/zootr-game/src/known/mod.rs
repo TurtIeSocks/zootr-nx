@@ -275,8 +275,8 @@ mod tests {
             })
             .collect();
         // A part of a map has no file under its own name.
-        let actor =
-            |hash| lookup(hash).is_some_and(|n| romfs.has(&format!("Pack/Actor/{n}.pack.zs")));
+        let actors = actors(&romfs);
+        let actor = |hash| actors.contains(&hash);
         let map = |hash| maps.contains(&hash);
         sorted_right("map", map, |hash| !map(hash) && actor(hash));
     }
@@ -290,6 +290,14 @@ mod tests {
         let flag = |hash| lookup(hash).is_some_and(|n| gd.table(n).is_some());
         // Two are spelled in the dump only in parts, so nothing reads them here.
         sorted_right("flag", flag, |hash| lookup(hash).is_some() && !flag(hash));
+    }
+
+    /// Every actor's hash, by its pack. Listed, since a Mac finds a file asked
+    /// for in the wrong case, and a model can differ from its actor by that.
+    fn actors(romfs: &Romfs) -> BTreeSet<u64> {
+        let packs = romfs.files("Pack/Actor").unwrap();
+        let name = |rel: &String| hash(rel.rsplit('/').next()?.strip_suffix(".pack.zs")?).into();
+        packs.iter().filter_map(name).collect()
     }
 
     /// Every item's hash: the rows of the game's own item table.
@@ -316,12 +324,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let items = items(&romfs);
+        let (actors, items) = (actors(&romfs), items(&romfs));
         // Most items are actors too, and those sit with the items.
-        let actor = |hash| {
-            let file = |name| romfs.has(&format!("Pack/Actor/{name}.pack.zs"));
-            !items.contains(&hash) && lookup(hash).is_some_and(file)
-        };
+        let actor = |hash| actors.contains(&hash) && !items.contains(&hash);
         sorted_right("actor", actor, |hash| !actor(hash));
     }
 
