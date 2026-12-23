@@ -157,20 +157,20 @@ pub fn fish<M: Memory, I: Input>(
     let (mut casts, mut hooked, mut rented) = (0, false, false);
     while start.elapsed() < budget {
         held(lost)?;
-        if !through(dev, input)? {
+        if !through(dev, input, lost)? {
             return Ok(Fished::Event);
         }
         if let Some(done) = landed(casts)? {
             return Ok(done);
         }
-        reel_empty(dev, input)?;
+        reel_empty(dev, input, lost)?;
         let Some(at) = water(dev, hash)?.fish else {
             return Ok(Fished::NoFish);
         };
-        calm(dev, input, |i| cast(dev, i, at))?;
+        calm(dev, input, lost, |i| cast(dev, i, at, lost))?;
         if water(dev, hash)?.lure.is_none() {
             anyhow::ensure!(!rented, "a cast left no lure, with the rod rented");
-            rent(dev, input, romfs, game)?;
+            rent(dev, input, romfs, game, lost)?;
             rented = true;
             continue;
         }
@@ -200,12 +200,14 @@ fn held(lost: &dyn Fn() -> bool) -> Result<()> {
 fn calm<M: Memory, I: Input, T>(
     dev: &Dev<M>,
     input: &mut I,
+    lost: &dyn Fn() -> bool,
     mut ask: impl FnMut(&mut I) -> Result<T>,
 ) -> Result<T> {
     loop {
+        held(lost)?;
         match ask(input) {
             Err(e) if e.is::<EventPlaying>() => {
-                anyhow::ensure!(through(dev, input)?, "an event outlasted {EVENT:?}");
+                anyhow::ensure!(through(dev, input, lost)?, "an event outlasted {EVENT:?}");
             }
             done => return done,
         }
@@ -268,12 +270,17 @@ fn side(link: [f32; 3], fish: [f32; 3], lure: [f32; 3]) -> f32 {
 }
 
 /// Press A while an event plays. False if it outlasts [`EVENT`].
-fn through<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I) -> Result<bool> {
+fn through<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    lost: &dyn Fn() -> bool,
+) -> Result<bool> {
     let start = Instant::now();
     while dev.state()?.event {
         if start.elapsed() > EVENT {
             return Ok(false);
         }
+        held(lost)?;
         input.hold("A", 700)?;
         sleep(Duration::from_millis(1000));
     }
@@ -281,8 +288,13 @@ fn through<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I) -> Result<bool> {
 }
 
 /// Reel a cast lure home with X.
-fn reel_empty<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I) -> Result<()> {
+fn reel_empty<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    lost: &dyn Fn() -> bool,
+) -> Result<()> {
     for _ in 0..40 {
+        held(lost)?;
         let w = water(dev, 0)?;
         match w.lure {
             Some(lure) if flat(lure, w.link) > 1.0 => input.hold("X", 1000)?,
@@ -294,11 +306,18 @@ fn reel_empty<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I) -> Result<()> {
 
 /// From the shore spot for `at`, facing it, cast as far as the rod goes.
 /// The warp turns Link: with the rod out, the stick walks him instead.
-fn cast<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, at: [f32; 3]) -> Result<()> {
+fn cast<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    at: [f32; 3],
+    lost: &dyn Fn() -> bool,
+) -> Result<()> {
     let from = shore(at);
     dev.warp_facing(from, Some(facing(from, at)))?;
     sleep(Duration::from_millis(1500));
+    held(lost)?;
     input.hold("ZR", 1500)?;
+    held(lost)?;
     input.hold("ZR+X", 1000)?;
     sleep(Duration::from_millis(2500));
     Ok(())
@@ -313,6 +332,7 @@ fn rent<M: Memory, I: Input>(
     input: &mut I,
     romfs: &Romfs,
     game: &Path,
+    lost: &dyn Fn() -> bool,
 ) -> Result<()> {
     let men = [
         actor::NPC_HYLIA_FISHMAN_001_CHILD,
@@ -326,17 +346,18 @@ fn rent<M: Memory, I: Input>(
     let rupees = || dev.read(RUPEES);
     let was = rupees()?;
     let front = Spot::Side(Side::Front);
-    calm(dev, input, |_| {
+    calm(dev, input, lost, |_| {
         stand::warp(dev, romfs, game, &man.into(), front)
     })?;
     sleep(Duration::from_millis(1500));
     let start = Instant::now();
     while rupees()? == was {
         anyhow::ensure!(start.elapsed() < EVENT, "the fishman's talk took no fee");
+        held(lost)?;
         input.hold("A", 200)?;
         sleep(Duration::from_millis(1000));
     }
-    through(dev, input)?;
+    through(dev, input, lost)?;
     Ok(())
 }
 
@@ -352,7 +373,7 @@ fn work<M: Memory, I: Input>(
     let mut on: Option<Instant> = None;
     while Instant::now() < end {
         held(lost)?;
-        through(dev, input)?;
+        through(dev, input, lost)?;
         let w = water(dev, hash)?;
         let (Some(fish), Some(lure)) = (w.fish, w.lure) else {
             return Ok(false);
@@ -404,7 +425,7 @@ fn reel<M: Memory, I: Input>(
             return Ok(Some(done));
         }
         if dev.state()?.event {
-            through(dev, input)?;
+            through(dev, input, lost)?;
             continue;
         }
         let w = water(dev, 0)?;

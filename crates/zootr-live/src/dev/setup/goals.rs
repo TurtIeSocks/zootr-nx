@@ -135,15 +135,7 @@ impl Cmp {
         if self == Cmp::Is {
             return Ok(now == want);
         }
-        let values = gd.enum_values(name);
-        let rank = |v: &str| -> Result<i64> {
-            let at = || values.as_ref()?.iter().position(|e| e == v);
-            v.parse()
-                .ok()
-                .or_else(|| at().map(|i| i as i64))
-                .with_context(|| format!("`{v}` isn't a number nor one of {name}'s values"))
-        };
-        let order = rank(now)?.cmp(&rank(want)?);
+        let order = rank(gd, name, now)?.cmp(&rank(gd, name, want)?);
         Ok(match self {
             Cmp::Above => order.is_gt(),
             Cmp::Below => order.is_lt(),
@@ -153,12 +145,25 @@ impl Cmp {
     }
 }
 
+/// Where `v` stands among value `name`'s: an Int's number, an Enum value's
+/// place in its order.
+fn rank(gd: &GameData, name: &str, v: &str) -> Result<i64> {
+    let at = || gd.enum_values(name)?.iter().position(|e| e == v);
+    v.parse()
+        .ok()
+        .or_else(|| at().map(|i| i as i64))
+        .with_context(|| format!("`{v}` isn't a number nor one of {name}'s values"))
+}
+
 impl GoalLine<'_> {
     /// Why the game's data `gd` can't read the line, if it can't.
     pub(super) fn check(&self, gd: &GameData) -> Result<()> {
         match self {
             GoalLine::Raw(name, Cmp::Is, value) => gd.info(name)?.check(name, value),
-            GoalLine::Raw(name, ..) => gd.info(name).map(drop),
+            GoalLine::Raw(name, _, value) => {
+                gd.info(name)?;
+                rank(gd, name, value).map(drop)
+            }
             GoalLine::Goal(goal) => goal.program(gd).map(drop),
         }
     }
@@ -248,6 +253,10 @@ mod tests {
         let gd = GameData::default().with_enum("FakeStep", &["Step00", "Step01", "Step02"]);
         assert!(Goal::check("FakeStep>Step00", &gd, shows("Step02")).met);
         assert!(!Goal::check("FakeStep>Step02", &gd, shows("Step01")).met);
+        let check = |line| goal_line(line).unwrap().check(&gd);
+        assert!(check("FakeStep>Step00").is_ok());
+        let odd = check("FakeStep>Step09").unwrap_err().to_string();
+        assert!(odd.contains("`Step09` isn't a number"), "{odd}");
     }
 
     #[test]

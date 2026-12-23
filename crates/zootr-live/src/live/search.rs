@@ -2,7 +2,7 @@
 
 use anyhow::{Context, Result};
 
-use super::Memory;
+use super::{Memory, is_final};
 
 /// How far a search reads at once, so a big region never stalls the game.
 const CHUNK: usize = 1 << 20;
@@ -48,10 +48,15 @@ impl Search {
     }
 
     /// Looks through `regions`, handing each hit to `hit` as it's found.
-    /// How many there were.
-    pub fn run(&self, mem: &impl Memory, regions: &[Region], mut hit: impl FnMut(Hit)) -> usize {
+    /// How many there were. Fails when none of it could be read.
+    pub fn run(
+        &self,
+        mem: &impl Memory,
+        regions: &[Region],
+        mut hit: impl FnMut(Hit),
+    ) -> Result<usize> {
         let wanted = if self.writable { READ | WRITE } else { READ };
-        let mut hits = 0;
+        let (mut hits, mut read, mut failed) = (0, false, None);
         for &region in regions {
             let (start, size, prot) = region;
             if prot & wanted != wanted {
@@ -63,18 +68,26 @@ impl Search {
                 let len = CHUNK.min((end - at) as usize);
                 // Overlap chunks so a match across a seam is still seen.
                 let len = (len + self.needle.len() - 1).min((end - at) as usize);
-                if let Ok(data) = mem.read(at, len) {
-                    let found = memchr::memmem::find_iter(&data, &self.needle);
-                    for i in found.take(self.limit - hits) {
-                        let at = at + i as u64;
-                        hit(Hit { at, region });
-                        hits += 1;
+                match mem.read(at, len) {
+                    Ok(data) => {
+                        read = true;
+                        let found = memchr::memmem::find_iter(&data, &self.needle);
+                        for i in found.take(self.limit - hits) {
+                            let at = at + i as u64;
+                            hit(Hit { at, region });
+                            hits += 1;
+                        }
                     }
+                    Err(e) if is_final(&e) => return Err(e),
+                    Err(e) => failed = Some(e),
                 }
                 at += CHUNK as u64;
             }
         }
-        hits
+        match failed {
+            Some(e) if !read => Err(e.context("none of it could be read")),
+            _ => Ok(hits),
+        }
     }
 }
 
@@ -108,7 +121,7 @@ mod tests {
     fn found(search: &Search, mem: &Fake, prot: i32) -> Vec<u64> {
         let mut at = Vec::new();
         let size = 2 * CHUNK;
-        let hits = search.run(mem, &[(BASE, size, prot)], |h| at.push(h.at - BASE));
+        let hits = (search.run(mem, &[(BASE, size, prot)], |h| at.push(h.at - BASE))).unwrap();
         assert_eq!(hits, at.len());
         at
     }
@@ -133,6 +146,15 @@ mod tests {
         };
         assert!(found(&writable, &mem, READ).is_empty());
         assert_eq!(found(&writable, &mem, READ | WRITE), all);
+    }
+
+    #[test]
+    fn a_search_that_reads_nothing_fails_and_one_that_reads_some_goes_on() {
+        let gone = Fake::new(vec![]);
+        let regions = [(BASE, 64, READ), (BASE + 0x1000, 64, READ)];
+        assert!(search(9).run(&gone, &regions, |_| {}).is_err());
+        let half = Fake::new(vec![(BASE + 0x1000, vec![0; 64])]);
+        assert_eq!(search(9).run(&half, &regions, |_| {}).unwrap(), 0);
     }
 
     #[test]

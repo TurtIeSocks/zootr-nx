@@ -60,10 +60,12 @@ impl<M: Memory> Dev<M> {
     }
 
     /// Turn the dev switches on or off. The hook reads them on Link's
-    /// next update. The minimap's bit, in the same word, stays as it is.
+    /// next update. The word's other bits stay as they are: the minimap's,
+    /// and a kill the hook hasn't taken yet.
     pub fn set_switches(&self, switches: Switches) -> Result<()> {
         let at = self.main.shared(offset_of!(Shared, switches));
-        let keep = self.game.u32(at)? & switches::HIDE_MINIMAP;
+        let every = switches::HEALTH | switches::MAGIC | switches::RESOURCES;
+        let keep = self.game.u32(at)? & !every;
         self.game.write(at, &(switches.word() | keep).to_le_bytes())
     }
 
@@ -157,6 +159,15 @@ mod tests {
         for release in [Release::V100, Release::V111] {
             the_dev_switches_on(release);
         }
+    }
+
+    #[test]
+    fn the_dev_switches_leave_a_kill_waiting() {
+        let dev = shared();
+        dev.kill().unwrap();
+        dev.set_switches(Switches::default()).unwrap();
+        let word = dev.main.shared(offset_of!(Shared, switches));
+        assert_eq!(dev.game.u32(word).unwrap(), switches::KILL);
     }
 
     fn the_dev_switches_on(release: Release) {

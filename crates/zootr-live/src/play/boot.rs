@@ -64,7 +64,10 @@ pub fn prepare(start: &Start, shelf: &Shelf, name: &str) -> Result<PathBuf> {
         kept::restore(from, &save).with_context(|| format!("copying {}", from.display()))?;
     }
     let runs = std::fs::read_dir(run.parent().context("a run has a folder")?)?;
-    recorder::keep_newest(runs.filter_map(|e| Some(e.ok()?.path())), shelf.keep)?;
+    // An old run that won't go is no reason not to play.
+    if let Err(e) = recorder::keep_newest(runs.filter_map(|e| Some(e.ok()?.path())), shelf.keep) {
+        log::warn!("clearing old runs: {e:#}");
+    }
     Ok(save)
 }
 
@@ -274,11 +277,11 @@ pub fn built(target: &Target) -> Result<()> {
 
 /// Press A whenever the game is in its menus, until play. `look` says how
 /// far a start has got, by the time since launch, for an input that can't.
-/// A failed status or press is retried, and one in the last pass says why
+/// A failed look ends the start. A failed status or press is retried, and one in the last pass says why
 /// a start that never got there failed.
 fn into_play(
     input: &mut impl Input,
-    look: impl Fn(Duration) -> Boot,
+    look: impl Fn(Duration) -> Result<Boot>,
     (limit, tick): (Duration, Duration),
     process: &mut Option<u32>,
 ) -> Result<()> {
@@ -308,7 +311,7 @@ fn into_play(
         }
         let boot = match input.boot() {
             Ok(Some(boot)) => boot,
-            Ok(None) => look(start.elapsed()),
+            Ok(None) => look(start.elapsed())?,
             Err(e) => {
                 last = Some(e.context("asking how far the start has got"));
                 continue;
@@ -325,20 +328,23 @@ fn into_play(
 /// How far a start has got, by the game's memory: menus once the title's
 /// menu opens (or [`TITLE`] after launch, when it can't be read), and play
 /// once a map is up with no load or event. An event after play (a new
-/// file's opening talk) counts as menus, so A presses through it.
-fn by_memory(target: &Target, since: Duration) -> Boot {
+/// file's opening talk) counts as menus, so A presses through it. Fails for
+/// a game whose memory can never be read: its start would never end.
+fn by_memory(target: &Target, since: Duration) -> Result<Boot> {
     let timed = || match since > TITLE {
         true => Boot::Menus,
         false => Boot::Starting,
     };
-    let Ok(dev) = Game::attach(target).and_then(Dev::new) else {
-        return timed();
+    let dev = match Game::attach(target).and_then(Dev::new) {
+        Ok(dev) => dev,
+        Err(e) if live::never_attaches(&e) => return Err(e),
+        Err(_) => return Ok(timed()),
     };
-    match dev.state() {
+    Ok(match dev.state() {
         Ok(s) if !s.map.is_empty() && !s.loading && !s.event => Boot::Play,
         _ if dev.title_open().unwrap_or(false) => Boot::Menus,
         _ => timed(),
-    }
+    })
 }
 
 #[cfg(test)]
@@ -491,7 +497,7 @@ mod tests {
             ..Fake::default()
         };
         let mut process = None;
-        let err = into_play(&mut game, |_| Boot::Starting, QUICK, &mut process).unwrap_err();
+        let err = into_play(&mut game, |_| Ok(Boot::Starting), QUICK, &mut process).unwrap_err();
         assert!(err.to_string().contains("never reached play"), "{err}");
         assert_eq!(process, Some(4242));
         let mut game = Fake {
@@ -511,11 +517,11 @@ mod tests {
         let looks = Cell::new(0);
         let look = |_| {
             looks.set(looks.get() + 1);
-            match looks.get() {
+            Ok(match looks.get() {
                 1 | 2 => Boot::Starting,
                 3..=5 => Boot::Menus,
                 _ => Boot::Play,
-            }
+            })
         };
         into_play(&mut game, look, QUICK, &mut None).unwrap();
         assert_eq!(game.presses, ["A"; 3]);
@@ -525,9 +531,18 @@ mod tests {
     #[test]
     fn a_start_gives_up_at_its_limit() {
         let mut game = Fake::default();
-        let err = into_play(&mut game, |_| Boot::Starting, QUICK, &mut None).unwrap_err();
+        let err = into_play(&mut game, |_| Ok(Boot::Starting), QUICK, &mut None).unwrap_err();
         assert!(err.to_string().contains("never reached play"), "{err}");
         assert!(game.presses.is_empty());
+    }
+
+    #[test]
+    fn a_start_whose_game_can_never_be_read_ends_at_once() {
+        let mut game = Fake::default();
+        let long = (Duration::from_secs(60), Duration::ZERO);
+        let look = |_| Err(live::Unsupported.into());
+        let err = into_play(&mut game, look, long, &mut None).unwrap_err();
+        assert!(live::never_attaches(&err), "{err:#}");
     }
 
     #[test]
@@ -536,7 +551,7 @@ mod tests {
             no_keys: true,
             ..Fake::default()
         };
-        let err = into_play(&mut game, |_| Boot::Menus, QUICK, &mut None).unwrap_err();
+        let err = into_play(&mut game, |_| Ok(Boot::Menus), QUICK, &mut None).unwrap_err();
         let err = format!("{err:#}");
         assert!(err.contains("never reached play"), "{err}");
         assert!(err.contains("pressing A: no control file"), "{err}");
@@ -544,7 +559,7 @@ mod tests {
             no_status: u32::MAX,
             ..Fake::default()
         };
-        let err = into_play(&mut game, |_| Boot::Play, QUICK, &mut None).unwrap_err();
+        let err = into_play(&mut game, |_| Ok(Boot::Play), QUICK, &mut None).unwrap_err();
         assert!(format!("{err:#}").contains("the bridge is down"), "{err:#}");
     }
 
@@ -554,7 +569,7 @@ mod tests {
             no_status: 1,
             ..Fake::default()
         };
-        let err = into_play(&mut game, |_| Boot::Starting, QUICK, &mut None).unwrap_err();
+        let err = into_play(&mut game, |_| Ok(Boot::Starting), QUICK, &mut None).unwrap_err();
         assert_eq!(format!("{err:#}"), "the game never reached play");
     }
 
@@ -566,7 +581,7 @@ mod tests {
             ..Fake::default()
         });
         let long = (Duration::from_secs(60), Duration::ZERO);
-        let err = into_play(&mut game, |_| Boot::Starting, long, &mut None).unwrap_err();
+        let err = into_play(&mut game, |_| Ok(Boot::Starting), long, &mut None).unwrap_err();
         assert_eq!(err.to_string(), "the game quit before play: CRASH sig=11");
     }
 }

@@ -83,12 +83,9 @@ fn arrival(
 ) -> Result<Option<(Place, u64)>> {
     let mut maps: Vec<&Placed> = on.iter().collect();
     maps.sort_by_key(|p| {
-        let switch = placed::era(&p.map).is_some_and(|c| c != child);
-        (
-            switch,
-            zootr_game::world::plain_map(&p.map) != p.map,
-            p.map.clone(),
-        )
+        let plain = zootr_game::world::plain_map(&p.map);
+        let switch = placed::era(plain).is_some_and(|c| c != child);
+        (switch, plain != p.map, p.map.clone())
     });
     for p in maps {
         let arrivals: Vec<&Place> = places.iter().filter(|a| a.map == p.map).collect();
@@ -159,6 +156,12 @@ mod tests {
         let adult = [on("FakeField_Adult", 7, [0.0; 3])];
         let (to, _) = arrival(&adult, &places(), true, spots).unwrap().unwrap();
         assert_eq!(to, place("FakeField_Adult", "FakeGate"), "switches age");
+        // The alternative map is the adult's too: it's no way to keep a
+        // child's age.
+        let (to, _) = arrival(&both[..2], &places(), true, spots)
+            .unwrap()
+            .unwrap();
+        assert_eq!(to, place("FakeField_Adult", "FakeGate"));
     }
 
     #[test]
@@ -169,7 +172,7 @@ mod tests {
     }
 
     #[test]
-    fn a_check_stands_where_its_own_placement_does_else_a_stand_in() {
+    fn a_check_stands_where_the_first_of_its_hashes_a_map_places_does() {
         let pose = |x| Pose {
             at: [x, 0.0, 0.0],
             rotate: [0.0; 3],

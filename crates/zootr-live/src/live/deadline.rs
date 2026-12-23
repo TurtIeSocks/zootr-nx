@@ -61,6 +61,16 @@ pub fn is_final(err: &anyhow::Error) -> bool {
         .any(|e| e.is::<OutOfTime>() || e.is::<Unanswered>())
 }
 
+/// A read that may find nothing mapped: `None` for one that failed, unless
+/// the game is out of time or answers no more ([`is_final`]).
+pub(super) fn or_none<T>(read: anyhow::Result<T>) -> anyhow::Result<Option<T>> {
+    match read {
+        Ok(got) => Ok(Some(got)),
+        Err(e) if is_final(&e) => Err(e),
+        Err(_) => Ok(None),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use anyhow::Context;

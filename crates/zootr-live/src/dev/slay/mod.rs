@@ -11,16 +11,13 @@
 //! Every enemy of one call is fought at once, within a budget: one by one,
 //! a room of sleepers took minutes (2026-12-01).
 
-use std::collections::{BTreeSet, HashMap, HashSet};
-use std::fmt;
-use std::sync::Arc;
+use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, ensure};
 use ounce_formats::vec3::dist;
 use ounce_formats::{BymlMap, paths};
 use ounce_romfs::{ActorPack, Romfs};
-use serde::Serialize;
 
 use super::Dev;
 use crate::live::Memory;
@@ -29,8 +26,11 @@ use crate::target::Refused::Unplaced;
 use zootr_edits::enemies::shuffle::EnemyMap;
 use zootr_game::actors::ENEMY;
 use zootr_game::known::{Name, field};
-use zootr_game::per_dump::PerDump;
 use zootr_game::placed;
+
+mod said;
+
+pub use said::{Fate, Foe, Lines, Quarry, Refused, Slain, enemies, hunted};
 
 /// How long an enemy gets to die, and how often it's looked at. One that
 /// moves after the write is awake and dying, and gets [`DYING`]: a ReDead
@@ -52,110 +52,6 @@ pub const WITHIN: f32 = 30.0;
 /// hands jump out round it.
 const BROOD: f32 = 10.0;
 
-/// How many of the names nearest a bad one a refusal offers.
-const CLOSEST: usize = 5;
-
-/// Why a `slay` beat nothing, before anything was written.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(tag = "refused", rename_all = "snake_case")]
-pub enum Refused {
-    /// `name` names no enemy of the game. `closest` are the enemies
-    /// nearest it.
-    Unnamed { name: String, closest: Vec<String> },
-    /// No enemy `quarry` names has a Life within `within` m of Link, in
-    /// his room when `room`.
-    Unreached {
-        quarry: String,
-        within: f32,
-        room: bool,
-    },
-}
-
-impl fmt::Display for Refused {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self {
-            Self::Unnamed { name, closest } if closest.is_empty() => {
-                write!(f, "{name} names no enemy")
-            }
-            Self::Unnamed { name, closest } => {
-                write!(f, "{name} names no enemy. Closest: {}", closest.join(", "))
-            }
-            Self::Unreached {
-                quarry,
-                within,
-                room,
-            } => {
-                let place = if *room { " in Link's room" } else { "" };
-                write!(
-                    f,
-                    "no {quarry} with a Life within {within} m of Link{place}"
-                )
-            }
-        }
-    }
-}
-
-impl std::error::Error for Refused {}
-
-/// Every enemy the game has, by its actor's name, once per dump.
-pub fn enemies(romfs: &Romfs) -> Result<Vec<String>> {
-    static ENEMIES: PerDump<Arc<Vec<String>>> = PerDump::new();
-    let all = ENEMIES.get(romfs, || {
-        let packs = romfs.files("Pack/Actor")?;
-        let names = (packs.iter())
-            .map(|p| paths::stem(p))
-            .filter(|n| n.starts_with(ENEMY))
-            .map(str::to_owned);
-        Ok(Arc::new(
-            names.collect::<BTreeSet<_>>().into_iter().collect(),
-        ))
-    })?;
-    Ok(all.to_vec())
-}
-
-/// `name`, when it names one of `enemies`; refused with the nearest
-/// otherwise.
-pub fn hunted(name: &str, enemies: &[String]) -> Result<(), Refused> {
-    if enemies.iter().any(|e| e == name) {
-        return Ok(());
-    }
-    let closest = crate::find::ranked(name, enemies.iter().map(String::as_str));
-    Err(Refused::Unnamed {
-        name: name.into(),
-        closest: closest
-            .into_iter()
-            .take(CLOSEST)
-            .map(str::to_owned)
-            .collect(),
-    })
-}
-
-/// What to beat: the live actor of a placement, or every actor of a name.
-#[derive(Debug, PartialEq)]
-pub enum Quarry {
-    Placement(u64),
-    Name(String),
-    /// The actor of a name nearest a point: one seen there just now.
-    At(String, [f32; 3]),
-}
-
-impl Quarry {
-    pub fn parse(s: &str) -> Self {
-        s.parse()
-            .map_or_else(|_| Self::Name(s.into()), Self::Placement)
-    }
-}
-
-impl fmt::Display for Quarry {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self {
-            Self::Placement(h) => write!(f, "placement {h}"),
-            Self::Name(n) => f.write_str(n),
-            Self::At(n, [x, y, z]) => write!(f, "{n} at {x:.1},{y:.1},{z:.1}"),
-        }
-    }
-}
-
 /// The installed seed's enemy draw: empty with none installed, or one
 /// that keeps every enemy where the game puts it.
 fn installed_draw(romfs: &Romfs) -> Result<EnemyMap> {
@@ -168,85 +64,6 @@ fn installed_draw(romfs: &Romfs) -> Result<EnemyMap> {
         ..zootr_edits::start_edits::new_game(&entry.settings)?
     };
     zootr_edits::enemies::shuffle::draw(romfs, &new_game)
-}
-
-/// An enemy near Link, with the Life it has left.
-#[derive(Debug, Serialize)]
-pub struct Foe {
-    pub name: String,
-    pub distance: f32,
-    /// Where it is now.
-    pub at: [f32; 3],
-    pub left: i32,
-    pub most: i32,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Fate {
-    /// Its own death ran: it left the actor table, or its defeat event
-    /// started.
-    Died,
-    /// Its Life stayed at 0 and it never died, so it's back at full.
-    NeverWoke,
-    /// A boss: its death event, named in its pack, was played.
-    Felled,
-    /// The call's budget ran out first: left alive, its Life put back.
-    OutOfTime,
-}
-
-impl Fate {
-    /// Whether the enemy is down, by its own death or its death event.
-    pub fn beaten(self) -> bool {
-        matches!(self, Self::Died | Self::Felled)
-    }
-}
-
-#[derive(Debug, Serialize)]
-pub struct Slain {
-    pub name: String,
-    pub distance: f32,
-    pub fate: Fate,
-}
-
-/// A list that prints one line an entry.
-#[derive(Debug, Serialize)]
-#[serde(transparent)]
-pub struct Lines<T>(pub Vec<T>);
-
-impl<T: fmt::Display> fmt::Display for Lines<T> {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let lines: Vec<String> = self.0.iter().map(T::to_string).collect();
-        f.write_str(&lines.join("\n"))
-    }
-}
-
-impl fmt::Display for Foe {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let Foe {
-            name,
-            distance,
-            at: [x, y, z],
-            left,
-            most,
-        } = self;
-        write!(
-            f,
-            "{name} {distance:.1} m at {x:.1},{y:.1},{z:.1}, life {left}/{most}"
-        )
-    }
-}
-
-impl fmt::Display for Slain {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let fate = match self.fate {
-            Fate::Died => "died",
-            Fate::NeverWoke => "never woke, life put back",
-            Fate::Felled => "its death event played",
-            Fate::OutOfTime => "still alive, out of time, life put back",
-        };
-        write!(f, "{} {:.1} m: {fate}", self.name, self.distance)
-    }
 }
 
 /// What one look at an enemy after the write says.
@@ -338,11 +155,12 @@ impl<M: Memory> Dev<M> {
             return Err(Refused::Unnamed { name, closest }.into());
         }
         let near = (all.iter()).filter(|a| a.name == name && dist(link, a.pos) <= within);
-        let picked: Vec<&Actor> = match spot {
-            None => near.collect(),
-            Some(at) => (near.min_by(|a, b| dist(a.pos, at).total_cmp(&dist(b.pos, at))))
-                .into_iter()
-                .collect(),
+        let picked: Vec<&Actor> = match (target, spot) {
+            (_, None) => near.collect(),
+            (Quarry::Placement(hash), Some(at)) => {
+                own(near.collect(), *hash, at).into_iter().collect()
+            }
+            (_, Some(at)) => nearest(near, at).into_iter().collect(),
         };
         // None had a Life, so none was written.
         let slain = self.beat_all(romfs, link, &all, picked, until)?;
@@ -408,7 +226,7 @@ impl<M: Memory> Dev<M> {
             };
             deaths.insert(&a.name, death.clone());
             match death {
-                Some(event) => bosses.push((a, life, event)),
+                Some(event) => bosses.push((a, event)),
                 // One no placement made (a Floormaster's hand) may be
                 // asleep at its maker's spot, and a 0 there keeps it from
                 // ever getting up: it gets its 0 once it moves.
@@ -428,11 +246,8 @@ impl<M: Memory> Dev<M> {
             ),
         };
         let mut slain = self.reckon(marks, fought)?;
-        for (a, life, event) in bosses {
-            let fate = match Instant::now() < until {
-                true => self.beat(a, life, &event)?,
-                false => Fate::OutOfTime,
-            };
+        for (a, event) in bosses {
+            let fate = self.beat(a, &event, until)?;
             slain.push(Slain {
                 name: a.name.clone(),
                 distance: dist(link, a.pos),
@@ -443,8 +258,27 @@ impl<M: Memory> Dev<M> {
     }
 
     /// A boss's death event played, its Life put back if that fails, or
-    /// on an error while it's still in the table.
-    fn beat(&self, a: &Actor, life: Life, event: &str) -> Result<Fate> {
+    /// on an error while it's still in the table. An event of the fight
+    /// before it (a drop's get window) is waited out first, since [`Dev::fell`]
+    /// takes one for the boss's own death.
+    fn beat(&self, a: &Actor, event: &str, until: Instant) -> Result<Fate> {
+        loop {
+            if Instant::now() >= until {
+                return Ok(Fate::OutOfTime);
+            }
+            if !self.event()? {
+                break;
+            }
+            std::thread::sleep(TICK);
+        }
+        // Gone since the table was read, it left its address to others.
+        let life = match self.whereabouts(a)? {
+            Some(_) => a.life(&self.game, self.main)?,
+            None => None,
+        };
+        let Some(life) = life else {
+            return Ok(Fate::Died);
+        };
         kept(
             self.fell(a, &life, event),
             || Ok(self.whereabouts(a)?.is_some()),
@@ -505,8 +339,12 @@ impl<M: Memory> Dev<M> {
                 return Ok(());
             }
             std::thread::sleep(TICK);
-            // Enemies stand still through an event: judge them after it.
+            // Enemies stand still through an event: judge them after it,
+            // its time not counted against them.
             if self.event()? {
+                for m in marks.iter_mut() {
+                    m.since += now.elapsed();
+                }
                 continue;
             }
             let table = actors::actors(&self.game, self.main)?;
@@ -582,6 +420,7 @@ impl<M: Memory> Dev<M> {
             let open = (marks.iter()).filter(|m| !m.fate.is_some_and(Fate::beaten));
             return Err(open.fold(e, |e, m| restore(e, || there(m), || back(m))));
         }
+        // Every one, so a failure leaves none of the others at 0.
         let slain = marks.into_iter().map(|m| {
             let fate = m.fate.unwrap_or(Fate::OutOfTime);
             let fate = kept(Ok(fate), || there(&m), || back(&m))?;
@@ -591,8 +430,21 @@ impl<M: Memory> Dev<M> {
                 fate,
             })
         });
-        slain.collect()
+        slain.collect::<Vec<_>>().into_iter().collect()
     }
+}
+
+/// The one of `near` nearest `at`.
+fn nearest<'a>(near: impl Iterator<Item = &'a Actor>, at: [f32; 3]) -> Option<&'a Actor> {
+    near.min_by(|a, b| dist(a.pos, at).total_cmp(&dist(b.pos, at)))
+}
+
+/// Placement `hash`'s own actor among `near`, else the one nearest its spot
+/// `at` that no placement made. Another placement's is another enemy: this
+/// one is dead already.
+fn own(near: Vec<&Actor>, hash: u64, at: [f32; 3]) -> Option<&Actor> {
+    let its = near.iter().find(|a| a.hash == Some(hash)).copied();
+    its.or_else(|| nearest(near.into_iter().filter(|a| a.hash.is_none()), at))
 }
 
 /// An actor as the table tells it apart: its address, and its name, since
@@ -752,22 +604,8 @@ fn died(param: &BymlMap) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::Placement;
-
     use super::*;
     use zootr_game::known::actor;
-
-    #[test]
-    fn lines_end_without_a_blank_one() {
-        let slain = |fate| Slain {
-            name: "Enemy_FakeBat".into(),
-            distance: 2.0,
-            fate,
-        };
-        let both = Lines(vec![slain(Fate::Died), slain(Fate::NeverWoke)]);
-        let want = "Enemy_FakeBat 2.0 m: died\nEnemy_FakeBat 2.0 m: never woke, life put back";
-        assert_eq!(both.to_string(), want);
-    }
 
     #[test]
     fn a_boss_dies_by_the_event_its_pack_names_and_a_plain_enemy_by_none() {
@@ -781,18 +619,6 @@ mod tests {
         assert_eq!(
             death_event(&romfs, actor::ENEMY_DEKUBABA.get()).unwrap(),
             None
-        );
-    }
-
-    #[test]
-    fn a_target_is_a_hash_or_a_name() {
-        assert_eq!(
-            Quarry::parse("9866222048459639395"),
-            Quarry::Placement(Placement::GFCell1Carpenter.hash())
-        );
-        assert_eq!(
-            Quarry::parse("Enemy_FakeBat"),
-            Quarry::Name("Enemy_FakeBat".into())
         );
     }
 
@@ -885,6 +711,17 @@ mod tests {
         let wandered = actor(0x50, "Enemy_FakeMaster", [0.0, 0.0, 20.0], Some(1));
         assert!(rooms.holds(21, &wandered));
         assert!(Rooms(vec![]).holds(21, &big), "no placement tells: kept");
+    }
+
+    #[test]
+    fn a_placements_foe_is_its_own_and_never_another_placements() {
+        let own = |near: &[&Actor]| own(near.to_vec(), 1, [0.0; 3]).map(|a| a.at);
+        let its = actor(0x10, "Enemy_FakeBat", [9.0, 0.0, 0.0], Some(1));
+        let other = actor(0x20, "Enemy_FakeBat", [1.0, 0.0, 0.0], Some(2));
+        let unplaced = actor(0x30, "Enemy_FakeBat", [3.0, 0.0, 0.0], None);
+        assert_eq!(own(&[&other, &unplaced, &its]), Some(0x10));
+        assert_eq!(own(&[&other, &unplaced]), Some(0x30));
+        assert_eq!(own(&[&other]), None, "its own is dead already");
     }
 
     #[test]

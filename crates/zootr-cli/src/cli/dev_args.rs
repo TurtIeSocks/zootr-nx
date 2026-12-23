@@ -354,8 +354,8 @@ pub(super) enum DevCommand {
         #[arg(long)]
         pull: bool,
         /// The most steps to take.
-        #[arg(long, default_value_t = 12)]
-        max: usize,
+        #[arg(long, default_value = "12")]
+        max: std::num::NonZeroUsize,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,

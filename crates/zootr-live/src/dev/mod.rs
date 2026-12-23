@@ -189,7 +189,9 @@ fn refusal(outcome: Outcome) -> Option<anyhow::Error> {
     let why = match outcome {
         Outcome::Done | Outcome::Unanswered => return None,
         Outcome::Event => return Some(EventPlaying.into()),
-        Outcome::Soon => format!("another teleport in the last {GUARD} s"),
+        Outcome::Soon => {
+            format!("another teleport in the last {GUARD} s, or an age swap under way")
+        }
         Outcome::NoGame => "the game isn't up yet".into(),
         Outcome::Loading => "a map is loading".into(),
         Outcome::NotBuilt => "the request didn't take its arguments".into(),
@@ -314,11 +316,17 @@ impl<M: Memory> Dev<M> {
     /// Those of `areas`, by location name, that Link hasn't visited: the
     /// pause map leaves them out. An area with no visit flag (a boss's
     /// stage) is left out of the answer.
-    pub fn unvisited<'a>(&self, areas: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
-        let visited = |area: &str| self.flag(&format!("{}.{area}", flag::IS_VISIT_LOCATION));
-        (areas.into_iter())
-            .filter(|area| matches!(visited(area), Ok(false)))
-            .collect()
+    pub fn unvisited<'a>(&self, areas: impl IntoIterator<Item = &'a str>) -> Result<Vec<&'a str>> {
+        let mut unvisited = vec![];
+        for area in areas {
+            match self.flag(&format!("{}.{area}", flag::IS_VISIT_LOCATION)) {
+                Ok(false) => unvisited.push(area),
+                Ok(true) => {}
+                Err(e) if e.is::<live::Unheld>() => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(unvisited)
     }
 
     /// Whether Link holds what `key` (`gamedata::held_key`'s) counts.
@@ -708,7 +716,20 @@ fn floats<const N: usize>(bytes: &[u8]) -> [f32; N] {
     core::array::from_fn(|i| f32::from_le_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap()))
 }
 
-/// Poll `busy` every `tick` until it's false, or fail after `limit`.
+/// How [`wait_while`] fails when its limit runs out.
+#[derive(Debug)]
+struct StillBusy(Duration);
+
+impl fmt::Display for StillBusy {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "still busy after {:?}", self.0)
+    }
+}
+
+impl std::error::Error for StillBusy {}
+
+/// Poll `busy` every `tick` until it's false, or fail with [`StillBusy`]
+/// after `limit`.
 fn wait_while(
     mut busy: impl FnMut() -> Result<bool>,
     limit: Duration,
@@ -716,7 +737,7 @@ fn wait_while(
 ) -> Result<()> {
     let start = Instant::now();
     while busy()? {
-        ensure!(start.elapsed() <= limit, "still busy after {limit:?}");
+        ensure!(start.elapsed() <= limit, StillBusy(limit));
         std::thread::sleep(tick);
     }
     Ok(())
@@ -882,7 +903,7 @@ pub(crate) mod tests {
         assert_eq!(event.to_string(), "an event is playing");
         assert_eq!(
             refusal(Outcome::Soon).unwrap().to_string(),
-            "another teleport in the last 8 s"
+            "another teleport in the last 8 s, or an age swap under way"
         );
     }
 

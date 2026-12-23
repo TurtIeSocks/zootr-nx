@@ -582,7 +582,11 @@ pub(crate) async fn map_unseen(app: AppHandle) -> Res<Unseen> {
         let names = dump.areas.iter().map(|a| a.name.as_str());
         Ok(Unseen {
             unmapped: dev.maps_unfound()?.into_iter().map(String::from).collect(),
-            unvisited: dev.unvisited(names).into_iter().map(String::from).collect(),
+            unvisited: dev
+                .unvisited(names)?
+                .into_iter()
+                .map(String::from)
+                .collect(),
         })
     })
     .await

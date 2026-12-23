@@ -172,7 +172,8 @@ mod tests {
 
     #[test]
     fn a_warp_holds_by_the_flat_distance() {
-        assert_eq!(flat([0.0, 9.0, 0.0], [3.0, 0.0, 4.0]), 5.0);
-        assert!(flat([1.0, 2.0, 3.0], [1.5, 0.5, 3.0]) <= HELD);
+        let at = [1.0, 2.0, 3.0];
+        assert!(stayed(at, [1.0, 11.0, 3.0], None), "height doesn't count");
+        assert!(!stayed(at, [1.0 + 2.0 * SETTLED, 2.0, 3.0], None));
     }
 }

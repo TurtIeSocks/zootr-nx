@@ -97,7 +97,7 @@ impl Native {
     fn frames(&mut self, ms: u64) -> Result<u64> {
         if self.fps.is_none() {
             let fps = self.status()?["fps"].as_f64().filter(|f| *f >= 1.0);
-            self.fps = Some(fps.map_or(FPS, f64::round));
+            self.fps = fps.map(f64::round);
         }
         Ok(frames(ms, self.fps.unwrap_or(FPS)))
     }
@@ -110,7 +110,7 @@ impl Native {
     fn quitting(&mut self, process: Option<u32>, within: Duration) -> Result<Closed> {
         let start = Instant::now();
         if let Some(pid) = process
-            && peer::holds(pid, &self.socket).is_err()
+            && !peer::holds(pid, &self.socket)?
         {
             return Ok(Closed::Already);
         }
@@ -146,7 +146,11 @@ impl Native {
     /// End process `pid`, once it is shown to hold the game's socket, and
     /// say so once the game is down.
     fn end(&self, pid: u32) -> Result<Closed> {
-        peer::holds(pid, &self.socket)?;
+        ensure!(
+            peer::holds(pid, &self.socket)?,
+            "process {pid} doesn't hold the socket listening on {}",
+            self.socket.display()
+        );
         peer::end(pid)?;
         let start = Instant::now();
         while self.running() {
@@ -181,7 +185,9 @@ impl Input for Native {
         if let Some(t) = &self.claims {
             t.claim_settings()?;
         }
-        zootr_game::platform::command(&self.app)
+        // The last game's.
+        (self.fps, self.bridge) = (None, None);
+        let mut game = zootr_game::platform::command(&self.app)
             .args(&self.args)
             .envs(with_save(&self.env, save))
             .stdin(Stdio::null())
@@ -189,6 +195,9 @@ impl Input for Native {
             .stderr(Stdio::null())
             .spawn()
             .with_context(|| format!("starting {}", self.app.display()))?;
+        // Waited on, or a game that exits stays a zombie for as long as this
+        // process runs.
+        std::thread::spawn(move || game.wait());
         Ok(())
     }
 
@@ -264,9 +273,14 @@ mod tests {
     use super::*;
     use zootr_game::known::map;
 
-    /// A game that answers every request with ok, and hands each request
-    /// to the test.
+    /// A game at 60 frames a second that answers every request with ok, and
+    /// hands each request to the test.
     fn fake(name: &str) -> (Native, mpsc::Receiver<Value>, scratch::Scratch) {
+        at_rate(name, json!(60.0))
+    }
+
+    /// [`fake`], saying `fps` for its frame rate.
+    fn at_rate(name: &str, fps: Value) -> (Native, mpsc::Receiver<Value>, scratch::Scratch) {
         let path = scratch::short(&format!("zootr-native-{name}"));
         let listener = UnixListener::bind(&path).unwrap();
         let (tx, rx) = mpsc::channel();
@@ -275,7 +289,7 @@ mod tests {
             let mut out = stream.try_clone().unwrap();
             for line in BufReader::new(stream).lines() {
                 let req: Value = serde_json::from_str(&line.unwrap()).unwrap();
-                let reply = json!({"id": req["id"], "ok": true, "state": "play", "map": map::KOKIRI_FOREST_CHILD.get()});
+                let reply = json!({"id": req["id"], "ok": true, "state": "play", "fps": fps, "map": map::KOKIRI_FOREST_CHILD.get()});
                 tx.send(req).unwrap();
                 writeln!(out, "{reply}").unwrap();
             }
@@ -296,7 +310,7 @@ mod tests {
             req
         };
         game.press("A").unwrap();
-        // The first hold reads the frame rate: the fake says none, so 60.
+        // The first hold reads the frame rate, the rest go by it.
         assert_eq!(next(), json!({"cmd": "status"}));
         assert_eq!(next(), json!({"cmd": "press", "buttons": "A", "frames": 9}));
         game.hold("ZL+A", 1000).unwrap();
@@ -321,6 +335,17 @@ mod tests {
             map::KOKIRI_FOREST_CHILD.get()
         );
         assert_eq!(next(), json!({"cmd": "status"}));
+    }
+
+    /// A hold goes by 60 meanwhile.
+    #[test]
+    fn a_frame_rate_the_game_does_not_say_is_asked_for_again() {
+        let (mut game, sent, _socket) = at_rate("no-rate", Value::Null);
+        for _ in 0..2 {
+            game.hold("A", 1000).unwrap();
+            assert_eq!(sent.recv().unwrap()["cmd"], "status");
+            assert_eq!(sent.recv().unwrap()["frames"], 60);
+        }
     }
 
     #[test]
@@ -455,7 +480,7 @@ mod tests {
             "{err}"
         );
         assert!(!both.gone(), "still up");
-        super::peer::holds(two, &socket).unwrap();
+        assert!(super::peer::holds(two, &socket).unwrap());
         // Dropping `both` ends its process group, the forked one included.
     }
 

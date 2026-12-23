@@ -413,7 +413,7 @@ impl fmt::Display for Warped {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let Self { done, target, .. } = self;
         let by = match &self.placed {
-            None => format!("beside {target}"),
+            None => format!("to {target}"),
             Some(Placed { spot, live, .. }) => {
                 let from = if *live { "live" } else { "placed" };
                 format!("{} {target} (where it stands {from})", spot.words())
@@ -503,7 +503,7 @@ mod tests {
             yaw: None,
             thrown: None,
         };
-        assert_eq!(by_spot.to_string(), "warped beside 1,2,3");
+        assert_eq!(by_spot.to_string(), "warped to 1,2,3");
         let by_actor = |spot, live| {
             let placed = Some(Placed {
                 spot,
@@ -593,7 +593,7 @@ mod tests {
         };
         assert_eq!(
             onto_point.to_string(),
-            "thrown back by the game to -38.0,104.8,100.0, 0.0 m off the warp beside -38,96,100"
+            "thrown back by the game to -38.0,104.8,100.0, 0.0 m off the warp to -38,96,100"
         );
     }
 

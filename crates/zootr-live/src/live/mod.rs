@@ -389,7 +389,7 @@ fn outside(kind: &str, e: &[u8], shape: Shape) -> Result<Option<(u64, usize)>> {
             let e = &e[at..];
             Some((
                 Values::VALUES.read(e).addr(),
-                sized(kind, Values::LEN.read(e) * width)?,
+                sized(kind, Values::LEN.read(e).saturating_mul(width))?,
             ))
         }
     })
@@ -496,7 +496,7 @@ pub mod swim;
 
 pub use bridge::{Bridge, CLOSED, FULL, GONE, PATIENCE, Refused, Unanswered};
 pub use deadline::{Deadline, GRACE, OutOfTime, is_final};
-pub use game::{Game, Main, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported};
+pub use game::{Game, Main, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported, never_attaches};
 // A name's hash is GameData's own: the crates below read it too.
 pub use lookup::{
     Places, Unheld, bools, inline, locate, nonzero, read, read_as, set, value, value_with, write_as,

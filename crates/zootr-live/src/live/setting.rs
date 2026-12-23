@@ -6,10 +6,12 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::{Game, Memory, hash, locate, read};
-use zootr_game::gamedata::GameData;
+use super::lookup::saved_at;
+use super::{Game, Memory, hash, inline, read};
+use zootr_game::gamedata::{GameData, Info};
 
-/// A value held inline, as its bytes and the saved copy after them.
+/// A value held inline, as its bytes and its saved copy's: empty for one
+/// that has none.
 #[derive(Clone, Debug, Serialize)]
 pub struct Bytes {
     pub value: Vec<u8>,
@@ -25,7 +27,8 @@ impl fmt::Display for Bytes {
 /// What the game holds of the value.
 #[derive(Debug, Serialize)]
 pub enum Held {
-    /// An array or a binary isn't held inline: read whole.
+    /// An array or a binary isn't held inline: read whole, after the write
+    /// when there was one.
     Whole(String),
     Inline {
         kind: &'static str,
@@ -129,11 +132,23 @@ fn look(
             set.choices = info.choices.clone();
             set.default = info.default.clone();
         }
-        false => info.check(name, value)?,
+        false => check(&info, name, value)?,
     }
     let hash = hash(name)?;
     let game = attach(!asking)?;
     apply(&game, game.global(), &gd, hash, value, set)
+}
+
+/// GameData's check of `value`: an array's one by one. A binary's hex is
+/// checked as it's written.
+fn check(info: &Info, name: &str, value: &str) -> Result<()> {
+    match &*info.kind {
+        "Binary" => Ok(()),
+        k if k.ends_with("Array") => value
+            .split(',')
+            .try_for_each(|v| info.check(name, v.trim())),
+        _ => info.check(name, value),
+    }
 }
 
 /// [`set_named`]'s work on the game's memory, noting in `set` what it
@@ -147,18 +162,20 @@ fn apply(
     set: &mut Set,
 ) -> Result<()> {
     let asking = value == "?";
-    let located = locate(mem, global, hash);
-    if let (Err(_), true) = (&located, asking) {
+    let Some((kind, at, len)) = inline(mem, global, hash)? else {
+        if !asking {
+            super::set(mem, global, hash, value)?;
+        }
         set.held = Some(Held::Whole(read(mem, gd, global, hash)?));
         return Ok(());
-    }
-    let (kind, at, len) = located?;
+    };
     let mut note = |was, now| set.held = Some(Held::Inline { kind, at, was, now });
     let seen = || -> Result<Bytes> {
-        let both = mem.read(at, len * 2)?;
+        let saved = saved_at(kind, len);
+        let both = mem.read(at, saved.unwrap_or(0) + len)?;
         Ok(Bytes {
             value: both[..len].to_vec(),
-            saved: both[len..].to_vec(),
+            saved: saved.map_or(Vec::new(), |after| both[after..].to_vec()),
         })
     };
     note(None, None);
@@ -307,6 +324,20 @@ mod tests {
         let (done, set) = lookup("?", &Fake::new(Vec::new()));
         assert!(done.is_err());
         assert_eq!(set.to_string(), "FakeCount takes one of: a\ndefault: 0");
+    }
+
+    #[test]
+    fn an_array_is_checked_number_by_number() {
+        let info = |kind: &str| Info {
+            kind: kind.into(),
+            input: zootr_game::value::input(kind),
+            choices: Vec::new(),
+            default: None,
+        };
+        assert!(check(&info("IntArray"), "FakeList", "4, 7").is_ok());
+        assert!(check(&info("IntArray"), "FakeList", "4, x").is_err());
+        assert!(check(&info("Binary"), "FakeTake", "0380 80").is_ok());
+        assert!(check(&info("Int"), "FakeCount", "4, 7").is_err());
     }
 
     #[test]

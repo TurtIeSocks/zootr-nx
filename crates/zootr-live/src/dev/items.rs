@@ -38,6 +38,11 @@ impl<M: Memory> Dev<M> {
     ) -> Result<ItemsView> {
         let (loaded, texts) = self.loaded(inv)?;
         let edits = loaded.edits(pouch, &texts, at, intent)?;
+        // Before the first move: a refusal changes nothing.
+        ensure!(
+            edits.iter().all(|e| e.index == 0),
+            "the grid wrote an array element"
+        );
         for change in loaded.moves(at, &edits) {
             match change {
                 Move::Give(actor) => {
@@ -50,7 +55,6 @@ impl<M: Memory> Dev<M> {
             }
         }
         for edit in edits {
-            ensure!(edit.index == 0, "the grid wrote an array element");
             live::set(self.game(), self.global(), edit.hash, &edit.value)?;
         }
         self.items(inv, pouch)

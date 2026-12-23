@@ -322,12 +322,14 @@ pub fn play<M: Memory, I: Input>(
     }
     let mut watch = Watch::start(dev, gd)?;
     trace::trace(dev, input, &steps(&notes), 0.0, None)?;
-    let (registered, mut changes) = listen(
+    let heard = listen(
         in_songbook,
         |within| until(dev, false, within),
         || watch.changes(),
         || input.press("B"),
-    )?;
+    );
+    // Never left out in Link's hands by an error, which stays the one said.
+    let (registered, mut changes) = heard.inspect_err(|_| drop(input.press("B")))?;
     changes.extend(watch.changes()?);
     let (flags, changed) = evidence::split(&changes);
     let now = dev.state()?.map;

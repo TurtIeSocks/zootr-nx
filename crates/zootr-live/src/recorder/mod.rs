@@ -400,11 +400,11 @@ fn record<S: Fn(Event)>(
     let mut muted = HashSet::new();
     for tick in 1.. {
         std::thread::sleep(live::TICK);
-        if stop.load(Ordering::Relaxed) {
-            return out.end("stopped".into());
-        }
         for ask in (out.asks)() {
             out.ask(ask, &mut muted);
+        }
+        if stop.load(Ordering::Relaxed) {
+            return out.end("stopped".into());
         }
         if tick % every != 0 {
             continue;
@@ -457,11 +457,12 @@ impl Recorder {
                 None
             }
         };
+        // Anything asked before this session is for one that's gone. The
+        // hub takes asks for this one from the moment it's started.
+        asks();
         send(Event::Started {
             session: session.clone(),
         });
-        // Anything asked before this session is for one that's gone.
-        asks();
         let mut out = Out {
             send,
             asks,
@@ -490,11 +491,14 @@ impl Recorder {
                 record(next, 1, &mut out, &flag, why);
             }
             Pick::Saves(dir) => {
-                let mut watcher = Watcher::default();
+                let (mut watcher, mut closed) = (Watcher::default(), false);
                 let next = |muted: &HashSet<u32>| {
-                    if !target.running() {
+                    if closed {
                         bail!(CLOSED);
                     }
+                    // Asked before the look, so one look comes after the
+                    // game's last save.
+                    closed = !target.running();
                     let wanted = |e: ounce_formats::SaveEntry| !muted.contains(&e.hash);
                     let looked = watcher.look(&gd, &savefile::files(&dir)?, wanted);
                     Ok((looked.into_iter().flat_map(|(_, c)| c).collect(), vec![]))

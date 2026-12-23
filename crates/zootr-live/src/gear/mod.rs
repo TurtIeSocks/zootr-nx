@@ -191,7 +191,8 @@ pub(crate) fn put_on<M: Memory, I: Input>(
 }
 
 /// Run `give`, the count at `stock` (an Int's hash, when the item has a
-/// count) as it was after: whatever it was, zero included.
+/// count) as it was after, a failed give too: whatever it was, zero
+/// included.
 fn keeping<M: Memory>(
     mem: &M,
     global: u64,
@@ -203,8 +204,9 @@ fn keeping<M: Memory>(
     };
     let was = live::value(mem, global, hash)?;
     let was = i32::from_le_bytes(was.as_slice().try_into().context("a count is 4 bytes")?);
-    give()?;
-    live::set(mem, global, hash, &was.to_string())
+    let given = give();
+    let kept = live::set(mem, global, hash, &was.to_string());
+    given.and(kept)
 }
 
 /// What [`equip`] of `item` came to.

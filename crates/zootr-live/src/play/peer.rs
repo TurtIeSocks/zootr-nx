@@ -18,7 +18,7 @@ pub(super) fn peer(socket: &Path) -> Result<u32> {
 }
 
 #[cfg(not(target_os = "linux"))]
-pub(super) fn holds(pid: u32, socket: &Path) -> Result<()> {
+pub(super) fn holds(pid: u32, socket: &Path) -> Result<bool> {
     anyhow::bail!(
         "can't tell whether process {pid} holds {} here",
         socket.display()
@@ -110,17 +110,21 @@ mod linux {
         uid == me()
     }
 
-    /// Refuses unless process `pid` holds the socket listening on `socket`:
-    /// that socket's inode, from `/proc/net/unix`, is among its open files.
-    pub(in super::super) fn holds(pid: u32, socket: &Path) -> Result<()> {
-        let links = listening(socket)?;
-        let held = held(pid, &links).with_context(|| format!("reading /proc/{pid}/fd"))?;
-        ensure!(
-            held,
-            "process {pid} doesn't hold the socket listening on {}",
-            socket.display()
-        );
-        Ok(())
+    /// Whether process `pid`, of this user, holds the socket listening on
+    /// `socket`: that socket's inode, from `/proc/net/unix`, is among its
+    /// open files. A process that's gone holds none.
+    pub(in super::super) fn holds(pid: u32, socket: &Path) -> Result<bool> {
+        let links = links(socket)?;
+        let gone = |e: &std::io::Error| e.kind() == std::io::ErrorKind::NotFound;
+        let held = match std::fs::metadata(format!("/proc/{pid}")) {
+            Ok(process) if !owned(process.uid()) => Ok(false),
+            Ok(_) => held(pid, &links),
+            Err(e) => Err(e),
+        };
+        match held {
+            Err(e) if gone(&e) => Ok(false),
+            held => held.with_context(|| format!("reading /proc/{pid}/fd")),
+        }
     }
 
     /// The one process of this user holding the socket listening on
@@ -169,18 +173,24 @@ mod linux {
         matches!(e.kind(), NotFound | PermissionDenied)
     }
 
-    /// The open-file links (`socket:[INODE]`) of the sockets listening on
-    /// `socket`, at least one.
+    /// The open-file links of the sockets listening on `socket`, at least
+    /// one.
     fn listening(socket: &Path) -> Result<Vec<PathBuf>> {
-        let table = std::fs::read_to_string("/proc/net/unix")
-            .context("reading the listening sockets in /proc/net/unix")?;
-        let inodes = listeners(&table, socket);
+        let links = links(socket)?;
         ensure!(
-            !inodes.is_empty(),
+            !links.is_empty(),
             "no socket listens on {} in /proc/net/unix",
             socket.display()
         );
-        Ok((inodes.iter())
+        Ok(links)
+    }
+
+    /// The open-file links (`socket:[INODE]`) of the sockets listening on
+    /// `socket`, if any.
+    fn links(socket: &Path) -> Result<Vec<PathBuf>> {
+        let table = std::fs::read_to_string("/proc/net/unix")
+            .context("reading the listening sockets in /proc/net/unix")?;
+        Ok((listeners(&table, socket).iter())
             .map(|i| format!("socket:[{i}]").into())
             .collect())
     }
@@ -291,11 +301,12 @@ mod linux {
         fn the_peer_and_holder_of_a_socket_is_the_child_listening_on_it() {
             let (listening, socket) = kids::frozen("zootr-peer", 64);
             assert_eq!(peer(&socket).unwrap(), listening.id());
-            holds(listening.id(), &socket).unwrap();
+            assert!(holds(listening.id(), &socket).unwrap());
             let idle = kids::sleeping();
-            let err = holds(idle.id(), &socket).unwrap_err().to_string();
-            assert!(err.contains("doesn't hold"), "{err}");
+            assert!(!holds(idle.id(), &socket).unwrap());
+            let was = listening.id();
             drop(listening);
+            assert!(!holds(was, &socket).unwrap(), "gone");
             assert!(peer(&socket).is_err(), "nobody listens");
         }
 
