@@ -5,11 +5,12 @@ use std::collections::BTreeSet;
 
 use oot_api::Ability;
 
+use super::tests::ctx;
 use super::{Book, Ctx, Have, holding};
 use crate::buildings::{BUILDINGS, NAMES};
 use crate::known::Name;
 use crate::known::ours::name;
-use crate::settings::{At, NewGame, Setting, Settings};
+use crate::settings::{At, NewGame, Setting, Settings, schema};
 use crate::vocab::{Beat, Item};
 use crate::world::Era;
 
@@ -17,6 +18,58 @@ use crate::world::Era;
 fn game(on: &[Setting]) -> NewGame {
     let settings: Settings = (on.iter()).map(|&id| (id, true.into())).collect();
     NewGame::from_settings(&settings).unwrap()
+}
+
+/// Each item with a Both Ages toggle: at its own age with the toggle
+/// off, at either age with it on, and no other toggle opens it.
+#[test]
+fn each_both_ages_toggle_opens_its_item_to_the_other_age() {
+    needs_names!();
+    let book = Book::load().unwrap();
+    let cases = [
+        (Ability::KokiriSword, Item::KokiriSword, Era::Child),
+        (Ability::MasterSword, Item::MasterSword, Era::Adult),
+        (Ability::BiggoronsSword, Item::BiggoronsSword, Era::Adult),
+        (Ability::DekuShield, Item::DekuShieldChest, Era::Child),
+        (Ability::MirrorShield, Item::MirrorShield, Era::Adult),
+        (Ability::Bow, Item::Bow, Era::Adult),
+        (Ability::Slingshot, Item::Slingshot, Era::Child),
+        (Ability::Hammer, Item::MegatonHammer, Era::Adult),
+        (Ability::Hookshot, Item::Hookshot, Era::Adult),
+        (Ability::Longshot, Item::Longshot, Era::Adult),
+        (Ability::Boomerang, Item::Boomerang, Era::Child),
+        (Ability::Sticks, Item::StickBag, Era::Child),
+        (Ability::IronBoots, Item::IronBoots, Era::Adult),
+        (Ability::HoverBoots, Item::HoverBoots, Era::Adult),
+        (Ability::ZoraTunic, Item::ZoraTunic, Era::Adult),
+        (Ability::GoronTunic, Item::GoronTunic, Era::Adult),
+        (Ability::SilverGauntlets, Item::SilverGauntlets, Era::Adult),
+        (Ability::GoldGauntlets, Item::GoldenGauntlets, Era::Adult),
+    ];
+    let toggle = |ability: Ability| match ability {
+        Ability::BiggoronsSword => "biggoron-sword",
+        Ability::Sticks => "deku-sticks",
+        Ability::GoldGauntlets => "golden-gauntlets",
+        other => other.word(),
+    };
+    let every: Vec<_> = (schema().iter().map(|d| d.id))
+        .filter(|id| id.word().starts_with("both-ages-"))
+        .collect();
+    for (ability, item, home) in cases {
+        let word = format!("both-ages-{}", toggle(ability));
+        let (ours, others): (Vec<_>, Vec<_>) = every.iter().partition(|t| t.word() == word);
+        assert_eq!(ours.len(), 1, "no toggle {word}");
+        let held = holding(&[item]);
+        let eras = |on: Vec<Setting>| {
+            let on: Vec<At> = on.into_iter().map(At::On).collect();
+            let need = book.resolve(ability, &ctx(false, &on)).unwrap();
+            [Era::Child, Era::Adult].map(|era| need.met(&held, era))
+        };
+        let home_only = [home == Era::Child, home == Era::Adult];
+        assert_eq!(eras(vec![]), home_only, "{ability} off");
+        assert_eq!(eras(others), home_only, "{ability} off, the rest on");
+        assert_eq!(eras(ours), [true, true], "{ability} on");
+    }
 }
 
 /// The Golden Gauntlets lift what the Silver do, so a child with either
@@ -31,12 +84,8 @@ fn a_child_lifts_silver_rocks_in_the_golden_gauntlets_too() {
         Setting::BothAgesGoldenGauntlets,
     );
     let lifts = |on: &[Setting], held| {
-        let ctx = Ctx {
-            progressive: false,
-            on: on.iter().map(|s| s.to_string()).collect(),
-            ..Ctx::for_checks()
-        };
-        let need = book.resolve(Ability::SilverGauntlets, &ctx).unwrap();
+        let on: Vec<At> = on.iter().copied().map(At::On).collect();
+        let need = (book.resolve(Ability::SilverGauntlets, &ctx(false, &on))).unwrap();
         need.met(&holding(&[held]), Era::Child)
     };
     for (on, in_silver, in_gold) in [

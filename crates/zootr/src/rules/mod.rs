@@ -193,7 +193,7 @@ mod tests {
     use super::*;
     use crate::gifts;
     use crate::known::{actor, item, map};
-    use crate::vocab::{Beat, Event, Item};
+    use crate::vocab::{Beat, Event};
 
     use crate::settings::{At, Bombchus, Setting, Words};
     use crate::world::Era;
@@ -261,56 +261,6 @@ mod tests {
         // The game swapping a map with no rule would hide a check from logic.
         assert!(book.alternative(map::KAKARIKO_VILLAGE_ADULT, &c).is_err());
         assert!(Book::from_files(&[ok, ("a.toml", rule), ("b.toml", rule)]).is_err());
-    }
-
-    /// Each item with a Both Ages toggle: at its own age with the toggle
-    /// off, at either age with it on, and no other toggle opens it.
-    #[test]
-    fn each_both_ages_toggle_opens_its_item_to_the_other_age() {
-        needs_names!();
-        let book = Book::load().unwrap();
-        let cases = [
-            (Ability::KokiriSword, Item::KokiriSword, Era::Child),
-            (Ability::MasterSword, Item::MasterSword, Era::Adult),
-            (Ability::BiggoronsSword, Item::BiggoronsSword, Era::Adult),
-            (Ability::DekuShield, Item::DekuShieldChest, Era::Child),
-            (Ability::MirrorShield, Item::MirrorShield, Era::Adult),
-            (Ability::Bow, Item::Bow, Era::Adult),
-            (Ability::Slingshot, Item::Slingshot, Era::Child),
-            (Ability::Hammer, Item::MegatonHammer, Era::Adult),
-            (Ability::Hookshot, Item::Hookshot, Era::Adult),
-            (Ability::Longshot, Item::Longshot, Era::Adult),
-            (Ability::Boomerang, Item::Boomerang, Era::Child),
-            (Ability::Sticks, Item::StickBag, Era::Child),
-            (Ability::IronBoots, Item::IronBoots, Era::Adult),
-            (Ability::HoverBoots, Item::HoverBoots, Era::Adult),
-            (Ability::ZoraTunic, Item::ZoraTunic, Era::Adult),
-            (Ability::GoronTunic, Item::GoronTunic, Era::Adult),
-            (Ability::SilverGauntlets, Item::SilverGauntlets, Era::Adult),
-            (Ability::GoldGauntlets, Item::GoldenGauntlets, Era::Adult),
-        ];
-        let toggle = |ability: Ability| match ability {
-            Ability::BiggoronsSword => "biggoron-sword",
-            Ability::Sticks => "deku-sticks",
-            Ability::GoldGauntlets => "golden-gauntlets",
-            other => other.word(),
-        };
-        let every = crate::ageless::toggles::TOGGLES.map(|t| t.id);
-        for (ability, item, home) in cases {
-            let word = format!("both-ages-{}", toggle(ability));
-            let (ours, others): (Vec<_>, Vec<_>) = every.iter().partition(|t| t.word() == word);
-            assert_eq!(ours.len(), 1, "no toggle {word}");
-            let held = crate::rules::holding(&[item]);
-            let eras = |on: Vec<Setting>| {
-                let on: Vec<At> = on.into_iter().map(At::On).collect();
-                let need = book.resolve(ability, &ctx(false, &on)).unwrap();
-                [Era::Child, Era::Adult].map(|era| need.met(&held, era))
-            };
-            let home_only = [home == Era::Child, home == Era::Adult];
-            assert_eq!(eras(vec![]), home_only, "{ability} off");
-            assert_eq!(eras(others), home_only, "{ability} off, the rest on");
-            assert_eq!(eras(ours), [true, true], "{ability} on");
-        }
     }
 
     #[test]
