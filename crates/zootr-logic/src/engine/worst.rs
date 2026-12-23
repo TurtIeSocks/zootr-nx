@@ -579,7 +579,7 @@ mod tests {
         }
     }
 
-    fn random(rng: &mut crate::rng::Rng) -> Graph {
+    fn random(rng: &mut zootr_game::rng::Rng) -> Graph {
         let mut below = |n: usize| rng.below(n as u64) as usize;
         let (nodes, locks, words) = (3 + below(4), 1 + below(3), below(3));
         let need = |below: &mut dyn FnMut(usize) -> usize| {
@@ -617,7 +617,7 @@ mod tests {
 
     #[test]
     fn the_rules_agree_with_every_spend_order() {
-        let mut rng = crate::rng::Rng::new(7);
+        let mut rng = zootr_game::rng::Rng::new(7);
         for _ in 0..1000 {
             let g = random(&mut rng);
             let all = g.locks as u32;

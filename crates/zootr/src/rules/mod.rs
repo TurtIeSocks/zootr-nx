@@ -19,9 +19,10 @@ pub(crate) mod files;
 pub(crate) mod friendly;
 pub(crate) mod halves;
 mod item;
+#[cfg(test)]
+pub(crate) use item::holding;
 pub(crate) use item::{item, names as names_held};
 pub mod kinds;
-mod lang;
 pub mod quest_gates;
 pub mod rooms;
 pub mod rule_box;
@@ -38,8 +39,8 @@ pub use check::{CheckEntry, Takes};
 pub use ctx::Ctx;
 pub use data::{LOGIC_DIR, Origin};
 pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
-pub use lang::{Have, Need, texts};
 pub use words::{Words, water_word};
+pub use zootr_logic::engine::{Have, Need, texts};
 pub use zootr_logic::files::{ALWAYS, NEVER};
 pub use zootr_logic::lang::{Expr, flag_hash, parse};
 
@@ -297,7 +298,7 @@ mod tests {
             let word = format!("both-ages-{}", toggle(ability));
             let (ours, others): (Vec<_>, Vec<_>) = every.iter().partition(|t| t.word() == word);
             assert_eq!(ours.len(), 1, "no toggle {word}");
-            let held = Have::of(&[item]);
+            let held = crate::rules::holding(&[item]);
             let eras = |on: Vec<Setting>| {
                 let on: Vec<At> = on.into_iter().map(At::On).collect();
                 let need = book.resolve(ability, &ctx(false, &on)).unwrap();

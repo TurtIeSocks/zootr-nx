@@ -1,7 +1,7 @@
 [package]
 name = "zootr-logic"
 version.workspace = true
-description = "The logic parser: it reads the logic data into plain Rust values"
+description = "Logic: the parser of its data, and the engine that plays a world"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
@@ -12,6 +12,7 @@ ounce-formats.workspace = true
 schemars.workspace = true
 serde.workspace = true
 toml.workspace = true
+zootr-game.workspace = true
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]

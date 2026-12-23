@@ -193,9 +193,8 @@ impl Book {
 mod tests {
     use oot_api::Ability;
 
-    use super::super::Have;
-    use super::super::lang;
     use super::super::tests::{ctx, have};
+    use super::super::{Have, flag_hash};
     use super::*;
     use crate::known::item;
     use crate::progressive::Lines;
@@ -542,7 +541,7 @@ mod tests {
         h.set("Fake_Flag");
         assert!(flag.met(&h, Era::Child));
         // A room file names the same flag by its hash.
-        let hash = lang::flag_hash("Fake_Flag").unwrap();
+        let hash = flag_hash("Fake_Flag").unwrap();
         let by_hash = book.resolve(format!("flag:#{hash:08X}"), &c).unwrap();
         assert!(by_hash.met(&h, Era::Child) && !by_hash.met(&have(&[]), Era::Child));
         // And a flag held by its hash answers to its name.

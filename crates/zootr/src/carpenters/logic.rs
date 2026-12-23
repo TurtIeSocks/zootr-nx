@@ -151,7 +151,7 @@ mod tests {
 
     /// Link with `items` and `copies` Fortress key copies.
     fn have(items: &[Item], copies: usize) -> Have {
-        let mut have = Have::of(items);
+        let mut have = crate::rules::holding(items);
         (0..copies).for_each(|_| have.add(&key_tints::fortress()));
         have
     }

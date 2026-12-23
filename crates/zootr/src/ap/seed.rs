@@ -352,7 +352,7 @@ impl Seed {
         let edges = w.edges.iter().map(|e| e.need.to_string());
         let locations = w.locations.iter().map(|l| l.need.to_string());
         let sources = w.sources.iter().map(|s| s.need.to_string());
-        let goal = w.goal().iter().map(|(_, n)| n.to_string());
+        let goal = w.goal.iter().map(|(_, n)| n.to_string());
         let all: Vec<String> = edges.chain(locations).chain(sources).chain(goal).collect();
         all.join("\n")
     }

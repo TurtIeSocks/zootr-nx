@@ -20,7 +20,6 @@ use crate::{key_rooms, key_tints};
 pub mod doors;
 mod modes;
 mod place;
-pub mod worst;
 pub use modes::KeyModes;
 pub use place::{DUNGEONS, KeyPlace, dungeon_in, dungeon_of};
 

@@ -258,7 +258,7 @@ impl Standing {
         for e in self.events.iter().filter(|e| !undone.contains(&e.item)) {
             e.give(&mut have);
         }
-        let from = [self.world.start()];
+        let from = [self.world.start];
         let play = (self.world).play_in(&from, &|_| true, &keep, &have, &HashMap::new());
         let firsts = self.world.firsts_in(&have, &play.reached, &keep);
         self.first = (firsts.into_iter())

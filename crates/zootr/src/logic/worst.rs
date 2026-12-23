@@ -1,5 +1,5 @@
 //! Each dungeon's key rules: the worst-order calculator
-//! ([`crate::keys::worst`]) over the world logic plays, one part at each
+//! ([`zootr_logic::engine::worst`]) over the world logic plays, one part at each
 //! age a node.
 
 use std::collections::HashMap;
@@ -10,7 +10,6 @@ use super::rooms::RoomPlaces;
 use super::scope::Scope;
 use super::{Place, World};
 use crate::dungeon::Dungeon;
-use crate::keys::worst::{self, Form, Graph, Pair, Words};
 use crate::rules::rooms::key_rules::{self, KEYS, KeyRule};
 use crate::rules::rooms::tree::{self, DERIVED};
 use crate::rules::rooms::{LOCK, room_part};
@@ -18,6 +17,7 @@ use crate::rules::{ALWAYS, Book, Ctx, Expr, NEVER, Need};
 use crate::settings::{At, NewGame, Setting};
 use crate::vocab;
 use crate::world::Era;
+use zootr_logic::engine::worst::{self, Form, Graph, Pair, Words};
 
 /// One node's rule: a part of the dungeon at one age.
 #[derive(Debug)]
@@ -732,7 +732,7 @@ mod tests {
             }
             let sources =
                 |s: &super::super::Source| s.item != ring && (song_of_time || s.item != song);
-            let at = [world.start()];
+            let at = [world.start];
             let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
             let seen = world.seen(&play.have);
             chests.map(|hash| {

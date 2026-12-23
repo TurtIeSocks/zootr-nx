@@ -145,7 +145,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let (checks, events) = cx.rows(&mut rules, &seeds, &pooled, &mut ids)?;
     let goal = cx.at(
         &mut rules,
-        w.goal().iter().map(|(p, need)| (*p, need)).collect(),
+        w.goal.iter().map(|(p, need)| (*p, need)).collect(),
     );
     let goal = cx.spots(goal.iter().map(|(place, spot)| (*place, spot.rule.clone())));
     let checks = cx.json_rows(checks.into_values().collect())?;

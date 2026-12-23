@@ -405,7 +405,7 @@ mod tests {
                 all.add(time);
             }
             let sources = |s: &super::super::Source| song || s.item != time;
-            let at = [world.start()];
+            let at = [world.start];
             let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
             let have = play.have;
             let seen = world.seen(&have);
@@ -477,7 +477,7 @@ mod tests {
                 all.items.remove(*item);
             }
             let sources = |s: &super::super::Source| !without.contains(&s.item.as_str());
-            let at = [world.start()];
+            let at = [world.start];
             let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
             let seen = world.seen(&play.have);
             // The platform's purple rupee.
@@ -513,7 +513,7 @@ mod tests {
             let all = crate::fill::everything(&crate::fill::start(&new_game), pool);
             let sources =
                 |s: &super::super::Source| child_plays || s.name != "Recorded the Scarecrow's Song";
-            let at = [world.start()];
+            let at = [world.start];
             let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
             play.reached.contains(&BONOORU)
         };
@@ -549,7 +549,7 @@ mod tests {
                 all.items.remove(*item);
             }
             let sources = |s: &super::super::Source| !without.contains(&s.item.as_str());
-            let at = [world.start()];
+            let at = [world.start];
             let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
             let seen = world.seen(&play.have);
             (world.locations.iter())
@@ -624,7 +624,7 @@ mod tests {
                 }
             }
             let sources = |s: &super::super::Source| tunic || !tunics.contains(&s.item.as_str());
-            let at = [world.start()];
+            let at = [world.start];
             let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
             let seen = world.seen(&play.have);
             chests.map(|hash| {
@@ -700,13 +700,7 @@ mod tests {
         let pool = checks.iter().map(crate::keys::held);
         let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
         lacking.iter().for_each(|i| _ = all.items.remove(i.get()));
-        let play = world.play_in(
-            &[world.start()],
-            &|_| true,
-            &|_| true,
-            &all,
-            &HashMap::new(),
-        );
+        let play = world.play_in(&[world.start], &|_| true, &|_| true, &all, &HashMap::new());
         let seen = world.seen(&play.have);
         (world.locations.iter())
             .filter(|l| l.hash == hash && seen[l.place])

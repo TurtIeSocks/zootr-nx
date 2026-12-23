@@ -289,7 +289,10 @@ mod tests {
         let pay = ctx.wallet(rupees).unwrap();
         assert!(!pay.met(&Have::default(), Era::Adult));
         for wallet in [Item::AdultsWallet, Item::GiantsWallet] {
-            assert!(pay.met(&Have::of(&[wallet]), Era::Adult), "{wallet}");
+            assert!(
+                pay.met(&crate::rules::holding(&[wallet]), Era::Adult),
+                "{wallet}"
+            );
         }
     }
 }

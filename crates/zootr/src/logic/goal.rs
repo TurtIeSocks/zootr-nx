@@ -53,7 +53,7 @@ mod tests {
     use crate::dungeon::Dungeon;
     use crate::keys;
     use crate::known::ours;
-    use crate::rules::Have;
+    use crate::rules::{Have, holding};
     use crate::settings::{Bombchus, Bridge, NewGame, Setting, Trials, Words};
     use crate::vocab::{Beat, Item};
 
@@ -91,7 +91,7 @@ mod tests {
         let mut bosses = Have::default();
         bosses.add(&Beat::BongoBongo.id());
         bosses.add(&Beat::Twinrova.id());
-        let medallions = Have::of(&[
+        let medallions = holding(&[
             Item::ForestMedallion,
             Item::FireMedallion,
             Item::WaterMedallion,
@@ -117,7 +117,7 @@ mod tests {
         assert!(!up(Bridge::Vanilla, &medallions) && !up(Bridge::Vanilla, &none));
         assert!(up(Bridge::SixMedallions, &medallions));
         assert!(!up(Bridge::SixMedallions, &bosses) && !up(Bridge::SixMedallions, &none));
-        let forest = Have::of(&[Item::ForestMedallion]);
+        let forest = holding(&[Item::ForestMedallion]);
         assert!(up(Bridge::Custom, &forest) && !up(Bridge::Custom, &none));
         assert!(up(Bridge::Open, &none));
     }
@@ -149,28 +149,28 @@ mod tests {
             let room = |n: u32| format!("{}#{n:02}", map::INSIDE_GANON_CASTLE);
             let edges = adult_edges(&world, &room(1), &room(19));
             assert!(!edges.is_empty());
-            let goal = world.goal().iter().any(|(_, n)| n.met(have, Era::Adult));
+            let goal = world.goal.iter().any(|(_, n)| n.met(have, Era::Adult));
             (edges.iter().any(|e| e.need.met(have, Era::Adult)), goal)
         };
-        assert_eq!(tower(Trials::Done, &Have::of(&climb)), (true, true));
+        assert_eq!(tower(Trials::Done, &holding(&climb)), (true, true));
         for drop in [Item::Longshot, Item::BombBag] {
             let short: Vec<Item> = climb.iter().copied().filter(|i| *i != drop).collect();
             assert_eq!(
-                tower(Trials::Done, &Have::of(&short)),
+                tower(Trials::Done, &holding(&short)),
                 (true, false),
                 "the collapse: {drop}"
             );
         }
-        assert_eq!(tower(Trials::AllSix, &Have::of(&climb)), (false, false));
+        assert_eq!(tower(Trials::AllSix, &holding(&climb)), (false, false));
         let all = [&climb[..], &trials[..]].concat();
-        assert_eq!(tower(Trials::AllSix, &Have::of(&all)), (true, true));
+        assert_eq!(tower(Trials::AllSix, &holding(&all)), (true, true));
         // The Longshot is a Hookshot too, so the Hookshot goes with it.
         let hooks = [Item::Hookshot, Item::Longshot];
         let drops = (trials.iter().filter(|i| **i != hooks[0])).map(std::slice::from_ref);
         for drop in drops.chain([&hooks[..]]) {
             let less: Vec<Item> = all.iter().copied().filter(|i| !drop.contains(i)).collect();
             assert_eq!(
-                tower(Trials::AllSix, &Have::of(&less)),
+                tower(Trials::AllSix, &holding(&less)),
                 (false, false),
                 "{drop:?}"
             );
@@ -192,9 +192,9 @@ mod tests {
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
-        let mut have = Have::of(&[&CLIMB[..], &TRIALS[..]].concat());
+        let mut have = holding(&[&CLIMB[..], &TRIALS[..]].concat());
         keys::SINGLES.iter().for_each(|k| have.add(k));
-        let beaten = |have: &Have| world.goal().iter().any(|(_, n)| n.met(have, Era::Adult));
+        let beaten = |have: &Have| world.goal.iter().any(|(_, n)| n.met(have, Era::Adult));
         assert!(!beaten(&have), "without the trials' rupees");
         let castle =
             crate::silver::numbered().filter(|(_, p)| p.map == map::INSIDE_GANON_CASTLE.get());
@@ -211,7 +211,7 @@ mod tests {
             return;
         };
         let book = crate::rules::Book::load().unwrap();
-        let mut have = Have::of(&CLIMB);
+        let mut have = holding(&CLIMB);
         have.add(&crate::key_tints::boss(Dungeon::GanonsCastle));
         let beaten = |setting: Setting, have: &Have| {
             let settings = crate::settings::Settings::new()
@@ -225,7 +225,7 @@ mod tests {
             };
             let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
             let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
-            world.goal().iter().any(|(_, n)| n.met(have, Era::Adult))
+            world.goal.iter().any(|(_, n)| n.met(have, Era::Adult))
         };
         let soul = Setting::ShuffleGanonsSoul;
         assert!(beaten(Setting::ShuffleBossSouls, &have));
@@ -247,11 +247,11 @@ mod tests {
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
-        let climb = || Have::of(&CLIMB);
+        let climb = || holding(&CLIMB);
         let beaten = |keys: &[String]| {
             let mut have = climb();
             keys.iter().for_each(|k| have.add(k));
-            world.goal().iter().any(|(_, n)| n.met(&have, Era::Adult))
+            world.goal.iter().any(|(_, n)| n.met(&have, Era::Adult))
         };
         let castle = Dungeon::GanonsCastle;
         let (boss, ring) = (

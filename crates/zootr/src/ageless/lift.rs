@@ -54,7 +54,7 @@ mod tests {
     use crate::actors::resolved;
     use crate::game::dev_dump;
     use crate::known::Name;
-    use crate::rules::{Book, Ctx, Have};
+    use crate::rules::{Book, Ctx};
     use crate::settings::Setting;
     use crate::vocab::Item;
     use crate::world::Era;
@@ -103,7 +103,7 @@ mod tests {
                 ..Ctx::for_checks()
             };
             let need = book.resolve(Ability::SilverGauntlets, &ctx).unwrap();
-            need.met(&Have::of(&[held]), Era::Child)
+            need.met(&crate::rules::holding(&[held]), Era::Child)
         };
         for (on, in_silver, in_gold) in [
             (&[][..], false, false),

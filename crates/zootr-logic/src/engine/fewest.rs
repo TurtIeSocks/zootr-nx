@@ -9,10 +9,12 @@
 //! the paths found, not a proven minimum: two branches that each need
 //! their own items may count a shared one once per branch.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+
+use zootr_game::world::Era;
 
 use super::*;
-use crate::rules::flag_hash;
+use crate::lang::flag_hash;
 
 /// A rule with its item actors and flags as numbers.
 pub(super) enum Rule {
@@ -243,7 +245,7 @@ impl Fewest {
             places: vec![None; world.places.len()],
             sources: vec![None; world.sources.len()],
         };
-        run.places[world.start()] = Some(Set::new());
+        run.places[world.start] = Some(Set::new());
         run.settle(world);
         let mut out: HashMap<u64, Set> = HashMap::new();
         for (l, rule) in world.locations.iter().zip(&self.locations) {
