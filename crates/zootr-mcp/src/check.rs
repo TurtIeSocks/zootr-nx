@@ -430,7 +430,7 @@ yes = ["{goal}=0"]
             item::HOOKSHOT.get(),
             flag::PLAYER_STATUS_CURRENT_RUPEE.get(),
         );
-        let dir = std::env::temp_dir().join(format!("zootr-mcp-check-{}", std::process::id()));
+        let dir = scratch::dir("zootr-mcp-check");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("fake-reach.toml"), text).unwrap();
         let logs = || {
@@ -442,7 +442,6 @@ yes = ["{goal}=0"]
         };
         let before = logs();
         let checked = check(Path::new(DEV_DUMP), &dir, "fake-reach", &Build::default());
-        std::fs::remove_dir_all(&dir).ok();
         assert_eq!(
             logs(),
             before,

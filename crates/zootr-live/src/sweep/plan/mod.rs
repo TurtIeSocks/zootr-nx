@@ -551,7 +551,6 @@ mod tests {
                 &crate::progress::Run::silent(),
             )
             .unwrap();
-            std::fs::remove_dir_all(dir).unwrap();
             let planned = plan(&romfs, &report.spots).unwrap();
             (report.spots, planned)
         });

@@ -459,7 +459,6 @@ mod tests {
     #[test]
     fn a_probe_of_a_black_game_hangs_and_keeps_its_frame() {
         let dir = scratch::dir("zootr-hang");
-        _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let shot = dir.join("hang.png");
         // A game whose reads all fail and whose frames are all black: the
@@ -473,13 +472,11 @@ mod tests {
         let hang = probe(&crate::nav::sim::dev(), torn, LIMITS, &shot);
         assert!(matches!(hang, Some(Hang::Unread { .. })), "{hang:?}");
         assert!(!shot.exists());
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn a_shot_that_fails_keeps_the_last_frame_and_leaves_no_other() {
         let dir = scratch::dir("zootr-shoot");
-        _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let to = dir.join("frame.png");
         assert!(!shoot(&mut { UP }, &to).unwrap());
@@ -490,7 +487,6 @@ mod tests {
             .map(|e| e.unwrap().file_name())
             .collect();
         assert_eq!(left, ["frame.png"]);
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

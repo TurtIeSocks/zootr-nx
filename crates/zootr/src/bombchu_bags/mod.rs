@@ -284,7 +284,6 @@ mod tests {
             let bombs = actors(&expansion[EXPANDS]);
             assert!(!bombs.is_empty() && !bombs.contains(&chu), "{like}");
         }
-        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]

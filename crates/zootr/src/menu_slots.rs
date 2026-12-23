@@ -390,7 +390,6 @@ mod tests {
         let vanilla = BymlDoc::parse(&romfs.read(POUCH_TABLE).unwrap()).unwrap();
         write(&mut builder, cycled).unwrap();
         let split = BymlDoc::parse(&builder.read(POUCH_TABLE).unwrap()).unwrap();
-        std::fs::remove_dir_all(dir).ok();
         Some((vanilla, split))
     }
 

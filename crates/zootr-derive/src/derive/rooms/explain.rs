@@ -401,7 +401,6 @@ mod tests {
         );
         assert!(text.contains("through Switch Shutter"), "{text}");
         assert!(std::fs::metadata(&png).unwrap().len() > 1000);
-        std::fs::remove_dir_all(dir).ok();
     }
 
     /// Gerudo Training Ground's lava room: its navmesh runs over the lava

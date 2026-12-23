@@ -195,14 +195,12 @@ mod tests {
     #[test]
     fn a_walk_from_no_folder_fails_and_an_empty_one_finds_nothing() {
         let dir = scratch::dir("zootr-data-walk");
-        let _ = std::fs::remove_dir_all(&dir);
         assert!(read(&dir).is_err());
         std::fs::create_dir_all(dir.join("actors")).unwrap();
         std::fs::write(dir.join("notes.txt"), "not data").unwrap();
         assert!(read(&dir).unwrap().is_empty());
         std::fs::write(dir.join("actors/a.toml"), "x = 1").unwrap();
         let got = read(&dir).unwrap();
-        std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(got, [("actors/a.toml".to_owned(), "x = 1".to_owned())]);
     }
 

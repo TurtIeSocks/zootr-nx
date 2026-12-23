@@ -694,7 +694,6 @@ mod tests {
             "Gone/USen.Product.110.sarc.zs"
         );
         assert_eq!(s("Mals/USen.sarc.zs"), "Mals/USen.sarc.zs");
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     /// A folder holding some of a package's files, over the package.
@@ -730,7 +729,7 @@ mod tests {
 
     #[test]
     fn what_the_folder_lacks_is_read_from_the_package() {
-        let (base, romfs) = partial("ounce-package");
+        let (_base, romfs) = partial("ounce-package");
         assert_eq!(romfs.read("Fake/here.bin").unwrap(), b"extracted");
         assert_eq!(romfs.read("Fake/left.bin").unwrap(), b"left out");
         let other = "Fake/Deep/one.Product.111.bin";
@@ -739,12 +738,11 @@ mod tests {
         assert!(romfs.has("Fake/left.bin") && romfs.has(other));
         assert!(!romfs.has("Fake/gone.bin") && !romfs.has("Fake/Deep"));
         assert!(romfs.read("Fake/gone.bin").is_err());
-        std::fs::remove_dir_all(base).unwrap();
     }
 
     #[test]
     fn the_files_of_a_folder_are_the_package_s() {
-        let (base, romfs) = partial("ounce-listing");
+        let (_base, romfs) = partial("ounce-listing");
         let all = [
             "Fake/Deep/one.Product.100.bin",
             "Fake/here.bin",
@@ -761,7 +759,6 @@ mod tests {
         assert_eq!(whole.files("Fake").unwrap(), ["Fake/here.bin"]);
         assert_eq!(whole.files("Fake/he").unwrap(), ["Fake/here.bin"]);
         assert!(whole.files("Gone").unwrap().is_empty());
-        std::fs::remove_dir_all(base).unwrap();
     }
 
     #[test]
@@ -784,7 +781,6 @@ mod tests {
         clear(&ours).unwrap();
         assert!(theirs.exists() && !ours.exists());
         assert_eq!(sibling(&ours, "part").unwrap(), base.join(".ours.part"));
-        std::fs::remove_dir_all(base).unwrap();
     }
 
     #[test]
@@ -813,7 +809,6 @@ mod tests {
         };
         clear_with(&ours, once).unwrap();
         assert!(!ours.exists());
-        std::fs::remove_dir_all(base).unwrap();
     }
 
     #[test]
@@ -829,7 +824,6 @@ mod tests {
         assert_eq!(std::fs::read(to.join("save.dat")).unwrap(), b"x");
         assert!(!sibling(&to, "old").unwrap().exists());
         assert!(!sibling(&to, "part").unwrap().exists());
-        std::fs::remove_dir_all(base).unwrap();
     }
 
     #[test]
@@ -841,6 +835,5 @@ mod tests {
         std::fs::write(mod_dir.join("a.bin"), b"old").unwrap();
         assert!(swap_in(&base.join("missing"), &mod_dir).is_err());
         assert_eq!(std::fs::read(mod_dir.join("a.bin")).unwrap(), b"old");
-        std::fs::remove_dir_all(base).unwrap();
     }
 }

@@ -400,7 +400,6 @@ pub(super) fn append(text: &str, table: &str, lines: &[String]) -> String {
 pub fn scratch(tag: &str) -> scratch::Scratch {
     let src = Path::new(data::LOGIC_DIR);
     let dir = scratch::dir(&format!("zootr-room-write-{tag}"));
-    let _ = fs::remove_dir_all(&dir);
     for (name, text) in data::read(src).unwrap() {
         let p = dir.join(name);
         fs::create_dir_all(p.parent().unwrap()).unwrap();
@@ -554,7 +553,6 @@ mod tests {
         let text = fs::read_to_string(&path).unwrap();
         assert_eq!(text.matches("[[check]]").count(), 1, "{text}");
         assert!(text.contains("the maintainer: seen"));
-        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -586,7 +584,6 @@ mod tests {
         // Now it has one of yours: a second refuses and writes nothing.
         assert!(override_check(&dir, &leaf, hash).is_err());
         assert_eq!(fs::read_to_string(&path).unwrap(), text);
-        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -621,7 +618,6 @@ mod tests {
             (link.needs.as_str(), true)
         );
         assert!(override_link(&dir, &leaf, link.from, link.to, link.to_part, link.via).is_err());
-        fs::remove_dir_all(&dir).unwrap();
     }
 
     fn confirmed_path(room: &super::super::Room) -> String {
@@ -653,6 +649,5 @@ mod tests {
         assert!(add(&dir, deku(), 0, &link, None).is_err());
         assert_eq!(fs::read_to_string(&path).unwrap(), text);
         assert!(add(&dir, deku(), 99, &floor, None).is_err());
-        fs::remove_dir_all(&dir).unwrap();
     }
 }

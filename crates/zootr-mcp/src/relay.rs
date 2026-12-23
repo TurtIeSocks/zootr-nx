@@ -456,7 +456,6 @@ mod tests {
         fake: &Arc<Fake>,
     ) -> (RunningService<RoleClient, ()>, scratch::Scratch) {
         let starts = scratch::dir(&format!("zootr-relay-{name}"));
-        let _ = std::fs::remove_dir_all(&starts);
         std::fs::create_dir_all(&starts).unwrap();
         let relay = Relay::new(starts.to_path_buf(), fake.clone());
         let (ours, theirs) = tokio::io::duplex(1 << 16);

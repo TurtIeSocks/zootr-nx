@@ -71,6 +71,5 @@ mod tests {
         let (left, motions) = bodies(&builder).unwrap();
         assert!(left.is_empty(), "{left:?} still stand still");
         assert_eq!(motions.len(), still.len() + 1);
-        std::fs::remove_dir_all(&dir).ok();
     }
 }

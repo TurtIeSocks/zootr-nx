@@ -73,7 +73,6 @@ mod tests {
     #[test]
     fn a_manifest_s_hash_for_the_hook_patch_is_read_per_game() {
         let dir = scratch::dir("zootr-test-turn-baked");
-        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let manifest = dir.join("exefs_patches.txt");
         let text = format!(

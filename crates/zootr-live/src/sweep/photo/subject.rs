@@ -330,7 +330,6 @@ mod tests {
         let text = serde_json::to_string(&side).unwrap();
         std::fs::write(dir.join("sides.jsonl"), text).unwrap();
         assert_eq!(sides(&dir.join("sides.jsonl")), [(3, Side::Left)].into());
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

@@ -470,7 +470,6 @@ mod tests {
     #[cfg(unix)]
     fn procs(name: &str, cwds: &[(u32, &Path)], cmdlines: &[(u32, &[&str])]) -> scratch::Scratch {
         let root = scratch::dir(&format!("zootr-proc-{name}"));
-        let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("self")).unwrap();
         for (pid, cwd) in cwds {
             std::fs::create_dir_all(root.join(pid.to_string())).unwrap();
@@ -509,9 +508,6 @@ mod tests {
         std::os::unix::fs::symlink(folder, mine.join("self").join("cwd")).unwrap();
         assert_eq!(inside(&mine, folder), Some(false));
         assert_eq!(inside(Path::new("/nowhere/proc"), folder), None);
-        for root in [named, working, elsewhere, mine] {
-            std::fs::remove_dir_all(root).unwrap();
-        }
     }
 
     /// A process counts only when it is the app, or a shell running it, never
@@ -540,7 +536,6 @@ mod tests {
         let started = running(&app);
         real.kill().ok();
         real.wait().ok();
-        std::fs::remove_dir_all(&dir).ok();
 
         assert!(!mentioned, "a shell naming the path isn't the app");
         assert!(started, "the app, run through its shell, is");
@@ -568,7 +563,6 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(50));
             std::fs::read_to_string(&out).ok()
         });
-        std::fs::remove_dir_all(&dir).ok();
         assert_eq!(read.as_deref(), Some("/run/c.sock"));
     }
 
@@ -583,7 +577,6 @@ mod tests {
         let missing = dir.join("missing.txt");
         fresh_control(&app, Some(&missing)).unwrap();
         assert!(!missing.exists());
-        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

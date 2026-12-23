@@ -417,7 +417,7 @@ mod tests {
     fn fake(answer: impl Fn(&Value) -> Vec<Value> + Send + 'static) -> Bridge {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
-        let name = format!("zootr-bridge-{}-{n}", std::process::id());
+        let name = format!("zootr-bridge-{n}");
         let (path, accept) = listen(&name);
         thread::spawn(move || {
             let (stream, mut out) = accept();
@@ -428,10 +428,7 @@ mod tests {
                 }
             }
         });
-        let bridge = Bridge::connect(&path).unwrap();
-        #[cfg(unix)]
-        std::fs::remove_file(&path).unwrap();
-        bridge
+        Bridge::connect(&path).unwrap()
     }
 
     /// A fresh place for a fake game to listen, and what waits for its one
@@ -442,11 +439,10 @@ mod tests {
     fn listen(
         name: &str,
     ) -> (
-        std::path::PathBuf,
+        scratch::Scratch,
         Accept<std::os::unix::net::UnixStream, std::os::unix::net::UnixStream>,
     ) {
-        let path = std::env::temp_dir().join(name);
-        let _ = std::fs::remove_file(&path);
+        let path = scratch::short(name);
         let listener = std::os::unix::net::UnixListener::bind(&path).unwrap();
         let accept = move || {
             let (stream, _) = listener.accept().unwrap();
@@ -457,7 +453,8 @@ mod tests {
 
     #[cfg(windows)]
     fn listen(name: &str) -> (std::path::PathBuf, Accept<std::fs::File, std::fs::File>) {
-        let server = super::super::pipe::tests::serve(name);
+        let name = format!("{name}-{}", std::process::id());
+        let server = super::super::pipe::tests::serve(&name);
         let accept = move || {
             let server = server.accept();
             (server.try_clone().unwrap(), server)
@@ -712,8 +709,7 @@ mod tests {
 
     #[test]
     fn a_reply_cut_off_by_a_timeout_is_finished_by_the_next_read() {
-        let name = format!("zootr-bridge-torn-{}", std::process::id());
-        let (path, accept) = listen(&name);
+        let (path, accept) = listen("zootr-bridge-torn");
         thread::spawn(move || {
             let (stream, mut out) = accept();
             let mut lines = BufReader::new(stream).lines();
@@ -728,8 +724,6 @@ mod tests {
             writeln!(out, "{}", ok(&second, json!({"n": 2}))).unwrap();
         });
         let game = Bridge::connect(&path).unwrap();
-        #[cfg(unix)]
-        std::fs::remove_file(&path).unwrap();
         let quick = Duration::from_millis(100);
         assert!(game.ask("status", Value::Null, quick).is_err());
         // The first reply, finished now, is skipped by its id.
@@ -743,8 +737,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_reply_sent_before_the_game_closed_is_still_read() {
-        let name = format!("zootr-bridge-closed-{}", std::process::id());
-        let (path, accept) = listen(&name);
+        let (path, accept) = listen("zootr-bridge-closed");
         let closing = thread::spawn(move || {
             let (stream, mut out) = accept();
             let mut lines = BufReader::new(stream).lines();
@@ -752,7 +745,6 @@ mod tests {
             writeln!(out, "{}", ok(&asked, json!({"n": 1}))).unwrap();
         });
         let game = Bridge::connect(&path).unwrap();
-        std::fs::remove_file(&path).unwrap();
         let mut conn = game.conn.lock().unwrap();
         conn.send("status", &Value::Null).unwrap();
         closing.join().unwrap();
@@ -845,8 +837,7 @@ mod tests {
 
     #[test]
     fn a_reply_in_two_pieces_a_slice_apart_is_read_whole() {
-        let name = format!("zootr-bridge-slow-{}", std::process::id());
-        let (path, accept) = listen(&name);
+        let (path, accept) = listen("zootr-bridge-slow");
         thread::spawn(move || {
             let (stream, mut out) = accept();
             let mut lines = BufReader::new(stream).lines();
@@ -864,8 +855,6 @@ mod tests {
             let _ = lines.next();
         });
         let game = Bridge::connect(&path).unwrap();
-        #[cfg(unix)]
-        std::fs::remove_file(&path).unwrap();
         let reply = game.request("status", Value::Null).unwrap();
         assert_eq!(reply["name"], "Fake\u{e9}");
     }

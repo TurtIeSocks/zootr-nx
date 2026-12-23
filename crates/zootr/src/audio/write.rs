@@ -304,7 +304,6 @@ mod tests {
         builder.finish().unwrap();
         let doc = BymlDoc::parse(&crate::game::read_built(&romfs, &dir, TABLE)).unwrap();
         let slink = crate::game::read_built(&romfs, &dir, SOUNDS);
-        std::fs::remove_dir_all(dir).unwrap();
         let graphs = doc.root.as_map().unwrap()["BGM"].as_map().unwrap();
         for (slot, donor) in &audio {
             let (slot, song) = (track(slot).unwrap(), track(donor).unwrap().song.unwrap());
@@ -447,7 +446,6 @@ mod tests {
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
         let wrote_table = dir.join("romfs").join(TABLE).exists();
-        std::fs::remove_dir_all(dir).unwrap();
         assert!(!wrote_table);
         let param = |file: &[u8], id: &str| {
             let names = xlink_calls(file, OCARINA).unwrap();
@@ -476,7 +474,6 @@ mod tests {
         write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
-        std::fs::remove_dir_all(dir).unwrap();
         let params = |file: &[u8], id: &str| -> Vec<u32> {
             let t = track(id).unwrap();
             let Via::Cue(user) = t.via else {
@@ -508,7 +505,6 @@ mod tests {
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
         let list = crate::game::read_built(&romfs, &dir, BANK_LIST);
-        std::fs::remove_dir_all(dir).unwrap();
         let pairs = |id: &str| match track(id).unwrap().via {
             Via::Sfx(pairs) => pairs,
             _ => unreachable!(),
@@ -551,7 +547,6 @@ mod tests {
         write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
-        std::fs::remove_dir_all(dir).unwrap();
         let shipped = romfs.read(SOUNDS).unwrap();
         let first = |id: &str| match track(id).unwrap().via {
             Via::Sfx(pairs) => pairs[0],
@@ -596,7 +591,6 @@ mod tests {
         write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
-        std::fs::remove_dir_all(dir).unwrap();
         let params = |found: Vec<(String, XlinkCall)>| -> Vec<u32> {
             found.into_iter().map(|(_, call)| call.param).collect()
         };
@@ -644,6 +638,5 @@ mod tests {
         assert!(refused("drugstore", "npc-navi"));
         assert!(refused("moo", "child-death"));
         assert!(refused("child-death", "moo"));
-        std::fs::remove_dir_all(dir).ok();
     }
 }

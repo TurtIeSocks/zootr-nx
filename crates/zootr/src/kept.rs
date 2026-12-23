@@ -393,7 +393,6 @@ mod tests {
         copy(&from, &to, None).unwrap();
         assert_eq!(read("slot_00/progress.sav").as_deref(), Some("manual"));
         assert!(to.join("slot_03/progress.sav").exists());
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -408,7 +407,6 @@ mod tests {
         let err = copy(&from, &to, None).unwrap_err().to_string();
         assert!(err.contains("no slot_NN folder"), "{err}");
         assert!(to.join("option.sav").exists());
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -426,7 +424,6 @@ mod tests {
         assert!(to.join("option.sav").exists());
         assert!(!to.join("slot_00").exists());
         assert!(!root.join(".kept.part").exists());
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -446,7 +443,6 @@ mod tests {
         swap(&part, &to).unwrap();
         assert!(to.join("account.sav").exists() && !to.join("option.sav").exists());
         assert!(!part.exists() && !root.join(".kept.old").exists());
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -465,7 +461,6 @@ mod tests {
         std::fs::create_dir_all(&to).unwrap();
         copy(&from, &to, None).unwrap();
         assert!(to.join("slot_00/progress.sav").exists() && !old.exists());
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -487,7 +482,6 @@ mod tests {
         replace(&from, &to).unwrap();
         assert!(replace(&root.join("gone"), &to).is_err());
         assert_eq!(read(&to).as_deref(), Some("third"));
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -507,7 +501,6 @@ mod tests {
         assert_eq!(read(&to).as_deref(), Some("before"));
         assert!(!old.exists());
         assert!(!root.join(".save.part").exists());
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -529,7 +522,6 @@ mod tests {
         replace(&from, &to).unwrap();
         assert_eq!(read(&to).as_deref(), Some("new"));
         assert!(!old.exists(), "healed, then replaced");
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -542,7 +534,6 @@ mod tests {
         assert!(err.contains("no slot_NN folder"), "{err}");
         assert_eq!(slot_of("slot_03"), Some(3));
         assert_eq!(slot_of("slot_+1"), None);
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -554,7 +545,6 @@ mod tests {
         std::fs::write(root.join("notes"), "").unwrap();
         let names: Vec<_> = list_in(&root).into_iter().map(|(n, _)| n).collect();
         assert_eq!(names, ["deku"]);
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -590,7 +580,6 @@ mod tests {
         assert!(!run.exists());
         assert!(shared.join(SHADER_CACHE[0]).join("a.keys").exists());
         assert!(shared.join(SHADER_CACHE[1]).exists());
-        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -617,7 +606,6 @@ mod tests {
         assert!(!saves.join("slot_02").exists());
         assert_eq!(read("option.sav"), None);
         assert_eq!(read("cache/keep").as_deref(), Some("the target's own"));
-        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -642,6 +630,5 @@ mod tests {
         assert!(!saves.join("target/save/p/slot_03").exists());
         assert_eq!(read("target/save/p/stray.sav"), None);
         assert_eq!(read("containers/keep").as_deref(), Some("the target's own"));
-        std::fs::remove_dir_all(root).unwrap();
     }
 }

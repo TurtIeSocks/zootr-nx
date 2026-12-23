@@ -422,7 +422,6 @@ mod tests {
     #[test]
     fn a_bridge_target_runs_while_its_socket_answers() {
         let path = scratch::short("zootr-running");
-        let _ = std::fs::remove_file(&path);
         let t = Target {
             bridge: Some(path.to_path_buf()),
             ..target("a", None)
@@ -431,7 +430,6 @@ mod tests {
         let listener = std::os::unix::net::UnixListener::bind(&path).unwrap();
         assert!(t.running_among(&[], Path::new("/nowhere/proc")));
         drop(listener);
-        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]

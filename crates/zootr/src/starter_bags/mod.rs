@@ -649,7 +649,6 @@ mod tests {
         let small_size = pack.raw(&own).unwrap().len();
         let medium_size = medium.raw(&actor_path(NUTS.bags[1])).unwrap().len();
         assert!(over(small, small_size) >= over(NUTS.bags[1], medium_size));
-        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]

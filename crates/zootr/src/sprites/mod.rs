@@ -275,7 +275,6 @@ mod tests {
         assert!(!built_for(&dir, &manifest()));
         std::fs::write(dir.join(MANIFEST), manifest()).unwrap();
         assert!(built_for(&dir, &manifest()));
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -339,7 +338,6 @@ mod tests {
         let missing: Vec<_> = inventory::icons()
             .filter(|i| !out.join(format!("{i}.png")).exists())
             .collect();
-        std::fs::remove_dir_all(&out).unwrap();
         assert!(missing.is_empty(), "no icon for {missing:?}");
     }
 }

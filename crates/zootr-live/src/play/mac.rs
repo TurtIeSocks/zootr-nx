@@ -289,7 +289,6 @@ mod tests {
 
     fn scratch(name: &str) -> scratch::Scratch {
         let dir = scratch::dir(&format!("zootr-play-{name}"));
-        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }

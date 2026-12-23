@@ -268,7 +268,6 @@ mod tests {
         assert_eq!(rows[1], pack);
         assert!(copy_pack(&romfs, PACK_ACTOR).unwrap().is_some());
         assert!(copy_pack(&romfs, "Item_A").unwrap().is_none());
-        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

@@ -73,7 +73,6 @@ mod tests {
     fn user_labels_win_and_can_be_removed() {
         let dir = scratch::dir("zootr-labels");
         let user = dir.join("labels.txt");
-        let _ = std::fs::remove_dir_all(&dir);
         set(&user, 0xc66e58f2, "hud rupees").unwrap();
         set(&user, 0x1, " one ").unwrap();
         assert_eq!(load(&user)[&0xc66e58f2], "hud rupees");
@@ -84,14 +83,12 @@ mod tests {
         assert!(!labels.contains_key(&0x1));
         assert!(labels[&0xc66e58f2].starts_with("rupees"));
         assert_eq!(std::fs::read_to_string(&user).unwrap(), "");
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn an_unreadable_file_is_kept_and_a_label_stays_one_line() {
         let dir = scratch::dir("zootr-labels-keep");
         let user = dir.join("labels.txt");
-        let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(&user, b"\xff not text\n").unwrap();
         assert!(set(&user, 0x1, "one").is_err());
@@ -102,6 +99,5 @@ mod tests {
             std::fs::read_to_string(&user).unwrap(),
             "00000001 two lines\n"
         );
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

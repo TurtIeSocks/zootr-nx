@@ -18,7 +18,6 @@ fn base(files: &[(&str, &[u8])]) -> Vec<u8> {
 
 fn temp(name: &str) -> scratch::Scratch {
     let dir = scratch::dir(&format!("nup-test-{name}"));
-    let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
 }
