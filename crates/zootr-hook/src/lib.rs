@@ -140,12 +140,10 @@ const RUNTIME: Offsets = OFFSETS.offsets();
 /// Where our pieces go in `main`, from [`Build::regions`].
 pub const CAVE: u32 = OFFSETS.regions.cave;
 pub const TABLE: u32 = OFFSETS.regions.table;
-const BSS_END: u32 = OFFSETS.regions.bss_end;
 pub const PANIC: u32 = OFFSETS.regions.panic;
 /// The list sits at the page tail's top end, under [`PANIC`], and moves
 /// down as [`Shared`] grows.
 pub const LIST: u32 = list(&OFFSETS);
-const _: () = assert!(LIST >= BSS_END + 16, "the list reaches sloperinaGZ's slots");
 const _: () = assert!(list(&V65536) >= V65536.regions.bss_end + 16, "1.0.0's list");
 const _: () = assert!(
     list(&V131072) >= V131072.regions.bss_end + 16,
