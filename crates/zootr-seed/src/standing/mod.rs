@@ -921,7 +921,7 @@ mod tests {
         let Some(mut s) = standing(&Settings::new(), &[]) else {
             return;
         };
-        let bracelet = crate::known::item::GAUNTLET_GORON.get();
+        let bracelet = crate::known::item::GAUNTLET_GORON;
         let worn = got_key(crate::known::item::ARMOR_CHILD_GAUNTLET_GORON.get());
         // No gauntlets either: those lift what it does.
         let strength = crate::progressive::levels(bracelet);
@@ -932,7 +932,7 @@ mod tests {
         let mut held = |saved: &[u32]| {
             s.load(|k| (kept.contains(&k) || saved.contains(&k)).then_some(9));
             s.update(&[], &[], &BTreeSet::new());
-            (s.have.items.contains_key(bracelet), s.reached.len())
+            (s.have.items.contains_key(bracelet.get()), s.reached.len())
         };
         let (without, before) = held(&[]);
         assert!(!without, "within reach, not given");

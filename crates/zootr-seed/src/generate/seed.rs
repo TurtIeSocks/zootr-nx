@@ -132,7 +132,7 @@ pub(super) fn shuffle_from(
             &hints::names(romfs)?,
             &hints,
             |a| names.area(a),
-            |i| names.dealt(i),
+            |i| names.dealt(&ItemName::of(i)),
         ),
     };
     crate::pickups::taken::put(&mut spots, &written.stand_ins);
@@ -204,7 +204,7 @@ pub(super) fn spotted(romfs: &Romfs, dealt: &mut Dealt) -> Result<Spotted> {
     let given = gifts::pocket(&new_game.on);
     let shown = |item: &str| ice_traps::shows(&new_game.foreign, item);
     spots.iter_mut().for_each(|s| {
-        s.passes_for = shown(&s.item).map_or_else(String::new, |i| names.dealt(i));
+        s.passes_for = shown(&s.item).map_or_else(String::new, |i| names.dealt(&ItemName::of(i)));
         s.excluded = dealt.excluded.contains(&s.hash);
         s.given = given.contains(&s.hash);
         s.kept = dealt.kept.contains(&s.hash);
@@ -350,16 +350,16 @@ fn room_sides(kind: Kind, way: Role<usize>, area: String) -> [String; 2] {
 fn start(have: &Have, new_game: &NewGame, names: &SeedNames, started: &[(ItemName, u64)]) -> Start {
     let mut items: Vec<Held> = (have.items.iter())
         .map(|(item, &count)| {
+            let item = ItemName::of(item);
             let from: Vec<u64> = (started.iter())
-                .filter(|(i, _)| i.get() == item)
+                .filter(|(i, _)| *i == item)
                 .map(|&(_, hash)| hash)
                 .collect();
             Held {
-                item: item.clone(),
-                name: names.dealt(item),
+                item: item.to_string(),
+                name: names.dealt(&item),
                 count,
-                via: (from.len() < count as usize)
-                    .then(|| via(&ItemName::of(item), new_game).to_owned()),
+                via: (from.len() < count as usize).then(|| via(&item, new_game).to_owned()),
                 from,
             }
         })

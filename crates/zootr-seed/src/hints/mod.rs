@@ -375,11 +375,14 @@ pub(crate) fn language(
     let mut msbt = Msbt::parse(file)?;
     for (stone, hint) in stones.iter().zip(hints.iter().cycle()) {
         let named = |a: &str| word(&areas, a).unwrap_or_else(|| pretty(a));
-        let item = || match progressive.label(&hint.item) {
-            Some(line) => line.to_owned(),
-            None => (labels.get(&ItemName::of(&hint.item)))
-                .and_then(|l| word(&pouch, l))
-                .unwrap_or_else(|| pretty(&hint.item)),
+        let item = || {
+            let held = ItemName::of(&hint.item);
+            match progressive.label(&held) {
+                Some(line) => line.to_owned(),
+                None => (labels.get(&held))
+                    .and_then(|l| word(&pouch, l))
+                    .unwrap_or_else(|| pretty(&held)),
+            }
         };
         let said = match (&hint.place, hint.kind) {
             (Place::Way(way), _) => {

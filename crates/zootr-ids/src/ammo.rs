@@ -129,7 +129,7 @@ pub fn pouches(fires: &'static ItemName, lines: Lines) -> Vec<&'static ItemName>
     if by_magic(fires) {
         return givers(lines.magic_apart).to_vec();
     }
-    match progressive::line(fires.get()) {
+    match progressive::line(fires) {
         Some(line) => line.iter().map(|&(_, pouch)| pouch).collect(),
         None => vec![fires],
     }

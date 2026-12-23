@@ -90,7 +90,7 @@ impl SeedNames {
     /// What a check gives, as the seed deals it: with progressive items
     /// on, a level of a line they climb by its line's label
     /// (`Progressive Hookshot`), else [`Self::item`].
-    pub fn dealt(&self, actor: &str) -> String {
+    pub fn dealt(&self, actor: &ItemName) -> String {
         let label = self.progressive.and_then(|l| l.label(actor));
         label.map_or_else(|| self.item(actor), str::to_owned)
     }
