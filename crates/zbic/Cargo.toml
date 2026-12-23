@@ -7,6 +7,10 @@ edition = "2018"
 license = "MIT"
 publish.workspace = true
 
+[lib]
+# Its examples name ruzstd.
+doctest = false
+
 [features]
 default = ["std"]
 std = []
