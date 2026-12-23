@@ -96,7 +96,7 @@ impl Checks {
     }
 }
 
-/// A read after the get that failed, as the effect it couldn't check.
+/// A read before or after the get that failed, as the effect it couldn't check.
 pub fn unread(e: &anyhow::Error) -> Missed {
     Missed {
         effect: "read",

@@ -67,6 +67,8 @@ pub struct Evidence {
     /// How the enemies the holder's gate waits on were beaten, when it
     /// waits on any.
     pub kill: Option<Kill>,
+    /// What went wrong on the way without ending the spot.
+    pub notes: Vec<String>,
 }
 
 /// How a spot's foes were beaten.

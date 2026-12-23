@@ -27,21 +27,19 @@ use zootr_game::names::slug;
 use zootr_game::progress::Run;
 use zootr_game::saved::PLAY_TIME;
 use zootr_game::savefile;
-use zootr_ids::settings::{
-    At, Beans, ChestSize, DungeonKeys, DungeonRewards, Enemies, FortressKeys, Frogs, MapsCompasses,
-    OpenForest, Scrubs, Setting, Settings, Skip,
-};
-use zootr_ids::starting;
-use zootr_ids::vocab::Item;
+use zootr_ids::settings::Settings;
 use zootr_seed::generate::{self, Extras, Report};
 use zootr_services::config::Target;
 use zootr_services::install;
 
 mod known;
+mod mixes;
 
 pub use known::holder_kind;
 use known::order;
 pub(super) use known::{Known, at_known, learn};
+pub(super) use mixes::START;
+pub use mixes::{BASE, MIXES, mix, pinned};
 
 pub(super) const LOOK: Duration = Duration::from_secs(2);
 /// How long an event may hold off a give.
@@ -64,98 +62,13 @@ const SWITCHES: dev::Switches = dev::Switches {
 /// Spots in a row the harness may fail to set up before the game restarts:
 /// a menu left open refuses every request after it.
 const FAILS: usize = 2;
+/// Rounds in a row that may end early before the night does: a seed that
+/// won't install or a game that won't start isn't mended by another try.
+const ROUNDS: usize = 3;
+/// How long the night waits after a round that ended early.
+const BACK_OFF: Duration = Duration::from_secs(60);
 /// Each night folder's rows, one JSON line a spot.
 pub(super) const RESULTS: &str = "results.jsonl";
-
-/// What every round's seed has: the test seed rules, and no enemies in
-/// the harness's way.
-pub const BASE: [At; 5] = [
-    At::On(Setting::Skip(Skip::All)),
-    Enemies::None.at(),
-    OpenForest::Open.at(),
-    At::On(Setting::OpenForestAdult),
-    At::On(Setting::KakarikoGate),
-];
-
-/// What every round's seed starts with, by the test seed rules.
-pub(super) const START: [Item; 5] = [
-    Item::KokiriSword,
-    Item::DekuShield,
-    Item::Slingshot,
-    Item::BombBag,
-    Item::FairyOcarina,
-];
-
-/// The settings mixes, one a round in turn, so a failure names its mix.
-pub const MIXES: [(&str, &[At]); 5] = [
-    ("chests", &[]),
-    (
-        "songs and gifts",
-        &[
-            At::On(Setting::Songs),
-            At::On(Setting::NpcGifts),
-            DungeonRewards::Anywhere.at(),
-        ],
-    ),
-    (
-        "scrubs and shops",
-        &[Scrubs::All.at(), At::On(Setting::Shopsanity)],
-    ),
-    (
-        "everything",
-        &[
-            At::On(Setting::Songs),
-            Frogs::All.at(),
-            At::On(Setting::NpcGifts),
-            DungeonRewards::Anywhere.at(),
-            Scrubs::All.at(),
-            At::On(Setting::Shopsanity),
-            MapsCompasses::Anywhere.at(),
-            At::On(Setting::Freestanding),
-            At::On(Setting::GoldSkulltulas),
-            At::On(Setting::BossHearts),
-            At::On(Setting::Pots),
-            At::On(Setting::Crates),
-            At::On(Setting::Rocks),
-            At::On(Setting::Grass),
-            At::On(Setting::Bushes),
-            At::On(Setting::Trees),
-            At::On(Setting::Hives),
-            At::On(Setting::Cows),
-            At::On(Setting::Signs),
-            At::On(Setting::Merchants),
-            Beans::Shuffled.at(),
-            At::On(Setting::PlantBeans),
-            DungeonKeys::Start.at(),
-            FortressKeys::Start.at(),
-        ],
-    ),
-    // Every chest that comes in sizes as a big one, so a spot too tight
-    // for one shows before chest size matching contents grows it.
-    ("big chests", &[ChestSize::Big.at()]),
-];
-
-/// The settings of mix `i`.
-pub fn mix(i: usize) -> (&'static str, Settings) {
-    let (name, extra) = MIXES[i % MIXES.len()];
-    let mut settings = Settings::new();
-    (BASE.iter().chain(extra)).for_each(|&at| settings.choose(at));
-    let start = starting::Start::of(&START);
-    let start = serde_json::to_value(start).expect("a map");
-    settings.set(Setting::StartInventory, start);
-    (name, settings)
-}
-
-/// The place in [`MIXES`] of the mix whose name starts with `name`.
-pub fn pinned(name: &str) -> Result<usize> {
-    let names = || MIXES.iter().map(|(n, _)| *n);
-    names().position(|n| n.starts_with(name)).with_context(|| {
-        format!(
-            "no mix named {name}: {}",
-            names().collect::<Vec<_>>().join(", ")
-        )
-    })
-}
 
 /// The most play a start adds to the save it loads: 8 s measured (86 over a
 /// pristine 78), against 52 s for a save that had one sweep spot played on
@@ -263,32 +176,48 @@ enum Ended {
 }
 
 impl<I: Input, J: Judge> Night<'_, I, J> {
-    /// `rounds` rounds, or no end with 0.
+    /// `rounds` rounds, or no end with 0. An error once any of them ended
+    /// early, after the rest ran.
     pub fn run(&mut self, rounds: usize) -> Result<()> {
         std::fs::create_dir_all(&self.dir)?;
         let places = dev::places(self.romfs)?;
         let rows = std::fs::read_to_string(self.results()).unwrap_or_default();
-        let mut resume = Resume::load(&self.dir);
+        let mut resume = Resume::load(&self.dir).unwrap_or_else(|e| {
+            eprintln!("starting a new round: {e:#}");
+            None
+        });
+        resume = resume.filter(|r| {
+            let (mix, _) = mix(self.mix.unwrap_or(r.round));
+            let fits = r.fits(mix, self.only.as_deref(), self.seed);
+            if !fits {
+                eprintln!(
+                    "round {} stopped in another sweep: a new one starts",
+                    r.round
+                );
+            }
+            fits
+        });
         let first = resume
             .as_ref()
             .map_or_else(|| next_round(&rows), |r| r.round);
         if let Some(y) = &self.yielding {
             y.start();
         }
-        for round in (first..).take_while(|&r| rounds == 0 || r < first + rounds) {
-            match self.round(round, &places, resume.take()) {
-                Ok(Ended::Yielded) => break,
-                Ok(Ended::Swept) => Resume::clear(&self.dir),
-                Err(e) => {
-                    Resume::clear(&self.dir);
-                    eprintln!("round {round} ended early: {e:#}");
-                    // Logged, not raised: the queue still hears the sweep stopped.
-                    if let Err(e) = self.note(round, &format!("{e:#}")) {
-                        eprintln!("noting round {round}'s error: {e:#}");
-                    }
+        let last = (rounds > 0).then(|| first + rounds);
+        // Kept, not raised: the queue still hears the sweep stopped.
+        let ran = each_round(first, last, BACK_OFF, |round| {
+            let ended = self.round(round, &places, resume.take());
+            if let Err(e) = &ended {
+                eprintln!("round {round} ended early: {e:#}");
+                if let Err(e) = self.note(round, &format!("{e:#}")) {
+                    eprintln!("noting round {round}'s error: {e:#}");
                 }
             }
-        }
+            if !matches!(ended, Ok(Ended::Yielded)) {
+                Resume::clear(&self.dir);
+            }
+            ended
+        });
         // Two checks: `stop` borrows the night mutably.
         if self.yielding.is_some() {
             self.stop();
@@ -296,7 +225,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         if let Some(y) = &self.yielding {
             y.done();
         }
-        Ok(())
+        ran
     }
 
     /// Round `round`, or the rest of it as `resume` left it.
@@ -312,6 +241,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         let mut resume = resume.unwrap_or(Resume {
             round,
             seed,
+            mix: mix.into(),
+            only: self.only.clone(),
             done: Vec::new(),
         });
         match resume.done.len() {
@@ -334,7 +265,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         planned.retain(|p| self.only.as_deref().is_none_or(|text| picked(p, text)));
         let known = self.known();
         order(&mut planned, &known, seed);
-        left(&mut planned, &resume, self.limit, name);
+        left(&mut planned, &resume, self.limit, |p| p.spot.hash);
         let shots = self.dir.join(format!("round-{round:03}-{seed}"));
         std::fs::create_dir_all(&shots)?;
         if self.step_aside(&resume)? {
@@ -355,9 +286,9 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 return Ok(Ended::Yielded);
             }
             let first = at_known(p, &known);
-            let named = name(p);
-            self.attempt(&mut live, &at, p, &first, &named, &json!({}))?;
-            resume.done.push(named);
+            self.attempt(&mut live, &at, p, &first, &name(p), &json!({}))?;
+            resume.done.push(p.spot.hash);
+            resume.save(&self.dir)?;
         }
         Ok(Ended::Swept)
     }
@@ -410,11 +341,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             let named = format!("{name} (as {age})");
             verdict = self.spot(&live.dev, at, &again, &named, tag)?;
         }
-        live.fails = match verdict {
-            Verdict::SetupFailed(_) => live.fails + 1,
-            _ => 0,
-        };
-        if verdict.broke() || live.fails >= FAILS {
+        if live.after(&verdict) {
             *live = self.start()?;
         }
         Ok(())
@@ -593,6 +520,58 @@ pub(super) struct Live {
     pub save: Option<PathBuf>,
 }
 
+impl Live {
+    /// Count `verdict`, a spot's last, and say whether the game needs a
+    /// restart before the next one: it broke, or [`FAILS`] setups in a row
+    /// failed.
+    pub(super) fn after(&mut self, verdict: &Verdict) -> bool {
+        self.fails = fails_after(self.fails, verdict);
+        verdict.broke() || self.fails >= FAILS
+    }
+}
+
+/// The setups in a row that failed, once `verdict` follows `fails` of them.
+fn fails_after(fails: usize, verdict: &Verdict) -> usize {
+    match verdict {
+        Verdict::SetupFailed(_) => fails + 1,
+        _ => 0,
+    }
+}
+
+/// Runs `go` on each round from `first` until `last` (none for no end) or
+/// one that yields. One that ends early is followed by the next after
+/// `back_off`, but [`ROUNDS`] of them in a row end the night. An error
+/// when any did, saying the last one's.
+fn each_round(
+    first: usize,
+    last: Option<usize>,
+    back_off: Duration,
+    mut go: impl FnMut(usize) -> Result<Ended>,
+) -> Result<()> {
+    let (mut early, mut in_a_row) = (0, 0);
+    let mut why = None;
+    for round in (first..).take_while(|&r| last.is_none_or(|l| r < l)) {
+        if in_a_row > 0 {
+            sleep(back_off);
+        }
+        match go(round) {
+            Ok(Ended::Yielded) => break,
+            Ok(Ended::Swept) => in_a_row = 0,
+            Err(e) => {
+                (early, in_a_row) = (early + 1, in_a_row + 1);
+                why = Some(e);
+                if in_a_row == ROUNDS {
+                    break;
+                }
+            }
+        }
+    }
+    match why {
+        Some(e) => Err(e.context(format!("{early} rounds ended early, the last one here"))),
+        None => Ok(()),
+    }
+}
+
 /// The round after the last one `results` records, so a night restarted
 /// after a deploy goes on through the mixes instead of starting over.
 pub(super) fn next_round(results: &str) -> usize {
@@ -647,13 +626,8 @@ fn other_age(
 
 /// Keep the round's spots `resume` didn't sweep yet, within `limit` spots
 /// all told, its done ones counted.
-fn left<T>(
-    planned: &mut Vec<T>,
-    resume: &Resume,
-    limit: Option<usize>,
-    name: impl Fn(&T) -> String,
-) {
-    resume.skip(planned, name);
+fn left<T>(planned: &mut Vec<T>, resume: &Resume, limit: Option<usize>, hash: impl Fn(&T) -> u64) {
+    resume.skip(planned, hash);
     planned.truncate(limit.map_or(usize::MAX, |l| l.saturating_sub(resume.done.len())));
 }
 
@@ -718,6 +692,7 @@ pub fn name(p: &Planned) -> String {
 mod tests {
     use super::*;
     use zootr_game::known::{actor, item, map};
+    use zootr_ids::settings::{DungeonKeys, Setting};
 
     /// The sweep installs like every seed: a game that builds the patch
     /// in gets the same code-only exefs patch from two seeds as far apart
@@ -773,20 +748,6 @@ mod tests {
         assert!(picked(&pot, "Pot") && !picked(&pot, "Cow"));
         pot.spot.item = item::MELODY_SUN_SONG.to_string();
         assert!(picked(&pot, "Pot,Melody") && !picked(&pot, "Pot,Bow"));
-    }
-
-    #[test]
-    fn every_mix_keeps_the_test_seed_rules() {
-        for i in 0..MIXES.len() {
-            let (_, s) = mix(i);
-            let mut ruled = s.clone();
-            BASE.iter().for_each(|&at| ruled.choose(at));
-            assert_eq!(ruled, s, "mix {i}");
-        }
-        assert_eq!(mix(0).0, mix(MIXES.len()).0, "the mixes go round");
-        assert_eq!(mix(3).1.get(Setting::Scrubs), Some(&Scrubs::All.into()));
-        assert_eq!(pinned("everything").unwrap(), 3);
-        assert!(pinned("nothing").is_err());
     }
 
     #[test]
@@ -849,15 +810,51 @@ mod tests {
     #[test]
     fn a_resumed_round_sweeps_its_limit_all_told() {
         let resume = Resume {
-            done: vec!["c".into(), "a".into()],
+            done: vec![3, 1],
             ..Resume::default()
         };
-        let mut planned = vec!["a", "b", "c", "d", "e"];
-        left(&mut planned, &resume, Some(3), |p| p.to_string());
-        assert_eq!(planned, ["b"]);
-        let mut planned = vec!["a", "b", "c", "d"];
-        left(&mut planned, &resume, None, |p| p.to_string());
-        assert_eq!(planned, ["b", "d"]);
+        let mut planned = vec![1, 2, 3, 4, 5];
+        left(&mut planned, &resume, Some(3), |&p| p);
+        assert_eq!(planned, [2]);
+        let mut planned = vec![1, 2, 3, 4];
+        left(&mut planned, &resume, None, |&p| p);
+        assert_eq!(planned, [2, 4]);
+    }
+
+    #[test]
+    fn a_night_whose_rounds_keep_ending_early_stops_and_says_so() {
+        let ran = |last, ends: &dyn Fn(usize) -> Result<Ended>| {
+            let mut went = vec![];
+            let ended = each_round(4, last, Duration::ZERO, |round| {
+                went.push(round);
+                ends(round)
+            });
+            (went, ended.map_err(|e| format!("{e:#}")))
+        };
+        let (went, ended) = ran(None, &|_| anyhow::bail!("no game"));
+        assert_eq!(went, [4, 5, 6], "no end asked for, but none in sight");
+        assert!(ended.unwrap_err().ends_with("no game"));
+        let (went, ended) = ran(Some(9), &|r| match r % 2 {
+            0 => anyhow::bail!("round {r}"),
+            _ => Ok(Ended::Swept),
+        });
+        assert_eq!(went, [4, 5, 6, 7, 8], "one early round costs only itself");
+        assert!(ended.unwrap_err().starts_with("3 rounds"));
+        let (went, ended) = ran(None, &|r| {
+            Ok(match r {
+                5 => Ended::Yielded,
+                _ => Ended::Swept,
+            })
+        });
+        assert_eq!((went, ended), (vec![4, 5], Ok(())));
+    }
+
+    #[test]
+    fn setups_that_fail_in_a_row_are_counted_until_one_works() {
+        let failed = Verdict::SetupFailed("a menu is open".into());
+        let one = fails_after(0, &failed);
+        assert!(one < FAILS && fails_after(one, &failed) >= FAILS);
+        assert_eq!(fails_after(one, &Verdict::Nothing), 0);
     }
 
     #[test]
@@ -887,19 +884,5 @@ mod tests {
                 map::BOSS_RUSH_INTERVAL_ROOM
             ))
         );
-    }
-
-    #[test]
-    fn every_mix_entry_is_a_setting_the_cli_takes() {
-        let entries = MIXES
-            .iter()
-            .flat_map(|(_, extra)| BASE.iter().chain(*extra));
-        for entry in entries {
-            let arg = match entry {
-                At::On(id) => format!("{id}=true"),
-                other => other.to_string(),
-            };
-            zootr_services::asked::setting(&arg).unwrap();
-        }
     }
 }

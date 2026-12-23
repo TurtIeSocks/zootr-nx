@@ -257,8 +257,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sweep::plan::{Trigger, plan};
-    use zootr_seed::generate::{Extras, generate};
+    use crate::sweep::plan::Trigger;
+    use zootr_seed::generate::generate;
 
     #[test]
     fn every_drill_names_a_holder_the_ladders_seed_plans() {
@@ -271,11 +271,12 @@ mod tests {
             &dir,
             SEED,
             &settings().unwrap(),
-            &Extras::default(),
+            &extras(),
             &zootr_game::progress::Run::silent(),
         );
         let report = report.unwrap();
-        let planned = plan(&romfs, &report.spots).unwrap();
+        let places = dev::places(&romfs).unwrap();
+        let planned = night::planned(&romfs, &report, &places).unwrap();
         let all: Vec<&Drill> = DRILLS.iter().collect();
         for (d, p) in matched(&all, &planned).unwrap() {
             assert!(

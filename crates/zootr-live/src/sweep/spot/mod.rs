@@ -17,7 +17,7 @@ use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{MESSAGE, Watch, got_other, named, swapped, wielded};
 use super::wield::{self, Wield};
 use crate::dev::hold::{held, preset};
-use crate::dev::{Dev, Place, Quarry, Request};
+use crate::dev::{Dev, Place, Quarry};
 use crate::gear;
 use crate::live;
 use crate::nav::act::{Touch, Used};
@@ -187,7 +187,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             first: Some(event), ..
         } = &p.trigger
         {
-            self.play(event)?;
+            self.play(event, evidence)?;
             self.calm()?;
         }
         if let Trigger::Open {
@@ -224,8 +224,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             true => self.buy(&p.spot.item, &landed, evidence)?,
             false => self.alone(&landed)?,
         };
+        let mut lesson = None;
         if let Step::Unresolved = step {
-            step = self.judged(p, name, &landed, evidence)?;
+            (step, lesson) = self.judged(p, name, &landed, evidence)?;
         }
         let now = live::snapshot(game, dev.global())?;
         let mut changes = live::changes(self.gd, &was, &now, |_| true);
@@ -237,7 +238,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         evidence.changes = cleared_lines
             .chain(changes.iter().map(|c| format!("{} {}", c.name, c.change)))
             .collect();
-        Ok(self.classify(p, &watch, &changes, broken, step))
+        let verdict = self.classify(p, &watch, &changes, broken, step);
+        // Learned only now: what landed may have been another item.
+        if let (Verdict::Pass, Some(lesson)) = (&verdict, lesson)
+            && let Err(e) = self.judge.learn(&lesson)
+        {
+            eprintln!("    {name}: the lesson wasn't kept: {e:#}");
+        }
+        Ok(verdict)
     }
 
     /// The spot's verdict, from what `changes` show landed, unless `step`
@@ -387,7 +395,10 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             ) {
                 Ok(slain) => died &= slain.0.iter().all(|s| s.fate.beaten()),
                 Err(e) if gone(&e) => return Err(e),
-                Err(_) => died = false,
+                Err(e) => {
+                    evidence.notes.push(format!("beating {foe}: {e:#}"));
+                    died = false;
+                }
             }
         }
         self.calm()?;
@@ -450,7 +461,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             } => (*at, *face, *counter, *halt, &[][..]),
             Trigger::Play {
                 event, melody, at, ..
-            } => return self.start_play(event, *melody, *at),
+            } => return self.start_play(event, *melody, *at, evidence),
             Trigger::Skip(_) => return Ok(()),
         };
         if let Some(halt) = &halt {
@@ -516,9 +527,10 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         event: &str,
         melody: Option<&str>,
         at: Option<[f32; 3]>,
+        evidence: &mut Evidence,
     ) -> Result<()> {
         if !self.step_in(at)? {
-            self.play(event)?;
+            self.play(event, evidence)?;
         }
         if let Some(song) = melody {
             sleep(OCARINA);
@@ -606,14 +618,15 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     }
 
     /// The judge's turns: broke for a bug it names or an event that plays
-    /// on after them, else ended.
+    /// on after them, else ended. With what its answers teach, when they
+    /// landed something.
     fn judged(
         &mut self,
         p: &Planned,
         name: &str,
         landed: &impl Fn(&Self) -> Result<bool>,
         evidence: &mut Evidence,
-    ) -> Result<Step> {
+    ) -> Result<(Step, Option<String>)> {
         let mut tried: Vec<String> = Vec::new();
         for turn in 0..TURNS {
             let s = self.dev.state()?;
@@ -635,7 +648,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 Answer::Stick { direction, ms, .. } => self.input.stick(direction, *ms)?,
                 Answer::Wait { .. } => sleep(BEAT * 2),
                 Answer::Play { .. } => self.perform(song(p))?,
-                Answer::Bug { why } => return Ok(Step::Broke(Verdict::Bug(why.clone()))),
+                Answer::Bug { why } => {
+                    return Ok((Step::Broke(Verdict::Bug(why.clone())), None));
+                }
                 Answer::Unreadable(_) => {}
             }
             tried.push(answer.line());
@@ -643,12 +658,11 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             let s = self.dev.state()?;
             if !s.event && !s.loading && landed(self)? {
                 let how = tried.join(", then ");
-                self.judge
-                    .learn(&format!("{name} ({}): {how} got it", s.map))?;
-                return Ok(Step::Ended);
+                let lesson = format!("{name} ({}): {how} got it", s.map);
+                return Ok((Step::Ended, Some(lesson)));
             }
         }
-        Ok(Step::stalled(self.finish("A", Some(song(p)))?))
+        Ok((Step::stalled(self.finish("A", Some(song(p)))?), None))
     }
 
     /// Teleport to `place`, asking again while the game doesn't take it:
@@ -661,18 +675,18 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
 
     /// Start the event `event`, asking again until it plays: right after a
     /// map loads the game ignores the request, and a cow's event never
-    /// started (Mac, 2026-11-14). An event that ends before a look still
-    /// counts as started.
-    fn play(&mut self, event: &str) -> Result<()> {
+    /// started (Mac, 2026-11-14). One never seen to start is noted, not an
+    /// error: it may have ended before a look.
+    fn play(&mut self, event: &str, evidence: &mut Evidence) -> Result<()> {
         let start = Instant::now();
-        loop {
+        while start.elapsed() < CALM {
             self.calm()?;
-            self.dev.ask(&Request::Play(event.to_owned()))?;
-            sleep(BEAT);
-            if self.dev.state()?.event || start.elapsed() > CALM {
+            if self.dev.start(event)? {
                 return Ok(());
             }
         }
+        evidence.notes.push(format!("{event} wasn't seen to start"));
+        Ok(())
     }
 
     /// Warp Link to `at`, where his step starts the event, and say whether

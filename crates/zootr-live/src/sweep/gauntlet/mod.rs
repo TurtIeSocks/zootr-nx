@@ -17,7 +17,7 @@ pub mod script;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_romfs::Romfs;
 use serde_json::json;
 
@@ -28,6 +28,7 @@ use self::loads::Load;
 use self::report::row;
 use super::judge::Judge;
 use super::night::{self, Live, Night, Round, append};
+use super::spot::teleport;
 use super::verdict::Verdict;
 use crate::dev::{self, Place};
 use crate::play::Input;
@@ -114,6 +115,12 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         // Settling presses A through arrival text, and cells press buttons.
         self.input.keys().context("the gauntlet presses buttons")?;
         std::fs::create_dir_all(&self.dir)?;
+        // The report reads every row there is.
+        ensure!(
+            !self.results().exists(),
+            "{} holds an earlier run's rows: give this one a folder of its own",
+            self.dir.display()
+        );
         let places = dev::places(self.romfs)?;
         let settings = settings()?;
         let cells = grid::filtered(g.run.cells(), &g.holders, &g.items)?;
@@ -267,9 +274,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             let first = night::at_known(spot, &known);
             // Read before the spot, which takes the item's flags away.
             let checks = (c.holder_kind == grid::SMALL_CHEST).then(|| &effects[c.item_kind]);
-            let before = checks.and_then(|e| e.read(&live.dev, self.gd).ok());
+            let effects = checks.map(|e| (e, e.read(&live.dev, self.gd)));
             let verdict = self.spot(&live.dev, &at, &first, &name, &tag)?;
-            let effects = checks.zip(before);
             if self.after_cell(g, &mut live, (&verdict, effects), (c, &name), &shots)? == Go::Stop {
                 return Ok(Go::Stop);
             }
@@ -284,19 +290,16 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         &mut self,
         g: &Gauntlet,
         live: &mut Live,
-        (verdict, effects): (&Verdict, Option<(&Checks, Reads)>),
+        (verdict, effects): (&Verdict, Option<(&Checks, Result<Reads>)>),
         (c, name): (&Cell, &str),
         shots: &Path,
     ) -> Result<Go> {
         let trap = ITEMS[c.item_kind].name == grid::ICE_TRAP;
         let outcome = report::outcome(&serde_json::to_value(verdict)?, trap);
         let missed = match (&outcome, effects) {
-            (report::Outcome::Pass, Some((checks, before))) => {
-                match checks.read(&live.dev, self.gd) {
-                    Ok(after) => checks.missed(&before, &after),
-                    Err(e) => vec![effects::unread(&e)],
-                }
-            }
+            (report::Outcome::Pass, Some((checks, before))) => before
+                .and_then(|was| Ok(checks.missed(&was, &checks.read(&live.dev, self.gd)?)))
+                .unwrap_or_else(|e| vec![effects::unread(&e)]),
             _ => vec![],
         };
         if !missed.is_empty() {
@@ -321,7 +324,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         if failed && g.fail_fast {
             return Ok(Go::Stop);
         }
-        if hang.is_some() || verdict.broke() || night::stuck(verdict) {
+        if live.after(verdict) || hang.is_some() || night::stuck(verdict) {
             *live = self.start()?;
         }
         Ok(Go::On)
@@ -416,10 +419,11 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         Ok(Go::On)
     }
 
-    /// Teleport to `place` and watch the load, `frame` its evidence.
+    /// Teleport to `place` and watch the load, `frame` its evidence. Asked
+    /// again while the game takes no teleport yet, right after a start.
     fn land(&mut self, live: &Live, place: &Place, limits: Limits, frame: &Path) -> Watched {
         let started = std::time::Instant::now();
-        match live.dev.go_as(place, None) {
+        match teleport(&live.dev, &mut self.input, place, None) {
             Ok(_) => hang::settle(&live.dev, &mut self.input, &place.map, limits, frame),
             Err(e) => Watched {
                 secs: started.elapsed().as_secs_f32(),
@@ -479,7 +483,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             if self.turn_lost(g)? {
                 return Ok(Go::Stop);
             }
-            let name = format!("{}/{}", place.map, place.spot);
+            let name = place.to_string();
             let frame = shots.join(format!("place-{}.png", slug(&name)));
             let watched = self.land(live, place, g.limits, &frame);
             self.log(i, order.len(), &name, &watched);
@@ -505,7 +509,7 @@ fn tour_order(places: &BTreeSet<Place>, only: &[String]) -> Vec<Place> {
         Some(false) => 1,
         None => 2,
     };
-    let kept = |p: &&Place| picks(only, &format!("{}/{}", p.map, p.spot));
+    let kept = |p: &&Place| picks(only, &p.to_string());
     let mut order: Vec<Place> = places.iter().filter(kept).cloned().collect();
     order.sort_by_key(|p| rank(p));
     order

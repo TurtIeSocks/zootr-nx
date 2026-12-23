@@ -90,8 +90,11 @@ pub fn kinds(names: &[&str], only: &[String]) -> Vec<usize> {
 
 /// A round per kind: in round `r`, holder `i` holds kind `(i + r)` of
 /// `kinds`, so every holder holds every kind once, and every round deals
-/// every kind.
+/// every kind. None with no holder to load.
 pub fn rounds(holders: &[Holder], kinds: &[usize]) -> Vec<Vec<Load>> {
+    if holders.is_empty() {
+        return vec![];
+    }
     (0..kinds.len())
         .map(|r| {
             (holders.iter().enumerate())
@@ -112,6 +115,7 @@ mod tests {
     fn every_holder_holds_every_kind_once_over_the_rounds() {
         let kinds = kinds(&KINDS, &[]);
         assert_eq!(kinds.len(), KINDS.len(), "a kind isn't in ITEMS");
+        assert!(rounds(&[], &kinds).is_empty(), "a seed for no holder");
         let fake = |hash| Holder {
             hash,
             map: "FakeMap".into(),

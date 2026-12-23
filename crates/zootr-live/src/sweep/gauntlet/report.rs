@@ -8,7 +8,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::grid::{self, HOLDERS, ITEMS};
-use super::script::GAVE_UP;
 use crate::sweep::report::verdicts;
 use zootr_content::ice_traps;
 
@@ -61,6 +60,19 @@ impl Outcome {
         }
     }
 
+    /// The same outcome, its why saying it came at `step`.
+    pub fn during(self, step: &str) -> Self {
+        let at = |w: String| format!("{step}: {w}");
+        match self {
+            Outcome::Pass => Outcome::Pass,
+            Outcome::Fail(w) => Outcome::Fail(at(w)),
+            Outcome::Refused(w) => Outcome::Refused(at(w)),
+            Outcome::NoTrigger(w) => Outcome::NoTrigger(at(w)),
+            Outcome::Harness(w) => Outcome::Harness(at(w)),
+            Outcome::Lost(w) => Outcome::Lost(at(w)),
+        }
+    }
+
     fn mark(&self) -> &'static str {
         match self {
             Outcome::Pass => "✅",
@@ -88,7 +100,6 @@ pub fn outcome(v: &Value, trap: bool) -> Outcome {
         verdicts::WRONG_ITEM if trap && why.contains(ice_traps::POOLED) => Outcome::Pass,
         "not_swept" => Outcome::NoTrigger(why),
         "setup_failed" | verdicts::NEIGHBOUR => Outcome::Harness(format!("{verdict}: {why}")),
-        "bug" if why.starts_with(GAVE_UP) => Outcome::Fail(why),
         _ if why.is_empty() => Outcome::Fail(verdict.into()),
         _ => Outcome::Fail(format!("{verdict}: {why}")),
     }
@@ -190,8 +201,9 @@ fn read(rows: &str) -> Read {
             }
             row::CELL => {
                 let cell = row["cell"].as_str().unwrap_or_default().to_owned();
-                let shots = row["swept"]["shots"].as_array().into_iter().flatten();
-                let evidence = shots
+                let evidence = (["shots", "notes"].iter())
+                    .filter_map(|list| row["swept"][list].as_array())
+                    .flatten()
                     .filter_map(|s| s.as_str().map(str::to_owned))
                     .collect();
                 let seen = Seen {
@@ -248,10 +260,15 @@ fn seen_of(outcome: Outcome) -> Seen {
 }
 
 /// `report.md` for the rows of a run named `run`, and its exit code: 1
-/// when anything failed, else 2 when the harness broke or a cell or load
-/// has no trigger yet, else 0.
+/// when anything failed, else 2 when the harness broke, a cell or load
+/// has no trigger yet or nothing was tried at all, else 0.
 pub fn render(rows: &str, run: &str) -> (String, i32) {
-    let read = read(rows);
+    let mut read = read(rows);
+    let tried = [&read.places, &read.cells, &read.loads, &read.persist];
+    if read.errors.is_empty() && tried.iter().all(|seen| seen.is_empty()) {
+        let none = "nothing was tried: no place, cell or load fits what was asked";
+        read.errors.push(none.into());
+    }
     let mut md = format!("# Gauntlet: {run}\n\n");
     let all = || {
         (read.places.values())
@@ -525,7 +542,22 @@ mod tests {
     }
 
     #[test]
-    fn a_trap_landing_as_its_disguise_passes_and_a_give_up_fails() {
+    fn a_run_that_tried_nothing_doesnt_pass() {
+        let (md, code) = render("", "fake");
+        assert_eq!(code, 2);
+        assert!(md.contains("nothing was tried"), "{md}");
+    }
+
+    #[test]
+    fn a_failed_cell_lists_what_went_wrong_on_the_way() {
+        let mut row = cell("shop × song", "song", json!({"verdict": "nothing"}));
+        row["swept"]["notes"] = json!(["no shelf shows it"]);
+        let (md, _) = render(&lines(&[row]), "fake");
+        assert!(md.contains("  - `no shelf shows it`"), "{md}");
+    }
+
+    #[test]
+    fn a_trap_landing_as_its_disguise_passes_and_a_stall_fails() {
         let trap = format!("{}001", ice_traps::POOLED);
         let rows = lines(&[cell(
             "pot × ice-trap",
@@ -533,12 +565,7 @@ mod tests {
             json!({"verdict": "wrong_item", "why": trap}),
         )]);
         assert_eq!(render(&rows, "fake").1, 0);
-        let why = format!("{GAVE_UP} 30 times");
-        let rows = lines(&[cell(
-            "cow × song",
-            "song",
-            json!({"verdict": "bug", "why": why}),
-        )]);
+        let rows = lines(&[cell("cow × song", "song", json!({"verdict": "stall"}))]);
         assert_eq!(render(&rows, "fake").1, 1);
     }
 }
