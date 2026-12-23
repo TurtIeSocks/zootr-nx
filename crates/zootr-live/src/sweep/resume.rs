@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
-use crate::turn::{Ask, TurnConfig};
+use zootr_services::turn::{Ask, TurnConfig};
 
 /// How long a sweep keeps asking a queue that doesn't answer before it
 /// sweeps anyway: past a restart of the service, which cuts the wait

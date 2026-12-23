@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::rules::rooms::{Key, Link, MAIN};
+use zootr_logic::rules::rooms::{Key, Link, MAIN};
 
 /// A room by its node and number.
 pub(super) type RoomId = (String, u32);
@@ -136,7 +136,7 @@ pub(super) fn any_of(needs: &[&str]) -> String {
         }
     }
     match seen.as_slice() {
-        _ if seen.contains(&crate::rules::ALWAYS) => crate::rules::ALWAYS.to_owned(),
+        _ if seen.contains(&zootr_logic::rules::ALWAYS) => zootr_logic::rules::ALWAYS.to_owned(),
         [one] => (*one).to_owned(),
         _ => (seen.iter().map(|n| format!("({n})")))
             .collect::<Vec<_>>()

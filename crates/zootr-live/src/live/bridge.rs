@@ -120,7 +120,7 @@ impl Bridge {
 
     /// Whether a game answers on `path`, or is there with its queue full.
     pub fn listening(path: &Path) -> bool {
-        crate::platform::listening(path)
+        zootr_game::platform::listening(path)
     }
 
     /// `cmd` with `args`, answered within [`PATIENCE`].
@@ -267,7 +267,7 @@ impl Conn {
                     cmd: cmd.into(),
                     within,
                 });
-                return Err(raw.context(crate::plain::Plain(super::SLOW.into())));
+                return Err(raw.context(zootr_game::plain::Plain(super::SLOW.into())));
             }
             let wait = left.map_or(rest, |left| left.min(rest)).min(SLICE);
             if let Err(e) = self.lines.get_ref().set_read_timeout(Some(wait))
@@ -381,7 +381,7 @@ fn is_timeout(e: &std::io::Error) -> bool {
 type Stream = std::os::unix::net::UnixStream;
 
 #[cfg(unix)]
-use crate::platform::reach::{CONNECT, connect as open, full};
+use zootr_game::platform::reach::{CONNECT, connect as open, full};
 
 #[cfg(windows)]
 type Stream = super::pipe::Pipe;
@@ -408,9 +408,9 @@ mod tests {
     use std::thread;
 
     use super::*;
-    use crate::game::Release;
     use crate::live::{Game, Main, NATIVE_MAIN, OutOfTime, is_final};
-    use crate::patch::Hook;
+    use zootr_game::game::Release;
+    use zootr_patch::patch::Hook;
 
     /// A fake game on a fresh socket: `answer` turns each request into its
     /// reply lines, or none to stay silent.
@@ -864,8 +864,8 @@ mod tests {
     fn a_full_queue_refuses_in_time_and_still_counts_as_a_game() {
         use std::io;
 
-        use crate::platform::reach::{CONNECT, connect};
         use crate::play::peer::kids;
+        use zootr_game::platform::reach::{CONNECT, connect};
 
         let (_frozen, socket) = kids::frozen("zootr-reach-full", 0);
         let _queued = kids::fill(&socket);

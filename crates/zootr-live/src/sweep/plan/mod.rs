@@ -6,19 +6,21 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use super::wield::{self, Wield};
-use crate::cows::{self, Cow};
-use crate::cutscenes::Catalogue;
-use crate::events::Flows;
-use crate::gamedata::GameData;
-use crate::generate::Spot;
-use crate::gifts::GIFTS;
-use crate::known::{FlagName, Name, actor};
-use crate::nav::kinds::{self, Act};
-use crate::placed::{self, Pose};
-use crate::warp::{self, Side};
-use crate::{pickups, rsdb, scrubs, shops, steps};
 use landing::{around, away_from, clear_landing, neighbours, off_line};
 use room::{drain, noted, water};
+use zootr_derive::nav::kinds::{self, Act};
+use zootr_edits::cows::{self, Cow};
+use zootr_edits::cutscenes::Catalogue;
+use zootr_edits::gifts::GIFTS;
+use zootr_edits::{pickups, scrubs, shops};
+use zootr_game::events::Flows;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::{FlagName, Name, actor};
+use zootr_game::placed::{self, Pose};
+use zootr_game::rsdb;
+use zootr_game::warp::{self, Side};
+use zootr_ids::steps;
+use zootr_seed::generate::Spot;
 
 mod events;
 mod gated;
@@ -505,18 +507,18 @@ impl Planner<'_> {
 mod tests {
     use oot_api::Check;
 
-    use crate::known::{actor, field, flag, map};
     use std::sync::OnceLock;
+    use zootr_game::known::{actor, field, flag, map};
 
     use super::*;
-    use crate::generate::{Extras, generate};
-    use crate::settings::{self, OpenForest, Setting, Settings, Skip};
+    use zootr_ids::settings::{self, OpenForest, Setting, Settings, Skip};
+    use zootr_seed::generate::{Extras, generate};
 
     /// A seed with every shuffle setting on: its spots, and each planned
     /// once for all the tests.
     pub(super) fn seed() -> Option<(Romfs, &'static [Spot], &'static [Planned])> {
         static SEED: OnceLock<(Vec<Spot>, Vec<Planned>)> = OnceLock::new();
-        let romfs = crate::game::dev_dump()?;
+        let romfs = zootr_game::game::dev_dump()?;
         let (spots, planned) = SEED.get_or_init(|| {
             let ids = [
                 Setting::NpcGifts,
@@ -541,7 +543,7 @@ mod tests {
             settings.set(Setting::Frogs, settings::Frogs::All);
             settings.set(Setting::DungeonRewards, settings::DungeonRewards::Anywhere);
             settings.set(Setting::MapsCompasses, settings::MapsCompasses::Anywhere);
-            let settings = crate::settings::favorites::randomizer_and(settings);
+            let settings = zootr_ids::settings::favorites::randomizer_and(settings);
             let dir = scratch::dir("zootr-sweep-plan");
             let report = generate(
                 &romfs,
@@ -549,7 +551,7 @@ mod tests {
                 7,
                 &settings,
                 &Extras::default(),
-                &crate::progress::Run::silent(),
+                &zootr_game::progress::Run::silent(),
             )
             .unwrap();
             let planned = plan(&romfs, &report.spots).unwrap();
@@ -599,7 +601,7 @@ mod tests {
             panic!("{chest:?}");
         };
         assert_eq!(ready, &[flag::DESERT_COLOSSUS_TBOX_ON]);
-        assert!(map.ends_with(crate::placed::ADULT), "{map}");
+        assert!(map.ends_with(zootr_game::placed::ADULT), "{map}");
         assert_eq!(chest.unwrap().child, Some(false));
     }
 
@@ -713,7 +715,7 @@ mod tests {
 
     #[test]
     fn a_spot_of_an_unknown_holder_is_skipped() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let spot = Spot {
@@ -740,7 +742,7 @@ mod tests {
 
     #[test]
     fn a_pot_is_broken_and_a_heart_piece_taken() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let at = |hash, holder: &str, area: &str| Spot {
@@ -772,7 +774,7 @@ mod tests {
 
     #[test]
     fn a_pot_beside_pots_is_struck_from_a_side_that_leaves_them_unswung_at() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         // Gerudo Valley's pot, with a pot 1.6 m off to its one side and
@@ -817,7 +819,7 @@ mod tests {
 
     #[test]
     fn a_box_is_rolled_at_from_a_side_off_the_line_of_a_box_that_is_no_check() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         // The crater's box, and 1.9 m off the box a Gold Skulltula hides in.

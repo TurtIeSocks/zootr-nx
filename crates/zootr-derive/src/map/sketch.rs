@@ -13,12 +13,12 @@ use ounce_formats::Texture;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
-use super::art::{self, Area, PLAN, label};
-use super::pins::{self, Floors};
 use super::plan::{Plan, plan, storeys};
 use super::room_names;
 use super::room_plans::{self, Room};
-use crate::area_volumes::Regions;
+use zootr_logic::area_volumes::Regions;
+use zootr_seed::map::art::{self, Area, PLAN, label};
+use zootr_seed::map::pins::{self, Floors};
 
 /// The maps with checks and a navmesh but no map art. A dump test holds
 /// that every map with a check is drawn by a picture or listed here.
@@ -67,7 +67,7 @@ impl Sketch {
     /// A map's plan, drawn whole.
     fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
         let plan = Arc::new(plan(romfs, game, map)?);
-        let names = crate::names::Names::load(romfs, std::iter::empty())?;
+        let names = zootr_game::names::Names::load(romfs, std::iter::empty())?;
         let faces = drawn(&plan);
         let storey = faces.iter().map(|&f| plan.faces[f].floor).collect();
         let heights = plan.floors.iter().map(|f| f.height).collect();
@@ -313,13 +313,13 @@ fn rooms(romfs: &Romfs, game: &Path) -> Result<Vec<Sketch>> {
             })
         }))
         .collect();
-    let book = crate::rules::Book::load()?;
+    let book = zootr_logic::rules::Book::load()?;
     let region = |hash: u64| book.check(hash).and_then(|c| c.region.clone());
     let rooms = room_plans::rooms(&areas, &regions, &held)?;
     let mut named: Vec<room_names::Named> = (rooms.iter())
         .filter_map(|room| {
             let host = room_plans::host(&areas, &regions, &room.map, room.door)?;
-            let label = room_names::label(room, host, crate::check_names::of, region);
+            let label = room_names::label(room, host, zootr_logic::check_names::of, region);
             Some(room_names::Named { room, host, label })
         })
         .collect();
@@ -428,7 +428,7 @@ pub(super) fn bake(romfs: &Romfs, game: &Path, dir: &Path) -> Result<()> {
     for s in sketches.iter() {
         for storey in 0..s.storeys() {
             let name = format!("{}_{}{PLAN}", s.area.pictures[0], Sketch::label(storey));
-            let png = crate::pictures::png(&s.picture(name.clone(), storey))?;
+            let png = zootr_game::pictures::png(&s.picture(name.clone(), storey))?;
             std::fs::write(dir.join(format!("{name}.png")), png)?;
         }
     }
@@ -489,18 +489,18 @@ mod tests {
 
     #[test]
     fn every_map_with_a_check_is_drawn_by_a_picture_or_a_plan() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
-        let mut areas = super::super::art::areas(&romfs, game).unwrap();
+        let game = Path::new(zootr_game::game::DEV_DUMP);
+        let mut areas = zootr_seed::map::art::areas(&romfs, game).unwrap();
         areas.extend(super::areas(&romfs, game).unwrap());
-        let spots = super::super::pins::every_check(&romfs).unwrap();
+        let spots = zootr_seed::map::pins::every_check(&romfs).unwrap();
         let pins = super::super::with_plans::pins(&romfs, game, &spots).unwrap();
         let mut undrawn: Vec<String> = (pins.into_iter())
             .map(|p| p.map)
             .filter(|m| !areas.iter().any(|a| a.maps.contains(&Some(m.clone()))))
-            .filter(|m| !super::super::pins::LEFT_OUT.contains(&m.as_str()))
+            .filter(|m| !zootr_seed::map::pins::LEFT_OUT.contains(&m.as_str()))
             .collect();
         undrawn.dedup();
         assert!(undrawn.is_empty(), "no picture or plan: {undrawn:?}");
@@ -508,10 +508,10 @@ mod tests {
 
     #[test]
     fn each_plan_frames_its_picture_without_stretching() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         for s in sketches(&romfs, game).unwrap().iter() {
             let [_, _, w, d] = s.frame;
             let (pw, ph) = s.size;

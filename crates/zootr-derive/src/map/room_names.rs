@@ -4,8 +4,8 @@
 
 use std::collections::HashMap;
 
-use super::art::Area;
 use super::room_plans::{Keep, Room};
+use zootr_seed::map::art::Area;
 
 /// Places past a picture's edge, by words their checks' names hold: the
 /// name, and whether it says which area's it is ("Great Fairy Fountain at

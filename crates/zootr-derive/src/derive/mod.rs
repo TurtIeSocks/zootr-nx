@@ -11,16 +11,16 @@ use anyhow::{Context, Result};
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
-use crate::actors::ENEMY;
-use crate::checks::{GYAML, actors, bancs, hash_of, str_field};
-use crate::damage::{breaks, kills};
-use crate::rules::kinds::{Group, Sets};
-use crate::rules::quote;
+use zootr_game::actors::ENEMY;
+use zootr_game::checks::{GYAML, actors, bancs, hash_of, str_field};
+use zootr_logic::damage::{breaks, kills};
+use zootr_logic::rules::kinds::{Group, Sets};
+use zootr_logic::rules::quote;
 // The rule words its rooms and kinds are written in, and the fold of
 // every attack into one of them.
-pub(crate) use crate::rules::{ALWAYS, HIT};
-pub(crate) use crate::tools::words;
-use crate::tools::{Tools, is_object};
+pub(crate) use zootr_logic::rules::{ALWAYS, HIT};
+pub(crate) use zootr_logic::tools::words;
+use zootr_logic::tools::{Tools, is_object};
 
 pub mod rooms;
 
@@ -123,7 +123,8 @@ fn placed_kinds(romfs: &Romfs) -> Result<BTreeMap<String, bool>> {
             // The rest of a map's actors are people, scenery models and
             // managers.
             if is_object(gyaml) || gyaml.starts_with(ENEMY) {
-                let dealt = hash_of(actor).is_some_and(|h| crate::check_names::of(h).is_some());
+                let dealt =
+                    hash_of(actor).is_some_and(|h| zootr_logic::check_names::of(h).is_some());
                 *kinds.entry(gyaml.to_owned()).or_default() |= dealt;
             }
         }
@@ -334,18 +335,18 @@ mod tests {
     /// export: each group's file, and no other.
     #[test]
     fn the_committed_kinds_match_a_fresh_derive() {
-        if !crate::game::after_merge() {
+        if !zootr_game::game::after_merge() {
             return;
         }
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let fresh: BTreeMap<String, String> = (kinds_text(&romfs).unwrap().files.into_iter())
             .map(|(g, text)| (g.derived(), text))
             .collect();
-        let committed: BTreeMap<String, String> = (crate::rules::data::BUILT_IN.iter())
+        let committed: BTreeMap<String, String> = (zootr_logic::rules::data::BUILT_IN.iter())
             .filter(|(p, _)| {
-                p.starts_with(crate::rules::kinds::DIR) && p.ends_with(".derived.toml")
+                p.starts_with(zootr_logic::rules::kinds::DIR) && p.ends_with(".derived.toml")
             })
             .map(|(p, t)| ((*p).to_owned(), (*t).to_owned()))
             .collect();

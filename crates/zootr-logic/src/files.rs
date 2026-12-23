@@ -1,6 +1,6 @@
 //! The rule files as written: what each may hold, read into plain values.
-//! The library (`zootr`) resolves them into its book. A rule's `era` is a
-//! plain word here (`child` or `adult`); the library reads it into its age.
+//! [`crate::rules`] resolves them into its book. A rule's `era` is a
+//! plain word here (`child` or `adult`); the rules read it into its age.
 
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -117,7 +117,7 @@ pub struct CheckRule {
     /// Where a check with no placement is, like a gift, or one whose
     /// placement isn't where Link gets it.
     pub place: Option<String>,
-    /// Its age's map, `child` or `adult`; the library reads it into its age.
+    /// Its age's map, `child` or `adult`; the rules read it into its age.
     #[schemars(extend("enum" = ["child", "adult"]))]
     pub era: Option<String>,
     /// The region of its map it stands in, past the map's own.
@@ -283,7 +283,7 @@ debug_but_origin!(RegionLink { to, needs, expr });
 pub struct SourceRule {
     pub name: String,
     pub place: String,
-    /// Its age's map, `child` or `adult`; the library reads it into its age.
+    /// Its age's map, `child` or `adult`; the rules read it into its age.
     #[schemars(extend("enum" = ["child", "adult"]))]
     pub era: String,
     /// The region of its map it stands in, past the map's own.

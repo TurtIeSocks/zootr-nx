@@ -8,14 +8,14 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
-use super::art::{self, Area, DungeonFloors};
-use super::links::{self, Link};
-use super::pins::{self, Floors, FrontDoor};
 use super::sketch::{self, RoomFloor};
 use super::with_plans;
-use crate::area_volumes::Regions;
-// The library's, not this crate's module of the same name.
-use zootr::map::rooms::{self, Rooms};
+use zootr_logic::area_volumes::Regions;
+use zootr_seed::map::art::{self, Area, DungeonFloors};
+use zootr_seed::map::links::{self, Link};
+use zootr_seed::map::pins::{self, Floors, FrontDoor};
+// The seed's, not this crate's module of the same name.
+use zootr_seed::map::rooms::{self, Rooms};
 
 /// What a dump gives the map.
 #[derive(Serialize, Deserialize)]

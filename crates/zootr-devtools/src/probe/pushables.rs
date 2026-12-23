@@ -8,13 +8,13 @@ use anyhow::Result;
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
-use crate::checks::{GYAML, actors, hash_of, linked, room_of, str_field, vec3, xyz};
-use crate::derive::rooms::Scope;
-use crate::dungeon::Dungeon;
-use crate::known::{Name, actor, field};
-use crate::placed::docs_of;
-use crate::rules::Book;
-use crate::rules::rooms::{folder, place_of};
+use zootr_derive::derive::rooms::Scope;
+use zootr_game::checks::{GYAML, actors, hash_of, linked, room_of, str_field, vec3, xyz};
+use zootr_game::known::{Name, actor, field};
+use zootr_game::placed::docs_of;
+use zootr_ids::dungeon::Dungeon;
+use zootr_logic::rules::Book;
+use zootr_logic::rules::rooms::{folder, place_of};
 
 /// The pack file every actor Link grabs to push or pull carries.
 const GRAB_MOVE: &str = "GrabMoveActorParam";
@@ -185,7 +185,7 @@ mod tests {
     /// the basement's sits in the water below its ledge.
     #[test]
     fn the_deku_trees_blocks_and_their_anchors() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let rooms = pushed(&romfs, Dungeon::DekuTree);
@@ -219,7 +219,7 @@ mod tests {
     /// data leaves both out and keeps the statues and blocks.
     #[test]
     fn enemies_and_managers_are_no_pushables() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let fire = pushed(&romfs, Dungeon::FireTemple);

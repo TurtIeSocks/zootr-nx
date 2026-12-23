@@ -15,8 +15,8 @@ use super::tuning::{BESIDE, CATCH};
 use crate::nav::Level;
 use crate::nav::clear::grown;
 use crate::nav::shape::{Solid, inside, parts_of};
-use crate::rules::kinds::{Kind, Sets};
-use crate::tools::is_block;
+use zootr_logic::rules::kinds::{Kind, Sets};
+use zootr_logic::tools::is_block;
 
 /// How far round an obstacle's collision a path still meets it, in m.
 const ON: f32 = 0.5;
@@ -92,7 +92,7 @@ pub(super) fn broken_from(
 ) -> Option<u32> {
     let key = |f: usize| {
         let n = room[f].unwrap_or(base);
-        let pocket = split(n).1 != crate::rules::rooms::MAIN && !entered.contains(&n);
+        let pocket = split(n).1 != zootr_logic::rules::rooms::MAIN && !entered.contains(&n);
         (pocket, dist(centers[f], at))
     };
     let f = (beside(centers, solids, BESIDE).into_iter())
@@ -168,7 +168,7 @@ impl<'k> Floor<'k> {
                 .collect(),
             None => {
                 level.child = true;
-                crate::placed::rooms_in(romfs, map)?
+                zootr_game::placed::rooms_in(romfs, map)?
             }
         };
         let mut obstacles = vec![];
@@ -180,7 +180,7 @@ impl<'k> Floor<'k> {
         let mut blocks = HashSet::new();
         // A Song of Time block hidden at the start keeps its top, floor
         // once the song raises it.
-        let stands = crate::placed::song_blocks(romfs, map)?;
+        let stands = zootr_game::placed::song_blocks(romfs, map)?;
         let mut hidden = HashSet::new();
         for p in &level.placed {
             if let (Some(h), Some(k)) = (p.hash, kinds.get(&murmur3(&p.name)))
@@ -230,7 +230,7 @@ impl<'k> Floor<'k> {
             level,
             rooms_of,
             obstacles,
-            pops_out: crate::placed::pops_out(romfs, map)?,
+            pops_out: zootr_game::placed::pops_out(romfs, map)?,
             blocks,
             hidden,
             bridges,
@@ -302,10 +302,10 @@ impl<'k> Floor<'k> {
 pub(super) fn named_locks(floors: &[Floor]) -> Result<HashMap<u64, Kind>> {
     let mut named = HashMap::new();
     for f in floors {
-        let doors = crate::keys::doors::doors(&f.level.placed);
+        let doors = zootr_logic::keys::doors::doors(&f.level.placed);
         for (h, k, _) in &f.obstacles {
             if let Some(&id) = doors.get(h) {
-                let word = crate::keys::doors::word(id);
+                let word = zootr_logic::keys::doors::word(id);
                 named.insert(*h, k.needing(word, k.why.clone())?);
             }
         }

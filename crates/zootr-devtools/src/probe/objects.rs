@@ -8,7 +8,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::map::objects::{Kind, objects};
+use zootr_derive::map::objects::{Kind, objects};
 
 /// Prints how many objects of each kind each room holds and how many
 /// stand on no zone, then each `other` actor with its count, then each

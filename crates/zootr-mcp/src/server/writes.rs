@@ -7,9 +7,9 @@ use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{schemars, tool, tool_router};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use zootr::config::TestSetup;
-use zootr::warp::Side;
+use zootr_game::warp::Side;
 use zootr_live::dev::{self, Applied, EventPlaying, Goal, Halted, NoSpot, Place, Started, event};
+use zootr_services::config::TestSetup;
 
 use super::{Server, Tool, first, graced, told, typed};
 use crate::boxes::{BUSY_THEN, Role};

@@ -7,10 +7,10 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
-use crate::checks::hash_of;
-use crate::gamedata::{GameData, document};
-use crate::items::show;
-use crate::known::field;
+use zootr_game::checks::hash_of;
+use zootr_game::gamedata::{GameData, document};
+use zootr_game::items::show;
+use zootr_game::known::field;
 
 /// Each table of the GameData file and how many entries it holds, in the
 /// file's order, or with `only` that table's first three entries (or the
@@ -52,7 +52,8 @@ pub(super) fn data(
     member: bool,
 ) -> Result<()> {
     if exps {
-        let survey = crate::flags::Survey::load(romfs, &crate::events::Flows::load(romfs)?)?;
+        let survey =
+            zootr_game::flags::Survey::load(romfs, &zootr_game::events::Flows::load(romfs)?)?;
         let gd = &survey.gamedata;
         let mut found: Vec<_> = gd
             .of_kind(field::BOOL_EXP)
@@ -79,7 +80,7 @@ pub(super) fn data(
     }
     let Some(entry) = gd.entry(hash) else {
         // The plain load only knows enum values. The flows name the rest.
-        let gd = crate::recorder::gamedata(romfs)?;
+        let gd = zootr_live::recorder::gamedata(romfs)?;
         let like: Vec<_> = gd
             .names()
             .filter(|n| n.to_lowercase().contains(&key.to_lowercase()))

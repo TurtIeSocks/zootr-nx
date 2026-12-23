@@ -12,13 +12,13 @@ use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::graph::{DROP_MIN, FLOOR, LOOK, STEP_MIN, step_up};
-use super::kinds;
 use crate::around;
 use crate::dev::Dev;
 use crate::live::Memory;
-use crate::nav::{clockwise, hour};
-use crate::placed::Placement;
+use zootr_derive::nav::graph::{DROP_MIN, FLOOR, LOOK, STEP_MIN, step_up};
+use zootr_derive::nav::kinds;
+use zootr_derive::nav::{clockwise, hour};
+use zootr_game::placed::Placement;
 
 /// How far from a border a placement may be and still name it.
 const NAMES: f32 = 3.0;
@@ -292,9 +292,9 @@ impl fmt::Display for Scene {
 mod tests {
 
     use super::*;
-    use crate::known::{MapName, actor, map};
-    use crate::nav::fixture::{mesh, quad};
-    use crate::placed::{self, Pose};
+    use zootr_derive::nav::fixture::{mesh, quad};
+    use zootr_game::known::{MapName, actor, map};
+    use zootr_game::placed::{self, Pose};
 
     fn placed(name: &str, hash: u64, at: [f32; 3]) -> Placement {
         Placement {
@@ -454,12 +454,12 @@ mod tests {
     /// Outside Mido's house, facing the door.
     #[test]
     fn mido_s_door_shows_ahead_from_the_forest_floor() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let game = std::path::Path::new("../../dump/oot.nup");
         let map = map::KOKIRI_FOREST_CHILD;
-        let mesh = crate::nav::load(&romfs, game, map).unwrap();
+        let mesh = zootr_derive::nav::load(&romfs, game, map).unwrap();
         let placed = placed::placements_in(&romfs, map).unwrap();
         let facing = std::f32::consts::PI;
         let s = scene(map, &mesh, &placed, [-51.0, 112.2, -31.0], facing, 8.0);
@@ -495,13 +495,13 @@ mod tests {
 
     #[test]
     fn the_surveyed_spots_say_what_they_said() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let game = std::path::Path::new("../../dump/oot.nup");
         let mut said = String::new();
         for (map, link, radius) in SURVEYED {
-            let level = crate::nav::kept::floored_off(&romfs, game, map, true).unwrap();
+            let level = zootr_derive::nav::kept::floored_off(&romfs, game, map, true).unwrap();
             said += &lines(&scene(map, &level.mesh, &level.placed, link, 0.0, radius));
         }
         assert_eq!(said, PINNED);

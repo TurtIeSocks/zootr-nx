@@ -9,8 +9,8 @@ use ounce_formats::{par_few, par_map};
 use ounce_romfs::Romfs;
 
 use super::{Derived, Scope, derive};
-use crate::rules::Book;
-use crate::rules::rooms::tree;
+use zootr_logic::rules::Book;
+use zootr_logic::rules::rooms::tree;
 
 /// Each of `scopes` derived under the data folder `dir`'s rules, in
 /// their order, a written scope's files put in its place. The rules and
@@ -26,7 +26,7 @@ pub fn each(
 ) -> Result<Vec<Result<Derived>>> {
     let book = Book::load_from(dir)?;
     // The first derive to ask builds the flag map, and the rest wait for it.
-    let flagmap = LazyLock::new(|| crate::flagmap::Graph::build(romfs));
+    let flagmap = LazyLock::new(|| zootr_logic::flagmap::Graph::build(romfs));
     let built = || {
         let flagmap = LazyLock::force(&flagmap).as_ref();
         flagmap.map_err(|e| anyhow::anyhow!("{e:#}"))
@@ -91,23 +91,23 @@ mod tests {
     use oot_api::Area;
 
     use super::*;
-    use crate::rules::rooms;
+    use zootr_logic::rules::rooms;
 
     /// The committed room files of `id`, a dungeon or an area, against a
     /// fresh derive, which it returns. A drawn place has none to compare:
     /// its rooms are the maintainer's (hand-owned places spec).
     fn fresh(id: &str) -> Option<Derived> {
-        let romfs = crate::game::dev_dump()?;
+        let romfs = zootr_game::game::dev_dump()?;
         let game = Path::new("../../dump/oot.nup");
-        let book = crate::rules::Book::load().unwrap();
+        let book = zootr_logic::rules::Book::load().unwrap();
         let scope = Scope::of(&romfs, id).unwrap();
         if scope.place(&book.places).is_some_and(|p| p.drawn) {
             return None;
         }
-        let flagmap = crate::flagmap::Graph::dev()?;
+        let flagmap = zootr_logic::flagmap::Graph::dev()?;
         let fresh = derive(&romfs, game, &scope, &book, || Ok(flagmap)).unwrap();
         let place = format!("{}/", scope.place_path(&book.places));
-        let committed: Vec<(String, String)> = (crate::rules::data::BUILT_IN.iter())
+        let committed: Vec<(String, String)> = (zootr_logic::rules::data::BUILT_IN.iter())
             .filter(|(path, _)| path.starts_with(&place) && path.ends_with(tree::DERIVED))
             .filter(|(path, _)| !tree::is_derived_keys(path))
             .map(|&(p, t)| (p.to_owned(), t.to_owned()))
@@ -151,7 +151,7 @@ mod tests {
     #[test]
     fn derived_areas_maps_match_a_fresh_derive() {
         needs_names!();
-        let book = crate::rules::Book::load().unwrap();
+        let book = zootr_logic::rules::Book::load().unwrap();
         let areas: Vec<_> = (book.places.iter())
             .filter(|p| p.derives() && p.rooms.is_none())
             // An area's derive id is its scope's folder, the game's spelling.
@@ -175,7 +175,7 @@ mod tests {
 
     /// The paths of the files under `dir`, sorted.
     fn names_in(dir: &Path) -> Vec<String> {
-        let files = crate::rules::data::read(dir).unwrap();
+        let files = zootr_logic::rules::data::read(dir).unwrap();
         files.into_iter().map(|(p, _)| p).collect()
     }
 
@@ -227,7 +227,8 @@ mod tests {
     #[test]
     fn scopes_derived_together_each_leave_their_own() {
         needs_names!();
-        let Some(romfs) = crate::game::dev_dump().filter(|_| crate::game::after_merge()) else {
+        let Some(romfs) = zootr_game::game::dev_dump().filter(|_| zootr_game::game::after_merge())
+        else {
             return;
         };
         let game = Path::new("../../dump/oot.nup");
@@ -269,7 +270,7 @@ mod tests {
     #[test]
     fn the_committed_deku_tree_rooms_match_a_fresh_derive() {
         needs_names!();
-        if !crate::game::after_merge() {
+        if !zootr_game::game::after_merge() {
             return;
         }
         let Some(fresh) = fresh("deku-tree") else {

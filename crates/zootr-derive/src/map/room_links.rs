@@ -8,14 +8,14 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
-use zootr::map::rooms::Lookup;
+use zootr_seed::map::rooms::Lookup;
 
 use crate::derive::rooms::{exit_markers, key_doors, via_of};
 use crate::nav::Level;
 use crate::nav::graph::{Cross, Graph, Hop};
 use crate::nav::limits::limits;
-use crate::rules::Book;
-use crate::rules::rooms::{Via, folder};
+use zootr_logic::rules::Book;
+use zootr_logic::rules::rooms::{Via, folder};
 
 /// How far a link's end may stand off its room's painted floor, in m: a
 /// doorway, a ladder's top or a crawl's mouth lies on the edge between two
@@ -98,7 +98,7 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
         }
     }
     let placed: Vec<_> = level.placed.iter().collect();
-    let exits = (crate::world::exits(romfs)?.into_iter())
+    let exits = (zootr_game::world::exits(romfs)?.into_iter())
         .filter(|e| e.from == map)
         .filter_map(|e| {
             let markers = exit_markers(&placed, e.name.as_deref()?);
@@ -381,11 +381,11 @@ mod tests {
     /// room 12 where the mask has room 2 (derive's 8 to 2 and 2 to 8).
     #[test]
     fn the_wells_links_match_its_settled_ones() {
-        use crate::known::map::BOTTOM_OF_THE_WELL;
-        let Some(romfs) = crate::game::dev_dump() else {
+        use zootr_game::known::map::BOTTOM_OF_THE_WELL;
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let map = BOTTOM_OF_THE_WELL.get();
         let found = links(&romfs, game, map).unwrap().unwrap();
         let rooms = Lookup::of(&romfs, game, map).unwrap().unwrap();

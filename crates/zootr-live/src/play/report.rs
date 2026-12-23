@@ -7,9 +7,9 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 
-use crate::known::field;
 use crate::live;
-use crate::savefile::Change;
+use zootr_game::known::field;
+use zootr_game::savefile::Change;
 
 /// The raw change log's file name.
 pub const CHANGES: &str = "changes.log";
@@ -156,8 +156,8 @@ impl Report {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gamedata::GameData;
-    use crate::known::{flow, map};
+    use zootr_game::gamedata::GameData;
+    use zootr_game::known::{flow, map};
 
     #[test]
     fn a_report_shows_the_failing_step_and_the_stall() {

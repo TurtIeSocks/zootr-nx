@@ -11,18 +11,19 @@ use serde::Serialize;
 use ounce_romfs::Romfs;
 
 use super::drive::{Drive, SLIDE, Sense, TAP_MS};
-use super::graph::Graph;
-use super::kinds::{self, Act, Blow};
-use super::route;
+use super::here;
 use super::went::{Done, Reason, Went};
-use super::{Level, flat_dir, here};
 use crate::dev::{Dev, aim};
 use crate::live::Memory;
-use crate::nav::clockwise;
-use crate::placed::Placement;
 use crate::play::Input;
 use crate::target::Target;
-use crate::warp::{self, Side};
+use zootr_derive::nav::clockwise;
+use zootr_derive::nav::graph::Graph;
+use zootr_derive::nav::kinds::{self, Act, Blow};
+use zootr_derive::nav::route;
+use zootr_derive::nav::{Level, flat_dir};
+use zootr_game::placed::Placement;
+use zootr_game::warp::{self, Side};
 
 /// How near the spot Link stands, in m.
 const STAND: f32 = 0.4;
@@ -430,7 +431,7 @@ impl fmt::Display for Faced {
     }
 }
 
-/// [`aim`] at `target`, then out of the water, up to [`FINE_TURNS`]
+/// [`aim()`] at `target`, then out of the water, up to [`FINE_TURNS`]
 /// turns by the camera ([`aim::face_fine`]) until he faces it within
 /// [`FINE`] degrees: whether he does, and how far off it is, flat.
 /// Swimming at the surface (not sunk in the Iron Boots, where the game's
@@ -477,12 +478,12 @@ pub fn faced<M: Memory, I: Input>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::actor;
-    use crate::nav::fixture::{mesh, placed, quad};
-    use crate::nav::graph::step_up;
-    use crate::nav::kinds::{ROLL, SWORD, THROW};
     use crate::nav::sim::{self, Eyes};
-    use crate::warp::Side;
+    use zootr_derive::nav::fixture::{mesh, placed, quad};
+    use zootr_derive::nav::graph::step_up;
+    use zootr_derive::nav::kinds::{ROLL, SWORD, THROW};
+    use zootr_game::known::actor;
+    use zootr_game::warp::Side;
 
     /// Use `thing` in a 20 by 4 m room, from Link at (2, 2) facing +Z,
     /// after `setup` has set the fake game up.

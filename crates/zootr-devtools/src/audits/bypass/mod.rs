@@ -21,12 +21,12 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
-use crate::bare::{self, Bare, Set, cheapest};
-use crate::logic::scope::Scope;
-use crate::logic::{Edge, Gives, Graph, Source};
-use crate::rules::rooms::room_part;
-use crate::rules::{Book, Have, Need, flag_hash, water_word};
-use crate::world::Era;
+use zootr_game::world::Era;
+use zootr_logic::logic::scope::Scope;
+use zootr_logic::logic::{Edge, Gives, Graph, Source};
+use zootr_logic::rules::rooms::room_part;
+use zootr_logic::rules::{Book, Have, Need, flag_hash, water_word};
+use zootr_seed::bare::{self, Bare, Set, cheapest};
 
 pub mod gates;
 mod report;
@@ -397,7 +397,7 @@ pub fn audit(romfs: &Romfs, book: &Book, only: Option<&str>) -> Result<Vec<Findi
         };
         let gates = gates::gates(book, &rooms);
         // Each place's part's place: a level copy folds to its start copy.
-        let index: HashMap<&crate::logic::Place, usize> = (world.places.iter().enumerate())
+        let index: HashMap<&zootr_logic::logic::Place, usize> = (world.places.iter().enumerate())
             .map(|(i, p)| (p, i))
             .collect();
         let part: Vec<usize> = (world.places.iter().enumerate())
@@ -638,8 +638,8 @@ mod tests {
     use oot_api::{Ability, Area, Check, Placement};
 
     use super::*;
-    use crate::logic::{Gives, Location, Source};
-    use crate::rules::Need;
+    use zootr_logic::logic::{Gives, Location, Source};
+    use zootr_logic::rules::Need;
 
     const DOOR: &str = "#0d00d00d";
 
@@ -880,7 +880,7 @@ mod tests {
         static AUDIT: std::sync::OnceLock<Option<Vec<Finding>>> = std::sync::OnceLock::new();
         AUDIT
             .get_or_init(|| {
-                let romfs = crate::game::dev_dump()?;
+                let romfs = zootr_game::game::dev_dump()?;
                 Some(audit(&romfs, &Book::load().unwrap(), None).unwrap())
             })
             .as_deref()
@@ -893,7 +893,7 @@ mod tests {
         let Some(found) = audited() else {
             return;
         };
-        let dir = Path::new(crate::rules::LOGIC_DIR);
+        let dir = Path::new(zootr_logic::rules::LOGIC_DIR);
         if std::env::var("ZOOTR_BYPASS").as_deref() == Ok("update") {
             let text = List::read(dir).map_or_else(
                 |_| List::default().rewrite(found),
@@ -957,11 +957,14 @@ mod tests {
         // tombstone through Dampe's race tunnel (#920, fixed by #1161).
         let book = Book::load().unwrap();
         let chest = Check::GraveyardShieldGraveChest.hash();
-        let adult = crate::known::map::GRAVEYARD_ADULT.get();
+        let adult = zootr_game::known::map::GRAVEYARD_ADULT.get();
         let part = (book.rooms.iter().filter(|r| r.node == adult))
             .find_map(|r| {
                 let c = r.file.check.iter().find(|c| c.hash == chest)?;
-                Some(room_part(r.file.room, crate::rules::rooms::part_of(c.part)))
+                Some(room_part(
+                    r.file.room,
+                    zootr_logic::rules::rooms::part_of(c.part),
+                ))
             })
             .unwrap();
         let grave = bypassed(Area::Graveyard, &|f| match &f.verdict {

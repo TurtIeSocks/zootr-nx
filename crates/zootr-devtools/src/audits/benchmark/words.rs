@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use oot_api::Ability;
 
-use crate::rules::Expr;
+use zootr_logic::rules::Expr;
 
 /// How strong a hand entry is as a label, from its evidence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -174,7 +174,7 @@ fn word(word: &str) -> Option<Cause> {
     };
     use Ability::*;
     Some(match ability {
-        song if crate::known::melody::WORDS.contains(&song) => Cause::Songs,
+        song if zootr_game::known::melody::WORDS.contains(&song) => Cause::Songs,
         Boomerang | Slingshot | Bow | Shoot | Projectile | Melee | FlareDancer | StunScrub
         | BeatDekuScrub | KnockDown => Cause::Enemies,
         kill if kill.word().starts_with("kill-") => Cause::Enemies,
@@ -193,7 +193,7 @@ fn word(word: &str) -> Option<Cause> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rules::parse;
+    use zootr_logic::rules::parse;
 
     fn lines(ls: &[&str]) -> Vec<String> {
         ls.iter().map(|l| (*l).to_owned()).collect()

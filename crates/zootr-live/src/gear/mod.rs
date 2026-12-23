@@ -1,7 +1,7 @@
 //! What Link holds, put on from the menu: items on ZR, and gear (a mask,
 //! a sword, a shield, a tunic, boots) on him. What he wears under water,
 //! the Iron Boots to sink and the Zora Tunic to breathe there (without it
-//! he drowns in about 20 s), is [`worn`]'s.
+//! he drowns in about 20 s), is [`mod@worn`]'s.
 
 use std::fmt;
 use std::path::Path;
@@ -14,12 +14,12 @@ use serde::Serialize;
 
 use crate::dev::Dev;
 use crate::dev::aim::{self, Aimed, Weapon};
-use crate::gamedata::GameData;
-use crate::known::{Name, actor, item};
 use crate::live::{self, Memory};
 use crate::play::Input;
 use crate::target::Target;
-use crate::vocab::Item;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::{Name, actor, item};
+use zootr_ids::vocab::Item;
 
 mod names;
 mod worn;
@@ -27,7 +27,7 @@ pub use names::{Refused, wieldable};
 use names::{already_on, check_held, spelled, weapons};
 pub use worn::{KOKIRI_BOOTS, toggles, wear, worn};
 
-/// How long an [`item`] call takes at most: the menu's walk to put it on,
+/// How long an [`item()`] call takes at most: the menu's walk to put it on,
 /// then an aim's turns and its shot's flight.
 pub const BUDGET: Duration = Duration::from_secs(60);
 
@@ -184,7 +184,7 @@ pub(crate) fn put_on<M: Memory, I: Input>(
 ) -> Result<()> {
     let item = named(item);
     let stock = match keep {
-        true => crate::gamedata::stock(gd, item)?,
+        true => zootr_game::gamedata::stock(gd, item)?,
         false => None,
     };
     keeping(dev.game(), dev.global(), stock, || dev.give(gd, item, 1))?;
@@ -287,8 +287,8 @@ fn tops(cells: &[Vec<&'static Name>], held: &[bool]) -> Vec<&'static Name> {
 /// What Link holds that the menu puts on, each cell's top tier, read in
 /// one request.
 pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static Name>> {
-    let key = crate::gamedata::held_key(gd)?;
-    let cells = crate::inventory::menu();
+    let key = zootr_game::gamedata::held_key(gd)?;
+    let cells = zootr_edits::inventory::menu();
     let keys: Vec<_> = cells.iter().flatten().map(|a| key(a.get())).collect();
     let on = live::nonzero(dev.game(), dev.global(), &keys)?;
     Ok(tops(&cells, &on))
@@ -297,7 +297,7 @@ pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static 
 /// The hash of Link's count of `item` and its value as read: `None` for
 /// what has no count.
 fn stock<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Option<(u32, String)>> {
-    let Some(hash) = crate::gamedata::stock(gd, item)? else {
+    let Some(hash) = zootr_game::gamedata::stock(gd, item)? else {
         return Ok(None);
     };
     Ok(Some((
@@ -406,7 +406,7 @@ pub fn item<M: Memory, I: Input>(
     })
 }
 
-/// [`item`] of boots (`name`, meaning `names`): press the pair that makes
+/// [`item()`] of boots (`name`, meaning `names`): press the pair that makes
 /// Link wear what it asks, none when he does already, and read the pair he
 /// wears after. A toggles, so naming the pair he wears changes nothing,
 /// and [`KOKIRI_BOOTS`] takes them off.
@@ -438,7 +438,7 @@ mod tests {
     use ounce_formats::{Byml, BymlDoc};
 
     use super::*;
-    use crate::known::field;
+    use zootr_game::known::field;
 
     fn buttons(item: &str) -> Vec<&str> {
         steps(item).into_iter().map(|(b, _)| b).collect()
@@ -478,10 +478,10 @@ mod tests {
     /// the table moves fails here instead of in a playtest.
     #[test]
     fn each_page_list_is_the_games_own_pouch_table() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let doc = BymlDoc::parse(&romfs.read(crate::game::POUCH_TABLE).unwrap()).unwrap();
+        let doc = BymlDoc::parse(&romfs.read(zootr_game::game::POUCH_TABLE).unwrap()).unwrap();
         let get = |m: &'_ Byml, key: &Name| m.as_map().unwrap().get(&**key).cloned();
         let rows = |list: &Name| {
             let entries = get(&doc.root, list).unwrap();
@@ -515,7 +515,7 @@ mod tests {
 
     #[test]
     fn zr_is_the_assignable_items_child_and_adult() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();

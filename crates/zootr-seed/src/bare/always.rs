@@ -180,7 +180,7 @@ mod tests {
         assert!(
             committed == fresh,
             "{FILE} is stale: {} lines gone, {} new\n- {}\n+ {}\n\
-             Rewrite it: ZOOTR_ALWAYS=update cargo test -p zootr --lib -- bare::always",
+             Rewrite it: ZOOTR_ALWAYS=update cargo test -p zootr-seed --lib -- bare::always",
             gone.len(),
             came.len(),
             (gone.iter().map(|s| s.as_str()).collect::<Vec<_>>()).join("\n- "),

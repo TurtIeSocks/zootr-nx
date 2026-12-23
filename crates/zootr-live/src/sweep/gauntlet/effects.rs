@@ -8,12 +8,13 @@ use serde::Serialize;
 
 use super::grid::{Effect, ITEMS, ItemKind};
 use crate::dev::Dev;
-use crate::gamedata;
-use crate::gamedata::{GameData, got_flag};
-use crate::pouch::Pouch;
-use crate::progressive;
+use crate::live;
 use crate::sweep::watch::Watch;
-use crate::{keys, live};
+use zootr_game::gamedata;
+use zootr_game::gamedata::{GameData, got_flag};
+use zootr_ids::pouch::Pouch;
+use zootr_ids::progressive;
+use zootr_logic::keys;
 
 /// One effect and the GameData values it reads.
 #[derive(Debug)]
@@ -148,7 +149,7 @@ fn missed(effect: Effect, was: &[String], now: &[String]) -> Option<Missed> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::item;
+    use zootr_game::known::item;
 
     fn reads(values: &[&str]) -> Vec<String> {
         values.iter().map(|v| v.to_string()).collect()
@@ -195,7 +196,7 @@ mod tests {
 
     #[test]
     fn every_item_kind_s_effects_read_something() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();

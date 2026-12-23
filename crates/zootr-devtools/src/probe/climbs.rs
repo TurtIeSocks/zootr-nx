@@ -5,8 +5,8 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::checks::xyz;
-use crate::nav::Level;
+use zootr_derive::nav::Level;
+use zootr_game::checks::xyz;
 
 /// Prints each climb in `map`: its actor and placement, how high it rises
 /// from its foot, and the floor at each end a route links, or why it has

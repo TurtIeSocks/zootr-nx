@@ -6,9 +6,9 @@ use std::collections::BTreeSet;
 use anyhow::{Context, Result};
 use ounce_romfs::{ActorPack, Romfs};
 
-pub(super) use crate::damage::file;
-use crate::items::show;
-use crate::known::{Name, actor, item};
+use zootr_game::items::show;
+use zootr_game::known::{Name, actor, item};
+pub(super) use zootr_logic::damage::file;
 
 /// Link's own files, by the folder they sit in.
 const LINK: &[&str] = &["PlayerGameParam", "CctComponentPlayerClimbParam"];

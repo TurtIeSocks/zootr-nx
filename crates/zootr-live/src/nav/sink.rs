@@ -10,17 +10,17 @@ use ounce_formats::vec3::flat;
 
 use super::act::{self, Touch, Used};
 use super::drive::{Drive, Sense};
-use super::graph::Graph;
-use super::kinds::Act;
-use super::limits::limits;
 use crate::dev::Dev;
-use crate::gamedata::GameData;
 use crate::gear;
-use crate::known::item;
 use crate::live::Memory;
-use crate::placed::Placement;
 use crate::play::Input;
-use crate::warp;
+use zootr_derive::nav::graph::Graph;
+use zootr_derive::nav::kinds::Act;
+use zootr_derive::nav::limits::limits;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::item;
+use zootr_game::placed::Placement;
+use zootr_game::warp;
 
 /// How long Link may take to sink to the floor.
 const SINKING: Duration = Duration::from_secs(10);

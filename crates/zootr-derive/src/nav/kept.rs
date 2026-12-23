@@ -4,7 +4,7 @@
 //! 14 s (dev) a warp in Kakariko Village (Mac, 2026-12-03), and the app
 //! warps there again and again.
 //!
-//! The verdict after a warp ([`super::here::read`]) reads the same map's
+//! The verdict after a warp (`zootr-live`'s `nav::here`) reads the same map's
 //! level, so it asks for it here too: a map whose water flags all read off
 //! is keyed as one with no flag at all ([`floored_off`]), and the verdict
 //! judges the level the warp just built instead of building its own.
@@ -17,7 +17,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use super::Level;
-use crate::placed::Placement;
+use zootr_game::placed::Placement;
 
 /// The last `size` values made, by key, the one used last at the end.
 pub(crate) struct Kept<K, V> {

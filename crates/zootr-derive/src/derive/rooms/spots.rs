@@ -10,12 +10,12 @@ use ounce_romfs::Romfs;
 use super::inputs::{Scope, Whole};
 use super::tuning::NEAR;
 use crate::derive::words;
-use crate::known::{actor, field, map as maps};
 use crate::nav::Level;
-use crate::placed::Placement;
-use crate::rules::Book;
-use crate::rules::rooms;
-use crate::world::NO_START_POS;
+use zootr_game::known::{actor, field, map as maps};
+use zootr_game::placed::Placement;
+use zootr_game::world::NO_START_POS;
+use zootr_logic::rules::Book;
+use zootr_logic::rules::rooms;
 
 /// Each room's exits and arrival spots, by key, with their names.
 pub(super) type Spots = BTreeMap<(u32, &'static str), BTreeMap<u32, String>>;
@@ -27,7 +27,7 @@ pub(super) type Spots = BTreeMap<(u32, &'static str), BTreeMap<u32, String>>;
 /// door, often further than `NEAR` above the floor (the Forest Temple's
 /// 7 m, Ganon's Castle's 17 m).
 pub(crate) fn exit_markers<'p>(placed: &[&'p Placement], label: &str) -> Vec<&'p Placement> {
-    let is = |p: &&Placement, name: &crate::known::Name| p.name == name.get();
+    let is = |p: &&Placement, name: &zootr_game::known::Name| p.name == name.get();
     let trigger = (placed.iter().copied())
         .filter(|p| is(p, field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR))
         .find(|p| p.label.as_deref() == Some(label));
@@ -72,8 +72,8 @@ pub(super) fn place(
     // from his belly, into the adult fountain: placed where they stand.
     let jabu = match map == maps::ZORA_FOUNTAIN_ADULT.get() {
         true => (
-            crate::adult_jabu::placed(romfs)?,
-            Some(crate::logic::adult_jabu_door()),
+            zootr_edits::adult_jabu::placed(romfs)?,
+            Some(zootr_logic::logic::adult_jabu_door()),
         ),
         false => (vec![], None),
     };

@@ -10,11 +10,11 @@ use oot_api::Ability;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
-use crate::actors::ENEMY;
-use crate::known::actor;
 use crate::nav::kinds::seen;
-use crate::placed::{Placement, Pose};
-use crate::shape::{Face, cached, center, distance, hook_faces};
+use zootr_game::actors::ENEMY;
+use zootr_game::known::actor;
+use zootr_game::placed::{Placement, Pose};
+use zootr_logic::shape::{Face, cached, center, distance, hook_faces};
 
 /// What a Scarecrow Marker's kind asks: Pierre stands on the marker
 /// once the Scarecrow's Song calls him. The hook that reaches him is the
@@ -102,14 +102,14 @@ mod tests {
     use ounce_formats::murmur3;
 
     use super::*;
-    use crate::known::{MapName, Name, actor, map};
-    use crate::placed::placements_in;
-    use crate::rules::Book;
+    use zootr_game::known::{MapName, Name, actor, map};
+    use zootr_game::placed::placements_in;
+    use zootr_logic::rules::Book;
 
     /// The targets in `map` as `check` reads them, Pierre's markers known
     /// by their kind, as derive and the map know them.
     fn targets_in(map: &MapName, check: impl FnOnce(&[Target])) {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let book = Book::load().unwrap();

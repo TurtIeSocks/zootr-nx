@@ -6,19 +6,20 @@ use std::path::Path;
 use anyhow::{Result, bail, ensure};
 
 use super::args::{Install, Shuffle};
-use crate::config::Side;
-use crate::history::Label;
-use crate::playthroughs;
-use crate::progress::{self, Run};
-use crate::settings::Settings;
-use crate::{generate, install};
+use zootr_game::progress::{self, Run};
+use zootr_ids::settings::Settings;
+use zootr_seed::generate;
+use zootr_services::config::Side;
+use zootr_services::history::Label;
+use zootr_services::install;
+use zootr_services::playthroughs;
 
 pub(super) fn shuffle(game: &Path, args: Shuffle) -> Result<()> {
     ensure!(
         !(args.install.hand && args.again > 0),
         "--hand hands over one seed: leave --again off"
     );
-    let first = args.asked.seed.unwrap_or_else(zootr::rng::time_seed);
+    let first = args.asked.seed.unwrap_or_else(zootr_game::rng::time_seed);
     for seed in first..=first.saturating_add(args.again) {
         let extras = args.asked.styled(seed)?;
         install(
@@ -35,7 +36,7 @@ pub(super) fn shuffle(game: &Path, args: Shuffle) -> Result<()> {
 
 /// The mod for one slot of an Archipelago multiworld.
 pub(super) fn ap_open(game: &Path, file: &Path, args: Install) -> Result<()> {
-    let ap = crate::ap::ApSeed::read(file)?;
+    let ap = zootr_ap::ApSeed::read(file)?;
     let extras = generate::Extras::ap(ap.clone());
     install(game, ap.seed, ap.full_settings(), extras, args, Some(file))
 }
@@ -51,7 +52,7 @@ fn install(
     file: Option<&Path>,
 ) -> Result<()> {
     if args.hand {
-        crate::turn::hold(&crate::turn::session())?;
+        zootr_services::turn::hold(&zootr_services::turn::session())?;
         // The one command that takes her side: every load from here on.
         Side::Player.take();
     }

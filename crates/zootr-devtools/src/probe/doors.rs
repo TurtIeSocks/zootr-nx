@@ -7,11 +7,11 @@ use ounce_formats::messages;
 use ounce_romfs::Romfs;
 use roead::sarc::Sarc;
 
-use crate::entrances::Table;
-use crate::hints::area::Arrivals;
-use crate::hints::door;
-use crate::names::{AREAS, Names};
-use crate::world::Era;
+use zootr_game::names::{AREAS, Names};
+use zootr_game::world::Era;
+use zootr_logic::entrances::Table;
+use zootr_seed::hints::area::Arrivals;
+use zootr_seed::hints::door;
 
 /// Each way's two areas, then which can't be told apart by them, then the
 /// longest line any three areas make in each language.
@@ -59,7 +59,7 @@ pub(super) fn run(romfs: &Romfs) -> Result<()> {
         .map(|n| (n.from.as_str(), n.vanilla.as_str()))
         .collect();
     let tos: BTreeSet<&str> = froms.iter().map(|(_, to)| *to).collect();
-    for rel in crate::text::archives(romfs)? {
+    for rel in zootr_content::text::archives(romfs)? {
         let data = romfs.read(&rel)?;
         let sarc = Sarc::new(&data)?;
         let areas = messages(sarc.get_data(AREAS).unwrap_or_default())?;

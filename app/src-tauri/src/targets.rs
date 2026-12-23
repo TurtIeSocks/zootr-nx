@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use zootr::config::{Config, Detected, Finding, Target};
+use zootr_services::config::{Config, Detected, Finding, Target};
 
 use crate::{Res, text};
 

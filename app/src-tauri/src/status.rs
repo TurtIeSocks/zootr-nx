@@ -3,10 +3,10 @@
 
 use serde::Serialize;
 use specta::Type;
-use zootr::build;
-use zootr::config::{Config, Target};
-use zootr::history::History;
-use zootr::playthroughs::{Holds, Runs};
+use zootr_services::build;
+use zootr_services::config::{Config, Target};
+use zootr_services::history::History;
+use zootr_services::playthroughs::{Holds, Runs};
 
 use crate::{Res, blocking};
 

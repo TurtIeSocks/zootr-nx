@@ -10,13 +10,13 @@ use std::time::Duration;
 
 use anyhow::Result;
 use tokio::sync::{Mutex, OwnedMutexGuard, oneshot, watch};
-use zootr::config::TestSetup;
+use zootr_derive::nav::bounds::Where;
 use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::death::Died;
 use zootr_live::dev::status::Stated;
 use zootr_live::dev::{Goal, State};
 use zootr_live::live::{self, Deadline};
-use zootr_live::nav::bounds::Where;
+use zootr_services::config::TestSetup;
 
 use crate::said::{Kind, Link, Said};
 use crate::slot::Reached;
@@ -62,7 +62,7 @@ pub trait Play: Send {
     /// Press A while the screen is busy, up to a dozen times.
     fn dismiss(&mut self) -> Result<Dismissed>;
 
-    /// The game and its files as a tool's verb in the library takes them.
+    /// The game and its files as a tool's verb in `zootr-live` takes them.
     fn reached(&mut self) -> Result<Reached<'_>>;
 
     /// Where Link stands, and whether that's in bounds, as `zootr dev
@@ -91,7 +91,7 @@ fn unless_final<T>(read: Result<T>) -> Result<Result<T>> {
     }
 }
 
-/// A verb's answer, its refusal when the library refused, or its give-up
+/// A verb's answer, its refusal when `zootr-live` refused, or its give-up
 /// when it failed short of ending the connection.
 pub(crate) fn answered(done: Result<Said>) -> Result<Said> {
     let said = |err| Said::refusal(&err).unwrap_or_else(|| failed(&err));

@@ -3,7 +3,7 @@
 //! with its badge on the area's picture. Every grotto is one, every room
 //! past the picture's edge that derive walked a check out of, and every
 //! Great Fairy's fountain inside it derive found a check in
-//! ([`super::past`], [`super::fountains`]). Their names are
+//! ([`zootr_seed::map::past`], [`super::fountains`]). Their names are
 //! [`super::room_names`]'.
 
 use std::collections::{BTreeMap, HashMap};
@@ -11,10 +11,10 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::Result;
 use ounce_formats::vec3::{dist, flat};
 
-use super::art::Area;
 use super::plan::Plan;
-use crate::area_volumes::Regions;
-use crate::rules::rooms::UNDER;
+use zootr_logic::area_volumes::Regions;
+use zootr_logic::rules::rooms::UNDER;
+use zootr_seed::map::art::Area;
 
 /// How far a spot on a room's floor may stand off the navmesh, in m: the
 /// Master Sword's pedestal stands it 8 m over the floor.
@@ -85,7 +85,7 @@ pub fn rooms(
     regions: &HashMap<String, Regions>,
     held: &[Held],
 ) -> Result<Vec<Room>> {
-    let grottos = super::grottos::grottos()?;
+    let grottos = zootr_seed::map::grottos::grottos()?;
     let mut out: Vec<Room> = (grottos.pins.iter())
         .filter(|g| host(areas, regions, &g.map, g.at).is_some())
         .map(|g| Room {
@@ -111,8 +111,8 @@ pub fn rooms(
         })
         .collect();
     let mut past: BTreeMap<String, Room> = BTreeMap::new();
-    for p in super::past::past()? {
-        let id = super::past::room_id(&p.map, p.room);
+    for p in zootr_seed::map::past::past()? {
+        let id = zootr_seed::map::past::room_id(&p.map, p.room);
         if let Some(room) = past.get_mut(&id) {
             room.on.push(p.from);
             room.checks.push(p.hash);

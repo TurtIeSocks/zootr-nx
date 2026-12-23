@@ -1,12 +1,12 @@
 //! `probe hurts --by-link`: each of Link's attacks (`player/attacks.toml`)
 //! against one damage table, worked out the way `main` does (see
-//! [`crate::damage::damage`]).
+//! [`zootr_logic::damage::damage`]).
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::damage::attacks::{Attack, Breaks, Landed, attacks, breaks, impact, land};
-use crate::damage::{Hit, Table, damage, joined, named};
+use zootr_logic::damage::attacks::{Attack, Breaks, Landed, attacks, breaks, impact, land};
+use zootr_logic::damage::{Hit, Table, damage, joined, named};
 
 /// What `b` says in the table's `breaks` column.
 fn verdict(b: Breaks) -> String {

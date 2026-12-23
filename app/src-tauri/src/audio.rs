@@ -10,9 +10,9 @@ use anyhow::{Context, ensure};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr::audio::custom::{self, Found, Song};
-use zootr::audio::{Pool, TRACKS, Track};
-use zootr::config::Config;
+use zootr_cosmetics::audio::custom::{self, Found, Song};
+use zootr_cosmetics::audio::{Pool, TRACKS, Track};
+use zootr_services::config::Config;
 
 use crate::{Res, blocking, icon_dump};
 
@@ -211,10 +211,10 @@ pub fn serve(customs: &Customs, path: &str) -> anyhow::Result<Vec<u8>> {
         return custom::wav(&song);
     }
     // Checked before the config: a bad URL never reads it.
-    let track = zootr::audio::track(id)?;
+    let track = zootr_cosmetics::audio::track(id)?;
     ensure!(track.song.is_some(), "{id} has no song of its own");
     let game = icon_dump(&Config::load()?)?;
-    Ok(std::fs::read(zootr::audio::song_wav(&game, id)?)?)
+    Ok(std::fs::read(zootr_cosmetics::audio::song_wav(&game, id)?)?)
 }
 
 #[cfg(test)]

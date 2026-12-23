@@ -17,10 +17,10 @@ use zootr_hook::layout::data::{
 };
 use zootr_hook::layout::{At, Field, InRows, Path, Plain};
 
-use crate::gamedata::GameData;
-use crate::known::field;
-use crate::savefile::{self, Change};
-use crate::value;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::field;
+use zootr_game::savefile::{self, Change};
+use zootr_game::value;
 
 /// Where a type keeps its current value in an entry.
 #[derive(Clone, Copy)]
@@ -497,11 +497,11 @@ pub mod swim;
 pub use bridge::{Bridge, CLOSED, FULL, GONE, PATIENCE, Refused, Unanswered};
 pub use deadline::{Deadline, GRACE, OutOfTime, is_final};
 pub use game::{Game, Main, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported};
-// A name's hash is GameData's own: the library below reads it too.
-pub use crate::gamedata::hash;
+// A name's hash is GameData's own: the crates below read it too.
 pub use lookup::{Places, Unheld, bools, inline, locate, nonzero, read, set, value, value_with};
 pub use poll::{Baseline, Noise, Poll, texts, words};
 pub use setting::{Failed, Set, set_named};
+pub use zootr_game::gamedata::hash;
 
 #[cfg(test)]
 pub(crate) mod tests {

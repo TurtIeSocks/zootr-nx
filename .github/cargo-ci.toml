@@ -19,9 +19,6 @@ debug = false
 [env]
 RUST_MIN_STACK = "8388608"
 
-[profile.dev.package.zootr]
-opt-level = 0
-
 [profile.dev.package.zootr-game]
 opt-level = 0
 

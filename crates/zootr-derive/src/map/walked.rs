@@ -1,7 +1,7 @@
 //! `zootr logic derive --map-pins`: each check standing past its area
 //! picture's edge, walked over the navmesh toward the picture's middle,
 //! its room's badge where the walk first comes a pin's radius inside the
-//! picture ([`past`]), and its room numbered: checks whose rooms share
+//! picture ([`zootr_seed::map::past`]), and its room numbered: checks whose rooms share
 //! floor past the picture share one. The walk aims at the floor it reaches nearest the
 //! middle, in any part: the Great Fairies' fountains and the castle's
 //! courtyard join no floor of their map's main part.
@@ -15,13 +15,13 @@ use std::path::Path;
 use anyhow::{Result, bail};
 use ounce_romfs::Romfs;
 
-use super::art::Area;
-use super::past::{PIN_RADII, Past, PastFile};
-use super::pins::{self, LEFT_OUT, Pin};
 use super::{drawn, fountains, room_plans, rooms, with_plans};
 use crate::nav::Level;
 use crate::nav::graph::Arc;
 use crate::nav::route::plan;
+use zootr_seed::map::art::Area;
+use zootr_seed::map::past::{PIN_RADII, Past, PastFile};
+use zootr_seed::map::pins::{self, LEFT_OUT, Pin};
 
 /// How far a check may stand off the navmesh for its walk to start on the
 /// floor nearest it, in m: the Master Sword's pedestal stands it 8 m over
@@ -31,7 +31,7 @@ const ONTO_MESH: f32 = 10.0;
 /// Every check past its picture's edge, walked onto it.
 pub fn walked(romfs: &Romfs, game: &Path) -> Result<Vec<Past>> {
     let heights = with_plans::floors(romfs, game)?;
-    let spots = crate::generate::plando::pins(romfs, &heights)?.spots;
+    let spots = zootr_seed::generate::plando::pins(romfs, &heights)?.spots;
     let pins = pins::posed(romfs, &heights, &spots)?;
     let (areas, _) = drawn::pictured(romfs, game, &with_plans::baked(romfs, game)?)?;
     let mut by_map: BTreeMap<&str, Vec<&Pin>> = BTreeMap::new();

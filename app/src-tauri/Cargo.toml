@@ -26,9 +26,18 @@ tauri-plugin-opener.workspace = true
 tauri-plugin-process.workspace = true
 tauri-plugin-single-instance.workspace = true
 tauri-plugin-updater.workspace = true
-zootr = { workspace = true, features = ["specta"] }
-zootr-cli.workspace = true
+zootr-ap = { workspace = true, features = ["specta"] }
+zootr-content = { workspace = true, features = ["specta"] }
+zootr-cosmetics = { workspace = true, features = ["specta"] }
+zootr-derive = { workspace = true, features = ["specta"] }
+zootr-edits = { workspace = true, features = ["specta"] }
+zootr-game = { workspace = true, features = ["specta"] }
+zootr-ids = { workspace = true, features = ["specta"] }
 zootr-live = { workspace = true, features = ["specta"] }
+zootr-logic = { workspace = true, features = ["specta"] }
+zootr-seed = { workspace = true, features = ["specta"] }
+zootr-services = { workspace = true, features = ["specta"] }
+zootr-cli.workspace = true
 zootr-hook.workspace = true
 workspace-hack = { version = "0.1", path = "../../crates/workspace-hack" }
 
@@ -40,7 +49,8 @@ tauri-nspanel.workspace = true
 oot-api.workspace = true
 ounce-formats = { workspace = true, features = ["fixture"] }
 scratch.workspace = true
-zootr = { workspace = true, features = ["fixture"] }
+# Its `fixture` is every lower crate's too
+zootr-services = { workspace = true, features = ["fixture"] }
 
 [build-dependencies]
 tauri-build.workspace = true

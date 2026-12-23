@@ -11,10 +11,10 @@ use anyhow::Result;
 use ounce_formats::vec3::dist;
 
 use super::Dev;
-use crate::gamedata::GameData;
 use crate::live::actors::{self, Actor};
 use crate::live::{Memory, Poll};
-use crate::savefile::Change;
+use zootr_game::gamedata::GameData;
+use zootr_game::savefile::Change;
 
 /// How long values are watched before the action, to learn which change
 /// on their own.

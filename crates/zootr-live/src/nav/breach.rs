@@ -14,18 +14,18 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::act::{self, footed};
-use super::clear::{own, standing_in};
 use super::drive::Drive;
-use super::graph::Graph;
-use super::kinds;
 use crate::dev::{Dev, evidence, stand};
-use crate::gamedata::GameData;
 use crate::gear;
-use crate::known::item;
 use crate::live::Memory;
-use crate::placed::Placement;
 use crate::play::Input;
-use crate::warp::Side;
+use zootr_derive::nav::clear::{own, standing_in};
+use zootr_derive::nav::graph::Graph;
+use zootr_derive::nav::kinds;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::item;
+use zootr_game::placed::Placement;
+use zootr_game::warp::Side;
 
 /// The rule's words a bomb answers.
 const BOMBS: [Ability; 3] = [Ability::Smash, Ability::Explosives, Ability::Bombs];
@@ -182,7 +182,7 @@ pub fn open<M: Memory, I: Input>(
     graph: &Graph,
     placed: &Placement,
 ) -> Result<Option<Breach>> {
-    let mut tools = crate::tools::Tools::new(romfs);
+    let mut tools = zootr_logic::tools::Tools::new(romfs);
     let Some(wall) = found(graph, placed, |name| tools.of_actor(name))? else {
         return Ok(None);
     };
@@ -223,10 +223,10 @@ fn bomb<M: Memory, I: Input>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::actor;
-    use crate::nav::Level;
-    use crate::nav::fixture::{mesh, placed, quad};
-    use crate::nav::shape::Solid;
+    use zootr_derive::nav::Level;
+    use zootr_derive::nav::fixture::{mesh, placed, quad};
+    use zootr_derive::nav::shape::Solid;
+    use zootr_game::known::actor;
 
     /// A solid 3 m high over the square from `lo` to `hi`.
     fn solid(name: &str, hash: Option<u64>, lo: f32, hi: f32) -> Solid {

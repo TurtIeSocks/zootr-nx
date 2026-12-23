@@ -5,11 +5,11 @@ use std::fmt;
 use rmcp::model::{CallToolResult, ContentBlock};
 use serde::Serialize;
 use serde_json::Value;
-use zootr::gamedata::GameData;
-use zootr::world::Era;
+use zootr_derive::nav::bounds::Where;
+use zootr_game::gamedata::GameData;
+use zootr_game::world::Era;
 use zootr_live::dev::{Ungiven, UnknownPlace, arrive, climb, event, slay};
 use zootr_live::gear;
-use zootr_live::nav::bounds::Where;
 use zootr_live::target;
 
 /// The largest whole number every client reads exactly: most read a JSON
@@ -153,7 +153,7 @@ impl Said {
         Self::new(Kind::Refused, outcome, why)
     }
 
-    /// The library's typed refusal `err` is, as an answer: the server
+    /// `zootr-live`'s typed refusal `err` is, as an answer: the server
     /// didn't try. Its line points to the tool that lists what it takes.
     /// `None` for any other error.
     pub fn refusal(err: &anyhow::Error) -> Option<Self> {
@@ -199,7 +199,7 @@ impl Said {
         texted(&mut value);
         let mut result = CallToolResult::structured(value);
         if let Some(jpeg) = &self.picture {
-            let image = ContentBlock::image(zootr::vision::base64(jpeg), "image/jpeg");
+            let image = ContentBlock::image(zootr_game::vision::base64(jpeg), "image/jpeg");
             result.content.push(image);
         }
         result
@@ -258,7 +258,7 @@ fn plain(refused: &impl Serialize) -> Value {
     serde_json::to_value(refused).expect("a refusal is plain JSON")
 }
 
-/// A target the library refuses, in a line that points to `find`.
+/// A target `zootr-live` refuses, in a line that points to `find`.
 fn worded(refused: &target::Refused) -> String {
     let find = "`find` of kind thing lists the placements of Link's map by part of a name, with \
                 their hashes";
@@ -293,7 +293,7 @@ fn worded(refused: &target::Refused) -> String {
     }
 }
 
-/// An item the library refuses, in a line that points to `find` where a
+/// An item `zootr-live` refuses, in a line that points to `find` where a
 /// name is wrong.
 fn unwielded(refused: &gear::Refused) -> String {
     match refused {
@@ -304,7 +304,7 @@ fn unwielded(refused: &gear::Refused) -> String {
     }
 }
 
-/// An enemy the library refuses, in a line that points to `find` where a
+/// An enemy `zootr-live` refuses, in a line that points to `find` where a
 /// name is wrong.
 fn unslain(refused: &slay::Refused) -> String {
     match refused {

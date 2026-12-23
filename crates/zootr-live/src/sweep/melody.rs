@@ -1,7 +1,7 @@
 //! Each song's notes on the Switch buttons, for a song lesson's "Play the
 //! ..." prompt, which only the song itself passes.
 
-use crate::known::{Name, item};
+use zootr_game::known::{Name, item};
 
 /// The ocarina's notes are L, R, A, Y and X (the N64's A, C-down, C-right,
 /// C-left and C-up), named by the song item.
@@ -29,7 +29,7 @@ pub fn notes(item: &str) -> Option<impl Iterator<Item = &'static str>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::item;
+    use zootr_game::known::item;
 
     #[test]
     fn a_song_item_names_its_notes() {
@@ -37,7 +37,7 @@ mod tests {
         let nocturne: Vec<_> = notes(item::MELODY_SHADOW_NOCTURNE).unwrap().collect();
         assert_eq!(nocturne, ["Y", "A", "A", "L", "Y", "A", "R"]);
         assert!(notes("Item_A").is_none());
-        for song in crate::logic::WARP_SONGS {
+        for song in zootr_logic::logic::WARP_SONGS {
             assert!(
                 notes(&format!("{}{song}", item::MELODY_FIRE_BOLERO.stem())).is_some(),
                 "{song}"

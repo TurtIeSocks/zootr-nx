@@ -7,7 +7,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use super::map;
 use crate::sweep::plan::{Planned, Trigger};
 use crate::sweep::report::{verdict_of, verdicts};
-use crate::warp::{self, Side};
+use zootr_game::warp::{self, Side};
 
 /// What earlier nights learned of each spot, by placement hash.
 #[derive(Debug, Default)]
@@ -161,7 +161,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::known::{actor, map};
+    use zootr_game::known::{actor, map};
 
     #[test]
     fn earlier_nights_give_each_spot_its_age_and_whether_it_gave_its_item() {
@@ -183,7 +183,7 @@ mod tests {
         assert_eq!(known.ages, HashMap::from([(1, true), (4, false)]));
         assert_eq!(known.confirmed, HashSet::from([1, 3, 4]));
         let spot = |hash| Planned {
-            spot: crate::generate::Spot {
+            spot: zootr_seed::generate::Spot {
                 hash,
                 ..Default::default()
             },
@@ -253,7 +253,7 @@ mod tests {
         let mut known = Known::default();
         learn(&mut known, &rows.collect::<Vec<_>>().join("\n"));
         let planned = |hash, side| Planned {
-            spot: crate::generate::Spot {
+            spot: zootr_seed::generate::Spot {
                 hash,
                 ..Default::default()
             },

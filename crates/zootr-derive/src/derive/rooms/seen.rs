@@ -7,16 +7,16 @@ use std::fmt::Write as _;
 use oot_api::Ability;
 
 use crate::nav::limits::limits;
-use crate::rules::kinds::Kind;
-use crate::rules::rooms;
+use zootr_logic::rules::kinds::Kind;
+use zootr_logic::rules::rooms;
 
 use super::Segment;
 use super::all_of;
 use super::locks::Lock;
 use super::render::Traced;
 use super::ride::Landing;
-use crate::buildings::{self as lockable, NEVER};
 use crate::derive::ALWAYS;
+use zootr_ids::buildings::{self as lockable, NEVER};
 
 /// What a crossing from one room to another was seen as.
 #[derive(Default)]
@@ -285,7 +285,7 @@ pub(super) fn link(
     // An obstacle's needs: its kind's, or the flags its locks wait on.
     let mut pay = |h: &u64, k: &Kind, across: &str, needs: &mut Vec<String>| {
         let flower = (traced.flowers.get(h)).is_some_and(|r| r.contains(&from));
-        if flower && crate::damage::breaks::names(&k.needs, Ability::Explosives.word()) {
+        if flower && zootr_logic::damage::breaks::names(&k.needs, Ability::Explosives.word()) {
             let lifts = Ability::GoronBracelet;
             let uses = match k.needs.contains(" and ") {
                 true => format!("({}) or {lifts}", k.needs),
@@ -493,7 +493,7 @@ mod tests {
     #[test]
     fn a_quest_gated_obstacle_pays_its_step() {
         use super::super::quests::Gate;
-        use crate::vocab::{Beat, Deed};
+        use zootr_ids::vocab::{Beat, Deed};
         let kind: Kind = toml::from_str(
             "hash = 1\nname = \"Fake Rock\"\nneeds = \"smash\"\nsets = \"opens\"\nwhy = \"fake\"",
         )

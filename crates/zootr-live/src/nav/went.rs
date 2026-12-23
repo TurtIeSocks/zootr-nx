@@ -77,7 +77,7 @@ impl Went {
     /// no route to a ladder or a climbable wall (`climb`).
     pub fn said(&self, climb: bool) -> String {
         let no_route = self.reason == Some(Reason::NoRoute);
-        super::kinds::pointed(self.to_string(), climb && no_route)
+        zootr_derive::nav::kinds::pointed(self.to_string(), climb && no_route)
     }
 }
 

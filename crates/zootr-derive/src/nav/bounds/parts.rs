@@ -8,9 +8,9 @@ use anyhow::Result;
 use ounce_formats::vec3::dist;
 
 use crate::nav::graph::{Cross, Graph, Via};
-use crate::rules::rooms::{Key, MAIN, Room, part_of};
-use crate::rules::{Book, Ctx, Have, Need};
-use crate::world::Era;
+use zootr_game::world::Era;
+use zootr_logic::rules::rooms::{Key, MAIN, Room, part_of};
+use zootr_logic::rules::{Book, Ctx, Have, Need};
 
 /// A room and one of its parts.
 pub type Part = (u32, Key);
@@ -192,8 +192,8 @@ fn reached_at(
         let ins = r.file.arrival.iter().chain(&r.file.exit);
         reached.extend(ins.map(|s| (r.file.room, part_of(s.part))));
     }
-    let mut needs: HashMap<*const crate::rules::Expr, Need> = HashMap::new();
-    let mut met = |e: &crate::rules::Expr, have: &Have| -> Result<bool> {
+    let mut needs: HashMap<*const zootr_logic::rules::Expr, Need> = HashMap::new();
+    let mut met = |e: &zootr_logic::rules::Expr, have: &Have| -> Result<bool> {
         let need = match needs.get(&(e as *const _)) {
             Some(n) => n,
             None => needs.entry(e as *const _).or_insert(book.need(e, ctx)?),
@@ -295,7 +295,7 @@ mod tests {
     fn a_part_reached_at_any_water_level_counts() {
         needs_names!();
         let book = Book::load().unwrap();
-        let map = crate::known::map::WATER_TEMPLE.get();
+        let map = zootr_game::known::map::WATER_TEMPLE.get();
         let rooms = super::super::rooms_on(&book, map);
         let ctxs = Ctx::for_checks().at_levels(&book.places, map);
         assert_eq!(ctxs.len(), 3, "low, middle and high");

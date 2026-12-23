@@ -6,7 +6,7 @@ use anyhow::Result;
 use ounce_formats::{Byml, BymlMap};
 use ounce_romfs::{ActorPack, Romfs};
 
-use crate::known::{self, Name, field};
+use zootr_game::known::{self, Name, field};
 
 /// A body shape, the one Link collides with: a block's sensors are larger.
 const BODY: &str = "__Physical.phive__ShapeParam";
@@ -95,7 +95,7 @@ pub fn body(romfs: &Romfs, actor: &str, scale: [f32; 3]) -> Result<Option<Body>>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::actor;
+    use zootr_game::known::actor;
 
     #[test]
     fn a_body_reaches_out_to_its_farthest_corner() {
@@ -110,7 +110,7 @@ mod tests {
     /// silver one's 2.25 m and 4.5 m; scale grows it.
     #[test]
     fn a_blocks_body_comes_from_its_shape() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let small = body(&romfs, actor::OBJ_MOVABLE_BOX_A_01.get(), [1.0; 3])

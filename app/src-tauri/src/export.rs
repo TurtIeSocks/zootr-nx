@@ -7,12 +7,12 @@ use std::path::PathBuf;
 use anyhow::Context;
 use serde::Deserialize;
 use specta::Type;
-use zootr::config::Config;
-use zootr::history::History;
-use zootr::platform;
-use zootr::playthroughs::Runs;
-use zootr::report_bundle;
-use zootr::share;
+use zootr_game::platform;
+use zootr_seed::share;
+use zootr_services::config::Config;
+use zootr_services::history::History;
+use zootr_services::playthroughs::Runs;
+use zootr_services::report_bundle;
 
 use crate::{Res, blocking};
 
@@ -62,7 +62,7 @@ pub(crate) async fn export_save(run: String, what: Export, path: PathBuf) -> Res
             Export::Mod => {
                 let dir = runs.installed_mod(&config, &History::load()?, &run)?;
                 // The install stamp names this machine's game folder.
-                let skip = [zootr::generate::STAMP];
+                let skip = [zootr_seed::generate::STAMP];
                 report_bundle::write_folder(&dir, "mod", &skip, &path)?;
             }
             Export::Save => {
@@ -94,8 +94,8 @@ pub(crate) fn share_without_seed(code: String) -> Res<String> {
 
 #[cfg(test)]
 mod tests {
-    use zootr::generate::Extras;
-    use zootr::settings::{Setting, Settings};
+    use zootr_ids::settings::{Setting, Settings};
+    use zootr_seed::generate::Extras;
 
     use super::*;
 

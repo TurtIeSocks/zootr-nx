@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use zootr::config::Target;
+use zootr_services::config::Target;
 
 /// The last answer to one slow question for each target, by name, and when
 /// it was found.

@@ -15,7 +15,7 @@ pub(super) enum Dev {
     /// hashes, nearest first, or every map's names with no game up.
     Find {
         #[arg(value_enum)]
-        kind: crate::find::Kind,
+        kind: zootr_live::find::Kind,
         text: String,
         /// One JSON object instead of lines.
         #[arg(long)]
@@ -64,11 +64,11 @@ pub(super) enum DevCommand {
         near: Option<String>,
         /// Where by the actor to land, as `dev warp --side` lands.
         #[arg(long, value_enum, default_value_t)]
-        side: crate::dev::stand::Spot,
+        side: zootr_live::dev::stand::Spot,
         /// Arrive as this age, whatever the map's age: child into an adult
         /// map tests a target that age has no map for.
         #[arg(long = "as", value_enum)]
-        age: Option<crate::world::Era>,
+        age: Option<zootr_game::world::Era>,
         /// Write this GameData value before the teleport and all through
         /// its load, which a load clears (a Business Scrub's seller flag):
         /// `NAME=VALUE`, or a bare `NAME` for true. Repeat for more. Then
@@ -84,7 +84,7 @@ pub(super) enum DevCommand {
     /// places more than once is refused with each one's hash.
     Warp {
         #[arg(allow_hyphen_values = true)]
-        actor: crate::target::Target,
+        actor: zootr_live::target::Target,
         /// Where by the actor to land. `auto` tries the spot `use` stands
         /// at, its top, its sides clear of it, then the floor under it, and
         /// lands on the first `dev where` judges in bounds, clear of other
@@ -92,7 +92,7 @@ pub(super) enum DevCommand {
         /// unchecked: `top` is on its top face, `below` the floor under it
         /// (refused when it rests there).
         #[arg(long, value_enum, default_value_t)]
-        side: crate::dev::stand::Spot,
+        side: zootr_live::dev::stand::Spot,
     },
     /// What's placed around Link in the current map, nearest first, each
     /// with a clock bearing from his facing (12 ahead, 3 to his right).
@@ -130,7 +130,7 @@ pub(super) enum DevCommand {
     /// `budget`), never silently.
     Go {
         #[arg(allow_hyphen_values = true)]
-        target: crate::target::Target,
+        target: zootr_live::target::Target,
         /// Print the route (waypoints and the links, door, drop or step,
         /// between them) without moving Link.
         #[arg(long, conflicts_with_all = ["use_it", "warp", "budget"])]
@@ -143,7 +143,7 @@ pub(super) enum DevCommand {
         #[arg(long)]
         warp: bool,
         /// Seconds the walk may take.
-        #[arg(long, default_value_t = crate::nav::drive::BUDGET.as_secs())]
+        #[arg(long, default_value_t = zootr_live::nav::drive::BUDGET.as_secs())]
         budget: u64,
         /// One JSON object instead of lines.
         #[arg(long)]
@@ -172,10 +172,10 @@ pub(super) enum DevCommand {
     /// across them (`ZR~1 ZR+X~0.2` holds ZR 1.2 s): a double tap needs a
     /// `wait` between.
     Trace {
-        #[arg(required = true, value_parser = crate::nav::trace::Step::parse)]
-        steps: Vec<crate::nav::trace::Step>,
+        #[arg(required = true, value_parser = zootr_live::nav::trace::Step::parse)]
+        steps: Vec<zootr_live::nav::trace::Step>,
         /// Seconds to keep reading after the last step.
-        #[arg(long, default_value_t = crate::nav::trace::SETTLE)]
+        #[arg(long, default_value_t = zootr_live::nav::trace::SETTLE)]
         settle: f32,
         /// The folder for the frames and `trace.json`.
         #[arg(long)]
@@ -204,7 +204,7 @@ pub(super) enum DevCommand {
         #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
         past: f32,
         /// Seconds to keep reading after the jump.
-        #[arg(long, default_value_t = crate::nav::trace::SETTLE)]
+        #[arg(long, default_value_t = zootr_live::nav::trace::SETTLE)]
         settle: f32,
         /// The folder for `trace.json`.
         #[arg(long)]
@@ -220,7 +220,7 @@ pub(super) enum DevCommand {
     /// holder is its placement hash or a name the map places once.
     Reach {
         #[arg(allow_hyphen_values = true)]
-        target: crate::target::Target,
+        target: zootr_live::target::Target,
         /// The prompt's word, like `Open` or `Lift`.
         #[arg(long, default_value = "Open")]
         word: String,
@@ -260,7 +260,7 @@ pub(super) enum DevCommand {
     /// is.
     Face {
         #[arg(allow_hyphen_values = true)]
-        target: crate::target::Target,
+        target: zootr_live::target::Target,
     },
     /// Shoot an item on ZR at a placement hash, a name the map places once
     /// or a spot `x,y,z`, above or below Link too: face it, turn the camera
@@ -269,11 +269,11 @@ pub(super) enum DevCommand {
     /// the look was.
     Aim {
         #[arg(allow_hyphen_values = true)]
-        target: crate::target::Target,
+        target: zootr_live::target::Target,
         /// The item to fire, put on ZR through the menu unless it's there.
         /// Without it, whatever ZR holds fires.
         #[arg(long, value_enum)]
-        item: Option<crate::dev::aim::Weapon>,
+        item: Option<zootr_live::dev::aim::Weapon>,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -287,7 +287,7 @@ pub(super) enum DevCommand {
         name: String,
         /// A placement hash, a name the map places once or a spot `x,y,z`.
         #[arg(long, allow_hyphen_values = true)]
-        at: Option<crate::target::Target>,
+        at: Option<zootr_live::target::Target>,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -300,11 +300,11 @@ pub(super) enum DevCommand {
     /// says whether its Life dropped.
     Act {
         #[arg(value_enum)]
-        r#move: crate::dev::moves::Move,
+        r#move: zootr_live::dev::moves::Move,
         /// For `slash`: the target's placement hash, or a name the map
         /// places once.
         #[arg(allow_hyphen_values = true)]
-        target: Option<crate::target::Target>,
+        target: Option<zootr_live::target::Target>,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -316,7 +316,7 @@ pub(super) enum DevCommand {
     /// that changed, and the map when the song took Link elsewhere.
     Ocarina {
         #[arg(value_enum)]
-        song: crate::dev::ocarina::Song,
+        song: zootr_live::dev::ocarina::Song,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -328,7 +328,7 @@ pub(super) enum DevCommand {
     /// changed.
     Collect {
         #[arg(allow_hyphen_values = true)]
-        target: crate::target::Target,
+        target: zootr_live::target::Target,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -341,12 +341,12 @@ pub(super) enum DevCommand {
     /// map`, `gone` or `max steps`.
     Push {
         #[arg(allow_hyphen_values = true)]
-        target: crate::target::Target,
+        target: zootr_live::target::Target,
         /// Toward this anchor (its placement hash, from `probe
         /// pushables`, or its name) or spot `x,y,z`, until the block
         /// reaches it.
         #[arg(long, allow_hyphen_values = true, conflicts_with = "dir")]
-        to: Option<crate::target::Target>,
+        to: Option<zootr_live::target::Target>,
         /// Toward this clock hour from Link's facing (12 ahead).
         #[arg(long, required_unless_present = "to", value_parser = hour)]
         dir: Option<u8>,
@@ -370,11 +370,11 @@ pub(super) enum DevCommand {
     /// climbs.
     Climb {
         #[arg(allow_hyphen_values = true)]
-        target: crate::target::Target,
+        target: zootr_live::target::Target,
         /// Which way to ride: away from the end Link is nearer to when left
         /// out.
         #[arg(long, value_enum)]
-        way: Option<crate::dev::climb::Way>,
+        way: Option<zootr_live::dev::climb::Way>,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -386,9 +386,9 @@ pub(super) enum DevCommand {
     /// bite`, `escaped`, `event`.
     Fish {
         #[arg(allow_hyphen_values = true)]
-        target: crate::target::Target,
+        target: zootr_live::target::Target,
         /// How long to keep casting, in seconds.
-        #[arg(long, default_value_t = crate::nav::fish::BUDGET.as_secs())]
+        #[arg(long, default_value_t = zootr_live::nav::fish::BUDGET.as_secs())]
         budget: u64,
         /// One JSON object instead of lines.
         #[arg(long)]
@@ -400,7 +400,7 @@ pub(super) enum DevCommand {
     /// `nothing`, and where a frame of the game was saved.
     Use {
         #[arg(allow_hyphen_values = true)]
-        target: crate::target::Target,
+        target: zootr_live::target::Target,
         /// Pick the way by what the target is, a pickup collected, close
         /// what the use opened, and say what it did (opened, talked,
         /// entered, took, broke) and the flags that moved.
@@ -440,7 +440,7 @@ pub(super) enum DevCommand {
         list: bool,
         /// Seconds the whole call may take. What's still alive then is
         /// reported and given its Life back.
-        #[arg(long, default_value_t = crate::dev::BUDGET.as_secs())]
+        #[arg(long, default_value_t = zootr_live::dev::BUDGET.as_secs())]
         budget: u64,
         /// One JSON array instead of lines.
         #[arg(long)]
@@ -506,7 +506,7 @@ pub(super) enum DevCommand {
         #[arg(default_value = "")]
         event: String,
         /// How long to wait for a door.
-        #[arg(long, default_value_t = crate::dev::REDIRECT_WAIT.as_secs())]
+        #[arg(long, default_value_t = zootr_live::dev::REDIRECT_WAIT.as_secs())]
         secs: u64,
         /// Wait this long after the reserve before writing (ms).
         #[arg(long, default_value_t = 0)]
@@ -580,7 +580,7 @@ impl DevCommand {
     }
 }
 
-pub use crate::dev::Switch;
+pub use zootr_live::dev::Switch;
 
 #[derive(Subcommand)]
 pub enum MemCommand {
@@ -684,17 +684,17 @@ pub enum MemCommand {
 
 /// A number above zero.
 fn positive(arg: &str) -> Result<f32> {
-    crate::nav::shove::positive(arg.parse()?)
+    zootr_live::nav::shove::positive(arg.parse()?)
 }
 
 /// How long a `move` holds the stick: above zero, at most the longest.
 fn held(arg: &str) -> Result<f32> {
-    crate::nav::shove::held(arg.parse()?)
+    zootr_live::nav::shove::held(arg.parse()?)
 }
 
 /// A clock hour from Link's facing, 1 to 12.
 fn hour(arg: &str) -> Result<u8> {
-    crate::nav::shove::hour(arg.parse()?)
+    zootr_live::nav::shove::hour(arg.parse()?)
 }
 
 #[cfg(test)]
@@ -734,7 +734,7 @@ mod tests {
         let DevCommand::Climb { way, .. } = dev("zootr dev climb 42 --way down") else {
             panic!()
         };
-        assert_eq!(way, Some(crate::dev::climb::Way::Down));
+        assert_eq!(way, Some(zootr_live::dev::climb::Way::Down));
         let DevCommand::Climb { way, .. } = dev("zootr dev climb 42") else {
             panic!()
         };
@@ -843,17 +843,17 @@ mod tests {
             panic!()
         };
         assert_eq!(budget, 60);
-        assert_eq!(budget, crate::nav::drive::BUDGET.as_secs());
+        assert_eq!(budget, zootr_live::nav::drive::BUDGET.as_secs());
         let DevCommand::Fish { budget, .. } = dev("zootr dev fish 1") else {
             panic!()
         };
         assert_eq!(budget, 600);
-        assert_eq!(budget, crate::nav::fish::BUDGET.as_secs());
+        assert_eq!(budget, zootr_live::nav::fish::BUDGET.as_secs());
         let DevCommand::Redirect { secs, .. } = dev("zootr dev redirect FakeHill_Child A") else {
             panic!()
         };
         assert_eq!(secs, 60);
-        assert_eq!(secs, crate::dev::REDIRECT_WAIT.as_secs());
+        assert_eq!(secs, zootr_live::dev::REDIRECT_WAIT.as_secs());
     }
 
     #[test]

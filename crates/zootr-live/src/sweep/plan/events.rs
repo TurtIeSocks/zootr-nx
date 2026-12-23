@@ -9,13 +9,14 @@ use ounce_formats::vec3::flat;
 
 use super::quest::steps;
 use super::{Halt, NPC, Planner, Ready, Trigger, anchor, lazy};
-use crate::cutscenes::Catalogue;
-use crate::gifts::{self, Gift, How};
-use crate::known::{Name, actor, field, flag, flow, item, scene};
-use crate::placed::{self, Pose};
-use crate::settings::DungeonRewards;
-use crate::warp::{self, Side};
-use crate::{flows, gates, rsdb};
+use zootr_edits::cutscenes::Catalogue;
+use zootr_edits::gifts::{self, Gift, How};
+use zootr_game::known::{Name, actor, field, flag, flow, item, scene};
+use zootr_game::placed::{self, Pose};
+use zootr_game::warp::{self, Side};
+use zootr_game::{flows, rsdb};
+use zootr_ids::settings::DungeonRewards;
+use zootr_logic::gates;
 
 const SHEIK: &str = "Sheik";
 
@@ -250,7 +251,9 @@ impl Planner<'_> {
             return Ok(None);
         }
         let drawn = drawn(gift).map(|&(_, giver, _)| giver.to_string());
-        let flow = crate::flows::load(self.romfs, gift.flow).ok().flatten();
+        let flow = zootr_game::flows::load(self.romfs, gift.flow)
+            .ok()
+            .flatten();
         let bound = (flow.into_iter()).flat_map(|f| f.actors.into_iter().map(|a| a.name));
         let named = drawn
             .into_iter()
@@ -385,8 +388,8 @@ mod tests {
     use super::super::tests::seed;
     use super::*;
     use crate::dev::hold::preset;
-    use crate::known::{map, scene};
     use ounce_formats::vec3::dist;
+    use zootr_game::known::{map, scene};
 
     fn songs_and_fairies(planned: &[Planned]) -> Vec<&Planned> {
         let of = |p: &&Planned| {

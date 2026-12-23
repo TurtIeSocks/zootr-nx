@@ -16,13 +16,13 @@ use super::Level;
 use super::floors::Round;
 use super::graph::Graph;
 use super::shape::{Part as ShapePart, Solid, hull, inside, place, solid, solids_by, tight};
-use crate::dungeon::Dungeon;
-use crate::gamedata::GameData;
-use crate::known::{Name, actor};
-use crate::placed::Placement;
-use crate::rules::rooms::{Key, MAIN, Room, part_of, room_part, spot};
-use crate::rules::{Book, Ctx, Have};
-use crate::world::Era;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::{Name, actor};
+use zootr_game::placed::Placement;
+use zootr_game::world::Era;
+use zootr_ids::dungeon::Dungeon;
+use zootr_logic::rules::rooms::{Key, MAIN, Room, part_of, room_part, spot};
+use zootr_logic::rules::{Book, Ctx, Have};
 
 pub(crate) mod parts;
 use parts::{Part, Seed};
@@ -47,7 +47,7 @@ const GATE: f32 = 1.0;
 /// so Link inside its footprint stands where it was.
 const CRACK: &str = "Crack";
 
-/// An obstacle's part as tight as its shape says ([`shape::tight`]),
+/// An obstacle's part as tight as its shape says ([`super::shape::tight`]),
 /// unless it's a gate or a crack.
 fn obstacle(part: &ShapePart, placed: &Placement) -> Option<Obstacle> {
     let wide = |i: usize| (part.max[i] - part.min[i]) * placed.pose.scale[i];
@@ -268,7 +268,7 @@ pub fn labels(
     let area = rooms.iter().find(|r| r.node == level.map);
     let numbered = match area {
         Some(_) => Default::default(),
-        None => crate::placed::rooms_in(romfs, &level.map)?,
+        None => zootr_game::placed::rooms_in(romfs, &level.map)?,
     };
     let seeds = seeds(graph, level, rooms, &numbered);
     Ok(parts::label(graph, &seeds, area.map(|r| r.file.room)))
@@ -470,7 +470,7 @@ impl<'l> Sight<'l> {
         } else if let Some(s) = within {
             // The navmesh runs under it, as it can go (lifted, broken),
             // but while it stands he's inside it.
-            out(format!("inside {}", crate::tools::words(&s.name)))
+            out(format!("inside {}", zootr_logic::tools::words(&s.name)))
         } else if self.logic.is_none() {
             Verdict::Unknown(format!("no room files for {}", self.level.map))
         } else if reach == Some(Reach::More) {
@@ -483,7 +483,7 @@ impl<'l> Sight<'l> {
         };
         Where {
             map: self.level.map.clone(),
-            at: crate::checks::xyz(p),
+            at: zootr_game::checks::xyz(p),
             child: self.level.child,
             under,
             part: named,
@@ -527,8 +527,8 @@ impl Reader {
         &self.game
     }
 
-    /// The game files and the dump's path, as the library's verbs take
-    /// them.
+    /// The game files and the dump's path, as
+    /// `zootr-live`'s verbs take them.
     pub fn files(&self) -> (&Romfs, &Path) {
         (&self.romfs, &self.game)
     }
@@ -560,13 +560,13 @@ mod tests {
 
     #[test]
     fn a_reader_hands_back_the_dump_it_was_given() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let reader = Reader::new(romfs.clone(), game).unwrap();
         assert_eq!(reader.game(), game);
-        let path = crate::gamedata::PATH;
+        let path = zootr_game::gamedata::PATH;
         assert_eq!(
             reader.romfs().read(path).unwrap(),
             romfs.read(path).unwrap()
@@ -593,7 +593,7 @@ mod tests {
             name: "FakeRock".into(),
             hash: None,
             label: None,
-            pose: crate::placed::Pose {
+            pose: zootr_game::placed::Pose {
                 at,
                 rotate: [0.0; 3],
                 scale: [1.0; 3],

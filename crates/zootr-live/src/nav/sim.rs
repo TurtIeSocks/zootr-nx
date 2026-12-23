@@ -9,11 +9,11 @@ use std::time::Duration;
 
 use anyhow::Result;
 
-use super::CLOCKWISE;
 use super::drive::{Drive, SPEED, Sense};
 use crate::dev::{Dev, State, Switches};
 use crate::live::tests::Fake;
 use crate::play::Input;
+use zootr_derive::nav::CLOCKWISE;
 
 /// A push this short or shorter turns Link where he stands.
 const TAP: u64 = 100;
@@ -101,7 +101,7 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
 
 /// A dev panel on a game that holds only its hook: any other read fails.
 pub fn dev() -> Dev<Fake> {
-    let release = crate::game::Release::V111;
+    let release = zootr_game::game::Release::V111;
     let (game, global) = crate::dev::tests::with_hook(release, true);
     Dev::with(game, global, release).unwrap()
 }

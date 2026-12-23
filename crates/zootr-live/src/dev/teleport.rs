@@ -12,7 +12,7 @@ use super::stand::{self, Spot, Warped};
 use super::timing::timed;
 use super::{Dev, Place, State, hold, known, places};
 use crate::live::Memory;
-use crate::world::Era;
+use zootr_game::world::Era;
 
 /// A teleport, and the warp beside an actor after it.
 #[derive(Serialize)]

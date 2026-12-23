@@ -7,8 +7,8 @@ use anyhow::{Context, Result, ensure};
 
 use super::Dev;
 use super::timing::timed;
-use crate::gamedata::GameData;
 use crate::live::{self, Memory};
+use zootr_game::gamedata::GameData;
 
 /// The GameData name and value an entry sets: `NAME=VALUE`, or a bare
 /// `NAME` that sets a Bool true.
@@ -26,7 +26,7 @@ pub fn check<M: Memory>(dev: &Dev<M>, entries: &[String]) -> Result<()> {
         match live::inline(dev.game(), dev.global(), hash)? {
             None => bad.push(format!("{entry}: the game holds no value named {name}")),
             Some((kind, _, width)) => {
-                if let Err(e) = crate::value::encode(kind, value, width) {
+                if let Err(e) = zootr_game::value::encode(kind, value, width) {
                     bad.push(format!("{entry}: {e:#}"));
                 }
             }
@@ -113,7 +113,7 @@ mod tests {
         Dev {
             game: ints(values),
             global: 0x1000,
-            main: crate::live::Main::new(0, crate::game::Release::V111),
+            main: crate::live::Main::new(0, zootr_game::game::Release::V111),
             asking: Default::default(),
         }
     }

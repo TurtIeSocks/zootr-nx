@@ -16,8 +16,8 @@ use super::shape::{
     BODY_SHAPE, FILE, Part, Physics, RIGID_BODIES, SHAPES, Solid, cached, entry, maps, physics_of,
     primitives, tight,
 };
-use crate::known::field;
-use crate::placed::Placement;
+use zootr_game::known::field;
+use zootr_game::placed::Placement;
 
 /// One primitive of an invisible wall, placed.
 #[derive(Clone, Debug)]
@@ -87,7 +87,7 @@ pub fn air_boxes(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<AirBox>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, map};
+    use zootr_game::known::{actor, map};
 
     /// Death Mountain Trail as a child: its player walls stand as 4 m
     /// boxes scaled by their placements and stop Link on foot, its
@@ -95,10 +95,11 @@ mod tests {
     /// aren't there at all.
     #[test]
     fn the_trail_s_invisible_walls_stop_link() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let placed = crate::placed::placements_in(&romfs, map::DEATH_MOUNTAIN_TRAIL_CHILD).unwrap();
+        let placed =
+            zootr_game::placed::placements_in(&romfs, map::DEATH_MOUNTAIN_TRAIL_CHILD).unwrap();
         let walls = air_boxes(&romfs, &placed).unwrap();
         let named = |name: &str| {
             walls

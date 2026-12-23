@@ -10,9 +10,9 @@ use anyhow::{Context, Result};
 use super::judge::Judge;
 use super::spot::{ALONE, BEAT, RUPEES, Step, Sweeper};
 use super::verdict::Evidence;
-use crate::known::{FlagName, flag};
 use crate::live;
 use crate::play::Input;
+use zootr_game::known::{FlagName, flag};
 
 /// The shop cursor: the shelf spot browsing points at, -1 before it.
 pub(super) const CURSOR: &FlagName = flag::SHOP_SELECT_ITEM_INDEX;
@@ -176,7 +176,7 @@ pub(super) fn route(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, item};
+    use zootr_game::known::{actor, item};
 
     #[test]
     fn a_chest_rupee_shelves_as_the_rupee_and_a_token_as_itself() {

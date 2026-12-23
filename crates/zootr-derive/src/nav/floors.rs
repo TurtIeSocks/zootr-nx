@@ -16,7 +16,7 @@ use super::mesh::{Walls, facing_up, floor_normal, height_in, moller, through};
 use super::near::Near;
 use super::shape::Solid;
 use super::water::Water;
-use crate::known::field;
+use zootr_game::known::field;
 
 /// How near the navmesh's floor may be to a triangle's height, in m,
 /// before the triangle is floor the navmesh already has.
@@ -45,7 +45,7 @@ pub type Tri = [[f32; 3]; 3];
 /// Link's height at his age, from his game params: how much room a
 /// floor needs above it.
 pub fn height(romfs: &Romfs, child: bool) -> Result<f32> {
-    crate::shape::link_param(romfs, child, field::PLAYER_HEIGHT)
+    zootr_logic::shape::link_param(romfs, child, field::PLAYER_HEIGHT)
 }
 
 /// Things in a flat grid of `size` m cells, by the bounds of their

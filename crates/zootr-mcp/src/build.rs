@@ -16,7 +16,7 @@ pub struct Build {
 
 /// `text` as a build's name, for the command line: one plain word.
 pub fn word(text: &str) -> Result<String, String> {
-    match zootr::kept::plain(text) {
+    match zootr_services::kept::plain(text) {
         true => Ok(text.to_owned()),
         false => Err(format!("a build is one plain word, not {text:?}")),
     }

@@ -12,12 +12,14 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::dev::Dev;
-use crate::gamedata::{GameData, got_item};
 use crate::live::Memory;
-use crate::per_dump::PerDump;
-use crate::placed;
-use crate::placed::Placement;
-use crate::{nearest, progressive, recorder, starting};
+use crate::recorder;
+use zootr_game::gamedata::{GameData, got_item};
+use zootr_game::nearest;
+use zootr_game::per_dump::PerDump;
+use zootr_game::placed;
+use zootr_game::placed::Placement;
+use zootr_ids::{progressive, starting};
 
 /// How many names a find lists.
 pub const MOST: usize = 20;
@@ -377,9 +379,9 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::game::dev_dump;
-    use crate::known::{flag, item, map};
-    use crate::nav::fixture::placed;
+    use zootr_derive::nav::fixture::placed;
+    use zootr_game::game::dev_dump;
+    use zootr_game::known::{flag, item, map};
 
     const POT: &str = "Obj_FakePot";
 
@@ -532,7 +534,7 @@ mod tests {
     #[test]
     fn the_dump_finds_a_placement_of_either_of_its_maps_files_by_hash() {
         let Some(romfs) = dev_dump() else { return };
-        let map = crate::known::map::KAKARIKO_VILLAGE_ADULT.get();
+        let map = zootr_game::known::map::KAKARIKO_VILLAGE_ADULT.get();
         let here = Here {
             placed: placed::placements_in(&romfs, map).unwrap(),
             link: [0.0; 3],

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde::Deserialize;
 
-use crate::vision::{self, Ask, Vision};
+use zootr_game::vision::{self, Ask, Vision};
 
 /// The most turns the judge gets on one spot.
 pub const TURNS: usize = 5;
@@ -184,7 +184,7 @@ impl Judge for ModelJudge {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::vision::Api;
+    use zootr_game::vision::Api;
 
     #[test]
     fn a_reply_with_no_text_costs_one_turn() {

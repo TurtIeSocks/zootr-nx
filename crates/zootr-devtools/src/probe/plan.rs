@@ -6,11 +6,11 @@ use std::collections::BTreeMap;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::dev;
-use crate::generate;
-use crate::settings::Settings;
-use crate::sweep::night::{self, holder_kind};
-use crate::sweep::plan::{Planned, Trigger};
+use zootr_ids::settings::Settings;
+use zootr_live::dev;
+use zootr_live::sweep::night::{self, holder_kind};
+use zootr_live::sweep::plan::{Planned, Trigger};
+use zootr_seed::generate;
 
 /// The sweep's plan for one round of `settings`, rolled into a temp mod
 /// folder, which is removed after.

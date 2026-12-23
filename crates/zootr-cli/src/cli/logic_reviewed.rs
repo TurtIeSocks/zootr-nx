@@ -5,12 +5,12 @@ use std::path::Path;
 
 use anyhow::Result;
 
-use crate::rules::{Book, data};
+use zootr_logic::rules::{Book, data};
 
 pub(super) fn run(place: &str, room: Option<u32>, dir: &Path) -> Result<()> {
     let tree = data::read(dir)?;
     let book = Book::from_tree(&data::pairs(&tree))?;
-    let files = crate::logic::reviewed::reviewed(&tree, &book, place, room)?;
+    let files = zootr_logic::logic::reviewed::reviewed(&tree, &book, place, room)?;
     if files.is_empty() {
         println!("Nothing to clear: no entry there is unreviewed.");
     }

@@ -25,16 +25,16 @@ use serde::{Deserialize, Serialize};
 
 use super::Dev;
 use super::evidence::{self, Watch, Which};
-use crate::gamedata::GameData;
 use crate::gear;
-use crate::known::{Name, actor, item};
 use crate::live::Memory;
 use crate::live::actors;
 use crate::nav::drive::{Drive, TAP_MS};
-use crate::nav::flat_dir;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
 use crate::target::Target;
+use zootr_derive::nav::flat_dir;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::{Name, actor, item};
 
 /// The camera's turn per millisecond of a full stick, in degrees, as first
 /// guessed: each axis learns its own from the turns it makes.
@@ -586,7 +586,7 @@ mod tests {
 
     #[test]
     fn a_weapon_reads_as_the_command_line_writes_it() {
-        crate::world::same_words::<Weapon>();
+        zootr_game::world::same_words::<Weapon>();
     }
 
     /// A camera at `at` looking along `look` (a unit vector), with an
@@ -678,7 +678,7 @@ mod tests {
             assert_eq!(Weapon::on_ring(w.ring()), Some(w));
         }
         assert_eq!(Weapon::on_ring("Empty"), None);
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();

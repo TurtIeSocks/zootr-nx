@@ -16,15 +16,15 @@ use ounce_romfs::Romfs;
 use super::clock::NOON;
 use super::spot::{arrival, gone, quiet, teleport};
 use crate::dev::{Dev, Place, Request};
-use crate::gamedata::GameData;
-use crate::known::actor;
 use crate::look::look_at;
-use crate::nav::Level;
 use crate::nav::drive::Drive;
-use crate::placed::Placement;
 use crate::play::Input;
-use crate::vision::Vision;
-use crate::warp::{self, Side};
+use zootr_derive::nav::Level;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::actor;
+use zootr_game::placed::Placement;
+use zootr_game::vision::Vision;
+use zootr_game::warp::{self, Side};
 
 mod subject;
 use subject::by_hand;
@@ -123,7 +123,7 @@ const ROUNDS: usize = 3;
 /// quiet seed would hide, kept only for a chest's gate. Never a holder (a
 /// Gold Skulltula, a scrub, a thief), whose death would spend its check.
 fn foe(name: &str) -> bool {
-    crate::enemies::quiet(name) && !nightly(name)
+    zootr_edits::enemies::quiet(name) && !nightly(name)
 }
 
 /// Whether `name` is a Gold Skulltula, which comes out only at night.

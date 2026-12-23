@@ -12,8 +12,8 @@ use zootr_hook::V131072;
 
 use ounce_romfs::Romfs;
 
-use crate::game::{Release, dump_id, main_image, main_nso, version};
-use crate::port::{
+use zootr_game::game::{Release, dump_id, main_image, main_nso, version};
+use zootr_patch::port::{
     CONFIRMED, Image, LIKE, Matcher, SOLE_CALLS, base_source, hand, liked, port as map, sole_calls,
     usual,
 };
@@ -102,7 +102,7 @@ pub(super) fn port(game: &Path, to: Release, report: Option<&Path>, out: &Path) 
         &V131072,
         &into,
         usual(Release::V111, to),
-        crate::patch::needs(),
+        zootr_patch::patch::needs(),
     );
     let liked = liked(&from, &V131072, &into, CONFIRMED);
     let sole = sole_calls(&from, &V131072, &into, &ported);
@@ -180,11 +180,11 @@ mod tests {
 
     #[test]
     fn each_builds_main_written_plain_decodes_to_the_dumps() {
-        let dump = Path::new(crate::game::DEV_DUMP);
+        let dump = Path::new(zootr_game::game::DEV_DUMP);
         if !dump.exists() {
             return;
         }
-        for build in crate::patch::Hook::all().iter().map(|h| h.release) {
+        for build in zootr_patch::patch::Hook::all().iter().map(|h| h.release) {
             let (nso, plain) = plain(dump, build).unwrap();
             let back = Nso::parse(&plain).unwrap();
             assert_eq!(back.build_id, nso.build_id, "{}", build.name());

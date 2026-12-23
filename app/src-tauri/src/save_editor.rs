@@ -10,18 +10,18 @@ use anyhow::bail;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr::config::Config;
-use zootr::gamedata::GameData;
-use zootr::inventory::{Intent, Inventory};
-use zootr::playthroughs::Runs;
-use zootr::pouch::Pouch;
-use zootr::save_editor::{
+use zootr_edits::inventory::{Intent, Inventory};
+use zootr_edits::start_edits::seeded;
+use zootr_game::gamedata::GameData;
+use zootr_game::savefile::Edit;
+use zootr_ids::pouch::Pouch;
+use zootr_ids::settings::Settings;
+use zootr_ids::starting::{self, Start};
+use zootr_services::config::Config;
+use zootr_services::playthroughs::Runs;
+use zootr_services::save_editor::{
     self as editor, FlagQuery, FlagsView, ItemsView, Opened, Pending, SlotRow, Staged, new_game,
 };
-use zootr::savefile::Edit;
-use zootr::settings::Settings;
-use zootr::start_edits::seeded;
-use zootr::starting::{self, Start};
 
 use crate::{Live, Res, blocking, cached, game_gate};
 
@@ -59,7 +59,7 @@ struct Ready {
 }
 
 /// The save folder the page edits: run `run`'s, where its save is now
-/// ([`zootr::playthroughs::Runs::save_now`]), else the picked target's.
+/// ([`zootr_services::playthroughs::Runs::save_now`]), else the picked target's.
 fn folder(config: &Config, run: Option<&str>) -> anyhow::Result<PathBuf> {
     match run {
         Some(id) => Runs::load()?.save_now(config, id),
@@ -101,8 +101,8 @@ pub(crate) struct SavePreset {
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn save_presets() -> Vec<SavePreset> {
-    zootr::presets::for_saves()
-        .map(|p| zootr::settings::def(p.name))
+    zootr_edits::presets::for_saves()
+        .map(|p| zootr_ids::settings::def(p.name))
         .map(|d| SavePreset {
             name: d.id.to_string(),
             label: d.label.into(),
@@ -200,7 +200,7 @@ pub(crate) async fn start_items(
 ) -> Res<ItemsView> {
     with_layout(app, move |_, gd, grid| {
         let pouch = seeded(grid.pouch.clone(), &settings)?;
-        let barred = zootr::settings::barred(&settings);
+        let barred = zootr_ids::settings::barred(&settings);
         let items = |words: &Vec<String>| words.iter().map(|w| starting::startable(w)).collect();
         let given = given
             .iter()
@@ -236,7 +236,7 @@ pub(crate) fn start_arsenal(mut start: Start, settings: Settings) -> Res<Start> 
     start
         .add_word(starting::ARSENAL, 1)
         .map_err(|e| format!("{e:#}"))?;
-    zootr::settings::fit_start(&mut start, &settings);
+    zootr_ids::settings::fit_start(&mut start, &settings);
     Ok(start)
 }
 

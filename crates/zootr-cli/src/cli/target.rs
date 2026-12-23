@@ -8,9 +8,9 @@ use std::path::Path;
 use anyhow::{Context, Result, bail};
 
 use super::args::TargetCommand;
-use crate::build;
-use crate::config::{Config, FindingMark, Target};
-use crate::progress::{self, Run};
+use zootr_game::progress::{self, Run};
+use zootr_services::build;
+use zootr_services::config::{Config, FindingMark, Target};
 
 pub(super) fn target_command(cmd: TargetCommand) -> Result<()> {
     match cmd {

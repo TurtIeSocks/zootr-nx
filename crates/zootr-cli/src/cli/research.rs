@@ -10,16 +10,17 @@ use ounce_romfs::Romfs;
 
 use super::args::NewGame;
 use super::logic_args::{LogicCommand, RoomEntry};
-use crate::derive::rooms as derive_rooms;
-use crate::dungeon::Dungeon;
-use crate::entrances::Spawns;
-use crate::known::field;
-use crate::rules::rooms::write;
-use crate::vocab::Item;
-use crate::world::Era;
-use crate::{
-    arrivals, audits, checks, cut, cutscenes, events, flags, flows, items, keys, logic, rules,
-};
+use zootr_derive::derive::rooms as derive_rooms;
+use zootr_devtools::audits;
+use zootr_edits::{arrivals, cut, cutscenes};
+use zootr_game::known::field;
+use zootr_game::world::Era;
+use zootr_game::{checks, events, flags, flows, items};
+use zootr_ids::dungeon::Dungeon;
+use zootr_ids::vocab::Item;
+use zootr_logic::entrances::Spawns;
+use zootr_logic::rules::rooms::write;
+use zootr_logic::{keys, logic, rules};
 
 pub(super) fn cutscenes(romfs: &Romfs) -> Result<()> {
     let catalogue = cutscenes::Catalogue::load(romfs)?;
@@ -65,7 +66,7 @@ pub(super) fn cutscenes(romfs: &Romfs) -> Result<()> {
 }
 
 pub(super) fn census(romfs: &Romfs) -> Result<()> {
-    let checks = zootr::holders::roster::all(romfs)?;
+    let checks = zootr_logic::holders::roster::all(romfs)?;
     let mut kinds = HashSet::<&str>::new();
     for c in &checks {
         kinds.insert(&c.item);
@@ -76,7 +77,7 @@ pub(super) fn census(romfs: &Romfs) -> Result<()> {
             c.hash,
             c.item,
             c.get_event.as_deref().unwrap_or("-"),
-            crate::world::shown(c.presence.as_ref())
+            zootr_game::world::shown(c.presence.as_ref())
         );
     }
     let unique: HashSet<u64> = checks.iter().map(|c| c.hash).collect();
@@ -112,7 +113,7 @@ pub(super) fn chest_events(romfs: &Romfs) -> Result<()> {
         if !seen.insert(c.hash) {
             continue;
         }
-        let area = crate::checks::area_of(&c.file);
+        let area = zootr_game::checks::area_of(&c.file);
         println!("{area} {} {} {event}", c.hash, c.item);
         match flows.effects(event) {
             Some(effects) => effects.iter().for_each(|e| println!("    {e}")),
@@ -144,7 +145,7 @@ pub(super) fn items(romfs: &Romfs) -> Result<()> {
         );
     }
     // A line isn't an actor: its id stands for the level Link needs next.
-    for id in crate::progressive::ids() {
+    for id in zootr_ids::progressive::ids() {
         println!(
             "{:<8} {:<11} {:<11} {:<4} {:>3}  {id}",
             "line", "-", "-", "-", 0
@@ -159,7 +160,7 @@ pub(super) fn flags(romfs: &Romfs) -> Result<flags::Survey> {
 
 pub(super) fn logic(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
     let new_game = new_game.resolve()?;
-    let checks = zootr::holders::roster::dealt(romfs, &new_game)?;
+    let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let world = logic::World::build(
         romfs,
         &rules::Book::load()?,
@@ -250,15 +251,15 @@ pub(super) fn logic_sample(
         None => id.to_owned(),
     };
     let book = rules::Book::load()?.with_live(&folder);
-    let mut every = zootr::holders::roster::all(romfs)?;
-    every.extend(crate::pickups::every(romfs)?);
+    let mut every = zootr_logic::holders::roster::all(romfs)?;
+    every.extend(zootr_edits::pickups::every(romfs)?);
     let ctx = rules::Ctx::unrolled(&new_game);
     let world = logic::World::build(romfs, &book, &ctx, &every)?;
     let scope = logic::scope::Scope::of(&world, &book, &ctx, id)?;
     let mut ap = HashMap::new();
     for c in every.iter().filter(|c| scope.checks.contains_key(&c.hash)) {
         // Named one at a time: one Archipelago can't name fails only itself.
-        let name = crate::ap::names::locations(romfs, std::slice::from_ref(c));
+        let name = zootr_ap::names::locations(romfs, std::slice::from_ref(c));
         ap.extend(name.ok().and_then(|mut n| n.pop_first()));
     }
     let names: serde_json::Map<String, serde_json::Value> = (scope.checks.iter())
@@ -326,7 +327,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 Some(_) => Err(anyhow::anyhow!("`--{flag}` takes three numbers, `X,Y,Z`")),
             };
             let (at, to) = (spot(at, "at")?, spot(to, "to")?);
-            let ask = crate::derive::rooms::explain::Ask {
+            let ask = zootr_derive::derive::rooms::explain::Ask {
                 at,
                 to,
                 within,
@@ -336,26 +337,28 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             };
             print!(
                 "{}",
-                crate::derive::rooms::explain::explain(
+                zootr_derive::derive::rooms::explain::explain(
                     romfs,
                     game,
-                    &crate::derive::rooms::Scope::of(romfs, &dungeon)?,
+                    &zootr_derive::derive::rooms::Scope::of(romfs, &dungeon)?,
                     &ask
                 )?
             );
         }
         LogicCommand::Audit { dungeon } => {
             let only = match dungeon {
-                Some(id) => Some(crate::rules::rooms::folder(dungeon_of(&id)?.name().get())),
+                Some(id) => Some(zootr_logic::rules::rooms::folder(
+                    dungeon_of(&id)?.name().get(),
+                )),
                 None => None,
             };
-            let book = crate::rules::Book::load()?;
+            let book = zootr_logic::rules::Book::load()?;
             let audits = audits::evidence::audit(&book, only.as_deref());
             anyhow::ensure!(!audits.is_empty(), "no room files for that dungeon yet");
             audits.iter().for_each(|a| print!("{a}"));
         }
         LogicCommand::Bypass { area } => {
-            let book = crate::rules::Book::load()?;
+            let book = zootr_logic::rules::Book::load()?;
             let found = audits::bypass::audit(romfs, &book, area.as_deref())?;
             let list = audits::bypass::List::read(std::path::Path::new(rules::LOGIC_DIR))?;
             print!("{}", audits::bypass::report(&found, &list));
@@ -366,7 +369,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             maintainer_verified,
             keys,
         } => {
-            let book = crate::rules::Book::load()?;
+            let book = zootr_logic::rules::Book::load()?;
             if keys {
                 let mut rows = audits::benchmark::keys::rows(romfs, &book)?;
                 rows.retain(|d, _| place.as_deref().is_none_or(|p| p == d));
@@ -388,10 +391,11 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             }
         }
         LogicCommand::Keys { sim: Some(id), .. } => {
-            let history = crate::history::History::load()?;
+            let history = zootr_services::history::History::load()?;
             let entry = history.get(id)?;
             let report = history.report(id)?;
-            let stuck = crate::generate::spend_sim(romfs, &entry.settings, &entry.extras, &report)?;
+            let stuck =
+                zootr_seed::generate::spend_sim(romfs, &entry.settings, &entry.extras, &report)?;
             match stuck {
                 Some(why) => println!("#{id} fails the spend sim: {why}"),
                 None => println!(
@@ -400,12 +404,12 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             }
         }
         LogicCommand::Keys { dungeon, write, .. } => {
-            let book = crate::rules::Book::load()?;
+            let book = zootr_logic::rules::Book::load()?;
             let files = write
                 .then(|| audits::keys::files(romfs, &book))
                 .transpose()?;
             for (path, text) in files.into_iter().flatten() {
-                let path = std::path::Path::new(crate::rules::LOGIC_DIR).join(path);
+                let path = std::path::Path::new(zootr_logic::rules::LOGIC_DIR).join(path);
                 std::fs::write(&path, text)?;
                 println!("{}", path.display());
             }
@@ -426,9 +430,9 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             unreachable!("`zootr logic` runs `sample` with its settings")
         }
         LogicCommand::Schema { dir } => {
-            let mut schemas = crate::rules::schema::schemas()?;
-            schemas.extend(crate::nav::limits::schemas());
-            crate::rules::schema::write(&dir, &schemas)?;
+            let mut schemas = zootr_logic::rules::schema::schemas()?;
+            schemas.extend(zootr_derive::nav::limits::schemas());
+            zootr_logic::rules::schema::write(&dir, &schemas)?;
             for (name, _) in &schemas {
                 println!("{}", dir.join(format!("{name}.json")).display());
             }
@@ -449,8 +453,8 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
         } => super::logic_move::run(romfs, place.as_deref(), all, dry_run, &dir)?,
         LogicCommand::QuestGates => {
             let (graph, book) = (
-                crate::flagmap::Graph::build(romfs)?,
-                crate::rules::Book::load()?,
+                zootr_logic::flagmap::Graph::build(romfs)?,
+                zootr_logic::rules::Book::load()?,
             );
             print!("{}", audits::quest_gates::audit(romfs, &graph, &book)?);
         }
@@ -538,7 +542,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             let texts = (files.iter())
                 .map(|p| Ok((p.display().to_string(), std::fs::read_to_string(p)?)))
                 .collect::<Result<Vec<_>>>()?;
-            crate::rules::rooms::gated::print(&texts)?;
+            zootr_logic::rules::rooms::gated::print(&texts)?;
         }
         LogicCommand::Rooms { dungeon, json, dir } => {
             let rooms = write::rooms(&dir, dungeon_of(&dungeon)?)?;
@@ -565,7 +569,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 place: place.zip(era),
             };
             let new = || {
-                let ledger = crate::sweep::ledger::build(romfs)?;
+                let ledger = zootr_live::sweep::ledger::build(romfs)?;
                 let row = (ledger.rows.into_iter())
                     .find(|r| r.hash == hash)
                     .with_context(|| format!("no check {hash} in the ledger"))?;
@@ -597,14 +601,14 @@ fn derive(
         "name a dungeon or an area, `--dungeons`, `--all`, `--kinds` or `--map-pins`"
     );
     if kinds {
-        let (count, guesses) = crate::derive::kinds(romfs, dir)?;
+        let (count, guesses) = zootr_derive::derive::kinds(romfs, dir)?;
         println!(
             "{count} kinds, {guesses} guesses: {}",
-            dir.join(crate::rules::kinds::DIR).display()
+            dir.join(zootr_logic::rules::kinds::DIR).display()
         );
     }
     if map_pins {
-        let past = crate::map::walked::walked(romfs, game)?;
+        let past = zootr_derive::map::walked::walked(romfs, game)?;
         for p in &past {
             println!(
                 "{} in {}: {:.1},{:.1},{:.1} walked to {:.1},{:.1},{:.1}",
@@ -612,8 +616,11 @@ fn derive(
             );
         }
         let n = past.len();
-        std::fs::write(crate::map::past::FILE, crate::map::walked::file(past)?)?;
-        println!("{n} pins walked: {}", crate::map::past::FILE);
+        std::fs::write(
+            zootr_seed::map::past::FILE,
+            zootr_derive::map::walked::file(past)?,
+        )?;
+        println!("{n} pins walked: {}", zootr_seed::map::past::FILE);
     }
     if scopes.is_empty() {
         return Ok(());

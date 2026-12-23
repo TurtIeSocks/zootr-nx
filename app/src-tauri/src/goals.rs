@@ -4,12 +4,12 @@
 use serde::Serialize;
 use specta::Type;
 use tauri::AppHandle;
-use zootr::goals::{self, GoalCard, Opened};
-use zootr::inventory::Intent;
-use zootr::save_editor::ItemsView;
-use zootr::save_editor::goals::{self as goal_grid, GoalCards, GoalStep, ShownCard};
-use zootr::settings::Settings;
-use zootr::start_edits::seeded;
+use zootr_edits::inventory::Intent;
+use zootr_edits::start_edits::seeded;
+use zootr_ids::settings::Settings;
+use zootr_logic::goals::{self, GoalCard, Opened};
+use zootr_services::save_editor::ItemsView;
+use zootr_services::save_editor::goals::{self as goal_grid, GoalCards, GoalStep, ShownCard};
 
 use crate::Res;
 use crate::save_editor::with_layout;
@@ -32,7 +32,7 @@ pub(crate) async fn goal_cards(app: AppHandle, text: String, settings: Settings)
             Opened::ReadOnly { reads, why } => return Ok(GoalCards::ReadOnly { reads, why }),
         };
         let pouch = seeded(grid.pouch.clone(), &goal_grid::dealing(&settings))?;
-        let barred = zootr::settings::barred(&settings);
+        let barred = zootr_ids::settings::barred(&settings);
         let shown = cards.into_iter().map(|card| {
             let view = goal_grid::view(gd, &grid.inv, &pouch, &card, &barred)?;
             Ok(ShownCard::new(card, &view))
@@ -57,7 +57,7 @@ pub(crate) fn goal_text(cards: Vec<GoalCard>) -> Res<String> {
 pub(crate) async fn goal_view(app: AppHandle, card: GoalCard, settings: Settings) -> Res<GoalView> {
     with_layout(app, move |_, gd, grid| {
         let pouch = seeded(grid.pouch.clone(), &goal_grid::dealing(&settings))?;
-        let barred = zootr::settings::barred(&settings);
+        let barred = zootr_ids::settings::barred(&settings);
         Ok(GoalView {
             items: goal_grid::view(gd, &grid.inv, &pouch, &card, &barred)?,
             steps: goal_grid::steps(),

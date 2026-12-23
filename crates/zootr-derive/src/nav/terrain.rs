@@ -21,10 +21,10 @@ use ounce_formats::BymlDoc;
 
 use super::mesh::Wall;
 use super::shape::place;
-use crate::actors::PARENT;
-use crate::checks::str_field;
-use crate::known::field;
-use crate::placed::{Placement, Pose};
+use zootr_game::actors::PARENT;
+use zootr_game::checks::str_field;
+use zootr_game::known::field;
+use zootr_game::placed::{Placement, Pose};
 
 const DIR: &str = "TerrainArc/";
 /// Samples along a tile's side: 256 cells, the last sample its far edge.
@@ -200,7 +200,7 @@ fn triangles(tiles: &[Tile], size: f32, top: f32) -> Vec<Vec<[[f32; 3]; 3]>> {
 /// of their navmesh corners where their placed terrain lies on 18 to 32%,
 /// so a dungeon's scene is left out.
 pub fn scene_of(romfs: &Romfs, map: &str) -> Result<Option<String>> {
-    if crate::dungeon::Dungeon::from_name(map).is_some() {
+    if zootr_ids::dungeon::Dungeon::from_name(map).is_some() {
         return Ok(None);
     }
     let param = field::GAME_BANC_PARAM.get();
@@ -236,7 +236,7 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
     let mut scene_tscb = None;
     let mut tiles: BTreeMap<String, Vec<Tile>> = BTreeMap::new();
     let mut scales: HashMap<String, u32> = HashMap::new();
-    crate::game::each_where(
+    zootr_game::game::each_where(
         game,
         |p| owner(&names, p).is_some() || bare_tscb.as_deref() == Some(p),
         |path, data| {
@@ -338,9 +338,9 @@ mod tests {
     /// how many of those stand on it (within 0.3 m), with the terrain's
     /// wall names. `None` without the dev dump.
     fn on_terrain(map: &str) -> Option<(usize, usize, HashSet<String>)> {
-        let romfs = crate::game::dev_dump()?;
-        let game = Path::new(crate::game::DEV_DUMP);
-        let placed = crate::placed::placements_in(&romfs, map).unwrap();
+        let romfs = zootr_game::game::dev_dump()?;
+        let game = Path::new(zootr_game::game::DEV_DUMP);
+        let placed = zootr_game::placed::placements_in(&romfs, map).unwrap();
         let walls = walls(&romfs, game, map, &placed).unwrap();
         let names = walls.iter().map(|w| w.name.clone()).collect();
         let mesh = super::super::load(&romfs, game, map).unwrap();
@@ -359,7 +359,8 @@ mod tests {
     /// corners over the root tile stand on it.
     #[test]
     fn deku_terrain_lies_under_its_navmesh() {
-        let Some((over, on, names)) = on_terrain(crate::known::map::INSIDE_THE_DEKU_TREE.get())
+        let Some((over, on, names)) =
+            on_terrain(zootr_game::known::map::INSIDE_THE_DEKU_TREE.get())
         else {
             return;
         };
@@ -378,7 +379,7 @@ mod tests {
     /// corners stand on terrain; at any other scale under 2% do.
     #[test]
     fn overworld_terrain_lies_under_its_navmesh() {
-        use crate::known::map::*;
+        use zootr_game::known::map::*;
         for (map, share) in [
             (KOKIRI_FOREST_CHILD, 3),
             (KOKIRI_FOREST_ADULT, 3),

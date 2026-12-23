@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use zootr::progress::Stopper;
+use zootr_game::progress::Stopper;
 use zootr_live::play::boot::Unbooted;
 
 use super::{Runner, Step, Stepped, cancelled};

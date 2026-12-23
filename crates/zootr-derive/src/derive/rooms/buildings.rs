@@ -12,13 +12,13 @@ use super::doors::{Door, HALF_WIDTH, TALL, Walls, spare};
 use super::label::Labels;
 use super::reach::REACH_MAX;
 use super::{HOLDER_NEAR, Parts};
-use crate::buildings as lockable;
-use crate::door_keys::front_door;
 use crate::nav::graph::{Cross, Graph, Via};
 use crate::nav::shape::{self, Solid};
-use crate::placed::{Placement, Pose};
-use crate::rules::rooms::{self, Point};
-use crate::warp::{self, Side};
+use zootr_content::door_keys::front_door;
+use zootr_game::placed::{Placement, Pose};
+use zootr_game::warp::{self, Side};
+use zootr_ids::buildings as lockable;
+use zootr_logic::rules::rooms::{self, Point};
 
 /// How far along its own X a building's door has its middle from its
 /// hinge, in m: every one is 1.45 m wide, its handle the negative way.
@@ -296,10 +296,10 @@ mod tests {
     use ounce_formats::NavMesh;
 
     use super::*;
-    use crate::known::actor;
     use crate::nav::fixture::{mesh, quad, turned};
     use crate::nav::graph;
     use crate::nav::mesh::{Wall, Walls as Solids};
+    use zootr_game::known::actor;
 
     /// A street three faces long, south of a building of one face, floor
     /// running on between them through the doorway at x 1. With `open`, a

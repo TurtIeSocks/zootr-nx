@@ -14,7 +14,9 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 use anyhow::{Result, bail, ensure};
 
 use crate::nav::graph::{Cross, Graph, Snap, Via as NavVia};
-use crate::rules::rooms::{Flag, FloorClaim, Key, MAIN, Part, Point, Room, SpotLink, Via, Wall};
+use zootr_logic::rules::rooms::{
+    Flag, FloorClaim, Key, MAIN, Part, Point, Room, SpotLink, Via, Wall,
+};
 
 use super::Segment;
 use super::label::Labels;
@@ -525,7 +527,7 @@ mod tests {
     use super::*;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph;
-    use crate::rules::rooms::{RoomFile, Spots};
+    use zootr_logic::rules::rooms::{RoomFile, Spots};
 
     /// Five floors in a row along x, 2 m each: rooms 1 and 2, then one
     /// in no room. Room 1 is two parts (a web between them).

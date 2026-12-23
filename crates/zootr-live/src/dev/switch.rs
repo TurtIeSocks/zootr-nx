@@ -137,8 +137,8 @@ impl<M: Memory> Dev<M> {
 mod tests {
     use super::*;
     use crate::dev::tests::fake_main;
-    use crate::game::Release;
     use crate::live::tests::Fake;
+    use zootr_game::game::Release;
 
     /// A dev over a fake game, built as `release`, holding the hook's whole
     /// shared page.

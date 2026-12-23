@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 
-use crate::config::Target;
+use zootr_services::config::Target;
 
 pub mod boot;
 mod input;

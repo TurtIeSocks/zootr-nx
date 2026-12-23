@@ -13,8 +13,8 @@ use super::floor::Floor;
 use super::label::{GAP, Labels, parts_where};
 use super::{Parts, buildings};
 use crate::nav::graph::{Cross, Graph, Via};
-use crate::placed::Placement;
-use crate::rules::rooms::{Key, Point};
+use zootr_game::placed::Placement;
+use zootr_logic::rules::rooms::{Key, Point};
 
 /// The doors among `placed` whose lock parts their map: an `area`'s
 /// lockable buildings', or a dungeon's small-key doors.
@@ -269,9 +269,9 @@ mod tests {
     use ounce_formats::NavMesh;
 
     use super::*;
-    use crate::known::actor;
     use crate::nav::fixture::{mesh, quad, turned};
     use crate::nav::graph;
+    use zootr_game::known::actor;
 
     /// A corridor 12 m long along x, its floor running on through a
     /// small-key door that faces along it, its lock just past x = 6 as a

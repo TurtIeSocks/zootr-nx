@@ -9,11 +9,11 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
-use zootr::ap::client::{self, Note, Room};
-use zootr::config::{Config, Target};
-use zootr::history::History;
-use zootr::playthroughs::Runs;
+use zootr_ap::client::{self, Note, Room};
 use zootr_live::live;
+use zootr_services::config::{Config, Target};
+use zootr_services::history::History;
+use zootr_services::playthroughs::Runs;
 
 use crate::checks::Checks;
 use crate::{Live, Res, blocking};

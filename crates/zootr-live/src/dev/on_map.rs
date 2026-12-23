@@ -6,10 +6,10 @@ use serde::Serialize;
 
 use super::Dev;
 use crate::live;
-use crate::map::art::DungeonFloors;
-use crate::map::drawn::Drawn;
-use crate::map::pins;
-use crate::map::states::{self, Following};
+use zootr_derive::map::drawn::Drawn;
+use zootr_seed::map::art::DungeonFloors;
+use zootr_seed::map::pins;
+use zootr_seed::map::states::{self, Following};
 
 /// Where Link is, as the map shows it.
 #[derive(Serialize)]

@@ -10,7 +10,7 @@ use serde::Serialize;
 
 use super::{Dev, Place, Request, State, known, other_age, spots, twin};
 use crate::live::Memory;
-use crate::world::Era;
+use zootr_game::world::Era;
 
 /// How Link's age was switched, with the hook's word for it.
 #[derive(Serialize)]

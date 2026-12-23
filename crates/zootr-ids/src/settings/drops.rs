@@ -1,5 +1,5 @@
 //! Resource Drops: what breakables and enemies drop, and how much ammo one
-//! drop leaves. `zootr`'s `drops` writes them.
+//! drop leaves. `zootr-edits`' `drops` writes them.
 
 use super::{Setting, SettingDef, Settings, Sizes, chosen, chosen_or, number_of, picks};
 use crate::packs::Packs;

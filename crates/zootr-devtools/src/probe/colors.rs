@@ -11,9 +11,8 @@ use ounce_romfs::Romfs;
 fn load(romfs: &Romfs, game: &Path, path: &str, piece: &str, what: &str) -> Result<Vec<u8>> {
     match Path::new(path).is_file() {
         true => romfs.dicts().decompress(path, &std::fs::read(path)?),
-        false => {
-            crate::nav::dump_file(romfs, game, piece)?.with_context(|| format!("no {what} {path}"))
-        }
+        false => zootr_derive::nav::dump_file(romfs, game, piece)?
+            .with_context(|| format!("no {what} {path}")),
     }
 }
 
@@ -44,7 +43,7 @@ pub(super) fn textures(romfs: &Romfs, game: &Path, file: &str, out: Option<&Path
             std::fs::create_dir_all(out)?;
             std::fs::write(
                 out.join(format!("{}.png", t.name)),
-                zootr::pictures::png(&t)?,
+                zootr_game::pictures::png(&t)?,
             )?;
         }
     }
@@ -132,7 +131,7 @@ pub(super) fn vfx(
     }
     if !sum.is_empty() {
         let esets: Vec<&str> = sum.iter().map(String::as_str).collect();
-        let (sum, found) = crate::colors::in_esets(&data, &esets)?;
+        let (sum, found) = zootr_cosmetics::colors::in_esets(&data, &esets)?;
         println!("sum {sum:#010x} over {} constants", found.len());
     }
     Ok(())
@@ -146,12 +145,12 @@ pub(super) fn band(
     bands: &[String],
     png: Option<&Path>,
 ) -> Result<()> {
-    use crate::paint;
-    let data = crate::nav::dump_file(romfs, game, texture)?
+    use zootr_content::paint;
+    let data = zootr_derive::nav::dump_file(romfs, game, texture)?
         .with_context(|| format!("no texture {texture}"))?;
     let top = ounce_formats::top_level(&data)?;
     if let Some(png) = png {
-        std::fs::write(png, crate::pictures::png(&top)?)?;
+        std::fs::write(png, zootr_game::pictures::png(&top)?)?;
     }
     println!("{}x{}", top.width, top.height);
     let rgba = top.rgba;
@@ -186,7 +185,7 @@ pub(super) fn layout(
     record: Option<&str>,
 ) -> Result<()> {
     use ounce_formats::layout::palette;
-    for archive in crate::colors::LAYOUT_ARCHIVES {
+    for archive in zootr_cosmetics::colors::LAYOUT_ARCHIVES {
         let data = romfs.read(archive)?;
         let sarc = roead::sarc::Sarc::new(&data)?;
         let mut seen = std::collections::BTreeSet::new();
@@ -202,7 +201,8 @@ pub(super) fn layout(
             for (i, e) in palette(file.data())?.iter().enumerate() {
                 let [r, g, b, a] = e.rgba;
                 // UI colors are stored as they show, not in linear light.
-                let hex = crate::colors::hex([r, g, b].map(|c| (c * 255.0).round() as u8));
+                let hex =
+                    zootr_cosmetics::colors::hex([r, g, b].map(|c| (c * 255.0).round() as u8));
                 println!(
                     "  [{i:>2}] {hex}  {r:.4} {g:.4} {b:.4} {a:.4}  at {:#x}",
                     e.at
@@ -251,7 +251,7 @@ pub(super) fn layout(
 
 /// `probe atlas`.
 pub(super) fn atlas(romfs: &Romfs, name: &str, out: Option<&Path>, hues: bool) -> Result<()> {
-    let data = romfs.read(crate::paths::UI_TEXTURES)?;
+    let data = romfs.read(zootr_game::paths::UI_TEXTURES)?;
     for t in ounce_formats::textures_named(&data, |n| n.contains(name))? {
         let mean = |px: &mut dyn Iterator<Item = &[u8]>| {
             let (mut sum, mut n) = ([0u64; 3], 0u64);
@@ -260,7 +260,7 @@ pub(super) fn atlas(romfs: &Romfs, name: &str, out: Option<&Path>, hues: bool) -
                 n += 1;
             }
             let color = sum.map(|s| (s / n.max(1)) as u8);
-            crate::colors::hex(color)
+            zootr_cosmetics::colors::hex(color)
         };
         let all = mean(&mut t.rgba.chunks(4));
         let shown = mean(&mut t.rgba.chunks(4).filter(|p| p[3] > 0));
@@ -271,7 +271,7 @@ pub(super) fn atlas(romfs: &Romfs, name: &str, out: Option<&Path>, hues: bool) -
         if hues {
             let mut steps = std::collections::BTreeMap::new();
             for p in t.rgba.chunks(4).filter(|p| p[3] > 0) {
-                let (h, s, _) = crate::paint::hsv([p[0], p[1], p[2]]);
+                let (h, s, _) = zootr_content::paint::hsv([p[0], p[1], p[2]]);
                 // Greys have no hue to band.
                 if s > 0.25 {
                     *steps
@@ -287,7 +287,7 @@ pub(super) fn atlas(romfs: &Romfs, name: &str, out: Option<&Path>, hues: bool) -
             std::fs::create_dir_all(out)?;
             std::fs::write(
                 out.join(format!("{}.png", t.name)),
-                crate::pictures::png(&t)?,
+                zootr_game::pictures::png(&t)?,
             )?;
         }
     }

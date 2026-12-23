@@ -11,8 +11,8 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::rooms::{LOCK, LOCK_REACH, Rooms};
-use crate::key_rooms::{self, RoomKeys};
-use crate::placed;
+use zootr_game::placed;
+use zootr_logic::key_rooms::{self, RoomKeys};
 
 #[derive(Serialize)]
 pub struct Plan {
@@ -238,7 +238,7 @@ pub(super) fn nearest(marks: &[(usize, [f32; 3], u32)], room: usize, at: [f32; 3
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::map::FOREST_TEMPLE;
+    use zootr_game::known::map::FOREST_TEMPLE;
 
     #[test]
     fn storeys_split_at_height_gaps_and_fold_in_small_ones() {
@@ -256,10 +256,10 @@ mod tests {
 
     #[test]
     fn forest_temple_plan_has_its_locks_and_chests_on_floors() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let plan = plan(&romfs, Path::new(crate::game::DEV_DUMP), FOREST_TEMPLE).unwrap();
+        let plan = plan(&romfs, Path::new(zootr_game::game::DEV_DUMP), FOREST_TEMPLE).unwrap();
         let locks: Vec<&[u32]> = plan.locks.iter().map(|l| l.rooms.as_slice()).collect();
         assert_eq!(
             locks.len(),

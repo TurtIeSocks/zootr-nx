@@ -1,5 +1,5 @@
 //! The solids a map's navmesh doesn't know, which a route keeps clear of.
-//! What an actor is solid as is read a layer down, in [`crate::shape`].
+//! What an actor is solid as is read a layer down, in [`zootr_logic::shape`].
 
 use std::collections::HashMap;
 
@@ -7,8 +7,8 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use super::kinds;
-use crate::placed::Placement;
-pub use crate::shape::*;
+use zootr_game::placed::Placement;
+pub use zootr_logic::shape::*;
 
 /// The solids of `placed` that the map's navmesh doesn't know: the parts
 /// of each placement whose actor cuts the mesh at run time and collides. A door is
@@ -42,14 +42,14 @@ mod tests {
     use std::path::Path;
 
     use super::*;
-    use crate::known::{actor, map};
     use crate::nav::Level;
+    use zootr_game::known::{actor, map};
 
     /// Kokiri Forest as a child: the props whose packs cut the mesh (chests,
     /// pots, rocks, bushes, signs) each get a footprint, and its doors none.
     #[test]
     fn the_forest_s_props_stand_as_solids() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let game = Path::new("../../dump/oot.nup");

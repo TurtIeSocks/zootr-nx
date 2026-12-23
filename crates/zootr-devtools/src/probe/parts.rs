@@ -7,10 +7,10 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::map::{outlines::outlines, with_plans};
-use crate::nav::bounds::rooms_on;
-use crate::rules::Book;
-use crate::rules::rooms::room_part;
+use zootr_derive::map::{outlines::outlines, with_plans};
+use zootr_derive::nav::bounds::rooms_on;
+use zootr_logic::rules::Book;
+use zootr_logic::rules::rooms::room_part;
 
 /// A ring's flat area, in m².
 fn area(ring: &[[f32; 2]]) -> f32 {

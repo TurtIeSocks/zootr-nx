@@ -15,14 +15,14 @@ use anyhow::{Context, ensure};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
-use zootr::config::Config;
-use zootr::history::History;
-use zootr::logic::added::Added;
-use zootr::rules::LOGIC_DIR;
-use zootr::rules::kept::{Kept, Loaded, LogicError};
-use zootr::rules::rooms::write;
-use zootr::rules::waterfall::{self, At, Rule, Waterfall};
-use zootr::summed::{Checks, DevSets, Seed, SeedLabel, Summed};
+use zootr_logic::logic::added::Added;
+use zootr_logic::rules::LOGIC_DIR;
+use zootr_logic::rules::kept::{Kept, Loaded, LogicError};
+use zootr_logic::rules::rooms::write;
+use zootr_logic::rules::waterfall::{self, At, Rule, Waterfall};
+use zootr_seed::summed::{Checks, DevSets, Seed, SeedLabel, Summed};
+use zootr_services::config::Config;
+use zootr_services::history::History;
 
 use crate::{Res, blocking, editor, held};
 

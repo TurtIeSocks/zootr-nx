@@ -6,9 +6,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use serde_json::json;
-use zootr_live::nav::bounds::Where;
+use zootr_derive::nav::bounds::Where;
 
-use zootr::progress::Stopper;
+use zootr_game::progress::Stopper;
 
 use crate::boxes::Boxes;
 use crate::check::Checked;

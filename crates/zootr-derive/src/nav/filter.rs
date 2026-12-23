@@ -14,7 +14,7 @@ use ounce_formats::{Byml, BymlMap, Fields};
 use ounce_romfs::{ActorPack, Romfs};
 
 use super::shape::{array, maps};
-use crate::known::{BOOTUP, Name, field};
+use zootr_game::known::{BOOTUP, Name, field};
 
 /// The config in the [`BOOTUP`] pack.
 const CONFIG: &str = "Phive/Config/PhiveConfig.byml";
@@ -200,7 +200,7 @@ mod tests {
     /// preset's shape is a wall he can't stand on.
     #[test]
     fn the_game_filter_sorts_what_touches_link() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let f = Filter::get(&romfs).unwrap();
@@ -238,7 +238,7 @@ mod tests {
 
     #[test]
     fn a_shape_touches_link_by_both_masks() {
-        let Some(_) = crate::game::dev_dump() else {
+        let Some(_) = zootr_game::game::dev_dump() else {
             return;
         };
         let f = fake();

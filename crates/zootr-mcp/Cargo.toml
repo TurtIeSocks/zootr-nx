@@ -20,8 +20,13 @@ jiff.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true
-zootr.workspace = true
+zootr-derive.workspace = true
+zootr-game.workspace = true
+zootr-ids.workspace = true
 zootr-live.workspace = true
+zootr-logic.workspace = true
+zootr-seed.workspace = true
+zootr-services.workspace = true
 rmcp = { version = "3.12.1", features = ["client", "server", "transport-io"] }
 tokio = { version = "1", features = ["fs", "io-std", "io-util", "macros", "process", "rt", "signal", "sync", "time"] }
 workspace-hack = { version = "0.1", path = "../workspace-hack" }
@@ -32,5 +37,6 @@ libc = "0.2.191"
 
 [dev-dependencies]
 scratch.workspace = true
-zootr = { workspace = true, features = ["fixture"] }
+# Its `fixture` is every lower crate's too
+zootr-services = { workspace = true, features = ["fixture"] }
 tokio = { version = "1", features = ["io-util", "rt-multi-thread", "time"] }

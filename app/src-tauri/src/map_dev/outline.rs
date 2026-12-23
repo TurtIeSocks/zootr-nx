@@ -6,10 +6,10 @@ use std::collections::HashMap;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr::config::Config;
-use zootr::rules::rooms::draw::{self, Outline, Stands, Thing};
-use zootr::rules::rooms::spot;
-use zootr::world::placed_exits;
+use zootr_game::world::placed_exits;
+use zootr_logic::rules::rooms::draw::{self, Outline, Stands, Thing};
+use zootr_logic::rules::rooms::spot;
+use zootr_services::config::Config;
 
 use super::checkout;
 use crate::map::Maps;

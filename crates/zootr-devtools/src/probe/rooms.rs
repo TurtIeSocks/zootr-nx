@@ -8,10 +8,10 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::checks::xyz;
-use crate::map::rooms::{LOCK, Rooms};
-use crate::nav::kinds;
-use crate::warp;
+use zootr_derive::map::rooms::{LOCK, Rooms};
+use zootr_derive::nav::kinds;
+use zootr_game::checks::xyz;
+use zootr_game::warp;
 
 /// Prints each room (the faces joined without a locked door) holding a
 /// chest or a lock, and each locked door's two rooms.
@@ -24,11 +24,11 @@ pub(super) fn rooms(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
 /// Prints the links between the mask's rooms and each exit's room, then
 /// the links test: the settled links between rooms against them.
 fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
-    use crate::map::room_links::{links, score, settled};
+    use zootr_derive::map::room_links::{links, score, settled};
     let Some(found) = links(romfs, game, map)? else {
         return Ok(());
     };
-    let rooms = zootr::map::rooms::Lookup::of(romfs, game, map)?;
+    let rooms = zootr_seed::map::rooms::Lookup::of(romfs, game, map)?;
     // How far a link's ends stand off its rooms' painted floor.
     let off = |p, room| {
         let d = rooms.as_ref().and_then(|r| r.off(p, room, 20.0));
@@ -47,11 +47,16 @@ fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     for (room, to) in &found.exits {
         println!("exit {room:>2} -> {to}");
     }
-    let room = |p| rooms.as_ref()?.near(p, crate::map::room_links::WIDEN);
-    let settled = settled(&crate::rules::Book::load()?, map, room);
+    let room = |p| {
+        rooms
+            .as_ref()?
+            .near(p, zootr_derive::map::room_links::WIDEN)
+    };
+    let settled = settled(&zootr_logic::rules::Book::load()?, map, room);
     let score = score(&found.links, &settled);
-    let line =
-        |(from, to, via): &crate::map::room_links::Key| format!("{from} -> {to} {}", via.word());
+    let line = |(from, to, via): &zootr_derive::map::room_links::Key| {
+        format!("{from} -> {to} {}", via.word())
+    };
     println!(
         "links test: {} of {} settled links found",
         score.found.len(),
@@ -67,7 +72,7 @@ fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
 /// then the room test: each placement its data puts in a room, against
 /// the room the mask holds under it, its misses listed.
 fn drawn(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
-    use zootr::map::rooms as game_rooms;
+    use zootr_seed::map::rooms as game_rooms;
     let (areas, floors) = game_rooms::drawn(romfs, game)?;
     let Some(area) = (areas.iter()).find(|a| a.maps[0].as_deref() == Some(map)) else {
         println!("{map}: no drawn floors");
@@ -94,7 +99,7 @@ fn drawn(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
             );
         }
     }
-    let heights = zootr::map::pins::dungeon_floors(romfs, game)?;
+    let heights = zootr_seed::map::pins::dungeon_floors(romfs, game)?;
     let Some(heights) = heights.get(map) else {
         return Ok(());
     };

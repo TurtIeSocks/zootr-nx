@@ -247,13 +247,13 @@ mod tests {
 
     #[test]
     fn another_cell_keeps_the_games_test() {
-        // The Kokiri Tunics' names are checked against the dump's in `zootr`.
+        // The Kokiri Tunics' names are checked against the dump's in `zootr-content`.
         assert!(!kokiri_worn(b"FakeArmor", b"", CHILD_GEAR));
     }
 
     #[test]
     fn a_child_keeps_any_other_armor() {
-        // The tunics' names are checked against the dump's in `zootr`.
+        // The tunics' names are checked against the dump's in `zootr-content`.
         assert_eq!(child_armor(b"FakeArmor", CHILD_GEAR), None);
     }
 }

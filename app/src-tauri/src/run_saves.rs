@@ -6,9 +6,9 @@ use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
-use zootr::config::{Config, Target};
-use zootr::history::History;
-use zootr::playthroughs::{Runs, Slot, Snapshot, shown};
+use zootr_services::config::{Config, Target};
+use zootr_services::history::History;
+use zootr_services::playthroughs::{Runs, Slot, Snapshot, shown};
 
 use crate::live_tab::Live;
 use crate::runs::RunsChanged;

@@ -13,10 +13,10 @@ use crate::nav::Level;
 use crate::nav::graph::{DROP_MIN, Graph, LOOK};
 use crate::nav::limits::limits;
 use crate::nav::shape::Solid;
-use crate::placed::Placement;
-use crate::rails::{Rail, Rider};
-use crate::rules::rooms::Via;
-use crate::soils;
+use zootr_game::placed::Placement;
+use zootr_game::rails::{Rail, Rider};
+use zootr_game::soils;
+use zootr_logic::rules::rooms::Via;
 
 /// The logic node that drives a lift, and its input that starts it: Link
 /// on the deck, and any flags it waits on (the Jabu-Jabu lift's switch).
@@ -66,7 +66,7 @@ pub(super) fn in_level(
     graph: &Graph,
     platform: impl Fn(&str) -> bool,
 ) -> Result<Vec<Ride>> {
-    let (rails, riders) = crate::rails::rails_in(romfs, &level.map)?;
+    let (rails, riders) = zootr_game::rails::rails_in(romfs, &level.map)?;
     let riders: Vec<_> = (riders.iter().filter(|r| platform(&r.name)))
         .map(|r| {
             let p = level.placed.iter().find(|p| p.hash == Some(r.hash));
@@ -335,7 +335,7 @@ mod tests {
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph;
     use crate::nav::limits::limits;
-    use crate::soils;
+    use zootr_game::soils;
 
     fn part(side: f32, low: f32, high: f32) -> Solid {
         let h = side / 2.0;
@@ -514,7 +514,7 @@ mod tests {
             anchor: soils::Placed {
                 map: "FakeMap_Adult".into(),
                 hash: 3,
-                actor: crate::known::actor::AREA.get().to_owned(),
+                actor: zootr_game::known::actor::AREA.get().to_owned(),
                 at: [20.0, 1.0, 0.0],
             },
             along: 20.0,
@@ -604,12 +604,12 @@ mod tests {
     #[test]
     fn the_colossus_leaf_lets_link_off_where_he_got_off_in_play() {
         needs_names!();
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let book = crate::rules::Book::load().unwrap();
-        let Some(flagmap) = crate::flagmap::Graph::dev() else {
+        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
+        let book = zootr_logic::rules::Book::load().unwrap();
+        let Some(flagmap) = zootr_logic::flagmap::Graph::dev() else {
             return;
         };
         let scope = super::super::Scope::of(&romfs, Area::DesertColossus.word()).unwrap();

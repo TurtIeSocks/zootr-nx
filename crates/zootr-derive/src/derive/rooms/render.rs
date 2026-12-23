@@ -8,10 +8,10 @@ use oot_api::Ability;
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
-use crate::rules::Book;
-use crate::rules::kinds::Kind;
-use crate::rules::quote;
-use crate::rules::rooms::{self, Flag, folder, tree};
+use zootr_logic::rules::Book;
+use zootr_logic::rules::kinds::Kind;
+use zootr_logic::rules::quote;
+use zootr_logic::rules::rooms::{self, Flag, folder, tree};
 
 use super::confirmed::split;
 use super::inputs::Scope;
@@ -336,7 +336,7 @@ mod tests {
     use super::super::confirmed::node;
     use super::super::grotto::Found;
     use super::*;
-    use zootr::known::hash;
+    use zootr_game::known::hash;
 
     /// A grotto is written in its map's spots: its mouth, its parts by
     /// key (its landing first), and the checks and stones in them.

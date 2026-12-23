@@ -6,14 +6,14 @@ use std::collections::BTreeMap;
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager};
-use zootr::config::Config;
-use zootr::history::{History, Mark};
-use zootr::inventory::Inventory;
-use zootr::playthroughs::{Progress, Runs, progress};
+use zootr_edits::inventory::Inventory;
+use zootr_services::config::Config;
+use zootr_services::history::{History, Mark};
+use zootr_services::playthroughs::{Progress, Runs, progress};
 
 use crate::live_tab::Live;
 use crate::{Res, blocking};
-use zootr::savefile;
+use zootr_game::savefile;
 
 /// What a run's progress was read from: its seed, the slot, that save's
 /// stamp and the player's marks.

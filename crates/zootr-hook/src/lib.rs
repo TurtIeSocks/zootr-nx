@@ -1,5 +1,5 @@
 //! Code that runs inside the game. Built for `aarch64-unknown-none` by
-//! `zootr`'s build script and written into `main` by a cheat file, with a
+//! `zootr-patch`'s build script and written into `main` by a cheat file, with a
 //! table the seed writes. On the host it builds as a plain library, so
 //! the table format and level picking are tested here and shared with the
 //! writer.

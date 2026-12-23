@@ -4,9 +4,9 @@
 
 use oot_api::{DefeatGanon, EscapeFromCrumblingGanonCastle};
 
-use crate::config::TestSetup;
-use crate::known::{MapName, actor, field, flag, item, map, scene};
-use crate::steps;
+use zootr_game::known::{MapName, actor, field, flag, item, map, scene};
+use zootr_ids::steps;
+use zootr_services::config::TestSetup;
 
 /// A warp to a moment of the game, under an area's warps.
 #[derive(Clone, Debug)]
@@ -71,7 +71,7 @@ fn tower_escape() -> Shortcut {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::dev_dump;
+    use zootr_game::game::dev_dump;
 
     /// Each shortcut's lines name what the dump has: Apply would run every
     /// one, its spawn is a real arrival, and an area on the world map lists
@@ -80,14 +80,14 @@ mod tests {
     fn every_shortcut_applies_on_the_dump() {
         let Some(romfs) = dev_dump() else { return };
         let gd = crate::recorder::gamedata(&romfs).unwrap();
-        let spawns = crate::world::destinations(&romfs).unwrap();
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
-        let world = crate::map::art::areas(&romfs, game).unwrap();
+        let spawns = zootr_game::world::destinations(&romfs).unwrap();
+        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
+        let world = zootr_seed::map::art::areas(&romfs, game).unwrap();
         for s in all() {
             super::super::setup::plan(
                 &s.setup,
                 None,
-                |challenge, step| crate::steps::check(&gd, challenge, step),
+                |challenge, step| zootr_ids::steps::check(&gd, challenge, step),
                 |word| super::super::give::gift(&gd, word, 1),
             )
             .unwrap_or_else(|e| panic!("{}: {e:#}", s.label));

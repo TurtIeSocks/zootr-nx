@@ -6,8 +6,8 @@
 
 use std::collections::HashMap;
 
-use crate::rules::rooms::tree;
-use crate::rules::rooms::{Link, Part, Room, SpotLink};
+use zootr_logic::rules::rooms::tree;
+use zootr_logic::rules::rooms::{Link, Part, Room, SpotLink};
 
 /// What derive writes before the why of an entry it copied from yours.
 const CONFIRMED: &str = "confirmed: ";
@@ -69,8 +69,8 @@ pub(super) fn part(p: &Part, room: &Room) -> Part {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rules::rooms::Point;
-    use crate::rules::{Book, Origin};
+    use zootr_logic::rules::rooms::Point;
+    use zootr_logic::rules::{Book, Origin};
 
     /// The book's first room with a baseline entry `has` finds. Every
     /// place moves to drawn, so the data keeps no copy derive made of a

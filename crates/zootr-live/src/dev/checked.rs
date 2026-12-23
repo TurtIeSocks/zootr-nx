@@ -9,11 +9,12 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::Dev;
-use crate::gamedata::GameData;
-use crate::history::History;
-use crate::ledger::NoCheck;
-use crate::tracker::Flag;
-use crate::{ledger, live};
+use crate::live;
+use zootr_game::gamedata::GameData;
+use zootr_seed::ledger;
+use zootr_seed::ledger::NoCheck;
+use zootr_seed::tracker::Flag;
+use zootr_services::history::History;
 
 /// What the game says of a placement's check.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -40,7 +41,7 @@ impl Dev {
     /// Whether the check of placement `hash` is marked in the running
     /// game, by the installed seed's GameData and its own spots.
     pub fn checked(&self, romfs: &Romfs, hash: u64) -> Result<Checked> {
-        let gd = crate::config::Config::game_data(romfs)?;
+        let gd = zootr_services::config::Config::game_data(romfs)?;
         Ok(self.checks(romfs, &gd, &[hash])?.remove(0))
     }
 }

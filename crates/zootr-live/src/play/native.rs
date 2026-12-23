@@ -10,8 +10,8 @@ use serde_json::{Value, json};
 
 use super::input::{QUIT, check_buttons, gone, stick};
 use super::{Boot, Closed, Input, peer};
-use crate::config::{Target, with_save};
 use crate::live::{Bridge, Deadline, OutOfTime, PATIENCE};
+use zootr_services::config::{Target, with_save};
 
 /// The game's frames a second when its status doesn't say: a hold's
 /// milliseconds are turned into its frames.
@@ -181,7 +181,7 @@ impl Input for Native {
         if let Some(t) = &self.claims {
             t.claim_settings()?;
         }
-        crate::platform::command(&self.app)
+        zootr_game::platform::command(&self.app)
             .args(&self.args)
             .envs(with_save(&self.env, save))
             .stdin(Stdio::null())
@@ -262,7 +262,7 @@ mod tests {
     use std::sync::mpsc;
 
     use super::*;
-    use crate::known::map;
+    use zootr_game::known::map;
 
     /// A game that answers every request with ok, and hands each request
     /// to the test.

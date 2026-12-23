@@ -5,9 +5,9 @@ use anyhow::Context;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr::config::Config;
-use zootr::map::art::Area;
 use zootr_live::dev::{self, shortcut};
+use zootr_seed::map::art::Area;
+use zootr_services::config::Config;
 
 use crate::map::Maps;
 use crate::{Res, blocking};
@@ -66,8 +66,8 @@ pub(crate) async fn dev_take_shortcut(app: AppHandle, label: String) -> Res<dev:
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr::config::TestSetup;
-    use zootr::known::{Name, map};
+    use zootr_game::known::{Name, map};
+    use zootr_services::config::TestSetup;
 
     fn area(name: &str, maps: [Option<String>; 2]) -> Area {
         Area {

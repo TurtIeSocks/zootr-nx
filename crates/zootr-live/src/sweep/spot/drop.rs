@@ -54,7 +54,7 @@ pub(super) fn neighbour(romfs: &Romfs, near: &[String], other: &Other) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::actor;
+    use zootr_game::known::actor;
 
     #[test]
     fn the_search_passes_within_a_step_of_every_spot_around_the_break() {
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn an_item_landing_is_told_to_be_a_neighbours_by_its_names() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let near = vec![

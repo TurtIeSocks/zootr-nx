@@ -8,7 +8,7 @@ use anyhow::{Result, bail, ensure};
 use serde::Serialize;
 
 use crate::live::Deadline;
-pub use crate::nav::kinds::PRESS;
+pub use zootr_derive::nav::kinds::PRESS;
 
 /// The names a button press takes, joined with `+`.
 const BUTTONS: [&str; 24] = [

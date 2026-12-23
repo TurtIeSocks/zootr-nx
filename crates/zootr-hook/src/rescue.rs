@@ -5,7 +5,7 @@ use core::sync::atomic::{AtomicU16, AtomicU32, AtomicU64};
 
 use crate::{LIST, Shared};
 
-/// GameData name hashes, which every seed adds (`zootr::rescue` names
+/// GameData name hashes, which every seed adds (`zootr_edits::rescue` names
 /// them). String64s: the map change loading now, copied from the game's
 /// reserved one (the map, the arrival point, the arrival event), and the
 /// last one whose arrival event started.

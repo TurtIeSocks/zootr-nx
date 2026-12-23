@@ -192,10 +192,10 @@ pub(super) enum Leg {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nav::climb::Climb;
-    use crate::nav::fixture::{mesh, quad};
-    use crate::nav::graph::{Graph, step_up};
     use crate::nav::sim;
+    use zootr_derive::nav::climb::Climb;
+    use zootr_derive::nav::fixture::{mesh, quad};
+    use zootr_derive::nav::graph::{Graph, step_up};
 
     /// Link at the foot of a climb 6 m tall, facing it, with the wall it
     /// stands on 0.4 m ahead.

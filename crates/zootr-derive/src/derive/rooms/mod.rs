@@ -16,11 +16,11 @@ use ounce_romfs::Romfs;
 use crate::nav::graph::{Cross, HAND, Hop};
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens};
-use crate::placed::Placement;
-use crate::rules::Book;
-use crate::rules::kinds::{Kind, Sets};
-use crate::rules::rooms::{self, folder};
-use crate::shape::spread;
+use zootr_game::placed::Placement;
+use zootr_logic::rules::Book;
+use zootr_logic::rules::kinds::{Kind, Sets};
+use zootr_logic::rules::rooms::{self, folder};
+use zootr_logic::shape::spread;
 
 pub use derived::{Derived, Jump};
 
@@ -59,7 +59,6 @@ mod walks;
 pub(crate) use label::via_of;
 pub(crate) use spots::exit_markers;
 
-use crate::known::{actor, field};
 use entries::{past_shutters, past_shutters_from};
 use floor::{Floor, catches};
 use hand::{Taken, TakenBy, in_front};
@@ -74,11 +73,12 @@ use render::{CheckOut, Traced, all_of};
 use tuning::{
     BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
 };
+use zootr_game::known::{actor, field};
 
 /// One placement for each small-key door among `placed`: the lock that
 /// names it (`keys::doors`).
 pub(crate) fn key_doors(placed: &[Placement]) -> Vec<Placement> {
-    let doors = crate::keys::doors::doors(placed);
+    let doors = zootr_logic::keys::doors::doors(placed);
     (placed.iter())
         .filter(|p| p.hash.is_some_and(|h| doors.get(&h) == Some(&h)))
         .cloned()
@@ -95,7 +95,7 @@ fn kinds_by_hash(book: &Book) -> HashMap<u32, &Kind> {
 
 /// The room files of `scope`, from its navmeshes, its placements, its
 /// logic graphs and `book`'s kinds and check names.
-pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
+pub fn derive<G: Borrow<zootr_logic::flagmap::Graph> + Send>(
     romfs: &Romfs,
     game: &Path,
     scope: &Scope,
@@ -110,7 +110,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     let floors = || Floor::each(romfs, game, &scope.maps, &kind_of);
     let (floors, (whole, flagmap)) = par_join(floors, || par_join(|| Whole::of(romfs), flagmap));
     let (whole, flagmap) = (whole?, flagmap?);
-    let flagmap: &crate::flagmap::Graph = flagmap.borrow();
+    let flagmap: &zootr_logic::flagmap::Graph = flagmap.borrow();
     // A web burns to a Deku Stick lit at a flame in reach (blocks and webs spec, 2).
     let floors: Vec<Floor> = floors.into_iter().collect::<Result<_>>()?;
     let reach = flames::stick_reach(romfs)?;
@@ -133,7 +133,10 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     // An area's quest steps add and take away placements, and its soils
     // grow bean rides (overworld reach spec, decisions 13 and 5).
     let (gated, soils) = match scope.is_area() {
-        true => (quests::gated(romfs, scope)?, crate::soils::soils(romfs)?),
+        true => (
+            quests::gated(romfs, scope)?,
+            zootr_game::soils::soils(romfs)?,
+        ),
         false => (vec![], vec![]),
     };
     let mut bean_rides = vec![];
@@ -715,7 +718,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 continue;
             };
             let at = holder.pose.at;
-            let skulltula = crate::pickups::SKULLTULAS.holds(check);
+            let skulltula = zootr_edits::pickups::SKULLTULAS.holds(check);
             let mut walled = None;
             if !floored.contains(&r) && !has_main(r) {
                 // A gold skulltula on a floorless room's wall is hit from
@@ -738,7 +741,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             // over a pocket nothing leads into (a house's footing) from the
             // floor a blade reaches it from. Dungeons keep their rules.
             let area = scope.is_area();
-            let hit = skulltula || crate::pickups::HIVES.holds(check);
+            let hit = skulltula || zootr_edits::pickups::HIVES.holds(check);
             let under = floor_at(holder);
             if area && hit && walled.is_none() && under.is_none_or(pocket) {
                 let room_of = confirmed::split(r).0;
@@ -861,7 +864,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let max = by_hand
                 .and_then(|h| limits().hand(true, h))
                 .unwrap_or(REACH_MAX);
-            let broken = (itself.is_none() && crate::pickups::broken(&check.holder))
+            let broken = (itself.is_none() && zootr_edits::pickups::broken(&check.holder))
                 .then(|| break_reach(&graph, floor, at, max, &whole.breaks, &check.holder))
                 .flatten();
             if let Some(b) = &broken {
@@ -878,7 +881,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 };
                 guess |= reach.guess;
             }
-            let loose = crate::pickups::LOOSE.holds(check);
+            let loose = zootr_edits::pickups::LOOSE.holds(check);
             let high = loose
                 .then(|| loose_reach(&graph, |f| room[f] == Some(r) && stands(f), at))
                 .flatten();

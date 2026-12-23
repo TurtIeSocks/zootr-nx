@@ -252,9 +252,9 @@ mod tests {
     use oot_api::Placement;
 
     use super::*;
-    use crate::game::Release;
     use crate::live::tests::Fake;
     use crate::live::{OutOfTime, PATIENCE, Unanswered, is_final};
+    use zootr_game::game::Release;
 
     /// Where the fakes load `main`, built as `release`.
     fn image(release: Release) -> Main {

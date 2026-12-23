@@ -13,10 +13,10 @@ use super::land::LAND;
 use super::stand::{self, Spot, Warped};
 use super::{Dev, Place, SWAP_WAIT, hold};
 use crate::live::Memory;
-use crate::nav::bounds::{Reader, Verdict, Where};
 use crate::nav::here::{self, unread};
 use crate::target::Target;
-use crate::world::Era;
+use zootr_derive::nav::bounds::{Reader, Verdict, Where};
+use zootr_game::world::Era;
 
 /// How long a warp may take: an age swap, the teleport's landing, then
 /// Link's fall or float before where he landed is read.
@@ -219,8 +219,8 @@ mod tests {
     }
 
     fn reader() -> Option<Reader> {
-        let romfs = crate::game::dev_dump()?;
-        Some(Reader::new(romfs, Path::new(crate::game::DEV_DUMP)).unwrap())
+        let romfs = zootr_game::game::dev_dump()?;
+        Some(Reader::new(romfs, Path::new(zootr_game::game::DEV_DUMP)).unwrap())
     }
 
     #[test]
@@ -260,7 +260,7 @@ mod tests {
         let places = super::super::places(romfs).unwrap();
         let (map, placed) = (places.into_iter())
             .find_map(|p| {
-                let placed = crate::placed::placements_in(romfs, &p.map).ok()?;
+                let placed = zootr_game::placed::placements_in(romfs, &p.map).ok()?;
                 Some((p.map, placed.into_iter().find_map(|p| p.hash)?))
             })
             .unwrap();

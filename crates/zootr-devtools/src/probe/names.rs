@@ -8,14 +8,14 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
-use crate::ap::names::{item, locations};
-use crate::areas::area;
-use crate::check_names::prefixes;
-use crate::generate::Spot;
-use crate::known::actor;
-use crate::placed;
-use crate::places;
-use crate::rules::{Book, rooms::folder};
+use zootr_ap::names::{item, locations};
+use zootr_game::known::actor;
+use zootr_game::placed;
+use zootr_ids::areas::area;
+use zootr_logic::check_names::prefixes;
+use zootr_logic::rules::{Book, rooms::folder};
+use zootr_seed::generate::Spot;
+use zootr_seed::places;
 
 /// Prints `want`'s checks by room, then west to east, then north to south.
 pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
@@ -25,7 +25,7 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
     .map(|p| format!("\"{p} \""))
     .collect::<Vec<_>>()
     .join(" or ");
-    let checks = crate::ap::export::checks(romfs)?;
+    let checks = zootr_ap::export::checks(romfs)?;
     let current = locations(romfs, &checks)?;
     let mine: Vec<_> = (checks.iter())
         .filter(|c| area(&c.area).is_ok_and(|a| a == want))

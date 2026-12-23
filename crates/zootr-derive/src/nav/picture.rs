@@ -120,7 +120,7 @@ impl Picture {
 
     pub fn png(&self) -> Result<Vec<u8>> {
         let rgb = png::ColorType::Rgb;
-        crate::pictures::encode(self.width, self.height, rgb, self.pixels.as_flattened())
+        zootr_game::pictures::encode(self.width, self.height, rgb, self.pixels.as_flattened())
     }
 }
 

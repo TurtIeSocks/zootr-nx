@@ -16,14 +16,14 @@ use super::reach::{Reach, kill_reach, switch_reach};
 use super::render::Traced;
 use super::tuning::WITH;
 use crate::derive::{ALWAYS, ENEMY_COUNTER};
-use crate::enemies::shuffle::shuffles_hash;
-use crate::gates::{Atom, Expr as GateExpr};
-use crate::known::field;
 use crate::nav::Level;
 use crate::nav::graph::Graph;
-use crate::placed::Placement;
-use crate::rules::defeat::DEFEAT;
-use crate::rules::kinds::Kind;
+use zootr_edits::enemies::shuffle::shuffles_hash;
+use zootr_game::known::field;
+use zootr_game::placed::Placement;
+use zootr_logic::gates::{Atom, Expr as GateExpr};
+use zootr_logic::rules::defeat::DEFEAT;
+use zootr_logic::rules::kinds::Kind;
 
 /// A flag a shutter waits on.
 #[derive(Clone, Default)]
@@ -160,11 +160,11 @@ pub(super) fn flag_rule(
     kinds: &[&Kind],
     sets: &BTreeMap<String, Vec<u64>>,
 ) -> (String, String, bool) {
-    let counters: Vec<&crate::silver::Puzzle> = (crate::silver::PUZZLES.iter())
+    let counters: Vec<&zootr_edits::silver::Puzzle> = (zootr_edits::silver::PUZZLES.iter())
         .filter(|p| lock.setters.contains(&p.counter))
         .collect();
     if !counters.is_empty() {
-        let each = |p: &&crate::silver::Puzzle| {
+        let each = |p: &&zootr_edits::silver::Puzzle| {
             let rupees: Vec<String> = (sets.get(&p.slug).into_iter().flatten())
                 .map(u64::to_string)
                 .collect();
@@ -227,7 +227,7 @@ pub(super) fn flag_rule(
 /// What a map's locks read of it: the flag map, its placements, its graph
 /// and its rooms.
 pub(super) struct Setters<'a, 'k> {
-    pub flagmap: &'a crate::flagmap::Graph,
+    pub flagmap: &'a zootr_logic::flagmap::Graph,
     pub level: &'a Level,
     pub graph: &'a Graph<'a>,
     pub room: &'a [Option<u32>],
@@ -273,7 +273,7 @@ impl<'k> Setters<'_, 'k> {
         let placed = || setters.iter().filter_map(|h| level.placement(*h).ok());
         let foes = !setters.is_empty()
             && placed().count() == setters.len()
-            && placed().all(|p| p.name.starts_with(crate::actors::ENEMY));
+            && placed().all(|p| p.name.starts_with(zootr_game::actors::ENEMY));
         let setter_room = placed().filter_map(room_at).next();
         let named = (setters.iter())
             .filter_map(|h| {
@@ -288,7 +288,7 @@ impl<'k> Setters<'_, 'k> {
         // gets there from its room's floor.
         // An enemy out of melee reach needs what kills it from there,
         // unless the seed draws it anew (`defeat`).
-        let drawn = |p: &Placement| crate::enemies::shuffle::shuffles(&p.name);
+        let drawn = |p: &Placement| zootr_edits::enemies::shuffle::shuffles(&p.name);
         let reaches: Vec<Reach> = placed()
             .filter(|p| !drawn(p))
             .filter_map(|p| {
@@ -318,7 +318,8 @@ impl<'k> Setters<'_, 'k> {
         });
         let defeats = (setters.iter())
             .filter(|h| {
-                (level.placement(**h)).is_ok_and(|p| crate::enemies::shuffle::shuffles(&p.name))
+                (level.placement(**h))
+                    .is_ok_and(|p| zootr_edits::enemies::shuffle::shuffles(&p.name))
             })
             .copied()
             .collect();
@@ -356,7 +357,7 @@ impl<'k> Setters<'_, 'k> {
             found.extend(flags.into_iter().map(|(n, s)| (gate.hash, n, s, side)));
         }
         let counters = counter_locks(&level.placed, |h| {
-            crate::placed::linked(romfs, map, h, None)
+            zootr_game::placed::linked(romfs, map, h, None)
         })?;
         found.extend(counters.into_iter().map(|(h, n, s)| (h, n, s, None)));
         for (h, name, setters, side) in found {
@@ -396,7 +397,7 @@ mod tests {
     use oot_api::Ability;
 
     use super::*;
-    use crate::known::Name;
+    use zootr_game::known::Name;
 
     fn fake_lock(room: u32, clears: bool) -> Lock {
         Lock {
@@ -428,7 +429,7 @@ mod tests {
             name: "Obj_FakeShutter".into(),
             hash: Some(hash),
             label: Some(label.get().into()),
-            pose: crate::placed::Pose {
+            pose: zootr_game::placed::Pose {
                 at: [0.0, 0.0, z],
                 rotate: [0.0; 3],
                 scale: [1.0; 3],
@@ -489,7 +490,7 @@ mod tests {
     fn a_door_an_enemy_counter_drives_waits_on_its_enemies_kill() {
         use super::super::seen::{Seen, link};
         use crate::derive::rooms::render::Traced;
-        use crate::rules::rooms::Via;
+        use zootr_logic::rules::rooms::Via;
         let kind = |name: &str, needs: &str, sets: &str| -> Kind {
             let text = format!(
                 "hash = 1\nname = \"{name}\"\nneeds = \"{needs}\"\nsets = \"{sets}\"\nwhy = \"fake\""
@@ -500,7 +501,7 @@ mod tests {
             name: name.into(),
             hash: Some(hash),
             label: None,
-            pose: crate::placed::Pose {
+            pose: zootr_game::placed::Pose {
                 at: [0.0; 3],
                 rotate: [0.0; 3],
                 scale: [1.0; 3],
@@ -542,7 +543,7 @@ mod tests {
     /// A flag a silver counter sets waits on its puzzle's rupees, named.
     #[test]
     fn a_lock_a_silver_counter_sets_asks_for_its_rupees() {
-        let lava = crate::silver::by_slug("gerudo-training-ground-lava-room")
+        let lava = zootr_edits::silver::by_slug("gerudo-training-ground-lava-room")
             .unwrap()
             .1;
         let lock = Lock {

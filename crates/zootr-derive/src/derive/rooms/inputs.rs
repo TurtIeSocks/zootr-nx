@@ -10,13 +10,13 @@ use ounce_romfs::Romfs;
 
 use super::ride;
 use super::tuning::SHUTTER;
-use crate::checks::{ItemCheck, banc_area, banc_files};
-use crate::dungeon::Dungeon;
-use crate::gamedata::GameData;
-use crate::gates::{self, Gate};
-use crate::per_dump::PerDump;
-use crate::rules::rooms::{Place, folder, place_of, tree};
-use crate::world::Exit;
+use zootr_game::checks::{ItemCheck, banc_area, banc_files};
+use zootr_game::gamedata::GameData;
+use zootr_game::per_dump::PerDump;
+use zootr_game::world::Exit;
+use zootr_ids::dungeon::Dungeon;
+use zootr_logic::gates::{self, Gate};
+use zootr_logic::rules::rooms::{Place, folder, place_of, tree};
 
 /// What one derive covers: a dungeon's maps, or an overworld area's.
 pub struct Scope {
@@ -123,7 +123,7 @@ impl Scope {
         match self.place(places) {
             Some(p) => p.path(),
             None => {
-                let word = crate::vocab::Place::from_name(&self.node);
+                let word = zootr_ids::vocab::Place::from_name(&self.node);
                 format!(
                     "{}{}",
                     tree::AREAS,
@@ -156,7 +156,7 @@ impl Scope {
 /// The map Banc file `rel` places, when it's one of `area`'s own: in its
 /// folder and under its name.
 fn own_map<'a>(rel: &'a str, area: &str) -> Option<&'a str> {
-    let map = crate::placed::map_of(rel);
+    let map = zootr_game::placed::map_of(rel);
     (banc_area(rel) == Some(area) && map.starts_with(area)).then_some(map)
 }
 
@@ -164,7 +164,7 @@ fn own_map<'a>(rel: &'a str, area: &str) -> Option<&'a str> {
 fn map_names(romfs: &Romfs) -> Result<BTreeSet<String>> {
     let files = banc_files(romfs)?;
     Ok((files.iter())
-        .map(|rel| crate::placed::map_of(rel).to_owned())
+        .map(|rel| zootr_game::placed::map_of(rel).to_owned())
         .collect())
 }
 
@@ -176,12 +176,15 @@ type StandIns = HashMap<u64, Vec<u64>>;
 /// each shop slot. A check left out here gets no part, and logic would ask
 /// for every obstacle in its map.
 fn checks(romfs: &Romfs) -> Result<(Vec<ItemCheck>, StandIns)> {
-    let mut checks = crate::holders::roster::all(romfs)?;
-    checks.extend(crate::pickups::every(romfs)?);
-    checks.extend(crate::signs::dealt(romfs, true)?);
-    checks.extend(crate::fairies::dealt(romfs, true)?);
-    let slots = crate::shops::slots(romfs)?;
-    checks.extend(crate::shops::checks(&slots, crate::shops::Counts::EVERY));
+    let mut checks = zootr_logic::holders::roster::all(romfs)?;
+    checks.extend(zootr_edits::pickups::every(romfs)?);
+    checks.extend(zootr_edits::signs::dealt(romfs, true)?);
+    checks.extend(zootr_edits::fairies::dealt(romfs, true)?);
+    let slots = zootr_edits::shops::slots(romfs)?;
+    checks.extend(zootr_edits::shops::checks(
+        &slots,
+        zootr_edits::shops::Counts::EVERY,
+    ));
     let stand_ins = (slots.into_iter())
         .map(|s| (s.hash(), s.placements))
         .collect();
@@ -209,9 +212,9 @@ pub(super) struct Whole {
     pub game_data: GameData,
     pub exits: BTreeSet<Exit>,
     /// What breaks each breakable holder, from the damage model.
-    pub breaks: crate::damage::breaks::Words,
+    pub breaks: zootr_logic::damage::breaks::Words,
     /// What kills each enemy, from the damage model.
-    pub kills: crate::damage::breaks::Words,
+    pub kills: zootr_logic::damage::breaks::Words,
 }
 
 impl Whole {
@@ -251,14 +254,14 @@ impl Whole {
             par_join(shutters, || par_join(lifts, || gates::trace(romfs)))
         };
         let rest = || {
-            let exits = || crate::world::exits(romfs);
+            let exits = || zootr_game::world::exits(romfs);
             par_join(exits, || (checks(romfs), GameData::load(romfs)))
         };
         let ((shutters, (lifts, chest_gates)), (exits, (checks, game_data))) =
             par_join(logic, rest);
         let (checks, stand_ins) = checks?;
-        let copies = (crate::silver::sets(romfs)?.into_iter())
-            .map(|(_, nn, h)| (crate::silver::spot_hash(h), (h, nn)))
+        let copies = (zootr_edits::silver::sets(romfs)?.into_iter())
+            .map(|(_, nn, h)| (zootr_edits::silver::spot_hash(h), (h, nn)))
             .collect();
         Ok(Self {
             shutters: shutters?,
@@ -267,7 +270,7 @@ impl Whole {
             checks,
             stand_ins,
             copies,
-            stones: crate::fairies::stones(romfs)?,
+            stones: zootr_edits::fairies::stones(romfs)?,
             game_data: game_data?,
             exits: exits?,
             breaks: crate::derive::breakables(romfs)?,
@@ -279,12 +282,12 @@ impl Whole {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rules::rooms::areas;
+    use zootr_logic::rules::rooms::areas;
 
     /// Each derived area's derive id: its scope's folder, the game's
     /// spelling.
     fn derived_areas() -> Vec<String> {
-        let book = crate::rules::Book::load().unwrap();
+        let book = zootr_logic::rules::Book::load().unwrap();
         (book.places.iter())
             .filter(|p| p.derives() && p.rooms.is_none())
             .map(|p| areas::area(&p.maps[0].1))
@@ -294,7 +297,7 @@ mod tests {
     /// An overworld area's derive id, drawn or not: a scope is asked for
     /// by name whatever its place, and every area moves to drawn.
     fn an_area() -> String {
-        let book = crate::rules::Book::load().unwrap();
+        let book = zootr_logic::rules::Book::load().unwrap();
         (book.places.iter())
             .find(|p| p.rooms.is_none() && !p.maps.is_empty())
             .map(|p| areas::area(&p.maps[0].1))
@@ -303,7 +306,7 @@ mod tests {
 
     /// The scopes asked for.
     fn asked(ids: &[&str], dungeons: bool, all: bool) -> Option<Vec<Scope>> {
-        let romfs = crate::game::dev_dump()?;
+        let romfs = zootr_game::game::dev_dump()?;
         let ids: Vec<String> = ids.iter().map(|id| (*id).to_owned()).collect();
         Some(Scope::asked(&romfs, &ids, dungeons, all).unwrap())
     }
@@ -370,7 +373,7 @@ mod tests {
             return;
         };
         let (dungeons, rest) = scopes.split_at(Dungeon::ALL.len());
-        let places = crate::rules::Book::load().unwrap().places;
+        let places = zootr_logic::rules::Book::load().unwrap().places;
         let live = derived_areas();
         // A drawn dungeon's rooms are hand-owned, so derive leaves them.
         for d in dungeons {
@@ -389,7 +392,7 @@ mod tests {
 
     #[test]
     fn the_whole_games_inputs_are_read_once_a_dump() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let (first, again) = (Whole::of(&romfs).unwrap(), Whole::of(&romfs).unwrap());

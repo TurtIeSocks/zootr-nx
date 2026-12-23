@@ -12,7 +12,7 @@ use std::path::Path;
 use std::ptr::null_mut;
 use std::time::{Duration, Instant};
 
-use crate::platform::pipe;
+use zootr_game::platform::pipe;
 
 #[link(name = "kernel32")]
 unsafe extern "system" {

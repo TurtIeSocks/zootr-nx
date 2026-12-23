@@ -5,10 +5,10 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::checks::xyz;
-use crate::derive::rooms::beans::{Near, checks_in, every_check, landings, passed};
-use crate::soils::soils;
-use crate::world::shown;
+use zootr_derive::derive::rooms::beans::{Near, checks_in, every_check, landings, passed};
+use zootr_game::checks::xyz;
+use zootr_game::soils::soils;
+use zootr_game::world::shown;
 
 /// One row per soil: area, soil hash and spot, its two maps, the planted
 /// member and presence its plant needs, the ride's rail, length and stops,

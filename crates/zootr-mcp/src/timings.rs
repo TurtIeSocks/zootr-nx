@@ -13,7 +13,7 @@ thread_local! {
     static PARTS: RefCell<Option<Vec<(String, u128)>>> = const { RefCell::new(None) };
 }
 
-/// Time every call from now on, with the parts the library times inside
+/// Time every call from now on, with the parts `zootr-live` times inside
 /// the tools' verbs.
 pub fn on() {
     ON.store(true, Ordering::Relaxed);

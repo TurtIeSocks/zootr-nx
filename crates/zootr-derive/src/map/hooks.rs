@@ -21,10 +21,10 @@ use super::zones::{Floor, Zone, which};
 use crate::nav::graph::HAND;
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens, refine};
-use crate::placed::{Placement, placements_in};
-use crate::rules::Book;
-use crate::rules::kinds::Kind as Derived;
-use crate::shape::spread;
+use zootr_game::placed::{Placement, placements_in};
+use zootr_logic::rules::Book;
+use zootr_logic::rules::kinds::Kind as Derived;
+use zootr_logic::shape::spread;
 
 /// A hookshot target and the floor Link can use it from.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -169,7 +169,7 @@ mod tests {
     use oot_api::{Check, Placement};
 
     use super::*;
-    use crate::known::map;
+    use zootr_game::known::map;
 
     /// Whether `p` lies in the floor `rings` outline, even-odd: a hole's
     /// ring takes it back out.
@@ -193,10 +193,10 @@ mod tests {
     /// target lands on a zone.
     #[test]
     fn the_meadow_s_reach_ends_where_derive_measured() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let (hooks, zones) = hooks(&romfs, game, map::SACRED_FOREST_MEADOW_ADULT.get()).unwrap();
         let hook = |at: Placement| {
             let id = at.hash().to_string();
@@ -239,10 +239,10 @@ mod tests {
     /// The Hookshot reaches the meadow's chest, a target by its collision.
     #[test]
     fn the_hookshot_reaches_a_chest() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let (hooks, _) = hooks(&romfs, game, map::SACRED_FOREST_MEADOW_ADULT.get()).unwrap();
         let id = Check::SFMNearFTGrottoChest.hash().to_string();
         let chest = (hooks.iter())

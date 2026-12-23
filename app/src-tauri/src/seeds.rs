@@ -8,15 +8,15 @@ use serde::Serialize;
 use specta::Type;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
-use zootr::config::Config;
-use zootr::generate;
-use zootr::generate::plando::PlandoOptions;
-use zootr::history::{History, Label, Summary};
-use zootr::install::{Job, Place};
-use zootr::playthroughs::Scope;
-use zootr::progress;
-use zootr::settings::Settings;
-use zootr::share;
+use zootr_game::progress;
+use zootr_ids::settings::Settings;
+use zootr_seed::generate;
+use zootr_seed::generate::plando::PlandoOptions;
+use zootr_seed::share;
+use zootr_services::config::Config;
+use zootr_services::history::{History, Label, Summary};
+use zootr_services::install::{Job, Place};
+use zootr_services::playthroughs::Scope;
 
 use crate::generating::Generating;
 use crate::{Res, archipelago, blocking, items, text};
@@ -52,7 +52,7 @@ pub(crate) struct SharedBuild {
     settings: Settings,
     /// How many checks its plando pins.
     pins: usize,
-    test: zootr::config::TestSetup,
+    test: zootr_services::config::TestSetup,
 }
 
 /// Reads a share code's settings and extras without generating a seed.
@@ -63,7 +63,7 @@ pub(crate) fn share_settings(code: String) -> Res<SharedBuild> {
     Ok(SharedBuild {
         seed: shared.seed.map(|seed| seed.to_string()),
         pins: shared.extras.place.len(),
-        test: zootr::config::TestSetup::from_extras(&shared.extras),
+        test: zootr_services::config::TestSetup::from_extras(&shared.extras),
         settings: shared.settings,
     })
 }
@@ -78,7 +78,7 @@ pub(crate) async fn generate_ap(
     steps: Channel<progress::StepEvent>,
 ) -> Res<Summary> {
     blocking(move || {
-        let ap = zootr::ap::ApSeed::read(&path)?;
+        let ap = zootr_ap::ApSeed::read(&path)?;
         let (seed, settings) = (ap.seed, ap.full_settings());
         record(&app, steps, seed, settings, generate::Extras::ap(ap), true)
     })
@@ -194,7 +194,7 @@ pub(crate) async fn rebuild(
 #[specta::specta]
 pub(crate) async fn uninstall(app: AppHandle) -> Res<()> {
     blocking(move || {
-        zootr::install::uninstall(&Config::load()?.targets)?;
+        zootr_services::install::uninstall(&Config::load()?.targets)?;
         History::edit(|history| {
             history.install(None);
             Ok(())

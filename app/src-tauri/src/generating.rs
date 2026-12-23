@@ -5,10 +5,10 @@ use std::sync::Mutex;
 
 use tauri::State;
 use tauri::ipc::Channel;
-use zootr::config::Config;
-use zootr::generate::Report;
-use zootr::install::Job;
-use zootr::progress::{Run, StepEvent, Stopper};
+use zootr_game::progress::{Run, StepEvent, Stopper};
+use zootr_seed::generate::Report;
+use zootr_services::config::Config;
+use zootr_services::install::Job;
 
 /// The run going now, to stop.
 #[derive(Default)]
@@ -34,7 +34,8 @@ impl Generating {
         let target = config.named(name)?;
         let run = Self::run(steps);
         self.stoppable(run.stopper(), || {
-            let done = zootr::build::rebuild(target, config.game.as_deref(), &run).map(drop);
+            let done =
+                zootr_services::build::rebuild(target, config.game.as_deref(), &run).map(drop);
             run.end(&done);
             done
         })

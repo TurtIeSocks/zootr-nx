@@ -42,7 +42,7 @@ impl tauri_specta::Event for UiShared {
 }
 
 fn path() -> anyhow::Result<PathBuf> {
-    Ok(zootr::platform::config_file()?.with_file_name("ui.json"))
+    Ok(zootr_game::platform::config_file()?.with_file_name("ui.json"))
 }
 
 /// Every part by label, or none when there is no file yet. A file that
@@ -87,7 +87,7 @@ fn save(path: &Path, label: &str, own: Value, shared: Value) -> anyhow::Result<O
     if changed {
         parts.insert(SHARED.to_owned(), now.clone());
     }
-    zootr::durable::replace(path, serde_json::to_vec_pretty(&parts)?)
+    zootr_game::durable::replace(path, serde_json::to_vec_pretty(&parts)?)
         .with_context(|| format!("writing {}", path.display()))?;
     Ok(changed.then_some(now))
 }

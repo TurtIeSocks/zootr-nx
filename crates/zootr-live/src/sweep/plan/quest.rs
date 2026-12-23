@@ -4,10 +4,11 @@
 use oot_api::{Step, SubEventGetSwordBigGoron};
 
 use super::Steps;
-use crate::gamedata::GameData;
-use crate::gifts::Gift;
-use crate::known::{Name, actor};
-use crate::{gates, steps};
+use zootr_edits::gifts::Gift;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::{Name, actor};
+use zootr_ids::steps;
+use zootr_logic::gates;
 
 /// The quest step a gift's flow needs first, where a test preset already
 /// records it.

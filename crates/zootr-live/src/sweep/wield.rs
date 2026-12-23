@@ -9,8 +9,8 @@ use std::time::Duration;
 
 use ounce_formats::vec3::dist;
 
-use crate::known::{Name, actor, item};
-use crate::nav::flat_dir;
+use zootr_derive::nav::flat_dir;
+use zootr_game::known::{Name, actor, item};
 
 /// Give `item`, put it on ZR, face `on` and press ZR, then wait `after`
 /// for what it does, and stand on `press` when there's a switch to.

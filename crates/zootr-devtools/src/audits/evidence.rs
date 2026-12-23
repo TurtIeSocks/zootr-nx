@@ -5,8 +5,8 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use crate::rules::Book;
-use crate::rules::rooms::{Room, folder};
+use zootr_logic::rules::Book;
+use zootr_logic::rules::rooms::{Room, folder};
 
 /// One dungeon's lists, by its room folder.
 pub struct Audit {
@@ -176,7 +176,7 @@ mod tests {
         let book = Book::load().unwrap();
         let audits = audit(
             &book,
-            Some(&folder(crate::known::map::INSIDE_THE_DEKU_TREE.get())),
+            Some(&folder(zootr_game::known::map::INSIDE_THE_DEKU_TREE.get())),
         );
         let [deku] = &audits[..] else {
             panic!("one audit for the Deku Tree, got {}", audits.len());

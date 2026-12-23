@@ -8,11 +8,11 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use super::Scope;
-use crate::checks::{GYAML, actors, banc_files, hash_of, load_bancs, str_field};
-use crate::placed::map_of;
-use crate::steps;
-use crate::vocab::{Deed, IMPLIES};
-use crate::world::{Presence, presence_of};
+use zootr_game::checks::{GYAML, actors, banc_files, hash_of, load_bancs, str_field};
+use zootr_game::placed::map_of;
+use zootr_game::world::{Presence, presence_of};
+use zootr_ids::steps;
+use zootr_ids::vocab::{Deed, IMPLIES};
 
 /// A placement whose presence a quest step sets.
 #[derive(Debug, PartialEq)]
@@ -75,11 +75,11 @@ fn deed_for(flag: &str) -> Option<Deed> {
 /// Every quest-gated placement in `scope`'s maps, in map order.
 pub fn gated(romfs: &Romfs, scope: &Scope) -> Result<Vec<Gated>> {
     let maps: BTreeSet<&str> = scope.maps.iter().map(|(m, _)| m.as_str()).collect();
-    let mut checks: BTreeSet<u64> = crate::holders::roster::all(romfs)?
+    let mut checks: BTreeSet<u64> = zootr_logic::holders::roster::all(romfs)?
         .iter()
         .map(|c| c.hash)
         .collect();
-    checks.extend(crate::pickups::every(romfs)?.iter().map(|c| c.hash));
+    checks.extend(zootr_edits::pickups::every(romfs)?.iter().map(|c| c.hash));
     let mut out = vec![];
     let own = |rel: &String| maps.contains(map_of(rel));
     let own = banc_files(romfs)?.into_iter().filter(own).collect();
@@ -110,7 +110,7 @@ mod tests {
     use oot_api::Area;
 
     use super::*;
-    use crate::vocab::Beat;
+    use zootr_ids::vocab::Beat;
 
     #[test]
     fn a_flag_names_its_quest_and_step() {
@@ -128,7 +128,7 @@ mod tests {
 
     #[test]
     fn the_forest_sage_waking_is_beating_phantom_ganon() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let scope = Scope::of(&romfs, Area::KokiriForest.word()).unwrap();

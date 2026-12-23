@@ -13,14 +13,14 @@ use ounce_romfs::{ActorPack, Romfs};
 use super::floor::Floor;
 use super::tuning::NEAR;
 use crate::derive::{ALWAYS, TORCHES};
-use crate::items::follow;
-use crate::known::{actor, field};
 use crate::nav::Level;
 use crate::nav::graph::{Graph, Via};
 use crate::nav::route::{Route, plan};
 use crate::nav::shape::Solid;
-use crate::placed::Placement;
-use crate::rules::kinds::{Kind, Sets};
+use zootr_game::items::follow;
+use zootr_game::known::{actor, field};
+use zootr_game::placed::Placement;
+use zootr_logic::rules::kinds::{Kind, Sets};
 
 /// The game's frames a second, as its frame counts are read: the Hover
 /// Boots' 84 floating frames are 1.4 s measured (`player/limits.toml`).
@@ -150,7 +150,7 @@ fn torch(p: &Placement) -> bool {
 pub(super) fn flames<'k>(
     romfs: &Romfs,
     level: &Level,
-    flagmap: &crate::flagmap::Graph,
+    flagmap: &zootr_logic::flagmap::Graph,
     kind: impl Fn(&Placement) -> Option<&'k Kind>,
 ) -> Result<Vec<Flame>> {
     let mut burning: HashMap<&str, bool> = HashMap::new();
@@ -338,7 +338,7 @@ mod tests {
     /// carries 108 m.
     #[test]
     fn a_lit_stick_burns_for_108_m_of_running() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         assert_eq!(stick_reach(&romfs).unwrap(), 108.0);
@@ -350,12 +350,12 @@ mod tests {
     #[test]
     #[ignore = "reads the Deku Tree and the flag map from the dump: run with `--ignored` when changing derive"]
     fn the_deku_trees_flames_are_its_torches_and_its_switch_candle() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let game = std::path::Path::new("../../dump/oot.nup");
-        let flagmap = crate::flagmap::Graph::dev().unwrap();
-        let book = crate::rules::Book::load().unwrap();
+        let flagmap = zootr_logic::flagmap::Graph::dev().unwrap();
+        let book = zootr_logic::rules::Book::load().unwrap();
         let kind_of = super::super::kinds_by_hash(&book);
         let kind = |p: &Placement| kind_of.get(&ounce_formats::murmur3(&p.name)).copied();
         let scope = super::super::Scope::of(&romfs, Area::DekuTree.word()).unwrap();

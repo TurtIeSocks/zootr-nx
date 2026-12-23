@@ -11,10 +11,10 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr::colors::preview::{Previews, View, sheets};
-use zootr::colors::{self, Group, PALETTES, Picked};
-use zootr::config::{Config, Overlay};
-use zootr::playthroughs::Scope;
+use zootr_cosmetics::colors::preview::{Previews, View, sheets};
+use zootr_cosmetics::colors::{self, Group, PALETTES, Picked};
+use zootr_services::config::{Config, Overlay};
+use zootr_services::playthroughs::Scope;
 
 use crate::{Res, blocking, held, icon_dump};
 
@@ -72,7 +72,7 @@ impl ColorPreviews {
         let game = icon_dump(config)?;
         let mods: Vec<PathBuf> = (overlays.iter())
             .filter(|m| m.on && m.path.is_dir())
-            .map(|m| zootr::overlay::root(&m.path))
+            .map(|m| zootr_content::overlay::root(&m.path))
             .collect();
         let key = (game.clone(), mods.clone());
         held(&self.0, key, || {
@@ -215,7 +215,7 @@ pub async fn colors_catalog(app: AppHandle, scope: Scope) -> Res<Vec<PaletteView
 #[tauri::command]
 #[specta::specta]
 pub fn colors_draw(ids: Vec<String>) -> Res<BTreeMap<String, String>> {
-    let seed = zootr::rng::time_seed();
+    let seed = zootr_game::rng::time_seed();
     ids.into_iter()
         .map(|id| colors::drawn(&id, seed).map(|hex| (id, hex)))
         .collect::<anyhow::Result<_>>()

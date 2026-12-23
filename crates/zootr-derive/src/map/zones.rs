@@ -1,7 +1,7 @@
 //! A map's floor cut into zones (derive from rooms, step 3): each a
 //! stretch of floor of one surface in one room, joined by a shared edge,
 //! a seam between the navmesh's tiles or a walk derive links. Surfaces come from the
-//! pause map's paint ([`zootr::map::paint`]), the game's materials only
+//! pause map's paint ([`zootr_seed::map::paint`]), the game's materials only
 //! where it has no say, and say nothing yet of what each does to Link:
 //! that's step 5. Floor the map's art leaves bare, and no room plan draws,
 //! is no zone: the map doesn't show it.
@@ -14,10 +14,10 @@ use ounce_formats::NavMesh;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
-use zootr::known::field;
-use zootr::map::paint::{Paint, Paintings};
-use zootr::map::rooms::Lookup;
-use zootr::shape::materials;
+use zootr_game::known::field;
+use zootr_logic::shape::materials;
+use zootr_seed::map::paint::{Paint, Paintings};
+use zootr_seed::map::rooms::Lookup;
 
 use super::outlines::{central, rings};
 use super::room_links::{WIDEN, face_rooms};
@@ -137,7 +137,7 @@ impl Floor {
             .map(|(&c, &room)| Some((room, surfaces.at(c)?)))
             .collect();
         let names = match &rooms {
-            Some(_) => zootr::map::rooms::names()?,
+            Some(_) => zootr_seed::map::rooms::names()?,
             None => HashMap::new(),
         };
         let name = |room: Option<u32>| {
@@ -559,8 +559,8 @@ fn heights(mesh: &NavMesh, faces: &[usize]) -> [f32; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::MapName;
     use ounce_formats::{Edge, Face};
+    use zootr_game::known::MapName;
 
     /// A row of unit squares along x, square `i` spanning x `i..i+1`,
     /// each joined to its neighbours unless `cut` names the seam's left
@@ -693,8 +693,8 @@ mod tests {
 
     /// `map`'s zones from the dev dump, or none without one.
     fn dumped(map: &MapName) -> Option<Vec<Zone>> {
-        let romfs = crate::game::dev_dump()?;
-        Some(zones(&romfs, Path::new(crate::game::DEV_DUMP), map.get()).unwrap())
+        let romfs = zootr_game::game::dev_dump()?;
+        Some(zones(&romfs, Path::new(zootr_game::game::DEV_DUMP), map.get()).unwrap())
     }
 
     fn of(zones: &[Zone], surface: Surface) -> Vec<&Zone> {
@@ -703,7 +703,7 @@ mod tests {
 
     #[test]
     fn the_wells_lower_planes_are_poison_and_its_halls_water_plain() {
-        let Some(zones) = dumped(crate::known::map::BOTTOM_OF_THE_WELL) else {
+        let Some(zones) = dumped(zootr_game::known::map::BOTTOM_OF_THE_WELL) else {
             return;
         };
         // The two poison planes' surface is at y 87.3, 3 m deep; the
@@ -719,7 +719,7 @@ mod tests {
 
     #[test]
     fn the_wells_south_bank_is_ground_beside_its_channel() {
-        let Some(zones) = dumped(crate::known::map::BOTTOM_OF_THE_WELL) else {
+        let Some(zones) = dumped(zootr_game::known::map::BOTTOM_OF_THE_WELL) else {
             return;
         };
         // Faces from the moat into the channel to the pool room had their
@@ -733,7 +733,7 @@ mod tests {
 
     #[test]
     fn the_wells_ledges_and_unmeshed_water_are_zones() {
-        let Some(zones) = dumped(crate::known::map::BOTTOM_OF_THE_WELL) else {
+        let Some(zones) = dumped(zootr_game::known::map::BOTTOM_OF_THE_WELL) else {
             return;
         };
         // What the maintainer found bare on the upper floor's map: ledges
@@ -753,7 +753,7 @@ mod tests {
 
     #[test]
     fn the_craters_pools_are_lava_for_both_ages() {
-        use crate::known::map::{DEATH_MOUNTAIN_CRATER_ADULT, DEATH_MOUNTAIN_CRATER_CHILD};
+        use zootr_game::known::map::{DEATH_MOUNTAIN_CRATER_ADULT, DEATH_MOUNTAIN_CRATER_CHILD};
         for map in [DEATH_MOUNTAIN_CRATER_CHILD, DEATH_MOUNTAIN_CRATER_ADULT] {
             let Some(zones) = dumped(map) else {
                 return;
@@ -773,7 +773,7 @@ mod tests {
 
     #[test]
     fn the_shadow_temples_bog_is_poison_bog() {
-        let Some(zones) = dumped(crate::known::map::SHADOW_TEMPLE) else {
+        let Some(zones) = dumped(zootr_game::known::map::SHADOW_TEMPLE) else {
             return;
         };
         assert!(!of(&zones, Surface::PoisonBog).is_empty());

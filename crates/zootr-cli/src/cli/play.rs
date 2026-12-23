@@ -12,22 +12,22 @@ use ounce_romfs::Romfs;
 
 use super::args::{JudgeArgs, StartArgs};
 use super::running::{saved_test, target_input};
-use crate::config::Config;
-use crate::dev::Dev;
-use crate::generate::throwaway;
-use crate::history::History;
-use crate::live::{self, Game};
-use crate::play::{self, Launch, Report, Run, Script, boot};
-use crate::recorder;
-use crate::sweep::drills::{self, Skill};
-use crate::sweep::gauntlet::{self, Gauntlet};
-use crate::sweep::judge::{Judge, ModelJudge};
-use crate::sweep::night::{self, Night};
-use crate::sweep::photo::{Mode, Swing};
-use crate::sweep::report;
-use crate::sweep::resume::Yielding;
-use crate::turn;
-use crate::vision::Vision;
+use zootr_game::vision::Vision;
+use zootr_live::dev::Dev;
+use zootr_live::live::{self, Game};
+use zootr_live::play::{self, Launch, Report, Run, Script, boot};
+use zootr_live::recorder;
+use zootr_live::sweep::drills::{self, Skill};
+use zootr_live::sweep::gauntlet::{self, Gauntlet};
+use zootr_live::sweep::judge::{Judge, ModelJudge};
+use zootr_live::sweep::night::{self, Night};
+use zootr_live::sweep::photo::{Mode, Swing};
+use zootr_live::sweep::report;
+use zootr_live::sweep::resume::Yielding;
+use zootr_seed::generate::throwaway;
+use zootr_services::config::Config;
+use zootr_services::history::History;
+use zootr_services::turn;
 
 /// How long the game gets to start and load.
 const LAUNCH: Duration = Duration::from_secs(180);
@@ -70,7 +70,7 @@ fn quit(input: &mut impl play::Input) -> Result<String> {
 /// tutorial is marked done, unless `start` keeps it.
 fn boot_on(
     input: &mut impl play::Input,
-    target: &crate::config::Target,
+    target: &zootr_services::config::Target,
     launch: &Launch,
     start: &StartArgs,
     limit: Duration,
@@ -117,7 +117,7 @@ pub(super) fn play(
         ..Default::default()
     };
     let near = match &setup {
-        Some(setup) => crate::dev::near(romfs, setup, || Ok(dev.state()?.map))?,
+        Some(setup) => zootr_live::dev::near(romfs, setup, || Ok(dev.state()?.map))?,
         None => None,
     };
     let run = Run {
@@ -145,10 +145,10 @@ pub(super) fn look(
 ) -> Result<()> {
     vision.check_key()?;
     let looked = match frame {
-        Some(frame) => crate::look::look_at(vision, frame, questions)?,
+        Some(frame) => zootr_live::look::look_at(vision, frame, questions)?,
         None => {
             let (_, mut game) = target_input()?;
-            crate::look::look(vision, &mut *game, questions, keep)?
+            zootr_live::look::look(vision, &mut *game, questions, keep)?
         }
     };
     println!("{}", serde_json::to_string(&looked)?);
@@ -185,7 +185,7 @@ pub(super) fn photo(
         swing,
         day_skulltulas,
     } = shoot;
-    let subjects = crate::sweep::photo::subjects(romfs, area, hashes)?;
+    let subjects = zootr_live::sweep::photo::subjects(romfs, area, hashes)?;
     ensure!(!subjects.is_empty(), "no check fits");
     if mode != Mode::Pass {
         ensure!(hashes.len() == 1, "--go and --here take one --hash");
@@ -202,14 +202,14 @@ pub(super) fn photo(
         std::fs::create_dir_all(out)?;
         let (target, mut input) = target_input()?;
         let dev = Dev::new(Game::attach(&target)?)?;
-        let places = crate::dev::places(romfs)?;
+        let places = zootr_live::dev::places(romfs)?;
         let stop = turn::kept(turn::session(), super::running::RENEW);
         let stamp = (
             Some(env!("CARGO_PKG_VERSION").to_owned()),
             installed().ok().flatten(),
         );
         let vision = vision.as_ref();
-        let mut pass = crate::sweep::photo::Pass::new(
+        let mut pass = zootr_live::sweep::photo::Pass::new(
             &dev, &mut input, vision, romfs, game, &places, out, stamp,
         )?;
         pass.swing = swing;
@@ -217,7 +217,7 @@ pub(super) fn photo(
         match mode {
             Mode::Pass => {
                 pass.run(&subjects, || turn::from_claude() && turn::lost(&stop))?;
-                println!("{}", out.join(crate::sweep::photo::LINES).display());
+                println!("{}", out.join(zootr_live::sweep::photo::LINES).display());
             }
             Mode::Go(pick) => println!("{}", pass.go(&subjects[0], pick)?),
             Mode::Here => {
@@ -457,7 +457,7 @@ mod tests {
 
     use super::*;
     use crate::cli::args::{Cli, Command};
-    use crate::play::Closed;
+    use zootr_live::play::Closed;
 
     /// A game whose quit goes as it says.
     struct Quits(Closed);

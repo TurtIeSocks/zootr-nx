@@ -12,9 +12,9 @@ use anyhow::{Context, Result, bail, ensure};
 
 use super::input::{QUIT, check_buttons, gone, stick};
 use super::{Closed, Input};
-use crate::config::{HARNESS, Target, with_save};
 use crate::live::{self, Deadline, OutOfTime};
-use crate::platform;
+use zootr_game::platform;
+use zootr_services::config::{HARNESS, Target, with_save};
 
 /// How long the game gets to write a screenshot.
 const SHOT: Duration = Duration::from_secs(10);

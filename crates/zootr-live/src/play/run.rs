@@ -10,10 +10,10 @@ use super::Input;
 use super::report::{Done, Report, Stalled};
 use super::script::{Kind, Script, Step};
 use super::watch::{self, Stall, Wait};
-use crate::config::TestSetup;
 use crate::dev::{Dev, Request};
-use crate::gamedata::GameData;
 use crate::live::{self, Memory, NotSigned, Poll, Unsupported};
+use zootr_game::gamedata::GameData;
+use zootr_services::config::TestSetup;
 
 /// Attach to the game with `connect`, starting it first unless `attach`,
 /// then wait for `ready`. With `attach` the game is taken as it is, with
@@ -67,7 +67,7 @@ struct Watch<'a, M: Memory> {
     start: Instant,
     stall: Stall,
     limit: Duration,
-    changes: Vec<(Duration, crate::savefile::Change)>,
+    changes: Vec<(Duration, zootr_game::savefile::Change)>,
     stalled: Option<Stalled>,
 }
 

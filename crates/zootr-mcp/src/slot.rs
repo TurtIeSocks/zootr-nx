@@ -1,28 +1,28 @@
 //! The real world: the turn queue, the slot it grants, and the game on
-//! it, through the library the command line uses.
+//! it, through `zootr-live` the command line uses.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Context, Result, ensure};
-use zootr::config::{Config, TestSetup};
-use zootr::game;
-use zootr::gamedata::GameData;
-use zootr::history::Label;
-use zootr::install::{self, Out};
-use zootr::progress::{Run, Stopper};
-use zootr::turn::held::{self, Kept};
-use zootr::turn::{self, Ask};
-use zootr::world::Era;
+use zootr_derive::nav::bounds::{self, Where};
+use zootr_game::game;
+use zootr_game::gamedata::GameData;
+use zootr_game::progress::{Run, Stopper};
+use zootr_game::world::Era;
 use zootr_live::dev::collect::{self, Dismissed};
 use zootr_live::dev::status::Stated;
 use zootr_live::dev::{self, Dev, Goal, State};
 use zootr_live::gear;
 use zootr_live::live::{Bridge, Deadline, Game};
-use zootr_live::nav::bounds::{self, Where};
 use zootr_live::nav::here;
 use zootr_live::play::boot::{self, Unbooted};
 use zootr_live::play::{self, Input, Launch};
+use zootr_services::config::{Config, TestSetup};
+use zootr_services::history::Label;
+use zootr_services::install::{self, Out};
+use zootr_services::turn::held::{self, Kept};
+use zootr_services::turn::{self, Ask};
 
 use crate::build::Build;
 use crate::check::Checked;
@@ -199,7 +199,7 @@ impl World for Slot {
         let dump = config.dump();
         let romfs = game::prepare(&dump, None, &Run::silent())?;
         // The installed seed's, with the names the game's maps and flows spell.
-        let mut gd = zootr::config::Config::game_data(&romfs)?;
+        let mut gd = zootr_services::config::Config::game_data(&romfs)?;
         GameData::named(&romfs)?
             .names()
             .for_each(|name| gd.learn(name));
@@ -241,7 +241,7 @@ impl World for Slot {
     }
 }
 
-/// The slot's game and the game files, as the library's verbs take them,
+/// The slot's game and the game files, as `zootr-live`'s verbs take them,
 /// for one call.
 pub struct Reached<'a> {
     pub dev: &'a Dev,

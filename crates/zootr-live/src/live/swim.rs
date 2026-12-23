@@ -113,8 +113,8 @@ mod tests {
     use zootr_hook::layout::actor::{ActorSlot, ActorTable, Movement, Text};
 
     use super::*;
-    use crate::game::Release;
     use crate::live::tests::Fake;
+    use zootr_game::game::Release;
 
     const TABLE: At<ActorTable> = At::new(0x2000_0000);
     const LINK: At<Actor> = At::new(0x3000_0000);

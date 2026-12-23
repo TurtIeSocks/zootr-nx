@@ -1,6 +1,6 @@
 //! Where Link is, read from the running game: the level of the map he's in,
 //! what he holds, and whether he stands in bounds (`zootr dev where`). What
-//! judges them works offline ([`super::bounds`], [`super::kept`]).
+//! judges them works offline ([`zootr_derive::nav::bounds`], [`zootr_derive::nav::kept`]).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -13,14 +13,14 @@ use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::bounds::{Reader, Verdict, Where};
-use super::{Level, kept, kinds};
 use crate::dev::Dev;
 use crate::dev::timing::timed;
 use crate::live::Memory;
-use crate::placed;
-use crate::placed::Placement;
-use crate::rules::Have;
+use zootr_derive::nav::bounds::{Reader, Verdict, Where};
+use zootr_derive::nav::{Level, kept, kinds};
+use zootr_game::placed;
+use zootr_game::placed::Placement;
+use zootr_logic::rules::Have;
 
 /// How far Link moves between two reads [`TICK`] apart once he's still,
 /// in m.
@@ -85,15 +85,15 @@ pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Ar
 /// of the inventory grid whose held value is set, and the tiers below it.
 /// Every item is read in one request.
 pub fn held<M: Memory>(dev: &Dev<M>, reader: &Reader) -> Result<Have> {
-    let key = crate::gamedata::held_key(reader.gamedata())?;
-    let items = crate::grid::held();
+    let key = zootr_game::gamedata::held_key(reader.gamedata())?;
+    let items = zootr_ids::grid::held();
     let keys: Vec<_> = items.iter().map(|h| key(h.actor.get())).collect();
     let held = crate::live::nonzero(dev.game(), dev.global(), &keys)?;
     let mut have = Have::default();
     for (h, on) in items.into_iter().zip(held) {
         if on && !h.ammo {
             have.add(h.actor.get());
-            crate::grid::below(h.actor)
+            zootr_ids::grid::below(h.actor)
                 .iter()
                 .for_each(|a| have.add(a.get()));
         }
@@ -300,7 +300,7 @@ mod tests {
     /// The maps a first warp is timed in, each with Link a child or not:
     /// overworld and dungeons, both ages.
     fn timed_maps() -> Vec<(&'static str, bool)> {
-        use crate::known::map;
+        use zootr_game::known::map;
         let named = std::env::var("ZOOTR_WARP_MAPS").unwrap_or_default();
         let all: Vec<(&str, bool)> = vec![
             (map::KAKARIKO_VILLAGE_CHILD.get(), true),
@@ -340,12 +340,12 @@ mod tests {
         use std::time::Instant;
 
         use crate::dev::{body, stand};
-        use crate::nav::bounds::Sight;
+        use zootr_derive::nav::bounds::Sight;
 
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let ms = |from: Instant| from.elapsed().as_millis();
         let folder = std::env::var_os("ZOOTR_WARP_DIGEST").map(PathBuf::from);
         let mut sums = [0; 6];

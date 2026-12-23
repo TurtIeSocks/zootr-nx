@@ -12,7 +12,7 @@ use super::flat_unit;
 use super::graph::{Graph, Via};
 use super::route::Waypoint;
 use super::shape::{Solid, inside};
-use crate::placed::Placement;
+use zootr_game::placed::Placement;
 
 /// How much wider than Link's girth a way round a solid passes its
 /// corners, in m.
@@ -263,12 +263,12 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::known::map;
     use crate::nav::Level;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph::step_up;
     use crate::nav::route::{Route, plan};
     use crate::nav::shape::Solid;
+    use zootr_game::known::map;
 
     fn crate_at(x0: f32, z0: f32, x1: f32, z1: f32, low: f32, high: f32) -> Solid {
         Solid {
@@ -372,10 +372,10 @@ mod tests {
     /// from its surface, where the mesh alone walks straight through.
     #[test]
     fn a_route_across_the_forest_keeps_clear_of_a_sign() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = std::path::Path::new(crate::game::DEV_DUMP);
+        let game = std::path::Path::new(zootr_game::game::DEV_DUMP);
         let level = Level::of(&romfs, game, map::KOKIRI_FOREST_CHILD).unwrap();
         let sign = (level.solids.iter())
             .find(|s| s.hash == Some(Check::KFSariasHouseChildSign1.hash()))

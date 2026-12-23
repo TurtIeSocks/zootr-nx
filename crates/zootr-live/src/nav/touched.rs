@@ -11,16 +11,16 @@ use serde::Serialize;
 
 use super::act::{self, Touch, Used};
 use super::here;
-use super::kinds::{self, Act};
 use super::{drive, sink};
 use crate::dev::Dev;
 use crate::dev::checked::Checked;
 use crate::dev::collect::{self, Collected, Dismissed};
 use crate::dev::evidence::{self, Watch, Which};
-use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::play::Input;
 use crate::target::Target;
+use zootr_derive::nav::kinds::{self, Act};
+use zootr_game::gamedata::GameData;
 
 /// How long a use may take: the walk to it, then closing what it opened.
 pub const BUDGET: Duration = drive::BUDGET.saturating_add(collect::CLOSE);

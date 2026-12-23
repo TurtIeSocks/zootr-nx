@@ -34,10 +34,10 @@ Read the rules first. A pull request that breaks one can't be merged.
   without one builds from it.
 - No help obtaining the game or dumps, in issues or anywhere else.
 - Tests skip without a dump. A test that needs the game gets it from
-  `crate::game::dev_dump()` and returns early when that's `None`:
+  `zootr_game::game::dev_dump()` and returns early when that's `None`:
 
   ```rust
-  let Some(romfs) = crate::game::dev_dump() else {
+  let Some(romfs) = zootr_game::game::dev_dump() else {
       return;
   };
   ```
@@ -76,7 +76,6 @@ and signs it, and `make live` runs `zootr live`.
 
 | Path | What it is |
 |---|---|
-| `crates/zootr` | The library's crates below, under one name |
 | `crates/zootr-game` | What the vanilla game has, read from its dump: names, flags, flows, actors, saves |
 | `crates/zootr-ids` | Our own words and plain types: settings, items, places, events |
 | `crates/zootr-logic` | The logic: its data and rules, the world built from them, and the engine that plays it |

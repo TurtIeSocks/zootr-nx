@@ -15,10 +15,10 @@ use serde::Serialize;
 use super::here;
 use crate::dev::stand::{self, Spot};
 use crate::dev::{Dev, EventPlaying, Near};
-use crate::known::{actor, flag};
 use crate::live::{self, Memory};
 use crate::play::Input;
-use crate::warp::Side;
+use zootr_game::known::{actor, flag};
+use zootr_game::warp::Side;
 
 /// How long a fishing call casts, unless told otherwise.
 pub const BUDGET: Duration = Duration::from_secs(600);
@@ -127,7 +127,7 @@ pub fn fish<M: Memory, I: Input>(
     budget: Duration,
     lost: &dyn Fn() -> bool,
 ) -> Result<Fished> {
-    let pond = crate::fish::find(romfs)?;
+    let pond = zootr_edits::fish::find(romfs)?;
     let flags = (pond.iter())
         .map(|f| live::hash(&f.landed()))
         .collect::<Result<Vec<_>>>()?;
@@ -448,7 +448,7 @@ mod tests {
     fn a_cast_faces_the_fish() {
         let (from, fish) = ([-56.0, 137.0, 505.0], [-56.0, 137.0, 517.0]);
         let yaw = facing(from, fish);
-        assert!(crate::nav::clockwise(yaw, from, fish).abs() < 1e-6);
+        assert!(zootr_derive::nav::clockwise(yaw, from, fish).abs() < 1e-6);
     }
 
     #[test]

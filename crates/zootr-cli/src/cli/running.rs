@@ -10,14 +10,16 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::dev_args::{DevCommand, MemCommand};
-use crate::config::{Config, Target, TestSetup};
-use crate::dev::death::Died;
-use crate::dev::{self, Dev};
-use crate::nav::touched::touched;
-use crate::nav::{act, bounds, drive, here, shove};
-use crate::notice::Shown;
-use crate::play::{self, Input};
-use crate::{gamedata, live, recorder};
+use zootr_content::notice::Shown;
+use zootr_derive::nav::bounds;
+use zootr_game::gamedata;
+use zootr_live::dev::death::Died;
+use zootr_live::dev::{self, Dev};
+use zootr_live::nav::touched::touched;
+use zootr_live::nav::{act, drive, here, shove};
+use zootr_live::play::{self, Input};
+use zootr_live::{live, recorder};
+use zootr_services::config::{Config, Target, TestSetup};
 
 /// Whether `hash`'s name contains `grep`, or there's no `grep`.
 pub(super) fn named(gd: &gamedata::GameData, grep: Option<&str>, hash: u32) -> bool {
@@ -52,10 +54,10 @@ pub(super) fn live(romfs: &Romfs, grep: Option<String>, all: bool, only_named: b
 /// The target's running game, on this session's turn. Only a command
 /// that `plays` it renews the turn: one that only reads lets it lapse.
 pub(super) fn attach(plays: bool) -> Result<live::Game> {
-    let session = crate::turn::session();
+    let session = zootr_services::turn::session();
     match plays {
-        true => crate::turn::hold(&session)?,
-        false => crate::turn::sees(&session)?,
+        true => zootr_services::turn::hold(&session)?,
+        false => zootr_services::turn::sees(&session)?,
     }
     live::Game::attach(&Config::load()?.target()?)
 }
@@ -72,7 +74,7 @@ pub(super) fn target_input() -> Result<(Target, Box<dyn Input>)> {
 /// The target's way of pressing buttons and pushing the stick, on this
 /// session's turn.
 fn input() -> Result<Box<dyn Input>> {
-    crate::turn::hold(&crate::turn::session())?;
+    zootr_services::turn::hold(&zootr_services::turn::session())?;
     Ok(target_input()?.1)
 }
 
@@ -113,10 +115,10 @@ pub(super) fn ap_connect(
 ) -> Result<()> {
     use std::io::Write;
 
-    use crate::ap::client::{self, Room};
+    use zootr_ap::client::{self, Room};
     let mut timings = timings.map(std::fs::File::create).transpose()?;
     let gd = recorder::gamedata(romfs)?;
-    let mut client = crate::ap::live::installed(romfs, gd.into(), attach(true)?)?;
+    let mut client = zootr_live::ap::live::installed(romfs, gd.into(), attach(true)?)?;
     let room = Room {
         server,
         slot: slot.unwrap_or(client.slot),
@@ -124,13 +126,12 @@ pub(super) fn ap_connect(
     };
     // Well inside the queue's 15 min lease. The core stops if a renewal
     // is refused.
-    let stop = crate::turn::kept(crate::turn::session(), RENEW);
+    let stop = zootr_services::turn::kept(zootr_services::turn::session(), RENEW);
     let start = std::time::Instant::now();
     client::run(&room, &client.book, &mut client.game, &stop, &mut |note| {
-        if let (Some(f), Some(line)) = (
-            &mut timings,
-            crate::ap::timing::line(start.elapsed(), &note),
-        ) {
+        if let (Some(f), Some(line)) =
+            (&mut timings, zootr_ap::timing::line(start.elapsed(), &note))
+        {
             writeln!(f, "{line}").ok();
         }
         println!("{} {note}", stamp(start));
@@ -140,30 +141,30 @@ pub(super) fn ap_connect(
 
 pub(super) fn give(romfs: &Romfs, actor: &str, count: i32) -> Result<()> {
     let gd = recorder::gamedata(romfs)?;
-    crate::dev::Dev::new(attach(true)?)?.give(&gd, actor, count)?;
+    zootr_live::dev::Dev::new(attach(true)?)?.give(&gd, actor, count)?;
     println!("gave {actor} x{count}, open the menu again to see it");
     Ok(())
 }
 
 pub(super) fn click(romfs: &Romfs, label: &str, down: bool) -> Result<()> {
-    use zootr::history::History;
-    use zootr::inventory::{Intent, Inventory};
-    use zootr::pouch::Pouch;
+    use zootr_edits::inventory::{Intent, Inventory};
+    use zootr_ids::pouch::Pouch;
+    use zootr_services::history::History;
 
     let inv = Inventory::new(romfs)?;
     let settings = History::load()?.installed_entry()?.settings.clone();
-    let pouch = zootr::start_edits::seeded(Pouch::load(romfs)?, &settings)?;
+    let pouch = zootr_edits::start_edits::seeded(Pouch::load(romfs)?, &settings)?;
     let at = (inv.cells().iter())
         .position(|c| c.label == label)
         .with_context(|| format!("no cell {label}"))?;
     let intent = if down { Intent::Down } else { Intent::Up };
-    let view = crate::dev::Dev::new(attach(true)?)?.click(&inv, &pouch, at, intent)?;
+    let view = zootr_live::dev::Dev::new(attach(true)?)?.click(&inv, &pouch, at, intent)?;
     println!("{label}: tier {}", view.cells[at].tier);
     Ok(())
 }
 
 pub(super) fn take(actor: &str) -> Result<()> {
-    crate::dev::Dev::new(attach(true)?)?.take_item(actor)?;
+    zootr_live::dev::Dev::new(attach(true)?)?.take_item(actor)?;
     println!("took {actor}, open the menu again to see it");
     Ok(())
 }
@@ -238,14 +239,14 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             json,
             ..
         } => said(
-            &crate::around::surveyed(game, romfs, game_path, radius)?,
+            &zootr_live::around::surveyed(game, romfs, game_path, radius)?,
             json,
         )?,
         DevCommand::Around {
             radius, all, json, ..
-        } => said(&crate::around::read(game, romfs, radius, all)?, json)?,
+        } => said(&zootr_live::around::read(game, romfs, radius, all)?, json)?,
         DevCommand::Scene { radius, json } => said(
-            &crate::nav::scene::read(game, romfs, game_path, radius)?,
+            &zootr_live::nav::scene::read(game, romfs, game_path, radius)?,
             json,
         )?,
         DevCommand::Go {
@@ -256,7 +257,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         } => {
             let picked = target.picked(game, romfs)?;
             said(
-                &crate::nav::plan::read(game, romfs, game_path, &picked)?,
+                &zootr_live::nav::plan::read(game, romfs, game_path, &picked)?,
                 json,
             )?
         }
@@ -277,7 +278,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             let gone = drive::go(game, &mut input()?, romfs, game_path, &picked, &how)?;
             // No route from where he stands: say where that is, in bounds
             // or not.
-            let stuck = gone.went.reason == Some(crate::nav::went::Reason::NoRoute);
+            let stuck = gone.went.reason == Some(zootr_live::nav::went::Reason::NoRoute);
             said(&here::after(game, romfs, game_path, gone, stuck), json)?
         }
         DevCommand::Move { hour, secs, json } => {
@@ -290,7 +291,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             out,
             json,
         } => said(
-            &crate::nav::trace::trace(game, &mut input()?, &steps, settle, out.as_deref())?,
+            &zootr_live::nav::trace::trace(game, &mut input()?, &steps, settle, out.as_deref())?,
             json,
         )?,
         DevCommand::Leap {
@@ -302,9 +303,10 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             out,
             json,
         } => {
-            let spot = |s: &str| crate::warp::point(s).with_context(|| format!("{s}: not x,y,z"));
+            let spot =
+                |s: &str| zootr_game::warp::point(s).with_context(|| format!("{s}: not x,y,z"));
             let ends = (spot(&from)?, spot(&to)?);
-            let leap = crate::nav::leap::leap(
+            let leap = zootr_live::nav::leap::leap(
                 game,
                 &mut input()?,
                 ends,
@@ -327,14 +329,14 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             json,
         } => {
             let hash = target.hash(game, romfs)?;
-            let plan = crate::nav::reach::Plan {
+            let plan = zootr_live::nav::reach::Plan {
                 angles,
                 far,
                 near,
                 step,
                 word,
             };
-            let reach = crate::nav::reach::reach(
+            let reach = zootr_live::nav::reach::reach(
                 game,
                 &mut input()?,
                 romfs,
@@ -347,7 +349,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         }
         DevCommand::Equip { item } => {
             let gd = recorder::gamedata(romfs)?;
-            let equipped = crate::gear::equip_item(game, &gd, &mut input()?, &item)?;
+            let equipped = zootr_live::gear::equip_item(game, &gd, &mut input()?, &item)?;
             said(&equipped, false)?
         }
         DevCommand::Face { target } => {
@@ -363,7 +365,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             let gd = recorder::gamedata(romfs)?;
             let input = &mut input()?;
             let wielded =
-                crate::gear::item(game, &gd, input, romfs, game_path, &name, at.as_ref())?;
+                zootr_live::gear::item(game, &gd, input, romfs, game_path, &name, at.as_ref())?;
             said(&wielded, json)?
         }
         DevCommand::Collect { target, json } => {
@@ -428,10 +430,17 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             let budget = std::time::Duration::from_secs(budget);
             // A run can outlast the queue's lease: renew it, and stop once a
             // renewal is refused.
-            let stop = crate::turn::kept(crate::turn::session(), RENEW);
-            let lost = || crate::turn::lost(&stop);
-            let fished =
-                crate::nav::fish::fish(game, &mut input()?, romfs, game_path, hash, budget, &lost)?;
+            let stop = zootr_services::turn::kept(zootr_services::turn::session(), RENEW);
+            let lost = || zootr_services::turn::lost(&stop);
+            let fished = zootr_live::nav::fish::fish(
+                game,
+                &mut input()?,
+                romfs,
+                game_path,
+                hash,
+                budget,
+                &lost,
+            )?;
             said(&fished, json)?
         }
         DevCommand::Use {
@@ -562,10 +571,15 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
 
 /// `dev find`, which needs no game: things are Link's map's when one is
 /// up, else every map's.
-pub(super) fn find(romfs: &Romfs, kind: crate::find::Kind, text: &str, json: bool) -> Result<()> {
-    use crate::find::{Here, Kind, find};
+pub(super) fn find(
+    romfs: &Romfs,
+    kind: zootr_live::find::Kind,
+    text: &str,
+    json: bool,
+) -> Result<()> {
+    use zootr_live::find::{Here, Kind, find};
     let here = match kind {
-        Kind::Thing => (attach(false).and_then(crate::dev::Dev::new))
+        Kind::Thing => (attach(false).and_then(zootr_live::dev::Dev::new))
             .and_then(|game| Here::read(&game, romfs))
             .ok(),
         _ => None,
@@ -577,14 +591,14 @@ pub(super) fn find(romfs: &Romfs, kind: crate::find::Kind, text: &str, json: boo
 /// The saved test setup called `name`, else the dev shortcut of that label.
 pub(super) fn saved_test(name: &str) -> Result<TestSetup> {
     (Config::load()?.saved_tests.remove(name))
-        .or_else(|| crate::dev::shortcut::named(name).map(|s| s.setup))
+        .or_else(|| zootr_live::dev::shortcut::named(name).map(|s| s.setup))
         .with_context(|| format!("no saved test setup or shortcut is named {name}"))
 }
 
 /// Where the game's window sits, which needs no attaching.
 fn game_window() -> Result<()> {
     let app = Config::load()?.target()?.app;
-    let frame = crate::game_window::frame(&app)?.context("the game has no window")?;
+    let frame = zootr_live::game_window::frame(&app)?.context("the game has no window")?;
     println!("{} {} {} {}", frame.x, frame.y, frame.width, frame.height);
     Ok(())
 }
@@ -721,7 +735,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
             new,
             show,
         } => {
-            let dir = crate::game::cache()?.join("mem").join(&name);
+            let dir = zootr_game::game::cache()?.join("mem").join(&name);
             if new && dir.exists() {
                 std::fs::remove_dir_all(&dir)?;
             }

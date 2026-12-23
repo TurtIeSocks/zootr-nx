@@ -7,12 +7,12 @@ use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
 use ounce_formats::vec3::flat;
 
-use crate::checks::ItemCheck;
 use crate::derive::ALWAYS;
 use crate::nav::graph::{Graph, Snap};
 use crate::nav::limits::{Holder, limits};
-use crate::rules::kinds::Kind;
-use crate::rules::rooms::{self, SpotLink};
+use zootr_game::checks::ItemCheck;
+use zootr_logic::rules::kinds::Kind;
+use zootr_logic::rules::rooms::{self, SpotLink};
 
 /// Whether `holder` is a chest, big or small.
 pub(super) fn is_chest(holder: &str) -> bool {
@@ -24,7 +24,7 @@ pub(super) fn is_chest(holder: &str) -> bool {
 pub(super) fn holder(check: &ItemCheck) -> Option<Holder> {
     if is_chest(&check.holder) {
         Some(Holder::SmallChest)
-    } else if crate::pickups::POTS.holds(check) {
+    } else if zootr_edits::pickups::POTS.holds(check) {
         Some(Holder::Pot)
     } else {
         None

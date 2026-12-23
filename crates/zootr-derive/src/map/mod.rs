@@ -1,8 +1,6 @@
 //! The map tracker's upper half: the floor plans, sketched from the
-//! navmesh where the game draws no map. The rest is the
-//! library's, at the same paths.
-
-pub use zootr::map::*;
+//! navmesh where the game draws no map. The rest is
+//! [`zootr_seed::map`].
 
 pub mod drawn;
 pub mod fountains;

@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use clap::Subcommand;
 
-use crate::rules::LOGIC_DIR;
-use crate::world::Era;
+use zootr_game::world::Era;
+use zootr_logic::rules::LOGIC_DIR;
 
 /// `zootr logic`: what it does with the rule and room files.
 #[derive(Subcommand)]
@@ -230,7 +230,7 @@ pub(super) enum LogicCommand {
     /// from the logic and the game's names.
     Schema {
         /// The folder to write in: a worktree's `crates/zootr-logic/schema`.
-        #[arg(long, default_value = crate::rules::schema::DIR)]
+        #[arg(long, default_value = zootr_logic::rules::schema::DIR)]
         dir: PathBuf,
     },
     /// Write the derived files from the game's data: never edited by hand,

@@ -1,4 +1,5 @@
-//! The command line: parses arguments and prints what the library returns.
+//! The command line: parses arguments and prints what the
+//! crates below return.
 //!
 //! `args` holds the command tree and the handlers sit beside it, one module
 //! per family of commands.
@@ -10,10 +11,6 @@ use anyhow::{Result, bail};
 use clap::Parser;
 use ounce_romfs::Romfs;
 
-use crate::config::Config;
-use crate::progress::Run;
-use crate::selftest::selftest;
-use crate::{events, flows, game, generate, world};
 use args::{ApCommand, AudioCommand, Cli, ColorsCommand, Command, DrillReport};
 use dev_args::Dev;
 use logic_args::LogicCommand;
@@ -31,6 +28,11 @@ use seed::shuffle;
 use sweep_args::{SweepArgs, SweepReport};
 use target::target_command;
 use turn::turn;
+use zootr_devtools::selftest::selftest;
+use zootr_game::progress::Run;
+use zootr_game::{events, flows, game, world};
+use zootr_seed::generate;
+use zootr_services::config::Config;
 
 mod ap;
 mod api;
@@ -54,10 +56,10 @@ mod target;
 mod turn;
 
 pub fn run() -> Result<()> {
-    crate::logging::to_stderr();
+    zootr_game::logging::to_stderr();
     // Agents run the CLI: it plays and installs on the harness's games,
     // never the maintainer's (`shuffle --hand` alone takes hers).
-    zootr::config::Side::Harness.take();
+    zootr_services::config::Side::Harness.take();
     let cli = Cli::parse();
     let path = || -> Result<PathBuf> {
         Ok(match cli.game.clone() {
@@ -93,7 +95,7 @@ pub fn run() -> Result<()> {
             n64_music,
         }) => audio_songs(dirs, n64_rom, n64_music),
         Command::Audio(AudioCommand::Play { song, out }) => {
-            std::fs::write(&out, crate::audio::wav(&path()?, &song)?)?;
+            std::fs::write(&out, zootr_cosmetics::audio::wav(&path()?, &song)?)?;
             println!("wrote {}", out.display());
             Ok(())
         }
@@ -119,7 +121,10 @@ pub fn run() -> Result<()> {
             overlay,
         }) => {
             let (romfs, game) = dump()?;
-            let mods = overlay.iter().map(|d| crate::overlay::root(d)).collect();
+            let mods = overlay
+                .iter()
+                .map(|d| zootr_content::overlay::root(d))
+                .collect();
             let romfs = romfs.layered(mods);
             let sheet = match view {
                 Some(view) => Sheet::View(view, &game),
@@ -143,17 +148,17 @@ pub fn run() -> Result<()> {
         }) => ap_connect(&romfs()?, server, slot, password, timings),
         Command::Ap(ApCommand::Compat { write }) => {
             if write {
-                let changed = crate::ap::write_compat(&romfs()?)?;
+                let changed = zootr_ap::write_compat(&romfs()?)?;
                 let what = if changed { "saved" } else { "unchanged" };
-                println!("AP contract {}: {what}", crate::ap::AP_COMPAT);
+                println!("AP contract {}: {what}", zootr_ap::AP_COMPAT);
             } else {
-                println!("{}", crate::ap::AP_COMPAT);
+                println!("{}", zootr_ap::AP_COMPAT);
             }
             Ok(())
         }
         Command::Ap(ApCommand::Export { out }) => {
-            let dir = out.unwrap_or_else(crate::ap::data_dir);
-            crate::ap::write(&romfs()?, &dir)?;
+            let dir = out.unwrap_or_else(zootr_ap::data_dir);
+            zootr_ap::write(&romfs()?, &dir)?;
             println!("{}", dir.display());
             Ok(())
         }
@@ -245,7 +250,7 @@ pub fn run() -> Result<()> {
             let drops = HashMap::from([(hash, item.into())]);
             let new_game = new_game.resolve()?.into();
             let (romfs, run) = (romfs()?, Run::silent());
-            let release = crate::game::Release::of(romfs.root());
+            let release = zootr_game::game::Release::of(romfs.root());
             let targets = Config::load()?.targets;
             let put = out.to(false).write(&targets, release, &run, None, |d| {
                 generate::write_mod(&romfs, d, &drops, &new_game, &[], &[], &[], &run)
@@ -302,7 +307,7 @@ pub fn run() -> Result<()> {
             day_skulltulas,
             vision,
         } => {
-            use crate::sweep::photo::{Mode, Swing};
+            use zootr_live::sweep::photo::{Mode, Swing};
             let mode = match (go, here) {
                 (true, _) => Mode::Go(side.map(|s| (s, step))),
                 (_, true) => Mode::Here,
@@ -396,7 +401,7 @@ enum Sheet<'a> {
 
 /// `colors preview`: one sheet or model view of a palette's.
 fn colors_preview(romfs: &Romfs, id: &str, color: &str, out: &Path, sheet: Sheet) -> Result<()> {
-    use crate::colors::{Mode, Pick, parse_arg, preview};
+    use zootr_cosmetics::colors::{Mode, Pick, parse_arg, preview};
     let picked = match parse_arg(&format!("{id}={color}"))?.1 {
         Pick::Color(picked) => Some(picked),
         Pick::Mode(Mode::Vanilla) => None,
@@ -421,13 +426,13 @@ fn colors_preview(romfs: &Romfs, id: &str, color: &str, out: &Path, sheet: Sheet
     };
     let png = previews.png(romfs, id, texture, picked.as_ref(), view)?;
     std::fs::write(out, png)?;
-    let sheets = preview::sheets(crate::colors::palette(id)?);
+    let sheets = preview::sheets(zootr_cosmetics::colors::palette(id)?);
     println!("{} ({} of {})", out.display(), texture + 1, sheets.len());
     Ok(())
 }
 
 fn colors_list() {
-    use crate::colors::{PALETTES, hex};
+    use zootr_cosmetics::colors::{PALETTES, hex};
     let width = PALETTES.iter().map(|p| p.id.len()).max().unwrap_or(0);
     for p in PALETTES {
         let vanilla: Vec<_> = p.vanilla.iter().map(|&c| hex(c)).collect();
@@ -443,12 +448,12 @@ fn colors_list() {
 
 /// `audio songs`: one song a line, then each file left out.
 fn audio_songs(folders: Vec<PathBuf>, rom: Option<PathBuf>, n64_music: bool) -> Result<()> {
-    let sources = crate::audio::custom::Sources {
+    let sources = zootr_cosmetics::audio::custom::Sources {
         folders,
         rom,
         ..Default::default()
     };
-    let found = crate::audio::custom::found(&sources, n64_music);
+    let found = zootr_cosmetics::audio::custom::found(&sources, n64_music);
     for song in &found.songs {
         let pools: Vec<_> = song.pools.iter().map(|p| p.name()).collect();
         let plays = match (song.looping(), song.loop_start) {
@@ -478,8 +483,8 @@ fn audio_songs(folders: Vec<PathBuf>, rom: Option<PathBuf>, n64_music: bool) -> 
 }
 
 /// `audio list`: one track a line.
-fn audio_list(pool: Option<crate::audio::Pool>) {
-    use crate::audio::TRACKS;
+fn audio_list(pool: Option<zootr_cosmetics::audio::Pool>) {
+    use zootr_cosmetics::audio::TRACKS;
     let shown = TRACKS.iter().filter(|t| pool.is_none_or(|p| t.pool == p));
     let width = TRACKS.iter().map(|t| t.id.len()).max().unwrap_or(0);
     for t in shown {
@@ -510,7 +515,8 @@ fn listen(
     (from, to, step): (f32, Option<f32>, f32),
     songs: &[String],
 ) -> Result<()> {
-    let windows = crate::audio::listen::listen(game, dump, channels, (from, to, step), songs)?;
+    let windows =
+        zootr_cosmetics::audio::listen::listen(game, dump, channels, (from, to, step), songs)?;
     for w in windows {
         let heard = match w.best {
             Some((name, score, at)) => format!("{name:<40} {score:.2} @ {at:6.1}"),

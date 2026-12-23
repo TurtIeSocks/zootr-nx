@@ -7,10 +7,10 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::checks::xyz;
-use crate::map::landmarks::{Landmark, landmarks};
-use crate::nav::bounds::rooms_on;
-use crate::rules::Book;
+use zootr_derive::map::landmarks::{Landmark, landmarks};
+use zootr_derive::nav::bounds::rooms_on;
+use zootr_game::checks::xyz;
+use zootr_logic::rules::Book;
 
 /// A landmark's kind for a count: its sort and its need.
 fn kind(m: &Landmark) -> String {

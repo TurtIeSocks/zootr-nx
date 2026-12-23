@@ -9,8 +9,8 @@ use serde_json::Value;
 
 use super::grid::{self, HOLDERS, ITEMS};
 use super::script::GAVE_UP;
-use crate::ice_traps;
 use crate::sweep::report::verdicts;
+use zootr_content::ice_traps;
 
 /// A row's `gauntlet` field: what it records.
 pub mod row {

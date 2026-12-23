@@ -10,9 +10,9 @@ use std::time::Duration;
 use anyhow::Result;
 
 use super::{Event, Hub, LiveStatus, Pick, Recorder, WATCH, why};
-use crate::config::Target;
-use crate::gamedata::GameData;
 use crate::live::{self, Game, NotSigned, Poll, Unsupported};
+use zootr_game::gamedata::GameData;
+use zootr_services::config::Target;
 
 /// What [`Watch`] does with an attach result.
 #[derive(Debug)]
@@ -176,7 +176,7 @@ impl Drop for Watch {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::field;
+    use zootr_game::known::field;
 
     fn unsigned() -> Result<u8> {
         Err(NotSigned { pid: 1 }.into())
@@ -202,7 +202,7 @@ mod tests {
             Some(dir.clone()),
         );
         assert!(matches!(booting, Next::Retry(why) if why == format!("no {}", field::GAME_DATA)));
-        let said = anyhow::anyhow!("raw").context(crate::plain::Plain(live::STARTING.into()));
+        let said = anyhow::anyhow!("raw").context(zootr_game::plain::Plain(live::STARTING.into()));
         assert!(
             matches!(decide::<u8>(Err(said), Some(dir)), Next::Retry(why) if why == live::STARTING)
         );

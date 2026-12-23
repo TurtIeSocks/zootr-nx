@@ -7,13 +7,13 @@ use std::sync::Mutex;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr::boots::{self, Boot};
-use zootr::config::Config;
-use zootr::generate::Report;
-use zootr::history::History;
-use zootr::platform;
-use zootr::playthroughs::{progress, shown, slots_in};
-use zootr::savefile;
+use zootr_game::platform;
+use zootr_game::savefile;
+use zootr_seed::generate::Report;
+use zootr_services::boots::{self, Boot};
+use zootr_services::config::Config;
+use zootr_services::history::History;
+use zootr_services::playthroughs::{progress, shown, slots_in};
 
 use crate::live_tab::Live;
 use crate::{Res, blocking};
@@ -130,7 +130,7 @@ fn found(
     slot: u8,
 ) -> anyhow::Result<BootFound> {
     let file = savefile::slot_file(&boot.save, slot);
-    let key = (seed, zootr::save_editor::stamp(&file)?);
+    let key = (seed, zootr_services::save_editor::stamp(&file)?);
     let kept = READ.lock().unwrap().get(&boot.id).copied();
     if let Some((k, kept)) = kept
         && k == key

@@ -8,12 +8,12 @@ use ounce_formats::NavMesh;
 use ounce_romfs::Romfs;
 
 use super::tally;
-use crate::nav::clear::crosses;
-use crate::nav::graph::{Graph, step_up};
-use crate::nav::route::{Route, plan};
-use crate::nav::shape::{self, Shape, Solid};
-use crate::nav::{Level, kinds};
-use crate::placed;
+use zootr_derive::nav::clear::crosses;
+use zootr_derive::nav::graph::{Graph, step_up};
+use zootr_derive::nav::route::{Route, plan};
+use zootr_derive::nav::shape::{self, Shape, Solid};
+use zootr_derive::nav::{Level, kinds};
+use zootr_game::placed;
 
 /// How far from a placement's height the floor under it may be for it to
 /// stand on the mesh.
@@ -29,7 +29,7 @@ const ON_MESH: f32 = 1.0;
 /// placement's footprint as placed.
 pub fn shapes(romfs: &Romfs, game: &Path, map: &str, gyaml: Option<&str>) -> Result<()> {
     let placed = placed::placements_in(romfs, map)?;
-    let mesh = crate::nav::load(romfs, game, map)?;
+    let mesh = zootr_derive::nav::load(romfs, game, map)?;
     let on = |name: &str| {
         let of = placed.iter().filter(|p| p.name == name);
         of.filter(|p| mesh.footing(p.pose.at, ON_MESH).is_some())

@@ -15,13 +15,13 @@ use zootr_hook::layout::At;
 use zootr_hook::layout::world::EventManager;
 use zootr_hook::{Ask, GUARD, Mailbox, NAME, Notice, Outcome, Shared};
 
-use crate::ammo;
-use crate::checks::Swap;
-use crate::game::Release;
-use crate::gamedata::GameData;
-use crate::known::{FlagName, Name, flag, item, scene};
 use crate::live::{self, Game, Main, Memory};
-use crate::patch;
+use zootr_game::checks::Swap;
+use zootr_game::game::Release;
+use zootr_game::gamedata::GameData;
+use zootr_game::known::{FlagName, Name, flag, item, scene};
+use zootr_ids::ammo;
+use zootr_patch::patch;
 
 pub mod aged;
 pub mod aim;
@@ -82,7 +82,7 @@ pub use switch::{Stick, Switches};
 
 // The mark on an error that came after a give reached Link, which is the
 // AP client's to read.
-pub use crate::ap::client::Landed;
+pub use zootr_ap::client::Landed;
 
 /// The arrival event a teleport plays. Some areas may want their own.
 const ARRIVE: &Name = scene::SY_BANC_CHANGE_ARRIVE;
@@ -310,9 +310,9 @@ impl<M: Memory> Dev<M> {
     /// `DungeonInfo` member (also their map's name).
     pub fn maps_unfound(&self) -> Result<Vec<&'static str>> {
         let mut unfound = vec![];
-        for dungeon in crate::map_copies::dungeons() {
+        for dungeon in zootr_content::map_copies::dungeons() {
             let map = dungeon.name();
-            let flag = crate::keys::dungeon_flag(map, crate::keys::IS_GET_MAP);
+            let flag = zootr_logic::keys::dungeon_flag(map, zootr_logic::keys::IS_GET_MAP);
             if !self.flag(&flag)? {
                 unfound.push(map.get());
             }
@@ -573,7 +573,7 @@ impl<M: Memory> Dev<M> {
     /// grant once, then the count written over its stock. The Scarecrow's
     /// Song comes with a melody and its take ([`ocarina::tune`]).
     /// A dungeon key given in its dungeon is also counted there, as a
-    /// chest's would be ([`setup::key_counter`]). A line's id
+    /// chest's would be ([`give::key_counter`]). A line's id
     /// (`Rando_Progressive_Hookshot`) or word gives `count` levels, each the
     /// one Link needs next, and a start word the item it stands for.
     pub fn give(&self, gd: &GameData, actor: &str, count: i32) -> Result<()> {
@@ -672,7 +672,7 @@ impl<M: Memory> Dev<M> {
 
     /// Show `shown`'s banner: write the GameData its words read, then ask
     /// the hook for it.
-    pub fn notice(&self, shown: &crate::notice::Shown) -> Result<()> {
+    pub fn notice(&self, shown: &zootr_content::notice::Shown) -> Result<()> {
         for (name, value) in shown.gamedata() {
             live::set(&self.game, self.global, live::hash(name)?, &value)?;
         }
@@ -726,9 +726,9 @@ fn wait_while(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::known::item;
     use crate::live::tests::Fake;
     use oot_api::GotoHyruleCastle;
+    use zootr_game::known::item;
 
     /// A mailbox the fake hook answers once `asked` is written, noting
     /// each write's field. A write below the mailbox (a GameData value) is
@@ -865,7 +865,7 @@ pub(crate) mod tests {
         assert!(bytes[2 * NAME..].starts_with(ARRIVE.as_bytes()));
         let long = "M".repeat(NAME);
         assert!(names([&long, "Spot", ARRIVE]).is_err());
-        let (quest, name) = crate::steps::named(GotoHyruleCastle::Step02);
+        let (quest, name) = zootr_ids::steps::named(GotoHyruleCastle::Step02);
         let step = names([&quest, &name, ""]).unwrap();
         assert_eq!(
             step[NAME..2 * NAME].split(|&b| b == 0).next(),

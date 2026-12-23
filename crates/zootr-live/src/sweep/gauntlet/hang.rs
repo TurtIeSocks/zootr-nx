@@ -77,7 +77,7 @@ pub enum Hang {
 /// Whether `png` is pure black: no more than [`LIT`] pixels with any colour
 /// channel over [`DARK`].
 fn is_black(png: &[u8]) -> Result<bool> {
-    let (buf, info) = crate::vision::frame8(&mut crate::vision::reader8(png)?)?;
+    let (buf, info) = zootr_game::vision::frame8(&mut zootr_game::vision::reader8(png)?)?;
     let samples = info.color_type.samples();
     // Alpha says nothing of light: only the colour channels count.
     let colours = match info.color_type {

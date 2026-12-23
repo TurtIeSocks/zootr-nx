@@ -16,11 +16,11 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use super::{By, Row, Verdict, judged};
-use crate::bare::{self, Bare};
-use crate::logic::scope::Scope;
-use crate::logic::sets::Sets;
-use crate::rules::{Book, Expr};
-use crate::world::Era;
+use zootr_game::world::Era;
+use zootr_logic::logic::scope::Scope;
+use zootr_logic::logic::sets::Sets;
+use zootr_logic::rules::{Book, Expr};
+use zootr_seed::bare::{self, Bare};
 
 /// Sets the search keeps a node. A check that fills it may have more.
 const KEEP: usize = 64;

@@ -7,8 +7,8 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::map::hooks::hooks;
-use crate::map::zones::Zone;
+use zootr_derive::map::hooks::hooks;
+use zootr_derive::map::zones::Zone;
 
 /// Prints each target: its name, hash and aim point, where it lands, then
 /// each weapon's zones, each as its index, room and surface.

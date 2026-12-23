@@ -6,11 +6,11 @@
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
-use crate::arrivals::{self, Skip};
-use crate::checks::{DYNAMIC, GYAML, actors, area_of, bancs, hash_of, str_field};
-use crate::flagmap::{Effects, Graph};
-use crate::known::{Name, field, flow, scene};
-use crate::steps::SAVED;
+use zootr_edits::arrivals::{self, Skip};
+use zootr_game::checks::{DYNAMIC, GYAML, actors, area_of, bancs, hash_of, str_field};
+use zootr_game::known::{Name, field, flow, scene};
+use zootr_ids::steps::SAVED;
+use zootr_logic::flagmap::{Effects, Graph};
 
 /// A door's event fields, by a short word: the leave, then the two
 /// first-visit events, each with the flag that guards it.
@@ -172,8 +172,8 @@ fn rows<'a>(romfs: &Romfs, graph: &'a Graph, all: bool) -> Result<Vec<Row<'a>>> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::dev_dump;
     use oot_api::{Placement, SageOfFire};
+    use zootr_game::game::dev_dump;
 
     /// Goron City's trail door, the adult map's copy.
     const TRAIL_DOOR: u64 = Placement::DMTGoronCityAdultDoor.hash();
@@ -192,7 +192,7 @@ mod tests {
         let adult = of("add");
         assert_eq!(
             adult.steps(),
-            [zootr::steps::line(SageOfFire::StopDaruniaJr).replace('=', ">")]
+            [zootr_ids::steps::line(SageOfFire::StopDaruniaJr).replace('=', ">")]
         );
         assert_eq!(adult.skip, None, "the arrival skip covers no add event");
         let child = of("init");

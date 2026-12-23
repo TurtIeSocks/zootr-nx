@@ -10,8 +10,8 @@ use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::Romfs;
 use roead::sarc::Sarc;
 
-use crate::checks::str_field;
-use crate::known::{ENV_PACK, field};
+use zootr_game::checks::str_field;
+use zootr_game::known::{ENV_PACK, field};
 
 /// Scorching rooms a play found cool, by dungeon folder and room, with the
 /// play as evidence: derive leaves them unmarked. None yet. Play, a slot,
@@ -39,7 +39,7 @@ pub(super) fn hot_rooms(romfs: &Romfs, node: &str) -> Result<BTreeSet<u32>> {
     let pack = Sarc::new(&pack)?;
     let rooms = doc.root.as_map()?.get(field::ROOM_PARAM.get());
     let rooms = rooms.map(Byml::as_array).transpose()?.unwrap_or_default();
-    let folder = crate::rules::rooms::folder(node);
+    let folder = zootr_logic::rules::rooms::folder(node);
     let mut out = BTreeSet::new();
     for (room, param) in (0..).zip(rooms) {
         let Some(env) = str_field(param, field::ENV_PARAM_FILE).filter(|e| !e.is_empty()) else {
@@ -56,12 +56,12 @@ pub(super) fn hot_rooms(romfs: &Romfs, node: &str) -> Result<BTreeSet<u32>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{MapName, map};
+    use zootr_game::known::{MapName, map};
 
     /// The research note's table, read back from the data.
     #[test]
     fn the_fire_temple_and_the_training_ground_have_their_hot_rooms() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let hot = |m: &MapName| hot_rooms(&romfs, m.get()).unwrap();

@@ -274,10 +274,10 @@ mod tests {
     use ounce_formats::NavMesh;
 
     use super::*;
-    use crate::known::actor;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph::step_up;
-    use crate::placed::{Placement, Pose};
+    use zootr_game::known::actor;
+    use zootr_game::placed::{Placement, Pose};
 
     fn route(m: &NavMesh, placed: &[Placement], from: [f32; 3], to: [f32; 3]) -> Route {
         plan(&Graph::build(m, placed, step_up()), from, to).unwrap()

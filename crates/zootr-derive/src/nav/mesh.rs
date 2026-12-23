@@ -21,8 +21,8 @@ use super::shape::{
     BODY_SHAPE, ENTRY_NAME, FILE, Physics, RIGID_BODIES, SHAPES, Solid, cached, maps, parts_of,
     physics_of, place,
 };
-use crate::known::field;
-use crate::placed::Placement;
+use zootr_game::known::field;
+use zootr_game::placed::Placement;
 
 /// Where the shape meshes live, by the name a `PhshMeshPath` gives.
 const MESHES: &str = "Phive/Shape/Dcc/";
@@ -41,7 +41,7 @@ pub struct Wall {
 
 impl Wall {
     /// `mesh` moved into the world by `pose`.
-    pub fn posed(name: &str, mesh: &ShapeMesh, pose: &crate::placed::Pose) -> Self {
+    pub fn posed(name: &str, mesh: &ShapeMesh, pose: &zootr_game::placed::Pose) -> Self {
         Self::posed_where(name, mesh, pose, |_| true)
     }
 
@@ -50,7 +50,7 @@ impl Wall {
     pub fn posed_where(
         name: &str,
         mesh: &ShapeMesh,
-        pose: &crate::placed::Pose,
+        pose: &zootr_game::placed::Pose,
         keep: impl Fn(usize) -> bool,
     ) -> Self {
         let at: Vec<[f32; 3]> = mesh.vertices.iter().map(|&v| place(v, pose)).collect();
@@ -475,7 +475,7 @@ pub fn meshes(
         return Ok(meshes);
     }
     let keep = |path: &str| mesh_name(path).is_some_and(|n| wanted.contains(n));
-    crate::game::each_where(game, keep, |path, data| {
+    zootr_game::game::each_where(game, keep, |path, data| {
         let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
         meshes.insert(mesh_name(&path).unwrap_or_default().to_owned(), mesh);
         Ok(())
@@ -540,11 +540,11 @@ mod tests {
     /// from the shallows did, through the wall.
     #[test]
     fn a_solid_wall_cuts_the_deku_basement_strip_off() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
-        let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
+        let game = Path::new(zootr_game::game::DEV_DUMP);
+        let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE.get();
         let mut level = crate::nav::Level::of(&romfs, game, deku).unwrap();
         assert!(!level.walls.air.is_empty() && !level.walls.solid.is_empty());
         let (shallows, strip) = ([3.05, 81.31, 1.04], [5.2, 81.76, 1.35]);
@@ -568,12 +568,12 @@ mod tests {
     /// piece: none of them is far off from a section read the wrong way.
     #[test]
     fn every_mesh_reads_near_its_piece() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let mut read = 0;
-        crate::game::each(game, MESHES, |path, data| {
+        zootr_game::game::each(game, MESHES, |path, data| {
             let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
             let far = mesh.vertices.iter().flatten().any(|c| c.abs() > 10_000.0);
             assert!(!far, "{path} has a vertex past 10 km");
@@ -588,12 +588,12 @@ mod tests {
     /// stores, to the mesh's 1/512 m step.
     #[test]
     fn each_deku_mesh_reads_to_its_shapes_bounds() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
+        let game = Path::new(zootr_game::game::DEV_DUMP);
         let mut checked = 0;
-        crate::game::each(game, &format!("{MESHES}Land_Deku_"), |path, data| {
+        zootr_game::game::each(game, &format!("{MESHES}Land_Deku_"), |path, data| {
             let name = paths::stem(&path);
             let actor = name.split("__").next().unwrap_or_default();
             let mesh = ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
@@ -636,12 +636,12 @@ mod tests {
     /// airwall that never touches Link on foot is no wall at all.
     #[test]
     fn deku_walls_split_by_each_triangles_material() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
-        let deku = crate::known::map::INSIDE_THE_DEKU_TREE.get();
-        let placed = crate::placed::placements_in(&romfs, deku).unwrap();
+        let game = Path::new(zootr_game::game::DEV_DUMP);
+        let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE.get();
+        let placed = zootr_game::placed::placements_in(&romfs, deku).unwrap();
         let walls = walls(&romfs, game, deku, &placed).unwrap();
         let named = |ridable: bool| {
             (walls.solid.iter())

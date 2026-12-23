@@ -7,7 +7,7 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::{Game, Memory, hash, locate, read};
-use crate::gamedata::GameData;
+use zootr_game::gamedata::GameData;
 
 /// A value held inline, as its bytes and the saved copy after them.
 #[derive(Clone, Debug, Serialize)]
@@ -121,7 +121,7 @@ fn look(
     attach: impl FnOnce(bool) -> Result<Game>,
     set: &mut Set,
 ) -> Result<()> {
-    let gd = crate::config::Config::game_data(romfs)?;
+    let gd = zootr_services::config::Config::game_data(romfs)?;
     let info = gd.info(name)?;
     let asking = value == "?";
     match asking {
@@ -175,9 +175,9 @@ fn apply(
 mod tests {
     use super::super::tests::{Fake, hash, ints};
     use super::*;
-    use crate::game;
-    use crate::known::flag;
     use oot_api::{GotoHyruleCastle, Step};
+    use zootr_game::game;
+    use zootr_game::known::flag;
 
     #[test]
     fn set_refuses_a_bad_enum_or_bool_before_looking_for_the_game() {
@@ -191,7 +191,7 @@ mod tests {
         ];
         for (name, value, valid) in [
             (
-                crate::steps::saved(crate::known::flow::GOTO_HYRULE_CASTLE).as_str(),
+                zootr_ids::steps::saved(zootr_game::known::flow::GOTO_HYRULE_CASTLE).as_str(),
                 "Step1",
                 steps.map(Step::name).join(", ").as_str(),
             ),

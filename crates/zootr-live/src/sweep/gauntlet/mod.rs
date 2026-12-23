@@ -30,12 +30,13 @@ use super::judge::Judge;
 use super::night::{self, Live, Night, Round, append};
 use super::verdict::Verdict;
 use crate::dev::{self, Place};
-use crate::generate::Extras;
-use crate::names::slug;
 use crate::play::Input;
-use crate::settings::{DungeonKeys, IceTraps, Setting, Settings};
-use crate::vocab::Item;
-use crate::{narrowing, starting};
+use zootr_edits::narrowing;
+use zootr_game::names::slug;
+use zootr_ids::settings::{DungeonKeys, IceTraps, Setting, Settings};
+use zootr_ids::starting;
+use zootr_ids::vocab::Item;
+use zootr_seed::generate::Extras;
 
 /// What a gauntlet runs, and how it fails.
 #[derive(Debug)]
@@ -57,7 +58,7 @@ pub struct Gauntlet {
     /// The first round's seed, each next round's one more. `None` for one
     /// from the clock.
     pub seed: Option<u64>,
-    /// The turn the run holds ([`crate::turn::harness`]): once it's lost,
+    /// The turn the run holds ([`zootr_services::turn::harness`]): once it's lost,
     /// the run stops before touching the game again. `None` in tests.
     pub turn: Option<std::sync::mpsc::Receiver<()>>,
 }
@@ -65,7 +66,7 @@ pub struct Gauntlet {
 impl Gauntlet {
     /// Whether the run has lost its game's turn.
     fn lost(&self) -> bool {
-        self.turn.as_ref().is_some_and(crate::turn::lost)
+        self.turn.as_ref().is_some_and(zootr_services::turn::lost)
     }
 }
 
@@ -125,7 +126,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         }
         let seed = g
             .seed
-            .unwrap_or_else(|| crate::rng::time_seed() % 1_000_000);
+            .unwrap_or_else(|| zootr_game::rng::time_seed() % 1_000_000);
         eprintln!(
             "gauntlet {:?}: {} cells in {} rounds, seed {seed}",
             g.run,
@@ -541,7 +542,7 @@ type Pin = (u64, usize);
 /// The plando that pins each of `pins`' items at its holder. The rounds
 /// keep one pin a holder.
 fn plando(pins: &[Pin]) -> Extras {
-    let place: crate::shuffle::Fixed = (pins.iter())
+    let place: zootr_seed::shuffle::Fixed = (pins.iter())
         .map(|&(holder, kind)| (holder, ITEMS[kind].item()))
         .collect();
     debug_assert_eq!(place.len(), pins.len(), "two pins at one holder");
@@ -590,8 +591,8 @@ fn refusals(romfs: &Romfs, settings: &Settings, cells: &[Cell]) -> Result<Vec<(C
 
 /// Why the shuffle refuses each of `pins`, `None` for one it takes.
 fn refused(romfs: &Romfs, settings: &Settings, pins: &[Pin]) -> Result<Vec<Option<String>>> {
-    let new_game = crate::start_edits::new_game(settings)?;
-    let dealt = crate::holders::roster::dealt(romfs, &new_game)?;
+    let new_game = zootr_edits::start_edits::new_game(settings)?;
+    let dealt = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let why = |&(holder, kind): &Pin| {
         let item = ITEMS[kind].item();
         match dealt.iter().find(|check| check.hash == holder) {
@@ -673,7 +674,7 @@ mod tests {
 
     #[test]
     fn every_cell_holder_is_a_check_with_the_gauntlets_settings() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let settings = settings().unwrap();
@@ -695,7 +696,7 @@ mod tests {
     /// every item kind; all 20 rounds generate too, in 5 minutes.
     #[test]
     fn the_first_round_and_the_items_round_generate() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let settings = settings().unwrap();
@@ -712,7 +713,7 @@ mod tests {
 
     #[test]
     fn a_load_round_generates() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let settings = settings().unwrap();

@@ -9,15 +9,15 @@ use ounce_romfs::{Romfs, files_with_suffix};
 
 use super::filter::{Filter, hits};
 use super::show;
-use crate::checks::{banc_files, load_banc, str_field};
-use crate::gamedata::{GameData, got_key};
-use crate::known::field;
-use crate::settings::{DungeonEntrances, Setting, Settings};
-use crate::tools::Tools;
+use zootr_game::checks::{banc_files, load_banc, str_field};
+use zootr_game::gamedata::{GameData, got_key};
+use zootr_game::known::field;
+use zootr_ids::settings::{DungeonEntrances, Setting, Settings};
+use zootr_logic::tools::Tools;
 
 pub(super) fn shops(romfs: &Romfs, seed: u64) -> Result<()> {
-    let shops = crate::prices::Pricing::default().shops;
-    for slot in crate::shops::slots(romfs)? {
+    let shops = zootr_ids::prices::Pricing::default().shops;
+    for slot in zootr_edits::shops::slots(romfs)? {
         let price = shops.of(seed, slot.hash(), slot.vanilla);
         let rest: Vec<String> = slot.placements[1..].iter().map(u64::to_string).collect();
         println!(
@@ -54,10 +54,10 @@ pub(super) fn exits(romfs: &Romfs, node: &str) -> Result<()> {
     let node = node.to_lowercase();
     // A node answers to its name in the dump and its word in the rule files.
     let touches = |name: &str| {
-        let word = crate::vocab::Place::from_name(name);
+        let word = zootr_ids::vocab::Place::from_name(name);
         name.to_lowercase().contains(&node) || word.is_some_and(|p| p.word().contains(&node))
     };
-    let book = crate::rules::Book::load()?;
+    let book = zootr_logic::rules::Book::load()?;
     let rule = |from: &str, to: &str| {
         let r = book.exits.iter().find(|r| r.from == from && r.to == to);
         r.map_or("always", |r| r.needs.as_str()).to_owned()
@@ -66,10 +66,10 @@ pub(super) fn exits(romfs: &Romfs, node: &str) -> Result<()> {
         format!("{era:<5} {from:<28} -> {to:<28} {gate:<24} {need}")
     };
     let mut rows = BTreeSet::new();
-    for e in crate::world::exits(romfs)? {
+    for e in zootr_game::world::exits(romfs)? {
         if touches(&e.from) || touches(&e.to) {
             let need = rule(&e.from, &e.to);
-            let gate = crate::world::shown(e.presence.as_ref());
+            let gate = zootr_game::world::shown(e.presence.as_ref());
             rows.insert(row(&e.era.to_string(), &e.from, &e.to, &gate, &need));
         }
     }
@@ -93,14 +93,14 @@ pub(super) fn gates(
     if creators {
         let only: Option<std::collections::HashSet<u64>> = match checks {
             true => Some(
-                crate::pickups::watched(romfs)?
+                zootr_edits::pickups::watched(romfs)?
                     .iter()
                     .map(|c| c.hash)
                     .collect(),
             ),
             false => None,
         };
-        let creators = crate::gates::creators(romfs)?.into_iter();
+        let creators = zootr_logic::gates::creators(romfs)?.into_iter();
         for c in creators.filter(|c| only.as_ref().is_none_or(|o| o.contains(&c.hash))) {
             let (hash, area, gyaml) = (c.hash, &c.area, &c.gyaml);
             let quiet = if c.quiet { "quiet" } else { "loud" };
@@ -111,9 +111,9 @@ pub(super) fn gates(
                 Some(needs) => needs
                     .iter()
                     .map(|n| match n {
-                        crate::gates::Readable::Bool(f) => format!("flag:{f}"),
-                        crate::gates::Readable::Exp(e) => format!("exp:{e}"),
-                        crate::gates::Readable::Not(f) => format!("!flag:{f}"),
+                        zootr_logic::gates::Readable::Bool(f) => format!("flag:{f}"),
+                        zootr_logic::gates::Readable::Exp(e) => format!("exp:{e}"),
+                        zootr_logic::gates::Readable::Not(f) => format!("!flag:{f}"),
                     })
                     .collect::<Vec<_>>()
                     .join(" "),
@@ -128,10 +128,10 @@ pub(super) fn gates(
     }
     if let Some(node) = node {
         let gates = match inputs.is_empty() {
-            true => crate::gates::trace_node(romfs, &node)?,
+            true => zootr_logic::gates::trace_node(romfs, &node)?,
             false => {
                 let inputs: Vec<&str> = inputs.iter().map(String::as_str).collect();
-                crate::gates::trace_inputs(romfs, &node, &inputs)?
+                zootr_logic::gates::trace_inputs(romfs, &node, &inputs)?
             }
         };
         for g in gates {
@@ -140,8 +140,8 @@ pub(super) fn gates(
         return Ok(());
     }
     let (mut wired, mut gated) = (0, 0);
-    for g in crate::gates::trace(romfs)? {
-        let rule = crate::gates::rule(&g.expr);
+    for g in zootr_logic::gates::trace(romfs)? {
+        let rule = zootr_logic::gates::rule(&g.expr);
         wired += !g.expr.atoms().is_empty() as usize;
         gated += rule.is_some() as usize;
         match (trace, rule) {
@@ -159,14 +159,14 @@ pub(super) fn gates(
 
 pub(super) fn pouch(romfs: &Romfs, slot: &str, all: bool) -> Result<()> {
     let gd = GameData::load(romfs)?;
-    let save = crate::savefile::load(&crate::config::Config::save_file(slot)?)?;
+    let save = zootr_game::savefile::load(&zootr_services::config::Config::save_file(slot)?)?;
     let names = actor_names(romfs)?;
     let value = |hash: u32| {
         save.get(hash)
             .and_then(|e| save.scalar(e))
             .unwrap_or_default()
     };
-    for (actor, stock) in crate::gamedata::stock_keys(&gd)? {
+    for (actor, stock) in zootr_game::gamedata::stock_keys(&gd)? {
         let name = names
             .get(&actor)
             .cloned()
@@ -217,18 +217,18 @@ pub(super) fn entrances(
     ids: bool,
     placed: bool,
 ) -> Result<()> {
-    use crate::entrances::{Entrances, Shuffle, Table};
+    use zootr_logic::entrances::{Entrances, Shuffle, Table};
     let table = Table::read(romfs)?;
     if ids {
-        let data = crate::logic::Data::read(romfs, &[])?;
+        let data = zootr_logic::logic::Data::read(romfs, &[])?;
         for (i, e) in table.exits().iter().enumerate() {
             let leads = e.leads_to().unwrap_or("-");
             let [next, init] = e.events();
             let kind = format!("{:?}", e.kind);
             let ages = match data.arrives(i)[..] {
                 [_, _] => "both",
-                [crate::world::Era::Child] => "child",
-                [crate::world::Era::Adult] => "adult",
+                [zootr_game::world::Era::Child] => "child",
+                [zootr_game::world::Era::Adult] => "adult",
                 _ => "none",
             };
             println!(
@@ -247,29 +247,29 @@ pub(super) fn entrances(
     if !shuffles.iter().any(|id| settings.has(*id)) {
         settings.set(Setting::ShuffleDungeonEntrances, DungeonEntrances::On);
     }
-    let new_game = crate::start_edits::new_game(&settings)?;
+    let new_game = zootr_edits::start_edits::new_game(&settings)?;
     let shuffle = Shuffle::of(&new_game);
     // Nothing shuffled rolls the vanilla layout: what `--why` reads as a
     // baseline.
     anyhow::ensure!(why || shuffle.any(), "no entrances shuffle");
-    let checks = crate::holders::roster::dealt(romfs, &new_game)?;
-    let book = crate::rules::Book::load()?;
-    let start = crate::logic::held::start(&new_game);
-    let mut data = crate::logic::Data::read(romfs, &checks)?;
-    let fixed = crate::shuffle::Fixed::new();
+    let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
+    let book = zootr_logic::rules::Book::load()?;
+    let start = zootr_logic::logic::held::start(&new_game);
+    let mut data = zootr_logic::logic::Data::read(romfs, &checks)?;
+    let fixed = zootr_seed::shuffle::Fixed::new();
     // A seed rerolls only while vanilla doors are beatable. `--why` is
     // how to find out why they aren't, so it goes on.
     let vanilla = {
-        let ctx = crate::rules::Ctx::unrolled(&new_game);
-        let world = crate::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
-        let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
-        crate::fill::beatable(&world, &checks, &deal, &start)
+        let ctx = zootr_logic::rules::Ctx::unrolled(&new_game);
+        let world = zootr_logic::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
+        let deal = zootr_seed::shuffle::deal(&checks, &fixed, &new_game)?;
+        zootr_seed::fill::beatable(&world, &checks, &deal, &start)
     };
     anyhow::ensure!(
         why || vanilla,
         "these settings aren't beatable with vanilla entrances: --why says what's missing"
     );
-    let mut rng = crate::rng::Rng::new(1);
+    let mut rng = zootr_game::rng::Rng::new(1);
     let mut beaten = 0;
     let mut explained = false;
     let mut times = Vec::new();
@@ -279,10 +279,11 @@ pub(super) fn entrances(
             false => Entrances::roll(&table, shuffle, &[], &mut rng)?,
             true => {
                 let beatable = |entrances: &Entrances| {
-                    let ctx = crate::rules::Ctx::new(&new_game, entrances);
-                    let world = crate::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
-                    let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
-                    Ok(crate::fill::beatable(&world, &checks, &deal, &start))
+                    let ctx = zootr_logic::rules::Ctx::new(&new_game, entrances);
+                    let world =
+                        zootr_logic::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
+                    let deal = zootr_seed::shuffle::deal(&checks, &fixed, &new_game)?;
+                    Ok(zootr_seed::fill::beatable(&world, &checks, &deal, &start))
                 };
                 match Entrances::place(&table, shuffle, &[], &mut rng, beatable)? {
                     Some(placed) => placed,
@@ -294,10 +295,10 @@ pub(super) fn entrances(
                 }
             }
         };
-        let ctx = crate::rules::Ctx::new(&new_game, &entrances);
-        let world = crate::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
-        let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
-        let won = crate::fill::beatable(&world, &checks, &deal, &start);
+        let ctx = zootr_logic::rules::Ctx::new(&new_game, &entrances);
+        let world = zootr_logic::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
+        let deal = zootr_seed::shuffle::deal(&checks, &fixed, &new_game)?;
+        let won = zootr_seed::fill::beatable(&world, &checks, &deal, &start);
         beaten += u32::from(won);
         if why && !won && !explained {
             explained = true;
@@ -308,7 +309,7 @@ pub(super) fn entrances(
     }
     times.sort();
     let odds = f64::from(beaten) / f64::from(rolls);
-    let tries = crate::generate::DOOR_TRIES;
+    let tries = zootr_seed::generate::DOOR_TRIES;
     println!(
         "{beaten}/{rolls} layouts beatable ({:.1}%), so a seed's {tries} tries all fail for {:.1e} of seeds",
         odds * 100.0,
@@ -334,27 +335,31 @@ pub(super) fn spheres(
 ) -> Result<()> {
     use std::collections::BTreeMap;
     base.lay(Settings::spelled(settings.iter().cloned()));
-    let new_game = crate::start_edits::new_game(&base)?;
-    let checks = crate::holders::roster::dealt(romfs, &new_game)?;
-    let book = crate::rules::Book::load()?;
-    let ctx = crate::rules::Ctx::unrolled(&new_game);
-    let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
-    let fixed = crate::shuffle::Fixed::new();
-    let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
-    let start = crate::logic::held::start(&new_game);
+    let new_game = zootr_edits::start_edits::new_game(&base)?;
+    let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
+    let book = zootr_logic::rules::Book::load()?;
+    let ctx = zootr_logic::rules::Ctx::unrolled(&new_game);
+    let world = zootr_logic::logic::World::build(romfs, &book, &ctx, &checks)?;
+    let fixed = zootr_seed::shuffle::Fixed::new();
+    let deal = zootr_seed::shuffle::deal(&checks, &fixed, &new_game)?;
+    let start = zootr_logic::logic::held::start(&new_game);
     for seed in 0..=seeds {
         let mut items = deal.items.clone();
         let mut held = start.clone();
         if seed > 0 {
             // A growing share of the pool held from the start, the rest
             // shuffled over the free checks.
-            crate::rng::Rng::new(seed).shuffle(&mut items);
+            zootr_game::rng::Rng::new(seed).shuffle(&mut items);
             let n = items.len() * seed as usize / (seeds as usize + 1);
             items.drain(..n).for_each(|i| held.add(i));
         }
-        let mut at = crate::fill::fixed(&checks, &deal);
+        let mut at = zootr_seed::fill::fixed(&checks, &deal);
         match seed {
-            0 => at.extend(deal.free.iter().map(|c| (c.hash, crate::keys::held(c)))),
+            0 => at.extend(
+                deal.free
+                    .iter()
+                    .map(|c| (c.hash, zootr_logic::keys::held(c))),
+            ),
             _ => at.extend(deal.free.iter().map(|c| c.hash).zip(items)),
         }
         let play = world.play(&held, &at);
@@ -384,8 +389,8 @@ pub(super) fn plando(
     settings: &[(String, serde_json::Value)],
 ) -> Result<()> {
     base.lay(Settings::spelled(settings.iter().cloned()));
-    let got = crate::generate::plando::options(romfs, &base, &Default::default())?;
-    let art = |i: &crate::generate::plando::PlandoItem| match &i.got {
+    let got = zootr_seed::generate::plando::options(romfs, &base, &Default::default())?;
+    let art = |i: &zootr_seed::generate::plando::PlandoItem| match &i.got {
         Some(g) => format!("{g:?}"),
         None => "no art".into(),
     };
@@ -420,23 +425,23 @@ pub(super) fn seeds(
     settings: &[(String, serde_json::Value)],
 ) -> Result<()> {
     base.lay(Settings::spelled(settings.iter().cloned()));
-    let new_game = crate::start_edits::new_game(&base)?;
+    let new_game = zootr_edits::start_edits::new_game(&base)?;
     if !new_game.fills() {
         println!("no fill runs: logic is off, so a seed places items without one");
         return Ok(());
     }
-    let checks = crate::holders::roster::dealt(romfs, &new_game)?;
-    let book = crate::rules::Book::load()?;
-    let ctx = crate::rules::Ctx::unrolled(&new_game);
-    let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
-    let sim = crate::logic::spend::Sim::new(&world, &book, &ctx)?;
-    let fixed = crate::shuffle::Fixed::new();
+    let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
+    let book = zootr_logic::rules::Book::load()?;
+    let ctx = zootr_logic::rules::Ctx::unrolled(&new_game);
+    let world = zootr_logic::logic::World::build(romfs, &book, &ctx, &checks)?;
+    let sim = zootr_logic::logic::spend::Sim::new(&world, &book, &ctx)?;
+    let fixed = zootr_seed::shuffle::Fixed::new();
     pool(&world, &checks, &fixed, &new_game)?;
-    let run = crate::progress::Run::silent();
+    let run = zootr_game::progress::Run::silent();
     let (mut beaten, mut last) = (0, None);
     for seed in 1..=seeds {
-        let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
-        match crate::fill::fill(&world, Some(&sim), &checks, deal, seed, &new_game, &run) {
+        let deal = zootr_seed::shuffle::deal(&checks, &fixed, &new_game)?;
+        match zootr_seed::fill::fill(&world, Some(&sim), &checks, deal, seed, &new_game, &run) {
             Ok(_) => beaten += 1,
             Err(e) => last = Some(format!("seed {seed}: {e:#}")),
         }
@@ -451,16 +456,16 @@ pub(super) fn seeds(
 /// The pool as a seed deals it, impossible checks left out: its items
 /// logic mentions, its filler, and the provable checks to spare.
 fn pool(
-    world: &crate::logic::World,
-    checks: &[crate::checks::ItemCheck],
-    fixed: &crate::shuffle::Fixed,
-    new_game: &crate::settings::NewGame,
+    world: &zootr_logic::logic::World,
+    checks: &[zootr_game::checks::ItemCheck],
+    fixed: &zootr_seed::shuffle::Fixed,
+    new_game: &zootr_ids::settings::NewGame,
 ) -> Result<()> {
-    let start = crate::logic::held::start(new_game);
-    let deal = crate::shuffle::deal(checks, fixed, new_game)?;
-    let gone = crate::fill::impossible(world, checks, &deal, &start);
-    let deal = crate::shuffle::deal_keeping(checks, fixed, new_game, &gone)?;
-    let provable = crate::fill::provable(world, checks, &deal, &start).len();
+    let start = zootr_logic::logic::held::start(new_game);
+    let deal = zootr_seed::shuffle::deal(checks, fixed, new_game)?;
+    let gone = zootr_seed::fill::impossible(world, checks, &deal, &start);
+    let deal = zootr_seed::shuffle::deal_keeping(checks, fixed, new_game, &gone)?;
+    let provable = zootr_seed::fill::provable(world, checks, &deal, &start).len();
     let mentioned = world.items();
     let important = deal.items.iter().filter(|i| mentioned.contains(*i)).count();
     let filler = deal.items.len() - important;
@@ -480,25 +485,28 @@ pub(super) fn checks(
     settings: &[(String, serde_json::Value)],
     never: bool,
 ) -> Result<()> {
-    use crate::generate::Spot;
-    let new_game = crate::start_edits::new_game(&Settings::spelled(settings.iter().cloned()))?;
-    let all = crate::holders::roster::dealt(romfs, &new_game)?;
-    let fixed = crate::shuffle::Fixed::new();
-    let deal = crate::shuffle::deal(&all, &fixed, &new_game)?;
-    let book = crate::rules::Book::load()?;
-    let ctx = crate::rules::Ctx::unrolled(&new_game);
-    let world = crate::logic::World::build(romfs, &book, &ctx, &all)?;
+    use zootr_seed::generate::Spot;
+    let new_game =
+        zootr_edits::start_edits::new_game(&Settings::spelled(settings.iter().cloned()))?;
+    let all = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
+    let fixed = zootr_seed::shuffle::Fixed::new();
+    let deal = zootr_seed::shuffle::deal(&all, &fixed, &new_game)?;
+    let book = zootr_logic::rules::Book::load()?;
+    let ctx = zootr_logic::rules::Ctx::unrolled(&new_game);
+    let world = zootr_logic::logic::World::build(romfs, &book, &ctx, &all)?;
     let free = deal
         .free
         .iter()
         .filter(|c| area.is_none_or(|a| c.area.contains(a)))
         .filter(|c| !never || world.never(c.hash));
-    let names =
-        crate::seed_names::SeedNames::load(romfs, deal.free.iter().map(|c| c.item.as_str()))?;
+    let names = zootr_content::seed_names::SeedNames::load(
+        romfs,
+        deal.free.iter().map(|c| c.item.as_str()),
+    )?;
     let mut spots: Vec<Spot> = free
         .map(|&check| {
             Spot::new(
-                &crate::shuffle::Placement {
+                &zootr_seed::shuffle::Placement {
                     check,
                     item: &check.item,
                 },
@@ -506,7 +514,7 @@ pub(super) fn checks(
             )
         })
         .collect();
-    crate::places::fill(romfs, &mut spots)?;
+    zootr_seed::places::fill(romfs, &mut spots)?;
     spots.sort_by(|a, b| (&a.area, a.name()).cmp(&(&b.area, b.name())));
     for s in &spots {
         for l in world.locations.iter().filter(|l| l.hash == s.hash) {
@@ -525,7 +533,7 @@ pub(super) fn checks(
 
 /// Prints the settings schema a group at a time, for auditing its copy.
 pub(super) fn settings() {
-    use crate::settings::{GROUPS, Kind, Requires, schema};
+    use zootr_ids::settings::{GROUPS, Kind, Requires, schema};
     let defs = schema();
     let needs = |list: &[Requires]| {
         let needs: Vec<String> = (list.iter())
@@ -570,13 +578,13 @@ pub(super) fn settings() {
 /// Each item logic asks for at a check logic never reaches holding every
 /// item: what keeps a layout from being beaten.
 fn unreached(
-    world: &crate::logic::World,
-    checks: &[crate::checks::ItemCheck],
-    deal: &crate::shuffle::Deal,
-    start: &crate::rules::Have,
+    world: &zootr_logic::logic::World,
+    checks: &[zootr_game::checks::ItemCheck],
+    deal: &zootr_seed::shuffle::Deal,
+    start: &zootr_logic::rules::Have,
 ) {
-    let all = crate::logic::held::everything(start, deal.items.iter().copied());
-    let at = crate::fill::fixed(checks, deal);
+    let all = zootr_logic::logic::held::everything(start, deal.items.iter().copied());
+    let at = zootr_seed::fill::fixed(checks, deal);
     let play = world.play(&all, &at);
     let asked = world.items();
     let mut out: Vec<_> = (at.iter())

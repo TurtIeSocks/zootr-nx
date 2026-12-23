@@ -7,15 +7,15 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
-use super::client::{Book, Game};
-use super::death::Count;
-use super::{DEATHS, GOAL_DONE, RECEIVED, goal};
 use crate::dev::Dev;
-use crate::gamedata::GameData;
-use crate::generate::Spot;
 use crate::live::{self, Game as Target};
-use crate::notice::Shown;
-use crate::tracker::{Flag, Tracker};
+use zootr_ap::client::{Book, Game};
+use zootr_ap::death::Count;
+use zootr_ap::{DEATHS, GOAL_DONE, RECEIVED, goal};
+use zootr_content::notice::Shown;
+use zootr_game::gamedata::GameData;
+use zootr_seed::generate::Spot;
+use zootr_seed::tracker::{Flag, Tracker};
 
 /// A seed's client parts, on the game `target` runs.
 pub struct Installed {
@@ -28,7 +28,7 @@ pub struct Installed {
 /// What the client needs of the installed seed. `gd` is the installed
 /// seed's, which names the Int it adds.
 pub fn installed(romfs: &Romfs, gd: Arc<GameData>, target: Target) -> Result<Installed> {
-    let history = crate::history::History::load()?;
+    let history = zootr_services::history::History::load()?;
     let id = history.installed().id.context("No seed is installed")?;
     of_seed(romfs, gd, target, id)
 }
@@ -36,7 +36,7 @@ pub fn installed(romfs: &Romfs, gd: Arc<GameData>, target: Target) -> Result<Ins
 /// What the client needs of History seed `id`, the one `target` runs.
 /// `gd` is that seed's, which names the Int it adds.
 pub fn of_seed(romfs: &Romfs, gd: Arc<GameData>, target: Target, id: u32) -> Result<Installed> {
-    let history = crate::history::History::load()?;
+    let history = zootr_services::history::History::load()?;
     let entry = history.get(id)?;
     let seed = (entry.extras.ap.as_ref()).context("the seed isn't one from Archipelago")?;
     seed.check_compat()?;
@@ -145,7 +145,7 @@ impl Game for Live {
 
     fn give(&mut self, actor: &str) -> Result<String> {
         // A bean comes only with Beans shuffled, as the pack of ten.
-        self.dev.give_level(crate::beans::given(actor))
+        self.dev.give_level(zootr_content::beans::given(actor))
     }
 
     fn count(&mut self, given: usize) -> Result<()> {
@@ -166,7 +166,7 @@ mod tests {
     /// hold every give forever.
     #[test]
     fn the_screen_names_are_the_games() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();

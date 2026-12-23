@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
+use zootr_derive::nav::abilities::{self, Abilities};
 use zootr_live::dev::on_map::Here;
-use zootr_live::nav::abilities::{self, Abilities};
 
 use crate::dev_panel::dev_game;
 use crate::{Res, blocking, map};

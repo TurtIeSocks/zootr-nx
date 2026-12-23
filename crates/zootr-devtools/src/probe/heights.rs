@@ -8,17 +8,17 @@ use anyhow::Result;
 use ounce_formats::Base;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors;
-use crate::actors::Tables;
-use crate::foreign::{Foreign, Owner};
-use crate::heights::{self, Frame, Kind, Role, Shown};
-use crate::keys::KeyModes;
-use crate::known::{actor, field, hash};
-use crate::made::{OURS, Wanted};
-use crate::notes;
-use crate::progressive;
-use crate::settings::SilverRupees;
-use crate::standins::{self};
+use zootr_content::foreign::{Foreign, Owner};
+use zootr_content::heights::{self, Frame, Kind, Role, Shown};
+use zootr_content::made::{OURS, Wanted};
+use zootr_content::notes;
+use zootr_content::standins::{self};
+use zootr_game::actors;
+use zootr_game::actors::Tables;
+use zootr_game::known::{actor, field, hash};
+use zootr_ids::progressive;
+use zootr_ids::settings::SilverRupees;
+use zootr_logic::keys::KeyModes;
 
 const MODELS: &str = "Model/";
 const ARCHIVE: &str = ".anim.bfres.zs";
@@ -26,7 +26,7 @@ const MODEL: &str = ".bfres.zs";
 /// The bone every pose moves, and the one under it.
 const ROOT: &str = "Root";
 /// Rupees aren't in the pool as their chest forms, but stand in for it.
-const RUPEES: [&crate::known::Name; 3] = [
+const RUPEES: [&zootr_game::known::Name; 3] = [
     actor::T_BOX_RUPEE_BLUE,
     actor::T_BOX_RUPEE_GREEN,
     actor::T_BOX_RUPEE_RED,
@@ -40,9 +40,9 @@ type Writer = fn(&Romfs, &mut ModBuilder, &mut Tables) -> Result<()>;
 /// in its class's color.
 fn another_game() -> Foreign {
     Foreign {
-        actor: crate::foreign::actor(1),
-        shows: crate::foreign::STAND_IN.to_string(),
-        model: Some(crate::foreign::class_model("filler")),
+        actor: zootr_content::foreign::actor(1),
+        shows: zootr_content::foreign::STAND_IN.to_string(),
+        model: Some(zootr_content::foreign::class_model("filler")),
         owner: Owner::Player {
             item: "Item".into(),
             player: "Player2".into(),
@@ -55,14 +55,14 @@ fn another_game() -> Foreign {
 const WRITERS: [Writer; 4] = [
     |romfs, builder, tables| Wanted::every().write(romfs, builder, tables),
     |romfs, builder, tables| {
-        crate::silver_items::write(romfs, builder, tables, SilverRupees::Shuffled)
+        zootr_content::silver_items::write(romfs, builder, tables, SilverRupees::Shuffled)
     },
     |romfs, builder, tables| {
-        crate::silver_items::write(romfs, builder, tables, SilverRupees::Pouches)
+        zootr_content::silver_items::write(romfs, builder, tables, SilverRupees::Pouches)
     },
     |romfs, builder, tables| {
         let modes = KeyModes::default();
-        crate::foreign::write(romfs, builder, tables, &[another_game()], &modes)
+        zootr_content::foreign::write(romfs, builder, tables, &[another_game()], &modes)
     },
 ];
 
@@ -84,8 +84,8 @@ fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<String>> {
         .try_for_each(|write| write(romfs, &mut builder, tables));
     std::fs::remove_dir_all(&dir).ok();
     wrote?;
-    Ok((crate::known::ours().map(String::from))
-        .chain([crate::silver::rupee(1), crate::silver::pouch(1)])
+    Ok((zootr_game::known::ours().map(String::from))
+        .chain([zootr_edits::silver::rupee(1), zootr_edits::silver::pouch(1)])
         .chain([another_game().actor])
         .collect())
 }
@@ -94,8 +94,8 @@ fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<String>> {
 /// stands in when its model has no readable vertices.
 fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String>> {
     let made = made(romfs, tables)?;
-    let checks = crate::holders::roster::all(romfs)?;
-    let slots = crate::shops::slots(romfs)?;
+    let checks = zootr_logic::holders::roster::all(romfs)?;
+    let slots = zootr_edits::shops::slots(romfs)?;
     let mut items: Vec<String> = checks.iter().map(|c| c.item.clone()).collect();
     items.extend(RUPEES.map(|r| r.to_string()));
     let levels = progressive::LINES.iter().flat_map(|l| l.iter());
@@ -103,7 +103,7 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
     items.extend(made);
     items.sort();
     items.dedup();
-    let templates: Vec<ActorPack> = crate::pickups::TEMPLATES
+    let templates: Vec<ActorPack> = zootr_edits::pickups::TEMPLATES
         .iter()
         .map(|t| ActorPack::load(romfs, t))
         .collect::<Result<_>>()?;
@@ -118,11 +118,13 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
     };
     // Each actor as it stands placed: the templates, the goods, the
     // holders a placed item anchors to and each item's own pickup.
-    let mut placed: BTreeSet<String> =
-        (checks.iter().map(|c| crate::pickups::placed(c).to_owned())).collect();
+    let mut placed: BTreeSet<String> = (checks
+        .iter()
+        .map(|c| zootr_edits::pickups::placed(c).to_owned()))
+    .collect();
     placed.extend(
         (items.iter())
-            .flat_map(|i| [false, true].map(|d| crate::pickups::pickup_for(i, d)))
+            .flat_map(|i| [false, true].map(|d| zootr_edits::pickups::pickup_for(i, d)))
             .flatten(),
     );
     for name in placed {
@@ -143,13 +145,13 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
     // pose the shelf may give it.
     for item in &items {
         // A copy the seed makes shows as the build binds it: its own mesh
-        // or its host's ([`crate::key_tints::paint::measured_as`]).
+        // or its host's ([`zootr_content::key_tints::paint::measured_as`]).
         let modes = KeyModes::default();
         let made = match notes::note(item) {
             Some(_) => None,
-            None => match crate::made::made_pack(romfs, item, &modes)? {
+            None => match zootr_content::made::made_pack(romfs, item, &modes)? {
                 Some(pack) => Some(pack),
-                None => crate::foreign::pack(romfs, item, &[another_game()], &modes)?,
+                None => zootr_content::foreign::pack(romfs, item, &[another_game()], &modes)?,
             },
         };
         let pack = made.map_or_else(|| ActorPack::load(romfs, item), Ok)?;
@@ -237,7 +239,7 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
         read(&format!("{name}.{name}{MODEL}"), &data)?;
     }
     let mut clips: HashMap<String, Vec<u8>> = HashMap::new();
-    crate::game::each(game, MODELS, |path, data| {
+    zootr_game::game::each(game, MODELS, |path, data| {
         let Some(file) = path.strip_prefix(MODELS) else {
             return Ok(());
         };
@@ -326,7 +328,7 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
         println!("    (n!({key:#018x}), &[{}]),", each.join(","));
     }
     println!("];");
-    let planks = planks(&floors(romfs, game, &crate::shops::slots(romfs)?)?);
+    let planks = planks(&floors(romfs, game, &zootr_edits::shops::slots(romfs)?)?);
     println!();
     println!("{PLANKS_DOC}");
     println!("#[rustfmt::skip]");
@@ -357,18 +359,18 @@ const SHELF_REACH: f32 = 0.6;
 fn floors(
     romfs: &Romfs,
     game: &Path,
-    slots: &[crate::shops::Slot],
+    slots: &[zootr_edits::shops::Slot],
 ) -> Result<HashMap<u64, Vec<f32>>> {
-    let maps = crate::placed::placed_by_map(romfs, |_| true)?;
+    let maps = zootr_game::placed::placed_by_map(romfs, |_| true)?;
     let mut floors = HashMap::new();
     for (map, placed) in &maps {
-        let here: Vec<&crate::shops::Slot> = (slots.iter())
+        let here: Vec<&zootr_edits::shops::Slot> = (slots.iter())
             .filter(|s| placed.iter().any(|p| p.hash == Some(s.hash())))
             .collect();
         if here.is_empty() {
             continue;
         }
-        let walls = crate::nav::mesh::walls(romfs, game, map, placed)?;
+        let walls = zootr_derive::nav::mesh::walls(romfs, game, map, placed)?;
         for slot in here {
             let [x, y, z] = slot.pos;
             let mut near: Vec<f32> = (walls.solid.iter().chain(&walls.air))
@@ -481,7 +483,7 @@ fn posed(data: &[u8], clip: &[u8], anim: &str) -> Result<(Kind, Frame, Vec<[f32;
 /// An actor's `ActorInfo` model box's corners.
 fn corners(tables: &Tables, actor: &str) -> Option<Vec<[f32; 3]>> {
     let row = actors::row(&tables.actor, actor).ok()?;
-    let corner = |key: &crate::known::Name| -> Option<[f32; 3]> {
+    let corner = |key: &zootr_game::known::Name| -> Option<[f32; 3]> {
         let map = row.get(key.get())?.as_map().ok()?;
         Some(["X", "Y", "Z"].map(|a| map.get(a).and_then(actors::float).unwrap_or(0.0)))
     };
@@ -577,8 +579,8 @@ pub(super) fn shelves(
     only: Option<&str>,
 ) -> Result<()> {
     let tables = Tables::load(romfs)?;
-    let slots = crate::shops::slots(romfs)?;
-    let gaps = crate::shops::gaps(romfs, &tables, &slots)?;
+    let slots = zootr_edits::shops::slots(romfs)?;
+    let gaps = zootr_edits::shops::gaps(romfs, &tables, &slots)?;
     let floors = floors(romfs, game, &slots)?;
     for slot in slots
         .iter()
@@ -644,15 +646,15 @@ pub(super) fn shelves(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::{DEV_DUMP, dev_dump};
-    use crate::known::item;
+    use zootr_game::game::{DEV_DUMP, dev_dump};
+    use zootr_game::known::item;
 
     /// The table's planks are the shop collision's: every slot but the
     /// Zora Shop's eight stands on one.
     #[test]
     fn every_shop_slot_sits_on_the_plank_its_collision_has() {
         let Some(romfs) = dev_dump() else { return };
-        let slots = crate::shops::slots(&romfs).unwrap();
+        let slots = zootr_edits::shops::slots(&romfs).unwrap();
         let fresh = planks(&floors(&romfs, Path::new(DEV_DUMP), &slots).unwrap());
         assert_eq!(fresh.len(), slots.len() - 8);
         for slot in &slots {
@@ -705,7 +707,7 @@ mod tests {
     fn a_gauntlet_rests_at_its_origin_on_every_drop() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
-        for template in crate::pickups::TEMPLATES {
+        for template in zootr_edits::pickups::TEMPLATES {
             let drop = ActorPack::load(&romfs, template).unwrap();
             for item in [item::GAUNTLET_SILVER.get(), item::GAUNTLET_GOLD.get()] {
                 let pack = ActorPack::load(&romfs, item).unwrap();
