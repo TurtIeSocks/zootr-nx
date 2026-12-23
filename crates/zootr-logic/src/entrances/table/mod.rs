@@ -65,6 +65,25 @@ pub enum Kind {
     Fixed,
 }
 
+impl Kind {
+    /// Whether it goes through a made door: a boss's, a room's or a
+    /// grotto's.
+    pub fn is_made(self) -> bool {
+        matches!(self, Kind::Boss(_) | Kind::Interior(_) | Kind::Grotto(_))
+    }
+
+    /// Whether it leads out of a dungeon, a boss room, a room or a grotto.
+    pub fn is_way_out(self) -> bool {
+        matches!(
+            self,
+            Kind::Dungeon(Role::OutOf(_))
+                | Kind::Boss(Role::OutOf(_))
+                | Kind::Interior(Role::OutOf(_))
+                | Kind::Grotto(Role::OutOf(_))
+        )
+    }
+}
+
 /// One way out of a map. Wide entrances (several trigger boxes) and the
 /// child and adult copies of one door are one exit.
 #[derive(Clone, Debug, PartialEq)]
@@ -227,9 +246,20 @@ pub fn folder(node: &str) -> &str {
         .unwrap_or(node)
 }
 
+/// The exit of a made way of `kind`, out of the maps of folder `from`,
+/// leading as `block` says at both ages.
+fn made_exit(from: &str, name: &str, kind: Kind, id: String, block: Block) -> Exit {
+    Exit {
+        from: from.to_owned(),
+        name: name.to_owned(),
+        kind,
+        ..Exit::with(id, [block.clone(), block])
+    }
+}
+
 /// A made way's id: `map>room` into `room` from folder `folder`'s maps,
 /// `room>map` out of it.
-fn made_id(way: Role<usize>, folder: &str, room: &str) -> String {
+fn made_id<T>(way: Role<T>, folder: &str, room: &str) -> String {
     let map = kebab(folder);
     match way {
         Role::Into(_) => format!("{map}>{room}"),

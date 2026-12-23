@@ -2,7 +2,7 @@
 //! zone at a boss's doorway, so no banc holds them: [`crate::entrances::boss`]
 //! makes one each way once they shuffle.
 
-use super::{Exit, Kind, Table, kebab};
+use super::{Kind, Table, made_exit, made_id};
 use crate::dungeon::Dungeon;
 use crate::entrances::{Role, boss};
 use crate::vocab::Place;
@@ -12,13 +12,9 @@ impl Table {
     /// back: `fire-temple>volvagia-room` and `volvagia-room>fire-temple`.
     pub(super) fn with_bosses(self) -> Self {
         let made = boss::ways().map(|way| {
+            let from = way.dungeon().name().get();
             let block = boss::block(way);
-            let exit = Exit {
-                from: way.dungeon().name().get().to_owned(),
-                name: boss::name(way).to_owned(),
-                kind: Kind::Boss(way),
-                ..Exit::with(id(way), [block.clone(), block])
-            };
+            let exit = made_exit(from, boss::name(way), Kind::Boss(way), id(way), block);
             (exit, id(way.back()))
         });
         self.with_made(made.collect())
@@ -44,12 +40,8 @@ fn boss_room(d: Dungeon) -> Option<Place> {
 
 fn id(way: Role) -> String {
     let d = way.dungeon();
-    let hall = kebab(d.name().get());
     let room = boss_room(d).map_or("boss-room", Place::word);
-    match way {
-        Role::Into(_) => format!("{hall}>{room}"),
-        Role::OutOf(_) => format!("{room}>{hall}"),
-    }
+    made_id(way, d.name().get(), room)
 }
 
 #[cfg(test)]

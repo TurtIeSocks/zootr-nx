@@ -4,7 +4,7 @@
 
 use anyhow::Result;
 
-use super::{Exit, Kind, Table, made_id};
+use super::{Kind, Table, made_exit, made_id};
 use crate::entrances::{Role, grottos};
 
 impl Table {
@@ -16,12 +16,8 @@ impl Table {
         let made = grottos::ways().map(|way| {
             let folder = grottos::folder_of(way);
             let block = self.aimed_into(folder, &grottos::name(way.back()))?;
-            let exit = Exit {
-                from: folder.to_owned(),
-                name: grottos::door_name(way),
-                kind: Kind::Grotto(way),
-                ..Exit::with(id(way), [block.clone(), block])
-            };
+            let name = grottos::door_name(way);
+            let exit = made_exit(folder, &name, Kind::Grotto(way), id(way), block);
             Ok((exit, id(way.back())))
         });
         let made = made.collect::<Result<_>>()?;

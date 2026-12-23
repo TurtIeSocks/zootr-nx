@@ -4,7 +4,7 @@
 
 use anyhow::Result;
 
-use super::{Exit, Kind, Table, made_id};
+use super::{Kind, Table, made_exit, made_id};
 use crate::entrances::{Role, interiors};
 use crate::world::Era;
 
@@ -19,12 +19,8 @@ impl Table {
         };
         let made = interiors::ways().map(|way| {
             let block = lands_in(way)?;
-            let mut exit = Exit {
-                from: interiors::folder_of(way).to_owned(),
-                name: interiors::name(way).to_owned(),
-                kind: Kind::Interior(way),
-                ..Exit::with(id(way), [block.clone(), block])
-            };
+            let (from, name) = (interiors::folder_of(way), interiors::name(way));
+            let mut exit = made_exit(from, name, Kind::Interior(way), id(way), block);
             for era in Era::BOTH {
                 if let Some(by) = interiors::lent_by(way, era) {
                     exit.lands[era as usize] = lands_in(by)?;
