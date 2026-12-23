@@ -282,7 +282,7 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
         }
         if off {
             for &cell in cells {
-                draw(main, o, slot.page, &l, cell, actor, kind, child);
+                draw(main, o, slot.page, cell, actor, kind, child);
             }
         }
     }
@@ -298,22 +298,20 @@ unsafe fn focused(button: At<Button>) -> bool {
     CURSOR_ON.contains(&unsafe { button.get(Button::STATE) })
 }
 
-/// Make one cell of a slot on `page`, laid out as `l`, show `actor`, drawn
-/// as `kind`.
+/// Make one cell of a slot on `page` show `actor`, drawn as `kind`.
 ///
 /// # Safety
 /// `cell` is a page's cell, and the offsets are this build's.
-#[allow(clippy::too_many_arguments)]
 unsafe fn draw(
     main: usize,
     o: &crate::Offsets,
     page: Page,
-    l: &Places,
     cell: At<Cell>,
     actor: &[u8],
     kind: u8,
     child: bool,
 ) -> Option<()> {
+    let l = page.places();
     unsafe {
         let on_button = match page {
             Page::Items => {
