@@ -120,14 +120,7 @@ pub(super) fn bounds(romfs: &Romfs, game: &Path, path: &str, pose: Option<&[f32]
         }
         for shape in ounce_formats::shape_names(data) {
             let points = ounce_formats::positions(data, &shape)?;
-            let mut lo = [f32::MAX; 3];
-            let mut hi = [f32::MIN; 3];
-            for p in &points {
-                for i in 0..3 {
-                    lo[i] = lo[i].min(p[i]);
-                    hi[i] = hi[i].max(p[i]);
-                }
-            }
+            let (lo, hi) = ounce_formats::vec3::bounds(points.iter().copied());
             println!("  {shape} {lo:.3?} {hi:.3?}");
             match ounce_formats::lods(data, &shape) {
                 Ok(lods) => {

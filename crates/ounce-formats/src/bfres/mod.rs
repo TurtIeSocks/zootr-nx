@@ -375,6 +375,13 @@ pub struct Lod {
     pub indices: Vec<u16>,
 }
 
+impl Lod {
+    /// The lowest and the highest corner of its vertices.
+    pub fn bounds(&self) -> ([f32; 3], [f32; 3]) {
+        crate::vec3::bounds(self.vertices.iter().map(|v| v.position))
+    }
+}
+
 /// The levels of detail of the shape named `shape`, finest first.
 pub fn lods(data: &[u8], shape: &str) -> Result<Vec<Lod>> {
     let r = Reader(data);

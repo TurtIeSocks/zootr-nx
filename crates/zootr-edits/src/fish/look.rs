@@ -10,6 +10,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
+use ounce_formats::vec3::bounds;
 use ounce_formats::{
     AnimParam, BASE_COLOR, Lod, ModelMaterial, Vertex, attribute, attributes, level_triangles,
     lods, materials, model_vertices, pack, positions, redraw, rename, rename_keeping,
@@ -224,11 +225,8 @@ impl Host {
     /// each in its tile, every vertex on the bone the body's middle hangs
     /// from alone.
     fn draw(&self, model: &[u8], parts: &[Part], tiles: &Tiles) -> Result<Vec<u8>> {
-        let all: Vec<[f32; 3]> = parts
-            .iter()
-            .flat_map(|p| p.vertices.iter().map(|v| v.position))
-            .collect();
-        let (lo, hi) = bounds(&all);
+        let all = parts.iter().flat_map(|p| &p.vertices);
+        let (lo, hi) = bounds(all.map(|v| v.position));
         let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
         ensure!(longest > 0.0, "a look with no size");
         let scale = self.size / longest;
@@ -512,20 +510,8 @@ const SAME: f32 = 0.005;
 
 impl Part {
     fn bounds(&self) -> ([f32; 3], [f32; 3]) {
-        bounds(&self.vertices.iter().map(|v| v.position).collect::<Vec<_>>())
+        bounds(self.vertices.iter().map(|v| v.position))
     }
-}
-
-fn bounds(points: &[[f32; 3]]) -> ([f32; 3], [f32; 3]) {
-    let mut lo = [f32::MAX; 3];
-    let mut hi = [f32::MIN; 3];
-    for p in points {
-        for a in 0..3 {
-            lo[a] = lo[a].min(p[a]);
-            hi[a] = hi[a].max(p[a]);
-        }
-    }
-    (lo, hi)
 }
 
 /// Whether a read failed for want of the file.
@@ -801,7 +787,7 @@ mod tests {
             drawn.len(),
             positions(&rupee, "BodyMesh__Mt_Body").unwrap().len() * levels
         );
-        let (lo, hi) = bounds(&drawn);
+        let (lo, hi) = bounds(drawn);
         let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
         assert!((longest - BASS.size).abs() < 0.01, "{longest}");
         let held = weights(model, &body).unwrap();
@@ -845,7 +831,7 @@ mod tests {
         let song = crate::known::item::MELODY_STORM_SONG.get();
         let shown = shown(&romfs, song, &Items::new(&NewGame::default(), &[])).unwrap();
         let files = BASS.build(&read, &shown, 1).unwrap();
-        let (lo, hi) = bounds(&positions(&files[0].1, &BASS.body(&files[0].1).unwrap()).unwrap());
+        let (lo, hi) = bounds(positions(&files[0].1, &BASS.body(&files[0].1).unwrap()).unwrap());
         let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
         assert!((longest - BASS.size).abs() < 0.01, "{longest}");
     }
@@ -863,7 +849,7 @@ mod tests {
                 files[0].0,
                 model_file(host.model.get(), &host.look_name(n + 1).unwrap())
             );
-            let (lo, hi) = bounds(&positions(model, &host.body(model).unwrap()).unwrap());
+            let (lo, hi) = bounds(positions(model, &host.body(model).unwrap()).unwrap());
             let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
             assert!((longest - host.size).abs() < 0.01, "{longest}");
             let mats = materials(model).unwrap();

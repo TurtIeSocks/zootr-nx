@@ -166,7 +166,7 @@ pub struct Etch {
 /// The middle of the finest level's outline, which every level is
 /// centred on.
 fn mid(lod: &Lod) -> [f32; 2] {
-    let (lo, hi) = bounds(lod);
+    let (lo, hi) = lod.bounds();
     [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]
 }
 
@@ -388,18 +388,6 @@ fn shell(field: impl Fn([f32; 2]) -> f32, step: f32) -> Lod {
     lod
 }
 
-fn bounds(lod: &Lod) -> ([f32; 3], [f32; 3]) {
-    let mut lo = [f32::MAX; 3];
-    let mut hi = [f32::MIN; 3];
-    for v in &lod.vertices {
-        for k in 0..3 {
-            lo[k] = lo[k].min(v.position[k]);
-            hi[k] = hi[k].max(v.position[k]);
-        }
-    }
-    (lo, hi)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -447,7 +435,7 @@ mod tests {
         let (span, depth) = (SPAN * SCALE, DEPTH * SCALE * (1.0 + 1e-6));
         for glyph in GLYPHS {
             for lod in glyph.lods() {
-                let (lo, hi) = bounds(&lod);
+                let (lo, hi) = lod.bounds();
                 for (k, lift) in [(0, 0.0), (1, LIFT)] {
                     let (lo, hi) = (lo[k] - lift, hi[k] - lift);
                     assert!(lo > -span && hi < span, "{glyph:?}: {lo} {hi}");
@@ -530,7 +518,7 @@ mod tests {
     #[test]
     fn the_beamed_pair_is_wider_than_the_single_note() {
         let width = |g: Glyph| {
-            let (lo, hi) = bounds(&g.lods()[0]);
+            let (lo, hi) = g.lods()[0].bounds();
             hi[0] - lo[0]
         };
         assert!(width(Glyph::Beamed) > width(Glyph::Single) * 1.2);

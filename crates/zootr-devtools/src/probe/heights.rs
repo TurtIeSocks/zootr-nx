@@ -9,11 +9,10 @@ use ounce_formats::Base;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use zootr_content::foreign::{Foreign, Owner};
-use zootr_content::heights::{self, Frame, Kind, Role, Shown};
+use zootr_content::heights::{self, Frame, IDENTITY, Kind, Role, Shown};
 use zootr_content::made::{OURS, Wanted};
 use zootr_content::notes;
 use zootr_content::standins::{self};
-use zootr_game::actors;
 use zootr_game::actors::Tables;
 use zootr_game::known::{ItemName, field, hash, item};
 use zootr_ids::progressive;
@@ -278,9 +277,9 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
         if models.contains_key(&s.model_key()) {
             continue;
         }
-        let (kind, points) = match corners(&tables, row) {
-            Some(points) => (Kind::Box, points),
-            None => (Kind::Missing, vec![[0.0; 3]]),
+        let (kind, points) = match heights::corners(&tables.actor, row) {
+            Ok(points) => (Kind::Box, points),
+            Err(_) => (Kind::Missing, vec![[0.0; 3]]),
         };
         eprintln!("{}: {kind:?}, from {row}", s.model);
         let mm = points
@@ -425,8 +424,6 @@ fn row(f: &Frame) -> String {
     format!("[{}]", f.map(|v| format!("{v:.4}")).join(","))
 }
 
-const IDENTITY: Frame = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0];
-
 /// A model's vertices, whether a shape is skinned to more than one bone
 /// (posed then by the root alone), and where its root bones bind.
 ///
@@ -478,24 +475,6 @@ fn posed(data: &[u8], clip: &[u8], anim: &str) -> Result<(Kind, Frame, Vec<[f32;
         }
     }
     Ok((Kind::Skinned, rest, points))
-}
-
-/// An actor's `ActorInfo` model box's corners.
-fn corners(tables: &Tables, actor: &str) -> Option<Vec<[f32; 3]>> {
-    let row = actors::row(&tables.actor, actor).ok()?;
-    let corner = |key: &zootr_game::known::Name| -> Option<[f32; 3]> {
-        let map = row.get(key.get())?.as_map().ok()?;
-        Some(["X", "Y", "Z"].map(|a| map.get(a).and_then(actors::float).unwrap_or(0.0)))
-    };
-    let (lo, hi) = (
-        corner(field::MODEL_AABB_MIN)?,
-        corner(field::MODEL_AABB_MAX)?,
-    );
-    Some(
-        (0..8)
-            .map(|i| [0, 1, 2].map(|a| if i >> a & 1 == 0 { lo[a] } else { hi[a] }))
-            .collect(),
-    )
 }
 
 /// The root's transform at every frame of the clip `archives` play in

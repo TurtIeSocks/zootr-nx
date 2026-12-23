@@ -49,6 +49,23 @@ pub fn normalized(a: [f32; 3]) -> [f32; 3] {
     scale(a, 1.0 / dot(a, a).sqrt())
 }
 
+/// The lowest and the highest of `points` on each axis. With no points the
+/// lowest is over the highest.
+pub fn bounds(points: impl IntoIterator<Item = [f32; 3]>) -> ([f32; 3], [f32; 3]) {
+    let none = ([f32::MAX; 3], [f32::MIN; 3]);
+    points.into_iter().fold(none, |(lo, hi), p| {
+        (
+            std::array::from_fn(|i| lo[i].min(p[i])),
+            std::array::from_fn(|i| hi[i].max(p[i])),
+        )
+    })
+}
+
+/// The 8 corners of the box from `lo` to `hi`, x turning over first.
+pub fn corners(lo: [f32; 3], hi: [f32; 3]) -> [[f32; 3]; 8] {
+    std::array::from_fn(|c| std::array::from_fn(|i| if c >> i & 1 == 0 { lo[i] } else { hi[i] }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -70,6 +87,17 @@ mod tests {
         let (a, b) = ([1.0, 2.0, 3.0], [4.0, 14.0, 7.0]);
         assert_eq!([dist(a, b), dist(b, a)], [13.0; 2]);
         assert_eq!([flat(a, b), flat(b, a)], [5.0; 2]);
+    }
+
+    #[test]
+    fn bounds_hold_every_point_and_corners_span_them() {
+        let (lo, hi) = bounds([[1.0, -2.0, 3.0], [-1.0, 5.0, 3.0], [0.0; 3]]);
+        assert_eq!((lo, hi), ([-1.0, -2.0, 0.0], [1.0, 5.0, 3.0]));
+        let all = corners(lo, hi);
+        assert_eq!((all[0], all[1], all[7]), (lo, [1.0, -2.0, 0.0], hi));
+        assert_eq!(bounds(all), (lo, hi));
+        let (lo, hi) = bounds([]);
+        assert!(lo[0] > hi[0]);
     }
 
     #[test]
