@@ -86,8 +86,9 @@ pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Result<Vec<(&'a s
         .collect();
     ensure!(
         left.is_empty() || pool.is_empty(),
-        "no junk left in the pool for {}: turn on Chests, whose rupees make room for what settings add",
-        left.join(", ")
+        "no junk left in the pool for {}: {}",
+        left.join(", "),
+        crate::keys::NEEDS_ROOM
     );
     Ok(traded)
 }

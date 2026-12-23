@@ -34,6 +34,9 @@ pub fn deal_copies(items: &mut [&str], modes: &KeyModes, placed: &[&str]) -> Res
     swap_in(items, keys, placed, "key chests for the dungeons' keys")
 }
 
+/// What makes room when the pool has no junk left for an item to replace.
+pub const NEEDS_ROOM: &str = "turn on Chests, whose rupees make room for what settings add";
+
 /// Each of `copies` takes the place of one of `items`' Red Rupees
 /// (`INSTEAD`), but for those `placed` already holds. `what` names the
 /// checks that brought the rupees, for the error when too few did.
@@ -50,7 +53,7 @@ pub fn swap_in(
             continue;
         }
         let rupee = items.iter().position(|i| *INSTEAD == **i);
-        let rupee = rupee.with_context(|| format!("too few {what}"))?;
+        let rupee = rupee.with_context(|| format!("too few {what}: {NEEDS_ROOM}"))?;
         items[rupee] = copy;
     }
     Ok(())
@@ -253,6 +256,12 @@ mod tests {
     /// `jailed` cells.
     fn fortress(keys: FortressKeys, jailed: usize) -> KeyModes {
         KeyModes::fixed(DungeonKeys::Vanilla).with_fortress(keys, jailed, 0)
+    }
+
+    #[test]
+    fn a_pool_with_no_junk_left_says_what_makes_room() {
+        let e = swap_in(&mut ["Item_Fake"], ["Item_FakeKey"], &[], "fake spots").unwrap_err();
+        assert_eq!(e.to_string(), format!("too few fake spots: {NEEDS_ROOM}"));
     }
 
     #[test]
