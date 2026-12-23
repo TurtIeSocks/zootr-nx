@@ -32,23 +32,11 @@ pub fn write(romfs: &Romfs, rewrites: &mut Rewrites, sticks: bool, nuts: bool) -
 
 /// The shop's check that the selected goods can be added, run at talk start.
 fn availability(flow: &Flowchart) -> Result<u16> {
-    let calls: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter_map(|(i, e)| match &e.kind {
-            EventKind::SubFlowSwitch { entry_point, .. }
-                if entry_point == flow::SELECT_ITEM_CHECK_AVAILABLE =>
-            {
-                Some(i)
-            }
-            _ => None,
-        })
-        .collect();
-    ensure!(
-        calls.len() == 1,
-        "the shop checks availability {} times",
-        calls.len()
+    let check = flow::SELECT_ITEM_CHECK_AVAILABLE;
+    let calls = flow.matching(
+        |e| matches!(e, EventKind::SubFlowSwitch { entry_point, .. } if entry_point == check),
     );
-    Ok(calls[0])
+    flows::one(flow, calls, "checks of what can be added")
 }
 
 fn gate(flow: &mut Flowchart, sticks: bool, nuts: bool) -> Result<()> {

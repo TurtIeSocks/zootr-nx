@@ -23,6 +23,13 @@ pub(super) fn teach(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Resul
     })
 }
 
+/// The questions in `flow` on the Bool `name`.
+fn asks(flow: &Flowchart, name: &str) -> Vec<u16> {
+    flow.matching(
+        |e| matches!(e, EventKind::Switch { params, .. } if param(params, GAME_DATA) == Some(name)),
+    )
+}
+
 /// Ask the played flag of the gift's own scene `scene`, where `flow` asked
 /// whether Link holds `song`, at every question on the way to that scene's
 /// mark: its transition, or the set of its played flag a cutscene skip left in
@@ -39,15 +46,8 @@ fn until_taught(flow: &mut Flowchart, scene: &str, song: &str) -> Result<()> {
         flow.name
     );
     let marks: BTreeSet<u16> = plays.into_iter().chain(sets).collect();
-    let gates: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(i, e)| {
-            matches!(&e.kind, EventKind::Switch { params, .. }
-                if param(params, GAME_DATA) == Some(asked.as_str()))
-                && decides(flow, &marks, *i)
-        })
-        .map(|(i, _)| i)
-        .collect();
+    let mut gates = asks(flow, &asked);
+    gates.retain(|&i| decides(flow, &marks, i));
     ensure!(
         gates.len() == 2,
         "{} asks for {song} on the way to {scene} {} times, not twice",
@@ -101,18 +101,6 @@ mod tests {
         )
         .unwrap();
         rewrites
-    }
-
-    /// How many Bool questions in `flow` ask for `name`.
-    fn asks(flow: &Flowchart, name: &str) -> Vec<u16> {
-        (0u16..)
-            .zip(&flow.events)
-            .filter(|(_, e)| {
-                matches!(&e.kind, EventKind::Switch { params, .. }
-                    if param(params, GAME_DATA) == Some(name))
-            })
-            .map(|(i, _)| i)
-            .collect()
     }
 
     /// How many times `flow` names `item`.

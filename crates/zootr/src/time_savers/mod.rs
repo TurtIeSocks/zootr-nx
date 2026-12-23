@@ -4,7 +4,7 @@
 //! logic graph's or a write in the opening. See
 //! `docs/superpowers/specs/2026-12-09-time-savers-design.md`.
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use oot_api::GetEpona;
 use ounce_formats::{Flowchart, Value};
 use ounce_romfs::{ModBuilder, Romfs};
@@ -174,15 +174,8 @@ fn revalue(
     from: i32,
     to: i32,
 ) -> Result<()> {
-    let at = match valued(flow, what, name, from)[..] {
-        [at] => at,
-        ref all => bail!(
-            "{} runs {} on {name} = {from} {} times, not once",
-            flow.name,
-            what.1,
-            all.len()
-        ),
-    };
+    let found = valued(flow, what, name, from);
+    let at = flows::one(flow, found, format_args!("{} on {name} = {from}", what.1))?;
     let params = flows::params_mut(&mut flow.events[at as usize].kind);
     flows::set(params, field::VALUE, Value::Int(vec![to]))
 }

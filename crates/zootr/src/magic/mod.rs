@@ -14,7 +14,7 @@ use ounce_formats::{BymlMap, EventKind};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::actors::Tables;
-use crate::flows::{self, EQUAL, GAME_DATA, GREATER, LESS, Rewrites, param};
+use crate::flows::{self, EQUAL, GAME_DATA, GREATER, LESS, Rewrites};
 use crate::known::{flag, flow, scene};
 
 /// A pouch row's ability, and the value that raises the meter.
@@ -93,11 +93,7 @@ const ASK_EMPTY: [&crate::known::Name; 3] = [
 pub fn quiet(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     for name in ASK_EMPTY {
         flows::edit(romfs, rewrites, name, |f| {
-            let asks = flows::events(f, flows::IS_INT)
-                .into_iter()
-                .filter(|(_, p)| param(p, GAME_DATA) == Some(flag::PLAYER_STATUS_MP_MAX))
-                .map(|(i, _)| i)
-                .collect::<Vec<_>>();
+            let asks = flows::running_on(f, flows::IS_INT, GAME_DATA, flag::PLAYER_STATUS_MP_MAX);
             ensure!(!asks.is_empty(), "{} never asks about the meter", f.name);
             for at in asks {
                 let kind = &mut f.events[at as usize].kind;

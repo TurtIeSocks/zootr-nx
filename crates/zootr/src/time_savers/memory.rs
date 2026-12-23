@@ -5,7 +5,7 @@
 //! the heart piece, or a Blue Rupee once it's given. The notes stay at 5,
 //! so every later session is the short one.
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use ounce_formats::Flowchart;
 use ounce_romfs::Romfs;
 
@@ -23,20 +23,12 @@ pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 fn one_round(f: &mut Flowchart) -> Result<()> {
     let notes = flag::MINIGAME_SKULL_KID_SESSION_CURRENT_GRADE_SOUND_NUM_FOR_SESSION;
-    let [last] = valued(f, IS_INT, notes, LAST)[..] else {
-        bail!("{} doesn't ask once for the last session", f.name);
-    };
+    let last = valued(f, IS_INT, notes, LAST);
+    let last = flows::one(f, last, "questions on the last session")?;
     let win = f.case(last, EQUAL)?;
-    let firsts: Vec<u16> = (valued(f, IS_INT, notes, SECOND).into_iter())
-        .filter(|&q| f.case(q, EQUAL).is_ok_and(|to| to == last))
-        .collect();
-    let [first] = firsts[..] else {
-        bail!(
-            "{} asks which session was won {} times",
-            f.name,
-            firsts.len()
-        );
-    };
+    let mut firsts = valued(f, IS_INT, notes, SECOND);
+    firsts.retain(|&q| f.case(q, EQUAL).is_ok_and(|to| to == last));
+    let first = flows::one(f, firsts, "questions on which session was won")?;
     f.reroute(first, LESS, win)
 }
 

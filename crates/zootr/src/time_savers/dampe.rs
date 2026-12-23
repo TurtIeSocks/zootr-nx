@@ -67,38 +67,20 @@ fn demo(f: &Flowchart) -> Result<u16> {
         }
         _ => false,
     };
-    let found: Vec<u16> = (0u16..)
-        .zip(&f.events)
-        .filter(|(_, e)| raises(&e.kind))
-        .map(|(i, _)| i)
-        .collect();
-    match found[..] {
-        [at] => Ok(at),
-        _ => bail!(
-            "{} raises the piece {} times, not once",
-            f.name,
-            found.len()
-        ),
-    }
+    flows::one(f, f.matching(raises), "digs raising the piece")
 }
 
 /// The one event closing the rupee count right before the demo `demo`.
 fn closing(f: &Flowchart, demo: u16) -> Result<u16> {
     let closes = flows::running(f, CLOSE_RUPEES);
-    let found: Vec<u16> = (f.links_to(demo).into_iter())
+    let closing = (f.links_to(demo).into_iter())
         .filter_map(|l| match l {
             Link::Next(e) if closes.contains(&e) => Some(e),
             _ => None,
         })
         .collect();
-    match found[..] {
-        [at] => Ok(at),
-        _ => bail!(
-            "{} closes the rupee count before the piece {} times, not once",
-            f.name,
-            found.len()
-        ),
-    }
+    let what = "events closing the rupee count before the piece";
+    flows::one(f, closing, what)
 }
 
 /// The paid dig's lottery, the one whose outcomes ask whether the piece
@@ -108,17 +90,9 @@ fn paid(f: &Flowchart) -> Result<u16> {
         let mut outcomes = f.events[*at as usize].kind.after();
         outcomes.any(|to| asks_found(f, to))
     };
-    let found: Vec<u16> = (flows::running(f, LOTTERY).into_iter())
-        .filter(asks)
-        .collect();
-    match found[..] {
-        [at] => Ok(at),
-        _ => bail!(
-            "{} has {} lotteries asking whether the piece is found, not one",
-            f.name,
-            found.len()
-        ),
-    }
+    let mut paid = flows::running(f, LOTTERY);
+    paid.retain(asks);
+    flows::one(f, paid, "lotteries asking whether the piece is found")
 }
 
 /// Push the dig of a soil that isn't a big hit, raising the piece where it

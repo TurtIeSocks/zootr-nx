@@ -453,6 +453,47 @@ pub fn running(flow: &Flowchart, what: (impl AsRef<str>, impl AsRef<str>)) -> Ve
     events(flow, what).into_iter().map(|(i, _)| i).collect()
 }
 
+/// The events in `flow` running `what` with the text `value` under `key`.
+pub fn running_on(
+    flow: &Flowchart,
+    what: (impl AsRef<str>, impl AsRef<str>),
+    key: impl AsRef<str>,
+    value: &str,
+) -> Vec<u16> {
+    (events(flow, what).into_iter())
+        .filter(|(_, p)| param(p, key.as_ref()) == Some(value))
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// The events in `flow` calling its own entry point `entry`.
+pub fn calls(flow: &Flowchart, entry: &str) -> Vec<u16> {
+    flow.matching(|e| match e {
+        EventKind::SubFlow {
+            flowchart,
+            entry_point,
+            ..
+        } => entry_point == entry && is_local(flow, flowchart),
+        _ => false,
+    })
+}
+
+/// The talks in `flow` whose line `says` picks, by its id.
+pub fn talking(flow: &Flowchart, says: impl Fn(&str) -> bool) -> Vec<u16> {
+    flow.matching(|e| match e {
+        EventKind::Action { params, .. } => param(params, field::MESSAGE_ID).is_some_and(&says),
+        _ => false,
+    })
+}
+
+/// The one event `found` in `flow`, `what` naming several of them.
+pub fn one(flow: &Flowchart, found: Vec<u16>, what: impl std::fmt::Display) -> Result<u16> {
+    match found[..] {
+        [at] => Ok(at),
+        _ => bail!("{} has {} {what}, not one", flow.name, found.len()),
+    }
+}
+
 /// An event of a template flow, kept to build copies of.
 #[derive(Clone, Debug)]
 pub struct Model {
@@ -617,14 +658,8 @@ impl Bools {
 /// `flow`'s one event running `what`.
 pub fn only(flow: &Flowchart, what: (impl AsRef<str>, impl AsRef<str>)) -> Result<u16> {
     let (actor, call) = (what.0.as_ref(), what.1.as_ref());
-    match running(flow, (actor, call))[..] {
-        [at] => Ok(at),
-        ref all => bail!(
-            "{} runs {actor}.{call} {} times, not once",
-            flow.name,
-            all.len()
-        ),
-    }
+    let found = running(flow, (actor, call));
+    one(flow, found, format_args!("events running {actor}.{call}"))
 }
 
 /// Every event `flow`'s entry point runs, through calls into its own
@@ -978,6 +1013,51 @@ mod tests {
         assert_eq!((int(&params, "One"), int(&params, "Two")), (Some(7), None));
         assert_eq!(literal(&params, "Said"), Some("FakeEntry"));
         assert_eq!(literal(&params, "Asked"), None);
+    }
+
+    #[test]
+    fn a_call_is_found_by_its_entry_and_a_talk_by_its_line() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut flow = timeline(&romfs, flow::DISPLAY_SHOP).unwrap();
+        let call = |flowchart: String| EventKind::SubFlow {
+            next: None,
+            params: vec![],
+            flowchart,
+            entry_point: "FakeEntry".into(),
+        };
+        let own = flow.push(call(String::new()));
+        let named = flow.push(call(flow.name.clone()));
+        flow.push(call("FakeFlow".into()));
+        assert_eq!(calls(&flow, "FakeEntry"), [own, named]);
+        assert!(calls(&flow, "FakeOther").is_empty());
+
+        let mut talk = Model::first(&flow, SET_BOOL).unwrap();
+        talk.params = vec![(field::MESSAGE_ID.to_string(), string("FakeText:Line"))];
+        let said = talk.push(&mut flow, [], None).unwrap();
+        assert_eq!(talking(&flow, |id| id == "FakeText:Line"), [said]);
+    }
+
+    #[test]
+    fn the_one_event_running_a_call_on_a_name_is_found() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut flow = timeline(&romfs, flow::DISPLAY_SHOP).unwrap();
+        let asks = |flow: &Flowchart| running_on(flow, IS_BOOL, GAME_DATA, "FakeBool");
+        let asked = |flow: &Flowchart| one(flow, asks(flow), "questions on it");
+        let none = asked(&flow).unwrap_err().to_string();
+        assert_eq!(
+            none,
+            format!("{} has 0 questions on it, not one", flow.name)
+        );
+        let first = ask_bool(&mut flow, "FakeBool", 2, 3).unwrap();
+        ask_bool(&mut flow, "FakeOther", 2, 3).unwrap();
+        assert_eq!(asked(&flow).unwrap(), first);
+        let second = ask_bool(&mut flow, "FakeBool", 2, 3).unwrap();
+        assert_eq!(asks(&flow), [first, second]);
+        assert!(asked(&flow).is_err());
     }
 
     #[test]

@@ -220,12 +220,9 @@ const FULL: u32 = 2;
 /// starts asks.
 fn pouch_question(flow: &Flowchart, Call(_, entry): Call) -> Result<u16> {
     let reach = flows::reachable(flow, entry)?;
-    let fits = running(flow, FITS_POUCH);
-    let fits: Vec<u16> = fits.into_iter().filter(|i| reach.contains(i)).collect();
-    match fits[..] {
-        [fits] => Ok(fits),
-        _ => bail!("{entry} asks whether the item fits {} times", fits.len()),
-    }
+    let mut fits = running(flow, FITS_POUCH);
+    fits.retain(|i| reach.contains(i));
+    flows::one(flow, fits, format_args!("fit questions in {entry}"))
 }
 
 /// The cases of the switch at `at`, to edit.
@@ -265,18 +262,8 @@ const GIVEN: &Name = flow::REVEIVE_ITEM;
 
 /// The bean seller's one count of a sale adds all his stock, not one bean.
 fn sell_out_at_once(flow: &mut Flowchart) -> Result<()> {
-    let adds = flows::events(flow, ADD_INT);
-    let counts: Vec<u16> = (adds.into_iter())
-        .filter(|(_, p)| param(p, flows::GAME_DATA) == Some(flag::GET_MAGIC_BEANS))
-        .map(|(i, _)| i)
-        .collect();
-    let [count] = counts[..] else {
-        bail!(
-            "{} counts bean sales {} times, not once",
-            flow.name,
-            counts.len()
-        );
-    };
+    let counts = flows::running_on(flow, ADD_INT, GAME_DATA, flag::GET_MAGIC_BEANS);
+    let count = flows::one(flow, counts, "counts of the bean sales")?;
     let params = params_mut(&mut flow.events[count as usize].kind);
     flows::set(params, field::VALUE, Value::Int(vec![crate::beans::PACK]))
 }
@@ -290,9 +277,7 @@ const ADD_INT: (&Name, &Name) = (
 /// The carpet merchant's one sale, now of the dealt item, runs only until
 /// he has sold. A copy of it sells his Bombchus after that.
 pub(super) fn sell_bombchus_after(flow: &mut Flowchart) -> Result<()> {
-    let [sale] = calls_to(flow, &[CARPET_SALE])[..] else {
-        bail!("{} has no one sale", flow.name);
-    };
+    let sale = flows::one(flow, calls_to(flow, &[CARPET_SALE]), "sales")?;
     let mut bombchus = flow.events[sale as usize].kind.clone();
     flows::set(params_mut(&mut bombchus), NAME, string(CARPET_BOMBCHUS))?;
     let links = flow.links_to(sale);
@@ -305,13 +290,8 @@ pub(super) fn sell_bombchus_after(flow: &mut Flowchart) -> Result<()> {
 /// The plain sale sets the carpet merchant's Bool beside the game's, and
 /// buys while he hasn't sold.
 pub(super) fn set_carpet_bool(flow: &mut Flowchart) -> Result<()> {
-    let bought: Vec<u16> = (flows::events(flow, SET_BOOL).into_iter())
-        .filter(|(_, p)| param(p, GAME_DATA) == Some(CARPET_BOUGHT))
-        .map(|(i, _)| i)
-        .collect();
-    let [bought] = bought[..] else {
-        bail!("{} sets {CARPET_BOUGHT} {} times", flow.name, bought.len());
-    };
+    let bought = flows::running_on(flow, SET_BOOL, GAME_DATA, CARPET_BOUGHT);
+    let bought = flows::one(flow, bought, format_args!("sets of {CARPET_BOUGHT}"))?;
     set_true_after(flow, bought, CARPET_SOLD)?;
     buys_while_unsold(flow)
 }

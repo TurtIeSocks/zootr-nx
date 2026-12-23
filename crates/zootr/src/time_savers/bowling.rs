@@ -41,14 +41,12 @@ fn all_prizes(f: &mut Flowchart) -> Result<()> {
     // second's, unset handing over the first prize.
     let questions = questions(f);
     let asks = |at: u16, name: &Name| questions.get(&at).is_some_and(|b| b == name.get());
-    let firsts: Vec<u16> = (questions.keys().copied())
+    let firsts = (questions.keys().copied())
         .filter(|&q| asks(q, FIRST))
         .filter(|&q| f.case(q, EventKind::YES).is_ok_and(|s| asks(s, SECOND)))
         .filter(|&q| f.case(q, EventKind::NO).is_ok_and(|g| is_call(f, g)))
         .collect();
-    let [first] = firsts[..] else {
-        bail!("{} asks for its first prize {} times", f.name, firsts.len());
-    };
+    let first = flows::one(f, firsts, "questions on its first prize")?;
     let (second, chus) = (
         f.case(first, EventKind::YES)?,
         f.case(first, EventKind::NO)?,

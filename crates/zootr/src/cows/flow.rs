@@ -138,17 +138,13 @@ fn gate(flow: &mut Flowchart, inline: &grant::Models) -> Result<()> {
 
 /// The events of `flow` asking whether the melody was right.
 pub(super) fn melodies(flow: &Flowchart) -> Vec<u16> {
-    (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| match &e.kind {
-            EventKind::Switch { actor, query, .. } => {
-                let a = flow.actor_of(*actor);
-                a.name == MELODY.0 && a.queries[*query as usize] == MELODY.1
-            }
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect()
+    flow.matching(|e| match e {
+        EventKind::Switch { actor, query, .. } => {
+            let a = flow.actor_of(*actor);
+            a.name == MELODY.0 && a.queries[*query as usize] == MELODY.1
+        }
+        _ => false,
+    })
 }
 
 /// Make `c`'s entry pass its Bools and item to every milk call it makes.

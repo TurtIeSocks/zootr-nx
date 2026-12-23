@@ -64,27 +64,17 @@ fn copy(flow: &mut Flowchart, e: u16, next: Option<u16>) -> Result<u16> {
 
 /// The event in `flow` that plays cutscene `name`.
 fn cutscene(flow: &Flowchart, name: &str) -> Result<u16> {
-    (0u16..)
-        .zip(&flow.events)
-        .find(|(_, e)| {
-            flows::params_of(&e.kind)
-                .is_some_and(|p| flows::param(p, field::EVENT_NAME.get()) == Some(name))
-        })
-        .map(|(i, _)| i)
-        .with_context(|| format!("{} never plays {name}", flow.name))
+    let plays = flow.matching(|e| {
+        flows::params_of(e).is_some_and(|p| flows::param(p, field::EVENT_NAME) == Some(name))
+    });
+    let plays = plays.first().copied();
+    plays.with_context(|| format!("{} never plays {name}", flow.name))
 }
 
 /// The one event in `flow` that goes on to `e`.
 fn before(flow: &Flowchart, e: u16) -> Result<u16> {
-    let led: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, ev)| ev.kind.after().eq([e]))
-        .map(|(i, _)| i)
-        .collect();
-    match led[..] {
-        [one] => Ok(one),
-        _ => anyhow::bail!("{} leads to #{e} from {led:?}, not one event", flow.name),
-    }
+    let led = flow.matching(|ev| ev.after().eq([e]));
+    flows::one(flow, led, format_args!("events leading to #{e}"))
 }
 
 #[cfg(test)]

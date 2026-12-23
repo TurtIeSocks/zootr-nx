@@ -58,19 +58,8 @@ pub(super) fn nothing(flow: &Flowchart) -> Result<EventKind> {
 /// and the sets of its played flag a cutscene skip swapped them for.
 pub fn scene_marks(flow: &Flowchart, scene: &str) -> (Vec<u16>, Vec<u16>) {
     let flag = played_flag(scene);
-    let plays = (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| transition(flow, &e.kind) == Some(scene))
-        .map(|(i, _)| i)
-        .collect();
-    let swapped = running(flow, SET_BOOL)
-        .into_iter()
-        .filter(|&i| {
-            matches!(&flow.events[i as usize].kind,
-                EventKind::Action { params, .. } if param(params, GAME_DATA) == Some(&flag))
-        })
-        .collect();
-    (plays, swapped)
+    let plays = flow.matching(|e| transition(flow, e) == Some(scene));
+    (plays, flows::running_on(flow, SET_BOOL, GAME_DATA, &flag))
 }
 
 /// Scenes whose skip cuts every fade of the event that played them, so the

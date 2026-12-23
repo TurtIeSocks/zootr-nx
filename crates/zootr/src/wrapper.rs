@@ -355,11 +355,7 @@ mod tests {
     /// Where `all`'s `flow` played `scene`.
     fn played(all: &Flows, flow: &str, scene: &str) -> Vec<u16> {
         let vanilla = &all.charts[flow];
-        (0u16..)
-            .zip(&vanilla.events)
-            .filter(|(_, e)| transition(vanilla, &e.kind) == Some(scene))
-            .map(|(i, _)| i)
-            .collect()
+        vanilla.matching(|e| transition(vanilla, e) == Some(scene))
     }
 
     /// What runs from `at` on that a wrapper can't hold: flags, steps,

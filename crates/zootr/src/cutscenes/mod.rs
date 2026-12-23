@@ -336,16 +336,13 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
 /// Where Impa's lullaby scene stood, her talk's banc change instead, after
 /// the played flag it was swapped for. A copy, since the talk is skipped too.
 fn banc_after(flow: &mut Flowchart) -> Result<()> {
-    let boots = |i: &u16| {
-        matches!(&flow.events[*i as usize].kind,
-            EventKind::Action { params, .. } if flows::param(params, field::BOOT_EVENT_NAME) == Some(IMPA_BOOT))
-    };
-    let banc = flows::running(flow, BANC_CHANGE).into_iter().find(boots);
-    let banc = banc.with_context(|| format!("{} has no banc change to {IMPA_BOOT}", flow.name))?;
-    let copy = flow.push(flow.events[banc as usize].kind.clone());
-    let [at] = gifts::scene_marks(flow, IMPA_SCENE).1[..] else {
-        bail!("{} doesn't set {IMPA_SCENE}'s flag once", flow.name);
-    };
+    let banc = flows::running_on(flow, BANC_CHANGE, field::BOOT_EVENT_NAME, IMPA_BOOT);
+    let banc = banc
+        .first()
+        .with_context(|| format!("{} has no banc change to {IMPA_BOOT}", flow.name))?;
+    let copy = flow.push(flow.events[*banc as usize].kind.clone());
+    let (_, sets) = gifts::scene_marks(flow, IMPA_SCENE);
+    let at = flows::one(flow, sets, format_args!("sets of {IMPA_SCENE}'s flag"))?;
     flow.link(Link::Next(at), Some(copy))
 }
 

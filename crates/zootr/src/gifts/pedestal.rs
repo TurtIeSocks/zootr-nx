@@ -73,10 +73,9 @@ pub(super) fn in_draw(
     flows: &Flows,
     item: &str,
 ) -> Result<u16> {
-    let at = (flows::events(flow, GRANT).into_iter())
-        .find(|(_, p)| param(p, ACTOR) == Some(SWORD.get()))
-        .with_context(|| format!("{} never grants {SWORD}", flow.name))?
-        .0;
+    let at = flows::running_on(flow, GRANT, ACTOR, SWORD);
+    let at = at.first().copied();
+    let at = at.with_context(|| format!("{} never grants {SWORD}", flow.name))?;
     let next = flow.next(at);
     let callers = flow.links_to(at);
     let first = granting(
@@ -98,9 +97,7 @@ pub(super) fn in_swap(
     item: &str,
 ) -> Result<()> {
     let gear = calls_to(flow, &[call(GEAR, GEAR)]);
-    let [gear] = gear[..] else {
-        bail!("{} calls {GEAR} {} times", flow.name, gear.len());
-    };
+    let gear = flows::one(flow, gear, format_args!("calls to {GEAR}"))?;
     let callers = flow.links_to(gear);
     let grant = granting(
         flow,
@@ -129,10 +126,9 @@ fn while_held(flow: &mut Flowchart, at: u16, held: &Model, sword: &Name) -> Resu
 /// Master Sword, the child's Kokiri Sword) only while Link holds it, as it
 /// does for the shields.
 fn swordless(flow: &mut Flowchart, held: &Model, sword: &Name) -> Result<()> {
-    let set = (flows::events(flow, SET_STRING).into_iter())
-        .find(|(_, p)| param(p, field::VALUE) == Some(sword.get()))
-        .with_context(|| format!("{} never sets {sword}", flow.name))?
-        .0;
+    let set = flows::running_on(flow, SET_STRING, field::VALUE, sword);
+    let set = set.first().copied();
+    let set = set.with_context(|| format!("{} never sets {sword}", flow.name))?;
     while_held(flow, set, held, sword)
 }
 
@@ -141,10 +137,7 @@ fn swordless(flow: &mut Flowchart, held: &Model, sword: &Name) -> Result<()> {
 /// the pose skipped, a swordless adult kept swinging it until a reload
 /// (spike). So the scene hands it over only while he holds it.
 fn posed(flow: &mut Flowchart, held: &Model) -> Result<()> {
-    let poses: Vec<u16> = (flows::events(flow, POSE).into_iter())
-        .filter(|(_, p)| param(p, field::EQUIPMENT_ACTOR_NAME) == Some(SWORD.get()))
-        .map(|(e, _)| e)
-        .collect();
+    let poses = flows::running_on(flow, POSE, field::EQUIPMENT_ACTOR_NAME, SWORD);
     ensure!(!poses.is_empty(), "{} never hands Link {SWORD}", flow.name);
     poses
         .into_iter()

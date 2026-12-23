@@ -94,14 +94,9 @@ impl Graph {
     pub fn gates_of_grant(&self, flow: &str, item: &str) -> Option<Vec<Gate>> {
         let chart = self.flows.as_ref()?.charts.get(flow)?;
         let quoted = format!("{item:?}");
-        let grants: Vec<u16> = (0u16..)
-            .zip(&chart.events)
-            .filter(|(_, e)| {
-                crate::flows::params_of(&e.kind)
-                    .is_some_and(|p| crate::flows::params(p).contains(&quoted))
-            })
-            .map(|(i, _)| i)
-            .collect();
+        let grants: Vec<u16> = chart.matching(|e| {
+            crate::flows::params_of(e).is_some_and(|p| crate::flows::params(p).contains(&quoted))
+        });
         self.gates_of_targets(chart, &grants)
     }
 

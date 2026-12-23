@@ -42,13 +42,8 @@ pub(super) fn settle(
 
 /// The events of `flow` that run a step of the lesson, at least one.
 fn steps(flow: &Flowchart) -> Result<Vec<u16>> {
-    let steps: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(
-            |(_, e)| matches!(&e.kind, EventKind::SubFlow { flowchart, .. } if flowchart == LESSON),
-        )
-        .map(|(i, _)| i)
-        .collect();
+    let steps =
+        flow.matching(|e| matches!(e, EventKind::SubFlow { flowchart, .. } if flowchart == LESSON));
     ensure!(!steps.is_empty(), "{} teaches nothing", flow.name);
     Ok(steps)
 }
@@ -72,11 +67,7 @@ fn untaught(flow: &mut Flowchart, song: &Name) -> Result<()> {
         flow.events[at as usize].kind = without(flow, at)?;
     }
     let got = got_flag(song);
-    let marks: Vec<u16> = (flows::events(flow, SET_BOOL).into_iter())
-        .filter(|(_, p)| param(p, GAME_DATA) == Some(got.as_str()))
-        .map(|(at, _)| at)
-        .collect();
-    for at in marks {
+    for at in flows::running_on(flow, SET_BOOL, GAME_DATA, &got) {
         flow.events[at as usize].kind = without(flow, at)?;
     }
     Ok(())

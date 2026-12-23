@@ -4,35 +4,27 @@
 //! either, he never paid. His talk now asks first whether he's paid: until
 //! then it goes to the early talk, and after it runs on as it did.
 
-use anyhow::{Result, bail};
-use ounce_formats::{EventKind, Flowchart};
+use anyhow::Result;
+use ounce_formats::Flowchart;
 
-use crate::flows::{ask_bool, is_local};
+use crate::flows::{self, ask_bool};
 use crate::known::field;
 
 /// `flow`'s talk asks Bool `paid` first, to the early talk while it's unset.
 pub(super) fn offered_until_paid(flow: &mut Flowchart, paid: &str) -> Result<()> {
     let first = flow.start(field::TALK)?;
-    let early = field::GAME_STARTED_TALK.get();
-    let calls = |e: &EventKind| {
-        matches!(e, EventKind::SubFlow { flowchart, entry_point, .. }
-            if is_local(flow, flowchart) && entry_point == early)
-    };
-    let started: Vec<u16> = ((0u16..).zip(&flow.events))
-        .filter(|(_, e)| calls(&e.kind))
-        .map(|(i, _)| i)
-        .collect();
-    let [started] = started[..] else {
-        bail!("{} doesn't call its early talk once", flow.name);
-    };
+    let started = flows::calls(flow, field::GAME_STARTED_TALK);
+    let started = flows::one(flow, started, "calls to its early talk")?;
     let ask = ask_bool(flow, paid, first, started)?;
     flow.set_start(field::TALK, Some(ask))
 }
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::EventKind;
+
     use super::*;
-    use crate::flows::{self, GAME_DATA};
+    use crate::flows::GAME_DATA;
     use crate::gifts::{GIFTS, WEEDING};
 
     /// After the edit the talk asks the paid Bool: unset runs the early

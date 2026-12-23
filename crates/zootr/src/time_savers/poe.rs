@@ -19,7 +19,7 @@
 use crate::settings::Words;
 use std::sync::LazyLock;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Link, Value};
 use ounce_romfs::Romfs;
 
@@ -195,9 +195,8 @@ pub(super) fn flags(on: &Words) -> Result<Vec<String>> {
 /// The gold comes once: its grant sets the flag `gave`, and a sale with it set
 /// is a plain one. Gives back the grant.
 fn once(f: &mut Flowchart, gave: &str) -> Result<u16> {
-    let [golds] = valued(f, IS_INT, flag::GHOST_SHOP_COUPON_NUM, GOLD)[..] else {
-        bail!("{} doesn't ask once for {GOLD} points", f.name);
-    };
+    let golds = valued(f, IS_INT, flag::GHOST_SHOP_COUPON_NUM, GOLD);
+    let golds = flows::one(f, golds, format_args!("questions on {GOLD} points"))?;
     let plain = f.case(golds, LESS)?;
     let gold = grant(f, actor::OBJ_RUPEE_GOLD)?;
     flows::set_true_after(f, gold, gave)?;
@@ -226,21 +225,13 @@ fn both(f: &mut Flowchart, gold: u16, n: i32) -> Result<()> {
 
 /// The one call that hands over `what`.
 fn grant(f: &Flowchart, what: &Name) -> Result<u16> {
-    let names = |e: &ounce_formats::Event| match &e.kind {
+    let grants = f.matching(|e| match e {
         EventKind::SubFlow { params, .. } => {
             flows::param(params, field::ACTOR_NAME) == Some(what.get())
         }
         _ => false,
-    };
-    let grants: Vec<u16> = (0u16..)
-        .zip(&f.events)
-        .filter(|(_, e)| names(e))
-        .map(|(i, _)| i)
-        .collect();
-    match grants[..] {
-        [at] => Ok(at),
-        _ => bail!("{} hands over {what} {} times", f.name, grants.len()),
-    }
+    });
+    flows::one(f, grants, format_args!("calls handing over {what}"))
 }
 
 #[cfg(test)]

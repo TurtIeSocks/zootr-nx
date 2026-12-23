@@ -134,27 +134,21 @@ pub fn deal(romfs: &Romfs, rewrites: &mut Rewrites, drops: &HashMap<u64, Drop>) 
 /// Anju's Cojiro hand-over is skipped: what led to it goes on to what came
 /// after it, so she still takes the Pocket Cucco if Link has it.
 fn skip_cojiro(flow: &mut Flowchart) -> Result<()> {
-    let calls: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| match &e.kind {
-            EventKind::SubFlow {
-                flowchart,
-                entry_point,
-                params,
-                ..
-            } => {
-                (flowchart.as_str(), entry_point.as_str()) == (HAND_OVER.0.get(), HAND_OVER.1.get())
-                    && params
-                        .iter()
-                        .any(|(_, v)| v.as_str() == Some(item::COJIRO_CUCCO))
-            }
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect();
-    let [call] = calls[..] else {
-        anyhow::bail!("{} hands Cojiro over {} times", flow.name, calls.len());
-    };
+    let calls = flow.matching(|e| match e {
+        EventKind::SubFlow {
+            flowchart,
+            entry_point,
+            params,
+            ..
+        } => {
+            (flowchart.as_str(), entry_point.as_str()) == (HAND_OVER.0.get(), HAND_OVER.1.get())
+                && params
+                    .iter()
+                    .any(|(_, v)| v.as_str() == Some(item::COJIRO_CUCCO))
+        }
+        _ => false,
+    });
+    let call = flows::one(flow, calls, "calls handing Cojiro over")?;
     flows::step_over(flow, call)
 }
 

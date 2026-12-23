@@ -9,7 +9,7 @@
 //! Forest Temple and Sheik stood on it until the Prelude of Light. Her song
 //! scene brings its own Sheik, as all her others do.
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use oot_api::{DoorOfTime, Step};
 use ounce_formats::ainb::Patch;
 use ounce_formats::{Actor, Byml, EventKind, Flowchart, Params, Value, murmur3};
@@ -152,15 +152,9 @@ fn start_forest(
 fn song(flow: &mut Flowchart) -> Result<()> {
     let run = flows::reachable(flow, field::DOOR_OF_TIME_OPEN_DOOR)?;
     let one = |flow: &Flowchart, what| -> Result<u16> {
-        let found = flows::running(flow, what);
-        let [e] = found
-            .into_iter()
-            .filter(|e| run.contains(e))
-            .collect::<Vec<_>>()[..]
-        else {
-            bail!("the song's flow doesn't run {what:?} once");
-        };
-        Ok(e)
+        let mut found = flows::running(flow, what);
+        found.retain(|e| run.contains(e));
+        flows::one(flow, found, format_args!("{} in the song", what.1))
     };
     let asks = one(flow, IS_EXP)?;
     flow.settle(asks, EventKind::YES)?;

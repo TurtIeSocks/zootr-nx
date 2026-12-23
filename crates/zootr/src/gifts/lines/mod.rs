@@ -102,24 +102,18 @@ pub(super) fn repoint(params: &mut Params, from: &str, to: &str) -> Result<()> {
 /// The talks of `flow` saying a line copy naming `item`. Each is said
 /// before the grant, so a chain by level puts one in front of each too.
 pub(super) fn talks(flow: &Flowchart, item: &str) -> Vec<u16> {
-    talking(flow, |m| copy_of(m, item).is_some())
+    flows::talking(flow, |m| copy_of(m, item).is_some())
 }
 
 /// The talks of `flow` saying `line`.
 pub(super) fn saying(flow: &Flowchart, line: &str) -> Vec<u16> {
-    talking(flow, |m| m == line)
+    flows::talking(flow, |m| m == line)
 }
 
-/// The talks of `flow` whose line `says` picks.
-fn talking(flow: &Flowchart, says: impl Fn(&str) -> bool) -> Vec<u16> {
-    (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| match &e.kind {
-            EventKind::Action { params, .. } => param(params, MESSAGE).is_some_and(&says),
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect()
+/// The one talk in `flow` saying the line `label`, whatever file it's in.
+pub(super) fn said(flow: &Flowchart, label: &Name) -> Result<u16> {
+    let talks = flows::talking(flow, |id| id.rsplit(':').next() == Some(label.get()));
+    flows::one(flow, talks, format_args!("talks saying {label}"))
 }
 
 /// The copies the dealt gifts' lines need, one message file each: one

@@ -243,6 +243,16 @@ fn check_cases(names: &[String], labels: &[(i32, String)]) -> Result<()> {
     Ok(())
 }
 
+/// The call that starts a stone's read.
+fn init(flow: &Flowchart) -> Result<u16> {
+    let calls = flow.matching(|e| {
+        matches!(e, EventKind::SubFlow { flowchart, entry_point, .. }
+            if flowchart == INIT.0 && entry_point == INIT.1)
+    });
+    let first = calls.first().copied();
+    first.with_context(|| format!("no call to {}::{}", INIT.0, INIT.1))
+}
+
 /// Reading a stone sets its [`read_flag`], then shows its line and nothing
 /// else: no first-read talk, no closing rumor. `gate` is what the stone
 /// asks Link for before it speaks. `cases` are the stones by the query's
@@ -255,14 +265,7 @@ pub fn quiet(
 ) -> Result<()> {
     ensure!(gate.on(), "quiet is only for a seed whose stones speak");
     flows::edit(romfs, rewrites, FLOW, |flow| {
-        let init = (0u16..)
-            .zip(&flow.events)
-            .find(|(_, e)| {
-                matches!(&e.kind, EventKind::SubFlow { flowchart, entry_point, .. }
-                    if flowchart == INIT.0 && entry_point == INIT.1)
-            })
-            .map(|(i, _)| i)
-            .with_context(|| format!("no call to {}::{}", INIT.0, INIT.1))?;
+        let init = init(flow)?;
         let read = flows::only(flow, READ)?;
         let which = which(flow, cases, read)?;
         // The line ends the read, whatever asked Link for it.
@@ -877,13 +880,16 @@ mod tests {
         let asked = flows::only(&flow, flows::IN_POUCH).unwrap();
         assert_eq!(talk(&flow), asked);
         assert_eq!(asked_of(&flow, asked), gem);
-        assert_eq!(flow.case(asked, EventKind::YES).unwrap(), init(&flow));
+        assert_eq!(
+            flow.case(asked, EventKind::YES).unwrap(),
+            init(&flow).unwrap()
+        );
         let navi = flow.case(asked, EventKind::NO).unwrap();
         assert!(talked(&flow, navi), "no gem still gets {navi}, not a talk");
         // The read still ends at the stone's line.
         let read = flows::only(&flow, READ).unwrap();
         assert_eq!(
-            flow.next(init(&flow)),
+            flow.next(init(&flow).unwrap()),
             Some(flows::only(&flow, WHICH).unwrap())
         );
         assert_eq!(flow.next(read), None);
@@ -892,18 +898,6 @@ mod tests {
     /// The event `flow`'s `Talk` entry starts at.
     fn talk(flow: &Flowchart) -> u16 {
         flow.start(field::TALK).unwrap()
-    }
-
-    /// The call that starts a stone's read.
-    fn init(flow: &Flowchart) -> u16 {
-        (0u16..)
-            .zip(&flow.events)
-            .find(|(_, e)| {
-                matches!(&e.kind, EventKind::SubFlow { flowchart, entry_point, .. }
-                    if flowchart == INIT.0 && entry_point == INIT.1)
-            })
-            .map(|(i, _)| i)
-            .unwrap()
     }
 
     /// Whether event `at` is the call that talks instead, for a stone that

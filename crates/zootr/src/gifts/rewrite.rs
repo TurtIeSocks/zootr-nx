@@ -7,16 +7,12 @@ use crate::gamedata::got_item;
 
 /// The events of `flow` asking whether a wait is over.
 fn waits(flow: &Flowchart) -> Vec<u16> {
-    (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| match &e.kind {
-            EventKind::Switch { actor, query, .. } => {
-                flow.actor_of(*actor).queries[*query as usize].contains(&**ELAPSED)
-            }
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect()
+    flow.matching(|e| match e {
+        EventKind::Switch { actor, query, .. } => {
+            flow.actor_of(*actor).queries[*query as usize].contains(&**ELAPSED)
+        }
+        _ => false,
+    })
 }
 
 /// Answer every `ELAPSED` query in `flow` as over, so nothing waits.
@@ -76,22 +72,10 @@ fn pouch_call(e: &EventKind) -> Option<(&str, Option<&str>)> {
 
 /// `flow`'s one call to `GetPouchContent::<entry>`, naming `name` if given.
 pub(super) fn only_call(flow: &Flowchart, entry: &str, name: Option<&str>) -> Result<u16> {
-    let calls: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| {
-            pouch_call(&e.kind)
-                .is_some_and(|(at, n)| at == entry && name.is_none_or(|w| n == Some(w)))
-        })
-        .map(|(i, _)| i)
-        .collect();
-    match calls[..] {
-        [at] => Ok(at),
-        _ => bail!(
-            "{} calls {POUCH}::{entry} {} times, not once",
-            flow.name,
-            calls.len()
-        ),
-    }
+    let calls = flow.matching(|e| {
+        pouch_call(e).is_some_and(|(at, n)| at == entry && name.is_none_or(|w| n == Some(w)))
+    });
+    flows::one(flow, calls, format_args!("calls to {POUCH}::{entry}"))
 }
 
 pub(super) fn in_place(flow: &mut Flowchart, item: &str) -> Result<()> {
@@ -146,24 +130,20 @@ fn undress(entry_point: &mut String) {
 
 /// The events that make any of `calls`.
 pub(super) fn calls_to(flow: &Flowchart, calls: &[Call]) -> Vec<u16> {
-    (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| match &e.kind {
-            EventKind::SubFlow {
-                flowchart,
-                entry_point,
-                ..
-            } => calls.iter().any(|&Call(chart, entry)| {
-                entry_point == entry
-                    && match chart {
-                        None => is_local(flow, flowchart),
-                        Some(chart) => flowchart == chart,
-                    }
-            }),
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect()
+    flow.matching(|e| match e {
+        EventKind::SubFlow {
+            flowchart,
+            entry_point,
+            ..
+        } => calls.iter().any(|&Call(chart, entry)| {
+            entry_point == entry
+                && match chart {
+                    None => is_local(flow, flowchart),
+                    Some(chart) => flowchart == chart,
+                }
+        }),
+        _ => false,
+    })
 }
 
 /// Rename `from` to `to` in every call to `call` naming it, at least one.
@@ -285,19 +265,12 @@ pub(super) fn leaves(link: &Link) -> Option<u16> {
 /// The event of `flow` giving `keep`, the one sub-flow call naming it that
 /// another gift hasn't `taken`.
 pub(super) fn giving(flow: &Flowchart, keep: &str, taken: &BTreeSet<u16>) -> Result<u16> {
-    let calls: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(i, _)| !taken.contains(i))
-        .filter(|(_, e)| match &e.kind {
-            EventKind::SubFlow { params, .. } => names_item(params, &[keep]),
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect();
-    match calls[..] {
-        [call] => Ok(call),
-        _ => bail!("{} gives {keep} {} times, not once", flow.name, calls.len()),
-    }
+    let mut calls = flow.matching(|e| match e {
+        EventKind::SubFlow { params, .. } => names_item(params, &[keep]),
+        _ => false,
+    });
+    calls.retain(|call| !taken.contains(call));
+    flows::one(flow, calls, format_args!("events giving {keep}"))
 }
 
 /// The events of `flow` asking whether Link holds a level of the `ask`

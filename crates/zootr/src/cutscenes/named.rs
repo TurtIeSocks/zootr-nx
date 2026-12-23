@@ -451,23 +451,15 @@ const ENTRY_LEN: usize = 40;
 /// and the ducking only the landing released is never asked for (#910).
 pub(crate) fn lake_ride(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
     let summit = flows::current(romfs, out, flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL)?;
-    let [banc] = flows::running(&summit, BANC_CHANGE)[..] else {
-        bail!("{} doesn't change the map once", summit.name);
-    };
+    let banc = flows::only(&summit, BANC_CHANGE)?;
     let model = flows::model(&summit, BANC_CHANGE, banc)?;
     let mut params = model.params.clone();
     for (key, to) in LAKE_RIDE_TO {
         flows::set(&mut params, key, flows::string(to))?;
     }
     flows::edit(romfs, out, flow::NPC_KAEPORA_LAKE_HYLIA, |f| {
-        let lands: Vec<u16> = (0u16..)
-            .zip(&f.events)
-            .filter(|(_, e)| transition(f, &e.kind) == Some(&**OWL_RIDES[0]))
-            .map(|(i, _)| i)
-            .collect();
-        let [at] = lands[..] else {
-            bail!("{} doesn't land once", f.name);
-        };
+        let lands = f.matching(|e| transition(f, e) == Some(&**OWL_RIDES[0]));
+        let at = flows::one(f, lands, "landings")?;
         let EventKind::Action { next, .. } = f.events[at as usize].kind else {
             bail!("{} event {at} isn't an action", f.name);
         };
@@ -491,16 +483,7 @@ pub(crate) fn lake_ride(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
 pub(super) fn silent_yes(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
     for (name, line) in owl_yes() {
         flows::edit(romfs, out, name, |f| {
-            let said: Vec<u16> = (0u16..)
-                .zip(&f.events)
-                .filter(|(_, e)| match &e.kind {
-                    EventKind::Action { params, .. } => {
-                        flows::param(params, field::MESSAGE_ID) == Some(line.as_str())
-                    }
-                    _ => false,
-                })
-                .map(|(i, _)| i)
-                .collect();
+            let said = flows::talking(f, |id| id == line);
             ensure!(!said.is_empty(), "{name} never says {line}");
             for at in said {
                 flows::step_over(f, at)?;
@@ -695,16 +678,7 @@ mod tests {
         // Neither owl says a line after Link picks yes: nothing leads to it.
         for (name, line) in owl_yes() {
             let f = parsed(name);
-            let said: Vec<u16> = (0u16..)
-                .zip(&f.events)
-                .filter(|(_, e)| match &e.kind {
-                    EventKind::Action { params, .. } => {
-                        flows::param(params, field::MESSAGE_ID) == Some(line.as_str())
-                    }
-                    _ => false,
-                })
-                .map(|(i, _)| i)
-                .collect();
+            let said = flows::talking(&f, |id| id == line);
             assert!(!said.is_empty(), "{name} never says {line}");
             for at in said {
                 assert!(f.links_to(at).is_empty(), "{name} still runs event {at}");

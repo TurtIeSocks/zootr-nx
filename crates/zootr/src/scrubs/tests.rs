@@ -2,15 +2,14 @@ use std::collections::HashMap;
 
 use ounce_formats::{EntryPoint, EventKind, Flowchart, Value};
 
-use super::events::{calls, with};
 use super::placements::{seller, sells};
 use super::sales::{run_into, secret};
 use super::spots::{Branch, RED, edits, plain};
 use super::*;
 use crate::checks::Drop;
 use crate::flows::{
-    self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, IS_STRING, Rewrites, events, held,
-    held_at, param, reachable,
+    self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, IS_STRING, Rewrites, calls, events,
+    held, held_at, param, reachable, running_on,
 };
 use crate::game::dev_dump;
 use crate::known::field::VALUE;
@@ -83,16 +82,16 @@ fn written_at(at: &[(usize, impl AsRef<str>)], scrubs: Asking) -> Option<(Flowch
 }
 
 fn head(flow: &Flowchart) -> u16 {
-    let compares = with(flow, IS_STRING, GAME_DATA, TEMP);
-    let heads = with(flow, IS_STRING, VALUE, HEAD);
+    let compares = running_on(flow, IS_STRING, GAME_DATA, TEMP);
+    let heads = running_on(flow, IS_STRING, VALUE, HEAD);
     heads.into_iter().find(|e| compares.contains(e)).unwrap()
 }
 
 /// What the pouch root's chain sells `item` as: the call's item and price.
 fn branch(flow: &Flowchart, item: &str) -> Option<String> {
-    let compares = with(flow, IS_STRING, GAME_DATA, TEMP);
+    let compares = running_on(flow, IS_STRING, GAME_DATA, TEMP);
     let root = reachable(flow, ROOT).unwrap();
-    let hit = with(flow, IS_STRING, VALUE, item)
+    let hit = running_on(flow, IS_STRING, VALUE, item)
         .into_iter()
         .find(|e| compares.contains(e) && root.contains(e))?;
     let at = flow.case(hit, EventKind::YES).unwrap();
@@ -135,7 +134,7 @@ fn a_changed_pouch_scrub_sells_its_item_ahead_of_the_vanilla_chain() {
     assert_eq!(head(&after), head(&before));
     let root = reachable(&after, ROOT).unwrap();
     assert!(root.contains(&head(&after)), "vanilla chain cut off");
-    let vanilla = with(&after, IS_STRING, GAME_DATA, TEMP);
+    let vanilla = running_on(&after, IS_STRING, GAME_DATA, TEMP);
     for e in [
         head(&after),
         after.case(head(&after), EventKind::NO).unwrap(),
@@ -186,9 +185,9 @@ fn called(flow: &Flowchart, entry: &str) -> Vec<String> {
 
 /// Where the pouch root's compare for `item` goes on a match.
 fn sale(flow: &Flowchart, item: &str) -> u16 {
-    let compares = with(flow, IS_STRING, GAME_DATA, TEMP);
+    let compares = running_on(flow, IS_STRING, GAME_DATA, TEMP);
     let root = reachable(flow, ROOT).unwrap();
-    let hit = with(flow, IS_STRING, VALUE, item)
+    let hit = running_on(flow, IS_STRING, VALUE, item)
         .into_iter()
         .find(|e| compares.contains(e) && root.contains(e))
         .unwrap();
@@ -646,7 +645,7 @@ fn riddle_sales(flow: &Flowchart) -> Vec<(String, Vec<String>, bool)> {
         .map(|sale| {
             let opens = run_into(flow, sale);
             let shown = (opens.iter())
-                .filter(|e| with(flow, SET_STRING, GAME_DATA, SELECTED).contains(e))
+                .filter(|e| running_on(flow, SET_STRING, GAME_DATA, SELECTED).contains(e))
                 .map(|&e| sold(flow, e, VALUE))
                 .collect();
             let hearts = opens.iter().any(|e| gauges.contains(e));
@@ -705,7 +704,7 @@ fn two_scrubs_selling_one_item_share_a_branch() {
     let Some((_, after)) = written(&[(KOKIRI, "Item_L"), (LW_STICKS, "Item_L")]) else {
         return;
     };
-    let compares = with(&after, IS_STRING, VALUE, "Item_L");
+    let compares = running_on(&after, IS_STRING, VALUE, "Item_L");
     assert_eq!(compares.len(), 1);
 }
 

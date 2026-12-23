@@ -45,17 +45,13 @@ fn one_cucco(f: &mut Flowchart) -> Result<()> {
 /// The find's question on the count, whose none cheers and goes on to
 /// count the find, and his shout's, the other one.
 fn asks(f: &Flowchart) -> Result<(u16, u16)> {
-    let [add] = valued(f, ADD, COUNT, 1)[..] else {
-        bail!("{} doesn't count a find once", f.name);
-    };
+    let add = flows::one(f, valued(f, ADD, COUNT, 1), "counts of a find")?;
     let counts = |q: &u16| {
         f.case(*q, NONE)
             .is_ok_and(|cheer| f.next(cheer) == Some(add))
     };
-    let all = (flows::events(f, BRANCH).into_iter())
-        .filter(|(_, p)| flows::param(p, GAME_DATA) == Some(COUNT.get()))
-        .map(|(i, _)| i);
-    let (finds, shouts): (Vec<u16>, Vec<u16>) = all.partition(counts);
+    let all = flows::running_on(f, BRANCH, GAME_DATA, COUNT);
+    let (finds, shouts): (Vec<u16>, Vec<u16>) = all.into_iter().partition(counts);
     match (&finds[..], &shouts[..]) {
         ([find], [shout]) => Ok((*find, *shout)),
         _ => bail!(

@@ -550,6 +550,15 @@ impl Flowchart {
         Ok(())
     }
 
+    /// The events that `is` picks, the first in the file first.
+    pub fn matching(&self, is: impl Fn(&EventKind) -> bool) -> Vec<u16> {
+        (0u16..)
+            .zip(&self.events)
+            .filter(|(_, e)| is(&e.kind))
+            .map(|(i, _)| i)
+            .collect()
+    }
+
     /// The entry point `name`.
     pub fn entry(&self, name: &str) -> Option<&EntryPoint> {
         self.entry_points.iter().find(|e| e.name == name)
@@ -960,6 +969,16 @@ mod tests {
             ],
             pool: Vec::new(),
         }
+    }
+
+    #[test]
+    fn events_are_picked_by_what_they_are() {
+        let flow = sample();
+        let calls = flow.matching(|e| matches!(e, EventKind::SubFlow { .. }));
+        assert_eq!(calls, [4]);
+        let ends = flow.matching(|e| e.after().next().is_none());
+        assert_eq!(ends, [3, 6]);
+        assert!(flow.matching(|_| false).is_empty());
     }
 
     fn reparse(flow: &Flowchart) -> Flowchart {

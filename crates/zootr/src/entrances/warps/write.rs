@@ -33,9 +33,7 @@ pub fn write(romfs: &Romfs, out: &mut Rewrites, warps: &Warps) -> Result<()> {
             crate::cutscenes::lake_ride(romfs, out)?;
         }
         flows::edit(romfs, out, owl.flow, |f| {
-            let [at] = flows::running(f, BANC_CHANGE)[..] else {
-                anyhow::bail!("{} doesn't change the map once", f.name);
-            };
+            let at = flows::only(f, BANC_CHANGE)?;
             aim(flows::params_mut(&mut f.events[at as usize].kind), to)
         })?;
     }
@@ -46,11 +44,9 @@ pub fn write(romfs: &Romfs, out: &mut Rewrites, warps: &Warps) -> Result<()> {
 /// prompt. The child's Requiem after the Spirit Temple's sage scene lands
 /// on the Colossus's pad, where that scene's boot plays.
 fn songs(f: &mut Flowchart, warps: &Warps) -> Result<()> {
-    let calls: Vec<u16> = (0u16..)
-        .zip(&f.events)
-        .filter(|(_, e)| matches!(&e.kind, EventKind::SubFlow { entry_point, .. } if entry_point == flow::OCARINA_WARP.get()))
-        .map(|(i, _)| i)
-        .collect();
+    let calls = f.matching(|e| {
+        matches!(e, EventKind::SubFlow { entry_point, .. } if entry_point == flow::OCARINA_WARP.get())
+    });
     ensure!(
         calls.len() == SONGS.len(),
         "{} calls its warp {} times",

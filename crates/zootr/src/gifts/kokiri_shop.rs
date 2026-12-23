@@ -25,7 +25,7 @@ fn given_once(f: &mut Flowchart) -> Result<()> {
     let present = present(f)?;
     let cases = f.events[present as usize].kind.cases().to_vec();
     // The first gift: its line, the grant, then the vanilla Bool.
-    let line = said(f, field::TALK_0100)?;
+    let line = lines::said(f, field::TALK_0100)?;
     let marked = sets(
         f,
         flag::HAVE_TALKED_NPC_KOKIRI_001_SHOP_CHILD_PRESENT_DEKU_SHIELD,
@@ -59,51 +59,18 @@ fn given_once(f: &mut Flowchart) -> Result<()> {
 
 /// The call to `present_DekuSheld`, the vanilla gift.
 fn present(f: &Flowchart) -> Result<u16> {
-    let calls: Vec<u16> = (0u16..)
-        .zip(&f.events)
-        .filter(|(_, e)| {
-            matches!(&e.kind, EventKind::SubFlowSwitch { flowchart, entry_point, .. }
-                if flowchart.is_empty() && entry_point == flow::PRESENT_DEKU_SHELD.get())
-        })
-        .map(|(i, _)| i)
-        .collect();
-    match calls[..] {
-        [one] => Ok(one),
-        _ => bail!(
-            "{} calls {} {} times",
-            f.name,
-            flow::PRESENT_DEKU_SHELD,
-            calls.len()
-        ),
-    }
-}
-
-/// The one talk saying `label`.
-fn said(f: &Flowchart, label: &Name) -> Result<u16> {
-    let says = |p: &Params| {
-        param(p, field::MESSAGE_ID).is_some_and(|m| m.rsplit(':').next() == Some(label.get()))
-    };
-    let talks: Vec<u16> = (0u16..)
-        .zip(&f.events)
-        .filter(|(_, e)| matches!(&e.kind, EventKind::Action { params, .. } if says(params)))
-        .map(|(i, _)| i)
-        .collect();
-    match talks[..] {
-        [one] => Ok(one),
-        _ => bail!("{} says {label} {} times", f.name, talks.len()),
-    }
+    let calls = f.matching(|e| {
+        matches!(e, EventKind::SubFlowSwitch { flowchart, entry_point, .. }
+            if flowchart.is_empty() && entry_point == flow::PRESENT_DEKU_SHELD.get())
+    });
+    let what = format_args!("calls to {}", flow::PRESENT_DEKU_SHELD);
+    flows::one(f, calls, what)
 }
 
 /// The one event setting the Bool `name`.
 fn sets(f: &Flowchart, name: &Name) -> Result<u16> {
-    let at: Vec<u16> = (flows::events(f, SET_BOOL).into_iter())
-        .filter(|(_, p)| param(p, GAME_DATA) == Some(name.get()))
-        .map(|(i, _)| i)
-        .collect();
-    match at[..] {
-        [one] => Ok(one),
-        _ => bail!("{} sets {name} {} times", f.name, at.len()),
-    }
+    let sets = flows::running_on(f, SET_BOOL, GAME_DATA, name);
+    flows::one(f, sets, format_args!("sets of {name}"))
 }
 
 #[cfg(test)]

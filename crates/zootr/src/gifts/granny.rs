@@ -56,9 +56,8 @@ pub(super) fn open(
         flow.case(choice, EventKind::NO)?,
     );
     let lack = flow.case(has, EventKind::NO)?;
-    let sets_price = (flows::events(flow, SET_INT).into_iter())
-        .find(|(_, p)| param(p, GAME_DATA) == Some(PRICE_INT))
-        .map(|(i, _)| i)
+    let sets_price = flows::running_on(flow, SET_INT, GAME_DATA, PRICE_INT);
+    let sets_price = (sets_price.first().copied())
         .with_context(|| format!("{} sets no {PRICE_INT}", flow.name))?;
     let bottled = next_of(flow, sets_price)?;
     let thanks = flow.events[bottled as usize].kind.after().next();
@@ -107,9 +106,8 @@ const MESSAGE: &Name = field::MESSAGE_ID;
 /// Her talk runs her shop, skipping the trade chain's lines.
 fn straight_to_the_shop(flow: &mut Flowchart) -> Result<()> {
     let talk = flow.start(field::TALK)?;
-    let [buy] = calls_to(flow, &[local(flow::BUY_BLUE_POTION)])[..] else {
-        bail!("{} runs its shop other than once", flow.name);
-    };
+    let buy = flows::calls(flow, flow::BUY_BLUE_POTION);
+    let buy = flows::one(flow, buy, "calls to its shop")?;
     flow.link(Link::Next(talk), Some(buy))
 }
 

@@ -22,12 +22,13 @@
 
 use std::collections::HashMap;
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use oot_api::{MarketItemBottleTutorialEvent, Placement, Step};
 use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use super::display::Prop;
+use super::lines;
 use super::{Call, GIFTS, get, item_at};
 use crate::actors::Tables;
 use crate::checks::Drop;
@@ -67,7 +68,7 @@ const PLAYING: Step = MarketItemBottleTutorialEvent::Playing;
 /// without a word about a bug, the bottled bug goes on the shelf, and the
 /// quest's last step runs after its `Playing` one.
 pub(super) fn ends_with_the_gift(flow: &mut Flowchart) -> Result<()> {
-    let handed = said(flow, HANDED)?;
+    let handed = lines::said(flow, HANDED)?;
     // Neither way into the keeper's bug story. The way that marks him as
     // talked to still marks him, and then hands the gift over.
     let marked = sets(flow, FIRST_TALK)?;
@@ -83,7 +84,7 @@ pub(super) fn ends_with_the_gift(flow: &mut Flowchart) -> Result<()> {
     // `Playing`, the shelf, ended, `Complete`. Begun stays set, or the shop
     // door tells Link about a bug that never got out.
     let started = sets(flow, STARTED)?;
-    flow.link_all(flow.links_to(said(flow, SCOOP)?), Some(started))?;
+    flow.link_all(flow.links_to(lines::said(flow, SCOOP)?), Some(started))?;
     // The shelf, on a copy of its own setter: the vanilla one goes on to
     // empty the bottle the bug was caught in, which is now the gift's.
     let mut shelf = flow.events[sets(flow, ON_SHELF)? as usize].kind.clone();
@@ -136,61 +137,23 @@ pub(crate) fn rename(
 
 /// The one event in `flow` asking whether the Bool `name` is set.
 fn asks(flow: &Flowchart, name: &Name) -> Result<u16> {
-    let found: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| match &e.kind {
-            EventKind::Switch { params, .. } => param(params, GAME_DATA) == Some(name),
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect();
-    let [one] = found[..] else {
-        bail!("{FLOW} asks {name} {} times, not once", found.len());
-    };
-    Ok(one)
+    let asks = flow.matching(|e| match e {
+        EventKind::Switch { params, .. } => param(params, GAME_DATA) == Some(name),
+        _ => false,
+    });
+    flows::one(flow, asks, format_args!("questions on {name}"))
 }
 
 /// The one event in `flow` moving the quest to its `PLAYING` step.
 fn playing(flow: &Flowchart) -> Result<u16> {
-    let found = steps::moves_to(flow, PLAYING);
-    let [one] = found[..] else {
-        let (step, times) = (PLAYING.name(), found.len());
-        bail!("{FLOW} runs {step} {times} times, not once");
-    };
-    Ok(one)
+    let moves = steps::moves_to(flow, PLAYING);
+    flows::one(flow, moves, format_args!("moves to {}", PLAYING.name()))
 }
 
 /// The one event in `flow` that sets `name`.
 fn sets(flow: &Flowchart, name: &Name) -> Result<u16> {
-    let found: Vec<u16> = (flows::running(flow, SET_BOOL).into_iter())
-        .filter(|&i| match &flow.events[i as usize].kind {
-            EventKind::Action { params, .. } => param(params, GAME_DATA) == Some(name),
-            _ => false,
-        })
-        .collect();
-    let [one] = found[..] else {
-        bail!("{FLOW} sets {name} {} times, not once", found.len());
-    };
-    Ok(one)
-}
-
-/// The one talk in `flow` saying the line `label`.
-fn said(flow: &Flowchart, label: &Name) -> Result<u16> {
-    let says = |params: &ounce_formats::Params| {
-        param(params, field::MESSAGE_ID).is_some_and(|m| m.rsplit(':').next() == Some(label.get()))
-    };
-    let talks: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| match &e.kind {
-            EventKind::Action { params, .. } => says(params),
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect();
-    let [one] = talks[..] else {
-        bail!("{FLOW} says {label} {} times", talks.len());
-    };
-    Ok(one)
+    let sets = flows::running_on(flow, SET_BOOL, GAME_DATA, name);
+    flows::one(flow, sets, format_args!("sets of {name}"))
 }
 
 #[cfg(test)]
