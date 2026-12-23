@@ -15,11 +15,11 @@ use ounce_formats::{EventKind, Flowchart};
 use ounce_romfs::Romfs;
 
 use super::{Fish, VANILLA};
-use crate::checks::Drop;
+use crate::checks::{self, Drop};
 use crate::flows::{self, Rewrites, string};
 use crate::gifts::levels::Level;
+use crate::grant;
 use crate::known::{Name, flow};
-use crate::{gifts, grant};
 
 /// The pond's flow, the sub-entry its catch calls to talk the size, and
 /// the one the size talk ends in when Link lets the fish go.
@@ -63,7 +63,7 @@ fn gate(
     let release = release_call(flow, size);
     let mut next = size;
     for f in fish.iter().rev() {
-        let item = gifts::item_at(drops, f.hash, VANILLA);
+        let item = checks::item_at(drops, f.hash, VANILLA);
         let grant = inline.push(flow, string(item), Some(release))?;
         let got = bools.once(flow, string(&f.got()), next, grant)?;
         level.chain(flow, item, grant)?;

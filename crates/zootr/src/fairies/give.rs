@@ -11,13 +11,13 @@ use ounce_romfs::Romfs;
 use zootr_hook::fairies::{DUE, EVENT};
 
 use super::{Fairy, VANILLA, kept};
-use crate::checks::Drop;
+use crate::checks::{self, Drop};
 use crate::flows::{self, Rewrites, string};
 use crate::gamedata::{GameData, Op};
 use crate::gifts::levels::Level;
 use crate::shows::{and, any, by_name, not};
 use crate::steps::{BANC, arg};
-use crate::{gifts, grant, rsdb};
+use crate::{grant, rsdb};
 
 /// The fairies dealt another item: each gives through [`EVENT`].
 fn dealt<'a>(
@@ -69,7 +69,7 @@ pub(crate) fn entry(
         let bools = flows::Bools::load(flow)?;
         let mut next = crate::steps::quiet_end(flow, &wait);
         for f in dealt(fairies, drops).rev() {
-            let item = gifts::item_at(drops, f.hash, VANILLA);
+            let item = checks::item_at(drops, f.hash, VANILLA);
             let grant = inline.push(flow, string(item), Some(next))?;
             let got = bools.once(flow, string(&f.got()), next, grant)?;
             level.chain(flow, item, grant)?;

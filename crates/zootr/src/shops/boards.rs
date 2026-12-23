@@ -11,47 +11,26 @@
 //! it hears otherwise: one that loaded after its goods spoke stood behind
 //! an item still for sale (live, 2026-12-16).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::vec3::{dist, flat};
+use ounce_formats::vec3::flat;
 use ounce_formats::{Byml, BymlMap};
 
+use super::Slot;
 use super::gaps::ROW;
-use super::{Found, Slot};
 use crate::checks::{DYNAMIC, GYAML, hash_of, vec3};
 use crate::checks::{copy_hash, rehash};
 use crate::heights;
-use crate::known::{Name, actor, field};
+use crate::holders::shops::BOARD;
+use crate::known::field;
 use crate::shape::rotation;
 
-/// The board's actor.
-pub(super) const BOARD: &Name = actor::SHOP_BOARD_SOLD_OUT;
 /// How far behind its goods a board stands, in metres: what the vanilla
 /// game leaves behind its bottles, the least it leaves anywhere.
 const BEHIND: f32 = 0.17;
-/// A vanilla board this close to goods is theirs.
-const NEAR: f32 = 0.4;
 /// The "step" a board's hash is made by, past any slot's real steps.
 const STEP: usize = 64;
-
-/// A vanilla board, in one map file.
-pub(super) struct Vanilla {
-    pub adult: bool,
-    pub area: String,
-    pub pos: [f32; 3],
-    pub presence: Option<crate::world::Presence>,
-}
-
-impl Vanilla {
-    /// Whether this board stands behind `goods`, at the same times.
-    pub fn backs(&self, goods: &Found) -> bool {
-        self.adult == goods.adult
-            && self.area == goods.area
-            && self.presence == goods.presence
-            && dist(self.pos, goods.pos) < NEAR
-    }
-}
 
 /// A board to stand behind a goods placement.
 #[derive(Clone, Copy)]
@@ -156,14 +135,6 @@ fn link(goods: &mut Byml, of: u64, to: u64) -> Result<()> {
     Ok(())
 }
 
-/// The vanilla boards in a map's placements, by hash.
-pub(super) fn hashes(actors: &[Byml]) -> HashSet<u64> {
-    (actors.iter())
-        .filter(|a| crate::checks::str_field(a, GYAML) == Some(BOARD.get()))
-        .filter_map(hash_of)
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -171,12 +142,13 @@ mod tests {
     use crate::checks::{Drop, actors, bancs, str_field};
     use crate::game::dev_dump;
     use crate::gamedata::{self, GameData};
-    use crate::known::item;
+    use crate::known::{actor, item};
     use crate::settings::{NewGame, Setting, ShopSlots, Words};
-    use crate::shops::signs::{COUNTED, signs_of};
-    use crate::shops::{Shelves, slots};
+    use crate::shops::signs::COUNTED;
+    use crate::shops::{Shelves, signs_of, slots, sold_out};
     use crate::world::presence_of;
     use ounce_formats::murmur3;
+    use ounce_formats::vec3::dist;
 
     /// How far turn `a` is from turn `b`.
     fn apart(a: f32, b: f32) -> f32 {
@@ -278,7 +250,7 @@ mod tests {
                 continue;
             }
             let list = actors(&root).unwrap();
-            let all = hashes(list);
+            let all = sold_out(list);
             for slot in &slots {
                 for &of in slot.placements.iter().filter(|p| vanilla.contains_key(p)) {
                     for goods in [of, copy_hash(of, 1)] {

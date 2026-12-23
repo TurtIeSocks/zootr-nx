@@ -282,7 +282,7 @@ impl Table {
             for actor in actors(&doc.root)? {
                 // A randomizer writes Goron City's trail door plain, so its
                 // block lacks the first-visit scene.
-                let plain = crate::goron_door::plain_copy(actor)?;
+                let plain = super::goron::plain_copy(actor)?;
                 let actor = plain.as_ref().unwrap_or(actor);
                 let Some(dynamic) = door_of_actor(actor) else {
                     continue;

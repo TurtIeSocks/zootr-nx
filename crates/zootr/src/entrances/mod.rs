@@ -17,6 +17,7 @@ pub mod blows;
 pub mod boss;
 pub mod bridge;
 pub mod doorstep;
+pub mod goron;
 pub mod grotto_door;
 pub mod grotto_seen;
 pub mod grottos;

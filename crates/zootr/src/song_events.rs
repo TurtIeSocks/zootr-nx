@@ -10,7 +10,7 @@ use ounce_formats::{Byml, BymlDoc, Fields, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, pack_path};
 
 use crate::actors::{
-    MODEL, TABLE, actor_path, component, doc, event_in, path_of, raw, with_ref, write_clone,
+    MODEL, TABLE, actor_path, component, doc, path_of, raw, with_ref, write_clone,
 };
 use crate::copies::model_info;
 use crate::flows;
@@ -19,12 +19,7 @@ use crate::known::{Name, field};
 pub(crate) const REPLACE: &Name = field::REPLACE_EVENT_PARAM;
 pub(crate) const EVENT_NAME: &Name = crate::known::flow::EVENT_NAME;
 
-pub(crate) use crate::actors::{runs, target};
-
-/// The `EventSetting` row a song runs at `pack`'s actor.
-pub(crate) fn event_of(pack: &ActorPack) -> Result<String> {
-    event_in(pack, REPLACE)
-}
+pub(crate) use crate::actors::{event_of, runs, target};
 
 /// Pack `name`: `template`'s, plus its own actor, table and song event
 /// param naming `event` in place of `template_event` in each of its fields,

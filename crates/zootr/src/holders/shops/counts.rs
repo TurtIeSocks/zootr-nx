@@ -17,7 +17,7 @@ impl Counts {
     /// Every slot of every shop.
     pub const EVERY: Self = Self::each(ShopSlots::Eight);
 
-    pub(super) const fn each(slots: ShopSlots) -> Self {
+    pub const fn each(slots: ShopSlots) -> Self {
         Self {
             slots: Some(slots),
             seed: 0,
@@ -34,7 +34,7 @@ impl Counts {
     }
 
     /// Whether `slot` sells a check.
-    pub(super) fn deal(self, slot: &Slot) -> bool {
+    pub fn deal(self, slot: &Slot) -> bool {
         let shop = SHOPS
             .iter()
             .position(|s| *s == slot.shop)
@@ -57,7 +57,7 @@ impl Counts {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::shops::{SOURCES, checks, is_holder, is_shop, slots};
+    use crate::holders::shops::{SOURCES, checks, is_holder, is_shop, slots};
 
     #[test]
     fn random_slots_roll_one_to_eight_for_each_shop() {

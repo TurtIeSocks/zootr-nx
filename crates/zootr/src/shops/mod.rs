@@ -1,57 +1,44 @@
 //! Shopsanity: shelf slots as checks. Each check slot gets an actor of its
 //! own, built from its vanilla goods' pack and the seed's item, that sells
-//! the item once at a price rolled from the seed.
+//! the item once at a price rolled from the seed. The slots themselves are
+//! `holders::shops`.
 
 pub mod bags;
 mod boards;
 pub mod bombs;
 mod captions;
-mod counts;
 pub(crate) mod cursors;
 mod gaps;
 pub mod gate;
-mod goods;
 mod price;
 pub mod rupees;
 mod signs;
 pub mod sold;
 mod steps;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::vec3::dist;
-use ounce_formats::{Byml, BymlDoc, Fields, Flowchart};
+use ounce_formats::{Byml, BymlDoc, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Cursor;
 
-use crate::checks::{
-    self, Drop, Filler, GYAML, ItemCheck, actors, bancs, hash_of, str_field, vec3,
-};
-use crate::flows::{IS_STRING, Model};
-use crate::gifts;
-use crate::known::{MapName, Name, actor, field, flag, map};
-use crate::per_dump::PerDump;
-
 use crate::actors::{Tables, pouch_actor};
+use crate::checks::{self, Drop, GYAML};
+use crate::flows::{IS_STRING, Model};
 use crate::heights;
+use crate::known::{Name, field, flag};
 use crate::made::Items;
 use crate::standins::{Stand, StandIn};
-use crate::world::{Presence, presence_of};
+
+pub use crate::holders::shops::*;
 pub use captions::captions;
-pub use counts::Counts;
 pub use gaps::gaps;
 pub use price::{OFFERINGS, Offering, offering, offerings};
 pub use steps::Shelves;
 
-/// A shop check's `file`, since its slot spans several map files.
-pub const FILE: &str = "Shop";
-const GOODS: &str = "Shop_";
 /// The goods' name under the browse cursor.
 const SELECTED: &Name = flag::SHOP_SELECT_ITEM_NAME;
-/// Not goods: the mask shop lends, so it stays as it is, and boards are
-/// the signs on the shelves.
-const NOT_GOODS: [&str; 2] = ["Shop_Mask_", "Shop_Board_"];
 
 /// Push the questions which of `goods` is under the cursor onto the shop's
 /// `flow`: each goes to its event, any other to `other`. Returns the first.
@@ -62,364 +49,15 @@ fn selected<'a>(
 ) -> Result<u16> {
     Model::first(flow, IS_STRING)?.match_string(flow, SELECTED, goods, other)
 }
-/// Shopkeepers' actors start so. Those near a shop's slots with a shop
-/// param are its keepers.
-const KEEPER: &str = "Npc_";
-/// The link from a keeper to each goods placement he sells.
-const FOR_SALE: &str = "ForSale";
-/// Each check slot's actor is this plus the slot's number.
-const NEW: &str = "Shop_Rando_";
-/// Copies of one shelf spot sit this close.
-const SAME_SLOT: f32 = 0.25;
-/// A shop's slots sit this close to another of its slots.
-const SAME_SHOP: f32 = 5.0;
-/// Goods that are a vanilla logic source, with the item the source gives.
-/// Their slots become checks last.
-pub const SOURCES: [(&Name, &Name); 1] =
-    [(actor::SHOP_WEAPON_SHIELD_DEKU, actor::T_BOX_SHIELD_DEKU)];
-/// Every shop, in spoiler order.
-pub const SHOPS: [&str; crate::settings::SHOPS] = [
-    "Kokiri Shop",
-    "Market Bazaar",
-    "Market Potion Shop",
-    "Bombchu Shop",
-    "Kakariko Bazaar",
-    "Kakariko Potion Shop",
-    "Goron Shop",
-    "Zora Shop",
-];
-const TOWNS: [(&MapName, &str); 5] = [
-    (map::KOKIRI_FOREST, "Kokiri"),
-    (map::MARKET, "Market"),
-    (map::KAKARIKO_VILLAGE, "Kakariko"),
-    (map::GORON_CITY, "Goron"),
-    (map::ZORA_DOMAIN, "Zora"),
-];
-#[derive(Clone)]
-pub struct Slot {
-    pub area: String,
-    pub shop: &'static str,
-    /// From 1, in the order slots become checks.
-    pub number: usize,
-    /// The vanilla goods' actor.
-    pub goods: String,
-    /// What the slot brings to the pool as a check: its goods as the pool
-    /// holds them (`goods`).
-    brings: &'static str,
-    /// Every placement, child maps first. The first is the check's id.
-    pub placements: Vec<u64>,
-    /// The placements standing only on a flag, with it.
-    presence: HashMap<u64, Presence>,
-    /// The sign under each placement that has one.
-    signs: HashMap<u64, u64>,
-    /// The placements a vanilla "Sold Out" board stands behind.
-    boarded: HashSet<u64>,
-    pub pos: [f32; 3],
-    /// The placement's own turn, Euler X, Y, Z in radians, which the game
-    /// gives its goods.
-    pub rotate: Option<[f32; 3]>,
-    /// From 0, across every shop, for the new actor's name.
-    index: usize,
-    /// The slot's entry in its keepers' goods list.
-    goods_index: i32,
-    /// The actors near the slot's shop that may keep it, each age's.
-    keepers: Vec<String>,
-    /// The flag every keeper selling the slot stands on, when they all
-    /// stand on one: the slot sells only while it's set.
-    pub gate: Option<Presence>,
-    /// What its vanilla goods sell for: what Vanilla prices ask.
-    pub vanilla: i32,
-}
-
-impl Slot {
-    pub fn hash(&self) -> u64 {
-        self.placements[0]
-    }
-
-    fn holder(&self) -> String {
-        format!("{} {}", self.shop, self.number)
-    }
-
-    /// What the check adds to the pool.
-    fn vanilla(&self) -> &'static str {
-        self.brings
-    }
-
-    /// The new actor selling the seed's item here.
-    pub fn actor(&self) -> String {
-        format!("{NEW}{:02}", self.index)
-    }
-}
-
-/// The item `goods` is the vanilla source of, if any.
-fn source_of(goods: &str) -> Option<&'static str> {
-    SOURCES
-        .iter()
-        .find(|(g, _)| *g == goods)
-        .map(|(_, item)| item.get())
-}
-
-/// The shop selling `goods` in `area`.
-fn shop_name(area: &str, goods: &[&str]) -> Result<&'static str> {
-    let (_, town) = TOWNS
-        .iter()
-        .find(|(a, _)| *a == area)
-        .with_context(|| format!("a shop in {area}, which has none"))?;
-    let all = |prefix: &str| goods.iter().all(|g| g.starts_with(prefix));
-    let name = if all(actor::SHOP_BOMBCHU_BUNDLE_01.stem()) {
-        "Bombchu Shop".to_owned()
-    } else if all("Shop_Bottle_") {
-        format!("{town} Potion Shop")
-    } else if goods.iter().any(|g| *g == actor::SHOP_WEAPON_SHIELD_HYLIAN) {
-        format!("{town} Bazaar")
-    } else {
-        format!("{town} Shop")
-    };
-    SHOPS
-        .into_iter()
-        .find(|s| *s == name)
-        .with_context(|| format!("{name} isn't a shop"))
-}
-
-/// Every shelf slot outside the mask shop, by shop in `SHOPS` order, each
-/// shop's in the order they become checks.
-pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
-    static KEPT: PerDump<Vec<Slot>> = PerDump::new();
-    KEPT.get(romfs, || find_slots(romfs))
-}
-
-/// A shelf placement in one map file, before copies of its spot merge.
-struct Found {
-    /// False on child maps, so they sort first.
-    adult: bool,
-    area: String,
-    goods: String,
-    hash: u64,
-    pos: [f32; 3],
-    rotate: Option<[f32; 3]>,
-    goods_index: i32,
-    presence: Option<Presence>,
-    sign: Option<u64>,
-    boarded: bool,
-}
-
-/// A keeper's placement: the flag he stands on, if any, and the goods
-/// placements he sells.
-struct Seller {
-    presence: Option<Presence>,
-    sells: Vec<u64>,
-}
-
-/// The flag every seller of `slot` stands on, when they all stand on the
-/// same one. A seller with none, or two sellers on different flags, keep
-/// the slot open somewhere.
-fn gate_of(slot: &Slot, sellers: &[Seller]) -> Option<Presence> {
-    let mut of = sellers
-        .iter()
-        .filter(|s| s.sells.iter().any(|h| slot.placements.contains(h)))
-        .map(|s| s.presence.as_ref().filter(|p| !p.negated));
-    let first = of.next()??;
-    of.all(|p| p == Some(first)).then(|| first.clone())
-}
-
-fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
-    let mut found = Vec::new();
-    let mut npcs = Vec::new();
-    let mut sellers = Vec::new();
-    let mut vanilla = Vec::new();
-    for (file, doc) in bancs(romfs)? {
-        let doc = doc?;
-        let area = crate::checks::area_of(&file);
-        let adult = !crate::checks::is_child(&file);
-        let sold_out = boards::hashes(actors(&doc.root)?);
-        for actor in actors(&doc.root)? {
-            let goods = str_field(actor, GYAML).unwrap_or_default();
-            if goods.starts_with(KEEPER) {
-                if let Some(pos) = vec3(actor, "Translate") {
-                    npcs.push((area.to_owned(), goods.to_owned(), pos));
-                }
-                let links = checks::links(actor).iter();
-                let sells: Vec<u64> = (links.filter(|l| signs::named(l, FOR_SALE)))
-                    .filter_map(checks::dst)
-                    .collect();
-                if !sells.is_empty() {
-                    let presence = presence_of(actor);
-                    sellers.push(Seller { presence, sells });
-                }
-                continue;
-            }
-            if goods == boards::BOARD.get() {
-                vanilla.push(boards::Vanilla {
-                    adult,
-                    area: area.to_owned(),
-                    pos: vec3(actor, "Translate").context("a board without Translate")?,
-                    presence: presence_of(actor),
-                });
-                continue;
-            }
-            if !goods.starts_with(GOODS) || NOT_GOODS.iter().any(|n| goods.starts_with(n)) {
-                continue;
-            }
-            found.push(Found {
-                adult,
-                area: area.to_owned(),
-                goods: goods.to_owned(),
-                hash: hash_of(actor).context("a shelf actor without Hash")?,
-                pos: vec3(actor, "Translate").context("a shelf actor without Translate")?,
-                rotate: vec3(actor, "Rotate"),
-                goods_index: goods_index(actor),
-                presence: presence_of(actor),
-                sign: signs::signs_of(actor).find(|s| !sold_out.contains(s)),
-                boarded: false,
-            });
-        }
-    }
-    for goods in &mut found {
-        goods.boarded = vanilla.iter().any(|b| b.backs(goods));
-    }
-    let mut out = Vec::new();
-    for mut group in by_shop(merge(found)) {
-        let goods: Vec<&str> = group.iter().map(|s| s.goods.as_str()).collect();
-        let shop = shop_name(&group[0].area, &goods)?;
-        let mut keepers: Vec<String> = (npcs.iter())
-            .filter(|(area, _, pos)| {
-                (group.iter()).any(|s| s.area == *area && dist(s.pos, *pos) < SAME_SHOP)
-            })
-            .map(|(_, name, _)| name.clone())
-            .collect();
-        keepers.sort();
-        keepers.dedup();
-        group.sort_by(|a, b| {
-            let key = |s: &Slot| (source_of(&s.goods).is_some(), s.pos);
-            let (ka, kb) = (key(a), key(b));
-            ka.0.cmp(&kb.0).then_with(|| {
-                (0..3)
-                    .map(|i| ka.1[i].total_cmp(&kb.1[i]))
-                    .find(|o| o.is_ne())
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
-        });
-        for (i, slot) in group.iter_mut().enumerate() {
-            slot.shop = shop;
-            slot.number = i + 1;
-            slot.keepers.clone_from(&keepers);
-        }
-        out.extend(group);
-    }
-    out.sort_by_key(|s| (SHOPS.iter().position(|n| *n == s.shop), s.number));
-    let bundles = goods::Bundles::load(romfs)?;
-    for (i, slot) in out.iter_mut().enumerate() {
-        slot.index = i;
-        slot.brings = bundles.pool_item(&slot.goods)?.0;
-        slot.gate = gate_of(slot, &sellers);
-        slot.vanilla = crate::actors::buying_price(romfs, &slot.goods)?;
-    }
-    Ok(out)
-}
-
-/// One slot per shelf spot, child maps' placements first. Its shop,
-/// number and index are left for `find_slots` to fill.
-fn merge(mut found: Vec<Found>) -> Vec<Slot> {
-    found.sort_by_key(|f| f.adult);
-    let mut slots: Vec<Slot> = Vec::new();
-    for f in found {
-        let same = |s: &&mut Slot| {
-            s.area == f.area && s.goods == f.goods && dist(s.pos, f.pos) < SAME_SLOT
-        };
-        let presence: HashMap<u64, Presence> =
-            f.presence.map(|p| (f.hash, p)).into_iter().collect();
-        let signs: HashMap<u64, u64> = f.sign.map(|s| (f.hash, s)).into_iter().collect();
-        let boarded = f.boarded.then_some(f.hash);
-        match slots.iter_mut().find(same) {
-            Some(slot) => {
-                slot.placements.push(f.hash);
-                slot.presence.extend(presence);
-                slot.signs.extend(signs);
-                slot.boarded.extend(boarded);
-            }
-            None => slots.push(Slot {
-                area: f.area,
-                shop: "",
-                number: 0,
-                goods: f.goods,
-                brings: "",
-                placements: vec![f.hash],
-                presence,
-                signs,
-                boarded: boarded.into_iter().collect(),
-                pos: f.pos,
-                rotate: f.rotate,
-                index: 0,
-                goods_index: f.goods_index,
-                keepers: Vec::new(),
-                gate: None,
-                vanilla: 0,
-            }),
-        }
-    }
-    slots
-}
-
-/// `slots` by shop: each sits near another of its group.
-fn by_shop(slots: Vec<Slot>) -> Vec<Vec<Slot>> {
-    let mut groups: Vec<Vec<Slot>> = Vec::new();
-    for slot in slots {
-        let near = |g: &Vec<Slot>| {
-            g.iter()
-                .any(|s| s.area == slot.area && dist(s.pos, slot.pos) < SAME_SHOP)
-        };
-        let (joined, rest): (Vec<_>, Vec<_>) = groups.into_iter().partition(near);
-        let mut group: Vec<Slot> = joined.into_iter().flatten().collect();
-        group.push(slot);
-        groups = rest;
-        groups.push(group);
-    }
-    groups
-}
-
-/// A shelf placement's entry in its keeper's goods list. The first
-/// entry's placements leave it out.
-fn goods_index(actor: &Byml) -> i32 {
-    let index = || {
-        let dynamic = actor.look(crate::checks::DYNAMIC)?;
-        let dynamic = dynamic.as_map().ok()?;
-        dynamic.get(field::SHOP_ITEM_INDEX.get())?.as_int().ok()
-    };
-    index().unwrap_or(0)
-}
-
-/// The first `count` slots of each shop, as checks.
-pub fn checks(slots: &[Slot], counts: Counts) -> Vec<ItemCheck> {
-    sold::checks(slots, counts)
-        .map(|s| ItemCheck {
-            filler: (*goods::REFILL == *s.vanilla()).then_some(Filler::Refills),
-            ..gifts::check(FILE.into(), &s.area, s.hash(), s.holder(), s.vanilla())
-        })
-        .collect()
-}
-
-pub fn is_shop(check: &ItemCheck) -> bool {
-    check.file == FILE
-}
-
-/// Whether `holder` names a shop slot, like `Goron Shop 3`.
-pub fn is_holder(holder: &str) -> bool {
-    SHOPS.iter().any(|s| {
-        holder
-            .strip_prefix(s)
-            .and_then(|n| n.strip_prefix(' '))
-            .is_some_and(|n| n.parse::<usize>().is_ok())
-    })
-}
 
 /// The items the first `count` slots of each shop sell, by slot.
-fn dealt<'a>(
+fn sells<'a>(
     slots: &'a [Slot],
     counts: Counts,
     drops: &'a HashMap<u64, Drop>,
 ) -> impl Iterator<Item = (&'a Slot, &'a str)> {
-    let open = sold::checks(slots, counts);
-    open.map(|s| (s, gifts::item_at(drops, s.hash(), s.vanilla())))
+    let open = dealt(slots, counts);
+    open.map(|s| (s, checks::item_at(drops, s.hash(), s.vanilla())))
 }
 
 /// Build each check slot's actor and its RSDB rows, and return the
@@ -549,7 +187,7 @@ mod tests {
     use crate::actors::*;
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
-    use crate::known::item;
+    use crate::known::{actor, item};
     use crate::settings::DungeonKeys;
     use crate::settings::NewGame;
     use crate::standins::*;
@@ -579,55 +217,6 @@ mod tests {
         // The token's pose leaves the rupee centred on its origin.
         let (lo, hi) = span(actor::T_BOX_RUPEE_RED);
         assert!(lo < -0.05 && (lo + hi).abs() < 0.02, "{lo} {hi}");
-    }
-
-    #[test]
-    fn sixty_four_slots_in_eight_shops() {
-        let Some(romfs) = dev_dump() else { return };
-        let slots = slots(&romfs).unwrap();
-        assert_eq!(slots.len(), 64);
-        for shop in SHOPS {
-            let numbers: Vec<_> = slots
-                .iter()
-                .filter(|s| s.shop == shop)
-                .map(|s| s.number)
-                .collect();
-            assert_eq!(numbers, (1..=8).collect::<Vec<_>>(), "{shop}");
-        }
-        let shield = slots.iter().find(|s| s.goods == SOURCES[0].0).unwrap();
-        assert_eq!((shield.shop, shield.number), ("Kokiri Shop", 8));
-        assert!(slots.iter().all(|s| !s.goods.starts_with(NOT_GOODS[0])));
-        let kokiri = slots.iter().filter(|s| s.area == map::KOKIRI_FOREST);
-        assert_eq!(kokiri.map(|s| s.placements.len()).sum::<usize>(), 24);
-    }
-
-    #[test]
-    fn the_bombchu_shop_alone_waits_on_its_keepers_flag() {
-        let Some(romfs) = dev_dump() else { return };
-        let book = crate::rules::Book::load().unwrap();
-        let ctx = crate::rules::Ctx::for_checks();
-        for slot in slots(&romfs).unwrap() {
-            let flag = slot.gate.as_ref().map(|g| g.flag.as_str());
-            let chu = slot.shop == "Bombchu Shop";
-            let gated = chu.then(|| flag::GET_STONE_OF_FIRE_IS_COMPLETED_EXP.get());
-            assert_eq!(flag, gated, "{} {}", slot.shop, slot.number);
-            if let Some(flag) = flag {
-                book.keeper(flag, &ctx).unwrap();
-            }
-        }
-    }
-
-    #[test]
-    fn each_slot_placement_names_a_sign_of_its_own() {
-        let Some(romfs) = dev_dump() else { return };
-        let slots = slots(&romfs).unwrap();
-        let signs: Vec<u64> = slots
-            .iter()
-            .flat_map(|s| s.signs.values().copied())
-            .collect();
-        let unique: std::collections::HashSet<_> = signs.iter().collect();
-        // Single goods (a heart, a shield, a bottle) stand on no sign.
-        assert_eq!((signs.len(), unique.len()), (47, 47));
     }
 
     #[test]
@@ -672,14 +261,6 @@ mod tests {
             }
             assert!(kept > 0, "{} has no keeper", slot.holder());
         }
-    }
-
-    #[test]
-    fn holders_name_a_shop_and_a_number() {
-        assert!(is_holder("Goron Shop 3"));
-        assert!(is_holder("Kakariko Potion Shop 8"));
-        assert!(!is_holder("Goron Shop"));
-        assert!(!is_holder("Business Scrub"));
     }
 
     #[test]

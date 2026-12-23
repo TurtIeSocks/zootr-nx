@@ -22,10 +22,8 @@ use super::{Fish, VANILLA};
 use crate::actors::{
     TABLE, Tables, component, doc, path_of, raw, renamed, resolved, with_ref, write_clone,
 };
-use crate::checks::copy_hash;
-use crate::checks::{Drop, GYAML, TRANSLATE, actors_mut, hash_of, triple};
+use crate::checks::{self, Drop, GYAML, TRANSLATE, actors_mut, copy_hash, hash_of, triple};
 use crate::gamedata::Op;
-use crate::gifts;
 use crate::known::Name;
 use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
 use crate::made::Items;
@@ -90,7 +88,7 @@ impl Display {
     ) -> Result<Self> {
         let mut display = Self::empty(gate);
         for f in fish {
-            let item = gifts::item_at(drops, f.hash, VANILLA);
+            let item = checks::item_at(drops, f.hash, VANILLA);
             let spot = f.spot();
             let host = (host_of(f), f.actor.as_str());
             display.holder(romfs, host, f.hash, item, &f.got(), items, |_| spot)?;
@@ -336,7 +334,7 @@ mod tests {
     use ounce_formats::murmur3;
 
     use super::*;
-    use crate::checks::{self, load_banc};
+    use crate::checks::load_banc;
     use crate::game::dev_dump;
     use crate::known::{actor, item};
     use crate::settings::{NewGame, Setting, Words};

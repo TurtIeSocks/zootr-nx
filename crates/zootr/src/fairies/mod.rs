@@ -25,12 +25,11 @@ use ounce_romfs::Romfs;
 use zootr_hook::Spot;
 
 use crate::checks::{
-    Drop, GYAML, ItemCheck, actors, area_of, banc_files, each_banc, hash_of, room_of, str_field,
-    vec3,
+    self, Drop, GYAML, ItemCheck, actors, area_of, banc_files, each_banc, hash_of, room_of,
+    str_field, vec3,
 };
 use crate::fish::Display;
 use crate::fish::look::{self, HOSTS, Host};
-use crate::gifts;
 use crate::known::{Name, actor, field};
 use crate::made::Items;
 use crate::per_dump::PerDump;
@@ -239,7 +238,7 @@ fn read(romfs: &Romfs) -> Result<Vec<Fairy>> {
 pub fn checks(fairies: &[Fairy]) -> Vec<ItemCheck> {
     (fairies.iter())
         .map(|f| {
-            let mut check = gifts::check(
+            let mut check = checks::event_check(
                 f.file.clone(),
                 area_of(&f.file),
                 f.hash,
@@ -304,7 +303,7 @@ pub fn display(
     };
     for c in &calls {
         let (f, at) = (c.fairy, c.fairy.called_at());
-        let item = gifts::item_at(drops, f.hash, VANILLA);
+        let item = checks::item_at(drops, f.hash, VANILLA);
         let spot = |drawn: &str| {
             let spot = f.spot(drawn, false);
             match drawn == f.actor {
@@ -341,7 +340,7 @@ pub fn display(
             display.spots.push(f.spot(&f.actor, true));
             continue;
         }
-        let item = gifts::item_at(drops, f.hash, VANILLA);
+        let item = checks::item_at(drops, f.hash, VANILLA);
         let spot = |drawn: &str| f.spot(drawn, false);
         let host = (host_of(f)?, f.actor.as_str());
         display.holder(romfs, host, f.hash, item, &f.got(), items, spot)?;
@@ -388,7 +387,7 @@ pub fn keyed(display: &Display, fairies: &[Fairy]) -> Result<Vec<(u64, u64)>> {
 
 /// Whether fairy `f` keeps its own Fairy in `drops`.
 pub fn kept(drops: &HashMap<u64, Drop>, f: &Fairy) -> bool {
-    gifts::item_at(drops, f.hash, VANILLA) == VANILLA.get()
+    checks::item_at(drops, f.hash, VANILLA) == VANILLA.get()
 }
 
 #[cfg(test)]

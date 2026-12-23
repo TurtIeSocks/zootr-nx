@@ -3,7 +3,7 @@
 use oot_api::Check;
 
 use super::*;
-use crate::checks::Filler;
+use crate::checks::{Filler, event_check};
 use crate::settings::{At, Frogs, Setting};
 
 /// The settings of the gifts whose pay is a [`Filler`].
@@ -18,28 +18,6 @@ pub(crate) fn of_scene(scene: &str) -> Vec<&'static Gift> {
     GIFTS.iter().filter(|g| g.flow == scene).collect()
 }
 
-/// A check an event hands out, rather than a placed actor.
-pub(crate) fn check(file: String, area: &str, hash: u64, holder: String, item: &str) -> ItemCheck {
-    ItemCheck {
-        file,
-        area: area.into(),
-        hash,
-        holder,
-        item: item.to_string(),
-        filler: None,
-        get_event: None,
-        substitute: None,
-        presence: None,
-        watched: crate::checks::Watched::No,
-        room: None,
-    }
-}
-
-/// The item the seed puts at `hash`, else `vanilla`.
-pub(crate) fn item_at<'a>(drops: &'a HashMap<u64, Drop>, hash: u64, vanilla: &'a str) -> &'a str {
-    drops.get(&hash).map_or(vanilla, |d| d.item.as_str())
-}
-
 /// One check per gift.
 pub fn checks() -> Vec<ItemCheck> {
     GIFTS
@@ -49,7 +27,7 @@ pub fn checks() -> Vec<ItemCheck> {
                 .setting
                 .filter(|s| THANKS.contains(s))
                 .map(|_| Filler::Thanks),
-            ..check(flows::rel(g.flow), g.area, g.hash(), g.giver.into(), g.item)
+            ..event_check(flows::rel(g.flow), g.area, g.hash(), g.giver.into(), g.item)
         })
         .collect()
 }

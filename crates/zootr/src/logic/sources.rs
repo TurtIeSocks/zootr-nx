@@ -8,10 +8,11 @@ use anyhow::{Context, Result};
 
 use super::{Build, Gives, Source, added, eras_of};
 use crate::checks::ItemCheck;
+use crate::gifts;
+use crate::holders::shops;
 use crate::rules::Need;
 use crate::rules::rooms::names_water;
 use crate::world::Era;
-use crate::{gifts, shops};
 
 impl Build<'_> {
     /// The rules' sources, less those a dealt check stands for or a shop

@@ -7,18 +7,18 @@ use anyhow::{Context, Result};
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
 use crate::key_rooms;
-use crate::map_copies;
 use crate::rules::{Ctx, Need};
 use crate::settings::{DungeonKeys, Id, KeyMode, Setting};
 
 pub mod doors;
+pub mod maps;
 pub use zootr_ids::keys::*;
 
 /// Whether `item` is a ring, small key or boss key copy, the Fortress key
 /// copy, a map or compass copy, or a silver rupee or pouch copy, which the
 /// hook credits as Link gets it.
 pub fn is_shuffled(item: &str) -> bool {
-    is_copy(item) || crate::silver::is_copy(item) || map_copies::is_copy(item)
+    is_copy(item) || crate::silver::is_copy(item) || maps::is_copy(item)
 }
 
 /// Each copy `modes` deals, the dungeons' and the Fortress's, takes the
@@ -177,7 +177,7 @@ fn holds(actor: String) -> Need {
 pub fn pooled(check: &ItemCheck) -> &str {
     match is_key(&check.item) || crate::silver::is_copy(&check.item) {
         true => INSTEAD,
-        false => map_copies::pooled(check).unwrap_or(&check.item),
+        false => maps::pooled(check).unwrap_or(&check.item),
     }
 }
 
@@ -454,7 +454,7 @@ mod tests {
         needs_names!();
         let chest = |item: &str| ItemCheck {
             item: item.into(),
-            ..crate::gifts::check(
+            ..crate::checks::event_check(
                 String::new(),
                 "A",
                 1,

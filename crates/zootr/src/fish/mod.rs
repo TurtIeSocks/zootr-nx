@@ -13,8 +13,9 @@ use ounce_romfs::Romfs;
 use zootr_hook::Spot;
 
 use crate::checks::Filler;
-use crate::checks::{GYAML, ItemCheck, actors, area_of, hash_of, load_bancs, str_field, vec3};
-use crate::gifts;
+use crate::checks::{
+    self, GYAML, ItemCheck, actors, area_of, hash_of, load_bancs, str_field, vec3,
+};
 use crate::known::{Name, actor, map};
 use crate::per_dump::PerDump;
 
@@ -144,7 +145,7 @@ pub fn checks(fish: &[Fish]) -> Vec<ItemCheck> {
             let holder = f.holder().to_owned();
             ItemCheck {
                 filler: Some(Filler::Fish),
-                ..gifts::check(f.file.clone(), area_of(&f.file), f.hash, holder, VANILLA)
+                ..checks::event_check(f.file.clone(), area_of(&f.file), f.hash, holder, VANILLA)
             }
         })
         .collect()

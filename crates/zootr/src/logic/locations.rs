@@ -6,10 +6,11 @@ use anyhow::{Result, bail, ensure};
 
 use super::{Build, Location, Place, added, eras_of, places_of, start_of};
 use crate::checks::ItemCheck;
+use crate::gifts;
+use crate::holders::scrubs;
 use crate::rules::{CheckEntry, Need};
 use crate::tools::Tools;
 use crate::world::node_of;
-use crate::{gifts, scrubs};
 
 impl Build<'_> {
     /// The place of hand region `region` in `node`'s map: once its area is
@@ -280,7 +281,7 @@ mod tests {
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
-        let slots = crate::shops::slots(&romfs).unwrap();
+        let slots = crate::holders::shops::slots(&romfs).unwrap();
         let chu = slots.iter().filter(|s| s.shop == "Bombchu Shop");
         // Every wallet, so only the keeper stands in the way.
         let mut rich = Have::default();
@@ -314,7 +315,7 @@ mod tests {
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::unrolled(&new_game), &checks).unwrap();
-        let slots = crate::shops::slots(&romfs).unwrap();
+        let slots = crate::holders::shops::slots(&romfs).unwrap();
         let kokiri = slots.iter().filter(|s| s.shop == "Kokiri Shop");
         let mut rich = Have::default();
         for wallet in [item::WALLET_MEDIUM, item::WALLET_LARGE] {

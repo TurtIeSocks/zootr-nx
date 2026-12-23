@@ -19,7 +19,7 @@ pub fn start(new_game: &NewGame) -> Have {
         .for_each(|k| have.add(k));
     new_game.give.iter().for_each(|i| have.add(i));
     if new_game.maps.held() {
-        crate::map_copies::copies().for_each(|c| have.add(&c));
+        crate::keys::maps::copies().for_each(|c| have.add(&c));
     }
     for edit in &new_game.defaults {
         let Some((name, "true")) = edit.split_once('=') else {

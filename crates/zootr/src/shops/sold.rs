@@ -14,7 +14,7 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
 use super::steps::{Step, stepped};
-use super::{Counts, Slot};
+use super::{Counts, Slot, dealt};
 use crate::checks::Drop;
 use crate::flows::{
     self, EQUAL, GAME_DATA, GREATER, IS_BOOL, IS_EXP, IS_INT, LESS, Model, Rewrites, SET_BOOL,
@@ -35,13 +35,8 @@ pub fn flag(slot: &Slot) -> String {
     picked::flag(slot.hash())
 }
 
-/// The first `count` slots of each shop: the check slots.
-pub(super) fn checks(slots: &[Slot], counts: Counts) -> impl Iterator<Item = &Slot> {
-    slots.iter().filter(move |s| counts.deal(s))
-}
-
 pub fn flags(slots: &[Slot], counts: Counts) -> Vec<String> {
-    checks(slots, counts).map(flag).collect()
+    dealt(slots, counts).map(flag).collect()
 }
 
 /// The Bool set while Link shops with one of `keepers`.
@@ -89,7 +84,7 @@ pub fn write(
         .map(|(slot, steps)| (slot.hash(), steps))
         .collect();
     let mut shops: Vec<(String, Vec<&Slot>)> = Vec::new();
-    for slot in checks(slots, Counts::of(new_game)) {
+    for slot in dealt(slots, Counts::of(new_game)) {
         match shops.iter_mut().find(|(_, s)| s[0].shop == slot.shop) {
             Some((_, s)) => s.push(slot),
             None => shops.push((talking(romfs, &slot.keepers)?, vec![slot])),

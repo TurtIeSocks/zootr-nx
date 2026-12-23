@@ -26,6 +26,11 @@ fn grown(cow: &Cow) -> String {
     format!("Rando_CowGrown_{:02}", cow.index)
 }
 
+/// The gold copy of [`Cow::plain_look`] it stands as until then.
+pub fn gold_look(cow: &Cow) -> Result<String> {
+    crate::marks::marked(&cow.plain_look())
+}
+
 /// The BoolExp the gold cow placed as `hash` stands by.
 fn gold(hash: u64) -> String {
     format!("Rando_CowGold_{hash}")

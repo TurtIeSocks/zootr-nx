@@ -13,9 +13,10 @@ use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3};
 use ounce_romfs::Romfs;
 
 use crate::checks::Drop;
+use crate::checks::item_at;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, Op};
-use crate::gifts::{GIFTS, How, item_at};
+use crate::gifts::{GIFTS, How};
 use crate::grant::Models;
 use crate::graphs::{logic, node};
 use crate::known::{MapName, Name, actor, field, flag, flow, item, map};

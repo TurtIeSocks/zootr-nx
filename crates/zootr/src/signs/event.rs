@@ -200,7 +200,7 @@ pub fn give(
             let bools = bools.as_ref().unwrap_or(&wood);
             for c in &copies {
                 let sign = &signs[c.sign];
-                let item = crate::gifts::item_at(drops, sign.hash, super::VANILLA);
+                let item = crate::checks::item_at(drops, sign.hash, super::VANILLA);
                 let to = flows::copy_entry(flow, &c.entry, &c.name)?;
                 for (at, onward) in &c.calls {
                     if let EventKind::SubFlow { entry_point, .. } =

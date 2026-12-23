@@ -1,17 +1,16 @@
-//! The scrub spots: which placements are scrubs, what each one sells in the
-//! vanilla game, and which of them a seed edits.
-
-use std::collections::HashMap;
+//! The business scrubs: which placements are scrubs, and what each one sells
+//! in the vanilla game. What a seed writes at them is `scrubs`.
 
 use oot_api::{Check, Placement};
 
-use super::{FLOW, HOLDER};
-use crate::checks::Filler;
-use crate::checks::{Drop, ItemCheck};
+use crate::checks::{self, Filler, ItemCheck};
 use crate::flows;
-use crate::gifts;
-use crate::known::{MapName, Name, actor, flag, item, map};
+use crate::known::{MapName, Name, actor, flag, flow, item, map};
 use crate::settings::Scrubs;
+
+/// The flow they all sell through.
+pub const FLOW: &Name = flow::ENEMY_SCRUB_BUSINESS_COMMON;
+pub const HOLDER: &str = "Business Scrub";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Branch {
@@ -53,7 +52,7 @@ pub struct Scrub {
 const NO_TALK: &Name = &crate::n!(0xcbf29ce484222325);
 /// What a repeat spot brings to the pool, since its ammo can't sit in a
 /// chest unguarded.
-pub(super) const RED: &Name = actor::T_BOX_RUPEE_RED;
+pub const RED: &Name = actor::T_BOX_RUPEE_RED;
 
 const fn shop(area: &'static MapName, name: &'static str, check: Check, attacked: bool) -> Scrub {
     Scrub {
@@ -256,7 +255,7 @@ impl Scrub {
     }
 
     /// The Bool set once Link buys here, shared by every copy of the spot.
-    pub(super) fn flag(&self) -> String {
+    pub fn flag(&self) -> String {
         format!("Rando_ScrubSold_{}", self.hash())
     }
 
@@ -283,7 +282,7 @@ pub fn checks() -> Vec<ItemCheck> {
         .iter()
         .map(|s| ItemCheck {
             filler: (s.item == RED).then_some(Filler::Refills),
-            ..gifts::check(flows::rel(FLOW), s.area, s.hash(), s.holder(), s.item)
+            ..checks::event_check(flows::rel(FLOW), s.area, s.hash(), s.holder(), s.item)
         })
         .collect()
 }
@@ -297,25 +296,33 @@ pub fn at(hash: u64) -> Option<&'static Scrub> {
     SCRUBS.iter().find(|s| s.hash() == hash)
 }
 
-/// The families whose items have no get animation: songs, medallions and
-/// spiritual stones. The vanilla sale shows the item in Link's hands before
-/// handing it over, and the talk of a scrub holding one of these never
-/// started, so they take the plain grant and a talk that never names them
-/// in the placement.
-const PLAIN: [&str; 3] = ["Item_Melody_", "Item_Medal_", "Item_Stone_"];
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::dev_dump;
+    use crate::known::field;
 
-/// Whether `item` sells through the plain grant.
-pub fn plain(item: &str) -> bool {
-    PLAIN.iter().any(|family| item.starts_with(family))
-}
-
-/// Every scrub `scrubs` deals, each with the item it sells. Each is
-/// edited, its own item too, so its talk passes its own price, and a dealt
-/// repeat spot never sells its ammo.
-pub(super) fn edits(
-    drops: &HashMap<u64, Drop>,
-    scrubs: Scrubs,
-) -> impl Iterator<Item = (&'static Scrub, &str)> {
-    (SCRUBS.iter().filter(move |s| s.dealt(scrubs)))
-        .map(|s| (s, gifts::item_at(drops, s.hash(), s.item)))
+    #[test]
+    fn scrubs_are_placed_where_the_table_says() {
+        let Some(romfs) = dev_dump() else { return };
+        let placed = checks::banc_files(&romfs).unwrap();
+        let mut found = std::collections::HashSet::new();
+        for rel in placed {
+            let doc = checks::load_banc(&romfs, &rel).unwrap();
+            let fields: Vec<String> = SCRUBS
+                .iter()
+                .flat_map(|s| {
+                    s.hashes()
+                        .map(|h| format!("{h}.Dynamic.{}=x", field::TALK_EVENT_NAME))
+                })
+                .collect();
+            let mut root = doc.root;
+            found.extend(checks::set_fields(&mut root, &fields).unwrap());
+        }
+        for s in &SCRUBS {
+            for h in s.hashes() {
+                assert!(found.contains(&h), "{} {} {h}", s.area, s.name);
+            }
+        }
+    }
 }

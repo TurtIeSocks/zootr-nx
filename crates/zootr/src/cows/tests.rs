@@ -1,164 +1,26 @@
 use std::collections::{BTreeSet, HashMap};
 
 use ounce_formats::{Byml, BymlDoc, BymlMap, EventKind, Flowchart, Params, Value};
-use ounce_romfs::{ModBuilder, pack_path};
+use ounce_romfs::{ModBuilder, Romfs, pack_path};
 use roead::sarc::Sarc;
 
 use super::flow::{ARG_FLAG, ARG_HELD, ARG_ITEM, MILK, melodies};
 use super::*;
 use crate::actors::{TABLE, Tables, actor_path, component, row};
 use crate::checks::Drop;
-use crate::flows::{GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, param, reachable};
+use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, param, reachable};
 use crate::game::dev_dump;
 use crate::gifts::levels;
-use crate::known::{actor, field, item, map};
+use crate::known::{actor, field, item};
 use crate::rsdb;
 use crate::song_events::target;
 use crate::song_events::{EVENT_NAME, REPLACE};
-
-fn at(actor: &str, file: &str, hash: u64, pos: [f32; 3]) -> Placement {
-    Placement {
-        actor: actor.into(),
-        file: format!("Banc/{file}.bcett.byml.zs"),
-        hash,
-        pos,
-        presence: None,
-    }
-}
-
-#[test]
-fn the_check_is_the_lowest_child_placement_else_the_lowest() {
-    needs_names!();
-    let cows = group(vec![
-        at(PLAIN, "Kak/FakeKak_Adult_Dynamic", 1, [0.0, 0.0, 0.0]),
-        at(PLAIN, "Kak/FakeKak_Child_Dynamic", 9, [0.3, 5.0, 0.3]),
-        at(PLAIN, "Kak/FakeKak_Child_Static", 5, [0.0, 0.0, 0.5]),
-        at(
-            "Animal_Cow_FakeNamed",
-            "Fort/FakeFort_Adult_Static",
-            7,
-            [0.0, 0.0, 0.0],
-        ),
-    ]);
-    assert_eq!(cows.len(), 2);
-    let kak = cows.iter().find(|c| c.plain()).unwrap();
-    assert_eq!(kak.placements.len(), 3);
-    assert_eq!(kak.hash(), 5, "the lowest child placement, not the lowest");
-    let fort = cows.iter().find(|c| !c.plain()).unwrap();
-    assert_eq!(fort.hash(), 7, "no child placement: its lowest");
-    // Numbered by check hash.
-    assert_eq!(
-        cows.iter().map(|c| (c.index, c.hash())).collect::<Vec<_>>(),
-        [(0, 5), (1, 7)]
-    );
-}
-
-#[test]
-fn only_the_same_actor_in_one_area_within_a_unit_is_one_cow() {
-    let cows = group(vec![
-        at(PLAIN, "Field/FakeField_Child_Static", 1, [0.0, 0.0, 0.0]),
-        at(PLAIN, "Field/FakeField_Adult_Dynamic", 2, [0.4, 0.0, 0.0]),
-        at(PLAIN, "Field/FakeField_Child_Static", 3, [0.0, 0.0, 3.4]),
-        at(PLAIN, "Other/FakeOther_Child_Static", 4, [0.0, 0.0, 0.0]),
-        at(
-            "Animal_Cow_FakeNamed",
-            "Field/FakeField_Child_Static",
-            5,
-            [0.0, 0.0, 0.0],
-        ),
-        // The same placement again, as a second file can repeat it.
-        at(PLAIN, "Field/FakeField_Child_Dynamic", 1, [0.0, 0.0, 0.0]),
-    ]);
-    let sizes: Vec<usize> = cows.iter().map(|c| c.placements.len()).collect();
-    assert_eq!(sizes, [2, 1, 1, 1]);
-}
-
-#[test]
-fn a_cow_holder_is_told_from_others() {
-    assert!(is_holder("Cow"));
-    assert!(is_holder("Grotto Cow"));
-    assert!(is_holder("Lon Lon Ranch Cow 2"));
-    assert!(!is_holder("Cowboy 1"));
-    assert!(!is_holder("Cow Bell"));
-    assert!(!is_holder("Business Scrub, sticks"));
-}
-
-#[test]
-fn every_cow_has_a_name_its_area_tells_apart() {
-    let Some((_, cows)) = cows() else { return };
-    let mut seen = BTreeSet::new();
-    for cow in &cows {
-        let holder = cow.holder();
-        assert!(is_holder(&holder), "{holder}");
-        assert!(
-            seen.insert((cow.area().to_owned(), holder.clone())),
-            "{holder} twice in {}",
-            cow.area()
-        );
-    }
-    let named = |hash| cows.iter().any(|c| c.hash() == hash);
-    assert!(
-        NAMES.iter().all(|(hash, _)| named(*hash)),
-        "a name for a cow the game doesn't place"
-    );
-}
 
 /// The game's cows, or `None` without a dump.
 fn cows() -> Option<(Romfs, Vec<Cow>)> {
     let romfs = dev_dump()?;
     let cows = find(&romfs).unwrap();
     Some((romfs, cows))
-}
-
-#[test]
-fn eight_cows_five_plain_and_kakarikos_in_three_files() {
-    let Some((_, cows)) = cows() else { return };
-    assert_eq!(cows.len(), 8);
-    assert_eq!(cows.iter().map(|c| c.placements.len()).sum::<usize>(), 14);
-    let plain: Vec<&Cow> = cows.iter().filter(|c| c.plain()).collect();
-    assert_eq!(plain.len(), 5);
-    let kakariko: Vec<&Cow> = cows
-        .iter()
-        .filter(|c| c.area() == map::KAKARIKO_VILLAGE)
-        .collect();
-    let [kakariko] = kakariko[..] else {
-        panic!("{} cows in Kakariko", kakariko.len())
-    };
-    assert_eq!(kakariko.placements.len(), 3);
-    assert!(is_child(&kakariko.check().file));
-    // Each cow runs its own event.
-    let events: BTreeSet<&str> = cows.iter().map(|c| c.event.as_str()).collect();
-    assert_eq!(events.len(), 8);
-    for c in &plain {
-        assert_eq!(c.event, format!("GiveMilk_Rando_{:02}", c.index));
-    }
-    let checks = checks(&cows);
-    assert!(checks.iter().all(is_cow));
-    let hashes: BTreeSet<u64> = checks.iter().map(|c| c.hash).collect();
-    assert_eq!(hashes.len(), 8);
-}
-
-#[test]
-fn each_cows_flag_is_known_from_its_check_hash() {
-    let Some((_, cows)) = cows() else { return };
-    let hashes: Vec<u64> = cows.iter().map(Cow::hash).collect();
-    assert_eq!(hashes, CHECKS);
-    for c in &cows {
-        assert_eq!(flag_at(c.hash()), Some(c.flag()));
-    }
-    assert_eq!(flag_at(1), None);
-}
-
-#[test]
-fn every_cow_has_a_logic_rule_needing_eponas_song() {
-    let Some((_, cows)) = cows() else { return };
-    let book = crate::rules::Book::load().unwrap();
-    for cow in &cows {
-        let rule = book.check(cow.hash());
-        let rule = rule.unwrap_or_else(|| panic!("no rule for cow {}", cow.hash()));
-        assert!(rule.optional, "cow {}", cow.hash());
-        assert!(format!("{:?}", rule.needs).contains("eponas-song"));
-    }
 }
 
 fn parse(data: &[u8]) -> Flowchart {
@@ -279,7 +141,7 @@ fn every_cow_passes_its_own_bool_and_item_to_its_milk() {
         // Its own entry names its plain look, its gold copy's the copy.
         let looks = [
             (entry, cow.plain_look()),
-            (cow.gold_event(), cow.gold_look().unwrap()),
+            (cow.gold_event(), look::gold_look(cow).unwrap()),
         ];
         for (entry, look) in looks {
             let calls = milk_calls(&flow, &entry);
@@ -398,7 +260,11 @@ fn every_cow_stands_gold_and_a_plain_cow_s_twin_as_its_clone() {
     let mut want = Vec::new();
     for cow in &cows {
         for p in &cow.placements {
-            want.push(format!("{}.Gyaml={}", p.hash, cow.gold_look().unwrap()));
+            want.push(format!(
+                "{}.Gyaml={}",
+                p.hash,
+                look::gold_look(cow).unwrap()
+            ));
             if cow.plain() {
                 let twin = look::twin(p.hash);
                 want.push(format!("{twin}.Gyaml={}", cow.clone_name()));
@@ -520,7 +386,7 @@ fn each_cow_gets_a_gold_copy_showing_the_marked_cow_and_running_its_own_event() 
     let (project, fmdb) = crate::marks::cow().unwrap();
     let mut names = BTreeSet::new();
     for cow in &cows {
-        let name = cow.gold_look().unwrap();
+        let name = look::gold_look(cow).unwrap();
         assert!(names.insert(name.clone()));
         // Its row shows the marked cow.
         let shown = row(&tables.actor, &name).unwrap();
