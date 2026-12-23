@@ -13,11 +13,8 @@ use roead::sarc::{Sarc, SarcWriter};
 use super::marked;
 use super::paint::GOLD;
 use crate::actors::{Tables, actor_path, doc, path_of, raw, renamed, with_ref, write_clone};
-use crate::known::{Name, field};
+use crate::known::{FOLIAGE_PACK, Name, field};
 use crate::rsdb::Tags;
-
-/// The pack every leaf type and the files named for it are in.
-const FOLIAGE: &str = "Pack/Foliage.pack.zs";
 
 /// How strongly the gold colors a marked shrub's leaves, 0 to 1.
 const STRENGTH: f32 = 0.9;
@@ -105,7 +102,7 @@ fn pointed(foliage: &BymlMap, from: &str, to: &str) -> Result<BymlMap> {
 /// naming it, and a copy of its geometry. It builds on the pack as the
 /// mod has it so far, so each shrub's leaf type keeps the others'.
 fn write_leaf(romfs: &Romfs, builder: &mut ModBuilder, leaf: &str, marked: &str) -> Result<()> {
-    let data = builder.read(FOLIAGE)?;
+    let data = builder.read(FOLIAGE_PACK)?;
     let pack = Sarc::new(&data)?;
     let mut writer = SarcWriter::from_sarc(&pack);
     let named = format!("/{leaf}.");
@@ -129,7 +126,7 @@ fn write_leaf(romfs: &Romfs, builder: &mut ModBuilder, leaf: &str, marked: &str)
         }
         writer.add_file(&at, copy);
     }
-    builder.write(FOLIAGE, &writer.to_binary())?;
+    builder.write(FOLIAGE_PACK, &writer.to_binary())?;
     let like = geometry(leaf);
     builder.add(&geometry(marked), &romfs.read(&like)?, &like)
 }
@@ -197,7 +194,7 @@ mod tests {
         let template = ActorPack::load(&romfs, crate::marks::SHRUBS[0]).unwrap();
         let leaf = leaf_of(&foliage(&template).unwrap().1).unwrap();
         let named = format!("Foliage/ResShootLeaf/{leaf}.");
-        let pack = Sarc::new(romfs.read(FOLIAGE).unwrap()).unwrap();
+        let pack = Sarc::new(romfs.read(FOLIAGE_PACK).unwrap()).unwrap();
         let data = (pack.files())
             .find(|f| f.name.is_some_and(|n| n.starts_with(&named)))
             .expect("the shrub's leaf type")
@@ -239,10 +236,16 @@ mod tests {
         for host in crate::marks::SHRUBS {
             write(romfs, &mut builder, &mut tables, &mut tags, host).unwrap();
         }
-        let game = in_pack(&romfs.read(FOLIAGE).unwrap());
-        let mut paths = in_pack(&builder.read(FOLIAGE).unwrap());
+        let game = in_pack(&romfs.read(FOLIAGE_PACK).unwrap());
+        let mut paths = in_pack(&builder.read(FOLIAGE_PACK).unwrap());
         paths.retain(|p| !game.contains(p));
-        paths.extend(builder.written().iter().filter(|p| *p != FOLIAGE).cloned());
+        paths.extend(
+            builder
+                .written()
+                .iter()
+                .filter(|p| *p != FOLIAGE_PACK)
+                .cloned(),
+        );
         paths.iter().map(|p| p.to_lowercase()).collect()
     }
 
@@ -262,7 +265,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let game: std::collections::BTreeSet<String> = in_pack(&romfs.read(FOLIAGE).unwrap())
+        let game: std::collections::BTreeSet<String> = in_pack(&romfs.read(FOLIAGE_PACK).unwrap())
             .iter()
             .filter_map(|p| leaf_name(p))
             .map(str::to_owned)

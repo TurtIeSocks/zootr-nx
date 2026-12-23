@@ -34,14 +34,15 @@ pub fn stamped_seed(mod_dir: &Path) -> Option<String> {
 }
 
 /// The seed's part of [`seed_key`]: its share string, then what the
-/// share code leaves out but the mod differs by. Its colors, audio and
-/// mods, so two runs of one seed in different looks don't share a stamp,
+/// share code leaves out but the mod differs by. Its colors, audio,
+/// season and mods, so two runs of one seed in different looks don't share a stamp,
 /// and whether it leaves the tab out, which changes the patch.
 pub fn seed_stamp(seed: u64, settings: &Settings, extras: &Extras) -> String {
     let share = crate::share::encode_for_stamp(seed, settings, extras);
     let looks = Extras {
         colors: extras.colors.clone(),
         audio: extras.audio.clone(),
+        season: extras.season,
         overlays: extras.overlays.clone(),
         ..Default::default()
     };
@@ -205,7 +206,7 @@ mod tests {
     }
 
     #[test]
-    fn a_seed_in_other_colors_audio_or_mods_has_its_own_stamp() {
+    fn a_seed_in_another_look_has_its_own_stamp() {
         let settings = Settings::new();
         let plain = Extras::default();
         let stamp = |extras: &Extras| seed_stamp(7, &settings, extras);
@@ -230,7 +231,11 @@ mod tests {
             overlays: vec!["/fake/mod".into()],
             ..Default::default()
         };
-        let stamps = [&plain, &colors, &audio, &mods].map(stamp);
+        let winter = Extras {
+            season: crate::season::Season::Winter,
+            ..Default::default()
+        };
+        let stamps = [&plain, &colors, &audio, &mods, &winter].map(stamp);
         for (i, a) in stamps.iter().enumerate() {
             for b in &stamps[i + 1..] {
                 assert_ne!(a, b, "two looks, two stamps");

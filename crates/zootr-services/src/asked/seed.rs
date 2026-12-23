@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 
 use super::Asked;
-use zootr_cosmetics::{audio, colors};
+use zootr_cosmetics::{audio, colors, season};
 use zootr_game::{checks, savefile};
 use zootr_ids::settings::Settings;
 use zootr_seed::generate::{Drafts, Extras};
@@ -134,6 +134,10 @@ pub struct SeedArgs {
     /// and `--track` win over it.
     #[arg(long, value_name = "FILE")]
     pub audio_set: Option<PathBuf>,
+    /// Put the world in a season: `winter` lays snow on the ground and the
+    /// trees, and it falls outdoors. `random` draws one from the seed.
+    #[arg(long, value_name = "SEASON", default_value = "vanilla")]
+    pub season: season::Pick,
     #[command(flatten)]
     pub new_game: Asked,
 }
@@ -212,6 +216,7 @@ impl SeedArgs {
         let drafts = Drafts {
             colors: self.draft()?,
             audio: self.audio_draft()?,
+            season: self.season,
         };
         self.extras().styled(drafts, seed)
     }

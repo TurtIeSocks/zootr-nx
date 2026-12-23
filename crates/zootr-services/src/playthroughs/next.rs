@@ -96,7 +96,7 @@ pub fn restyle(
         run: Some((&run.target, logs)),
     })?;
     History::edit(|history| {
-        history.restyle(entry, extras.colors, extras.audio, extras.drafts)?;
+        history.restyle(entry, extras)?;
         history.install(Some(entry));
         Ok(())
     })

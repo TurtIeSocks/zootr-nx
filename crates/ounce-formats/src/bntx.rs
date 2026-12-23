@@ -61,6 +61,8 @@ struct Info {
     /// In GOBs, for the first level.
     block_height: usize,
     size: usize,
+    /// Array layers, one after the other, each with all its levels.
+    layers: usize,
     /// Where the data starts, and where each level does.
     start: usize,
     level_starts: Vec<usize>,
@@ -90,6 +92,7 @@ impl Info {
             levels,
             block_height: 1 << gobs,
             size: field(0x50)?,
+            layers: field(0x30)?.max(1),
             start: level_starts[0],
             level_starts,
         })
@@ -318,22 +321,27 @@ pub fn redraw(
 }
 
 /// A file of one BC3 texture with the two colors each block blends between
-/// as `to` gives them, in every level and array layer. Alpha and pattern
-/// stay, so an edge or a cutout is as sharp as it was, and it's far quicker
-/// than [`redraw`].
-pub fn recolor(data: &[u8], to: impl Fn([u8; 3]) -> [u8; 3]) -> Result<Vec<u8>> {
+/// as `to` gives them, by the array layer they're in, in every level. Alpha
+/// and pattern stay, so an edge or a cutout is as sharp as it was, and it's
+/// far quicker than [`redraw`].
+pub fn recolor(data: &[u8], to: impl Fn(usize, [u8; 3]) -> [u8; 3]) -> Result<Vec<u8>> {
     let info = Info::read(data, first(data)?)?;
     ensure!(info.kind()? == Kind::Bc3, "{}: not BC3", info.name);
     let mut out = data.to_vec();
     let texels = out.get_mut(info.start..info.start + info.size);
     let texels = texels.with_context(|| format!("{}: texture data past the end", info.name))?;
-    for block in texels.as_chunks_mut::<16>().0 {
-        // Its alpha's 8 bytes, then its colors and their pattern.
-        for at in [8, 10] {
-            let color = blocks::rgb888(u16::from_le_bytes([block[at], block[at + 1]]));
-            let [r, g, b] = to(color.map(|c| c as u8));
-            let new = blocks::rgb565(&[r, g, b, 255]);
-            block[at..at + 2].copy_from_slice(&new.to_le_bytes());
+    for (layer, texels) in texels
+        .chunks_mut(info.size.div_ceil(info.layers))
+        .enumerate()
+    {
+        for block in texels.as_chunks_mut::<16>().0 {
+            // Its alpha's 8 bytes, then its colors and their pattern.
+            for at in [8, 10] {
+                let color = blocks::rgb888(u16::from_le_bytes([block[at], block[at + 1]]));
+                let [r, g, b] = to(layer, color.map(|c| c as u8));
+                let new = blocks::rgb565(&[r, g, b, 255]);
+                block[at..at + 2].copy_from_slice(&new.to_le_bytes());
+            }
         }
     }
     Ok(out)
@@ -709,7 +717,7 @@ mod tests {
         for at in (0x200..0x800).step_by(16) {
             data[at..at + 16].copy_from_slice(&block);
         }
-        let green_to_white = |c: [u8; 3]| if c == [0, 255, 0] { [255; 3] } else { c };
+        let green_to_white = |_, c: [u8; 3]| if c == [0, 255, 0] { [255; 3] } else { c };
         let out = recolor(&data, green_to_white).unwrap();
         assert_eq!(out[..0x200], data[..0x200]);
         for got in out[0x200..].chunks(16) {
@@ -724,8 +732,23 @@ mod tests {
     }
 
     #[test]
+    fn an_arrays_layers_are_recolored_apart() {
+        let mut data = rgba8_file();
+        data[0x40 + 0x1c..0x40 + 0x20].copy_from_slice(&0x1c06u32.to_le_bytes());
+        data[0x40 + 0x30..0x40 + 0x34].copy_from_slice(&2u32.to_le_bytes());
+        data[0x200..].fill(0);
+        let info = Info::read(&data, first(&data).unwrap()).unwrap();
+        let second = info.start + info.size / 2;
+        let white = |layer, c| if layer == 1 { [255; 3] } else { c };
+        let out = recolor(&data, white).unwrap();
+        assert_eq!(out[..second], data[..second], "the first layer stays");
+        let ends = |b: &[u8]| b[8..12] == [255; 4];
+        assert!(out[second..info.start + info.size].chunks(16).all(ends));
+    }
+
+    #[test]
     fn only_a_bc3_texture_is_recolored_by_its_end_colors() {
-        assert!(recolor(&rgba8_file(), |c| c).is_err());
+        assert!(recolor(&rgba8_file(), |_, c| c).is_err());
     }
 
     #[test]

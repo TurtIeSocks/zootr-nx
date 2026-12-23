@@ -509,6 +509,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
         },
         spawn_pins: extras.ap.as_ref().and_then(|ap| ap.rolls.spawns.clone()),
         colors: extras.colors.clone(),
+        season: extras.season,
         audio: extras.audio.clone(),
         overlays: extras.overlays.clone(),
         music: extras.sources(),
@@ -569,10 +570,11 @@ fn build(
     let dump = crate::enemies::shuffle::Dump::of(romfs)?;
     let drawn = crate::enemies::shuffle::Draw::of(new_game).draw(&dump);
     let spoiler = format!(
-        "{}{}{}{}",
+        "{}{}{}{}{}",
         report.spoiler(&icons),
         crate::enemies::shuffle::spoiler(&dump, &drawn)?,
         crate::colors::spoiler(&extras.colors),
+        crate::season::spoiler(extras.season),
         crate::audio::spoiler(
             &extras.audio,
             &crate::audio::custom::played(&extras.audio, &extras.sources())

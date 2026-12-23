@@ -12,19 +12,6 @@ import { type ConfigState, saveConfig, useConfig } from "@/stores/config";
 /** A draft with every field present. */
 export type FullDraft = Required<Draft>;
 
-/** The config's fields a run keeps a draft of, as `Draft` names them. */
-const DRAFT_KEYS: readonly string[] = [
-  "settings",
-  "place",
-  "exclude",
-  "colors",
-  "audio",
-  "overlays",
-  "music",
-  "n64_rom",
-  "no_randomizer_tab",
-];
-
 /** A draft with its missing fields at their defaults. */
 export const fullDraft = (d: Draft = {}): FullDraft => ({
   settings: {},
@@ -32,12 +19,16 @@ export const fullDraft = (d: Draft = {}): FullDraft => ({
   exclude: [],
   colors: {},
   audio: {},
+  season: "vanilla",
   overlays: [],
   music: [],
   n64_rom: null,
   no_randomizer_tab: false,
   ...d,
 });
+
+/** The config's fields a run keeps a draft of, as `Draft` names them. */
+const DRAFT_KEYS: readonly string[] = Object.keys(fullDraft());
 
 interface RunDrafts {
   /** Each run's draft, once read, by the run's id. */

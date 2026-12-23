@@ -48,6 +48,7 @@ export const full = (c: Config): FullConfig => ({
   color_sets: c.color_sets ?? {},
   color_recents: c.color_recents ?? [],
   audio: c.audio ?? {},
+  season: c.season ?? "vanilla",
   audio_sets: c.audio_sets ?? {},
   color_locks: c.color_locks ?? [],
   overlays: c.overlays ?? [],

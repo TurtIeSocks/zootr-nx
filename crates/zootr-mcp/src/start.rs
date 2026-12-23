@@ -231,6 +231,7 @@ impl Start {
         let drafts = Drafts {
             colors: args.draft()?,
             audio: args.audio_draft()?,
+            season: args.season,
         };
         let extras = Extras {
             drafts,

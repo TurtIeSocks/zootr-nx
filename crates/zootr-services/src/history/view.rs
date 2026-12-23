@@ -53,6 +53,8 @@ pub struct Summary {
     pub(super) colors: zootr_cosmetics::colors::Draft,
     /// The music as the Audio pane asked for it.
     pub(super) audio: zootr_cosmetics::audio::Draft,
+    /// The season as the Colors pane asked for it.
+    pub(super) season: zootr_cosmetics::season::Pick,
     /// The plando: chest hash to the item it holds.
     #[cfg_attr(feature = "specta", specta(type = std::collections::BTreeMap<String, String>))]
     pub(super) place: Fixed,
@@ -118,6 +120,7 @@ impl From<&Entry> for Summary {
             release: e.brief.release,
             colors: asked.colors,
             audio: asked.audio,
+            season: asked.season,
             place: e.extras.place.clone(),
             exclude: e.extras.exclude.clone(),
             starred: e.starred,

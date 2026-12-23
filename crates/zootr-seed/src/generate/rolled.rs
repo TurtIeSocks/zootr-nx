@@ -43,6 +43,8 @@ pub struct Rolled {
     pub given_dedicated: Option<Vec<Hint>>,
     /// The colors the seed paints.
     pub colors: Colors,
+    /// The season the world is in.
+    pub season: crate::season::Season,
     /// The songs the seed plays.
     pub audio: Audio,
     /// Where its custom songs come from.

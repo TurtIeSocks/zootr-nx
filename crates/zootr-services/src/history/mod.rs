@@ -396,16 +396,17 @@ impl History {
         }
     }
 
-    /// The colors and music seed `id` installs with from now on.
-    pub fn restyle(
-        &mut self,
-        id: u32,
-        colors: zootr_cosmetics::colors::Colors,
-        audio: zootr_cosmetics::audio::Audio,
-        drafts: zootr_seed::generate::Drafts,
-    ) -> Result<()> {
+    /// Entry `id` in `styled`'s looks from now on: its colors, music and
+    /// season. The rest of its extras stay.
+    pub fn restyle(&mut self, id: u32, styled: Extras) -> Result<()> {
         let extras = &mut self.get_mut(id)?.extras;
-        (extras.colors, extras.audio, extras.drafts) = (colors, audio, drafts);
+        *extras = Extras {
+            colors: styled.colors,
+            audio: styled.audio,
+            season: styled.season,
+            drafts: styled.drafts,
+            ..std::mem::take(extras)
+        };
         Ok(())
     }
 
@@ -873,6 +874,26 @@ mod tests {
         want.set(Setting::PackSizes, Sizes::Vanilla);
         assert_eq!(old.entries[0].settings, want);
         assert!(!old.entries[0].extras.vanilla);
+    }
+
+    #[test]
+    fn a_restyled_seed_takes_every_look_and_nothing_else() {
+        use zootr_cosmetics::season::Pick;
+        let mut history = History::default();
+        let extras = Extras {
+            vanilla: true,
+            ..Default::default()
+        };
+        history.add(Settings::new(), extras, Label::default(), report(7));
+        let drafts = zootr_seed::generate::Drafts {
+            season: Pick::Winter,
+            ..Default::default()
+        };
+        let styled = Extras::default().styled(drafts.clone(), 7).unwrap();
+        history.restyle(1, styled.clone()).unwrap();
+        let extras = &history.entries[0].extras;
+        assert_eq!((&extras.drafts, extras.season), (&drafts, styled.season));
+        assert!(extras.vanilla && extras.release.is_some());
     }
 
     #[test]
