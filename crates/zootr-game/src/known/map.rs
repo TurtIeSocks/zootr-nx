@@ -52,6 +52,7 @@ pub const HYRULE_FIELD_CHILD: &Name = &n!(0x7d0a7a6d1096efc5);
 pub const HYRULE_FIELD_CHILD_PREFAB_32F7: &Name = &n!(0xe03776a923158da3);
 pub const HYRULE_FIELD_CHILD_PREFAB_592D: &Name = &n!(0x968dc8baa4187b11);
 pub const HYRULE_FIELD_CHILD_PREFAB_F06D: &Name = &n!(0x297b28435073bc05);
+pub const HYRULE_FIELD_LAKE_HYLIA_ADULT_PREFAB_8C26: &Name = &n!(0x9fef7e402d7e15b7);
 pub const HYRULE_FIELD_LAKE_HYLIA_CHILD_PREFAB_9E98: &Name = &n!(0x36dfd20d9e9fec1f);
 pub const ICE_CAVERN: &Name = &n!(0x5492622bcb6954b9);
 pub const INSIDE_GANON_CASTLE: &Name = &n!(0x7e27f0fae8d92890);

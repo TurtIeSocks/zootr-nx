@@ -62,6 +62,8 @@ words! {
         /// Pro's Reverse Mirage Desert, which the Haunted Wasteland's way back
         /// from the Desert Colossus reads.
         TrickReverseMirageDesert = "trick-reverse-mirage-desert";
+        /// Pro's Lake Bean Hover, which the `lake-sun` logic word reads.
+        TrickLakeBeanHover = "trick-lake-bean-hover";
         QuietNavi = "quiet-navi";
         OneTapSongs = "one-tap-songs";
         HookshotSelect = "hookshot-select";
@@ -192,6 +194,8 @@ words! {
         AdultDekuTree = "adult-deku-tree";
         /// The preset that fills Lake Hylia for adult Link ([`crate::lake`]).
         LakeRefilled = "lake-refilled";
+        /// The preset that brings the Fire Arrows' shot before Morpha.
+        EarlyFireArrows = "early-fire-arrows";
         Menus = "menus";
         NoTutorials = "no-tutorials";
         NoPickupTexts = "no-pickup-texts";
