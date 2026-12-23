@@ -360,6 +360,22 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
         Setting::BombchuDrops,
         Never("Every randomizer has it, so Link can find more Bombchus once he runs out"),
     ),
+    (Setting::DropSizes, Later(RESOURCE_DROPS)),
+    (Setting::DropBombs, Later(RESOURCE_DROPS)),
+    (Setting::DropBombchus, Later(RESOURCE_DROPS)),
+    (Setting::DropArrows, Later(RESOURCE_DROPS)),
+    (Setting::DropNuts, Later(RESOURCE_DROPS)),
+    (Setting::DropSticks, Later(RESOURCE_DROPS)),
+    (Setting::BreakableDrops, Later(RESOURCE_DROPS)),
+    (Setting::BreakableDropHearts, Later(RESOURCE_DROPS)),
+    (Setting::BreakableDropMagic, Later(RESOURCE_DROPS)),
+    (Setting::BreakableDropAmmo, Later(RESOURCE_DROPS)),
+    (Setting::BreakableDropRupees, Later(RESOURCE_DROPS)),
+    (Setting::EnemyDrops, Later(RESOURCE_DROPS)),
+    (Setting::EnemyDropHearts, Later(RESOURCE_DROPS)),
+    (Setting::EnemyDropMagic, Later(RESOURCE_DROPS)),
+    (Setting::EnemyDropAmmo, Later(RESOURCE_DROPS)),
+    (Setting::EnemyDropRupees, Later(RESOURCE_DROPS)),
     (Setting::PackSizes, Later(RESOURCE_POOL)),
     (crate::settings::PACKS[0], Later(RESOURCE_POOL)),
     (crate::settings::PACKS[1], Later(RESOURCE_POOL)),
@@ -413,6 +429,8 @@ const WARPS: &str = "warp songs and owls";
 const INTERIORS: &str = "interior entrances";
 /// Grotto entrances: nor a grotto's hole.
 const GROTTOS: &str = "grotto entrances";
+/// Resource Drops: no rule reads them, so they wait only to be played.
+const RESOURCE_DROPS: &str = "resource drops";
 /// The Resource Pool: the world's item names carry their counts, and its
 /// pool the game's own amounts.
 const RESOURCE_POOL: &str = "the resource pool";

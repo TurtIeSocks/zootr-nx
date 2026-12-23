@@ -95,6 +95,7 @@ impl NewGame {
                 },
                 false => Packs::default(),
             },
+            drops: Drops::read(&schema, settings),
             unusable_ammo: chosen(pool, Setting::UnusableAmmo),
             stand_in_rupee: chosen(pool, Setting::StandInRupee),
             fillers: Fillers {
@@ -189,6 +190,17 @@ mod tests {
                 vanilla: false,
                 randomized: false,
                 packs: Packs::default(),
+                drops: Drops {
+                    breakables: Source {
+                        weights: [25; 4],
+                        ..Source::default()
+                    },
+                    enemies: Source {
+                        weights: [25; 4],
+                        ..Source::default()
+                    },
+                    ..Drops::default()
+                },
                 unusable_ammo: UnusableAmmo::AsNeeded,
                 stand_in_rupee: StandInRupee::Red,
                 fillers: Fillers::default(),
