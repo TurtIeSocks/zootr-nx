@@ -45,7 +45,7 @@ pub const SLOT: &str = "Bombchu";
 
 /// The saved entry naming the Bombchu Bag Link holds.
 pub fn slot_entry() -> String {
-    format!("CurrentExpansionActor_{SLOT}")
+    crate::pouch::Pouch::expansion_entry(SLOT)
 }
 
 /// A bag's expansion: the GameParameterTable component naming it, and

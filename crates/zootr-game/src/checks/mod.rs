@@ -102,19 +102,14 @@ pub fn event_check(file: String, area: &str, hash: u64, holder: String, item: &s
 /// A plain chest holding `item`, as tests deal to.
 #[cfg(any(test, feature = "fixture"))]
 pub fn chest(hash: u64, item: &str) -> ItemCheck {
-    ItemCheck {
-        file: "Banc/Area/Map.bcett.byml.zs".into(),
-        area: "Area".into(),
+    let holder = crate::known::actor::OBJ_T_BOX_A_02.to_string();
+    event_check(
+        "Banc/Area/Map.bcett.byml.zs".into(),
+        "Area",
         hash,
-        holder: crate::known::actor::OBJ_T_BOX_A_02.to_string(),
-        item: item.into(),
-        filler: None,
-        get_event: None,
-        substitute: None,
-        presence: None,
-        watched: Watched::No,
-        room: None,
-    }
+        holder,
+        item,
+    )
 }
 
 /// Whether a logic module makes a placement appear or watches it, and so

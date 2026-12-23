@@ -464,7 +464,7 @@ fn trick_defs() -> Vec<SettingDef> {
 fn start_def() -> SettingDef {
     SettingDef {
         kind: Kind::Inventory {
-            default: starting::Start::of(&starting::DEFAULT),
+            default: starting::Start::default(),
         },
         ..toggle(
             Setting::StartInventory,

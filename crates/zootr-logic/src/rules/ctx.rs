@@ -242,7 +242,11 @@ impl Ctx {
 
     /// A seller's `prices` on this seed.
     pub fn prices_on(&self, prices: crate::prices::Prices) -> crate::prices::Asking {
-        crate::prices::Pricing::carried(prices, self.seed, self.carried.clone())
+        crate::prices::Asking {
+            prices,
+            seed: self.seed,
+            carried: self.carried.clone(),
+        }
     }
 
     /// This ctx with the kinds its draw leaves standing, for `defeat` to

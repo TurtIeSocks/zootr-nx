@@ -62,12 +62,10 @@ pub fn grid_actor(item: &str) -> Option<&'static ItemName> {
 
 /// Gear the pool names apart from its grid cell, and that cell's actor.
 /// The rest are named by [`grid_actor`].
-const GEAR: [(&ItemName, &ItemName); 6] = [
+const GEAR: [(&ItemName, &ItemName); 4] = [
     (item::OBJ_ARMOR_GORON, item::ARMOR_ADULT_GORON),
     (item::OBJ_ARMOR_ZORA, item::ARMOR_ADULT_ZORA),
     (item::OBJ_SHIELD_DEKU, item::WEAPON_SHIELD_DEKU),
-    (item::RANGE_BOW, item::WEAPON_RANGE_BOW),
-    (item::RANGE_SLING_SHOT, item::WEAPON_RANGE_SLING_SHOT),
     (ours::name::KOKIRI_WALLET, item::WALLET_SMALL),
 ];
 

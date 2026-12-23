@@ -241,9 +241,14 @@ impl Pouch {
         }
     }
 
-    /// The save's String64 naming the bag a group's cap comes from.
+    /// The name of the saved entry holding the bag a group's cap comes from.
+    pub fn expansion_entry(group: &str) -> String {
+        format!("CurrentExpansionActor_{group}")
+    }
+
+    /// [`Self::expansion_entry`]'s hash.
     pub fn expansion(group: &str) -> u32 {
-        murmur3(format!("CurrentExpansionActor_{group}"))
+        murmur3(Self::expansion_entry(group))
     }
 
     /// The bag the save names for `group`, empty for none.

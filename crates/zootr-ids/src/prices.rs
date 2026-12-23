@@ -56,7 +56,7 @@ impl Seller {
 
     /// Its settings' prefix, which the AP world names it by too.
     pub fn prefix(self) -> &'static str {
-        ["shop", "scrub", "merchant", "great-fairy"][self as usize]
+        PREFIXES[self as usize]
     }
 
     /// This seller's setting `part`: `scrub-price-fixed`.
@@ -122,13 +122,14 @@ macro_rules! rows {
     };
 }
 
-/// Each seller's, in [`Seller::ALL`]'s order.
-const WORDS: [[&str; Part::ALL.len()]; Seller::ALL.len()] = [
-    rows!("shop"),
-    rows!("scrub"),
-    rows!("merchant"),
-    rows!("great-fairy"),
-];
+/// Each seller's prefix and setting ids, in [`Seller::ALL`]'s order.
+macro_rules! sellers {
+    ($($prefix:literal),+) => {
+        const PREFIXES: [&str; Seller::ALL.len()] = [$($prefix),+];
+        const WORDS: [[&str; Part::ALL.len()]; Seller::ALL.len()] = [$(rows!($prefix)),+];
+    };
+}
+sellers!("shop", "scrub", "merchant", "great-fairy");
 
 impl Price {
     pub const ALL: [Self; Seller::ALL.len() * Part::ALL.len()] = {
@@ -249,13 +250,22 @@ pub struct Asking {
 }
 
 impl Asking {
+    /// `prices` on `seed`.
+    pub fn new(prices: Prices, seed: u64) -> Self {
+        Self {
+            prices,
+            seed,
+            carried: Carried::default(),
+        }
+    }
+
     /// Every check asks what its replaced sale did.
     pub fn vanilla() -> Self {
         let prices = Prices {
             mode: Mode::Vanilla,
             ..Pricing::default().merchants
         };
-        Pricing::on(prices, 0)
+        Self::new(prices, 0)
     }
 
     /// What check `hash` asks, its replaced sale having asked `vanilla`.
@@ -301,22 +311,6 @@ impl Pricing {
             scrubs: read(Seller::Scrub),
             merchants: read(Seller::Merchant),
             fairies: read(Seller::Fairy),
-        }
-    }
-}
-
-impl Pricing {
-    /// `prices` on `seed`.
-    pub fn on(prices: Prices, seed: u64) -> Asking {
-        Self::carried(prices, seed, Carried::default())
-    }
-
-    /// `prices` on `seed`, each check `carried` names asking its price.
-    pub fn carried(prices: Prices, seed: u64, carried: Carried) -> Asking {
-        Asking {
-            prices,
-            seed,
-            carried,
         }
     }
 }

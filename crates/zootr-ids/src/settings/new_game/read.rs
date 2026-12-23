@@ -206,7 +206,7 @@ mod tests {
                 maps: MapsCompasses::Vanilla,
                 boss_keys: BossKeys::Vanilla,
                 keep_gifts: true,
-                start: starting::Start::of(&starting::DEFAULT),
+                start: starting::Start::default(),
                 door: DoorOfTime::Closed,
                 scrubs: Scrubs::Off,
                 beans: Beans::default(),

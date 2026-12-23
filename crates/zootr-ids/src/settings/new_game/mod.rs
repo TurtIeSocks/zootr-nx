@@ -157,7 +157,11 @@ pub struct NewGame {
 impl NewGame {
     /// What `prices`' checks ask on this seed.
     pub fn asking(&self, prices: crate::prices::Prices) -> crate::prices::Asking {
-        crate::prices::Pricing::carried(prices, self.seed, self.carried_prices.clone())
+        crate::prices::Asking {
+            prices,
+            seed: self.seed,
+            carried: self.carried_prices.clone(),
+        }
     }
 
     /// Whether Link can warp back to his start ([`Setting::ReturnToStart`]).

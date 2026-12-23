@@ -17,24 +17,37 @@ use crate::settings::{Setting, Words};
 /// for an item asks for it the same way. No pouch holds it. Each comes as
 /// the pool's pack ([`packs::given`]), as Bombchus always do: a loose one is a
 /// drop's.
-const SUPPLY: [(&ItemName, &str); SUPPLIES] = [
-    (item::BOMBCHU_BUNDLE_SMALL, "Lo0"),
-    (item::OBJ_BOMB, "Lo1"),
-    (item::OBJ_ARROW_BUNDLE_SMALL, "Lo2"),
-    (item::OBJ_DEKU_SEED, "Lo3"),
-    (item::OBJ_MAGIC_JAR_SMALL, "Lo4"),
-    (item::OBJ_HEART, "Lo5"),
-    (item::OBJ_DEKU_NUT, "Lo6"),
-    (item::OBJ_DEKU_STICK, "Lo7"),
+const SUPPLY: [(&ItemName, &str, FiredBy); SUPPLIES] = [
+    (item::BOMBCHU_BUNDLE_SMALL, "Lo0", FiredBy::Both),
+    (item::OBJ_BOMB, "Lo1", FiredBy::Both),
+    (
+        item::OBJ_ARROW_BUNDLE_SMALL,
+        "Lo2",
+        FiredBy::Adult(Setting::BothAgesBow),
+    ),
+    (
+        item::OBJ_DEKU_SEED,
+        "Lo3",
+        FiredBy::Child(Setting::BothAgesSlingshot),
+    ),
+    (item::OBJ_MAGIC_JAR_SMALL, "Lo4", FiredBy::Both),
+    (item::OBJ_HEART, "Lo5", FiredBy::Both),
+    (item::OBJ_DEKU_NUT, "Lo6", FiredBy::Both),
+    (
+        item::OBJ_DEKU_STICK,
+        "Lo7",
+        FiredBy::Child(Setting::BothAgesDekuSticks),
+    ),
 ];
 
-/// The supplies one age fires alone, by place in [`SUPPLY`], each with
-/// whether that's the child and the setting that lends it to the other.
-const ONE_AGE: [(usize, bool, Setting); 3] = [
-    (2, false, Setting::BothAgesBow),
-    (3, true, Setting::BothAgesSlingshot),
-    (7, true, Setting::BothAgesDekuSticks),
-];
+/// Which age fires a supply. One age's names the setting that lends it to
+/// the other.
+#[derive(Clone, Copy)]
+enum FiredBy {
+    Both,
+    Child(Setting),
+    Adult(Setting),
+}
 
 /// Each supply a seed with `lines` can give in place of ammo, and its
 /// pouch name: none where rupees stand in.
@@ -42,7 +55,7 @@ pub fn supplies(lines: Lines) -> impl Iterator<Item = (&'static ItemName, &'stat
     let packed = move |item: &'static ItemName| packs::given(lines.packs, item).unwrap_or(item);
     (SUPPLY.into_iter())
         .filter(move |_| lines.stand_ins)
-        .map(move |(item, pouch)| (packed(item), pouch))
+        .map(move |(item, pouch, _)| (packed(item), pouch))
 }
 
 /// Whether `pouch` names a supply, which a flow asks its Bool.
@@ -58,10 +71,12 @@ pub fn flags(lines: Lines) -> impl Iterator<Item = String> {
 /// The rule the hook picks a supply by in a seed with the settings `on`.
 pub fn rule(lines: Lines, on: &Words) -> Vec<(String, i64)> {
     let ages = |child: bool| {
-        let closed = ONE_AGE
-            .iter()
-            .filter(|(_, childs, lent)| *childs != child && !on.has(*lent));
-        closed.fold(u8::MAX, |all, (i, ..)| all & !(1 << i))
+        let closed = (SUPPLY.iter().enumerate()).filter(|(_, (.., by))| match *by {
+            FiredBy::Both => false,
+            FiredBy::Child(lent) => !child && !on.has(lent),
+            FiredBy::Adult(lent) => child && !on.has(lent),
+        });
+        closed.fold(u8::MAX, |all, (i, _)| all & !(1 << i))
     };
     let rule = Rule {
         child: ages(true),
@@ -133,7 +148,10 @@ mod tests {
         assert_eq!(usable(&[]), [vec![2], vec![3, 7]]);
         assert_eq!(usable(&[Setting::BothAgesBow]), [vec![], vec![3, 7]]);
         assert_eq!(usable(&[Setting::BothAgesSlingshot]), [vec![2], vec![7]]);
-        for (_, _, setting) in ONE_AGE {
+        for (.., by) in SUPPLY {
+            let (FiredBy::Child(setting) | FiredBy::Adult(setting)) = by else {
+                continue;
+            };
             let section = crate::settings::def(setting).section;
             assert_eq!(section, crate::settings::place::BOTH_AGES.section);
         }
