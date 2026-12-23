@@ -68,7 +68,7 @@ fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
                 m.uc.reg_write(R::X3, 1).unwrap();
                 let stack = m.uc.reg_read(R::SP).unwrap();
                 m.write_words([(stack, 1)]);
-                let (entry, original) = m.h.into_hook(b.entries.granted).unwrap();
+                let (entry, original) = m.h.run_bounds(b.entries.granted).unwrap();
                 assert_eq!(m.next_call(at(entry)), Some(original));
                 let stack_arg = m.read64(m.uc.reg_read(R::SP).unwrap());
                 assert_eq!(stack_arg, 1, "ninth grant argument");

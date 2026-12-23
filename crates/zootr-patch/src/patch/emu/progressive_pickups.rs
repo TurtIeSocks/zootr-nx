@@ -56,7 +56,7 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
         let take = b.entries.taken;
         assert_eq!(m.next_call(at(take)), Some(take + 4));
 
-        let (update, on) = m.h.into_hook(b.entries.link_update).unwrap();
+        let (update, on) = m.h.run_bounds(b.entries.link_update).unwrap();
         m.write_words([(playing, 1)]);
         m.set_registers();
         to_own_body(&mut m);
@@ -110,7 +110,7 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
 /// into the game.
 fn to_own_body(m: &mut Machine) {
     let b = m.h.build;
-    let (update, on) = m.h.into_hook(b.entries.link_update).unwrap();
+    let (update, on) = m.h.run_bounds(b.entries.link_update).unwrap();
     let mut resume = at(update);
     loop {
         let call = m.next_call(resume).expect("link update's own body");

@@ -432,7 +432,7 @@ fn without_a_table_each_hooked_function_runs_its_own_body_and_nothing_else() {
         let b = m.h.build;
         let wrapped = wraps(&b, m.h.release).map(|w| (w.function, w.entry));
         for (hooked, _) in hooks(&b).into_iter().chain(wrapped) {
-            let (start, on) = m.h.into_hook(hooked).unwrap();
+            let (start, on) = m.h.run_bounds(hooked).unwrap();
             // The body is the whole function: every argument register. The
             // lift grade getter returns an int, which its hook passes on.
             let result = if hooked == b.entries.lift_grade {
@@ -525,7 +525,7 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
         let entries = SCRATCH + 0x5000;
         let cell = SCRATCH + 0x6000;
         let selector = m.h.build.entries.select_drops;
-        let (entry, on) = m.h.into_hook(selector).unwrap();
+        let (entry, on) = m.h.run_bounds(selector).unwrap();
         let sticks = u64::from(zootr_hook::saved::STICK_BAG.id());
         m.write_words(gamedata(m.h, [cell, gd, map, entries], &STRING64, 2));
         m.write_words([

@@ -55,7 +55,7 @@ impl Hook {
     /// starts, and where it goes on in the game: an entry or leaf hook's
     /// `b` and the word past it, a body hook's `bl` and the word past that, a call
     /// wrap's hook entry and the function itself.
-    pub fn into_hook(&self, function: u32) -> Option<(u32, u32)> {
+    pub fn run_bounds(&self, function: u32) -> Option<(u32, u32)> {
         let b = &self.build;
         let entry = (hooks(b).into_iter())
             .map(|(at, _)| at)
@@ -86,7 +86,7 @@ mod tests {
     fn each_release_checks_baba_bags_at_the_drop_selector_s_calls() {
         for (release, selector) in [(Release::V100, 0x2e9_f060), (Release::V111, 0x2ef_45e0)] {
             let hook = Hook::of(release);
-            let (entry, on) = hook.into_hook(selector).unwrap();
+            let (entry, on) = hook.run_bounds(selector).unwrap();
             assert_eq!(on, selector, "{}", release.name());
             assert_eq!(hook.site(selector), None, "{}", release.name());
             let wrap = (wraps(&hook.build, release).into_iter())

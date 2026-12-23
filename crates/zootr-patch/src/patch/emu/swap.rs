@@ -218,7 +218,7 @@ impl Game {
         self.m.uc.reg_write(R::X30, SENTINEL).unwrap();
         // The UI update's hook runs a load off x19 on its way out.
         self.m.uc.reg_write(R::X19, SCRATCH).unwrap();
-        let (start, on) = self.m.h.into_hook(hooked).unwrap();
+        let (start, on) = self.m.h.run_bounds(hooked).unwrap();
         let mut pc = at(start);
         loop {
             *self.m.uc.get_data_mut() = Run {

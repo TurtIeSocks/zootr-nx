@@ -248,9 +248,8 @@ impl Built {
 /// every seed, and the cheat writes the table alone, as data the game
 /// reads as it runs. A folder with no patch of ours stays as it is.
 pub fn split(mod_dir: &Path) -> Result<()> {
-    let text = match std::fs::read_to_string(exefs(mod_dir)) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        read => read.with_context(|| format!("reading {}", exefs(mod_dir).display()))?,
+    let Some(text) = written(mod_dir)? else {
+        return Ok(());
     };
     let h = Hook::named_in(&text)?;
     let table = table_of(h, &text)?;
@@ -262,6 +261,15 @@ pub fn split(mod_dir: &Path) -> Result<()> {
     std::fs::write(h.path(mod_dir), cheat(&table_writes(table)))?;
     std::fs::write(manifest(mod_dir), "{}\n")?;
     Ok(())
+}
+
+/// `mod_dir`'s exefs patch, if it has one.
+fn written(mod_dir: &Path) -> Result<Option<String>> {
+    let path = exefs(mod_dir);
+    match std::fs::read_to_string(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        read => (read.map(Some)).with_context(|| format!("reading {}", path.display())),
+    }
 }
 
 /// The writes of an exefs patch, each line's offset and hex.
@@ -282,9 +290,8 @@ fn table_lines<'a>(h: &Hook, pchtxt: &'a str) -> impl Iterator<Item = (u32, &'a 
 /// for every seed. A patch for a build we have no hook for isn't ours to
 /// judge.
 pub fn carries_table(mod_dir: &Path) -> Result<bool> {
-    let text = match std::fs::read_to_string(exefs(mod_dir)) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        read => read.with_context(|| format!("reading {}", exefs(mod_dir).display()))?,
+    let Some(text) = written(mod_dir)? else {
+        return Ok(false);
     };
     let Ok(h) = Hook::named_in(&text) else {
         return Ok(false);
@@ -569,7 +576,7 @@ mod tests {
         );
         install(&dir, release, &SeedTable::default()).unwrap();
         let dev = std::fs::read_to_string(h.path(&dir)).unwrap();
-        let (update, _) = h.into_hook(h.build.entries.link_update).unwrap();
+        let (update, _) = h.run_bounds(h.build.entries.link_update).unwrap();
         assert!(dev.contains(&format!("{update:08X}")), "{dev}");
         let exefs = dir.join("exefs/zootr.pchtxt");
         assert!(
