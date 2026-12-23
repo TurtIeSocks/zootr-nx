@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 
 use super::super::{Runs, now};
-use super::holds_save;
+use super::save_entries;
 use crate::config::Target;
 use crate::kept;
 
@@ -27,7 +27,8 @@ impl Runs {
     /// Copies `folder`'s save, which no run holds, to `.unowned`. Gives
     /// where, or none when the folder holds no save.
     pub(super) fn set_aside(&self, target: &Target, folder: &Path) -> Result<Option<PathBuf>> {
-        if !holds_save(folder) {
+        let held = save_entries(folder)?;
+        if held.is_none_or(|held| held.is_empty()) {
             return Ok(None);
         }
         let name: String = (target.name.chars())

@@ -291,6 +291,11 @@ impl Runs {
         (self.runs.iter_mut().find(|r| r.id == id)).with_context(|| format!("no run {id}"))
     }
 
+    /// Whether run `id` is one only a newer build can read.
+    fn newer(&self, id: &str) -> bool {
+        self.foreign.iter().any(|run| run["id"] == id)
+    }
+
     /// Run `run`'s save folder.
     pub fn save_dir(&self, run: &Playthrough) -> PathBuf {
         self.dir.join(&run.save)
