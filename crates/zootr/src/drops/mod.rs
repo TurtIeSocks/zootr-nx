@@ -518,6 +518,9 @@ mod tests {
         // Both ages' ammo at ten bundles fits beside one of everything else.
         let arrows = ready(Sizes::Custom, [1, 1, 30, 30, 1, 1]);
         assert_eq!(arrows[2..4], [9, 9]);
+        // Beside the rest at Normal it doesn't. Played: grass leaves seven.
+        let arrows = ready(Sizes::Custom, [3, 3, 30, 30, 2, 2]);
+        assert_eq!(arrows, [2, 2, 6, 6, 1, 1]);
         // Too much for the game to keep: each still leaves five.
         let all = ready(Sizes::Custom, [10, 10, 6, 6, 10, 10]);
         assert!(all.iter().all(|n| *n == 1 || *n >= 4), "{all:?}");
