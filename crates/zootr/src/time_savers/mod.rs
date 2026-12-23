@@ -301,8 +301,7 @@ mod tests {
         ];
         let written = written.unwrap();
         for (key, value) in want {
-            let got = written.iter().find(|(k, _)| k == key.get());
-            assert_eq!(got.map(|(_, v)| v), Some(&value), "{key}");
+            assert_eq!(flows::held(&written, key), Some(&value), "{key}");
         }
     }
 

@@ -181,8 +181,8 @@ fn spot(flow: &Flowchart, key: &str) -> Result<[f32; 3]> {
     let EventKind::SubFlow { params, .. } = &flow.events[call as usize].kind else {
         bail!("{entry} doesn't start with a call");
     };
-    match params.iter().find(|(k, _)| k == SPOT) {
-        Some((_, Value::Float(v))) => <[f32; 3]>::try_from(v.as_slice())
+    match flows::held(params, SPOT) {
+        Some(Value::Float(v)) => <[f32; 3]>::try_from(v.as_slice())
             .with_context(|| format!("{entry}'s {SPOT} isn't a point")),
         _ => bail!("{entry}'s call names no {SPOT}"),
     }
@@ -254,8 +254,7 @@ mod tests {
         let EventKind::SubFlow { params, next, .. } = entry(CELLS[0].thief_call) else {
             panic!("a call")
         };
-        let Some((_, Value::ActorId { name, secondary })) = params.iter().find(|p| p.0 == KEY)
-        else {
+        let Some(Value::ActorId { name, secondary }) = flows::held(params, KEY) else {
             panic!("an actor")
         };
         assert_eq!(name.as_str(), actor.as_str());
@@ -285,7 +284,7 @@ mod tests {
             panic!("a call")
         };
         assert!(next.is_none());
-        let Some((_, Value::ActorId { name, .. })) = params.iter().find(|p| p.0 == KEY) else {
+        let Some(Value::ActorId { name, .. }) = flows::held(params, KEY) else {
             panic!("an actor")
         };
         assert_eq!(name, actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02);
@@ -330,8 +329,7 @@ mod tests {
             let EventKind::SubFlow { params, next, .. } = at(e) else {
                 panic!("a call")
             };
-            let Some((_, Value::ActorId { name, secondary })) = params.iter().find(|p| p.0 == KEY)
-            else {
+            let Some(Value::ActorId { name, secondary }) = flows::held(params, KEY) else {
                 panic!("an actor")
             };
             ((name.clone(), secondary.clone()), *next)

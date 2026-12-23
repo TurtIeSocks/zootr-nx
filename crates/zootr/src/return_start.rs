@@ -312,16 +312,8 @@ mod tests {
         flow
     }
 
-    fn params(flow: &Flowchart, at: u16) -> &Params {
-        flows::params_of(&flow.events[at as usize].kind).unwrap()
-    }
-
     fn value<'a>(flow: &'a Flowchart, at: u16, key: &Name) -> &'a Value {
-        &params(flow, at)
-            .iter()
-            .find(|(k, _)| k == key.get())
-            .unwrap()
-            .1
+        flows::held_at(flow, at, key).unwrap()
     }
 
     #[test]

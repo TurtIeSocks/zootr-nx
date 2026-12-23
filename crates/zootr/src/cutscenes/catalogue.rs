@@ -90,8 +90,7 @@ impl Catalogue {
                     ..
                 } = &e.kind
                     && flow.actor_of(*actor).queries[*query as usize].contains(&**PLAYED)
-                    && let Some((_, v)) = params.iter().find(|(k, _)| k == flow::EVENT_NAME)
-                    && let Some(s) = v.as_str()
+                    && let Some(s) = flows::param(params, flow::EVENT_NAME)
                 {
                     reads(name, vec![s.into()]);
                 }

@@ -432,11 +432,7 @@ mod tests {
                 let ran = &flow.actor_of(*actor).actions[*action as usize];
                 assert_eq!(ran, setter.get(), "{key}");
                 assert_eq!(flows::param(params, flows::GAME_DATA), Some(name.as_str()));
-                let set = params
-                    .iter()
-                    .find(|(k, _)| k == field::VALUE)
-                    .map(|(_, v)| v);
-                assert_eq!(set, Some(&value), "{key}");
+                assert_eq!(flows::held(params, field::VALUE), Some(&value), "{key}");
             }
         }
     }

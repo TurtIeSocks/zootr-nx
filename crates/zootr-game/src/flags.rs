@@ -67,8 +67,7 @@ pub fn set_in(chart: &Flowchart) -> impl Iterator<Item = &str> {
         if !chart.actor_of(*actor).actions[*action as usize].starts_with(SETTER) {
             return None;
         }
-        let (_, name) = params.iter().find(|(k, _)| k == field::GAME_DATA_NAME)?;
-        name.as_str()
+        flows::param(params, field::GAME_DATA_NAME)
     })
 }
 

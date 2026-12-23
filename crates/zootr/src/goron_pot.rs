@@ -274,8 +274,8 @@ fn raise(warp: &mut EventKind, by: f32) -> Result<()> {
     let EventKind::Action { params, .. } = warp else {
         bail!("{DROP} sets the piece down with no action");
     };
-    match params.iter_mut().find(|(key, _)| key == POSITION) {
-        Some((_, Value::Float(at))) if at.len() == 3 => at[1] += by,
+    match flows::held_mut(params, POSITION) {
+        Some(Value::Float(at)) if at.len() == 3 => at[1] += by,
         _ => bail!("{DROP} sets the piece down on no spot"),
     }
     Ok(())
@@ -454,8 +454,8 @@ mod tests {
             let all: Vec<String> = (0..steps).map(stand_in).collect();
             assert_eq!(bound(&flow, flow.entry_points[0].main), all, "{item}");
             for a in flow.actors.iter().filter(|a| a.name.starts_with(NEW)) {
-                let found = a.params.iter().find(|p| p.0 == MEMBER).unwrap();
-                assert_eq!(found.1, Value::Int(vec![IF_THERE]), "{}", a.name);
+                let made = flows::int(&a.params, MEMBER);
+                assert_eq!(made, Some(IF_THERE), "{}", a.name);
             }
             // Every action a copy names is one its own actor has.
             for e in &flow.events {
@@ -478,9 +478,9 @@ mod tests {
             let spots = events.filter_map(|e| match &flow.events[e as usize].kind {
                 EventKind::Action { actor, params, .. } => {
                     let set_down = flow.actor_of(*actor).name.starts_with(NEW);
-                    let spot = params.iter().find(|(key, _)| key == POSITION);
+                    let spot = flows::held(params, POSITION);
                     match spot.filter(|_| set_down) {
-                        Some((_, Value::Float(at))) => Some(at[1]),
+                        Some(Value::Float(at)) => Some(at[1]),
                         _ => None,
                     }
                 }

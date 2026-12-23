@@ -9,8 +9,8 @@ use super::spots::{Branch, RED, edits, plain};
 use super::*;
 use crate::checks::Drop;
 use crate::flows::{
-    self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, IS_STRING, Rewrites, events, param,
-    reachable,
+    self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, IS_STRING, Rewrites, events, held,
+    held_at, param, reachable,
 };
 use crate::game::dev_dump;
 use crate::known::field::VALUE;
@@ -100,9 +100,9 @@ fn branch(flow: &Flowchart, item: &str) -> Option<String> {
         panic!("{item} doesn't sell")
     };
     let p = |k| param(params, k).map_or(String::new(), str::to_owned);
-    let price = params.iter().find(|(k, _)| k == PRICE_PARAM).unwrap();
+    let price = held(params, PRICE_PARAM).unwrap();
     assert_eq!(p(SELLER), seller(item), "{item}");
-    Some(format!("{} {:?}", p(flag::ACTOR_NAME), price.1))
+    Some(format!("{} {:?}", p(flag::ACTOR_NAME), price))
 }
 
 /// The price spot `spot`'s talk passes the pouch root, selling `item`.
@@ -115,16 +115,9 @@ fn passed(flow: &Flowchart, spot: usize, item: &str) -> Option<Value> {
                 entry_point,
                 params,
                 ..
-            } if entry_point == ROOT => param_value(params, PRICE_PARAM),
+            } if entry_point == ROOT => held(params, PRICE_PARAM).cloned(),
             _ => None,
         })
-}
-
-fn param_value(params: &ounce_formats::Params, key: &str) -> Option<Value> {
-    params
-        .iter()
-        .find(|(k, _)| k == key)
-        .map(|(_, v)| v.clone())
 }
 
 /// What a shared sale asks: the price the spot's talk passed.
@@ -158,17 +151,6 @@ const STONE: &Name = item::STONE_FIRE;
 fn entry_of<'a>(flow: &'a Flowchart, name: &str) -> &'a EntryPoint {
     let found = flow.entry_points.iter().find(|e| e.name == name);
     found.unwrap_or_else(|| panic!("no entry point {name}"))
-}
-
-/// An event's param `key`.
-fn value<'a>(flow: &'a Flowchart, e: u16, key: &str) -> Option<&'a Value> {
-    let params = match &flow.events[e as usize].kind {
-        EventKind::Action { params, .. }
-        | EventKind::Switch { params, .. }
-        | EventKind::SubFlow { params, .. } => params,
-        _ => return None,
-    };
-    params.iter().find(|(k, _)| k == key).map(|(_, v)| v)
 }
 
 /// A pair of names as text, to read against what the flow runs.
@@ -234,7 +216,7 @@ fn sales_from(flow: &Flowchart, at: u16) -> Vec<(String, String)> {
 /// Whether `e` asks the pouch for `item`.
 fn asks_for(flow: &Flowchart, e: u16, item: &str) -> bool {
     let asks = events(flow, IN_POUCH).into_iter().any(|(at, _)| at == e);
-    asks && value(flow, e, ACTOR_PARAM).and_then(Value::as_str) == Some(item)
+    asks && held_at(flow, e, ACTOR_PARAM).and_then(Value::as_str) == Some(item)
 }
 
 #[test]
@@ -248,11 +230,11 @@ fn a_plain_item_sells_through_the_rupee_deduction_and_the_plain_grant() {
             panic!("{item} doesn't sell")
         };
         assert_eq!(entry_point, PLAIN_ONE_TIME);
-        let named = |key| value(&after, call, key).and_then(Value::as_str);
+        let named = |key| held_at(&after, call, key).and_then(Value::as_str);
         assert_eq!(named(flag::ACTOR_NAME), Some(item.get()));
         // The price the spot's talk passed.
         assert_eq!(
-            value(&after, call, PRICE_PARAM),
+            held_at(&after, call, PRICE_PARAM),
             Some(&Value::Argument(PRICE_PARAM.into()))
         );
         assert_eq!(named(SELLER), Some(seller(item).as_str()));
@@ -274,10 +256,10 @@ fn a_plain_item_sells_through_the_rupee_deduction_and_the_plain_grant() {
         let wait = after.next(*pay).unwrap();
         let grant = after.next(wait).unwrap();
         assert_eq!(action_of(&after, wait), texts(WAIT_PAID));
-        let by = value(&after, grant, flag::ACTOR_NAME);
+        let by = held_at(&after, grant, flag::ACTOR_NAME);
         assert_eq!(by, Some(&Value::Argument(flag::ACTOR_NAME.to_string())));
         assert_eq!(
-            value(&after, *pay, GAME_DATA).and_then(Value::as_str),
+            held_at(&after, *pay, GAME_DATA).and_then(Value::as_str),
             Some(PRICE.get())
         );
 
@@ -331,11 +313,11 @@ fn a_plain_pouch_spot_names_the_item_after_reading_the_placement() {
     let main = entry_of(&after, &sells(nuts, SONG)).main.unwrap();
     assert_eq!(action_of(&after, main), texts(SET_STRING));
     assert_eq!(
-        value(&after, main, GAME_DATA).and_then(Value::as_str),
+        held_at(&after, main, GAME_DATA).and_then(Value::as_str),
         Some(SELECTED.get())
     );
     assert_eq!(
-        value(&after, main, VALUE).and_then(Value::as_str),
+        held_at(&after, main, VALUE).and_then(Value::as_str),
         Some(SONG.get())
     );
     let call = after.next(main).unwrap();
@@ -345,8 +327,8 @@ fn a_plain_pouch_spot_names_the_item_after_reading_the_placement() {
     };
     assert_eq!(entry_point, ROOT);
     assert_eq!(
-        value(&after, call, "Greeting_00"),
-        value(&before, vanilla, "Greeting_00")
+        held_at(&after, call, "Greeting_00"),
+        held_at(&before, vanilla, "Greeting_00")
     );
     assert_eq!(sold_flag(&after, call), nuts.flag());
     // After the talk reads the placement, the item set there goes into
@@ -359,31 +341,31 @@ fn a_plain_pouch_spot_names_the_item_after_reading_the_placement() {
     let carry_on = before.next(read).unwrap();
     let compare = after.next(read).unwrap();
     assert_eq!(
-        value(&after, compare, GAME_DATA).and_then(Value::as_str),
+        held_at(&after, compare, GAME_DATA).and_then(Value::as_str),
         Some(SELECTED.get())
     );
     assert_eq!(
-        value(&after, compare, VALUE).and_then(Value::as_str),
+        held_at(&after, compare, VALUE).and_then(Value::as_str),
         Some(SONG.get())
     );
     assert_eq!(after.case(compare, EventKind::NO).unwrap(), carry_on);
     let set = after.case(compare, EventKind::YES).unwrap();
     assert_eq!(action_of(&after, set), texts(SET_STRING));
     assert_eq!(
-        value(&after, set, GAME_DATA).and_then(Value::as_str),
+        held_at(&after, set, GAME_DATA).and_then(Value::as_str),
         Some(TEMP.get())
     );
     assert_eq!(
-        value(&after, set, VALUE).and_then(Value::as_str),
+        held_at(&after, set, VALUE).and_then(Value::as_str),
         Some(SONG.get())
     );
     let clear = after.next(set).unwrap();
     assert_eq!(
-        value(&after, clear, GAME_DATA).and_then(Value::as_str),
+        held_at(&after, clear, GAME_DATA).and_then(Value::as_str),
         Some(SELECTED.get())
     );
     assert_eq!(
-        value(&after, clear, VALUE).and_then(Value::as_str),
+        held_at(&after, clear, VALUE).and_then(Value::as_str),
         Some("")
     );
     assert_eq!(after.next(clear), Some(carry_on));
@@ -401,7 +383,7 @@ fn every_spot_can_sell_a_plain_item_at_once() {
         if spot.branch != Branch::Secret {
             let main = entry_of(&after, &sells(spot, item)).main.unwrap();
             assert_eq!(
-                value(&after, main, VALUE).and_then(Value::as_str),
+                held_at(&after, main, VALUE).and_then(Value::as_str),
                 Some(item.get())
             );
         }
@@ -513,7 +495,7 @@ fn hyrule_fields_riddle_scrub_sells_a_plain_item_through_the_plain_sale() {
         panic!("{sales:?}")
     };
     assert_eq!(
-        value(&after, sale, flag::ACTOR_NAME).and_then(Value::as_str),
+        held_at(&after, sale, flag::ACTOR_NAME).and_then(Value::as_str),
         Some(SONG.get())
     );
     let hf = SCRUBS[HF_HEART].hash().to_string();
@@ -845,12 +827,12 @@ fn sold_flag(flow: &Flowchart, call: u16) -> String {
     let paid = events(flow, IS_BOOL).into_iter().any(|(e, _)| e == ask);
     assert!(paid, "{ask} isn't a Bool check");
     assert_eq!(
-        value(flow, ask, GAME_DATA).and_then(Value::as_str),
+        held_at(flow, ask, GAME_DATA).and_then(Value::as_str),
         Some(BOUGHT.get())
     );
     let set = flow.case(ask, EventKind::YES).unwrap();
     assert_eq!(flow.next(set), None);
-    let flag = value(flow, set, GAME_DATA).and_then(Value::as_str);
+    let flag = held_at(flow, set, GAME_DATA).and_then(Value::as_str);
     flag.unwrap().to_owned()
 }
 

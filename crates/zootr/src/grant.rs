@@ -141,11 +141,7 @@ pub(crate) fn holding(call: &EventKind, item: &str, next: Option<u16>) -> Result
         bail!("{GIVER}'s {GET} isn't a call");
     };
     *then = next;
-    let name = params
-        .iter_mut()
-        .find(|(k, _)| k == field::ACTOR_NAME.get());
-    name.with_context(|| format!("{GIVER}'s {GET} names no actor"))?
-        .1 = flows::string(item);
+    flows::set(params, field::ACTOR_NAME, flows::string(item))?;
     Ok(call)
 }
 

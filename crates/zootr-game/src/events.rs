@@ -320,9 +320,9 @@ impl Walk<'_> {
                 }
                 for (name, key) in FOLLOW {
                     if action == name
-                        && let Some(target) = params.iter().find(|(k, _)| k == key)
+                        && let Some(target) = flows::held(params, key)
                     {
-                        let target = text(&target.1, args);
+                        let target = text(target, args);
                         let target = target.trim_matches('"');
                         for (f, e) in self.flows.resolve(target) {
                             self.entry(f, e, &Bindings::new());

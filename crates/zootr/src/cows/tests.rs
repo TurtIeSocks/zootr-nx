@@ -175,10 +175,6 @@ fn argument(name: &str) -> Value {
     Value::Argument(name.into())
 }
 
-fn value<'a>(params: &'a Params, key: &str) -> Option<&'a Value> {
-    params.iter().find(|(k, _)| k == key).map(|(_, v)| v)
-}
-
 /// The actor and the action or query an event runs.
 fn runs(flow: &Flowchart, e: u16) -> (&str, &str) {
     match &flow.events[e as usize].kind {
@@ -233,7 +229,7 @@ fn after_the_right_melody_the_milk_asks_the_bool_its_caller_passes() {
         assert_eq!(before.case(at, EventKind::NO).unwrap(), wrong);
         assert_eq!(runs(&flow, gate), flows::said(IS_BOOL));
         let (asked, params) = cases(&flow, gate);
-        assert_eq!(value(&params, GAME_DATA), Some(&argument(ARG_FLAG)));
+        assert_eq!(flows::held(&params, GAME_DATA), Some(&argument(ARG_FLAG)));
         // Set: the milk as before.
         let [(0, set), (1, unset)] = asked[..] else {
             panic!("{asked:?}")
@@ -245,14 +241,17 @@ fn after_the_right_melody_the_milk_asks_the_bool_its_caller_passes() {
         for arg in [ARG_FLAG, ARG_HELD] {
             assert_eq!(runs(&flow, set_at), flows::said(SET_BOOL));
             let (after, params) = next(set_at);
-            assert_eq!(value(&params, GAME_DATA), Some(&argument(arg)));
+            assert_eq!(flows::held(&params, GAME_DATA), Some(&argument(arg)));
             assert!(params.contains(&(field::VALUE.get().into(), Value::Bool(vec![true]))));
             set_at = after.unwrap();
         }
         let grant = set_at;
         assert_eq!(runs(&flow, grant), flows::said(flows::GRANT));
         let (mut line, params) = next(grant);
-        assert_eq!(value(&params, flows::ACTOR), Some(&argument(ARG_ITEM)));
+        assert_eq!(
+            flows::held(&params, flows::ACTOR),
+            Some(&argument(ARG_ITEM))
+        );
         for id in crate::grant::GET_LINES.iter() {
             let (after, params) = next(line.unwrap());
             assert_eq!(param(&params, field::MESSAGE_ID), Some(id.as_str()));
@@ -299,7 +298,7 @@ fn every_cow_passes_its_own_bool_and_item_to_its_milk() {
                     name: look.clone(),
                     secondary: String::new(),
                 };
-                assert_eq!(value(params, flows::ACTOR), Some(&actor), "{entry}");
+                assert_eq!(flows::held(params, flows::ACTOR), Some(&actor), "{entry}");
                 assert!(flow.actors.iter().any(|a| a.name == look), "{look}");
             }
         }

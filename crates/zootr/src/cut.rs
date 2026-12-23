@@ -186,11 +186,7 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&str], e: u16) -> Fx {
             if action.starts_with(PLAYER_WARP) {
                 Fx::Nothing
             } else if actor.name == GRANT.0 && action == GRANT.1 {
-                let num = params.iter().find(|(k, _)| k == crate::flows::NUM);
-                let num = num.and_then(|(_, v)| match v {
-                    Value::Int(v) => v.first().copied(),
-                    _ => None,
-                });
+                let num = flows::int(params, flows::NUM);
                 match name {
                     Some(n) if items.contains(&n) => Fx::Grant,
                     Some(n) if num.is_none_or(|n| n > 0) => Fx::Block(format!("grants {n}")),

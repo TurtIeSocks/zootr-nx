@@ -5,7 +5,7 @@ use ounce_formats::{EventKind, Flowchart, Link, Params, Value};
 use super::flow::give;
 use super::*;
 use crate::checks::{Drop, is_child};
-use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, param};
+use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, held, param};
 use crate::game::dev_dump;
 use crate::gifts::levels;
 use crate::known::{field, flow, map};
@@ -140,10 +140,6 @@ fn give_all(
     give(romfs, rewrites, fish, drops, level).unwrap();
 }
 
-fn value<'a>(params: &'a Params, key: &str) -> Option<&'a Value> {
-    params.iter().find(|(k, _)| k == key).map(|(_, v)| v)
-}
-
 fn named(params: &Params, key: &str) -> String {
     param(params, key).unwrap().to_owned()
 }
@@ -235,7 +231,7 @@ fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
         assert_eq!(runs(&flow, mark), flows::said(SET_BOOL));
         let (grant, params) = action(mark);
         assert_eq!(named(&params, GAME_DATA), f.got());
-        assert_eq!(value(&params, field::VALUE), Some(&Value::Bool(vec![true])));
+        assert_eq!(held(&params, field::VALUE), Some(&Value::Bool(vec![true])));
         let grant = grant.unwrap();
         assert_eq!(runs(&flow, grant), flows::said(flows::GRANT));
         let (mut line, params) = action(grant);

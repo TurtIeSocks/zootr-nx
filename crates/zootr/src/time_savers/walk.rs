@@ -130,9 +130,8 @@ impl<'a> Walk<'a> {
 
     fn act(&mut self, action: &str, params: &Params) {
         let name = flows::param(params, GAME_DATA).map(str::to_owned);
-        let value = params.iter().find(|(k, _)| k == field::VALUE.get());
         let is = |n: &Name| action == n.get();
-        match (name, value.map(|(_, v)| v)) {
+        match (name, flows::held(params, field::VALUE)) {
             (Some(name), Some(Value::Bool(b))) if is(flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL) => {
                 match b[0] {
                     true => self.bools.insert(name),

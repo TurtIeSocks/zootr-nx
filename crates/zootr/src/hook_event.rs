@@ -103,32 +103,17 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::{actor, field, flag, flow};
     use crate::steps::{PROGRESS, QUIET, entry};
-    use ounce_formats::Params;
     use zootr_hook::Notice;
 
-    /// A switch's params, and the events its cases go to.
-    fn asked(flow: &Flowchart, at: u16) -> (&Params, [u16; 2]) {
-        match &flow.events[at as usize].kind {
-            EventKind::Switch { params, cases, .. } => match cases[..] {
-                [(0, yes), (1, no)] => (params, [yes, no]),
-                ref other => panic!("{other:?}"),
-            },
-            other => panic!("not a switch: {other:?}"),
-        }
-    }
-
-    /// The argument a switch asks.
+    /// The argument a switch asks, and the events its yes and no go to.
     fn asks(flow: &Flowchart, at: u16) -> (Value, [u16; 2]) {
-        let (params, cases) = asked(flow, at);
-        let held = params.iter().find(|(k, _)| k == field::BOOL_VALUE).unwrap();
-        (held.1.clone(), cases)
+        let held = flows::held_at(flow, at, field::BOOL_VALUE).unwrap();
+        let answers = [EventKind::YES, EventKind::NO];
+        (held.clone(), answers.map(|a| flow.case(at, a).unwrap()))
     }
 
     fn param<'a>(flow: &'a Flowchart, at: u16, key: &str) -> &'a Value {
-        let EventKind::Action { params, .. } = &flow.events[at as usize].kind else {
-            panic!("not an action")
-        };
-        &params.iter().find(|(k, _)| k == key).unwrap().1
+        flows::held_at(flow, at, key).unwrap()
     }
 
     fn argument(name: &str) -> Value {

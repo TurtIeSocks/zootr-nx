@@ -793,11 +793,8 @@ mod tests {
         let value = |case: usize| {
             let e = cases[case].1;
             assert!(sets(&f, e, flag::HYRULE_FIELD_CHANGE_ENV));
-            let EventKind::Action { next, params, .. } = &f.events[e as usize].kind else {
-                unreachable!("a set is an action");
-            };
-            assert_eq!(*next, None, "the farewell runs on past the sky");
-            flows::value(&params.iter().find(|(k, _)| k == &**field::VALUE).unwrap().1)
+            assert_eq!(f.next(e), None, "the farewell runs on past the sky");
+            flows::value(flows::held_at(&f, e, field::VALUE).unwrap())
         };
         assert_eq!([value(0), value(1)], ["false", "true"]);
     }

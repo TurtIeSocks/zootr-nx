@@ -257,13 +257,8 @@ mod tests {
                     panic!("{opened} goes on without setting {flag}");
                 };
                 assert_eq!(param(params, GAME_DATA), Some(flag));
-                assert_eq!(
-                    params
-                        .iter()
-                        .find(|p| p.0 == field::VALUE.get())
-                        .map(|p| &p.1),
-                    Some(&Value::Bool(vec![true]))
-                );
+                let set = flows::held(params, field::VALUE);
+                assert_eq!(set, Some(&Value::Bool(vec![true])));
                 assert!(next.is_some());
             }
         }

@@ -178,10 +178,7 @@ pub(crate) fn transition<'a>(flow: &'a Flowchart, e: &'a EventKind) -> Option<&'
     if flow.actor_of(*actor).actions[*action as usize] != TRANSITION {
         return None;
     }
-    match params.iter().find(|(k, _)| k == flow::EVENT_NAME)?.1 {
-        ounce_formats::Value::String(ref v) if v.len() == 1 => Some(&v[0]),
-        _ => None,
-    }
+    flows::literal(params, flow::EVENT_NAME)
 }
 
 /// Every event a scene change boots into.
@@ -190,8 +187,7 @@ fn boots(all: &Flows) -> BTreeSet<String> {
     for flow in all.charts.values() {
         for e in &flow.events {
             if let EventKind::Action { params, .. } = &e.kind
-                && let Some((_, v)) = params.iter().find(|(k, _)| k == field::BOOT_EVENT_NAME)
-                && let Some(s) = v.as_str()
+                && let Some(s) = flows::param(params, field::BOOT_EVENT_NAME)
                 && s.starts_with("Dm_")
             {
                 out.insert(s.to_owned());
