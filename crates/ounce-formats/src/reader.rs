@@ -16,6 +16,11 @@ impl<'a> Reader<'a> {
             .with_context(|| format!("unterminated text at {at:#x}"))?;
         Ok(&rest[..len])
     }
+    /// The text from `at` up to a NUL.
+    pub(crate) fn cstr(&self, at: usize) -> Result<&'a str> {
+        std::str::from_utf8(self.nul_terminated(at)?)
+            .with_context(|| format!("text at {at:#x} isn't UTF-8"))
+    }
     pub(crate) fn u8(&self, at: usize) -> Result<u8> {
         Ok(self.bytes(at, 1)?[0])
     }

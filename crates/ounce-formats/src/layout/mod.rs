@@ -112,9 +112,31 @@ fn dict(r: &Reader, at: usize) -> Result<Vec<(String, usize)>> {
     (0..count)
         .map(|i| {
             let name = r.ptr(names + 8 * i)?;
-            let len = r.0[name..].iter().position(|&b| b == 0).unwrap_or(0);
-            let name = String::from_utf8_lossy(r.bytes(name, len)?).into_owned();
-            Ok((name, r.ptr(records + 8 * i)?))
+            Ok((r.cstr(name)?.to_owned(), r.ptr(records + 8 * i)?))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A dictionary of one record, whose name is at `name`, then `text`.
+    fn named(name: u64, text: &[u8]) -> Vec<u8> {
+        let mut b = Vec::new();
+        // The names, the records, no hashes, the count and the stride.
+        b.extend([32u64, 40, 0].iter().flat_map(|v| v.to_le_bytes()));
+        b.extend([1u32, 8].iter().flat_map(|v| v.to_le_bytes()));
+        b.extend([name, 7].iter().flat_map(|v| v.to_le_bytes()));
+        b.extend(text);
+        b
+    }
+
+    #[test]
+    fn a_name_past_the_end_or_unended_is_refused() {
+        let good = named(48, b"Fake\0");
+        assert_eq!(dict(&Reader(&good), 0).unwrap(), [("Fake".into(), 7)]);
+        assert!(dict(&Reader(&named(48, b"Fake")), 0).is_err());
+        assert!(dict(&Reader(&named(99, b"Fake\0")), 0).is_err());
+    }
 }
