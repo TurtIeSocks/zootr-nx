@@ -818,7 +818,7 @@ export type Applied = {
 
 /**
  *  Whether the Archipelago world offers a setting, or one of a choice's
- *  options: the app marks the rest. See [`crate::ap::LEFT_OUT`].
+ *  options: the app marks the rest. See `ap::LEFT_OUT`.
  */
 export type Archipelago = { ap: "offered" } | 
 /**  Coming, in this stage of the queue. */
