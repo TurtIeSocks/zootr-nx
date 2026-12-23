@@ -1,11 +1,12 @@
-//! Event flows: loading them, and editing one so every setting's edits land
-//! in one file.
+//! Event flows: editing one so every setting's edits land in one file.
+//! Loading them is `zootr-raw`'s.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Actor, EventKind, Flowchart, Link, Value};
-use ounce_romfs::{Romfs, files_with_suffix};
+use ounce_romfs::Romfs;
+pub use zootr_raw::flows::*;
 
 use crate::known::{ActorName, EntryName, actor, entry, field};
 
@@ -21,71 +22,9 @@ pub use held::*;
 pub use model::*;
 pub use render::*;
 
-const DIR: &str = "Event/EventFlow";
-
-const SUFFIX: &str = ".bfevfl.zs";
-
-/// Every flowchart name, as the game spells it.
-pub fn names(romfs: &Romfs) -> Result<Vec<String>> {
-    files_with_suffix(&romfs.root().join(DIR), SUFFIX)?
-        .iter()
-        .map(|p| {
-            Ok(romfs
-                .rel(p)?
-                .trim_start_matches(DIR)
-                .trim_start_matches('/')
-                .trim_end_matches(SUFFIX)
-                .to_owned())
-        })
-        .collect()
-}
-
 /// Rewritten flowcharts by romfs path, so edits from different settings land
 /// in one file.
 pub type Rewrites = BTreeMap<String, Vec<u8>>;
-
-/// A flowchart's romfs path.
-pub fn rel(name: &str) -> String {
-    format!("{DIR}/{name}{SUFFIX}")
-}
-
-/// The flowchart a romfs path `rel` names, the inverse of [`rel`].
-pub fn name_of(rel: &str) -> Option<&str> {
-    rel.strip_prefix(DIR)?
-        .strip_prefix('/')?
-        .strip_suffix(SUFFIX)
-}
-
-/// Where a rewrite of `rel` goes: `rel` itself, plus the `.110` copy the
-/// update ships beside 13 flows, like a cutscene's `NAME.110`. Which of
-/// the two the game loads isn't known, so both get the rewrite.
-pub fn copies(romfs: &Romfs, rel: &str) -> Vec<String> {
-    let twin = rel
-        .strip_suffix(SUFFIX)
-        .map(|stem| format!("{stem}.110{SUFFIX}"))
-        .filter(|twin| romfs.root().join(twin).is_file());
-    std::iter::once(rel.to_owned()).chain(twin).collect()
-}
-
-/// `None` when the file only holds a cutscene timeline.
-pub fn load(romfs: &Romfs, name: &str) -> Result<Option<Flowchart>> {
-    let rel = rel(name);
-    Flowchart::parse(&romfs.read(&rel)?).with_context(|| format!("parsing {rel}"))
-}
-
-/// `name`, which must be a flowchart rather than a cutscene timeline.
-pub fn timeline(romfs: &Romfs, name: &str) -> Result<Flowchart> {
-    load(romfs, name)?.with_context(|| timeline_error(name))
-}
-
-/// `data`, the bytes of flow `name`, parsed as [`timeline`] loads it.
-pub fn parse(name: &str, data: &[u8]) -> Result<Flowchart> {
-    Flowchart::parse(data)?.with_context(|| timeline_error(name))
-}
-
-fn timeline_error(name: &str) -> String {
-    format!("{name} is a timeline")
-}
 
 /// `name` as `rewrites` has it, or the game's own when no other setting
 /// rewrote it.
