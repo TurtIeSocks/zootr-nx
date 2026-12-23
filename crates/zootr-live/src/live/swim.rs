@@ -31,6 +31,13 @@ pub struct Swim {
     pub falling: f32,
 }
 
+impl Swim {
+    /// Whether the game has him in water.
+    pub fn in_water(&self) -> bool {
+        self.water.is_some_and(|(_, is_in, ..)| is_in == 1)
+    }
+}
+
 /// Read Link's swim state.
 pub fn swim(mem: &impl Memory, main: Main) -> Result<Swim> {
     let link: At<Actor> = (actors(mem, main)?.into_iter())
@@ -180,12 +187,15 @@ mod tests {
                    restart 1 at 0x300218b4: 7.00,8.00,9.00 yaw 1.500 (in use)\n\
                    water: none";
         assert_eq!(got.to_string(), dry);
+        assert!(!got.in_water());
         mem.set(CONTROLLER, Controller::WATER, WATER).unwrap();
         mem.set(WATER, Water::IN, 1).unwrap();
         mem.set(WATER, Water::VALID, 0x101).unwrap();
         mem.set(WATER, Water::SURFACE, 12.5).unwrap();
         mem.set(WATER, Water::DEPTH, 1.25).unwrap();
-        let got = swim(&mem, main).unwrap().to_string();
+        let got = swim(&mem, main).unwrap();
+        assert!(got.in_water());
+        let got = got.to_string();
         let wet = "water 0x30031000: in 1 valid 0x101 surface 12.50 depth 1.25";
         assert_eq!(got.lines().last(), Some(wet));
     }

@@ -65,7 +65,8 @@ impl<M: Memory> Dev<M> {
         let start = Instant::now();
         loop {
             let here = self.link()?;
-            if thrown(at, here) {
+            let in_water = || Ok(live::swim::swim(self.game(), self.main)?.in_water());
+            if thrown(at, here, in_water)? {
                 return Ok(Some(here));
             }
             if start.elapsed() >= WATCH {
@@ -77,9 +78,14 @@ impl<M: Memory> Dev<M> {
 }
 
 /// Whether Link, warped to `at`, has been thrown back to `here`: far off
-/// it, or above it. A fall to a floor below is no throw.
-fn thrown(at: [f32; 3], here: [f32; 3]) -> bool {
-    flat(here, at) > THROWN || here[1] - at[1] > RISEN
+/// it, or above it. A fall to a floor below is no throw, nor is floating
+/// straight up in water, which `in_water` is asked only for that.
+fn thrown(at: [f32; 3], here: [f32; 3], in_water: impl FnOnce() -> Result<bool>) -> Result<bool> {
+    let off = flat(here, at);
+    if off > THROWN || here[1] - at[1] <= RISEN {
+        return Ok(off > THROWN);
+    }
+    Ok(off > HELD || !in_water()?)
 }
 
 /// Whether Link, warped to `at`, stands there: on the spot, or settled
@@ -163,11 +169,23 @@ mod tests {
     #[test]
     fn a_warp_is_thrown_back_far_off_or_above_its_spot_and_a_fall_is_no_throw() {
         let at = [-133.0, 123.9, -16.2];
+        let thrown = |at, here| super::thrown(at, here, || Ok(false)).unwrap();
         assert!(thrown(at, [-45.9, 118.4, 15.5]), "back at the arrival");
         assert!(!thrown(at, at));
         assert!(!thrown(at, [-130.2, 123.4, -16.2]), "settled off a lip");
         assert!(!thrown(at, [-132.5, 100.0, -16.2]), "fell to a floor below");
         assert!(thrown(at, [-133.0, 127.0, -16.2]), "put back up a ledge");
+    }
+
+    /// Zora's Domain's pool (player run, 2026-12-07).
+    #[test]
+    fn a_warp_under_water_floats_up_and_is_not_thrown_back() {
+        let at = [10.3, 93.0, -14.0];
+        let wet = |here| thrown(at, here, || Ok(true)).unwrap();
+        assert!(!wet([10.3, 95.2, -14.0]));
+        assert!(wet([13.8, 95.2, -14.0]), "moved aside too");
+        assert!(wet([40.0, 95.2, -14.0]), "back at the arrival");
+        assert!(thrown(at, [10.3, 95.2, -14.0], || Ok(false)).unwrap());
     }
 
     #[test]
