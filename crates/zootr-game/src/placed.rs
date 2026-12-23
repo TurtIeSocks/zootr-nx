@@ -16,20 +16,16 @@ use crate::world::{Presence, presence_of};
 /// Each map that places `actor`, a name or a placement hash, with its first
 /// placement there. Maps are named by banc file: a `_Static` file
 /// is the map without that suffix.
-pub fn placements(romfs: &Romfs, actor: &str) -> Result<BTreeMap<String, Pose>> {
+pub fn placements(romfs: &Romfs, actor: &str) -> Result<BTreeMap<String, Placement>> {
     let hash = actor.parse::<u64>().ok();
-    let found = first_where(romfs, |a| {
+    first_where(romfs, |a| {
         str_field(a, GYAML) == Some(actor) || hash.is_some() && hash_of(a) == hash
-    })?;
-    Ok(found
-        .into_iter()
-        .map(|(map, (_, pose))| (map, pose))
-        .collect())
+    })
 }
 
 /// Each map with an `EventRequestActor` that starts `event`, with its
-/// placement hash and pose.
-pub fn requested(romfs: &Romfs, event: &str) -> Result<BTreeMap<String, (Option<u64>, Pose)>> {
+/// placement.
+pub fn requested(romfs: &Romfs, event: &str) -> Result<BTreeMap<String, Placement>> {
     first_where(romfs, |a| {
         let dynamic = a.look(checks::DYNAMIC);
         str_field(a, GYAML) == Some(REQUEST)
@@ -40,19 +36,15 @@ pub fn requested(romfs: &Romfs, event: &str) -> Result<BTreeMap<String, (Option<
 /// The actor that starts an event its placement names.
 const REQUEST: &ActorName = actor::EVENT_REQUEST_ACTOR;
 
-/// Each map with a placement `pick` takes, with the first one's hash and
-/// pose.
-fn first_where(
-    romfs: &Romfs,
-    pick: impl Fn(&Byml) -> bool,
-) -> Result<BTreeMap<String, (Option<u64>, Pose)>> {
+/// Each map with a placement `pick` takes, with the first one.
+fn first_where(romfs: &Romfs, pick: impl Fn(&Byml) -> bool) -> Result<BTreeMap<String, Placement>> {
     let mut found = BTreeMap::new();
     for rel in banc_files(romfs)? {
         let doc = load_banc(romfs, &rel)?;
         if let Some(a) = actors(&doc.root)?.iter().find(|a| pick(a)) {
             found
                 .entry(map_of(&rel).to_owned())
-                .or_insert((hash_of(a), pose_of(a)));
+                .or_insert_with(|| Placement::read(a));
         }
     }
     Ok(found)
@@ -72,6 +64,19 @@ pub struct Placement {
     pub presence: Option<Presence>,
 }
 
+impl Placement {
+    /// The placement the banc entry `a` is.
+    fn read(a: &Byml) -> Self {
+        Self {
+            name: str_field(a, GYAML).unwrap_or_default().to_owned(),
+            hash: hash_of(a),
+            label: str_field(a, LABEL).map(str::to_owned),
+            pose: pose_of(a),
+            presence: presence_of(a),
+        }
+    }
+}
+
 /// Every placement of the banc files `keep` picks, by map. A placement in
 /// both of a map's files keeps the first.
 pub fn placed_by_map(
@@ -86,13 +91,8 @@ pub fn placed_by_map(
         for a in actors(&doc.root)? {
             let hash = hash_of(a);
             if hash.is_none_or(|h| seen.insert((map.to_owned(), h))) {
-                found.entry(map.to_owned()).or_default().push(Placement {
-                    name: str_field(a, GYAML).unwrap_or_default().to_owned(),
-                    hash,
-                    label: str_field(a, LABEL).map(str::to_owned),
-                    pose: pose_of(a),
-                    presence: presence_of(a),
-                });
+                let all = found.entry(map.to_owned()).or_default();
+                all.push(Placement::read(a));
             }
         }
     }
@@ -316,7 +316,7 @@ mod tests {
         assert!(
             poses
                 .values()
-                .any(|p| *p == found[map::HYRULE_CASTLE.get()])
+                .any(|p| *p == found[map::HYRULE_CASTLE.get()].pose)
         );
         assert!(poses_in(&romfs, "Nowhere").unwrap().is_empty());
     }

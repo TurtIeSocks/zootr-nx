@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::known::actor;
-use crate::placed::{Pose, placements};
+use crate::placed::{Placement, Pose, placements};
 
 /// How far from the actor, and above where it stands, Link lands.
 pub const AHEAD: f32 = 2.0;
@@ -43,7 +43,11 @@ pub enum Side {
 
 /// `actor`'s placement in `map`, refusing one `map` doesn't place and
 /// naming the maps that do.
-pub fn placed<'a>(found: &'a BTreeMap<String, Pose>, map: &str, actor: &str) -> Result<&'a Pose> {
+pub fn placed<'a>(
+    found: &'a BTreeMap<String, Placement>,
+    map: &str,
+    actor: &str,
+) -> Result<&'a Placement> {
     ensure!(
         !found.is_empty(),
         "{actor} isn't placed in any map. `zootr probe actors` lists placed actors"
@@ -148,10 +152,12 @@ pub fn ranked(first: Side, then: &[Side]) -> impl Iterator<Item = Side> {
     }))
 }
 
-/// Where a warp to `side` of `actor` in `map` puts Link.
+/// Where a warp to `side` of `actor`, a name or a placement's hash, in `map`
+/// puts Link: the side it's used from ([`facing`]).
 pub fn spot(romfs: &Romfs, map: &str, actor: &str, side: Side) -> Result<[f32; 3]> {
     let found = placements(romfs, actor)?;
-    Ok(landing(placed(&found, map, actor)?, side))
+    let at = placed(&found, map, actor)?;
+    Ok(landing(&facing(&at.name, &at.pose), side))
 }
 
 /// `x,y,z` as a spot: three finite numbers.
@@ -270,12 +276,28 @@ mod tests {
         assert!(near_enough(chest, [1.0, 2.5, 5.0]), "{chest:?}");
     }
 
+    /// By its name or its placement's hash, a sign is stood before on the
+    /// side its writing is on.
+    #[test]
+    fn a_warp_lands_on_the_side_an_actor_is_used_from() {
+        let Some(romfs) = dev_dump() else { return };
+        let (forest, sign) = (map::KOKIRI_FOREST_CHILD, actor::OBJ_SIGN_BOARD_A_01);
+        let all = crate::placed::placements_in(&romfs, forest).unwrap();
+        let one = all.iter().find(|p| sign == p.name.as_str()).unwrap();
+        let want = landing(&facing(sign, &one.pose), Side::Front);
+        let hash = one.hash.unwrap().to_string();
+        for asked in [sign.get(), &hash] {
+            let at = spot(&romfs, forest, asked, Side::Front).unwrap();
+            assert!(near_enough(at, want), "{asked}: {at:?}, not {want:?}");
+        }
+    }
+
     #[test]
     fn a_warp_refuses_an_actor_the_map_doesnt_place() {
         let Some(romfs) = dev_dump() else { return };
         let zelda = actor::NPC_HYLIA_ZELDA_CHILD;
         let found = placements(&romfs, zelda).unwrap();
-        let pose = placed(&found, map::HYRULE_CASTLE, zelda).unwrap();
+        let pose = &placed(&found, map::HYRULE_CASTLE, zelda).unwrap().pose;
         let shown = [5.1, 127.8, -256.5];
         assert!(
             pose.at.iter().zip(shown).all(|(a, b)| (a - b).abs() < 0.1),
