@@ -2,14 +2,15 @@
 //! params. A param file can name a `$parent` it inherits from, usually also
 //! inside the pack.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::Fields;
 use roead::byml::{Byml, Map};
 use roead::sarc::{Sarc, SarcWriter};
 
 use crate::Romfs;
 
-const PARENT: &str = "$parent";
+/// The key a param file names the file it inherits from by.
+pub const PARENT: &str = "$parent";
 
 pub struct ActorPack {
     pub name: String,
@@ -92,21 +93,39 @@ impl ActorPack {
         Some((path, data))
     }
 
-    /// The param file `reference` points at, with its `$parent` chain merged
-    /// in. A parent outside the pack ends the chain. `None` if the file
-    /// itself isn't in the pack.
+    /// The param file `reference` points at, then its `$parent`, and theirs:
+    /// each one's path in the pack and its bytes as stored. A parent outside
+    /// the pack ends the chain, and one that leads back into it is an error.
+    /// Empty if the file itself isn't in the pack.
+    pub fn chain(&self, reference: &str) -> Result<Vec<(String, &[u8])>> {
+        let mut out: Vec<(String, &[u8])> = Vec::new();
+        let mut next = self.find(reference);
+        while let Some((path, data)) = next {
+            ensure!(
+                out.iter().all(|(seen, _)| *seen != path),
+                "{}: {path} is its own parent",
+                self.name
+            );
+            let doc = self.read(&path, data)?;
+            next = doc.as_map()?.text(PARENT).and_then(|p| self.find(p));
+            out.push((path, data));
+        }
+        Ok(out)
+    }
+
+    /// The param file `reference` points at, with its [`Self::chain`] merged
+    /// in. `None` if the file itself isn't in the pack.
     pub fn resolve(&self, reference: &str) -> Result<Option<Map>> {
-        let path = pack_path(reference);
-        let Some(data) = self.sarc.get_data(&path) else {
-            return Ok(None);
-        };
-        let doc = Byml::from_binary(data).with_context(|| format!("{}: {path}", self.name))?;
-        let own = doc.as_map()?;
-        let parent = match own.text(PARENT) {
-            Some(p) => self.resolve(p)?.unwrap_or_default(),
-            None => Map::default(),
-        };
-        Ok(Some(merge(parent, own)))
+        let mut merged = None;
+        for (path, data) in self.chain(reference)?.iter().rev() {
+            let own = self.read(path, data)?;
+            merged = Some(merge(merged.unwrap_or_default(), own.as_map()?));
+        }
+        Ok(merged)
+    }
+
+    fn read(&self, path: &str, data: &[u8]) -> Result<Byml> {
+        Byml::from_binary(data).with_context(|| format!("{}: {path}", self.name))
     }
 
     /// `Actor/<name>.engine__actor__ActorParam.bgyml`, resolved.
@@ -157,5 +176,44 @@ mod tests {
         assert_eq!(out["C"].as_map().unwrap().get("x"), Some(&Byml::I32(1)));
         assert_eq!(out["C"].as_map().unwrap().get("y"), Some(&Byml::I32(2)));
         assert!(!out.contains_key(PARENT));
+    }
+
+    /// A pack of `files`, each a value and the parent it names.
+    fn pack(files: &[(&str, i32, Option<&str>)]) -> ActorPack {
+        let mut sarc = SarcWriter::new(roead::Endian::Little);
+        for (name, value, parent) in files {
+            let mut map = Map::default();
+            map.insert((*name).into(), Byml::I32(*value));
+            map.insert("Own".into(), Byml::I32(*value));
+            if let Some(parent) = parent {
+                map.insert(PARENT.into(), Byml::String((*parent).into()));
+            }
+            sarc.add_file(*name, Byml::Map(map).to_binary(roead::Endian::Little));
+        }
+        ActorPack::from_bytes("Fake", sarc.to_binary()).unwrap()
+    }
+
+    #[test]
+    fn a_file_takes_what_every_parent_in_the_pack_has() {
+        let pack = pack(&[
+            ("a.bgyml", 1, Some("Work/b.gyml")),
+            ("b.bgyml", 2, Some("c.bgyml")),
+            ("c.bgyml", 3, Some("elsewhere.bgyml")),
+        ]);
+        let got = pack.resolve("a.bgyml").unwrap().unwrap();
+        for (key, want) in [("Own", 1), ("a.bgyml", 1), ("b.bgyml", 2), ("c.bgyml", 3)] {
+            assert_eq!(got.get(key), Some(&Byml::I32(want)), "{key}");
+        }
+        assert_eq!(got.len(), 4);
+        assert!(pack.resolve("elsewhere.bgyml").unwrap().is_none());
+    }
+
+    #[test]
+    fn parents_in_a_circle_are_refused() {
+        let pack = pack(&[
+            ("a.bgyml", 1, Some("b.bgyml")),
+            ("b.bgyml", 2, Some("a.bgyml")),
+        ]);
+        assert!(pack.resolve("a.bgyml").is_err());
     }
 }

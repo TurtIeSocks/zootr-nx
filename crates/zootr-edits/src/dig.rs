@@ -7,12 +7,12 @@
 
 use std::collections::HashMap;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
-use crate::actors::{COMPONENTS, MODEL};
+use crate::actors::{COMPONENTS, MODEL, PARENT};
 use crate::checks::{self, Drop};
 use crate::gifts::GIFTS;
 use crate::known::{ActorName, ItemName, actor, item};
@@ -23,7 +23,6 @@ use crate::shows;
 /// Dampe's flow, and the actor his dig shows.
 const DAMPE: &ActorName = actor::NPC_HYLIA_DAMPE_001;
 const PIECE: &ItemName = item::OBJ_HEART_PIECE_DIGGING_HOLE;
-const PARENT: &str = "$parent";
 
 fn rel(actor: &str) -> String {
     format!("Pack/Actor/{actor}.pack.zs")
@@ -51,16 +50,16 @@ fn model(romfs: &Romfs, item: &str, items: &Items) -> Result<Model> {
         .and_then(|c| c.text(MODEL))
         .with_context(|| format!("{item} has no model"))?
         .to_string();
-    let mut files = Vec::new();
-    let mut next = Some(reference.clone());
-    while let Some(at) = next {
-        let (path, data) = pack
-            .find(&at)
-            .with_context(|| format!("{item}'s pack has no {at}"))?;
-        let doc = Byml::from_binary(data).with_context(|| format!("{item}: {path}"))?;
-        next = doc.as_map()?.text(PARENT).map(ToString::to_string);
-        files.push((path, data.to_vec()));
-    }
+    let files = pack.chain(&reference)?;
+    let last = files.last().map(|(_, data)| Byml::from_binary(data));
+    let ends = last.transpose()?;
+    ensure!(
+        ends.is_some_and(|doc| doc.as_map().is_ok_and(|m| !m.contains_key(PARENT))),
+        "{item}'s pack lacks part of its model {reference}"
+    );
+    let files = (files.into_iter())
+        .map(|(path, data)| (path, data.to_vec()))
+        .collect();
     Ok(Model { reference, files })
 }
 

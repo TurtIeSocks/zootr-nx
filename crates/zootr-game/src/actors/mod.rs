@@ -42,7 +42,7 @@ pub const COUNT_CHECK: &Name = field::IS_COUNT_CHECK_ON_FIRST_GET;
 pub const BUYING: &Name = field::BUYING_PRICE;
 /// The template's own, which stays when the item's table replaces the rest.
 pub const PUT_IN_POUCH: &Name = field::ITEM_PUT_IN_POUCH_PARAM;
-pub const PARENT: &str = "$parent";
+pub use ounce_romfs::PARENT;
 /// The table parts that make a pickup fall, bounce and land.
 pub const FALLS: [&Name; 2] = [
     field::GAME_PHYSICS_CONTROLLER_PARAM,
