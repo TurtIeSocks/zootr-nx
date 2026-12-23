@@ -69,6 +69,7 @@ pub fn place(actor: &str) -> Option<(Section, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dungeon::Dungeon;
     use crate::known::{Name, actor};
 
     #[test]
@@ -90,8 +91,14 @@ mod tests {
         assert_eq!(art(item::BOTTLE_MILK), art_of(item::BOTTLE));
         // Its Upgrades cell, which draws it, not the Bombs cell's bomb.
         assert_eq!(art(item::BOMB_BAG_SMALL), art_of(item::BOMB_BAG_SMALL));
-        assert_eq!(art(&crate::key_tints::ring(1)), art_of(keys::SMALL));
-        assert_eq!(art(&crate::key_tints::boss(4)), art_of(keys::BOSS));
+        assert_eq!(
+            art(&crate::key_tints::ring(Dungeon::BottomOfTheWell)),
+            art_of(keys::SMALL)
+        );
+        assert_eq!(
+            art(&crate::key_tints::boss(Dungeon::WaterTemple)),
+            art_of(keys::BOSS)
+        );
         let copy = crate::map_copies::copies().next().unwrap();
         assert_eq!(art(&copy), art_of(item::DUNGEON_MAP));
         assert_eq!(art(actor::OBJ_HEART_PIECE), art_of(actor::OBJ_HEART_PIECE));

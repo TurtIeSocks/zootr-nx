@@ -308,10 +308,11 @@ impl<M: Memory> Dev<M> {
     /// `DungeonInfo` member (also their map's name).
     pub fn maps_unfound(&self) -> Result<Vec<&'static str>> {
         let mut unfound = vec![];
-        for dungeon in crate::map_copies::DUNGEONS {
-            let flag = crate::keys::dungeon_flag(dungeon, crate::keys::IS_GET_MAP);
+        for dungeon in crate::map_copies::dungeons() {
+            let map = dungeon.name();
+            let flag = crate::keys::dungeon_flag(map, crate::keys::IS_GET_MAP);
             if !self.flag(&flag)? {
-                unfound.push(dungeon.get());
+                unfound.push(map.get());
             }
         }
         Ok(unfound)

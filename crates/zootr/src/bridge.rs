@@ -102,6 +102,7 @@ mod tests {
     use oot_api::Check;
     use ounce_formats::{EventKind, murmur3};
 
+    use crate::dungeon::Dungeon;
     use crate::known::item;
     use ounce_formats::ainb::Graph;
 
@@ -232,8 +233,8 @@ mod tests {
             tools.add(tool);
         }
         // The castle's small keys, which the light trial's doors ask.
-        let castle = crate::keys::dungeon_in(flag::INSIDE_GANON_CASTLE.get()).unwrap();
-        for _ in 0..crate::keys::dungeon(castle).keys {
+        let castle = Dungeon::GanonsCastle;
+        for _ in 0..castle.keys() {
             tools.add(&crate::key_tints::ring(castle));
         }
         // The trials' silver rupees, each taken: a search sets them as it
