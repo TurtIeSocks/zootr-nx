@@ -28,20 +28,6 @@ use crate::rsdb::Tags;
 use crate::textures;
 use paint::{Canvas, Mark, Upright};
 
-/// How a dealt breakable looks while it holds a check.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Look {
-    /// Its marked copy.
-    Marked,
-}
-
-/// The look of a breakable dealt `item`. Always [`Look::Marked`] for now:
-/// item classes (major, key, token, junk) each add a look here and a copy
-/// for it, and nothing else moves.
-pub fn look(_item: &str) -> Look {
-    Look::Marked
-}
-
 /// How a model's copy is painted.
 #[derive(Clone, Copy)]
 enum Paint {
@@ -731,10 +717,9 @@ fn paint(canvas: &mut Canvas, style: Paint, triforce: &Mark) {
 }
 
 /// Points `actor`, a holder standing until its check is picked, at its
-/// copy for `look`, if it's a breakable that's marked. Its twin, cloned
+/// marked copy, if it's a breakable that has one. Its twin, cloned
 /// before, keeps the vanilla one. Returns whether it changed.
-pub fn mark(actor: &mut Byml, look: Look) -> Result<bool> {
-    let Look::Marked = look;
+pub fn mark(actor: &mut Byml) -> Result<bool> {
     let Some(copy) = checks::str_field(actor, GYAML).and_then(marked_actor) else {
         return Ok(false);
     };
@@ -888,12 +873,6 @@ mod tests {
     }
 
     #[test]
-    fn every_holder_looks_marked_whatever_it_holds() {
-        assert_eq!(look("Obj_FakeRupee"), Look::Marked);
-        assert_eq!(look(""), Look::Marked);
-    }
-
-    #[test]
     fn no_marked_name_is_the_game_s_own() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
@@ -925,12 +904,12 @@ mod tests {
         }
         let pot = actor::OBJ_POT_A_01;
         let mut holder = Byml::from_iter([(GYAML, Byml::String(pot.get().into()))]);
-        assert!(mark(&mut holder, Look::Marked).unwrap());
+        assert!(mark(&mut holder).unwrap());
         assert_eq!(
             checks::str_field(&holder, GYAML),
             Some(marked(pot).unwrap().as_str())
         );
         let mut other = Byml::from_iter([(GYAML, Byml::String("Obj_FakeRock_A_01".into()))]);
-        assert!(!mark(&mut other, Look::Marked).unwrap());
+        assert!(!mark(&mut other).unwrap());
     }
 }

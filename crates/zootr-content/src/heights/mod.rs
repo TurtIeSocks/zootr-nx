@@ -12,7 +12,7 @@
 mod table;
 
 use anyhow::{Context, Result};
-use ounce_formats::{BymlDoc, Fields};
+use ounce_formats::{BymlDoc, Fields, vec3};
 use ounce_romfs::ActorPack;
 
 use crate::actors;
@@ -141,7 +141,8 @@ pub(crate) fn pose_key(archives: &[String], role: Role) -> u64 {
     hash(&format!("{}|{}", archives.join("+"), role.word()))
 }
 
-pub(crate) const IDENTITY: Frame = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+/// A frame that moves nothing.
+pub const IDENTITY: Frame = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0];
 
 fn model_row(key: u64) -> Option<(Kind, Frame, &'static [[i16; 3]])> {
     let at = MODELS.binary_search_by_key(&key, |(n, ..)| n.0).ok()?;
@@ -171,7 +172,7 @@ pub fn rows(shown: &Shown) -> (Option<Kind>, bool) {
 }
 
 /// The 8 corners of `item`'s `ActorInfo` model box.
-fn corners(actor: &BymlDoc, item: &str) -> Result<Vec<[f32; 3]>> {
+pub fn corners(actor: &BymlDoc, item: &str) -> Result<Vec<[f32; 3]>> {
     let row = actors::row(actor, item)?;
     let corner = |key: &Name| -> Result<[f32; 3]> {
         let map = row.get(key.get()).context("no model box")?.as_map()?;
@@ -182,9 +183,7 @@ fn corners(actor: &BymlDoc, item: &str) -> Result<Vec<[f32; 3]>> {
         corner(field::MODEL_AABB_MIN)?,
         corner(field::MODEL_AABB_MAX)?,
     );
-    Ok((0..8)
-        .map(|i| [0, 1, 2].map(|a| if i >> a & 1 == 0 { lo[a] } else { hi[a] }))
-        .collect())
+    Ok(vec3::corners(lo, hi).into())
 }
 
 /// What a holder shows, as the stand-in build binds it: the model and
@@ -199,10 +198,8 @@ pub fn shown(
     role: Role,
     pose: Option<&str>,
 ) -> Result<Shown> {
-    let names = |key: &Name| -> Result<bool> {
-        let param = item.actor_param()?.context("no actor param")?;
-        Ok(actors::component(&param, key).is_some())
-    };
+    let names =
+        |key: &Name| -> Result<bool> { Ok(actors::component(&item.param()?, key).is_some()) };
     let model = match notes::note(&item.name) {
         Some(medal) => format!("{medal}.{medal}"),
         None => {
@@ -531,9 +528,7 @@ mod tests {
     use std::f32::consts::{FRAC_PI_2, PI};
 
     fn cube(lo: [f32; 3], hi: [f32; 3]) -> Vec<[f32; 3]> {
-        (0..8)
-            .map(|i| [0, 1, 2].map(|a| if i >> a & 1 == 0 { lo[a] } else { hi[a] }))
-            .collect()
+        vec3::corners(lo, hi).into()
     }
 
     fn hull(points: &[[f32; 3]]) -> Hull {

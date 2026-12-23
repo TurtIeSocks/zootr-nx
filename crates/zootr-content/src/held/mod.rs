@@ -187,7 +187,7 @@ mod tests {
 
     /// The archives `pack`'s animation list names, in order.
     fn archives(pack: &ActorPack) -> Vec<String> {
-        let param = pack.actor_param().unwrap().unwrap();
+        let param = pack.param().unwrap();
         let list = pack.resolve(&actors::component(&param, ANIMATION).unwrap());
         let list = list.unwrap().unwrap();
         let list = list[field::ANIMATION_RESOURCES.get()].as_array().unwrap();
@@ -247,7 +247,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let (dir, _) = written(&romfs, "parts");
         let resolved = |pack: &ActorPack| {
-            let param = pack.actor_param().unwrap().unwrap();
+            let param = pack.param().unwrap();
             actors::components(&param).unwrap()
         };
         let lender = resolved(&ActorPack::load(&romfs, LENDER).unwrap());

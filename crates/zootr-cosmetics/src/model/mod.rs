@@ -219,13 +219,7 @@ fn gltf(data: &[u8], bin_name: &str, albedo: impl Fn(&str) -> Option<Png>) -> Re
 fn mesh_attributes(bin: &mut Bin, names: &[String], vertices: &[SkinnedVertex]) -> Result<Value> {
     let n = vertices.len();
     let positions: Vec<f32> = vertices.iter().flat_map(|v| v.position).collect();
-    let (mut min, mut max) = ([f32::MAX; 3], [f32::MIN; 3]);
-    for v in vertices {
-        for k in 0..3 {
-            min[k] = min[k].min(v.position[k]);
-            max[k] = max[k].max(v.position[k]);
-        }
-    }
+    let (min, max) = ounce_formats::vec3::bounds(vertices.iter().map(|v| v.position));
     let position = bin.push(&floats(&positions), FLOAT, n, "VEC3", Some((&min, &max)));
     let unit = |p: u32| {
         let [x, y, z, w] = ounce_formats::unpack(p);

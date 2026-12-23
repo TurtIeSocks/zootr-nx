@@ -125,8 +125,6 @@ const KNOWN_BREAK: [&Kind; 7] = [
 pub struct Holder {
     pub hash: u64,
     pub after: After,
-    /// How it looks until picked, if it's a breakable that's marked.
-    pub look: crate::marks::Look,
     /// How far its drop may lie from it, in metres ([`Spot::far`](zootr_hook::Spot::far)).
     pub far: u16,
 }
@@ -252,7 +250,7 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> Vec<Holder> 
         _ if c.presence.is_some() => After::Gone,
         _ => After::Twin(crate::known::hash(&placed_flag(c.hash))),
     };
-    let found: BTreeMap<u64, (After, crate::marks::Look, u16)> = pieces
+    let found: BTreeMap<u64, (After, u16)> = pieces
         .iter()
         .filter(|c| KINDS.iter().any(|k| k.holds(c)) || seats::holds(c) || lying(c))
         .filter(|c| {
@@ -260,21 +258,17 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> Vec<Holder> 
             !keeps_token(SKULLTULAS.holds(c), &c.item, item)
         })
         .map(|c| {
-            let look = crate::marks::look(crate::checks::item_at(drops, c.hash, &c.item));
             let far = if FLYING_POTS.holds(c) {
                 FLYING_REACH
             } else {
                 0
             };
-            (c.hash, (after(c), look, far))
+            (c.hash, (after(c), far))
         })
         .collect();
-    let holders = found.into_iter().map(|(hash, (after, look, far))| Holder {
-        hash,
-        after,
-        look,
-        far,
-    });
+    let holders = found
+        .into_iter()
+        .map(|(hash, (after, far))| Holder { hash, after, far });
     holders.collect()
 }
 
@@ -400,7 +394,7 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
             // Its module takes it away (the Blue Rupee tree is marked till
             // then), or its steps' gates take its turns (`pickups::steps`).
             After::Deleted => {
-                crate::marks::mark(actor, h.look)?;
+                crate::marks::mark(actor)?;
                 continue;
             }
             After::Taken(_) | After::Seated => continue,
@@ -413,7 +407,7 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
                     "holder {hash} stands only once something happens, so it can't take turns"
                 );
                 checks::gate(actor, &flag, true)?;
-                crate::marks::mark(actor, h.look)?;
+                crate::marks::mark(actor)?;
                 gated += 1;
                 continue;
             }
@@ -437,7 +431,7 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
         };
         let mut twin = actor.clone();
         checks::gate(actor, &flag, true).with_context(|| format!("holder {hash}"))?;
-        crate::marks::mark(actor, h.look)?;
+        crate::marks::mark(actor)?;
         crate::checks::rehash(&mut twin, twin_hash)?;
         let read =
             match checks::str_field(&twin, checks::GYAML).is_some_and(crate::marks::lazy_only) {

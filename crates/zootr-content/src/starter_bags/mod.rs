@@ -6,7 +6,9 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
-use crate::actors::{Tables, actor_path, component, doc, path_of, raw, renamed, with_ref};
+use crate::actors::{
+    Tables, actor_path, component, component_path, doc, path_of, raw, renamed, with_ref,
+};
 use crate::bombchu_bags;
 use crate::checks::swap_strings;
 use crate::copies::TEXT_PARTS;
@@ -69,8 +71,7 @@ const ANIMATION: &Name = GET_REFS[2];
 
 /// The pouch param `name` in its packs.
 fn pouch_param(name: &str) -> String {
-    let param = field::POUCH_CONTENT_PARAM;
-    format!("Component/{param}/{name}.game__component__{param}.bgyml")
+    component_path(field::POUCH_CONTENT_PARAM, name)
 }
 
 /// Whether `map` hands over its bag with the first one picked up.
@@ -100,7 +101,7 @@ fn take_get(
     let actor_at = actor_path(&small.name);
     let actor_raw = raw(small, &actor_at)?;
     let actor_doc = BymlDoc::parse(&actor_raw)?;
-    let lender = medium.actor_param()?.context("no ActorParam")?;
+    let lender = medium.param()?;
     let mut actor = actor_doc.root.as_map()?.clone();
     let mut writer = small.writer();
     for key in GET_REFS {
@@ -461,7 +462,7 @@ mod tests {
         let file = ounce_romfs::pack_file(small);
         let data = crate::game::read_built(&romfs, &dir, &file);
         let pack = ActorPack::from_bytes(small, data).unwrap();
-        let param = pack.actor_param().unwrap().unwrap();
+        let param = pack.param().unwrap();
         for key in GET_REFS {
             assert!(component(&param, key).is_some(), "{key}");
         }

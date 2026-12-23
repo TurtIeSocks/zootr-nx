@@ -11,6 +11,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::vec3::bounds;
 use ounce_formats::{
     Base, Parts, Shape, Skeleton, attribute, attributes, bases, hide_shape, materials,
     posed_vertices, rename_keeping, rename_whole, repose, scale_points, shapes_of, skeleton,
@@ -71,15 +72,11 @@ pub(super) fn mini(romfs: &Romfs, n: usize) -> Result<Mini> {
         .map(|s| s.name.as_str())
         .collect();
     let world = skel.placed(&parts);
-    let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+    let mut points = Vec::new();
     for shape in &drawn {
-        for p in posed_vertices(&data, &skel, shape, &world)? {
-            for a in 0..3 {
-                lo[a] = lo[a].min(p[a]);
-                hi[a] = hi[a].max(p[a]);
-            }
-        }
+        points.extend(posed_vertices(&data, &skel, shape, &world)?);
     }
+    let (lo, hi) = bounds(points);
     let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
     ensure!(longest > 0.0, "{}: nothing drawn", shown.fmdb);
     let by = SIZE / longest;
@@ -245,16 +242,8 @@ mod tests {
 
     /// The corners of what `data` draws with `Root` turned `spin`.
     fn corners(data: &[u8], spin: f32) -> ([f32; 3], [f32; 3]) {
-        let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
-        for (_, at, tris) in drawn(data, spin) {
-            for &i in &tris {
-                for a in 0..3 {
-                    lo[a] = lo[a].min(at[i][a]);
-                    hi[a] = hi[a].max(at[i][a]);
-                }
-            }
-        }
-        (lo, hi)
+        let drawn = drawn(data, spin);
+        bounds((drawn.iter()).flat_map(|(_, at, tris)| tris.iter().map(|&i| at[i])))
     }
 
     /// The spin a pickup plays turns the root about up, and the skeleton

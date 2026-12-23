@@ -170,8 +170,8 @@ fn place(key: &[Lod], keys: usize) -> Vec<Lod> {
             out
         })
         .collect();
-    let (lo, hi) = bounds(&key[0]);
-    let (ring_lo, ring_hi) = bounds(&ring[0]);
+    let (lo, hi) = key[0].bounds();
+    let (ring_lo, ring_hi) = ring[0].bounds();
     let scale = (hi[1] - lo[1]) / (ring_hi[1] - ring_lo[1]);
     let from: [f32; 3] = std::array::from_fn(|k| (ring_lo[k] + ring_hi[k]) / 2.0);
     let to: [f32; 3] = std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0);
@@ -194,18 +194,6 @@ fn append(out: &mut Lod, lod: &Lod) {
     let base = out.vertices.len() as u16;
     out.vertices.extend_from_slice(&lod.vertices);
     out.indices.extend(lod.indices.iter().map(|i| base + i));
-}
-
-fn bounds(lod: &Lod) -> ([f32; 3], [f32; 3]) {
-    let mut lo = [f32::MAX; 3];
-    let mut hi = [f32::MIN; 3];
-    for v in &lod.vertices {
-        for k in 0..3 {
-            lo[k] = lo[k].min(v.position[k]);
-            hi[k] = hi[k].max(v.position[k]);
-        }
-    }
-    (lo, hi)
 }
 
 /// The hoop: its middle, its axis, and two directions across it, `across`
@@ -573,7 +561,7 @@ mod tests {
         let Some(model) = key() else { return };
         let key = lods(&model, SHAPE).unwrap();
         let ring = place(&key[..1], 4);
-        let ((lo, hi), (key_lo, key_hi)) = (bounds(&ring[0]), bounds(&key[0]));
+        let ((lo, hi), (key_lo, key_hi)) = (ring[0].bounds(), key[0].bounds());
         assert!(((hi[1] - lo[1]) - (key_hi[1] - key_lo[1])).abs() < 1e-4);
         for k in 0..3 {
             assert!(((lo[k] + hi[k]) - (key_lo[k] + key_hi[k])).abs() < 1e-4);

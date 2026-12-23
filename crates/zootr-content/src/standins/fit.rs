@@ -12,16 +12,14 @@ use crate::heights::{self, Hull, Role, Turn, UPRIGHT};
 use crate::known::{ItemName, item};
 use crate::notes;
 
-/// How a shelf item stands at a slot: the pose it plays, whether it
-/// spins, how far it rises, the turn its placement takes, its middle from
-/// its origin once placed ([`Hull::middle`]), and the even scale its
-/// placement takes ([`SHELF_BOX`]).
+/// How a shelf item stands at a slot: the pose it plays beside the spin,
+/// how far it rises, its middle from its origin once placed
+/// ([`Hull::middle`]), and the even scale its placement takes
+/// ([`SHELF_BOX`]). It takes the slot's own turn.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fit {
     pub pose: String,
-    pub spin: bool,
     pub rise: f32,
-    pub rotate: Option<[f32; 3]>,
     pub middle: [f32; 3],
     pub scale: f32,
 }
@@ -91,9 +89,7 @@ pub fn fit(
     let shown = shown.scaled(scale);
     Ok(Fit {
         pose,
-        spin: true,
         rise: anchor - shown.lo(&place),
-        rotate: None,
         middle: shown.middle(&place, true),
         scale,
     })

@@ -64,7 +64,7 @@ pub(super) fn own_drops(
     actor: File,
     dealt: &BTreeSet<String>,
 ) -> Result<(File, Vec<File>)> {
-    let param = (host.actor_param()?).with_context(|| format!("{} has no actor", host.name))?;
+    let param = host.param()?;
     let Some(drop_like) = component(&param, field::DROP_REF).map(|r| pack_path(&r)) else {
         return Ok((actor, Vec::new()));
     };
@@ -220,7 +220,7 @@ mod tests {
     /// name a placement picks it by, and the actors its rows name. A host
     /// with no drop of its own (a fern, a sign) has none.
     fn drops(pack: &ActorPack) -> Vec<(bool, String, Vec<String>)> {
-        let param = pack.actor_param().unwrap().unwrap();
+        let param = pack.param().unwrap();
         let Some(drop) = component(&param, field::DROP_REF) else {
             return Vec::new();
         };

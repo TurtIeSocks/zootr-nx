@@ -135,10 +135,7 @@ mod tests {
                 Some(ounce_formats::Byml::Array(list)) => assert!(list.is_empty(), "{name}"),
                 other => panic!("{name}'s sender's client list: {other:?}"),
             }
-            let own = format!(
-                "Component/{}/{name}.game__component__PouchContentParam.bgyml",
-                field::POUCH_CONTENT_PARAM,
-            );
+            let own = actors::component_path(field::POUCH_CONTENT_PARAM, name);
             assert!(pack.files().iter().all(|f| f != &own), "{own}");
             // The template's own pouch content stands in place of one.
             let pouch = actors::path_of(&pack, actors::POUCH).unwrap();

@@ -8,7 +8,7 @@
 
 use anyhow::{Result, ensure};
 
-use crate::actors::{Tables, pouch_actor};
+use crate::actors::{Tables, component_path, pouch_actor};
 use crate::bombchu_bags;
 use crate::known::{ItemName, field, item};
 use crate::rsdb;
@@ -33,12 +33,7 @@ const PACKS: [&ItemName; 11] = [
 ];
 /// The Bombchu's pouch param, by its path in the pack.
 fn pouch_param() -> String {
-    format!(
-        "Component/{}/{}.game__component__{}.bgyml",
-        field::POUCH_CONTENT_PARAM,
-        item::BOMBCHU,
-        field::POUCH_CONTENT_PARAM
-    )
+    component_path(field::POUCH_CONTENT_PARAM, item::BOMBCHU)
 }
 /// As many as the game allows. The dev switches hold them here too.
 const CAP: i32 = zootr_hook::switches::FREE_BOMBCHUS_CAP;

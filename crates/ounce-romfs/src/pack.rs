@@ -167,6 +167,11 @@ impl ActorPack {
     pub fn actor_param(&self) -> Result<Option<Map>> {
         self.resolve(&actor_path(&self.name))
     }
+
+    /// [`Self::actor_param`] of a pack that has to have one.
+    pub fn param(&self) -> Result<Map> {
+        (self.actor_param()?).with_context(|| format!("{} has no actor param", self.name))
+    }
 }
 
 #[cfg(test)]

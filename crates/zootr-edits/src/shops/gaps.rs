@@ -120,7 +120,7 @@ mod tests {
                 let tall = long(&tables.actor, &pack.name).unwrap() || h <= SHELF_BOX[0] + 0.01;
                 let boxed = tall && w <= SHELF_BOX[1] + 0.01;
                 let under = gap.is_none_or(|g| heights::fits(&shown, &turn, g));
-                if !(fit.spin && fit.rotate.is_none() && under && boxed && fit.scale >= MIN_SCALE) {
+                if !(under && boxed && fit.scale >= MIN_SCALE) {
                     wrong.push(format!("{slot} {}: {h:.3}x{w:.3} {fit:?}", pack.name));
                 }
             }
@@ -257,8 +257,8 @@ mod tests {
                 let plank = heights::plank(slot.hash());
                 let fit = fit(&tables, &goods, &pack, turn, gap.copied(), plank).unwrap();
                 assert_eq!(
-                    (&fit.pose, fit.spin, fit.rotate),
-                    (biggoron.as_ref().unwrap(), true, None),
+                    &fit.pose,
+                    biggoron.as_ref().unwrap(),
                     "{name} at {} {}",
                     slot.shop,
                     slot.number
@@ -268,7 +268,7 @@ mod tests {
     }
 
     #[test]
-    fn the_light_arrows_and_mirror_shield_lean_and_spin_on_every_shelf_alone() {
+    fn the_light_arrows_and_mirror_shield_lean_on_every_shelf_alone() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
         let biggoron = own_pose(item::WEAPON_SWORD_BIGGORON);
@@ -280,7 +280,6 @@ mod tests {
             );
             assert_eq!(lean_pose(&tables.actor, name, false).unwrap(), None);
         }
-        // None holds still on a shelf, where a tip took the cursor away.
         let slots = slots(&romfs).unwrap();
         let gaps = gaps(&romfs, &tables, &slots).unwrap();
         for slot in &slots {
@@ -290,11 +289,10 @@ mod tests {
                 let (turn, gap) = (slot.rotate.unwrap_or_default(), gaps.get(&slot.hash()));
                 let plank = heights::plank(slot.hash());
                 let fit = fit(&tables, &goods, &pack, turn, gap.copied(), plank).unwrap();
-                assert!(
-                    fit.spin && fit.rotate.is_none(),
+                assert_eq!(
+                    fit.pose, biggoron,
                     "{name} at {} {}",
-                    slot.shop,
-                    slot.number
+                    slot.shop, slot.number
                 );
             }
         }

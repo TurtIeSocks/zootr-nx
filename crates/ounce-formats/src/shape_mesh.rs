@@ -217,12 +217,6 @@ impl ShapeMesh {
 
     /// The lowest and highest corner of its vertices, or `None` without any.
     pub fn bounds(&self) -> Option<([f32; 3], [f32; 3])> {
-        let first = *self.vertices.first()?;
-        Some(self.vertices.iter().fold((first, first), |(lo, hi), v| {
-            (
-                std::array::from_fn(|i| lo[i].min(v[i])),
-                std::array::from_fn(|i| hi[i].max(v[i])),
-            )
-        }))
+        (!self.vertices.is_empty()).then(|| crate::vec3::bounds(self.vertices.iter().copied()))
     }
 }

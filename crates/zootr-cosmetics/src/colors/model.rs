@@ -14,6 +14,7 @@ use roead::sarc::Sarc;
 use super::bodies::Bodies;
 use super::files::{EYE_LAYERS, PLAYER_BASE, views};
 use super::preview::file_name;
+use crate::known::field;
 
 /// One shape as the binary's head lists it.
 #[derive(Deserialize, Serialize)]
@@ -120,8 +121,7 @@ fn hidden(romfs: &Romfs, link: &str, pack: &str) -> Result<BTreeSet<String>> {
     let actor = actor.with_context(|| format!("{link} isn't a model"))?;
     let base = romfs.read(PLAYER_BASE)?;
     let base = Sarc::new(&base)?;
-    let param =
-        format!("Component/EquipmentUserParam/{actor}.game__component__EquipmentUserParam.bgyml");
+    let param = crate::actors::component_path(field::EQUIPMENT_USER_PARAM, actor);
     let param = base
         .get_data(&param)
         .with_context(|| format!("no {param}"))?;

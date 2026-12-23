@@ -5,6 +5,7 @@
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 
+use ounce_formats::vec3::bounds;
 use ounce_formats::{
     Lod, Texture, Vertex, bones, format, lods, pack, positions, redraw, rename, replace_mesh_like,
     top_level, unpack,
@@ -189,7 +190,7 @@ fn chus(romfs: &Romfs, bag: &[u8]) -> Result<Vec<u8>> {
     let raised: Vec<[f32; 3]> = (parts.iter())
         .flat_map(|p| p[0].vertices.iter().map(|v| raise(v.position)))
         .collect();
-    let raised = bounds(&raised);
+    let raised = bounds(raised.iter().copied());
     let mut bombs: BTreeMap<u32, Bomb> = BTreeMap::new();
     for (s, (shape, _)) in SWAPS.iter().enumerate() {
         let each = bones(bag, shape)?.into_iter().zip(positions(bag, shape)?);
@@ -209,7 +210,8 @@ fn chus(romfs: &Romfs, bag: &[u8]) -> Result<Vec<u8>> {
             let mut from = Vec::new();
             for (points, first) in bombs.values() {
                 let Some(k) = first[s] else { continue };
-                let one = Fit::new(&raised, &bounds(points)).lod(&part[i * part.len() / n]);
+                let one = Fit::new(&raised, &bounds(points.iter().copied()))
+                    .lod(&part[i * part.len() / n]);
                 let base = level.vertices.len() as u16;
                 level.indices.extend(one.indices.iter().map(|x| x + base));
                 from.extend(std::iter::repeat_n(k, one.vertices.len()));
@@ -235,18 +237,6 @@ fn raise(p: [f32; 3]) -> [f32; 3] {
 }
 
 /// The lowest and highest corner of `points`.
-fn bounds(points: &[[f32; 3]]) -> ([f32; 3], [f32; 3]) {
-    let mut lo = [f32::MAX; 3];
-    let mut hi = [f32::MIN; 3];
-    for p in points {
-        for i in 0..3 {
-            lo[i] = lo[i].min(p[i]);
-            hi[i] = hi[i].max(p[i]);
-        }
-    }
-    (lo, hi)
-}
-
 /// Raised Bombchu space to the bomb's: as big as fits where the bomb
 /// stood, standing on its bottom, centred on it across.
 struct Fit {
@@ -332,7 +322,7 @@ mod tests {
         let bag = romfs.read(&model_path(LOOKS[0].host)).unwrap();
         let chu = romfs.read(&model_path(CHU)).unwrap();
         let ours = chus(&romfs, &bag).unwrap();
-        let (lo, hi) = bounds(&SWAPS.map(|(s, _)| positions(&bag, s).unwrap()).concat());
+        let (lo, hi) = bounds(SWAPS.map(|(s, _)| positions(&bag, s).unwrap()).concat());
         for (shape, part) in SWAPS {
             let drawn = lods(&ours, shape).unwrap();
             assert_eq!(drawn.len(), lods(&bag, shape).unwrap().len());

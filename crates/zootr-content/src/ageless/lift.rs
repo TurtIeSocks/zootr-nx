@@ -4,11 +4,11 @@
 //! gauntlets add nothing for him. Raising his cap is the whole gate: the
 //! rocks he lifts and the blocks he pushes both ask the lower grade.
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::{Byml, murmur3};
 use ounce_romfs::{ActorPack, ModBuilder, pack_file};
 
-use crate::actors::component_edited;
+use crate::actors::{component_edited, rewrite};
 use crate::known::{actor, field};
 
 /// A lift grade a child's cap rises to, lowest first.
@@ -34,16 +34,12 @@ impl Grade {
 pub fn write(builder: &mut ModBuilder, grade: Grade) -> Result<()> {
     let file = pack_file(actor::PLAYER_CHILD);
     let pack = ActorPack::from_bytes(actor::PLAYER_CHILD, builder.read(&file)?)?;
-    let param = (pack.actor_param()?)
-        .with_context(|| format!("{} has no {}", pack.name, field::ACTOR_PARAM))?;
+    let param = pack.param()?;
     let (path, old, new) = component_edited(&pack, &param, field::PLAYER_LIFTER_REF, |_, own| {
         own.insert(field::LIFT_GRADE.get().into(), grade.value());
         Ok(())
     })?;
-    builder.resize(&path, old.len(), new.len())?;
-    let mut writer = pack.writer();
-    writer.add_file(path, new);
-    builder.write(&file, &writer.to_binary())
+    rewrite(builder, &pack, [(path, old, new)])
 }
 
 #[cfg(test)]

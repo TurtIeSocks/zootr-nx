@@ -16,7 +16,7 @@ const AFTER: &str = "GameActorAfter";
 /// The event graph `pack`'s performer runs: the pack's own copy, or the
 /// shared one.
 pub fn graph(romfs: &Romfs, pack: &ActorPack) -> Vec<u8> {
-    let param = pack.actor_param().unwrap().unwrap();
+    let param = pack.param().unwrap();
     let performer = actors::component(&param, PERFORMER)
         .unwrap_or_else(|| panic!("{} has no {PERFORMER}", pack.name));
     let performer = pack.resolve(&performer).unwrap().unwrap();
@@ -60,13 +60,13 @@ fn binds(graph: &[u8]) -> bool {
 
 /// Whether `pack`'s system setting calculates it after the rest.
 fn after(pack: &ActorPack) -> bool {
-    let param = pack.actor_param().unwrap().unwrap();
+    let param = pack.param().unwrap();
     actors::component(&param, SETTING).is_some_and(|s| s.contains(AFTER))
 }
 
 /// Whether `pack`'s animation sequence holds the turn a get plays.
 pub fn turns(romfs: &Romfs, pack: &ActorPack) -> bool {
-    let param = pack.actor_param().unwrap().unwrap();
+    let param = pack.param().unwrap();
     let Some(sequence) = actors::component(&param, field::AS_REF) else {
         return false;
     };

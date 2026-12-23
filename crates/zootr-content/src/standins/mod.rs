@@ -10,8 +10,8 @@ use ounce_romfs::{ActorPack, ModBuilder, pack_file, pack_path};
 use crate::actors::{
     ANIMATION, ANIMATIONS, ARCHIVE, BUYING, COMPONENTS, COUNT_CHECK, FALLS, MODEL, NO_RESPAWN,
     PARENT, PHYSICS, POUCH, POUCH_ACTOR, PRICE, PUT_IN_POUCH, RESPAWN, TABLE, Tables, actor_path,
-    bytes, component, components, doc, float, lend, path_of, pouch_actor, raw, reference, renamed,
-    resolved, work,
+    bytes, component, component_path, components, doc, float, lend, param_path, path_of,
+    pouch_actor, raw, reference, renamed, resolved, work,
 };
 use crate::heights::{self, Role, UPRIGHT};
 use crate::known::{Name, field};
@@ -180,9 +180,7 @@ impl StandIn<'_> {
         let (template, item) = (&self.template, &self.item);
         let template_actor = actor_path(&template.name);
         let like = BymlDoc::parse(&raw(template, &template_actor)?)?;
-        let given = item
-            .actor_param()?
-            .with_context(|| format!("the item has no {}", field::ACTOR_PARAM))?;
+        let given = item.param()?;
         let mut new_files = Vec::new();
         let mut writer = template.writer();
 
@@ -201,10 +199,7 @@ impl StandIn<'_> {
             let many = field::PLAY_GET_EVENT_MANY_TIMES.get();
             pouch.insert(many.into(), Byml::Bool(true));
         }
-        let new_pouch = format!(
-            "Component/{}/{name}.game__component__PouchContentParam.bgyml",
-            field::POUCH_CONTENT_PARAM
-        );
+        let new_pouch = component_path(field::POUCH_CONTENT_PARAM, name);
 
         // The actor: the template's, showing and giving the item, once.
         let mut actor = like.root.as_map()?.clone();
@@ -222,10 +217,7 @@ impl StandIn<'_> {
             // It offers no take: a sender of its own with no clients in it,
             // over the template's, so the prop shows the item and grants
             // nothing. The child's ref wins the merge with the parent's.
-            let sender = format!(
-                "Component/{}/{name}.game__component__AttentionSenderParam.bgyml",
-                field::ATTENTION_SENDER_PARAM
-            );
+            let sender = component_path(field::ATTENTION_SENDER_PARAM, name);
             let mut param = BymlMap::default();
             param.insert(field::CLIENT_LIST.get().into(), Byml::Array(vec![]));
             refs.insert(field::ATTENTION_SENDER_REF.get().into(), reference(&sender));
@@ -239,17 +231,15 @@ impl StandIn<'_> {
         // Every stand-in plays the spin, then a pose: the item's own list
         // may name neither (a sword's is empty, the bow's lacks the spin).
         let mut placed = Placed::default();
-        let mut spin = true;
         let pose = match &self.stand {
             Stand::Shelf { turn, gap, plank } => {
                 let fit = fit(tables, template, item, *turn, *gap, *plank)?;
                 placed = Placed {
                     rise: fit.rise,
-                    rotate: fit.rotate,
+                    rotate: None,
                     middle: Some(fit.middle),
                     scale: (fit.scale != 1.0).then_some(fit.scale),
                 };
-                spin = fit.spin;
                 fit.pose
             }
             Stand::Placed(goods) => {
@@ -277,12 +267,11 @@ impl StandIn<'_> {
                     middle: Some(fit.middle),
                     scale: (fit.scale != 1.0).then_some(fit.scale),
                 };
-                spin = true;
                 pose
             }
             Stand::Body => rest_pose(&tables.actor, template, item)?,
         };
-        let animations = self.animate(name, &pose, spin, &like, &mut refs, &mut new_files)?;
+        let animations = self.animate(name, &pose, &like, &mut refs, &mut new_files)?;
         let links = self.links(drop_ai.is_some())?;
         for (key, _) in links {
             match component(&given, key) {
@@ -365,27 +354,23 @@ impl StandIn<'_> {
         Ok(placed)
     }
 
-    /// Its animations: the spin when `spin`, then `pose`. Returns them for
+    /// Its animations: the spin, then `pose`. Returns them for
     /// its row.
     fn animate<'a>(
         &'a self,
         name: &str,
         pose: &str,
-        spin: bool,
         like: &BymlDoc,
         refs: &mut BymlMap,
         new_files: &mut Vec<NewFile<'a>>,
     ) -> Result<Byml> {
         let template = &self.template;
-        let spun = spin.then(|| archive(SPIN));
-        let animations = Byml::Array(spun.into_iter().chain([archive(pose)]).collect());
+        let animations = Byml::Array(vec![archive(SPIN), archive(pose)]);
         let template_param = path_of(template, ANIMATION)?;
         let mut param = resolved(template, &template_param)?;
         param.insert(ANIMATIONS.get().into(), animations.clone());
-        let path = format!(
-            "Component/{}/{name}.engine__component__AnimationParam.bgyml",
-            field::ANIMATION_PARAM
-        );
+        let kind = field::ANIMATION_PARAM;
+        let path = param_path("Component", kind, "engine__component", name);
         refs.insert(ANIMATION.get().into(), reference(&path));
         new_files.push(NewFile {
             path,
@@ -543,10 +528,7 @@ impl StandIn<'_> {
             });
         }
         let mut table = BymlMap::default();
-        let given = item
-            .actor_param()?
-            .with_context(|| format!("the item has no {}", field::ACTOR_PARAM))?;
-        match component(&given, TABLE) {
+        match component(&item.param()?, TABLE) {
             Some(theirs) => {
                 let parent = work(&pack_path(&theirs));
                 table.insert(PARENT.into(), Byml::String(parent.into()));

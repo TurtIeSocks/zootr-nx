@@ -61,8 +61,7 @@ const TUNE: [(&str, f32); 19] = [
 
 /// The fish's param, by its path in the pack.
 fn param(fish: &ActorName) -> String {
-    let kind = field::FISH_PARAM;
-    format!("Component/{kind}/{fish}.game__component__{kind}.bgyml")
+    crate::actors::component_path(field::FISH_PARAM, fish)
 }
 
 /// `node` with every [`TUNE`] key, at any depth, set to its value. Returns
