@@ -1,24 +1,24 @@
 //! Builds a seed's mod and reports what it placed.
 //!
 //! The options and report types live in `extras` and `report`, the dealing
-//! of a seed in `seed`, the mod's files in `write`, putting it on the
-//! targets in `install`, and one seed built and put where it goes in
-//! `place`.
+//! of a seed in `seed`, and the mod's files in `write`. Putting it on the
+//! targets is `crate::install`.
 
 mod bench;
 mod deal;
 pub mod exclude;
 mod extras;
+#[cfg(any(test, feature = "fixture"))]
+pub mod fixture;
 mod frozen;
-mod install;
 mod log;
 mod need;
-mod place;
 pub mod plando;
 mod report;
 mod rolled;
 mod seed;
 mod stamp;
+mod throwaway;
 pub use deal::DOOR_TRIES;
 mod write;
 
@@ -28,18 +28,15 @@ pub(crate) mod tests;
 pub use bench::{Bench, bench};
 pub use extras::{Drafts, Extras};
 pub use frozen::spend_sim;
-#[cfg(any(test, feature = "fixture"))]
-pub use install::INSTALLS;
-pub use install::{install, install_stamped, refresh, running, throwaway, uninstall};
 pub use log::About;
-pub use place::{Out, Placed, Put, place, place_warned};
 pub use report::{
     Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, Start, StoneHint, StoneWay, Written,
 };
 pub use rolled::Rolled;
 pub(crate) use seed::world_of;
 pub use seed::{frozen, generate, known_game, shuffle};
-pub use stamp::{Stamp, VERSION, keeps, seed_key, seed_stamp, stamped_seed};
+pub use stamp::{STAMP, Stamp, VERSION, keeps, seed_key, seed_stamp, stamped_seed};
+pub use throwaway::throwaway;
 pub use write::write_mod;
 
 pub use crate::spots::{Door, DoorKind, Spot, kind, u64_text};

@@ -185,7 +185,7 @@ mod tests {
             .collect();
         let report = Report {
             spots,
-            ..crate::history::tests::report(0)
+            ..crate::generate::fixture::report(0)
         };
         history.add(
             Settings::new(),
@@ -405,7 +405,7 @@ mod tests {
         let (mut history, _) = seed(&[]);
         let report = Report {
             spots,
-            ..crate::history::tests::report(0)
+            ..crate::generate::fixture::report(0)
         };
         let (forest, field) = (
             map::KOKIRI_FOREST_CHILD.get(),

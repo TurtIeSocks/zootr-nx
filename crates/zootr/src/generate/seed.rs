@@ -597,7 +597,7 @@ fn build(
 /// seed resolved, and its exclusion list.
 pub(super) struct Prepared {
     pub(super) new_game: Rolled,
-    ap: Option<crate::ap::Resolved>,
+    ap: Option<crate::ap_seed::Resolved>,
     excluded: super::exclude::Excluded,
 }
 
@@ -623,7 +623,9 @@ pub(super) fn prepare(
         ap.is_none() || extras.place.is_empty(),
         "an Archipelago seed places every item itself"
     );
-    let unrolled = ap.as_ref().and_then(|_| crate::ap::unrolled(settings));
+    let unrolled = ap
+        .as_ref()
+        .and_then(|_| crate::ap_seed::options::unrolled(settings));
     ensure!(
         unrolled.is_none(),
         "an Archipelago seed carries what its world rolled, never {}",
@@ -654,7 +656,7 @@ pub(super) fn prepare(
             .as_ref()
             .map(|s| s.players.clone())
             .unwrap_or_default();
-        new_game.ints.push(crate::ap::RECEIVED.into());
+        new_game.ints.push(crate::ap_seed::RECEIVED.into());
         new_game.give.extend(ap.give.iter().cloned());
     }
     if let Some(report) = frozen {
@@ -736,7 +738,7 @@ mod tests {
     /// Archipelago seed asks those.
     #[test]
     fn an_archipelago_seed_asks_the_prices_its_world_rolled() {
-        let ap: crate::ap::ApSeed = serde_json::from_value(serde_json::json!({
+        let ap: crate::ap_seed::ApSeed = serde_json::from_value(serde_json::json!({
             "world_version": "0.0.0",
             "settings": {},
             "seed": 4242,

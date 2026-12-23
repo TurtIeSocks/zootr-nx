@@ -115,7 +115,7 @@ pub fn case(
     }
     // The world rolls its own prices and parts: a case takes the seed's.
     let prices = super::priced::asked(slots, &seed.dealt.checks, &seed.dealt.new_game);
-    let parts: serde_json::Map<String, Value> = (super::seed::parts())
+    let parts: serde_json::Map<String, Value> = (super::deal::parts())
         .map(|(id, among)| {
             let value = settings.get(id).cloned();
             (id.to_string(), value.unwrap_or(among[0].into()))

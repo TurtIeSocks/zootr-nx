@@ -4,22 +4,9 @@
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
-use super::History;
+use super::{Entry, History};
 use crate::rescue::record::Rescue;
-
-/// A check the player set aside, got by hand, or a note on it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(tag = "kind")]
-pub enum Mark {
-    Skipped,
-    Note {
-        text: String,
-    },
-    /// Got by hand: checked, for logic too, though no flag in the game
-    /// shows it.
-    Got,
-}
+use crate::tracker::{Mark, Noted};
 
 /// A map Link arrived in, and when.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -28,6 +15,18 @@ pub struct Visit {
     pub time: u32,
     /// The map Link arrived in.
     pub map: String,
+}
+
+impl Entry {
+    /// What the tracker's rows show of it.
+    pub fn noted(&self) -> Noted<'_> {
+        Noted {
+            marks: &self.marks,
+            picks: &self.picks,
+            ticks: &self.ticks,
+            read: &self.read,
+        }
+    }
 }
 
 impl History {
@@ -116,9 +115,9 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+    use crate::generate::fixture::report;
     use crate::generate::{Extras, Report};
     use crate::history::Label;
-    use crate::history::tests::report;
     use crate::settings::Settings;
 
     #[test]

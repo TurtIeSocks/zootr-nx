@@ -9,8 +9,14 @@ use super::args::Install;
 use crate::ap::bench::{self, Row, RunInfo};
 use crate::ap::room::{self, Archipelago, Room, SLOTS};
 use crate::ap::there::There;
+use crate::config::Config;
 use crate::game;
 use crate::progress::Run;
+
+/// The machine the config calls `name`.
+fn there(name: &str) -> Result<There> {
+    There::find(name, &Config::load()?.machines)
+}
 
 #[derive(clap::Subcommand)]
 pub(super) enum RoomCommand {
@@ -129,7 +135,7 @@ pub(super) fn room_command(game: &Path, cmd: RoomCommand) -> Result<()> {
                 install.note = "Link's slot of the room `zootr ap room up` hosts".into();
             }
             let room = match on {
-                Some(on) => Room::up_there(There::find(&on)?, &home, &preset, seed, port)?,
+                Some(on) => Room::up_there(there(&on)?, &home, &preset, seed, port)?,
                 None => {
                     let ap = Archipelago::find(at.archipelago, &home)?;
                     Room::up(&ap, &home, &world(), &preset, seed, port)?
@@ -149,7 +155,7 @@ pub(super) fn room_command(game: &Path, cmd: RoomCommand) -> Result<()> {
         RoomCommand::Setup { on, at } => {
             let ap = Archipelago::find(at.archipelago, &home)?;
             let rev = crate::ap::bench::git(&ap.checkout, &["rev-parse", "HEAD"])?;
-            There::find(&on)?.setup(&rev)?;
+            there(&on)?.setup(&rev)?;
             println!("Archipelago {} ready on {on}", &rev[..9]);
             Ok(())
         }
@@ -197,7 +203,7 @@ pub(super) fn bench_command(game: &Path, args: Bench) -> Result<()> {
         false => args.preset.clone(),
     };
     let (new, comparable) = match &args.on {
-        Some(on) => (bench_there(&There::find(on)?, &presets, &args)?, true),
+        Some(on) => (bench_there(&there(on)?, &presets, &args)?, true),
         None => (
             bench_here(game, &world, &presets, &args)?,
             !cfg!(debug_assertions),

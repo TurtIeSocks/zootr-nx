@@ -365,7 +365,7 @@ mod tests {
         let mut runs = Runs::empty(&dir.join("playthroughs"));
         let mut history = History::load_from(dir.join("history")).unwrap();
         let mut seed = |n| {
-            let report = crate::history::tests::report(n);
+            let report = crate::generate::fixture::report(n);
             (history.add(
                 Default::default(),
                 Default::default(),
@@ -438,7 +438,7 @@ mod tests {
 
     /// A History entry for seed `n`.
     fn entry(history: &mut History, n: u64) -> u32 {
-        let report = crate::history::tests::report(n);
+        let report = crate::generate::fixture::report(n);
         (history.add(
             Default::default(),
             Default::default(),
@@ -543,7 +543,7 @@ mod tests {
             overlays: vec!["/fake/mod".into()],
             ..Default::default()
         };
-        let report = crate::history::tests::report(9);
+        let report = crate::generate::fixture::report(9);
         let seed = (history.add(settings.clone(), extras.clone(), Default::default(), report)).id;
         let id = (runs.create(&config, "FakeTarget", "", "", Kind::Standard))
             .unwrap()

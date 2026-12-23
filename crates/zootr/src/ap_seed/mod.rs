@@ -1,5 +1,6 @@
 //! A seed from Archipelago: the `.apznx` the `znx` world writes, read into
-//! what a normal seed is made of.
+//! what a normal seed is made of. What writes one, and the room it's
+//! played in, is `ap`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
@@ -8,14 +9,36 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
-use super::ids::Ids;
-use super::seed::{Dealt, base, named_by_id};
-use super::{AP_COMPAT, GAME};
 use crate::foreign::{self, Foreign, Owner};
 use crate::hints::{Hint, Kind, Place};
 use crate::ice_traps;
 use crate::settings::{IceTraps, Settings};
 use crate::shuffle::Fixed;
+
+pub mod deal;
+pub mod ids;
+pub mod options;
+
+use deal::{Dealt, base, named_by_id};
+use ids::Ids;
+
+/// The game's name in Archipelago.
+pub const GAME: &str = "Ocarina of Time (znx)";
+
+/// The AP contract's version: what a game in progress needs to carry on
+/// across an update (`compat`). A seed or room carries it, and this app
+/// continues any whose version matches. Bump it whenever the contract
+/// changes, then `zootr ap compat --write`.
+pub const AP_COMPAT: u32 = 12;
+
+/// The Int an AP seed adds, counting the received items the client has
+/// given Link. It's kept in the save, so the count and the items Link holds
+/// always roll back together.
+pub const RECEIVED: &str = "Rando_ApReceived";
+
+/// Slot 1 of a two-slot znx multiworld from AP's `Generate.py`: what the
+/// contract's kept copy is checked against, and what the tests open.
+pub const SAMPLE: &[u8] = include_bytes!("testdata/two_slots.apznx");
 
 /// Refuses a room this app can't carry on, by its slot data: see
 /// [`compatible`].
@@ -210,7 +233,7 @@ impl ApSeed {
         compatible("the seed", self.compat, &self.world_version)
     }
 
-    pub(super) fn from_zip(data: &[u8]) -> Result<Self> {
+    pub fn from_zip(data: &[u8]) -> Result<Self> {
         let files = crate::zip::files(data)?;
         let manifest: Manifest = json(&files, "archipelago.json")?;
         Self::check_manifest(&manifest)?;
@@ -271,7 +294,7 @@ impl ApSeed {
         crate::settings::frogs_with_gifts(&mut options);
         let mut settings = base();
         settings.lay(options);
-        super::follow(&mut settings);
+        options::follow(&mut settings);
         settings
     }
 
@@ -388,7 +411,7 @@ fn by_id(table: &HashMap<u64, &str>, id: u64) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ap::names;
+    use crate::english::same;
     use crate::game::dev_dump;
     use crate::generate::{Extras, generate};
     use crate::progress::Run;
@@ -396,18 +419,15 @@ mod tests {
         At, BossEntrances, DungeonEntrances, FortressKeys, Frogs, OpenForest, Setting,
     };
 
-    /// Slot 1 of a two-slot znx multiworld from AP's `Generate.py`.
-    const TWO_SLOTS: &[u8] = include_bytes!("testdata/two_slots.apznx");
-
-    /// [`TWO_SLOTS`], as if an older version's world wrote it under this
+    /// [`SAMPLE`], as if an older version's world wrote it under this
     /// AP contract.
     fn two_slots() -> ApSeed {
-        let mut seed = ApSeed::from_zip(TWO_SLOTS).unwrap();
+        let mut seed = ApSeed::from_zip(SAMPLE).unwrap();
         seed.compat = Some(AP_COMPAT);
         seed
     }
 
-    /// [`TWO_SLOTS`] as the room page serves it: its server stamped into
+    /// [`SAMPLE`] as the room page serves it: its server stamped into
     /// `archipelago.json`, which it stores uncompressed.
     const TWO_SLOTS_ROOM: &[u8] = include_bytes!("testdata/two_slots_room.apznx");
 
@@ -539,7 +559,7 @@ mod tests {
 
     #[test]
     fn a_seed_from_before_the_contract_opens_only_on_its_own_version() {
-        let old = ApSeed::from_zip(TWO_SLOTS).unwrap();
+        let old = ApSeed::from_zip(SAMPLE).unwrap();
         assert_eq!(old.compat, None);
         let refused = old.check_compat().unwrap_err().to_string();
         assert!(refused.contains("made with zootr-nx 0.4.0"), "{refused}");
@@ -773,18 +793,13 @@ mod tests {
         let free = Dealt::new(&romfs, &ap.full_settings()).unwrap().free;
         ap.placements = (shuffled.spots.iter())
             .filter(|s| free.contains(&s.hash))
-            .map(|s| {
-                (
-                    s.hash,
-                    Placed::Own(ids.item_id(names::same(&s.item)).unwrap()),
-                )
-            })
+            .map(|s| (s.hash, Placed::Own(ids.item_id(same(&s.item)).unwrap())))
             .collect();
         ap.start.clear();
         let from_ap = installed(&romfs, 7, &Extras::ap(ap));
         let items = |r: &crate::generate::Report| {
             (r.spots.iter())
-                .map(|s| (s.hash, names::same(&s.item).to_owned()))
+                .map(|s| (s.hash, same(&s.item).to_owned()))
                 .collect::<BTreeMap<_, _>>()
         };
         assert_eq!(items(&from_ap), items(&shuffled));

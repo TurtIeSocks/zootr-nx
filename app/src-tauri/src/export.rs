@@ -61,7 +61,7 @@ pub(crate) async fn export_save(run: String, what: Export, path: PathBuf) -> Res
             Export::Mod => {
                 let dir = runs.installed_mod(&config, &History::load()?, &run)?;
                 // The install stamp names this machine's game folder.
-                let skip = [zootr::config::STAMP];
+                let skip = [zootr::generate::STAMP];
                 report_bundle::write_folder(&dir, "mod", &skip, &path)?;
             }
             Export::Save => {

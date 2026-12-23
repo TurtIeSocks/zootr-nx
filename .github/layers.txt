@@ -5,10 +5,10 @@
 # takes no new one.
 
 # settings to a finished seed, and what reads one
-zootr-seed: api_lock bare boss_rewards fill generate hearts hints icons ledger map places share shuffle standing tracker znx_data
+zootr-seed (closed): ap_seed api_lock bare boss_rewards fill generate hearts hints icons ledger map places share shuffle standing tracker znx_data
 # Archipelago
-zootr-ap: ap
+zootr-ap (closed): ap
 # what outlives one seed: history, config, turns
-zootr-services: asked boots build config history kept playthroughs report_bundle save_editor turn
+zootr-services: asked boots build config history install kept playthroughs report_bundle save_editor turn
 # the front that re-exports the rest
 zootr: lib

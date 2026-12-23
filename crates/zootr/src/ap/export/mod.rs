@@ -18,10 +18,10 @@ use ounce_formats::par_map;
 use ounce_romfs::Romfs;
 use serde_json::{Value, json};
 
+use super::deal::{Dealt, base};
 use super::rule::{self, Rules, Spot, all, any};
 use super::seed::{
-    Dealt, Dump, Everything, Seed, base, domains, door_cases, every_door, open, paired, values,
-    variants,
+    Dump, Everything, Seed, domains, door_cases, every_door, open, paired, values, variants,
 };
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};

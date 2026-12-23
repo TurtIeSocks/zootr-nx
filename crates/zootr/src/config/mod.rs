@@ -34,12 +34,11 @@ mod target;
 pub use check::{Finding, FindingMark};
 pub use detect::{Detected, Shape};
 pub use draft::Draft;
-pub use preset::home;
 pub use rebuild::{PROFILE, Rebuild};
 pub use settings_file::SettingsFile;
 pub use side::{Side, harness_dir};
 use target::SAVE;
-pub use target::{HARNESS, Launching, STAMP, Target, with_save};
+pub use target::{HARNESS, Launching, Target, with_save};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]

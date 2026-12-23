@@ -2,6 +2,7 @@
 //! there, or the whole bench run there. Where it is lives in the config,
 //! never in the repo.
 
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::process::{Child, ChildStdin, Command, Output, Stdio};
 
@@ -33,9 +34,9 @@ pub struct There {
 }
 
 impl There {
-    pub fn find(name: &str) -> Result<Self> {
-        let config = crate::config::Config::load()?;
-        let Some(machine) = config.machines.get(name) else {
+    /// The machine called `name` of the config's `machines`.
+    pub fn find(name: &str, machines: &BTreeMap<String, Machine>) -> Result<Self> {
+        let Some(machine) = machines.get(name) else {
             bail!(
                 "no `machines.{name}` in the config: set its ssh, checkout, archipelago and host"
             );

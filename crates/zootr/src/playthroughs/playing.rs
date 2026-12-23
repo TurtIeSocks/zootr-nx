@@ -150,7 +150,7 @@ mod tests {
 
     /// History in `dir` holding a seed with `extras`, and its id.
     fn seeded(history: &mut History, extras: Extras) -> u32 {
-        let report = crate::history::tests::report(7);
+        let report = crate::generate::fixture::report(7);
         history
             .add(Default::default(), extras, Default::default(), report)
             .id
@@ -168,7 +168,7 @@ mod tests {
     fn stamp(target: &Target, entry: &Entry) {
         std::fs::create_dir_all(&target.mod_dir).unwrap();
         let key = format!("fake build\n/fake/romfs\n{}", stamp_of(entry));
-        std::fs::write(target.mod_dir.join(crate::config::STAMP), key).unwrap();
+        std::fs::write(target.mod_dir.join(crate::generate::STAMP), key).unwrap();
     }
 
     fn looks() -> Extras {
@@ -234,7 +234,7 @@ mod tests {
         assert_eq!(built_by(&runs), None, "nothing installed");
         let versioned = |entry: &Entry| format!("version 0.0.1\n{}", stamp_of(entry));
         std::fs::create_dir_all(&on.mod_dir).unwrap();
-        let at = on.mod_dir.join(crate::config::STAMP);
+        let at = on.mod_dir.join(crate::generate::STAMP);
         std::fs::write(&at, versioned(history.get(seed).unwrap())).unwrap();
         assert_eq!(built_by(&runs).as_deref(), Some("0.0.1"));
         std::fs::write(&at, versioned(history.get(other).unwrap())).unwrap();

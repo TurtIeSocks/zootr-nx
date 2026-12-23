@@ -141,7 +141,7 @@ impl World {
             (7, None) => {
                 let Some(id) = self.pick(dice) else { return };
                 self.log.push(format!("reroll {id}"));
-                let report = crate::history::tests::report(n);
+                let report = crate::generate::fixture::report(n);
                 let seed = (self.history.add(
                     Default::default(),
                     Default::default(),

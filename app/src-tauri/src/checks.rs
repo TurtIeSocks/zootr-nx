@@ -190,7 +190,7 @@ impl Seed {
     fn stand(&mut self, app: &AppHandle, entry: &Entry, value: impl Fn(u32) -> Option<u32>) {
         let built = (|| -> anyhow::Result<Standing> {
             let config = Config::load()?;
-            let doors = self.tracker.door_rows(entry, &self.report);
+            let doors = self.tracker.door_rows(&entry.noted(), &self.report);
             let known: Vec<(&str, &str)> = (doors.iter())
                 .filter_map(|d| Some((d.id.as_str(), d.known()?)))
                 .collect();
@@ -321,10 +321,12 @@ impl Checks {
         let entry = &*tracked.entry(&history, id)?;
         Ok(ChecksState {
             id: Some(id),
-            rows: s.tracker.rows(entry, &s.report, s.standing.as_ref(), |f| {
-                gd.as_ref()?.label(f)
-            }),
-            doors: s.tracker.door_rows(entry, &s.report),
+            rows: s
+                .tracker
+                .rows(&entry.noted(), &s.report, s.standing.as_ref(), |f| {
+                    gd.as_ref()?.label(f)
+                }),
+            doors: s.tracker.door_rows(&entry.noted(), &s.report),
             start: s.report.start.items.clone(),
             stones: stones::stones(&s.report, &entry.read, s.tracker.read_in_game(), &s.stands),
             // The room speaks for the seed playing alone.
@@ -559,7 +561,7 @@ impl Seed {
     fn doors_moved(&mut self, app: &AppHandle, entry: &Entry) {
         let _ = DoorsEvent {
             seed: self.id,
-            doors: self.tracker.door_rows(entry, &self.report),
+            doors: self.tracker.door_rows(&entry.noted(), &self.report),
         }
         .emit(app);
         self.restand(app, entry);

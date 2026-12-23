@@ -22,6 +22,7 @@ use crate::dev::{self, Dev};
 use crate::game::Release;
 use crate::gamedata::GameData;
 use crate::generate::{self, Extras, Report};
+use crate::install;
 use crate::known::{Name, actor};
 use crate::live::{self, Game};
 use crate::names::slug;
@@ -194,12 +195,12 @@ pub fn pool(
     let release = Release::of(romfs.root());
     let one = std::slice::from_ref(target);
     let write = roll(romfs, seed, settings, extras);
-    let report = generate::install(one, release, &Run::silent(), write)?;
+    let report = install::install(one, release, &Run::silent(), write)?;
     planned(romfs, &report, places)
 }
 
 /// What writes `seed` with `settings` and `extras` into a folder, for
-/// [`generate::install`] or [`generate::throwaway`].
+/// [`install::install`] or [`generate::throwaway`].
 pub fn roll<'a>(
     romfs: &'a Romfs,
     seed: u64,
@@ -729,7 +730,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let _turn = crate::generate::INSTALLS.lock().unwrap();
+        let _turn = crate::install::INSTALLS.lock().unwrap();
         let dir = scratch::dir("zootr-sweep-patch");
         let target = Target {
             name: "FakeNative".into(),

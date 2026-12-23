@@ -841,7 +841,7 @@ mod tests {
             Default::default(),
             Default::default(),
             Default::default(),
-            crate::history::tests::report(1),
+            crate::generate::fixture::report(1),
         ))
         .id;
         assert_eq!(seed, 1);

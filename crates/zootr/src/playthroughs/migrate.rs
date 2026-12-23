@@ -105,7 +105,7 @@ mod tests {
     use super::*;
     use crate::config::tests::target;
     use crate::game::Release;
-    use crate::history::tests::report;
+    use crate::generate::fixture::report;
     use crate::playthroughs::State;
     use crate::playthroughs::store::INDEX;
 

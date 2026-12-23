@@ -79,8 +79,8 @@ impl History {
 mod tests {
     use super::*;
     use crate::generate::Extras;
+    use crate::generate::fixture::report;
     use crate::history::Label;
-    use crate::history::tests::report;
     use crate::settings::Settings;
 
     #[test]

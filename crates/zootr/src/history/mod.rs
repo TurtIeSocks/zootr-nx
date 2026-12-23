@@ -7,9 +7,10 @@ mod marks;
 mod store;
 mod view;
 
+pub use crate::tracker::Mark;
 pub use compat::Unread;
 pub use installed::Installed;
-pub use marks::{Mark, Visit};
+pub use marks::Visit;
 pub use view::{Summary, View, view};
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -467,49 +468,11 @@ pub(crate) fn now() -> u32 {
         .map_or(0, |d| d.as_secs() as u32)
 }
 
-#[cfg(any(test, feature = "fixture"))]
-pub mod tests {
+#[cfg(test)]
+mod tests {
     use super::*;
-    use crate::generate::{Spot, Written};
-    use crate::known::actor;
-    #[cfg(test)]
+    use crate::generate::fixture::report;
     use crate::settings::{Setting, Sizes};
-
-    pub fn report(seed: u64) -> Report {
-        Report {
-            seed,
-            events: vec![],
-            way: vec![],
-            playthrough: vec![],
-            unprovable: vec![],
-            excluded: vec![],
-            unknown_excluded: vec![],
-            start: Default::default(),
-            entrances: vec![],
-            key_rings: vec![],
-            stones: vec![],
-            return_to: vec![],
-            spawns: Default::default(),
-            warps: Default::default(),
-            goals: vec![],
-            spots: vec![Spot {
-                hash: 1,
-                area: "Area".into(),
-                holder: actor::OBJ_T_BOX_A_02.to_string(),
-                vanilla: "Item_A".into(),
-                item: "Item_B".into(),
-                ..Default::default()
-            }],
-            written: Written {
-                defaults: vec![],
-                actors: 1,
-                files: 2,
-                stand_ins: vec![],
-                release: Default::default(),
-                custom_files: vec![],
-            },
-        }
-    }
 
     #[test]
     fn round_trips_and_tracks_the_installed_seed() {

@@ -8,8 +8,9 @@ use anyhow::{Context, Result, bail};
 use serde::Serialize;
 use zootr::config::{Config, TestSetup};
 use zootr::gamedata::GameData;
-use zootr::generate::{self, Extras, Out, Placed};
+use zootr::generate::{self, Extras};
 use zootr::history::Label;
+use zootr::install::{self, Out, Placed};
 use zootr::kept;
 use zootr::progress::Run;
 use zootr::settings::Settings;
@@ -148,7 +149,7 @@ pub fn check(game: &Path, starts: &Path, name: &str, build: &Build) -> Result<(C
             history: false,
         };
         let run = Run::silent().logging_in(&dir.join("logs"));
-        generate::place(game, seed, settings, extras, label, out, run)
+        install::place(game, seed, settings, extras, label, out, run)
     })?;
     Ok((checked, placed))
 }

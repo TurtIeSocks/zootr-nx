@@ -7,10 +7,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use super::Extras;
-use crate::config::Target;
 use crate::progress::{End, Run, StepEvent, Stopped, line};
 use crate::settings::Settings;
-use crate::{config, game, logging, share};
+use crate::{game, logging, platform, share};
 
 /// What a seed is generated from, for its log.
 pub struct About<'a> {
@@ -24,14 +23,6 @@ pub struct About<'a> {
 }
 
 impl About<'_> {
-    /// Each target's name and mod folder.
-    pub fn folders(targets: &[Target]) -> Vec<(String, PathBuf)> {
-        let folders = targets.iter();
-        folders
-            .map(|t| (t.name.clone(), t.mod_dir.clone()))
-            .collect()
-    }
-
     fn lines(&self) -> Vec<String> {
         let dump = match std::fs::metadata(self.game) {
             Ok(m) if m.is_dir() => "a folder".to_owned(),
@@ -60,7 +51,7 @@ impl About<'_> {
     /// is left out.
     pub fn log(&self, run: Run) -> Run {
         match run.logs().map_or_else(logging::logs, |d| Ok(d.to_owned())) {
-            Ok(dir) => self.log_in(run, &dir, config::home().as_deref()),
+            Ok(dir) => self.log_in(run, &dir, platform::home().as_deref()),
             Err(_) => run,
         }
     }

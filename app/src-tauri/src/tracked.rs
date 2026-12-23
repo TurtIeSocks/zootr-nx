@@ -310,7 +310,7 @@ mod tests {
         let mods = &config.targets[0].mod_dir;
         std::fs::create_dir_all(mods).unwrap();
         let stamp = format!("build\nromfs\n{}", stamp_of(history.get(seed).unwrap()));
-        std::fs::write(mods.join(zootr::config::STAMP), stamp).unwrap();
+        std::fs::write(mods.join(zootr::generate::STAMP), stamp).unwrap();
         let shown = |run, running: bool| {
             tracked_in(&runs, &config, &history, run, |_| running, |_| None)
                 .unwrap()

@@ -128,11 +128,10 @@ fn list_in(dir: &Path) -> Result<Vec<Boot>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::STAMP;
     use crate::config::tests::target;
-    use crate::generate::{Extras, seed_key};
+    use crate::generate::fixture::report;
+    use crate::generate::{Extras, STAMP, seed_key};
     use crate::history::Label;
-    use crate::history::tests::report;
     use crate::settings::Settings;
 
     /// Seeds 11 and 22 in History, the second one installed.

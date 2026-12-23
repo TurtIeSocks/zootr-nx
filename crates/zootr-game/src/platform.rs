@@ -68,6 +68,15 @@ pub fn config_file() -> Result<PathBuf> {
     Ok(user_dir(Folder::Config, CONFIG)?.join("config.json"))
 }
 
+/// The home folder, for the `~` in shared presets and logs.
+pub fn home() -> Option<PathBuf> {
+    ["HOME", "USERPROFILE"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .find(|h| !h.is_empty())
+        .map(PathBuf::from)
+}
+
 /// zootr's `folder` for this OS and user. `env` is the override to suggest
 /// when it can't be found.
 pub fn user_dir(folder: Folder, env: &str) -> Result<PathBuf> {
