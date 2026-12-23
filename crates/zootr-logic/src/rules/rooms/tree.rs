@@ -505,24 +505,7 @@ pub(super) fn room(number: Option<u32>, files: &[File]) -> Result<(Top, RoomFile
     };
     let mut out = RoomFile {
         room: number,
-        name: String::new(),
-        hot: false,
-        link: vec![],
-        check: vec![],
-        flag: vec![],
-        knowledge: vec![],
-        exit: vec![],
-        arrival: vec![],
-        spot_link: vec![],
-        floor: vec![],
-        part: vec![],
-        part_name: vec![],
-        wall: vec![],
-        bean: vec![],
-        rupee: vec![],
-        level: vec![],
-        pushable: vec![],
-        grotto: vec![],
+        ..Default::default()
     };
     let mut kept = Top::default();
     for &(path, text, kind) in files {

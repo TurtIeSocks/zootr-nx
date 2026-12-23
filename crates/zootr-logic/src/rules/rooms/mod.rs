@@ -58,7 +58,7 @@ pub fn claims(path: &str) -> bool {
 
 /// A room file. It reads through `spots::RawFile`, which holds the
 /// defaults and refuses unknown fields.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 #[serde(try_from = "spots::RawFile")]
 pub struct RoomFile {
     /// The game's own `DungeonRoom` number.
