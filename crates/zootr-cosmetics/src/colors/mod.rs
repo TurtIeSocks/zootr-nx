@@ -4,6 +4,7 @@
 
 pub mod bodies;
 mod catalog;
+mod effects;
 pub mod files;
 mod icons;
 mod layouts;
@@ -19,13 +20,15 @@ mod slashes;
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{material_param, redraw, rename, set_material_param, top_level, vfx};
+use ounce_formats::{material_param, redraw, rename, set_material_param, top_level};
 use ounce_romfs::ModBuilder;
 
 use crate::known::{EFFECTS, SKY_PACK};
 use crate::paint::{self, Band, Color, Part};
 use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
+pub use effects::in_esets;
+use effects::{check_vfx, paint_bundle};
 use files::Tex;
 use layouts::{check_layout, paint_archive};
 pub(crate) use names::{copies, marked, marked_kind, name, unvaried};
@@ -110,8 +113,9 @@ fn jobs<'a>(palette: &'a Palette, picked: &Picked) -> Result<Vec<Job<'a>>> {
 /// and the mods' files (`modded`) are painted too. A mod's file skips the
 /// check against the game's colors, and a paint it can't take (a model
 /// without the game's material) is skipped and comes back as a note. A
-/// model a mod draws in place of Link's is painted as his, and by
-/// material ([`bodies`]).
+/// model a mod draws in place of Link's, one of its own or another of the
+/// game's, is painted as his and by material ([`bodies`]): where it has
+/// no material of that name, the rest is painted and that's a note too.
 pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Result<Vec<String>> {
     let colors = with_followers(colors)?;
     // Before the models a mod may draw in Link's place are read: with no
@@ -131,6 +135,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
     let bodies = Bodies::read(&read);
     let mut by_file: BTreeMap<&str, Vec<(&Tex, Vec<Job>)>> = BTreeMap::new();
     let mut by_model: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
+    let mut on_drawn: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
     let mut by_bundle: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
     let mut by_archive: BTreeMap<&str, Vec<Job>> = BTreeMap::new();
     let (mut calls, mut skies) = (Vec::new(), Vec::new());
@@ -145,12 +150,11 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
                     }
                 }
                 (None, Kind::Param { models, .. }) => {
-                    for model in models
-                        .paths()
-                        .into_iter()
-                        .flat_map(|m| bodies.with_drawn(m))
-                    {
+                    for model in models.paths() {
                         by_model.entry(model).or_default().push(job.clone());
+                        if let Some(drawn) = bodies.instead_of(model) {
+                            on_drawn.entry(drawn).or_default().push(job.clone());
+                        }
                     }
                 }
                 (None, Kind::Vfx { bundle, .. }) => by_bundle.entry(bundle).or_default().push(job),
@@ -193,8 +197,22 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             Err(e) => return Err(e.context(model.to_string())),
         }
     }
+    for (model, jobs) in &on_drawn {
+        let mut data = builder.read(model)?;
+        let mut missed = None;
+        for job in jobs {
+            match paint_model(&data, std::slice::from_ref(job), false) {
+                Ok(painted) => data = painted,
+                Err(e) => missed = Some(e),
+            }
+        }
+        builder.write(model, &data)?;
+        if let Some(e) = missed {
+            skip(model, e);
+        }
+    }
     for (bundle, jobs) in &by_bundle {
-        match paint_bundle(&builder.read(bundle)?, jobs) {
+        match paint_bundle(&builder.read(bundle)?, jobs, !modded(bundle)) {
             Ok(data) => builder.write(bundle, &data)?,
             Err(e) if modded(bundle) => skip(bundle, e),
             Err(e) => return Err(e.context(bundle.to_string())),
@@ -222,7 +240,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
     let romfs = builder.romfs();
     for (archive, jobs) in by_archive.iter().filter(|(a, _)| romfs.has(a)) {
         let game = romfs.read(archive)?;
-        match paint_archive(&builder.read(archive)?, &game, jobs) {
+        match paint_archive(&builder.read(archive)?, &game, jobs, !modded(archive)) {
             Ok(data) => builder.write(archive, &data)?,
             Err(e) if modded(archive) => skip(archive, e),
             Err(e) => return Err(e.context(archive.to_string())),
@@ -300,72 +318,6 @@ fn check_param(model: &[u8], write: &Write) -> Result<[f32; 4]> {
         &old[..3]
     );
     Ok(old)
-}
-
-/// `bundle` with each of its effect jobs written, each checked first.
-fn paint_bundle(bundle: &[u8], jobs: &[Job]) -> Result<Vec<u8>> {
-    let mut data = bundle.to_vec();
-    for job in jobs {
-        let found = check_vfx(bundle, job.write).with_context(|| job.palette.id)?;
-        for c in found {
-            let Some(hue) = hue(c.value) else {
-                continue;
-            };
-            let [r, g, b, _] = param_value(job.follow(hue), c.value);
-            ounce_formats::set_rgb(&mut data, c.at, [r, g, b]);
-        }
-    }
-    Ok(data)
-}
-
-/// The constants `write` changes in `bundle`: every one in its esets.
-/// Fails when there's none, or their sum isn't the one recorded.
-fn check_vfx(bundle: &[u8], write: &Write) -> Result<Vec<vfx::Constant>> {
-    let Kind::Vfx { esets, sum, .. } = write.kind else {
-        anyhow::bail!("not an effect");
-    };
-    let (got, found) = in_esets(bundle, esets)?;
-    ensure!(!found.is_empty(), "no color in the esets {esets:?}");
-    ensure!(
-        got == sum,
-        "the esets {esets:?} sum to {got:#010x} where {sum:#010x} was recorded"
-    );
-    Ok(found)
-}
-
-/// The color constants in `bundle`'s esets whose names start with one of
-/// `esets`, and their sum: the crc32 of each one's descriptor hash and
-/// floats, in file order.
-pub fn in_esets(bundle: &[u8], esets: &[&str]) -> Result<(u32, Vec<vfx::Constant>)> {
-    let within = |eset: &Option<String>| {
-        let eset = eset.as_deref().unwrap_or_default();
-        esets.iter().any(|e| eset.starts_with(e))
-    };
-    let found: Vec<_> = vfx::constants_by_eset(bundle)?
-        .into_iter()
-        .filter(|(eset, _)| within(eset))
-        .map(|(_, c)| c)
-        .collect();
-    let bytes: Vec<u8> = found
-        .iter()
-        .flat_map(|c| {
-            let floats = c.value.iter().flat_map(|v| v.to_le_bytes());
-            c.hash.to_le_bytes().into_iter().chain(floats)
-        })
-        .collect();
-    Ok((ounce_formats::crc32(&bytes), found))
-}
-
-/// An effect constant's hue, as sRGB at full brightness, or none for one
-/// that isn't a color: grey, black, or below 0 in a channel.
-fn hue(value: [f32; 4]) -> Option<Color> {
-    let rgb = [value[0], value[1], value[2]];
-    let top = rgb.iter().copied().fold(0.0, f32::max);
-    if top <= 0.0 || rgb.iter().any(|&c| c < 0.0) {
-        return None;
-    }
-    let hue = paint::from_linear(rgb.map(|c| c / top));
-    (!oklch::grey(hue)).then_some(hue)
 }
 
 /// The param that shows `goal` at the brightness `old` had: its color
@@ -709,7 +661,7 @@ mod tests {
                 if let Kind::Vfx { bundle, .. } = w.kind {
                     let data = crate::game::read_built(&romfs, &dir, bundle);
                     assert!(
-                        check_vfx(&data, w).is_err(),
+                        check_vfx(&data, w, true).is_err(),
                         "{} {bundle} is painted",
                         palette.id
                     );
@@ -722,7 +674,7 @@ mod tests {
                     let slot = colors[palette.id].slots(palette).unwrap()[w.slot];
                     // A pale follower (Navi's light) is painted pale,
                     // which `hue` would call grey: read the hue as is.
-                    let near = |c: &vfx::Constant| {
+                    let near = |c: &ounce_formats::vfx::Constant| {
                         let rgb = [c.value[0], c.value[1], c.value[2]];
                         let top = rgb.iter().copied().fold(0.0, f32::max);
                         let h = paint::from_linear(rgb.map(|c| c / top));
@@ -739,11 +691,11 @@ mod tests {
                     let data = crate::game::read_built(&romfs, &dir, archive);
                     let game = romfs.read(archive).unwrap();
                     assert!(
-                        check_layout(&data, &game, w).is_err(),
+                        check_layout(&data, &game, w, true).is_err(),
                         "{} {archive} is painted",
                         palette.id
                     );
-                    let vanilla = check_layout(&game, &game, w).unwrap();
+                    let vanilla = check_layout(&game, &game, w, true).unwrap();
                     let goal = jobs(palette, &colors[palette.id]).unwrap()[i].goal;
                     for at in vanilla {
                         let got: [f32; 3] = std::array::from_fn(|i| {
@@ -835,33 +787,6 @@ mod tests {
         }
     }
 
-    /// Every effect write paints a bundle the game loads: `static`, or one
-    /// its index lists. A bundle it doesn't list is a stale copy, and a
-    /// write there never shows.
-    #[test]
-    fn every_effect_bundle_is_loaded() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let index = romfs.read(files::EFFECT_INDEX).unwrap();
-        let index = ounce_formats::Byml::from_binary(&index).unwrap();
-        let listed = index.as_map().unwrap()["BinaryDict"].as_map().unwrap();
-        for palette in PALETTES {
-            for w in palette.writes {
-                let Kind::Vfx { bundle, .. } = w.kind else {
-                    continue;
-                };
-                let owner = bundle.strip_prefix("Effect/").unwrap();
-                let owner = owner.split('.').next().unwrap();
-                assert!(
-                    bundle == files::STATIC_FX || listed.contains_key(owner),
-                    "{} paints {bundle}, which the game never loads",
-                    palette.id
-                );
-            }
-        }
-    }
-
     /// Every write finds its part in the dump as recorded, and every
     /// palette paints without error.
     #[test]
@@ -882,14 +807,14 @@ mod tests {
                     continue;
                 }
                 if let Kind::Vfx { bundle, .. } = write.kind {
-                    if let Err(e) = check_vfx(&romfs.read(bundle).unwrap(), write) {
+                    if let Err(e) = check_vfx(&romfs.read(bundle).unwrap(), write, true) {
                         wrong.push(format!("{} {bundle}: {e:#}", palette.id));
                     }
                     continue;
                 }
                 if let Kind::Layout { archive, .. } = write.kind {
                     let game = romfs.read(archive).unwrap();
-                    if let Err(e) = check_layout(&game, &game, write) {
+                    if let Err(e) = check_layout(&game, &game, write, true) {
                         wrong.push(format!("{} {archive}: {e:#}", palette.id));
                     }
                     continue;

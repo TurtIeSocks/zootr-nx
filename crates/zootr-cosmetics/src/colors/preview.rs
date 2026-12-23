@@ -13,6 +13,7 @@ use ounce_romfs::Romfs;
 use super::files::{Tex, TexKey, stem};
 use super::paint::{self, Part};
 use super::{EFFECTS, Kind, PALETTES, Palette, Picked, SKY_PACK, jobs, model, paint_jobs, palette};
+use crate::textures;
 
 /// The longest side of a preview, in pixels.
 pub const SIZE: usize = 256;
@@ -102,8 +103,13 @@ impl Previews {
 
     /// Each file of `palette`'s an on mod has that a seed leaves as the
     /// mod has it, since the build can't paint it: a texture in a format
-    /// it doesn't redraw, a model without the material.
+    /// it doesn't redraw, a model without the material, effects or a menu
+    /// with none of the palette's colors.
     pub fn unpainted(&self, romfs: &Romfs, palette: &Palette) -> Result<Vec<String>> {
+        // A mod's file `paints` fails on.
+        let refused = |path: &str, paints: &dyn Fn(&[u8]) -> Result<()>| {
+            romfs.layer_of(path).is_some() && romfs.read(path).is_ok_and(|d| paints(&d).is_err())
+        };
         let mut out = Vec::new();
         for write in palette.writes {
             let path = match (write.texture(), &write.kind) {
@@ -120,12 +126,27 @@ impl Previews {
                         ..
                     },
                 ) => models.paths().into_iter().find(|m| {
-                    romfs.layer_of(m).is_some()
-                        && romfs.read(m).is_ok_and(|d| {
-                            ounce_formats::material_param(&d, material.name(), *hash).is_err()
-                        })
+                    refused(m, &|d| {
+                        ounce_formats::material_param(d, material.name(), *hash).map(drop)
+                    })
                 }),
-                _ => None,
+                (None, Kind::Vfx { bundle, .. }) => {
+                    let paints = |d: &[u8]| super::check_vfx(d, write, false).map(drop);
+                    refused(bundle, &paints).then_some(*bundle)
+                }
+                (None, Kind::Layout { archive, .. }) => {
+                    let paints = |d: &[u8]| super::check_layout(d, d, write, false).map(drop);
+                    refused(archive, &paints).then_some(*archive)
+                }
+                (None, Kind::Call { .. }) => {
+                    let paints = |d: &[u8]| super::slashes::tint_of(d, write).map(drop);
+                    refused(EFFECTS, &paints).then_some(EFFECTS)
+                }
+                (None, Kind::Sky) => {
+                    let paints = |d: &[u8]| super::sky::check(d, write);
+                    refused(SKY_PACK, &paints).then_some(SKY_PACK)
+                }
+                (None, _) => unreachable!("a band or tint has a texture"),
             };
             if let Some(path) = path.filter(|p| !out.iter().any(|o| o == p)) {
                 out.push(path.to_owned());
@@ -161,7 +182,7 @@ impl Previews {
         };
         // An on mod's own first, then the rest from the game.
         for name in wanted.clone() {
-            let rel = format!("Tex/{name}.bntx.zs");
+            let rel = textures::path(name);
             if romfs.layer_of(&rel).is_some() {
                 let texture = ounce_formats::top_level(&romfs.read(&rel)?)?;
                 (self.others.lock().unwrap()).insert(name.to_owned(), Arc::new(texture));
@@ -290,7 +311,7 @@ impl Previews {
                 (None, Kind::Sky) if !game(SKY_PACK) => {}
                 (None, Kind::Layout { archive, .. }) if !game(archive) => {}
                 (None, Kind::Vfx { bundle, .. }) => {
-                    super::check_vfx(&romfs.read(bundle)?, write)?;
+                    super::check_vfx(&romfs.read(bundle)?, write, true)?;
                 }
                 (None, Kind::Call { .. }) => {
                     super::slashes::check_call(&romfs.read(EFFECTS)?, write)?;
@@ -298,7 +319,7 @@ impl Previews {
                 (None, Kind::Sky) => super::sky::check(&romfs.read(SKY_PACK)?, write)?,
                 (None, Kind::Layout { archive, .. }) => {
                     let game = romfs.read(archive)?;
-                    super::check_layout(&game, &game, write)?;
+                    super::check_layout(&game, &game, write, true)?;
                 }
                 (None, _) => unreachable!("a band or tint has a texture"),
             }
@@ -684,5 +705,36 @@ mod tests {
         previews.check(&romfs, param).unwrap();
         assert_eq!(previews.unpainted(&romfs, param).unwrap(), [model]);
         assert!(previews.unpainted(&game, param).unwrap().is_empty());
+        // Neither can it paint effects or a menu holding none of its colors.
+        let of = |file: fn(&Kind) -> Option<&'static str>| {
+            let mut found = PALETTES
+                .iter()
+                .flat_map(|p| p.writes.iter().map(move |w| (p, w)));
+            found.find_map(|(p, w)| Some((p, file(&w.kind)?))).unwrap()
+        };
+        for (palette, path) in [
+            of(|k| match k {
+                Kind::Vfx { bundle, .. } => Some(bundle),
+                _ => None,
+            }),
+            of(|k| match k {
+                Kind::Layout { archive, .. } => Some(archive),
+                _ => None,
+            }),
+        ] {
+            let to = dir.join(path);
+            std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+            let data = game.dicts().compress(path, b"a mod's own file");
+            std::fs::write(to, data.unwrap()).unwrap();
+            let romfs = game.layered(vec![dir.to_path_buf()]);
+            let left = previews.unpainted(&romfs, palette).unwrap();
+            assert!(left.contains(&path.to_owned()), "{path}: {left:?}");
+            assert!(
+                !previews
+                    .unpainted(&game, palette)
+                    .unwrap()
+                    .contains(&path.to_owned())
+            );
+        }
     }
 }
