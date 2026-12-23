@@ -4,6 +4,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
 use crate::checks::xyz;
@@ -72,7 +73,7 @@ pub fn water(
                 xyz(c.from.at),
                 c.to.face,
                 xyz(c.to.at),
-                crate::checks::flat(c.from.at, c.to.at)
+                flat(c.from.at, c.to.at)
             );
         }
     }

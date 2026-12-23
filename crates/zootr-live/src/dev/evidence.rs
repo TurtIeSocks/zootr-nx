@@ -8,6 +8,7 @@ use std::fmt;
 use std::time::Duration;
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 
 use super::Dev;
 use crate::gamedata::GameData;
@@ -94,10 +95,10 @@ impl fmt::Display for Moved {
 /// own, a shot) are left out.
 pub fn moved(before: &[Actor], after: &[Actor], near: [f32; 3], within: f32) -> Vec<Moved> {
     (after.iter())
-        .filter(|a| super::distance(a.pos, near) <= within)
+        .filter(|a| dist(a.pos, near) <= within)
         .filter_map(|a| {
             let was = before.iter().find(|b| b.at == a.at && b.name == a.name)?;
-            let (by, hash) = (super::distance(was.pos, a.pos), a.hash?);
+            let (by, hash) = (dist(was.pos, a.pos), a.hash?);
             (MOVED..=MOST).contains(&by).then(|| Moved {
                 name: a.name.clone(),
                 hash,

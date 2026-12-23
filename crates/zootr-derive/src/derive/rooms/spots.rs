@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
 use super::inputs::{Scope, Whole};
@@ -18,11 +19,6 @@ use crate::world::NO_START_POS;
 
 /// Each room's exits and arrival spots, by key, with their names.
 pub(super) type Spots = BTreeMap<(u32, &'static str), BTreeMap<u32, String>>;
-
-/// How far apart `a` and `b` stand on the level, ignoring height.
-pub(super) fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
-}
 
 /// The placements that mark the door of the exit whose trigger is
 /// labelled `label` among `placed`, best first: the start an entry by that

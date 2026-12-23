@@ -14,6 +14,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::vec3::{dist, flat};
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
@@ -21,8 +22,8 @@ use super::made;
 use super::table::folder;
 use super::{Block, DOOR_ACTOR, Entrances, Kind, Role, Table};
 use crate::checks::{
-    DYNAMIC, GYAML, actors, actors_mut, dist, flat, hash_of, linked, load_banc, placement,
-    str_field, triple, vec3,
+    DYNAMIC, GYAML, actors, actors_mut, hash_of, linked, load_banc, placement, str_field, triple,
+    vec3,
 };
 use crate::known::{Name, actor, field, map, scene};
 use crate::world::node_of;
@@ -494,14 +495,10 @@ fn make_door(
 
 /// The grotto of `grottos` nearest `mouth`, within 3 m.
 pub fn at(grottos: &[Grotto], mouth: [f32; 3]) -> Result<&Grotto> {
-    let near = (grottos.iter()).min_by(|a, b| {
-        crate::checks::dist(a.mouth, mouth).total_cmp(&crate::checks::dist(b.mouth, mouth))
-    });
+    let near =
+        (grottos.iter()).min_by(|a, b| dist(a.mouth, mouth).total_cmp(&dist(b.mouth, mouth)));
     let g = near.context("no grotto")?;
-    ensure!(
-        crate::checks::dist(g.mouth, mouth) < 3.0,
-        "no grotto at {mouth:?}"
-    );
+    ensure!(dist(g.mouth, mouth) < 3.0, "no grotto at {mouth:?}");
     Ok(g)
 }
 

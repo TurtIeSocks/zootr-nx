@@ -113,16 +113,6 @@ fn list<'a>(map: &'a Byml, key: &str) -> &'a [Byml] {
     list.unwrap_or_default()
 }
 
-/// Distance on the ground plane, ignoring height.
-pub fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    (a[0] - b[0]).hypot(a[2] - b[2])
-}
-
-/// Distance in space, height included.
-pub fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
-    flat(a, b).hypot(a[1] - b[1])
-}
-
 /// The placement of step `k` copied from placement `of`. Step 0 is the
 /// placement itself.
 pub const fn copy_hash(of: u64, k: usize) -> u64 {

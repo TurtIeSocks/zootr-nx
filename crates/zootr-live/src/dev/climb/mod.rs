@@ -11,6 +11,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
@@ -18,7 +19,7 @@ use super::Dev;
 use crate::live::Memory;
 use crate::nav::climb::Climb;
 use crate::nav::drive::{ARRIVE, Drive, Ride};
-use crate::nav::graph::{Graph, NoClimb, dist};
+use crate::nav::graph::{Graph, NoClimb};
 use crate::nav::kinds;
 use crate::nav::went::{Done, Went};
 use crate::nav::{Level, here};

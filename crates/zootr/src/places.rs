@@ -7,11 +7,12 @@ use std::f32::consts::{FRAC_PI_4, TAU};
 use std::sync::Arc;
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use crate::check_names;
-use crate::checks::{GYAML, actors, area_of, bancs, flat, hash_of, str_field, vec3};
+use crate::checks::{GYAML, actors, area_of, bancs, hash_of, str_field, vec3};
 use crate::generate::Spot;
 use crate::known::{Name, actor, field};
 use crate::per_dump::PerDump;

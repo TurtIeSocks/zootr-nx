@@ -6,11 +6,12 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use crate::beans::rides;
 use crate::nav::Level;
-use crate::nav::graph::{DROP_MIN, Graph, LOOK, dist};
+use crate::nav::graph::{DROP_MIN, Graph, LOOK};
 use crate::nav::limits::limits;
 use crate::nav::shape::Solid;
 use crate::placed::Placement;

@@ -8,14 +8,14 @@ use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::par_map;
+use ounce_formats::vec3::{dist, flat};
 use ounce_romfs::{ActorPack, Romfs};
 
 use super::disjoint::DisjointSet;
-use super::graph::{Border, Cross, Graph, Snap, Via, dist};
+use super::graph::{Border, Cross, Graph, Snap, Via};
 use super::kinds;
 use super::limits::limits;
 use super::shape::{cached, place, turn};
-use crate::checks::flat;
 use crate::placed::Placement;
 use crate::world::Presence;
 
@@ -707,7 +707,7 @@ pub(crate) mod tests {
             "its foot is in the pool, on the sheet a child swims: {downs:?}"
         );
         // From the sheet he swims to the pool's shore.
-        let near = |s: &&Shore| crate::nav::graph::dist(s.at, downs[0]) < 15.0;
+        let near = |s: &&Shore| dist(s.at, downs[0]) < 15.0;
         assert!(
             (graph.shores.iter().filter(near))
                 .any(|s| crate::nav::route::plan(&graph, downs[0], s.at).is_ok()),

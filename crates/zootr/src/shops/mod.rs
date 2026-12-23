@@ -19,12 +19,13 @@ mod steps;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
+use ounce_formats::vec3::{dist, flat};
 use ounce_formats::{Byml, BymlDoc, Fields, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Cursor;
 
 use crate::checks::{
-    self, Drop, Filler, GYAML, ItemCheck, actors, bancs, dist, hash_of, str_field, vec3,
+    self, Drop, Filler, GYAML, ItemCheck, actors, bancs, hash_of, str_field, vec3,
 };
 use crate::flows::{IS_STRING, Model};
 use crate::gifts;
@@ -490,7 +491,7 @@ pub fn gaps(romfs: &Romfs, tables: &Tables, slots: &[Slot]) -> Result<HashMap<u6
     let over = |slot: &Slot| {
         (slots.iter())
             .filter(|o| o.shop == slot.shop && o.pos[1] > slot.pos[1] + ROW)
-            .map(|o| (crate::checks::flat(o.pos, slot.pos), o))
+            .map(|o| (flat(o.pos, slot.pos), o))
             .filter(|(across, _)| *across < COLUMN)
             .min_by(|(a, x), (b, y)| a.total_cmp(b).then(x.pos[1].total_cmp(&y.pos[1])))
             .map(|(_, o)| o)

@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use oot_api::Ability;
+use ounce_formats::vec3::dist;
 use ounce_formats::{Byml, BymlMap, Fields};
 use ounce_romfs::{ActorPack, Romfs};
 
@@ -15,7 +16,7 @@ use crate::derive::{ALWAYS, TORCHES};
 use crate::items::follow;
 use crate::known::{actor, field};
 use crate::nav::Level;
-use crate::nav::graph::{Graph, Via, dist};
+use crate::nav::graph::{Graph, Via};
 use crate::nav::route::{Route, plan};
 use crate::nav::shape::Solid;
 use crate::placed::Placement;

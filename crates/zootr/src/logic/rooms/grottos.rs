@@ -3,6 +3,8 @@
 //! room's first part, and its leaf leaves from that part and lands beside
 //! the hole ([`super::made`]).
 
+use ounce_formats::vec3::flat;
+
 use crate::entrances::{self, Kind, Role, grottos::GROTTOS};
 use crate::rules::rooms::{Room, Via};
 
@@ -28,7 +30,7 @@ pub(super) fn find(node: &str, rooms: &[&Room]) -> Vec<Made> {
         if entrances::grottos::folder_of(Role::Into(site)) != folder {
             continue;
         }
-        let across = |m: [f32; 3]| (m[0] - s.mouth[0]).hypot(m[2] - s.mouth[2]);
+        let across = |m: [f32; 3]| flat(m, s.mouth);
         let nearest = (found.iter())
             .map(|(room, g)| (across(g.mouth.0), room, g))
             .filter(|(d, _, _)| *d <= MOUTH)

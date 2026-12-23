@@ -6,13 +6,13 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 
 use super::act::{self, Touch, Used};
 use super::drive::{Drive, Sense};
 use super::graph::Graph;
 use super::kinds::Act;
 use super::limits::limits;
-use crate::checks::flat;
 use crate::dev::Dev;
 use crate::gamedata::GameData;
 use crate::gear;

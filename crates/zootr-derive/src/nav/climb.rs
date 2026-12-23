@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::vec3::{length, sub};
+use ounce_formats::vec3::{flat, length, sub};
 use ounce_romfs::Romfs;
 
 use super::kinds;
@@ -51,7 +51,7 @@ impl Climb {
         let rise = self.top[1] - self.foot[1];
         let t = ((at[1] - self.foot[1]) / rise).clamp(0.0, 1.0);
         let on: [f32; 3] = std::array::from_fn(|i| self.foot[i] + t * (self.top[i] - self.foot[i]));
-        let flat = (at[0] - on[0]).hypot(at[2] - on[2]);
+        let flat = flat(at, on);
         (self.foot[1]..=self.top[1]).contains(&at[1]) && flat <= ON + self.half
     }
 }
@@ -119,7 +119,7 @@ pub fn joined(mut climbs: Vec<Climb>) -> Vec<Climb> {
     let mut out: Vec<Climb> = vec![];
     for c in climbs {
         let below = out.iter_mut().find(|b| {
-            let flat = (b.top[0] - c.foot[0]).hypot(b.top[2] - c.foot[2]);
+            let flat = flat(b.top, c.foot);
             let same_way = (b.out[0] * c.out[0] + b.out[1] * c.out[1]).abs() > 0.9;
             flat <= JOIN && c.foot[1] <= b.top[1] + GAP && c.top[1] > b.top[1] && same_way
         });

@@ -9,6 +9,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::Result;
+use ounce_formats::vec3::{dist, flat};
 
 use super::art::Area;
 use super::plan::Plan;
@@ -22,11 +23,6 @@ const ONTO_MESH: f32 = 10.0;
 const OVER: f32 = 1.5;
 /// How near two grottos' mouths stand to be one place, either age's, in m.
 const SAME_MOUTH: f32 = 1.0;
-
-/// How far apart `a` and `b` stand, seen from above.
-pub(super) fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
-    ((a[0] - b[0]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
-}
 
 /// A room plan's room, before it's drawn.
 #[derive(Clone, Debug, PartialEq)]
@@ -215,10 +211,7 @@ fn face_near(plan: &Plan, p: [f32; 3], keep: impl Fn(usize) -> bool) -> Option<u
         .filter(|&f| keep(f) && face_holds(plan, f, p))
         .filter(|&f| (p[1] - ONTO_MESH..=p[1] + OVER).contains(&height(f)))
         .max_by(|&a, &b| height(a).total_cmp(&height(b)));
-    let far = |f: usize| {
-        let c = plan.centers[f];
-        (0..3).map(|i| (c[i] - p[i]).powi(2)).sum::<f32>().sqrt()
-    };
+    let far = |f: usize| dist(plan.centers[f], p);
     under.or_else(|| {
         (0..plan.faces.len())
             .filter(|&f| keep(f) && far(f) <= ONTO_MESH)

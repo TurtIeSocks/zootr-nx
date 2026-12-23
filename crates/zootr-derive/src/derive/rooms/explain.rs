@@ -9,13 +9,14 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use super::{
     Floor, Scope, kinds_by_hash,
     label::{GAP, Labels, path_of},
 };
-use crate::nav::graph::{Cross, Graph, Via, dist};
+use crate::nav::graph::{Cross, Graph, Via};
 use crate::nav::picture::{Picture, Rgb, cut};
 use crate::rules::Book;
 

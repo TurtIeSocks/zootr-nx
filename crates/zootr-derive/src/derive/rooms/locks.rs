@@ -6,6 +6,7 @@ use std::fmt::Write;
 
 use anyhow::Result;
 use ounce_formats::murmur3;
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use super::all_of;
@@ -19,7 +20,7 @@ use crate::enemies::shuffle::shuffles_hash;
 use crate::gates::{Atom, Expr as GateExpr};
 use crate::known::field;
 use crate::nav::Level;
-use crate::nav::graph::{Graph, dist};
+use crate::nav::graph::Graph;
 use crate::placed::Placement;
 use crate::rules::defeat::DEFEAT;
 use crate::rules::kinds::Kind;

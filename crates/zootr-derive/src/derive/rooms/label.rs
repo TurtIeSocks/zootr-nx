@@ -5,12 +5,12 @@ use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
 use ounce_formats::par_map;
+use ounce_formats::vec3::{dist, flat};
 
 use super::Segment;
-use super::spots::flat;
 use crate::derive::ENEMY_COUNTER;
 use crate::known::actor;
-use crate::nav::graph::{Arc, Cross, Graph, Via, dist};
+use crate::nav::graph::{Arc, Cross, Graph, Via};
 use crate::placed::Placement;
 use crate::rules::rooms;
 

@@ -5,8 +5,9 @@ use std::collections::{HashMap, HashSet};
 
 use ounce_formats::closest;
 use ounce_formats::par_map;
+use ounce_formats::vec3::{dist, flat};
 
-use super::{Border, DROP_MIN, Graph, Hop, LOOK, STEP, Snap, dist};
+use super::{Border, DROP_MIN, Graph, Hop, LOOK, STEP, Snap};
 use crate::nav::lens;
 use crate::nav::limits::limits;
 
@@ -220,7 +221,7 @@ impl<'a> Graph<'a> {
     /// With `drop`, else the floor he drops onto under it.
     pub fn pull_land(&self, at: [f32; 3], drop: bool) -> Option<Snap> {
         let feet = [at[0], at[1] - HAND, at[2]];
-        let under = |p: [f32; 3]| p[1] <= at[1] && (p[0] - at[0]).hypot(p[2] - at[2]) <= PULL_LAND;
+        let under = |p: [f32; 3]| p[1] <= at[1] && flat(p, at) <= PULL_LAND;
         (self.nearest(feet, PULL_LAND, |_, p| p[1] <= at[1] + PULL_UP)).or_else(|| {
             drop.then(|| self.nearest(at, PULL_DROP, |_, p| under(p)))
                 .flatten()
@@ -428,7 +429,7 @@ impl<'a> Graph<'a> {
 /// lip and short of the landing, every [`STEP`] m, and the middle always,
 /// however short the gap.
 pub(super) fn across(leave: [f32; 3], land: [f32; 3]) -> Vec<[f32; 3]> {
-    let len = (land[0] - leave[0]).hypot(land[2] - leave[2]);
+    let len = flat(land, leave);
     let at =
         |d: f32| -> [f32; 3] { std::array::from_fn(|i| leave[i] + (land[i] - leave[i]) * d / len) };
     let mut ds = vec![len / 2.0];
@@ -447,7 +448,7 @@ pub(super) fn across(leave: [f32; 3], land: [f32; 3]) -> Vec<[f32; 3]> {
 fn pull_stop(hand: [f32; 3], at: [f32; 3], far: f32) -> [f32; 3] {
     let t = (far / dist(hand, at).max(f32::EPSILON)).min(1.0);
     let hit: [f32; 3] = std::array::from_fn(|i| hand[i] + (at[i] - hand[i]) * t);
-    let flat = (hit[0] - hand[0]).hypot(hit[2] - hand[2]);
+    let flat = flat(hit, hand);
     let back = PULL_STOP.min(flat) / flat.max(f32::EPSILON);
     [
         hit[0] - (hit[0] - hand[0]) * back,

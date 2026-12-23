@@ -5,6 +5,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 
 use super::graph::{Graph, Via};
 use super::route::{Route, Waypoint, plan};
@@ -13,7 +14,6 @@ pub use super::water::WALK_SPEED as SPEED;
 use super::water::{DASH, DASH_SPEED};
 use super::went::{Done, Reason, Went};
 use super::{CLOCKWISE, eighths, flat_dir, heading};
-use crate::checks::flat;
 use crate::dev::{Dev, State};
 use crate::live::Memory;
 use crate::nav::clockwise;

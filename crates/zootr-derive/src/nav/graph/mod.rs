@@ -5,6 +5,7 @@
 
 use std::fmt;
 
+use ounce_formats::vec3::{dist, flat};
 use ounce_formats::{Footing, NavMesh, closest};
 use serde::Serialize;
 
@@ -18,8 +19,6 @@ use super::limits::limits;
 use super::mesh::WallSet;
 use super::shape::Solid;
 use super::water::{Shore, Water};
-// The distance between two positions, which lives with their reader.
-pub use crate::checks::dist;
 use crate::placed::Placement;
 use crate::warp::{self, Side};
 
@@ -538,7 +537,6 @@ impl<'a> Graph<'a> {
     /// its edge.
     pub fn floors_near(&self, p: [f32; 3], reach: f32) -> Vec<Snap> {
         let mesh = self.mesh;
-        let flat = |q: [f32; 3]| (q[0] - p[0]).hypot(q[2] - p[2]);
         (self.faces_near(p[0], p[2], reach).into_iter())
             .filter_map(|face| {
                 let at = match mesh.height_on(face, p[0], p[2]) {
@@ -547,7 +545,7 @@ impl<'a> Graph<'a> {
                         .map(|e| closest(mesh.vertices[e.a], mesh.vertices[e.b], p))
                         .min_by(|a, b| dist(*a, p).total_cmp(&dist(*b, p)))?,
                 };
-                (flat(at) <= reach).then_some(Snap { face, at })
+                (flat(at, p) <= reach).then_some(Snap { face, at })
             })
             .collect()
     }

@@ -20,6 +20,7 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
 use ounce_formats::murmur3;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use zootr_hook::Spot;
 
@@ -219,7 +220,7 @@ fn read(romfs: &Romfs) -> Result<Vec<Fairy>> {
             .iter_mut()
             .filter(|f| *actor::OBJ_FAIRY_SPIRIT == *f.actor)
         {
-            let over = |s: &[f32; 3]| (s[0] - f.pos[0]).hypot(s[2] - f.pos[2]) < STONE_NEAR;
+            let over = |s: &[f32; 3]| flat(*s, f.pos) < STONE_NEAR;
             f.caller = callers.iter().find(|(_, s)| over(s)).map(|(c, _)| *c);
             f.soil = soils.iter().find(|(_, s)| over(s)).map(|(h, _)| *h);
             // The stone's anchors share its gate with the spirit.
@@ -521,7 +522,7 @@ mod tests {
             .filter(|f| f.caller.is_some_and(|c| c.actor == call::STONE))
         {
             assert!(f.player.is_some(), "{} {}", f.file, f.hash);
-            let out = crate::checks::flat(f.pos, f.called_at());
+            let out = flat(f.pos, f.called_at());
             assert!((0.8..2.5).contains(&out), "{} {}: {out}", f.file, f.hash);
         }
     }

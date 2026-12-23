@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::{Context, Result};
+use ounce_formats::vec3::flat;
 use ounce_formats::{Connection, Face, NavMesh, paths};
 use ounce_romfs::Romfs;
 
@@ -128,7 +129,7 @@ pub fn stitched(tiles: &[Tile]) -> NavMesh {
 fn overlap(mesh: &NavMesh, a: usize, b: usize) -> f32 {
     let v = |i: usize| mesh.vertices[i];
     let (p, q) = (v(mesh.edges[a].a), v(mesh.edges[a].b));
-    let len = (q[0] - p[0]).hypot(q[2] - p[2]);
+    let len = flat(q, p);
     let [ux, uz] = super::flat_unit([q[0] - p[0], q[2] - p[2]]);
     let t = |r: [f32; 3]| (r[0] - p[0]) * ux + (r[2] - p[2]) * uz;
     let (s, e) = (t(v(mesh.edges[b].a)), t(v(mesh.edges[b].b)));

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result};
 use ounce_formats::murmur3;
+use ounce_formats::vec3::dist;
 
 use super::DUNGEONS;
 use crate::gamedata::GameData;
@@ -39,15 +40,11 @@ pub fn doors(placed: &[Placement]) -> BTreeMap<u64, u64> {
         .filter_map(|p| Some((p.hash?, p.pose.at)))
         .collect();
     locks.sort_by_key(|(h, _)| *h);
-    let near = |a: [f32; 3], b: [f32; 3]| {
-        let d: f32 = (0..3).map(|k| (a[k] - b[k]).powi(2)).sum();
-        d.sqrt() < PAIR
-    };
     let mut door: BTreeMap<u64, u64> = BTreeMap::new();
     for (i, &(h, at)) in locks.iter().enumerate() {
         // The lowest lock it stands by is listed first, its door named.
         let id = (locks[..i].iter())
-            .find(|(_, other)| near(*other, at))
+            .find(|(_, other)| dist(*other, at) < PAIR)
             .map_or(h, |(other, _)| door[other]);
         door.insert(h, id);
     }

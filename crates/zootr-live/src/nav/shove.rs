@@ -6,13 +6,13 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Result, ensure};
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::drive::{Drive, SPEED};
 use super::scene::{BorderKind, Entry, scene};
 use super::{Level, here};
-use crate::checks::flat;
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::Input;

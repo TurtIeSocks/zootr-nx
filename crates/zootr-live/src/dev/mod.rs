@@ -73,7 +73,6 @@ pub use setup::{
     APPLY, Applied, Goal, Halted, NoSpot, Value, goal_line, near, refusals, refused, value,
     value_shown,
 };
-pub(crate) use slay::distance;
 pub use slay::{BUDGET, Fate, Foe, Lines, Quarry, Slain, WITHIN, enemies, hunted};
 pub use switch::{Stick, Switches};
 

@@ -5,8 +5,9 @@ use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
 use anyhow::Result;
+use ounce_formats::vec3::dist;
 
-use crate::nav::graph::{Cross, Graph, Via, dist};
+use crate::nav::graph::{Cross, Graph, Via};
 use crate::rules::rooms::{Key, MAIN, Room, part_of};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::world::Era;

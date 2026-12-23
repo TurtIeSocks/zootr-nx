@@ -6,6 +6,7 @@
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 
+use ounce_formats::vec3::dist;
 use serde::Serialize;
 
 use super::links::Link;
@@ -98,7 +99,7 @@ pub fn nearby<'s>(
     for (i, l) in links.iter().enumerate() {
         if l.map == map {
             let near = Near {
-                metres: apart(at, l.at),
+                metres: dist(at, l.at),
                 doors: 0,
             };
             offer(i, near, &mut best, &mut queue);
@@ -118,7 +119,7 @@ pub fn nearby<'s>(
         let spot = arrival(&l.map, &l.to);
         lands.entry(&l.to).or_default().push((landed, spot));
         for (k, next) in links.iter().enumerate().filter(|(_, k)| k.map == l.to) {
-            let walk = spot.map_or(0.0, |s| apart(s, next.at));
+            let walk = spot.map_or(0.0, |s| dist(s, next.at));
             let near = Near {
                 metres: landed.metres + walk,
                 doors: landed.doors,
@@ -133,11 +134,11 @@ pub fn nearby<'s>(
         .filter(|(_, _, spot)| spot.iter().all(|c| c.is_finite()))
         .filter_map(|(hash, in_map, spot)| {
             let here = (in_map == map).then(|| Near {
-                metres: apart(at, spot),
+                metres: dist(at, spot),
                 doors: 0,
             });
             let over = (lands.get(in_map).into_iter().flatten()).map(|(landed, from)| Near {
-                metres: landed.metres + from.map_or(0.0, |f| apart(f, spot)),
+                metres: landed.metres + from.map_or(0.0, |f| dist(f, spot)),
                 doors: landed.doors,
             });
             let near = here
@@ -168,12 +169,6 @@ fn offer(i: usize, near: Near, best: &mut [Option<Near>], queue: &mut Queue) {
         best[i] = Some(near);
         queue.push(Reverse((Metres(near.metres), i)));
     }
-}
-
-/// The straight line between two spots, in m.
-fn apart(a: [f32; 3], b: [f32; 3]) -> f32 {
-    let d: f32 = (0..3).map(|i| (a[i] - b[i]).powi(2)).sum();
-    d.sqrt()
 }
 
 /// Metres, ordered for the queue.

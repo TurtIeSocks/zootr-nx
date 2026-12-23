@@ -6,8 +6,10 @@
 //! instead: by the shortest way that stays on the mesh among the grown
 //! footprints' corners and the mesh's own.
 
+use ounce_formats::vec3::{self, dist};
+
 use super::flat_unit;
-use super::graph::{Graph, Via, dist};
+use super::graph::{Graph, Via};
 use super::route::Waypoint;
 use super::shape::{Solid, inside};
 use crate::placed::Placement;
@@ -193,7 +195,7 @@ fn around(graph: &Graph, a: [f32; 3], b: [f32; 3]) -> Vec<[f32; 3]> {
         return vec![];
     }
     // The leg's height across from (x, z).
-    let span = (b[0] - a[0]).hypot(b[2] - a[2]).max(1e-6);
+    let span = vec3::flat(b, a).max(1e-6);
     let height = |c: [f32; 2]| {
         let along = (c[0] - a[0]) * (b[0] - a[0]) + (c[1] - a[2]) * (b[2] - a[2]);
         a[1] + (b[1] - a[1]) * (along / (span * span)).clamp(0.0, 1.0)

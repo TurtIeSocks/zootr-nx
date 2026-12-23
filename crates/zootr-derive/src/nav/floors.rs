@@ -6,7 +6,7 @@
 
 use crate::fx::FxHashMap;
 use anyhow::Result;
-use ounce_formats::vec3::{add, cross, dot, sub};
+use ounce_formats::vec3::{add, cross, dot, flat, sub};
 use ounce_formats::{Edge, Face, NavMesh, par_map};
 use ounce_romfs::Romfs;
 
@@ -234,7 +234,7 @@ impl<'w> Round<'w> {
     /// Whether a wall cuts the line from `a` to `b`, asked of each wall
     /// that may.
     fn cut(a: [f32; 3], b: [f32; 3]) -> impl FnMut(usize, &Tri) -> bool {
-        let steps = ((a[0] - b[0]).hypot(a[2] - b[2]) / (CELL / 2.0)).ceil() as usize;
+        let steps = (flat(a, b) / (CELL / 2.0)).ceil() as usize;
         let by = sub(b, a);
         move |_, t| through(a, b, t) && sampled(t, a, by, steps)
     }

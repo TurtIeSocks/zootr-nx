@@ -12,11 +12,10 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use oot_api::Check;
+use ounce_formats::vec3::flat;
 use ounce_romfs::{ActorPack, Romfs};
 
-use crate::checks::{
-    GYAML, ItemCheck, actors, area_of, bancs, flat, hash_of, is_child, str_field, vec3,
-};
+use crate::checks::{GYAML, ItemCheck, actors, area_of, bancs, hash_of, is_child, str_field, vec3};
 use crate::flows;
 use crate::gifts;
 use crate::known::{Name, actor, item};

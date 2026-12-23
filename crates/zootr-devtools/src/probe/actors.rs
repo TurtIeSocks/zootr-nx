@@ -4,10 +4,11 @@
 use std::collections::{BTreeMap, HashSet};
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 
 use super::filter::{Filter, Hit, hits};
-use crate::checks::{GYAML, flat, str_field, xyz};
+use crate::checks::{GYAML, str_field, xyz};
 use crate::items::show;
 
 pub(super) fn print_actors(romfs: &Romfs, f: &Filter) -> Result<()> {

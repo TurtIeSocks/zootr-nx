@@ -9,11 +9,12 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_formats::vec3::{dist, flat};
 use ounce_formats::{murmur3, par_join};
 use ounce_romfs::Romfs;
 
 use crate::known::flag;
-use crate::nav::graph::{Cross, HAND, Hop, dist};
+use crate::nav::graph::{Cross, HAND, Hop};
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens};
 use crate::placed::Placement;
@@ -70,7 +71,6 @@ use reach::{
 };
 use render::scope_files;
 use render::{CheckOut, Traced, all_of};
-use spots::flat;
 use tuning::{
     BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
 };
@@ -465,7 +465,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 leave: from,
                 land: to,
             } = hop;
-            let width = (from[0] - to[0]).hypot(from[2] - to[2]);
+            let width = flat(from, to);
             let fall = if leap { from[1] - to[1] } else { 0.0 };
             note(a, b, rooms::Via::Jump, width, None, (from, to), fall);
             crossings.extend(cross(a, b, (from, to), rooms::Via::Jump));
@@ -474,7 +474,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         // either way: the far edge may first meet floor in no room.
         for hop in graph.gaps(limits().hover()).into_iter().filter(open) {
             let (from, to) = (hop.leave, hop.land);
-            let width = (from[0] - to[0]).hypot(from[2] - to[2]);
+            let width = flat(from, to);
             if width <= jump {
                 continue;
             }
@@ -532,7 +532,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 leave: from,
                 land: to,
             } = hop;
-            let width = (from[0] - to[0]).hypot(from[2] - to[2]);
+            let width = flat(from, to);
             note(a, b, rooms::Via::Walk, width, None, (from, to), 0.0);
             let blind = cross(a, b, (from, to), rooms::Via::Walk);
             crossings.extend(blind.map(|c| hand::Crossing { blind: true, ..c }));

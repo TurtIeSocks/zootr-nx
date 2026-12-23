@@ -19,12 +19,12 @@ use std::path::Path;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail, ensure};
+use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::Dev;
 use super::evidence::{self, Watch, Which};
-use crate::checks::dist;
 use crate::gamedata::GameData;
 use crate::gear;
 use crate::known::{Name, actor, item};

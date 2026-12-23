@@ -8,11 +8,11 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::Context;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
 use tauri::Manager;
-use zootr::checks::flat;
 use zootr::config::Config;
 use zootr::map::art::{self, Area};
 use zootr::map::regions::Regions;

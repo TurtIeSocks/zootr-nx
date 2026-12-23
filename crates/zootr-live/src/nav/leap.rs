@@ -18,11 +18,11 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
+use ounce_formats::vec3::flat;
 use serde::Serialize;
 
 use super::trace::{Sample, Step, Traced, check_settle};
 use super::{CLOCKWISE, eighths, flat_dir};
-use crate::checks::flat;
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::{Input, stick};

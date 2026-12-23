@@ -6,11 +6,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::rooms::{LOCK, LOCK_REACH, Rooms};
-use crate::checks::flat;
 use crate::key_rooms::{self, RoomKeys};
 use crate::placed;
 

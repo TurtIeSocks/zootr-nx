@@ -5,6 +5,7 @@ use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
@@ -121,7 +122,7 @@ fn entrances(boxes: &[[f32; 3]]) -> Vec<[f32; 3]> {
     for &b in boxes {
         let near = |g: &Vec<[f32; 3]>| {
             let f = g[0];
-            (f[0] - b[0]).hypot(f[2] - b[2]) < ONE_ENTRANCE
+            flat(f, b) < ONE_ENTRANCE
         };
         match groups.iter_mut().find(|g| near(g)) {
             Some(g) => g.push(b),

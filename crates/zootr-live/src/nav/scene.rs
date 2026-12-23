@@ -8,13 +8,13 @@ use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::NavMesh;
+use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::graph::{DROP_MIN, FLOOR, LOOK, STEP_MIN, step_up};
 use super::kinds;
 use crate::around;
-use crate::checks::flat;
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::nav::{clockwise, hour};

@@ -12,6 +12,7 @@ use std::fmt;
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_formats::vec3::flat;
 use serde::Serialize;
 
 use super::Dev;
@@ -120,7 +121,7 @@ pub fn slash<M: Memory, I: Input>(
     let mut drive = Drive::new(dev, input);
     drive.face(at)?;
     drive.close_in(at, REACH)?;
-    let off = crate::checks::flat(dev.link()?, at);
+    let off = flat(dev.link()?, at);
     let (live, was) = life(dev, hash)?;
     let hearts = dev.hearts()?;
     let mut watch = Watch::start(dev, gd)?;
