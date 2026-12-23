@@ -167,8 +167,7 @@ impl Label {
 
     /// The label, with its nul.
     pub fn bytes(&self) -> &[u8] {
-        // SAFETY: `len` stays under the buffer's length (`push_byte`).
-        unsafe { core::slice::from_raw_parts(self.buf.as_ptr(), self.len + 1) }
+        self.buf.get(..=self.len).unwrap_or_default()
     }
 
     #[cfg(not(target_os = "none"))]
