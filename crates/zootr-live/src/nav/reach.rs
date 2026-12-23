@@ -112,7 +112,13 @@ fn steps(plan: &Plan) -> Result<Vec<f32>> {
         plan.far,
         plan.near
     );
-    let n = ((plan.far - plan.near) / plan.step).round().max(0.0) as usize;
+    ensure!(
+        plan.far >= plan.near,
+        "--far {} is nearer than --near {}",
+        plan.far,
+        plan.near
+    );
+    let n = ((plan.far - plan.near) / plan.step).round() as usize;
     Ok((0..=n).map(|i| plan.far - i as f32 * plan.step).collect())
 }
 
@@ -132,10 +138,11 @@ fn spot(at: [f32; 3], dir: [f32; 2], d: f32) -> [f32; 3] {
 }
 
 /// Each line's edge from what was tried along it, nearest first: the
-/// farthest spot with the prompt up, and the nearest beyond it without.
+/// farthest spot with the prompt up, and the nearest beyond it without. A
+/// spot where Link never turned to the holder says nothing of its reach.
 fn edges(tried: &[Tried], angles: &[f32]) -> Vec<Edge> {
     let edge = |angle: f32| {
-        let on = tried.iter().filter(|t| t.angle == angle);
+        let on = tried.iter().filter(|t| t.angle == angle && t.faced);
         let shown =
             (on.clone().filter(|t| t.shown == Some(true)).map(|t| t.off)).max_by(f32::total_cmp);
         let past = |t: &&Tried| shown.is_none_or(|s| t.off > s);
@@ -245,6 +252,7 @@ mod tests {
             (1.6, -0.2),
             (1.6, f32::NAN),
             (f32::INFINITY, 0.2),
+            (0.8, 0.2),
         ] {
             assert!(steps(&plan(far, step)).is_err(), "far {far} step {step}");
         }
@@ -292,6 +300,11 @@ mod tests {
             // A miss by the model nearer in doesn't move the edge.
             tried(0.0, 0.9, Some(false)),
             tried(30.0, 1.2, None),
+            // Turned away, a prompt gone nearer in says nothing.
+            Tried {
+                faced: false,
+                ..tried(0.0, 1.4, Some(false))
+            },
         ];
         let got = edges(&t, &[0.0, 30.0]);
         assert_eq!(

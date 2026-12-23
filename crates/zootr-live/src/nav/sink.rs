@@ -75,14 +75,19 @@ pub fn touch_under<M: Memory, I: Input>(
         return used;
     }
     drive.find()?;
-    gear::wear(drive.sense, gd, &mut *drive.input, true)?;
-    drive.sunk = true;
-    let wait = std::mem::replace(&mut drive.wait, DRIFT);
-    let used = each_side(drive, graph, holder, shot);
-    drive.wait = wait;
-    drive.sunk = false;
-    gear::wear(drive.sense, gd, &mut *drive.input, false)?;
-    used
+    let used = gear::wear(drive.sense, gd, &mut *drive.input, true).and_then(|()| {
+        drive.sunk = true;
+        let wait = std::mem::replace(&mut drive.wait, DRIFT);
+        let used = each_side(drive, graph, holder, shot);
+        drive.wait = wait;
+        drive.sunk = false;
+        used
+    });
+    // Off again whatever came of it, half put on included.
+    let off = gear::wear(drive.sense, gd, &mut *drive.input, false);
+    let used = used?;
+    off?;
+    Ok(used)
 }
 
 /// Warp over each side's stand spot, sink to it and use `holder` from

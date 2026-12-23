@@ -8,7 +8,7 @@ use std::path::Path;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use oot_api::Ability;
 use ounce_romfs::Romfs;
 use serde::Serialize;
@@ -27,6 +27,8 @@ use zootr_game::known::item;
 use zootr_game::placed::Placement;
 use zootr_game::warp::Side;
 
+/// The bomb's name in the ZR item's Enum ([`gear::on_zr`]).
+const ON_ZR: &str = "Bomb";
 /// The rule's words a bomb answers.
 const BOMBS: [Ability; 3] = [Ability::Smash, Ability::Explosives, Ability::Bombs];
 
@@ -206,7 +208,12 @@ fn bomb<M: Memory, I: Input>(
     if gear::count(dev, &gd, bombs)?.is_none_or(|n| n < 1) {
         return Ok(Came::NoBombs);
     }
-    gear::equip_held(dev, &gd, input, bombs, &[bombs.to_owned()])?;
+    let on = gear::equip_held(dev, &gd, input, bombs, &[bombs.to_owned()])?.zr;
+    ensure!(
+        on.as_deref() == Some(ON_ZR),
+        "the menu put {} on ZR, not a bomb",
+        on.as_deref().unwrap_or("nothing")
+    );
     if let Some(live) = evidence::live(dev, wall.hash)? {
         Drive::new(dev, input).face(live.pos)?;
     }
