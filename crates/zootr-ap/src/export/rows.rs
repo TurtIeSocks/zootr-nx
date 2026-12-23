@@ -167,7 +167,7 @@ impl Ctx<'_> {
                         "forbid": forbid,
                     });
                     if is_dungeon(&check.area) {
-                        row["dungeon"] = crate::areas::area(&check.area)?.into();
+                        row["dungeon"] = zootr_ids::areas::area(&check.area)?.into();
                     }
                     Ok(row)
                 };

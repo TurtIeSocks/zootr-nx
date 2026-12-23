@@ -6,17 +6,17 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use super::unique_free;
-use crate::ap::names;
-use crate::ap::seed::Seed;
-use crate::settings::Setting;
-use crate::vocab::Place;
-use crate::world::Era;
+use crate::names;
+use crate::seed::Seed;
+use zootr_game::world::Era;
+use zootr_ids::settings::Setting;
+use zootr_ids::vocab::Place;
 
 /// Where the world starts Link: the opening, then his starting age's spawn.
 pub(super) const OPENING: &str = "opening";
 
 /// Names for the export: places, items and locations, all ours.
-pub(in crate::ap) struct Namer {
+pub(crate) struct Namer {
     places: Vec<String>,
     progressive: bool,
     locations: BTreeMap<u64, String>,
@@ -78,7 +78,7 @@ impl Namer {
 /// `kakariko-village-adult-alternative-adult`.
 fn named(node: &str, era: Era) -> String {
     let word = (Place::from_name(node).map(|p| p.word().to_owned()))
-        .unwrap_or_else(|| crate::logic::regions::spelled(node));
+        .unwrap_or_else(|| zootr_logic::logic::regions::spelled(node));
     if word.ends_with("-child") || word.ends_with("-adult") {
         word
     } else {
@@ -100,7 +100,7 @@ fn before_copy(name: &str, part: &str) -> String {
 /// part's copy at a water level, `{node}#NN~low`, the level after them,
 /// `water-temple-room-08-water-low-adult`.
 fn place_name(place: &str, era: Era) -> String {
-    match crate::logic::regions::split(place) {
+    match zootr_logic::logic::regions::split(place) {
         Some((node, region)) => {
             let name = named(node, era);
             let copy = (name.find("-adult").or_else(|| name.find("-child")))
@@ -109,7 +109,7 @@ fn place_name(place: &str, era: Era) -> String {
         }
         None => match place.split_once('#') {
             Some((node, room)) => {
-                let room = room.replace(crate::logic::LEVEL, "-water-");
+                let room = room.replace(zootr_logic::logic::LEVEL, "-water-");
                 before_copy(&named(node, era), &format!("-room-{room}"))
             }
             None => named(place, era),
@@ -120,12 +120,12 @@ fn place_name(place: &str, era: Era) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::map;
+    use zootr_game::known::map;
 
     #[test]
     fn a_live_rooms_part_is_named_after_its_map_room_and_part() {
         // The maps' names are read from the dump.
-        if crate::game::dev_dump().is_none() {
+        if zootr_game::game::dev_dump().is_none() {
             return;
         }
         let goron = map::GORON_CITY_ADULT.get();
@@ -159,6 +159,6 @@ mod tests {
             copies.into_iter().map(|c| name(c, Era::Adult)).collect();
         assert_eq!(names.len(), 4, "{names:?}");
         assert!(names.contains("water-temple-room-08-water-low-adult"));
-        assert!(names.iter().all(|n| !n.contains(crate::logic::LEVEL)));
+        assert!(names.iter().all(|n| !n.contains(zootr_logic::logic::LEVEL)));
     }
 }

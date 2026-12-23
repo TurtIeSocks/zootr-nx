@@ -10,16 +10,16 @@ use serde_json::Value;
 use super::deal::{Dealt, base, parts};
 use super::when::{Domain, Variant};
 use super::{JOINT, exposed, offered, rolls, split_at, world_reads};
-use crate::checks::ItemCheck;
-use crate::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table};
-use crate::ice_traps;
-use crate::logic::{Data, Got, Play, World, held};
-use crate::progressive::Lines;
-use crate::rules::{Book, Ctx, Have};
-use crate::settings::{
+use zootr_content::ice_traps;
+use zootr_game::checks::ItemCheck;
+use zootr_ids::progressive::Lines;
+use zootr_ids::settings::{
     At, Bombchus, BossEntrances, DungeonEntrances, Id, Kind, NewGame, Setting, Settings, Words,
     schema, value_word,
 };
+use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table};
+use zootr_logic::logic::{Data, Got, Play, World, held};
+use zootr_logic::rules::{Book, Ctx, Have};
 
 /// What Link reaches holding everything. The rest never happens, so the
 /// export leaves it out.
@@ -70,7 +70,7 @@ fn lines(new_game: &NewGame, open: &Words) -> Lines {
     lines.power_bracelet |= open.has(Setting::ShuffleLift);
     lines.bronze_scale |= open.has(Setting::ShuffleSwim);
     if open.has(Bombchus::Bag) {
-        lines.bombchus = crate::settings::Bombchus::Bag;
+        lines.bombchus = zootr_ids::settings::Bombchus::Bag;
     }
     lines.magic_meter |= open.has(Setting::ShuffleMagicMeter);
     lines.magic_apart &= !open.has(Setting::ShuffleMagicMeter);
@@ -100,11 +100,11 @@ impl<'a> Dump<'a> {
     pub fn new(romfs: &'a Romfs) -> Result<Self> {
         // These walk every map a dozen times between them: held, the maps
         // are parsed once for them all, and let go once they're read.
-        let _held = crate::per_seed::hold(romfs);
+        let _held = zootr_game::per_seed::hold(romfs);
         let book = Book::load()?;
         Ok(Self {
             romfs,
-            all: crate::holders::roster::all(romfs)?,
+            all: zootr_logic::holders::roster::all(romfs)?,
             data: Data::every(romfs)?,
             spawns: SpawnPool::read(romfs, &Table::read(romfs)?, &book)?,
             book,
@@ -131,7 +131,7 @@ impl Seed {
         Self::build_in(&Dump::new(romfs)?, settings, open)
     }
 
-    /// [`Seed::build`] from game data read once.
+    /// `Seed::build` from game data read once.
     pub fn build_in(dump: &Dump, settings: &Settings, open: &Words) -> Result<Self> {
         // Archipelago rolls the doors, so each shuffled one might lead to
         // any target its pool has.
@@ -143,7 +143,7 @@ impl Seed {
     pub fn rolled_in(dump: &Dump, settings: &Settings, seed: u64) -> Result<(Self, Rolled)> {
         let mut rolled = Rolled::default();
         let built = Self::build_with(dump, settings, &Words::default(), |table, shuffle| {
-            let rng = &mut crate::rng::Rng::new(seed);
+            let rng = &mut zootr_game::rng::Rng::new(seed);
             let mut doors = Entrances::roll(table, shuffle, &[], rng)?;
             rolled.doors = doors.pins(table, shuffle)?;
             if shuffle.spawns {
@@ -550,9 +550,9 @@ pub(super) fn open() -> Words {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ap::OPTIONS;
-    use crate::rules::settings_read;
-    use crate::settings::Scrubs;
+    use crate::OPTIONS;
+    use zootr_ids::settings::Scrubs;
+    use zootr_logic::rules::settings_read;
 
     /// Every value of each joint member meets every value of each other
     /// member in a paired case or the base, from far fewer cases than
@@ -639,7 +639,7 @@ mod tests {
 
     #[test]
     fn a_normal_seed_leaves_no_setting_open() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let seed = Seed::build(&romfs, &base(), &Words::default()).unwrap();

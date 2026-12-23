@@ -10,10 +10,10 @@ use serde_json::{Value, json};
 
 use super::Ctx;
 use super::rule::Rules;
-use crate::dungeon::Dungeon;
-use crate::entrances::{Kind, Role, Table, boss, pool, public};
-use crate::logic::World;
-use crate::settings::DungeonEntrances;
+use zootr_ids::dungeon::Dungeon;
+use zootr_ids::settings::DungeonEntrances;
+use zootr_logic::entrances::{Kind, Role, Table, boss, pool, public};
+use zootr_logic::logic::World;
 
 /// The doors any entrance option moves: each dungeon's door and its way
 /// out, Ganon's Castle's last, then the overworld's, then each boss's.

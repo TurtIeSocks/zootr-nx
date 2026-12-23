@@ -68,7 +68,7 @@ Commit messages pick the version, and `CHANGELOG.md` writes itself.
    lists every platform at the tag's version
    (`.github/scripts/draft-ready.sh`) and publishes the draft as the
    latest release. Nothing to do by hand.
-6. Refresh `crates/zootr/src/ap/testdata/released.json`, which the
+6. Refresh `crates/zootr-ap/src/testdata/released.json`, which the
    `ap::released` test holds the world's ids to: each check's name from
    `world.json` and each item's name and class from `items.json`, as the
    tag has them (`git show vX.Y.Z:ap/znx/data/...`), and its `compat`

@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use super::super::{
     JOINT, OPTIONS, SETS, SPLIT, ap_forces, default_of, described, offered, option_name, rolls,
 };
-use crate::settings::{Kind, SettingDef, schema, was_toggle};
+use zootr_ids::settings::{Kind, SettingDef, schema, was_toggle};
 
 /// Each exposed option as AP builds it.
 pub(super) fn options() -> Value {
@@ -91,7 +91,7 @@ pub(super) fn options() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::{Setting, favorites::COMFORTS};
+    use zootr_ids::settings::{Setting, favorites::COMFORTS};
 
     /// An Archipelago game has no favorite to turn the comfort toggles on.
     /// Return to Start is no option there: every randomizer has it.

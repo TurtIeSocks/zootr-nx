@@ -7215,7 +7215,6 @@ name = "zootr"
 version = "0.38.0"
 dependencies = [
  "anyhow",
- "archipelago_rs",
  "clap",
  "jiff 0.2.42",
  "log",
@@ -7223,7 +7222,6 @@ dependencies = [
  "oot-dump",
  "ounce-formats",
  "ounce-romfs",
- "rustls",
  "scratch",
  "serde",
  "serde_json",
@@ -7231,16 +7229,43 @@ dependencies = [
  "specta",
  "toml 1.2.1+spec-1.1.0",
  "workspace-hack",
+ "zootr-ap",
  "zootr-content",
  "zootr-cosmetics",
  "zootr-edits",
  "zootr-game",
- "zootr-hook",
  "zootr-ids",
  "zootr-logic",
  "zootr-patch",
  "zootr-seed",
  "zstd",
+]
+
+[[package]]
+name = "zootr-ap"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "archipelago_rs",
+ "clap",
+ "jiff 0.2.42",
+ "oot-api",
+ "ounce-formats",
+ "ounce-romfs",
+ "rustls",
+ "scratch",
+ "serde",
+ "serde_json",
+ "specta",
+ "toml 1.2.1+spec-1.1.0",
+ "workspace-hack",
+ "zootr-content",
+ "zootr-edits",
+ "zootr-game",
+ "zootr-hook",
+ "zootr-ids",
+ "zootr-logic",
+ "zootr-seed",
 ]
 
 [[package]]

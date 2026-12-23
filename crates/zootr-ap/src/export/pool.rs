@@ -9,17 +9,17 @@ use ounce_formats::par_map;
 use serde_json::{Value, json};
 
 use super::{Ctx, Namer, USEFUL};
-use crate::ap::ids::Ids;
-use crate::ap::names;
-use crate::ap::rule;
-use crate::ap::seed::Seed;
-use crate::ap::when::{Counts, steps, sums};
-use crate::ice_traps;
-use crate::keys::KeyModes;
-use crate::known::{Name, item};
-use crate::pool;
-use crate::progressive::Lines;
-use crate::settings::{IceTraps, Setting, Settings, choice_id};
+use crate::ids::Ids;
+use crate::names;
+use crate::rule;
+use crate::seed::Seed;
+use crate::when::{Counts, steps, sums};
+use zootr_content::ice_traps;
+use zootr_edits::pool;
+use zootr_game::known::{Name, item};
+use zootr_ids::progressive::Lines;
+use zootr_ids::settings::{IceTraps, Setting, Settings, choice_id};
+use zootr_logic::keys::KeyModes;
 
 /// Items a release shipped that no pool deals any more, with their class
 /// then. Each keeps its id and name (`ap::released`), so players' YAMLs

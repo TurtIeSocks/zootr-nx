@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
-use crate::zip;
+use zootr_game::zip;
 
 use super::presets::{options, player_yaml};
 use super::there::{Pipe, There};
@@ -195,7 +195,7 @@ impl Console {
 
 /// The room's folder, beside the app's config.
 pub fn home() -> Result<PathBuf> {
-    Ok(crate::platform::config_file()?.with_file_name("ap-room"))
+    Ok(zootr_game::platform::config_file()?.with_file_name("ap-room"))
 }
 
 fn state(home: &Path) -> PathBuf {

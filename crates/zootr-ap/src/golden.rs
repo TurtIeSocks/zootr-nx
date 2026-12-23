@@ -14,9 +14,9 @@ use serde_json::{Value, json};
 use super::ids::Ids;
 use super::seed::Seed;
 use super::{OPTIONS, SETS};
-use crate::keys::KeyModes;
-use crate::rng::Rng;
-use crate::settings::{Setting, SettingDef, Settings, schema};
+use zootr_game::rng::Rng;
+use zootr_ids::settings::{Setting, SettingDef, Settings, schema};
+use zootr_logic::keys::KeyModes;
 
 /// Shares of the pool each case holds, from none to all of it: the goal
 /// only shows once enough is in hand.
@@ -82,7 +82,7 @@ pub fn case(
     rolled: &super::seed::Rolled,
     ids: &Ids,
     item_ids: &HashMap<&str, u64>,
-    slots: &[crate::shops::Slot],
+    slots: &[zootr_edits::shops::Slot],
 ) -> Result<Value> {
     let mut rows = Vec::new();
     for share in SHARES {

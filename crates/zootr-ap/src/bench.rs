@@ -10,9 +10,9 @@ use ounce_romfs::Romfs;
 
 use super::ApSeed;
 use super::room::Archipelago;
-use crate::generate::{self, Extras};
-use crate::progress::Run;
-use crate::tracker::{Flag, Tracker};
+use zootr_game::progress::Run;
+use zootr_seed::generate::{self, Extras};
+use zootr_seed::tracker::{Flag, Tracker};
 
 /// How many passes a pass metric times.
 pub const PASSES: usize = 100;
@@ -96,7 +96,7 @@ pub fn offline(
         generate::throwaway(|d| generate::generate(romfs, d, slot.seed, &settings, &extras, &run))
     })?;
 
-    let gd = crate::gamedata::GameData::named(romfs)?;
+    let gd = zootr_game::gamedata::GameData::named(romfs)?;
     let mut tracker = Tracker::new(&gd, &report.spots)?;
     let pass = (0..PASSES)
         .map(|i| {

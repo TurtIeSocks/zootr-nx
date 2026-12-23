@@ -643,8 +643,8 @@ mod tests {
             "crates/zootr/src/install/place.rs",
             "Out::write installs, or writes a folder no target reads",
         ),
-        ("crates/zootr/src/ap/bench.rs", "into a throwaway folder"),
-        ("crates/zootr/src/ap/compat.rs", "into a throwaway folder"),
+        ("crates/zootr-ap/src/bench.rs", "into a throwaway folder"),
+        ("crates/zootr-ap/src/compat.rs", "into a throwaway folder"),
         (
             "crates/zootr-live/src/sweep/night/mod.rs",
             "roll, which install and throwaway take",

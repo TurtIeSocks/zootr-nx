@@ -23,7 +23,7 @@ use super::room_state::Watch;
 pub use super::room_state::{Elsewhere, RoomHints};
 use super::trouble::{Source, Troubles};
 use super::{ApSeed, GAME};
-pub use crate::tracker::RoomHint;
+pub use zootr_seed::tracker::RoomHint;
 
 /// The seed's AP ids: each free check's location, each item's actor.
 /// And whether the slot plays DeathLink.
@@ -568,7 +568,7 @@ fn location_name(client: &ap::Client, id: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ap::game::tests::Fake;
+    use crate::game::tests::Fake;
 
     fn book() -> Book {
         Book {
@@ -733,13 +733,13 @@ mod tests {
     /// pool's: Link gets it, so it holds up nothing behind it.
     #[test]
     fn an_item_outside_the_pool_is_given() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let seed = ApSeed::from_zip(crate::ap_seed::SAMPLE).unwrap();
+        let seed = ApSeed::from_zip(zootr_seed::ap_seed::SAMPLE).unwrap();
         let book = Book::new(&romfs, &seed).unwrap();
         // The fixture deals no medallions.
-        let medal = crate::known::item::MEDAL_LIGHT.get();
+        let medal = zootr_game::known::item::MEDAL_LIGHT.get();
         let id = Ids::load().unwrap().item_id(medal).unwrap() as i64;
         let mut game = Fake::default();
         give_next(&mut game, &book, &[id]).unwrap();
@@ -773,10 +773,10 @@ mod tests {
 
     #[test]
     fn every_item_the_seed_places_for_us_has_an_actor() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let seed = ApSeed::from_zip(crate::ap_seed::SAMPLE).unwrap();
+        let seed = ApSeed::from_zip(zootr_seed::ap_seed::SAMPLE).unwrap();
         let book = Book::new(&romfs, &seed).unwrap();
         let ours: Vec<i64> = (seed.placements.values())
             .filter_map(|p| match p {
@@ -800,7 +800,7 @@ mod tests {
     /// The core on `game` as `seed`'s slot, against the room at `server`,
     /// for `secs`.
     fn played(server: &str, seed: &ApSeed, mut game: Fake, secs: u64) -> (Fake, Vec<Note>) {
-        let romfs = crate::game::dev_dump().expect("the dump");
+        let romfs = zootr_game::game::dev_dump().expect("the dump");
         let book = Book::new(&romfs, seed).unwrap();
         let room = Room {
             server: server.into(),

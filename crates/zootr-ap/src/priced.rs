@@ -7,12 +7,12 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 
 use super::seed::Seed;
-use crate::checks::ItemCheck;
-use crate::holders::gifts;
-use crate::logic::added::sale;
-use crate::prices::{Seller, TIERS};
-use crate::settings::{NewGame, Setting};
-use crate::shops::Slot;
+use zootr_edits::shops::Slot;
+use zootr_game::checks::ItemCheck;
+use zootr_ids::prices::{Seller, TIERS};
+use zootr_ids::settings::{NewGame, Setting};
+use zootr_logic::holders::gifts;
+use zootr_logic::logic::added::sale;
 
 /// Each check of `checks` someone sells: its hash, seller and what its
 /// replaced sale asked. Every Great Fairy is there, her gift dealt or not:

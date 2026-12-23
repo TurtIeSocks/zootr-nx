@@ -1,4 +1,4 @@
-//! Received items' notices in game ([`crate::notice`]): queued as items
+//! Received items' notices in game ([`zootr_content::notice`]): queued as items
 //! are given, shown one at a time once Link is in play, and a burst past
 //! its first few summed up in one. Apart from the connection, so it runs
 //! against the fake game in tests.
@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 
 use super::game::Game;
-use crate::notice::Shown;
+use zootr_content::notice::Shown;
 
 /// The least time between two notices. Each replaces the last on screen.
 pub const PACE: Duration = Duration::from_millis(1500);
@@ -81,7 +81,7 @@ fn summary(items: impl Iterator<Item = Shown>) -> Shown {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ap::game::tests::Fake;
+    use crate::game::tests::Fake;
     use zootr_hook::Notice;
 
     const SARIA: u32 = 2;

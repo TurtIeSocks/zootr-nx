@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::ids::Ids;
-use crate::pickups::variants;
+use zootr_edits::pickups::variants;
 
 use serde::Deserialize;
 
@@ -27,8 +27,8 @@ const RENAMED: &[(u64, &str)] = &[
 /// Green Rupee under each Deku Tree scrub, which are scrub drops, not
 /// checks (#840, the scrub drops spec, 2026-12-02). Their ids stay reserved.
 const DROPPED: &[u64] = &[1435, 1484, 1498, 1504, 1509, 1522];
-const WORLD: &str = include_str!("../../../../ap/znx/data/world.json");
-const ITEMS: &str = include_str!("../../../../ap/znx/data/items.json");
+const WORLD: &str = include_str!("../../../ap/znx/data/world.json");
+const ITEMS: &str = include_str!("../../../ap/znx/data/items.json");
 
 #[derive(Deserialize)]
 struct Released {

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::client::{Book, Note};
-use crate::tracker::RoomHint;
+use zootr_seed::tracker::RoomHint;
 
 /// A room hint at one of our items in another player's world.
 #[derive(Clone, Debug, PartialEq, Serialize)]
