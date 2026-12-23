@@ -579,8 +579,9 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             // stood still there (Zora's River, Mac, 2026-11-18).
             // Nor on a floor under water in the Iron Boots.
             let dash = (self.wet && !self.sunk).then_some(DASH);
-            let Leg::Pushed { secs, now } = self.climb_leg(here, target, via, &mut hold, dash)?
-            else {
+            let front = graph.front(via, waypoints[next - 1].at, target);
+            let leg = self.climb_leg(here, target, (via, front), &mut hold, dash)?;
+            let Leg::Pushed { secs, now, past } = leg else {
                 continue;
             };
             legs += 1;
@@ -590,7 +591,8 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
                     return Ok((Some(Reason::VoidedOut), legs));
                 }
             }
-            if !stuck(here, now, target, secs * speed(via)) {
+            // Past a climb the way back to it may lead round it.
+            if !past && !stuck(here, now, target, secs * speed(via)) {
                 continue;
             }
             if blocked.is_some_and(|b| flat(b, target) <= REACHED) {
