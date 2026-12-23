@@ -25,19 +25,8 @@ pub fn decode_sequences(
 
     let mut br = BitReaderReversed::new(bit_stream);
 
-    //skip the 0 padding at the end of the last byte of the bit stream and throw away the first 1 found
-    let mut skipped_bits = 0;
-    loop {
-        let val = br.get_bits(1);
-        skipped_bits += 1;
-        if val == 1 || skipped_bits > 8 {
-            break;
-        }
-    }
-    if skipped_bits > 8 {
-        //if more than 7 bits are 0, this is not the correct end of the bitstream. Either a bug or corrupted data
-        return Err(DecodeSequenceError::ExtraPadding { skipped_bits });
-    }
+    br.skip_padding()
+        .map_err(|skipped_bits| DecodeSequenceError::ExtraPadding { skipped_bits })?;
 
     if scratch.ll_rle.is_some() || scratch.ml_rle.is_some() || scratch.of_rle.is_some() {
         decode_sequences_with_rle(section, &mut br, scratch, target)
