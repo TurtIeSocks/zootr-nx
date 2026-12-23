@@ -3,6 +3,7 @@
 
 use std::path::Path;
 
+use zootr_game::durable;
 use zootr_services::config::{Config, Detected, Finding, Target};
 
 use crate::{Res, text};
@@ -30,7 +31,12 @@ pub(crate) fn export_target(name: String) -> Res<String> {
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn save_target(name: String, file: String) -> Res<()> {
-    std::fs::write(&file, export_target(name)?).map_err(|e| format!("Writing {file}: {e}"))
+    write_preset(&file, &export_target(name)?)
+}
+
+/// Puts `preset` at `file`, whole or not at all.
+fn write_preset(file: &str, preset: &str) -> Res<()> {
+    durable::replace(file.as_ref(), preset).map_err(|e| format!("Writing {file}: {e}"))
 }
 
 /// What Check finds on `target`, saved or not.
@@ -87,6 +93,19 @@ mod tests {
             .unwrap();
         let err = read_preset(&huge).unwrap_err().to_string();
         assert!(err.contains("too big"), "{err}");
+    }
+
+    #[test]
+    fn a_preset_replaces_the_old_file_instead_of_writing_over_it() {
+        let dir = scratch::dir("zootr-targets-write");
+        std::fs::create_dir_all(&*dir).unwrap();
+        let (file, kept) = (dir.join("target.json"), dir.join("kept.json"));
+        std::fs::write(&file, "old").unwrap();
+        // A second name for the old file's bytes, which a write in place changes.
+        std::fs::hard_link(&file, &kept).unwrap();
+        write_preset(file.to_str().unwrap(), "new").unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "new");
+        assert_eq!(std::fs::read_to_string(&kept).unwrap(), "old");
     }
 }
 
