@@ -136,43 +136,19 @@ fn main() -> Result<()> {
 fn served(starts: PathBuf, session: String, on: Option<String>, files: Files) -> Result<()> {
     zootr_services::turn::name_session(&session)?;
     let world = Arc::new(Slot::new(starts, session, on));
-    #[cfg(unix)]
-    let writer = zootr_mcp::stream::protocol_out()?;
-    #[cfg(not(unix))]
-    let writer = tokio::io::stdout();
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()?;
-    // A panic, in the cleanup or anywhere, still ends at the exit below.
-    let ended = catch_unwind(AssertUnwindSafe(|| {
-        runtime.block_on(async {
-            let signal = signal()?;
-            serve(
-                Server::new(SENSE, world, Times::default(), files),
-                tokio::io::stdin(),
-                writer,
-                signal,
-                cleanup,
-            )
-            .await
-        })
-    }));
-    // A worker stuck on the game, or the read of standard input, can't hold
-    // the exit.
-    runtime.shutdown_background();
-    ended.map_err(|_| anyhow!("the server crashed"))?.map(drop)
+    let writer = writer()?;
+    ran(async {
+        let signal = signal()?;
+        let server = Server::new(SENSE, world, Times::default(), files);
+        serve(server, tokio::io::stdin(), writer, signal, cleanup).await
+    })
+    .map(drop)
 }
 
 fn relayed(starts: PathBuf, wrapper: PathBuf) -> Result<()> {
     use zootr_mcp::relay::{Relay, Wrapper};
-    #[cfg(unix)]
-    let writer = zootr_mcp::stream::protocol_out()?;
-    #[cfg(not(unix))]
-    let writer = tokio::io::stdout();
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()?;
-    runtime.block_on(async {
+    let writer = writer()?;
+    ran(async {
         let relay = Relay::new(starts, Wrapper(wrapper));
         let signal = signal()?;
         let running = rmcp::ServiceExt::serve(relay.clone(), (tokio::io::stdin(), writer)).await?;
@@ -183,8 +159,33 @@ fn relayed(starts: PathBuf, wrapper: PathBuf) -> Result<()> {
         // The run under way ends as a player's does when its client goes.
         relay.close().await;
         cleanup(why);
-        anyhow::Ok(())
+        Ok(())
     })
+}
+
+/// Where the protocol is written.
+#[cfg(unix)]
+fn writer() -> Result<impl tokio::io::AsyncWrite + Send + Unpin> {
+    Ok(zootr_mcp::stream::protocol_out()?)
+}
+
+/// Where the protocol is written.
+#[cfg(not(unix))]
+fn writer() -> Result<impl tokio::io::AsyncWrite + Send + Unpin> {
+    Ok(tokio::io::stdout())
+}
+
+/// `serving` to its end, on a runtime of one thread. A panic, in the
+/// cleanup or anywhere, ends it as a failure.
+fn ran<T>(serving: impl Future<Output = Result<T>>) -> Result<T> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    let ended = catch_unwind(AssertUnwindSafe(|| runtime.block_on(serving)));
+    // A worker stuck on the game, or the read of standard input, can't hold
+    // the exit.
+    runtime.shutdown_background();
+    ended.map_err(|_| anyhow!("the server crashed"))?
 }
 
 /// The first SIGINT, SIGTERM or SIGHUP. Once caught, each stays caught,

@@ -4,6 +4,7 @@
 //! can come inline: the relay writes its file, checks it (which builds
 //! the build it names), then starts the child that plays it.
 
+use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
@@ -17,12 +18,12 @@ use rmcp::model::{
 };
 use rmcp::service::{
     NotificationContext, Peer, PeerRequestOptions, RequestContext, RoleClient, RoleServer,
-    RunningService,
+    RunningService, ServiceError,
 };
 use rmcp::{ClientHandler, ErrorData, ServerHandler, schemars};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tokio::io::DuplexStream;
+use tokio::io::{AsyncRead, AsyncWrite};
 
 use crate::{Said, Server};
 
@@ -45,18 +46,25 @@ const INLINE: &str = " Through the relay, `start` may carry the start file's TOM
      time: finish it before starting another.";
 
 /// A child's connection, and its process when it has one.
-pub struct Served {
-    pub io: DuplexStream,
+pub struct Served<O, I> {
+    /// What it says. It ends when the child does.
+    pub output: O,
+    pub input: I,
     pub process: Option<tokio::process::Child>,
 }
 
 /// How the relay checks a start and starts the server that plays it.
 pub trait Spawn: Send + Sync + 'static {
+    type Output: AsyncRead + Send + Unpin + 'static;
+    type Input: AsyncWrite + Send + Unpin + 'static;
     /// Checks start NAME where it plays, building its build: the check's
     /// own words when it fails.
     fn check(&self, name: &str) -> impl Future<Output = Result<(), String>> + Send;
     /// A server for start NAME, just checked: its build, on its game.
-    fn serve(&self, name: &str) -> impl Future<Output = Result<Served>> + Send;
+    fn serve(
+        &self,
+        name: &str,
+    ) -> impl Future<Output = Result<Served<Self::Output, Self::Input>>> + Send;
 }
 
 /// The wrapper: `check NAME` and `serve`, as a lead would run them.
@@ -80,6 +88,9 @@ impl Wrapper {
 }
 
 impl Spawn for Wrapper {
+    type Output = tokio::process::ChildStdout;
+    type Input = tokio::process::ChildStdin;
+
     async fn check(&self, name: &str) -> Result<(), String> {
         let out = (tokio::process::Command::new(&self.0))
             .args(["check", name])
@@ -99,7 +110,7 @@ impl Spawn for Wrapper {
         }
     }
 
-    async fn serve(&self, name: &str) -> Result<Served> {
+    async fn serve(&self, name: &str) -> Result<Served<Self::Output, Self::Input>> {
         // Named, not left to the note `check` leaves: a note is keyed by a
         // session id this process may not have.
         let (build, on) = (
@@ -114,15 +125,9 @@ impl Spawn for Wrapper {
             .stdout(Stdio::piped())
             .spawn()
             .with_context(|| format!("starting {} serve", self.0.display()))?;
-        let mut output = process.stdout.take().context("the server's output")?;
-        let mut input = process.stdin.take().context("the server's input")?;
-        // The process's pipes, joined into one stream the client takes.
-        let (io, theirs) = tokio::io::duplex(1 << 16);
-        let (mut from, mut to) = tokio::io::split(theirs);
-        tokio::spawn(async move { tokio::io::copy(&mut output, &mut to).await });
-        tokio::spawn(async move { tokio::io::copy(&mut from, &mut input).await });
         Ok(Served {
-            io,
+            output: process.stdout.take().context("the server's output")?,
+            input: process.stdin.take().context("the server's input")?,
             process: Some(process),
         })
     }
@@ -158,6 +163,25 @@ struct Child {
     process: Option<tokio::process::Child>,
 }
 
+impl Child {
+    /// Whether its server went without being let go: it crashed or quit.
+    fn gone(&self) -> bool {
+        self.client.is_transport_closed()
+    }
+
+    /// Lets it go, as a closed connection ends a player's: its server
+    /// quits the game and frees the turn, then exits.
+    async fn end(mut self) {
+        let _ = self.client.cancel().await;
+        if let Some(process) = self.process.as_mut()
+            && tokio::time::timeout(QUIT, process.wait()).await.is_err()
+        {
+            let (name, waited) = (&self.name, QUIT.as_secs());
+            eprintln!("zootr-mcp: {name}'s server is still running {waited} s after its run ended");
+        }
+    }
+}
+
 /// The relay, on `spawn`, its starts in `starts`.
 pub struct Relay<S> {
     starts: PathBuf,
@@ -187,23 +211,23 @@ impl<S: Spawn> Relay<S> {
         }
     }
 
-    /// Ends the run being played, if any, as a closed connection ends a
-    /// player's: its server quits the game and frees the turn, then exits.
+    /// Ends the run being played, if any.
     pub async fn close(&self) {
-        let Some(mut child) = self.run.lock().await.take() else {
-            return;
-        };
-        let _ = child.client.cancel().await;
-        if let Some(process) = child.process.as_mut() {
-            let _ = tokio::time::timeout(QUIT, process.wait()).await;
+        let child = self.run.lock().await.take();
+        if let Some(child) = child {
+            child.end().await;
         }
     }
 
     /// `start`: the run under way when it's this one, else a new run once
     /// the start is written and checked.
     async fn start(&self, args: Starting, context: &RequestContext<RoleServer>) -> CallToolResult {
-        let mut run = self.run.lock().await;
-        if let Some(child) = run.as_ref().filter(|c| !c.client.is_closed()) {
+        let mut run = tokio::select! {
+            biased;
+            () = context.ct.cancelled() => return cancelled(),
+            run = self.run.lock() => run,
+        };
+        if let Some(child) = run.as_ref().filter(|c| !c.gone()) {
             if child.name != args.name {
                 let why = format!(
                     "{}'s run is still open: finish it before starting another",
@@ -216,17 +240,33 @@ impl<S: Spawn> Relay<S> {
             if let Err(said) = self.written(&args) {
                 return said.result();
             }
-            if let Err(why) = self.spawn.check(&args.name).await {
-                return Said::refused("check failed", why).result();
-            }
-            match self.child(&args.name).await {
+            let made = async {
+                (self.spawn.check(&args.name).await)
+                    .map_err(|why| Said::refused("check failed", why))?;
+                (self.child(&args.name).await)
+                    .map_err(|e| Said::gave_up("failed", format!("{e:#}")))
+            };
+            let made = tokio::select! {
+                () = context.ct.cancelled() => return cancelled(),
+                made = made => made,
+            };
+            match made {
                 Ok(child) => *run = Some(child),
-                Err(e) => return Said::gave_up("failed", format!("{e:#}")).result(),
+                Err(said) => return said.result(),
             }
         }
         let child = run.as_ref().expect("a run, just made or kept");
         let named = serde_json::json!({ "name": args.name });
-        self.forward(child, "start", named, context).await
+        let said = self.forward(child, "start", named, context).await;
+        // Refused, it began no run, or its run is over: it plays nothing.
+        if field(&said, "kind") == Some("refused") {
+            let child = run.take();
+            drop(run);
+            if let Some(child) = child {
+                child.end().await;
+            }
+        }
+        said
     }
 
     /// The start's file, written when the start came inline: refused when
@@ -255,14 +295,18 @@ impl<S: Spawn> Relay<S> {
                 "a different start is already named {}: pick another name",
                 args.name
             ))),
-            Err(_) => std::fs::write(&path, text)
+            Err(e) if e.kind() == ErrorKind::NotFound => std::fs::write(&path, text)
                 .map_err(|e| refused(format!("writing {}: {e}", path.display()))),
+            Err(e) => Err(refused(format!(
+                "{} is already there and can't be read ({e}): pick another name",
+                path.display()
+            ))),
         }
     }
 
     async fn child(&self, name: &str) -> Result<Child> {
         let served = self.spawn.serve(name).await?;
-        let client = rmcp::serve_client(self.notes.clone(), served.io)
+        let client = rmcp::serve_client(self.notes.clone(), (served.output, served.input))
             .await
             .context("connecting to the run's server")?;
         Ok(Child {
@@ -291,32 +335,26 @@ impl<S: Spawn> Relay<S> {
             *self.notes.0.lock().unwrap() = Some((context.peer.clone(), token.clone()));
             options.meta = Some(RequestMetaObject::with_progress_token(token));
         }
-        let lost = |e: &dyn std::fmt::Display| {
-            Said::gave_up(
-                "failed",
-                format!("the run's server is gone ({e}): call start again"),
-            )
-            .result()
-        };
-        let sent = match child
-            .client
-            .send_cancellable_request(request, options)
-            .await
-        {
+        let sent = child.client.send_cancellable_request(request, options);
+        let mut sent = match sent.await {
             Ok(sent) => sent,
             Err(e) => return lost(&e),
         };
         let answer = tokio::select! {
-            answer = sent.await_response() => answer,
-            () = context.ct.cancelled() => {
-                return Said::gave_up("cancelled", "cancelled by the caller").result();
-            }
+            answer = &mut sent.rx => Some(answer.unwrap_or(Err(ServiceError::TransportClosed))),
+            () = context.ct.cancelled() => None,
         };
         *self.notes.0.lock().unwrap() = None;
         match answer {
-            Ok(ServerResult::CallToolResult(result)) => result,
-            Ok(other) => lost(&format!("it answered {other:?}")),
-            Err(e) => lost(&e),
+            Some(Ok(ServerResult::CallToolResult(result))) => result,
+            Some(Ok(other)) => lost(&format!("it answered {other:?}")),
+            Some(Err(ServiceError::McpError(e))) => Said::refused("bad call", e.message).result(),
+            Some(Err(e)) => lost(&e),
+            None => {
+                // A server gone meanwhile has nothing left to cancel.
+                let _ = sent.cancel(None).await;
+                cancelled()
+            }
         }
     }
 
@@ -327,17 +365,27 @@ impl<S: Spawn> Relay<S> {
         request: CallToolRequestParams,
         context: &RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let mut run = self.run.lock().await;
-        let Some(child) = run.as_ref().filter(|c| !c.client.is_closed()) else {
-            *run = None;
+        let mut run = tokio::select! {
+            biased;
+            () = context.ct.cancelled() => return cancelled(),
+            run = self.run.lock() => run,
+        };
+        let Some(child) = run.as_ref() else {
             return Said::refused("no run", "no run is open: call start").result();
         };
+        if child.gone() {
+            *run = None;
+            return lost(&ServiceError::TransportClosed);
+        }
         let tool = request.name.to_string();
         let args = Value::Object(request.arguments.unwrap_or_default());
         let said = self.forward(child, &tool, args, context).await;
         if tool == "finish" && said.is_error != Some(true) && finished(&said) {
+            let child = run.take();
             drop(run);
-            self.close().await;
+            if let Some(child) = child {
+                child.end().await;
+            }
         }
         said
     }
@@ -346,17 +394,31 @@ impl<S: Spawn> Relay<S> {
 /// How long a run's server gets to quit its game and exit once let go.
 const QUIT: std::time::Duration = std::time::Duration::from_secs(120);
 
-/// Whether `finish` let the run go: anything but a refusal of another
-/// start's name does. A run its server had already ended (a game up on
-/// its slot, its turn lost) refuses `finish` with that end, and is let go
-/// too, or the relay would hold it for good.
+/// The answer to a call whose server went, as `e` says.
+fn lost(e: &dyn std::fmt::Display) -> CallToolResult {
+    let why = format!("the run's server is gone ({e}): call start again");
+    Said::gave_up("failed", why).result()
+}
+
+/// The answer to a call its caller cancelled.
+fn cancelled() -> CallToolResult {
+    Said::gave_up("cancelled", "cancelled by the caller").result()
+}
+
+/// `said`'s text under `key`: its `kind` or its `outcome`.
+fn field<'a>(said: &'a CallToolResult, key: &str) -> Option<&'a str> {
+    said.structured_content.as_ref()?.get(key)?.as_str()
+}
+
+/// Whether `finish` let the run go: anything but its cancel and a refusal
+/// of another start's name does. A run its server had already ended (a
+/// game up on its slot, its turn lost) refuses `finish` with that end, and
+/// is let go too, or the relay would hold it for good.
 fn finished(said: &CallToolResult) -> bool {
-    let field = |key| {
-        (said.structured_content.as_ref())
-            .and_then(|s| s.get(key))
-            .and_then(Value::as_str)
-    };
-    !(field("kind") == Some("refused") && field("outcome") == Some("another start"))
+    !matches!(
+        (field(said, "kind"), field(said, "outcome")),
+        (Some("refused"), Some("another start")) | (Some("gave up"), Some("cancelled"))
+    )
 }
 
 /// The server's tools, `start` taking its start inline too.
@@ -411,6 +473,7 @@ mod tests {
 
     use rmcp::service::RunningService;
     use serde_json::json;
+    use tokio::io::DuplexStream;
 
     use super::*;
     use crate::fake_world::{self, FakeWorld};
@@ -422,30 +485,51 @@ mod tests {
         checks: Mutex<Vec<String>>,
         serves: AtomicUsize,
         failing: Option<&'static str>,
+        /// The queue grants no slot, so a start waits in line.
+        full: bool,
         worlds: Mutex<Vec<FakeWorld>>,
+        servers: Mutex<Vec<tokio::task::AbortHandle>>,
+    }
+
+    impl Fake {
+        /// The newest server crashes: its pipes close with no answer.
+        fn crash(&self) {
+            self.servers.lock().unwrap().last().unwrap().abort();
+        }
     }
 
     impl Spawn for Arc<Fake> {
+        type Output = tokio::io::ReadHalf<DuplexStream>;
+        type Input = tokio::io::WriteHalf<DuplexStream>;
+
         async fn check(&self, name: &str) -> Result<(), String> {
             self.checks.lock().unwrap().push(name.into());
             self.failing.map_or(Ok(()), |why| Err(why.into()))
         }
 
-        async fn serve(&self, _: &str) -> Result<Served> {
+        async fn serve(&self, _: &str) -> Result<Served<Self::Output, Self::Input>> {
             self.serves.fetch_add(1, Ordering::Relaxed);
             let (server, world) = fake_world::served(Duration::from_secs(10), fake_world::QUICK);
-            world.grant();
+            if !self.full {
+                world.grant();
+            }
             self.worlds.lock().unwrap().push(world);
             let (io, theirs) = tokio::io::duplex(1 << 16);
             let (reader, writer) = tokio::io::split(theirs);
-            tokio::spawn(crate::serve(
+            let serving = tokio::spawn(crate::serve(
                 server,
                 reader,
                 writer,
                 std::future::pending(),
                 drop,
             ));
-            Ok(Served { io, process: None })
+            (self.servers.lock().unwrap()).push(serving.abort_handle());
+            let (output, input) = tokio::io::split(io);
+            Ok(Served {
+                output,
+                input,
+                process: None,
+            })
         }
     }
 
@@ -500,9 +584,9 @@ mod tests {
         assert_eq!(other["outcome"], "another start", "{other}");
         assert_eq!(fake.serves.load(Ordering::Relaxed), 1);
         let state = call(&client, "state", json!({})).await;
-        assert_ne!(state["kind"], "refused", "{state}");
+        assert_eq!(state["kind"], "done", "{state}");
         let done = call(&client, "finish", json!({ "start": "fake-run" })).await;
-        assert_ne!(done["kind"], "refused", "{done}");
+        assert_eq!(done["kind"], "done", "{done}");
         // A finished run's tools are gone until the next start.
         let after = call(&client, "state", json!({})).await;
         assert_eq!(after["outcome"], "no run", "{after}");
@@ -511,10 +595,85 @@ mod tests {
         assert_eq!(fake.serves.load(Ordering::Relaxed), 2);
     }
 
+    #[tokio::test]
+    async fn a_start_after_its_server_crashed_plays_on_a_new_one() {
+        let fake = Arc::new(Fake::default());
+        let (client, _starts) = lead("crash", &fake).await;
+        let started = json!({ "name": "fake-run", "start": TOML });
+        let said = call(&client, "start", started.clone()).await;
+        assert_eq!(said["outcome"], "in play", "{said}");
+        fake.crash();
+        let lost = call(&client, "state", json!({})).await;
+        assert_eq!(lost["kind"], "gave up", "{lost}");
+        let again = call(&client, "start", started).await;
+        assert_eq!(again["outcome"], "in play", "{again}");
+        assert_eq!(fake.serves.load(Ordering::Relaxed), 2);
+    }
+
+    #[tokio::test]
+    async fn a_tool_the_server_does_not_have_leaves_the_run_going() {
+        let fake = Arc::new(Fake::default());
+        let (client, _starts) = lead("misspelt", &fake).await;
+        let started = json!({ "name": "fake-run", "start": TOML });
+        call(&client, "start", started).await;
+        let said = call(&client, "fake-tool", json!({})).await;
+        assert_eq!(said["outcome"], "bad call", "{said}");
+        let state = call(&client, "state", json!({})).await;
+        assert_eq!(state["kind"], "done", "{state}");
+    }
+
+    #[tokio::test]
+    async fn the_leads_cancel_reaches_the_server_which_leaves_the_line() {
+        let fake = Arc::new(Fake {
+            full: true,
+            ..Fake::default()
+        });
+        let (client, _starts) = lead("cancel", &fake).await;
+        let started = json!({ "name": "fake-run", "start": TOML });
+        let options = PeerRequestOptions::no_options();
+        let sent = client
+            .send_cancellable_request(fake_world::request("start", started), options)
+            .await
+            .unwrap();
+        let world = async {
+            loop {
+                if let Some(world) = fake.worlds.lock().unwrap().last().cloned() {
+                    return world;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        };
+        let world = world.await;
+        world.seen("wait").await;
+        sent.cancel(None).await.unwrap();
+        world.seen("free").await;
+    }
+
+    /// The wrapper's server exits as soon as it's asked something: the
+    /// connection says so instead of waiting for an answer.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_wrappers_server_that_exits_is_a_failed_start() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = scratch::dir("zootr-relay-exits");
+        std::fs::create_dir_all(&dir).unwrap();
+        let wrapper = dir.join("wrapper");
+        std::fs::write(
+            &wrapper,
+            "#!/bin/sh\n[ $1 = serve ] && read asked\nexit 0\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&wrapper, PermissionsExt::from_mode(0o755)).unwrap();
+        let relay = Relay::new(dir.to_path_buf(), Wrapper(wrapper));
+        let child = tokio::time::timeout(Duration::from_secs(10), relay.child("fake-run")).await;
+        assert!(child.expect("the relay hears its server exit").is_err());
+    }
+
     #[test]
     fn a_finish_lets_the_run_go_unless_it_names_another_start() {
         let wrong = Said::refused("another start", "this run is fake-run's").result();
         assert!(!finished(&wrong));
+        assert!(!finished(&cancelled()));
         let game_up = crate::end::End::GameUp("fake-slot".into()).over().result();
         assert!(finished(&game_up));
         let lost = crate::end::End::Lost.over().result();
@@ -565,6 +724,13 @@ mod tests {
         assert_eq!(said["outcome"], "bad start", "{said}");
         let kept = std::fs::read_to_string(starts.join("fake-run.toml")).unwrap();
         assert_eq!(kept, "note = \"theirs\"\n");
+        // Nor is one that can't be read as text.
+        std::fs::write(starts.join("fake-bytes.toml"), [0xff, 0xfe]).unwrap();
+        let bytes = json!({ "name": "fake-bytes", "start": TOML });
+        let said = call(&client, "start", bytes).await;
+        assert_eq!(said["outcome"], "bad start", "{said}");
+        let kept = std::fs::read(starts.join("fake-bytes.toml")).unwrap();
+        assert_eq!(kept, [0xff, 0xfe]);
         let missing = call(&client, "start", json!({ "name": "fake-none" })).await;
         assert_eq!(missing["outcome"], "bad start", "{missing}");
         assert!(fake.checks.lock().unwrap().is_empty());

@@ -23,14 +23,19 @@ struct Served {
 impl Served {
     fn start() -> Self {
         // No tool that reaches the queue is called, so neither is read.
+        Self::run(&[
+            "serve",
+            "--starts",
+            "fake-starts",
+            "--session",
+            "fake-session",
+        ])
+    }
+
+    /// The server run with `args`.
+    fn run(args: &[&str]) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_zootr-mcp"))
-            .args([
-                "serve",
-                "--starts",
-                "fake-starts",
-                "--session",
-                "fake-session",
-            ])
+            .args(args)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -120,6 +125,22 @@ fn protocol(line: &str) -> Value {
     });
     assert_eq!(message["jsonrpc"], "2.0", "{line}");
     message
+}
+
+/// A lead that sends a signal keeps its end of the input open.
+#[test]
+fn a_signal_stops_the_relay_while_its_input_is_open() {
+    let mut relay = Served::run(&[
+        "relay",
+        "--starts",
+        "fake-starts",
+        "--wrapper",
+        "fake-wrapper",
+    ]);
+    relay.begin();
+    relay.signal(libc::SIGTERM);
+    let (status, _, _) = relay.ended(PATIENCE);
+    assert!(status.success(), "{status}");
 }
 
 #[test]
