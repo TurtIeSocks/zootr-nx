@@ -451,12 +451,17 @@ fn refused(c: &ItemCheck, items: &BTreeSet<ItemName>, new_game: &NewGame) -> Vec
         .collect()
 }
 
+/// Why [`NOT_HOLDERS`] leaves out `holder`, if it lists it.
+fn not_holder(holder: &str) -> Option<&'static Why> {
+    let listed = NOT_HOLDERS.iter().find(|(h, _)| **h == *holder);
+    listed.map(|(_, why)| why)
+}
+
 /// Why the shuffle leaves out `c`, a placement `left_out` finds no reason
 /// for: a breakable, a loose rupee or heart, a thief's key, a gift a
 /// setting keeps out, or one of [`NOT_HOLDERS`].
 fn explain(c: &ItemCheck, new_game: &NewGame, breakable: &BTreeSet<String>) -> Why {
-    let listed = NOT_HOLDERS.iter().find(|(holder, _)| **holder == *c.holder);
-    if let Some((_, why)) = listed {
+    if let Some(why) = not_holder(&c.holder) {
         return why.clone();
     }
     if crate::pickups::variants::excluded(c.hash) {
@@ -496,10 +501,9 @@ pub fn kept_out(c: &ItemCheck) -> bool {
         ganon: true,
         bosses: true,
     };
-    let holder = || NOT_HOLDERS.iter().find(|(h, _)| **h == *c.holder);
     crate::pickups::variants::excluded(c.hash)
         || matches!(narrowing::left_out(c, open), Some(LeftOut::Maintainer))
-        || !gifts::is_gift(c) && holder().is_some_and(|(_, why)| matches!(why, Why::Maintainer))
+        || !gifts::is_gift(c) && matches!(not_holder(&c.holder), Some(Why::Maintainer))
 }
 
 /// `hash` is no check, in any seed.
