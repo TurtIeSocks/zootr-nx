@@ -220,12 +220,11 @@ fn rerolls(config: &Config, run: &Playthrough) -> Result<()> {
 /// its slots and other `.sav` files go, and what isn't a save stays.
 fn empty(save: &Path) -> Result<()> {
     std::fs::create_dir_all(save).with_context(|| format!("making {}", save.display()))?;
-    let entries = std::fs::read_dir(save).with_context(|| format!("reading {}", save.display()))?;
+    let entries =
+        kept::save_entries(save).with_context(|| format!("reading {}", save.display()))?;
     for entry in entries {
-        let entry = entry?;
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let dir = entry.file_type()?.is_dir();
-        if !kept::is_save(&name, dir) || CARRIED.contains(&name.as_str()) {
+        let (entry, dir) = entry?;
+        if CARRIED.contains(&entry.file_name().to_string_lossy().as_ref()) {
             continue;
         }
         let path = entry.path();

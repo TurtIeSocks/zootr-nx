@@ -289,13 +289,9 @@ fn same(a: &Path, b: &Path) -> bool {
 /// `.sav` files, and every file in its `slot_NN` folders.
 fn save_files(dir: &Path) -> std::io::Result<BTreeMap<PathBuf, Vec<u8>>> {
     let mut files = BTreeMap::new();
-    for entry in std::fs::read_dir(dir)? {
-        let entry = entry?;
+    for entry in kept::save_entries(dir)? {
+        let (entry, is_dir) = entry?;
         let name = entry.file_name();
-        let is_dir = entry.file_type()?.is_dir();
-        if !kept::is_save(&name.to_string_lossy(), is_dir) {
-            continue;
-        }
         if !is_dir {
             files.insert(PathBuf::from(&name), std::fs::read(entry.path())?);
             continue;

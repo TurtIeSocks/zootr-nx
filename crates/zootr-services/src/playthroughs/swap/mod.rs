@@ -460,19 +460,12 @@ fn put_back(
 /// only copy.
 fn save_entries(folder: &Path) -> Result<Option<Vec<PathBuf>>> {
     let reading = || format!("reading {}", folder.display());
-    let dir = match std::fs::read_dir(folder) {
+    let entries = match kept::save_entries(folder) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        dir => dir.with_context(reading)?,
+        entries => entries.with_context(reading)?,
     };
-    let mut found = Vec::new();
-    for entry in dir {
-        let entry = entry.with_context(reading)?;
-        let is_dir = entry.file_type().with_context(reading)?.is_dir();
-        if kept::is_save(&entry.file_name().to_string_lossy(), is_dir) {
-            found.push(entry.path());
-        }
-    }
-    Ok(Some(found))
+    let paths = entries.map(|entry| Ok(entry.with_context(reading)?.0.path()));
+    paths.collect::<Result<_>>().map(Some)
 }
 
 /// What save folder `folder` holds, as a copy back copies it: its `.sav`

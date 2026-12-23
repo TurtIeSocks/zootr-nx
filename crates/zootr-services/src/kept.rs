@@ -3,6 +3,8 @@
 //! changes. Also the copies a save folder is moved around with.
 
 use std::collections::HashSet;
+use std::fs::DirEntry;
+use std::io;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
@@ -133,13 +135,13 @@ fn holds_a_save(from: &Path, slot: Option<u8>) -> Result<()> {
         let slot = from.join(format!("slot_{n:02}"));
         ensure!(slot.is_dir(), "{} has no slot {n}", from.display());
     }
-    let entries = std::fs::read_dir(from).with_context(|| format!("reading {}", from.display()))?;
-    let slots = entries.flatten().filter(|e| {
-        let dir = e.file_type().is_ok_and(|t| t.is_dir());
-        dir && is_save(&e.file_name().to_string_lossy(), dir)
-    });
+    let reading = || format!("reading {}", from.display());
+    let mut slots = 0;
+    for entry in save_entries(from).with_context(reading)? {
+        slots += usize::from(entry.with_context(reading)?.1);
+    }
     ensure!(
-        slots.count() > 0,
+        slots > 0,
         "{} holds no slot_NN folder: --from takes the folder the slots are in",
         from.display()
     );
@@ -236,13 +238,9 @@ fn swap(part: &Path, to: &Path) -> Result<()> {
 /// `copy`'s files, into a `to` made for them.
 fn copy_into(from: &Path, to: &Path, slot: Option<u8>) -> Result<()> {
     std::fs::create_dir_all(to).with_context(|| format!("making {}", to.display()))?;
-    for entry in std::fs::read_dir(from).with_context(|| format!("reading {}", from.display()))? {
-        let entry = entry?;
+    for entry in save_entries(from).with_context(|| format!("reading {}", from.display()))? {
+        let (entry, dir) = entry?;
         let name = entry.file_name().to_string_lossy().into_owned();
-        let dir = entry.file_type()?.is_dir();
-        if !is_save(&name, dir) {
-            continue;
-        }
         match (dir, slot_of(&name)) {
             (true, Some(n)) => match slot {
                 Some(want) if want != n => {}
@@ -253,6 +251,22 @@ fn copy_into(from: &Path, to: &Path, slot: Option<u8>) -> Result<()> {
         }
     }
     zootr_game::durable::folder(to).with_context(|| format!("flushing {}", to.display()))
+}
+
+/// What the save folder `dir` holds of its save ([`is_save`]), each with
+/// whether it's a folder.
+pub(crate) fn save_entries(
+    dir: &Path,
+) -> io::Result<impl Iterator<Item = io::Result<(DirEntry, bool)>>> {
+    Ok(std::fs::read_dir(dir)?.filter_map(|entry| {
+        entry
+            .and_then(|entry| {
+                let dir = entry.file_type()?.is_dir();
+                let save = is_save(&entry.file_name().to_string_lossy(), dir);
+                Ok(save.then_some((entry, dir)))
+            })
+            .transpose()
+    }))
 }
 
 /// Whether `name`, a folder when `dir`, is part of a save folder's save:
