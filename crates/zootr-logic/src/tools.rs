@@ -12,6 +12,7 @@ use ounce_romfs::{ActorPack, Romfs};
 use zootr_raw::damage::burns;
 
 use crate::checks::{GYAML, str_field};
+use crate::files::NEVER;
 use crate::items::follow;
 use crate::known::{ActorName, Name, actor, field};
 use crate::rules::HIT;
@@ -488,7 +489,7 @@ pub fn hurts(romfs: &Romfs, gyaml: &str) -> Result<Option<(String, String)>> {
     }
     if tools.is_empty() {
         return Ok(Some((
-            "never".into(),
+            NEVER.into(),
             "its damage table zeroes every hit".into(),
         )));
     }
