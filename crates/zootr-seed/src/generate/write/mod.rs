@@ -46,7 +46,7 @@ use crate::{
 
 /// What both the flows and the mod's files need from the dump for a seed,
 /// read once.
-pub(super) struct Reads {
+struct Reads {
     /// The cows, when they give what's dealt.
     cows: Vec<cows::Cow>,
     /// The pond's fish, when they give what's dealt.
@@ -78,11 +78,7 @@ struct Doors {
 }
 
 impl Reads {
-    pub(super) fn load(
-        romfs: &Romfs,
-        drops: &HashMap<u64, Drop>,
-        new_game: &Rolled,
-    ) -> Result<Self> {
+    fn load(romfs: &Romfs, drops: &HashMap<u64, Drop>, new_game: &Rolled) -> Result<Self> {
         // Any shuffle rewrites doors, and each target it lists reveals.
         let shuffle = entrances::Shuffle::of(new_game);
         let doors = match shuffle.any() {
@@ -132,7 +128,7 @@ impl Reads {
 
 /// The flows `new_game` and the gifts in `drops` rewrite, and the GameData
 /// edits the skips need.
-pub(super) fn flows(
+fn flows(
     romfs: &Romfs,
     all: &Flows,
     new_game: &Rolled,
@@ -691,7 +687,7 @@ fn key_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> bool {
 
 /// Which boss key copies the seed makes: every one with [`key_copies`],
 /// else Ganon's Castle's alone where its goal gives it.
-pub(super) fn boss_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> key_tints::Bosses {
+fn boss_copies(new_game: &Rolled, drops: &HashMap<u64, Drop>) -> key_tints::Bosses {
     match key_copies(new_game, drops) {
         true => key_tints::Bosses::All,
         false if Gate::GanonsBossKey.goal(new_game).is_some() => key_tints::Bosses::Castle,

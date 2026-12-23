@@ -41,7 +41,7 @@ type Text = (String, Vec<String>, String);
 /// holds there (a copy at the wrong water level) is left out while
 /// another's can. In a place with water levels, a rule that isn't the
 /// same at every level says the levels it holds at.
-pub(super) fn need(world: &World, words: &crate::rules::Words, hash: u64) -> Text {
+fn need(world: &World, words: &crate::rules::Words, hash: u64) -> Text {
     let mut needs: Vec<(&Need, Era, Option<&str>)> = (world.locations.iter())
         .filter(|l| l.hash == hash)
         .map(|l| {
