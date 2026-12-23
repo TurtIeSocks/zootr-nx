@@ -14,8 +14,8 @@ pub struct Queue {
     pub games: Vec<Game>,
     /// Urgent waiters first, then first come, first served.
     pub waiting: Vec<Waiter>,
-    /// Builds running or waiting on a machine: each counts as one of its
-    /// games ([`build`](super::build)).
+    /// Builds running or waiting on a machine. They have a pool of their
+    /// own and take no game's room ([`build`](super::build)).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub builds: Vec<Build>,
 }
