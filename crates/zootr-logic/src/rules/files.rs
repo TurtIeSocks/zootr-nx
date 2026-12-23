@@ -601,8 +601,6 @@ impl Book {
     }
 }
 
-/// Sets `expr` as the rule of each link, check, flag and rupee in `file`
-/// keyed `key`: whether there was one.
 /// How the kind's need joins a check's rule, from its `copies` in live
 /// rooms: one way for all, or the load fails.
 fn takes(copies: &[(&rooms::Room, &rooms::Check)]) -> Result<super::Takes> {
@@ -625,6 +623,8 @@ fn takes(copies: &[(&rooms::Room, &rooms::Check)]) -> Result<super::Takes> {
     Ok(first)
 }
 
+/// Sets `expr` as the rule of each link, check, flag and rupee in `file`
+/// keyed `key`: whether there was one.
 fn set_rule(file: &mut rooms::RoomFile, key: &str, expr: &Expr) -> bool {
     use rooms::Entry;
     let links = (file.link.iter_mut()).filter(|e| e.key() == key);
