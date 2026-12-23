@@ -137,6 +137,14 @@ impl KeyMode {
             Self::Singles => keys,
         }
     }
+
+    /// Mixed's pick, each as likely.
+    pub fn flip(rng: &mut crate::rng::Rng) -> Self {
+        match rng.below(2) {
+            0 => Self::Rings,
+            _ => Self::Singles,
+        }
+    }
 }
 
 picks! {

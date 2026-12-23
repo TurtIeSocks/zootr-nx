@@ -238,8 +238,8 @@ pub const BOMBCHU_BAGS: [&str; 3] = [
 ];
 
 /// What Link owns before a holder gives Bombchus in a seed with
-/// `bombchus`: whatever caps them. Until then it gives a Red Rupee
-/// ([`NEEDS`]). Free Bombchus need nothing.
+/// `bombchus`: whatever caps them. Until then it gives what stands in
+/// ([`without`]). Free Bombchus need nothing.
 fn caps_bombchus(bombchus: Bombchus) -> Option<&'static ItemName> {
     match bombchus {
         Bombchus::BombBag => Some(item::BOMB_BAG_SMALL),

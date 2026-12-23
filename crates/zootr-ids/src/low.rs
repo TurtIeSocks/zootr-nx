@@ -60,7 +60,7 @@ pub fn rule(lines: Lines, on: &Words) -> Vec<(String, i64)> {
     let ages = |child: bool| {
         let closed = ONE_AGE
             .iter()
-            .filter(|(_, childs, lent)| *childs != child && !on.contains(lent.word()));
+            .filter(|(_, childs, lent)| *childs != child && !on.has(*lent));
         closed.fold(u8::MAX, |all, (i, ..)| all & !(1 << i))
     };
     let rule = Rule {

@@ -57,10 +57,7 @@ impl KeyModes {
         let mut rng = Rng::new(seed.rotate_left(41));
         let modes = DUNGEONS.map(|_| match keys {
             DungeonKeys::Rings => KeyMode::Rings,
-            DungeonKeys::Mixed => match rng.below(2) {
-                0 => KeyMode::Rings,
-                _ => KeyMode::Singles,
-            },
+            DungeonKeys::Mixed => KeyMode::flip(&mut rng),
             DungeonKeys::Vanilla | DungeonKeys::Start | DungeonKeys::Singles => KeyMode::Singles,
         });
         Self {
@@ -105,10 +102,7 @@ impl KeyModes {
     pub fn with_fortress(self, keys: FortressKeys, jailed: usize, seed: u64) -> Self {
         let fortress_mode = match keys {
             FortressKeys::Rings => KeyMode::Rings,
-            FortressKeys::Mixed => match Rng::new(seed.rotate_left(47)).below(2) {
-                0 => KeyMode::Rings,
-                _ => KeyMode::Singles,
-            },
+            FortressKeys::Mixed => KeyMode::flip(&mut Rng::new(seed.rotate_left(47))),
             FortressKeys::Vanilla | FortressKeys::Start | FortressKeys::Singles => KeyMode::Singles,
         };
         Self {
