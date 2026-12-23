@@ -166,7 +166,7 @@ mod tests {
                 let Kind::Interior(way) = house.into else {
                     continue;
                 };
-                let id = INTERIORS[way.dungeon()].id;
+                let id = INTERIORS[way.room()].id;
                 let doors = [(house.field, house.room), (house.room, house.field)];
                 for (goes, links) in [("in", &house.ins), ("out", &house.outs)] {
                     if links.iter().any(|link| !doors.contains(link)) {

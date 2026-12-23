@@ -200,10 +200,7 @@ fn triangles(tiles: &[Tile], size: f32, top: f32) -> Vec<Vec<[[f32; 3]; 3]>> {
 /// of their navmesh corners where their placed terrain lies on 18 to 32%,
 /// so a dungeon's scene is left out.
 pub fn scene_of(romfs: &Romfs, map: &str) -> Result<Option<String>> {
-    if crate::entrances::DUNGEONS
-        .iter()
-        .any(|d| d.node.get() == map)
-    {
+    if crate::dungeon::Dungeon::from_name(map).is_some() {
         return Ok(None);
     }
     let param = field::GAME_BANC_PARAM.get();

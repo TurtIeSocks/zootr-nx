@@ -14,7 +14,8 @@ use ounce_romfs::Romfs;
 use zootr_hook::starts::{self, Arrival, Doorway, From, StartSpec};
 use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 
-use crate::entrances::{DUNGEONS, Spawns, boss};
+use crate::dungeon::Dungeon;
+use crate::entrances::{Spawns, boss};
 use crate::flows::{self, BANC_CHANGE, Model, Rewrites, events};
 use crate::known::{Name, field, flag, flow, map, scene};
 use crate::logic::rooms_past_boss_door;
@@ -54,7 +55,7 @@ static PROMPTS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| {
     let ages = Era::BOTH.map(|era| vanilla.of(era).name.clone());
     let places = ages
         .into_iter()
-        .chain(DUNGEONS.iter().map(|d| dungeon(d.label)));
+        .chain(Dungeon::ALL.iter().map(|d| dungeon(d.label())));
     let prompt = |(i, place): (usize, String)| {
         let label = format!("{PROMPT}_{i:02}");
         let id = format!("{}:{label}", *TEXT);
@@ -110,23 +111,23 @@ pub fn seed_bytes(spawns: &Spawns, doors: &[u8]) -> Vec<u8> {
 
 /// The starts the patch writes once, after the third far room's code: each
 /// dungeon's way back and the maps that refuse, the same in every seed. The
-/// dungeons come first, in [`DUNGEONS`]' order: the seed's doors count on it.
+/// dungeons come first, in [`Dungeon`]'s order: the seed's doors count on it.
 /// The table's room has none to spare for them.
 pub fn fixed_starts() -> Vec<StartSpec<'static>> {
     let ages = AGES.len();
-    let dungeons = DUNGEONS.iter().enumerate().map(|(i, d)| {
+    let dungeons = Dungeon::ALL.iter().map(|&d| {
         let to = Arrival {
-            map: d.node.get(),
-            spot: d.inside.get(),
+            map: d.name().get(),
+            spot: d.inside().get(),
             boot: EXIT_ARRIVE.get(),
-            ask: PROMPTS[ages + i].1.as_str(),
+            ask: PROMPTS[ages + d as usize].1.as_str(),
             warp: false,
         };
         let door = Doorway {
-            rooms: rooms_past_boss_door(d.node),
-            line: boss::line(i).unwrap_or_default(),
+            rooms: rooms_past_boss_door(d.name()),
+            line: boss::line(d).unwrap_or_default(),
         };
-        (From::Map(d.node.get(), door), Some(to))
+        (From::Map(d.name().get(), door), Some(to))
     });
     let refused = REFUSED.map(|m| (From::Map(m.get(), Doorway::default()), None));
     (dungeons.chain(refused))
@@ -480,7 +481,7 @@ mod tests {
         assert_eq!(adult.boot, WARP_ARRIVE.get().as_bytes());
         assert!(adult.warp);
         // A dungeon still goes to its own entrance.
-        let deku = DUNGEONS[0].node.get().as_bytes();
+        let deku = Dungeon::DekuTree.name().get().as_bytes();
         let (_, to) = lookup_in(&spawns, deku, true).unwrap();
         assert_eq!(to.map, deku);
     }
@@ -509,16 +510,11 @@ mod tests {
 
     #[test]
     fn every_dungeon_goes_to_its_own_entrance_at_either_age() {
-        for d in &DUNGEONS {
-            let map = d.node.get().as_bytes();
+        for d in Dungeon::ALL {
+            let map = d.name().get().as_bytes();
             for child in [true, false] {
                 let (_, to) = lookup(map, child).unwrap();
-                assert_eq!(
-                    (to.map, to.spot),
-                    (map, d.inside.get().as_bytes()),
-                    "{}",
-                    d.id
-                );
+                assert_eq!((to.map, to.spot), (map, d.inside().get().as_bytes()), "{d}");
                 assert_eq!(to.boot, EXIT_ARRIVE.get().as_bytes());
                 assert!(!to.warp);
             }
@@ -532,8 +528,8 @@ mod tests {
             return;
         }
         let doors = [1, 0, 2, 3, 4, 5, 6, 7];
-        for (d, dungeon) in DUNGEONS.iter().enumerate().take(doors.len()) {
-            let map = dungeon.node.get().as_bytes();
+        for (&d, &door) in Dungeon::ALL.iter().zip(&doors) {
+            let map = d.name().get().as_bytes();
             let from = |room, at| {
                 let link = Some((room, at));
                 let (asks, to) = lookup_from(&Spawns::default(), map, link, &doors, true).unwrap();
@@ -541,14 +537,14 @@ mod tests {
             };
             // Where he lands on each side of the door.
             let [hall, inside] = [Role::Into(d), Role::OutOf(d)].map(boss::lands);
-            let past = rooms_past_boss_door(dungeon.node);
-            assert_eq!(from(0, hall).0, map, "{}", dungeon.id);
-            assert_eq!(from(past[0], hall).0, map, "{}'s hallway", dungeon.id);
+            let past = rooms_past_boss_door(d.name());
+            assert_eq!(from(0, hall).0, map, "{d}");
+            assert_eq!(from(past[0], hall).0, map, "{d}'s hallway");
             for &room in past {
-                let door = usize::from(doors[d]);
-                let prompt = PROMPTS[AGES.len() + door].1.as_bytes().to_vec();
-                let there = DUNGEONS[door].node.get().as_bytes();
-                assert_eq!(from(room, inside), (there, prompt), "{}", dungeon.id);
+                let door = Dungeon::ALL[usize::from(door)];
+                let prompt = PROMPTS[AGES.len() + door as usize].1.as_bytes().to_vec();
+                let there = door.name().get().as_bytes();
+                assert_eq!(from(room, inside), (there, prompt), "{d}");
             }
         }
     }
@@ -569,7 +565,8 @@ mod tests {
             says(map::HYRULE_FIELD_ADULT, false),
             "Return to the Temple of Time?"
         );
-        let [deku, dodongo] = [0, 1].map(|i| says(DUNGEONS[i].node, true));
+        let [deku, dodongo] =
+            [Dungeon::DekuTree, Dungeon::DodongosCavern].map(|d| says(d.name(), true));
         assert_eq!(deku, "Return to the entrance of the Deku Tree?");
         assert_eq!(dodongo, "Return to the entrance of Dodongo's Cavern?");
         for (_, id, _) in PROMPTS.iter() {

@@ -17,6 +17,7 @@ use ounce_romfs::Romfs;
 use super::reveal::entry_at;
 use super::{Role, boss};
 use crate::checks::{DYNAMIC, actors_mut};
+use crate::dungeon::Dungeon;
 use crate::flags::played_flag;
 use crate::flows::{self, Model, Rewrites};
 use crate::known::{Name, actor, field, flow, scene};
@@ -24,8 +25,8 @@ use crate::rsdb::Runs;
 
 /// A fight its boss door starts.
 struct Intro {
-    /// Whose boss's, by place in [`super::DUNGEONS`].
-    dungeon: usize,
+    /// Whose boss's.
+    dungeon: Dungeon,
     event: &'static Name,
     /// What its dungeon's other doors play as they open.
     plain: &'static Name,
@@ -35,13 +36,13 @@ struct Intro {
 
 const INTROS: [Intro; 2] = [
     Intro {
-        dungeon: 2,
+        dungeon: Dungeon::JabuJabu,
         event: scene::BARINADE_APPEAR,
         plain: scene::OPEN_JABU_SHUTTER,
         door_ends: (field::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT),
     },
     Intro {
-        dungeon: 7,
+        dungeon: Dungeon::SpiritTemple,
         event: scene::IRON_KNUCKLE_NABOORU_START,
         plain: scene::OPEN_BOSS_LOCK,
         door_ends: (field::DOOR_SHUTTER_EVENT_STARTER, flow::EVENT_DOOR_CLOSE),
@@ -198,8 +199,8 @@ mod tests {
             return;
         };
         let mut before = Vec::new();
-        for d in 0..8 {
-            let (rel, mut doc) = boss::tests::banc(&romfs, d);
+        for way in boss::ways().filter(|w| matches!(w, Role::Into(_))) {
+            let (rel, mut doc) = boss::tests::banc(&romfs, way.dungeon());
             before.push(opening_with_intros(&doc.root));
             boss::place(&rel, &mut doc.root).unwrap();
             assert_eq!(opening_with_intros(&doc.root), 0, "{rel}");
@@ -264,7 +265,11 @@ mod tests {
         let gd = crate::gamedata::GameData::load(&romfs).unwrap();
         for way in boss::ways() {
             let flag = field_of(way, field::INIT_EVENT_FLAG);
-            assert_eq!(flag.is_some(), matches!(way, Role::Into(2 | 7)), "{way:?}");
+            assert_eq!(
+                flag.is_some(),
+                matches!(way, Role::Into(Dungeon::JabuJabu | Dungeon::SpiritTemple)),
+                "{way:?}"
+            );
             if let Some(flag) = flag {
                 assert_eq!(gd.table(&flag), Some("Bool"), "{flag}");
             }

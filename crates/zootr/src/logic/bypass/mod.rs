@@ -22,7 +22,7 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use super::nothing::{self, Bare, Set, cheapest};
-use super::scope::{self, Scope};
+use super::scope::Scope;
 use super::{Edge, Gives, Source, World};
 use crate::rules::rooms::room_part;
 use crate::rules::{Book, Have, Need, flag_hash, water_word};
@@ -408,8 +408,8 @@ pub fn audit(romfs: &Romfs, book: &Book, only: Option<&str>) -> Result<Vec<Findi
                 index.get(&start).copied().unwrap_or(i)
             })
             .collect();
-        let scope = Scope::new(world, book, &bare.ctx, scope::dungeon(id), id)
-            .with_context(|| format!("the scope of {id}"))?;
+        let scope =
+            Scope::of(world, book, &bare.ctx, id).with_context(|| format!("the scope of {id}"))?;
         let mut sub = Sub::new(world, &scope.kept);
         for era in Era::BOTH {
             // An age with no way in is never there.
