@@ -6,18 +6,20 @@ use std::time::Duration;
 use anyhow::{Context, Result, anyhow, ensure};
 use block2::RcBlock;
 use objc2::rc::Retained;
-use objc2::runtime::{AnyObject, NSObjectProtocol};
+use objc2::runtime::{AnyObject, NSObjectProtocol, Sel};
 use objc2::{MainThreadMarker, msg_send, sel};
 use objc2_app_kit::{
     NSBitmapImageFileType, NSBitmapImageRep, NSEvent, NSEventModifierFlags, NSEventType, NSImage,
     NSScreen,
 };
 use objc2_core_graphics::{CGEvent, CGEventField, CGScrollEventUnit};
-use objc2_foundation::{NSDictionary, NSError, NSPoint, NSProcessInfo, NSString};
-use objc2_web_kit::{WKContentWorld, WKWebView};
+use objc2_foundation::{NSDictionary, NSError, NSPoint, NSProcessInfo, NSRect, NSSize, NSString};
+use objc2_web_kit::{WKContentWorld, WKSnapshotConfiguration, WKWebView};
 use zootr_devtools::app::wire::At;
 
 use super::Page;
+use super::hidden;
+use super::keys::Key;
 
 /// Between the events of one drag or scroll: about a frame.
 const STEP: Duration = Duration::from_millis(16);
@@ -60,8 +62,16 @@ fn thrown(e: &NSError) -> String {
         .unwrap_or_else(|| e.localizedDescription().to_string())
 }
 
-/// The page as a PNG.
-pub(super) fn shot(page: &WKWebView, done: Done<Vec<u8>>) {
+/// The page as a PNG, or only `of` it: left, top, width and height.
+pub(super) fn shot(page: &WKWebView, of: Option<[f64; 4]>, done: Done<Vec<u8>>) {
+    let part = of.map(|[x, y, width, height]| {
+        // SAFETY: on the main thread, as the marker shows.
+        let part = unsafe { WKSnapshotConfiguration::new(MainThreadMarker::from(page)) };
+        let rect = NSRect::new(NSPoint::new(x, y), NSSize::new(width, height));
+        // SAFETY: a plain setter.
+        unsafe { part.setRect(rect) };
+        part
+    });
     let block = RcBlock::new(move |image: *mut NSImage, error: *mut NSError| {
         // SAFETY: WebKit passes one or the other, alive for this call.
         let (image, error) = unsafe { (image.as_ref(), error.as_ref()) };
@@ -72,7 +82,7 @@ pub(super) fn shot(page: &WKWebView, done: Done<Vec<u8>>) {
         });
     });
     // SAFETY: the block takes what WebKit passes it.
-    unsafe { page.takeSnapshotWithConfiguration_completionHandler(None, &block) };
+    unsafe { page.takeSnapshotWithConfiguration_completionHandler(part.as_deref(), &block) };
 }
 
 fn png(image: &NSImage) -> Option<Vec<u8>> {
@@ -165,37 +175,64 @@ fn wheel(page: &WKWebView, at: At, by: i32, phase: i64) -> Result<Retained<NSEve
     NSEvent::eventWithCGEvent(event.context("no scroll event")?).context("no scroll event")
 }
 
-pub(super) fn keys(page: &Page, text: &str) -> Result<()> {
-    page.refuse_native("document.activeElement")?;
+/// Types `text` into what has focus.
+pub(super) fn write(page: &Page, text: &str) -> Result<()> {
+    let focused = page.eval("document.activeElement !== document.body")?;
+    ensure!(focused == true, "nothing has focus: click a field first");
     for c in text.chars() {
-        ensure!(!c.is_control(), "only text can be typed for now");
-        page.now(move |p| {
-            for kind in [NSEventType::KeyDown, NSEventType::KeyUp] {
-                let event = key(p, kind, c)?;
-                match kind {
-                    NSEventType::KeyDown => p.keyDown(&event),
-                    _ => p.keyUp(&event),
-                }
-            }
-            Ok(())
-        })?;
+        ensure!(!c.is_control(), "`type` takes text: use `key` for {c:?}");
+        press(page, Key::typing(c))?;
     }
     Ok(())
 }
 
-fn key(page: &WKWebView, kind: NSEventType, c: char) -> Result<Retained<NSEvent>> {
-    let text = NSString::from_str(&c.to_string());
+/// Presses `key` and lets go.
+pub(super) fn press(page: &Page, key: Key) -> Result<()> {
+    page.refuse_native("document.activeElement")?;
+    page.now(move |p| {
+        let down = key_event(p, NSEventType::KeyDown, key)?;
+        // AppKit offers a shortcut to the page first, as a shortcut.
+        let shortcut = key.held.contains(NSEventModifierFlags::Command);
+        if shortcut {
+            hidden::sent(&down);
+        }
+        if !(shortcut && p.performKeyEquivalent(&down)) {
+            p.keyDown(&down);
+        }
+        if let Some(edit) = shortcut.then(|| edit(key)).flatten() {
+            // SAFETY: the page's own actions, which take a sender or none.
+            unsafe { p.tryToPerform_with(edit, None) };
+        }
+        p.keyUp(&*key_event(p, NSEventType::KeyUp, key)?);
+        Ok(())
+    })
+}
+
+/// What the app's Edit menu does for a shortcut. The menu serves only the
+/// active app.
+fn edit(key: Key) -> Option<Sel> {
+    match key.typed {
+        'a' => Some(sel!(selectAll:)),
+        'c' => Some(sel!(copy:)),
+        'v' => Some(sel!(paste:)),
+        'x' => Some(sel!(cut:)),
+        _ => None,
+    }
+}
+
+fn key_event(page: &WKWebView, kind: NSEventType, key: Key) -> Result<Retained<NSEvent>> {
+    let text = NSString::from_str(&key.typed.to_string());
     NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
         kind,
         NSPoint::ZERO,
-        NSEventModifierFlags::empty(),
+        key.held,
         NSProcessInfo::processInfo().systemUptime(),
         window_number(page)?,
         None,
         &text,
         &text,
         false,
-        0,
+        key.code,
     )
     .context("no key event")
 }

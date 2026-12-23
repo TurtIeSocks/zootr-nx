@@ -192,11 +192,11 @@ impl Instance {
         self.drawn("main")
     }
 
-    /// Waits for `window`'s page to draw, shown. The page can load twice, once more when
-    /// Vite finds a library it hasn't bundled, so the same load has to be
-    /// up two looks in a row.
+    /// Waits for `window`'s page to draw, shown, with something to use on
+    /// it. The page can load twice, once more when Vite finds a library it
+    /// hasn't bundled, so the same load has to be up two looks in a row.
     pub(super) fn drawn(&self, window: &str) -> Result<()> {
-        let load = "!document.hidden && document.querySelector('#root')?.childElementCount \
+        let load = "!document.hidden && document.querySelector('#root button') \
                     ? performance.timeOrigin : null";
         let until = Instant::now() + Duration::from_secs(60);
         let mut last = None;

@@ -7,16 +7,16 @@
 //! still in front, and what the maintainer types goes to it.
 
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
 use anyhow::{Context, Result};
 use objc2::runtime::{AnyClass, AnyObject, Bool, Imp, NSObjectProtocol, Sel};
 use objc2::{ClassType, MainThreadMarker, msg_send, sel};
 use objc2_app_kit::{
-    NSApplication, NSApplicationActivationPolicy, NSEvent, NSEventType, NSMenu, NSWindow,
-    NSWindowCollectionBehavior, NSWindowOrderingMode,
+    NSApplication, NSApplicationActivationPolicy, NSEvent, NSEventType, NSMenu, NSPasteboard,
+    NSPasteboardNameGeneral, NSWindow, NSWindowCollectionBehavior, NSWindowOrderingMode,
 };
-use objc2_foundation::{NSPoint, NSRect};
+use objc2_foundation::{NSPoint, NSRect, NSString};
 use objc2_web_kit::WKWebView;
 use tauri::{AppHandle, Manager};
 use zootr_devtools::app::wire::{State, Window};
@@ -27,6 +27,9 @@ const AWAY: f64 = -20_000.0;
 
 static TOOK_KEY: AtomicUsize = AtomicUsize::new(0);
 static STRAYS: AtomicUsize = AtomicUsize::new(0);
+/// When our last shortcut was pressed, as bits. WebKit hands the app one
+/// the page didn't use.
+static SHORTCUT: AtomicU64 = AtomicU64::new(0);
 
 /// AppKit's own code for a method replaced here.
 struct Own(OnceLock<Imp>);
@@ -57,6 +60,9 @@ static FRAME: Own = Own::new();
 static POLICY: Own = Own::new();
 static SEND: Own = Own::new();
 
+static CLIPBOARD: Own = Own::new();
+
+type ClipboardNamed = unsafe extern "C-unwind" fn(&AnyClass, Sel, &NSString) -> *mut NSPasteboard;
 type Order = unsafe extern "C-unwind" fn(&NSWindow, Sel, NSWindowOrderingMode, isize);
 type SetAlpha = unsafe extern "C-unwind" fn(&NSWindow, Sel, f64);
 type SetIgnores = unsafe extern "C-unwind" fn(&NSWindow, Sel, Bool);
@@ -168,6 +174,21 @@ pub(super) fn hide() -> Result<()> {
             None,
         ),
     ];
+    // The app has a clipboard of its own. These are the class's methods.
+    let clipboard = NSPasteboard::class().metaclass();
+    type Shared = extern "C-unwind" fn(&AnyClass, Sel) -> *mut NSPasteboard;
+    replace(
+        clipboard,
+        sel!(generalPasteboard),
+        imp!(own_clipboard, Shared),
+        None,
+    )?;
+    replace(
+        clipboard,
+        sel!(pasteboardWithName:),
+        imp!(clipboard_named, ClipboardNamed),
+        Some(&CLIPBOARD),
+    )?;
     for (class, name, new, own) in swaps {
         replace(class, name, new, own)?;
     }
@@ -188,6 +209,33 @@ fn replace(class: &AnyClass, name: Sel, new: Imp, own: Option<&Own>) -> Result<(
 }
 
 extern "C-unwind" fn nothing(_: &AnyObject, _: Sel) {}
+
+extern "C-unwind" fn own_clipboard(class: &AnyClass, _: Sel) -> *mut NSPasteboard {
+    let name = format!("zootr-hands-{}", std::process::id());
+    // SAFETY: AppKit's own code, with its own types.
+    unsafe {
+        CLIPBOARD.get::<ClipboardNamed>()(
+            class,
+            sel!(pasteboardWithName:),
+            &NSString::from_str(&name),
+        )
+    }
+}
+
+/// The page asks for the shared clipboard by its name.
+unsafe extern "C-unwind" fn clipboard_named(
+    class: &AnyClass,
+    name: Sel,
+    which: &NSString,
+) -> *mut NSPasteboard {
+    // SAFETY: AppKit's own constant, and its own code for any other name.
+    unsafe {
+        if which == NSPasteboardNameGeneral {
+            return own_clipboard(class, name);
+        }
+        CLIPBOARD.get::<ClipboardNamed>()(class, name, which)
+    }
+}
 
 extern "C-unwind" fn pop_up(menu: &NSMenu, _: Sel) -> Bool {
     let items: Vec<_> = (menu.itemArray().iter())
@@ -286,6 +334,11 @@ unsafe extern "C-unwind" fn policy(app: &NSApplication, name: Sel, _: isize) -> 
     unsafe { POLICY.get::<SetPolicy>()(app, name, prohibited) }
 }
 
+/// Notes that `event` is a shortcut of ours.
+pub(super) fn sent(event: &NSEvent) {
+    SHORTCUT.store(event.timestamp().to_bits(), Ordering::Relaxed);
+}
+
 unsafe extern "C-unwind" fn send(app: &NSApplication, name: Sel, event: &NSEvent) {
     // Ours goes to the page itself, so input here is someone else's.
     let strays = [
@@ -296,7 +349,8 @@ unsafe extern "C-unwind" fn send(app: &NSApplication, name: Sel, event: &NSEvent
         NSEventType::ScrollWheel,
     ];
     if strays.contains(&event.r#type()) {
-        STRAYS.fetch_add(1, Ordering::Relaxed);
+        let ours = event.timestamp().to_bits() == SHORTCUT.load(Ordering::Relaxed);
+        STRAYS.fetch_add(usize::from(!ours), Ordering::Relaxed);
         return;
     }
     // SAFETY: as `order`.

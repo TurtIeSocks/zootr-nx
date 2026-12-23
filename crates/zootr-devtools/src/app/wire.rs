@@ -24,6 +24,31 @@ pub struct At {
     pub y: f64,
 }
 
+/// What an input is aimed at.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Target {
+    At(At),
+    /// One thing on the page, by its mark (`@12`) or the name it shows.
+    Named(String),
+}
+
+impl From<At> for Target {
+    fn from(at: At) -> Self {
+        Self::At(at)
+    }
+}
+
+/// One thing on the page, as [`What::See`] lists it.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Mark {
+    /// `@12`: it, until the page is seen again.
+    pub at: String,
+    pub role: String,
+    pub name: String,
+    pub state: String,
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum What {
@@ -31,21 +56,42 @@ pub enum What {
     State,
     /// The value of a JavaScript expression, awaited.
     Eval(String),
-    /// The page as a PNG, written to this path.
-    Shot(PathBuf),
-    Hover(At),
-    Click(At),
+    /// A [`Mark`] for each thing on the page.
+    See,
+    /// The page as a PNG, or only what's `of`, written to a path.
+    Shot {
+        to: PathBuf,
+        of: Option<Target>,
+    },
+    Hover(Target),
+    Click(Target),
     Drag {
-        from: At,
-        to: At,
+        from: Target,
+        to: Target,
     },
     /// Down by this many pixels, up when negative.
     Scroll {
-        at: At,
+        at: Target,
         by: i32,
     },
     /// Text, to whatever has focus on the page.
     Type(String),
+    /// One key with others held: `cmd+k`.
+    Key(String),
+    /// Sets a dropdown or a color.
+    Pick {
+        target: String,
+        value: String,
+    },
+    /// Once this text is on the page.
+    Wait(String),
+    /// What the page said to its console since it loaded.
+    Console,
+    /// Sizes the window's page, in CSS pixels.
+    Size {
+        width: f64,
+        height: f64,
+    },
     /// What the next open or save dialog gives back. Without one it's
     /// cancelled.
     Answer(PathBuf),
