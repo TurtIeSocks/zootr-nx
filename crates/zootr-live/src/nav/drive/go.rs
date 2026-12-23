@@ -22,10 +22,16 @@ use zootr_derive::nav::kinds;
 use zootr_game::gamedata::GameData;
 use zootr_game::placed::Placement;
 
-/// `went`, then a warp begun at `start` that left Link `left` m off.
-fn warped(went: Went, start: Instant, left: f32) -> Went {
+/// `went`, then a warp begun at `start` that left Link `left` m off, given
+/// up when the game had `thrown` him back.
+fn warped(went: Went, start: Instant, left: f32, thrown: bool) -> Went {
+    let (result, reason) = match thrown {
+        true => (Done::GaveUp, Some(Reason::ThrownBack)),
+        false => (Done::Warped, went.reason),
+    };
     Went {
-        result: Done::Warped,
+        result,
+        reason,
         secs: went.secs + start.elapsed().as_secs_f32(),
         left: Some(left),
         ..went
@@ -64,7 +70,12 @@ pub fn go<M: Memory, I: Input>(
             }
         }
     };
-    let warp = || crate::dev::stand::warp(dev, romfs, game, &picked.target(), Default::default());
+    let warp = || {
+        let target = picked.target();
+        let warped = crate::dev::stand::warp(dev, romfs, game, &target, Default::default())?;
+        let thrown = warped.thrown.is_some();
+        Ok((warped, thrown))
+    };
     let went = go_using(dev, input, (romfs, game), picked, how, warp, using)?;
     Ok(Gone {
         went: went.went,
@@ -86,7 +97,7 @@ pub struct Walk<W, U> {
 }
 
 /// [`go`], the warp beside the placement made by `warp` (no side asked),
-/// and the use by `using` once Link is near: handed the drive that walked
+/// which says whether the game threw Link back off it, and the use by `using` once Link is near: handed the drive that walked
 /// him there, the map's graph, the placement, and whether he is under
 /// water.
 pub fn go_using<M: Memory, I: Input, W, U>(
@@ -95,7 +106,7 @@ pub fn go_using<M: Memory, I: Input, W, U>(
     (romfs, game): (&Romfs, &Path),
     picked: &Picked,
     how: &How,
-    warp: impl FnOnce() -> Result<W>,
+    warp: impl FnOnce() -> Result<(W, bool)>,
     using: impl FnOnce(&mut Drive<'_, Dev<M>, I>, &Graph, &Placement, bool) -> Result<U>,
 ) -> Result<Walk<W, U>> {
     let level = here::level(dev, romfs, game)?;
@@ -118,7 +129,7 @@ pub fn go_using<M: Memory, I: Input, W, U>(
         Some(top) => {
             let start = Instant::now();
             dev.warp(top)?;
-            warped(Went::here(), start, flat(dev.link()?, top))
+            warped(Went::here(), start, flat(dev.link()?, top), false)
         }
         None => drive.walk(&graph, goal, ARRIVE)?,
     };
@@ -136,8 +147,9 @@ pub fn go_using<M: Memory, I: Input, W, U>(
     let mut warped_by = None;
     if no_route(&went) {
         let start = Instant::now();
-        warped_by = Some(warp()?);
-        went = warped(went, start, flat(dev.link()?, goal));
+        let (by, thrown) = warp()?;
+        warped_by = Some(by);
+        went = warped(went, start, flat(dev.link()?, goal), thrown);
     }
     // A block can leave Link already in reach, which `use` judges itself.
     let near =
@@ -156,4 +168,25 @@ pub fn go_using<M: Memory, I: Input, W, U>(
         used,
         climb: kinds::climbs(&placement.name),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_warp_the_game_threw_back_ends_the_walk_given_up() {
+        let no_route = Went {
+            result: Done::GaveUp,
+            reason: Some(Reason::NoRoute),
+            ..Went::here()
+        };
+        let went = |thrown| warped(no_route, Instant::now(), 40.0, thrown);
+        assert_eq!(went(false).result, Done::Warped);
+        let back = went(true);
+        assert_eq!(
+            (back.result, back.reason),
+            (Done::GaveUp, Some(Reason::ThrownBack))
+        );
+    }
 }

@@ -163,12 +163,15 @@ impl Server {
     }
 }
 
+/// Whether the game put Link back off the spot the warp left him on.
+fn thrown(arrived: &arrive::Arrived) -> bool {
+    (arrived.beside.as_ref()).is_some_and(|b| b.thrown.is_some())
+}
+
 /// `warp`'s answer: done as the warp's word, given up as thrown back when
 /// the game undid it, with where Link stands and its verdict.
 fn warped_said(arrived: &arrive::Arrived) -> Said {
-    let beside = arrived.beside.as_ref();
-    let went = arrived.went.or(beside.map(|b| b.done));
-    let thrown = beside.is_some_and(|b| b.thrown.is_some());
+    let went = arrived.went.or(arrived.beside.as_ref().map(|b| b.done));
     let (link, verdict) = match &arrived.landed {
         Landing::Read(at) => (Some(Link::placed(at)), at.verdict.to_string()),
         Landing::Unread(verdict) => (None, verdict.to_string()),
@@ -176,7 +179,7 @@ fn warped_said(arrived: &arrive::Arrived) -> Said {
     let why = format!("{}; {verdict}", first(arrived));
     Said {
         link,
-        ..told(!thrown, went.unwrap_or("arrived"), why, arrived)
+        ..told(!thrown(arrived), went.unwrap_or("arrived"), why, arrived)
     }
 }
 
@@ -202,7 +205,11 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         budget: drive::BUDGET,
     };
     let to = To::Target(picked.target());
-    let warp = || arrive::arrive(dev, reader, &to, None, Spot::default(), None, &[]);
+    let warp = || {
+        let arrived = arrive::arrive(dev, reader, &to, None, Spot::default(), None, &[])?;
+        let thrown = thrown(&arrived);
+        Ok((arrived, thrown))
+    };
     let mut turn = None;
     let using = |drive: &mut Drive<'_, Dev, Box<dyn Input + Send>>,
                  _: &Graph,
@@ -342,6 +349,9 @@ impl fmt::Display for Walked {
                 shove::LOOK
             )?,
             _ => {}
+        }
+        if let (Some(Reason::ThrownBack), Some(warped)) = (self.went.reason, &self.warped) {
+            write!(f, "; {}", first(warped))?;
         }
         match &self.used {
             Some(touched) => write!(f, ", then {}", first(touched)),
@@ -540,6 +550,16 @@ mod tests {
             (&json!("done"), &json!("warped")),
             "{held}"
         );
+        // The same warp, made by a `go` with no route.
+        let gone = walked_said(&Walked {
+            warped: Some(arrived(Some(Thrown {
+                at: [-38.0, 104.8, 100.0],
+                off: 0.0,
+            }))),
+            ..walked(went(Done::GaveUp, Some(Reason::ThrownBack)), None)
+        });
+        assert_eq!(gone.outcome, "thrown back");
+        assert!(gone.why.contains("to -38.0,104.8,100.0"), "{gone}");
     }
 
     fn went(result: Done, reason: Option<Reason>) -> Went {
@@ -552,16 +572,20 @@ mod tests {
         }
     }
 
-    /// `go`'s answer to `went`, and to `used` after it.
-    fn gone(went: Went, used: Option<Touched>) -> Said {
-        walked_said(&Walked {
+    fn walked(went: Went, used: Option<Touched>) -> Walked {
+        Walked {
             went,
             breach: None,
             warped: None,
             used,
             climb: false,
             in_way: None,
-        })
+        }
+    }
+
+    /// `go`'s answer to `went`, and to `used` after it.
+    fn gone(went: Went, used: Option<Touched>) -> Said {
+        walked_said(&walked(went, used))
     }
 
     #[test]
