@@ -281,7 +281,7 @@ fn vowel(name: &[Part], rng: &mut Rng) -> Option<Edits> {
     if spots.is_empty() {
         return None;
     }
-    let (word, i, old) = &spots[rng.below(spots.len() as u64) as usize];
+    let (word, i, old) = rng.pick(&spots);
     let low = old.to_lowercase().next().unwrap_or(*old);
     let script = if CYRILLIC.contains(&low) || ('а'..='я').contains(&low) || low == 'ё' {
         CYRILLIC
@@ -289,7 +289,7 @@ fn vowel(name: &[Part], rng: &mut Rng) -> Option<Edits> {
         LATIN
     };
     let others: Vec<char> = script.into_iter().filter(|&c| c != low).collect();
-    let new = others[rng.below(others.len() as u64) as usize];
+    let new = *rng.pick(&others);
     let new = match old.is_uppercase() {
         true => new.to_uppercase().next().unwrap_or(new),
         false => new,

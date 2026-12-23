@@ -599,7 +599,7 @@ mod tests {
         let texture = romfs.read(&textures[0]).unwrap();
         let name = ounce_formats::top_level(&texture).unwrap().name;
         let to = format!("Q{}", &name[1..]);
-        let new = format!("Tex/{to}.bntx.zs");
+        let new = crate::textures::path(&to);
         put(&new, &ounce_formats::rename(&texture, &name, &to).unwrap());
 
         let mut builder = ModBuilder::new(&romfs, &mod_dir).unwrap();

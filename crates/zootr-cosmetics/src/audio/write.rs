@@ -159,13 +159,11 @@ fn give(slink: Vec<u8>, graph: &mut Byml, slot: &Track, call: Call, song: &str) 
 /// The voice calls of `user` in the cue `stem`: `stem` and a number, or
 /// numbers (`_01`, `00`, `_03_02`), maybe an `_alt` take, in their order.
 pub(super) fn variants(slink: &[u8], user: &str, stem: &str) -> Result<Vec<(String, XlinkCall)>> {
-    takes(slink, user, |name, fields| {
+    let found = takes(slink, user, |name, fields| {
         is_variant(name, stem) && fields.contains(&(2, VOICE))
-    })
-    .and_then(|found| match found.is_empty() {
-        true => bail!("{user} has no voice calls {stem}"),
-        false => Ok(found),
-    })
+    })?;
+    ensure!(!found.is_empty(), "{user} has no voice calls {stem}");
+    Ok(found)
 }
 
 /// The calls of `user` in the sound cue `stem`: as [`variants`], or the
@@ -198,15 +196,13 @@ fn sfx_takes(
         Some(start) => name.starts_with(start),
         None => name == stem || is_variant(name, stem),
     };
-    takes(slink, user, |name, fields| {
+    let found = takes(slink, user, |name, fields| {
         named(name)
             && (fields.iter()).any(|&(bit, s)| bit == 1 && !s.contains("Blank"))
             && keep(fields)
-    })
-    .and_then(|found| match found.is_empty() {
-        true => bail!("{user} has no sound calls {stem}"),
-        false => Ok(found),
-    })
+    })?;
+    ensure!(!found.is_empty(), "{user} has no sound calls {stem}");
+    Ok(found)
 }
 
 /// `user`'s asset calls that `keep` takes by name and fields, in order.

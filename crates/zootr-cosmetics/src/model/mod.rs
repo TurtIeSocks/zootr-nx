@@ -1,7 +1,7 @@
 //! A model of the game's as glTF, for editing outside it: its skeleton in
 //! bind pose, each shape a skinned mesh, and each material's albedo.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -10,6 +10,7 @@ use ounce_romfs::Romfs;
 use serde_json::{Value, json};
 
 use crate::colors::model::is_albedo;
+use crate::textures;
 
 mod import;
 pub use import::{Imported, Map, import};
@@ -46,10 +47,9 @@ pub fn export(romfs: &Romfs, dump: &Path, model: &str, out: &Path) -> Result<Exp
     let data = read_all(romfs, dump, std::slice::from_ref(&rel))?
         .remove(&rel)
         .with_context(|| format!("no {rel} in the dump"))?;
-    let tex = |name: &str| format!("Tex/{name}.bntx.zs");
     let albedos: Vec<String> = (ounce_formats::materials(&data)?.iter())
         .filter_map(|m| m.textures.iter().find(|t| is_albedo(t)))
-        .map(|t| plain(t).map(tex))
+        .map(|t| plain(t).map(textures::path))
         .collect::<Result<_>>()?;
     let found = read_all(romfs, dump, &albedos)?;
     let dir = out.parent().unwrap_or(Path::new("."));
@@ -59,7 +59,7 @@ pub fn export(romfs: &Romfs, dump: &Path, model: &str, out: &Path) -> Result<Exp
         .context("no file name")?
         .to_string_lossy();
     let (doc, bin, images) = gltf(&data, &bin_name, |albedo| {
-        let file = found.get(&tex(albedo))?;
+        let file = found.get(&textures::path(albedo))?;
         Some(ounce_formats::top_level(file).and_then(|t| crate::pictures::png(&t)))
     })?;
     std::fs::write(dir.join(&*bin_name), bin)?;
@@ -67,16 +67,15 @@ pub fn export(romfs: &Romfs, dump: &Path, model: &str, out: &Path) -> Result<Exp
         std::fs::write(dir.join(format!("{name}.png")), png)?;
     }
     std::fs::write(out, serde_json::to_vec_pretty(&doc)?)?;
-    let mut missing: Vec<String> = (albedos.into_iter())
+    let missing: BTreeSet<String> = (albedos.into_iter())
         .filter(|a| !found.contains_key(a))
         .collect();
-    missing.dedup();
     let count = |key: &str| doc[key].as_array().map_or(0, Vec::len);
     Ok(Exported {
         joints: count("nodes") - count("meshes"),
         meshes: count("meshes"),
         images: images.len(),
-        missing,
+        missing: missing.into_iter().collect(),
     })
 }
 

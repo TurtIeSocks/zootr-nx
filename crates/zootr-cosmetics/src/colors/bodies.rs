@@ -16,6 +16,7 @@ use super::{
 use crate::copies::Shows;
 use crate::known::{self, ActorName, Name, actor};
 use crate::n;
+use crate::textures;
 
 /// Link's models an actor named otherwise draws, by the model's name: the
 /// opening's child and Dark Link. Every other is drawn by its namesake.
@@ -68,12 +69,18 @@ impl Bodies {
 
     /// The model the game draws where Link's `model` was.
     pub fn drawn<'a>(&'a self, model: &'a str) -> &'a str {
-        self.0.get(model).map_or(model, String::as_str)
+        self.instead_of(model).unwrap_or(model)
+    }
+
+    /// The model the game draws in place of Link's `model`, when that's
+    /// another.
+    pub fn instead_of(&self, model: &str) -> Option<&str> {
+        self.0.get(model).map(String::as_str)
     }
 
     /// `model`, then the model drawn in its place when that's another.
     pub fn with_drawn<'a>(&'a self, model: &'a str) -> impl Iterator<Item = &'a str> {
-        std::iter::once(model).chain(self.0.get(model).map(String::as_str))
+        std::iter::once(model).chain(self.instead_of(model))
     }
 
     /// Each vanilla model and the model drawn in its place.
@@ -219,7 +226,7 @@ pub(super) struct Copied {
 
 impl Copied {
     pub(super) fn path(&self) -> String {
-        format!("Tex/{}.bntx.zs", self.texture)
+        textures::path(&self.texture)
     }
 
     pub(super) fn paint(&self, builder: &mut ModBuilder) -> Result<()> {
@@ -264,7 +271,7 @@ pub(super) fn land(
             by_material: true,
             ..job
         };
-        let path = format!("Tex/{}.bntx.zs", landing.texture);
+        let path = textures::path(&landing.texture);
         let by_name = |t: &Tex| {
             let mut aliases = t.copy.iter().flat_map(|c| c.aliases.iter());
             t.name.is_none() && (t.path() == path || aliases.any(|(a, _)| *a == landing.texture))
@@ -309,7 +316,7 @@ pub fn landed(romfs: &Romfs, palette: &'static Palette) -> Vec<(String, &'static
     let bodies = Bodies::read(&read);
     let landings = landings(&read, &bodies, [palette]).into_iter();
     let redraws = |texture: &str| {
-        let rel = format!("Tex/{texture}.bntx.zs");
+        let rel = textures::path(texture);
         romfs.layer_of(&rel).is_none()
             || read(&rel).is_ok_and(|d| ounce_formats::format(&d).is_ok_and(ounce_formats::redraws))
     };
@@ -478,10 +485,6 @@ mod tests {
         (data, albedo.clone())
     }
 
-    fn tex(name: &str) -> String {
-        format!("Tex/{name}.bntx.zs")
-    }
-
     /// A mod's model with materials of its own gets a marked copy of the
     /// cloth its material of Link's cap cloth's name samples, painted
     /// with the Kokiri Tunic, and names it; the boy's own model and cloth
@@ -502,8 +505,8 @@ mod tests {
             names(&model, &copy) && !names(&model, &cloth),
             "it names {copy}"
         );
-        let painted = top_level(&built(&tex(&copy))).unwrap().rgba;
-        let vanilla = romfs.read(&tex(&cloth)).unwrap();
+        let painted = top_level(&built(&textures::path(&copy))).unwrap().rgba;
+        let vanilla = romfs.read(&textures::path(&cloth)).unwrap();
         let vanilla = top_level(&vanilla).unwrap().rgba;
         assert_ne!(painted, vanilla, "{copy} is painted");
         let hue = super::super::paint::hsv(PURPLE).0;
@@ -512,9 +515,31 @@ mod tests {
             super::super::paint::mean(&painted, near).is_some(),
             "and purple"
         );
-        assert!(!written(&tex(&cloth)), "the boys keep theirs");
+        assert!(!written(&textures::path(&cloth)), "the boys keep theirs");
         let gradient = name(files::ADULT_HAIR.path());
         assert!(names(&model, gradient), "his hair is left alone");
+    }
+
+    /// A mod may point the child's actor at a model the game has, which no
+    /// mod's file replaces: it isn't held to Link's colors, and the seed
+    /// builds with a note of what it couldn't take.
+    #[test]
+    fn a_seed_builds_with_link_drawn_as_one_of_the_games_people() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let boy = model(&|p| romfs.read(p), actor::NPC_KOKIRI_005_CHILD, "");
+        let shown = boy.strip_prefix("Model/").unwrap();
+        let shown = shown.split('.').next().unwrap();
+        let dir = scratch::dir("zootr-colors-game-model");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let pack = ounce_romfs::pack_file(actor::PLAYER_CHILD);
+        let pointed = pointed(&romfs, actor::PLAYER_CHILD, shown);
+        builder.write(&pack, &pointed).unwrap();
+        assert_eq!(model(&|p| builder.read(p), actor::PLAYER_CHILD, ""), boy);
+        let colors: Colors = [("hair".to_owned(), Picked::of([40, 90, 230]))].into();
+        let notes = super::super::write(&mut builder, &colors, &[pack]).unwrap();
+        assert!(notes.iter().any(|n| n.contains(&boy)), "{notes:?}");
     }
 
     /// A mod's model that is Link's under another name: every copy his own

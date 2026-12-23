@@ -171,7 +171,7 @@ fn painted(data: &[u8], path: &str, mark: u8, color: Color) -> Result<(String, V
     let (part, to) = (GREEN.into(), paint::hsv(color));
     paint::shift(&mut top.rgba, &[Band { part, to }]);
     let drawn = ounce_formats::redraw(&data, &top.rgba, |_, _| false)?;
-    Ok((format!("Tex/{copy}.bntx.zs"), drawn))
+    Ok((crate::textures::path(&copy), drawn))
 }
 
 #[cfg(test)]

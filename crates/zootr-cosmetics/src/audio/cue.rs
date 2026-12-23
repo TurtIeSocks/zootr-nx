@@ -1,26 +1,28 @@
-//! Sound cues (stage 7): a cue plays another user's cue once that user's
+//! Sound cues: a cue plays another user's cue once that user's
 //! bank loads beside its own.
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
 
 use crate::known::field;
+
+/// The bank list's rows, by user.
+fn table(doc: &BymlDoc) -> Result<&BymlMap> {
+    let rows = doc.root.as_map()?.get(field::BARSLIST_TABLE.get());
+    Ok(rows
+        .with_context(|| format!("no {}", field::BARSLIST_TABLE))?
+        .as_map()?)
+}
 
 /// Every user the bank list gives a bank, by name.
 pub fn banked_users(banks: &[u8]) -> Result<Vec<String>> {
     let doc = BymlDoc::parse(banks)?;
-    let table = (doc.root.as_map()?.get(field::BARSLIST_TABLE.get()))
-        .with_context(|| format!("no {}", field::BARSLIST_TABLE))?
-        .as_map()?;
-    Ok(table.keys().map(|k| k.to_string()).collect())
+    Ok(table(&doc)?.keys().map(|k| k.to_string()).collect())
 }
 
 /// `user`'s banks in the bank list.
 pub fn banks_of<'a>(doc: &'a BymlDoc, user: &str) -> Result<Vec<&'a str>> {
-    let table = (doc.root.as_map()?.get(field::BARSLIST_TABLE.get()))
-        .with_context(|| format!("no {}", field::BARSLIST_TABLE))?
-        .as_map()?;
-    let row = (table.get(user)).with_context(|| format!("{user} has no banks"))?;
+    let row = (table(doc)?.get(user)).with_context(|| format!("{user} has no banks"))?;
     let Some(Byml::Array(list)) = row.as_map()?.get(field::BARS.get()) else {
         bail!("{user} has no {}", field::BARS);
     };

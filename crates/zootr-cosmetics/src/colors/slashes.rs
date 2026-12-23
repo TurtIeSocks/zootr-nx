@@ -30,9 +30,16 @@ pub(super) fn paint_calls(file: &[u8], jobs: &[Job]) -> Result<Vec<u8>> {
 /// Fails unless `write`'s call plays an effect in `file` with no tint.
 pub(super) fn check_call(file: &[u8], write: &Write) -> Result<()> {
     let (user, call) = called(write)?;
-    let tint = xlink_tint(file, user, call)?;
+    let tint = tint_of(file, write)?;
     ensure!(tint.is_none(), "{user}'s {call} is tinted {tint:?}");
     Ok(())
+}
+
+/// The tint `write`'s call has in `file`, if any. Fails when it plays no
+/// effect there.
+pub(super) fn tint_of(file: &[u8], write: &Write) -> Result<Option<[f32; 3]>> {
+    let (user, call) = called(write)?;
+    xlink_tint(file, user, call)
 }
 
 fn called(write: &Write) -> Result<(&'static ItemName, &'static Name)> {

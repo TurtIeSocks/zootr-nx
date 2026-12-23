@@ -20,7 +20,7 @@ use crate::rng::Rng;
 pub enum PoolMode {
     /// Every track plays its own.
     Vanilla,
-    /// A permutation within each band: every song plays somewhere.
+    /// Within each band, no song plays twice until each has played once.
     Shuffle,
     /// Each slot draws any song in its band, repeats allowed.
     Random,
@@ -100,8 +100,7 @@ pub fn resolve(draft: &Draft, seed: u64, custom: &[Song]) -> Result<Audio> {
             }
             PoolMode::Shuffle | PoolMode::Random => {}
         }
-        let id = ounce_formats::fnv1a(pool.name().as_bytes()) as u64;
-        let mut rng = Rng::new(seed ^ id.rotate_left(32));
+        let mut rng = Rng::named(seed, pool.name());
         let bands: BTreeSet<usize> = tracks.iter().map(|t| t.band()).collect();
         for band in bands {
             let here: Vec<&Track> = tracks
@@ -126,7 +125,7 @@ pub fn resolve(draft: &Draft, seed: u64, custom: &[Song]) -> Result<Audio> {
                         deck.pop()
                     }
                     PoolMode::Random if songs.is_empty() => None,
-                    PoolMode::Random => Some(songs[rng.below(songs.len() as u64) as usize]),
+                    PoolMode::Random => Some(*rng.pick(&songs)),
                     PoolMode::Vanilla | PoolMode::Chaos => unreachable!("dealt above"),
                 };
                 if let Some(donor) = donor {
@@ -186,18 +185,6 @@ fn put(out: &mut Audio, slot: &Track, donor: &str) {
     };
 }
 
-/// `draft` as CLI flags, each `(flag, value)`: `--audio POOL=MODE`,
-/// `--track SLOT=SONG`, then `--n64-pool PATH=POOL[,POOL]`.
-pub fn args(draft: &Draft) -> Vec<(&'static str, String)> {
-    let pools = (draft.pools.iter()).map(|(p, m)| ("audio", format!("{}={}", p.name(), mode(*m))));
-    let tracks = (draft.tracks.iter()).map(|(s, v)| ("track", format!("{s}={v}")));
-    let n64 = (draft.n64_pools.iter()).map(|(path, pools)| {
-        let pools: Vec<_> = pools.iter().map(|p| p.name()).collect();
-        ("n64-pool", format!("{path}={}", pools.join(",")))
-    });
-    pools.chain(tracks).chain(n64).collect()
-}
-
 /// One `--n64-pool PATH=POOL[,POOL]`: the pools an N64 song joins, by
 /// its path (`N64/<title>`, `audio songs` lists them).
 pub fn parse_n64_pool(arg: &str) -> Result<(String, Vec<Pool>)> {
@@ -208,15 +195,6 @@ pub fn parse_n64_pool(arg: &str) -> Result<(String, Vec<Pool>)> {
         .map(|p| value("pool", p))
         .collect::<Result<_>>()?;
     Ok((path.to_owned(), pools))
-}
-
-fn mode(mode: PoolMode) -> &'static str {
-    match mode {
-        PoolMode::Vanilla => "vanilla",
-        PoolMode::Shuffle => "shuffle",
-        PoolMode::Random => "random",
-        PoolMode::Chaos => "chaos",
-    }
 }
 
 /// The draft that builds `audio` again: a seed in voice chaos gives the
@@ -371,26 +349,12 @@ mod tests {
     }
 
     #[test]
-    fn a_draft_comes_back_from_its_args() {
-        let mut draft = all(PoolMode::Shuffle);
-        draft.tracks.insert("market".into(), "zora-domain".into());
-        let n64 = vec![Pool::Battle, Pool::Area];
-        draft.n64_pools.insert("N64/Kokiri Forest".into(), n64);
-        let mut back = Draft::default();
-        for (flag, value) in args(&draft) {
-            match flag {
-                "audio" => drop(
-                    back.pools
-                        .insert(parse_pool(&value).unwrap().0, parse_pool(&value).unwrap().1),
-                ),
-                "n64-pool" => back.n64_pools.extend([parse_n64_pool(&value).unwrap()]),
-                _ => drop(back.tracks.insert(
-                    parse_track(&value).unwrap().0,
-                    parse_track(&value).unwrap().1,
-                )),
-            }
-        }
-        assert_eq!(back, draft);
+    fn an_option_names_a_track_or_an_n64_songs_pools() {
+        let (slot, song) = parse_track("market=zora-domain").unwrap();
+        assert_eq!((&*slot, &*song), ("market", "zora-domain"));
+        let (path, pools) = parse_n64_pool("N64/Kokiri Forest=battle,area").unwrap();
+        assert_eq!(path, "N64/Kokiri Forest");
+        assert_eq!(pools, [Pool::Battle, Pool::Area]);
     }
 
     /// Chaos marks every voice slot but those kept, only NPC voices take

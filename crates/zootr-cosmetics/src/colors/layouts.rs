@@ -7,12 +7,17 @@ use anyhow::{Context, Result, ensure};
 
 use super::{Job, Kind, Write, hex};
 
-/// `archive` with each of its layout jobs written, each checked first
-/// against `game`, the archive as the game has it.
-pub(super) fn paint_archive(archive: &[u8], game: &[u8], jobs: &[Job]) -> Result<Vec<u8>> {
+/// `archive` with each of its layout jobs written, each `checked` first
+/// against `game`, the archive as the game has it (not in a mod's).
+pub(super) fn paint_archive(
+    archive: &[u8],
+    game: &[u8],
+    jobs: &[Job],
+    checked: bool,
+) -> Result<Vec<u8>> {
     let mut data = archive.to_vec();
     for job in jobs {
-        let at = check_layout(archive, game, job.write).with_context(|| job.palette.id)?;
+        let at = check_layout(archive, game, job.write, checked).with_context(|| job.palette.id)?;
         let rgb = job.goal.map(|c| c as f32 / 255.0);
         for at in at {
             ounce_formats::set_rgb(&mut data, at, rgb);
@@ -22,11 +27,17 @@ pub(super) fn paint_archive(archive: &[u8], game: &[u8], jobs: &[Job]) -> Result
 }
 
 /// Where the entries `write` changes are in `archive`: each one holding
-/// its color in a layout it names, in every copy. Fails unless the layouts
+/// its color in a layout it names, in every copy. Fails when there's none,
+/// when a layout's copies differ, or, when `checked`, unless the layouts
 /// `game` (the archive as the game has it) holds too have as many as
-/// recorded, or when a layout's copies differ. A layout the seed added (the
+/// recorded: a mod's archive may have changed some. A layout the seed added (the
 /// Randomizer tab's page) is painted with the rest but not counted.
-pub(super) fn check_layout(archive: &[u8], game: &[u8], write: &Write) -> Result<Vec<usize>> {
+pub(super) fn check_layout(
+    archive: &[u8],
+    game: &[u8],
+    write: &Write,
+    checked: bool,
+) -> Result<Vec<usize>> {
     let Kind::Layout {
         prefix,
         vanilla,
@@ -62,8 +73,9 @@ pub(super) fn check_layout(archive: &[u8], game: &[u8], write: &Write) -> Result
         .filter(|(name, _)| games.contains(*name))
         .map(|(_, n)| n)
         .sum();
+    ensure!(!out.is_empty(), "{} isn't in {prefix}*", hex(vanilla));
     ensure!(
-        got == count,
+        !checked || got == count,
         "{} is in {got} entries of {prefix}* where {count} were recorded",
         hex(vanilla)
     );
@@ -97,6 +109,58 @@ mod tests {
         assert!(!written.iter().any(|w| w == files::NOTES_UI), "{written:?}");
     }
 
+    /// Where the first text `write` changes in `game` is, in each copy of
+    /// its layout.
+    fn first_text(game: &[u8], write: &Write) -> Vec<usize> {
+        let at = check_layout(game, game, write, true).unwrap();
+        let Kind::Layout { prefix, .. } = write.kind else {
+            panic!("not a layout")
+        };
+        let named = |n: &str| n.starts_with(prefix) && n.ends_with(LAYOUT);
+        let layouts = ounce_formats::copies_where(game, named).unwrap();
+        let holds = |copy: &std::ops::Range<usize>| at.iter().find(|a| copy.contains(a)).copied();
+        let first = layouts.iter().find(|(_, copy)| holds(copy).is_some());
+        let name = &first.unwrap().0;
+        let copies = layouts.iter().filter(|(n, _)| n == name);
+        copies.filter_map(|(_, copy)| holds(copy)).collect()
+    }
+
+    /// A mod's menu with one text of another color isn't counted against
+    /// the game's: the texts it kept are painted.
+    #[test]
+    fn a_mods_menu_paints_the_texts_it_kept() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let common = |w: &&Write| matches!(w.kind, Kind::Layout { archive, .. } if archive == files::COMMON_UI);
+        let write_of = palette("ui-text").unwrap().writes.iter().find(common);
+        let game = romfs.read(files::COMMON_UI).unwrap();
+        let at = check_layout(&game, &game, write_of.unwrap(), true).unwrap();
+        let mut theirs = game.clone();
+        let rgb = |data: &[u8], at: usize| data[at..at + 12].to_vec();
+        let one = rgb(&game, at[0]);
+        // Every copy of the first layout's first text.
+        let first = first_text(&game, write_of.unwrap());
+        for &at in &first {
+            ounce_formats::set_rgb(&mut theirs, at, [0.25, 0.5, 0.75]);
+        }
+        let dir = scratch::dir("zootr-colors-mod-menu");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        builder.write(files::COMMON_UI, &theirs).unwrap();
+        let colors: Colors = [("ui-text".to_owned(), Picked::of([230, 80, 170]))].into();
+        let modded = [files::COMMON_UI.to_owned()];
+        let notes = write(&mut builder, &colors, &modded).unwrap();
+        assert!(notes.is_empty(), "{notes:?}");
+        let built = builder.read(files::COMMON_UI).unwrap();
+        let kept = *at.iter().find(|a| !first.contains(a)).unwrap();
+        assert_ne!(rgb(&built, kept), one, "a text the mod kept is painted");
+        assert_eq!(
+            rgb(&built, first[0]),
+            rgb(&theirs, first[0]),
+            "its own isn't"
+        );
+    }
+
     /// A layout the seed adds, as the Randomizer tab's page copies Key
     /// Items', is painted with the game's own, which alone are counted.
     #[test]
@@ -116,8 +180,8 @@ mod tests {
         );
         let mut checked = 0;
         for write in common {
-            let theirs = check_layout(&game, &game, write).unwrap();
-            let all = check_layout(&added, &game, write).unwrap();
+            let theirs = check_layout(&game, &game, write, true).unwrap();
+            let all = check_layout(&added, &game, write, true).unwrap();
             assert!(all.len() > theirs.len(), "the added layout is painted too");
             checked += 1;
         }

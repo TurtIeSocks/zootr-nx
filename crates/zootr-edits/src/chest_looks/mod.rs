@@ -25,11 +25,11 @@ use crate::key_tints;
 use crate::keys::{self, DUNGEONS, KeyPlace};
 use crate::known::{ActorName, ItemName, Name, actor, field, item, texture};
 use crate::marks::paint::{Canvas, GOLD, sample};
-use crate::marks::texture_file;
 use crate::paint::Color;
 use crate::paths::model_file;
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
+use zootr_game::textures;
 
 /// A chest's look, by what it holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -304,8 +304,8 @@ fn paint_all(romfs: &Romfs) -> Result<Vec<Added>> {
     for model in &MODELS {
         let like = model_file(PROJECT, model.fmdb);
         let data = romfs.read(&like)?;
-        let albedo = romfs.read(&texture_file(model.albedo))?;
-        let metal = top_level(&romfs.read(&texture_file(model.metal))?)?;
+        let albedo = romfs.read(&textures::path(model.albedo))?;
+        let metal = top_level(&romfs.read(&textures::path(model.metal))?)?;
         for look in Look::all() {
             files.push(painted_albedo(&albedo, model, &metal, &emblems, look)?);
             let file = model_file(&copy(PROJECT, look)?, &copy(model.fmdb, look)?);
@@ -360,8 +360,8 @@ fn painted_albedo(
         |x, y| !canvas.is_painted(x, y),
     )?;
     Ok(Added::file(
-        texture_file(&name),
-        &texture_file(albedo),
+        textures::path(&name),
+        &textures::path(albedo),
         painted,
     ))
 }
@@ -425,8 +425,8 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
     std::fs::create_dir_all(out)?;
     let emblems = Emblems::load(romfs)?;
     for model in &MODELS {
-        let metal = top_level(&romfs.read(&texture_file(model.metal))?)?;
-        let host = top_level(&romfs.read(&texture_file(model.albedo))?)?;
+        let metal = top_level(&romfs.read(&textures::path(model.metal))?)?;
+        let host = top_level(&romfs.read(&textures::path(model.albedo))?)?;
         for look in Look::all() {
             let mut canvas = Canvas::new(host.clone());
             paint(&mut canvas, model, &metal, &emblems, look)?;
@@ -576,8 +576,8 @@ mod tests {
         };
         let emblems = Emblems::load(&romfs).unwrap();
         for model in &MODELS {
-            let metal = top_level(&romfs.read(&texture_file(model.metal)).unwrap()).unwrap();
-            let host = top_level(&romfs.read(&texture_file(model.albedo)).unwrap()).unwrap();
+            let metal = top_level(&romfs.read(&textures::path(model.metal)).unwrap()).unwrap();
+            let host = top_level(&romfs.read(&textures::path(model.albedo)).unwrap()).unwrap();
             let (w, h) = (host.width, host.height);
             // The metal's at the top of both sheets, the wood at the bottom.
             let (top, bottom) = ((w / 2, h / 20), (w / 2, h - h / 20));

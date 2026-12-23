@@ -10,6 +10,7 @@ publish.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 gltf.workspace = true
+percent-encoding.workspace = true
 log.workspace = true
 n64-audio.workspace = true
 opus-pure.workspace = true

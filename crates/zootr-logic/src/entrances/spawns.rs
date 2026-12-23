@@ -235,8 +235,8 @@ impl Pool {
             if regions.is_empty() {
                 return Spawns::default().of(era).clone();
             }
-            let of = &regions[rng.below(regions.len() as u64) as usize];
-            of[rng.below(of.len() as u64) as usize].clone()
+            let of = rng.pick(&regions);
+            (*rng.pick(of)).clone()
         };
         let child = pick(Era::Child, rng, None);
         let adult = pick(Era::Adult, rng, Some(child.area()));

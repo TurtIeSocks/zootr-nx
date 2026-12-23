@@ -149,7 +149,7 @@ pub fn chaos(builder: &mut ModBuilder, slots: &[&Track], seed: u64) -> Result<()
         let mut draws = vec![];
         for line in &lines[kind] {
             let clips = &pool[emotion(line)];
-            let clip = &clips[rng.below(clips.len() as u64) as usize];
+            let clip = rng.pick(clips);
             if *clip != (kind, line.clone()) {
                 draws.push((line, clip));
             }
