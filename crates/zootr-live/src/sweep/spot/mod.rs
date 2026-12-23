@@ -17,7 +17,7 @@ use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{MESSAGE, Watch, got_other, named, swapped, wielded};
 use super::wield::{self, Wield};
 use crate::dev::hold::{held, preset};
-use crate::dev::{Dev, Place, Quarry, Request};
+use crate::dev::{Dev, Place, Quarry};
 use crate::gear;
 use crate::live;
 use crate::nav::act::{Touch, Used};
@@ -187,7 +187,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             first: Some(event), ..
         } = &p.trigger
         {
-            self.play(event)?;
+            self.play(event, evidence)?;
             self.calm()?;
         }
         if let Trigger::Open {
@@ -395,7 +395,10 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             ) {
                 Ok(slain) => died &= slain.0.iter().all(|s| s.fate.beaten()),
                 Err(e) if gone(&e) => return Err(e),
-                Err(_) => died = false,
+                Err(e) => {
+                    evidence.notes.push(format!("beating {foe}: {e:#}"));
+                    died = false;
+                }
             }
         }
         self.calm()?;
@@ -458,7 +461,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             } => (*at, *face, *counter, *halt, &[][..]),
             Trigger::Play {
                 event, melody, at, ..
-            } => return self.start_play(event, *melody, *at),
+            } => return self.start_play(event, *melody, *at, evidence),
             Trigger::Skip(_) => return Ok(()),
         };
         if let Some(halt) = &halt {
@@ -524,9 +527,10 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         event: &str,
         melody: Option<&str>,
         at: Option<[f32; 3]>,
+        evidence: &mut Evidence,
     ) -> Result<()> {
         if !self.step_in(at)? {
-            self.play(event)?;
+            self.play(event, evidence)?;
         }
         if let Some(song) = melody {
             sleep(OCARINA);
@@ -671,18 +675,18 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
 
     /// Start the event `event`, asking again until it plays: right after a
     /// map loads the game ignores the request, and a cow's event never
-    /// started (Mac, 2026-11-14). An event that ends before a look still
-    /// counts as started.
-    fn play(&mut self, event: &str) -> Result<()> {
+    /// started (Mac, 2026-11-14). One never seen to start is noted, not an
+    /// error: it may have ended before a look.
+    fn play(&mut self, event: &str, evidence: &mut Evidence) -> Result<()> {
         let start = Instant::now();
-        loop {
+        while start.elapsed() < CALM {
             self.calm()?;
-            self.dev.ask(&Request::Play(event.to_owned()))?;
-            sleep(BEAT);
-            if self.dev.state()?.event || start.elapsed() > CALM {
+            if self.dev.start(event)? {
                 return Ok(());
             }
         }
+        evidence.notes.push(format!("{event} wasn't seen to start"));
+        Ok(())
     }
 
     /// Warp Link to `at`, where his step starts the event, and say whether

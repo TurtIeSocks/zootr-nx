@@ -66,14 +66,16 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                     break;
                 }
             }
+        } else {
+            let note = format!("no shelf the cursor reached shows {item}");
+            evidence.notes.push(note);
         }
         Ok(Step::stalled(self.finish("B", None)?))
     }
 
     /// Move the shop cursor onto goods that shelve as `item`, trying each
     /// push from each shelf spot seen and reached until one does, and say
-    /// whether it
-    /// found them. Each spot's goods go to `seen`. The shelves aren't a
+    /// whether it found them. Each spot's goods go to `seen`. The shelves aren't a
     /// grid one push a spot: Kokiri's cursor went 0, 1, 4, 5 pushed right
     /// (Mac, 2026-11-14), so where a push goes is learned, not assumed.
     pub(super) fn shelve(&mut self, item: &str, seen: &mut Vec<String>) -> Result<bool> {
