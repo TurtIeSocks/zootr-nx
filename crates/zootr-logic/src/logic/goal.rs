@@ -7,14 +7,14 @@ use oot_api::Ability;
 use super::{Scan, eras_of};
 use crate::known::{MapName, map};
 use crate::rules::{Book, Ctx, Need};
-use crate::world::Era;
+use crate::world::{Era, NO_START_POS};
 
 /// Where the seed is beaten: Ganondorf's stage.
 pub const GOAL: &MapName = map::GANONDORF_STAGE;
 
 /// Where `ctx`'s seed is won: with Triforce Hunt, at `start`, once its
 /// goal holds, wherever Link stands. Otherwise each exit into [`GOAL`]:
-/// its place, which `at` finds, and what it needs.
+/// the room it leaves from, which `at` finds, and what it needs.
 pub(super) fn exits(
     book: &Book,
     ctx: &Ctx,
@@ -38,7 +38,9 @@ pub(super) fn exits(
                 Some(keys) => Need::All(vec![need.clone(), keys]),
                 None => need.clone(),
             };
-            goal.push((at(&rule.from, era)?, need));
+            for from in rooms.leave(&rule.from, &rule.to, NO_START_POS)? {
+                goal.push((at(&from, era)?, need.clone()));
+            }
         }
     }
     ensure!(!goal.is_empty(), "no exit into {GOAL}");
@@ -175,6 +177,24 @@ mod tests {
                 "{drop:?}"
             );
         }
+    }
+
+    /// The exit into his stage stands at the top of the tower, so a win asks
+    /// for the way up: each floor's enemies beaten.
+    #[test]
+    fn a_win_waits_for_the_towers_floors() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let world = world(&romfs, &[Trials::Done.at(), Bridge::Open.at()]);
+        let top = format!("{}#63", map::INSIDE_GANON_CASTLE);
+        for (at, _) in &world.goal {
+            assert_eq!(world.places[*at].0, top);
+        }
+        let mut have = Have::default();
+        world.items().iter().for_each(|i| have.add(i));
+        assert!(!world.beaten(&have), "every item, and no floor cleared");
+        assert!(world.beaten(&world.play(&have, &Default::default()).have));
     }
 
     /// With the silver rupees moved, all six trials want the four trials'
