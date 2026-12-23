@@ -338,7 +338,7 @@ mod tests {
     use crate::checks::{self, load_banc};
     use crate::game::dev_dump;
     use crate::known::{actor, item};
-    use crate::settings::NewGame;
+    use crate::settings::{NewGame, Setting, Words};
     use crate::world::presence_of;
 
     fn exp(d: &Display, hash: u64) -> &[Op] {
@@ -363,7 +363,7 @@ mod tests {
             (loach.hash, Drop::from(item::HOOKSHOT.get().to_string())),
         ]);
         let new_game = NewGame {
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..Default::default()
         };
         let d = Display::new(

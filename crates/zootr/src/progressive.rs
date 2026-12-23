@@ -13,7 +13,7 @@
 //! the meter.
 use crate::known::ours::name as ours;
 use crate::known::{Name, actor, item};
-use crate::settings::{Bombchus, NewGame, Sizes, StandInRupee, UnusableAmmo};
+use crate::settings::{Bombchus, NewGame, Setting, Sizes, StandInRupee, UnusableAmmo};
 
 /// Each line lowest level first: the actor a chest drops, then the pouch
 /// name Link owns it as, under the name every surface calls the line by.
@@ -240,25 +240,23 @@ impl Default for Lines {
     /// The game's own: no bag shuffled, and magic with the first magic
     /// item, so no Magic Meter.
     fn default() -> Self {
-        Self::of(&NewGame {
-            shuffle_magic_meter: false,
-            ..Default::default()
-        })
+        Self::of(&NewGame::default())
     }
 }
 
 impl Lines {
     pub fn of(new_game: &NewGame) -> Self {
         Self {
-            nut_bag: new_game.shuffle_nut_bag,
-            stick_bag: new_game.shuffle_stick_bag,
-            kokiri_wallet: new_game.shuffle_kokiri_wallet,
-            power_bracelet: new_game.shuffle_lift,
-            bronze_scale: new_game.shuffle_swim,
+            nut_bag: new_game.on.has(Setting::ShuffleNutBag),
+            stick_bag: new_game.on.has(Setting::ShuffleStickBag),
+            kokiri_wallet: new_game.on.has(Setting::ShuffleKokiriWallet),
+            power_bracelet: new_game.on.has(Setting::ShuffleLift),
+            bronze_scale: new_game.on.has(Setting::ShuffleSwim),
             bombchus: new_game.bombchus,
-            magic_meter: new_game.shuffle_magic_meter || new_game.progressive,
-            magic_apart: new_game.shuffle_magic_meter,
-            progressive: new_game.progressive,
+            magic_meter: new_game.on.has(Setting::ShuffleMagicMeter)
+                || new_game.on.has(Setting::ProgressiveItems),
+            magic_apart: new_game.on.has(Setting::ShuffleMagicMeter),
+            progressive: new_game.on.has(Setting::ProgressiveItems),
             stand_ins: new_game.randomized && new_game.unusable_ammo == UnusableAmmo::AsNeeded,
             rupee: new_game.stand_in_rupee,
             packs: new_game.packs.sizes,
@@ -396,6 +394,7 @@ pub fn in_line(actor: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::Words;
 
     #[test]
     fn a_climbed_level_is_named_by_its_line() {
@@ -440,8 +439,7 @@ mod tests {
         needs_names!();
         let double = item::FAIRY_BLESS_MP_DOUBLE.get();
         let game = NewGame {
-            shuffle_magic_meter: false,
-            progressive: true,
+            on: Words::of([Setting::ProgressiveItems]),
             ..Default::default()
         };
         // The meter stays in the line, so the hook gives it before the
@@ -449,10 +447,7 @@ mod tests {
         assert!(Lines::of(&game).magic_meter);
         assert_eq!(Lines::of(&game).climbs(double).map(<[_]>::len), Some(2));
         // Without progressive items the line stays a lone Doubled Magic.
-        let off = NewGame {
-            progressive: false,
-            ..game
-        };
+        let off = NewGame::default();
         assert!(!Lines::of(&off).magic_meter);
         assert_eq!(Lines::of(&off).climbs(double), None);
     }
@@ -508,8 +503,7 @@ mod tests {
         assert_eq!(off.first(silver), silver);
         assert!(off.held_from_start(bronze));
         let on = Lines::of(&NewGame {
-            shuffle_swim: true,
-            shuffle_magic_meter: false,
+            on: Words::of([Setting::ShuffleSwim]),
             ..Default::default()
         });
         assert_eq!(on.first(silver), bronze);

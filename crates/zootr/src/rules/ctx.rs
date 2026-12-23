@@ -121,7 +121,7 @@ impl Ctx {
     /// `entrances` says.
     pub fn new(new_game: &NewGame, entrances: &Entrances) -> Self {
         Self {
-            progressive: new_game.progressive,
+            progressive: new_game.on.has(Setting::ProgressiveItems),
             lines: crate::progressive::Lines::of(new_game),
             on: crate::settings::valued(&new_game.on),
             seed: new_game.seed,

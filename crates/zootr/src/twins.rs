@@ -164,7 +164,7 @@ mod tests {
     use crate::generate::shuffle;
     use crate::known::{Name, field, flag, map};
     use crate::progress::Run;
-    use crate::settings::NewGame;
+    use crate::settings::{NewGame, Setting, Words};
     use crate::shuffle::Fixed;
     use crate::world::presence_of;
     use crate::{gamedata, pickups};
@@ -279,8 +279,8 @@ mod tests {
         };
         let dir = scratch::dir("zootr-twins");
         let hives = NewGame {
-            hives: true,
             randomized: true,
+            on: Words::of([Setting::Hives]),
             ..NewGame::default()
         };
         shuffle(&romfs, &dir, 7, &Fixed::new(), &hives, &Run::silent()).unwrap();

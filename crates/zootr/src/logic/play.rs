@@ -267,7 +267,7 @@ mod tests {
     use super::*;
 
     use crate::known::map;
-    use crate::settings::{At, Setting};
+    use crate::settings::{At, Setting, Words};
     use crate::vocab::{Beat, Deed, Event, Item};
 
     #[test]
@@ -460,7 +460,7 @@ mod tests {
         };
         let book = crate::rules::Book::load().unwrap();
         let new_game = crate::settings::NewGame {
-            crates: true,
+            on: Words::of([Setting::Crates]),
             ..Default::default()
         };
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
