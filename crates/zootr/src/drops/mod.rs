@@ -106,8 +106,6 @@ impl Pass<'_> {
             // Some enemies leave a bundle of five, which no count of threes makes.
             let small = part(lottery, field::ARROW_ACTOR)?.clone();
             *part(lottery, field::ARROW_ACTOR_MID)? = small;
-            let ready = part(root, field::SHARE_PRE_LOAD_ACTOR_LIST)?.as_mut_array()?;
-            keep_ready(ready, &self.drops.sizes)?;
         }
         if self.drops.sizes.sizes == Sizes::Plentiful {
             let large = Byml::String(reference(actor::OBJ_MAGIC_JAR_LARGE).into());
@@ -117,6 +115,10 @@ impl Pass<'_> {
             add_large_jar(unlocks, field::ACTOR)?;
             let ready = part(root, field::SHARE_PRE_LOAD_ACTOR_LIST)?.as_mut_array()?;
             add_large_jar(ready, field::ACTOR_NAME)?;
+        }
+        if self.sized() {
+            let ready = part(root, field::SHARE_PRE_LOAD_ACTOR_LIST)?.as_mut_array()?;
+            keep_ready(ready, &self.drops.sizes)?;
         }
         Ok(doc.to_binary())
     }
@@ -145,25 +147,56 @@ fn add_large_jar(rows: &mut Vec<Byml>, key: &Name) -> Result<()> {
     Ok(())
 }
 
-/// Keeps enough of each ammo ready for a whole drop at `sizes`: one drop
-/// leaves no more than its row of `rows` says, and one. Each piece Link has
-/// no room for is a Green Rupee, so those match the most any ammo leaves.
+/// How many pieces the game keeps ready in all, whatever the rows ask. It
+/// fills them in the rows' order, so past this the last rows get none.
+const READY: i32 = 26;
+
+/// Shares the pieces kept ready between `rows`, for a whole drop at `sizes`.
+/// Grass is gone as soon as it's cut, and a piece that wasn't ready goes
+/// with it, all but the first. An ammo that leaves five needs four ready.
+/// Every other drop is one piece, and keeps one. The rows short of that fill
+/// evenly, then what's left goes back to the game's own counts.
 fn keep_ready(rows: &mut [Byml], sizes: &Packs) -> Result<()> {
-    let ammo = Kind::ALL.map(|kind| (kind.ammo(), pieces(sizes, kind).unwrap_or(0)));
-    let most = ammo.iter().map(|(_, n)| *n).max().unwrap_or(0);
-    let rupee: (&[&Name], i32) = (&[actor::OBJ_RUPEE_GREEN], most);
-    for (actors, pieces) in ammo.into_iter().chain([rupee]) {
-        for actor in actors {
-            let name = reference(actor);
-            let named = |row: &&mut BymlMap| matches!(row.get(field::ACTOR_NAME.get()), Some(Byml::String(n)) if **n == *name);
-            let row = (rows.iter_mut().filter_map(|r| r.as_mut_map().ok()))
-                .find(named)
-                .with_context(|| format!("the drop globals keep no {actor} ready"))?;
-            let num = part(row, field::NUM)?;
-            *num = Byml::I32(num.as_i32()?.max(pieces));
-        }
+    let mut shares = Vec::new();
+    for row in rows.iter_mut() {
+        let row = row.as_mut_map()?;
+        let ammo = Kind::ALL.into_iter().find(|kind| {
+            let named = |n: &str| kind.ammo().iter().any(|a| *reference(a) == *n);
+            matches!(row.get(field::ACTOR_NAME.get()), Some(Byml::String(n)) if named(n))
+        });
+        let need = ammo
+            .and_then(|kind| pieces(sizes, kind))
+            .map_or(1, |n| n - 1);
+        let num = part(row, field::NUM)?;
+        shares.push((need, num.as_i32()?, num));
+    }
+    let wants = shares
+        .iter()
+        .map(|(need, own, _)| (*need, *own))
+        .collect::<Vec<_>>();
+    for ((.., num), ready) in shares.into_iter().zip(share(&wants, READY)) {
+        *num = Byml::I32(ready);
     }
     Ok(())
+}
+
+/// Splits `room` between rows that each need some and had some of their
+/// own: one at a time to every row short of its need, then of its own.
+fn share(wants: &[(i32, i32)], room: i32) -> Vec<i32> {
+    let mut got = vec![0; wants.len()];
+    let mut left = room;
+    for want in [|w: &(i32, i32)| w.0, |w: &(i32, i32)| w.0.max(w.1)] {
+        let most = wants.iter().map(want).max().unwrap_or(0);
+        for level in 0..most {
+            for (got, row) in got.iter_mut().zip(wants) {
+                if left > 0 && *got == level && *got < want(row) {
+                    *got += 1;
+                    left -= 1;
+                }
+            }
+        }
+    }
+    got
 }
 
 /// How many pieces of `kind` make one drop at `sizes`, if it's ammo. A
@@ -443,22 +476,25 @@ mod tests {
         }
     }
 
-    /// One drop leaves only what the game keeps ready, and one.
+    /// Grass leaves only what the game keeps ready, and one.
     #[test]
     fn enough_of_each_ammo_is_ready_for_a_whole_drop() {
         let Some(romfs) = dev_dump() else {
             return;
         };
         let globals = romfs.read(GLOBALS).unwrap();
-        let ready = |sizes| {
+        let ready = |sizes, custom| {
             let mut drops = drops(DropPick::Vanilla, DropPick::Vanilla, sizes);
-            drops.sizes.custom = [10, 9, 12, 12, 7, 1];
+            drops.sizes.custom = custom;
             let pass = Pass {
                 drops: &drops,
                 bombchus: false,
             };
             let doc = BymlDoc::parse(&pass.globals(&globals).unwrap()).unwrap();
             let rows = &doc.root.as_map().unwrap()[field::SHARE_PRE_LOAD_ACTOR_LIST.get()];
+            let rows = rows.as_array().unwrap().iter().map(|r| r.as_map().unwrap());
+            let num = |r: &BymlMap| r[field::NUM.get()].as_i32().unwrap();
+            assert!(rows.clone().map(num).sum::<i32>() <= READY);
             [
                 actor::OBJ_BOMB,
                 actor::OBJ_BOMBCHU,
@@ -466,19 +502,28 @@ mod tests {
                 actor::OBJ_DEKU_SEED,
                 actor::OBJ_DEKU_NUT,
                 actor::OBJ_DEKU_STICK,
-                actor::OBJ_RUPEE_GREEN,
             ]
             .map(|actor| {
                 let name = Byml::String(reference(actor).into());
-                let mut rows = rows.as_array().unwrap().iter().map(|r| r.as_map().unwrap());
-                let row = rows.find(|r| r[field::ACTOR_NAME.get()] == name).unwrap();
-                row[field::NUM.get()].as_i32().unwrap()
+                let row = rows.clone().find(|r| r[field::ACTOR_NAME.get()] == name);
+                num(row.unwrap())
             })
         };
-        assert_eq!(ready(Sizes::Vanilla), [2, 1, 2, 2, 2, 2, 4]);
-        assert_eq!(ready(Sizes::Normal), [3, 3, 2, 2, 2, 2, 4]);
-        assert_eq!(ready(Sizes::Plentiful), [5, 5, 3, 3, 3, 3, 5]);
-        assert_eq!(ready(Sizes::Custom), [10, 9, 4, 4, 7, 2, 10]);
+        let none = [1; 6];
+        assert_eq!(ready(Sizes::Vanilla, none), [2, 1, 2, 2, 2, 2]);
+        assert_eq!(ready(Sizes::Normal, none), [2, 2, 2, 2, 2, 2]);
+        assert_eq!(ready(Sizes::Plentiful, none), [4, 4, 2, 2, 2, 2]);
+        let bombs = ready(Sizes::Custom, [10, 1, 3, 3, 1, 1]);
+        assert_eq!(bombs[0], 9);
+        // Too much for the game to keep: each still leaves five.
+        let all = ready(Sizes::Custom, [10, 10, 6, 6, 10, 10]);
+        assert!(all.iter().all(|n| *n == 1 || *n >= 4), "{all:?}");
+    }
+
+    #[test]
+    fn a_short_row_fills_before_one_that_has_its_need() {
+        assert_eq!(share(&[(3, 0), (1, 4), (1, 1)], 6), [3, 2, 1]);
+        assert_eq!(share(&[(9, 2), (9, 2), (1, 2)], 9), [4, 4, 1]);
     }
 
     #[test]
