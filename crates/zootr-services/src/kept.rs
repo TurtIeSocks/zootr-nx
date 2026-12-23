@@ -241,7 +241,7 @@ fn copy_into(from: &Path, to: &Path, slot: Option<u8>) -> Result<()> {
     for entry in save_entries(from).with_context(|| format!("reading {}", from.display()))? {
         let (entry, dir) = entry?;
         let name = entry.file_name().to_string_lossy().into_owned();
-        match (dir, slot_of(&name)) {
+        match (dir, savefile::slot_of(&name)) {
             (true, Some(n)) => match slot {
                 Some(want) if want != n => {}
                 Some(_) => copy_dir(&entry.path(), &to.join("slot_00"))?,
@@ -273,16 +273,9 @@ pub(crate) fn save_entries(
 /// a `slot_NN` folder or a `.sav` file.
 pub fn is_save(name: &str, dir: bool) -> bool {
     match dir {
-        true => slot_of(name).is_some(),
+        true => savefile::slot_of(name).is_some(),
         false => name.ends_with(".sav"),
     }
-}
-
-/// The number of a `slot_NN` folder's name: two digits, as the game
-/// names them.
-fn slot_of(name: &str) -> Option<u8> {
-    let n = name.strip_prefix("slot_")?;
-    (n.len() == 2 && n.bytes().all(|b| b.is_ascii_digit())).then(|| n.parse().ok())?
 }
 
 fn copy_dir(from: &Path, to: &Path) -> Result<()> {
@@ -572,8 +565,6 @@ mod tests {
         std::fs::write(from.join("slot_00"), "a file, not a slot").unwrap();
         let err = copy(&from, &to, None).unwrap_err().to_string();
         assert!(err.contains("no slot_NN folder"), "{err}");
-        assert_eq!(slot_of("slot_03"), Some(3));
-        assert_eq!(slot_of("slot_+1"), None);
     }
 
     #[test]

@@ -20,6 +20,13 @@ pub fn slot_file(dir: &Path, n: u8) -> PathBuf {
     dir.join(format!("slot_{n:02}/progress.sav"))
 }
 
+/// The number of a `slot_NN` folder's name: two digits, as the game
+/// names them.
+pub fn slot_of(name: &str) -> Option<u8> {
+    let n = name.strip_prefix("slot_")?;
+    (n.len() == 2 && n.bytes().all(|b| b.is_ascii_digit())).then(|| n.parse().ok())?
+}
+
 /// The slots under `dir` that hold a save.
 pub fn slots(dir: &Path) -> Result<Vec<u8>> {
     let entries = std::fs::read_dir(dir)
@@ -28,14 +35,7 @@ pub fn slots(dir: &Path) -> Result<Vec<u8>> {
             "The save folder couldn't be read. Check the target's save folder".into(),
         ))?;
     let mut slots: Vec<u8> = entries
-        .filter_map(|e| {
-            e.ok()?
-                .file_name()
-                .to_str()?
-                .strip_prefix("slot_")?
-                .parse()
-                .ok()
-        })
+        .filter_map(|e| slot_of(e.ok()?.file_name().to_str()?))
         .filter(|&n| slot_file(dir, n).exists())
         .collect();
     slots.sort();
@@ -687,6 +687,9 @@ mod tests {
         for empty in ["slot_01", "slot_xx", "other"] {
             std::fs::create_dir_all(dir.join(empty)).unwrap();
         }
+        assert_eq!(slot_of("slot_03"), Some(3));
+        assert_eq!(slot_of("slot_+1"), None);
+        assert_eq!(slot_of("slot_3"), None);
         assert_eq!(slots(&dir).unwrap(), [0, 2]);
         assert!(slots(&dir.join("missing")).is_err());
     }
