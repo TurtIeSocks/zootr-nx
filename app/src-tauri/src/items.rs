@@ -19,7 +19,7 @@ use zootr_live::live::Baseline;
 
 use crate::live_tab::Live;
 use crate::tracked::{self, Source};
-use crate::{Res, blocking, game_art, romfs};
+use crate::{Res, blocking, game_art};
 
 /// What the Items tab and the pop out draw.
 #[derive(Clone, Serialize, Type)]
@@ -80,7 +80,7 @@ impl Grid {
             run: tracked.map(|t| t.run.clone()),
             seed,
             from,
-            carried: Carried::new(&romfs(config)?, &gd, report.as_ref(), save)?,
+            carried: Carried::new(&config.romfs()?, &gd, report.as_ref(), save)?,
         })
     }
 

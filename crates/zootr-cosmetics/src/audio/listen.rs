@@ -28,13 +28,13 @@ pub struct Window {
     pub best: Option<(String, f32, f32)>,
 }
 
-/// The windows of `dump` from `from` to `to` seconds, `step` long, each
-/// matched against `names`.
+/// The windows of `dump` from `from` to `to` seconds (its end with none),
+/// `step` long, each matched against `names`.
 pub fn listen(
     game: &Path,
     dump: &Path,
     channels: usize,
-    (from, to, step): (f32, f32, f32),
+    (from, to, step): (f32, Option<f32>, f32),
     names: &[String],
 ) -> Result<Vec<Window>> {
     let streams = names
@@ -50,6 +50,10 @@ pub fn listen(
         })
         .collect::<Result<Vec<_>>>()?;
     let mut file = std::fs::File::open(dump).with_context(|| dump.display().to_string())?;
+    let to = match to {
+        Some(to) => to,
+        None => file.metadata()?.len() as f32 / (RATE * 2 * channels) as f32,
+    };
     let mut out = Vec::new();
     let mut at = from;
     while at + step <= to {

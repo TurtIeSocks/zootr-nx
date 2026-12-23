@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 
 use super::place::building;
 use super::{folders, install_stamped, refresh};
@@ -50,7 +50,7 @@ impl Job<'_> {
         let (seed, settings, place) = (self.seed, self.settings, self.place);
         let (target, logs) = self.run.unzip();
         let config = Config::load()?;
-        let game = config.game.as_ref().context("Set the game dump first")?;
+        let game = config.chosen_dump()?;
         let targets = &onto(&config, target)?;
         // The tab is this machine's setting: every build takes the current
         // one, whatever a share code, an AP file or History says. A run's

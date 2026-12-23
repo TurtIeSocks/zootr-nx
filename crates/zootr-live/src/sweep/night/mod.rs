@@ -899,4 +899,18 @@ mod tests {
             ))
         );
     }
+
+    #[test]
+    fn every_mix_entry_is_a_setting_the_cli_takes() {
+        let entries = MIXES
+            .iter()
+            .flat_map(|(_, extra)| BASE.iter().chain(*extra));
+        for entry in entries {
+            let arg = match entry {
+                At::On(id) => format!("{id}=true"),
+                other => other.to_string(),
+            };
+            crate::asked::setting(&arg).unwrap();
+        }
+    }
 }

@@ -25,7 +25,9 @@ fn check_repack(romfs: &Romfs, rel: &str, contents: &[u8]) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn selftest(romfs: &Romfs) -> Result<()> {
+/// Every file the randomizer reads and writes, round-tripped: a line for
+/// each kind that survives, and the first that doesn't as the error.
+pub fn selftest(romfs: &Romfs) -> Result<()> {
     let restbl_rel = romfs.restbl_rel()?;
     let restbl_raw = romfs.read(&restbl_rel)?;
     let restbl = Restbl::parse(&restbl_raw)?;

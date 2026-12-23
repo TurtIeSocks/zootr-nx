@@ -203,7 +203,11 @@ pub(super) fn bench_command(game: &Path, args: Bench) -> Result<()> {
         false => args.preset.clone(),
     };
     let (new, comparable) = match &args.on {
-        Some(on) => (bench_there(&there(on)?, &presets, &args)?, true),
+        Some(on) => {
+            let there = there(on)?;
+            let rows = bench::rows_there(&there, &presets, args.seed, args.offline)?;
+            (rows, true)
+        }
         None => (
             bench_here(game, &world, &presets, &args)?,
             !cfg!(debug_assertions),
@@ -231,19 +235,7 @@ fn bench_here(game: &Path, world: &Path, presets: &[String], args: &Bench) -> Re
     ap.prepare(world)?;
     let run = RunInfo::here(world, "none")?;
     let work = home.join("bench");
-    let mut new = Vec::new();
-    for preset in presets {
-        let (locations, samples) = bench::offline(&romfs, &ap, &work, preset, args.seed)?;
-        new.extend(samples.iter().map(|s| Row::new(&run, preset, locations, s)));
-    }
-    // Every option's rows, whatever the presets: its pool is the widest.
-    let widest = new.iter().map(|r| r.locations).max().unwrap_or(0);
-    new.push(Row::new(
-        &run,
-        "every",
-        widest,
-        &bench::export(&romfs, &work)?,
-    ));
+    let mut new = bench::offline_rows(&romfs, &ap, &work, presets, args.seed, &run)?;
     if args.offline {
         return Ok(new);
     }
@@ -265,29 +257,6 @@ fn bench_here(game: &Path, world: &Path, presets: &[String], args: &Bench) -> Re
         );
     }
     Ok(new)
-}
-
-/// The whole bench run on `there` (its release build, game and rooms),
-/// its rows read back.
-fn bench_there(there: &There, presets: &[String], args: &Bench) -> Result<Vec<Row>> {
-    // A file of our own there: a fixed name in a shared /tmp could be
-    // someone else's.
-    let made = there.sh("mktemp -t zootr-ap-bench.XXXXXXXX").output()?;
-    anyhow::ensure!(made.status.success(), "mktemp failed on {}", there.name);
-    let out = String::from_utf8(made.stdout)?.trim().to_owned();
-    let seed = args.seed.to_string();
-    let mut run = vec!["ap", "bench", "--seed", &seed, "--out", &out];
-    for p in presets {
-        run.extend(["--preset", p]);
-    }
-    if args.offline {
-        run.push("--offline");
-    }
-    let status = there.zootr(&run).status()?;
-    let text = there.read(&out);
-    there.sh(&format!("rm -f -- '{out}'")).status().ok();
-    anyhow::ensure!(status.success(), "the bench failed on {}", there.name);
-    Ok(bench::rows(&String::from_utf8_lossy(&text?)))
 }
 
 /// The live metrics on a room of `preset`: brings the room up (installing

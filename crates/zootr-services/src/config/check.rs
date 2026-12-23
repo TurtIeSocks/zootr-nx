@@ -1,12 +1,16 @@
-//! Check: whether a target's paths are there and usable, in plain words.
+//! Check: whether a target's paths are there and usable, in plain words, and
+//! whether a test setup's quest steps are the game's.
 
 use std::path::Path;
 
+use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
+use zootr_game::gamedata::GameData;
+use zootr_ids::steps;
 
-use super::Target;
 use super::detect::{built_in, is_program};
 use super::rebuild::MANIFEST;
+use super::{Config, Target};
 
 /// How a finding reads: fine, a problem, or something to know.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,6 +42,37 @@ impl Finding {
             true => Self::new(FindingMark::Pass, pass),
             false => Self::new(FindingMark::Warn, warn),
         }
+    }
+}
+
+impl Config {
+    /// Refuses a test setup whose quest step names a quest or step the game
+    /// doesn't have, saying which. Setups already in `old` aren't read
+    /// again, and without a game dump there is nothing to check against.
+    pub fn check_steps(&self, old: &Config) -> Result<()> {
+        let tests = |c: &Config| {
+            let saved = c.saved_tests.iter();
+            let saved = saved.map(|(n, t)| (Some(n.clone()), t.clone()));
+            std::iter::once((None, c.test.clone()))
+                .chain(saved)
+                .collect::<Vec<_>>()
+        };
+        let before = tests(old);
+        let changed: Vec<_> = tests(self)
+            .into_iter()
+            .filter(|t| !t.1.progress.is_empty() && !before.contains(t))
+            .collect();
+        if changed.is_empty() || self.game.is_none() {
+            return Ok(());
+        }
+        let gd = GameData::load(&self.romfs()?)?;
+        for (name, setup) in changed {
+            steps::parse_all(&gd, &setup.progress).with_context(|| match name {
+                Some(name) => format!("the saved setup {name}"),
+                None => "the test setup".to_owned(),
+            })?;
+        }
+        Ok(())
     }
 }
 
@@ -127,11 +162,12 @@ fn writable(dir: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
     use std::path::PathBuf;
 
     use super::*;
-    use crate::config::Rebuild;
     use crate::config::tests::{scratch, target};
+    use crate::config::{Rebuild, TestSetup};
 
     /// A target in `dir` whose every path is there: a program, a mod
     /// folder that can be written, a save folder and a patch list.
@@ -266,6 +302,45 @@ mod tests {
                 FindingMark::Info,
                 "This target takes a save folder per playthrough"
             )
+        );
+    }
+
+    #[test]
+    fn a_changed_setup_with_a_bad_quest_step_is_refused_when_saved() {
+        let dump = Path::new("../../dump/oot.nup");
+        let setup = |line: &str| TestSetup {
+            progress: vec![line.into()],
+            ..Default::default()
+        };
+        let old = Config::default();
+        let with = |test: TestSetup| Config {
+            game: dump.exists().then(|| dump.to_path_buf()),
+            test,
+            ..Default::default()
+        };
+        // Nothing to read, or nothing new: nothing is checked.
+        let good = with(setup("SageOfSpirit=Step02"));
+        good.check_steps(&old).unwrap();
+        good.check_steps(&good).unwrap();
+        Config::default().check_steps(&old).unwrap();
+        if !dump.exists() {
+            return;
+        }
+        let bad = with(setup("SageOfSpirit=Step99"));
+        let err = format!("{:#}", bad.check_steps(&old).unwrap_err());
+        assert!(
+            err.contains("the test setup") && err.contains("Step99"),
+            "{err}"
+        );
+        bad.check_steps(&bad).unwrap();
+        let saved = Config {
+            saved_tests: BTreeMap::from([("Card".into(), setup("Nope=Step02"))]),
+            ..with(Default::default())
+        };
+        let err = format!("{:#}", saved.check_steps(&old).unwrap_err());
+        assert!(
+            err.contains("the saved setup Card") && err.contains("isn't a quest"),
+            "{err}"
         );
     }
 }

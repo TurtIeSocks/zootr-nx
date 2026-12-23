@@ -32,7 +32,7 @@ use zootr_live::map::with_plans;
 use crate::baked::{Bake, Baked};
 use crate::bench::Benches;
 use crate::tracked::Source;
-use crate::{Res, blocking, held, icon_dump, romfs, tracked};
+use crate::{Res, blocking, held, icon_dump, tracked};
 
 /// Serves the pause map's pictures at `zootr-map://localhost/<name>.png`.
 pub(crate) const SCHEME: &str = "zootr-map";
@@ -87,7 +87,7 @@ impl Maps {
         held(&self.dump, game.clone(), || {
             kept(&game, "map", || {
                 let pictures = app.state::<Pictures>().folder()?;
-                Drawn::read(&romfs(&config)?, &game, &pictures)
+                Drawn::read(&config.romfs()?, &game, &pictures)
             })
         })
     }
@@ -126,7 +126,7 @@ impl Maps {
         let game = icon_dump(&config)?;
         held(&self.plando, game.clone(), || {
             kept(&game, "plando", || {
-                plando::pins(&romfs(&config)?, &dump.heights)
+                plando::pins(&config.romfs()?, &dump.heights)
             })
         })
     }
@@ -139,7 +139,7 @@ impl Maps {
     ) -> anyhow::Result<Arc<Pins>> {
         held(&self.pins, id, || {
             let report = history.report(id)?;
-            let romfs = romfs(&Config::load()?)?;
+            let romfs = Config::load()?.romfs()?;
             let stones = match report.stones.is_empty() {
                 true => vec![],
                 false => pins::stones(&romfs, heights)?,
@@ -159,7 +159,7 @@ impl Maps {
             return Ok((vec![], vec![]));
         };
         let pins = held(&self.bench, benched.version, || {
-            let romfs = romfs(&Config::load()?)?;
+            let romfs = Config::load()?.romfs()?;
             pins::pins_on(&romfs, heights, &benched.bench.spots)
         })?;
         Ok((pins.as_ref().clone(), vec![]))
@@ -236,7 +236,7 @@ pub(crate) async fn map_game_links(map: String) -> Res<Vec<GameLink>> {
     blocking(move || {
         let config = Config::load()?;
         let game = icon_dump(&config)?;
-        let found = zootr_live::map::room_links::links(&romfs(&config)?, &game, &map)?;
+        let found = zootr_live::map::room_links::links(&config.romfs()?, &game, &map)?;
         let links = found.map(|f| f.links).unwrap_or_default();
         Ok((links.into_iter())
             .map(|l| GameLink {
@@ -290,7 +290,7 @@ fn kept_for<T: Serialize + DeserializeOwned>(
     let config = Config::load()?;
     let game = icon_dump(&config)?;
     kept(&game, &format!("{what}/{map}"), || {
-        build(&romfs(&config)?, &game, map)
+        build(&config.romfs()?, &game, map)
     })
 }
 
@@ -590,13 +590,13 @@ pub(crate) async fn dev_warp_check(app: AppHandle, hash: String, spot: Spot) -> 
     blocking(move || {
         let hash: u64 = (hash.parse()).with_context(|| format!("{hash} isn't a check"))?;
         let config = Config::load()?;
-        let romfs = romfs(&config)?;
+        let romfs = config.romfs()?;
         let every = app.state::<Maps>().plando(&app)?;
         let check = (every.spots.iter())
             .find(|s| s.hash == hash)
             .with_context(|| format!("{hash} isn't a check the map pins"))?;
         let places = app.state::<crate::dev_panel::Places>().get(&config)?;
-        let game_dir = config.game.as_ref().context("Set the game dump first")?;
+        let game_dir = config.chosen_dump()?;
         let game = crate::dev_panel::dev_game()?;
         let went = game.to_check(&romfs, game_dir, &places, check, spot)?;
         Ok(went.to_string())

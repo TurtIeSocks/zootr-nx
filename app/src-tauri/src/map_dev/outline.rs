@@ -13,7 +13,7 @@ use zootr::world::placed_exits;
 
 use super::checkout;
 use crate::map::Maps;
-use crate::{Res, blocking, romfs};
+use crate::{Res, blocking};
 
 /// What saving an outline moved.
 #[derive(Serialize, Type)]
@@ -44,7 +44,7 @@ pub(crate) async fn dev_outline_zone(
         let maps = app.state::<Maps>();
         let floors = maps.heights(&app, &map)?;
         let pins = maps.plando(&app)?;
-        let romfs = romfs(&Config::load()?)?;
+        let romfs = Config::load()?.romfs()?;
         let lands = zootr_live::dev::spots(&romfs, &map)?;
         let exits: HashMap<u32, [f32; 3]> = (placed_exits(&romfs)?.into_iter())
             .filter(|(e, _)| e.from == map)

@@ -23,7 +23,7 @@ use zootr::settings::Settings;
 use zootr::start_edits::seeded;
 use zootr::starting::{self, Start};
 
-use crate::{Live, Res, blocking, cached, game_gate, romfs};
+use crate::{Live, Res, blocking, cached, game_gate};
 
 /// The grid with no save loaded, and the pouch table.
 pub(crate) struct Grid {
@@ -40,7 +40,7 @@ fn loaded(app: &AppHandle) -> anyhow::Result<(Config, Arc<GameData>, Arc<Grid>)>
     let config = Config::load()?;
     let gd = app.state::<Live>().gamedata(&config)?;
     let grid = cached(&app.state::<Layout>().0, || {
-        let romfs = romfs(&config)?;
+        let romfs = config.romfs()?;
         Ok(Grid {
             inv: Inventory::new(&romfs)?,
             pouch: Pouch::load(&romfs)?,

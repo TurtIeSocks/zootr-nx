@@ -24,7 +24,7 @@ use zootr::rules::rooms::write;
 use zootr::rules::waterfall::{self, At, Rule, Waterfall};
 use zootr::summed::{Checks, DevSets, Seed, SeedLabel, Summed};
 
-use crate::{Res, blocking, editor, held, romfs};
+use crate::{Res, blocking, editor, held};
 
 pub(crate) mod draw;
 pub(crate) mod outline;
@@ -84,7 +84,7 @@ impl DevLogics {
     fn refresh(&self) -> anyhow::Result<(Arc<Loaded>, DevLogic)> {
         // The rules name game things the dump names.
         if !self.named.load(Ordering::Relaxed) {
-            romfs(&Config::load()?)?;
+            Config::load()?.romfs()?;
             self.named.store(true, Ordering::Relaxed);
         }
         let disk = on_disk();
@@ -111,9 +111,9 @@ impl DevLogics {
     /// none, and what it was read for.
     fn seed(&self, id: Option<u32>) -> anyhow::Result<(SeedKey, Arc<Seed>)> {
         let config = Config::load()?;
-        let dump = config.game.clone().context("Set the game dump first")?;
+        let dump = config.chosen_dump()?.to_owned();
         let key = (dump, id);
-        let seed = held(&self.seed, key.clone(), || seed(&romfs(&config)?, id))?;
+        let seed = held(&self.seed, key.clone(), || seed(&config.romfs()?, id))?;
         Ok((key, seed))
     }
 
@@ -123,14 +123,14 @@ impl DevLogics {
         let (logic, version) = self.logic()?;
         let (seed_key, seed) = self.seed(id)?;
         held(&self.summed, (version, seed_key), || {
-            Summed::new(&romfs(&Config::load()?)?, &logic.book, &seed)
+            Summed::new(&Config::load()?.romfs()?, &logic.book, &seed)
         })
     }
 
     fn game(&self) -> anyhow::Result<Arc<Checks>> {
         let config = Config::load()?;
-        let dump = config.game.clone().context("Set the game dump first")?;
-        held(&self.game, dump, || Checks::read(&romfs(&config)?))
+        let dump = config.chosen_dump()?.to_owned();
+        held(&self.game, dump, || Checks::read(&config.romfs()?))
     }
 }
 

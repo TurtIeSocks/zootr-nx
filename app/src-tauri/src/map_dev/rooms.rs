@@ -22,7 +22,7 @@ use zootr_live::nav::bounds::rooms_on;
 
 use super::{DevLogics, checkout};
 use crate::map::Maps;
-use crate::{Res, blocking, romfs};
+use crate::{Res, blocking};
 
 /// One part of a room on a map, as the layer's card shows it.
 #[derive(Serialize, Type)]
@@ -210,9 +210,9 @@ pub(crate) async fn dev_map_outlines(app: AppHandle, map: String) -> Res<RoomOut
             return Ok(had.as_ref().clone());
         }
         let config = Config::load()?;
-        let game = config.game.clone().context("Set the game dump first")?;
+        let game = config.chosen_dump()?.to_owned();
         let floors = app.state::<Maps>().heights(&app, &map)?;
-        let drawn = outlines(&romfs(&config)?, &game, &map, &logic.book, floors.as_ref())?;
+        let drawn = outlines(&config.romfs()?, &game, &map, &logic.book, floors.as_ref())?;
         let mut held = kept.held.lock().unwrap();
         held.retain(|_, (v, _)| *v == version);
         held.insert(map, (version, Arc::new(drawn.clone())));

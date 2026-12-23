@@ -12,6 +12,7 @@ use ounce_romfs::Romfs;
 
 use crate::config::Config;
 use crate::progress::Run;
+use crate::selftest::selftest;
 use crate::{events, flows, game, generate, world};
 use args::{ApCommand, AudioCommand, Cli, ColorsCommand, Command, DrillReport};
 use dev_args::Dev;
@@ -27,7 +28,6 @@ use research::{
 use running::{ap_connect, click, dev, find, give, live, mem, set, take};
 use save::save_command;
 use seed::shuffle;
-use selftest::selftest;
 use sweep_args::{SweepArgs, SweepReport};
 use target::target_command;
 use turn::turn;
@@ -44,18 +44,14 @@ mod logic_sets;
 mod logic_show;
 mod logic_why;
 mod model;
-mod new_game;
 mod play;
 mod research;
 mod running;
 mod save;
 mod seed;
-mod selftest;
 mod sweep_args;
 mod target;
 mod turn;
-
-pub use seed::shuffle_command;
 
 pub fn run() -> Result<()> {
     crate::logging::to_stderr();
@@ -514,11 +510,6 @@ fn listen(
     (from, to, step): (f32, Option<f32>, f32),
     songs: &[String],
 ) -> Result<()> {
-    let bytes_per_second = (48_000 * 2 * channels) as f32;
-    let to = match to {
-        Some(to) => to,
-        None => std::fs::metadata(dump)?.len() as f32 / bytes_per_second,
-    };
     let windows = crate::audio::listen::listen(game, dump, channels, (from, to, step), songs)?;
     for w in windows {
         let heard = match w.best {

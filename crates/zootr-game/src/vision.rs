@@ -95,6 +95,13 @@ impl Vision {
         })
     }
 
+    /// Fails now, before a game is touched, when the key file can't be read.
+    pub fn check_key(&self) -> Result<()> {
+        std::fs::metadata(&self.key_file)
+            .with_context(|| format!("reading {}", self.key_file.display()))?;
+        Ok(())
+    }
+
     /// The model's reply to `ask`, as text.
     pub fn ask(&self, ask: &Ask) -> Result<String> {
         let shot = base64(ask.png);

@@ -16,7 +16,7 @@ use zootr::playthroughs::Runs;
 use zootr_live::live;
 
 use crate::checks::Checks;
-use crate::{Live, Res, blocking, romfs};
+use crate::{Live, Res, blocking};
 
 /// The most log lines kept for a page opened mid-run.
 const KEPT: usize = 200;
@@ -204,7 +204,7 @@ pub(crate) async fn ap_connect(
         let (target, id) = playing(&config, run.as_deref())?;
         let gd = handle.state::<Live>().gamedata(&config)?;
         let target = live::Game::attach(&target)?;
-        zootr_live::ap::live::of_seed(&romfs(&config)?, gd, target, id)
+        zootr_live::ap::live::of_seed(&config.romfs()?, gd, target, id)
     })
     .await?;
     let (send, stop) = channel();

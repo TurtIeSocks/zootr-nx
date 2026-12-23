@@ -16,7 +16,7 @@ use zootr_live::dev::{self, Dev, Place};
 use zootr_live::live::actors::Hidden;
 use zootr_live::live::{self, Memory};
 
-use crate::{Live, Res, blocking, cached, romfs};
+use crate::{Live, Res, blocking, cached};
 
 /// What the dev panel, the test setup and plando pick from.
 #[derive(Serialize, Type)]
@@ -41,7 +41,7 @@ pub(crate) struct Places(Mutex<Option<Arc<BTreeSet<Place>>>>);
 
 impl Places {
     pub(crate) fn get(&self, config: &Config) -> anyhow::Result<Arc<BTreeSet<Place>>> {
-        cached(&self.0, || dev::places(&romfs(config)?))
+        cached(&self.0, || dev::places(&config.romfs()?))
     }
 }
 
@@ -104,7 +104,7 @@ pub(crate) fn dev_game() -> anyhow::Result<Arc<Dev>> {
 pub(crate) async fn game_options(app: AppHandle) -> Res<GameOptions> {
     blocking(move || {
         let config = Config::load()?;
-        let romfs = romfs(&config)?;
+        let romfs = config.romfs()?;
         let places = app.state::<Places>().get(&config)?;
         let gd = app.state::<Live>().gamedata(&config)?;
         let mut names: Vec<String> = gd.names().map(Into::into).collect();
@@ -168,7 +168,7 @@ fn check_name(hash: u64) -> Option<String> {
 #[specta::specta]
 pub(crate) async fn dev_actors(map: String) -> Res<Vec<DevActor>> {
     blocking(move || {
-        let placed = placed::actors_in(&romfs(&Config::load()?)?, &map)?;
+        let placed = placed::actors_in(&Config::load()?.romfs()?, &map)?;
         Ok(placed
             .into_iter()
             .map(|p| DevActor {
@@ -203,9 +203,9 @@ pub(crate) async fn dev_warp_to(at: [f32; 3]) -> Res<String> {
 pub(crate) async fn dev_warp(actor: String, spot: dev::stand::Spot) -> Res<String> {
     blocking(move || {
         let config = Config::load()?;
-        let game_dir = config.game.as_ref().context("Set the game dump first")?;
+        let game_dir = config.chosen_dump()?;
         let target = actor.parse()?;
-        let warped = dev::stand::warp(&*dev_game()?, &romfs(&config)?, game_dir, &target, spot)?;
+        let warped = dev::stand::warp(&*dev_game()?, &config.romfs()?, game_dir, &target, spot)?;
         Ok(warped.to_string())
     })
     .await
@@ -233,7 +233,7 @@ pub(crate) async fn dev_nearby() -> Res<Vec<DevNear>> {
     blocking(move || {
         let dev = dev_game()?;
         let near = dev.nearby(false)?.0;
-        let placed = placed::actors_in(&romfs(&Config::load()?)?, &dev.state()?.map)?;
+        let placed = placed::actors_in(&Config::load()?.romfs()?, &dev.state()?.map)?;
         let labels: BTreeMap<u64, String> = (placed.into_iter())
             .filter_map(|p| Some((p.hash?, p.label?)))
             .collect();
@@ -280,7 +280,7 @@ pub(crate) async fn dev_age(app: AppHandle) -> Res<String> {
     blocking(move || {
         let config = Config::load()?;
         let places = app.state::<Places>().get(&config)?;
-        let aged = dev_game()?.switch_age(&romfs(&config)?, &places)?;
+        let aged = dev_game()?.switch_age(&config.romfs()?, &places)?;
         Ok(aged.to_string())
     })
     .await
@@ -387,7 +387,7 @@ pub(crate) fn apply(
 ) -> anyhow::Result<dev::Applied> {
     let gd = app.state::<Live>().gamedata(config)?;
     let game = dev_game()?;
-    let near = dev::near(&romfs(config)?, setup, || Ok(game.state()?.map))?;
+    let near = dev::near(&config.romfs()?, setup, || Ok(game.state()?.map))?;
     game.apply(&gd, setup, near)
 }
 

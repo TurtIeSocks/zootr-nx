@@ -17,7 +17,6 @@ doc = false
 anyhow.workspace = true
 clap.workspace = true
 jiff.workspace = true
-memchr.workspace = true
 oot-api.workspace = true
 oot-dump.workspace = true
 ounce-formats.workspace = true

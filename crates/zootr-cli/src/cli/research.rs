@@ -16,6 +16,7 @@ use crate::entrances::Spawns;
 use crate::known::field;
 use crate::rules::rooms::write;
 use crate::vocab::Item;
+use crate::world::Era;
 use crate::{
     arrivals, audits, checks, cut, cutscenes, events, flags, flows, items, keys, logic, rules,
 };
@@ -272,9 +273,7 @@ pub(super) fn logic_sample(
     let sets: Vec<Vec<String>> = serde_json::from_str(&std::fs::read_to_string(sets)?)?;
     for set in sets {
         let mut have = logic::held::start(&new_game);
-        keys::SINGLES
-            .iter()
-            .for_each(|k| (0..9).for_each(|_| have.add(k)));
+        logic::held::every_small_key(&mut have);
         for word in &set {
             let actor = Item::from_word(word)
                 .and_then(Item::held)
@@ -282,51 +281,21 @@ pub(super) fn logic_sample(
             have.add(actor.get());
         }
         let mut line = serde_json::Map::new();
-        let eras = [crate::world::Era::Child, crate::world::Era::Adult];
-        let let_in: serde_json::Map<String, serde_json::Value> = (eras.iter())
+        let let_in: serde_json::Map<String, serde_json::Value> = (Era::BOTH.iter())
             .map(|&era| (era.to_string(), scope.lets_in(&have, era).into()))
             .collect();
         line.insert("inside".into(), let_in.into());
-        // The child plays first: a bean he plants grows the adult's ride.
-        let mut planted = have.clone();
-        for era in eras {
-            let (from, inside) = (&scope.from[era as usize], |i| scope.inside(i, era));
-            if from.is_empty() {
+        for (era, reached) in Era::BOTH.into_iter().zip(scope.sample(&have)) {
+            let Some(reached) = reached else {
                 line.insert(era.to_string(), serde_json::json!([]));
                 continue;
-            }
-            let start = match era {
-                crate::world::Era::Child => &have,
-                crate::world::Era::Adult => &planted,
             };
-            let play = world.play_in(from, &inside, &|_| true, start, &HashMap::new());
-            if era == crate::world::Era::Child {
-                let beans =
-                    (play.have.flags().iter()).filter(|f| f.starts_with(rules::rooms::BEAN));
-                beans.for_each(|bean| planted.set(bean));
-            }
-            let mut got: Vec<u64> = (play.reached.into_iter())
-                .filter(|h| scope.checks.contains_key(h))
-                .collect();
-            got.sort_unstable();
-            line.insert(era.to_string(), serde_json::json!(got));
+            line.insert(era.to_string(), serde_json::json!(reached.checks));
             if places {
-                let seen = world.seen_in(from, &inside, &play.have);
-                let named: Vec<String> = (world.places.iter().zip(seen))
-                    .filter(|(_, s)| *s)
-                    .map(|(p, _)| p.0.clone())
-                    .collect();
-                line.insert(format!("{era}_places"), serde_json::json!(named));
-                let at: serde_json::Map<String, serde_json::Value> = (got.iter())
-                    .map(|h| {
-                        let places: Vec<String> = (world.locations.iter())
-                            .filter(|l| l.hash == *h)
-                            .map(|l| {
-                                format!("{} {}", world.places[l.place].0, world.places[l.place].1)
-                            })
-                            .collect();
-                        (h.to_string(), serde_json::json!(places))
-                    })
+                let seen = scope.places(&reached);
+                line.insert(format!("{era}_places"), serde_json::json!(seen));
+                let at: serde_json::Map<String, serde_json::Value> = (reached.checks.iter())
+                    .map(|&h| (h.to_string(), serde_json::json!(scope.holding(h))))
                     .collect();
                 line.insert(format!("{era}_at"), serde_json::Value::Object(at));
             }
@@ -389,23 +358,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             let book = crate::rules::Book::load()?;
             let found = audits::bypass::audit(romfs, &book, area.as_deref())?;
             let list = audits::bypass::List::read(std::path::Path::new(rules::LOGIC_DIR))?;
-            let mut count = std::collections::BTreeMap::<&str, usize>::new();
-            for f in &found {
-                let kind = match (&f.verdict, list.status(f)) {
-                    (audits::bypass::Verdict::Holds, _) => "holds",
-                    (audits::bypass::Verdict::Unreached, _) => "unreached",
-                    (audits::bypass::Verdict::Unread(_), _) => "unread",
-                    (_, Some(audits::bypass::Status::Ok)) => "ok",
-                    (_, Some(audits::bypass::Status::Open)) => "open",
-                    (_, None) => "new",
-                };
-                *count.entry(kind).or_default() += 1;
-                if !matches!(kind, "holds" | "unreached") {
-                    print!("[{kind}] {f}");
-                }
-            }
-            let counts: Vec<String> = count.iter().map(|(k, n)| format!("{n} {k}")).collect();
-            println!("{} gate-ages: {}", found.len(), counts.join(", "));
+            print!("{}", audits::bypass::report(&found, &list));
         }
         LogicCommand::Benchmark {
             place,

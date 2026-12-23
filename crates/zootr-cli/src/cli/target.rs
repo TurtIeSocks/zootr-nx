@@ -9,7 +9,7 @@ use anyhow::{Context, Result, bail};
 
 use super::args::TargetCommand;
 use crate::build;
-use crate::config::{Config, FindingMark, Side, Target, harness_dir};
+use crate::config::{Config, FindingMark, Target};
 use crate::progress::{self, Run};
 
 pub(super) fn target_command(cmd: TargetCommand) -> Result<()> {
@@ -51,34 +51,13 @@ pub(super) fn target_command(cmd: TargetCommand) -> Result<()> {
                 println!("{line}");
             }
         }
-        TargetCommand::Harness { mark } => println!("{}", harness(mark)?),
+        TargetCommand::Harness { mark: None } => println!("{}", Config::add_harness()?),
+        TargetCommand::Harness { mark: Some(name) } => {
+            Config::mark_harness(&name)?;
+            println!("{name}");
+        }
     }
     Ok(())
-}
-
-/// `zootr target harness`: the harness target's name, added or marked.
-fn harness(mark: Option<String>) -> Result<String> {
-    let mut own = Config::load_on(Side::Player)?;
-    if let Some(name) = mark {
-        let target = (own.targets.iter_mut().find(|t| t.name == name))
-            .with_context(|| format!("no target named {name} the app uses"))?;
-        target.harness = true;
-        own.save()?;
-        return Ok(name);
-    }
-    let from = own.target()?;
-    let target = from.harness_of(&harness_dir(&from.name)?)?;
-    let mut config = Config::load()?;
-    if config.targets.iter().any(|t| t.name == target.name) {
-        bail!("{} is there already", target.name);
-    }
-    for dir in [&target.mod_dir].into_iter().chain(&target.save_dir) {
-        std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
-    }
-    let name = target.name.clone();
-    config.targets.push(target);
-    config.save()?;
-    Ok(name)
 }
 
 /// Each target's name, or only `name`'s, then its findings one a line.

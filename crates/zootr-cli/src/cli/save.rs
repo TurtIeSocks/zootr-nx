@@ -3,14 +3,14 @@
 
 use std::path::{Path, PathBuf};
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use super::args::SaveCommand;
 use super::running::{named, stamp};
 use crate::config::Config;
 use crate::inventory::Inventory;
-use crate::playthroughs::{self, Runs};
+use crate::playthroughs;
 use crate::pouch::Pouch;
 use crate::{kept, presets, recorder, save_editor, savefile, starting};
 
@@ -95,31 +95,17 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
     Ok(())
 }
 
-/// Slot `slot`'s save, to write: refused while a game playing from its
-/// folder runs. A swap folder lent to a run holds that run's save
-/// ([`Runs::lent_at`]), so the edit is that run's and goes back to it with
-/// the folder, as the output says.
+/// Slot `slot`'s save, to write ([`playthroughs::to_write`]), saying whose
+/// it is when a run's is lent there.
 fn to_write(slot: &str) -> Result<PathBuf> {
-    let path = zootr::config::Config::save_file(slot)?;
-    let config = Config::load()?;
-    let dirs: Vec<_> = (config.targets.iter())
-        .filter(|t| t.save_dir.as_deref().is_some_and(|d| path.starts_with(d)))
-        .collect();
-    if let Some(t) = dirs.iter().find(|t| t.running()) {
-        bail!("Close the game first: {} is running", t.name);
+    let save = playthroughs::to_write(slot)?;
+    if let Some((dir, run)) = &save.lent {
+        println!(
+            "{} holds run {run}'s save: editing it there, so it goes back to the run",
+            dir.display()
+        );
     }
-    let runs = Runs::load_from(&playthroughs::dir()?)?;
-    for dir in dirs.iter().filter_map(|t| t.save_dir.as_deref()) {
-        if let Some(run) = runs.lent_at(&config, dir)? {
-            println!(
-                "{} holds run {}'s save: editing it there, so it goes back to the run",
-                dir.display(),
-                run.name
-            );
-            break;
-        }
-    }
-    Ok(path)
+    Ok(save.path)
 }
 
 /// A kept save's map, age, time and note on one line.
@@ -135,4 +121,20 @@ fn shown(kept: &kept::Kept) -> String {
         false => format!(", {}", kept.note),
     };
     format!("{map}{age}, kept {}{note}", kept.kept)
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::Parser;
+
+    use super::super::args::{Cli, Command};
+
+    /// The preset became a setting, which a save doesn't take: `presets`
+    /// says so, not the command line.
+    #[test]
+    fn a_save_reads_an_old_presets_name() {
+        let line = ["zootr", "save", "set", "1", "--preset", "trials-done"];
+        let read = Cli::try_parse_from(line).unwrap().command;
+        assert!(matches!(read, Command::Save(_)));
+    }
 }

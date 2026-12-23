@@ -1,6 +1,6 @@
 //! What answers a developer's questions: `zootr probe` about the game's
-//! data, and most of `zootr logic` about the logic. The command line runs
-//! both, and nothing here is a player's.
+//! data, most of `zootr logic` about the logic, and `zootr selftest`. The
+//! command line runs them, and nothing here is a player's.
 
 // Every module of the library and of `zootr-live` at the name the code
 // here already calls it by, as in `zootr-cli`. `ap` and `map` are in both:
@@ -18,3 +18,4 @@ extern crate zootr;
 
 pub mod audits;
 pub mod probe;
+pub mod selftest;
