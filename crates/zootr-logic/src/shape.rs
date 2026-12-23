@@ -68,6 +68,18 @@ pub struct Solid {
 }
 
 impl Solid {
+    /// What spans `corners` of the placement `placed`.
+    fn from_corners(placed: &Placement, corners: &[[f32; 3]]) -> Self {
+        let heights = corners.iter().map(|c| c[1]);
+        Solid {
+            name: placed.name.clone(),
+            hash: placed.hash,
+            ring: hull(corners.iter().map(|c| [c[0], c[2]]).collect()),
+            low: heights.clone().fold(f32::MAX, f32::min),
+            high: heights.fold(f32::MIN, f32::max),
+        }
+    }
+
     /// Whether (x, z) lies inside its footprint, its edge included.
     pub fn holds(&self, p: [f32; 2]) -> bool {
         inside(&self.ring, p)
@@ -244,14 +256,7 @@ pub fn solid(part: &Part, placed: &Placement) -> Solid {
         place([pick(0), pick(1), pick(2)], &placed.pose)
     });
     let corners: Vec<[f32; 3]> = corners.collect();
-    let heights = corners.iter().map(|c| c[1]);
-    Solid {
-        name: placed.name.clone(),
-        hash: placed.hash,
-        ring: hull(corners.iter().map(|c| [c[0], c[2]]).collect()),
-        low: heights.clone().fold(f32::MAX, f32::min),
-        high: heights.fold(f32::MIN, f32::max),
-    }
+    Solid::from_corners(placed, &corners)
 }
 
 /// `part` placed in the world as tight as its shape file says: a
@@ -265,14 +270,7 @@ pub fn tight(part: &Part, placed: &Placement) -> Solid {
         .iter()
         .map(|&p| place(p, &placed.pose))
         .collect();
-    let heights = corners.iter().map(|c| c[1]);
-    Solid {
-        name: placed.name.clone(),
-        hash: placed.hash,
-        ring: hull(corners.iter().map(|c| [c[0], c[2]]).collect()),
-        low: heights.clone().fold(f32::MAX, f32::min),
-        high: heights.fold(f32::MIN, f32::max),
-    }
+    Solid::from_corners(placed, &corners)
 }
 
 /// The placements of `placed` Link pushes through: an actor whose physics
