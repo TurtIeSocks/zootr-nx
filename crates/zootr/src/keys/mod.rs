@@ -18,7 +18,7 @@ pub use zootr_ids::keys::*;
 /// copy, a map or compass copy, or a silver rupee or pouch copy, which the
 /// hook credits as Link gets it.
 pub fn is_shuffled(item: &str) -> bool {
-    is_copy(item) || crate::silver::is_copy(item) || maps::is_copy(item)
+    is_copy(item) || crate::holders::silver::is_copy(item) || maps::is_copy(item)
 }
 
 /// Each copy `modes` deals, the dungeons' and the Fortress's, takes the
@@ -175,7 +175,7 @@ fn holds(actor: String) -> Need {
 /// What `check` brings to the pool: its item, `INSTEAD` for a key or a
 /// silver rupee, or for a map or compass its dungeon's copy.
 pub fn pooled(check: &ItemCheck) -> &str {
-    match is_key(&check.item) || crate::silver::is_copy(&check.item) {
+    match is_key(&check.item) || crate::holders::silver::is_copy(&check.item) {
         true => INSTEAD,
         false => maps::pooled(check).unwrap_or(&check.item),
     }

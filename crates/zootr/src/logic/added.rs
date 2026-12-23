@@ -13,8 +13,8 @@ use crate::damage::breaks;
 use crate::holders::gifts::{self, offering, offerings};
 use crate::holders::{scrubs, shops};
 use crate::prices::{self, Seller};
-use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule, Takes};
-use crate::{keys, pickups, silver};
+use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule, Takes, silver};
+use crate::{keys, pickups};
 
 /// One thing the solver adds to a check.
 pub struct Added {
@@ -255,7 +255,7 @@ pub(super) fn keys(
         )
     });
     let silver = silver::need_behind(|p| p.behind(check), ctx)
-        .map(|n| added!("silver rupees", "silver::need_behind", None, n));
+        .map(|n| added!("silver rupees", "rules::silver::need_behind", None, n));
     Ok([small, carpenters, silver].into_iter().flatten().collect())
 }
 

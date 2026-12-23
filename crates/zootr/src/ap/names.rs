@@ -17,7 +17,7 @@ use crate::settings::DungeonKeys;
 use crate::settings::KeyMode;
 use crate::{
     check_names, cows, gifts, goron_pot, ice_traps, key_tints, pickups, places, scrubs, seed_names,
-    shops, silver, silver_items,
+    shops, silver,
 };
 
 /// Each item by its actor. An upgrade line's levels are named one by one;
@@ -247,7 +247,7 @@ static COPIES: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
     out.extend(key_copies(false).map(|(copy, _, name)| (copy, name)));
     for (nn, _) in silver::numbered() {
         for copy in [silver::rupee(nn), silver::pouch(nn)] {
-            let name = silver_items::english_name(&copy);
+            let name = silver::english_name(&copy);
             out.insert(copy, name.expect("a silver copy names itself"));
         }
     }

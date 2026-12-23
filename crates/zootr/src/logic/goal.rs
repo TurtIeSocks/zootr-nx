@@ -135,7 +135,7 @@ mod tests {
         // The trials' silver rupees, each taken: vanilla rupees are flags
         // logic sets once Link reaches them, never items held.
         let book = crate::rules::Book::load().unwrap();
-        let taken: Vec<String> = (crate::silver::numbered())
+        let taken: Vec<String> = (crate::holders::silver::numbered())
             .filter(|(_, p)| p.map == map::INSIDE_GANON_CASTLE.get())
             .flat_map(|(_, p)| book.rupees_of(&p.slug))
             .collect();
@@ -196,10 +196,11 @@ mod tests {
         keys::SINGLES.iter().for_each(|k| have.add(k));
         let beaten = |have: &Have| world.goal.iter().any(|(_, n)| n.met(have, Era::Adult));
         assert!(!beaten(&have), "without the trials' rupees");
-        let castle =
-            crate::silver::numbered().filter(|(_, p)| p.map == map::INSIDE_GANON_CASTLE.get());
+        let castle = crate::holders::silver::numbered()
+            .filter(|(_, p)| p.map == map::INSIDE_GANON_CASTLE.get());
         for (nn, _) in castle {
-            (0..crate::silver::PER_PUZZLE).for_each(|_| have.add(&crate::silver::rupee(nn)));
+            (0..crate::holders::silver::PER_PUZZLE)
+                .for_each(|_| have.add(&crate::holders::silver::rupee(nn)));
         }
         assert!(beaten(&have));
     }

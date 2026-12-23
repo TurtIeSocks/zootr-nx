@@ -138,9 +138,9 @@ impl Book {
                 }
                 Some((super::defeat::DEFEAT, scope)) => self.defeat(scope, ctx)?,
                 Some(("silver", slug)) => {
-                    let (nn, _) = (crate::silver::by_slug(slug))
+                    let (nn, _) = (crate::holders::silver::by_slug(slug))
                         .with_context(|| format!("no silver rupee puzzle `{slug}`"))?;
-                    crate::silver::need(nn, ctx, &self.rupees_of(slug))
+                    super::silver::need(nn, ctx, &self.rupees_of(slug))
                 }
                 // A silver rupee, taken: a live room's `[[rupee]]` gives it.
                 Some(("rupee", hash)) if hash.parse::<u64>().is_ok() => {
@@ -217,14 +217,16 @@ mod tests {
         assert_eq!(at(SilverRupees::Vanilla), Need::All(taken.collect()));
         let rupees = at(SilverRupees::Shuffled);
         let four = (0..4).fold(Have::default(), |mut h, _| {
-            h.add(&crate::silver::rupee(3));
+            h.add(&crate::holders::silver::rupee(3));
             h
         });
         assert!(!rupees.met(&four, Era::Adult));
         let mut five = four.clone();
-        five.add(&crate::silver::rupee(3));
+        five.add(&crate::holders::silver::rupee(3));
         assert!(rupees.met(&five, Era::Adult));
-        assert!(at(SilverRupees::Pouches).met(&have(&[&crate::silver::pouch(3)]), Era::Child));
+        assert!(
+            at(SilverRupees::Pouches).met(&have(&[&crate::holders::silver::pouch(3)]), Era::Child)
+        );
         let typo = book.resolve("silver:ice-cavern-fake-room", &ctx(true, &[]));
         assert!(format!("{:#}", typo.unwrap_err()).contains("ice-cavern-fake-room"));
     }

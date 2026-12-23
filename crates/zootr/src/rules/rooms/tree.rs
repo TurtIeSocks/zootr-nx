@@ -129,7 +129,7 @@ pub(in crate::rules) struct RawPlace {
     #[schemars(with = "Option<crate::key_rooms::Counts>")]
     _keys: Option<serde::de::IgnoredAny>,
     #[serde(default, rename = "silver-puzzle")]
-    #[schemars(with = "Vec<crate::silver::Entry>")]
+    #[schemars(with = "Vec<crate::holders::silver::Entry>")]
     _silver: Option<serde::de::IgnoredAny>,
     water: Option<Water>,
 }

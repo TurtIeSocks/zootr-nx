@@ -5,6 +5,8 @@
 
 pub mod carpenters;
 pub mod cows;
+pub mod enemies;
 pub mod gifts;
 pub mod scrubs;
 pub mod shops;
+pub mod silver;
