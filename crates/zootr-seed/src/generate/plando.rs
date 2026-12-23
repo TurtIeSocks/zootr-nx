@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
+use ounce_formats::par_map;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -321,14 +322,7 @@ fn skipped(
             &crate::start_edits::new_game(&more)?,
         )
     };
-    let each: Vec<Result<Vec<ItemCheck>>> = std::thread::scope(|scope| {
-        let jobs: Vec<_> = (off.iter())
-            .map(|(_, id, value)| scope.spawn(move || dealt_with(*id, value)))
-            .collect();
-        jobs.into_iter()
-            .map(|job| job.join().unwrap_or_else(|p| std::panic::resume_unwind(p)))
-            .collect()
-    });
+    let each = par_map(&off, |(_, id, value)| dealt_with(*id, value));
     let mut out = BTreeMap::new();
     for ((word, ..), checks) in off.iter().zip(each) {
         for check in checks? {
