@@ -159,20 +159,20 @@ mod tests {
         needs_names!();
         let p = place(&format!(
             "{}/{}",
-            flag::KAKARIKO_VILLAGE_CHILD,
+            map::KAKARIKO_VILLAGE_CHILD,
             field::KAKARIKO_WELL_SIDE
         ));
         assert_eq!(
             p.to_string(),
             format!(
                 "{}/{}",
-                flag::KAKARIKO_VILLAGE_CHILD,
+                map::KAKARIKO_VILLAGE_CHILD,
                 field::KAKARIKO_WELL_SIDE
             )
         );
         assert_eq!(p.child(), Some(true));
         assert_eq!(
-            place(&format!("{}/Entrance", flag::WATER_TEMPLE)).child(),
+            place(&format!("{}/Entrance", map::WATER_TEMPLE)).child(),
             None
         );
         for bad in ["Kakariko", "/Spot", "Map/"] {
@@ -207,13 +207,13 @@ mod tests {
                 map::KOKIRI_FOREST_CHILD,
                 field::KOKIRI_FOREST_FRONT_OF_LOST_WOOD
             )),
-            place(&format!("{}/Entrance", flag::WATER_TEMPLE)),
+            place(&format!("{}/Entrance", map::WATER_TEMPLE)),
         ]);
-        assert!(known(&place(&format!("{}/Entrance", flag::WATER_TEMPLE)), &places).is_ok());
+        assert!(known(&place(&format!("{}/Entrance", map::WATER_TEMPLE)), &places).is_ok());
         let err = known(
             &place(&format!(
                 "{}/{}",
-                flag::KOKIRI_FOREST,
+                map::KOKIRI_FOREST,
                 field::FRONT_DEKU_TREE
             )),
             &places,
@@ -224,7 +224,7 @@ mod tests {
             format!(
                 "{}/{} isn't an arrival point. Close: \
              {}/{}, {}/{}",
-                flag::KOKIRI_FOREST,
+                map::KOKIRI_FOREST,
                 field::FRONT_DEKU_TREE,
                 map::KOKIRI_FOREST_CHILD,
                 field::FRONT_DEKU_TREE,
@@ -242,15 +242,15 @@ mod tests {
         let places = BTreeSet::from([
             place(&format!(
                 "{}/{}",
-                flag::KAKARIKO_VILLAGE_ADULT,
+                map::KAKARIKO_VILLAGE_ADULT,
                 field::KAKARIKO_WELL_SIDE
             )),
             place(&format!(
                 "{}/{}",
-                flag::KAKARIKO_VILLAGE_ADULT,
+                map::KAKARIKO_VILLAGE_ADULT,
                 field::KAKARIKO_VILLAGE_ENTRANCE
             )),
-            place(&format!("{}/Entrance", flag::WATER_TEMPLE)),
+            place(&format!("{}/Entrance", map::WATER_TEMPLE)),
         ]);
         // The well side is the nearer spot, whatever order the set keeps.
         let spots = HashMap::from([
@@ -261,24 +261,18 @@ mod tests {
             ),
         ]);
         assert_eq!(
-            other_age(
-                flag::KAKARIKO_VILLAGE_CHILD,
-                true,
-                &places,
-                [0.0; 3],
-                &spots
-            ),
+            other_age(map::KAKARIKO_VILLAGE_CHILD, true, &places, [0.0; 3], &spots),
             Some(place(&format!(
                 "{}/{}",
-                flag::KAKARIKO_VILLAGE_ADULT,
+                map::KAKARIKO_VILLAGE_ADULT,
                 field::KAKARIKO_WELL_SIDE
             )))
         );
         let none = HashMap::new();
         // A twin with no arrival point listed, and a map with no twin.
         let lone = |map, child| other_age(map, child, &places, [0.0; 3], &none);
-        assert_eq!(lone(flag::KAKARIKO_VILLAGE_ADULT, false), None);
-        assert_eq!(lone(flag::WATER_TEMPLE, false), None);
+        assert_eq!(lone(map::KAKARIKO_VILLAGE_ADULT, false), None);
+        assert_eq!(lone(map::WATER_TEMPLE, false), None);
     }
 
     #[test]
@@ -291,7 +285,7 @@ mod tests {
         let lost_woods = spots[&**field::KOKIRI_FOREST_FRONT_OF_LOST_WOOD];
         let near = [lost_woods[0] + 3.0, lost_woods[1], lost_woods[2] - 2.0];
         let to = other_age(map::KOKIRI_FOREST_CHILD, true, &places, near, &spots).unwrap();
-        assert_eq!(to.map, **map::KOKIRI_FOREST_ADULT);
+        assert_eq!(to.map, map::KOKIRI_FOREST_ADULT.get());
         assert_eq!(to.spot, **field::KOKIRI_FOREST_FRONT_OF_LOST_WOOD);
     }
 

@@ -2,42 +2,42 @@
 
 use anyhow::{Context, Result};
 
-use crate::known::{Name, flag, flow, map};
+use crate::known::{MapName, map};
 
 /// Each area by its folder.
-const AREAS: &[(&Name, &str)] = &[
-    (flow::BOTTOM_OF_THE_WELL, "Bottom of the Well"),
-    (flag::DEATH_MOUNTAIN_CRATER, "Death Mountain Crater"),
-    (flag::DEATH_MOUNTAIN_TRAIL, "Death Mountain Trail"),
-    (flag::DESERT_COLOSSUS, "Desert Colossus"),
-    (flag::DODONGO_CAVERN, "Dodongo's Cavern"),
+const AREAS: &[(&MapName, &str)] = &[
+    (map::BOTTOM_OF_THE_WELL, "Bottom of the Well"),
+    (map::DEATH_MOUNTAIN_CRATER, "Death Mountain Crater"),
+    (map::DEATH_MOUNTAIN_TRAIL, "Death Mountain Trail"),
+    (map::DESERT_COLOSSUS, "Desert Colossus"),
+    (map::DODONGO_CAVERN, "Dodongo's Cavern"),
     (map::DREAM_WORLD, "Dream World"),
     (map::FIRE_TEMPLE, "Fire Temple"),
     (map::FOREST_TEMPLE, "Forest Temple"),
-    (flag::GERUDO_FORTRESS, "Gerudo's Fortress"),
+    (map::GERUDO_FORTRESS, "Gerudo's Fortress"),
     (map::GERUDO_TRAINING_GROUND, "Gerudo Training Ground"),
-    (flow::GERUDO_VALLEY, "Gerudo Valley"),
-    (flag::GORON_CITY, "Goron City"),
-    (flag::GRAVEYARD, "Graveyard"),
-    (flag::HOUNTED_WASTELAND, "Haunted Wasteland"),
+    (map::GERUDO_VALLEY, "Gerudo Valley"),
+    (map::GORON_CITY, "Goron City"),
+    (map::GRAVEYARD, "Graveyard"),
+    (map::HOUNTED_WASTELAND, "Haunted Wasteland"),
     (map::GANON_CASTLE, "Outside Ganon's Castle"),
-    (flag::HYRULE_CASTLE, "Hyrule Castle"),
-    (flag::HYRULE_FIELD, "Hyrule Field"),
+    (map::HYRULE_CASTLE, "Hyrule Castle"),
+    (map::HYRULE_FIELD, "Hyrule Field"),
     (map::ICE_CAVERN, "Ice Cavern"),
     (map::INSIDE_GANON_CASTLE, "Ganon's Castle"),
     (map::INSIDE_JABU_JABU_BELLY, "Jabu-Jabu's Belly"),
     (map::INSIDE_THE_DEKU_TREE, "Deku Tree"),
-    (flag::KAKARIKO_VILLAGE, "Kakariko Village"),
-    (flag::KOKIRI_FOREST, "Kokiri Forest"),
-    (flag::LOST_WOOD, "Lost Woods"),
-    (flag::MARKET, "Market"),
-    (flow::SACRED_FOREST_MEADOW, "Sacred Forest Meadow"),
+    (map::KAKARIKO_VILLAGE, "Kakariko Village"),
+    (map::KOKIRI_FOREST, "Kokiri Forest"),
+    (map::LOST_WOOD, "Lost Woods"),
+    (map::MARKET, "Market"),
+    (map::SACRED_FOREST_MEADOW, "Sacred Forest Meadow"),
     (map::SHADOW_TEMPLE, "Shadow Temple"),
     (map::SPIRIT_TEMPLE, "Spirit Temple"),
     (map::WATER_TEMPLE, "Water Temple"),
-    (flag::ZORA_DOMAIN, "Zora's Domain"),
-    (flag::ZORA_FOUNTAIN, "Zora's Fountain"),
-    (flag::ZORA_RIVER, "Zora's River"),
+    (map::ZORA_DOMAIN, "Zora's Domain"),
+    (map::ZORA_FOUNTAIN, "Zora's Fountain"),
+    (map::ZORA_RIVER, "Zora's River"),
 ];
 
 /// The name of the area `folder` holds.

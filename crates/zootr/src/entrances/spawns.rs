@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::{Kind, Table, folder};
-use crate::known::{field, flag, map};
+use crate::known::{MapName, Name, field, flag, map};
 use crate::logic::{Reach, WARP_SONGS};
 use crate::map::art::drawn;
 use crate::map::regions::Regions;
@@ -89,7 +89,7 @@ pub fn leaves(reach: &Reach) -> bool {
 
 /// The vanilla starts: Link's bed, and the Prelude of Light's arrival in
 /// the Temple of Time, as Ship's adult start.
-const VANILLA: [(&str, &crate::known::Name, &crate::known::Name); 2] = [
+const VANILLA: [(&str, &MapName, &Name); 2] = [
     (
         "Link's house",
         map::KOKIRI_FOREST_CHILD,
@@ -545,7 +545,7 @@ mod tests {
             return;
         };
         let pool = pool(&romfs);
-        let from_lake = |era, map: &Name| {
+        let from_lake = |era, map: &MapName| {
             (pool.starts().iter()).any(|(e, s)| {
                 *e == era
                     && s.map == map.get()

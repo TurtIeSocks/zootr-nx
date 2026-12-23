@@ -25,7 +25,7 @@ use crate::checks::{
     DYNAMIC, GYAML, actors, actors_mut, hash_of, linked, load_banc, placement, str_field, triple,
     vec3,
 };
-use crate::known::{Name, actor, field, map, scene};
+use crate::known::{MapName, actor, field, map, scene};
 use crate::world::node_of;
 
 /// A grotto both ages visit, found in each of its folder's maps by where
@@ -35,12 +35,17 @@ pub struct Site {
     pub id: &'static str,
     pub label: &'static str,
     /// Its map, as the child's names it.
-    pub map: &'static Name,
+    pub map: &'static MapName,
     /// Where its hole's event actor stands in the child's map.
     pub mouth: [f32; 3],
 }
 
-const fn site(id: &'static str, label: &'static str, map: &'static Name, mouth: [f32; 3]) -> Site {
+const fn site(
+    id: &'static str,
+    label: &'static str,
+    map: &'static MapName,
+    mouth: [f32; 3],
+) -> Site {
     Site {
         id,
         label,
@@ -55,7 +60,7 @@ const fn site(id: &'static str, label: &'static str, map: &'static Name, mouth: 
 #[rustfmt::skip]
 pub const GROTTOS: [Site; 33] = {
     use map::*;
-    const HF: &Name = HYRULE_FIELD_CHILD;
+    const HF: &MapName = HYRULE_FIELD_CHILD;
     [
         site("storms-grotto", "Kokiri Forest Storms Grotto", KOKIRI_FOREST_CHILD, [-50.6, 122.4, -60.5]),
         site("near-shortcuts-grotto", "Lost Woods Near Shortcuts Grotto", LOST_WOOD_CHILD, [25.1, 100.9, -28.3]),
@@ -562,6 +567,7 @@ pub fn at(grottos: &[Grotto], mouth: [f32; 3]) -> Result<&Grotto> {
 mod tests {
     use super::*;
     use crate::entrances::Shuffle;
+    use crate::known::Name;
     use crate::rng::Rng;
 
     fn kakariko() -> String {

@@ -18,7 +18,7 @@ use crate::gamedata::{self, Op};
 use crate::gifts::{GIFTS, How, item_at};
 use crate::grant::Models;
 use crate::graphs::{logic, node};
-use crate::known::{Name, actor, field, flag, flow, item, map};
+use crate::known::{MapName, Name, actor, field, flag, flow, item, map};
 use crate::settings::{Setting, Words};
 
 /// The flow holding the chain's shared entries, the countdowns among them.
@@ -98,13 +98,13 @@ const TALONS: [(&Name, &Name); 2] = [
 /// Set once either Talon has given his check. A new game adds it.
 pub(crate) const TALON_GAVE: &str = "Randomizer_TalonGave";
 /// Grog and Fado's spot in the Lost Woods, and who stands there.
-const STUMP: &Name = map::LOST_WOOD_ADULT_PREFAB_B5E7;
-const GROG: &Name = map::NPC_HYLIA_017_ADULT_7D7E;
-const FADO: &Name = map::NPC_KOKIRI_FADO_ADULT_7409;
-const SKULL_KID: &Name = map::ENEMY_SKULL_KID_5A60;
+const STUMP: &MapName = map::LOST_WOOD_ADULT_PREFAB_B5E7;
+const GROG: &MapName = map::NPC_HYLIA_017_ADULT_7D7E;
+const FADO: &MapName = map::NPC_KOKIRI_FADO_ADULT_7409;
+const SKULL_KID: &MapName = map::ENEMY_SKULL_KID_5A60;
 /// A system actor the graph always creates and never deletes, so its
 /// alive output is always true and its dead one always false.
-const ALWAYS: &Name = map::SUPPLY_ITEM_RESET_SYSTEM_ACTOR_56CD;
+const ALWAYS: &MapName = map::SUPPLY_ITEM_RESET_SYSTEM_ACTOR_56CD;
 /// Grog's Presence, negated, and Fado's: a step past Grog's.
 const FADO_WAITS: &Name = flag::SUB_EVENT_GET_SWORD_BIG_GORON_IS_AFTER_STEP04_EXP;
 

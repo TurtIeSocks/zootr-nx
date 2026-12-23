@@ -11,7 +11,7 @@ use crate::checks::Drop;
 use crate::flows::{GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, param, reachable};
 use crate::game::dev_dump;
 use crate::gifts::levels;
-use crate::known::{actor, field, flag, item};
+use crate::known::{actor, field, item, map};
 use crate::rsdb;
 use crate::song_events::target;
 use crate::song_events::{EVENT_NAME, REPLACE};
@@ -119,7 +119,7 @@ fn eight_cows_five_plain_and_kakarikos_in_three_files() {
     assert_eq!(plain.len(), 5);
     let kakariko: Vec<&Cow> = cows
         .iter()
-        .filter(|c| c.area() == flag::KAKARIKO_VILLAGE)
+        .filter(|c| c.area() == map::KAKARIKO_VILLAGE)
         .collect();
     let [kakariko] = kakariko[..] else {
         panic!("{} cows in Kakariko", kakariko.len())

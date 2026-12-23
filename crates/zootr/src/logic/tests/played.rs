@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use oot_api::{Check, Holds};
 
 use super::super::*;
-use crate::known::map;
+use crate::known::{MapName, map};
 use crate::rules::Have;
 use crate::settings::{At, Setting, Words};
 use crate::vocab::{Beat, Deed, Event, Item};
@@ -66,7 +66,7 @@ fn the_gerudo_card_locks_the_training_ground_wasteland_and_archery() {
         let from = [world.start];
         let play = world.play_in(&from, &|_| true, &kept, have, &HashMap::new());
         let seen = world.seen(&play.have);
-        let inside = |m: &Name| {
+        let inside = |m: &MapName| {
             (world.places.iter().zip(&seen))
                 .any(|(p, &seen)| seen && p.0.split('#').next() == Some(m.get()))
         };

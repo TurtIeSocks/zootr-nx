@@ -619,7 +619,7 @@ mod tests {
 
     use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc};
     use crate::game::dev_dump;
-    use crate::known::{actor, flag};
+    use crate::known::{actor, flag, map};
 
     fn named(gyaml: &str) -> Byml {
         Byml::Map(
@@ -825,12 +825,12 @@ mod tests {
         let mut tools = Tools::new(&romfs);
         let no_hookshot = placed(
             &romfs,
-            flag::FOREST_TEMPLE,
+            map::FOREST_TEMPLE,
             Placement::ForestTempleRedPoeEyeSwitch.hash(),
         );
         let default = placed(
             &romfs,
-            flag::FOREST_TEMPLE,
+            map::FOREST_TEMPLE,
             Placement::ForestTempleBasementEyeSwitch.hash(),
         );
         assert_eq!(

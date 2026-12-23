@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::*;
-use crate::known::{Name, map};
+use crate::known::{MapName, map};
 
 /// Spots labelled apart from the judge's tuning, from playtest reports,
 /// research notes and the dump's placements, scored as they came.
@@ -23,7 +23,7 @@ const SPOTS: &str = include_str!("spots.tsv");
 const SETTLED: &[&str] = &["check front", "NPC placement"];
 
 /// The maps the set names, by their const's name.
-const MAPS: &[(&str, &Name)] = &[
+const MAPS: &[(&str, &MapName)] = &[
     (
         "DEATH_MOUNTAIN_TRAIL_CHILD",
         map::DEATH_MOUNTAIN_TRAIL_CHILD,

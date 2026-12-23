@@ -166,7 +166,7 @@ mod tests {
                 .filter_map(|l| l.to_area.as_deref())
                 .collect()
         };
-        let field = &**map::HYRULE_FIELD_CHILD;
+        let field = map::HYRULE_FIELD_CHILD.get();
         for from in [
             map::KOKIRI_FOREST_CHILD,
             map::KAKARIKO_VILLAGE_CHILD,
@@ -207,17 +207,21 @@ mod tests {
             v
         };
         let kf = to(map::KOKIRI_FOREST_CHILD);
-        assert!(kf.contains(&&**map::HYRULE_FIELD_CHILD), "{kf:?}");
-        assert!(kf.contains(&&**map::LOST_WOOD_CHILD), "{kf:?}");
+        assert!(kf.contains(&map::HYRULE_FIELD_CHILD.get()), "{kf:?}");
+        assert!(kf.contains(&map::LOST_WOOD_CHILD.get()), "{kf:?}");
         // The Deku Tree's way out is on 1F, where Link comes in, though
         // its trigger box reaches up past 1F's top.
         let out = (links.iter())
-            .find(|l| l.map == **map::INSIDE_THE_DEKU_TREE && l.to == **map::KOKIRI_FOREST_CHILD)
+            .find(|l| {
+                l.map == map::INSIDE_THE_DEKU_TREE.get() && l.to == map::KOKIRI_FOREST_CHILD.get()
+            })
             .unwrap();
         assert_eq!(out.floor.as_deref(), Some("1F"));
         // The well's way up to Kakariko is on B1, where Link climbs down.
         let well = (links.iter())
-            .find(|l| l.map == **map::BOTTOM_OF_THE_WELL && l.to == **map::KAKARIKO_VILLAGE_CHILD)
+            .find(|l| {
+                l.map == map::BOTTOM_OF_THE_WELL.get() && l.to == map::KAKARIKO_VILLAGE_CHILD.get()
+            })
             .unwrap();
         assert_eq!(well.floor.as_deref(), Some("B1"));
     }

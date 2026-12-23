@@ -166,7 +166,7 @@ mod tests {
     use super::*;
     use crate::generate::Extras;
     use crate::history::{History, Label, Mark};
-    use crate::known::{Name, actor, item, map};
+    use crate::known::{MapName, actor, item, map};
     use crate::settings::Settings;
 
     /// A seed whose `spots` hold `items`, and its history.
@@ -353,7 +353,7 @@ mod tests {
         let entry = history.get(1).unwrap();
         let t = timeline(entry, &report, &BTreeSet::new(), &romfs).unwrap();
         let names = Names::load(&romfs, std::iter::empty()).unwrap();
-        let area = |map: &Name| names.area(&placed::area_of(&romfs, map.get()).unwrap());
+        let area = |map: &MapName| names.area(&placed::area_of(&romfs, map.get()).unwrap());
         let ages: Vec<_> = (t.moments.iter())
             .map(|m| match &m.what {
                 What::Area { area_name, age } => (area_name.clone(), *age),

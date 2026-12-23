@@ -3,7 +3,7 @@
 //! with no fixed drop brings from its drop table.
 
 use super::DROP;
-use crate::known::{Name, actor, field as fields, map};
+use crate::known::{MapName, Name, actor, field as fields, map};
 use crate::placed;
 
 /// A pickup that gives a major item with its get, the stand-ins' template.
@@ -73,7 +73,7 @@ pub(super) fn own_drop(table: Option<&str>, file: &str) -> Option<&'static Name>
 }
 
 /// The dungeons only a child plays, whose files name no age.
-const CHILD_DUNGEONS: [&Name; 4] = [
+const CHILD_DUNGEONS: [&MapName; 4] = [
     map::INSIDE_THE_DEKU_TREE,
     map::DODONGO_CAVERN,
     map::INSIDE_JABU_JABU_BELLY,
@@ -126,7 +126,7 @@ mod tests {
     #[test]
     fn a_holder_without_a_fixed_drop_brings_what_its_table_gives() {
         needs_names!();
-        let file = |map: &Name| format!("Banc/X/{}_Dynamic.bcett.byml.zs", map.get());
+        let file = |map: &MapName| format!("Banc/X/{}_Dynamic.bcett.byml.zs", map.get());
         let (child, adult) = (file(map::GORON_CITY_CHILD), file(map::FOREST_TEMPLE));
         let stick = Some(field::DROP_TABLE_OBJ_DEKU_STICK.get());
         assert_eq!(own_drop(stick, &adult), Some(actor::OBJ_DEKU_STICK));

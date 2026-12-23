@@ -488,7 +488,7 @@ fn stones(lines: &HashMap<String, String>) -> Vec<&str> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::{flag, item};
+    use crate::known::{item, map};
 
     #[test]
     fn a_stone_marks_itself_read_then_reads_its_line_and_nothing_else() {
@@ -566,7 +566,7 @@ mod tests {
             hash: None,
         };
         let hints = [
-            hint(Place::Area(flag::KOKIRI_FOREST.to_string())),
+            hint(Place::Area(map::KOKIRI_FOREST.to_string())),
             hint(Place::Words("Fake Pot 3 (Fake Player)".into())),
         ];
         let item = crate::names::name_label(&romfs, item::HAMMER).unwrap();
@@ -614,7 +614,7 @@ mod tests {
         let bracelet = item::GAUNTLET_GORON.get();
         let hints = [Hint {
             kind: Kind::Item,
-            place: Place::Area(flag::KOKIRI_FOREST.to_string()),
+            place: Place::Area(map::KOKIRI_FOREST.to_string()),
             item: bracelet.into(),
             hash: None,
         }];
@@ -660,13 +660,13 @@ mod tests {
         let hints = [
             Hint {
                 kind: Kind::Barren,
-                place: Place::Area(flag::FIRE_TEMPLE.to_string()),
+                place: Place::Area(map::FIRE_TEMPLE.to_string()),
                 item: String::new(),
                 hash: None,
             },
             Hint {
                 kind: Kind::Item,
-                place: Place::Area(flag::KOKIRI_FOREST.to_string()),
+                place: Place::Area(map::KOKIRI_FOREST.to_string()),
                 item: item::HAMMER.to_string(),
                 hash: None,
             },
@@ -686,7 +686,7 @@ mod tests {
             let lines = messages(sarc.get_data(&format!("{FILE}.msbt")).unwrap()).unwrap();
             let read: Vec<&String> = stones(&lines).iter().map(|s| &lines[*s]).collect();
             let areas = messages(sarc.get_data(AREAS).unwrap()).unwrap();
-            let fire = &areas[flag::FIRE_TEMPLE.get()];
+            let fire = &areas[map::FIRE_TEMPLE.get()];
             match text::is_english(&rel) {
                 true => assert_eq!(
                     read[0],

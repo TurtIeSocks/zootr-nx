@@ -168,7 +168,7 @@ mod tests {
     use oot_api::{Area, Check};
 
     use super::*;
-    use crate::known::{Name, map};
+    use crate::known::{MapName, map};
     use crate::logic::held;
     use crate::rules::Need;
     use crate::vocab::Item;
@@ -230,7 +230,7 @@ mod tests {
     ];
 
     /// The part of `map`'s place `n` (`d` for `{map}#01d`), if it's one.
-    fn part<'n>(n: &'n str, map: &Name) -> Option<&'n str> {
+    fn part<'n>(n: &'n str, map: &MapName) -> Option<&'n str> {
         let rest = n.strip_prefix(map.get())?.strip_prefix('#')?;
         Some(rest.trim_start_matches(|c: char| c.is_ascii_digit()))
     }

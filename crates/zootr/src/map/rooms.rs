@@ -660,7 +660,7 @@ mod tests {
         assert_eq!(mask.room_at([0.0, 0.0, 6.0, 6.0], 0.5, 3.5), None);
     }
 
-    use crate::known::map;
+    use crate::known::{MapName, map};
 
     /// Each dungeon's masks, by its map.
     fn every_mask() -> Option<(Vec<Area>, Masks)> {
@@ -702,7 +702,7 @@ mod tests {
     /// Each dungeon's placements in their room, of those its data puts in
     /// one. Most misses hang on a wall, off the painted floor (a lamp, a
     /// torch): `zootr probe rooms MAP` lists them.
-    const PINNED: [(&crate::known::Name, usize, usize); 10] = [
+    const PINNED: [(&MapName, usize, usize); 10] = [
         (map::BOTTOM_OF_THE_WELL, 164, 172),
         (map::DODONGO_CAVERN, 187, 213),
         (map::FIRE_TEMPLE, 318, 339),

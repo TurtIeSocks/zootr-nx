@@ -380,7 +380,7 @@ mod tests {
     fn a_new_check_goes_to_its_place_s_root_file() {
         needs_names!();
         let book = Book::load().unwrap();
-        let well = crate::known::flow::BOTTOM_OF_THE_WELL.get();
+        let well = crate::known::map::BOTTOM_OF_THE_WELL.get();
         assert_eq!(
             place_file(&book, well).unwrap(),
             "areas/bottom-of-the-well/checks.toml"

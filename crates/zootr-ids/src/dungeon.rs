@@ -1,6 +1,6 @@
 //! The twelve dungeons.
 
-use crate::known::{Name, field, map};
+use crate::known::{MapName, Name, field, map};
 use crate::typed::words;
 
 words! {
@@ -8,7 +8,7 @@ words! {
     /// in. The order numbers the tracker's door flags and what the hook reads
     /// of the boss doors. Ganon's Castle is last: only `on-ganon` shuffles its
     /// door.
-    Dungeon {
+    Dungeon: MapName {
         DekuTree = "deku-tree": map::INSIDE_THE_DEKU_TREE;
         DodongosCavern = "dodongos-cavern": map::DODONGO_CAVERN;
         JabuJabu = "jabu-jabu": map::INSIDE_JABU_JABU_BELLY;
@@ -31,7 +31,7 @@ struct Facts {
     door: &'static str,
     inside: &'static Name,
     outside: &'static Name,
-    boss: Option<&'static Name>,
+    boss: Option<&'static MapName>,
     keys: u32,
 }
 
@@ -69,7 +69,7 @@ impl Dungeon {
                 label: "Forest Temple",
                 short: "FoT",
                 door: "Sacred Forest Meadow",
-                inside: map::FOREST_TEMPLE,
+                inside: map::FOREST_TEMPLE.name(),
                 outside: field::OUTSIDE_OF_FOREST_TEMPLE,
                 boss: Some(map::PHANTOM_GANON_STAGE),
                 keys: 5,
@@ -78,7 +78,7 @@ impl Dungeon {
                 label: "Fire Temple",
                 short: "FiT",
                 door: "Death Mountain Crater",
-                inside: map::FIRE_TEMPLE,
+                inside: map::FIRE_TEMPLE.name(),
                 outside: field::OUTSIDE_OF_FIRE_TEMPLE,
                 boss: Some(map::VOLVAGIA_STAGE),
                 keys: 8,
@@ -151,7 +151,7 @@ impl Dungeon {
 
     /// The dungeon `map` is of: its own, or its boss's room's.
     pub fn holding(map: &str) -> Option<Self> {
-        let is = |name: &Name| name.get() == map;
+        let is = |name: &MapName| name.get() == map;
         (Self::ALL.iter().copied()).find(|d| is(d.name()) || d.boss().is_some_and(is))
     }
 
@@ -181,7 +181,7 @@ impl Dungeon {
     }
 
     /// Its boss's room, which logic lets either era reach once doors move.
-    pub const fn boss(self) -> Option<&'static Name> {
+    pub const fn boss(self) -> Option<&'static MapName> {
         self.facts().boss
     }
 

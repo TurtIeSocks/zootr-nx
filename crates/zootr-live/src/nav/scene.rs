@@ -292,8 +292,7 @@ impl fmt::Display for Scene {
 mod tests {
 
     use super::*;
-    use crate::known::Name;
-    use crate::known::{actor, map};
+    use crate::known::{MapName, actor, map};
     use crate::nav::fixture::{mesh, quad};
     use crate::placed::{self, Pose};
 
@@ -476,7 +475,7 @@ mod tests {
 
     /// The three spots a slot run timed the survey at: Link's house and
     /// Mido's in the forest, and the Lost Woods' first glade.
-    const SURVEYED: [(&Name, [f32; 3], f32); 3] = [
+    const SURVEYED: [(&MapName, [f32; 3], f32); 3] = [
         (map::KOKIRI_FOREST_CHILD, [-46.1, 118.4, 15.4], 12.0),
         (map::KOKIRI_FOREST_CHILD, [-48.8, 112.6, -40.6], 12.0),
         (map::LOST_WOOD_CHILD, [17.4, 100.0, -51.2], 8.0),

@@ -335,7 +335,7 @@ impl fmt::Display for Surveyed {
 
 #[cfg(test)]
 mod tests {
-    use crate::known::{actor, flag};
+    use crate::known::{actor, map};
     use std::f32::consts::FRAC_PI_2;
 
     use super::*;
@@ -562,7 +562,7 @@ mod tests {
     #[test]
     fn a_map_s_placements_are_read_once_each() {
         let Some(romfs) = dev_dump() else { return };
-        let placed = placed::placements_in(&romfs, flag::GORON_CITY_ADULT).unwrap();
+        let placed = placed::placements_in(&romfs, map::GORON_CITY_ADULT).unwrap();
         assert!(
             placed
                 .iter()

@@ -175,7 +175,7 @@ fn first_dig(f: &mut Flowchart) -> Result<()> {
 fn soils_file() -> String {
     format!(
         "Banc/{}/{}_Static.bcett.byml.zs",
-        flag::GRAVEYARD,
+        map::GRAVEYARD,
         map::GRAVEYARD_CHILD
     )
 }

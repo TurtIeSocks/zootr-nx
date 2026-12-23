@@ -1,7 +1,7 @@
 //! What counts small keys: the dungeons with keys, and the Gerudo Fortress.
 
 use crate::dungeon::Dungeon;
-use crate::known::{Name, flag};
+use crate::known::{Name, map};
 use crate::settings::KEYED;
 
 /// Each dungeon with keys, in the order that numbers their copies
@@ -49,7 +49,7 @@ impl KeyPlace {
     pub fn name(self) -> &'static Name {
         match self {
             Self::Dungeon(d) => d.name(),
-            Self::Fortress => flag::GERUDO_FORTRESS,
+            Self::Fortress => map::GERUDO_FORTRESS,
         }
     }
 

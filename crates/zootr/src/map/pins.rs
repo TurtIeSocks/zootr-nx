@@ -731,11 +731,11 @@ mod tests {
         // The Deku Tree's door stands in both ages' Kokiri Forest.
         use crate::known::map;
         let deku: Vec<&str> = (doors.iter())
-            .filter(|d| d.dungeon == **map::INSIDE_THE_DEKU_TREE)
+            .filter(|d| d.dungeon == map::INSIDE_THE_DEKU_TREE.get())
             .map(|d| d.map.as_str())
             .collect();
-        assert!(deku.contains(&&**map::KOKIRI_FOREST_CHILD), "{deku:?}");
-        assert!(deku.contains(&&**map::KOKIRI_FOREST_ADULT), "{deku:?}");
+        assert!(deku.contains(&map::KOKIRI_FOREST_CHILD.get()), "{deku:?}");
+        assert!(deku.contains(&map::KOKIRI_FOREST_ADULT.get()), "{deku:?}");
         let missing: Vec<&Dungeon> = (Dungeon::ALL.iter())
             .filter(|d| !doors.iter().any(|door| door.id == d.word()))
             .collect();

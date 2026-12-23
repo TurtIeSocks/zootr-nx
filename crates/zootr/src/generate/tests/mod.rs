@@ -10,7 +10,7 @@ use crate::actors;
 use crate::checks::{self, Drop};
 use crate::events::Flows;
 use crate::flows::Rewrites;
-use crate::known::{actor, flag, flow, item};
+use crate::known::{actor, flow, item};
 use crate::progress::{Run, Step, StepEvent};
 use crate::settings::{At, DungeonRewards, NewGame, Setting, Settings, Words};
 use crate::shuffle::Fixed;

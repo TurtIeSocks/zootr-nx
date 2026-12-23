@@ -215,7 +215,7 @@ fn secs(s: f64) -> Result<Duration> {
 mod tests {
     use super::*;
     use crate::cutscenes::played_set;
-    use crate::known::{field, flag, flow, scene};
+    use crate::known::{field, flag, flow, map, scene};
 
     fn example() -> String {
         format!(
@@ -252,7 +252,7 @@ shot = true
 [[step]]
 expect = ["{}.{}=true"]
 "#,
-            flag::HYRULE_CASTLE,
+            map::HYRULE_CASTLE,
             field::HYRULE_CASTLE_ENTRANCE,
             flow::GOTO_HYRULE_CASTLE,
             flag::HAVE_PLAYED_EVENT,
@@ -269,7 +269,7 @@ expect = ["{}.{}=true"]
         let spawn = script.setup.unwrap().spawn;
         assert_eq!(
             spawn.as_deref(),
-            Some(format!("{}/{}", flag::HYRULE_CASTLE, field::HYRULE_CASTLE_ENTRANCE).as_str())
+            Some(format!("{}/{}", map::HYRULE_CASTLE, field::HYRULE_CASTLE_ENTRANCE).as_str())
         );
         let kinds: Vec<_> = script.steps.iter().map(|s| s.kind.clone()).collect();
         assert_eq!(

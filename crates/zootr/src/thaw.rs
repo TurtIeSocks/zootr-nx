@@ -18,7 +18,7 @@ use crate::checks::swap_strings;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, Op};
 use crate::graphs::logic;
-use crate::known::{Name, actor, field, flag, map};
+use crate::known::{MapName, Name, actor, field, flag, map};
 use crate::settings::{Setting, Words};
 
 const WATER: &Name = flag::ZORA_DOMAIN_EXIST_WATER;
@@ -31,7 +31,7 @@ const REMARKS: &Name = flag::SAGE_OF_WATER_IS_AFTER_STEP08_EXP;
 const LAKE_SCENE: &Name = flag::HAVE_PLAYED_EVENT_DM_LAKE_HRL_0020;
 
 /// The adult's maps that thaw. The Domain's is two, frozen and thawed.
-const MAPS: [&Name; 3] = [
+const MAPS: [&MapName; 3] = [
     map::ZORA_DOMAIN_ADULT,
     map::ZORA_FOUNTAIN_ADULT,
     map::ZORA_RIVER_ADULT,
@@ -40,7 +40,7 @@ const MAPS: [&Name; 3] = [
 const BANC_READS: usize = 171;
 
 /// The maps whose weather asks for [`SAGE`].
-const WEATHER: [&Name; 2] = [map::ZORA_FOUNTAIN_ADULT, map::ZORA_RIVER_ADULT];
+const WEATHER: [&MapName; 2] = [map::ZORA_FOUNTAIN_ADULT, map::ZORA_RIVER_ADULT];
 
 /// The Zoras whose day asks for [`SAGE`].
 const ZORAS: [&Name; 9] = [
@@ -60,7 +60,7 @@ const ZORAS: [&Name; 9] = [
 const TALKS: [&Name; 2] = [actor::NPC_ZORA_010_ADULT, actor::NPC_ZORA_011_SHOP_ADULT];
 
 /// The graphs that ask for [`SAGE`] or [`REMARKS`].
-const GRAPHS: [&Name; 7] = [
+const GRAPHS: [&MapName; 7] = [
     map::ZORA_DOMAIN_ADULT_COMMON_1185,
     map::ZORA_DOMAIN_ADULT_COMMON_3B0A,
     map::ZORA_DOMAIN_ADULT_COMMON_8AC9,
@@ -136,7 +136,7 @@ pub fn write(builder: &mut ModBuilder) -> Result<()> {
     Ok(())
 }
 
-fn world(map: &Name) -> String {
+fn world(map: &MapName) -> String {
     format!("WorldMgr/WorldParam/{map}.game__wm__WorldParam.bgyml")
 }
 
@@ -191,7 +191,7 @@ mod tests {
         let on = Words::of([Setting::ZorasDomainThawed]);
         let (frozen, thawed) = (map::ZORA_DOMAIN_ADULT, map::ZORA_DOMAIN_ADULT_ALTERNATIVE);
         assert_eq!(lands(&on, frozen.to_string()), thawed.get());
-        let spot = |m: &Name| format!("{m}/FakeSpot");
+        let spot = |m: &MapName| format!("{m}/FakeSpot");
         assert_eq!(lands(&on, spot(frozen)), spot(thawed));
         assert_eq!(lands(&on, spot(thawed)), spot(thawed));
         let child = spot(map::ZORA_DOMAIN_CHILD);

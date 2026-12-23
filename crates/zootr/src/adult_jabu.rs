@@ -391,6 +391,7 @@ mod tests {
     use ounce_formats::BymlDoc;
 
     use super::*;
+    use crate::known::MapName;
 
     /// The adult fountain's map file holding `part` (`Static`, `Dynamic`).
     fn adult_file(romfs: &Romfs, part: &str) -> String {
@@ -538,7 +539,7 @@ mod tests {
         };
         let mut doc = BymlDoc::parse(&romfs.read(start_pos::FILE).unwrap()).unwrap();
         let spot = field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get();
-        let of = |root: &Byml, map: &crate::known::Name| {
+        let of = |root: &Byml, map: &MapName| {
             let maps = root.as_map().unwrap();
             maps.get(map.get())
                 .unwrap()

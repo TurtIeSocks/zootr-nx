@@ -14,7 +14,7 @@ use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
-use crate::known::{Name, actor, field, flag, flow, map, scene};
+use crate::known::{MapName, Name, actor, field, flag, flow, map, scene};
 
 /// The opening movie and Navi waking Link, both timelines in `OpeningEvent`.
 pub(super) const INTRO: [&Name; 2] = [scene::KOKIRI_0000, scene::KOKIRI_0030];
@@ -57,7 +57,7 @@ pub(super) const OWL_RIDES: [&Name; 1] = [scene::LAKE_HRL_0011];
 /// Where the lake ride lands: the field's own start beside the landing's
 /// mark, booting the arrival that only sets the camera behind Link.
 const LAKE_RIDE_TO: [(&Name, &Name); 3] = [
-    (field::NEXT_BANC, map::HYRULE_FIELD_CHILD),
+    (field::NEXT_BANC, map::HYRULE_FIELD_CHILD.name()),
     (field::NEXT_START_POS, field::HYRULE_FIELD_FROM_LAKE_HYLIA),
     (
         field::BOOT_EVENT_NAME,
@@ -233,9 +233,9 @@ fn event_start(f: &Flowchart, at: u16) -> Result<u16> {
 
 /// The forest's door into the field, its child copy: the placement, its
 /// folder and its name.
-const BRIDGE_DOOR: (Placement, &Name, &Name) = (
+const BRIDGE_DOOR: (Placement, &MapName, &Name) = (
     Placement::LWBridgeToFieldChildDoor,
-    flag::KOKIRI_FOREST,
+    map::KOKIRI_FOREST,
     field::LOST_WOOD_BRIDGE_FRONT_OF_HYRULE_FIELD,
 );
 

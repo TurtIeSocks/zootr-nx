@@ -102,13 +102,13 @@ mod tests {
     use ounce_formats::murmur3;
 
     use super::*;
-    use crate::known::{Name, actor, map};
+    use crate::known::{MapName, Name, actor, map};
     use crate::placed::placements_in;
     use crate::rules::Book;
 
     /// The targets in `map` as `check` reads them, Pierre's markers known
     /// by their kind, as derive and the map know them.
-    fn targets_in(map: &Name, check: impl FnOnce(&[Target])) {
+    fn targets_in(map: &MapName, check: impl FnOnce(&[Target])) {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };

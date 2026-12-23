@@ -175,7 +175,7 @@ mod tests {
         for (rel, doc) in
             crate::checks::load_bancs(&romfs, crate::checks::banc_files(&romfs).unwrap())
         {
-            if !rel.contains(&**map::GERUDO_FORTRESS_ADULT) {
+            if !rel.contains(map::GERUDO_FORTRESS_ADULT.get()) {
                 continue;
             }
             let mut root = std::sync::Arc::unwrap_or_clone(doc.unwrap()).root;

@@ -378,7 +378,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::known::{flag, item};
+    use crate::known::{flag, item, map};
     use crate::nav::fixture::placed;
 
     const POT: &str = "Obj_FakePot";
@@ -614,7 +614,7 @@ mod tests {
         );
         let flags = found(flag::IS_GET_ITEM_HOOKSHOT.get(), Kind::Flag);
         assert_eq!(flags.hits[0].name, flag::IS_GET_ITEM_HOOKSHOT.get());
-        let place = found(flag::KOKIRI_FOREST.get(), Kind::Place);
+        let place = found(map::KOKIRI_FOREST.get(), Kind::Place);
         assert!(place.hits.iter().all(|h| h.name.contains('/')), "{place}");
         assert!(!place.hits.is_empty());
     }
