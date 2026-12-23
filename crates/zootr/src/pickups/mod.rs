@@ -641,8 +641,13 @@ mod tests {
 
     use super::drops::{DROPPED, LANDS, PLACED_ONLY, TEMPLATE};
     use super::*;
+    use crate::actors::{Tables, model, own_pose};
     use crate::game::dev_dump;
-    use crate::known::actor;
+    use crate::heights::{self, Role};
+    use crate::known::{actor, item};
+    use crate::marks::{MARKED, SHRUBS};
+    use crate::notes;
+    use crate::standins::{TOKEN_POSE, rest_pose};
 
     /// Every placement a placed item stands on names a pack: a thief's
     /// key by its own actor, not the spoiler's name for its holder (#585).
@@ -840,5 +845,86 @@ mod tests {
         let new_game = crate::start_edits::new_game(&settings).unwrap();
         let dealt = dealt(&romfs, &new_game).unwrap();
         assert!(dealt.iter().all(|c| !drops.contains(&c.hash)));
+    }
+
+    #[test]
+    fn every_breakable_the_shuffle_deals_has_a_marked_copy() {
+        use crate::pickups::{
+            BUSHES, BUTTERFLIES, CRATES, FLYING_POTS, GRASS, HIVES, POTS, ROCKS, TREES,
+        };
+        let kinds = [
+            &POTS,
+            &FLYING_POTS,
+            &CRATES,
+            &ROCKS,
+            &GRASS,
+            &BUSHES,
+            &TREES,
+            &HIVES,
+            &BUTTERFLIES,
+        ];
+        for host in kinds.iter().flat_map(|k| k.actors) {
+            assert!(
+                MARKED.iter().any(|(a, _)| a == host) || SHRUBS.contains(host),
+                "{host}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_song_off_the_shelf_stands_up_in_its_medallions_pose() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        let song = ActorPack::load(&romfs, item::MELODY_WATER_SERENADE).unwrap();
+        for template in crate::pickups::TEMPLATES {
+            let template = ActorPack::load(&romfs, template).unwrap();
+            let pose = rest_pose(&tables.actor, &template, &song).unwrap();
+            assert_eq!(pose, notes::pose(), "on {}", template.name);
+        }
+    }
+
+    /// An ocarina a holder drops tilts in its own pose, as in a chest's
+    /// get: its pack names no animations, so it played the template's,
+    /// and lay flat on the ground and in its get (#912).
+    #[test]
+    fn an_ocarina_off_the_shelf_tilts_in_its_own_pose() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        for name in [item::OCARINA_FAIRY, item::OCARINA_TIME] {
+            let ocarina = ActorPack::load(&romfs, name).unwrap();
+            let own = own_pose(&model(&tables.actor, name).unwrap().unwrap());
+            for template in crate::pickups::TEMPLATES {
+                let template = ActorPack::load(&romfs, template).unwrap();
+                let pose = rest_pose(&tables.actor, &template, &ocarina).unwrap();
+                assert_eq!(pose, own, "{name} on {}", template.name);
+            }
+        }
+    }
+
+    #[test]
+    fn the_kokiri_sword_leans_off_the_shelf_as_the_master_sword_does() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        let lean = own_pose(actor::WEAPON_SWORD_BIGGORON);
+        let swords = [actor::WEAPON_SWORD_KOKIRI, actor::WEAPON_SWORD_MASTER]
+            .map(|s| ActorPack::load(&romfs, s).unwrap());
+        for template in crate::pickups::TEMPLATES {
+            let template = ActorPack::load(&romfs, template).unwrap();
+            // Its height against its length in the token's pose, where it
+            // lies along its own Z.
+            let aslant = |sword: &ActorPack| {
+                let pose = rest_pose(&tables.actor, &template, sword).unwrap();
+                assert_eq!(pose, lean, "{} on {}", sword.name, template.name);
+                let hull = |pose: &str| {
+                    let shown = heights::shown(&template, sword, Role::Rest, Some(pose));
+                    shown.unwrap().hull(&tables.actor, &sword.name).unwrap()
+                };
+                hull(&pose).reach(1) / hull(TOKEN_POSE).reach(2)
+            };
+            // The bottle's pose stood it on end (1.0), its own rolled it
+            // aslant on the ground (#912).
+            let [kokiri, master] = swords.each_ref().map(aslant);
+            assert!((kokiri - master).abs() < 0.05, "on {}", template.name);
+        }
     }
 }

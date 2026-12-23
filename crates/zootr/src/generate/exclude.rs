@@ -79,7 +79,7 @@ mod tests {
     #[test]
     fn the_listed_checks_a_seed_dealt_go_by_name_sorted() {
         let named: Vec<(&u64, &String)> = crate::check_names::all().iter().take(2).collect();
-        let check = |h: u64| crate::narrowing::tests::chest(h, "Item_A");
+        let check = |h: u64| crate::checks::chest(h, "Item_A");
         let (a, b, gap) = (check(*named[0].0), check(*named[1].0), check(u64::MAX));
         let mut want = vec![named[0].1.clone(), named[1].1.clone()];
         want.sort();

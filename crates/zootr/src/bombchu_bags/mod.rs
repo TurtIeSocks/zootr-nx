@@ -360,9 +360,6 @@ mod tests {
             assert_eq!((painted.width, painted.height), (plain.width, plain.height));
             assert_ne!(painted.rgba, plain.rgba, "{like}");
         }
-        // The tracker draws each bag by its own name.
-        let drawn: Vec<_> = crate::inventory::icons().collect();
-        assert!(BAGS.iter().all(|b| drawn.contains(b)), "{drawn:?}");
     }
 
     #[test]

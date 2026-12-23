@@ -82,6 +82,24 @@ pub struct ItemCheck {
     pub room: Option<u32>,
 }
 
+/// A plain chest holding `item`, as tests deal to.
+#[cfg(any(test, feature = "fixture"))]
+pub fn chest(hash: u64, item: &str) -> ItemCheck {
+    ItemCheck {
+        file: "Banc/Area/Map.bcett.byml.zs".into(),
+        area: "Area".into(),
+        hash,
+        holder: crate::known::actor::OBJ_T_BOX_A_02.to_string(),
+        item: item.into(),
+        filler: None,
+        get_event: None,
+        substitute: None,
+        presence: None,
+        watched: Watched::No,
+        room: None,
+    }
+}
+
 /// Whether a logic module makes a placement appear or watches it, and so
 /// whether the seed can place copies of it (`pickups::steps`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

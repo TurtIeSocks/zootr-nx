@@ -321,7 +321,7 @@ mod tests {
         let at = |file: String| ItemCheck {
             area: crate::checks::area_of(&file).into(),
             file,
-            ..crate::narrowing::tests::chest(1, "Fake_Item")
+            ..crate::checks::chest(1, "Fake_Item")
         };
         let temple = Dungeon::ForestTemple;
         let forest = at(format!("Banc/{}/Fake.bcett.byml.zs", temple.name()));
@@ -405,7 +405,7 @@ mod tests {
         let at = |dungeon: &Name| ItemCheck {
             area: dungeon.get().into(),
             file: format!("Banc/{}/Fake.bcett.byml.zs", dungeon.get()),
-            ..crate::narrowing::tests::chest(1, "Fake_Item")
+            ..crate::checks::chest(1, "Fake_Item")
         };
         for d in DUNGEONS {
             let ctx = Ctx {

@@ -17,7 +17,8 @@ use anyhow::Result;
 use ounce_formats::vec3::{dist, flat};
 use ounce_formats::{Byml, BymlMap};
 
-use super::{Found, ROW, Slot};
+use super::gaps::ROW;
+use super::{Found, Slot};
 use crate::checks::{DYNAMIC, GYAML, hash_of, vec3};
 use crate::checks::{copy_hash, rehash};
 use crate::heights;

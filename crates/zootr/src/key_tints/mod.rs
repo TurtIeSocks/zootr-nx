@@ -747,8 +747,7 @@ mod tests {
     fn a_shelved_copy_measures_as_the_key_it_copies() {
         use crate::heights::{self, Role, UPRIGHT};
         let Some(romfs) = dev_dump() else { return };
-        let goods = crate::shops::slots(&romfs).unwrap()[0].goods.clone();
-        let goods = ActorPack::load(&romfs, &goods).unwrap();
+        let goods = ActorPack::load(&romfs, actor::SHOP_DEKU_STICK).unwrap();
         let pose = crate::standins::TOKEN_POSE.to_string();
         let forest = Dungeon::ForestTemple;
         let hosts = [

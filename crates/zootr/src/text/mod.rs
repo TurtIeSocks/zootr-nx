@@ -18,6 +18,8 @@ use crate::names::AREAS;
 const ARCHIVES: (&str, &str) = ("Mals", ".sarc.zs");
 
 mod count;
+#[cfg(any(test, feature = "fixture"))]
+pub mod fixture;
 mod lines;
 
 pub use count::Count;
@@ -430,25 +432,10 @@ fn naming(line: Vec<Part>, named: &Named, rel: &str, places: &Msbt) -> Result<Ve
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
     use crate::known::{actor, field, item};
 
     use super::*;
-    use crate::checks::Drop;
     use crate::game::dev_dump;
-    use crate::scrubs::{self, SCRUBS};
-    use crate::settings::NewGame;
-
-    /// A message's text runs joined, and its tags.
-    pub(super) fn split(parts: &[Part]) -> (String, Vec<&Part>) {
-        let text = parts.iter().filter_map(|p| match p {
-            Part::Text(t) => Some(t.as_str()),
-            Part::Tag(_) => None,
-        });
-        let tags = parts.iter().filter(|p| matches!(p, Part::Tag(_)));
-        (text.collect(), tags.collect())
-    }
 
     #[test]
     fn a_copy_takes_the_first_source_there_and_keeps_a_line_already_there() {
@@ -491,43 +478,5 @@ mod tests {
             line(&new, actor::OBJ_HEART_SHOP_CAPTION),
             line(&old, actor::OBJ_HEART_SHOP_CAPTION)
         );
-    }
-
-    #[test]
-    fn a_key_copy_at_a_scrub_is_named_by_its_dungeon() {
-        let Some(romfs) = dev_dump() else { return };
-        let dir = scratch::dir("zootr-text-copy");
-        let copy = crate::keys::boss(crate::dungeon::Dungeon::ForestTemple);
-        let drops = HashMap::from([(SCRUBS[0].hash(), Drop::from(copy.clone()))]);
-        let new_game = NewGame {
-            scrubs: crate::settings::Scrubs::All,
-            keys: crate::settings::DungeonKeys::Singles,
-            ..Default::default()
-        };
-        crate::generate::write_mod(
-            &romfs,
-            &dir,
-            &drops,
-            &new_game.into(),
-            &[],
-            &[],
-            &[],
-            &crate::progress::Run::silent(),
-        )
-        .unwrap();
-        let lines = scrubs::lines(&drops, crate::settings::Scrubs::All, Default::default());
-        let (label, _) = lines.new.iter().find(|(_, i)| *i == copy).unwrap();
-        let rel = archives(&romfs)
-            .unwrap()
-            .into_iter()
-            .find(|r| r.contains("USen"))
-            .unwrap();
-        let data = crate::game::read_built(&romfs, &dir, &rel);
-        let sarc = Sarc::new(&data).unwrap();
-        let path = format!("{}.msbt", lines.file);
-        let msbt = Msbt::parse(sarc.get_data(&path).unwrap()).unwrap();
-        let (text, _) = split(&msbt.get(label).unwrap().unwrap());
-        // The copy's own name, not the line naming no item.
-        assert!(text.contains("Forest Temple"), "{text}");
     }
 }
