@@ -27,21 +27,19 @@ use zootr_game::names::slug;
 use zootr_game::progress::Run;
 use zootr_game::saved::PLAY_TIME;
 use zootr_game::savefile;
-use zootr_ids::settings::{
-    At, Beans, ChestSize, DungeonKeys, DungeonRewards, Enemies, FortressKeys, Frogs, MapsCompasses,
-    OpenForest, Scrubs, Setting, Settings, Skip,
-};
-use zootr_ids::starting;
-use zootr_ids::vocab::Item;
+use zootr_ids::settings::Settings;
 use zootr_seed::generate::{self, Extras, Report};
 use zootr_services::config::Target;
 use zootr_services::install;
 
 mod known;
+mod mixes;
 
 pub use known::holder_kind;
 use known::order;
 pub(super) use known::{Known, at_known, learn};
+pub(super) use mixes::START;
+pub use mixes::{BASE, MIXES, mix, pinned};
 
 pub(super) const LOOK: Duration = Duration::from_secs(2);
 /// How long an event may hold off a give.
@@ -66,96 +64,6 @@ const SWITCHES: dev::Switches = dev::Switches {
 const FAILS: usize = 2;
 /// Each night folder's rows, one JSON line a spot.
 pub(super) const RESULTS: &str = "results.jsonl";
-
-/// What every round's seed has: the test seed rules, and no enemies in
-/// the harness's way.
-pub const BASE: [At; 5] = [
-    At::On(Setting::Skip(Skip::All)),
-    Enemies::None.at(),
-    OpenForest::Open.at(),
-    At::On(Setting::OpenForestAdult),
-    At::On(Setting::KakarikoGate),
-];
-
-/// What every round's seed starts with, by the test seed rules.
-pub(super) const START: [Item; 5] = [
-    Item::KokiriSword,
-    Item::DekuShield,
-    Item::Slingshot,
-    Item::BombBag,
-    Item::FairyOcarina,
-];
-
-/// The settings mixes, one a round in turn, so a failure names its mix.
-pub const MIXES: [(&str, &[At]); 5] = [
-    ("chests", &[]),
-    (
-        "songs and gifts",
-        &[
-            At::On(Setting::Songs),
-            At::On(Setting::NpcGifts),
-            DungeonRewards::Anywhere.at(),
-        ],
-    ),
-    (
-        "scrubs and shops",
-        &[Scrubs::All.at(), At::On(Setting::Shopsanity)],
-    ),
-    (
-        "everything",
-        &[
-            At::On(Setting::Songs),
-            Frogs::All.at(),
-            At::On(Setting::NpcGifts),
-            DungeonRewards::Anywhere.at(),
-            Scrubs::All.at(),
-            At::On(Setting::Shopsanity),
-            MapsCompasses::Anywhere.at(),
-            At::On(Setting::Freestanding),
-            At::On(Setting::GoldSkulltulas),
-            At::On(Setting::BossHearts),
-            At::On(Setting::Pots),
-            At::On(Setting::Crates),
-            At::On(Setting::Rocks),
-            At::On(Setting::Grass),
-            At::On(Setting::Bushes),
-            At::On(Setting::Trees),
-            At::On(Setting::Hives),
-            At::On(Setting::Cows),
-            At::On(Setting::Signs),
-            At::On(Setting::Merchants),
-            Beans::Shuffled.at(),
-            At::On(Setting::PlantBeans),
-            DungeonKeys::Start.at(),
-            FortressKeys::Start.at(),
-        ],
-    ),
-    // Every chest that comes in sizes as a big one, so a spot too tight
-    // for one shows before chest size matching contents grows it.
-    ("big chests", &[ChestSize::Big.at()]),
-];
-
-/// The settings of mix `i`.
-pub fn mix(i: usize) -> (&'static str, Settings) {
-    let (name, extra) = MIXES[i % MIXES.len()];
-    let mut settings = Settings::new();
-    (BASE.iter().chain(extra)).for_each(|&at| settings.choose(at));
-    let start = starting::Start::of(&START);
-    let start = serde_json::to_value(start).expect("a map");
-    settings.set(Setting::StartInventory, start);
-    (name, settings)
-}
-
-/// The place in [`MIXES`] of the mix whose name starts with `name`.
-pub fn pinned(name: &str) -> Result<usize> {
-    let names = || MIXES.iter().map(|(n, _)| *n);
-    names().position(|n| n.starts_with(name)).with_context(|| {
-        format!(
-            "no mix named {name}: {}",
-            names().collect::<Vec<_>>().join(", ")
-        )
-    })
-}
 
 /// The most play a start adds to the save it loads: 8 s measured (86 over a
 /// pristine 78), against 52 s for a save that had one sweep spot played on
@@ -718,6 +626,7 @@ pub fn name(p: &Planned) -> String {
 mod tests {
     use super::*;
     use zootr_game::known::{actor, item, map};
+    use zootr_ids::settings::{DungeonKeys, Setting};
 
     /// The sweep installs like every seed: a game that builds the patch
     /// in gets the same code-only exefs patch from two seeds as far apart
@@ -773,20 +682,6 @@ mod tests {
         assert!(picked(&pot, "Pot") && !picked(&pot, "Cow"));
         pot.spot.item = item::MELODY_SUN_SONG.to_string();
         assert!(picked(&pot, "Pot,Melody") && !picked(&pot, "Pot,Bow"));
-    }
-
-    #[test]
-    fn every_mix_keeps_the_test_seed_rules() {
-        for i in 0..MIXES.len() {
-            let (_, s) = mix(i);
-            let mut ruled = s.clone();
-            BASE.iter().for_each(|&at| ruled.choose(at));
-            assert_eq!(ruled, s, "mix {i}");
-        }
-        assert_eq!(mix(0).0, mix(MIXES.len()).0, "the mixes go round");
-        assert_eq!(mix(3).1.get(Setting::Scrubs), Some(&Scrubs::All.into()));
-        assert_eq!(pinned("everything").unwrap(), 3);
-        assert!(pinned("nothing").is_err());
     }
 
     #[test]
@@ -887,19 +782,5 @@ mod tests {
                 map::BOSS_RUSH_INTERVAL_ROOM
             ))
         );
-    }
-
-    #[test]
-    fn every_mix_entry_is_a_setting_the_cli_takes() {
-        let entries = MIXES
-            .iter()
-            .flat_map(|(_, extra)| BASE.iter().chain(*extra));
-        for entry in entries {
-            let arg = match entry {
-                At::On(id) => format!("{id}=true"),
-                other => other.to_string(),
-            };
-            zootr_services::asked::setting(&arg).unwrap();
-        }
     }
 }
