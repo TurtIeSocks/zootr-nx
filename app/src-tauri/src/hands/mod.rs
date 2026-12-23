@@ -14,12 +14,13 @@ use anyhow::{Context as _, Result, anyhow, bail};
 use objc2_web_kit::WKWebView;
 use serde_json::{Value, json};
 use tauri::plugin::TauriPlugin;
-use tauri::{AppHandle, Context, Manager, RunEvent, WebviewWindow, Wry};
-use zootr_devtools::app::wire::{Answer, Ask, PORT, SOCKET, What};
+use tauri::{AppHandle, Context, LogicalSize, Manager, RunEvent, WebviewWindow, Wry};
+use zootr_devtools::app::wire::{Answer, Ask, At, PORT, SOCKET, Target, What};
 use zootr_game::doors;
 
 mod hidden;
 mod input;
+mod keys;
 mod stand_ins;
 
 pub(crate) use stand_ins::stand_in;
@@ -32,6 +33,9 @@ const IDLE: Duration = Duration::from_secs(15 * 60);
 
 /// For a page to answer.
 const PAGE: Duration = Duration::from_secs(15);
+
+/// Waits until the page stops changing, or two seconds. True if it did.
+const STILL: &str = include_str!("still.js");
 
 static FOLDER: LazyLock<Option<PathBuf>> = LazyLock::new(doors::shut);
 
@@ -57,6 +61,7 @@ pub(crate) fn hide(context: &mut Context) -> Result<()> {
 /// Readies each page as it's made, and answers the socket.
 pub(crate) fn plugin() -> TauriPlugin<Wry> {
     tauri::plugin::Builder::new("hands")
+        .js_init_script(include_str!("console.js"))
         .on_webview_ready(|webview| {
             let readied = webview.with_webview(|page| {
                 // SAFETY: on the Mac `inner` is the window's live WKWebView.
@@ -147,12 +152,26 @@ fn answer(app: &AppHandle, ask: Ask) -> Result<Value> {
             Ok(Value::Null)
         }
         What::Eval(js) => page()?.eval(&js),
-        What::Shot(to) => page()?.shot(to),
-        What::Hover(at) => page()?.act(|p| input::hover(p, at)),
-        What::Click(at) => page()?.act(|p| input::click(p, at)),
-        What::Drag { from, to } => page()?.act(|p| input::drag(p, from, to)),
-        What::Scroll { at, by } => page()?.act(|p| input::scroll(p, at, by)),
-        What::Type(text) => page()?.act(|p| input::keys(p, &text)),
+        What::See => page()?.hands("see()"),
+        What::Shot { to, of } => page()?.shot(to, of),
+        What::Hover(target) => page()?.act(|p| input::hover(p, p.at(target, false)?)),
+        What::Click(target) => page()?.act(|p| input::click(p, p.at(target, true)?)),
+        What::Drag { from, to } => page()?.act(|p| {
+            let from = p.at(from, true)?;
+            input::drag(p, from, p.at(to, false)?)
+        }),
+        What::Scroll { at, by } => page()?.act(|p| input::scroll(p, p.at(at, false)?, by)),
+        What::Type(text) => page()?.act(|p| input::write(p, &text)),
+        What::Key(key) => page()?.act(|p| input::press(p, keys::Key::named(&key)?)),
+        What::Pick { target, value } => page()?.act(|p| p.pick(&target, &value)),
+        What::Wait(text) => page()?.hands(&format!("wait({})", json!(text))),
+        What::Console => page()?.eval("window.__zootrConsole ?? []"),
+        What::Size { width, height } => {
+            let page = page()?;
+            page.0.set_size(LogicalSize::new(width, height))?;
+            page.act(|_| Ok(()))?;
+            page.eval("[innerWidth, innerHeight]")
+        }
     }
 }
 
@@ -193,8 +212,48 @@ impl Page {
         Ok(serde_json::from_str(&text)?)
     }
 
-    fn shot(&self, to: PathBuf) -> Result<Value> {
-        let png = self.with(input::shot)?;
+    /// Asks the page's own finder ([`page.js`](self)).
+    fn hands(&self, js: &str) -> Result<Value> {
+        self.eval(&format!("({}).{js}", include_str!("page.js").trim_end()))
+    }
+
+    /// Where `target` is. One to `press` has to be enabled.
+    fn at(&self, target: Target, press: bool) -> Result<At> {
+        match target {
+            Target::At(at) => Ok(at),
+            Target::Named(name) => {
+                let at = self.hands(&format!("point({}, {press})", json!(name)))?;
+                Ok(serde_json::from_value(at)?)
+            }
+        }
+    }
+
+    fn pick(&self, target: &str, value: &str) -> Result<()> {
+        let closed = self.hands(&format!("pick({}, {})", json!(target), json!(value)))?;
+        let Some(mark) = closed.as_str() else {
+            return Ok(());
+        };
+        input::click(self, self.at(Target::Named(mark.into()), true)?)?;
+        self.eval(STILL)?;
+        match self.hands(&format!("option({})", json!(value))) {
+            Ok(at) => input::click(self, serde_json::from_value(at)?),
+            Err(e) => {
+                self.act(|p| input::press(p, keys::Key::named("escape")?))?;
+                Err(e)
+            }
+        }
+    }
+
+    fn shot(&self, to: PathBuf, of: Option<Target>) -> Result<Value> {
+        let of = match of {
+            None => None,
+            Some(Target::At(_)) => bail!("a picture is of a name or a mark, not a place"),
+            Some(Target::Named(name)) => {
+                let rect = self.hands(&format!("rect({})", json!(name)))?;
+                Some(serde_json::from_value::<[f64; 4]>(rect)?)
+            }
+        };
+        let png = self.with(move |page, done| input::shot(page, of, done))?;
         std::fs::write(&to, png).with_context(|| to.display().to_string())?;
         Ok(json!(to))
     }
@@ -202,7 +261,7 @@ impl Page {
     /// Does `act`, and answers once the page has been still for a moment.
     fn act(&self, act: impl FnOnce(&Self) -> Result<()>) -> Result<Value> {
         act(self)?;
-        let still = self.eval(include_str!("still.js"))?;
+        let still = self.eval(STILL)?;
         Ok(json!({ "still": still }))
     }
 
@@ -212,7 +271,7 @@ impl Page {
         let native = "e?.closest('select, input[type=color], input[type=file]')?.tagName ?? null";
         let found = self.eval(&format!("(e => {native})({element})"))?;
         if let Some(tag) = found.as_str() {
-            bail!("that opens the system's own menu for a <{tag}>: set its value with `eval`");
+            bail!("that opens the system's own menu for a <{tag}>: use `zootr app pick`");
         }
         Ok(())
     }

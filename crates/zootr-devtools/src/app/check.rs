@@ -9,10 +9,12 @@ use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 
 use super::instance::Instance;
-use super::wire::{At, What};
+use super::wire::{At, Mark, Target, What};
 
 /// Something to use each kind of input on, over whatever page is up.
 const BENCH: &str = include_str!("bench.js");
+/// Things with names, and some that can't be used.
+const NAMED: &str = include_str!("named.js");
 
 pub(super) fn check() -> Result<()> {
     let app = Instance::named("check")?;
@@ -69,6 +71,7 @@ fn front() -> Result<Option<u32>> {
 
 fn use_it(app: &Instance) -> Result<()> {
     on_page(app, "main")?;
+    named(app).context("things by their names")?;
     doors(app).context("its doors")?;
     // Each mode is a window of its own kind: one with a title bar, then a
     // floating panel, which asks for the keyboard while a field has focus.
@@ -91,6 +94,83 @@ fn use_it(app: &Instance) -> Result<()> {
         ensure!(!w.in_sight, "{} could be seen", w.label);
     }
     Ok(())
+}
+
+/// Uses things by the names they show, and is refused where it should be.
+fn named(app: &Instance) -> Result<()> {
+    let ask = |what| app.ask("main", what);
+    let name = |name: &str| Target::Named(name.into());
+    let pick = |target: &str, value: &str| What::Pick {
+        target: target.into(),
+        value: value.into(),
+    };
+    ask(What::Eval(NAMED.into()))?;
+    ask(What::Wait("Bench twin".into()))?;
+    let marks: Vec<Mark> = serde_json::from_value(ask(What::See)?)?;
+    let twin = marks.iter().rfind(|m| m.name == "Bench twin");
+    let twin = twin.context("`see` left out a button")?;
+    for (what, why) in [
+        (What::Click(name("Bench twin")), "2 things are named"),
+        (What::Click(name("Bench off")), "is disabled"),
+        (What::Click(name("Bench under")), "is covered by"),
+        (What::Click(name("Bench none")), "nothing on the page"),
+        (What::Click(name("Bench list")), "zootr app pick"),
+        (pick("Bench list", "Third"), "only First, Second"),
+    ] {
+        let said = ask(what).err().map(|e| e.to_string());
+        let said = said.with_context(|| format!("it did what {why:?} should stop"))?;
+        ensure!(said.contains(why), "{said:?} doesn't say {why:?}");
+    }
+    ask(What::Click(name(&twin.at)))?;
+    ask(What::Click(name("Bench far")))?;
+    ask(pick("Bench list", "Second"))?;
+    ask(pick("Bench color", "#12ab34"))?;
+    ask(What::Eval("(bench.field.focus(), null)".into()))?;
+    ask(What::Type("old".into()))?;
+    let copied = copies()?;
+    for key in ["cmd+a", "cmd+c"] {
+        ask(What::Key(key.into()))?;
+    }
+    ask(What::Type("New 1!".into()))?;
+    ask(What::Key("cmd+v".into()))?;
+    ask(What::Key("Enter".into()))?;
+    ensure!(copies()? == copied, "it changed the Mac's clipboard");
+    let got = ask(What::Eval("[bench.said, bench.field.value]".into()))?;
+    let want = json!([
+        [
+            "Bench twin",
+            "Bench far",
+            "b",
+            "#12ab34",
+            "true a",
+            "true c",
+            "true v",
+            "false Enter",
+            "New 1!old"
+        ],
+        "New 1!old"
+    ]);
+    ensure!(got == want, "the page got {got}, not {want}");
+    let console = ask(What::Console)?.to_string();
+    ensure!(
+        console.contains("the bench is up"),
+        "its console: {console}"
+    );
+    ask(What::Eval(
+        "(bench.root.remove(), delete window.bench, null)".into(),
+    ))?;
+    println!("names: each found, or refused with its reason");
+    Ok(())
+}
+
+/// How often the Mac's clipboard has changed. What's on it isn't read.
+fn copies() -> Result<String> {
+    let count = "ObjC.import('AppKit'); $.NSPasteboard.generalPasteboard.changeCount";
+    let out = Command::new("osascript")
+        .args(["-l", "JavaScript", "-e", count])
+        .output()?;
+    ensure!(out.status.success(), "the clipboard's count can't be read");
+    Ok(String::from_utf8(out.stdout)?)
 }
 
 fn pop_out(app: &Instance, mode: &str) -> Result<()> {
@@ -191,18 +271,21 @@ fn on_page(app: &Instance, window: &str) -> Result<()> {
     let list = At { x: 60.0, y: 160.0 };
     ask(What::Eval(BENCH.into()))?;
     is("focused()", json!(true))?;
-    ask(What::Hover(button))?;
+    ask(What::Hover(button.into()))?;
     is("hovered()", json!(true))?;
-    ask(What::Click(button))?;
+    ask(What::Click(button.into()))?;
     is("clicks", json!(["pointerdown", "pointerup", "click"]))?;
-    ask(What::Click(field))?;
+    ask(What::Click(field.into()))?;
     ask(What::Type("Fake 7".into()))?;
     is("typed()", json!("Fake 7"))?;
-    ask(What::Scroll { at: list, by: 120 })?;
+    ask(What::Scroll {
+        at: list.into(),
+        by: 120,
+    })?;
     is("scrolled() > 60", json!(true))?;
     ask(What::Drag {
-        from: button,
-        to: list,
+        from: button.into(),
+        to: list.into(),
     })?;
     is("dragged", json!([[60, 30], [60, 160]]))?;
     let before = read("frames")?.as_f64().context("no frame count")?;
@@ -213,7 +296,13 @@ fn on_page(app: &Instance, window: &str) -> Result<()> {
         "{window}: it drew {frames} frames in a second"
     );
     let to = app.new_shot()?;
-    app.ask(window, What::Shot(to.clone()))?;
+    app.ask(
+        window,
+        What::Shot {
+            to: to.clone(),
+            of: None,
+        },
+    )?;
     println!(
         "{window}: every input reached it, {frames} frames a second, {}",
         to.display()
