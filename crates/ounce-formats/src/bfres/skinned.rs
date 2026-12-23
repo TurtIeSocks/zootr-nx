@@ -5,15 +5,12 @@
 //! bone or none keeps its vertices in that bone's space, so reading moves
 //! them out of it and writing moves them back (see [`super::skeleton`]).
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 
-use super::codec::{half_at, snorm_at, to_half, unorm_at};
+use super::codec::{FLOAT2, HALF2, SNORM16X2, Slot, UNORM16X2};
 use super::shape::shapes_of;
 use super::skeleton::{Skeleton, apply, invert, skeleton};
-use super::{
-    Buffer, FLOAT2, FLOAT3, HALF2, HALF4, Mesh, Pool, RawLod, SNORM10X3_2, SNORM16X2, UNORM16X2,
-    attributes, replace, shape_at,
-};
+use super::{Buffer, Mesh, NORMAL, POSITION, RawLod, TANGENT, UV, levels, replace, shape_at};
 use crate::reader::Reader;
 
 /// One vertex of a shape with its skin: where it is in the model, its
@@ -43,21 +40,10 @@ pub struct SkinnedLod {
 pub fn skinned_lods(data: &[u8], shape: &str) -> Result<Vec<SkinnedLod>> {
     let r = Reader(data);
     let s = Skinned::find(data, shape)?;
-    let pool = Pool::read(data)?;
-    let meshes = Mesh::all(data, shape_at(data, shape)?)?;
-    meshes
-        .iter()
-        .map(|m| {
-            let indices = (0..m.count)
-                .map(|i| r.u16(pool.start + m.faces + 2 * i))
-                .collect::<Result<Vec<u16>>>()?;
-            let count = indices.iter().max().map_or(0, |&i| i as usize + 1);
-            let vertices = (m.first..m.first + count)
-                .map(|i| s.read(&r, i))
-                .collect::<Result<_>>()?;
-            Ok(SkinnedLod { vertices, indices })
-        })
-        .collect()
+    let levels = levels(data, shape, |i| s.read(&r, i))?;
+    Ok((levels.into_iter())
+        .map(|(vertices, indices)| SkinnedLod { vertices, indices })
+        .collect())
 }
 
 /// `data` with the shape named `shape` drawing `lods` instead, one for
@@ -112,65 +98,6 @@ pub fn replace_mesh_skinned(data: &[u8], shape: &str, lods: &[SkinnedLod]) -> Re
     replace(data, shape, &raw)
 }
 
-/// One attribute of a vertex: where it sits and its format.
-#[derive(Clone, Copy, Debug)]
-struct Slot {
-    offset: usize,
-    format: u32,
-}
-
-impl Slot {
-    /// Its components and each one's bytes.
-    fn shape(self) -> Result<(usize, usize)> {
-        Ok(match self.format >> 8 {
-            0x02 => (1, 1),
-            0x09 => (2, 1),
-            0x0b => (4, 1),
-            0x0a => (1, 2),
-            0x12 => (2, 2),
-            0x15 => (4, 2),
-            other => bail!("a skin attribute in layout {other:#x}"),
-        })
-    }
-
-    /// Its components as unsigned integers.
-    fn read(self, r: &Reader, at: usize) -> Result<Vec<u32>> {
-        let (n, width) = self.shape()?;
-        (0..n)
-            .map(|k| {
-                let at = at + self.offset + width * k;
-                Ok(match width {
-                    1 => r.u8(at)? as u32,
-                    _ => r.u16(at)? as u32,
-                })
-            })
-            .collect()
-    }
-
-    /// `values` written over its components in `raw`.
-    fn write(self, raw: &mut [u8], values: &[u32]) -> Result<()> {
-        let (n, width) = self.shape()?;
-        ensure!(
-            values.len() == n,
-            "{} values for {n} components",
-            values.len()
-        );
-        for (k, &v) in values.iter().enumerate() {
-            let at = self.offset + width * k;
-            match width {
-                1 => raw[at] = u8::try_from(v).context("past a byte")?,
-                _ => raw[at..at + 2].copy_from_slice(&u16::try_from(v)?.to_le_bytes()),
-            }
-        }
-        Ok(())
-    }
-
-    /// The largest value a component holds.
-    fn max(self) -> Result<u32> {
-        Ok(if self.shape()?.1 == 1 { 0xff } else { 0xffff })
-    }
-}
-
 /// Where a shape keeps each attribute a [`SkinnedVertex`] carries, its
 /// skin, and the skeleton its bones name.
 struct Skinned {
@@ -196,35 +123,22 @@ impl Skinned {
         let info = (shapes_of(data)?.into_iter())
             .find(|s| s.name == shape)
             .with_context(|| format!("no shape {shape}"))?;
-        let found = attributes(data, shape)?;
-        let slot = |name: &str| {
-            found.iter().find(|a| a.name == name).map(|a| Slot {
-                offset: a.offset,
-                format: a.format,
-            })
-        };
-        // `name` where the shape has it, in one of `formats`.
-        let maybe = |name: &str, formats: &[u32]| -> Result<Option<Slot>> {
-            let Some(s) = slot(name) else { return Ok(None) };
-            ensure!(
-                formats.contains(&s.format),
-                "{shape}: {name} in format {:#x}",
-                s.format
-            );
-            Ok(Some(s))
-        };
         let buffer = Buffer::find(data, shape)?;
+        let slots = |names: [&str; 2]| -> Result<Vec<Slot>> {
+            (names.iter())
+                .filter_map(|name| buffer.slot(data, name).transpose())
+                .collect()
+        };
         Ok(Self {
             shape: shape.to_owned(),
             start: buffer.start,
             stride: buffer.stride,
-            position: maybe("_p0", &[FLOAT3, HALF4])?
-                .with_context(|| format!("{shape}: no _p0"))?,
-            uv: maybe("_u0", &[UNORM16X2, SNORM16X2, HALF2, FLOAT2])?,
-            normal: maybe("_n0", &[SNORM10X3_2])?.map(|s| s.offset),
-            tangent: maybe("_t0", &[SNORM10X3_2])?.map(|s| s.offset),
-            indices: ["_i0", "_i1"].into_iter().filter_map(slot).collect(),
-            weights: ["_w0", "_w1"].into_iter().filter_map(slot).collect(),
+            position: buffer.field(data, POSITION)?,
+            uv: buffer.maybe(data, (UV.0, &[UNORM16X2, SNORM16X2, HALF2, FLOAT2]))?,
+            normal: buffer.maybe(data, NORMAL)?.map(|s| s.offset),
+            tangent: buffer.maybe(data, TANGENT)?.map(|s| s.offset),
+            indices: slots(["_i0", "_i1"])?,
+            weights: slots(["_w0", "_w1"])?,
             skin: info.skin as usize,
             bone: info.bone,
             skeleton: skeleton(data)?,
@@ -234,10 +148,7 @@ impl Skinned {
     /// How many skin slots each vertex has: as many as the shape's skin
     /// count, up to what its index attributes hold.
     fn slots(&self) -> Result<usize> {
-        let held: usize = (self.indices.iter())
-            .map(|s| s.shape().map(|(n, _)| n))
-            .sum::<Result<_>>()?;
-        Ok(self.skin.min(held))
+        Ok(self.skin.min(held(&self.indices)?))
     }
 
     /// The name of the bone the matrix at `m` stands for.
@@ -288,12 +199,13 @@ impl Skinned {
         let at = self.start + self.stride * i;
         let mut ids = Vec::new();
         for s in &self.indices {
-            ids.extend(s.read(r, at)?);
+            ids.extend(&s.ints(r, at)?[..s.count()?]);
         }
         let mut weights = Vec::new();
         for s in &self.weights {
-            let max = s.max()? as f32;
-            weights.extend(s.read(r, at)?.into_iter().map(|w| w as f32 / max));
+            let whole = s.whole()? as f32;
+            let ints = s.ints(r, at)?;
+            weights.extend(ints[..s.count()?].iter().map(|&w| w as f32 / whole));
         }
         let skin: Vec<(String, f32)> = match self.skin {
             0 => vec![(self.skeleton.names[self.bone].clone(), 1.0)],
@@ -307,37 +219,17 @@ impl Skinned {
                 })
                 .collect::<Result<_>>()?,
         };
-        let mut position = self.read_position(r, at)?;
+        let mut position = self.position.point(r, at)?;
         if self.skin < 2 {
             position = apply(&self.skeleton.bones[self.rigid_bone(&skin)?], position, 1.0);
         }
+        let [u, v, ..] = self.uv.map_or(Ok([0.0; 4]), |uv| uv.floats(r, at))?;
         Ok(SkinnedVertex {
             position,
-            uv: self.read_uv(r, at)?,
+            uv: [u, v],
             normal: self.normal.map_or(Ok(0), |o| r.u32(at + o))?,
             tangent: self.tangent.map_or(Ok(0), |o| r.u32(at + o))?,
             skin,
-        })
-    }
-
-    fn read_position(&self, r: &Reader, at: usize) -> Result<[f32; 3]> {
-        let at = at + self.position.offset;
-        Ok(match self.position.format {
-            FLOAT3 => [r.f32(at)?, r.f32(at + 4)?, r.f32(at + 8)?],
-            _ => [half_at(r, at)?, half_at(r, at + 2)?, half_at(r, at + 4)?],
-        })
-    }
-
-    fn read_uv(&self, r: &Reader, at: usize) -> Result<[f32; 2]> {
-        let Some(uv) = self.uv else {
-            return Ok([0.0; 2]);
-        };
-        let at = at + uv.offset;
-        Ok(match uv.format {
-            FLOAT2 => [r.f32(at)?, r.f32(at + 4)?],
-            HALF2 => [half_at(r, at)?, half_at(r, at + 2)?],
-            SNORM16X2 => [snorm_at(r, at)?, snorm_at(r, at + 2)?],
-            _ => [unorm_at(r, at)?, unorm_at(r, at + 2)?],
         })
     }
 
@@ -350,52 +242,20 @@ impl Skinned {
             position = apply(&invert(&self.skeleton.bones[bone])?, position, 1.0);
             if self.skin == 1 {
                 let mut ids = vec![self.matrix_of(bone)?];
-                ids.resize(self.indices[0].shape()?.0, 0);
-                self.indices[0].write(&mut raw, &ids)?;
+                ids.resize(self.indices[0].count()?, 0);
+                self.indices[0].set_ints(&mut raw, &ids)?;
             }
         } else {
             self.write_skin(&mut raw, &v.skin)?;
         }
-        let set = |raw: &mut Vec<u8>, at: usize, bytes: &[u8]| {
-            raw[at..at + bytes.len()].copy_from_slice(bytes)
-        };
-        let p = self.position.offset;
-        match self.position.format {
-            FLOAT3 => {
-                for (k, f) in position.iter().enumerate() {
-                    set(&mut raw, p + 4 * k, &f.to_le_bytes());
-                }
-            }
-            _ => {
-                for (k, f) in position.iter().enumerate() {
-                    set(&mut raw, p + 2 * k, &to_half(*f)?.to_le_bytes());
-                }
-            }
-        }
+        self.position.set_floats(&mut raw, &position)?;
         if let Some(uv) = self.uv {
-            for (k, f) in v.uv.iter().enumerate() {
-                let u = uv.offset;
-                match uv.format {
-                    FLOAT2 => set(&mut raw, u + 4 * k, &f.to_le_bytes()),
-                    HALF2 => set(&mut raw, u + 2 * k, &to_half(*f)?.to_le_bytes()),
-                    SNORM16X2 => set(
-                        &mut raw,
-                        u + 2 * k,
-                        &((f.clamp(-1.0, 1.0) * 32767.0).round() as i16).to_le_bytes(),
-                    ),
-                    _ => set(
-                        &mut raw,
-                        u + 2 * k,
-                        &((f.clamp(0.0, 1.0) * 65535.0).round() as u16).to_le_bytes(),
-                    ),
-                }
+            uv.set_floats(&mut raw, &v.uv)?;
+        }
+        for (at, packed) in [(self.normal, v.normal), (self.tangent, v.tangent)] {
+            if let Some(at) = at {
+                raw[at..at + 4].copy_from_slice(&packed.to_le_bytes());
             }
-        }
-        if let Some(at) = self.normal {
-            set(&mut raw, at, &v.normal.to_le_bytes());
-        }
-        if let Some(at) = self.tangent {
-            set(&mut raw, at, &v.tangent.to_le_bytes());
         }
         Ok((raw, position))
     }
@@ -409,25 +269,28 @@ impl Skinned {
             .iter()
             .map(|(b, _)| self.matrix_of(self.bone_named(b)?))
             .collect::<Result<Vec<_>>>()?;
-        let max = self.weights.first().context("no _w0")?.max()?;
+        let max = self.weights.first().context("no _w0")?.whole()?;
         let mut weights = quantize(&skin.iter().map(|(_, w)| *w).collect::<Vec<_>>(), max);
-        let held =
-            |s: &[Slot]| -> Result<usize> { s.iter().map(|s| s.shape().map(|(n, _)| n)).sum() };
         ids.resize(held(&self.indices)?, 0);
         weights.resize(held(&self.weights)?, 0);
         let (mut i, mut w) = (&ids[..], &weights[..]);
         for s in &self.indices {
-            let n = s.shape()?.0;
-            s.write(raw, &i[..n])?;
+            let n = s.count()?;
+            s.set_ints(raw, &i[..n])?;
             i = &i[n..];
         }
         for s in &self.weights {
-            let n = s.shape()?.0;
-            s.write(raw, &w[..n])?;
+            let n = s.count()?;
+            s.set_ints(raw, &w[..n])?;
             w = &w[n..];
         }
         Ok(())
     }
+}
+
+/// How many values `slots` hold together.
+fn held(slots: &[Slot]) -> Result<usize> {
+    slots.iter().map(|s| s.count()).sum()
 }
 
 /// The `slots` heaviest of `skin`, scaled to weigh what all of it did.
@@ -487,20 +350,5 @@ mod tests {
         let names: Vec<&str> = kept.iter().map(|s| s.0.as_str()).collect();
         assert_eq!(names, ["b", "d"]);
         assert!((kept[0].1 - 0.4 / 0.7).abs() < 1e-6 && (kept[1].1 - 0.3 / 0.7).abs() < 1e-6);
-    }
-
-    #[test]
-    fn slots_know_their_components() {
-        let slot = |format| Slot { offset: 0, format }.shape().unwrap();
-        assert_eq!(slot(0xb03), (4, 1));
-        assert_eq!(slot(0x1503), (4, 2));
-        assert_eq!(slot(0x203), (1, 1));
-        let mut raw = vec![0u8; 10];
-        let s = Slot {
-            offset: 2,
-            format: 0x1503,
-        };
-        s.write(&mut raw, &[1, 2, 300, 4]).unwrap();
-        assert_eq!(s.read(&Reader(&raw), 0).unwrap(), vec![1, 2, 300, 4]);
     }
 }
