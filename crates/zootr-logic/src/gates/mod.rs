@@ -1,22 +1,18 @@
 //! Chest gates from the logic graphs: what makes each chest appear or
 //! unlock, read from the `Logic/*.ainb` graphs each Banc file's `AiGroups`
-//! tie to its placements.
-//!
-//! An `AiGroups` entry names a graph and maps the graph's actor nodes to
-//! placements: a reference's `Id` is a node's `InstanceName`, its `Path`
-//! that name under the module instance's prefix, and its `Reference` the
-//! placement hash. A nested module instance appears as an `AiGroup`
-//! reference whose `Path` gives its prefix.
+//! tie to its placements (`zootr-raw`'s wiring says how).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::ops::Deref;
 use std::sync::Arc;
 
-use anyhow::{Context, Result};
-use ounce_formats::ainb::{Graph, Input, Node, NodeKind, Value};
-use ounce_formats::{Byml, paths};
+use anyhow::Result;
+use ounce_formats::ainb::{Input, Node, NodeKind, Value};
+use ounce_formats::paths;
 use ounce_romfs::Romfs;
+pub use zootr_raw::wiring::graph_name;
 
-use crate::checks::{GYAML, actors, bancs, hash_of, reference, references, str_field};
+use crate::checks::bancs;
 use crate::known::{ItemName, Name, actor, field, item};
 use crate::per_dump::PerDump;
 
@@ -31,7 +27,6 @@ pub use rule::rule;
 use rule::{Rule, atom};
 pub use wiring::{Placed, Wiring, path, wiring};
 
-const LOGIC: &str = "Logic";
 const TREASURE_BOX: &Name = field::ACTOR_LOGIC_TREASURE_BOX;
 /// A boss's heart container, and the logic node that makes it appear.
 const HEART: &ItemName = item::OBJ_HEART_CONTAINER;
@@ -39,7 +34,6 @@ const SIMPLE_ACTOR: &Name = field::ACTOR_LOGIC_SIMPLE_ACTOR;
 const CREATE: &Name = field::LOGIC_CREATE;
 /// The output that holds while an actor exists.
 const ALIVE: &Name = field::LOGIC_ALIVE;
-const MODULE_GROUP: &Name = field::AI_GROUP;
 /// The logic node that starts its placement's event, and its input that
 /// does.
 const REQUEST_NODE: &Name = field::ACTOR_LOGIC_EVENT_REQUEST_ACTOR;
@@ -301,43 +295,19 @@ fn one_or(mut v: Vec<Expr>, many: fn(Vec<Expr>) -> Expr) -> Expr {
     }
 }
 
-struct Banc {
-    area: String,
-    file: String,
-    groups: Vec<Group>,
-}
-
-struct Group {
-    logic: String,
-    /// Placement hash by path.
-    refs: HashMap<String, u64>,
-    /// Module instance name and path of each nested `AiGroup`.
-    modules: Vec<(String, String)>,
-}
-
-/// A graph placed once: the top of an `AiGroups` entry, or a module inside
-/// another instance.
-struct Instance {
-    graph: String,
-    banc: usize,
-    group: usize,
-    /// Prepended to an actor node's `InstanceName` to find its reference.
-    /// `None` when no `AiGroup` reference names the module.
-    prefix: Option<String>,
-    /// The instance and module node it was placed by.
-    parent: Option<(usize, usize)>,
-}
-
+/// Every placed graph, with what sets each flag.
 struct World {
-    bancs: Vec<Banc>,
-    /// Shared with [`wiring()`]'s answer, which is these and little else.
-    graphs: Arc<HashMap<String, Graph>>,
-    instances: Vec<Instance>,
-    /// Instance of each `(instance, module node)`.
-    children: HashMap<(usize, usize), usize>,
-    gyamls: HashMap<u64, String>,
+    placed: zootr_raw::wiring::World,
     /// Each flag's setters: instance and node.
     setters: HashMap<String, Vec<(usize, usize)>>,
+}
+
+impl Deref for World {
+    type Target = zootr_raw::wiring::World;
+
+    fn deref(&self) -> &Self::Target {
+        &self.placed
+    }
 }
 
 impl World {
@@ -350,34 +320,7 @@ impl World {
     }
 
     fn read(romfs: &Romfs) -> Result<Self> {
-        let mut world = World {
-            bancs: Vec::new(),
-            graphs: Arc::default(),
-            instances: Vec::new(),
-            children: HashMap::new(),
-            gyamls: HashMap::new(),
-            setters: HashMap::new(),
-        };
-        for (rel, doc) in bancs(romfs)? {
-            let doc = doc?;
-            for a in actors(&doc.root)? {
-                if let (Some(hash), Some(gyaml)) = (hash_of(a), str_field(a, GYAML)) {
-                    world.gyamls.entry(hash).or_insert_with(|| gyaml.to_owned());
-                }
-            }
-            world.bancs.push(Banc {
-                area: crate::checks::area_of(&rel).to_owned(),
-                groups: groups(&doc.root)
-                    .with_context(|| format!("{} in {rel}", field::AI_GROUPS))?,
-                file: rel,
-            });
-        }
-        for b in 0..world.bancs.len() {
-            for g in 0..world.bancs[b].groups.len() {
-                let graph = graph_name(&world.bancs[b].groups[g].logic);
-                world.place(romfs, graph, b, g, Some(String::new()), None)?;
-            }
-        }
+        let world = zootr_raw::wiring::World::read(romfs, bancs(romfs)?)?;
         let mut setters: HashMap<String, Vec<(usize, usize)>> = HashMap::new();
         for i in 0..world.instances.len() {
             for (n, node) in world.graph(i).nodes.iter().enumerate() {
@@ -389,114 +332,11 @@ impl World {
                 }
             }
         }
-        world.setters = setters;
-        Ok(world)
-    }
-
-    /// Adds an instance of `graph` and, depth first, its modules'.
-    fn place(
-        &mut self,
-        romfs: &Romfs,
-        graph: String,
-        banc: usize,
-        group: usize,
-        prefix: Option<String>,
-        parent: Option<(usize, usize)>,
-    ) -> Result<()> {
-        if !self.graphs.contains_key(&graph) {
-            let rel = format!("{LOGIC}/{graph}.ainb");
-            let parsed = Graph::parse(&romfs.read(&rel)?).with_context(|| rel.clone())?;
-            Arc::make_mut(&mut self.graphs).insert(graph.clone(), parsed);
-        }
-        let at = self.instances.len();
-        self.instances.push(Instance {
-            graph: graph.clone(),
-            banc,
-            group,
-            prefix: prefix.clone(),
-            parent,
-        });
-        let modules: Vec<_> = self.graphs[&graph]
-            .nodes
-            .iter()
-            .enumerate()
-            .filter(|(_, node)| node.module)
-            .map(|(n, node)| {
-                (
-                    n,
-                    node.name.clone(),
-                    node.str(field::INSTANCE_NAME).map(str::to_owned),
-                )
-            })
-            .collect();
-        for (n, name, instance_name) in modules {
-            let group_data = &self.bancs[banc].groups[group];
-            let child_prefix = prefix.as_ref().zip(instance_name).and_then(|(p, inst)| {
-                group_data.modules.iter().find_map(|(name, path)| {
-                    let at = path
-                        .strip_prefix(p.as_str())?
-                        .strip_suffix(&**MODULE_GROUP)?;
-                    let one_deeper = at.ends_with('/') && at.matches('/').count() == 1;
-                    (*name == inst && one_deeper).then(|| format!("{p}{at}"))
-                })
-            });
-            self.children.insert((at, n), self.instances.len());
-            self.place(romfs, name, banc, group, child_prefix, Some((at, n)))?;
-        }
-        Ok(())
-    }
-
-    fn graph(&self, inst: usize) -> &Graph {
-        &self.graphs[&self.instances[inst].graph]
-    }
-
-    /// The placement an actor node in `inst` names.
-    fn placement(&self, inst: usize, name: Option<&str>) -> Option<u64> {
-        let i = &self.instances[inst];
-        let path = format!("{}{}", i.prefix.as_ref()?, name?);
-        self.bancs[i.banc].groups[i.group].refs.get(&path).copied()
-    }
-
-    fn gyaml(&self, hash: u64) -> &str {
-        self.gyamls.get(&hash).map_or("", String::as_str)
-    }
-}
-
-/// `Logic/Module/X/X_1234.logic.module.ain` names the graph
-/// `X_1234.logic.module`, kept flat under `Logic/`.
-pub fn graph_name(logic: &str) -> String {
-    let file = paths::file_name(logic);
-    file.strip_suffix(".ain").unwrap_or(file).to_owned()
-}
-
-fn groups(root: &Byml) -> Result<Vec<Group>> {
-    let Some(groups) = root.as_map()?.get(field::AI_GROUPS.get()) else {
-        return Ok(Vec::new());
-    };
-    groups
-        .as_array()?
-        .iter()
-        .map(|g| {
-            let mut group = Group {
-                logic: str_field(g, "Logic")
-                    .with_context(|| format!("an {} without Logic", field::AI_GROUP))?
-                    .to_owned(),
-                refs: HashMap::new(),
-                modules: Vec::new(),
-            };
-            for r in references(g) {
-                let path = str_field(r, "Path").context("a reference without Path")?;
-                if str_field(r, "Id") == Some(MODULE_GROUP) {
-                    if let Some(inst) = str_field(r, field::INSTANCE_NAME) {
-                        group.modules.push((inst.to_owned(), path.to_owned()));
-                    }
-                } else if let Some(hash) = reference(r) {
-                    group.refs.insert(path.to_owned(), hash);
-                }
-            }
-            Ok(group)
+        Ok(World {
+            placed: world,
+            setters,
         })
-        .collect()
+    }
 }
 
 /// Nodes and flags already on the path being walked, which a loop reads as
@@ -687,20 +527,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::known::{actor, field, flag};
-
-    #[test]
-    fn module_paths_name_graphs_flat() {
-        needs_names!();
-        let logic = format!(
-            "Logic/Module/Area_A/{}.ain",
-            field::DESERT_COLOSSUS_COMMON_7E8D_LOGIC_MODULE
-        );
-        assert_eq!(
-            graph_name(&logic),
-            field::DESERT_COLOSSUS_COMMON_7E8D_LOGIC_MODULE
-        );
-    }
+    use crate::known::{actor, flag};
 
     #[test]
     fn chest_gates_from_the_dev_dump() {
