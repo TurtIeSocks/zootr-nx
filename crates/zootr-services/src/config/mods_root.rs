@@ -11,7 +11,7 @@ impl Target {
     /// Moves `mod_dir` into a folder of its own when it's the game's mods
     /// root, the folder named after the title id. Says what it did.
     pub fn fix_mods_root(&mut self) -> Option<String> {
-        let title = format!("{:016X}", zootr_game::game::TITLE);
+        let title = super::detect::title();
         let name = self.mod_dir.file_name()?.to_str()?;
         if !name.eq_ignore_ascii_case(&title) {
             return None;
