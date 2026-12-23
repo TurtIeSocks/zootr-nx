@@ -9,6 +9,7 @@
 //! - MSBT text
 //! - BFRES models, their materials and skeletal animations, and BNTX
 //!   textures
+//! - terrain height files
 //! - Havok tagfiles inside Phive physics files (navmeshes and shape meshes)
 //! - the RESTBL size table, which must cover every file the game loads
 //! - the save files GameData describes
@@ -45,6 +46,7 @@ mod save;
 mod shape_mesh;
 mod stamp;
 mod tagfile;
+pub mod terrain;
 pub mod vec3;
 pub mod vfx;
 mod xlink;

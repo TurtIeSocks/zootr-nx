@@ -1,65 +1,43 @@
-//! A map's rails, the paths moving floors and walkers follow, and the
-//! placements that ride them.
+//! The curve a map's rail draws. Reading the rails is `zootr-raw`'s.
 
-use std::collections::HashMap;
-
-use anyhow::Result;
 use ounce_formats::vec3::dist;
-use ounce_formats::{Byml, Fields};
-use ounce_romfs::Romfs;
-
-use crate::checks::{GYAML, actors, dst, hash_of, load_banc, str_field, vec3};
-use crate::placed::docs_of;
-
-/// One rail: its points in order, and whether it closes into a loop.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Rail {
-    pub closed: bool,
-    pub points: Vec<[f32; 3]>,
-    /// Each point's Bézier controls, where it has them: the one on the
-    /// way in from the point before (`Control0`) and the one on the way
-    /// out to the next (`Control1`). Empty, or `None`, for a point the
-    /// rail runs straight through.
-    pub controls: Vec<[Option<[f32; 3]>; 2]>,
-}
+pub use zootr_raw::rails::*;
 
 /// How many pieces a leg is cut into to measure its curve.
 const PIECES: usize = 64;
 
-impl Rail {
-    /// The rail as the game draws it, a point every `step` m along it
-    /// from its first: each leg a cubic Bézier through its ends' controls
-    /// (a straight line where they have none), the closing leg too if it
-    /// loops.
-    pub fn curve(&self, step: f32) -> Vec<[f32; 3]> {
-        let n = self.points.len();
-        let mut legs: Vec<usize> = (0..n.saturating_sub(1)).collect();
-        if self.closed && n > 1 {
-            legs.push(n - 1);
-        }
-        let control = |i: usize, side: usize| {
-            (self.controls.get(i).and_then(|c| c[side])).unwrap_or(self.points[i])
-        };
-        let mut out: Vec<[f32; 3]> = self.points.first().copied().into_iter().collect();
-        let (mut walked, mut next) = (0.0, step);
-        for i in legs {
-            let j = (i + 1) % n;
-            let ends = [self.points[i], control(i, 1), control(j, 0), self.points[j]];
-            let mut last = ends[0];
-            for k in 1..=PIECES {
-                let p = bezier(&ends, k as f32 / PIECES as f32);
-                let piece = dist(last, p);
-                while piece > 0.0 && walked + piece >= next {
-                    let t = (next - walked) / piece;
-                    out.push(std::array::from_fn(|a| last[a] + (p[a] - last[a]) * t));
-                    next += step;
-                }
-                walked += piece;
-                last = p;
-            }
-        }
-        out
+/// `rail` as the game draws it, a point every `step` m along it
+/// from its first: each leg a cubic Bézier through its ends' controls
+/// (a straight line where they have none), the closing leg too if it
+/// loops.
+pub fn curve(rail: &Rail, step: f32) -> Vec<[f32; 3]> {
+    let n = rail.points.len();
+    let mut legs: Vec<usize> = (0..n.saturating_sub(1)).collect();
+    if rail.closed && n > 1 {
+        legs.push(n - 1);
     }
+    let control = |i: usize, side: usize| {
+        (rail.controls.get(i).and_then(|c| c[side])).unwrap_or(rail.points[i])
+    };
+    let mut out: Vec<[f32; 3]> = rail.points.first().copied().into_iter().collect();
+    let (mut walked, mut next) = (0.0, step);
+    for i in legs {
+        let j = (i + 1) % n;
+        let ends = [rail.points[i], control(i, 1), control(j, 0), rail.points[j]];
+        let mut last = ends[0];
+        for k in 1..=PIECES {
+            let p = bezier(&ends, k as f32 / PIECES as f32);
+            let piece = dist(last, p);
+            while piece > 0.0 && walked + piece >= next {
+                let t = (next - walked) / piece;
+                out.push(std::array::from_fn(|a| last[a] + (p[a] - last[a]) * t));
+                next += step;
+            }
+            walked += piece;
+            last = p;
+        }
+    }
+    out
 }
 
 fn bezier([a, b, c, d]: &[[f32; 3]; 4], t: f32) -> [f32; 3] {
@@ -67,72 +45,6 @@ fn bezier([a, b, c, d]: &[[f32; 3]; 4], t: f32) -> [f32; 3] {
     std::array::from_fn(|i| {
         u * u * u * a[i] + 3.0 * u * u * t * b[i] + 3.0 * u * t * t * c[i] + t * t * t * d[i]
     })
-}
-
-/// A placement that names a rail: what follows it.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Rider {
-    pub hash: u64,
-    pub name: String,
-    pub rails: Vec<u64>,
-}
-
-/// Each rail of `rel`, a Banc file, with its hash when it has one.
-pub fn rails_of(romfs: &Romfs, rel: &str) -> Result<Vec<(Option<u64>, Rail)>> {
-    rails_from(&load_banc(romfs, rel)?.root)
-}
-
-pub fn rails_from(root: &Byml) -> Result<Vec<(Option<u64>, Rail)>> {
-    let Some(Byml::Array(rails)) = root.as_map()?.get("Rails") else {
-        return Ok(vec![]);
-    };
-    rails.iter().map(|r| Ok((hash_of(r), rail(r)?))).collect()
-}
-
-fn rail(rail: &Byml) -> Result<Rail> {
-    let map = rail.as_map()?;
-    let closed = map.flag("IsClosed").unwrap_or(false);
-    let (mut points, mut controls) = (vec![], vec![]);
-    if let Some(Byml::Array(all)) = map.get("Points") {
-        for p in all {
-            let Some(at) = vec3(p, "Translate") else {
-                continue;
-            };
-            points.push(at);
-            controls.push([vec3(p, "Control0"), vec3(p, "Control1")]);
-        }
-    }
-    Ok(Rail {
-        closed,
-        points,
-        controls,
-    })
-}
-
-/// Every rail of `map`, by hash, and each placement there that names one.
-pub fn rails_in(romfs: &Romfs, map: &str) -> Result<(HashMap<u64, Rail>, Vec<Rider>)> {
-    let (mut rails, mut riders) = (HashMap::new(), vec![]);
-    for doc in docs_of(romfs, map)? {
-        let doc = doc?;
-        for (hash, r) in rails_from(&doc.root)? {
-            rails.extend(hash.map(|h| (h, r)));
-        }
-        for a in actors(&doc.root)? {
-            let Some(Byml::Array(named)) = a.as_map()?.get("Rails") else {
-                continue;
-            };
-            let dst: Vec<u64> = (named.iter()).filter_map(dst).collect();
-            if let (Some(hash), false) = (hash_of(a), dst.is_empty()) {
-                let name = str_field(a, GYAML).unwrap_or_default().to_owned();
-                riders.push(Rider {
-                    hash,
-                    name,
-                    rails: dst,
-                });
-            }
-        }
-    }
-    Ok((rails, riders))
 }
 
 #[cfg(test)]
@@ -158,7 +70,7 @@ mod tests {
             points: vec![[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [4.0, 0.0, 3.0]],
             controls: vec![],
         };
-        let curve = rail.curve(0.5);
+        let curve = curve(&rail, 0.5);
         assert_eq!(curve.len(), 25, "12 m of rail, a point every 0.5 m");
         assert!(spaced(&curve, 0.5));
         assert_eq!(curve[0], [0.0, 0.0, 0.0]);
@@ -181,7 +93,7 @@ mod tests {
                 [Some([4.0, 0.0, 4.0 - k]), None],
             ],
         };
-        let curve = rail.curve(0.5);
+        let curve = curve(&rail, 0.5);
         assert!(spaced(&curve, 0.5));
         // A quarter circle of radius 4 m: 6.3 m long.
         assert_eq!(curve.len(), 13);

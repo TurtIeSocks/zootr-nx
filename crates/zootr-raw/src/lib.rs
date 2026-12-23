@@ -5,7 +5,11 @@
 
 pub mod banc;
 pub mod key;
+pub mod maps;
 pub mod placement;
+pub mod pose;
+pub mod presence;
+pub mod rails;
 
 #[cfg(test)]
 mod tests {
