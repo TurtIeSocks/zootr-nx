@@ -274,6 +274,7 @@ mod tests {
     use crate::port::arm;
     use crate::progressive;
     use crate::settings::Percent;
+    use ounce_formats::fnv1a64;
     use zootr_hook::{Credit, FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
 
     use super::*;
@@ -482,13 +483,6 @@ mod tests {
         }
     }
 
-    /// FNV-1a over 64 bits, enough to tell two patches apart.
-    fn fingerprint(bytes: &[u8]) -> u64 {
-        bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| {
-            (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-        })
-    }
-
     /// One hash for each thing `h`'s patch writes, for a fixed seed (every
     /// setting that adds a site, a spot, credits and the progressive
     /// lines). From `code` on they carry game names, which only the dump
@@ -521,15 +515,15 @@ mod tests {
                 .collect()
         };
         let sites: Vec<_> = h.sites().collect();
-        let rooms = (h.linked.rooms.iter()).map(|c| (c.room, fingerprint(c.bytes)));
+        let rooms = (h.linked.rooms.iter()).map(|c| (c.room, fnv1a64(c.bytes)));
         rooms
             .chain([
-                ("sites", fingerprint(&flat(&sites))),
-                ("code", fingerprint(&flat(&h.code_patches().unwrap()))),
-                ("patches", fingerprint(&flat(&seed))),
-                ("pchtxt", fingerprint(h.pchtxt(&seed).as_bytes())),
-                ("ips", fingerprint(&files::ips(&seed))),
-                ("cheat", fingerprint(files::cheat(&seed).as_bytes())),
+                ("sites", fnv1a64(&flat(&sites))),
+                ("code", fnv1a64(&flat(&h.code_patches().unwrap()))),
+                ("patches", fnv1a64(&flat(&seed))),
+                ("pchtxt", fnv1a64(h.pchtxt(&seed).as_bytes())),
+                ("ips", fnv1a64(&files::ips(&seed))),
+                ("cheat", fnv1a64(files::cheat(&seed).as_bytes())),
             ])
             .collect()
     }
