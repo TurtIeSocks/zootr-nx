@@ -7,9 +7,8 @@ mod place;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{
-    DUNGEONS, Dungeon, Kind, Role, Spawns, Table, Warps, boss, grottos, interiors, pool, public,
-};
+use super::{Kind, Role, Spawns, Table, Warps, boss, grottos, interiors, pool, public};
+use crate::dungeon::Dungeon;
 use crate::rng::Rng;
 use crate::settings::{BossEntrances, DungeonEntrances, NewGame};
 
@@ -66,8 +65,8 @@ impl Shuffle {
     /// decouple, so it's listed only then. Each is also a target exactly one exit takes.
     pub fn listed(&self, table: &Table) -> Result<Vec<usize>> {
         let lone = self.mixed || self.decoupled;
-        let mut out: Vec<usize> = (pool(self.dungeons))
-            .map(|d| table.front_of(d))
+        let mut out: Vec<usize> = (pool(self.dungeons).iter())
+            .map(|&d| table.front_of(d))
             .collect::<Result<_>>()?;
         for i in self.shuffled(table)? {
             let way_out = matches!(
@@ -107,7 +106,7 @@ impl Shuffle {
     /// The pools exits trade targets in.
     fn pools(&self, table: &Table) -> Result<Vec<Pool>> {
         let mut dungeons = Pool::default();
-        for d in pool(self.dungeons) {
+        for &d in pool(self.dungeons) {
             dungeons.outside.push(table.front_of(d)?);
             dungeons.inside.push(table.out_of(d)?);
         }
@@ -148,9 +147,9 @@ struct Pool {
 impl Pool {
     /// Made ways' exits, each found by `find`: the ways in outside, the
     /// ways out inside.
-    fn made(
-        ways: impl Iterator<Item = Role>,
-        find: impl Fn(Role) -> Option<usize>,
+    fn made<T: Copy + std::fmt::Debug>(
+        ways: impl Iterator<Item = Role<T>>,
+        find: impl Fn(Role<T>) -> Option<usize>,
     ) -> Result<Self> {
         let mut pool = Self::default();
         for way in ways {
@@ -431,29 +430,14 @@ impl Entrances {
         self.hidden.contains(id)
     }
 
-    /// The dungeon behind dungeon `door`'s front door, unless it leads
-    /// somewhere else.
-    pub fn behind(&self, table: &Table, door: usize) -> Result<Option<usize>> {
+    /// The dungeon behind `door`'s front door, unless it leads somewhere
+    /// else.
+    pub fn behind(&self, table: &Table, door: Dungeon) -> Result<Option<Dungeon>> {
         let into = table.exit(table.front_of(door)?);
         let target = table
             .index(self.target(&into.id))
             .context("a target not in the table")?;
         Ok(table.exit(target).dungeon_inside())
-    }
-
-    /// Each door `mode` shuffles, with the dungeon behind it.
-    pub fn doors(
-        &self,
-        table: &Table,
-        mode: DungeonEntrances,
-    ) -> Result<Vec<(&'static Dungeon, &'static Dungeon)>> {
-        (pool(mode))
-            .filter_map(|door| match self.behind(table, door) {
-                Ok(Some(d)) => Some(Ok((&DUNGEONS[door], &DUNGEONS[d]))),
-                Ok(None) => None,
-                Err(e) => Some(Err(e)),
-            })
-            .collect()
     }
 
     pub fn is_vanilla(&self) -> bool {
@@ -462,7 +446,7 @@ impl Entrances {
 
     /// Dungeons `a` and `b` swapped, and nothing else.
     #[cfg(test)]
-    pub(crate) fn swapped(table: &Table, a: &str, b: &str) -> Self {
+    pub(crate) fn swapped(table: &Table, a: Dungeon, b: Dungeon) -> Self {
         Self::cycled(table, &[a, b])
     }
 
@@ -481,13 +465,12 @@ impl Entrances {
     /// Each of `dungeons`' doors leading into the next one's dungeon, the
     /// last into the first's, and nothing else.
     #[cfg(test)]
-    pub(crate) fn cycled(table: &Table, dungeons: &[&str]) -> Self {
+    pub(crate) fn cycled(table: &Table, dungeons: &[Dungeon]) -> Self {
         let mut out = Self::default();
-        let ring: Vec<usize> = dungeons.iter().map(|d| super::index(d).unwrap()).collect();
-        for (i, &door) in ring.iter().enumerate() {
+        for (i, &door) in dungeons.iter().enumerate() {
             let (into, out_of) = (
                 table.front_of(door).unwrap(),
-                table.out_of(ring[(i + 1) % ring.len()]).unwrap(),
+                table.out_of(dungeons[(i + 1) % dungeons.len()]).unwrap(),
             );
             out.land(table, into, out_of);
             out.land(table, out_of, into);
@@ -525,29 +508,25 @@ pub(super) mod tests {
     use super::super::table::tests::{fake_blocks, fake_table};
     use super::*;
 
-    fn id(i: usize) -> &'static str {
-        DUNGEONS[i].id
-    }
-
     /// Every dungeon behind a made-up door, as the data pairs them.
     pub(super) fn dungeon_table() -> Table {
         let mut exits = Vec::new();
-        for (i, d) in DUNGEONS.iter().enumerate() {
+        for (i, d) in Dungeon::ALL.iter().enumerate() {
             let door = format!("FakeDoor{i}");
             exits.push((
                 door.clone(),
                 format!("{door}_Child"),
-                d.outside.to_string(),
-                fake_blocks(d.node, d.node, d.inside),
+                d.outside().to_string(),
+                fake_blocks(d.name(), d.name(), d.inside()),
             ));
             exits.push((
-                d.node.to_string(),
-                d.node.to_string(),
-                d.inside.to_string(),
+                d.name().to_string(),
+                d.name().to_string(),
+                d.inside().to_string(),
                 fake_blocks(
                     &format!("{door}_Child"),
                     &format!("{door}_Adult"),
-                    d.outside,
+                    d.outside(),
                 ),
             ));
         }
@@ -561,21 +540,22 @@ pub(super) mod tests {
         }
     }
 
-    /// The dungeon behind each door, by index.
-    pub(super) fn behind(table: &Table, e: &Entrances) -> Vec<usize> {
-        (0..DUNGEONS.len())
-            .map(|d| e.behind(table, d).unwrap().unwrap())
+    /// The dungeon behind each door.
+    pub(super) fn behind(table: &Table, e: &Entrances) -> Vec<Dungeon> {
+        (Dungeon::ALL.iter())
+            .map(|&d| e.behind(table, d).unwrap().unwrap())
             .collect()
     }
 
     #[test]
     fn a_dungeon_roll_repeats_the_old_doors() {
         let table = dungeon_table();
-        let roll = |mode, pins: &[String], seed| {
-            behind(
-                &table,
-                &Entrances::roll(&table, dungeons(mode), pins, &mut Rng::new(seed)).unwrap(),
-            )
+        let roll = |mode, pins: &[String], seed| -> Vec<usize> {
+            let mut rng = Rng::new(seed);
+            let rolled = Entrances::roll(&table, dungeons(mode), pins, &mut rng).unwrap();
+            (behind(&table, &rolled).into_iter())
+                .map(|d| d as usize)
+                .collect()
         };
         use DungeonEntrances::{On, OnGanon};
         // As `Doors::roll` dealt them before the total entrance shuffle.
@@ -593,22 +573,23 @@ pub(super) mod tests {
     #[test]
     fn known_doors_lead_where_known_and_the_rest_hide() {
         let table = dungeon_table();
-        let (deku, well) = (DUNGEONS[0].id, DUNGEONS[DUNGEONS.len() - 2].id);
+        let (deku, ground) = (Dungeon::DekuTree, Dungeon::TrainingGround);
+        let jabu = Dungeon::JabuJabu;
         let doors = Entrances::known(
             &table,
             &dungeons(DungeonEntrances::On),
-            &[(deku, well), ("fake-door", deku), (id(2), well)],
+            &[
+                (deku.word(), ground.word()),
+                ("fake-door", deku.word()),
+                (jabu.word(), ground.word()),
+            ],
         )
         .unwrap();
-        let (deku, well) = (
-            super::super::index(deku).unwrap(),
-            super::super::index(well).unwrap(),
-        );
-        assert_eq!(doors.behind(&table, deku).unwrap(), Some(well));
+        assert_eq!(doors.behind(&table, deku).unwrap(), Some(ground));
         let id_of = |exit: Result<usize>| table.exit(exit.unwrap()).id.clone();
         assert!(!doors.hidden(&id_of(table.front_of(deku))));
-        assert!(!doors.hidden(&id_of(table.out_of(well))));
-        for d in pool(DungeonEntrances::On).filter(|&d| d != deku) {
+        assert!(!doors.hidden(&id_of(table.out_of(ground))));
+        for &d in pool(DungeonEntrances::On).iter().filter(|d| **d != deku) {
             assert!(
                 doors.hidden(&id_of(table.front_of(d))),
                 "every unknown door hides"
@@ -635,10 +616,13 @@ pub(super) mod tests {
         assert_eq!(roll(7), roll(7));
         assert_ne!(roll(7), roll(8));
         let mut dealt = behind(&table, &roll(7));
-        let ganon = DUNGEONS.len() - 1;
-        assert_eq!(dealt[ganon], ganon, "on keeps Ganon's Castle");
+        assert_eq!(
+            dealt.last(),
+            Some(&Dungeon::GanonsCastle),
+            "on keeps Ganon's Castle"
+        );
         dealt.sort();
-        assert_eq!(dealt, (0..DUNGEONS.len()).collect::<Vec<_>>());
+        assert_eq!(dealt, Dungeon::ALL);
         assert_coupled(&table, &roll(7));
     }
 
@@ -700,10 +684,8 @@ pub(super) mod tests {
     #[test]
     fn a_pin_holds_its_dungeon() {
         let table = dungeon_table();
-        let pins = [
-            format!("{}={}", id(0), id(4)),
-            format!("{}={}", id(4), id(0)),
-        ];
+        let (deku, fire) = (Dungeon::DekuTree, Dungeon::FireTemple);
+        let pins = [format!("{deku}={fire}"), format!("{fire}={deku}")];
         for seed in 0..20 {
             let e = Entrances::roll(
                 &table,
@@ -712,8 +694,8 @@ pub(super) mod tests {
                 &mut Rng::new(seed),
             )
             .unwrap();
-            assert_eq!(behind(&table, &e)[..5][0], 4);
-            assert_eq!(behind(&table, &e)[4], 0);
+            assert_eq!(e.behind(&table, deku).unwrap(), Some(fire));
+            assert_eq!(e.behind(&table, fire).unwrap(), Some(deku));
         }
     }
 
@@ -722,14 +704,12 @@ pub(super) mod tests {
         let table = dungeon_table();
         let roll =
             |mode, pins: &[String]| Entrances::roll(&table, dungeons(mode), pins, &mut Rng::new(1));
-        let ganon = format!("{}={}", id(0), id(DUNGEONS.len() - 1));
+        let (deku, dodongo) = (Dungeon::DekuTree, Dungeon::DodongosCavern);
+        let ganon = format!("{deku}={}", Dungeon::GanonsCastle);
         assert!(roll(DungeonEntrances::On, std::slice::from_ref(&ganon)).is_err());
         assert!(roll(DungeonEntrances::OnGanon, &[ganon]).is_ok());
-        assert!(roll(DungeonEntrances::Off, &[format!("{}={}", id(0), id(1))]).is_err());
-        let twice = [
-            format!("{}={}", id(0), id(1)),
-            format!("{}={}", id(2), id(1)),
-        ];
+        assert!(roll(DungeonEntrances::Off, &[format!("{deku}={dodongo}")]).is_err());
+        let twice = [deku, Dungeon::JabuJabu].map(|d| format!("{d}={dodongo}"));
         assert!(roll(DungeonEntrances::On, &twice).is_err());
         assert!(roll(DungeonEntrances::On, &["nowhere=deku-tree".into()]).is_err());
     }
@@ -836,7 +816,7 @@ pub(super) mod tests {
         };
         let e = Entrances::roll(&table, shuffle, &[], &mut Rng::new(3)).unwrap();
         assert_dealt_once(&table, &e);
-        for d in 0..DUNGEONS.len() {
+        for &d in Dungeon::ALL {
             assert!(e.behind(&table, d).unwrap().is_some());
         }
     }
@@ -869,7 +849,7 @@ pub(super) mod tests {
             .collect();
         // A dungeon's own map has no era.
         for x in &mut exits {
-            if DUNGEONS.iter().any(|d| d.node.get() == x.0) {
+            if Dungeon::from_name(&x.0).is_some() {
                 x.1 = x.0.clone();
             }
         }
@@ -888,7 +868,9 @@ pub(super) mod tests {
         for seed in 0..20 {
             let e = Entrances::roll(&table, shuffle, &[], &mut Rng::new(seed)).unwrap();
             assert_coupled(&table, &e);
-            crossed |= (0..DUNGEONS.len()).any(|d| e.behind(&table, d).unwrap().is_none());
+            crossed |= Dungeon::ALL
+                .iter()
+                .any(|&d| e.behind(&table, d).unwrap().is_none());
         }
         assert!(crossed, "some dungeon door leads to the overworld");
     }

@@ -6,6 +6,7 @@ use anyhow::{Result, ensure};
 use serde::Serialize;
 
 use super::Dev;
+use crate::dungeon::Dungeon;
 use crate::live::Memory;
 
 /// `DungeonRoom`: the dungeon room Link stands in.
@@ -35,11 +36,11 @@ impl Dev {
     pub fn here(&self) -> Result<Here> {
         let at = crate::checks::xyz(self.link()?);
         let (map, room) = self.map_room()?;
-        let dungeon = (crate::entrances::DUNGEONS.iter()).find(|d| d.node.get() == map);
+        let dungeon = Dungeon::from_name(&map);
         Ok(Here {
             at,
             map,
-            dungeon: dungeon.map(|d| d.id),
+            dungeon: dungeon.map(Dungeon::word),
             room,
         })
     }
@@ -56,7 +57,7 @@ impl Dev {
 impl<M: Memory> Dev<M> {
     /// The room Link stands in, where `map` is a dungeon's.
     pub(super) fn room(&self, map: &str) -> Result<Option<i32>> {
-        if !(crate::entrances::DUNGEONS.iter()).any(|d| d.node.get() == map) {
+        if Dungeon::from_name(map).is_none() {
             return Ok(None);
         }
         let bytes = self.value_of(DUNGEON_ROOM)?;

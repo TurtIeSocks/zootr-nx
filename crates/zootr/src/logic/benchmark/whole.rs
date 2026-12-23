@@ -17,7 +17,7 @@ use ounce_romfs::Romfs;
 
 use super::{By, Row, Verdict, judged};
 use crate::logic::nothing::{self, Bare};
-use crate::logic::scope::{self, Scope};
+use crate::logic::scope::Scope;
 use crate::logic::sets::Sets;
 use crate::rules::{Book, Expr};
 use crate::world::Era;
@@ -86,7 +86,7 @@ impl<'b> Side<'b> {
     /// from its ways in holding what its inside rule asks at least.
     pub(in crate::logic) fn sets(&self, id: &str) -> Result<Vec<(Era, Sets)>> {
         let (world, pool) = (&self.bare.world, self.bare.pool());
-        let scope = Scope::new(world, self.book, &self.bare.ctx, scope::dungeon(id), id)?;
+        let scope = Scope::of(world, self.book, &self.bare.ctx, id)?;
         let mut out = vec![];
         for era in Era::BOTH {
             let Some(start) = self.bare.at(&scope, era) else {

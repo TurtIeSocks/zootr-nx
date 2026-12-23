@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc, room_of, str_field, vec3, xyz};
 use crate::derive::rooms::Scope;
-use crate::entrances::{DUNGEONS, Dungeon};
+use crate::dungeon::Dungeon;
 use crate::known::{Name, actor, field};
 use crate::rules::Book;
 use crate::rules::rooms::{folder, place_of};
@@ -48,9 +48,9 @@ pub fn pushables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
     let book = Book::load()?;
     let files = banc_files(romfs)?;
     let mut grabbed: HashMap<String, bool> = HashMap::new();
-    for dungeon in DUNGEONS.iter().filter(|d| only.is_none_or(|id| d.id == id)) {
-        let dir = folder(dungeon.node.get());
-        if !place_of(&book.places, dungeon.node.get()).is_some_and(|p| p.derived) {
+    for &dungeon in (Dungeon::ALL.iter()).filter(|d| only.is_none_or(|id| d.word() == id)) {
+        let dir = folder(dungeon.name().get());
+        if !place_of(&book.places, dungeon.name().get()).is_some_and(|p| p.derived) {
             continue;
         }
         for (room, pushed) in &in_dungeon(romfs, &files, dungeon, &mut grabbed)? {
@@ -102,7 +102,7 @@ pub fn pushables(romfs: &Romfs, only: Option<&str>) -> Result<()> {
 fn in_dungeon(
     romfs: &Romfs,
     files: &[String],
-    dungeon: &Dungeon,
+    dungeon: Dungeon,
     grabbed: &mut HashMap<String, bool>,
 ) -> Result<ByRoom> {
     let mut by_room = ByRoom::new();
@@ -186,8 +186,7 @@ mod tests {
 
     use super::*;
 
-    fn pushed(romfs: &Romfs, id: &str) -> ByRoom {
-        let dungeon = DUNGEONS.iter().find(|d| d.id == id).unwrap();
+    fn pushed(romfs: &Romfs, dungeon: Dungeon) -> ByRoom {
         let files = banc_files(romfs).unwrap();
         in_dungeon(romfs, &files, dungeon, &mut HashMap::new()).unwrap()
     }
@@ -199,7 +198,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let rooms = pushed(&romfs, "deku-tree");
+        let rooms = pushed(&romfs, Dungeon::DekuTree);
         let blocks: Vec<(Option<u32>, u64, Vec<u64>)> = (rooms.iter())
             .flat_map(|(r, ps)| {
                 let anchors = |p: &Pushable| p.anchors.iter().map(|a| a.0).collect();
@@ -233,20 +232,24 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let fire = pushed(&romfs, "fire-temple");
+        let fire = pushed(&romfs, Dungeon::FireTemple);
         let lifted = fire
             .values()
             .flatten()
             .any(|p| p.hash == Placement::FireTempleFireJetBlock);
         assert!(lifted, "the block the fire jet lifts: {fire:?}");
-        for id in ["dodongos-cavern", "forest-temple", "spirit-temple"] {
-            let rooms = pushed(&romfs, id);
+        for d in [
+            Dungeon::DodongosCavern,
+            Dungeon::ForestTemple,
+            Dungeon::SpiritTemple,
+        ] {
+            let rooms = pushed(&romfs, d);
             let actors: Vec<&str> = (rooms.values().flatten())
                 .map(|p| p.actor.as_str())
                 .collect();
-            assert!(!actors.is_empty(), "{id}");
+            assert!(!actors.is_empty(), "{d}");
             let fights_or_manages = |a: &&str| a.starts_with("Enemy") || a.ends_with("Manager");
-            assert!(!actors.iter().any(fights_or_manages), "{id}: {actors:?}");
+            assert!(!actors.iter().any(fights_or_manages), "{d}: {actors:?}");
         }
     }
 }

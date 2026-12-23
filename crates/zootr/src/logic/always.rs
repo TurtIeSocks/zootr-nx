@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 
 use super::World;
 use super::nothing::{self, Bare};
-use super::scope::{self, Scope};
+use super::scope::Scope;
 use crate::rules::{Book, Have};
 use crate::world::Era;
 
@@ -55,7 +55,7 @@ pub fn rows(romfs: &Romfs, book: &Book) -> Result<Vec<Row>> {
     let mut by_hash: BTreeMap<u64, Row> = BTreeMap::new();
     for id in bare.ids() {
         let area = folders.get(&id).unwrap_or(&id);
-        let scope = Scope::new(world, book, &bare.ctx, scope::dungeon(&id), &id)?;
+        let scope = Scope::of(world, book, &bare.ctx, &id)?;
         for era in Era::BOTH {
             let Some(have) = bare.at(&scope, era) else {
                 continue;

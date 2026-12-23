@@ -8,8 +8,9 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
-use super::{BLOCK, DUNGEONS, Role, door_of_actor, role};
+use super::{BLOCK, Role, door_of_actor, role};
 use crate::checks::{actors, bancs, str_field};
+use crate::dungeon::Dungeon;
 use crate::known::{Name, field};
 use crate::per_dump::PerDump;
 use crate::world::{Era, node_of};
@@ -55,10 +56,10 @@ pub enum Kind {
     Overworld,
     /// Through a room's doorway ([`super::interiors`]), which only its
     /// setting makes a loading zone.
-    Interior(Role),
+    Interior(Role<usize>),
     /// Through a grotto's hole or bean leaf ([`super::grottos`]), which only
     /// its setting moves.
-    Grotto(Role),
+    Grotto(Role<usize>),
     /// Never shuffles: the endgame, the Spirit Temple's hands, the Ice
     /// Cavern's backdoor, anything without a way back.
     Fixed,
@@ -203,13 +204,13 @@ impl Exit {
     /// by its dungeon, any other exit by its own id.
     pub fn row(&self) -> &str {
         match self.kind {
-            Kind::Dungeon(Role::Into(d)) => DUNGEONS[d].id,
+            Kind::Dungeon(Role::Into(d)) => d.word(),
             _ => &self.id,
         }
     }
 
     /// The dungeon its front door leads into, if it is one.
-    pub fn dungeon_inside(&self) -> Option<usize> {
+    pub fn dungeon_inside(&self) -> Option<Dungeon> {
         match self.kind {
             Kind::Dungeon(Role::Into(d)) => Some(d),
             _ => None,
@@ -229,7 +230,7 @@ pub fn folder(node: &str) -> &str {
 /// `KokiriForest` as `kokiri-forest`.
 /// A made way's id: `map>room` into `room` from folder `folder`'s maps,
 /// `room>map` out of it.
-fn made_id(way: Role, folder: &str, room: &str) -> String {
+fn made_id(way: Role<usize>, folder: &str, room: &str) -> String {
     let map = kebab(folder);
     match way {
         Role::Into(_) => format!("{map}>{room}"),
@@ -381,8 +382,7 @@ impl Table {
                 (exits[back].0.start() == e.name).then_some(back)
             })
             .collect();
-        // By string: a test without the dump names them by placeholder.
-        let dungeon = |name: &str| DUNGEONS.iter().any(|d| d.node.get() == name);
+        let dungeon = |name: &str| Dungeon::from_name(name).is_some();
         for (i, (e, node)) in exits.iter_mut().enumerate() {
             e.pair = pairs[i];
             e.kind = match role(node, e.maps(), e.start()) {
@@ -432,7 +432,7 @@ impl Table {
         if let Some(i) = self.exits.iter().position(|e| public(&e.id) == name) {
             return Ok(i);
         }
-        if let Some(d) = DUNGEONS.iter().position(|d| d.id == name) {
+        if let Some(d) = Dungeon::from_word(name) {
             return self.front_of(d);
         }
         if let Some(i) = self.boss_named(name) {
@@ -447,19 +447,19 @@ impl Table {
         }
     }
 
-    /// The front door of dungeon `d` of [`DUNGEONS`].
-    pub fn front_of(&self, d: usize) -> Result<usize> {
+    /// `d`'s front door.
+    pub fn front_of(&self, d: Dungeon) -> Result<usize> {
         self.of(Role::Into(d))
     }
 
-    /// The front exit of dungeon `d` of [`DUNGEONS`].
-    pub fn out_of(&self, d: usize) -> Result<usize> {
+    /// `d`'s front exit.
+    pub fn out_of(&self, d: Dungeon) -> Result<usize> {
         self.of(Role::OutOf(d))
     }
 
     fn of(&self, role: Role) -> Result<usize> {
         self.one(Kind::Dungeon(role))
-            .with_context(|| format!("no {role:?} for {}", DUNGEONS[role.dungeon()].label))
+            .with_context(|| format!("{role:?} not in the table"))
     }
 
     /// The one exit of `kind`.
@@ -717,9 +717,9 @@ pub(crate) mod tests {
             return;
         };
         let table = Table::read(&romfs).unwrap();
-        for (d, dungeon) in DUNGEONS.iter().enumerate() {
+        for &d in Dungeon::ALL {
             let (front, out) = (table.front_of(d).unwrap(), table.out_of(d).unwrap());
-            assert_eq!(table.exit(front).pair, Some(out), "{}", dungeon.label);
+            assert_eq!(table.exit(front).pair, Some(out), "{d}");
         }
         let overworld = table.of_kind(Kind::Overworld).count();
         assert!(overworld >= 40, "{overworld} overworld exits");

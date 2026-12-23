@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::actors::float;
 use crate::checks::banc_area;
-use crate::entrances::DUNGEONS;
+use crate::dungeon::Dungeon;
 use crate::generate::Spot;
 use crate::gifts::GIFTS;
 use crate::known::{Name, actor, scene};
@@ -453,14 +453,14 @@ pub fn followed(
 /// Each dungeon's front door on every map placing it, child and adult
 /// alike: the ways in from another map among `links`.
 pub fn doors(links: &[super::links::Link]) -> Vec<FrontDoor> {
-    (DUNGEONS.iter())
+    (Dungeon::ALL.iter())
         .flat_map(|d| {
-            let dungeon = d.node.get();
+            let dungeon = d.name().get();
             (links.iter())
                 .filter(move |l| l.to == dungeon && l.map != dungeon)
                 .map(move |l| FrontDoor {
-                    id: d.id.to_owned(),
-                    label: d.label.to_owned(),
+                    id: d.to_string(),
+                    label: d.label().to_owned(),
                     dungeon: dungeon.to_owned(),
                     map: l.map.clone(),
                     at: l.at,
@@ -733,9 +733,8 @@ mod tests {
             .collect();
         assert!(deku.contains(&&**map::KOKIRI_FOREST_CHILD), "{deku:?}");
         assert!(deku.contains(&&**map::KOKIRI_FOREST_ADULT), "{deku:?}");
-        let missing: Vec<&str> = (DUNGEONS.iter())
-            .filter(|d| !doors.iter().any(|door| door.id == d.id))
-            .map(|d| d.id)
+        let missing: Vec<&Dungeon> = (Dungeon::ALL.iter())
+            .filter(|d| !doors.iter().any(|door| door.id == d.word()))
             .collect();
         assert!(missing.is_empty(), "no door found for {missing:?}");
     }

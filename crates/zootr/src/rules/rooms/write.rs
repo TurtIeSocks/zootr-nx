@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, ensure};
 
 use super::{Key, MAIN, Room, RoomFile, Via};
-use crate::entrances::Dungeon;
+use crate::dungeon::Dungeon;
 use crate::rules::data::Origin;
 use crate::rules::set::{block, quote};
 use crate::rules::{Book, data};
@@ -38,10 +38,10 @@ pub enum Add {
 }
 
 /// A dungeon's rooms under `dir`, by number, with their names.
-pub fn rooms(dir: &Path, dungeon: &Dungeon) -> Result<Vec<(u32, String)>> {
+pub fn rooms(dir: &Path, dungeon: Dungeon) -> Result<Vec<(u32, String)>> {
     let book = Book::load_from(dir)?;
     Ok((book.rooms.iter())
-        .filter(|r| r.node == dungeon.node.get())
+        .filter(|r| r.node == dungeon.name().get())
         .map(|r| (r.file.room, r.file.name.clone()))
         .collect())
 }
@@ -51,7 +51,7 @@ pub fn rooms(dir: &Path, dungeon: &Dungeon) -> Result<Vec<(u32, String)>> {
 /// entry is a guess. Returns the file written.
 pub fn set_check(
     dir: &Path,
-    dungeon: &Dungeon,
+    dungeon: Dungeon,
     room: u32,
     hash: u64,
     needs: &str,
@@ -87,7 +87,7 @@ pub fn set_check(
 /// one's. Returns the file written.
 pub fn add(
     dir: &Path,
-    dungeon: &Dungeon,
+    dungeon: Dungeon,
     room: u32,
     entry: &Add,
     evidence: Option<&str>,
@@ -166,13 +166,13 @@ pub fn add(
 /// then writes it if every file still loads with it.
 fn write(
     dir: &Path,
-    dungeon: &Dungeon,
+    dungeon: Dungeon,
     room: u32,
     kind: &str,
     edit: impl FnOnce(&RoomFile, Option<&RoomFile>, &str) -> Result<String>,
 ) -> Result<PathBuf> {
-    let missing = || format!("{} has no room {room}", dungeon.label);
-    let found = |r: &Room| r.node == dungeon.node.get() && r.file.room == room;
+    let missing = || format!("{} has no room {room}", dungeon.label());
+    let found = |r: &Room| r.node == dungeon.name().get() && r.file.room == room;
     write_at(dir, found, missing, kind, |base, _, text| {
         let path = format!("{}/{kind}.toml", base.leaf);
         let confirmed = (!text.is_empty())
@@ -507,11 +507,7 @@ mod tests {
         assert!(evidence_lines(&[], None).is_empty());
     }
 
-    fn deku() -> &'static Dungeon {
-        (crate::entrances::DUNGEONS.iter())
-            .find(|d| d.id == "deku-tree")
-            .unwrap()
-    }
+    const DEKU: Dungeon = Dungeon::DekuTree;
 
     #[test]
     fn a_check_is_set_in_a_new_checks_file_and_a_bad_need_writes_nothing() {
@@ -519,30 +515,30 @@ mod tests {
         let dir = scratch("check");
         let book = Book::load_from(&dir).unwrap();
         let room = (book.rooms.iter())
-            .filter(|r| r.node == deku().node.get())
+            .filter(|r| r.node == DEKU.name().get())
             .find(|r| !r.file.check.is_empty())
             .unwrap();
         // Every Deku room may have checks of yours already: start this one bare.
         let _ = fs::remove_file(dir.join(confirmed_path(room)));
         let book = Book::load_from(&dir).unwrap();
         let room = (book.rooms.iter())
-            .find(|r| r.node == deku().node.get() && r.file.room == room.file.room)
+            .find(|r| r.node == DEKU.name().get() && r.file.room == room.file.room)
             .unwrap();
         let (number, hash) = (room.file.room, room.file.check[0].hash);
         let path = dir.join(confirmed_path(room));
-        assert!(set_check(&dir, deku(), number, hash, "child and (", "x", None).is_err());
+        assert!(set_check(&dir, DEKU, number, hash, "child and (", "x", None).is_err());
         assert!(!path.exists());
-        let wrote = set_check(&dir, deku(), number, hash, "always", "open", None).unwrap();
+        let wrote = set_check(&dir, DEKU, number, hash, "always", "open", None).unwrap();
         assert_eq!(wrote, path);
         let book = Book::load_from(&dir).unwrap();
         let check = (book.rooms.iter())
-            .find(|r| r.node == deku().node.get() && r.file.room == number)
+            .find(|r| r.node == DEKU.name().get() && r.file.room == number)
             .and_then(|r| r.file.check.iter().find(|c| c.hash == hash))
             .unwrap();
         assert_eq!((check.needs.as_str(), check.guess), ("always", true));
         set_check(
             &dir,
-            deku(),
+            DEKU,
             number,
             hash,
             "always",
@@ -632,7 +628,7 @@ mod tests {
             at: "1,2,3".into(),
             why: "a ledge".into(),
         };
-        let path = add(&dir, deku(), 0, &floor, None).unwrap();
+        let path = add(&dir, DEKU, 0, &floor, None).unwrap();
         assert!(path.ends_with("spots.toml"), "{}", path.display());
         let text = fs::read_to_string(&path).unwrap();
         assert!(
@@ -646,8 +642,8 @@ mod tests {
             needs: "always".into(),
             why: "x".into(),
         };
-        assert!(add(&dir, deku(), 0, &link, None).is_err());
+        assert!(add(&dir, DEKU, 0, &link, None).is_err());
         assert_eq!(fs::read_to_string(&path).unwrap(), text);
-        assert!(add(&dir, deku(), 99, &floor, None).is_err());
+        assert!(add(&dir, DEKU, 99, &floor, None).is_err());
     }
 }
