@@ -1,6 +1,6 @@
 //! Triforce Hunt's win: see [`crate::hunt`].
 
-use super::dev::{get_bool_exp, idle, now, request_event, single};
+use super::dev::{get_bool_exp, idle, now, single, start};
 use super::shared;
 use crate::hunt::{EVENT, SAVE};
 use crate::layout::At;
@@ -32,10 +32,7 @@ pub(super) unsafe fn win(main: usize, table: &Table, actor: At<Actor>) {
             return;
         }
         let event = if saved { EVENT } else { SAVE };
-        if matches!(
-            request_event(main, o, actor, event, &[], &[]),
-            Outcome::Done
-        ) {
+        if matches!(start(main, o, actor, event), Outcome::Done) {
             ui.with(|s| s.hunt.ran());
         }
     }

@@ -14,7 +14,7 @@
 use core::sync::atomic::AtomicU32;
 use core::sync::atomic::Ordering::Relaxed;
 
-use super::dev::{self, arrival, get_bool, request_event, single};
+use super::dev::{self, arrival, get_bool, single};
 use super::gamedata::entry;
 use super::rt::memcpy;
 use super::shared;
@@ -156,7 +156,7 @@ unsafe fn send(
         // stuck arrival (live, 2026-11-30).
         unsafe { go(main, o, actor, EVENT, &texts, false) }
     } else if stage == Stage::Tell as u32 {
-        unsafe { request_event(main, o, actor, TOLD, &[], &[]) }
+        unsafe { dev::start(main, o, actor, TOLD) }
     } else {
         return;
     };

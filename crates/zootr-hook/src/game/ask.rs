@@ -3,7 +3,7 @@
 //! ([`crate::fairies`]). They share one settle: the shared page has no
 //! room for two.
 
-use super::dev::{get_bool, get_bool_exp, idle, now, request_event, single};
+use super::dev::{get_bool, get_bool_exp, idle, now, single, start};
 use super::shared;
 use crate::layout::At;
 use crate::layout::actor::Actor;
@@ -37,10 +37,7 @@ pub(super) unsafe fn when_due(main: usize, table: &Table, actor: At<Actor>) {
         let free = due.is_some() && idle(main, o).is_ok();
         let ui = &shared(main).ui;
         if let Some(event) = ui.with(|s| s.asks.due(due, free, now()))
-            && matches!(
-                request_event(main, o, actor, event, &[], &[]),
-                Outcome::Done
-            )
+            && matches!(start(main, o, actor, event), Outcome::Done)
         {
             ui.with(|s| s.asks.step(false, now()));
         }
