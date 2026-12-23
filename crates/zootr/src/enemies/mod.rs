@@ -17,9 +17,6 @@ use crate::known::{Name, actor};
 
 pub mod shuffle;
 
-/// How every enemy's actor name starts.
-pub const ENEMY: &str = "Enemy_";
-
 /// Enemy kinds kept whole, each with its variants (a scrub's leaf). Their
 /// checks carry no placement of theirs: a gift's, a Business Scrub's leaf,
 /// or the Gerudo thieves', whose keys the carpenters' flow moves to each
@@ -38,7 +35,7 @@ pub fn quiet(gyaml: &str) -> bool {
     let kept = |k: &&Name| {
         (gyaml.strip_prefix(&***k)).is_some_and(|rest| rest.is_empty() || rest.starts_with('_'))
     };
-    gyaml.starts_with(ENEMY) && !KEPT.iter().any(kept)
+    gyaml.starts_with(crate::actors::ENEMY) && !KEPT.iter().any(kept)
 }
 
 /// The enemy placements a seed keeps by hash: the `dealt` checks, every

@@ -221,7 +221,7 @@ impl Exit {
 /// The folder a map node is in: its name without the era and the
 /// alternative copy.
 pub fn folder(node: &str) -> &str {
-    let node = node.strip_suffix("_Alternative").unwrap_or(node);
+    let node = crate::world::plain_map(node);
     (["_Child", "_Adult"].iter())
         .find_map(|era| node.strip_suffix(era))
         .unwrap_or(node)

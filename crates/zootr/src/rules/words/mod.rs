@@ -586,8 +586,7 @@ fn keys_word(word: &str) -> Option<String> {
 
 /// The dungeon whose small key or key ring copy `actor` is, by name.
 fn keys_of(actor: &str) -> Option<&'static str> {
-    let here =
-        |d: &Dungeon| actor == crate::keys::ring(*d) || actor == crate::key_tints::chest_key(*d);
+    let here = |d: &Dungeon| actor == crate::keys::ring(*d) || actor == crate::keys::chest_key(*d);
     crate::keys::DUNGEONS
         .iter()
         .find(|d| here(d))

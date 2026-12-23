@@ -39,7 +39,7 @@ pub(super) fn of(
     // exit, which lands on its doorstep: the Forest Temple's ledge,
     // not the meadow Saria and Sheik stand in. An `_Alternative`
     // map is entered by its plain map's exits.
-    let plain = node.strip_suffix("_Alternative").unwrap_or(node);
+    let plain = crate::world::plain_map(node);
     let mut ins: Vec<_> = (exits.iter())
         .filter(|e| e.to == plain && e.from != plain)
         .collect();

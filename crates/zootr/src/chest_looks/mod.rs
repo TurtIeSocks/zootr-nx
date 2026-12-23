@@ -541,7 +541,7 @@ mod tests {
             key(Dungeon::ForestTemple),
             "its own dungeon"
         );
-        let tinted = key_tints::chest_key(Dungeon::FireTemple);
+        let tinted = keys::chest_key(Dungeon::FireTemple);
         let fire = key(Dungeon::FireTemple);
         assert_eq!(look(&tinted), fire, "a vanilla key, tinted");
         let fortress = format!("{}01", keys::FORTRESS_KEY);

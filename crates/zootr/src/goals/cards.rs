@@ -11,7 +11,6 @@ use serde::{Deserialize, Serialize};
 use super::counted::{Counted, HEARTS, counted};
 use super::{Goal, Part};
 use crate::grid::below;
-use crate::inventory::pickups;
 use crate::known::Name;
 use crate::vocab::Item;
 
@@ -46,28 +45,10 @@ pub struct GoalCard {
     pub hearts: u32,
 }
 
-/// A card with its words.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct ShownCard {
-    pub card: GoalCard,
-    /// The card in plain words ([`Goal::reads`]).
-    pub reads: String,
-    /// What it holds that the seed's settings leave out, by the grid's
-    /// labels. The seed won't build while any is.
-    pub left_out: Vec<String>,
-    /// Its picks as the grid draws them, the card's icons.
-    pub held: Vec<crate::inventory::Cell>,
-}
-
 /// A goal's text as the builder opens it.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(tag = "kind")]
-pub enum GoalCards {
-    Cards {
-        cards: Vec<ShownCard>,
-    },
+#[derive(Clone, Debug, PartialEq)]
+pub enum Opened {
+    Cards(Vec<GoalCard>),
     /// A goal the cards can't show: its words, or why it doesn't read.
     ReadOnly {
         reads: String,
@@ -76,32 +57,26 @@ pub enum GoalCards {
 }
 
 /// `text` as cards. Blank text is no cards.
-pub fn cards(text: &str) -> GoalCards {
-    let read_only = |reads: String, why: String| GoalCards::ReadOnly { reads, why };
+pub fn cards(text: &str) -> Opened {
+    let read_only = |reads: String, why: String| Opened::ReadOnly { reads, why };
     if text.trim().is_empty() {
-        return GoalCards::Cards { cards: vec![] };
+        return Opened::Cards(vec![]);
     }
     let goal = match Goal::parse(text) {
         Ok(goal) => goal,
         Err(e) => return read_only(text.trim().into(), format!("{e:#}")),
     };
     match spread(&goal.part) {
-        Ok(cards) => GoalCards::Cards {
-            cards: cards.into_iter().map(shown).collect(),
-        },
+        Ok(cards) => Opened::Cards(cards),
         Err(e) => read_only(goal.reads(), format!("{e:#}")),
     }
 }
 
-/// `card` with its words, nothing left out yet.
-fn shown(card: GoalCard) -> ShownCard {
-    let reads = (card_text(&card).and_then(|t| Goal::parse(&t)))
-        .map_or_else(|e| format!("{e:#}"), |g| g.reads());
-    ShownCard {
-        card,
-        reads,
-        left_out: vec![],
-        held: vec![],
+impl GoalCard {
+    /// The card in plain words ([`Goal::reads`]), or why it has none.
+    pub fn reads(&self) -> String {
+        (card_text(self).and_then(|t| Goal::parse(&t)))
+            .map_or_else(|e| format!("{e:#}"), |g| g.reads())
     }
 }
 
@@ -157,7 +132,7 @@ fn card_text(card: &GoalCard) -> Result<String> {
 pub fn rule_item(item: Item) -> Option<Item> {
     let slot = item.slot()?;
     let known = item.held().map(|_| item);
-    let fills = |n: &Name| n == slot || pickups::grid_actor(n.get()) == Some(slot);
+    let fills = |n: &Name| n == slot || crate::starting::cell_actor(n.get()) == Some(slot);
     let filled = || Item::all_held().find(|(_, n)| fills(n)).map(|(i, _)| i);
     // An item the rules don't know goes by its own word, which a goal
     // reads by its slot.
@@ -171,7 +146,7 @@ fn start_item(rule: Item) -> Option<Item> {
         return Some(rule);
     }
     let name = rule.held()?;
-    Item::from_slot(pickups::grid_actor(name.get()).unwrap_or(name))
+    Item::from_slot(crate::starting::cell_actor(name.get()).unwrap_or(name))
 }
 
 /// `part` as an `or` of cards, each an `and`.
@@ -308,7 +283,7 @@ mod tests {
 
     fn opened(text: &str) -> Vec<GoalCard> {
         match cards(text) {
-            GoalCards::Cards { cards } => cards.into_iter().map(|c| c.card).collect(),
+            Opened::Cards(cards) => cards,
             other => panic!("{text}: {other:?}"),
         }
     }
@@ -360,15 +335,15 @@ mod tests {
         );
         let many = "3 of (beat:gohma, beat:barinade, beat:morpha, beat:volvagia, beat:twinrova)";
         match cards(many) {
-            GoalCards::ReadOnly { why, .. } => assert!(why.contains("more than 8 cards"), "{why}"),
+            Opened::ReadOnly { why, .. } => assert!(why.contains("more than 8 cards"), "{why}"),
             other => panic!("{other:?}"),
         }
     }
 
     #[test]
     fn text_that_doesnt_read_opens_read_only_with_its_error() {
-        assert!(matches!(cards("6 of"), GoalCards::ReadOnly { .. }));
-        assert_eq!(cards("  "), GoalCards::Cards { cards: vec![] });
+        assert!(matches!(cards("6 of"), Opened::ReadOnly { .. }));
+        assert_eq!(cards("  "), Opened::Cards(vec![]));
     }
 
     #[test]

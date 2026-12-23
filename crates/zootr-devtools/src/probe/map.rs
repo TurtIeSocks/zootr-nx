@@ -215,7 +215,7 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
 }
 
 pub(super) fn regions(romfs: &Romfs, map: &str) -> Result<()> {
-    let all = crate::map::regions::Regions::all(romfs)?;
+    let all = crate::area_volumes::Regions::all(romfs)?;
     let Some(regions) = all.get(map) else {
         println!("{map} holds one area");
         return Ok(());
@@ -262,7 +262,8 @@ pub(super) fn stacks(romfs: &Romfs, game: &Path, near: f32) -> Result<()> {
 
 /// `probe map-load`: the app's map load (`Maps` in the app), stage by stage.
 fn load(romfs: &Romfs, game: &Path) -> Result<()> {
-    use crate::map::{art, links, pins, regions::Regions, sketch, with_plans};
+    use crate::area_volumes::Regions;
+    use crate::map::{art, links, pins, sketch, with_plans};
     use std::time::Instant;
     let started = Instant::now();
     let mut at = Instant::now();

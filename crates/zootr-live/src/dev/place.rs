@@ -36,7 +36,7 @@ impl Place {
     /// Whether the map is the child one, the adult one, or either. An
     /// alternative map is its own map's age.
     pub(crate) fn child(&self) -> Option<bool> {
-        crate::placed::era(zootr::map::art::drawn(&self.map))
+        crate::placed::era(crate::world::plain_map(&self.map))
     }
 }
 

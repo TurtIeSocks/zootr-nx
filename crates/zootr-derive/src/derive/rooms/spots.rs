@@ -73,7 +73,7 @@ pub(super) fn place(
     let jabu = match map == maps::ZORA_FOUNTAIN_ADULT.get() {
         true => (
             crate::adult_jabu::placed(romfs)?,
-            Some(crate::adult_jabu::door()),
+            Some(crate::logic::adult_jabu_door()),
         ),
         false => (vec![], None),
     };

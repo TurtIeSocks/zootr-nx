@@ -32,6 +32,47 @@ pub struct GoalStep {
     pub of: u32,
 }
 
+/// A card with its words.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct ShownCard {
+    pub card: GoalCard,
+    /// The card in plain words ([`crate::goals::Goal::reads`]).
+    pub reads: String,
+    /// What it holds that the seed's settings leave out, by the grid's
+    /// labels. The seed won't build while any is.
+    pub left_out: Vec<String>,
+    /// Its picks as the grid draws them, the card's icons.
+    pub held: Vec<Cell>,
+}
+
+impl ShownCard {
+    /// `card` as `view`, its grid ([`view`]), draws it.
+    pub fn new(card: GoalCard, view: &ItemsView) -> Self {
+        Self {
+            reads: card.reads(),
+            left_out: left_out(view),
+            held: held(view),
+            card,
+        }
+    }
+}
+
+/// A goal's text as the builder opens it ([`crate::goals::Opened`]).
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(tag = "kind")]
+pub enum GoalCards {
+    Cards {
+        cards: Vec<ShownCard>,
+    },
+    /// A goal the cards can't show: its words, or why it doesn't read.
+    ReadOnly {
+        reads: String,
+        why: String,
+    },
+}
+
 /// Each group a card can count, on the header it sits on: `rewards`,
 /// the stones and medallions together, above the stones.
 pub fn steps() -> Vec<GoalStep> {
@@ -239,12 +280,12 @@ fn picked(cell: &Cell) -> bool {
 }
 
 /// What `view`'s card holds, its cells as the grid draws them.
-pub fn held(view: &ItemsView) -> Vec<Cell> {
+fn held(view: &ItemsView) -> Vec<Cell> {
     view.cells.iter().filter(|c| picked(c)).cloned().collect()
 }
 
 /// The labels of what `view`'s card holds that the settings leave out.
-pub fn left_out(view: &ItemsView) -> Vec<String> {
+fn left_out(view: &ItemsView) -> Vec<String> {
     let bars = view.bars.len().saturating_sub(1) as u32;
     (view.cells.iter().zip(&view.locked))
         .filter(|(c, lock)| picked(c) && (c.hidden || lock.is_some_and(|l| l < bars)))

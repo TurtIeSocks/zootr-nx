@@ -41,7 +41,7 @@ use crate::world::{Presence, presence_of};
 pub use captions::captions;
 pub use counts::Counts;
 pub use gaps::gaps;
-pub use price::{OFFERINGS, Offering, offering, offerings, wallet};
+pub use price::{OFFERINGS, Offering, offering, offerings};
 pub use steps::Shelves;
 
 /// A shop check's `file`, since its slot spans several map files.

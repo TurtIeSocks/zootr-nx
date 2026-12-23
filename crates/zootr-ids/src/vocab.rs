@@ -472,6 +472,16 @@ pub fn place_word(node: &str) -> &str {
     }
 }
 
+/// A place as rule files spell it: its map's place word, a room or
+/// region's `#part` kept (`sacred-forest-meadow-child#02f`).
+pub fn place_name(node: &str) -> String {
+    let (map, part) = node
+        .split_once('#')
+        .map_or((node, None), |(m, p)| (m, Some(p)));
+    let map = place_word(map);
+    part.map_or(map.to_owned(), |p| format!("{map}#{p}"))
+}
+
 /// What an `item:`, `beat:` or `event:` word a file spells stands for, any
 /// `*n` count kept. Code writes `Beat::Gohma.id()`.
 pub fn id(word: &str) -> Result<String> {

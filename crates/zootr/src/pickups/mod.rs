@@ -15,6 +15,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
+use crate::breakables;
 use crate::checks::Filler;
 use crate::checks::{
     DROP_ACTOR, GYAML, ItemCheck, Watched, actors, banc_files, each_banc, hash_of, room_of,
@@ -115,20 +116,7 @@ pub const BOSS_HEARTS: Kind = Kind {
 /// reuses that room, places them (the maintainer's call, EIE spec). Each
 /// is lifted to break it.
 pub const POTS: Kind = Kind {
-    actors: &[
-        actor::OBJ_POT_A_01,
-        actor::OBJ_POT_A_02,
-        actor::OBJ_POT_A_03,
-        actor::OBJ_POT_A_04,
-        actor::OBJ_POT_A_05,
-        actor::OBJ_POT_A_06,
-        actor::OBJ_POT_A_07,
-        actor::OBJ_POT_A_08,
-        actor::OBJ_POT_A_02_RESPAWN,
-        actor::OBJ_POT_A_05_RESPAWN,
-        actor::OBJ_POT_A_07_RESPAWN,
-        actor::OBJ_POT_A_08_RESPAWN,
-    ],
+    actors: breakables::POTS,
     item: None,
     filler: None,
     field: DROP,
@@ -142,7 +130,7 @@ pub const POTS: Kind = Kind {
 /// Jabu-Jabu's Belly) stay out: they have no Life, so nothing breaks them
 /// and nothing they hold could be got (the maintainer's call, EIE row 17).
 pub const CRATES: Kind = Kind {
-    actors: &[actor::OBJ_BROKEN_BOX_A_01],
+    actors: breakables::CRATES,
     item: None,
     filler: None,
     field: DROP,
@@ -154,7 +142,7 @@ pub const CRATES: Kind = Kind {
 /// are [`BOULDERS`] and [`RED_BOULDERS`], the heavy rocks
 /// [`SILVER_ROCKS`]. The gold rocks wait for their stage (rocks spec).
 pub const ROCKS: Kind = Kind {
-    actors: &[actor::OBJ_LIFT_ROCK_A_01, actor::OBJ_LIFT_ROCK_A_03],
+    actors: breakables::ROCKS,
     item: None,
     filler: None,
     field: DROP,
@@ -164,13 +152,7 @@ pub const ROCKS: Kind = Kind {
 
 /// Grass shrubs Link cuts or lifts, like those outside Saria's house.
 pub const GRASS: Kind = Kind {
-    actors: &[
-        actor::OBJ_PLANT_GRASS_A_01,
-        actor::OBJ_PLANT_GRASS_A_01_RESPAWN,
-        actor::OBJ_PLANT_GRASS_A_03,
-        // Hyrule Field's shrubs, whose own table drops nothing.
-        actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03,
-    ],
+    actors: breakables::GRASS,
     item: None,
     filler: None,
     field: DROP,
@@ -185,10 +167,7 @@ pub const GRASS: Kind = Kind {
 /// silver rock does. While the setting is on, a cut bush stays cut until its
 /// area's countdown, as grass does: the seed gives each one a key.
 pub const BUSHES: Kind = Kind {
-    actors: &[
-        actor::LAND_KOKIRI_ZENMAI_A_02,
-        actor::LAND_KOKIRI_PLANT_G_01,
-    ],
+    actors: breakables::BUSHES,
     item: Some(actor::OBJ_RUPEE_GREEN),
     filler: Some(Filler::Plants),
     field: DROP,

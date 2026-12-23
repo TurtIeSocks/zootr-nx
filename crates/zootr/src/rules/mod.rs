@@ -29,6 +29,7 @@ pub mod rule_box;
 pub mod schema;
 mod set;
 pub mod switches;
+mod wallet;
 pub mod waterfall;
 mod words;
 

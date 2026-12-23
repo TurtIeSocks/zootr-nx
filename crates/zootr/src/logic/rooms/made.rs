@@ -75,17 +75,12 @@ impl Made {
             (spot(node, &beside), self.field),
         ];
         let leaves: [Spot; 2] = [
-            (spot(plain(node), &inside), self.field),
-            (spot(plain(node), &beside), self.room),
+            (spot(crate::world::plain_map(node), &inside), self.field),
+            (spot(crate::world::plain_map(node), &beside), self.room),
         ];
         arrivals.extend(lands);
         exits.extend(leaves);
     }
-}
-
-/// `node`, or the plain map an `_Alternative` one stands in for.
-fn plain(node: &str) -> &str {
-    node.strip_suffix("_Alternative").unwrap_or(node)
 }
 
 impl super::RoomPlaces {
@@ -93,7 +88,7 @@ impl super::RoomPlaces {
     /// it is a made door's way in.
     pub fn cover(&self, from: &str, to: &str, start: &str) -> Option<&Expr> {
         let made = (self.made.get(from)?.iter())
-            .find(|m| to == plain(from) && name(back(m.into)) == start)?;
+            .find(|m| to == crate::world::plain_map(from) && name(back(m.into)) == start)?;
         Some(&made.cover)
     }
 

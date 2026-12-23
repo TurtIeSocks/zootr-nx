@@ -173,7 +173,7 @@ pub fn boot(
 ) -> Result<Vec<String>> {
     let (map, spot) = spawn.split_once('/').context("a spawn is MAP/SPOT")?;
     // An `_Alternative` map has its plain map's spots.
-    let plain = map.strip_suffix("_Alternative").unwrap_or(map);
+    let plain = crate::world::plain_map(map);
     check(romfs, &format!("{plain}/{spot}"))?;
     first_map(romfs, rewrites, map, spot)?;
     if map != FIRST.get() {

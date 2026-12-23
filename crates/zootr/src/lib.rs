@@ -10,9 +10,9 @@ extern crate zootr_game;
 #[cfg(any(test, feature = "fixture"))]
 pub use zootr_game::needs_names;
 pub use zootr_game::{
-    actors, checks, events, flags, flows, game, gamedata, graphs, items, known, labels, logging, n,
-    names, nearest, ocarina, paths, per_dump, pictures, placed, plain, platform, progress, rails,
-    rng, rsdb, savefile, shown, soils, textures, value, vision, warp, world,
+    actors, breakables, checks, events, flags, flows, game, gamedata, graphs, items, known, labels,
+    logging, n, names, nearest, ocarina, paths, per_dump, pictures, placed, plain, platform,
+    progress, rails, rng, rsdb, savefile, shown, soils, textures, value, vision, warp, world,
 };
 use zootr_game::{copies, durable, foliage, per_seed, prune, start_pos, zip};
 
@@ -30,6 +30,7 @@ pub mod ageless_items;
 pub mod ap;
 #[cfg(test)]
 mod api_lock;
+pub mod area_volumes;
 pub mod arrivals;
 pub mod asked;
 pub mod audio;

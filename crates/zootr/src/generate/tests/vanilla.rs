@@ -58,7 +58,7 @@ fn each_comfort_toggle_writes_its_own_part_and_none_is_vanilla() {
         let flow = ounce_formats::Flowchart::parse(&flow).unwrap().unwrap();
         let asks = crate::steps::arg(zootr_hook::RETURN_EVENT);
         let returns = flow.entry(&asks).is_some();
-        let tinted = crate::key_tints::chest_key(crate::dungeon::Dungeon::BottomOfTheWell);
+        let tinted = crate::keys::chest_key(crate::dungeon::Dungeon::BottomOfTheWell);
         // In the order of `COMFORTS`.
         [
             has(&crate::retry::path()),

@@ -5,8 +5,8 @@ use crate::known::{Name, actor, flag};
 
 mod inventory;
 pub use inventory::{
-    ARSENAL, BARRED, DEFAULT, Given, Grant, NONE, NotAnItem, Start, chest_item, given, granted,
-    grid_actor, parse, seed_gives, startable, ungiven, upgrade, word_list,
+    ARSENAL, BARRED, DEFAULT, Given, Grant, NONE, NotAnItem, Start, cell_actor, chest_item, given,
+    granted, grid_actor, parse, seed_gives, startable, ungiven, upgrade, word_list,
 };
 pub use inventory::{
     BASE_HEARTS, CONTAINERS, HEARTS, LIFE_PER_HEART, MAX_PIECES, MOST_HEARTS, PER_HEART,

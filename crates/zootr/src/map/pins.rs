@@ -156,7 +156,7 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
                     .find_map(|h| poses.get(h))?;
                 Some((m, pose))
             }) {
-                let map = super::art::drawn(map);
+                let map = crate::world::plain_map(map);
                 let placed = match ways.get(map) {
                     Some(ways) => ways.iter().map(|(m, at)| (m.as_str(), *at)).collect(),
                     None => vec![(map, pose.at)],
@@ -211,12 +211,12 @@ fn rides_in() -> Result<&'static [WayIn]> {
     }
     let book = crate::rules::Book::load()?;
     let read = (book.rides.iter())
-        .filter(|r| LEFT_OUT.contains(&super::art::drawn(&r.to)))
+        .filter(|r| LEFT_OUT.contains(&crate::world::plain_map(&r.to)))
         .filter_map(|r| {
             Some(WayIn {
                 from: r.from.clone(),
                 leaves: r.leaves.clone()?,
-                to: super::art::drawn(&r.to).to_owned(),
+                to: crate::world::plain_map(&r.to).to_owned(),
             })
         })
         .collect();
@@ -256,7 +256,7 @@ fn ways_from(
             .filter(|p| *actor::START_POS == p.name)
             .find(|p| p.label.as_deref().map(spelled).as_deref() == Some(r.leaves.as_str()))
             .with_context(|| format!("{} has no arrival {}", r.from, r.leaves))?;
-        let way = (super::art::drawn(&r.from).to_owned(), start.pose.at);
+        let way = (crate::world::plain_map(&r.from).to_owned(), start.pose.at);
         out.entry(r.to.clone()).or_default().push(way);
     }
     Ok(out)
@@ -279,7 +279,7 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
     for area in areas {
         let placed = crate::placed::placed_by_map(romfs, |rel| banc_area(rel) == Some(area))?;
         for (map, placements) in placed {
-            let map = super::art::drawn(&map);
+            let map = crate::world::plain_map(&map);
             let named = (placements.iter())
                 .filter(|p| *actor::OBJ_GOSSIP_STONE_A_01 == p.name)
                 .filter_map(|p| Some((p.label.as_ref()?, p.pose.at)));
@@ -445,7 +445,7 @@ pub fn followed(
     room: Option<i32>,
     y: f32,
 ) -> (String, Option<String>) {
-    let map = super::art::drawn(map).to_owned();
+    let map = crate::world::plain_map(map).to_owned();
     let floor = (floors.get(&map)).map(|f| match room {
         Some(room) => f.shown(room, y),
         None => f.at(y),
@@ -711,7 +711,7 @@ mod tests {
             assert!(maps.contains(m.get()), "no bed in {m}: {maps:?}");
         }
         assert_eq!(maps.len(), pins.len(), "one bed a map");
-        let regions = super::super::regions::Regions::all(&romfs).unwrap();
+        let regions = crate::area_volumes::Regions::all(&romfs).unwrap();
         for p in pins.iter().filter(|p| p.map.starts_with("HyruleField")) {
             let at = regions.get(&p.map).and_then(|r| r.at(p.at));
             assert_eq!(at, Some("LonLonRanch"), "{p:?}");
@@ -724,7 +724,7 @@ mod tests {
             return;
         };
         let game = Path::new(crate::game::DEV_DUMP);
-        let regions = super::super::regions::Regions::all(&romfs).unwrap();
+        let regions = crate::area_volumes::Regions::all(&romfs).unwrap();
         let floors = dungeon_floors(&romfs, game).unwrap();
         let links = super::super::links::links(&romfs, &floors, &regions).unwrap();
         let doors = doors(&links);

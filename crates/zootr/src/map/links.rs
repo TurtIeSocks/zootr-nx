@@ -9,10 +9,10 @@ use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
-use super::art::drawn;
 use super::pins::Floors;
-use super::regions::Regions;
+use crate::area_volumes::Regions;
 use crate::placed::Placement;
+use crate::world::plain_map;
 
 /// How near two trigger boxes of one way out stand to be one entrance,
 /// in m: a wide entrance is several boxes side by side.
@@ -51,7 +51,7 @@ pub fn links(
     let mut starts: HashMap<(String, String), String> = HashMap::new();
     let mut placed: HashMap<String, Vec<Placement>> = HashMap::new();
     for (exit, at) in crate::world::placed_exits(romfs)? {
-        let (map, to) = (drawn(&exit.from), drawn(&exit.to));
+        let (map, to) = (plain_map(&exit.from), plain_map(&exit.to));
         if map == to {
             continue;
         }

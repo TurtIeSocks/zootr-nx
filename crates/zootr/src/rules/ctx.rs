@@ -262,7 +262,7 @@ impl Ctx {
     pub fn wallet(&self, price: i32) -> Result<Need> {
         let shuffled = self.on.has(Setting::ShuffleKokiriWallet);
         self.either(Setting::ShuffleKokiriWallet, shuffled, |kokiri| {
-            self.progressive(|p| crate::shops::wallet(price, p, kokiri, self.lines))
+            self.progressive(|p| super::wallet::wallet(price, p, kokiri, self.lines))
         })
     }
 }

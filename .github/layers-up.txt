@@ -3,15 +3,10 @@
 # Written by `.github/scripts/layers.py --write`, never by hand.
 ap/there.rs config
 cutscenes/catalogue.rs flagmap
-damage/breaks.rs pickups
-damage/mod.rs pickups
 dream.rs generate
 enemies/mod.rs ledger
-entrances/spawns.rs map
 entrances/table/mod.rs goron_door
 fish/look.rs ap
-gates/expr.rs enemies
-gates/rule.rs enemies
 generate/extras.rs ap
 generate/install.rs config
 generate/log.rs config
@@ -21,9 +16,6 @@ generate/place.rs history
 generate/place.rs turn
 generate/seed.rs ap
 generate/stamp.rs config
-goals/cards.rs inventory
-goals/counted.rs hunt
-goals/mod.rs inventory
 inventory/art.rs save_editor
 inventory/pickups.rs tracker
 keys/mod.rs map_copies
@@ -36,7 +28,6 @@ logic/added.rs shops
 logic/added.rs silver
 logic/data.rs cows
 logic/data.rs shops
-logic/exits.rs adult_jabu
 logic/exits.rs silver
 logic/held.rs map_copies
 logic/locations.rs gifts
@@ -51,12 +42,9 @@ picked/mod.rs generate
 pickups/taken.rs generate
 rescue/record.rs generate
 rules/ctx.rs enemies
-rules/ctx.rs shops
 rules/expand.rs silver
 rules/schema/values.rs ap
-rules/words/mod.rs key_tints
 rules/words/mod.rs seed_names
-rules/words/places.rs ledger
 standing/mod.rs generate
 tracker/mod.rs ap
 tracker/mod.rs history

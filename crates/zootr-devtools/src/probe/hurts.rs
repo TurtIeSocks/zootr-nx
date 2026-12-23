@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
+use crate::actors::ENEMY;
 use crate::damage::{Rule, joined, named, rule, table};
 
 /// `actor`'s Life and how each damage type multiplies a hit, lowest first,
@@ -46,9 +47,6 @@ fn hurts(romfs: &Romfs, actor: &str, by_link: bool) -> Result<()> {
     }
     Ok(())
 }
-
-/// An enemy's name starts with this.
-const ENEMY: &str = "Enemy_";
 
 /// `actors`, then every enemy placed in `map`'s files, each once. With
 /// `by_link`, each of Link's attacks against each.

@@ -11,8 +11,8 @@ use ounce_romfs::Romfs;
 
 use super::attacks::{Landed, attacks, land};
 use super::{Table, table};
+use crate::breakables::{BUSHES, CRATES, GRASS, POTS, ROCKS};
 use crate::known::{Name, actor};
-use crate::pickups::{BUSHES, CRATES, GRASS, POTS, ROCKS};
 use crate::rules::files;
 use crate::rules::{ALWAYS, quote};
 
@@ -52,9 +52,9 @@ const VARIANTS: [&str; 3] = ["Respawn", "Dream", "DropFixed"];
 /// small rocks, as the model says (played, 2026-12-05), and leaves bushes
 /// standing, which it doesn't (`damage::UNBURNT`).
 pub fn holders() -> impl Iterator<Item = &'static Name> {
-    let kinds = [&POTS, &CRATES, &ROCKS, &GRASS, &BUSHES].into_iter();
+    let kinds = [POTS, CRATES, ROCKS, GRASS, BUSHES].into_iter();
     let large = std::iter::once(actor::OBJ_GORON_CITY_LARGE_POT_A_01);
-    kinds.flat_map(|k| k.actors.iter().copied()).chain(large)
+    kinds.flat_map(|k| k.iter().copied()).chain(large)
 }
 
 /// `gyaml` without its variant words: a pot's `_A_05_Respawn` goes.
@@ -612,7 +612,7 @@ mod tests {
         #[test]
         fn dins_fire_leaves_a_bush() {
             let Some(romfs) = dump() else { return };
-            for bush in crate::pickups::BUSHES.actors {
+            for bush in BUSHES {
                 let all = tried(&romfs, bush, "Din's Fire", "field");
                 assert!(all.iter().all(|b| !b.yes()), "{bush}: {all:?}");
             }

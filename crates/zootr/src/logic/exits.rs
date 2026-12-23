@@ -9,9 +9,31 @@ use super::doorways::{self, Doorways};
 use super::rooms::is_made;
 use super::{Edge, Scan, eras_of};
 use crate::entrances::{Kind, Role, Table};
+use crate::known::{field, map};
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::world::{self, Era};
-use crate::{adult_jabu, keys, silver};
+use crate::{keys, silver};
+
+/// Jabu-Jabu's door copied for an adult ([`crate::adult_jabu`]), as an exit
+/// of the data's. It stands in every seed's world: the word
+/// `adult-jabu-jabu` in its rule shuts it while the setting is off.
+pub fn adult_jabu_door() -> world::Exit {
+    world::Exit {
+        from: map::ZORA_FOUNTAIN_ADULT.get().into(),
+        era: Era::Adult,
+        to: map::INSIDE_JABU_JABU_BELLY.get().into(),
+        to_start: field::INSIDE_JABU_JABU_BELLY_FROM_ZORA_FOUNTAIN
+            .get()
+            .into(),
+        // The child door's name, which the copy keeps.
+        name: Some(
+            field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY
+                .get()
+                .into(),
+        ),
+        presence: None,
+    }
+}
 
 /// Every arrival point the data's exits land at, by map.
 pub(super) fn arrivals(exits: &BTreeSet<world::Exit>) -> HashSet<(&str, &str)> {
@@ -86,7 +108,7 @@ pub(super) fn edges(
     {
         bail!("{} has an alternative rule but no alternative", stale.place);
     }
-    let adult_jabu = adult_jabu::door();
+    let adult_jabu = adult_jabu_door();
     let arrivals = arrivals(exits);
     let doorways = Doorways {
         book,
@@ -225,7 +247,7 @@ pub(super) fn edges(
             // map has none: the thawed Zora's Domain's way in from the lake,
             // which the frozen one's ice covers.
             let alternative = (alternatives.contains_key(to_node))
-                .then(|| format!("{to_node}_Alternative"))
+                .then(|| world::alternative_map(to_node))
                 .filter(|alt| to_node != e.to || rooms.lands(alt, to_start));
             // A spot the map lacks lands no one through any door, not only
             // the target's own: the child fountain's from the Ice Cavern.

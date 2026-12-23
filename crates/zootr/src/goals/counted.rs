@@ -90,7 +90,7 @@ impl Counted {
                     });
                 Need::Any(each.collect())
             }
-            Self::Pieces(n) => items(&[crate::hunt::piece::NAME], n),
+            Self::Pieces(n) => items(&[crate::known::ours::TRIFORCE_PIECE], n),
         }
     }
 }
@@ -102,7 +102,7 @@ mod tests {
     use super::*;
     use crate::gamedata::Op;
     use crate::goals::Goal;
-    use crate::hunt::piece;
+    use crate::known::ours::TRIFORCE_PIECE;
     use crate::settings::{Hunt, NewGame};
     use crate::world::Era;
 
@@ -123,7 +123,7 @@ mod tests {
             .unwrap();
         let holding = |n: usize| {
             let mut have = crate::rules::Have::default();
-            (0..n).for_each(|_| have.add(piece::NAME));
+            (0..n).for_each(|_| have.add(TRIFORCE_PIECE));
             have
         };
         for era in [Era::Child, Era::Adult] {

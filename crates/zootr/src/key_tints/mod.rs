@@ -24,10 +24,10 @@ use crate::actors::{Tables, raw};
 use crate::checks::{self, DROP_ACTOR, GYAML};
 #[cfg(test)]
 use crate::copies::as_credits;
-use crate::copies::{MADE, Sets, copy, own_pack, pointed};
+use crate::copies::{Sets, copy, own_pack, pointed};
 use crate::dungeon::Dungeon;
 use crate::keys::{
-    BOSS, BOSS_COPY, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss, boss_flag,
+    BOSS, BOSS_COPY, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss, boss_flag, chest_key,
     dungeon_of, fortress, ring, small_flag,
 };
 use crate::known::{Name, actor, item, map};
@@ -108,12 +108,6 @@ pub(crate) fn key_place(item: &str) -> Option<KeyPlace> {
     }
     let tinted = DUNGEONS.into_iter().find(|&d| chest_key(d) == item);
     tinted.map_or_else(|| copied_as(item).map(|(_, p)| p), |d| Some(d.into()))
-}
-
-/// `dungeon`'s small key as a chest's content. On the floor it's the
-/// model's own name.
-pub(crate) fn chest_key(dungeon: Dungeon) -> String {
-    format!("{MADE}SmallKey{:02}", KeyPlace::from(dungeon).number())
 }
 
 /// The model `place`'s ring copy shows as its mode deals it: the ring of

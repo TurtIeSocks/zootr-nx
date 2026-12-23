@@ -11,6 +11,7 @@ use anyhow::{Context, Result};
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
+use crate::actors::ENEMY;
 use crate::checks::{GYAML, actors, bancs, hash_of, str_field};
 use crate::damage::{breaks, kills};
 use crate::rules::kinds::{Group, Sets};
@@ -22,9 +23,6 @@ pub(crate) use crate::tools::words;
 use crate::tools::{Tools, is_object};
 
 pub mod rooms;
-
-/// Enemies are kinds too: beating a room's sets the flag that clears it.
-const ENEMY: &str = "Enemy_";
 
 /// An enemy counter: a solid barrier in a doorway (its pack's door front
 /// and shape) that stands until every enemy it links is beaten.

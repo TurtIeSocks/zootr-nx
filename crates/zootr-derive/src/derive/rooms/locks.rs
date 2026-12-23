@@ -273,7 +273,7 @@ impl<'k> Setters<'_, 'k> {
         let placed = || setters.iter().filter_map(|h| level.placement(*h).ok());
         let foes = !setters.is_empty()
             && placed().count() == setters.len()
-            && placed().all(|p| p.name.starts_with(crate::enemies::ENEMY));
+            && placed().all(|p| p.name.starts_with(crate::actors::ENEMY));
         let setter_room = placed().filter_map(room_at).next();
         let named = (setters.iter())
             .filter_map(|h| {

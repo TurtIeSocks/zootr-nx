@@ -361,7 +361,7 @@ pub fn with_ours(romfs: &Romfs) -> Result<GameData> {
 pub fn kept_as<'a>(gd: &GameData, actor: &'a str) -> &'a str {
     match has_flag(gd, actor) {
         true => actor,
-        false => pickups::grid_actor(actor).map_or(actor, |n| n.get()),
+        false => crate::starting::cell_actor(actor).map_or(actor, |n| n.get()),
     }
 }
 

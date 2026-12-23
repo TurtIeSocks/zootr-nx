@@ -11,10 +11,9 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::{Kind, Table, folder};
+use crate::area_volumes::Regions;
 use crate::known::{MapName, Name, field, flag, map};
 use crate::logic::{Reach, WARP_SONGS};
-use crate::map::art::drawn;
-use crate::map::regions::Regions;
 use crate::names::Names;
 use crate::rng::Rng;
 use crate::rules::Book;
@@ -306,7 +305,7 @@ fn regions_of(romfs: &Romfs, starts: &[(Era, Start)]) -> Result<HashMap<(String,
     let maps: BTreeSet<&str> = starts.iter().map(|(_, s)| s.map.as_str()).collect();
     let mut out = HashMap::new();
     for map in maps {
-        let Some(regions) = Regions::of_map(romfs, drawn(map))? else {
+        let Some(regions) = Regions::of_map(romfs, crate::world::plain_map(map))? else {
             continue;
         };
         let placed = crate::placed::placements_in(romfs, map)?;
