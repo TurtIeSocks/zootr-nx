@@ -4,8 +4,12 @@
 //! on this crate, so no crate of ours may sit below it but the readers.
 
 pub mod arrivals;
+pub mod attacks;
 pub mod banc;
+pub mod damage;
 pub mod exits;
+#[cfg(test)]
+mod fake;
 pub mod form;
 pub mod key;
 pub mod maps;

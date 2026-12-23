@@ -3,31 +3,14 @@
 //! "How damage resolves"). `probe hurts` prints it, and derive reads what
 //! breaks a kind from it.
 
-use std::collections::HashMap;
-
 use anyhow::{Context, Result};
 use ounce_formats::murmur3;
-use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ActorPack, Romfs};
-
-use crate::items::show;
-use crate::known::field;
+pub use zootr_raw::damage::{Condition, Exception, Hit, Table, file, hash, hashes};
 
 pub mod attacks;
 pub mod breaks;
 pub mod kills;
-
-/// The file in `pack` under `folder`, its own when the folder holds a
-/// base file too.
-pub fn file(pack: &ActorPack, name: &str, folder: &str) -> Option<String> {
-    let under = format!("{folder}/");
-    let hits: Vec<String> = (pack.files().into_iter())
-        .filter(|f| f.contains(&under))
-        .collect();
-    let own = format!("/{name}.");
-    let mine = hits.iter().find(|f| f.contains(&own));
-    mine.or(hits.first()).cloned()
-}
 
 /// The damage types, attributes and elements an attack carries, as `main`
 /// names them. Matched to each weapon's own attack file: a bomb's blast is
@@ -139,65 +122,6 @@ impl Rule {
     }
 }
 
-/// One condition list of an exception: a hit matches when its type is
-/// any listed, it carries every listed attribute and element, and its
-/// owner is any listed affiliation. An empty list passes.
-#[derive(Default, Clone, Debug)]
-pub struct Condition {
-    pub types: Vec<u32>,
-    pub attributes: Vec<u32>,
-    pub elements: Vec<u32>,
-    pub affiliations: Vec<u32>,
-}
-
-/// An entry of `ExternalDamageExceptionDefines`. It matches a hit when
-/// any of its conditions does.
-#[derive(Clone, Debug)]
-pub struct Exception {
-    pub rule: u32,
-    pub add: i64,
-    pub rate: f32,
-    pub text: String,
-    pub conditions: Vec<Condition>,
-}
-
-/// An actor's damage table: its Life (`None` without one, so no hit
-/// kills it), each damage type's rate, and its exceptions.
-#[derive(Default, Clone, Debug)]
-pub struct Table {
-    pub life: Option<i64>,
-    pub rates: HashMap<u32, f32>,
-    pub exceptions: Vec<Exception>,
-    /// A hammer's shockwave: its damage and whether it kills outright,
-    /// when the table turns it on.
-    pub shockwave: Option<(i64, bool)>,
-    /// What a Weak impact on its body deals, when the table turns impulse
-    /// damage on (`ImpulseDamageParameters`).
-    pub impulse: Option<i64>,
-    /// Whether its actor burns to death: its material burns, and burning
-    /// kills it, unless play says it doesn't ([`UNBURNT`]).
-    pub burns: bool,
-    /// The `LiftGrade` Link lifts it at, by its hash: `None` when he can't.
-    pub lift: Option<u32>,
-    /// Its damage parameters' file, which kinds sharing the table share.
-    pub file: String,
-}
-
-pub fn hash(v: &Byml) -> Option<u32> {
-    match v {
-        Byml::U32(n) => Some(*n),
-        Byml::I32(n) => Some(*n as u32),
-        _ => None,
-    }
-}
-
-/// `v`'s hashes, empty without any.
-pub fn hashes(v: Option<&Byml>) -> Vec<u32> {
-    (v.and_then(|v| v.as_array().ok()).into_iter().flatten())
-        .filter_map(hash)
-        .collect()
-}
-
 /// `all` as names joined with `|`, `-` for none.
 pub fn joined(all: &[u32]) -> String {
     if all.is_empty() {
@@ -206,121 +130,10 @@ pub fn joined(all: &[u32]) -> String {
     all.iter().map(|h| named(*h)).collect::<Vec<_>>().join("|")
 }
 
-fn int(v: Option<&Byml>) -> Option<i64> {
-    v.and_then(|v| v.as_int::<i64>().ok())
-}
-
-/// The actor's life file paths: from its `LifeRef`, else the first of
-/// each in its pack.
-fn life_files(pack: &ActorPack, actor: &str) -> Result<(Option<String>, Option<String>)> {
-    let life = match pack.actor_param()? {
-        Some(param) => crate::items::follow(pack, &param, field::LIFE_REF)?,
-        None => None,
-    };
-    let path = |key: &str| {
-        let own = life.as_ref()?.text(key)?;
-        Some(own.to_string())
-    };
-    match life {
-        Some(_) => Ok((path("DamageParameters"), path("LifeParameters"))),
-        None => Ok((
-            file(pack, actor, "DamageParameters"),
-            file(pack, actor, "LifeParameters"),
-        )),
-    }
-}
-
-/// `actor`'s damage table, `None` without one.
 /// Kinds whose material says fire kills them, which play says it doesn't:
 /// the bushes stood through Din's Fire cast beside them, while a grass
 /// tuft burnt away from the same cast (2026-12-18).
 const UNBURNT: &[&crate::known::ActorName] = crate::breakables::BUSHES;
-
-pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
-    let pack = ActorPack::load(romfs, actor).with_context(|| actor.to_owned())?;
-    let (damage, life) = life_files(&pack, actor)?;
-    let life = match life {
-        Some(p) => pack.resolve(&p)?.and_then(|m| int(m.get("MaxLife"))),
-        None => None,
-    };
-    let Some(damage) = damage else {
-        return Ok(None);
-    };
-    let map = pack.resolve(&damage)?.unwrap_or_default();
-    let file = damage.clone();
-    let ext = map.get("ExternalDamageParameters");
-    let ext_field = |k: &str| ext.and_then(|e| e.as_map().ok()).and_then(|m| m.get(k));
-    let rates = match ext_field("DamageRates") {
-        Some(Byml::HashMap(h)) => (h.iter())
-            .map(|(k, v)| (*k, v.as_float().unwrap_or(f32::NAN)))
-            .collect(),
-        _ => HashMap::new(),
-    };
-    let wave = ext_field("HammerShockwaveDamageParameters").and_then(|w| w.as_map().ok());
-    let shockwave = wave.filter(|w| w.flag("IsEnable") == Some(true)).map(|w| {
-        let kills = w.flag("IsInstaKill") == Some(true);
-        (int(w.get("Damage")).unwrap_or(0), kills)
-    });
-    let impulse = ext_field("ImpulseDamageParameters").and_then(|i| i.as_map().ok());
-    let impulse = impulse
-        .filter(|i| i.flag("IsImpulseDamageEnabled") == Some(true))
-        .map(|i| int(i.get("IntensityWeakDamage")).unwrap_or(0));
-    let (burns, lift) = match pack.actor_param()? {
-        Some(param) => {
-            let lift = crate::items::follow(&pack, &param, field::LIFTABLE_REF)?;
-            let grade = lift.and_then(|l| l.get(&**field::LIFT_GRADE)?.as_int::<u32>().ok());
-            let unburnt = UNBURNT.iter().any(|u| **u == *actor);
-            (!unburnt && crate::tools::burns(&pack, &param)?, grade)
-        }
-        None => (false, None),
-    };
-    let exceptions = ext_field("ExternalDamageExceptionDefines").and_then(|v| v.as_array().ok());
-    let exceptions = (exceptions.into_iter().flatten())
-        .filter_map(|e| e.as_map().ok())
-        .map(|ex| {
-            let conditions = ex.get("Elements").and_then(|v| v.as_array().ok());
-            let conditions = (conditions.into_iter().flatten())
-                .filter_map(|e| e.as_map().ok())
-                .map(|el| Condition {
-                    types: hashes(el.get("DamageTypes")),
-                    attributes: hashes(el.get("DamageAttributes")),
-                    elements: hashes(el.get("DamageElements")),
-                    affiliations: hashes(el.get("Affiliations")),
-                })
-                .collect();
-            Exception {
-                rule: ex.get("Rule").and_then(hash).unwrap_or(0),
-                add: int(ex.get(&**field::RULE_ADD_DAMAGE_AMOUNT)).unwrap_or(0),
-                rate: (ex.get(&**field::RULE_DAMAGE_RATE))
-                    .and_then(|r| r.as_float().ok())
-                    .unwrap_or(1.0),
-                text: ex.get("FeatureExplaination").map(show).unwrap_or_default(),
-                conditions,
-            }
-        })
-        .collect();
-    Ok(Some(Table {
-        life,
-        rates,
-        exceptions,
-        shockwave,
-        impulse,
-        burns,
-        lift,
-        file,
-    }))
-}
-
-/// What a hit carries, for [`damage`]: its type, attributes, elements,
-/// power (`None` when no file gives it) and multiplier.
-#[derive(Clone, Debug)]
-pub struct Hit {
-    pub ty: u32,
-    pub attributes: Vec<u32>,
-    pub elements: Vec<u32>,
-    pub power: Option<i64>,
-    pub multiplier: f32,
-}
 
 /// The damage type of a hammer's shockwave.
 const SHOCKWAVE: &str = "Shockwave";
@@ -335,6 +148,18 @@ fn matches(c: &Condition, hit: &Hit) -> bool {
         && all(&c.attributes, &hit.attributes)
         && all(&c.elements, &hit.elements)
         && any(&c.affiliations, murmur3(PLAYER))
+}
+
+/// `actor`'s damage table, `None` without one. It burns to death unless
+/// play says it doesn't ([`UNBURNT`]).
+pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
+    let pack = ActorPack::load(romfs, actor).with_context(|| actor.to_owned())?;
+    let unburnt = UNBURNT.iter().any(|u| **u == *actor);
+    let table = zootr_raw::damage::table(&pack, actor)?;
+    Ok(table.map(|t| Table {
+        burns: t.burns && !unburnt,
+        ..t
+    }))
 }
 
 /// What `hit` takes off `t`'s Life, as `main` works it out: the power

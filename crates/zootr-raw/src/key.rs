@@ -25,6 +25,11 @@ pub trait Field: Copy {
     fn text(self, map: &BymlMap) -> Option<&str> {
         self.find(map)?.as_string().ok().map(|text| text.as_str())
     }
+
+    /// Its bool in `map`, if it holds one.
+    fn flag(self, map: &BymlMap) -> Option<bool> {
+        self.find(map)?.as_bool().ok()
+    }
 }
 
 impl Field for &str {
