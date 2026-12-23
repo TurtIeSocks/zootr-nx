@@ -7,9 +7,9 @@
 use core::sync::atomic::Ordering::Relaxed;
 
 use super::chests::owned;
-use super::{main, name, shared, table};
+use super::{actor_name, main, shared, table};
 use crate::layout::At;
-use crate::layout::actor::{Actor, Component};
+use crate::layout::actor::Component;
 use crate::layout::data::GameData;
 use crate::{CHILD_GOLDEN, CHILD_SILVER, GORON_WORN, OFFSETS, SHUFFLED_LIFT, fnv};
 
@@ -74,8 +74,7 @@ unsafe extern "C" fn lift_target(component: *const At<Component>) -> i32 {
         let shuffled = table().is_some_and(|(_, t)| t.flags & SHUFFLED_LIFT != 0);
         let bomb = || {
             ((*component).to(Component::ACTOR))
-                .and_then(|actor| actor.to(Actor::NAME))
-                .and_then(|n| name(n.chars()))
+                .and_then(|actor| actor_name(actor))
                 .is_some_and(|n| fnv(n) == BAG_BOMB)
         };
         if shuffled && bomb() { -1 } else { grade }
