@@ -8,8 +8,8 @@ use ounce_romfs::Romfs;
 
 use super::Need;
 use super::rooms::{Place, place_of};
-use crate::enemies::shuffle::{Defeats, Draw, Dump};
 use crate::entrances::{Entrances, Shuffle, Spawns, Warps};
+use crate::holders::enemies::{Defeats, Draw, Dump};
 use crate::keys::KeyModes;
 use crate::settings::{
     AdultJabu, At, DungeonKeys, Id, NewGame, Setting, SilverRupees, Words, choice_id, value_word,

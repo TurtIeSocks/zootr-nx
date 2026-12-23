@@ -190,6 +190,22 @@ pub fn copy_of(item: &str) -> Option<(usize, bool)> {
     (1..=PUZZLES.len()).contains(&nn).then_some((nn, pouch))
 }
 
+/// What a copy of `puzzle`'s is called: its rupee, or its pouch.
+pub fn full_name(puzzle: &Puzzle, is_pouch: bool) -> Result<String> {
+    let dungeon = crate::areas::area(puzzle.map)?;
+    let what = match is_pouch {
+        true => "Silver Rupee Pouch",
+        false => "Silver Rupee",
+    };
+    Ok(format!("{dungeon} {what} ({})", puzzle.name))
+}
+
+/// The English name of `item`'s get, if it's a silver copy.
+pub fn english_name(item: &str) -> Option<String> {
+    let (nn, is_pouch) = copy_of(item)?;
+    full_name(&PUZZLES[nn - 1], is_pouch).ok()
+}
+
 /// The copies `mode` deals: five rupees a puzzle, or one pouch.
 pub fn dealt(mode: SilverRupees) -> Vec<&'static str> {
     static RUPEES: LazyLock<Vec<String>> = LazyLock::new(|| {

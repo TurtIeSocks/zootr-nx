@@ -11,10 +11,10 @@ use ounce_formats::murmur3;
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
 use crate::holders::gifts::{self, offering, offerings};
-use crate::holders::{scrubs, shops};
+use crate::holders::{pickups, scrubs, shops};
+use crate::keys;
 use crate::prices::{self, Seller};
-use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule, Takes};
-use crate::{keys, pickups, silver};
+use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule, Takes, silver};
 
 /// One thing the solver adds to a check.
 pub struct Added {
@@ -181,7 +181,7 @@ pub fn kind_need(book: &Book, check: &ItemCheck) -> Option<(String, &'static str
             pickups::kind_of(check)
                 .and_then(|k| k.needs)
                 .map(str::to_owned),
-            "pickups::kind_of",
+            "holders::pickups::kind_of",
         ),
     };
     word.filter(|w| w != ALWAYS).map(|w| (w, code))
@@ -255,7 +255,7 @@ pub(super) fn keys(
         )
     });
     let silver = silver::need_behind(|p| p.behind(check), ctx)
-        .map(|n| added!("silver rupees", "silver::need_behind", None, n));
+        .map(|n| added!("silver rupees", "rules::silver::need_behind", None, n));
     Ok([small, carpenters, silver].into_iter().flatten().collect())
 }
 
@@ -325,7 +325,7 @@ mod tests {
         let (check, _) = held(hive.get(), Takes::Kind);
         assert_eq!(
             kind_need(&book, &check),
-            Some((Ability::KnockDown.to_string(), "pickups::kind_of"))
+            Some((Ability::KnockDown.to_string(), "holders::pickups::kind_of"))
         );
         let pot = crate::known::actor::OBJ_POT_A_01;
         assert_eq!(word(pot, Takes::Measured), None);

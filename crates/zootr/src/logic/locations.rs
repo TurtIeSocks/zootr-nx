@@ -223,11 +223,11 @@ mod tests {
     use oot_api::Check;
 
     use super::switches;
+    use crate::holders::silver::PUZZLES;
     use crate::known::{actor, item, map};
     use crate::logic::World;
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::{NewGame, Setting, SilverRupees, Words};
-    use crate::silver::PUZZLES;
     use crate::tools::Tools;
     use crate::vocab::Beat;
     use crate::world::Era;
@@ -371,7 +371,7 @@ mod tests {
                     .map(str::to_owned)
                     .collect::<BTreeSet<_>>()
             };
-            let in_room = |p: &crate::silver::Puzzle| {
+            let in_room = |p: &crate::holders::silver::Puzzle| {
                 let behind =
                     |c: &&crate::checks::ItemCheck| p.behind(c) && !p.checks.contains(&c.hash);
                 checks.iter().find(behind).unwrap().hash
@@ -380,10 +380,16 @@ mod tests {
             (need_of(sheik.checks[0]), need_of(in_room(spikes)))
         };
         let (sheik, spikes) = asks(SilverRupees::Shuffled);
-        assert!(sheik.contains(&crate::silver::rupee(3)), "{sheik:?}");
-        assert!(spikes.contains(&crate::silver::rupee(5)), "{spikes:?}");
+        assert!(
+            sheik.contains(&crate::holders::silver::rupee(3)),
+            "{sheik:?}"
+        );
+        assert!(
+            spikes.contains(&crate::holders::silver::rupee(5)),
+            "{spikes:?}"
+        );
         let (sheik, spikes) = asks(SilverRupees::Vanilla);
-        let any = |s: &BTreeSet<String>| s.iter().any(|i| crate::silver::is_copy(i));
+        let any = |s: &BTreeSet<String>| s.iter().any(|i| crate::holders::silver::is_copy(i));
         assert!(!any(&sheik) && !any(&spikes));
     }
 
@@ -408,7 +414,7 @@ mod tests {
         let mut items = BTreeSet::new();
         serenade.need.items(&mut items);
         assert!(
-            items.contains(crate::silver::rupee(3).as_str()),
+            items.contains(crate::holders::silver::rupee(3).as_str()),
             "{items:?}"
         );
     }

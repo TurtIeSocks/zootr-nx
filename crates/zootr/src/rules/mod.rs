@@ -28,6 +28,7 @@ pub mod rooms;
 pub mod rule_box;
 pub mod schema;
 mod set;
+pub mod silver;
 pub mod switches;
 mod wallet;
 pub mod waterfall;

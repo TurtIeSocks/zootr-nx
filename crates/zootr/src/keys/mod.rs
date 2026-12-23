@@ -10,6 +10,7 @@ use crate::key_rooms;
 use crate::rules::{Ctx, Need};
 use crate::settings::{DungeonKeys, Id, KeyMode, Setting};
 
+pub mod copies;
 pub mod doors;
 pub mod maps;
 pub use zootr_ids::keys::*;
@@ -18,7 +19,7 @@ pub use zootr_ids::keys::*;
 /// copy, a map or compass copy, or a silver rupee or pouch copy, which the
 /// hook credits as Link gets it.
 pub fn is_shuffled(item: &str) -> bool {
-    is_copy(item) || crate::silver::is_copy(item) || maps::is_copy(item)
+    is_copy(item) || crate::holders::silver::is_copy(item) || maps::is_copy(item)
 }
 
 /// Each copy `modes` deals, the dungeons' and the Fortress's, takes the
@@ -175,7 +176,7 @@ fn holds(actor: String) -> Need {
 /// What `check` brings to the pool: its item, `INSTEAD` for a key or a
 /// silver rupee, or for a map or compass its dungeon's copy.
 pub fn pooled(check: &ItemCheck) -> &str {
-    match is_key(&check.item) || crate::silver::is_copy(&check.item) {
+    match is_key(&check.item) || crate::holders::silver::is_copy(&check.item) {
         true => INSTEAD,
         false => maps::pooled(check).unwrap_or(&check.item),
     }
@@ -229,7 +230,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let found = crate::pickups::LOOSE_KEYS.checks(&romfs).unwrap();
+        let found = crate::holders::pickups::LOOSE_KEYS.checks(&romfs).unwrap();
         let found: std::collections::BTreeSet<u64> = found.iter().map(|c| c.hash).collect();
         let listed = LOOSE.iter().map(|l| l.0.hash()).collect();
         assert_eq!(found, listed);
@@ -290,7 +291,7 @@ mod tests {
         );
         assert!(is_shuffled(&copy));
         let area = |id: &str| format!("<{id}>");
-        let name = crate::seed_names::copy_name(&copy, area, &fortress(FortressKeys::Singles, 4));
+        let name = copies::copy_name(&copy, area, &fortress(FortressKeys::Singles, 4));
         assert_eq!(
             name,
             Some(format!("<{}> Small Key", KeyPlace::Fortress.name()))
@@ -304,7 +305,7 @@ mod tests {
             return;
         };
         let mut checks = crate::roster::all(&romfs).unwrap();
-        checks.extend(crate::pickups::LOOSE_KEYS.checks(&romfs).unwrap());
+        checks.extend(crate::holders::pickups::LOOSE_KEYS.checks(&romfs).unwrap());
         let mut seen = std::collections::HashSet::new();
         let mut counts = HashMap::new();
         for c in checks.iter().filter(|c| c.item == SMALL.get()) {

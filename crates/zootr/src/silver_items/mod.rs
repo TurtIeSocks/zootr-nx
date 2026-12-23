@@ -9,14 +9,14 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
 use crate::copies::{self, Sets, Shows};
+use crate::holders::silver::{
+    PER_PUZZLE, PUZZLES, Puzzle, copy_of, count, full_name, numbered, pouch, rupee,
+};
 use crate::keys::SMALL;
 use crate::known::{actor, item};
 use crate::paint::{Color, Host, Look};
 use crate::settings::SilverRupees;
 use crate::text::{Copies, CopyLine, Says};
-
-pub mod puzzles;
-use puzzles::{PER_PUZZLE, PUZZLES, Puzzle, copy_of, count, numbered, pouch, rupee};
 
 /// The pouch's model: the Kokiri Wallet's, one silver for every puzzle.
 /// The wallet has no metal map, so it reads as silver leather.
@@ -105,23 +105,16 @@ fn lines(puzzle: &Puzzle, is_pouch: bool) -> Result<[String; 3]> {
     let name = &puzzle.name;
     Ok(match is_pouch {
         true => [
-            format!("{dungeon} Silver Rupee Pouch ({name})"),
+            full_name(puzzle, is_pouch)?,
             "You got a silver rupee pouch!".into(),
             format!("{dungeon}: all {PER_PUZZLE} silver rupees for the {name}."),
         ],
         false => [
-            format!("{dungeon} Silver Rupee ({name})"),
+            full_name(puzzle, is_pouch)?,
             "You got a silver rupee!".into(),
             format!("{dungeon}: one of the {PER_PUZZLE} for the {name}."),
         ],
     })
-}
-
-/// The English name of `item`'s get, if it's a silver copy.
-pub fn english_name(item: &str) -> Option<String> {
-    let (nn, is_pouch) = copy_of(item)?;
-    let [name, ..] = lines(&PUZZLES[nn - 1], is_pouch).ok()?;
-    Some(name)
 }
 
 /// The text each copy `mode` deals shows, in the small key's lines'
@@ -152,6 +145,7 @@ pub fn sets(mode: SilverRupees) -> Vec<(String, Sets)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::holders::silver::english_name;
 
     #[test]
     fn its_model_is_named_as_long_as_the_wallets() {

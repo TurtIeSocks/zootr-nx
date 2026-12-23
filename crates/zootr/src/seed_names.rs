@@ -8,6 +8,7 @@ use ounce_romfs::Romfs;
 
 use crate::foreign::Foreign;
 use crate::keys::KeyModes;
+use crate::keys::copies::name_of;
 use crate::known::Name;
 use crate::names::Names;
 use crate::pack_rows;
@@ -92,59 +93,5 @@ impl SeedNames {
     pub fn dealt(&self, actor: &str) -> String {
         let label = self.progressive.and_then(|l| l.label(actor));
         label.map_or_else(|| self.item(actor), str::to_owned)
-    }
-}
-
-/// A ring's, small key's or boss key copy's name, after its dungeon's:
-/// `area` names one by its id. The ring copy is a single small key where
-/// its dungeon's keys come one at a time.
-pub fn copy_name(actor: &str, area: impl Fn(&str) -> String, modes: &KeyModes) -> Option<String> {
-    if let Some(name) = crate::map_copies::copy_name(actor, &area) {
-        return Some(name);
-    }
-    if let Some(name) = crate::silver_items::english_name(actor) {
-        return Some(name);
-    }
-    let (place, english) = crate::key_tints::english_name(actor, modes)?;
-    Some(english.replace("{}", &area(place.name())))
-}
-
-/// `actor`'s name: a key's or another dungeon item's copy by its dungeon
-/// ([`copy_name`]), any other item as the game's text has it.
-pub fn name_of(names: &Names, actor: &str, modes: &KeyModes) -> String {
-    copy_name(actor, |id| names.area(id), modes).unwrap_or_else(|| names.item(actor))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::dungeon::Dungeon;
-    use crate::keys;
-    use crate::known::item;
-    use crate::settings::DungeonKeys;
-
-    #[test]
-    fn a_copy_is_named_after_its_dungeon() {
-        let area = |id: &str| format!("<{id}>");
-        let forest = Dungeon::ForestTemple;
-        let named = |a: String| copy_name(&a, area, &KeyModes::fixed(DungeonKeys::Rings));
-        assert_eq!(
-            named(keys::ring(forest)).unwrap(),
-            format!("<{}> Key Ring", forest.name())
-        );
-        assert_eq!(
-            named(keys::boss(forest)).unwrap(),
-            format!("<{}> Boss Key", forest.name())
-        );
-        assert!(named(item::HOOKSHOT.to_string()).is_none());
-        assert_eq!(
-            copy_name(
-                &keys::ring(forest),
-                area,
-                &KeyModes::fixed(DungeonKeys::Singles)
-            )
-            .unwrap(),
-            format!("<{}> Small Key", forest.name())
-        );
     }
 }

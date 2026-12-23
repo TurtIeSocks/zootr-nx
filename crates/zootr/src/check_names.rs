@@ -275,7 +275,7 @@ mod tests {
             .collect();
         // The silver rupee spots are named, but Archipelago holds the
         // setting that deals them, so its export has none.
-        for (map, _, spot) in crate::silver::spots(&romfs).unwrap() {
+        for (map, _, spot) in crate::holders::silver::spots(&romfs).unwrap() {
             areas.insert(spot, crate::areas::area(map).unwrap());
         }
         // A check that keeps its item on every seed is named, but never

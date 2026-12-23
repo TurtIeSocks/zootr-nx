@@ -9,10 +9,12 @@ use super::doorways::{self, Doorways};
 use super::rooms::is_made;
 use super::{Edge, Scan, eras_of};
 use crate::entrances::{Kind, Role, Table};
+use crate::holders::silver::Puzzle;
+use crate::keys;
 use crate::known::{field, map};
+use crate::rules::silver::need_behind;
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::world::{self, Era};
-use crate::{keys, silver};
 
 /// Jabu-Jabu's door copied for an adult ([`crate::adult_jabu`]), as an exit
 /// of the data's. It stands in every seed's world: the word
@@ -220,9 +222,8 @@ pub(super) fn edges(
             }
             // An exit behind a silver rupee door asks for the puzzle's rupees.
             let room = rooms.exit_room(&e.from, &e.to, &e.to_start);
-            let behind =
-                |p: &silver::Puzzle| p.map == e.from && room.is_some_and(|r| p.rooms.contains(&r));
-            if let Some(rupees) = silver::need_behind(behind, ctx) {
+            let behind = |p: &Puzzle| p.map == e.from && room.is_some_and(|r| p.rooms.contains(&r));
+            if let Some(rupees) = need_behind(behind, ctx) {
                 own = Need::All(vec![own, rupees.clone()]);
                 need = Need::All(vec![need, rupees]);
                 words = None;

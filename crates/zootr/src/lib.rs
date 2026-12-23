@@ -22,7 +22,7 @@ pub use zootr_ids::{
     ammo, areas, buildings, dungeon, grid, packs, pouch, prices, progressive, settings, starting,
     steps, vocab,
 };
-use zootr_ids::{bottles, low, shows};
+use zootr_ids::{bottles, english, low, shows};
 
 pub mod adult_jabu;
 mod ageless;
@@ -152,7 +152,6 @@ pub mod roster;
 pub mod rules;
 mod running_man;
 pub mod save_editor;
-mod scrub_drops;
 pub mod scrubs;
 pub mod seed_names;
 pub mod shape;

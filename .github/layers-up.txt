@@ -17,17 +17,9 @@ generate/seed.rs ap
 generate/stamp.rs config
 inventory/art.rs save_editor
 inventory/pickups.rs tracker
-keys/mod.rs silver
-logic/added.rs pickups
-logic/added.rs silver
-logic/exits.rs silver
 picked/mod.rs generate
 pickups/taken.rs generate
 rescue/record.rs generate
-rules/ctx.rs enemies
-rules/expand.rs silver
-rules/schema/values.rs ap
-rules/words/mod.rs seed_names
 standing/mod.rs generate
 tracker/mod.rs ap
 tracker/mod.rs history

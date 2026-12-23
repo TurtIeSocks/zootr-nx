@@ -81,7 +81,7 @@ impl Words {
         // A key copy reads as its dungeon's small key in every key mode.
         let labels = (actors.iter())
             .map(|a| {
-                match crate::seed_names::name_of(&names, a, &crate::keys::KeyModes::unrolled()) {
+                match crate::keys::copies::name_of(&names, a, &crate::keys::KeyModes::unrolled()) {
                     name if keys_of(a).is_some() || name == crate::names::pretty(a) => {
                         (a.to_string(), unnamed(a))
                     }

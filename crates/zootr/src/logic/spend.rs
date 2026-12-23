@@ -261,7 +261,7 @@ mod tests {
         let new_game = NewGame::from_settings(&settings).unwrap();
         let ctx = Ctx::unrolled(&new_game);
         let mut every = crate::roster::all(&romfs).unwrap();
-        every.extend(crate::pickups::every(&romfs).unwrap());
+        every.extend(crate::holders::pickups::every(&romfs).unwrap());
         let mut data = super::super::Data::read(&romfs, &every).unwrap();
         let mut world_of = |book: &Book| World::from_data(&mut data, book, &ctx, &every).unwrap();
         let mut book = Book::load().unwrap();

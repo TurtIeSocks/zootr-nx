@@ -26,6 +26,7 @@ use crate::checks::{self, DROP_ACTOR, GYAML};
 use crate::copies::as_credits;
 use crate::copies::{Sets, copy, own_pack, pointed};
 use crate::dungeon::Dungeon;
+use crate::keys::copies::{copied_as, copy_text};
 use crate::keys::{
     BOSS, BOSS_COPY, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss, boss_flag, chest_key,
     dungeon_of, fortress, ring, small_flag,
@@ -141,31 +142,6 @@ fn copy_of(item: &str, modes: &KeyModes) -> Option<(&'static Name, String)> {
     Some((template, model))
 }
 
-/// The key `item` copies and whose it is.
-fn copied_as(item: &str) -> Option<(&'static Name, KeyPlace)> {
-    KeyPlace::all().find_map(|place| match place {
-        _ if item == ring(place) => Some((SMALL, place)),
-        KeyPlace::Dungeon(d) if d.boss_key() && item == boss(d) => Some((BOSS, place)),
-        _ => None,
-    })
-}
-
-/// The lines a copy of `template` for `place` reads as its mode deals it.
-fn copy_text(template: &Name, place: KeyPlace, modes: &KeyModes) -> &'static CopyText {
-    match template == BOSS {
-        true => &BOSS_TEXT,
-        false if modes.mode(place) == KeyMode::Singles => &SINGLE_TEXT,
-        false => &RING_TEXT,
-    }
-}
-
-/// The place whose keys copy `item` is, and the English name its get
-/// shows as its dungeon's mode deals it, `{}` the place's name.
-pub(crate) fn english_name(item: &str, modes: &KeyModes) -> Option<(KeyPlace, &'static str)> {
-    let (template, place) = copied_as(item)?;
-    Some((place, copy_text(template, place, modes)[0].0?))
-}
-
 /// The text each copy's get shows, copied from its template's and naming
 /// its dungeon: a copy answers to its own name, so the game looks its
 /// lines up under it.
@@ -216,25 +192,6 @@ pub fn made(rings: bool, bosses: Bosses, fortress: bool) -> Vec<(String, &'stati
     made
 }
 
-/// Each of [`TEXT_PARTS`]' English line for a copy, `{}` its dungeon's
-/// name, and whether every other language adds the name in brackets.
-/// `None` keeps the game's line in every language.
-type CopyText = [(Option<&'static str>, bool); 3];
-const RING_TEXT: CopyText = [
-    (Some("{} Key Ring"), true),
-    (Some("You found {the} {} key ring!"), true),
-    (Some("It holds every {} small key."), false),
-];
-const SINGLE_TEXT: CopyText = [
-    (Some("{} Small Key"), true),
-    (Some("You found {a} {} small key!"), true),
-    (Some("It unlocks one {} door."), false),
-];
-const BOSS_TEXT: CopyText = [
-    (Some("{} Boss Key"), true),
-    (Some("You found {the} {} boss key!"), true),
-    (None, false),
-];
 /// What each copy sets as it's found: with `bosses` a boss key's flag, with
 /// a dungeon's keys coming as a ring that ring's counter, full, with them
 /// coming one at a time one more on its counter, and with `fortress` the
@@ -399,6 +356,7 @@ mod tests {
     use crate::actors::{MODEL, path_of, renamed};
     use crate::copies::POUCH_TEXT;
     use crate::game::dev_dump;
+    use crate::keys::copies::english_name;
     use crate::known::field;
     use crate::settings::DungeonKeys;
 

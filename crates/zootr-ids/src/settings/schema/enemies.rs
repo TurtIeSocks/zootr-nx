@@ -1,5 +1,5 @@
 //! The Enemies sections: whether enemies shuffle, and the kinds they draw
-//! from. Which actors a kind stands for is `enemies::shuffle`'s.
+//! from. Which actors a kind stands for is `holders::enemies`'s.
 
 use super::*;
 

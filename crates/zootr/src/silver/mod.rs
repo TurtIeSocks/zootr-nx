@@ -9,19 +9,18 @@
 //! copy of the rupee at its spot.
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Byml, BymlDoc, Fields};
+use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 
 use crate::actors;
 use crate::actors::{Tables, actor_path};
-use crate::checks::{GYAML, ItemCheck, dst, hash_of, links, load_banc, rehash};
-use crate::known::{self, actor, field};
-use crate::rules::{Ctx, Need};
-use crate::settings::{Setting, SilverRupees};
+use crate::checks::{GYAML, hash_of, rehash};
+use crate::known::{actor, field};
+use crate::settings::SilverRupees;
 
 mod graph;
-pub use crate::silver_items::puzzles::*;
+pub use crate::holders::silver::*;
 
 /// What every marker's name starts with, and nothing else's.
 const MARK: &str = "RandoSilverMark";
@@ -35,48 +34,6 @@ fn prefix(nn: usize) -> String {
 /// Marker `k` (1 to 5) of puzzle `nn`.
 pub fn marker(nn: usize, k: usize) -> String {
     format!("{}{k}", prefix(nn))
-}
-
-/// What puzzle `nn`'s door asks for as `ctx` deals its rupees, `taken`
-/// the `rupee:` words of its rupees the rooms place. With Silver Rupees
-/// left open, each value's ask behind its word ([`Ctx::each_open`]).
-pub fn need(nn: usize, ctx: &Ctx, taken: &[String]) -> Need {
-    let ask = |mode| asks(nn, mode, taken);
-    ctx.each_open(Setting::SilverRupees, ask)
-        .unwrap_or_else(|| ask(ctx.silver))
-}
-
-/// What puzzle `nn`'s door asks for as `mode` deals its rupees. Vanilla
-/// rupees are each taken where its room places it (`taken`); with none
-/// placed they lie in the room before the door, so reaching it reaches
-/// them.
-fn asks(nn: usize, mode: SilverRupees, taken: &[String]) -> Need {
-    let items = |actor, count| Need::Items {
-        actors: vec![actor],
-        count,
-    };
-    match mode {
-        SilverRupees::Vanilla if taken.is_empty() => Need::Always,
-        SilverRupees::Vanilla => Need::All(taken.iter().map(|w| Need::Flag(w.clone())).collect()),
-        SilverRupees::Shuffled => items(rupee(nn), PER_PUZZLE as u32),
-        SilverRupees::Pouches => items(pouch(nn), 1),
-    }
-}
-
-/// What logic adds to something behind every puzzle `behind` picks: each
-/// one's rupees as `ctx` deals them. Nothing with vanilla rupees, which
-/// reaching the door reaches.
-pub fn need_behind(behind: impl Fn(&Puzzle) -> bool, ctx: &Ctx) -> Option<Need> {
-    let needs: Vec<Need> = (numbered().filter(|(_, p)| behind(p)))
-        .map(|(nn, _)| need(nn, ctx, &[]))
-        .filter(|n| *n != Need::Always)
-        .collect();
-    (!needs.is_empty()).then_some(Need::All(needs))
-}
-
-/// The placement hash of the check standing at rupee `rupee`'s spot.
-pub fn spot_hash(rupee: u64) -> u64 {
-    known::hash(&format!("silver/{rupee}"))
 }
 
 /// The Ints the markers read, each with its value in a new game: every
@@ -95,32 +52,6 @@ pub fn ints(mode: SilverRupees) -> Vec<(String, i64)> {
     ints
 }
 
-/// Each rupee a counter in `list` (a map's actors) links, with its
-/// puzzle's number and its own (1 to 5) among the counter's links.
-pub fn linked(list: &[Byml]) -> Result<Vec<(usize, usize, u64)>> {
-    let mut out = Vec::new();
-    for (nn, puzzle) in numbered() {
-        let Some(counter) = list.iter().find(|a| hash_of(a) == Some(puzzle.counter)) else {
-            continue;
-        };
-        let rupees = references(counter);
-        let n = rupees.len();
-        ensure!(n == PER_PUZZLE, "{} links {n} rupees", puzzle.slug);
-        out.extend((1..).zip(rupees).map(|(k, hash)| (nn, k, hash)));
-    }
-    Ok(out)
-}
-
-/// The check at a linked rupee's spot, from `check`, the rupee's own: its
-/// copy's hash, holding its puzzle's rupee copy. `None` for a rupee no
-/// counter in its map links.
-pub fn spot_check(mut check: ItemCheck, linked: &[(usize, usize, u64)]) -> Option<ItemCheck> {
-    let (nn, ..) = linked.iter().find(|(.., h)| *h == check.hash)?;
-    check.hash = spot_hash(check.hash);
-    check.item = rupee(*nn);
-    Some(check)
-}
-
 /// Each linked rupee's placement hash with its spot copy's, when `mode`
 /// moves them: the copy takes the rupee's GameData key, so it's taken once.
 pub fn pairs(romfs: &Romfs, mode: SilverRupees) -> Result<Vec<(u64, u64)>> {
@@ -131,36 +62,6 @@ pub fn pairs(romfs: &Romfs, mode: SilverRupees) -> Result<Vec<(u64, u64)>> {
         .into_iter()
         .map(|(_, h, spot)| (h, spot))
         .collect())
-}
-
-/// Each linked rupee, all 85: its map, its placement hash and its spot
-/// copy's.
-pub fn spots(romfs: &Romfs) -> Result<Vec<(&'static str, u64, u64)>> {
-    Ok((sets(romfs)?.into_iter())
-        .map(|(map, _, h)| (map, h, spot_hash(h)))
-        .collect())
-}
-
-/// Each linked rupee, all 85: its map, its puzzle's number and its
-/// placement hash.
-pub fn sets(romfs: &Romfs) -> Result<Vec<(&'static str, usize, u64)>> {
-    let mut out = Vec::new();
-    for map in MAPS.iter().map(|(m, ..)| m.get()) {
-        let doc = load_banc(romfs, &static_banc(map))?;
-        let list = crate::checks::actors(&doc.root)?;
-        out.extend(linked(list)?.into_iter().map(|(nn, _, h)| (map, nn, h)));
-    }
-    ensure!(
-        out.len() == PUZZLES.len() * PER_PUZZLE,
-        "{} linked rupees",
-        out.len()
-    );
-    Ok(out)
-}
-
-/// The Banc file of `map`'s placements that hold its counters.
-pub fn static_banc(map: &str) -> String {
-    format!("Banc/{map}/{map}_Static.bcett.byml.zs")
 }
 
 /// Makes each rupee a counter in `root` (a map's doc) links its marker,
@@ -185,18 +86,6 @@ pub fn place(root: &mut Byml, mode: SilverRupees) -> Result<bool> {
     let placed = !spots.is_empty();
     list.extend(spots);
     Ok(placed)
-}
-
-/// The placements `counter` counts, in link order.
-fn references(counter: &Byml) -> Vec<u64> {
-    (links(counter).iter())
-        .filter(|l| is_reference(l))
-        .filter_map(dst)
-        .collect()
-}
-
-fn is_reference(link: &Byml) -> bool {
-    link.text("Name") == Some(field::REFERENCE.get())
 }
 
 /// Writes the rupee's graph with the markers' branch into every pack that
@@ -269,57 +158,11 @@ fn graph_path(pack: &ActorPack) -> Result<String> {
 mod tests {
     use oot_api::Check;
 
-    use std::collections::BTreeMap;
-
     use super::*;
-    use crate::checks::TRANSLATE;
+    use crate::checks::{TRANSLATE, load_banc};
     use crate::game::dev_dump;
     use crate::known::map;
-    use crate::settings::Words;
-
-    #[test]
-    fn an_open_silver_door_asks_each_value_s_form_behind_its_word() {
-        use SilverRupees::{Pouches, Shuffled, Vanilla};
-        let ctx = |silver, open: &[SilverRupees]| Ctx {
-            silver,
-            open: Words::of(open.iter().copied()),
-            ..Ctx::for_checks()
-        };
-        let behind = |mode: SilverRupees| Need::Setting(mode.at().to_string());
-        let all = [Vanilla, Shuffled, Pouches];
-        let open = need(3, &ctx(Vanilla, &all), &[]);
-        // The same whichever the seed deals, so the export's edge is too.
-        assert_eq!(open, need(3, &ctx(Pouches, &all), &[]));
-        let form = |mode| Need::All(vec![behind(mode), asks(3, mode, &[])]);
-        let each = vec![behind(Vanilla), form(Shuffled), form(Pouches)];
-        assert_eq!(open, Need::Any(each));
-        // Left closed, the seed's own value.
-        assert_eq!(need(3, &ctx(Pouches, &[]), &[]), asks(3, Pouches, &[]));
-        assert_eq!(need_behind(|_| true, &ctx(Vanilla, &[])), None);
-    }
-
-    #[test]
-    fn a_check_is_behind_a_puzzle_by_its_room_or_its_hash() {
-        let core = by_slug("inside-ganon-castle-forest-trial-fan-room")
-            .unwrap()
-            .1;
-        let check = |area: &str, room, hash| ItemCheck {
-            area: area.into(),
-            room,
-            hash,
-            ..crate::checks::chest(hash, "Fake_Item")
-        };
-        let castle = map::INSIDE_GANON_CASTLE.get();
-        assert!(core.behind(&check(castle, Some(4), 1)));
-        assert!(!core.behind(&check(castle, Some(3), 1)));
-        assert!(!core.behind(&check(map::SHADOW_TEMPLE.get(), Some(4), 1)));
-        let hand = by_slug("spirit-temple-sun-block-room").unwrap().1;
-        assert!(hand.behind(&check(
-            "FakeColossus",
-            None,
-            Check::SpiritTempleSilverGauntletsChest.hash()
-        )));
-    }
+    use crate::settings::Setting;
 
     /// The well's basement stairs open to the main hall only from their own
     /// side, so their four pots are behind the basement's rupees.
@@ -346,51 +189,6 @@ mod tests {
             let pot = pot.unwrap_or_else(|| panic!("{hash} isn't dealt"));
             assert!(basement.behind(pot), "{hash}");
         }
-    }
-
-    #[test]
-    fn every_counter_links_five_rupees_in_its_map() {
-        let Some(romfs) = dev_dump() else {
-            return;
-        };
-        for (nn, puzzle) in numbered() {
-            let path = static_banc(puzzle.map);
-            let doc = load_banc(&romfs, &path).unwrap();
-            let list = doc.root.as_map().unwrap()["Actors"].as_array().unwrap();
-            let counter = list.iter().find(|a| hash_of(a) == Some(puzzle.counter));
-            let counter =
-                counter.unwrap_or_else(|| panic!("{nn:02} {} isn't in {path}", puzzle.slug));
-            assert_eq!(
-                references(counter).len(),
-                PER_PUZZLE,
-                "{nn:02} {}",
-                puzzle.slug
-            );
-        }
-    }
-
-    /// Every linked rupee has a room: the Gerudo Training Ground's two
-    /// sets lie in room 2, the lava room's in 6, the underwater one's in 9.
-    #[test]
-    fn every_counter_s_rupees_have_a_room() {
-        let Some(romfs) = dev_dump() else {
-            return;
-        };
-        let gtg = map::GERUDO_TRAINING_GROUND.get();
-        let mut rooms: BTreeMap<u32, usize> = BTreeMap::new();
-        for map in MAPS.iter().map(|(m, ..)| m.get()) {
-            let doc = load_banc(&romfs, &static_banc(map)).unwrap();
-            let list = crate::checks::actors(&doc.root).unwrap();
-            for (_, nn, h) in sets(&romfs).unwrap().into_iter().filter(|s| s.0 == map) {
-                let rupee = list.iter().find(|a| hash_of(a) == Some(h)).unwrap();
-                let room = crate::checks::room_of(rupee);
-                let room = room.unwrap_or_else(|| panic!("puzzle {nn:02}'s rupee {h} has no room"));
-                if map == gtg {
-                    *rooms.entry(room).or_default() += 1;
-                }
-            }
-        }
-        assert_eq!(rooms, BTreeMap::from([(2, 10), (6, 5), (9, 5)]));
     }
 
     #[test]

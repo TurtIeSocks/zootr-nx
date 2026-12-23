@@ -182,7 +182,7 @@ mod tests {
         let new_game = crate::settings::NewGame::default();
         let ctx = Ctx::unrolled(&new_game);
         let mut every = crate::roster::all(&romfs).unwrap();
-        every.extend(crate::pickups::every(&romfs).unwrap());
+        every.extend(crate::holders::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
         let scope = |id| Scope::of(&world, &book, &ctx, id);
         let forest = scope(Area::KokiriForest.word()).unwrap();
@@ -316,7 +316,7 @@ mod tests {
         let new_game = crate::settings::NewGame::default();
         let ctx = Ctx::unrolled(&new_game);
         let mut every = crate::roster::all(&romfs).unwrap();
-        every.extend(crate::pickups::every(&romfs).unwrap());
+        every.extend(crate::holders::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
         let colossus = Scope::of(&world, &book, &ctx, Area::DesertColossus.word()).unwrap();
         let from: Vec<&str> = (colossus.from.iter().flatten())
@@ -343,7 +343,7 @@ mod tests {
         let new_game = crate::settings::NewGame::default();
         let ctx = Ctx::unrolled(&new_game);
         let mut every = crate::roster::all(&romfs).unwrap();
-        every.extend(crate::pickups::every(&romfs).unwrap());
+        every.extend(crate::holders::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
         let spirit = Scope::of(&world, &book, &ctx, "spirit-temple").unwrap();
         let ledges: Vec<usize> = (0..world.places.len())
