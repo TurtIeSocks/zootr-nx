@@ -106,9 +106,12 @@ impl Pass<'_> {
             // Some enemies leave a bundle of five, which no count of threes makes.
             let small = part(lottery, field::ARROW_ACTOR)?.clone();
             *part(lottery, field::ARROW_ACTOR_MID)? = small;
+            let ready = part(root, field::SHARE_PRE_LOAD_ACTOR_LIST)?.as_mut_array()?;
+            keep_ready(ready, &self.drops.sizes)?;
         }
         if self.drops.sizes.sizes == Sizes::Plentiful {
             let large = Byml::String(reference(actor::OBJ_MAGIC_JAR_LARGE).into());
+            let lottery = part(root, field::DROP_LOTTERY_MASTER_DATA)?.as_mut_map()?;
             *part(lottery, field::MP_ACTOR)? = large;
             let unlocks = part(lottery, field::DROP_UNLOCK_CONDITION)?.as_mut_array()?;
             add_large_jar(unlocks, field::ACTOR)?;
@@ -139,6 +142,27 @@ fn add_large_jar(rows: &mut Vec<Byml>, key: &Name) -> Result<()> {
     let large = reference(actor::OBJ_MAGIC_JAR_LARGE);
     row.insert(key.get().into(), Byml::String(large.into()));
     rows.push(Byml::Map(row));
+    Ok(())
+}
+
+/// Keeps enough of each ammo ready for a whole drop at `sizes`: one drop
+/// leaves no more than its row of `rows` says, and one. Each piece Link has
+/// no room for is a Green Rupee, so those match the most any ammo leaves.
+fn keep_ready(rows: &mut [Byml], sizes: &Packs) -> Result<()> {
+    let ammo = Kind::ALL.map(|kind| (kind.ammo(), pieces(sizes, kind).unwrap_or(0)));
+    let most = ammo.iter().map(|(_, n)| *n).max().unwrap_or(0);
+    let rupee: (&[&Name], i32) = (&[actor::OBJ_RUPEE_GREEN], most);
+    for (actors, pieces) in ammo.into_iter().chain([rupee]) {
+        for actor in actors {
+            let name = reference(actor);
+            let named = |row: &&mut BymlMap| matches!(row.get(field::ACTOR_NAME.get()), Some(Byml::String(n)) if **n == *name);
+            let row = (rows.iter_mut().filter_map(|r| r.as_mut_map().ok()))
+                .find(named)
+                .with_context(|| format!("the drop globals keep no {actor} ready"))?;
+            let num = part(row, field::NUM)?;
+            *num = Byml::I32(num.as_i32()?.max(pieces));
+        }
+    }
     Ok(())
 }
 
@@ -395,8 +419,10 @@ mod tests {
             (Sizes::Sparse, 1, 1, 1),
             (Sizes::Normal, 3, 2, 2),
             (Sizes::Plentiful, 5, 3, 3),
+            (Sizes::Custom, 10, 4, 7),
         ] {
-            let drops = drops(DropPick::Vanilla, DropPick::Vanilla, sizes);
+            let mut drops = drops(DropPick::Vanilla, DropPick::Vanilla, sizes);
+            drops.sizes.custom = [10, 10, 12, 12, 7, 7];
             let mut seen = 0;
             for (path, table) in built(&romfs, "zootr-drop-sizes", &drops, &rels).concat() {
                 if Family::of(&path).is_none() {
@@ -415,6 +441,44 @@ mod tests {
             }
             assert!(seen > 0);
         }
+    }
+
+    /// One drop leaves only what the game keeps ready, and one.
+    #[test]
+    fn enough_of_each_ammo_is_ready_for_a_whole_drop() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let globals = romfs.read(GLOBALS).unwrap();
+        let ready = |sizes| {
+            let mut drops = drops(DropPick::Vanilla, DropPick::Vanilla, sizes);
+            drops.sizes.custom = [10, 9, 12, 12, 7, 1];
+            let pass = Pass {
+                drops: &drops,
+                bombchus: false,
+            };
+            let doc = BymlDoc::parse(&pass.globals(&globals).unwrap()).unwrap();
+            let rows = &doc.root.as_map().unwrap()[field::SHARE_PRE_LOAD_ACTOR_LIST.get()];
+            [
+                actor::OBJ_BOMB,
+                actor::OBJ_BOMBCHU,
+                actor::OBJ_ARROW_BUNDLE_SMALL,
+                actor::OBJ_DEKU_SEED,
+                actor::OBJ_DEKU_NUT,
+                actor::OBJ_DEKU_STICK,
+                actor::OBJ_RUPEE_GREEN,
+            ]
+            .map(|actor| {
+                let name = Byml::String(reference(actor).into());
+                let mut rows = rows.as_array().unwrap().iter().map(|r| r.as_map().unwrap());
+                let row = rows.find(|r| r[field::ACTOR_NAME.get()] == name).unwrap();
+                row[field::NUM.get()].as_i32().unwrap()
+            })
+        };
+        assert_eq!(ready(Sizes::Vanilla), [2, 1, 2, 2, 2, 2, 4]);
+        assert_eq!(ready(Sizes::Normal), [3, 3, 2, 2, 2, 2, 4]);
+        assert_eq!(ready(Sizes::Plentiful), [5, 5, 3, 3, 3, 3, 5]);
+        assert_eq!(ready(Sizes::Custom), [10, 9, 4, 4, 7, 2, 10]);
     }
 
     #[test]

@@ -33,7 +33,7 @@ pub enum Kind {
 }
 
 impl Kind {
-    const ALL: [Self; 8] = [
+    pub const ALL: [Self; 8] = [
         Self::Heart,
         Self::Magic,
         Self::Bombs,
@@ -76,6 +76,18 @@ impl Kind {
         ]
         .into_iter()
         .find_map(|(actor, kind)| (*named == *reference(actor)).then_some(kind))
+    }
+
+    /// What a drop of it leaves, if it's ammo.
+    pub fn ammo(self) -> &'static [&'static Name] {
+        match self {
+            Self::Bombs => &[actor::OBJ_BOMB],
+            Self::Bombchus => &[actor::OBJ_BOMBCHU],
+            Self::Ranged => &[actor::OBJ_ARROW_BUNDLE_SMALL, actor::OBJ_DEKU_SEED],
+            Self::Nuts => &[actor::OBJ_DEKU_NUT],
+            Self::Sticks => &[actor::OBJ_DEKU_STICK],
+            Self::Heart | Self::Magic | Self::Rupee => &[],
+        }
     }
 
     /// Its place in [`crate::settings::Weights`]: hearts, magic, ammo, rupees.
