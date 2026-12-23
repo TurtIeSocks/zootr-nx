@@ -314,6 +314,18 @@ mod tests {
     }
 
     #[test]
+    fn a_card_steps_every_group_of_the_language_but_dungeons() {
+        let mut groups: Vec<&str> = (crate::lang::GROUPS.iter())
+            .map(|&(name, _)| name)
+            .filter(|&name| name != "dungeons")
+            .collect();
+        let mut stepped = STEPPED;
+        groups.sort_unstable();
+        stepped.sort_unstable();
+        assert_eq!(groups, stepped);
+    }
+
+    #[test]
     fn dungeons_count_as_the_bosses() {
         assert_eq!(round_trip("3 of dungeons"), "3 of bosses");
     }
@@ -380,7 +392,7 @@ mod tests {
             };
             let text = format!("item:{rule}");
             let back = round_trip(&text);
-            assert!(Goal::parse(&back).is_ok(), "{item}: {back}");
+            assert_eq!(opened(&back), opened(&text), "{item}: {back}");
         }
     }
 }

@@ -27,7 +27,7 @@ use crate::vocab::{self, Beat, Item};
 
 /// The most words a goal may make ([`Goal::size`]).
 pub use crate::lang::MOST_WORDS;
-pub use cards::{GoalCard, MOST_CARDS, Opened, STEPPED, cards, rule_item, text as card_text};
+pub use cards::{GoalCard, MOST_CARDS, Opened, STEPPED, cards, rule_item, text as cards_text};
 pub use strip::{Gate, GoalLine, SeedGoal, Strip, check_custom};
 
 /// A goal, parsed.
@@ -854,7 +854,7 @@ mod tests {
 
     #[test]
     fn logic_needs_the_goal_as_written() {
-        let Some(_) = dev_dump() else { return };
+        needs_names!();
         let book = Book::load().unwrap();
         let ctx = Ctx::unrolled(&NewGame::from_settings(&Settings::default()).unwrap());
         let need = Goal::parse("2 of (beat:gohma, beat:morpha, beat:twinrova)")

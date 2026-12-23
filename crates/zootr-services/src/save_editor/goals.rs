@@ -301,7 +301,7 @@ mod tests {
     use super::*;
     use zootr_game::game::dev_dump;
     use zootr_ids::settings::Bridge;
-    use zootr_logic::goals::card_text as text;
+    use zootr_logic::goals::cards_text as text;
 
     /// The grid, read from the dump, and a pouch for default settings.
     fn grid() -> Option<(GameData, Inventory, Pouch)> {
