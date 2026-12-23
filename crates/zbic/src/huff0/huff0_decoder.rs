@@ -294,7 +294,7 @@ impl HuffmanTable {
             return Err(err::MissingWeights);
         }
 
-        let max_bits = highest_bit_set(weight_sum) as u8;
+        let max_bits = weight_sum.ilog2() as u8 + 1;
         let left_over = (1 << max_bits) - weight_sum;
 
         //left_over must be power of two
@@ -302,7 +302,7 @@ impl HuffmanTable {
             return Err(err::LeftoverIsNotAPowerOf2 { got: left_over });
         }
 
-        let last_weight = highest_bit_set(left_over) as u8;
+        let last_weight = left_over.ilog2() as u8 + 1;
 
         for symbol in 0..self.weights.len() {
             let bits = if self.weights[symbol] > 0 {
@@ -386,13 +386,6 @@ pub struct Entry {
     symbol: u8,
     /// The number of bits the prefix code occupies.
     num_bits: u8,
-}
-
-/// Assert that the provided value is greater than zero, and returns the
-/// 32 - the number of leading zeros
-fn highest_bit_set(x: u32) -> u32 {
-    assert!(x > 0);
-    u32::BITS - x.leading_zeros()
 }
 
 #[cfg(test)]
