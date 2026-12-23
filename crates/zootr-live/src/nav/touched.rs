@@ -10,8 +10,7 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::act::{self, Touch, Used};
-use super::here;
-use super::{drive, sink};
+use super::{door, drive, here, sink};
 use crate::dev::Dev;
 use crate::dev::checked::Checked;
 use crate::dev::collect::{self, Collected, Dismissed};
@@ -224,7 +223,7 @@ pub fn touched_in<M: Memory, I: Input>(
     let through = kinds::kind_of(&name).and_then(|k| k.act);
     if matches!(through, Some(Act::Through { .. }))
         && used.result == Touch::Event
-        && act::is_past(placement.pose.at, from, dev.link()?)
+        && door::is_past(placement.pose.at, from, dev.link()?)
     {
         used.result = Touch::Entered;
     }
