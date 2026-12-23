@@ -610,7 +610,12 @@ mod tests {
         let mut want_pool: BTreeMap<String, u64> = BTreeMap::new();
         for a in &seed.dealt.pool {
             let new_game = &seed.dealt.new_game;
-            let name = names::dealt(a, new_game.progressive, &new_game.key_modes()).unwrap();
+            let name = names::dealt(
+                a,
+                new_game.progressive,
+                &crate::keys::KeyModes::of(new_game),
+            )
+            .unwrap();
             *want_pool.entry(name.to_owned()).or_default() += 1;
         }
         // Each row with its count read as the sum it is.

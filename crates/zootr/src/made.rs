@@ -29,7 +29,7 @@ impl<'a> Items<'a> {
     /// `item`'s pack, for a holder that shows or stands in for it: a key
     /// copy or another player's item the seed builds, or the dump's.
     pub(crate) fn pack(&self, romfs: &Romfs, item: &str) -> Result<ActorPack> {
-        let modes = self.key_modes();
+        let modes = KeyModes::of(self);
         if let Some(pack) = made_pack(romfs, item, &modes)? {
             return Ok(pack);
         }

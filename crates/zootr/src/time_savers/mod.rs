@@ -27,9 +27,6 @@ mod talon;
 #[cfg(test)]
 mod walk;
 
-pub(crate) use anju::ALL as CUCCOS;
-pub(crate) use poe::ALL as BIG_POES;
-
 /// The setter of a GameData Int.
 const SET_INT: (&Name, &Name) = (
     field::GAME_DATA_ACTOR,

@@ -15,6 +15,7 @@ use crate::ap::rule;
 use crate::ap::seed::Seed;
 use crate::ap::when::{Counts, steps, sums};
 use crate::ice_traps;
+use crate::keys::KeyModes;
 use crate::known::{Name, item};
 use crate::progressive::Lines;
 use crate::settings::{IceTraps, Setting, Settings, choice_id};
@@ -57,7 +58,7 @@ impl<'s> Counted<'s> {
         // join in the seeds' order, which `added` keeps.
         let named = |&n: &usize| -> Result<(Vec<_>, Vec<_>)> {
             let seed = twin(n)?;
-            let modes = seed.dealt.new_game.key_modes();
+            let modes = KeyModes::of(&seed.dealt.new_game);
             let before = (seed.dealt.before.iter()).map(|raw| {
                 let actor = names::same(raw);
                 let name = names::dealt(actor, false, &modes)?;

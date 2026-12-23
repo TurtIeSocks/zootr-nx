@@ -21,6 +21,6 @@ zootr-seed: api_lock boss_rewards flagmap generate hearts hints ledger map share
 # Archipelago
 zootr-ap: ap
 # what outlives one seed: history, config, turns
-zootr-services: boots config history kept playthroughs report_bundle save_editor turn
+zootr-services: asked boots config history kept playthroughs report_bundle save_editor turn
 # the front that re-exports the rest
 zootr: lib

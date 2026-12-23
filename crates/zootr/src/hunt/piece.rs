@@ -10,7 +10,6 @@ use ounce_formats::top_level;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::hunt::PIECES;
 
-use super::Hunt;
 use super::look::RELIEF;
 use super::model;
 use crate::actors::Tables;
@@ -18,13 +17,11 @@ use crate::copies::{self, Sets, Shows};
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
 use crate::known::{Name, item, ours};
-use crate::settings::NewGame;
+use crate::settings::{Hunt, NewGame};
 use crate::text::{Copies, CopyLine, Says};
 
 pub const NAME: &str = ours::TRIFORCE_PIECE;
 pub const PIECE: &Name = ours::name::TRIFORCE_PIECE;
-/// The piece's goal word.
-pub const WORD: &str = "item:triforce-piece";
 /// The model the piece's is made from.
 pub(super) const SHOWS: &Name = item::MEDAL_LIGHT;
 /// The actor the piece is posed as: the pause menu's medallion, which

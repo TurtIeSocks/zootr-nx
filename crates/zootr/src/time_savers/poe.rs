@@ -27,10 +27,8 @@ use super::{Runs, revalue, reworded, valued};
 use crate::flows::{self, IS_INT, LESS, Rewrites};
 use crate::gifts::{GIFTS, Gift};
 use crate::known::{Name, actor, field, flag, item};
+use crate::settings::BIG_POES as ALL;
 use crate::text::Copies;
-
-/// The game's count: the Big Poes the gold takes.
-pub(crate) const ALL: i32 = 10;
 
 /// The Big Poes the bottle takes, or fewer when the gold does.
 const FIRST: i32 = 5;

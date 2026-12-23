@@ -22,7 +22,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use crate::checks::Drop;
 use crate::flows::Rewrites;
 use crate::known::{Name, actor, flag, flow};
-use crate::settings::{GerudoFortress, NewGame, Setting, Words};
+use crate::settings::{self, GerudoFortress, NewGame, Setting, Words};
 
 pub mod guards;
 pub(crate) mod keys;
@@ -77,7 +77,7 @@ impl Cell {
 }
 
 /// The four cells, numbered as their thieves' keys are.
-pub const CELLS: [Cell; 4] = [
+pub const CELLS: [Cell; settings::CELLS] = [
     Cell {
         n: 1,
         carpenter: actor::NPC_HYLIA_013_ADULT,
@@ -143,25 +143,6 @@ pub const CELLS: [Cell; 4] = [
 /// The Spirit quest's step once the four are free, which the clear event
 /// moves it to: past it the guards stand down.
 pub const CLEARED: Step = SageOfSpirit::Step02;
-
-/// The cell Gerudo Fortress Fast leaves jailed, as Ship does: the 1 Torch
-/// Jail, the one off the fortress floor.
-const ONE_TORCH_JAIL: usize = 1;
-
-/// Whether `cell` starts jailed under `mode`.
-pub fn jailed(mode: GerudoFortress, cell: &Cell) -> bool {
-    match mode {
-        GerudoFortress::Normal => true,
-        GerudoFortress::Fast => cell.n == ONE_TORCH_JAIL,
-        GerudoFortress::Freed => false,
-    }
-}
-
-/// How many cells start jailed under `mode`: the thief checks and keys
-/// it keeps in the pool.
-pub fn jailed_count(mode: GerudoFortress) -> usize {
-    CELLS.iter().filter(|c| jailed(mode, c)).count()
-}
 
 /// The cell whose thief carries `key`, a Fortress key actor.
 pub fn cell_of_key(key: &str) -> Option<&'static Cell> {
@@ -233,10 +214,10 @@ mod tests {
 
     #[test]
     fn each_mode_jails_its_cells() {
-        let carpenters = |mode| -> Vec<&Name> {
+        let carpenters = |mode: GerudoFortress| -> Vec<&Name> {
             CELLS
                 .iter()
-                .filter(|c| jailed(mode, c))
+                .filter(|c| mode.jails(c.n))
                 .map(|c| c.carpenter)
                 .collect()
         };
@@ -252,7 +233,7 @@ mod tests {
                 GerudoFortress::Fast,
                 GerudoFortress::Freed
             ]
-            .map(jailed_count),
+            .map(GerudoFortress::jailed),
             [4, 1, 0]
         );
     }

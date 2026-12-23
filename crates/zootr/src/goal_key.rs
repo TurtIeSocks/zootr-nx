@@ -13,6 +13,7 @@ use zootr_hook::goal_key::{EVENT, GOAL};
 use crate::dungeon::Dungeon;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{GameData, Op};
+use crate::goals::Gate;
 use crate::grant;
 use crate::rsdb;
 use crate::settings::NewGame;
@@ -20,7 +21,7 @@ use crate::steps::{BANC, arg};
 
 /// [`GOAL`]: `new_game`'s key goal, else false.
 pub(crate) fn exp(gd: &GameData, new_game: &NewGame) -> Result<(String, Vec<Op>)> {
-    let program = match new_game.key_goal() {
+    let program = match Gate::GanonsBossKey.goal(new_game) {
         Some(goal) => goal.program(gd)?,
         None => crate::goals::never(gd)?,
     };

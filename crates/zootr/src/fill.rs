@@ -12,6 +12,7 @@ use crate::boss_rewards;
 use crate::checks::ItemCheck;
 use crate::gamedata::got_item;
 use crate::gifts;
+use crate::keys::KeyModes;
 use crate::logic::spend::{self, Sim};
 use crate::logic::{Play, World};
 use crate::narrowing::{self, Let};
@@ -31,8 +32,7 @@ pub const TRIES: u64 = 20;
 pub fn start(new_game: &NewGame) -> Have {
     let mut have = Have::default();
     new_game.start.owned().into_iter().for_each(|i| have.add(i));
-    new_game
-        .key_modes()
+    KeyModes::of(new_game)
         .started()
         .iter()
         .for_each(|k| have.add(k));

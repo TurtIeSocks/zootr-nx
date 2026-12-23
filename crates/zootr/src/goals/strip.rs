@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use super::{Goal, GoalProgress, Term, terms};
 use crate::gamedata::GameData;
 use crate::savefile::Change;
-use crate::settings::NewGame;
+use crate::settings::{Hunt, NewGame};
 
 /// What a seed's goal opens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -19,6 +19,28 @@ pub enum Gate {
     Bridge,
     GanonsBossKey,
     Win,
+}
+
+/// `text`, a goal `NewGame::from_settings` already parsed or a preset's.
+fn asked(text: &str) -> Goal {
+    Goal::parse(text).expect("checked by from_settings, or a preset's own")
+}
+
+impl Gate {
+    /// Every gate, the bridge first and the win last.
+    const ALL: [Self; 3] = [Self::Bridge, Self::GanonsBossKey, Self::Win];
+
+    /// The goal `new_game` opens it by, Random rolled off the seed. `None`:
+    /// no goal does, as when Link wins by beating Ganon.
+    pub fn goal(self, new_game: &NewGame) -> Option<Goal> {
+        let seed = new_game.seed;
+        match self {
+            Self::Bridge => new_game.bridge.goal_text(&new_game.bridge_custom, seed),
+            Self::GanonsBossKey => (new_game.ganons_boss_key).goal_text(&new_game.key_custom, seed),
+            Self::Win => new_game.hunt.map(Hunt::text),
+        }
+        .map(|t| asked(&t))
+    }
 }
 
 /// A seed's goal for one gate, as its report keeps it: Random's as rolled.
@@ -32,12 +54,8 @@ pub struct SeedGoal {
 impl SeedGoal {
     /// `new_game`'s goals, the bridge's first and the win's last.
     pub fn of(new_game: &NewGame) -> Vec<Self> {
-        let goals = [
-            (Gate::Bridge, new_game.bridge_goal()),
-            (Gate::GanonsBossKey, new_game.key_goal()),
-            (Gate::Win, new_game.win_goal()),
-        ];
-        let goals = goals.into_iter().filter_map(|(gate, g)| Some((gate, g?)));
+        let goals = Gate::ALL.into_iter();
+        let goals = goals.filter_map(|gate| Some((gate, gate.goal(new_game)?)));
         let each = goals.map(|(gate, g)| SeedGoal {
             gate,
             text: g.text().into(),
@@ -137,6 +155,40 @@ impl Strip {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::{Bridge, Setting, Settings, WinCondition};
+
+    fn hunted(pieces: Option<(u32, u32)>) -> Result<NewGame> {
+        let mut settings =
+            Settings::from([(Setting::WinCondition, WinCondition::TriforceHunt.into())]);
+        if let Some((total, needed)) = pieces {
+            settings.set(Setting::TriforcePieces, total);
+            settings.set(Setting::TriforcePiecesNeeded, needed);
+        }
+        NewGame::from_settings(&settings, &[])
+    }
+
+    #[test]
+    fn link_wins_by_beating_ganon_unless_the_hunt_is_chosen() {
+        let game = NewGame::from_settings(&Settings::default(), &[]).unwrap();
+        assert_eq!((game.hunt, Gate::Win.goal(&game)), (None, None));
+        assert_eq!(hunted(None).unwrap().hunt, Hunt::new(30, 20).ok());
+        assert_eq!(hunted(Some((5, 4))).unwrap().hunt, Hunt::new(5, 4).ok());
+        let err = hunted(Some((5, 6))).unwrap_err().to_string();
+        assert!(err.contains('5') && err.contains('6'), "{err}");
+    }
+
+    #[test]
+    fn a_custom_bridge_can_count_pieces() {
+        let settings = Settings::from([
+            (Setting::RainbowBridge, Bridge::Custom.into()),
+            (Setting::BridgeGoal, "item:triforce-piece*20".into()),
+        ]);
+        let game = NewGame::from_settings(&settings, &[]).unwrap();
+        assert_eq!(
+            Gate::Bridge.goal(&game),
+            Some(asked("item:triforce-piece*20"))
+        );
+    }
 
     /// A strip of `goals` whose words read the hashes `terms` gives.
     fn strip(goals: &[(Gate, &str)], terms: &[(&str, Term)]) -> Strip {

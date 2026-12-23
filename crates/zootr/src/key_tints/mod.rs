@@ -29,11 +29,11 @@ use crate::copies::as_credits;
 use crate::copies::{MADE, Sets, copy, own_pack, pointed};
 use crate::dungeon::Dungeon;
 use crate::keys::{
-    BOSS, DUNGEONS, FORTRESS_KEY, KeyMode, KeyModes, KeyPlace, SMALL, boss_flag, dungeon_of,
-    small_flag,
+    BOSS, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss_flag, dungeon_of, small_flag,
 };
 use crate::known::{Name, actor, flag, item};
 use crate::notes;
+use crate::settings::KeyMode;
 use crate::text::{Copies, CopyLine, Named, Says};
 pub use bosses::{Bosses, write_castle};
 use paint::{Host, Look};

@@ -8,7 +8,6 @@ use crate::world::Era;
 use edits::choice_edits;
 
 mod edits;
-mod goals;
 mod read;
 
 /// How a new save starts: GameData default edits, the cutscenes skipped,
@@ -56,7 +55,7 @@ pub struct NewGame {
     /// How many check slots each shop has: none with shopsanity off.
     pub shop_slots: Option<ShopSlots>,
     /// Each shop's count under Random, where the settings carry it.
-    pub slot_parts: [Option<ShopSlots>; crate::shops::SHOPS.len()],
+    pub slot_parts: [Option<ShopSlots>; SHOPS],
     /// Freestanding heart pieces are checks.
     pub freestanding: bool,
     /// Rupees, hearts and other pickups lying loose are checks.
@@ -97,7 +96,7 @@ pub struct NewGame {
     pub keys: DungeonKeys,
     /// Each dungeon's mode under Mixed, where the settings carry it
     /// ([`super::part`]) in place of the seed's roll.
-    pub key_parts: [Option<crate::keys::KeyMode>; crate::keys::DUNGEONS.len()],
+    pub key_parts: [Option<KeyMode>; KEYED],
     /// Where the temples' boss keys are. Unless vanilla, their chests are
     /// checks.
     pub boss_keys: BossKeys,
@@ -189,7 +188,7 @@ pub struct NewGame {
     /// Breakables come back on every map load.
     pub breakables_respawn: bool,
     /// Triforce Hunt's pieces, when it's the win condition.
-    pub hunt: Option<crate::hunt::Hunt>,
+    pub hunt: Option<Hunt>,
     /// What raises the rainbow bridge.
     pub bridge: Bridge,
     /// The bridge's goal with Custom (`bridge-goal`).
@@ -257,18 +256,6 @@ impl NewGame {
             boss_keys: BossKeys::Shuffled,
             ..Self::default()
         }
-    }
-
-    /// How each dungeon's small keys come, `keys` read with the mixed roll
-    /// done off `seed`. A pure function of the two, so a seed always deals
-    /// the same keys and a door reroll can't shift them.
-    pub fn key_modes(&self) -> crate::keys::KeyModes {
-        let jailed = crate::carpenters::jailed_count(self.gerudo_fortress);
-        crate::keys::KeyModes::roll(self.keys, self.seed)
-            .with_parts(&self.key_parts)
-            .with_bosses(self.boss_keys)
-            .with_ganon_goal(self.ganons_boss_key.preset().is_some())
-            .with_fortress(self.fortress_keys, jailed, self.seed)
     }
 
     /// Fit the start to `pouch`, the seed's own table (`inventory::seeded`),

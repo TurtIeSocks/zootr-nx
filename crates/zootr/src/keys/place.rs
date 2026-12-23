@@ -2,10 +2,11 @@
 
 use crate::dungeon::Dungeon;
 use crate::known::{Name, flag};
+use crate::settings::KEYED;
 
 /// Each dungeon with keys, in the order that numbers their copies
 /// ([`KeyPlace::number`]) and that Mixed rolls their modes in.
-pub const DUNGEONS: [Dungeon; 8] = [
+pub const DUNGEONS: [Dungeon; KEYED] = [
     Dungeon::BottomOfTheWell,
     Dungeon::ForestTemple,
     Dungeon::FireTemple,

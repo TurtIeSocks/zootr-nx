@@ -4,6 +4,11 @@ use serde_json::Value;
 
 use super::{Kind, Setting, SettingDef, Settings};
 
+/// The game's own counts: every cucco of Anju's, and the Big Poes the Poe
+/// collector's gold takes.
+pub const CUCCOS: i32 = 7;
+pub const BIG_POES: i32 = 10;
+
 /// `value` on its number setting's steps: the nearest one from `min`, or
 /// `None` outside `min..=max`.
 pub fn snap(value: i64, min: i32, max: i32, step: i32) -> Option<i32> {

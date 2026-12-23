@@ -108,8 +108,8 @@ fn a_mixed_seed_deals_one_copy_for_its_ring_dungeons_and_one_for_every_other_key
         let dealt = report.spots.iter().filter(|s| s.item == copy).count() as u32;
         let mode = modes.mode(d);
         let want = match mode {
-            crate::keys::KeyMode::Rings => 1,
-            crate::keys::KeyMode::Singles => d.keys(),
+            crate::settings::KeyMode::Rings => 1,
+            crate::settings::KeyMode::Singles => d.keys(),
         };
         assert_eq!(dealt, want, "{d}: {mode:?}");
     }

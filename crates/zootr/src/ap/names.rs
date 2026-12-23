@@ -9,10 +9,11 @@ use ounce_romfs::Romfs;
 
 use crate::checks::ItemCheck;
 use crate::generate::Spot;
-use crate::keys::{self, KeyMode, KeyModes, KeyPlace};
+use crate::keys::{self, KeyModes, KeyPlace};
 use crate::known::{Name, actor, flag, flow, item, map, ours};
 use crate::progressive::{Level, Lines};
 use crate::settings::DungeonKeys;
+use crate::settings::KeyMode;
 use crate::{
     check_names, cows, gifts, goron_pot, ice_traps, key_tints, pickups, places, scrubs, shops,
     silver,

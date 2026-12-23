@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use super::ids::Ids;
 use super::seed::Seed;
 use super::{OPTIONS, SETS};
+use crate::keys::KeyModes;
 use crate::rng::Rng;
 use crate::settings::{Setting, SettingDef, Settings, schema};
 
@@ -100,7 +101,7 @@ pub fn case(
         }
         reachable.sort();
         let new_game = &seed.dealt.new_game;
-        let modes = new_game.key_modes();
+        let modes = KeyModes::of(new_game);
         let items = pool
             .iter()
             .map(|a| super::names::dealt(a, new_game.progressive, &modes))

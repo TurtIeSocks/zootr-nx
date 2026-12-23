@@ -14,14 +14,14 @@ use crate::map_copies;
 use crate::names::Names;
 use crate::rng::Rng;
 use crate::rules::{Ctx, Need};
-use crate::settings::{BossKeys, DungeonKeys, FortressKeys, Id, Setting};
+use crate::settings::{BossKeys, DungeonKeys, FortressKeys, Id, KeyMode, Setting};
 use crate::{key_rooms, key_tints};
 
 pub mod doors;
 mod modes;
 mod place;
 pub mod worst;
-pub use modes::{KeyMode, KeyModes};
+pub use modes::KeyModes;
 pub use place::{DUNGEONS, KeyPlace, dungeon_in, dungeon_of};
 
 pub const SMALL: &Name = item::DUNGEON_SMALL_KEY;
