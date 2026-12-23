@@ -68,6 +68,17 @@ pub(crate) const HEAPS: [&Name; 2] = [
     field::PRE_ACTOR_RENDER_INFO_HEAP_SIZE,
 ];
 
+/// The path in a pack of `kind`'s file named `name`, in `folder`, `module`
+/// its class's namespace.
+pub fn param_path(folder: &str, kind: &Name, module: &str, name: &str) -> String {
+    format!("{folder}/{kind}/{name}.{module}__{kind}.bgyml")
+}
+
+/// [`param_path`] of a component of the game's, which most are.
+pub fn component_path(kind: &Name, name: &str) -> String {
+    param_path("Component", kind, "game__component", name)
+}
+
 /// The model `item` shows, from its `ActorInfo` row.
 pub fn model(actor: &BymlDoc, item: &str) -> Result<Option<String>> {
     let item_row = row(actor, item)?;

@@ -10,8 +10,8 @@ use ounce_romfs::{ActorPack, ModBuilder, pack_file, pack_path};
 use crate::actors::{
     ANIMATION, ANIMATIONS, ARCHIVE, BUYING, COMPONENTS, COUNT_CHECK, FALLS, MODEL, NO_RESPAWN,
     PARENT, PHYSICS, POUCH, POUCH_ACTOR, PRICE, PUT_IN_POUCH, RESPAWN, TABLE, Tables, actor_path,
-    bytes, component, components, doc, float, lend, path_of, pouch_actor, raw, reference, renamed,
-    resolved, work,
+    bytes, component, component_path, components, doc, float, lend, param_path, path_of,
+    pouch_actor, raw, reference, renamed, resolved, work,
 };
 use crate::heights::{self, Role, UPRIGHT};
 use crate::known::{Name, field};
@@ -199,10 +199,7 @@ impl StandIn<'_> {
             let many = field::PLAY_GET_EVENT_MANY_TIMES.get();
             pouch.insert(many.into(), Byml::Bool(true));
         }
-        let new_pouch = format!(
-            "Component/{}/{name}.game__component__PouchContentParam.bgyml",
-            field::POUCH_CONTENT_PARAM
-        );
+        let new_pouch = component_path(field::POUCH_CONTENT_PARAM, name);
 
         // The actor: the template's, showing and giving the item, once.
         let mut actor = like.root.as_map()?.clone();
@@ -220,10 +217,7 @@ impl StandIn<'_> {
             // It offers no take: a sender of its own with no clients in it,
             // over the template's, so the prop shows the item and grants
             // nothing. The child's ref wins the merge with the parent's.
-            let sender = format!(
-                "Component/{}/{name}.game__component__AttentionSenderParam.bgyml",
-                field::ATTENTION_SENDER_PARAM
-            );
+            let sender = component_path(field::ATTENTION_SENDER_PARAM, name);
             let mut param = BymlMap::default();
             param.insert(field::CLIENT_LIST.get().into(), Byml::Array(vec![]));
             refs.insert(field::ATTENTION_SENDER_REF.get().into(), reference(&sender));
@@ -375,10 +369,8 @@ impl StandIn<'_> {
         let template_param = path_of(template, ANIMATION)?;
         let mut param = resolved(template, &template_param)?;
         param.insert(ANIMATIONS.get().into(), animations.clone());
-        let path = format!(
-            "Component/{}/{name}.engine__component__AnimationParam.bgyml",
-            field::ANIMATION_PARAM
-        );
+        let kind = field::ANIMATION_PARAM;
+        let path = param_path("Component", kind, "engine__component", name);
         refs.insert(ANIMATION.get().into(), reference(&path));
         new_files.push(NewFile {
             path,

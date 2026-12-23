@@ -9,16 +9,12 @@ use anyhow::Result;
 use ounce_formats::{Byml, BymlDoc, murmur3};
 use ounce_romfs::ModBuilder;
 
+use crate::actors::component_path;
 use crate::known::{ItemName, Name, field, item};
 
 /// The bomb's liftable param, by its path in the pack.
 fn param() -> String {
-    format!(
-        "Component/{}/{}.game__component__{}.bgyml",
-        field::LIFTABLE_PARAM,
-        item::BOMB,
-        field::LIFTABLE_PARAM
-    )
+    component_path(field::LIFTABLE_PARAM, item::BOMB)
 }
 const GRADE: &Name = field::LIFT_GRADE;
 /// Every pack carrying a copy of the param. Each gets the edit, so it holds
@@ -57,12 +53,8 @@ mod tests {
     use roead::sarc::Sarc;
 
     fn fruit() -> String {
-        format!(
-            "Component/{}/{}_Fruit.game__component__{}.bgyml",
-            field::LIFTABLE_PARAM,
-            item::OBJ_BOMB_FLOWER_A_01.trim_end_matches("_A_01"),
-            field::LIFTABLE_PARAM
-        )
+        let flower = item::OBJ_BOMB_FLOWER_A_01.trim_end_matches("_A_01");
+        component_path(field::LIFTABLE_PARAM, &format!("{flower}_Fruit"))
     }
 
     fn own_grade(data: &[u8]) -> Option<Byml> {

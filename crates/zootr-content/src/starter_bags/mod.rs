@@ -6,7 +6,9 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
-use crate::actors::{Tables, actor_path, component, doc, path_of, raw, renamed, with_ref};
+use crate::actors::{
+    Tables, actor_path, component, component_path, doc, path_of, raw, renamed, with_ref,
+};
 use crate::bombchu_bags;
 use crate::checks::swap_strings;
 use crate::copies::TEXT_PARTS;
@@ -69,8 +71,7 @@ const ANIMATION: &Name = GET_REFS[2];
 
 /// The pouch param `name` in its packs.
 fn pouch_param(name: &str) -> String {
-    let param = field::POUCH_CONTENT_PARAM;
-    format!("Component/{param}/{name}.game__component__{param}.bgyml")
+    component_path(field::POUCH_CONTENT_PARAM, name)
 }
 
 /// Whether `map` hands over its bag with the first one picked up.

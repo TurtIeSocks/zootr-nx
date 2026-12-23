@@ -30,11 +30,7 @@ const GROUPS: [(&Name, &[&Name]); 3] = [
 
 /// His base equipment user file, which only his two packs carry.
 fn user_path() -> String {
-    let param = field::EQUIPMENT_USER_PARAM;
-    format!(
-        "Component/{param}/{}.game__component__{param}.bgyml",
-        field::PLAYER
-    )
+    actors::component_path(field::EQUIPMENT_USER_PARAM, field::PLAYER)
 }
 
 /// The equipment user file at `param` with `GROUPS` added to its hidden

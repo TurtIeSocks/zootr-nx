@@ -361,9 +361,13 @@ mod tests {
         assert_eq!(
             refs(MODEL),
             format!(
-                "?Component/{}/{}.engine__component__ModelInfo.bgyml",
-                field::MODEL_INFO,
-                item::HOOKSHOT
+                "?{}",
+                crate::actors::param_path(
+                    "Component",
+                    field::MODEL_INFO,
+                    "engine__component",
+                    item::HOOKSHOT
+                )
             )
         );
         assert_eq!(refs(RESPAWN), NO_RESPAWN);

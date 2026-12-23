@@ -10,7 +10,7 @@ use ounce_romfs::{ActorPack, ModBuilder, pack_path};
 use roead::sarc::SarcWriter;
 
 use super::BymlMap;
-use crate::actors::{actor_path, raw, reference, work};
+use crate::actors::{actor_path, component_path, param_path, raw, reference, work};
 use crate::known::{Name, field};
 
 /// What a step stand-in drops as it expires.
@@ -24,22 +24,16 @@ pub struct Then<'a> {
 /// The drop parameters every pack has, which name the drop blackboard.
 const DEFAULT: &str = "Default";
 
-/// The path of `kind`'s file named `name`, in `folder`, `module` its
-/// class's namespace.
-fn path(folder: &str, kind: &Name, module: &str, name: &str) -> String {
-    format!("{folder}/{kind}/{name}.{module}__{kind}.bgyml")
-}
-
 pub fn param(name: &str) -> String {
-    path("Component", field::DROP_PARAM, "game__component", name)
+    component_path(field::DROP_PARAM, name)
 }
 
 fn table(name: &str) -> String {
-    path("Drop", field::DROP_TABLE, "game__drop", name)
+    param_path("Drop", field::DROP_TABLE, "game__drop", name)
 }
 
 fn sub_table(name: &str) -> String {
-    path("Drop", field::DROP_SUB_TABLE, "game__drop", name)
+    param_path("Drop", field::DROP_SUB_TABLE, "game__drop", name)
 }
 
 /// A drop sub-table's rows: its items and its candidates, each a list of
