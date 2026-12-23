@@ -8,6 +8,7 @@ use clap::ValueEnum;
 use serde::Serialize;
 
 use super::rescue::Rescue;
+use super::timing::timed;
 use super::{Dev, State, Switches};
 use crate::live::Memory;
 use zootr_game::world::Era;
@@ -114,9 +115,9 @@ impl Dev {
     /// [`Dev::state`] with the rescue's record.
     pub fn stated(&self) -> Result<Stated> {
         Ok(Stated {
-            state: self.state()?,
-            dead: self.dead()?,
-            rescue: self.rescue()?,
+            state: timed("state", || self.state())?,
+            dead: timed("dead", || self.dead())?,
+            rescue: timed("rescue", || self.rescue())?,
         })
     }
 }
