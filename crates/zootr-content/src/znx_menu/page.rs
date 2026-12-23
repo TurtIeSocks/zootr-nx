@@ -22,12 +22,13 @@ const COPIES: usize = 4;
 const ANIMS: usize = 0x140;
 /// Below the screen (2160 high, its middle 0).
 const OFF_SCREEN: [f32; 2] = [0.0, -4000.0];
-/// The hook's line on the page (znx menu step 2a): its label, as the
-/// hook looks it up, and its text.
+/// The page's title line (znx menu step 2a): its label, which each order's
+/// title numbers, and its text.
 pub const TITLE: (&str, &str) = (
-    zootr_hook::ZNX_TITLE
-        .split_at(zootr_hook::ZNX_TITLE.len() - 1)
-        .0,
+    match std::str::from_utf8(znx::TITLE) {
+        Ok(label) => label,
+        Err(_) => unreachable!(),
+    },
     "Randomizer",
 );
 

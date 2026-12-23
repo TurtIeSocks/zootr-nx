@@ -86,10 +86,9 @@ macro_rules! znx_screen {
 /// name's hash (murmur3), which the screen manager finds it by.
 pub const ZNX_SCREEN: &str = znx_screen!();
 pub const ZNX_SCREEN_HASH: u32 = 0x15c0_9883;
-/// The page's message file and its title's line, which the seed adds,
-/// nul-terminated for the game's lookup.
+/// The page's message file, which the seed adds, nul-terminated for the
+/// game's lookup.
 pub const ZNX_PAGE_FILE: &str = concat!("LayoutMsg/", znx_screen!(), "\0");
-pub const ZNX_TITLE: &str = "Title\0";
 pub mod switches;
 mod table;
 pub mod traps;
