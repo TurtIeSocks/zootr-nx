@@ -17,9 +17,9 @@ use crate::ap::when::{Counts, steps, sums};
 use crate::ice_traps;
 use crate::keys::KeyModes;
 use crate::known::{Name, item};
+use crate::pool;
 use crate::progressive::Lines;
 use crate::settings::{IceTraps, Setting, Settings, choice_id};
-use crate::starter_bags;
 
 /// Items a release shipped that no pool deals any more, with their class
 /// then. Each keeps its id and name (`ap::released`), so players' YAMLs
@@ -28,20 +28,20 @@ const RETIRED: [(&Name, &str); 1] = [(item::WEIRD_EGG, "progression")];
 
 /// Each pool item's count in each seed, by its AP name: the pool before
 /// the trade, then what settings add, which the world trades in for
-/// rupees itself (`starter_bags::swap_in`). Which rupee depends on every
+/// rupees itself (`pool::swap_in`). Which rupee depends on every
 /// other option, so no row could say it.
 pub(super) struct Counted<'s> {
     /// Keyed by name, whether the trade may take it (a chest's rupee, not
     /// a pot's, though both share a name) and whether a trap may.
     counts: BTreeMap<(&'s str, bool, bool), (Vec<u32>, &'s str)>,
-    /// In `starter_bags::added`'s order, the order the world trades them.
+    /// In `pool::added`'s order, the order the world trades them.
     added: Vec<(&'s str, (Vec<u32>, &'s str))>,
 }
 
 impl<'s> Counted<'s> {
     /// The counts in `seeds`, built with `settings`.
     pub(super) fn new(seeds: &[&'s Seed], settings: &[Settings]) -> Result<Self> {
-        let junk_actor = |a: &str| starter_bags::JUNK.iter().any(|j| j.get() == a);
+        let junk_actor = |a: &str| pool::JUNK.iter().any(|j| j.get() == a);
         // A seed with progressive items on deals each line's first level, so
         // its pool reads from its twin with them off, which deals each check's
         // own item: the world names a line by it (`names::line`).
@@ -252,7 +252,7 @@ pub(super) fn pool_json(
     let shares: serde_json::Map<String, Value> = (IceTraps::value_variants().iter())
         .map(|&v| (choice_id(v), json!(v.share())))
         .collect();
-    let junk: Vec<&str> = (starter_bags::JUNK.iter())
+    let junk: Vec<&str> = (pool::JUNK.iter())
         .map(|j| names.item(names::same(j.get())))
         .collect::<Result<_>>()?;
     let trap = names.item(ice_traps::POOLED)?;

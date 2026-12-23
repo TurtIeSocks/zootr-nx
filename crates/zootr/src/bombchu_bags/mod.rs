@@ -19,7 +19,7 @@ use crate::gamedata;
 use crate::known::{Name, field, item, ours};
 use crate::made::Made;
 use crate::rsdb;
-use crate::settings::Bombchus;
+use crate::settings::{Bombchus, NewGame};
 
 pub const SMALL: &Name = ours::name::BOMBCHU_BAG_SMALL;
 pub const MEDIUM: &Name = ours::name::BOMBCHU_BAG_MEDIUM;
@@ -231,6 +231,12 @@ fn icon(romfs: &Romfs, item: &str) -> Result<Texture> {
         romfs,
         at.with_context(|| format!("{item} is no Bombchu Bag"))?,
     )
+}
+
+/// The bags `new_game` adds to the pool.
+pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> {
+    let on = new_game.bombchus == Bombchus::Bag;
+    BAGS.into_iter().filter(move |_| on)
 }
 
 /// The three bags, where Bombchus come in one.

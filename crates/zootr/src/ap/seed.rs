@@ -78,9 +78,9 @@ pub(super) struct Dealt {
     pub pool: Vec<String>,
     /// The pool before settings' added items took their rupees: `pool`
     /// with each traded one turned back. What the world sums before it
-    /// trades them in, as `starter_bags::swap_in` does.
+    /// trades them in, as `pool::swap_in` does.
     pub before: Vec<String>,
-    /// What settings add to the pool, in `starter_bags::added`'s order, at
+    /// What settings add to the pool, in `pool::added`'s order, at
     /// the level the pool holds each.
     pub added: Vec<String>,
 }

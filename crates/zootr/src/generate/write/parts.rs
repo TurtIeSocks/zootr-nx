@@ -176,13 +176,20 @@ impl<'a> Parts<'a> {
         exps.extend(self.fairies.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(jabu_wall::exps(gd, self.new_game.adult_jabu)?);
-        exps.push(crate::goal_key::exp(ours, self.new_game)?);
+        let goal = |gate: Gate| gate.program(ours, self.new_game);
+        exps.push((
+            zootr_hook::goal_key::GOAL.0.into(),
+            goal(Gate::GanonsBossKey)?,
+        ));
         exps.push(crate::fairies::give::exp(
             ours,
             &self.reads.fairies,
             self.drops,
         )?);
-        exps.push(crate::hunt::exp(ours, self.new_game.hunt)?);
+        exps.push(crate::hunt::exp(
+            goal(Gate::Win)?,
+            self.new_game.hunt.is_some(),
+        ));
         if carpenters::apart(self.new_game) {
             exps.extend(carpenters::valley::exps(gd)?);
         }

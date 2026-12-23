@@ -250,7 +250,7 @@ mod tests {
         let left = |ids: &[Setting]| {
             let game = crate::start_edits::new_game(&settings(ids)).unwrap();
             let (added, owned) = (pooled(&game), game.start.owned());
-            let added = crate::starter_bags::less_owned(added, owned, |i| i).0;
+            let added = crate::pool::less_owned(added, owned, |i| i).0;
             (added.len(), super::kept(&game))
         };
         assert_eq!(left(&[]), (0, false));

@@ -66,8 +66,8 @@ logic/locations.rs scrubs
 logic/mod.rs cows
 logic/mod.rs shops
 logic/nothing.rs pickups
+logic/nothing.rs pool
 logic/nothing.rs roster
-logic/nothing.rs starter_bags
 logic/sources.rs carpenters
 logic/sources.rs gifts
 logic/sources.rs shops
@@ -78,9 +78,6 @@ logic/why.rs standing
 made.rs silver
 menu_slots.rs masks
 picked/mod.rs generate
-picked/mod.rs gifts
-picked/mod.rs pickups
-picked/mod.rs shops
 pickups/taken.rs generate
 places.rs generate
 rescue/record.rs generate
@@ -102,8 +99,6 @@ silver/items.rs ap
 souls/mini.rs fish
 sprites/mod.rs inventory
 standing/mod.rs generate
-starter_bags/mod.rs carpenters
-starter_bags/mod.rs masks
 tracker/mod.rs ap
 tracker/mod.rs history
 trap_chests.rs tracker

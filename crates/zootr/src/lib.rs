@@ -134,6 +134,7 @@ mod picked;
 pub mod pickups;
 pub mod places;
 pub mod playthroughs;
+mod pool;
 pub mod port;
 pub mod power_bracelet;
 pub mod presets;

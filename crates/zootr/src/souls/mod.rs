@@ -350,7 +350,7 @@ mod tests {
     }
 
     fn souls(new_game: &NewGame) -> Vec<&'static str> {
-        let added = crate::starter_bags::added(new_game);
+        let added = crate::pool::added(new_game);
         added.into_iter().filter(|i| is_soul(i)).collect()
     }
 

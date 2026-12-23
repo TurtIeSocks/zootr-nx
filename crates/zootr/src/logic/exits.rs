@@ -503,7 +503,7 @@ pub(super) mod tests {
         let checks = crate::roster::dealt(romfs, new_game).unwrap();
         let book = crate::rules::Book::load().unwrap();
         let world = World::build(romfs, &book, &Ctx::new(new_game, doors), &checks).unwrap();
-        let added = crate::starter_bags::added(new_game);
+        let added = crate::pool::added(new_game);
         let pool = checks.iter().map(crate::keys::held).chain(added);
         let all = crate::fill::everything(&crate::fill::start(new_game), pool);
         world.beaten(&world.play(&all, &HashMap::new()).have)

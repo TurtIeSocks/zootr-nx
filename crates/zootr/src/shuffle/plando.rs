@@ -82,7 +82,7 @@ mod tests {
     use crate::narrowing::tests::chest;
     use crate::settings::{NewGame, Setting, Words};
     use crate::vocab::Item;
-    use crate::{progressive, starter_bags};
+    use crate::{pool, progressive};
 
     #[test]
     fn plando_takes_its_item_out_of_the_pool() {
@@ -101,7 +101,7 @@ mod tests {
     fn a_lines_id_pins_its_first_level_with_progressive_items_alone() {
         needs_names!();
         // A rupee for the Magic Meter progressive items add.
-        let green = starter_bags::JUNK[0].get();
+        let green = pool::JUNK[0].get();
         let checks = [chest(1, "Item_A"), chest(2, green)];
         let hookshot = progressive::named(item::HOOKSHOT.get()).unwrap();
         let fixed = Fixed::from([(1, hookshot.id())]);

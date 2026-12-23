@@ -177,7 +177,7 @@ mod tests {
     fn the_keys_join_the_pool_only_with_the_doors_locked() {
         needs_names!();
         let keys = |g: &NewGame| {
-            let added = crate::starter_bags::added(g);
+            let added = crate::pool::added(g);
             added.into_iter().filter(|i| is_key(i)).count()
         };
         let vanilla = NewGame::from_settings(&Settings::default()).unwrap();
