@@ -141,8 +141,7 @@ pub fn bytes(starts: &[StartSpec], doors: &[u8]) -> Vec<u8> {
     out
 }
 
-/// One name: its bytes without the 0, and what follows. Far, as
-/// [`find`].
+/// One name: its bytes without the 0, and what follows.
 fn name(mut bytes: &[u8]) -> Option<(&[u8], &[u8])> {
     Some((crate::table::take_name(&mut bytes)?, bytes))
 }
