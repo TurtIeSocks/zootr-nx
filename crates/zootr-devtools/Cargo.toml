@@ -33,5 +33,6 @@ workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
 scratch.workspace = true
+zootr-derive = { workspace = true, features = ["fixture"] }
 # Its `fixture` is every lower crate's too
 zootr-services = { workspace = true, features = ["fixture"] }

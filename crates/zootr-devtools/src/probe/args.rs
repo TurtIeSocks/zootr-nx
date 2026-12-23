@@ -770,7 +770,9 @@ pub enum Probe {
         tagged: Option<String>,
     },
     /// A map's navmesh (`Phive/NavMesh/MAP`): counts and bounds, or with
-    /// `--at`, the face under a point and the mesh's edges near it.
+    /// `--at`, the face under a point and the mesh's edges near it. With
+    /// `--to` as well, the route `dev go` plans between them, or where it
+    /// breaks off, on the navmesh and then with the collision floors.
     Nav {
         /// A map, by its Banc param name.
         map: String,
@@ -783,6 +785,9 @@ pub enum Probe {
         /// How far from `--at` to list border edges, measured flat.
         #[arg(long, default_value_t = 4.0)]
         within: f32,
+        /// Where the route goes: a point X,Y,Z or a placement's hash.
+        #[arg(long, requires = "at", allow_hyphen_values = true)]
+        to: Option<String>,
     },
     /// Each `AiGroups` entry in the Banc files containing `file` whose graph
     /// contains `logic`: the graph and what its actor nodes refer to.

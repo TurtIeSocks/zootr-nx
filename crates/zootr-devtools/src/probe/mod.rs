@@ -220,9 +220,16 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         } => collision::collision(romfs, game, &map, under, at, near),
         Probe::Nav {
             map,
+            at: Some(at),
+            to: Some(to),
+            ..
+        } => navmesh::route(romfs, game, &map, at, &to),
+        Probe::Nav {
+            map,
             types,
             at,
             within,
+            to: _,
         } => nav(romfs, game, &map, types, at, within),
         Probe::Version => exefs::version(romfs, game),
         Probe::Main { build, out } => exefs::print_main(game, build, &out),
