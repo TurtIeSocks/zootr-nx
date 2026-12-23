@@ -698,8 +698,15 @@ pub(crate) fn world_of(romfs: &Romfs, new_game: &Rolled) -> Result<(World, crate
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use oot_api::Check;
+
     use super::*;
+    use crate::known::item;
     use crate::prices::{Mode, Part, Seller};
+    use crate::progress::StepEvent;
     use crate::settings::{BossEntrances, DungeonEntrances, OpenForest, Setting, StartingAge};
 
     #[test]
@@ -793,7 +800,8 @@ mod tests {
         assert!((0..8).all(|seed| runs(&random, seed)));
     }
 
-    /// Seeds whose first ten layouts logic couldn't beat.
+    /// The Hookshot waits in the Deku Tree, which most layouts put behind a
+    /// door that asks for it.
     #[test]
     fn a_seed_rolls_doors_until_logic_can_beat_them() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -807,20 +815,23 @@ mod tests {
             ),
             (Setting::OpenForest, OpenForest::Open.into()),
             (Setting::KakarikoGate, true.into()),
+            (Setting::Chests, true.into()),
         ]);
         let new_game = crate::start_edits::new_game(&settings).unwrap();
         assert_eq!(new_game.dungeon_entrances, settings::DungeonEntrances::On);
-        for seed in [2, 3] {
-            let report = shuffle(
-                &romfs,
-                &dir,
-                seed,
-                &crate::shuffle::Fixed::new(),
-                &new_game,
-                &Run::silent(),
-            );
-            assert_eq!(report.unwrap().entrances.len(), 11, "seed {seed}");
-        }
+        let layouts = Arc::new(AtomicUsize::new(0));
+        let heard = layouts.clone();
+        let run = Run::silent().with(move |e| {
+            if let StepEvent::Began { step: Step::Logic } = e {
+                heard.fetch_add(1, Ordering::Relaxed);
+            }
+        });
+        let map = Check::DekuTree2FMapChest.hash();
+        let fixed = crate::shuffle::Fixed::from([(map, item::HOOKSHOT.to_string())]);
+        let report = shuffle(&romfs, &dir, 8, &fixed, &new_game, &run).unwrap();
+        assert_eq!(report.entrances.len(), 11);
+        let layouts = layouts.load(Ordering::Relaxed);
+        assert!(layouts > 1, "read {layouts} layouts");
     }
 
     /// Spawns roll each age's start, which the report keeps for the tracker
