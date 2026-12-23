@@ -437,13 +437,16 @@ pub fn derived_scratch(tag: &str) -> scratch::Scratch {
 /// check), and its `place.toml` loses `drawn = true`.
 #[cfg(any(test, feature = "fixture"))]
 pub fn undraw(dir: &Path, place: oot_api::Area) {
-    use super::tree::{AREAS, DERIVED, DRAWN, PLACE};
+    use super::tree::{AREAS, DERIVED, DRAWN, PLACE, is_derived_keys};
     let folder = format!("{AREAS}{place}/");
     for (name, text) in data::read(dir).unwrap() {
         if let Some(stem) = (name.strip_prefix(&folder)).and_then(|n| n.strip_suffix(DRAWN)) {
             fs::remove_file(dir.join(&name)).unwrap();
             let to = dir.join(format!("{folder}{stem}{DERIVED}"));
             fs::write(to, own_needs(&text)).unwrap();
+        } else if name.starts_with(&folder) && is_derived_keys(&name) {
+            // It names the drawn rooms' parts, which a derive may not make.
+            fs::remove_file(dir.join(&name)).unwrap();
         }
     }
     let path = dir.join(format!("{folder}{PLACE}"));

@@ -252,9 +252,8 @@ mod tests {
                 "{rel}"
             );
         }
-        // The keys file stays: it's `zootr logic keys`'s.
         let derived = (names_in(&dir.join(&written.place)).into_iter())
-            .filter(|p| p.ends_with(tree::DERIVED) && !tree::is_derived_keys(p))
+            .filter(|p| p.ends_with(tree::DERIVED))
             .count();
         assert_eq!(derived, written.files.len());
         assert!(!reported.files.is_empty());
