@@ -28,10 +28,11 @@
 //! Link wears the hood.
 //!
 //! Link's update is hooked too. A seed with ice traps fits a trap's look
-//! there and freezes Link when one springs. Dev builds also run the request
-//! the app leaves in the [`Mailbox`] there: a teleport, an age switch, the
-//! time of day, a quest step, an item to give or an event to start. It also
-//! holds what the dev [`switches`] the app turns on keep full.
+//! there and freezes Link when one springs. Every seed (the patch sets
+//! [`DEV`]) also runs the request the app leaves in the [`Mailbox`] there: a
+//! teleport, an age switch, the time of day, a quest step, an item to give
+//! or an event to start. It also holds what the dev [`switches`] the app
+//! turns on keep full.
 
 #![cfg_attr(target_os = "none", no_std, no_main)]
 
