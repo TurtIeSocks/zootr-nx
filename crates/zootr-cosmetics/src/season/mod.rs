@@ -127,8 +127,8 @@ const WINTER: Look = Look {
 const AUTUMN: Look = Look {
     ground: ground::LITTER,
     leaf: leaves::turned,
-    grass_scale: [1.5, 1.0, 0.6],
-    leaf_mod: [0.9, 0.35, 0.04],
+    grass_scale: [1.1, 1.0, 0.8],
+    leaf_mod: [0.9, 0.46, 0.08],
     pines: false,
     snows: false,
 };

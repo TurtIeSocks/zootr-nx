@@ -70,7 +70,7 @@ pub(super) fn snowy([r, g, b]: [u8; 3]) -> [u8; 3] {
 /// `color` in autumn: orange to brown, by how light it was.
 pub(super) fn turned([r, g, _]: [u8; 3]) -> [u8; 3] {
     let light = f32::from(r) * 0.4 + f32::from(g) * 0.6;
-    [1.45, 0.75, 0.2].map(|tint| (light * tint) as u8)
+    [1.35, 0.88, 0.28].map(|tint| (light * tint) as u8)
 }
 
 pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods, look: &Look) -> Result<()> {
