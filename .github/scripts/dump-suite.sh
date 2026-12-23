@@ -47,8 +47,8 @@ case $shard in
     exit 2
     ;;
 esac
-# The slow tier's tests, by the last part of their names. Each returns at
-# once without ZOOTR_NIGHTLY.
+# The slow tier's tests, by the last part of their names, all in
+# `zootr-ap`. Each returns at once without ZOOTR_NIGHTLY.
 slow=(each_pair_of_options_keeps_its_seeds_rows)
 # Each test's seconds at the shard's last sweep on this box: package,
 # test, seconds.
@@ -516,7 +516,7 @@ if [ "$mode" = sweep ]; then
 fi
 if [ "$mode" = sweep ] && [ "$shard" = zootr ]; then
   export ZOOTR_NIGHTLY=1
-  lib zootr
+  lib zootr-ap
   mapfile -t picked < <(grep -E "::($(IFS='|' && echo "${slow[*]}"))$" <<< "$tests")
   pass "the slow tier" "${picked[@]}"
 fi
