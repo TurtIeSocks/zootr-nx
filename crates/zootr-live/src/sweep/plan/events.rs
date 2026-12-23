@@ -454,7 +454,7 @@ mod tests {
             else {
                 panic!("{holder} {:?}", p.trigger);
             };
-            assert_eq!(map, flag::MARKET_ADULT);
+            assert_eq!(map, map::MARKET_ADULT);
             let set: Vec<_> = ready.iter().map(|e| preset(e)).collect();
             assert_eq!(set, [(&**flag::GHOST_SHOP_COUPON_NUM, points)]);
             assert_eq!(*give, Some(&**item::BOTTLE_BIG_POE));
@@ -510,7 +510,7 @@ mod tests {
         else {
             panic!("{:?}", p.trigger);
         };
-        assert_eq!(map.as_deref(), Some(&**map::HYRULE_FIELD_CHILD));
+        assert_eq!(map.as_deref(), Some(map::HYRULE_FIELD_CHILD.get()));
         assert_eq!(event, actor::NPC_HYLIA_045_CHILD_DIVING_CHALLENGE);
         assert_eq!(p.child, Some(true));
         // His placement is at (-174.5, 422.3): Link lands a step in front.
@@ -561,7 +561,7 @@ mod tests {
         let storms = storms.unwrap();
         match &storms.trigger {
             Trigger::Talk { map, then, .. } => {
-                assert_eq!(map, flag::KAKARIKO_VILLAGE_ADULT);
+                assert_eq!(map, map::KAKARIKO_VILLAGE_ADULT);
                 assert_eq!(*then, Some("Left"));
             }
             other => panic!("{other:?}"),

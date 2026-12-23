@@ -13,7 +13,7 @@ use crate::flows::{
 };
 use crate::game::dev_dump;
 use crate::known::field::VALUE;
-use crate::known::{Name, actor, field, flag, item};
+use crate::known::{Name, actor, field, flag, item, map};
 use crate::prices::{Asking, Prices, Pricing};
 use crate::settings::Scrubs;
 
@@ -35,12 +35,12 @@ const PRICE_SET: i32 = 25;
 #[test]
 fn the_test_spots_are_the_ones_named() {
     let spots = [
-        (KOKIRI, flag::KOKIRI_FOREST, "sticks"),
-        (LW_STICKS, flag::LOST_WOOD, "sticks"),
-        (LW_NUTS, flag::LOST_WOOD, "nuts"),
-        (DMC_HEART, flag::DEATH_MOUNTAIN_CRATER, "heart piece"),
-        (HF_HEART, flag::HYRULE_FIELD, "heart piece"),
-        (HF_BOMBS, flag::HYRULE_FIELD, "bombs"),
+        (KOKIRI, map::KOKIRI_FOREST, "sticks"),
+        (LW_STICKS, map::LOST_WOOD, "sticks"),
+        (LW_NUTS, map::LOST_WOOD, "nuts"),
+        (DMC_HEART, map::DEATH_MOUNTAIN_CRATER, "heart piece"),
+        (HF_HEART, map::HYRULE_FIELD, "heart piece"),
+        (HF_BOMBS, map::HYRULE_FIELD, "bombs"),
     ];
     for (at, area, name) in spots {
         let s = &SCRUBS[at];

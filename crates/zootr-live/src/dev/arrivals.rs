@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use super::Place;
 use crate::dungeon::Dungeon;
-use crate::known::{Name, field, flag, flow, map};
+use crate::known::{MapName, Name, field, map};
 use crate::placed::{ADULT, CHILD};
 use zootr::map::art;
 use zootr::tools::words;
@@ -25,7 +25,7 @@ pub struct Arrival {
 }
 
 /// The last fight's arena, which holds no check and so has no area name.
-const ARENA: &Name = map::FINAL_BATTLE_FIELD;
+const ARENA: &MapName = map::FINAL_BATTLE_FIELD;
 
 /// Where the panel lists the dungeon at `folder`: by the dungeons' order,
 /// the last fight's arena after them. `None` for an area.
@@ -44,7 +44,7 @@ const WAYS: [(&Name, &str); 3] = [
 /// What an arrival outside the dungeons is called.
 enum Label {
     /// The side of a neighbour, by its map.
-    Side(&'static Name),
+    Side(&'static MapName),
     /// Its own words, where a neighbour's name doesn't tell it apart.
     Called(&'static str),
 }
@@ -53,33 +53,30 @@ use Label::{Called, Side};
 /// Every arrival outside the dungeons.
 const SIDES: &[(&Name, Label)] = &[
     // Death Mountain Crater
-    (field::CRATER_GORON_CITY_SIDE, Side(flag::GORON_CITY)),
+    (field::CRATER_GORON_CITY_SIDE, Side(map::GORON_CITY)),
     (
         field::CRATER_MOUNTAIN_TRAIL_SIDE,
-        Side(flag::DEATH_MOUNTAIN_TRAIL),
+        Side(map::DEATH_MOUNTAIN_TRAIL),
     ),
     (field::OUTSIDE_OF_FIRE_TEMPLE, Side(map::FIRE_TEMPLE)),
     // Death Mountain Trail
     (
         field::MOUNTAIN_TRAIL_CRATER_SIDE,
-        Side(flag::DEATH_MOUNTAIN_CRATER),
+        Side(map::DEATH_MOUNTAIN_CRATER),
     ),
     (
         field::MOUNTAIN_TRAIL_DODONGO_CAVERN_SIDE,
-        Side(flag::DODONGO_CAVERN),
+        Side(map::DODONGO_CAVERN),
     ),
-    (
-        field::MOUNTAIN_TRAIL_GORON_CITY_SIDE,
-        Side(flag::GORON_CITY),
-    ),
+    (field::MOUNTAIN_TRAIL_GORON_CITY_SIDE, Side(map::GORON_CITY)),
     (
         field::MOUNTAIN_TRAIL_KAKARIKO_SIDE,
-        Side(flag::KAKARIKO_VILLAGE),
+        Side(map::KAKARIKO_VILLAGE),
     ),
     // Desert Colossus
     (
         field::DESERT_COLOSSUS_FROM_HOUNTED_WASTELAND,
-        Side(flag::HOUNTED_WASTELAND),
+        Side(map::HOUNTED_WASTELAND),
     ),
     (
         field::DESERT_COLOSSUS_FROM_SPIRIT_TEMPLE_ENTRANCE,
@@ -94,7 +91,7 @@ const SIDES: &[(&Name, Label)] = &[
         Called("Spirit Temple (Right Hand)"),
     ),
     // Outside Ganon's Castle
-    (field::GANON_CASTLE_ENTRANCE, Side(flag::MARKET)),
+    (field::GANON_CASTLE_ENTRANCE, Side(map::MARKET)),
     (
         field::GANON_CASTLE_ENTRANCE_FROM_INSIDE,
         Side(map::INSIDE_GANON_CASTLE),
@@ -106,17 +103,17 @@ const SIDES: &[(&Name, Label)] = &[
     ),
     (
         field::GERUDO_FORTRESS_FROM_GERUDO_VALLEY,
-        Side(flow::GERUDO_VALLEY),
+        Side(map::GERUDO_VALLEY),
     ),
     (
         field::GERUDO_FORTRESS_FROM_HOUNTED_WASTELAND,
-        Side(flag::HOUNTED_WASTELAND),
+        Side(map::HOUNTED_WASTELAND),
     ),
     // Gerudo Valley
-    (field::GERUDO_VALLEY_ENTRANCE, Side(flag::HYRULE_FIELD)),
+    (field::GERUDO_VALLEY_ENTRANCE, Side(map::HYRULE_FIELD)),
     (
         field::GERUDO_VALLEY_FROM_GERUDO_FORTRESS,
-        Side(flag::GERUDO_FORTRESS),
+        Side(map::GERUDO_FORTRESS),
     ),
     (
         field::GERUDO_VALLEY_FROM_LAKE_HYLIA,
@@ -125,21 +122,18 @@ const SIDES: &[(&Name, Label)] = &[
     // Goron City
     (
         field::GORON_CITY_CRATER_SIDE,
-        Side(flag::DEATH_MOUNTAIN_CRATER),
+        Side(map::DEATH_MOUNTAIN_CRATER),
     ),
     (
         field::GORON_CITY_LOST_WOOD_SIDE_BEFORE,
-        Side(flag::LOST_WOOD),
+        Side(map::LOST_WOOD),
     ),
     (
         field::GORON_CITY_MOUNTAIN_TRAIL_SIDE,
-        Side(flag::DEATH_MOUNTAIN_TRAIL),
+        Side(map::DEATH_MOUNTAIN_TRAIL),
     ),
     // Graveyard
-    (
-        field::GRAVE_YARD_KAKARIKO_SIDE,
-        Side(flag::KAKARIKO_VILLAGE),
-    ),
+    (field::GRAVE_YARD_KAKARIKO_SIDE, Side(map::KAKARIKO_VILLAGE)),
     (
         field::GRAVE_YARD_KAKARIKO_WINDMILL_SIDE,
         Called("Windmill Side"),
@@ -151,31 +145,31 @@ const SIDES: &[(&Name, Label)] = &[
     // Haunted Wasteland
     (
         field::HOUNTED_WASTELAND_FROM_DESERT_COLOSSUS,
-        Side(flag::DESERT_COLOSSUS),
+        Side(map::DESERT_COLOSSUS),
     ),
     (
         field::HOUNTED_WASTELAND_FROM_GERUDO_FORTRESS,
-        Side(flag::GERUDO_FORTRESS),
+        Side(map::GERUDO_FORTRESS),
     ),
     // Hyrule Castle
-    (field::HYRULE_CASTLE_ENTRANCE, Side(flag::MARKET)),
+    (field::HYRULE_CASTLE_ENTRANCE, Side(map::MARKET)),
     // Hyrule Field, whose map holds Lake Hylia and the castle's road too
     (
         field::HYRULE_FIELD_FRONT_OF_GERUDO_VALLEY,
-        Side(flow::GERUDO_VALLEY),
+        Side(map::GERUDO_VALLEY),
     ),
     (
         field::HYRULE_FIELD_FRONT_OF_KAKARIKO_VILLAGE,
-        Side(flag::KAKARIKO_VILLAGE),
+        Side(map::KAKARIKO_VILLAGE),
     ),
     (
         field::HYRULE_FIELD_FRONT_OF_LOST_WOOD_BRIDGE,
-        Side(flag::KOKIRI_FOREST),
+        Side(map::KOKIRI_FOREST),
     ),
-    (field::HYRULE_FIELD_FRONT_OF_MARKET, Side(flag::MARKET)),
+    (field::HYRULE_FIELD_FRONT_OF_MARKET, Side(map::MARKET)),
     (
         field::HYRULE_FIELD_FRONT_OF_ZORA_RIVER,
-        Side(flag::ZORA_RIVER),
+        Side(map::ZORA_RIVER),
     ),
     (
         field::HYRULE_FIELD_FRONT_OF_ZORA_RIVER_UNDER_WATER,
@@ -194,53 +188,53 @@ const SIDES: &[(&Name, Label)] = &[
         Called("Lake Hylia (Zora's Domain Side)"),
     ),
     // Kakariko Village
-    (field::KAKARIKO_VILLAGE_ENTRANCE, Side(flag::HYRULE_FIELD)),
-    (field::KAKARIKO_GRAVE_YARD_SIDE, Side(flag::GRAVEYARD)),
+    (field::KAKARIKO_VILLAGE_ENTRANCE, Side(map::HYRULE_FIELD)),
+    (field::KAKARIKO_GRAVE_YARD_SIDE, Side(map::GRAVEYARD)),
     (
         field::KAKARIKO_WINDMILL_GRAVE_YARD_SIDE,
         Called("Windmill (Graveyard Side)"),
     ),
     (
         field::KAKARIKO_MOUNTAIN_TRAIL_SIDE,
-        Side(flag::DEATH_MOUNTAIN_TRAIL),
+        Side(map::DEATH_MOUNTAIN_TRAIL),
     ),
     (field::KAKARIKO_WELL_SIDE, Called("Well Side")),
     // Kokiri Forest
     (field::FRONT_DEKU_TREE, Side(map::INSIDE_THE_DEKU_TREE)),
     (
         field::KOKIRI_FOREST_FRONT_OF_LOST_WOOD,
-        Side(flag::LOST_WOOD),
+        Side(map::LOST_WOOD),
     ),
     (
         field::LOST_WOOD_BRIDGE_FRONT_OF_HYRULE_FIELD,
-        Side(flag::HYRULE_FIELD),
+        Side(map::HYRULE_FIELD),
     ),
     // Lost Woods
-    (field::LOST_WOOD_ENTRANCE, Side(flag::KOKIRI_FOREST)),
+    (field::LOST_WOOD_ENTRANCE, Side(map::KOKIRI_FOREST)),
     (
         field::LOST_WOOD_FRONT_OF_SACRED_FOREST_MEADOW,
-        Side(flow::SACRED_FOREST_MEADOW),
+        Side(map::SACRED_FOREST_MEADOW),
     ),
     (
         field::LOST_WOOD_GORON_CITY_SIDE_BEFORE,
-        Side(flag::GORON_CITY),
+        Side(map::GORON_CITY),
     ),
-    (field::LOST_WOOD_ZORA_RIVER_SIDE, Side(flag::ZORA_RIVER)),
+    (field::LOST_WOOD_ZORA_RIVER_SIDE, Side(map::ZORA_RIVER)),
     // Market
-    (field::MARKET_ENTRANCE, Side(flag::HYRULE_FIELD)),
+    (field::MARKET_ENTRANCE, Side(map::HYRULE_FIELD)),
     (
         field::MARKET_ENTRANCE_FROM_CASTLE,
         Side(map::INSIDE_GANON_CASTLE),
     ),
     (
         field::MARKET_FRONT_OF_HYRULE_CASTLE,
-        Side(flag::HYRULE_CASTLE),
+        Side(map::HYRULE_CASTLE),
     ),
     // Sacred Forest Meadow
     (field::OUTSIDE_OF_FOREST_TEMPLE, Side(map::FOREST_TEMPLE)),
     (
         field::SACRED_FOREST_MEADOW_FRONT_OF_LOST_WOOD,
-        Side(flag::LOST_WOOD),
+        Side(map::LOST_WOOD),
     ),
     // Zora's Domain
     (
@@ -249,9 +243,9 @@ const SIDES: &[(&Name, Label)] = &[
     ),
     (
         field::ZORA_DOMAIN_FROM_ZORA_FOUNTAIN,
-        Side(flag::ZORA_FOUNTAIN),
+        Side(map::ZORA_FOUNTAIN),
     ),
-    (field::ZORA_DOMAIN_FROM_ZORA_RIVER, Side(flag::ZORA_RIVER)),
+    (field::ZORA_DOMAIN_FROM_ZORA_RIVER, Side(map::ZORA_RIVER)),
     // Zora's Fountain
     (field::ZORA_FOUNTAIN_FROM_ICE_CAVERN, Side(map::ICE_CAVERN)),
     (
@@ -264,16 +258,16 @@ const SIDES: &[(&Name, Label)] = &[
     ),
     (
         field::ZORA_FOUNTAIN_FROM_ZORA_DOMAIN,
-        Side(flag::ZORA_DOMAIN),
+        Side(map::ZORA_DOMAIN),
     ),
     // Zora's River
-    (field::ZORA_RIVER_ENTRANCE, Side(flag::HYRULE_FIELD)),
+    (field::ZORA_RIVER_ENTRANCE, Side(map::HYRULE_FIELD)),
     (
         field::ZORA_RIVER_ENTRANCE_UNDER_WATER,
         Called("Hyrule Field Side (Underwater)"),
     ),
-    (field::ZORA_RIVER_FROM_ZORA_DOMAIN, Side(flag::ZORA_DOMAIN)),
-    (field::ZORA_RIVER_LOST_WOOD_SIDE, Side(flag::LOST_WOOD)),
+    (field::ZORA_RIVER_FROM_ZORA_DOMAIN, Side(map::ZORA_DOMAIN)),
+    (field::ZORA_RIVER_LOST_WOOD_SIDE, Side(map::LOST_WOOD)),
 ];
 
 /// The Market's side of the castle road, which adult Hyrule Field's map
@@ -307,9 +301,9 @@ fn side(folder: &str, spot: &str) -> Option<String> {
         Side(neighbour) => format!("{} Side", area(neighbour)),
         Called(name) => (*name).into(),
     };
-    let away = spot == CASTLE_ROAD.get() && folder == flag::HYRULE_FIELD.get();
+    let away = spot == CASTLE_ROAD.get() && folder == map::HYRULE_FIELD.get();
     Some(match away {
-        true => format!("{} ({name})", area(flag::MARKET)),
+        true => format!("{} ({name})", area(map::MARKET)),
         false => name,
     })
 }

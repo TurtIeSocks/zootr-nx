@@ -222,7 +222,7 @@ mod tests {
     use super::*;
     use crate::cli::args::{Cli, Command};
     use crate::game;
-    use crate::known::{field, flow, item};
+    use crate::known::{field, item, map};
     use crate::settings::{ChestSize, OpenForest};
     use clap::Parser;
     use oot_api::{GotoHyruleCastle, SageOfSpirit};
@@ -261,7 +261,7 @@ mod tests {
             place: crate::shuffle::Fixed::from([(7, "Item_B".into())]),
             spawn: Some(format!(
                 "{}/{}",
-                flow::BOTTOM_OF_THE_WELL,
+                map::BOTTOM_OF_THE_WELL,
                 field::WELL_KAKARIKO_SIDE
             )),
             course: Some("0.90:1.50:0.05".into()),

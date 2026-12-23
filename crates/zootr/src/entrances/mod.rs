@@ -360,7 +360,10 @@ mod tests {
             &Entrances::default(),
             &table,
         );
-        let fire = vanilla.iter().find(|d| d[2] == **map::FIRE_TEMPLE).unwrap();
+        let fire = vanilla
+            .iter()
+            .find(|d| d[2] == map::FIRE_TEMPLE.get())
+            .unwrap();
         assert_ne!(fire[init], "-");
         let kokiri = doors_in(
             &romfs,
@@ -371,7 +374,7 @@ mod tests {
         assert!(
             kokiri
                 .iter()
-                .any(|d| d[2] == **map::FIRE_TEMPLE && d[init] == fire[init]),
+                .any(|d| d[2] == map::FIRE_TEMPLE.get() && d[init] == fire[init]),
             "{kokiri:?}"
         );
     }
@@ -413,7 +416,7 @@ mod tests {
         ] {
             let exits = doors_in(&romfs, node, &doors, &table);
             let kept = exits.iter().filter(|d| d[0] == **outside).count();
-            assert_eq!(kept, exits.len() - 1, "{}: {exits:?}", &**node);
+            assert_eq!(kept, exits.len() - 1, "{node}: {exits:?}");
         }
     }
 

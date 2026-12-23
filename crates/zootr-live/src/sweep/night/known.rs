@@ -161,7 +161,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::known::{actor, flag};
+    use crate::known::{actor, map};
 
     #[test]
     fn earlier_nights_give_each_spot_its_age_and_whether_it_gave_its_item() {
@@ -187,7 +187,7 @@ mod tests {
                 hash,
                 ..Default::default()
             },
-            ..Planned::open(flag::SPIRIT_TEMPLE)
+            ..Planned::open(map::SPIRIT_TEMPLE)
         };
         assert_eq!(at_known(&spot(4), &known).child, Some(false));
         assert_eq!(at_known(&spot(2), &known).child, None, "never reached");
@@ -258,7 +258,7 @@ mod tests {
                 ..Default::default()
             },
             side,
-            ..Planned::open(flag::SPIRIT_TEMPLE)
+            ..Planned::open(map::SPIRIT_TEMPLE)
         };
         let side = |hash| at_known(&planned(hash, Side::Front), &known).side;
         assert_eq!(side(1), Side::Left, "the side it gave from");

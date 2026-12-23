@@ -324,7 +324,7 @@ mod tests {
         assert_eq!(
             at(&format!(
                 "Banc/{}/{}_Static.bcett.byml.zs",
-                flag::KOKIRI_FOREST,
+                map::KOKIRI_FOREST,
                 map::KOKIRI_FOREST_CHILD
             )),
             map::KOKIRI_FOREST_CHILD
@@ -332,10 +332,10 @@ mod tests {
         assert_eq!(
             at(&format!(
                 "Banc/{}/{}_Dynamic.bcett.byml.zs",
-                flag::HYRULE_CASTLE,
-                flag::HYRULE_CASTLE
+                map::HYRULE_CASTLE,
+                map::HYRULE_CASTLE
             )),
-            flag::HYRULE_CASTLE
+            map::HYRULE_CASTLE
         );
     }
 
@@ -356,21 +356,25 @@ mod tests {
     fn a_map_names_its_age_when_it_has_one() {
         needs_names!();
         assert_eq!(era(map::KOKIRI_FOREST_CHILD), Some(true));
-        assert_eq!(era(flag::KAKARIKO_VILLAGE_ADULT), Some(false));
-        assert_eq!(era(flag::HYRULE_CASTLE), None);
+        assert_eq!(era(map::KAKARIKO_VILLAGE_ADULT), Some(false));
+        assert_eq!(era(map::HYRULE_CASTLE), None);
     }
 
     #[test]
     fn a_folders_actors_are_found_by_hash_in_each_map() {
         let Some(romfs) = dev_dump() else { return };
         let zelda = actor::NPC_HYLIA_ZELDA_CHILD;
-        let maps = poses_in(&romfs, flag::HYRULE_CASTLE).unwrap();
-        let poses = &maps[&**flag::HYRULE_CASTLE];
+        let maps = poses_in(&romfs, map::HYRULE_CASTLE).unwrap();
+        let poses = &maps[map::HYRULE_CASTLE.get()];
         let shown = [5.1, 127.8, -256.5];
         let at = |p: &Pose| p.at.iter().zip(shown).all(|(a, b)| (a - b).abs() < 0.1);
         assert!(poses.values().any(at));
         let found = placements(&romfs, zelda).unwrap();
-        assert!(poses.values().any(|p| *p == found[&**flag::HYRULE_CASTLE]));
+        assert!(
+            poses
+                .values()
+                .any(|p| *p == found[map::HYRULE_CASTLE.get()])
+        );
         assert!(poses_in(&romfs, "Nowhere").unwrap().is_empty());
     }
 
@@ -379,7 +383,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         // The Bottom of the Well's Blue Rupee chest.
         let found = placements(&romfs, "631709185320708287").unwrap();
-        assert_eq!(found.keys().collect::<Vec<_>>(), [flow::BOTTOM_OF_THE_WELL]);
+        assert_eq!(found.keys().collect::<Vec<_>>(), [map::BOTTOM_OF_THE_WELL]);
         assert!(placements(&romfs, "1").unwrap().is_empty());
     }
 

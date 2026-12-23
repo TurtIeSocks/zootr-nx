@@ -746,7 +746,7 @@ fn pays(p: &Planned) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, flag, scene};
+    use crate::known::{actor, map, scene};
     use crate::sweep::plan::Steps;
     use oot_api::{SageOfSpirit, SubEventGetSwordBigGoron};
 
@@ -800,15 +800,15 @@ mod tests {
         let last = SubEventGetSwordBigGoron::Step11;
         let biggoron = vec![crate::steps::named(last)];
         assert_eq!(
-            presets(&at(flag::DEATH_MOUNTAIN_TRAIL, biggoron)),
+            presets(&at(map::DEATH_MOUNTAIN_TRAIL, biggoron)),
             ["Flag".to_owned(), crate::steps::saving(last)]
         );
         // The guards never read the save copy: the card stands them down.
-        assert_eq!(presets(&at(flag::GERUDO_FORTRESS, vec![])), ["Flag"]);
+        assert_eq!(presets(&at(map::GERUDO_FORTRESS, vec![])), ["Flag"]);
         let step04 = SageOfSpirit::Step04;
         let named = vec![crate::steps::named(step04)];
         assert_eq!(
-            presets(&at(flag::GERUDO_FORTRESS, named)),
+            presets(&at(map::GERUDO_FORTRESS, named)),
             ["Flag", &crate::steps::saving(step04)]
         );
     }

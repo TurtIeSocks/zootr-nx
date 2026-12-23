@@ -369,7 +369,7 @@ pub fn kept_as<'a>(gd: &GameData, actor: &'a str) -> &'a str {
 pub(super) mod tests {
     use super::*;
     use crate::gamedata::stock;
-    use crate::known::{actor, flag, item};
+    use crate::known::{MapName, actor, flag, item, map};
 
     /// Keys as if every actor were its own hash.
     pub(super) fn inventory() -> Inventory {
@@ -377,7 +377,7 @@ pub(super) mod tests {
     }
 
     /// `inventory`, with the dungeons that have the `(area, item)`s.
-    pub(super) fn inventory_of(has: &[(&Name, &Name)]) -> Inventory {
+    pub(super) fn inventory_of(has: &[(&MapName, &Name)]) -> Inventory {
         let keys = actors().map(|a| (a, murmur3(a))).collect();
         let found: Vec<_> = (has.iter())
             .map(|&(area, item)| crate::gifts::check(String::new(), area, 1, "Chest".into(), item))
@@ -470,13 +470,13 @@ pub(super) mod tests {
     }
 
     /// Forest has all four, the Deku Tree a map and a compass.
-    const HAS: [(&Name, &Name); 6] = [
-        (flag::FOREST_TEMPLE, keys::SMALL),
-        (flag::FOREST_TEMPLE, keys::BOSS),
-        (flag::FOREST_TEMPLE, item::DUNGEON_MAP),
-        (flag::FOREST_TEMPLE, item::DUNGEON_COMPASS),
-        (flag::INSIDE_THE_DEKU_TREE, item::DUNGEON_MAP),
-        (flag::INSIDE_THE_DEKU_TREE, item::DUNGEON_COMPASS),
+    const HAS: [(&MapName, &Name); 6] = [
+        (map::FOREST_TEMPLE, keys::SMALL),
+        (map::FOREST_TEMPLE, keys::BOSS),
+        (map::FOREST_TEMPLE, item::DUNGEON_MAP),
+        (map::FOREST_TEMPLE, item::DUNGEON_COMPASS),
+        (map::INSIDE_THE_DEKU_TREE, item::DUNGEON_MAP),
+        (map::INSIDE_THE_DEKU_TREE, item::DUNGEON_COMPASS),
     ];
 
     #[test]
@@ -503,12 +503,9 @@ pub(super) mod tests {
     #[test]
     fn a_save_fills_each_dungeons_row_and_leaves_missing_items_empty() {
         let held = [
-            (dungeon_hash(flag::FOREST_TEMPLE, flag::SMALL_KEY_NUM), 3),
-            (dungeon_hash(flag::FOREST_TEMPLE, keys::IS_GET_BOSS_KEY), 1),
-            (
-                dungeon_hash(flag::INSIDE_THE_DEKU_TREE, keys::IS_GET_MAP),
-                1,
-            ),
+            (dungeon_hash(map::FOREST_TEMPLE, flag::SMALL_KEY_NUM), 3),
+            (dungeon_hash(map::FOREST_TEMPLE, keys::IS_GET_BOSS_KEY), 1),
+            (dungeon_hash(map::INSIDE_THE_DEKU_TREE, keys::IS_GET_MAP), 1),
         ];
         let pairs: Vec<_> = std::iter::once((0, 0)).chain(held).collect();
         let save = Save::parse(Save::fixture(&pairs)).unwrap();
@@ -580,13 +577,13 @@ pub(super) mod tests {
         let change = |m: &str, f: &str, kind: &str, c: &str| {
             Change::new(&GameData::default(), dungeon_hash(m, f), kind, c)
         };
-        let key = change(flag::FOREST_TEMPLE, flag::SMALL_KEY_NUM, "Int", "0 -> 5");
+        let key = change(map::FOREST_TEMPLE, flag::SMALL_KEY_NUM, "Int", "0 -> 5");
         assert!(inv.change(&key));
         assert!(!inv.change(&key));
-        let key = change(flag::FOREST_TEMPLE, flag::SMALL_KEY_NUM, "Int", "5 -> 4");
+        let key = change(map::FOREST_TEMPLE, flag::SMALL_KEY_NUM, "Int", "5 -> 4");
         assert!(inv.change(&key));
         let boss = change(
-            flag::FOREST_TEMPLE,
+            map::FOREST_TEMPLE,
             keys::IS_GET_BOSS_KEY,
             "Bool",
             "false -> true",
@@ -597,14 +594,14 @@ pub(super) mod tests {
         assert_eq!(cell(&cells, "Forest Temple Boss Key").tier, 1);
         // Nothing reads a cell a dungeon leaves empty.
         let none = change(
-            flag::INSIDE_THE_DEKU_TREE,
+            map::INSIDE_THE_DEKU_TREE,
             flag::SMALL_KEY_NUM,
             "Int",
             "0 -> 1",
         );
         assert!(!inv.change(&none));
         let back = change(
-            flag::FOREST_TEMPLE,
+            map::FOREST_TEMPLE,
             keys::IS_GET_BOSS_KEY,
             "Bool",
             "true -> false",

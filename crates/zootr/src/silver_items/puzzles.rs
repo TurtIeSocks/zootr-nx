@@ -10,7 +10,7 @@ use serde::Deserialize;
 
 use crate::checks::ItemCheck;
 use crate::copies::MADE;
-use crate::known::{Name, map};
+use crate::known::{MapName, map};
 use crate::names::slug;
 use crate::settings::SilverRupees;
 
@@ -69,7 +69,7 @@ impl Puzzle {
 /// puzzles: each with the name its rule atoms take (its pretty name as a
 /// slug) and its place's folder under `areas/`, spelled out so the
 /// puzzles load without the game's names.
-pub const MAPS: [(&Name, &str, Area); 6] = [
+pub const MAPS: [(&MapName, &str, Area); 6] = [
     (
         map::BOTTOM_OF_THE_WELL,
         "bottom-of-the-well",

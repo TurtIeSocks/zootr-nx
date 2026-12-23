@@ -244,6 +244,7 @@ mod tests {
 
     use super::super::tests::*;
     use super::*;
+    use crate::known::MapName;
     use crate::rules::rooms::BEAN;
     use crate::settings::{DoorOfTime, OpenForest, Setting, Settings};
     use crate::standing::CheckStatus;
@@ -312,7 +313,7 @@ mod tests {
         let romfs = crate::game::dev_dump()?;
         let book = crate::rules::Book::load().unwrap();
         let pool = SpawnPool::read(&romfs, &Table::read(&romfs).unwrap(), &book).unwrap();
-        let start = |era: Era, map: &crate::known::Name| {
+        let start = |era: Era, map: &MapName| {
             let found = (pool.starts().iter()).find(|(e, s)| *e == era && s.map == map.get());
             found.expect("a start on the map").1.clone()
         };

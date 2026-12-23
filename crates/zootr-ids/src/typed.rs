@@ -1,8 +1,9 @@
 //! Our own words as enums, so a misspelled one doesn't compile.
 
 /// An enum of our words: each row is a variant, the word files and seeds
-/// spell it by, and the game's name behind it. The word is written out:
-/// renaming a variant mustn't change what a saved seed says.
+/// spell it by, and the game's name behind it, whose kind the enum's own
+/// line says (`Dungeon: MapName {`). The word is written out: renaming a
+/// variant mustn't change what a saved seed says.
 ///
 /// An item has up to two names, each said by its part: `held` is what Link
 /// holds and the rules ask for, `slot` its place on the inventory screen,
@@ -96,7 +97,7 @@ macro_rules! words {
         }
     };
 
-    ($(#[$doc:meta])* $Kind:ident {
+    ($(#[$doc:meta])* $Kind:ident: $Name:ident {
         $($(#[$row:meta])* $Variant:ident = $word:literal: $name:expr;)+
     }) => {
         $crate::typed::words! { @kind $(#[$doc])* $Kind {
@@ -106,7 +107,7 @@ macro_rules! words {
 
         impl $Kind {
             /// The game's name behind it.
-            pub const fn name(self) -> &'static $crate::known::Name {
+            pub const fn name(self) -> &'static $crate::known::$Name {
                 match self {
                     $(Self::$Variant => $name,)+
                 }
@@ -173,7 +174,7 @@ mod tests {
 
     words! {
         /// Made up for these tests.
-        Fake {
+        Fake: Name {
             Hill = "fake-hill": field::GOHMA;
             /// Spelled apart from its variant.
             Lake = "the-fake-lake": field::MORPHA;

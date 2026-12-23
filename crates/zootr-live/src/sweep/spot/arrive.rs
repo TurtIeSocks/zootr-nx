@@ -10,7 +10,7 @@ use anyhow::{Result, bail};
 
 use super::{BEAT, CALM};
 use crate::dev::{Dev, EVENT_PLAYING, NOT_TAKEN, Place};
-use crate::known::{Name, field, map};
+use crate::known::{MapName, Name, field, map};
 use crate::live;
 use crate::play::Input;
 
@@ -78,7 +78,7 @@ pub(in crate::sweep) fn teleport<I: Input>(
 /// and waits on its get window, so a teleport there never settles and the
 /// item is given before the sweep looks: the adult meadow's by the temple,
 /// where Sheik teaches his song.
-const SCENE_ON_ARRIVAL: [(&Name, &Name); 1] = [(
+const SCENE_ON_ARRIVAL: [(&MapName, &Name); 1] = [(
     map::SACRED_FOREST_MEADOW_ADULT,
     field::OUTSIDE_OF_FOREST_TEMPLE,
 )];

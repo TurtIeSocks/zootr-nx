@@ -214,7 +214,7 @@ pub(crate) mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::known::{actor, flag};
+    use crate::known::{MapName, actor, flag, map};
     use crate::{ammo, progressive};
 
     pub(crate) fn chest(hash: u64, item: &str) -> ItemCheck {
@@ -252,9 +252,9 @@ pub(crate) mod tests {
             assert!(is_dungeon(d.name()), "{d}");
         }
         for area in [
-            flag::KOKIRI_FOREST,
-            flag::KAKARIKO_VILLAGE,
-            flag::GERUDO_FORTRESS,
+            map::KOKIRI_FOREST,
+            map::KAKARIKO_VILLAGE,
+            map::GERUDO_FORTRESS,
         ] {
             assert!(!is_dungeon(area), "{area}");
         }
@@ -268,15 +268,15 @@ pub(crate) mod tests {
         let copy = (map_copies::copies())
             .find(|c| map_copies::dungeon(c) == Some(Dungeon::ForestTemple))
             .unwrap();
-        let at = |area: &Name| ItemCheck {
+        let at = |area: &MapName| ItemCheck {
             area: area.get().into(),
             ..chest(1, &copy)
         };
         let open = |maps| Let { maps, ..no() };
         let (forest, castle, wood) = (
-            at(flag::FOREST_TEMPLE),
-            at(flag::INSIDE_GANON_CASTLE),
-            at(flag::KOKIRI_FOREST),
+            at(map::FOREST_TEMPLE),
+            at(map::INSIDE_GANON_CASTLE),
+            at(map::KOKIRI_FOREST),
         );
         for maps in [
             MapsCompasses::Vanilla,
@@ -493,13 +493,13 @@ pub(crate) mod tests {
     #[test]
     fn each_key_chest_moves_with_its_own_setting() {
         needs_names!();
-        let in_area = |area: &crate::known::Name, item: &crate::known::Name| ItemCheck {
+        let in_area = |area: &MapName, item: &crate::known::Name| ItemCheck {
             area: area.to_string(),
             ..chest(1, item.get())
         };
-        let small = in_area(flag::FOREST_TEMPLE, item::DUNGEON_SMALL_KEY);
-        let temple = in_area(flag::FOREST_TEMPLE, item::DUNGEON_BOSS_KEY);
-        let castle = in_area(flag::INSIDE_GANON_CASTLE, item::DUNGEON_BOSS_KEY);
+        let small = in_area(map::FOREST_TEMPLE, item::DUNGEON_SMALL_KEY);
+        let temple = in_area(map::FOREST_TEMPLE, item::DUNGEON_BOSS_KEY);
+        let castle = in_area(map::INSIDE_GANON_CASTLE, item::DUNGEON_BOSS_KEY);
         let dealt = |keys, bosses| {
             let open = Let {
                 keys,

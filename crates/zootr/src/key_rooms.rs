@@ -165,7 +165,7 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::known::{flag, flow};
+    use crate::known::map;
     use crate::settings::Setting;
 
     fn at(dungeon: &str, room: Option<u32>) -> ItemCheck {
@@ -211,7 +211,7 @@ mod tests {
     #[test]
     fn a_map_gets_each_room_s_count_and_the_dungeon_s_total() {
         needs_names!();
-        let well = rooms_of(flow::BOTTOM_OF_THE_WELL.get(), [1, 4]).unwrap();
+        let well = rooms_of(map::BOTTOM_OF_THE_WELL.get(), [1, 4]).unwrap();
         assert_eq!((well.total, well.by_room), (2, true));
         assert_eq!(well.rooms, BTreeMap::from([(1, 0), (4, 2)]));
         assert!(rooms_of("FakeField", [1]).is_none());
@@ -235,7 +235,7 @@ mod tests {
         let settings = crate::settings::Settings::from([(Setting::Pots, true.into())]);
         let new_game = crate::settings::NewGame::from_settings(&settings).unwrap();
         let checks = crate::roster::dealt(&romfs, &new_game).unwrap();
-        let well = |c: &&ItemCheck| c.area == flow::BOTTOM_OF_THE_WELL.get();
+        let well = |c: &&ItemCheck| c.area == map::BOTTOM_OF_THE_WELL.get();
         let by_hash = |hash| checks.iter().find(|c| c.hash == hash).unwrap();
         // Its key chest and a pot in the hall, and the purple rupee chest
         // past it: no key.
@@ -260,7 +260,7 @@ mod tests {
             Some(0)
         );
         let past: Vec<_> = (checks.iter())
-            .filter(|c| c.area == flag::INSIDE_GANON_CASTLE.get())
+            .filter(|c| c.area == map::INSIDE_GANON_CASTLE.get())
             .filter(|c| matches!(c.room, Some(14 | 15)))
             .collect();
         assert!(!past.is_empty() && past.iter().all(|c| count(c).map(|c| c.1) == Some(1)));

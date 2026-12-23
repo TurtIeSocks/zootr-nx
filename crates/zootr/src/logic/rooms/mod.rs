@@ -226,6 +226,7 @@ mod tests {
     use oot_api::{Area, Check};
 
     use super::*;
+    use crate::known::MapName;
     use crate::rules::rooms::RoomFile;
     use crate::settings::{At, Beans, Frogs, Setting, Words};
     use crate::vocab::Item;
@@ -925,7 +926,7 @@ mod tests {
             let (node, era) = &world.places[i];
             node.split('#').next() == Some(city) && *era == Era::Child
         };
-        let from = |map: &crate::known::Name| {
+        let from = |map: &MapName| {
             (world.edges.iter())
                 .filter(|e| (e.from).is_some_and(|f| world.places[f].0.starts_with(map.get())))
                 .find(|e| in_city(e.to))

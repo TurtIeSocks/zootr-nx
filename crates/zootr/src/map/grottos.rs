@@ -188,7 +188,7 @@ pub fn grottos() -> Result<&'static Grottos> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{Name, map};
+    use crate::known::{MapName, map};
     use ounce_formats::vec3::flat;
 
     /// The word naming a grotto's checks.
@@ -197,7 +197,7 @@ mod tests {
     /// Mouths with no grotto under them, for a cause outside the grotto
     /// code: the child's meadow has no floor in a room under this mouth,
     /// where the adult's has.
-    const NO_GROTTO: [(&Name, [f32; 3]); 1] = [(
+    const NO_GROTTO: [(&MapName, [f32; 3]); 1] = [(
         map::SACRED_FOREST_MEADOW_CHILD,
         [-4.1511016, 100.04277, 1.9202919],
     )];
@@ -206,7 +206,7 @@ mod tests {
     /// floor the navmesh leaves out, so derive takes them from the field's
     /// main part (the adult's hand file says the pond's edge). Derive
     /// writes no entry for either cow.
-    const STRAYS: [(&Name, &str); 8] = [
+    const STRAYS: [(&MapName, &str); 8] = [
         (map::HYRULE_FIELD_CHILD, "HF Tektite Grotto Child Crate 1"),
         (map::HYRULE_FIELD_CHILD, "HF Tektite Grotto Child Crate 2"),
         (map::HYRULE_FIELD_CHILD, "HF Tektite Grotto Child Crate 3"),
@@ -388,7 +388,7 @@ mod tests {
         // Dampe's grave is the adult's alone: no child's grave shares its mouth.
         let dampe = race[0];
         assert!(!at(&[dampe], SHIELD_GRAVE) && !at(&[dampe], HEART_PIECE_GRAVE));
-        let mut child = (g.pins.iter()).filter(|p| p.map == **map::GRAVEYARD_CHILD);
+        let mut child = (g.pins.iter()).filter(|p| p.map == map::GRAVEYARD_CHILD.get());
         assert!(child.clone().count() >= 2);
         assert!(
             child.all(|p| dist(p.at, dampe.at) > SAME_MOUTH),

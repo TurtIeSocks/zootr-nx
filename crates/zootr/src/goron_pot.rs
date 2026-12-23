@@ -66,7 +66,7 @@ const LAID: &str = "HeartPieceDropPosOffset";
 fn file() -> String {
     format!(
         "Banc/{}/{}_Static.bcett.byml.zs",
-        flag::GORON_CITY,
+        map::GORON_CITY,
         map::GORON_CITY_CHILD
     )
 }
@@ -74,13 +74,7 @@ fn file() -> String {
 /// The pot's check, dealt with the freestanding setting like every other
 /// heart piece lying in the world.
 pub fn check() -> ItemCheck {
-    gifts::check(
-        file(),
-        flag::GORON_CITY,
-        HASH.hash(),
-        POT.to_string(),
-        PIECE,
-    )
+    gifts::check(file(), map::GORON_CITY, HASH.hash(), POT.to_string(), PIECE)
 }
 
 /// Whether `check` is the pot's.

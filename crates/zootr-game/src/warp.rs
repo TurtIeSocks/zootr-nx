@@ -166,7 +166,7 @@ pub fn point(text: &str) -> Option<[f32; 3]> {
 #[cfg(test)]
 mod tests {
 
-    use crate::known::{actor, flag, map};
+    use crate::known::{actor, map};
     use std::f32::consts::FRAC_PI_2;
 
     use super::*;
@@ -275,7 +275,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let zelda = actor::NPC_HYLIA_ZELDA_CHILD;
         let found = placements(&romfs, zelda).unwrap();
-        let pose = placed(&found, flag::HYRULE_CASTLE, zelda).unwrap();
+        let pose = placed(&found, map::HYRULE_CASTLE, zelda).unwrap();
         let shown = [5.1, 127.8, -256.5];
         assert!(
             pose.at.iter().zip(shown).all(|(a, b)| (a - b).abs() < 0.1),
@@ -284,11 +284,11 @@ mod tests {
         let err = placed(&found, map::KOKIRI_FOREST_CHILD, zelda).unwrap_err();
         assert!(
             err.to_string()
-                .contains(&format!("Maps that place it: {}", flag::HYRULE_CASTLE)),
+                .contains(&format!("Maps that place it: {}", map::HYRULE_CASTLE)),
             "{err}"
         );
         let none = placements(&romfs, "Npc_N").unwrap();
-        let err = placed(&none, flag::HYRULE_CASTLE, "Npc_N").unwrap_err();
+        let err = placed(&none, map::HYRULE_CASTLE, "Npc_N").unwrap_err();
         assert!(err.to_string().contains("isn't placed in any map"), "{err}");
     }
 }

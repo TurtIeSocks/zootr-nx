@@ -3,7 +3,6 @@
 //! asked for. [`crate::game::prepare`] says which dump.
 
 use std::collections::HashMap;
-use std::fmt;
 use std::ops::Deref;
 use std::sync::OnceLock;
 
@@ -22,7 +21,9 @@ pub const SOUNDS: &str = "SLink2/slink2.Product.111.bslnk.zs";
 /// The sound banks each actor loads.
 pub const BANKS: &str = "Sound/ResourceListPack/BarslistPack.Product.111.byml.zs";
 
-/// A game name by its [`hash`]. Derefs to the name read from the dump.
+/// A game name by its [`hash`]. Derefs to the name read from the dump. One
+/// that could be taken for another kind has a type saying its own:
+/// [`MapName`].
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Name(pub u64);
 
@@ -42,6 +43,7 @@ pub mod flag;
 pub mod flow;
 pub mod guard;
 pub mod item;
+mod kinds;
 pub mod map;
 pub mod melody;
 pub mod menu;
@@ -50,6 +52,7 @@ pub mod pane;
 pub mod scene;
 pub mod texture;
 
+pub use kinds::MapName;
 pub use ours::{is_ours, ours};
 
 /// FNV-1a over the name's bytes. `const`, so a test can hash a name it
@@ -117,6 +120,11 @@ pub fn names_loaded() -> bool {
 }
 
 impl Name {
+    /// Whether `text` is this name, which needs no dump.
+    fn is(self, text: &str) -> bool {
+        hash(text) == self.0
+    }
+
     /// The name up to and including its last `_`, for matching a family of
     /// names: the bag stem `X_Y_` from `X_Y_Large`. Empty without one.
     pub fn stem(self) -> &'static str {
@@ -159,81 +167,85 @@ impl Deref for Name {
     }
 }
 
-/// As the bytes `murmur3` hashes.
-impl AsRef<[u8]> for Name {
-    fn as_ref(&self) -> &[u8] {
-        self.get().as_bytes()
-    }
-}
-
-impl AsRef<str> for Name {
-    fn as_ref(&self) -> &str {
-        self.get()
-    }
-}
-
-impl fmt::Display for Name {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(self.get())
-    }
-}
-
-impl fmt::Debug for Name {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(self.get())
-    }
-}
-
-// `==` with strings both ways. std's `&A == &B` covers the references,
-// and `String == &Name` reads a field against a constant.
-impl PartialEq<str> for Name {
-    fn eq(&self, other: &str) -> bool {
-        hash(other) == self.0
-    }
-}
-
-impl PartialEq<String> for Name {
-    fn eq(&self, other: &String) -> bool {
-        *self == **other
-    }
-}
-
-impl PartialEq<Name> for str {
-    fn eq(&self, other: &Name) -> bool {
-        *other == *self
-    }
-}
-
-impl PartialEq<Name> for String {
-    fn eq(&self, other: &Name) -> bool {
-        *other == **self
-    }
-}
-
-impl PartialEq<&Name> for String {
-    fn eq(&self, other: &&Name) -> bool {
-        **other == **self
-    }
-}
-
-impl PartialEq<Name> for &str {
-    fn eq(&self, other: &Name) -> bool {
-        *other == **self
-    }
-}
-
-impl PartialEq<&Name> for str {
-    fn eq(&self, other: &&Name) -> bool {
-        **other == *self
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
     use std::path::Path;
 
     use super::*;
+
+    /// The names of `kind`'s list, each with its hash.
+    fn listed(kind: &str) -> Vec<(String, u64)> {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/known");
+        let text = std::fs::read_to_string(folder.join(format!("{kind}.rs"))).unwrap();
+        (text.split("pub const ").skip(1))
+            .filter_map(|item| {
+                let item = item.split(';').next().unwrap();
+                let (_, hex) = item.split_once("n!(0x")?;
+                let ident = item.split(':').next().unwrap().to_owned();
+                let hash = u64::from_str_radix(hex.trim_end().trim_end_matches(')'), 16);
+                Some((ident, hash.unwrap()))
+            })
+            .collect()
+    }
+
+    /// The lists that sort names by what the game has them for.
+    const SORTED: [&str; 6] = ["actor", "flag", "flow", "item", "map", "scene"];
+    /// Those of [`SORTED`] whose names have a type of their own.
+    const TYPED: [&str; 1] = ["map"];
+
+    #[test]
+    fn a_name_sits_in_one_list() {
+        let mut twice = Vec::new();
+        for kind in TYPED {
+            let ours: HashMap<u64, String> = listed(kind)
+                .into_iter()
+                .map(|(n, hash)| (hash, n))
+                .collect();
+            assert!(!ours.is_empty(), "no names read in {kind}.rs");
+            for other in SORTED.into_iter().filter(|&other| other != kind) {
+                let both = listed(other).into_iter();
+                twice.extend(both.filter_map(|(ident, hash)| {
+                    let name = ours.get(&hash)?;
+                    Some(format!("{kind}::{name} is {other}::{ident}"))
+                }));
+            }
+        }
+        assert!(twice.is_empty(), "{twice:#?}");
+    }
+
+    #[test]
+    fn a_map_or_an_area_is_in_the_map_list() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let files = crate::checks::banc_files(&romfs).unwrap();
+        // `Banc/<area>/<map>_<Static or Dynamic>.bcett.byml.zs`.
+        let maps: BTreeSet<u64> = (files.iter())
+            .flat_map(|rel| {
+                let file = rel.rsplit('/').next().unwrap();
+                let map = file.split('.').next().unwrap().rsplit_once('_').unwrap().0;
+                [hash(crate::checks::area_of(rel)), hash(map)]
+            })
+            .collect();
+        let elsewhere = (SORTED.into_iter().filter(|&kind| kind != "map"))
+            .flat_map(|kind| {
+                listed(kind)
+                    .into_iter()
+                    .map(move |(n, hash)| (kind, n, hash))
+            })
+            .filter(|(_, _, hash)| maps.contains(hash));
+        // A part of a map has no file under its own name.
+        let actor =
+            |hash| lookup(hash).is_some_and(|n| romfs.has(&format!("Pack/Actor/{n}.pack.zs")));
+        let not_maps = (listed("map").into_iter())
+            .filter(|&(_, hash)| !maps.contains(&hash) && actor(hash))
+            .map(|(ident, hash)| ("map", ident, hash));
+        let wrong: Vec<_> = (elsewhere.chain(not_maps))
+            .map(|(kind, ident, _)| format!("{kind}::{ident}"))
+            .collect();
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
 
     // The two tests below spell names out on purpose: they check the hash and
     // the reader themselves, which a constant would only repeat.
@@ -304,14 +316,7 @@ mod tests {
             if kind == "mod" {
                 continue;
             }
-            let text = std::fs::read_to_string(&file).unwrap();
-            for item in text.split("pub const ").skip(1) {
-                let item = item.split(';').next().unwrap();
-                let Some((_, hex)) = item.split_once("n!(0x") else {
-                    continue;
-                };
-                let ident = item.split(':').next().unwrap();
-                let hash = u64::from_str_radix(hex.trim_end().trim_end_matches(')'), 16).unwrap();
+            for (ident, hash) in listed(kind) {
                 let name = format!("{kind}::{ident}");
                 if lookup(hash).is_none() && !unseen.contains(&name.as_str()) {
                     lost.push(name);

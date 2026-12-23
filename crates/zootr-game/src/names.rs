@@ -152,7 +152,7 @@ pub fn name_label(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, flow};
+    use crate::known::{actor, map};
 
     #[test]
     fn dump_names_areas_and_items_and_tidies_unknown_ids() {
@@ -220,7 +220,7 @@ mod tests {
         assert_eq!(pretty(actor::T_BOX_RUPEE_BLUE), "Rupee Blue");
         assert_eq!(pretty(actor::OBJ_HEART_PIECE), "Heart Piece");
         assert_eq!(pretty(item::GLASS_TRUTH), "Glass Truth");
-        assert_eq!(pretty(flow::BOTTOM_OF_THE_WELL), "Bottom Of The Well");
+        assert_eq!(pretty(map::BOTTOM_OF_THE_WELL), "Bottom Of The Well");
         assert_eq!(pretty("Arrow_10"), "Arrow 10");
         assert_eq!(pretty("Item_Rando_FakeMeter"), "Fake Meter");
     }

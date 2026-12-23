@@ -94,7 +94,7 @@ mod tests {
         let path = |a: usize, b: usize| !g.trace(a, b).paths.is_empty();
         let gold = &**actor::ENEMY_SKULLTULA_GOLD;
         let skulltula = find(format!("actor:{gold}"));
-        let night = &**map::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9;
+        let night = map::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9.get();
         let night = find(format!("graph:{night}.logic.module"));
         assert!(path(night, skulltula), "the night module");
         let own = find(format!("graph:{gold}/{gold}.utility.root"));

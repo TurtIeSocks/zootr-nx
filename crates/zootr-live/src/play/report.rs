@@ -157,7 +157,7 @@ impl Report {
 mod tests {
     use super::*;
     use crate::gamedata::GameData;
-    use crate::known::{flag, flow};
+    use crate::known::{flow, map};
 
     #[test]
     fn a_report_shows_the_failing_step_and_the_stall() {
@@ -189,12 +189,12 @@ mod tests {
         );
         report.stall = Some(Stalled {
             at: Duration::from_secs(70),
-            map: flag::HYRULE_CASTLE.to_string(),
+            map: map::HYRULE_CASTLE.to_string(),
             quiet: Duration::from_secs(15),
         });
         let md = report.markdown();
         assert!(
-            md.contains(&format!("stalled on {} at [01:10]", flag::HYRULE_CASTLE)),
+            md.contains(&format!("stalled on {} at [01:10]", map::HYRULE_CASTLE)),
             "{md}"
         );
         assert!(md.contains("timed out \\| A is false"), "{md}");

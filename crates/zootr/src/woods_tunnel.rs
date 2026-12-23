@@ -18,10 +18,10 @@ use anyhow::Result;
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::{entrance_sets_made, logic};
-use crate::known::{Name, field, map};
+use crate::known::{MapName, Name, field, map};
 
 /// Each side's group, with its `_before` and `_after` entrance sets.
-const GROUPS: [(&Name, [&Name; 2]); 2] = [
+const GROUPS: [(&MapName, [&Name; 2]); 2] = [
     (
         map::GORON_CITY_COMMON_2AA4,
         [
