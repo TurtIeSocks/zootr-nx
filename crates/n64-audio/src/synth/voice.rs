@@ -388,9 +388,29 @@ impl Synth<'_> {
 
     /// Notes `what` once, with the update it first ran in.
     fn odd(&mut self, what: String) {
-        if !self.odd.iter().any(|o| o.starts_with(&what)) {
-            self.odd
-                .push(format!("{what}, update {}", self.clock.updates));
+        note_once(&mut self.odd, &what, self.clock.updates);
+    }
+}
+
+/// Adds `what` and the update it ran in to `odd`, unless it's there from
+/// an earlier one.
+fn note_once(odd: &mut Vec<String>, what: &str, update: u64) {
+    let what = format!("{what}, update ");
+    if !odd.iter().any(|o| o.starts_with(&what)) {
+        odd.push(format!("{what}{update}"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_odd_note_is_told_of_once() {
+        let mut odd = Vec::new();
+        for (what, update) in [("note 12", 3), ("note 1", 5), ("note 12", 6)] {
+            note_once(&mut odd, what, update);
         }
+        assert_eq!(odd, ["note 12, update 3", "note 1, update 5"]);
     }
 }

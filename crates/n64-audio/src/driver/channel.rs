@@ -440,7 +440,7 @@ impl Driver<'_> {
                 };
             }
             0xCD => {
-                ensure!(usize::from(a) < super::CHANNELS, "channel {a} stopped");
+                ensure!(usize::from(a) < super::CHANNELS, "channel {a} past the sixteen");
                 self.disable_channel((p, usize::from(a)));
             }
             0xCA => {
