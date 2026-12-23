@@ -338,6 +338,11 @@ impl<M: Memory> Dev<M> {
         Ok(String::from_utf8_lossy(shown).into())
     }
 
+    /// The shelf spot a shop's cursor points at, -1 before a first look.
+    pub fn shelf(&self) -> Result<i32> {
+        self.int(flag::SHOP_SELECT_ITEM_INDEX)
+    }
+
     /// Whether the title's menu has opened, so it takes buttons.
     pub fn title_open(&self) -> Result<bool> {
         self.flag(TITLE)

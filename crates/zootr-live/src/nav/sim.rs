@@ -34,6 +34,8 @@ pub struct World {
     pub loading: bool,
     /// The item the last get window named.
     pub shown: String,
+    /// A shop's shelf is up.
+    pub browsing: bool,
     /// Hearts, in quarters.
     pub hearts: i32,
     /// Rectangles `[x0, z0, x1, z1]` that Link can't enter.
@@ -85,6 +87,7 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
         event: false,
         loading: false,
         shown: String::new(),
+        browsing: false,
         hearts: 12,
         walls: vec![],
         pushes: vec![],
@@ -142,6 +145,10 @@ impl Sense for Eyes {
     fn busy(&self) -> Result<bool> {
         let world = self.0.borrow();
         Ok(world.event || world.loading)
+    }
+
+    fn browsing(&self) -> Result<bool> {
+        Ok(self.0.borrow().browsing)
     }
 
     fn shown(&self) -> Result<String> {

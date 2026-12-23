@@ -191,10 +191,14 @@ pub fn touched_in<M: Memory, I: Input>(
     if !under && kinds::is_pickup(&name) {
         return collected(dev, gd, input, &which, shot, opened);
     }
-    let window = match kinds::is_chest(&name) {
-        true => Some(dev.shown()?),
-        false => None,
+    let shown = dev.shown()?;
+    let window = match kinds::kind_of(&name).and_then(|k| k.act) {
+        _ if kinds::is_chest(&name) => Some(collect::WINDOW),
+        // What it held is taken by the same use.
+        Some(Act::Break { .. } | Act::Over) => Some(collect::GET),
+        _ => None,
     };
+    let window = window.map(|wait| (shown.as_str(), wait));
     // Its own check, where the seed gives it one: unread is unknown.
     let hash = which.hash();
     let own = || Some(dev.checks(romfs, gd, &[hash?]).ok()?.remove(0));
@@ -211,7 +215,7 @@ pub fn touched_in<M: Memory, I: Input>(
     // An entry is never closed: what follows a door is play beyond it.
     let closed = match used.result {
         Touch::Entered => None,
-        _ => collect::close(dev, input, &mut opened, window.as_deref())?,
+        _ => collect::close(dev, input, &mut opened, window)?,
     };
     let loading = dev.state()?.loading;
     let changes = watch.changes()?;
@@ -351,6 +355,7 @@ mod tests {
             closed: Some(Dismissed {
                 presses: 3,
                 quiet: true,
+                backed: false,
             }),
             loading: false,
             flags: vec!["FakeChest_Open false -> true".into()],
@@ -382,6 +387,7 @@ mod tests {
             closed: Some(Dismissed {
                 presses: 33,
                 quiet: false,
+                backed: false,
             }),
             ..nothing
         };
@@ -419,6 +425,7 @@ mod tests {
             closed: Some(Dismissed {
                 presses: 1,
                 quiet: true,
+                backed: false,
             }),
             loading: false,
             flags: collected.flags.clone(),

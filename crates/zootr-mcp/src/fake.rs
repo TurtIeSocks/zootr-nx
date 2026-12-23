@@ -376,18 +376,21 @@ impl Play for Fake {
             return Ok(Dismissed {
                 presses: 0,
                 quiet: true,
+                backed: false,
             });
         }
         if fakes.sticky.load(Ordering::SeqCst) {
             return Ok(Dismissed {
-                presses: 12,
+                presses: 24,
                 quiet: false,
+                backed: false,
             });
         }
         fakes.open.store(false, Ordering::SeqCst);
         Ok(Dismissed {
             presses: 2,
             quiet: true,
+            backed: false,
         })
     }
 
