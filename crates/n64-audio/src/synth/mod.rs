@@ -294,18 +294,8 @@ impl<'r> Synth<'r> {
     /// One tick's `n` samples: each reverb's echo, the notes that feed
     /// it, then the notes with none.
     fn tick(&mut self, n: usize, tick: usize) -> Result<()> {
-        let states = &self.driver.ticks[tick];
         let reverbs = self.rings.len();
-        let on = |r: &dyn Fn(usize) -> bool| -> Vec<usize> {
-            (0..NOTES)
-                .filter(|&i| states[i].enabled && r(usize::from(states[i].reverb_index)))
-                .collect()
-        };
-        let mut order: Vec<usize> = (0..reverbs).flat_map(|r| on(&|i| i == r)).collect();
-        order.extend(on(&|i| i >= reverbs));
-
         self.rsp.clear(LEFT, TWO);
-        let mut next = 0;
         for r in 0..reverbs {
             let reverb = self.rings[r].reverb;
             self.load_ring(r, tick);
@@ -319,23 +309,26 @@ impl<'r> Synth<'r> {
                 self.rsp
                     .mix(ONE >> 4, reverb.leak_ltr as i16, WET_SCRATCH, WET_RIGHT);
             }
-            while let Some(&i) = order.get(next) {
-                if usize::from(self.driver.ticks[tick][i].reverb_index) != r {
-                    break;
-                }
-                self.note(i, tick, n)?;
-                next += 1;
-            }
+            self.feed(n, tick, |index| index == r)?;
             self.save_ring(r, tick);
         }
-        for &i in &order[next..] {
-            self.note(i, tick, n)?;
-        }
+        self.feed(n, tick, |index| index >= reverbs)?;
         self.rsp.interleave(TEMP, LEFT, RIGHT, n);
         let out = self.rsp.samples(TEMP, 2 * n);
         for pair in out.as_chunks::<2>().0 {
             self.left.push(pair[0]);
             self.right.push(pair[1]);
+        }
+        Ok(())
+    }
+
+    /// The tick's notes whose reverb index `picks`, in note order.
+    fn feed(&mut self, n: usize, tick: usize, picks: impl Fn(usize) -> bool) -> Result<()> {
+        for i in 0..NOTES {
+            let state = &self.driver.ticks[tick][i];
+            if state.enabled && picks(usize::from(state.reverb_index)) {
+                self.note(i, tick, n)?;
+            }
         }
         Ok(())
     }
