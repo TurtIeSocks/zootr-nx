@@ -19,7 +19,7 @@ use crate::gamedata::{self, Op};
 use crate::gifts::{GIFTS, How};
 use crate::grant::Models;
 use crate::graphs::{logic, node};
-use crate::known::{MapName, Name, actor, field, flag, flow, item, map};
+use crate::known::{FlagName, MapName, Name, actor, field, flag, flow, item, map};
 use crate::settings::{Setting, Words};
 
 /// The flow holding the chain's shared entries, the countdowns among them.
@@ -33,7 +33,7 @@ const TIMERS: [&Name; 3] = [
 /// Whether a countdown runs, read from the quest step and the item held,
 /// not the timer. Warping, sleeping and changing age read it, and when
 /// it's true Navi warns and the trade item is taken.
-const COUNTING: &Name = flag::SUB_EVENT_GET_SWORD_BIG_GORON_TIMER_COUNTING_STEP;
+const COUNTING: &FlagName = flag::SUB_EVENT_GET_SWORD_BIG_GORON_TIMER_COUNTING_STEP;
 
 /// Whether a new game with `on` runs no countdown.
 pub fn untimed(on: &Words) -> bool {
@@ -107,7 +107,7 @@ const SKULL_KID: &MapName = map::ENEMY_SKULL_KID_5A60;
 /// alive output is always true and its dead one always false.
 const ALWAYS: &MapName = map::SUPPLY_ITEM_RESET_SYSTEM_ACTOR_56CD;
 /// Grog's Presence, negated, and Fado's: a step past Grog's.
-const FADO_WAITS: &Name = flag::SUB_EVENT_GET_SWORD_BIG_GORON_IS_AFTER_STEP04_EXP;
+const FADO_WAITS: &FlagName = flag::SUB_EVENT_GET_SWORD_BIG_GORON_IS_AFTER_STEP04_EXP;
 
 /// The chain's flows for a seed with `trade-chain` on, before the gifts
 /// rename what each giver hands over. Anju gives only the egg, Talon gives
@@ -198,7 +198,7 @@ fn stump(data: Vec<u8>) -> Result<Vec<u8>> {
 /// Fado waits at the stump while Link holds the Odd Powder and not Cojiro,
 /// Grog the rest of the time: each stands there while Link holds his item.
 pub fn by_pouch(root: &mut Byml) -> Result<()> {
-    let stock = |item: &Name| murmur3(format!("PouchData.{item}.{}", flag::STOCK_NUM));
+    let stock = |item: &Name| murmur3(format!("PouchData.{item}.{}", field::STOCK_NUM));
     let powder_alone = [
         Op::IntIs(stock(item::COJIRO_CUCCO), 0),
         Op::IntAbove(stock(item::ODD_POWDER), 0),
@@ -384,7 +384,7 @@ mod tests {
         let waits = |gd: &GameData| gd.expr(FADO_WAITS).unwrap().unwrap();
         let vanilla = waits(&GameData::load(&romfs).unwrap());
         assert!(vanilla.contains(SubEventGetSwordBigGoron::Step04.name()));
-        let stock = |item: &Name| format!("PouchData.{item}.{}", flag::STOCK_NUM);
+        let stock = |item: &Name| format!("PouchData.{item}.{}", field::STOCK_NUM);
         let (cojiro, powder) = (stock(item::COJIRO_CUCCO), stock(item::ODD_POWDER));
         let mut gd = GameData::edited(&romfs, by_pouch).unwrap();
         gd.learn(&cojiro);

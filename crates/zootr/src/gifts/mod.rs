@@ -69,7 +69,7 @@ use crate::flows::{
     is_local, only, param, params_mut, running, set_true, set_true_after, string,
 };
 use crate::grant::POUCH;
-use crate::known::{Name, actor, field, flag, flow, item, scene};
+use crate::known::{FlagName, Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{Setting, past_rauru};
 use crate::{cows, dampe, pickups, scrubs, shops};
@@ -91,11 +91,11 @@ const FOUNTAIN: &Name = flow::TRI_FORCE_POINT;
 const FOUNTAIN_ENTRY: &Name = flow::SUB_PLAY_OCARINA_SEQUENCE_FAIRY_FOUNTAIN;
 
 /// The Bool the game checks before any fountain but Din's opens.
-const DIN_FIRE: &Name = flag::IS_GET_ITEM_DIN_FIRE;
+const DIN_FIRE: &FlagName = flag::IS_GET_ITEM_DIN_FIRE;
 
 /// Stands for the played flag of the gift's own scene, `HavePlayedEvent.`
 /// then its flow, which the game's name tables don't list.
-const SCENE_PLAYED: &Name = flag::HAVE_PLAYED_EVENT;
+const SCENE_PLAYED: &FlagName = flag::HAVE_PLAYED_EVENT;
 
 /// Rauru's scene, which the open Door of Time skips.
 const RAURU: &Name = scene::SAGE_ROOM_0005;
@@ -107,12 +107,12 @@ const WINDOW: &Name = flow::DISPLAY_GET_BY_ACTOR_NAME;
 const REWARD: &Name = flow::GET_POUCH_CONTENT_BY_ACTOR_NAME;
 
 /// The param a pouch call names its item by.
-const NAME: &Name = flag::ACTOR_NAME;
+const NAME: &Name = field::ACTOR_NAME;
 
 /// The song lesson, which needs an ocarina.
 const LESSON: &Name = scene::SY_OCARINA;
 
-const ENTRY: &Name = flag::ENTRY_POINT0;
+const ENTRY: &Name = flow::ENTRY_POINT0;
 
 /// Windows in another flow that show a gift's item before it's given, as
 /// the gift's flow, then the window's flow and call. Ruto shows the Zora

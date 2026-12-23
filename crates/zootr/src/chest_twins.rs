@@ -579,7 +579,7 @@ fn prepend(f: &mut Flowchart, name: &str, setters: &[Model]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, flag, item};
+    use crate::known::{actor, item};
 
     fn twins(romfs: &Romfs) -> Twins {
         Twins::load(romfs).unwrap()
@@ -632,7 +632,7 @@ mod tests {
             return;
         };
         let twins = twins(&romfs);
-        let dampe = of(&twins, flag::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX);
+        let dampe = of(&twins, flow::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX);
         let sizes: Vec<Size> = dampe.iter().flat_map(|t| t.sizes.clone()).collect();
         assert!(
             sizes.contains(&Size::Small) && sizes.contains(&Size::Big),
@@ -739,7 +739,7 @@ mod tests {
         };
         let twins = twins(&romfs);
         let mido = mido(&twins);
-        let dampe = flag::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX.get();
+        let dampe = flow::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX.get();
         let small_dampe = (of(&twins, dampe).into_iter())
             .find(|t| t.sizes.contains(&Size::Small))
             .unwrap();
@@ -868,9 +868,9 @@ mod tests {
         let twins = twins(&romfs);
         let ruto = of(
             &twins,
-            flag::INSIDE_JABU_JABU_BELLY_TREASURE_BOX_WITH_RUTO12.get(),
+            field::INSIDE_JABU_JABU_BELLY_TREASURE_BOX_WITH_RUTO12.get(),
         );
-        let chat = of(&twins, flag::INSIDE_JABU_JABU_BELLY_GET_COMPASS.get());
+        let chat = of(&twins, field::INSIDE_JABU_JABU_BELLY_GET_COMPASS.get());
         assert!(!ruto.is_empty() && !chat.is_empty(), "{ruto:?} {chat:?}");
         let small = (ruto.iter())
             .find(|t| t.sizes.contains(&Size::Small))

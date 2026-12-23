@@ -10,7 +10,7 @@ use ounce_formats::{Byml, BymlDoc, Fields, KEYED, murmur3};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use crate::known::{Name, field, flag};
+use crate::known::{Name, field};
 use crate::value;
 pub use crate::value::Input;
 
@@ -35,7 +35,7 @@ pub const RUPEES: u32 = 0xa77921d7;
 
 const POUCH: &str = "PouchData";
 
-const STOCK: &Name = flag::STOCK_NUM;
+const STOCK: &Name = field::STOCK_NUM;
 
 /// A GameData name's hash, or a hash as given: `0x612320f9`, or
 /// `#612320f9` as `probe data` and the live log print it.
@@ -49,7 +49,7 @@ pub fn hash(name: &str) -> Result<u32> {
 }
 
 /// The table of derived flags.
-const BOOL_EXP: &Name = flag::BOOL_EXP;
+const BOOL_EXP: &Name = field::BOOL_EXP;
 /// The ResetType of a flag that never resets (`NoRespawn`): Gold
 /// Skulltulas, heart pieces, placed rupees. `docs/research/tokens-freestanding-pots.md`.
 const NO_RESPAWN: i64 = 24;
@@ -349,7 +349,7 @@ impl GameData {
             };
             format!(
                 "{} has no entry named or hashed {name}{near}",
-                flag::GAME_DATA
+                field::GAME_DATA
             )
         })?;
         let map = entry.as_map()?;

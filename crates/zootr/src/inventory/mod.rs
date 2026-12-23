@@ -14,7 +14,7 @@ use crate::dungeon::Dungeon;
 use crate::gamedata::{GameData, got_flag, got_key, has_flag, held_key, stock_keys};
 use crate::grid::{CHECKS_ONLY, GRID, KEY_RING, STAND_INS, Section, Slot};
 use crate::keys::{self, KeyPlace};
-use crate::known::{Name, flag, item};
+use crate::known::{Name, field, item};
 use crate::made::Wanted;
 use crate::savefile::{Change, in_save};
 
@@ -50,7 +50,7 @@ fn actors() -> impl Iterator<Item = &'static Name> {
 /// are held or not.
 static KEPT: LazyLock<[(&str, &Name, &str); 4]> = LazyLock::new(|| {
     [
-        (flag::SMALL_KEY_NUM, keys::SMALL, "Small Keys"),
+        (field::SMALL_KEY_NUM, keys::SMALL, "Small Keys"),
         (keys::IS_GET_BOSS_KEY, keys::BOSS, "Boss Key"),
         (keys::IS_GET_MAP, item::DUNGEON_MAP, "Map"),
         (keys::IS_GET_COMPASS, item::DUNGEON_COMPASS, "Compass"),
@@ -369,7 +369,7 @@ pub fn kept_as<'a>(gd: &GameData, actor: &'a str) -> &'a str {
 pub(super) mod tests {
     use super::*;
     use crate::gamedata::stock;
-    use crate::known::{MapName, actor, flag, item, map};
+    use crate::known::{MapName, actor, item, map};
 
     /// Keys as if every actor were its own hash.
     pub(super) fn inventory() -> Inventory {
@@ -505,7 +505,7 @@ pub(super) mod tests {
     #[test]
     fn a_save_fills_each_dungeons_row_and_leaves_missing_items_empty() {
         let held = [
-            (dungeon_hash(map::FOREST_TEMPLE, flag::SMALL_KEY_NUM), 3),
+            (dungeon_hash(map::FOREST_TEMPLE, field::SMALL_KEY_NUM), 3),
             (dungeon_hash(map::FOREST_TEMPLE, keys::IS_GET_BOSS_KEY), 1),
             (dungeon_hash(map::INSIDE_THE_DEKU_TREE, keys::IS_GET_MAP), 1),
         ];
@@ -579,10 +579,10 @@ pub(super) mod tests {
         let change = |m: &str, f: &str, kind: &str, c: &str| {
             Change::new(&GameData::default(), dungeon_hash(m, f), kind, c)
         };
-        let key = change(map::FOREST_TEMPLE, flag::SMALL_KEY_NUM, "Int", "0 -> 5");
+        let key = change(map::FOREST_TEMPLE, field::SMALL_KEY_NUM, "Int", "0 -> 5");
         assert!(inv.change(&key));
         assert!(!inv.change(&key));
-        let key = change(map::FOREST_TEMPLE, flag::SMALL_KEY_NUM, "Int", "5 -> 4");
+        let key = change(map::FOREST_TEMPLE, field::SMALL_KEY_NUM, "Int", "5 -> 4");
         assert!(inv.change(&key));
         let boss = change(
             map::FOREST_TEMPLE,
@@ -597,7 +597,7 @@ pub(super) mod tests {
         // Nothing reads a cell a dungeon leaves empty.
         let none = change(
             map::INSIDE_THE_DEKU_TREE,
-            flag::SMALL_KEY_NUM,
+            field::SMALL_KEY_NUM,
             "Int",
             "0 -> 1",
         );
@@ -650,7 +650,7 @@ pub(super) mod tests {
         assert!(
             missing.is_empty(),
             "no {} entry for {missing:?}",
-            flag::GAME_DATA
+            field::GAME_DATA
         );
         // A count without its `IsGet` leaves the menus blank, and the
         // Bronze Scale's swim reads the count. A soul or a building's key has
@@ -667,7 +667,11 @@ pub(super) mod tests {
             .filter(|k| k.key.is_some_and(|k| gd.entry(k).is_none()))
             .map(|k| k.label.as_str())
             .collect();
-        assert!(lost.is_empty(), "no {} entry for {lost:?}", flag::GAME_DATA);
+        assert!(
+            lost.is_empty(),
+            "no {} entry for {lost:?}",
+            field::GAME_DATA
+        );
     }
 
     #[test]

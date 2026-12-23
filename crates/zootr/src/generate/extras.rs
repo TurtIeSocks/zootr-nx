@@ -190,7 +190,7 @@ impl Extras {
 mod tests {
     use super::*;
     use crate::gamedata::got_flag;
-    use crate::known::{flag, item, map};
+    use crate::known::{field, item, map};
 
     #[test]
     fn extras_round_trip_and_stay_out_of_plain_seeds() {
@@ -201,7 +201,7 @@ mod tests {
             spawn: Some(format!(
                 "{}/{}",
                 map::GRAVEYARD_CHILD,
-                flag::SHADOW_NOCTURNE
+                field::SHADOW_NOCTURNE
             )),
             give: vec![item::GLASS_TRUTH.to_string()],
             release: Some(Release::V100),

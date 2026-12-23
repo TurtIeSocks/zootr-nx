@@ -24,7 +24,7 @@ use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, param, string};
 use crate::gamedata::{GameData, Op};
-use crate::known::{Name, actor, field, flag, flow};
+use crate::known::{FlagName, Name, actor, field, flag, flow};
 use crate::rsdb::{self, Events};
 use crate::shows::{and, by_name};
 use crate::song_events::{self, clone, event_of, target};
@@ -35,7 +35,7 @@ pub const STONE: &Name = actor::OBJ_GOSSIP_STONE_A_01;
 /// (of Bool `bool`, when it's a Bool question), and the case that does.
 struct Rises {
     query: (&'static Name, &'static Name),
-    bool: Option<&'static Name>,
+    bool: Option<&'static FlagName>,
     case: u32,
 }
 

@@ -12,7 +12,7 @@ use crate::ap::names::{item, locations};
 use crate::areas::area;
 use crate::check_names::prefixes;
 use crate::generate::Spot;
-use crate::known::flag;
+use crate::known::actor;
 use crate::placed;
 use crate::places;
 use crate::rules::{Book, rooms::folder};
@@ -92,7 +92,7 @@ pub(super) fn draft(romfs: &Romfs, want: &str) -> Result<()> {
 fn arrivals(romfs: &Romfs, map: &str) -> Result<Vec<(String, [f32; 3])>> {
     Ok(placed::placements_in(romfs, map)?
         .into_iter()
-        .filter(|p| p.name == **flag::START_POS)
+        .filter(|p| p.name == **actor::START_POS)
         .filter_map(|p| Some((p.label?, p.pose.at)))
         .collect())
 }

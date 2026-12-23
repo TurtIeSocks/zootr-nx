@@ -580,6 +580,7 @@ pub const T_BOX_RUPEE_PURPLE: &Name = &n!(0x1a657f4beba599c5);
 pub const T_BOX_RUPEE_RED: &Name = &n!(0x9d47bc8ef1722b46);
 pub const T_BOX_SHIELD_DEKU: &Name = &n!(0xe646c5f2b8e40cce);
 pub const T_BOX_SHIELD_HYLIAN: &Name = &n!(0x7ff664e9a6674cd6);
+pub const WALL_CRACK: &Name = &n!(0x8bf21136cd7ba8f1);
 pub const WEAPON_BOTTLE: &Name = &n!(0xe6ba6d75842520fa);
 pub const WEAPON_DEKU_STICK: &Name = &n!(0x749a344aba405e07);
 pub const WEAPON_LURE: &Name = &n!(0x1f8f366b075f00a0);

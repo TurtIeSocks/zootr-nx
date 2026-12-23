@@ -19,7 +19,7 @@ use crate::actors::row_id;
 use crate::checks::str_field;
 use crate::flows::{self, Model, running, set};
 use crate::gamedata::GameData;
-use crate::known::{Name, field, flag, flow, scene};
+use crate::known::{Name, field, flow, scene};
 use crate::rsdb;
 
 /// The flow with the quest's own progress event, to copy.
@@ -33,7 +33,7 @@ pub const QUIET: &Name = field::IS_IGNORE_CHALLENGE_PROGRESS_UI;
 /// The flow every map change runs, which the hook starts, and the entry the
 /// game starts when a request names none.
 pub const BANC: &Name = scene::SY_BANC_CHANGE_GO;
-pub const ENTRY: &Name = flag::ENTRY_POINT0;
+pub const ENTRY: &Name = flow::ENTRY_POINT0;
 pub const IS_BOOL: (&Name, &Name) = (field::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_BOOL);
 /// The challenge's saved step, an Enum whose values are its steps.
 pub const SAVED: &str = "Step_";

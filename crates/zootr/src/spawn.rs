@@ -10,7 +10,7 @@ use crate::arrivals;
 use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows::{self, Rewrites};
-use crate::known::{MapName, Name, actor, field, flag, flow, map, scene};
+use crate::known::{FlagName, MapName, Name, actor, field, flag, flow, map, scene};
 use crate::opening::{self, GEAR, OPENING, event};
 use crate::world;
 
@@ -85,7 +85,7 @@ fn adult_gear(
         ),
         (flag::PLAYER_STATUS_EQUIP_SHIELD, ""),
     ];
-    let set = |(name, value): (&Name, &str)| -> Result<_> {
+    let set = |(name, value): (&FlagName, &str)| -> Result<_> {
         let (actor, action, mut params) = event(
             &gear,
             flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
@@ -243,7 +243,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let spawn = format!("{}/{}", map::GRAVEYARD_CHILD, flag::SHADOW_NOCTURNE);
+        let spawn = format!("{}/{}", map::GRAVEYARD_CHILD, field::SHADOW_NOCTURNE);
         let (rewrites, flags) = booted(&romfs, &spawn, &[], &[]);
         let root = Graph::parse(&rewrites[&sequence(field::FORMAL_SEQUENCE, "root")]).unwrap();
         let first = node(&root, field::TITLE_MODULE)
@@ -258,7 +258,7 @@ mod tests {
         );
         assert_eq!(
             load.str(field::OVERRIDE_TRAVERSE_START_POS_NAME),
-            Some(flag::SHADOW_NOCTURNE.get())
+            Some(field::SHADOW_NOCTURNE.get())
         );
         // A child map leaves age and gear alone, and the opening keeps
         // nothing set in Kokiri Forest.
@@ -295,7 +295,7 @@ mod tests {
                 format!("{}=false", flag::SEQUENCE_IS_CHILDHOOD),
                 format!("{entered}=true"),
                 format!("{map}=true"),
-                format!("{}.{}=true", field::IS_VISIT_LOCATION, map::MARKET),
+                format!("{}.{}=true", flag::IS_VISIT_LOCATION, map::MARKET),
             ];
             assert_eq!(flags, edits);
             let flow = Flowchart::parse(&rewrites[&flows::rel(OPENING)]);
@@ -304,7 +304,7 @@ mod tests {
         // Each slot's value, from the event that sets it.
         let slots = |flow: &Flowchart| -> Vec<String> {
             let rendered = flows::render(flow);
-            let slot = |name: &Name| {
+            let slot = |name: &FlagName| {
                 let named = format!("{}=\"{}\"", field::GAME_DATA_NAME, name.get());
                 let line = rendered.lines().find(|l| l.contains(&named)).unwrap();
                 let value = line.split(&format!("{}=\"", field::VALUE)).nth(1).unwrap();

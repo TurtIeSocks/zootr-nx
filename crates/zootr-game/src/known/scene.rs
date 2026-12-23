@@ -132,7 +132,6 @@ pub const KOKIRI_0000: &Name = &n!(0x0a7f06d0d67e62e9);
 pub const KOKIRI_0030: &Name = &n!(0x0a820cd0d680a2f2);
 pub const KOKIRI_0045: &Name = &n!(0x0a8c99d0d689e70e);
 pub const KOKIRI_0050: &Name = &n!(0x0a8918d0d686d604);
-pub const KOKIRI_0050_AFTER_NEAR_END: &Name = &n!(0xad45da067967872a);
 pub const KOKIRI_0060: &Name = &n!(0x0a930ad0d68f12bf);
 pub const KOKIRI_0070: &Name = &n!(0x0a9004d0d68cd2b6);
 pub const KOKIRI_0075: &Name = &n!(0x0a9009d0d68cdb35);

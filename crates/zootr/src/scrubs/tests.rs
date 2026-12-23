@@ -101,7 +101,7 @@ fn branch(flow: &Flowchart, item: &str) -> Option<String> {
     let p = |k| param(params, k).map_or(String::new(), str::to_owned);
     let price = held(params, PRICE_PARAM).unwrap();
     assert_eq!(p(SELLER), seller(item), "{item}");
-    Some(format!("{} {:?}", p(flag::ACTOR_NAME), price))
+    Some(format!("{} {:?}", p(field::ACTOR_NAME), price))
 }
 
 /// The price spot `spot`'s talk passes the pouch root, selling `item`.
@@ -201,7 +201,7 @@ fn sales_from(flow: &Flowchart, at: u16) -> Vec<(String, String)> {
         .filter_map(|e| match &flow.events[e as usize].kind {
             EventKind::SubFlow { params, .. } => {
                 let p = |k| param(params, k).map(str::to_owned);
-                Some((p(flag::ACTOR_NAME)?, p(SELLER)?))
+                Some((p(field::ACTOR_NAME)?, p(SELLER)?))
             }
             _ => None,
         })
@@ -229,7 +229,7 @@ fn a_plain_item_sells_through_the_rupee_deduction_and_the_plain_grant() {
         };
         assert_eq!(entry_point, PLAIN_ONE_TIME);
         let named = |key| held_at(&after, call, key).and_then(Value::as_str);
-        assert_eq!(named(flag::ACTOR_NAME), Some(item.get()));
+        assert_eq!(named(field::ACTOR_NAME), Some(item.get()));
         // The price the spot's talk passed.
         assert_eq!(
             held_at(&after, call, PRICE_PARAM),
@@ -254,8 +254,8 @@ fn a_plain_item_sells_through_the_rupee_deduction_and_the_plain_grant() {
         let wait = after.next(*pay).unwrap();
         let grant = after.next(wait).unwrap();
         assert_eq!(action_of(&after, wait), texts(WAIT_PAID));
-        let by = held_at(&after, grant, flag::ACTOR_NAME);
-        assert_eq!(by, Some(&Value::Argument(flag::ACTOR_NAME.to_string())));
+        let by = held_at(&after, grant, field::ACTOR_NAME);
+        assert_eq!(by, Some(&Value::Argument(field::ACTOR_NAME.to_string())));
         assert_eq!(
             held_at(&after, *pay, GAME_DATA).and_then(Value::as_str),
             Some(PRICE.get())
@@ -492,7 +492,7 @@ fn hyrule_fields_riddle_scrub_sells_a_plain_item_through_the_plain_sale() {
         panic!("{sales:?}")
     };
     assert_eq!(
-        held_at(&after, sale, flag::ACTOR_NAME).and_then(Value::as_str),
+        held_at(&after, sale, field::ACTOR_NAME).and_then(Value::as_str),
         Some(SONG.get())
     );
     let hf = SCRUBS[HF_HEART].hash().to_string();
@@ -517,17 +517,17 @@ fn songs_medallions_and_stones_are_plain() {
     needs_names!();
     let songs = [
         "ZeldaLullaby",
-        flag::EPONA_SONG,
-        flag::SARIA_SONG,
-        flag::SUN_SONG,
+        field::EPONA_SONG,
+        field::SARIA_SONG,
+        field::SUN_SONG,
         "TimeSong",
         "StormSong",
-        flag::FOREST_MINUET,
-        flag::FIRE_BOLERO,
-        flag::WATER_SERENADE,
-        flag::SPIRIT_REQUIEM,
-        flag::SHADOW_NOCTURNE,
-        flag::LIGHT_PRELUDE,
+        field::FOREST_MINUET,
+        field::FIRE_BOLERO,
+        field::WATER_SERENADE,
+        field::SPIRIT_REQUIEM,
+        field::SHADOW_NOCTURNE,
+        field::LIGHT_PRELUDE,
         "ScarecrowSong",
     ];
     let medals = ["Forest", "Fire", "Water", "Spirit", "Shadow", "Light"];
@@ -648,7 +648,7 @@ fn riddle_sales(flow: &Flowchart) -> Vec<(String, Vec<String>, bool)> {
                 .map(|&e| sold(flow, e, VALUE))
                 .collect();
             let hearts = opens.iter().any(|e| gauges.contains(e));
-            (sold(flow, sale, flag::ACTOR_NAME), shown, hearts)
+            (sold(flow, sale, field::ACTOR_NAME), shown, hearts)
         })
         .collect()
 }

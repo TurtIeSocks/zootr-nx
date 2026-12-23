@@ -14,11 +14,11 @@ use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites};
-use crate::known::{Name, flag, flow};
+use crate::known::{FlagName, Name, flag, flow};
 
-const FIRST: &Name = flag::MINI_GAME_BOMBCHU_BOWLING_CLEAR_FIRST_TIME;
-const SECOND: &Name = flag::MINI_GAME_BOMBCHU_BOWLING_CLEAR_SECOND_TIME;
-const THIRD: &Name = flag::MINI_GAME_BOMBCHU_BOWLING_CLEAR_THIRD_TIME;
+const FIRST: &FlagName = flag::MINI_GAME_BOMBCHU_BOWLING_CLEAR_FIRST_TIME;
+const SECOND: &FlagName = flag::MINI_GAME_BOMBCHU_BOWLING_CLEAR_SECOND_TIME;
+const THIRD: &FlagName = flag::MINI_GAME_BOMBCHU_BOWLING_CLEAR_THIRD_TIME;
 
 pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, flow::MINI_GAME_BOMBCHU_BOWLING, all_prizes)

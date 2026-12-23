@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 use crate::checks::{
     self, GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field, vec3,
 };
-use crate::known::{Name, actor, field, flag, flow};
+use crate::known::{Name, actor, field, flow};
 use crate::world::{Presence, presence_of};
 
 /// Where a placed actor stands, its `Rotate` angles in radians, and its
@@ -161,7 +161,7 @@ pub fn song_blocks(romfs: &Romfs, map: &str) -> Result<HashMap<u64, bool>> {
         let doc = doc?;
         for a in actors(&doc.root)? {
             let name = str_field(a, GYAML).unwrap_or_default();
-            if name.contains(flag::SONG_OF_TIME_BLOCK.get()) {
+            if name.contains(field::SONG_OF_TIME_BLOCK.get()) {
                 blocks.extend(hash_of(a));
             }
             if name != actor::OBJ_SONG_OF_TIME_SIGN_A_01.get() {

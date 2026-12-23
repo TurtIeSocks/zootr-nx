@@ -17,7 +17,7 @@ use ounce_formats::{Byml, paths};
 use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors, bancs, hash_of, reference, references, str_field};
-use crate::known::{Name, actor, field, flag};
+use crate::known::{Name, actor, field};
 use crate::per_dump::PerDump;
 
 mod age;
@@ -610,7 +610,7 @@ impl World {
                 }
             }
             _ if name == field::HOLD_CHALLENGE_CURRENT_STEP_CHECK_ORDER
-                && out == flag::IS_AFTER =>
+                && out == field::IS_AFTER =>
             {
                 let quest = node.str(field::CHALLENGE_NAME).map(paths::stem);
                 Expr::Atom(Atom::After {

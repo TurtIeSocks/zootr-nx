@@ -23,7 +23,7 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use super::CELLS;
 use crate::checks::{Drop, ItemCheck, TRANSLATE};
 use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, SET_BOOL, string};
-use crate::known::{Name, field, flow};
+use crate::known::{Name, field, flag, flow};
 use crate::pickups::steps;
 use crate::settings::GerudoFortress;
 use crate::{keys, pickups, shows};
@@ -82,7 +82,7 @@ pub fn got(vanilla: &str, item: &str) -> Option<String> {
 pub fn taken(n: usize) -> String {
     format!(
         "{}.{}{n:02}",
-        field::IS_GET_SMALL_KEY_GERUDO_FORTRESS,
+        flag::IS_GET_SMALL_KEY_GERUDO_FORTRESS,
         field::SMALL_KEY
     )
 }
@@ -225,7 +225,7 @@ mod tests {
         assert!(
             carried
                 .iter()
-                .all(|c| c.holder.contains(&**flag::GERUDO_THIEF))
+                .all(|c| c.holder.contains(&**field::GERUDO_THIEF))
         );
     }
 

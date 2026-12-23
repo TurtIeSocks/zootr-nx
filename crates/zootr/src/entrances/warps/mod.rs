@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{SpawnPool, Spawns, Start};
 
-use crate::known::{Name, flag, flow};
+use crate::known::{Name, field, flow};
 use crate::rng::Rng;
 use crate::world::Era;
 
@@ -47,12 +47,12 @@ pub(crate) struct Song {
 }
 
 pub(crate) const SONGS: [Song; 6] = [
-    song(flag::FOREST_MINUET, "Talk_02", "Minuet of Forest"),
-    song(flag::FIRE_BOLERO, "Talk_03", "Bolero of Fire"),
-    song(flag::WATER_SERENADE, "Talk_04", "Serenade of Water"),
-    song(flag::SPIRIT_REQUIEM, "Talk_05", "Requiem of Spirit"),
-    song(flag::SHADOW_NOCTURNE, "Talk_06", "Nocturne of Shadow"),
-    song(flag::LIGHT_PRELUDE, "Talk_07", "Prelude of Light"),
+    song(field::FOREST_MINUET, "Talk_02", "Minuet of Forest"),
+    song(field::FIRE_BOLERO, "Talk_03", "Bolero of Fire"),
+    song(field::WATER_SERENADE, "Talk_04", "Serenade of Water"),
+    song(field::SPIRIT_REQUIEM, "Talk_05", "Requiem of Spirit"),
+    song(field::SHADOW_NOCTURNE, "Talk_06", "Nocturne of Shadow"),
+    song(field::LIGHT_PRELUDE, "Talk_07", "Prelude of Light"),
 ];
 
 const fn song(pad: &'static Name, asks: &'static str, label: &'static str) -> Song {
@@ -171,7 +171,7 @@ fn song_targets(pool: &SpawnPool) -> Vec<Landing> {
 /// owl out of the temple: owls fly a child only.
 fn owl_targets(pool: &SpawnPool) -> Vec<Start> {
     (pool.starts().iter())
-        .filter(|(e, s)| *e == Era::Child && s.spot != flag::LIGHT_PRELUDE.get())
+        .filter(|(e, s)| *e == Era::Child && s.spot != field::LIGHT_PRELUDE.get())
         .map(|(_, s)| s.clone())
         .collect()
 }
@@ -229,7 +229,7 @@ pub(crate) mod tests {
             }
             for owl in warps.owls.values() {
                 assert!(node_of(&owl.map).1.contains(&Era::Child), "{owl:?}");
-                assert_ne!(owl.spot, flag::LIGHT_PRELUDE.get());
+                assert_ne!(owl.spot, field::LIGHT_PRELUDE.get());
                 areas.push(owl.area());
             }
             let distinct: BTreeSet<&str> = areas.iter().copied().collect();

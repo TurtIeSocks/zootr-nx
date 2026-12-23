@@ -27,7 +27,7 @@ use crate::actors::{Tables, pouch_actor};
 use crate::checks::{self, Drop, GYAML};
 use crate::flows::{IS_STRING, Model};
 use crate::heights;
-use crate::known::{Name, field, flag};
+use crate::known::{FlagName, field, flag};
 use crate::made::Items;
 use crate::standins::{Stand, StandIn};
 
@@ -38,7 +38,7 @@ pub use price::{OFFERINGS, Offering, offering, offerings};
 pub use steps::Shelves;
 
 /// The goods' name under the browse cursor.
-const SELECTED: &Name = flag::SHOP_SELECT_ITEM_NAME;
+const SELECTED: &FlagName = flag::SHOP_SELECT_ITEM_NAME;
 
 /// Push the questions which of `goods` is under the cursor onto the shop's
 /// `flow`: each goes to its event, any other to `other`. Returns the first.
@@ -187,7 +187,7 @@ mod tests {
     use crate::actors::*;
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
-    use crate::known::{actor, item};
+    use crate::known::{Name, actor, item};
     use crate::settings::DungeonKeys;
     use crate::settings::NewGame;
     use crate::standins::*;

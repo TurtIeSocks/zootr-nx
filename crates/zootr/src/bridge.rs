@@ -12,13 +12,13 @@ use crate::cutscenes::played_set;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, GameData, Op};
 use crate::goals::Goal;
-use crate::known::{Name, field, flag, flow};
+use crate::known::{FlagName, Name, field, flag, flow};
 use crate::steps;
 
 /// The bridge's logic module arms its walk-in trigger while the Ganon step
 /// is exactly Step01, read as "after Ready and not after this". Nothing else
 /// reads this one.
-pub(crate) const ARMED_UNTIL: &Name = flag::DEFEAT_GANON_IS_AFTER_STEP01_EXP;
+pub(crate) const ARMED_UNTIL: &FlagName = flag::DEFEAT_GANON_IS_AFTER_STEP01_EXP;
 /// The Ganon step from the start, so the trigger is armed whenever the
 /// medallions are in.
 const ARMED: Step = DefeatGanon::Step01;
@@ -44,8 +44,8 @@ const TRIALS: [&str; 6] = ["Light", "Forest", "Water", "Shadow", "Fire", "Spirit
 /// Nothing else: no Ganon step, no bridge.
 pub fn trials_done() -> Vec<String> {
     let mut edits = vec![
-        format!("{}=0", field::INSIDE_GANON_CASTLE_DUNGEON_BARRIER_COUNT),
-        format!("{}=true", field::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR),
+        format!("{}=0", flag::INSIDE_GANON_CASTLE_DUNGEON_BARRIER_COUNT),
+        format!("{}=true", flag::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR),
         format!(
             "{}=true",
             flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090
@@ -119,7 +119,7 @@ mod tests {
     fn medallions_as_before(root: &mut Byml) -> Result<()> {
         let mut unless_all = Vec::new();
         for (i, medal) in MEDALLIONS.iter().enumerate() {
-            let count = murmur3(format!("PouchData.{medal}.{}", flag::STOCK_NUM));
+            let count = murmur3(format!("PouchData.{medal}.{}", field::STOCK_NUM));
             unless_all.push(Op::IntAbove(count, 0));
             if i > 0 {
                 unless_all.push(Op::And);

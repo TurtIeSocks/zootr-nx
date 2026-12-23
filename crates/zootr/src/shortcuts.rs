@@ -12,11 +12,11 @@ use ounce_formats::ainb::{File, Graph, Value};
 use ounce_romfs::ModBuilder;
 
 use crate::graphs::{logic, node, nodes_made};
-use crate::known::{MapName, Name, field, flag, map};
+use crate::known::{FlagName, MapName, Name, field, flag, map};
 use crate::presets::all;
 
 /// What each dungeon keeps once its way is open.
-const FLAGS: [&Name; 22] = [
+const FLAGS: [&FlagName; 22] = [
     // The basement's block in the water. The lobby counts as solved too, or
     // its missing web plays the jingle.
     flag::INSIDE_THE_DEKU_TREE_ROOM_A_CLEARED,

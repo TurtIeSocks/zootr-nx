@@ -41,9 +41,12 @@ const VALUES: Table = &[
     (
         "Link",
         &[
-            ("Rupees", flag::PLAYER_STATUS_CURRENT_RUPEE),
-            ("Max Hearts (4 = One Heart)", flag::PLAYER_STATUS_MAX_LIFE),
-            ("Max Magic", flag::PLAYER_STATUS_MP_MAX),
+            ("Rupees", flag::PLAYER_STATUS_CURRENT_RUPEE.name()),
+            (
+                "Max Hearts (4 = One Heart)",
+                flag::PLAYER_STATUS_MAX_LIFE.name(),
+            ),
+            ("Max Magic", flag::PLAYER_STATUS_MP_MAX.name()),
         ],
     ),
     (
@@ -51,25 +54,28 @@ const VALUES: Table = &[
         &[
             (
                 "Mido Blocking",
-                flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_CHILD_BLOCKER,
+                flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_CHILD_BLOCKER.name(),
             ),
-            ("Kakariko Gate Open", flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN),
-            ("Jabu-Jabu's Mouth Open", flag::JAB_JAB_OPENED_MOUTH),
+            (
+                "Kakariko Gate Open",
+                flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN.name(),
+            ),
+            ("Jabu-Jabu's Mouth Open", flag::JAB_JAB_OPENED_MOUTH.name()),
             (
                 "Door of Time Open",
-                flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED,
+                flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED.name(),
             ),
             (
                 "Water Temple Water Level",
-                field::WATER_TEMPLE_ROOM00_WATER_LEVEL,
+                flag::WATER_TEMPLE_ROOM00_WATER_LEVEL.name(),
             ),
             (
                 "Rainbow Bridge Up",
-                flag::HAVE_PLAYED_EVENT_GANON_CASTLE_ADULT_FIELD_RAINBOW,
+                flag::HAVE_PLAYED_EVENT_GANON_CASTLE_ADULT_FIELD_RAINBOW.name(),
             ),
             (
                 "Ganon's Trials Cleared",
-                field::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR,
+                flag::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR.name(),
             ),
         ],
     ),
@@ -86,7 +92,7 @@ const QUESTS: Table = &[
             ("Goron's Ruby", flow::GET_STONE_OF_FIRE),
             ("Zora's Sapphire", flow::GET_STONE_OF_WATER),
             ("Door of Time", flow::DOOR_OF_TIME),
-            ("Sage of Light", flag::SAGE_OF_LIGHT),
+            ("Sage of Light", field::SAGE_OF_LIGHT),
             ("Sage of Forest", flow::SAGE_OF_FOREST),
             ("Sage of Fire", flow::SAGE_OF_FIRE),
             ("Sage of Water", flow::SAGE_OF_WATER),

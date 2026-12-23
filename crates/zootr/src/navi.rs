@@ -15,7 +15,7 @@ pub const FORCED: [(&Name, &[&Name]); 14] = [
     (
         scene::SY_BANC_CHANGE_ARRIVE,
         &[
-            flag::GET_STONE_OF_FIRE_ARRIVE_FROM_KOKIRI,
+            flow::GET_STONE_OF_FIRE_ARRIVE_FROM_KOKIRI,
             // The ocarina guide on the first walk into Hyrule Field.
             scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD,
         ],
@@ -24,9 +24,9 @@ pub const FORCED: [(&Name, &[&Name]); 14] = [
         flow::NAVI_HINT,
         &[
             flow::HINT_DUNGEON_TUTORIAL_EVENT,
-            flag::HINT_TRIAL,
-            flag::NAVI_HINT_SHIELD_HYLIAN,
-            flag::NAVI_HINT_SHIELD_HYLIAN_BUY_SHOP,
+            flow::HINT_TRIAL,
+            flow::NAVI_HINT_SHIELD_HYLIAN,
+            flow::NAVI_HINT_SHIELD_HYLIAN_BUY_SHOP,
             flow::NAVI_HINT_SHIELD_HYLIAN_PLAY_CHECK,
             flow::NAVI_HINT_SHIELD_HYLIAN_PLAY_CHECK_BUY_SHOP,
         ],
@@ -50,7 +50,7 @@ pub const FORCED: [(&Name, &[&Name]); 14] = [
         flow::GATHERING_TOKEN_GOLD,
         &[
             field::NAVI_GUIDE_GATHERING_TOKEN_GOLD,
-            flag::NAVI_GUIDE_TOKEN_GOLD_OVER10,
+            flow::NAVI_GUIDE_TOKEN_GOLD_OVER10,
         ],
     ),
     (
@@ -61,14 +61,14 @@ pub const FORCED: [(&Name, &[&Name]); 14] = [
         flow::SAGE_OF_SPIRIT,
         &[
             field::SAGE_OF_SPIRIT_NAVI_CRAWL_TUNNEL,
-            flag::NAVI_LEAVE_DUNGEON,
+            flow::NAVI_LEAVE_DUNGEON,
         ],
     ),
     (
         flow::SAGE_OF_FIRE,
         &[
             flow::SAGE_OF_FIRE_NAVI_SCORCHING,
-            flag::SAGE_OF_FIRE_NAVI_CRATER_TALK,
+            flag::SAGE_OF_FIRE_NAVI_CRATER_TALK.name(),
         ],
     ),
     (
@@ -101,7 +101,7 @@ pub const FORCED: [(&Name, &[&Name]); 14] = [
         flow::MINI_GAME_DAMPE_RACE,
         &[
             flow::MINI_GAME_DAMPE_RACE_NAVI_REPEAT,
-            flag::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX,
+            flow::MINI_GAME_DAMPE_RACE_OPEN_GOAL_T_BOX,
         ],
     ),
     (
@@ -251,7 +251,7 @@ fn past(flow: &Flowchart, mut at: u16, talks: &BTreeSet<u16>) -> Result<Option<u
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{field, flag, flow, scene};
+    use crate::known::{FlagName, field, flag, flow, scene};
 
     fn quieted() -> Option<(Romfs, Rewrites)> {
         let romfs = crate::game::dev_dump()?;
@@ -307,7 +307,7 @@ mod tests {
             return;
         };
         let door = parse(&rewrites, flow::DOOR_OF_TIME);
-        assert!(talks(&door, &[flag::CHECK_SPIRIT_STONE_BASE]) > 0);
+        assert!(talks(&door, &[flow::CHECK_SPIRIT_STONE_BASE]) > 0);
         assert!(!rewrites.contains_key(&flows::rel(flow::FIELD_PLANT_MAGIC_BEAN)));
         let soil = flows::load(&romfs, flow::FIELD_PLANT_MAGIC_BEAN)
             .unwrap()
@@ -343,10 +343,10 @@ mod tests {
         let Some((_, rewrites)) = quieted() else {
             return;
         };
-        const FLAG: &Name =
+        const FLAG: &FlagName =
             flag::HAVE_TALKED_SPECIAL_DM_SY_BANC_CHANGE_ARRIVE_GET_STONE_OF_FIRE_ARRIVE_FROM_KOKIRI_EVENT312;
         let flow = parse(&rewrites, scene::SY_BANC_CHANGE_ARRIVE);
-        let sets = reached(&flow, &[flag::GET_STONE_OF_FIRE_ARRIVE_FROM_KOKIRI])
+        let sets = reached(&flow, &[flow::GET_STONE_OF_FIRE_ARRIVE_FROM_KOKIRI])
             .unwrap()
             .into_iter()
             .any(|e| match &flow.events[e as usize].kind {

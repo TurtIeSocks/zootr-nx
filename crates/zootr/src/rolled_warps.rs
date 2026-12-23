@@ -93,7 +93,7 @@ fn songs(f: &mut Flowchart, warps: &Warps) -> Result<()> {
     flows::set(
         params,
         field::NEXT_START_POS,
-        flows::string(crate::known::flag::SPIRIT_REQUIEM),
+        flows::string(crate::known::field::SPIRIT_REQUIEM),
     )?;
     Ok(())
 }

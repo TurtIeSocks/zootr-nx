@@ -156,13 +156,13 @@ mod tests {
                     r#"call {}::{}({}="Item_A")"#,
                     flow::GET_POUCH_CONTENT,
                     flow::GET_POUCH_CONTENT_BY_ACTOR_NAME,
-                    flag::ACTOR_NAME
+                    field::ACTOR_NAME
                 ),
                 &format!(
                     r#"call {}::{}({}="Item_B")"#,
                     flow::GET_POUCH_CONTENT,
                     flow::GET_POUCH_CONTENT_BY_ACTOR_NAME,
-                    flag::ACTOR_NAME
+                    field::ACTOR_NAME
                 ),
                 &format!(
                     r#"{}.{}({}="{}" Index=-1 Value=true)"#,
@@ -211,7 +211,7 @@ mod tests {
             let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
             let ran = chain(&flow);
             assert!(
-                ran[0].contains(&format!(r#"{}="Item_A""#, flag::ACTOR_NAME)),
+                ran[0].contains(&format!(r#"{}="Item_A""#, field::ACTOR_NAME)),
                 "{}: {ran:?}",
                 gift.flow
             );

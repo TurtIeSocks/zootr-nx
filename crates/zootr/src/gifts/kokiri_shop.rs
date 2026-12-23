@@ -68,7 +68,7 @@ fn present(f: &Flowchart) -> Result<u16> {
 }
 
 /// The one event setting the Bool `name`.
-fn sets(f: &Flowchart, name: &Name) -> Result<u16> {
+fn sets(f: &Flowchart, name: &FlagName) -> Result<u16> {
     let sets = flows::running_on(f, SET_BOOL, GAME_DATA, name);
     flows::one(f, sets, format_args!("sets of {name}"))
 }

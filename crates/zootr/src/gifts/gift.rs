@@ -6,7 +6,7 @@ use ounce_formats::Flowchart;
 
 use super::{Call, GIFTS, frogs, granny, pedestal, said, scene_marks};
 use crate::flows::{self, Rewrites};
-use crate::known::{MapName, Name, actor, flow, scene};
+use crate::known::{FlagName, MapName, Name, actor, flow, scene};
 use crate::settings::{
     At, DungeonRewards, Frogs, GerudoFortress, LinksPocket, Setting, Words, past_rauru,
 };
@@ -40,7 +40,7 @@ pub enum How {
     /// Bool set once it's given, if the game sets one.
     Calls {
         call: &'static [Call],
-        found: Option<&'static Name>,
+        found: Option<&'static FlagName>,
     },
     /// For a cutscene that can't hold the grant: each call to `call` naming
     /// the item is emptied, and `caller`, the flow that starts the cutscene,
@@ -51,7 +51,7 @@ pub enum How {
     Later {
         call: &'static [Call],
         caller: &'static Name,
-        found: &'static Name,
+        found: &'static FlagName,
     },
     /// No grant in the vanilla game: `trade_chain` adds one, of the dealt
     /// item, to the giver's flow and to each flow in `also`, where the same
@@ -67,7 +67,7 @@ pub enum How {
         call: &'static [Call],
         sold: &'static Name,
         price: i32,
-        found: Option<&'static Name>,
+        found: Option<&'static FlagName>,
         gate: Option<Edit>,
         shop: Edit,
     },

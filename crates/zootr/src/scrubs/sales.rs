@@ -24,7 +24,7 @@ use crate::flows::{
 };
 use crate::gifts::levels::Level;
 use crate::known::field::VALUE;
-use crate::known::{actor, field, flag};
+use crate::known::{actor, field};
 use crate::prices::Asking;
 use crate::settings::Scrubs;
 
@@ -126,7 +126,7 @@ fn set_sale(sale: &mut EventKind, item: &str, price: Value) -> Result<()> {
         *entry_point = PLAIN_ONE_TIME.into();
     }
     let params = params_mut(sale);
-    flows::set(params, flag::ACTOR_NAME, string(item))?;
+    flows::set(params, field::ACTOR_NAME, string(item))?;
     flows::set(params, PRICE_PARAM, price)?;
     flows::set(params, SELLER, string(&seller(item)))
 }
@@ -167,7 +167,7 @@ fn open(flow: &mut Flowchart, opens: &[u16], shown: u16, sale: u16) -> Result<u1
     let EventKind::SubFlow { params, .. } = kind else {
         bail!("event {sale} isn't a sale")
     };
-    let item = param(params, flag::ACTOR_NAME)
+    let item = param(params, field::ACTOR_NAME)
         .context("a sale names no item")?
         .to_owned();
     let hearts = [actor::OBJ_HEART_PIECE, actor::OBJ_HEART_CONTAINER]

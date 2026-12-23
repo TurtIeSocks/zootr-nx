@@ -134,7 +134,7 @@ pub enum Piece {
 #[derive(Clone, Copy)]
 pub struct Tagged {
     pub file: &'static str,
-    pub name: &'static crate::known::Name,
+    pub name: &'static crate::known::FlagName,
     pub kind: u16,
 }
 

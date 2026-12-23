@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 use super::inputs::{Scope, Whole};
 use super::tuning::NEAR;
 use crate::derive::words;
-use crate::known::{actor, field, flag, map as maps};
+use crate::known::{actor, field, map as maps};
 use crate::nav::Level;
 use crate::placed::Placement;
 use crate::rules::Book;
@@ -34,7 +34,7 @@ pub(crate) fn exit_markers<'p>(placed: &[&'p Placement], label: &str) -> Vec<&'p
     let Some(trigger) = trigger else {
         return vec![];
     };
-    let starts = || (placed.iter().copied()).filter(|p| is(p, flag::START_POS));
+    let starts = || (placed.iter().copied()).filter(|p| is(p, actor::START_POS));
     let named = starts().find(|s| s.label.as_deref() == Some(label));
     let below = starts()
         .filter(|s| s.pose.at[1] <= trigger.pose.at[1])
@@ -79,7 +79,7 @@ pub(super) fn place(
     };
     let placed: Vec<&Placement> = level.placed.iter().chain(&jabu.0).collect();
     let starts: Vec<&Placement> = (placed.iter().copied())
-        .filter(|p| p.name == flag::START_POS.get())
+        .filter(|p| p.name == actor::START_POS.get())
         .collect();
     let exit_placed = |label: &str| {
         exit_markers(&placed, label)

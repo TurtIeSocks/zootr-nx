@@ -448,7 +448,7 @@ mod tests {
     use crate::dungeon::Dungeon;
     use crate::game::dev_dump;
     use crate::key_tints;
-    use crate::known::{field, flag, item};
+    use crate::known::{field, item};
     use crate::paths::model_path;
     use ounce_formats::{Msbt, Part};
     use roead::sarc::Sarc;
@@ -579,7 +579,7 @@ mod tests {
         let deal = deal.get(field::POUCH_SPECIAL_DEAL.get()).unwrap();
         assert_eq!(deal.as_string().unwrap(), PLAIN_DEAL);
         let actor = row(&tables.actor, copy).unwrap();
-        let called = actor.get(flag::ACTOR_NAME.get()).unwrap();
+        let called = actor.get(field::ACTOR_NAME.get()).unwrap();
         assert_eq!(called.as_string().unwrap(), copy);
     }
 

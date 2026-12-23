@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 
 use crate::area_volumes::Regions;
 use crate::generate::Spot;
-use crate::known::flag;
+use crate::known::actor;
 use crate::per_dump::PerDump;
 
 /// The pause-map area of each stone in `names`, the stones' order: where
@@ -79,7 +79,7 @@ impl Arrivals {
             let placed = crate::placed::placed_by_map(romfs, |_| true)?;
             let points = placed.into_iter().flat_map(|(map, placed)| {
                 (placed.into_iter())
-                    .filter(|p| p.name == **flag::START_POS)
+                    .filter(|p| p.name == **actor::START_POS)
                     .filter_map(move |p| Some(((map.clone(), p.label?), p.pose.at)))
             });
             Ok(Arc::new(points.collect()))

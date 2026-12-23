@@ -5,7 +5,7 @@
 //! `placements`, and the edits to the shared flow in `events` and `sales`.
 use std::sync::LazyLock;
 
-use crate::known::{Name, actor, field, flag, flow, scene};
+use crate::known::{FlagName, Name, actor, field, flag, flow, scene};
 
 /// The placed actor every Business Scrub check is.
 pub const ACTOR: &Name = actor::ENEMY_SCRUB_BUSINESS;
@@ -34,14 +34,14 @@ const HEART_GAUGE: (&Name, &Name) = (
     flow::EVENT_TRIGGER_SET_DISPLAY_HEART_GAUGE,
 );
 const WAIT_PAID: (&Name, &Name) = (field::UI_SYSTEM_ACTOR, flow::EVENT_WAIT_STABLE_NUM_DISPLAY);
-const PRICE: &Name = flag::SIMPLE_SHOP_PRICE;
+const PRICE: &FlagName = flag::SIMPLE_SHOP_PRICE;
 /// The sale call's price, which `PRICE` takes and the seller line shows.
 const PRICE_PARAM: &str = "Price";
 /// Set by a sale Link paid for, and asked after the pouch root returns.
-const BOUGHT: &Name = flag::SCRUB_BUSINESS_BUY_SUCCESS;
+const BOUGHT: &FlagName = flag::SCRUB_BUSINESS_BUY_SUCCESS;
 /// A one-time talk: the pouch root, then whether Link paid, then its sold
 /// flag. Each spot's entry copies the last two.
-const SOLD_LIKE: &Name = flag::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01;
+const SOLD_LIKE: &Name = flow::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01;
 /// What the scrub's talk starts with, to find the talk's `TEMP` write.
 const WRITE_ITEM: (&Name, &Name) = (
     ACTOR,
@@ -51,14 +51,14 @@ const SET_STRING: (&Name, &Name) = (
     field::GAME_DATA_ACTOR,
     flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
 );
-const TEMP: &Name = flag::SCRUB_BUSINESS_TEMP_ITEM_NAME_00;
-const SELECTED: &Name = flag::SHOP_SELECT_ITEM_NAME;
+const TEMP: &FlagName = flag::SCRUB_BUSINESS_TEMP_ITEM_NAME_00;
+const SELECTED: &FlagName = flag::SHOP_SELECT_ITEM_NAME;
 pub(crate) const HEART: &Name = actor::OBJ_HEART_PIECE;
 /// The vanilla chain's first compare.
 const HEAD: &Name = HEART;
 const ITEM: &Name = field::SCRUB_BUSINESS_SHOP_ITEM_ACTOR_NAME0;
 const TALK: &Name = field::TALK_EVENT_NAME;
-const NAME: &Name = flag::ACTOR_NAME;
+const NAME: &Name = field::ACTOR_NAME;
 const ATTACKED: &Name = field::ATTACKED_EVENT_NAME;
 const SELLER: &Name = flow::SELLER_MESSAGE_ID;
 /// The message file holding the seller lines.
