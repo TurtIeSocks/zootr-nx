@@ -95,7 +95,7 @@ fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
 }
 
 /// The piece's lines, in the small key's lines' places.
-pub fn captions(hunt: Option<Hunt>) -> Copies<'static> {
+fn captions(hunt: Option<Hunt>) -> Copies<'static> {
     let lines = |hunt: Hunt| {
         [
             ENGLISH.to_owned(),
@@ -134,6 +134,7 @@ pub static OURS: Made = Made {
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: None,
+    captions: Some(|new_game, _| captions(new_game.hunt)),
     icon: None,
     models: Some(|romfs| Ok(vec![own_model(romfs)?])),
     looks: &[],

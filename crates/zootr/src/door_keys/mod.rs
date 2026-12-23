@@ -11,7 +11,7 @@ use ounce_formats::{Byml, Texture, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
-use crate::buildings::{ACTORS, BUILDINGS, Building, NAMES, is_key};
+use crate::buildings::{ACTORS, BUILDINGS, NAMES, is_key};
 use crate::copies;
 use crate::gamedata;
 use crate::key_tints::SMALL_LOOK;
@@ -55,9 +55,10 @@ pub fn lacked(new_game: &NewGame) -> impl Iterator<Item = &'static Name> + use<>
 
 /// The keys a seed writes: all with the doors locked, and any among
 /// `items`, what its checks give or show.
-fn made(new_game: &NewGame, items: &[&str]) -> Vec<&'static Building> {
-    (BUILDINGS.iter())
-        .filter(|b| locked(new_game) || items.contains(&b.actor))
+fn made(new_game: &NewGame, items: &[&str]) -> Vec<&'static str> {
+    let on = locked(new_game);
+    (NAMES.into_iter())
+        .filter(|n| on || items.contains(n))
         .collect()
 }
 
@@ -127,10 +128,10 @@ pub fn place(romfs: &Romfs, rel: &str, root: &mut Byml, new_game: &NewGame) -> R
     Ok(locked(new_game) && locks::place(romfs, rel, root)?)
 }
 
-/// The text each key the seed has shows, in the small key's lines' places.
-pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) -> Copies<'static> {
-    let items: Vec<&str> = items.collect();
-    let new = made(new_game, &items).into_iter().flat_map(|b| {
+/// The text each key of `names` shows, in the small key's lines' places.
+fn captions(names: &[&str]) -> Copies<'static> {
+    let keys = BUILDINGS.iter().filter(|b| names.contains(&b.actor));
+    let new = keys.flat_map(|b| {
         let lines = [
             b.english.to_owned(),
             format!("You got {}!", b.called()),
@@ -144,13 +145,11 @@ pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) ->
 /// The buildings' keys.
 pub static OURS: Made = Made {
     names: || NAMES.to_vec(),
-    in_seed: |new_game, items| {
-        let made = made(new_game, items);
-        made.iter().map(|b| b.actor).collect()
-    },
+    in_seed: made,
     pack: |romfs, item, _| copy_pack(romfs, item),
     write,
     game_data: Some(game_data),
+    captions: Some(|_, names| captions(names)),
     icon: Some(|romfs, _| icon(romfs)),
     models: None,
     looks: &[(&LOOK, None)],

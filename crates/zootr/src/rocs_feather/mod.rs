@@ -76,7 +76,7 @@ fn game_data(root: &mut Byml) -> Result<()> {
 /// the Stone's deal, which had the Equipment page show the feather's cell
 /// only while Link held the Stone, and what the Stone wears: equipping
 /// the feather put the Stone on Link's head.
-pub fn rows(tables: &mut Tables) -> Result<()> {
+fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(NAME, LIKE)?;
     tables.name_itself(NAME)?;
     tables.plain_deal(&[NAME.to_owned()])?;
@@ -135,6 +135,7 @@ pub static OURS: Made = Made {
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: Some(|root, _| game_data(root)),
+    captions: None,
     icon: Some(|romfs, _| icon(romfs)),
     models: Some(|romfs| Ok(vec![own_model(romfs)?])),
     looks: &[],

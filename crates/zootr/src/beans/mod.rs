@@ -118,7 +118,7 @@ fn row_id(row: &BymlMap) -> Option<&str> {
 }
 
 /// The pack's get line, with Beans shuffled.
-pub fn captions(beans: Beans) -> Copies<'static> {
+fn captions(beans: Beans) -> Copies<'static> {
     let label = format!("{}{}", item::MAGIC_BEAN, TEXT_PARTS[1]);
     let new = (beans == Beans::Shuffled).then(|| CopyLine {
         sources: vec![label.clone()],
@@ -184,6 +184,7 @@ pub static OURS: Made = Made {
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: Some(|root, _| game_data(root)),
+    captions: Some(|new_game, _| captions(new_game.beans)),
     icon: None,
     models: None,
     looks: &[],

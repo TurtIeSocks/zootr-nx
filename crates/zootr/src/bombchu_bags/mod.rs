@@ -243,6 +243,7 @@ pub static OURS: Made = Made {
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: Some(|root, _| game_data(root)),
+    captions: None,
     icon: Some(icon),
     models: Some(|romfs| Ok(vec![own_model(romfs)?])),
     looks: &[(&LOOKS[1], Some(2)), (&LOOKS[2], Some(3))],

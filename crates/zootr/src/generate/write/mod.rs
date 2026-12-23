@@ -27,6 +27,7 @@ use crate::gamedata::{GameData, Op};
 use crate::goals::Gate;
 use crate::hints::{Dedicated, Hint};
 use crate::keys::KeyModes;
+use crate::made::Wanted;
 use crate::narrowing::maps_move;
 use crate::progress::Run;
 use crate::progressive::Lines;
@@ -628,15 +629,9 @@ fn write_text(
     if new_game.shop_slots.is_some() {
         copies.push(shops::captions(romfs, shelves, &new_game.foreign)?);
     }
-    copies.extend([
-        starter_bags::captions(new_game),
-        crate::beans::captions(new_game.beans),
-        crate::souls::captions(new_game, given(new_game, drops)),
-        crate::hunt::piece::captions(new_game.hunt),
-        crate::door_keys::captions(new_game, given(new_game, drops)),
-        notice::banners(),
-        notice::senders(&new_game.players),
-    ]);
+    copies.push(starter_bags::captions(new_game));
+    copies.extend(Wanted::in_seed(new_game, given(new_game, drops)).captions(new_game));
+    copies.extend([notice::banners(), notice::senders(&new_game.players)]);
     if crate::door_keys::locked(new_game) {
         copies.push(crate::door_keys::lines::captions());
     }

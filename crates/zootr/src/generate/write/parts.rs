@@ -4,7 +4,6 @@
 use super::*;
 use crate::actors;
 use crate::bronze_scale;
-use crate::made::Wanted;
 use crate::settings::Setting;
 
 /// What `write_mod`'s passes share: the seed, and what's read and worked

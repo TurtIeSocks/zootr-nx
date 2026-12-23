@@ -182,7 +182,7 @@ pub fn text() -> [CopyLine; 2] {
 
 /// The copy's rows, the Adult's Wallet's showing the Kokiri Wallet and
 /// holding 200, and the game's Kokiri Wallet row holding nothing.
-pub fn rows(tables: &mut Tables) -> Result<()> {
+fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(NAME, LIKE)?;
     tables.name_itself(NAME)?;
     let shows = shows();
@@ -211,6 +211,7 @@ pub static OURS: Made = Made {
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: Some(|root, _| game_data(root)),
+    captions: None,
     icon: None,
     models: None,
     looks: &[],

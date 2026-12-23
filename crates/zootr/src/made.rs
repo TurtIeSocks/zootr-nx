@@ -14,6 +14,7 @@ use crate::keys::KeyModes;
 use crate::known::Name;
 use crate::paint::Look;
 use crate::settings::NewGame;
+use crate::text::Copies;
 use crate::{
     beans, bombchu_bags, bronze_scale, door_keys, foreign, hunt, key_tints, magic, map_copies,
     power_bracelet, rocs_feather, silver, souls, starter_bags,
@@ -76,6 +77,9 @@ pub struct Made {
     pub write: Write,
     /// The entries the save keeps these names under.
     pub game_data: Option<Save>,
+    /// What the game says of these names, where a seed of this new game
+    /// has them.
+    pub captions: Option<fn(&NewGame, names: &[&str]) -> Copies<'static>>,
     /// `item`'s icon, where it's painted.
     pub icon: Option<fn(&Romfs, item: &str) -> Result<Texture>>,
     /// The models with a mesh of their own, as the seed writes them.
@@ -88,8 +92,8 @@ pub struct Made {
 /// where another look shares its prefix (`None`: any number).
 pub(crate) type Painted = (&'static Look, Option<usize>);
 
-/// Every item of our own. In the order a seed's game data lists them, which
-/// is the order its file has them in.
+/// Every item of our own, in the order a seed's game data and text list
+/// them: both files keep the order they're added in.
 pub static OURS: [&Made; 10] = [
     &bombchu_bags::OURS,
     &magic::meter::OURS,
@@ -99,8 +103,8 @@ pub static OURS: [&Made; 10] = [
     &bronze_scale::OURS,
     &rocs_feather::OURS,
     &souls::OURS,
-    &door_keys::OURS,
     &hunt::piece::OURS,
+    &door_keys::OURS,
 ];
 
 /// `names`, each its own text.
@@ -143,6 +147,11 @@ impl Wanted {
         tables: &mut Tables,
     ) -> Result<()> {
         (self.0.iter()).try_for_each(|(m, names)| (m.write)(romfs, builder, tables, names))
+    }
+
+    /// What a seed of `new_game` says of them.
+    pub fn captions(&self, new_game: &NewGame) -> impl Iterator<Item = Copies<'static>> {
+        (self.0.iter()).filter_map(move |(m, names)| Some(m.captions?(new_game, names)))
     }
 
     /// Adds what the save keeps them under to the game data `root`.

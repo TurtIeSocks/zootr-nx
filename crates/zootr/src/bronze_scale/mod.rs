@@ -136,7 +136,7 @@ fn game_data(root: &mut Byml) -> Result<()> {
 }
 
 /// Its rows: the Silver Scale's, with no dive depth.
-pub fn rows(tables: &mut Tables) -> Result<()> {
+fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(NAME, LIKE)?;
     tables.name_itself(NAME)?;
     tables.show(NAME, LIKE, &model())?;
@@ -191,6 +191,7 @@ pub static OURS: Made = Made {
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: Some(|root, _| game_data(root)),
+    captions: None,
     icon: Some(|romfs, _| icon(romfs)),
     models: None,
     looks: &[(&LOOK, None)],

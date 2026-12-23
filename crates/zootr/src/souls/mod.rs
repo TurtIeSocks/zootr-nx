@@ -172,9 +172,10 @@ pub fn unshuffled(new_game: &NewGame) -> impl Iterator<Item = &'static Name> + u
 
 /// The souls a seed writes: those it shuffles, and any among `items`, what
 /// its checks give or show.
-fn made(new_game: &NewGame, items: &[&str]) -> Vec<&'static Soul> {
+fn made(new_game: &NewGame, items: &[&str]) -> Vec<&'static str> {
     (SOULS.iter())
         .filter(|s| new_game.on.has(s.setting) || items.contains(&s.name.get()))
+        .map(|s| s.name.get())
         .collect()
 }
 
@@ -231,10 +232,10 @@ fn game_data(root: &mut Byml, names: &[&str]) -> Result<()> {
     gamedata::join_structs(root, SMALL.get(), &owned(names))
 }
 
-/// The text each soul the seed has shows, in the small key's lines' places.
-pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) -> Copies<'static> {
-    let items: Vec<&str> = items.collect();
-    let new = made(new_game, &items).into_iter().flat_map(|s| {
+/// The text each soul of `names` shows, in the small key's lines' places.
+fn captions(names: &[&str]) -> Copies<'static> {
+    let souls = names.iter().filter_map(|n| numbered(n));
+    let new = souls.flat_map(|(_, s)| {
         let lines = [
             s.english.to_owned(),
             format!("You got {}!", s.english),
@@ -315,13 +316,11 @@ fn blend(t: &Texture, x: f32, y: f32) -> [u8; 4] {
 /// The bosses' souls.
 pub static OURS: Made = Made {
     names: || SOULS.map(|s| s.name.get()).to_vec(),
-    in_seed: |new_game, items| {
-        let made = made(new_game, items);
-        made.iter().map(|s| s.name.get()).collect()
-    },
+    in_seed: made,
     pack: copy_pack,
     write,
     game_data: Some(game_data),
+    captions: Some(|_, names| captions(names)),
     icon: Some(icon),
     models: Some(own_models),
     looks: &[],

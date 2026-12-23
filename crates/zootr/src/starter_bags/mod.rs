@@ -16,7 +16,7 @@ use crate::text::{Copies, CopyLine, Says};
 
 mod wallet;
 pub use wallet::{
-    CAP as WALLET_CAP, NAME as WALLET_NAME, OURS as WALLET_OURS, WALLET, rows as wallet_rows,
+    CAP as WALLET_CAP, NAME as WALLET_NAME, OURS as WALLET_OURS, WALLET,
     take_in_opening as take_wallet,
 };
 
