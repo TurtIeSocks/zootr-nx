@@ -323,7 +323,7 @@ mod tests {
         let EventKind::Switch { ref cases, .. } = flow.events[choice as usize].kind else {
             panic!("the choice is a switch")
         };
-        let [(0, go)] = cases[..] else {
+        let [(EventKind::YES, go)] = cases[..] else {
             panic!("{cases:?}")
         };
         use zootr_hook::rescue::{EVENT, TOLD};
@@ -365,7 +365,7 @@ mod tests {
         let EventKind::Switch { ref cases, .. } = flow.events[choice as usize].kind else {
             panic!("the choice is a switch")
         };
-        let [(0, go)] = cases[..] else {
+        let [(EventKind::YES, go)] = cases[..] else {
             panic!("only Yes goes on: {cases:?}")
         };
         let EventKind::Switch { ref cases, .. } = flow.events[go as usize].kind else {
@@ -375,7 +375,7 @@ mod tests {
             value(&flow, go, field::BOOL_VALUE),
             &Value::Argument(arg(ARG_WARP))
         );
-        let [(0, warp), (1, exit)] = cases[..] else {
+        let [(EventKind::YES, warp), (EventKind::NO, exit)] = cases[..] else {
             panic!("{cases:?}")
         };
         assert_eq!(

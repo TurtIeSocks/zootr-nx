@@ -369,7 +369,7 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)], scrubs: Asking) -> R
         let mark = flow.push(mark);
         let mut ask = flow.events[paid as usize].kind.clone();
         if let EventKind::Switch { cases, .. } = &mut ask {
-            *cases = vec![(0, mark)];
+            *cases = vec![(EventKind::YES, mark)];
         }
         let ask = flow.push(ask);
         let mut call = match s.branch {

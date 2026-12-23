@@ -177,7 +177,7 @@ mod tests {
                 let building = BUILDINGS.iter().find(|b| b.item == key).unwrap();
                 let held = format!("{:?}", flows::params_of(&after.events[at as usize].kind));
                 assert!(held.contains(&got_flag(building.actor)), "{name}");
-                let [(0, yes), (1, no)] = cases(at)[..] else {
+                let [(EventKind::YES, yes), (EventKind::NO, no)] = cases(at)[..] else {
                     panic!("{name} has other answers");
                 };
                 assert_eq!(yes, before, "{name}");

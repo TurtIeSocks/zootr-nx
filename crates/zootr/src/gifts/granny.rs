@@ -79,8 +79,18 @@ pub(super) fn open(
             (GAME_DATA.to_string(), string(PRICE_INT)),
         ],
     )?;
-    let can_pay = copy(flow, has, |p| priced(p, price), vec![(0, pay), (1, lack)])?;
-    let asks = copy(flow, choice, |_| Ok(()), vec![(0, can_pay), (1, no)])?;
+    let can_pay = copy(
+        flow,
+        has,
+        |p| priced(p, price),
+        vec![(EventKind::YES, pay), (EventKind::NO, lack)],
+    )?;
+    let asks = copy(
+        flow,
+        choice,
+        |_| Ok(()),
+        vec![(EventKind::YES, can_pay), (EventKind::NO, no)],
+    )?;
     let says = copy_action(flow, offer, Some(asks), |p| {
         flows::set(p, MESSAGE, string(&lines::granny_offer()))?;
         // The scrub's line picks its buy and no as a scrub's talk does:

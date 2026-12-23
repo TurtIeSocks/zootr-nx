@@ -223,7 +223,7 @@ fn after_the_right_melody_the_milk_asks_the_bool_its_caller_passes() {
     for at in melodies(&before) {
         let right = before.case(at, EventKind::YES).unwrap();
         let (now, _) = cases(&flow, at);
-        let [(0, gate), (1, wrong)] = now[..] else {
+        let [(EventKind::YES, gate), (EventKind::NO, wrong)] = now[..] else {
             panic!("{now:?}")
         };
         assert_eq!(before.case(at, EventKind::NO).unwrap(), wrong);
@@ -231,7 +231,7 @@ fn after_the_right_melody_the_milk_asks_the_bool_its_caller_passes() {
         let (asked, params) = cases(&flow, gate);
         assert_eq!(flows::held(&params, GAME_DATA), Some(&argument(ARG_FLAG)));
         // Set: the milk as before.
-        let [(0, set), (1, unset)] = asked[..] else {
+        let [(EventKind::YES, set), (EventKind::NO, unset)] = asked[..] else {
             panic!("{asked:?}")
         };
         assert_eq!(set, right);

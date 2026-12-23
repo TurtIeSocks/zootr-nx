@@ -219,12 +219,12 @@ fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
         assert_eq!(runs(&flow, head), flows::said(IS_BOOL));
         let (cases, params) = switch(head);
         assert_eq!(named(&params, GAME_DATA), f.landed());
-        let [(0, got), (1, skip)] = cases[..] else {
+        let [(EventKind::YES, got), (EventKind::NO, skip)] = cases[..] else {
             panic!("{cases:?}")
         };
         let (cases, params) = switch(got);
         assert_eq!(named(&params, GAME_DATA), f.got());
-        let [(0, done), (1, mark)] = cases[..] else {
+        let [(EventKind::YES, done), (EventKind::NO, mark)] = cases[..] else {
             panic!("{cases:?}")
         };
         assert_eq!(done, skip, "a fish got, or not landed, goes on alike");

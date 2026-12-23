@@ -388,16 +388,14 @@ mod tests {
                 .unwrap()
                 .contains(&ask)
         );
-        let EventKind::Switch { params, cases, .. } = &flow.events[ask as usize].kind else {
-            unreachable!("a switch runs the query")
-        };
+        let params = flows::params_of(&flow.events[ask as usize].kind).unwrap();
         assert_eq!(
             flows::param(params, field::GAME_DATA_NAME),
             Some(FOREST_STARTED.get())
         );
-        let (started, step) = (cases[0], cases[1]);
-        assert_eq!(started, (0, adult));
-        let EventKind::Action { next, params, .. } = &flow.events[step.1 as usize].kind else {
+        assert_eq!(flow.case(ask, EventKind::YES).unwrap(), adult);
+        let step = flow.case(ask, EventKind::NO).unwrap();
+        let EventKind::Action { next, params, .. } = &flow.events[step as usize].kind else {
             panic!("the step isn't an action")
         };
         assert_eq!(*next, Some(adult));

@@ -156,7 +156,7 @@ pub const GRANT: (&Name, &Name) = (
     flow::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT,
 );
 /// The item a `GRANT` adds.
-pub const ACTOR: &str = "Actor";
+pub const ACTOR: &Name = field::ACTOR;
 /// How many a `GRANT` adds, or takes when negative.
 pub const NUM: &str = "Num";
 /// The param naming the GameData entry an event reads or sets.

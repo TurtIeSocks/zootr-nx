@@ -384,7 +384,7 @@ mod tests {
                 panic!("no ask")
             };
             assert_eq!(flows::param(params, flows::GAME_DATA), Some(&**PAST_FIRST));
-            assert_eq!(cases, &[(0, was.unwrap()), (1, e)]);
+            assert_eq!(cases, &[(EventKind::YES, was.unwrap()), (EventKind::NO, e)]);
             assert_eq!(flow.links_to(head), before.links_to(e));
         }
     }

@@ -57,7 +57,7 @@ const DOOR_EVENTS: [&Name; 4] = [
     field::OPEN_CHAIN_SHUTTER_EVENT,
 ];
 
-/// The query whether this is the boss rush. Case 0 is yes.
+/// The query whether this is the boss rush.
 const IS_DREAM: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_QUERY_IS_DREAM_WORLD);
 
 /// What puts Link on his mark.
@@ -224,7 +224,7 @@ mod tests {
             let EventKind::Switch { cases, .. } = &flow.events[main.unwrap() as usize].kind else {
                 panic!("{} doesn't ask for the boss rush", intro.event);
             };
-            let [(0, dream), (1, arrival)] = cases[..] else {
+            let [(EventKind::YES, dream), (EventKind::NO, arrival)] = cases[..] else {
                 panic!("{cases:?}");
             };
             // What each half runs: the door's end, then the quest's step.
