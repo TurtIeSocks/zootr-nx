@@ -114,7 +114,7 @@ impl tauri_specta::Event for StandingEvent {
     const NAME: &'static str = "standing-event";
 }
 
-#[derive(Serialize, Type)]
+#[derive(Default, Serialize, Type)]
 pub(crate) struct ChecksState {
     /// The run's seed's history entry, once it has one.
     id: Option<u32>,
@@ -273,15 +273,7 @@ impl Checks {
         let mut history = History::load()?;
         let tracked = tracked::tracked(source, &history)?;
         let Some((tracked, id)) = tracked.and_then(|t| t.seed.map(move |id| (t, id))) else {
-            return Ok(ChecksState {
-                id: None,
-                rows: vec![],
-                doors: vec![],
-                start: vec![],
-                stones: vec![],
-                elsewhere: vec![],
-                unreached: Unreached::default(),
-            });
+            return Ok(ChecksState::default());
         };
         let mut held = self.trackers();
         let from = (!tracked.playing).then(|| tracked.save_stamp()).flatten();
@@ -536,15 +528,10 @@ pub(crate) async fn checks_state(app: AppHandle, source: Source) -> Res<ChecksSt
 fn bench_state(app: &AppHandle) -> ChecksState {
     let held = app.state::<crate::bench::Benches>().held();
     ChecksState {
-        id: None,
         rows: held
             .map(|b| crate::bench::rows(&b.bench))
             .unwrap_or_default(),
-        doors: vec![],
-        start: vec![],
-        stones: vec![],
-        elsewhere: vec![],
-        unreached: Unreached::default(),
+        ..ChecksState::default()
     }
 }
 
