@@ -7,11 +7,14 @@ pub mod arrivals;
 pub mod attacks;
 pub mod banc;
 pub mod damage;
+pub mod events;
 pub mod exits;
 #[cfg(test)]
 mod fake;
 pub mod filter;
+pub mod flows;
 pub mod form;
+pub mod gamedata;
 pub mod heat;
 pub mod key;
 pub mod maps;

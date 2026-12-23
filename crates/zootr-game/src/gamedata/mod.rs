@@ -10,6 +10,8 @@ use ounce_formats::{Byml, BymlDoc, Fields, KEYED, murmur3};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
+pub use zootr_raw::gamedata::{PATH, document, int, raw_values};
+
 use crate::known::{Name, field};
 use crate::value;
 pub use crate::value::Input;
@@ -20,7 +22,6 @@ pub mod heap;
 
 pub use edit::*;
 
-pub const PATH: &str = "GameData/GameDataList.Product.110.byml.zs";
 /// The Struct holding whether Link has each item, `IsGet.ITEM`.
 pub const IS_GET: &str = "IsGet";
 
@@ -97,24 +98,6 @@ impl Info {
         value::readable(&self.kind, value)
             .with_context(|| format!("{value} isn't a value of {name} ({})", self.kind))
     }
-}
-
-/// `v`, an integer of any width.
-pub fn int(v: &Byml) -> Result<i64> {
-    Ok(v.as_int::<i64>()?)
-}
-
-/// An Enum entry's value names, in order.
-fn raw_values(entry: &Byml) -> Option<Vec<String>> {
-    let raw = entry.look(field::RAW_VALUES)?.as_array().ok()?;
-    raw.iter()
-        .map(|v| v.as_string().ok().map(|s| s.to_string()))
-        .collect()
-}
-
-/// The game's GameData document, for a seed to edit.
-pub fn document(romfs: &Romfs) -> Result<BymlDoc> {
-    BymlDoc::parse(&romfs.read(PATH)?).context(PATH)
 }
 
 impl GameData {

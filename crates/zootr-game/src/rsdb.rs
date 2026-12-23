@@ -4,8 +4,9 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, Fields, paths};
+use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::{ModBuilder, Romfs};
+pub use zootr_raw::events::{ROW_ID, Runs, events, path, runs};
 
 use crate::actors::{insert, row};
 use crate::known::{Name, field};
@@ -17,42 +18,9 @@ pub const EVENTS: &Name = field::EVENT_SETTING;
 // Not a word of the dump's name tables.
 pub const ANALYZED: &str = "GameAnalyzedEventInfo";
 const ENTRY: &Name = field::ENTRY_POINT_NAME;
-const FLOW_FILE: &Name = field::FLOWCHART_FILE_NAME;
 /// An event row's component list: what the event pauses, hides and
 /// takes part in.
 const LIST: &Name = field::EVENT_SETTING_COMPONENT_LIST;
-/// Every table row's id field.
-pub const ROW_ID: &str = "__RowId";
-
-/// The romfs path of a table.
-pub fn path(table: &str) -> String {
-    format!("RSDB/{table}.Product.111.rstbl.byml.zs")
-}
-
-/// What an event name runs: its flow, and the entry point when the row
-/// names one.
-pub type Runs = (String, Option<String>);
-
-/// Every event the game can start by name, and what it runs: the game's
-/// own lookup. `scene::FIRE_TEMPLE_0022`, the jailed Goron's escape, has no flow
-/// of its own and runs `scene::FIRE_TEMPLE_0020` from `EntryPoint8`.
-pub fn events(romfs: &Romfs) -> Result<BTreeMap<String, Runs>> {
-    Ok(runs(&BymlDoc::parse(&romfs.read(&path(EVENTS))?)?))
-}
-
-/// What each event in setting table `doc` runs.
-pub fn runs(doc: &BymlDoc) -> BTreeMap<String, Runs> {
-    let field = |r: &Byml, key: &str| -> Option<String> {
-        let s = r.text(key)?;
-        (!s.is_empty()).then(|| s.to_string())
-    };
-    let rows = doc.root.as_array().into_iter().flatten().filter_map(|r| {
-        let flow = paths::stem(&field(r, FLOW_FILE)?).to_owned();
-        Some((field(r, ROW_ID)?, (flow, field(r, ENTRY))))
-    });
-    rows.collect()
-}
-
 /// The `Tag` table: a bit per actor and tag, the actors in `PathList` as
 /// three parts each (folder, name, suffix) sorted by their whole path, the
 /// tags in `TagList`. `RankTable` counts, for each tag and each run of 32
@@ -336,6 +304,8 @@ impl Events {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::paths;
+
     use super::*;
     use crate::known::{actor, field, item};
 
@@ -425,7 +395,8 @@ mod tests {
         let text = |r: &ounce_formats::BymlMap, key: &Name| {
             r.get(key.get()).unwrap().as_string().unwrap().to_string()
         };
-        assert_eq!(text(&copy, FLOW_FILE), text(&own, FLOW_FILE));
+        let flow = field::FLOWCHART_FILE_NAME;
+        assert_eq!(text(&copy, flow), text(&own, flow));
         let list = text(&copy, LIST);
         assert_ne!(list, text(&own, LIST));
         let stem = paths::stem(&list);

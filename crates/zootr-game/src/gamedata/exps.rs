@@ -7,7 +7,9 @@ use std::collections::HashSet;
 use anyhow::{Context, Result, bail};
 use ounce_formats::{Byml, murmur3};
 
-use super::{BOOL_EXP, GameData, int};
+use zootr_raw::gamedata::{Step, steps};
+
+use super::{BOOL_EXP, GameData};
 use crate::known::field;
 
 /// The opcodes. Flag names give them away: `HaveDefeatedEnemy_X` is an Int's
@@ -31,21 +33,6 @@ pub(super) mod op {
     pub const NOT: i64 = 5;
     pub const AND: i64 = 3;
     pub const OR: i64 = 4;
-}
-
-/// One instruction: its opcode, and its operand if it has one.
-type Step = (i64, Option<i64>);
-
-/// The program of BoolExp `entry`.
-fn steps(entry: &Byml) -> Result<Vec<Step>> {
-    let values = entry.as_map()?.get("Values").context("no Values")?;
-    (values.as_array()?.iter())
-        .map(|step| {
-            let step = step.as_array()?;
-            let code = int(step.first().context("an empty instruction")?)?;
-            Ok((code, step.get(1).map(int).transpose()?))
-        })
-        .collect()
 }
 
 /// A rendered operand and its top-level operator, which decides whether it
