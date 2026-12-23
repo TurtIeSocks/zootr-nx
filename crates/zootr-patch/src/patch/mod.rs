@@ -285,15 +285,15 @@ mod tests {
 
     #[test]
     fn each_release_names_its_build_id_and_carries_it() {
-        for release in [crate::game::Release::V100, crate::game::Release::V111] {
-            let id = &Hook::of(release).id[..20];
-            let Some((nso, image)) = crate::game::dumped_main(release) else {
+        for h in Hook::all() {
+            let Some((nso, image)) = crate::game::dumped_main(h.release) else {
                 return;
             };
-            assert_eq!(nso.build_id[..20], *id, "{}", release.name());
-            assert!(nso.build_id[20..].iter().all(|&b| b == 0));
+            assert_eq!(nso.build_id, h.id, "{}", h.release.name());
+            assert!(h.id[20..].iter().all(|&b| b == 0));
             let note = image.windows(16).position(|w| w == NOTE).unwrap() + 16;
-            assert_eq!(image[note..note + 20], *id, "{}", release.name());
+            assert_eq!(note, h.id_at as usize, "{}", h.release.name());
+            assert_eq!(&image[note..note + 20], h.note(), "{}", h.release.name());
         }
     }
 
@@ -538,17 +538,6 @@ mod tests {
             for (name, hash) in pins(h) {
                 println!("pin {} {name} {hash:016x}", h.release.name());
             }
-        }
-    }
-
-    #[test]
-    fn each_build_names_where_its_id_lies() {
-        for h in Hook::all() {
-            let Some((_, main)) = crate::game::dumped_main(h.release) else {
-                return;
-            };
-            let at = h.id_at as usize;
-            assert_eq!(&main[at..at + 20], h.note(), "{}", h.release.name());
         }
     }
 

@@ -91,7 +91,7 @@ impl Hook {
 }
 
 /// What the port checks another build's rooms against: 1.1.1's hook, in
-/// all its rooms together, and the table a seed with every flag and the
+/// all its rooms together, and the table a seed with every shared slot and the
 /// progressive lines writes (a seed's credits and ammo lines come on top,
 /// which `the_fullest_table_fits` counts).
 pub fn needs() -> crate::port::Needs {

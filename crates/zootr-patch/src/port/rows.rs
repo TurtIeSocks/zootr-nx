@@ -34,7 +34,7 @@ pub enum Kind {
 pub enum Rule {
     /// Text's end.
     TextEnd,
-    /// Rodata's end, rounded up to 16 bytes.
+    /// Rodata's end, rounded up to 8 bytes.
     RodataEnd,
     /// Data's start.
     DataStart,

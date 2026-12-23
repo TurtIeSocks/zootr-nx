@@ -45,7 +45,8 @@ fn writes(p: &Patch) -> impl Iterator<Item = (Vec<String>, usize)> + '_ {
 /// that runs cheats every frame (the Mac's on its presenting thread, with a
 /// code cache flush per code write) then writes them once, not every frame,
 /// and a console whose IPS already wrote them never does. So the last write
-/// always changes the bytes it lands on: a call site, or the table's magic.
+/// always changes the bytes it lands on: the breakables' heap, whose size
+/// is never the game's own, or alone, the table's end.
 pub fn cheat(patches: &[Patch]) -> String {
     let all: Vec<_> = patches.iter().flat_map(writes).collect();
     let Some((last, _)) = all.last() else {
@@ -539,21 +540,13 @@ mod tests {
     }
 
     #[test]
-    fn the_build_id_is_the_dumps() {
+    fn a_cheat_is_named_for_its_build() {
         let cheats = [
             (Release::V100, "cheats/33FA6C2C23848282.txt"),
             (Release::V111, "cheats/E0F3CCFAF50065AE.txt"),
         ];
         for (release, cheat) in cheats {
             assert!(Hook::of(release).path(Path::new("m")).ends_with(cheat));
-        }
-        let dump = Path::new("../../dump/oot.nup");
-        if !dump.exists() {
-            return;
-        }
-        for h in Hook::all() {
-            let header = crate::game::main_nso(dump, h.release).unwrap();
-            assert_eq!(header[0x40..0x60], h.id, "{}", h.release.name());
         }
     }
 
