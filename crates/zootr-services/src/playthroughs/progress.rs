@@ -4,13 +4,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use anyhow::Result;
 use ounce_formats::Save;
 use serde::Serialize;
 
 use crate::history::Mark;
 use zootr_edits::inventory::Cell;
+use zootr_game::gamedata::GameData;
 use zootr_ids::grid::Section;
 use zootr_seed::generate::Spot;
+use zootr_seed::tracker::{self, Tracker};
 
 /// GameData's play time in seconds, a UInt known only by its hash.
 pub const PLAY_TIME: u32 = 0xe573f564;
@@ -33,10 +36,23 @@ pub struct Progress {
     pub played: Option<u32>,
 }
 
-/// The progress of a seed with `spots`, where the tracker found `checked`
-/// and the player marked `marks`, with the inventory grid's `cells` and
-/// the `save` they were read from.
+/// The progress `save` holds of a seed with `spots`, which the player
+/// marked `marks`. The rewards and songs are read off `cells`, the
+/// inventory grid's from the same save: none are counted without them.
 pub fn progress(
+    gd: &GameData,
+    spots: &[Spot],
+    marks: &BTreeMap<u64, Mark>,
+    cells: &[Cell],
+    save: &Save,
+) -> Result<Progress> {
+    let mut checks = Tracker::new(gd, spots)?;
+    checks.load(tracker::in_save(save));
+    Ok(counted(spots, checks.checked(), marks, cells, save))
+}
+
+/// [`progress`], where the tracker found `checked`.
+fn counted(
     spots: &[Spot],
     checked: &BTreeSet<u64>,
     marks: &BTreeMap<u64, Mark>,
@@ -124,7 +140,7 @@ mod tests {
         ];
         let save = Save::parse(Save::fixture(&[(0, 2), (PLAY_TIME, 11_520)])).unwrap();
         assert_eq!(
-            progress(&spots, &checked, &marks, &cells, &save),
+            counted(&spots, &checked, &marks, &cells, &save),
             Progress {
                 found: 3,
                 total: 4,
@@ -138,7 +154,7 @@ mod tests {
     #[test]
     fn a_save_without_play_time_says_so() {
         let save = Save::parse(Save::fixture(&[(0, 2)])).unwrap();
-        let none = progress(&[], &BTreeSet::new(), &BTreeMap::new(), &[], &save);
+        let none = counted(&[], &BTreeSet::new(), &BTreeMap::new(), &[], &save);
         assert_eq!(none.played, None);
         assert_eq!((none.found, none.total), (0, 0));
     }

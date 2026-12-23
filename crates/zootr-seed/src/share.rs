@@ -7,6 +7,7 @@ use zstd::bulk::Compressor;
 
 use crate::generate::Extras;
 use crate::plain::Plain;
+use crate::rng::time_seed;
 use crate::settings::{Settings, SettingsVersion};
 
 /// Starts every code, and names the format so a later one can differ:
@@ -178,6 +179,49 @@ fn from_base64(text: &str) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// What the text of a seed box builds ([`typed`]).
+#[derive(Debug, Clone)]
+pub struct Typed {
+    pub seed: u64,
+    pub settings: Settings,
+    pub extras: Extras,
+    /// The settings and extras came from a share code.
+    pub shared: bool,
+}
+
+/// Reads `text`: a seed number, or blank to draw one, builds with
+/// `settings` and `extras`. A share code brings its own of both, and its
+/// seed if it names one. It leaves mods and music out, so this machine's
+/// folders in `extras` stay.
+pub fn typed(text: Option<&str>, settings: &Settings, extras: Extras) -> Result<Typed> {
+    let own = |seed| Typed {
+        seed,
+        settings: settings.clone(),
+        extras: extras.clone(),
+        shared: false,
+    };
+    match text.map(str::trim) {
+        None | Some("") => Ok(own(time_seed())),
+        Some(code) if is_code(code) => {
+            let code = decode(code)?;
+            Ok(Typed {
+                seed: code.seed.unwrap_or_else(time_seed),
+                settings: code.settings,
+                extras: Extras {
+                    overlays: extras.overlays,
+                    music_folders: extras.music_folders,
+                    n64_rom: extras.n64_rom,
+                    ..code.extras
+                },
+                shared: true,
+            })
+        }
+        Some(s) => Ok(own(
+            (s.parse()).map_err(|_| anyhow!("A seed is a whole number"))?
+        )),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,6 +256,41 @@ mod tests {
             (back.seed, back.settings, back.extras),
             (Some(u64::MAX), settings, extras)
         );
+    }
+
+    #[test]
+    fn a_seed_boxs_text_is_a_number_a_code_or_blank() {
+        let settings = Settings::from([(Setting::Logic, Logic::Glitchless.into())]);
+        let own = Extras {
+            overlays: vec!["/fake/mod".into()],
+            give: vec![item::HOOKSHOT.to_string()],
+            ..Default::default()
+        };
+        let read = |text| typed(text, &settings, own.clone());
+        let number = read(Some(" 12 ")).unwrap();
+        assert_eq!((number.seed, number.shared), (12, false));
+        assert_eq!(
+            (number.settings, number.extras),
+            (settings.clone(), own.clone())
+        );
+        for blank in [None, Some(""), Some("  ")] {
+            assert!(!read(blank).unwrap().shared);
+        }
+        let error = read(Some("twelve")).unwrap_err();
+        assert_eq!(error.to_string(), "A seed is a whole number");
+
+        let theirs = Settings::from([(Setting::OpenForest, OpenForest::Open.into())]);
+        let code = encode(7, &theirs, &Extras::default());
+        let shared = read(Some(&format!(" {code} "))).unwrap();
+        assert_eq!(
+            (shared.seed, shared.settings, shared.shared),
+            (7, theirs, true)
+        );
+        assert_eq!(
+            shared.extras.overlays, own.overlays,
+            "this machine's mods stay"
+        );
+        assert!(shared.extras.give.is_empty(), "the rest is the code's");
     }
 
     #[test]

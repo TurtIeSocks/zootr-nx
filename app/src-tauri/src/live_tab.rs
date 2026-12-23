@@ -10,12 +10,13 @@ use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event as _;
 use zootr::config::{Config, Target};
 use zootr::gamedata::GameData;
+use zootr::history::now;
 use zootr::known::flag;
 use zootr::playthroughs::Runs;
 use zootr::savefile::Change;
 use zootr_live::recorder::{self, Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
 
-use crate::checks::{Checks, now};
+use crate::checks::Checks;
 use crate::items::Items;
 use crate::rescue::Rescues;
 use crate::timeline::VisitEvent;

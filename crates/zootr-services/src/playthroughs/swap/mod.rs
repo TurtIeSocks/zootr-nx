@@ -20,7 +20,7 @@ mod unowned;
 
 use super::loans::{Loan, Loans};
 use super::snapshots::Why;
-use super::{Playthrough, Runs, find, now};
+use super::{Playthrough, Runs, now};
 use crate::config::{Config, Target};
 use crate::history::History;
 use crate::kept;
@@ -59,7 +59,7 @@ impl Runs {
         mirror: Mirror,
     ) -> Result<Option<PathBuf>> {
         let run = self.get(id)?.clone();
-        let target = find(config, &run.target)?;
+        let target = config.named(&run.target)?;
         if let Some(busy) = busy(config, target, &running) {
             bail!("Close the game first: {} is running", busy.name);
         }
@@ -101,7 +101,7 @@ impl Runs {
         running: impl Fn(&Target) -> bool,
     ) -> Result<()> {
         self.get_mut(id)?.played = Some(now());
-        let target = find(config, &self.get(id)?.target)?;
+        let target = config.named(&self.get(id)?.target)?;
         let Some(folder) = swapped(target) else {
             return Ok(());
         };
@@ -160,7 +160,7 @@ impl Runs {
     /// there names it, filled, else its own.
     pub fn save_now(&self, config: &Config, id: &str) -> Result<PathBuf> {
         let run = self.get(id)?;
-        let lent = find(config, &run.target).ok().and_then(|target| {
+        let lent = config.named(&run.target).ok().and_then(|target| {
             let folder = swapped(target)?;
             let loans = Loans::read(&self.dir).ok()?;
             let sharing = (config.targets.iter()).filter(|t| t.save_dir == target.save_dir);
@@ -182,7 +182,7 @@ impl Runs {
         running: impl Fn(&Target) -> bool,
     ) -> Result<Option<String>> {
         let loans = Loans::read(&self.dir)?;
-        let lent = (loans.naming(&run.id)).filter_map(|name| find(config, name).ok());
+        let lent = (loans.naming(&run.id)).filter_map(|name| config.named(name).ok());
         for target in lent {
             if let Some(busy) = busy(config, target, &running) {
                 return Ok(Some(busy.name.clone()));

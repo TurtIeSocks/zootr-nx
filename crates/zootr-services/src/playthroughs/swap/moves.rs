@@ -7,7 +7,7 @@ use std::path::Path;
 use anyhow::{Result, bail};
 
 use super::super::loans::{Loan, Loans};
-use super::super::{Runs, find, now};
+use super::super::{Runs, now};
 use super::{NO_RUN, swapped};
 use crate::config::{Config, Target};
 use crate::kept;
@@ -80,7 +80,7 @@ impl Runs {
     /// The swap targets whose loan names run `id`, with their folders.
     fn lent<'c>(&self, config: &'c Config, id: &str) -> Result<Vec<(&'c Target, &'c Path)>> {
         let loans = Loans::read(&self.dir)?;
-        let targets = (loans.naming(id)).filter_map(|name| find(config, name).ok());
+        let targets = (loans.naming(id)).filter_map(|name| config.named(name).ok());
         Ok(targets.filter_map(|t| Some((t, swapped(t)?))).collect())
     }
 }

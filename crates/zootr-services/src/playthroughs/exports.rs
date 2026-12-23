@@ -5,8 +5,8 @@ use std::path::PathBuf;
 
 use anyhow::{Result, ensure};
 
+use super::Runs;
 use super::playing::Holds;
-use super::{Runs, find};
 use crate::config::Config;
 use crate::history::History;
 
@@ -16,7 +16,7 @@ impl Runs {
     /// mod, or none, is an error naming the run to play first.
     pub fn installed_mod(&self, config: &Config, history: &History, id: &str) -> Result<PathBuf> {
         let run = self.get(id)?;
-        let target = find(config, &run.target)?;
+        let target = config.named(&run.target)?;
         ensure!(
             self.holding(config, history, target) == Holds::Run(run.id.clone()),
             "{}'s seed isn't installed on {}: play {} first, then save it",

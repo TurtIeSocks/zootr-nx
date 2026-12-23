@@ -3,12 +3,13 @@
 
 use anyhow::Result;
 
+use crate::pouch::Pouch;
 use crate::settings::{
     BossEntrances, Bridge, DungeonEntrances, FortressKeys, NewGame, OpenForest, Setting, Settings,
     StartingAge, Trials,
 };
 use crate::{beans, bridge, carpenters, cutscenes, full_wallets, gifts, goals, keys, map_copies};
-use crate::{presets, time_savers};
+use crate::{inventory, presets, time_savers};
 
 /// The new game a seed with `settings` starts: what they say
 /// ([`NewGame::from_settings`]), and each feature's own edits. A Custom
@@ -22,6 +23,11 @@ pub fn new_game(settings: &Settings) -> Result<NewGame> {
     game.progress = progress(&picked, &game);
     game.fields = [presets::fields(&picked), cutscenes::fields(&game.skips)].concat();
     Ok(game)
+}
+
+/// `pouch` as a seed with `settings` writes it.
+pub fn seeded(pouch: Pouch, settings: &Settings) -> Result<Pouch> {
+    Ok(inventory::seeded(pouch, &new_game(settings)?))
 }
 
 /// The items Link starts with beyond the inventory's, `picked` the presets

@@ -410,8 +410,7 @@ fn colors_preview(romfs: &Romfs, id: &str, color: &str, out: &Path, sheet: Sheet
     let (texture, changes) = match sheet {
         Sheet::Texture(texture, changes) => (texture, changes),
         Sheet::View(view, game) => {
-            let (mesh, albedos) = crate::colors::model::mesh(romfs, id, view)?;
-            previews.fetch(romfs, game, &albedos)?;
+            let (mesh, albedos) = previews.model(romfs, game, id, view)?;
             for albedo in &albedos {
                 previews.albedo(romfs, id, albedo, picked.as_ref())?;
             }

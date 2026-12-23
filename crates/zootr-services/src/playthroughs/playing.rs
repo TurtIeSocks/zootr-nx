@@ -7,7 +7,7 @@ use std::path::Path;
 use anyhow::Result;
 
 use super::loans::Loans;
-use super::{Playthrough, Runs, find};
+use super::{Playthrough, Runs};
 use crate::config::{Config, Target};
 use crate::history::{Entry, History};
 use zootr_seed::generate::{Stamp, seed_stamp, stamped_seed};
@@ -37,7 +37,9 @@ impl Runs {
             return Holds::Nothing;
         };
         let here = |run: &&Playthrough| {
-            find(config, &run.target).is_ok_and(|t| t.mod_dir == target.mod_dir)
+            config
+                .named(&run.target)
+                .is_ok_and(|t| t.mod_dir == target.mod_dir)
         };
         let stamped = |run: &&Playthrough| {
             (run.seed_id())
@@ -56,7 +58,7 @@ impl Runs {
     /// seed or none, and for a stamp from before stamps kept it.
     pub fn built_by(&self, config: &Config, history: &History, id: &str) -> Result<Option<String>> {
         let run = self.get(id)?;
-        let target = find(config, &run.target)?;
+        let target = config.named(&run.target)?;
         let entry = run.seed_id().and_then(|seed| history.get(seed).ok());
         let Some(entry) = entry else {
             return Ok(None);
@@ -75,7 +77,7 @@ impl Runs {
         running: impl Fn(&Target) -> bool,
     ) -> Result<bool> {
         let run = self.get(id)?;
-        let target = find(config, &run.target)?;
+        let target = config.named(&run.target)?;
         Ok(running(target) && self.holding(config, history, target) == Holds::Run(run.id.clone()))
     }
 
@@ -122,7 +124,7 @@ impl Runs {
         let loans = Loans::read(&self.dir)?;
         Ok((loans.all())
             .filter(|(_, loan)| loan.filled)
-            .filter_map(|(name, loan)| Some((find(config, name).ok()?, self.get(&loan.run).ok()?)))
+            .filter_map(|(name, loan)| Some((config.named(name).ok()?, self.get(&loan.run).ok()?)))
             .filter(|(target, _)| !target.takes_save())
             .collect())
     }

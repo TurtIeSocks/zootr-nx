@@ -4,8 +4,8 @@
 
 use anyhow::Result;
 
+use super::super::Runs;
 use super::super::loans::Loans;
-use super::super::{Runs, find};
 use super::swapped;
 use crate::config::Config;
 
@@ -34,7 +34,7 @@ impl Runs {
     pub(super) fn strays(&mut self, config: &Config) -> Result<()> {
         let mut loans = Loans::read(&self.dir)?;
         let gone: Vec<String> = (loans.all())
-            .filter(|(name, _)| find(config, name).ok().and_then(swapped).is_none())
+            .filter(|(name, _)| config.named(name).ok().and_then(swapped).is_none())
             .map(|(name, _)| name.to_owned())
             .collect();
         let mut failed = None;

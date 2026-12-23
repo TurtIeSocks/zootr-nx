@@ -27,7 +27,7 @@ pub(super) fn target_command(cmd: TargetCommand) -> Result<()> {
         }
         TargetCommand::Export { name } => {
             let config = Config::load()?;
-            println!("{}", named(&config, &name)?.export());
+            println!("{}", config.named(&name)?.export());
         }
         TargetCommand::Detect { folder } => {
             let found = Target::from_folder(&std::path::absolute(&folder)?);
@@ -39,7 +39,7 @@ pub(super) fn target_command(cmd: TargetCommand) -> Result<()> {
         }
         TargetCommand::Rebuild { name } => {
             let config = Config::load()?;
-            let target = named(&config, &name)?;
+            let target = config.named(&name)?;
             let run = Run::silent().with(build::echo).with(progress::print);
             let done = build::rebuild(target, config.game.as_deref(), &run);
             run.end(&done);
@@ -79,13 +79,6 @@ fn harness(mark: Option<String>) -> Result<String> {
     config.targets.push(target);
     config.save()?;
     Ok(name)
-}
-
-fn named<'a>(config: &'a Config, name: &str) -> Result<&'a Target> {
-    match config.targets.iter().find(|t| t.name == name) {
-        Some(target) => Ok(target),
-        None => bail!("no target named {name}"),
-    }
 }
 
 /// Each target's name, or only `name`'s, then its findings one a line.

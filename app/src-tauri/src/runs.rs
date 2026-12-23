@@ -13,11 +13,12 @@ use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 use zootr::config::{Config, Draft, Launching, Target};
 use zootr::history::{History, Label};
+use zootr::install::{Job, Place};
 use zootr::platform;
 use zootr::playthroughs::{self, Build, Kind, Playthrough, Row, Runs, Scope, Why};
 use zootr::progress::StepEvent;
 
-use crate::generating::{Generating, Place};
+use crate::generating::Generating;
 use crate::{Res, app_log, archipelago, blocking, edit_history, game_gate, items};
 
 /// One load of the runs at a time, so one's save never drops another's
@@ -255,14 +256,7 @@ impl tauri_specta::Event for RunsChanged {
 fn watch(app: AppHandle, id: String, target: Target, launching: Launching) {
     std::thread::spawn(move || {
         app_log::for_run(&id, || {
-            zootr::turn::quits(|| target.game_up());
-            // No save write between the mark dropping and the copy back.
-            let gate = game_gate();
-            drop(launching);
-            let returned = Config::load()
-                .and_then(|config| edit(|runs| runs.returned(&config, &id, Target::running)));
-            drop(gate);
-            if let Err(e) = returned {
+            if let Err(e) = playthroughs::wait_back(&id, &target, launching, game_gate) {
                 log::warn!("Couldn't copy run {id}'s save back: {e:#}");
             }
             let _ = RunsChanged.emit(&app);
@@ -318,7 +312,7 @@ fn restyle(
         let (entry, build) = runs.to_restyle(id, &history)?;
         Ok((entry, build, runs.get(id)?.clone(), runs.logs(id)?))
     })?;
-    // Read only once a build is due ([`Generating::build`]).
+    // Read only once a build is due ([`Job::frozen`]).
     let report = || history.report(entry);
     let Build {
         seed,
@@ -327,18 +321,18 @@ fn restyle(
         ..
     } = build;
     let generating = app.state::<Generating>();
-    let built = generating.build(
-        steps,
+    let job = Job {
         seed,
-        &settings,
-        &extras,
-        Some(&report),
-        match always {
+        settings: &settings,
+        extras: &extras,
+        frozen: Some(&report),
+        place: match always {
             true => Place::Install,
             false => Place::Reinstall { test: run.test },
         },
-        Some((&run.target, &logs)),
-    );
+        run: Some((&run.target, &logs)),
+    };
+    let built = generating.build(steps, job);
     let done = built.and_then(|_| {
         edit_history(|history| {
             history.restyle(entry, extras.colors, extras.audio, extras.drafts)?;
@@ -386,15 +380,15 @@ fn next_seed(
         ..
     } = build;
     let generating = app.state::<Generating>();
-    let built = generating.build(
-        steps,
-        number,
-        &settings,
-        &extras,
-        None,
-        Place::Install,
-        Some((&target, &logs)),
-    );
+    let job = Job {
+        seed: number,
+        settings: &settings,
+        extras: &extras,
+        frozen: None,
+        place: Place::Install,
+        run: Some((&target, &logs)),
+    };
+    let built = generating.build(steps, job);
     let done = built.and_then(|report| {
         let report = report.context("a new seed is always built")?;
         let summary = History::record(settings, extras, Label::default(), report, true)?;

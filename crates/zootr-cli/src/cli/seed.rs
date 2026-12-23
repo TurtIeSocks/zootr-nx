@@ -6,9 +6,9 @@ use std::path::Path;
 use anyhow::{Result, bail, ensure};
 
 use super::args::{Install, Shuffle};
-use crate::config::{Config, Side, Target};
+use crate::config::Side;
 use crate::history::Label;
-use crate::playthroughs::{self, Runs};
+use crate::playthroughs;
 use crate::progress::{self, Run};
 use crate::settings::{Id, Setting, Settings, Skip};
 use crate::{generate, install, presets, settings, starting};
@@ -203,10 +203,7 @@ fn hand(seed: u32, file: Option<&Path>) -> Result<()> {
         "{} is open on {}, and the game is the maintainer's now",
         opened.run.name, opened.target.name
     );
-    crate::turn::quits(|| opened.target.game_up());
-    drop(opened.launching);
-    let config = Config::load()?;
-    Runs::edit(|runs| runs.returned(&config, &id, Target::running))?;
+    playthroughs::wait_back(&id, &opened.target, opened.launching, || ())?;
     if let Some(queue) = opened.queue {
         let _ = queue.join();
     }

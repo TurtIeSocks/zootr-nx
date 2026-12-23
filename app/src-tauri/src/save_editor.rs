@@ -13,13 +13,14 @@ use tauri::{AppHandle, Manager};
 use zootr::config::Config;
 use zootr::gamedata::GameData;
 use zootr::history::History;
-use zootr::inventory::{self, Intent, Inventory};
+use zootr::inventory::{Intent, Inventory};
 use zootr::pouch::Pouch;
 use zootr::save_editor::{
     self as editor, FlagQuery, FlagsView, ItemsView, Opened, Pending, SlotRow, Staged, new_game,
 };
 use zootr::savefile::Edit;
 use zootr::settings::Settings;
+use zootr::start_edits::seeded;
 use zootr::starting::{self, Start};
 
 use crate::{Live, Res, blocking, cached, game_gate, romfs};
@@ -88,7 +89,7 @@ fn dealt(pouch: &Pouch, run: Option<&str>) -> anyhow::Result<Pouch> {
         None => history.installed_entry().ok(),
     };
     match entry {
-        Some(e) => seeded(pouch, &e.settings),
+        Some(e) => seeded(pouch.clone(), &e.settings),
         None => Ok(pouch.clone()),
     }
 }
@@ -213,7 +214,7 @@ pub(crate) async fn start_items(
     settings: Settings,
 ) -> Res<ItemsView> {
     with_layout(app, move |_, gd, grid| {
-        let pouch = seeded(&grid.pouch, &settings)?;
+        let pouch = seeded(grid.pouch.clone(), &settings)?;
         let barred = zootr::settings::barred(&settings);
         let items = |words: &Vec<String>| words.iter().map(|w| starting::startable(w)).collect();
         let given = given
@@ -236,16 +237,10 @@ pub(crate) async fn start_click(
     settings: Settings,
 ) -> Res<Start> {
     with_layout(app, move |_, gd, grid| {
-        let pouch = seeded(&grid.pouch, &settings)?;
+        let pouch = seeded(grid.pouch.clone(), &settings)?;
         new_game::click(gd, &grid.inv, &pouch, &start, at as usize, intent)
     })
     .await
-}
-
-/// The pouch table as a seed with `settings` writes it.
-pub(crate) fn seeded(pouch: &Pouch, settings: &Settings) -> anyhow::Result<Pouch> {
-    let new_game = zootr::start_edits::new_game(settings)?;
-    Ok(inventory::seeded(pouch.clone(), &new_game))
 }
 
 /// `start` holding all of Link's gear too (`--start arsenal`), less what

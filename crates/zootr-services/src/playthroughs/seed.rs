@@ -3,15 +3,16 @@
 
 use std::path::Path;
 
-use anyhow::{Context, Result, anyhow, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 
 use super::snapshots::Why;
-use super::{CARRIED, Kind, Playthrough, Runs, State, find};
+use super::{CARRIED, Kind, Playthrough, Runs, State};
 use crate::config::{Config, Target};
 use crate::history::History;
 use crate::kept;
 use zootr_ids::settings::Settings;
 use zootr_seed::generate::Extras;
+use zootr_seed::share;
 
 /// What a run's seed builds with.
 #[derive(Debug, Clone)]
@@ -54,7 +55,7 @@ impl Runs {
     /// mods and tab stay. An Archipelago run's seed and settings are its
     /// file's.
     fn build(&self, config: &Config, run: &Playthrough, seed: Option<&str>) -> Result<Build> {
-        let target = find(config, &run.target)?;
+        let target = config.named(&run.target)?;
         let draft = &run.draft;
         let extras = Extras {
             release: target.release,
@@ -62,26 +63,16 @@ impl Runs {
         };
         let mut shared = false;
         let (seed, settings, extras) = match &run.kind {
-            Kind::Standard => match seed
-                .map(str::trim)
-                .filter(|s| zootr_seed::share::is_code(s))
-            {
-                Some(code) => {
-                    let code = zootr_seed::share::decode(code)?;
-                    shared = true;
-                    let extras = Extras {
-                        release: extras.release,
-                        overlays: extras.overlays,
-                        music_folders: extras.music_folders,
-                        n64_rom: extras.n64_rom,
-                        no_randomizer_tab: extras.no_randomizer_tab,
-                        ..code.extras
-                    };
-                    let seed = code.seed.unwrap_or_else(zootr_game::rng::time_seed);
-                    (seed, code.settings, extras)
-                }
-                None => (number(seed)?, draft.settings.clone(), extras),
-            },
+            Kind::Standard => {
+                let typed = share::typed(seed, &draft.settings, extras)?;
+                shared = typed.shared;
+                let extras = Extras {
+                    release: target.release,
+                    no_randomizer_tab: draft.no_randomizer_tab,
+                    ..typed.extras
+                };
+                (typed.seed, typed.settings, extras)
+            }
             Kind::Ap { file } => {
                 ensure!(
                     !file.as_os_str().is_empty(),
@@ -174,7 +165,7 @@ impl Runs {
     /// ([`Runs::rewrite_save`]). Refused while a game using its save
     /// folder runs.
     pub fn wipe_save(&mut self, config: &Config, id: &str) -> Result<()> {
-        let target = find(config, &self.get(id)?.target)?;
+        let target = config.named(&self.get(id)?.target)?;
         if let Some(busy) = super::swap::busy(config, target, &Target::running) {
             bail!("Close the game first: {} is running", busy.name);
         }
@@ -218,7 +209,7 @@ fn rerolls(config: &Config, run: &Playthrough) -> Result<()> {
         "{}'s seed is its Archipelago file's: make a new run for another",
         run.name
     );
-    let target = find(config, &run.target)?;
+    let target = config.named(&run.target)?;
     match super::swap::busy(config, target, &Target::running) {
         Some(busy) => bail!("Close the game first: {} is running", busy.name),
         None => Ok(()),
@@ -247,19 +238,12 @@ fn empty(save: &Path) -> Result<()> {
     Ok(())
 }
 
-/// `text` as a seed number, a new one when blank.
-fn number(text: Option<&str>) -> Result<u64> {
-    match text.map(str::trim) {
-        None | Some("") => Ok(zootr_game::rng::time_seed()),
-        Some(s) => s.parse().map_err(|_| anyhow!("A seed is a whole number")),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::config::Draft;
     use crate::config::tests::target;
+    use anyhow::anyhow;
     use zootr_game::game::Release;
     use zootr_ids::settings::Setting;
 

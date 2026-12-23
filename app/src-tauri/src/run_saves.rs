@@ -13,7 +13,7 @@ use zootr::savefile;
 
 use crate::live_tab::Live;
 use crate::runs::{self, RunsChanged};
-use crate::{Res, app_log, blocking, game_gate, run_progress};
+use crate::{Res, app_log, blocking, game_gate};
 
 /// The slot each run's page views in place of its latest, by run id. Held
 /// in memory only: the latest is the run's real state, and an older slot
@@ -115,8 +115,7 @@ fn count_found(
         let Ok(save) = savefile::load(&savefile::slot_file(&dir, slot)) else {
             continue;
         };
-        let checks = run_progress::checked(&gd, &report.spots, &save)?;
-        let read = progress(&report.spots, checks.checked(), marks, &[], &save);
+        let read = progress(&gd, &report.spots, marks, &[], &save)?;
         snapshot.found = Some(read.found);
     }
     Ok(())
