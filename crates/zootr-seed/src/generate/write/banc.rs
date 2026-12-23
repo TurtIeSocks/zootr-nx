@@ -299,7 +299,7 @@ impl<'p, 'a> Banc<'p, 'a> {
 
     /// Write the maps still waiting and the files the pass gathered, and
     /// check every field and drop found its actor. Returns how many
-    /// actors' drops changed, and each holder's spot.
+    /// placements changed, and each holder's spot.
     pub(super) fn finish(mut self, builder: &mut ModBuilder) -> Result<(usize, Vec<Spot>)> {
         let parts = self.parts;
         let (romfs, adult_jabu) = (parts.romfs, parts.new_game.adult_jabu);

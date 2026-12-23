@@ -13,7 +13,7 @@ use crate::spots::{Door, Spot, u64_text};
 pub struct Written {
     /// GameData edits as `name: old -> new`.
     pub defaults: Vec<String>,
-    /// Placed actors whose drop changed, child and adult copies counted apart.
+    /// Placements changed, child and adult copies counted apart.
     pub actors: usize,
     pub files: usize,
     /// Each stand-in built for one holder, by the holder
@@ -63,7 +63,7 @@ pub struct Report {
     #[serde(with = "u64_text")]
     #[cfg_attr(feature = "specta", specta(type = String))]
     pub seed: u64,
-    /// Sorted by area name, then chest name.
+    /// Sorted by area name, then spot name, then hash.
     pub spots: Vec<Spot>,
     #[serde(flatten)]
     pub written: Written,
@@ -221,7 +221,7 @@ impl Report {
         line.strip_prefix(SEED_LINE)?.trim().parse().ok()
     }
 
-    /// Chests grouped by area, each with what it holds now.
+    /// Checks grouped by area, each with what it holds now.
     pub fn spoiler(&self, icons: &[String]) -> String {
         let width = self.spots.iter().map(|s| s.name().chars().count());
         let width = width.max().unwrap_or(0);
