@@ -3,6 +3,8 @@ import { full } from "@/lib/config";
 import {
   changesAnything,
   NO_PANES,
+  named,
+  PANE_OF,
   type PaneBase,
   paneChanges,
   resetPane,
@@ -13,6 +15,7 @@ const base: PaneBase = {
   audio: { pools: { area: "shuffle" }, tracks: { market: "vanilla" } },
   place: { 7: "Item_A" },
   exclude: ["KF Fake Chest"],
+  season: "winter",
 };
 
 test("a palette, a pool, a track, a pin and an exclusion each count once", () => {
@@ -21,6 +24,7 @@ test("a palette, a pool, a track, a pin and an exclusion each count once", () =>
     audio: { pools: { area: "random" } },
     place: { 7: "Item_A", 8: "Item_B" },
     exclude: ["KF Fake Chest", "KF Fake Pot"],
+    season: "winter",
   });
   expect(paneChanges(base, config)).toEqual([
     {
@@ -78,4 +82,27 @@ test("a reset that lands where the config is changes nothing", () => {
   expect(changesAnything(resetPane("locations", base), config)).toBe(false);
   expect(changesAnything(resetPane("plando", NO_PANES), config)).toBe(true);
   expect(changesAnything(resetPane("locations", NO_PANES), config)).toBe(true);
+});
+
+test("a season counts once, and resets with the colors", () => {
+  const config = full({ ...base, season: "random" });
+  expect(paneChanges(base, config)).toEqual([
+    { kind: "season", key: "season", before: "winter", after: "random" },
+  ]);
+  expect(PANE_OF.season).toBe("colors");
+  expect(resetPane("colors", base)(config).season).toBe("winter");
+  expect(resetPane("colors", NO_PANES)(config).season).toBe("vanilla");
+});
+
+test("a locked season holds against a reset", () => {
+  const config = full({ season: "winter", color_locks: ["season"] });
+  expect(resetPane("colors", NO_PANES)(config)).toEqual({
+    colors: {},
+    season: "winter",
+  });
+});
+
+test("a source that names no season leaves the one picked", () => {
+  const config = full({ season: "winter" });
+  expect(named({ colors: {} }, config).season).toBe("winter");
 });

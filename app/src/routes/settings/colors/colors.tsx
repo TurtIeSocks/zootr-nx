@@ -23,6 +23,7 @@ import { setAll, setPick } from "@/lib/colors";
 import { onMods } from "@/lib/mods";
 import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
+import { drawSeason, randomizeSeason } from "@/lib/season";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { CatalogContext } from "@/routes/settings/colors/catalog-context";
 import { CatalogProvider } from "@/routes/settings/colors/catalog-provider";
@@ -30,6 +31,7 @@ import { HudPreview } from "@/routes/settings/colors/hud-preview";
 import { Loading } from "@/routes/settings/colors/loading";
 import { PaletteRow } from "@/routes/settings/colors/palette-row";
 import { PreviewPanel } from "@/routes/settings/colors/preview-panel";
+import { SeasonRow } from "@/routes/settings/colors/season-row";
 import { SlotsPanel } from "@/routes/settings/colors/slots-panel";
 import { PaneActions } from "@/routes/settings/shared/pane-actions";
 import { useConfig } from "@/stores/config";
@@ -59,7 +61,7 @@ export function Colors() {
         <PageHeader
           title="Colors"
           help="colors"
-          description="Recolor Link, his gear, masks and bags, Epona, Navi, sword slashes, the sky and the HUD."
+          description="Recolor Link, his gear, masks and bags, Epona, Navi, sword slashes, the sky and the HUD, and put the world in a season."
           actions={<Actions />}
         />
         <SavedSets
@@ -85,7 +87,7 @@ export function Colors() {
 const paintable = (palettes: PaletteView[]) =>
   palettes.filter((p) => !p.problem).map((p) => p.id);
 
-/** Randomize, and the page's resets. */
+/** Randomize, the season with the palettes, and the page's resets. */
 function Actions() {
   const run = useRun();
   const { palettes } = use(CatalogContext);
@@ -95,17 +97,17 @@ function Actions() {
   const randomize = (drawNow: boolean) =>
     run(async () => {
       const drawn = drawNow ? await call(commands.colorsDraw(ids)) : {};
-      await saveDraft(
-        setAll(ids, (id) =>
-          drawNow ? { hex: drawn[id] ?? "#808080" } : "random",
-        ),
+      const colors = setAll(ids, (id) =>
+        drawNow ? { hex: drawn[id] ?? "#808080" } : "random",
       );
+      const season = randomizeSeason(drawNow ? drawSeason() : "random");
+      await saveDraft((c) => ({ ...colors(c), ...season(c) }));
     });
 
   return (
     <PaneActions
       pane="colors"
-      tip="Every unlocked palette Random. Shift-click to draw the colors now, to see and tweak them"
+      tip="Every unlocked palette and the season Random. Shift-click to draw them now, to see and tweak them"
       onRandomize={(e) => randomize(e.shiftKey)}
     />
   );
@@ -162,6 +164,7 @@ function Palettes() {
   const panel = (
     <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <ul className="flex flex-col divide-y divide-line">
+        {group === "world" && <SeasonRow />}
         {shown.map((p) => (
           <PaletteRow
             key={p.id}

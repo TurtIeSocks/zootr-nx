@@ -9,6 +9,7 @@ import {
 } from "@/lib/catalogs";
 import type { PaneChange } from "@/lib/drift";
 import { checkLabels } from "@/lib/plando";
+import { seasonWords } from "@/lib/season";
 import { type Loaded, useLoad } from "@/lib/use-load";
 
 /** Props for {@link Row}. */
@@ -62,6 +63,12 @@ export function usePaneNames(changes: PaneChange[]) {
             label: palette.get(c.key) ?? c.key,
             before: pickWords(c.before),
             after: pickWords(c.after),
+          };
+        case "season":
+          return {
+            label: "Season",
+            before: seasonWords(c.before),
+            after: seasonWords(c.after),
           };
         case "pool": {
           const mode = (m?: string) => capital(m ?? "vanilla");

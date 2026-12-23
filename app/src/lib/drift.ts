@@ -3,18 +3,23 @@ import type {
   Pick as ColorPick,
   Pool,
   PoolMode,
+  SeasonPick,
   Summary,
 } from "@/bindings";
 import { same } from "@/lib/api";
 import { tidy } from "@/lib/audio";
 import type { FullConfig, Settings } from "@/lib/config";
 import type { Change } from "@/lib/saved-sets";
+import { SEASON } from "@/lib/season";
 
 /** The panes beside the settings whose drafts drift counts. */
 export type Pane = "colors" | "audio" | "plando" | "locations";
 
 /** What the panes' drafts are measured from: a seed's, as asked. */
-export type PaneBase = Pick<Summary, "colors" | "audio" | "place" | "exclude">;
+export type PaneBase = Pick<
+  Summary,
+  "colors" | "audio" | "place" | "exclude" | "season"
+>;
 
 /** The panes with nothing set: what the defaults are. */
 export const NO_PANES: PaneBase = {
@@ -22,6 +27,7 @@ export const NO_PANES: PaneBase = {
   audio: {},
   place: {},
   exclude: [],
+  season: "vanilla",
 };
 
 /** A draft a source keeps — a seed's or a favorite's. A pane it says nothing
@@ -31,6 +37,7 @@ export type Draft = {
   audio?: PaneBase["audio"] | null;
   place?: PaneBase["place"] | null;
   exclude?: PaneBase["exclude"] | null;
+  season?: PaneBase["season"] | null;
 };
 
 /** A draft with its settings: what a History row or a favorite row keeps. */
@@ -43,12 +50,14 @@ export const named = (base: Draft, c: FullConfig): PaneBase => ({
   audio: base.audio ?? c.audio,
   place: base.place ?? c.place,
   exclude: base.exclude ?? c.exclude,
+  season: base.season ?? c.season,
 });
 
-/** One pane entry that differs from the base: a palette, a pool, a track
- * override or a pin, as it was and is. Unset is undefined. */
+/** One pane entry that differs from the base: a palette, the season, a pool,
+ * a track override or a pin, as it was and is. Unset is undefined. */
 export type PaneChange =
   | { kind: "palette"; key: string; before?: ColorPick; after?: ColorPick }
+  | { kind: "season"; key: string; before?: SeasonPick; after?: SeasonPick }
   | { kind: "pool"; key: Pool; before?: PoolMode; after?: PoolMode }
   | { kind: "track"; key: string; before?: string; after?: string }
   | { kind: "pin"; key: string; before?: string; after?: string }
@@ -57,6 +66,7 @@ export type PaneChange =
 /** The pane each kind of change is on. */
 export const PANE_OF: Record<PaneChange["kind"], Pane> = {
   palette: "colors",
+  season: "colors",
   pool: "audio",
   track: "audio",
   pin: "plando",
@@ -80,12 +90,12 @@ function differ<T>(a: Record<string, T>, b: Record<string, T>) {
 const listed = (names: string[]) =>
   Object.fromEntries(names.map((n) => [n, "excluded"]));
 
-/** Every palette, pool, track and pin `config` sets differently from
+/** Every palette, season, pool, track and pin `config` sets differently from
  * `base`. Vanilla palettes and pools count as unset, as the backend reads
  * them. */
 export function paneChanges(
   base: PaneBase,
-  config: Pick<FullConfig, "colors" | "audio" | "place" | "exclude">,
+  config: Pick<FullConfig, keyof PaneBase>,
 ): PaneChange[] {
   const pools = (d: AudioDraft) => unset(d.pools, "vanilla" as PoolMode);
   return [
@@ -93,6 +103,9 @@ export function paneChanges(
       unset(base.colors, "vanilla" as ColorPick),
       unset(config.colors, "vanilla" as ColorPick),
     ).map((c) => ({ kind: "palette" as const, ...c })),
+    ...differ({ [SEASON]: base.season }, { [SEASON]: config.season }).map(
+      (c) => ({ kind: "season" as const, ...c }),
+    ),
     ...differ(pools(base.audio), pools(config.audio)).map((c) => ({
       kind: "pool" as const,
       ...c,
@@ -113,8 +126,8 @@ export function paneChanges(
   ];
 }
 
-/** Pane `pane`'s draft back to `base`'s. A locked palette keeps its pick:
- * locks hold against every reset. */
+/** Pane `pane`'s draft back to `base`'s. A locked palette keeps its pick,
+ * and a locked season its own: locks hold against every reset. */
 export function resetPane(pane: Pane, base: PaneBase): Change {
   switch (pane) {
     case "colors":
@@ -124,7 +137,10 @@ export function resetPane(pane: Pane, base: PaneBase): Change {
           if (c.colors[id] === undefined) delete colors[id];
           else colors[id] = c.colors[id];
         }
-        return { colors: unset(colors, "vanilla" as ColorPick) };
+        return {
+          colors: unset(colors, "vanilla" as ColorPick),
+          season: c.color_locks.includes(SEASON) ? c.season : base.season,
+        };
       };
     case "audio":
       return () => ({ audio: tidy(base.audio) });

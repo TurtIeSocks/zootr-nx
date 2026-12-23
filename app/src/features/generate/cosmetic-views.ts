@@ -1,9 +1,10 @@
-import type { AudioDraft, Pick } from "@/bindings";
+import type { AudioDraft, Pick, SeasonPick } from "@/bindings";
 import type { ExtraView } from "@/features/generate/tiles";
 import { POOL_LABELS, type ShownPool } from "@/lib/audio";
 import { palettes } from "@/lib/catalogs";
 import { PRESETS } from "@/lib/colors";
 import { count } from "@/lib/format";
+import { seasonWords } from "@/lib/season";
 
 /** A palette's name from any catalog read so far, else its id: reading
  * one checks every palette against the dump, too slow for a tile. */
@@ -21,14 +22,19 @@ function pickWords(pick: Pick) {
   return PRESETS.find(([, hex]) => hex === pick.hex)?.[0] ?? pick.hex;
 }
 
-/** The Colors tile: each palette set off vanilla. Null with none. */
-export function colorsView(colors: Record<string, Pick>): ExtraView | null {
-  const set = Object.entries(colors).filter(([, p]) => p !== "vanilla");
-  if (set.length === 0) return null;
-  return {
-    meta: `${set.length} set`,
-    chips: set.map(([id, p]) => `${paletteName(id)}: ${pickWords(p)}`),
-  };
+/** The Colors tile: the season and each palette set off vanilla. Null with
+ * none. */
+export function colorsView(
+  colors: Record<string, Pick>,
+  season: SeasonPick,
+): ExtraView | null {
+  const chips = [
+    ...(season === "vanilla" ? [] : [`Season: ${seasonWords(season)}`]),
+    ...Object.entries(colors)
+      .filter(([, p]) => p !== "vanilla")
+      .map(([id, p]) => `${paletteName(id)}: ${pickWords(p)}`),
+  ];
+  return chips.length === 0 ? null : { meta: `${chips.length} set`, chips };
 }
 
 /** The Audio tile: each pool off vanilla and how many tracks are picked.
