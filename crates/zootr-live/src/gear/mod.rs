@@ -25,7 +25,7 @@ mod names;
 mod worn;
 pub use names::{Refused, wieldable};
 use names::{already_on, check_held, spelled, weapons};
-pub use worn::{KOKIRI_BOOTS, toggles, wear, worn};
+pub use worn::{KOKIRI_BOOTS, iron, toggles, wear, worn};
 
 /// How long an [`item()`] call takes at most: the menu's walk to put it on,
 /// then an aim's turns and its shot's flight.

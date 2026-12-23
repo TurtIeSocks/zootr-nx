@@ -14,6 +14,7 @@ use super::drive::{Drive, SLIDE, Sense, TAP_MS};
 use super::here;
 use super::went::{Done, Reason, Went};
 use crate::dev::{Dev, aim};
+use crate::gear;
 use crate::live::Memory;
 use crate::play::Input;
 use crate::target::Target;
@@ -447,7 +448,7 @@ pub fn faced<M: Memory, I: Input>(
     let at = target.spot(dev, romfs, game)?;
     let level = here::level(dev, romfs, game)?;
     let mut drive = Drive::new(dev, input);
-    let swimming = !dev.boots()? && drive.afloat(&level.graph())?;
+    let swimming = !gear::iron(dev)? && drive.afloat(&level.graph())?;
     let before = drive.yaw()?;
     aim(&mut drive, at)?;
     let astray = |drive: &Drive<Dev<M>, I>| -> Result<f32> {
