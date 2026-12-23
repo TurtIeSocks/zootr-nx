@@ -8,11 +8,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{SpawnPool, Spawns, Start};
 
-mod write;
 use crate::known::{Name, flag, flow};
 use crate::rng::Rng;
 use crate::world::Era;
-pub use write::{captions, write};
 
 /// One of Kaepora Gaebora's rides.
 pub struct Owl {
@@ -39,16 +37,16 @@ pub const OWLS: [Owl; 2] = [
 ];
 
 /// One warp song.
-struct Song {
+pub(crate) struct Song {
     /// Its pad's spot, its key in [`Warps::songs`].
-    pad: &'static Name,
+    pub(crate) pad: &'static Name,
     /// Its vanilla prompt's label in the warp songs' text.
-    asks: &'static str,
+    pub(crate) asks: &'static str,
     /// What the spoiler calls it.
     label: &'static str,
 }
 
-const SONGS: [Song; 6] = [
+pub(crate) const SONGS: [Song; 6] = [
     song(flag::FOREST_MINUET, "Talk_02", "Minuet of Forest"),
     song(flag::FIRE_BOLERO, "Talk_03", "Bolero of Fire"),
     song(flag::WATER_SERENADE, "Talk_04", "Serenade of Water"),

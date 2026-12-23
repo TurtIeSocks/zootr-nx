@@ -1,28 +1,20 @@
-//! Return to Start, shown to players as Warp (N64): from the System page, Link goes back to his age's
-//! start, or to the entrance of the dungeon he's in. The hook picks where
-//! from the table's starts ([`starts`]), then starts [`RETURN_EVENT`] in the
-//! map change flow, which asks first ([`branch`]). Each age's start is the
+//! Return to Start, shown to players as Warp (N64): from the System page,
+//! Link goes back to his age's start, or to the entrance of the dungeon he's
+//! in. The hook picks where from the table's starts ([`starts`]), then starts
+//! the event that asks first ([`crate::return_prompt`]). Each age's start is the
 //! seed's ([`Spawns`]): Link's house and the Temple of Time unless spawns
 //! shuffle. A seed has it while its setting is on
 //! ([`crate::settings::Setting::ReturnToStart`]), as every randomizer does.
 
 use std::sync::LazyLock;
 
-use anyhow::Result;
-use ounce_formats::{EventKind, Flowchart, Value};
-use ounce_romfs::Romfs;
 use zootr_hook::starts::{self, Arrival, Doorway, From, StartSpec};
-use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 
 use crate::dungeon::Dungeon;
 use crate::entrances::{Spawns, boss};
-use crate::flows::{self, Model, Rewrites};
-use crate::known::{Name, field, flag, map, scene};
+use crate::known::{Name, map, scene};
 use crate::logic::rooms_past_boss_door;
-use crate::ocarina::{Models, TEXT};
-use crate::rsdb;
-use crate::steps::{BANC, IS_BOOL, arg, when};
-use crate::text::{Copies, CopyLine, GUIDE, HEADER_TEXT, Says};
+use crate::ocarina::TEXT;
 use crate::world::Era;
 
 /// Each age as the spoiler names it, in [`Era::BOTH`]'s order.
@@ -40,8 +32,8 @@ const REFUSED: [&Name; 2] = [map::CRUMBLING_GANON_CASTLE, map::FINAL_BATTLE_FIEL
 const PROMPT: &str = "Rando_ReturnToStart";
 /// Each start's prompt, naming where it goes, in [`starts`]' order: its
 /// line's label, its message ID and what it says with vanilla spawns. The
-/// ages' lines say the seed's starts ([`captions`]).
-static PROMPTS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| {
+/// ages' lines say the seed's starts ([`crate::return_prompt::captions`]).
+pub(crate) static PROMPTS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| {
     let dungeon = |label: &str| {
         let the = if label.contains("'s ") { "" } else { "the " };
         format!("the entrance of {the}{label}")
@@ -60,15 +52,9 @@ static PROMPTS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| {
 });
 
 /// A prompt asking to go to `place`.
-fn says(place: &str) -> String {
+pub(crate) fn says(place: &str) -> String {
     format!("Return to {place}?")
 }
-/// Yes and No, as numbered lines the prompt's choices name, copied from the
-/// file's own Warp and Cancel.
-const YES: (i32, &str, &str) = (91, "Yes.", "0002");
-const NO: (i32, &str, &str) = (92, "No.", "0001");
-/// The System page's guide for the warp's button.
-const LABEL: &str = "Warp (N64)";
 
 /// Every start: each age's (`spawns`'), then each dungeon's entrance
 /// inside, and the maps that refuse.
@@ -135,217 +121,13 @@ pub fn spoiler(spawns: &Spawns) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Add [`RETURN_EVENT`] to the map change flow: the prompt, then on Yes a
-/// warp-song map change when the hook passes `ZootrWarp`, else the flow's
-/// own map change, both to the start the hook passes as the map change's
-/// arguments. No ends the event. With the warp not `on`, only what the
-/// rescue and the autosave run there, which every seed has.
-pub fn branch(romfs: &Romfs, rewrites: &mut Rewrites, on: bool) -> Result<()> {
-    let ocarina = flows::timeline(romfs, scene::SY_OCARINA)?;
-    let models = Models::of(&ocarina)?;
-    flows::edit(romfs, rewrites, BANC, |flow| {
-        let go = land(flow, &models)?;
-        crate::rescue::entries(flow, go, &models)?;
-        crate::autosave::entry(flow)?;
-        if on {
-            ask(flow, &models, go)?;
-            crate::start_card::entry(romfs, flow)?;
-        }
-        Ok(())
-    })
-}
-
-/// [`branch`]'s event rows: the map change's own.
-pub fn event(events: &mut rsdb::Events, on: bool) -> Result<()> {
-    if on {
-        events.copy(&arg(RETURN_EVENT), BANC)?;
-        crate::start_card::event(events)?;
-    }
-    crate::rescue::events(events)?;
-    crate::autosave::events(events)
-}
-
-/// The prompt's lines, each age's naming `spawns`' start, the System page's
-/// guide and the card's words, in every language. With the warp not `on`,
-/// the rescue's line alone.
-pub fn captions(spawns: &Spawns, on: bool) -> Vec<Copies<'static>> {
-    if !on {
-        let new = vec![crate::rescue::caption()];
-        return vec![Copies { file: &TEXT, new }];
-    }
-    let line = |label: String, source: &str, says: &str| CopyLine {
-        label,
-        sources: vec![source.into()],
-        says: Says::Text(says.into()),
-    };
-    let choice = |(n, says, source): (i32, &str, &str)| line(format!("{n:04}"), source, says);
-    vec![
-        Copies {
-            file: &TEXT,
-            new: (PROMPTS.iter().enumerate())
-                .map(|(i, (label, _, vanilla))| {
-                    let says = match Era::BOTH.get(i) {
-                        Some(&era) => self::says(&spawns.of(era).name),
-                        None => vanilla.clone(),
-                    };
-                    line(label.clone(), "Talk_07", &says)
-                })
-                .chain([choice(YES), choice(NO), crate::rescue::caption()])
-                .collect(),
-        },
-        Copies {
-            file: HEADER_TEXT,
-            new: vec![line(format!("{GUIDE}Warp"), &format!("{GUIDE}Back"), LABEL)],
-        },
-        crate::start_card::captions(),
-    ]
-}
-
-/// Add the map change to where the hook says, and return where it starts.
-fn land(flow: &mut Flowchart, models: &Models) -> Result<u16> {
-    let entry = flow.start(flag::ENTRY_POINT0)?;
-    let asks = Model::first(flow, IS_BOOL)?;
-    let given = [
-        field::NEXT_BANC,
-        field::NEXT_START_POS,
-        field::BOOT_EVENT_NAME,
-    ]
-    .map(|key| (key, Value::Argument(key.to_string())));
-    let warp = models.warp.push(flow, given, None)?;
-    when(flow, &asks, ARG_WARP, warp, entry)
-}
-
-/// Add [`RETURN_EVENT`]: the prompt, then `go` on Yes.
-fn ask(flow: &mut Flowchart, models: &Models, go: u16) -> Result<()> {
-    // No has no case, so it ends the event.
-    let (actor, query) = flow.query(&models.choice.actor, models.choice.name);
-    let choice = flow.push(EventKind::Switch {
-        actor,
-        query,
-        params: models.choice.params.clone(),
-        cases: vec![(EventKind::YES, go)],
-    });
-    let talk = models.talk.push(
-        flow,
-        [
-            (field::MESSAGE_ID, Value::Argument(arg(ARG_ASK))),
-            (field::CHOICE_LABEL1, Value::Int(vec![YES.0])),
-            (field::CHOICE_LABEL2, Value::Int(vec![NO.0])),
-        ],
-        Some(choice),
-    )?;
-    flow.add_entry(arg(RETURN_EVENT), talk)
-}
-
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::entrances::Role;
     use crate::game::dev_dump;
+    use crate::known::field;
     use zootr_hook::starts::{bytes, find};
-
-    /// The map change flow with the warp's entry.
-    fn branched(romfs: &Romfs) -> Flowchart {
-        let mut rewrites = Rewrites::new();
-        branch(romfs, &mut rewrites, true).unwrap();
-        let flow = Flowchart::parse(&rewrites[&flows::rel(BANC)])
-            .unwrap()
-            .unwrap();
-        assert_eq!(Flowchart::parse(&flow.to_bytes()).unwrap().unwrap(), flow);
-        flow
-    }
-
-    fn value<'a>(flow: &'a Flowchart, at: u16, key: &Name) -> &'a Value {
-        flows::held_at(flow, at, key).unwrap()
-    }
-
-    #[test]
-    fn the_rescue_skips_the_prompt_then_tells_link_once_back() {
-        let Some(romfs) = dev_dump() else { return };
-        let flow = branched(&romfs);
-        let entry = |name: &[u8]| flow.start(&arg(name)).unwrap();
-        let talk = entry(RETURN_EVENT);
-        let EventKind::Action {
-            next: Some(choice), ..
-        } = flow.events[talk as usize].kind
-        else {
-            panic!("the prompt goes on to its choice")
-        };
-        let EventKind::Switch { ref cases, .. } = flow.events[choice as usize].kind else {
-            panic!("the choice is a switch")
-        };
-        let [(EventKind::YES, go)] = cases[..] else {
-            panic!("{cases:?}")
-        };
-        use zootr_hook::rescue::{EVENT, TOLD};
-        assert_eq!(entry(EVENT), go, "the rescue starts at Yes");
-        let told = entry(TOLD);
-        assert_eq!(
-            value(&flow, told, field::MESSAGE_ID),
-            &flows::string(&format!("{}:Rando_Rescued", *TEXT))
-        );
-        assert_eq!(
-            value(&flow, told, field::CHOICE_NUMBER),
-            &Value::Int(vec![0])
-        );
-        assert_eq!(
-            value(&flow, told, field::IS_WAIT_END),
-            &Value::Bool(vec![true])
-        );
-        let next = flow.next(told);
-        assert_eq!(next, None, "the message ends the event");
-    }
-
-    #[test]
-    fn the_warp_asks_then_lands_as_a_warp_song_or_through_the_map_change() {
-        let Some(romfs) = dev_dump() else { return };
-        let flow = branched(&romfs);
-        let entry = |name: &str| flow.start(name).unwrap();
-        let talk = entry(&arg(RETURN_EVENT));
-        assert_eq!(
-            value(&flow, talk, field::MESSAGE_ID),
-            &Value::Argument(arg(ARG_ASK)),
-            "the hook names the prompt"
-        );
-        let EventKind::Action {
-            next: Some(choice), ..
-        } = flow.events[talk as usize].kind
-        else {
-            panic!("the prompt goes on to its choice")
-        };
-        let EventKind::Switch { ref cases, .. } = flow.events[choice as usize].kind else {
-            panic!("the choice is a switch")
-        };
-        let [(EventKind::YES, go)] = cases[..] else {
-            panic!("only Yes goes on: {cases:?}")
-        };
-        let EventKind::Switch { ref cases, .. } = flow.events[go as usize].kind else {
-            panic!("Yes asks how to land")
-        };
-        assert_eq!(
-            value(&flow, go, field::BOOL_VALUE),
-            &Value::Argument(arg(ARG_WARP))
-        );
-        let [(EventKind::YES, warp), (EventKind::NO, exit)] = cases[..] else {
-            panic!("{cases:?}")
-        };
-        assert_eq!(
-            exit,
-            entry(flag::ENTRY_POINT0.get()),
-            "an exit lands as the map change does"
-        );
-        assert_eq!(
-            value(&flow, warp, field::IS_ITEM_WARP),
-            &Value::Bool(vec![true])
-        );
-        for key in [
-            field::NEXT_BANC,
-            field::NEXT_START_POS,
-            field::BOOT_EVENT_NAME,
-        ] {
-            assert_eq!(value(&flow, warp, key), &Value::Argument(key.to_string()));
-        }
-    }
 
     /// Where Return to Start sends Link from `map` at an age, as the game
     /// reads it: the patch's fixed starts, then the seed's for `spawns`.
@@ -398,7 +180,7 @@ mod tests {
 
     /// Made-up rolled starts: the child's an exit's arrival, the adult's a
     /// warp's.
-    fn rolled() -> Spawns {
+    pub(crate) fn rolled() -> Spawns {
         let start = |map: &str, spot: &str, warp, name: &str| crate::entrances::Start {
             map: map.into(),
             spot: spot.into(),
@@ -434,28 +216,6 @@ mod tests {
         let deku = Dungeon::DekuTree.name().get().as_bytes();
         let (_, to) = lookup_in(&spawns, deku, true).unwrap();
         assert_eq!(to.map, deku);
-    }
-
-    #[test]
-    fn each_age_prompt_names_the_seed_start() {
-        let copies = &captions(&rolled(), true)[0];
-        let says = |i: usize| {
-            let line = copies.new.iter().find(|l| l.label == PROMPTS[i].0).unwrap();
-            match &line.says {
-                Says::Text(t) => t.clone(),
-                _ => panic!("the prompt is plain text"),
-            }
-        };
-        assert_eq!(says(0), "Return to Fake Lake?");
-        assert_eq!(says(1), "Return to Fake Hill?");
-        assert_eq!(says(2), "Return to the entrance of the Deku Tree?");
-        let vanilla = &captions(&Spawns::default(), true)[0];
-        let first = vanilla
-            .new
-            .iter()
-            .find(|l| l.label == PROMPTS[0].0)
-            .unwrap();
-        assert!(matches!(&first.says, Says::Text(t) if t == "Return to Link's house?"));
     }
 
     #[test]
