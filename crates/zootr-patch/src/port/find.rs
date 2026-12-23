@@ -365,8 +365,6 @@ impl<'a> Matcher<'a> {
         if p.candidates.is_empty() && !p.shrunk {
             p.shrunk = true;
             if let Some((w, c)) = self.longest(p.window, p.at) {
-                self.accept(w, c);
-                *progress = true;
                 let value = at_in(w, c);
                 let mut note = format!(
                     "{} of its {} words, the rest changed",
@@ -391,6 +389,10 @@ impl<'a> Matcher<'a> {
                         confidence = Confidence::High;
                     }
                 }
+                // Only now: a part its referrers refuse says nothing of
+                // the code its calls go to.
+                self.accept(w, c);
+                *progress = true;
                 return found(value, Method::Window, w.words, confidence, note);
             }
         }

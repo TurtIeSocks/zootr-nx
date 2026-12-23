@@ -552,7 +552,7 @@ pub fn write_mod(
         look: look.as_ref(),
         starts: &crate::return_start::seed_bytes(&spawns, led.as_ref().map_or(&[], |l| l)),
         dream: &crate::dream::table(&dealt),
-        bunny_hood: new_game.bunny_hood.0.unsigned_abs(),
+        bunny_hood: new_game.bunny_hood,
         cycled,
         no_randomizer_tab: new_game.no_randomizer_tab,
     };

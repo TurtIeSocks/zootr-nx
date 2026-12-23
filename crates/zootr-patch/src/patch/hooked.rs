@@ -55,7 +55,7 @@ impl Hook {
     /// starts, and where it goes on in the game: an entry or leaf hook's
     /// `b` and the word past it, a body hook's `bl` and the word past that, a call
     /// wrap's hook entry and the function itself.
-    pub fn into_hook(&self, function: u32) -> Option<(u32, u32)> {
+    pub fn run_bounds(&self, function: u32) -> Option<(u32, u32)> {
         let b = &self.build;
         let entry = (hooks(b).into_iter())
             .map(|(at, _)| at)
@@ -78,6 +78,7 @@ impl Hook {
 
 #[cfg(test)]
 mod tests {
+    use super::super::tests::{assembly, terms};
     use super::*;
     use zootr_hook::SLOTS;
 
@@ -85,7 +86,7 @@ mod tests {
     fn each_release_checks_baba_bags_at_the_drop_selector_s_calls() {
         for (release, selector) in [(Release::V100, 0x2e9_f060), (Release::V111, 0x2ef_45e0)] {
             let hook = Hook::of(release);
-            let (entry, on) = hook.into_hook(selector).unwrap();
+            let (entry, on) = hook.run_bounds(selector).unwrap();
             assert_eq!(on, selector, "{}", release.name());
             assert_eq!(hook.site(selector), None, "{}", release.name());
             let wrap = (wraps(&hook.build, release).into_iter())
@@ -145,22 +146,14 @@ mod tests {
 
     #[test]
     fn a_body_or_leaf_hook_s_word_runs_as_well_in_the_hook() {
-        use yaxpeax_arch::{Decoder, U8Reader};
-        use yaxpeax_arm::armv8::a64::InstDecoder;
         for h in Hook::all() {
             let words = (bodies(&h.build, h.release)
                 .map(|body| body.word)
                 .into_iter())
             .chain(leaves(&h.build).map(|l| l.word));
             for word in words {
-                let bytes = word.to_le_bytes();
-                let inst = InstDecoder::default()
-                    .decode(&mut U8Reader::new(&bytes))
-                    .unwrap();
-                let text = inst.to_string();
-                let mut words = text
-                    .split(|c: char| !c.is_alphanumeric())
-                    .filter(|w| !w.is_empty());
+                let text = assembly(word);
+                let mut words = terms(&text);
                 // A load or store off a register: no literal, no branch,
                 // and nothing of x30, which a body hook's `bl` changed.
                 let op = words.next().unwrap();

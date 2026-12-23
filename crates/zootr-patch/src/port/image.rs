@@ -97,9 +97,10 @@ impl<'a> Image<'a> {
         Some(u64::from_le_bytes(b.try_into().unwrap()))
     }
 
-    /// Whether `at` is a text word.
+    /// Whether `at` is a text word a pointer can name: none names the
+    /// first, so a zero in data is no code pointer.
     pub fn in_text(&self, at: u64) -> bool {
-        at.is_multiple_of(4) && at < u64::from(self.text.end)
+        at != 0 && at.is_multiple_of(4) && at < u64::from(self.text.end)
     }
 
     /// The function holding `at`.

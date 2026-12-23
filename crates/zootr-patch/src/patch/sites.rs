@@ -32,8 +32,9 @@ pub(super) const fn skips(b: &Build) -> [(u32, u32); 4] {
 /// twin, and the Market's 50 want more than it has. A breakable made past
 /// that has no model, and the game crashes reading it (#1872). The patch
 /// makes it [`BREAKABLES_MB`](crate::gamedata::heap::BREAKABLES_MB).
-#[cfg(test)]
 pub(super) const GAME_BREAKABLES_MB: u32 = 9;
+// The patch's last write, which a cheat reads to know if it ran.
+const _: () = assert!(crate::gamedata::heap::BREAKABLES_MB != GAME_BREAKABLES_MB);
 /// `movk x9, #(mb << 4), lsl #48`: a heap of `mb` MB, its size the pair's
 /// high half.
 pub(super) const fn breakables(mb: u32) -> u32 {
@@ -102,7 +103,7 @@ pub(super) const fn tick_stubs(b: &Build) -> [u32; 2] {
 /// Each function hooked at its entry and the hook entry the `b` over its
 /// `pacibsp` goes to. The nock sets Link's projectile to the drawn bow's,
 /// so a child Bow fires arrows, and the out of ammo handler's message
-/// follows that projectile, not Link's age. The other five hooked
+/// follows that projectile, not Link's age. The other hooked
 /// functions are [`wraps`] and [`bodies`]: a build that translates the
 /// game's code ahead of time places its own hooks in them, and a `b` over
 /// a function's first word either clashes with one of those or splits the

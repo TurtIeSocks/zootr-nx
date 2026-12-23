@@ -8,12 +8,12 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use zootr_hook::Build;
 
 use crate::game::Release;
 
-mod arm;
+pub(crate) mod arm;
 mod fields;
 mod find;
 mod image;
@@ -232,20 +232,20 @@ pub struct Needs {
 
 /// A room our code goes in, as found, and what it needs, if it needs
 /// anything on its own.
-#[derive(Clone, Debug)]
-pub struct Room {
-    pub name: &'static str,
+struct Room {
+    name: &'static str,
     /// Its size, if both ends were found.
-    pub size: Option<u32>,
-    pub needs: Option<u32>,
+    size: Option<u32>,
+    needs: Option<u32>,
 }
 
-/// Every row's outcome, the rooms, and the hook's field offsets.
+/// Every row's outcome, and the hook's field offsets.
 pub struct Port {
     /// Each row's offset in the build mapped from, in [`ROWS`]' order.
     pub from: Vec<u32>,
     pub found: Vec<Outcome>,
-    pub rooms: Vec<Room>,
+    /// What has to fit in the rooms.
+    pub needs: Needs,
     pub fields: Vec<Field>,
 }
 
@@ -341,12 +341,11 @@ pub fn port(from: &Image, build: &Build, to: &Image, usual: Shifts, needs: Needs
 
     let mut found: Vec<Outcome> = found.into_iter().map(Option::unwrap).collect();
     cross_check(&m, &src, &mut found);
-    let rooms = rooms(&mut found, needs);
     let fields = fields::confirm(from, &m.matched);
     Port {
         from: src,
         found,
-        rooms,
+        needs,
         fields,
     }
 }
@@ -470,48 +469,49 @@ fn cross_check(m: &Matcher, src: &[u32], found: &mut [Outcome]) {
     }
 }
 
-/// The hook's rooms and the table's, each from its two rows, then the
-/// hook's rooms together as `code`. Rooms too small together for today's
-/// hook unfind the cave's start.
-fn rooms(found: &mut [Outcome], needs: Needs) -> Vec<Room> {
-    let at = |name: &str| rows::position(&format!("regions.{name}")).unwrap();
-    let size = |found: &[Outcome], name: &str| match (
-        &found[at(name)],
-        &found[at(&format!("{name}_end"))],
-    ) {
-        (Ok(s), Ok(e)) => e.value.checked_sub(s.value),
-        _ => None,
+/// Whether each room of `build` runs forwards and what `needs` asks for
+/// fits: the hook in all its rooms together, and the table.
+fn check_rooms(build: &Build, needs: Needs) -> Result<()> {
+    let r = &build.regions;
+    let size = |name, start: u32, end: u32| {
+        (end.checked_sub(start)).with_context(|| format!("{name} ends before it starts"))
     };
-    let code: Vec<_> = (zootr_hook::V131072.regions.rooms().into_iter())
-        .map(|r| Room {
-            name: r.name,
-            size: size(found, r.name),
-            needs: None,
-        })
-        .collect();
-    let total: Option<u32> = code.iter().map(|r| r.size).sum();
-    if let Some(total) = total.filter(|&t| t < needs.code) {
-        found[at("cave")] = Err(format!(
-            "its rooms hold {total} bytes together, today's hook needs {}",
-            needs.code
-        ));
+    let mut code = 0;
+    for room in r.rooms() {
+        code += size(room.name, room.at, room.end)?;
     }
-    let table = Room {
-        name: "table",
-        size: size(found, "table"),
-        needs: Some(needs.table),
-    };
-    let code_total = Room {
-        name: "code",
-        size: total,
-        needs: Some(needs.code),
-    };
-    code.into_iter().chain([code_total, table]).collect()
+    let table = size("table", r.table, r.table_end)?;
+    for (what, has, needs) in [
+        ("the hook's rooms have", code, needs.code),
+        ("the table has", table, needs.table),
+    ] {
+        ensure!(has >= needs, "{what} {has} bytes, and it needs {needs}");
+    }
+    Ok(())
 }
 
 impl Port {
+    /// The hook's rooms, then all of them together as `code`, then the
+    /// table's, each as big as its two rows say.
+    fn rooms(&self) -> Vec<Room> {
+        let at = |name: &str| {
+            let row = rows::position(&format!("regions.{name}")).unwrap();
+            self.found[row].as_ref().ok().map(|f| f.value)
+        };
+        let size = |name: &str| at(&format!("{name}_end"))?.checked_sub(at(name)?);
+        let room = |name, size, needs| Room { name, size, needs };
+        let mut rooms: Vec<_> = (zootr_hook::V131072.regions.rooms().into_iter())
+            .map(|r| room(r.name, size(r.name), None))
+            .collect();
+        let code = rooms.iter().map(|r| r.size).sum();
+        rooms.push(room("code", code, Some(self.needs.code)));
+        rooms.push(room("table", size("table"), Some(self.needs.table)));
+        rooms
+    }
+
     /// The build in the other `main`: every row found and not low, or
-    /// confirmed by hand in `confirmed`. Refuses while any row is neither.
+    /// confirmed by hand in `confirmed`. Refuses while any row is neither,
+    /// and where our code or its table doesn't fit its rooms.
     pub fn build(&self, confirmed: &[(&str, u32, &str)]) -> Result<Build> {
         let mut values = Vec::new();
         let mut missing = Vec::new();
@@ -535,7 +535,9 @@ impl Port {
                 missing.join("\n  ")
             );
         }
-        Ok(rows::assemble(&values))
+        let build = rows::assemble(&values);
+        check_rooms(&build, self.needs)?;
+        Ok(build)
     }
 
     /// Per row: its offset in each build, the method, the window, the
@@ -600,7 +602,7 @@ impl Port {
             );
         }
         let _ = writeln!(w, "\nrooms");
-        for r in &self.rooms {
+        for r in self.rooms() {
             let size = r.size.map_or("-".to_string(), |s| s.to_string());
             let Some(needs) = r.needs else {
                 let _ = writeln!(w, "  {:<6} {size:>6} bytes", r.name);
@@ -715,6 +717,15 @@ mod tests {
     }
 
     #[test]
+    fn a_zero_is_no_code_pointer() {
+        let Some(img) = image(Release::V111) else {
+            return;
+        };
+        assert!(img.in_text(u64::from(V131072.funcs.hash.at())));
+        assert!(!img.in_text(0));
+    }
+
+    #[test]
     fn every_offset_maps_to_itself_in_its_own_build() {
         let Some(img) = image(Release::V111) else {
             return;
@@ -766,8 +777,8 @@ mod tests {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../..")
             .join(TABLE_FILE);
-        let file = std::fs::read_to_string(path).ok();
-        let written = p.build(&hand()).ok().map(|b| base_source(&b));
+        let file = std::fs::read_to_string(path).unwrap();
+        let written = base_source(&p.build(&hand()).unwrap());
         assert_eq!(file, written, "run `{COMMAND}` again");
     }
 
@@ -835,7 +846,7 @@ mod tests {
         let p = Port {
             from: from.clone(),
             found,
-            rooms: Vec::new(),
+            needs: crate::patch::needs(),
             fields: Vec::new(),
         };
         let err = p.build(&[]).unwrap_err().to_string();
@@ -852,6 +863,39 @@ mod tests {
             text.contains("measured 0.500, under the least: read by hand"),
             "{text}"
         );
+    }
+
+    #[test]
+    fn a_room_too_small_holds_the_table_back() {
+        let from = rows::values(&V131072);
+        let needs = crate::patch::needs();
+        let built = |changed: &[(&str, u32)], needs| {
+            let mut found: Vec<Outcome> = from.iter().map(|&v| found(v)).collect();
+            for &(name, v) in changed {
+                // Confirmed by hand, so no matched pair of ends says its size.
+                found[rows::position(name).unwrap()] = Err(format!("moved to {v:#x}"));
+            }
+            let hand: Vec<_> = changed.iter().map(|&(n, v)| (n, v, "by hand")).collect();
+            let p = Port {
+                from: from.clone(),
+                found,
+                needs,
+                fields: Vec::new(),
+            };
+            p.build(&hand).map_err(|e| e.to_string())
+        };
+        assert_eq!(built(&[], needs), Ok(V131072));
+        let table = V131072.regions.table;
+        let small = built(&[("regions.table_end", table + 16)], needs).unwrap_err();
+        assert!(small.contains("the table has 16 bytes"), "{small}");
+        let turned = built(&[("regions.table_end", table - 8)], needs).unwrap_err();
+        assert!(turned.contains("table ends before it starts"), "{turned}");
+        let much = Needs {
+            code: u32::MAX,
+            ..needs
+        };
+        let cave = built(&[("regions.cave", V131072.regions.cave)], much).unwrap_err();
+        assert!(cave.contains("the hook's rooms have"), "{cave}");
     }
 
     #[test]

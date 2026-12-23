@@ -6,13 +6,12 @@
 
 use anyhow::{Result, ensure};
 pub use zootr_hook::OFFSETS;
-use zootr_hook::dream::DreamSpec;
-use zootr_hook::look::LookSpec;
-use zootr_hook::{Build, Credit, DEV, MENU_CYCLE, Spot, V65536, V131072, encode};
+use zootr_hook::{Build, DEV, MENU_CYCLE, Spot, TableSpec, V65536, V131072, encode};
 
 use crate::game::Release;
 use crate::gamedata::heap::BREAKABLES_MB;
 use crate::menu_slots;
+use crate::progressive::Lines;
 
 mod files;
 mod rooms;
@@ -27,8 +26,6 @@ use rooms::{Code, Linked};
 /// value, settled by play. Table data, so tuning it regenerates the
 /// seed's table alone and never rebuilds the patch.
 const KNOWN_REACH_MM: u32 = 8000;
-/// The Bunny Hood's speed that changes nothing, in percent.
-pub const VANILLA_SPEED: u32 = 100;
 
 /// The hook as `build.rs` built it for one build of the game.
 pub struct Hook {
@@ -197,76 +194,63 @@ impl Hook {
             .collect()
     }
 
-    /// [`Hook::patches`] for a seed with the progressive lines, `flags`,
+    /// [`Hook::patches`] for a seed with every progressive line, `flags`,
     /// `spots` and every shared slot, and nothing else.
     pub(crate) fn plain(&self, flags: u32, spots: &[Spot]) -> Result<Vec<Patch>> {
-        self.patches(
-            &crate::progressive::LINES,
-            &[],
+        self.patches(&SeedTable {
+            progressive: Lines::widest(true),
             flags,
-            &[],
             spots,
-            None,
-            &[],
-            &[],
-            &menu_slots::Cycled::every(),
-            VANILLA_SPEED,
-        )
+            cycled: menu_slots::Cycled::every(),
+            ..Default::default()
+        })
     }
 
-    /// The skips, the hook, its table for `lines`, the
-    /// [`zootr_hook::KEYED`] lines `keyed`, `flags` (with [`DEV`] always, so
-    /// the mailbox answers in every seed), `credits`, `spots`, the ice
-    /// traps' `look`, Return to Start's `starts`, the Dream World's checks
-    /// `dream` and the shared slots `cycled` (with [`MENU_CYCLE`]), then the
-    /// calls and function hooks that reach it, every one in every seed.
-    #[allow(clippy::too_many_arguments)]
-    pub fn patches<A: AsRef<str>>(
-        &self,
-        lines: &[&[(A, A)]],
-        keyed: &[Vec<(String, String)>],
-        flags: u32,
-        credits: &[(&str, Credit)],
-        spots: &[Spot],
-        look: Option<&LookSpec>,
-        starts: &[u8],
-        dream: &[DreamSpec],
-        cycled: &menu_slots::Cycled,
-        bunny: u32,
-    ) -> Result<Vec<Patch>> {
-        let owned: Vec<Vec<(&str, &str)>> = (lines.iter())
-            .map(|l| l.iter().map(|(a, b)| (a.as_ref(), b.as_ref())).collect())
-            .collect();
-        let lines: Vec<&[(&str, &str)]> = owned.iter().map(Vec::as_slice).collect();
-        let keyed: Vec<Vec<(&str, &str)>> = (keyed.iter())
+    /// The skips, the hook, its table for `seed` (with [`DEV`] always, so
+    /// the mailbox answers in every seed), then the calls and function
+    /// hooks that reach it: every one in every seed, but for the − menu's
+    /// tab ([`Hook::without_tab`]).
+    pub fn patches(&self, seed: &SeedTable) -> Result<Vec<Patch>> {
+        let lines: Vec<Vec<_>> = match seed.progressive.progressive {
+            true => (seed.progressive.all())
+                .map(|l| l.iter().map(|&(a, b)| (a.get(), b.get())).collect())
+                .collect(),
+            false => Vec::new(),
+        };
+        let lines: Vec<_> = lines.iter().map(Vec::as_slice).collect();
+        let keyed: Vec<Vec<_>> = (seed.keyed.iter())
             .map(|l| l.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect())
             .collect();
-        let keyed: Vec<&[(&str, &str)]> = keyed.iter().map(Vec::as_slice).collect();
-        let flags = flags | DEV;
+        let keyed: Vec<_> = keyed.iter().map(Vec::as_slice).collect();
+        let credits: Vec<_> = (seed.credits.iter()).map(|(n, c)| (n.get(), *c)).collect();
+        let flags = seed.flags | DEV;
         let actors = match flags & MENU_CYCLE {
             0 => Vec::new(),
-            _ => cycled.actors(),
+            _ => seed.cycled.actors(),
         };
-        let slots = cycled.specs(&actors);
-        let table = encode(
+        let table = encode(&TableSpec {
             flags,
-            &lines,
-            &keyed,
-            credits,
-            &slots,
-            spots,
-            look,
-            starts,
-            dream,
-            KNOWN_REACH_MM,
-            bunny,
-        );
+            lines: &lines,
+            keyed: &keyed,
+            credits: &credits,
+            slots: &seed.cycled.specs(&actors),
+            spots: seed.spots,
+            look: seed.look,
+            starts: seed.starts,
+            dream: seed.dream,
+            reach: KNOWN_REACH_MM,
+            bunny: seed.bunny_hood.0.unsigned_abs(),
+        });
         let r = &self.build.regions;
         let table = fit(r.table, table, r.table_end, self.release, "table")?;
-        Ok((self.code()?.into_iter())
+        let patches = (self.code()?.into_iter())
             .chain(table_writes(table))
             .chain(self.sites())
-            .collect())
+            .collect();
+        Ok(match seed.no_randomizer_tab {
+            true => self.without_tab(patches),
+            false => patches,
+        })
     }
 }
 
@@ -286,8 +270,12 @@ use guide::guides;
 
 #[cfg(test)]
 mod tests {
+    use crate::known::ItemName;
+    use crate::port::arm;
     use crate::progressive;
-    use zootr_hook::{FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
+    use crate::settings::Percent;
+    use ounce_formats::fnv1a64;
+    use zootr_hook::{Credit, FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
 
     use super::*;
 
@@ -297,21 +285,35 @@ mod tests {
 
     #[test]
     fn each_release_names_its_build_id_and_carries_it() {
-        for release in [crate::game::Release::V100, crate::game::Release::V111] {
-            let id = &Hook::of(release).id[..20];
-            let Some((nso, image)) = crate::game::dumped_main(release) else {
+        for h in Hook::all() {
+            let Some((nso, image)) = crate::game::dumped_main(h.release) else {
                 return;
             };
-            assert_eq!(nso.build_id[..20], *id, "{}", release.name());
-            assert!(nso.build_id[20..].iter().all(|&b| b == 0));
+            assert_eq!(nso.build_id, h.id, "{}", h.release.name());
+            assert!(h.id[20..].iter().all(|&b| b == 0));
             let note = image.windows(16).position(|w| w == NOTE).unwrap() + 16;
-            assert_eq!(image[note..note + 20], *id, "{}", release.name());
+            assert_eq!(note, h.id_at as usize, "{}", h.release.name());
+            assert_eq!(&image[note..note + 20], h.note(), "{}", h.release.name());
         }
     }
 
-    /// Every flag that adds a site.
+    /// `word` as an assembler writes it.
+    pub(super) fn assembly(word: u32) -> String {
+        use yaxpeax_arch::{Decoder, U8Reader};
+        use yaxpeax_arm::armv8::a64::InstDecoder;
+        (InstDecoder::default().decode(&mut U8Reader::new(&word.to_le_bytes())))
+            .unwrap()
+            .to_string()
+    }
+
+    /// The operation and operands of `assembly`, in order.
+    pub(super) fn terms(assembly: &str) -> impl Iterator<Item = &str> {
+        (assembly.split(|c: char| !c.is_alphanumeric())).filter(|w| !w.is_empty())
+    }
+
+    /// A seed that shares menu slots, which adds them to the table.
     pub(super) const ALL: u32 = MENU_CYCLE;
-    /// A holder that stands until picked, which adds the take's site.
+    /// A holder that stands until picked.
     pub(super) const SPOT: Spot = Spot {
         flag: 1,
         name: 2,
@@ -470,32 +472,15 @@ mod tests {
 
     #[test]
     fn a_table_too_big_for_the_space_is_refused() {
-        let names: Vec<_> = (10..30).map(|i| i.to_string().repeat(100)).collect();
-        let big: Vec<_> = names.iter().map(|n| (n.as_str(), n.as_str())).collect();
+        let names = (10..30).map(|i| i.to_string().repeat(100));
+        let big = [names.map(|n| (n.clone(), n)).collect::<Vec<_>>()];
         for h in Hook::all() {
-            assert!(
-                h.patches(
-                    &[&big],
-                    &[],
-                    0,
-                    &[],
-                    &[],
-                    None,
-                    &[],
-                    &[],
-                    &Default::default(),
-                    VANILLA_SPEED,
-                )
-                .is_err()
-            );
+            let seed = SeedTable {
+                keyed: &big,
+                ..Default::default()
+            };
+            assert!(h.patches(&seed).is_err());
         }
-    }
-
-    /// FNV-1a over 64 bits, enough to tell two patches apart.
-    fn fingerprint(bytes: &[u8]) -> u64 {
-        bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| {
-            (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-        })
     }
 
     /// One hash for each thing `h`'s patch writes, for a fixed seed (every
@@ -507,21 +492,19 @@ mod tests {
             ("Key_01", Credit::Bool(0x1234_5678)),
             ("Key_02", Credit::Int(0xdead_beef, -3)),
             ("Key_03", Credit::Add(0xfeed_face, 1)),
-        ];
-        let all = ALL | ICE_TRAPS | FREE_BOMBCHUS;
-        let seed = (h.patches(
-            &progressive::LINES,
-            &[],
-            all,
-            &credits,
-            &[SPOT],
-            None,
-            &[],
-            &[],
-            &menu_slots::Cycled::every(),
-            150,
-        ))
-        .unwrap();
+        ]
+        .map(|(name, credit)| (ItemName::of(name), credit));
+        let seed = h
+            .patches(&SeedTable {
+                progressive: Lines::widest(true),
+                flags: ALL | ICE_TRAPS | FREE_BOMBCHUS,
+                credits: &credits,
+                spots: &[SPOT],
+                bunny_hood: Percent(150),
+                cycled: menu_slots::Cycled::every(),
+                ..Default::default()
+            })
+            .unwrap();
         let flat = |p: &[Patch]| -> Vec<u8> {
             (p.iter())
                 .flat_map(|p| {
@@ -532,15 +515,15 @@ mod tests {
                 .collect()
         };
         let sites: Vec<_> = h.sites().collect();
-        let rooms = (h.linked.rooms.iter()).map(|c| (c.room, fingerprint(c.bytes)));
+        let rooms = (h.linked.rooms.iter()).map(|c| (c.room, fnv1a64(c.bytes)));
         rooms
             .chain([
-                ("sites", fingerprint(&flat(&sites))),
-                ("code", fingerprint(&flat(&h.code_patches().unwrap()))),
-                ("patches", fingerprint(&flat(&seed))),
-                ("pchtxt", fingerprint(h.pchtxt(&seed).as_bytes())),
-                ("ips", fingerprint(&files::ips(&seed))),
-                ("cheat", fingerprint(files::cheat(&seed).as_bytes())),
+                ("sites", fnv1a64(&flat(&sites))),
+                ("code", fnv1a64(&flat(&h.code_patches().unwrap()))),
+                ("patches", fnv1a64(&flat(&seed))),
+                ("pchtxt", fnv1a64(h.pchtxt(&seed).as_bytes())),
+                ("ips", fnv1a64(&files::ips(&seed))),
+                ("cheat", fnv1a64(files::cheat(&seed).as_bytes())),
             ])
             .collect()
     }
@@ -555,17 +538,6 @@ mod tests {
             for (name, hash) in pins(h) {
                 println!("pin {} {name} {hash:016x}", h.release.name());
             }
-        }
-    }
-
-    #[test]
-    fn each_build_names_where_its_id_lies() {
-        for h in Hook::all() {
-            let Some((_, main)) = crate::game::dumped_main(h.release) else {
-                return;
-            };
-            let at = h.id_at as usize;
-            assert_eq!(&main[at..at + 20], h.note(), "{}", h.release.name());
         }
     }
 
@@ -667,17 +639,13 @@ mod tests {
 
     /// Every direct `b` and `bl` in `text` to `to`, in order.
     fn branches_to(text: &[u8], to: u32) -> Vec<Call> {
-        let words = text
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|&w| u32::from_le_bytes(w));
+        let words = (text.as_chunks::<4>().0.iter()).map(|&w| u32::from_le_bytes(w));
         (words.zip((0u32..).step_by(4)))
-            .filter(|&(word, _)| word >> 26 & 0x1f == 0x05)
-            .filter(|&(word, at)| at.wrapping_add_signed(((word << 6) as i32) >> 4) == to)
+            .filter(|&(word, _)| arm::is_b(word) || arm::is_bl(word))
+            .filter(|&(word, at)| arm::target(word, at) == Some(to))
             .map(|(word, at)| Call {
                 at,
-                link: word >> 31 == 1,
+                link: arm::is_bl(word),
             })
             .collect()
     }

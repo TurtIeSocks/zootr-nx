@@ -116,14 +116,14 @@ pub use slots::Slot;
 pub use slots::SlotSpec;
 pub use spots::{ANYWHERE, REACH, Spot, break_together, look, nearest};
 pub use switches::SWITCHES;
-#[cfg(not(target_os = "none"))]
-pub use table::encode;
 pub use table::{
     AMMO_COPY, BOMBCHU_BAG, CHILD_GOLDEN, CHILD_SILVER, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS,
     Found, GORON_POT, HEADER, Header, ICE_TRAPS, IF, Level, Levels, MAGIC, MENU_CYCLE, ONE_HIT_KO,
     ONE_TAP_SONGS, RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT, SHUFFLED_NUT_BAG,
     SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Table, WARP, after_grant, fnv, give, pick,
 };
+#[cfg(not(target_os = "none"))]
+pub use table::{TableSpec, encode};
 
 /// The build everything here is made for: the hook is compiled against it,
 /// the same in every seed, so the hook calls through its offsets with no

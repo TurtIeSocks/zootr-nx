@@ -15,6 +15,8 @@ use zootr_hook::layout::{At, Field, Pointers, actor as layout};
 
 use super::conversion::pc_main;
 use super::*;
+use crate::port::arm;
+use crate::settings::Percent;
 
 /// Where `main` is mapped.
 const BASE: u64 = 0x1000_0000;
@@ -237,12 +239,47 @@ impl Machine {
         Some(Self { uc, h, original })
     }
 
+    /// Writes a seed's table holding `spec` in the table's room, the known
+    /// reach and the Bunny Hood's speed the ones a seed has by default.
+    fn table(&mut self, spec: TableSpec) {
+        let bytes = encode(&TableSpec {
+            reach: KNOWN_REACH_MM,
+            bunny: Percent::VANILLA.0.unsigned_abs(),
+            ..spec
+        });
+        let room = at(self.h.build.regions.table);
+        self.uc.mem_write(room, &bytes).unwrap();
+    }
+
+    /// Writes each `(address, value)` of `words`.
+    fn write_words(&mut self, words: impl IntoIterator<Item = (u64, u64)>) {
+        for (address, value) in words {
+            self.uc.mem_write(address, &value.to_le_bytes()).unwrap();
+        }
+    }
+
+    fn read64(&self, address: u64) -> u64 {
+        let mut bytes = [0; 8];
+        self.uc.mem_read(address, &mut bytes).unwrap();
+        u64::from_le_bytes(bytes)
+    }
+
+    /// The NUL-ended text at `address`.
+    fn text(&self, address: u64) -> String {
+        let byte = |at| {
+            let mut byte = [0];
+            self.uc.mem_read(at, &mut byte).unwrap();
+            byte[0]
+        };
+        let text = (address..).map(byte).take_while(|&b| b != 0).collect();
+        String::from_utf8(text).unwrap()
+    }
+
     /// The dump's `bl` target at a call site.
     fn callee(&self, site: u32) -> u32 {
         let word = u32::from_le_bytes(self.original[site as usize..][..4].try_into().unwrap());
-        assert_eq!(word >> 26, 0x25, "{site:#x} isn't a bl");
-        let delta = ((word & 0x03ff_ffff) << 6) as i32 >> 4;
-        site.wrapping_add_signed(delta)
+        assert!(arm::is_bl(word), "{site:#x} isn't a bl");
+        arm::target(word, site).unwrap()
     }
 
     /// Distinct values in every argument and kept register, and `x30`
@@ -380,8 +417,7 @@ fn without_a_table_each_call_site_calls_its_original_and_nothing_else() {
 fn at_vanilla_speed_each_hood_call_passes_its_speed_through() {
     for mut m in machines() {
         let b = &m.h.build;
-        let header = encode(0, &[], &[], &[], &[], &[], None, &[], &[], 8000, 100);
-        m.uc.mem_write(at(b.regions.table), &header).unwrap();
+        m.table(TableSpec::default());
         for (site, _) in hood_calls(b) {
             let original = m.callee(site);
             let what = format!("{} hood call at {site:#x}", m.h.release.name());
@@ -396,7 +432,7 @@ fn without_a_table_each_hooked_function_runs_its_own_body_and_nothing_else() {
         let b = m.h.build;
         let wrapped = wraps(&b, m.h.release).map(|w| (w.function, w.entry));
         for (hooked, _) in hooks(&b).into_iter().chain(wrapped) {
-            let (start, on) = m.h.into_hook(hooked).unwrap();
+            let (start, on) = m.h.run_bounds(hooked).unwrap();
             // The body is the whole function: every argument register. The
             // lift grade getter returns an int, which its hook passes on.
             let result = if hooked == b.entries.lift_grade {
@@ -489,17 +525,14 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
         let entries = SCRATCH + 0x5000;
         let cell = SCRATCH + 0x6000;
         let selector = m.h.build.entries.select_drops;
-        let (entry, on) = m.h.into_hook(selector).unwrap();
-        let mut write =
-            |address, value: u64| m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
-        for (address, value) in gamedata(m.h, [cell, gd, map, entries], &STRING64, 2) {
-            write(address, value);
-        }
-        write(map, zootr_hook::saved::NUT_BAG.id().into());
+        let (entry, on) = m.h.run_bounds(selector).unwrap();
         let sticks = u64::from(zootr_hook::saved::STICK_BAG.id());
-        write(map + 8, (1 << 32) | sticks);
-        let (named, text) = points(actor.into(), layout::Actor::NAME, name.into());
-        write(named, text);
+        m.write_words(gamedata(m.h, [cell, gd, map, entries], &STRING64, 2));
+        m.write_words([
+            (map, zootr_hook::saved::NUT_BAG.id().into()),
+            (map + 8, (1 << 32) | sticks),
+            points(actor.into(), layout::Actor::NAME, name.into()),
+        ]);
         for (source, setting) in [
             (actor::ENEMY_DEKUBABA, NUTS),
             (actor::ENEMY_DEKUBABA_WITHERED, NUTS),
@@ -510,9 +543,10 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
             let text = format!("{source}\0");
             m.uc.mem_write(name, text.as_bytes()).unwrap();
             for flags in [0, NUTS, STICKS, NUTS | STICKS] {
-                let header = encode(flags, &[], &[], &[], &[], &[], None, &[], &[], 8000, 100);
-                m.uc.mem_write(at(m.h.build.regions.table), &header)
-                    .unwrap();
+                m.table(TableSpec {
+                    flags,
+                    ..Default::default()
+                });
                 for owned in [0, NUTS, STICKS, NUTS | STICKS] {
                     for (i, bag) in [NUTS, STICKS].into_iter().enumerate() {
                         let address = value_at(entries, &STRING64, i);
@@ -558,21 +592,21 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
         );
         // The Forest Temple's key counter, holding 5.
         let counter = zootr_hook::saved::FOREST_TEMPLE_KEYS.id();
-        let mut write =
-            |address, value: u64| m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
-        for (address, value) in gamedata(m.h, [cell, gd, map, entries], &INT, 1) {
-            write(address, value);
-        }
-        write(map, counter.into());
-        write(value_at(entries, &INT, 0), 5);
-        write(got, got + 0x10);
+        m.write_words(gamedata(m.h, [cell, gd, map, entries], &INT, 1));
+        m.write_words([
+            (map, counter.into()),
+            (value_at(entries, &INT, 0), 5),
+            (got, got + 0x10),
+        ]);
         // A ring sets its dungeon's counter, a single key adds one to it.
         let credits = [
             (RING, Credit::Int(counter, 8)),
             (KEY, Credit::Add(counter, 1)),
         ];
-        let header = encode(0, &[], &[], &credits, &[], &[], None, &[], &[], 8000, 100);
-        m.uc.mem_write(at(b.regions.table), &header).unwrap();
+        m.table(TableSpec {
+            credits: &credits,
+            ..Default::default()
+        });
         let site = b.calls.pickup_count;
         let what = format!("{} pickup window count", m.h.release.name());
         for (name, shows) in [(RING, Some(5)), (KEY, Some(5)), ("Item_FakeOther", None)] {
@@ -605,12 +639,8 @@ fn the_shop_cursor_moves_onto_its_entry_and_nothing_else() {
     for mut m in machines() {
         let b = m.h.build;
         let (cell, gd, pos) = (SCRATCH + 0x1000, SCRATCH + 0x2000, SCRATCH + 0x3000);
-        let mut write =
-            |address, value: u64| m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
-        write(at(b.got.gamedata.at()), cell);
-        write(cell, gd);
-        let header = encode(0, &[], &[], &[], &[], &[], None, &[], &[], 8000, 100);
-        m.uc.mem_write(at(b.regions.table), &header).unwrap();
+        m.write_words([(at(b.got.gamedata.at()), cell), (cell, gd)]);
+        m.table(TableSpec::default());
         let site = b.calls.shop_select;
         let what = format!("{} shop cursor", m.h.release.name());
         // On the entry's slot, it moves; on goods 0.6 m off, it stays.
@@ -728,8 +758,7 @@ mod weapon_bags;
 fn with_a_table_the_first_zr_pick_asks_for_a_usable_item() {
     for mut m in machines() {
         let b = m.h.build;
-        let header = encode(0, &[], &[], &[], &[], &[], None, &[], &[], 8000, 100);
-        m.uc.mem_write(at(b.regions.table), &header).unwrap();
+        m.table(TableSpec::default());
         for site in [b.calls.zr_first1, b.calls.zr_first2] {
             let what = format!("{} first ZR pick at {site:#x}", m.h.release.name());
             let set = m.set_registers();

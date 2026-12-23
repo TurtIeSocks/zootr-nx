@@ -453,26 +453,48 @@ pub(crate) fn push_name(out: &mut Vec<u8>, name: &str) {
     out.extend(name.bytes().chain([0]));
 }
 
-/// The table for `lines`, then the [`KEYED`] lines `keyed`, each lowest
-/// level first as (drop, pouch name), with the seed's `flags`, `credits`
-/// by name, Return to Start's `starts` ([`crate::starts::bytes`]), the Dream
-/// World's checks `dream`, the `slots` Link cycles and how many holders'
-/// `spots` the seed writes to GameData.
+/// What a seed's table holds, for [`encode`]. The default is an empty one.
 #[cfg(not(target_os = "none"))]
-#[allow(clippy::too_many_arguments)]
-pub fn encode(
-    flags: u32,
-    lines: &[&[(&str, &str)]],
-    keyed: &[&[(&str, &str)]],
-    credits: &[(&str, Credit)],
-    slots: &[SlotSpec],
-    spots: &[Spot],
-    look: Option<&LookSpec>,
-    starts: &[u8],
-    dream: &[DreamSpec],
-    reach: u32,
-    bunny: u32,
-) -> Vec<u8> {
+#[derive(Clone, Copy, Default)]
+pub struct TableSpec<'a> {
+    pub flags: u32,
+    /// The lines, each lowest level first as (drop, pouch name).
+    pub lines: &'a [&'a [(&'a str, &'a str)]],
+    /// The [`KEYED`] lines, the same way.
+    pub keyed: &'a [&'a [(&'a str, &'a str)]],
+    /// What each item sets as it's found, by name.
+    pub credits: &'a [(&'a str, Credit)],
+    /// The slots Link cycles.
+    pub slots: &'a [SlotSpec<'a>],
+    /// The holders the seed writes to GameData: the table has only how many.
+    pub spots: &'a [Spot],
+    pub look: Option<&'a LookSpec>,
+    /// Return to Start's starts ([`crate::starts::bytes`]).
+    pub starts: &'a [u8],
+    /// The Dream World's checks.
+    pub dream: &'a [DreamSpec<'a>],
+    /// How close Link comes to a pickup to know it, in millimetres.
+    pub reach: u32,
+    /// Link's speed in the Bunny Hood, in percent.
+    pub bunny: u32,
+}
+
+/// The table `spec` says.
+#[cfg(not(target_os = "none"))]
+pub fn encode(spec: &TableSpec) -> Vec<u8> {
+    let &TableSpec {
+        flags,
+        lines,
+        keyed,
+        credits,
+        slots,
+        spots,
+        look,
+        starts,
+        dream,
+        reach,
+        bunny,
+    } = spec;
     let mut body = Vec::new();
     let marked = lines
         .iter()
@@ -565,19 +587,19 @@ mod tests {
     ];
 
     fn with_table<T>(f: impl FnOnce(Table) -> T) -> T {
-        let bytes = encode(
-            0,
-            &[HOOK, BAGS, GLOVES],
-            &[SEEDS, ARROWS, SUPPLIES],
-            CREDITS,
-            &[SLOT, MASKS, HOOKS],
-            SPOTS,
-            Some(&look()),
-            &crate::starts::bytes(STARTS, &[]),
-            DREAM,
-            REACH,
-            BUNNY,
-        );
+        let bytes = encode(&TableSpec {
+            lines: &[HOOK, BAGS, GLOVES],
+            keyed: &[SEEDS, ARROWS, SUPPLIES],
+            credits: CREDITS,
+            slots: &[SLOT, MASKS, HOOKS],
+            spots: SPOTS,
+            look: Some(&look()),
+            starts: &crate::starts::bytes(STARTS, &[]),
+            dream: DREAM,
+            reach: REACH,
+            bunny: BUNNY,
+            ..Default::default()
+        });
         let header = Header::read(&bytes);
         assert_eq!(header.body(), bytes.len() - HEADER);
         assert_eq!(header.spots as usize, SPOTS.len());
@@ -650,7 +672,10 @@ mod tests {
 
     #[test]
     fn ammos_copy_stays_as_it_is_without_supplies() {
-        let bytes = encode(0, &[], &[ARROWS], &[], &[], &[], None, &[], &[], 0, 0);
+        let bytes = encode(&TableSpec {
+            keyed: &[ARROWS],
+            ..Default::default()
+        });
         let header = Header::read(&bytes);
         let t = Table::parse(&header, &bytes[HEADER..]).unwrap();
         let copy = format!("{AMMO_COPY}10");
@@ -686,8 +711,15 @@ mod tests {
 
     #[test]
     fn a_pouch_name_the_same_as_its_drop_is_written_once() {
-        let size =
-            |line| encode(0, &[line], &[], &[], &[], &[], None, &[], &[], REACH, BUNNY).len();
+        let size = |line| {
+            encode(&TableSpec {
+                lines: &[line],
+                reach: REACH,
+                bunny: BUNNY,
+                ..Default::default()
+            })
+            .len()
+        };
         // Two levels each: the gloves' write both names (a length byte,
         // the name, a NUL), the hook's its name and a [`SAME`] byte.
         let named = |n: &str| n.len() + 2;
@@ -807,7 +839,12 @@ mod tests {
 
     #[test]
     fn a_wrong_magic_is_no_table() {
-        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None, &[], &[], REACH, BUNNY);
+        let mut bytes = encode(&TableSpec {
+            lines: &[HOOK],
+            reach: REACH,
+            bunny: BUNNY,
+            ..Default::default()
+        });
         bytes[0] = b'X';
         assert!(Table::parse(&Header::read(&bytes), &bytes[HEADER..]).is_none());
     }
@@ -827,19 +864,14 @@ mod tests {
     fn every_trap_freezes_without_an_entry_while_ice_traps_is_on() {
         let trap = format!("{}042", crate::traps::ITEM);
         let credit = |flags| {
-            let bytes = encode(
+            let bytes = encode(&TableSpec {
                 flags,
-                &[HOOK],
-                &[],
-                CREDITS,
-                &[],
-                &[],
-                None,
-                &[],
-                &[],
-                REACH,
-                BUNNY,
-            );
+                lines: &[HOOK],
+                credits: CREDITS,
+                reach: REACH,
+                bunny: BUNNY,
+                ..Default::default()
+            });
             let header = Header::read(&bytes);
             let t = Table::parse(&header, &bytes[HEADER..]).unwrap();
             (t.credit(trap.as_bytes()), t.credit(b"Key_01"))
@@ -856,7 +888,12 @@ mod tests {
 
     #[test]
     fn a_zero_magic_is_nothing_ours_a_table_and_any_other_broken() {
-        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None, &[], &[], REACH, BUNNY);
+        let mut bytes = encode(&TableSpec {
+            lines: &[HOOK],
+            reach: REACH,
+            bunny: BUNNY,
+            ..Default::default()
+        });
         assert_eq!(Header::read(&bytes).found(), Found::Table);
         bytes[..4].copy_from_slice(&[0; 4]);
         assert_eq!(Header::read(&bytes).found(), Found::Nothing);
@@ -866,19 +903,15 @@ mod tests {
 
     #[test]
     fn a_table_cut_short_is_no_table() {
-        let bytes = encode(
-            0,
-            &[HOOK],
-            &[],
-            CREDITS,
-            &[SLOT],
-            SPOTS,
-            None,
-            &[],
-            &[],
-            REACH,
-            BUNNY,
-        );
+        let bytes = encode(&TableSpec {
+            lines: &[HOOK],
+            credits: CREDITS,
+            slots: &[SLOT],
+            spots: SPOTS,
+            reach: REACH,
+            bunny: BUNNY,
+            ..Default::default()
+        });
         let header = Header::read(&bytes);
         let cut = &bytes[HEADER..bytes.len() - 1];
         assert!(Table::parse(&header, cut).is_none());
@@ -910,19 +943,13 @@ mod tests {
 
     #[test]
     fn a_table_without_a_slot_has_none() {
-        let bytes = encode(
-            0,
-            &[HOOK],
-            &[],
-            CREDITS,
-            &[],
-            &[],
-            None,
-            &[],
-            &[],
-            REACH,
-            BUNNY,
-        );
+        let bytes = encode(&TableSpec {
+            lines: &[HOOK],
+            credits: CREDITS,
+            reach: REACH,
+            bunny: BUNNY,
+            ..Default::default()
+        });
         let header = Header::read(&bytes);
         assert!(
             Table::parse(&header, &bytes[HEADER..])

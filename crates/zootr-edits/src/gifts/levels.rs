@@ -643,7 +643,10 @@ pub(super) mod tests {
             .map(|l| l.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect())
             .collect();
         let keyed: Vec<&[(&str, &str)]> = keyed.iter().map(Vec::as_slice).collect();
-        let bytes = zootr_hook::encode(0, &[], &keyed, &[], &[], &[], None, &[], &[], 0, 0);
+        let bytes = zootr_hook::encode(&zootr_hook::TableSpec {
+            keyed: &keyed,
+            ..Default::default()
+        });
         let header = zootr_hook::Header::read(&bytes);
         let table = zootr_hook::Table::parse(&header, &bytes[zootr_hook::HEADER..]).unwrap();
         let (_, levels, _) = table.find(copy.as_bytes()).unwrap();

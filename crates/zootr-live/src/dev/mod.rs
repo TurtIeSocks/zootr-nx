@@ -246,7 +246,7 @@ impl<M: Memory> Dev<M> {
         let hook = patch::Hook::of(release);
         // The GameData global sits at a fixed place in `main`.
         let main = Main::new(global - u64::from(hook.build.got.gamedata.at()), release);
-        let (at, _) = (hook.into_hook(hook.build.entries.link_update))
+        let (at, _) = (hook.run_bounds(hook.build.entries.link_update))
             .context("Link's update has no hook")?;
         let want = hook.site(at).context("Link's update has no hook site")?;
         ensure!(
@@ -823,7 +823,7 @@ pub(crate) mod tests {
     pub(crate) fn with_hook(release: Release, hooked: bool) -> (Fake, u64) {
         let hook = patch::Hook::of(release);
         let main = fake_main(release);
-        let (at, _) = hook.into_hook(hook.build.entries.link_update).unwrap();
+        let (at, _) = hook.run_bounds(hook.build.entries.link_update).unwrap();
         let mut site = hook.site(at).unwrap();
         if !hooked {
             site.fill(0);

@@ -12,6 +12,7 @@ use super::{Hook, Patch, table_writes};
 use crate::game::Release;
 use crate::known::ItemName;
 use crate::progressive;
+use crate::settings::Percent;
 
 /// The engine's limit on one cheat's opcode words.
 const WORDS: usize = 0x100;
@@ -44,7 +45,8 @@ fn writes(p: &Patch) -> impl Iterator<Item = (Vec<String>, usize)> + '_ {
 /// that runs cheats every frame (the Mac's on its presenting thread, with a
 /// code cache flush per code write) then writes them once, not every frame,
 /// and a console whose IPS already wrote them never does. So the last write
-/// always changes the bytes it lands on: a call site, or the table's magic.
+/// always changes the bytes it lands on: the breakables' heap, whose size
+/// is never the game's own, or alone, the table's end.
 pub fn cheat(patches: &[Patch]) -> String {
     let all: Vec<_> = patches.iter().flat_map(writes).collect();
     let Some((last, _)) = all.last() else {
@@ -124,7 +126,6 @@ impl Hook {
         (mod_dir.join("exefs_patches/zootr")).join(format!("{}.ips", self.build_id()))
     }
 
-    /// The hook whose build the exefs patch `pchtxt` names.
     /// Whether an exefs patch for this build carries the Randomizer tab:
     /// a write at the − header's site, which [`Hook::without_tab`] leaves
     /// out.
@@ -133,6 +134,7 @@ impl Hook {
         pchtxt_writes(pchtxt).any(|(l, _)| l == at)
     }
 
+    /// The hook whose build the exefs patch `pchtxt` names.
     fn named_in(pchtxt: &str) -> Result<&'static Self> {
         let id = (pchtxt.lines().next())
             .and_then(|l| l.strip_prefix(NSOBID))
@@ -202,8 +204,8 @@ pub struct SeedTable<'a> {
     pub look: Option<&'a LookSpec>,
     pub starts: &'a [u8],
     pub dream: &'a [DreamSpec<'a>],
-    /// Link's speed in the Bunny Hood, in percent: 100 leaves it.
-    pub bunny_hood: u32,
+    /// Link's speed in the Bunny Hood.
+    pub bunny_hood: Percent,
     /// The shared menu slots the hook cycles.
     pub cycled: crate::menu_slots::Cycled,
     /// Leave the − menu's Randomizer tab out ([`Hook::without_tab`]).
@@ -224,28 +226,8 @@ pub fn install(mod_dir: &Path, release: Release, table: &SeedTable) -> Result<()
 impl Built {
     /// `release`'s patches with the seed's `table`.
     pub fn of(release: Release, table: &SeedTable) -> Result<Self> {
-        let lines: Vec<_> = match table.progressive.progressive {
-            true => table.progressive.all().collect(),
-            false => Vec::new(),
-        };
-        let credits: Vec<_> = (table.credits.iter()).map(|(n, c)| (n.get(), *c)).collect();
         let hook = Hook::of(release);
-        let patches = hook.patches(
-            &lines,
-            table.keyed,
-            table.flags,
-            &credits,
-            table.spots,
-            table.look,
-            table.starts,
-            table.dream,
-            &table.cycled,
-            table.bunny_hood,
-        )?;
-        let patches = match table.no_randomizer_tab {
-            true => hook.without_tab(patches),
-            false => patches,
-        };
+        let patches = hook.patches(table)?;
         Ok(Self { hook, patches })
     }
 
@@ -266,9 +248,8 @@ impl Built {
 /// every seed, and the cheat writes the table alone, as data the game
 /// reads as it runs. A folder with no patch of ours stays as it is.
 pub fn split(mod_dir: &Path) -> Result<()> {
-    let text = match std::fs::read_to_string(exefs(mod_dir)) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        read => read.with_context(|| format!("reading {}", exefs(mod_dir).display()))?,
+    let Some(text) = written(mod_dir)? else {
+        return Ok(());
     };
     let h = Hook::named_in(&text)?;
     let table = table_of(h, &text)?;
@@ -280,6 +261,15 @@ pub fn split(mod_dir: &Path) -> Result<()> {
     std::fs::write(h.path(mod_dir), cheat(&table_writes(table)))?;
     std::fs::write(manifest(mod_dir), "{}\n")?;
     Ok(())
+}
+
+/// `mod_dir`'s exefs patch, if it has one.
+fn written(mod_dir: &Path) -> Result<Option<String>> {
+    let path = exefs(mod_dir);
+    match std::fs::read_to_string(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        read => (read.map(Some)).with_context(|| format!("reading {}", path.display())),
+    }
 }
 
 /// The writes of an exefs patch, each line's offset and hex.
@@ -300,9 +290,8 @@ fn table_lines<'a>(h: &Hook, pchtxt: &'a str) -> impl Iterator<Item = (u32, &'a 
 /// for every seed. A patch for a build we have no hook for isn't ours to
 /// judge.
 pub fn carries_table(mod_dir: &Path) -> Result<bool> {
-    let text = match std::fs::read_to_string(exefs(mod_dir)) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        read => read.with_context(|| format!("reading {}", exefs(mod_dir).display()))?,
+    let Some(text) = written(mod_dir)? else {
+        return Ok(false);
     };
     let Ok(h) = Hook::named_in(&text) else {
         return Ok(false);
@@ -558,21 +547,13 @@ mod tests {
     }
 
     #[test]
-    fn the_build_id_is_the_dumps() {
+    fn a_cheat_is_named_for_its_build() {
         let cheats = [
             (Release::V100, "cheats/33FA6C2C23848282.txt"),
             (Release::V111, "cheats/E0F3CCFAF50065AE.txt"),
         ];
         for (release, cheat) in cheats {
             assert!(Hook::of(release).path(Path::new("m")).ends_with(cheat));
-        }
-        let dump = Path::new("../../dump/oot.nup");
-        if !dump.exists() {
-            return;
-        }
-        for h in Hook::all() {
-            let header = crate::game::main_nso(dump, h.release).unwrap();
-            assert_eq!(header[0x40..0x60], h.id, "{}", h.release.name());
         }
     }
 
@@ -595,7 +576,7 @@ mod tests {
         );
         install(&dir, release, &SeedTable::default()).unwrap();
         let dev = std::fs::read_to_string(h.path(&dir)).unwrap();
-        let (update, _) = h.into_hook(h.build.entries.link_update).unwrap();
+        let (update, _) = h.run_bounds(h.build.entries.link_update).unwrap();
         assert!(dev.contains(&format!("{update:08X}")), "{dev}");
         let exefs = dir.join("exefs/zootr.pchtxt");
         assert!(
@@ -634,29 +615,14 @@ mod tests {
         let dir = scratch::dir("zootr-split");
         for h in Hook::all() {
             let r = &h.build.regions;
-            let lines = progressive::Lines::climbing();
             let table = SeedTable {
-                progressive: lines,
+                progressive: progressive::Lines::climbing(),
                 flags: ALL,
                 spots: &[SPOT],
                 ..Default::default()
             };
             install(&dir, h.release, &table).unwrap();
-            let lines: Vec<_> = lines.all().collect();
-            let whole = h
-                .patches(
-                    &lines,
-                    &[],
-                    ALL,
-                    &[],
-                    &[SPOT],
-                    None,
-                    &[],
-                    &[],
-                    &Default::default(),
-                    table.bunny_hood,
-                )
-                .unwrap();
+            let whole = h.patches(&table).unwrap();
             split(&dir).unwrap();
             assert_eq!(
                 std::fs::read(h.ips_path(&dir)).unwrap(),

@@ -91,7 +91,7 @@ impl Hook {
 }
 
 /// What the port checks another build's rooms against: 1.1.1's hook, in
-/// all its rooms together, and the table a seed with every flag and the
+/// all its rooms together, and the table a seed with every shared slot and the
 /// progressive lines writes (a seed's credits and ammo lines come on top,
 /// which `the_fullest_table_fits` counts).
 pub fn needs() -> crate::port::Needs {
@@ -112,32 +112,33 @@ pub fn needs() -> crate::port::Needs {
 mod tests {
     use std::ops::Range;
 
+    use super::super::tests::{assembly, terms};
     use super::*;
+    use crate::port::arm;
 
     #[test]
     fn the_hook_never_uses_x18() {
-        use yaxpeax_arch::{Decoder, U8Reader};
-        use yaxpeax_arm::armv8::a64::InstDecoder;
-        let x18 = |word: &[u8]| {
-            let inst = InstDecoder::default()
-                .decode(&mut U8Reader::new(word))
-                .unwrap();
-            let text = inst.to_string();
-            let hit = text
-                .split(|c: char| !c.is_alphanumeric())
-                .any(|w| w == "x18" || w == "w18");
+        let x18 = |word| {
+            let text = assembly(word);
+            let hit = terms(&text).any(|w| w == "x18" || w == "w18");
             hit.then_some(text)
         };
         // mov x18, x0 and ldrb w18, [x9, #0x12]
-        assert!(x18(&0xaa00_03f2u32.to_le_bytes()).is_some());
-        assert!(x18(&0x3940_4932u32.to_le_bytes()).is_some());
+        assert!(x18(0xaa00_03f2).is_some());
+        assert!(x18(0x3940_4932).is_some());
         for h in Hook::all() {
-            for (at, bytes, code) in pieces(h) {
-                for (i, word) in bytes[..code].chunks(4).enumerate() {
-                    assert_eq!(x18(word), None, "at {:#x}", at as usize + i * 4);
+            for (base, bytes, code) in pieces(h) {
+                for (at, word) in words(base, &bytes[..code]) {
+                    assert_eq!(x18(word), None, "at {at:#x}");
                 }
             }
         }
+    }
+
+    /// Each word of `code`, which sits at `base`, and where it is.
+    fn words(base: u32, code: &[u8]) -> impl Iterator<Item = (u32, u32)> {
+        let words = (code.as_chunks::<4>().0.iter()).map(|&w| u32::from_le_bytes(w));
+        (base..).step_by(4).zip(words)
     }
 
     /// Each room of `h`: where it is, the bytes the patch writes there,
@@ -154,32 +155,27 @@ mod tests {
     fn page_relative_addresses_land_in_the_hook() {
         for h in Hook::all() {
             let hook: Vec<_> = (pieces(h).into_iter())
-                .map(|(at, bytes, _)| i64::from(at)..i64::from(at) + bytes.len() as i64)
+                .map(|(at, bytes, _)| at..at + bytes.len() as u32)
                 .collect();
             for (base, bytes, code) in pieces(h) {
-                page_relative_addresses_land_in(&hook, base, &bytes, code);
+                let code: Vec<_> = words(base, &bytes[..code]).collect();
+                page_relative_addresses_land_in(&hook, &code);
             }
         }
     }
 
-    fn page_relative_addresses_land_in(hook: &[Range<i64>], base: u32, bytes: &[u8], code: usize) {
-        let word = |i: usize| u32::from_le_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap());
-        for i in 0..code / 4 {
-            let adrp = word(i);
-            if adrp & 0x9f00_0000 != 0x9000_0000 {
+    fn page_relative_addresses_land_in(hook: &[Range<u32>], code: &[(u32, u32)]) {
+        for (i, &(at, adrp)) in code.iter().enumerate() {
+            let Some((register, page)) = arm::adrp(adrp, at) else {
                 continue;
-            }
-            let pages = ((adrp >> 29) & 3) | (((adrp >> 5) & 0x7ffff) << 2);
-            let pages = i64::from(((pages << 11) as i32) >> 11);
-            let at = i64::from(base) + i as i64 * 4;
-            let page = (at & !0xfff) + (pages << 12);
-            // The `add` that finishes the address, from the same register.
-            let rd = adrp & 0x1f;
-            let add = (i + 1..(i + 8).min(code / 4))
-                .map(word)
-                .find(|w| w & 0xffc0_0000 == 0x9100_0000 && (w >> 5) & 0x1f == rd);
-            if let Some(add) = add {
-                let target = page + i64::from((add >> 10) & 0xfff);
+            };
+            // The `add`, load or store that finishes the address, from the
+            // same register.
+            let low = (code[i + 1..].iter().take(arm::REACH as usize))
+                .filter_map(|&(_, word)| arm::low12(word))
+                .find(|&(from, _)| from == register);
+            if let Some((_, low)) = low {
+                let target = page + low;
                 assert!(
                     hook.iter().any(|h| h.contains(&target)),
                     "adrp at {at:#x} to {target:#x}"
