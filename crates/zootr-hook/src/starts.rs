@@ -143,10 +143,8 @@ pub fn bytes(starts: &[StartSpec], doors: &[u8]) -> Vec<u8> {
 
 /// One name: its bytes without the 0, and what follows. Far, as
 /// [`find`].
-fn name(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
-    let (&len, rest) = bytes.split_first()?;
-    let len = len as usize;
-    Some((rest.get(..len)?, rest.get(len + 1..)?))
+fn name(mut bytes: &[u8]) -> Option<(&[u8], &[u8])> {
+    Some((crate::table::take_name(&mut bytes)?, bytes))
 }
 
 /// One list: its bytes, and what follows.
