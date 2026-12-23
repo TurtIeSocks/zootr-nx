@@ -49,7 +49,7 @@ impl From<&Track> for TrackView {
             pool: t.pool,
             band: t.band() as u32,
             band_label: t.band_label(),
-            ms: (t.secs * 1000.0).round() as u32,
+            ms: ms(t.secs),
             looping: t.looping,
             song: t.song.is_some(),
             gives_none: t.gives_none().map(str::to_owned),
