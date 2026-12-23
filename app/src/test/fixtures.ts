@@ -21,6 +21,7 @@ export const summary = (patch: Partial<Summary> = {}): Summary => ({
   release: "1.1.1",
   colors: {},
   audio: {},
+  season: "vanilla",
   place: {},
   exclude: [],
   starred: false,

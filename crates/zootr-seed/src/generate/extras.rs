@@ -6,7 +6,8 @@ use crate::ap_seed::ApSeed;
 use crate::game::Release;
 use crate::shuffle::Fixed;
 
-/// The Colors and Audio panes' drafts, as a seed was asked for.
+/// The Colors and Audio panes' drafts, as a seed was asked for. The season
+/// is the Colors pane's too.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Drafts {
@@ -14,11 +15,13 @@ pub struct Drafts {
     pub colors: crate::colors::Draft,
     #[serde(skip_serializing_if = "crate::audio::Draft::is_empty")]
     pub audio: crate::audio::Draft,
+    #[serde(skip_serializing_if = "crate::season::Pick::is_vanilla")]
+    pub season: crate::season::Pick,
 }
 
 impl Drafts {
     pub fn is_empty(&self) -> bool {
-        self.colors.is_empty() && self.audio.is_empty()
+        self.colors.is_empty() && self.audio.is_empty() && self.season.is_vanilla()
     }
 }
 
@@ -76,7 +79,10 @@ pub struct Extras {
     /// The songs the seed plays, each slot dealt. Cosmetic, as colors are.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub audio: crate::audio::Audio,
-    /// The colors and music as the panes asked for them, Random still
+    /// The season the world is in, Random drawn. Cosmetic, as colors are.
+    #[serde(skip_serializing_if = "crate::season::Season::is_vanilla")]
+    pub season: crate::season::Season,
+    /// The colors, music and season as the panes asked for them, Random still
     /// Random: what drift and Reset to Last Seed compare with. Cosmetic,
     /// as colors are.
     #[serde(skip_serializing_if = "Drafts::is_empty")]
@@ -124,6 +130,7 @@ impl Extras {
         Self {
             colors: Default::default(),
             audio: Default::default(),
+            season: Default::default(),
             drafts: Default::default(),
             overlays: vec![],
             music_folders: vec![],
@@ -147,6 +154,7 @@ impl Extras {
                     drafts.audio.tracks.values(),
                 ),
             )?,
+            season: crate::season::resolve(drafts.season, seed),
             drafts,
             ..self
         })
@@ -173,6 +181,7 @@ impl Extras {
             true => Drafts {
                 colors: crate::colors::draft(&self.colors),
                 audio: crate::audio::draft(&self.audio),
+                season: crate::season::draft(self.season),
             },
         }
     }
@@ -217,16 +226,19 @@ mod tests {
     fn a_seed_keeps_its_drafts_as_asked_and_an_old_one_answers_with_its_draw() {
         use crate::audio::{Pool, PoolMode};
         use crate::colors::{Mode, Pick};
+        use crate::season;
         let drafts = Drafts {
             colors: [("hair".to_string(), Pick::Mode(Mode::Random))].into(),
             audio: crate::audio::Draft {
                 pools: [(Pool::Area, PoolMode::Shuffle)].into(),
                 ..Default::default()
             },
+            season: season::Pick::Random,
         };
         let styled = Extras::default().styled(drafts.clone(), 7).unwrap();
         assert!(styled.colors.contains_key("hair"), "Random is drawn");
         assert!(!styled.audio.is_empty(), "the pool is dealt");
+        assert_eq!(styled.season, season::resolve(season::Pick::Random, 7));
         assert_eq!(styled.asked(), drafts, "Random stays Random");
         assert!(styled.cosmetic_free().is_empty(), "the drafts are cosmetic");
         let old = Extras {
@@ -236,6 +248,7 @@ mod tests {
         let asked = old.asked();
         assert_eq!(asked.colors, crate::colors::draft(&styled.colors));
         assert_eq!(asked.audio, crate::audio::draft(&styled.audio));
+        assert_eq!(asked.season, season::draft(styled.season));
     }
 
     /// The music folders as saved: a list, or the one folder or none `music`

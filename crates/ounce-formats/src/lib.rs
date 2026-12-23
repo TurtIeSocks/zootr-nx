@@ -9,7 +9,7 @@
 //! - MSBT text
 //! - BFRES models, their materials and skeletal animations, and BNTX
 //!   textures
-//! - terrain height files
+//! - terrain height and ground files
 //! - Havok tagfiles inside Phive physics files (navmeshes and shape meshes)
 //! - the RESTBL size table, which must cover every file the game loads
 //! - the save files GameData describes
@@ -61,8 +61,8 @@ pub use bfres::{
     triangles, unpack, vertices, weights,
 };
 pub use bntx::{
-    Texture, format, levels, redraw, redraw_halve, redraw_named, redraws, texture_named, textures,
-    textures_named, top_level,
+    Texture, format, layers, levels, recolor, redraw, redraw_halve, redraw_named, redraws, repaint,
+    texture_named, textures, textures_named, top_level,
 };
 pub use byml_doc::BymlDoc;
 pub use cityhash::city_hash64;

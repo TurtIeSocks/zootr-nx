@@ -5,7 +5,7 @@
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
-use zootr_cosmetics::{audio, colors};
+use zootr_cosmetics::{audio, colors, season};
 use zootr_ids::settings::Settings;
 use zootr_ids::settings::favorites::built_in;
 use zootr_seed::shuffle::Fixed;
@@ -42,6 +42,9 @@ pub struct Favorite {
     /// The music as the Audio pane asked for it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audio: Option<audio::Draft>,
+    /// The season as the Colors pane asked for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub season: Option<season::Pick>,
 }
 
 /// The settings of the favorite called `name`: a built-in by its id or
@@ -107,6 +110,7 @@ mod tests {
             exclude: None,
             colors: None,
             audio: None,
+            season: None,
         }
     }
 
@@ -120,6 +124,7 @@ mod tests {
                 Pick::Mode(Mode::Random),
             )])),
             audio: Some(AudioDraft::default()),
+            season: Some(season::Pick::Winter),
             ..mine(name, Settings::new())
         }
     }
@@ -136,7 +141,7 @@ mod tests {
         assert!(!old.contains("exclude"), "{old}");
         let read: Favorite = serde_json::from_str(&old).unwrap();
         assert_eq!((read.place, read.colors, read.audio), (None, None, None));
-        assert_eq!(read.exclude, None);
+        assert_eq!((read.exclude, read.season), (None, None));
 
         // An empty pane is "nothing here", not silence: it clears.
         let cleared: Favorite = serde_json::from_str(

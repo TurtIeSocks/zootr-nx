@@ -8,7 +8,8 @@ use ounce_formats::paths;
 use ounce_romfs::Romfs;
 
 use super::{
-    BANKS, BOOTUP, EFFECTS, ENV_PACK, GLOBAL_AI, Name, SKY_PACK, SOUNDS, actor, field, hash, item,
+    BANKS, BOOTUP, EFFECTS, ENV_PACK, FOLIAGE_PACK, GLOBAL_AI, Name, SKY_PACK, SOUNDS, actor,
+    field, hash, item,
 };
 
 /// How many tiers [`SOURCES`] has.
@@ -35,7 +36,7 @@ const SOURCES: [&[&str]; TIERS] = [
         // What Link is short of, and what makes it so.
         "GameParameter/DropGlobalParam",
         // The leaf types the foliage system draws, a marked shrub's among them.
-        "Pack/Foliage.pack.zs",
+        FOLIAGE_PACK,
         // The rooms' environments: which a dungeon's data heats.
         ENV_PACK,
         // The fields of the sky's color.

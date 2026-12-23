@@ -1572,6 +1572,8 @@ export type Draft = {
 	 *  Shuffle and Random are dealt when a seed is built.
 	 */
 	audio?: AudioDraft,
+	/**  The Colors pane's season. Random is drawn when a seed is built. */
+	season?: SeasonPick,
 	/**
 	 *  The mods every seed gets, top first: where two change the same
 	 *  file or line, the higher wins.
@@ -1689,6 +1691,8 @@ export type Favorite = {
 	colors?: { [key in string]: Pick } | null,
 	/**  The music as the Audio pane asked for it. */
 	audio?: AudioDraft | null,
+	/**  The season as the Colors pane asked for it. */
+	season?: SeasonPick | null,
 };
 
 /**  One test of [`Target::check`] and what it found, in one sentence. */
@@ -3211,6 +3215,11 @@ export type Scope =
 /**  The draft of the run with this id. */
 { Run: string };
 
+/**  The season as the player asks for it. */
+export type SeasonPick = "vanilla" | "winter" | 
+/**  Drawn when the seed is built. */
+"random";
+
 export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Souls" | "DoorKeys" | "Dungeons" | 
 /**
  *  The bosses a goal can ask beaten: the goal builder's alone, never
@@ -3749,6 +3758,8 @@ export type Summary = {
 	colors: { [key in string]: Pick },
 	/**  The music as the Audio pane asked for it. */
 	audio: AudioDraft,
+	/**  The season as the Colors pane asked for it. */
+	season: SeasonPick,
 	/**  The plando: chest hash to the item it holds. */
 	place: { [key in string]: string },
 	/**  The exclusion list: checks by name that hold filler only. */

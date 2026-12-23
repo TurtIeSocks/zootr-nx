@@ -529,7 +529,9 @@ pub fn write_mod(
     // Last: a feature copying a texture copies it as the dump has it.
     let mut custom_files = laid.notes;
     let colors = crate::colors::write(&mut builder, &new_game.colors, &laid.files)?;
-    custom_files.extend(colors.into_iter().map(crate::overlay::ModNote::from));
+    let season = crate::season::write(&mut builder, new_game.season, &laid.files)?;
+    let looks = colors.into_iter().chain(season);
+    custom_files.extend(looks.map(crate::overlay::ModNote::from));
     let keyed: Vec<_> = (parts.rupees.iter())
         .filter_map(|r| ammo::line(ammo::copied(r)?, Lines::of(new_game)))
         .chain(parts.pot_line())
