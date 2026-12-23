@@ -2,12 +2,14 @@
 //! pools' loudness, cut to its limit with a fade, encoded to DSP-ADPCM, and kept in the cache so each
 //! song is encoded once.
 
-use anyhow::{Context, Result};
+use anyhow::Result;
+use zootr_game::durable;
 
 use super::decode::Pcm;
 use super::level::{self, Loudness};
 use super::resample::{RATE, resample};
-use super::{Song, limit};
+use super::{Song, limit, looping};
+use crate::audio::Pool;
 
 /// Bumped when a change to the making changes the streams made, so the
 /// cache makes them again.
@@ -25,24 +27,25 @@ pub fn stream(song: &Song) -> Result<Vec<u8>> {
     // Past the limit, so the cut sees the song goes on and fades it.
     let pcm = song.pcm(limit + FADE)?;
     let made = make(pcm, song.looping(), limit, level::target(&song.pools))?;
-    std::fs::create_dir_all(file.parent().context("a cache folder")?)?;
-    // Written whole, then renamed: a seed racing the encode never reads half.
-    let part = file.with_extension("part");
-    std::fs::write(&part, &made)?;
-    std::fs::rename(&part, &file)?;
+    durable::replace(&file, &made)?;
     Ok(made)
 }
 
 /// Where the cache keeps `song`'s stream.
 fn cached(song: &Song) -> Result<std::path::PathBuf> {
-    let kind = if song.looping() { "loop" } else { "once" };
-    let limit = limit(&song.pools);
-    let name = format!(
-        "{}-{kind}-{}-v{VERSION}.bwav",
-        song.id,
-        (limit * 1000.0) as u32
-    );
+    let name = named(&song.id, &song.pools);
     Ok(crate::game::cache()?.join("custom-music").join(name))
+}
+
+/// The stream of song `id` in `pools`: named for all its making reads, so a
+/// song moved to a louder pool is made again.
+fn named(id: &str, pools: &[Pool]) -> String {
+    let kind = if looping(pools) { "loop" } else { "once" };
+    let limit = (limit(pools) * 1000.0) as u32;
+    let to = level::target(pools);
+    // Both are under full scale, so below 0 dB.
+    let [rms, peak] = [to.rms, to.peak].map(|db| (db * -100.0).round() as u32);
+    format!("{id}-{kind}-{limit}-{rms}-{peak}-v{VERSION}.bwav")
 }
 
 /// Makes the streams of `songs` the cache lacks, telling `say` which one
@@ -68,12 +71,7 @@ pub fn prepare(songs: &[&Song], say: impl Fn(String)) -> Result<()> {
 
 /// `song` as the game will play it, as a WAV file: its stream, decoded.
 pub fn wav(song: &Song) -> Result<Vec<u8>> {
-    let stream = stream(song)?;
-    let rate = ounce_formats::bwav::header(&stream)?.rate;
-    Ok(ounce_formats::bwav::wav(
-        &ounce_formats::bwav::decode(&stream)?,
-        rate,
-    ))
+    crate::audio::heard(&stream(song)?)
 }
 
 /// `pcm` as a stream, looping from its loop start (or the start) when
@@ -136,6 +134,23 @@ mod tests {
 
     fn read(stream: &[u8]) -> ounce_formats::bwav::Header {
         ounce_formats::bwav::header(stream).unwrap()
+    }
+
+    /// Area and battle songs share a kind and a limit, not a loudness.
+    #[test]
+    fn a_song_in_another_pool_is_another_stream() {
+        let pools = [
+            &[Pool::Area][..],
+            &[Pool::Battle],
+            &[Pool::Area, Pool::Battle],
+        ];
+        for a in pools {
+            for b in pools {
+                let same = level::target(a) == level::target(b);
+                assert_eq!(named("id", a) == named("id", b), same, "{a:?}, {b:?}");
+            }
+        }
+        assert_ne!(named("id", pools[0]), named("id", pools[1]));
     }
 
     #[test]
