@@ -86,12 +86,7 @@ pub fn pack_of(rel: &str) -> Option<&str> {
 
 impl ActorPack {
     pub fn load(romfs: &Romfs, name: &str) -> Result<Self> {
-        let rel = pack_file(name);
-        let sarc = Sarc::new(romfs.read(&rel)?).with_context(|| format!("reading {rel}"))?;
-        Ok(Self {
-            name: name.to_owned(),
-            sarc,
-        })
+        Self::from_bytes(name, romfs.read(&pack_file(name))?)
     }
 
     /// A pack built in memory as actor `name`, from its SARC's bytes.
