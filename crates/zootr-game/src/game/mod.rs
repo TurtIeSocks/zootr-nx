@@ -52,6 +52,7 @@ const ENV: &str = "ZOOTR_CACHE";
 
 /// Held while extracting, so a second caller waits and reuses the result.
 static EXTRACTING: Mutex<()> = Mutex::new(());
+
 /// Where extracted dumps and what's built from them are cached.
 pub fn cache() -> Result<PathBuf> {
     match std::env::var_os(ENV) {
@@ -147,27 +148,15 @@ impl std::ops::Deref for Dump {
 }
 
 impl Dump {
-    /// Every file of its romfs by its path, in the order [`list`] meets
+    /// Every file of its romfs by its path, in the order a walk meets
     /// them: a level reads a dozen files or more by a piece of their
     /// path, and walking the package's tree for each took 20 ms a file.
     fn files(&self) -> Result<&[(String, nup_format::File)]> {
         if self.files.get().is_none() {
-            let mut found = vec![];
-            list(&self.nup, romfs(&self.nup, None)?.0, "", &mut found);
-            _ = self.files.set(found);
+            let (romfs, _) = romfs(&self.nup, None)?;
+            _ = self.files.set(self.nup.files(romfs)?);
         }
         Ok(self.files.get().map_or(&[], Vec::as_slice))
-    }
-}
-
-/// Every file under `dir`, whose path is `at`, onto `found`.
-fn list(nup: &Nup, dir: nup_format::Dir, at: &str, found: &mut Vec<(String, nup_format::File)>) {
-    for node in nup.children(dir) {
-        let path = format!("{at}{}", nup.name(node));
-        match node {
-            Node::Dir(d) => list(nup, d, &format!("{path}/"), found),
-            Node::File(file) => found.push((path, file)),
-        }
     }
 }
 
@@ -253,7 +242,7 @@ fn extract(
 ) -> Result<(PathBuf, Arc<Nup>, nup_format::Dir)> {
     let nup = open(path)?;
     let (romfs, release) = romfs(&nup, release)?;
-    let uuid: String = nup.uuid().iter().map(|b| format!("{b:02x}")).collect();
+    let uuid = uuid(&nup);
     let out = match release {
         Release::V111 => cache.join(&uuid),
         Release::V100 => cache.join(format!("{uuid}-v{BASE}")),
@@ -314,10 +303,13 @@ pub fn cached(path: &Path, what: &str) -> Result<PathBuf> {
 pub fn dump_id(path: &Path) -> Result<String> {
     Ok(match path.is_dir() {
         true => format!("{:08x}", murmur3(path.to_string_lossy().as_bytes())),
-        false => (open(path)?.uuid().iter())
-            .map(|b| format!("{b:02x}"))
-            .collect(),
+        false => uuid(&*open(path)?),
     })
+}
+
+/// `nup`'s uuid, in hex.
+fn uuid(nup: &Nup) -> String {
+    nup.uuid().iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Every file in the dump's romfs whose path contains `pattern`, read

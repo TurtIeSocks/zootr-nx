@@ -101,8 +101,7 @@ impl Romfs {
             return found;
         };
         let (dir, file) = split(rel);
-        let names = (self.nodes(dir)).filter(|n| matches!(n, Node::File(_)));
-        match stamped_among(names.map(|n| nup.name(n)), file) {
+        match stamped_among(self.names(nup, dir), file) {
             Some(name) => Cow::Owned(joined(dir, name)),
             None => found,
         }
@@ -175,15 +174,21 @@ impl Romfs {
         self.path(&rel).is_file() || self.packaged(&rel).is_some()
     }
 
-    /// What the package's folder `dir` holds.
-    fn nodes(&self, dir: &str) -> impl Iterator<Item = Node> {
-        let found = self.package.as_ref().and_then(|(nup, top)| {
-            let Node::Dir(dir) = nup.find(*top, dir)? else {
-                return None;
-            };
-            Some(nup.children(dir))
-        });
-        found.into_iter().flatten()
+    /// The package's folder `dir`.
+    fn folder(&self, dir: &str) -> Option<Dir> {
+        let (nup, top) = self.package.as_ref()?;
+        match nup.find(*top, dir)? {
+            Node::Dir(dir) => Some(dir),
+            Node::File(_) => None,
+        }
+    }
+
+    /// The names of the package's files in `dir`, none below it.
+    fn names<'a>(&self, nup: &'a Nup, dir: &str) -> impl Iterator<Item = &'a str> {
+        let nodes = self.folder(dir).map(|dir| nup.children(dir));
+        let files = nodes.into_iter().flatten();
+        let files = files.filter(|n| matches!(n, Node::File(_)));
+        files.map(|n| nup.name(n))
     }
 
     /// The paths of the game's files at `at`, sorted: a folder's, in it and
@@ -194,12 +199,11 @@ impl Romfs {
         let (dir, name) = split(at);
         let mut found = Vec::new();
         if let Some((nup, _)) = &self.package {
-            for node in self.nodes(at) {
-                list(nup, node, at, &mut found);
-            }
-            if found.is_empty() {
-                let files = self.nodes(dir).filter(|n| matches!(n, Node::File(_)));
-                let named = files.map(|n| nup.name(n)).filter(|n| n.starts_with(name));
+            if let Some(folder) = self.folder(at) {
+                let files = nup.files(folder)?;
+                found.extend(files.into_iter().map(|(rel, _)| joined(at, &rel)));
+            } else {
+                let named = self.names(nup, dir).filter(|n| n.starts_with(name));
                 found.extend(named.map(|n| joined(dir, n)));
             }
         } else if self.root.join(at).is_dir() {
@@ -252,15 +256,6 @@ fn joined(dir: &str, name: &str) -> String {
     match dir {
         "" => name.to_owned(),
         dir => format!("{dir}/{name}"),
-    }
-}
-
-/// `node`'s files, in `dir`, onto `found` by their paths.
-fn list(nup: &Nup, node: Node, dir: &str, found: &mut Vec<String>) {
-    let path = joined(dir, nup.name(node));
-    match node {
-        Node::File(_) => found.push(path),
-        Node::Dir(d) => nup.children(d).for_each(|n| list(nup, n, &path, found)),
     }
 }
 
