@@ -10,7 +10,7 @@ use crate::layout::At;
 use crate::layout::actor::Actor;
 use crate::layout::data::{GameData, INT, Int, Kind, STRING64, String64, Table as Values};
 use crate::saved::{self, InTable, Saved};
-use crate::switches::{Cap, LIFE, bag_cap, held, index, meter, take_kill, top_up};
+use crate::switches::{Cap, Meter, bag_cap, held, index, meter, take_kill, top_up};
 
 /// Top each value a switch that is on holds up to its cap. A value at its
 /// cap, or one GameData doesn't hold yet, is left alone.
@@ -24,9 +24,9 @@ pub unsafe fn refill(main: usize, table: &Table, actor: At<Actor>) {
         return;
     };
     if take_kill(&shared(main).switches)
-        && let Some(life) = unsafe { meter(owner, LIFE, saved::HEARTS) }
+        && let Some(life) = unsafe { meter(owner, Meter::Life, saved::HEARTS) }
     {
-        unsafe { At::<Int>::new(life).set(Int::NOW, 0) };
+        unsafe { life.set(Int::NOW, 0) };
     }
     let Some(gd) = (unsafe { single(main, o.gamedata) }) else {
         return;
@@ -34,12 +34,11 @@ pub unsafe fn refill(main: usize, table: &Table, actor: At<Actor>) {
     for r in held(word) {
         let at = match r.meter {
             Some(m) => unsafe { meter(owner, m, r.value) },
-            None => unsafe { entry(gd, INT, r.value) }.map(|int| int.0),
+            None => unsafe { entry(gd, INT, r.value) },
         };
         let Some(value) = at else {
             continue;
         };
-        let value = At::<Int>::new(value);
         if let Some(full) = unsafe { cap(gd, table.flags, r.cap) }
             .and_then(|cap| top_up(unsafe { value.get(Int::NOW) }, cap))
         {

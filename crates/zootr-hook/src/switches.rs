@@ -2,8 +2,8 @@
 //! which the hook keeps topped up on Link's update. See
 //! `docs/superpowers/specs/2026-11-13-dev-switches-design.md`.
 
-use crate::layout::At;
 use crate::layout::actor::{Gauge, Player};
+use crate::layout::{At, data};
 use crate::saved::{self, Int, Saved, String64};
 use core::sync::atomic::{AtomicU32, Ordering};
 
@@ -23,14 +23,6 @@ pub const KILL: u32 = 8;
 /// for the app's own minimap. Turning it off doesn't show it again: the
 /// app writes the game's flag back itself.
 pub const HIDE_MINIMAP: u32 = 16;
-
-/// Where Link's player object keeps his hearts: a ref the player points at,
-/// the most he can have after it.
-pub const LIFE: Meter = Meter {
-    via: Some(Player::LIFE.at()),
-    value: Gauge::VALUE.at(),
-    hash: Gauge::HASH.at(),
-};
 
 /// Where a value's cap comes from: another Int, or the bag a
 /// `CurrentExpansionActor_*` String64 names and each size's cap.
@@ -73,13 +65,14 @@ pub struct Refill {
     pub meter: Option<Meter>,
 }
 
-/// Where Link's player object keeps a meter: through the pointer at `via`,
-/// if any, the value at `value`, and its GameData name hash at `hash`.
+/// A meter Link's player object keeps, its GameData name's hash beside it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Meter {
-    pub via: Option<usize>,
-    pub value: usize,
-    pub hash: usize,
+pub enum Meter {
+    /// His hearts: a ref the player points at, the most he can have after
+    /// it.
+    Life,
+    /// In the player itself.
+    Magic,
 }
 
 const STICKS: [i32; 3] = [10, 20, 30];
@@ -109,18 +102,13 @@ pub const REFILLS: [Refill; 9] = [
         switch: HEALTH,
         value: saved::HEARTS,
         cap: Cap::Int(saved::MAX_HEARTS),
-        meter: Some(LIFE),
+        meter: Some(Meter::Life),
     },
     Refill {
         switch: MAGIC,
         value: saved::MAGIC,
         cap: Cap::Int(saved::MAX_MAGIC),
-        // In the player itself.
-        meter: Some(Meter {
-            via: None,
-            value: Player::MAGIC.at(),
-            hash: Player::MAGIC_HASH.at(),
-        }),
+        meter: Some(Meter::Magic),
     },
     bag(saved::STICKS, saved::STICK_BAG, STICKS),
     bag(saved::NUTS, saved::NUT_BAG, NUTS),
@@ -143,13 +131,19 @@ pub const REFILLS: [Refill; 9] = [
 /// # Safety
 ///
 /// `owner` must be Link's player object, or memory laid out like one.
-pub unsafe fn meter(owner: At<Player>, m: Meter, id: Saved<Int>) -> Option<usize> {
-    let base = match m.via {
-        Some(off) => unsafe { *((owner.0 + off) as *const usize) },
-        None => owner.0,
+pub unsafe fn meter(owner: At<Player>, m: Meter, id: Saved<Int>) -> Option<At<data::Int>> {
+    let (value, hash) = match m {
+        Meter::Life => {
+            let life = unsafe { owner.to(Player::LIFE) }?;
+            (life.within(Gauge::VALUE), life.within(Gauge::HASH))
+        }
+        Meter::Magic => (
+            owner.within(Player::MAGIC),
+            owner.within(Player::MAGIC_HASH),
+        ),
     };
-    let named = base != 0 && unsafe { *((base + m.hash) as *const u32) } == id.id();
-    named.then_some(base + m.value)
+    let named = unsafe { *hash.ptr() } == id.id();
+    named.then_some(At::new(value.0))
 }
 
 /// Clears [`KILL`] in `word`: whether it was set.
@@ -270,11 +264,12 @@ mod tests {
         let life_ref = [0u32, 0, 9, life.0.id()];
         let base = owner.as_mut_ptr() as usize;
         let put = |off: usize, v: u32| unsafe { *((base + off) as *mut u32) = v };
-        put(mp.1.hash, mp.0.id());
-        put(mp.1.value, 40);
-        let via = life.1.via.unwrap();
+        put(Player::MAGIC_HASH.at(), mp.0.id());
+        put(Player::MAGIC.at(), 40);
+        let via = Player::LIFE.at();
         unsafe { *((base + via) as *mut usize) = life_ref.as_ptr() as usize };
-        let read = |m, hash| unsafe { meter(At::new(base), m, hash).map(|at| *(at as *const i32)) };
+        let read =
+            |m, hash| unsafe { meter(At::new(base), m, hash).map(|at| at.get(data::Int::NOW)) };
         assert_eq!(read(life.1, life.0), Some(9));
         assert_eq!(read(mp.1, mp.0), Some(40));
         assert_eq!(read(mp.1, life.0), None, "another value's hash");
