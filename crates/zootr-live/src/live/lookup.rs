@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
 use zootr_hook::layout::At;
-use zootr_hook::layout::data::{Binary, Table};
+use zootr_hook::layout::data::{Binary, String64, Table};
 
 use super::Shape::{Blob, Inline, List};
 use super::{
@@ -439,9 +439,17 @@ pub fn read(mem: &impl Memory, gd: &GameData, global: u64, hash: u32) -> Result<
     })
 }
 
-/// Writes the current value, and for a scalar the copy after it, which
-/// is the one the game saves from. Text has no copy: the next slot
-/// follows it. A number array takes its elements comma-separated, written
+/// How far past a `kind`'s current value, held inline in `width` bytes, its
+/// saved copy is. Text has none but a String64: the next slot follows it.
+pub(super) fn saved_at(kind: &str, width: usize) -> Option<usize> {
+    match value::input(kind) {
+        value::Input::Text => (kind == "String64").then_some(String64::SAVED.at()),
+        _ => Some(width),
+    }
+}
+
+/// Writes the current value and its saved copy ([`saved_at`]), the one the
+/// game saves from. A number array takes its elements comma-separated, written
 /// over both its copies and padded with zeros: never more than it holds.
 /// Data pages only.
 ///
@@ -456,12 +464,15 @@ pub fn set(mem: &impl Memory, global: u64, hash: u32, value: &str) -> Result<()>
     match *shape {
         Inline(off, width) => {
             let bytes = value::encode(kind, value, width)?;
-            let copies = if value::input(kind) == value::Input::Text {
-                1
-            } else {
-                2
-            };
-            mem.write(at + off as u64, &bytes.repeat(copies))
+            let at = at + off as u64;
+            match saved_at(kind, width) {
+                None => mem.write(at, &bytes),
+                Some(after) if after == width => mem.write(at, &bytes.repeat(2)),
+                Some(after) => {
+                    mem.write(at, &bytes)?;
+                    mem.write(at + after as u64, &bytes)
+                }
+            }
         }
         List(list, width, 0) if value::input(kind) == value::Input::Number => {
             set_list(mem, kind, &entry[list..], width, value)
@@ -474,6 +485,14 @@ pub fn set(mem: &impl Memory, global: u64, hash: u32, value: &str) -> Result<()>
 /// [`set`] for an array of numbers, `list` its bytes from its start on.
 fn set_list(mem: &impl Memory, kind: &str, list: &[u8], width: usize, value: &str) -> Result<()> {
     let len = Values::LEN.read(list);
+    sized(kind, len.saturating_mul(width))?;
+    let copies = [list, &list[Values::SAVED.at()..]];
+    for copy in copies {
+        ensure!(
+            Values::LEN.read(copy) == len && !Values::VALUES.read(copy).is_null(),
+            "the game holds this {kind}'s two copies differently, so neither was written"
+        );
+    }
     let given: Vec<&str> = value.split(',').map(str::trim).collect();
     ensure!(
         given.len() <= len,
@@ -484,11 +503,8 @@ fn set_list(mem: &impl Memory, kind: &str, list: &[u8], width: usize, value: &st
     let bytes = (padded.map(|v| value::encode(kind, v, width)))
         .collect::<Result<Vec<_>>>()?
         .concat();
-    for copy in [list, &list[Values::SAVED.at()..]] {
-        let values = Values::VALUES.read(copy);
-        if Values::LEN.read(copy) == len && !values.is_null() {
-            mem.write(values.addr(), &bytes)?;
-        }
+    for copy in copies {
+        mem.write(Values::VALUES.read(copy).addr(), &bytes)?;
     }
     Ok(())
 }
@@ -508,7 +524,7 @@ fn set_blob(mem: &impl Memory, at: u64, e: &[u8], copy: usize, value: &str) -> R
         .context("a Binary takes hex")?;
     let copies = [copy, copy + Binary::SAVED.at()];
     for c in copies {
-        let cap = Binary::ROOM.read(&e[c..]);
+        let cap = sized("Binary", Binary::ROOM.read(&e[c..]))?;
         ensure!(
             given.len() <= cap,
             "a Binary of {cap} bytes can't take {}",
@@ -794,6 +810,35 @@ mod tests {
         want.resize(len, 0);
         assert_eq!(mem.read(at, len).unwrap(), want);
         assert_eq!(mem.read(at + len as u64, next.len()).unwrap(), next);
+    }
+
+    #[test]
+    fn a_text_of_64_bytes_is_written_over_its_saved_copy_too() {
+        needs_names!();
+        let mem = game(&[(16, vec![entry(16, &[(0x74, &[0xee; 0x94])])])], &[]);
+        set(&mem, 0x1000, hash(16, 0), "Hi").unwrap();
+        let (_, at, len) = locate(&mem, 0x1000, hash(16, 0)).unwrap();
+        let mut want = b"Hi".to_vec();
+        want.resize(len, 0);
+        for at in [at, at + 0x50] {
+            assert_eq!(mem.read(at, len).unwrap(), want);
+        }
+        assert_eq!(mem.read(at + 0x40, 0x10).unwrap(), [0xee; 0x10]);
+    }
+
+    #[test]
+    fn a_number_array_with_a_copy_missing_is_refused_unwritten() {
+        needs_names!();
+        let pairs: [(usize, &[u8]); 2] = [
+            (0x20, &2u64.to_le_bytes()),
+            (0x28, &0x50000u64.to_le_bytes()),
+        ];
+        let mem = game(
+            &[(21, vec![entry(21, &pairs)])],
+            &[(0x50000, vec![0xee; 8])],
+        );
+        assert!(set(&mem, 0x1000, hash(21, 0), "4, 7").is_err());
+        assert_eq!(mem.read(0x50000, 8).unwrap(), [0xee; 8]);
     }
 
     #[test]

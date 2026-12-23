@@ -389,7 +389,7 @@ fn outside(kind: &str, e: &[u8], shape: Shape) -> Result<Option<(u64, usize)>> {
             let e = &e[at..];
             Some((
                 Values::VALUES.read(e).addr(),
-                sized(kind, Values::LEN.read(e) * width)?,
+                sized(kind, Values::LEN.read(e).saturating_mul(width))?,
             ))
         }
     })
