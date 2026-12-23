@@ -8,8 +8,10 @@ use zootr_game::world::Era;
 use super::{Have, Need};
 use crate::lang::Expr;
 
+/// A part of the world at one age: its name and the era.
 pub type Place = (String, Era);
 
+/// A way from one place to another, and what it asks.
 #[derive(Clone)]
 pub struct Edge {
     /// `None` for a warp, usable from any place in the destination's era.
@@ -45,6 +47,7 @@ pub struct Source {
     pub words: Option<Expr>,
 }
 
+/// What a source's `item` names.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Gives {
     Item,
