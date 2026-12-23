@@ -203,8 +203,9 @@ pub fn touched_in<M: Memory, I: Input>(
     let hash = which.hash();
     let own = || Some(dev.checks(romfs, gd, &[hash?]).ok()?.remove(0));
     let was = own();
+    let from = dev.link()?;
     let mut watch = Watch::start(dev, gd)?;
-    let used = match under {
+    let mut used = match under {
         false => act::used_in(dev, input, &level, placement, shot)?,
         true => {
             let shot = shot.map_or_else(|| act::frame(&which), Ok)?;
@@ -212,11 +213,21 @@ pub fn touched_in<M: Memory, I: Input>(
             sink::touch_under(&mut drive, gd, &level.graph(), placement, shot)?
         }
     };
-    // An entry is never closed: what follows a door is play beyond it.
+    // An entry to another map is never closed: what follows it is play
+    // beyond it. A room's own scene is, as anything the use started.
     let closed = match used.result {
-        Touch::Entered => None,
+        Touch::Entered if dev.state()?.map != level.map => None,
         _ => collect::close(dev, input, &mut opened, window)?,
     };
+    // A room's scene can start with Link still in the doorway, and take him
+    // in as it plays.
+    let through = kinds::kind_of(&name).and_then(|k| k.act);
+    if matches!(through, Some(Act::Through { .. }))
+        && used.result == Touch::Event
+        && act::is_past(placement.pose.at, from, dev.link()?)
+    {
+        used.result = Touch::Entered;
+    }
     let loading = dev.state()?.loading;
     let changes = watch.changes()?;
     let (flags, changed) = evidence::split(&changes);
