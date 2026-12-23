@@ -38,6 +38,11 @@ const FORTRESS: (&Name, &str, &str) = (keys::FORTRESS.name, "Gerudo Fortress", "
 /// Rows in the Dungeons section.
 const ROWS: usize = DUNGEONS.len() + 1;
 
+/// Every actor the grid reads, and what stands in for one ([`STAND_INS`]).
+fn actors() -> impl Iterator<Item = &'static Name> {
+    (GRID.iter().flat_map(Slot::actors)).chain(STAND_INS.iter().map(|&(_, s)| s))
+}
+
 /// What a row keeps, one cell each: the `DungeonInfo` member that says it,
 /// the item that gives it, and its name. The first is a count, the others
 /// are held or not.
@@ -175,10 +180,7 @@ impl Inventory {
     fn build(gd: GameData, found: &[ItemCheck]) -> Result<Self> {
         let stock: HashMap<u32, u32> = stock_keys(&gd)?.into_iter().collect();
         let key = held_key(&gd)?;
-        let stand_ins = STAND_INS.iter().map(|(_, s)| s);
-        let actors =
-            || (GRID.iter().flat_map(|s| s.tiers.iter().chain(&s.count))).chain(stand_ins.clone());
-        let keys = actors().map(|&a| (a, key(a))).collect();
+        let keys = actors().map(|a| (a, key(a))).collect();
         let owned = actors()
             .filter_map(|a| {
                 let count = *stock.get(&murmur3(a.as_bytes()))?;
@@ -275,25 +277,20 @@ impl Inventory {
     /// Whether `slot` is of our own items and the loaded values hold none
     /// of them, as a save or seed without them.
     fn absent(&self, slot: &Slot) -> bool {
-        let ours = |a: &&Name| crate::known::is_ours(a.get());
-        let loaded = |a: &&Name| {
-            self.keys
-                .get(a)
-                .is_some_and(|k| self.values.contains_key(k))
-        };
-        slot.tiers.iter().all(|a| ours(a) && !loaded(a))
+        let ours = |a: &Name| crate::known::is_ours(a.get());
+        slot.tiers.iter().all(|a| ours(a) && !self.loaded(a))
+    }
+
+    /// Whether the loaded save has a value for `a`.
+    fn loaded(&self, a: &Name) -> bool {
+        (self.keys.get(a)).is_some_and(|k| self.values.contains_key(k))
     }
 
     /// The actor that holds tier `a` in the loaded save: its stand-in
     /// where the save has one ([`STAND_INS`]), else `a`.
     fn seat(&self, a: &'static Name) -> &'static Name {
-        let loaded = |s: &&&Name| {
-            self.keys
-                .get(**s)
-                .is_some_and(|k| self.values.contains_key(k))
-        };
         (STAND_INS.iter())
-            .find(|(tier, stand_in)| *tier == a && loaded(&stand_in))
+            .find(|(tier, stand_in)| *tier == a && self.loaded(stand_in))
             .map_or(a, |&(_, s)| s)
     }
 
@@ -388,12 +385,7 @@ pub(super) mod tests {
 
     /// `inventory`, with the dungeons that have the `(area, item)`s.
     pub(super) fn inventory_of(has: &[(&Name, &Name)]) -> Inventory {
-        let keys = GRID
-            .iter()
-            .flat_map(|s| s.tiers.iter().chain(&s.count))
-            .chain(STAND_INS.iter().map(|(_, s)| s))
-            .map(|&a| (a, murmur3(a.as_bytes())))
-            .collect();
+        let keys = actors().map(|a| (a, murmur3(a.as_bytes()))).collect();
         let found: Vec<_> = (has.iter())
             .map(|&(area, item)| crate::gifts::check(String::new(), area, 1, "Chest".into(), item))
             .collect();

@@ -233,10 +233,7 @@ mod tests {
 
     #[test]
     fn every_tier_in_the_grid_has_a_glyph() {
-        let drawn = GRID.iter().flat_map(|s| match &s.icon {
-            Some(icon) => std::slice::from_ref(icon),
-            None => s.tiers,
-        });
+        let drawn = GRID.iter().flat_map(|s| s.icons());
         for name in drawn {
             assert_ne!(Glyph::of(name), Glyph::Unknown, "{name}");
         }

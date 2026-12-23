@@ -95,6 +95,21 @@ pub(crate) struct Slot {
     pub(crate) exclusive: bool,
 }
 
+impl Slot {
+    /// Every icon the cell can draw: its own, else one for each tier.
+    pub(crate) fn icons(&self) -> &[&'static Name] {
+        match &self.icon {
+            Some(icon) => std::slice::from_ref(icon),
+            None => self.tiers,
+        }
+    }
+
+    /// Every actor whose value the cell reads: its tiers, and its count's.
+    pub(crate) fn actors(&self) -> impl Iterator<Item = &'static Name> + Clone + '_ {
+        self.tiers.iter().chain(&self.count).copied()
+    }
+}
+
 const fn slot(section: Section, label: &'static str, tiers: &'static [&'static Name]) -> Slot {
     Slot {
         section,

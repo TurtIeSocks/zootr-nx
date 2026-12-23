@@ -1,8 +1,9 @@
 //! Changing what Link has from the grid: a click on a cell, as the save
 //! edits it makes. A tier held keeps the ones below it, as the game does
 //! (the Fairy and Time Ocarinas both stay in the pouch), except in an
-//! egg's cell, where Link holds the egg or what hatches from it. A bag also names
-//! itself as its group's cap, which is where the game reads the cap from.
+//! egg's cell, where Link holds the egg or what hatches from it. A bag also
+//! names itself as its group's cap, which is where the game reads the cap
+//! from.
 
 use std::collections::HashMap;
 
@@ -47,8 +48,8 @@ impl Inventory {
             let stand_ins = STAND_INS
                 .iter()
                 .filter(|(t, _)| s.tiers.contains(t))
-                .map(|(_, a)| a);
-            let actors = || s.tiers.iter().chain(&s.count).chain(stand_ins.clone());
+                .map(|&(_, a)| a);
+            let actors = || s.actors().chain(stand_ins.clone());
             let keys: Vec<u32> = actors().filter_map(|a| self.keys.get(a).copied()).collect();
             let flags = keys.iter().filter_map(|k| self.owned.get(k).copied());
             let caps = actors()
