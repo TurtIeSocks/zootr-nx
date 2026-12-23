@@ -364,21 +364,6 @@ const GET_TEXT: [GetText; 10] = [
     ),
 ];
 
-/// The bags whose get text a seed writes.
-#[cfg(test)]
-pub const GET_TEXTS: [&Name; 10] = [
-    GET_TEXT[0].0,
-    GET_TEXT[1].0,
-    GET_TEXT[2].0,
-    GET_TEXT[3].0,
-    GET_TEXT[4].0,
-    GET_TEXT[5].0,
-    GET_TEXT[6].0,
-    GET_TEXT[7].0,
-    GET_TEXT[8].0,
-    GET_TEXT[9].0,
-];
-
 /// The get text of each bag `new_game` adds, which the game lacks, and the
 /// Magic Meter's, Power Bracelet's, Bronze Scale's and Roc's Feather's,
 /// which every seed has.
@@ -762,5 +747,25 @@ mod tests {
         let mut pool = [green];
         let err = swap_in(&mut pool, &["Item_FakePiece"; 4]).unwrap_err();
         assert!(err.to_string().contains("for 3 × Fake Piece:"), "{err}");
+    }
+
+    /// The game has every other level's.
+    #[test]
+    fn every_level_has_get_text() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let sarc = roead::sarc::Sarc::new(romfs.read(crate::names::TEXT).unwrap()).unwrap();
+        let ids: Vec<String> = sarc
+            .files()
+            .filter(|f| f.name().is_some_and(|n| n.ends_with(".msbt")))
+            .flat_map(|f| ounce_formats::messages(f.data()).unwrap().into_keys())
+            .collect();
+        let written = |drop: &Name| GET_TEXT.iter().any(|t| t.0 == drop);
+        let levels = crate::progressive::LINES.iter().flat_map(|l| l.iter());
+        for &(drop, pouch) in levels.filter(|(d, _)| !written(d)) {
+            let has = |name: &str| ids.contains(&format!("{name}_GetMessage"));
+            assert!(has(drop) || has(pouch), "{drop}");
+        }
     }
 }

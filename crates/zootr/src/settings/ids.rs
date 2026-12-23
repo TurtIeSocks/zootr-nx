@@ -33,7 +33,7 @@ words! {
         ShuffleGanonsSoul = "shuffle-ganons-soul";
         DaySkulltulas = "day-skulltulas";
         BreakablesRespawn = "breakables-respawn";
-        /// Bombchus among the drops ([`crate::bombchu_drops`]).
+        /// Bombchus among the drops (`bombchu_drops`).
         BombchuDrops = "bombchu-drops";
         /// How much an ammo pack gives ([`crate::packs`]).
         PackSizes = "pack-sizes";
@@ -204,7 +204,7 @@ words! {
         OpenWaterfall = "open-waterfall";
         /// The preset whose Deku Tree takes adult Link in.
         AdultDekuTree = "adult-deku-tree";
-        /// The preset that fills Lake Hylia for adult Link ([`crate::lake`]).
+        /// The preset that fills Lake Hylia for adult Link (`lake`).
         LakeRefilled = "lake-refilled";
         /// The preset that thaws Zora's Domain before Morpha.
         ZorasDomainThawed = "zoras-domain-thawed";

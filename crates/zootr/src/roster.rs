@@ -66,6 +66,7 @@ pub fn dealt_of(
 mod tests {
     use super::*;
     use crate::known::actor;
+    use crate::progressive::Lines;
 
     #[test]
     fn the_boss_rush_chests_are_dealt_only_with_their_setting() {
@@ -114,6 +115,33 @@ mod tests {
             .filter(|c| scrubs::of(c).is_some())
         {
             assert_eq!(c.room, placed.get(&c.hash).copied(), "{}", c.hash);
+        }
+    }
+
+    /// Arrows and seeds wait for their weapon whatever holds them: every
+    /// ammo item a check holds in the game has its row.
+    #[test]
+    fn every_ammo_a_check_holds_has_a_row() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut checks = all(&romfs).unwrap();
+        checks.extend(crate::pickups::every(&romfs).unwrap());
+        let mut held: Vec<_> = checks.iter().map(|c| c.item.as_str()).collect();
+        held.sort();
+        held.dedup();
+        let ammo: Vec<_> = (held.into_iter())
+            .filter(|i| {
+                let item = crate::items::get(&romfs, i).unwrap();
+                item.is_some_and(|it| it.category() == "ammo")
+            })
+            .collect();
+        assert!(ammo.contains(&actor::OBJ_ARROW_BUNDLE_SMALL.get()));
+        for i in ammo {
+            assert!(
+                crate::ammo::need(i, Lines::widest(false)).is_some(),
+                "{i} has no row"
+            );
         }
     }
 }

@@ -3,7 +3,7 @@
 use serde::Serialize;
 
 /// Whether the Archipelago world offers a setting, or one of a choice's
-/// options: the app marks the rest. See [`crate::ap::LEFT_OUT`].
+/// options: the app marks the rest. See `ap::LEFT_OUT`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(tag = "ap", content = "why", rename_all = "kebab-case")]
