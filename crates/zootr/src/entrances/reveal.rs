@@ -7,7 +7,8 @@
 //! goes at the start of that event. A generic arrival several exits share
 //! gets a copy per target instead, which sets the Bool and runs on as the
 //! shared one does. Renaming a target's own event would lose its played
-//! flag, which the game sets by event name.
+//! flag, which the game sets by event name. A grotto Link reaches with no
+//! map change plays no arrival: [`super::grotto_seen`] sets its Bool.
 
 use std::collections::{BTreeMap, BTreeSet};
 
