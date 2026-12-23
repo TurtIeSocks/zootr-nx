@@ -4,12 +4,13 @@
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{BymlMap, murmur3};
+use ounce_formats::murmur3;
 use ounce_romfs::{ActorPack, Romfs};
 use schemars::JsonSchema;
 use serde::Deserialize;
+use zootr_raw::attacks::{entry, gear, hit_of};
 
-use super::{Hit, Table, damage, file, hash, hashes};
+use super::{Hit, Table, damage};
 use crate::known::{ActorName, Name, actor};
 
 /// The attacks file, by its path under the data root.
@@ -138,67 +139,16 @@ pub fn attack_hash(attack: &str) -> u32 {
     }
 }
 
-/// The folders holding a piece of gear's numbers.
-const GEAR_FOLDERS: [&str; 3] = ["WeaponParam/", "BowParam/", "HookshotParam/"];
-
-/// Gear's `BaseAttack` and its weapon sub-types, which carry over to its
-/// hits as attributes: the stick's `Blunt`.
-fn gear(romfs: &Romfs, name: &Name) -> Result<(Option<i64>, Vec<u32>)> {
-    let pack = ActorPack::load(romfs, name).with_context(|| name.to_string())?;
-    let mut files: Vec<String> = (pack.files().into_iter())
-        .filter(|f| GEAR_FOLDERS.iter().any(|g| f.contains(g)))
-        .collect();
-    // Its own file first: a Longshot's pack holds the Hookshot's too.
-    let own = format!("/{}.", &**name);
-    files.sort_by_key(|f| !f.contains(&own));
-    for f in files {
-        let Some(map) = pack.resolve(&f)? else {
-            continue;
-        };
-        if let Some(power) = map.get("BaseAttack").and_then(|p| p.as_int::<i64>().ok()) {
-            return Ok((Some(power), hashes(map.get("SubType"))));
-        }
-    }
-    Ok((None, vec![]))
-}
-
-/// The entry of `attack` in `pack`'s attack file, and the file's
-/// `BaseAttackPower`.
-fn entry(pack: &ActorPack, name: &str, attack: u32) -> Result<Option<(BymlMap, i64)>> {
-    let Some(path) = file(pack, name, "AttackParam") else {
-        return Ok(None);
-    };
-    let map = pack.resolve(&path)?.unwrap_or_default();
-    let base = (map.get("BaseAttackPower"))
-        .and_then(|p| p.as_int::<i64>().ok())
-        .unwrap_or(0);
-    let all = map.get("AttackParams").and_then(|a| a.as_array().ok());
-    let hit = (all.into_iter().flatten())
-        .filter_map(|e| e.as_map().ok())
-        .find(|e| e.get("AttackType").and_then(hash) == Some(attack));
-    Ok(hit.map(|e| (e.clone(), base)))
-}
-
 /// `a`'s hit as `pack` (named `name`) lists it, `None` if it doesn't.
 pub fn hit(romfs: &Romfs, a: &Attack, pack: &ActorPack, name: &str) -> Result<Option<Hit>> {
     let Some((e, base)) = entry(pack, name, attack_hash(&a.attack))? else {
         return Ok(None);
     };
     let (power, sub) = match a.gear()? {
-        Some(g) => gear(romfs, &g)?,
+        Some(g) => gear(&ActorPack::load(romfs, &g).with_context(|| g.to_string())?)?,
         None => (Some(base), vec![]),
     };
-    let mut attributes = hashes(e.get("DamageAttributres"));
-    attributes.extend(sub);
-    Ok(Some(Hit {
-        ty: e.get("DamageType").and_then(hash).unwrap_or(0),
-        attributes,
-        elements: hashes(e.get("DamageElements")),
-        power,
-        multiplier: (e.get("DamageMultiplier"))
-            .and_then(|m| m.as_float().ok())
-            .unwrap_or(1.0),
-    }))
+    Ok(Some(hit_of(&e, power, sub)))
 }
 
 /// The damage type of an impact.

@@ -9,6 +9,7 @@ use anyhow::Result;
 use oot_api::Ability;
 use ounce_formats::{Byml, BymlMap, Fields, murmur3};
 use ounce_romfs::{ActorPack, Romfs};
+use zootr_raw::damage::burns;
 
 use crate::checks::{GYAML, str_field};
 use crate::items::follow;
@@ -512,31 +513,6 @@ fn held(pack: &ActorPack, param: &BymlMap) -> Result<Vec<String>> {
         .filter_map(|a| a.strip_prefix("Work/Actor/")?.split('.').next())
         .map(str::to_owned)
         .collect())
-}
-
-/// Whether fire destroys the actor: its material burns, and burning kills it.
-pub(crate) fn burns(pack: &ActorPack, param: &BymlMap) -> Result<bool> {
-    let Some(chemical) = follow(pack, param, field::CHEMICAL_REF)? else {
-        return Ok(false);
-    };
-    let objects = chemical.get("Object").and_then(|o| o.as_array().ok());
-    for object in objects.into_iter().flatten() {
-        let Ok(object) = object.as_map() else {
-            continue;
-        };
-        let dies = object.flag(field::REQUEST_DEATH_IF_BURNED);
-        let Some(material) = object
-            .text(field::CHEMICAL_MATERIAL)
-            .filter(|_| dies == Some(true))
-        else {
-            continue;
-        };
-        let material = pack.resolve(material)?;
-        if material.and_then(|m| m.flag(field::IS_BURN)) == Some(true) {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }
 
 /// The initial value of a bool on the actor's blackboard, if it has one.

@@ -7606,6 +7606,7 @@ dependencies = [
  "anyhow",
  "ounce-formats",
  "ounce-romfs",
+ "roead",
  "toml 1.2.1+spec-1.1.0",
  "workspace-hack",
 ]
