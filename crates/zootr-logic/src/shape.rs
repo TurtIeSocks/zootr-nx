@@ -7,7 +7,7 @@ use std::collections::hash_map::Entry;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlMap, Fields};
-use ounce_romfs::{ActorPack, Romfs, pack_file};
+use ounce_romfs::{ActorPack, Romfs};
 pub use zootr_raw::form::*;
 pub use zootr_raw::physics::*;
 pub use zootr_raw::pose::{place, rotation};
@@ -165,15 +165,8 @@ pub fn a_point_in(ring: &[[f32; 2]]) -> Option<[f32; 2]> {
 /// body stands beside the physics he shares with other scarecrows. Empty
 /// with no pack, or none that sticks.
 pub fn hook_faces(romfs: &Romfs, actor: &str) -> Result<Vec<Face>> {
-    if !romfs.root().join(pack_file(actor)).exists() {
-        return Ok(vec![]);
-    }
-    let pack = ActorPack::load(romfs, actor)?;
     let mut out = vec![];
-    for file in pack.files().iter().filter(|f| f.starts_with(SHAPE_PARAMS)) {
-        let Some(shape) = pack.resolve(&file.replace(".bgyml", ".gyml"))? else {
-            continue;
-        };
+    for shape in shape_files(romfs, actor)? {
         for kind in [
             BOX,
             POLYTOPE,

@@ -172,20 +172,27 @@ pub fn shape_of(romfs: &Romfs, actor: &str) -> Result<Option<Shape>> {
 }
 
 /// The shape files in a pack.
-pub const SHAPE_PARAMS: &str = "Phive/ShapeParam/";
+const SHAPE_PARAMS: &str = "Phive/ShapeParam/";
 
-/// Every material preset `actor`'s shape files name, on any primitive
-/// (a box, a height field). Empty with no pack.
-pub fn materials(romfs: &Romfs, actor: &str) -> Result<BTreeSet<String>> {
-    let mut out = BTreeSet::new();
+/// Each of `actor`'s shape files, none with no pack.
+pub fn shape_files(romfs: &Romfs, actor: &str) -> Result<Vec<BymlMap>> {
+    let mut out = vec![];
     if !romfs.root().join(pack_file(actor)).exists() {
         return Ok(out);
     }
     let pack = ActorPack::load(romfs, actor)?;
     for file in pack.files().iter().filter(|f| f.starts_with(SHAPE_PARAMS)) {
-        if let Some(shape) = pack.resolve(&file.replace(".bgyml", ".gyml"))? {
-            presets(&Byml::Map(shape), &mut out);
-        }
+        out.extend(pack.resolve(&file.replace(".bgyml", ".gyml"))?);
+    }
+    Ok(out)
+}
+
+/// Every material preset `actor`'s shape files name, on any primitive
+/// (a box, a height field). Empty with no pack.
+pub fn materials(romfs: &Romfs, actor: &str) -> Result<BTreeSet<String>> {
+    let mut out = BTreeSet::new();
+    for shape in shape_files(romfs, actor)? {
+        presets(&Byml::Map(shape), &mut out);
     }
     Ok(out)
 }
