@@ -735,7 +735,8 @@ fn hints_fill_every_stone_only_with_the_option_on() {
     let kept: Vec<&String> = report.stones.iter().map(|s| &s.name).collect();
     assert_eq!(kept, names.iter().collect::<Vec<_>>());
     let line = |s: &crate::generate::StoneHint| {
-        format!("They say that {}\nhides {}.", s.area_name, s.item_name)
+        let area = hints::subject("USen.Product", &s.area, &s.area_name);
+        format!("They say that {area}\nhides {}.", s.item_name)
     };
     let mut want: Vec<String> = report.stones.iter().map(line).collect();
     want.sort();

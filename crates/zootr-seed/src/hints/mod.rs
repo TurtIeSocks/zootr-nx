@@ -23,7 +23,7 @@ mod dedicated;
 pub mod door;
 mod pick;
 
-pub use dedicated::{Dedicated, Line, Names, SPECS, Spec, answers, dedicated, levels, named};
+pub use dedicated::{Dedicated, Line, Names, SPECS, Spec, dedicated, named};
 pub(crate) use dedicated::{article, whereabouts};
 pub use pick::{Pick, given};
 
@@ -400,7 +400,7 @@ pub(crate) fn language(
             (Place::Check { area, name }, _) => {
                 place_line(rel, (area, &named(area)), name, &item())
             }
-            (Place::Area(a), _) => line(rel, &named(a), &item()),
+            (Place::Area(a), _) => line(rel, &subject(rel, a, &named(a)), &item()),
             (Place::Words(words), _) => line(rel, words, &item()),
         };
         let parts = paged(&msbt, &said);
@@ -412,6 +412,16 @@ pub(crate) fn language(
 /// `names`' word for `label`, when it has one.
 fn word(names: &HashMap<String, String>, label: &str) -> Option<String> {
     names.get(label).filter(|n| !n.is_empty()).cloned()
+}
+
+/// Area `label`, named `name`, as a sentence's subject in English, with the
+/// article its name takes, and its name alone otherwise.
+pub(crate) fn subject(rel: &str, label: &str, name: &str) -> String {
+    match (text::is_english(rel), name.strip_prefix("Inside ")) {
+        (false, _) => name.to_owned(),
+        (true, Some(rest)) => format!("inside {rest}"),
+        (true, None) => format!("{}{name}", article(label)),
+    }
 }
 
 /// A stone's line: a sentence in English, the two names alone otherwise.
@@ -442,6 +452,11 @@ const PER_PAGE: usize = 2;
 /// The tag vanilla stones turn the page with (a Lost Woods stone's three
 /// pages, `research/hints.md`).
 const PAGE: (u16, u16) = (0, 4);
+
+/// Whether `text` shows whole on one page.
+fn fits(text: &str) -> bool {
+    !text.contains("\n\n") && text.lines().flat_map(wrapped).count() <= PER_PAGE
+}
 
 /// `text`'s lines wrapped to [`WIDEST`], [`PER_PAGE`] to a page, a page
 /// break between pages. A line that fits keeps its one page. A blank line
@@ -610,6 +625,30 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_stone_s_area_takes_its_article() {
+        let en = "Mals/USen.Product.110.sarc.zs";
+        let said = |label: &str, name| line(en, &subject(en, label, name), "Fake Bow");
+        needs_names!();
+        assert_eq!(
+            said(map::KOKIRI_FOREST.get(), "Kokiri Forest"),
+            "They say that Kokiri Forest\nhides Fake Bow."
+        );
+        assert_eq!(
+            said(map::FIRE_TEMPLE.get(), "Fire Temple"),
+            "They say that the Fire Temple\nhides Fake Bow."
+        );
+        assert_eq!(
+            said(map::INSIDE_GANON_CASTLE.get(), "Inside Ganondorf's Castle"),
+            "They say that inside Ganondorf's Castle\nhides Fake Bow."
+        );
+        let fr = "Mals/EUfr.Product.110.sarc.zs";
+        assert_eq!(
+            subject(fr, map::FIRE_TEMPLE.get(), "Temple du Feu"),
+            "Temple du Feu"
+        );
     }
 
     #[test]

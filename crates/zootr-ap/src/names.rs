@@ -17,9 +17,9 @@ use zootr_seed::generate::Spot;
 use zootr_seed::places;
 
 /// Each dedicated hint that names where an item waits, by its setting: for
-/// each of its lines, every name the item may go by in a pool (its own,
-/// its line's levels', and the line's). The world finds our copy of one
-/// in the multiworld.
+/// each of its lines, both names the item may go by in a pool, its own and
+/// its upgrade line's, which every level goes by with progressive items on.
+/// The world finds our copy of one in the multiworld.
 pub fn asked() -> Result<BTreeMap<&'static str, Vec<BTreeSet<&'static str>>>> {
     let mut out = BTreeMap::new();
     for spec in zootr_seed::hints::SPECS {
@@ -28,12 +28,7 @@ pub fn asked() -> Result<BTreeMap<&'static str, Vec<BTreeSet<&'static str>>>> {
             let zootr_seed::hints::Names::Where(wanted) = line.names else {
                 continue;
             };
-            let levels = zootr_seed::hints::levels(wanted).iter().map(|l| l.0);
-            let mut names = BTreeSet::new();
-            for actor in std::iter::once(wanted).chain(levels) {
-                names.insert(item(actor, false)?);
-                names.insert(item(actor, true)?);
-            }
+            let names = BTreeSet::from([item(wanted, false)?, item(wanted, true)?]);
             if !lines.contains(&names) {
                 lines.push(names);
             }
@@ -298,9 +293,16 @@ mod tests {
         let asked = super::asked().unwrap();
         // All but the token rewards, which name what their own check holds.
         assert_eq!(asked.len(), 8);
-        let diary = &asked[Setting::DampesDiary.word()];
-        assert_eq!(diary.len(), 1);
-        assert!(diary[0].contains("Hookshot") && diary[0].contains("Progressive Hookshot"));
+        let names = |hint: Setting| match &asked[hint.word()][..] {
+            [names] => names.clone(),
+            more => panic!("{hint:?} asks for {more:?}"),
+        };
+        let diary = names(Setting::DampesDiary);
+        assert_eq!(diary, ["Hookshot", "Progressive Hookshot"].into());
+        // The Fairy Ocarina answers by the line's name alone: under its own
+        // it's another item.
+        let ocarina = names(Setting::OcarinaOfTimeHint);
+        assert_eq!(ocarina, ["Ocarina of Time", "Progressive Ocarina"].into());
         // Zelda's two lines both ask for the Light Arrows: one ask.
         assert_eq!(asked[Setting::ZeldaLightArrowsHint.word()].len(), 1);
         assert_eq!(asked[Setting::AltarHint.word()].len(), 5);
