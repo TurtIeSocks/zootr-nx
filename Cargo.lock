@@ -7382,7 +7382,6 @@ dependencies = [
  "zootr-ids",
  "zootr-logic",
  "zootr-seed",
- "zstd",
 ]
 
 [[package]]
