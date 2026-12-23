@@ -7,7 +7,12 @@ fn scramble(k: u32) -> u32 {
     k.wrapping_mul(C1).rotate_left(15).wrapping_mul(C2)
 }
 
-pub fn murmur3(data: &[u8]) -> u32 {
+/// The hash of `data`: a name as text, or bytes.
+pub fn murmur3(data: impl AsRef<[u8]>) -> u32 {
+    hash(data.as_ref())
+}
+
+fn hash(data: &[u8]) -> u32 {
     let (chunks, tail) = data.as_chunks::<4>();
     let mut h = 0u32;
     for c in chunks {

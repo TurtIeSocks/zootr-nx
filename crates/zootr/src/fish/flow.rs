@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use ounce_formats::{EventKind, Flowchart};
 use ounce_romfs::Romfs;
 
@@ -69,7 +69,7 @@ fn gate(
         level.chain(flow, item, grant)?;
         next = bools.ask(flow, string(&f.landed()), got, next)?;
     }
-    links.into_iter().try_for_each(|l| flow.link(l, Some(next)))
+    flow.link_all(links, Some(next))
 }
 
 /// A call to the let-go with the size talk's arguments, going on where
@@ -94,13 +94,9 @@ fn release_call(flow: &mut Flowchart, size: u16) -> u16 {
 
 /// The catch's one call to the size talk.
 fn size_call(flow: &Flowchart) -> Result<u16> {
-    let mut calls = (0u16..).zip(&flow.events).filter(|(_, e)| {
-        matches!(&e.kind, EventKind::SubFlow { flowchart, entry_point, .. }
-            if flowchart.is_empty() && entry_point == SIZE)
-    });
-    let (at, _) = calls
-        .next()
-        .with_context(|| format!("{FLOW} never calls {SIZE}"))?;
-    ensure!(calls.next().is_none(), "{FLOW} calls {SIZE} twice");
-    Ok(at)
+    flows::one(
+        flow,
+        flows::calls(flow, SIZE),
+        format_args!("calls to {SIZE}"),
+    )
 }

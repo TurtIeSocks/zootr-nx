@@ -203,17 +203,13 @@ impl Tracker {
             .map(|s| {
                 (
                     s.hash,
-                    Flag::Bool(murmur3(crate::picked::known_flag(s.hash).as_bytes())),
+                    Flag::Bool(murmur3(crate::picked::known_flag(s.hash))),
                 )
             })
             .collect();
         let given = spots.iter().filter(|s| s.given);
         let taken = (spots.iter())
-            .flat_map(|s| {
-                s.taken
-                    .iter()
-                    .map(|t| (s.hash, Flag::Bool(murmur3(t.as_bytes()))))
-            })
+            .flat_map(|s| s.taken.iter().map(|t| (s.hash, Flag::Bool(murmur3(t)))))
             .chain(spots.iter().flat_map(|s| flags::seat_keys(gd, s)))
             .chain(given.map(|s| (s.hash, flags::started())))
             .collect();
@@ -234,7 +230,7 @@ impl Tracker {
                     false => d.flag.clone(),
                     true => reveal::flag(DUNGEONS.iter().position(|x| x.id == d.dungeon)?),
                 };
-                Some((d.id.clone(), murmur3(flag.as_bytes())))
+                Some((d.id.clone(), murmur3(flag)))
             })
             .collect();
         self
@@ -576,7 +572,7 @@ mod tests {
 
     fn arrived(dungeon: &str) -> u32 {
         let i = DUNGEONS.iter().position(|d| d.id == dungeon).unwrap();
-        murmur3(reveal::flag(i).as_bytes())
+        murmur3(reveal::flag(i))
     }
 
     #[test]
@@ -661,7 +657,7 @@ mod tests {
         history.read_stone(1, "FakeStone_01", false).unwrap();
         assert!(rows(&t, &history)[0].hinted.is_none());
         // Read in the game.
-        let bool = murmur3(crate::hints::read_flag("FakeStone_01").as_bytes());
+        let bool = murmur3(crate::hints::read_flag("FakeStone_01"));
         assert_eq!(t.change(&bool_(bool, "false -> true")).stones.len(), 1);
         assert!(rows(&t, &history)[0].hinted.is_some());
         t.change(&bool_(arrived("fire-temple"), "false -> true"));
@@ -905,13 +901,13 @@ mod tests {
         };
         let spots = [pot, chest];
         let mut t = Tracker::new(&gd, &spots).unwrap();
-        let known = |hash| Flag::Bool(murmur3(crate::picked::known_flag(hash).as_bytes()));
+        let known = |hash| Flag::Bool(murmur3(crate::picked::known_flag(hash)));
         // A pot is known-able; a chest is not.
         assert_eq!(t.known.get(&1), Some(&known(1)));
         assert!(!t.known.contains_key(&2));
         // The known Bool is watched, so the pot's break reaching it marks
         // the check known, once.
-        let hash = murmur3(crate::picked::known_flag(1).as_bytes());
+        let hash = murmur3(crate::picked::known_flag(1));
         let flips = t.change(&bool_(hash, "false -> true"));
         assert!(flips.known && t.known().iter().eq([&1]));
         assert!(!t.change(&bool_(hash, "false -> true")).known);

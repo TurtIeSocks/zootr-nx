@@ -5,6 +5,7 @@
 //! `.bankmeta`) is left out whole, as Ship leaves it. Read from Ship's
 //! loader, never from its code.
 
+use ounce_formats::paths;
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
@@ -89,7 +90,7 @@ fn track(pack: &mut Pack, seq: &str, meta: &str) -> Result<Track> {
 
 /// `path` without its folders and extension.
 fn stem(path: &str) -> &str {
-    let name = path.rsplit('/').next().unwrap_or(path);
+    let name = paths::file_name(path);
     name.rsplit_once('.').map_or(name, |(stem, _)| stem)
 }
 

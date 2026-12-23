@@ -10,7 +10,7 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{Graph, Patch};
-use ounce_formats::{Byml, BymlDoc, EventKind, Flowchart, murmur3};
+use ounce_formats::{Byml, BymlDoc, murmur3, paths};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::carpenters::valley::schedule;
@@ -72,7 +72,7 @@ const GRAPHS: [&Name; 7] = [
 
 /// The Domain always has its water, and any adult gets its thawed map.
 pub fn game_data(root: &mut Byml) -> Result<()> {
-    let child = Op::Bool(murmur3(flag::SEQUENCE_IS_CHILDHOOD.as_bytes()));
+    let child = Op::Bool(murmur3(flag::SEQUENCE_IS_CHILDHOOD));
     let adult = [child, Op::Not];
     let ever = [child, child, Op::Not, Op::Or];
     let thawed = flag::SEQUENCE_IS_ALTERNATIVE_ZORA_DOMAIN_ADULT;
@@ -103,7 +103,7 @@ pub fn lands(on: &Words, place: String) -> String {
 /// Points the placements of Banc file `rel` at [`WATER`] if it's one of
 /// [`MAPS`]'. Returns how many.
 pub fn banc(rel: &str, root: &mut Byml) -> Result<usize> {
-    let file = rel.rsplit('/').next().unwrap_or(rel);
+    let file = paths::file_name(rel);
     if !MAPS.iter().any(|m| file.starts_with(&format!("{m}_"))) {
         return Ok(0);
     }
@@ -119,22 +119,11 @@ pub fn check_banc(n: usize) -> Result<()> {
 
 /// Each of [`TALKS`] asks for [`WATER`].
 pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    (TALKS.iter()).try_for_each(|name| flows::edit(romfs, rewrites, name, asks_for_water))
-}
-
-fn asks_for_water(flow: &mut Flowchart) -> Result<()> {
-    let mut n = 0;
-    for event in &mut flow.events {
-        let EventKind::Switch { params, .. } = &mut event.kind else {
-            continue;
-        };
-        if flows::param(params, field::GAME_DATA_NAME) == Some(SAGE.get()) {
-            flows::set(params, field::GAME_DATA_NAME, flows::string(WATER.get()))?;
-            n += 1;
-        }
-    }
-    ensure!(n > 0, "nothing asks for {SAGE}");
-    Ok(())
+    (TALKS.iter()).try_for_each(|name| {
+        flows::edit(romfs, rewrites, name, |flow| {
+            flows::read_instead(flow, SAGE, WATER)
+        })
+    })
 }
 
 /// The maps' graphs, their weather and the Zoras' days ask for [`WATER`].
@@ -176,12 +165,10 @@ fn reads_water(module: Vec<u8>) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
-
     use std::sync::Arc;
 
-    use ounce_formats::par_map;
-
     use oot_api::Check;
+    use ounce_formats::par_map;
 
     use super::*;
     use crate::game::dev_dump;

@@ -76,14 +76,14 @@ fn named(param: &[u8]) -> Result<Vec<u8>> {
     };
     let (name, hash) = (field::ATTACK_IDENTIFIER, field::ATTACK_IDENTIFIER_HASH);
     attack.insert(name.get().into(), Byml::String(ATTACK.into()));
-    attack.insert(hash.get().into(), Byml::U32(murmur3(ATTACK.as_bytes())));
+    attack.insert(hash.get().into(), Byml::U32(murmur3(ATTACK)));
     Ok(doc.to_binary())
 }
 
 fn freezes(attack: &BymlMap) -> bool {
     let elements = attack.get(field::DAMAGE_ELEMENTS.get());
     let elements = elements.and_then(|e| e.as_array().ok()).unwrap_or(&[]);
-    (elements.iter()).any(|e| e.as_int::<u32>().ok() == Some(murmur3(ELEMENT.as_bytes())))
+    (elements.iter()).any(|e| e.as_int::<u32>().ok() == Some(murmur3(ELEMENT)))
 }
 
 /// The red ice's graph with an ice arrow's melt where it did nothing for

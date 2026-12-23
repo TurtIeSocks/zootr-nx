@@ -68,7 +68,7 @@ impl Book {
             let kind = read
                 .kind(*foe)
                 .with_context(|| format!("{foe} isn't drawn"))?;
-            let hash = murmur3(kind.as_bytes());
+            let hash = murmur3(kind);
             let kind = (self.kinds.iter().find(|k| k.hash == hash))
                 .with_context(|| format!("no kind row for {kind}"))?;
             self.need(&kind.expr, ctx)

@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::flows::Model;
-use crate::gamedata::IS_GET;
+use crate::gamedata::got_flag;
 use crate::known::Name;
 use crate::progressive::Lines;
 use crate::{ammo, low};
@@ -20,15 +20,14 @@ pub struct Asks {
 }
 
 impl Asks {
-    /// The question whether Link owns `pouch`. Case 0 is yes.
-    fn about(&self, pouch: &str) -> Result<(&Model, Params)> {
+    /// Push the question whether Link owns `pouch`: `yes` if he does, else
+    /// `no`. Returns the question.
+    fn ask(&self, flow: &mut Flowchart, pouch: &str, yes: u16, no: u16) -> Result<u16> {
         let (model, key, name) = match low::is_supply(pouch) {
-            true => (&self.bool, GAME_DATA.get(), format!("{IS_GET}.{pouch}")),
-            false => (&self.pouch, ACTOR, pouch.to_owned()),
+            true => (&self.bool, GAME_DATA, got_flag(pouch)),
+            false => (&self.pouch, field::ACTOR, pouch.to_owned()),
         };
-        let mut params = model.params.clone();
-        flows::set(&mut params, key, string(&name))?;
-        Ok((model, params))
+        model.ask(flow, [(key, string(&name))], yes, no)
     }
 }
 
@@ -37,14 +36,12 @@ impl Asks {
 pub(crate) fn model(flows: &Flows) -> Result<Asks> {
     let archery = flow::MINIGAME_HORSEBACK_ARCHERY;
     let chart = (flows.charts.get(&**archery)).with_context(|| format!("no {archery} flow"))?;
-    let at = flows::switch(chart, IN_POUCH)
-        .with_context(|| format!("{archery} never asks the pouch"))?;
-    let pouch = flows::model(chart, IN_POUCH, at)?;
-    let asking = |c: &Flowchart| flows::switch(c, IS_BOOL).map(|at| (c.name.clone(), at));
-    let (name, at) =
-        (flows.charts.values().filter_map(asking).min()).context("no flow asks a Bool")?;
-    let bool = flows::model(&flows.charts[&name], IS_BOOL, at)?;
-    Ok(Asks { pouch, bool })
+    let asking = (flows.charts.values()).filter(|c| !running(c, IS_BOOL).is_empty());
+    let asking = asking.min_by_key(|c| &c.name);
+    Ok(Asks {
+        pouch: Model::first(chart, IN_POUCH)?,
+        bool: Model::first(asking.context("no flow asks a Bool")?, IS_BOOL)?,
+    })
 }
 
 /// The pouch question, and whether progressive items are on: what a holder
@@ -236,20 +233,12 @@ fn chain(
                 copy
             }
         };
-        let (model, params) = model.about(pouch)?;
-        let (actor, query) = flow.query(&model.actor, model.name);
-        // Case 0 is "he owns it".
-        head = flow.push(EventKind::Switch {
-            actor,
-            query,
-            params,
-            cases: vec![(0, yes), (1, head)],
-        });
+        head = model.ask(flow, pouch, yes, head)?;
     }
     if item != line[0].0.get() {
         rename(flow, at, item, line[0].0)?;
     }
-    links.into_iter().try_for_each(|l| flow.link(l, Some(head)))
+    flow.link_all(links, Some(head))
 }
 
 /// Name `to` wherever event `at` names `from` as its item.

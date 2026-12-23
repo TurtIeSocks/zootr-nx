@@ -7,6 +7,7 @@
 
 mod trust;
 
+use ounce_formats::paths;
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 use std::process::{Child, ExitStatus, Stdio};
@@ -44,7 +45,7 @@ impl Line {
     /// a mod by its folder (`zootr`) or, since the ahead-of-time build's
     /// 4.0, by its id (`local/zootr`), whose last part is the folder.
     pub fn is_hook_of(&self, folder: &str) -> bool {
-        self.file == patch::EXEFS && self.mod_name.rsplit('/').next() == Some(folder)
+        self.file == patch::EXEFS && paths::file_name(&self.mod_name) == folder
     }
 }
 

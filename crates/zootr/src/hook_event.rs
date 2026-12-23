@@ -2,14 +2,14 @@
 //! the hook starts to show a notice, grant or take an item, or move a quest
 //! on.
 
-use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Flowchart, Value};
+use anyhow::Result;
+use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 use zootr_hook::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_NOTICE, ARG_STEP_NAME, ARG_TAKE, DEV_EVENT,
 };
 
-use crate::flows::{self, Model, Rewrites, switch};
+use crate::flows::{self, Model, Rewrites};
 use crate::grant::{self, grant_event, granting};
 use crate::notice::Shows;
 use crate::rsdb;
@@ -40,8 +40,6 @@ pub fn dev_event(events: &mut rsdb::Events) -> Result<()> {
     events.copy_beside_play(&arg(DEV_EVENT), BANC)
 }
 
-/// The grant of the item the hook names, then the end. It's the starting
-/// items' own grant event, so no "You got" window.
 /// The game's own take of `ZootrActor`: its grant with `Num=-1`, as a
 /// mask sale takes the mask.
 fn take(flow: &mut Flowchart, template: &Flowchart) -> Result<u16> {
@@ -53,6 +51,8 @@ fn take(flow: &mut Flowchart, template: &Flowchart) -> Result<u16> {
     Ok(at)
 }
 
+/// The grant of the item the hook names, then the end. It's the starting
+/// items' own grant event, so no "You got" window.
 fn grant(flow: &mut Flowchart, template: &Flowchart, equip: bool) -> Result<u16> {
     let (actor, params) = grant_event(template)?;
     let params = granting(
@@ -60,35 +60,24 @@ fn grant(flow: &mut Flowchart, template: &Flowchart, equip: bool) -> Result<u16>
         Value::Argument(arg(ARG_ACTOR)),
         Value::Bool(vec![equip]),
     )?;
-    let (actor, action) = flow.action(actor, flows::GRANT.1);
-    Ok(flow.push(EventKind::Action {
-        next: None,
-        actor,
-        action,
-        params,
-    }))
+    Ok(flow.act(actor, flows::GRANT.1, params, None))
 }
 
+/// [`dev_branch`]'s edit of the map change flow, each event a copy of one
+/// of the models.
 fn branch(
     flow: &mut Flowchart,
     progress: &Model,
     template: &Flowchart,
     shows: &Shows,
 ) -> Result<()> {
-    let asks = switch(flow, IS_BOOL).with_context(|| format!("{BANC} never asks {IS_BOOL:?}"))?;
-    let asks = flows::model(flow, IS_BOOL, asks)?;
-    let (actor, action) = flow.action(&progress.actor, progress.name);
+    let asks = Model::first(flow, IS_BOOL)?;
     let params = moving(
         progress,
         Value::Argument(arg(ARG_CHALLENGE)),
         Value::Argument(arg(ARG_STEP_NAME)),
     )?;
-    let run = flow.push(EventKind::Action {
-        next: None,
-        actor,
-        action,
-        params,
-    });
+    let run = flow.act(&progress.actor, progress.name, params, None);
     // Equipping is a second query, between two grants, so the only argument
     // a flow reads is the one the steps already prove: a query's `BoolValue`.
     let plain = grant(flow, template, false)?;
@@ -99,12 +88,7 @@ fn branch(
     let give = when(flow, &asks, ARG_GIVE, give, run)?;
     let notice = shows.branch(flow, |flow, name, yes, no| when(flow, &asks, name, yes, no))?;
     let head = when(flow, &asks, ARG_NOTICE, notice, give)?;
-    flow.entry_points.push(EntryPoint {
-        name: arg(DEV_EVENT),
-        main: Some(head),
-        vars: vec![],
-    });
-    Ok(())
+    flow.add_entry(arg(DEV_EVENT), head)
 }
 
 #[cfg(test)]
@@ -113,33 +97,18 @@ mod tests {
     use crate::flows::running;
     use crate::game::dev_dump;
     use crate::known::{actor, field, flag, flow};
-    use crate::steps::{PROGRESS, QUIET, entry};
-    use ounce_formats::Params;
+    use crate::steps::{ENTRY, PROGRESS, QUIET};
     use zootr_hook::Notice;
 
-    /// A switch's params, and the events its cases go to.
-    fn asked(flow: &Flowchart, at: u16) -> (&Params, [u16; 2]) {
-        match &flow.events[at as usize].kind {
-            EventKind::Switch { params, cases, .. } => match cases[..] {
-                [(0, yes), (1, no)] => (params, [yes, no]),
-                ref other => panic!("{other:?}"),
-            },
-            other => panic!("not a switch: {other:?}"),
-        }
-    }
-
-    /// The argument a switch asks.
+    /// The argument a switch asks, and the events its yes and no go to.
     fn asks(flow: &Flowchart, at: u16) -> (Value, [u16; 2]) {
-        let (params, cases) = asked(flow, at);
-        let held = params.iter().find(|(k, _)| k == field::BOOL_VALUE).unwrap();
-        (held.1.clone(), cases)
+        let held = flows::held_at(flow, at, field::BOOL_VALUE).unwrap();
+        let answers = [EventKind::YES, EventKind::NO];
+        (held.clone(), answers.map(|a| flow.case(at, a).unwrap()))
     }
 
     fn param<'a>(flow: &'a Flowchart, at: u16, key: &str) -> &'a Value {
-        let EventKind::Action { params, .. } = &flow.events[at as usize].kind else {
-            panic!("not an action")
-        };
-        &params.iter().find(|(k, _)| k == key).unwrap().1
+        flows::held_at(flow, at, key).unwrap()
     }
 
     fn argument(name: &str) -> Value {
@@ -149,7 +118,7 @@ mod tests {
     /// The map change flow with the dev branches, and its first event before.
     fn branched(romfs: &Romfs) -> (Flowchart, Flowchart, u16) {
         let before = flows::load(romfs, BANC).unwrap().unwrap();
-        let (_, was) = entry(&before).unwrap();
+        let was = before.start(ENTRY).unwrap();
         let mut rewrites = Rewrites::new();
         dev_branch(romfs, &mut rewrites).unwrap();
         let data = &rewrites[&flows::rel(BANC)];
@@ -160,9 +129,7 @@ mod tests {
 
     /// The first event of the dev entry.
     fn head(flow: &Flowchart) -> u16 {
-        let dev = arg(DEV_EVENT);
-        let entry = flow.entry_points.iter().find(|e| e.name == dev).unwrap();
-        entry.main.unwrap()
+        flow.start(&arg(DEV_EVENT)).unwrap()
     }
 
     /// The give branch: where ZootrNotice false, asked first, goes.
@@ -172,7 +139,7 @@ mod tests {
         rest
     }
 
-    /// The action at `at`, and the event after it.
+    /// The event after the action at `at`.
     fn then(flow: &Flowchart, at: u16) -> Option<u16> {
         let EventKind::Action { next, .. } = &flow.events[at as usize].kind else {
             panic!("event {at} isn't an action")
@@ -207,7 +174,7 @@ mod tests {
     fn a_doorways_map_change_reads_no_hook_argument() {
         let Some(romfs) = dev_dump() else { return };
         let (_, flow, was) = branched(&romfs);
-        let (_, main) = entry(&flow).unwrap();
+        let main = flow.start(ENTRY).unwrap();
         assert_eq!(main, was, "the map change starts where it did");
         let read = |e: u16| match &flow.events[e as usize].kind {
             EventKind::Switch { params, .. } | EventKind::Action { params, .. } => params
@@ -231,10 +198,7 @@ mod tests {
         // Give is next, and ZootrGive false runs the step.
         let (give, [_, run]) = asks(&flow, past_notice(&flow));
         assert_eq!(give, argument("ZootrGive"));
-        let EventKind::Action { next, .. } = &flow.events[run as usize].kind else {
-            panic!("no step")
-        };
-        assert_eq!(*next, None);
+        assert_eq!(then(&flow, run), None);
         for (key, arg) in [
             (field::CHALLENGE_NAME, "ZootrChallenge"),
             (field::STEP_NAME, "ZootrStepName"),
@@ -272,10 +236,7 @@ mod tests {
         );
         for (at, equips) in [(equipped, true), (plain, false)] {
             assert!(grants.contains(&at));
-            let EventKind::Action { next, .. } = &flow.events[at as usize].kind else {
-                unreachable!()
-            };
-            assert_eq!(*next, None, "a grant ends the event");
+            assert_eq!(then(&flow, at), None, "a grant ends the event");
             assert_eq!(param(&flow, at, "Actor"), &argument("ZootrActor"));
             assert_eq!(
                 param(&flow, at, field::IS_EQUIP_D_IRECT),

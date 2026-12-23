@@ -153,14 +153,7 @@ fn silence(flow: &mut Flowchart, entries: &[&Name]) -> Result<()> {
     // A Yes/No she asks went with her talk: take its first answer.
     for at in reached(flow, entries)? {
         if !kept.contains(&at) && asks(flow, at) {
-            let EventKind::Switch { cases, .. } = &flow.events[at as usize].kind else {
-                unreachable!()
-            };
-            let yes = cases.iter().find(|c| c.0 == 0).map(|c| c.1);
-            let yes = yes.with_context(|| format!("choice {at} has no first answer"))?;
-            for link in flow.links_to(at) {
-                flow.link(link, Some(yes))?;
-            }
+            flow.settle(at, EventKind::YES)?;
         }
     }
     Ok(())
@@ -184,54 +177,12 @@ fn asks(flow: &Flowchart, e: u16) -> bool {
 /// Every event `entries` can run, through calls into the flow's own
 /// entries.
 fn reached(flow: &Flowchart, entries: &[impl AsRef<str>]) -> Result<BTreeSet<u16>> {
-    let main = |name: &str| {
-        let ep = flow.entry_points.iter().find(|ep| ep.name == name);
-        ep.map(|ep| ep.main)
-            .with_context(|| format!("no entry {name} in {}", flow.name))
-    };
-    let mut stack = entries
-        .iter()
-        .map(|e| main(e.as_ref()))
-        .collect::<Result<Vec<_>>>()?;
-    let mut seen = BTreeSet::new();
-    while let Some(at) = stack.pop() {
-        let Some(at) = at else { continue };
-        if !seen.insert(at) {
-            continue;
-        }
-        match &flow.events[at as usize].kind {
-            EventKind::Action { next, .. } | EventKind::Join { next } => stack.push(*next),
-            EventKind::Switch { cases, .. } => stack.extend(cases.iter().map(|c| Some(c.1))),
-            EventKind::Fork { join, branches } => {
-                stack.push(Some(*join));
-                stack.extend(branches.iter().copied().map(Some));
-            }
-            EventKind::SubFlow {
-                next,
-                flowchart,
-                entry_point,
-                ..
-            } => {
-                stack.push(*next);
-                if flowchart.is_empty() {
-                    stack.push(main(entry_point)?);
-                }
-            }
-            EventKind::SubFlowSwitch {
-                flowchart,
-                entry_point,
-                cases,
-                ..
-            } => {
-                stack.extend(cases.iter().map(|c| Some(c.1)));
-                if flowchart.is_empty() {
-                    stack.push(main(entry_point)?);
-                }
-            }
-            EventKind::Return { .. } => {}
-        }
-    }
-    Ok(seen)
+    let runs = entries.iter().map(|e| flows::reachable(flow, e.as_ref()));
+    Ok(runs
+        .collect::<Result<Vec<_>>>()?
+        .into_iter()
+        .flatten()
+        .collect())
 }
 
 /// Whether `entry` is one of `talk`'s Navi entries (`talk` then `Navi`).
@@ -382,10 +333,7 @@ mod tests {
         for (name, entries) in FORCED {
             let flow = flows::load(&romfs, name).unwrap().unwrap();
             for e in entries {
-                assert!(
-                    flow.entry_points.iter().any(|ep| *ep.name == *e),
-                    "{name}::{e}"
-                );
+                assert!(flow.entry(e).is_some(), "{name}::{e}");
             }
         }
     }

@@ -3,7 +3,7 @@
 //! feather item, so it's the Stone of Agony's pack and rows under its own
 //! name, worn by Kaepora Gaebora's feather in Ship's colors (`model`).
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::{Byml, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
@@ -78,8 +78,7 @@ pub fn game_data(root: &mut Byml) -> Result<()> {
 pub fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(NAME, LIKE)?;
     tables.name_itself(NAME)?;
-    let plain = tables.plain_deal(&[NAME.to_owned()])?;
-    ensure!(plain == 1, "{plain} feather pouch rows");
+    tables.plain_deal(&[NAME.to_owned()])?;
     tables.wear_nothing(NAME)?;
     tables.show(NAME, LIKE, &model_name())
 }

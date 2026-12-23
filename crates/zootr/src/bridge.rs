@@ -123,7 +123,7 @@ mod tests {
         let first = values[0].as_array().unwrap().to_vec();
         let ins = |code, operand| gamedata::instruction(&first, code, operand).unwrap();
         for (i, medal) in MEDALLIONS.iter().enumerate() {
-            let count = murmur3(format!("PouchData.{medal}.{}", flag::STOCK_NUM).as_bytes());
+            let count = murmur3(format!("PouchData.{medal}.{}", flag::STOCK_NUM));
             values.push(ins(op::INT_GREATER, Some(i64::from(count))));
             values.push(ins(op::INT_CONSTANT, Some(0)));
             if i > 0 {
@@ -279,7 +279,7 @@ mod tests {
 
     /// The edited BoolExp, rendered the way `probe data` shows it.
     fn render(gd: &GameData, root: &Byml) -> String {
-        let hash = i64::from(murmur3(ARMED_UNTIL.as_bytes()));
+        let hash = i64::from(murmur3(ARMED_UNTIL));
         let table = root.as_map().unwrap()["Data"].as_map().unwrap()[flag::BOOL_EXP.get()]
             .as_array()
             .unwrap();

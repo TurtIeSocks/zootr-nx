@@ -195,7 +195,7 @@ mod tests {
             .unwrap_or_else(|| panic!("{} has no {PERFORMER}", pack.name));
         let performer = pack.resolve(&performer).unwrap().unwrap();
         let ain = performer[GRAPH].as_string().unwrap();
-        let file = format!("AI/{}b", ain.rsplit('/').next().unwrap());
+        let file = format!("AI/{}b", ounce_formats::paths::file_name(ain));
         if let Some(own) = pack.raw(&file) {
             return own.to_vec();
         }

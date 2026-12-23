@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::{BymlDoc, par_map};
+use ounce_formats::{BymlDoc, par_map, paths};
 use ounce_romfs::{ActorPack, Romfs};
 use roead::sarc::Sarc;
 
@@ -66,8 +66,7 @@ pub(super) fn replaced(actor: &str, sarc: &Sarc, data: &[u8]) -> Result<Option<S
     let path = row
         .get(flow::EVENT_NAME.get())
         .and_then(|n| n.as_string().ok());
-    let stem = |p: &str| p.rsplit('/').next()?.split('.').next().map(str::to_owned);
-    Ok(path.and_then(|p| stem(p)))
+    Ok(path.map(|p| paths::stem(p).to_owned()))
 }
 
 /// The placements in `rel` that name an event row, or whose actor's pack

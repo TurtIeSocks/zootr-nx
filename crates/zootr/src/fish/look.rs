@@ -12,9 +12,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{
     AnimParam, BASE_COLOR, Byml, Lod, ModelMaterial, Vertex, attribute, attributes,
-    bone_visibility, lods, material_anim, materials, model_vertices, pack, positions, redraw,
-    rename, rename_keeping, replace_mesh_like, set_material_param, shapes_of, skeleton, top_level,
-    triangles, weights,
+    bone_visibility, lods, material_anim, materials, model_vertices, pack, paths, positions,
+    redraw, rename, rename_keeping, replace_mesh_like, set_material_param, shapes_of, skeleton,
+    top_level, triangles, weights,
 };
 use ounce_romfs::{ActorPack, Romfs};
 
@@ -537,7 +537,7 @@ fn variation(entry: &Byml) -> Option<Variation> {
         _ => 0.0,
     };
     Some(Variation {
-        project: dir.rsplit('/').next()?.to_owned(),
+        project: paths::file_name(dir).to_owned(),
         anim: anim.to_owned(),
         frame,
         kind,

@@ -5,12 +5,12 @@
 //! the heart piece, or a Blue Rupee once it's given. The notes stay at 5,
 //! so every later session is the short one.
 
-use anyhow::{Result, bail};
-use ounce_formats::{EventKind, Flowchart, Link};
+use anyhow::Result;
+use ounce_formats::Flowchart;
 use ounce_romfs::Romfs;
 
-use super::{EQUAL, LESS, case, valued};
-use crate::flows::{self, IS_INT, Rewrites};
+use super::valued;
+use crate::flows::{self, EQUAL, IS_INT, LESS, Rewrites};
 use crate::known::{actor, flag};
 
 /// The notes of the second session and the last.
@@ -23,28 +23,13 @@ pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 fn one_round(f: &mut Flowchart) -> Result<()> {
     let notes = flag::MINIGAME_SKULL_KID_SESSION_CURRENT_GRADE_SOUND_NUM_FOR_SESSION;
-    let [last] = valued(f, IS_INT, notes, LAST)[..] else {
-        bail!("{} doesn't ask once for the last session", f.name);
-    };
-    let win = case(f, last, EQUAL)?;
-    let firsts: Vec<u16> = (valued(f, IS_INT, notes, SECOND).into_iter())
-        .filter(|&q| case(f, q, EQUAL).is_ok_and(|to| to == last))
-        .collect();
-    let [first] = firsts[..] else {
-        bail!(
-            "{} asks which session was won {} times",
-            f.name,
-            firsts.len()
-        );
-    };
-    let n = match &f.events[first as usize].kind {
-        EventKind::Switch { cases, .. } => cases.iter().position(|c| c.0 == LESS),
-        _ => None,
-    };
-    let Some(n) = n else {
-        bail!("{} event {first} has no case for fewer notes", f.name);
-    };
-    f.link(Link::Branch(first, n), Some(win))
+    let last = valued(f, IS_INT, notes, LAST);
+    let last = flows::one(f, last, "questions on the last session")?;
+    let win = f.case(last, EQUAL)?;
+    let mut firsts = valued(f, IS_INT, notes, SECOND);
+    firsts.retain(|&q| f.case(q, EQUAL).is_ok_and(|to| to == last));
+    let first = flows::one(f, firsts, "questions on which session was won")?;
+    f.reroute(first, LESS, win)
 }
 
 #[cfg(test)]
@@ -54,6 +39,7 @@ mod tests {
     use super::*;
     use crate::known::{actor, flow};
     use crate::settings::Setting;
+    use ounce_formats::EventKind;
 
     /// What each of `wins` won sessions gives, of `items`.
     fn won(flow: &Flowchart, wins: usize, items: &[&str]) -> Vec<Vec<String>> {
@@ -61,7 +47,8 @@ mod tests {
         let notes = flag::MINIGAME_SKULL_KID_SESSION_CURRENT_GRADE_SOUND_NUM_FOR_SESSION;
         walk.ints.insert(notes.get().into(), 5);
         // No to "play again?": the next session is the next walk's.
-        walk.answers.push((flow::EVENT_QUERY_TALK_CHOICE2.get(), 1));
+        walk.answers
+            .push((flow::EVENT_QUERY_TALK_CHOICE2.get(), EventKind::NO));
         (0..wins)
             .map(|_| {
                 walk.ran.clear();

@@ -58,7 +58,7 @@ pub fn table(spots: &[Spot]) -> Vec<DreamSpec<'_>> {
         .filter(|s| is_check(s.hash))
         .map(|s| DreamSpec {
             placement: s.hash,
-            flag: murmur3(flag(s.hash).as_bytes()),
+            flag: murmur3(flag(s.hash)),
             vanilla: &s.vanilla,
         })
         .collect()
@@ -104,7 +104,7 @@ mod tests {
         let rows = table(&spots);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].placement, CHESTS[2]);
-        assert_eq!(rows[0].flag, murmur3(flag(CHESTS[2].hash()).as_bytes()));
+        assert_eq!(rows[0].flag, murmur3(flag(CHESTS[2].hash())));
         assert_eq!(rows[0].vanilla, "FakeGold");
         assert_eq!(flag_at(CHESTS[0].hash()), Some(flag(CHESTS[0].hash())));
         assert_eq!(flag_at(1), None);

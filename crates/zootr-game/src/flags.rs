@@ -10,7 +10,7 @@ use ounce_romfs::{Romfs, files_with_suffix};
 use crate::checks::{actors, bancs};
 use crate::events::Flows;
 use crate::flows;
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, got_flag};
 use crate::known::{Name, field, flag};
 use crate::world::presence_of;
 
@@ -67,8 +67,7 @@ pub fn set_in(chart: &Flowchart) -> impl Iterator<Item = &str> {
         if !chart.actor_of(*actor).actions[*action as usize].starts_with(SETTER) {
             return None;
         }
-        let (_, name) = params.iter().find(|(k, _)| k == field::GAME_DATA_NAME)?;
-        name.as_str()
+        flows::param(params, field::GAME_DATA_NAME)
     })
 }
 
@@ -118,7 +117,7 @@ impl Survey {
         }
         // Flags the engine sets itself, named after an actor or a flow.
         for actor in pack_actors(romfs)? {
-            gamedata.learn(&format!("IsGet.{actor}"));
+            gamedata.learn(&got_flag(actor));
         }
         // Link's heart containers, which the engine alone reads and writes.
         gamedata.learn("PlayerStatus.MaxLife");
@@ -161,10 +160,7 @@ impl Survey {
             ),
             None => format!("{table}, set outside flows"),
         };
-        let read = self
-            .gamedata
-            .read_by_exps()
-            .contains(&murmur3(flag.as_bytes()));
+        let read = self.gamedata.read_by_exps().contains(&murmur3(flag));
         Ok(if read {
             format!("{set}, read by a {}", flag::BOOL_EXP)
         } else {

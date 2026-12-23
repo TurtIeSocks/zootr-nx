@@ -65,25 +65,21 @@ fn reprice(f: &mut Flowchart, from: i32, to: i32) -> Result<()> {
 /// under four letters.
 fn paying(f: &Flowchart) -> Vec<u16> {
     let din = scene::FAIRY_FOUNTAIN_DIN.get();
-    (0u16..)
-        .zip(&f.events)
-        .filter(|(_, e)| match &e.kind {
-            EventKind::SubFlow {
-                flowchart,
-                entry_point,
-                ..
-            } => {
-                let callee = if flowchart.is_empty() {
-                    &f.name
-                } else {
-                    flowchart
-                };
-                callee == din && crate::known::hash(entry_point) == flow::PAY.0
-            }
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect()
+    f.matching(|e| match e {
+        EventKind::SubFlow {
+            flowchart,
+            entry_point,
+            ..
+        } => {
+            let callee = if flowchart.is_empty() {
+                &f.name
+            } else {
+                flowchart
+            };
+            callee == din && crate::known::hash(entry_point) == flow::PAY.0
+        }
+        _ => false,
+    })
 }
 
 /// An event's `Value`, an Int.

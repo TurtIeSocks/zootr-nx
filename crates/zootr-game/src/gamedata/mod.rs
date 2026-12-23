@@ -6,6 +6,7 @@
 //! map swap names a BoolExp, and the BoolExp reads quest step enums.
 
 use std::collections::{HashMap, HashSet};
+use std::fmt::Display;
 use std::sync::RwLock;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -40,7 +41,7 @@ pub fn hash(name: &str) -> Result<u32> {
     Ok(
         match (name.strip_prefix("0x")).or_else(|| name.strip_prefix('#')) {
             Some(hex) => u32::from_str_radix(hex, 16)?,
-            None => murmur3(name.as_bytes()),
+            None => murmur3(name),
         },
     )
 }
@@ -195,7 +196,7 @@ impl GameData {
                 if let Some(raw) = e.as_map()?.get(&**field::RAW_VALUES) {
                     for v in raw.as_array()? {
                         let v = v.as_string()?;
-                        names.insert(murmur3(v.as_bytes()), v.to_string());
+                        names.insert(murmur3(v), v.to_string());
                     }
                 }
                 entries.insert(hash, (table.to_string(), e.clone()));
@@ -250,7 +251,7 @@ impl GameData {
     /// It with a Bool `name`, false by default, for a fake game.
     #[cfg(any(test, feature = "fixture"))]
     pub fn with_bool(mut self, name: &str) -> Self {
-        let hash = murmur3(name.as_bytes());
+        let hash = murmur3(name);
         let default = [((&**field::DEFAULT_VALUE).into(), Byml::Bool(false))];
         let entry = Byml::Map(default.into_iter().collect());
         self.entries.insert(hash, ("Bool".into(), entry));
@@ -263,7 +264,7 @@ impl GameData {
     pub fn with_enum(mut self, name: &str, values: &[&str]) -> Self {
         let raw = values.iter().map(|v| Byml::String((*v).into()));
         let raw = [((&**field::RAW_VALUES).into(), Byml::Array(raw.collect()))];
-        let hash = murmur3(name.as_bytes());
+        let hash = murmur3(name);
         let entry = Byml::Map(raw.into_iter().collect());
         self.entries.insert(hash, ("Enum".into(), entry));
         self.names.insert(hash, name.into());
@@ -275,17 +276,17 @@ impl GameData {
     #[cfg(any(test, feature = "fixture"))]
     pub fn with_struct(mut self, name: &str, members: &[&str]) -> Self {
         let member = |m: &&str| {
-            let hash = Byml::U32(murmur3(m.as_bytes()));
+            let hash = Byml::U32(murmur3(m));
             let fields = [("Hash".into(), hash.clone()), ("Value".into(), hash)];
             Byml::Map(fields.into_iter().collect())
         };
         for m in members {
-            self.names.insert(murmur3(m.as_bytes()), (*m).into());
+            self.names.insert(murmur3(m), (*m).into());
         }
         let members = Byml::Array(members.iter().map(member).collect());
         let default = [((&**field::DEFAULT_VALUE).into(), members)];
         let entry = Byml::Map(default.into_iter().collect());
-        let hash = murmur3(name.as_bytes());
+        let hash = murmur3(name);
         self.entries.insert(hash, ("Struct".into(), entry));
         self.names.insert(hash, name.into());
         self
@@ -293,7 +294,7 @@ impl GameData {
 
     /// Remember `name` if it hashes to an entry or enum value.
     pub fn learn(&mut self, name: &str) {
-        let h = murmur3(name.as_bytes());
+        let h = murmur3(name);
         if self.entries.contains_key(&h) {
             self.names.entry(h).or_insert_with(|| name.to_owned());
         }
@@ -355,7 +356,7 @@ impl GameData {
     }
 
     pub fn table(&self, name: &str) -> Option<&str> {
-        let (table, _) = self.entries.get(&murmur3(name.as_bytes()))?;
+        let (table, _) = self.entries.get(&murmur3(name))?;
         Some(table)
     }
 
@@ -374,7 +375,7 @@ impl GameData {
 
     /// The value names of the Enum entry `name`, in order.
     pub fn enum_values(&self, name: &str) -> Option<Vec<String>> {
-        raw_values(self.entry(murmur3(name.as_bytes()))?)
+        raw_values(self.entry(murmur3(name))?)
     }
 
     /// The type, choices and default of `name`, a GameData name or a `0x`
@@ -382,7 +383,7 @@ impl GameData {
     pub fn info(&self, name: &str) -> Result<Info> {
         let hash = hash(name)?;
         let (kind, entry) = self.entries.get(&hash).with_context(|| {
-            let hashed = hash != murmur3(name.as_bytes());
+            let hashed = hash != murmur3(name);
             let near = match hashed {
                 true => String::new(),
                 false => crate::nearest::offer(name, self.names()),
@@ -458,7 +459,7 @@ impl GameData {
 
     /// A BoolExp as infix, or `None` for any other kind of entry.
     pub fn expr(&self, name: &str) -> Result<Option<String>> {
-        self.expr_of(murmur3(name.as_bytes()))
+        self.expr_of(murmur3(name))
     }
 
     /// [`Self::expr`] by hash.
@@ -511,7 +512,7 @@ impl GameData {
     pub fn implied_by(&self, exp: &str, name: &str) -> Result<bool> {
         let Some(e) = self
             .entries
-            .get(&murmur3(exp.as_bytes()))
+            .get(&murmur3(exp))
             .filter(|(t, _)| t == BOOL_EXP)
             .map(|(_, e)| e)
         else {
@@ -523,7 +524,7 @@ impl GameData {
             let arg = ins.get(1).map(int).transpose()?;
             ops.push((int(&ins[0])?, arg));
         }
-        let hash = murmur3(name.as_bytes());
+        let hash = murmur3(name);
         let plain = |i: usize| {
             ops[i].0 == 0
                 && ops[i].1.map(|a| a as u32) == Some(hash)
@@ -596,19 +597,17 @@ pub use edit::*;
 /// `IsGet` for what the pouch doesn't keep.
 pub fn held_key(gd: &GameData) -> Result<impl Fn(&str) -> u32 + use<>> {
     let stock: HashMap<u32, u32> = stock_keys(gd)?.into_iter().collect();
-    Ok(
-        move |actor: &str| match stock.get(&murmur3(actor.as_bytes())) {
-            Some(&k) => k,
-            None => got_key(actor),
-        },
-    )
+    Ok(move |actor: &str| match stock.get(&murmur3(actor)) {
+        Some(&k) => k,
+        None => got_key(actor),
+    })
 }
 
 /// Each pouch actor's hash and the hash of its `StockNum` Int.
 pub fn stock_keys(gd: &GameData) -> Result<Vec<(u32, u32)>> {
-    let stock = murmur3(STOCK.as_bytes());
+    let stock = murmur3(STOCK);
     let mut keys = Vec::new();
-    for (actor, entry) in gd.members(murmur3(POUCH.as_bytes()))? {
+    for (actor, entry) in gd.members(murmur3(POUCH))? {
         let found = gd.members(entry)?.into_iter().find(|&(m, _)| m == stock);
         keys.push((
             actor,
@@ -623,13 +622,23 @@ pub fn stock_keys(gd: &GameData) -> Result<Vec<(u32, u32)>> {
 /// The hash of `actor`'s pouch count, when it has one. Songs and the like
 /// are owned by their `IsGet` alone.
 pub fn stock(gd: &GameData, actor: &str) -> Result<Option<u32>> {
-    let hash = murmur3(actor.as_bytes());
+    let hash = murmur3(actor);
     Ok((stock_keys(gd)?.into_iter()).find_map(|(a, s)| (a == hash).then_some(s)))
 }
 
-/// The hash of `actor`'s `IsGet`, which says Link has had one.
-pub fn got_key(actor: &str) -> u32 {
-    murmur3(format!("{IS_GET}.{actor}").as_bytes())
+/// The name of `item`'s `IsGet`, which says Link has had one.
+pub fn got_flag(item: impl Display) -> String {
+    format!("{IS_GET}.{item}")
+}
+
+/// The hash of `item`'s [`got_flag`].
+pub fn got_key(item: impl Display) -> u32 {
+    murmur3(got_flag(item))
+}
+
+/// The item whose [`got_flag`] `name` is, `None` for any other entry.
+pub fn got_item(name: &str) -> Option<&str> {
+    name.strip_prefix(IS_GET)?.strip_prefix('.')
 }
 
 /// Whether the game has an `IsGet` flag for `actor`.
@@ -642,7 +651,7 @@ pub fn has_flag(gd: &GameData, actor: &str) -> bool {
 #[cfg(any(test, feature = "fixture"))]
 pub fn givable(gd: GameData, items: &[&str]) -> GameData {
     let pouched = gd.with_struct(POUCH, &[]);
-    (items.iter()).fold(pouched, |gd, item| gd.with_bool(&format!("IsGet.{item}")))
+    (items.iter()).fold(pouched, |gd, item| gd.with_bool(&got_flag(item)))
 }
 
 #[cfg(test)]

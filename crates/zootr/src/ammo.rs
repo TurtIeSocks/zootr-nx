@@ -12,7 +12,7 @@ use crate::actors::{Tables, actor_path, raw, write_clone};
 use crate::checks::Swap;
 use crate::gamedata::Op;
 use crate::known::ours::name::{BOMBCHU_BAG_SMALL, MAGIC_METER as METER};
-use crate::known::{Name, actor, item};
+use crate::known::{Name, actor, item, ours};
 use crate::progressive::{self, Lines};
 use crate::settings::Bombchus;
 use crate::shows;
@@ -232,9 +232,9 @@ pub fn write(
 /// Each Bombchu Bag, smallest first. The hook's refill reads a bag's size from
 /// the end of its name, as it does the game's bags.
 pub const BOMBCHU_BAGS: [&str; 3] = [
-    crate::known::ours::BOMBCHU_BAG_SMALL,
-    crate::known::ours::BOMBCHU_BAG_MEDIUM,
-    crate::known::ours::BOMBCHU_BAG_LARGE,
+    ours::BOMBCHU_BAG_SMALL,
+    ours::BOMBCHU_BAG_MEDIUM,
+    ours::BOMBCHU_BAG_LARGE,
 ];
 
 /// What Link owns before a holder gives Bombchus in a seed with

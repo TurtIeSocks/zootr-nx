@@ -79,7 +79,7 @@ impl Charts<'_> {
     /// entries they call, each with the call.
     fn run(&mut self, (of, name): &Entry) -> Result<Run> {
         let chart = self.chart(of)?;
-        let main = chart.entry_points.iter().find(|e| &e.name == name);
+        let main = chart.entry(name);
         let main = main
             .with_context(|| format!("{of} has no entry {name}"))?
             .main;

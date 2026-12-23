@@ -4,17 +4,12 @@
 //! question's "lacks" case goes where its "has" does, so he always offers
 //! the flight (#1541).
 
-use anyhow::{Result, bail};
-use ounce_formats::Flowchart;
+use anyhow::Result;
+use ounce_formats::{EventKind, Flowchart};
 use ounce_romfs::Romfs;
 
-use super::{case, reroute};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites};
 use crate::known::{Name, flag, flow};
-
-/// [`IS_BOOL`]'s cases: the Bool is set, or not.
-const HAS: u32 = 0;
-const LACKS: u32 = 1;
 
 const OWL: &Name = flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL;
 
@@ -24,23 +19,14 @@ pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 fn always_flies(f: &mut Flowchart) -> Result<()> {
     let asks = asks(f)?;
-    let offers = case(f, asks, HAS)?;
-    reroute(f, asks, LACKS, offers)
+    let offers = f.case(asks, EventKind::YES)?;
+    f.reroute(asks, EventKind::NO, offers)
 }
 
 /// The owl's one question whether Link has Din's Fire.
 fn asks(f: &Flowchart) -> Result<u16> {
-    let din = (flows::events(f, IS_BOOL).into_iter())
-        .filter(|(_, p)| flows::param(p, GAME_DATA) == Some(flag::IS_GET_ITEM_DIN_FIRE.get()))
-        .map(|(i, _)| i);
-    match din.collect::<Vec<_>>()[..] {
-        [at] => Ok(at),
-        ref all => bail!(
-            "{} asks for Din's Fire {} times, not once",
-            f.name,
-            all.len()
-        ),
-    }
+    let din = flows::running_on(f, IS_BOOL, GAME_DATA, flag::IS_GET_ITEM_DIN_FIRE);
+    flows::one(f, din, "questions on Din's Fire")
 }
 
 #[cfg(test)]

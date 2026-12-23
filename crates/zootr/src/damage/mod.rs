@@ -98,7 +98,7 @@ const NAMES: &[&str] = &[
 
 /// A damage type's name, or its hash when `main` names none we know.
 pub fn named(hash: u32) -> String {
-    let hit = NAMES.iter().find(|n| murmur3(n.as_bytes()) == hash);
+    let hit = NAMES.iter().find(|n| murmur3(n) == hash);
     hit.map_or_else(|| format!("#{hash:08x}"), |n| (*n).to_owned())
 }
 
@@ -340,7 +340,7 @@ fn matches(c: &Condition, hit: &Hit) -> bool {
     any(&c.types, hit.ty)
         && all(&c.attributes, &hit.attributes)
         && all(&c.elements, &hit.elements)
-        && any(&c.affiliations, murmur3(PLAYER.as_bytes()))
+        && any(&c.affiliations, murmur3(PLAYER))
 }
 
 /// What `hit` takes off `t`'s Life, as `main` works it out: the power
@@ -350,10 +350,7 @@ fn matches(c: &Condition, hit: &Hit) -> bool {
 /// A hammer's shockwave takes the table's own shockwave damage when it
 /// has one (read from the data, not traced in `main`).
 pub fn damage(t: &Table, hit: &Hit) -> Option<i64> {
-    if let Some((dealt, kills)) = t
-        .shockwave
-        .filter(|_| hit.ty == murmur3(SHOCKWAVE.as_bytes()))
-    {
+    if let Some((dealt, kills)) = t.shockwave.filter(|_| hit.ty == murmur3(SHOCKWAVE)) {
         return Some(if kills {
             t.life.unwrap_or(dealt).max(dealt)
         } else {
@@ -403,7 +400,7 @@ mod tests {
     }
 
     fn h(name: &str) -> u32 {
-        murmur3(name.as_bytes())
+        murmur3(name)
     }
 
     /// A table like a tuft of grass's: Life 1, slingshot seeds zeroed, a

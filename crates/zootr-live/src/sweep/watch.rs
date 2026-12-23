@@ -2,13 +2,13 @@
 //! message [`Watch`] reads, and the names an item lands as.
 
 use anyhow::{Context, Result};
-use ounce_formats::BymlDoc;
+use ounce_formats::{BymlDoc, paths};
 use ounce_romfs::Romfs;
 
 use crate::actors;
 use crate::dev::Dev;
 use crate::gamedata;
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, got_flag, got_item};
 use crate::known::{Name, field, flag};
 use crate::live;
 use crate::progressive;
@@ -53,7 +53,7 @@ pub(super) fn named(changes: &[Change]) -> Option<String> {
 /// or the get window naming it.
 pub(super) fn wielded(c: &Change, item: &Name) -> bool {
     let item = item.get();
-    c.name == format!("IsGet.{item}") || (c.name == MESSAGE && target(&c.change) == item)
+    c.name == got_flag(item) || (c.name == MESSAGE && target(&c.change) == item)
 }
 
 /// A rupee lying on the floor, which Link can pick up beside any spot. A
@@ -81,7 +81,7 @@ impl Other {
 impl std::fmt::Display for Other {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Other::Flag(item) => write!(f, "IsGet.{item}"),
+            Other::Flag(item) => f.write_str(&got_flag(item)),
             Other::Window(item) => write!(f, "{MESSAGE} {item}"),
         }
     }
@@ -97,7 +97,7 @@ impl std::fmt::Display for Other {
 pub(super) fn got_other(changes: &[Change], wanted: &[String], windowed: bool) -> Option<Other> {
     let window = named(changes);
     let flag = changes.iter().find_map(|c| {
-        let item = c.name.strip_prefix("IsGet.")?;
+        let item = got_item(&c.name)?;
         let got = !item.starts_with(FLOOR_RUPEE)
             && !wanted.contains(&c.name)
             && c.turned_on() == Some(true);
@@ -150,8 +150,7 @@ pub(super) fn owned_as(romfs: &Romfs, item: &str) -> Result<Vec<String>> {
         .iter()
         .filter_map(|k| row.get(k.get())?.as_string().ok())
     {
-        let file = path.rsplit('/').next().unwrap_or(path.as_str());
-        let actor = file.split('.').next().unwrap_or(file).to_owned();
+        let actor = paths::stem(path).to_owned();
         if !out.contains(&actor) {
             out.push(actor);
         }
@@ -177,7 +176,7 @@ impl Watch {
         let items = owned_as(romfs, item)?;
         let flags = (items.iter())
             .filter(|t| gamedata::has_flag(gd, t))
-            .map(|t| live::hash(&format!("IsGet.{t}")))
+            .map(|t| live::hash(&got_flag(t)))
             .collect::<Result<_>>()?;
         let stock = gamedata::stock(gd, item)?;
         let message = live::hash(MESSAGE)?;
@@ -216,7 +215,7 @@ mod tests {
             hash: 0,
             name: name.into(),
             label: None,
-            kind: if name.starts_with("IsGet.") { BOOL } else { "" }.into(),
+            kind: if got_item(name).is_some() { BOOL } else { "" }.into(),
             change: change.into(),
         }
     }
@@ -279,10 +278,7 @@ mod tests {
     fn the_harness_blue_fire_is_told_apart() {
         needs_names!();
         let fire = actor::ITEM_BOTTLE_BLUE_FIRE;
-        assert!(wielded(
-            &change(&format!("IsGet.{fire}"), "false -> true"),
-            fire
-        ));
+        assert!(wielded(&change(&got_flag(fire), "false -> true"), fire));
         assert!(wielded(
             &change(MESSAGE, &format!(r#""" -> "{fire}""#)),
             fire
@@ -290,7 +286,7 @@ mod tests {
         let chest = format!(r#""{fire}" -> "{}""#, actor::T_BOX_RUPEE_BLUE);
         assert!(!wielded(&change(MESSAGE, &chest), fire));
         assert!(!wielded(
-            &change(&format!("IsGet.{}", actor::OBJ_RUPEE_RED), "false -> true"),
+            &change(&got_flag(actor::OBJ_RUPEE_RED), "false -> true"),
             fire
         ));
     }
@@ -299,7 +295,7 @@ mod tests {
     fn a_get_message_names_its_item() {
         needs_names!();
         let got = [
-            change(&format!("IsGet.{}", actor::OBJ_RUPEE_RED), "false -> true"),
+            change(&got_flag(actor::OBJ_RUPEE_RED), "false -> true"),
             change(
                 MESSAGE,
                 &format!(
@@ -320,9 +316,9 @@ mod tests {
 
     #[test]
     fn only_a_flag_turned_on_is_another_get() {
-        let wanted = [format!("IsGet.{}", item::HOVER_BOOT)];
+        let wanted = [got_flag(item::HOVER_BOOT)];
         let lost = [change(
-            &format!("IsGet.{}", actor::OBJ_HEART_CONTAINER),
+            &got_flag(actor::OBJ_HEART_CONTAINER),
             "true -> false",
         )];
         assert_eq!(got_other(&lost, &wanted, false), None);
@@ -330,10 +326,7 @@ mod tests {
         let item_a = || Other::Flag("Item_A".into());
         assert_eq!(got_other(&got, &wanted, false), Some(item_a()));
         assert_eq!(item_a().to_string(), "IsGet.Item_A", "as reported");
-        let ours = [change(
-            &format!("IsGet.{}", item::HOVER_BOOT),
-            "false -> true",
-        )];
+        let ours = [change(&got_flag(item::HOVER_BOOT), "false -> true")];
         assert_eq!(got_other(&ours, &wanted, false), None);
         assert_eq!(got_other(&got, &wanted, true), None, "no window, a pickup");
     }
@@ -341,7 +334,7 @@ mod tests {
     #[test]
     fn beside_a_whole_holder_a_flag_counts_only_with_a_window() {
         needs_names!();
-        let wanted = [format!("IsGet.{}", item::HOVER_BOOT)];
+        let wanted = [got_flag(item::HOVER_BOOT)];
         let window = [
             change("IsGet.Item_A", "false -> true"),
             change(MESSAGE, r#""" -> "Item_A""#),
@@ -366,20 +359,14 @@ mod tests {
     #[test]
     fn a_rupee_off_the_floor_is_not_another_get() {
         needs_names!();
-        let wanted = [format!("IsGet.{}", item::NUT_BAG_MEDIUM)];
+        let wanted = [got_flag(item::NUT_BAG_MEDIUM)];
         let floor = [
-            change(
-                &format!("IsGet.{}", actor::OBJ_RUPEE_GREEN),
-                "false -> true",
-            ),
+            change(&got_flag(actor::OBJ_RUPEE_GREEN), "false -> true"),
             change(MESSAGE, &format!(r#""" -> "{}""#, actor::OBJ_RUPEE_GREEN)),
         ];
         assert_eq!(got_other(&floor, &wanted, false), None);
         let chest = [
-            change(
-                &format!("IsGet.{}", actor::OBJ_RUPEE_GREEN),
-                "false -> true",
-            ),
+            change(&got_flag(actor::OBJ_RUPEE_GREEN), "false -> true"),
             change(MESSAGE, &format!(r#""" -> "{}""#, actor::T_BOX_RUPEE_GREEN)),
         ];
         let got = got_other(&chest, &wanted, false);

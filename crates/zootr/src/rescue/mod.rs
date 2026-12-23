@@ -3,10 +3,9 @@
 //! of the last rescue. Kept in the save, so a Continue keeps them too.
 
 use anyhow::Result;
-use ounce_formats::{Byml, EntryPoint, EventKind, Flowchart, Value};
+use ounce_formats::{Byml, Flowchart, Value};
 use zootr_hook::rescue::{EVENT, TOLD};
 
-use crate::flows::set;
 use crate::gamedata;
 use crate::known::{Name, field, map, scene};
 use crate::return_start::{Models, TEXT};
@@ -89,23 +88,17 @@ pub fn game_data(root: &mut Byml) -> Result<()> {
 /// at Return to Start's switch past its prompt (`go`), [`TOLD`] shows the
 /// message.
 pub(crate) fn entries(flow: &mut Flowchart, go: u16, models: &Models) -> Result<()> {
-    let mut params = models.plain.params.clone();
     let id = format!("{}:{LINE}", *TEXT);
-    set(&mut params, field::MESSAGE_ID, Value::String(vec![id]))?;
-    set(&mut params, field::IS_CLOSE_DIALOG, Value::Bool(vec![true]))?;
-    let (actor, action) = flow.action(&models.plain.actor, models.plain.name);
-    let talk = flow.push(EventKind::Action {
-        next: None,
-        actor,
-        action,
-        params,
-    });
+    let talk = models.plain.push(
+        flow,
+        [
+            (field::MESSAGE_ID, Value::String(vec![id])),
+            (field::IS_CLOSE_DIALOG, Value::Bool(vec![true])),
+        ],
+        None,
+    )?;
     for (name, main) in [(EVENT, go), (TOLD, talk)] {
-        flow.entry_points.push(EntryPoint {
-            name: arg(name),
-            main: Some(main),
-            vars: vec![],
-        });
+        flow.add_entry(arg(name), main)?;
     }
     Ok(())
 }
@@ -135,7 +128,7 @@ mod tests {
 
     #[test]
     fn each_name_hashes_to_what_the_hook_reads() {
-        let hash = |n: &str| murmur3(named(n).as_bytes());
+        let hash = |n: &str| murmur3(named(n));
         let strings: Vec<u32> = STRINGS.iter().map(|n| hash(n)).collect();
         let want: Vec<u32> = [&hook::PENDING[..], &hook::LAST, &hook::FAILED].concat();
         assert_eq!(strings, want);

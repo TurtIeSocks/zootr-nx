@@ -4,6 +4,7 @@
 //! his scene again, and Link plays Epona's Song at the windmill for nothing.
 
 use super::*;
+use crate::gamedata::got_flag;
 use crate::settings::{Setting, Words};
 
 /// The man in the windmill, whose own flow starts his song's scene.
@@ -22,6 +23,13 @@ pub(super) fn teach(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Resul
     })
 }
 
+/// The questions in `flow` on the Bool `name`.
+fn asks(flow: &Flowchart, name: &str) -> Vec<u16> {
+    flow.matching(
+        |e| matches!(e, EventKind::Switch { params, .. } if param(params, GAME_DATA) == Some(name)),
+    )
+}
+
 /// Ask the played flag of the gift's own scene `scene`, where `flow` asked
 /// whether Link holds `song`, at every question on the way to that scene's
 /// mark: its transition, or the set of its played flag a cutscene skip left in
@@ -30,7 +38,7 @@ pub(super) fn teach(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Resul
 /// seed dealt there. His talk keeps asking for the song, which is what it's
 /// for.
 fn until_taught(flow: &mut Flowchart, scene: &str, song: &str) -> Result<()> {
-    let asked = format!("{IS_GET}{song}");
+    let asked = got_flag(song);
     let (plays, sets) = scene_marks(flow, scene);
     ensure!(
         !plays.is_empty() || !sets.is_empty(),
@@ -38,15 +46,8 @@ fn until_taught(flow: &mut Flowchart, scene: &str, song: &str) -> Result<()> {
         flow.name
     );
     let marks: BTreeSet<u16> = plays.into_iter().chain(sets).collect();
-    let gates: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(i, e)| {
-            matches!(&e.kind, EventKind::Switch { params, .. }
-                if param(params, GAME_DATA) == Some(asked.as_str()))
-                && decides(flow, &marks, *i)
-        })
-        .map(|(i, _)| i)
-        .collect();
+    let mut gates = asks(flow, &asked);
+    gates.retain(|&i| decides(flow, &marks, i));
     ensure!(
         gates.len() == 2,
         "{} asks for {song} on the way to {scene} {} times, not twice",
@@ -65,14 +66,8 @@ fn until_taught(flow: &mut Flowchart, scene: &str, song: &str) -> Result<()> {
 
 /// Whether the switch at `at` reaches one of `marks` from any of its cases.
 fn decides(flow: &Flowchart, marks: &BTreeSet<u16>, at: u16) -> bool {
-    let EventKind::Switch { cases, .. } = &flow.events[at as usize].kind else {
-        unreachable!("the questions were found as switches");
-    };
-    cases.iter().any(|(_, to)| {
-        flows::reachable_from(flow, Some(*to))
-            .iter()
-            .any(|e| marks.contains(e))
-    })
+    let mut after = flow.events[at as usize].kind.after();
+    after.any(|to| !flows::reachable_from(flow, Some(to)).is_disjoint(marks))
 }
 
 #[cfg(test)]
@@ -108,18 +103,6 @@ mod tests {
         rewrites
     }
 
-    /// How many Bool questions in `flow` ask for `name`.
-    fn asks(flow: &Flowchart, name: &str) -> Vec<u16> {
-        (0u16..)
-            .zip(&flow.events)
-            .filter(|(_, e)| {
-                matches!(&e.kind, EventKind::Switch { params, .. }
-                    if param(params, GAME_DATA) == Some(name))
-            })
-            .map(|(i, _)| i)
-            .collect()
-    }
-
     /// How many times `flow` names `item`.
     fn names(flow: &Flowchart, item: &str) -> usize {
         flows::render(flow)
@@ -134,7 +117,7 @@ mod tests {
             return;
         };
         let mut flow = flows::load(&romfs, MAN).unwrap().unwrap();
-        let song = format!("{IS_GET}{}", item::MELODY_STORM_SONG);
+        let song = got_flag(item::MELODY_STORM_SONG);
         assert_eq!(asks(&flow, &song).len(), 4);
         until_taught(&mut flow, scene::MELODY_GET_STORM, item::MELODY_STORM_SONG).unwrap();
         let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
@@ -149,21 +132,16 @@ mod tests {
             .chain(marks.1)
             .collect::<BTreeSet<_>>();
         for at in gates {
-            let EventKind::Switch { cases, .. } = &flow.events[at as usize].kind else {
-                unreachable!("asks found a switch");
-            };
+            let runs = |answer| flows::reachable_from(&flow, flow.case(at, answer).ok());
             // His scene runs while the flag is unset, and never once it's set.
-            let unset = flows::reachable_from(&flow, Some(goes_on(cases, 1).unwrap()));
-            let set = flows::reachable_from(&flow, Some(goes_on(cases, 0).unwrap()));
+            let unset = runs(EventKind::NO);
+            let set = runs(EventKind::YES);
             assert!(
-                marks.iter().any(|m| unset.contains(m)),
+                !marks.is_disjoint(&unset),
                 "#{at} never runs {}",
                 scene::MELODY_GET_STORM
             );
-            assert!(
-                !marks.iter().any(|m| set.contains(m)),
-                "#{at} runs it once given"
-            );
+            assert!(marks.is_disjoint(&set), "#{at} runs it once given");
         }
     }
 

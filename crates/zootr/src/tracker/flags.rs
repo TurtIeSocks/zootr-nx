@@ -21,7 +21,7 @@ pub(crate) const CHESTS: u32 = 0xce0c4dfe;
 /// placement hash.
 pub(crate) fn chest_flags(gd: &GameData) -> Result<impl Fn(u64) -> Option<u32>> {
     let chests: HashMap<u32, u32> = gd.members(CHESTS)?.into_iter().collect();
-    Ok(move |hash: u64| chests.get(&murmur3(hash.to_string().as_bytes())).copied())
+    Ok(move |hash: u64| chests.get(&murmur3(hash.to_string())).copied())
 }
 
 /// What's set once a spot is checked.
@@ -55,7 +55,7 @@ fn prize_flag(hash: u64) -> Option<String> {
 /// What's set once `spot` is checked, given each chest's opened flag
 /// (`chests`). None for a spot with no known flag.
 pub(super) fn at(gd: &GameData, chests: &impl Fn(u64) -> Option<u32>, spot: &Spot) -> Option<Flag> {
-    let named = |f: String| Flag::Bool(murmur3(f.as_bytes()));
+    let named = |f: String| Flag::Bool(murmur3(f));
     // A gift or scrub at the spot decides, even when it names no flag.
     if let Some(g) = GIFTS.iter().find(|g| g.hash() == spot.hash) {
         if matches!(g.how, How::Opening) {
@@ -93,7 +93,7 @@ pub(super) fn at(gd: &GameData, chests: &impl Fn(u64) -> Option<u32>, spot: &Spo
 /// autosave, so the title screen and a half-made game read false.
 pub(super) fn started() -> Flag {
     let talked = format!("{}.{}", flag::HAVE_TALKED, actor::NPC_NAVI);
-    Flag::Bool(murmur3(talked.as_bytes()))
+    Flag::Bool(murmur3(talked))
 }
 
 /// The keys of a boulder's seats (`pickups::seats`), which check it too.
@@ -130,7 +130,7 @@ mod tests {
         let clear = flag::MINIGAME_CHOICE_TREASURE_IS_CLEAR;
         assert_eq!(
             t.flags.get(&CHEST_GAME_PRIZE.hash()),
-            Some(&Flag::Bool(murmur3(clear.get().as_bytes())))
+            Some(&Flag::Bool(murmur3(clear)))
         );
         assert!(!t.flags.contains_key(&1));
     }
@@ -158,11 +158,11 @@ mod tests {
         let added = gifts::flags(&on);
         for (g, found) in GIFTS.iter().filter_map(|g| Some((g, g.found()?))) {
             let f = t.flags[&g.hash()];
-            assert_eq!(f, Flag::Bool(murmur3(found.as_bytes())), "{}", g.giver);
+            assert_eq!(f, Flag::Bool(murmur3(&found)), "{}", g.giver);
             if !added.contains(&found) {
                 assert_eq!(gd.table(&found), Some("Bool"), "{}", g.flow);
                 // An unsaved Bool clears on the next map load (#1432).
-                let slot = gd.save_slot(murmur3(found.as_bytes()));
+                let slot = gd.save_slot(murmur3(&found));
                 assert_ne!(slot, Some(-1), "{} marks itself with {found}", g.giver);
             }
         }
@@ -179,7 +179,7 @@ mod tests {
         let hash = Check::KFLinksHouseCow.hash();
         let t = Tracker::new(&gd, &[spot(hash)]).unwrap();
         let flag = cows::flag_at(hash).unwrap();
-        assert_eq!(t.flag(hash), Some(Flag::Bool(murmur3(flag.as_bytes()))));
+        assert_eq!(t.flag(hash), Some(Flag::Bool(murmur3(flag))));
     }
 
     #[test]
@@ -194,7 +194,7 @@ mod tests {
         };
         let t = Tracker::new(&gd, &[rock]).unwrap();
         let flag = picked::flag(hash);
-        assert_eq!(t.flag(hash), Some(Flag::Bool(murmur3(flag.as_bytes()))));
+        assert_eq!(t.flag(hash), Some(Flag::Bool(murmur3(flag))));
     }
 
     #[test]
@@ -210,7 +210,7 @@ mod tests {
             ..spot(7)
         };
         let mut t = Tracker::new(&gd, &[pot]).unwrap();
-        let second = murmur3(taken[1].as_bytes());
+        let second = murmur3(taken[1]);
         assert!(t.flags().any(|f| f == Flag::Bool(second)));
         let flips = t.change(&bool_(second, "false -> true"));
         assert_eq!(flips.checked, [7]);
@@ -295,10 +295,7 @@ mod tests {
         };
         let t = Tracker::new(&gd, &[shelf]).unwrap();
         let flag = crate::shops::sold::flag(slot);
-        assert_eq!(
-            t.flag(slot.hash()),
-            Some(Flag::Bool(murmur3(flag.as_bytes())))
-        );
+        assert_eq!(t.flag(slot.hash()), Some(Flag::Bool(murmur3(flag))));
     }
 
     #[test]
@@ -328,11 +325,7 @@ mod tests {
                 };
                 let t = Tracker::new(&gd, &[spot]).unwrap();
                 let sold = s.sold().unwrap();
-                assert_eq!(
-                    t.flag(s.hash()),
-                    Some(Flag::Bool(murmur3(sold.as_bytes()))),
-                    "{sold}"
-                );
+                assert_eq!(t.flag(s.hash()), Some(Flag::Bool(murmur3(&sold))), "{sold}");
                 if !sold.starts_with("Rando_") {
                     assert_eq!(gd.table(&sold), Some("Bool"), "{sold}");
                 }

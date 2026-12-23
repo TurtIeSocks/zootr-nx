@@ -65,8 +65,8 @@ use crate::cutscenes::transition;
 use crate::events::Flows;
 use crate::flags::played_flag;
 use crate::flows::{
-    self, ACTOR, FITS_POUCH, GAME_DATA, GRANT, IN_POUCH, IS_BOOL, Rewrites, SET_BOOL, is_local,
-    only, param, params_mut, running, string,
+    self, ACTOR, FITS_POUCH, GAME_DATA, GRANT, IN_POUCH, IS_BOOL, Rewrites, SET_BOOL, ask_bool,
+    is_local, only, param, params_mut, running, set_true, set_true_after, string,
 };
 use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
@@ -108,9 +108,6 @@ const REWARD: &Name = flow::GET_POUCH_CONTENT_BY_ACTOR_NAME;
 
 /// The param a pouch call names its item by.
 const NAME: &Name = flag::ACTOR_NAME;
-
-/// What a Bool about an item's name starts with.
-const IS_GET: &str = "IsGet.";
 
 /// The song lesson, which needs an ocarina.
 const LESSON: &Name = scene::SY_OCARINA;
@@ -436,9 +433,8 @@ mod tests {
     /// Each event the entry point runs, rendered, following `next`.
     pub(super) fn chain(flow: &Flowchart) -> Vec<String> {
         let lines: Vec<String> = flows::render(flow).lines().map(str::to_owned).collect();
-        let entry = flow.entry_points.iter().find(|e| e.name == ENTRY).unwrap();
         let mut out = Vec::new();
-        let mut at = entry.main;
+        let mut at = flow.entry(ENTRY).unwrap().main;
         while let Some(e) = at {
             let line = lines
                 .iter()
@@ -503,26 +499,14 @@ mod tests {
     /// Every event `entry` can reach, in the order it runs them: each
     /// event, then what follows it, a fork's branches before its join.
     pub(super) fn reach(flow: &Flowchart, entry: &str) -> Vec<u16> {
-        let entry = flow.entry_points.iter().find(|e| e.name == entry);
-        let mut stack: Vec<u16> = entry.unwrap().main.into_iter().collect();
+        let mut stack = Vec::from_iter(flow.entry(entry).unwrap().main);
         let mut out = Vec::new();
         while let Some(i) = stack.pop() {
             if out.contains(&i) {
                 continue;
             }
             out.push(i);
-            let after: Vec<u16> = match &flow.events[i as usize].kind {
-                EventKind::Action { next, .. }
-                | EventKind::SubFlow { next, .. }
-                | EventKind::Join { next } => next.iter().copied().collect(),
-                EventKind::Switch { cases, .. } | EventKind::SubFlowSwitch { cases, .. } => {
-                    cases.iter().map(|c| c.1).collect()
-                }
-                EventKind::Fork { join, branches } => {
-                    branches.iter().chain([join]).copied().collect()
-                }
-                EventKind::Return { .. } => vec![],
-            };
+            let after: Vec<u16> = flow.events[i as usize].kind.after().collect();
             stack.extend(after.into_iter().rev());
         }
         out

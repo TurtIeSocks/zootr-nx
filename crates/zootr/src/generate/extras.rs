@@ -189,13 +189,14 @@ impl Extras {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gamedata::got_flag;
     use crate::known::{flag, item, map};
 
     #[test]
     fn extras_round_trip_and_stay_out_of_plain_seeds() {
         assert_eq!(serde_json::to_string(&Extras::default()).unwrap(), "{}");
         let extras = Extras {
-            defaults: vec![format!("IsGet.{}=true", item::BOOMERANG)],
+            defaults: vec![format!("{}=true", got_flag(item::BOOMERANG))],
             place: Fixed::from([(u64::MAX, item::HOOKSHOT.to_string())]),
             spawn: Some(format!(
                 "{}/{}",

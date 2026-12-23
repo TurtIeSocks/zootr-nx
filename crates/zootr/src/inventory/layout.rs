@@ -16,6 +16,10 @@ pub const COLUMNS: u8 = Section::ALL.len() as u8;
 /// The most pixels between sections the grid takes.
 pub const MAX_GAP: u8 = 24;
 
+/// The bosses a goal's card offers (`goals::grid`), whose cells the grid
+/// itself doesn't hold.
+pub(crate) const BOSSES: usize = 8;
+
 /// Where a section sits in the grid and how wide it draws.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -29,7 +33,8 @@ pub struct Placement {
 }
 
 impl Placement {
-    fn new(section: Section) -> Self {
+    /// `section` in the first column, at its own width.
+    pub(crate) fn new(section: Section) -> Self {
         Self {
             section,
             column: 1,
@@ -134,10 +139,11 @@ fn widths(of: Section) -> RangeInclusive<u8> {
     }
 }
 
+/// How many cells `of` draws.
 fn slots(of: Section) -> usize {
     match of {
         Section::Dungeons => ROWS * KEPT.len(),
-        Section::Bosses => 8,
+        Section::Bosses => BOSSES,
         _ => GRID.iter().filter(|s| s.section == of).count(),
     }
 }

@@ -6,7 +6,7 @@ use std::f32::consts::PI;
 
 use anyhow::{Context, Result, ensure};
 use clap::ValueEnum;
-use ounce_formats::Byml;
+use ounce_formats::{Byml, paths};
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
@@ -316,8 +316,7 @@ pub fn era(map: &str) -> Option<bool> {
 }
 
 pub fn map_of(rel: &str) -> &str {
-    let stem = rel.rsplit('/').next().unwrap_or(rel);
-    let stem = stem.split('.').next().unwrap_or(stem);
+    let stem = paths::stem(rel);
     stem.rsplit_once('_').map_or(stem, |(map, _)| map)
 }
 

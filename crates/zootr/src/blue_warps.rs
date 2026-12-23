@@ -5,7 +5,7 @@
 //! does, and the other era lands in its own copy of the same area.
 
 use anyhow::{Context, Result};
-use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
@@ -63,36 +63,15 @@ fn branch(flow: &mut Flowchart) -> Result<usize> {
             continue;
         }
         let other = other_era(&map, child);
-        let EventKind::Action {
-            next,
-            actor: a,
-            action,
-            params,
-        } = flow.events[e as usize].kind.clone()
-        else {
-            unreachable!("era_map only finds actions")
-        };
-        let mut params = params;
-        flows::set(&mut params, key, Value::String(vec![other]))?;
-        move_spot(&mut params)?;
-        let copy = flow.push(EventKind::Action {
-            next,
-            actor: a,
-            action,
-            params,
-        });
+        let into = flow.links_to(e);
+        let mut copy = flow.events[e as usize].kind.clone();
+        let params = flows::params_mut(&mut copy);
+        flows::set(params, key, flows::string(&other))?;
+        move_spot(params)?;
+        let copy = flow.push(copy);
         let (kid, grown) = if child { (e, copy) } else { (copy, e) };
-        let ask = flow.push(EventKind::Switch {
-            actor,
-            query,
-            params: vec![],
-            cases: vec![(0, kid), (1, grown)],
-        });
-        for link in flow.links_to(e) {
-            if link != Link::Branch(ask, if child { 0 } else { 1 }) {
-                flow.link(link, Some(ask))?;
-            }
-        }
+        let ask = flow.ask(&template, IS_CHILD.1, vec![], kid, grown);
+        flow.link_all(into, Some(ask))?;
         branched += 1;
     }
     Ok(branched)
@@ -173,6 +152,8 @@ fn move_spot(params: &mut ounce_formats::Params) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::Link;
+
     use super::*;
     use crate::game::dev_dump;
     use crate::known::flag;

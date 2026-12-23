@@ -115,7 +115,7 @@ pub fn landmarks(romfs: &Romfs, game: &Path, map: &str, book: &Book) -> Result<V
         } else if p.name.contains("HookShotTarget") {
             let needs = Ability::Hookshot.word();
             mark(Sort::Hookshot, &p.name, needs, p.pose.at, p.hash);
-        } else if let Some(k) = kinds.get(&murmur3(p.name.as_bytes()))
+        } else if let Some(k) = kinds.get(&murmur3(&p.name))
             && kept(&k.needs)
             && !p.name.contains("CrawlHole")
             && !p.name.contains(CHAIN)

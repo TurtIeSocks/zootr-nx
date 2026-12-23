@@ -261,7 +261,7 @@ impl File {
         let seed = format!("{}#{n}", self.name()?);
         let mut guid = [0; 16];
         for (k, part) in guid.chunks_mut(4).enumerate() {
-            part.copy_from_slice(&murmur3(format!("{seed}#{k}").as_bytes()).to_le_bytes());
+            part.copy_from_slice(&murmur3(format!("{seed}#{k}")).to_le_bytes());
         }
         Ok(guid)
     }

@@ -18,7 +18,7 @@ use super::wield::{self, Wield};
 use crate::carpenters::guards;
 use crate::dev::hold::{held, preset};
 use crate::dev::{Dev, Place, Quarry, Request};
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, got_flag};
 use crate::gear;
 use crate::known::{Name, flag};
 use crate::live;
@@ -306,7 +306,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
 
     /// Whether Link holds `item`.
     fn holds(&self, item: &str) -> Result<bool> {
-        let hash = live::hash(&format!("IsGet.{item}"))?;
+        let hash = live::hash(&got_flag(item))?;
         Ok(self.dev.game().get(self.gd, hash)? == "true")
     }
 

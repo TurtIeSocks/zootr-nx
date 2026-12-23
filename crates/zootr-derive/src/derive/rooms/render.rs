@@ -277,7 +277,7 @@ pub(super) fn room_files(
             }
             for flag in traced.bugs.get(&node).into_iter().flatten() {
                 let mut fields = vec![
-                    ("hash", format!("0x{:08x}", murmur3(flag.as_bytes()))),
+                    ("hash", format!("0x{:08x}", murmur3(flag))),
                     ("name", quote(&crate::derive::words(flag))),
                     ("needs", quote(Ability::Bottle.word())),
                     (

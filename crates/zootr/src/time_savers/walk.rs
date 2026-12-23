@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ounce_formats::{EventKind, Flowchart, Params, Value};
 
-use crate::flows::{self, GAME_DATA};
+use crate::flows::{self, EQUAL, GAME_DATA, GREATER, LESS};
 use crate::known::{Name, field, flow};
 
 pub(super) struct Walk<'a> {
@@ -44,10 +44,7 @@ impl<'a> Walk<'a> {
     /// Run entry point `entry` to its end. Returns its code, if it ends on
     /// one.
     pub fn run(&mut self, entry: &str) -> Option<u32> {
-        let start = (self.flow.entry_points.iter())
-            .find(|e| e.name == entry)
-            .unwrap_or_else(|| panic!("{} has no entry {entry}", self.flow.name));
-        self.from(start.main)
+        self.from(self.flow.entry(entry).expect(entry).main)
     }
 
     /// The calls run so far that name `item`, in order.
@@ -66,7 +63,8 @@ impl<'a> Walk<'a> {
         while let Some(e) = at {
             self.ran.push(e);
             assert!(self.ran.len() < 100_000, "{} runs in a loop", flow.name);
-            at = match &flow.events[e as usize].kind {
+            let kind = &flow.events[e as usize].kind;
+            at = match kind {
                 EventKind::Action {
                     next,
                     actor,
@@ -84,7 +82,7 @@ impl<'a> Walk<'a> {
                 } => {
                     let asked = self.ask(&flow.actor_of(*actor).queries[*query as usize], params);
                     let answer = asked.unwrap_or(cases[0].0);
-                    cases.iter().find(|c| c.0 == answer).map(|c| c.1)
+                    kind.case(answer)
                 }
                 EventKind::Fork { join, branches } => {
                     for &b in branches {
@@ -118,8 +116,8 @@ impl<'a> Walk<'a> {
                         true => self.run(entry_point),
                         false => None,
                     };
-                    let found = code.and_then(|c| cases.iter().find(|x| x.0 == c));
-                    found.or(cases.first()).map(|c| c.1)
+                    let to = code.and_then(|code| kind.case(code));
+                    to.or(cases.first().map(|c| c.1))
                 }
                 EventKind::Return { code } => return Some(*code),
             };
@@ -129,9 +127,8 @@ impl<'a> Walk<'a> {
 
     fn act(&mut self, action: &str, params: &Params) {
         let name = flows::param(params, GAME_DATA).map(str::to_owned);
-        let value = params.iter().find(|(k, _)| k == field::VALUE.get());
         let is = |n: &Name| action == n.get();
-        match (name, value.map(|(_, v)| v)) {
+        match (name, flows::held(params, field::VALUE)) {
             (Some(name), Some(Value::Bool(b))) if is(flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL) => {
                 match b[0] {
                     true => self.bools.insert(name),
@@ -161,19 +158,19 @@ impl<'a> Walk<'a> {
     fn ask(&self, query: &str, params: &Params) -> Option<u32> {
         let name = flows::param(params, GAME_DATA);
         if query == flow::EVENT_QUERY_IS_GAME_DATA_BOOL.get() {
-            return Some(if self.bools.contains(name?) { 0 } else { 1 });
+            return Some(EventKind::answer(self.bools.contains(name?)));
         }
         if query == flow::EVENT_QUERY_IS_GAME_DATA_BOOL_EXP.get()
             && let Some(&held) = self.exps.get(name?)
         {
-            return Some(if held { 0 } else { 1 });
+            return Some(EventKind::answer(held));
         }
         if query == flow::EVENT_QUERY_IS_GAME_DATA_INT.get() {
             let held = self.ints.get(name?).copied().unwrap_or_default();
             return Some(match held.cmp(&flows::int(params, field::VALUE)?) {
-                Ordering::Less => 0,
-                Ordering::Equal => 1,
-                Ordering::Greater => 2,
+                Ordering::Less => LESS,
+                Ordering::Equal => EQUAL,
+                Ordering::Greater => GREATER,
             });
         }
         if query == flow::EVENT_QUERY_GAME_DATA_INT_BRANCH.get() {

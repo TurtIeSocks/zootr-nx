@@ -58,17 +58,9 @@ pub(crate) fn before_save(flow: &mut Flowchart, events: Vec<(&Actor, &str, Param
     let callers = flow.links_to(save);
     let mut first = save;
     for (actor, action, params) in events.into_iter().rev() {
-        let (actor, action) = flow.action(actor, action);
-        first = flow.push(EventKind::Action {
-            next: Some(first),
-            actor,
-            action,
-            params,
-        });
+        first = flow.act(actor, action, params, Some(first));
     }
-    for link in callers {
-        flow.link(link, Some(first))?;
-    }
+    flow.link_all(callers, Some(first))?;
     Ok(())
 }
 
@@ -176,11 +168,7 @@ fn redraw(romfs: &Romfs, grants: &[Grant]) -> Result<Vec<Model>> {
     }
     let get = flows::timeline(romfs, flow::SY_GET)?;
     (GAUGE.iter())
-        .map(|&what| {
-            let at = flows::switch(&get, what)
-                .with_context(|| format!("{} never runs {}", flow::SY_GET, what.1))?;
-            flows::model(&get, what, at)
-        })
+        .map(|&what| Model::first(&get, what))
         .collect()
 }
 
@@ -246,7 +234,6 @@ pub fn hold(
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
 
     use super::*;
     use crate::game::dev_dump;
@@ -256,16 +243,9 @@ mod tests {
     use crate::vocab::Item;
     use oot_api::{GetEpona, GetStoneOfFire, GotoHyruleCastle, SageOfSpirit, Step};
 
-    /// Every event any of `flow`'s entries reaches.
-    fn reached(flow: &Flowchart) -> BTreeSet<u16> {
-        (flow.entry_points.iter())
-            .flat_map(|e| flows::reachable_from(flow, e.main))
-            .collect()
-    }
-
     #[test]
     fn a_heart_container_redraws_the_hearts_after_the_grants() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = dev_dump() else {
             return;
         };
         let opening = |hearts: i32| {
@@ -284,9 +264,7 @@ mod tests {
         let mut at = last;
         for what in GAUGE {
             at = loop {
-                let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
-                    unreachable!()
-                };
+                let next = flow.next(at);
                 let next = next.unwrap();
                 if flows::running(&flow, what).contains(&next) {
                     break next;
@@ -294,9 +272,7 @@ mod tests {
                 at = next;
             };
         }
-        let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
-            unreachable!()
-        };
+        let next = flow.next(at);
         assert_eq!(next, Some(save));
         let none = opening(0);
         assert!(GAUGE.iter().all(|&w| flows::running(&none, w).is_empty()));
@@ -304,7 +280,7 @@ mod tests {
 
     #[test]
     fn grants_run_in_order_before_the_autosave() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = dev_dump() else {
             return;
         };
         let before = flows::load(&romfs, OPENING).unwrap().unwrap();
@@ -382,7 +358,7 @@ mod tests {
 
     #[test]
     fn an_unknown_given_item_is_refused() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = dev_dump() else {
             return;
         };
         let err = grant(
@@ -404,7 +380,7 @@ mod tests {
 
     #[test]
     fn the_opening_replays_the_steps_it_is_given() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = dev_dump() else {
             return;
         };
         let mut rewrites = Rewrites::new();
@@ -438,7 +414,7 @@ mod tests {
 
     #[test]
     fn steps_replay_in_the_order_given() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(romfs) = dev_dump() else {
             return;
         };
         let mut rewrites = Rewrites::new();
@@ -481,7 +457,7 @@ mod tests {
             GetStoneOfFire::KakarikoVillageLetter,
         ];
         let sets = |flow: &Flowchart, steps: &[Step]| {
-            let reached = reached(flow);
+            let reached = flows::reached(flow);
             (steps.iter().flat_map(|&s| moves_to(flow, s))).any(|e| reached.contains(&e))
         };
         // Impa's send-off moved it back before.
@@ -495,7 +471,7 @@ mod tests {
         assert!(
             flows::running(&door, PROGRESS)
                 .iter()
-                .any(|e| reached(&door).contains(e))
+                .any(|e| flows::reached(&door).contains(e))
         );
         // The trail's arrival still moves it on.
         let fire = after(flow::GET_STONE_OF_FIRE);
@@ -515,7 +491,7 @@ mod tests {
         let mut rewrites = Rewrites::new();
         hold(&romfs, &mut rewrites, &all, &[won]).unwrap();
         let moves = |flow: &Flowchart| {
-            let reached = reached(flow);
+            let reached = flows::reached(flow);
             (rewinds(flow, &epona, earlier).iter()).any(|e| reached.contains(e))
         };
         // Malon's song, and the grown Malon, whose flow has no quiet end.

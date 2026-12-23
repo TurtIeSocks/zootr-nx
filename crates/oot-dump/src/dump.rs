@@ -4,7 +4,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 use nup_format::{Dir, File, Node, Nup};
-use ounce_formats::{Byml, BymlDoc, DICTS, Dicts, murmur3, stamped_among};
+use ounce_formats::{Byml, BymlDoc, DICTS, Dicts, murmur3, paths, stamped_among};
 
 use crate::{Placements, Quest, Quests, SAVED, Step, hash, ident};
 
@@ -52,12 +52,11 @@ impl Dump {
         for row in self.table(QUESTS)?.as_array()? {
             let id = field(row, "__RowId")?.as_string()?;
             // `Work/Challenge/<quest>.<type>.gyml`, empty for the first row.
-            let file = id.rsplit('/').next().unwrap_or_default();
-            let quest = file.split('.').next().unwrap_or_default();
+            let quest = paths::stem(id);
             if quest.is_empty() {
                 continue;
             }
-            let entry = murmur3(format!("{SAVED}{quest}").as_bytes());
+            let entry = murmur3(format!("{SAVED}{quest}"));
             let entry = (enums.iter())
                 .find(|e| {
                     field(e, "Hash").is_ok_and(|h| h.as_int::<u32>().is_ok_and(|h| h == entry))

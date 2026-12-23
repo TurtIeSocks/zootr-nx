@@ -2,6 +2,7 @@
 //! `n!(0x…)`, and read back from the user's dump the first time a name is
 //! asked for. [`crate::game::prepare`] says which dump.
 
+use ounce_formats::paths;
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::ops::Deref;
@@ -242,7 +243,7 @@ fn read(romfs: &Romfs, sources: &[&str], named: &[&str]) -> Result<String> {
 /// of it up to each dot: maps, graphs and layouts are named by their files
 /// more than inside them, and a model's shape by both (`X.Y`).
 fn parts(rel: &str) -> impl Iterator<Item = &str> {
-    let file = rel.rsplit('/').next().unwrap_or(rel);
+    let file = paths::file_name(rel);
     let stems = file.match_indices('.').map(|(dot, _)| &file[..dot]);
     file.split('.').chain(stems).filter(|s| s.len() >= 4)
 }
@@ -335,6 +336,13 @@ impl Deref for Name {
     type Target = str;
     fn deref(&self) -> &str {
         self.get()
+    }
+}
+
+/// As the bytes `murmur3` hashes.
+impl AsRef<[u8]> for Name {
+    fn as_ref(&self) -> &[u8] {
+        self.get().as_bytes()
     }
 }
 

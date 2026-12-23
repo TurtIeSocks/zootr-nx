@@ -13,7 +13,7 @@ use zootr_hook::ui::znx::{
 };
 
 use super::data::{self, hook_flag, label};
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, got_flag};
 use crate::generate::Spot;
 use crate::gifts::{GIFTS, Gift};
 use crate::hints::{self, Hint};
@@ -54,10 +54,7 @@ pub fn lines(
             Some(g) => match spots.iter().find(|s| s.hash == g.hash()) {
                 // Dealt: whatever the seed put at the boss's check.
                 Some(spot) => (ticks(&tracker, spot.hash), spot.item_name.clone()),
-                None => (
-                    vec![bool(&format!("IsGet.{}", g.item))],
-                    names.item(g.item.get()),
-                ),
+                None => (vec![bool(&got_flag(g.item))], names.item(g.item.get())),
             },
             None => (vec![], String::new()),
         };
@@ -110,7 +107,7 @@ pub fn lines(
             // An entrance hint is none of its area's items.
             .filter(|_| stone.way.is_none())
             .unwrap_or(NO_AREA);
-        let read = murmur3(hints::read_flag(&stone.name).as_bytes());
+        let read = murmur3(hints::read_flag(&stone.name));
         encode_stone(&mut text, read, area);
         let name = Label::new(HINT_ITEM, i as u32, 1).text().into();
         lines.push((name, stone.item_name));
@@ -131,14 +128,14 @@ fn small_keys(dungeon: &str) -> (u8, u32) {
     match keys::dungeon_in(dungeon) {
         Some(n) => (
             keys::dungeon(n).keys as u8,
-            murmur3(dungeon_flag(dungeon, flag::SMALL_KEY_NUM.get()).as_bytes()),
+            murmur3(dungeon_flag(dungeon, flag::SMALL_KEY_NUM.get())),
         ),
         None => (0, 0),
     }
 }
 
 fn bool(name: &str) -> Flag {
-    Flag::Bool(murmur3(name.as_bytes()))
+    Flag::Bool(murmur3(name))
 }
 
 /// What ticks check `hash`, as the hook reads it.
@@ -212,7 +209,7 @@ mod tests {
             .collect();
         // A to Z, the hill then the forest, the one dungeon. Its reward isn't
         // dealt: the medallion's own flag says Link has it.
-        let medal = bool(&format!("IsGet.{}", item::MEDAL_FOREST));
+        let medal = bool(&got_flag(item::MEDAL_FOREST));
         let map = bool(&dungeon_flag(forest, IS_GET_MAP));
         let stone = bool(&hints::read_flag(&hints::names(&romfs).unwrap()[0]));
         assert_eq!(

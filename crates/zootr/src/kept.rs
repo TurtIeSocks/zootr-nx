@@ -81,7 +81,7 @@ pub fn keep(
     let save = newest.as_deref().map(savefile::load).transpose()?;
     let read = |name: &str| {
         let save = save.as_ref()?;
-        let hash = murmur3(name.as_bytes());
+        let hash = murmur3(name);
         let e = save.entries().iter().find(|e| e.hash == hash)?;
         Some(savefile::shown(gd, save, *e))
     };

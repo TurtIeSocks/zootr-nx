@@ -12,9 +12,9 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Graph, NodeKind, Patch, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
-use super::flag;
 use super::locks::{GRAVE, POTION_BACK, alone};
 use crate::buildings::{BUILDINGS, Building, building_of};
+use crate::gamedata::got_flag;
 use crate::gates::{path, wiring};
 use crate::graphs::logic;
 use crate::known::{Name, field};
@@ -227,7 +227,7 @@ impl Parts {
     /// The question in `f` whether Link holds the key `actor`.
     fn key(&self, f: &mut File, actor: &str) -> Result<usize> {
         let key = self.ask(f, field::HOLD_GAME_DATA_GET_BOOL_SIMPLE)?;
-        let held = Value::String(flag(actor));
+        let held = Value::String(got_flag(actor));
         f.set_input(key, field::GAME_DATA_NAME_BOOL, &held)?;
         Ok(key)
     }
@@ -271,7 +271,7 @@ mod tests {
         let at = (g.nodes.iter())
             .position(|n| n.str(field::INSTANCE_NAME) == Some(name))
             .unwrap_or_else(|| panic!("no {name}"));
-        let key = vec![flag(actor)];
+        let key = vec![got_flag(actor)];
         assert_eq!(flags(&g, at, field::ENABLE_OPEN), key, "{name}");
         assert_eq!(flags(&g, at, field::CAN_NOT_OPEN_NON_PLAYER), key, "{name}");
         let door = &g.nodes[at];

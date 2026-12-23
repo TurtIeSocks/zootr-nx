@@ -69,7 +69,7 @@ impl Fish {
     /// fish is caught, not broken or walked up to, so it's never known-able.
     pub fn spot(&self) -> Spot {
         Spot {
-            flag: murmur3(self.landed().as_bytes()),
+            flag: murmur3(self.landed()),
             name: Spot::name_hash(self.actor.as_bytes()),
             at: self.pos.map(|v| v.round() as i16),
             placed: self.hash,

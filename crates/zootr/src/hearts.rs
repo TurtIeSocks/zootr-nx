@@ -6,24 +6,17 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, MAX_LIFE};
 use crate::generate::{Held, Spot};
 use crate::known::{Name, actor};
 use crate::savefile::Change;
+use crate::starting::{BASE_HEARTS, LIFE_PER_HEART, PER_HEART};
 use crate::tracker::{Flag, Tracker};
 
 /// What the counts are of.
 pub const ITEMS: [&Name; 2] = [actor::OBJ_HEART_PIECE, actor::OBJ_HEART_CONTAINER];
-
-/// Hearts a new game has.
-const BASE: i32 = 3;
-/// Heart Pieces to a heart.
-const PER_HEART: i32 = 4;
-/// Life in quarters of a heart.
-const MAX_LIFE: &str = "PlayerStatus.MaxLife";
 
 /// Every check that holds an [`ITEMS`] item in a vanilla game, as a spot.
 /// Built from the dump alone, so once per dump does for every seed.
@@ -79,13 +72,13 @@ impl Hearts {
     /// Takes every flag and the max life from a save or values read live.
     pub fn load(&mut self, flag: impl Fn(Flag) -> bool, value: impl Fn(u32) -> Option<u32>) {
         self.tracker.load(flag);
-        self.max_life = value(murmur3(MAX_LIFE.as_bytes())).map(|v| v as i32);
+        self.max_life = value(MAX_LIFE).map(|v| v as i32);
         self.check();
     }
 
     /// Takes one change the watcher saw. True when a count changed.
     pub fn change(&mut self, c: &Change) -> bool {
-        if c.hash == murmur3(MAX_LIFE.as_bytes()) {
+        if c.hash == MAX_LIFE {
             self.max_life = (c.change.rsplit_once("-> ")).and_then(|(_, n)| n.parse().ok());
             self.check();
             return false;
@@ -117,11 +110,11 @@ impl Hearts {
     fn check(&self) {
         let Some(life) = self.max_life else { return };
         let [pieces, containers] = ITEMS.map(|i| self.count(i));
-        let hearts = BASE + containers + pieces / PER_HEART;
-        if life / 4 != hearts {
+        let hearts = BASE_HEARTS + containers + pieces / PER_HEART;
+        if life / LIFE_PER_HEART != hearts {
             log::debug!(
                 "hearts: max life holds {} but the checks give {hearts} ({containers} containers, {pieces} pieces)",
-                life / 4
+                life / LIFE_PER_HEART
             );
         }
     }

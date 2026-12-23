@@ -73,10 +73,7 @@ pub fn open(gd: &GameData, inv: &Inventory, pouch: &Pouch, start: &Start) -> Res
     let original = fresh(gd, inv, pouch)?;
     let mut edited = Save::parse(original.bytes().to_vec())?;
     let start = &shown(start, pouch);
-    let held: Vec<(&Name, i32)> = (start.held().into_iter())
-        .map(|(h, n)| (h.actor, n))
-        .collect();
-    savefile::apply(gd, &mut edited, &inv.holding(pouch, &held)?)?;
+    savefile::apply(gd, &mut edited, &inv.holding(pouch, &start.held_actors())?)?;
     savefile::apply(gd, &mut edited, &start.status())?;
     Ok(Opened {
         path: PathBuf::new(),
@@ -99,10 +96,7 @@ pub fn onto(
     start: &Start,
 ) -> Result<Vec<String>> {
     let start = start.clone().floored(pouch);
-    let held: Vec<(&Name, i32)> = (start.held().into_iter())
-        .map(|(h, n)| (h.actor, n))
-        .collect();
-    let mut edits = inv.holding(pouch, &held)?;
+    let mut edits = inv.holding(pouch, &start.held_actors())?;
     // Not the defaults' rupees: the Status edits set them.
     for d in start.bagged() {
         edits.push(Edit::parse(&d)?);
@@ -154,15 +148,12 @@ impl Extra {
 
     /// Its count in `start`.
     fn of(&self, start: &Start) -> i32 {
-        start.0.get(self.word).copied().unwrap_or(0)
+        start.at(self.word)
     }
 
     /// `start` holding `n` of it, the word left out at none.
     fn set(&self, start: &mut Start, n: i32) {
-        match n {
-            0 => start.0.remove(self.word),
-            n => start.0.insert(self.word.into(), n),
-        };
+        start.put(self.word, n);
     }
 
     fn cell(&self, n: i32) -> Cell {
@@ -193,6 +184,76 @@ impl Extra {
     }
 }
 
+/// The tier each grid cell shows for one start.
+type Tiers = Vec<u8>;
+
+/// What locks a cell of the panel: a setting that gives its item, or one
+/// that keeps the item out.
+struct Locks<'a> {
+    /// The items each setting gives.
+    given: &'a [Vec<Item>],
+    /// A fresh save's tiers.
+    bare: Tiers,
+    /// The tiers with each of `given` alone.
+    giving: Vec<Tiers>,
+    /// For each barred item, the tiers with it and with only what it brings
+    /// along (a bottle brings the slots before it): its own cell is the one
+    /// between them.
+    barring: Vec<(Tiers, Tiers)>,
+}
+
+impl<'a> Locks<'a> {
+    /// The locks `given` and `barred` set, `tiers` reading the grid for a
+    /// start.
+    fn new(
+        given: &'a [Vec<Item>],
+        barred: &[(Item, String)],
+        tiers: impl Fn(&Start) -> Result<Tiers>,
+    ) -> Result<Self> {
+        let holding = |items: &[Item]| -> Result<Start> {
+            let mut start = Start::default();
+            items.iter().try_for_each(|&i| start.add(i, 1))?;
+            Ok(start)
+        };
+        let around = |item: Item| {
+            let with = holding(&[item])?;
+            let mut without = with.clone();
+            without.take(item);
+            Ok((tiers(&with)?, tiers(&without)?))
+        };
+        Ok(Self {
+            given,
+            bare: tiers(&Start::default())?,
+            giving: (given.iter())
+                .map(|items| tiers(&holding(items)?))
+                .collect::<Result<_>>()?,
+            barring: (barred.iter())
+                .map(|&(item, _)| around(item))
+                .collect::<Result<_>>()?,
+        })
+    }
+
+    /// What locks cell `at`, by index: the first setting that gives it, else
+    /// the first barred item it is, counted on past the settings.
+    fn at(&self, at: usize, pouch: &Pouch) -> Option<u32> {
+        // Every new game holds a held line's first tier, a fresh save too:
+        // it locks to the setting naming it only when it's all the line has,
+        // and otherwise the tiers above it stay free.
+        let line = grid::tiers_at(at);
+        let names = |i: &Item| i.slot().is_some_and(|a| line.contains(&a));
+        let gives = |i: &usize| match pouch.floors(line) {
+            true => line.len() == 1 && self.given[*i].iter().any(names),
+            false => self.giving[*i][at] > self.bare[at],
+        };
+        let bars = |(with, without): &(Tiers, Tiers)| with[at] > without[at];
+        let barred = || self.barring.iter().position(bars);
+        (0..self.given.len())
+            .find(gives)
+            .or_else(|| Some(self.given.len() + barred()?))
+            .map(|i| i as u32)
+    }
+}
+
 /// The Inventory panel: the grid without its Dungeons, whose keys belong to
 /// the Dungeon keys setting, or the stones and medallions no new game
 /// starts with, then the [`EXTRAS`]. No Status fields: the extras hold
@@ -215,50 +276,16 @@ pub fn items(
             shown.add(item, 1)?;
         }
     }
-    let grid = |start: &Start| -> Result<Vec<u8>> {
-        let view = super::items(gd, inv, pouch, &open(gd, inv, pouch, start)?);
-        Ok(view.cells.iter().map(|c| c.tier).collect())
-    };
-    let bare = grid(&Start::default())?;
-    let mut giving = Vec::new();
-    let mut bars = Vec::new();
-    for items in given {
-        let mut alone = Start::default();
-        items.iter().try_for_each(|&i| alone.add(i, 1))?;
-        giving.push(grid(&alone)?);
-    }
-    // A barred item's own cell: the one it raises past what it brings
-    // along (a bottle brings the slots before it).
-    let mut keeping = Vec::new();
-    for (item, why) in barred {
-        let mut with = Start::default();
-        with.add(*item, 1)?;
-        let mut without = with.clone();
-        without.take(*item);
-        keeping.push((grid(&with)?, grid(&without)?));
-        bars.push(why.clone());
-    }
+    let locks = Locks::new(given, barred, |start| {
+        let cells = inv.read(&open(gd, inv, pouch, start)?.edited).cells();
+        Ok(cells.iter().map(|c| c.tier).collect())
+    })?;
     let opened = open(gd, inv, pouch, &shown)?;
     let mut view = super::items(gd, inv, pouch, &opened);
     view.locked = (0..view.cells.len())
-        .map(|at| {
-            // Every new game holds a held line's first tier, a fresh save
-            // too: it locks to the setting naming it only when it's all the
-            // line has, and otherwise the tiers above it stay free.
-            let line = grid::tiers_at(at);
-            let names = |items: &[Item]| {
-                (items.iter()).any(|i| i.slot().is_some_and(|a| line.contains(&a)))
-            };
-            let gives = |i: &usize| match pouch.floors(line) {
-                true => line.len() == 1 && names(&given[*i]),
-                false => giving[*i][at] > bare[at],
-            };
-            let keeps = |(with, without): &(Vec<u8>, Vec<u8>)| with[at] > without[at];
-            let barred = || keeping.iter().position(keeps).map(|i| i + given.len());
-            ((0..given.len()).find(gives).or_else(barred)).map(|i| i as u32)
-        })
+        .map(|at| locks.at(at, pouch))
         .collect();
-    view.bars = bars;
+    view.bars = barred.iter().map(|(_, why)| why.clone()).collect();
     for e in &EXTRAS {
         let n = e.of(&shown);
         view.cells.push(e.cell(n));
@@ -348,11 +375,7 @@ fn reread(
     edits: &[Edit],
 ) -> Result<Start> {
     savefile::apply(gd, &mut opened.edited, edits)?;
-    let read = |save: &Save| {
-        let mut inv = inv.clone();
-        inv.load(savefile::in_save(save));
-        inv.values()
-    };
+    let read = |save: &Save| inv.read(save).values();
     let (was, now) = (read(&opened.original), read(&opened.edited));
     let mut out = BTreeMap::new();
     for (item, a) in Item::all_slots() {

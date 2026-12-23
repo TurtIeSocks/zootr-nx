@@ -24,8 +24,8 @@ impl Grade {
     /// The game's value for it: its name's hash.
     fn value(self) -> Byml {
         Byml::U32(murmur3(match self {
-            Self::Middle => b"Middle",
-            Self::High => b"High",
+            Self::Middle => "Middle",
+            Self::High => "High",
         }))
     }
 }

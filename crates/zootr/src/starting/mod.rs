@@ -9,7 +9,8 @@ pub use inventory::{
     grid_actor, parse, seed_gives, startable, ungiven, upgrade, word_list,
 };
 pub(crate) use inventory::{
-    BASE_HEARTS, CONTAINERS, HEARTS, LIFE_PER_HEART, MAX_PIECES, PER_HEART, RUPEE_WORD, item_of,
+    BASE_HEARTS, CONTAINERS, HEARTS, LIFE_PER_HEART, MAX_PIECES, MOST_HEARTS, PER_HEART,
+    RUPEE_WORD, item_of,
 };
 
 /// What a starting item's chest holds instead.

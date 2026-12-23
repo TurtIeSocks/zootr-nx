@@ -23,22 +23,15 @@ pub(super) fn once(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 fn given_once(f: &mut Flowchart) -> Result<()> {
     let present = present(f)?;
-    let EventKind::SubFlowSwitch { cases, .. } = &f.events[present as usize].kind else {
-        unreachable!("present finds a sub-flow switch");
-    };
-    let cases = cases.clone();
+    let cases = f.events[present as usize].kind.cases().to_vec();
     // The first gift: its line, the grant, then the vanilla Bool.
-    let line = said(f, field::TALK_0100)?;
+    let line = lines::said(f, field::TALK_0100)?;
     let marked = sets(
         f,
         flag::HAVE_TALKED_NPC_KOKIRI_001_SHOP_CHILD_PRESENT_DEKU_SHIELD,
     )?;
-    let EventKind::Action {
-        next: Some(back), ..
-    } = f.events[marked as usize].kind
-    else {
-        bail!("{} marks the gift and stops", f.name);
-    };
+    let back = f.next(marked);
+    let back = back.with_context(|| format!("{} marks the gift and stops", f.name))?;
     let EventKind::Return { code } = f.events[back as usize].kind else {
         bail!("{} marks the gift without returning", f.name);
     };
@@ -53,82 +46,31 @@ fn given_once(f: &mut Flowchart) -> Result<()> {
     f.link(Link::Next(marked), Some(mark))?;
     // Every talk asks the Bool before the quest's: unset gives.
     let talked = sets(f, flag::NPC_KOKIRI_001_SHOP_CHILD_NAVI_HAS_TALKED)?;
-    let EventKind::Action {
-        next: Some(talk), ..
-    } = f.events[talked as usize].kind
-    else {
-        bail!("{} ends its talk at Navi", f.name);
-    };
-    let ask = bool_switch(f, GIVEN, vec![(0, talk), (1, line)])?;
-    let ask = f.push(ask);
+    let talk = f.next(talked);
+    let talk = talk.with_context(|| format!("{} ends its talk at Navi", f.name))?;
+    let ask = ask_bool(f, GIVEN, talk, line)?;
     f.link(Link::Next(talked), Some(ask))?;
     // The repeat gift: never reached, the talk goes on as without a gift.
-    let into: Vec<(u16, usize)> = (0u16..)
-        .zip(&f.events)
-        .flat_map(|(i, e)| match &e.kind {
-            EventKind::Switch { cases, .. } | EventKind::SubFlowSwitch { cases, .. } => {
-                (cases.iter().enumerate())
-                    .filter(|(_, (_, to))| *to == present)
-                    .map(|(n, _)| (i, n))
-                    .collect()
-            }
-            _ => Vec::new(),
-        })
-        .collect();
+    let mut into = f.links_to(present);
+    into.retain(|link| matches!(link, Link::Branch(..)));
     ensure!(!into.is_empty(), "{} never offers the gift", f.name);
-    for (i, n) in into {
-        f.link(Link::Branch(i, n), Some(not_given))?;
-    }
-    Ok(())
+    f.link_all(into, Some(not_given))
 }
 
 /// The call to `present_DekuSheld`, the vanilla gift.
 fn present(f: &Flowchart) -> Result<u16> {
-    let calls: Vec<u16> = (0u16..)
-        .zip(&f.events)
-        .filter(|(_, e)| {
-            matches!(&e.kind, EventKind::SubFlowSwitch { flowchart, entry_point, .. }
-                if flowchart.is_empty() && entry_point == flow::PRESENT_DEKU_SHELD.get())
-        })
-        .map(|(i, _)| i)
-        .collect();
-    match calls[..] {
-        [one] => Ok(one),
-        _ => bail!(
-            "{} calls {} {} times",
-            f.name,
-            flow::PRESENT_DEKU_SHELD,
-            calls.len()
-        ),
-    }
-}
-
-/// The one talk saying `label`.
-fn said(f: &Flowchart, label: &Name) -> Result<u16> {
-    let says = |p: &Params| {
-        param(p, field::MESSAGE_ID).is_some_and(|m| m.rsplit(':').next() == Some(label.get()))
-    };
-    let talks: Vec<u16> = (0u16..)
-        .zip(&f.events)
-        .filter(|(_, e)| matches!(&e.kind, EventKind::Action { params, .. } if says(params)))
-        .map(|(i, _)| i)
-        .collect();
-    match talks[..] {
-        [one] => Ok(one),
-        _ => bail!("{} says {label} {} times", f.name, talks.len()),
-    }
+    let calls = f.matching(|e| {
+        matches!(e, EventKind::SubFlowSwitch { flowchart, entry_point, .. }
+            if flowchart.is_empty() && entry_point == flow::PRESENT_DEKU_SHELD.get())
+    });
+    let what = format_args!("calls to {}", flow::PRESENT_DEKU_SHELD);
+    flows::one(f, calls, what)
 }
 
 /// The one event setting the Bool `name`.
 fn sets(f: &Flowchart, name: &Name) -> Result<u16> {
-    let at: Vec<u16> = (flows::events(f, SET_BOOL).into_iter())
-        .filter(|(_, p)| param(p, GAME_DATA) == Some(name.get()))
-        .map(|(i, _)| i)
-        .collect();
-    match at[..] {
-        [one] => Ok(one),
-        _ => bail!("{} sets {name} {} times", f.name, at.len()),
-    }
+    let sets = flows::running_on(f, SET_BOOL, GAME_DATA, name);
+    flows::one(f, sets, format_args!("sets of {name}"))
 }
 
 #[cfg(test)]

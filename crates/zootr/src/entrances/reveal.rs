@@ -12,11 +12,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Flowchart};
+use ounce_formats::{EntryPoint, Flowchart};
 use ounce_romfs::Romfs;
 
 use super::{BLOCK, Kind, Role, Table};
-use crate::flows::{self, GAME_DATA, Rewrites, SET_BOOL};
+use crate::flows::{self, GAME_DATA, Model, Rewrites, SET_BOOL};
 use crate::known::{Name, field};
 use crate::rsdb::{Events, Runs};
 use crate::world::Era;
@@ -173,28 +173,16 @@ pub fn flows(
     runs: &BTreeMap<String, Runs>,
     plan: &[Arrival],
 ) -> Result<()> {
-    let model = {
-        let warp = flows::current(romfs, rewrites, crate::blue_warps::FLOW)?;
-        let sets = flows::running(&warp, SET_BOOL);
-        let at = *sets.first().context("the warp flow sets no Bool")?;
-        flows::model(&warp, SET_BOOL, at)?
-    };
+    let warp = flows::current(romfs, rewrites, crate::blue_warps::FLOW)?;
+    let set_bool = Model::first(&warp, SET_BOOL)?;
     for a in plan {
         let (flow, entry) =
             (runs.get(&a.event)).with_context(|| format!("no event row for {}", a.event))?;
         flows::edit(romfs, rewrites, flow, |flow| {
             let at = entry_at(flow, entry)
                 .with_context(|| format!("{} has no entry for {}", flow.name, a.event))?;
-            let (actor, action) = flow.action(&model.actor, model.name);
-            let mut params = model.params.clone();
-            flows::set(&mut params, GAME_DATA, flows::string(&a.flag))?;
             let old = flow.entry_points[at].clone();
-            let set = flow.push(EventKind::Action {
-                next: old.main,
-                actor,
-                action,
-                params,
-            });
+            let set = set_bool.push(flow, [(GAME_DATA, flows::string(&a.flag))], old.main)?;
             match &a.copy {
                 Some(copy) => flow.entry_points.push(EntryPoint {
                     name: copy.clone(),
@@ -218,6 +206,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::settings::DungeonEntrances;
     use crate::world::node_of;
+    use ounce_formats::EventKind;
 
     /// Dungeon doors with Ganon's Castle, the overworld and the boss doors.
     fn arrivals(romfs: &Romfs) -> (Table, Vec<usize>, Vec<Arrival>) {
@@ -277,8 +266,7 @@ mod tests {
             let (name, entry) = &runs[&a.event];
             let flow = flows::current(&romfs, &rewrites, name).unwrap();
             let entry = match (&a.copy, entry) {
-                (Some(copy), _) => flow.entry_points.iter().find(|e| e.name == *copy),
-                (None, Some(entry)) => flow.entry_points.iter().find(|e| e.name == *entry),
+                (Some(name), _) | (None, Some(name)) => flow.entry(name),
                 (None, None) => flow.entry_points.first(),
             };
             let first = entry.and_then(|e| e.main).unwrap();

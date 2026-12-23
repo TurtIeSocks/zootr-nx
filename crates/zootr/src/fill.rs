@@ -10,6 +10,7 @@ use ounce_formats::par_map;
 
 use crate::boss_rewards;
 use crate::checks::ItemCheck;
+use crate::gamedata::got_item;
 use crate::gifts;
 use crate::logic::spend::{self, Sim};
 use crate::logic::{Play, World};
@@ -43,7 +44,7 @@ pub fn start(new_game: &NewGame) -> Have {
         let Some((name, "true")) = edit.split_once('=') else {
             continue;
         };
-        match name.strip_prefix("IsGet.") {
+        match got_item(name) {
             Some(actor) => have.add(actor),
             None => have.set(name),
         }

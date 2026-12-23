@@ -1,4 +1,4 @@
-//! The tracker's grid: its cells, row by row, and what reads them.
+//! The tracker's grid: its cells, row by row, and what one holds.
 
 use serde::{Deserialize, Serialize};
 
@@ -95,6 +95,21 @@ pub(crate) struct Slot {
     pub(crate) exclusive: bool,
 }
 
+impl Slot {
+    /// Every icon the cell can draw: its own, else one for each tier.
+    pub(crate) fn icons(&self) -> &[&'static Name] {
+        match &self.icon {
+            Some(icon) => std::slice::from_ref(icon),
+            None => self.tiers,
+        }
+    }
+
+    /// Every actor whose value the cell reads: its tiers, and its count's.
+    pub(crate) fn actors(&self) -> impl Iterator<Item = &'static Name> + Clone + '_ {
+        self.tiers.iter().chain(&self.count).copied()
+    }
+}
+
 const fn slot(section: Section, label: &'static str, tiers: &'static [&'static Name]) -> Slot {
     Slot {
         section,
@@ -123,14 +138,14 @@ const fn ammo(
     Slot {
         icon,
         count: Some(count),
-        ..slot(Section::Inventory, label, tiers)
+        ..slot(Inventory, label, tiers)
     }
 }
 
 const fn bottle(label: &'static str, tiers: &'static [&'static Name]) -> Slot {
     Slot {
         icon: Some(item::BOTTLE),
-        ..slot(Section::Inventory, label, tiers)
+        ..slot(Inventory, label, tiers)
     }
 }
 
@@ -303,26 +318,26 @@ pub fn held() -> Vec<Held> {
     out
 }
 
+/// The cell `actor` fills.
+fn cell(actor: &Name) -> Option<&'static Slot> {
+    GRID.iter().find(|s| s.tiers.contains(&actor))
+}
+
 /// The section of the cell `actor` fills.
 pub fn section(actor: &Name) -> Option<Section> {
-    let cell = GRID.iter().find(|s| s.tiers.contains(&actor));
-    cell.map(|s| s.section)
+    cell(actor).map(|s| s.section)
 }
 
 /// The tiers below `actor` in its cell, which holding it holds too: none
 /// in an egg's cell, held one tier at a time.
 pub fn below(actor: &Name) -> Vec<&'static Name> {
-    let cell = GRID
-        .iter()
-        .find(|s| !s.exclusive && s.tiers.contains(&actor));
-    let tiers = cell.map_or(&[][..], |s| s.tiers);
+    let tiers = (cell(actor).filter(|s| !s.exclusive)).map_or(&[][..], |s| s.tiers);
     tiers.iter().take_while(|&&t| t != actor).copied().collect()
 }
 
 /// Every tier of the cell `actor` fills, lowest first.
 pub fn tiers_of(actor: &Name) -> &'static [&'static Name] {
-    let cell = GRID.iter().find(|s| s.tiers.contains(&actor));
-    cell.map_or(&[], |s| s.tiers)
+    cell(actor).map_or(&[], |s| s.tiers)
 }
 
 #[cfg(test)]

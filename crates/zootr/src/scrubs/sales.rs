@@ -5,20 +5,21 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{EntryPoint, EventKind, Flowchart, Link, Value};
+use ounce_formats::{EventKind, Flowchart, Link, Value};
 use ounce_romfs::Romfs;
 
-use super::events::{self, calls, case, last, one, set_cases, set_string, with};
+use super::events::{last, set_cases, set_string};
 use super::placements::{naming, seller, sells};
 use super::spots::{Branch, Scrub, edits, plain};
 use super::{
-    BOUGHT, COMPARE, FLOW, GRANT, HEAD, HEART, HEART_GAUGE, NAME, ONE_TIME, PAY, PLAIN_ONE_TIME,
-    PRICE, PRICE_PARAM, ROOT, SECRET, SELECTED, SELLER, SET_STRING, SHOW, SHOW_FLOW, SOLD_LIKE,
-    SOLD_OUT, TEMP, TEXT, WAIT_PAID, WRITE_ITEM,
+    BOUGHT, FLOW, GRANT, HEAD, HEART, HEART_GAUGE, NAME, ONE_TIME, PAY, PLAIN_ONE_TIME, PRICE,
+    PRICE_PARAM, ROOT, SECRET, SELECTED, SELLER, SET_STRING, SHOW, SHOW_FLOW, SOLD_LIKE, SOLD_OUT,
+    TEMP, TEXT, WAIT_PAID, WRITE_ITEM,
 };
 use crate::checks::Drop;
 use crate::flows::{
-    self, GAME_DATA, IS_BOOL, Rewrites, events, param, params_mut, reachable, string,
+    self, GAME_DATA, IS_BOOL, IS_STRING, Rewrites, calls, events, one, param, params_mut,
+    reachable, running_on, string,
 };
 use crate::gifts::levels::Level;
 use crate::known::field::VALUE;
@@ -71,15 +72,13 @@ pub(crate) fn write(
 /// the hearts only for a heart, as the pouch root's sales do.
 pub(super) fn secret(flow: &mut Flowchart, item: &str, price: Value, level: Level) -> Result<()> {
     let talk = reachable(flow, SECRET)?;
-    let only = |found: Vec<u16>, what| {
-        one(
-            found.into_iter().filter(|e| talk.contains(e)).collect(),
-            what,
-        )
+    let only = |mut found: Vec<u16>, what| {
+        found.retain(|e| talk.contains(e));
+        one(flow, found, what)
     };
     let sale = only(calls(flow, ONE_TIME), "secret sales")?;
     let shown = only(
-        with(flow, SET_STRING, GAME_DATA, SELECTED),
+        running_on(flow, SET_STRING, GAME_DATA, SELECTED),
         "secret item shows",
     )?;
     set_sale(&mut flow.events[sale as usize].kind, item, price)?;
@@ -95,7 +94,9 @@ pub(super) fn secret(flow: &mut Flowchart, item: &str, price: Value, level: Leve
     let before = sales(flow);
     level.chain(flow, item, sale)?;
     let last = *opens.last().context("the secret sale opens with nothing")?;
-    let ask = events::next(flow, last).context("the secret shop opens into nothing")?;
+    let ask = flow
+        .next(last)
+        .context("the secret shop opens into nothing")?;
     flow.link(Link::Next(last), None)?;
     let steps = sales(flow)
         .into_iter()
@@ -104,9 +105,7 @@ pub(super) fn secret(flow: &mut Flowchart, item: &str, price: Value, level: Leve
     for step in steps.collect::<Vec<_>>() {
         let into = flow.links_to(step);
         let open = open(flow, &opens, shown, step)?;
-        for link in into {
-            flow.link(link, Some(open))?;
-        }
+        flow.link_all(into, Some(open))?;
         if step == ask {
             start = open;
         }
@@ -135,17 +134,7 @@ fn set_sale(sale: &mut EventKind, item: &str, price: Value) -> Result<()> {
 fn sold_out(flow: &mut Flowchart, item: &str) -> Result<()> {
     for like in SOLD_OUT {
         let id = |label: &str| format!("{}:{label}", *TEXT);
-        let talks = (0u16..)
-            .zip(&flow.events)
-            .filter_map(|(e, ev)| match &ev.kind {
-                EventKind::Action { params, .. }
-                    if param(params, field::MESSAGE_ID) == Some(&id(like)) =>
-                {
-                    Some(e)
-                }
-                _ => None,
-            });
-        let talks: Vec<u16> = talks.collect();
+        let talks = flows::talking(flow, |said| said == id(like));
         ensure!(!talks.is_empty(), "nothing says {like}");
         for e in talks {
             let params = params_mut(&mut flow.events[e as usize].kind);
@@ -211,14 +200,10 @@ fn sell(flow: &mut Flowchart, sales: &[&str], level: Level) -> Result<()> {
     if sales.is_empty() {
         return Ok(());
     }
-    let compares = with(flow, COMPARE, GAME_DATA, TEMP);
-    let head = one(
-        with(flow, COMPARE, VALUE, HEAD)
-            .into_iter()
-            .filter(|e| compares.contains(e))
-            .collect(),
-        "chain heads",
-    )?;
+    let compares = running_on(flow, IS_STRING, GAME_DATA, TEMP);
+    let mut heads = running_on(flow, IS_STRING, VALUE, HEAD);
+    heads.retain(|e| compares.contains(e));
+    let head = one(flow, heads, "chain heads")?;
     let call = *calls(flow, ONE_TIME).first().context("no one-time sale")?;
     let into_head = flow.links_to(head);
     let mut next = head;
@@ -233,9 +218,7 @@ fn sell(flow: &mut Flowchart, sales: &[&str], level: Level) -> Result<()> {
         // After the compare, which the chain then leads through.
         level.chain(flow, item, sale)?;
     }
-    for link in into_head {
-        flow.link(link, Some(next))?;
-    }
+    flow.link_all(into_head, Some(next))?;
     Ok(())
 }
 
@@ -269,7 +252,7 @@ fn name_lines(flow: &mut Flowchart) -> Result<()> {
 /// plain grant that songs and rewards already use.
 fn plain_sale(flow: &mut Flowchart) -> Result<()> {
     let copy = flows::copy_entry(flow, ONE_TIME, PLAIN_ONE_TIME)?;
-    let shows: Vec<u16> = copy
+    let shows = copy
         .values()
         .copied()
         .filter(|&e| match &flow.events[e as usize].kind {
@@ -281,12 +264,8 @@ fn plain_sale(flow: &mut Flowchart) -> Result<()> {
             _ => false,
         })
         .collect();
-    let [show] = shows[..] else {
-        bail!("{ONE_TIME} has {} get events, not one", shows.len())
-    };
-    let EventKind::SubFlow { next, .. } = flow.events[show as usize].kind else {
-        unreachable!("found as a call")
-    };
+    let show = one(flow, shows, format_args!("get events in {ONE_TIME}"))?;
+    let next = flow.next(show);
     let actor = |flow: &Flowchart, name: &str| {
         let found = flow.actors.iter().find(|a| a.name == name);
         found
@@ -327,8 +306,9 @@ fn plain_sale(flow: &mut Flowchart) -> Result<()> {
 /// finds it empty and carries on.
 fn hook(flow: &mut Flowchart, items: &[&str]) -> Result<()> {
     let root = reachable(flow, ROOT)?;
-    let reads = events(flow, WRITE_ITEM).into_iter().map(|(e, _)| e);
-    let read = one(reads.filter(|e| root.contains(e)).collect(), "item reads")?;
+    let mut reads = flows::running(flow, WRITE_ITEM);
+    reads.retain(|e| root.contains(e));
+    let read = one(flow, reads, "item reads")?;
     let EventKind::Action {
         next: Some(after), ..
     } = flow.events[read as usize].kind
@@ -337,7 +317,7 @@ fn hook(flow: &mut Flowchart, items: &[&str]) -> Result<()> {
     };
     // Any item compare will do as a template. `sell` may already have added
     // one for the chain's own head item.
-    let template = *with(flow, COMPARE, GAME_DATA, TEMP)
+    let template = *running_on(flow, IS_STRING, GAME_DATA, TEMP)
         .first()
         .context("no item compare")?;
     let clear = set_string(flow, SELECTED, "", Some(after))?;
@@ -374,51 +354,40 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)], scrubs: Asking) -> R
     let root = *calls(flow, ROOT)
         .first()
         .context("no call to the pouch root")?;
-    let like = flow.entry_points.iter().find(|e| e.name == SOLD_LIKE);
-    let like = like.and_then(|e| e.main).context("no one-time talk")?;
-    let paid = (events::next(flow, like)).context("a one-time talk ends at the root")?;
+    let like = flow.start(SOLD_LIKE)?;
+    let paid = (flow.next(like)).context("a one-time talk ends at the root")?;
     ensure!(
-        with(flow, IS_BOOL, GAME_DATA, BOUGHT).contains(&paid),
+        running_on(flow, IS_BOOL, GAME_DATA, BOUGHT).contains(&paid),
         "{SOLD_LIKE} doesn't ask whether Link paid"
     );
-    let sold = case(flow, paid, 0)?;
+    let sold = flow.case(paid, EventKind::YES)?;
     for &&(s, item) in spots {
         let name = sells(s, item);
-        ensure!(
-            flow.entry_points.iter().all(|e| e.name != name),
-            "{FLOW} already has {name}"
-        );
         let mut mark = flow.events[sold as usize].kind.clone();
         flows::set(params_mut(&mut mark), GAME_DATA, string(&s.flag()))?;
-        let EventKind::Action { next, .. } = &mut mark else {
-            bail!("a paid sale's sold flag isn't an action")
-        };
-        *next = None;
+        mark.set_next(None);
         let mark = flow.push(mark);
         let mut ask = flow.events[paid as usize].kind.clone();
         if let EventKind::Switch { cases, .. } = &mut ask {
-            *cases = vec![(0, mark)];
+            *cases = vec![(EventKind::YES, mark)];
         }
         let ask = flow.push(ask);
         let mut call = match s.branch {
             Branch::Shop => last(flow, root),
             _ => {
-                let vanilla = flow.entry_points.iter().find(|e| e.name == s.talk);
-                let vanilla = vanilla.and_then(|e| e.main);
-                let kind = vanilla.map(|e| flow.events[e as usize].kind.clone());
-                match kind {
-                    Some(EventKind::SubFlow {
-                        ref entry_point,
-                        ref flowchart,
+                let vanilla = flow.start(s.talk)?;
+                let kind = flow.events[vanilla as usize].kind.clone();
+                match &kind {
+                    EventKind::SubFlow {
+                        entry_point,
+                        flowchart,
                         ..
-                    }) if entry_point == ROOT && flows::is_local(flow, flowchart) => kind.unwrap(),
+                    } if entry_point == ROOT && flows::is_local(flow, flowchart) => kind,
                     _ => bail!("{} doesn't start at a call to {ROOT}", s.talk),
                 }
             }
         };
-        if let EventKind::SubFlow { next, .. } = &mut call {
-            *next = Some(ask);
-        }
+        call.set_next(Some(ask));
         // The pouch root takes no price in the vanilla game: our sales ask
         // for the one each spot passes.
         let price = Value::Int(vec![scrubs.of(s.hash(), s.vanilla)]);
@@ -434,11 +403,7 @@ fn entries(flow: &mut Flowchart, spots: &[&(&Scrub, &str)], scrubs: Asking) -> R
             let set = set_string(flow, SELECTED, item, Some(main))?;
             main = flow.push(set);
         }
-        flow.entry_points.push(EntryPoint {
-            name,
-            main: Some(main),
-            vars: vec![],
-        });
+        flow.add_entry(name, main)?;
     }
     Ok(())
 }

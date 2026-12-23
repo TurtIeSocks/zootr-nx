@@ -7,11 +7,7 @@ use crate::known::item;
 
 /// Every icon name a cell can carry, for UIs that draw their own.
 pub fn icons() -> impl Iterator<Item = &'static str> {
-    let grid = GRID.iter().flat_map(|s| match &s.icon {
-        Some(icon) => std::slice::from_ref(icon),
-        None => s.tiers,
-    });
-    grid.copied()
+    (GRID.iter().flat_map(|s| s.icons()).copied())
         .chain(KEPT.map(|k| k.1))
         .chain(crate::save_editor::STATS.map(|s| s.1))
         .map(|icon| icon.get())

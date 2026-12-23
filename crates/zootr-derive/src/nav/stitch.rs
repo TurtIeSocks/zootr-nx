@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Connection, Face, NavMesh};
+use ounce_formats::{Connection, Face, NavMesh, paths};
 use ounce_romfs::Romfs;
 
 const DIR: &str = "Phive/StitchedNavMesh/";
@@ -61,7 +61,7 @@ pub fn tiles(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Tile>> {
 
 /// The column and row a tile's file name gives: `X7_Z8.` is 7, 8.
 fn place(path: &str) -> Option<[u32; 2]> {
-    let name = path.rsplit('/').next()?;
+    let name = paths::file_name(path);
     let (x, rest) = name.strip_prefix('X')?.split_once("_Z")?;
     let z = rest.split('.').next()?;
     Some([x.parse().ok()?, z.parse().ok()?])

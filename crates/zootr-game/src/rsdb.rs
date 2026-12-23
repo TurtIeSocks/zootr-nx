@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, paths};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::actors::{insert, row};
@@ -47,17 +47,10 @@ pub fn runs(doc: &BymlDoc) -> BTreeMap<String, Runs> {
         (!s.is_empty()).then(|| s.to_string())
     };
     let rows = doc.root.as_array().into_iter().flatten().filter_map(|r| {
-        let flow = flow_name(&field(r, FLOW_FILE)?).to_owned();
+        let flow = paths::stem(&field(r, FLOW_FILE)?).to_owned();
         Some((field(r, ROW_ID)?, (flow, field(r, ENTRY))))
     });
     rows.collect()
-}
-
-/// The flow a `FlowchartFileName` names: `Work/Event/EventFlow/X.evfc` is
-/// `X`.
-pub fn flow_name(file: &str) -> &str {
-    let stem = file.rsplit('/').next().unwrap_or(file);
-    stem.split('.').next().unwrap_or(stem)
 }
 
 /// The `Tag` table: a bit per actor and tag, the actors in `PathList` as
@@ -435,7 +428,7 @@ mod tests {
         assert_eq!(text(&copy, FLOW_FILE), text(&own, FLOW_FILE));
         let list = text(&copy, LIST);
         assert_ne!(list, text(&own, LIST));
-        let stem = list.rsplit('/').next().unwrap().split('.').next().unwrap();
+        let stem = paths::stem(&list);
         assert_eq!(stem, field::SUB_EVENT.get());
         // The game's own sub events name the same list.
         let rows = events.setting.root.as_array().unwrap();

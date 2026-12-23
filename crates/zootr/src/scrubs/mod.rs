@@ -49,10 +49,6 @@ const WRITE_ITEM: (&Name, &Name) = (
     ACTOR,
     flow::EVENT_SCRUB_BUSINESS_WRITE_GAME_DATA_BANC_ITEM_NAME,
 );
-const COMPARE: (&Name, &Name) = (
-    field::GAME_DATA_ACTOR,
-    flow::EVENT_QUERY_IS_GAME_DATA_STRING64,
-);
 const SET_STRING: (&Name, &Name) = (
     field::GAME_DATA_ACTOR,
     flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,

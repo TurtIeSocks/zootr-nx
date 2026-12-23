@@ -1,6 +1,5 @@
 //! The five songs the Zora's River frogs pay for, each a check of its own.
 
-use super::rewrite::goes_on;
 use super::*;
 
 /// A song the frogs pay for, numbered as the game numbers the melodies.
@@ -23,8 +22,10 @@ pub(super) fn thank(
     item: &str,
     given: &str,
 ) -> Result<u16> {
-    let case = new_song(flow, song)?;
-    let mut line = flow.events[goes_to(flow, case)? as usize].kind.clone();
+    let which = which_song(flow)?;
+    let mut line = flow.events[flow.case(which, song as u32)? as usize]
+        .kind
+        .clone();
     let EventKind::Action { next, .. } = &mut line else {
         bail!("{} doesn't thank Link for {song:?}", flow.name);
     };
@@ -32,41 +33,15 @@ pub(super) fn thank(
     let (first, grant) = rewards::once(flow, flows, pay, item, given)?;
     *next = Some(first);
     let line = flow.push(line);
-    flow.link(case, Some(line))?;
+    flow.reroute(which, song as u32, line)?;
     Ok(grant)
 }
 
-/// Where the frogs thank Link for `song`, the first time they hear it: they
-/// ask whether they know it, then which it is.
-fn new_song(flow: &Flowchart, song: Song) -> Result<Link> {
-    let asks = (flow.entry_points.iter())
-        .find(|e| e.name == flow::TEACH_NEW_MUSIC)
-        .and_then(|e| e.main)
-        .with_context(|| format!("{} hears no new song", flow.name))?;
-    let which = cases(flow, asks)
-        .and_then(|cases| goes_on(cases, 1))
-        .with_context(|| format!("{} doesn't ask whether a song is new", flow.name))?;
-    cases(flow, which)
-        .and_then(|cases| cases.iter().position(|c| c.0 == song as u32))
-        .map(|n| Link::Branch(which, n))
-        .with_context(|| format!("{} doesn't ask for {song:?}", flow.name))
-}
-
-/// Where a switch's `case` goes.
-fn goes_to(flow: &Flowchart, case: Link) -> Result<u16> {
-    match case {
-        Link::Branch(at, n) => cases(flow, at).and_then(|cases| Some(cases.get(n)?.1)),
-        _ => None,
-    }
-    .with_context(|| format!("{} has no such case", flow.name))
-}
-
-/// A switch's cases.
-fn cases(flow: &Flowchart, at: u16) -> Option<&[(u32, u16)]> {
-    match &flow.events[at as usize].kind {
-        EventKind::Switch { cases, .. } => Some(cases),
-        _ => None,
-    }
+/// The question which song Link played, whose answers thank him: the frogs
+/// ask it the first time they hear one.
+fn which_song(flow: &Flowchart) -> Result<u16> {
+    let known = flow.start(flow::TEACH_NEW_MUSIC)?;
+    flow.case(known, EventKind::NO)
 }
 
 #[cfg(test)]
@@ -103,13 +78,6 @@ mod tests {
         ),
     ];
 
-    fn next(flow: &Flowchart, at: u16) -> Option<u16> {
-        match &flow.events[at as usize].kind {
-            EventKind::Action { next, .. } => *next,
-            _ => None,
-        }
-    }
-
     /// The frogs tell the melodies apart by number, each number here the one
     /// that asks after its own song's Bool.
     #[test]
@@ -126,7 +94,7 @@ mod tests {
                 _ => false,
             };
             let told = (0..flow.events.len() as u16)
-                .filter_map(|at| goes_on(cases(&flow, at)?, song as u32))
+                .filter_map(|at| flow.case(at, song as u32).ok())
                 .any(asks);
             assert!(told, "{song:?}");
         }
@@ -161,28 +129,33 @@ mod tests {
         )
         .unwrap();
         let after = written(&rewrites, name);
+        let thanks = |flow: &Flowchart, song: Song| {
+            let which = which_song(flow).unwrap();
+            flow.case(which, song as u32).unwrap()
+        };
         for (song, _, item) in SONGS {
-            let line = goes_to(&before, new_song(&before, song).unwrap()).unwrap();
-            let pay = next(&before, line).unwrap();
-            let own = goes_to(&after, new_song(&after, song).unwrap()).unwrap();
+            let line = thanks(&before, song);
+            let pay = before.next(line).unwrap();
+            let own = thanks(&after, song);
             let said = |flow: &Flowchart, at: u16| match &flow.events[at as usize].kind {
                 EventKind::Action { params, .. } => params.clone(),
                 _ => panic!("{song:?} says nothing"),
             };
             assert_eq!(said(&after, own), said(&before, line), "{song:?}");
-            let asks = next(&after, own).unwrap();
-            let EventKind::Switch { params, cases, .. } = &after.events[asks as usize].kind else {
+            let asks = after.next(own).unwrap();
+            let EventKind::Switch { params, .. } = &after.events[asks as usize].kind else {
                 panic!("{song:?} gives without asking");
             };
             let given = gift(song).found().unwrap();
             assert_eq!(param(params, GAME_DATA), Some(given.as_str()));
-            assert_eq!(goes_on(cases, 0), Some(pay), "{song:?} twice");
+            let twice = after.case(asks, EventKind::YES).unwrap();
+            assert_eq!(twice, pay, "{song:?} twice");
             // From the mark on: this song's grant, then their pay.
-            let mut at = goes_on(cases, 1).unwrap();
+            let mut at = after.case(asks, EventKind::NO).unwrap();
             let mut held = Vec::new();
             while at != pay {
                 held.push(at);
-                at = next(&after, at).unwrap();
+                at = after.next(at).unwrap();
             }
             let names = |at: &u16| {
                 matches!(&after.events[*at as usize].kind, EventKind::Action { params, .. }

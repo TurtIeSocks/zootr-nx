@@ -4,13 +4,13 @@
 //! puzzle's count. A rupee shows the silver rupee's own model, a pouch
 //! the Kokiri Wallet painted silver.
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{PER_PUZZLE, Puzzle, copy_of, count, numbered, pouch, rupee};
 use crate::actors::Tables;
 use crate::colors::paint::Color;
-use crate::copies::{self, POUCH_TEXT, Sets, Shows, TEXT_PARTS};
+use crate::copies::{self, Sets, Shows};
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
 use crate::known::{actor, item};
@@ -83,13 +83,7 @@ pub fn write(
         copies::copy_showing(builder, tables, &chest, name, &shows, true)?;
     }
     let names: Vec<String> = copies.into_iter().map(|(c, ..)| c).collect();
-    let changed = tables.plain_deal(&names)?;
-    ensure!(
-        changed == names.len(),
-        "{changed} silver copy rows of {}",
-        names.len()
-    );
-    Ok(())
+    tables.plain_deal(&names)
 }
 
 /// The pack a copy is built as, the same as [`write`] writes it, for a
@@ -135,18 +129,9 @@ pub fn captions(mode: SilverRupees) -> Result<Copies<'static>> {
     let mut new = Vec::new();
     for (copy, nn, is_pouch) in made(mode) {
         let lines = lines(&super::PUZZLES[nn - 1], is_pouch)?;
-        for (part, line) in TEXT_PARTS.iter().zip(lines) {
-            new.push(CopyLine {
-                label: format!("{copy}{part}"),
-                sources: vec![format!("{}{part}", SMALL.get())],
-                says: Says::Text(line),
-            });
-        }
+        new.extend(CopyLine::get_text(copy, SMALL, lines.map(Says::Text)));
     }
-    Ok(Copies {
-        file: POUCH_TEXT,
-        new,
-    })
+    Ok(Copies::of_items(new))
 }
 
 /// What each copy sets as it's found: a rupee one more on its puzzle's

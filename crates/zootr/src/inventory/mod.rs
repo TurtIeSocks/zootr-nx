@@ -5,16 +5,16 @@ use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
 
 use anyhow::Result;
-use ounce_formats::murmur3;
+use ounce_formats::{Save, murmur3};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use crate::checks::{self, ItemCheck};
-use crate::gamedata::{GameData, has_flag, held_key, stock_keys};
+use crate::gamedata::{GameData, got_flag, got_key, has_flag, held_key, stock_keys};
 use crate::grid::{CHECKS_ONLY, DUNGEONS, GRID, KEY_RING, STAND_INS, Section, Slot};
 use crate::keys;
 use crate::known::{Name, flag, item};
-use crate::savefile::Change;
+use crate::savefile::{Change, in_save};
 
 mod art;
 mod edit;
@@ -27,6 +27,8 @@ pub use art::{art, icons, place};
 pub use edit::{Intent, seeded};
 pub use follow::Move;
 pub use glyph::Glyph;
+#[cfg(test)]
+pub(crate) use layout::BOSSES;
 pub use layout::{COLUMNS, IconSize, MAX_GAP, Placement, TrackerOptions};
 pub use menu::menu;
 
@@ -35,6 +37,11 @@ const FORTRESS: (&Name, &str, &str) = (keys::FORTRESS.name, "Gerudo Fortress", "
 
 /// Rows in the Dungeons section.
 const ROWS: usize = DUNGEONS.len() + 1;
+
+/// Every actor the grid reads, and what stands in for one ([`STAND_INS`]).
+fn actors() -> impl Iterator<Item = &'static Name> {
+    (GRID.iter().flat_map(Slot::actors)).chain(STAND_INS.iter().map(|&(_, s)| s))
+}
 
 /// What a row keeps, one cell each: the `DungeonInfo` member that says it,
 /// the item that gives it, and its name. The first is a count, the others
@@ -92,7 +99,7 @@ fn kept(found: &[ItemCheck]) -> Vec<Kept> {
                     }),
                     icon: item,
                     small: i == 0,
-                    key: here.then(|| murmur3(keys::dungeon_flag(member, field).as_bytes())),
+                    key: here.then(|| murmur3(keys::dungeon_flag(member, field))),
                     dungeon: member,
                     ring: None,
                     marks: Vec::new(),
@@ -173,22 +180,19 @@ impl Inventory {
     fn build(gd: GameData, found: &[ItemCheck]) -> Result<Self> {
         let stock: HashMap<u32, u32> = stock_keys(&gd)?.into_iter().collect();
         let key = held_key(&gd)?;
-        let stand_ins = STAND_INS.iter().map(|(_, s)| s);
-        let actors =
-            || (GRID.iter().flat_map(|s| s.tiers.iter().chain(&s.count))).chain(stand_ins.clone());
-        let keys = actors().map(|&a| (a, key(a))).collect();
+        let keys = actors().map(|a| (a, key(a))).collect();
         let owned = actors()
             .filter_map(|a| {
-                let count = *stock.get(&murmur3(a.as_bytes()))?;
-                let flag = murmur3(format!("IsGet.{a}").as_bytes());
+                let count = *stock.get(&murmur3(a))?;
+                let flag = got_key(a);
                 gd.kind(flag).map(|_| (count, flag))
             })
             .collect();
         let mut dungeons = kept(found);
         for k in dungeons.iter_mut().filter(|k| k.small) {
             let once = keys::dungeon_flag(k.dungeon, keys::IS_GET_SMALL_KEY_ONCE);
-            let got = format!("{}.{}", crate::gamedata::IS_GET, keys::SMALL);
-            let marks = [once, got].map(|n| murmur3(n.as_bytes()));
+            let got = got_flag(keys::SMALL);
+            let marks = [once, got].map(murmur3);
             k.marks = marks
                 .into_iter()
                 .filter(|&h| gd.kind(h).is_some())
@@ -218,6 +222,13 @@ impl Inventory {
         self.values = (self.hashes())
             .filter_map(|k| Some((k, value(k)? as i32)))
             .collect();
+    }
+
+    /// This grid as `save` fills it.
+    pub fn read(&self, save: &Save) -> Self {
+        let mut inv = self.clone();
+        inv.load(in_save(save));
+        inv
     }
 
     /// Takes one change the watcher saw. True when the grid changed.
@@ -259,32 +270,27 @@ impl Inventory {
             let n = keys::DUNGEONS.iter().position(|d| d.name == k.dungeon);
             k.ring = n
                 .filter(|_| rings.contains(&k.dungeon))
-                .map(|i| murmur3(format!("IsGet.{}", crate::key_tints::ring(i + 1)).as_bytes()));
+                .map(|i| got_key(crate::key_tints::ring(i + 1)));
         }
     }
 
     /// Whether `slot` is of our own items and the loaded values hold none
     /// of them, as a save or seed without them.
     fn absent(&self, slot: &Slot) -> bool {
-        let ours = |a: &&Name| crate::known::is_ours(a.get());
-        let loaded = |a: &&Name| {
-            self.keys
-                .get(a)
-                .is_some_and(|k| self.values.contains_key(k))
-        };
-        slot.tiers.iter().all(|a| ours(a) && !loaded(a))
+        let ours = |a: &Name| crate::known::is_ours(a.get());
+        slot.tiers.iter().all(|a| ours(a) && !self.loaded(a))
+    }
+
+    /// Whether the loaded save has a value for `a`.
+    fn loaded(&self, a: &Name) -> bool {
+        (self.keys.get(a)).is_some_and(|k| self.values.contains_key(k))
     }
 
     /// The actor that holds tier `a` in the loaded save: its stand-in
     /// where the save has one ([`STAND_INS`]), else `a`.
     fn seat(&self, a: &'static Name) -> &'static Name {
-        let loaded = |s: &&&Name| {
-            self.keys
-                .get(**s)
-                .is_some_and(|k| self.values.contains_key(k))
-        };
         (STAND_INS.iter())
-            .find(|(tier, stand_in)| *tier == a && loaded(&stand_in))
+            .find(|(tier, stand_in)| *tier == a && self.loaded(stand_in))
             .map_or(a, |&(_, s)| s)
     }
 
@@ -368,12 +374,9 @@ pub fn kept_as<'a>(gd: &GameData, actor: &'a str) -> &'a str {
 
 #[cfg(test)]
 pub(super) mod tests {
-    use ounce_formats::Save;
-
     use super::*;
     use crate::gamedata::stock;
     use crate::known::{actor, flag, item};
-    use crate::savefile::in_save;
 
     /// Keys as if every actor were its own hash.
     pub(super) fn inventory() -> Inventory {
@@ -382,12 +385,7 @@ pub(super) mod tests {
 
     /// `inventory`, with the dungeons that have the `(area, item)`s.
     pub(super) fn inventory_of(has: &[(&Name, &Name)]) -> Inventory {
-        let keys = GRID
-            .iter()
-            .flat_map(|s| s.tiers.iter().chain(&s.count))
-            .chain(STAND_INS.iter().map(|(_, s)| s))
-            .map(|&a| (a, murmur3(a.as_bytes())))
-            .collect();
+        let keys = actors().map(|a| (a, murmur3(a))).collect();
         let found: Vec<_> = (has.iter())
             .map(|&(area, item)| crate::gifts::check(String::new(), area, 1, "Chest".into(), item))
             .collect();
@@ -399,7 +397,7 @@ pub(super) mod tests {
     }
 
     fn dungeon_hash(member: &str, field: &str) -> u32 {
-        murmur3(keys::dungeon_flag(member, field).as_bytes())
+        murmur3(keys::dungeon_flag(member, field))
     }
 
     fn cell<'a>(cells: &'a [Cell], label: &str) -> &'a Cell {
@@ -423,11 +421,10 @@ pub(super) mod tests {
         ];
         // A type marker first, then each value as a scalar.
         let pairs: Vec<_> = std::iter::once((0, 0))
-            .chain(held.iter().map(|&(a, v)| (murmur3(a.as_bytes()), v)))
+            .chain(held.iter().map(|&(a, v)| (murmur3(a), v)))
             .collect();
         let save = Save::parse(Save::fixture(&pairs)).unwrap();
-        let mut inv = inventory();
-        inv.load(in_save(&save));
+        let inv = inventory().read(&save);
         let cells = inv.cells();
 
         let bombs = cell(&cells, "Bombs");
@@ -461,11 +458,10 @@ pub(super) mod tests {
     fn every_cell_draws_a_known_glyph() {
         let held = |names: &[&Name]| {
             let pairs: Vec<_> = std::iter::once((0, 0))
-                .chain(names.iter().map(|a| (murmur3(a.as_bytes()), 1)))
+                .chain(names.iter().map(|a| (murmur3(a), 1)))
                 .collect();
             let save = Save::parse(Save::fixture(&pairs)).unwrap();
-            let mut inv = inventory();
-            inv.load(in_save(&save));
+            let inv = inventory().read(&save);
             inv.cells()
         };
         let truth = held(&[actor::ARMOR_CHILD_MASK_TRUTH]);
@@ -523,8 +519,7 @@ pub(super) mod tests {
         ];
         let pairs: Vec<_> = std::iter::once((0, 0)).chain(held).collect();
         let save = Save::parse(Save::fixture(&pairs)).unwrap();
-        let mut inv = inventory_of(&HAS);
-        inv.load(in_save(&save));
+        let inv = inventory_of(&HAS).read(&save);
         let cells = inv.cells();
         assert_eq!(cells.len(), GRID.len() + ROWS * KEPT.len());
         let shown = |label: &str| {
@@ -561,7 +556,7 @@ pub(super) mod tests {
 
     #[test]
     fn a_ring_shows_only_once_found_and_stays_lit_with_its_keys_spent() {
-        let ring = |n| murmur3(format!("IsGet.{}", crate::key_tints::ring(n)).as_bytes());
+        let ring = |n| got_key(crate::key_tints::ring(n));
         let forest = keys::DUNGEONS
             .iter()
             .position(|d| d.name == flag::FOREST_TEMPLE);
@@ -635,7 +630,7 @@ pub(super) mod tests {
     #[test]
     fn live_changes_update_the_grid_once() {
         let mut inv = inventory();
-        let hammer = murmur3(item::HAMMER.as_bytes());
+        let hammer = murmur3(item::HAMMER);
         let change = |c: &str| Change::new(&GameData::default(), hammer, "Int", c);
         assert!(inv.change(&change("0 -> 1")));
         assert!(!inv.change(&change("0 -> 1")));

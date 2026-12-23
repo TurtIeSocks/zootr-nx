@@ -13,6 +13,7 @@ use crate::cutscenes::{self, Cutscene, TRANSITION};
 use crate::events::Flows;
 use crate::events::{PLAYER_WARP, lasting};
 use crate::flows::{self, ACTOR, GRANT, param};
+use crate::gamedata::got_item;
 use crate::known::{Name, flag, flow, scene};
 use crate::{arrivals, fountain, gifts};
 
@@ -185,11 +186,7 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&str], e: u16) -> Fx {
             if action.starts_with(PLAYER_WARP) {
                 Fx::Nothing
             } else if actor.name == GRANT.0 && action == GRANT.1 {
-                let num = params.iter().find(|(k, _)| k == crate::flows::NUM);
-                let num = num.and_then(|(_, v)| match v {
-                    Value::Int(v) => v.first().copied(),
-                    _ => None,
-                });
+                let num = flows::int(params, flows::NUM);
                 match name {
                     Some(n) if items.contains(&n) => Fx::Grant,
                     Some(n) if num.is_none_or(|n| n > 0) => Fx::Block(format!("grants {n}")),
@@ -199,7 +196,7 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&str], e: u16) -> Fx {
             } else if is_copied(action) {
                 // The grant sets its own `IsGet` flag.
                 let got = param(params, flows::GAME_DATA)
-                    .and_then(|n| n.strip_prefix("IsGet."))
+                    .and_then(got_item)
                     .is_some_and(|i| items.contains(&i));
                 if got {
                     Fx::Nothing
@@ -291,10 +288,7 @@ pub(crate) fn plan(
     flows: &Flows,
     items: &[&str],
 ) -> std::result::Result<Plan, String> {
-    let main = flow
-        .entry_points
-        .iter()
-        .find(|e| e.name == entry.unwrap_or(ENTRY));
+    let main = flow.entry(entry.unwrap_or(ENTRY));
     let starts: Vec<Option<u16>> = match main {
         Some(m) => vec![m.main],
         None => flow.entry_points.iter().map(|e| e.main).collect(),
@@ -453,9 +447,7 @@ pub fn judge(all: &Flows, c: &Cutscene) -> Verdict {
 pub(crate) fn swap(flow: &mut Flowchart, scene: &str, copies: &[Copy]) -> Result<()> {
     arrivals::swap(flow, scene, &crate::flags::played_flag(scene))?;
     for at in gifts::scene_marks(flow, scene).1 {
-        let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
-            unreachable!("a swapped transition is an action");
-        };
+        let next = flow.next(at);
         let mut first = next;
         for copy in copies.iter().rev() {
             let kind = match copy {

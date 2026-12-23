@@ -8,12 +8,12 @@
 //! the Mask Shop. Showing it still works, and changes nothing more.
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::Byml;
 use ounce_formats::ainb::{File, Graph, Value};
-use ounce_formats::{Byml, Flowchart};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::flows::{self, Rewrites};
-use crate::gamedata::{self, IS_GET};
+use crate::gamedata::{self, got_flag};
 use crate::graphs::{link_from, logic, node};
 use crate::known::{Name, field, flag, flow, item, map};
 use crate::settings::{Setting, Words};
@@ -60,14 +60,13 @@ const FLOWS: [&Name; 6] = [
     flow::NPC_HYLIA_SOLDIER_003,
 ];
 
-const ASKS: (&Name, &Name) = (field::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_GAME_DATA_BOOL);
 const HOLDS: &Name = field::HOLD_GAME_DATA_GET_BOOL_SIMPLE;
 const HOLDS_NAME: &Name = field::GAME_DATA_NAME_BOOL;
 const BOOL: &str = "Bool";
 
 /// Set once Link has the letter, and still after he hands it over.
 fn letter() -> String {
-    format!("{IS_GET}.{}", item::ZELDA_LETTER)
+    got_flag(item::ZELDA_LETTER)
 }
 
 /// Whether the letter decides the gate: with Open Kakariko Gate on as well
@@ -85,20 +84,11 @@ pub fn game_data(root: &mut Byml) -> Result<()> {
 
 /// Each of [`FLOWS`] asks for the letter.
 pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    (FLOWS.iter()).try_for_each(|name| flows::edit(romfs, rewrites, name, asks_for_the_letter))
-}
-
-fn asks_for_the_letter(flow: &mut Flowchart) -> Result<()> {
-    let asks: Vec<u16> = (flows::events(flow, ASKS).into_iter())
-        .filter(|(_, params)| flows::param(params, field::GAME_DATA_NAME) == Some(SHOWN.get()))
-        .map(|(e, _)| e)
-        .collect();
-    ensure!(!asks.is_empty(), "nothing asks for {SHOWN}");
-    for e in asks {
-        let params = flows::params_mut(&mut flow.events[e as usize].kind);
-        flows::set(params, field::GAME_DATA_NAME, flows::string(&letter()))?;
-    }
-    Ok(())
+    (FLOWS.iter()).try_for_each(|name| {
+        flows::edit(romfs, rewrites, name, |flow| {
+            flows::read_instead(flow, SHOWN, &letter())
+        })
+    })
 }
 
 /// The gate's shutters and the market's graphs read the letter.
@@ -221,7 +211,7 @@ mod tests {
         let names = flows::names(&romfs).unwrap();
         let read = par_map(&names, |name| {
             let mut flow = flows::load(&romfs, name).unwrap()?;
-            asks_for_the_letter(&mut flow).is_ok().then(|| name.clone())
+            (flows::read_instead(&mut flow, SHOWN, &letter()).is_ok()).then(|| name.clone())
         });
         let read: BTreeSet<String> = read.into_iter().flatten().collect();
         assert_eq!(read, FLOWS.iter().map(ToString::to_string).collect());

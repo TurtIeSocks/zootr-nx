@@ -6,9 +6,9 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
-use super::flag;
 use crate::buildings::{BUILDINGS, Building};
-use crate::flows::{self, Bools, Model, Rewrites, set, string};
+use crate::flows::{self, Bools, Model, Rewrites, string};
+use crate::gamedata::got_flag;
 use crate::known::{Name, actor, field, flow, scene};
 use crate::return_start::Models;
 use crate::text::{Copies, CopyLine, Says};
@@ -112,47 +112,34 @@ pub fn ask(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 /// Has `flow`'s `entry` say a door is locked while Link lacks its key.
 fn refuse(flow: &mut Flowchart, entry: &Name, doors: &Doors, talk: &Model) -> Result<()> {
-    let at = (flow.entry_points.iter())
-        .position(|e| e.name == entry.get())
-        .with_context(|| format!("no {entry}"))?;
-    let hour = (flow.entry_points[at].main).context("a refusal that does nothing")?;
+    let hour = flow.start(entry)?;
     let start = match *doors {
         One(key) => keyed(flow, key, hour, talk)?,
         Ages(child, adult) => {
-            let asks = flows::switch(flow, IS_CHILD).context("no question about Link's age")?;
-            let asks = flows::model(flow, IS_CHILD, asks)?;
+            let is_child = Model::first(flow, IS_CHILD)?;
             let (child, adult) = (
                 keyed(flow, child, hour, talk)?,
                 keyed(flow, adult, hour, talk)?,
             );
-            let (actor, query) = flow.query(&asks.actor, asks.name);
-            flow.push(EventKind::Switch {
-                actor,
-                query,
-                params: asks.params,
-                cases: vec![(0, child), (1, adult)],
-            })
+            is_child.ask(flow, [], child, adult)?
         }
     };
-    flow.entry_points[at].main = Some(start);
-    Ok(())
+    flow.set_start(entry, Some(start))
 }
 
 /// Adds the question whether Link holds the key `item`: `hour` if he does,
 /// else its building's line. Returns the question.
 fn keyed(flow: &mut Flowchart, item: Item, hour: u16, talk: &Model) -> Result<u16> {
     let building = (BUILDINGS.iter().find(|b| b.item == item)).context("no such key")?;
-    let mut params = talk.params.clone();
     let id = format!("{TEXT}:{}", label(building));
-    set(&mut params, field::MESSAGE_ID, string(&id))?;
-    set(&mut params, field::IS_CLOSE_DIALOG, Value::Bool(vec![true]))?;
-    let (actor, action) = flow.action(&talk.actor, talk.name);
-    let says = flow.push(EventKind::Action {
-        next: None,
-        actor,
-        action,
-        params,
-    });
+    let says = talk.push(
+        flow,
+        [
+            (field::MESSAGE_ID, string(&id)),
+            (field::IS_CLOSE_DIALOG, Value::Bool(vec![true])),
+        ],
+        None,
+    )?;
     // Link stands before the door as he does for the flow's own lines.
     let door: &str = flow::INIT_TALK_DOOR;
     let stands = |e: &&ounce_formats::Event| matches!(&e.kind, EventKind::SubFlow { entry_point, .. } if entry_point == door);
@@ -162,11 +149,9 @@ fn keyed(flow: &mut Flowchart, item: Item, hour: u16, talk: &Model) -> Result<u1
     stand.dedup();
     ensure!(!stand.is_empty(), "nothing stands Link at the door");
     let mut stand = stand.swap_remove(0);
-    if let EventKind::SubFlow { next, .. } = &mut stand {
-        *next = Some(says);
-    }
+    stand.set_next(Some(says));
     let refuses = flow.push(stand);
-    Bools::load(flow)?.ask(flow, string(&flag(building.actor)), hour, refuses)
+    Bools::load(flow)?.ask(flow, string(&got_flag(building.actor)), hour, refuses)
 }
 
 #[cfg(test)]
@@ -181,10 +166,7 @@ mod tests {
         let mut rewrites = Rewrites::new();
         ask(&romfs, &mut rewrites).unwrap();
         for (name, entry, doors) in REFUSALS {
-            let start = |f: &Flowchart| {
-                let found = f.entry_points.iter().find(|e| e.name == entry.get());
-                found.unwrap().main.unwrap()
-            };
+            let start = |f: &Flowchart| f.start(entry).unwrap();
             let before = start(&flows::timeline(&romfs, name).unwrap());
             let after = flows::current(&romfs, &rewrites, name).unwrap();
             let cases = |at: u16| match &after.events[at as usize].kind {
@@ -194,8 +176,8 @@ mod tests {
             let asks = |at: u16, key: Item| {
                 let building = BUILDINGS.iter().find(|b| b.item == key).unwrap();
                 let held = format!("{:?}", flows::params_of(&after.events[at as usize].kind));
-                assert!(held.contains(&flag(building.actor)), "{name}");
-                let [(0, yes), (1, no)] = cases(at)[..] else {
+                assert!(held.contains(&got_flag(building.actor)), "{name}");
+                let [(EventKind::YES, yes), (EventKind::NO, no)] = cases(at)[..] else {
                     panic!("{name} has other answers");
                 };
                 assert_eq!(yes, before, "{name}");

@@ -332,10 +332,7 @@ mod tests {
             return;
         }
         let name = crate::known::actor::SHOOTABLE_DEKU_SEED.get();
-        assert_eq!(
-            ounce_formats::murmur3(name.as_bytes()),
-            zootr_hook::DEKU_SEED
-        );
+        assert_eq!(ounce_formats::murmur3(name), zootr_hook::DEKU_SEED);
     }
 
     #[test]

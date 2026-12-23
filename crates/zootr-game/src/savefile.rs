@@ -328,7 +328,7 @@ pub fn hash_of(name: &str) -> u32 {
     (name.strip_prefix('#'))
         .filter(|hex| hex.len() == 8)
         .and_then(|hex| u32::from_str_radix(hex, 16).ok())
-        .unwrap_or_else(|| murmur3(name.as_bytes()))
+        .unwrap_or_else(|| murmur3(name))
 }
 
 /// Apply `edits` to the save at `path`, keeping the old file next to it as a

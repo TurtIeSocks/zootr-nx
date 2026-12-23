@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use super::*;
+use crate::gamedata::got_item;
 use crate::known::item;
 
 /// The pot's Bools, as its native code names them.
@@ -127,7 +128,7 @@ impl Pot {
                 c if c == b.funcs.count => 0,
                 c if c == b.funcs.hash => {
                     let name = self.text(arg(R::X0));
-                    match name.strip_prefix("IsGet.") {
+                    match got_item(&name) {
                         Some(pouch) if self.owned.contains(pouch) => OWNED,
                         _ => 0,
                     }

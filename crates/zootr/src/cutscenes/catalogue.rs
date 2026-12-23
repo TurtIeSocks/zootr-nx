@@ -90,8 +90,7 @@ impl Catalogue {
                     ..
                 } = &e.kind
                     && flow.actor_of(*actor).queries[*query as usize].contains(&**PLAYED)
-                    && let Some((_, v)) = params.iter().find(|(k, _)| k == flow::EVENT_NAME)
-                    && let Some(s) = v.as_str()
+                    && let Some(s) = flows::param(params, flow::EVENT_NAME)
                 {
                     reads(name, vec![s.into()]);
                 }
@@ -154,7 +153,7 @@ impl Catalogue {
                 .collect();
             let tier = if let Some(r) = readers.first() {
                 Tier::Effects(format!("its played flag is read by {r}"))
-            } else if has_flag && exps.contains(&murmur3(played_flag(name).as_bytes())) {
+            } else if has_flag && exps.contains(&murmur3(played_flag(name))) {
                 Tier::Effects(format!("a {} reads its played flag", flag::BOOL_EXP))
             } else {
                 match all.effects_where(name, changes) {

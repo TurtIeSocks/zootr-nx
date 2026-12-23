@@ -32,7 +32,7 @@ const PACKS: [&Name; 5] = [
 ];
 
 fn grade(name: &str) -> Byml {
-    Byml::U32(murmur3(name.as_bytes()))
+    Byml::U32(murmur3(name))
 }
 
 /// The param, liftable by anyone.

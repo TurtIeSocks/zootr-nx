@@ -9,13 +9,13 @@
 //! Forest Temple and Sheik stood on it until the Prelude of Light. Her song
 //! scene brings its own Sheik, as all her others do.
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use oot_api::{DoorOfTime, Step};
 use ounce_formats::ainb::Patch;
 use ounce_formats::{Actor, Byml, EventKind, Flowchart, Params, Value, murmur3};
 use ounce_romfs::Romfs;
 
-use crate::flows::{self, IS_EXP, Rewrites};
+use crate::flows::{self, IS_EXP, Model, Rewrites};
 use crate::gamedata;
 use crate::graphs::{logic, node, relink};
 use crate::known::{Name, field, flag, flow, map};
@@ -139,34 +139,11 @@ fn start_forest(
     let callers = flow.links_to(adult);
     let mut step = adult;
     for (actor, action, params) in forest.into_iter().rev() {
-        let (actor, action) = flow.action(actor, action);
-        step = flow.push(EventKind::Action {
-            next: Some(step),
-            actor,
-            action,
-            params,
-        });
+        step = flow.act(actor, action, params, Some(step));
     }
-    let asks = flows::switch(sages, IS_EXP).context("the first adult flow asks no BoolExp")?;
-    let asks = flows::model(sages, IS_EXP, asks)?;
-    let (actor, query) = flow.query(&asks.actor, asks.name);
-    let mut params = asks.params;
-    flows::set(
-        &mut params,
-        field::GAME_DATA_NAME,
-        flows::string(FOREST_STARTED.get()),
-    )?;
-    // Case 0 is true.
-    let ask = flow.push(EventKind::Switch {
-        actor,
-        query,
-        params,
-        cases: vec![(0, adult), (1, step)],
-    });
-    for link in callers {
-        flow.link(link, Some(ask))?;
-    }
-    Ok(())
+    let started = [(flows::GAME_DATA, flows::string(FOREST_STARTED.get()))];
+    let ask = Model::first(sages, IS_EXP)?.ask(flow, started, adult, step)?;
+    flow.link_all(callers, Some(ask))
 }
 
 /// Have the Song of Time open the door whatever the quest says: the song's
@@ -175,26 +152,12 @@ fn start_forest(
 fn song(flow: &mut Flowchart) -> Result<()> {
     let run = flows::reachable(flow, field::DOOR_OF_TIME_OPEN_DOOR)?;
     let one = |flow: &Flowchart, what| -> Result<u16> {
-        let found = flows::running(flow, what);
-        let [e] = found
-            .into_iter()
-            .filter(|e| run.contains(e))
-            .collect::<Vec<_>>()[..]
-        else {
-            bail!("the song's flow doesn't run {what:?} once");
-        };
-        Ok(e)
+        let mut found = flows::running(flow, what);
+        found.retain(|e| run.contains(e));
+        flows::one(flow, found, format_args!("{} in the song", what.1))
     };
     let asks = one(flow, IS_EXP)?;
-    let EventKind::Switch { cases, .. } = &flow.events[asks as usize].kind else {
-        unreachable!("a query is a switch")
-    };
-    // Case 0 is true.
-    let past = cases.iter().find(|c| c.0 == 0).map(|c| c.1);
-    ensure!(past.is_some(), "the quest check leads nowhere");
-    for link in flow.links_to(asks) {
-        flow.link(link, past)?;
-    }
+    flow.settle(asks, EventKind::YES)?;
     let step = one(flow, (field::CHALLENGE_SYSTEM_ACTOR, PROGRESS))?;
     flows::step_over(flow, step)
 }
@@ -206,7 +169,7 @@ pub fn game_data(root: &mut Byml, setting: Setting) -> Result<()> {
         return Ok(());
     }
     let values = gamedata::program(root, DEAF)?;
-    let opened = i64::from(murmur3(OPENED.as_bytes()));
+    let opened = i64::from(murmur3(OPENED));
     values.retain(|v| {
         (v.as_array().ok())
             .and_then(|i| i.get(1)?.as_int::<i64>().ok())
@@ -351,12 +314,12 @@ mod tests {
     #[test]
     fn the_altar_takes_the_song_at_any_step() {
         let Some(romfs) = dev_dump() else { return };
-        let deaf = murmur3(DEAF.as_bytes());
+        let deaf = murmur3(DEAF);
         let reads = |setting| {
             let gd = GameData::edited(&romfs, |root| game_data(root, setting)).unwrap();
             (gd.exp_inputs(deaf), gd.expr_of(deaf).unwrap())
         };
-        let opened = murmur3(OPENED.as_bytes());
+        let opened = murmur3(OPENED);
         let (inputs, rule) = reads(Setting::Song);
         assert_eq!(inputs, [opened]);
         assert!(!rule.unwrap().contains('!'), "deaf once it's open");
@@ -419,22 +382,20 @@ mod tests {
             .unwrap()
             .unwrap();
         let adult = flows::only(&flow, SETS_ADULT).unwrap();
-        let ask = flows::switch(&flow, IS_EXP).unwrap();
+        let ask = flows::running(&flow, IS_EXP)[0];
         assert!(
             flows::reachable(&flow, CHILD_TO_ADULT)
                 .unwrap()
                 .contains(&ask)
         );
-        let EventKind::Switch { params, cases, .. } = &flow.events[ask as usize].kind else {
-            unreachable!("a switch runs the query")
-        };
+        let params = flows::params_of(&flow.events[ask as usize].kind).unwrap();
         assert_eq!(
             flows::param(params, field::GAME_DATA_NAME),
             Some(FOREST_STARTED.get())
         );
-        let (started, step) = (cases[0], cases[1]);
-        assert_eq!(started, (0, adult));
-        let EventKind::Action { next, params, .. } = &flow.events[step.1 as usize].kind else {
+        assert_eq!(flow.case(ask, EventKind::YES).unwrap(), adult);
+        let step = flow.case(ask, EventKind::NO).unwrap();
+        let EventKind::Action { next, params, .. } = &flow.events[step as usize].kind else {
             panic!("the step isn't an action")
         };
         assert_eq!(*next, Some(adult));

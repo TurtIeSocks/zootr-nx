@@ -46,20 +46,8 @@ pub(crate) const POUCH: &Name = flow::GET_POUCH_CONTENT;
 /// What the get window says, in order: `DefaultGetMessage`'s two talks.
 /// Both name whatever the last grant did, so they fit any item.
 pub(crate) static GET_LINES: LazyLock<[String; 2]> = LazyLock::new(|| {
-    [
-        format!(
-            "{}/{}:{}",
-            field::EVENT_FLOW_MSG,
-            scene::SY_GET,
-            field::GET_MESSAGE
-        ),
-        format!(
-            "{}/{}:{}",
-            field::EVENT_FLOW_MSG,
-            scene::SY_GET,
-            field::GET_CAPTION
-        ),
-    ]
+    [field::GET_MESSAGE, field::GET_CAPTION]
+        .map(|line| format!("{}/{}:{line}", field::EVENT_FLOW_MSG, scene::SY_GET))
 });
 const TALK: &Name = flow::EVENT_TALK;
 const MESSAGE: &Name = field::MESSAGE_ID;
@@ -68,10 +56,7 @@ pub(crate) const WAIT: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_W
 
 /// `pouch`'s wait, cut to one frame.
 pub(crate) fn frame(pouch: &Flowchart) -> Result<Model> {
-    let at = *flows::running(pouch, WAIT)
-        .first()
-        .with_context(|| format!("{POUCH} never waits"))?;
-    let mut wait = flows::model(pouch, WAIT, at)?;
+    let mut wait = Model::first(pouch, WAIT)?;
     flows::set(&mut wait.params, "Frames", Value::Int(vec![1]))?;
     Ok(wait)
 }
@@ -87,13 +72,12 @@ pub(crate) struct Models<'a> {
 }
 
 impl<'a> Models<'a> {
+    /// Read the two flows, for [`Self::of`] to borrow.
     pub(crate) fn load(romfs: &Romfs) -> Result<ModelCharts> {
-        Ok((
-            flows::timeline(romfs, TEMPLATE)?,
-            flows::timeline(romfs, POUCH)?,
-        ))
+        Ok((template(romfs)?, flows::timeline(romfs, POUCH)?))
     }
 
+    /// The two flows [`Self::load`] read, to copy from.
     pub(crate) fn of(template: &'a Flowchart, pouch: &'a Flowchart) -> Self {
         Self { template, pouch }
     }
@@ -106,9 +90,9 @@ impl<'a> Models<'a> {
         let mut first = next;
         for id in GET_LINES.iter().rev() {
             let (actor, params) = told(self.pouch, id)?;
-            first = Some(action(flow, actor, TALK, params.clone(), first));
+            first = Some(flow.act(actor, TALK, params.clone(), first));
         }
-        Ok(action(flow, grant, GRANT.1, params, first))
+        Ok(flow.act(grant, GRANT.1, params, first))
     }
 }
 
@@ -124,23 +108,6 @@ fn told<'a>(pouch: &'a Flowchart, id: &str) -> Result<(&'a Actor, &'a Params)> {
             _ => None,
         })
         .with_context(|| format!("{POUCH} never shows {id}"))
-}
-
-/// Push `actor.action(params)` onto `flow`, going on to `next`.
-fn action(
-    flow: &mut Flowchart,
-    actor: &Actor,
-    action: &str,
-    params: Params,
-    next: Option<u16>,
-) -> u16 {
-    let (actor, action) = flow.action(actor, action);
-    flow.push(EventKind::Action {
-        next,
-        actor,
-        action,
-        params,
-    })
 }
 
 /// The giverless get: Link holds the item up, as a gift with no giver does
@@ -160,9 +127,7 @@ pub(crate) fn held(romfs: &Romfs) -> Result<EventKind> {
         .find(|k| matches!(k, EventKind::SubFlow { entry_point, .. } if entry_point == GET.get()))
         .with_context(|| format!("{GIVER} never calls {GET}"))?
         .clone();
-    if let EventKind::SubFlow { next, .. } = &mut call {
-        *next = None;
-    }
+    call.set_next(None);
     Ok(call)
 }
 
@@ -176,11 +141,7 @@ pub(crate) fn holding(call: &EventKind, item: &str, next: Option<u16>) -> Result
         bail!("{GIVER}'s {GET} isn't a call");
     };
     *then = next;
-    let name = params
-        .iter_mut()
-        .find(|(k, _)| k == field::ACTOR_NAME.get());
-    name.with_context(|| format!("{GIVER}'s {GET} names no actor"))?
-        .1 = flows::string(item);
+    flows::set(params, field::ACTOR_NAME, flows::string(item))?;
     Ok(call)
 }
 

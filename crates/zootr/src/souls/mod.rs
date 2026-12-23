@@ -5,17 +5,18 @@
 //! so the game counts nothing. Its `IsGet`, which the game's own grant
 //! sets as it's found, says Link holds it, and brings its boss ([`gate`]).
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
+use oot_api::Placement;
 use ounce_formats::{Byml, Texture, redraw, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
 use crate::colors::paint::{self, Color};
-use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
-use crate::known::{Name, ours};
+use crate::known::ours::name;
+use crate::known::{Name, actor};
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
 
@@ -26,75 +27,129 @@ use look::ICON;
 
 /// One soul.
 pub struct Soul {
-    pub name: &'static str,
+    pub name: &'static Name,
     /// What the item list calls it.
     pub english: &'static str,
     /// Its get's second line: who waits where.
     caption: &'static str,
     color: Color,
+    /// Its boss as the enemy dictionary shows it ([`mini`]).
+    shown: &'static Name,
+    /// What stands only once it's found ([`gate`]): the boss, its parts, and
+    /// the box that starts its intro.
+    waits: &'static [Placement],
     /// The setting that puts it in the pool.
     setting: Setting,
 }
 
-const fn boss(
-    name: &'static str,
-    english: &'static str,
-    caption: &'static str,
-    color: Color,
-) -> Soul {
-    Soul {
-        name,
-        english,
-        caption,
-        color,
-        setting: Setting::ShuffleBossSouls,
-    }
-}
-
 /// Every soul. Twinrova's is Koume's and Kotake's too, and Ganon's is
 /// Ganondorf's.
-#[rustfmt::skip]
 pub const SOULS: [Soul; 9] = [
-    boss(ours::SOUL_GOHMA, "Gohma's Soul", "Now Gohma waits in the Great Deku Tree.", [150, 200, 60]),
-    boss(ours::SOUL_KING_DODONGO, "King Dodongo's Soul", "Now King Dodongo waits in Dodongo's Cavern.", [200, 100, 40]),
-    boss(ours::SOUL_BARINADE, "Barinade's Soul", "Now Barinade waits inside Jabu-Jabu's Belly.", [110, 220, 220]),
-    boss(ours::SOUL_PHANTOM_GANON, "Phantom Ganon's Soul", "Now Phantom Ganon waits in the Forest Temple.", [60, 160, 90]),
-    boss(ours::SOUL_VOLVAGIA, "Volvagia's Soul", "Now Volvagia waits in the Fire Temple.", [240, 60, 30]),
-    boss(ours::SOUL_MORPHA, "Morpha's Soul", "Now Morpha waits in the Water Temple.", [60, 120, 240]),
-    boss(ours::SOUL_BONGO_BONGO, "Bongo Bongo's Soul", "Now Bongo Bongo waits in the Shadow Temple.", [150, 80, 200]),
-    boss(ours::SOUL_TWINROVA, "Twinrova's Soul", "Now Koume and Kotake wait in the Spirit Temple.", [240, 150, 200]),
     Soul {
-        setting: Setting::ShuffleGanonsSoul,
-        ..boss(ours::SOUL_GANON, "Ganon's Soul", "Now Ganondorf waits in Ganon's Castle.", [150, 20, 30])
+        name: name::SOUL_GOHMA,
+        english: "Gohma's Soul",
+        caption: "Now Gohma waits in the Great Deku Tree.",
+        color: [150, 200, 60],
+        shown: actor::ENEMY_DUNGEON_BOSS_GOHMA_DICTIONARY,
+        waits: &[Placement::Gohma, Placement::GohmaBox],
+        setting: Setting::ShuffleBossSouls,
     },
-];
-
-pub const GOHMA: &Name = ours::name::SOUL_GOHMA;
-pub const KING_DODONGO: &Name = ours::name::SOUL_KING_DODONGO;
-pub const BARINADE: &Name = ours::name::SOUL_BARINADE;
-pub const PHANTOM_GANON: &Name = ours::name::SOUL_PHANTOM_GANON;
-pub const VOLVAGIA: &Name = ours::name::SOUL_VOLVAGIA;
-pub const MORPHA: &Name = ours::name::SOUL_MORPHA;
-pub const BONGO_BONGO: &Name = ours::name::SOUL_BONGO_BONGO;
-pub const TWINROVA: &Name = ours::name::SOUL_TWINROVA;
-pub const GANON: &Name = ours::name::SOUL_GANON;
-/// Every soul's actor, in [`SOULS`]' order.
-pub const ACTORS: [&Name; SOULS.len()] = [
-    GOHMA,
-    KING_DODONGO,
-    BARINADE,
-    PHANTOM_GANON,
-    VOLVAGIA,
-    MORPHA,
-    BONGO_BONGO,
-    TWINROVA,
-    GANON,
+    Soul {
+        name: name::SOUL_KING_DODONGO,
+        english: "King Dodongo's Soul",
+        caption: "Now King Dodongo waits in Dodongo's Cavern.",
+        color: [200, 100, 40],
+        shown: actor::ENEMY_DUNGEON_BOSS_DODONGO_DICTIONARY,
+        waits: &[Placement::KingDodongo, Placement::KingDodongoBox],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_BARINADE,
+        english: "Barinade's Soul",
+        caption: "Now Barinade waits inside Jabu-Jabu's Belly.",
+        color: [110, 220, 220],
+        shown: actor::ENEMY_DUNGEON_BOSS_BARINADE_DICTIONARY,
+        // His door asks instead of a box.
+        waits: &[Placement::Barinade],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_PHANTOM_GANON,
+        english: "Phantom Ganon's Soul",
+        caption: "Now Phantom Ganon waits in the Forest Temple.",
+        color: [60, 160, 90],
+        shown: actor::ENEMY_DUNGEON_BOSS_PHANTOM_GANON_DICTIONARY,
+        waits: &[Placement::PhantomGanon, Placement::PhantomGanonBox],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_VOLVAGIA,
+        english: "Volvagia's Soul",
+        caption: "Now Volvagia waits in the Fire Temple.",
+        color: [240, 60, 30],
+        shown: actor::ENEMY_DUNGEON_BOSS_VOLVAGIA_DICTIONARY,
+        waits: &[Placement::Volvagia, Placement::VolvagiaBox],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_MORPHA,
+        english: "Morpha's Soul",
+        caption: "Now Morpha waits in the Water Temple.",
+        color: [60, 120, 240],
+        shown: actor::ENEMY_DUNGEON_BOSS_MORPHA_DICTIONARY,
+        waits: &[Placement::Morpha, Placement::MorphaBox],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_BONGO_BONGO,
+        english: "Bongo Bongo's Soul",
+        caption: "Now Bongo Bongo waits in the Shadow Temple.",
+        color: [150, 80, 200],
+        shown: actor::ENEMY_DUNGEON_BOSS_BONGO_BONGO_DICTIONARY,
+        waits: &[
+            Placement::BongoBongoRightHand,
+            Placement::BongoBongo,
+            Placement::BongoBongoLeftHand,
+            Placement::BongoBongoBox,
+        ],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_TWINROVA,
+        english: "Twinrova's Soul",
+        caption: "Now Koume and Kotake wait in the Spirit Temple.",
+        color: [240, 150, 200],
+        shown: actor::ENEMY_DUNGEON_BOSS_TWINROVA_DICTIONARY,
+        waits: &[
+            Placement::Koume,
+            Placement::Kotake,
+            Placement::Twinrova,
+            Placement::TwinrovaBox,
+        ],
+        setting: Setting::ShuffleBossSouls,
+    },
+    Soul {
+        name: name::SOUL_GANON,
+        english: "Ganon's Soul",
+        caption: "Now Ganondorf waits in Ganon's Castle.",
+        color: [150, 20, 30],
+        // The beast he turns into.
+        shown: actor::ENEMY_DUNGEON_BOSS_GANON_DICTIONARY,
+        // Ganondorf (his door asks), Ganon's two halves, and the box in the
+        // final battle's field.
+        waits: &[
+            Placement::Ganondorf,
+            Placement::GanonSecondHalf,
+            Placement::GanonFirstHalf,
+            Placement::GanonBox,
+        ],
+        setting: Setting::ShuffleGanonsSoul,
+    },
 ];
 
 /// The soul `item` is, with its number, counting from 1.
 fn numbered(item: &str) -> Option<(usize, &'static Soul)> {
-    let at = SOULS.iter().position(|s| s.name == item)?;
-    Some((at + 1, &SOULS[at]))
+    (1..).zip(&SOULS).find(|(_, s)| s.name == item)
 }
 
 /// Whether `item` is a boss's soul.
@@ -104,15 +159,13 @@ pub fn is_soul(item: &str) -> bool {
 
 /// The souls `new_game` adds to the pool.
 pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> {
-    let on = SOULS.map(|s| new_game.on.has(s.setting).then_some(s.name));
+    let on = SOULS.map(|s| new_game.on.has(s.setting).then_some(s.name.get()));
     on.into_iter().flatten()
 }
 
 /// The souls `new_game` doesn't shuffle: each boss is there without one.
 pub fn unshuffled(new_game: &NewGame) -> impl Iterator<Item = &'static Name> + use<> {
-    let off = std::array::from_fn::<_, { SOULS.len() }, _>(|at| {
-        (!new_game.on.has(SOULS[at].setting)).then_some(ACTORS[at])
-    });
+    let off = SOULS.map(|s| (!new_game.on.has(s.setting)).then_some(s.name));
     off.into_iter().flatten()
 }
 
@@ -123,9 +176,9 @@ fn made<'a>(
     items: impl Iterator<Item = &'a str>,
 ) -> Vec<(usize, &'static Soul)> {
     let placed: Vec<&str> = items.filter(|i| is_soul(i)).collect();
-    (SOULS.iter().enumerate())
-        .filter(|(_, s)| new_game.on.has(s.setting) || placed.contains(&s.name))
-        .map(|(at, s)| (at + 1, s))
+    (1..)
+        .zip(&SOULS)
+        .filter(|(_, s)| new_game.on.has(s.setting) || placed.contains(&s.name.get()))
         .collect()
 }
 
@@ -161,11 +214,7 @@ pub fn write<'a>(
 
 /// Writes every soul.
 pub fn write_all(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
-    let all: Vec<_> = SOULS
-        .iter()
-        .enumerate()
-        .map(|(at, s)| (at + 1, s))
-        .collect();
+    let all: Vec<_> = (1..).zip(&SOULS).collect();
     write_each(romfs, builder, tables, &all)
 }
 
@@ -185,15 +234,13 @@ fn write_each(
         let model = mini::write(romfs, builder, n)?;
         copied(soul, &model).write(romfs, builder, tables, &key, &KeyModes::default())?;
         // Heaps as big as the dictionary's for its boss's model.
-        tables.take(soul.name, mini::BOSSES[n - 1], &[] as &[&str])?;
+        tables.take(soul.name, soul.shown, &[] as &[&str])?;
         let icon = redraw(&art, &unbottled(&bottled, soul.color).rgba, |_, _| false)?;
         let path = format!("{}{}.bntx.zs", crate::sprites::ICONS, soul.name);
         builder.add(&path, &icon, ICON)?;
     }
-    let names: Vec<String> = souls.iter().map(|(_, s)| s.name.to_owned()).collect();
-    let plain = tables.plain_deal(&names)?;
-    ensure!(plain == names.len(), "{plain} soul rows of {}", names.len());
-    Ok(())
+    let names: Vec<String> = souls.iter().map(|(_, s)| s.name.to_string()).collect();
+    tables.plain_deal(&names)
 }
 
 /// Every soul's model, as the seed writes it: its name and bytes.
@@ -210,26 +257,14 @@ pub fn game_data<'a>(
     items: impl Iterator<Item = &'a str>,
 ) -> Result<()> {
     let names: Vec<String> = (made(new_game, items).iter())
-        .map(|(_, s)| s.name.to_owned())
+        .map(|(_, s)| s.name.to_string())
         .collect();
-    join(root, &names)
+    gamedata::join_structs(root, SMALL.get(), &names)
 }
 
 /// [`game_data`] for every soul.
 pub fn all_game_data(root: &mut Byml) -> Result<()> {
-    join(root, &SOULS.map(|s| s.name.to_owned()))
-}
-
-fn join(root: &mut Byml, names: &[String]) -> Result<()> {
-    match names.is_empty() {
-        true => Ok(()),
-        false => gamedata::join_structs(root, SMALL.get(), names, &[gamedata::IS_GET]),
-    }
-}
-
-/// The flag that says Link holds soul `name`.
-pub fn flag(name: &str) -> String {
-    format!("{}.{name}", gamedata::IS_GET)
+    gamedata::join_structs(root, SMALL.get(), &SOULS.map(|s| s.name.to_string()))
 }
 
 /// The text each soul the seed has shows, in the small key's lines' places.
@@ -240,16 +275,9 @@ pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) ->
             format!("You got {}!", s.english),
             s.caption.to_owned(),
         ];
-        TEXT_PARTS.iter().zip(lines).map(|(part, line)| CopyLine {
-            label: format!("{}{part}", s.name),
-            sources: vec![format!("{SMALL}{part}")],
-            says: Says::Text(line),
-        })
+        CopyLine::get_text(s.name, SMALL, lines.map(Says::Text))
     });
-    Copies {
-        file: POUCH_TEXT,
-        new: new.collect(),
-    }
+    Copies::of_items(new)
 }
 
 /// `item`'s icon, decoded, if it's a soul.
@@ -354,7 +382,10 @@ mod tests {
         needs_names!();
         assert_eq!(souls(&game(&[])), Vec::<&str>::new());
         assert_eq!(souls(&game(&[Setting::ShuffleBossSouls])).len(), 8);
-        assert_eq!(souls(&game(&[Setting::ShuffleGanonsSoul])), [GANON.get()]);
+        assert_eq!(
+            souls(&game(&[Setting::ShuffleGanonsSoul])),
+            [name::SOUL_GANON.get()]
+        );
         assert_eq!(
             souls(&game(&[
                 Setting::ShuffleBossSouls,
@@ -372,10 +403,10 @@ mod tests {
         needs_names!();
         let off = game(&[]);
         assert!(made(&off, std::iter::empty()).is_empty());
-        let placed = made(&off, [MORPHA.get(), "Item_Fake"].into_iter());
+        let placed = made(&off, [name::SOUL_MORPHA.get(), "Item_Fake"].into_iter());
         assert_eq!(placed.iter().map(|(n, _)| *n).collect::<Vec<_>>(), [6]);
         let both = game(&[Setting::ShuffleBossSouls]);
-        assert_eq!(made(&both, [MORPHA.get()].into_iter()).len(), 8);
+        assert_eq!(made(&both, [name::SOUL_MORPHA.get()].into_iter()).len(), 8);
     }
 
     #[test]
@@ -398,23 +429,22 @@ mod tests {
     #[test]
     fn every_soul_is_ours() {
         needs_names!();
-        for (at, soul) in SOULS.iter().enumerate() {
+        for soul in SOULS {
             assert!(is_ours(soul.name) && soul.name.starts_with(MADE));
-            assert_eq!(ACTORS[at].get(), soul.name);
         }
     }
 
     /// What beats each boss: the soul and the items that do it.
     fn beaten() -> [(Beat, &'static Name, Era); 8] {
         [
-            (Beat::Gohma, GOHMA, Era::Child),
-            (Beat::KingDodongo, KING_DODONGO, Era::Child),
-            (Beat::Barinade, BARINADE, Era::Child),
-            (Beat::PhantomGanon, PHANTOM_GANON, Era::Adult),
-            (Beat::Volvagia, VOLVAGIA, Era::Adult),
-            (Beat::Morpha, MORPHA, Era::Adult),
-            (Beat::BongoBongo, BONGO_BONGO, Era::Adult),
-            (Beat::Twinrova, TWINROVA, Era::Adult),
+            (Beat::Gohma, name::SOUL_GOHMA, Era::Child),
+            (Beat::KingDodongo, name::SOUL_KING_DODONGO, Era::Child),
+            (Beat::Barinade, name::SOUL_BARINADE, Era::Child),
+            (Beat::PhantomGanon, name::SOUL_PHANTOM_GANON, Era::Adult),
+            (Beat::Volvagia, name::SOUL_VOLVAGIA, Era::Adult),
+            (Beat::Morpha, name::SOUL_MORPHA, Era::Adult),
+            (Beat::BongoBongo, name::SOUL_BONGO_BONGO, Era::Adult),
+            (Beat::Twinrova, name::SOUL_TWINROVA, Era::Adult),
         ]
     }
 
@@ -448,7 +478,7 @@ mod tests {
                 };
                 let mut have = all_but_souls();
                 assert!(met(&off, &have), "{boss}, souls unshuffled");
-                let others = ACTORS.iter().filter(|s| **s != soul);
+                let others = SOULS.iter().map(|s| s.name).filter(|s| *s != soul);
                 others.for_each(|s| have.add(s));
                 assert!(!met(&on, &have), "{boss} on the other souls");
                 have.add(soul);

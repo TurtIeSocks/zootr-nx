@@ -2,34 +2,24 @@
 //! a bag or quiver the giver asks about, and the waits and gates in his way.
 
 use super::*;
+use crate::flows::Model;
+use crate::gamedata::got_item;
+
+/// The events of `flow` asking whether a wait is over.
+fn waits(flow: &Flowchart) -> Vec<u16> {
+    flow.matching(|e| match e {
+        EventKind::Switch { actor, query, .. } => {
+            flow.actor_of(*actor).queries[*query as usize].contains(&**ELAPSED)
+        }
+        _ => false,
+    })
+}
 
 /// Answer every `ELAPSED` query in `flow` as over, so nothing waits.
 pub(super) fn waited(flow: &mut Flowchart) -> Result<()> {
-    let over = |flow: &Flowchart, i: u16| match &flow.events[i as usize].kind {
-        EventKind::Switch {
-            actor,
-            query,
-            cases,
-            ..
-        } if flow.actor_of(*actor).queries[*query as usize].contains(&**ELAPSED) => {
-            goes_on(cases, 0)
-        }
-        _ => None,
-    };
-    let waits: Vec<u16> = (0..flow.events.len() as u16)
-        .filter(|&i| over(flow, i).is_some())
-        .collect();
+    let waits = waits(flow);
     ensure!(!waits.is_empty(), "{} never waits", flow.name);
-    for &wait in &waits {
-        let mut to = over(flow, wait);
-        while let Some(next) = to.and_then(|t| over(flow, t)) {
-            to = Some(next);
-        }
-        for link in flow.links_to(wait) {
-            flow.link(link, to)?;
-        }
-    }
-    Ok(())
+    (waits.into_iter()).try_for_each(|wait| flow.settle(wait, EventKind::YES))
 }
 
 /// The switches the fountain melody runs that read Din's Fire.
@@ -49,14 +39,7 @@ pub(super) fn ungated(flow: &mut Flowchart) -> Result<()> {
     let &[gate] = &din_gates(flow)?[..] else {
         bail!("{} gates on Din's Fire not exactly once", flow.name);
     };
-    let EventKind::Switch { cases, .. } = &flow.events[gate as usize].kind else {
-        unreachable!("din_gates found a switch");
-    };
-    let open = goes_on(cases, 0).context("the Din's Fire gate has no case 0")?;
-    for link in flow.links_to(gate) {
-        flow.link(link, Some(open))?;
-    }
-    Ok(())
+    flow.settle(gate, EventKind::YES)
 }
 
 /// Send every link to `at` to `to` instead, at least one.
@@ -66,12 +49,7 @@ pub(super) fn relink(flow: &mut Flowchart, at: u16, callers: Vec<Link>, to: u16)
         "{} never reaches event {at}",
         flow.name
     );
-    callers.into_iter().try_for_each(|l| flow.link(l, Some(to)))
-}
-
-/// Where a switch with `cases` goes on case `n`.
-pub(super) fn goes_on(cases: &[(u32, u16)], n: u32) -> Option<u16> {
-    cases.iter().find(|c| c.0 == n).map(|c| c.1)
+    flow.link_all(callers, Some(to))
 }
 
 /// Every entry point of `flow` ends at once.
@@ -94,22 +72,10 @@ fn pouch_call(e: &EventKind) -> Option<(&str, Option<&str>)> {
 
 /// `flow`'s one call to `GetPouchContent::<entry>`, naming `name` if given.
 pub(super) fn only_call(flow: &Flowchart, entry: &str, name: Option<&str>) -> Result<u16> {
-    let calls: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| {
-            pouch_call(&e.kind)
-                .is_some_and(|(at, n)| at == entry && name.is_none_or(|w| n == Some(w)))
-        })
-        .map(|(i, _)| i)
-        .collect();
-    match calls[..] {
-        [at] => Ok(at),
-        _ => bail!(
-            "{} calls {POUCH}::{entry} {} times, not once",
-            flow.name,
-            calls.len()
-        ),
-    }
+    let calls = flow.matching(|e| {
+        pouch_call(e).is_some_and(|(at, n)| at == entry && name.is_none_or(|w| n == Some(w)))
+    });
+    flows::one(flow, calls, format_args!("calls to {POUCH}::{entry}"))
 }
 
 pub(super) fn in_place(flow: &mut Flowchart, item: &str) -> Result<()> {
@@ -164,24 +130,20 @@ fn undress(entry_point: &mut String) {
 
 /// The events that make any of `calls`.
 pub(super) fn calls_to(flow: &Flowchart, calls: &[Call]) -> Vec<u16> {
-    (0u16..)
-        .zip(&flow.events)
-        .filter(|(_, e)| match &e.kind {
-            EventKind::SubFlow {
-                flowchart,
-                entry_point,
-                ..
-            } => calls.iter().any(|&Call(chart, entry)| {
-                entry_point == entry
-                    && match chart {
-                        None => is_local(flow, flowchart),
-                        Some(chart) => flowchart == chart,
-                    }
-            }),
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect()
+    flow.matching(|e| match e {
+        EventKind::SubFlow {
+            flowchart,
+            entry_point,
+            ..
+        } => calls.iter().any(|&Call(chart, entry)| {
+            entry_point == entry
+                && match chart {
+                    None => is_local(flow, flowchart),
+                    Some(chart) => flowchart == chart,
+                }
+        }),
+        _ => false,
+    })
 }
 
 /// Rename `from` to `to` in every call to `call` naming it, at least one.
@@ -251,36 +213,9 @@ pub(super) fn ask_own_bool(flow: &mut Flowchart, held: &str, name: &str) -> Resu
         .find(|(_, p)| param(p, ACTOR) == Some(held))
         .with_context(|| format!("{} never asks for {held}", flow.name))?
         .0;
-    let EventKind::Switch { cases, .. } = &flow.events[at as usize].kind else {
-        unreachable!("the question was found as a switch");
-    };
-    // Case 0 is the Bool set, as it was the item held.
-    flow.events[at as usize].kind = bool_switch(flow, name, cases.clone())?;
-    Ok(())
+    let cases = flow.events[at as usize].kind.cases().to_vec();
+    Model::first(flow, IS_BOOL)?.replace(flow, at, [(GAME_DATA, string(name))], cases)
 }
-
-/// A query on `flow`'s Bool `name` with `cases`, modelled on the flow's
-/// first Bool query. Case 0 is true.
-pub(super) fn bool_switch(
-    flow: &mut Flowchart,
-    name: &str,
-    cases: Vec<(u32, u16)>,
-) -> Result<EventKind> {
-    let asks =
-        flows::switch(flow, IS_BOOL).with_context(|| format!("{} asks no Bool", flow.name))?;
-    let asks = flows::model(flow, IS_BOOL, asks)?;
-    let mut params = asks.params;
-    flows::set(&mut params, GAME_DATA, string(name))?;
-    let (actor, query) = flow.query(&asks.actor, asks.name);
-    Ok(EventKind::Switch {
-        actor,
-        query,
-        params,
-        cases,
-    })
-}
-
-pub(super) use crate::flows::set_true;
 
 /// Set the gift's own Bool `name` right after each call to `call`, at
 /// least one, so the gift is given once. A dressed call becomes `PLAIN`.
@@ -297,7 +232,7 @@ pub(super) fn set_own_bool(flow: &mut Flowchart, call: &[Call], name: &str) -> R
             unreachable!("calls_to finds sub-flows");
         };
         undress(entry_point);
-        crate::flows::set_true_after(flow, i, name)?;
+        set_true_after(flow, i, name)?;
     }
     Ok(())
 }
@@ -330,19 +265,12 @@ pub(super) fn leaves(link: &Link) -> Option<u16> {
 /// The event of `flow` giving `keep`, the one sub-flow call naming it that
 /// another gift hasn't `taken`.
 pub(super) fn giving(flow: &Flowchart, keep: &str, taken: &BTreeSet<u16>) -> Result<u16> {
-    let calls: Vec<u16> = (0u16..)
-        .zip(&flow.events)
-        .filter(|(i, _)| !taken.contains(i))
-        .filter(|(_, e)| match &e.kind {
-            EventKind::SubFlow { params, .. } => names_item(params, &[keep]),
-            _ => false,
-        })
-        .map(|(i, _)| i)
-        .collect();
-    match calls[..] {
-        [call] => Ok(call),
-        _ => bail!("{} gives {keep} {} times, not once", flow.name, calls.len()),
-    }
+    let mut calls = flow.matching(|e| match e {
+        EventKind::SubFlow { params, .. } => names_item(params, &[keep]),
+        _ => false,
+    });
+    calls.retain(|call| !taken.contains(call));
+    flows::one(flow, calls, format_args!("events giving {keep}"))
 }
 
 /// The events of `flow` asking whether Link holds a level of the `ask`
@@ -355,7 +283,7 @@ pub(super) fn asked(flow: &Flowchart, ask: &str, call: u16) -> Vec<u16> {
                 [ACTOR, field::GAME_DATA_NAME]
                     .iter()
                     .filter_map(|k| param(params, k))
-                    .any(|n| n.strip_prefix(IS_GET).unwrap_or(n).starts_with(ask))
+                    .any(|n| got_item(n).unwrap_or(n).starts_with(ask))
                     && flows::reachable_from(flow, Some(*i)).contains(&call)
             }
             _ => false,
@@ -396,7 +324,7 @@ pub(super) fn one_of(
         flow.name
     );
     let to = runs.unwrap_or(call);
-    links.into_iter().try_for_each(|l| flow.link(l, Some(to)))
+    flow.link_all(links, Some(to))
 }
 
 #[cfg(test)]
@@ -458,9 +386,7 @@ mod tests {
 
     /// Whether any entry point of `flow` reaches a call naming `item`.
     fn gives(flow: &Flowchart, item: &str) -> bool {
-        let reached: BTreeSet<u16> = (flow.entry_points.iter())
-            .flat_map(|e| flows::reachable_from(flow, e.main))
-            .collect();
+        let reached = flows::reached(flow);
         (0u16..).zip(&flow.events).any(|(i, e)| match &e.kind {
             EventKind::SubFlow { params, .. } => {
                 reached.contains(&i) && names_item(params, &[item])
@@ -490,9 +416,7 @@ mod tests {
             );
             assert!(!asks.is_empty(), "{}", gift.giver);
             one_of(&mut flow, line, gift.item, &BTreeSet::new()).unwrap();
-            let reached: BTreeSet<u16> = (flow.entry_points.iter())
-                .flat_map(|e| flows::reachable_from(&flow, e.main))
-                .collect();
+            let reached = flows::reached(&flow);
             let still: Vec<_> = asks.iter().filter(|q| reached.contains(q)).collect();
             assert!(still.is_empty(), "{}: {still:?} still asked", gift.giver);
             assert!(gives(&flow, gift.item), "{} never gives it", gift.giver);
@@ -536,16 +460,6 @@ mod tests {
             return;
         };
         let mut flow = flows::load(&romfs, BIGGORON).unwrap().unwrap();
-        let waits = |f: &Flowchart| -> Vec<u16> {
-            (0..f.events.len() as u16)
-                .filter(|&i| match &f.events[i as usize].kind {
-                    EventKind::Switch { actor, query, .. } => {
-                        f.actor_of(*actor).queries[*query as usize].contains(&**ELAPSED)
-                    }
-                    _ => false,
-                })
-                .collect()
-        };
         let before = waits(&flow);
         assert!(!before.is_empty());
         waited(&mut flow).unwrap();
@@ -573,10 +487,7 @@ mod tests {
         let gates = din_gates(&flow).unwrap();
         assert_eq!(gates.len(), 1, "{gates:?}");
         let gate = gates[0];
-        let EventKind::Switch { cases, .. } = &flow.events[gate as usize].kind else {
-            panic!("#{gate} is no switch");
-        };
-        let open = cases.iter().find(|c| c.0 == 0).unwrap().1;
+        let open = flow.case(gate, EventKind::YES).unwrap();
         assert!(!flow.links_to(gate).is_empty());
         let before = flows::reachable(&flow, FOUNTAIN_ENTRY).unwrap();
         assert!(

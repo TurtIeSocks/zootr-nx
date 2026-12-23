@@ -166,7 +166,7 @@ mod tests {
     fn the_saved_entries_hashes_are_their_names() {
         use zootr_hook::ui::znx::{HIDE_DONE, SORT_DOWN, SORT_KEY};
         for (name, hash) in [SORT_KEY, SORT_DOWN, HIDE_DONE] {
-            assert_eq!(ounce_formats::murmur3(name.as_bytes()), hash, "{name}");
+            assert_eq!(ounce_formats::murmur3(name), hash, "{name}");
         }
     }
 

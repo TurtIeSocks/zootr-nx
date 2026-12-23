@@ -11,11 +11,11 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::dev::{Dev, distance};
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, got_item};
 use crate::live::Memory;
 use crate::per_dump::PerDump;
 use crate::warp::{self, Placement};
-use crate::{gamedata, nearest, progressive, recorder, starting};
+use crate::{nearest, progressive, recorder, starting};
 
 /// How many names a find lists.
 pub const MOST: usize = 20;
@@ -326,7 +326,7 @@ fn gathered(romfs: &Romfs) -> Result<Arc<(Vec<String>, Vec<String>)>> {
 /// The item names of `gd` a find of items looks through, sorted: the
 /// names `give` takes, the `--start` words and the progressive ids.
 pub fn listed(gd: &GameData) -> Vec<String> {
-    let given = (gd.names()).filter_map(|n| n.strip_prefix(gamedata::IS_GET)?.strip_prefix('.'));
+    let given = (gd.names()).filter_map(got_item);
     let items = (given.map(str::to_owned))
         .chain(starting::word_list())
         .chain(progressive::ids())

@@ -7,16 +7,13 @@ use anyhow::Result;
 
 use super::Term;
 use crate::bottles;
-use crate::gamedata::GameData;
-use crate::gamedata::MAX_LIFE;
+use crate::gamedata::{GameData, MAX_LIFE};
 use crate::known::{actor, item};
 use crate::rules::Need;
 use crate::starting::{BASE_HEARTS, CONTAINERS, LIFE_PER_HEART, MAX_PIECES, PER_HEART};
 
 /// The hearts word, counted as `item:hearts*N`.
 pub const HEARTS: &str = "item:hearts";
-/// The most hearts Link can have.
-pub const MOST_HEARTS: i32 = BASE_HEARTS + CONTAINERS + MAX_PIECES / PER_HEART;
 
 /// A word the game keeps no count for.
 #[derive(Clone, Copy, Debug, PartialEq)]

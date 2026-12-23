@@ -1,4 +1,5 @@
 use super::*;
+use crate::gamedata::got_flag;
 use crate::known::{actor, item};
 
 #[test]
@@ -84,7 +85,7 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
                 }
                 call if call == b.funcs.hash => {
                     let arg = m.uc.reg_read(R::X0).unwrap();
-                    let owned = format!("IsGet.{quiver}\0");
+                    let owned = format!("{}\0", got_flag(quiver));
                     let mut text = vec![0; owned.len()];
                     m.uc.mem_read(arg, &mut text).unwrap();
                     if text == owned.as_bytes() { 123 } else { 42 }

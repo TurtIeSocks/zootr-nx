@@ -112,7 +112,7 @@ fn sung(chart: &Flowchart, start: Option<u16>) -> BTreeMap<u16, &'static str> {
             {
                 todo.extend(cases.iter().filter(|c| c.0 != 0).map(|c| c.1));
             }
-            kind => todo.extend(flows::successors(kind)),
+            kind => todo.extend(kind.after()),
         }
     }
     (runs.difference(&open)).map(|&e| (e, song)).collect()
@@ -300,7 +300,7 @@ fn quest(
     if !asks && !quests::moves(class) {
         return;
     }
-    let Some((_, named)) = params.iter().find(|(k, _)| k == field::CHALLENGE_NAME) else {
+    let Some(named) = flows::held(params, field::CHALLENGE_NAME) else {
         return;
     };
     let step = (flows::param(params, field::STEP_NAME))
@@ -318,11 +318,10 @@ fn quest(
 /// An action's short name, with the value it sets and the array index.
 fn label(action: &str, params: &Params) -> String {
     let mut label = short(action).to_owned();
-    if let Some((_, v)) = params.iter().find(|(k, _)| k == field::VALUE) {
+    if let Some(v) = flows::held(params, field::VALUE) {
         label.push_str(&format!(" = {}", flows::value(v)));
     }
-    if let Some((_, Value::Int(i))) = params.iter().find(|(k, _)| k == field::INDEX)
-        && let [i] = i[..]
+    if let Some(i) = flows::int(params, field::INDEX)
         && i >= 0
     {
         label.push_str(&format!(" [{i}]"));

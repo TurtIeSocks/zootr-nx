@@ -134,7 +134,7 @@ impl Flows {
     fn has_entry(&self, flow: &str, entry: &str) -> bool {
         self.charts
             .get(flow)
-            .is_some_and(|f| f.entry_points.iter().any(|e| e.name == entry))
+            .is_some_and(|f| f.entry(entry).is_some())
     }
 
     /// Where an event name points, tried in order:
@@ -294,13 +294,13 @@ impl Walk<'_> {
     /// Record what event `index` of `chart` does itself, following calls and
     /// transitions into other flows, and return the events it runs next.
     fn step(&mut self, flow: &str, chart: &Flowchart, index: u16, args: &Bindings) -> Vec<u16> {
-        let mut next = Vec::new();
-        match &chart.events[index as usize].kind {
+        let kind = &chart.events[index as usize].kind;
+        match kind {
             EventKind::Action {
-                next: n,
                 actor,
                 action,
                 params,
+                ..
             } => {
                 let actor = chart.actor_of(*actor);
                 let action = &actor.actions[*action as usize];
@@ -320,44 +320,31 @@ impl Walk<'_> {
                 }
                 for (name, key) in FOLLOW {
                     if action == name
-                        && let Some(target) = params.iter().find(|(k, _)| k == key)
+                        && let Some(target) = flows::held(params, key)
                     {
-                        let target = text(&target.1, args);
+                        let target = text(target, args);
                         let target = target.trim_matches('"');
                         for (f, e) in self.flows.resolve(target) {
                             self.entry(f, e, &Bindings::new());
                         }
                     }
                 }
-                next.extend(*n);
             }
-            EventKind::Switch { cases, .. } => next.extend(cases.iter().map(|c| c.1)),
-            EventKind::Fork { join, branches } => {
-                next.extend(branches);
-                next.push(*join);
-            }
-            EventKind::Join { next: n } => next.extend(*n),
             EventKind::SubFlow {
-                next: n,
                 params,
                 flowchart,
                 entry_point,
-            } => {
-                self.call(flow, flowchart, entry_point, params, args);
-                next.extend(*n);
+                ..
             }
-            EventKind::SubFlowSwitch {
+            | EventKind::SubFlowSwitch {
                 params,
                 flowchart,
                 entry_point,
-                cases,
-            } => {
-                self.call(flow, flowchart, entry_point, params, args);
-                next.extend(cases.iter().map(|c| c.1));
-            }
-            EventKind::Return { .. } => {}
+                ..
+            } => self.call(flow, flowchart, entry_point, params, args),
+            _ => {}
         }
-        next
+        kind.after().collect()
     }
 }
 

@@ -207,10 +207,9 @@ fn adult_map(flows: &Flows) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
 
+    use ounce_formats::Flowchart;
     use ounce_formats::ainb::Graph;
-    use ounce_formats::{EventKind, Flowchart};
 
     /// `MAP/SPOT` of the vanilla adult start.
     fn adult_start() -> String {
@@ -268,11 +267,7 @@ mod tests {
         let flow = flow.unwrap().unwrap();
         let rendered = flows::render(&flow);
         assert!(!rendered.contains(flag::PLAYER_STATUS_EQUIP_WEAPON.get()));
-        let start = flow
-            .entry_points
-            .iter()
-            .map(|e| flows::reachable(&flow, &e.name));
-        let reached: BTreeSet<u16> = start.flat_map(|r| r.unwrap()).collect();
+        let reached = flows::reached(&flow);
         for what in KOKIRI {
             assert!(
                 flows::running(&flow, what)
@@ -328,9 +323,7 @@ mod tests {
         assert_eq!(slots(&bare), ["", "", "", ""]);
         // The gear is set before the autosave, and the save ends it.
         let save = flows::only(&bare, opening::AUTOSAVE).unwrap();
-        let EventKind::Action { next, .. } = bare.events[save as usize].kind else {
-            unreachable!()
-        };
+        let next = bare.next(save);
         assert_eq!(next, None);
         let geared = opening(
             &[
