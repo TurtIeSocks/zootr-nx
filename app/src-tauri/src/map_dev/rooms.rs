@@ -3,6 +3,7 @@
 //! checkout's logic files.
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use anyhow::Context;
@@ -95,10 +96,30 @@ pub(crate) struct DevRooms {
     links: Vec<LinkLine>,
 }
 
-/// Each map's outlines last worked out, for the logic's version then.
+/// What a map's outlines were worked out from: the dump and the logic's
+/// version.
+type Made = (PathBuf, u32);
+
+/// Each map's outlines last worked out, and from what.
 #[derive(Default)]
 pub(crate) struct KeptOutlines {
-    held: Mutex<HashMap<String, (u32, Arc<RoomOutlines>)>>,
+    held: Mutex<HashMap<String, (Made, Arc<RoomOutlines>)>>,
+}
+
+impl KeptOutlines {
+    /// Map `map`'s outlines, when the ones kept were `made` so.
+    fn get(&self, map: &str, made: &Made) -> Option<Arc<RoomOutlines>> {
+        let held = crate::lock_fresh(&self.held);
+        let (had, kept) = held.get(map)?;
+        (had == made).then(|| kept.clone())
+    }
+
+    /// Keeps map `map`'s outlines, dropping each made otherwise.
+    fn keep(&self, map: String, made: Made, drawn: RoomOutlines) {
+        let mut held = crate::lock_fresh(&self.held);
+        held.retain(|_, (had, _)| *had == made);
+        held.insert(map, (made, Arc::new(drawn)));
+    }
 }
 
 /// Each part of `room`, with its checks and key rules from `book`, and
@@ -203,19 +224,16 @@ pub(crate) async fn dev_map_rooms(app: AppHandle, map: String) -> Res<DevRooms> 
 pub(crate) async fn dev_map_outlines(app: AppHandle, map: String) -> Res<RoomOutlines> {
     blocking(move || {
         let (logic, version) = app.state::<DevLogics>().logic()?;
-        let kept = app.state::<KeptOutlines>();
-        if let Some((v, had)) = kept.held.lock().unwrap().get(&map)
-            && *v == version
-        {
-            return Ok(had.as_ref().clone());
-        }
         let config = Config::load()?;
         let game = config.chosen_dump()?.to_owned();
+        let made = (game.clone(), version);
+        let kept = app.state::<KeptOutlines>();
+        if let Some(had) = kept.get(&map, &made) {
+            return Ok(had.as_ref().clone());
+        }
         let floors = app.state::<Maps>().heights(&app, &map)?;
         let drawn = outlines(&config.romfs()?, &game, &map, &logic.book, floors.as_ref())?;
-        let mut held = kept.held.lock().unwrap();
-        held.retain(|_, (v, _)| *v == version);
-        held.insert(map, (version, Arc::new(drawn.clone())));
+        kept.keep(map, made, drawn.clone());
         Ok(drawn)
     })
     .await
@@ -317,4 +335,23 @@ pub(crate) async fn dev_set_part_name(leaf: String, part: String, name: String) 
         edit::set_part_name(&checkout()?, &leaf, part, &name).map(drop)
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn outlines_are_worked_out_again_for_another_dump_or_logic() {
+        let kept = KeptOutlines::default();
+        let made = |dump: &str, version| (PathBuf::from(dump), version);
+        kept.keep(
+            "FakeMap".into(),
+            made("/fake/a", 1),
+            RoomOutlines::default(),
+        );
+        assert!(kept.get("FakeMap", &made("/fake/a", 1)).is_some());
+        assert!(kept.get("FakeMap", &made("/fake/a", 2)).is_none());
+        assert!(kept.get("FakeMap", &made("/fake/b", 1)).is_none());
+    }
 }
