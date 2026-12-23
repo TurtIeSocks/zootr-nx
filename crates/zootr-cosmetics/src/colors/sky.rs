@@ -119,7 +119,13 @@ impl Envs {
             out.insert(key, env);
         }
         ensure!(!out.is_empty(), "no sky palettes in {SKY_PACK}");
-        Ok(Self(out))
+        let envs = Self(out);
+        let count = envs.0.len();
+        for name in envs.0.keys() {
+            let ends = envs.chain(name).nth(count).is_none();
+            ensure!(ends, "the sky palette {name} takes from itself");
+        }
+        Ok(envs)
     }
 
     /// The palette `name`, then each one it takes from.
@@ -220,6 +226,24 @@ mod tests {
             envs(romfs.read(SKY_PACK).unwrap()),
             envs(builder.read(SKY_PACK).unwrap()),
         ))
+    }
+
+    /// A mod's pack could hold one, and following it would never end.
+    #[test]
+    fn a_palette_that_takes_from_itself_is_refused() {
+        let mut pack = SarcWriter::new(roead::Endian::Little);
+        for (name, parent) in [("FakeDay", "FakeNight"), ("FakeNight", "FakeDay")] {
+            let parent = Byml::String(format!("Work/{PALETTES}{parent}.fake.gyml").into());
+            let doc = BymlDoc {
+                root: Byml::Map([(PARENT.into(), parent)].into_iter().collect()),
+                endian: roead::Endian::Little,
+                version: 7,
+            };
+            pack.add_file(format!("{PALETTES}{name}.fake.bgyml"), doc.to_binary());
+        }
+        let pack = pack.to_binary();
+        let e = Envs::read(&Sarc::new(&pack[..]).unwrap()).err().unwrap();
+        assert!(format!("{e:#}").contains("takes from itself"), "{e:#}");
     }
 
     /// What a tint shows: its light's shares of red, green and blue, and
