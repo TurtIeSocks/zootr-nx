@@ -2,7 +2,7 @@
 //!
 //! The game turns a layout's pointers (u64 file offsets) into addresses
 //! by walking every object by its type, so the file has no list of its
-//! pointers: [`SCHEMA`] says where each type keeps them. Objects follow
+//! pointers: [`super::schema::schema`] says where each type keeps them. Objects follow
 //! one another depth first, an object then what its pointer fields
 //! reach in field order, in the `Default` section. Names and animation
 //! keys are in the `StringPool` section after it. A dictionary is its
