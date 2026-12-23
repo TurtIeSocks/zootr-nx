@@ -4,7 +4,8 @@
 
 use super::{dev, refill};
 use crate::Table;
-use crate::switches::{RUPEE, top_up, wallet_cap};
+use crate::saved::RUPEES;
+use crate::switches::{top_up, wallet_cap};
 
 /// After the pouch adds `added`: if it's a wallet, fill Link's rupees to
 /// what it holds.
@@ -19,8 +20,8 @@ pub(super) unsafe fn fill(main: usize, table: &Table, added: Option<&[u8]>) {
     let Some(gd) = (unsafe { dev::single(main, table.offsets.gamedata) }) else {
         return;
     };
-    let now = unsafe { refill::get_int(gd, RUPEE) };
+    let now = unsafe { refill::get_int(gd, RUPEES) };
     if let Some(full) = now.and_then(|n| top_up(n, cap)) {
-        unsafe { refill::set_int(gd, RUPEE, full) };
+        unsafe { refill::set_int(gd, RUPEES, full) };
     }
 }

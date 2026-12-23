@@ -16,14 +16,8 @@ pub const HOPS: &[u8] = b"Hops\0";
 pub const FAR: u8 = 63;
 /// No key: last, up or down.
 pub const NONE: u8 = u8::MAX;
-/// How many maps `Znx.Recent` keeps, newest first.
+/// How many maps [`RECENT_MAPS`](crate::saved::RECENT_MAPS) keeps.
 pub const RECENT: usize = 32;
-/// The GameData entries the seed adds for the order, with their names'
-/// hashes: the key (an Int), whether it runs down (a Bool), and the maps
-/// Link last entered (a UInt64Array of [`RECENT`] map names' `fnv`).
-pub const SORT_KEY: (&str, u32) = ("Znx.SortKey", 0x5f02_0be0);
-pub const SORT_DOWN: (&str, u32) = ("Znx.SortDown", 0x50e6_121d);
-pub const RECENT_MAPS: (&str, u32) = ("Znx.Recent", 0xcb6c_c64d);
 
 /// What the page orders by. X steps through them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,7 +28,7 @@ pub enum Key {
 }
 
 impl Key {
-    /// The key `Znx.SortKey` holds.
+    /// The key [`SORT_KEY`](crate::saved::SORT_KEY) holds.
     pub fn of(v: u32) -> Self {
         match v % 3 {
             0 => Self::Nearest,

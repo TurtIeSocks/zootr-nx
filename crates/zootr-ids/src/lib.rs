@@ -8,8 +8,8 @@
 extern crate zootr_game;
 
 use zootr_game::{
-    actors, checks, copies, flags, flows, gamedata, joined, known, nearest, rng, rsdb, savefile,
-    world,
+    actors, checks, copies, flags, flows, gamedata, joined, known, nearest, rng, rsdb, saved,
+    savefile, world,
 };
 #[cfg(test)]
 use zootr_game::{game, items};

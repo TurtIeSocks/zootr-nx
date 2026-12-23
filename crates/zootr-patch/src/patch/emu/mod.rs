@@ -495,8 +495,9 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
         for (address, value) in gamedata(m.h, [cell, gd, map, entries], &STRING64, 2) {
             write(address, value);
         }
-        write(map, 0x0da3_a7a7);
-        write(map + 8, (1 << 32) | 0x2808_ee1c);
+        write(map, zootr_hook::saved::NUT_BAG.id().into());
+        let sticks = u64::from(zootr_hook::saved::STICK_BAG.id());
+        write(map + 8, (1 << 32) | sticks);
         let (named, text) = points(actor.into(), layout::Actor::NAME, name.into());
         write(named, text);
         for (source, setting) in [
@@ -595,7 +596,7 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
 
 #[test]
 fn the_shop_cursor_moves_onto_its_entry_and_nothing_else() {
-    use zootr_hook::{CURSOR_KEY, Cursor};
+    use zootr_hook::{Cursor, saved::CURSORS};
 
     let entry = Cursor {
         at: [-364, 11_196, -2_601],
@@ -625,7 +626,7 @@ fn the_shop_cursor_moves_onto_its_entry_and_nothing_else() {
             let mut called = m.next_call(at(site));
             while called == Some(b.funcs.get_u64.at()) {
                 let (out, hash) = (m.uc.reg_read(R::X1).unwrap(), m.uc.reg_read(R::X2).unwrap());
-                let word = match (hash as u32).wrapping_sub(CURSOR_KEY) {
+                let word = match (hash as u32).wrapping_sub(CURSORS.id()) {
                     w @ (0 | 1) => Some(entry.words()[w as usize]),
                     _ => None,
                 };

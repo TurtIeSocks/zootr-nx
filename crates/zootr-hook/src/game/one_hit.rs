@@ -7,7 +7,8 @@ use super::dev::player;
 use super::shared;
 use crate::layout::At;
 use crate::layout::actor::Actor;
-use crate::switches::{HEARTS, LIFE, hurt, meter};
+use crate::saved::HEARTS;
+use crate::switches::{LIFE, hurt, meter};
 use crate::{ONE_HIT_KO, Table};
 
 /// A map is loading: the life he lands with is no loss.

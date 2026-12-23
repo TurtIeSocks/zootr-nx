@@ -1,10 +1,12 @@
 //! Ganon's Boss Key from a goal (`ganons-boss-key`): the seed's half of
 //! [`zootr_hook::goal_key`]. Every seed adds
-//! [`zootr_hook::goal_key::GOAL`], the goal's program or false. With a goal, the map change flow gains [`EVENT`]: Link holds
-//! up Ganon's Castle's boss key copy, which the hook credits to the castle
-//! wherever Link stands, as a gift with no giver does (Skull Kid's heart
-//! piece). Its event row binds the getting flows, which the map change's
-//! own never does: an inline grant there shows the get text alone.
+//! [`GANONS_BOSS_KEY_DUE`](crate::saved::GANONS_BOSS_KEY_DUE), the goal's
+//! program or false. With a goal, the map change flow gains
+//! [`EVENT`]: Link holds up Ganon's Castle's boss key copy, which the hook
+//! credits to the castle wherever Link stands, as a gift with no giver does
+//! (Skull Kid's heart piece). Its event row binds the getting flows, which
+//! the map change's own never does: an inline grant there shows the get text
+//! alone.
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
@@ -35,7 +37,6 @@ pub fn event(romfs: &Romfs, events: &mut rsdb::Events) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use ounce_formats::murmur3;
-    use zootr_hook::goal_key::{GOAL, HELD};
 
     use super::*;
 
@@ -59,10 +60,10 @@ mod tests {
     }
 
     #[test]
-    fn the_hook_reads_the_goal_and_the_castle_key_by_their_hashes() {
+    fn the_hook_reads_the_castle_key_by_its_hash() {
         needs_names!();
-        assert_eq!(murmur3(GOAL.0), GOAL.1);
         let held = crate::keys::boss_flag(Dungeon::GanonsCastle);
-        assert_eq!(murmur3(&held), HELD, "{held}");
+        let read = crate::saved::HAS_GANONS_BOSS_KEY.id();
+        assert_eq!(murmur3(&held), read, "{held}");
     }
 }

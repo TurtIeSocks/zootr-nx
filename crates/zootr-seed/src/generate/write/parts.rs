@@ -178,7 +178,7 @@ impl<'a> Parts<'a> {
         exps.extend(jabu_wall::exps(gd, self.new_game.adult_jabu)?);
         let goal = |gate: Gate| gate.program(ours, self.new_game);
         exps.push((
-            zootr_hook::goal_key::GOAL.0.into(),
+            crate::saved::GANONS_BOSS_KEY_DUE.name().into(),
             goal(Gate::GanonsBossKey)?,
         ));
         exps.push(crate::fairies::give::exp(

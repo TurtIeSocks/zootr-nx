@@ -26,7 +26,7 @@ pub use edit::*;
 pub const IS_GET: &str = "IsGet";
 
 /// Link's health in quarter hearts (`PlayerStatus.Life`).
-pub const LIFE: u32 = zootr_hook::switches::HEARTS;
+pub const LIFE: u32 = crate::saved::HEARTS.id();
 
 /// Link's heart containers, in quarter hearts.
 pub const MAX_LIFE: u32 = 0xfbe01da1;

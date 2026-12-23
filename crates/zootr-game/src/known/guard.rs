@@ -121,7 +121,7 @@ fn names_in(line: &str) -> Vec<String> {
 /// The files with `extension` under `dir`. A link is never followed: the
 /// checkout may be someone's branch, and a link could lead out of it or
 /// back into itself.
-fn files(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) {
+pub(crate) fn files(dir: &Path, extension: &str, out: &mut Vec<PathBuf>) {
     let Ok(read) = std::fs::read_dir(dir) else {
         return;
     };
@@ -168,7 +168,10 @@ fn scanned_texts(root: &Path, lists: &Lists) -> Vec<(String, String)> {
 }
 
 /// Every `file:line: name` in `texts`, for each name `find` finds in a line.
-fn each_line(texts: &[(String, String)], find: impl Fn(&str) -> Vec<String>) -> Vec<String> {
+pub(crate) fn each_line(
+    texts: &[(String, String)],
+    find: impl Fn(&str) -> Vec<String>,
+) -> Vec<String> {
     let mut out = Vec::new();
     for (rel, text) in texts {
         for (i, line) in text.lines().enumerate() {

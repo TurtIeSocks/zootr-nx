@@ -30,8 +30,8 @@ use zootr_edits::{
 };
 use zootr_game::{
     actors, checks, copies, events, flows, game, gamedata, known, logging, names, per_dump,
-    per_seed, pictures, placed, plain, platform, progress, rng, rsdb, savefile, start_pos, world,
-    zip,
+    per_seed, pictures, placed, plain, platform, progress, rng, rsdb, saved, savefile, start_pos,
+    world, zip,
 };
 use zootr_ids::{
     ammo, bottles, dungeon, english, grid, low, packs, pouch, prices, progressive, settings,

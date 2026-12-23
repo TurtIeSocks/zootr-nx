@@ -8,6 +8,7 @@ use super::shared;
 use super::songbook::now;
 use crate::layout::At;
 use crate::layout::actor::Actor;
+use crate::saved::{FAIRY_DUE, GANONS_BOSS_KEY_DUE, HAS_GANONS_BOSS_KEY};
 use crate::{Outcome, Table, fairies, goal_key};
 
 /// On Link's update: once an event is due and he's been free to move for
@@ -25,10 +26,11 @@ pub(super) unsafe fn when_due(main: usize, table: &Table, actor: At<Actor>) {
         };
         let holds = |exp| get_bool_exp(main, o, gd, exp) == Some(true);
         // No table of the two: a pointer in one needs relocating.
-        let due = if holds(goal_key::GOAL.1) && get_bool(main, o, gd, goal_key::HELD) == Some(false)
+        let due = if holds(GANONS_BOSS_KEY_DUE)
+            && get_bool(main, o, gd, HAS_GANONS_BOSS_KEY) == Some(false)
         {
             Some(goal_key::EVENT)
-        } else if holds(fairies::DUE.1) {
+        } else if holds(FAIRY_DUE) {
             Some(fairies::EVENT)
         } else {
             None

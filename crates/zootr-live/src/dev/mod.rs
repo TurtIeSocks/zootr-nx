@@ -645,9 +645,19 @@ impl<M: Memory> Dev<M> {
         // Every path that gives the Scarecrow's Song records its melody,
         // and the take the card replays.
         if actor == item::MELODY_SCARECROW_SONG.get() {
-            use zootr_hook::ui::songs::{SCARECROW_MELODY, SCARECROW_TAKE};
-            live::set(&self.game, self.global, SCARECROW_MELODY, &ocarina::tune())?;
-            live::set(&self.game, self.global, SCARECROW_TAKE, &ocarina::take())?;
+            use zootr_game::saved::{SCARECROW_MELODY, SCARECROW_TAKE};
+            live::set(
+                &self.game,
+                self.global,
+                SCARECROW_MELODY.id(),
+                &ocarina::tune(),
+            )?;
+            live::set(
+                &self.game,
+                self.global,
+                SCARECROW_TAKE.id(),
+                &ocarina::take(),
+            )?;
         }
         let given = match leveled {
             true => self.given()?,

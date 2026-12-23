@@ -264,7 +264,7 @@ mod tests {
     #[test]
     fn the_win_counts_pieces_up_to_its_number() {
         let piece = Term {
-            hash: zootr_hook::hunt::PIECES.1,
+            hash: crate::saved::TRIFORCE_PIECES.id(),
             above: Some(2),
         };
         let word = "item:triforce-piece*3";

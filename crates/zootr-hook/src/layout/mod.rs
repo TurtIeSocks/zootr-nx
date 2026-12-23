@@ -529,7 +529,7 @@ mod tests {
             assert!(bare(line), "{line}");
         }
         for line in [
-            "const CHILD: u32 = 0xcea2_20d3;",
+            "const CHILD: u32 = 0x1234_5678;",
             "\"cmp w21, #0x13\", // 0x13",
             "*((strings + (i + 1) * NAME - 1) as *mut u8) = 0;",
             "let hash = hash(key.as_ptr(), 0);",

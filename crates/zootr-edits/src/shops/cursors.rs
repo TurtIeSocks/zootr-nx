@@ -30,7 +30,7 @@ pub fn words(cursors: &[Cursor]) -> Vec<(u32, u64)> {
         .flat_map(|(c, i)| {
             (0..)
                 .zip(c.words())
-                .map(move |(w, v)| (Cursor::key(i, w), v))
+                .map(move |(w, v)| (Cursor::key(i, w).id(), v))
         })
         .collect()
 }
@@ -56,7 +56,10 @@ mod tests {
         let b = entry([4.0, 5.0, 6.0], 0.0, [0.0; 3]);
         let got = words(&[a, b]);
         let keys: Vec<u32> = got.iter().map(|(k, _)| *k).collect();
-        assert_eq!(keys, [0, 1, 2, 3].map(|n| zootr_hook::CURSOR_KEY + n));
+        assert_eq!(
+            keys,
+            [0, 1, 2, 3].map(|n| crate::saved::CURSORS.nth(n).id())
+        );
         assert_eq!(Cursor::from_words([got[2].1, got[3].1]), b);
     }
 

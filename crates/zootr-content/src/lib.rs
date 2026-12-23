@@ -14,7 +14,7 @@ extern crate zootr_game;
 use zootr_game::flags;
 use zootr_game::{
     actors, checks, copies, events, flows, game, gamedata, graphs, items, known, n, names, nearest,
-    ocarina, paths, per_dump, pictures, placed, rng, rsdb, shown, textures, world,
+    ocarina, paths, per_dump, pictures, placed, rng, rsdb, saved, shown, textures, world,
 };
 use zootr_ids::{
     ammo, areas, buildings, dungeon, packs, pouch, progressive, settings, starting, steps, vocab,

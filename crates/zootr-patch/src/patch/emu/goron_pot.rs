@@ -2,14 +2,15 @@ use std::collections::HashSet;
 
 use zootr_hook::layout::actor::{Actor, AiActor, AiRun, Component, Components, Node};
 use zootr_hook::layout::world::EventManager;
+use zootr_hook::saved;
 
 use super::*;
 use crate::gamedata::got_item;
 use crate::known::item;
 
-/// The pot's Bools, as its native code names them.
-const TAKEN: u32 = 0x1d17_93e9;
-const DROPPED: u32 = 0xf66c_eb94;
+/// The pot's Bools.
+const TAKEN: u32 = saved::POT_PRIZE_TAKEN.id();
+const DROPPED: u32 = saved::POT_PRIZE_DROPPED.id();
 /// The pot's slot, and what the fake hash calls an owned pouch's Bool.
 const PRIZE: u64 = 0xd0dd_d3b5;
 const OWNED: u64 = 123;

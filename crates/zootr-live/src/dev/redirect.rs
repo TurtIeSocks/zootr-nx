@@ -7,11 +7,11 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail, ensure};
 use zootr_hook::Shared;
-use zootr_hook::landing::STARTER;
-use zootr_hook::rescue::{PENDING, RESERVED, Watch};
+use zootr_hook::rescue::{RESERVED, Watch};
 
 use super::Dev;
 use crate::live::{self, Memory};
+use zootr_game::saved::{NEXT_STARTER, PENDING_MAP};
 
 /// How long a redirect waits for a map change, unless told otherwise.
 pub const REDIRECT_WAIT: Duration = Duration::from_secs(60);
@@ -26,8 +26,9 @@ impl<M: Memory> Dev<M> {
     pub fn redirect(&self, to: [&str; 4], secs: u64, after: u64) -> Result<String> {
         let starter = if to[3].is_empty() { to[1] } else { to[3] };
         let to = [to[0], to[1], to[2], starter];
-        let hashes = [RESERVED[0], RESERVED[1], RESERVED[2], STARTER];
-        let at = hashes.map(|h| live::locate(&self.game, self.global, h));
+        let [map, spot, event] = RESERVED;
+        let names = [map, spot, event, NEXT_STARTER];
+        let at = names.map(|id| live::locate(&self.game, self.global, id.id()));
         let at: Vec<(u64, usize)> = (at.into_iter())
             .map(|r| r.map(|(_, a, len)| (a, len)))
             .collect::<Result<_>>()?;
@@ -52,7 +53,7 @@ impl<M: Memory> Dev<M> {
         // The rescue's copy, which Link's update makes once it sees the
         // reserve (and the map load, which `armed` marks).
         let (pending_at, _) =
-            live::locate(&self.game, self.global, PENDING[0]).map(|(_, a, len)| (a, len))?;
+            live::locate(&self.game, self.global, PENDING_MAP.id()).map(|(_, a, len)| (a, len))?;
         let pending = |g: &M| g.read(pending_at, 1).map(|b| b[0] != 0);
         let mut was_pending = pending(&self.game)?;
         if was_pending {

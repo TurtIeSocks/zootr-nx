@@ -14,7 +14,8 @@ use super::start::current_banc;
 use super::{dev, key_entries};
 use crate::layout::At;
 use crate::layout::actor::Actor;
-use crate::{KNOWN_NEXT, Spot, Table, keys, look};
+use crate::saved::{KNOWN_NEXT, Saved};
+use crate::{Spot, Table, keys, look};
 
 /// Marks known what Link found out among the next few spots, while he's in
 /// play.
@@ -45,13 +46,14 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: At<Actor>) {
             let Some(spot) = dev::spot(main, o, gd, i) else {
                 return;
             };
+            let known = Saved::at(spot.known);
             // A spot that's never known has no Bool to read, nor has one
             // the seed leaves out, so neither is ever set.
             if spot.known != 0
                 && spot.revealed(map, at, reach, broken)
-                && dev::get_bool(main, o, gd, spot.known) == Some(false)
+                && dev::get_bool(main, o, gd, known) == Some(false)
             {
-                dev::set_bool(main, o, gd, spot.known, true);
+                dev::set_bool(main, o, gd, known, true);
             }
         }
         set_int(gd, KNOWN_NEXT, next);

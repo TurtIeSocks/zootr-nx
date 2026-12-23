@@ -13,6 +13,7 @@ use zootr_hook::layout::actor::{
     Actor, ActorLink, CameraComponent, CameraTarget, Components, Movement, Player, Resident,
     ResidentList, Residents, Resource,
 };
+use zootr_hook::saved;
 use zootr_hook::{Ask, Mailbox, Outcome, Shared, Swap, list};
 
 use super::*;
@@ -51,10 +52,10 @@ const LISTS: [(Field<Residents, ResidentList>, At<Actor>); 3] = [
 const LINKS: [At<ActorLink>; 3] = [fake(0x2000), fake(0x2100), fake(0x2200)];
 const POSITION: [f32; 3] = [1.5, -2.25, 40.0];
 const ROTATION: [f32; 9] = [0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0];
-const CHILD: u32 = 0xcea2_20d3;
+const CHILD: u32 = saved::CHILDHOOD.id();
 /// The scene adult Link's map page waits for, which a swap to adult marks
 /// played.
-const ADULT_MAP: u32 = 0xc1b2_9b0a;
+const ADULT_MAP: u32 = saved::ADULT_MAP.id();
 /// A swap's stage gives up past this many frames.
 const LIMIT: usize = 300;
 

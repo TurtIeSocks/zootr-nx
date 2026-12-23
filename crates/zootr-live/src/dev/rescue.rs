@@ -7,10 +7,11 @@ use std::mem::offset_of;
 use anyhow::Result;
 use serde::Serialize;
 use zootr_hook::Shared;
-use zootr_hook::rescue::{COUNT, FAILED, LAST, Watch};
+use zootr_hook::rescue::Watch;
 
 use super::Dev;
 use crate::live::Memory;
+use zootr_game::saved::{self, Saved, String64};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Rescue {
@@ -26,9 +27,9 @@ pub struct Rescue {
 impl Dev {
     /// `None` on a seed from before the rescue.
     pub fn rescue(&self) -> Result<Option<Rescue>> {
-        let count = self.value_of(COUNT)?;
-        let place = |[map, spot]: [u32; 2]| -> Result<String> {
-            let [map, spot] = [map, spot].map(|h| self.value_of(h).map(|b| text(&b)));
+        let count = self.value_of(saved::RESCUES.id())?;
+        let place = |map: Saved<String64>, spot: Saved<String64>| -> Result<String> {
+            let [map, spot] = [map, spot].map(|id| self.value_of(id.id()).map(|b| text(&b)));
             Ok(format!("{}/{}", map?, spot?))
         };
         Ok(Some(Rescue {
@@ -37,8 +38,8 @@ impl Dev {
                     .shared(offset_of!(Shared, rescue) + offset_of!(Watch, stage)),
             )?,
             count: i32::from_le_bytes(count[..4].try_into()?),
-            last: place([LAST[0], LAST[1]])?,
-            failed: place(FAILED)?,
+            last: place(saved::LAST_MAP, saved::LAST_SPOT)?,
+            failed: place(saved::FAILED_MAP, saved::FAILED_SPOT)?,
         }))
     }
 }

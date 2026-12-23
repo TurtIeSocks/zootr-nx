@@ -4,7 +4,7 @@ use super::{at, dev, full_wallets, hooked, name, refill, shared};
 use crate::layout::At;
 use crate::layout::data::{STRING64, String64};
 use crate::layout::pouch::Pouch;
-use crate::switches::{BULLET_BAG_SLOT, HAS_BOW, HAS_SLINGSHOT, QUIVER_SLOT};
+use crate::saved::{self, Bool, Saved};
 use crate::table::fnv;
 use crate::{List, Table};
 
@@ -15,22 +15,22 @@ const BAG_NAMES: [u32; 2] = [0x3f1_3f1a, 0x3f1_3f44];
 const BAG_NAMES: [u32; 2] = [0x3eb_450a, 0x3eb_4534];
 
 struct StarterBag {
-    slot: u32,
-    owned: u32,
+    slot: Saved<saved::String64>,
+    owned: Saved<Bool>,
     weapon_names: [u32; 2],
     bag_name: u32,
 }
 
 const BAGS: [StarterBag; 2] = [
     StarterBag {
-        slot: BULLET_BAG_SLOT,
-        owned: HAS_SLINGSHOT,
+        slot: saved::BULLET_BAG,
+        owned: saved::HAS_SLINGSHOT,
         weapon_names: [0x160d_d386, 0xb568_f841],
         bag_name: BAG_NAMES[0],
     },
     StarterBag {
-        slot: QUIVER_SLOT,
-        owned: HAS_BOW,
+        slot: saved::QUIVER,
+        owned: saved::HAS_BOW,
         weapon_names: [0xde01_58c3, 0x30b6_cafc],
         bag_name: BAG_NAMES[1],
     },

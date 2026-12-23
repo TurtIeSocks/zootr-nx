@@ -11,13 +11,14 @@
 
 use core::sync::atomic::Ordering;
 
-use super::dev::{CHILD, get_bool, idle, set_child, single};
+use super::dev::{get_bool, idle, set_child, single};
 use super::shared;
 use crate::build::Func;
 use crate::layout::actor::{
     Actor, ActorLink, CameraComponent, Components, Resident, ResidentList, Residents,
 };
 use crate::layout::{At, Field};
+use crate::saved::CHILDHOOD;
 use crate::{Mailbox, Offsets, Outcome, Swap};
 
 /// The pause an area load holds: the camera's update doesn't run under it,
@@ -50,7 +51,7 @@ pub unsafe fn start(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) 
     let Some(gd) = (unsafe { single(main, o.gamedata) }) else {
         return Some(Outcome::NoGame);
     };
-    let Some(child) = (unsafe { get_bool(main, o, gd, CHILD) }) else {
+    let Some(child) = (unsafe { get_bool(main, o, gd, CHILDHOOD) }) else {
         return Some(Outcome::NoAge);
     };
     let started = sh.swap.with(|s| {

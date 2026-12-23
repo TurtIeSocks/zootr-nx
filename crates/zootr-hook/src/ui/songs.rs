@@ -54,19 +54,10 @@ pub const TAP: Buttons = Buttons::Y;
 pub const GUIDE_FILE: &str = "LayoutMsg/Ocarina_00\0";
 pub const GUIDE: &str = "PlayMelody\0";
 
-/// GameData's UIntArray of the melody the Scarecrow learned: pitches
-/// ([`Note::from_pitch`]), 0 past its end, all 0 with none.
-pub const SCARECROW_MELODY: u32 = 0xcc53_5536;
-
 /// The most notes a song has: Bolero, and any melody the Scarecrow learns.
 pub const MAX_NOTES: usize = 8;
 
-/// GameData's Binary of the take the Scarecrow recorded, which the "You
-/// played" card and Pierre replay: the pad's notes and the frames between
-/// (`main` `0x3296840` writes it, `0x11344e0` reads it). Without it the
-/// card's staff stays blank.
-pub const SCARECROW_TAKE: u32 = 0x3339_df55;
-/// That Binary's size: the game fills it all, zeros past the take.
+/// The size of [`SCARECROW_TAKE`]: the game fills it all, zeros past the take.
 pub const TAKE_BYTES: usize = 376;
 
 /// The melody a Scarecrow's Song comes with when no Bonooru taught it (a

@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
-use zootr_hook::fairies::{DUE, EVENT};
+use zootr_hook::fairies::EVENT;
 
 use super::{Fairy, VANILLA, kept};
 use crate::checks::{self, Drop};
@@ -46,7 +46,7 @@ pub fn exp(
         none if none.is_empty() => crate::goals::never(gd)?,
         due => due,
     };
-    Ok((DUE.0.into(), program))
+    Ok((crate::saved::FAIRY_DUE.name().into(), program))
 }
 
 /// Add [`EVENT`] to the map change flow: each dealt fairy, touched and not
@@ -153,8 +153,7 @@ mod tests {
         }
         assert_ne!(flows::said(IS_BOOL), runs(head).0, "past the last, the end");
         let gd = GameData::load(&romfs).unwrap();
-        let (name, program) = exp(&gd, &fairies, &drops).unwrap();
-        assert_eq!(murmur3(name), DUE.1);
+        let (_, program) = exp(&gd, &fairies, &drops).unwrap();
         for f in dealt {
             assert!(program.contains(&Op::Bool(murmur3(f.touched()))));
             assert!(program.contains(&Op::Bool(murmur3(f.got()))));

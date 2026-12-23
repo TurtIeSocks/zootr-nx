@@ -164,14 +164,15 @@ pub fn alone(spots: &mut [Spot], stand_ins: &[(u64, String)]) {
     }
 }
 
-/// The Int the hook keeps its place among the spots in ([`zootr_hook::look`]).
-pub const KNOWN_NEXT: &str = "Rando_KnownNext";
-
 /// The GameData entries the hook reads `spots` from: [`Spot::WORDS`] each, at
 /// [`Spot::key`].
 pub fn entries(spots: &[Spot]) -> Vec<(u32, u64)> {
     (spots.iter().zip(0..))
-        .flat_map(|(s, i)| (0..).zip(s.words()).map(move |(w, v)| (Spot::key(i, w), v)))
+        .flat_map(|(s, i)| {
+            (0..)
+                .zip(s.words())
+                .map(move |(w, v)| (Spot::key(i, w).id(), v))
+        })
         .collect()
 }
 
@@ -335,18 +336,19 @@ mod tests {
         assert_eq!(
             keys,
             (0..10)
-                .map(|k| zootr_hook::SPOT_KEY + k)
+                .map(|k| crate::saved::SPOTS.nth(k).id())
                 .collect::<Vec<_>>()
         );
         for (i, s) in (0..).zip(spots) {
-            let word = |w| entries.iter().find(|e| e.0 == Spot::key(i, w)).unwrap().1;
+            let word = |w| {
+                entries
+                    .iter()
+                    .find(|e| e.0 == Spot::key(i, w).id())
+                    .unwrap()
+                    .1
+            };
             assert_eq!(Spot::from_words([0, 1, 2, 3, 4].map(word)), s);
         }
-    }
-
-    #[test]
-    fn the_hooks_cursor_is_the_int_the_seed_adds() {
-        assert_eq!(zootr_hook::KNOWN_NEXT, murmur3(KNOWN_NEXT));
     }
 
     #[test]

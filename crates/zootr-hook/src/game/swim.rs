@@ -9,13 +9,11 @@ use crate::build::{Payload, To};
 use crate::ground::{Frame, Restart};
 use crate::layout::At;
 use crate::layout::actor::{Actor, Components, Controller, Player, PlayerComponent, Water};
+use crate::saved::{HAS_GOLD_SCALE, HAS_SILVER_SCALE};
 use crate::{OFFSETS, SHUFFLED_SWIM, Table};
 
-/// Any scale lets him swim: the Bronze Scale's pouch name, and the Silver
-/// and Gold Scales' `IsGet` Bools.
+/// The Bronze Scale's pouch name. Any scale lets him swim.
 const BRONZE: &[u8] = b"Item_Rando_BronzeScale\0";
-const SILVER: u32 = 0x1208_fb3e;
-const GOLD: u32 = 0xccc1_909a;
 /// Link's action verb while he swims, dashes or dives.
 const SWIM: u32 = 84;
 /// The verbs he stands on ground with: Wait and Walk. A fall, a jump and
@@ -94,7 +92,9 @@ unsafe fn scaled(main: usize, o: &crate::Offsets) -> bool {
         let Some(gd) = dev::single(main, o.gamedata) else {
             return true;
         };
-        let got = |hash| dev::get_bool(main, o, gd, hash) != Some(false);
-        got(SILVER) || got(GOLD) || owned(main, o).is_none_or(|owns| owns(BRONZE))
+        let got = |id| dev::get_bool(main, o, gd, id) != Some(false);
+        got(HAS_SILVER_SCALE)
+            || got(HAS_GOLD_SCALE)
+            || owned(main, o).is_none_or(|owns| owns(BRONZE))
     }
 }

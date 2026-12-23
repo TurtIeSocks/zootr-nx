@@ -5,6 +5,7 @@ use crate::layout::At;
 use crate::layout::actor::Actor;
 use crate::layout::chest::PouchContent;
 use crate::layout::data::GameData;
+use crate::saved::Saved;
 use crate::{List, Spot, Table, keys, nearest};
 
 /// Link takes a pickup into the pouch, window or not: set the flag of the
@@ -66,7 +67,7 @@ unsafe fn mark_spot(main: usize, table: &Table, pouched: usize) {
             return;
         };
         // A flag missing from GameData counts as picked, so nothing sets it.
-        let picked = |flag| dev::get_bool(main, table.offsets, gd, flag) != Some(false);
+        let picked = |flag| dev::get_bool(main, table.offsets, gd, Saved::at(flag)) != Some(false);
         // A key missing from GameData counts as broken, as before keys
         // were asked.
         let whole = |placed| key_entries(gd).and_then(|e| keys::value(e, placed)) == Some(0);
@@ -106,7 +107,7 @@ pub(super) unsafe fn mark_due(main: usize, table: &Table) {
 unsafe fn mark(main: usize, table: &Table, gd: At<GameData>, i: u32) {
     unsafe {
         if let Some(spot) = dev::spot(main, table.offsets, gd, i) {
-            dev::set_bool(main, table.offsets, gd, spot.flag, true);
+            dev::set_bool(main, table.offsets, gd, Saved::at(spot.flag), true);
         }
     }
 }
@@ -121,7 +122,7 @@ unsafe fn hold_twin(main: usize, table: &Table, gd: At<GameData>, spot: &Spot) {
         return;
     }
     unsafe {
-        dev::set_bool(main, table.offsets, gd, spot.held, true);
+        dev::set_bool(main, table.offsets, gd, Saved::at(spot.held), true);
         if let Some(entries) = key_entries(gd) {
             keys::follow(entries, spot.placed, spot.twin);
         }

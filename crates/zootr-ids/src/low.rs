@@ -3,13 +3,14 @@
 //! rule the hook picks one by. Only a randomized seed has them, unless its
 //! player asks for rupees ([`Lines::stand_ins`]).
 
-use zootr_hook::low::{LOW, RULE_NAME, Rule, SUPPLIES};
+use zootr_hook::low::{LOW, Rule, SUPPLIES};
 
 use crate::ammo;
 use crate::gamedata::got_flag;
 use crate::known::{ItemName, item};
 use crate::packs;
 use crate::progressive::Lines;
+use crate::saved;
 use crate::settings::{Setting, Words};
 
 /// Each supply's pickup and pouch name, in [`zootr_hook::low::SUPPLY`]'s
@@ -83,7 +84,7 @@ pub fn rule(lines: Lines, on: &Words) -> Vec<(String, i64)> {
         adult: ages(false),
     };
     (lines.stand_ins)
-        .then(|| (RULE_NAME.to_owned(), rule.pack().into()))
+        .then(|| (saved::LOW_RULE.name().to_owned(), rule.pack().into()))
         .into_iter()
         .collect()
 }
@@ -111,12 +112,9 @@ mod tests {
 
     #[test]
     fn the_hook_sets_the_bools_the_seed_writes() {
-        let hashes = zootr_hook::low::SUPPLY.map(|s| s.low);
         let names: Vec<_> = flags(randomizer()).collect();
-        let written: Vec<_> = names.iter().map(murmur3).collect();
-        assert_eq!(written, hashes);
-        assert_eq!(murmur3(RULE_NAME), zootr_hook::low::RULE);
-        assert_eq!(murmur3(b"DungeonRoom"), zootr_hook::low::ROOM);
+        assert_eq!(names, zootr_hook::low::SUPPLY.map(|s| s.low.name()));
+        assert_eq!(murmur3(b"DungeonRoom"), saved::DUNGEON_ROOM.id());
     }
 
     /// With Bombchus free he has room for them from the start, and a drop

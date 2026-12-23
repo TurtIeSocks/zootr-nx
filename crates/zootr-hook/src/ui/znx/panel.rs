@@ -6,6 +6,7 @@
 use super::{BOOL, COUNT, Digits, Flag, KIND, Label};
 #[cfg(not(target_os = "none"))]
 use super::{encode_check, put};
+use crate::saved::{Int, Saved};
 
 /// The data labels the panel reads: each dungeon's keys and flags, and
 /// each stone's read flag and the area its hint names.
@@ -129,8 +130,8 @@ impl Line {
 
 /// What the panel reads from the game.
 pub trait Reads {
-    /// The GameData Int `hash`.
-    fn int(&mut self, hash: u32) -> u32;
+    /// The Int `id`'s value.
+    fn int(&mut self, id: Saved<Int>) -> u32;
     /// Whether `flag` is set.
     fn done(&mut self, flag: Flag) -> bool;
 }
@@ -160,8 +161,8 @@ pub fn lines(
         let (ours, total) = (a as usize == area, total as u32);
         if ours && total > 0 {
             // A save from before our keys counted as found has held ones only.
-            let held = game.int(held as u32).min(total);
-            let found = game.int(found as u32).clamp(held, total);
+            let held = game.int(Saved::at(held as u32)).min(total);
+            let found = game.int(Saved::at(found as u32)).clamp(held, total);
             push(Line::Keys { held, found, total });
         }
         for part in Part::ALL {
@@ -274,8 +275,8 @@ mod tests {
     }
 
     impl Reads for Game<'_> {
-        fn int(&mut self, hash: u32) -> u32 {
-            self.keys[usize::from(hash == FOUND)]
+        fn int(&mut self, id: Saved<Int>) -> u32 {
+            self.keys[usize::from(id.id() == FOUND)]
         }
         fn done(&mut self, flag: Flag) -> bool {
             self.set.contains(&flag)

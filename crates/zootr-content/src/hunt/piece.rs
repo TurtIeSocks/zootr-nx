@@ -1,6 +1,6 @@
 //! The Triforce piece: an own copy of the small key, as a silver rupee
 //! is, that answers to its own name, so the hook's credit adds one to the
-//! seed's count ([`zootr_hook::hunt::PIECES`]) wherever Link finds it.
+//! seed's count ([`TRIFORCE_PIECES`]) wherever Link finds it.
 //! Its pouch row is a plain item: the game counts nothing for it. It
 //! wears its own model (`model`): a gold triangle in the Light
 //! Medallion's place.
@@ -8,7 +8,6 @@
 use anyhow::Result;
 use ounce_formats::top_level;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
-use zootr_hook::hunt::PIECES;
 
 use super::look::RELIEF;
 use super::model;
@@ -18,6 +17,7 @@ use crate::keys::SMALL;
 use crate::known::{ActorName, ItemName, actor, item, ours};
 use crate::made::Made;
 use crate::paint::{Host, Look};
+use crate::saved::TRIFORCE_PIECES;
 use crate::settings::{Hunt, NewGame};
 use crate::text::{Copies, CopyLine, Says};
 
@@ -111,13 +111,13 @@ fn captions(hunt: Option<Hunt>) -> Copies<'static> {
 
 /// What the piece sets as it's found: one more on the count.
 pub fn sets(hunt: Option<Hunt>) -> Vec<(String, Sets)> {
-    let each = hunt.map(|_| (NAME.to_owned(), Sets::Add(PIECES.0.into(), 1)));
+    let each = hunt.map(|_| (NAME.to_owned(), Sets::Add(TRIFORCE_PIECES.name().into(), 1)));
     each.into_iter().collect()
 }
 
 /// The count, at none, when the seed hunts.
 pub fn ints(hunt: Option<Hunt>) -> Vec<(String, i64)> {
-    let each = hunt.map(|_| (PIECES.0.to_owned(), 0));
+    let each = hunt.map(|_| (TRIFORCE_PIECES.name().to_owned(), 0));
     each.into_iter().collect()
 }
 
@@ -156,7 +156,10 @@ mod tests {
         assert_eq!(pooled(&new_game).count(), 0);
         new_game.hunt = hunt();
         assert_eq!(pooled(&new_game).count(), 12);
-        assert_eq!(sets(hunt()), [(NAME.into(), Sets::Add(PIECES.0.into(), 1))]);
+        assert_eq!(
+            sets(hunt()),
+            [(NAME.into(), Sets::Add(TRIFORCE_PIECES.name().into(), 1))]
+        );
         assert!(sets(None).is_empty() && ints(None).is_empty());
     }
 

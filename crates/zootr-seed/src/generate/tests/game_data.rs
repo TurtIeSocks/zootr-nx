@@ -133,7 +133,7 @@ fn a_full_seed_writes_every_known_bool_and_its_spots_fit_the_table() {
     let words = hashes("UInt64");
     let mut spots: u32 = 0;
     while (0..zootr_hook::Spot::WORDS)
-        .all(|w| words.contains(&i64::from(zootr_hook::Spot::key(spots, w))))
+        .all(|w| words.contains(&i64::from(zootr_hook::Spot::key(spots, w).id())))
     {
         spots += 1;
     }

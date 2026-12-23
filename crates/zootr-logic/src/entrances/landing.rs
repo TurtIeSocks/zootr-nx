@@ -7,7 +7,7 @@
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, EntryPoint, murmur3};
 use ounce_romfs::Romfs;
-use zootr_hook::landing::{Field, MARKER, key};
+use zootr_hook::landing::{self, Field, MARKER};
 
 use super::table::{field_of, map_of};
 use super::{BLOCK, Block, Table};
@@ -56,7 +56,8 @@ pub fn rows(table: &Table) -> Result<(Vec<(u32, String)>, Vec<(u32, u64)>)> {
         let exit = table.exit(t);
         for era in Era::BOTH {
             let block = exit.landing(era);
-            let key = |f| key(slot as u32, era == Era::Child, f);
+            let (slot, child) = (slot as u32, era == Era::Child);
+            let key = |f| landing::key(slot, child, f).id();
             let text = |k| field_of(block, k).unwrap_or_default().to_owned();
             let map =
                 map_of(block, era).with_context(|| format!("{} lands no {era:?}", exit.id))?;
@@ -68,7 +69,7 @@ pub fn rows(table: &Table) -> Result<(Vec<(u32, String)>, Vec<(u32, u64)>)> {
             ]);
             let flag = field_of(block, field::INIT_EVENT_FLAG);
             let flag = flag.map_or(0, |f| u64::from(murmur3(f)));
-            flags.push((key(Field::Flag), flag));
+            flags.push((landing::flag(slot, child).id(), flag));
         }
     }
     Ok((texts, flags))
@@ -159,7 +160,7 @@ mod tests {
         // Each slot's two landings differ: that's why it has one.
         for slot in 0..slots.len() as u32 {
             let of = |child, f| {
-                let k = key(slot, child, f);
+                let k = landing::key(slot, child, f).id();
                 texts.iter().find(|(h, _)| *h == k).unwrap().1.clone()
             };
             let landing = |child| [Field::Map, Field::Spot].map(|f| of(child, f));

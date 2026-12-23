@@ -4,8 +4,6 @@
 
 use super::{Digits, Reads};
 
-/// Whether the check view hides done checks, as GameData keeps it (saved).
-pub const HIDE_DONE: (&str, u32) = ("Znx.HideDone", 0xe558_028e);
 /// The labels of a check's name and of the item Link got from it, each
 /// numbered by the check's place over every area's checks.
 pub const CHECK_NAME: &[u8] = b"C";
@@ -113,12 +111,13 @@ pub struct View {
 pub(crate) mod tests {
     use super::super::{Flag, encode_areas, encode_check};
     use super::*;
+    use crate::saved::{Int, Saved};
 
     /// A game whose `set` Bools are set.
     pub(crate) struct Set<'a>(pub &'a [u32]);
 
     impl Reads for Set<'_> {
-        fn int(&mut self, _: u32) -> u32 {
+        fn int(&mut self, _: Saved<Int>) -> u32 {
             0
         }
         fn done(&mut self, flag: Flag) -> bool {

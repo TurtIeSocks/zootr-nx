@@ -70,7 +70,7 @@ use crate::world::Presence;
 mod spots;
 
 use spots::FLYING_REACH;
-pub use spots::{KNOWN_NEXT, alone, entries, spots, walkups};
+pub use spots::{alone, entries, spots, walkups};
 
 /// Pickups lying in place, which stand until picked only when dealt what
 /// might show a step at a time. Their key tracks the rest.

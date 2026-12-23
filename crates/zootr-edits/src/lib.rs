@@ -18,8 +18,8 @@ use zootr_content::{
 };
 use zootr_game::{
     actors, checks, copies, events, flags, flows, foliage, game, gamedata, graphs, known, names,
-    nearest, ocarina, paths, per_dump, pictures, placed, prune, rsdb, savefile, shown, start_pos,
-    textures, value, world,
+    nearest, ocarina, paths, per_dump, pictures, placed, prune, rsdb, saved, savefile, shown,
+    start_pos, textures, value, world,
 };
 #[cfg(test)]
 use zootr_game::{items, rng};

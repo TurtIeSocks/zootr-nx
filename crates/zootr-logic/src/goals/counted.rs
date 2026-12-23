@@ -55,7 +55,7 @@ impl Counted {
                 above: Some(i64::from(n * LIFE_PER_HEART - 1)),
             }),
             Self::Pieces(n) => Ok(Term {
-                hash: zootr_hook::hunt::PIECES.1,
+                hash: crate::saved::TRIFORCE_PIECES.id(),
                 above: Some(i64::from(n - 1)),
             }),
         }
@@ -97,7 +97,6 @@ impl Counted {
 
 #[cfg(test)]
 mod tests {
-    use zootr_hook::hunt::PIECES;
 
     use super::*;
     use crate::gamedata::Op;
@@ -115,7 +114,10 @@ mod tests {
         };
         let goal = Goal::parse(&Hunt::new(30, 20).unwrap().text()).unwrap();
         let gd = GameData::load(&romfs).unwrap();
-        assert_eq!(goal.program(&gd).unwrap(), [Op::IntAbove(PIECES.1, 19)]);
+        assert_eq!(
+            goal.program(&gd).unwrap(),
+            [Op::IntAbove(crate::saved::TRIFORCE_PIECES.id(), 19)]
+        );
         let new_game = NewGame::from_settings(&Default::default()).unwrap();
         let book = crate::rules::Book::load().unwrap();
         let need = goal
