@@ -131,7 +131,11 @@ impl Save {
         let mut starts: Vec<usize> = entries
             .iter()
             .filter(|e| !INLINE.contains(&e.kind))
-            .map(|e| word(e.pos).map(|w| w as usize))
+            .map(|e| {
+                let at = r.offset(e.pos)?;
+                ensure!(at <= bytes.len(), "{} data past the save's end", e.kind);
+                Ok(at)
+            })
             .collect::<Result<_>>()?;
         starts.push(bytes.len());
         starts.sort_unstable();
@@ -365,6 +369,12 @@ mod tests {
         let s = Save::parse(b).unwrap();
         assert_eq!(s.keys(), BTreeSet::from([3, 1 << 40]));
         assert!(Save::parse(sample()).unwrap().keys().is_empty());
+    }
+
+    #[test]
+    fn data_said_to_start_past_the_end_is_refused() {
+        let b = Save::fixture(&[(0, 32), (5, 0x1000)]);
+        assert!(Save::parse(b).is_err());
     }
 
     #[test]
