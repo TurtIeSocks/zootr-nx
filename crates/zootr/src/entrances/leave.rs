@@ -11,7 +11,7 @@ use ounce_formats::{EntryPoint, Flowchart};
 use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
-use crate::known::{Name, field, flag, flow};
+use crate::known::{Name, field, flow};
 use crate::rsdb;
 use crate::steps::BANC;
 
@@ -29,8 +29,8 @@ pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 }
 
 fn entry(flow: &mut Flowchart) -> Result<()> {
-    let change = (flow.entry(flag::ENTRY_POINT0))
-        .with_context(|| format!("{BANC} has no {}", flag::ENTRY_POINT0))?;
+    let change = (flow.entry(flow::ENTRY_POINT0))
+        .with_context(|| format!("{BANC} has no {}", flow::ENTRY_POINT0))?;
     let (then, vars) = (change.main, change.vars.clone());
     let mut leaves = flow.events[flows::only(flow, LEAVE)? as usize].kind.clone();
     leaves.set_next(then);
@@ -62,7 +62,7 @@ mod tests {
         let vanilla = flows::only(&flow, LEAVE).unwrap();
         entry(&mut flow).unwrap();
         let named = |name: &str| flow.entry(name).unwrap();
-        let (door, change) = (named(EVENT), named(flag::ENTRY_POINT0.get()));
+        let (door, change) = (named(EVENT), named(flow::ENTRY_POINT0.get()));
         let main = door.main.unwrap();
         assert_eq!(flows::running(&flow, LEAVE), [vanilla, main]);
         let leaves = |e: u16| match &flow.events[e as usize].kind {

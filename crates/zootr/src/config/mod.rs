@@ -389,7 +389,7 @@ impl Config {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::known::{actor, flag, item, map, scene};
+    use crate::known::{actor, field, item, map, scene};
     use crate::settings::Setting;
     use oot_api::{GotoHyruleCastle, SageOfSpirit};
 
@@ -485,7 +485,7 @@ pub(crate) mod tests {
             spawn: Some(format!(
                 "{}/{}",
                 map::GRAVEYARD_CHILD,
-                flag::SHADOW_NOCTURNE
+                field::SHADOW_NOCTURNE
             )),
             give: vec![item::GLASS_TRUTH.to_string()],
             defaults: vec!["A=1".into()],

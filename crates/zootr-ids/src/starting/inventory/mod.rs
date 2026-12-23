@@ -13,7 +13,7 @@ use crate::ammo::BOMBCHU_BAGS;
 use crate::buildings::{self, BUILDINGS};
 use crate::gamedata::{LIFE, MAX_LIFE, RUPEES, got_flag};
 use crate::grid::{self, Held, Section};
-use crate::known::{Name, actor, flag, item};
+use crate::known::{FlagName, Name, actor, flag, item};
 use crate::pouch::Pouch;
 use crate::savefile::Edit;
 use crate::settings::{Setting, Settings};
@@ -115,7 +115,7 @@ const BAGGED: [(&Name, [&Name; 3]); 2] = [
 
 /// Set as the child plays for Bonooru. Until then the adult's playing is
 /// free play to him.
-const LISTENS: &Name = flag::ASK_BONOORU_LISTENTOTHESONG;
+const LISTENS: &FlagName = flag::ASK_BONOORU_LISTENTOTHESONG;
 /// The Scarecrow's quest with the child's half done.
 const RECORDED: Step = SubEventGetScarecrow::IntoTheFuture;
 

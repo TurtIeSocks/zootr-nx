@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 
-use crate::known::flag;
+use crate::known::field;
 use crate::live;
 use crate::savefile::Change;
 
@@ -129,7 +129,7 @@ impl Report {
                 .iter()
                 .for_each(|s| _ = writeln!(md, "![{s}]({s})"));
         }
-        let _ = writeln!(md, "\n## {} changes\n\n```", flag::GAME_DATA);
+        let _ = writeln!(md, "\n## {} changes\n\n```", field::GAME_DATA);
         for (at, c) in self.changes.iter().take(SHOWN) {
             let _ = writeln!(md, "{} {c}", stamp(*at));
         }

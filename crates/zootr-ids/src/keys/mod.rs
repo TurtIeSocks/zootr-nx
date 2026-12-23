@@ -9,7 +9,7 @@ use oot_api::Check;
 use crate::checks::ItemCheck;
 use crate::copies::MADE;
 use crate::dungeon::Dungeon;
-use crate::known::{Name, actor, flag, item};
+use crate::known::{FlagName, Name, actor, field, flag, item};
 use crate::rng::Rng;
 use crate::settings::{BossKeys, DungeonKeys, FortressKeys};
 
@@ -26,7 +26,7 @@ pub const INSTEAD: &Name = actor::T_BOX_RUPEE_RED;
 /// The two keys lying in the open, by placement, and the Bool their
 /// room's logic module sets once Link takes what lies there. The module
 /// deletes the spot's actor once it's set, whatever the seed put there.
-pub const LOOSE: [(Check, &Name); 2] = [
+pub const LOOSE: [(Check, &FlagName); 2] = [
     (
         Check::BotWB1FreestandingKey,
         flag::BOTTOM_OF_THE_WELL_LEVEL_ROOM_03_GET_SMALL_KEY,
@@ -187,7 +187,7 @@ pub fn boss_flag(dungeon: Dungeon) -> String {
 
 /// The Int counting `place`'s small keys.
 pub fn small_flag(place: impl Into<KeyPlace>) -> String {
-    dungeon_flag(place.into().name(), flag::SMALL_KEY_NUM)
+    dungeon_flag(place.into().name(), field::SMALL_KEY_NUM)
 }
 
 /// The value that says Link holds key copy `item`: its dungeon's small

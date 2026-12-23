@@ -10,14 +10,14 @@ use anyhow::{Context, Result};
 use super::judge::Judge;
 use super::spot::{ALONE, BEAT, RUPEES, Step, Sweeper};
 use super::verdict::Evidence;
-use crate::known::{Name, flag};
+use crate::known::{FlagName, flag};
 use crate::live;
 use crate::play::Input;
 
 /// The shop cursor: the shelf spot browsing points at, -1 before it.
-pub(super) const CURSOR: &Name = flag::SHOP_SELECT_ITEM_INDEX;
+pub(super) const CURSOR: &FlagName = flag::SHOP_SELECT_ITEM_INDEX;
 /// What the shelf spot under the cursor sells, by actor name.
-pub(super) const GOODS: &Name = flag::SHOP_SELECT_ITEM_NAME;
+pub(super) const GOODS: &FlagName = flag::SHOP_SELECT_ITEM_NAME;
 /// The stick pushes that move the shop cursor.
 pub(super) const MOVES: [&str; 4] = ["LRight", "LDown", "LLeft", "LUp"];
 /// The price of the goods under the shop cursor, a GameData Int with no

@@ -36,7 +36,7 @@ pub fn write(tables: &mut Tables) -> Result<()> {
 mod tests {
     use super::*;
     use crate::actors::row;
-    use crate::known::flag;
+    use crate::known::field;
 
     fn ring_item(tables: &Tables, id: &str) -> String {
         let row = row(&tables.pouch, id).unwrap();
@@ -51,7 +51,7 @@ mod tests {
         let mut tables = Tables::load(&romfs).unwrap();
         let plain = &**actor::POUCH_RANGE_BOW_AND_ARROW_NORMAL;
         // The game's slip, which this fixes: gone, the fix can go too.
-        assert_eq!(ring_item(&tables, plain), &**flag::ICE_ARROW);
+        assert_eq!(ring_item(&tables, plain), &**field::ICE_ARROW);
         let magic = [
             actor::POUCH_RANGE_BOW_AND_ARROW_FIRE,
             actor::POUCH_RANGE_BOW_AND_ARROW_ICE,

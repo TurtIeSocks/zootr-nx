@@ -18,15 +18,15 @@ use ounce_romfs::Romfs;
 use crate::flows::{self, IS_EXP, Model, Rewrites};
 use crate::gamedata;
 use crate::graphs::{logic, node, relink};
-use crate::known::{MapName, Name, field, flag, flow, map};
+use crate::known::{FlagName, MapName, Name, field, flag, flow, map};
 use crate::opening;
 use crate::settings::DoorOfTime as Setting;
 
 /// Set when the door opens. A new game at Open starts with it.
-pub const OPENED: &Name = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED;
+pub const OPENED: &FlagName = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED;
 /// While it holds, a song at the altar does nothing: before the quest step
 /// the moat scene leads to, and once the door is open.
-const DEAF: &Name = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OCARINA_REACTS;
+const DEAF: &FlagName = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OCARINA_REACTS;
 const DOOR: &MapName = map::MARKET_COMMON_F252;
 const PEDESTAL: &MapName = map::MARKET_ADULT_PREFAB_89DA;
 const SHEIK: &MapName = map::MARKET_ADULT_PREFAB_7F43;
@@ -41,11 +41,11 @@ const EXP: (&Name, &Name) = (
     field::HOLD_GAME_DATA_GET_BOOL_EXP_SIMPLE,
     field::GAME_DATA_NAME_BOOL_EXP,
 );
-const FOREST_DONE: &Name = flag::SAGE_OF_FOREST_IS_COMPLETED_EXP;
+const FOREST_DONE: &FlagName = flag::SAGE_OF_FOREST_IS_COMPLETED_EXP;
 /// Sheik leaves once she's taught the Prelude.
-const PRELUDE: &Name = flag::MARKET_ADULT_GET_LIGHT_PRELUDE;
+const PRELUDE: &FlagName = flag::MARKET_ADULT_GET_LIGHT_PRELUDE;
 /// True from the sages' first step, so from the start of a new game.
-const STARTED: &Name = flag::ALL_SAGE_IS_AFTER_READY_EXP;
+const STARTED: &FlagName = flag::ALL_SAGE_IS_AFTER_READY_EXP;
 const SET_BOOL: &Name = flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL;
 const PROGRESS: &Name = flow::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP;
 /// Hides the quest progress banner.
@@ -56,7 +56,7 @@ const SAGE_OF_FOREST: &Name = flow::SAGE_OF_FOREST;
 /// The plain swap a sword pull runs once a game is past Rauru.
 const CHILD_TO_ADULT: &Name = flow::MARKET_CHILD_FIELD_CHILD_TO_ADULT;
 /// True once the forest sage's quest has reached Step01.
-const FOREST_STARTED: &Name = flag::SAGE_OF_FOREST_IS_AFTER_STEP01_EXP;
+const FOREST_STARTED: &FlagName = flag::SAGE_OF_FOREST_IS_AFTER_STEP01_EXP;
 /// The swap's one Bool: Link is no longer a child.
 const SETS_ADULT: (&Name, &Name) = (field::GAME_DATA_ACTOR, SET_BOOL);
 /// Runs once Link has met Rauru and woken in the temple.
@@ -74,7 +74,7 @@ fn door(data: Vec<u8>) -> Result<Vec<u8>> {
         OPEN_STEP.name(),
     )?;
     let opened = node(patch.graph(), BOOL, OPENED)?;
-    relink(&mut patch, (step, flag::IS_AFTER), (opened, "Bool"))?;
+    relink(&mut patch, (step, field::IS_AFTER), (opened, "Bool"))?;
     Ok(patch.into_bytes())
 }
 

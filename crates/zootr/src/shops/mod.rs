@@ -30,7 +30,7 @@ use crate::checks::{
 };
 use crate::flows::{IS_STRING, Model};
 use crate::gifts;
-use crate::known::{MapName, Name, actor, field, flag, map};
+use crate::known::{FlagName, MapName, Name, actor, field, flag, map};
 use crate::per_dump::PerDump;
 
 use crate::actors::{Tables, pouch_actor};
@@ -48,7 +48,7 @@ pub use steps::Shelves;
 pub const FILE: &str = "Shop";
 const GOODS: &str = "Shop_";
 /// The goods' name under the browse cursor.
-const SELECTED: &Name = flag::SHOP_SELECT_ITEM_NAME;
+const SELECTED: &FlagName = flag::SHOP_SELECT_ITEM_NAME;
 /// Not goods: the mask shop lends, so it stays as it is, and boards are
 /// the signs on the shelves.
 const NOT_GOODS: [&str; 2] = ["Shop_Mask_", "Shop_Board_"];

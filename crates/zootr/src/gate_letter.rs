@@ -15,11 +15,11 @@ use ounce_romfs::{ModBuilder, Romfs};
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, got_flag};
 use crate::graphs::{link_from, logic, node};
-use crate::known::{MapName, Name, field, flag, flow, item, map};
+use crate::known::{FlagName, MapName, Name, field, flag, flow, item, map};
 use crate::settings::{Setting, Words};
 
 /// Set once the guard has seen the letter.
-const SHOWN: &Name = flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN;
+const SHOWN: &FlagName = flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN;
 
 /// The gate's two shutters, each with the output of the quest's step that
 /// makes it, and whether Link has the letter while it stands: the raised
@@ -27,7 +27,7 @@ const SHOWN: &Name = flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN;
 const SHUTTERS: [(&MapName, &Name, bool); 2] = [
     (
         map::KAKARIKO_VILLAGE_CHILD_GATE_CLOSE_PREFAB_6B8B,
-        flag::IS_AFTER,
+        field::IS_AFTER,
         true,
     ),
     (

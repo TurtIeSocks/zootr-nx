@@ -23,7 +23,7 @@ pub const BANKS: &str = "Sound/ResourceListPack/BarslistPack.Product.111.byml.zs
 
 /// A game name by its [`hash`]. Derefs to the name read from the dump. One
 /// that could be taken for another kind has a type saying its own:
-/// [`MapName`].
+/// [`FlagName`] or [`MapName`].
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Name(pub u64);
 
@@ -52,7 +52,7 @@ pub mod pane;
 pub mod scene;
 pub mod texture;
 
-pub use kinds::MapName;
+pub use kinds::{FlagName, MapName};
 pub use ours::{is_ours, ours};
 
 /// FNV-1a over the name's bytes. `const`, so a test can hash a name it
@@ -192,7 +192,27 @@ mod tests {
     /// The lists that sort names by what the game has them for.
     const SORTED: [&str; 6] = ["actor", "flag", "flow", "item", "map", "scene"];
     /// Those of [`SORTED`] whose names have a type of their own.
-    const TYPED: [&str; 1] = ["map"];
+    const TYPED: [&str; 2] = ["flag", "map"];
+
+    /// What `lists` hold, each as its list, its const and its hash.
+    fn all_of(
+        lists: impl IntoIterator<Item = &'static str>,
+    ) -> impl Iterator<Item = (&'static str, String, u64)> {
+        (lists.into_iter()).flat_map(|kind| {
+            (listed(kind).into_iter()).map(move |(ident, hash)| (kind, ident, hash))
+        })
+    }
+
+    /// Fails on a name of `kind` (`is`) in another of the lists, and on one
+    /// in its own list that is `other` than its kind.
+    fn sorted_right(kind: &str, is: impl Fn(u64) -> bool, other: impl Fn(u64) -> bool) {
+        // `field` takes what fits no kind, so what does fit one isn't its.
+        let wrong: Vec<_> = all_of(SORTED.into_iter().chain(["field"]))
+            .filter(|&(list, _, hash)| if list == kind { other(hash) } else { is(hash) })
+            .map(|(list, ident, _)| format!("{list}::{ident}"))
+            .collect();
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
 
     #[test]
     fn a_name_sits_in_one_list() {
@@ -228,23 +248,22 @@ mod tests {
                 [hash(crate::checks::area_of(rel)), hash(map)]
             })
             .collect();
-        let elsewhere = (SORTED.into_iter().filter(|&kind| kind != "map"))
-            .flat_map(|kind| {
-                listed(kind)
-                    .into_iter()
-                    .map(move |(n, hash)| (kind, n, hash))
-            })
-            .filter(|(_, _, hash)| maps.contains(hash));
         // A part of a map has no file under its own name.
         let actor =
             |hash| lookup(hash).is_some_and(|n| romfs.has(&format!("Pack/Actor/{n}.pack.zs")));
-        let not_maps = (listed("map").into_iter())
-            .filter(|&(_, hash)| !maps.contains(&hash) && actor(hash))
-            .map(|(ident, hash)| ("map", ident, hash));
-        let wrong: Vec<_> = (elsewhere.chain(not_maps))
-            .map(|(kind, ident, _)| format!("{kind}::{ident}"))
-            .collect();
-        assert!(wrong.is_empty(), "{wrong:#?}");
+        let map = |hash| maps.contains(&hash);
+        sorted_right("map", map, |hash| !map(hash) && actor(hash));
+    }
+
+    #[test]
+    fn a_flag_is_in_the_flag_list() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let gd = crate::gamedata::GameData::load(&romfs).unwrap();
+        let flag = |hash| lookup(hash).is_some_and(|n| gd.table(n).is_some());
+        // Two are spelled in the dump only in parts, so nothing reads them here.
+        sorted_right("flag", flag, |hash| lookup(hash).is_some() && !flag(hash));
     }
 
     // The two tests below spell names out on purpose: they check the hash and

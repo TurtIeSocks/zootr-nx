@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::{Byml, murmur3};
 
 use super::{BOOL_EXP, GameData, int};
-use crate::known::flag;
+use crate::known::field;
 
 /// The opcodes. Flag names give them away: `HaveDefeatedEnemy_X` is an Int's
 /// `> 0`, `IsAfter_` and a step an Enum's `>`, `IsCompleted` its `==`.
@@ -55,7 +55,7 @@ type Term = (String, Option<&'static str>);
 fn pop(stack: &mut Vec<Term>) -> Result<Term> {
     stack
         .pop()
-        .with_context(|| format!("{} stack underflow", flag::BOOL_EXP))
+        .with_context(|| format!("{} stack underflow", field::BOOL_EXP))
 }
 
 /// `t` as an operand of `op`. Chains of one operator stay flat, and a
@@ -113,13 +113,13 @@ impl GameData {
                     let text = format!("{} {op} {}", operand(a, op), operand(b, op));
                     (text, Some(op))
                 }
-                code => bail!("unknown {} opcode {code}", flag::BOOL_EXP),
+                code => bail!("unknown {} opcode {code}", field::BOOL_EXP),
             };
             stack.push(term);
         }
         match stack.pop() {
             Some((text, _)) if stack.is_empty() => Ok(text),
-            _ => bail!("{} left {} values", flag::BOOL_EXP, stack.len() + 1),
+            _ => bail!("{} left {} values", field::BOOL_EXP, stack.len() + 1),
         }
     }
 

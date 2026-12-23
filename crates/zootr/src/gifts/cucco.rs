@@ -23,7 +23,7 @@ use super::{Call, GIFTS, HAND_OVER, item_at};
 use crate::actors::Tables;
 use crate::checks::Drop;
 use crate::flows;
-use crate::known::{Name, actor, flag, flow, item};
+use crate::known::{FlagName, Name, actor, flag, flow, item};
 use crate::made::Items;
 
 pub(super) const FLOW: &Name = flow::MINIGAME_FIND_OUT_CUCCO;
@@ -32,7 +32,7 @@ pub(super) const CALL: &[Call] = &[HAND_OVER];
 /// What the first win gives, the gift's vanilla item.
 pub(super) const MILK: &Name = item::BOTTLE_MILK;
 /// Set by the first win.
-pub(super) const CLEARED: &Name = flag::IS_CLEAR_MINIGAME_FIND_OUT_CUCCO;
+pub(super) const CLEARED: &FlagName = flag::IS_CLEAR_MINIGAME_FIND_OUT_CUCCO;
 
 /// The milk on the crate, in the field's child static file.
 pub(super) const PROP: Prop = Prop {

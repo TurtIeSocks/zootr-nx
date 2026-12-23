@@ -9,7 +9,7 @@ use ounce_romfs::Romfs;
 use crate::arrivals::{self, Skip};
 use crate::checks::{DYNAMIC, GYAML, actors, area_of, bancs, hash_of, str_field};
 use crate::flagmap::{Effects, Graph};
-use crate::known::{Name, field, flag, scene};
+use crate::known::{Name, field, flow, scene};
 use crate::steps::SAVED;
 
 /// A door's event fields, by a short word: the leave, then the two
@@ -119,7 +119,7 @@ fn rows<'a>(romfs: &Romfs, graph: &'a Graph, all: bool) -> Result<Vec<Row<'a>>> 
     // map links such a row to every entry point, so start from the entry.
     let effects = |event: &str| {
         let (flow, entry) = flows.rows().get(event)?;
-        let entry = entry.as_deref().unwrap_or(flag::ENTRY_POINT0.get());
+        let entry = entry.as_deref().unwrap_or(flow::ENTRY_POINT0.get());
         let node = graph.find(&format!("event:{flow}/{entry}")).ok()?;
         Some(graph.effects(node))
     };

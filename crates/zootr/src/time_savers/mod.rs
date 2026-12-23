@@ -10,7 +10,7 @@ use ounce_formats::{Flowchart, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::flows::{self, GAME_DATA, Rewrites};
-use crate::known::{Name, actor, field, flow};
+use crate::known::{FlagName, Name, actor, field, flow};
 use crate::opening;
 use crate::settings::{NewGame, Setting, Words};
 use crate::steps;
@@ -152,7 +152,7 @@ pub fn flags(game: &NewGame) -> Result<Vec<String>> {
 
 /// The events of `flow` running `what` on GameData `name` with `Value`
 /// `value`.
-fn valued(flow: &Flowchart, what: (&Name, &Name), name: &Name, value: i32) -> Vec<u16> {
+fn valued(flow: &Flowchart, what: (&Name, &Name), name: &FlagName, value: i32) -> Vec<u16> {
     let at = |p: &ounce_formats::Params| {
         flows::param(p, GAME_DATA) == Some(name.get()) && flows::int(p, field::VALUE) == Some(value)
     };
@@ -167,7 +167,7 @@ fn valued(flow: &Flowchart, what: (&Name, &Name), name: &Name, value: i32) -> Ve
 fn revalue(
     flow: &mut Flowchart,
     what: (&Name, &Name),
-    name: &Name,
+    name: &FlagName,
     from: i32,
     to: i32,
 ) -> Result<()> {

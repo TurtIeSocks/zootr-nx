@@ -308,9 +308,9 @@ mod tests {
         needs_names!();
         let done = Settings::from([(Setting::GanonsTrials, Trials::Done.into())]);
         let (game, added) = added(&done);
-        let field = crate::known::field::INSIDE_GANON_CASTLE_DUNGEON_BARRIER_COUNT;
+        let field = crate::known::flag::INSIDE_GANON_CASTLE_DUNGEON_BARRIER_COUNT;
         assert!(added.contains(&format!("{field}=0")));
-        let clear = crate::known::field::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR;
+        let clear = crate::known::flag::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR;
         assert!(added.contains(&format!("{clear}=true")));
         for trial in ["Light", "Forest", "Water", "Shadow", "Fire", "Spirit"] {
             let removed = format!("InsideGanonCastle_Dungeon_BarrierRemove_{trial}");

@@ -28,7 +28,7 @@ use crate::checks::Drop;
 use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, string};
 use crate::gamedata::got_flag;
 use crate::gifts::GIFTS;
-use crate::known::{MapName, Name, actor, flag, flow, item, map, scene};
+use crate::known::{FlagName, MapName, Name, actor, flag, flow, item, map, scene};
 use crate::steps;
 
 /// What the Gerudo give.
@@ -39,13 +39,13 @@ pub const CHALLENGE: &Name = flow::SAGE_OF_SPIRIT;
 const FIRST: Step = SageOfSpirit::Step01;
 /// The Haunted Wasteland's gate, which the fortress's own get of the card
 /// opens.
-pub const GATE: &Name = flag::GERUDO_PHANTOMDESERT_GATE;
+pub const GATE: &FlagName = flag::GERUDO_PHANTOMDESERT_GATE;
 /// The head carpenter's flow, named for him.
 const HEAD_CARPENTER: &Name = actor::NPC_HYLIA_012_ADULT;
 /// The Banc folders the guards watch.
 const GUARDED: [&MapName; 2] = [map::GERUDO_FORTRESS, map::GERUDO_TRAINING_GROUND];
 /// True while the quest is past its first step.
-const PAST_FIRST: &Name = flag::SAGE_OF_SPIRIT_IS_AFTER_STEP01_EXP;
+const PAST_FIRST: &FlagName = flag::SAGE_OF_SPIRIT_IS_AFTER_STEP01_EXP;
 /// The flows that grant an item they are handed by name: the shared get
 /// flow every chest and gift goes through, the cutscene one, and the plain
 /// hand-over.
@@ -383,7 +383,10 @@ mod tests {
             let EventKind::Switch { params, cases, .. } = &flow.events[head as usize].kind else {
                 panic!("no ask")
             };
-            assert_eq!(flows::param(params, flows::GAME_DATA), Some(&**PAST_FIRST));
+            assert_eq!(
+                flows::param(params, flows::GAME_DATA),
+                Some(PAST_FIRST.get())
+            );
             assert_eq!(cases, &[(EventKind::YES, was.unwrap()), (EventKind::NO, e)]);
             assert_eq!(flow.links_to(head), before.links_to(e));
         }

@@ -8,7 +8,7 @@ use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 
 use crate::entrances::Spawns;
 use crate::flows::{self, Model, Rewrites};
-use crate::known::{field, flag, scene};
+use crate::known::{field, flow, scene};
 use crate::ocarina::{Models, TEXT};
 use crate::return_start::{PROMPTS, says};
 use crate::rsdb;
@@ -91,7 +91,7 @@ pub fn captions(spawns: &Spawns, on: bool) -> Vec<Copies<'static>> {
 
 /// Add the map change to where the hook says, and return where it starts.
 fn land(flow: &mut Flowchart, models: &Models) -> Result<u16> {
-    let entry = flow.start(flag::ENTRY_POINT0)?;
+    let entry = flow.start(flow::ENTRY_POINT0)?;
     let asks = Model::first(flow, IS_BOOL)?;
     let given = [
         field::NEXT_BANC,
@@ -219,7 +219,7 @@ mod tests {
         };
         assert_eq!(
             exit,
-            entry(flag::ENTRY_POINT0.get()),
+            entry(flow::ENTRY_POINT0.get()),
             "an exit lands as the map change does"
         );
         assert_eq!(

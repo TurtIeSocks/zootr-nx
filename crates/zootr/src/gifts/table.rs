@@ -5,7 +5,7 @@ use super::sales::{
     set_medigorons_bool,
 };
 use super::*;
-use crate::known::{MapName, map};
+use crate::known::{FlagName, MapName, map};
 use crate::settings::{At, Beans, DungeonRewards, Frogs, LinksPocket};
 
 /// An NPC's gift the game marks `found` for.
@@ -15,7 +15,7 @@ const fn npc(
     giver: &'static str,
     item: &'static Name,
     call: &'static [Call],
-    found: &'static Name,
+    found: &'static FlagName,
 ) -> Gift {
     Gift {
         how: How::Calls {
@@ -45,7 +45,7 @@ const fn unmarked(
 }
 
 /// A heart piece the frogs give.
-const fn frogs_heart(giver: &'static str, call: &'static [Call], found: &'static Name) -> Gift {
+const fn frogs_heart(giver: &'static str, call: &'static [Call], found: &'static FlagName) -> Gift {
     Gift {
         setting: Some(Frogs::HeartPieces.at()),
         ..npc(
@@ -112,7 +112,7 @@ const fn reward(
     area: &'static MapName,
     giver: &'static str,
     item: &'static Name,
-    found: &'static Name,
+    found: &'static FlagName,
 ) -> Gift {
     Gift {
         flow,

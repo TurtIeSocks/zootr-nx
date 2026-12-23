@@ -10,7 +10,7 @@ use super::{Planner, Ready, Steps, Trigger};
 use crate::gates::{Atom, Expr};
 use crate::generate::Spot;
 use crate::gifts;
-use crate::known::{Name, actor, field, flag};
+use crate::known::{FlagName, Name, actor, field, flag};
 use crate::placed::{self, Placement};
 use crate::scrubs;
 use crate::warp::{self, Side};
@@ -34,7 +34,7 @@ const FOR_SALE: &str = "ForSale";
 /// Set when Link has said the Hyrule Field scrub's password. Its flow asks
 /// only once a field note is read, then quizzes him, and with this set it
 /// goes straight to the sale. No other scrub's flow reads it.
-const PASSWORD: &Name = flag::ENEMY_SCRUB_BUSINESS_SECRET_SUCCESS;
+const PASSWORD: &FlagName = flag::ENEMY_SCRUB_BUSINESS_SECRET_SUCCESS;
 /// The Market Potion Shop's keeper. He starts the bottle tutorial as Link
 /// comes near, and until it's done his talk is about the bug, never the
 /// shop (live, 2026-11-15). The tutorial's own check is a gift, planned
@@ -162,7 +162,7 @@ impl Planner<'_> {
             .filter(|&h| h != hash);
         let flags = std::iter::once(hash).chain(scrubs);
         let mut ready: Ready = flags
-            .map(|h| format!("{}.{h}", field::IS_NPC_SCRUB_BUSINESS))
+            .map(|h| format!("{}.{h}", flag::IS_NPC_SCRUB_BUSINESS))
             .collect();
         ready.push(PASSWORD.to_string());
         Ok(ready)
@@ -212,7 +212,7 @@ mod tests {
             scrubs += 1;
             assert_eq!(
                 ready[0],
-                format!("{}.{}", field::IS_NPC_SCRUB_BUSINESS, p.spot.hash)
+                format!("{}.{}", flag::IS_NPC_SCRUB_BUSINESS, p.spot.hash)
             );
             assert!(ready.iter().any(|flag| flag == PASSWORD));
             for flag in ready {
@@ -242,7 +242,7 @@ mod tests {
         ]
         .map(|p| p.hash())
         {
-            let flag = format!("{}.{neighbour}", field::IS_NPC_SCRUB_BUSINESS);
+            let flag = format!("{}.{neighbour}", flag::IS_NPC_SCRUB_BUSINESS);
             assert!(ready.contains(&flag), "{ready:?}");
         }
     }

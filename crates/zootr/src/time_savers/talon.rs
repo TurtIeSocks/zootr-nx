@@ -10,9 +10,9 @@ use ounce_romfs::Romfs;
 
 use super::valued;
 use crate::flows::{self, GAME_DATA, Rewrites};
-use crate::known::{Name, field, flag, flow};
+use crate::known::{FlagName, Name, field, flag, flow};
 
-const COUNT: &Name = flag::MINIGAME_FIND_OUT_CUCCO_COUNTER;
+const COUNT: &FlagName = flag::MINIGAME_FIND_OUT_CUCCO_COUNTER;
 /// The query branching on an Int by its value.
 const BRANCH: (&Name, &Name) = (
     field::GAME_DATA_ACTOR,

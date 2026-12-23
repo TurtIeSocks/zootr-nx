@@ -10,7 +10,7 @@ use crate::checks::Filler;
 use crate::checks::{Drop, ItemCheck};
 use crate::flows;
 use crate::gifts;
-use crate::known::{MapName, Name, actor, flag, item, map};
+use crate::known::{FlagName, MapName, Name, actor, flag, flow, item, map};
 use crate::settings::Scrubs;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -40,7 +40,7 @@ pub struct Scrub {
     pub item: &'static Name,
     /// The Bool the vanilla sale sets, which spots may share. A repeat spot
     /// sells forever and has none.
-    pub sold: Option<&'static Name>,
+    pub sold: Option<&'static FlagName>,
     /// Whether the placements run their talk entry when hit, too.
     pub attacked: bool,
     /// What its first item sells for in the vanilla game: what Vanilla
@@ -76,7 +76,7 @@ const fn pouch(
     check: Check,
     talk: &'static Name,
     item: &'static Name,
-    sold: &'static Name,
+    sold: &'static FlagName,
     attacked: bool,
 ) -> Scrub {
     Scrub {
@@ -126,7 +126,7 @@ pub const SCRUBS: [Scrub; 15] = [
         map::KOKIRI_FOREST,
         "sticks",
         Check::KFDekuScrubNearBridge,
-        flag::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
+        flow::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         item::STICK_BAG_MEDIUM,
         flag::LOST_WOOD_ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         false,
@@ -137,7 +137,7 @@ pub const SCRUBS: [Scrub; 15] = [
         map::LOST_WOOD,
         "sticks",
         Check::LWDekuScrubNearBridge,
-        flag::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
+        flow::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         item::STICK_BAG_MEDIUM,
         flag::LOST_WOOD_ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         false,
@@ -148,7 +148,7 @@ pub const SCRUBS: [Scrub; 15] = [
         map::LOST_WOOD,
         "nuts",
         Check::LWDekuScrubGrottoFront,
-        flag::ENEMY_SCRUB_BUSINESS_DEKU_NUTS_POUCH_01,
+        flow::ENEMY_SCRUB_BUSINESS_DEKU_NUTS_POUCH_01,
         item::NUT_BAG_MEDIUM,
         flag::LOSTWOOD_ENEMY_SCRUB_BUSINESS_DEKU_NUTS_POUCH_01,
         false,

@@ -18,14 +18,14 @@ use anyhow::{Context, Result};
 
 use super::{CELLS, CLEARED, Cell, card_in_hand};
 use crate::gamedata::GameData;
-use crate::known::{Name, field, flag};
+use crate::known::{FlagName, flag};
 use crate::presets::all;
 use crate::settings::{GerudoFortress, Words};
 use crate::steps;
 
 /// The carpenters counted freed, and those still to free.
-const HELPED: &Name = field::GERUDO_FORTRESS_MEET_FOUR_CARPENTER_NUM_OF_CARPENTER_HELPED;
-const LEFT: &Name = field::GERUDO_FORTRESS_MEET_FOUR_CARPENTER_NUM_OF_CARPENTER_HELPED_02;
+const HELPED: &FlagName = flag::GERUDO_FORTRESS_MEET_FOUR_CARPENTER_NUM_OF_CARPENTER_HELPED;
+const LEFT: &FlagName = flag::GERUDO_FORTRESS_MEET_FOUR_CARPENTER_NUM_OF_CARPENTER_HELPED_02;
 
 /// The edits a new game under `mode` makes: each freed cell's state, the
 /// counts, and under Freed the clear event's results and the head
@@ -68,7 +68,7 @@ fn cleared() -> Vec<String> {
     let mut edits = vec![
         format!(
             "{}=false",
-            field::GERUDO_FORTRESS_NPC_GERUDO_001_IS_IN_FIRST_PLACE
+            flag::GERUDO_FORTRESS_NPC_GERUDO_001_IS_IN_FIRST_PLACE
         ),
         format!("{}=true", super::valley::played()),
     ];

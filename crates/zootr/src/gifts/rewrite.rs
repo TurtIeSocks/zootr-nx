@@ -331,7 +331,7 @@ pub(super) fn one_of(
 mod tests {
     use super::*;
     use crate::gifts::tests::*;
-    use crate::known::{actor, field, flag, flow, scene};
+    use crate::known::{actor, field, flow, scene};
 
     #[test]
     fn in_place_renames_only_the_grant_and_the_window() {
@@ -533,7 +533,7 @@ mod tests {
             let gift = GIFTS.iter().find(|g| g.flow == gift).unwrap();
             let mut flow = flows::load(&romfs, flow).unwrap().unwrap();
             rename_calls(&mut flow, call, gift.item, "Item_A").unwrap();
-            assert!(flows::render(&flow).contains(&format!(r#"{}="Item_A""#, flag::ACTOR_NAME)));
+            assert!(flows::render(&flow).contains(&format!(r#"{}="Item_A""#, field::ACTOR_NAME)));
         }
     }
 }

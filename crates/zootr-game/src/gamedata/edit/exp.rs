@@ -30,7 +30,7 @@ impl Op {
         match gd.kind(hash) {
             Some("Bool") => Ok(Self::Bool(hash)),
             Some(k) if k == BOOL_EXP.get() => Ok(Self::Exp(hash)),
-            other => bail!("{name} is {other:?}, not a Bool or a {}", flag::BOOL_EXP),
+            other => bail!("{name} is {other:?}, not a Bool or a {}", field::BOOL_EXP),
         }
     }
 }
@@ -42,7 +42,7 @@ pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
     let table = table(root, BOOL_EXP.get())?;
     let first = table
         .first()
-        .with_context(|| format!("the {} table is empty", flag::BOOL_EXP))?
+        .with_context(|| format!("the {} table is empty", field::BOOL_EXP))?
         .as_map()?
         .clone();
     let template = (table.iter())
@@ -110,7 +110,7 @@ pub fn program_mut<'a>(root: &'a mut Byml, name: &str) -> Result<&'a mut Vec<Bym
     Ok(table(root, BOOL_EXP.get())?
         .iter_mut()
         .find(|e| has_hash(e, hash))
-        .with_context(|| format!("no {} {name}", flag::BOOL_EXP))?
+        .with_context(|| format!("no {} {name}", field::BOOL_EXP))?
         .as_mut_map()?
         .get_mut("Values")
         .with_context(|| format!("{name} has no Values"))?
@@ -159,6 +159,7 @@ fn instructions(template: &Template, program: &[Op]) -> Result<Vec<Byml>> {
 mod tests {
     use super::super::tests::dump;
     use super::*;
+    use crate::known::flag;
 
     /// The game's own `x > 4` (`#15a92b27`) keeps its constant in the type
     /// ours takes, whatever the read before it holds.
