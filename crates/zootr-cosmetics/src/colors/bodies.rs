@@ -146,7 +146,9 @@ fn lands(write: &Write, link: &[ModelMaterial], theirs: &[ModelMaterial]) -> Vec
         return Vec::new();
     };
     let aliases = (texture.copy.iter()).flat_map(|c| c.aliases.iter().map(|(a, _)| *a));
-    let names: Vec<&str> = std::iter::once(name(texture.path)).chain(aliases).collect();
+    let names: Vec<&str> = std::iter::once(name(texture.path()))
+        .chain(aliases)
+        .collect();
     let mut out = Vec::new();
     for mine in link {
         let Some(sampled) = mine.textures.iter().find(|t| names.contains(&t.as_str())) else {
@@ -265,7 +267,7 @@ pub(super) fn land(
         let path = format!("Tex/{}.bntx.zs", landing.texture);
         let by_name = |t: &Tex| {
             let mut aliases = t.copy.iter().flat_map(|c| c.aliases.iter());
-            t.name.is_none() && (t.path == path || aliases.any(|(a, _)| *a == landing.texture))
+            t.name.is_none() && (t.path() == path || aliases.any(|(a, _)| *a == landing.texture))
         };
         let named = (by_file.values_mut().flatten()).find(|(t, _)| by_name(t));
         if let Some((texture, painted)) = named {
@@ -355,7 +357,7 @@ mod tests {
         ] {
             assert!(!plain(name), "{name}");
         }
-        let link = [material("Mt_FakeCloth", &[name(CLOTH_TILE.path)])];
+        let link = [material("Mt_FakeCloth", &[name(CLOTH_TILE.path())])];
         let theirs = [material("Mt_FakeCloth", &["../../FakeCloth_Alb"])];
         let writes = palette("kokiri-tunic").unwrap().writes.iter();
         assert!(
@@ -381,9 +383,9 @@ mod tests {
         let link = [
             material(
                 "Mt_FakeHairs",
-                &[child_hair(), "FakeHairs_Nrm", name(CHILD_HAIR.path)],
+                &[child_hair(), "FakeHairs_Nrm", name(CHILD_HAIR.path())],
             ),
-            material("Mt_FakeCloth", &[name(CLOTH_TILE.path), "FakeTile_Nrm"]),
+            material("Mt_FakeCloth", &[name(CLOTH_TILE.path()), "FakeTile_Nrm"]),
             material("Mt_FakeSkin", &["FakeSkin_Alb"]),
         ];
         let theirs = [
@@ -464,7 +466,7 @@ mod tests {
         let read = |p: &str| romfs.read(p);
         let path = model(&read, actor::NPC_KOKIRI_005_CHILD, "");
         let data = read(&path).unwrap();
-        let tile = name(CLOTH_TILE.path);
+        let tile = name(CLOTH_TILE.path());
         let link = materials(&romfs.read(CHILD).unwrap()).unwrap();
         let cloth = link
             .iter()
@@ -511,7 +513,7 @@ mod tests {
             "and purple"
         );
         assert!(!written(&tex(&cloth)), "the boys keep theirs");
-        let gradient = name(files::ADULT_HAIR.path);
+        let gradient = name(files::ADULT_HAIR.path());
         assert!(names(&model, gradient), "his hair is left alone");
     }
 
@@ -525,7 +527,7 @@ mod tests {
         let dir = seed_on(&romfs, "zootr-colors-mod-link", &romfs.read(CHILD).unwrap());
         let model = crate::game::read_built(&romfs, &dir, FAKE);
         let link = crate::game::read_built(&romfs, &dir, CHILD);
-        for (alias, texture) in [(name(CLOTH_TILE.path), CLOTH_TILE), (child_hair(), HAIR)] {
+        for (alias, texture) in [(name(CLOTH_TILE.path()), CLOTH_TILE), (child_hair(), HAIR)] {
             let to = marked(alias, texture.copy.unwrap().mark).unwrap();
             assert!(names(&link, &to) && names(&model, &to), "both name {to}");
             assert!(!names(&model, alias), "{alias} is renamed");
