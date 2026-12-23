@@ -15,7 +15,7 @@ use roead::sarc::Sarc;
 
 use crate::actors;
 use crate::actors::{Tables, actor_path};
-use crate::checks::{GYAML, hash_of, rehash};
+use crate::checks::{GYAML, actor_list, hash_of, rehash};
 use crate::known::actor;
 use crate::settings::SilverRupees;
 
@@ -70,7 +70,7 @@ pub fn place(root: &mut Byml, mode: SilverRupees) -> Result<bool> {
     if !mode.moved() {
         return Ok(false);
     }
-    let Some(Byml::Array(list)) = root.as_mut_map()?.get_mut("Actors") else {
+    let Some(list) = actor_list(root)? else {
         return Ok(false);
     };
     let mut spots = Vec::new();

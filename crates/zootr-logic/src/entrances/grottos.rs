@@ -22,8 +22,8 @@ use super::table::folder;
 use super::{Block, DOOR_ACTOR, Entrances, Kind, Role, Table};
 use super::{made, reveal};
 use crate::checks::{
-    DYNAMIC, GYAML, actors, actors_mut, hash_of, linked, load_banc, placement, str_field, triple,
-    vec3,
+    DYNAMIC, GYAML, actor_list, actors, actors_mut, hash_of, linked, load_banc, placement,
+    str_field, triple, vec3,
 };
 use crate::known::{MapName, actor, field, map, scene};
 use crate::placed::{is_dynamic, is_static, static_file, twin};
@@ -460,8 +460,7 @@ fn land(root: &mut Byml, grotto: &Grotto, end: End, name: &str, hash: u64) -> Re
         triple(turn),
         named,
     );
-    let list = root.as_mut_map()?.get_mut("Actors").context("no Actors")?;
-    list.as_mut_array()?.push(start);
+    actor_list(root)?.context("no Actors")?.push(start);
     Ok(())
 }
 
@@ -499,8 +498,7 @@ fn mark(root: &mut Byml, own: u64, grotto: &Grotto, to: Role<usize>, name: &str)
         triple(spot.turn),
         vec![("Name", Byml::from(name))],
     );
-    let list = root.as_mut_map()?.get_mut("Actors").context("no Actors")?;
-    list.as_mut_array()?.push(anchor);
+    actor_list(root)?.context("no Actors")?.push(anchor);
     Ok(())
 }
 
@@ -550,8 +548,7 @@ fn make_door(
             named(field::HORSE_POS.get()),
         ),
     ];
-    let list = root.as_mut_map()?.get_mut("Actors").context("no Actors")?;
-    list.as_mut_array()?.extend(placed);
+    actor_list(root)?.context("no Actors")?.extend(placed);
     Ok(())
 }
 

@@ -78,10 +78,9 @@ impl Seats {
     /// the step gates and the fields, which give each seat its gate and its
     /// pickup. Whether any was placed.
     pub fn place(&self, root: &mut Byml) -> Result<bool> {
-        let Some(list) = root.as_mut_map()?.get_mut("Actors") else {
+        let Some(list) = checks::actor_list(root)? else {
             return Ok(false);
         };
-        let list = list.as_mut_array()?;
         let mut new = Vec::new();
         for &(of, hash) in &self.pairs {
             let Some(boulder) = list.iter().find(|a| hash_of(a) == Some(of)) else {

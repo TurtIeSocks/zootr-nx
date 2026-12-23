@@ -28,6 +28,14 @@ pub fn actors(root: &Byml) -> Result<&[Byml]> {
     }
 }
 
+/// [`actors`], to add to or drop from: `None` where the map lists none.
+pub fn actor_list(root: &mut Byml) -> Result<Option<&mut Vec<Byml>>> {
+    match root.as_mut_map()?.get_mut("Actors") {
+        Some(actors) => Ok(Some(actors.as_mut_array()?)),
+        None => Ok(None),
+    }
+}
+
 /// The text of `map`'s field `key`, if it has one.
 pub fn str_field<'a>(map: &'a Byml, key: &str) -> Option<&'a str> {
     map.text(key)

@@ -17,7 +17,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
-use crate::checks::{self, GYAML, TRANSLATE, actors, hash_of, str_field, vec3};
+use crate::checks::{self, GYAML, TRANSLATE, actor_list, actors, hash_of, str_field, vec3};
 
 /// How far apart two placements can be, in m, and still share a spot.
 const SAME_SPOT: f32 = 0.05;
@@ -135,11 +135,7 @@ pub fn place(file: &str, root: &mut Byml, twins: &[Twin]) -> Result<usize> {
     if mine.is_empty() {
         return Ok(0);
     }
-    let list = root
-        .as_mut_map()?
-        .get_mut("Actors")
-        .with_context(|| format!("{file} has no actors"))?
-        .as_mut_array()?;
+    let list = actor_list(root)?.with_context(|| format!("{file} has no actors"))?;
     for t in &mine {
         let mut copy = t.actor.clone();
         if let Share::Turns { twin, .. } = t.share {

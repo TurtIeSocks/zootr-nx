@@ -110,7 +110,7 @@ pub fn within(own: Option<&Presence>, program: Vec<Op>, gd: &GameData) -> Result
 /// Copy in each step's placement past its holder's own, `copies` by the
 /// placement each copies. Whether `root`, a map's doc, gained any.
 pub fn copy_in(root: &mut Byml, copies: &[(u64, u64)]) -> Result<bool> {
-    let Some(list) = actors(root)? else {
+    let Some(list) = checks::actor_list(root)? else {
         return Ok(false);
     };
     let mut new = Vec::new();
@@ -195,14 +195,6 @@ fn each_placed<T>(
         }
     }
     Ok(changed)
-}
-
-/// A map's placements, if it has any.
-fn actors(root: &mut Byml) -> Result<Option<&mut Vec<Byml>>> {
-    match root.as_mut_map()?.get_mut("Actors") {
-        Some(list) => Ok(Some(list.as_mut_array()?)),
-        None => Ok(None),
-    }
 }
 
 #[cfg(test)]

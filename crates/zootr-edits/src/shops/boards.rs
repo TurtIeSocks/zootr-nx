@@ -19,7 +19,7 @@ use ounce_formats::{Byml, BymlMap};
 
 use super::Slot;
 use super::gaps::ROW;
-use crate::checks::{DYNAMIC, GYAML, hash_of, vec3};
+use crate::checks::{DYNAMIC, GYAML, actor_list, hash_of, vec3};
 use crate::checks::{copy_hash, rehash};
 use crate::heights;
 use crate::holders::shops::BOARD;
@@ -81,7 +81,7 @@ fn facing(slot: &Slot, slots: &[Slot]) -> f32 {
 /// links the goods to it. Its gate is the caller's to give. Whether
 /// `root` changed.
 pub(super) fn place(root: &mut Byml, boards: &HashMap<u64, Board>) -> Result<bool> {
-    let Some(Byml::Array(list)) = root.as_mut_map()?.get_mut("Actors") else {
+    let Some(list) = actor_list(root)? else {
         return Ok(false);
     };
     let mut new = Vec::new();

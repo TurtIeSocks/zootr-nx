@@ -18,7 +18,7 @@ use ounce_formats::Byml;
 use ounce_formats::ainb::{File, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
-use crate::checks::{actors, hash_of, load_banc, reference};
+use crate::checks::{actor_list, actors, hash_of, load_banc, reference};
 use crate::graphs::logic;
 use crate::known::{Name, field, map};
 use crate::placed::{is_dynamic, map_of, twin};
@@ -47,15 +47,15 @@ pub fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
     if map_of(rel) != map::HYRULE_FIELD_CHILD.get() {
         return Ok(false);
     }
-    let list = root.as_mut_map()?.get_mut("Actors").context("no Actors")?;
+    let list = actor_list(root)?.context("no Actors")?;
     if is_dynamic(rel) {
-        list.as_mut_array()?.retain(|a| !sign(a));
+        list.retain(|a| !sign(a));
         return Ok(true);
     }
     let from = load_banc(romfs, &twin(rel))?.root;
     let hung = actors(&from)?.iter().find(|a| sign(a));
     let hung = hung.context("no sign on Talon's door")?.clone();
-    list.as_mut_array()?.push(hung);
+    list.push(hung);
     let groups = root.as_mut_map()?.get_mut(field::AI_GROUPS.get());
     for group in groups.context("no groups")?.as_mut_array()? {
         let Some(Byml::Array(refs)) = group.as_mut_map()?.get_mut("References") else {

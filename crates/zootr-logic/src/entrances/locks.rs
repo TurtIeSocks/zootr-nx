@@ -23,7 +23,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use super::blows::{INSIDE, find, latched};
 use super::boss;
-use crate::checks::str_field;
+use crate::checks::{actor_list, str_field};
 use crate::dungeon::Dungeon;
 use crate::graphs::logic;
 use crate::known::{MapName, Name, field, map};
@@ -210,8 +210,7 @@ pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
         hung += 1;
     }
     ensure!(hung == 1, "{rel}: {hung} boss doors on a chain");
-    let actors = map.get_mut("Actors").context("no placements")?;
-    actors.as_mut_array()?.push(area);
+    actor_list(root)?.context("no placements")?.push(area);
     Ok(true)
 }
 
