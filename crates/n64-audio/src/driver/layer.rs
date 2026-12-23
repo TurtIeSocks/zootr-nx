@@ -346,7 +346,7 @@ impl Driver<'_> {
                 _ => layer.last_delay as u16,
             };
         }
-        let cmd = cmd - (cmd & 0xC0);
+        let cmd = cmd & 0x3F;
 
         let variance = u32::from(channel.velocity_random_variance);
         if variance != 0 {

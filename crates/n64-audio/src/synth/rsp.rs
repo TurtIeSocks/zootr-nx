@@ -107,7 +107,7 @@ impl Rsp {
     /// `to` mixed with `from` times `gain` (a 1.15 fraction), in rows of
     /// 16 bytes, two at a time. A gain of -1 takes `from` away instead.
     pub fn mix(&mut self, rows: usize, gain: i16, from: usize, to: usize) {
-        let n = up((rows * 16) & !15, 32) / 2;
+        let n = up(rows * 16, 32) / 2;
         for i in 0..n {
             let (a, b) = (from + 2 * i, to + 2 * i);
             let (x, y) = (i32::from(self.get(a)), i32::from(self.get(b)));

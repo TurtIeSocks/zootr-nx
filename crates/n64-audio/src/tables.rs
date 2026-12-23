@@ -278,6 +278,7 @@ pub(super) mod fixture {
             (0xDB, ONE),
             (0xDD, ONE),
             (0xDF, ONE),
+            (0xE7, TWO),
             (0xE9, ONE),
             (0xF1, ONE),
             (0xF2, ONE),

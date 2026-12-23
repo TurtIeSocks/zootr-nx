@@ -467,8 +467,11 @@ impl Driver<'_> {
             0xE7 => {
                 let at = usize::from(a16);
                 let data = &self.players[p].data;
-                let b: Vec<u8> = (0..8).map(|i| at_u8(data, at + i)).collect::<Result<_>>()?;
-                self.set_params(id, [b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]);
+                let params = data
+                    .get(at..at + 8)
+                    .and_then(|b| b.try_into().ok())
+                    .context("a sequence read past its data")?;
+                self.set_params(id, params);
             }
             0xE8 => {
                 let player = &mut self.players[p];
@@ -786,5 +789,36 @@ impl Driver<'_> {
             }
         }
         (c.changed_freq, c.changed_volume, c.changed_pan) = (false, false, false);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::fixture::rom_with;
+    use super::*;
+
+    #[test]
+    fn a_channel_takes_its_eight_params_from_the_sequence() {
+        #[rustfmt::skip]
+        let seq = [
+            0xD7, 0x00, 0x01,   // channel 0 takes the player's font
+            0x90, 0x00, 0x09,   // channel 0 starts at 0x09
+            0xFD, 0x60,         // wait 96 ticks
+            0xFF,
+            0xE7, 0x00, 0x0D,   // channel: its params, from 0x0D
+            0xFF,
+            0x20, 0x02, 0x45, 0xFF, 0x01, 0x02, 0x03, 0x04,
+        ];
+        let rom = rom_with(&seq);
+        let mut driver = Driver::new(&rom, rom.song(0).unwrap()).unwrap();
+        for _ in 0..3 {
+            driver.update().unwrap();
+        }
+        let c = driver.channel_ref((0, 0));
+        assert_eq!((c.mute_behavior, c.note_alloc_policy), (0x20, 2));
+        assert_eq!((c.note_priority, c.some_other_priority), (5, 4));
+        assert_eq!((c.transposition, c.new_pan), (-1, 1));
+        assert_eq!(c.pan_channel_weight, 2);
+        assert_eq!((c.target_reverb_vol, c.reverb_index), (3, 4));
     }
 }
