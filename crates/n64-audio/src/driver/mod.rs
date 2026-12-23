@@ -218,9 +218,9 @@ impl<'r> Driver<'r> {
             .wrapping_mul(0x0019_660D)
             .wrapping_add(0x3C6E_F35F);
         self.process_slow_loads();
-        for i in (1..=TICKS).rev() {
-            self.process_sequences(i - 1)?;
-            self.push_states(TICKS - i);
+        for tick in 0..TICKS {
+            self.process_sequences(tick)?;
+            self.push_states(tick);
         }
         self.updates += 1;
         Ok(())
@@ -237,8 +237,8 @@ impl<'r> Driver<'r> {
     }
 
     /// The tick's sequences, then its notes.
-    fn process_sequences(&mut self, arg: usize) -> Result<()> {
-        self.tick = TICKS - arg - 1;
+    fn process_sequences(&mut self, tick: usize) -> Result<()> {
+        self.tick = tick;
         for p in 0..PLAYERS {
             if self.players[p].enabled {
                 self.process_player(p)?;
