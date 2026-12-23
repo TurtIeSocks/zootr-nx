@@ -54,7 +54,7 @@ fn water_flags<M: Memory>(dev: &Dev<M>, placed: &[Placement]) -> BTreeMap<String
     let hashes: Result<Vec<u32>> = flags.iter().map(|f| crate::live::hash(f)).collect();
     live_set(
         &flags,
-        hashes.and_then(|h| crate::live::bools(dev.game(), dev.global(), &h)),
+        hashes.and_then(|h| crate::live::flags(dev.game(), dev.global(), &h)),
     )
 }
 

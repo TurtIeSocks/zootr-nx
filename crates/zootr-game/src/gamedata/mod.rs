@@ -20,6 +20,7 @@ pub use crate::value::Input;
 
 mod edit;
 mod exps;
+pub use exps::op;
 pub mod heap;
 
 pub use edit::*;
