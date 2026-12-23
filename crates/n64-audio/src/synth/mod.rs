@@ -13,7 +13,7 @@ mod voice;
 
 use anyhow::{Result, ensure};
 
-use super::driver::{Driver, NOTES, RATE, TICKS};
+use super::driver::{Driver, FRAME_LENGTH, NOTES, RATE, TICKS};
 use super::tables::Reverb;
 use super::{Rom, Sequence};
 use rsp::Rsp;
@@ -138,7 +138,7 @@ impl Clock {
     /// The samples this update makes: whichever keeps the total nearer
     /// the game's frames at 32 kHz.
     fn frame(&self) -> usize {
-        let want = (self.updates + 1) * u64::from(RATE) * 100_278 / 6_000_000;
+        let want = (self.updates + 1) * u64::from(RATE) * u64::from(FRAME_LENGTH) / 6_000_000;
         if want >= self.made as u64 + (FRAME_LEAST + FRAME_MOST) as u64 / 2 {
             FRAME_MOST
         } else {

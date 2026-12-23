@@ -150,7 +150,7 @@ impl Rsp {
     /// Decodes VADPCM frames from the input, after the 16 samples it
     /// carries on from: none, the loop's or the last call's. Leaves the
     /// last 16 decoded in `state`.
-    pub fn decode(&mut self, flags: u8, small: bool, state: &mut [i16; 16], from: &[i16; 16]) {
+    pub fn decode(&mut self, flags: u8, codec: Codec, state: &mut [i16; 16], from: &[i16; 16]) {
         let start = if flags & INIT != 0 {
             [0; 16]
         } else if flags & LOOP != 0 {
@@ -158,11 +158,7 @@ impl Rsp {
         } else {
             *state
         };
-        let (codec, frame) = if small {
-            (Codec::Small, 5)
-        } else {
-            (Codec::Adpcm, 9)
-        };
+        let frame = codec.frame_bytes();
         self.put_samples(self.output, &start);
         let mut out = self.output + 32;
         let mut input = self.input;
@@ -174,13 +170,9 @@ impl Rsp {
             let p = usize::from(head & 0xF) * 16;
             let coefs: [i16; 16] =
                 std::array::from_fn(|i| self.book.get(p + i).copied().unwrap_or(0));
-            let residuals = vadpcm::residuals(codec, head >> 4, &body);
-            for half in residuals.as_chunks::<8>().0 {
-                let decoded = vadpcm::predict(half, &coefs, last);
-                last = [decoded[6], decoded[7]];
-                self.put_samples(out, &decoded);
-                out += 16;
-            }
+            let decoded = vadpcm::frame(codec, head, &body, &coefs, &mut last);
+            self.put_samples(out, &decoded);
+            out += 32;
         }
         let tail = self.samples(out - 32, 16);
         state.copy_from_slice(&tail);

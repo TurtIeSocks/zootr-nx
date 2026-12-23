@@ -57,20 +57,33 @@ pub fn decode(codec: Codec, data: &[u8], book: &Book, tail: bool) -> Result<Vec<
             _ if tail && i + 1 == frames => &[0; 16],
             _ => bail!("frame names predictor {p} of {}", book.predictors),
         };
-        let residuals = residuals(codec, head >> 4, body);
-        for half in residuals.as_chunks::<8>().0 {
-            let decoded = predict(half, coefs, last);
-            last = [decoded[6], decoded[7]];
-            out.extend(decoded);
-        }
+        out.extend(self::frame(codec, head, body, coefs, &mut last));
     }
     Ok(out)
+}
+
+/// A frame's 16 samples from its header, its residuals and the
+/// coefficients of the predictor it names. `last` is the two samples
+/// before it, then its own last two.
+pub(super) fn frame(
+    codec: Codec,
+    head: u8,
+    body: &[u8],
+    coefs: &[i16],
+    last: &mut [i16; 2],
+) -> [i16; 16] {
+    let mut out = residuals(codec, head >> 4, body);
+    for half in out.as_chunks_mut::<8>().0 {
+        *half = predict(half, coefs, *last);
+        *last = [half[6], half[7]];
+    }
+    out
 }
 
 /// A frame's 16 residuals, each shifted up to the top of 16 bits, then
 /// down by what its scale leaves: the microcode caps the scale, so a
 /// residual never rises past its top bit.
-pub(super) fn residuals(codec: Codec, scale: u8, body: &[u8]) -> [i16; 16] {
+fn residuals(codec: Codec, scale: u8, body: &[u8]) -> [i16; 16] {
     let bits = match codec {
         Codec::Adpcm => 4,
         Codec::Small => 2,
@@ -88,7 +101,7 @@ pub(super) fn residuals(codec: Codec, scale: u8, body: &[u8]) -> [i16; 16] {
 
 /// Eight samples from eight residuals, the two samples before them and a
 /// predictor's two rows of coefficients.
-pub(super) fn predict(residuals: &[i16], coefs: &[i16], last: [i16; 2]) -> [i16; 8] {
+fn predict(residuals: &[i16], coefs: &[i16], last: [i16; 2]) -> [i16; 8] {
     let (first, second) = coefs.split_at(8);
     let mut out = [0i16; 8];
     for i in 0..8 {

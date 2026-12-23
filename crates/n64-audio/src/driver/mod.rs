@@ -22,9 +22,10 @@ mod script;
 
 use anyhow::{Context, Result};
 
-use super::{Font, Rom, Sequence, Tables, Tuned};
+use super::{Drum, Font, Instrument, Rom, Sequence, Tables, Tuned};
 use note::Note;
 use player::Player;
+use script::half_or_0;
 
 pub use note::{Filter, SampleState, Source};
 
@@ -42,8 +43,10 @@ pub const TICKS: usize = 3;
 pub const RATE: u32 = 32000;
 pub const DAC_RATE: u16 = 32006;
 
-/// An NTSC frame lasts this many milliseconds over 1000 / 60.
-const REFRESH_DEVIATION: f32 = 1.00278;
+/// How long an NTSC frame lasts, in hundred-thousandths of a 60th of a
+/// second: 1.00278 of one.
+pub(crate) const FRAME_LENGTH: u32 = 100_278;
+const REFRESH_DEVIATION: f32 = FRAME_LENGTH as f32 / 100_000.0;
 const REFRESH_RATE: i32 = 60;
 
 /// The ticks a sequence counts a beat in.
@@ -296,6 +299,17 @@ impl<'r> Driver<'r> {
     // The note lists (`AudioListItem`): a note sits in one list at most,
     // and remembers the pool it last joined.
 
+    /// A pool's list to read.
+    fn listed(&self, pool: PoolId, kind: Kind) -> &[usize] {
+        let pool = match pool {
+            PoolId::Free => &self.free,
+            PoolId::Player(p) => &self.players[p].pool,
+            PoolId::Channel((p, c)) => &self.players[p].channels[c].pool,
+        };
+        &pool.lists[kind as usize]
+    }
+
+    /// A pool's list to change.
     fn list(&mut self, pool: PoolId, kind: Kind) -> &mut Vec<usize> {
         let pool = match pool {
             PoolId::Free => &mut self.free,
@@ -342,6 +356,27 @@ impl<'r> Driver<'r> {
         self.fonts.get(real)?.as_ref()
     }
 
+    /// Font `font`'s instrument `i`, if it's loaded and holds one there.
+    fn instrument(&self, font: u8, i: u8) -> Option<&Instrument> {
+        let held = &self.font(font)?.instruments;
+        held.get(usize::from(i))?.as_ref()
+    }
+
+    /// Its drum `i`.
+    fn drum(&self, font: u8, i: u8) -> Option<&Drum> {
+        self.font(font)?.drums.get(usize::from(i))?.as_ref()
+    }
+
+    /// Its sound effect `i`.
+    fn effect(&self, font: u8, i: u16) -> Option<&Tuned> {
+        self.font(font)?.effects.get(usize::from(i))?.as_ref()
+    }
+
+    /// The channel a layer plays for.
+    fn channel_of(&self, l: LayerId) -> Result<ChannelId> {
+        self.layers[l].channel.context("a layer with no channel")
+    }
+
     fn load_font(&mut self, id: u8) -> Result<()> {
         let real = self.rom.real_font(usize::from(id))?;
         if self.fonts[real].is_none() {
@@ -354,23 +389,15 @@ impl<'r> Driver<'r> {
         let missing = || format!("{tuned:?}, which its font doesn't hold");
         let tuned = match tuned {
             TunedRef::Inst { font, inst, range } => {
-                let inst = self
-                    .font(font)
-                    .and_then(|f| f.instruments.get(usize::from(inst))?.as_ref())
-                    .with_context(missing)?;
+                let inst = self.instrument(font, inst).with_context(missing)?;
                 match range {
                     Range::Low => inst.low.as_ref(),
                     Range::Normal => Some(&inst.normal),
                     Range::High => inst.high.as_ref(),
                 }
             }
-            TunedRef::Drum { font, drum } => self
-                .font(font)
-                .and_then(|f| f.drums.get(usize::from(drum))?.as_ref())
-                .map(|d| &d.tuned),
-            TunedRef::Effect { font, id } => self
-                .font(font)
-                .and_then(|f| f.effects.get(usize::from(id))?.as_ref()),
+            TunedRef::Drum { font, drum } => self.drum(font, drum).map(|d| &d.tuned),
+            TunedRef::Effect { font, id } => self.effect(font, id),
         };
         tuned.with_context(missing)
     }
@@ -384,22 +411,11 @@ impl<'r> Driver<'r> {
             Env::Default => self.tables.envelope.get(i).copied().unwrap_or((0, 0)),
             Env::Seq { player, at } => {
                 let data = &self.players[player].data;
-                let half = |o: usize| {
-                    data.get(o..o + 2)
-                        .map_or(0, |b| i16::from_be_bytes([b[0], b[1]]))
-                };
-                (half(at + 4 * i), half(at + 4 * i + 2))
+                let at = at + 4 * i;
+                (half_or_0(data, at), half_or_0(data, at + 2))
             }
-            Env::Inst { font, inst } => points(
-                self.font(font)
-                    .and_then(|f| f.instruments.get(usize::from(inst))?.as_ref())
-                    .map(|i| &i.envelope),
-            ),
-            Env::Drum { font, drum } => points(
-                self.font(font)
-                    .and_then(|f| f.drums.get(usize::from(drum))?.as_ref())
-                    .map(|d| &d.envelope),
-            ),
+            Env::Inst { font, inst } => points(self.instrument(font, inst).map(|i| &i.envelope)),
+            Env::Drum { font, drum } => points(self.drum(font, drum).map(|d| &d.envelope)),
         }
     }
 }

@@ -7,7 +7,8 @@ use anyhow::{Context, Result, bail};
 
 use super::effects::{Adsr, AdsrState, Portamento, Vibrato};
 use super::player::{MUTE_3, MUTE_STOP_NOTES};
-use super::{Driver, Kind, LayerId, NOTES, PoolId, TICKS, TunedRef};
+use super::script::half_or_0;
+use super::{ChannelId, Driver, Kind, LayerId, NOTES, PoolId, TICKS, TunedRef};
 
 /// What a note plays: a font's sample, or a synthetic wave at one of its
 /// four harmonics.
@@ -62,24 +63,9 @@ pub struct SampleState {
     pub filter: Option<Filter>,
 }
 
-/// What a note keeps of its layer and channel once the layer lets go
-/// (`NoteAttributes`).
+/// The tick's inputs to a note's sample state, read from its layer and
+/// channel (`NoteSampleStateAttributes`).
 #[derive(Clone, Copy, Debug, Default)]
-struct Attrs {
-    reverb: u8,
-    gain: u8,
-    pan: u8,
-    stereo: u8,
-    comb_filter_size: u8,
-    comb_filter_gain: u16,
-    freq_scale: f32,
-    velocity: f32,
-    filter: Option<Filter>,
-    filter_buf: [i16; 8],
-}
-
-/// The tick's inputs to a note's sample state
-/// (`NoteSampleStateAttributes`).
 struct Inputs {
     reverb_vol: u8,
     gain: u8,
@@ -90,6 +76,14 @@ struct Inputs {
     filter: Option<Filter>,
     comb_filter_size: u8,
     comb_filter_gain: u16,
+}
+
+/// What a note keeps of its layer and channel once the layer lets go
+/// (`NoteAttributes`).
+#[derive(Clone, Copy, Debug, Default)]
+struct Attrs {
+    inputs: Inputs,
+    filter_buf: [i16; 8],
 }
 
 #[derive(Clone, Debug)]
@@ -152,7 +146,7 @@ impl Driver<'_> {
             let note = &self.notes[i];
             if let Some(l) = note.parent {
                 let layer = &self.layers[l];
-                let (p, c) = layer.channel.context("a layer with no channel")?;
+                let (p, c) = self.channel_of(l)?;
                 let player = &self.players[p];
                 let let_go = layer.note != Some(i) && note.unk_04 == 0;
                 let stopped = !layer.enabled && note.unk_04 == 0 && note.priority >= 1;
@@ -216,38 +210,12 @@ impl Driver<'_> {
 
         let note = &self.notes[i];
         let (mut inputs, book_offset) = if note.unk_04 == 1 || note.unk_04 == 2 {
-            let a = &note.attrs;
-            let inputs = Inputs {
-                frequency: a.freq_scale,
-                velocity: a.velocity,
-                pan: a.pan,
-                reverb_vol: a.reverb,
-                stereo: a.stereo,
-                gain: a.gain,
-                filter: a.filter,
-                comb_filter_size: a.comb_filter_size,
-                comb_filter_gain: a.comb_filter_gain,
-            };
-            (inputs, note.sample.book_offset)
+            (note.attrs.inputs, note.sample.book_offset)
         } else {
-            let layer = &self.layers[note.parent.context("a playing note with no layer")?];
-            let id = layer.channel.context("a layer with no channel")?;
+            let l = note.parent.context("a playing note with no layer")?;
+            let id = self.channel_of(l)?;
             let c = self.channel_ref(id);
-            let mut inputs = Inputs {
-                frequency: layer.note_freq_scale,
-                velocity: layer.note_velocity,
-                pan: layer.note_pan,
-                stereo: if layer.stereo == 0 {
-                    c.stereo
-                } else {
-                    layer.stereo
-                },
-                reverb_vol: c.target_reverb_vol,
-                gain: c.gain,
-                filter: c.filter.map(|at| Filter::Seq { player: id.0, at }),
-                comb_filter_size: c.comb_filter_size,
-                comb_filter_gain: c.comb_filter_gain,
-            };
+            let mut inputs = self.inputs(l, id);
             if self.players[id.0].muted && c.mute_behavior & MUTE_3 != 0 {
                 inputs.frequency = 0.0;
                 inputs.velocity = 0.0;
@@ -259,6 +227,25 @@ impl Driver<'_> {
         self.init_sample_state(i, &inputs);
         self.notes[i].sample.book_offset = book_offset;
         Ok(true)
+    }
+
+    /// What a note reads of its layer `l` and its channel `id`.
+    fn inputs(&self, l: LayerId, id: ChannelId) -> Inputs {
+        let (layer, c) = (&self.layers[l], self.channel_ref(id));
+        Inputs {
+            frequency: layer.note_freq_scale,
+            velocity: layer.note_velocity,
+            pan: layer.note_pan,
+            stereo: match layer.stereo {
+                0 => c.stereo,
+                own => own,
+            },
+            reverb_vol: c.target_reverb_vol,
+            gain: c.gain,
+            filter: c.filter.map(|at| Filter::Seq { player: id.0, at }),
+            comb_filter_size: c.comb_filter_size,
+            comb_filter_gain: c.comb_filter_gain,
+        }
     }
 
     /// Disables a note and puts it back in its pool's free list.
@@ -320,8 +307,7 @@ impl Driver<'_> {
             .context("a note started with no layer")?;
         let layer = &self.layers[l];
         let envelope = if layer.adsr.decay_index == 0 {
-            let id = layer.channel.context("a layer with no channel")?;
-            self.channel_ref(id).adsr.envelope
+            self.channel_ref(self.channel_of(l)?).adsr.envelope
         } else {
             layer.adsr.envelope
         };
@@ -353,7 +339,7 @@ impl Driver<'_> {
 
     /// Gives a note to a layer.
     fn note_init_for_layer(&mut self, i: usize, l: LayerId) -> Result<()> {
-        let id = self.layers[l].channel.context("a layer with no channel")?;
+        let id = self.channel_of(l)?;
         let c = self.channel_ref(id);
         let (priority, chan_wave, headset, reverb) = (
             c.note_priority,
@@ -474,9 +460,7 @@ impl Driver<'_> {
         let layer = &self.layers[l];
         let mut wave = i16::from(layer.inst_or_wave);
         if wave == 0xFF {
-            wave = self
-                .channel_ref(layer.channel.context("a layer with no channel")?)
-                .inst_or_wave;
+            wave = self.channel_ref(self.channel_of(l)?).inst_or_wave;
         }
         let prev = self.notes[i].harmonic;
         let cur = self.build_wave(i, l, wave)?;
@@ -522,38 +506,20 @@ impl Driver<'_> {
         if note.adsr.state != AdsrState::Decay {
             let layer = &self.layers[l];
             let mut attrs = note.attrs;
-            attrs.freq_scale = layer.note_freq_scale;
-            attrs.velocity = layer.note_velocity;
-            attrs.pan = layer.note_pan;
             let mut finished = note.sample.finished;
             let priority;
             let (mut decay_index, mut sustain) = (layer.adsr.decay_index, 0);
             match layer.channel {
                 Some(id) => {
                     let c = self.channel_ref(id);
-                    attrs.reverb = c.target_reverb_vol;
-                    attrs.gain = c.gain;
-                    attrs.filter = None;
-                    if let Some(at) = c.filter {
-                        let data = &self.players[id.0].data;
-                        for (k, tap) in attrs.filter_buf.iter_mut().enumerate() {
-                            let o = at + 2 * k;
-                            *tap = data
-                                .get(o..o + 2)
-                                .map_or(0, |b| i16::from_be_bytes([b[0], b[1]]));
-                        }
-                        attrs.filter = Some(Filter::Note(n));
+                    attrs.inputs = self.inputs(l, id);
+                    if let Some(filter) = attrs.inputs.filter {
+                        attrs.filter_buf = self.filter(filter);
+                        attrs.inputs.filter = Some(Filter::Note(n));
                     }
-                    attrs.comb_filter_gain = c.comb_filter_gain;
-                    attrs.comb_filter_size = c.comb_filter_size;
                     if self.players[id.0].muted && c.mute_behavior & MUTE_3 != 0 {
                         finished = true;
                     }
-                    attrs.stereo = if layer.stereo == 0 {
-                        c.stereo
-                    } else {
-                        layer.stereo
-                    };
                     priority = c.some_other_priority;
                     if decay_index == 0 {
                         decay_index = c.adsr.decay_index;
@@ -561,7 +527,13 @@ impl Driver<'_> {
                     sustain = c.adsr.sustain;
                 }
                 None => {
-                    attrs.stereo = layer.stereo;
+                    attrs.inputs = Inputs {
+                        frequency: layer.note_freq_scale,
+                        velocity: layer.note_velocity,
+                        pan: layer.note_pan,
+                        stereo: layer.stereo,
+                        ..attrs.inputs
+                    };
                     priority = 1;
                 }
             }
@@ -592,7 +564,7 @@ impl Driver<'_> {
 
     /// A note for the layer, by its channel's policy.
     pub(super) fn alloc_note(&mut self, l: LayerId) -> Result<Option<usize>> {
-        let id = self.layers[l].channel.context("a layer with no channel")?;
+        let id = self.channel_of(l)?;
         let policy = self.channel_ref(id).note_alloc_policy;
         let (chan, player) = (PoolId::Channel(id), PoolId::Player(id.0));
         if policy & 1 != 0
@@ -666,10 +638,10 @@ impl Driver<'_> {
     }
 
     /// The list's last note of least priority, if under `limit`.
-    fn lowest_priority(&mut self, pool: PoolId, kind: Kind, limit: u8) -> Option<usize> {
-        let list = self.list(pool, kind).clone();
+    fn lowest_priority(&self, pool: PoolId, kind: Kind, limit: u8) -> Option<usize> {
+        let list = self.listed(pool, kind);
         let mut best = *list.first()?;
-        for &n in &list {
+        for &n in list {
             if self.notes[best].priority >= self.notes[n].priority {
                 best = n;
             }
@@ -695,11 +667,7 @@ impl Driver<'_> {
             Filter::Note(n) => self.notes[n].attrs.filter_buf,
             Filter::Seq { player, at } => {
                 let data = &self.players[player].data;
-                std::array::from_fn(|k| {
-                    let o = at + 2 * k;
-                    data.get(o..o + 2)
-                        .map_or(0, |b| i16::from_be_bytes([b[0], b[1]]))
-                })
+                std::array::from_fn(|k| half_or_0(data, at + 2 * k))
             }
         }
     }

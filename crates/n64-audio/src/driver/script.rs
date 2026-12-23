@@ -1,7 +1,7 @@
 //! A script's place and stack, its reads, and the control flow every
 //! script kind shares: calls, loops, jumps, branches on its value, delays.
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 
 /// The control flow opcodes run from here to the last.
 pub const FLOW_FIRST: u8 = 0xF2;
@@ -160,6 +160,39 @@ pub fn jumps_back(cmd: u8, from: usize, to: usize) -> bool {
     cmd == JUMP && to < from
 }
 
+/// The byte at `at`, or an error past the data.
+pub fn at_u8(data: &[u8], at: usize) -> Result<u8> {
+    data.get(at)
+        .copied()
+        .with_context(|| format!("a sequence read past its data at {at:#x}"))
+}
+
+/// The two bytes of a sequence's data at `at`.
+pub fn at_u16(data: &[u8], at: usize) -> Result<u16> {
+    Ok(u16::from_be_bytes([at_u8(data, at)?, at_u8(data, at + 1)?]))
+}
+
+/// The two bytes at `at`, or 0 past the data's end: a filter's tap, an
+/// envelope's point.
+pub fn half_or_0(data: &[u8], at: usize) -> i16 {
+    data.get(at..at + 2)
+        .map_or(0, |b| i16::from_be_bytes([b[0], b[1]]))
+}
+
+/// Writes `bytes` over a sequence's data, as a script may.
+pub fn write_at(data: &mut [u8], at: usize, bytes: &[u8]) -> Result<()> {
+    data.get_mut(at..at + bytes.len())
+        .context("a sequence write past its data")?
+        .copy_from_slice(bytes);
+    Ok(())
+}
+
+/// `n` as one of the eight ports a player or a channel is steered by.
+pub fn port(n: usize) -> Result<usize> {
+    ensure!(n < 8, "port {n} past the eight");
+    Ok(n)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -195,5 +228,16 @@ mod tests {
         assert_eq!(s.pc, 0x10, "a value not zero doesn't branch");
         s.flow(&data, RJUMP, 0xFE).unwrap();
         assert_eq!(s.pc, 0x0E, "a relative jump counts back");
+    }
+
+    #[test]
+    fn data_is_read_and_written_only_where_there_is_some() {
+        let mut data = [1, 2, 3];
+        assert_eq!(at_u16(&data, 1).unwrap(), 0x203);
+        assert!(at_u16(&data, 2).is_err());
+        assert_eq!((half_or_0(&data, 0), half_or_0(&data, 2)), (0x102, 0));
+        write_at(&mut data, 1, &[8, 9]).unwrap();
+        assert!(write_at(&mut data, 2, &[8, 9]).is_err());
+        assert_eq!(data, [1, 8, 9]);
     }
 }

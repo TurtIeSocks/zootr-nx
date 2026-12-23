@@ -5,12 +5,12 @@
 
 use anyhow::{Context, Result, bail};
 
-use super::super::vadpcm::Codec;
 use super::rsp::{CONTINUE, INIT, LOOP};
 use super::{
     COMB_TEMP, COMPRESSED, LEFT, RIGHT, Synth, TEMP, UNCOMPRESSED_NOTE, WET_LEFT, WET_RIGHT,
 };
 use crate::driver::{SampleState, Source};
+use crate::read::padded;
 
 /// A frame's samples, and a wave's.
 const FRAME: i32 = 16;
@@ -114,22 +114,18 @@ impl Synth<'_> {
             bail!("note {n} is a wave without one");
         };
         let code = &self.rom.tables.noise;
-        let code_at = |at: usize, len: usize| -> Vec<u8> {
-            (at..at + len)
-                .map(|i| code.get(i).copied().unwrap_or(0))
-                .collect()
-        };
         if state.book_offset != 0 {
             let bytes = align16(2 * to_load) as usize;
             self.rsp
-                .load(UNCOMPRESSED_NOTE, &code_at(self.noise, bytes));
+                .load(UNCOMPRESSED_NOTE, &padded(code, self.noise, bytes));
             self.noise += 2 * to_load as usize;
             return Ok(());
         }
         let harmonic = usize::from(harmonic);
         if id == 8 {
             let at = usize::from(noise) + harmonic * 2 * WAVE;
-            self.rsp.load(UNCOMPRESSED_NOTE, &code_at(at, 2 * WAVE));
+            self.rsp
+                .load(UNCOMPRESSED_NOTE, &padded(code, at, 2 * WAVE));
         } else {
             let wave = self.rom.tables.wave(usize::from(id), harmonic);
             self.rsp.put_samples(UNCOMPRESSED_NOTE, wave);
@@ -171,10 +167,6 @@ impl Synth<'_> {
         };
         let sample = self.driver.tuned(tuned)?.sample.clone();
         let (bank, at) = self.rom.sample_bank(&sample)?;
-        let small = match sample.codec {
-            Codec::Adpcm => false,
-            Codec::Small => true,
-        };
         let frame_size = sample.codec.frame_bytes() as i32;
         let looped = &sample.looped;
         let loop_end = looped.end as i32;
@@ -235,9 +227,7 @@ impl Synth<'_> {
                     let index = (v.pos + FRAME - ignore) / FRAME;
                     let start = at + (index * frame_size) as usize;
                     pad = start & 0xF;
-                    let data: Vec<u8> = (start - pad..start - pad + aligned as usize)
-                        .map(|i| bank.get(i).copied().unwrap_or(0))
-                        .collect();
+                    let data = padded(bank, start - pad, aligned as usize);
                     self.rsp.load(addr, &data);
                 } else {
                     to_decode = 0;
@@ -254,7 +244,8 @@ impl Synth<'_> {
                 }
                 let out = UNCOMPRESSED_NOTE + s4 as usize;
                 self.rsp.set_buffer(addr + pad, out, 2 * to_decode as usize);
-                self.rsp.decode(flags, small, &mut v.adpcm, &loop_state);
+                self.rsp
+                    .decode(flags, sample.codec, &mut v.adpcm, &loop_state);
                 if processed != 0 {
                     self.rsp.copy(
                         out + 2 * ignore as usize,

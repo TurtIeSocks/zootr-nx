@@ -4,8 +4,7 @@
 use anyhow::{Context, Result, ensure};
 
 use super::super::tables::ARGS_FIRST;
-use super::player::at_u8;
-use super::script::{FLOW_FIRST, Flow, Script};
+use super::script::{FLOW_FIRST, Flow, Script, at_u8, at_u16, port, write_at};
 use super::{AdsrSettings, ChannelId, Driver, Env, InstRef, LayerId, Pool, PoolId};
 
 #[derive(Clone, Debug, Default)]
@@ -205,10 +204,7 @@ impl Driver<'_> {
         inst: u8,
     ) -> (u8, Option<InstRef>, Option<AdsrSettings>) {
         let font = self.channel_ref(id).font_id;
-        let found = self
-            .font(font)
-            .and_then(|f| f.instruments.get(usize::from(inst))?.as_ref());
-        match found {
+        match self.instrument(font, inst) {
             None => (0, None, None),
             Some(i) => (
                 inst.wrapping_add(2),
@@ -427,8 +423,7 @@ impl Driver<'_> {
                 let value = self.channel_ref(id).script.value;
                 let byte = (value as u8).wrapping_add(a);
                 let to = usize::from(args[1] as u16);
-                let data = &mut self.players[p].data;
-                *data.get_mut(to).context("a sequence write past its data")? = byte;
+                write_at(&mut self.players[p].data, to, &[byte])?;
             }
             0xC8 | 0xCC | 0xC9 => {
                 let by = a as i8;
@@ -440,7 +435,10 @@ impl Driver<'_> {
                 };
             }
             0xCD => {
-                ensure!(usize::from(a) < super::CHANNELS, "channel {a} past the sixteen");
+                ensure!(
+                    usize::from(a) < super::CHANNELS,
+                    "channel {a} past the sixteen"
+                );
                 self.disable_channel((p, usize::from(a)));
             }
             0xCA => {
@@ -458,9 +456,7 @@ impl Driver<'_> {
             0xCF => {
                 let ptr = self.channel_ref(id).unk_22;
                 let to = usize::from(a16);
-                let data = &mut self.players[p].data;
-                ensure!(to + 2 <= data.len(), "a sequence write past its data");
-                data[to..to + 2].copy_from_slice(&ptr.to_be_bytes());
+                write_at(&mut self.players[p].data, to, &ptr.to_be_bytes())?;
             }
             0xD0 => {
                 let c = self.channel(id);
@@ -533,19 +529,14 @@ impl Driver<'_> {
             0xB3 => {
                 if let Some(at) = self.channel_ref(id).filter {
                     let taps = self.filter_taps(a >> 4 & 0xF, a & 0xF);
-                    let data = &mut self.players[p].data;
-                    ensure!(at + 16 <= data.len(), "a filter past its sequence");
-                    for (i, t) in taps.iter().enumerate() {
-                        data[at + 2 * i..at + 2 * i + 2].copy_from_slice(&t.to_be_bytes());
-                    }
+                    let bytes: Vec<u8> = taps.iter().flat_map(|t| t.to_be_bytes()).collect();
+                    write_at(&mut self.players[p].data, at, &bytes)?;
                 }
             }
             0xB2 => {
                 let value = self.channel_ref(id).script.value;
                 let at = u32::from(a16).wrapping_add_signed(i32::from(value) * 2) as usize;
-                let data = &self.players[p].data;
-                let ptr = u16::from_be_bytes([at_u8(data, at)?, at_u8(data, at + 1)?]);
-                self.channel(id).unk_22 = ptr;
+                self.channel(id).unk_22 = at_u16(&self.players[p].data, at)?;
             }
             0xB4 => {
                 let ptr = self.channel_ref(id).unk_22;
@@ -653,10 +644,6 @@ impl Driver<'_> {
     fn channel_nibble_op(&mut self, id: ChannelId, cmd: u8, at: usize) -> Result<bool> {
         let (p, ci) = id;
         let n = usize::from(cmd & 0xF);
-        let port = |n: usize| -> Result<usize> {
-            ensure!(n < 8, "a channel port {n} past the eight");
-            Ok(n)
-        };
         match cmd & 0xF0 {
             0x00 => {
                 self.channel(id).delay = n as u16;
@@ -680,8 +667,7 @@ impl Driver<'_> {
             }
             0x30 | 0x40 => {
                 let player = &mut self.players[p];
-                let port = usize::from(player.channels[ci].script.u8(&player.data)?);
-                ensure!(port < 8, "a channel port {port} past the eight");
+                let port = port(player.channels[ci].script.u8(&player.data)?.into())?;
                 if cmd & 0xF0 == 0x30 {
                     let value = player.channels[ci].script.value;
                     player.channels[n].io[port] = value;
@@ -702,8 +688,7 @@ impl Driver<'_> {
             .dyn_table
             .context("a channel table read before one was set")?;
         let at = table.wrapping_add_signed(isize::from(value) * 2);
-        let data = &self.players[id.0].data;
-        Ok(u16::from_be_bytes([at_u8(data, at)?, at_u8(data, at + 1)?]))
+        at_u16(&self.players[id.0].data, at)
     }
 
     /// Font `i` of the sequence's list, counted back from its last, as
