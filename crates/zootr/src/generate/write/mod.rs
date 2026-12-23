@@ -186,7 +186,7 @@ fn opening(
     // Before the gifts, which rename the grants these rewire.
     crate::time_savers::flows(romfs, &mut rewrites, new_game)?;
     // After the skips, whose owl skip makes the lake ride a map change.
-    crate::entrances::write_warps(romfs, &mut rewrites, &new_game.entrances.warps)?;
+    crate::rolled_warps::write(romfs, &mut rewrites, &new_game.entrances.warps)?;
     if new_game.bridge.preset().is_some() {
         bridge::keep_step(romfs, &mut rewrites)?;
         flags.push(bridge::start());
@@ -229,7 +229,7 @@ fn opening(
     crate::time_savers::opening(romfs, &mut rewrites, &new_game.on)?;
     opening::hold(romfs, &mut rewrites, all, &progress)?;
     hook_event::dev_branch(romfs, &mut rewrites)?;
-    crate::return_start::branch(romfs, &mut rewrites, new_game.returns())?;
+    crate::return_prompt::branch(romfs, &mut rewrites, new_game.returns())?;
     if Gate::GanonsBossKey.goal(new_game).is_some() {
         crate::goal_key::entry(romfs, &mut rewrites)?;
     }
@@ -635,11 +635,11 @@ fn write_text(
     if crate::door_keys::locked(new_game) {
         copies.push(crate::door_keys::lines::captions());
     }
-    copies.extend(crate::return_start::captions(
+    copies.extend(crate::return_prompt::captions(
         &new_game.entrances.spawns,
         new_game.returns(),
     ));
-    copies.extend(crate::entrances::warp_captions(&new_game.entrances.warps));
+    copies.extend(crate::rolled_warps::captions(&new_game.entrances.warps));
     if new_game.on.has(Setting::KeepProgress) {
         copies.push(crate::retry::caption());
     }
