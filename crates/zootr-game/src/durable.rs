@@ -4,12 +4,28 @@
 
 use std::io::Write;
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Writes `bytes` to a new `file` and flushes it.
 pub fn write(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut out = std::fs::File::create(file)?;
     out.write_all(bytes)?;
     out.sync_all()
+}
+
+/// Writes `bytes` to `file`, new or not, through a temporary beside it, so
+/// a reader never sees half and a power cut never leaves it empty. Each
+/// call has its own temporary, so two saves at once never share one.
+pub fn replace(file: &Path, bytes: impl AsRef<[u8]>) -> std::io::Result<()> {
+    static CALLS: AtomicU64 = AtomicU64::new(0);
+    let call = CALLS.fetch_add(1, Ordering::Relaxed);
+    let part = file.with_extension(format!("{}-{call}.part", std::process::id()));
+    std::fs::create_dir_all(file.parent().unwrap_or(file))?;
+    let done = write(&part, bytes.as_ref()).and_then(|()| rename(&part, file));
+    if done.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    done
 }
 
 /// Copies `from` to `to` and flushes the copy.
@@ -39,4 +55,28 @@ fn flush(path: &Path) -> std::io::Result<()> {
     (std::fs::OpenOptions::new().read(true).write(cfg!(windows)))
         .open(path)?
         .sync_all()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saves_at_once_each_land_whole() {
+        let dir = scratch::dir("zootr-durable-replace");
+        let file = dir.join("kept.json");
+        let texts: Vec<String> = (0..16).map(|i| i.to_string().repeat(4096)).collect();
+        std::thread::scope(|s| {
+            for text in &texts {
+                let file = &file;
+                s.spawn(move || replace(file, text).unwrap());
+            }
+        });
+        assert!(texts.contains(&std::fs::read_to_string(&file).unwrap()));
+        assert_eq!(
+            std::fs::read_dir(&dir).unwrap().count(),
+            1,
+            "no temporary left"
+        );
+    }
 }
