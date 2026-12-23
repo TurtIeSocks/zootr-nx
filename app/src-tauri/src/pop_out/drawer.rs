@@ -200,13 +200,12 @@ fn settle(app: &AppHandle, window: &WebviewWindow, shown: &Shown) -> Shown {
     let game = app.state::<Placed>().game();
     let (side, align, to) = beside(&minimap, game.as_ref(), shown.width, shown.fit);
     let now = dock::logical_frame(window);
-    let off = |a: f64, b: f64| (a - b).abs() > 1.0;
-    if now.is_none_or(|n| off(n.x, to.x) || off(n.y, to.y))
+    if now.is_none_or(|n| dock::off(n.x, to.x) || dock::off(n.y, to.y))
         && let Err(e) = window.set_position(LogicalPosition::new(to.x, to.y))
     {
         log::warn!("Couldn't move the drawer: {e}");
     }
-    if now.is_none_or(|n| off(n.width, to.width) || off(n.height, to.height))
+    if now.is_none_or(|n| dock::off(n.width, to.width) || dock::off(n.height, to.height))
         && let Err(e) = window.set_size(LogicalSize::new(to.width, to.height))
     {
         log::warn!("Couldn't size the drawer: {e}");

@@ -428,14 +428,13 @@ fn place_overlays(
 /// unless it `fits` (sizes itself).
 fn place(window: &WebviewWindow, now: Frame, to: Frame, fits: bool) {
     let label = window.label();
-    let off = |a: f64, b: f64| (a - b).abs() > 1.0;
-    if (off(now.x, to.x) || off(now.y, to.y))
+    if (dock::off(now.x, to.x) || dock::off(now.y, to.y))
         && let Err(e) = window.set_position(LogicalPosition::new(to.x, to.y))
     {
         log::warn!("Couldn't place {label} on the game: {e}");
     }
     if !fits
-        && (off(now.width, to.width) || off(now.height, to.height))
+        && (dock::off(now.width, to.width) || dock::off(now.height, to.height))
         && let Err(e) = window.set_size(LogicalSize::new(to.width, to.height))
     {
         log::warn!("Couldn't size {label} to the game: {e}");
