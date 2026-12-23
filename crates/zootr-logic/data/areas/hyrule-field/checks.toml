@@ -559,7 +559,7 @@ setting = "fishsanity"
 # grows from the soil each check here stands above.
 
 # On the lake laboratory's roof, 25 m over the lake's soil. A scarecrow
-# gives the hookshot a point to reach it.
+# gives the Longshot a point to reach it.
 [[check]]
 hash = 13469300937852836203
 name = "LH Freestanding PoH"

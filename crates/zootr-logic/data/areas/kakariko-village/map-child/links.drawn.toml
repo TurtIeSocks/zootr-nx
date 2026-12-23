@@ -520,11 +520,3 @@ needs = "always"
 via = "door"
 why = "door 16589676505038764208"
 guess = true
-
-[[link]]
-from = "ao"
-to = "b"
-needs = "always"
-via = "step"
-why = "step up 0.8 m"
-guess = true
