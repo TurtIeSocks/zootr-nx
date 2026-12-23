@@ -184,22 +184,18 @@ fn room_no<'b>(book: &'b Book, room: &Room, n: u32) -> Result<&'b Room> {
 }
 
 /// The link `at` names.
-fn link<'b>(room: &'b Room, at: &LinkAt) -> Result<&'b Link> {
-    let key = (at.from, at.to, at.to_part, at.via);
-    (room.file.link.iter())
-        .find(|l| (l.from, l.to, l.to_part, l.via) == key)
-        .with_context(|| {
-            let to = room_part(at.to, at.to_part);
-            format!("{} has no link to {to} by {}", at.leaf, at.via.word())
-        })
+pub(super) fn link<'b>(room: &'b Room, at: &LinkAt) -> Result<&'b Link> {
+    (room.file.link((at.from, at.to, at.to_part, at.via))).with_context(|| {
+        let to = room_part(at.to, at.to_part);
+        format!("{} has no link to {to} by {}", at.leaf, at.via.word())
+    })
 }
 
 /// The link back along `l` from `room`: from its far end to its near
 /// one by the same way, with whether the two are a pair (one rule).
 fn back<'b>(book: &'b Book, room: &Room, l: &Link) -> Result<(&'b Room, Option<(&'b Link, bool)>)> {
     let far = room_no(book, room, l.to)?;
-    let key = (l.to_part, room.file.room, l.from, l.via);
-    let found = (far.file.link.iter()).find(|b| (b.from, b.to, b.to_part, b.via) == key);
+    let found = far.file.link((l.to_part, room.file.room, l.from, l.via));
     Ok((
         far,
         found.map(|b| (b, b.needs == l.needs && b.off == l.off)),
@@ -253,8 +249,7 @@ pub fn add_link(dir: &Path, new: &NewLink) -> Result<Vec<PathBuf>> {
     let lines = link_lines(at.from, at.to, at.to_part, at.via, needs, new.why);
     edits.add(at.leaf, "links", "[[link]]", lines);
     if new.both {
-        let key = (at.to_part, n, at.from, at.via);
-        match (far.file.link.iter()).find(|b| (b.from, b.to, b.to_part, b.via) == key) {
+        match far.file.link((at.to_part, n, at.from, at.via)) {
             Some(b) => edits.change(&b.origin, "[[link]]", rule(needs, new.why), saved(&[])),
             None => {
                 let lines = link_lines(at.to_part, n, at.from, at.via, needs, new.why);

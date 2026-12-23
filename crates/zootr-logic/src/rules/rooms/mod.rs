@@ -99,6 +99,11 @@ pub struct RoomFile {
 }
 
 impl RoomFile {
+    /// The link keyed `(from, to, to_part, via)`.
+    pub fn link(&self, key: (Key, u32, Key, Via)) -> Option<&Link> {
+        (self.link.iter()).find(|l| (l.from, l.to, l.to_part, l.via) == key)
+    }
+
     /// The part `name` names: the one standing at its spot, if it has one
     /// and a part still stands there, else its key.
     pub fn part_named(&self, name: &PartName) -> Option<Key> {

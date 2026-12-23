@@ -47,16 +47,7 @@ pub fn set_link(dir: &Path, at: &LinkAt, needs: &str) -> Result<PathBuf> {
     let book = Book::from_tree(&data::pairs(&files))?;
     let room = room_at(&book, at.leaf)?;
     let needs = &draw::kept(&book, room, needs)?;
-    let key = (at.from, at.to, at.to_part, at.via);
-    let link = (room.file.link.iter())
-        .find(|l| (l.from, l.to, l.to_part, l.via) == key)
-        .with_context(|| {
-            let via = at.via.word();
-            format!(
-                "{} has no link to {}{} by {via}",
-                at.leaf, at.to, at.to_part
-            )
-        })?;
+    let link = draw::link(room, at)?;
     if tree::is_baseline(&link.origin.path) {
         let (path, _) = link_over(
             dir,
