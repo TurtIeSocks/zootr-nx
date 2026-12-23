@@ -528,12 +528,19 @@ mod tests {
             .send_cancellable_request(request, options)
             .await
             .unwrap();
-        for _ in 0..2 {
+        let mut in_line = 0;
+        while in_line < 2 {
             let note = tokio::time::timeout(SENSE, notes.recv())
                 .await
                 .unwrap()
                 .unwrap();
+            // On a slow machine the first notes can come before the line.
+            let before = [Step::Read, Step::Queue].map(|s| s.to_string());
+            if in_line == 0 && before.contains(&note) {
+                continue;
+            }
             assert_eq!(note, "number 1 in line for a slot");
+            in_line += 1;
         }
         handle.cancel(None).await.unwrap();
         world.seen("free").await;
