@@ -1,6 +1,6 @@
 use super::*;
 use crate::gamedata::got_flag;
-use crate::known::{actor, item};
+use crate::known::item;
 use zootr_hook::layout::world::EventManager;
 
 #[test]

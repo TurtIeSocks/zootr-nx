@@ -1,6 +1,6 @@
 use super::*;
 use crate::gamedata::got_key;
-use crate::known::{actor, item};
+use crate::known::item;
 use ounce_formats::murmur3;
 use zootr_hook::layout::data::STRING64;
 
