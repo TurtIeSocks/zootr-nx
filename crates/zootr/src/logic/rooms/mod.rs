@@ -24,11 +24,11 @@ pub(super) use made::is_made;
 pub(crate) use water::LEVEL;
 
 /// A room and one of its parts.
-pub(super) type Part = (u32, crate::rules::rooms::Key);
+pub type Part = (u32, crate::rules::rooms::Key);
 
 /// Each live dungeon's room parts, by its node.
 #[derive(Default)]
-pub(super) struct RoomPlaces {
+pub struct RoomPlaces {
     dungeons: BTreeMap<String, Rooms>,
     /// Each live check's dungeon node and part, by hash: an area's check
     /// in both its age maps, in each.

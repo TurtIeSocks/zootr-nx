@@ -22,8 +22,8 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_romfs::Romfs;
 
 use self::merge::{RoomId, Shape, Way};
-use super::added;
 use super::benchmark::whole::Side;
+use crate::logic::added;
 use crate::rules::data::pairs;
 use crate::rules::halves::blocks;
 use crate::rules::rooms::tree::{self, DERIVED, PLACE, is_derived_keys};
@@ -136,7 +136,7 @@ pub fn plan(romfs: &Romfs, tree: &[(String, String)], folder: &str, prove: bool)
         }
     }
     let moved = laid(tree, &next);
-    let keys = super::worst::files(romfs, &Book::from_tree(&pairs(&moved))?)?;
+    let keys = super::keys::files(romfs, &Book::from_tree(&pairs(&moved))?)?;
     for (path, text) in keys
         .into_iter()
         .filter(|(p, _)| p.starts_with(&format!("{root}/")))

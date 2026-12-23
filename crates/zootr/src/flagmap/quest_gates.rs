@@ -240,7 +240,7 @@ impl Graph {
     /// Whether event `event` brings quest `quest` to step index `least` or
     /// past it: something it runs moves the quest there, or a gate before
     /// it waits for that. An `implies` row is checked this way.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "fixture"))]
     pub fn promises(&self, event: &str, quest: &str, least: usize) -> bool {
         let Some(&start) = self.ids.get(&format!("event:{event}")) else {
             return false;
@@ -265,7 +265,7 @@ impl Graph {
     }
 
     /// The entry points of `flow`, as `FLOW/ENTRY` event names.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "fixture"))]
     pub fn entries(&self, flow: &str) -> Vec<String> {
         let chart = self.flows.as_ref().and_then(|f| f.charts.get(flow));
         let entries = chart.into_iter().flat_map(|c| &c.entry_points);

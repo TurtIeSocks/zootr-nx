@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
-use crate::logic::benchmark::whole::{Items, Side};
+use crate::audits::benchmark::whole::{Items, Side};
 use crate::rules::Book;
 use crate::world::Era;
 
@@ -30,7 +30,7 @@ pub(super) fn changed(
 
 /// The place `folder`'s scope id.
 pub(super) fn scope(book: &Book, folder: &str) -> Result<String> {
-    (crate::logic::nothing::folders(book).into_iter())
+    (crate::bare::folders(book).into_iter())
         .find(|(_, f)| f == folder)
         .map(|(id, _)| id)
         .with_context(|| format!("{folder} has no scope"))

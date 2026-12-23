@@ -8,10 +8,10 @@ use std::fmt::Write;
 use anyhow::{Context, Result, bail};
 use ounce_romfs::Romfs;
 
-use super::added;
-use super::nothing::{self, every_check};
+use crate::bare::{self, every_check};
 use crate::entrances::Spawns;
 use crate::gamedata::GameData;
+use crate::logic::added;
 use crate::rules::switches::Switches;
 use crate::rules::{Book, Ctx};
 use crate::settings::NewGame;
@@ -55,7 +55,7 @@ pub fn find(book: &Book, check: &str) -> Result<u64> {
 /// on, the abilities' too, as Markdown.
 pub fn why(romfs: &Romfs, book: &Book, hash: u64) -> Result<String> {
     let name = book.check(hash).map_or("a check", |c| c.name.as_str());
-    let mut settings = nothing::settings();
+    let mut settings = bare::settings();
     settings.lay(crate::ledger::every_shuffle());
     let gd = GameData::load(romfs)?;
     let mut standing = Standing::known(

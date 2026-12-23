@@ -16,9 +16,9 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use super::{Row, Verdict, short_of};
+use crate::audits::bypass::Without;
+use crate::bare::{self, Bare, Set};
 use crate::logic::Graph;
-use crate::logic::bypass::Without;
-use crate::logic::nothing::{self, Bare, Set};
 use crate::logic::scope::Scope;
 use crate::rules::rooms::tree::AREAS;
 use crate::rules::{Book, Ctx, Have, Need, data};
@@ -82,7 +82,7 @@ pub fn rows(
     }
     let judged = super::judged(&held, place)?;
     let built = Bare::build(romfs, book)?;
-    let ids: BTreeMap<String, String> = (nothing::folders(book).into_iter())
+    let ids: BTreeMap<String, String> = (bare::folders(book).into_iter())
         .map(|(id, folder)| (folder, id))
         .collect();
     for row in &mut rows {

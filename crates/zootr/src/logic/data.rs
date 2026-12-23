@@ -8,9 +8,11 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use super::exits;
+use super::rooms::RoomPlaces;
 use super::scan::Scan;
 use crate::checks::ItemCheck;
 use crate::known::{actor, map};
+use crate::rules::Book;
 use crate::tools::Tools;
 use crate::world::{self, Era};
 use crate::{cows, gates, shops};
@@ -41,6 +43,11 @@ impl<'a> Data<'a> {
         (Era::BOTH.into_iter())
             .filter(|&era| exits::arrival(t, era, era, &arrivals).is_some())
             .collect()
+    }
+
+    /// Where each live room's parts stand, by the exits that land in them.
+    pub fn rooms(&self, book: &Book) -> Result<RoomPlaces> {
+        RoomPlaces::new(&book.rooms, &book.places, &self.exits)
     }
 
     pub fn read(romfs: &'a Romfs, checks: &[ItemCheck]) -> Result<Self> {

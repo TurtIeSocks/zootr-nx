@@ -155,14 +155,14 @@ schema: ## Rewrite the logic files' JSON Schemas (crates/zootr-logic/schema)
 api-lock: ## Rewrite the game API's lock (crates/oot-api/oot-api.lock)
 	$(RUN) api lock
 
-always: ## Rewrite logic's always list (logic::always)
-	ZOOTR_ALWAYS=update cargo test -p zootr --lib -- logic::always
+always: ## Rewrite logic's always list (bare::always)
+	ZOOTR_ALWAYS=update cargo test -p zootr --lib -- bare::always
 
-benchmark-file: ## Rewrite the derive benchmark's matches (logic::benchmark)
-	ZOOTR_BENCHMARK=update cargo test -p zootr --lib -- logic::benchmark
+benchmark-file: ## Rewrite the derive benchmark's matches (audits::benchmark)
+	ZOOTR_BENCHMARK=update cargo test -p zootr-devtools --lib -- audits::benchmark
 
 bypass-file: ## Rewrite bypass.tsv's open rows, keeping the ok ones
-	ZOOTR_BYPASS=update cargo test -p zootr --lib -- logic::bypass
+	ZOOTR_BYPASS=update cargo test -p zootr-devtools --lib -- audits::bypass
 
 mcp-tools: ## Rewrite the play server's tool list (crates/zootr-mcp)
 	ZOOTR_MCP_REWRITE_TOOLS=1 cargo test -p zootr-mcp --lib -- the_tool_list

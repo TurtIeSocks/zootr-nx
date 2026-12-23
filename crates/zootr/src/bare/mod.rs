@@ -3,14 +3,17 @@
 //! the Randomizer favorite and every ability shuffle on, so holding
 //! nothing means nothing.
 
+pub mod always;
+pub mod fewest;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use super::scope::Scope;
-use super::{Data, World, rooms};
 use crate::dungeon::Dungeon;
+use crate::logic::scope::Scope;
+use crate::logic::{Data, RoomPlaces, World, regions};
 use crate::rules::rooms::{Place, place_of, room_part};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::settings::{self, NewGame, Setting, Settings};
@@ -54,7 +57,7 @@ pub struct Bare {
     pub world: World,
     /// The start, every check's item and the items the shuffles add.
     pub everything: Have,
-    pub(super) rooms: rooms::RoomPlaces,
+    pub rooms: RoomPlaces,
     /// Every check and pickup the world places.
     pub checks: Vec<checks::ItemCheck>,
 }
@@ -66,7 +69,7 @@ impl Bare {
         let every = every_check(romfs)?;
         let mut data = Data::read(romfs, &every)?;
         let world = World::from_data(&mut data, book, &ctx, &every)?;
-        let rooms = rooms::RoomPlaces::new(&book.rooms, &book.places, &data.exits)?;
+        let rooms = data.rooms(book)?;
         let everything = fill::everything(&fill::start(&new_game), pool(&new_game, &every));
         Ok(Self {
             new_game,
@@ -109,7 +112,7 @@ impl Bare {
             .map(|l| world.places[l.place].0.as_str())
             .map(|n| n.split_once('#').map_or(n, |(map, _)| map))
             .filter(|map| Dungeon::holding(map).is_none())
-            .map(super::regions::area)
+            .map(regions::area)
             .collect();
         (Dungeon::ALL.iter().map(|d| d.to_string()))
             .chain(areas)
@@ -134,7 +137,7 @@ impl Bare {
 fn scope_id(place: &Place) -> Option<String> {
     match &place.rooms {
         Some(node) => Dungeon::from_name(node).map(|d| d.to_string()),
-        None => (place.maps.first()).map(|(_, node)| super::regions::area(node)),
+        None => (place.maps.first()).map(|(_, node)| regions::area(node)),
     }
 }
 
@@ -170,7 +173,7 @@ impl Set {
     }
 
     /// Both at once: each actor's larger count, every flag.
-    pub(crate) fn and(mut self, other: Set) -> Set {
+    pub fn and(mut self, other: Set) -> Set {
         for (a, n) in other.items {
             let have = self.items.entry(a).or_default();
             *have = (*have).max(n);

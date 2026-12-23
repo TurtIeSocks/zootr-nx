@@ -6,7 +6,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use crate::logic::moving::{self, Move};
+use crate::audits::moving::{self, Move};
 use crate::rules::Book;
 
 pub(super) fn run(
