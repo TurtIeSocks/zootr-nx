@@ -226,6 +226,43 @@ test("the World tab shows each sky as it fades to the horizon", async () => {
   expect(screen.getByText(/close to its color, not exactly it/)).toBeTruthy();
 });
 
+/** Opens the World tab. */
+async function openWorld() {
+  await screen.findAllByText("Kokiri Tunic");
+  const tab = screen.getByRole("tab", { name: "World" });
+  fireEvent.mouseDown(tab);
+  fireEvent.click(tab);
+  await screen.findByText("Season");
+}
+
+test("the World tab picks a season, above the sky", async () => {
+  show(full({}));
+  await openWorld();
+  const rows = [...(within("Season").parentElement?.children ?? [])];
+  expect(rows.indexOf(within("Season"))).toBeLessThan(
+    rows.indexOf(within("Sky")),
+  );
+  press("Season", "Winter");
+  await waitFor(() => expect(saved()?.season).toBe("winter"));
+  expect(saved()?.colors).toEqual({});
+  press("Season", "Reset Season");
+  await waitFor(() => expect(saved()?.season).toBe("vanilla"));
+});
+
+test("Randomize covers the season, unless it's locked", async () => {
+  show(full({}));
+  await openWorld();
+  fireEvent.click(screen.getByRole("button", { name: "Randomize" }));
+  await waitFor(() => expect(saved()?.season).toBe("random"));
+  press("Season", "Lock Season");
+  await waitFor(() => expect(saved()?.color_locks).toEqual(["season"]));
+  press("Season", "Vanilla");
+  await waitFor(() => expect(saved()?.season).toBe("vanilla"));
+  fireEvent.click(screen.getByRole("button", { name: "Randomize" }));
+  await waitFor(() => expect(saved()?.colors?.sky).toBe("random"));
+  expect(saved()?.season).toBe("vanilla");
+});
+
 test("a palette with a model gets a Model tab, one without keeps its texture", async () => {
   show(full({ game: "/fake/game", game_assets: true }));
   await screen.findAllByText("Kokiri Tunic");

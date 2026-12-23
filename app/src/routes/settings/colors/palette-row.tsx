@@ -1,4 +1,4 @@
-import { Lock, LockOpen, RotateCcw, SplitSquareHorizontal } from "lucide-react";
+import { RotateCcw, SplitSquareHorizontal } from "lucide-react";
 import { memo } from "react";
 import { commands, type PaletteView, type Picked } from "@/bindings";
 import { GhostButton } from "@/components/buttons/ghost";
@@ -6,19 +6,12 @@ import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
 import { Segmented } from "@/components/ui/segmented";
 import { call } from "@/lib/api";
-import {
-  type Mode,
-  modeOf,
-  setPick,
-  swatchOf,
-  toggleLock,
-  withSlot,
-} from "@/lib/colors";
+import { type Mode, modeOf, setPick, swatchOf, withSlot } from "@/lib/colors";
 import { useBusy, useRun } from "@/lib/request";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { cn } from "@/lib/utils";
+import { LockButton } from "@/routes/settings/colors/lock-button";
 import { Swatch } from "@/routes/settings/colors/swatch";
-import { useConfig } from "@/stores/config";
 import { saveDraft, useDraft } from "@/stores/draft";
 
 /** A palette's three-way switch. */
@@ -65,7 +58,7 @@ export const PaletteRow = memo(function PaletteRow({
     >
       <div className="flex items-center gap-1">
         <span className="flex-1 font-medium text-sm">{palette.label}</span>
-        <LockPalette palette={palette} />
+        <LockButton id={palette.id} label={palette.label} />
         <ResetPalette palette={palette} live={live} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -105,29 +98,6 @@ const pickedOf = (
 
 /** The palette's saved pick. */
 const usePick = (id: string) => useDraft((s) => s.config.colors[id]);
-
-/** Locks the palette against Randomize and Reset. Subscribes to the lock
- * and the request. */
-function LockPalette({ palette }: Pick<PartProps, "palette">) {
-  const locked = useConfig((s) => s.config.color_locks.includes(palette.id));
-
-  const store = useSaveDraft();
-  const busy = useBusy();
-
-  return (
-    <TipButton
-      label={`Lock ${palette.label}`}
-      tip={locked ? "Unlock" : "Lock against Randomize and Reset"}
-      size="icon"
-      variant="ghost"
-      pressed={locked}
-      disabled={busy}
-      onClick={() => store(toggleLock(palette.id))}
-    >
-      {locked ? <Lock /> : <LockOpen className="text-ink-faint" />}
-    </TipButton>
-  );
-}
 
 /** Puts the palette back to vanilla. Subscribes to its pick and the
  * request. */

@@ -70,6 +70,7 @@ function DraftTiles({ row, spot }: DraftTilesProps) {
   const mods = useDraft((s) => s.config.overlays);
   const noTab = useDraft((s) => s.config.no_randomizer_tab);
   const colors = useDraft((s) => s.config.colors);
+  const season = useDraft((s) => s.config.season);
   const audio = useDraft((s) => s.config.audio);
 
   const started = row.state === "started";
@@ -79,7 +80,7 @@ function DraftTiles({ row, spot }: DraftTilesProps) {
     [place, name],
   );
   const modTile = useMemo(() => modsView(mods, noTab), [mods, noTab]);
-  const colorTile = useMemo(() => colorsView(colors), [colors]);
+  const colorTile = useMemo(() => colorsView(colors, season), [colors, season]);
   const audioTile = useMemo(() => audioView(audio), [audio]);
 
   return (

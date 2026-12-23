@@ -15,6 +15,7 @@ export function changesFromBase(schema: SettingDef[], source: Draft): number {
       audio: source.audio ?? {},
       place: source.place ?? {},
       exclude: source.exclude ?? [],
+      season: source.season ?? "vanilla",
     }).length
   );
 }
@@ -30,6 +31,7 @@ export const draftSource = (d: FullDraft): Draft => ({
   exclude: d.exclude,
   colors: d.colors,
   audio: d.audio,
+  season: d.season,
 });
 
 /** The source run `row` is: its draft as `drafts` last held it, else as
