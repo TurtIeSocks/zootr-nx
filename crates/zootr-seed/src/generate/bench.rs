@@ -54,7 +54,7 @@ pub fn bench(
     let mut dealt = deal(romfs, &checks, seed, fixed, new_game, None, book, &run)?;
     let Spotted {
         mut spots, have, ..
-    } = spotted(romfs, &mut dealt, None)?;
+    } = spotted(romfs, &mut dealt)?;
     let unfilled;
     let (world, filled) = match &dealt.filled {
         Some((world, filled)) => (world, filled),

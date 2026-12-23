@@ -1,6 +1,6 @@
 //! Deals a seed's chests and builds its report.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
@@ -58,7 +58,7 @@ pub(super) fn shuffle_from(
         names,
         mut spots,
         have,
-    } = spotted(romfs, &mut dealt, frozen)?;
+    } = spotted(romfs, &mut dealt)?;
     let new_game = &new_game;
     let mut drops = shuffle::drops(
         &checks,
@@ -107,7 +107,8 @@ pub(super) fn shuffle_from(
         .stones(romfs, |a| names.area(a))?,
         (true, None, None) => vec![],
     };
-    let (mut unprovable, mut excluded) = (Vec::new(), Vec::new());
+    let mut unprovable = Vec::new();
+    let mut excluded = super::exclude::names(&dealt.excluded);
     if let Some((world, filled)) = filled {
         super::need::worded(romfs, world, new_game, &mut spots)?;
         let spot = |h: &u64| spots.iter().find(|s| s.hash == *h);
@@ -115,7 +116,6 @@ pub(super) fn shuffle_from(
         unprovable = names
             .map(|s| format!("{}: {}", s.area_name, s.name()))
             .collect();
-        excluded = super::exclude::names(&filled.excluded);
     }
     if let Some(report) = frozen {
         unprovable = report.unprovable.clone();
@@ -172,11 +172,7 @@ pub(super) struct Spotted {
 
 /// `dealt`'s ice traps disguised and its spots named, each marked as the
 /// deal left it.
-pub(super) fn spotted(
-    romfs: &Romfs,
-    dealt: &mut Dealt,
-    frozen: Option<&Report>,
-) -> Result<Spotted> {
+pub(super) fn spotted(romfs: &Romfs, dealt: &mut Dealt) -> Result<Spotted> {
     let filled = &dealt.filled;
     let needed = filled.as_ref().map(|(world, _)| world.items());
     let new_game = &dealt.new_game;
@@ -205,17 +201,10 @@ pub(super) fn spotted(
         .map(|p| Spot::new(p, &names))
         .collect();
     let given = gifts::pocket(&new_game.on);
-    let listed: BTreeSet<u64> = match (filled, frozen) {
-        (Some((_, filled)), _) => filled.excluded.iter().map(|c| c.hash).collect(),
-        (None, Some(report)) => (report.excluded.iter())
-            .filter_map(|n| crate::check_names::named(n))
-            .collect(),
-        (None, None) => Default::default(),
-    };
     let shown = |item: &str| ice_traps::shows(&new_game.foreign, item);
     spots.iter_mut().for_each(|s| {
         s.passes_for = shown(&s.item).map_or_else(String::new, |i| names.dealt(i));
-        s.excluded = listed.contains(&s.hash);
+        s.excluded = dealt.excluded.contains(&s.hash);
         s.given = given.contains(&s.hash);
         s.kept = dealt.kept.contains(&s.hash);
         s.impossible = dealt.impossible.contains(&s.hash);

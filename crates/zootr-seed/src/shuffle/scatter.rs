@@ -1,6 +1,8 @@
 //! The random half of the shuffle: a deal's items to its free checks at
 //! random, then trades for any a check can't hold.
 
+use std::collections::{BTreeSet, HashSet};
+
 use anyhow::{Context, Result};
 
 use super::{Deal, Placement};
@@ -41,6 +43,45 @@ pub fn scatter<'a>(deal: Deal<'a>, seed: u64, new_game: &NewGame) -> Result<Vec<
     }
     placed.extend(dealt);
     Ok(placed)
+}
+
+/// Leave filler alone at the checks `new_game` excludes: each item logic
+/// reads (`needed`) there trades for the next check's of `free` (wrapping)
+/// that is filler, where each may hold the other's.
+pub fn keep_off(
+    placed: &mut [Placement],
+    free: &HashSet<u64>,
+    needed: &BTreeSet<&str>,
+    new_game: &NewGame,
+) -> Result<()> {
+    let (open, progressive) = (
+        Let::of(new_game),
+        new_game.on.has(Setting::ProgressiveItems),
+    );
+    let may = |p: &Placement, item| holds(p.check, item, progressive, open);
+    let excluded = |p: &Placement| new_game.excluded.contains(&p.check.hash);
+    let n = placed.len();
+    for g in 0..n {
+        let (at, item) = (&placed[g], placed[g].item);
+        if !excluded(at) || !free.contains(&at.check.hash) || !needed.contains(item) {
+            continue;
+        }
+        let takes = |j: &usize| {
+            let p = &placed[*j];
+            let filler = !excluded(p) && !needed.contains(p.item);
+            filler && free.contains(&p.check.hash) && may(at, p.item) && may(p, item)
+        };
+        let to = (1..n).map(|k| (g + k) % n).find(takes);
+        let to = to.with_context(|| {
+            format!(
+                "the exclusion list leaves no filler to trade {item} for, off {}",
+                at.check.holder
+            )
+        })?;
+        placed[g].item = placed[to].item;
+        placed[to].item = item;
+    }
+    Ok(())
 }
 
 /// Take each check that `seats` a reward out of `free` and a stone or
